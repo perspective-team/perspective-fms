@@ -2,12 +2,16 @@ import 'server-only'
 import { homeFor } from '@/lib/nav'
 import { roleAccess } from '../../auth/access'
 import { controlSession, currentUser } from '../../auth/session'
+import { env } from '../../env'
 import { Errors, ok, parseJson } from '../../http'
 import { loginSchema } from './auth.schema'
 import * as service from './auth.service'
 
+/** IP klien. Header proxy hanya dipercaya kalau TRUST_PROXY=true, pakai entri paling kanan (ditambah proxy kita). */
 function clientIp(req: Request): string {
-  return req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || req.headers.get('x-real-ip') || 'local'
+  if (!env().TRUST_PROXY) return 'direct'
+  const xff = req.headers.get('x-forwarded-for')
+  return xff?.split(',').at(-1)?.trim() || 'direct'
 }
 
 export async function loginController(req: Request) {

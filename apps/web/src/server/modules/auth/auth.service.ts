@@ -6,16 +6,18 @@ import { redis } from '../../redis'
 import { findUserById, insertAudit, type UserRow } from './auth.repository'
 import type { LoginInput } from './auth.schema'
 
-const MAX_ATTEMPTS = 8
 const WINDOW_S = 300
+/** Batas per username+IP, dan batas per username saja (tidak bisa diakali dengan ganti IP). */
+const MAX_PER_IP = 8
+const MAX_PER_USER = 20
 
-/** Batasi percobaan login per username+IP. Kalau Redis bermasalah, login tetap jalan (dicatat). */
-async function checkRateLimit(key: string): Promise<void> {
+/** Batasi percobaan login. Kalau Redis bermasalah, login tetap jalan (dicatat). */
+async function checkRateLimit(key: string, max: number): Promise<void> {
   try {
     const r = redis()
     const n = await r.incr(key)
     if (n === 1) await r.expire(key, WINDOW_S)
-    if (n > MAX_ATTEMPTS) {
+    if (n > max) {
       throw new AppError(
         429,
         'TOO_MANY_ATTEMPTS',
@@ -49,7 +51,9 @@ export async function login(
 ): Promise<Pick<UserRow, 'id' | 'fullName' | 'role'>> {
   const username = input.username.toLowerCase()
   const rlKey = `rl:login:${username}:${ip}`
-  await checkRateLimit(rlKey)
+  const rlUserKey = `rl:login:${username}`
+  await checkRateLimit(rlUserKey, MAX_PER_USER)
+  await checkRateLimit(rlKey, MAX_PER_IP)
 
   const user = await findUserById(username)
   const valid = await bcrypt.compare(input.password, user?.passwordHash ?? getDummyHash())
@@ -57,6 +61,7 @@ export async function login(
     throw new AppError(401, 'INVALID_CREDENTIALS', 'Username atau password salah. Cek lagi lalu coba masuk.')
   }
   await clearRateLimit(rlKey)
+  await clearRateLimit(rlUserKey)
   await insertAudit(user.id, 'login', { ip })
   return { id: user.id, fullName: user.fullName, role: user.role }
 }

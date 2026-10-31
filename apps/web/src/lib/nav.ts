@@ -157,3 +157,14 @@ export function homeFor(access: RoleAccess, role: Role): Route {
 export function menuForPath(pathname: string): MenuItem | undefined {
   return MENU.find((m) => pathname === m.href || pathname.startsWith(`${m.href}/`))
 }
+
+/**
+ * Validasi parameter `next` setelah login: hanya path internal yang dikenal menu (cegah open redirect,
+ * termasuk trik `//host` dan `/\\host`).
+ */
+export function safeNextPath(raw: unknown): string | null {
+  if (typeof raw !== 'string' || raw.length > 200) return null
+  if (!/^\/(?![/\\])[A-Za-z0-9/_\-?=&.%]*$/.test(raw)) return null
+  const pathname = raw.split('?')[0] ?? ''
+  return menuForPath(pathname) ? raw : null
+}

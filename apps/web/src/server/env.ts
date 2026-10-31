@@ -10,6 +10,10 @@ const schema = z.object({
     .enum(['true', 'false'])
     .default('false')
     .transform((v) => v === 'true'),
+  TRUST_PROXY: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
   DEMO_PANEL_ENABLED: z
     .enum(['true', 'false'])
     .default('true')

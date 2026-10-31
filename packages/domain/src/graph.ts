@@ -1,0 +1,230 @@
+/**
+ * Graf jaringan jalan + Dijkstra + "path" (polyline berukuran meter) untuk simulator dan worker.
+ * Lihat docs/07-simulator.md bagian 3.
+ */
+import { dist, headingDeg, LocalProjection, type LonLat, SITE_ORIGIN, type XY } from './geo'
+
+export type EdgeInput = {
+  id: string
+  road: string
+  road_name: string
+  from_node: string
+  to_node: string
+  kind: string
+  length_m: number
+  speed_limit_kmh: number
+  grade_pct: number | null
+  two_way?: boolean
+  coordinates: LonLat[]
+}
+
+export type NodeInput = { id: string; kind: string; name: string; coordinates: LonLat }
+
+export type EdgeRef = { edge: string; dir: 'forward' | 'reverse' }
+
+type Edge = EdgeInput & { pts: XY[]; lengthM: number }
+
+/** Info per segmen polyline di path. */
+export type PathSeg = {
+  edgeId: string
+  road: string
+  kind: string
+  speedLimitKmh: number
+  /** grade searah perjalanan (%), positif = nanjak */
+  gradePct: number
+}
+
+export type Path = {
+  id: string
+  pts: XY[]
+  /** jarak kumulatif tiap titik (m) */
+  cum: number[]
+  /** info segmen ke-i (antara pts[i] dan pts[i+1]) */
+  segs: PathSeg[]
+  lengthM: number
+  /** batas speed tikungan di tiap vertex (km/jam), Infinity kalau lurus */
+  cornerKmh: number[]
+  fromNode: string
+  toNode: string
+  edges: EdgeRef[]
+}
+
+export type PathPoint = {
+  x: number
+  y: number
+  headingDeg: number
+  seg: PathSeg
+  segIndex: number
+}
+
+export class RoadGraph {
+  readonly proj: LocalProjection
+  readonly edges = new Map<string, Edge>()
+  readonly nodes = new Map<string, NodeInput & { pt: XY }>()
+  private readonly adj = new Map<string, { to: string; ref: EdgeRef; cost: number }[]>()
+
+  constructor(edges: EdgeInput[], nodes: NodeInput[], proj = new LocalProjection(SITE_ORIGIN)) {
+    this.proj = proj
+    for (const n of nodes) this.nodes.set(n.id, { ...n, pt: proj.toXY(n.coordinates[0], n.coordinates[1]) })
+    for (const e of edges) {
+      const pts = e.coordinates.map(([lon, lat]) => proj.toXY(lon, lat))
+      let lengthM = 0
+      for (let i = 1; i < pts.length; i++) lengthM += dist(pts[i - 1] as XY, pts[i] as XY)
+      this.edges.set(e.id, { ...e, pts, lengthM })
+      const cost = lengthM / Math.max(5, e.speed_limit_kmh)
+      this.link(e.from_node, e.to_node, { edge: e.id, dir: 'forward' }, cost)
+      if (e.two_way !== false) this.link(e.to_node, e.from_node, { edge: e.id, dir: 'reverse' }, cost)
+    }
+  }
+
+  private link(from: string, to: string, ref: EdgeRef, cost: number) {
+    const list = this.adj.get(from) ?? []
+    list.push({ to, ref, cost })
+    this.adj.set(from, list)
+  }
+
+  /** Dijkstra (bobot = waktu tempuh kira-kira). null kalau tidak terhubung. */
+  shortestEdges(from: string, to: string): EdgeRef[] | null {
+    if (from === to) return []
+    const best = new Map<string, number>([[from, 0]])
+    const prev = new Map<string, { node: string; ref: EdgeRef }>()
+    const open = new Set([from])
+    while (open.size > 0) {
+      let cur: string | null = null
+      let curCost = Number.POSITIVE_INFINITY
+      for (const n of open) {
+        const c = best.get(n) ?? Number.POSITIVE_INFINITY
+        if (c < curCost) {
+          cur = n
+          curCost = c
+        }
+      }
+      if (cur === null) break
+      open.delete(cur)
+      if (cur === to) break
+      for (const nb of this.adj.get(cur) ?? []) {
+        const c = curCost + nb.cost
+        if (c < (best.get(nb.to) ?? Number.POSITIVE_INFINITY)) {
+          best.set(nb.to, c)
+          prev.set(nb.to, { node: cur, ref: nb.ref })
+          open.add(nb.to)
+        }
+      }
+    }
+    if (!prev.has(to)) return null
+    const out: EdgeRef[] = []
+    let n = to
+    while (n !== from) {
+      const p = prev.get(n)
+      if (!p) return null
+      out.unshift(p.ref)
+      n = p.node
+    }
+    return out
+  }
+
+  /** Bangun path dari daftar edge berarah. */
+  buildPath(id: string, refs: EdgeRef[], fromNode: string, toNode: string): Path {
+    const pts: XY[] = []
+    const segs: PathSeg[] = []
+    for (const ref of refs) {
+      const e = this.edges.get(ref.edge)
+      if (!e) throw new Error(`Edge ${ref.edge} tidak ada di graf`)
+      const ePts = ref.dir === 'forward' ? e.pts : [...e.pts].reverse()
+      const grade = (e.grade_pct ?? 0) * (ref.dir === 'forward' ? 1 : -1)
+      const seg: PathSeg = { edgeId: e.id, road: e.road, kind: e.kind, speedLimitKmh: e.speed_limit_kmh, gradePct: grade }
+      const start = pts.length === 0 ? 0 : 1
+      for (let i = start; i < ePts.length; i++) {
+        pts.push(ePts[i] as XY)
+        if (pts.length > 1) segs.push(seg)
+      }
+    }
+    if (pts.length === 0) {
+      const n = this.nodes.get(fromNode)
+      if (n) pts.push(n.pt)
+    }
+    const cum = [0]
+    for (let i = 1; i < pts.length; i++) cum.push((cum[i - 1] as number) + dist(pts[i - 1] as XY, pts[i] as XY))
+    const cornerKmh = pts.map((_, i) => cornerLimit(pts, i))
+    return { id, pts, cum, segs, lengthM: cum[cum.length - 1] ?? 0, cornerKmh, fromNode, toNode, edges: refs }
+  }
+
+  /** Path terpendek antar node. */
+  route(from: string, to: string, id = `${from}>${to}`): Path | null {
+    const refs = this.shortestEdges(from, to)
+    return refs ? this.buildPath(id, refs, from, to) : null
+  }
+
+  /** Node terdekat ke titik XY. */
+  nearestNode(p: XY, filter?: (n: NodeInput) => boolean): { id: string; distanceM: number } | null {
+    let best: { id: string; distanceM: number } | null = null
+    for (const n of this.nodes.values()) {
+      if (filter && !filter(n)) continue
+      const d = dist(p, n.pt)
+      if (!best || d < best.distanceM) best = { id: n.id, distanceM: d }
+    }
+    return best
+  }
+}
+
+/** Batas speed tikungan di vertex i: v = sqrt(a_lat x R), a_lat 1,6 m/s2. */
+function cornerLimit(pts: XY[], i: number): number {
+  if (i === 0 || i >= pts.length - 1) return Number.POSITIVE_INFINITY
+  const a = pts[i - 1] as XY
+  const b = pts[i] as XY
+  const c = pts[i + 1] as XY
+  const h1 = Math.atan2(b.y - a.y, b.x - a.x)
+  const h2 = Math.atan2(c.y - b.y, c.x - b.x)
+  let turn = Math.abs(h2 - h1)
+  if (turn > Math.PI) turn = 2 * Math.PI - turn
+  if (turn < 0.12) return Number.POSITIVE_INFINITY
+  const l = Math.min(dist(a, b), dist(b, c)) / 2
+  const r = l / Math.tan(turn / 2)
+  return Math.sqrt(1.6 * Math.max(r, 4)) * 3.6
+}
+
+/** Titik di path pada jarak d (dibatasi 0..panjang), dengan heading & info segmen. */
+export function pointAt(path: Path, d: number, laneOffsetM = 0): PathPoint {
+  const { pts, cum, segs } = path
+  if (pts.length === 1 || segs.length === 0) {
+    const p = pts[0] as XY
+    const seg: PathSeg = { edgeId: '', road: '', kind: 'access', speedLimitKmh: 20, gradePct: 0 }
+    return { x: p.x, y: p.y, headingDeg: 0, seg, segIndex: 0 }
+  }
+  const dd = Math.max(0, Math.min(path.lengthM, d))
+  // cari segmen (binary search)
+  let lo = 0
+  let hi = segs.length - 1
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1
+    if ((cum[mid] as number) <= dd) lo = mid
+    else hi = mid - 1
+  }
+  const a = pts[lo] as XY
+  const b = pts[lo + 1] as XY
+  const segLen = (cum[lo + 1] as number) - (cum[lo] as number)
+  const t = segLen > 0 ? (dd - (cum[lo] as number)) / segLen : 0
+  let x = a.x + (b.x - a.x) * t
+  let y = a.y + (b.y - a.y) * t
+  if (laneOffsetM !== 0 && segLen > 0) {
+    // kiri dari arah jalan: vektor (-dy, dx)
+    const nx = -(b.y - a.y) / segLen
+    const ny = (b.x - a.x) / segLen
+    x += nx * laneOffsetM
+    y += ny * laneOffsetM
+  }
+  return { x, y, headingDeg: headingDeg(a, b), seg: segs[lo] as PathSeg, segIndex: lo }
+}
+
+/** Batas speed tikungan terdekat dalam `lookaheadM` di depan posisi d (km/jam) + jaraknya. */
+export function nextCorner(path: Path, d: number, lookaheadM: number): { kmh: number; distanceM: number } | null {
+  let best: { kmh: number; distanceM: number } | null = null
+  for (let i = 1; i < path.pts.length - 1; i++) {
+    const at = path.cum[i] as number
+    if (at < d) continue
+    if (at - d > lookaheadM) break
+    const kmh = path.cornerKmh[i] as number
+    if (Number.isFinite(kmh) && (!best || kmh < best.kmh)) best = { kmh, distanceM: at - d }
+  }
+  return best
+}
