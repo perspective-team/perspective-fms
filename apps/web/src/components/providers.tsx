@@ -1,12 +1,33 @@
 'use client'
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Toaster } from 'sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { ApiError } from '@/lib/api'
 
+const CAPTURE_KEY = 'fms.capture'
+
+/**
+ * Mode capture (`?capture=1`, fitur C3): animasi, kursor, tooltip hover, dan Demo Panel dimatikan supaya
+ * screenshot konsisten. Disimpan per tab supaya tetap aktif saat pindah halaman. `?capture=0` mematikan.
+ */
+function useCaptureMode() {
+  useEffect(() => {
+    const flag = new URLSearchParams(window.location.search).get('capture')
+    try {
+      if (flag === '1') sessionStorage.setItem(CAPTURE_KEY, '1')
+      if (flag === '0') sessionStorage.removeItem(CAPTURE_KEY)
+      if (sessionStorage.getItem(CAPTURE_KEY) === '1') document.documentElement.dataset.capture = '1'
+      else delete document.documentElement.dataset.capture
+    } catch {
+      if (flag === '1') document.documentElement.dataset.capture = '1'
+    }
+  }, [])
+}
+
 export function Providers({ children }: { children: React.ReactNode }) {
+  useCaptureMode()
   const [client] = useState(
     () =>
       new QueryClient({

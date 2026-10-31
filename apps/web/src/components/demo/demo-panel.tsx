@@ -66,6 +66,7 @@ export function DemoPanel() {
   if (!open) return null
   return (
     <aside
+      data-capture-hide
       aria-label="Demo Panel"
       className="fixed right-4 bottom-4 z-50 flex max-h-[80dvh] w-[380px] flex-col overflow-hidden rounded-float border border-accent/60 bg-surface-1 shadow-float"
     >

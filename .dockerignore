@@ -1,0 +1,15 @@
+**/node_modules
+**/.next
+**/dist
+**/*.tsbuildinfo
+.git
+.tmp
+.remember
+.claude
+output
+docs
+tools
+prompts
+.env
+apps/web/public/map
+apps/web/public/brand

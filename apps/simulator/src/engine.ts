@@ -1464,8 +1464,34 @@ export class SimEngine {
           x: 0,
           y: 0,
         })
-        const [lon, lat] = this.world.proj.toLonLat(c.x, c.y)
-        this.goToPoint(u, lon, lat, null)
+        // supaya cepat terlihat saat demo: ambil titik tepi lereng terdekat ke simpul jalan, LV-01 ditaruh
+        // 120 m di luar tepi (arah jalan) lalu jalan lurus masuk 40 m ke dalam zona
+        let best: { node: { x: number; y: number }; v: { x: number; y: number }; dist: number } | null = null
+        for (const v of ring) {
+          const n = this.world.graph.nearestNode(v)
+          if (!n) continue
+          const np = this.world.nodePt(n.id)
+          const dist = Math.hypot(np.x - v.x, np.y - v.y)
+          if (!best || dist < best.dist) best = { node: np, v, dist }
+        }
+        if (!best) return
+        const k = 40 / Math.max(40, Math.hypot(c.x - best.v.x, c.y - best.v.y))
+        const target = { x: best.v.x + (c.x - best.v.x) * k, y: best.v.y + (c.y - best.v.y) * k }
+        // simpul terlalu dekat tepi: mundur lurus keluar dari pusat zona supaya tetap ada jarak jalan masuk
+        const out = Math.hypot(best.v.x - c.x, best.v.y - c.y) || 1
+        const start =
+          best.dist >= 120
+            ? best.node
+            : { x: best.v.x + ((best.v.x - c.x) / out) * 200, y: best.v.y + ((best.v.y - c.y) / out) * 200 }
+        this.leaveQueues(u)
+        u.path = straightPath(`${u.id}:scn07`, start, target)
+        u.d = Math.max(0, u.path.lengthM - 160)
+        u.v = 8
+        u.stopAt = null
+        u.phase = 'travel'
+        u.ignition = true
+        ;(u as SimUnit & { onArrive?: string; breakdownTarget?: number | null }).onArrive = 'standby'
+        this.syncPos(u)
         // lama perjalanan tergantung posisi LV-01: cek tiap 10 detik, setelah sampai diam 30 detik lalu keluar
         const leave = () => {
           u.phase = 'patrol'

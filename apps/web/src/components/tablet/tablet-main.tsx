@@ -128,12 +128,14 @@ export function TabletMain({
   }, [over])
 
   return (
-    <div
-      className={cn(
-        'flex h-dvh flex-col overflow-hidden',
-        over && 'ring-[10px] ring-st-breakdown ring-inset',
-      )}
-    >
+    <div className="relative flex h-dvh flex-col overflow-hidden">
+      {/* bingkai merah overspeed di atas semua isi (ring inset biasa tertutup background anak) */}
+      {over ? (
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 z-40 ring-[10px] ring-st-breakdown ring-inset"
+        />
+      ) : null}
       {/* bar atas */}
       <header className="flex h-14 shrink-0 items-center gap-4 border-b border-line bg-surface-1 px-4">
         <span className="stretch-condensed text-kpi font-semibold text-ink">{unitId}</span>

@@ -114,3 +114,21 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* mode capture (?capture=1): tampilan diam & bersih untuk screenshot */
+[data-capture] *,
+[data-capture] *::before,
+[data-capture] *::after {
+  animation: none !important;
+  transition: none !important;
+  caret-color: transparent !important;
+}
+[data-capture],
+[data-capture] * {
+  cursor: none !important;
+}
+[data-capture] [data-capture-hide],
+[data-capture] [data-slot="tooltip-content"],
+[data-capture] nextjs-portal {
+  display: none !important;
+}
