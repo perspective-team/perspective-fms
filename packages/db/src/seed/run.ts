@@ -7,6 +7,7 @@ import { KEYS, STREAMS } from '@fms/shared'
 import { loadRootEnv } from '@fms/shared/config'
 import { createRedis } from '@fms/shared/redis'
 import { closeDb, getDb } from '../client'
+import { seedHistory } from './history'
 import { seedMaster, truncateAll } from './master'
 
 loadRootEnv()
@@ -31,7 +32,14 @@ async function main() {
   await clearLiveState()
 
   if (only !== 'master') {
-    console.info('Histori 30 hari: belum tersedia (dibuat di Fase 4).')
+    const t1 = performance.now()
+    const h = await sql.begin((tx) => seedHistory(tx as never, { days: historyDays, seed: Number(process.env.SIM_SEED ?? 42) }))
+    console.info(
+      `Histori ${historyDays} hari (${((performance.now() - t1) / 1000).toFixed(1)} dtk):`,
+      Object.entries(h)
+        .map(([k, v]) => `${k}=${v}`)
+        .join(' '),
+    )
   }
   console.info(`Seed selesai dalam ${((performance.now() - t0) / 1000).toFixed(1)} dtk`)
 }
