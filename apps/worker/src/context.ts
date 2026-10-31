@@ -89,7 +89,12 @@ export async function loadContext(sql: Db): Promise<Ctx> {
   const cfg = loadSiteConfig()
   const proj = new LocalProjection(SITE_ORIGIN)
   const [unitRows, fleetRows, materialRows, geofenceRows, segRows, nodeRows] = await Promise.all([
-    sql<(Omit<UnitInfo, 'roster' | 'initialStatus' | 'initialReason'> & { a: string | null; b: string | null })[]>`
+    sql<
+      (Omit<UnitInfo, 'roster' | 'initialStatus' | 'initialReason'> & {
+        a: string | null
+        b: string | null
+      })[]
+    >`
       SELECT u.id, u.class AS cls, u.model_id, m.specs,
              (SELECT fa.fleet_id FROM fleet_assignment fa WHERE fa.unit_id = u.id AND fa.ended_at IS NULL LIMIT 1) AS fleet_id,
              (SELECT operator_id FROM unit_roster r WHERE r.unit_id = u.id AND r.crew = 'A') AS a,
@@ -179,7 +184,13 @@ export async function loadContext(sql: Db): Promise<Ctx> {
         ({
           type: 'Feature',
           geometry: g.geometry,
-          properties: { id: g.id, type: g.type, name: g.name, speed_limit_kmh: g.speedLimitKmh, active: g.isActive },
+          properties: {
+            id: g.id,
+            type: g.type,
+            name: g.name,
+            speed_limit_kmh: g.speedLimitKmh,
+            active: g.isActive,
+          },
         }) as Feature<MultiPolygon, { id: string; type: string; name: string }>,
     ),
   })

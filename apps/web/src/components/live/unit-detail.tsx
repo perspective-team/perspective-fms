@@ -1,0 +1,178 @@
+'use client'
+
+import { fmtDuration, fmtNumber, fmtQty, fmtTime, shiftAt } from '@fms/domain'
+import { Crosshair, History, MessageSquare, Send, Video, X } from 'lucide-react'
+import Link from 'next/link'
+import { Button } from '@/components/ui/button'
+import { siteNow, useLive, useUnits } from '@/lib/live/store'
+import { type DelayCode, type UnitMaster, useUnitStats } from '@/lib/queries'
+import { ACTIVITY_LABEL, CLASS_LABEL } from '@/lib/status'
+import { cn } from '@/lib/utils'
+import { StatusBadge } from './status-badge'
+
+function Row({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3 py-1.5">
+      <dt className="text-dense text-ink-2">{label}</dt>
+      <dd className="tabular text-right text-dense text-ink">{children}</dd>
+    </div>
+  )
+}
+
+export function UnitDetail({
+  unitId,
+  master,
+  delayCodes,
+}: {
+  unitId: string
+  master: UnitMaster | undefined
+  delayCodes: DelayCode[]
+}) {
+  const u = useUnits((s) => s.units[unitId])
+  const follow = useLive((s) => s.followUnit)
+  const select = useLive((s) => s.select)
+  const setFollow = useLive((s) => s.setFollow)
+  const stats = useUnitStats(unitId)
+  const crew = shiftAt(siteNow()).code === 'DS' ? 'A' : 'B'
+  const operator = crew === 'A' ? master?.crewAName : master?.crewBName
+  const reasonName = u?.reason ? delayCodes.find((d) => d.code === u.reason)?.name : null
+  const over = u?.limit != null && u.spd > u.limit
+
+  return (
+    <section aria-label={`Detail ${unitId}`} className="flex h-full flex-col overflow-hidden">
+      <header className="flex items-start gap-3 border-b border-line px-4 py-3">
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <h2 className="stretch-condensed text-kpi font-semibold text-ink">{unitId}</h2>
+          <p className="truncate text-dense text-ink-2">
+            {master
+              ? `${CLASS_LABEL[master.cls] ?? master.cls} ${master.brand} ${master.model}`
+              : 'Memuat data unit'}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => select(null)}
+          aria-label="Tutup detail unit"
+          className="ml-auto flex size-8 shrink-0 items-center justify-center rounded-control text-ink-2 hover:bg-surface-2 hover:text-ink"
+        >
+          <X className="size-4" />
+        </button>
+      </header>
+
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
+        {!u ? (
+          <p className="text-ui text-ink-2">
+            Belum ada data live dari unit ini. Data muncul begitu GPS unit mengirim posisi.
+          </p>
+        ) : (
+          <div className="flex flex-col gap-4">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <StatusBadge
+                status={u.st}
+                reason={u.reason ? `${u.reason}${reasonName ? ` ${reasonName}` : ''}` : null}
+                className="text-ui"
+              />
+              {u.act && (u.st === 'operating' || u.st === 'delay') ? (
+                <span className="rounded-sign border border-line px-1.5 py-0.5 text-label text-ink-2">
+                  {ACTIVITY_LABEL[u.act]}
+                </span>
+              ) : null}
+              {u.ld ? (
+                <span className="rounded-sign border border-line px-1.5 py-0.5 text-label text-ink-2">
+                  Bermuatan
+                </span>
+              ) : null}
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div
+                className={cn('rounded-control border p-3', over ? 'border-sev-serious/60' : 'border-line')}
+              >
+                <p className="text-label text-ink-2">Speed</p>
+                <p
+                  className={cn(
+                    'stretch-condensed tabular text-kpi font-semibold',
+                    over ? 'text-sev-serious' : 'text-ink',
+                  )}
+                >
+                  {fmtNumber(u.spd)} <span className="text-dense font-medium text-ink-2">km/jam</span>
+                </p>
+                <p className="text-label text-ink-3">
+                  {u.limit != null ? `Batas ${u.limit} km/jam` : 'Di luar jalan'}
+                </p>
+              </div>
+              <div className="rounded-control border border-line p-3">
+                <p className="text-label text-ink-2">Ritase shift</p>
+                <p className="stretch-condensed tabular text-kpi font-semibold text-ink">
+                  {fmtNumber(stats.data?.ritase ?? u.rit ?? 0)}
+                </p>
+                <p className="text-label text-ink-3">
+                  {stats.data?.avgCycleS
+                    ? `CT rata-rata ${fmtNumber(stats.data.avgCycleS / 60, 1)} mnt`
+                    : 'CT belum ada'}
+                </p>
+              </div>
+            </div>
+
+            <dl className="divide-y divide-line-subtle">
+              <Row label="Lokasi">{u.loc ?? '-'}</Row>
+              <Row label="Operator">
+                {operator ?? '-'} <span className="text-ink-3">Crew {crew}</span>
+              </Row>
+              <Row label="Status sejak">
+                {u.since
+                  ? `${fmtTime(u.since)} (${fmtDuration((siteNow().getTime() - new Date(u.since).getTime()) / 1000)})`
+                  : '-'}
+              </Row>
+              {master?.cls === 'dump_truck' ? (
+                <Row label="Payload">
+                  {u.payload
+                    ? fmtQty(u.payload, u.fl === 'F3' || u.fl === 'F5' ? 'ton' : 'BCM', 1)
+                    : 'Kosong'}
+                </Row>
+              ) : null}
+              <Row label="Fuel rate">{u.fuelLph != null ? fmtQty(u.fuelLph, 'L/jam', 1) : '-'}</Row>
+              <Row label="BBM shift ini">{stats.data ? fmtQty(stats.data.fuelUsedL, 'L') : '-'}</Row>
+              <Row label="Overspeed shift">{stats.data ? fmtNumber(stats.data.overspeed) : '-'}</Row>
+              <Row label="HM">{u.hm != null ? fmtNumber(u.hm, 1) : '-'}</Row>
+              <Row label="Data terakhir">{u.ts ? fmtTime(u.ts) : '-'}</Row>
+            </dl>
+
+            {master?.hasDashcam ? (
+              <div className="flex aspect-video flex-col items-center justify-center gap-2 rounded-control border border-dashed border-line bg-surface-2 text-ink-3">
+                <Video className="size-5" aria-hidden />
+                <span className="text-label">Snapshot dashcam muncul saat kamera terhubung</span>
+              </div>
+            ) : null}
+          </div>
+        )}
+      </div>
+
+      <footer className="grid grid-cols-2 gap-2 border-t border-line p-3">
+        <Button variant="secondary" size="sm" asChild>
+          <Link href={`/chat?unit=${unitId}`}>
+            <MessageSquare /> Chat
+          </Link>
+        </Button>
+        <Button variant="secondary" size="sm" asChild>
+          <Link href={`/dispatch?unit=${unitId}`}>
+            <Send /> Kirim perintah
+          </Link>
+        </Button>
+        <Button variant="secondary" size="sm" asChild>
+          <Link href={`/playback?unit=${unitId}`}>
+            <History /> Playback
+          </Link>
+        </Button>
+        <Button
+          variant={follow ? 'default' : 'secondary'}
+          size="sm"
+          aria-pressed={follow}
+          onClick={() => setFollow(!follow)}
+        >
+          <Crosshair /> {follow ? 'Mengikuti' : 'Ikuti unit'}
+        </Button>
+      </footer>
+    </section>
+  )
+}

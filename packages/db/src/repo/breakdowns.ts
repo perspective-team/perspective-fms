@@ -14,7 +14,8 @@ export type NewBreakdown = {
 }
 
 export async function insertBreakdown(sql: Db, b: NewBreakdown): Promise<number> {
-  const geom = b.lon != null && b.lat != null ? sql`ST_SetSRID(ST_MakePoint(${b.lon}, ${b.lat}), 4326)` : sql`NULL`
+  const geom =
+    b.lon != null && b.lat != null ? sql`ST_SetSRID(ST_MakePoint(${b.lon}, ${b.lat}), 4326)` : sql`NULL`
   const [row] = await sql<{ id: number }[]>`
     INSERT INTO breakdown (unit_id, operator_id, category_code, description, source, location_label, geom, reported_at)
     VALUES (${b.unitId}, ${b.operatorId}, ${b.categoryCode}, ${b.description}, ${b.source}, ${b.locationLabel},

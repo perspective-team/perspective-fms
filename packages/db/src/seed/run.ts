@@ -2,8 +2,9 @@
  * `pnpm seed`: kosongkan tabel lalu isi ulang master, peta, dan (nanti) histori. Aman diulang.
  *   --only=master   hanya master + peta
  */
-import { loadRootEnv } from '@fms/shared/config'
+
 import { KEYS, STREAMS } from '@fms/shared'
+import { loadRootEnv } from '@fms/shared/config'
 import { createRedis } from '@fms/shared/redis'
 import { closeDb, getDb } from '../client'
 import { seedMaster, truncateAll } from './master'
@@ -48,7 +49,14 @@ async function clearLiveState() {
   const redis = createRedis('seed', { maxRetriesPerRequest: 1, retryStrategy: () => null })
   try {
     const liveKeys = await redis.keys('live:*')
-    await redis.del(STREAMS.telemetryRaw, STREAMS.ops, KEYS.simState, KEYS.simClock, KEYS.workerState, ...liveKeys)
+    await redis.del(
+      STREAMS.telemetryRaw,
+      STREAMS.ops,
+      KEYS.simState,
+      KEYS.simClock,
+      KEYS.workerState,
+      ...liveKeys,
+    )
     console.info('State live di Redis dibersihkan. Restart `make dev` kalau sedang jalan.')
   } catch (err) {
     console.warn('Redis tidak bisa dibersihkan (lewati):', err instanceof Error ? err.message : err)

@@ -46,7 +46,10 @@ async function ensureGroups(redis: ReturnType<typeof createRedis>) {
   }
 }
 
-function parseEntries(res: [string, [string, string[]][]][] | null): { entries: Entry[]; bad: { stream: string; id: string }[] } {
+function parseEntries(res: [string, [string, string[]][]][] | null): {
+  entries: Entry[]
+  bad: { stream: string; id: string }[]
+} {
   const entries: Entry[] = []
   const bad: { stream: string; id: string }[] = []
   for (const [stream, msgs] of res ?? []) {
@@ -83,7 +86,7 @@ async function main() {
 
   await ensureGroups(redis)
   const ctx = await loadContext(sql)
-  const proc = new Processor(ctx, sql, redis, writer, log, { saveIntervalS: cfg.TELEMETRY_SAVE_INTERVAL_S })
+  const proc = new Processor(ctx, sql, redis, writer, { saveIntervalS: cfg.TELEMETRY_SAVE_INTERVAL_S })
   const savedRaw = await redis.get(KEYS.workerState)
   let saved: ProcessorState | null = null
   try {
@@ -130,7 +133,10 @@ async function main() {
       const lite = proc.liteUnits()
       const ev: UiEvent = { type: 'units', data: lite }
       const live = proc.liveUnits(`${shift.shiftDate}:${shift.code}`)
-      const p = redis.pipeline().publish(CHANNELS.uiEvents, JSON.stringify(ev)).set(KEYS.liveSnapshot, JSON.stringify(live))
+      const p = redis
+        .pipeline()
+        .publish(CHANNELS.uiEvents, JSON.stringify(ev))
+        .set(KEYS.liveSnapshot, JSON.stringify(live))
       for (const u of live) p.set(KEYS.liveUnit(u.id), JSON.stringify(u), 'EX', 300)
       void p.exec().catch((err) => log.warn({ err }, 'gagal publikasi posisi'))
     }, 1000),
@@ -150,7 +156,11 @@ async function main() {
       const n = await simNow()
       const kpi = await computeKpi(sql, ctx, proc, n)
       const ev: UiEvent = { type: 'kpi', data: kpi }
-      await redis.multi().set(KEYS.liveKpiShift, JSON.stringify(kpi)).publish(CHANNELS.uiEvents, JSON.stringify(ev)).exec()
+      await redis
+        .multi()
+        .set(KEYS.liveKpiShift, JSON.stringify(kpi))
+        .publish(CHANNELS.uiEvents, JSON.stringify(ev))
+        .exec()
     } catch (err) {
       log.error({ err }, 'gagal hitung KPI')
     }
@@ -170,7 +180,9 @@ async function main() {
     const res = await sql`DELETE FROM telemetry WHERE ts < ${cutoff}`
     if (res.count > 0) log.info({ deleted: res.count }, 'retensi telemetri')
   }
-  timers.push(setInterval(() => void retention().catch((err) => log.error({ err }, 'retensi gagal')), 3_600_000))
+  timers.push(
+    setInterval(() => void retention().catch((err) => log.error({ err }, 'retensi gagal')), 3_600_000),
+  )
 
   // --- loop konsumsi stream
   let readId = '0' // pesan tertunda (belum di-ACK) dulu, lalu yang baru
@@ -202,7 +214,7 @@ async function main() {
       const wasLive = proc.live
       proc.live = readId === '>' && total < BATCH / 2
       if (proc.live && !wasLive) {
-        log.info({}, 'worker sudah mengejar data, mode live')
+        log.debug({}, 'worker sudah mengejar data, mode live')
         void kpiTick()
       }
       for (const e of entries) {
@@ -213,15 +225,21 @@ async function main() {
       const ack = new Map<string, string[]>()
       for (const e of [...entries, ...bad]) ack.set(e.stream, [...(ack.get(e.stream) ?? []), e.id])
       for (const [stream, ids] of ack) {
-        for (let i = 0; i < ids.length; i += 1000) await redis.xack(stream, CONSUMER_GROUPS.worker, ...ids.slice(i, i + 1000))
+        for (let i = 0; i < ids.length; i += 1000)
+          await redis.xack(stream, CONSUMER_GROUPS.worker, ...ids.slice(i, i + 1000))
       }
       if (bad.length > 0) log.warn({ count: bad.length }, 'pesan tidak valid dilewati')
       processed += entries.length
       if (Date.now() - lastLog > 15_000) {
         lastLog = Date.now()
-        const jobs = Object.fromEntries([...writer.stats].map(([k, v]) => [k, `${v.n}/${Math.round(v.ms)}ms`]))
+        const jobs = Object.fromEntries(
+          [...writer.stats].map(([k, v]) => [k, `${v.n}/${Math.round(v.ms)}ms`]),
+        )
         writer.stats.clear()
-        log.info({ processed, simTime: proc.now ? new Date(proc.now).toISOString() : null, live: proc.live, jobs }, 'progres')
+        log.info(
+          { processed, simTime: proc.now ? new Date(proc.now).toISOString() : null, live: proc.live, jobs },
+          'progres',
+        )
       }
     } catch (err) {
       if (!running) break

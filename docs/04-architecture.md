@@ -51,7 +51,7 @@ Nama package: `@fms/web`, `@fms/worker`, `@fms/simulator`, `@fms/domain`, `@fms/
 | Package manager | pnpm 12 workspaces                                                                | `pnpm --parallel --filter "./apps/*" dev`                 |
 | Web             | Next.js versi stabil terbaru, App Router, React 19                                | `output: 'standalone'` buat Docker                        |
 | Styling         | Tailwind CSS v4 + shadcn/ui (Radix)                                               | warna lewat CSS variables (token), lihat 06-design-system |
-| Peta            | MapLibre GL JS v6 (lewat `react-map-gl/maplibre` atau wrapper tipis)              | tanpa tile provider, semua lokal                          |
+| Peta            | MapLibre GL JS v5 (lewat `react-map-gl/maplibre` atau wrapper tipis)              | tanpa tile provider, semua lokal                          |
 | Geometri        | Turf.js                                                                           | point-in-polygon, jarak sepanjang garis                   |
 | Grafik          | Apache ECharts                                                                    | tema dari token, aturan di 06-design-system               |
 | State klien     | Zustand (data live), TanStack Query (data REST)                                   |                                                           |

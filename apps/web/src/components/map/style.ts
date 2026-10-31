@@ -1,0 +1,515 @@
+'use client'
+
+/**
+ * Style MapLibre untuk peta site (docs/06-design-system.md bagian 6), urutan layer bawah ke atas.
+ * Semua warna dari token tema. Data peta lokal (/map/*), tanpa tile provider.
+ */
+import type { LayerSpecification, StyleSpecification } from 'maplibre-gl'
+import type { ThemeColors } from '@/lib/theme-colors'
+
+export type SiteMetaLite = {
+  center: [number, number]
+  bounds: [number, number, number, number]
+  view: { zoom: number; min_zoom: number; max_zoom: number; bearing: number }
+  basemap: {
+    dark: { url: string; url_2x: string }
+    light: { url: string; url_2x: string }
+    coordinates: [number, number][]
+  }
+}
+
+export type MapTheme = 'dark' | 'light'
+
+export const LAYER_GROUPS = {
+  contours: ['contour', 'contour-index', 'contour-label'],
+  benches: ['bench-crest', 'bench-toe', 'dump-crest', 'dump-toe', 'bench-label'],
+  geofences: ['gf-fill', 'gf-restricted-hatch', 'gf-line', 'gf-line-dashed'],
+  roads: ['road-casing', 'road-fill', 'road-sign', 'road-sign-text', 'zone-sign', 'zone-sign-text'],
+  km: ['km-post', 'km-text'],
+  cameras: ['camera'],
+  trail: ['trail'],
+} as const
+export type LayerGroup = keyof typeof LAYER_GROUPS
+
+const FONT = ['Noto Sans Regular']
+const FONT_MEDIUM = ['Noto Sans Medium']
+
+/** Lebar jalan (px) mengikuti zoom dan lebar fisik (m). */
+function roadWidth(extra: number) {
+  return [
+    'interpolate',
+    ['exponential', 2],
+    ['zoom'],
+    13,
+    ['+', ['*', ['coalesce', ['get', 'width_m'], 20], 0.06], extra],
+    16,
+    ['+', ['*', ['coalesce', ['get', 'width_m'], 20], 0.45], extra],
+    19,
+    ['+', ['*', ['coalesce', ['get', 'width_m'], 20], 3.6], extra],
+  ] as unknown as number
+}
+
+export function buildStyle(
+  meta: SiteMetaLite,
+  c: ThemeColors,
+  theme: MapTheme,
+  hiDpi: boolean,
+): StyleSpecification {
+  const base = theme === 'dark' ? meta.basemap.dark : meta.basemap.light
+  const layers: LayerSpecification[] = [
+    { id: 'background', type: 'background', paint: { 'background-color': c.bg } },
+    {
+      id: 'basemap',
+      type: 'raster',
+      source: 'basemap',
+      paint: { 'raster-opacity': 1, 'raster-fade-duration': 0, 'raster-resampling': 'linear' },
+    },
+    // kontur alam
+    {
+      id: 'contour',
+      type: 'line',
+      source: 'contours',
+      filter: ['!', ['get', 'index']],
+      paint: { 'line-color': c.ink, 'line-opacity': 0.1, 'line-width': 0.5 },
+    },
+    {
+      id: 'contour-index',
+      type: 'line',
+      source: 'contours',
+      filter: ['get', 'index'],
+      paint: { 'line-color': c.ink, 'line-opacity': 0.22, 'line-width': 0.8 },
+    },
+    {
+      id: 'contour-label',
+      type: 'symbol',
+      source: 'contours',
+      minzoom: 15,
+      filter: ['get', 'index'],
+      layout: {
+        'symbol-placement': 'line',
+        'text-field': ['concat', 'RL ', ['to-string', ['get', 'rl']]],
+        'text-font': FONT,
+        'text-size': 10,
+      },
+      paint: {
+        'text-color': c['ink-2'],
+        'text-halo-color': c.bg,
+        'text-halo-width': 1.2,
+        'text-opacity': 0.8,
+      },
+    },
+    // area: disposal, reklamasi, pad, stockpile, kolam, seam, bangunan
+    {
+      id: 'layout-fill',
+      type: 'fill',
+      source: 'layout',
+      filter: [
+        'in',
+        ['get', 'layer'],
+        ['literal', ['reclamation', 'pad', 'stockpile', 'pond', 'coal_seam', 'building', 'tank']],
+      ],
+      paint: {
+        'fill-color': [
+          'match',
+          ['get', 'layer'],
+          'pond',
+          c['chart-1'],
+          'coal_seam',
+          c.bg,
+          'building',
+          c['surface-3'],
+          'tank',
+          c['surface-3'],
+          'stockpile',
+          c.bg,
+          c['surface-2'],
+        ],
+        'fill-opacity': [
+          'match',
+          ['get', 'layer'],
+          'pond',
+          0.35,
+          'coal_seam',
+          0.55,
+          'building',
+          0.9,
+          'tank',
+          0.9,
+          'stockpile',
+          0.5,
+          0.18,
+        ],
+      },
+    },
+    {
+      id: 'layout-outline',
+      type: 'line',
+      source: 'layout',
+      filter: ['in', ['get', 'layer'], ['literal', ['building', 'tank', 'pad', 'stockpile']]],
+      paint: { 'line-color': c['ink-3'], 'line-width': 0.8, 'line-opacity': 0.7 },
+    },
+    // jenjang pit (crest padat, toe putus-putus) & disposal
+    {
+      id: 'bench-crest',
+      type: 'line',
+      source: 'layout',
+      filter: ['==', ['get', 'layer'], 'bench_crest'],
+      paint: {
+        'line-color': c.ink,
+        'line-opacity': 0.55,
+        'line-width': ['interpolate', ['linear'], ['zoom'], 13, 0.6, 17, 1.4],
+      },
+    },
+    {
+      id: 'bench-toe',
+      type: 'line',
+      source: 'layout',
+      filter: ['==', ['get', 'layer'], 'bench_toe'],
+      paint: { 'line-color': c.ink, 'line-opacity': 0.35, 'line-width': 0.8, 'line-dasharray': [3, 2] },
+    },
+    {
+      id: 'dump-crest',
+      type: 'line',
+      source: 'layout',
+      filter: ['==', ['get', 'layer'], 'dump_crest'],
+      paint: { 'line-color': c['ink-2'], 'line-opacity': 0.5, 'line-width': 1 },
+    },
+    {
+      id: 'dump-toe',
+      type: 'line',
+      source: 'layout',
+      filter: ['==', ['get', 'layer'], 'dump_toe'],
+      paint: { 'line-color': c['ink-2'], 'line-opacity': 0.35, 'line-width': 0.8, 'line-dasharray': [3, 2] },
+    },
+    {
+      id: 'conveyor',
+      type: 'line',
+      source: 'layout',
+      filter: ['==', ['get', 'layer'], 'conveyor'],
+      paint: { 'line-color': c['ink-2'], 'line-width': 2, 'line-dasharray': [1, 1] },
+    },
+    {
+      id: 'boundary',
+      type: 'line',
+      source: 'layout',
+      filter: ['==', ['get', 'layer'], 'boundary'],
+      paint: { 'line-color': c['ink-2'], 'line-width': 1.2, 'line-dasharray': [8, 4], 'line-opacity': 0.7 },
+    },
+    // geofence
+    {
+      id: 'gf-fill',
+      type: 'fill',
+      source: 'geofences',
+      filter: ['all', ['in', ['get', 'type'], ['literal', ['loading', 'dumping']]], ['get', 'isActive']],
+      paint: {
+        'fill-color': ['match', ['get', 'type'], 'loading', c['gf-loading'], c['gf-dumping']],
+        'fill-opacity': 0.12,
+      },
+    },
+    {
+      id: 'gf-restricted-hatch',
+      type: 'fill',
+      source: 'geofences',
+      filter: ['all', ['==', ['get', 'type'], 'restricted'], ['get', 'isActive']],
+      paint: { 'fill-pattern': 'hatch' },
+    },
+    {
+      id: 'gf-line',
+      type: 'line',
+      source: 'geofences',
+      filter: [
+        'all',
+        ['in', ['get', 'type'], ['literal', ['loading', 'dumping', 'facility']]],
+        ['get', 'isActive'],
+      ],
+      paint: {
+        'line-color': [
+          'match',
+          ['get', 'type'],
+          'loading',
+          c['gf-loading'],
+          'dumping',
+          c['gf-dumping'],
+          c['ink-2'],
+        ],
+        'line-width': ['match', ['get', 'type'], 'facility', 0.8, 1.5],
+      },
+    },
+    {
+      id: 'gf-line-dashed',
+      type: 'line',
+      source: 'geofences',
+      filter: [
+        'all',
+        ['in', ['get', 'type'], ['literal', ['restricted', 'speed_zone', 'checkpoint']]],
+        ['get', 'isActive'],
+      ],
+      paint: {
+        'line-color': [
+          'match',
+          ['get', 'type'],
+          'restricted',
+          c['st-breakdown'],
+          'speed_zone',
+          c.accent,
+          c.ink,
+        ],
+        'line-width': ['match', ['get', 'type'], 'restricted', 1.5, 1.2],
+        'line-dasharray': [3, 2],
+        'line-opacity': ['match', ['get', 'type'], 'checkpoint', 0.6, 0.9],
+      },
+    },
+    // jalan
+    {
+      id: 'road-casing',
+      type: 'line',
+      source: 'roads',
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: { 'line-color': c['road-casing'], 'line-width': roadWidth(2.5), 'line-opacity': 0.85 },
+    },
+    {
+      id: 'road-fill',
+      type: 'line',
+      source: 'roads',
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: {
+        'line-color': c['road-fill'],
+        'line-width': roadWidth(0),
+        'line-opacity': ['match', ['get', 'kind'], 'ramp', 0.72, 'dump_ramp', 0.72, 0.88],
+      },
+    },
+    {
+      id: 'road-name',
+      type: 'symbol',
+      source: 'roads',
+      minzoom: 15.2,
+      layout: {
+        'symbol-placement': 'line',
+        'text-field': ['get', 'road'],
+        'text-font': FONT_MEDIUM,
+        'text-size': 10,
+        'text-letter-spacing': 0.05,
+      },
+      paint: { 'text-color': c.ink, 'text-halo-color': c.bg, 'text-halo-width': 1.5 },
+    },
+    // rambu batas speed di sepanjang jalan (~600 m) & di zona speed
+    {
+      id: 'road-sign',
+      type: 'symbol',
+      source: 'roads',
+      minzoom: 14,
+      layout: {
+        'symbol-placement': 'line',
+        'symbol-spacing': [
+          'interpolate',
+          ['exponential', 2],
+          ['zoom'],
+          14,
+          180,
+          16,
+          700,
+          18,
+          2800,
+        ] as unknown as number,
+        'icon-image': 'sign',
+        'icon-size': ['interpolate', ['linear'], ['zoom'], 14, 0.65, 17, 0.95],
+        'icon-rotation-alignment': 'viewport',
+        'text-field': ['to-string', ['get', 'speed_limit_kmh']],
+        'text-font': FONT_MEDIUM,
+        'text-size': ['interpolate', ['linear'], ['zoom'], 14, 8.5, 17, 12],
+        'text-rotation-alignment': 'viewport',
+        'text-allow-overlap': false,
+        'icon-allow-overlap': false,
+      },
+      paint: { 'text-color': c['sign-ink'] },
+    },
+    {
+      id: 'zone-sign',
+      type: 'symbol',
+      source: 'geofences',
+      minzoom: 14.5,
+      filter: ['all', ['==', ['get', 'type'], 'speed_zone'], ['get', 'isActive']],
+      layout: {
+        'icon-image': 'sign',
+        'icon-size': ['interpolate', ['linear'], ['zoom'], 14.5, 0.7, 17, 1],
+        'text-field': ['to-string', ['get', 'speedLimitKmh']],
+        'text-font': FONT_MEDIUM,
+        'text-size': ['interpolate', ['linear'], ['zoom'], 14.5, 9, 17, 12.5],
+      },
+      paint: { 'text-color': c['sign-ink'] },
+    },
+    // patok KM
+    {
+      id: 'km-post',
+      type: 'symbol',
+      source: 'km',
+      minzoom: 13.8,
+      layout: {
+        'icon-image': ['case', ['get', 'major'], 'km-major', 'km'],
+        'icon-size': ['interpolate', ['linear'], ['zoom'], 13.8, 0.75, 17, 1],
+        'text-field': ['get', 'label'],
+        'text-font': FONT_MEDIUM,
+        'text-size': [
+          'interpolate',
+          ['linear'],
+          ['zoom'],
+          13.8,
+          ['case', ['get', 'major'], 9, 8],
+          17,
+          ['case', ['get', 'major'], 12, 10.5],
+        ],
+        'icon-allow-overlap': true,
+        'text-allow-overlap': true,
+      },
+      paint: { 'text-color': c.bg },
+    },
+    // kamera & label tempat
+    {
+      id: 'camera',
+      type: 'symbol',
+      source: 'cameras',
+      minzoom: 14.5,
+      layout: { 'icon-image': 'camera', 'icon-size': 0.9, 'icon-allow-overlap': true },
+    },
+    {
+      id: 'bench-label',
+      type: 'symbol',
+      source: 'layout',
+      minzoom: 15,
+      filter: ['==', ['get', 'layer'], 'bench_label'],
+      layout: { 'text-field': ['get', 'label'], 'text-font': FONT, 'text-size': 10 },
+      paint: { 'text-color': c['ink-2'], 'text-halo-color': c.bg, 'text-halo-width': 1.2 },
+    },
+    {
+      id: 'place-label',
+      type: 'symbol',
+      source: 'layout',
+      filter: ['==', ['get', 'layer'], 'place_label'],
+      layout: {
+        'text-field': ['get', 'name'],
+        'text-font': FONT_MEDIUM,
+        'text-size': ['match', ['get', 'rank'], 'major', 13, 11],
+        'text-letter-spacing': 0.02,
+        'text-max-width': 8,
+      },
+      paint: { 'text-color': c.ink, 'text-halo-color': c.bg, 'text-halo-width': 1.6, 'text-opacity': 0.9 },
+    },
+    // jejak unit terpilih (10 menit)
+    {
+      id: 'trail',
+      type: 'line',
+      source: 'trail',
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: { 'line-color': c.accent, 'line-width': 2, 'line-opacity': 0.75 },
+    },
+    // cincin: breakdown berdenyut, overspeed, seleksi
+    {
+      id: 'unit-pulse',
+      type: 'circle',
+      source: 'units',
+      filter: ['==', ['get', 'st'], 'breakdown'],
+      paint: {
+        'circle-radius': ['+', 14, ['*', 12, ['get', 'pulse']]],
+        'circle-color': 'transparent',
+        'circle-stroke-color': c['st-breakdown'],
+        'circle-stroke-width': 2,
+        'circle-stroke-opacity': ['-', 1, ['get', 'pulse']],
+      },
+    },
+    {
+      id: 'unit-ovs',
+      type: 'circle',
+      source: 'units',
+      filter: ['get', 'ovs'],
+      paint: {
+        'circle-radius': 17,
+        'circle-color': 'transparent',
+        'circle-stroke-color': c['sev-serious'],
+        'circle-stroke-width': 2.5,
+      },
+    },
+    {
+      id: 'unit-selected',
+      type: 'circle',
+      source: 'units',
+      filter: ['get', 'sel'],
+      paint: {
+        'circle-radius': ['interpolate', ['linear'], ['zoom'], 13, 13, 17, 21],
+        'circle-color': 'transparent',
+        'circle-stroke-color': c.ink,
+        'circle-stroke-width': 2,
+      },
+    },
+    // unit
+    {
+      id: 'units',
+      type: 'symbol',
+      source: 'units',
+      layout: {
+        'icon-image': ['get', 'icon'],
+        'icon-size': ['interpolate', ['linear'], ['zoom'], 13, 0.52, 15, 0.64, 17, 0.78, 19, 0.9],
+        'icon-rotate': ['get', 'hdg'],
+        'icon-rotation-alignment': 'map',
+        'icon-allow-overlap': true,
+        'icon-ignore-placement': true,
+        'symbol-sort-key': ['get', 'z'],
+      },
+    },
+    {
+      id: 'unit-badge',
+      type: 'symbol',
+      source: 'units',
+      filter: ['in', ['get', 'st'], ['literal', ['delay', 'standby', 'breakdown', 'maintenance']]],
+      layout: {
+        'icon-image': ['concat', 'badge-', ['get', 'st']],
+        'icon-size': ['interpolate', ['linear'], ['zoom'], 13, 0.7, 17, 1],
+        'icon-offset': [14, -14],
+        'icon-allow-overlap': true,
+        'icon-ignore-placement': true,
+        'icon-rotation-alignment': 'viewport',
+      },
+    },
+    {
+      id: 'unit-label',
+      type: 'symbol',
+      source: 'units',
+      minzoom: 15,
+      layout: {
+        'text-field': ['get', 'id'],
+        'text-font': FONT_MEDIUM,
+        'text-size': ['interpolate', ['linear'], ['zoom'], 15, 10.5, 18, 13],
+        'text-offset': [0, 1.9],
+        'text-anchor': 'top',
+        'text-allow-overlap': false,
+      },
+      paint: { 'text-color': c.ink, 'text-halo-color': c.bg, 'text-halo-width': 1.6 },
+    },
+  ]
+
+  return {
+    version: 8,
+    name: `perspective-${theme}`,
+    glyphs: '/map/glyphs/{fontstack}/{range}.pbf',
+    sources: {
+      basemap: {
+        type: 'image',
+        url: `/map/${hiDpi ? base.url_2x : base.url}`,
+        coordinates: meta.basemap.coordinates as [
+          [number, number],
+          [number, number],
+          [number, number],
+          [number, number],
+        ],
+      },
+      contours: { type: 'geojson', data: '/map/contours.geojson' },
+      layout: { type: 'geojson', data: '/map/site-layout.geojson' },
+      roads: { type: 'geojson', data: '/map/road-network.geojson' },
+      km: { type: 'geojson', data: '/map/km-markers.geojson' },
+      cameras: { type: 'geojson', data: '/map/cameras.geojson' },
+      geofences: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
+      trail: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
+      units: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
+    },
+    layers,
+  }
+}

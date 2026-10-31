@@ -15,7 +15,8 @@
     "lint": "biome check .",
     "lint:fix": "biome check --write .",
     "test": "vitest run",
-    "capture": "node -e \"console.error('capture belum tersedia: dibuat di Fase 6'); process.exit(1)\""
+    "capture": "node -e \"console.error('capture belum tersedia: dibuat di Fase 6'); process.exit(1)\"",
+    "sim:check": "pnpm --filter @fms/simulator sim:check"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.4",

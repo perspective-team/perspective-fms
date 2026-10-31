@@ -1,5 +1,5 @@
 export { closeDb, createDb, type Db, getDb } from './client'
-export { geomFromGeoJson, pointGeom } from './sql-helpers'
 export * from './repo/alerts'
 export * from './repo/breakdowns'
 export * from './repo/site-geo'
+export { geomFromGeoJson, pointGeom } from './sql-helpers'

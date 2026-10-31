@@ -45,7 +45,8 @@ export class Publisher {
   private async write(stream: string, maxlen: number, items: string[]) {
     for (let i = 0; i < items.length; i += BATCH) {
       const p = this.redis.pipeline()
-      for (const d of items.slice(i, i + BATCH)) p.xadd(stream, 'MAXLEN', '~', maxlen, '*', STREAM_DATA_FIELD, d)
+      for (const d of items.slice(i, i + BATCH))
+        p.xadd(stream, 'MAXLEN', '~', maxlen, '*', STREAM_DATA_FIELD, d)
       await p.exec()
     }
   }

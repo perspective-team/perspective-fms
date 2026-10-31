@@ -4,8 +4,8 @@ import {
   computeTimeModel,
   fleetFigures,
   fuelRatio,
-  shiftAt,
   type StatusSeconds,
+  shiftAt,
   startOfSiteDay,
 } from '@fms/domain'
 import type { FleetLive, KpiShift, UnitStatus } from '@fms/shared'
@@ -40,9 +40,23 @@ export async function computeKpi(sql: Db, ctx: Ctx, proc: Processor, now: number
       FROM fuel_hourly fh JOIN unit_mat um ON um.unit_id = fh.unit_id
       WHERE fh.hour_start >= ${shift.start}::timestamptz AND fh.hour_start < ${shift.end}::timestamptz
       GROUP BY um.material_code`,
-    sql<{ n: number }[]>`SELECT count(*)::int AS n FROM overspeed_event WHERE started_at >= ${startOfSiteDay(nowD)}::timestamptz`,
-    sql<{ n: number }[]>`SELECT count(*)::int AS n FROM alert WHERE status IN ('open', 'acknowledged', 'in_progress')`,
-    sql<{ fleetId: string; n: number; volume: number; loadS: number | null; ctS: number | null; queueS: number | null; closed: number }[]>`
+    sql<
+      { n: number }[]
+    >`SELECT count(*)::int AS n FROM overspeed_event WHERE started_at >= ${startOfSiteDay(nowD)}::timestamptz`,
+    sql<
+      { n: number }[]
+    >`SELECT count(*)::int AS n FROM alert WHERE status IN ('open', 'acknowledged', 'in_progress')`,
+    sql<
+      {
+        fleetId: string
+        n: number
+        volume: number
+        loadS: number | null
+        ctS: number | null
+        queueS: number | null
+        closed: number
+      }[]
+    >`
       SELECT fleet_id, count(*)::int AS n, coalesce(sum(payload), 0) AS volume,
              percentile_cont(0.5) WITHIN GROUP (ORDER BY load_s) AS load_s,
              percentile_cont(0.5) WITHIN GROUP (ORDER BY total_s - coalesce(queue_load_s, 0)) FILTER (WHERE total_s IS NOT NULL) AS ct_s,
@@ -101,7 +115,8 @@ export async function computeKpi(sql: Db, ctx: Ctx, proc: Processor, now: number
       loadMin: Math.round(loadMin * 100) / 100,
       cycleMinNoQueue: Math.round(cycleMinNoQueue * 100) / 100,
       mf: Math.round(fig.mf * 100) / 100,
-      queueMin: c?.queueS != null ? Math.round((c.queueS / 60) * 10) / 10 : Math.round(fig.queueMin * 10) / 10,
+      queueMin:
+        c?.queueS != null ? Math.round((c.queueS / 60) * 10) / 10 : Math.round(fig.queueMin * 10) / 10,
       hangMin: Math.round(fig.hangMin * 10) / 10,
       ritase: c?.n ?? 0,
       volume: Math.round(c?.volume ?? 0),

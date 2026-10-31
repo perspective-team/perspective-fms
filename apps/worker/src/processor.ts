@@ -3,7 +3,14 @@
  * overspeed, idle, BBM, offline, breakdown, isi ulang) dan event UI. Semua penulisan DB lewat DbWriter.
  */
 import type { Db } from '@fms/db'
-import { insertAlert, insertBreakdown, latestOpenBreakdownId, resolveAlertsByRef, resolveBreakdown, resolveOpenAlerts } from '@fms/db'
+import {
+  insertAlert,
+  insertBreakdown,
+  latestOpenBreakdownId,
+  resolveAlertsByRef,
+  resolveBreakdown,
+  resolveOpenAlerts,
+} from '@fms/db'
 import {
   type CycleRecord,
   fmtSpeed,
@@ -25,7 +32,6 @@ import type {
 } from '@fms/shared'
 import { CHANNELS } from '@fms/shared'
 import type { Redis } from '@fms/shared/redis'
-import type { Logger } from 'pino'
 import { type Ctx, reloadGeofences } from './context'
 import type { DbWriter } from './writer'
 
@@ -65,12 +71,18 @@ type LiveUnit = {
   tamperAlertAt: number
   totalAtLastRefuel: number | null
   lastCycleId: number | null
+  /** sejak kapan operator/dispatcher menyatakan unit bertugas (operating) */
+  opSince: number
 }
 
 export type ProcessorState = {
   units: LiveUnit[]
   interpreter: Record<string, unknown>
+  /** kunci event ops yang sudah diproses (idempotensi saat simulator/worker restart) */
+  seenOps?: string[]
 }
+
+const SEEN_OPS_MAX = 5000
 
 export class Processor {
   readonly units = new Map<string, LiveUnit>()
@@ -78,13 +90,13 @@ export class Processor {
   now = 0
   /** event UI hanya dipublikasikan saat sudah mengejar (bukan saat memproses buffer warm-up) */
   live = false
+  private seenOps = new Set<string>()
 
   constructor(
     private readonly ctx: Ctx,
     private readonly sql: Db,
     private readonly redis: Redis,
     private readonly writer: DbWriter,
-    private readonly log: Logger,
     private readonly opts: { saveIntervalS: number },
   ) {}
 
@@ -92,7 +104,16 @@ export class Processor {
 
   async init(saved: ProcessorState | null) {
     const open = await this.sql<
-      { unitId: string; status: UnitStatus; reasonCode: string | null; activity: UnitActivity | null; startedAt: Date; shiftDate: string; shiftCode: string; source: string }[]
+      {
+        unitId: string
+        status: UnitStatus
+        reasonCode: string | null
+        activity: UnitActivity | null
+        startedAt: Date
+        shiftDate: string
+        shiftCode: string
+        source: string
+      }[]
     >`SELECT unit_id, status, reason_code, activity, started_at, shift_date, shift_code, source
       FROM unit_state_log WHERE ended_at IS NULL`
     const openBy = new Map(open.map((o) => [o.unitId, o]))
@@ -116,7 +137,9 @@ export class Processor {
         zones: [],
         limit: null,
         ovs: false,
-        opStatus: (o && o.status !== 'offline' && o.status !== 'delay' ? o.status : info.initialStatus) as UnitStatus,
+        opStatus: (o && o.status !== 'offline' && o.status !== 'delay'
+          ? o.status
+          : info.initialStatus) as UnitStatus,
         opReason: o && o.status !== 'offline' && o.status !== 'delay' ? o.reasonCode : info.initialReason,
         opSource: 'auto',
         status: (o?.status ?? info.initialStatus) as UnitStatus,
@@ -133,16 +156,18 @@ export class Processor {
         tamperAlertAt: 0,
         totalAtLastRefuel: null,
         lastCycleId: null,
+        opSince: o?.startedAt.getTime() ?? 0,
       }
       base.hasOpenLog = !!o
       this.units.set(info.id, base)
     }
     if (saved?.interpreter) this.ctx.interpreter.restore(saved.interpreter)
+    this.seenOps = new Set(saved?.seenOps ?? [])
     this.now = Math.max(0, ...[...this.units.values()].map((u) => u.lastTs))
   }
 
   snapshot(): ProcessorState {
-    return { units: [...this.units.values()], interpreter: this.ctx.interpreter.snapshot() }
+    return { units: [...this.units.values()], interpreter: this.ctx.interpreter.snapshot(), seenOps: [...this.seenOps] }
   }
 
   private operatorFor(id: string, ts: number): string | null {
@@ -181,11 +206,25 @@ export class Processor {
   }
 
   /** Catat perubahan status/aktivitas: tutup interval lama, buka yang baru (dipotong di batas shift). */
-  private transition(u: LiveUnit, ts: number, status: UnitStatus, reason: string | null, activity: UnitActivity | null, source: LiveUnit['opSource']) {
+  private transition(
+    u: LiveUnit,
+    ts: number,
+    status: UnitStatus,
+    reason: string | null,
+    activity: UnitActivity | null,
+    source: LiveUnit['opSource'],
+  ) {
     const at = Math.max(ts, u.since)
     const shift = shiftAt(new Date(at))
     const key = `${shift.shiftDate}:${shift.code}`
-    if (u.hasOpenLog && u.status === status && u.reason === reason && u.activity === activity && u.logShiftKey === key) return
+    if (
+      u.hasOpenLog &&
+      u.status === status &&
+      u.reason === reason &&
+      u.activity === activity &&
+      u.logShiftKey === key
+    )
+      return
     u.status = status
     u.reason = reason
     u.activity = activity
@@ -240,7 +279,9 @@ export class Processor {
     if (u.offline) {
       u.offline = false
       this.writer.enqueue('offline-resolve', async (sql) => {
-        this.publishAlertUpdates(await resolveOpenAlerts(sql, u.id, 'offline', new Date(ts), 'Data kembali masuk'))
+        this.publishAlertUpdates(
+          await resolveOpenAlerts(sql, u.id, 'offline', new Date(ts), 'Data kembali masuk'),
+        )
       })
     }
 
@@ -261,7 +302,14 @@ export class Processor {
 
     this.splitAtShift(u, ts)
     const eff = this.effective(u, r.autoStatus)
-    this.transition(u, ts, eff.status, eff.reason, r.activity, u.opStatus === 'operating' ? 'auto' : u.opSource)
+    this.transition(
+      u,
+      ts,
+      eff.status,
+      eff.reason,
+      r.activity,
+      u.opStatus === 'operating' ? 'auto' : u.opSource,
+    )
 
     // jejak GPS tiap N detik
     if (ts - u.lastSavedTs >= this.opts.saveIntervalS * 1000) {
@@ -295,7 +343,13 @@ export class Processor {
       })
     }
     if (r.overspeed) this.handleOverspeed(u, r.overspeed)
-    if (r.idle?.kind === 'idle_start' && ts - u.idleAlertAt > 3_600_000) {
+    // idle hanya berarti kalau unit memang bertugas sejak sebelum idle mulai
+    if (
+      r.idle?.kind === 'idle_start' &&
+      u.opStatus === 'operating' &&
+      r.idle.since >= u.opSince &&
+      ts - u.idleAlertAt > 3_600_000
+    ) {
       u.idleAlertAt = ts
       const loc = this.ctx.locator.describe(t.lon, t.lat)
       this.alert({
@@ -303,7 +357,8 @@ export class Processor {
         severity: 'info',
         unitId: u.id,
         title: `${u.id} idle lebih dari ${this.ctx.rules.idle.min_minutes} menit`,
-        message: 'Mesin hidup tanpa bergerak di luar area kerja. BBM terbuang selama idle tercatat di laporan BBM.',
+        message:
+          'Mesin hidup tanpa bergerak di luar area kerja. BBM terbuang selama idle tercatat di laporan BBM.',
         locationLabel: loc.label,
         lon: t.lon,
         lat: t.lat,
@@ -326,7 +381,8 @@ export class Processor {
         severity: 'warning',
         unitId: u.id,
         title: `Sensor BBM ${u.id} janggal`,
-        message: 'Aliran balik hampir sama dengan aliran masuk saat unit bekerja. Cek flow meter, kemungkinan dimanipulasi.',
+        message:
+          'Aliran balik hampir sama dengan aliran masuk saat unit bekerja. Cek flow meter, kemungkinan dimanipulasi.',
         targetRoles: ['dispatcher', 'maintenance'],
         createdAt: new Date(ts),
         lon: t.lon,
@@ -344,12 +400,24 @@ export class Processor {
                           ${Math.round((ex.exitedAt - ex.enteredAt) / 1000)}, ${ex.maxSpeedKmh})`
       })
       if (g.type !== 'speed_zone') {
-        this.publish({ type: 'zone', data: { unitId: u.id, geofenceId: g.id, kind: 'exit', ts: new Date(r.ts).toISOString() } }, u.id)
+        this.publish(
+          {
+            type: 'zone',
+            data: { unitId: u.id, geofenceId: g.id, kind: 'exit', ts: new Date(r.ts).toISOString() },
+          },
+          u.id,
+        )
       }
     }
     for (const g of r.entered) {
       if (g.type !== 'speed_zone' && g.type !== 'checkpoint') {
-        this.publish({ type: 'zone', data: { unitId: u.id, geofenceId: g.id, kind: 'enter', ts: new Date(r.ts).toISOString() } }, u.id)
+        this.publish(
+          {
+            type: 'zone',
+            data: { unitId: u.id, geofenceId: g.id, kind: 'enter', ts: new Date(r.ts).toISOString() },
+          },
+          u.id,
+        )
       }
       if (g.type === 'restricted') {
         const [lon, lat] = this.ctx.proj.toLonLat(r.xy.x, r.xy.y)
@@ -451,7 +519,12 @@ export class Processor {
         lat: ev.peak.lat,
         targetRoles: this.ctx.cfg.rules.overspeed.notify_roles,
         createdAt: new Date(ev.endedAt),
-        payload: { severity: ev.severity, maxSpeedKmh: ev.maxSpeedKmh, limitKmh: ev.speedLimitKmh, operatorId: opId },
+        payload: {
+          severity: ev.severity,
+          maxSpeedKmh: ev.maxSpeedKmh,
+          limitKmh: ev.speedLimitKmh,
+          operatorId: opId,
+        },
       })
       this.publish({ type: 'alert', data: a }, u.id)
     })
@@ -459,13 +532,29 @@ export class Processor {
 
   // -------------------------------------------------------------- event ops
 
+  /** Event ops idempoten: sumber yang mengirim ulang (restart simulator, retry) tidak menggandakan data. */
+  private alreadySeen(e: OpsEvent): boolean {
+    const unit = 'unitId' in e ? e.unitId : ''
+    const extra = e.type === 'status_set' ? `${e.status}:${e.reasonCode}` : e.type === 'breakdown_updated' ? e.status : ''
+    const key = `${e.type}|${unit}|${e.ts}|${extra}`
+    if (this.seenOps.has(key)) return true
+    this.seenOps.add(key)
+    if (this.seenOps.size > SEEN_OPS_MAX) {
+      const first = this.seenOps.values().next().value
+      if (first !== undefined) this.seenOps.delete(first)
+    }
+    return false
+  }
+
   async handleOps(e: OpsEvent) {
+    if (this.alreadySeen(e)) return
     const ts = Date.parse(e.ts)
     if (ts > this.now) this.now = ts
     switch (e.type) {
       case 'status_set': {
         const u = this.units.get(e.unitId)
         if (!u) return
+        if (e.status === 'operating' && u.opStatus !== 'operating') u.opSince = ts
         u.opStatus = e.status
         u.opReason = e.reasonCode
         u.opSource = e.source
@@ -484,9 +573,13 @@ export class Processor {
           if (!id) return
           await resolveBreakdown(sql, id, new Date(ts))
           this.publishAlertUpdates(await resolveAlertsByRef(sql, 'breakdown', id, new Date(ts), e.actor))
-          this.publish({ type: 'breakdown_updated', data: { id, unitId: e.unitId, status: 'resolved' } }, e.unitId)
+          this.publish(
+            { type: 'breakdown_updated', data: { id, unitId: e.unitId, status: 'resolved' } },
+            e.unitId,
+          )
         })
         if (u.opStatus === 'breakdown') {
+          u.opSince = ts
           u.opStatus = 'operating'
           u.opReason = null
           this.transition(u, ts, 'operating', null, u.activity, 'tablet')
@@ -566,12 +659,14 @@ export class Processor {
   private onRefuel(e: Extract<OpsEvent, { type: 'refuel_recorded' }>, ts: number) {
     const u = this.units.get(e.unitId)
     if (!u) return
-    const consumed = u.totalAtLastRefuel != null && u.fuelTotal != null ? u.fuelTotal - u.totalAtLastRefuel : null
+    const consumed =
+      u.totalAtLastRefuel != null && u.fuelTotal != null ? u.fuelTotal - u.totalAtLastRefuel : null
     u.totalAtLastRefuel = u.fuelTotal
     const dev = consumed != null ? refuelDeviationPct(e.liters, consumed) : null
     const threshold = this.ctx.cfg.rules.fuel.refuel_reconciliation_pct
     this.writer.enqueue('refuel', async (sql) => {
-      const geom = e.lon != null && e.lat != null ? sql`ST_SetSRID(ST_MakePoint(${e.lon}, ${e.lat}), 4326)` : sql`NULL`
+      const geom =
+        e.lon != null && e.lat != null ? sql`ST_SetSRID(ST_MakePoint(${e.lon}, ${e.lat}), 4326)` : sql`NULL`
       const [row] = await sql<{ id: number }[]>`
         INSERT INTO refuel_event (unit_id, ts, liters, source, hm, fuelman, geom, consumed_since_prev_l, deviation_pct)
         VALUES (${u.id}, ${new Date(ts)}, ${e.liters}, ${e.source}, ${e.hm}, ${e.fuelman}, ${geom},
@@ -640,9 +735,21 @@ export class Processor {
         act: u.activity,
         ld: u.loaded,
         fl: info?.fleetId ?? null,
+        loc: this.locationLabel(u),
       })
     }
     return out
+  }
+
+  private readonly locCache = new Map<string, { lon: number; lat: number; label: string }>()
+
+  /** Label lokasi (di-cache, dihitung ulang kalau unit bergeser > ~20 m). */
+  private locationLabel(u: LiveUnit): string {
+    const c = this.locCache.get(u.id)
+    if (c && Math.abs(c.lon - u.lon) < 0.0002 && Math.abs(c.lat - u.lat) < 0.0002) return c.label
+    const label = this.ctx.locator.describe(u.lon, u.lat).label
+    this.locCache.set(u.id, { lon: u.lon, lat: u.lat, label })
+    return label
   }
 
   liveUnits(shiftKey: string): UnitLive[] {

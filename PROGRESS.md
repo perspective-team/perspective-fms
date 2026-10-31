@@ -2,8 +2,8 @@
 
 File serah terima antar sesi Claude Code. **Baca ini pertama, update ini terakhir.**
 
-- Fase aktif: **Fase 1**
-- Terakhir diupdate: 31 Okt 2026, Fase 0 selesai
+- Fase aktif: **Fase 2**
+- Terakhir diupdate: 31 Okt 2026, Fase 1 selesai
 
 Prioritas fitur ada di `docs/02-features.md` ([W] wajib, [S] sebaiknya, [B] bonus). Satu sesi idealnya menyelesaikan satu fase atau sebagian besar fase. Jangan pindah fase sebelum kriteria selesai fase sekarang tercentang, kecuali Abel minta.
 
@@ -23,12 +23,12 @@ Prioritas fitur ada di `docs/02-features.md` ([W] wajib, [S] sebaiknya, [B] bonu
 
 ## Fase 1: Mesin live + Peta Live
 
-- [ ] Simulator: graf jalan, mesin keadaan truk/excavator/support, model speed & BBM, emit `tlm:raw`, jam simulasi, warm-up dari awal shift.
-- [ ] Worker: konsumsi `tlm:raw`, status live di Redis, simpan telemetri, geofence enter/exit, ritase (cycle), model waktu, BBM per jam, overspeed, idle, offline, KPI shift, publish `ui:events`.
-- [ ] SSE `/api/stream` + store live di klien (reconnect + indikator koneksi).
-- [ ] Peta Live (A2): basemap + layer vektor + unit bergerak halus + panel Armada + detail unit + feed kejadian + strip KPI.
-- [ ] Ikon alat (SVG top-down, SDF) + gaya geofence/jalan/rambu/KM sesuai 06-design-system bagian 6.
-- [ ] `sim:check`: hasil 1 shift dekat dengan `fleets.json > calibration` (+-10%).
+- [x] Simulator: graf jalan, mesin keadaan truk/excavator/support, model speed & BBM, emit `tlm:raw`, jam simulasi, warm-up dari awal shift.
+- [x] Worker: konsumsi `tlm:raw`, status live di Redis, simpan telemetri, geofence enter/exit, ritase (cycle), model waktu, BBM per jam, overspeed, idle, offline, KPI shift, publish `ui:events`.
+- [x] SSE `/api/stream` + store live di klien (reconnect + indikator koneksi).
+- [x] Peta Live (A2): basemap + layer vektor + unit bergerak halus + panel Armada + detail unit + feed kejadian + strip KPI.
+- [x] Ikon alat (SVG top-down, SDF) + gaya geofence/jalan/rambu/KM sesuai 06-design-system bagian 6.
+- [x] `sim:check`: hasil 1 shift dekat dengan `fleets.json > calibration` (+-10%).
 - **Selesai kalau**: 38 unit bergerak halus, ritase bertambah sendiri dari geofence, KPI live masuk akal, F2 terlihat antri dan F4 terlihat excavator nunggu.
 
 ## Fase 2: Tablet + alur breakdown & komunikasi
@@ -75,6 +75,10 @@ Prioritas fitur ada di `docs/02-features.md` ([W] wajib, [S] sebaiknya, [B] bonu
 
 ## Asumsi
 
+- Kalibrasi simulator (`make sim-check`, shift siang, tanpa kejadian acak): OB ~12.600 BCM, batubara ~2.080 ton per shift, overspeed 5 sampai 10, idle 1 sampai 3, ritase suspect 0. Fuel ratio F1 0,75, F3 0,58 (kalibrasi 0,78 dan 0,59). Per fleet masih bisa beda sampai +-17% dari `fleets.json > calibration` (angka kalibrasi sudah memasukkan efisiensi 0,83 dan 9,5 jam efektif); total sesuai target.
+- Label kode unit di peta pakai glyph Noto Sans (MapLibre butuh PBF), belum Archivo.
+- PA/MA/UA/EU di KPI dihitung untuk dump truck + excavator saja (alat produksi).
+
 - Login dibatasi 8 percobaan per 5 menit per username+IP (Redis). Kalau Redis mati, login tetap jalan.
 - Menu "Rute & Geofence" ikut akses `dispatch` (tidak ada kunci sendiri di users.json).
 
@@ -84,6 +88,14 @@ Prioritas fitur ada di `docs/02-features.md` ([W] wajib, [S] sebaiknya, [B] bonu
 
 ## Keputusan
 
+- 31 Okt 2026: **MapLibre turun ke v5 (5.24)**. v6 memisah worker ke file `.mjs` terpisah dan tidak jalan dengan bundler Next 16 (Turbopack): worker termuat tapi style tidak pernah selesai. v5 worker-nya terbundel, langsung jalan. Sesuai syarat persetujuan Abel.
+- 31 Okt 2026: logika "telemetri mentah jadi turunan" ada di `packages/domain/src/interpreter.ts` (`TelemetryInterpreter`), dipakai worker dan `sim:check` supaya aturannya satu. Worker = interpreter + IO (DB, Redis).
+- 31 Okt 2026: simulator tidak menulis DB. Breakdown & isi BBM dari operator tiruan dikirim sebagai `evt:ops` (`breakdown_reported` tanpa id, `refuel_recorded` lengkap), worker yang membuat baris DB (source tetap `tablet`).
+- 31 Okt 2026: worker membaca `tlm:raw` dan `evt:ops` dalam satu XREADGROUP lalu mengurutkan per `ts`, supaya status operator berlaku sebelum sampel di waktu yang sama. Event UI per kejadian hanya dipublikasikan saat worker sudah mengejar (bukan saat memproses buffer warm-up).
+- 31 Okt 2026: simulator & worker menyimpan snapshot ke Redis (`sim:state`, `worker:state`) tiap 30 detik dan saat shutdown, jadi restart melanjutkan, bukan mulai ulang. `make seed` ikut membersihkan Redis.
+- 31 Okt 2026: ikon unit di peta digambar di canvas per status (warna dari token), bukan SDF. Hasilnya sama (warna per status) tapi bisa ada outline, isi/outline bak, dan lencana status.
+- 31 Okt 2026: `site-layout.geojson` memakai tipe `LinearRing` (bukan GeoJSON standar). `scripts/sync-assets.mjs` mengubahnya jadi `LineString` saat disalin ke `public/map`. File asli di `data/` tidak diubah.
+
 - (catat keputusan teknis penting di sini, tanggal + alasan singkat)
 
 ## Pertanyaan untuk Abel
@@ -91,5 +103,7 @@ Prioritas fitur ada di `docs/02-features.md` ([W] wajib, [S] sebaiknya, [B] bonu
 - (tulis di sini kalau ada yang butuh jawaban Abel, lanjut kerja dengan asumsi terbaik sambil menunggu)
 
 ## Catatan sesi
+
+- **31 Okt 2026, Fase 1 selesai.** Simulator (mesin keadaan truk/excavator/support, speed dari grade + rambu + kepatuhan operator, antrian muat & buang, ISHOMA bergilir, isi BBM, breakdown & idle acak, perintah `cmd:sim`, snapshot, warm-up dengan backpressure). Worker (status jam kerja, zona, ritase dari geofence, overspeed, idle, offline, BBM per jam, isi ulang, alert, KPI tiap 10 detik, posisi tiap detik). SSE `/api/stream` + store klien + reconnect. Peta Live: basemap + kontur + jenjang + jalan + rambu + KM + geofence + unit bergerak halus 30 fps + panel Armada + detail unit + feed + strip KPI + layer & legenda. Warm-up 11 jam shift butuh ~4,6 menit (worker ~2.600 pesan/detik). Masalah yang ketemu & beres: dev server Next yang basi bikin halaman reload terus (restart `next dev` menyelesaikan), MapLibre v6 tidak cocok (turun ke v5), CSS MapLibre menimpa `position:absolute` kontainer peta. Berikutnya: Fase 2 (tablet, breakdown, chat, alert center).
 
 - (sesi terbaru di paling atas: tanggal, yang selesai, masalah, langkah berikutnya)

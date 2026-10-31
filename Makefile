@@ -7,7 +7,7 @@ COMPOSE := docker compose
 export
 
 .PHONY: help up down restart logs ps psql redis-cli migrate migrate-status migrate-new db-reset seed reset \
-        dev demo demo-down lan-ip capture check site-data
+        dev demo demo-down lan-ip capture check sim-check site-data
 
 help: ## Daftar perintah
 	@grep -hE '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[1m%-15s\033[0m %s\n", $$1, $$2}'
@@ -79,6 +79,9 @@ capture: ## Ambil screenshot otomatis (Playwright) ke output/screenshots
 
 check: ## Typecheck + lint + test
 	pnpm check
+
+sim-check: ## Jalankan 1 shift simulasi di memori, bandingkan dengan kalibrasi fleets.json
+	pnpm sim:check
 
 site-data: ## Generate ulang peta & master data (Python, lihat tools/)
 	python3 tools/site/generate_site.py && python3 tools/master/generate_master.py

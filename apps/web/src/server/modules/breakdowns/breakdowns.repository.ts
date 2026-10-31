@@ -1,0 +1,118 @@
+import 'server-only'
+import { db } from '../../db'
+
+export type BreakdownDto = {
+  id: number
+  unitId: string
+  unitModel: string
+  operatorId: string | null
+  operatorName: string | null
+  categoryCode: string
+  categoryName: string
+  categoryIcon: string | null
+  mttrMin: [number, number] | null
+  description: string | null
+  source: string
+  status: 'reported' | 'acknowledged' | 'mechanic_dispatched' | 'in_repair' | 'resolved'
+  locationLabel: string | null
+  lon: number | null
+  lat: number | null
+  reportedAt: string
+  acknowledgedAt: string | null
+  mechanicDispatchedAt: string | null
+  mechanicArrivedAt: string | null
+  resolvedAt: string | null
+  assignedTo: string | null
+}
+
+type Row = Omit<
+  BreakdownDto,
+  'reportedAt' | 'acknowledgedAt' | 'mechanicDispatchedAt' | 'mechanicArrivedAt' | 'resolvedAt' | 'mttrMin'
+> & {
+  reportedAt: Date
+  acknowledgedAt: Date | null
+  mechanicDispatchedAt: Date | null
+  mechanicArrivedAt: Date | null
+  resolvedAt: Date | null
+  mttrLo: number | null
+  mttrHi: number | null
+}
+
+const iso = (d: Date | null) => d?.toISOString() ?? null
+
+function toDto(r: Row): BreakdownDto {
+  const { mttrLo, mttrHi, ...rest } = r
+  return {
+    ...rest,
+    mttrMin: mttrLo != null && mttrHi != null ? [mttrLo, mttrHi] : null,
+    reportedAt: r.reportedAt.toISOString(),
+    acknowledgedAt: iso(r.acknowledgedAt),
+    mechanicDispatchedAt: iso(r.mechanicDispatchedAt),
+    mechanicArrivedAt: iso(r.mechanicArrivedAt),
+    resolvedAt: iso(r.resolvedAt),
+  }
+}
+
+const SELECT = `
+  SELECT b.id, b.unit_id, u.model_id AS unit_model, b.operator_id, o.full_name AS operator_name,
+         b.category_code, c.name AS category_name, c.icon AS category_icon,
+         lower(c.mttr_min) AS mttr_lo, upper(c.mttr_min) - 1 AS mttr_hi,
+         b.description, b.source, b.status, b.location_label, ST_X(b.geom) AS lon, ST_Y(b.geom) AS lat,
+         b.reported_at, b.acknowledged_at, b.mechanic_dispatched_at, b.mechanic_arrived_at, b.resolved_at, b.assigned_to
+  FROM breakdown b
+  JOIN unit u ON u.id = b.unit_id
+  JOIN breakdown_category c ON c.code = b.category_code
+  LEFT JOIN operator o ON o.id = b.operator_id`
+
+/** Breakdown aktif + yang selesai sejak `since`. */
+export async function listBoard(since: Date): Promise<BreakdownDto[]> {
+  const sql = db()
+  const rows = await sql<Row[]>`
+    ${sql.unsafe(SELECT)}
+    WHERE b.status <> 'resolved' OR b.resolved_at >= ${since}
+    ORDER BY b.reported_at DESC LIMIT 200`
+  return rows.map(toDto)
+}
+
+export async function getBreakdown(id: number): Promise<BreakdownDto | null> {
+  const sql = db()
+  const [r] = await sql<Row[]>`${sql.unsafe(SELECT)} WHERE b.id = ${id}`
+  return r ? toDto(r) : null
+}
+
+export async function openBreakdownForUnit(unitId: string): Promise<number | null> {
+  const [r] = await db()<{ id: number }[]>`
+    SELECT id FROM breakdown WHERE unit_id = ${unitId} AND status <> 'resolved' ORDER BY reported_at DESC LIMIT 1`
+  return r?.id ?? null
+}
+
+export async function categoryExists(code: string): Promise<boolean> {
+  const [r] = await db()<{ code: string }[]>`SELECT code FROM breakdown_category WHERE code = ${code}`
+  return !!r
+}
+
+export async function setStatus(
+  id: number,
+  status: BreakdownDto['status'],
+  at: Date,
+  fields: { assignedTo?: string; acknowledgedBy?: string } = {},
+): Promise<void> {
+  const sql = db()
+  await sql`
+    UPDATE breakdown SET
+      status = ${status},
+      acknowledged_at = coalesce(acknowledged_at, ${at}),
+      acknowledged_by = coalesce(acknowledged_by, ${fields.acknowledgedBy ?? null}),
+      mechanic_dispatched_at = CASE WHEN ${status} IN ('mechanic_dispatched', 'in_repair', 'resolved')
+                               THEN coalesce(mechanic_dispatched_at, ${at}) ELSE mechanic_dispatched_at END,
+      mechanic_arrived_at = CASE WHEN ${status} IN ('in_repair', 'resolved')
+                            THEN coalesce(mechanic_arrived_at, ${at}) ELSE mechanic_arrived_at END,
+      resolved_at = CASE WHEN ${status} = 'resolved' THEN ${at} ELSE resolved_at END,
+      assigned_to = coalesce(${fields.assignedTo ?? null}, assigned_to)
+    WHERE id = ${id}`
+}
+
+export async function categories() {
+  return db()<{ code: string; name: string; icon: string | null }[]>`
+    SELECT code, name, icon FROM breakdown_category ORDER BY code`
+}

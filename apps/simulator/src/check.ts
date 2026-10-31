@@ -34,6 +34,7 @@ let idle = 0
 const ops: Record<string, number> = {}
 const opStatus = new Map<string, import('@fms/shared').UnitStatus>()
 const buffer: TelemetryV1[] = []
+const fuelByUnit = new Map<string, number>()
 
 const engine = new SimEngine(
   world,
@@ -70,6 +71,7 @@ for (let s = 0; s < totalS; s += 60) {
       opStatus: opStatus.get(m.unitId) ?? 'operating',
     })
     if (!r) continue
+    if (r.fuel) fuelByUnit.set(m.unitId, (fuelByUnit.get(m.unitId) ?? 0) + r.fuel.usedL)
     if (r.overspeed) {
       overspeed++
       if (flag('verbose'))
@@ -158,6 +160,13 @@ const ob = [...agg.entries()]
 const coal = [...agg.entries()]
   .filter(([id]) => world.fleets.find((f) => f.id === id)?.material === 'COAL')
   .reduce((s, [, a]) => s + a.payload, 0)
+for (const f of world.fleets) {
+  const a = agg.get(f.id)
+  if (!a) continue
+  const liter = [...a.trucks, f.loader_id].reduce((s, id) => s + (fuelByUnit.get(id) ?? 0), 0)
+  const cal = (f.calibration as { fuel_ratio_est?: number | null }).fuel_ratio_est
+  console.info(`Fuel ratio ${f.id}: ${(liter / a.payload).toFixed(2)} (kal ${cal ?? '-'})`)
+}
 console.info(
   `\nTotal OB ${ob.toFixed(0)} BCM (target spec ~11.600), batubara ${coal.toFixed(0)} ton (~1.980)`,
 )

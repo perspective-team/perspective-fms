@@ -1,0 +1,273 @@
+'use client'
+
+/**
+ * Peta site live (MapLibre). Posisi unit diinterpolasi di klien dan source di-update maksimal 30x/detik
+ * tanpa re-render React (baca store lewat getState). Docs: 06-design-system bagian 6, 04-architecture bagian 11.
+ */
+import 'maplibre-gl/dist/maplibre-gl.css'
+import type { Feature, FeatureCollection } from 'geojson'
+import type { GeoJSONSource, Map as MlMap } from 'maplibre-gl'
+import { useEffect, useRef, useState } from 'react'
+import { displayPos, useLive, useUnits } from '@/lib/live/store'
+import { readThemeColors } from '@/lib/theme-colors'
+import { iconId, registerImages } from './icons'
+import { buildStyle, LAYER_GROUPS, type LayerGroup, type MapTheme, type SiteMetaLite } from './style'
+
+export type MapApi = {
+  map: MlMap
+  flyToUnit: (id: string) => void
+  fitSite: () => void
+}
+
+type Props = {
+  meta: SiteMetaLite
+  /** ruang yang tertutup panel melayang (px), dipakai saat menampilkan seluruh site */
+  padding?: { top: number; right: number; bottom: number; left: number }
+  theme?: MapTheme
+  geofences: FeatureCollection | null
+  /** jenis ikon per unit (dari model alat) */
+  iconOf: Record<string, string>
+  layers: Record<LayerGroup, boolean>
+  onReady?: (api: MapApi) => void
+  className?: string
+}
+
+const FRAME_MS = 1000 / 30
+const TRAIL_MS = 10 * 60_000
+
+function prefersReducedMotion() {
+  return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+}
+
+export function SiteMap({
+  meta,
+  theme = 'dark',
+  padding,
+  geofences,
+  iconOf,
+  layers,
+  onReady,
+  className,
+}: Props) {
+  const ref = useRef<HTMLElement>(null)
+  const mapRef = useRef<MlMap | null>(null)
+  const iconRef = useRef(iconOf)
+  iconRef.current = iconOf
+  const [loaded, setLoaded] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  // --- buat peta (dibuat ulang hanya kalau tema berubah; meta, padding & onReady stabil per halaman)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: lihat komentar di atas
+  useEffect(() => {
+    if (!ref.current) return
+    let disposed = false
+    let raf = 0
+    let map: MlMap | null = null
+    const trail = new Map<string, { t: number; c: [number, number] }[]>()
+
+    void import('maplibre-gl')
+      .then(({ Map: MlMapCtor, NavigationControl, ScaleControl }) => {
+        if (disposed || !ref.current) return
+        const colors = readThemeColors()
+        const hiDpi = window.devicePixelRatio > 1 && window.innerWidth > 1100
+        map = new MlMapCtor({
+          container: ref.current,
+          style: buildStyle(meta, colors, theme, hiDpi),
+          center: meta.center,
+          zoom: meta.view.zoom,
+          minZoom: meta.view.min_zoom,
+          maxZoom: meta.view.max_zoom,
+          bearing: meta.view.bearing,
+          maxBounds: [
+            [meta.bounds[0] - 0.01, meta.bounds[1] - 0.01],
+            [meta.bounds[2] + 0.01, meta.bounds[3] + 0.01],
+          ],
+          attributionControl: false,
+          fadeDuration: 0,
+          dragRotate: true,
+          pitchWithRotate: false,
+        })
+        mapRef.current = map
+        map.addControl(new NavigationControl({ visualizePitch: false }), 'bottom-right')
+        map.addControl(new ScaleControl({ unit: 'metric' }), 'bottom-right')
+        map.on('error', (e) => {
+          // tile/gambar tunggal gagal tidak fatal; catat untuk debug
+          console.warn('peta:', e.error?.message)
+        })
+        map.once('style.load', () => {
+          if (map) registerImages(map, colors)
+        })
+        map.on('load', () => {
+          if (!map || disposed) return
+          setLoaded(true)
+          const m = map
+          const api: MapApi = {
+            map: m,
+            flyToUnit: (id) => {
+              const p = displayPos(id)
+              if (!p) return
+              m.flyTo({
+                center: [p.lon, p.lat],
+                zoom: Math.max(m.getZoom(), 15.6),
+                duration: prefersReducedMotion() ? 0 : 750,
+                essential: true,
+              })
+            },
+            fitSite: () =>
+              m.fitBounds(
+                [
+                  [meta.bounds[0], meta.bounds[1]],
+                  [meta.bounds[2], meta.bounds[3]],
+                ],
+                { padding: padding ?? 40, duration: prefersReducedMotion() ? 0 : 600 },
+              ),
+          }
+          // tampilan awal: seluruh site terlihat di sela panel
+          m.fitBounds(
+            [
+              [meta.bounds[0], meta.bounds[1]],
+              [meta.bounds[2], meta.bounds[3]],
+            ],
+            { padding: padding ?? 40, duration: 0 },
+          )
+          onReady?.(api)
+          // akses debug & capture otomatis (Playwright)
+          ;(window as unknown as { __fmsMap?: MlMap }).__fmsMap = m
+
+          // klik & hover unit
+          m.on('click', 'units', (e) => {
+            const id = e.features?.[0]?.properties?.id as string | undefined
+            if (id) useLive.getState().select(id)
+          })
+          m.on('mouseenter', 'units', () => {
+            m.getCanvas().style.cursor = 'pointer'
+          })
+          m.on('mouseleave', 'units', () => {
+            m.getCanvas().style.cursor = ''
+          })
+          m.on('dragstart', () => useLive.getState().setFollow(false))
+
+          // loop render 30 fps
+          let last = 0
+          const reduce = prefersReducedMotion()
+          const frame = (now: number) => {
+            raf = requestAnimationFrame(frame)
+            if (now - last < FRAME_MS) return
+            last = now
+            const units = useUnits.getState().units
+            const { selectedUnitId, followUnit } = useLive.getState()
+            const pulse = reduce ? 0.3 : (now % 1400) / 1400
+            const features: Feature[] = []
+            for (const u of Object.values(units)) {
+              const p = displayPos(u.id, now)
+              if (!p) continue
+              const kind = iconRef.current[u.id] ?? 'light_vehicle'
+              const loadedIcon = kind.startsWith('dump_truck') ? u.ld : true
+              features.push({
+                type: 'Feature',
+                geometry: { type: 'Point', coordinates: [p.lon, p.lat] },
+                properties: {
+                  id: u.id,
+                  st: u.st,
+                  hdg: p.hdg,
+                  icon: iconId(kind, u.st, loadedIcon),
+                  ovs: !!u.ovs,
+                  sel: u.id === selectedUnitId,
+                  pulse,
+                  z: u.st === 'breakdown' ? 3 : u.id === selectedUnitId ? 2 : u.cls === 'dump_truck' ? 1 : 0,
+                },
+              })
+              // jejak unit terpilih
+              if (u.id === selectedUnitId) {
+                const list = trail.get(u.id) ?? []
+                const lastPt = list[list.length - 1]
+                if (!lastPt || now - lastPt.t > 1000) {
+                  list.push({ t: now, c: [p.lon, p.lat] })
+                  while (list.length > 0 && now - (list[0]?.t ?? now) > TRAIL_MS) list.shift()
+                  trail.set(u.id, list)
+                }
+                if (followUnit) m.jumpTo({ center: [p.lon, p.lat] })
+              }
+            }
+            ;(m.getSource('units') as GeoJSONSource | undefined)?.setData({
+              type: 'FeatureCollection',
+              features,
+            })
+            const tl = selectedUnitId ? trail.get(selectedUnitId) : undefined
+            ;(m.getSource('trail') as GeoJSONSource | undefined)?.setData({
+              type: 'FeatureCollection',
+              features:
+                tl && tl.length > 1
+                  ? [
+                      {
+                        type: 'Feature',
+                        geometry: { type: 'LineString', coordinates: tl.map((x) => x.c) },
+                        properties: {},
+                      },
+                    ]
+                  : [],
+            })
+          }
+          raf = requestAnimationFrame(frame)
+        })
+      })
+      .catch((err: unknown) => {
+        setError(err instanceof Error ? err.message : 'Peta gagal dimuat')
+      })
+
+    return () => {
+      disposed = true
+      cancelAnimationFrame(raf)
+      map?.remove()
+      mapRef.current = null
+      setLoaded(false)
+    }
+  }, [theme])
+
+  // --- geofence dari API
+  useEffect(() => {
+    const m = mapRef.current
+    if (!m || !loaded || !geofences) return
+    ;(m.getSource('geofences') as GeoJSONSource | undefined)?.setData(geofences)
+  }, [geofences, loaded])
+
+  // --- visibilitas layer
+  useEffect(() => {
+    const m = mapRef.current
+    if (!m || !loaded) return
+    for (const [group, ids] of Object.entries(LAYER_GROUPS) as [LayerGroup, readonly string[]][]) {
+      for (const id of ids) {
+        if (m.getLayer(id)) m.setLayoutProperty(id, 'visibility', layers[group] ? 'visible' : 'none')
+      }
+    }
+  }, [layers, loaded])
+
+  // --- terbang ke unit saat dipilih
+  useEffect(
+    () =>
+      useLive.subscribe((s, prev) => {
+        const m = mapRef.current
+        if (!m || !s.selectedUnitId || s.selectedUnitId === prev.selectedUnitId) return
+        const p = displayPos(s.selectedUnitId)
+        if (p)
+          m.flyTo({
+            center: [p.lon, p.lat],
+            zoom: Math.max(m.getZoom(), 15.6),
+            duration: prefersReducedMotion() ? 0 : 750,
+            essential: true,
+          })
+      }),
+    [],
+  )
+
+  return (
+    <div className={className}>
+      <section ref={ref} className="h-full w-full" aria-label="Peta site live" />
+      {error ? (
+        <div className="absolute inset-0 flex items-center justify-center bg-bg/80 p-6 text-center text-ui text-ink-2">
+          Peta gagal dimuat: {error}. Muat ulang halaman.
+        </div>
+      ) : null}
+    </div>
+  )
+}

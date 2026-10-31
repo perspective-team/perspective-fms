@@ -1,11 +1,13 @@
 'use client'
 
-import type { UiEvent, UnitLive } from '@fms/shared'
 import { fmtNumber } from '@fms/domain'
+import type { UiEvent, UnitLive } from '@fms/shared'
 import { useEffect } from 'react'
 import { useLive, useUnits } from './store'
 
-type ServerEvent = UiEvent | { type: 'snapshot'; data: { units: UnitLive[]; kpi: import('@fms/shared').KpiShift | null } }
+type ServerEvent =
+  | UiEvent
+  | { type: 'snapshot'; data: { units: UnitLive[]; kpi: import('@fms/shared').KpiShift | null } }
 
 /** Tersambung ke `/api/stream` (SSE) dan menyalurkan event ke store. Reconnect dengan backoff. */
 export function LiveConnector() {
@@ -33,7 +35,15 @@ export function LiveConnector() {
           s.setKpi(ev.data)
           return
         case 'cycle': {
-          const d = ev.data as { id: number | null; unitId: string; payload: number; material: string; status: string; ts: string; rit: number }
+          const d = ev.data as {
+            id: number | null
+            unitId: string
+            payload: number
+            material: string
+            status: string
+            ts: string
+            rit: number
+          }
           if (d.status !== 'valid') return
           s.pushFeed({
             id: `cycle-${d.id ?? `${d.unitId}-${d.ts}`}`,

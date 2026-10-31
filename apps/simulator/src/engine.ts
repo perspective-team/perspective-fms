@@ -509,7 +509,7 @@ export class SimEngine {
     // suasana hati operator: sesekali yang agresif melewati batas
     if (t >= u.moodUntil) {
       u.moodUntil = t + u.rng.range(3, 8) * MIN
-      const pushy = u.aggressive && u.rng.chance(0.012)
+      const pushy = u.aggressive && u.rng.chance(0.008)
       u.moodFactor = pushy ? u.compliance : Math.min(u.compliance, u.rng.range(0.9, 0.98))
     }
     // operator melihat rambu di depan: batas jalan & zona sampai 80 m ke depan, ngerem tepat waktu
@@ -625,7 +625,11 @@ export class SimEngine {
         break
     }
 
-    if (this.opts.randomEvents) this.maybeRandomEvent(u)
+    if (this.opts.randomEvents) {
+      this.maybeRandomEvent(u)
+      // breakdown / idle acak baru terjadi: jangan lanjutkan logika kerja di tick yang sama
+      if ((u.phase as Phase) === 'breakdown' || (u.phase as Phase) === 'idle_stop') return
+    }
     if (u.ishomaPending && this.safeToBreak(u)) {
       u.ishomaPending = false
       this.interrupt(u, 'ishoma', Number.POSITIVE_INFINITY)
@@ -936,7 +940,8 @@ export class SimEngine {
         this.updateTravel(u, dt, leader)
         return
       default:
-        u.phase = 'to_loader'
+        if (!['breakdown', 'standby', 'ishoma', 'idle_stop', 'shift_start', 'parked'].includes(u.phase))
+          u.phase = 'to_loader'
     }
   }
 
@@ -1062,22 +1067,22 @@ export class SimEngine {
     const grade = u.path ? pointAt(u.path, u.d).seg.gradePct : 0
     switch (u.phase) {
       case 'loading':
-        return 0.15
+        return 0.4
       case 'dump':
-        return 0.6
+        return 0.9
       case 'work':
         if (u.behavior === 'loader') {
           const f = [...this.fleets.values()].find((x) => x.loaderId === u.id)
-          return f?.loading ? 1.0 : 0.2
+          return f?.loading ? 1.3 : 0.4
         }
         return 0.85
       default:
         break
     }
     if (u.v < 0.3) return 0
-    if (grade < -2) return 0.3
-    if (u.loaded) return grade > 2 ? 1.25 : 0.95
-    return grade > 2 ? 0.8 : 0.55
+    if (grade < -2) return 0.45
+    if (u.loaded) return grade > 2 ? 1.7 : 1.3
+    return grade > 2 ? 1.15 : 0.85
   }
 
   /** rate = idle + (kerja - idle) x load_factor x N(1; 0,03). Flow meter masuk & balik. */

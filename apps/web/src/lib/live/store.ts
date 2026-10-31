@@ -113,7 +113,10 @@ function lerpAngle(a: number, b: number, t: number) {
 }
 
 /** Posisi tampil sekarang untuk unit (interpolasi halus antar update 1 detik). */
-export function displayPos(id: string, now = performance.now()): { lon: number; lat: number; hdg: number } | null {
+export function displayPos(
+  id: string,
+  now = performance.now(),
+): { lon: number; lat: number; hdg: number } | null {
   const t = tracks.get(id)
   if (!t) return null
   const k = Math.min(1, Math.max(0, (now - t.t0) / t.dur))

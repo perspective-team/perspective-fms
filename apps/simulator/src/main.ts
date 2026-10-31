@@ -66,7 +66,10 @@ async function main() {
     randomEvents: cfg.SIM_RANDOM_EVENTS,
     randomWeather: cfg.SIM_RANDOM_WEATHER,
   }
-  const sink = { telemetry: (m: Parameters<Publisher['telemetry']>[0]) => pub.telemetry(m), ops: (e: Parameters<Publisher['op']>[0]) => pub.op(e) }
+  const sink = {
+    telemetry: (m: Parameters<Publisher['telemetry']>[0]) => pub.telemetry(m),
+    ops: (e: Parameters<Publisher['op']>[0]) => pub.op(e),
+  }
 
   const saved = fixedStart ? null : await redis.get(KEYS.simState)
   if (saved) {
@@ -113,6 +116,7 @@ async function main() {
       await pub.flush()
       if (++chunks % 10 === 0) {
         await pub.clock(eng.simTime, eng.speed, false)
+        await saveSnapshot()
         let lag = await pub.lag()
         while (running && lag > MAX_LAG) {
           await new Promise((r) => setTimeout(r, 500))
@@ -122,7 +126,8 @@ async function main() {
     }
     log.info({ seconds: Math.round((Date.now() - t0) / 1000) }, 'warm-up selesai')
     // jam dinding maju selama warm-up: kejar lagi (tanpa SIM_START_TIME)
-    if (!fixedStart && Date.now() > eng.simTime + 2000) eng.advance(Math.floor((Date.now() - eng.simTime) / 1000))
+    if (!fixedStart && Date.now() > eng.simTime + 2000)
+      eng.advance(Math.floor((Date.now() - eng.simTime) / 1000))
     await pub.flush()
   }
 

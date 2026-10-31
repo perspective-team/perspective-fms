@@ -1,0 +1,20 @@
+import { z } from 'zod'
+
+export const unitIdSchema = z.string().regex(/^[A-Z]{2}-\d{2,3}$/, 'Kode unit tidak valid')
+
+export const createBreakdownSchema = z.object({
+  unitId: unitIdSchema,
+  categoryCode: z.string().regex(/^B\d{2}$/, 'Kategori breakdown tidak valid'),
+  note: z.string().trim().max(500).optional(),
+})
+export type CreateBreakdownInput = z.infer<typeof createBreakdownSchema>
+
+export const updateBreakdownSchema = z.discriminatedUnion('action', [
+  z.object({ action: z.literal('acknowledge') }),
+  z.object({ action: z.literal('dispatch'), assignee: z.string().trim().min(1).max(80) }),
+  z.object({ action: z.literal('start_repair') }),
+  z.object({ action: z.literal('resolve'), note: z.string().trim().max(500).optional() }),
+])
+export type UpdateBreakdownInput = z.infer<typeof updateBreakdownSchema>
+
+export const breakdownIdSchema = z.coerce.number().int().positive()

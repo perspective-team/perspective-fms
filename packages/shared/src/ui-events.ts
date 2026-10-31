@@ -15,6 +15,8 @@ export type UnitLite = {
   ld: boolean
   /** fleet id atau null */
   fl: string | null
+  /** label lokasi manusiawi, contoh "HR-01 KM 3,2" */
+  loc?: string
 }
 
 export type ClockEvent = { simTime: string; speed: number; paused: boolean }

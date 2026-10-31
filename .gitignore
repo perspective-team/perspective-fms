@@ -29,3 +29,6 @@ __pycache__/
 apps/web/public/map/
 apps/web/public/brand/
 apps/web/next-env.d.ts
+
+# skrip debug lokal
+.tmp/

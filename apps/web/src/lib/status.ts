@@ -19,7 +19,14 @@ export const STATUS_DOT: Record<UnitStatus, string> = {
   offline: 'bg-st-offline',
 }
 
-export const STATUS_ORDER: UnitStatus[] = ['operating', 'delay', 'standby', 'breakdown', 'maintenance', 'offline']
+export const STATUS_ORDER: UnitStatus[] = [
+  'operating',
+  'delay',
+  'standby',
+  'breakdown',
+  'maintenance',
+  'offline',
+]
 
 export const ACTIVITY_LABEL: Record<UnitActivity, string> = {
   loading: 'Muat',

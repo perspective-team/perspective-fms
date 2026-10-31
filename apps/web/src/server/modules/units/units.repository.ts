@@ -49,9 +49,17 @@ export type UnitShiftStats = {
   overspeed: number
 }
 
-export async function unitShiftStats(unitId: string, shiftDate: string, shiftCode: string, start: Date, end: Date) {
+export async function unitShiftStats(
+  unitId: string,
+  shiftDate: string,
+  shiftCode: string,
+  start: Date,
+  end: Date,
+) {
   const sql = db()
-  const [c] = await sql<{ ritase: number; volume: number; avgCycleS: number | null; avgQueueS: number | null }[]>`
+  const [c] = await sql<
+    { ritase: number; volume: number; avgCycleS: number | null; avgQueueS: number | null }[]
+  >`
     SELECT count(*)::int AS ritase, coalesce(sum(payload), 0) AS volume, avg(total_s)::float8 AS avg_cycle_s,
            avg(queue_load_s)::float8 AS avg_queue_s
     FROM cycle WHERE unit_id = ${unitId} AND shift_date = ${shiftDate} AND shift_code = ${shiftCode} AND status = 'valid'`

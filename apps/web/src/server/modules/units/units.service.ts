@@ -11,5 +11,9 @@ export async function getUnits() {
 export async function getUnitShiftStats(id: string, now: Date) {
   if (!(await unitExists(id))) throw Errors.notFound(`Unit ${id}`)
   const s = shiftAt(now)
-  return { shiftDate: s.shiftDate, shiftCode: s.code, ...(await unitShiftStats(id, s.shiftDate, s.code, s.start, s.end)) }
+  return {
+    shiftDate: s.shiftDate,
+    shiftCode: s.code,
+    ...(await unitShiftStats(id, s.shiftDate, s.code, s.start, s.end)),
+  }
 }
