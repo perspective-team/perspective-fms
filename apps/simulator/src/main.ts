@@ -115,7 +115,7 @@ async function main() {
       eng.advance(step)
       await pub.flush()
       if (++chunks % 10 === 0) {
-        await pub.clock(eng.simTime, eng.speed, false)
+        await pub.clock(eng.simTime, eng.speed, false, eng.weather)
         await saveSnapshot()
         let lag = await pub.lag()
         while (running && lag > MAX_LAG) {
@@ -150,7 +150,7 @@ async function main() {
         if (whole > 0) eng.advance(whole)
       }
       await pub.flush()
-      await pub.clock(eng.simTime, eng.speed, eng.paused)
+      await pub.clock(eng.simTime, eng.speed, eng.paused, eng.weather)
       if (Date.now() - lastSnap > SNAPSHOT_EVERY_MS) {
         lastSnap = Date.now()
         await saveSnapshot()

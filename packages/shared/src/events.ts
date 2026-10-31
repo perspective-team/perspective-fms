@@ -65,6 +65,8 @@ export const opsEventSchema = z.discriminatedUnion('type', [
   }),
   z.object({ ...base, type: z.literal('weather_changed'), condition: z.enum(WEATHER_CONDITIONS) }),
   z.object({ ...base, type: z.literal('demo_reset') }),
+  /** minta worker mengevaluasi saran dispatch sekarang (SCN-05) */
+  z.object({ ...base, type: z.literal('suggestion_evaluate') }),
   /** fleet diaktifkan / dinonaktifkan (worker memuat ulang konteks fleet) */
   z.object({ ...base, type: z.literal('fleet_changed'), fleetId: z.string(), active: z.boolean() }),
   /** operator login/logout di tablet (operatorId null = logout) */

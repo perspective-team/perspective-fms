@@ -38,7 +38,7 @@ export function BreakdownStats() {
     () => ({
       tooltip: { trigger: 'axis' },
       grid: { left: 8, right: 24, top: 8, bottom: 8, containLabel: true },
-      xAxis: { type: 'value', name: 'kejadian' },
+      xAxis: { type: 'value', minInterval: 1 },
       yAxis: { type: 'category', data: [...(d?.categories ?? [])].reverse().map((c) => c.name) },
       series: [
         {

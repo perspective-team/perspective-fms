@@ -1,12 +1,14 @@
 import { loadSiteConfig } from '@fms/shared/config'
 import { redirect } from 'next/navigation'
 import { AlertToaster } from '@/components/alerts/alert-toaster'
+import { DemoPanel } from '@/components/demo/demo-panel'
 import { Rail } from '@/components/shell/rail'
 import { TopBar } from '@/components/shell/topbar'
 import { LiveConnector } from '@/lib/live/connector'
 import { menuFor } from '@/lib/nav'
 import { roleAccess } from '@/server/auth/access'
 import { currentUser } from '@/server/auth/session'
+import { env } from '@/server/env'
 
 export const dynamic = 'force-dynamic'
 
@@ -20,6 +22,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <div className="flex h-dvh flex-col overflow-hidden print:block print:h-auto print:overflow-visible">
       <LiveConnector />
       <AlertToaster />
+      {env().DEMO_PANEL_ENABLED ? <DemoPanel /> : null}
       <TopBar user={{ name: user.name, role: user.role }} siteName={cfg.site.name} />
       <div className="flex min-h-0 flex-1 print:block">
         <Rail items={items} />

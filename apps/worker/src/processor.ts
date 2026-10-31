@@ -630,6 +630,15 @@ export class Processor {
       case 'fleet_changed':
         await this.dispatch?.reloadFleets()
         return
+      case 'suggestion_evaluate':
+        this.dispatch?.forceEvaluate()
+        this.dispatch?.evaluate(ts)
+        return
+      case 'demo_reset':
+        await this.writer.flush()
+        await this.dispatch?.resetFromDb()
+        await reloadGeofences(this.sql, this.ctx)
+        return
       case 'operator_session': {
         const u = this.units.get(e.unitId)
         if (u) u.sessionOperatorId = e.operatorId

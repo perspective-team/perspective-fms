@@ -238,6 +238,18 @@ export class Dispatch {
     })
   }
 
+  /** Reset demo: muat ulang assignment truk dari DB, lupakan perintah yang menunggu. */
+  async resetFromDb() {
+    this.pendingAssign.clear()
+    await this.reloadFleets()
+    const rows = await this.sql<{ unitId: string; fleetId: string | null }[]>`
+      SELECT unit_id, fleet_id FROM fleet_assignment WHERE ended_at IS NULL`
+    for (const r of rows) {
+      const u = this.ctx.units.get(r.unitId)
+      if (u) u.fleetId = r.fleetId
+    }
+  }
+
   /** Paksa evaluasi berikutnya segera (skenario SCN-05). */
   forceEvaluate() {
     this.lastEval = 0

@@ -164,6 +164,7 @@ export function BreakdownBoard() {
         onOpenChange={setReportOpen}
         categories={board.data?.categories ?? []}
       />
+      <BreakdownStats />
     </PageBody>
   )
 }

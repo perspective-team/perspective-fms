@@ -55,7 +55,8 @@ export const useLive = create<LiveState>((set) => ({
   selectedUnitId: null,
   followUnit: false,
   setConnection: (connection) => set({ connection }),
-  setClock: (clock) => set({ clock, clockReceivedAt: Date.now() }),
+  setClock: (clock) =>
+    set((s) => ({ clock, clockReceivedAt: Date.now(), weather: clock.weather ?? s.weather })),
   setWeather: (weather) => set({ weather }),
   setOpenAlerts: (openAlerts) => set({ openAlerts }),
   setMuted: (muted) => set({ muted }),

@@ -179,7 +179,6 @@ export async function seedHistory(
 
     for (const f of fleets) {
       const cal = f.calibration
-      const ctNoQ = cal.cycle_time_min_no_queue * MIN
       const queueEst = ((cal as { queue_min_per_cycle_est?: number }).queue_min_per_cycle_est ?? 0) * MIN
       const loader = unitById.get(f.loader_id)
       const material = f.material

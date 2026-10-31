@@ -60,7 +60,7 @@ export async function login(unitId: string, operatorId: string, pin: string) {
   if (!(await unitHasTablet(unitId))) throw Errors.notFound(`Tablet unit ${unitId}`)
   const op = await operatorForLogin(operatorId)
   const valid = op?.pinHash ? await bcrypt.compare(pin, op.pinHash) : false
-  if (!op || !op.isActive || !valid) {
+  if (!op?.isActive || !valid) {
     throw new AppError(401, 'INVALID_PIN', 'PIN salah. Coba lagi, atau hubungi pengawas kalau lupa PIN.')
   }
   const at = await siteNow()

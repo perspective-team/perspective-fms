@@ -23,7 +23,12 @@ export type UnitLite = {
   ovs?: boolean
 }
 
-export type ClockEvent = { simTime: string; speed: number; paused: boolean }
+export type ClockEvent = {
+  simTime: string
+  speed: number
+  paused: boolean
+  weather?: import('./domain-enums').WeatherCondition
+}
 
 /** Detail live satu unit (snapshot awal & panel detail). Tidak pernah memuat sim_profile. */
 export type UnitLive = UnitLite & {

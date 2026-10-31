@@ -1,5 +1,5 @@
 /** Kirim keluaran simulator ke Redis: telemetri & event ops (stream), jam simulasi (hash + pub/sub). */
-import type { OpsEvent, TelemetryV1, UiEvent } from '@fms/shared'
+import type { OpsEvent, TelemetryV1, UiEvent, WeatherCondition } from '@fms/shared'
 import { CHANNELS, CONSUMER_GROUPS, KEYS, STREAM_DATA_FIELD, STREAM_MAXLEN, STREAMS } from '@fms/shared'
 import type { Redis } from '@fms/shared/redis'
 
@@ -65,12 +65,17 @@ export class Publisher {
     return 0
   }
 
-  async clock(simTime: number, speed: number, paused: boolean) {
-    const data = { simTime: new Date(simTime).toISOString(), speed, paused }
+  async clock(simTime: number, speed: number, paused: boolean, weather: WeatherCondition = 'cerah') {
+    const data = { simTime: new Date(simTime).toISOString(), speed, paused, weather }
     const ev: UiEvent = { type: 'clock', data }
     await this.redis
       .multi()
-      .hset(KEYS.simClock, { simTime: data.simTime, speed: String(speed), paused: paused ? '1' : '0' })
+      .hset(KEYS.simClock, {
+        simTime: data.simTime,
+        speed: String(speed),
+        paused: paused ? '1' : '0',
+        weather,
+      })
       .publish(CHANNELS.uiEvents, JSON.stringify(ev))
       .exec()
   }

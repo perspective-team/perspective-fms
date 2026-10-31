@@ -402,6 +402,7 @@ export class SimEngine {
     this.scheduleShift(t)
     if (this.opts.randomWeather) this.maybeWeather(t)
     if (this.pendingOrders.length > 0) this.processOrders(t)
+    if (this.scenarioSteps.length > 0) this.runSteps(t)
 
     // pemimpin per path untuk jarak aman
     // unit yang berhenti karena interupsi menepi ke bahu jalan (jalan hauling 25 sampai 30 m), tidak menghalangi
@@ -502,6 +503,8 @@ export class SimEngine {
   private cruiseKmh(u: SimUnit): number {
     const t = this.simTime
     if (!u.path) return 0
+    const forced = u as SimUnit & { forceKmh?: number; forceUntil?: number }
+    if (forced.forceUntil && t < forced.forceUntil && forced.forceKmh) return forced.forceKmh
     const here = pointAt(u.path, u.d)
     const m = this.model(u)
     const fallback = u.behavior === 'patrol' || u.behavior === 'dozer' ? u.patrolKmh[1] : 30
@@ -1288,6 +1291,9 @@ export class SimEngine {
       case 'tablet':
         this.setTablet(c.unitId, c.attached)
         return
+      case 'run_scenario':
+        this.runScenario(c.scenarioId)
+        return
       case 'fleet_active': {
         const f = this.fleets.get(c.fleetId)
         if (!f) return
@@ -1317,6 +1323,179 @@ export class SimEngine {
       default:
         return
     }
+  }
+
+  /** Jadwal aksi skenario (waktu simulasi). */
+  private scenarioSteps: { at: number; run: () => void }[] = []
+
+  private runSteps(t: number) {
+    const due = this.scenarioSteps.filter((x) => x.at <= t)
+    if (due.length === 0) return
+    this.scenarioSteps = this.scenarioSteps.filter((x) => x.at > t)
+    for (const x of due) x.run()
+  }
+
+  /**
+   * Skenario demo yang berupa kejadian fisik di unit (docs/07-simulator.md bagian 10).
+   * Simulator hanya membuat kejadiannya; deteksi & alert tetap oleh worker dari data mentah.
+   */
+  runScenario(id: string) {
+    const t = this.simTime
+    switch (id) {
+      case 'SCN-01': {
+        // DT-204 ditaruh 200 m sebelum HR-01 KM 5,0 di rute angkut, jalan sampai KM 5,0, berhenti, lapor ban pecah
+        const u = this.units.get('DT-204')
+        const f = this.fleets.get('F2')
+        if (!u || !f) return
+        this.leaveQueues(u)
+        const p = f.haul
+        const target = this.world.proj.toXY(...(this.kmPoint(5.0) as [number, number]))
+        let best = { d: 0, dist: Number.POSITIVE_INFINITY }
+        for (let d = 0; d <= p.lengthM; d += 5) {
+          const q = pointAt(p, d)
+          const dd = Math.hypot(q.x - target.x, q.y - target.y)
+          if (dd < best.dist) best = { d, dist: dd }
+        }
+        if (u.phase === 'breakdown') this.repair(u)
+        u.fleetId = 'F2'
+        u.behavior = 'truck'
+        u.path = p
+        u.d = Math.max(0, best.d - 200)
+        u.v = 7
+        u.loaded = true
+        u.payload = this.nominalPayload(u)
+        u.stopAt = best.d
+        u.phase = 'haul'
+        u.ignition = true
+        this.setOpStatus(u, 'operating', null)
+        this.syncPos(u)
+        // sampai di KM 5,0 (sekitar 35 detik) lalu operator tiruan melapor dari tablet
+        this.scenarioSteps.push({
+          at: t + 40_000,
+          run: () => {
+            u.stopAt = null
+            if (u.tablet) {
+              // tablet asli dipegang orang: unit berhenti, laporan ditekan manual di tablet
+              this.interrupt(u, 'standby', Number.POSITIVE_INFINITY)
+              return
+            }
+            u.autoRepairAt = 0
+            this.reportBreakdown(u, 'B01')
+          },
+        })
+        return
+      }
+      case 'SCN-02': {
+        // DT-103 kosong di E08 arah Simpang Tengah, 52 km/jam selama 9 detik di batas 40
+        const u = this.units.get('DT-103')
+        if (!u) return
+        this.leaveQueues(u)
+        const p = this.world.graph.buildPath('SCN-02:E08', [{ edge: 'E08', dir: 'reverse' }], 'DT_IN', 'J3')
+        u.path = p
+        u.d = Math.min(120, p.lengthM / 4)
+        u.v = 11
+        u.loaded = false
+        u.payload = 0
+        u.stopAt = null
+        u.phase = 'travel'
+        u.ignition = true
+        ;(u as SimUnit & { onArrive?: string }).onArrive = 'resume'
+        const x = u as SimUnit & { forceKmh?: number; forceUntil?: number }
+        x.forceKmh = 54
+        x.forceUntil = t + 22_000 // ~10 detik akselerasi + 9 detik di atas 43 km/jam
+        this.syncPos(u)
+        return
+      }
+      case 'SCN-03': {
+        // DT-106: catat isi ulang sebagai baseline, flow meter mencatat 520 L terbakar, lalu isi 640 L
+        const u = this.units.get('DT-106')
+        if (!u) return
+        const [lon, lat] = this.world.proj.toLonLat(u.pos.x, u.pos.y)
+        const ts = new Date(t).toISOString()
+        const fill = Math.max(50, Math.round(u.tankL * 0.95 - u.fuelLevel))
+        this.sink.ops({
+          type: 'refuel_recorded',
+          ts,
+          actor: 'fuelman',
+          unitId: u.id,
+          liters: fill,
+          source: 'FS',
+          fuelman: 'Fuelman FS',
+          hm: Math.round(u.hm * 10) / 10,
+          lon,
+          lat,
+        })
+        u.fuelLevel = u.tankL * 0.95
+        this.scenarioSteps.push({
+          at: t + 4_000,
+          run: () => {
+            u.totalizer += 520
+            u.fuelLevel = Math.max(0, u.fuelLevel - 520)
+          },
+        })
+        this.scenarioSteps.push({
+          at: t + 12_000,
+          run: () => {
+            const [lo, la] = this.world.proj.toLonLat(u.pos.x, u.pos.y)
+            this.sink.ops({
+              type: 'refuel_recorded',
+              ts: new Date(this.simTime).toISOString(),
+              actor: 'fuelman',
+              unitId: u.id,
+              liters: 640,
+              source: 'FS',
+              fuelman: 'Fuelman FS',
+              hm: Math.round(u.hm * 10) / 10,
+              lon: lo,
+              lat: la,
+            })
+            u.fuelLevel = Math.min(u.tankL, u.fuelLevel + 640)
+          },
+        })
+        return
+      }
+      case 'SCN-07': {
+        // LV-01 masuk lereng rawan longsor, berhenti 30 detik, keluar
+        const u = this.units.get('LV-01')
+        const g = this.world.geofences.get('GF-RZ-WALL')
+        if (!u || !g) return
+        const ring = g.polys[0]?.[0] ?? []
+        const c = ring.reduce((a, p) => ({ x: a.x + p.x / ring.length, y: a.y + p.y / ring.length }), {
+          x: 0,
+          y: 0,
+        })
+        const [lon, lat] = this.world.proj.toLonLat(c.x, c.y)
+        this.goToPoint(u, lon, lat, null)
+        // lama perjalanan tergantung posisi LV-01: cek tiap 10 detik, setelah sampai diam 30 detik lalu keluar
+        const leave = () => {
+          u.phase = 'patrol'
+          u.path = null
+          u.phaseUntil = 0
+        }
+        const check = () => {
+          if (u.phase === 'travel' && this.simTime < t + 15 * MIN) {
+            this.scenarioSteps.push({ at: this.simTime + 10_000, run: check })
+          } else {
+            this.scenarioSteps.push({ at: this.simTime + 30_000, run: leave })
+          }
+        }
+        this.scenarioSteps.push({ at: t + 10_000, run: check })
+        return
+      }
+      default:
+        return
+    }
+  }
+
+  /** Titik di HR-01 pada KM tertentu (KM 0 di ROM). */
+  private kmPoint(km: number): [number, number] {
+    const hr = ['E01', 'E02', 'E03', 'E04', 'E05', 'E06', 'E07'].map((e) => ({
+      edge: e,
+      dir: 'forward' as const,
+    }))
+    const p = this.world.graph.buildPath('HR-01', hr, 'ROM', 'DB_IN')
+    const q = pointAt(p, km * 1000)
+    return this.world.proj.toLonLat(q.x, q.y)
   }
 
   private processOrders(t: number) {

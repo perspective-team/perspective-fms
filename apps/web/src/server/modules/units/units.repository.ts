@@ -82,3 +82,26 @@ export async function unitExists(id: string): Promise<boolean> {
   const [r] = await db()<{ id: string }[]>`SELECT id FROM unit WHERE id = ${id}`
   return !!r
 }
+
+export type TrackPoint = { t: number; lon: number; lat: number; spd: number; hdg: number | null }
+
+/** Jejak GPS tersimpan (tiap ~5 detik) untuk playback. */
+export async function track(unitId: string, from: Date, to: Date): Promise<TrackPoint[]> {
+  const rows = await db()<
+    { ts: Date; lon: number; lat: number; speedKmh: number; headingDeg: number | null }[]
+  >`
+    SELECT ts, ST_X(geom) AS lon, ST_Y(geom) AS lat, speed_kmh, heading_deg FROM telemetry
+    WHERE unit_id = ${unitId} AND ts >= ${from} AND ts < ${to} ORDER BY ts LIMIT 20000`
+  return rows.map((r) => ({ t: r.ts.getTime(), lon: r.lon, lat: r.lat, spd: r.speedKmh, hdg: r.headingDeg }))
+}
+
+export async function trackEvents(unitId: string, from: Date, to: Date) {
+  return db()<{ ts: Date; kind: string; label: string }[]>`
+    SELECT started_at AS ts, 'overspeed' AS kind, concat('Overspeed ', round(max_speed_kmh), ' km/jam') AS label
+      FROM overspeed_event WHERE unit_id = ${unitId} AND started_at >= ${from} AND started_at < ${to}
+    UNION ALL
+    SELECT reported_at, 'breakdown', 'Breakdown' FROM breakdown WHERE unit_id = ${unitId} AND reported_at >= ${from} AND reported_at < ${to}
+    UNION ALL
+    SELECT dump_end_at, 'cycle', 'Ritase selesai' FROM cycle WHERE unit_id = ${unitId} AND dump_end_at >= ${from} AND dump_end_at < ${to} AND status = 'valid'
+    ORDER BY 1`
+}

@@ -91,6 +91,7 @@ Prioritas fitur ada di `docs/02-features.md` ([W] wajib, [S] sebaiknya, [B] bonu
 - Logo: sementara `assets/brand/perspective-mark.svg`, nanti diganti logo asli kalau ada.
 
 ## Keputusan
+
 - 31 Okt 2026: periode laporan pakai hari produksi tambang (06.00 sampai 06.00 besok). Shift ini, Hari ini, 7 hari, 30 hari, MTD. Target periode = jumlah target shift yang mulai di periode itu.
 - 31 Okt 2026: grafik ECharts dimuat modular (`echarts/core`), tema dari token CSS (`lib/charts/theme.ts`). Canvas tidak mendukung `color-mix`, jadi variasi warna pakai opacity. Setiap grafik punya tombol "Lihat tabel".
 
@@ -115,6 +116,7 @@ Prioritas fitur ada di `docs/02-features.md` ([W] wajib, [S] sebaiknya, [B] bonu
 - (tulis di sini kalau ada yang butuh jawaban Abel, lanjut kerja dengan asumsi terbaik sambil menunggu)
 
 ## Catatan sesi
+
 - **31 Okt 2026, Fase 4 (wajib) selesai.** `pnpm seed` sekarang juga mengisi histori 30 hari (~22 detik): 31 ribu ritase, 160 ribu interval status, 25 ribu baris BBM per jam, 840 isi ulang (8 selisih), 88 breakdown, 148 overspeed, 244 alert, hujan 7 sampai 10 hari. Histori berhenti di awal shift berjalan, shift berjalan diisi simulator. Satu sumber query di `server/modules/reports/reports.repository.ts` untuk Ringkasan, halaman analitik, dan Laporan/Excel. Halaman: Ringkasan (hero produksi, SR, FR, PA/MA/UA/EU, produksi per jam + garis target, CT bertumpuk per fleet, ritase per fleet, distribusi waktu per kelas, 5 kendala), Produksi (tren 30 hari, tabel per unit + drill-down ritase, produktivitas excavator, suspect), BBM (FR per fleet, fuel rate per jam vs standar, paling boros, rekonsiliasi merah > 5%), Safety (peta titik rawan, skor operator, Sudah dibina + catatan, area terlarang), Breakdown (+ statistik 30 hari MTTR/MTBF/respon/kategori/PA), Laporan (6 jenis, pratinjau, Export Excel rapi, Cetak/PDF tema terang). Belum: Playback (A12) & Master Data (A15), keduanya [S]. Berikutnya: Fase 5 (Demo Panel).
 
 - **31 Okt 2026, Fase 2 & 3 (wajib) selesai.** Tablet `/tablet`: pairing unit (localStorage), login roster + keypad PIN, P2H 8 item, peta navigasi course-up dengan rute tugas, rambu batas + speed besar, tujuan + jarak + ETA, ritase/target, status, lapor breakdown 2 tap + pelacak status, chat (ketik diblokir saat > 5 km/jam), banner broadcast & zona, bingkai merah + bip overspeed, kartu perintah + Terima, tema siang/malam otomatis per shift, layar penuh, PWA manifest. Control room: toast + suara (Web Audio, tombol Aktifkan suara), Alert Center (filter, laci detail, terima/tugaskan/catatan/selesaikan, waktu respon, timeline), Komunikasi (thread, dibaca/terkirim, template, broadcast semua/per fleet), papan Breakdown (5 kolom, tugaskan LV-02, mulai perbaikan, selesai), papan Dispatch (gauge MF, kartu magnet drag & drop + dialog efek, saran Setujui/Abaikan, aktifkan fleet, perintah per unit, status perintah + tanda > 60 detik). Diuji: SCN-01 manual (tablet lapor, terima, LV-02 berangkat), SCN-05 (setujui saran, assignment pindah), SCN-06 (aktifkan EX-05 + DT-305/306), kartu perintah tablet. Belum: editor geofence/rute (A5, [S]). Berikutnya: Fase 4 (histori 30 hari + laporan).
