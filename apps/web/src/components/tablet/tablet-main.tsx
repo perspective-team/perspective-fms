@@ -27,6 +27,7 @@ import type { SiteMetaLite } from '@/components/map/style'
 import { Button } from '@/components/ui/button'
 import { ApiError, api } from '@/lib/api'
 import { siteNow } from '@/lib/live/store'
+import { orderText } from '@/lib/orders'
 import { play } from '@/lib/sound'
 import { ACTIVITY_LABEL, STATUS_LABEL } from '@/lib/status'
 import { cn } from '@/lib/utils'
@@ -175,6 +176,7 @@ export function TabletMain({
             {courseUp ? 'Ikut arah' : 'Utara di atas'}
           </button>
           <Banners />
+          <OrderCard loaders={state.loaders} onAccepted={refresh} />
         </div>
 
         {/* panel kanan */}
@@ -553,6 +555,43 @@ function ChatSheet({ state, onClose }: { state: TabletState; onClose: () => void
         </div>
       </div>
     </Sheet>
+  )
+}
+
+/** Kartu perintah dispatch: muncul dengan bunyi, operator menekan "Terima". */
+function OrderCard({ loaders, onAccepted }: { loaders: Record<string, string>; onAccepted: () => void }) {
+  const orders = useTablet((s) => s.orders)
+  const [busy, setBusy] = useState(false)
+  const o = orders[0]
+  if (!o) return null
+  return (
+    <div role="alertdialog" aria-label="Perintah dari control room" className="absolute inset-x-6 bottom-6 z-30 flex items-center gap-5 rounded-float border-2 border-accent bg-surface-1 p-5 shadow-float">
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <span className="text-dense font-medium text-accent-text">Perintah dari control room</span>
+        <p className="text-title font-semibold text-ink">{orderText(o, (f) => loaders[f] ?? f)}</p>
+        {o.note ? <p className="text-section text-ink-2">{o.note}</p> : null}
+      </div>
+      <Button
+        size="touch"
+        className="h-20 px-10 text-title"
+        disabled={busy}
+        onClick={async () => {
+          setBusy(true)
+          try {
+            await api(`/api/tablet/orders/${o.id}/ack`, { method: 'POST' })
+            useTablet.setState((s) => ({ orders: s.orders.filter((x) => x.id !== o.id) }))
+            toast.success('Perintah diterima')
+            onAccepted()
+          } catch (e) {
+            toast.error(e instanceof ApiError ? e.message : 'Belum terkirim, coba lagi')
+          } finally {
+            setBusy(false)
+          }
+        }}
+      >
+        Terima
+      </Button>
+    </div>
   )
 }
 

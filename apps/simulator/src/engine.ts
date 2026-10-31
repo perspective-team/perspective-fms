@@ -129,6 +129,8 @@ export class SimEngine {
   fleets = new Map<string, FleetRt>()
   dumps = new Map<string, DumpRt>()
   private lastRandomBreakdown = Number.NEGATIVE_INFINITY
+  /** perintah dispatch yang menunggu "Terima" dari operator tiruan */
+  private pendingOrders: { at: number; cmd: Extract<SimCommand, { cmd: 'order' }> }[] = []
   private idleEventsShift = new Map<string, number>()
   private currentShiftKey = ''
   private readonly worldRng: Rng
@@ -399,6 +401,7 @@ export class SimEngine {
     const t = this.simTime
     this.scheduleShift(t)
     if (this.opts.randomWeather) this.maybeWeather(t)
+    if (this.pendingOrders.length > 0) this.processOrders(t)
 
     // pemimpin per path untuk jarak aman
     // unit yang berhenti karena interupsi menepi ke bahu jalan (jalan hauling 25 sampai 30 m), tidak menghalangi
@@ -1285,10 +1288,88 @@ export class SimEngine {
       case 'tablet':
         this.setTablet(c.unitId, c.attached)
         return
+      case 'fleet_active': {
+        const f = this.fleets.get(c.fleetId)
+        if (!f) return
+        f.active = c.active
+        const ex = this.units.get(f.loaderId)
+        if (!ex) return
+        if (c.active && ex.phase === 'standby') {
+          ex.ignition = true
+          this.setOpStatus(ex, 'operating', null)
+          ex.phase = 'work'
+        }
+        // nonaktif: updateLoader membuat excavator standby S06 di tick berikutnya
+        return
+      }
+      case 'order': {
+        if (!unit) return
+        if (c.execute) this.executeOrder(unit, c)
+        else if (!unit.tablet) {
+          // operator tiruan membaca kartu perintah lalu menekan "Terima"
+          this.pendingOrders.push({ at: this.simTime + unit.rng.range(4, 10) * 1000, cmd: c })
+        }
+        return
+      }
       case 'offline':
         this.goOffline(c.unitId, c.seconds)
         return
       default:
+        return
+    }
+  }
+
+  private processOrders(t: number) {
+    const due = this.pendingOrders.filter((p) => p.at <= t)
+    if (due.length === 0) return
+    this.pendingOrders = this.pendingOrders.filter((p) => p.at > t)
+    for (const { cmd } of due) {
+      const u = this.units.get(cmd.unitId)
+      if (!u) continue
+      this.sink.ops({
+        type: 'order_acked',
+        ts: new Date(t).toISOString(),
+        actor: 'sim_operator',
+        unitId: u.id,
+        orderId: cmd.orderId,
+      })
+      this.executeOrder(u, cmd)
+    }
+  }
+
+  /** Jalankan perintah yang sudah diterima operator. */
+  private executeOrder(u: SimUnit, c: Extract<SimCommand, { cmd: 'order' }>) {
+    switch (c.kind) {
+      case 'assign_fleet':
+        this.command({ cmd: 'assign_fleet', unitId: u.id, fleetId: c.fleetId ?? null })
+        return
+      case 'go_to':
+        if (c.lon !== undefined && c.lat !== undefined) this.goToPoint(u, c.lon, c.lat, null)
+        else if (c.nodeId) this.goTo(u, c.nodeId, 'standby')
+        return
+      case 'go_to_workshop':
+        this.goTo(u, 'WS', 'standby')
+        if (u.cls === 'dump_truck') this.setOpStatus(u, 'maintenance', 'M01')
+        return
+      case 'refuel':
+        if (u.behavior === 'truck' && !u.loaded) {
+          this.leaveQueues(u)
+          const next = this.world.routePath(this.anchorNode(u), 'FS')
+          u.path = this.continuePath(u, next)
+          u.stopAt = null
+          u.phase = 'to_fuel'
+        }
+        return
+      case 'standby':
+        this.interrupt(u, 'standby', Number.POSITIVE_INFINITY)
+        this.setOpStatus(u, 'standby', c.reasonCode ?? 'S06')
+        return
+      case 'resume':
+      case 'follow_route':
+        if (['standby', 'idle_stop', 'shift_start'].includes(u.phase) || (u.phase === 'parked' && u.behavior === 'truck')) {
+          this.setOpStatus(u, 'operating', null)
+          this.resumeWork(u)
+        }
         return
     }
   }

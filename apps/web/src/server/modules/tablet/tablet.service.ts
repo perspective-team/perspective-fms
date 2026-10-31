@@ -171,13 +171,15 @@ export async function readMessages(t: TabletSession) {
 export async function state(t: TabletSession) {
   const now = await siteNow()
   const shift = shiftAt(now)
-  const [ctx, u, codes, messages, broadcastAll, openBd] = await Promise.all([
+  const { openOrdersForUnit } = await import('../dispatch/dispatch.repository')
+  const [ctx, u, codes, messages, broadcastAll, openBd, orders] = await Promise.all([
     tabletContext(t.unitId, t.operatorId),
     live(t.unitId),
     delayCodesForTablet(),
     listMessages(`unit:${t.unitId}`, 50),
     listMessages('broadcast:all', 5),
     openBreakdownForUnit(t.unitId),
+    openOrdersForUnit(t.unitId),
   ])
   const fleetBroadcast = ctx.fleet ? await listMessages(`broadcast:${ctx.fleet.id}`, 5) : []
   const quick = masterFiles.quickMessages()
@@ -204,5 +206,7 @@ export async function state(t: TabletSession) {
       .slice(-5),
     breakdown: openBd ? await getBreakdown(openBd) : null,
     rules: { chatBlockOverKmh: site.rules.chat.block_free_text_over_kmh },
+    orders,
+    loaders: Object.fromEntries((await import('../dispatch/dispatch.repository').then((m) => m.fleets())).map((f) => [f.id, f.loaderUnitId])),
   }
 }

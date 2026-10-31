@@ -1,5 +1,5 @@
 import 'server-only'
-import { type AlertLite, KEYS, type KpiShift, type Role, type UiEvent, type UnitLive } from '@fms/shared'
+import { KEYS, type KpiShift, type UiEvent, type UnitLive } from '@fms/shared'
 import { redis } from '../../redis'
 
 /** Snapshot awal untuk klien yang baru tersambung. */
@@ -26,13 +26,4 @@ export async function initialSnapshot(): Promise<{
   }
 }
 
-/** Alert hanya dikirim ke role yang dituju (admin melihat semua). */
-export function alertVisibleTo(a: AlertLite, role: Role): boolean {
-  return role === 'admin' || a.targetRoles.includes(role)
-}
-
-/** Saring event per role sebelum dikirim lewat SSE. */
-export function filterForRole(ev: UiEvent, role: Role): boolean {
-  if (ev.type === 'alert' || ev.type === 'alert_updated') return alertVisibleTo(ev.data, role)
-  return true
-}
+export { alertVisibleTo, filterForRole } from '@/lib/live/filter'

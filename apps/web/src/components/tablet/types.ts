@@ -1,4 +1,5 @@
 import type { UnitLive } from '@fms/shared'
+import type { OrderLite } from '@/lib/orders'
 
 export type TabletMessage = {
   id: number
@@ -54,4 +55,7 @@ export type TabletState = {
   broadcasts: TabletMessage[]
   breakdown: TabletBreakdown | null
   rules: { chatBlockOverKmh: number }
+  orders: OrderLite[]
+  /** fleet id ke kode excavator */
+  loaders: Record<string, string>
 }

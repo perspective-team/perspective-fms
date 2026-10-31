@@ -1,0 +1,138 @@
+import 'server-only'
+import type { OrderLite } from '@/lib/orders'
+import { db } from '../../db'
+
+export type FleetBoardRow = {
+  id: string
+  name: string
+  loaderUnitId: string
+  loaderModel: string
+  materialCode: string
+  materialName: string
+  materialUnit: string
+  isActive: boolean
+  loadName: string | null
+  dumpName: string | null
+  haulKm: number | null
+  calibration: Record<string, number | string | null>
+}
+
+export async function fleets(): Promise<FleetBoardRow[]> {
+  return db()<FleetBoardRow[]>`
+    SELECT f.id, f.name, f.loader_unit_id, u.model_id AS loader_model, f.material_code, m.name AS material_name,
+           m.unit AS material_unit, f.is_active, lg.name AS load_name, dg.name AS dump_name,
+           round((r.length_m / 1000)::numeric, 2) AS haul_km, f.calibration
+    FROM fleet f
+    JOIN unit u ON u.id = f.loader_unit_id
+    JOIN material m ON m.code = f.material_code
+    LEFT JOIN geofence lg ON lg.id = f.load_geofence_id
+    LEFT JOIN geofence dg ON dg.id = f.dump_geofence_id
+    LEFT JOIN route r ON r.id = f.haul_route_id
+    ORDER BY f.id`
+}
+
+export type TruckRow = { id: string; modelId: string; fleetId: string | null; crewAName: string | null; crewBName: string | null }
+
+export async function trucks(): Promise<TruckRow[]> {
+  return db()<TruckRow[]>`
+    SELECT u.id, u.model_id, fa.fleet_id,
+           (SELECT o.full_name FROM unit_roster r JOIN operator o ON o.id = r.operator_id WHERE r.unit_id = u.id AND r.crew = 'A') AS crew_a_name,
+           (SELECT o.full_name FROM unit_roster r JOIN operator o ON o.id = r.operator_id WHERE r.unit_id = u.id AND r.crew = 'B') AS crew_b_name
+    FROM unit u LEFT JOIN fleet_assignment fa ON fa.unit_id = u.id AND fa.ended_at IS NULL
+    WHERE u.class = 'dump_truck' AND u.is_active ORDER BY u.id`
+}
+
+type OrderRow = Omit<OrderLite, 'createdAt' | 'acknowledgedAt' | 'completedAt'> & {
+  createdAt: Date
+  acknowledgedAt: Date | null
+  completedAt: Date | null
+  createdBy: string | null
+  suggestionId: number | null
+}
+
+const iso = (d: Date | null) => d?.toISOString() ?? null
+const toOrder = (r: OrderRow) => ({ ...r, createdAt: r.createdAt.toISOString(), acknowledgedAt: iso(r.acknowledgedAt), completedAt: iso(r.completedAt) })
+const ORDER_COLS = `id, unit_id, kind, fleet_id, status, note, target, created_by, created_at, acknowledged_at, completed_at, suggestion_id`
+
+export async function recentOrders(since: Date) {
+  const sql = db()
+  const rows = await sql<OrderRow[]>`
+    SELECT ${sql.unsafe(ORDER_COLS)} FROM dispatch_order
+    WHERE created_at >= ${since} OR status IN ('sent', 'acknowledged', 'in_progress')
+    ORDER BY created_at DESC LIMIT 60`
+  return rows.map(toOrder)
+}
+
+export async function openOrdersForUnit(unitId: string) {
+  const sql = db()
+  const rows = await sql<OrderRow[]>`
+    SELECT ${sql.unsafe(ORDER_COLS)} FROM dispatch_order WHERE unit_id = ${unitId} AND status = 'sent' ORDER BY created_at`
+  return rows.map(toOrder)
+}
+
+export async function getOrder(id: number) {
+  const sql = db()
+  const [r] = await sql<OrderRow[]>`SELECT ${sql.unsafe(ORDER_COLS)} FROM dispatch_order WHERE id = ${id}`
+  return r ? toOrder(r) : null
+}
+
+export async function insertOrder(o: {
+  unitId: string
+  kind: string
+  fleetId: string | null
+  target: Record<string, unknown>
+  note: string | null
+  createdBy: string
+  at: Date
+  suggestionId: number | null
+}) {
+  const sql = db()
+  // perintah lama untuk unit yang sama & belum diterima dibatalkan (perintah terakhir yang berlaku)
+  await sql`UPDATE dispatch_order SET status = 'cancelled' WHERE unit_id = ${o.unitId} AND status = 'sent'`
+  const [r] = await sql<OrderRow[]>`
+    INSERT INTO dispatch_order (unit_id, kind, fleet_id, target, note, status, created_by, created_at, suggestion_id)
+    VALUES (${o.unitId}, ${o.kind}, ${o.fleetId}, ${sql.json(o.target as never)}, ${o.note}, 'sent', ${o.createdBy}, ${o.at}, ${o.suggestionId})
+    RETURNING ${sql.unsafe(ORDER_COLS)}`
+  if (!r) throw new Error('Perintah gagal disimpan')
+  return toOrder(r)
+}
+
+export type SuggestionRow = {
+  id: number
+  createdAt: string
+  fromFleetId: string
+  toFleetId: string
+  unitIds: string[]
+  reason: string
+  expected: Record<string, unknown>
+  status: string
+}
+
+export async function suggestions(status: string[]) {
+  const rows = await db()<(Omit<SuggestionRow, 'createdAt'> & { createdAt: Date })[]>`
+    SELECT id, created_at, from_fleet_id, to_fleet_id, unit_ids, reason, expected, status
+    FROM dispatch_suggestion WHERE status = ANY(${status}::text[]) ORDER BY created_at DESC LIMIT 20`
+  return rows.map((r) => ({ ...r, createdAt: r.createdAt.toISOString() }))
+}
+
+export async function decideSuggestion(id: number, status: 'approved' | 'rejected', userId: string, at: Date) {
+  const sql = db()
+  const [r] = await sql<{ id: number; unitIds: string[]; toFleetId: string }[]>`
+    UPDATE dispatch_suggestion SET status = ${status}, decided_by = ${userId}, decided_at = ${at}
+    WHERE id = ${id} AND status = 'open' RETURNING id, unit_ids, to_fleet_id`
+  if (r) {
+    await sql`UPDATE alert SET status = 'resolved', resolved_at = ${at}, resolved_by = ${userId}
+              WHERE ref_table = 'dispatch_suggestion' AND ref_id = ${id} AND status IN ('open', 'acknowledged')`
+  }
+  return r ?? null
+}
+
+export async function setFleetActive(id: string, active: boolean) {
+  await db()`UPDATE fleet SET is_active = ${active}, updated_at = now() WHERE id = ${id}`
+}
+
+export async function fleetTruckCount(id: string): Promise<number> {
+  const [r] = await db()<{ n: number }[]>`
+    SELECT count(*)::int AS n FROM fleet_assignment WHERE fleet_id = ${id} AND ended_at IS NULL`
+  return r?.n ?? 0
+}

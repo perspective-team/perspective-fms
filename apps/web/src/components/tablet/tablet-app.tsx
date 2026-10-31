@@ -83,6 +83,7 @@ export function TabletApp() {
       messages: state.data.messages,
       broadcasts: state.data.broadcasts,
       breakdown: state.data.breakdown,
+      orders: state.data.orders,
       rit: state.data.live?.rit ?? useTablet.getState().rit,
     })
   }, [state.data])
@@ -161,6 +162,19 @@ export function TabletApp() {
         case 'breakdown_updated':
           void refetch()
           return
+        case 'order': {
+          const o = ev.data as unknown as import('@/lib/orders').OrderLite
+          if (o.unitId !== unitId || o.status !== 'sent') return
+          useTablet.setState((s) => ({ orders: [...s.orders.filter((x) => x.id !== o.id), o] }))
+          play('order')
+          return
+        }
+        case 'order_updated': {
+          const o = ev.data as { id?: number; status?: string }
+          if (o.id && o.status !== 'sent') useTablet.setState((s) => ({ orders: s.orders.filter((x) => x.id !== o.id) }))
+          if (o.status === 'acknowledged' || o.status === 'in_progress') void refetch()
+          return
+        }
         case 'cycle': {
           const d = ev.data as { unitId: string; rit: number; status: string }
           if (d.unitId === unitId && d.status === 'valid') useTablet.setState({ rit: d.rit })

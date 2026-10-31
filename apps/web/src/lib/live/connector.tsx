@@ -101,6 +101,11 @@ export function LiveConnector() {
         case 'breakdown_updated':
           window.dispatchEvent(new CustomEvent('fms:breakdown', { detail: ev.data }))
           return
+        case 'order':
+        case 'order_updated':
+        case 'suggestion':
+          window.dispatchEvent(new CustomEvent('fms:dispatch', { detail: ev }))
+          return
         default:
           return
       }

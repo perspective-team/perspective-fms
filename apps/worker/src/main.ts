@@ -22,6 +22,7 @@ import { installShutdown } from '@fms/shared/runtime'
 import pino from 'pino'
 import { loadConfig } from './config'
 import { loadContext } from './context'
+import { Dispatch } from './dispatch'
 import { computeKpi } from './kpi'
 import { Processor, type ProcessorState } from './processor'
 import { DbWriter } from './writer'
@@ -95,6 +96,9 @@ async function main() {
     log.warn({}, 'state worker tersimpan rusak, mulai dari DB')
   }
   await proc.init(saved)
+  const dispatch = new Dispatch(ctx, sql, writer, (ev, unitId) => proc.publish(ev, unitId))
+  await dispatch.init()
+  proc.dispatch = dispatch
   const s0 = shiftAt(new Date(proc.now || Date.now()))
   await proc.loadRitase(s0.shiftDate, s0.code)
   log.info({ units: proc.units.size, restored: !!saved }, 'worker siap')
@@ -148,6 +152,14 @@ async function main() {
       if (!proc.live) return
       void simNow().then((n) => proc.checkOffline(n))
     }, 5000),
+  )
+
+  // --- 10 detik: evaluasi saran dispatch (diproses tiap 60 detik waktu site)
+  timers.push(
+    setInterval(() => {
+      if (!proc.live) return
+      void simNow().then((n) => dispatch.evaluate(n))
+    }, 10_000),
   )
 
   // --- 10 detik: KPI shift

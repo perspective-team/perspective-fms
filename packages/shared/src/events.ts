@@ -65,6 +65,8 @@ export const opsEventSchema = z.discriminatedUnion('type', [
   }),
   z.object({ ...base, type: z.literal('weather_changed'), condition: z.enum(WEATHER_CONDITIONS) }),
   z.object({ ...base, type: z.literal('demo_reset') }),
+  /** fleet diaktifkan / dinonaktifkan (worker memuat ulang konteks fleet) */
+  z.object({ ...base, type: z.literal('fleet_changed'), fleetId: z.string(), active: z.boolean() }),
   /** operator login/logout di tablet (operatorId null = logout) */
   z.object({
     ...base,
@@ -103,15 +105,27 @@ export const simCommandSchema = z.discriminatedUnion('cmd', [
   }),
   z.object({ cmd: z.literal('breakdown'), unitId: z.string(), categoryCode: z.string() }),
   z.object({ cmd: z.literal('repair'), unitId: z.string() }),
+  /**
+   * Perintah dispatch untuk unit. Unit tanpa tablet asli: operator tiruan menerima otomatis lalu menjalankan.
+   * `execute: true` = perintah sudah diterima di tablet asli, langsung jalankan.
+   */
   z.object({
     cmd: z.literal('order'),
     unitId: z.string(),
     kind: z.enum(ORDER_KINDS),
     orderId: z.number().int(),
+    fleetId: z.string().nullable().optional(),
+    nodeId: z.string().optional(),
+    lon: z.number().optional(),
+    lat: z.number().optional(),
+    reasonCode: z.string().nullable().optional(),
+    execute: z.boolean().default(false),
   }),
   z.object({ cmd: z.literal('run_scenario'), scenarioId: z.string() }),
   z.object({ cmd: z.literal('weather'), condition: z.enum(WEATHER_CONDITIONS) }),
   z.object({ cmd: z.literal('reset') }),
+  /** fleet diaktifkan / dinonaktifkan (excavator mulai kerja / standby) */
+  z.object({ cmd: z.literal('fleet_active'), fleetId: z.string(), active: z.boolean() }),
   /** unit dipegang tablet asli (operator tiruan berhenti mengambil aksi) */
   z.object({ cmd: z.literal('tablet'), unitId: z.string(), attached: z.boolean() }),
   /** sinyal unit hilang N detik, data ditahan lalu dikirim belakangan (SCN-08) */

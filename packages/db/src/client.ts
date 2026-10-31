@@ -14,7 +14,8 @@ export type CreateDbOptions = {
 }
 
 /**
- * Client Postgres (porsager). Kolom hasil query jadi camelCase, objek di helper `sql()` dari camelCase.
+ * Client Postgres (porsager). Nama kolom hasil query jadi camelCase, objek di helper `sql()` dari camelCase.
+ * Key di dalam kolom JSON tidak diubah (mis. `calibration.load_min`).
  * `numeric` dan `bigint` dibaca sebagai number, `date` tetap string `YYYY-MM-DD` (tanpa geser zona waktu).
  */
 export function createDb(url: string, opts: CreateDbOptions = {}): Db {
@@ -23,7 +24,8 @@ export function createDb(url: string, opts: CreateDbOptions = {}): Db {
     idle_timeout: 30,
     connect_timeout: 10,
     onnotice: () => {},
-    transform: { ...postgres.camel, undefined: null },
+    // hanya nama kolom yang diubah; isi kolom JSON dibiarkan apa adanya (postgres.camel ikut mengubah key JSON)
+    transform: { column: { from: postgres.toCamel, to: postgres.fromCamel }, undefined: null },
     connection: { application_name: opts.applicationName ?? 'fms', TimeZone: 'UTC' },
     types: {
       numeric: {

@@ -1,0 +1,512 @@
+'use client'
+
+import { classifyMatchFactor, fleetFigures, fmtDuration, fmtNumber, fmtTime, shiftAt } from '@fms/domain'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { ArrowRight, Lightbulb, MoreVertical, Power } from 'lucide-react'
+import { useSearchParams } from 'next/navigation'
+import { useEffect, useMemo, useState } from 'react'
+import { toast } from 'sonner'
+import { PageBody, PageHeader } from '@/components/shell/page-header'
+import { ErrorState, LoadingRows } from '@/components/states/states'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import { ApiError, api } from '@/lib/api'
+import { siteNow, useLive, useUnits } from '@/lib/live/store'
+import { ORDER_STATUS_LABEL, type OrderLite, orderText } from '@/lib/orders'
+import { ACTIVITY_LABEL, STATUS_DOT, STATUS_LABEL } from '@/lib/status'
+import { cn } from '@/lib/utils'
+import { MatchFactorGauge } from './mf-gauge'
+
+type Fleet = {
+  id: string
+  name: string
+  loaderUnitId: string
+  loaderModel: string
+  materialCode: string
+  materialName: string
+  materialUnit: string
+  isActive: boolean
+  loadName: string | null
+  dumpName: string | null
+  haulKm: number | null
+  calibration: { load_min: number; cycle_time_min_no_queue: number; truck_model: string }
+}
+type Truck = { id: string; modelId: string; fleetId: string | null; crewAName: string | null; crewBName: string | null }
+type Suggestion = {
+  id: number
+  fromFleetId: string
+  toFleetId: string
+  unitIds: string[]
+  reason: string
+  expected: { before: Record<string, { mf: number; queueMin: number; prodPerHour: number }>; after: Record<string, { mf: number; queueMin: number; prodPerHour: number }>; gain_per_hour: number; gain_per_shift: number; unit: string }
+}
+type Board = { now: string; fleets: Fleet[]; trucks: Truck[]; orders: OrderLite[]; suggestions: Suggestion[] }
+type Preview = { from: { fleetId: string; before: Fig; after: Fig } | null; to: { fleetId: string; before: Fig; after: Fig } | null }
+type Fig = { mf: number; prodPerHour: number; queueMin: number; hangMin: number }
+
+const PAYLOAD: Record<string, number> = { 'HD785-7': 40, 'HD465-7R': 24, 'FMX440-8x4': 30 }
+
+export function DispatchBoard() {
+  const qc = useQueryClient()
+  const params = useSearchParams()
+  const board = useQuery({ queryKey: ['dispatch'], queryFn: () => api<Board>('/api/dispatch/board'), refetchInterval: 20_000 })
+  const live = useUnits((s) => s.units)
+  const kpiFleets = useLive((s) => s.kpi?.fleets)
+  const [move, setMove] = useState<{ unitId: string; to: string | null } | null>(null)
+  const [activate, setActivate] = useState<Fleet | null>(null)
+  const [dragOver, setDragOver] = useState<string | null>(null)
+  const focus = params.get('unit')
+
+  useEffect(() => {
+    const on = () => void qc.invalidateQueries({ queryKey: ['dispatch'] })
+    window.addEventListener('fms:dispatch', on)
+    return () => window.removeEventListener('fms:dispatch', on)
+  }, [qc])
+
+  const order = useMutation({
+    mutationFn: (body: Record<string, unknown>) => api<OrderLite>('/api/dispatch/orders', { method: 'POST', json: body }),
+    onSuccess: (o) => {
+      toast.success(`Perintah terkirim ke ${o.unitId}`)
+      void qc.invalidateQueries({ queryKey: ['dispatch'] })
+    },
+    onError: (e) => toast.error(e instanceof ApiError ? e.message : 'Perintah belum terkirim. Coba lagi saat indikator Live hijau.'),
+  })
+  const decide = useMutation({
+    mutationFn: (v: { id: number; decision: 'approve' | 'reject' }) => api(`/api/dispatch/suggestions/${v.id}/${v.decision}`, { method: 'POST' }),
+    onSuccess: (_d, v) => {
+      toast.success(v.decision === 'approve' ? 'Saran disetujui, perintah terkirim ke truk terkait' : 'Saran diabaikan')
+      void qc.invalidateQueries({ queryKey: ['dispatch'] })
+    },
+    onError: (e) => toast.error(e instanceof ApiError ? e.message : 'Gagal memproses saran'),
+  })
+  const fleetAction = useMutation({
+    mutationFn: (v: { id: string; action: 'activate' | 'deactivate'; unitIds?: string[] }) =>
+      api(`/api/fleets/${v.id}/${v.action}`, { method: 'POST', json: { unitIds: v.unitIds ?? [] } }),
+    onSuccess: (_d, v) => {
+      toast.success(v.action === 'activate' ? 'Fleet diaktifkan, perintah terkirim ke truk' : 'Fleet dinonaktifkan')
+      setActivate(null)
+      void qc.invalidateQueries({ queryKey: ['dispatch'] })
+    },
+    onError: (e) => toast.error(e instanceof ApiError ? e.message : 'Gagal mengubah fleet'),
+  })
+
+  const crew = shiftAt(siteNow()).code === 'DS' ? 'A' : 'B'
+  const data = board.data
+  const pendingBy = useMemo(() => {
+    const m = new Map<string, OrderLite>()
+    for (const o of data?.orders ?? []) if (['sent', 'acknowledged', 'in_progress'].includes(o.status) && !m.has(o.unitId)) m.set(o.unitId, o)
+    return m
+  }, [data?.orders])
+
+  if (board.isPending) return <PageBody><LoadingRows rows={8} /></PageBody>
+  if (board.isError || !data) return <PageBody><ErrorState message={board.error?.message ?? 'Papan dispatch gagal dimuat'} onRetry={() => void board.refetch()} /></PageBody>
+
+  const loaderOf = (id: string) => data.fleets.find((f) => f.id === id)?.loaderUnitId ?? id
+  const trucksIn = (fleetId: string | null) => data.trucks.filter((t) => t.fleetId === fleetId)
+  const figure = (f: Fleet, n: number) =>
+    fleetFigures({ trucks: n, loadMin: f.calibration.load_min, cycleMinNoQueue: f.calibration.cycle_time_min_no_queue, payload: PAYLOAD[f.calibration.truck_model] ?? 24 })
+
+  const drop = (to: string | null) => (e: React.DragEvent) => {
+    e.preventDefault()
+    setDragOver(null)
+    const unitId = e.dataTransfer.getData('text/unit')
+    const truck = data.trucks.find((t) => t.id === unitId)
+    if (!truck || truck.fleetId === to) return
+    setMove({ unitId, to })
+  }
+
+  const columns = [...data.fleets.filter((f) => f.isActive), ...data.fleets.filter((f) => !f.isActive)]
+
+  return (
+    <PageBody className="max-w-none gap-4">
+      <PageHeader
+        title="Dispatch"
+        description="Geser kartu truk ke fleet lain untuk memindahkan. Perintah langsung muncul di tablet operator."
+      />
+
+      {data.suggestions.map((s) => (
+        <section key={s.id} aria-label="Saran dispatch" className="flex flex-wrap items-center gap-4 rounded-control border border-accent/60 bg-surface-1 px-4 py-3">
+          <Lightbulb className="size-5 shrink-0 text-accent-text" aria-hidden />
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <p className="text-ui font-semibold text-ink">{s.reason}</p>
+            <p className="tabular text-dense text-ink-2">
+              MF {loaderOf(s.fromFleetId)} {fmtNumber(s.expected.before[s.fromFleetId]?.mf, 2)} jadi {fmtNumber(s.expected.after[s.fromFleetId]?.mf, 2)}, MF{' '}
+              {loaderOf(s.toFleetId)} {fmtNumber(s.expected.before[s.toFleetId]?.mf, 2)} jadi {fmtNumber(s.expected.after[s.toFleetId]?.mf, 2)}. Sekitar +
+              {fmtNumber(s.expected.gain_per_shift)} {s.expected.unit} per shift.
+            </p>
+          </div>
+          <div className="flex gap-2">
+            <Button onClick={() => decide.mutate({ id: s.id, decision: 'approve' })} disabled={decide.isPending}>
+              Setujui saran
+            </Button>
+            <Button variant="ghost" onClick={() => decide.mutate({ id: s.id, decision: 'reject' })} disabled={decide.isPending}>
+              Abaikan
+            </Button>
+          </div>
+        </section>
+      ))}
+
+      <div className="flex gap-3 overflow-x-auto pb-2">
+        {columns.map((f) => {
+          const trucks = trucksIn(f.id)
+          const fig = figure(f, f.isActive ? trucks.length : 0)
+          const band = classifyMatchFactor(fig.mf)
+          const measured = kpiFleets?.find((k) => k.id === f.id)
+          const loader = live[f.loaderUnitId]
+          return (
+            <section
+              key={f.id}
+              aria-label={f.name}
+              onDragOver={(e) => {
+                if (!f.isActive) return
+                e.preventDefault()
+                setDragOver(f.id)
+              }}
+              onDragLeave={() => setDragOver(null)}
+              onDrop={f.isActive ? drop(f.id) : undefined}
+              className={cn(
+                'flex w-[236px] shrink-0 flex-col rounded-control border bg-surface-1',
+                dragOver === f.id ? 'border-accent' : 'border-line',
+                !f.isActive && 'opacity-80',
+              )}
+            >
+              <header className="flex flex-col gap-1 border-b border-line p-3">
+                <div className="flex items-baseline justify-between gap-2">
+                  <h2 className="stretch-condensed text-section font-semibold text-ink">
+                    {f.loaderUnitId} <span className="text-dense font-normal text-ink-2">{f.loaderModel}</span>
+                  </h2>
+                  {loader ? (
+                    <span className="inline-flex items-center gap-1 text-label text-ink-2">
+                      <span aria-hidden className={cn('size-1.5 rounded-full', STATUS_DOT[loader.st])} />
+                      {STATUS_LABEL[loader.st]}
+                    </span>
+                  ) : null}
+                </div>
+                <p className="text-label text-ink-2">
+                  {f.materialName}, ke {f.dumpName ?? '-'}
+                  {f.haulKm ? `, ${fmtNumber(f.haulKm, 1)} km` : ''}
+                </p>
+                {f.isActive ? (
+                  <div className="flex items-end gap-3">
+                    <MatchFactorGauge value={fig.mf} />
+                    <div className="flex flex-col pb-1">
+                      <span className={cn('tabular text-section font-semibold', band === 'balanced' ? 'text-st-operating' : band === 'over' ? 'text-st-delay' : 'text-sev-serious')}>
+                        MF {fmtNumber(fig.mf, 2)}
+                      </span>
+                      <span className="text-label text-ink-2">
+                        {band === 'over' ? 'Kelebihan truk' : band === 'under' ? 'Excavator nunggu' : band === 'balanced' ? 'Seimbang' : 'Tanpa truk'}
+                      </span>
+                      <span className="tabular text-label text-ink-3">
+                        Antri {fmtNumber(measured && measured.ritase >= 3 ? measured.queueMin : fig.queueMin, 1)} mnt/rit
+                      </span>
+                    </div>
+                  </div>
+                ) : (
+                  <Button size="sm" className="mt-1 self-start" onClick={() => setActivate(f)}>
+                    <Power /> Aktifkan fleet
+                  </Button>
+                )}
+              </header>
+              <div className="flex min-h-[200px] flex-1 flex-col gap-1.5 p-2">
+                {trucks.map((t) => (
+                  <TruckCard
+                    key={t.id}
+                    t={t}
+                    crew={crew}
+                    order={pendingBy.get(t.id)}
+                    highlighted={focus === t.id}
+                    onCommand={(body) => order.mutate({ unitId: t.id, ...body })}
+                  />
+                ))}
+                {f.isActive && trucks.length === 0 ? <p className="p-2 text-label text-ink-3">Geser truk ke sini untuk mulai.</p> : null}
+              </div>
+              {f.isActive && trucks.length === 0 && f.id !== 'F1' ? (
+                <button type="button" onClick={() => fleetAction.mutate({ id: f.id, action: 'deactivate' })} className="m-2 text-left text-label text-ink-3 hover:text-ink">
+                  Nonaktifkan fleet
+                </button>
+              ) : null}
+            </section>
+          )
+        })}
+
+        <section
+          aria-label="Tanpa assignment"
+          onDragOver={(e) => {
+            e.preventDefault()
+            setDragOver('none')
+          }}
+          onDragLeave={() => setDragOver(null)}
+          onDrop={drop(null)}
+          className={cn('flex w-[212px] shrink-0 flex-col rounded-control border border-dashed bg-surface-1', dragOver === 'none' ? 'border-accent' : 'border-line')}
+        >
+          <header className="border-b border-line p-3">
+            <h2 className="text-section font-semibold text-ink">Tanpa assignment</h2>
+            <p className="text-label text-ink-2">Standby atau parkir</p>
+          </header>
+          <div className="flex flex-col gap-1.5 p-2">
+            {trucksIn(null).map((t) => (
+              <TruckCard key={t.id} t={t} crew={crew} order={pendingBy.get(t.id)} highlighted={focus === t.id} onCommand={(body) => order.mutate({ unitId: t.id, ...body })} />
+            ))}
+          </div>
+        </section>
+      </div>
+
+      <OrdersPanel orders={data.orders} loaderOf={loaderOf} />
+
+      <MoveDialog move={move} fleets={data.fleets} onClose={() => setMove(null)} onConfirm={(m) => order.mutate({ unitId: m.unitId, kind: 'assign_fleet', fleetId: m.to })} />
+      <ActivateDialog fleet={activate} unassigned={trucksIn(null)} onClose={() => setActivate(null)} onConfirm={(ids) => activate && fleetAction.mutate({ id: activate.id, action: 'activate', unitIds: ids })} />
+    </PageBody>
+  )
+}
+
+function TruckCard({
+  t,
+  crew,
+  order,
+  highlighted,
+  onCommand,
+}: {
+  t: Truck
+  crew: 'A' | 'B'
+  order: OrderLite | undefined
+  highlighted: boolean
+  onCommand: (body: Record<string, unknown>) => void
+}) {
+  const u = useUnits((s) => s.units[t.id])
+  const st = u?.st ?? 'offline'
+  const operator = crew === 'A' ? t.crewAName : t.crewBName
+  return (
+    <article
+      draggable
+      onDragStart={(e) => {
+        e.dataTransfer.setData('text/unit', t.id)
+        e.dataTransfer.effectAllowed = 'move'
+      }}
+      className={cn(
+        'group relative flex cursor-grab items-stretch overflow-hidden rounded-control border bg-surface-2 active:cursor-grabbing',
+        highlighted ? 'border-accent' : 'border-line',
+      )}
+    >
+      <span aria-hidden className={cn('w-1.5 shrink-0', STATUS_DOT[st])} />
+      <div className="flex min-w-0 flex-1 flex-col px-2.5 py-1.5">
+        <div className="flex items-baseline justify-between gap-2">
+          <span className="stretch-condensed text-section font-bold text-ink">{t.id}</span>
+          <span className="tabular text-label text-ink-2">{u?.rit ?? 0} rit</span>
+        </div>
+        <span className="truncate text-label text-ink-2">{operator ?? '-'}</span>
+        <span className="truncate text-label text-ink-3">
+          {STATUS_LABEL[st]}
+          {u?.act && (st === 'operating' || st === 'delay') ? `, ${ACTIVITY_LABEL[u.act]}` : ''}
+        </span>
+        {order ? (
+          <span className={cn('mt-0.5 text-label', order.status === 'sent' ? 'text-accent-text' : 'text-st-operating')}>
+            Perintah: {ORDER_STATUS_LABEL[order.status]}
+          </span>
+        ) : null}
+      </div>
+      <DropdownMenu>
+        <DropdownMenuTrigger aria-label={`Perintah untuk ${t.id}`} className="flex w-8 items-center justify-center text-ink-3 hover:bg-surface-3 hover:text-ink">
+          <MoreVertical className="size-4" />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-56">
+          <DropdownMenuLabel>Kirim perintah ke {t.id}</DropdownMenuLabel>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onSelect={() => onCommand({ kind: 'standby', reasonCode: 'S06', label: 'Menunggu perintah' })}>Standby, menunggu perintah</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => onCommand({ kind: 'resume' })}>Lanjut kerja</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => onCommand({ kind: 'refuel' })}>Isi BBM di Fuel Station</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => onCommand({ kind: 'go_to_workshop' })}>Ke Workshop</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </article>
+  )
+}
+
+function OrdersPanel({ orders, loaderOf }: { orders: OrderLite[]; loaderOf: (id: string) => string }) {
+  const [, tick] = useState(0)
+  useEffect(() => {
+    const t = setInterval(() => tick((n) => n + 1), 1000)
+    return () => clearInterval(t)
+  }, [])
+  const now = siteNow().getTime()
+  return (
+    <section aria-label="Status perintah" className="rounded-control border border-line bg-surface-1">
+      <header className="border-b border-line px-4 py-2.5">
+        <h2 className="text-section font-semibold text-ink">Status perintah</h2>
+      </header>
+      {orders.length === 0 ? (
+        <p className="px-4 py-3 text-dense text-ink-2">Belum ada perintah 2 jam terakhir. Perintah dari papan ini akan tercatat di sini.</p>
+      ) : (
+        <table className="w-full text-dense">
+          <thead className="text-left text-label text-ink-2">
+            <tr className="border-b border-line">
+              <th className="px-4 py-2 font-medium">Waktu</th>
+              <th className="px-4 py-2 font-medium">Unit</th>
+              <th className="px-4 py-2 font-medium">Perintah</th>
+              <th className="px-4 py-2 font-medium">Status</th>
+              <th className="px-4 py-2 text-right font-medium">Respon</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-line-subtle">
+            {orders.slice(0, 12).map((o) => {
+              const age = (now - new Date(o.createdAt).getTime()) / 1000
+              const late = o.status === 'sent' && age > 60
+              const resp = o.acknowledgedAt ? (new Date(o.acknowledgedAt).getTime() - new Date(o.createdAt).getTime()) / 1000 : null
+              return (
+                <tr key={o.id} className={cn(late && 'bg-st-delay/10')}>
+                  <td className="tabular px-4 py-2 text-ink-2">{fmtTime(o.createdAt)}</td>
+                  <td className="px-4 py-2 font-semibold text-ink">{o.unitId}</td>
+                  <td className="px-4 py-2 text-ink">{orderText(o, loaderOf)}</td>
+                  <td className={cn('px-4 py-2', late ? 'font-medium text-st-delay' : 'text-ink-2')}>
+                    {late ? `Belum diterima ${fmtDuration(age)}` : ORDER_STATUS_LABEL[o.status]}
+                  </td>
+                  <td className="tabular px-4 py-2 text-right text-ink-2">{resp != null ? fmtDuration(resp) : '-'}</td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      )}
+    </section>
+  )
+}
+
+function FigRow({ label, before, after, unit, decimals = 0 }: { label: string; before?: number; after?: number; unit?: string; decimals?: number }) {
+  return (
+    <div className="tabular flex items-center justify-between gap-2 text-dense">
+      <span className="text-ink-2">{label}</span>
+      <span className="flex items-center gap-1.5 text-ink">
+        {fmtNumber(before, decimals)} <ArrowRight className="size-3.5 text-ink-3" aria-hidden /> <b>{fmtNumber(after, decimals)}</b>
+        {unit ? <span className="text-ink-3">{unit}</span> : null}
+      </span>
+    </div>
+  )
+}
+
+function MoveDialog({
+  move,
+  fleets,
+  onClose,
+  onConfirm,
+}: {
+  move: { unitId: string; to: string | null } | null
+  fleets: Fleet[]
+  onClose: () => void
+  onConfirm: (m: { unitId: string; to: string | null }) => void
+}) {
+  const preview = useQuery({
+    queryKey: ['dispatch-preview', move?.unitId, move?.to],
+    queryFn: () => api<Preview>(`/api/dispatch/preview?unit=${move?.unitId}${move?.to ? `&fleet=${move.to}` : ''}`),
+    enabled: !!move,
+  })
+  const to = fleets.find((f) => f.id === move?.to)
+  const from = fleets.find((f) => f.id === preview.data?.from?.fleetId)
+  return (
+    <Dialog open={!!move} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="border-line bg-surface-2">
+        <DialogHeader>
+          <DialogTitle>
+            Pindahkan {move?.unitId} ke {to ? `${to.loaderUnitId}` : 'tanpa assignment'}
+          </DialogTitle>
+          <DialogDescription>
+            {to ? `Rute baru: ${to.loadName ?? to.loaderUnitId} ke ${to.dumpName ?? '-'}. Berlaku setelah buang berikutnya.` : 'Truk merapat ke parkir dan standby.'}
+          </DialogDescription>
+        </DialogHeader>
+        {preview.data ? (
+          <div className="grid grid-cols-2 gap-4">
+            {preview.data.from && from ? (
+              <div className="flex flex-col gap-1.5 rounded-control border border-line p-3">
+                <p className="text-ui font-semibold text-ink">{from.loaderUnitId}</p>
+                <FigRow label="MF" before={preview.data.from.before.mf} after={preview.data.from.after.mf} decimals={2} />
+                <FigRow label="Antri" before={preview.data.from.before.queueMin} after={preview.data.from.after.queueMin} unit="mnt" decimals={1} />
+                <FigRow label="Produksi" before={preview.data.from.before.prodPerHour} after={preview.data.from.after.prodPerHour} unit="/jam" />
+              </div>
+            ) : null}
+            {preview.data.to && to ? (
+              <div className="flex flex-col gap-1.5 rounded-control border border-line p-3">
+                <p className="text-ui font-semibold text-ink">{to.loaderUnitId}</p>
+                <FigRow label="MF" before={preview.data.to.before.mf} after={preview.data.to.after.mf} decimals={2} />
+                <FigRow label="Excavator nunggu" before={preview.data.to.before.hangMin} after={preview.data.to.after.hangMin} unit="mnt" decimals={1} />
+                <FigRow label="Produksi" before={preview.data.to.before.prodPerHour} after={preview.data.to.after.prodPerHour} unit="/jam" />
+              </div>
+            ) : null}
+          </div>
+        ) : (
+          <LoadingRows rows={3} />
+        )}
+        <DialogFooter>
+          <Button variant="ghost" onClick={onClose}>
+            Batal
+          </Button>
+          <Button
+            onClick={() => {
+              if (move) onConfirm(move)
+              onClose()
+            }}
+          >
+            Kirim perintah
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function ActivateDialog({
+  fleet,
+  unassigned,
+  onClose,
+  onConfirm,
+}: {
+  fleet: Fleet | null
+  unassigned: Truck[]
+  onClose: () => void
+  onConfirm: (ids: string[]) => void
+}) {
+  const [picked, setPicked] = useState<string[]>([])
+  useEffect(() => setPicked(unassigned.filter((t) => fleet && t.modelId === fleet.calibration.truck_model).map((t) => t.id)), [fleet, unassigned])
+  return (
+    <Dialog open={!!fleet} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="border-line bg-surface-2">
+        <DialogHeader>
+          <DialogTitle>Aktifkan {fleet?.name}</DialogTitle>
+          <DialogDescription>
+            {fleet?.loaderUnitId} mulai {fleet?.materialName.toLowerCase()}, buang ke {fleet?.dumpName}. Pilih truk dari yang tanpa assignment.
+          </DialogDescription>
+        </DialogHeader>
+        <ul className="flex flex-col gap-1.5">
+          {unassigned.length === 0 ? <li className="text-dense text-ink-2">Tidak ada truk tanpa assignment. Pindahkan truk dari fleet lain lewat papan.</li> : null}
+          {unassigned.map((t) => (
+            <li key={t.id}>
+              <label className="flex cursor-pointer items-center gap-3 rounded-control border border-line px-3 py-2 text-dense text-ink">
+                <input
+                  type="checkbox"
+                  className="size-4 accent-[var(--accent)]"
+                  checked={picked.includes(t.id)}
+                  onChange={(e) => setPicked((p) => (e.target.checked ? [...p, t.id] : p.filter((x) => x !== t.id)))}
+                />
+                <span className="font-semibold">{t.id}</span>
+                <span className="text-ink-2">{t.modelId}</span>
+              </label>
+            </li>
+          ))}
+        </ul>
+        <DialogFooter>
+          <Button variant="ghost" onClick={onClose}>
+            Batal
+          </Button>
+          <Button onClick={() => onConfirm(picked)}>
+            <Power /> Aktifkan fleet
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}

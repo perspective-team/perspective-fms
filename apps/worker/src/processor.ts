@@ -92,6 +92,8 @@ export class Processor {
   now = 0
   /** event UI hanya dipublikasikan saat sudah mengejar (bukan saat memproses buffer warm-up) */
   live = false
+  /** dispatch (perintah & saran), dipasang dari main */
+  dispatch: import('./dispatch').Dispatch | null = null
   private seenOps = new Set<string>()
 
   constructor(
@@ -418,6 +420,8 @@ export class Processor {
       }
     }
     for (const g of r.entered) {
+      const facility = (g.props as { facility?: string } | undefined)?.facility
+      if (g.type === 'facility' && facility) this.dispatch?.onFacility(u.id, facility, r.ts)
       if (g.type !== 'speed_zone' && g.type !== 'checkpoint') {
         this.publish(
           {
@@ -460,6 +464,7 @@ export class Processor {
     const opId = this.operatorFor(u.id, c.dumpEndAt)
     const key = `${shift.shiftDate}:${shift.code}`
     if (c.status === 'valid') {
+      this.dispatch?.onCycle(u.id, info.fleetId, c.dumpEndAt)
       if (u.ritShiftKey !== key) {
         u.ritShiftKey = key
         u.rit = 0
@@ -619,6 +624,12 @@ export class Processor {
       }
       case 'refuel_recorded':
         return this.onRefuel(e, ts)
+      case 'order_acked':
+        this.dispatch?.onOrderAcked(e.orderId, e.unitId, ts)
+        return
+      case 'fleet_changed':
+        await this.dispatch?.reloadFleets()
+        return
       case 'operator_session': {
         const u = this.units.get(e.unitId)
         if (u) u.sessionOperatorId = e.operatorId

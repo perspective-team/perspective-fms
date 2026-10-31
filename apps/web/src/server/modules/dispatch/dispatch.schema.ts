@@ -1,0 +1,30 @@
+import { ORDER_KINDS } from '@fms/shared'
+import { z } from 'zod'
+
+export const unitIdSchema = z.string().regex(/^[A-Z]{2}-\d{2,3}$/, 'Kode unit tidak valid')
+export const fleetIdSchema = z.string().regex(/^F\d$/, 'Fleet tidak valid')
+
+export const createOrderSchema = z
+  .object({
+    unitId: unitIdSchema,
+    kind: z.enum(ORDER_KINDS),
+    fleetId: fleetIdSchema.nullable().optional(),
+    reasonCode: z
+      .string()
+      .regex(/^S\d{2}$/)
+      .optional(),
+    nodeId: z.string().max(20).optional(),
+    lon: z.number().min(116.8).max(116.9).optional(),
+    lat: z.number().min(-0.65).max(-0.59).optional(),
+    label: z.string().max(80).optional(),
+    note: z.string().trim().max(300).optional(),
+  })
+  .refine((o) => o.kind !== 'assign_fleet' || o.fleetId !== undefined, { message: 'Pilih fleet tujuan', path: ['fleetId'] })
+  .refine((o) => o.kind !== 'go_to' || o.nodeId || (o.lon !== undefined && o.lat !== undefined), {
+    message: 'Pilih titik tujuan',
+    path: ['nodeId'],
+  })
+export type CreateOrderInput = z.infer<typeof createOrderSchema>
+
+export const activateFleetSchema = z.object({ unitIds: z.array(unitIdSchema).max(12).default([]) })
+export const idSchema = z.coerce.number().int().positive()
