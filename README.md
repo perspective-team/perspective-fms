@@ -7,11 +7,11 @@ Ringkasan 2 halaman untuk tim: [`docs/internal/perspective-fms-ringkasan-tim.pdf
 
 ## Isinya apa
 
-| Bagian                          | Fungsi                                                                                                                                                                        |
-| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Control Room** (`/`)          | Web untuk dispatcher, safety, maintenance, manajer: Peta Live, Ringkasan KPI, Alert, Dispatch, Chat, Breakdown, laporan Produksi, BBM, Safety, Playback, Kamera, Master Data. |
-| **Tablet Operator** (`/tablet`) | Layar di kabin unit: speed, rute, status, lapor breakdown, chat, perintah dari dispatcher.                                                                                    |
-| **Simulator**                   | 38 unit bergerak di site fiktif "Site Bukit Arang" (Kaltim), plus 9 skenario demo (ban pecah, overspeed, hujan, antri, dll).                                                  |
+| Bagian                          | Fungsi                                                                                                                                                                                                     |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Control Room** (`/`)          | Web untuk dispatcher, safety, maintenance, manajer: Peta Live, Ringkasan KPI, Alert, Dispatch, Chat, Breakdown, laporan Produksi, BBM, Safety, Playback, Kamera, Rute & Geofence, Master Data, Pengaturan. |
+| **Tablet Operator** (`/tablet`) | Layar di kabin unit: speed, rute, status, lapor breakdown, chat, perintah dari dispatcher.                                                                                                                 |
+| **Simulator**                   | 38 unit bergerak di site fiktif "Site Bukit Arang" (Kaltim), plus 9 skenario demo (ban pecah, overspeed, hujan, antri, dll).                                                                               |
 
 Alur data: simulator kirim data mentah (GPS, speed, BBM) ke Redis, worker mengolah jadi ritase, status, alert, KPI, lalu web dan tablet menerima live lewat SSE.
 Simulator tidak pernah menulis hasil olahan, jadi saat alat asli dipasang cukup ganti sumber datanya.

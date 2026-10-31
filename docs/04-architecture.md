@@ -103,7 +103,7 @@ Dikirim web saat ada aksi manusia: `status_set` (dari tablet/dispatcher), `break
 
 ### 4.3 Perintah ke simulator (`cmd:sim`, pub/sub)
 
-`set_speed`, `pause`, `resume`, `assign_fleet`, `go_to`, `set_status`, `breakdown`, `repair`, `run_scenario`, `weather`, `reset`. Simulator wajib mematuhi perintah yang secara logika juga akan dipatuhi operator asli (contoh: breakdown = unit berhenti).
+`set_speed`, `pause`, `resume`, `assign_fleet`, `go_to`, `set_status`, `breakdown`, `repair`, `run_scenario`, `weather`, `reset`, `order`. Perintah `order` kind `follow_route` membawa `fromNode`, `nodeId` (tujuan), dan `edges` rute dari editor supaya simulator tidak perlu baca DB. Simulator wajib mematuhi perintah yang secara logika juga akan dipatuhi operator asli (contoh: breakdown = unit berhenti).
 
 ### 4.4 Event ke UI (pub/sub `ui:events` dan `ui:unit:{unitId}`)
 
@@ -119,6 +119,7 @@ Dikirim web saat ada aksi manusia: `status_set` (dari tablet/dispatcher), `break
 | `order` / `order_updated` | perintah dispatch                                         | per kejadian           |
 | `suggestion`              | saran dispatch baru                                       | per kejadian           |
 | `breakdown_updated`       | perubahan status breakdown                                | per kejadian           |
+| `site_changed`            | `{kind: geofence\|route\|rules, id?}`, klien ambil ulang  | per kejadian           |
 
 Kunci singkat di `units` (st = status, act = aktivitas, ld = bermuatan, fl = fleet) supaya payload kecil (target < 8 KB per detik).
 
@@ -153,7 +154,9 @@ Auth      POST /api/auth/login | POST /api/auth/logout | GET /api/auth/me
 Stream    GET  /api/stream                      (SSE control room, difilter per role)
           GET  /api/tablet/stream               (SSE tablet, unit dari session)
 Site      GET  /api/site/meta | /api/site/layers/:name | /api/site/geofences | /api/site/roads | /api/site/routes
-          POST /api/site/geofences | PATCH /api/site/geofences/:id | POST /api/site/routes/compute
+          POST /api/site/geofences | PATCH/DELETE /api/site/geofences/:id   (editor A5; hapus cuma buatan editor tanpa riwayat)
+          POST /api/site/routes/preview | POST /api/site/routes | DELETE /api/site/routes/:id
+          POST /api/site/routes/:id/send   ({unitIds} atau {fleetId}, jadi dispatch_order follow_route per unit)
 Unit      GET  /api/units | /api/units/:id | /api/units/:id/track?hours= (maks 24, mundur dari jam site) | /api/units/:id/cycles
 Dispatch  GET  /api/fleets | POST /api/dispatch/assign | POST /api/dispatch/orders | GET /api/dispatch/orders
           GET  /api/dispatch/suggestions | POST /api/dispatch/suggestions/:id/approve | .../reject
@@ -167,6 +170,7 @@ Safety    GET  /api/safety/overspeed | PATCH /api/safety/overspeed/:id | GET /ap
 Laporan   GET  /api/reports/:type?from&to&format=json|xlsx
 Master    GET/PATCH /api/master/(units|operators|roads|delay-codes) | GET /api/master/(overview|quick-messages)
           (geofence aktif/batas speed lewat PATCH /api/site/geofences/:id)
+Settings  GET/PUT /api/settings    (aturan overspeed/idle/BBM/offline + target per shift, akses `settings`, publish rules_changed)
 Tablet    POST /api/tablet/pair | GET /api/tablet/roster | POST /api/tablet/login | POST /api/tablet/logout
           GET  /api/tablet/state | POST /api/tablet/(status|breakdown|p2h|messages) | POST /api/tablet/orders/:id/ack
 Demo      GET  /api/demo/scenarios | POST /api/demo/scenarios/:id/run | POST /api/demo/(speed|weather|reset)
@@ -228,5 +232,5 @@ Jaringan site tambang sering putus (blank spot di pit): device wajib buffer data
 - `packages/domain`: unit test wajib untuk semua rumus (PA/MA/UA/EU, MF, saran dispatch, fuel ratio, deviasi BBM, tingkat overspeed, label lokasi, kalkulasi shift WITA) dan detektor (ritase, overspeed, idle) pakai urutan telemetri sintetis.
 - Worker: test integrasi kecil (urutan pesan mentah masuk, cek ritase/overspeed tercatat benar).
 - E2E (Playwright): login, Peta Live tampil dengan unit bergerak, jalankan SCN-01 lalu pop-up breakdown muncul, setujui saran dispatch SCN-05.
-- E2E: `pnpm e2e` (`e2e/smoke.spec.ts`, 4 test). App harus sudah jalan (`make dev` atau `make demo`).
+- E2E: `pnpm e2e` (`e2e/smoke.spec.ts`, 6 test). App harus sudah jalan (`make dev` atau `make demo`).
 - Capture: `pnpm capture` (lihat 08-demo-script). Dokumen PDF internal: `pnpm docs:pdf`.

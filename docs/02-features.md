@@ -13,7 +13,7 @@ Setiap layar punya state: memuat (skeleton), kosong (ajakan bertindak), error (a
 
 ### A0. Kerangka aplikasi [W]
 
-- **Rail navigasi kiri** (ikon + label, bisa dibuka tutup lewat tombol di bawah rail, pilihan disimpan per browser; default label penuh di layar >= 1600 px, tooltip saat ciut). Item: Peta Live, Ringkasan, Dispatch, Alert, Komunikasi, Produksi, BBM, Safety, Breakdown, Playback, Kamera, Laporan, Master Data, Pengaturan. Item tampil sesuai role (`users.json > role_access`).
+- **Rail navigasi kiri** (ikon + label, bisa dibuka tutup lewat tombol di bawah rail, pilihan disimpan per browser; default label penuh di layar >= 1600 px, tooltip saat ciut). Item: Peta Live, Ringkasan, Dispatch, Alert, Komunikasi, Rute & Geofence, Produksi, BBM, Safety, Breakdown, Playback, Kamera, Laporan, Master Data, Pengaturan. Item tampil sesuai role (`users.json > role_access`).
 - **Bar atas**: logo Perspective, nama site (dropdown, satu site aja dulu), chip shift (nama shift + progress bar jam shift), jam WITA (ikut jam simulasi), chip cuaca, indikator koneksi live (titik + "Live" / "Terputus, mencoba lagi"), lonceng alert dengan jumlah, nama + role user.
 - **Toast alert** pojok kanan atas buat alert baru sesuai role. Breakdown & overspeed berat: toast tidak hilang sendiri + bunyi (lihat 06-design-system, Suara). Klik toast = buka detail + fokus peta ke lokasi.
 - **Pintasan keyboard**: `/` cari unit, `G` lalu `L` ke Peta Live, `Esc` tutup panel, `Ctrl+Shift+D` buka Demo Panel.
@@ -59,7 +59,8 @@ Isi:
 ### A5. Rute & Geofence (editor) [S]
 
 - Daftar geofence per tipe + toggle aktif. Gambar polygon/lingkaran baru di peta, edit titik, set tipe, nama, batas speed, material, excavator terkait.
-- Rute: pilih titik asal & tujuan di jaringan jalan, sistem cari rute terpendek, bisa tambah waypoint. Simpan, lalu kirim ke unit/fleet.
+- Geofence bawaan peta cuma bisa dinonaktifkan. Geofence buatan editor bisa dihapus selama belum punya riwayat.
+- Rute: pilih titik asal & tujuan di jaringan jalan, sistem cari rute tercepat, bisa tambah waypoint (hanya titik jaringan jalan). Simpan, lalu kirim ke unit/fleet: tiap unit dapat perintah `follow_route`, jalan lewat rute, lalu standby di tujuan sampai Lanjut kerja. Rute yang sudah dikirim tidak bisa dihapus.
 - Kriteria: geofence baru langsung dipakai worker (ritase/overspeed/zona) tanpa restart.
 
 ### A6. Komunikasi [W]
@@ -135,7 +136,7 @@ Isi:
 
 ### A16. Pengaturan [B]
 
-- Aturan: toleransi overspeed, durasi minimum, ambang idle, ambang deviasi BBM, target produksi. Perubahan langsung dipakai worker.
+- Aturan: toleransi overspeed, durasi minimum, ambang idle, ambang deviasi BBM, selisih isi BBM, batas offline, target produksi per shift per material. Perubahan langsung dipakai worker.
 
 ---
 

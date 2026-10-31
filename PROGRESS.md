@@ -3,7 +3,7 @@
 File serah terima antar sesi Claude Code. **Baca ini pertama, update ini terakhir.**
 
 - Fase aktif: **Fase 6**
-- Terakhir diupdate: 31 Okt 2026, Fase 5 selesai, Fase 6 berjalan
+- Terakhir diupdate: 1 Nov 2026, A5 editor rute & geofence dan A16 Pengaturan selesai
 
 Prioritas fitur ada di `docs/02-features.md` ([W] wajib, [S] sebaiknya, [B] bonus). Satu sesi idealnya menyelesaikan satu fase atau sebagian besar fase. Jangan pindah fase sebelum kriteria selesai fase sekarang tercentang, kecuali Abel minta.
 
@@ -43,7 +43,7 @@ Prioritas fitur ada di `docs/02-features.md` ([W] wajib, [S] sebaiknya, [B] bonu
 - [x] Papan Dispatch (A4): drag kartu antar fleet + dialog efek, perintah ke tablet, status perintah.
 - [x] Saran dispatch otomatis (worker) + kartu saran (setujui/abaikan) dengan angka sebelum/sesudah.
 - [x] Aktifkan/nonaktifkan fleet (EX-05), perintah per unit (standby, lanjut, workshop, isi BBM, ke titik).
-- [ ] Editor geofence & rute (A5) [S].
+- [x] Editor geofence & rute (A5) [S].
 - **Selesai kalau**: SCN-05 dan SCN-06 jalan dari UI asli, truk benar-benar pindah dan ritasenya tercatat di fleet baru, angka MF berubah sesuai perkiraan.
 
 ## Fase 4: Reporting & histori
@@ -59,7 +59,7 @@ Prioritas fitur ada di `docs/02-features.md` ([W] wajib, [S] sebaiknya, [B] bonu
 - [x] Demo Panel (C1): semua skenario SCN-01 sampai SCN-09, kecepatan sim, cuaca, reset ke kondisi awal.
 - [x] Kamera (A13) dengan placeholder rapi + dukungan video lokal.
 - [x] Polish visual menyeluruh: cek tiap halaman vs 06-design-system (spasi, tipografi, state kosong/error, kontras, fokus keyboard, reduced motion). Hapus sisa gaya default.
-- [ ] Performa: profil peta & SSE, perbaiki kalau di bawah anggaran (04-architecture bagian 11). Sebagian: API laporan 30 hari p50 0,05 sampai 0,17 detik, p95 0,09 sampai 0,39 detik (diukur saat load laptop ~27). Peta & SSE belum diprofil.
+- [ ] Performa: profil peta & SSE, perbaiki kalau di bawah anggaran (04-architecture bagian 11). Sebagian: API laporan 30 hari p50 0,08 sampai 0,22 detik, p95 0,13 sampai 0,44 detik (diukur ulang 1 Nov di mode dev, load laptop 40 sampai 70, belum pernah sepi). Peta & SSE belum diprofil.
 - **Selesai kalau**: alur demo di `docs/08-demo-script.md` bisa dijalankan 2x berturut-turut (dengan reset) tanpa error.
 
 ## Fase 6: Docker demo & capture
@@ -68,7 +68,7 @@ Prioritas fitur ada di `docs/02-features.md` ([W] wajib, [S] sebaiknya, [B] bonu
 - [ ] Akses tablet via LAN (`make lan-ip`), web bind `0.0.0.0`. Sebagian: alamat LAN jawab 200 dari laptop, belum dicoba di tablet asli.
 - [x] Tur otomatis `?tour=1` (C2) dan mode capture `?capture=1` (C3).
 - [x] `make capture`: semua screenshot di `docs/08-demo-script.md` bagian 3 tersimpan di `output/screenshots/`.
-- [x] Smoke test E2E Playwright (`pnpm e2e`, 4 test).
+- [x] Smoke test E2E Playwright (`pnpm e2e`, 6 test).
 - **Selesai kalau**: dari repo bersih, `make demo` + `make seed` cukup buat pitching, screenshot lengkap.
 
 ---
@@ -85,6 +85,10 @@ Prioritas fitur ada di `docs/02-features.md` ([W] wajib, [S] sebaiknya, [B] bonu
 
 - Login dibatasi 8 percobaan per 5 menit per username+IP (Redis). Kalau Redis mati, login tetap jalan.
 - Menu "Rute & Geofence" ikut akses `dispatch` (tidak ada kunci sendiri di users.json).
+- Editor geofence: geofence bawaan peta tidak bisa dihapus, cuma dinonaktifkan. Geofence buatan editor bisa dihapus selama belum punya riwayat (geofence_event, cycle, fleet).
+- Waypoint rute dibatasi ke titik jaringan jalan (road node), karena simulator dan unit asli cuma bisa jalan di graf. Rute yang sudah pernah dikirim tidak bisa dihapus (riwayat perintah).
+- Perintah `follow_route` dianggap selesai saat diterima operator (sama seperti `resume`). Unit standby di tujuan sampai dispatcher kirim Lanjut kerja.
+- Pengaturan (A16) yang bisa diubah: toleransi & durasi overspeed, ambang idle, deviasi BBM, selisih isi BBM, batas offline, target per shift. Aturan lain tetap di site.json. `make seed` mengembalikan semua ke default.
 
 - Mode capture (C3) tidak membekukan jam lewat `SIM_START_TIME` (butuh restart simulator). `make capture` menjeda simulasi lewat Demo Panel saat memotret halaman laporan, lalu melanjutkan dan reset. Angka antar capture bisa beda tergantung jam saat dijalankan.
 - Worker & simulator di Docker: di-bundle esbuild jadi satu file JS (`scripts/bundle-app.mjs`), paket `@fms/*` ikut di-bundle, dependency pihak ketiga dipasang lewat `pnpm deploy --prod --legacy`. `esbuild` jadi devDependency root (sudah ada di tree lewat tsx).
@@ -119,6 +123,8 @@ Prioritas fitur ada di `docs/02-features.md` ([W] wajib, [S] sebaiknya, [B] bonu
 - (tulis di sini kalau ada yang butuh jawaban Abel, lanjut kerja dengan asumsi terbaik sambil menunggu)
 
 ## Catatan sesi
+
+- **1 Nov 2026, A5 editor rute & geofence + A16 Pengaturan.** `/geofences`: daftar per tipe + toggle, gambar polygon/lingkaran dan geser/sisip/hapus titik (event MapLibre sendiri, tanpa library draw), form tipe/nama/batas speed/material/excavator, validasi `ST_IsValid`. Tab Rute: klik asal, tujuan, waypoint di peta, `RoadGraph.routeVia` cari jalan tercepat, simpan, kirim ke unit/fleet (`follow_route`). `/settings`: aturan + target, disimpan di tabel baru `site_setting` (migration `20261103000000`), worker muat ulang lewat `rules_changed` dan mengubah objek aturan di tempat. Event UI baru `site_changed` supaya layar ambil ulang data. Pesan validasi Zod bawaan sekarang Bahasa Indonesia (`z.config(z.locales.id())`). Dicek di app (mode dev): zona terlarang baru langsung bikin alert `geofence_violation` tanpa restart, speed zone 20 km/jam bikin overspeed `zone_ref` baru, DT-201 jalan lewat rute ROM ke J2 ke Workshop lalu standby S06, ambang idle 2 menit langsung kepakai (alert "idle lebih dari 2 menit"), target OB berubah dari shift berjalan ke depan. `make seed` sekali: bersih, 30 hari `unit_state_daily`. Ukur ulang laporan: laptop tetap ramai, belum dicentang. `pnpm e2e` 6 lulus (2 baru); run pertama 3 gagal karena DB timeout saat load ~90, run kedua lulus semua. Belum dicek di browser: simpan dari form editor (ekstensi Chrome putus), lingkaran, tablet menampilkan garis rute order. Berikutnya: tablet tampilkan rute dari order `follow_route`, cek editor di layar demo, ukur ulang saat laptop sepi.
 
 - **1 Nov 2026 dini hari, optimasi API laporan.** Penyebab utama: statistik planner Postgres hilang setelah DB crash/ganti image (`unit_state_log` dikira 112 baris, aslinya 166 ribu), jadi rencana query jelek. Perbaikan: `ANALYZE` di akhir seed + worker (saat start & tiap jam); tabel baru `unit_state_daily` (ringkasan detik per unit/status/alasan/operator per hari produksi tutup, migration `20261102000000`) diisi `refreshStateDaily` (seed + worker tiap 5 menit), laporan baca lewat `stateSeconds` (hasil dicek identik dengan query lama, selisih 0 detik); index `unit_state_log (ended_at)` supaya KPI shift tiap 10 detik tidak scan seluruh tabel; `fuelByUnit` (GROUP BY jsonb) dan `cyclesByUnit` (array_agg) ditulis ulang, 3 sampai 6x lebih cepat, hasil sama. Hasil (load laptop ~27, banyak proyek lain jalan): production p50 0,17 / p95 0,39, overview 0,13 / 0,22, fuel 0,11 / 0,16, safety 0,05 / 0,09 detik. Ukur ulang saat laptop sepi sebelum centang. Berikutnya: editor geofence & rute (A5), lalu Pengaturan (A16).
 - **31 Okt 2026, Fase 5 selesai, Fase 6 hampir selesai.** Baru: Demo Panel (9 skenario, speed, jeda, cuaca, reset), Playback (jejak berwarna per speed, titik kejadian, play x1/x10/x30, grafik speed), Kamera, Master Data (unit, operator, fleet, geofence aktif/batas), statistik breakdown dipasang di halaman Breakdown, bingkai merah overspeed tablet diperbaiki (dulu tertutup isi). Semua skenario dicek: SCN-01 KM 5,0, SCN-02 55 km/jam di batas 40, SCN-03 18,7%, SCN-04 32 unit S01 lalu lanjut, SCN-05 DT-208 & DT-209, SCN-06 DT-305/306 ke F5, SCN-07 alert 32 detik, SCN-08 offline lalu pulih di detik 90, SCN-09 18 unit S08 lalu lanjut, reset bersih. Fase 6: Dockerfile ketiga app, `make capture` (14 screenshot), `pnpm e2e` (4 lulus), tur `/live?tour=1`, mode `?capture=1`. Masalah: Postgres di Docker dua kali restart sendiri (backend exit code 2, tanpa pesan), pulih sendiri dan app nyambung lagi; `shm_size: 256mb` ditambahkan, belum terbukti penyebabnya.

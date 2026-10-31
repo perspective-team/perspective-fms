@@ -7,9 +7,9 @@ const { password_demo: PASSWORD } = JSON.parse(
   readFileSync(resolve(import.meta.dirname, '../data/master/users.json'), 'utf8'),
 ) as { password_demo: string }
 
-async function login(page: Page) {
+async function login(page: Page, username = 'dispatcher') {
   await page.goto('/login')
-  await page.getByLabel('Username').fill('dispatcher')
+  await page.getByLabel('Username').fill(username)
   await page.getByLabel('Password').fill(PASSWORD)
   await page.getByRole('button', { name: 'Masuk', exact: true }).click()
   await expect(page).toHaveURL(/\/live/)
@@ -60,4 +60,21 @@ test('SCN-05 saran dispatch bisa disetujui', async ({ page }) => {
   await expect(approve).toBeVisible({ timeout: 120_000 })
   await approve.click()
   await expect(approve).toBeHidden({ timeout: 30_000 })
+})
+
+test('editor geofence: daftar, peta, dan form terbuka', async ({ page }) => {
+  await login(page)
+  await page.goto('/geofences')
+  await expect(page.locator('canvas.maplibregl-canvas')).toBeVisible()
+  await page.getByRole('button', { name: /Area Muat EX-01/ }).click()
+  await expect(page.getByLabel('Nama')).toHaveValue('Area Muat EX-01')
+  await page.getByRole('tab', { name: 'Rute' }).click()
+  await expect(page.getByRole('button', { name: 'Rute baru' })).toBeVisible()
+})
+
+test('pengaturan tampil dengan nilai default', async ({ page }) => {
+  await login(page, 'admin')
+  await page.goto('/settings')
+  await expect(page.getByLabel('Toleransi')).toHaveValue('3')
+  await expect(page.getByLabel('Ambang idle')).toHaveValue('5')
 })

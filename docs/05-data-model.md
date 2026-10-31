@@ -12,7 +12,7 @@ Skema lengkap: semua file di `infra/db/migrations/` (`20261101000000_init.sql` +
 | Telemetri & turunan | `telemetry`, `unit_state_log`, `unit_state_daily`, `geofence_event`, `cycle`, `fuel_hourly`, `refuel_event`, `overspeed_event` | worker (live), seed histori |
 | Kejadian            | `breakdown`, `alert`, `alert_activity`                                                                                         | web, worker                 |
 | Komunikasi          | `conversation`, `message`                                                                                                      | web                         |
-| Lain                | `weather_log`, `audit_log`                                                                                                     | web, worker, simulator      |
+| Lain                | `weather_log`, `audit_log`, `site_setting`                                                                                     | web, worker, simulator      |
 
 Konvensi:
 - ID master pakai kode yang dibaca manusia (`DT-101`, `GF-LZ-01`, `F1`). ID kejadian pakai `bigint identity`.
@@ -20,6 +20,8 @@ Konvensi:
 - Geometri SRID 4326. Geofence disimpan `MultiPolygon` (insert pakai `ST_Multi`).
 - Angka hasil ukur pakai `numeric` (produksi, BBM) atau `real` (speed, flow).
 - `sim_profile` di `operator` hanya buat simulator. Jangan pernah dikirim ke klien.
+- Geofence buatan editor: ID berurutan per prefix tipe (`GF-RZ-01`), `props.source = 'editor'`, `props.shape` = `{kind:'polygon'}` atau `{kind:'circle', center, radiusM}` (lingkaran disimpan sebagai polygon 48 titik). Rute buatan editor: `R-C-01`, `kind = 'custom'`, `waypoints = [{nodeId}]`. Perintah `follow_route` mengisi kolom `dispatch_order.route_id`.
+- `site_setting` (key `rules`, `targets`) menimpa sebagian `site.json` dari halaman Pengaturan. Kosong = default. `make seed` mengosongkannya. Worker mengisi `shift_target` untuk shift baru dari target efektif.
 
 ## 2. Pemetaan file data ke tabel (seed)
 
