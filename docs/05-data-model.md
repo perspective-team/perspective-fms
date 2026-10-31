@@ -1,18 +1,18 @@
 # 05. Model data
 
-Skema lengkap: `infra/db/migrations/20261101000000_init.sql` (sudah dites di PostGIS 3.4: migrate naik, turun, naik lagi aman; semua data `data/` sudah dicoba masuk tanpa error FK).
+Skema lengkap: semua file di `infra/db/migrations/` (`20261101000000_init.sql` + `20261102000000_unit_state_daily.sql`). Init sudah dites di PostGIS 3.4: migrate naik, turun, naik lagi aman; semua data `data/` sudah dicoba masuk tanpa error FK.
 
 ## 1. Kelompok tabel
 
-| Kelompok            | Tabel                                                                                                            | Diisi oleh                  |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------- | --------------------------- |
-| Master              | `app_user`, `material`, `equipment_model`, `unit`, `operator`, `unit_roster`, `delay_code`, `breakdown_category` | seed                        |
-| Site & geo          | `road_node`, `road_segment`, `km_marker`, `geofence`, `route`, `camera`                                          | seed, editor (A5)           |
-| Operasi             | `fleet`, `fleet_assignment`, `operator_session`, `dispatch_order`, `dispatch_suggestion`, `shift_target`         | seed, web, worker           |
-| Telemetri & turunan | `telemetry`, `unit_state_log`, `geofence_event`, `cycle`, `fuel_hourly`, `refuel_event`, `overspeed_event`       | worker (live), seed histori |
-| Kejadian            | `breakdown`, `alert`, `alert_activity`                                                                           | web, worker                 |
-| Komunikasi          | `conversation`, `message`                                                                                        | web                         |
-| Lain                | `weather_log`, `audit_log`                                                                                       | web, worker, simulator      |
+| Kelompok            | Tabel                                                                                                                          | Diisi oleh                  |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------ | --------------------------- |
+| Master              | `app_user`, `material`, `equipment_model`, `unit`, `operator`, `unit_roster`, `delay_code`, `breakdown_category`               | seed                        |
+| Site & geo          | `road_node`, `road_segment`, `km_marker`, `geofence`, `route`, `camera`                                                        | seed, editor (A5)           |
+| Operasi             | `fleet`, `fleet_assignment`, `operator_session`, `dispatch_order`, `dispatch_suggestion`, `shift_target`                       | seed, web, worker           |
+| Telemetri & turunan | `telemetry`, `unit_state_log`, `unit_state_daily`, `geofence_event`, `cycle`, `fuel_hourly`, `refuel_event`, `overspeed_event` | worker (live), seed histori |
+| Kejadian            | `breakdown`, `alert`, `alert_activity`                                                                                         | web, worker                 |
+| Komunikasi          | `conversation`, `message`                                                                                                      | web                         |
+| Lain                | `weather_log`, `audit_log`                                                                                                     | web, worker, simulator      |
 
 Konvensi:
 - ID master pakai kode yang dibaca manusia (`DT-101`, `GF-LZ-01`, `F1`). ID kejadian pakai `bigint identity`.
@@ -93,6 +93,12 @@ GROUP BY unit_id, status;
 
 Lalu PA/MA/UA/EU dihitung di `packages/domain/timeModel.ts` (bukan di SQL), supaya rumusnya satu.
 
+Untuk periode panjang (7/30 hari, MTD, custom) laporan tidak scan seluruh `unit_state_log`. Tabel `unit_state_daily`
+menyimpan detik per unit, status, alasan, dan operator untuk tiap hari produksi yang sudah tutup (06.00 sampai 06.00 WITA).
+`stateSeconds()` di `packages/db/src/repo/state-daily.ts` menggabungkan ringkasan itu dengan interval mentah hari berjalan
+(hasilnya sama persis dengan query di atas). Ringkasan diisi `refreshStateDaily()`: oleh seed, dan worker tiap 5 menit untuk
+hari yang tutup lebih dari 1 jam lalu. Tabel ini boleh dikosongkan, nanti diisi ulang otomatis.
+
 Produksi per jam shift berjalan:
 
 ```sql
@@ -128,7 +134,7 @@ FROM prod p LEFT JOIN fuel fu USING (fleet_id) LEFT JOIN loader l USING (fleet_i
 
 Tujuannya: laporan, tren, dan Ringkasan langsung terisi saat demo. Pendekatan:
 
-- **Hari D-30 sampai D-1**: generator statistik (cepat) di `packages/db/src/seed/history.ts`, pakai angka `fleets.json > calibration` + variasi acak (seed tetap). Isi `cycle` (durasi per fase), `unit_state_log`, `fuel_hourly`, `refuel_event`, `overspeed_event`, `breakdown` (resolved), `alert` (resolved/dismissed) + `alert_activity`, `weather_log`, `shift_target`.
+- **Hari D-30 sampai D-1**: generator statistik (cepat) di `packages/db/src/seed/history.ts`, pakai angka `fleets.json > calibration` + variasi acak (seed tetap). Isi `cycle` (durasi per fase), `unit_state_log` (lalu diringkas ke `unit_state_daily` di akhir seed), `fuel_hourly`, `refuel_event`, `overspeed_event`, `breakdown` (resolved), `alert` (resolved/dismissed) + `alert_activity`, `weather_log`, `shift_target`.
   - Variasi realistis: 30 sampai 40% hari ada hujan sore 1 sampai 2 jam (standby S01), 2 sampai 4 breakdown truk per hari, 3 sampai 8 overspeed per hari (lebih sering dari operator `agresif`), 1 sampai 2 selisih BBM per minggu.
   - Achievement produksi harian 85 sampai 105% target, hari hujan lebih rendah.
   - Sumber `backfill` di kolom `source`.
@@ -150,3 +156,5 @@ Ukuran kira-kira: ~27 ribu baris `cycle` (sekitar 900 ritase per hari), 150 samp
 | offline                 | `unit_state_log` status `offline` + `alert`                          | tidak ada data > 60 detik                                  |
 | saran dispatch          | `dispatch_suggestion` + `alert` tipe `dispatch_suggestion`           | dievaluasi tiap 60 detik, jangan bikin saran sama berulang |
 | KPI shift               | `live:kpi:shift` + event `kpi`                                       | tiap 10 detik                                              |
+| ringkasan status harian | `unit_state_daily`                                                   | tiap 5 menit (hari produksi yang sudah tutup)              |
+| statistik planner       | `ANALYZE` seluruh DB                                                 | saat worker start + tiap 1 jam, juga di akhir seed         |

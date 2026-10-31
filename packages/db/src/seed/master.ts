@@ -46,6 +46,7 @@ export const ALL_TABLES = [
   'cycle',
   'geofence_event',
   'telemetry',
+  'unit_state_daily',
   'unit_state_log',
   'operator_session',
   'fleet_assignment',

@@ -2,7 +2,7 @@
  * @fms/worker: konsumsi `tlm:raw` + `evt:ops` (consumer group, at-least-once), hitung turunan,
  * tulis DB, simpan status live di Redis, publikasikan event UI. Lihat docs/04-architecture.md.
  */
-import { closeDb, getDb } from '@fms/db'
+import { closeDb, getDb, refreshStateDaily } from '@fms/db'
 import { shiftAt } from '@fms/domain'
 import {
   CHANNELS,
@@ -186,12 +186,25 @@ async function main() {
     }, 30_000),
   )
 
-  // --- 1 jam: retensi telemetri
+  // --- 1 jam: retensi telemetri + ANALYZE. Statistik planner hilang kalau DB mati tidak bersih,
+  // dan autoanalyze baru jalan lagi setelah banyak perubahan; tanpa ini query laporan 30 hari 2-3x lebih lambat.
   const retention = async () => {
     const cutoff = new Date((await simNow()) - cfg.TELEMETRY_RETENTION_DAYS * 86_400_000)
     const res = await sql`DELETE FROM telemetry WHERE ts < ${cutoff}`
     if (res.count > 0) log.info({ deleted: res.count }, 'retensi telemetri')
+    await sql`ANALYZE`
   }
+  void retention().catch((err) => log.error({ err }, 'retensi gagal'))
+
+  // --- 5 menit: ringkasan status per hari produksi yang sudah tutup (laporan 7/30 hari baca dari sini)
+  const rollup = async () => {
+    const days = await refreshStateDaily(sql, new Date(await simNow()))
+    if (days > 0) log.info({ days }, 'ringkasan status harian')
+  }
+  void rollup().catch((err) => log.error({ err }, 'ringkasan status gagal'))
+  timers.push(
+    setInterval(() => void rollup().catch((err) => log.error({ err }, 'ringkasan status gagal')), 300_000),
+  )
   timers.push(
     setInterval(() => void retention().catch((err) => log.error({ err }, 'retensi gagal')), 3_600_000),
   )

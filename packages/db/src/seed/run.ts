@@ -7,6 +7,7 @@ import { KEYS, STREAMS } from '@fms/shared'
 import { loadRootEnv } from '@fms/shared/config'
 import { createRedis } from '@fms/shared/redis'
 import { closeDb, getDb } from '../client'
+import { refreshStateDaily } from '../repo/state-daily'
 import { seedHistory } from './history'
 import { seedMaster, truncateAll } from './master'
 
@@ -43,6 +44,10 @@ async function main() {
         .join(' '),
     )
   }
+  const days = await refreshStateDaily(sql, new Date())
+  // statistik planner untuk data baru; tanpa ini query laporan memakai perkiraan baris yang salah
+  await sql`ANALYZE`
+  console.info(`Ringkasan status harian: ${days} hari`)
   console.info(`Seed selesai dalam ${((performance.now() - t0) / 1000).toFixed(1)} dtk`)
 }
 

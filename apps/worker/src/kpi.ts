@@ -29,7 +29,7 @@ export async function computeKpi(sql: Db, ctx: Ctx, proc: Processor, now: number
                                               - GREATEST(l.started_at, ${shift.start}::timestamptz))))::float8 AS seconds
       FROM unit_state_log l JOIN unit u ON u.id = l.unit_id
       WHERE u.class = ANY(${PRODUCTION_CLASSES}::text[])
-        AND l.started_at < ${nowD}::timestamptz AND coalesce(l.ended_at, ${nowD}::timestamptz) > ${shift.start}::timestamptz
+        AND l.started_at < ${nowD}::timestamptz AND (l.ended_at IS NULL OR l.ended_at > ${shift.start}::timestamptz)
       GROUP BY l.status`,
     sql<{ materialCode: string; liter: number }[]>`
       WITH unit_mat AS (

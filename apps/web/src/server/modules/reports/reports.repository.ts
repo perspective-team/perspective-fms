@@ -1,8 +1,12 @@
 import 'server-only'
+import { stateSeconds } from '@fms/db'
 import type { StatusSeconds } from '@fms/domain'
 import { db } from '../../db'
 
-/** Satu sumber query untuk Ringkasan, halaman analitik, dan Laporan/Export. Semua di [from, to). */
+/**
+ * Satu sumber query untuk Ringkasan, halaman analitik, dan Laporan/Export. Semua di [from, to).
+ * Detik per status selalu lewat `stateSeconds` (ringkasan harian + interval mentah hari berjalan).
+ */
 
 export async function productionByMaterial(from: Date, to: Date) {
   return db()<{ materialCode: string; ritase: number; volume: number }[]>`
@@ -67,21 +71,19 @@ export async function cycleByFleet(from: Date, to: Date) {
 
 /** Detik per status per unit, dipotong di batas periode. */
 export async function statusSecondsByUnit(from: Date, to: Date) {
+  const src = (await stateSeconds(db(), from, to)).query
   return db()<{ unitId: string; cls: string; status: keyof StatusSeconds; seconds: number }[]>`
-    SELECT l.unit_id, u.class AS cls, l.status,
-           sum(EXTRACT(EPOCH FROM (LEAST(coalesce(l.ended_at, ${to}::timestamptz), ${to}::timestamptz) - GREATEST(l.started_at, ${from}::timestamptz))))::float8 AS seconds
-    FROM unit_state_log l JOIN unit u ON u.id = l.unit_id
-    WHERE l.started_at < ${to} AND coalesce(l.ended_at, ${to}::timestamptz) > ${from}
+    SELECT s.unit_id, u.class AS cls, s.status, sum(s.seconds)::float8 AS seconds
+    FROM (${src}) s JOIN unit u ON u.id = s.unit_id
     GROUP BY 1, 2, 3`
 }
 
 export async function standbyByReason(from: Date, to: Date) {
+  const src = (await stateSeconds(db(), from, to)).query
   return db()<{ reasonCode: string; name: string; hours: number }[]>`
-    SELECT l.reason_code, d.name,
-           (sum(EXTRACT(EPOCH FROM (LEAST(coalesce(l.ended_at, ${to}::timestamptz), ${to}::timestamptz) - GREATEST(l.started_at, ${from}::timestamptz)))) / 3600)::float8 AS hours
-    FROM unit_state_log l JOIN delay_code d ON d.code = l.reason_code
-    WHERE l.status = 'standby' AND l.reason_code NOT IN ('S03', 'S04')
-      AND l.started_at < ${to} AND coalesce(l.ended_at, ${to}::timestamptz) > ${from}
+    SELECT s.reason_code, d.name, (sum(s.seconds) / 3600)::float8 AS hours
+    FROM (${src}) s JOIN delay_code d ON d.code = s.reason_code
+    WHERE s.status = 'standby' AND s.reason_code NOT IN ('S03', 'S04')
     GROUP BY 1, 2 ORDER BY hours DESC`
 }
 
@@ -109,12 +111,15 @@ export type FuelUnitRow = {
 
 export async function fuelByUnit(from: Date, to: Date) {
   return db()<FuelUnitRow[]>`
-    SELECT f.unit_id, u.class AS cls, u.model_id, sum(f.fuel_in_l) AS in_l, sum(f.fuel_out_l) AS out_l, sum(f.fuel_used_l) AS used_l,
-           (sum(f.engine_s) / 3600.0)::float8 AS engine_h, (sum(f.idle_s) / 3600.0)::float8 AS idle_h, sum(f.idle_fuel_l) AS idle_fuel_l,
+    WITH f AS (
+      SELECT unit_id, sum(fuel_in_l) AS in_l, sum(fuel_out_l) AS out_l, sum(fuel_used_l) AS used_l,
+             (sum(engine_s) / 3600.0)::float8 AS engine_h, (sum(idle_s) / 3600.0)::float8 AS idle_h, sum(idle_fuel_l) AS idle_fuel_l
+      FROM fuel_hourly WHERE hour_start >= ${from} AND hour_start < ${to} GROUP BY unit_id
+    )
+    -- join master setelah agregasi: GROUP BY kolom jsonb specs 6x lebih lambat
+    SELECT f.unit_id, u.class AS cls, u.model_id, f.in_l, f.out_l, f.used_l, f.engine_h, f.idle_h, f.idle_fuel_l,
            (m.specs->'fuel'->>'working_lph')::float8 AS standard_lph
-    FROM fuel_hourly f JOIN unit u ON u.id = f.unit_id JOIN equipment_model m ON m.id = u.model_id
-    WHERE f.hour_start >= ${from} AND f.hour_start < ${to}
-    GROUP BY f.unit_id, u.class, u.model_id, m.specs ORDER BY used_l DESC`
+    FROM f JOIN unit u ON u.id = f.unit_id JOIN equipment_model m ON m.id = u.model_id ORDER BY f.used_l DESC`
 }
 
 export async function fuelByFleet(from: Date, to: Date) {
@@ -172,18 +177,22 @@ export type UnitCycleRow = {
 }
 
 export async function cyclesByUnit(from: Date, to: Date) {
+  const src = (await stateSeconds(db(), from, to)).query
   return db()<UnitCycleRow[]>`
-    WITH c AS (
-      SELECT unit_id, (array_agg(operator_id ORDER BY dump_end_at DESC))[1] AS operator_id,
-             (array_agg(fleet_id ORDER BY dump_end_at DESC))[1] AS fleet_id,
-             (array_agg(loader_unit_id ORDER BY dump_end_at DESC))[1] AS loader_unit_id, max(material_code) AS material_code,
+    WITH a AS (
+      SELECT unit_id, max(dump_end_at) AS last_at, max(material_code) AS material_code,
              count(*)::int AS ritase, sum(payload) AS volume, avg(payload)::float8 AS avg_payload,
              avg(total_s) FILTER (WHERE total_s < 7200)::float8 AS avg_cycle_s, avg(queue_load_s)::float8 AS avg_queue_s
       FROM cycle WHERE dump_end_at >= ${from} AND dump_end_at < ${to} AND status <> 'suspect' GROUP BY unit_id
+    ), c AS (
+      -- operator/fleet/loader dari ritase terakhir (lewat index unit, bukan array_agg yang mengurutkan semua baris)
+      SELECT a.*, l.operator_id, l.fleet_id, l.loader_unit_id FROM a
+      CROSS JOIN LATERAL (
+        SELECT operator_id, fleet_id, loader_unit_id FROM cycle
+        WHERE unit_id = a.unit_id AND dump_end_at = a.last_at AND status <> 'suspect' ORDER BY id DESC LIMIT 1
+      ) l
     ), w AS (
-      SELECT unit_id, (sum(EXTRACT(EPOCH FROM (LEAST(coalesce(ended_at, ${to}::timestamptz), ${to}::timestamptz) - GREATEST(started_at, ${from}::timestamptz)))) / 3600)::float8 AS work_h
-      FROM unit_state_log WHERE status IN ('operating', 'delay') AND started_at < ${to} AND coalesce(ended_at, ${to}::timestamptz) > ${from}
-      GROUP BY unit_id
+      SELECT unit_id, (sum(seconds) / 3600)::float8 AS work_h FROM (${src}) s WHERE status IN ('operating', 'delay') GROUP BY unit_id
     )
     SELECT c.unit_id, o.full_name AS operator_name, c.fleet_id, c.loader_unit_id, c.material_code, c.ritase, c.volume, c.avg_payload,
            c.avg_cycle_s, c.avg_queue_s, coalesce(w.work_h, 0) AS work_h
@@ -231,14 +240,13 @@ export async function suspects(from: Date, to: Date) {
 }
 
 export async function excavatorProductivity(from: Date, to: Date) {
+  const src = (await stateSeconds(db(), from, to)).query
   return db()<{ loaderUnitId: string; volume: number; materialCode: string; workH: number }[]>`
     WITH p AS (
       SELECT loader_unit_id, max(material_code) AS material_code, sum(payload) AS volume FROM cycle
       WHERE dump_end_at >= ${from} AND dump_end_at < ${to} AND status <> 'suspect' AND loader_unit_id IS NOT NULL GROUP BY 1
     ), w AS (
-      SELECT unit_id, (sum(EXTRACT(EPOCH FROM (LEAST(coalesce(ended_at, ${to}::timestamptz), ${to}::timestamptz) - GREATEST(started_at, ${from}::timestamptz)))) / 3600)::float8 AS work_h
-      FROM unit_state_log WHERE status IN ('operating', 'delay') AND started_at < ${to} AND coalesce(ended_at, ${to}::timestamptz) > ${from}
-      GROUP BY unit_id
+      SELECT unit_id, (sum(seconds) / 3600)::float8 AS work_h FROM (${src}) s WHERE status IN ('operating', 'delay') GROUP BY unit_id
     )
     SELECT p.loader_unit_id, p.volume, p.material_code, coalesce(w.work_h, 0) AS work_h
     FROM p LEFT JOIN w ON w.unit_id = p.loader_unit_id ORDER BY p.loader_unit_id`
@@ -271,6 +279,7 @@ export async function overspeeds(from: Date, to: Date) {
 }
 
 export async function operatorSafety(from: Date, to: Date) {
+  const src = (await stateSeconds(db(), from, to)).query
   return db()<
     {
       operatorId: string
@@ -287,9 +296,8 @@ export async function operatorSafety(from: Date, to: Date) {
              count(*) FILTER (WHERE severity = 'critical')::int AS critical
       FROM overspeed_event WHERE started_at >= ${from} AND started_at < ${to} AND operator_id IS NOT NULL GROUP BY 1
     ), w AS (
-      SELECT operator_id, (sum(EXTRACT(EPOCH FROM (LEAST(coalesce(ended_at, ${to}::timestamptz), ${to}::timestamptz) - GREATEST(started_at, ${from}::timestamptz)))) / 3600)::float8 AS work_h
-      FROM unit_state_log WHERE status IN ('operating', 'delay') AND operator_id IS NOT NULL
-        AND started_at < ${to} AND coalesce(ended_at, ${to}::timestamptz) > ${from} GROUP BY 1
+      SELECT operator_id, (sum(seconds) / 3600)::float8 AS work_h FROM (${src}) s
+      WHERE status IN ('operating', 'delay') AND operator_id IS NOT NULL GROUP BY 1
     )
     SELECT w.operator_id, op.full_name AS name, op.crew, coalesce(o.minor, 0) AS minor, coalesce(o.major, 0) AS major,
            coalesce(o.critical, 0) AS critical, w.work_h

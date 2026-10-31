@@ -219,7 +219,7 @@ Jaringan site tambang sering putus (blank spot di pit): device wajib buffer data
 
 - Peta live: 38 unit, 60 fps di MacBook, interpolasi posisi di klien, update source GeoJSON maksimal 30x per detik.
 - SSE `units` < 8 KB per detik. Reconnect otomatis dengan backoff, tampilkan status koneksi.
-- API dashboard p95 < 300 ms di lokal (pakai index yang ada, agregasi di SQL).
+- API dashboard p95 < 300 ms di lokal (pakai index yang ada, agregasi di SQL). Laporan 7/30 hari membaca ringkasan `unit_state_daily` + data hari berjalan (05-data-model bagian 3), worker menjalankan `ANALYZE` tiap jam supaya rencana query tetap benar setelah DB restart.
 - Retensi `telemetry` sesuai `TELEMETRY_RETENTION_DAYS` (default 3 hari), dibersihkan worker tiap jam.
 - Tablet harus enak di tablet Android kelas menengah: hindari animasi berat, basemap pakai versi 2048 px.
 
