@@ -3,6 +3,17 @@
 @import "../styles/tokens.css";
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+/* Rail lebar: dipilih manual (data-rail=open) atau otomatis di layar >= 1600 px (data-rail=auto). */
+@custom-variant rail-wide {
+  &:where([data-rail="open"], [data-rail="open"] *) {
+    @slot;
+  }
+  @media (width >= 1600px) {
+    &:where([data-rail="auto"], [data-rail="auto"] *) {
+      @slot;
+    }
+  }
+}
 
 @theme inline {
   --color-bg: var(--bg);

@@ -207,6 +207,7 @@ Jaringan site tambang sering putus (blank spot di pit): device wajib buffer data
 ## 10. Docker
 
 - Dev: `make up` (db + redis + migrate di Docker), app jalan di laptop `make dev` (hot reload).
+- Image DB: `imresamu/postgis:16-3.4` (multi-arch, isi sama dengan `postgis/postgis`). Image resmi cuma amd64, di Mac Apple Silicon jalan lewat emulasi: lambat dan crash berkala (backend exit code 2).
 - Demo/pitching: `make demo`, semua di Docker. Dockerfile dibuat di Fase 6:
   - Semua Dockerfile di-build dari root repo (compose profile `app`), `.dockerignore` membuang `node_modules`, `.next`, `docs`, `.env`.
   - `apps/web/Dockerfile`: multi-stage `node:24-alpine`, `corepack enable`, `next build` standalone (prebuild menyalin aset peta & brand ke `public/`), image berisi standalone + `.next/static` + `public/` + `data/`, `FMS_ROOT=/app`, healthcheck `/api/health`.

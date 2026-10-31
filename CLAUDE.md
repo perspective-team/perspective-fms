@@ -5,8 +5,12 @@ Dua layar yang nyambung real-time: **Control Room** (web, laptop/TV) dan **Table
 ditambah **simulator** 38 unit di site fiktif "Site Bukit Arang" (tambang batubara, Kaltim).
 Target: terlihat dan bekerja seperti produk asli. Bedanya cuma sumber data (simulator, nanti alat asli).
 
+Repo: `github.com/perspective-team/perspective-fms` (private). Cara jalanin singkat: `README.md`.
+Status: Fase 0 sampai 6 selesai (lihat `PROGRESS.md`), sisa pekerjaan ada di bagian yang belum dicentang.
+
 ## Wajib dibaca sebelum kerja
 
+0. `README.md` kalau baru pertama buka repo: isi aplikasi dan cara menjalankan.
 1. `PROGRESS.md`: posisi terakhir, fase aktif, catatan sesi sebelumnya. **Selalu baca pertama.**
 2. Dokumen sesuai fase (jangan baca semua kalau tidak perlu, hemat konteks):
    - `docs/01-brief.md` konteks & kebutuhan klien

@@ -175,7 +175,7 @@ Label peta MapLibre (nama area, jalan) pakai glyph lokal **Noto Sans** Regular/M
 +------+------------------------------------------------------------------------------+
 ```
 
-- Rail kiri 72 px (ikon + label pendek), 200 px di layar >= 1600 px.
+- Rail kiri 72 px (ikon + label pendek) atau 200 px (label penuh). Default 200 px di layar >= 1600 px; tombol Ciutkan/Lebarkan di bawah rail, pilihan disimpan di `localStorage` (`fms.rail`).
 - Bar atas 52 px. Strip KPI 64 px melayang di bawah peta.
 - Panel Armada 320 px, panel kanan 360 px, keduanya melayang di atas peta dan bisa diciutkan.
 - Konten rata kiri. Tabel rata kiri untuk teks, rata kanan untuk angka.
