@@ -59,13 +59,13 @@ Prioritas fitur ada di `docs/02-features.md` ([W] wajib, [S] sebaiknya, [B] bonu
 - [x] Demo Panel (C1): semua skenario SCN-01 sampai SCN-09, kecepatan sim, cuaca, reset ke kondisi awal.
 - [x] Kamera (A13) dengan placeholder rapi + dukungan video lokal.
 - [x] Polish visual menyeluruh: cek tiap halaman vs 06-design-system (spasi, tipografi, state kosong/error, kontras, fokus keyboard, reduced motion). Hapus sisa gaya default.
-- [ ] Performa: profil peta & SSE, perbaiki kalau di bawah anggaran (04-architecture bagian 11). Sebagian: API laporan 30 hari masih 0,4 sampai 0,7 detik (anggaran 0,3).
+- [ ] Performa: profil peta & SSE, perbaiki kalau di bawah anggaran (04-architecture bagian 11). Sebagian: API laporan 30 hari 0,27 sampai 0,42 detik setelah DB native ARM (anggaran 0,3).
 - **Selesai kalau**: alur demo di `docs/08-demo-script.md` bisa dijalankan 2x berturut-turut (dengan reset) tanpa error.
 
 ## Fase 6: Docker demo & capture
 
 - [x] Dockerfile `apps/web`, `apps/worker`, `apps/simulator` (lihat 04-architecture bagian 10). `make demo` jalan dari nol.
-- [ ] Akses tablet via LAN (`make lan-ip`), web bind `0.0.0.0`.
+- [ ] Akses tablet via LAN (`make lan-ip`), web bind `0.0.0.0`. Sebagian: alamat LAN jawab 200 dari laptop, belum dicoba di tablet asli.
 - [x] Tur otomatis `?tour=1` (C2) dan mode capture `?capture=1` (C3).
 - [x] `make capture`: semua screenshot di `docs/08-demo-script.md` bagian 3 tersimpan di `output/screenshots/`.
 - [x] Smoke test E2E Playwright (`pnpm e2e`, 4 test).
