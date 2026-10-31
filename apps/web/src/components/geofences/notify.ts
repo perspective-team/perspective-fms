@@ -1,0 +1,10 @@
+import { toast } from 'sonner'
+
+// Editor punya form di kanan bawah: toast di tengah bawah (atas peta) supaya tidak menutup tombol Simpan/Hapus.
+const opts = { position: 'bottom-center' } as const
+
+export const notify = {
+  success: (m: string) => toast.success(m, opts),
+  error: (m: string) => toast.error(m, opts),
+  warning: (m: string) => toast.warning(m, opts),
+}

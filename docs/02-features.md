@@ -60,7 +60,7 @@ Isi:
 
 - Daftar geofence per tipe + toggle aktif. Gambar polygon/lingkaran baru di peta, edit titik, set tipe, nama, batas speed, material, excavator terkait.
 - Geofence bawaan peta cuma bisa dinonaktifkan. Geofence buatan editor bisa dihapus selama belum punya riwayat.
-- Rute: pilih titik asal & tujuan di jaringan jalan, sistem cari rute tercepat, bisa tambah waypoint (hanya titik jaringan jalan). Simpan, lalu kirim ke unit/fleet: tiap unit dapat perintah `follow_route`, jalan lewat rute, lalu standby di tujuan sampai Lanjut kerja. Rute yang sudah dikirim tidak bisa dihapus.
+- Rute: pilih titik asal & tujuan di jaringan jalan, sistem cari rute tercepat, bisa tambah waypoint (hanya titik jaringan jalan). Simpan, lalu kirim ke unit/fleet: tiap unit dapat perintah `follow_route`, jalan lewat rute, lalu standby di tujuan sampai Lanjut kerja. Setelah operator menekan Terima, tablet menampilkan garis rute itu dan tujuannya (menggantikan rute fleet) sampai ada perintah lain yang diterima atau sudah lewat 12 jam. Rute yang sudah dikirim tidak bisa dihapus.
 - Kriteria: geofence baru langsung dipakai worker (ritase/overspeed/zona) tanpa restart.
 
 ### A6. Komunikasi [W]

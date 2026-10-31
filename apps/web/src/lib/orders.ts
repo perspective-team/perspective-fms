@@ -38,6 +38,8 @@ export function orderText(
       return 'Merapat ke Workshop.'
     case 'refuel':
       return 'Isi BBM sekarang di Fuel Station.'
+    case 'follow_route':
+      return `Ikuti rute ${o.target?.label ?? 'dari control room'}. Garis rute sudah di peta.`
     case 'go_to':
       return `Menuju ${o.target?.label ?? 'titik yang ditandai di peta'}.`
     default:

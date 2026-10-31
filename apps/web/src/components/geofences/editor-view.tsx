@@ -5,7 +5,6 @@ import { bbox } from '@turf/turf'
 import type { Feature, Geometry } from 'geojson'
 import { Circle, Hexagon, MousePointer2, Plus, Search } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { toast } from 'sonner'
 import { EmptyState, ErrorState, LoadingRows, Skeleton } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -17,6 +16,7 @@ import { type Draft, draftFromFeature, toPolygon } from './draw'
 import { EditorMap, type Tool } from './editor-map'
 import { GeofenceForm, type GfForm } from './geofence-form'
 import { GF_TYPE_DOT, GF_TYPE_LABEL, GF_TYPES, type GfProps } from './labels'
+import { notify } from './notify'
 import { RouteList, RoutePanel, useRouteEditor } from './route-panel'
 
 type Tab = 'geofence' | 'route'
@@ -158,35 +158,35 @@ export function EditorView() {
       throw new Error('Tidak ada yang disimpan')
     },
     onSuccess: async (r) => {
-      toast.success(`${r.id} disimpan, langsung dipakai worker`)
+      notify.success(`${r.id} disimpan, langsung dipakai worker`)
       await invalidate()
       setSelectedId(r.id)
       setDraft(null)
       setTool('select')
       setMode({ kind: 'edit', id: r.id, shape: false })
     },
-    onError: (e) => toast.error(errMsg(e, 'Gagal menyimpan geofence')),
+    onError: (e) => notify.error(errMsg(e, 'Gagal menyimpan geofence')),
   })
 
   const toggle = useMutation({
     mutationFn: (v: { id: string; isActive: boolean }) =>
       api(`/api/site/geofences/${v.id}`, { method: 'PATCH', json: { isActive: v.isActive } }),
     onSuccess: (_r, v) => {
-      toast.success(`${v.id} ${v.isActive ? 'diaktifkan' : 'dinonaktifkan'}`)
+      notify.success(`${v.id} ${v.isActive ? 'diaktifkan' : 'dinonaktifkan'}`)
       void invalidate()
       if (selectedId === v.id) setForm((f) => ({ ...f, isActive: v.isActive }))
     },
-    onError: (e) => toast.error(errMsg(e, 'Gagal mengubah status geofence')),
+    onError: (e) => notify.error(errMsg(e, 'Gagal mengubah status geofence')),
   })
 
   const remove = useMutation({
     mutationFn: (id: string) => api(`/api/site/geofences/${id}`, { method: 'DELETE' }),
     onSuccess: (_r, id) => {
-      toast.success(`${id} dihapus`)
+      notify.success(`${id} dihapus`)
       void invalidate()
       select(null)
     },
-    onError: (e) => toast.error(errMsg(e, 'Gagal menghapus geofence')),
+    onError: (e) => notify.error(errMsg(e, 'Gagal menghapus geofence')),
   })
 
   const groups = useMemo(() => {

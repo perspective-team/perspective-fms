@@ -173,6 +173,7 @@ Master    GET/PATCH /api/master/(units|operators|roads|delay-codes) | GET /api/m
 Settings  GET/PUT /api/settings    (aturan overspeed/idle/BBM/offline + target per shift, akses `settings`, publish rules_changed)
 Tablet    POST /api/tablet/pair | GET /api/tablet/roster | POST /api/tablet/login | POST /api/tablet/logout
           GET  /api/tablet/state | POST /api/tablet/(status|breakdown|p2h|messages) | POST /api/tablet/orders/:id/ack
+          (state memuat `orderRoute`: rute follow_route yang sedang berlaku, atau null)
 Demo      GET  /api/demo/scenarios | POST /api/demo/scenarios/:id/run | POST /api/demo/(speed|weather|reset)
 ```
 

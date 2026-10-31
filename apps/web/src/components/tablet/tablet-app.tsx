@@ -173,7 +173,9 @@ export function TabletApp() {
           const o = ev.data as { id?: number; status?: string }
           if (o.id && o.status !== 'sent')
             useTablet.setState((s) => ({ orders: s.orders.filter((x) => x.id !== o.id) }))
-          if (o.status === 'acknowledged' || o.status === 'in_progress') void refetch()
+          // diterima: ambil ulang rute fleet / rute perintah (follow_route langsung completed saat diterima)
+          if (o.status === 'acknowledged' || o.status === 'in_progress' || o.status === 'completed')
+            void refetch()
           return
         }
         case 'cycle': {

@@ -56,6 +56,14 @@ export type TabletState = {
   breakdown: TabletBreakdown | null
   rules: { chatBlockOverKmh: number }
   orders: OrderLite[]
+  /** rute dari perintah `follow_route` yang sedang berlaku (menggantikan rute fleet di peta) */
+  orderRoute: {
+    orderId: number
+    routeId: string
+    name: string
+    destName: string | null
+    geom: { type: 'LineString'; coordinates: [number, number][] }
+  } | null
   /** fleet id ke kode excavator */
   loaders: Record<string, string>
 }

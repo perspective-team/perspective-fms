@@ -5,13 +5,13 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { LineString } from 'geojson'
 import { Plus, Send, Trash2, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { toast } from 'sonner'
 import { EmptyState, ErrorState, LoadingRows } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { ApiError, api } from '@/lib/api'
 import { useFleets, useUnitsMaster } from '@/lib/queries'
 import { cn } from '@/lib/utils'
+import { notify } from './notify'
 
 type RouteItem = {
   id: string
@@ -258,22 +258,22 @@ export function RoutePanel({ editor: e }: { editor: RouteEditor }) {
         json: { name: e.name.trim(), stops: { from: e.stops.from, to: e.stops.to, via: e.stops.via } },
       }),
     onSuccess: async (r) => {
-      toast.success(`Rute ${r.id} disimpan`)
+      notify.success(`Rute ${r.id} disimpan`)
       await qc.invalidateQueries({ queryKey: ['routes'] })
       e.setCreating(false)
       e.setSelectedId(r.id)
     },
-    onError: (err) => toast.error(errMsg(err, 'Gagal menyimpan rute')),
+    onError: (err) => notify.error(errMsg(err, 'Gagal menyimpan rute')),
   })
 
   const remove = useMutation({
     mutationFn: (id: string) => api(`/api/site/routes/${id}`, { method: 'DELETE' }),
     onSuccess: (_r, id) => {
-      toast.success(`Rute ${id} dihapus`)
+      notify.success(`Rute ${id} dihapus`)
       void qc.invalidateQueries({ queryKey: ['routes'] })
       e.setSelectedId(null)
     },
-    onError: (err) => toast.error(errMsg(err, 'Gagal menghapus rute')),
+    onError: (err) => notify.error(errMsg(err, 'Gagal menghapus rute')),
   })
 
   if (e.creating) {
@@ -464,12 +464,12 @@ function SendForm({ routeId }: { routeId: string }) {
         },
       ),
     onSuccess: (r) => {
-      if (r.sent.length) toast.success(`Rute dikirim ke ${r.sent.join(', ')}`)
-      for (const s of r.skipped) toast.warning(`${s.unitId} dilewati: ${s.reason}`)
+      if (r.sent.length) notify.success(`Rute dikirim ke ${r.sent.join(', ')}`)
+      for (const s of r.skipped) notify.warning(`${s.unitId} dilewati: ${s.reason}`)
       setUnitIds([])
       void qc.invalidateQueries({ queryKey: ['routes'] })
     },
-    onError: (err) => toast.error(errMsg(err, 'Gagal mengirim rute')),
+    onError: (err) => notify.error(errMsg(err, 'Gagal mengirim rute')),
   })
 
   const canSend = target === 'unit' ? unitIds.length > 0 : !!fleetId

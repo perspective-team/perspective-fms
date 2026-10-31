@@ -95,8 +95,22 @@ export function TabletMain({
   const [courseUp, setCourseUp] = useState(true)
 
   const loaded = me?.ld ?? false
-  const route = state.fleet ? (loaded ? state.fleet.haul : state.fleet.ret) : null
-  const destination = state.fleet ? (loaded ? state.fleet.dumpName : state.fleet.loadName) : null
+  // perintah ikuti rute dari control room lebih diutamakan daripada rute fleet
+  const orderRoute = state.orderRoute
+  const route = orderRoute
+    ? orderRoute.geom
+    : state.fleet
+      ? loaded
+        ? state.fleet.haul
+        : state.fleet.ret
+      : null
+  const destination = orderRoute
+    ? (orderRoute.destName ?? orderRoute.name)
+    : state.fleet
+      ? loaded
+        ? state.fleet.dumpName
+        : state.fleet.loadName
+      : null
   const remainingM = useMemo(() => {
     if (!route || !me || route.coordinates.length < 2) return null
     try {

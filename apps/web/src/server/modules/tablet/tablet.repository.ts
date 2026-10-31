@@ -126,3 +126,27 @@ export async function reasonCategory(code: string): Promise<string | null> {
   const [r] = await db()<{ category: string }[]>`SELECT category FROM delay_code WHERE code = ${code}`
   return r?.category ?? null
 }
+
+/**
+ * Rute dari perintah `follow_route` yang sedang berlaku: perintah terakhir yang sudah diterima unit
+ * adalah `follow_route` (belum diganti perintah lain, mis. Lanjut kerja) dan diterima dalam 12 jam terakhir.
+ */
+export async function activeOrderRoute(unitId: string) {
+  const [r] = await db()<
+    {
+      orderId: number
+      routeId: string
+      name: string
+      destName: string | null
+      geom: { type: 'LineString'; coordinates: [number, number][] }
+    }[]
+  >`
+    SELECT o.id AS order_id, r.id AS route_id, r.name, n.name AS dest_name, ST_AsGeoJSON(r.geom)::jsonb AS geom
+    FROM (SELECT id, kind, route_id, acknowledged_at FROM dispatch_order
+          WHERE unit_id = ${unitId} AND acknowledged_at IS NOT NULL
+          ORDER BY acknowledged_at DESC, id DESC LIMIT 1) o
+    JOIN route r ON r.id = o.route_id
+    LEFT JOIN road_node n ON n.id = r.to_node
+    WHERE o.kind = 'follow_route' AND r.geom IS NOT NULL AND o.acknowledged_at > now() - interval '12 hours'`
+  return r ?? null
+}

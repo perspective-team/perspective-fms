@@ -251,6 +251,7 @@ Basis komponen dari shadcn/ui, tapi gaya disesuaikan token di atas (jangan biark
 - **Jangan pakai em dash atau en dash** di UI dan dokumen. Pakai koma, titik dua, atau kalimat baru.
 - Jangan gabungkan meta pakai titik tengah. Pisahkan jadi elemen sendiri (chip, kolom).
 - Tombol pakai kata kerja hasil: "Kirim perintah", "Setujui saran", "Selesaikan", "Export Excel". Toast pakai kata yang sama: "Perintah terkirim ke DT-208".
+- Toast di halaman yang punya form di kanan bawah (editor Rute & Geofence) tampil di tengah bawah supaya tidak menutup tombol Simpan/Hapus (`components/geofences/notify.ts`).
 - Error = apa + kenapa + cara: "Perintah ke DT-208 belum terkirim. Koneksi ke server putus. Coba lagi saat indikator Live hijau."
 - Kosong = ajakan: "Belum ada breakdown hari ini. Laporan dari tablet operator akan muncul di sini."
 - Angka & satuan id-ID: `12.500 BCM`, `0,78 L/BCM`, `HR-01 KM 5,0`, `Batas 40 km/jam`, `Antri 6,8 mnt/rit`.
