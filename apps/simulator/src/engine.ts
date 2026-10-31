@@ -1,0 +1,1291 @@
+/**
+ * Mesin simulasi: emulator GPS + flow meter + payload meter di 38 unit, plus operator tiruan.
+ * Murni tanpa IO: keluaran lewat `Sink` (telemetri mentah & event yang di dunia nyata diinput manusia).
+ * Simulator TIDAK menghitung turunan (ritase, overspeed, status jam kerja). Lihat docs/07-simulator.md.
+ */
+import { type Path, pointAt, shiftAt, type XY } from '@fms/domain'
+import type { OpsEvent, SimCommand, TelemetryV1, UnitStatus, WeatherCondition } from '@fms/shared'
+import type { EquipmentModel, FleetMaster, UnitMaster } from '@fms/shared/master'
+import { gradeSpeedKmh, splicePath, step, straightPath } from './movement'
+import { Rng } from './rng'
+import type { World } from './world'
+
+export type Sink = {
+  telemetry(msg: TelemetryV1): void
+  ops(ev: OpsEvent): void
+}
+
+export type EngineOptions = {
+  seed: number
+  emitIntervalS: number
+  randomEvents: boolean
+  randomWeather: boolean
+}
+
+type Phase =
+  | 'shift_start'
+  | 'to_loader'
+  | 'queue_load'
+  | 'spot'
+  | 'loading'
+  | 'haul'
+  | 'queue_dump'
+  | 'dump'
+  | 'to_fuel'
+  | 'refuel'
+  | 'travel'
+  | 'standby'
+  | 'breakdown'
+  | 'parked'
+  | 'ishoma'
+  | 'idle_stop'
+  | 'work' // excavator / dozer bekerja di tempat
+  | 'patrol'
+
+type Behavior = 'truck' | 'loader' | 'dozer' | 'patrol' | 'parked'
+
+export type SimUnit = {
+  id: string
+  cls: UnitMaster['class']
+  modelId: string
+  deviceId: string
+  behavior: Behavior
+  rng: Rng
+  pos: XY
+  heading: number
+  path: Path | null
+  d: number
+  v: number
+  stopAt: number | null
+  lane: number
+  phase: Phase
+  /** fase yang dilanjutkan setelah interupsi (shift start, standby, ishoma, breakdown) */
+  resume: Phase | null
+  phaseUntil: number
+  status: UnitStatus
+  reason: string | null
+  loaded: boolean
+  payload: number
+  fuelLevel: number
+  tankL: number
+  totalizer: number
+  hm: number
+  ignition: boolean
+  operatorId: string | null
+  compliance: number
+  aggressive: boolean
+  moodFactor: number
+  moodUntil: number
+  fleetId: string | null
+  pendingFleetId: string | null | undefined
+  ishomaGroup: 0 | 1
+  ishomaPending: boolean
+  lastEmit: number
+  emitOffset: number
+  /** sampel tertahan saat sinyal hilang (dikirim belakangan dengan ts asli) */
+  offlineUntil: number
+  buffer: TelemetryV1[]
+  /** unit dipegang tablet asli: simulator tidak mengambil aksi operator */
+  tablet: boolean
+  /** patroli: daftar node tujuan & indeks */
+  waypoints: string[]
+  wpIndex: number
+  homeNode: string
+  /** target speed patroli (km/jam) */
+  patrolKmh: [number, number]
+  /** breakdown acak yang diperbaiki otomatis (operator tiruan) */
+  autoRepairAt: number
+  /** titik kerja (excavator/dozer) */
+  anchor: XY | null
+}
+
+type FleetRt = {
+  id: string
+  master: FleetMaster
+  active: boolean
+  loaderId: string
+  haul: Path
+  ret: Path
+  loadNode: string
+  dumpNode: string
+  queue: string[]
+  loading: string | null
+  loaderPos: XY
+}
+
+type DumpRt = { node: string; capacity: number; occupants: string[]; queue: string[] }
+
+const H = 3_600_000
+const MIN = 60_000
+
+export class SimEngine {
+  simTime: number
+  speed = 1
+  paused = false
+  weather: WeatherCondition = 'cerah'
+  /** sampai kapan jalan licin setelah hujan (batas speed diturunkan) */
+  slipperyUntil = 0
+  units = new Map<string, SimUnit>()
+  fleets = new Map<string, FleetRt>()
+  dumps = new Map<string, DumpRt>()
+  private lastRandomBreakdown = Number.NEGATIVE_INFINITY
+  private idleEventsShift = new Map<string, number>()
+  private currentShiftKey = ''
+  private readonly worldRng: Rng
+
+  constructor(
+    readonly world: World,
+    readonly sink: Sink,
+    readonly opts: EngineOptions,
+    startTime: number,
+  ) {
+    this.simTime = startTime
+    this.worldRng = Rng.fromKey(opts.seed, 'world')
+    this.setupFleets()
+    this.setupUnits()
+    this.currentShiftKey = this.shiftKey(startTime)
+  }
+
+  // ------------------------------------------------------------------ setup
+
+  private shiftKey(t: number) {
+    const s = shiftAt(new Date(t))
+    return `${s.shiftDate}:${s.code}`
+  }
+
+  private model(u: SimUnit): EquipmentModel {
+    const m = this.world.models.get(u.modelId)
+    if (!m) throw new Error(`Model ${u.modelId} tidak ada`)
+    return m
+  }
+
+  private setupFleets() {
+    for (const f of this.world.fleets) {
+      const ret = this.world.path(f.return_route)
+      const haul = this.world.path(f.haul_route)
+      const end = pointAt(ret, ret.lengthM)
+      // excavator di sisi kanan titik muat, 15 m dari as jalan
+      const rad = (end.headingDeg * Math.PI) / 180
+      const loaderPos = { x: end.x + Math.cos(rad) * 15, y: end.y - Math.sin(rad) * 15 }
+      this.fleets.set(f.id, {
+        id: f.id,
+        master: f,
+        active: f.active,
+        loaderId: f.loader_id,
+        haul,
+        ret,
+        loadNode: f.load_node,
+        dumpNode: f.dump_node,
+        queue: [],
+        loading: null,
+        loaderPos,
+      })
+      if (!this.dumps.has(f.dump_node)) {
+        const capacity = f.dump_node === 'ROM' ? 1 : 2
+        this.dumps.set(f.dump_node, { node: f.dump_node, capacity, occupants: [], queue: [] })
+      }
+    }
+  }
+
+  private crew(t: number): 'A' | 'B' {
+    return shiftAt(new Date(t)).code === 'DS' ? 'A' : 'B'
+  }
+
+  private setupUnits() {
+    const crew = this.crew(this.simTime)
+    let idx = 0
+    for (const m of this.world.units) {
+      const model = this.world.models.get(m.model_id)
+      const rng = Rng.fromKey(this.opts.seed, m.id)
+      const opId = m.operators[crew]
+      const prof = opId ? this.world.operators.get(opId)?.sim_profile : undefined
+      const behavior: Behavior =
+        m.class === 'dump_truck'
+          ? m.fleet_id
+            ? 'truck'
+            : 'parked'
+          : m.class === 'excavator'
+            ? 'loader'
+            : m.class === 'dozer'
+              ? 'dozer'
+              : m.role === 'mechanic'
+                ? 'parked'
+                : 'patrol'
+      const u: SimUnit = {
+        id: m.id,
+        cls: m.class,
+        modelId: m.model_id,
+        deviceId: m.devices.gps_imei,
+        behavior,
+        rng,
+        pos: this.world.nodePt(m.initial.node),
+        heading: rng.range(0, 360),
+        path: null,
+        d: 0,
+        v: 0,
+        stopAt: null,
+        lane: 6,
+        phase: 'parked',
+        resume: null,
+        phaseUntil: 0,
+        status: m.initial.status,
+        reason: m.initial.reason_code,
+        loaded: false,
+        payload: 0,
+        fuelLevel: 0,
+        tankL: model?.tank_l ?? 400,
+        totalizer: rng.range(20_000, 160_000),
+        hm: m.hm_start,
+        ignition: true,
+        operatorId: opId ?? null,
+        compliance: prof?.speed_compliance ?? 0.95,
+        aggressive: prof?.driving_style === 'agresif',
+        moodFactor: 0.95,
+        moodUntil: 0,
+        fleetId: m.fleet_id,
+        pendingFleetId: undefined,
+        ishomaGroup: (idx % 2) as 0 | 1,
+        ishomaPending: false,
+        lastEmit: 0,
+        emitOffset: (idx * 137) % (this.opts.emitIntervalS * 1000),
+        offlineUntil: 0,
+        buffer: [],
+        tablet: false,
+        waypoints: [],
+        wpIndex: 0,
+        homeNode: m.initial.node,
+        patrolKmh: [15, 25],
+        autoRepairAt: 0,
+        anchor: null,
+      }
+      u.fuelLevel = u.tankL * rng.range(0.4, 0.95)
+      this.units.set(u.id, u)
+      idx++
+    }
+
+    for (const u of this.units.values()) this.placeInitial(u)
+  }
+
+  /** Posisi awal: truk disebar di sepanjang siklus fleet (fase acak), bukan numpuk di titik muat. */
+  private placeInitial(u: SimUnit) {
+    const rng = u.rng
+    if (u.behavior === 'truck' && u.fleetId) {
+      const f = this.fleets.get(u.fleetId)
+      if (!f) return
+      // mulai shift kosong, tersebar di jalur kembali (hot seat di posisi masing-masing)
+      const p = f.ret
+      u.path = p
+      u.d = rng.range(40, Math.max(60, p.lengthM - 200))
+      u.loaded = false
+      u.payload = 0
+      u.resume = 'to_loader'
+      u.phase = 'shift_start'
+      this.syncPos(u)
+      return
+    }
+    if (u.behavior === 'loader') {
+      const f = [...this.fleets.values()].find((x) => x.loaderId === u.id)
+      if (f) {
+        u.anchor = f.loaderPos
+        u.pos = { ...f.loaderPos }
+        u.heading = (pointAt(f.ret, f.ret.lengthM).headingDeg + 90) % 360
+      }
+      u.phase = 'shift_start'
+      u.resume = 'work'
+      if (f && !f.active) {
+        u.ignition = false
+        u.resume = 'standby'
+      }
+      return
+    }
+    if (u.behavior === 'dozer') {
+      const base = u.pos
+      u.anchor = base
+      const ang = rng.range(0, Math.PI * 2)
+      const far = { x: base.x + Math.cos(ang) * 45, y: base.y + Math.sin(ang) * 45 }
+      u.path = straightPath(`${u.id}:push`, base, far, { speedLimitKmh: 6 })
+      u.lane = 0
+      u.patrolKmh = [3, 6]
+      u.phase = 'shift_start'
+      u.resume = 'work'
+      this.syncPos(u)
+      return
+    }
+    if (u.behavior === 'patrol') {
+      const plans: Record<string, { wp: string[]; kmh: [number, number] }> = {
+        'GR-01': { wp: ['J2', 'ROM', 'J3', 'PU_TOP', 'PU_WEST', 'J3'], kmh: [8, 10] },
+        'WT-01': { wp: ['J3', 'DT_IN', 'J2', 'J1', 'J2'], kmh: [18, 25] },
+        'FT-01': { wp: ['FS', 'LP01', 'FS', 'LP03', 'FS', 'LP02', 'FS', 'LP04'], kmh: [20, 30] },
+        'LV-01': { wp: ['OFF', 'PU_TOP', 'LP01', 'PU_TOP', 'LP02', 'PU_WEST', 'J3', 'PS_TOP', 'LP03', 'J2'], kmh: [25, 35] },
+      }
+      const plan = plans[u.id] ?? { wp: [u.homeNode], kmh: [15, 25] as [number, number] }
+      u.waypoints = plan.wp
+      u.patrolKmh = plan.kmh
+      u.wpIndex = 0
+      u.phase = 'shift_start'
+      u.resume = 'patrol'
+      return
+    }
+    // parked: DT-305/306 di PARK, LV-02 di Workshop
+    u.phase = 'parked'
+    u.ignition = false
+    u.lane = 0
+  }
+
+  private nominalPayload(u: SimUnit): number {
+    const m = this.model(u)
+    const f = u.fleetId ? this.fleets.get(u.fleetId) : null
+    const mat = f?.master.material ?? Object.keys(m.payload ?? {})[0] ?? 'OB'
+    return m.payload?.[mat] ?? Object.values(m.payload ?? { x: 20 })[0] ?? 20
+  }
+
+  private syncPos(u: SimUnit) {
+    if (!u.path) return
+    const p = pointAt(u.path, u.d, u.lane)
+    u.pos = { x: p.x, y: p.y }
+    if (u.v > 0.2 || u.d < 1) u.heading = p.headingDeg
+  }
+
+  // -------------------------------------------------------------- operator
+
+  /** Ubah status yang di dunia nyata diinput operator lewat tablet. */
+  private setOpStatus(u: SimUnit, status: UnitStatus, reason: string | null) {
+    if (u.status === status && u.reason === reason) return
+    u.status = status
+    u.reason = reason
+    if (u.tablet) return // operator asli yang menekan tombol di tablet
+    this.sink.ops({
+      type: 'status_set',
+      ts: new Date(this.simTime).toISOString(),
+      actor: 'sim_operator',
+      unitId: u.id,
+      status,
+      reasonCode: reason,
+      source: 'tablet',
+    })
+  }
+
+  private interrupt(u: SimUnit, phase: Phase, until: number) {
+    if (u.phase !== phase && !['standby', 'ishoma', 'breakdown', 'shift_start', 'idle_stop'].includes(u.phase)) {
+      u.resume = u.phase
+    }
+    u.phase = phase
+    u.phaseUntil = until
+  }
+
+  private resumeWork(u: SimUnit) {
+    u.phase = u.resume ?? (u.behavior === 'truck' ? 'to_loader' : u.behavior === 'patrol' ? 'patrol' : 'work')
+    u.resume = null
+    u.phaseUntil = 0
+    u.ignition = true
+    if (u.behavior === 'truck' && u.phase === 'to_loader' && !u.path) this.routeToLoader(u)
+  }
+
+  // ------------------------------------------------------------------- step
+
+  /** Majukan simulasi dt detik (langkah fisika 1 detik). */
+  advance(seconds: number) {
+    for (let i = 0; i < seconds; i++) this.tick(1)
+  }
+
+  private tick(dt: number) {
+    this.simTime += dt * 1000
+    const t = this.simTime
+    this.scheduleShift(t)
+    if (this.opts.randomWeather) this.maybeWeather(t)
+
+    // pemimpin per path untuk jarak aman
+    // unit yang berhenti karena interupsi menepi ke bahu jalan (jalan hauling 25 sampai 30 m), tidak menghalangi
+    const PULLED_OVER: Phase[] = ['ishoma', 'standby', 'breakdown', 'idle_stop', 'shift_start', 'parked']
+    const byPath = new Map<string, SimUnit[]>()
+    for (const u of this.units.values()) {
+      if (!u.path) continue
+      if (PULLED_OVER.includes(u.phase) && u.v === 0) continue
+      const list = byPath.get(u.path.id) ?? []
+      list.push(u)
+      byPath.set(u.path.id, list)
+    }
+    const leaderOf = new Map<string, SimUnit>()
+    for (const list of byPath.values()) {
+      list.sort((a, b) => a.d - b.d)
+      for (let i = 0; i < list.length - 1; i++) leaderOf.set((list[i] as SimUnit).id, list[i + 1] as SimUnit)
+    }
+
+    for (const u of this.units.values()) {
+      this.updateUnit(u, dt, leaderOf.get(u.id) ?? null)
+      this.updateFuel(u, dt)
+      if (u.ignition) u.hm += dt / 3600
+      this.maybeEmit(u)
+    }
+    this.processDumps()
+  }
+
+  private scheduleShift(t: number) {
+    const key = this.shiftKey(t)
+    if (key !== this.currentShiftKey) {
+      this.currentShiftKey = key
+      this.idleEventsShift.clear()
+      const crew = this.crew(t)
+      for (const u of this.units.values()) {
+        const m = this.world.units.find((x) => x.id === u.id)
+        u.operatorId = m?.operators[crew] ?? null
+        const prof = u.operatorId ? this.world.operators.get(u.operatorId)?.sim_profile : undefined
+        u.compliance = prof?.speed_compliance ?? 0.95
+        u.aggressive = prof?.driving_style === 'agresif'
+        if (u.phase === 'parked' || u.phase === 'breakdown') continue
+        // serah terima di tempat (hot seat) + P2H: standby S04 30 menit
+        this.interrupt(u, 'shift_start', t + 30 * MIN)
+      }
+    }
+    // ISHOMA bergilir 2 grup
+    const s = shiftAt(new Date(t))
+    const ish = this.world.cfg.schedule.ishoma.find((x) => x.shift === s.code)
+    if (!ish) return
+    const local = new Date(t + 8 * H)
+    const minutes = local.getUTCHours() * 60 + local.getUTCMinutes()
+    const [sh, sm] = ish.window[0].split(':').map(Number)
+    const startMin = (sh ?? 0) * 60 + (sm ?? 0)
+    const rel = (minutes - startMin + 1440) % 1440
+    for (const u of this.units.values()) {
+      if (u.behavior === 'parked' || u.phase === 'breakdown' || u.phase === 'parked') continue
+      const groupStart = u.ishomaGroup * ish.duration_min
+      const inWindow = rel >= groupStart && rel < groupStart + ish.duration_min
+      if (inWindow && u.phase !== 'ishoma' && !u.ishomaPending && rel - groupStart < 2) u.ishomaPending = true
+      if (!inWindow) u.ishomaPending = false
+      if (!inWindow && u.phase === 'ishoma') {
+        u.ishomaPending = false
+        this.setOpStatus(u, 'operating', null)
+        this.resumeWork(u)
+      }
+    }
+  }
+
+  private maybeWeather(t: number) {
+    // hujan sore sekali-sekali (Okt sampai Mar)
+    const local = new Date(t + 8 * H)
+    const hour = local.getUTCHours()
+    if (this.weather === 'cerah' && hour >= 14 && hour < 17 && this.worldRng.chance(1 / (3 * 3600 * 3))) {
+      this.applyWeather('hujan_ringan')
+    } else if (this.weather.startsWith('hujan') && this.worldRng.chance(1 / 3600)) {
+      this.applyWeather('cerah')
+    }
+  }
+
+  applyWeather(c: WeatherCondition) {
+    const wasRain = this.weather.startsWith('hujan')
+    this.weather = c
+    const rain = c.startsWith('hujan')
+    for (const u of this.units.values()) {
+      if (u.phase === 'parked' || u.phase === 'breakdown') continue
+      if (rain && u.phase !== 'standby') {
+        this.interrupt(u, 'standby', Number.POSITIVE_INFINITY)
+        this.setOpStatus(u, 'standby', 'S01')
+      } else if (!rain && wasRain && u.phase === 'standby' && u.reason === 'S01') {
+        this.setOpStatus(u, 'operating', null)
+        this.resumeWork(u)
+      }
+    }
+    if (!rain && wasRain) this.slipperyUntil = this.simTime + 15 * MIN
+  }
+
+  // ----------------------------------------------------------- per unit
+
+  private cruiseKmh(u: SimUnit): number {
+    const t = this.simTime
+    if (!u.path) return 0
+    const here = pointAt(u.path, u.d)
+    const m = this.model(u)
+    const fallback = u.behavior === 'patrol' || u.behavior === 'dozer' ? u.patrolKmh[1] : 30
+    let kmh = gradeSpeedKmh(m.speed, here.seg.gradePct, u.loaded, fallback)
+    if (u.behavior === 'patrol' || u.behavior === 'dozer') kmh = Math.min(kmh, u.patrolKmh[0] + (u.patrolKmh[1] - u.patrolKmh[0]) * 0.6)
+
+    // suasana hati operator: sesekali yang agresif melewati batas
+    if (t >= u.moodUntil) {
+      u.moodUntil = t + u.rng.range(3, 8) * MIN
+      const pushy = u.aggressive && u.rng.chance(0.012)
+      u.moodFactor = pushy ? u.compliance : Math.min(u.compliance, u.rng.range(0.9, 0.98))
+    }
+    // operator melihat rambu di depan: batas jalan & zona sampai 80 m ke depan, ngerem tepat waktu
+    const slip = t < this.slipperyUntil ? 0.75 : 1
+    const prof = this.limitProfile(u.path)
+    let allowed = Number.POSITIVE_INFINITY
+    for (let ahead = 0; ahead <= 80; ahead += 10) {
+      const i = Math.floor((u.d + ahead) / 10)
+      if (i >= prof.length) break
+      const lim = (prof[i] as number) * slip * u.moodFactor
+      const reach = ahead <= 10 ? lim : Math.sqrt((lim / 3.6) ** 2 + 2 * 0.6 * (ahead - 10)) * 3.6
+      allowed = Math.min(allowed, reach)
+    }
+    return Math.min(kmh, allowed)
+  }
+
+  private readonly limitCache = new Map<string, number[]>()
+
+  /** Batas speed (jalan & zona) tiap 10 m sepanjang path. Di-cache per path, dikosongkan saat geofence berubah. */
+  private limitProfile(path: Path): number[] {
+    let prof = this.limitCache.get(path.id)
+    if (prof) return prof
+    prof = []
+    for (let d = 0; d <= path.lengthM + 10; d += 10) {
+      let lim = Number.POSITIVE_INFINITY
+      for (const off of [0, 5]) {
+        const at = pointAt(path, d + off)
+        const zone = this.world.geofences.zoneLimit(this.world.geofences.containing({ x: at.x, y: at.y }))
+        lim = Math.min(lim, at.seg.speedLimitKmh, zone?.kmh ?? Number.POSITIVE_INFINITY)
+      }
+      prof.push(lim)
+    }
+    if (this.limitCache.size > 500) this.limitCache.clear()
+    this.limitCache.set(path.id, prof)
+    return prof
+  }
+
+  /** Geofence berubah (editor/skenario): hitung ulang profil batas speed. */
+  invalidateLimits() {
+    this.limitCache.clear()
+  }
+
+  private move(u: SimUnit, dt: number, leader: SimUnit | null, cruise?: number) {
+    if (!u.path) return false
+    const r = step({
+      path: u.path,
+      d: u.d,
+      v: u.v,
+      dt,
+      cruiseKmh: cruise ?? this.cruiseKmh(u),
+      stopAt: u.stopAt,
+      leaderD: leader ? leader.d : null,
+      leaderStopped: leader ? leader.v < 0.3 : false,
+      loaded: u.loaded,
+    })
+    u.d = r.d
+    u.v = r.v
+    this.syncPos(u)
+    return r.arrived
+  }
+
+  private halt(u: SimUnit, dt: number) {
+    // berhenti halus di tempat
+    if (u.v > 0 && u.path) {
+      u.v = Math.max(0, u.v - 2 * dt)
+      u.d = Math.min(u.path.lengthM, u.d + u.v * dt)
+      this.syncPos(u)
+    } else u.v = 0
+  }
+
+  private updateUnit(u: SimUnit, dt: number, leader: SimUnit | null) {
+    const t = this.simTime
+    switch (u.phase) {
+      case 'shift_start':
+        this.setOpStatus(u, 'standby', 'S04')
+        this.halt(u, dt)
+        if (t >= u.phaseUntil && u.phaseUntil > 0) {
+          this.setOpStatus(u, 'operating', null)
+          this.resumeWork(u)
+        } else if (u.phaseUntil === 0) u.phaseUntil = t + 30 * MIN
+        return
+      case 'standby':
+      case 'idle_stop':
+        this.halt(u, dt)
+        if (t >= u.phaseUntil) {
+          if (u.phase === 'standby') this.setOpStatus(u, 'operating', null)
+          this.resumeWork(u)
+        }
+        return
+      case 'ishoma':
+        this.halt(u, dt)
+        u.ignition = false
+        return
+      case 'breakdown':
+        this.halt(u, dt)
+        if (u.autoRepairAt > 0 && t >= u.autoRepairAt && !u.tablet) {
+          u.autoRepairAt = 0
+          this.sink.ops({
+            type: 'breakdown_updated',
+            ts: new Date(t).toISOString(),
+            actor: 'sim_operator',
+            unitId: u.id,
+            breakdownId: null,
+            status: 'resolved',
+          })
+          this.repair(u)
+        }
+        return
+      case 'parked':
+        u.v = 0
+        return
+      default:
+        break
+    }
+
+    if (this.opts.randomEvents) this.maybeRandomEvent(u)
+    if (u.ishomaPending && this.safeToBreak(u)) {
+      u.ishomaPending = false
+      this.interrupt(u, 'ishoma', Number.POSITIVE_INFINITY)
+      this.setOpStatus(u, 'standby', 'S03')
+      return
+    }
+
+    switch (u.behavior) {
+      case 'truck':
+        return this.updateTruck(u, dt, leader)
+      case 'loader':
+        return this.updateLoader(u)
+      case 'dozer':
+        return this.updateDozer(u, dt)
+      case 'patrol':
+        return this.updatePatrol(u, dt, leader)
+      case 'parked':
+        if (u.phase === 'travel') return this.updateTravel(u, dt, leader)
+        if (u.phase === 'to_loader' || u.phase === 'queue_load' || u.phase === 'haul') return this.updateTruck(u, dt, leader)
+        return
+    }
+  }
+
+  private safeToBreak(u: SimUnit) {
+    if (u.behavior !== 'truck') return true
+    return !u.loaded && (u.phase === 'to_loader' || u.phase === 'queue_load')
+  }
+
+  private maybeRandomEvent(u: SimUnit) {
+    const t = this.simTime
+    if (u.tablet || (u.behavior !== 'truck' && u.behavior !== 'loader')) return
+    if (u.status !== 'operating' && u.status !== 'delay') return
+    const mtbf = this.model(u).mtbf_h ?? 150
+    if (t - this.lastRandomBreakdown > 30 * MIN && u.rng.chance(1 / (mtbf * 3600))) {
+      this.lastRandomBreakdown = t
+      const cats = this.world.breakdownCategories
+      const cat = u.rng.weighted(
+        cats.map((c) => ({ item: c, weight: u.behavior === 'truck' ? c.weight_truck : c.weight_loader })),
+      )
+      u.autoRepairAt = t + u.rng.range(cat.mttr_min[0], cat.mttr_min[1]) * MIN + 20 * MIN
+      this.reportBreakdown(u, cat.code)
+      return
+    }
+    // idle acak 2 sampai 3 kali per shift di seluruh armada
+    const key = this.currentShiftKey
+    const n = this.idleEventsShift.get(key) ?? 0
+    if (u.behavior === 'truck' && n < 3 && u.phase === 'to_loader' && u.d > 200 && u.rng.chance(1 / (26 * 4 * 3600))) {
+      this.idleEventsShift.set(key, n + 1)
+      this.interrupt(u, 'idle_stop', t + u.rng.range(6, 10) * MIN)
+    }
+  }
+
+  /** Operator tiruan melapor breakdown dari tablet. */
+  private reportBreakdown(u: SimUnit, categoryCode: string) {
+    this.leaveQueues(u)
+    this.interrupt(u, 'breakdown', Number.POSITIVE_INFINITY)
+    u.ignition = false
+    u.status = 'breakdown'
+    const [lon, lat] = this.world.proj.toLonLat(u.pos.x, u.pos.y)
+    this.sink.ops({
+      type: 'breakdown_reported',
+      ts: new Date(this.simTime).toISOString(),
+      actor: 'sim_operator',
+      unitId: u.id,
+      breakdownId: null,
+      categoryCode,
+      note: null,
+      lon,
+      lat,
+    })
+  }
+
+  repair(u: SimUnit) {
+    if (u.phase !== 'breakdown') return
+    u.autoRepairAt = 0
+    u.status = 'breakdown'
+    this.setOpStatus(u, 'operating', null)
+    this.resumeWork(u)
+  }
+
+  private leaveQueues(u: SimUnit) {
+    for (const f of this.fleets.values()) {
+      f.queue = f.queue.filter((x) => x !== u.id)
+      if (f.loading === u.id) f.loading = null
+    }
+    for (const d of this.dumps.values()) {
+      d.queue = d.queue.filter((x) => x !== u.id)
+      d.occupants = d.occupants.filter((x) => x !== u.id)
+    }
+  }
+
+  // --------------------------------------------------------------- truck
+
+  private routeToLoader(u: SimUnit) {
+    const f = u.fleetId ? this.fleets.get(u.fleetId) : null
+    if (!f) {
+      this.goTo(u, 'PARK', 'standby')
+      return
+    }
+    const from = this.anchorNode(u)
+    const next = from === f.dumpNode ? f.ret : this.world.routePath(from, f.loadNode)
+    u.path = this.continuePath(u, next)
+    u.stopAt = null
+    u.phase = 'to_loader'
+  }
+
+  /** Node acuan untuk merencanakan rute dari posisi sekarang (ujung path, atau node terdekat). */
+  private anchorNode(u: SimUnit): string {
+    if (u.path?.toNode) return u.path.toNode
+    return this.world.graph.nearestNode(u.pos)?.id ?? u.homeNode
+  }
+
+  /** Lanjutkan dari posisi sekarang menuju ujung path, lalu ikut path berikutnya (tanpa lompat). */
+  private continuePath(u: SimUnit, next: Path): Path {
+    if (!u.path || u.path.lengthM === 0) {
+      u.d = 0
+      return next
+    }
+    if (u.d >= u.path.lengthM - 1) {
+      u.d = 0
+      return next
+    }
+    const p = splicePath(`${u.id}:${next.id}:${Math.round(this.simTime / 1000)}`, u.path, u.d, true, next)
+    u.d = 0
+    return p
+  }
+
+  private updateTruck(u: SimUnit, dt: number, leader: SimUnit | null): void {
+    const f = u.fleetId ? this.fleets.get(u.fleetId) : null
+    switch (u.phase) {
+      case 'to_loader': {
+        if (!f || !u.path) return this.routeToLoader(u)
+        const wait = (u as SimUnit & { waitUntil?: number }).waitUntil ?? 0
+        if (wait > 0 && this.simTime >= wait) {
+          ;(u as SimUnit & { waitUntil?: number }).waitUntil = 0
+          u.stopAt = null
+        }
+        const remain = u.path.lengthM - u.d
+        if (u.path.toNode === f.loadNode && remain < 160) {
+          if (!f.queue.includes(u.id)) f.queue.push(u.id)
+          u.phase = 'queue_load'
+        }
+        this.move(u, dt, leader)
+        return
+      }
+      case 'queue_load': {
+        if (!f || !u.path) return this.routeToLoader(u)
+        const ex = this.units.get(f.loaderId) as (SimUnit & { cleanUntil?: number }) | undefined
+        const loaderUp = ex?.phase === 'work' && (ex.cleanUntil ?? 0) <= this.simTime
+        const waiting = f.queue.filter((x) => x !== f.loading)
+        const k = waiting.indexOf(u.id)
+        if (k === 0 && f.loading === null && loaderUp) {
+          f.loading = u.id
+          u.phase = 'spot'
+          u.stopAt = null
+          const exModel = ex ? this.model(ex) : null
+          const passes = (exModel?.passes?.[u.modelId] ?? 5) + u.rng.int(-1, 1)
+          const cycleS = (exModel?.cycle_s ?? 28) * u.rng.range(0.9, 1.1)
+          u.phaseUntil = this.simTime + (u.rng.range(30, 40) + passes * cycleS) * 1000
+          this.move(u, dt, null, 8)
+          return
+        }
+        u.stopAt = u.path.lengthM - 35 - 17 * Math.max(0, k)
+        this.move(u, dt, null)
+        return
+      }
+      case 'spot': {
+        if (!f) return
+        const arrived = this.move(u, dt, null, 8)
+        if (arrived) {
+          u.phase = 'loading'
+          // minimal 1 menit di posisi muat walau manuver lama
+          u.phaseUntil = Math.max(u.phaseUntil, this.simTime + 75_000)
+        }
+        return
+      }
+      case 'loading': {
+        u.v = 0
+        if (this.simTime >= u.phaseUntil && f) {
+          f.queue = f.queue.filter((x) => x !== u.id)
+          f.loading = null
+          u.loaded = true
+          u.payload = this.nominalPayload(u) * Math.min(1.08, Math.max(0.9, u.rng.normal(1, 0.04)))
+          u.path = f.haul
+          u.d = 0
+          u.stopAt = null
+          u.phase = 'haul'
+        }
+        return
+      }
+      case 'haul': {
+        if (!f || !u.path) return
+        const dump = this.dumps.get(f.dumpNode)
+        const remain = u.path.lengthM - u.d
+        if (dump && remain < 120 && !dump.queue.includes(u.id) && !dump.occupants.includes(u.id)) dump.queue.push(u.id)
+        if (dump && (dump.queue.includes(u.id) || dump.occupants.includes(u.id))) {
+          const slot = dump.occupants.indexOf(u.id)
+          if (slot >= 0) {
+            u.stopAt = u.path.lengthM - slot * 15
+            if (this.move(u, dt, null, 10) && u.v === 0) {
+              u.phase = 'dump'
+              u.phaseUntil = this.simTime + (this.model(u).dump_s ?? 60) * u.rng.range(0.9, 1.1) * 1000
+            }
+          } else {
+            const k = dump.queue.indexOf(u.id)
+            u.stopAt = u.path.lengthM - 40 - 30 * Math.max(0, k)
+            u.phase = remain < 140 ? 'queue_dump' : 'haul'
+            this.move(u, dt, leader)
+          }
+          return
+        }
+        this.move(u, dt, leader)
+        return
+      }
+      case 'queue_dump': {
+        u.phase = 'haul'
+        return this.updateTruck(u, dt, leader)
+      }
+      case 'dump': {
+        u.v = 0
+        if (this.simTime < u.phaseUntil) return
+        const dump = f ? this.dumps.get(f.dumpNode) : null
+        if (dump) dump.occupants = dump.occupants.filter((x) => x !== u.id)
+        u.loaded = false
+        u.payload = 0
+        if (u.pendingFleetId !== undefined) {
+          u.fleetId = u.pendingFleetId
+          u.pendingFleetId = undefined
+        }
+        if (u.fuelLevel < u.tankL * 0.25) {
+          const from = f?.dumpNode ?? this.anchorNode(u)
+          u.path = this.world.routePath(from, 'FS')
+          u.d = 0
+          u.stopAt = null
+          u.phase = 'to_fuel'
+          return
+        }
+        if (!u.fleetId) return this.goTo(u, 'PARK', 'standby')
+        const nf = this.fleets.get(u.fleetId)
+        if (nf && nf.dumpNode === f?.dumpNode) {
+          u.path = nf.ret
+          u.d = 0
+          u.stopAt = null
+          u.phase = 'to_loader'
+          // waktu hilang realistis (job efficiency ~0,83): kadang nunggu dozer merapikan disposal
+          if (u.rng.chance(0.5)) {
+            u.stopAt = 55
+            u.phaseUntil = this.simTime + u.rng.range(2, 5) * MIN
+            ;(u as SimUnit & { waitUntil?: number }).waitUntil = u.phaseUntil
+          }
+        } else this.routeToLoader(u)
+        return
+      }
+      case 'to_fuel': {
+        if (this.move(u, dt, leader)) {
+          u.phase = 'refuel'
+          u.phaseUntil = this.simTime + u.rng.range(8, 12) * MIN
+          this.setOpStatus(u, 'delay', 'D03')
+        }
+        return
+      }
+      case 'refuel': {
+        u.v = 0
+        if (this.simTime >= u.phaseUntil) {
+          const liters = Math.round((u.tankL * 0.95 - u.fuelLevel) * u.rng.range(0.98, 1.02))
+          u.fuelLevel = u.tankL * 0.95
+          const [lon, lat] = this.world.proj.toLonLat(u.pos.x, u.pos.y)
+          this.sink.ops({
+            type: 'refuel_recorded',
+            ts: new Date(this.simTime).toISOString(),
+            actor: 'fuelman',
+            unitId: u.id,
+            liters,
+            source: 'FS',
+            fuelman: 'Fuelman FS',
+            hm: Math.round(u.hm * 10) / 10,
+            lon,
+            lat,
+          })
+          this.setOpStatus(u, 'operating', null)
+          this.routeToLoader(u)
+        }
+        return
+      }
+      case 'travel':
+        return this.updateTravel(u, dt, leader)
+      default:
+        u.phase = 'to_loader'
+    }
+  }
+
+  private processDumps() {
+    for (const d of this.dumps.values()) {
+      while (d.occupants.length < d.capacity && d.queue.length > 0) {
+        const id = d.queue.shift() as string
+        d.occupants.push(id)
+      }
+    }
+  }
+
+  // ---------------------------------------------------- loader & support
+
+  private updateLoader(u: SimUnit) {
+    u.v = 0
+    if (u.phase !== 'work') return
+    const f = [...this.fleets.values()].find((x) => x.loaderId === u.id)
+    if (!f) return
+    if (!f.active) {
+      this.interrupt(u, 'standby', Number.POSITIVE_INFINITY)
+      this.setOpStatus(u, 'standby', 'S06')
+      u.ignition = false
+      return
+    }
+    // ayunan bucket: heading bergoyang saat memuat
+    if (f.loading) u.heading = (u.heading + u.rng.range(-6, 6) + 360) % 360
+    // rapikan front / reposisi sesekali (2 sampai 4 menit tiap 45 sampai 75 menit), hanya di sela muat
+    const x = u as SimUnit & { nextCleanAt?: number; cleanUntil?: number }
+    if (x.nextCleanAt === undefined) x.nextCleanAt = this.simTime + u.rng.range(20, 75) * MIN
+    if (!f.loading && this.simTime >= x.nextCleanAt) {
+      x.cleanUntil = this.simTime + u.rng.range(2, 4) * MIN
+      x.nextCleanAt = x.cleanUntil + u.rng.range(45, 75) * MIN
+    }
+  }
+
+  private updateDozer(u: SimUnit, dt: number) {
+    if (!u.path) return
+    if (u.phase !== 'work') return
+    if (this.move(u, dt, null, u.rng.range(u.patrolKmh[0], u.patrolKmh[1]))) {
+      // dorong maju lalu mundur
+      const p = u.path
+      u.path = straightPath(p.id, p.pts[1] as XY, p.pts[0] as XY, { speedLimitKmh: 6 })
+      u.d = 0
+    }
+  }
+
+  private updatePatrol(u: SimUnit, dt: number, leader: SimUnit | null) {
+    if (u.phase === 'travel') return this.updateTravel(u, dt, leader)
+    if (u.phase !== 'patrol') return
+    if (!u.path) {
+      const target = u.waypoints[u.wpIndex % u.waypoints.length] ?? u.homeNode
+      const from = this.world.graph.nearestNode(u.pos)?.id ?? u.homeNode
+      u.path = from === target ? null : this.world.routePath(from, target)
+      u.d = 0
+      u.stopAt = null
+      if (!u.path) {
+        u.wpIndex++
+        return
+      }
+    }
+    if (u.phaseUntil > this.simTime) {
+      u.v = 0
+      return
+    }
+    u.ignition = true
+    if (this.move(u, dt, leader)) {
+      u.wpIndex++
+      u.path = null
+      const stopMin = u.id.startsWith('LV') ? u.rng.range(5, 10) : u.id === 'FT-01' ? u.rng.range(10, 15) : u.rng.range(0.5, 3)
+      u.phaseUntil = this.simTime + stopMin * MIN
+      // berhenti lama: mesin dimatikan (bukan idle)
+      if (stopMin > 3) u.ignition = false
+    }
+  }
+
+  /** Perjalanan ke node tertentu (perintah go_to / ke parkir). */
+  goTo(u: SimUnit, nodeId: string, onArrive: 'standby' | 'resume' | 'refuel' | 'repair') {
+    const from = this.anchorNode(u)
+    const next = from === nodeId ? null : this.world.routePath(from, nodeId)
+    this.leaveQueues(u)
+    if (!next) {
+      this.arrive(u, onArrive)
+      return
+    }
+    u.path = u.path ? this.continuePath(u, next) : next
+    u.stopAt = null
+    u.phase = 'travel'
+    u.ignition = true
+    u.waypoints = u.behavior === 'patrol' ? u.waypoints : [nodeId]
+    ;(u as SimUnit & { onArrive?: string }).onArrive = onArrive
+  }
+
+  private updateTravel(u: SimUnit, dt: number, leader: SimUnit | null) {
+    if (this.move(u, dt, leader)) {
+      const onArrive = ((u as SimUnit & { onArrive?: string }).onArrive ?? 'standby') as 'standby' | 'resume'
+      this.arrive(u, onArrive)
+    }
+  }
+
+  private arrive(u: SimUnit, onArrive: string) {
+    u.v = 0
+    if (onArrive === 'resume') {
+      u.phase = u.behavior === 'truck' ? 'to_loader' : u.behavior === 'patrol' ? 'patrol' : 'work'
+      u.path = u.behavior === 'patrol' ? null : u.path
+      if (u.behavior === 'truck') this.routeToLoader(u)
+      return
+    }
+    u.phase = u.behavior === 'parked' || u.cls === 'light_vehicle' ? 'parked' : 'standby'
+    u.phaseUntil = Number.POSITIVE_INFINITY
+    if (u.phase === 'parked') u.ignition = u.cls === 'light_vehicle'
+    if (onArrive === 'standby' && u.cls === 'dump_truck') this.setOpStatus(u, 'standby', 'S06')
+  }
+
+  // ------------------------------------------------------------------ BBM
+
+  private loadFactor(u: SimUnit): number {
+    if (!u.ignition) return -1
+    const grade = u.path ? pointAt(u.path, u.d).seg.gradePct : 0
+    switch (u.phase) {
+      case 'loading':
+        return 0.15
+      case 'dump':
+        return 0.6
+      case 'work':
+        if (u.behavior === 'loader') {
+          const f = [...this.fleets.values()].find((x) => x.loaderId === u.id)
+          return f?.loading ? 1.0 : 0.2
+        }
+        return 0.85
+      default:
+        break
+    }
+    if (u.v < 0.3) return 0
+    if (grade < -2) return 0.3
+    if (u.loaded) return grade > 2 ? 1.25 : 0.95
+    return grade > 2 ? 0.8 : 0.55
+  }
+
+  /** rate = idle + (kerja - idle) x load_factor x N(1; 0,03). Flow meter masuk & balik. */
+  private updateFuel(u: SimUnit, dt: number) {
+    const spec = this.model(u).fuel
+    const lf = this.loadFactor(u)
+    if (!spec || lf < 0) {
+      ;(u as SimUnit & { rate?: number }).rate = 0
+      return
+    }
+    const rate = Math.max(0, (spec.idle_lph + (spec.working_lph - spec.idle_lph) * lf) * u.rng.normal(1, 0.03))
+    const burned = (rate * dt) / 3600
+    u.totalizer += burned
+    u.fuelLevel = Math.max(0, u.fuelLevel - burned)
+    ;(u as SimUnit & { rate?: number }).rate = rate
+  }
+
+  // -------------------------------------------------------------- telemetri
+
+  private maybeEmit(u: SimUnit) {
+    const interval = this.opts.emitIntervalS * 1000
+    if (Math.floor((this.simTime - u.emitOffset) / interval) === Math.floor((u.lastEmit - u.emitOffset) / interval)) return
+    u.lastEmit = this.simTime
+    const msg = this.buildTelemetry(u)
+    if (this.simTime < u.offlineUntil) {
+      u.buffer.push(msg)
+      return
+    }
+    if (u.buffer.length > 0) {
+      for (const m of u.buffer) this.sink.telemetry(m)
+      u.buffer = []
+    }
+    this.sink.telemetry(msg)
+  }
+
+  private buildTelemetry(u: SimUnit): TelemetryV1 {
+    const m = this.model(u)
+    const moving = u.v > 0.3
+    const noiseM = moving ? 2.5 : 1
+    const x = u.pos.x + u.rng.normal(0, noiseM / 2)
+    const y = u.pos.y + u.rng.normal(0, noiseM / 2)
+    const [lon, lat] = this.world.proj.toLonLat(x, y)
+    const rate = (u as SimUnit & { rate?: number }).rate ?? 0
+    const ret = m.fuel?.return_ratio ?? 0.5
+    const fuelIn = rate > 0 ? (rate / (1 - ret)) * u.rng.normal(1, 0.01) : 0
+    const fuelOut = rate > 0 ? Math.max(0, fuelIn - rate) * u.rng.normal(1, 0.01) : 0
+    const speedKmh = moving ? Math.max(0, u.v * 3.6 + u.rng.normal(0, 0.75)) : 0
+    const inPit = lat < -0.6 && u.cls === 'dump_truck' && u.rng.chance(0.02)
+    const msg: TelemetryV1 = {
+      v: 1,
+      source: 'sim',
+      deviceId: u.deviceId,
+      unitId: u.id,
+      ts: new Date(this.simTime).toISOString(),
+      lat: Math.round(lat * 1e7) / 1e7,
+      lon: Math.round(lon * 1e7) / 1e7,
+      speedKmh: Math.round(speedKmh * 10) / 10,
+      headingDeg: Math.round(u.heading) % 360,
+      gpsFix: inPit ? 'weak' : 'ok',
+      ignition: u.ignition,
+      hm: Math.round(u.hm * 10) / 10,
+    }
+    if (m.fuel) {
+      msg.fuelInLph = Math.round(fuelIn * 10) / 10
+      msg.fuelOutLph = Math.round(fuelOut * 10) / 10
+      msg.fuelTotalL = Math.round(u.totalizer * 10) / 10
+    }
+    if (u.cls === 'dump_truck') {
+      if (m.payload_source === 'plm') msg.payload = u.loaded ? Math.round(u.payload * 10) / 10 : 0
+      else if (u.phase === 'dump' && u.loaded) msg.payload = Math.round(u.payload * 10) / 10
+    }
+    return msg
+  }
+
+  // -------------------------------------------------------------- perintah
+
+  command(c: SimCommand) {
+    const unit = 'unitId' in c ? this.units.get(c.unitId) : undefined
+    switch (c.cmd) {
+      case 'set_speed':
+        this.speed = c.speed
+        return
+      case 'pause':
+        this.paused = true
+        return
+      case 'resume':
+        this.paused = false
+        return
+      case 'weather':
+        this.applyWeather(c.condition)
+        return
+      case 'assign_fleet': {
+        if (!unit || unit.cls !== 'dump_truck') return
+        if (c.fleetId) {
+          const f = this.fleets.get(c.fleetId)
+          if (f && !f.active) {
+            f.active = true
+            const ex = this.units.get(f.loaderId)
+            if (ex && ex.phase === 'standby') {
+              ex.ignition = true
+              this.setOpStatus(ex, 'operating', null)
+              ex.phase = 'work'
+            }
+          }
+        }
+        unit.behavior = 'truck'
+        if (unit.loaded) {
+          unit.pendingFleetId = c.fleetId
+          return
+        }
+        this.leaveQueues(unit)
+        unit.fleetId = c.fleetId
+        if (!c.fleetId) return this.goTo(unit, 'PARK', 'standby')
+        if (unit.status !== 'operating') this.setOpStatus(unit, 'operating', null)
+        unit.ignition = true
+        this.routeToLoader(unit)
+        return
+      }
+      case 'go_to':
+        if (unit) this.goTo(unit, c.nodeId, c.onArrive === 'refuel' || c.onArrive === 'repair' ? 'standby' : c.onArrive)
+        return
+      case 'set_status': {
+        if (!unit) return
+        unit.status = c.status
+        unit.reason = c.reasonCode
+        if (c.status === 'standby' || c.status === 'maintenance') this.interrupt(unit, 'standby', Number.POSITIVE_INFINITY)
+        else if (c.status === 'operating' && ['standby', 'idle_stop', 'shift_start'].includes(unit.phase)) this.resumeWork(unit)
+        return
+      }
+      case 'breakdown':
+        if (unit && unit.phase !== 'breakdown') {
+          this.leaveQueues(unit)
+          this.interrupt(unit, 'breakdown', Number.POSITIVE_INFINITY)
+          unit.ignition = false
+          unit.status = 'breakdown'
+        }
+        return
+      case 'repair':
+        if (unit) this.repair(unit)
+        return
+      case 'reset':
+        this.reset()
+        return
+      case 'tablet':
+        this.setTablet(c.unitId, c.attached)
+        return
+      case 'offline':
+        this.goOffline(c.unitId, c.seconds)
+        return
+      default:
+        return
+    }
+  }
+
+  /** Kembali ke kondisi awal: assignment awal, F5 nonaktif, breakdown & standby skenario diakhiri. */
+  reset() {
+    this.applyWeather('cerah')
+    this.slipperyUntil = 0
+    for (const f of this.fleets.values()) f.active = f.master.active
+    for (const u of this.units.values()) {
+      const m = this.world.units.find((x) => x.id === u.id)
+      if (!m) continue
+      u.offlineUntil = 0
+      if (u.phase === 'breakdown') this.repair(u)
+      if (u.cls === 'dump_truck') {
+        const target = m.fleet_id
+        if (u.fleetId !== target || u.pendingFleetId !== undefined) {
+          u.pendingFleetId = undefined
+          this.command({ cmd: 'assign_fleet', unitId: u.id, fleetId: target })
+        }
+      }
+      if (u.behavior === 'loader') {
+        const f = [...this.fleets.values()].find((x) => x.loaderId === u.id)
+        if (f?.active && u.phase === 'standby') {
+          this.setOpStatus(u, 'operating', null)
+          u.phase = 'work'
+          u.ignition = true
+        }
+      }
+      if (u.phase === 'standby' && u.reason !== 'S06') {
+        this.setOpStatus(u, 'operating', null)
+        this.resumeWork(u)
+      }
+    }
+  }
+
+  /** Sinyal unit hilang N detik (data ditahan lalu dikirim belakangan). */
+  goOffline(unitId: string, seconds: number) {
+    const u = this.units.get(unitId)
+    if (u) u.offlineUntil = this.simTime + seconds * 1000
+  }
+
+  setTablet(unitId: string, attached: boolean) {
+    const u = this.units.get(unitId)
+    if (u) u.tablet = attached
+  }
+
+  // ------------------------------------------------------------- snapshot
+
+  snapshot(): string {
+    const units = [...this.units.values()].map((u) => ({ ...u, rng: u.rng.state }))
+    const fleets = [...this.fleets.values()].map((f) => ({ id: f.id, active: f.active, queue: f.queue, loading: f.loading }))
+    const dumps = [...this.dumps.values()]
+    return JSON.stringify({
+      v: 1,
+      simTime: this.simTime,
+      speed: this.speed,
+      weather: this.weather,
+      slipperyUntil: this.slipperyUntil,
+      lastRandomBreakdown: Number.isFinite(this.lastRandomBreakdown) ? this.lastRandomBreakdown : null,
+      shiftKey: this.currentShiftKey,
+      units,
+      fleets,
+      dumps,
+    })
+  }
+
+  restore(json: string) {
+    const s = JSON.parse(json, (_k, v) => (v === null ? null : v))
+    if (s.v !== 1) throw new Error('Versi snapshot tidak cocok')
+    this.simTime = s.simTime
+    this.speed = s.speed
+    this.weather = s.weather
+    this.slipperyUntil = s.slipperyUntil ?? 0
+    this.lastRandomBreakdown = s.lastRandomBreakdown ?? Number.NEGATIVE_INFINITY
+    this.currentShiftKey = s.shiftKey
+    const fixPath = (p: Path | null) =>
+      p ? { ...p, cornerKmh: p.cornerKmh.map((x) => (x === null ? Number.POSITIVE_INFINITY : x)) } : null
+    for (const raw of s.units as (SimUnit & { rng: number })[]) {
+      const u = this.units.get(raw.id)
+      if (!u) continue
+      Object.assign(u, raw, {
+        rng: new Rng(raw.rng),
+        path: fixPath(raw.path),
+        phaseUntil: raw.phaseUntil ?? Number.POSITIVE_INFINITY,
+        moodUntil: raw.moodUntil ?? 0,
+      })
+    }
+    for (const f of s.fleets as { id: string; active: boolean; queue: string[]; loading: string | null }[]) {
+      const rt = this.fleets.get(f.id)
+      if (rt) Object.assign(rt, { active: f.active, queue: f.queue, loading: f.loading })
+    }
+    for (const d of s.dumps as DumpRt[]) this.dumps.set(d.node, d)
+  }
+}

@@ -27,4 +27,8 @@ export const KEYS = {
   liveSnapshot: 'live:snapshot',
   liveKpiShift: 'live:kpi:shift',
   simClock: 'sim:clock',
+  /** snapshot state simulator supaya restart melanjutkan, bukan mulai ulang */
+  simState: 'sim:state',
+  /** posisi terakhir per unit yang diproses worker (dedupe & restart) */
+  workerState: 'worker:state',
 } as const

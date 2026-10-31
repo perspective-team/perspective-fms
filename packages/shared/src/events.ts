@@ -19,17 +19,26 @@ export const opsEventSchema = z.discriminatedUnion('type', [
     reasonCode: z.string().nullable(),
     source: z.enum(['tablet', 'dispatcher']),
   }),
+  /**
+   * Breakdown dilaporkan. Dari web (tablet/dispatcher) baris DB sudah dibuat, jadi bawa `breakdownId`.
+   * Dari operator tiruan simulator belum ada baris: worker yang membuat (source tetap 'tablet').
+   */
   z.object({
     ...base,
     type: z.literal('breakdown_reported'),
     unitId: z.string(),
-    breakdownId: z.number().int(),
+    breakdownId: z.number().int().nullable(),
+    categoryCode: z.string(),
+    note: z.string().max(500).nullable().default(null),
+    lon: z.number().nullable().default(null),
+    lat: z.number().nullable().default(null),
   }),
   z.object({
     ...base,
     type: z.literal('breakdown_updated'),
     unitId: z.string(),
-    breakdownId: z.number().int(),
+    /** null = breakdown terbuka terakhir unit ini */
+    breakdownId: z.number().int().nullable(),
     status: z.enum(['reported', 'acknowledged', 'mechanic_dispatched', 'in_repair', 'resolved']),
   }),
   z.object({ ...base, type: z.literal('order_created'), unitId: z.string(), orderId: z.number().int() }),
@@ -42,7 +51,18 @@ export const opsEventSchema = z.discriminatedUnion('type', [
   }),
   z.object({ ...base, type: z.literal('geofence_changed'), geofenceId: z.string() }),
   z.object({ ...base, type: z.literal('rules_changed') }),
-  z.object({ ...base, type: z.literal('refuel_recorded'), unitId: z.string(), refuelId: z.number().int() }),
+  /** Catatan isi BBM dari fuelman (di dunia nyata diinput manusia). Worker yang merekonsiliasi. */
+  z.object({
+    ...base,
+    type: z.literal('refuel_recorded'),
+    unitId: z.string(),
+    liters: z.number().positive().max(5000),
+    source: z.string(),
+    fuelman: z.string().nullable().default(null),
+    hm: z.number().nullable().default(null),
+    lon: z.number().nullable().default(null),
+    lat: z.number().nullable().default(null),
+  }),
   z.object({ ...base, type: z.literal('weather_changed'), condition: z.enum(WEATHER_CONDITIONS) }),
   z.object({ ...base, type: z.literal('demo_reset') }),
 ])
@@ -79,6 +99,10 @@ export const simCommandSchema = z.discriminatedUnion('cmd', [
   z.object({ cmd: z.literal('run_scenario'), scenarioId: z.string() }),
   z.object({ cmd: z.literal('weather'), condition: z.enum(WEATHER_CONDITIONS) }),
   z.object({ cmd: z.literal('reset') }),
+  /** unit dipegang tablet asli (operator tiruan berhenti mengambil aksi) */
+  z.object({ cmd: z.literal('tablet'), unitId: z.string(), attached: z.boolean() }),
+  /** sinyal unit hilang N detik, data ditahan lalu dikirim belakangan (SCN-08) */
+  z.object({ cmd: z.literal('offline'), unitId: z.string(), seconds: z.number().int().min(5).max(3600) }),
 ])
 
 export type SimCommand = z.infer<typeof simCommandSchema>

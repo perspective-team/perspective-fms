@@ -1,0 +1,24 @@
+/** Bangun TelemetryInterpreter dari data peta (dipakai sim:check). Worker membangun dari DB. */
+import { prepareRoads, TelemetryInterpreter, type XY } from '@fms/domain'
+import { siteFiles } from '@fms/shared/master'
+import type { World } from './world'
+
+type Feature = { properties: Record<string, unknown>; geometry: { coordinates: number[][] } }
+
+export function interpreterFromWorld(world: World): TelemetryInterpreter {
+  const roads = prepareRoads(
+    world.proj,
+    (siteFiles.roadNetwork().features as Feature[]).map((f) => ({
+      id: f.properties.id as string,
+      road: f.properties.road as string,
+      speedLimitKmh: f.properties.speed_limit_kmh as number,
+      widthM: (f.properties.width_m as number) ?? null,
+      coordinates: f.geometry.coordinates,
+    })),
+  )
+  const dumpPoints = new Map<string, XY>()
+  for (const g of world.geofences.all()) {
+    if (g.type === 'dumping' && g.nodeId) dumpPoints.set(g.id, world.nodePt(g.nodeId))
+  }
+  return new TelemetryInterpreter(world.proj, world.geofences, roads, dumpPoints)
+}
