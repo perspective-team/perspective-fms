@@ -7,7 +7,6 @@ import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { PageBody, PageHeader } from '@/components/shell/page-header'
-import { BreakdownStats } from './breakdown-stats'
 import { ErrorState, LoadingRows } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
 import {
@@ -21,6 +20,7 @@ import {
 import { ApiError, api } from '@/lib/api'
 import { siteNow, useLive, useUnits } from '@/lib/live/store'
 import { cn } from '@/lib/utils'
+import { BreakdownStats } from './breakdown-stats'
 
 type Status = 'reported' | 'acknowledged' | 'mechanic_dispatched' | 'in_repair' | 'resolved'
 

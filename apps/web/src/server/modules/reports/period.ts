@@ -31,7 +31,12 @@ export function resolvePeriod(q: z.infer<typeof periodQuery>, now: Date): Period
     case '7d':
       return { preset: '7d', from: new Date(dayStart.getTime() - 6 * DAY), to: now, label: '7 hari terakhir' }
     case '30d':
-      return { preset: '30d', from: new Date(dayStart.getTime() - 29 * DAY), to: now, label: '30 hari terakhir' }
+      return {
+        preset: '30d',
+        from: new Date(dayStart.getTime() - 29 * DAY),
+        to: now,
+        label: '30 hari terakhir',
+      }
     case 'mtd': {
       const first = `${prodDate.slice(0, 8)}01`
       return { preset: 'mtd', from: shiftByDate(first, 'DS').start, to: now, label: `Bulan ini (MTD)` }
@@ -41,7 +46,12 @@ export function resolvePeriod(q: z.infer<typeof periodQuery>, now: Date): Period
       const t = q.to ?? f
       const from = shiftByDate(f, 'DS').start
       const to = new Date(Math.min(now.getTime(), shiftByDate(t, 'DS').start.getTime() + DAY))
-      return { preset: 'custom', from, to, label: f === t ? fmtDate(from) : `${fmtDate(from)} sampai ${fmtDate(shiftByDate(t, 'DS').start)}` }
+      return {
+        preset: 'custom',
+        from,
+        to,
+        label: f === t ? fmtDate(from) : `${fmtDate(from)} sampai ${fmtDate(shiftByDate(t, 'DS').start)}`,
+      }
     }
   }
 }

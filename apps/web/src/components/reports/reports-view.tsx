@@ -6,13 +6,17 @@ import { FileSpreadsheet, Printer } from 'lucide-react'
 import { useState } from 'react'
 import { PerspectiveMark } from '@/components/brand/logo'
 import { PageBody, PageHeader } from '@/components/shell/page-header'
-import { type PeriodPreset, PeriodFilter } from '@/components/shell/period-filter'
+import { PeriodFilter, type PeriodPreset } from '@/components/shell/period-filter'
 import { EmptyState, ErrorState, LoadingRows } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
-type Sheet = { name: string; columns: { header: string; key: string; numFmt?: string }[]; rows: Record<string, unknown>[] }
+type Sheet = {
+  name: string
+  columns: { header: string; key: string; numFmt?: string }[]
+  rows: Record<string, unknown>[]
+}
 type Report = { title: string; periodLabel: string; sheets: Sheet[] }
 
 const TYPES = [
@@ -40,7 +44,10 @@ function cell(v: unknown, fmt?: string): string {
 export function ReportsView({ siteName }: { siteName: string }) {
   const [type, setType] = useState<(typeof TYPES)[number]['key']>('production')
   const [period, setPeriod] = useState<PeriodPreset>('today')
-  const q = useQuery({ queryKey: ['report', type, period], queryFn: () => api<Report>(`/api/reports/${type}?period=${period}`) })
+  const q = useQuery({
+    queryKey: ['report', type, period],
+    queryFn: () => api<Report>(`/api/reports/${type}?period=${period}`),
+  })
 
   return (
     <PageBody className="print:max-w-none print:p-0">
@@ -71,7 +78,12 @@ export function ReportsView({ siteName }: { siteName: string }) {
               type="button"
               aria-pressed={type === t.key}
               onClick={() => setType(t.key)}
-              className={cn('h-8 rounded-control border px-3 text-dense', type === t.key ? 'border-accent/60 bg-surface-3 text-ink' : 'border-line text-ink-2 hover:bg-surface-2')}
+              className={cn(
+                'h-8 rounded-control border px-3 text-dense',
+                type === t.key
+                  ? 'border-accent/60 bg-surface-3 text-ink'
+                  : 'border-line text-ink-2 hover:bg-surface-2',
+              )}
             >
               {t.label}
             </button>
@@ -104,14 +116,23 @@ export function ReportsView({ siteName }: { siteName: string }) {
             <section key={s.name} className="break-inside-avoid-page">
               <h3 className="mb-2 text-section font-semibold text-ink">{s.name}</h3>
               {s.rows.length === 0 ? (
-                <EmptyState title="Tidak ada data" description="Belum ada data untuk bagian ini di periode terpilih." />
+                <EmptyState
+                  title="Tidak ada data"
+                  description="Belum ada data untuk bagian ini di periode terpilih."
+                />
               ) : (
                 <div className="overflow-auto rounded-control border border-line print:overflow-visible">
                   <table className="w-full text-dense">
                     <thead className="bg-surface-1 text-label text-ink-2">
                       <tr className="border-b border-line">
                         {s.columns.map((c) => (
-                          <th key={c.key} className={cn('px-3 py-2 font-medium', c.numFmt && c.numFmt !== 'dd mmm yyyy hh:mm' ? 'text-right' : 'text-left')}>
+                          <th
+                            key={c.key}
+                            className={cn(
+                              'px-3 py-2 font-medium',
+                              c.numFmt && c.numFmt !== 'dd mmm yyyy hh:mm' ? 'text-right' : 'text-left',
+                            )}
+                          >
                             {c.header}
                           </th>
                         ))}
@@ -122,7 +143,15 @@ export function ReportsView({ siteName }: { siteName: string }) {
                         // biome-ignore lint/suspicious/noArrayIndexKey: baris laporan statis
                         <tr key={i}>
                           {s.columns.map((c) => (
-                            <td key={c.key} className={cn('tabular px-3 py-1.5', c.numFmt && c.numFmt !== 'dd mmm yyyy hh:mm' ? 'text-right text-ink' : 'text-left text-ink-2')}>
+                            <td
+                              key={c.key}
+                              className={cn(
+                                'tabular px-3 py-1.5',
+                                c.numFmt && c.numFmt !== 'dd mmm yyyy hh:mm'
+                                  ? 'text-right text-ink'
+                                  : 'text-left text-ink-2',
+                              )}
+                            >
                               {cell(r[c.key], c.numFmt)}
                             </td>
                           ))}

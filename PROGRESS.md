@@ -74,6 +74,7 @@ Prioritas fitur ada di `docs/02-features.md` ([W] wajib, [S] sebaiknya, [B] bonu
 ---
 
 ## Asumsi
+
 - Penugasan mekanik: LV-02 jalan ke titik breakdown (lewat jaringan jalan lalu lurus ke titik). Saat tiba, simulator (sebagai mekanik) melapor "dalam perbaikan". Selesai tetap ditekan dispatcher. LV-02 kembali ke Workshop.
 - Template pesan dispatcher: `{loader}` dipilih dari dropdown, `{lokasi}` diisi lokasi live unit, `{jam}` default 30 menit dari sekarang.
 - Jenis ikon unit di tablet ditebak dari kode unit (DT-1xx HD785, DT-2xx HD465, DT-3xx FMX, EX, DZ, GR, WT, FT, LV).
@@ -90,6 +91,7 @@ Prioritas fitur ada di `docs/02-features.md` ([W] wajib, [S] sebaiknya, [B] bonu
 - Logo: sementara `assets/brand/perspective-mark.svg`, nanti diganti logo asli kalau ada.
 
 ## Keputusan
+
 - 31 Okt 2026: driver `postgres` v4: transform `postgres.camel` ikut mengubah key di dalam kolom JSON. Diganti transform kolom saja (`packages/db/src/client.ts`), ada test-nya. Key JSON (mis. `calibration.load_min`) tetap snake_case.
 - 31 Okt 2026: alur perintah dispatch: web simpan `dispatch_order` (sent) + `evt:ops order_created` + event UI ke tablet + `cmd:sim order`. Tablet asli menekan Terima (`/api/tablet/orders/:id/ack`), unit tanpa tablet asli diterima operator tiruan simulator 4 sampai 10 detik. Worker memproses `order_acked`: ubah `fleet_assignment`, status in_progress, selesai saat ritase pertama di fleet baru (atau tiba di Workshop/Fuel Station).
 - 31 Okt 2026: saran dispatch dihitung worker tiap 60 detik dengan angka perencanaan kalibrasi fleet (waktu muat & CT tanpa antri) + jumlah truk aktual. Hasil sama dengan SCN-05 (DT-208 & DT-209, +99 BCM/jam). Truk yang dipindah: kode terbesar dulu (konvensi). Saran lama yang tidak relevan jadi `expired`.
@@ -111,6 +113,7 @@ Prioritas fitur ada di `docs/02-features.md` ([W] wajib, [S] sebaiknya, [B] bonu
 - (tulis di sini kalau ada yang butuh jawaban Abel, lanjut kerja dengan asumsi terbaik sambil menunggu)
 
 ## Catatan sesi
+
 - **31 Okt 2026, Fase 2 & 3 (wajib) selesai.** Tablet `/tablet`: pairing unit (localStorage), login roster + keypad PIN, P2H 8 item, peta navigasi course-up dengan rute tugas, rambu batas + speed besar, tujuan + jarak + ETA, ritase/target, status, lapor breakdown 2 tap + pelacak status, chat (ketik diblokir saat > 5 km/jam), banner broadcast & zona, bingkai merah + bip overspeed, kartu perintah + Terima, tema siang/malam otomatis per shift, layar penuh, PWA manifest. Control room: toast + suara (Web Audio, tombol Aktifkan suara), Alert Center (filter, laci detail, terima/tugaskan/catatan/selesaikan, waktu respon, timeline), Komunikasi (thread, dibaca/terkirim, template, broadcast semua/per fleet), papan Breakdown (5 kolom, tugaskan LV-02, mulai perbaikan, selesai), papan Dispatch (gauge MF, kartu magnet drag & drop + dialog efek, saran Setujui/Abaikan, aktifkan fleet, perintah per unit, status perintah + tanda > 60 detik). Diuji: SCN-01 manual (tablet lapor, terima, LV-02 berangkat), SCN-05 (setujui saran, assignment pindah), SCN-06 (aktifkan EX-05 + DT-305/306), kartu perintah tablet. Belum: editor geofence/rute (A5, [S]). Berikutnya: Fase 4 (histori 30 hari + laporan).
 
 - **31 Okt 2026, Fase 1 selesai.** Simulator (mesin keadaan truk/excavator/support, speed dari grade + rambu + kepatuhan operator, antrian muat & buang, ISHOMA bergilir, isi BBM, breakdown & idle acak, perintah `cmd:sim`, snapshot, warm-up dengan backpressure). Worker (status jam kerja, zona, ritase dari geofence, overspeed, idle, offline, BBM per jam, isi ulang, alert, KPI tiap 10 detik, posisi tiap detik). SSE `/api/stream` + store klien + reconnect. Peta Live: basemap + kontur + jenjang + jalan + rambu + KM + geofence + unit bergerak halus 30 fps + panel Armada + detail unit + feed + strip KPI + layer & legenda. Warm-up 11 jam shift butuh ~4,6 menit (worker ~2.600 pesan/detik). Masalah yang ketemu & beres: dev server Next yang basi bikin halaman reload terus (restart `next dev` menyelesaikan), MapLibre v6 tidak cocok (turun ke v5), CSS MapLibre menimpa `position:absolute` kontainer peta. Berikutnya: Fase 2 (tablet, breakdown, chat, alert center).

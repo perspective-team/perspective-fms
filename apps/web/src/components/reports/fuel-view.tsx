@@ -6,7 +6,7 @@ import { Droplets } from 'lucide-react'
 import { useCallback, useState } from 'react'
 import { Chart } from '@/components/charts/chart'
 import { PageBody, PageHeader } from '@/components/shell/page-header'
-import { type PeriodPreset, PeriodFilter } from '@/components/shell/period-filter'
+import { PeriodFilter, type PeriodPreset } from '@/components/shell/period-filter'
 import { ErrorState, LoadingRows } from '@/components/states/states'
 import { api } from '@/lib/api'
 import type { ThemeColors } from '@/lib/theme-colors'
@@ -15,20 +15,56 @@ import { cn } from '@/lib/utils'
 type FuelData = {
   period: { label: string }
   threshold: number
-  units: { unitId: string; cls: string; modelId: string; inL: number; outL: number; usedL: number; engineH: number; idleH: number; idleFuelL: number; standardLph: number | null; rateLph: number | null; deviationPct: number | null }[]
-  fleets: { fleetId: string; materialCode: string; volume: number; liter: number; ratio: number | null; target: number | null }[]
-  refuels: { id: number; unitId: string; ts: string; liters: number; consumedSincePrevL: number | null; deviationPct: number | null; source: string; fuelman: string | null; flagged: boolean }[]
+  units: {
+    unitId: string
+    cls: string
+    modelId: string
+    inL: number
+    outL: number
+    usedL: number
+    engineH: number
+    idleH: number
+    idleFuelL: number
+    standardLph: number | null
+    rateLph: number | null
+    deviationPct: number | null
+  }[]
+  fleets: {
+    fleetId: string
+    materialCode: string
+    volume: number
+    liter: number
+    ratio: number | null
+    target: number | null
+  }[]
+  refuels: {
+    id: number
+    unitId: string
+    ts: string
+    liters: number
+    consumedSincePrevL: number | null
+    deviationPct: number | null
+    source: string
+    fuelman: string | null
+    flagged: boolean
+  }[]
 }
 
 export function FuelView() {
   const [period, setPeriod] = useState<PeriodPreset>('today')
   const [unit, setUnit] = useState<string | null>(null)
-  const q = useQuery({ queryKey: ['fuel', period], queryFn: () => api<FuelData>(`/api/fuel?period=${period}`) })
+  const q = useQuery({
+    queryKey: ['fuel', period],
+    queryFn: () => api<FuelData>(`/api/fuel?period=${period}`),
+  })
   const d = q.data
   const selected = unit ?? d?.units[0]?.unitId ?? null
   const hourly = useQuery({
     queryKey: ['fuel-hourly', selected, period],
-    queryFn: () => api<{ hour: string; usedL: number; rateLph: number | null; idleFuelL: number }[]>(`/api/fuel/units/${selected}/hourly?period=${period === 'shift' ? 'shift' : 'today'}`),
+    queryFn: () =>
+      api<{ hour: string; usedL: number; rateLph: number | null; idleFuelL: number }[]>(
+        `/api/fuel/units/${selected}/hourly?period=${period === 'shift' ? 'shift' : 'today'}`,
+      ),
     enabled: !!selected,
   })
   const std = d?.units.find((u) => u.unitId === selected)?.standardLph ?? null
@@ -45,7 +81,12 @@ export function FuelView() {
           data: (hourly.data ?? []).map((h) => (h.rateLph != null ? Math.round(h.rateLph * 10) / 10 : null)),
           areaStyle: { opacity: 0.08 },
           markLine: std
-            ? { symbol: 'none', lineStyle: { color: c['ink-2'], type: 'dashed', width: 1.5 }, label: { formatter: 'Standar', color: c['ink-2'], position: 'insideEndTop' }, data: [{ yAxis: std }] }
+            ? {
+                symbol: 'none',
+                lineStyle: { color: c['ink-2'], type: 'dashed', width: 1.5 },
+                label: { formatter: 'Standar', color: c['ink-2'], position: 'insideEndTop' },
+                data: [{ yAxis: std }],
+              }
             : undefined,
         },
       ],
@@ -53,7 +94,10 @@ export function FuelView() {
     [hourly.data, std],
   )
 
-  const ranking = [...(d?.units ?? [])].filter((u) => u.deviationPct != null && u.engineH > 0.5).sort((a, b) => (b.deviationPct ?? 0) - (a.deviationPct ?? 0)).slice(0, 8)
+  const ranking = [...(d?.units ?? [])]
+    .filter((u) => u.deviationPct != null && u.engineH > 0.5)
+    .sort((a, b) => (b.deviationPct ?? 0) - (a.deviationPct ?? 0))
+    .slice(0, 8)
 
   return (
     <PageBody>
@@ -74,11 +118,15 @@ export function FuelView() {
               return (
                 <section key={f.fleetId} className="rounded-control border border-line bg-surface-1 p-4">
                   <h2 className="text-dense text-ink-2">Fuel ratio {f.fleetId}</h2>
-                  <p className="stretch-condensed tabular text-kpi font-semibold text-ink">{fmtNumber(f.ratio, 2)}</p>
+                  <p className="stretch-condensed tabular text-kpi font-semibold text-ink">
+                    {fmtNumber(f.ratio, 2)}
+                  </p>
                   <p className={cn('text-label', bad ? 'text-sev-serious' : 'text-st-operating')}>
                     {f.materialCode === 'COAL' ? 'L/ton' : 'L/BCM'}, target {fmtNumber(f.target, 2)}
                   </p>
-                  <p className="tabular text-label text-ink-3">{fmtNumber(f.liter)} L untuk {fmtNumber(f.volume)}</p>
+                  <p className="tabular text-label text-ink-3">
+                    {fmtNumber(f.liter)} L untuk {fmtNumber(f.volume)}
+                  </p>
                 </section>
               )
             })}
@@ -89,14 +137,30 @@ export function FuelView() {
               <div className="mb-2 flex items-center gap-2">
                 <label className="flex items-center gap-2 text-dense text-ink-2">
                   Unit
-                  <select value={selected ?? ''} onChange={(e) => setUnit(e.target.value)} className="h-8 rounded-control border border-line bg-surface-2 px-2 text-dense text-ink">
+                  <select
+                    value={selected ?? ''}
+                    onChange={(e) => setUnit(e.target.value)}
+                    className="h-8 rounded-control border border-line bg-surface-2 px-2 text-dense text-ink"
+                  >
                     {d.units.map((u) => (
                       <option key={u.unitId}>{u.unitId}</option>
                     ))}
                   </select>
                 </label>
               </div>
-              <Chart title={`Fuel rate per jam ${selected ?? ''}`} build={buildRate} table={{ columns: ['Jam', 'Terbakar (L)', 'L/jam', 'BBM idle (L)'], rows: (hourly.data ?? []).map((h) => [fmtTime(h.hour), fmtNumber(h.usedL, 1), fmtNumber(h.rateLph, 1), fmtNumber(h.idleFuelL, 1)]) }} />
+              <Chart
+                title={`Fuel rate per jam ${selected ?? ''}`}
+                build={buildRate}
+                table={{
+                  columns: ['Jam', 'Terbakar (L)', 'L/jam', 'BBM idle (L)'],
+                  rows: (hourly.data ?? []).map((h) => [
+                    fmtTime(h.hour),
+                    fmtNumber(h.usedL, 1),
+                    fmtNumber(h.rateLph, 1),
+                    fmtNumber(h.idleFuelL, 1),
+                  ]),
+                }}
+              />
             </section>
             <section className="rounded-control border border-line bg-surface-1">
               <header className="border-b border-line px-4 py-3">
@@ -106,11 +170,22 @@ export function FuelView() {
                 {ranking.map((u, i) => (
                   <li key={u.unitId} className="flex items-center gap-3 px-4 py-2 text-dense">
                     <span className="tabular w-5 text-ink-3">{i + 1}</span>
-                    <button type="button" onClick={() => setUnit(u.unitId)} className="font-semibold text-ink hover:underline">
+                    <button
+                      type="button"
+                      onClick={() => setUnit(u.unitId)}
+                      className="font-semibold text-ink hover:underline"
+                    >
                       {u.unitId}
                     </button>
-                    <span className="tabular flex-1 text-right text-ink-2">{fmtNumber(u.rateLph, 1)} L/jam</span>
-                    <span className={cn('tabular w-16 text-right font-medium', (u.deviationPct ?? 0) > 15 ? 'text-sev-serious' : 'text-ink-2')}>
+                    <span className="tabular flex-1 text-right text-ink-2">
+                      {fmtNumber(u.rateLph, 1)} L/jam
+                    </span>
+                    <span
+                      className={cn(
+                        'tabular w-16 text-right font-medium',
+                        (u.deviationPct ?? 0) > 15 ? 'text-sev-serious' : 'text-ink-2',
+                      )}
+                    >
                       {(u.deviationPct ?? 0) > 0 ? '+' : ''}
                       {fmtNumber(u.deviationPct, 0)}%
                     </span>
@@ -123,7 +198,9 @@ export function FuelView() {
           <section className="rounded-control border border-line bg-surface-1">
             <header className="flex items-baseline justify-between border-b border-line px-4 py-3">
               <h2 className="text-section font-semibold text-ink">Rekonsiliasi isi ulang</h2>
-              <span className="text-label text-ink-2">Merah: selisih isi vs terbakar lebih dari {d.threshold}%</span>
+              <span className="text-label text-ink-2">
+                Merah: selisih isi vs terbakar lebih dari {d.threshold}%
+              </span>
             </header>
             {d.refuels.length === 0 ? (
               <p className="flex items-center gap-2 px-4 py-3 text-dense text-ink-2">
@@ -147,8 +224,15 @@ export function FuelView() {
                         <td className="tabular px-4 py-2 text-ink-2">{fmtDateTime(r.ts)}</td>
                         <td className="px-4 py-2 font-semibold text-ink">{r.unitId}</td>
                         <td className="tabular px-4 py-2 text-right text-ink">{fmtNumber(r.liters, 1)}</td>
-                        <td className="tabular px-4 py-2 text-right text-ink-2">{fmtNumber(r.consumedSincePrevL, 1)}</td>
-                        <td className={cn('tabular px-4 py-2 text-right font-medium', r.flagged ? 'text-st-breakdown' : 'text-ink-2')}>
+                        <td className="tabular px-4 py-2 text-right text-ink-2">
+                          {fmtNumber(r.consumedSincePrevL, 1)}
+                        </td>
+                        <td
+                          className={cn(
+                            'tabular px-4 py-2 text-right font-medium',
+                            r.flagged ? 'text-st-breakdown' : 'text-ink-2',
+                          )}
+                        >
                           {fmtNumber(r.deviationPct, 1)}%{r.flagged ? ' Perlu dicek' : ''}
                         </td>
                       </tr>
@@ -186,7 +270,9 @@ export function FuelView() {
                       <td className="tabular px-4 py-2 text-right text-ink">{fmtNumber(u.usedL)}</td>
                       <td className="tabular px-4 py-2 text-right text-ink-2">{fmtNumber(u.engineH, 1)}</td>
                       <td className="tabular px-4 py-2 text-right text-ink">{fmtNumber(u.rateLph, 1)}</td>
-                      <td className="tabular px-4 py-2 text-right text-ink-3">{fmtNumber(u.standardLph, 0)}</td>
+                      <td className="tabular px-4 py-2 text-right text-ink-3">
+                        {fmtNumber(u.standardLph, 0)}
+                      </td>
                       <td className="tabular px-4 py-2 text-right text-ink-2">{fmtNumber(u.idleFuelL, 1)}</td>
                     </tr>
                   ))}

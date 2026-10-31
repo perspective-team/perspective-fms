@@ -19,7 +19,8 @@ function Tile({ label, value, unit }: { label: string; value: string; unit: stri
     <div className="rounded-control border border-line bg-surface-1 p-4">
       <p className="text-dense text-ink-2">{label}</p>
       <p className="tabular">
-        <span className="stretch-condensed text-kpi font-semibold text-ink">{value}</span> <span className="text-dense text-ink-2">{unit}</span>
+        <span className="stretch-condensed text-kpi font-semibold text-ink">{value}</span>{' '}
+        <span className="text-dense text-ink-2">{unit}</span>
       </p>
     </div>
   )
@@ -27,7 +28,11 @@ function Tile({ label, value, unit }: { label: string; value: string; unit: stri
 
 /** Statistik breakdown 30 hari: MTTR, MTBF, respon, kategori terbanyak, unit dengan PA terendah. */
 export function BreakdownStats() {
-  const q = useQuery({ queryKey: ['breakdown-stats'], queryFn: () => api<Stats>('/api/breakdowns/stats?period=30d'), staleTime: 60_000 })
+  const q = useQuery({
+    queryKey: ['breakdown-stats'],
+    queryFn: () => api<Stats>('/api/breakdowns/stats?period=30d'),
+    staleTime: 60_000,
+  })
   const d = q.data
   const build = useCallback(
     () => ({
@@ -35,7 +40,15 @@ export function BreakdownStats() {
       grid: { left: 8, right: 24, top: 8, bottom: 8, containLabel: true },
       xAxis: { type: 'value', name: 'kejadian' },
       yAxis: { type: 'category', data: [...(d?.categories ?? [])].reverse().map((c) => c.name) },
-      series: [{ name: 'Kejadian', type: 'bar', data: [...(d?.categories ?? [])].reverse().map((c) => c.count), barMaxWidth: 18, itemStyle: { borderRadius: [0, 4, 4, 0] } }],
+      series: [
+        {
+          name: 'Kejadian',
+          type: 'bar',
+          data: [...(d?.categories ?? [])].reverse().map((c) => c.count),
+          barMaxWidth: 18,
+          itemStyle: { borderRadius: [0, 4, 4, 0] },
+        },
+      ],
     }),
     [d],
   )
@@ -52,7 +65,14 @@ export function BreakdownStats() {
       </div>
       <div className="grid gap-4 xl:grid-cols-2">
         <div className="rounded-control border border-line bg-surface-1 p-4">
-          <Chart title="Kategori kerusakan terbanyak" build={build} table={{ columns: ['Kategori', 'Kejadian', 'Total jam'], rows: d.categories.map((c) => [c.name, c.count, fmtNumber(c.hours, 1)]) }} />
+          <Chart
+            title="Kategori kerusakan terbanyak"
+            build={build}
+            table={{
+              columns: ['Kategori', 'Kejadian', 'Total jam'],
+              rows: d.categories.map((c) => [c.name, c.count, fmtNumber(c.hours, 1)]),
+            }}
+          />
         </div>
         <div className="rounded-control border border-line bg-surface-1">
           <h3 className="border-b border-line px-4 py-3 text-section font-semibold text-ink">PA terendah</h3>
@@ -71,7 +91,9 @@ export function BreakdownStats() {
                   <td className="px-4 py-1.5 font-semibold text-ink">{u.unitId}</td>
                   <td className="tabular px-4 py-1.5 text-right text-ink">{fmtPct(u.pa, 1)}</td>
                   <td className="tabular px-4 py-1.5 text-right text-ink-2">{fmtPct(u.ma, 1)}</td>
-                  <td className="tabular px-4 py-1.5 text-right text-ink-2">{fmtNumber(u.breakdownH, 1)} jam</td>
+                  <td className="tabular px-4 py-1.5 text-right text-ink-2">
+                    {fmtNumber(u.breakdownH, 1)} jam
+                  </td>
                 </tr>
               ))}
             </tbody>

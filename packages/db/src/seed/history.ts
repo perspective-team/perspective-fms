@@ -4,8 +4,9 @@
  * hujan sore 30 sampai 40% hari, 2 sampai 4 breakdown truk per hari, 3 sampai 8 overspeed per hari,
  * 1 sampai 2 selisih BBM per minggu, pencapaian 85 sampai 105% target. Sumber data `backfill`.
  */
-import { createLocator, type SiteGeo } from '@fms/domain/location'
+
 import { shiftAt, shiftByDate, siteDate } from '@fms/domain'
+import { createLocator, type SiteGeo } from '@fms/domain/location'
 import { loadSiteConfig } from '@fms/shared/config'
 import { type EquipmentModel, masterFiles, siteFiles } from '@fms/shared/master'
 import type { Db } from '../client'
@@ -42,11 +43,22 @@ class Rng {
 const MIN = 60_000
 const H = 3_600_000
 
-type Interval = { unitId: string; status: string; activity: string | null; reason: string | null; start: number; end: number; operatorId: string | null }
+type Interval = {
+  unitId: string
+  status: string
+  activity: string | null
+  reason: string | null
+  start: number
+  end: number
+  operatorId: string | null
+}
 
 export type HistoryCounts = Record<string, number>
 
-export async function seedHistory(sql: Db, opts: { days: number; seed: number; now?: Date }): Promise<HistoryCounts> {
+export async function seedHistory(
+  sql: Db,
+  opts: { days: number; seed: number; now?: Date },
+): Promise<HistoryCounts> {
   const cfg = loadSiteConfig()
   const rng = new Rng(opts.seed * 7919 + 13)
   const now = opts.now ?? new Date()
@@ -82,14 +94,27 @@ export async function seedHistory(sql: Db, opts: { days: number; seed: number; n
 
   const intervals: Interval[] = []
   const cycles: Record<string, unknown>[] = []
-  const fuel = new Map<string, { used: number; engine: number; idle: number; idleFuel: number; working: number; dist: number }>()
+  const fuel = new Map<
+    string,
+    { used: number; engine: number; idle: number; idleFuel: number; working: number; dist: number }
+  >()
   const breakdowns: Record<string, unknown>[] = []
   const overspeeds: Record<string, unknown>[] = []
   const refuels: Record<string, unknown>[] = []
   const weather: Record<string, unknown>[] = []
-  const alerts: { a: Record<string, unknown>; acts: { ts: number; actor: string; action: string; note: string | null }[] }[] = []
+  const alerts: {
+    a: Record<string, unknown>
+    acts: { ts: number; actor: string; action: string; note: string | null }[]
+  }[] = []
 
-  const addFuel = (unitId: string, start: number, end: number, lph: number, idle: boolean, speedKmh: number) => {
+  const addFuel = (
+    unitId: string,
+    start: number,
+    end: number,
+    lph: number,
+    idle: boolean,
+    speedKmh: number,
+  ) => {
     // pecah per jam
     let t = start
     while (t < end) {
@@ -128,7 +153,12 @@ export async function seedHistory(sql: Db, opts: { days: number; seed: number; n
     if (shift.code === 'DS' && rng.chance(0.35)) {
       const rs = shiftStart + rng.range(7.5, 9.5) * H // 13.30 sampai 15.30
       rain = [rs, rs + rng.range(1, 2) * H]
-      weather.push({ started_at: new Date(rain[0]).toISOString(), ended_at: new Date(rain[1]).toISOString(), condition: rng.chance(0.4) ? 'hujan_lebat' : 'hujan_ringan', rainfall_mm: Math.round(rng.range(4, 28) * 10) / 10 })
+      weather.push({
+        started_at: new Date(rain[0]).toISOString(),
+        ended_at: new Date(rain[1]).toISOString(),
+        condition: rng.chance(0.4) ? 'hujan_lebat' : 'hujan_ringan',
+        rainfall_mm: Math.round(rng.range(4, 28) * 10) / 10,
+      })
     }
     // ISHOMA grup
     const ish = ishoma.find((x) => x.shift === shift.code)
@@ -162,7 +192,8 @@ export async function seedHistory(sql: Db, opts: { days: number; seed: number; n
         const group = idx % 2
         const breaks: [number, number, string, string][] = [] // [start, end, status, reason]
         breaks.push([shiftStart, shiftStart + 30 * MIN, 'standby', 'S04'])
-        if (ishStart) breaks.push([ishStart + group * 60 * MIN, ishStart + (group + 1) * 60 * MIN, 'standby', 'S03'])
+        if (ishStart)
+          breaks.push([ishStart + group * 60 * MIN, ishStart + (group + 1) * 60 * MIN, 'standby', 'S03'])
         if (rain) breaks.push([rain[0], rain[1], 'standby', 'S01'])
         let bdInfo: { start: number; end: number; cat: (typeof cats)[number] } | null = null
         if (bdTrucks.has(tid)) {
@@ -181,14 +212,25 @@ export async function seedHistory(sql: Db, opts: { days: number; seed: number; n
           const b = blocked(t)
           if (b) {
             const end = Math.min(b[1], sEnd)
-            intervals.push({ unitId: tid, status: b[2], activity: b[2] === 'breakdown' ? null : 'parked', reason: b[3] || null, start: t, end, operatorId: opId })
+            intervals.push({
+              unitId: tid,
+              status: b[2],
+              activity: b[2] === 'breakdown' ? null : 'parked',
+              reason: b[3] || null,
+              start: t,
+              end,
+              operatorId: opId,
+            })
             addFuel(tid, t, end, b[2] === 'breakdown' ? 0 : (model?.fuel?.idle_lph ?? 8) * 0.4, true, 0)
             t = end
             continue
           }
           // satu ritase: antri, muat, angkut, antri buang, buang, kembali
           const scale = rng.normal(1, 0.06) / eff
-          const qLoad = Math.max(0, queueEst * rng.range(0.4, 1.6) + (cal.match_factor < 0.85 ? 0 : rng.range(0, 1.2) * MIN))
+          const qLoad = Math.max(
+            0,
+            queueEst * rng.range(0.4, 1.6) + (cal.match_factor < 0.85 ? 0 : rng.range(0, 1.2) * MIN),
+          )
           const load = cal.load_min * MIN * rng.normal(1, 0.08)
           const haul = cal.haul_loaded_min * MIN * scale
           const qDump = rng.chance(0.25) ? rng.range(0.3, 2.5) * MIN : 0
@@ -199,7 +241,15 @@ export async function seedHistory(sql: Db, opts: { days: number; seed: number; n
           const nextBreak = breaks.find((x) => x[0] > t)
           if (t + total > sEnd || (nextBreak && t + total > nextBreak[0])) {
             const until = Math.min(sEnd, nextBreak ? nextBreak[0] : sEnd)
-            intervals.push({ unitId: tid, status: 'operating', activity: 'travel', reason: null, start: t, end: until, operatorId: opId })
+            intervals.push({
+              unitId: tid,
+              status: 'operating',
+              activity: 'travel',
+              reason: null,
+              start: t,
+              end: until,
+              operatorId: opId,
+            })
             addFuel(tid, t, until, (model?.fuel?.working_lph ?? 30) * 0.8, false, 25)
             t = until
             continue
@@ -212,7 +262,8 @@ export async function seedHistory(sql: Db, opts: { days: number; seed: number; n
           const tde = tds + dump
           const tce = tde + ret
           const push = (status: string, activity: string, reason: string | null, a: number, z: number) => {
-            if (z - a > 1000) intervals.push({ unitId: tid, status, activity, reason, start: a, end: z, operatorId: opId })
+            if (z - a > 1000)
+              intervals.push({ unitId: tid, status, activity, reason, start: a, end: z, operatorId: opId })
           }
           push('delay', 'queue_load', 'D01', tq, tl)
           push('operating', 'loading', null, tl, tle)
@@ -224,11 +275,17 @@ export async function seedHistory(sql: Db, opts: { days: number; seed: number; n
           const il = model?.fuel?.idle_lph ?? 7
           addFuel(tid, tq, tl, il, true, 0)
           addFuel(tid, tl, tle, il + (wl - il) * 0.4, false, 0)
-          addFuel(tid, tle, tda, wl * 1.35, false, (cal.haul_km * 1000) / (haul / 1000) * 3.6)
+          addFuel(tid, tle, tda, wl * 1.35, false, ((cal.haul_km * 1000) / (haul / 1000)) * 3.6)
           addFuel(tid, tda, tds, il, true, 0)
           addFuel(tid, tds, tde, wl * 0.9, false, 0)
-          addFuel(tid, tde, tce, wl * 0.85, false, (cal.haul_km * 1000) / (ret / 1000) * 3.6)
-          const cycleFuel = (il * (qLoad + qDump) + (il + (wl - il) * 0.4) * load + wl * 1.35 * haul + wl * 0.9 * dump + wl * 0.85 * ret) / H
+          addFuel(tid, tde, tce, wl * 0.85, false, ((cal.haul_km * 1000) / (ret / 1000)) * 3.6)
+          const cycleFuel =
+            (il * (qLoad + qDump) +
+              (il + (wl - il) * 0.4) * load +
+              wl * 1.35 * haul +
+              wl * 0.9 * dump +
+              wl * 0.85 * ret) /
+            H
           fuelLevelSinceRefuel += cycleFuel
           const suspect = rng.chance(0.012)
           const payload = Math.round(nominal * Math.min(1.08, Math.max(0.9, rng.normal(1, 0.04))) * 100) / 100
@@ -263,7 +320,9 @@ export async function seedHistory(sql: Db, opts: { days: number; seed: number; n
             distance_empty_m: Math.round(cal.haul_km * 1000),
             fuel_l: Math.round(cycleFuel * 100) / 100,
             status: suspect ? 'suspect' : 'valid',
-            suspect_reason: suspect ? rng.pick(['dwell_too_short', 'load_without_dump', 'cycle_too_long']) : null,
+            suspect_reason: suspect
+              ? rng.pick(['dwell_too_short', 'load_without_dump', 'cycle_too_long'])
+              : null,
             source: 'backfill',
           })
           // isi BBM kalau sudah > 70% tangki
@@ -299,8 +358,18 @@ export async function seedHistory(sql: Db, opts: { days: number; seed: number; n
                 },
                 acts: [
                   { ts: tce, actor: 'system', action: 'created', note: null },
-                  { ts: tce + rng.range(10, 60) * MIN, actor: 'maintenance', action: 'acknowledged', note: null },
-                  { ts: tce + rng.range(2, 8) * H, actor: 'maintenance', action: 'resolved', note: 'Sudah dicek dengan fuelman, catatan isi diperbaiki.' },
+                  {
+                    ts: tce + rng.range(10, 60) * MIN,
+                    actor: 'maintenance',
+                    action: 'acknowledged',
+                    note: null,
+                  },
+                  {
+                    ts: tce + rng.range(2, 8) * H,
+                    actor: 'maintenance',
+                    action: 'resolved',
+                    note: 'Sudah dicek dengan fuelman, catatan isi diperbaiki.',
+                  },
                 ],
               })
             }
@@ -365,26 +434,68 @@ export async function seedHistory(sql: Db, opts: { days: number; seed: number; n
       if (loader) {
         const lm = models.get(loader.model_id)
         const busy = Math.min(1, cal.match_factor)
-        const segsL: [number, number, string, string | null, string | null][] = [[shiftStart, shiftStart + 30 * MIN, 'standby', 'S04', 'parked']]
+        const segsL: [number, number, string, string | null, string | null][] = [
+          [shiftStart, shiftStart + 30 * MIN, 'standby', 'S04', 'parked'],
+        ]
         if (ishStart) segsL.push([ishStart, ishStart + 60 * MIN, 'standby', 'S03', 'parked'])
         if (rain) segsL.push([rain[0], rain[1], 'standby', 'S01', 'parked'])
         segsL.sort((a, b) => a[0] - b[0])
         let t = shiftStart
         for (const s of segsL) {
           if (s[0] > t) {
-            intervals.push({ unitId: loader.id, status: 'operating', activity: 'loading', reason: null, start: t, end: Math.min(s[0], sEnd), operatorId: loader.operators[crew] })
-            addFuel(loader.id, t, Math.min(s[0], sEnd), (lm?.fuel?.idle_lph ?? 10) + ((lm?.fuel?.working_lph ?? 60) - (lm?.fuel?.idle_lph ?? 10)) * (0.35 + 0.95 * busy), false, 0)
+            intervals.push({
+              unitId: loader.id,
+              status: 'operating',
+              activity: 'loading',
+              reason: null,
+              start: t,
+              end: Math.min(s[0], sEnd),
+              operatorId: loader.operators[crew],
+            })
+            addFuel(
+              loader.id,
+              t,
+              Math.min(s[0], sEnd),
+              (lm?.fuel?.idle_lph ?? 10) +
+                ((lm?.fuel?.working_lph ?? 60) - (lm?.fuel?.idle_lph ?? 10)) * (0.35 + 0.95 * busy),
+              false,
+              0,
+            )
           }
           const st = Math.max(s[0], t)
           if (st < Math.min(s[1], sEnd)) {
-            intervals.push({ unitId: loader.id, status: s[2], activity: s[4], reason: s[3], start: st, end: Math.min(s[1], sEnd), operatorId: loader.operators[crew] })
+            intervals.push({
+              unitId: loader.id,
+              status: s[2],
+              activity: s[4],
+              reason: s[3],
+              start: st,
+              end: Math.min(s[1], sEnd),
+              operatorId: loader.operators[crew],
+            })
             addFuel(loader.id, st, Math.min(s[1], sEnd), (lm?.fuel?.idle_lph ?? 10) * 0.4, true, 0)
           }
           t = Math.max(t, Math.min(s[1], sEnd))
         }
         if (t < sEnd) {
-          intervals.push({ unitId: loader.id, status: 'operating', activity: 'loading', reason: null, start: t, end: sEnd, operatorId: loader.operators[crew] })
-          addFuel(loader.id, t, sEnd, (lm?.fuel?.idle_lph ?? 10) + ((lm?.fuel?.working_lph ?? 60) - (lm?.fuel?.idle_lph ?? 10)) * (0.35 + 0.95 * busy), false, 0)
+          intervals.push({
+            unitId: loader.id,
+            status: 'operating',
+            activity: 'loading',
+            reason: null,
+            start: t,
+            end: sEnd,
+            operatorId: loader.operators[crew],
+          })
+          addFuel(
+            loader.id,
+            t,
+            sEnd,
+            (lm?.fuel?.idle_lph ?? 10) +
+              ((lm?.fuel?.working_lph ?? 60) - (lm?.fuel?.idle_lph ?? 10)) * (0.35 + 0.95 * busy),
+            false,
+            0,
+          )
         }
       }
     }
@@ -399,10 +510,20 @@ export async function seedHistory(sql: Db, opts: { days: number; seed: number; n
     const totalW = weights.reduce((a, b) => a + b.weight, 0)
     for (let i = 0; i < nOvs; i++) {
       let r = rng.next() * totalW
-      const unitId = weights.find((w) => (r -= w.weight) <= 0)?.item ?? driverUnits[0] ?? 'DT-101'
+      const unitId =
+        weights.find((w) => {
+          r -= w.weight
+          return r <= 0
+        })?.item ??
+        driverUnits[0] ??
+        'DT-101'
       const seg = rng.pick(fastSegs)
       const limit = seg.properties.speed_limit_kmh as number
-      const over = rng.chance(0.65) ? rng.range(3.5, 10) : rng.chance(0.85) ? rng.range(10, 20) : rng.range(20, 26)
+      const over = rng.chance(0.65)
+        ? rng.range(3.5, 10)
+        : rng.chance(0.85)
+          ? rng.range(10, 20)
+          : rng.range(20, 26)
       const max = limit + over
       const p = pointOn(seg)
       const st = shiftStart + rng.range(0.6, 11.5) * H
@@ -411,7 +532,10 @@ export async function seedHistory(sql: Db, opts: { days: number; seed: number; n
       const severity = over <= 10 ? 'minor' : over <= 20 ? 'major' : 'critical'
       const opId = unitById.get(unitId)?.operators[crew] ?? null
       const loc = locator.describe(p[0], p[1]).label
-      const status = dayIdx < opts.days - 3 ? rng.pick(['closed', 'coached', 'closed']) : rng.pick(['new', 'acknowledged', 'coached'])
+      const status =
+        dayIdx < opts.days - 3
+          ? rng.pick(['closed', 'coached', 'closed'])
+          : rng.pick(['new', 'acknowledged', 'coached'])
       overspeeds.push({
         unit_id: unitId,
         operator_id: opId,
@@ -453,7 +577,12 @@ export async function seedHistory(sql: Db, opts: { days: number; seed: number; n
             : [
                 { ts: st + dur * 1000, actor: 'system', action: 'created', note: null },
                 { ts: st + rng.range(3, 30) * MIN, actor: 'safety', action: 'acknowledged', note: null },
-                { ts: st + rng.range(1, 6) * H, actor: 'safety', action: 'resolved', note: 'Ditindaklanjuti tim safety.' },
+                {
+                  ts: st + rng.range(1, 6) * H,
+                  actor: 'safety',
+                  action: 'resolved',
+                  note: 'Ditindaklanjuti tim safety.',
+                },
               ],
       })
     }
@@ -466,10 +595,27 @@ export async function seedHistory(sql: Db, opts: { days: number; seed: number; n
       const sh = shiftAt(new Date(s))
       const e = Math.min(sh.end.getTime(), cutoff)
       const op = u.operators[sh.code === 'DS' ? 'A' : 'B']
-      intervals.push({ unitId: u.id, status: 'standby', activity: 'parked', reason: 'S04', start: s, end: s + 30 * MIN, operatorId: op })
-      intervals.push({ unitId: u.id, status: 'operating', activity: u.class === 'dozer' ? 'working' : 'travel', reason: null, start: s + 30 * MIN, end: e, operatorId: op })
+      intervals.push({
+        unitId: u.id,
+        status: 'standby',
+        activity: 'parked',
+        reason: 'S04',
+        start: s,
+        end: s + 30 * MIN,
+        operatorId: op,
+      })
+      intervals.push({
+        unitId: u.id,
+        status: 'operating',
+        activity: u.class === 'dozer' ? 'working' : 'travel',
+        reason: null,
+        start: s + 30 * MIN,
+        end: e,
+        operatorId: op,
+      })
       const m = models.get(u.model_id)
-      if (m?.fuel) addFuel(u.id, s + 30 * MIN, e, m.fuel.working_lph * 0.6, false, u.class === 'dozer' ? 2 : 15)
+      if (m?.fuel)
+        addFuel(u.id, s + 30 * MIN, e, m.fuel.working_lph * 0.6, false, u.class === 'dozer' ? 2 : 15)
       s = sh.end.getTime()
     }
   }

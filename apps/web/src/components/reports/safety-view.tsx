@@ -7,7 +7,7 @@ import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { PointsMap } from '@/components/map/points-map'
 import { PageBody, PageHeader } from '@/components/shell/page-header'
-import { type PeriodPreset, PeriodFilter } from '@/components/shell/period-filter'
+import { PeriodFilter, type PeriodPreset } from '@/components/shell/period-filter'
 import { ErrorState, LoadingRows, Skeleton } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
 import { ApiError, api } from '@/lib/api'
@@ -32,12 +32,34 @@ type Ev = {
 type Safety = {
   period: { label: string }
   events: Ev[]
-  operators: { operatorId: string; name: string; crew: string; minor: number; major: number; critical: number; workH: number; score: number | null; per100h: number }[]
-  violations: { id: number; unitId: string | null; title: string; locationLabel: string | null; createdAt: string; status: string }[]
+  operators: {
+    operatorId: string
+    name: string
+    crew: string
+    minor: number
+    major: number
+    critical: number
+    workH: number
+    score: number | null
+    per100h: number
+  }[]
+  violations: {
+    id: number
+    unitId: string | null
+    title: string
+    locationLabel: string | null
+    createdAt: string
+    status: string
+  }[]
   counts: { minor: number; major: number; critical: number }
 }
 
-const STATUS: Record<string, string> = { new: 'Baru', acknowledged: 'Diterima', coached: 'Sudah dibina', closed: 'Ditutup' }
+const STATUS: Record<string, string> = {
+  new: 'Baru',
+  acknowledged: 'Diterima',
+  coached: 'Sudah dibina',
+  closed: 'Ditutup',
+}
 const SEV_DOT = { minor: 'bg-st-delay', major: 'bg-sev-serious', critical: 'bg-st-breakdown' } as const
 
 export function SafetyView() {
@@ -45,12 +67,22 @@ export function SafetyView() {
   const [period, setPeriod] = useState<PeriodPreset>('7d')
   const [note, setNote] = useState<Record<number, string>>({})
   const meta = useSiteMeta()
-  const q = useQuery({ queryKey: ['safety', period], queryFn: () => api<Safety>(`/api/safety?period=${period}`) })
+  const q = useQuery({
+    queryKey: ['safety', period],
+    queryFn: () => api<Safety>(`/api/safety?period=${period}`),
+  })
   const d = q.data
   const act = useMutation({
-    mutationFn: (v: { id: number; status: string; notes?: string }) => api(`/api/safety/overspeed/${v.id}`, { method: 'PATCH', json: { status: v.status, notes: v.notes } }),
+    mutationFn: (v: { id: number; status: string; notes?: string }) =>
+      api(`/api/safety/overspeed/${v.id}`, { method: 'PATCH', json: { status: v.status, notes: v.notes } }),
     onSuccess: (_r, v) => {
-      toast.success(v.status === 'coached' ? 'Ditandai sudah dibina' : v.status === 'closed' ? 'Event ditutup' : 'Event diterima')
+      toast.success(
+        v.status === 'coached'
+          ? 'Ditandai sudah dibina'
+          : v.status === 'closed'
+            ? 'Event ditutup'
+            : 'Event diterima',
+      )
       void qc.invalidateQueries({ queryKey: ['safety'] })
     },
     onError: (e) => toast.error(e instanceof ApiError ? e.message : 'Gagal menyimpan'),
@@ -58,18 +90,29 @@ export function SafetyView() {
   const points = useMemo<FeatureCollection>(
     () => ({
       type: 'FeatureCollection',
-      features: (d?.events ?? []).map((e) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [e.lon, e.lat] }, properties: { severity: e.severity } })),
+      features: (d?.events ?? []).map((e) => ({
+        type: 'Feature',
+        geometry: { type: 'Point', coordinates: [e.lon, e.lat] },
+        properties: { severity: e.severity },
+      })),
     }),
     [d],
   )
 
   return (
     <PageBody>
-      <PageHeader title="Safety" description="Overspeed dari GPS dan dashcam, pelanggaran area terlarang, dan skor safety operator." actions={<PeriodFilter value={period} onChange={setPeriod} />} />
+      <PageHeader
+        title="Safety"
+        description="Overspeed dari GPS dan dashcam, pelanggaran area terlarang, dan skor safety operator."
+        actions={<PeriodFilter value={period} onChange={setPeriod} />}
+      />
       {q.isPending ? (
         <LoadingRows rows={10} />
       ) : q.isError || !d ? (
-        <ErrorState message={q.error?.message ?? 'Data safety gagal dimuat'} onRetry={() => void q.refetch()} />
+        <ErrorState
+          message={q.error?.message ?? 'Data safety gagal dimuat'}
+          onRetry={() => void q.refetch()}
+        />
       ) : (
         <>
           <div className="grid gap-4 xl:grid-cols-[1fr_1fr]">
@@ -85,12 +128,23 @@ export function SafetyView() {
                   ))}
                 </div>
               </div>
-              {meta.data ? <PointsMap meta={meta.data} points={points} className="h-[340px] overflow-hidden rounded-control" /> : <Skeleton className="h-[340px]" />}
+              {meta.data ? (
+                <PointsMap
+                  meta={meta.data}
+                  points={points}
+                  className="h-[340px] overflow-hidden rounded-control"
+                />
+              ) : (
+                <Skeleton className="h-[340px]" />
+              )}
             </section>
             <section className="rounded-control border border-line bg-surface-1">
               <header className="border-b border-line px-4 py-3">
                 <h2 className="text-section font-semibold text-ink">Skor safety operator</h2>
-                <p className="text-label text-ink-2">100 dikurangi (3 ringan + 8 sedang + 20 berat) per 100 jam kerja. Indikator, bukan penilaian resmi.</p>
+                <p className="text-label text-ink-2">
+                  100 dikurangi (3 ringan + 8 sedang + 20 berat) per 100 jam kerja. Indikator, bukan penilaian
+                  resmi.
+                </p>
               </header>
               <div className="max-h-[340px] overflow-auto">
                 <table className="w-full text-dense">
@@ -113,8 +167,17 @@ export function SafetyView() {
                         <td className="tabular px-4 py-1.5 text-right text-ink-2">{o.minor}</td>
                         <td className="tabular px-4 py-1.5 text-right text-ink-2">{o.major}</td>
                         <td className="tabular px-4 py-1.5 text-right text-ink-2">{o.critical}</td>
-                        <td className="tabular px-4 py-1.5 text-right text-ink-2">{fmtNumber(o.per100h, 1)}</td>
-                        <td className={cn('tabular px-4 py-1.5 text-right font-semibold', (o.score ?? 100) < 70 ? 'text-sev-serious' : 'text-ink')}>{fmtNumber(o.score)}</td>
+                        <td className="tabular px-4 py-1.5 text-right text-ink-2">
+                          {fmtNumber(o.per100h, 1)}
+                        </td>
+                        <td
+                          className={cn(
+                            'tabular px-4 py-1.5 text-right font-semibold',
+                            (o.score ?? 100) < 70 ? 'text-sev-serious' : 'text-ink',
+                          )}
+                        >
+                          {fmtNumber(o.score)}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -126,7 +189,9 @@ export function SafetyView() {
           <section className="rounded-control border border-line bg-surface-1">
             <header className="flex items-baseline justify-between border-b border-line px-4 py-3">
               <h2 className="text-section font-semibold text-ink">Event overspeed</h2>
-              <span className="text-label text-ink-2">{d.events.length} event, {d.period.label}</span>
+              <span className="text-label text-ink-2">
+                {d.events.length} event, {d.period.label}
+              </span>
             </header>
             <div className="max-h-[560px] overflow-auto">
               <table className="w-full text-dense">
@@ -171,10 +236,19 @@ export function SafetyView() {
                               className="h-7 w-48 rounded-control border border-line bg-surface-2 px-2 text-label text-ink"
                             />
                             <div className="flex gap-1">
-                              <Button size="sm" disabled={act.isPending} onClick={() => act.mutate({ id: e.id, status: 'coached', notes: note[e.id] })}>
+                              <Button
+                                size="sm"
+                                disabled={act.isPending}
+                                onClick={() => act.mutate({ id: e.id, status: 'coached', notes: note[e.id] })}
+                              >
                                 Sudah dibina
                               </Button>
-                              <Button size="sm" variant="ghost" disabled={act.isPending} onClick={() => act.mutate({ id: e.id, status: 'closed', notes: note[e.id] })}>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                disabled={act.isPending}
+                                onClick={() => act.mutate({ id: e.id, status: 'closed', notes: note[e.id] })}
+                              >
                                 Tutup
                               </Button>
                             </div>
@@ -198,7 +272,9 @@ export function SafetyView() {
               <h2 className="text-section font-semibold text-ink">Masuk area terlarang</h2>
             </header>
             {d.violations.length === 0 ? (
-              <p className="px-4 py-3 text-dense text-ink-2">Tidak ada unit yang masuk area terlarang di periode ini.</p>
+              <p className="px-4 py-3 text-dense text-ink-2">
+                Tidak ada unit yang masuk area terlarang di periode ini.
+              </p>
             ) : (
               <ul className="divide-y divide-line-subtle">
                 {d.violations.map((v) => (

@@ -39,7 +39,10 @@ export async function fuelController(req: Request) {
 }
 export async function fuelHourlyController(req: Request, rawId: string) {
   await requireAccess('fuel', 'reports')
-  const id = z.string().regex(/^[A-Z]{2}-\d{2,3}$/).parse(rawId)
+  const id = z
+    .string()
+    .regex(/^[A-Z]{2}-\d{2,3}$/)
+    .parse(rawId)
   return ok(await service.fuelUnitHourly(id, await period(req)))
 }
 export async function safetyController(req: Request) {
@@ -79,7 +82,14 @@ export async function overspeedUpdateController(req: Request, rawId: string) {
   return ok({ id, status: b.status })
 }
 
-export const REPORT_TYPES = ['production', 'ritase', 'fuel', 'overspeed', 'availability', 'timemodel'] as const
+export const REPORT_TYPES = [
+  'production',
+  'ritase',
+  'fuel',
+  'overspeed',
+  'availability',
+  'timemodel',
+] as const
 export type ReportType = (typeof REPORT_TYPES)[number]
 
 const REPORT_TITLE: Record<ReportType, string> = {
@@ -94,7 +104,10 @@ const REPORT_TITLE: Record<ReportType, string> = {
 const hours = (s: number | undefined) => Math.round(((s ?? 0) / 3600) * 10) / 10
 
 /** Bangun lembar laporan (dipakai pratinjau JSON & export Excel, jadi angkanya sama). */
-async function buildReport(type: ReportType, req: Request): Promise<{ title: string; periodLabel: string; sheets: SheetSpec[] }> {
+async function buildReport(
+  type: ReportType,
+  req: Request,
+): Promise<{ title: string; periodLabel: string; sheets: SheetSpec[] }> {
   const p = await period(req)
   const title = REPORT_TITLE[type]
   switch (type) {
@@ -114,7 +127,13 @@ async function buildReport(type: ReportType, req: Request): Promise<{ title: str
               { header: 'Capaian', key: 'p', numFmt: FMT.pct, width: 12 },
               { header: 'Ritase', key: 'r', numFmt: FMT.int, width: 10 },
             ],
-            rows: o.production.map((x) => ({ m: x.materialCode === 'OB' ? 'OB (BCM)' : 'Batubara (ton)', a: x.actual, t: x.target, p: x.target ? x.actual / x.target : null, r: x.ritase })),
+            rows: o.production.map((x) => ({
+              m: x.materialCode === 'OB' ? 'OB (BCM)' : 'Batubara (ton)',
+              a: x.actual,
+              t: x.target,
+              p: x.target ? x.actual / x.target : null,
+              r: x.ritase,
+            })),
           },
           {
             name: 'Per fleet',
@@ -244,7 +263,11 @@ async function buildReport(type: ReportType, req: Request): Promise<{ title: str
               { header: 'Tingkat', key: 'sev', width: 10 },
               { header: 'Status', key: 'status', width: 12 },
             ],
-            rows: d.events.map((e) => ({ ...e, ts: new Date(e.startedAt), sev: { minor: 'Ringan', major: 'Sedang', critical: 'Berat' }[e.severity] })),
+            rows: d.events.map((e) => ({
+              ...e,
+              ts: new Date(e.startedAt),
+              sev: { minor: 'Ringan', major: 'Sedang', critical: 'Berat' }[e.severity],
+            })),
           },
           {
             name: 'Skor operator',

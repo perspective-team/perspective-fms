@@ -12,7 +12,15 @@ const OPTIONS: { key: PeriodPreset; label: string }[] = [
   { key: 'mtd', label: 'MTD' },
 ]
 
-export function PeriodFilter({ value, onChange, options = OPTIONS.map((o) => o.key) }: { value: PeriodPreset; onChange: (p: PeriodPreset) => void; options?: PeriodPreset[] }) {
+export function PeriodFilter({
+  value,
+  onChange,
+  options = OPTIONS.map((o) => o.key),
+}: {
+  value: PeriodPreset
+  onChange: (p: PeriodPreset) => void
+  options?: PeriodPreset[]
+}) {
   return (
     <fieldset className="flex gap-1">
       <legend className="sr-only">Periode</legend>
@@ -24,7 +32,9 @@ export function PeriodFilter({ value, onChange, options = OPTIONS.map((o) => o.k
           onClick={() => onChange(o.key)}
           className={cn(
             'h-8 rounded-control border px-3 text-dense',
-            value === o.key ? 'border-accent/60 bg-surface-3 text-ink' : 'border-line text-ink-2 hover:bg-surface-2',
+            value === o.key
+              ? 'border-accent/60 bg-surface-3 text-ink'
+              : 'border-line text-ink-2 hover:bg-surface-2',
           )}
         >
           {o.label}

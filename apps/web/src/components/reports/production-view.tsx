@@ -5,7 +5,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useCallback, useState } from 'react'
 import { Chart } from '@/components/charts/chart'
 import { PageBody, PageHeader } from '@/components/shell/page-header'
-import { type PeriodPreset, PeriodFilter } from '@/components/shell/period-filter'
+import { PeriodFilter, type PeriodPreset } from '@/components/shell/period-filter'
 import { EmptyState, ErrorState, LoadingRows } from '@/components/states/states'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { api } from '@/lib/api'
@@ -29,8 +29,21 @@ type Prod = {
   period: { label: string; preset: string }
   units: Unit[]
   daily: { day: string; materialCode: string; volume: number; ritase: number; target: number | null }[]
-  excavators: { loaderUnitId: string; volume: number; materialCode: string; workH: number; perHour: number | null }[]
-  suspects: { id: number; unitId: string; dumpEndAt: string; suspectReason: string | null; fleetId: string | null; payload: number }[]
+  excavators: {
+    loaderUnitId: string
+    volume: number
+    materialCode: string
+    workH: number
+    perHour: number | null
+  }[]
+  suspects: {
+    id: number
+    unitId: string
+    dumpEndAt: string
+    suspectReason: string | null
+    fleetId: string | null
+    payload: number
+  }[]
 }
 type CycleRow = {
   id: number
@@ -63,7 +76,10 @@ const unitOf = (m: string) => (m === 'COAL' ? 'ton' : 'BCM')
 export function ProductionView() {
   const [period, setPeriod] = useState<PeriodPreset>('today')
   const [unit, setUnit] = useState<string | null>(null)
-  const q = useQuery({ queryKey: ['production', period], queryFn: () => api<Prod>(`/api/production?period=${period}`) })
+  const q = useQuery({
+    queryKey: ['production', period],
+    queryFn: () => api<Prod>(`/api/production?period=${period}`),
+  })
   const d = q.data
 
   const buildDaily = useCallback(
@@ -75,8 +91,21 @@ export function ProductionView() {
         xAxis: { type: 'category', data: rows.map((r) => fmtDateShort(`${r.day}T00:00:00+08:00`)) },
         yAxis: { type: 'value' },
         series: [
-          { name: material === 'OB' ? 'OB (BCM)' : 'Batubara (ton)', type: 'bar', data: rows.map((r) => Math.round(r.volume)), barMaxWidth: 18, itemStyle: { color: material === 'OB' ? c['chart-1'] : c['chart-2'] } },
-          { name: 'Target', type: 'line', data: rows.map((r) => r.target), lineStyle: { color: c['ink-2'], type: 'dashed', width: 1.5 }, itemStyle: { color: c['ink-2'] }, symbol: 'none' },
+          {
+            name: material === 'OB' ? 'OB (BCM)' : 'Batubara (ton)',
+            type: 'bar',
+            data: rows.map((r) => Math.round(r.volume)),
+            barMaxWidth: 18,
+            itemStyle: { color: material === 'OB' ? c['chart-1'] : c['chart-2'] },
+          },
+          {
+            name: 'Target',
+            type: 'line',
+            data: rows.map((r) => r.target),
+            lineStyle: { color: c['ink-2'], type: 'dashed', width: 1.5 },
+            itemStyle: { color: c['ink-2'] },
+            symbol: 'none',
+          },
         ],
       }
     },
@@ -88,7 +117,14 @@ export function ProductionView() {
       tooltip: { trigger: 'axis', valueFormatter: (v: number) => `${fmtNumber(v)} /jam` },
       xAxis: { type: 'category', data: (d?.excavators ?? []).map((e) => e.loaderUnitId) },
       yAxis: { type: 'value', name: 'per jam' },
-      series: [{ name: 'Produktivitas', type: 'bar', data: (d?.excavators ?? []).map((e) => Math.round(e.perHour ?? 0)), barMaxWidth: 36 }],
+      series: [
+        {
+          name: 'Produktivitas',
+          type: 'bar',
+          data: (d?.excavators ?? []).map((e) => Math.round(e.perHour ?? 0)),
+          barMaxWidth: 36,
+        },
+      ],
     }),
     [d],
   )
@@ -103,15 +139,36 @@ export function ProductionView() {
       {q.isPending ? (
         <LoadingRows rows={10} />
       ) : q.isError || !d ? (
-        <ErrorState message={q.error?.message ?? 'Data produksi gagal dimuat'} onRetry={() => void q.refetch()} />
+        <ErrorState
+          message={q.error?.message ?? 'Data produksi gagal dimuat'}
+          onRetry={() => void q.refetch()}
+        />
       ) : (
         <>
           <div className="grid gap-4 xl:grid-cols-2">
             <section className="rounded-control border border-line bg-surface-1 p-4">
-              <Chart title="OB harian 30 hari vs target" build={buildDaily('OB')} table={{ columns: ['Tanggal', 'Volume', 'Target'], rows: d.daily.filter((r) => r.materialCode === 'OB').map((r) => [r.day, fmtNumber(r.volume), fmtNumber(r.target)]) }} />
+              <Chart
+                title="OB harian 30 hari vs target"
+                build={buildDaily('OB')}
+                table={{
+                  columns: ['Tanggal', 'Volume', 'Target'],
+                  rows: d.daily
+                    .filter((r) => r.materialCode === 'OB')
+                    .map((r) => [r.day, fmtNumber(r.volume), fmtNumber(r.target)]),
+                }}
+              />
             </section>
             <section className="rounded-control border border-line bg-surface-1 p-4">
-              <Chart title="Batubara harian 30 hari vs target" build={buildDaily('COAL')} table={{ columns: ['Tanggal', 'Volume', 'Target'], rows: d.daily.filter((r) => r.materialCode === 'COAL').map((r) => [r.day, fmtNumber(r.volume), fmtNumber(r.target)]) }} />
+              <Chart
+                title="Batubara harian 30 hari vs target"
+                build={buildDaily('COAL')}
+                table={{
+                  columns: ['Tanggal', 'Volume', 'Target'],
+                  rows: d.daily
+                    .filter((r) => r.materialCode === 'COAL')
+                    .map((r) => [r.day, fmtNumber(r.volume), fmtNumber(r.target)]),
+                }}
+              />
             </section>
           </div>
 
@@ -122,7 +179,10 @@ export function ProductionView() {
             </header>
             {d.units.length === 0 ? (
               <div className="p-4">
-                <EmptyState title="Belum ada ritase di periode ini" description="Ritase akan muncul begitu truk selesai buang dan keluar area dumping." />
+                <EmptyState
+                  title="Belum ada ritase di periode ini"
+                  description="Ritase akan muncul begitu truk selesai buang dan keluar area dumping."
+                />
               </div>
             ) : (
               <div className="max-h-[520px] overflow-auto">
@@ -147,17 +207,25 @@ export function ProductionView() {
                         <td className="px-4 py-2 text-ink-2">{u.operatorName ?? '-'}</td>
                         <td className="px-4 py-2 text-ink-2">{u.loaderUnitId ?? '-'}</td>
                         <td className="tabular px-4 py-2 text-right">
-                          <button type="button" onClick={() => setUnit(u.unitId)} className="font-semibold text-accent-text underline-offset-4 hover:underline">
+                          <button
+                            type="button"
+                            onClick={() => setUnit(u.unitId)}
+                            className="font-semibold text-accent-text underline-offset-4 hover:underline"
+                          >
                             {fmtNumber(u.ritase)}
                           </button>
                         </td>
                         <td className="tabular px-4 py-2 text-right text-ink">
                           {fmtNumber(u.volume)} <span className="text-ink-3">{unitOf(u.materialCode)}</span>
                         </td>
-                        <td className="tabular px-4 py-2 text-right text-ink-2">{fmtNumber(u.avgPayload, 1)}</td>
+                        <td className="tabular px-4 py-2 text-right text-ink-2">
+                          {fmtNumber(u.avgPayload, 1)}
+                        </td>
                         <td className="tabular px-4 py-2 text-right text-ink-2">{mnt(u.avgCycleS)}</td>
                         <td className="tabular px-4 py-2 text-right text-ink-2">{mnt(u.avgQueueS)}</td>
-                        <td className="tabular px-4 py-2 text-right text-ink-2">{fmtNumber(u.ritPerHour, 2)}</td>
+                        <td className="tabular px-4 py-2 text-right text-ink-2">
+                          {fmtNumber(u.ritPerHour, 2)}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -168,7 +236,19 @@ export function ProductionView() {
 
           <div className="grid gap-4 xl:grid-cols-2">
             <section className="rounded-control border border-line bg-surface-1 p-4">
-              <Chart title="Produktivitas excavator" build={buildExcavator} table={{ columns: ['Excavator', 'Volume', 'Jam kerja', 'Per jam'], rows: d.excavators.map((e) => [e.loaderUnitId, fmtNumber(e.volume), fmtNumber(e.workH, 1), fmtNumber(e.perHour)]) }} />
+              <Chart
+                title="Produktivitas excavator"
+                build={buildExcavator}
+                table={{
+                  columns: ['Excavator', 'Volume', 'Jam kerja', 'Per jam'],
+                  rows: d.excavators.map((e) => [
+                    e.loaderUnitId,
+                    fmtNumber(e.volume),
+                    fmtNumber(e.workH, 1),
+                    fmtNumber(e.perHour),
+                  ]),
+                }}
+              />
             </section>
             <section className="rounded-control border border-line bg-surface-1">
               <header className="border-b border-line px-4 py-3">
@@ -182,7 +262,9 @@ export function ProductionView() {
                   {d.suspects.map((s) => (
                     <li key={s.id} className="flex items-center justify-between gap-3 px-4 py-2 text-dense">
                       <span className="font-semibold text-ink">{s.unitId}</span>
-                      <span className="flex-1 text-ink-2">{REASON[s.suspectReason ?? ''] ?? s.suspectReason}</span>
+                      <span className="flex-1 text-ink-2">
+                        {REASON[s.suspectReason ?? ''] ?? s.suspectReason}
+                      </span>
                       <span className="tabular text-ink-3">{fmtDateTime(s.dumpEndAt)}</span>
                     </li>
                   ))}
@@ -197,7 +279,15 @@ export function ProductionView() {
   )
 }
 
-function UnitCycles({ unitId, period, onClose }: { unitId: string | null; period: PeriodPreset; onClose: () => void }) {
+function UnitCycles({
+  unitId,
+  period,
+  onClose,
+}: {
+  unitId: string | null
+  period: PeriodPreset
+  onClose: () => void
+}) {
   const q = useQuery({
     queryKey: ['unit-cycles', unitId, period],
     queryFn: () => api<CycleRow[]>(`/api/production/cycles?unit=${unitId}&period=${period}`),
@@ -208,7 +298,9 @@ function UnitCycles({ unitId, period, onClose }: { unitId: string | null; period
       <SheetContent className="w-full gap-0 border-line p-0 sm:max-w-[760px]">
         <SheetHeader className="border-b border-line p-5">
           <SheetTitle className="text-title text-ink">Ritase {unitId}</SheetTitle>
-          <SheetDescription className="text-ink-2">Setiap baris = satu ritase dari geofence muat sampai keluar area buang.</SheetDescription>
+          <SheetDescription className="text-ink-2">
+            Setiap baris = satu ritase dari geofence muat sampai keluar area buang.
+          </SheetDescription>
         </SheetHeader>
         <div className="min-h-0 flex-1 overflow-auto">
           {q.isPending ? (

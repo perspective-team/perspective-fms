@@ -141,7 +141,18 @@ export async function fuelHourlyUnit(unitId: string, from: Date, to: Date) {
 }
 
 export async function refuels(from: Date, to: Date) {
-  return db()<{ id: number; unitId: string; ts: Date; liters: number; consumedSincePrevL: number | null; deviationPct: number | null; source: string; fuelman: string | null }[]>`
+  return db()<
+    {
+      id: number
+      unitId: string
+      ts: Date
+      liters: number
+      consumedSincePrevL: number | null
+      deviationPct: number | null
+      source: string
+      fuelman: string | null
+    }[]
+  >`
     SELECT id, unit_id, ts, liters, consumed_since_prev_l, deviation_pct, source, fuelman FROM refuel_event
     WHERE ts >= ${from} AND ts < ${to} ORDER BY ts DESC LIMIT 500`
 }
@@ -180,14 +191,41 @@ export async function cyclesByUnit(from: Date, to: Date) {
 }
 
 export async function cyclesForUnit(unitId: string, from: Date, to: Date) {
-  return db()<{ id: number; dumpEndAt: Date; fleetId: string | null; loaderUnitId: string | null; payload: number; payloadSource: string; queueLoadS: number | null; loadS: number | null; haulS: number | null; dumpS: number | null; returnS: number | null; totalS: number | null; status: string; suspectReason: string | null; source: string }[]>`
+  return db()<
+    {
+      id: number
+      dumpEndAt: Date
+      fleetId: string | null
+      loaderUnitId: string | null
+      payload: number
+      payloadSource: string
+      queueLoadS: number | null
+      loadS: number | null
+      haulS: number | null
+      dumpS: number | null
+      returnS: number | null
+      totalS: number | null
+      status: string
+      suspectReason: string | null
+      source: string
+    }[]
+  >`
     SELECT id, dump_end_at, fleet_id, loader_unit_id, payload, payload_source, queue_load_s, load_s, haul_s, dump_s, return_s, total_s,
            status, suspect_reason, source
     FROM cycle WHERE unit_id = ${unitId} AND dump_end_at >= ${from} AND dump_end_at < ${to} ORDER BY dump_end_at DESC LIMIT 500`
 }
 
 export async function suspects(from: Date, to: Date) {
-  return db()<{ id: number; unitId: string; dumpEndAt: Date; suspectReason: string | null; fleetId: string | null; payload: number }[]>`
+  return db()<
+    {
+      id: number
+      unitId: string
+      dumpEndAt: Date
+      suspectReason: string | null
+      fleetId: string | null
+      payload: number
+    }[]
+  >`
     SELECT id, unit_id, dump_end_at, suspect_reason, fleet_id, payload FROM cycle
     WHERE dump_end_at >= ${from} AND dump_end_at < ${to} AND status = 'suspect' ORDER BY dump_end_at DESC LIMIT 200`
 }
@@ -233,7 +271,17 @@ export async function overspeeds(from: Date, to: Date) {
 }
 
 export async function operatorSafety(from: Date, to: Date) {
-  return db()<{ operatorId: string; name: string; crew: string; minor: number; major: number; critical: number; workH: number }[]>`
+  return db()<
+    {
+      operatorId: string
+      name: string
+      crew: string
+      minor: number
+      major: number
+      critical: number
+      workH: number
+    }[]
+  >`
     WITH o AS (
       SELECT operator_id, count(*) FILTER (WHERE severity = 'minor')::int AS minor, count(*) FILTER (WHERE severity = 'major')::int AS major,
              count(*) FILTER (WHERE severity = 'critical')::int AS critical
@@ -250,7 +298,16 @@ export async function operatorSafety(from: Date, to: Date) {
 }
 
 export async function zoneViolations(from: Date, to: Date) {
-  return db()<{ id: number; unitId: string | null; title: string; locationLabel: string | null; createdAt: Date; status: string }[]>`
+  return db()<
+    {
+      id: number
+      unitId: string | null
+      title: string
+      locationLabel: string | null
+      createdAt: Date
+      status: string
+    }[]
+  >`
     SELECT id, unit_id, title, location_label, created_at, status FROM alert
     WHERE type = 'geofence_violation' AND created_at >= ${from} AND created_at < ${to} ORDER BY created_at DESC LIMIT 100`
 }

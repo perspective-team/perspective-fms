@@ -5,7 +5,12 @@ export type Column = { header: string; key: string; width?: number; numFmt?: str
 export type SheetSpec = { name: string; columns: Column[]; rows: Record<string, unknown>[] }
 
 /** Workbook rapi: judul, periode, header tebal, angka diformat, kolom selebar isinya. */
-export async function buildWorkbook(title: string, periodLabel: string, siteName: string, sheets: SheetSpec[]): Promise<Buffer> {
+export async function buildWorkbook(
+  title: string,
+  periodLabel: string,
+  siteName: string,
+  sheets: SheetSpec[],
+): Promise<Buffer> {
   const wb = new ExcelJS.Workbook()
   wb.creator = 'Perspective FMS'
   wb.created = new Date()
@@ -31,14 +36,18 @@ export async function buildWorkbook(title: string, periodLabel: string, siteName
       s.columns.forEach((c, ci) => {
         const cell = row.getCell(ci + 1)
         const v = r[c.key]
-        cell.value = v instanceof Date ? v : (v as ExcelJS.CellValue) ?? null
+        cell.value = v instanceof Date ? v : ((v as ExcelJS.CellValue) ?? null)
         if (c.numFmt) cell.numFmt = c.numFmt
       })
     })
     s.columns.forEach((c, i) => {
       ws.getColumn(i + 1).width = c.width ?? Math.min(40, Math.max(10, c.header.length + 2))
     })
-    if (s.rows.length > 0) ws.autoFilter = { from: { row: 4, column: 1 }, to: { row: 4 + s.rows.length, column: s.columns.length } }
+    if (s.rows.length > 0)
+      ws.autoFilter = {
+        from: { row: 4, column: 1 },
+        to: { row: 4 + s.rows.length, column: s.columns.length },
+      }
   }
   return Buffer.from(await wb.xlsx.writeBuffer())
 }
