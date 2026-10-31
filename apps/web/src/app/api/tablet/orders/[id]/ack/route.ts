@@ -1,6 +1,6 @@
 import { handle, ok } from '@/server/http'
-import { ackFromTablet } from '@/server/modules/dispatch/dispatch.service'
 import { idSchema } from '@/server/modules/dispatch/dispatch.schema'
+import { ackFromTablet } from '@/server/modules/dispatch/dispatch.service'
 import { requireTablet } from '@/server/modules/tablet/tablet.service'
 
 export const dynamic = 'force-dynamic'

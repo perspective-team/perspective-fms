@@ -1,7 +1,13 @@
 import 'server-only'
 import { requireAccess } from '../../auth/guard'
 import { ok, parseJson } from '../../http'
-import { activateFleetSchema, createOrderSchema, fleetIdSchema, idSchema, unitIdSchema } from './dispatch.schema'
+import {
+  activateFleetSchema,
+  createOrderSchema,
+  fleetIdSchema,
+  idSchema,
+  unitIdSchema,
+} from './dispatch.schema'
 import * as service from './dispatch.service'
 
 export async function boardController() {
@@ -18,7 +24,9 @@ export async function previewController(req: Request) {
   await requireAccess('dispatch')
   const sp = new URL(req.url).searchParams
   const to = sp.get('fleet')
-  return ok(await service.previewMove(unitIdSchema.parse(sp.get('unit')), to ? fleetIdSchema.parse(to) : null))
+  return ok(
+    await service.previewMove(unitIdSchema.parse(sp.get('unit')), to ? fleetIdSchema.parse(to) : null),
+  )
 }
 
 export async function decideSuggestionController(rawId: string, decision: string) {
@@ -33,6 +41,9 @@ export async function decideSuggestionController(rawId: string, decision: string
 export async function fleetActiveController(req: Request, rawId: string, action: string) {
   const user = await requireAccess('dispatch')
   const id = fleetIdSchema.parse(rawId)
-  const body = action === 'activate' ? await parseJson(req, activateFleetSchema).catch(() => ({ unitIds: [] })) : { unitIds: [] }
+  const body =
+    action === 'activate'
+      ? await parseJson(req, activateFleetSchema).catch(() => ({ unitIds: [] }))
+      : { unitIds: [] }
   return ok(await service.setFleet(id, action === 'activate', user.userId, body.unitIds))
 }

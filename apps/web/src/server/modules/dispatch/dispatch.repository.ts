@@ -31,7 +31,13 @@ export async function fleets(): Promise<FleetBoardRow[]> {
     ORDER BY f.id`
 }
 
-export type TruckRow = { id: string; modelId: string; fleetId: string | null; crewAName: string | null; crewBName: string | null }
+export type TruckRow = {
+  id: string
+  modelId: string
+  fleetId: string | null
+  crewAName: string | null
+  crewBName: string | null
+}
 
 export async function trucks(): Promise<TruckRow[]> {
   return db()<TruckRow[]>`
@@ -51,7 +57,12 @@ type OrderRow = Omit<OrderLite, 'createdAt' | 'acknowledgedAt' | 'completedAt'> 
 }
 
 const iso = (d: Date | null) => d?.toISOString() ?? null
-const toOrder = (r: OrderRow) => ({ ...r, createdAt: r.createdAt.toISOString(), acknowledgedAt: iso(r.acknowledgedAt), completedAt: iso(r.completedAt) })
+const toOrder = (r: OrderRow) => ({
+  ...r,
+  createdAt: r.createdAt.toISOString(),
+  acknowledgedAt: iso(r.acknowledgedAt),
+  completedAt: iso(r.completedAt),
+})
 const ORDER_COLS = `id, unit_id, kind, fleet_id, status, note, target, created_by, created_at, acknowledged_at, completed_at, suggestion_id`
 
 export async function recentOrders(since: Date) {
@@ -115,7 +126,12 @@ export async function suggestions(status: string[]) {
   return rows.map((r) => ({ ...r, createdAt: r.createdAt.toISOString() }))
 }
 
-export async function decideSuggestion(id: number, status: 'approved' | 'rejected', userId: string, at: Date) {
+export async function decideSuggestion(
+  id: number,
+  status: 'approved' | 'rejected',
+  userId: string,
+  at: Date,
+) {
   const sql = db()
   const [r] = await sql<{ id: number; unitIds: string[]; toFleetId: string }[]>`
     UPDATE dispatch_suggestion SET status = ${status}, decided_by = ${userId}, decided_at = ${at}

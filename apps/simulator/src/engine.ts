@@ -1366,7 +1366,10 @@ export class SimEngine {
         return
       case 'resume':
       case 'follow_route':
-        if (['standby', 'idle_stop', 'shift_start'].includes(u.phase) || (u.phase === 'parked' && u.behavior === 'truck')) {
+        if (
+          ['standby', 'idle_stop', 'shift_start'].includes(u.phase) ||
+          (u.phase === 'parked' && u.behavior === 'truck')
+        ) {
           this.setOpStatus(u, 'operating', null)
           this.resumeWork(u)
         }

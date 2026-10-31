@@ -207,6 +207,11 @@ export async function state(t: TabletSession) {
     breakdown: openBd ? await getBreakdown(openBd) : null,
     rules: { chatBlockOverKmh: site.rules.chat.block_free_text_over_kmh },
     orders,
-    loaders: Object.fromEntries((await import('../dispatch/dispatch.repository').then((m) => m.fleets())).map((f) => [f.id, f.loaderUnitId])),
+    loaders: Object.fromEntries(
+      (await import('../dispatch/dispatch.repository').then((m) => m.fleets())).map((f) => [
+        f.id,
+        f.loaderUnitId,
+      ]),
+    ),
   }
 }

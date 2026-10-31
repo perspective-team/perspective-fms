@@ -18,11 +18,30 @@ export function MatchFactorGauge({ value, size = 92 }: { value: number; size?: n
   }
   const [nx, ny] = pt(value)
   const band = classifyMatchFactor(value)
-  const tone = band === 'balanced' ? 'var(--st-operating)' : band === 'over' ? 'var(--st-delay)' : band === 'under' ? 'var(--sev-serious)' : 'var(--ink-3)'
+  const tone =
+    band === 'balanced'
+      ? 'var(--st-operating)'
+      : band === 'over'
+        ? 'var(--st-delay)'
+        : band === 'under'
+          ? 'var(--sev-serious)'
+          : 'var(--ink-3)'
   return (
-    <svg width={size} height={size / 2 + 8} viewBox={`0 0 ${size} ${size / 2 + 8}`} role="img" aria-label={`Match factor ${fmtNumber(value, 2)}`}>
+    <svg
+      width={size}
+      height={size / 2 + 8}
+      viewBox={`0 0 ${size} ${size / 2 + 8}`}
+      role="img"
+      aria-label={`Match factor ${fmtNumber(value, 2)}`}
+    >
       <path d={arc(0, MAX)} stroke="var(--surface-3)" strokeWidth={8} fill="none" strokeLinecap="round" />
-      <path d={arc(0.85, 1.15)} stroke="var(--st-operating)" strokeOpacity={0.45} strokeWidth={8} fill="none" />
+      <path
+        d={arc(0.85, 1.15)}
+        stroke="var(--st-operating)"
+        strokeOpacity={0.45}
+        strokeWidth={8}
+        fill="none"
+      />
       <line x1={cx} y1={cy} x2={nx} y2={ny} stroke={tone} strokeWidth={3} strokeLinecap="round" />
       <circle cx={cx} cy={cy} r={3.5} fill={tone} />
     </svg>

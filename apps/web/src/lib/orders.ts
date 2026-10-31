@@ -21,7 +21,10 @@ export const ORDER_STATUS_LABEL: Record<string, string> = {
   expired: 'Kedaluwarsa',
 }
 
-export function orderText(o: Pick<OrderLite, 'kind' | 'fleetId' | 'note' | 'target'>, loaderOf: (fleetId: string) => string): string {
+export function orderText(
+  o: Pick<OrderLite, 'kind' | 'fleetId' | 'note' | 'target'>,
+  loaderOf: (fleetId: string) => string,
+): string {
   switch (o.kind) {
     case 'assign_fleet':
       return o.fleetId

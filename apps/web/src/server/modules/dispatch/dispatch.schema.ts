@@ -19,7 +19,10 @@ export const createOrderSchema = z
     label: z.string().max(80).optional(),
     note: z.string().trim().max(300).optional(),
   })
-  .refine((o) => o.kind !== 'assign_fleet' || o.fleetId !== undefined, { message: 'Pilih fleet tujuan', path: ['fleetId'] })
+  .refine((o) => o.kind !== 'assign_fleet' || o.fleetId !== undefined, {
+    message: 'Pilih fleet tujuan',
+    path: ['fleetId'],
+  })
   .refine((o) => o.kind !== 'go_to' || o.nodeId || (o.lon !== undefined && o.lat !== undefined), {
     message: 'Pilih titik tujuan',
     path: ['nodeId'],

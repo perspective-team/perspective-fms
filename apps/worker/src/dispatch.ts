@@ -174,7 +174,11 @@ export class Dispatch {
         SELECT id, from_fleet_id, to_fleet_id, unit_ids FROM dispatch_suggestion WHERE status = 'open'`
       const units = s ? [...s.unitIds].sort() : []
       const same = open.find(
-        (o) => s && o.fromFleetId === s.fromFleetId && o.toFleetId === s.toFleetId && [...o.unitIds].sort().join() === units.join(),
+        (o) =>
+          s &&
+          o.fromFleetId === s.fromFleetId &&
+          o.toFleetId === s.toFleetId &&
+          [...o.unitIds].sort().join() === units.join(),
       )
       // saran lama yang sudah tidak relevan: kedaluwarsa
       for (const o of open) {
@@ -219,7 +223,18 @@ export class Dispatch {
         createdAt: new Date(now),
       })
       this.publish({ type: 'alert', data: a })
-      this.publish({ type: 'suggestion', data: { id: row.id, status: 'open', reason, unitIds: units, fromFleetId: s.fromFleetId, toFleetId: s.toFleetId, expected } })
+      this.publish({
+        type: 'suggestion',
+        data: {
+          id: row.id,
+          status: 'open',
+          reason,
+          unitIds: units,
+          fromFleetId: s.fromFleetId,
+          toFleetId: s.toFleetId,
+          expected,
+        },
+      })
     })
   }
 

@@ -47,14 +47,28 @@ export async function previewMove(unitId: string, toFleetId: string | null) {
     if (!fl) return null
     const c = fl.calibration as { load_min: number; cycle_time_min_no_queue: number }
     const payload = fl.materialCode === 'COAL' ? 30 : truck.modelId.startsWith('HD785') ? 40 : 24
-    const before = fleetFigures({ trucks: count(fl.id), loadMin: c.load_min, cycleMinNoQueue: c.cycle_time_min_no_queue, payload })
-    const after = fleetFigures({ trucks: count(fl.id) + delta, loadMin: c.load_min, cycleMinNoQueue: c.cycle_time_min_no_queue, payload })
+    const before = fleetFigures({
+      trucks: count(fl.id),
+      loadMin: c.load_min,
+      cycleMinNoQueue: c.cycle_time_min_no_queue,
+      payload,
+    })
+    const after = fleetFigures({
+      trucks: count(fl.id) + delta,
+      loadMin: c.load_min,
+      cycleMinNoQueue: c.cycle_time_min_no_queue,
+      payload,
+    })
     return { fleetId: fl.id, before, after }
   }
   return { unitId, from: fig(truck.fleetId, -1), to: fig(toFleetId, +1) }
 }
 
-export async function createOrder(input: CreateOrderInput, actor: string, suggestionId: number | null = null) {
+export async function createOrder(
+  input: CreateOrderInput,
+  actor: string,
+  suggestionId: number | null = null,
+) {
   const at = await siteNow()
   const t = await trucks()
   const live = await liveUnits()
@@ -63,14 +77,16 @@ export async function createOrder(input: CreateOrderInput, actor: string, sugges
   if (input.kind === 'assign_fleet') {
     const truck = t.find((x) => x.id === input.unitId)
     if (!truck) throw Errors.badRequest('Pindah fleet hanya untuk dump truck.')
-    if (truck.fleetId === (input.fleetId ?? null)) throw Errors.conflict(`${input.unitId} sudah di fleet itu.`)
+    if (truck.fleetId === (input.fleetId ?? null))
+      throw Errors.conflict(`${input.unitId} sudah di fleet itu.`)
     if (input.fleetId) {
       const fl = (await fleets()).find((x) => x.id === input.fleetId)
       if (!fl) throw Errors.notFound('Fleet')
       if (!fl.isActive) throw Errors.conflict(`${fl.name} belum aktif. Aktifkan fleet dulu.`)
     }
   }
-  if (unitLive.st === 'breakdown') throw Errors.conflict(`${input.unitId} sedang breakdown. Selesaikan perbaikan dulu.`)
+  if (unitLive.st === 'breakdown')
+    throw Errors.conflict(`${input.unitId} sedang breakdown. Selesaikan perbaikan dulu.`)
 
   const target: Record<string, unknown> = {}
   if (input.nodeId) target.nodeId = input.nodeId
@@ -89,7 +105,13 @@ export async function createOrder(input: CreateOrderInput, actor: string, sugges
     at,
     suggestionId,
   })
-  await publishOps({ type: 'order_created', ts: at.toISOString(), actor, unitId: input.unitId, orderId: order.id })
+  await publishOps({
+    type: 'order_created',
+    ts: at.toISOString(),
+    actor,
+    unitId: input.unitId,
+    orderId: order.id,
+  })
   await publishUi({ type: 'order', data: order as unknown as Record<string, unknown> }, input.unitId)
   await sendSim({
     cmd: 'order',
@@ -136,7 +158,8 @@ export async function setFleet(id: string, active: boolean, actor: string, unitI
   await publishOps({ type: 'fleet_changed', ts: at.toISOString(), actor, fleetId: id, active })
   await sendSim({ cmd: 'fleet_active', fleetId: id, active })
   const orders = []
-  for (const unitId of unitIds) orders.push(await createOrder({ unitId, kind: 'assign_fleet', fleetId: id }, actor))
+  for (const unitId of unitIds)
+    orders.push(await createOrder({ unitId, kind: 'assign_fleet', fleetId: id }, actor))
   await publishUi({ type: 'order_updated', data: { kind: 'fleet', fleetId: id, active } })
   return { id, active, orders }
 }

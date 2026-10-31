@@ -565,7 +565,11 @@ function OrderCard({ loaders, onAccepted }: { loaders: Record<string, string>; o
   const o = orders[0]
   if (!o) return null
   return (
-    <div role="alertdialog" aria-label="Perintah dari control room" className="absolute inset-x-6 bottom-6 z-30 flex items-center gap-5 rounded-float border-2 border-accent bg-surface-1 p-5 shadow-float">
+    <div
+      role="alertdialog"
+      aria-label="Perintah dari control room"
+      className="absolute inset-x-6 bottom-6 z-30 flex items-center gap-5 rounded-float border-2 border-accent bg-surface-1 p-5 shadow-float"
+    >
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="text-dense font-medium text-accent-text">Perintah dari control room</span>
         <p className="text-title font-semibold text-ink">{orderText(o, (f) => loaders[f] ?? f)}</p>

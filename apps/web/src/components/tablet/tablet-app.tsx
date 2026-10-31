@@ -171,7 +171,8 @@ export function TabletApp() {
         }
         case 'order_updated': {
           const o = ev.data as { id?: number; status?: string }
-          if (o.id && o.status !== 'sent') useTablet.setState((s) => ({ orders: s.orders.filter((x) => x.id !== o.id) }))
+          if (o.id && o.status !== 'sent')
+            useTablet.setState((s) => ({ orders: s.orders.filter((x) => x.id !== o.id) }))
           if (o.status === 'acknowledged' || o.status === 'in_progress') void refetch()
           return
         }
