@@ -4,6 +4,7 @@ import { KEYS, type UnitLive } from '@fms/shared'
 import { Errors } from '../../http'
 import { publishOps, publishUi, sendSim } from '../../ops'
 import { redis } from '../../redis'
+import { findOne as findRoute } from '../routes/routes.repository'
 import { siteNow } from '../units/units.controller'
 import {
   decideSuggestion,
@@ -88,7 +89,16 @@ export async function createOrder(
   if (unitLive.st === 'breakdown')
     throw Errors.conflict(`${input.unitId} sedang breakdown. Selesaikan perbaikan dulu.`)
 
+  const route = input.routeId ? await findRoute(input.routeId) : null
+  if (input.routeId && (!route?.fromNode || !route.toNode || route.edges.length === 0))
+    throw Errors.notFound('Rute')
+
   const target: Record<string, unknown> = {}
+  if (route) {
+    target.routeId = route.id
+    target.label = route.name
+    target.nodeId = route.toNode
+  }
   if (input.nodeId) target.nodeId = input.nodeId
   if (input.lon !== undefined) target.lon = input.lon
   if (input.lat !== undefined) target.lat = input.lat
@@ -99,6 +109,7 @@ export async function createOrder(
     unitId: input.unitId,
     kind: input.kind,
     fleetId: input.fleetId ?? null,
+    routeId: route?.id ?? null,
     target,
     note: input.note ?? null,
     createdBy: actor,
@@ -119,10 +130,12 @@ export async function createOrder(
     kind: input.kind,
     orderId: order.id,
     fleetId: input.fleetId ?? null,
-    nodeId: input.nodeId,
+    nodeId: route?.toNode ?? input.nodeId,
     lon: input.lon,
     lat: input.lat,
     reasonCode: input.reasonCode ?? null,
+    fromNode: route?.fromNode ?? undefined,
+    edges: route?.edges,
     execute: false,
   })
   return order
@@ -170,7 +183,14 @@ export async function ackFromTablet(orderId: number, unitId: string, operatorId:
   if (!o || o.unitId !== unitId) throw Errors.notFound('Perintah')
   if (o.status !== 'sent') throw Errors.conflict('Perintah ini sudah diterima atau dibatalkan.')
   const at = await siteNow()
-  const target = (o.target ?? {}) as { nodeId?: string; lon?: number; lat?: number; reasonCode?: string }
+  const target = (o.target ?? {}) as {
+    nodeId?: string
+    lon?: number
+    lat?: number
+    reasonCode?: string
+    routeId?: string
+  }
+  const route = target.routeId ? await findRoute(target.routeId) : null
   await publishOps({ type: 'order_acked', ts: at.toISOString(), actor: operatorId, unitId, orderId })
   if (o.kind === 'standby' || o.kind === 'resume') {
     await publishOps({
@@ -193,6 +213,8 @@ export async function ackFromTablet(orderId: number, unitId: string, operatorId:
     lon: target.lon,
     lat: target.lat,
     reasonCode: target.reasonCode ?? null,
+    fromNode: route?.fromNode ?? undefined,
+    edges: route?.edges,
     execute: true,
   })
   return { id: orderId, status: 'acknowledged' }

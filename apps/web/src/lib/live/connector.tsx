@@ -2,6 +2,7 @@
 
 import { fmtNumber } from '@fms/domain'
 import type { UiEvent, UnitLive } from '@fms/shared'
+import { useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
 import { useLive, useUnits } from './store'
 
@@ -11,6 +12,7 @@ type ServerEvent =
 
 /** Tersambung ke `/api/stream` (SSE) dan menyalurkan event ke store. Reconnect dengan backoff. */
 export function LiveConnector() {
+  const qc = useQueryClient()
   useEffect(() => {
     let es: EventSource | null = null
     let retry = 0
@@ -106,6 +108,11 @@ export function LiveConnector() {
         case 'suggestion':
           window.dispatchEvent(new CustomEvent('fms:dispatch', { detail: ev }))
           return
+        case 'site_changed': {
+          const keys = { geofence: ['geofences'], route: ['routes'], rules: ['settings'] }
+          void qc.invalidateQueries({ queryKey: keys[ev.data.kind] })
+          return
+        }
         default:
           return
       }
@@ -150,6 +157,6 @@ export function LiveConnector() {
       if (timer) clearTimeout(timer)
       es?.close()
     }
-  }, [])
+  }, [qc])
   return null
 }

@@ -1,10 +1,5 @@
 import 'server-only'
-import { loadGeofences } from '@fms/db'
 import { db } from '../../db'
-
-export async function geofences() {
-  return loadGeofences(db())
-}
 
 export type FleetRow = {
   id: string

@@ -1,0 +1,72 @@
+import 'server-only'
+import { db } from '../../db'
+import { Errors } from '../../http'
+import { publishOps, publishUi } from '../../ops'
+import { siteNow } from '../units/units.controller'
+import * as repo from './geofences.repository'
+import { type CreateGeofenceInput, ID_PREFIX, type UpdateGeofenceInput } from './geofences.schema'
+
+const INVALID =
+  'Bentuk geofence tidak valid (garisnya saling silang). Geser titik sampai tidak ada yang menyilang.'
+
+/** Beri tahu worker (muat ulang tanpa restart) dan semua layar (ambil ulang geofence). */
+async function announce(id: string, actor: string) {
+  await publishOps({ type: 'geofence_changed', ts: (await siteNow()).toISOString(), actor, geofenceId: id })
+  await publishUi({ type: 'site_changed', data: { kind: 'geofence', id } })
+}
+
+function checkFields(g: { type?: string; loaderUnitId?: string | null }) {
+  if (g.type && g.type !== 'loading' && g.loaderUnitId)
+    throw Errors.badRequest('Excavator terkait hanya untuk area muat. Kosongkan excavator atau ganti tipe.')
+}
+
+export async function create(input: CreateGeofenceInput, actor: string) {
+  checkFields(input)
+  const id = await db().begin(async (tx) => {
+    if (!(await repo.isValidPolygon(tx, input.geometry))) throw Errors.badRequest(INVALID)
+    const id = await repo.nextId(tx, ID_PREFIX[input.type])
+    await repo.insert(tx, id, input, { source: 'editor', shape: input.shape }, actor)
+    await repo.audit(tx, actor, 'geofence_create', id, { name: input.name, type: input.type })
+    return id
+  })
+  await announce(id, actor)
+  return { id }
+}
+
+export async function update(id: string, patch: UpdateGeofenceInput, actor: string) {
+  await db().begin(async (tx) => {
+    const cur = await repo.findOne(id)
+    if (!cur) throw Errors.notFound('Geofence')
+    const type = patch.type ?? cur.type
+    checkFields({ type, loaderUnitId: patch.loaderUnitId })
+    // ganti tipe dari area muat: excavator terkait ikut dilepas
+    if (type !== 'loading' && patch.loaderUnitId === undefined) patch = { ...patch, loaderUnitId: null }
+    if (patch.geometry && !(await repo.isValidPolygon(tx, patch.geometry))) throw Errors.badRequest(INVALID)
+    const props =
+      patch.geometry || patch.shape ? { ...cur.props, shape: patch.shape ?? { kind: 'polygon' } } : null
+    const { shape: _s, ...fields } = patch
+    await repo.update(tx, id, fields, props)
+    await repo.audit(tx, actor, 'geofence_update', id, { fields: Object.keys(patch) })
+  })
+  await announce(id, actor)
+  return { id }
+}
+
+export async function remove(id: string, actor: string) {
+  await db().begin(async (tx) => {
+    const cur = await repo.findOne(id)
+    if (!cur) throw Errors.notFound('Geofence')
+    if (cur.props.source !== 'editor')
+      throw Errors.conflict(
+        'Geofence bawaan peta site tidak bisa dihapus. Nonaktifkan saja kalau tidak dipakai.',
+      )
+    if (await repo.isReferenced(tx, id))
+      throw Errors.conflict(
+        'Geofence ini sudah punya riwayat ritase atau keluar-masuk unit. Nonaktifkan saja.',
+      )
+    await repo.remove(tx, id)
+    await repo.audit(tx, actor, 'geofence_delete', id, {})
+  })
+  await announce(id, actor)
+  return { id }
+}

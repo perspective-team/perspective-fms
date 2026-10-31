@@ -3,7 +3,7 @@
  * Murni tanpa IO: keluaran lewat `Sink` (telemetri mentah & event yang di dunia nyata diinput manusia).
  * Simulator TIDAK menghitung turunan (ritase, overspeed, status jam kerja). Lihat docs/07-simulator.md.
  */
-import { type Path, pointAt, shiftAt, type XY } from '@fms/domain'
+import { type EdgeRef, type Path, pointAt, shiftAt, type XY } from '@fms/domain'
 import type { OpsEvent, SimCommand, TelemetryV1, UnitStatus, WeatherCondition } from '@fms/shared'
 import type { EquipmentModel, FleetMaster, UnitMaster } from '@fms/shared/master'
 import { appendPoint, gradeSpeedKmh, splicePath, step, straightPath } from './movement'
@@ -1045,6 +1045,25 @@ export class SimEngine {
     ;(u as SimUnit & { onArrive?: string }).onArrive = onArrive
   }
 
+  /** Ikut rute dari editor: lewat jalan ke awal rute, jalani rute, sampai tujuan lalu standby. */
+  followRoute(u: SimUnit, edges: EdgeRef[], fromNode: string, toNode: string) {
+    const anchor = this.anchorNode(u)
+    const lead = anchor === fromNode ? [] : (this.world.graph.shortestEdges(anchor, fromNode) ?? [])
+    const next = this.world.graph.buildPath(
+      `${u.id}:route:${this.simTime}`,
+      [...lead, ...edges],
+      anchor,
+      toNode,
+    )
+    this.leaveQueues(u)
+    u.path = u.path ? this.continuePath(u, next) : next
+    u.stopAt = null
+    u.phase = 'travel'
+    u.ignition = true
+    u.waypoints = u.behavior === 'patrol' ? u.waypoints : [toNode]
+    ;(u as SimUnit & { onArrive?: string }).onArrive = 'standby'
+  }
+
   /** Perjalanan ke titik bebas: lewat jaringan jalan ke node terdekat, lalu lurus ke titik. */
   goToPoint(u: SimUnit, lon: number, lat: number, breakdownId: number | null) {
     const target = this.world.proj.toXY(lon, lat)
@@ -1569,8 +1588,21 @@ export class SimEngine {
         this.interrupt(u, 'standby', Number.POSITIVE_INFINITY)
         this.setOpStatus(u, 'standby', c.reasonCode ?? 'S06')
         return
-      case 'resume':
       case 'follow_route':
+        if (c.edges?.length && c.fromNode && c.nodeId) {
+          if (u.phase === 'standby') this.setOpStatus(u, 'operating', null)
+          this.followRoute(u, c.edges, c.fromNode, c.nodeId)
+          return
+        }
+        if (
+          ['standby', 'idle_stop', 'shift_start'].includes(u.phase) ||
+          (u.phase === 'parked' && u.behavior === 'truck')
+        ) {
+          this.setOpStatus(u, 'operating', null)
+          this.resumeWork(u)
+        }
+        return
+      case 'resume':
         if (
           ['standby', 'idle_stop', 'shift_start'].includes(u.phase) ||
           (u.phase === 'parked' && u.behavior === 'truck')

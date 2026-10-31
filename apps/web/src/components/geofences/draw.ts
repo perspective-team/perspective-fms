@@ -1,0 +1,95 @@
+/** Helper geometri editor geofence. Ring disimpan terbuka (tanpa titik penutup) selama diedit. */
+import { circle, distance, kinks, polygon } from '@turf/turf'
+
+export type LngLat = [number, number]
+
+export type Draft =
+  | { shape: 'polygon'; ring: LngLat[]; closed: boolean }
+  | { shape: 'circle'; center: LngLat; radiusM: number; closed: boolean }
+
+export const CIRCLE_STEPS = 48
+
+/** Bulatkan ke 7 desimal (~1 cm) supaya payload rapi dan cocok dengan ST_AsGeoJSON(geom, 7). */
+const r7 = (n: number) => Math.round(n * 1e7) / 1e7
+const round = (p: LngLat): LngLat => [r7(p[0]), r7(p[1])]
+
+export function circleRing(center: LngLat, radiusM: number): LngLat[] {
+  const c = circle(center, radiusM / 1000, { steps: CIRCLE_STEPS, units: 'kilometers' })
+  const ring = (c.geometry.coordinates[0] ?? []) as LngLat[]
+  return ring.slice(0, -1).map(round)
+}
+
+export function distanceM(a: LngLat, b: LngLat): number {
+  return distance(a, b, { units: 'kilometers' }) * 1000
+}
+
+/** Ring terbuka dari draft (lingkaran diubah jadi polygon). */
+export function openRing(d: Draft): LngLat[] {
+  return d.shape === 'circle' ? circleRing(d.center, d.radiusM) : d.ring
+}
+
+/** Polygon GeoJSON tertutup, siap dikirim ke API. null kalau titik kurang dari 3. */
+export function toPolygon(d: Draft): { type: 'Polygon'; coordinates: [LngLat[]] } | null {
+  const ring = openRing(d).map(round)
+  const first = ring[0]
+  if (ring.length < 3 || !first) return null
+  return { type: 'Polygon', coordinates: [[...ring, first]] }
+}
+
+/** Garis polygon saling silang? (ditolak server juga, ini supaya peringatan muncul lebih awal) */
+export function selfIntersects(d: Draft): boolean {
+  const p = toPolygon(d)
+  if (!p || d.shape === 'circle') return false
+  return kinks(polygon(p.coordinates)).features.length > 0
+}
+
+/** Titik tengah tiap sisi, untuk menyisipkan titik baru. */
+export function midpoints(ring: LngLat[]): { at: number; p: LngLat }[] {
+  return ring.map((a, i) => {
+    const b = ring[(i + 1) % ring.length] ?? a
+    return { at: i + 1, p: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] as LngLat }
+  })
+}
+
+export function insertAt(ring: LngLat[], at: number, p: LngLat): LngLat[] {
+  return [...ring.slice(0, at), p, ...ring.slice(at)]
+}
+
+export function removeAt(ring: LngLat[], i: number): LngLat[] {
+  return ring.length <= 3 ? ring : ring.filter((_, j) => j !== i)
+}
+
+/** Draft dari geofence tersimpan (lingkaran tetap lingkaran kalau dibuat sebagai lingkaran). */
+export function draftFromFeature(
+  geometry: { type: string; coordinates: unknown },
+  shape: { kind: string; center?: LngLat; radiusM?: number } | undefined,
+): Draft | null {
+  if (shape?.kind === 'circle' && shape.center && shape.radiusM)
+    return { shape: 'circle', center: shape.center, radiusM: shape.radiusM, closed: true }
+  const rings =
+    geometry.type === 'MultiPolygon'
+      ? ((geometry.coordinates as LngLat[][][])[0] ?? [])
+      : geometry.type === 'Polygon'
+        ? (geometry.coordinates as LngLat[][])
+        : []
+  const outer = rings[0]
+  if (!outer || outer.length < 4) return null
+  return { shape: 'polygon', ring: outer.slice(0, -1), closed: true }
+}
+
+/** Luas kira-kira (m2) untuk ringkasan di form. */
+export function areaM2(d: Draft): number {
+  if (d.shape === 'circle') return Math.PI * d.radiusM * d.radiusM
+  const ring = d.ring
+  if (ring.length < 3) return 0
+  const lat0 = ((ring[0]?.[1] ?? 0) * Math.PI) / 180
+  const kx = 111_320 * Math.cos(lat0)
+  const ky = 110_540
+  let s = 0
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i] ?? [0, 0]
+    const b = ring[(i + 1) % ring.length] ?? [0, 0]
+    s += a[0] * kx * (b[1] * ky) - b[0] * kx * (a[1] * ky)
+  }
+  return Math.abs(s / 2)
+}

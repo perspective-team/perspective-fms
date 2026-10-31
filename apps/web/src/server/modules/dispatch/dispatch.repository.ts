@@ -91,6 +91,7 @@ export async function insertOrder(o: {
   unitId: string
   kind: string
   fleetId: string | null
+  routeId?: string | null
   target: Record<string, unknown>
   note: string | null
   createdBy: string
@@ -101,8 +102,8 @@ export async function insertOrder(o: {
   // perintah lama untuk unit yang sama & belum diterima dibatalkan (perintah terakhir yang berlaku)
   await sql`UPDATE dispatch_order SET status = 'cancelled' WHERE unit_id = ${o.unitId} AND status = 'sent'`
   const [r] = await sql<OrderRow[]>`
-    INSERT INTO dispatch_order (unit_id, kind, fleet_id, target, note, status, created_by, created_at, suggestion_id)
-    VALUES (${o.unitId}, ${o.kind}, ${o.fleetId}, ${sql.json(o.target as never)}, ${o.note}, 'sent', ${o.createdBy}, ${o.at}, ${o.suggestionId})
+    INSERT INTO dispatch_order (unit_id, kind, fleet_id, route_id, target, note, status, created_by, created_at, suggestion_id)
+    VALUES (${o.unitId}, ${o.kind}, ${o.fleetId}, ${o.routeId ?? null}, ${sql.json(o.target as never)}, ${o.note}, 'sent', ${o.createdBy}, ${o.at}, ${o.suggestionId})
     RETURNING ${sql.unsafe(ORDER_COLS)}`
   if (!r) throw new Error('Perintah gagal disimpan')
   return toOrder(r)

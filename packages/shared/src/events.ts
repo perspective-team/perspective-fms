@@ -121,6 +121,9 @@ export const simCommandSchema = z.discriminatedUnion('cmd', [
     lon: z.number().optional(),
     lat: z.number().optional(),
     reasonCode: z.string().nullable().optional(),
+    /** follow_route: rute dari editor (asal = `fromNode`, tujuan = `nodeId`) */
+    fromNode: z.string().optional(),
+    edges: z.array(z.object({ edge: z.string(), dir: z.enum(['forward', 'reverse']) })).optional(),
     execute: z.boolean().default(false),
   }),
   z.object({ cmd: z.literal('run_scenario'), scenarioId: z.string() }),

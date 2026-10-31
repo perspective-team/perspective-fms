@@ -75,18 +75,3 @@ export async function geofencesDetail() {
   >`
     SELECT id, name, type, speed_limit_kmh, material_code, loader_unit_id, is_active, updated_at FROM geofence ORDER BY type, id`
 }
-
-export async function updateGeofence(
-  id: string,
-  patch: { isActive?: boolean; speedLimitKmh?: number | null; name?: string },
-) {
-  const sql = db()
-  const [r] = await sql<{ id: string }[]>`
-    UPDATE geofence SET
-      is_active = coalesce(${patch.isActive ?? null}, is_active),
-      speed_limit_kmh = CASE WHEN ${patch.speedLimitKmh === undefined} THEN speed_limit_kmh ELSE ${patch.speedLimitKmh ?? null} END,
-      name = coalesce(${patch.name ?? null}, name),
-      updated_at = now()
-    WHERE id = ${id} RETURNING id`
-  return r ?? null
-}

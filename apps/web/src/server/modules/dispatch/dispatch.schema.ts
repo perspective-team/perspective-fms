@@ -18,11 +18,16 @@ export const createOrderSchema = z
     lat: z.number().min(-0.65).max(-0.59).optional(),
     label: z.string().max(80).optional(),
     note: z.string().trim().max(300).optional(),
+    routeId: z
+      .string()
+      .regex(/^R-[A-Z0-9-]+$/)
+      .optional(),
   })
   .refine((o) => o.kind !== 'assign_fleet' || o.fleetId !== undefined, {
     message: 'Pilih fleet tujuan',
     path: ['fleetId'],
   })
+  .refine((o) => o.kind !== 'follow_route' || o.routeId, { message: 'Pilih rute', path: ['routeId'] })
   .refine((o) => o.kind !== 'go_to' || o.nodeId || (o.lon !== undefined && o.lat !== undefined), {
     message: 'Pilih titik tujuan',
     path: ['nodeId'],

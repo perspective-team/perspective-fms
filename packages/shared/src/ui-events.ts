@@ -124,5 +124,7 @@ export type UiEvent =
   | { type: 'order_updated'; data: Record<string, unknown> }
   | { type: 'suggestion'; data: Record<string, unknown> }
   | { type: 'breakdown_updated'; data: Record<string, unknown> }
+  /** Data site diubah dari editor/pengaturan: klien ambil ulang data terkait. */
+  | { type: 'site_changed'; data: { kind: 'geofence' | 'route' | 'rules'; id?: string } }
 
 export type UiEventType = UiEvent['type']

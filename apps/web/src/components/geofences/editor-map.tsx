@@ -1,0 +1,446 @@
+'use client'
+
+/**
+ * Peta editor geofence & rute. Gambar polygon/lingkaran dan geser titik pakai event MapLibre langsung
+ * (tanpa library draw). Draft & alat dibaca lewat ref supaya handler tidak perlu dipasang ulang.
+ */
+import 'maplibre-gl/dist/maplibre-gl.css'
+import type { Feature, FeatureCollection, LineString } from 'geojson'
+import type { GeoJSONSource, MapLayerMouseEvent, MapMouseEvent, Map as MlMap } from 'maplibre-gl'
+import { useEffect, useRef, useState } from 'react'
+import { buildStyle, type SiteMetaLite } from '@/components/map/style'
+import { readThemeColors } from '@/lib/theme-colors'
+import { type Draft, distanceM, insertAt, type LngLat, midpoints, openRing, removeAt } from './draw'
+
+export type Tool = 'select' | 'polygon' | 'circle' | 'edit' | 'route'
+
+const KEEP = new Set([
+  'background',
+  'basemap',
+  'bench-crest',
+  'dump-crest',
+  'road-casing',
+  'road-fill',
+  'road-name',
+  'km-post',
+  'place-label',
+])
+
+const EMPTY: FeatureCollection = { type: 'FeatureCollection', features: [] }
+
+type Props = {
+  meta: SiteMetaLite
+  geofences: FeatureCollection | null
+  selectedId: string | null
+  draft: Draft | null
+  tool: Tool
+  onSelect: (id: string | null) => void
+  onDraftChange: (d: Draft | null) => void
+  /** rute: garis hasil + node terpilih (asal, waypoint, tujuan) */
+  route?: LineString | null
+  routeNodes?: string[]
+  onNodeClick?: (nodeId: string) => void
+  /** ganti nilai untuk zoom ke fitur tertentu */
+  focus?: { bbox: [number, number, number, number]; key: string } | null
+  className?: string
+}
+
+function pt(p: LngLat, props: Record<string, unknown>): Feature {
+  return { type: 'Feature', geometry: { type: 'Point', coordinates: p }, properties: props }
+}
+
+/** Fitur draft: isi + garis + titik sudut (+ titik tengah sisi saat edit). */
+function draftFeatures(d: Draft | null, tool: Tool, cursor: LngLat | null): FeatureCollection {
+  if (!d) return EMPTY
+  const ring = openRing(d)
+  const out: Feature[] = []
+  const first = ring[0]
+  if (d.closed && ring.length >= 3 && first) {
+    out.push({
+      type: 'Feature',
+      geometry: { type: 'Polygon', coordinates: [[...ring, first]] },
+      properties: { role: 'fill' },
+    })
+  } else if (ring.length > 0) {
+    const line = cursor && !d.closed ? [...ring, cursor] : ring
+    if (line.length >= 2)
+      out.push({
+        type: 'Feature',
+        geometry: { type: 'LineString', coordinates: line },
+        properties: { role: 'line' },
+      })
+  }
+  if (d.shape === 'circle') {
+    out.push(pt(d.center, { role: 'center' }))
+    const edge = ring[0]
+    if (edge && (tool === 'edit' || !d.closed)) out.push(pt(edge, { role: 'radius' }))
+  } else {
+    ring.forEach((p, i) => {
+      out.push(pt(p, { role: 'vertex', i, first: i === 0 }))
+    })
+    if (tool === 'edit' && d.closed)
+      for (const m of midpoints(ring)) out.push(pt(m.p, { role: 'mid', at: m.at }))
+  }
+  return { type: 'FeatureCollection', features: out }
+}
+
+export function EditorMap(props: Props) {
+  const { meta, geofences, selectedId, draft, tool, route, routeNodes, focus, className } = props
+  const ref = useRef<HTMLDivElement>(null)
+  const map = useRef<MlMap | null>(null)
+  const [ready, setReady] = useState(false)
+  // ref ke nilai terbaru, dibaca handler peta
+  const live = useRef(props)
+  live.current = props
+  const cursor = useRef<LngLat | null>(null)
+  const drag = useRef<{ role: 'vertex' | 'center' | 'radius'; i: number } | null>(null)
+
+  const redrawDraft = () => {
+    const m = map.current
+    if (!m) return
+    const p = live.current
+    ;(m.getSource('draft') as GeoJSONSource | undefined)?.setData(
+      draftFeatures(p.draft, p.tool, cursor.current),
+    )
+  }
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: peta dibuat sekali per halaman, handler baca ref
+  useEffect(() => {
+    if (!ref.current) return
+    let disposed = false
+    void import('maplibre-gl').then(({ Map: Ctor, NavigationControl }) => {
+      if (disposed || !ref.current) return
+      const c = readThemeColors()
+      const style = buildStyle(meta, c, 'dark', false)
+      style.layers = style.layers.filter((l) => KEEP.has(l.id))
+      style.sources.geofences = { type: 'geojson', data: EMPTY, promoteId: 'id' }
+      style.sources.draft = { type: 'geojson', data: EMPTY }
+      style.sources.nodes = { type: 'geojson', data: '/map/road-nodes.geojson', promoteId: 'id' }
+      style.sources.route = { type: 'geojson', data: EMPTY }
+      const typeColor = [
+        'match',
+        ['get', 'type'],
+        'loading',
+        c['gf-loading'],
+        'dumping',
+        c['gf-dumping'],
+        'restricted',
+        c['st-breakdown'],
+        'speed_zone',
+        c.accent,
+        'checkpoint',
+        c['ink-2'],
+        c['ink-3'],
+      ] as unknown as string
+      style.layers.push(
+        {
+          id: 'ed-gf-fill',
+          type: 'fill',
+          source: 'geofences',
+          paint: {
+            'fill-color': typeColor,
+            'fill-opacity': [
+              'case',
+              ['boolean', ['feature-state', 'selected'], false],
+              0.32,
+              ['get', 'isActive'],
+              0.1,
+              0.03,
+            ],
+          },
+        },
+        {
+          id: 'ed-gf-line',
+          type: 'line',
+          source: 'geofences',
+          paint: {
+            'line-color': typeColor,
+            'line-width': ['case', ['boolean', ['feature-state', 'selected'], false], 2.5, 1.2],
+            'line-opacity': ['case', ['get', 'isActive'], 0.9, 0.4],
+            'line-dasharray': ['case', ['get', 'isActive'], ['literal', [1, 0]], ['literal', [2, 2]]],
+          },
+        },
+        {
+          id: 'ed-route-casing',
+          type: 'line',
+          source: 'route',
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: { 'line-color': c.bg, 'line-width': 9, 'line-opacity': 0.7 },
+        },
+        {
+          id: 'ed-route',
+          type: 'line',
+          source: 'route',
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: { 'line-color': c.accent, 'line-width': 5 },
+        },
+        {
+          id: 'ed-nodes',
+          type: 'circle',
+          source: 'nodes',
+          layout: { visibility: 'none' },
+          paint: {
+            'circle-radius': ['case', ['boolean', ['feature-state', 'picked'], false], 8, 5],
+            'circle-color': [
+              'case',
+              ['boolean', ['feature-state', 'picked'], false],
+              c.accent,
+              c['surface-3'],
+            ],
+            'circle-stroke-color': c.ink,
+            'circle-stroke-width': 1.5,
+          },
+        },
+        {
+          id: 'ed-nodes-label',
+          type: 'symbol',
+          source: 'nodes',
+          layout: {
+            visibility: 'none',
+            'text-field': ['get', 'name'],
+            'text-font': ['Noto Sans Medium'],
+            'text-size': 11,
+            'text-offset': [0, 1.2],
+            'text-anchor': 'top',
+            'text-optional': true,
+          },
+          paint: { 'text-color': c.ink, 'text-halo-color': c.bg, 'text-halo-width': 1.5 },
+        },
+        {
+          id: 'ed-draft-fill',
+          type: 'fill',
+          source: 'draft',
+          filter: ['==', ['get', 'role'], 'fill'],
+          paint: { 'fill-color': c.accent, 'fill-opacity': 0.18 },
+        },
+        {
+          id: 'ed-draft-line',
+          type: 'line',
+          source: 'draft',
+          filter: ['in', ['get', 'role'], ['literal', ['fill', 'line']]],
+          paint: { 'line-color': c.accent, 'line-width': 2 },
+        },
+        {
+          id: 'ed-draft-mid',
+          type: 'circle',
+          source: 'draft',
+          filter: ['==', ['get', 'role'], 'mid'],
+          paint: {
+            'circle-radius': 4,
+            'circle-color': c.accent,
+            'circle-opacity': 0.5,
+            'circle-stroke-color': c.bg,
+            'circle-stroke-width': 1,
+          },
+        },
+        {
+          id: 'ed-draft-handle',
+          type: 'circle',
+          source: 'draft',
+          filter: ['in', ['get', 'role'], ['literal', ['vertex', 'center', 'radius']]],
+          paint: {
+            'circle-radius': ['case', ['boolean', ['get', 'first'], false], 7, 5.5],
+            'circle-color': ['match', ['get', 'role'], 'center', c.ink, c.bg],
+            'circle-stroke-color': c.accent,
+            'circle-stroke-width': 2,
+          },
+        },
+      )
+      const m = new Ctor({
+        container: ref.current,
+        style,
+        attributionControl: false,
+        bounds: meta.bounds as [number, number, number, number],
+        fitBoundsOptions: { padding: 24 },
+        doubleClickZoom: false,
+        maxZoom: meta.view.max_zoom,
+      })
+      m.addControl(new NavigationControl({ showCompass: false }), 'bottom-right')
+      map.current = m
+
+      const at = (e: MapMouseEvent): LngLat => [e.lngLat.lng, e.lngLat.lat]
+      const setDraft = (d: Draft | null) => live.current.onDraftChange(d)
+
+      m.on('click', (e: MapMouseEvent) => {
+        const p = live.current
+        if (p.tool === 'polygon') {
+          const d = p.draft?.shape === 'polygon' && !p.draft.closed ? p.draft : null
+          const ring = d?.ring ?? []
+          const first = ring[0]
+          // klik titik pertama = tutup polygon
+          if (first && ring.length >= 3) {
+            const a = m.project(first)
+            if (Math.hypot(a.x - e.point.x, a.y - e.point.y) < 10) {
+              setDraft({ shape: 'polygon', ring, closed: true })
+              return
+            }
+          }
+          setDraft({ shape: 'polygon', ring: [...ring, at(e)], closed: false })
+          return
+        }
+        if (p.tool === 'circle') {
+          const d = p.draft?.shape === 'circle' && !p.draft.closed ? p.draft : null
+          if (!d) setDraft({ shape: 'circle', center: at(e), radiusM: 30, closed: false })
+          else setDraft({ ...d, radiusM: Math.max(10, distanceM(d.center, at(e))), closed: true })
+          return
+        }
+        if (p.tool === 'select') {
+          const hit = m.queryRenderedFeatures(e.point, { layers: ['ed-gf-fill'] })
+          // geofence terkecil di bawah kursor (zona kecil di dalam zona besar tetap bisa dipilih)
+          const id = hit.length ? String(hit[hit.length - 1]?.properties?.id ?? '') : ''
+          p.onSelect(id || null)
+        }
+      })
+
+      m.on('dblclick', () => {
+        const d = live.current.draft
+        if (live.current.tool === 'polygon' && d?.shape === 'polygon' && !d.closed && d.ring.length >= 3)
+          setDraft({ ...d, closed: true })
+      })
+
+      m.on('mousemove', (e: MapMouseEvent) => {
+        const p = live.current
+        const d = p.draft
+        if (drag.current && d) {
+          const g = drag.current
+          if (d.shape === 'polygon' && g.role === 'vertex') {
+            const ring = d.ring.slice()
+            ring[g.i] = at(e)
+            setDraft({ ...d, ring })
+          } else if (d.shape === 'circle' && g.role === 'center') {
+            setDraft({ ...d, center: at(e) })
+          } else if (d.shape === 'circle' && g.role === 'radius') {
+            setDraft({ ...d, radiusM: Math.max(10, distanceM(d.center, at(e))) })
+          }
+          return
+        }
+        if ((p.tool === 'polygon' || p.tool === 'circle') && d && !d.closed) {
+          if (d.shape === 'circle') setDraft({ ...d, radiusM: Math.max(10, distanceM(d.center, at(e))) })
+          else {
+            cursor.current = at(e)
+            redrawDraft()
+          }
+        }
+      })
+
+      m.on('mousedown', 'ed-draft-handle', (e: MapLayerMouseEvent) => {
+        if (live.current.tool !== 'edit') return
+        const f = e.features?.[0]
+        if (!f) return
+        e.preventDefault()
+        drag.current = { role: f.properties.role, i: Number(f.properties.i ?? 0) }
+        m.dragPan.disable()
+      })
+      m.on('mouseup', () => {
+        if (!drag.current) return
+        drag.current = null
+        m.dragPan.enable()
+      })
+      m.on('click', 'ed-draft-mid', (e: MapLayerMouseEvent) => {
+        const d = live.current.draft
+        const f = e.features?.[0]
+        if (live.current.tool !== 'edit' || d?.shape !== 'polygon' || !f) return
+        setDraft({ ...d, ring: insertAt(d.ring, Number(f.properties.at), at(e)) })
+      })
+      m.on('contextmenu', 'ed-draft-handle', (e: MapLayerMouseEvent) => {
+        const d = live.current.draft
+        const f = e.features?.[0]
+        if (live.current.tool !== 'edit' || d?.shape !== 'polygon' || f?.properties.role !== 'vertex') return
+        e.preventDefault()
+        setDraft({ ...d, ring: removeAt(d.ring, Number(f.properties.i)) })
+      })
+      m.on('click', 'ed-nodes', (e: MapLayerMouseEvent) => {
+        const id = e.features?.[0]?.properties?.id
+        if (live.current.tool === 'route' && id) live.current.onNodeClick?.(String(id))
+      })
+
+      // kursor sesuai alat
+      for (const layer of ['ed-draft-handle', 'ed-draft-mid', 'ed-nodes']) {
+        m.on('mouseenter', layer, () => {
+          m.getCanvas().style.cursor = 'pointer'
+        })
+        m.on('mouseleave', layer, () => {
+          m.getCanvas().style.cursor = ''
+        })
+      }
+
+      m.on('load', () => setReady(true))
+    })
+    return () => {
+      disposed = true
+      map.current?.remove()
+      map.current = null
+    }
+  }, [])
+
+  // geofence
+  useEffect(() => {
+    if (ready && geofences)
+      (map.current?.getSource('geofences') as GeoJSONSource | undefined)?.setData(geofences)
+  }, [ready, geofences])
+
+  // sorot yang dipilih
+  const prevSel = useRef<string | null>(null)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: pasang ulang sorotan setelah data geofence diganti
+  useEffect(() => {
+    const m = map.current
+    if (!ready || !m) return
+    if (prevSel.current) m.setFeatureState({ source: 'geofences', id: prevSel.current }, { selected: false })
+    if (selectedId) m.setFeatureState({ source: 'geofences', id: selectedId }, { selected: true })
+    prevSel.current = selectedId
+  }, [ready, selectedId, geofences])
+
+  // draft
+  // biome-ignore lint/correctness/useExhaustiveDependencies: redrawDraft baca ref
+  useEffect(() => {
+    if (!draft || draft.closed) cursor.current = null
+    if (ready) redrawDraft()
+  }, [ready, draft, tool])
+
+  // kursor & layer node sesuai alat
+  useEffect(() => {
+    const m = map.current
+    if (!ready || !m) return
+    m.getCanvas().style.cursor = tool === 'polygon' || tool === 'circle' ? 'crosshair' : ''
+    const vis = tool === 'route' ? 'visible' : 'none'
+    m.setLayoutProperty('ed-nodes', 'visibility', vis)
+    m.setLayoutProperty('ed-nodes-label', 'visibility', vis)
+    m.setLayoutProperty('ed-gf-fill', 'visibility', tool === 'route' ? 'none' : 'visible')
+    m.setLayoutProperty('ed-gf-line', 'visibility', tool === 'route' ? 'none' : 'visible')
+  }, [ready, tool])
+
+  // rute
+  useEffect(() => {
+    const m = map.current
+    if (!ready || !m) return
+    ;(m.getSource('route') as GeoJSONSource | undefined)?.setData(
+      route ? { type: 'Feature', geometry: route, properties: {} } : EMPTY,
+    )
+  }, [ready, route])
+
+  const prevNodes = useRef<string[]>([])
+  useEffect(() => {
+    const m = map.current
+    if (!ready || !m) return
+    for (const id of prevNodes.current) m.setFeatureState({ source: 'nodes', id }, { picked: false })
+    for (const id of routeNodes ?? []) m.setFeatureState({ source: 'nodes', id }, { picked: true })
+    prevNodes.current = routeNodes ?? []
+  }, [ready, routeNodes])
+
+  // zoom ke fitur
+  useEffect(() => {
+    if (ready && focus) map.current?.fitBounds(focus.bbox, { padding: 80, maxZoom: 16.5, duration: 600 })
+  }, [ready, focus])
+
+  // MapLibre memasang position: relative di kontainernya, jadi posisi diatur di pembungkus
+  return (
+    <div className={className}>
+      <div
+        ref={ref}
+        className="h-full w-full"
+        role="application"
+        aria-label="Peta editor geofence dan rute"
+      />
+    </div>
+  )
+}

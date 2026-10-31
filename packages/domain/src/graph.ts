@@ -162,6 +162,30 @@ export class RoadGraph {
     return refs ? this.buildPath(id, refs, from, to) : null
   }
 
+  /** Rute lewat node berurutan (asal, waypoint, ..., tujuan). null kalau ada kaki yang tidak terhubung. */
+  routeVia(stops: string[], id = stops.join('>')): Path | null {
+    const from = stops[0]
+    const to = stops[stops.length - 1]
+    if (!from || !to || stops.length < 2) return null
+    const refs: EdgeRef[] = []
+    for (let i = 1; i < stops.length; i++) {
+      const leg = this.shortestEdges(stops[i - 1] as string, stops[i] as string)
+      if (!leg) return null
+      refs.push(...leg)
+    }
+    return this.buildPath(id, refs, from, to)
+  }
+
+  /** Urutan node yang dilewati daftar edge berarah, mulai dari `from`. */
+  nodeSequence(refs: EdgeRef[], from: string): string[] {
+    const out = [from]
+    for (const r of refs) {
+      const e = this.edges.get(r.edge)
+      if (e) out.push(r.dir === 'forward' ? e.to_node : e.from_node)
+    }
+    return out
+  }
+
   /** Node terdekat ke titik XY. */
   nearestNode(p: XY, filter?: (n: NodeInput) => boolean): { id: string; distanceM: number } | null {
     let best: { id: string; distanceM: number } | null = null

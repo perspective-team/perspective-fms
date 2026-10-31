@@ -1,0 +1,516 @@
+'use client'
+
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { bbox } from '@turf/turf'
+import type { Feature, Geometry } from 'geojson'
+import { Circle, Hexagon, MousePointer2, Plus, Search } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { toast } from 'sonner'
+import { EmptyState, ErrorState, LoadingRows, Skeleton } from '@/components/states/states'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Switch } from '@/components/ui/switch'
+import { ApiError, api } from '@/lib/api'
+import { useFleets, useGeofences, useSiteMeta, useUnitsMaster } from '@/lib/queries'
+import { cn } from '@/lib/utils'
+import { type Draft, draftFromFeature, toPolygon } from './draw'
+import { EditorMap, type Tool } from './editor-map'
+import { GeofenceForm, type GfForm } from './geofence-form'
+import { GF_TYPE_DOT, GF_TYPE_LABEL, GF_TYPES, type GfProps } from './labels'
+import { RouteList, RoutePanel, useRouteEditor } from './route-panel'
+
+type Tab = 'geofence' | 'route'
+type Mode = { kind: 'idle' } | { kind: 'new' } | { kind: 'edit'; id: string; shape: boolean }
+
+const EMPTY_FORM: GfForm = {
+  name: '',
+  type: 'restricted',
+  speedLimitKmh: '',
+  materialCode: '',
+  loaderUnitId: '',
+  isActive: true,
+}
+
+function formFrom(p: GfProps): GfForm {
+  return {
+    name: p.name,
+    type: p.type,
+    speedLimitKmh: p.speedLimitKmh == null ? '' : String(p.speedLimitKmh),
+    materialCode: p.materialCode ?? '',
+    loaderUnitId: p.loaderUnitId ?? '',
+    isActive: p.isActive,
+  }
+}
+
+function errMsg(e: unknown, fallback: string) {
+  return e instanceof ApiError ? e.message : fallback
+}
+
+export function EditorView() {
+  const qc = useQueryClient()
+  const meta = useSiteMeta()
+  const gfq = useGeofences()
+  const fleets = useFleets()
+  const units = useUnitsMaster()
+  const [tab, setTab] = useState<Tab>('geofence')
+  const [tool, setTool] = useState<Tool>('select')
+  const [mode, setMode] = useState<Mode>({ kind: 'idle' })
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [draft, setDraft] = useState<Draft | null>(null)
+  const [form, setForm] = useState<GfForm>(EMPTY_FORM)
+  const [query, setQuery] = useState('')
+  const [focus, setFocus] = useState<{ bbox: [number, number, number, number]; key: string } | null>(null)
+  const route = useRouteEditor()
+
+  const features = useMemo(() => (gfq.data?.features ?? []) as Feature<Geometry, GfProps>[], [gfq.data])
+  const selected = features.find((f) => f.properties.id === selectedId) ?? null
+  const materials = useMemo(() => {
+    const m = new Map<string, string>()
+    for (const f of fleets.data ?? []) m.set(f.materialCode, f.materialName)
+    return [...m].map(([code, name]) => ({ code, name }))
+  }, [fleets.data])
+  const loaders = useMemo(
+    () => (units.data ?? []).filter((u) => u.cls === 'excavator').map((u) => u.id),
+    [units.data],
+  )
+
+  const zoomTo = useCallback((f: Feature) => {
+    const b = bbox(f) as [number, number, number, number]
+    setFocus({ bbox: b, key: `${f.properties?.id}-${Date.now()}` })
+  }, [])
+
+  const reset = useCallback(() => {
+    setMode({ kind: 'idle' })
+    setDraft(null)
+    setTool('select')
+  }, [])
+
+  const select = useCallback(
+    (id: string | null, zoom = false) => {
+      setSelectedId(id)
+      setDraft(null)
+      setTool('select')
+      const f = features.find((x) => x.properties.id === id)
+      if (!f) {
+        setMode({ kind: 'idle' })
+        return
+      }
+      setMode({ kind: 'edit', id: f.properties.id, shape: false })
+      setForm(formFrom(f.properties))
+      if (zoom) zoomTo(f)
+    },
+    [features, zoomTo],
+  )
+
+  const startNew = (shape: 'polygon' | 'circle') => {
+    setSelectedId(null)
+    setDraft(null)
+    setForm(EMPTY_FORM)
+    setMode({ kind: 'new' })
+    setTool(shape)
+  }
+
+  // bentuk baru selesai digambar: pindah ke alat edit supaya titik bisa langsung dirapikan
+  useEffect(() => {
+    if (draft?.closed && (tool === 'polygon' || tool === 'circle')) setTool('edit')
+  }, [draft, tool])
+
+  // keyboard: Esc batal gambar/edit, Enter tutup polygon
+  useEffect(() => {
+    if (tab !== 'geofence') return
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement
+      if (t.closest('input, select, textarea')) return
+      if (e.key === 'Escape' && mode.kind !== 'idle') {
+        if (mode.kind === 'new') reset()
+        else select(null)
+      }
+      if (e.key === 'Enter' && draft?.shape === 'polygon' && !draft.closed && draft.ring.length >= 3)
+        setDraft({ ...draft, closed: true })
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [tab, mode, draft, reset, select])
+
+  const invalidate = () => qc.invalidateQueries({ queryKey: ['geofences'] })
+
+  const save = useMutation({
+    mutationFn: async () => {
+      const body: Record<string, unknown> = {
+        name: form.name.trim(),
+        type: form.type,
+        speedLimitKmh: form.speedLimitKmh ? Number(form.speedLimitKmh) : null,
+        materialCode: form.type === 'loading' || form.type === 'dumping' ? form.materialCode || null : null,
+        loaderUnitId: form.type === 'loading' ? form.loaderUnitId || null : null,
+        isActive: form.isActive,
+      }
+      if (draft) {
+        body.geometry = toPolygon(draft)
+        body.shape =
+          draft.shape === 'circle'
+            ? { kind: 'circle', center: draft.center, radiusM: Math.round(draft.radiusM) }
+            : { kind: 'polygon' }
+      }
+      if (mode.kind === 'new')
+        return api<{ id: string }>('/api/site/geofences', { method: 'POST', json: body })
+      if (mode.kind === 'edit')
+        return api<{ id: string }>(`/api/site/geofences/${mode.id}`, { method: 'PATCH', json: body })
+      throw new Error('Tidak ada yang disimpan')
+    },
+    onSuccess: async (r) => {
+      toast.success(`${r.id} disimpan, langsung dipakai worker`)
+      await invalidate()
+      setSelectedId(r.id)
+      setDraft(null)
+      setTool('select')
+      setMode({ kind: 'edit', id: r.id, shape: false })
+    },
+    onError: (e) => toast.error(errMsg(e, 'Gagal menyimpan geofence')),
+  })
+
+  const toggle = useMutation({
+    mutationFn: (v: { id: string; isActive: boolean }) =>
+      api(`/api/site/geofences/${v.id}`, { method: 'PATCH', json: { isActive: v.isActive } }),
+    onSuccess: (_r, v) => {
+      toast.success(`${v.id} ${v.isActive ? 'diaktifkan' : 'dinonaktifkan'}`)
+      void invalidate()
+      if (selectedId === v.id) setForm((f) => ({ ...f, isActive: v.isActive }))
+    },
+    onError: (e) => toast.error(errMsg(e, 'Gagal mengubah status geofence')),
+  })
+
+  const remove = useMutation({
+    mutationFn: (id: string) => api(`/api/site/geofences/${id}`, { method: 'DELETE' }),
+    onSuccess: (_r, id) => {
+      toast.success(`${id} dihapus`)
+      void invalidate()
+      select(null)
+    },
+    onError: (e) => toast.error(errMsg(e, 'Gagal menghapus geofence')),
+  })
+
+  const groups = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    const list = q
+      ? features.filter(
+          (f) => f.properties.name.toLowerCase().includes(q) || f.properties.id.toLowerCase().includes(q),
+        )
+      : features
+    return GF_TYPES.map((t) => ({ type: t, items: list.filter((f) => f.properties.type === t) })).filter(
+      (g) => g.items.length > 0,
+    )
+  }, [features, query])
+
+  const switchTab = (t: Tab) => {
+    setTab(t)
+    reset()
+    setSelectedId(null)
+    setTool(t === 'route' ? 'route' : 'select')
+  }
+
+  const editingShape = mode.kind === 'edit' && mode.shape
+
+  return (
+    <div className="absolute inset-0 grid grid-cols-[300px_minmax(0,1fr)_340px] grid-rows-[auto_minmax(0,1fr)] bg-bg">
+      {/* bar atas */}
+      <div className="col-span-3 flex flex-wrap items-center gap-4 border-b border-line px-4 py-3">
+        <div>
+          <h1 className="text-title font-semibold text-ink">Rute & Geofence</h1>
+          <p className="text-dense text-ink-2">
+            Perubahan langsung dipakai worker untuk ritase, overspeed, dan zona.
+          </p>
+        </div>
+        <div role="tablist" aria-label="Jenis editor" className="ml-auto flex gap-1">
+          {(
+            [
+              ['geofence', 'Geofence'],
+              ['route', 'Rute'],
+            ] as const
+          ).map(([k, label]) => (
+            <button
+              key={k}
+              type="button"
+              role="tab"
+              aria-selected={tab === k}
+              onClick={() => switchTab(k)}
+              className={cn(
+                'h-8 rounded-control border px-3 text-dense',
+                tab === k
+                  ? 'border-accent/60 bg-surface-3 text-ink'
+                  : 'border-line text-ink-2 hover:bg-surface-2',
+              )}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* kiri */}
+      <aside className="flex min-h-0 flex-col border-r border-line bg-surface-1">
+        {tab === 'geofence' ? (
+          <>
+            <div className="flex flex-col gap-2 border-b border-line-subtle p-3">
+              <div className="flex gap-2">
+                <Button size="sm" className="flex-1" onClick={() => startNew('polygon')}>
+                  <Plus />
+                  Polygon
+                </Button>
+                <Button size="sm" variant="secondary" className="flex-1" onClick={() => startNew('circle')}>
+                  <Plus />
+                  Lingkaran
+                </Button>
+              </div>
+              <div className="relative">
+                <Search
+                  className="pointer-events-none absolute top-2.5 left-2.5 size-4 text-ink-3"
+                  aria-hidden
+                />
+                <Input
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Cari nama atau ID"
+                  aria-label="Cari geofence"
+                  className="h-9 pl-8"
+                />
+              </div>
+            </div>
+            <div className="min-h-0 flex-1 overflow-y-auto">
+              {gfq.isPending ? (
+                <div className="p-3">
+                  <LoadingRows rows={8} />
+                </div>
+              ) : gfq.isError ? (
+                <div className="p-3">
+                  <ErrorState message={gfq.error.message} onRetry={() => gfq.refetch()} />
+                </div>
+              ) : groups.length === 0 ? (
+                <div className="p-3">
+                  <EmptyState
+                    title={query ? 'Tidak ada yang cocok' : 'Belum ada geofence'}
+                    description={query ? 'Coba kata lain.' : 'Gambar geofence baru dengan tombol di atas.'}
+                  />
+                </div>
+              ) : (
+                groups.map((g) => (
+                  <section key={g.type} aria-label={GF_TYPE_LABEL[g.type]}>
+                    <h2 className="sticky top-0 z-10 flex items-center gap-2 bg-surface-1 px-3 pt-3 pb-1 text-label font-medium text-ink-3">
+                      <span className={cn('size-2 rounded-full', GF_TYPE_DOT[g.type])} aria-hidden />
+                      {GF_TYPE_LABEL[g.type]}
+                      <span className="tabular-nums">{g.items.length}</span>
+                    </h2>
+                    <ul>
+                      {g.items.map((f) => {
+                        const p = f.properties
+                        return (
+                          <li
+                            key={p.id}
+                            className={cn(
+                              'flex items-center gap-2 px-3 py-1.5',
+                              selectedId === p.id ? 'bg-surface-3' : 'hover:bg-surface-2',
+                            )}
+                          >
+                            <button
+                              type="button"
+                              onClick={() => select(p.id, true)}
+                              className="min-w-0 flex-1 text-left"
+                              aria-current={selectedId === p.id}
+                            >
+                              <span
+                                className={cn(
+                                  'block truncate text-dense',
+                                  p.isActive ? 'text-ink' : 'text-ink-3',
+                                )}
+                              >
+                                {p.name}
+                              </span>
+                              <span className="block truncate text-label text-ink-3">
+                                {p.id}
+                                {p.speedLimitKmh ? `, ${p.speedLimitKmh} km/jam` : ''}
+                                {p.isActive ? '' : ', nonaktif'}
+                              </span>
+                            </button>
+                            <Switch
+                              size="sm"
+                              checked={p.isActive}
+                              disabled={toggle.isPending}
+                              onCheckedChange={(v) => toggle.mutate({ id: p.id, isActive: v })}
+                              aria-label={`${p.isActive ? 'Nonaktifkan' : 'Aktifkan'} ${p.name}`}
+                            />
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  </section>
+                ))
+              )}
+            </div>
+          </>
+        ) : (
+          <RouteList editor={route} />
+        )}
+      </aside>
+
+      {/* peta */}
+      <div className="relative min-h-0">
+        {meta.data ? (
+          <EditorMap
+            meta={meta.data}
+            geofences={gfq.data ?? null}
+            selectedId={selectedId}
+            draft={tab === 'geofence' ? draft : null}
+            tool={tool}
+            onSelect={(id) => select(id)}
+            onDraftChange={setDraft}
+            route={tab === 'route' ? route.line : null}
+            routeNodes={tab === 'route' ? route.nodes : []}
+            onNodeClick={route.onNodeClick}
+            focus={focus}
+            className="absolute inset-0"
+          />
+        ) : meta.isError ? (
+          <div className="p-4">
+            <ErrorState message={meta.error.message} />
+          </div>
+        ) : (
+          <Skeleton className="absolute inset-0 rounded-none" />
+        )}
+        {tab === 'geofence' ? (
+          <div className="absolute top-3 left-3 flex items-center gap-1 rounded-control border border-line bg-surface-1/95 p-1 shadow-sm">
+            <ToolButton
+              active={tool === 'select'}
+              label="Pilih"
+              onClick={() => mode.kind !== 'new' && setTool('select')}
+            >
+              <MousePointer2 />
+            </ToolButton>
+            <ToolButton
+              active={tool === 'polygon'}
+              label="Gambar polygon"
+              onClick={() => startNew('polygon')}
+            >
+              <Hexagon />
+            </ToolButton>
+            <ToolButton
+              active={tool === 'circle'}
+              label="Gambar lingkaran"
+              onClick={() => startNew('circle')}
+            >
+              <Circle />
+            </ToolButton>
+          </div>
+        ) : null}
+        <MapHint tab={tab} tool={tool} draft={draft} routeHint={route.hint} />
+      </div>
+
+      {/* kanan */}
+      <aside className="min-h-0 border-l border-line bg-surface-1">
+        {tab === 'route' ? (
+          <RoutePanel editor={route} />
+        ) : mode.kind === 'idle' ? (
+          <div className="p-4">
+            <EmptyState
+              title="Pilih geofence"
+              description="Klik geofence di daftar atau di peta untuk mengubah, atau gambar yang baru."
+            />
+          </div>
+        ) : mode.kind === 'new' && !draft?.closed ? (
+          <div className="p-4">
+            <EmptyState
+              title={tool === 'circle' ? 'Gambar lingkaran' : 'Gambar polygon'}
+              description={
+                tool === 'circle'
+                  ? 'Klik titik pusat, lalu klik lagi untuk menentukan jari-jari.'
+                  : 'Klik di peta untuk menambah titik. Klik titik pertama atau tekan Enter untuk menutup. Esc untuk batal.'
+              }
+            />
+          </div>
+        ) : (
+          <GeofenceForm
+            isNew={mode.kind === 'new'}
+            id={mode.kind === 'edit' ? mode.id : null}
+            canDelete={mode.kind === 'edit' && selected?.properties.source === 'editor'}
+            form={form}
+            onChange={setForm}
+            draft={draft}
+            editingShape={editingShape}
+            onEditShape={() => {
+              if (!selected || mode.kind !== 'edit') return
+              setDraft(draftFromFeature(selected.geometry as never, selected.properties.shape))
+              setMode({ ...mode, shape: true })
+              setTool('edit')
+            }}
+            onSave={() => save.mutate()}
+            onCancel={() => (mode.kind === 'new' ? reset() : select(mode.kind === 'edit' ? mode.id : null))}
+            onDelete={() => {
+              if (
+                mode.kind === 'edit' &&
+                window.confirm(`Hapus ${mode.id}? Tindakan ini tidak bisa dibatalkan.`)
+              )
+                remove.mutate(mode.id)
+            }}
+            saving={save.isPending}
+            materials={materials}
+            loaders={loaders}
+          />
+        )}
+      </aside>
+    </div>
+  )
+}
+
+function ToolButton({
+  active,
+  label,
+  onClick,
+  children,
+}: {
+  active: boolean
+  label: string
+  onClick: () => void
+  children: React.ReactNode
+}) {
+  return (
+    <Button
+      type="button"
+      size="icon-sm"
+      variant="ghost"
+      aria-label={label}
+      aria-pressed={active}
+      title={label}
+      onClick={onClick}
+      className={cn(active && 'bg-surface-3 text-ink')}
+    >
+      {children}
+    </Button>
+  )
+}
+
+function MapHint({
+  tab,
+  tool,
+  draft,
+  routeHint,
+}: {
+  tab: Tab
+  tool: Tool
+  draft: Draft | null
+  routeHint: string | null
+}) {
+  let text: string | null = null
+  if (tab === 'route') text = routeHint
+  else if (tool === 'polygon')
+    text =
+      draft?.shape === 'polygon' && draft.ring.length >= 3
+        ? 'Klik titik pertama atau tekan Enter untuk menutup polygon'
+        : 'Klik di peta untuk menambah titik'
+  else if (tool === 'circle')
+    text = draft && !draft.closed ? 'Klik lagi untuk menentukan jari-jari' : 'Klik titik pusat lingkaran'
+  else if (tool === 'edit') text = 'Geser titik untuk mengubah bentuk, lalu Simpan'
+  if (!text) return null
+  return (
+    <div className="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 rounded-control border border-line bg-surface-1/95 px-3 py-1.5 text-dense text-ink shadow-sm">
+      {text}
+    </div>
+  )
+}

@@ -63,4 +63,21 @@ describe('RoadGraph', () => {
     const b = pointAt(p, 100, 6)
     expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeCloseTo(6, 3)
   })
+
+  it('routeVia: lewat waypoint, urutan node nyambung, tidak lebih pendek dari rute langsung', () => {
+    const direct = g.route('ROM', 'WS')
+    const via = g.routeVia(['ROM', 'J2', 'WS'])
+    expect(direct).not.toBeNull()
+    expect(via).not.toBeNull()
+    expect(via?.lengthM ?? 0).toBeGreaterThanOrEqual((direct?.lengthM ?? 0) - 1)
+    const seq = g.nodeSequence(via?.edges ?? [], 'ROM')
+    expect(seq[0]).toBe('ROM')
+    expect(seq).toContain('J2')
+    expect(seq[seq.length - 1]).toBe('WS')
+  })
+
+  it('routeVia: node tidak dikenal atau kurang dari 2 titik = null', () => {
+    expect(g.routeVia(['ROM'])).toBeNull()
+    expect(g.routeVia(['ROM', 'TIDAK_ADA'])).toBeNull()
+  })
 })

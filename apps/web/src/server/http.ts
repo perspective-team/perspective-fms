@@ -1,7 +1,10 @@
 import 'server-only'
 import { NextResponse } from 'next/server'
-import { ZodError, type z } from 'zod'
+import { ZodError, z } from 'zod'
 import { logger } from './logger'
+
+// pesan validasi bawaan Zod dalam Bahasa Indonesia
+z.config(z.locales.id())
 
 /** Error bisnis dengan kode & HTTP status. Pesan Bahasa Indonesia, ada saran tindakan. */
 export class AppError extends Error {

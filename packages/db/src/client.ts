@@ -1,6 +1,8 @@
-import postgres, { type Sql } from 'postgres'
+import postgres, { type Sql, type TransactionSql } from 'postgres'
 
 export type Db = Sql<Record<string, unknown>>
+/** Koneksi di dalam `sql.begin(...)`. */
+export type DbTx = TransactionSql<Record<string, unknown>>
 
 /** OID tipe Postgres yang di-parse jadi number. Angka produksi/BBM aman di rentang double. */
 const NUMERIC_OID = 1700
