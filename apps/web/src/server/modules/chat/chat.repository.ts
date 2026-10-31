@@ -45,7 +45,7 @@ export async function listConversations(): Promise<ConversationDto[]> {
     FROM conversation c
     LEFT JOIN LATERAL (SELECT body, sender_kind FROM message WHERE conversation_id = c.id
                        ORDER BY created_at DESC, id DESC LIMIT 1) lm ON true
-    ORDER BY c.kind DESC, c.last_message_at DESC NULLS LAST, c.id`
+    ORDER BY (c.kind = 'broadcast') DESC, c.last_message_at DESC NULLS LAST, c.id`
   return rows.map((r) => ({ ...r, lastMessageAt: r.lastMessageAt?.toISOString() ?? null }))
 }
 
@@ -94,7 +94,11 @@ export async function insertMessage(
 }
 
 /** Tandai pesan dari sisi lawan sudah dibaca. */
-export async function markRead(conversationId: string, fromKind: 'operator' | 'dispatcher', at: Date): Promise<number[]> {
+export async function markRead(
+  conversationId: string,
+  fromKind: 'operator' | 'dispatcher',
+  at: Date,
+): Promise<number[]> {
   const rows = await db()<{ id: number }[]>`
     UPDATE message SET read_at = ${at}
     WHERE conversation_id = ${conversationId} AND sender_kind = ${fromKind} AND read_at IS NULL

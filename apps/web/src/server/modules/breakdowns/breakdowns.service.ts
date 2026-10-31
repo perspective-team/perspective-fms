@@ -1,0 +1,162 @@
+import 'server-only'
+import { insertBreakdown } from '@fms/db'
+import { KEYS, type UnitLive } from '@fms/shared'
+import { db } from '../../db'
+import { Errors } from '../../http'
+import { publishOps, publishUi, sendSim } from '../../ops'
+import { redis } from '../../redis'
+import { updateAlertStatus } from '../alerts/alerts.repository'
+import { siteNow } from '../units/units.controller'
+import {
+  alertIdForBreakdown,
+  type BreakdownDto,
+  categories,
+  categoryExists,
+  getBreakdown,
+  listBoard,
+  openBreakdownForUnit,
+  setStatus,
+} from './breakdowns.repository'
+import type { CreateBreakdownInput, UpdateBreakdownInput } from './breakdowns.schema'
+
+/** Posisi & label lokasi terakhir unit dari snapshot live (worker sudah menghitung labelnya). */
+export async function livePosition(
+  unitId: string,
+): Promise<{ lon: number; lat: number; loc: string | null } | null> {
+  const raw = await redis().get(KEYS.liveUnit(unitId))
+  if (!raw) return null
+  const u = JSON.parse(raw) as UnitLive
+  return { lon: u.lon, lat: u.lat, loc: u.loc ?? null }
+}
+
+export async function board() {
+  const now = await siteNow()
+  const [items, cats] = await Promise.all([listBoard(new Date(now.getTime() - 24 * 3_600_000)), categories()])
+  return { items, categories: cats, now: now.toISOString() }
+}
+
+/** Dispatcher melapor breakdown atas nama unit (mis. ditelepon operator). */
+export async function create(
+  input: CreateBreakdownInput,
+  actor: string,
+  source: 'dispatcher' | 'tablet' = 'dispatcher',
+  operatorId: string | null = null,
+) {
+  if (!(await categoryExists(input.categoryCode)))
+    throw Errors.badRequest('Kategori breakdown tidak dikenal.')
+  if (await openBreakdownForUnit(input.unitId)) {
+    throw Errors.conflict(
+      `${input.unitId} masih punya breakdown yang belum selesai. Perbarui laporan yang ada.`,
+    )
+  }
+  const pos = await livePosition(input.unitId)
+  const at = await siteNow()
+  const id = await insertBreakdown(db(), {
+    unitId: input.unitId,
+    operatorId,
+    categoryCode: input.categoryCode,
+    description: input.note ?? null,
+    source,
+    locationLabel: pos?.loc ?? null,
+    lon: pos?.lon ?? null,
+    lat: pos?.lat ?? null,
+    reportedAt: at,
+  })
+  // worker membuat alert & mengubah status unit; simulator membuat unit berhenti
+  await publishOps({
+    type: 'breakdown_reported',
+    ts: at.toISOString(),
+    actor,
+    unitId: input.unitId,
+    breakdownId: id,
+    categoryCode: input.categoryCode,
+    note: input.note ?? null,
+    lon: pos?.lon ?? null,
+    lat: pos?.lat ?? null,
+  })
+  await sendSim({ cmd: 'breakdown', unitId: input.unitId, categoryCode: input.categoryCode })
+  return (await getBreakdown(id)) as BreakdownDto
+}
+
+const STAGE_ORDER: BreakdownDto['status'][] = [
+  'reported',
+  'acknowledged',
+  'mechanic_dispatched',
+  'in_repair',
+  'resolved',
+]
+
+export async function update(id: number, input: UpdateBreakdownInput, actor: string) {
+  const b = await getBreakdown(id)
+  if (!b) throw Errors.notFound('Breakdown')
+  if (b.status === 'resolved') throw Errors.conflict('Breakdown ini sudah selesai.')
+  const at = await siteNow()
+  const next: BreakdownDto['status'] =
+    input.action === 'acknowledge'
+      ? 'acknowledged'
+      : input.action === 'dispatch'
+        ? 'mechanic_dispatched'
+        : input.action === 'start_repair'
+          ? 'in_repair'
+          : 'resolved'
+  if (STAGE_ORDER.indexOf(next) < STAGE_ORDER.indexOf(b.status)) {
+    throw Errors.conflict('Tahap ini sudah lewat. Muat ulang papan untuk melihat status terbaru.')
+  }
+
+  if (next === 'resolved') {
+    // worker menutup breakdown + alert dan mengembalikan status unit; simulator unit jalan lagi
+    await publishOps({
+      type: 'breakdown_updated',
+      ts: at.toISOString(),
+      actor,
+      unitId: b.unitId,
+      breakdownId: id,
+      status: 'resolved',
+    })
+    await sendSim({ cmd: 'repair', unitId: b.unitId })
+    if (b.assignedTo && /^LV-\d{2}$/.test(b.assignedTo)) {
+      await sendSim({ cmd: 'go_to', unitId: b.assignedTo, nodeId: 'WS', onArrive: 'standby' })
+    }
+  } else {
+    await setStatus(id, next, at, {
+      assignedTo: input.action === 'dispatch' ? input.assignee : undefined,
+      acknowledgedBy: actor,
+    })
+    if (input.action === 'dispatch' && /^LV-\d{2}$/.test(input.assignee) && b.lon != null && b.lat != null) {
+      await sendSim({
+        cmd: 'go_to',
+        unitId: input.assignee,
+        lon: b.lon,
+        lat: b.lat,
+        breakdownId: id,
+        onArrive: 'standby',
+      })
+    }
+    await publishUi({ type: 'breakdown_updated', data: { id, unitId: b.unitId, status: next } }, b.unitId)
+    // alert breakdown ikut maju: diterima / ditangani
+    const alertId = await alertIdForBreakdown(id)
+    if (alertId) {
+      const note = input.action === 'dispatch' ? `Mekanik ${input.assignee} ditugaskan` : null
+      const updated = await updateAlertStatus(
+        alertId,
+        input.action === 'acknowledge' ? 'acknowledged' : 'in_progress',
+        input.action === 'acknowledge' ? 'acknowledged' : 'assigned',
+        actor,
+        at,
+        note,
+      )
+      if (updated) await publishUi({ type: 'alert_updated', data: updated })
+    }
+  }
+  return { id, status: next }
+}
+
+/** Saran otomatis penugasan mekanik: LV mekanik terdekat (dipakai papan & SCN-01). */
+export async function mechanicSuggestion(id: number) {
+  const b = await getBreakdown(id)
+  if (!b || b.lon == null || b.lat == null) return null
+  const lv = await livePosition('LV-02')
+  if (!lv) return { assignee: 'LV-02', distanceM: null }
+  const d = Math.hypot((lv.lon - b.lon) * 111_320, (lv.lat - b.lat) * 110_574)
+  return { assignee: 'LV-02', distanceM: Math.round(d) }
+}

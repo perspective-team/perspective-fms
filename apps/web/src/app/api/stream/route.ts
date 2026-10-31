@@ -26,8 +26,9 @@ export async function GET(req: Request) {
       send(JSON.stringify({ type: 'snapshot', data: { units: snap.units, kpi: snap.kpi } }))
       if (snap.clock) send(JSON.stringify(snap.clock))
     }
-    return hub.subscribe((ev: UiEvent, raw) => {
-      if (filterForRole(ev, user.role)) send(raw)
+    return hub.subscribe((ev: UiEvent, raw, unitId) => {
+      // control room cukup kanal umum; kanal per unit untuk tablet
+      if (unitId === null && filterForRole(ev, user.role)) send(raw)
     })
   })
 }

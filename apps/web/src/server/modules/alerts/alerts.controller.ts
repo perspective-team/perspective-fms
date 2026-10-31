@@ -22,6 +22,7 @@ export async function actionController(req: Request, rawId: string, kind: string
     const { Errors } = await import('../../http')
     throw Errors.notFound('Aksi alert')
   }
-  const body = req.headers.get('content-length') === '0' ? {} : await parseJson(req, alertActionSchema).catch(() => ({}))
+  const body =
+    req.headers.get('content-length') === '0' ? {} : await parseJson(req, alertActionSchema).catch(() => ({}))
   return ok(await service.act(id, kind as 'ack', body, user.userId, user.role))
 }

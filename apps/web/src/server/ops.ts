@@ -3,10 +3,10 @@ import {
   CHANNELS,
   type OpsEvent,
   opsEventSchema,
+  type SimCommand,
   STREAM_DATA_FIELD,
   STREAM_MAXLEN,
   STREAMS,
-  type SimCommand,
   simCommandSchema,
   type UiEvent,
 } from '@fms/shared'
@@ -15,7 +15,15 @@ import { redis } from './redis'
 /** Kirim event operasional ke worker (stream `evt:ops`). Divalidasi dulu supaya worker tidak menerima sampah. */
 export async function publishOps(ev: OpsEvent): Promise<void> {
   const parsed = opsEventSchema.parse(ev)
-  await redis().xadd(STREAMS.ops, 'MAXLEN', '~', STREAM_MAXLEN.ops, '*', STREAM_DATA_FIELD, JSON.stringify(parsed))
+  await redis().xadd(
+    STREAMS.ops,
+    'MAXLEN',
+    '~',
+    STREAM_MAXLEN.ops,
+    '*',
+    STREAM_DATA_FIELD,
+    JSON.stringify(parsed),
+  )
 }
 
 /** Perintah ke simulator (`cmd:sim`). Di produksi tanpa simulator, perintah ini tidak berdampak. */

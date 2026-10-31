@@ -116,3 +116,9 @@ export async function categories() {
   return db()<{ code: string; name: string; icon: string | null }[]>`
     SELECT code, name, icon FROM breakdown_category ORDER BY code`
 }
+
+export async function alertIdForBreakdown(id: number): Promise<number | null> {
+  const [r] = await db()<{ id: number }[]>`
+    SELECT id FROM alert WHERE ref_table = 'breakdown' AND ref_id = ${id} ORDER BY created_at DESC LIMIT 1`
+  return r?.id ?? null
+}

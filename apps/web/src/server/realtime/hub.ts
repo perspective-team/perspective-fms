@@ -3,7 +3,8 @@ import { CHANNELS, type UiEvent } from '@fms/shared'
 import { createRedis, type Redis } from '@fms/shared/redis'
 import { logger } from '../logger'
 
-type Listener = (ev: UiEvent, raw: string) => void
+/** `unitId` terisi kalau event datang dari kanal khusus unit `ui:unit:{id}`. */
+type Listener = (ev: UiEvent, raw: string, unitId: string | null) => void
 
 /**
  * Satu subscriber Redis `ui:events` per proses web, disebar ke semua koneksi SSE.
@@ -17,7 +18,8 @@ class Hub {
     if (this.sub) return
     const sub = createRedis('web-sub')
     sub.subscribe(CHANNELS.uiEvents).catch((err) => logger.error({ err }, 'gagal subscribe ui:events'))
-    sub.on('message', (_ch, raw) => {
+    sub.psubscribe(CHANNELS.uiUnit('*')).catch((err) => logger.error({ err }, 'gagal subscribe ui:unit:*'))
+    const dispatch = (raw: string, unitId: string | null) => {
       let ev: UiEvent
       try {
         ev = JSON.parse(raw) as UiEvent
@@ -26,12 +28,14 @@ class Hub {
       }
       for (const l of this.listeners) {
         try {
-          l(ev, raw)
+          l(ev, raw, unitId)
         } catch (err) {
           logger.warn({ err }, 'listener SSE gagal')
         }
       }
-    })
+    }
+    sub.on('message', (_ch, raw) => dispatch(raw, null))
+    sub.on('pmessage', (_pattern, ch, raw) => dispatch(raw, ch.slice(CHANNELS.uiUnit('').length)))
     sub.on('error', (err) => logger.warn({ err: err.message }, 'subscriber redis error'))
     this.sub = sub
   }

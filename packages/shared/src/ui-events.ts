@@ -17,6 +17,10 @@ export type UnitLite = {
   fl: string | null
   /** label lokasi manusiawi, contoh "HR-01 KM 3,2" */
   loc?: string
+  /** batas speed di posisi sekarang (km/jam) */
+  lim?: number | null
+  /** sedang overspeed (event) */
+  ovs?: boolean
 }
 
 export type ClockEvent = { simTime: string; speed: number; paused: boolean }

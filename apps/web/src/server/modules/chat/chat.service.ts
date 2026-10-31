@@ -10,8 +10,8 @@ import {
   insertMessage,
   listConversations,
   listMessages,
-  markRead,
   type MessageDto,
+  markRead,
 } from './chat.repository'
 import type { BroadcastInput, SendMessageInput } from './chat.schema'
 
@@ -34,7 +34,8 @@ export async function messages(conversationId: string) {
 
 /** Dispatcher kirim pesan ke satu unit. */
 export async function sendFromDispatcher(conversationId: string, input: SendMessageInput, userId: string) {
-  if (!conversationId.startsWith('unit:')) throw Errors.badRequest('Untuk semua unit atau satu fleet, pakai Broadcast.')
+  if (!conversationId.startsWith('unit:'))
+    throw Errors.badRequest('Untuk semua unit atau satu fleet, pakai Broadcast.')
   if (!(await conversationExists(conversationId))) throw Errors.notFound('Percakapan')
   const unitId = conversationId.slice(5)
   const m = await insertMessage(db(), {

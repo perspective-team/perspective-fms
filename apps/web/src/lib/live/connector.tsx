@@ -83,6 +83,24 @@ export function LiveConnector() {
             })
           }
           return
+        case 'message': {
+          const d = ev.data as Record<string, unknown>
+          window.dispatchEvent(new CustomEvent('fms:message', { detail: d }))
+          if (d.kind !== 'read' && d.senderKind === 'operator') {
+            s.pushFeed({
+              id: `msg-${d.id}`,
+              ts: String(d.createdAt),
+              kind: 'message',
+              unitId: (d.senderUnitId as string) ?? null,
+              title: `Pesan dari ${d.senderUnitId}`,
+              detail: String(d.body),
+            })
+          }
+          return
+        }
+        case 'breakdown_updated':
+          window.dispatchEvent(new CustomEvent('fms:breakdown', { detail: ev.data }))
+          return
         default:
           return
       }

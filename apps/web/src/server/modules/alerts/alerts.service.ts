@@ -40,9 +40,13 @@ export async function act(id: number, kind: Act, input: AlertAction, userId: str
   if ((kind === 'ack' || kind === 'assign') && ['resolved', 'dismissed'].includes(existing.status)) {
     throw Errors.conflict('Alert ini sudah selesai. Buka alert lain atau tambahkan catatan saja.')
   }
-  if (kind === 'note' && !input.note) throw Errors.badRequest('Catatan masih kosong. Tulis catatan lalu kirim lagi.')
+  if (kind === 'note' && !input.note)
+    throw Errors.badRequest('Catatan masih kosong. Tulis catatan lalu kirim lagi.')
   if (kind === 'assign' && !input.assignee) throw Errors.badRequest('Pilih tim atau unit yang ditugaskan.')
-  const note = kind === 'assign' ? `Ditugaskan ke ${input.assignee}${input.note ? `: ${input.note}` : ''}` : (input.note ?? null)
+  const note =
+    kind === 'assign'
+      ? `Ditugaskan ke ${input.assignee}${input.note ? `: ${input.note}` : ''}`
+      : (input.note ?? null)
   const updated = await updateAlertStatus(id, NEXT[kind], ACTION_LABEL[kind], userId, await siteNow(), note)
   if (!updated) throw Errors.notFound('Alert')
   const ev: UiEvent = { type: 'alert_updated', data: updated }

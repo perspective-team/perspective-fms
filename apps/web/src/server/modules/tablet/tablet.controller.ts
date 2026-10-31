@@ -1,0 +1,61 @@
+import 'server-only'
+import { ok, parseJson } from '../../http'
+import { sendMessageSchema } from '../chat/chat.schema'
+import {
+  loginSchema,
+  p2hSchema,
+  statusSchema,
+  tabletBreakdownSchema,
+  tabletUnitIdSchema,
+} from './tablet.schema'
+import * as service from './tablet.service'
+
+export async function unitsController() {
+  return ok(await service.units())
+}
+
+export async function rosterController(req: Request) {
+  const unitId = tabletUnitIdSchema.parse(new URL(req.url).searchParams.get('unit'))
+  return ok(await service.rosterFor(unitId))
+}
+
+export async function loginController(req: Request) {
+  const b = await parseJson(req, loginSchema)
+  return ok(await service.login(b.unitId, b.operatorId, b.pin))
+}
+
+export async function logoutController() {
+  return ok(await service.logout())
+}
+
+export async function stateController() {
+  return ok(await service.state(await service.requireTablet()))
+}
+
+export async function p2hController(req: Request) {
+  const t = await service.requireTablet()
+  const b = await parseJson(req, p2hSchema)
+  return ok(await service.p2h(t, b.items, b.note))
+}
+
+export async function statusController(req: Request) {
+  const t = await service.requireTablet()
+  const b = await parseJson(req, statusSchema)
+  return ok(await service.setStatus(t, b.status, b.reasonCode))
+}
+
+export async function breakdownController(req: Request) {
+  const t = await service.requireTablet()
+  const b = await parseJson(req, tabletBreakdownSchema)
+  return ok(await service.reportBreakdown(t, b.categoryCode, b.note), 201)
+}
+
+export async function messageController(req: Request) {
+  const t = await service.requireTablet()
+  const b = await parseJson(req, sendMessageSchema)
+  return ok(await service.sendMessage(t, b.body, b.quickCode ?? null), 201)
+}
+
+export async function readController() {
+  return ok(await service.readMessages(await service.requireTablet()))
+}

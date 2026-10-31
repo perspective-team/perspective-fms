@@ -56,7 +56,9 @@ export async function getAlert(id: number): Promise<AlertDetail | null> {
   >`SELECT ${sql.unsafe(ALERT_COLUMNS)}, ref_table, ref_id, payload, acknowledged_at, acknowledged_by, resolved_at, resolved_by
     FROM alert WHERE id = ${id}`
   if (!row) return null
-  const activity = await sql<{ id: number; ts: Date; actor: string | null; action: string; note: string | null }[]>`
+  const activity = await sql<
+    { id: number; ts: Date; actor: string | null; action: string; note: string | null }[]
+  >`
     SELECT id, ts, actor, action, note FROM alert_activity WHERE alert_id = ${id} ORDER BY ts, id`
   return {
     ...toAlertLite(row),

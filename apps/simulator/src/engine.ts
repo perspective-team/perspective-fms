@@ -6,7 +6,7 @@
 import { type Path, pointAt, shiftAt, type XY } from '@fms/domain'
 import type { OpsEvent, SimCommand, TelemetryV1, UnitStatus, WeatherCondition } from '@fms/shared'
 import type { EquipmentModel, FleetMaster, UnitMaster } from '@fms/shared/master'
-import { gradeSpeedKmh, splicePath, step, straightPath } from './movement'
+import { appendPoint, gradeSpeedKmh, splicePath, step, straightPath } from './movement'
 import { Rng } from './rng'
 import type { World } from './world'
 
@@ -1039,10 +1039,46 @@ export class SimEngine {
     ;(u as SimUnit & { onArrive?: string }).onArrive = onArrive
   }
 
+  /** Perjalanan ke titik bebas: lewat jaringan jalan ke node terdekat, lalu lurus ke titik. */
+  goToPoint(u: SimUnit, lon: number, lat: number, breakdownId: number | null) {
+    const target = this.world.proj.toXY(lon, lat)
+    const near = this.world.graph.nearestNode(target)?.id ?? u.homeNode
+    const from = this.anchorNode(u)
+    const base =
+      from === near
+        ? straightPath(`${u.id}:pt`, u.pos, this.world.nodePt(near))
+        : this.world.routePath(from, near)
+    const next = appendPoint(`${u.id}:to:${Math.round(lon * 1e5)}:${Math.round(lat * 1e5)}`, base, target)
+    this.leaveQueues(u)
+    u.path = u.path && from !== near ? this.continuePath(u, next) : next
+    if (!u.path || u.path === next) u.d = 0
+    u.stopAt = null
+    u.phase = 'travel'
+    u.ignition = true
+    const x = u as SimUnit & { onArrive?: string; breakdownTarget?: number | null }
+    x.onArrive = 'standby'
+    x.breakdownTarget = breakdownId
+  }
+
   private updateTravel(u: SimUnit, dt: number, leader: SimUnit | null) {
     if (this.move(u, dt, leader)) {
-      const onArrive = ((u as SimUnit & { onArrive?: string }).onArrive ?? 'standby') as 'standby' | 'resume'
-      this.arrive(u, onArrive)
+      const x = u as SimUnit & { onArrive?: string; breakdownTarget?: number | null }
+      if (x.breakdownTarget) {
+        // mekanik tiba di lokasi: lapor mulai perbaikan (di dunia nyata dari tablet/radio mekanik)
+        this.sink.ops({
+          type: 'breakdown_updated',
+          ts: new Date(this.simTime).toISOString(),
+          actor: 'sim_mechanic',
+          unitId:
+            [...this.units.values()].find(
+              (t) => t.phase === 'breakdown' && Math.hypot(t.pos.x - u.pos.x, t.pos.y - u.pos.y) < 80,
+            )?.id ?? u.id,
+          breakdownId: x.breakdownTarget,
+          status: 'in_repair',
+        })
+        x.breakdownTarget = null
+      }
+      this.arrive(u, (x.onArrive ?? 'standby') as 'standby' | 'resume')
     }
   }
 
@@ -1212,7 +1248,10 @@ export class SimEngine {
         return
       }
       case 'go_to':
-        if (unit)
+        if (!unit) return
+        if (c.lon !== undefined && c.lat !== undefined)
+          this.goToPoint(unit, c.lon, c.lat, c.breakdownId ?? null)
+        else if (c.nodeId)
           this.goTo(
             unit,
             c.nodeId,

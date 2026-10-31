@@ -73,6 +73,8 @@ type LiveUnit = {
   lastCycleId: number | null
   /** sejak kapan operator/dispatcher menyatakan unit bertugas (operating) */
   opSince: number
+  /** operator yang login di tablet (menimpa roster default) */
+  sessionOperatorId?: string | null
 }
 
 export type ProcessorState = {
@@ -167,10 +169,16 @@ export class Processor {
   }
 
   snapshot(): ProcessorState {
-    return { units: [...this.units.values()], interpreter: this.ctx.interpreter.snapshot(), seenOps: [...this.seenOps] }
+    return {
+      units: [...this.units.values()],
+      interpreter: this.ctx.interpreter.snapshot(),
+      seenOps: [...this.seenOps],
+    }
   }
 
   private operatorFor(id: string, ts: number): string | null {
+    const live = this.units.get(id)
+    if (live?.sessionOperatorId) return live.sessionOperatorId
     const info = this.ctx.units.get(id)
     if (!info) return null
     const crew = shiftAt(new Date(ts)).code === 'DS' ? 'A' : 'B'
@@ -535,7 +543,8 @@ export class Processor {
   /** Event ops idempoten: sumber yang mengirim ulang (restart simulator, retry) tidak menggandakan data. */
   private alreadySeen(e: OpsEvent): boolean {
     const unit = 'unitId' in e ? e.unitId : ''
-    const extra = e.type === 'status_set' ? `${e.status}:${e.reasonCode}` : e.type === 'breakdown_updated' ? e.status : ''
+    const extra =
+      e.type === 'status_set' ? `${e.status}:${e.reasonCode}` : e.type === 'breakdown_updated' ? e.status : ''
     const key = `${e.type}|${unit}|${e.ts}|${extra}`
     if (this.seenOps.has(key)) return true
     this.seenOps.add(key)
@@ -567,7 +576,24 @@ export class Processor {
         return this.onBreakdown(e, ts)
       case 'breakdown_updated': {
         const u = this.units.get(e.unitId)
-        if (e.status !== 'resolved' || !u) return
+        if (!u) return
+        if (e.status !== 'resolved') {
+          // tahap antara (mis. mekanik tiba: dalam perbaikan)
+          this.writer.enqueue('breakdown-stage', async (sql) => {
+            const id = e.breakdownId ?? (await latestOpenBreakdownId(sql, e.unitId))
+            if (!id) return
+            await sql`
+              UPDATE breakdown SET status = ${e.status},
+                     mechanic_arrived_at = CASE WHEN ${e.status} = 'in_repair' THEN coalesce(mechanic_arrived_at, ${new Date(ts)}) ELSE mechanic_arrived_at END,
+                     acknowledged_at = coalesce(acknowledged_at, ${new Date(ts)})
+              WHERE id = ${id} AND status <> 'resolved'`
+            this.publish(
+              { type: 'breakdown_updated', data: { id, unitId: e.unitId, status: e.status } },
+              e.unitId,
+            )
+          })
+          return
+        }
         this.writer.enqueue('breakdown-resolve', async (sql) => {
           const id = e.breakdownId ?? (await latestOpenBreakdownId(sql, e.unitId))
           if (!id) return
@@ -593,6 +619,11 @@ export class Processor {
       }
       case 'refuel_recorded':
         return this.onRefuel(e, ts)
+      case 'operator_session': {
+        const u = this.units.get(e.unitId)
+        if (u) u.sessionOperatorId = e.operatorId
+        return
+      }
       case 'weather_changed':
         this.writer.enqueue('weather', async (sql) => {
           await sql`UPDATE weather_log SET ended_at = ${new Date(ts)} WHERE ended_at IS NULL`
@@ -736,6 +767,8 @@ export class Processor {
         ld: u.loaded,
         fl: info?.fleetId ?? null,
         loc: this.locationLabel(u),
+        lim: u.limit,
+        ovs: u.ovs,
       })
     }
     return out

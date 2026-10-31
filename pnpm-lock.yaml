@@ -223,6 +223,9 @@ importers:
       '@tanstack/react-table':
         specifier: 9.3.1
         version: 9.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@turf/turf':
+        specifier: 7.4.0
+        version: 7.4.0
       bcryptjs:
         specifier: 3.0.3
         version: 3.0.3

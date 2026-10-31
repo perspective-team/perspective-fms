@@ -1,19 +1,18 @@
-import { Tablet } from 'lucide-react'
-import type { Metadata } from 'next'
-import { Wordmark } from '@/components/brand/logo'
-import { EmptyState } from '@/components/states/states'
+import type { Metadata, Viewport } from 'next'
+import { TabletApp } from '@/components/tablet/tablet-app'
 
-export const metadata: Metadata = { title: 'Tablet operator' }
+export const metadata: Metadata = {
+  title: 'Tablet operator',
+  manifest: '/manifest.webmanifest',
+}
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  maximumScale: 1,
+  userScalable: false,
+}
 
 export default function TabletPage() {
-  return (
-    <main className="flex min-h-dvh flex-col gap-8 p-8">
-      <Wordmark />
-      <EmptyState
-        icon={Tablet}
-        title="Tablet operator belum dipasang ke unit"
-        description="Layar navigasi, status, lapor breakdown, dan chat untuk operator akan tampil di sini."
-      />
-    </main>
-  )
+  return <TabletApp />
 }

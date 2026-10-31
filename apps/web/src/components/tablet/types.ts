@@ -1,0 +1,57 @@
+import type { UnitLive } from '@fms/shared'
+
+export type TabletMessage = {
+  id: number
+  conversationId: string
+  senderKind: 'dispatcher' | 'operator' | 'system'
+  senderName: string | null
+  senderUnitId: string | null
+  body: string
+  quickCode: string | null
+  createdAt: string
+  readAt: string | null
+}
+
+export type TabletBreakdown = {
+  id: number
+  categoryName: string
+  status: 'reported' | 'acknowledged' | 'mechanic_dispatched' | 'in_repair' | 'resolved'
+  locationLabel: string | null
+  reportedAt: string
+  assignedTo: string | null
+}
+
+export type TabletState = {
+  now: string
+  shift: { code: 'DS' | 'NS'; name: string; date: string; theme: 'light' | 'dark' }
+  unit: {
+    id: string
+    cls: string
+    brand: string
+    model: string
+    icon: string
+    fleetId: string | null
+    payload: Record<string, number> | null
+  } | null
+  operator: { id: string; name: string; crew: string } | null
+  fleet: {
+    id: string
+    name: string
+    loaderUnitId: string
+    materialCode: string
+    materialUnit: string
+    loadName: string | null
+    dumpName: string | null
+    haul: { type: 'LineString'; coordinates: [number, number][] } | null
+    ret: { type: 'LineString'; coordinates: [number, number][] } | null
+    calibration: { ritase_per_truck_per_shift?: number }
+  } | null
+  live: UnitLive | null
+  delayCodes: { code: string; category: string; name: string }[]
+  quickMessages: { code: string; text: string }[]
+  breakdownCategories: { code: string; name: string; icon: string }[]
+  messages: TabletMessage[]
+  broadcasts: TabletMessage[]
+  breakdown: TabletBreakdown | null
+  rules: { chatBlockOverKmh: number }
+}

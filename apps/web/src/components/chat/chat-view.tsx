@@ -1,0 +1,372 @@
+'use client'
+
+import { fmtDateShort, fmtTime } from '@fms/domain'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Check, CheckCheck, Megaphone, MessageSquare, Send } from 'lucide-react'
+import { useRouter, useSearchParams } from 'next/navigation'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { toast } from 'sonner'
+import { EmptyState, ErrorState, LoadingRows, Skeleton } from '@/components/states/states'
+import { Button } from '@/components/ui/button'
+import { ApiError, api } from '@/lib/api'
+import { siteNow, useUnits } from '@/lib/live/store'
+import { useFleets } from '@/lib/queries'
+import { cn } from '@/lib/utils'
+
+type Conversation = {
+  id: string
+  kind: 'unit' | 'broadcast'
+  unitId: string | null
+  fleetId: string | null
+  title: string
+  lastMessageAt: string | null
+  lastBody: string | null
+  lastSenderKind: string | null
+  unread: number
+}
+
+type Message = {
+  id: number
+  conversationId: string
+  senderKind: 'dispatcher' | 'operator' | 'system'
+  senderUserId: string | null
+  senderUnitId: string | null
+  senderName: string | null
+  body: string
+  quickCode: string | null
+  createdAt: string
+  readAt: string | null
+}
+
+type Quick = Record<string, { code: string; text: string }[]>
+
+const LOADERS = ['EX-01', 'EX-02', 'EX-03', 'EX-04', 'EX-05']
+
+function fillTemplate(text: string, vars: Record<string, string>) {
+  return text.replace(/\{(\w+)\}/g, (m, k: string) => vars[k] ?? m)
+}
+
+export function ChatView() {
+  const params = useSearchParams()
+  const router = useRouter()
+  const qc = useQueryClient()
+  const selected = params.get('c') ?? (params.get('unit') ? `unit:${params.get('unit')}` : null)
+  const [q, setQ] = useState('')
+
+  const convs = useQuery({
+    queryKey: ['conversations'],
+    queryFn: () => api<Conversation[]>('/api/conversations'),
+  })
+  const quick = useQuery({
+    queryKey: ['quick-messages'],
+    queryFn: () => api<Quick>('/api/master/quick-messages'),
+    staleTime: Number.POSITIVE_INFINITY,
+  })
+
+  // pesan baru / status dibaca dari SSE
+  useEffect(() => {
+    const on = (e: Event) => {
+      const d = (e as CustomEvent<Message & { kind?: string; ids?: number[]; readAt?: string }>).detail
+      void qc.invalidateQueries({ queryKey: ['conversations'] })
+      const conv = d.conversationId
+      if (d.kind === 'read') {
+        qc.setQueryData<Message[]>(['messages', conv], (old) =>
+          old?.map((m) => (d.ids?.includes(m.id) ? { ...m, readAt: d.readAt ?? m.readAt } : m)),
+        )
+      } else {
+        qc.setQueryData<Message[]>(['messages', conv], (old) =>
+          old && !old.some((m) => m.id === d.id) ? [...old, d] : old,
+        )
+      }
+    }
+    window.addEventListener('fms:message', on)
+    return () => window.removeEventListener('fms:message', on)
+  }, [qc])
+
+  const list = useMemo(() => {
+    const needle = q.trim().toUpperCase()
+    return (convs.data ?? []).filter(
+      (c) => !needle || c.title.toUpperCase().includes(needle) || c.id.toUpperCase().includes(needle),
+    )
+  }, [convs.data, q])
+
+  const open = (id: string) => router.replace(`/chat?c=${encodeURIComponent(id)}`, { scroll: false })
+
+  return (
+    <div className="grid h-[calc(100dvh-52px)] min-h-0 grid-cols-[320px_1fr]">
+      <aside aria-label="Percakapan" className="flex min-h-0 flex-col border-r border-line bg-surface-1">
+        <div className="flex flex-col gap-2 border-b border-line p-3">
+          <h1 className="text-title font-semibold text-ink">Komunikasi</h1>
+          <input
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Cari unit atau kanal"
+            aria-label="Cari percakapan"
+            className="h-8 rounded-control border border-line bg-surface-2 px-2.5 text-dense text-ink placeholder:text-ink-3"
+          />
+        </div>
+        {convs.isPending ? (
+          <div className="p-3">
+            <LoadingRows rows={8} />
+          </div>
+        ) : convs.isError ? (
+          <div className="p-3">
+            <ErrorState message={convs.error.message} onRetry={() => void convs.refetch()} />
+          </div>
+        ) : (
+          <ul className="min-h-0 flex-1 divide-y divide-line-subtle overflow-y-auto">
+            {list.map((c) => (
+              <li key={c.id}>
+                <button
+                  type="button"
+                  onClick={() => open(c.id)}
+                  aria-current={selected === c.id ? 'true' : undefined}
+                  className={cn(
+                    'grid w-full grid-cols-[20px_1fr_auto] items-start gap-2.5 px-3 py-2.5 text-left hover:bg-surface-2',
+                    selected === c.id && 'bg-surface-3',
+                  )}
+                >
+                  {c.kind === 'broadcast' ? (
+                    <Megaphone className="mt-0.5 size-4 text-accent-text" aria-hidden />
+                  ) : (
+                    <MessageSquare className="mt-0.5 size-4 text-ink-3" aria-hidden />
+                  )}
+                  <span className="flex min-w-0 flex-col">
+                    <span className="text-dense font-semibold text-ink">
+                      {c.kind === 'broadcast' ? `Broadcast ${c.title}` : c.title}
+                    </span>
+                    <span className="truncate text-label text-ink-2">{c.lastBody ?? 'Belum ada pesan'}</span>
+                  </span>
+                  <span className="flex flex-col items-end gap-1">
+                    {c.lastMessageAt ? (
+                      <time className="tabular text-label text-ink-3">{fmtTime(c.lastMessageAt)}</time>
+                    ) : null}
+                    {c.unread > 0 ? (
+                      <span className="tabular min-w-5 rounded-full bg-accent px-1.5 text-center text-label font-semibold text-accent-ink">
+                        {c.unread}
+                      </span>
+                    ) : null}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </aside>
+      {selected ? (
+        <Thread
+          key={selected}
+          id={selected}
+          quick={quick.data}
+          conv={convs.data?.find((c) => c.id === selected)}
+        />
+      ) : (
+        <div className="p-6">
+          <EmptyState
+            icon={MessageSquare}
+            title="Pilih percakapan"
+            description="Pilih unit untuk chat dua arah dengan operator, atau kanal broadcast untuk kirim info ke semua unit atau satu fleet."
+          />
+        </div>
+      )}
+    </div>
+  )
+}
+
+function Thread({
+  id,
+  quick,
+  conv,
+}: {
+  id: string
+  quick: Quick | undefined
+  conv: Conversation | undefined
+}) {
+  const qc = useQueryClient()
+  const isBroadcast = id.startsWith('broadcast:')
+  const unitId = id.startsWith('unit:') ? id.slice(5) : null
+  const unit = useUnits((s) => (unitId ? s.units[unitId] : undefined))
+  const fleets = useFleets()
+  const [text, setText] = useState('')
+  const [loader, setLoader] = useState('EX-04')
+  const [jam, setJam] = useState('')
+  const endRef = useRef<HTMLDivElement>(null)
+
+  const messages = useQuery({
+    queryKey: ['messages', id],
+    queryFn: () => api<Message[]>(`/api/conversations/${encodeURIComponent(id)}/messages`),
+  })
+
+  // tandai pesan operator dibaca saat thread terbuka
+  useEffect(() => {
+    if (!unitId || !messages.data?.some((m) => m.senderKind === 'operator' && !m.readAt)) return
+    void api(`/api/conversations/${encodeURIComponent(id)}/read`, { method: 'POST' }).then(() =>
+      qc.invalidateQueries({ queryKey: ['conversations'] }),
+    )
+  }, [id, unitId, messages.data, qc])
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: gulir saat jumlah pesan berubah
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ block: 'end' })
+  }, [messages.data?.length])
+
+  const send = useMutation({
+    mutationFn: (v: { body: string; quickCode: string | null }) =>
+      isBroadcast
+        ? api('/api/broadcast', { method: 'POST', json: { ...v, target: id.slice(10) } })
+        : api(`/api/conversations/${encodeURIComponent(id)}/messages`, { method: 'POST', json: v }),
+    onSuccess: () => {
+      setText('')
+      void qc.invalidateQueries({ queryKey: ['messages', id] })
+      void qc.invalidateQueries({ queryKey: ['conversations'] })
+      toast.success(
+        isBroadcast ? `Broadcast terkirim ke ${conv?.title ?? 'semua unit'}` : `Pesan terkirim ke ${unitId}`,
+      )
+    },
+    onError: (e) => toast.error(e instanceof ApiError ? e.message : 'Pesan belum terkirim. Coba lagi.'),
+  })
+
+  const vars = {
+    loader,
+    lokasi: unit?.loc ?? 'lokasi unit',
+    jam: jam || fmtTime(new Date(siteNow().getTime() + 30 * 60_000)),
+  }
+  const templates = isBroadcast ? (quick?.broadcast ?? []) : (quick?.dispatcher_to_operator ?? [])
+
+  return (
+    <section aria-label={`Percakapan ${conv?.title ?? id}`} className="flex min-h-0 flex-col bg-bg">
+      <header className="flex items-center gap-3 border-b border-line bg-surface-1 px-5 py-3">
+        <div className="flex flex-col">
+          <h2 className="text-section font-semibold text-ink">
+            {isBroadcast ? `Broadcast ${conv?.title ?? ''}` : unitId}
+          </h2>
+          <p className="text-label text-ink-2">
+            {isBroadcast
+              ? 'Tampil sebagai banner di tablet sasaran sampai operator menekan Mengerti.'
+              : unit
+                ? `${unit.loc ?? ''}${unit.spd > 5 ? `, sedang jalan ${unit.spd} km/jam` : ''}`
+                : 'Belum ada data live'}
+          </p>
+        </div>
+      </header>
+
+      <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+        {messages.isPending ? (
+          <Skeleton className="h-40" />
+        ) : messages.isError ? (
+          <ErrorState message={messages.error.message} onRetry={() => void messages.refetch()} />
+        ) : messages.data.length === 0 ? (
+          <p className="text-ui text-ink-2">
+            {isBroadcast
+              ? 'Belum ada broadcast di kanal ini.'
+              : `Belum ada pesan dengan ${unitId}. Kirim pesan cepat di bawah.`}
+          </p>
+        ) : (
+          <ol className="flex flex-col gap-2">
+            {messages.data.map((m, i) => {
+              const mine = m.senderKind === 'dispatcher'
+              const prev = messages.data[i - 1]
+              const newDay = !prev || fmtDateShort(prev.createdAt) !== fmtDateShort(m.createdAt)
+              return (
+                <li key={m.id} className="flex flex-col">
+                  {newDay ? (
+                    <p className="my-2 self-center text-label text-ink-3">{fmtDateShort(m.createdAt)}</p>
+                  ) : null}
+                  <div
+                    className={cn(
+                      'max-w-[70%] rounded-float border px-3 py-2',
+                      mine ? 'self-end border-line bg-surface-3' : 'self-start border-line bg-surface-1',
+                    )}
+                  >
+                    <p className="text-label text-ink-2">
+                      {mine ? (m.senderName ?? 'Control room') : (m.senderName ?? m.senderUnitId)}
+                    </p>
+                    <p className="text-ui text-ink">{m.body}</p>
+                    <p className="mt-0.5 flex items-center justify-end gap-1 text-label text-ink-3">
+                      <time className="tabular">{fmtTime(m.createdAt)}</time>
+                      {mine && !isBroadcast ? (
+                        m.readAt ? (
+                          <span className="inline-flex items-center gap-0.5 text-st-operating">
+                            <CheckCheck className="size-3.5" aria-hidden /> Dibaca
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-0.5">
+                            <Check className="size-3.5" aria-hidden /> Terkirim
+                          </span>
+                        )
+                      ) : null}
+                    </p>
+                  </div>
+                </li>
+              )
+            })}
+          </ol>
+        )}
+        <div ref={endRef} />
+      </div>
+
+      <footer className="flex flex-col gap-2 border-t border-line bg-surface-1 p-3">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {templates.map((t) => (
+            <button
+              key={t.code}
+              type="button"
+              onClick={() => send.mutate({ body: fillTemplate(t.text, vars), quickCode: t.code })}
+              disabled={send.isPending}
+              title={fillTemplate(t.text, vars)}
+              className="max-w-[320px] truncate rounded-control border border-line px-2.5 py-1 text-left text-label text-ink hover:bg-surface-2 disabled:opacity-50"
+            >
+              {fillTemplate(t.text, vars)}
+            </button>
+          ))}
+        </div>
+        <div className="flex flex-wrap items-center gap-3 text-label text-ink-2">
+          {!isBroadcast ? (
+            <label className="flex items-center gap-1.5">
+              Isian {'{loader}'}
+              <select
+                value={loader}
+                onChange={(e) => setLoader(e.target.value)}
+                className="h-7 rounded-control border border-line bg-surface-2 px-1.5 text-ink"
+              >
+                {LOADERS.map((l) => (
+                  <option key={l}>{l}</option>
+                ))}
+              </select>
+            </label>
+          ) : (
+            <label className="flex items-center gap-1.5">
+              Isian {'{jam}'}
+              <input
+                value={jam}
+                onChange={(e) => setJam(e.target.value)}
+                placeholder={vars.jam}
+                className="h-7 w-20 rounded-control border border-line bg-surface-2 px-1.5 text-ink"
+              />
+            </label>
+          )}
+          {isBroadcast && fleets.data ? <span>Sasaran: {conv?.title}</span> : null}
+        </div>
+        <form
+          className="flex gap-2"
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (text.trim()) send.mutate({ body: text.trim(), quickCode: null })
+          }}
+        >
+          <input
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder={isBroadcast ? 'Tulis broadcast' : `Tulis pesan ke ${unitId}`}
+            aria-label="Isi pesan"
+            maxLength={500}
+            className="h-9 flex-1 rounded-control border border-line bg-surface-2 px-3 text-ui text-ink placeholder:text-ink-3"
+          />
+          <Button type="submit" disabled={!text.trim() || send.isPending}>
+            <Send /> {isBroadcast ? 'Kirim broadcast' : 'Kirim pesan'}
+          </Button>
+        </form>
+      </footer>
+    </section>
+  )
+}

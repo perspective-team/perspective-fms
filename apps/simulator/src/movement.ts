@@ -143,3 +143,24 @@ export function splicePath(id: string, cur: Path, d: number, towardEnd: boolean,
     edges: [],
   }
 }
+
+/** Tambah satu segmen lurus dari ujung path ke titik `p` (mis. lokasi breakdown di luar node). */
+export function appendPoint(id: string, path: Path, p: XY): Path {
+  const last = path.pts[path.pts.length - 1] as XY
+  const extra = dist(last, p)
+  if (extra < 1) return path
+  const seg: PathSeg = {
+    ...(path.segs[path.segs.length - 1] ?? { edgeId: '', road: '', kind: 'access', gradePct: 0 }),
+    speedLimitKmh: 20,
+  } as PathSeg
+  return {
+    ...path,
+    id,
+    pts: [...path.pts, p],
+    cum: [...path.cum, path.lengthM + extra],
+    segs: [...path.segs, seg],
+    lengthM: path.lengthM + extra,
+    cornerKmh: [...path.cornerKmh, Number.POSITIVE_INFINITY],
+    toNode: '',
+  }
+}

@@ -28,6 +28,7 @@ import {
 import { api } from '@/lib/api'
 import { type ConnectionState, siteNow, useLive } from '@/lib/live/store'
 import { ROLE_LABEL } from '@/lib/nav'
+import { audioUnlocked, onUnlockChange, unlock } from '@/lib/sound'
 import { cn } from '@/lib/utils'
 
 const WEATHER: Record<WeatherCondition, { label: string; Icon: typeof Cloud }> = {
@@ -96,6 +97,11 @@ export function TopBar({ user, siteName }: { user: { name: string; role: Role };
   const openAlerts = useLive((s) => s.openAlerts)
   const muted = useLive((s) => s.muted)
   const setMuted = useLive((s) => s.setMuted)
+  const [unlocked, setUnlocked] = useState(false)
+  useEffect(() => {
+    setUnlocked(audioUnlocked())
+    return onUnlockChange(() => setUnlocked(audioUnlocked()))
+  }, [])
   const W = WEATHER[weather]
   const C = CONNECTION[connection]
 
@@ -127,15 +133,25 @@ export function TopBar({ user, siteName }: { user: { name: string; role: Role };
           />
           {C.label}
         </span>
-        <button
-          type="button"
-          onClick={() => setMuted(!muted)}
-          aria-pressed={muted}
-          aria-label={muted ? 'Nyalakan suara alert' : 'Bisukan suara alert'}
-          className="flex size-9 items-center justify-center rounded-control text-ink-2 hover:bg-surface-2 hover:text-ink"
-        >
-          {muted ? <VolumeX className="size-4" /> : <Volume2 className="size-4" />}
-        </button>
+        {unlocked ? (
+          <button
+            type="button"
+            onClick={() => setMuted(!muted)}
+            aria-pressed={muted}
+            aria-label={muted ? 'Nyalakan suara alert' : 'Bisukan suara alert'}
+            className="flex size-9 items-center justify-center rounded-control text-ink-2 hover:bg-surface-2 hover:text-ink"
+          >
+            {muted ? <VolumeX className="size-4" /> : <Volume2 className="size-4" />}
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => void unlock()}
+            className="flex h-8 items-center gap-1.5 rounded-control border border-accent/50 px-2.5 text-dense text-ink hover:bg-surface-2"
+          >
+            <Volume2 className="size-4 text-accent-text" aria-hidden /> Aktifkan suara
+          </button>
+        )}
         <Link
           href="/alerts"
           aria-label={`Alert terbuka: ${openAlerts}`}

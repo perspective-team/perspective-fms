@@ -65,6 +65,14 @@ export const opsEventSchema = z.discriminatedUnion('type', [
   }),
   z.object({ ...base, type: z.literal('weather_changed'), condition: z.enum(WEATHER_CONDITIONS) }),
   z.object({ ...base, type: z.literal('demo_reset') }),
+  /** operator login/logout di tablet (operatorId null = logout) */
+  z.object({
+    ...base,
+    type: z.literal('operator_session'),
+    unitId: z.string(),
+    operatorId: z.string().nullable(),
+    sessionId: z.number().int().nullable(),
+  }),
 ])
 
 export type OpsEvent = z.infer<typeof opsEventSchema>
@@ -76,10 +84,15 @@ export const simCommandSchema = z.discriminatedUnion('cmd', [
   z.object({ cmd: z.literal('pause') }),
   z.object({ cmd: z.literal('resume') }),
   z.object({ cmd: z.literal('assign_fleet'), unitId: z.string(), fleetId: z.string().nullable() }),
+  /** ke node jaringan jalan, atau ke titik bebas (lon/lat, mis. lokasi breakdown) */
   z.object({
     cmd: z.literal('go_to'),
     unitId: z.string(),
-    nodeId: z.string(),
+    nodeId: z.string().optional(),
+    lon: z.number().optional(),
+    lat: z.number().optional(),
+    /** breakdown yang dituju mekanik: saat tiba, mekanik melapor "dalam perbaikan" */
+    breakdownId: z.number().int().optional(),
     onArrive: z.enum(['standby', 'resume', 'refuel', 'repair']).default('standby'),
   }),
   z.object({

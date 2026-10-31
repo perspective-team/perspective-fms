@@ -13,3 +13,9 @@ export async function quickMessagesController() {
   const { masterFiles } = await import('@fms/shared/master')
   return ok(masterFiles.quickMessages())
 }
+
+export async function operatorsController() {
+  await requireAccess()
+  const { operators } = await import('./master.repository')
+  return ok(await operators())
+}

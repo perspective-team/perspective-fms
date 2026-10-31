@@ -1,0 +1,128 @@
+import 'server-only'
+import { db } from '../../db'
+
+export async function tabletUnits() {
+  return db()<{ id: string; cls: string; model: string; fleetId: string | null }[]>`
+    SELECT u.id, u.class AS cls, m.model,
+           (SELECT fa.fleet_id FROM fleet_assignment fa WHERE fa.unit_id = u.id AND fa.ended_at IS NULL LIMIT 1) AS fleet_id
+    FROM unit u JOIN equipment_model m ON m.id = u.model_id
+    WHERE u.is_active AND u.devices->>'tablet' IS NOT NULL
+    ORDER BY u.id`
+}
+
+export async function unitHasTablet(id: string): Promise<boolean> {
+  const [r] = await db()<
+    { id: string }[]
+  >`SELECT id FROM unit WHERE id = ${id} AND devices->>'tablet' IS NOT NULL`
+  return !!r
+}
+
+/** Operator crew yang sedang shift: roster unit dulu, lalu cadangan crew yang sama. */
+export async function roster(unitId: string, crew: 'A' | 'B') {
+  return db()<{ id: string; name: string; isRoster: boolean }[]>`
+    SELECT o.id, o.full_name AS name, (r.operator_id IS NOT NULL) AS is_roster
+    FROM operator o
+    LEFT JOIN unit_roster r ON r.operator_id = o.id AND r.unit_id = ${unitId}
+    WHERE o.is_active AND o.crew = ${crew} AND (r.operator_id IS NOT NULL OR o.role = 'operator_spare')
+    ORDER BY is_roster DESC, o.full_name`
+}
+
+export async function operatorForLogin(id: string) {
+  const [r] = await db()<
+    { id: string; name: string; pinHash: string | null; crew: 'A' | 'B'; isActive: boolean }[]
+  >`
+    SELECT id, full_name AS name, pin_hash, crew, is_active FROM operator WHERE id = ${id}`
+  return r ?? null
+}
+
+export async function openSession(p: {
+  unitId: string
+  operatorId: string
+  shiftDate: string
+  shiftCode: string
+  at: Date
+  hm: number | null
+}) {
+  return db().begin(async (tx) => {
+    const sql = tx as unknown as ReturnType<typeof db>
+    // satu sesi aktif per unit dan per operator
+    await sql`UPDATE operator_session SET logout_at = ${p.at}
+              WHERE logout_at IS NULL AND (unit_id = ${p.unitId} OR operator_id = ${p.operatorId})`
+    const [row] = await sql<{ id: number }[]>`
+      INSERT INTO operator_session (unit_id, operator_id, shift_date, shift_code, login_at, hm_login)
+      VALUES (${p.unitId}, ${p.operatorId}, ${p.shiftDate}, ${p.shiftCode}, ${p.at}, ${p.hm}) RETURNING id`
+    return row?.id ?? 0
+  })
+}
+
+export async function closeSession(id: number, at: Date, hm: number | null) {
+  await db()`UPDATE operator_session SET logout_at = ${at}, hm_logout = ${hm} WHERE id = ${id} AND logout_at IS NULL`
+}
+
+export async function sessionActive(id: number): Promise<boolean> {
+  const [r] = await db()<
+    { id: number }[]
+  >`SELECT id FROM operator_session WHERE id = ${id} AND logout_at IS NULL`
+  return !!r
+}
+
+export async function saveP2h(id: number, p2h: unknown) {
+  await db()`UPDATE operator_session SET p2h = ${db().json(p2h as never)} WHERE id = ${id}`
+}
+
+export async function tabletContext(unitId: string, operatorId: string) {
+  const sql = db()
+  const [unit] = await sql<
+    {
+      id: string
+      cls: string
+      brand: string
+      model: string
+      icon: string
+      fleetId: string | null
+      payload: Record<string, number> | null
+    }[]
+  >`SELECT u.id, u.class AS cls, m.brand, m.model, m.icon, m.specs->'payload' AS payload,
+           (SELECT fa.fleet_id FROM fleet_assignment fa WHERE fa.unit_id = u.id AND fa.ended_at IS NULL LIMIT 1) AS fleet_id
+    FROM unit u JOIN equipment_model m ON m.id = u.model_id WHERE u.id = ${unitId}`
+  const [op] = await sql<{ id: string; name: string; crew: string }[]>`
+    SELECT id, full_name AS name, crew FROM operator WHERE id = ${operatorId}`
+  const fleet = unit?.fleetId
+    ? (
+        await sql<
+          {
+            id: string
+            name: string
+            loaderUnitId: string
+            materialCode: string
+            materialUnit: string
+            loadName: string | null
+            dumpName: string | null
+            haul: unknown
+            ret: unknown
+            calibration: { ritase_per_truck_per_shift?: number }
+          }[]
+        >`SELECT f.id, f.name, f.loader_unit_id, f.material_code, m.unit AS material_unit,
+                 lg.name AS load_name, dg.name AS dump_name,
+                 ST_AsGeoJSON(h.geom)::jsonb AS haul, ST_AsGeoJSON(r.geom)::jsonb AS ret, f.calibration
+          FROM fleet f JOIN material m ON m.code = f.material_code
+          LEFT JOIN geofence lg ON lg.id = f.load_geofence_id
+          LEFT JOIN geofence dg ON dg.id = f.dump_geofence_id
+          LEFT JOIN route h ON h.id = f.haul_route_id
+          LEFT JOIN route r ON r.id = f.return_route_id
+          WHERE f.id = ${unit.fleetId}`
+      )[0]
+    : null
+  return { unit: unit ?? null, operator: op ?? null, fleet: fleet ?? null }
+}
+
+export async function delayCodesForTablet() {
+  return db()<
+    { code: string; category: string; name: string }[]
+  >`SELECT code, category, name FROM delay_code ORDER BY code`
+}
+
+export async function reasonCategory(code: string): Promise<string | null> {
+  const [r] = await db()<{ category: string }[]>`SELECT category FROM delay_code WHERE code = ${code}`
+  return r?.category ?? null
+}

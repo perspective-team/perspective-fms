@@ -1,0 +1,366 @@
+'use client'
+
+import { fmtDuration, fmtTime } from '@fms/domain'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { MapPin, Plus, Truck, Wrench } from 'lucide-react'
+import Link from 'next/link'
+import { useEffect, useState } from 'react'
+import { toast } from 'sonner'
+import { PageBody, PageHeader } from '@/components/shell/page-header'
+import { ErrorState, LoadingRows } from '@/components/states/states'
+import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { ApiError, api } from '@/lib/api'
+import { siteNow, useLive, useUnits } from '@/lib/live/store'
+import { cn } from '@/lib/utils'
+
+type Status = 'reported' | 'acknowledged' | 'mechanic_dispatched' | 'in_repair' | 'resolved'
+
+type Breakdown = {
+  id: number
+  unitId: string
+  unitModel: string
+  operatorName: string | null
+  categoryCode: string
+  categoryName: string
+  mttrMin: [number, number] | null
+  description: string | null
+  source: string
+  status: Status
+  locationLabel: string | null
+  reportedAt: string
+  acknowledgedAt: string | null
+  mechanicDispatchedAt: string | null
+  mechanicArrivedAt: string | null
+  resolvedAt: string | null
+  assignedTo: string | null
+}
+
+type Board = { items: Breakdown[]; categories: { code: string; name: string }[]; now: string }
+
+const COLUMNS: { status: Status; title: string; hint: string }[] = [
+  { status: 'reported', title: 'Dilaporkan', hint: 'Belum diterima control room' },
+  { status: 'acknowledged', title: 'Diterima', hint: 'Siap ditugaskan mekanik' },
+  { status: 'mechanic_dispatched', title: 'Mekanik berangkat', hint: 'Menuju lokasi' },
+  { status: 'in_repair', title: 'Dalam perbaikan', hint: 'Mekanik di lokasi' },
+  { status: 'resolved', title: 'Selesai', hint: '24 jam terakhir' },
+]
+
+const SOURCE: Record<string, string> = {
+  tablet: 'Tablet',
+  dispatcher: 'Dispatcher',
+  telematics: 'Telematika',
+  backfill: 'Histori',
+}
+
+function useTick(ms: number) {
+  const [, set] = useState(0)
+  useEffect(() => {
+    const t = setInterval(() => set((n) => n + 1), ms)
+    return () => clearInterval(t)
+  }, [ms])
+}
+
+export function BreakdownBoard() {
+  const qc = useQueryClient()
+  useTick(1000)
+  const board = useQuery({
+    queryKey: ['breakdowns'],
+    queryFn: () => api<Board>('/api/breakdowns'),
+    refetchInterval: 30_000,
+  })
+  const [reportOpen, setReportOpen] = useState(false)
+
+  useEffect(() => {
+    const on = () => void qc.invalidateQueries({ queryKey: ['breakdowns'] })
+    window.addEventListener('fms:breakdown', on)
+    return () => window.removeEventListener('fms:breakdown', on)
+  }, [qc])
+
+  const update = useMutation({
+    mutationFn: (v: { id: number; body: Record<string, unknown> }) =>
+      api(`/api/breakdowns/${v.id}`, { method: 'PATCH', json: v.body }),
+    onSuccess: (_d, v) => {
+      void qc.invalidateQueries({ queryKey: ['breakdowns'] })
+      const a = v.body.action
+      toast.success(
+        a === 'dispatch'
+          ? `${v.body.assignee} berangkat ke lokasi`
+          : a === 'resolve'
+            ? 'Breakdown selesai, unit kembali beroperasi'
+            : a === 'start_repair'
+              ? 'Perbaikan dimulai'
+              : 'Laporan diterima',
+      )
+    },
+    onError: (e) => toast.error(e instanceof ApiError ? e.message : 'Gagal memperbarui. Coba lagi.'),
+  })
+
+  const now = siteNow().getTime()
+
+  return (
+    <PageBody className="max-w-none">
+      <PageHeader
+        title="Breakdown & Maintenance"
+        description="Laporan breakdown dari tablet operator. Terima, tugaskan mekanik, pantau sampai unit kembali beroperasi."
+        actions={
+          <Button onClick={() => setReportOpen(true)}>
+            <Plus /> Lapor breakdown
+          </Button>
+        }
+      />
+      {board.isPending ? (
+        <LoadingRows rows={6} />
+      ) : board.isError ? (
+        <ErrorState message={board.error.message} onRetry={() => void board.refetch()} />
+      ) : (
+        <div className="grid grid-cols-5 gap-3">
+          {COLUMNS.map((col) => {
+            const items = board.data.items.filter((b) => b.status === col.status)
+            return (
+              <section
+                key={col.status}
+                aria-label={col.title}
+                className="flex min-h-[420px] flex-col rounded-control border border-line bg-surface-1"
+              >
+                <header className="flex items-baseline justify-between gap-2 border-b border-line px-3 py-2.5">
+                  <h2 className="text-ui font-semibold text-ink">{col.title}</h2>
+                  <span className="tabular text-dense text-ink-2">{items.length}</span>
+                </header>
+                <div className="flex flex-1 flex-col gap-2 p-2">
+                  {items.length === 0 ? (
+                    <p className="px-1 py-2 text-label text-ink-3">
+                      {col.status === 'reported'
+                        ? 'Belum ada breakdown baru. Laporan dari tablet operator akan muncul di sini.'
+                        : col.hint}
+                    </p>
+                  ) : (
+                    items.map((b) => (
+                      <Card
+                        key={b.id}
+                        b={b}
+                        now={now}
+                        busy={update.isPending}
+                        onAction={(body) => update.mutate({ id: b.id, body })}
+                      />
+                    ))
+                  )}
+                </div>
+              </section>
+            )
+          })}
+        </div>
+      )}
+      <ReportDialog
+        open={reportOpen}
+        onOpenChange={setReportOpen}
+        categories={board.data?.categories ?? []}
+      />
+    </PageBody>
+  )
+}
+
+function Card({
+  b,
+  now,
+  busy,
+  onAction,
+}: {
+  b: Breakdown
+  now: number
+  busy: boolean
+  onAction: (body: Record<string, unknown>) => void
+}) {
+  const end = b.resolvedAt ? new Date(b.resolvedAt).getTime() : now
+  const dur = (end - new Date(b.reportedAt).getTime()) / 1000
+  const mechanic = useUnits((s) => (b.assignedTo ? s.units[b.assignedTo] : undefined))
+  const [assignee, setAssignee] = useState('LV-02')
+  return (
+    <article
+      className={cn(
+        'flex flex-col gap-2 rounded-control border bg-surface-2 p-3',
+        b.status === 'reported' ? 'border-st-breakdown/60' : 'border-line',
+      )}
+    >
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex flex-col">
+          <Link
+            href="/live"
+            onClick={() => useLive.getState().select(b.unitId)}
+            className="stretch-condensed text-section font-semibold text-ink hover:underline"
+          >
+            {b.unitId}
+          </Link>
+          <span className="text-label text-ink-2">{b.unitModel}</span>
+        </div>
+        <span className="tabular rounded-sign border border-line px-1.5 py-0.5 text-label text-ink">
+          {fmtDuration(dur)}
+        </span>
+      </div>
+      <p className="flex items-center gap-1.5 text-dense text-ink">
+        <Wrench className="size-4 text-st-breakdown" aria-hidden /> {b.categoryName}
+      </p>
+      <p className="flex items-start gap-1.5 text-dense text-ink-2">
+        <MapPin className="mt-0.5 size-4 shrink-0 text-ink-3" aria-hidden />{' '}
+        {b.locationLabel ?? 'Lokasi belum diketahui'}
+      </p>
+      <p className="text-label text-ink-3">
+        {SOURCE[b.source] ?? b.source} {fmtTime(b.reportedAt)}
+        {b.operatorName ? `, ${b.operatorName}` : ''}
+      </p>
+      {b.description ? <p className="text-dense text-ink-2">"{b.description}"</p> : null}
+      {b.assignedTo ? (
+        <p className="flex items-center gap-1.5 text-label text-ink-2">
+          <Truck className="size-3.5" aria-hidden /> {b.assignedTo}
+          {mechanic && b.status === 'mechanic_dispatched'
+            ? `, ${mechanic.spd} km/jam, ${mechanic.loc ?? ''}`
+            : ''}
+        </p>
+      ) : null}
+      {b.mttrMin && b.status !== 'resolved' ? (
+        <p className="text-label text-ink-3">
+          Perkiraan perbaikan {b.mttrMin[0]} sampai {b.mttrMin[1]} mnt
+        </p>
+      ) : null}
+      <div className="mt-1 flex flex-wrap gap-1.5">
+        {b.status === 'reported' ? (
+          <Button size="sm" disabled={busy} onClick={() => onAction({ action: 'acknowledge' })}>
+            Terima laporan
+          </Button>
+        ) : null}
+        {b.status === 'acknowledged' ? (
+          <>
+            <select
+              aria-label="Mekanik"
+              value={assignee}
+              onChange={(e) => setAssignee(e.target.value)}
+              className="h-8 rounded-control border border-line bg-surface-1 px-1.5 text-dense text-ink"
+            >
+              <option value="LV-02">LV-02 Mekanik</option>
+              <option value="Tim Workshop">Tim Workshop</option>
+            </select>
+            <Button size="sm" disabled={busy} onClick={() => onAction({ action: 'dispatch', assignee })}>
+              Tugaskan
+            </Button>
+          </>
+        ) : null}
+        {b.status === 'mechanic_dispatched' ? (
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={busy}
+            onClick={() => onAction({ action: 'start_repair' })}
+          >
+            Mulai perbaikan
+          </Button>
+        ) : null}
+        {b.status !== 'resolved' && b.status !== 'reported' ? (
+          <Button
+            size="sm"
+            variant={b.status === 'in_repair' ? 'default' : 'ghost'}
+            disabled={busy}
+            onClick={() => onAction({ action: 'resolve' })}
+          >
+            Selesaikan
+          </Button>
+        ) : null}
+      </div>
+    </article>
+  )
+}
+
+function ReportDialog({
+  open,
+  onOpenChange,
+  categories,
+}: {
+  open: boolean
+  onOpenChange: (o: boolean) => void
+  categories: { code: string; name: string }[]
+}) {
+  const qc = useQueryClient()
+  const units = useUnits((s) => s.units)
+  const [unitId, setUnitId] = useState('')
+  const [cat, setCat] = useState('B01')
+  const [note, setNote] = useState('')
+  const create = useMutation({
+    mutationFn: () =>
+      api('/api/breakdowns', {
+        method: 'POST',
+        json: { unitId, categoryCode: cat, note: note || undefined },
+      }),
+    onSuccess: () => {
+      toast.success(`Breakdown ${unitId} dicatat`)
+      void qc.invalidateQueries({ queryKey: ['breakdowns'] })
+      onOpenChange(false)
+      setNote('')
+    },
+    onError: (e) => toast.error(e instanceof ApiError ? e.message : 'Gagal mencatat breakdown'),
+  })
+  const ids = Object.keys(units).sort()
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="border-line bg-surface-2">
+        <DialogHeader>
+          <DialogTitle>Lapor breakdown</DialogTitle>
+          <DialogDescription>
+            Dipakai kalau operator melapor lewat radio. Lokasi diambil dari GPS unit.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="grid gap-3">
+          <label className="grid gap-1 text-dense text-ink-2">
+            Unit
+            <select
+              value={unitId}
+              onChange={(e) => setUnitId(e.target.value)}
+              className="h-9 rounded-control border border-line bg-surface-1 px-2 text-ui text-ink"
+            >
+              <option value="">Pilih unit</option>
+              {ids.map((id) => (
+                <option key={id}>{id}</option>
+              ))}
+            </select>
+          </label>
+          <label className="grid gap-1 text-dense text-ink-2">
+            Kategori
+            <select
+              value={cat}
+              onChange={(e) => setCat(e.target.value)}
+              className="h-9 rounded-control border border-line bg-surface-1 px-2 text-ui text-ink"
+            >
+              {categories.map((c) => (
+                <option key={c.code} value={c.code}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="grid gap-1 text-dense text-ink-2">
+            Catatan
+            <input
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              maxLength={500}
+              className="h-9 rounded-control border border-line bg-surface-1 px-2 text-ui text-ink"
+            />
+          </label>
+        </div>
+        <DialogFooter>
+          <Button variant="ghost" onClick={() => onOpenChange(false)}>
+            Batal
+          </Button>
+          <Button disabled={!unitId || create.isPending} onClick={() => create.mutate()}>
+            Catat breakdown
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}

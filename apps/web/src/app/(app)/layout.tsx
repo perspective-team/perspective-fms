@@ -1,5 +1,6 @@
 import { loadSiteConfig } from '@fms/shared/config'
 import { redirect } from 'next/navigation'
+import { AlertToaster } from '@/components/alerts/alert-toaster'
 import { Rail } from '@/components/shell/rail'
 import { TopBar } from '@/components/shell/topbar'
 import { LiveConnector } from '@/lib/live/connector'
@@ -18,6 +19,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <div className="flex h-dvh flex-col overflow-hidden">
       <LiveConnector />
+      <AlertToaster />
       <TopBar user={{ name: user.name, role: user.role }} siteName={cfg.site.name} />
       <div className="flex min-h-0 flex-1">
         <Rail items={items} />

@@ -19,7 +19,12 @@ export const listAlertsQuery = z.object({
     .regex(/^[A-Z]{2}-\d{2,3}$/)
     .optional(),
   /** periode jam ke belakang (default 24) */
-  hours: z.coerce.number().int().min(1).max(24 * 31).default(24),
+  hours: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(24 * 31)
+    .default(24),
   limit: z.coerce.number().int().min(1).max(500).default(200),
 })
 export type ListAlertsQuery = z.infer<typeof listAlertsQuery>

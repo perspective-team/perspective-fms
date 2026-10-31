@@ -5,7 +5,7 @@ import { Crosshair, History, MessageSquare, Send, Video, X } from 'lucide-react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { siteNow, useLive, useUnits } from '@/lib/live/store'
-import { type DelayCode, type UnitMaster, useUnitStats } from '@/lib/queries'
+import { type DelayCode, type UnitMaster, useOperators, useUnitStats } from '@/lib/queries'
 import { ACTIVITY_LABEL, CLASS_LABEL } from '@/lib/status'
 import { cn } from '@/lib/utils'
 import { StatusBadge } from './status-badge'
@@ -33,8 +33,11 @@ export function UnitDetail({
   const select = useLive((s) => s.select)
   const setFollow = useLive((s) => s.setFollow)
   const stats = useUnitStats(unitId)
+  const operators = useOperators()
   const crew = shiftAt(siteNow()).code === 'DS' ? 'A' : 'B'
-  const operator = crew === 'A' ? master?.crewAName : master?.crewBName
+  // operator yang sedang login di tablet (dari worker), kalau tidak ada pakai roster crew
+  const liveOp = u?.operatorId ? operators.data?.find((o) => o.id === u.operatorId) : undefined
+  const operator = liveOp?.name ?? (crew === 'A' ? master?.crewAName : master?.crewBName)
   const reasonName = u?.reason ? delayCodes.find((d) => d.code === u.reason)?.name : null
   const over = u?.limit != null && u.spd > u.limit
 

@@ -98,3 +98,13 @@ export function useUnitStats(id: string | null) {
     refetchInterval: 15_000,
   })
 }
+
+export type OperatorLite = { id: string; name: string; crew: string; role: string; title: string | null }
+
+export function useOperators() {
+  return useQuery({
+    queryKey: ['operators'],
+    queryFn: () => api<OperatorLite[]>('/api/master/operators'),
+    staleTime: 300_000,
+  })
+}
