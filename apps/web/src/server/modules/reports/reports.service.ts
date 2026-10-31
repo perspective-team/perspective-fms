@@ -1,0 +1,161 @@
+import 'server-only'
+import { computeTimeModel, fmtNumber, fuelRatio, type StatusSeconds, safetyScore, sumStatusSeconds } from '@fms/domain'
+import { loadSiteConfig } from '@fms/shared/config'
+import type { Period } from './period'
+import * as repo from './reports.repository'
+
+const CLASS_ORDER = ['dump_truck', 'excavator', 'dozer', 'grader', 'water_truck', 'fuel_truck', 'light_vehicle']
+
+function timeModelBy(rows: Awaited<ReturnType<typeof repo.statusSecondsByUnit>>) {
+  const byUnit = new Map<string, { cls: string; s: StatusSeconds }>()
+  for (const r of rows) {
+    const cur = byUnit.get(r.unitId) ?? { cls: r.cls, s: {} }
+    cur.s[r.status] = (cur.s[r.status] ?? 0) + r.seconds
+    byUnit.set(r.unitId, cur)
+  }
+  const byClass = new Map<string, StatusSeconds[]>()
+  for (const { cls, s } of byUnit.values()) byClass.set(cls, [...(byClass.get(cls) ?? []), s])
+  const production = sumStatusSeconds([...(byClass.get('dump_truck') ?? []), ...(byClass.get('excavator') ?? [])])
+  return {
+    overall: computeTimeModel(production),
+    perClass: CLASS_ORDER.filter((c) => byClass.has(c)).map((cls) => {
+      const s = sumStatusSeconds(byClass.get(cls) ?? [])
+      return { cls, seconds: s, model: computeTimeModel(s) }
+    }),
+    perUnit: [...byUnit.entries()].map(([unitId, { cls, s }]) => ({ unitId, cls, seconds: s, model: computeTimeModel(s) })),
+  }
+}
+
+export async function overview(p: Period) {
+  const cfg = loadSiteConfig()
+  const [prod, tgt, hourly, fleets, status, standby, bd, fuelFleet] = await Promise.all([
+    repo.productionByMaterial(p.from, p.to),
+    repo.targets(p.from, p.to),
+    repo.productionHourly(p.from, p.to),
+    repo.cycleByFleet(p.from, p.to),
+    repo.statusSecondsByUnit(p.from, p.to),
+    repo.standbyByReason(p.from, p.to),
+    repo.breakdownHoursByUnit(p.from, p.to),
+    repo.fuelByFleet(p.from, p.to),
+  ])
+  const vol = (m: string) => prod.find((x) => x.materialCode === m)?.volume ?? 0
+  const production = ['OB', 'COAL'].map((m) => ({
+    materialCode: m,
+    actual: vol(m),
+    target: tgt.find((t) => t.materialCode === m)?.target ?? 0,
+    ritase: prod.find((x) => x.materialCode === m)?.ritase ?? 0,
+  }))
+  const fr = (m: string) => {
+    const rows = fuelFleet.filter((f) => f.materialCode === m)
+    return fuelRatio(
+      rows.reduce((a, b) => a + b.liter, 0),
+      rows.reduce((a, b) => a + b.volume, 0),
+    )
+  }
+  const tm = timeModelBy(status)
+  // 5 kendala teratas: antri per excavator, breakdown per unit, standby per alasan
+  const constraints = [
+    ...fleets
+      .filter((f) => f.queueHours > 0.2)
+      .map((f) => ({ kind: 'queue', hours: f.queueHours, label: `Antri ${f.loaderUnitId ?? f.fleetId} total ${fmtNumber(f.queueHours, 1)} jam truk` })),
+    ...bd.map((b) => ({ kind: 'breakdown', hours: b.hours, label: `${b.unitId} breakdown ${fmtNumber(b.hours, 1)} jam (${b.category})` })),
+    ...standby.map((s) => ({ kind: 'standby', hours: s.hours, label: `Standby ${s.name.toLowerCase()} ${fmtNumber(s.hours, 1)} jam unit` })),
+  ]
+    .sort((a, b) => b.hours - a.hours)
+    .slice(0, 5)
+  return {
+    period: { label: p.label, from: p.from.toISOString(), to: p.to.toISOString(), preset: p.preset },
+    production,
+    stripRatio: vol('COAL') > 0 ? vol('OB') / vol('COAL') : null,
+    stripRatioPlan: cfg.targets.strip_ratio_plan,
+    fuelRatio: { OB: fr('OB'), COAL: fr('COAL') },
+    fuelRatioTarget: cfg.targets.fuel_ratio,
+    availabilityTarget: cfg.targets.availability_pct,
+    timeModel: tm.overall,
+    timeByClass: tm.perClass,
+    hourly: hourly.map((h) => ({ hour: h.hour.toISOString(), materialCode: h.materialCode, volume: h.volume, ritase: h.ritase })),
+    fleets,
+    constraints,
+  }
+}
+
+export async function production(p: Period) {
+  const now = p.to
+  const from30 = new Date(now.getTime() - 30 * 86_400_000)
+  const [units, fleets, daily, excavators, sus] = await Promise.all([
+    repo.cyclesByUnit(p.from, p.to),
+    repo.cycleByFleet(p.from, p.to),
+    repo.productionDaily(from30, now),
+    repo.excavatorProductivity(p.from, p.to),
+    repo.suspects(p.from, p.to),
+  ])
+  return {
+    period: { label: p.label, from: p.from.toISOString(), to: p.to.toISOString(), preset: p.preset },
+    units: units.map((u) => ({ ...u, ritPerHour: u.workH > 0 ? u.ritase / u.workH : null })),
+    fleets,
+    daily,
+    excavators: excavators.map((e) => ({ ...e, perHour: e.workH > 0 ? e.volume / e.workH : null })),
+    suspects: sus.map((s) => ({ ...s, dumpEndAt: s.dumpEndAt.toISOString() })),
+  }
+}
+
+export async function unitCycles(unitId: string, p: Period) {
+  return (await repo.cyclesForUnit(unitId, p.from, p.to)).map((c) => ({ ...c, dumpEndAt: c.dumpEndAt.toISOString() }))
+}
+
+export async function fuel(p: Period) {
+  const cfg = loadSiteConfig()
+  const [units, fleets, refuels] = await Promise.all([repo.fuelByUnit(p.from, p.to), repo.fuelByFleet(p.from, p.to), repo.refuels(p.from, p.to)])
+  const threshold = cfg.rules.fuel.refuel_reconciliation_pct
+  return {
+    period: { label: p.label, from: p.from.toISOString(), to: p.to.toISOString(), preset: p.preset },
+    threshold,
+    units: units.map((u) => {
+      const rate = u.engineH > 0 ? u.usedL / u.engineH : null
+      return { ...u, rateLph: rate, deviationPct: rate != null && u.standardLph ? ((rate - u.standardLph) / u.standardLph) * 100 : null }
+    }),
+    fleets: fleets.map((f) => ({ ...f, ratio: fuelRatio(f.liter, f.volume), target: cfg.targets.fuel_ratio[f.materialCode] ?? null })),
+    refuels: refuels.map((r) => ({ ...r, ts: r.ts.toISOString(), flagged: r.deviationPct != null && Math.abs(r.deviationPct) > threshold })),
+  }
+}
+
+export async function fuelUnitHourly(unitId: string, p: Period) {
+  return (await repo.fuelHourlyUnit(unitId, p.from, p.to)).map((h) => ({
+    hour: h.hour.toISOString(),
+    usedL: h.usedL,
+    rateLph: h.engineS > 0 ? h.usedL / (h.engineS / 3600) : null,
+    idleFuelL: h.idleFuelL,
+  }))
+}
+
+export async function safety(p: Period) {
+  const [events, ops, violations] = await Promise.all([repo.overspeeds(p.from, p.to), repo.operatorSafety(p.from, p.to), repo.zoneViolations(p.from, p.to)])
+  return {
+    period: { label: p.label, from: p.from.toISOString(), to: p.to.toISOString(), preset: p.preset },
+    events: events.map((e) => ({ ...e, startedAt: e.startedAt.toISOString() })),
+    operators: ops
+      .map((o) => ({ ...o, score: safetyScore({ minor: o.minor, major: o.major, critical: o.critical }, Math.max(o.workH, 1)), per100h: o.workH > 0 ? ((o.minor + o.major + o.critical) * 100) / o.workH : 0 }))
+      .sort((a, b) => (a.score ?? 100) - (b.score ?? 100)),
+    violations: violations.map((v) => ({ ...v, createdAt: v.createdAt.toISOString() })),
+    counts: {
+      minor: events.filter((e) => e.severity === 'minor').length,
+      major: events.filter((e) => e.severity === 'major').length,
+      critical: events.filter((e) => e.severity === 'critical').length,
+    },
+  }
+}
+
+export async function breakdownStats(p: Period) {
+  const [stats, status] = await Promise.all([repo.breakdownStats(p.from, p.to), repo.statusSecondsByUnit(p.from, p.to)])
+  const tm = timeModelBy(status)
+  const prodUnits = tm.perUnit.filter((u) => u.cls === 'dump_truck' || u.cls === 'excavator')
+  const opH = prodUnits.reduce((a, u) => a + u.model.W / 3600, 0)
+  return {
+    period: { label: p.label, from: p.from.toISOString(), to: p.to.toISOString(), preset: p.preset },
+    ...stats,
+    mtbfH: stats.summary.count > 0 ? opH / stats.summary.count : null,
+    perUnit: prodUnits
+      .map((u) => ({ unitId: u.unitId, cls: u.cls, pa: u.model.PA, ma: u.model.MA, breakdownH: ((u.seconds.breakdown ?? 0) + (u.seconds.maintenance ?? 0)) / 3600 }))
+      .sort((a, b) => (a.pa ?? 1) - (b.pa ?? 1)),
+  }
+}

@@ -112,7 +112,7 @@ export function TopBar({ user, siteName }: { user: { name: string; role: Role };
   }
 
   return (
-    <header className="flex h-[52px] shrink-0 items-center gap-4 border-b border-line bg-surface-1 pr-3 pl-4">
+    <header className="flex h-[52px] shrink-0 print:hidden items-center gap-4 border-b border-line bg-surface-1 pr-3 pl-4">
       <Link href="/" className="rounded-control" aria-label="Perspective, ke halaman utama">
         <Wordmark />
       </Link>

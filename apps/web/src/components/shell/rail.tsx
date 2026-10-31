@@ -60,7 +60,7 @@ export function Rail({ items }: { items: MenuItem[] }) {
   return (
     <nav
       aria-label="Menu utama"
-      className="flex w-[72px] shrink-0 flex-col gap-4 overflow-y-auto border-r border-line bg-surface-1 py-3 min-[1600px]:w-[200px]"
+      className="flex w-[72px] shrink-0 flex-col print:hidden gap-4 overflow-y-auto border-r border-line bg-surface-1 py-3 min-[1600px]:w-[200px]"
     >
       {groups.map(({ g, list }) => (
         <div key={g} className="flex flex-col gap-0.5 px-2">

@@ -1,0 +1,58 @@
+'use client'
+
+import 'maplibre-gl/dist/maplibre-gl.css'
+import type { FeatureCollection } from 'geojson'
+import type { GeoJSONSource, Map as MlMap } from 'maplibre-gl'
+import { useEffect, useRef, useState } from 'react'
+import { readThemeColors } from '@/lib/theme-colors'
+import { registerImages } from './icons'
+import { buildStyle, type SiteMetaLite } from './style'
+
+const KEEP = new Set(['background', 'basemap', 'bench-crest', 'dump-crest', 'road-casing', 'road-fill', 'road-name', 'km-post', 'place-label'])
+
+/** Peta statis kecil untuk menampilkan titik kejadian (mis. overspeed per tingkat). */
+export function PointsMap({ meta, points, className }: { meta: SiteMetaLite; points: FeatureCollection; className?: string }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const map = useRef<MlMap | null>(null)
+  const [ready, setReady] = useState(false)
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: peta dibuat sekali per halaman
+  useEffect(() => {
+    if (!ref.current) return
+    let disposed = false
+    void import('maplibre-gl').then(({ Map: Ctor }) => {
+      if (disposed || !ref.current) return
+      const c = readThemeColors()
+      const style = buildStyle(meta, c, 'dark', false)
+      style.layers = style.layers.filter((l) => KEEP.has(l.id))
+      style.sources.points = { type: 'geojson', data: { type: 'FeatureCollection', features: [] } }
+      style.layers.push({
+        id: 'points',
+        type: 'circle',
+        source: 'points',
+        paint: {
+          'circle-radius': ['match', ['get', 'severity'], 'critical', 8, 'major', 6.5, 5],
+          'circle-color': ['match', ['get', 'severity'], 'critical', c['st-breakdown'], 'major', c['sev-serious'], c['st-delay']],
+          'circle-stroke-color': c.bg,
+          'circle-stroke-width': 1.5,
+          'circle-opacity': 0.9,
+        },
+      })
+      const m = new Ctor({ container: ref.current, style, attributionControl: false, bounds: [meta.bounds[0], meta.bounds[1], meta.bounds[2], meta.bounds[3]], fitBoundsOptions: { padding: 20 } })
+      m.once('style.load', () => registerImages(m, c))
+      m.on('load', () => setReady(true))
+      map.current = m
+    })
+    return () => {
+      disposed = true
+      map.current?.remove()
+      map.current = null
+    }
+  }, [])
+
+  useEffect(() => {
+    if (ready) (map.current?.getSource('points') as GeoJSONSource | undefined)?.setData(points)
+  }, [points, ready])
+
+  return <div ref={ref} className={className} role="img" aria-label="Peta titik kejadian" />
+}

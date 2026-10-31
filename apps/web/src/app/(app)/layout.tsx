@@ -17,13 +17,13 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const cfg = loadSiteConfig()
 
   return (
-    <div className="flex h-dvh flex-col overflow-hidden">
+    <div className="flex h-dvh flex-col overflow-hidden print:block print:h-auto print:overflow-visible">
       <LiveConnector />
       <AlertToaster />
       <TopBar user={{ name: user.name, role: user.role }} siteName={cfg.site.name} />
-      <div className="flex min-h-0 flex-1">
+      <div className="flex min-h-0 flex-1 print:block">
         <Rail items={items} />
-        <main id="main" className="relative min-w-0 flex-1 overflow-y-auto">
+        <main id="main" className="relative min-w-0 flex-1 overflow-y-auto print:overflow-visible">
           {children}
         </main>
       </div>
