@@ -116,9 +116,8 @@ export function Chart({
                 // biome-ignore lint/suspicious/noArrayIndexKey: tabel statis dari data grafik
                 <tr key={ri}>
                   {r.map((v, i) => (
-                    // biome-ignore lint/suspicious/noArrayIndexKey: kolom tetap
                     <td
-                      key={i}
+                      key={table.columns[i] ?? String(i)}
                       className={cn(
                         'tabular px-3 py-1.5',
                         i === 0 ? 'text-left text-ink' : 'text-right text-ink-2',
