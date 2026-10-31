@@ -1,0 +1,225 @@
+# 04. Arsitektur
+
+Prinsip utama: **demo ini dibangun dengan arsitektur yang sama dengan produk aslinya.** Bedanya cuma sumber data: sekarang simulator, nanti GPS, flow meter, dashcam, dan tablet asli. Simulator hanya boleh menghasilkan data mentah seperti alat asli. Semua hal turunan (ritase, overspeed, idle, BBM, status) dihitung oleh worker dari data mentah itu.
+
+## 1. Gambaran besar
+
+```
+  [simulator] ----XADD----> Redis Stream "tlm:raw" ----XREADGROUP----> [worker]
+   (nanti: adapter GPS/MQTT/                                            |  deteksi geofence, ritase,
+    vendor API, flow meter,                                             |  overspeed, idle, BBM,
+    dashcam)                                                            |  model waktu, saran dispatch
+        ^                                                               v
+        |  "cmd:sim" (pub/sub)                         PostgreSQL + PostGIS (data permanen)
+        |                                              Redis (status live, KPI, pub/sub)
+        |                                                               |
+  [web: Next.js] <------- "ui:events", "ui:unit:{id}" (pub/sub) -------+
+   - halaman Control Room (React)                 
+   - halaman Tablet (/tablet)                     
+   - API route handler (REST)  ---> "evt:ops" (stream, ke worker) + "cmd:sim" (ke simulator)
+   - SSE /api/stream & /api/tablet/stream ---> browser
+```
+
+## 2. Struktur monorepo (pnpm workspaces)
+
+```
+perspective-fms/
+  apps/
+    web/          Next.js (App Router): UI control room + tablet + API + SSE
+    worker/       Node: proses telemetri, hitung turunan, tulis DB, publish event UI
+    simulator/    Node: emulasi alat (posisi, speed, sensor BBM, payload) + skenario demo
+  packages/
+    domain/       Rumus & logika murni (tanpa IO): model waktu, MF, BBM, detektor ritase/overspeed/idle,
+                  label lokasi, shift, format angka id-ID. Wajib ada unit test.
+    shared/       Tipe & skema Zod untuk pesan (telemetri, event, SSE), nama channel Redis, loader config
+    db/           Client postgres, helper SQL, script seed (master, peta, histori)
+  infra/db/migrations/   Migration SQL (dbmate)
+  data/site/      Peta site (GeoJSON, basemap WebP, rute)
+  data/master/    Master data (JSON)
+  assets/brand/   Logo
+  tools/          Generator data (Python) + capture screenshot (Playwright)
+  docs/           Spesifikasi
+```
+
+Nama package: `@fms/web`, `@fms/worker`, `@fms/simulator`, `@fms/domain`, `@fms/shared`, `@fms/db`.
+
+## 3. Stack (sudah diputuskan, jangan diganti tanpa izin Abel)
+
+| Area | Pilihan | Catatan |
+|---|---|---|
+| Runtime | Node 22 LTS, TypeScript strict | `tsx` buat jalanin worker/simulator saat dev |
+| Package manager | pnpm 10 workspaces | `pnpm --parallel --filter "./apps/*" dev` |
+| Web | Next.js versi stabil terbaru, App Router, React 19 | `output: 'standalone'` buat Docker |
+| Styling | Tailwind CSS v4 + shadcn/ui (Radix) | warna lewat CSS variables (token), lihat 06-design-system |
+| Peta | MapLibre GL JS v5 (lewat `react-map-gl/maplibre` atau wrapper tipis) | tanpa tile provider, semua lokal |
+| Geometri | Turf.js | point-in-polygon, jarak sepanjang garis |
+| Grafik | Apache ECharts | tema dari token, aturan di 06-design-system |
+| State klien | Zustand (data live), TanStack Query (data REST) | |
+| Validasi | Zod | semua input API & pesan Redis |
+| DB | PostgreSQL 16 + PostGIS 3.4, driver `postgres` (porsager), **raw SQL, tanpa ORM** | migration pakai dbmate |
+| Redis | `ioredis` | stream + pub/sub + hash |
+| Auth | `iron-session` (cookie terenkripsi), `bcryptjs` | level demo |
+| Tanggal | `date-fns` v4 + `@date-fns/tz` | tampilan WITA |
+| Excel | `exceljs` | PDF lewat halaman cetak |
+| Log | `pino` | |
+| Test | Vitest (unit), Playwright (smoke + capture) | |
+| Lint/format | Biome | satu tool aja |
+
+## 4. Format pesan
+
+### 4.1 Telemetri mentah (`tlm:raw`)
+
+Satu pesan per unit per sampel (simulator: tiap 1 detik waktu simulasi; alat asli biasanya 1 sampai 10 detik).
+
+```ts
+// packages/shared/src/telemetry.ts
+export type TelemetryV1 = {
+  v: 1
+  source: 'sim' | 'gps' | 'mdvr' | 'can'
+  deviceId: string        // IMEI GPS
+  unitId: string          // di-resolve adapter dari deviceId
+  ts: string              // ISO UTC, waktu di device (bukan waktu terima)
+  lat: number
+  lon: number
+  speedKmh: number
+  headingDeg: number
+  gpsFix: 'ok' | 'weak' | 'none'
+  ignition: boolean
+  fuelInLph?: number      // flow meter jalur masuk
+  fuelOutLph?: number     // flow meter jalur balik
+  fuelTotalL?: number     // totalizer kumulatif (masuk - balik)
+  payload?: number        // dari payload meter / timbangan, kalau ada
+  hm?: number
+}
+```
+
+Worker harus tahan terhadap data telat dan data numpuk (device offline lalu kirim buffer): selalu pakai `ts` dari pesan, urutkan per unit, abaikan duplikat (`unitId + ts`).
+
+### 4.2 Event operasional (`evt:ops`, stream ke worker)
+
+Dikirim web saat ada aksi manusia: `status_set` (dari tablet/dispatcher), `breakdown_reported`, `breakdown_updated`, `order_created`, `order_acked`, `fleet_assigned`, `geofence_changed`, `rules_changed`, `demo_reset`. Skema Zod di `packages/shared/src/events.ts`.
+
+### 4.3 Perintah ke simulator (`cmd:sim`, pub/sub)
+
+`set_speed`, `pause`, `resume`, `assign_fleet`, `go_to`, `set_status`, `breakdown`, `repair`, `run_scenario`, `weather`, `reset`. Simulator wajib mematuhi perintah yang secara logika juga akan dipatuhi operator asli (contoh: breakdown = unit berhenti).
+
+### 4.4 Event ke UI (pub/sub `ui:events` dan `ui:unit:{unitId}`)
+
+| type | isi | frekuensi |
+|---|---|---|
+| `units` | array ringkas `{id, lat, lon, spd, hdg, st, act, ld, fl}` | 1x per detik (dibatch) |
+| `clock` | `{simTime, speed, paused}` | 1x per detik |
+| `kpi` | KPI shift berjalan | tiap 10 detik |
+| `cycle` | ritase baru selesai | per kejadian |
+| `zone` | masuk/keluar geofence penting | per kejadian |
+| `alert` / `alert_updated` | alert baru / perubahan status | per kejadian |
+| `message` | pesan chat baru | per kejadian |
+| `order` / `order_updated` | perintah dispatch | per kejadian |
+| `suggestion` | saran dispatch baru | per kejadian |
+| `breakdown_updated` | perubahan status breakdown | per kejadian |
+
+Kunci singkat di `units` (st = status, act = aktivitas, ld = bermuatan, fl = fleet) supaya payload kecil (target < 8 KB per detik).
+
+## 5. Redis
+
+| Kunci / channel | Jenis | Isi |
+|---|---|---|
+| `tlm:raw` | stream (MAXLEN ~ 200k) | telemetri mentah |
+| `evt:ops` | stream | event operasional |
+| `cmd:sim` | pub/sub | perintah ke simulator |
+| `ui:events` | pub/sub | event ke semua klien control room |
+| `ui:unit:{id}` | pub/sub | event khusus tablet unit tertentu |
+| `live:unit:{id}` | hash | status live per unit (posisi, speed, status, aktivitas, zona, fleet, payload, fuel rate, last_ts) |
+| `live:snapshot` | string JSON | snapshot semua unit (buat initial load) |
+| `live:kpi:shift` | string JSON | KPI shift berjalan |
+| `sim:clock` | hash | `simTime`, `speed`, `paused` |
+
+## 6. API (Next.js route handler)
+
+Format respon: sukses `{ data }`, gagal `{ error: { code, message } }` dengan HTTP status yang benar. Semua input divalidasi Zod. Pesan error berbahasa Indonesia dan jelas.
+
+Lapisan wajib (gaya Abel): **route handler -> controller -> service -> repository**.
+- `app/api/.../route.ts`: cuma parsing request + panggil controller.
+- `server/modules/<domain>/<domain>.controller.ts`: validasi (Zod), auth/role, panggil service, bentuk respon.
+- `<domain>.service.ts`: logika bisnis, transaksi, publish event Redis.
+- `<domain>.repository.ts`: SQL saja (tagged template `postgres`), tanpa logika.
+
+Daftar endpoint (boleh ditambah, jangan diubah tanpa catatan di PROGRESS.md):
+
+```
+Auth      POST /api/auth/login | POST /api/auth/logout | GET /api/auth/me
+Stream    GET  /api/stream                      (SSE control room, difilter per role)
+          GET  /api/tablet/stream               (SSE tablet, unit dari session)
+Site      GET  /api/site/meta | /api/site/layers/:name | /api/site/geofences | /api/site/roads | /api/site/routes
+          POST /api/site/geofences | PATCH /api/site/geofences/:id | POST /api/site/routes/compute
+Unit      GET  /api/units | /api/units/:id | /api/units/:id/track?from&to | /api/units/:id/cycles
+Dispatch  GET  /api/fleets | POST /api/dispatch/assign | POST /api/dispatch/orders | GET /api/dispatch/orders
+          GET  /api/dispatch/suggestions | POST /api/dispatch/suggestions/:id/approve | .../reject
+          POST /api/fleets/:id/activate | POST /api/fleets/:id/deactivate
+Alert     GET  /api/alerts | POST /api/alerts/:id/(ack|assign|note|resolve)
+Chat      GET  /api/conversations | GET/POST /api/conversations/:id/messages | POST /api/broadcast
+Breakdown GET  /api/breakdowns | POST /api/breakdowns | PATCH /api/breakdowns/:id
+Produksi  GET  /api/production/summary | /api/production/hourly | /api/production/cycles
+BBM       GET  /api/fuel/units | /api/fuel/units/:id/hourly | /api/fuel/refuels
+Safety    GET  /api/safety/overspeed | PATCH /api/safety/overspeed/:id | GET /api/safety/operators
+Laporan   GET  /api/reports/:type?from&to&format=json|xlsx
+Master    GET/PATCH /api/master/(units|operators|roads|delay-codes)
+Tablet    POST /api/tablet/pair | GET /api/tablet/roster | POST /api/tablet/login | POST /api/tablet/logout
+          GET  /api/tablet/state | POST /api/tablet/(status|breakdown|p2h|messages) | POST /api/tablet/orders/:id/ack
+Demo      GET  /api/demo/scenarios | POST /api/demo/scenarios/:id/run | POST /api/demo/(speed|weather|reset)
+```
+
+Endpoint demo cuma aktif kalau `DEMO_PANEL_ENABLED=true`.
+
+## 7. Auth, role, sesi
+
+- Control room: cookie `fms_session` (iron-session) berisi `{ userId, role }`. Middleware melindungi semua halaman kecuali `/login` dan `/tablet*`.
+- Akses per role: `data/master/users.json > role_access`. Disaring di 3 tempat: menu, middleware halaman, controller API.
+- Tablet: cookie `fms_tablet` berisi `{ unitId, operatorId, sessionId }`. Pairing unit disimpan di `localStorage` (bungkus try/catch).
+- Ini keamanan level demo. Jangan tampilkan password/PIN di UI selain teks bantuan di halaman login demo.
+
+## 8. Integrasi alat asli nanti (cerita buat pitching)
+
+Semua sumber data masuk lewat **adapter** yang mengubah format apa pun jadi `TelemetryV1` lalu XADD ke `tlm:raw`. Worker tidak perlu berubah.
+
+| Sumber | Cara masuk yang umum |
+|---|---|
+| GPS existing di unit (kata Mas Yosa "tinggal connect") | (a) ambil dari API platform vendor GPS, atau (b) arahkan device ke server kita (protokol TCP seperti Teltonika Codec 8 / GT06 lewat gateway seperti Traccar), atau (c) MQTT |
+| Flow meter BBM (masuk & balik) | biasanya disambung ke input RS485/CAN/analog di GPS tracker, jadi datanya ikut paket GPS |
+| Fuel rate dari ECU | CAN bus J1939 lewat tracker yang mendukung CAN |
+| Dashcam / MDVR | video & event AI (ngantuk, main HP) dari platform MDVR atau RTSP; video lewat media gateway (MediaMTX / go2rtc) ke WebRTC/HLS |
+| CCTV tambang | RTSP/ONVIF lewat media gateway yang sama |
+| Tablet operator | PWA di tablet Android rugged (nanti bisa native), antrian offline |
+| Timbangan ROM | integrasi serial/API timbangan, isi `payload` ritase batubara |
+
+Jaringan site tambang sering putus (blank spot di pit): device wajib buffer data, worker wajib terima data telat.
+
+## 9. Jam simulasi
+
+- Simulator pemilik jam. Tiap tick tulis `sim:clock` dan publish `clock`.
+- Web punya helper `getNow()` di server yang baca `sim:clock` (cache 250 ms). UI pakai waktu dari event `clock`, bukan `Date.now()` browser.
+- Worker selalu pakai `ts` dari telemetri.
+- Mode produksi nanti: jam = jam dinding (flag `SIM_ENABLED=false`).
+
+## 10. Docker
+
+- Dev: `make up` (db + redis + migrate di Docker), app jalan di laptop `make dev` (hot reload).
+- Demo/pitching: `make demo`, semua di Docker. Dockerfile dibuat di Fase 6:
+  - `apps/web/Dockerfile`: multi-stage `node:22-alpine`, `corepack enable`, build standalone, salin `data/` dan `assets/` ke image.
+  - `apps/worker/Dockerfile`, `apps/simulator/Dockerfile`: multi-stage, `pnpm deploy --filter @fms/worker --prod`, jalankan hasil build JS (bukan tsx).
+- `data/` dibaca read-only oleh semua app (path dari env `SITE_CONFIG_PATH` dan path relatif root repo).
+
+## 11. Anggaran performa
+
+- Peta live: 38 unit, 60 fps di MacBook, interpolasi posisi di klien, update source GeoJSON maksimal 30x per detik.
+- SSE `units` < 8 KB per detik. Reconnect otomatis dengan backoff, tampilkan status koneksi.
+- API dashboard p95 < 300 ms di lokal (pakai index yang ada, agregasi di SQL).
+- Retensi `telemetry` sesuai `TELEMETRY_RETENTION_DAYS` (default 3 hari), dibersihkan worker tiap jam.
+- Tablet harus enak di tablet Android kelas menengah: hindari animasi berat, basemap pakai versi 2048 px.
+
+## 12. Strategi test
+
+- `packages/domain`: unit test wajib untuk semua rumus (PA/MA/UA/EU, MF, saran dispatch, fuel ratio, deviasi BBM, tingkat overspeed, label lokasi, kalkulasi shift WITA) dan detektor (ritase, overspeed, idle) pakai urutan telemetri sintetis.
+- Worker: test integrasi kecil (urutan pesan mentah masuk, cek ritase/overspeed tercatat benar).
+- E2E (Playwright): login, Peta Live tampil dengan unit bergerak, jalankan SCN-01 lalu pop-up breakdown muncul, setujui saran dispatch SCN-05.
+- Capture: `pnpm capture` (lihat 08-demo-script).

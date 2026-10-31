@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Perspective">
+  <title>Perspective</title>
+  <!-- Konsep: jalan hauling yang menyempit ke titik hilang (vanishing point) di garis cakrawala.
+       Pakai currentColor, jadi warnanya ikut teks di sekitarnya. -->
+  <path d="M7 17.5h50" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" fill="none"/>
+  <path fill="currentColor" fill-rule="evenodd"
+        d="M29.6 21.5 11 57h42L34.4 21.5z
+           M31.55 25.5h0.9l0.25 4.2h-1.4z
+           M31.25 33.2h1.5l0.35 6.6h-2.2z
+           M30.85 44h2.3l0.55 9.6h-3.4z"/>
+</svg>

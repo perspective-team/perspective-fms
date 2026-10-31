@@ -1,0 +1,177 @@
+# 03. Domain tambang: istilah, rumus, angka
+
+Dokumen ini jadi "kamus" dan sumber rumus. Kalau ada angka atau istilah di UI, harus konsisten dengan ini.
+Semua rumus yang dipakai lebih dari satu tempat wajib ditulis sekali di `packages/domain` dan dites (Vitest).
+
+## 1. Istilah (dipakai apa adanya di UI)
+
+| Istilah | Arti singkat |
+|---|---|
+| Unit | Satu alat: dump truck (DT), excavator (EX), dozer (DZ), grader (GR), water truck (WT), fuel truck (FT), light vehicle (LV). |
+| Fleet | Satu excavator (alat muat) + truk-truk yang melayaninya. Contoh: Fleet EX-01. |
+| Front / loading point | Lokasi excavator lagi menggali. Truk antri dan dimuat di sini. |
+| Disposal / dumping point | Tempat buang tanah penutup (OB). Batubara dibuang di ROM Stockpile. |
+| OB (overburden) | Tanah/batuan penutup batubara. Satuan BCM. |
+| BCM | Bank cubic meter, volume tanah dalam kondisi asli (sebelum digali). |
+| Ritase (rit) | Satu siklus truk: muat, angkut, buang, kembali. Satuan "rit". |
+| Cycle time (CT) | Waktu satu ritase, dari tiba di area muat sampai tiba lagi. |
+| Antri (queue) | Truk nunggu giliran dimuat atau buang. |
+| Hang / excavator nunggu | Excavator nganggur karena truk belum datang. |
+| Match factor (MF) | Keseimbangan jumlah truk vs kemampuan excavator. 1 = pas. |
+| Payload | Muatan per rit (BCM untuk OB, ton untuk batubara). |
+| HM (hour meter) | Jam jalan mesin. |
+| P2H | Pemeriksaan dan Perawatan Harian sebelum unit jalan. |
+| ISHOMA | Istirahat, sholat, makan (waktu standby resmi). |
+| Breakdown (BD) | Unit rusak, tidak bisa kerja. |
+| Standby | Unit siap tapi tidak dipakai (hujan, nunggu perintah, ISHOMA, dll). |
+| Delay | Unit siap dan dipakai tapi tertahan (antri, isi BBM, perbaikan jalan). |
+| PA, MA, UA, EU | Indikator ketersediaan & pemakaian alat (rumus di bawah). |
+| Fuel rate | Konsumsi BBM per jam (L/jam). |
+| Fuel ratio (FR) | BBM per produksi (L/BCM untuk OB, L/ton untuk batubara). |
+| Stripping ratio (SR) | BCM OB dibagi ton batubara. |
+| Geofence | Pagar virtual di peta (area muat, buang, zona speed, area terlarang). |
+| KM | Penanda jarak di jalan hauling utama HR-01, KM 0 di ROM. Format UI: "KM 5,2". |
+| RL | Reduced level, elevasi dalam meter. Dipakai di label jenjang pit: "RL 30". |
+| Dispatcher / controller | Orang di control room yang ngatur unit. |
+| SIMPER | Surat izin mengemudi/mengoperasikan alat di area perusahaan. |
+| Crew A / B | Regu operator. Crew A shift siang, Crew B shift malam (untuk demo). |
+
+## 2. Shift dan waktu
+
+- Zona waktu site: **WITA (Asia/Makassar, UTC+8)**. Simpan semua waktu di DB dalam UTC (timestamptz), tampilkan dalam WITA dengan label "WITA".
+- Shift Siang (DS) 06:00 sampai 18:00, Shift Malam (NS) 18:00 sampai 06:00.
+- `shift_date` untuk shift malam = tanggal saat shift dimulai. Contoh: shift malam yang mulai 5 Nov 18:00 dan selesai 6 Nov 06:00 punya shift_date 5 Nov.
+- Jadwal tetap di tiap shift (lihat `data/master/site.json`): serah terima 20 menit, P2H 15 menit, safety talk 10 menit, ISHOMA 60 menit bergilir 2 grup (11:30-13:30 siang, 23:30-01:30 malam). Target jam efektif 9,5 jam per shift.
+- Format UI: jam `10.42` (bahasa Indonesia pakai titik untuk jam), tanggal `5 Nov 2026`, durasi `6 mnt 30 dtk` atau `6,5 mnt` di tabel.
+
+## 3. Model waktu unit (dasar PA, MA, UA, EU)
+
+Setiap detik, unit pasti ada di salah satu status ini (tabel `unit_state_log`):
+
+| Status | Masuk hitungan | Contoh |
+|---|---|---|
+| `operating` | W (jam kerja) | muat, angkut, buang, kembali, manuver |
+| `delay` | W (jam kerja) | antri muat (D01), antri buang (D02), isi BBM (D03) |
+| `standby` | S | hujan (S01), ISHOMA (S03), nunggu perintah (S06) |
+| `breakdown` | R (perbaikan) | ban pecah (B01), mesin (B02) |
+| `maintenance` | R (perbaikan) | servis berkala (M01) |
+| `offline` | tidak dihitung, ditandai | data GPS putus, nanti diisi ulang kalau buffer device masuk |
+
+Rumus (W = operating + delay, S = standby, R = breakdown + maintenance, T = W + S + R):
+
+- **PA** (Physical Availability) = (W + S) / T
+- **MA** (Mechanical Availability) = W / (W + R)
+- **UA** (Use of Availability) = W / (W + S)
+- **EU** (Effective Utilization) = W / T
+
+Target demo: PA 90%, MA 88%, UA 80%, EU 72%. Tampilkan juga "Delay" terpisah karena antrian adalah hal yang paling bisa diperbaiki lewat dispatch.
+
+## 4. Ritase dan cycle time (tanpa checker)
+
+Ritase dihitung otomatis dari geofence + kecepatan. Ini jawaban buat "gimana ngitung ritase tanpa checker".
+
+Fase satu siklus truk:
+
+```
+antri muat -> manuver -> muat -> angkut isi -> antri buang -> buang -> kembali kosong -> (antri muat ...)
+```
+
+Aturan deteksi (angka di `site.json > rules`):
+
+1. Truk masuk geofence `loading` dan berhenti (speed < 3 km/jam) di radius 160 m dari excavator saat excavator lagi memuat truk lain: **antri muat**.
+2. Truk diam di dalam geofence loading minimal 60 detik dekat excavator: **muat**. Muat selesai saat truk keluar geofence loading.
+3. Setelah muat, truk masuk geofence `dumping` yang materialnya cocok dan diam minimal 25 detik: **buang**. Satu ritase dicatat saat truk keluar geofence dumping.
+4. Siklus ditutup saat truk tiba lagi di geofence loading mana pun (`cycle_end_at`).
+5. Ritase ditandai `suspect` kalau: muat tanpa buang, buang tanpa muat, dwell terlalu singkat, atau siklus > 120 menit. Ritase suspect tidak masuk total produksi, tapi tetap kelihatan di laporan supaya bisa dicek.
+
+Payload per ritase:
+- HD785-7 dan HD465-7R: dari payload meter OEM (Komatsu PLM), `payload_source = plm`.
+- Volvo FMX (batubara): dari timbangan ROM, `payload_source = weighbridge`.
+- Kalau tidak ada keduanya: nilai nominal model, `payload_source = nominal`.
+
+Durasi yang disimpan per ritase: antri muat, muat, angkut, antri buang, buang, kembali, total (detik).
+
+## 5. Match factor dan saran dispatch
+
+```
+MF = (jumlah truk x waktu muat per truk) / (jumlah excavator x cycle time truk tanpa antri)
+```
+
+- MF sekitar 1,0 (0,85 sampai 1,15): seimbang.
+- MF > 1,15: kelebihan truk, truk antri. Perkiraan antri per rit = jumlah truk x waktu muat - cycle time.
+- MF < 0,85: kekurangan truk, excavator nunggu (hang).
+
+Produktivitas per jam (dipakai buat saran dispatch, JOB_EFF = 0,83):
+- Kalau MF >= 1 (excavator jadi batas): `60 / waktu_muat x payload x 0,83`
+- Kalau MF < 1 (truk jadi batas): `jumlah_truk x 60 / CT x payload x 0,83`
+
+Saran dispatch dibuat kalau ada satu fleet MF > 1,15 dan fleet lain MF < 0,85 dengan kelas truk yang cocok. Sistem coba pindahkan 1 sampai 3 truk, pilih kombinasi dengan kenaikan produksi total paling besar, dan tampilkan angka sebelum/sesudah.
+
+Angka kalibrasi dari peta (lihat `data/master/fleets.json > calibration`):
+
+| Fleet | Truk | Jarak angkut | Muat | CT tanpa antri | MF | Produksi/jam | Fuel ratio |
+|---|---|---|---|---|---|---|---|
+| F1 EX-01 PC2000 | 7 x HD785 | 3,33 km | 3,1 mnt | 23,2 mnt | 0,93 | ~601 BCM | ~0,78 L/BCM |
+| F2 EX-02 PC1250 | 9 x HD465 | 2,34 km | 2,8 mnt | 18,7 mnt | 1,36 | ~422 BCM | ~0,92 L/BCM |
+| F3 EX-03 PC850 | 4 x FMX | 4,96 km | 4,0 mnt | 28,6 mnt | 0,57 | ~209 ton | ~0,59 L/ton |
+| F4 EX-04 PC1250 | 4 x HD465 | 3,94 km | 2,8 mnt | 24,2 mnt | 0,47 | ~197 BCM | ~0,98 L/BCM |
+| F5 EX-05 PC850 | 0 (belum aktif) | 3,59 km | 4,0 mnt | 23,4 mnt | 0 | 0 | |
+
+Cerita demo yang sengaja dibangun: F2 kelebihan truk (antri ~6,8 mnt per rit), F4 kekurangan truk. Saran sistem: pindahkan DT-208 dan DT-209 dari F2 ke F4. Hasil: F2 MF 1,06 (antri ~1,1 mnt), F4 MF 0,70, total naik **~99 BCM/jam (~940 BCM per shift)**. Angka ini ada di `data/master/demo-scenarios.json > SCN-05.expected`.
+
+## 6. BBM (tanpa ngebolongin tangki)
+
+Sensor yang diasumsikan: **flow meter diferensial** di jalur BBM masuk mesin dan jalur balik ke tangki (tidak menyentuh tangki, garansi aman). Alternatif lain yang bisa disebut di pitching: baca fuel rate dari ECU lewat CAN bus (J1939).
+
+- Aliran masuk `fuel_in_lph` dan aliran balik `fuel_out_lph` dibaca tiap 10 detik.
+- BBM yang benar-benar terbakar = masuk - balik. Totalizer kumulatif `fuel_total_l` disimpan di telemetri.
+- **Fuel rate** (L/jam) = BBM terbakar / jam mesin hidup.
+- **Fuel ratio** = total BBM fleet (truk + excavator) / produksi pada periode yang sama.
+- **Idle**: mesin hidup, speed < 1 km/jam, di luar area muat/buang/fasilitas, lebih dari 5 menit. BBM selama idle dicatat sebagai "BBM idle terbuang".
+
+Deteksi anomali (alert `fuel_anomaly`):
+
+1. **Deviasi dari standar**: fuel rate aktual vs standar model untuk aktivitas yang sama, beda > 15%.
+2. **Rekonsiliasi isi ulang**: liter diisi (dari fuelman/fuel station) vs liter terbakar menurut flow meter sejak isi sebelumnya. Selisih > 5% ditandai. Rumus: `(liter_isi - liter_terbakar) / liter_isi x 100%`. Contoh SCN-03: isi 640 L, terbakar 520 L, selisih 18,8%.
+3. **Sensor janggal**: aliran balik >= 98% dari aliran masuk saat mesin jelas bekerja (indikasi sensor dimanipulasi).
+
+Angka standar per model ada di `equipment-models.json > fuel` (working_lph, idle_lph, return_ratio). Contoh HD785-7: kerja ~52 L/jam, idle ~11 L/jam, aliran balik ~55% dari aliran masuk.
+
+## 7. Kecepatan dan overspeed
+
+Batas kecepatan diambil dari yang paling ketat di posisi unit:
+1. Geofence `speed_zone`, `loading`, `dumping`, `facility` yang punya `speed_limit_kmh`.
+2. Kalau tidak ada, batas di `road_segment` terdekat (HR 40, jalan lingkar pit 30, ramp disposal 25, ramp pit 20, akses fasilitas 20 sampai 30 km/jam).
+
+Aturan (`site.json > rules.overspeed`):
+- Peringatan di tablet langsung saat speed > batas (tanpa toleransi), supaya operator sempat ngerem.
+- **Event overspeed** tercatat kalau speed > batas + 3 km/jam selama minimal 5 detik.
+- Tingkat: ringan (lebih <= 10 km/jam), sedang (10 sampai 20), berat (> 20).
+- Notif ke role Safety dan Dispatcher. Event menyimpan titik speed tertinggi, jalur, durasi, operator, dan snapshot dashcam.
+- Skor safety operator (0 sampai 100) = 100 - (3 x ringan + 8 x sedang + 20 x berat) per 100 jam kerja, minimal 0. Tampilkan sebagai indikator, bukan penilaian resmi.
+
+## 8. Label lokasi
+
+Setiap kejadian (breakdown, overspeed, alert) wajib punya label lokasi yang manusiawi:
+- Di HR-01: linear referencing ke garis HR-01, contoh "HR-01 KM 5,0 (dekat Mulut Pit Utara Barat)".
+- Di jalan lain: "HR-02, 600 m dari Simpang Tengah".
+- Di dalam geofence: pakai nama geofence, contoh "Area Muat EX-02".
+- Fallback: nama node terdekat + jarak.
+
+Fungsi ini satu (`describeLocation`) di `packages/domain`, dipakai worker, web, dan tablet.
+
+## 9. Format angka (locale id-ID)
+
+- Ribuan pakai titik, desimal pakai koma: `12.500 BCM`, `0,78 L/BCM`, `KM 5,2`.
+- Satuan selalu tampil: BCM, ton, L, L/jam, km/jam, mnt.
+- Persen tanpa desimal di kartu KPI (`92%`), 1 desimal di tabel (`91,6%`).
+- Pakai `Intl.NumberFormat('id-ID')` lewat helper di `packages/domain/format.ts`, jangan format manual.
+
+## 10. Angka realistis (biar Mas Yosa nggak ngerasa aneh)
+
+- Kecepatan truk: isi datar 32 sampai 38 km/jam, isi nanjak 8% 12 sampai 15 km/jam, kosong datar 42 sampai 50 km/jam, tapi tetap dibatasi rambu.
+- Waktu muat HD785 oleh PC2000: 5 pass, sekitar 3 menit. HD465 oleh PC1250: 5 pass, sekitar 2,8 menit.
+- Ritase per truk per shift: 16 sampai 24 rit.
+- Breakdown truk: rata-rata tiap ~120 jam kerja (MTBF), perbaikan ban 45 sampai 110 menit.
+- Hujan di Kaltim sering sore hari, 1 sampai 2 jam per hari di musim hujan (Okt sampai Mar).
+- Stripping ratio demo sekitar 6 (rencana 6,25).

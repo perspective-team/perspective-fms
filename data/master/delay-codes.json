@@ -1,0 +1,94 @@
+{
+  "codes": [
+    {
+      "code": "S01",
+      "category": "standby",
+      "name": "Hujan"
+    },
+    {
+      "code": "S02",
+      "category": "standby",
+      "name": "Jalan licin"
+    },
+    {
+      "code": "S03",
+      "category": "standby",
+      "name": "ISHOMA (istirahat, sholat, makan)"
+    },
+    {
+      "code": "S04",
+      "category": "standby",
+      "name": "Ganti shift & P2H"
+    },
+    {
+      "code": "S05",
+      "category": "standby",
+      "name": "Safety talk"
+    },
+    {
+      "code": "S06",
+      "category": "standby",
+      "name": "Menunggu perintah"
+    },
+    {
+      "code": "S07",
+      "category": "standby",
+      "name": "Tidak ada operator"
+    },
+    {
+      "code": "S08",
+      "category": "standby",
+      "name": "Peledakan (blasting)"
+    },
+    {
+      "code": "S09",
+      "category": "standby",
+      "name": "Visibilitas rendah (kabut/debu)"
+    },
+    {
+      "code": "S10",
+      "category": "standby",
+      "name": "Alat muat tidak tersedia"
+    },
+    {
+      "code": "D01",
+      "category": "delay",
+      "name": "Antri muat"
+    },
+    {
+      "code": "D02",
+      "category": "delay",
+      "name": "Antri buang"
+    },
+    {
+      "code": "D03",
+      "category": "delay",
+      "name": "Isi BBM"
+    },
+    {
+      "code": "D04",
+      "category": "delay",
+      "name": "Perbaikan jalan"
+    },
+    {
+      "code": "D05",
+      "category": "delay",
+      "name": "Menunggu dozer di disposal"
+    },
+    {
+      "code": "D06",
+      "category": "delay",
+      "name": "Cek unit ringan"
+    },
+    {
+      "code": "D07",
+      "category": "delay",
+      "name": "Pindah front"
+    },
+    {
+      "code": "M01",
+      "category": "maintenance",
+      "name": "Servis berkala (PM)"
+    }
+  ]
+}

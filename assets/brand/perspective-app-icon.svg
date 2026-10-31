@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Perspective">
+  <title>Perspective</title>
+  <rect width="64" height="64" rx="14" fill="#F2B705"/>
+  <path d="M10 20h44" stroke="#1D1B17" stroke-width="3" stroke-linecap="round" fill="none"/>
+  <path fill="#1D1B17" fill-rule="evenodd"
+        d="M29.9 23.5 14 54h36L34.1 23.5z
+           M31.55 27h0.9l0.25 3.6h-1.4z
+           M31.25 33.6h1.5l0.35 5.6h-2.2z
+           M30.85 42.8h2.3l0.55 8.2h-3.4z"/>
+</svg>

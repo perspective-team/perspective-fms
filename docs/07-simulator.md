@@ -1,0 +1,131 @@
+# 07. Simulator
+
+Simulator = **emulator alat**. Dia pura-pura jadi GPS tracker + flow meter + payload meter di 38 unit, plus "fuelman" yang mencatat isi ulang. Dia tidak boleh menulis data turunan (ritase, overspeed, status jam kerja, alert). Semua itu tugas worker, supaya nanti tinggal ganti simulator dengan adapter alat asli.
+
+Yang boleh dikirim simulator:
+- `tlm:raw`: telemetri mentah (format `TelemetryV1`, lihat 04-architecture).
+- `evt:ops`: hanya data yang di dunia nyata diinput manusia di lapangan, yaitu catatan isi BBM (`refuel_recorded`) dan aksi tablet tiruan untuk unit yang tidak sedang dipegang tablet asli (lihat bagian 9).
+- `sim:clock` + event `clock`.
+
+## 1. Mode jalan
+
+| Mode | Kapan | Cara |
+|---|---|---|
+| Live | normal | tick 1x per detik waktu nyata, tiap tick maju `SIM_SPEED` detik simulasi |
+| Warm-up | saat start | fast-forward dari awal shift sekarang sampai jam sekarang, kirim semua telemetri dengan `ts` masa lalu ke `tlm:raw` secepatnya (worker memprosesnya seperti buffer device) |
+| Cek kalibrasi | `pnpm --filter @fms/simulator sim:check` | jalankan 1 shift penuh di memori tanpa Redis, cetak statistik vs `fleets.json > calibration` |
+
+Histori 30 hari tidak dibuat simulator (pakai generator statistik di seed, lihat 05-data-model bagian 4).
+
+## 2. Jam dan langkah
+
+- Langkah fisika 1 detik waktu simulasi. Di x10, satu tick nyata = 10 langkah.
+- Telemetri dikirim tiap `SIM_EMIT_INTERVAL_S` detik simulasi per unit (default 2). Di x10 berarti 5 pesan per unit per detik nyata (sekitar 190 pesan/detik total), masih ringan.
+- `SIM_START_TIME` kosong = mulai dari jam sekarang (WITA). Diisi = jam dimulai dari situ (buat capture).
+- Jeda (`pause`) menghentikan jam, semua unit diam, UI menampilkan "Simulasi dijeda".
+
+## 3. Jalan di jaringan jalan
+
+- Graf dari `data/site/road-network.geojson` + `road-nodes.geojson`. Rute fleet siap pakai di `routes.json`. Untuk tujuan lain (re-assign, ke workshop, ke titik peta) cari rute pakai Dijkstra di graf (implementasi di `packages/domain/graph.ts`).
+- Posisi unit = (indeks edge di rute, jarak sepanjang edge). Konversi ke lat/lon pakai interpolasi polyline.
+- **Lajur kiri**: geser posisi 6 m ke kiri arah jalan (`site.json > rules.traffic`). Truk isi dan kosong jadi tidak tumpuk.
+- Kecepatan target = minimum dari:
+  1. kecepatan model sesuai grade & muatan (`equipment-models.json > speed`, interpolasi linier sampai grade 8%),
+  2. batas jalan x `speed_compliance` operator,
+  3. batas zona (geofence speed) x `speed_compliance`,
+  4. jarak aman: minimal 40 m di belakang unit lain di edge & arah yang sama (antri: 25 m),
+  5. perlambatan tikungan (dari sudut belokan polyline) dan sebelum berhenti.
+- Percepatan: isi +0,35 m/s2, kosong +0,5 m/s2, rem -0,8 m/s2. Noise speed +-1,5 km/jam.
+- Operator `agresif` (`speed_compliance` 1,06 sampai 1,16) sesekali lewat batas di turunan atau saat kosong. Ini sumber overspeed alami (target 2 sampai 6 event per shift untuk semua unit).
+
+## 4. Mesin keadaan
+
+### 4.1 Dump truck
+
+```
+PARKED -> SHIFT_START (S04 30 mnt) -> TO_LOADER -> QUEUE_LOAD -> SPOT -> LOADING -> HAUL
+       -> QUEUE_DUMP -> DUMP -> RETURN -> (QUEUE_LOAD | TO_LOADER kalau fleet berubah)
+interupsi: STANDBY(alasan) | BREAKDOWN | REFUEL | ISHOMA | OFFLINE (tetap jalan, cuma tidak kirim data)
+```
+
+- Muat: antri FIFO di excavator, manuver 30 sampai 40 detik, jumlah pass = `passes` model +-1, waktu per pass = `cycle_s` excavator +-10%.
+- Payload = nominal x N(1; 0,04), dibatasi 0,90 sampai 1,08. Truk dengan `payload_source = plm` mengirim `payload` selama angkut. FMX (timbangan) mengirim payload saat lewat ROM.
+- Buang: kapasitas titik buang 2 truk (disposal) atau 1 (ROM). Durasi `dump_s` +-10%.
+- Isi BBM: kalau level tangki < 25% setelah buang, rute ke Fuel Station (delay D03, 8 sampai 12 menit), lalu lanjut.
+- Perintah assign fleet baru berlaku setelah buang berikutnya (atau langsung kalau sedang kosong/standby).
+
+### 4.2 Excavator
+`WORKING` (memuat truk) / `HANG` (tidak ada truk) / `STANDBY` / `BREAKDOWN`. Posisi bergeser 1 sampai 3 m per jam di sepanjang front. Isi BBM lewat fuel truck (FT-01) tiap 10 sampai 12 jam, berhenti 15 menit.
+
+### 4.3 Unit support
+- DZ-01, DZ-02: maju-mundur pelan (3 sampai 6 km/jam) di sekitar titik buang masing-masing.
+- GR-01: patroli HR-01 pelan 8 sampai 10 km/jam bolak-balik, sesekali berhenti.
+- WT-01: patroli HR-01/HR-02 18 sampai 25 km/jam, isi air di Kolam Pengendapan 2 (berhenti 10 menit).
+- FT-01: keliling isi BBM excavator & dozer sesuai jadwal, catat `refuel_recorded`.
+- LV-01 (pengawas): keliling pit, berhenti 5 sampai 10 menit di front. Dipakai SCN-07.
+- LV-02 (mekanik): parkir di Workshop, berangkat kalau ada breakdown yang ditugaskan.
+
+## 5. Model BBM
+
+```
+rate_Lph = idle + (working - idle) x load_factor x N(1; 0,03)
+fuel_in_lph  = rate / (1 - return_ratio) x N(1; 0,01)
+fuel_out_lph = fuel_in_lph - rate (+ noise sensor 1%)
+totalizer   += rate x dt
+```
+
+`load_factor` contoh: angkut isi nanjak 1,25; angkut isi datar 0,95; kosong datar 0,55; turunan 0,3; dimuat (diam) 0,15; buang 0,6; antri/idle 0 (jadi idle rate). Kalibrasi supaya rata-rata satu siklus mendekati `working_lph` model.
+
+Level tangki internal mulai acak 40 sampai 95%. Catatan isi ulang = (kapasitas x 0,95 - level) +- 2%.
+
+## 6. Shift & jadwal
+
+- 30 menit pertama shift: semua unit standby S04 (serah terima 20 mnt dan P2H 15 mnt, sebagian berjalan bareng; safety talk dilakukan operator sebelum naik unit) di posisi masing-masing (hot seat, tidak balik parkir).
+- Posisi awal saat warm-up: sebar truk di sepanjang siklus fleet-nya (fase acak dengan seed), jangan numpuk di titik muat. `units.json > initial.node` cuma titik acuan fleet.
+- ISHOMA bergilir 2 grup (unit ganjil/genap): siang 11.30 sampai 12.30 dan 12.30 sampai 13.30 WITA, malam 23.30 sampai 00.30 dan 00.30 sampai 01.30. Truk menyelesaikan buang dulu, lalu berhenti di bahu jalan/area aman dekat front. Produksi turun separuh, tidak nol.
+- Hujan (dari Demo Panel atau `SIM_RANDOM_WEATHER`): semua unit standby S01 di tempat aman, setelah reda 15 menit jalan licin (S02) atau batas speed diturunkan.
+
+## 7. GPS & sinyal
+
+- Noise posisi +-2,5 m, heading dari arah gerak. Saat diam speed 0, posisi goyang +-1 m.
+- `gpsFix: 'weak'` sesekali di lantai pit dalam.
+- Offline (SCN-08): unit berhenti kirim data N detik tapi tetap bergerak, lalu mengirim semua sampel yang tertunda dengan `ts` aslinya (meniru buffer device).
+
+## 8. Kejadian acak (`SIM_RANDOM_EVENTS=true`)
+
+- Breakdown: laju 1/MTBF per jam kerja per unit, kategori sesuai bobot di `breakdown-categories.json`. Dibatasi maksimal 1 breakdown acak per 30 menit waktu simulasi supaya demo tidak kacau. Perbaikan selesai setelah mekanik datang + MTTR acak.
+- Idle: 2 sampai 3 kali per shift di seluruh armada, unit berhenti 6 sampai 10 menit di bahu jalan.
+- Overspeed: alami dari profil operator (bagian 3).
+
+## 9. Perintah & tablet
+
+- Simulator subscribe `cmd:sim` dan mematuhi: `set_speed`, `pause`, `resume`, `assign_fleet`, `go_to`, `set_status`, `breakdown`, `repair`, `run_scenario`, `weather`, `reset`.
+- **Unit yang sedang dipegang tablet asli** (ada `operator_session` aktif dari tablet sungguhan): aksi status/breakdown datang dari tablet lewat web, simulator cuma mengikuti (misal berhenti saat breakdown). Perintah dispatch untuk unit ini menunggu tombol "Terima" di tablet.
+- **Unit tanpa tablet asli**: simulator bertindak sebagai operator, otomatis "Terima" perintah setelah 4 sampai 10 detik (kirim aksi tiruan lewat `evt:ops` dengan `actor: 'sim_operator'`; di DB tetap dicatat `source = 'tablet'` karena di dunia nyata aksinya datang dari tablet).
+
+## 10. Skenario demo (`data/master/demo-scenarios.json`)
+
+Setiap skenario dijalankan lewat jalur yang sama dengan aksi asli (API dispatch, evt:ops, cmd:sim). Tidak boleh ada jalan pintas yang menulis langsung ke tabel turunan.
+
+| ID | Yang dilakukan simulator/web |
+|---|---|
+| SCN-01 Ban pecah KM 5 | Taruh DT-204 200 m sebelum KM 5,0 di rute angkut, biarkan jalan ke KM 5,0, berhenti, lalu kirim laporan breakdown B01 (atau tunggu Abel tekan di tablet kalau DT-204 dipegang tablet). Setelah 60 detik muncul saran tugaskan LV-02. |
+| SCN-02 Overspeed HR-02 | Taruh DT-103 di E08 arah ke Simpang Tengah (kosong), naikkan speed ke puncak 52 km/jam selama 9 detik di batas 40. |
+| SCN-03 Selisih BBM DT-106 | Atur baseline totalizer supaya terbakar sejak isi sebelumnya = 520 L, lalu catat isi ulang 640 L di Fuel Station. Worker yang menghitung selisih 18,8%. |
+| SCN-04 Hujan | Cuaca hujan 180 detik: semua unit S01, broadcast BC01, lalu BC06 dan lanjut kerja. |
+| SCN-05 Antri EX-02 | Kondisi dasar sudah membuat F2 antri dan F4 nunggu. Tombol ini memaksa worker mengevaluasi saran sekarang. |
+| SCN-06 Aktifkan EX-05 | Panggil service dispatch: aktifkan F5, assign DT-305 & DT-306. |
+| SCN-07 Zona rawan longsor | Rute LV-01 ke titik di dalam `GF-RZ-WALL`, berhenti 30 detik, keluar. |
+| SCN-08 Sinyal hilang | DT-302 berhenti kirim 90 detik di Pit Utara, lalu kirim buffer. |
+| SCN-09 Peledakan | Aktifkan `GF-RZ-BLAST`, broadcast BC03, unit di Pit Utara ke mulut pit & standby S08 selama 240 detik, lalu nonaktifkan & lanjut. |
+
+**Reset ke kondisi awal**: kembalikan assignment ke `fleets.json > initial_trucks`, F5 nonaktif, perbaiki semua breakdown, akhiri standby skenario, nonaktifkan zona peledakan, tutup alert & saran yang dibuat skenario. Posisi unit lanjut dari posisi sekarang.
+
+## 11. Determinisme
+
+- PRNG ber-seed (`SIM_SEED`), satu stream per unit supaya menambah unit tidak mengubah perilaku unit lain.
+- Dengan `SIM_START_TIME` + seed yang sama, warm-up menghasilkan kondisi yang sama (penting buat screenshot).
+
+## 12. Target hasil (cek dengan `sim:check`)
+
+Setelah 1 shift penuh, per fleet harus dekat (+-10%) dengan `fleets.json > calibration`: cycle time, MF, antri per rit, produksi per jam, ritase per truk. Total per shift kira-kira: OB ~11.600 BCM (target 12.500), batubara ~1.980 ton (target 2.000). Setelah SCN-05 disetujui, OB naik ~940 BCM per shift.

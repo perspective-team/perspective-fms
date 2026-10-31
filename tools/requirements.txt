@@ -1,0 +1,8 @@
+# Buat generate ulang peta & master data (python 3.11+)
+numpy>=2.0
+scipy>=1.13
+shapely>=2.0
+networkx>=3.2
+contourpy>=1.2
+pillow>=10.0
+matplotlib>=3.8

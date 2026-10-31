@@ -1,0 +1,1772 @@
+{
+  "operators": [
+    {
+      "id": "OPR-1001",
+      "name": "Agus Setiawan",
+      "employee_no": "BKA-192803",
+      "crew": "A",
+      "role": "operator",
+      "primary_model": "HD785-7",
+      "simper": {
+        "number": "SMP-26-212",
+        "permits": [
+          "HD785",
+          "HD465"
+        ],
+        "expiry": "2027-07-16"
+      },
+      "experience_years": 9,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "tertib",
+        "speed_compliance": 0.867,
+        "reaction_s": 4.9
+      }
+    },
+    {
+      "id": "OPR-1002",
+      "name": "Rahmat Hidayat",
+      "employee_no": "BKA-256685",
+      "crew": "A",
+      "role": "operator",
+      "primary_model": "HD785-7",
+      "simper": {
+        "number": "SMP-26-487",
+        "permits": [
+          "HD785",
+          "HD465"
+        ],
+        "expiry": "2027-04-15"
+      },
+      "experience_years": 10,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "normal",
+        "speed_compliance": 0.962,
+        "reaction_s": 8.4
+      }
+    },
+    {
+      "id": "OPR-1003",
+      "name": "Dedi Kurniawan",
+      "employee_no": "BKA-256577",
+      "crew": "A",
+      "role": "operator",
+      "primary_model": "HD785-7",
+      "simper": {
+        "number": "SMP-26-544",
+        "permits": [
+          "HD785",
+          "HD465"
+        ],
+        "expiry": "2027-10-18"
+      },
+      "experience_years": 12,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "agresif",
+        "speed_compliance": 1.136,
+        "reaction_s": 5.5
+      }
+    },
+    {
+      "id": "OPR-1004",
+      "name": "Yohanes Paembonan",
+      "employee_no": "BKA-265729",
+      "crew": "A",
+      "role": "operator",
+      "primary_model": "HD785-7",
+      "simper": {
+        "number": "SMP-26-120",
+        "permits": [
+          "HD785",
+          "HD465"
+        ],
+        "expiry": "2028-04-10"
+      },
+      "experience_years": 2,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "tertib",
+        "speed_compliance": 0.879,
+        "reaction_s": 3.5
+      }
+    },
+    {
+      "id": "OPR-1005",
+      "name": "Muhammad Rizal",
+      "employee_no": "BKA-249264",
+      "crew": "A",
+      "role": "operator",
+      "primary_model": "HD785-7",
+      "simper": {
+        "number": "SMP-23-599",
+        "permits": [
+          "HD785",
+          "HD465"
+        ],
+        "expiry": "2027-06-11"
+      },
+      "experience_years": 11,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "normal",
+        "speed_compliance": 0.978,
+        "reaction_s": 6.6
+      }
+    },
+    {
+      "id": "OPR-1006",
+      "name": "Andi Syahrul",
+      "employee_no": "BKA-229452",
+      "crew": "A",
+      "role": "operator",
+      "primary_model": "HD785-7",
+      "simper": {
+        "number": "SMP-25-750",
+        "permits": [
+          "HD785",
+          "HD465"
+        ],
+        "expiry": "2028-05-31"
+      },
+      "experience_years": 7,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "normal",
+        "speed_compliance": 0.957,
+        "reaction_s": 3.7
+      }
+    },
+    {
+      "id": "OPR-1007",
+      "name": "Hendrik Sitompul",
+      "employee_no": "BKA-247893",
+      "crew": "A",
+      "role": "operator",
+      "primary_model": "HD785-7",
+      "simper": {
+        "number": "SMP-22-881",
+        "permits": [
+          "HD785",
+          "HD465"
+        ],
+        "expiry": "2027-06-25"
+      },
+      "experience_years": 12,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "tertib",
+        "speed_compliance": 0.883,
+        "reaction_s": 8.0
+      }
+    },
+    {
+      "id": "OPR-1008",
+      "name": "Fajar Ramadhan",
+      "employee_no": "BKA-237057",
+      "crew": "A",
+      "role": "operator",
+      "primary_model": "HD465-7R",
+      "simper": {
+        "number": "SMP-26-853",
+        "permits": [
+          "HD465",
+          "DT-onroad"
+        ],
+        "expiry": "2026-11-13"
+      },
+      "experience_years": 4,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "agresif",
+        "speed_compliance": 1.152,
+        "reaction_s": 6.0
+      }
+    },
+    {
+      "id": "OPR-1009",
+      "name": "Gusti Rahman",
+      "employee_no": "BKA-217862",
+      "crew": "A",
+      "role": "operator",
+      "primary_model": "HD465-7R",
+      "simper": {
+        "number": "SMP-22-940",
+        "permits": [
+          "HD465",
+          "DT-onroad"
+        ],
+        "expiry": "2028-03-12"
+      },
+      "experience_years": 10,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "tertib",
+        "speed_compliance": 0.908,
+        "reaction_s": 5.6
+      }
+    },
+    {
+      "id": "OPR-1010",
+      "name": "Rina Marlina",
+      "employee_no": "BKA-203196",
+      "crew": "A",
+      "role": "operator",
+      "primary_model": "HD465-7R",
+      "simper": {
+        "number": "SMP-23-663",
+        "permits": [
+          "HD465",
+          "DT-onroad"
+        ],
+        "expiry": "2027-02-07"
+      },
+      "experience_years": 12,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "normal",
+        "speed_compliance": 0.953,
+        "reaction_s": 4.7
+      }
+    },
+    {
+      "id": "OPR-1011",
+      "name": "Wahyu Prasetyo",
+      "employee_no": "BKA-254302",
+      "crew": "A",
+      "role": "operator",
+      "primary_model": "HD465-7R",
+      "simper": {
+        "number": "SMP-24-595",
+        "permits": [
+          "HD465",
+          "DT-onroad"
+        ],
+        "expiry": "2028-03-06"
+      },
+      "experience_years": 9,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "normal",
+        "speed_compliance": 1.0,
+        "reaction_s": 8.2
+      }
+    },
+    {
+      "id": "OPR-1012",
+      "name": "Ilham Saputra",
+      "employee_no": "BKA-246157",
+      "crew": "A",
+      "role": "operator",
+      "primary_model": "HD465-7R",
+      "simper": {
+        "number": "SMP-22-772",
+        "permits": [
+          "HD465",
+          "DT-onroad"
+        ],
+        "expiry": "2027-12-11"
+      },
+      "experience_years": 4,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "agresif",
+        "speed_compliance": 1.144,
+        "reaction_s": 6.2
+      }
+    },
+    {
+      "id": "OPR-1013",
+      "name": "Daniel Lumbantobing",
+      "employee_no": "BKA-253504",
+      "crew": "A",
+      "role": "operator",
+      "primary_model": "HD465-7R",
+      "simper": {
+        "number": "SMP-24-585",
+        "permits": [
+          "HD465",
+          "DT-onroad"
+        ],
+        "expiry": "2028-04-15"
+      },
+      "experience_years": 8,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "normal",
+        "speed_compliance": 1.007,
+        "reaction_s": 7.4
+      }
+    },
+    {
+      "id": "OPR-1014",
+      "name": "Eko Susanto",
+      "employee_no": "BKA-219727",
+      "crew": "A",
+      "role": "operator",
+      "primary_model": "HD465-7R",
+      "simper": {
+        "number": "SMP-23-557",
+        "permits": [
+          "HD465",
+          "DT-onroad"
+        ],
+        "expiry": "2028-06-22"
+      },
+      "experience_years": 5,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "agresif",
+        "speed_compliance": 1.076,
+        "reaction_s": 4.7
+      }
+    },
+    {
+      "id": "OPR-1015",
+      "name": "Sigit Wibowo",
+      "employee_no": "BKA-262073",
+      "crew": "A",
+      "role": "operator",
+      "primary_model": "HD465-7R",
+      "simper": {
+        "number": "SMP-26-901",
+        "permits": [
+          "HD465",
+          "DT-onroad"
+        ],
+        "expiry": "2028-05-18"
+      },
+      "experience_years": 10,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "tertib",
+        "speed_compliance": 0.912,
+        "reaction_s": 3.5
+      }
+    },
+    {
+      "id": "OPR-1016",
+      "name": "Taufik Hidayatullah",
+      "employee_no": "BKA-238277",
+      "crew": "A",
+      "role": "operator",
+      "primary_model": "HD465-7R",
+      "simper": {
+        "number": "SMP-24-633",
+        "permits": [
+          "HD465",
+          "DT-onroad"
+        ],
+        "expiry": "2028-04-12"
+      },
+      "experience_years": 14,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "tertib",
+        "speed_compliance": 0.932,
+        "reaction_s": 4.6
+      }
+    },
+    {
+      "id": "OPR-1017",
+      "name": "Ridwan Fauzan",
+      "employee_no": "BKA-194371",
+      "crew": "A",
+      "role": "operator",
+      "primary_model": "HD465-7R",
+      "simper": {
+        "number": "SMP-26-156",
+        "permits": [
+          "HD465",
+          "DT-onroad"
+        ],
+        "expiry": "2028-03-16"
+      },
+      "experience_years": 12,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "agresif",
+        "speed_compliance": 1.09,
+        "reaction_s": 6.0
+      }
+    },
+    {
+      "id": "OPR-1018",
+      "name": "Markus Tonapa",
+      "employee_no": "BKA-233231",
+      "crew": "A",
+      "role": "operator",
+      "primary_model": "HD465-7R",
+      "simper": {
+        "number": "SMP-25-422",
+        "permits": [
+          "HD465",
+          "DT-onroad"
+        ],
+        "expiry": "2028-06-23"
+      },
+      "experience_years": 2,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "normal",
+        "speed_compliance": 1.01,
+        "reaction_s": 4.2
+      }
+    },
+    {
+      "id": "OPR-1019",
+      "name": "Syaiful Anwar",
+      "employee_no": "BKA-268215",
+      "crew": "A",
+      "role": "operator",
+      "primary_model": "HD465-7R",
+      "simper": {
+        "number": "SMP-24-698",
+        "permits": [
+          "HD465",
+          "DT-onroad"
+        ],
+        "expiry": "2028-02-06"
+      },
+      "experience_years": 12,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "normal",
+        "speed_compliance": 1.014,
+        "reaction_s": 5.8
+      }
+    },
+    {
+      "id": "OPR-1020",
+      "name": "Dian Permana",
+      "employee_no": "BKA-234207",
+      "crew": "A",
+      "role": "operator",
+      "primary_model": "HD465-7R",
+      "simper": {
+        "number": "SMP-25-904",
+        "permits": [
+          "HD465",
+          "DT-onroad"
+        ],
+        "expiry": "2027-12-26"
+      },
+      "experience_years": 2,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "tertib",
+        "speed_compliance": 0.939,
+        "reaction_s": 6.4
+      }
+    },
+    {
+      "id": "OPR-1021",
+      "name": "Lukman Habibi",
+      "employee_no": "BKA-253794",
+      "crew": "A",
+      "role": "operator",
+      "primary_model": "FMX440-8x4",
+      "simper": {
+        "number": "SMP-22-650",
+        "permits": [
+          "DT-onroad"
+        ],
+        "expiry": "2028-03-06"
+      },
+      "experience_years": 5,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "normal",
+        "speed_compliance": 0.954,
+        "reaction_s": 3.6
+      }
+    },
+    {
+      "id": "OPR-1022",
+      "name": "Nur Hasan",
+      "employee_no": "BKA-254231",
+      "crew": "A",
+      "role": "operator",
+      "primary_model": "FMX440-8x4",
+      "simper": {
+        "number": "SMP-26-983",
+        "permits": [
+          "DT-onroad"
+        ],
+        "expiry": "2027-01-29"
+      },
+      "experience_years": 12,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "normal",
+        "speed_compliance": 0.993,
+        "reaction_s": 6.4
+      }
+    },
+    {
+      "id": "OPR-1023",
+      "name": "Arif Maulana",
+      "employee_no": "BKA-236800",
+      "crew": "A",
+      "role": "operator",
+      "primary_model": "FMX440-8x4",
+      "simper": {
+        "number": "SMP-23-199",
+        "permits": [
+          "DT-onroad"
+        ],
+        "expiry": "2026-11-22"
+      },
+      "experience_years": 4,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "normal",
+        "speed_compliance": 0.949,
+        "reaction_s": 3.9
+      }
+    },
+    {
+      "id": "OPR-1024",
+      "name": "Joko Purnomo",
+      "employee_no": "BKA-228188",
+      "crew": "A",
+      "role": "operator",
+      "primary_model": "FMX440-8x4",
+      "simper": {
+        "number": "SMP-22-341",
+        "permits": [
+          "DT-onroad"
+        ],
+        "expiry": "2027-08-26"
+      },
+      "experience_years": 5,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "normal",
+        "speed_compliance": 0.952,
+        "reaction_s": 8.9
+      }
+    },
+    {
+      "id": "OPR-1025",
+      "name": "Bayu Aji Pratama",
+      "employee_no": "BKA-193168",
+      "crew": "A",
+      "role": "operator",
+      "primary_model": "FMX440-8x4",
+      "simper": {
+        "number": "SMP-26-383",
+        "permits": [
+          "DT-onroad"
+        ],
+        "expiry": "2028-04-19"
+      },
+      "experience_years": 1,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "tertib",
+        "speed_compliance": 0.886,
+        "reaction_s": 7.7
+      }
+    },
+    {
+      "id": "OPR-1026",
+      "name": "Kadek Wirawan",
+      "employee_no": "BKA-201199",
+      "crew": "A",
+      "role": "operator",
+      "primary_model": "FMX440-8x4",
+      "simper": {
+        "number": "SMP-26-252",
+        "permits": [
+          "DT-onroad"
+        ],
+        "expiry": "2028-02-16"
+      },
+      "experience_years": 14,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "agresif",
+        "speed_compliance": 1.101,
+        "reaction_s": 6.2
+      }
+    },
+    {
+      "id": "OPR-1027",
+      "name": "Made Suardana",
+      "employee_no": "BKA-202327",
+      "crew": "A",
+      "role": "operator",
+      "primary_model": "PC2000-8",
+      "simper": {
+        "number": "SMP-26-788",
+        "permits": [
+          "PC2000",
+          "PC1250"
+        ],
+        "expiry": "2028-05-25"
+      },
+      "experience_years": 6,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "normal",
+        "speed_compliance": 0.985,
+        "reaction_s": 4.6
+      }
+    },
+    {
+      "id": "OPR-1028",
+      "name": "Rudi Haryanto",
+      "employee_no": "BKA-266995",
+      "crew": "A",
+      "role": "operator",
+      "primary_model": "PC1250-8",
+      "simper": {
+        "number": "SMP-24-993",
+        "permits": [
+          "PC1250",
+          "PC850"
+        ],
+        "expiry": "2027-04-18"
+      },
+      "experience_years": 7,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "tertib",
+        "speed_compliance": 0.871,
+        "reaction_s": 2.9
+      }
+    },
+    {
+      "id": "OPR-1029",
+      "name": "Hasanuddin",
+      "employee_no": "BKA-239057",
+      "crew": "A",
+      "role": "operator",
+      "primary_model": "PC850-8",
+      "simper": {
+        "number": "SMP-24-750",
+        "permits": [
+          "PC850",
+          "PC400"
+        ],
+        "expiry": "2027-12-16"
+      },
+      "experience_years": 1,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "normal",
+        "speed_compliance": 1.018,
+        "reaction_s": 7.6
+      }
+    },
+    {
+      "id": "OPR-1030",
+      "name": "Mulyadi",
+      "employee_no": "BKA-217227",
+      "crew": "A",
+      "role": "operator",
+      "primary_model": "PC1250-8",
+      "simper": {
+        "number": "SMP-24-642",
+        "permits": [
+          "PC1250",
+          "PC850"
+        ],
+        "expiry": "2027-02-23"
+      },
+      "experience_years": 13,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "normal",
+        "speed_compliance": 0.999,
+        "reaction_s": 3.3
+      }
+    },
+    {
+      "id": "OPR-1031",
+      "name": "Siti Rahmawati",
+      "employee_no": "BKA-256974",
+      "crew": "A",
+      "role": "operator",
+      "primary_model": "PC850-8",
+      "simper": {
+        "number": "SMP-25-629",
+        "permits": [
+          "PC850",
+          "PC400"
+        ],
+        "expiry": "2027-07-07"
+      },
+      "experience_years": 2,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "normal",
+        "speed_compliance": 1.007,
+        "reaction_s": 3.7
+      }
+    },
+    {
+      "id": "OPR-1032",
+      "name": "Novi Andriani",
+      "employee_no": "BKA-197448",
+      "crew": "A",
+      "role": "operator",
+      "primary_model": "D375A-6",
+      "simper": {
+        "number": "SMP-23-782",
+        "permits": [
+          "D375",
+          "D155"
+        ],
+        "expiry": "2028-03-20"
+      },
+      "experience_years": 11,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "normal",
+        "speed_compliance": 0.998,
+        "reaction_s": 7.1
+      }
+    },
+    {
+      "id": "OPR-1033",
+      "name": "Benny Siregar",
+      "employee_no": "BKA-219424",
+      "crew": "A",
+      "role": "operator",
+      "primary_model": "D155A-6",
+      "simper": {
+        "number": "SMP-25-524",
+        "permits": [
+          "D155",
+          "D85"
+        ],
+        "expiry": "2027-01-22"
+      },
+      "experience_years": 7,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "normal",
+        "speed_compliance": 1.011,
+        "reaction_s": 4.2
+      }
+    },
+    {
+      "id": "OPR-1034",
+      "name": "Robert Simanjuntak",
+      "employee_no": "BKA-202842",
+      "crew": "A",
+      "role": "operator",
+      "primary_model": "GD825A-2",
+      "simper": {
+        "number": "SMP-26-926",
+        "permits": [
+          "GD825"
+        ],
+        "expiry": "2027-01-28"
+      },
+      "experience_years": 13,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "normal",
+        "speed_compliance": 0.984,
+        "reaction_s": 6.4
+      }
+    },
+    {
+      "id": "OPR-1035",
+      "name": "Andreas Nainggolan",
+      "employee_no": "BKA-238356",
+      "crew": "A",
+      "role": "operator",
+      "primary_model": "WT-HD465",
+      "simper": {
+        "number": "SMP-23-947",
+        "permits": [
+          "HD465",
+          "WT"
+        ],
+        "expiry": "2027-12-07"
+      },
+      "experience_years": 1,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "normal",
+        "speed_compliance": 0.976,
+        "reaction_s": 2.1
+      }
+    },
+    {
+      "id": "OPR-1036",
+      "name": "Yudi Firmansyah",
+      "employee_no": "BKA-254865",
+      "crew": "A",
+      "role": "operator",
+      "primary_model": "FT-HINO500",
+      "simper": {
+        "number": "SMP-23-804",
+        "permits": [
+          "DT-onroad",
+          "FT"
+        ],
+        "expiry": "2027-06-16"
+      },
+      "experience_years": 13,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "tertib",
+        "speed_compliance": 0.922,
+        "reaction_s": 2.9
+      }
+    },
+    {
+      "id": "OPR-1037",
+      "name": "Irfan Maulana",
+      "employee_no": "BKA-205992",
+      "crew": "B",
+      "role": "operator",
+      "primary_model": "HD785-7",
+      "simper": {
+        "number": "SMP-25-250",
+        "permits": [
+          "HD785",
+          "HD465"
+        ],
+        "expiry": "2028-05-31"
+      },
+      "experience_years": 9,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "tertib",
+        "speed_compliance": 0.918,
+        "reaction_s": 7.5
+      }
+    },
+    {
+      "id": "OPR-1038",
+      "name": "Zulkifli",
+      "employee_no": "BKA-259022",
+      "crew": "B",
+      "role": "operator",
+      "primary_model": "HD785-7",
+      "simper": {
+        "number": "SMP-26-190",
+        "permits": [
+          "HD785",
+          "HD465"
+        ],
+        "expiry": "2027-09-03"
+      },
+      "experience_years": 6,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "agresif",
+        "speed_compliance": 1.124,
+        "reaction_s": 4.5
+      }
+    },
+    {
+      "id": "OPR-1039",
+      "name": "Hamdani",
+      "employee_no": "BKA-225062",
+      "crew": "B",
+      "role": "operator",
+      "primary_model": "HD785-7",
+      "simper": {
+        "number": "SMP-23-729",
+        "permits": [
+          "HD785",
+          "HD465"
+        ],
+        "expiry": "2028-01-15"
+      },
+      "experience_years": 5,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "normal",
+        "speed_compliance": 0.989,
+        "reaction_s": 3.1
+      }
+    },
+    {
+      "id": "OPR-1040",
+      "name": "Syahputra Nasution",
+      "employee_no": "BKA-264769",
+      "crew": "B",
+      "role": "operator",
+      "primary_model": "HD785-7",
+      "simper": {
+        "number": "SMP-23-874",
+        "permits": [
+          "HD785",
+          "HD465"
+        ],
+        "expiry": "2028-01-24"
+      },
+      "experience_years": 1,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "normal",
+        "speed_compliance": 0.984,
+        "reaction_s": 3.9
+      }
+    },
+    {
+      "id": "OPR-1041",
+      "name": "Akbar Ramadhani",
+      "employee_no": "BKA-265206",
+      "crew": "B",
+      "role": "operator",
+      "primary_model": "HD785-7",
+      "simper": {
+        "number": "SMP-26-489",
+        "permits": [
+          "HD785",
+          "HD465"
+        ],
+        "expiry": "2027-11-01"
+      },
+      "experience_years": 8,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "agresif",
+        "speed_compliance": 1.071,
+        "reaction_s": 5.8
+      }
+    },
+    {
+      "id": "OPR-1042",
+      "name": "Dodi Setiadi",
+      "employee_no": "BKA-239280",
+      "crew": "B",
+      "role": "operator",
+      "primary_model": "HD785-7",
+      "simper": {
+        "number": "SMP-25-322",
+        "permits": [
+          "HD785",
+          "HD465"
+        ],
+        "expiry": "2026-11-28"
+      },
+      "experience_years": 8,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "normal",
+        "speed_compliance": 1.01,
+        "reaction_s": 4.2
+      }
+    },
+    {
+      "id": "OPR-1043",
+      "name": "Feri Gunawan",
+      "employee_no": "BKA-205112",
+      "crew": "B",
+      "role": "operator",
+      "primary_model": "HD785-7",
+      "simper": {
+        "number": "SMP-23-389",
+        "permits": [
+          "HD785",
+          "HD465"
+        ],
+        "expiry": "2027-06-24"
+      },
+      "experience_years": 2,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "normal",
+        "speed_compliance": 1.013,
+        "reaction_s": 8.0
+      }
+    },
+    {
+      "id": "OPR-1044",
+      "name": "Galih Pambudi",
+      "employee_no": "BKA-207014",
+      "crew": "B",
+      "role": "operator",
+      "primary_model": "HD465-7R",
+      "simper": {
+        "number": "SMP-25-303",
+        "permits": [
+          "HD465",
+          "DT-onroad"
+        ],
+        "expiry": "2028-03-23"
+      },
+      "experience_years": 13,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "normal",
+        "speed_compliance": 0.994,
+        "reaction_s": 5.2
+      }
+    },
+    {
+      "id": "OPR-1045",
+      "name": "Heru Santoso",
+      "employee_no": "BKA-228212",
+      "crew": "B",
+      "role": "operator",
+      "primary_model": "HD465-7R",
+      "simper": {
+        "number": "SMP-26-520",
+        "permits": [
+          "HD465",
+          "DT-onroad"
+        ],
+        "expiry": "2027-06-14"
+      },
+      "experience_years": 11,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "normal",
+        "speed_compliance": 0.992,
+        "reaction_s": 5.3
+      }
+    },
+    {
+      "id": "OPR-1046",
+      "name": "Indra Permadi",
+      "employee_no": "BKA-239146",
+      "crew": "B",
+      "role": "operator",
+      "primary_model": "HD465-7R",
+      "simper": {
+        "number": "SMP-25-294",
+        "permits": [
+          "HD465",
+          "DT-onroad"
+        ],
+        "expiry": "2027-09-23"
+      },
+      "experience_years": 9,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "normal",
+        "speed_compliance": 1.013,
+        "reaction_s": 7.7
+      }
+    },
+    {
+      "id": "OPR-1047",
+      "name": "Jefri Tumbelaka",
+      "employee_no": "BKA-245748",
+      "crew": "B",
+      "role": "operator",
+      "primary_model": "HD465-7R",
+      "simper": {
+        "number": "SMP-22-572",
+        "permits": [
+          "HD465",
+          "DT-onroad"
+        ],
+        "expiry": "2027-07-24"
+      },
+      "experience_years": 9,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "normal",
+        "speed_compliance": 0.968,
+        "reaction_s": 6.8
+      }
+    },
+    {
+      "id": "OPR-1048",
+      "name": "Kevin Sumampouw",
+      "employee_no": "BKA-211390",
+      "crew": "B",
+      "role": "operator",
+      "primary_model": "HD465-7R",
+      "simper": {
+        "number": "SMP-22-744",
+        "permits": [
+          "HD465",
+          "DT-onroad"
+        ],
+        "expiry": "2028-03-28"
+      },
+      "experience_years": 4,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "normal",
+        "speed_compliance": 1.015,
+        "reaction_s": 8.1
+      }
+    },
+    {
+      "id": "OPR-1049",
+      "name": "Lalu Hamzani",
+      "employee_no": "BKA-248160",
+      "crew": "B",
+      "role": "operator",
+      "primary_model": "HD465-7R",
+      "simper": {
+        "number": "SMP-25-874",
+        "permits": [
+          "HD465",
+          "DT-onroad"
+        ],
+        "expiry": "2028-02-23"
+      },
+      "experience_years": 8,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "agresif",
+        "speed_compliance": 1.061,
+        "reaction_s": 5.1
+      }
+    },
+    {
+      "id": "OPR-1050",
+      "name": "Maria Sihombing",
+      "employee_no": "BKA-197220",
+      "crew": "B",
+      "role": "operator",
+      "primary_model": "HD465-7R",
+      "simper": {
+        "number": "SMP-22-216",
+        "permits": [
+          "HD465",
+          "DT-onroad"
+        ],
+        "expiry": "2027-03-01"
+      },
+      "experience_years": 10,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "normal",
+        "speed_compliance": 0.998,
+        "reaction_s": 3.5
+      }
+    },
+    {
+      "id": "OPR-1051",
+      "name": "Nanda Pratama",
+      "employee_no": "BKA-224234",
+      "crew": "B",
+      "role": "operator",
+      "primary_model": "HD465-7R",
+      "simper": {
+        "number": "SMP-25-575",
+        "permits": [
+          "HD465",
+          "DT-onroad"
+        ],
+        "expiry": "2028-03-27"
+      },
+      "experience_years": 3,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "normal",
+        "speed_compliance": 0.962,
+        "reaction_s": 3.4
+      }
+    },
+    {
+      "id": "OPR-1052",
+      "name": "Oki Saputra",
+      "employee_no": "BKA-253132",
+      "crew": "B",
+      "role": "operator",
+      "primary_model": "HD465-7R",
+      "simper": {
+        "number": "SMP-24-980",
+        "permits": [
+          "HD465",
+          "DT-onroad"
+        ],
+        "expiry": "2027-09-11"
+      },
+      "experience_years": 2,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "normal",
+        "speed_compliance": 0.997,
+        "reaction_s": 2.7
+      }
+    },
+    {
+      "id": "OPR-1053",
+      "name": "Putu Ariawan",
+      "employee_no": "BKA-196952",
+      "crew": "B",
+      "role": "operator",
+      "primary_model": "HD465-7R",
+      "simper": {
+        "number": "SMP-24-162",
+        "permits": [
+          "HD465",
+          "DT-onroad"
+        ],
+        "expiry": "2027-10-29"
+      },
+      "experience_years": 14,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "normal",
+        "speed_compliance": 0.999,
+        "reaction_s": 3.8
+      }
+    },
+    {
+      "id": "OPR-1054",
+      "name": "Reza Ramadhan",
+      "employee_no": "BKA-217091",
+      "crew": "B",
+      "role": "operator",
+      "primary_model": "HD465-7R",
+      "simper": {
+        "number": "SMP-26-461",
+        "permits": [
+          "HD465",
+          "DT-onroad"
+        ],
+        "expiry": "2027-12-21"
+      },
+      "experience_years": 7,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "tertib",
+        "speed_compliance": 0.894,
+        "reaction_s": 3.2
+      }
+    },
+    {
+      "id": "OPR-1055",
+      "name": "Sutrisno",
+      "employee_no": "BKA-201225",
+      "crew": "B",
+      "role": "operator",
+      "primary_model": "HD465-7R",
+      "simper": {
+        "number": "SMP-22-831",
+        "permits": [
+          "HD465",
+          "DT-onroad"
+        ],
+        "expiry": "2027-02-20"
+      },
+      "experience_years": 10,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "tertib",
+        "speed_compliance": 0.93,
+        "reaction_s": 8.6
+      }
+    },
+    {
+      "id": "OPR-1056",
+      "name": "Tri Wahyudi",
+      "employee_no": "BKA-256234",
+      "crew": "B",
+      "role": "operator",
+      "primary_model": "HD465-7R",
+      "simper": {
+        "number": "SMP-26-115",
+        "permits": [
+          "HD465",
+          "DT-onroad"
+        ],
+        "expiry": "2028-01-31"
+      },
+      "experience_years": 10,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "normal",
+        "speed_compliance": 0.952,
+        "reaction_s": 7.5
+      }
+    },
+    {
+      "id": "OPR-1057",
+      "name": "Usman Effendi",
+      "employee_no": "BKA-268542",
+      "crew": "B",
+      "role": "operator",
+      "primary_model": "FMX440-8x4",
+      "simper": {
+        "number": "SMP-22-919",
+        "permits": [
+          "DT-onroad"
+        ],
+        "expiry": "2027-08-15"
+      },
+      "experience_years": 12,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "tertib",
+        "speed_compliance": 0.895,
+        "reaction_s": 8.0
+      }
+    },
+    {
+      "id": "OPR-1058",
+      "name": "Hotman Manurung",
+      "employee_no": "BKA-229753",
+      "crew": "B",
+      "role": "operator",
+      "primary_model": "FMX440-8x4",
+      "simper": {
+        "number": "SMP-23-313",
+        "permits": [
+          "DT-onroad"
+        ],
+        "expiry": "2026-12-31"
+      },
+      "experience_years": 11,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "tertib",
+        "speed_compliance": 0.921,
+        "reaction_s": 2.5
+      }
+    },
+    {
+      "id": "OPR-1059",
+      "name": "Wawan Kurniadi",
+      "employee_no": "BKA-228536",
+      "crew": "B",
+      "role": "operator",
+      "primary_model": "FMX440-8x4",
+      "simper": {
+        "number": "SMP-26-402",
+        "permits": [
+          "DT-onroad"
+        ],
+        "expiry": "2027-07-04"
+      },
+      "experience_years": 7,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "normal",
+        "speed_compliance": 0.978,
+        "reaction_s": 8.1
+      }
+    },
+    {
+      "id": "OPR-1060",
+      "name": "Yuli Astuti",
+      "employee_no": "BKA-263431",
+      "crew": "B",
+      "role": "operator",
+      "primary_model": "FMX440-8x4",
+      "simper": {
+        "number": "SMP-26-730",
+        "permits": [
+          "DT-onroad"
+        ],
+        "expiry": "2028-05-05"
+      },
+      "experience_years": 14,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "tertib",
+        "speed_compliance": 0.912,
+        "reaction_s": 4.6
+      }
+    },
+    {
+      "id": "OPR-1061",
+      "name": "Zainal Mustofa",
+      "employee_no": "BKA-199796",
+      "crew": "B",
+      "role": "operator",
+      "primary_model": "FMX440-8x4",
+      "simper": {
+        "number": "SMP-23-535",
+        "permits": [
+          "DT-onroad"
+        ],
+        "expiry": "2027-02-28"
+      },
+      "experience_years": 12,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "tertib",
+        "speed_compliance": 0.869,
+        "reaction_s": 3.1
+      }
+    },
+    {
+      "id": "OPR-1062",
+      "name": "Ahmad Fauzi",
+      "employee_no": "BKA-249091",
+      "crew": "B",
+      "role": "operator",
+      "primary_model": "FMX440-8x4",
+      "simper": {
+        "number": "SMP-26-743",
+        "permits": [
+          "DT-onroad"
+        ],
+        "expiry": "2028-06-15"
+      },
+      "experience_years": 4,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "normal",
+        "speed_compliance": 0.997,
+        "reaction_s": 5.6
+      }
+    },
+    {
+      "id": "OPR-1063",
+      "name": "Bonifasius Laka",
+      "employee_no": "BKA-267880",
+      "crew": "B",
+      "role": "operator",
+      "primary_model": "PC2000-8",
+      "simper": {
+        "number": "SMP-25-834",
+        "permits": [
+          "PC2000",
+          "PC1250"
+        ],
+        "expiry": "2027-02-06"
+      },
+      "experience_years": 13,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "normal",
+        "speed_compliance": 0.96,
+        "reaction_s": 2.9
+      }
+    },
+    {
+      "id": "OPR-1064",
+      "name": "Charles Wenas",
+      "employee_no": "BKA-203398",
+      "crew": "B",
+      "role": "operator",
+      "primary_model": "PC1250-8",
+      "simper": {
+        "number": "SMP-24-945",
+        "permits": [
+          "PC1250",
+          "PC850"
+        ],
+        "expiry": "2027-08-28"
+      },
+      "experience_years": 11,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "normal",
+        "speed_compliance": 0.992,
+        "reaction_s": 7.6
+      }
+    },
+    {
+      "id": "OPR-1065",
+      "name": "Dimas Prakoso",
+      "employee_no": "BKA-214181",
+      "crew": "B",
+      "role": "operator",
+      "primary_model": "PC850-8",
+      "simper": {
+        "number": "SMP-25-632",
+        "permits": [
+          "PC850",
+          "PC400"
+        ],
+        "expiry": "2028-05-05"
+      },
+      "experience_years": 8,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "normal",
+        "speed_compliance": 0.943,
+        "reaction_s": 8.4
+      }
+    },
+    {
+      "id": "OPR-1066",
+      "name": "Erwin Batubara",
+      "employee_no": "BKA-268067",
+      "crew": "B",
+      "role": "operator",
+      "primary_model": "PC1250-8",
+      "simper": {
+        "number": "SMP-25-895",
+        "permits": [
+          "PC1250",
+          "PC850"
+        ],
+        "expiry": "2027-07-25"
+      },
+      "experience_years": 9,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "tertib",
+        "speed_compliance": 0.905,
+        "reaction_s": 3.5
+      }
+    },
+    {
+      "id": "OPR-1067",
+      "name": "Fikri Haikal",
+      "employee_no": "BKA-243957",
+      "crew": "B",
+      "role": "operator",
+      "primary_model": "PC850-8",
+      "simper": {
+        "number": "SMP-26-121",
+        "permits": [
+          "PC850",
+          "PC400"
+        ],
+        "expiry": "2026-12-29"
+      },
+      "experience_years": 10,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "normal",
+        "speed_compliance": 0.946,
+        "reaction_s": 7.8
+      }
+    },
+    {
+      "id": "OPR-1068",
+      "name": "Gede Sudarma",
+      "employee_no": "BKA-207418",
+      "crew": "B",
+      "role": "operator",
+      "primary_model": "D375A-6",
+      "simper": {
+        "number": "SMP-26-423",
+        "permits": [
+          "D375",
+          "D155"
+        ],
+        "expiry": "2028-04-22"
+      },
+      "experience_years": 7,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "tertib",
+        "speed_compliance": 0.908,
+        "reaction_s": 5.8
+      }
+    },
+    {
+      "id": "OPR-1069",
+      "name": "Hari Kuncoro",
+      "employee_no": "BKA-209469",
+      "crew": "B",
+      "role": "operator",
+      "primary_model": "D155A-6",
+      "simper": {
+        "number": "SMP-22-763",
+        "permits": [
+          "D155",
+          "D85"
+        ],
+        "expiry": "2027-05-03"
+      },
+      "experience_years": 13,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "normal",
+        "speed_compliance": 1.01,
+        "reaction_s": 8.1
+      }
+    },
+    {
+      "id": "OPR-1070",
+      "name": "Iwan Gunadi",
+      "employee_no": "BKA-233743",
+      "crew": "B",
+      "role": "operator",
+      "primary_model": "GD825A-2",
+      "simper": {
+        "number": "SMP-23-797",
+        "permits": [
+          "GD825"
+        ],
+        "expiry": "2027-01-13"
+      },
+      "experience_years": 1,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "agresif",
+        "speed_compliance": 1.087,
+        "reaction_s": 6.7
+      }
+    },
+    {
+      "id": "OPR-1071",
+      "name": "Bambang Sulistyo",
+      "employee_no": "BKA-221319",
+      "crew": "B",
+      "role": "operator",
+      "primary_model": "WT-HD465",
+      "simper": {
+        "number": "SMP-23-967",
+        "permits": [
+          "HD465",
+          "WT"
+        ],
+        "expiry": "2027-08-09"
+      },
+      "experience_years": 3,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "tertib",
+        "speed_compliance": 0.892,
+        "reaction_s": 7.2
+      }
+    },
+    {
+      "id": "OPR-1072",
+      "name": "Cahyo Nugroho",
+      "employee_no": "BKA-245267",
+      "crew": "B",
+      "role": "operator",
+      "primary_model": "FT-HINO500",
+      "simper": {
+        "number": "SMP-25-184",
+        "permits": [
+          "DT-onroad",
+          "FT"
+        ],
+        "expiry": "2027-11-17"
+      },
+      "experience_years": 3,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "agresif",
+        "speed_compliance": 1.159,
+        "reaction_s": 8.2
+      }
+    },
+    {
+      "id": "OPR-1073",
+      "name": "Edi Wahyono",
+      "employee_no": "BKA-208535",
+      "crew": "A",
+      "role": "operator_spare",
+      "primary_model": "HD465-7R",
+      "simper": {
+        "number": "SMP-22-651",
+        "permits": [
+          "HD465",
+          "DT-onroad"
+        ],
+        "expiry": "2027-10-04"
+      },
+      "experience_years": 3,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "normal",
+        "speed_compliance": 0.98,
+        "reaction_s": 5.0
+      }
+    },
+    {
+      "id": "OPR-1074",
+      "name": "Firman Syah",
+      "employee_no": "BKA-234397",
+      "crew": "A",
+      "role": "operator_spare",
+      "primary_model": "HD465-7R",
+      "simper": {
+        "number": "SMP-23-363",
+        "permits": [
+          "HD465",
+          "DT-onroad"
+        ],
+        "expiry": "2027-05-23"
+      },
+      "experience_years": 2,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "normal",
+        "speed_compliance": 0.98,
+        "reaction_s": 5.0
+      }
+    },
+    {
+      "id": "OPR-1075",
+      "name": "Gilang Permana",
+      "employee_no": "BKA-204689",
+      "crew": "B",
+      "role": "operator_spare",
+      "primary_model": "HD465-7R",
+      "simper": {
+        "number": "SMP-25-364",
+        "permits": [
+          "HD465",
+          "DT-onroad"
+        ],
+        "expiry": "2027-11-28"
+      },
+      "experience_years": 1,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "normal",
+        "speed_compliance": 0.98,
+        "reaction_s": 5.0
+      }
+    },
+    {
+      "id": "OPR-1076",
+      "name": "Junaidi",
+      "employee_no": "BKA-256494",
+      "crew": "B",
+      "role": "operator_spare",
+      "primary_model": "HD465-7R",
+      "simper": {
+        "number": "SMP-23-438",
+        "permits": [
+          "HD465",
+          "DT-onroad"
+        ],
+        "expiry": "2027-07-11"
+      },
+      "experience_years": 6,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "normal",
+        "speed_compliance": 0.98,
+        "reaction_s": 5.0
+      }
+    }
+  ],
+  "staff": [
+    {
+      "id": "STF-01",
+      "name": "Bima Satria",
+      "crew": "A",
+      "role": "supervisor",
+      "title": "Pengawas Produksi",
+      "vehicle": "LV-01"
+    },
+    {
+      "id": "STF-02",
+      "name": "Teguh Wicaksono",
+      "crew": "A",
+      "role": "mechanic",
+      "title": "Mekanik Lapangan",
+      "vehicle": "LV-02"
+    },
+    {
+      "id": "STF-03",
+      "name": "Andre Kusuma",
+      "crew": "B",
+      "role": "supervisor",
+      "title": "Pengawas Produksi",
+      "vehicle": "LV-01"
+    },
+    {
+      "id": "STF-04",
+      "name": "Rendy Saputro",
+      "crew": "B",
+      "role": "mechanic",
+      "title": "Mekanik Lapangan",
+      "vehicle": "LV-02"
+    }
+  ]
+}

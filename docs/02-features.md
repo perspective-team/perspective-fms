@@ -1,0 +1,204 @@
+# 02. Fitur dan kriteria selesai
+
+Prioritas:
+- **[W] Wajib**: harus ada buat pitching ke Mas Yosa.
+- **[S] Sebaiknya**: bikin demo lebih meyakinkan, kerjakan setelah semua [W] beres.
+- **[B] Bonus**: kalau waktu masih ada.
+
+Setiap layar punya state: memuat (skeleton), kosong (ajakan bertindak), error (apa yang salah + cara benerin). Tidak ada layar yang cuma nampilin spinner.
+
+---
+
+## A. Control Room (web, laptop/TV)
+
+### A0. Kerangka aplikasi [W]
+- **Rail navigasi kiri** (ikon + label, label tampil penuh di layar >= 1600 px, tooltip di layar lebih kecil). Item: Peta Live, Ringkasan, Dispatch, Alert, Komunikasi, Produksi, BBM, Safety, Breakdown, Playback, Kamera, Laporan, Master Data, Pengaturan. Item tampil sesuai role (`users.json > role_access`).
+- **Bar atas**: logo Perspective, nama site (dropdown, satu site aja dulu), chip shift (nama shift + progress bar jam shift), jam WITA (ikut jam simulasi), chip cuaca, indikator koneksi live (titik + "Live" / "Terputus, mencoba lagi"), lonceng alert dengan jumlah, nama + role user.
+- **Toast alert** pojok kanan atas buat alert baru sesuai role. Breakdown & overspeed berat: toast tidak hilang sendiri + bunyi (lihat 06-design-system, Suara). Klik toast = buka detail + fokus peta ke lokasi.
+- **Pintasan keyboard**: `/` cari unit, `G` lalu `L` ke Peta Live, `Esc` tutup panel, `Ctrl+Shift+D` buka Demo Panel.
+- Kriteria: semua halaman pakai kerangka yang sama, tidak ada layout loncat saat data live masuk.
+
+### A1. Login [W]
+- Form username + password, ditambah 4 kartu "Masuk cepat sebagai" (Dispatcher, Safety, Manajemen, Maintenance) buat demo.
+- Kriteria: login gagal kasih pesan jelas ("Username atau password salah"). Session pakai cookie terenkripsi.
+
+### A2. Peta Live [W] (halaman utama dispatcher)
+Isi:
+- Peta site custom (basemap raster + layer vektor dari `data/site`), north-up, bisa zoom/pan/rotate.
+- Semua unit tampil real-time (update 1x per detik, gerak dihaluskan di klien). Ikon per jenis alat, warna = status jam kerja, isi/outline = truk bermuatan/kosong, panah arah, label kode unit saat zoom >= 15.
+- Layer yang bisa dinyalakan/matikan: geofence (per tipe), jalan + batas speed, KM, kontur, jenjang pit, kamera, jejak 10 menit terakhir.
+- **Panel Armada (kiri)**: daftar unit dikelompokkan per fleet (header fleet: excavator, jumlah truk, MF, antri), lalu grup "Support" dan "Tanpa assignment". Filter status, cari unit. Klik unit = peta terbang ke unit + buka detail.
+- **Panel Detail Unit (kanan)**: kode + model, operator & crew, status + alasan, aktivitas sekarang, speed vs batas, lokasi berlabel (contoh "HR-01 KM 3,2"), payload, BBM (fuel rate sekarang, total shift), ritase shift ini + target, cycle time rata-rata, HM, snapshot dashcam, tombol cepat: Chat, Kirim perintah, Playback, Ikuti unit.
+- **Feed kejadian** (kanan, kalau tidak ada unit dipilih): kejadian terbaru (ritase selesai, masuk/keluar zona, overspeed, breakdown, pesan).
+- **Strip KPI bawah**: Produksi OB (aktual/target shift + progress), Batubara (aktual/target), Ritase shift, Unit (operasi / delay / standby / breakdown), PA & UA, Fuel ratio, Overspeed hari ini. Angka berubah live tanpa lompatan layout (tabular numbers).
+- Kriteria: 38 unit bergerak halus di 60 fps di MacBook, tidak ada kedipan saat data masuk, klik unit selalu menampilkan data terbaru.
+
+### A3. Ringkasan (manajemen) [W]
+- Kartu besar: produksi OB & batubara (shift ini, hari ini, MTD vs target), SR, fuel ratio, PA/MA/UA/EU.
+- Grafik produksi per jam (batang) + garis target kumulatif.
+- Grafik ritase per fleet, cycle time rata-rata per fleet (komponen antri/muat/angkut/buang/kembali sebagai batang bertumpuk).
+- Distribusi waktu unit (operasi, delay, standby, breakdown) per kelas alat.
+- 5 kendala teratas hari ini (contoh: "Antri EX-02 total 3,1 jam", "DT-204 breakdown 1,2 jam").
+- Filter periode: shift ini, hari ini, 7 hari, MTD.
+- Kriteria: angka di Ringkasan = angka di Laporan untuk periode yang sama (satu sumber query).
+
+### A4. Dispatch [W] (bagian Controlling, ini pembeda utama)
+- **Papan dispatch** bergaya "papan magnet": satu kolom per fleet aktif (header: excavator, material, tujuan buang, jarak, MF gauge, rata-rata antri), isinya kartu truk (kode, operator, status, ritase shift ini). Kolom terakhir "Tanpa assignment" (standby/parkir).
+- **Pindah truk**: drag kartu ke kolom lain, muncul dialog konfirmasi (fleet tujuan, rute baru, perkiraan efek ke MF & produksi), lalu "Kirim perintah". Tablet operator langsung dapat perintah.
+- **Saran dispatch**: kartu saran di atas papan (contoh: "Pindahkan DT-208 & DT-209 dari EX-02 ke EX-04. Antri EX-02 turun dari 6,8 ke 1,1 mnt per rit. Produksi naik ~99 BCM/jam."). Tombol "Setujui" (kirim perintah ke semua truk terkait) dan "Abaikan". Riwayat saran tersimpan.
+- **Aktifkan / nonaktifkan fleet** (contoh: aktifkan EX-05, pilih truk dari kolom tanpa assignment).
+- **Perintah lain per unit**: standby (pilih alasan), lanjut kerja, ke workshop, isi BBM, ke titik tertentu (pilih di peta).
+- **Status perintah**: terkirim, diterima operator, selesai. Perintah yang belum diterima > 60 detik ditandai.
+- Kriteria: dari drag kartu sampai tablet menampilkan perintah < 2 detik. Setelah diterima, unit di simulator benar-benar pindah rute dan ritase berikutnya tercatat di fleet baru.
+
+### A5. Rute & Geofence (editor) [S]
+- Daftar geofence per tipe + toggle aktif. Gambar polygon/lingkaran baru di peta, edit titik, set tipe, nama, batas speed, material, excavator terkait.
+- Rute: pilih titik asal & tujuan di jaringan jalan, sistem cari rute terpendek, bisa tambah waypoint. Simpan, lalu kirim ke unit/fleet.
+- Kriteria: geofence baru langsung dipakai worker (ritase/overspeed/zona) tanpa restart.
+
+### A6. Komunikasi [W]
+- Daftar percakapan per unit (badge belum dibaca) + kanal broadcast (semua unit / per fleet).
+- Kirim teks bebas atau template cepat (`quick-messages.json`). Template dengan variabel (`{loader}`, `{lokasi}`) diisi otomatis.
+- Pesan operator dari tablet muncul real-time + bunyi pendek. Status pesan: terkirim, dibaca.
+- Broadcast tampil sebagai banner di semua tablet sasaran.
+- Kriteria: percakapan 2 arah lancar tanpa refresh, riwayat tersimpan.
+
+### A7. Alert Center [W]
+- Tabel alert dengan filter (tipe, tingkat, status, unit, periode). Default: yang masih terbuka, terbaru di atas.
+- Detail alert (drawer): ringkasan, peta mini titik kejadian, data pendukung (contoh overspeed: grafik speed vs batas; breakdown: kategori + foto; BBM: angka isi vs terbakar), timeline aktivitas, tombol aksi: Terima, Tugaskan (mekanik/safety), Tambah catatan, Selesaikan.
+- Waktu respon dihitung (dibuat sampai diterima, dibuat sampai selesai).
+- Kriteria: alert breakdown dari tablet muncul di control room < 2 detik dengan lokasi berlabel.
+
+### A8. Produksi & Ritase [W]
+- Tabel ritase (per unit, operator, excavator, fleet, shift) dengan total, rata-rata cycle time, payload, rit/jam.
+- Grafik cycle time bertumpuk per fleet, tren produksi harian 30 hari vs target, produktivitas excavator (BCM/jam).
+- Daftar ritase "perlu dicek" (suspect) dengan alasannya.
+- Kriteria: angka per unit bisa ditelusuri sampai daftar ritase individunya (klik angka = daftar rit).
+
+### A9. BBM [W]
+- Per unit: aliran masuk, aliran balik, terbakar, jam mesin, fuel rate (L/jam) vs standar, BBM idle, deviasi.
+- Per fleet: fuel ratio vs target.
+- Riwayat isi ulang + hasil rekonsiliasi (isi vs terbakar) dengan tanda kalau selisih > 5%.
+- Grafik fuel rate per jam unit terpilih, ranking unit paling boros.
+- Penjelasan singkat di halaman: "Data dari flow meter di jalur masuk & balik mesin, tanpa ngebolongin tangki."
+- Kriteria: skenario SCN-03 menghasilkan alert dan baris rekonsiliasi merah yang jelas.
+
+### A10. Safety [W]
+- Daftar overspeed (unit, operator, lokasi berlabel, speed tertinggi vs batas, durasi, tingkat, status penanganan).
+- Peta titik rawan (heatmap/kumpulan titik overspeed periode terpilih).
+- Ranking operator berdasarkan skor safety, pelanggaran per 100 jam.
+- Detail event: grafik speed vs batas sepanjang event, jejak di peta, snapshot dashcam, tombol "Sudah dibina" (coaching) + catatan.
+- Kejadian masuk area terlarang juga tampil di sini.
+- Kriteria: tim Safety (login role safety) dapat notif overspeed real-time dan bisa menutup event dengan catatan.
+
+### A11. Breakdown & Maintenance [W]
+- Papan breakdown aktif: dilaporkan, diterima, mekanik berangkat, dalam perbaikan, selesai (kolom). Kartu: unit, kategori, lokasi, durasi berjalan.
+- Tugaskan mekanik (pilih tim / LV-02). LV-02 di simulator jalan ke lokasi.
+- Statistik: MTTR, MTBF, PA per unit, kategori kerusakan terbanyak (30 hari).
+- Kriteria: skenario SCN-01 bisa dijalankan sampai "selesai" dan durasi BD masuk hitungan PA.
+
+### A12. Playback [S]
+- Pilih unit + rentang waktu (maks 24 jam terakhir). Peta menampilkan jejak berwarna sesuai speed (skala sekuensial), penanda kejadian (masuk zona, overspeed, breakdown).
+- Timeline dengan scrubber, tombol play x1/x10/x30, grafik speed di bawah peta yang sinkron dengan posisi.
+- Kriteria: geser scrubber = posisi unit di peta ikut berubah tanpa lag.
+
+### A13. Kamera [S]
+- Grid kamera: 6 CCTV tetap (`data/site/cameras.geojson`) + dashcam unit terpilih.
+- Demo: tile kamera pakai video lokal kalau file ada di `apps/web/public/media/cameras/` (Abel isi sendiri, misalnya rekaman asli atau stock footage berlisensi bebas). Kalau tidak ada, tampilkan placeholder rapi (nama kamera, status "Belum tersambung", ikon).
+- Label overlay: nama kamera, jam WITA, status live.
+- Kriteria: halaman tetap bagus walau tanpa video sama sekali.
+
+### A14. Laporan & Export [W]
+- Jenis: Produksi Harian (per shift, per fleet, per material), Ritase per Unit, BBM & Fuel Ratio, Overspeed, Breakdown & Ketersediaan (PA/MA/UA/EU), Jam Kerja Unit (model waktu).
+- Pilih periode & filter, pratinjau tabel, lalu **Export Excel** (`exceljs`, format rapi: judul, periode, header tebal, angka id-ID) dan **Cetak / Simpan PDF** (halaman cetak tema terang, kop Perspective + nama site).
+- Kriteria: file Excel bisa dibuka rapi di Excel/Numbers tanpa kolom berantakan.
+
+### A15. Master Data [S]
+- Tabel unit (model, HM, perangkat terpasang: GPS, flow meter, dashcam, tablet), operator (crew, SIMPER + tanda kalau mau habis < 30 hari), geofence, jalan (batas speed), kode delay, kategori breakdown.
+- Edit ringan (nama, batas speed, aktif/nonaktif). `sim_profile` operator tidak boleh tampil.
+
+### A16. Pengaturan [B]
+- Aturan: toleransi overspeed, durasi minimum, ambang idle, ambang deviasi BBM, target produksi. Perubahan langsung dipakai worker.
+
+---
+
+## B. Tablet Operator (on-board display)
+
+Target layar: tablet 10 inci landscape (1280 x 800). Harus bisa dipakai pakai sarung tangan dan dibaca sekilas (< 1 detik).
+
+### B1. Pasang unit & login operator [W]
+- Pertama kali: pilih unit (daftar unit, demo bebas pilih), tersimpan di perangkat.
+- Login: pilih nama dari roster crew yang sedang shift + PIN (demo 1234). Tombol besar.
+- P2H ringkas [S]: 6 sampai 8 item checklist (ban, rem, lampu, oli, APAR, sabuk pengaman, klakson, kaca) centang semua lalu "Mulai kerja".
+- Kriteria: login tercatat di `operator_session`, nama operator langsung muncul di control room.
+
+### B2. Layar utama [W]
+- **Peta navigasi (kiri ~65%)**: mode ikut arah (course-up) default, bisa north-up. Posisi unit di tengah agak ke bawah, garis rute tugas sekarang menonjol, titik tujuan, unit lain di sekitar (abu-abu), zona speed & area terlarang.
+- **Panel kanan**: rambu batas speed (lingkaran merah seperti rambu jalan), speed sekarang besar, kartu tujuan ("Menuju: Dumping Barat 1", jarak, perkiraan waktu), counter ritase shift (aktual / target), status sekarang.
+- **Bar bawah**: tombol Status, Lapor Breakdown (merah), Chat (badge pesan baru).
+- Kriteria: semua teks penting terbaca dari jarak 60 cm, target sentuh minimal 64 px.
+
+### B3. Status & alasan [W]
+- Ganti status: Operasi, Standby (pilih alasan: hujan, ISHOMA, P2H, nunggu perintah, visibilitas rendah, dll), Delay manual (isi BBM). Pilihan pakai tombol besar, bukan dropdown.
+- Status langsung tercermin di control room dan dicatat di `unit_state_log` dengan `source = tablet`.
+
+### B4. Lapor breakdown [W] (pengganti WhatsApp)
+- 2 tap: tombol "Lapor Breakdown", pilih kategori (ikon besar: ban, mesin, hidrolik, listrik, rem, kecelakaan, lainnya), opsional catatan suara/teks [B] dan foto [B], kirim.
+- Lokasi GPS & label KM otomatis terlampir.
+- Setelah kirim: layar status laporan (Terkirim, Diterima control room, Mekanik berangkat, Dalam perbaikan) yang update sendiri.
+- Kriteria: laporan muncul sebagai pop-up di control room < 2 detik.
+
+### B5. Chat [W]
+- Saat unit jalan (> 5 km/jam): cuma tombol pesan cepat besar, keyboard diblokir dengan penjelasan "Ketik pesan saat unit berhenti".
+- Saat berhenti: bisa ketik bebas.
+- Broadcast tampil sebagai banner di atas layar sampai ditekan "Mengerti".
+
+### B6. Perintah dari control room [W]
+- Kartu perintah muncul dengan bunyi (contoh: "Setelah dumping, pindah ke EX-04. Rute baru sudah di peta."). Tombol "Terima". Rute di peta berganti setelah diterima.
+- Kriteria: status "diterima" langsung terlihat di papan dispatch.
+
+### B7. Peringatan [W]
+- Overspeed: bingkai layar merah + angka speed berkedip pelan + bunyi bip sampai speed turun.
+- Masuk area terlarang / zona speed baru: banner kuning dengan nama zona + batasnya.
+- Mendekati area muat/buang: info "Masuk Area Muat EX-02, batas 10 km/jam".
+
+### B8. Mode siang/malam [S]
+- Shift siang: tema terang kontras tinggi (lebih terbaca kena matahari). Shift malam: tema gelap redup. Bisa dipaksa manual.
+
+### B9. Mode tanpa sinyal [B]
+- Kalau koneksi putus: banner "Offline, data disimpan di tablet", antrian aksi dikirim ulang saat online.
+
+---
+
+## C. Demo Panel & tur otomatis
+
+### C1. Demo Panel [W] (cuma tampil kalau `DEMO_PANEL_ENABLED=true`, buka dengan `Ctrl+Shift+D`)
+- Daftar skenario dari `data/master/demo-scenarios.json` dengan tombol "Jalankan" + status berjalan.
+- Kecepatan simulasi: Jeda, x1, x2, x5, x10.
+- Cuaca: cerah / hujan (memicu SCN-04).
+- **Reset ke kondisi awal**: kembalikan assignment fleet, tutup alert demo, perbaiki unit breakdown, nonaktifkan zona peledakan. Wajib ada supaya demo bisa diulang.
+- Kriteria: tiap skenario bisa dijalankan berkali-kali (setelah reset) dengan hasil sama.
+
+### C2. Tur otomatis [S] (buat rekam video)
+- `?tour=1` di Peta Live menjalankan urutan 75 sampai 90 detik: overview site, zoom ke Pit Utara, ikuti satu truk, breakdown SCN-01 muncul, buka detail alert, pindah ke Dispatch dan setujui saran SCN-05, tampilkan Ringkasan, akhiri di logo.
+- Kursor disembunyikan, transisi kamera peta halus.
+
+### C3. Mode capture [S]
+- `?capture=1`: jam simulasi dibekukan di `SIM_START_TIME`, seed acak tetap, elemen interaktif yang mengganggu (tooltip hover) dimatikan, supaya screenshot konsisten.
+
+---
+
+## D. Ringkasan mapping ke kebutuhan Mas Yosa
+
+| Kebutuhan dari meeting | Fitur |
+|---|---|
+| Monitoring | A2 Peta Live, A3 Ringkasan, A13 Kamera, A12 Playback |
+| Controlling (vendor lain kurang) | A4 Dispatch + saran, A5 Rute & Geofence, A6 Broadcast & chat, B6 Perintah di tablet |
+| Reporting | A8, A9, A10, A11, A14 |
+| Tablet GPS kayak Google Maps, ikutin titik dari back office | B2, A5 (rute & waypoint) |
+| Operator kirim pesan ke controller | B5, A6 |
+| Lapor breakdown tanpa WA, pop-up di control room | B4, A7, A11 |
+| Geofence pengganti checker (hitung ritase) | Ritase otomatis (03-domain bagian 4), A8 |
+| Data speed (GPS/dashcam), notif overspeed ke safety | B7, A10, alert role Safety |
+| Fuel meter tanpa bolong tangki: konsumsi, rate/jam, rasio, deviasi | A9, skenario SCN-03 |
+| Kamera tambang & GPS existing tinggal connect | A13 + arsitektur adapter (04-architecture bagian 8) |

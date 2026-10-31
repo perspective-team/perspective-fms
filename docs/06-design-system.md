@@ -1,0 +1,251 @@
+# 06. Design system
+
+## 1. Arah desain: "peta survei tambang ketemu control room"
+
+Pemakainya dispatcher yang melototin layar 12 jam (sering shift malam), tim safety, manajemen, dan operator di kabin yang cuma sempat lirik layar sedetik. Jadi:
+
+1. **Peta adalah pahlawannya.** Basemap terrain + garis jenjang (crest/toe) + label RL + rambu speed + patok KM bikin peta terasa seperti peta survei tambang asli, bukan Google Maps. Semua boldness desain dihabiskan di sini.
+2. **Warna = status. Yang lain netral.** Chrome UI pakai nada tanah gelap yang tenang. Warna terang cuma muncul kalau ada artinya (status unit, alert, aksi utama).
+3. **Kuning haul = "di sini lu bisa bertindak".** Aksen kuning alat berat cuma buat tombol utama, fokus, dan elemen brand. Tidak dipakai buat data.
+4. **Angka adalah instrumen.** Selalu ada satuan, angka live pakai tabular numbers supaya tidak goyang, rata kanan di tabel.
+5. **Tenang secara default, keras saat penting.** Animasi dan suara hanya untuk breakdown, overspeed, perintah, dan pesan baru.
+6. **Satu kejadian = di mana + apa + siapa + langkah berikutnya**, terbaca dalam sekali lirik.
+
+Hindari gaya template: kartu bulat seragam di mana-mana, label kecil ALL CAPS di atas tiap judul, gradasi dekoratif, ikon dalam lingkaran warna-warni, teks meta digabung pakai titik tengah, panah di ujung teks tombol.
+
+## 2. Warna
+
+### 2.1 Token UI
+
+Mode gelap = default control room. Mode terang = laporan/cetak dan tablet shift siang.
+
+| Token | Nama | Gelap | Terang | Dipakai untuk |
+|---|---|---|---|---|
+| `--bg` | Coal / Mylar | `#1B1A17` | `#EEF0EC` | latar aplikasi |
+| `--surface-1` | Shale | `#23211D` | `#F8F9F6` | panel |
+| `--surface-2` | Slate | `#2C2925` | `#FFFFFF` | panel naik, hover baris |
+| `--surface-3` | Ridge | `#36322D` | `#E4E7E1` | elemen terpilih, tombol sekunder |
+| `--line` | Seam | `#3A362F` | `#CDD3CB` | border 1 px |
+| `--line-subtle` |  | `#2E2B26` | `#DEE2DC` | gridline grafik, pemisah tabel |
+| `--ink` | Bone / Graphite | `#EDE6D8` | `#1D1F1C` | teks utama |
+| `--ink-2` | Dust | `#B4AB9B` | `#4D544D` | teks sekunder, label |
+| `--ink-3` | Silt | `#847B6D` | `#6B726A` | teks tersier (>= 14 px, tidak penting) |
+| `--accent` | Haul | `#F2B705` | `#F2B705` | tombol utama, fokus, brand |
+| `--accent-ink` |  | `#1D1B17` | `#1D1B17` | teks di atas aksen |
+| `--accent-text` |  | `#F2B705` | `#8A6400` | link/teks aksen |
+
+Kontras sudah dicek: `--ink` 12,9:1, `--ink-2` 7,1:1, `--ink-3` 3,9:1 di surface gelap; `--ink-2` terang 7,4:1, `--ink-3` terang 4,7:1; teks gelap di atas aksen 9,5:1. Kuning aksen di latar terang cuma 1,7:1, jadi di mode terang aksen hanya dipakai sebagai isi tombol (teks gelap di atasnya), bukan teks.
+
+### 2.2 Status unit (palet status, selalu dengan ikon + label)
+
+Warna peta unit **hanya** membawa status model waktu. Aktivitas (muat, angkut, buang, kembali) dibedakan lewat bentuk ikon, isi/outline, dan label teks, karena 5+ warna di peta tidak lolos tes buta warna (sudah divalidasi).
+
+| Token | Status | Hex | Ikon pendamping |
+|---|---|---|---|
+| `--st-operating` | Operasi | `#0CA30C` | ikon alat normal |
+| `--st-delay` | Delay / antri | `#FAB219` | jam pasir kecil |
+| `--st-standby` | Standby | `#8E8778` | tanda jeda |
+| `--st-breakdown` | Breakdown | `#D03B3B` | kunci pas + cincin berdenyut |
+| `--st-offline` | Offline | `#5C564C` | opasitas 50%, cincin putus-putus |
+| `--sev-serious` | Tingkat sedang (alert/overspeed) | `#EC835A` | |
+
+Di mode terang, warna delay (`#FAB219`) dan aksen kontrasnya rendah: penanda wajib pakai outline gelap 1,5 px.
+
+### 2.3 Geofence di peta (area, bukan titik)
+
+| Tipe | Gaya |
+|---|---|
+| loading | outline 1,5 px `#3987E5`, isi 12% |
+| dumping | outline 1,5 px `#9085E9`, isi 12% |
+| checkpoint | garis gerbang `--ink` putus-putus |
+| speed_zone | outline putus-putus `--accent`, tanpa isi, rambu angka di tengah |
+| restricted | outline putus-putus `--st-breakdown` + arsir diagonal 45 derajat 15% |
+| facility | outline `--ink-2` tipis |
+
+Biru/ungu untuk area tidak bentrok dengan status unit karena beda bentuk (area besar transparan vs penanda titik).
+
+### 2.4 Grafik
+
+Ikuti aturan dataviz (hasil validasi palet di repo ini):
+- Satu seri: biru `#3987E5` (gelap) / `#2A78D6` (terang). Kategori nominal (per unit, per fleet) tetap satu warna, panjang batang yang bicara.
+- Dua seri OB vs Batubara: biru `#3987E5` / oranye `#D95926` (gelap), `#2A78D6` / `#EB6834` (terang). Lolos tes buta warna & kontras.
+- Model waktu (operasi, delay, standby, breakdown): pakai warna status + legenda + label.
+- Komponen cycle time (urut fase): fase antri pakai `--st-delay`, fase produktif pakai satu rampa biru (muat paling gelap, kembali paling terang).
+- Garis target: `--ink-2` putus-putus 1,5 px dengan label "Target".
+- Tidak boleh dual axis. Gridline hairline `--line-subtle`, label sumbu `--ink-3` 12 px.
+- Garis 2 px, ujung batang dibulatkan 4 px di sisi data, celah 2 px antar segmen tumpuk.
+- Semua grafik punya tooltip hover (crosshair untuk garis), legenda untuk >= 2 seri, dan bisa dilihat versi tabel.
+- Tema ECharts dibuat dari token di `apps/web/src/lib/charts/theme.ts` (gelap & terang).
+
+### 2.5 Implementasi token
+
+```css
+/* apps/web/src/styles/tokens.css */
+:root, :root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #1B1A17; --surface-1: #23211D; --surface-2: #2C2925; --surface-3: #36322D;
+  --line: #3A362F; --line-subtle: #2E2B26;
+  --ink: #EDE6D8; --ink-2: #B4AB9B; --ink-3: #847B6D;
+  --accent: #F2B705; --accent-ink: #1D1B17; --accent-text: #F2B705;
+  --st-operating: #0CA30C; --st-delay: #FAB219; --st-standby: #8E8778;
+  --st-breakdown: #D03B3B; --st-offline: #5C564C; --sev-serious: #EC835A;
+  --chart-1: #3987E5; --chart-2: #D95926;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #EEF0EC; --surface-1: #F8F9F6; --surface-2: #FFFFFF; --surface-3: #E4E7E1;
+  --line: #CDD3CB; --line-subtle: #DEE2DC;
+  --ink: #1D1F1C; --ink-2: #4D544D; --ink-3: #6B726A;
+  --accent: #F2B705; --accent-ink: #1D1B17; --accent-text: #8A6400;
+  --chart-1: #2A78D6; --chart-2: #EB6834;
+}
+@media print { :root { /* paksa tema terang */ } }
+```
+
+Komponen tidak boleh pakai hex langsung. Daftarkan token ke Tailwind v4 lewat `@theme` supaya bisa pakai kelas seperti `bg-surface-1 text-ink-2`.
+
+## 3. Tipografi
+
+Satu keluarga: **Archivo** (variable, sumbu `wght` 100 sampai 900 dan `wdth` 62 sampai 125, punya tabular figures `tnum`). Muat lewat `next/font/google` dengan `axes: ['wdth']`. Lebar huruf dipakai sebagai alat hierarki, bukan ganti font.
+
+| Peran | Ukuran / tinggi baris | Lebar | Berat |
+|---|---|---|---|
+| Teks UI | 14 / 20 | 100 | 400, 500 |
+| Tabel & panel padat | 13 / 18 | 92 | 400, 500 |
+| Label kecil | 12 / 16 | 92 | 500 (sentence case, bukan ALL CAPS) |
+| Judul halaman | 22 / 28 | 100 | 600 |
+| Judul bagian | 16 / 22 | 100 | 600 |
+| Angka KPI | 28 / 32 | 75 | 600, tabular |
+| Angka hero (Ringkasan) | 48 / 52 | 72 | 600 |
+| Speed di tablet | 112 / 112 | 68 | 700, tabular |
+| Rambu & patok (angka rambu, KM, kode unit di peta) | 11 sampai 16 | 75 | 700 |
+| Wordmark "Perspective" | 16 | 112 | 600 |
+
+Label peta MapLibre (nama area, jalan) pakai glyph lokal **Noto Sans** Regular/Medium yang sudah disertakan di `data/site/glyphs/` (MapLibre butuh glyph PBF; tidak bisa pakai web font). Kode unit di peta dirender sebagai HTML/canvas label dengan Archivo supaya konsisten dengan UI.
+
+## 4. Spasi, radius, elevasi
+
+- Spasi kelipatan 4: 4, 8, 12, 16, 20, 24, 32, 40, 48.
+- Radius punya arti: 2 px (rambu, tag, patok), 6 px (tombol, input), 10 px (panel melayang di atas peta), penuh (titik status).
+- Panel biasa datar dengan border 1 px `--line`. Hanya panel melayang di atas peta yang punya bayangan (satu jenis: `0 8px 24px rgb(0 0 0 / 0.45)` gelap, `0 6px 18px rgb(29 31 28 / 0.18)` terang).
+
+## 5. Tata letak
+
+### 5.1 Control room (target utama 1920 x 1080, minimal 1280 x 800)
+
+```
++------+------------------------------------------------------------------------------+
+| logo | Perspective | Site Bukit Arang v | Shift Siang [=====-----] | 10.42 WITA | Cerah | Live | (3) | Rizky |
++------+------------------------------------------------------------------------------+
+| rail | +-----------+                                              +---------------+ |
+| Peta | | Armada    |                                              | Detail unit / | |
+| Ring | | [cari]    |               P E T A   S I T E              | Feed kejadian | |
+| Disp | | F1 EX-01  |        (basemap + jenjang + jalan + unit)    |               | |
+| Alert| |  DT-101 ..|                                              |               | |
+| Chat | | F2 EX-02  |                                              |               | |
+| ...  | +-----------+   [layer] [legenda]              [zoom]      +---------------+ |
+|      | OB 6.840/12.500 BCM | Batubara 1.120/2.000 t | Ritase 164 | Unit 31/3/2/2 | PA 92% | FR 0,78 | Overspeed 3 |
++------+------------------------------------------------------------------------------+
+```
+
+- Rail kiri 72 px (ikon + label pendek), 200 px di layar >= 1600 px.
+- Bar atas 52 px. Strip KPI 64 px melayang di bawah peta.
+- Panel Armada 320 px, panel kanan 360 px, keduanya melayang di atas peta dan bisa diciutkan.
+- Konten rata kiri. Tabel rata kiri untuk teks, rata kanan untuk angka.
+- TV wall 2560 px: perbesar skala root (rem), jangan ubah layout.
+
+### 5.2 Papan dispatch
+
+```
+[ Saran: Pindahkan DT-208 & DT-209 dari EX-02 ke EX-04. Antri 6,8 -> 1,1 mnt/rit. +99 BCM/jam   (Setujui) (Abaikan) ]
+
+| EX-01 PC2000 OB    | EX-02 PC1250 OB    | EX-03 PC850 Batubara | EX-04 PC1250 OB | EX-05 (nonaktif) | Tanpa assignment |
+| ke Dumping Timur 1 | ke Dumping Barat 1 | ke ROM               | ke Dumping Timur 2 |               | DT-305 Standby   |
+| MF 0,93 (o)        | MF 1,36 (!) antri  | MF 0,57 nunggu       | MF 0,47 nunggu  | [Aktifkan]        | DT-306 Standby   |
+| [DT-101] [DT-102]  | [DT-201] ...       | [DT-301] ...         | [DT-210] ...    |                   |                  |
+```
+
+Kartu truk mirip tag magnet di papan dispatch fisik: kode unit besar, strip warna status di kiri, operator, ritase shift.
+
+### 5.3 Tablet operator (1280 x 800 landscape)
+
+```
++-------------------------------------------------------------------+
+| DT-204  Agus S.   Shift Siang  10.42    GPS ok  Sinyal ok    [=]  |
++------------------------------------------+------------------------+
+|                                          |     ( 40 )   rambu     |
+|                                          |      32 km/jam         |
+|         PETA NAVIGASI (course-up)        +------------------------+
+|     garis rute tebal, tujuan, unit lain  | Menuju Dumping Barat 1 |
+|                                          | 1,2 km   4 mnt         |
+|                                          +------------------------+
+|                                          | Ritase  14 / 22        |
++------------------------------------------+------------------------+
+| [ Status: Operasi ]     [ Lapor Breakdown ]     [ Chat  (2) ]      |
++-------------------------------------------------------------------+
+```
+
+- Target sentuh minimal 64 px, jarak antar tombol minimal 12 px.
+- Tema siang (terang kontras tinggi) dan malam (gelap redup, teks `#D8D1C3` biar tidak silau).
+
+## 6. Peta: spesifikasi layer (urutan bawah ke atas)
+
+1. Background `--bg`.
+2. Basemap raster `basemap-{dark|light}.webp` (image source, koordinat di `site-meta.json`). Versi `@2x` untuk layar desktop, versi biasa untuk tablet.
+3. Kontur alam (`contours.geojson`): `--ink` opasitas 0,10 (indeks 0,22), 0,5 px; label RL di kontur indeks saat zoom >= 15.
+4. Garis jenjang (`site-layout.geojson` layer `bench_crest` padat, `bench_toe` putus-putus), `dump_crest`/`dump_toe`; label `bench_label` ("RL 30").
+5. Kolam, seam batubara, stockpile, pad, bangunan, conveyor, batas IUP (putus-putus panjang).
+6. Geofence (gaya di 2.3).
+7. Jalan: casing gelap + isi kerikil `#CFC5B3`, lebar ikut zoom dan `width_m`; ramp sedikit lebih gelap.
+8. Rambu batas speed (lingkaran putih tepi merah + angka) berulang di sepanjang jalan tiap ~600 m, plus di zona speed.
+9. Patok KM: kotak kecil `--ink` dengan angka `--bg`, KM bulat lebih besar.
+10. Kamera (ikon kecil), label tempat.
+11. Jejak 10 menit (opsional), rute tugas (di tablet: garis tebal `--accent` dengan casing gelap).
+12. Unit: ikon top-down per jenis (`dump_truck_large`, `dump_truck_mid`, `dump_truck_onroad`, `excavator`, `dozer`, `grader`, `water_truck`, `fuel_truck`, `light_vehicle`), 26 sampai 36 px tergantung zoom, diputar sesuai heading, warna status, outline `--ink` 1,5 px + halo gelap 2 px. Truk bermuatan: bak terisi penuh. Truk kosong: bak cuma outline.
+13. Seleksi: cincin putih 2 px + label pill. Breakdown: cincin merah berdenyut (satu-satunya animasi berulang di peta). Overspeed aktif: cincin `--sev-serious`.
+
+Ikon alat dibuat sendiri (SVG sederhana, tampak atas) lalu didaftarkan ke MapLibre sebagai SDF supaya warnanya bisa diatur per status.
+
+## 7. Komponen inti
+
+`StatusBadge` (titik + label), `UnitTag`, `KpiTile` (nilai + satuan + bar target + delta), `MatchFactorGauge` (setengah lingkaran, pita 0,85 sampai 1,15 diarsir), `SpeedRoundel`, `KmPost`, `AlertCard`, `AlertDrawer`, `ChatThread` (bubble operator vs dispatcher beda sisi & warna permukaan), `OrderCard`, `ActivityTimeline`, `DataTable` (TanStack, header sticky, angka rata kanan, bisa export), `PeriodFilter` (Shift ini, Hari ini, 7 hari, MTD, Pilih tanggal), `EmptyState`, `ErrorState`, `Skeleton`.
+
+Basis komponen dari shadcn/ui, tapi gaya disesuaikan token di atas (jangan biarkan tampilan default shadcn).
+
+## 8. Gerak & suara
+
+- Gerak hanya untuk perubahan: toast alert masuk, cincin breakdown berdenyut, kamera peta `flyTo` 600 sampai 900 ms. Angka KPI berubah langsung (tanpa animasi menghitung).
+- Hormati `prefers-reduced-motion`: matikan denyut, kamera pindah instan.
+- Suara via Web Audio (tanpa file): breakdown = dua nada 880/660 Hz x3; overspeed (tablet) = bip 1 kHz tiap 600 ms; pesan & perintah = dua nada lembut. Tombol bisu di bar atas. Audio baru aktif setelah interaksi pertama (aturan browser), jadi halaman pertama punya tombol "Aktifkan suara".
+
+## 9. Penulisan (copy)
+
+- Bahasa Indonesia, sentence case. Istilah lapangan tetap: Breakdown, Standby, Dispatch, Fleet, Ritase, Payload, Fuel ratio, Overspeed.
+- **Jangan pakai em dash atau en dash** di UI dan dokumen. Pakai koma, titik dua, atau kalimat baru.
+- Jangan gabungkan meta pakai titik tengah. Pisahkan jadi elemen sendiri (chip, kolom).
+- Tombol pakai kata kerja hasil: "Kirim perintah", "Setujui saran", "Selesaikan", "Export Excel". Toast pakai kata yang sama: "Perintah terkirim ke DT-208".
+- Error = apa + kenapa + cara: "Perintah ke DT-208 belum terkirim. Koneksi ke server putus. Coba lagi saat indikator Live hijau."
+- Kosong = ajakan: "Belum ada breakdown hari ini. Laporan dari tablet operator akan muncul di sini."
+- Angka & satuan id-ID: `12.500 BCM`, `0,78 L/BCM`, `HR-01 KM 5,0`, `Batas 40 km/jam`, `Antri 6,8 mnt/rit`.
+
+## 10. Aksesibilitas
+
+- Status tidak pernah cuma warna: selalu ada ikon atau label.
+- Fokus keyboard kelihatan: ring 2 px `--accent`, offset 2 px.
+- Dialog, menu, tabel bisa dipakai keyboard (Radix).
+- Target klik control room >= 32 px, tablet >= 64 px.
+- Peta punya alternatif teks: daftar unit di panel Armada.
+
+## 11. Brand
+
+- Mark: `assets/brand/perspective-mark.svg` (jalan hauling menyempit ke titik hilang di cakrawala, pakai `currentColor`). Ikon app: `perspective-app-icon.svg` / `-512.png`.
+- Lockup di bar atas: mark 20 px + "Perspective" (Archivo lebar 112, berat 600, 16 px). Nama site dipisah pemisah vertikal tipis, bukan titik tengah.
+- Favicon & ikon PWA tablet dari ikon app.
+- Logo asli bisa menimpa file di `assets/brand/` tanpa ubah kode.
+
+## 12. Referensi (inspirasi fungsi, jangan ditiru tampilannya)
+
+- Fungsi FMS: Hexagon OP Pro, Cat MineStar Fleet, Wenco (dispatch, analitik, match factor).
+- Kerapian fleet UI: Samsara.
+- Estetika: peta survei & rencana tambang (garis crest/toe, label RL), rambu jalan tambang, papan dispatch magnet.
+- Kalau Abel punya referensi dari awwwards atau tempat lain, taruh screenshot di `docs/references/` dan sebut di PROGRESS.md.

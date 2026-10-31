@@ -1,0 +1,152 @@
+# 05. Model data
+
+Skema lengkap: `infra/db/migrations/20261101000000_init.sql` (sudah dites di PostGIS 3.4: migrate naik, turun, naik lagi aman; semua data `data/` sudah dicoba masuk tanpa error FK).
+
+## 1. Kelompok tabel
+
+| Kelompok | Tabel | Diisi oleh |
+|---|---|---|
+| Master | `app_user`, `material`, `equipment_model`, `unit`, `operator`, `unit_roster`, `delay_code`, `breakdown_category` | seed |
+| Site & geo | `road_node`, `road_segment`, `km_marker`, `geofence`, `route`, `camera` | seed, editor (A5) |
+| Operasi | `fleet`, `fleet_assignment`, `operator_session`, `dispatch_order`, `dispatch_suggestion`, `shift_target` | seed, web, worker |
+| Telemetri & turunan | `telemetry`, `unit_state_log`, `geofence_event`, `cycle`, `fuel_hourly`, `refuel_event`, `overspeed_event` | worker (live), seed histori |
+| Kejadian | `breakdown`, `alert`, `alert_activity` | web, worker |
+| Komunikasi | `conversation`, `message` | web |
+| Lain | `weather_log`, `audit_log` | web, worker, simulator |
+
+Konvensi:
+- ID master pakai kode yang dibaca manusia (`DT-101`, `GF-LZ-01`, `F1`). ID kejadian pakai `bigint identity`.
+- Waktu selalu `timestamptz` (UTC). `shift_date` + `shift_code` disimpan di tabel yang sering difilter per shift.
+- Geometri SRID 4326. Geofence disimpan `MultiPolygon` (insert pakai `ST_Multi`).
+- Angka hasil ukur pakai `numeric` (produksi, BBM) atau `real` (speed, flow).
+- `sim_profile` di `operator` hanya buat simulator. Jangan pernah dikirim ke klien.
+
+## 2. Pemetaan file data ke tabel (seed)
+
+| File | Tabel | Catatan |
+|---|---|---|
+| `data/master/users.json` | `app_user` | password demo `demo1234`, hash bcrypt saat seed |
+| `data/master/commodity-profiles.json` + `site.json > commodity_profile` | `material` | profil aktif saja |
+| `data/master/equipment-models.json` | `equipment_model` | seluruh objek model masuk `specs` (jsonb), `cls` ke kolom `class` |
+| `data/master/units.json` | `unit`, `unit_roster` | `operators: {A, B}` jadi baris roster |
+| `data/master/operators.json` | `operator` | `operators[]` + `staff[]`, PIN demo `1234` di-hash |
+| `data/master/delay-codes.json` | `delay_code` | |
+| `data/master/breakdown-categories.json` | `breakdown_category` | `mttr_min [a,b]` jadi `int4range(a,b,'[]')` |
+| `data/site/road-nodes.geojson` | `road_node` | properti selain id/kind/name/elev masuk `props` |
+| `data/site/road-network.geojson` | `road_segment` | `road` ke `road_code` |
+| `data/site/km-markers.geojson` | `km_marker` | |
+| `data/site/geofences.geojson` | `geofence` | `material` ke `material_code`, `node` ke `node_id`, `active` ke `is_active`, sisanya `props` |
+| `data/site/routes.json` | `route` | `fleet` ke `fleet_id` (FK deferrable), geom dibangun dari segmen (query di bawah) |
+| `data/site/cameras.geojson` | `camera` | |
+| `data/master/fleets.json` | `fleet`, `fleet_assignment` | truk di `initial_trucks` dapat assignment terbuka |
+| `site.json > targets.per_shift` | `shift_target` | dibuat untuk 30 hari histori + hari ini |
+
+Layer visual peta (`site-layout.geojson`, `contours.geojson`, basemap WebP) **tidak** masuk DB. Disajikan sebagai file statis (salin/symlink ke `apps/web/public/map/`).
+
+Query membangun garis rute dari segmen (sudah dites, semua 37 rute jadi LineString utuh):
+
+```sql
+UPDATE route r SET geom = sub.g FROM (
+  SELECT r2.id,
+         ST_LineMerge(ST_Collect(
+           CASE WHEN e->>'dir' = 'forward' THEN s.geom ELSE ST_Reverse(s.geom) END
+           ORDER BY ord)) AS g
+  FROM route r2,
+       jsonb_array_elements(r2.edges) WITH ORDINALITY AS x(e, ord)
+       JOIN road_segment s ON s.id = x.e->>'edge'
+  GROUP BY r2.id
+) sub WHERE sub.id = r.id;
+```
+
+## 3. Query penting (pola, bukan harus persis)
+
+KM di HR-01 untuk satu titik (linear referencing):
+
+```sql
+WITH hr AS (
+  SELECT ST_LineMerge(ST_Collect(geom ORDER BY id)) AS g FROM road_segment WHERE road_code = 'HR-01'
+)
+SELECT round((ST_LineLocatePoint(hr.g, ST_SetSRID(ST_MakePoint($1, $2), 4326))
+              * ST_Length(hr.g::geography) / 1000)::numeric, 1) AS km,
+       ST_Distance(hr.g::geography, ST_SetSRID(ST_MakePoint($1, $2), 4326)::geography) AS jarak_ke_jalan_m
+FROM hr;
+```
+
+Catatan: urutan segmen HR-01 dari ROM adalah E01, E02, E03, E04, E05, E06, E07 dan arahnya sudah dari ROM. Untuk performa, worker sebaiknya pakai versi in-memory (Turf) dari `packages/domain`, query di atas buat validasi.
+
+Geofence yang memuat posisi:
+
+```sql
+SELECT id, type, name, speed_limit_kmh FROM geofence
+WHERE is_active AND ST_Intersects(geom, ST_SetSRID(ST_MakePoint($1, $2), 4326));
+```
+
+Model waktu per unit untuk satu periode (potong interval di batas periode):
+
+```sql
+SELECT unit_id, status,
+       sum(EXTRACT(EPOCH FROM (LEAST(coalesce(ended_at, $2), $2) - GREATEST(started_at, $1)))) AS detik
+FROM unit_state_log
+WHERE started_at < $2 AND coalesce(ended_at, $2) > $1
+GROUP BY unit_id, status;
+```
+
+Lalu PA/MA/UA/EU dihitung di `packages/domain/timeModel.ts` (bukan di SQL), supaya rumusnya satu.
+
+Produksi per jam shift berjalan:
+
+```sql
+SELECT date_trunc('hour', dump_end_at) AS jam, material_code, count(*) AS ritase, sum(payload) AS volume
+FROM cycle
+WHERE shift_date = $1 AND shift_code = $2 AND status <> 'suspect'
+GROUP BY 1, 2 ORDER BY 1;
+```
+
+Fuel ratio per fleet (periode):
+
+```sql
+WITH prod AS (
+  SELECT fleet_id, sum(payload) AS volume FROM cycle
+  WHERE dump_end_at >= $1 AND dump_end_at < $2 AND status <> 'suspect' GROUP BY fleet_id
+), fuel AS (
+  SELECT fa.fleet_id, sum(fh.fuel_used_l) AS liter
+  FROM fuel_hourly fh
+  JOIN fleet_assignment fa ON fa.unit_id = fh.unit_id
+   AND fh.hour_start >= fa.started_at AND fh.hour_start < coalesce(fa.ended_at, 'infinity')
+  WHERE fh.hour_start >= $1 AND fh.hour_start < $2 GROUP BY fa.fleet_id
+), loader AS (
+  SELECT f.id AS fleet_id, sum(fh.fuel_used_l) AS liter
+  FROM fleet f JOIN fuel_hourly fh ON fh.unit_id = f.loader_unit_id
+  WHERE fh.hour_start >= $1 AND fh.hour_start < $2 GROUP BY f.id
+)
+SELECT p.fleet_id, p.volume, coalesce(fu.liter, 0) + coalesce(l.liter, 0) AS liter,
+       (coalesce(fu.liter, 0) + coalesce(l.liter, 0)) / nullif(p.volume, 0) AS fuel_ratio
+FROM prod p LEFT JOIN fuel fu USING (fleet_id) LEFT JOIN loader l USING (fleet_id);
+```
+
+## 4. Histori 30 hari (seed:history)
+
+Tujuannya: laporan, tren, dan Ringkasan langsung terisi saat demo. Pendekatan:
+
+- **Hari D-30 sampai D-1**: generator statistik (cepat) di `packages/db/src/seed/history.ts`, pakai angka `fleets.json > calibration` + variasi acak (seed tetap). Isi `cycle` (durasi per fase), `unit_state_log`, `fuel_hourly`, `refuel_event`, `overspeed_event`, `breakdown` (resolved), `alert` (resolved/dismissed) + `alert_activity`, `weather_log`, `shift_target`.
+  - Variasi realistis: 30 sampai 40% hari ada hujan sore 1 sampai 2 jam (standby S01), 2 sampai 4 breakdown truk per hari, 3 sampai 8 overspeed per hari (lebih sering dari operator `agresif`), 1 sampai 2 selisih BBM per minggu.
+  - Achievement produksi harian 85 sampai 105% target, hari hujan lebih rendah.
+  - Sumber `backfill` di kolom `source`.
+- **Hari ini dari awal shift sampai sekarang**: simulator jalan fast-forward (warm-up) dan datanya diproses worker lewat jalur normal (`tlm:raw`), jadi konsisten dengan data live. `telemetry` cuma ada untuk periode ini (buat Playback).
+
+Ukuran kira-kira: ~27 ribu baris `cycle` (sekitar 900 ritase per hari), 150 sampai 250 ribu baris `unit_state_log`, ~27 ribu baris `fuel_hourly`. Seed histori harus selesai < 60 detik.
+
+## 5. Yang dihitung worker (live)
+
+| Turunan | Tabel | Pemicu |
+|---|---|---|
+| status & aktivitas unit | `unit_state_log` (+ `live:unit:{id}`) | tiap telemetri + event `evt:ops` |
+| masuk/keluar geofence | `geofence_event` | perubahan zona |
+| ritase | `cycle` | keluar geofence dumping setelah muat |
+| overspeed | `overspeed_event` + `alert` | aturan 03-domain bagian 7 |
+| idle | `alert` tipe `idle` (opsional, jangan spam: maks 1 per unit per jam) | aturan idle |
+| BBM per jam | `fuel_hourly` (upsert) | tiap telemetri |
+| rekonsiliasi isi ulang | `refuel_event.deviation_pct` + `alert` | event isi ulang |
+| offline | `unit_state_log` status `offline` + `alert` | tidak ada data > 60 detik |
+| saran dispatch | `dispatch_suggestion` + `alert` tipe `dispatch_suggestion` | dievaluasi tiap 60 detik, jangan bikin saran sama berulang |
+| KPI shift | `live:kpi:shift` + event `kpi` | tiap 10 detik |

@@ -1,0 +1,81 @@
+{
+  "coal": {
+    "label": "Batubara",
+    "materials": [
+      {
+        "code": "OB",
+        "name": "Overburden",
+        "unit": "BCM",
+        "unit_label": "BCM",
+        "density_t_per_bcm": 2.25
+      },
+      {
+        "code": "COAL",
+        "name": "Batubara",
+        "unit": "TON",
+        "unit_label": "ton",
+        "loose_density_t_per_m3": 0.85
+      }
+    ],
+    "waste_material": "OB",
+    "product_materials": [
+      "COAL"
+    ],
+    "strip_ratio": {
+      "label": "Stripping ratio",
+      "unit": "BCM/ton"
+    },
+    "fuel_ratio_units": {
+      "OB": "L/BCM",
+      "COAL": "L/ton"
+    },
+    "dump_point_labels": {
+      "COAL": "ROM Stockpile",
+      "OB": "Disposal"
+    }
+  },
+  "nickel": {
+    "label": "Nikel laterit",
+    "materials": [
+      {
+        "code": "OB",
+        "name": "Overburden / Top Soil",
+        "unit": "BCM",
+        "unit_label": "BCM",
+        "density_t_per_bcm": 1.8
+      },
+      {
+        "code": "LIM",
+        "name": "Limonit",
+        "unit": "WMT",
+        "unit_label": "WMT"
+      },
+      {
+        "code": "SAP",
+        "name": "Saprolit",
+        "unit": "WMT",
+        "unit_label": "WMT"
+      }
+    ],
+    "waste_material": "OB",
+    "product_materials": [
+      "LIM",
+      "SAP"
+    ],
+    "strip_ratio": {
+      "label": "Stripping ratio",
+      "unit": "BCM/WMT"
+    },
+    "fuel_ratio_units": {
+      "OB": "L/BCM",
+      "LIM": "L/WMT",
+      "SAP": "L/WMT"
+    },
+    "dump_point_labels": {
+      "LIM": "ETO Stockpile",
+      "SAP": "EFO Stockpile",
+      "OB": "Disposal"
+    },
+    "notes": "Belum dipakai. Kalau Mas Yosa ternyata tambang nikel: ganti commodity_profile di site.json, ganti armada jadi DT 10 roda / ADT (payload 20-30 t), ROM jadi ETO/EFO, satuan ton jadi WMT."
+  }
+}

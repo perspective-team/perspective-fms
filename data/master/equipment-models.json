@@ -1,0 +1,262 @@
+{
+  "models": [
+    {
+      "id": "HD785-7",
+      "cls": "dump_truck",
+      "brand": "Komatsu",
+      "model": "HD785-7",
+      "icon": "dump_truck_large",
+      "payload": {
+        "OB": 40.0
+      },
+      "rated_payload_t": 91,
+      "tank_l": 1330,
+      "tires": 6,
+      "speed": {
+        "loaded_flat": 32,
+        "loaded_up8": 12,
+        "empty_flat": 42,
+        "empty_up8": 22,
+        "down_loaded_max": 25,
+        "down_empty_max": 35
+      },
+      "fuel": {
+        "working_lph": 52,
+        "idle_lph": 11,
+        "max_lph": 78,
+        "return_ratio": 0.55
+      },
+      "dump_s": 60,
+      "mtbf_h": 120,
+      "payload_source": "plm"
+    },
+    {
+      "id": "HD465-7R",
+      "cls": "dump_truck",
+      "brand": "Komatsu",
+      "model": "HD465-7R",
+      "icon": "dump_truck_mid",
+      "payload": {
+        "OB": 24.0
+      },
+      "rated_payload_t": 55,
+      "tank_l": 760,
+      "tires": 6,
+      "speed": {
+        "loaded_flat": 34,
+        "loaded_up8": 13,
+        "empty_flat": 45,
+        "empty_up8": 24,
+        "down_loaded_max": 26,
+        "down_empty_max": 36
+      },
+      "fuel": {
+        "working_lph": 36,
+        "idle_lph": 7,
+        "max_lph": 52,
+        "return_ratio": 0.55
+      },
+      "dump_s": 50,
+      "mtbf_h": 130,
+      "payload_source": "plm"
+    },
+    {
+      "id": "FMX440-8x4",
+      "cls": "dump_truck",
+      "brand": "Volvo",
+      "model": "FMX 440 8x4",
+      "icon": "dump_truck_onroad",
+      "payload": {
+        "COAL": 30.0
+      },
+      "rated_payload_t": 32,
+      "tank_l": 400,
+      "tires": 12,
+      "speed": {
+        "loaded_flat": 38,
+        "loaded_up8": 15,
+        "empty_flat": 50,
+        "empty_up8": 28,
+        "down_loaded_max": 28,
+        "down_empty_max": 40
+      },
+      "fuel": {
+        "working_lph": 21,
+        "idle_lph": 3.2,
+        "max_lph": 32,
+        "return_ratio": 0.45
+      },
+      "dump_s": 70,
+      "mtbf_h": 150,
+      "payload_source": "weighbridge"
+    },
+    {
+      "id": "PC2000-8",
+      "cls": "excavator",
+      "brand": "Komatsu",
+      "model": "PC2000-8",
+      "icon": "excavator",
+      "bucket_m3": 12.0,
+      "cycle_s": 30,
+      "tank_l": 3400,
+      "passes": {
+        "HD785-7": 5
+      },
+      "fuel": {
+        "working_lph": 105,
+        "idle_lph": 16,
+        "max_lph": 140,
+        "return_ratio": 0.6
+      },
+      "mtbf_h": 160
+    },
+    {
+      "id": "PC1250-8",
+      "cls": "excavator",
+      "brand": "Komatsu",
+      "model": "PC1250-8",
+      "icon": "excavator",
+      "bucket_m3": 6.7,
+      "cycle_s": 27,
+      "tank_l": 1360,
+      "passes": {
+        "HD465-7R": 5,
+        "HD785-7": 8
+      },
+      "fuel": {
+        "working_lph": 66,
+        "idle_lph": 10,
+        "max_lph": 90,
+        "return_ratio": 0.6
+      },
+      "mtbf_h": 170
+    },
+    {
+      "id": "PC850-8",
+      "cls": "excavator",
+      "brand": "Komatsu",
+      "model": "PC850-8",
+      "icon": "excavator",
+      "bucket_m3": 4.5,
+      "cycle_s": 26,
+      "tank_l": 1000,
+      "passes": {
+        "FMX440-8x4": 8,
+        "HD465-7R": 6
+      },
+      "fuel": {
+        "working_lph": 48,
+        "idle_lph": 7,
+        "max_lph": 65,
+        "return_ratio": 0.6
+      },
+      "mtbf_h": 180
+    },
+    {
+      "id": "D375A-6",
+      "cls": "dozer",
+      "brand": "Komatsu",
+      "model": "D375A-6",
+      "icon": "dozer",
+      "tank_l": 1200,
+      "fuel": {
+        "working_lph": 62,
+        "idle_lph": 10,
+        "max_lph": 85,
+        "return_ratio": 0.55
+      },
+      "mtbf_h": 200
+    },
+    {
+      "id": "D155A-6",
+      "cls": "dozer",
+      "brand": "Komatsu",
+      "model": "D155A-6",
+      "icon": "dozer",
+      "tank_l": 625,
+      "fuel": {
+        "working_lph": 35,
+        "idle_lph": 6,
+        "max_lph": 48,
+        "return_ratio": 0.55
+      },
+      "mtbf_h": 210
+    },
+    {
+      "id": "GD825A-2",
+      "cls": "grader",
+      "brand": "Komatsu",
+      "model": "GD825A-2",
+      "icon": "grader",
+      "tank_l": 416,
+      "speed": {
+        "working": 9,
+        "travel": 30
+      },
+      "fuel": {
+        "working_lph": 22,
+        "idle_lph": 4,
+        "max_lph": 30,
+        "return_ratio": 0.5
+      },
+      "mtbf_h": 240
+    },
+    {
+      "id": "WT-HD465",
+      "cls": "water_truck",
+      "brand": "Komatsu",
+      "model": "HD465 Water Tank 35.000 L",
+      "icon": "water_truck",
+      "tank_l": 760,
+      "cargo_l": 35000,
+      "speed": {
+        "working": 18,
+        "travel": 35
+      },
+      "fuel": {
+        "working_lph": 34,
+        "idle_lph": 7,
+        "max_lph": 50,
+        "return_ratio": 0.55
+      },
+      "mtbf_h": 180
+    },
+    {
+      "id": "FT-HINO500",
+      "cls": "fuel_truck",
+      "brand": "Hino",
+      "model": "500 FM 260 JD Tanki 16.000 L",
+      "icon": "fuel_truck",
+      "tank_l": 200,
+      "cargo_l": 16000,
+      "speed": {
+        "travel": 35
+      },
+      "fuel": {
+        "working_lph": 14,
+        "idle_lph": 2.5,
+        "max_lph": 22,
+        "return_ratio": 0.4
+      },
+      "mtbf_h": 250
+    },
+    {
+      "id": "HILUX-DC",
+      "cls": "light_vehicle",
+      "brand": "Toyota",
+      "model": "Hilux 2.4 4x4 D-Cab",
+      "icon": "light_vehicle",
+      "tank_l": 80,
+      "speed": {
+        "travel": 40
+      },
+      "fuel": {
+        "working_lph": 4.5,
+        "idle_lph": 0.8,
+        "max_lph": 8,
+        "return_ratio": 0.3
+      },
+      "mtbf_h": 400
+    }
+  ]
+}

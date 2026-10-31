@@ -1,0 +1,1577 @@
+{
+ "routes": [
+  {
+   "id": "R-F1-HAUL",
+   "fleet": "F1",
+   "kind": "haul",
+   "name": "Front EX-01 ke Dumping Timur 1",
+   "from_node": "LP01",
+   "to_node": "DP_T1",
+   "nodes": [
+    "LP01",
+    "PU_TOP",
+    "J3",
+    "DT_IN",
+    "DP_T1"
+   ],
+   "edges": [
+    {
+     "edge": "E10",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E05",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E08",
+     "dir": "forward"
+    },
+    {
+     "edge": "E15",
+     "dir": "forward"
+    }
+   ],
+   "length_m": 3334.8
+  },
+  {
+   "id": "R-F1-RETURN",
+   "fleet": "F1",
+   "kind": "return",
+   "name": "Dumping Timur 1 ke Front EX-01",
+   "from_node": "DP_T1",
+   "to_node": "LP01",
+   "nodes": [
+    "DP_T1",
+    "DT_IN",
+    "J3",
+    "PU_TOP",
+    "LP01"
+   ],
+   "edges": [
+    {
+     "edge": "E15",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E08",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E05",
+     "dir": "forward"
+    },
+    {
+     "edge": "E10",
+     "dir": "forward"
+    }
+   ],
+   "length_m": 3334.8
+  },
+  {
+   "id": "R-F2-HAUL",
+   "fleet": "F2",
+   "kind": "haul",
+   "name": "Front EX-02 ke Dumping Barat 1",
+   "from_node": "LP02",
+   "to_node": "DP_B1",
+   "nodes": [
+    "LP02",
+    "PU_WEST",
+    "DB_IN",
+    "DP_B1"
+   ],
+   "edges": [
+    {
+     "edge": "E12",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E07",
+     "dir": "forward"
+    },
+    {
+     "edge": "E17",
+     "dir": "forward"
+    }
+   ],
+   "length_m": 2340.9
+  },
+  {
+   "id": "R-F2-RETURN",
+   "fleet": "F2",
+   "kind": "return",
+   "name": "Dumping Barat 1 ke Front EX-02",
+   "from_node": "DP_B1",
+   "to_node": "LP02",
+   "nodes": [
+    "DP_B1",
+    "DB_IN",
+    "PU_WEST",
+    "LP02"
+   ],
+   "edges": [
+    {
+     "edge": "E17",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E07",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E12",
+     "dir": "forward"
+    }
+   ],
+   "length_m": 2340.9
+  },
+  {
+   "id": "R-F3-HAUL",
+   "fleet": "F3",
+   "kind": "haul",
+   "name": "Front EX-03 (Batubara) ke ROM Stockpile",
+   "from_node": "LP03",
+   "to_node": "ROM",
+   "nodes": [
+    "LP03",
+    "LP01",
+    "PU_TOP",
+    "J3",
+    "J2",
+    "JFS",
+    "J1",
+    "ROM"
+   ],
+   "edges": [
+    {
+     "edge": "E11",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E10",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E05",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E04",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E03",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E02",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E01",
+     "dir": "reverse"
+    }
+   ],
+   "length_m": 4964.0
+  },
+  {
+   "id": "R-F3-RETURN",
+   "fleet": "F3",
+   "kind": "return",
+   "name": "ROM Stockpile ke Front EX-03 (Batubara)",
+   "from_node": "ROM",
+   "to_node": "LP03",
+   "nodes": [
+    "ROM",
+    "J1",
+    "JFS",
+    "J2",
+    "J3",
+    "PU_TOP",
+    "LP01",
+    "LP03"
+   ],
+   "edges": [
+    {
+     "edge": "E01",
+     "dir": "forward"
+    },
+    {
+     "edge": "E02",
+     "dir": "forward"
+    },
+    {
+     "edge": "E03",
+     "dir": "forward"
+    },
+    {
+     "edge": "E04",
+     "dir": "forward"
+    },
+    {
+     "edge": "E05",
+     "dir": "forward"
+    },
+    {
+     "edge": "E10",
+     "dir": "forward"
+    },
+    {
+     "edge": "E11",
+     "dir": "forward"
+    }
+   ],
+   "length_m": 4964.0
+  },
+  {
+   "id": "R-F4-HAUL",
+   "fleet": "F4",
+   "kind": "haul",
+   "name": "Front EX-04 ke Dumping Timur 2",
+   "from_node": "LP04",
+   "to_node": "DP_T2",
+   "nodes": [
+    "LP04",
+    "PS_TOP",
+    "J2",
+    "J3",
+    "DT_IN",
+    "DP_T2"
+   ],
+   "edges": [
+    {
+     "edge": "E13",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E09",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E04",
+     "dir": "forward"
+    },
+    {
+     "edge": "E08",
+     "dir": "forward"
+    },
+    {
+     "edge": "E16",
+     "dir": "forward"
+    }
+   ],
+   "length_m": 3944.2
+  },
+  {
+   "id": "R-F4-RETURN",
+   "fleet": "F4",
+   "kind": "return",
+   "name": "Dumping Timur 2 ke Front EX-04",
+   "from_node": "DP_T2",
+   "to_node": "LP04",
+   "nodes": [
+    "DP_T2",
+    "DT_IN",
+    "J3",
+    "J2",
+    "PS_TOP",
+    "LP04"
+   ],
+   "edges": [
+    {
+     "edge": "E16",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E08",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E04",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E09",
+     "dir": "forward"
+    },
+    {
+     "edge": "E13",
+     "dir": "forward"
+    }
+   ],
+   "length_m": 3944.2
+  },
+  {
+   "id": "R-F5-HAUL",
+   "fleet": "F5",
+   "kind": "haul",
+   "name": "Front EX-05 (Batubara) ke ROM Stockpile",
+   "from_node": "LP05",
+   "to_node": "ROM",
+   "nodes": [
+    "LP05",
+    "LP04",
+    "PS_TOP",
+    "J2",
+    "JFS",
+    "J1",
+    "ROM"
+   ],
+   "edges": [
+    {
+     "edge": "E14",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E13",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E09",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E03",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E02",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E01",
+     "dir": "reverse"
+    }
+   ],
+   "length_m": 3592.9
+  },
+  {
+   "id": "R-F5-RETURN",
+   "fleet": "F5",
+   "kind": "return",
+   "name": "ROM Stockpile ke Front EX-05 (Batubara)",
+   "from_node": "ROM",
+   "to_node": "LP05",
+   "nodes": [
+    "ROM",
+    "J1",
+    "JFS",
+    "J2",
+    "PS_TOP",
+    "LP04",
+    "LP05"
+   ],
+   "edges": [
+    {
+     "edge": "E01",
+     "dir": "forward"
+    },
+    {
+     "edge": "E02",
+     "dir": "forward"
+    },
+    {
+     "edge": "E03",
+     "dir": "forward"
+    },
+    {
+     "edge": "E09",
+     "dir": "forward"
+    },
+    {
+     "edge": "E13",
+     "dir": "forward"
+    },
+    {
+     "edge": "E14",
+     "dir": "forward"
+    }
+   ],
+   "length_m": 3592.9
+  },
+  {
+   "id": "R-LP01-FS",
+   "fleet": null,
+   "kind": "facility",
+   "name": "Front EX-01 ke Fuel Station",
+   "from_node": "LP01",
+   "to_node": "FS",
+   "nodes": [
+    "LP01",
+    "PU_TOP",
+    "J3",
+    "J2",
+    "JFS",
+    "FS"
+   ],
+   "edges": [
+    {
+     "edge": "E10",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E05",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E04",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E03",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E21",
+     "dir": "forward"
+    }
+   ],
+   "length_m": 3262.1
+  },
+  {
+   "id": "R-LP01-WS",
+   "fleet": null,
+   "kind": "facility",
+   "name": "Front EX-01 ke Workshop",
+   "from_node": "LP01",
+   "to_node": "WS",
+   "nodes": [
+    "LP01",
+    "PU_TOP",
+    "J3",
+    "J2",
+    "JFS",
+    "J1",
+    "WS"
+   ],
+   "edges": [
+    {
+     "edge": "E10",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E05",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E04",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E03",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E02",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E18",
+     "dir": "forward"
+    }
+   ],
+   "length_m": 4254.3
+  },
+  {
+   "id": "R-LP01-PARK",
+   "fleet": null,
+   "kind": "facility",
+   "name": "Front EX-01 ke Parkir Unit",
+   "from_node": "LP01",
+   "to_node": "PARK",
+   "nodes": [
+    "LP01",
+    "PU_TOP",
+    "J3",
+    "J2",
+    "JFS",
+    "J1",
+    "WS",
+    "PARK"
+   ],
+   "edges": [
+    {
+     "edge": "E10",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E05",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E04",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E03",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E02",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E18",
+     "dir": "forward"
+    },
+    {
+     "edge": "E20",
+     "dir": "forward"
+    }
+   ],
+   "length_m": 4550.7
+  },
+  {
+   "id": "R-LP02-FS",
+   "fleet": null,
+   "kind": "facility",
+   "name": "Front EX-02 ke Fuel Station",
+   "from_node": "LP02",
+   "to_node": "FS",
+   "nodes": [
+    "LP02",
+    "PU_WEST",
+    "PU_TOP",
+    "J3",
+    "J2",
+    "JFS",
+    "FS"
+   ],
+   "edges": [
+    {
+     "edge": "E12",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E06",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E05",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E04",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E03",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E21",
+     "dir": "forward"
+    }
+   ],
+   "length_m": 4858.6
+  },
+  {
+   "id": "R-LP02-WS",
+   "fleet": null,
+   "kind": "facility",
+   "name": "Front EX-02 ke Workshop",
+   "from_node": "LP02",
+   "to_node": "WS",
+   "nodes": [
+    "LP02",
+    "PU_WEST",
+    "PU_TOP",
+    "J3",
+    "J2",
+    "JFS",
+    "J1",
+    "WS"
+   ],
+   "edges": [
+    {
+     "edge": "E12",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E06",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E05",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E04",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E03",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E02",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E18",
+     "dir": "forward"
+    }
+   ],
+   "length_m": 5850.8
+  },
+  {
+   "id": "R-LP02-PARK",
+   "fleet": null,
+   "kind": "facility",
+   "name": "Front EX-02 ke Parkir Unit",
+   "from_node": "LP02",
+   "to_node": "PARK",
+   "nodes": [
+    "LP02",
+    "PU_WEST",
+    "PU_TOP",
+    "J3",
+    "J2",
+    "JFS",
+    "J1",
+    "WS",
+    "PARK"
+   ],
+   "edges": [
+    {
+     "edge": "E12",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E06",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E05",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E04",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E03",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E02",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E18",
+     "dir": "forward"
+    },
+    {
+     "edge": "E20",
+     "dir": "forward"
+    }
+   ],
+   "length_m": 6147.2
+  },
+  {
+   "id": "R-LP03-FS",
+   "fleet": null,
+   "kind": "facility",
+   "name": "Front EX-03 (Batubara) ke Fuel Station",
+   "from_node": "LP03",
+   "to_node": "FS",
+   "nodes": [
+    "LP03",
+    "LP01",
+    "PU_TOP",
+    "J3",
+    "J2",
+    "JFS",
+    "FS"
+   ],
+   "edges": [
+    {
+     "edge": "E11",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E10",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E05",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E04",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E03",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E21",
+     "dir": "forward"
+    }
+   ],
+   "length_m": 3945.9
+  },
+  {
+   "id": "R-LP03-WS",
+   "fleet": null,
+   "kind": "facility",
+   "name": "Front EX-03 (Batubara) ke Workshop",
+   "from_node": "LP03",
+   "to_node": "WS",
+   "nodes": [
+    "LP03",
+    "LP01",
+    "PU_TOP",
+    "J3",
+    "J2",
+    "JFS",
+    "J1",
+    "WS"
+   ],
+   "edges": [
+    {
+     "edge": "E11",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E10",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E05",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E04",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E03",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E02",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E18",
+     "dir": "forward"
+    }
+   ],
+   "length_m": 4938.1
+  },
+  {
+   "id": "R-LP03-PARK",
+   "fleet": null,
+   "kind": "facility",
+   "name": "Front EX-03 (Batubara) ke Parkir Unit",
+   "from_node": "LP03",
+   "to_node": "PARK",
+   "nodes": [
+    "LP03",
+    "LP01",
+    "PU_TOP",
+    "J3",
+    "J2",
+    "JFS",
+    "J1",
+    "WS",
+    "PARK"
+   ],
+   "edges": [
+    {
+     "edge": "E11",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E10",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E05",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E04",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E03",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E02",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E18",
+     "dir": "forward"
+    },
+    {
+     "edge": "E20",
+     "dir": "forward"
+    }
+   ],
+   "length_m": 5234.5
+  },
+  {
+   "id": "R-LP04-FS",
+   "fleet": null,
+   "kind": "facility",
+   "name": "Front EX-04 ke Fuel Station",
+   "from_node": "LP04",
+   "to_node": "FS",
+   "nodes": [
+    "LP04",
+    "PS_TOP",
+    "J2",
+    "JFS",
+    "FS"
+   ],
+   "edges": [
+    {
+     "edge": "E13",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E09",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E03",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E21",
+     "dir": "forward"
+    }
+   ],
+   "length_m": 1893.6
+  },
+  {
+   "id": "R-LP04-WS",
+   "fleet": null,
+   "kind": "facility",
+   "name": "Front EX-04 ke Workshop",
+   "from_node": "LP04",
+   "to_node": "WS",
+   "nodes": [
+    "LP04",
+    "PS_TOP",
+    "J2",
+    "JFS",
+    "J1",
+    "WS"
+   ],
+   "edges": [
+    {
+     "edge": "E13",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E09",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E03",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E02",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E18",
+     "dir": "forward"
+    }
+   ],
+   "length_m": 2885.8
+  },
+  {
+   "id": "R-LP04-PARK",
+   "fleet": null,
+   "kind": "facility",
+   "name": "Front EX-04 ke Parkir Unit",
+   "from_node": "LP04",
+   "to_node": "PARK",
+   "nodes": [
+    "LP04",
+    "PS_TOP",
+    "J2",
+    "JFS",
+    "J1",
+    "WS",
+    "PARK"
+   ],
+   "edges": [
+    {
+     "edge": "E13",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E09",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E03",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E02",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E18",
+     "dir": "forward"
+    },
+    {
+     "edge": "E20",
+     "dir": "forward"
+    }
+   ],
+   "length_m": 3182.2
+  },
+  {
+   "id": "R-LP05-FS",
+   "fleet": null,
+   "kind": "facility",
+   "name": "Front EX-05 (Batubara) ke Fuel Station",
+   "from_node": "LP05",
+   "to_node": "FS",
+   "nodes": [
+    "LP05",
+    "LP04",
+    "PS_TOP",
+    "J2",
+    "JFS",
+    "FS"
+   ],
+   "edges": [
+    {
+     "edge": "E14",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E13",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E09",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E03",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E21",
+     "dir": "forward"
+    }
+   ],
+   "length_m": 2574.8
+  },
+  {
+   "id": "R-LP05-WS",
+   "fleet": null,
+   "kind": "facility",
+   "name": "Front EX-05 (Batubara) ke Workshop",
+   "from_node": "LP05",
+   "to_node": "WS",
+   "nodes": [
+    "LP05",
+    "LP04",
+    "PS_TOP",
+    "J2",
+    "JFS",
+    "J1",
+    "WS"
+   ],
+   "edges": [
+    {
+     "edge": "E14",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E13",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E09",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E03",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E02",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E18",
+     "dir": "forward"
+    }
+   ],
+   "length_m": 3567.0
+  },
+  {
+   "id": "R-LP05-PARK",
+   "fleet": null,
+   "kind": "facility",
+   "name": "Front EX-05 (Batubara) ke Parkir Unit",
+   "from_node": "LP05",
+   "to_node": "PARK",
+   "nodes": [
+    "LP05",
+    "LP04",
+    "PS_TOP",
+    "J2",
+    "JFS",
+    "J1",
+    "WS",
+    "PARK"
+   ],
+   "edges": [
+    {
+     "edge": "E14",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E13",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E09",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E03",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E02",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E18",
+     "dir": "forward"
+    },
+    {
+     "edge": "E20",
+     "dir": "forward"
+    }
+   ],
+   "length_m": 3863.4
+  },
+  {
+   "id": "R-DP_T1-FS",
+   "fleet": null,
+   "kind": "facility",
+   "name": "Dumping Timur 1 ke Fuel Station",
+   "from_node": "DP_T1",
+   "to_node": "FS",
+   "nodes": [
+    "DP_T1",
+    "DT_IN",
+    "J3",
+    "J2",
+    "JFS",
+    "FS"
+   ],
+   "edges": [
+    {
+     "edge": "E15",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E08",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E04",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E03",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E21",
+     "dir": "forward"
+    }
+   ],
+   "length_m": 3355.9
+  },
+  {
+   "id": "R-DP_T1-WS",
+   "fleet": null,
+   "kind": "facility",
+   "name": "Dumping Timur 1 ke Workshop",
+   "from_node": "DP_T1",
+   "to_node": "WS",
+   "nodes": [
+    "DP_T1",
+    "DT_IN",
+    "J3",
+    "J2",
+    "JFS",
+    "J1",
+    "WS"
+   ],
+   "edges": [
+    {
+     "edge": "E15",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E08",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E04",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E03",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E02",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E18",
+     "dir": "forward"
+    }
+   ],
+   "length_m": 4348.1
+  },
+  {
+   "id": "R-DP_T1-PARK",
+   "fleet": null,
+   "kind": "facility",
+   "name": "Dumping Timur 1 ke Parkir Unit",
+   "from_node": "DP_T1",
+   "to_node": "PARK",
+   "nodes": [
+    "DP_T1",
+    "DT_IN",
+    "J3",
+    "J2",
+    "JFS",
+    "J1",
+    "WS",
+    "PARK"
+   ],
+   "edges": [
+    {
+     "edge": "E15",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E08",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E04",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E03",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E02",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E18",
+     "dir": "forward"
+    },
+    {
+     "edge": "E20",
+     "dir": "forward"
+    }
+   ],
+   "length_m": 4644.5
+  },
+  {
+   "id": "R-DP_T2-FS",
+   "fleet": null,
+   "kind": "facility",
+   "name": "Dumping Timur 2 ke Fuel Station",
+   "from_node": "DP_T2",
+   "to_node": "FS",
+   "nodes": [
+    "DP_T2",
+    "DT_IN",
+    "J3",
+    "J2",
+    "JFS",
+    "FS"
+   ],
+   "edges": [
+    {
+     "edge": "E16",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E08",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E04",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E03",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E21",
+     "dir": "forward"
+    }
+   ],
+   "length_m": 3571.9
+  },
+  {
+   "id": "R-DP_T2-WS",
+   "fleet": null,
+   "kind": "facility",
+   "name": "Dumping Timur 2 ke Workshop",
+   "from_node": "DP_T2",
+   "to_node": "WS",
+   "nodes": [
+    "DP_T2",
+    "DT_IN",
+    "J3",
+    "J2",
+    "JFS",
+    "J1",
+    "WS"
+   ],
+   "edges": [
+    {
+     "edge": "E16",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E08",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E04",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E03",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E02",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E18",
+     "dir": "forward"
+    }
+   ],
+   "length_m": 4564.0
+  },
+  {
+   "id": "R-DP_T2-PARK",
+   "fleet": null,
+   "kind": "facility",
+   "name": "Dumping Timur 2 ke Parkir Unit",
+   "from_node": "DP_T2",
+   "to_node": "PARK",
+   "nodes": [
+    "DP_T2",
+    "DT_IN",
+    "J3",
+    "J2",
+    "JFS",
+    "J1",
+    "WS",
+    "PARK"
+   ],
+   "edges": [
+    {
+     "edge": "E16",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E08",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E04",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E03",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E02",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E18",
+     "dir": "forward"
+    },
+    {
+     "edge": "E20",
+     "dir": "forward"
+    }
+   ],
+   "length_m": 4860.4
+  },
+  {
+   "id": "R-DP_B1-FS",
+   "fleet": null,
+   "kind": "facility",
+   "name": "Dumping Barat 1 ke Fuel Station",
+   "from_node": "DP_B1",
+   "to_node": "FS",
+   "nodes": [
+    "DP_B1",
+    "DB_IN",
+    "PU_WEST",
+    "PU_TOP",
+    "J3",
+    "J2",
+    "JFS",
+    "FS"
+   ],
+   "edges": [
+    {
+     "edge": "E17",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E07",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E06",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E05",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E04",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E03",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E21",
+     "dir": "forward"
+    }
+   ],
+   "length_m": 5102.0
+  },
+  {
+   "id": "R-DP_B1-WS",
+   "fleet": null,
+   "kind": "facility",
+   "name": "Dumping Barat 1 ke Workshop",
+   "from_node": "DP_B1",
+   "to_node": "WS",
+   "nodes": [
+    "DP_B1",
+    "DB_IN",
+    "PU_WEST",
+    "PU_TOP",
+    "J3",
+    "J2",
+    "JFS",
+    "J1",
+    "WS"
+   ],
+   "edges": [
+    {
+     "edge": "E17",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E07",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E06",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E05",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E04",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E03",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E02",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E18",
+     "dir": "forward"
+    }
+   ],
+   "length_m": 6094.1
+  },
+  {
+   "id": "R-DP_B1-PARK",
+   "fleet": null,
+   "kind": "facility",
+   "name": "Dumping Barat 1 ke Parkir Unit",
+   "from_node": "DP_B1",
+   "to_node": "PARK",
+   "nodes": [
+    "DP_B1",
+    "DB_IN",
+    "PU_WEST",
+    "PU_TOP",
+    "J3",
+    "J2",
+    "JFS",
+    "J1",
+    "WS",
+    "PARK"
+   ],
+   "edges": [
+    {
+     "edge": "E17",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E07",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E06",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E05",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E04",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E03",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E02",
+     "dir": "reverse"
+    },
+    {
+     "edge": "E18",
+     "dir": "forward"
+    },
+    {
+     "edge": "E20",
+     "dir": "forward"
+    }
+   ],
+   "length_m": 6390.5
+  },
+  {
+   "id": "R-ROM-FS",
+   "fleet": null,
+   "kind": "facility",
+   "name": "ROM Stockpile ke Fuel Station",
+   "from_node": "ROM",
+   "to_node": "FS",
+   "nodes": [
+    "ROM",
+    "J1",
+    "JFS",
+    "FS"
+   ],
+   "edges": [
+    {
+     "edge": "E01",
+     "dir": "forward"
+    },
+    {
+     "edge": "E02",
+     "dir": "forward"
+    },
+    {
+     "edge": "E21",
+     "dir": "forward"
+    }
+   ],
+   "length_m": 1393.0
+  },
+  {
+   "id": "R-ROM-WS",
+   "fleet": null,
+   "kind": "facility",
+   "name": "ROM Stockpile ke Workshop",
+   "from_node": "ROM",
+   "to_node": "WS",
+   "nodes": [
+    "ROM",
+    "J1",
+    "WS"
+   ],
+   "edges": [
+    {
+     "edge": "E01",
+     "dir": "forward"
+    },
+    {
+     "edge": "E18",
+     "dir": "forward"
+    }
+   ],
+   "length_m": 1342.3
+  },
+  {
+   "id": "R-ROM-PARK",
+   "fleet": null,
+   "kind": "facility",
+   "name": "ROM Stockpile ke Parkir Unit",
+   "from_node": "ROM",
+   "to_node": "PARK",
+   "nodes": [
+    "ROM",
+    "J1",
+    "WS",
+    "PARK"
+   ],
+   "edges": [
+    {
+     "edge": "E01",
+     "dir": "forward"
+    },
+    {
+     "edge": "E18",
+     "dir": "forward"
+    },
+    {
+     "edge": "E20",
+     "dir": "forward"
+    }
+   ],
+   "length_m": 1638.7
+  }
+ ]
+}

@@ -1,0 +1,103 @@
+# CLAUDE.md: Perspective FMS (demo)
+
+Fleet Management System tambang untuk pitching ke Mas Yosa (Januari 2027) dan portofolio Abel.
+Dua layar yang nyambung real-time: **Control Room** (web, laptop/TV) dan **Tablet Operator** (`/tablet`),
+ditambah **simulator** 38 unit di site fiktif "Site Bukit Arang" (tambang batubara, Kaltim).
+Target: terlihat dan bekerja seperti produk asli. Bedanya cuma sumber data (simulator, nanti alat asli).
+
+## Wajib dibaca sebelum kerja
+
+1. `PROGRESS.md`: posisi terakhir, fase aktif, catatan sesi sebelumnya. **Selalu baca pertama.**
+2. Dokumen sesuai fase (jangan baca semua kalau tidak perlu, hemat konteks):
+   - `docs/01-brief.md` konteks & kebutuhan klien
+   - `docs/02-features.md` fitur + kriteria selesai (prioritas [W]/[S]/[B])
+   - `docs/03-domain-mining.md` istilah & rumus tambang (sumber kebenaran angka)
+   - `docs/04-architecture.md` arsitektur, format pesan, Redis, API, stack
+   - `docs/05-data-model.md` tabel, seed, query
+   - `docs/06-design-system.md` warna, tipografi, layout, peta, copy
+   - `docs/07-simulator.md` perilaku simulator & skenario demo
+   - `docs/08-demo-script.md` alur demo, screenshot, video
+3. Data siap pakai: `data/site/` (peta, GeoJSON, rute, glyph), `data/master/` (unit, operator, fleet, aturan), `infra/db/migrations/` (skema SQL sudah dites).
+
+Kalau dokumen bertentangan atau ada yang ambigu: pilih yang paling masuk akal, catat asumsinya di `PROGRESS.md > Asumsi`, lanjut kerja. Tanya Abel hanya kalau keputusannya mahal dibalik.
+
+## Stack (sudah fix, jangan diganti tanpa izin Abel)
+
+Node 22 + TypeScript strict, pnpm workspaces, Next.js (App Router, versi stabil terbaru) + React 19, Tailwind v4 + shadcn/ui,
+MapLibre GL JS v5, Turf.js, Apache ECharts, Zustand, TanStack Query/Table, Zod, PostgreSQL 16 + PostGIS 3.4,
+driver `postgres` (porsager) **raw SQL tanpa ORM**, dbmate (migration), Redis 7 + ioredis, iron-session + bcryptjs,
+date-fns v4 + @date-fns/tz, exceljs, pino, Vitest, Playwright, Biome. Detail & alasan: `docs/04-architecture.md` bagian 3.
+
+Kalau tersedia, pakai Context7 MCP untuk cek API library versi terbaru sebelum menulis kode yang bergantung pada API spesifik.
+
+## Struktur
+
+```
+apps/web        Next.js: UI control room + tablet + API route + SSE
+apps/worker     proses telemetri -> turunan (ritase, overspeed, idle, BBM, status, saran dispatch)
+apps/simulator  emulator alat (cuma data mentah) + skenario demo
+packages/domain rumus & logika murni + unit test (tanpa IO)
+packages/shared tipe/skema pesan, nama channel Redis, loader config
+packages/db     client postgres, helper SQL, seed (master, peta, histori)
+```
+
+## Aturan backend
+
+- Lapisan: **route handler -> controller -> service -> repository**. Route cuma parsing. Controller: Zod + cek role + bentuk respon. Service: logika + transaksi + publish Redis. Repository: SQL saja.
+- Satu modul per domain di `apps/web/src/server/modules/<domain>/` (`*.controller.ts`, `*.service.ts`, `*.repository.ts`, `*.schema.ts`).
+- SQL pakai tagged template `postgres`, selalu parameterized. Agregasi berat dikerjakan di SQL, rumus bisnis di `packages/domain`.
+- Perubahan skema = file migration baru (`make migrate-new name=...`). **Jangan edit migration yang sudah ada.**
+- Respon API: `{ data }` atau `{ error: { code, message } }` dengan HTTP status yang benar. Pesan error Bahasa Indonesia, jelas, ada saran tindakan.
+- Waktu disimpan UTC (`timestamptz`), ditampilkan WITA. Pakai helper shift/waktu di `packages/domain`.
+
+## Aturan data & realtime
+
+- **Simulator hanya menghasilkan data mentah** (`tlm:raw`) + data yang di dunia nyata diinput manusia (catatan isi BBM). Semua turunan dihitung worker. Jangan pernah bikin jalan pintas simulator menulis ke tabel turunan.
+- Worker pakai `ts` dari pesan, tahan data telat/duplikat.
+- Nama channel & key Redis hanya dari `packages/shared/src/channels.ts`.
+- Browser terima data live lewat SSE (`/api/stream`, `/api/tablet/stream`). Jangan polling DB tiap detik dari browser.
+- Skenario demo berjalan lewat jalur yang sama dengan aksi asli (API/service/evt:ops/cmd:sim).
+- `operator.sim_profile` tidak boleh keluar ke klien.
+
+## Aturan UI
+
+- Ikuti `docs/06-design-system.md`. Warna hanya lewat token (CSS variables + Tailwind `@theme`). **Tidak ada hex di komponen.**
+- Control room default tema gelap, laporan/cetak terang, tablet siang terang & malam gelap.
+- Status unit selalu ikon/label + warna, tidak pernah warna saja.
+- Angka pakai helper format id-ID (`12.500 BCM`, `0,78 L/BCM`, `KM 5,0`), angka live pakai `tabular-nums`.
+- Copy Bahasa Indonesia, sentence case, istilah lapangan tetap (Breakdown, Standby, Dispatch, Ritase). **Jangan pakai em dash (U+2014) atau en dash (U+2013)** di UI, komentar yang tampil, atau dokumen. Jangan gabung meta pakai titik tengah. Jangan tempel panah di teks tombol.
+- Setiap tampilan data punya state memuat, kosong, dan error.
+- Peta: update source maksimal 30x/detik dengan interpolasi di klien, jangan re-render seluruh halaman tiap tick (Zustand selector/ref).
+- Jangan biarkan tampilan default shadcn. Sesuaikan dengan token & tipografi Archivo.
+
+## Kualitas & alur kerja per sesi
+
+1. Baca `PROGRESS.md`, tentukan tugas sesi ini (satu fase atau sebagian fase).
+2. Untuk pekerjaan besar: bikin rencana singkat dulu (plan mode), baru eksekusi.
+3. Kerjakan sedikit-sedikit, jalankan `pnpm typecheck && pnpm lint && pnpm test` sebelum menandai selesai.
+4. Untuk UI: jalankan app dan lihat hasilnya (Playwright MCP / screenshot kalau tersedia). Bandingkan dengan 06-design-system. Perbaiki yang jelek sebelum lanjut.
+5. Update `PROGRESS.md`: centang item, tulis catatan sesi (apa yang selesai, keputusan, masalah, langkah berikutnya).
+6. Commit per langkah berarti (conventional commits, Bahasa Inggris singkat). Jangan commit `.env`.
+
+## Yang harus minta izin Abel dulu
+
+Menambah dependency besar di luar stack, mengubah konvensi skema, menghapus data/fitur yang sudah jalan, memakai layanan eksternal/API key berbayar.
+
+## Komunikasi ke Abel
+
+Bahasa Indonesia santai, singkat, langsung ke inti. Jelaskan keputusan teknis pakai bahasa sederhana. Kalau kasih perintah terminal, kasih label di mana dijalankan (MacBook atau server). Jangan pakai em dash.
+
+## Perintah
+
+```
+make up          # PostGIS + Redis (Docker) + migration
+make dev         # web + worker + simulator di laptop (hot reload)
+make seed        # master data + peta + histori 30 hari
+make reset       # DB dikosongkan, migrate, seed ulang
+make demo        # semua di Docker (mode pitching) + tampilkan alamat tablet
+make capture     # screenshot otomatis
+make check       # typecheck + lint + test
+make psql        # masuk DB
+```
+
+Script root `package.json` yang wajib ada (dipanggil Makefile): `dev`, `build`, `seed`, `check`, `typecheck`, `lint`, `test`, `capture`.

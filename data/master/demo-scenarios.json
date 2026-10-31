@@ -1,0 +1,173 @@
+{
+  "scenarios": [
+    {
+      "id": "SCN-01",
+      "title": "Ban pecah di KM 5",
+      "unit_id": "DT-204",
+      "kind": "breakdown",
+      "summary": "DT-204 (Fleet EX-02) lapor ban pecah lewat tablet di HR-01 KM 5,0. Control room dapat pop-up + lokasi.",
+      "params": {
+        "category": "B01",
+        "location": {
+          "road": "HR-01",
+          "km": 5.0
+        },
+        "mechanic_vehicle": "LV-02",
+        "auto_steps": [
+          {
+            "after_s": 0,
+            "do": "unit_moves_to_km_then_stops",
+            "note": "taruh unit 200 m sebelum KM 5,0 di rute angkut, biarkan jalan sampai KM 5,0 lalu berhenti"
+          },
+          {
+            "after_s": 5,
+            "do": "tablet_breakdown_report"
+          },
+          {
+            "after_s": 60,
+            "do": "suggest_mechanic_dispatch"
+          }
+        ]
+      },
+      "talking_point": "Dulu lewat WhatsApp, sekarang 2 tap dari tablet langsung muncul di control room lengkap titiknya."
+    },
+    {
+      "id": "SCN-02",
+      "title": "Overspeed di HR-02 arah Simpang Tengah",
+      "unit_id": "DT-103",
+      "kind": "overspeed",
+      "summary": "DT-103 (kosong, balik dari Disposal Timur) jalan 52 km/jam di jalan batas 40 km/jam selama 9 detik. Tablet operator langsung kasih peringatan, tim Safety dapat notif.",
+      "params": {
+        "edge": "E08",
+        "direction": "reverse",
+        "peak_kmh": 52,
+        "duration_s": 9,
+        "position": "unit_moves_onto_edge_then_speeds"
+      },
+      "talking_point": "Data speed dari GPS & dashcam masuk dashboard, safety langsung tau siapa, di mana, berapa cepat."
+    },
+    {
+      "id": "SCN-03",
+      "title": "Selisih BBM DT-106",
+      "unit_id": "DT-106",
+      "kind": "fuel_anomaly",
+      "summary": "Isi ulang tercatat 640 L, tapi flow meter cuma catat 520 L kepakai sejak isi sebelumnya. Selisih 18,8%.",
+      "params": {
+        "refuel_l": 640,
+        "consumed_l": 520
+      },
+      "talking_point": "Sensor baca BBM masuk & balik dari mesin tanpa ngebolongin tangki, jadi selisih kelihatan per unit."
+    },
+    {
+      "id": "SCN-04",
+      "title": "Hujan, semua standby",
+      "unit_id": null,
+      "kind": "weather",
+      "summary": "Dispatcher kirim broadcast hujan. Semua unit masuk Standby S01, lalu lanjut kerja setelah 3 menit.",
+      "params": {
+        "duration_s": 180,
+        "broadcast": "BC01",
+        "resume_broadcast": "BC06"
+      },
+      "talking_point": "Satu klik broadcast ke semua tablet, jam standby karena hujan otomatis kecatat buat laporan."
+    },
+    {
+      "id": "SCN-05",
+      "title": "Antri panjang di EX-02",
+      "unit_id": null,
+      "kind": "dispatch_suggestion",
+      "summary": "Fleet EX-02 kelebihan truk (antri), Fleet EX-04 kekurangan (excavator nunggu). Sistem kasih saran pindah 2 truk.",
+      "params": {
+        "from_fleet": "F2",
+        "to_fleet": "F4",
+        "trucks": [
+          "DT-208",
+          "DT-209"
+        ]
+      },
+      "talking_point": "Ini bagian Controlling: bukan cuma liat, tapi sistem kasih saran dan dispatcher tinggal approve.",
+      "expected": {
+        "before": {
+          "F2": {
+            "trucks": 9,
+            "mf": 1.36,
+            "queue_min": 6.8,
+            "bcm_per_hour": 422
+          },
+          "F4": {
+            "trucks": 4,
+            "mf": 0.47,
+            "queue_min": 0.0,
+            "bcm_per_hour": 197
+          }
+        },
+        "after": {
+          "F2": {
+            "trucks": 7,
+            "mf": 1.06,
+            "queue_min": 1.1,
+            "bcm_per_hour": 422
+          },
+          "F4": {
+            "trucks": 6,
+            "mf": 0.7,
+            "queue_min": 0.0,
+            "bcm_per_hour": 296
+          }
+        },
+        "gain_bcm_per_hour": 99,
+        "gain_bcm_per_shift": 940.0
+      }
+    },
+    {
+      "id": "SCN-06",
+      "title": "Aktifkan EX-05",
+      "unit_id": "EX-05",
+      "kind": "dispatch",
+      "summary": "DT-305 dan DT-306 yang standby di parkiran ditugaskan ke EX-05 (coal getting Pit Selatan).",
+      "params": {
+        "fleet": "F5",
+        "trucks": [
+          "DT-305",
+          "DT-306"
+        ]
+      },
+      "talking_point": "Rute baru langsung muncul di tablet operator, ritase dihitung otomatis dari geofence."
+    },
+    {
+      "id": "SCN-07",
+      "title": "Masuk zona rawan longsor",
+      "unit_id": "LV-01",
+      "kind": "geofence_violation",
+      "summary": "LV-01 masuk area Lereng Rawan Longsor Pit Utara. Alert ke Safety & Dispatcher.",
+      "params": {
+        "geofence": "GF-RZ-WALL"
+      },
+      "talking_point": "Geofence bukan cuma buat ritase, tapi juga pagar keselamatan."
+    },
+    {
+      "id": "SCN-08",
+      "title": "Sinyal hilang",
+      "unit_id": "DT-302",
+      "kind": "offline",
+      "summary": "GPS DT-302 tidak kirim data 90 detik di dalam Pit Utara, status jadi Offline lalu pulih sendiri.",
+      "params": {
+        "duration_s": 90
+      },
+      "talking_point": "Data yang telat masuk tetap disimpan (buffer di device), jadi laporan tetap utuh."
+    },
+    {
+      "id": "SCN-09",
+      "title": "Jadwal peledakan Pit Utara",
+      "unit_id": null,
+      "kind": "blasting",
+      "summary": "Zona peledakan diaktifkan, broadcast BC03, unit di Pit Utara diarahkan keluar & standby S08.",
+      "params": {
+        "geofence": "GF-RZ-BLAST",
+        "broadcast": "BC03",
+        "duration_s": 240
+      },
+      "talking_point": "Kontrol area kerja dari control room, semua operator dapat instruksi yang sama di waktu yang sama."
+    }
+  ]
+}

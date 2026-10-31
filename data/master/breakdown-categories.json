@@ -1,0 +1,113 @@
+{
+  "categories": [
+    {
+      "code": "B01",
+      "name": "Ban pecah / bocor",
+      "icon": "tire",
+      "mttr_min": [
+        45,
+        110
+      ],
+      "can_move": false,
+      "weight_truck": 0.28,
+      "weight_loader": 0.0
+    },
+    {
+      "code": "B02",
+      "name": "Mesin",
+      "icon": "engine",
+      "mttr_min": [
+        150,
+        420
+      ],
+      "can_move": false,
+      "weight_truck": 0.14,
+      "weight_loader": 0.15
+    },
+    {
+      "code": "B03",
+      "name": "Hidrolik",
+      "icon": "hydraulic",
+      "mttr_min": [
+        60,
+        220
+      ],
+      "can_move": true,
+      "weight_truck": 0.12,
+      "weight_loader": 0.35
+    },
+    {
+      "code": "B04",
+      "name": "Kelistrikan",
+      "icon": "electric",
+      "mttr_min": [
+        30,
+        120
+      ],
+      "can_move": true,
+      "weight_truck": 0.16,
+      "weight_loader": 0.15
+    },
+    {
+      "code": "B05",
+      "name": "Transmisi / powertrain",
+      "icon": "gear",
+      "mttr_min": [
+        200,
+        540
+      ],
+      "can_move": false,
+      "weight_truck": 0.08,
+      "weight_loader": 0.0
+    },
+    {
+      "code": "B06",
+      "name": "Rem",
+      "icon": "brake",
+      "mttr_min": [
+        60,
+        180
+      ],
+      "can_move": false,
+      "weight_truck": 0.06,
+      "weight_loader": 0.0
+    },
+    {
+      "code": "B07",
+      "name": "Undercarriage",
+      "icon": "track",
+      "mttr_min": [
+        120,
+        360
+      ],
+      "can_move": false,
+      "weight_truck": 0.0,
+      "weight_loader": 0.15
+    },
+    {
+      "code": "B08",
+      "name": "Kecelakaan / insiden",
+      "icon": "incident",
+      "mttr_min": [
+        120,
+        720
+      ],
+      "can_move": false,
+      "weight_truck": 0.02,
+      "weight_loader": 0.02,
+      "safety_alert": true
+    },
+    {
+      "code": "B09",
+      "name": "Lainnya",
+      "icon": "wrench",
+      "mttr_min": [
+        30,
+        150
+      ],
+      "can_move": true,
+      "weight_truck": 0.14,
+      "weight_loader": 0.18
+    }
+  ]
+}

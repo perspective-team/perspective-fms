@@ -1,0 +1,93 @@
+# 08. Naskah demo, screenshot, dan video
+
+## 1. Persiapan
+
+### H-1
+- `make reset` lalu `make demo` di MacBook. Pastikan Peta Live jalan, 38 unit bergerak, Ringkasan & Laporan terisi histori.
+- Tablet: buka `http://IP-LAPTOP:3000/tablet` (alamat muncul dari `make lan-ip`), pasang ke **DT-204**, login operator crew A, P2H, lalu tekan tombol **Layar penuh** (Fullscreen API, jalan walau tanpa HTTPS). Fitur PWA install & wake lock butuh HTTPS, jadi untuk demo LAN tidak dipakai.
+- Set layar tablet tidak mati otomatis minimal 30 menit, brightness tinggi, suara nyala.
+- Coba semua skenario sekali, lalu **Reset ke kondisi awal** di Demo Panel.
+
+### 30 menit sebelum
+- Laptop & tablet di satu jaringan. Paling aman pakai **hotspot HP sendiri** (WiFi kantor klien sering memblokir koneksi antar perangkat).
+- `make demo`, cek indikator "Live" hijau di laptop & tablet.
+- Login control room sebagai **Dispatcher** di laptop. Siapkan jendela kedua (atau HP) login sebagai **Safety** buat nunjukin notif overspeed nyampe ke tim safety.
+- Kecepatan simulasi x1. Demo Panel ditutup (buka dengan `Ctrl+Shift+D`).
+
+### Rencana cadangan
+- Tablet bermasalah: buka `/tablet` di jendela browser laptop ukuran 1280 x 800 (Chrome DevTools device mode).
+- Jaringan bermasalah: semua jalan di laptop (`localhost`), tablet dipindah ke browser laptop.
+- Simulasi aneh: Demo Panel, Reset ke kondisi awal.
+
+## 2. Alur demo (10 sampai 12 menit)
+
+Urutannya ngikutin bahasa Mas Yosa: Monitoring, Controlling, Reporting.
+
+| Menit | Layar | Yang ditunjukin | Kalimat kunci |
+|---|---|---|---|
+| 0 | Peta Live | Site, 38 unit gerak, warna status, panel Armada per fleet, strip KPI | "Ini kondisi tambang detik ini. Semua dari GPS yang sudah ada di unit." |
+| 1 | Detail unit DT-101 | Operator, speed vs batas, lokasi KM, ritase, BBM, dashcam | "Satu klik, semua info unit kelihatan." |
+| 2 | Ritase otomatis | Truk masuk area muat, keluar area buang, ritase bertambah sendiri | "Ini pengganti checker. Ritase dihitung dari geofence." |
+| 3 | **Tablet DT-204**, tekan Lapor Breakdown, Ban pecah | Pop-up + bunyi di laptop dengan lokasi HR-01 KM 5,0 | "Dulu lewat WA. Sekarang 2 tap, control room langsung tau unit mana, di titik mana." |
+| 4 | Alert, tugaskan mekanik LV-02 | LV-02 jalan ke lokasi, status di tablet berubah "Mekanik berangkat" | "Operator juga tau laporannya sudah ditangani." |
+| 5 | Jalankan SCN-02 | Tablet DT-103 (atau jendela Safety) bunyi peringatan, notif masuk ke Safety | "Overspeed langsung ke tim safety, lengkap siapa, di mana, berapa cepat." |
+| 6 | **Dispatch**: saran SCN-05 | EX-02 antri 6,8 mnt/rit, EX-04 nunggu truk. Setujui saran | "Ini yang vendor lain kurang: kontrol. Sistem kasih saran, dispatcher tinggal setujui." |
+| 7 | Tablet DT-208 (atau lihat kartu perintah) | Perintah pindah fleet diterima, rute baru | "Perintah sampai ke operator, rute di layar berubah sendiri." |
+| 8 | Komunikasi | Broadcast hujan (SCN-04), semua tablet dapat banner | "Satu pesan ke semua operator." |
+| 9 | BBM (SCN-03) | Rekonsiliasi DT-106: isi 640 L, terbakar 520 L, selisih 18,8% | "Sensor baca aliran masuk & balik mesin. Tangki tidak dibolongin, garansi aman." |
+| 10 | Ringkasan & Laporan | Produksi vs target, PA/UA, fuel ratio, export Excel | "Laporan harian jadi otomatis, tinggal export." |
+| 11 | Penutup | Arsitektur adapter (gambar di 04-architecture) | "Demo ini pakai data simulasi. Di site Bapak, simulatornya diganti GPS, kamera, dan sensor yang sudah ada." |
+
+Setelah demo: Demo Panel, Reset ke kondisi awal.
+
+## 3. Daftar screenshot (buat company profile & portofolio)
+
+Ambil otomatis dengan `make capture` (Playwright, `SIM_START_TIME` tetap supaya angka konsisten). Simpan di `output/screenshots/`.
+
+| File | Viewport | Tema | Isi |
+|---|---|---|---|
+| `01-live-map.png` | 1920 x 1080 | gelap | Peta Live penuh, panel Armada terbuka, strip KPI |
+| `02-live-unit-detail.png` | 1920 x 1080 | gelap | DT-204 terpilih, panel detail |
+| `03-breakdown-alert.png` | 1920 x 1080 | gelap | pop-up breakdown KM 5,0 + alert drawer |
+| `04-dispatch-suggestion.png` | 1920 x 1080 | gelap | papan dispatch dengan kartu saran |
+| `05-overview.png` | 1920 x 1080 | gelap | Ringkasan manajemen |
+| `06-production.png` | 1920 x 1080 | gelap | Produksi & cycle time |
+| `07-fuel.png` | 1920 x 1080 | gelap | BBM + rekonsiliasi |
+| `08-safety.png` | 1920 x 1080 | gelap | overspeed + peta titik rawan |
+| `09-report-light.png` | 1440 x 900 | terang | laporan produksi harian versi cetak |
+| `10-tablet-day.png` | 1280 x 800 | terang | tablet layar utama shift siang |
+| `11-tablet-night.png` | 1280 x 800 | gelap | tablet shift malam |
+| `12-tablet-breakdown.png` | 1280 x 800 | terang | pilih kategori breakdown |
+| `13-tablet-overspeed.png` | 1280 x 800 | terang | peringatan overspeed |
+| `14-chat.png` | 1920 x 1080 | gelap | percakapan + broadcast |
+
+Untuk mockup company profile: screenshot laptop bisa ditaruh di frame laptop, tablet di frame tablet (frame dibuat terpisah, jangan pakai mockup bermerek dagang).
+
+## 4. Video (60 sampai 90 detik)
+
+Storyboard:
+1. (0 sampai 8 dtk) Logo Perspective di layar gelap, lalu peta site muncul dari zoom jauh ke Pit Utara.
+2. (8 sampai 20) Unit bergerak, kamera mengikuti satu truk dari front ke disposal, ritase bertambah.
+3. (20 sampai 35) Potong ke tablet: operator tekan Lapor Breakdown, kembali ke laptop: pop-up KM 5,0, mekanik ditugaskan.
+4. (35 sampai 50) Papan dispatch: saran muncul, disetujui, kartu truk pindah kolom, angka MF berubah.
+5. (50 sampai 65) Overspeed: tablet bingkai merah, notif Safety.
+6. (65 sampai 80) Ringkasan & laporan, export Excel.
+7. (80 sampai 90) Penutup: "Perspective. Monitoring, controlling, reporting dalam satu layar." + kontak.
+
+Cara rekam:
+- Tur otomatis: buka `/live?tour=1` (urutan langkah 2 sampai 6 jalan sendiri, kursor disembunyikan).
+- Rekam pakai OBS (1920 x 1080, 60 fps) atau `Cmd+Shift+5` di Mac. Tablet direkam terpisah (screen record bawaan Android/iPad), lalu digabung saat editing.
+- Musik latar bebas royalti, pelan. Teks overlay pakai Archivo.
+
+## 5. Kemungkinan pertanyaan Mas Yosa (jawaban jujur)
+
+| Pertanyaan | Arah jawaban |
+|---|---|
+| GPS kami sudah ada, bisa dipakai? | Bisa, lewat adapter. Perlu cek merek & cara aksesnya (API vendor atau diarahkan ke server kita). Itu langkah survei pertama. |
+| Area pit sering tidak ada sinyal? | Device menyimpan data saat offline dan mengirim ulang saat sinyal ada. Sistem sudah dirancang menerima data telat. Perlu cek juga infrastruktur jaringan site. |
+| Sensor BBM tanpa ngebolongin tangki? | Flow meter di jalur masuk & balik mesin, atau baca dari ECU lewat CAN bus. Jenis pastinya ditentukan saat survei unit. |
+| Kamera tambang & dashcam bisa masuk? | Bisa lewat RTSP/ONVIF atau platform MDVR-nya. Di demo masih placeholder. |
+| Bisa jalan di server lokal site? | Bisa, semuanya container (Docker). |
+| Harga & timeline? | Jangan dijawab di tempat. Bilang akan dikirim setelah survei kebutuhan (jumlah unit, jenis perangkat, jaringan). |
+
+Hindari klaim yang belum dites di lapangan (contoh akurasi sensor tertentu).

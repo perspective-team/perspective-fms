@@ -1,0 +1,118 @@
+# Mulai di sini
+
+Starter kit buat bikin demo FMS **Perspective** pakai Claude Code. Yang udah jadi:
+
+- **Spesifikasi lengkap** di `docs/` (fitur + kriteria selesai, rumus tambang, arsitektur, data model, design system, simulator, naskah demo).
+- **Aturan buat Claude Code** di `CLAUDE.md` dan **checklist per fase** di `PROGRESS.md`.
+- **Peta site tambang custom** di `data/site/` (terrain, pit berjenjang, disposal, jalan hauling + KM, geofence, rute). Liat `data/site/preview.jpg`.
+- **Master data** di `data/master/` (38 unit, 76 operator, fleet, kode delay, pesan cepat, skenario demo). Angkanya udah dikalibrasi dari jarak rute asli di peta.
+- **Skema database** di `infra/db/migrations/` (udah dites di PostGIS 3.4, semua data udah dicoba masuk).
+- **Docker + Makefile**, logo mark di `assets/brand/`, dan **prompt siap paste** di `prompts/`.
+
+## Yang perlu ada di MacBook
+
+- Docker Desktop (atau OrbStack)
+- Node 22 LTS + pnpm (lewat `corepack enable`)
+- Claude Code
+- Python 3.11+ (opsional, cuma kalau mau generate ulang peta / master data)
+
+## Langkah
+
+### 1. Siapin repo
+
+MacBook (Terminal):
+```bash
+unzip perspective-fms-starter.zip
+cd perspective-fms
+git init && git add -A && git commit -m "chore: starter kit"
+corepack enable
+```
+
+### 2. Pasang MCP (opsional, tapi disaranin)
+
+MacBook (Terminal):
+```bash
+claude mcp add --transport http context7 https://mcp.context7.com/mcp
+claude mcp add playwright -- npx @playwright/mcp@latest
+```
+
+Context7 biar Claude Code baca docs library versi terbaru. Playwright biar dia bisa buka browser dan liat UI hasil kerjanya sendiri.
+
+### 3. Nyalain database
+
+MacBook (Terminal):
+```bash
+make up
+```
+
+Postgres + PostGIS jalan di port **5433**, Redis di **6380** (sengaja beda dari default biar nggak bentrok sama yang udah ada di laptop lu). Ketik `make` buat liat semua perintah.
+
+### 4. Mulai Claude Code
+
+MacBook (Terminal):
+```bash
+claude
+```
+
+Paste isi `prompts/00-kickoff.md`. Claude Code bakal kasih rencana, lu oke-in, terus dia ngerjain Fase 0 sampai Fase 6 berurutan. Tiap akhir fase dia lapor ringkasan + cara ngecek di browser, lalu lanjut sendiri.
+
+### 5. Kalau sesi putus atau mau lanjut besok
+
+`claude --continue` buat lanjut sesi terakhir, atau buka sesi baru lalu paste `prompts/01-continue.md`. `PROGRESS.md` jadi pegangan posisi terakhir.
+
+Urutan fase:
+0. Fondasi
+1. Mesin live + Peta Live
+2. Tablet + breakdown + chat
+3. Dispatch (bagian Controlling)
+4. Laporan + histori 30 hari
+5. Demo Panel, kamera, polish
+6. Docker demo + screenshot otomatis
+
+Terakhir pakai `prompts/02-polish-and-capture.md` buat gladi demo dan ambil screenshot.
+
+## Tips pakai Claude Code
+
+- Sebelum kerjaan gede, tekan `Shift+Tab` sampai muncul "plan mode on". Dia bikin rencana dulu, nggak langsung ngubah file.
+- Kalau sesi udah panjang, `/compact`. `PROGRESS.md` jadi pegangan antar sesi.
+- Tiap akhir fase, cek sendiri di browser. Jangan cuma percaya kata "selesai".
+- Desain kurang sreg: pakai `prompts/03-design-review.md`.
+- Udah tau komoditas & armada Mas Yosa: pakai `prompts/04-ganti-komoditas.md`.
+
+## Pas mau demo ke Mas Yosa
+
+MacBook (Terminal):
+```bash
+make demo
+make seed
+make lan-ip
+```
+
+Buka alamat "Control room" di laptop, alamat "Tablet" di tablet (harus satu WiFi, paling aman hotspot HP sendiri). Naskah lengkap, daftar screenshot, dan storyboard video ada di `docs/08-demo-script.md`.
+
+## Yang bisa lu ganti sendiri
+
+| Mau ganti | Caranya |
+|---|---|
+| Logo | timpa file di `assets/brand/` |
+| Nama site / target produksi | `data/master/site.json` |
+| Komoditas (batubara, nikel, dll) | `prompts/04-ganti-komoditas.md` |
+| Video kamera di halaman Kamera | taruh file `.mp4` di `apps/web/public/media/cameras/` (setelah app jadi) |
+| Layout peta | ubah `tools/site/generate_site.py`, lalu `make site-data` |
+
+## Isi folder
+
+```
+perspective-fms/
+  START_HERE.md          file ini
+  CLAUDE.md              aturan buat Claude Code
+  PROGRESS.md            checklist fase + catatan antar sesi
+  docs/                  spesifikasi (01 sampai 08)
+  prompts/               prompt siap paste
+  data/site/             peta: basemap WebP, GeoJSON, rute, glyph label, preview.jpg
+  data/master/           master data JSON
+  infra/db/migrations/   skema database (SQL)
+  assets/brand/          logo mark & ikon app
+  tools/                 generator peta & master data (Python)
+  docker-compose.yml, Makefile, .env.example
+```

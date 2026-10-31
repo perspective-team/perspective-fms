@@ -1,0 +1,82 @@
+{
+  "password_demo": "demo1234",
+  "users": [
+    {
+      "username": "dispatcher",
+      "name": "Rizky Pratama",
+      "role": "dispatcher",
+      "title": "Dispatcher / Controller"
+    },
+    {
+      "username": "safety",
+      "name": "Dewi Anggraini",
+      "role": "safety",
+      "title": "Safety Officer"
+    },
+    {
+      "username": "manager",
+      "name": "Hendra Wijaya",
+      "role": "manager",
+      "title": "Site Manager"
+    },
+    {
+      "username": "maintenance",
+      "name": "Yoga Pradana",
+      "role": "maintenance",
+      "title": "Planner Maintenance"
+    },
+    {
+      "username": "admin",
+      "name": "Admin Sistem",
+      "role": "admin",
+      "title": "Administrator"
+    }
+  ],
+  "role_access": {
+    "dispatcher": [
+      "live",
+      "overview",
+      "dispatch",
+      "alerts",
+      "chat",
+      "production",
+      "fuel",
+      "safety",
+      "maintenance",
+      "playback",
+      "cameras",
+      "reports",
+      "master"
+    ],
+    "safety": [
+      "live",
+      "safety",
+      "alerts",
+      "cameras",
+      "playback",
+      "reports",
+      "chat"
+    ],
+    "manager": [
+      "overview",
+      "live",
+      "production",
+      "fuel",
+      "safety",
+      "maintenance",
+      "reports",
+      "master"
+    ],
+    "maintenance": [
+      "maintenance",
+      "alerts",
+      "live",
+      "fuel",
+      "reports",
+      "master"
+    ],
+    "admin": [
+      "*"
+    ]
+  }
+}
