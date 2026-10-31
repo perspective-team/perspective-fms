@@ -316,7 +316,10 @@ export class SimEngine {
         'GR-01': { wp: ['J2', 'ROM', 'J3', 'PU_TOP', 'PU_WEST', 'J3'], kmh: [8, 10] },
         'WT-01': { wp: ['J3', 'DT_IN', 'J2', 'J1', 'J2'], kmh: [18, 25] },
         'FT-01': { wp: ['FS', 'LP01', 'FS', 'LP03', 'FS', 'LP02', 'FS', 'LP04'], kmh: [20, 30] },
-        'LV-01': { wp: ['OFF', 'PU_TOP', 'LP01', 'PU_TOP', 'LP02', 'PU_WEST', 'J3', 'PS_TOP', 'LP03', 'J2'], kmh: [25, 35] },
+        'LV-01': {
+          wp: ['OFF', 'PU_TOP', 'LP01', 'PU_TOP', 'LP02', 'PU_WEST', 'J3', 'PS_TOP', 'LP03', 'J2'],
+          kmh: [25, 35],
+        },
       }
       const plan = plans[u.id] ?? { wp: [u.homeNode], kmh: [15, 25] as [number, number] }
       u.waypoints = plan.wp
@@ -366,7 +369,10 @@ export class SimEngine {
   }
 
   private interrupt(u: SimUnit, phase: Phase, until: number) {
-    if (u.phase !== phase && !['standby', 'ishoma', 'breakdown', 'shift_start', 'idle_stop'].includes(u.phase)) {
+    if (
+      u.phase !== phase &&
+      !['standby', 'ishoma', 'breakdown', 'shift_start', 'idle_stop'].includes(u.phase)
+    ) {
       u.resume = u.phase
     }
     u.phase = phase
@@ -497,7 +503,8 @@ export class SimEngine {
     const m = this.model(u)
     const fallback = u.behavior === 'patrol' || u.behavior === 'dozer' ? u.patrolKmh[1] : 30
     let kmh = gradeSpeedKmh(m.speed, here.seg.gradePct, u.loaded, fallback)
-    if (u.behavior === 'patrol' || u.behavior === 'dozer') kmh = Math.min(kmh, u.patrolKmh[0] + (u.patrolKmh[1] - u.patrolKmh[0]) * 0.6)
+    if (u.behavior === 'patrol' || u.behavior === 'dozer')
+      kmh = Math.min(kmh, u.patrolKmh[0] + (u.patrolKmh[1] - u.patrolKmh[0]) * 0.6)
 
     // suasana hati operator: sesekali yang agresif melewati batas
     if (t >= u.moodUntil) {
@@ -628,16 +635,21 @@ export class SimEngine {
 
     switch (u.behavior) {
       case 'truck':
-        return this.updateTruck(u, dt, leader)
+        this.updateTruck(u, dt, leader)
+        return
       case 'loader':
-        return this.updateLoader(u)
+        this.updateLoader(u)
+        return
       case 'dozer':
-        return this.updateDozer(u, dt)
+        this.updateDozer(u, dt)
+        return
       case 'patrol':
-        return this.updatePatrol(u, dt, leader)
+        this.updatePatrol(u, dt, leader)
+        return
       case 'parked':
         if (u.phase === 'travel') return this.updateTravel(u, dt, leader)
-        if (u.phase === 'to_loader' || u.phase === 'queue_load' || u.phase === 'haul') return this.updateTruck(u, dt, leader)
+        if (u.phase === 'to_loader' || u.phase === 'queue_load' || u.phase === 'haul')
+          return this.updateTruck(u, dt, leader)
         return
     }
   }
@@ -665,7 +677,13 @@ export class SimEngine {
     // idle acak 2 sampai 3 kali per shift di seluruh armada
     const key = this.currentShiftKey
     const n = this.idleEventsShift.get(key) ?? 0
-    if (u.behavior === 'truck' && n < 3 && u.phase === 'to_loader' && u.d > 200 && u.rng.chance(1 / (26 * 4 * 3600))) {
+    if (
+      u.behavior === 'truck' &&
+      n < 3 &&
+      u.phase === 'to_loader' &&
+      u.d > 200 &&
+      u.rng.chance(1 / (26 * 4 * 3600))
+    ) {
       this.idleEventsShift.set(key, n + 1)
       this.interrupt(u, 'idle_stop', t + u.rng.range(6, 10) * MIN)
     }
@@ -750,7 +768,10 @@ export class SimEngine {
     const f = u.fleetId ? this.fleets.get(u.fleetId) : null
     switch (u.phase) {
       case 'to_loader': {
-        if (!f || !u.path) return this.routeToLoader(u)
+        if (!f || !u.path) {
+          this.routeToLoader(u)
+          return
+        }
         const wait = (u as SimUnit & { waitUntil?: number }).waitUntil ?? 0
         if (wait > 0 && this.simTime >= wait) {
           ;(u as SimUnit & { waitUntil?: number }).waitUntil = 0
@@ -765,7 +786,10 @@ export class SimEngine {
         return
       }
       case 'queue_load': {
-        if (!f || !u.path) return this.routeToLoader(u)
+        if (!f || !u.path) {
+          this.routeToLoader(u)
+          return
+        }
         const ex = this.units.get(f.loaderId) as (SimUnit & { cleanUntil?: number }) | undefined
         const loaderUp = ex?.phase === 'work' && (ex.cleanUntil ?? 0) <= this.simTime
         const waiting = f.queue.filter((x) => x !== f.loading)
@@ -813,7 +837,8 @@ export class SimEngine {
         if (!f || !u.path) return
         const dump = this.dumps.get(f.dumpNode)
         const remain = u.path.lengthM - u.d
-        if (dump && remain < 120 && !dump.queue.includes(u.id) && !dump.occupants.includes(u.id)) dump.queue.push(u.id)
+        if (dump && remain < 120 && !dump.queue.includes(u.id) && !dump.occupants.includes(u.id))
+          dump.queue.push(u.id)
         if (dump && (dump.queue.includes(u.id) || dump.occupants.includes(u.id))) {
           const slot = dump.occupants.indexOf(u.id)
           if (slot >= 0) {
@@ -835,7 +860,8 @@ export class SimEngine {
       }
       case 'queue_dump': {
         u.phase = 'haul'
-        return this.updateTruck(u, dt, leader)
+        this.updateTruck(u, dt, leader)
+        return
       }
       case 'dump': {
         u.v = 0
@@ -856,7 +882,10 @@ export class SimEngine {
           u.phase = 'to_fuel'
           return
         }
-        if (!u.fleetId) return this.goTo(u, 'PARK', 'standby')
+        if (!u.fleetId) {
+          this.goTo(u, 'PARK', 'standby')
+          return
+        }
         const nf = this.fleets.get(u.fleetId)
         if (nf && nf.dumpNode === f?.dumpNode) {
           u.path = nf.ret
@@ -904,7 +933,8 @@ export class SimEngine {
         return
       }
       case 'travel':
-        return this.updateTravel(u, dt, leader)
+        this.updateTravel(u, dt, leader)
+        return
       default:
         u.phase = 'to_loader'
     }
@@ -976,7 +1006,11 @@ export class SimEngine {
     if (this.move(u, dt, leader)) {
       u.wpIndex++
       u.path = null
-      const stopMin = u.id.startsWith('LV') ? u.rng.range(5, 10) : u.id === 'FT-01' ? u.rng.range(10, 15) : u.rng.range(0.5, 3)
+      const stopMin = u.id.startsWith('LV')
+        ? u.rng.range(5, 10)
+        : u.id === 'FT-01'
+          ? u.rng.range(10, 15)
+          : u.rng.range(0.5, 3)
       u.phaseUntil = this.simTime + stopMin * MIN
       // berhenti lama: mesin dimatikan (bukan idle)
       if (stopMin > 3) u.ignition = false
@@ -1054,7 +1088,10 @@ export class SimEngine {
       ;(u as SimUnit & { rate?: number }).rate = 0
       return
     }
-    const rate = Math.max(0, (spec.idle_lph + (spec.working_lph - spec.idle_lph) * lf) * u.rng.normal(1, 0.03))
+    const rate = Math.max(
+      0,
+      (spec.idle_lph + (spec.working_lph - spec.idle_lph) * lf) * u.rng.normal(1, 0.03),
+    )
     const burned = (rate * dt) / 3600
     u.totalizer += burned
     u.fuelLevel = Math.max(0, u.fuelLevel - burned)
@@ -1065,7 +1102,11 @@ export class SimEngine {
 
   private maybeEmit(u: SimUnit) {
     const interval = this.opts.emitIntervalS * 1000
-    if (Math.floor((this.simTime - u.emitOffset) / interval) === Math.floor((u.lastEmit - u.emitOffset) / interval)) return
+    if (
+      Math.floor((this.simTime - u.emitOffset) / interval) ===
+      Math.floor((u.lastEmit - u.emitOffset) / interval)
+    )
+      return
     u.lastEmit = this.simTime
     const msg = this.buildTelemetry(u)
     if (this.simTime < u.offlineUntil) {
@@ -1136,7 +1177,7 @@ export class SimEngine {
         this.applyWeather(c.condition)
         return
       case 'assign_fleet': {
-        if (!unit || unit.cls !== 'dump_truck') return
+        if (unit?.cls !== 'dump_truck') return
         if (c.fleetId) {
           const f = this.fleets.get(c.fleetId)
           if (f && !f.active) {
@@ -1156,21 +1197,31 @@ export class SimEngine {
         }
         this.leaveQueues(unit)
         unit.fleetId = c.fleetId
-        if (!c.fleetId) return this.goTo(unit, 'PARK', 'standby')
+        if (!c.fleetId) {
+          this.goTo(unit, 'PARK', 'standby')
+          return
+        }
         if (unit.status !== 'operating') this.setOpStatus(unit, 'operating', null)
         unit.ignition = true
         this.routeToLoader(unit)
         return
       }
       case 'go_to':
-        if (unit) this.goTo(unit, c.nodeId, c.onArrive === 'refuel' || c.onArrive === 'repair' ? 'standby' : c.onArrive)
+        if (unit)
+          this.goTo(
+            unit,
+            c.nodeId,
+            c.onArrive === 'refuel' || c.onArrive === 'repair' ? 'standby' : c.onArrive,
+          )
         return
       case 'set_status': {
         if (!unit) return
         unit.status = c.status
         unit.reason = c.reasonCode
-        if (c.status === 'standby' || c.status === 'maintenance') this.interrupt(unit, 'standby', Number.POSITIVE_INFINITY)
-        else if (c.status === 'operating' && ['standby', 'idle_stop', 'shift_start'].includes(unit.phase)) this.resumeWork(unit)
+        if (c.status === 'standby' || c.status === 'maintenance')
+          this.interrupt(unit, 'standby', Number.POSITIVE_INFINITY)
+        else if (c.status === 'operating' && ['standby', 'idle_stop', 'shift_start'].includes(unit.phase))
+          this.resumeWork(unit)
         return
       }
       case 'breakdown':
@@ -1245,7 +1296,12 @@ export class SimEngine {
 
   snapshot(): string {
     const units = [...this.units.values()].map((u) => ({ ...u, rng: u.rng.state }))
-    const fleets = [...this.fleets.values()].map((f) => ({ id: f.id, active: f.active, queue: f.queue, loading: f.loading }))
+    const fleets = [...this.fleets.values()].map((f) => ({
+      id: f.id,
+      active: f.active,
+      queue: f.queue,
+      loading: f.loading,
+    }))
     const dumps = [...this.dumps.values()]
     return JSON.stringify({
       v: 1,

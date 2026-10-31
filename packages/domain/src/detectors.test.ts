@@ -10,7 +10,8 @@ describe('OverspeedDetector', () => {
     let ev = null
     for (let t = 0; t <= 20; t += 1) {
       const speed = t >= 4 && t <= 13 ? (t === 8 ? 52 : 49) : 36
-      ev = d.update({ ts: s(t), speedKmh: speed, limitKmh: 40, limitRef: 'E08', lon: 116.85, lat: -0.62 }) ?? ev
+      ev =
+        d.update({ ts: s(t), speedKmh: speed, limitKmh: 40, limitRef: 'E08', lon: 116.85, lat: -0.62 }) ?? ev
     }
     expect(ev).not.toBeNull()
     expect(ev?.maxSpeedKmh).toBe(52)
@@ -22,7 +23,14 @@ describe('OverspeedDetector', () => {
   it('di bawah batas + toleransi atau terlalu singkat tidak dicatat', () => {
     const d = new OverspeedDetector()
     for (let t = 0; t < 30; t++) {
-      const r = d.update({ ts: s(t), speedKmh: t < 3 ? 50 : 42, limitKmh: 40, limitRef: null, lon: 0, lat: 0 })
+      const r = d.update({
+        ts: s(t),
+        speedKmh: t < 3 ? 50 : 42,
+        limitKmh: 40,
+        limitRef: null,
+        lon: 0,
+        lat: 0,
+      })
       expect(r).toBeNull()
     }
   })
@@ -64,7 +72,7 @@ describe('CycleTracker', () => {
 
   /** Satu siklus lengkap: antri 120 dtk, muat 170 dtk, angkut 500 dtk, buang 60 dtk, kembali 400 dtk. */
   function runCycle(tr: CycleTracker, t0: number) {
-    const outs: ReturnType<CycleTracker["update"]>[] = []
+    const outs: ReturnType<CycleTracker['update']>[] = []
     let t = t0
     const step = (n: number, patch: Partial<CycleSample>) => {
       for (let i = 0; i < n; i += 2) {
@@ -107,7 +115,8 @@ describe('CycleTracker', () => {
 
   it('buang tanpa muat = suspect', () => {
     const tr = new CycleTracker()
-    for (let t = 0; t < 60; t += 2) tr.update({ ...base, ts: s(t), dumpZone: DZ, speedKmh: 0, stepM: 0, atDumpPoint: true })
+    for (let t = 0; t < 60; t += 2)
+      tr.update({ ...base, ts: s(t), dumpZone: DZ, speedKmh: 0, stepM: 0, atDumpPoint: true })
     const o = tr.update({ ...base, ts: s(62) })
     expect(o.record?.status).toBe('suspect')
     expect(o.record?.suspectReason).toBe('dump_without_load')
@@ -117,7 +126,8 @@ describe('CycleTracker', () => {
     const tr = new CycleTracker()
     runCycle(tr, 0)
     // muat di LZ lalu lewat LZ lain sambil jalan
-    for (let t = 2000; t < 2200; t += 2) tr.update({ ...base, ts: s(t), loadZone: LZ, speedKmh: 0, stepM: 0, atLoader: true })
+    for (let t = 2000; t < 2200; t += 2)
+      tr.update({ ...base, ts: s(t), loadZone: LZ, speedKmh: 0, stepM: 0, atLoader: true })
     tr.update({ ...base, ts: s(2202) })
     expect(tr.loaded).toBe(true)
     const OTHER = { id: 'GF-LZ-01', materialCode: 'OB', loaderUnitId: 'EX-01' }
@@ -131,14 +141,16 @@ describe('CycleTracker', () => {
 
   it('dwell muat terlalu singkat tidak dihitung bermuatan', () => {
     const tr = new CycleTracker()
-    for (let t = 0; t < 30; t += 2) tr.update({ ...base, ts: s(t), loadZone: LZ, speedKmh: 0, stepM: 0, atLoader: true })
+    for (let t = 0; t < 30; t += 2)
+      tr.update({ ...base, ts: s(t), loadZone: LZ, speedKmh: 0, stepM: 0, atLoader: true })
     tr.update({ ...base, ts: s(32) })
     expect(tr.loaded).toBe(false)
   })
 
   it('snapshot & restore melanjutkan siklus', () => {
     const tr = new CycleTracker()
-    for (let t = 0; t < 200; t += 2) tr.update({ ...base, ts: s(t), loadZone: LZ, speedKmh: 0, stepM: 0, atLoader: true })
+    for (let t = 0; t < 200; t += 2)
+      tr.update({ ...base, ts: s(t), loadZone: LZ, speedKmh: 0, stepM: 0, atLoader: true })
     tr.update({ ...base, ts: s(202) })
     const copy = new CycleTracker()
     copy.restore(JSON.parse(JSON.stringify(tr.snapshot())))

@@ -1,15 +1,166 @@
 /**
- * @fms/simulator: kerangka proses. Logika lengkap dibuat di Fase 1 (lihat docs/04-architecture.md).
+ * @fms/simulator: emulator alat di 38 unit. Mengirim telemetri mentah ke `tlm:raw`, jam simulasi,
+ * dan event yang di dunia nyata diinput manusia ke `evt:ops`. Mematuhi perintah `cmd:sim`.
+ * Saat start: lanjut dari snapshot (kalau ada) atau warm-up dari awal shift sampai jam sekarang.
  */
+import { shiftAt } from '@fms/domain'
+import { CHANNELS, KEYS, type SimCommand, simCommandSchema } from '@fms/shared'
 import { loadRootEnv } from '@fms/shared/config'
 import { createRedis } from '@fms/shared/redis'
 import { installShutdown } from '@fms/shared/runtime'
 import pino from 'pino'
+import { loadConfig } from './config'
+import { SimEngine } from './engine'
+import { Publisher } from './publisher'
+import { loadWorld } from './world'
 
 loadRootEnv()
-const log = pino({ name: 'simulator', level: process.env.LOG_LEVEL ?? 'info' })
-const redis = createRedis('simulator')
-installShutdown(log, [{ name: 'redis', close: () => redis.quit() }])
+const cfg = loadConfig()
+const log = pino({ name: 'simulator', level: cfg.LOG_LEVEL })
 
-redis.on('ready', () => log.info({}, 'simulator siap, menunggu implementasi Fase 1'))
-redis.on('error', (err) => log.error({ err: err.message }, 'redis error'))
+const SNAPSHOT_EVERY_MS = 30_000
+const WARMUP_CHUNK_S = 60
+const MAX_LAG = 60_000
+
+async function main() {
+  const redis = createRedis('simulator')
+  const sub = createRedis('simulator-sub')
+  const commands: SimCommand[] = []
+  let running = true
+  let loopTimer: NodeJS.Timeout | null = null
+  let engine: SimEngine | null = null
+  const pub = new Publisher(redis)
+
+  const saveSnapshot = async () => {
+    if (engine) await redis.set(KEYS.simState, engine.snapshot())
+  }
+
+  installShutdown(log, [
+    { name: 'redis', close: () => redis.quit() },
+    { name: 'snapshot', close: () => saveSnapshot() },
+    { name: 'subscriber', close: () => sub.quit() },
+    {
+      name: 'loop',
+      close: async () => {
+        running = false
+        if (loopTimer) clearTimeout(loopTimer)
+        await pub.flush().catch(() => {})
+      },
+    },
+  ])
+
+  if (!cfg.SIM_ENABLED) {
+    log.info({}, 'SIM_ENABLED=false: simulator tidak berjalan (data dari alat asli)')
+    return
+  }
+
+  const world = loadWorld()
+  await pub.ensureGroups()
+
+  // --- tentukan titik mulai
+  const fixedStart = cfg.SIM_START_TIME ? Date.parse(cfg.SIM_START_TIME) : null
+  const targetNow = () => fixedStart ?? Date.now()
+  const opts = {
+    seed: cfg.SIM_SEED,
+    emitIntervalS: cfg.SIM_EMIT_INTERVAL_S,
+    randomEvents: cfg.SIM_RANDOM_EVENTS,
+    randomWeather: cfg.SIM_RANDOM_WEATHER,
+  }
+  const sink = { telemetry: (m: Parameters<Publisher['telemetry']>[0]) => pub.telemetry(m), ops: (e: Parameters<Publisher['op']>[0]) => pub.op(e) }
+
+  const saved = fixedStart ? null : await redis.get(KEYS.simState)
+  if (saved) {
+    try {
+      const probe = new SimEngine(world, sink, opts, targetNow())
+      probe.restore(saved)
+      if (targetNow() - probe.simTime < 6 * 3_600_000) {
+        engine = probe
+        log.info({ simTime: new Date(probe.simTime).toISOString() }, 'lanjut dari snapshot')
+      }
+    } catch (err) {
+      log.warn({ err }, 'snapshot tidak bisa dipakai, mulai baru')
+    }
+  }
+  if (!engine) {
+    const start = shiftAt(new Date(targetNow())).start.getTime()
+    engine = new SimEngine(world, sink, opts, start)
+    log.info({ from: new Date(start).toISOString() }, 'mulai baru dari awal shift')
+  }
+  engine.speed = cfg.SIM_SPEED
+  const eng = engine
+
+  // --- perintah dari control room (diterapkan di awal tick berikutnya)
+  await sub.subscribe(CHANNELS.simCommand)
+  sub.on('message', (_ch, raw) => {
+    try {
+      const parsed = simCommandSchema.safeParse(JSON.parse(raw))
+      if (parsed.success) commands.push(parsed.data)
+      else log.warn({ issues: parsed.error.issues }, 'perintah simulator tidak valid')
+    } catch {
+      log.warn({ raw }, 'perintah simulator bukan JSON')
+    }
+  })
+
+  // --- warm-up: fast-forward sampai jam target, dengan backpressure ke worker
+  const warmTarget = targetNow()
+  if (eng.simTime < warmTarget - 5000) {
+    const t0 = Date.now()
+    log.info({ minutes: Math.round((warmTarget - eng.simTime) / 60000) }, 'warm-up dimulai')
+    let chunks = 0
+    while (running && eng.simTime < warmTarget - 1000) {
+      const step = Math.min(WARMUP_CHUNK_S, Math.ceil((warmTarget - eng.simTime) / 1000))
+      eng.advance(step)
+      await pub.flush()
+      if (++chunks % 10 === 0) {
+        await pub.clock(eng.simTime, eng.speed, false)
+        let lag = await pub.lag()
+        while (running && lag > MAX_LAG) {
+          await new Promise((r) => setTimeout(r, 500))
+          lag = await pub.lag()
+        }
+      }
+    }
+    log.info({ seconds: Math.round((Date.now() - t0) / 1000) }, 'warm-up selesai')
+    // jam dinding maju selama warm-up: kejar lagi (tanpa SIM_START_TIME)
+    if (!fixedStart && Date.now() > eng.simTime + 2000) eng.advance(Math.floor((Date.now() - eng.simTime) / 1000))
+    await pub.flush()
+  }
+
+  // --- loop live: 1 tick per detik nyata, maju `speed` detik simulasi
+  let carry = 0
+  let lastSnap = Date.now()
+  let next = Date.now()
+  const tick = async () => {
+    if (!running) return
+    try {
+      for (const c of commands.splice(0)) {
+        log.info({ cmd: c.cmd }, 'perintah diterima')
+        if (c.cmd === 'reset') await redis.del(KEYS.simState)
+        eng.command(c)
+      }
+      if (!eng.paused) {
+        carry += eng.speed
+        const whole = Math.floor(carry)
+        carry -= whole
+        if (whole > 0) eng.advance(whole)
+      }
+      await pub.flush()
+      await pub.clock(eng.simTime, eng.speed, eng.paused)
+      if (Date.now() - lastSnap > SNAPSHOT_EVERY_MS) {
+        lastSnap = Date.now()
+        await saveSnapshot()
+      }
+    } catch (err) {
+      log.error({ err }, 'tick gagal')
+    }
+    next += 1000
+    loopTimer = setTimeout(tick, Math.max(0, next - Date.now()))
+  }
+  log.info({ speed: eng.speed, simTime: new Date(eng.simTime).toISOString() }, 'simulasi live berjalan')
+  void tick()
+}
+
+main().catch((err) => {
+  log.fatal({ err }, 'simulator gagal start')
+  process.exit(1)
+})

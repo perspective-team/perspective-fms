@@ -13,12 +13,17 @@ export const BRAKE_HARD = 2.0
 export type SpeedTable = Record<string, number>
 
 /** Speed model (km/jam) sesuai grade (%) dan muatan, interpolasi linier sampai 8%. */
-export function gradeSpeedKmh(speed: SpeedTable | undefined, gradePct: number, loaded: boolean, fallbackKmh: number): number {
+export function gradeSpeedKmh(
+  speed: SpeedTable | undefined,
+  gradePct: number,
+  loaded: boolean,
+  fallbackKmh: number,
+): number {
   if (!speed) return fallbackKmh
   const flat = (loaded ? speed.loaded_flat : speed.empty_flat) ?? fallbackKmh
   if (gradePct >= 0) {
     const up = (loaded ? speed.loaded_up8 : speed.empty_up8) ?? flat
-    return flat + (up - flat) * Math.min(gradePct, 8) / 8
+    return flat + ((up - flat) * Math.min(gradePct, 8)) / 8
   }
   // turunan > 2%: dibatasi speed aman turun
   const downMax = (loaded ? speed.down_loaded_max : speed.down_empty_max) ?? flat

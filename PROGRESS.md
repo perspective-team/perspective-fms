@@ -74,6 +74,7 @@ Prioritas fitur ada di `docs/02-features.md` ([W] wajib, [S] sebaiknya, [B] bonu
 ---
 
 ## Asumsi
+
 - Login dibatasi 8 percobaan per 5 menit per username+IP (Redis). Kalau Redis mati, login tetap jalan.
 - Menu "Rute & Geofence" ikut akses `dispatch` (tidak ada kunci sendiri di users.json).
 

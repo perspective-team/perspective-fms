@@ -2,6 +2,7 @@ import { loadSiteConfig } from '@fms/shared/config'
 import { redirect } from 'next/navigation'
 import { Rail } from '@/components/shell/rail'
 import { TopBar } from '@/components/shell/topbar'
+import { LiveConnector } from '@/lib/live/connector'
 import { menuFor } from '@/lib/nav'
 import { roleAccess } from '@/server/auth/access'
 import { currentUser } from '@/server/auth/session'
@@ -16,6 +17,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden">
+      <LiveConnector />
       <TopBar user={{ name: user.name, role: user.role }} siteName={cfg.site.name} />
       <div className="flex min-h-0 flex-1">
         <Rail items={items} />

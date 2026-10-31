@@ -20,15 +20,35 @@ import { type BBox, bboxOf, dist, distToSegment, inBBox, type LocalProjection, t
 import type { Geofence, GeofenceIndex } from './geofence-index'
 import { DEFAULT_OVERSPEED_RULES, type OverspeedRules } from './overspeed'
 
-export type RoadSegmentGeo = { id: string; road: string; speedLimitKmh: number; widthM: number; pts: XY[]; bbox: BBox }
+export type RoadSegmentGeo = {
+  id: string
+  road: string
+  speedLimitKmh: number
+  widthM: number
+  pts: XY[]
+  bbox: BBox
+}
 
 export function prepareRoads(
   proj: LocalProjection,
-  segments: { id: string; road: string; speedLimitKmh: number; widthM: number | null; coordinates: number[][] }[],
+  segments: {
+    id: string
+    road: string
+    speedLimitKmh: number
+    widthM: number | null
+    coordinates: number[][]
+  }[],
 ): RoadSegmentGeo[] {
   return segments.map((s) => {
     const pts = s.coordinates.map(([lon, lat]) => proj.toXY(lon ?? 0, lat ?? 0))
-    return { id: s.id, road: s.road, speedLimitKmh: s.speedLimitKmh, widthM: s.widthM ?? 20, pts, bbox: bboxOf(pts) }
+    return {
+      id: s.id,
+      road: s.road,
+      speedLimitKmh: s.speedLimitKmh,
+      widthM: s.widthM ?? 20,
+      pts,
+      bbox: bboxOf(pts),
+    }
   })
 }
 
@@ -223,7 +243,12 @@ export class TelemetryInterpreter {
       if (!loadZone) {
         const near = this.nearestLoaderZone(xy)
         const slow = t.speedKmh < this.rules.queue.max_speed_kmh
-        if (near && near.distanceM <= this.rules.queue.radius_m && !r.cycle.loaded && (slow || r.inLoadArea)) {
+        if (
+          near &&
+          near.distanceM <= this.rules.queue.radius_m &&
+          !r.cycle.loaded &&
+          (slow || r.inLoadArea)
+        ) {
           loadZone = near.zone
         }
       }
@@ -237,7 +262,9 @@ export class TelemetryInterpreter {
         ts,
         speedKmh: t.speedKmh,
         stepM,
-        loadZone: loadZone ? { id: loadZone.id, materialCode: loadZone.materialCode, loaderUnitId: loaderId } : null,
+        loadZone: loadZone
+          ? { id: loadZone.id, materialCode: loadZone.materialCode, loaderUnitId: loaderId }
+          : null,
         dumpZone: dumpGf ? { id: dumpGf.id, materialCode: dumpGf.materialCode } : null,
         atLoader,
         atDumpPoint,
@@ -246,7 +273,14 @@ export class TelemetryInterpreter {
       })
       cycle = out.record ?? null
       cycleClose = out.close ?? null
-      activity = r.cycle.activity === 'travel' ? (t.speedKmh > 1 ? 'travel' : t.ignition ? 'idle' : 'parked') : r.cycle.activity
+      activity =
+        r.cycle.activity === 'travel'
+          ? t.speedKmh > 1
+            ? 'travel'
+            : t.ignition
+              ? 'idle'
+              : 'parked'
+          : r.cycle.activity
       loaded = r.cycle.loaded
       // catat truk yang sedang dimuat untuk aktivitas excavator
       for (const set of this.loadingAt.values()) set.delete(t.unitId)
@@ -273,7 +307,12 @@ export class TelemetryInterpreter {
       activity === 'working' ||
       meta.cls === 'excavator'
     const notOnDuty = meta.opStatus !== undefined && meta.opStatus !== 'operating'
-    const idle = r.idle.update({ ts, speedKmh: t.speedKmh, ignition: t.ignition, excluded: excluded || working || notOnDuty })
+    const idle = r.idle.update({
+      ts,
+      speedKmh: t.speedKmh,
+      ignition: t.ignition,
+      excluded: excluded || working || notOnDuty,
+    })
 
     // --- BBM per jam (pakai selisih totalizer kalau ada)
     let fuel: FuelDelta | null = null

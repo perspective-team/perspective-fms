@@ -19,6 +19,71 @@ export type UnitLite = {
 
 export type ClockEvent = { simTime: string; speed: number; paused: boolean }
 
+/** Detail live satu unit (snapshot awal & panel detail). Tidak pernah memuat sim_profile. */
+export type UnitLive = UnitLite & {
+  cls: string
+  modelId: string
+  reason: string | null
+  operatorId: string | null
+  /** batas speed di posisi sekarang (km/jam) */
+  limit: number | null
+  /** sedang overspeed (tingkat event) */
+  ovs: boolean
+  payload: number | null
+  /** fuel rate sekarang (L/jam) */
+  fuelLph: number | null
+  hm: number | null
+  ign: boolean
+  zones: string[]
+  /** awal status sekarang (ISO) */
+  since: string
+  /** waktu sampel terakhir (ISO) */
+  ts: string
+  /** ritase shift berjalan */
+  rit: number
+}
+
+export type FleetLive = {
+  id: string
+  name: string
+  loaderId: string
+  material: string
+  active: boolean
+  trucks: string[]
+  /** waktu muat & CT tanpa antri yang dipakai (menit), dari ritase shift ini atau kalibrasi */
+  loadMin: number
+  cycleMinNoQueue: number
+  mf: number
+  /** antri rata-rata per rit shift ini (menit) */
+  queueMin: number
+  /** excavator nunggu per siklus (menit, perkiraan) */
+  hangMin: number
+  ritase: number
+  volume: number
+  prodPerHour: number
+}
+
+export type KpiShift = {
+  shiftDate: string
+  shiftCode: 'DS' | 'NS'
+  shiftName: string
+  start: string
+  end: string
+  production: Record<string, { actual: number; target: number; unit: string; label: string }>
+  ritase: number
+  units: Record<'operating' | 'delay' | 'standby' | 'breakdown' | 'maintenance' | 'offline', number>
+  pa: number | null
+  ma: number | null
+  ua: number | null
+  eu: number | null
+  fuelRatio: Record<string, number | null>
+  fuelUsedL: number
+  overspeedToday: number
+  openAlerts: number
+  fleets: FleetLive[]
+  updatedAt: string
+}
+
 export type AlertLite = {
   id: number
   type: AlertType
@@ -38,7 +103,7 @@ export type AlertLite = {
 export type UiEvent =
   | { type: 'units'; data: UnitLite[] }
   | { type: 'clock'; data: ClockEvent }
-  | { type: 'kpi'; data: Record<string, unknown> }
+  | { type: 'kpi'; data: KpiShift }
   | { type: 'cycle'; data: Record<string, unknown> }
   | { type: 'zone'; data: { unitId: string; geofenceId: string; kind: 'enter' | 'exit'; ts: string } }
   | { type: 'alert'; data: AlertLite }

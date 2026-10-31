@@ -1,15 +1,243 @@
 /**
- * @fms/worker: kerangka proses. Logika lengkap dibuat di Fase 1 (lihat docs/04-architecture.md).
+ * @fms/worker: konsumsi `tlm:raw` + `evt:ops` (consumer group, at-least-once), hitung turunan,
+ * tulis DB, simpan status live di Redis, publikasikan event UI. Lihat docs/04-architecture.md.
  */
+import { closeDb, getDb } from '@fms/db'
+import { shiftAt } from '@fms/domain'
+import {
+  CHANNELS,
+  CONSUMER_GROUPS,
+  KEYS,
+  type OpsEvent,
+  opsEventSchema,
+  STREAM_DATA_FIELD,
+  STREAMS,
+  type TelemetryV1,
+  telemetryV1Schema,
+  type UiEvent,
+} from '@fms/shared'
 import { loadRootEnv } from '@fms/shared/config'
 import { createRedis } from '@fms/shared/redis'
 import { installShutdown } from '@fms/shared/runtime'
 import pino from 'pino'
+import { loadConfig } from './config'
+import { loadContext } from './context'
+import { computeKpi } from './kpi'
+import { Processor, type ProcessorState } from './processor'
+import { DbWriter } from './writer'
 
 loadRootEnv()
-const log = pino({ name: 'worker', level: process.env.LOG_LEVEL ?? 'info' })
-const redis = createRedis('worker')
-installShutdown(log, [{ name: 'redis', close: () => redis.quit() }])
+const cfg = loadConfig()
+const log = pino({ name: 'worker', level: cfg.LOG_LEVEL })
 
-redis.on('ready', () => log.info({}, 'worker siap, menunggu implementasi Fase 1'))
-redis.on('error', (err) => log.error({ err: err.message }, 'redis error'))
+const BATCH = 2000
+
+type Entry =
+  | { stream: string; id: string; ts: number; kind: 'tlm'; data: TelemetryV1 }
+  | { stream: string; id: string; ts: number; kind: 'ops'; data: OpsEvent }
+
+async function ensureGroups(redis: ReturnType<typeof createRedis>) {
+  for (const stream of [STREAMS.telemetryRaw, STREAMS.ops]) {
+    try {
+      await redis.xgroup('CREATE', stream, CONSUMER_GROUPS.worker, '$', 'MKSTREAM')
+    } catch (err) {
+      if (!String(err).includes('BUSYGROUP')) throw err
+    }
+  }
+}
+
+function parseEntries(res: [string, [string, string[]][]][] | null): { entries: Entry[]; bad: { stream: string; id: string }[] } {
+  const entries: Entry[] = []
+  const bad: { stream: string; id: string }[] = []
+  for (const [stream, msgs] of res ?? []) {
+    for (const [id, fields] of msgs) {
+      const raw = fields[fields.indexOf(STREAM_DATA_FIELD) + 1]
+      try {
+        const json = JSON.parse(raw ?? 'null')
+        if (stream === STREAMS.telemetryRaw) {
+          const p = telemetryV1Schema.safeParse(json)
+          if (p.success) entries.push({ stream, id, ts: Date.parse(p.data.ts), kind: 'tlm', data: p.data })
+          else bad.push({ stream, id })
+        } else {
+          const p = opsEventSchema.safeParse(json)
+          if (p.success) entries.push({ stream, id, ts: Date.parse(p.data.ts), kind: 'ops', data: p.data })
+          else bad.push({ stream, id })
+        }
+      } catch {
+        bad.push({ stream, id })
+      }
+    }
+  }
+  // urut waktu; event ops lebih dulu kalau waktunya sama (status operator berlaku sebelum sampel)
+  entries.sort((a, b) => a.ts - b.ts || (a.kind === b.kind ? 0 : a.kind === 'ops' ? -1 : 1))
+  return { entries, bad }
+}
+
+async function main() {
+  const sql = getDb({ max: 6, applicationName: 'fms-worker' })
+  const redis = createRedis('worker')
+  const blocker = createRedis('worker-reader')
+  const writer = new DbWriter(sql, log)
+  let running = true
+  const timers: NodeJS.Timeout[] = []
+
+  await ensureGroups(redis)
+  const ctx = await loadContext(sql)
+  const proc = new Processor(ctx, sql, redis, writer, log, { saveIntervalS: cfg.TELEMETRY_SAVE_INTERVAL_S })
+  const savedRaw = await redis.get(KEYS.workerState)
+  let saved: ProcessorState | null = null
+  try {
+    saved = savedRaw ? (JSON.parse(savedRaw) as ProcessorState) : null
+  } catch {
+    log.warn({}, 'state worker tersimpan rusak, mulai dari DB')
+  }
+  await proc.init(saved)
+  const s0 = shiftAt(new Date(proc.now || Date.now()))
+  await proc.loadRitase(s0.shiftDate, s0.code)
+  log.info({ units: proc.units.size, restored: !!saved }, 'worker siap')
+
+  const saveState = async () => {
+    await redis.set(KEYS.workerState, JSON.stringify(proc.snapshot()))
+  }
+
+  installShutdown(log, [
+    { name: 'db', close: () => closeDb() },
+    { name: 'redis', close: () => redis.quit() },
+    { name: 'state', close: () => saveState() },
+    { name: 'writer', close: () => writer.flush(true) },
+    { name: 'reader', close: () => blocker.disconnect() },
+    {
+      name: 'loops',
+      close: () => {
+        running = false
+        for (const t of timers) clearInterval(t)
+      },
+    },
+  ])
+
+  // jam simulasi (sumber "sekarang" untuk offline & KPI)
+  const simNow = async (): Promise<number> => {
+    const t = await redis.hget(KEYS.simClock, 'simTime')
+    const v = t ? Date.parse(t) : Number.NaN
+    return Number.isFinite(v) ? Math.max(v, proc.now) : proc.now || Date.now()
+  }
+
+  // --- 1 detik: posisi unit ke UI + snapshot live
+  timers.push(
+    setInterval(() => {
+      if (!proc.live) return
+      const shift = shiftAt(new Date(proc.now || Date.now()))
+      const lite = proc.liteUnits()
+      const ev: UiEvent = { type: 'units', data: lite }
+      const live = proc.liveUnits(`${shift.shiftDate}:${shift.code}`)
+      const p = redis.pipeline().publish(CHANNELS.uiEvents, JSON.stringify(ev)).set(KEYS.liveSnapshot, JSON.stringify(live))
+      for (const u of live) p.set(KEYS.liveUnit(u.id), JSON.stringify(u), 'EX', 300)
+      void p.exec().catch((err) => log.warn({ err }, 'gagal publikasi posisi'))
+    }, 1000),
+  )
+
+  // --- 5 detik: cek offline
+  timers.push(
+    setInterval(() => {
+      if (!proc.live) return
+      void simNow().then((n) => proc.checkOffline(n))
+    }, 5000),
+  )
+
+  // --- 10 detik: KPI shift
+  const kpiTick = async () => {
+    try {
+      const n = await simNow()
+      const kpi = await computeKpi(sql, ctx, proc, n)
+      const ev: UiEvent = { type: 'kpi', data: kpi }
+      await redis.multi().set(KEYS.liveKpiShift, JSON.stringify(kpi)).publish(CHANNELS.uiEvents, JSON.stringify(ev)).exec()
+    } catch (err) {
+      log.error({ err }, 'gagal hitung KPI')
+    }
+  }
+  timers.push(setInterval(() => void kpiTick(), 10_000))
+
+  // --- 30 detik: simpan state + flush BBM
+  timers.push(
+    setInterval(() => {
+      void writer.flush(true).then(() => saveState())
+    }, 30_000),
+  )
+
+  // --- 1 jam: retensi telemetri
+  const retention = async () => {
+    const cutoff = new Date((await simNow()) - cfg.TELEMETRY_RETENTION_DAYS * 86_400_000)
+    const res = await sql`DELETE FROM telemetry WHERE ts < ${cutoff}`
+    if (res.count > 0) log.info({ deleted: res.count }, 'retensi telemetri')
+  }
+  timers.push(setInterval(() => void retention().catch((err) => log.error({ err }, 'retensi gagal')), 3_600_000))
+
+  // --- loop konsumsi stream
+  let readId = '0' // pesan tertunda (belum di-ACK) dulu, lalu yang baru
+  let processed = 0
+  let lastLog = Date.now()
+  while (running) {
+    try {
+      const res = (await blocker.xreadgroup(
+        'GROUP',
+        CONSUMER_GROUPS.worker,
+        cfg.WORKER_CONSUMER,
+        'COUNT',
+        BATCH,
+        'BLOCK',
+        1000,
+        'STREAMS',
+        STREAMS.telemetryRaw,
+        STREAMS.ops,
+        readId,
+        readId,
+      )) as [string, [string, string[]][]][] | null
+      const total = (res ?? []).reduce((n, [, m]) => n + m.length, 0)
+      if (readId === '0' && total === 0) {
+        readId = '>'
+        continue
+      }
+      const { entries, bad } = parseEntries(res)
+      // hanya publikasi event per kejadian kalau sudah mengejar (bukan saat memproses buffer warm-up)
+      const wasLive = proc.live
+      proc.live = readId === '>' && total < BATCH / 2
+      if (proc.live && !wasLive) {
+        log.info({}, 'worker sudah mengejar data, mode live')
+        void kpiTick()
+      }
+      for (const e of entries) {
+        if (e.kind === 'tlm') proc.handleTelemetry(e.data)
+        else await proc.handleOps(e.data)
+      }
+      await writer.flush()
+      const ack = new Map<string, string[]>()
+      for (const e of [...entries, ...bad]) ack.set(e.stream, [...(ack.get(e.stream) ?? []), e.id])
+      for (const [stream, ids] of ack) {
+        for (let i = 0; i < ids.length; i += 1000) await redis.xack(stream, CONSUMER_GROUPS.worker, ...ids.slice(i, i + 1000))
+      }
+      if (bad.length > 0) log.warn({ count: bad.length }, 'pesan tidak valid dilewati')
+      processed += entries.length
+      if (Date.now() - lastLog > 15_000) {
+        lastLog = Date.now()
+        const jobs = Object.fromEntries([...writer.stats].map(([k, v]) => [k, `${v.n}/${Math.round(v.ms)}ms`]))
+        writer.stats.clear()
+        log.info({ processed, simTime: proc.now ? new Date(proc.now).toISOString() : null, live: proc.live, jobs }, 'progres')
+      }
+    } catch (err) {
+      if (!running) break
+      if (String(err).includes('NOGROUP')) {
+        // stream dihapus (mis. seed ulang): buat ulang group
+        await ensureGroups(redis).catch(() => {})
+        readId = '>'
+        continue
+      }
+      log.error({ err }, 'loop konsumsi gagal, coba lagi')
+      await new Promise((r) => setTimeout(r, 1000))
+    }
+  }
+}
+
+main().catch((err) => {
+  log.fatal({ err }, 'worker gagal start')
+  process.exit(1)
+})

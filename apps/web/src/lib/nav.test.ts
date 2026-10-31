@@ -7,7 +7,15 @@ describe('safeNextPath', () => {
     expect(safeNextPath('/alerts?id=3')).toBe('/alerts?id=3')
   })
   it('tolak open redirect', () => {
-    for (const bad of ['//evil.com', '/\\evil.com', 'https://evil.com', '/%2F%2Fevil', '/unknown', ' /live', 5]) {
+    for (const bad of [
+      '//evil.com',
+      '/\\evil.com',
+      'https://evil.com',
+      '/%2F%2Fevil',
+      '/unknown',
+      ' /live',
+      5,
+    ]) {
       expect(safeNextPath(bad)).toBeNull()
     }
   })

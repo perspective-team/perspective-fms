@@ -3,6 +3,8 @@
  *   --only=master   hanya master + peta
  */
 import { loadRootEnv } from '@fms/shared/config'
+import { KEYS, STREAMS } from '@fms/shared'
+import { createRedis } from '@fms/shared/redis'
 import { closeDb, getDb } from '../client'
 import { seedMaster, truncateAll } from './master'
 
@@ -25,6 +27,8 @@ async function main() {
       .join(' '),
   )
 
+  await clearLiveState()
+
   if (only !== 'master') {
     console.info('Histori 30 hari: belum tersedia (dibuat di Fase 4).')
   }
@@ -37,3 +41,18 @@ main()
     process.exitCode = 1
   })
   .finally(() => closeDb())
+
+/** Data live di Redis ikut dibersihkan supaya simulator & worker mulai dari kondisi seed. */
+async function clearLiveState() {
+  if (!process.env.REDIS_URL) return
+  const redis = createRedis('seed', { maxRetriesPerRequest: 1, retryStrategy: () => null })
+  try {
+    const liveKeys = await redis.keys('live:*')
+    await redis.del(STREAMS.telemetryRaw, STREAMS.ops, KEYS.simState, KEYS.simClock, KEYS.workerState, ...liveKeys)
+    console.info('State live di Redis dibersihkan. Restart `make dev` kalau sedang jalan.')
+  } catch (err) {
+    console.warn('Redis tidak bisa dibersihkan (lewati):', err instanceof Error ? err.message : err)
+  } finally {
+    redis.disconnect()
+  }
+}

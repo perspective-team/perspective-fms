@@ -19,7 +19,14 @@ const shift = shiftByDate(arg('date') ?? '2026-11-05', (arg('shift') as 'DS' | '
 const interp = interpreterFromWorld(world)
 const unitCls = new Map(world.units.map((u) => [u.id, u.class]))
 
-type FleetAgg = { rit: number; payload: number; total: number[]; queue: number[]; load: number[]; trucks: Set<string> }
+type FleetAgg = {
+  rit: number
+  payload: number
+  total: number[]
+  queue: number[]
+  load: number[]
+  trucks: Set<string>
+}
 const agg = new Map<string, FleetAgg>()
 const suspect: Record<string, number> = {}
 let overspeed = 0
@@ -38,7 +45,12 @@ const engine = new SimEngine(
       if (e.type === 'breakdown_reported') opStatus.set(e.unitId, 'breakdown')
     },
   },
-  { seed: Number(process.env.SIM_SEED ?? 42), emitIntervalS: 2, randomEvents: flag('random'), randomWeather: false },
+  {
+    seed: Number(process.env.SIM_SEED ?? 42),
+    emitIntervalS: 2,
+    randomEvents: flag('random'),
+    randomWeather: false,
+  },
   shift.start.getTime(),
 )
 
@@ -61,10 +73,24 @@ for (let s = 0; s < totalS; s += 60) {
     if (r.overspeed) {
       overspeed++
       if (flag('verbose'))
-        console.info('overspeed', m.unitId, r.overspeed.zoneRef, r.overspeed.speedLimitKmh, r.overspeed.maxSpeedKmh.toFixed(0), r.overspeed.durationS)
+        console.info(
+          'overspeed',
+          m.unitId,
+          r.overspeed.zoneRef,
+          r.overspeed.speedLimitKmh,
+          r.overspeed.maxSpeedKmh.toFixed(0),
+          r.overspeed.durationS,
+        )
     }
     if (r.idle?.kind === 'idle_start' && flag('verbose'))
-      console.info('idle', m.unitId, r.activity, engine.units.get(m.unitId)?.phase, m.ts.slice(11, 16), r.zones.map((z) => z.id).join(','))
+      console.info(
+        'idle',
+        m.unitId,
+        r.activity,
+        engine.units.get(m.unitId)?.phase,
+        m.ts.slice(11, 16),
+        r.zones.map((z) => z.id).join(','),
+      )
     if (r.idle?.kind === 'idle_start') idle++
     if (r.cycle) {
       if (r.cycle.status !== 'valid') {
@@ -126,9 +152,15 @@ for (const f of world.fleets) {
       ` ${fmt(a.payload, 0)} (${fmt(perShift, 0)}) ${verdict(pct(a.payload, perShift))}`,
   )
 }
-const ob = [...agg.entries()].filter(([id]) => world.fleets.find((f) => f.id === id)?.material === 'OB').reduce((s, [, a]) => s + a.payload, 0)
-const coal = [...agg.entries()].filter(([id]) => world.fleets.find((f) => f.id === id)?.material === 'COAL').reduce((s, [, a]) => s + a.payload, 0)
-console.info(`\nTotal OB ${ob.toFixed(0)} BCM (target spec ~11.600), batubara ${coal.toFixed(0)} ton (~1.980)`)
+const ob = [...agg.entries()]
+  .filter(([id]) => world.fleets.find((f) => f.id === id)?.material === 'OB')
+  .reduce((s, [, a]) => s + a.payload, 0)
+const coal = [...agg.entries()]
+  .filter(([id]) => world.fleets.find((f) => f.id === id)?.material === 'COAL')
+  .reduce((s, [, a]) => s + a.payload, 0)
+console.info(
+  `\nTotal OB ${ob.toFixed(0)} BCM (target spec ~11.600), batubara ${coal.toFixed(0)} ton (~1.980)`,
+)
 console.info(`Overspeed ${overspeed} (target 2 sampai 6), idle ${idle}, suspect ${JSON.stringify(suspect)}`)
 console.info(`Event ops: ${JSON.stringify(ops)}`)
 if (fail && flag('strict')) process.exitCode = 1

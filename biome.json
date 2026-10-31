@@ -60,7 +60,7 @@
   },
   "overrides": [
     {
-      "includes": ["**/scripts/**", "packages/db/src/seed/**", "tools/**"],
+      "includes": ["**/scripts/**", "packages/db/src/seed/**", "tools/**", "apps/simulator/src/check.ts"],
       "linter": {
         "rules": {
           "suspicious": {

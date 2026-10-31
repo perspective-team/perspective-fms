@@ -15,6 +15,7 @@
     "@fms/domain": "workspace:*",
     "@fms/shared": "workspace:*",
     "bcryptjs": "3.0.3",
-    "postgres": "4.0.0"
+    "postgres": "4.0.0",
+    "ioredis": "6.0.0"
   }
 }

@@ -109,7 +109,9 @@ export class OverspeedDetector {
 
 export type IdleRules = { min_minutes: number; max_speed_kmh: number }
 export type IdleSample = { ts: number; speedKmh: number; ignition: boolean; excluded: boolean }
-export type IdleSignal = { kind: 'idle_start'; since: number } | { kind: 'idle_end'; since: number; seconds: number }
+export type IdleSignal =
+  | { kind: 'idle_start'; since: number }
+  | { kind: 'idle_end'; since: number; seconds: number }
 
 /** Idle: mesin hidup, speed < 1 km/jam, di luar area kerja, lebih dari 5 menit. */
 export class IdleDetector {
@@ -129,7 +131,9 @@ export class IdleDetector {
       const wasReported = this.reported
       this.since = null
       this.reported = false
-      return wasReported && since !== null ? { kind: 'idle_end', since, seconds: (s.ts - since) / 1000 } : null
+      return wasReported && since !== null
+        ? { kind: 'idle_end', since, seconds: (s.ts - since) / 1000 }
+        : null
     }
     if (this.since === null) this.since = s.ts
     if (!this.reported && s.ts - this.since >= this.rules.min_minutes * 60_000) {
@@ -144,7 +148,11 @@ export class IdleDetector {
 
 export type CycleRules = { min_load_dwell_s: number; min_dump_dwell_s: number; max_cycle_min: number }
 
-export const DEFAULT_CYCLE_RULES: CycleRules = { min_load_dwell_s: 60, min_dump_dwell_s: 25, max_cycle_min: 120 }
+export const DEFAULT_CYCLE_RULES: CycleRules = {
+  min_load_dwell_s: 60,
+  min_dump_dwell_s: 25,
+  max_cycle_min: 120,
+}
 
 export type ZoneRef = { id: string; materialCode: string | null; loaderUnitId?: string | null }
 
@@ -164,7 +172,15 @@ export type CycleSample = {
   offDuty?: boolean
 }
 
-export type CycleActivity = 'queue_load' | 'spotting' | 'loading' | 'hauling' | 'queue_dump' | 'dumping' | 'returning' | 'travel'
+export type CycleActivity =
+  | 'queue_load'
+  | 'spotting'
+  | 'loading'
+  | 'hauling'
+  | 'queue_dump'
+  | 'dumping'
+  | 'returning'
+  | 'travel'
 
 export type CycleRecord = {
   status: 'valid' | 'suspect'
@@ -189,7 +205,13 @@ export type CycleRecord = {
   measuredPayload: number | null
 }
 
-export type CycleClose = { dumpEndAt: number; cycleEndAt: number; returnS: number; totalS: number; distanceEmptyM: number }
+export type CycleClose = {
+  dumpEndAt: number
+  cycleEndAt: number
+  returnS: number
+  totalS: number
+  distanceEmptyM: number
+}
 
 export type CycleOutput = { record?: CycleRecord; close?: CycleClose }
 
@@ -304,7 +326,11 @@ export class CycleTracker {
           const tooLong =
             this.queueLoadAt !== null &&
             s.ts - this.queueLoadAt - this.offDutyS * 1000 > this.rules.max_cycle_min * 60_000
-          out.record = this.buildRecord(s.ts, tooLong ? 'suspect' : 'valid', tooLong ? 'cycle_too_long' : null)
+          out.record = this.buildRecord(
+            s.ts,
+            tooLong ? 'suspect' : 'valid',
+            tooLong ? 'cycle_too_long' : null,
+          )
           this.openCycle = { dumpEndAt: s.ts, queueLoadAt: this.queueLoadAt }
         } else {
           out.record = this.buildRecord(s.ts, 'suspect', 'dump_without_load')
@@ -338,7 +364,8 @@ export class CycleTracker {
   }
 
   private buildRecord(now: number, status: 'valid' | 'suspect', reason: string | null): CycleRecord {
-    const sec = (a: number | null, b: number | null) => (a !== null && b !== null ? Math.round((b - a) / 1000) : null)
+    const sec = (a: number | null, b: number | null) =>
+      a !== null && b !== null ? Math.round((b - a) / 1000) : null
     const loadEndAt = this.loadEndAt ?? now
     return {
       status,

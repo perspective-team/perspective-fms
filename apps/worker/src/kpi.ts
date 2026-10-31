@@ -1,0 +1,140 @@
+/** KPI shift berjalan + angka live per fleet (match factor, antri). Dihitung tiap 10 detik. */
+import type { Db } from '@fms/db'
+import {
+  computeTimeModel,
+  fleetFigures,
+  fuelRatio,
+  shiftAt,
+  type StatusSeconds,
+  startOfSiteDay,
+} from '@fms/domain'
+import type { FleetLive, KpiShift, UnitStatus } from '@fms/shared'
+import type { Ctx } from './context'
+import type { Processor } from './processor'
+
+const PRODUCTION_CLASSES = ['dump_truck', 'excavator']
+
+export async function computeKpi(sql: Db, ctx: Ctx, proc: Processor, now: number): Promise<KpiShift> {
+  const shift = shiftAt(new Date(now))
+  const nowD = new Date(now)
+  const [prod, targets, tm, fuel, ovs, alerts, fleetCycles] = await Promise.all([
+    sql<{ materialCode: string; n: number; volume: number }[]>`
+      SELECT material_code, count(*)::int AS n, coalesce(sum(payload), 0) AS volume FROM cycle
+      WHERE shift_date = ${shift.shiftDate} AND shift_code = ${shift.code} AND status <> 'suspect'
+      GROUP BY material_code`,
+    sql<{ materialCode: string; target: number }[]>`
+      SELECT material_code, target FROM shift_target WHERE shift_date = ${shift.shiftDate} AND shift_code = ${shift.code}`,
+    sql<{ status: UnitStatus; seconds: number }[]>`
+      SELECT l.status, sum(EXTRACT(EPOCH FROM (LEAST(coalesce(l.ended_at, ${nowD}::timestamptz), ${nowD}::timestamptz)
+                                              - GREATEST(l.started_at, ${shift.start}::timestamptz))))::float8 AS seconds
+      FROM unit_state_log l JOIN unit u ON u.id = l.unit_id
+      WHERE u.class = ANY(${PRODUCTION_CLASSES}::text[])
+        AND l.started_at < ${nowD}::timestamptz AND coalesce(l.ended_at, ${nowD}::timestamptz) > ${shift.start}::timestamptz
+      GROUP BY l.status`,
+    sql<{ materialCode: string; liter: number }[]>`
+      WITH unit_mat AS (
+        SELECT fa.unit_id, f.material_code FROM fleet_assignment fa JOIN fleet f ON f.id = fa.fleet_id WHERE fa.ended_at IS NULL
+        UNION SELECT f.loader_unit_id, f.material_code FROM fleet f
+      )
+      SELECT um.material_code, coalesce(sum(fh.fuel_used_l), 0) AS liter
+      FROM fuel_hourly fh JOIN unit_mat um ON um.unit_id = fh.unit_id
+      WHERE fh.hour_start >= ${shift.start}::timestamptz AND fh.hour_start < ${shift.end}::timestamptz
+      GROUP BY um.material_code`,
+    sql<{ n: number }[]>`SELECT count(*)::int AS n FROM overspeed_event WHERE started_at >= ${startOfSiteDay(nowD)}::timestamptz`,
+    sql<{ n: number }[]>`SELECT count(*)::int AS n FROM alert WHERE status IN ('open', 'acknowledged', 'in_progress')`,
+    sql<{ fleetId: string; n: number; volume: number; loadS: number | null; ctS: number | null; queueS: number | null; closed: number }[]>`
+      SELECT fleet_id, count(*)::int AS n, coalesce(sum(payload), 0) AS volume,
+             percentile_cont(0.5) WITHIN GROUP (ORDER BY load_s) AS load_s,
+             percentile_cont(0.5) WITHIN GROUP (ORDER BY total_s - coalesce(queue_load_s, 0)) FILTER (WHERE total_s IS NOT NULL) AS ct_s,
+             avg(queue_load_s) FILTER (WHERE total_s IS NOT NULL) AS queue_s,
+             count(total_s)::int AS closed
+      FROM cycle WHERE shift_date = ${shift.shiftDate} AND shift_code = ${shift.code} AND status = 'valid'
+        AND fleet_id IS NOT NULL
+      GROUP BY fleet_id`,
+  ])
+
+  const production: KpiShift['production'] = {}
+  for (const m of ctx.materials.values()) {
+    const p = prod.find((x) => x.materialCode === m.code)
+    production[m.code] = {
+      actual: Math.round(p?.volume ?? 0),
+      target: targets.find((t) => t.materialCode === m.code)?.target ?? 0,
+      unit: m.unit === 'TON' ? 'ton' : m.unit,
+      label: m.code === 'OB' ? 'Produksi OB' : m.name,
+    }
+  }
+  const secs: StatusSeconds = {}
+  for (const r of tm) secs[r.status] = r.seconds
+  const model = computeTimeModel(secs)
+
+  const units = { operating: 0, delay: 0, standby: 0, breakdown: 0, maintenance: 0, offline: 0 }
+  const trucksByFleet = new Map<string, string[]>()
+  for (const u of proc.units.values()) {
+    units[u.status] = (units[u.status] ?? 0) + 1
+    const info = ctx.units.get(u.id)
+    if (info?.cls === 'dump_truck' && info.fleetId) {
+      const list = trucksByFleet.get(info.fleetId) ?? []
+      list.push(u.id)
+      trucksByFleet.set(info.fleetId, list)
+    }
+  }
+
+  const fleets: FleetLive[] = []
+  const elapsedH = Math.max(0.1, (now - shift.start.getTime()) / 3_600_000)
+  for (const f of ctx.fleets.values()) {
+    const c = fleetCycles.find((x) => x.fleetId === f.id)
+    const trucks = (trucksByFleet.get(f.id) ?? []).sort()
+    const cal = f.calibration
+    const enough = (c?.closed ?? 0) >= 3
+    const loadMin = enough && c?.loadS ? c.loadS / 60 : cal.load_min
+    const cycleMinNoQueue = enough && c?.ctS ? c.ctS / 60 : cal.cycle_time_min_no_queue
+    const info = trucks[0] ? ctx.units.get(trucks[0]) : undefined
+    const payload = info?.specs.payload?.[f.materialCode] ?? 0
+    const fig = fleetFigures({ trucks: f.isActive ? trucks.length : 0, loadMin, cycleMinNoQueue, payload })
+    fleets.push({
+      id: f.id,
+      name: f.name,
+      loaderId: f.loaderUnitId,
+      material: f.materialCode,
+      active: f.isActive,
+      trucks,
+      loadMin: Math.round(loadMin * 100) / 100,
+      cycleMinNoQueue: Math.round(cycleMinNoQueue * 100) / 100,
+      mf: Math.round(fig.mf * 100) / 100,
+      queueMin: c?.queueS != null ? Math.round((c.queueS / 60) * 10) / 10 : Math.round(fig.queueMin * 10) / 10,
+      hangMin: Math.round(fig.hangMin * 10) / 10,
+      ritase: c?.n ?? 0,
+      volume: Math.round(c?.volume ?? 0),
+      prodPerHour: Math.round((c?.volume ?? 0) / elapsedH),
+    })
+  }
+
+  const fuelRatioOut: KpiShift['fuelRatio'] = {}
+  let fuelUsed = 0
+  for (const m of ctx.materials.values()) {
+    const liter = fuel.find((x) => x.materialCode === m.code)?.liter ?? 0
+    fuelUsed += liter
+    fuelRatioOut[m.code] = fuelRatio(liter, production[m.code]?.actual ?? 0)
+  }
+
+  return {
+    shiftDate: shift.shiftDate,
+    shiftCode: shift.code,
+    shiftName: shift.name,
+    start: shift.start.toISOString(),
+    end: shift.end.toISOString(),
+    production,
+    ritase: prod.reduce((a, b) => a + b.n, 0),
+    units,
+    pa: model.PA,
+    ma: model.MA,
+    ua: model.UA,
+    eu: model.EU,
+    fuelRatio: fuelRatioOut,
+    fuelUsedL: Math.round(fuelUsed),
+    overspeedToday: ovs[0]?.n ?? 0,
+    openAlerts: alerts[0]?.n ?? 0,
+    fleets,
+    updatedAt: new Date(now).toISOString(),
+  }
+}

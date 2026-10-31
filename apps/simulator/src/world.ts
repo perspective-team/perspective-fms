@@ -13,6 +13,7 @@ import {
   SITE_ORIGIN,
   type XY,
 } from '@fms/domain'
+import type { SiteConfig } from '@fms/shared'
 import { loadSiteConfig } from '@fms/shared/config'
 import {
   type BreakdownCategory,
@@ -24,7 +25,6 @@ import {
   siteFiles,
   type UnitMaster,
 } from '@fms/shared/master'
-import type { SiteConfig } from '@fms/shared'
 
 type Feature = { properties: Record<string, unknown>; geometry: { type: string; coordinates: unknown } }
 

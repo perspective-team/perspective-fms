@@ -1,0 +1,122 @@
+'use client'
+
+import type { UiEvent, UnitLive } from '@fms/shared'
+import { fmtNumber } from '@fms/domain'
+import { useEffect } from 'react'
+import { useLive, useUnits } from './store'
+
+type ServerEvent = UiEvent | { type: 'snapshot'; data: { units: UnitLive[]; kpi: import('@fms/shared').KpiShift | null } }
+
+/** Tersambung ke `/api/stream` (SSE) dan menyalurkan event ke store. Reconnect dengan backoff. */
+export function LiveConnector() {
+  useEffect(() => {
+    let es: EventSource | null = null
+    let retry = 0
+    let timer: ReturnType<typeof setTimeout> | null = null
+    let stopped = false
+    const live = useLive.getState()
+
+    const handle = (ev: ServerEvent) => {
+      const s = useLive.getState()
+      switch (ev.type) {
+        case 'snapshot':
+          useUnits.getState().applySnapshot(ev.data.units)
+          if (ev.data.kpi) s.setKpi(ev.data.kpi)
+          return
+        case 'units':
+          useUnits.getState().applyLite(ev.data)
+          return
+        case 'clock':
+          s.setClock(ev.data)
+          return
+        case 'kpi':
+          s.setKpi(ev.data)
+          return
+        case 'cycle': {
+          const d = ev.data as { id: number | null; unitId: string; payload: number; material: string; status: string; ts: string; rit: number }
+          if (d.status !== 'valid') return
+          s.pushFeed({
+            id: `cycle-${d.id ?? `${d.unitId}-${d.ts}`}`,
+            ts: d.ts,
+            kind: 'cycle',
+            unitId: d.unitId,
+            title: `${d.unitId} selesai ritase ke-${d.rit}`,
+            detail: `${fmtNumber(d.payload, 1)} ${d.material === 'COAL' ? 'ton' : 'BCM'}`,
+          })
+          return
+        }
+        case 'zone': {
+          const d = ev.data
+          if (!d.geofenceId) return
+          s.pushFeed({
+            id: `zone-${d.unitId}-${d.geofenceId}-${d.ts}-${d.kind}`,
+            ts: d.ts,
+            kind: 'zone',
+            unitId: d.unitId,
+            title: `${d.unitId} ${d.kind === 'enter' ? 'masuk' : 'keluar'} ${d.geofenceId}`,
+          })
+          return
+        }
+        case 'alert':
+        case 'alert_updated':
+          s.upsertAlert(ev.data)
+          if (ev.type === 'alert') {
+            s.setOpenAlerts(s.openAlerts + 1)
+            s.pushFeed({
+              id: `alert-${ev.data.id}`,
+              ts: ev.data.createdAt,
+              kind: 'alert',
+              unitId: ev.data.unitId,
+              title: ev.data.title,
+              detail: ev.data.locationLabel,
+              severity: ev.data.severity,
+            })
+          }
+          return
+        default:
+          return
+      }
+    }
+
+    const connect = () => {
+      if (stopped) return
+      es = new EventSource('/api/stream')
+      useLive.getState().setConnection(retry === 0 ? 'connecting' : 'reconnecting')
+      es.onopen = () => {
+        retry = 0
+        useLive.getState().setConnection('live')
+      }
+      es.onmessage = (m) => {
+        try {
+          handle(JSON.parse(m.data) as ServerEvent)
+        } catch {
+          // pesan rusak dilewati
+        }
+      }
+      es.onerror = async () => {
+        if (es?.readyState === EventSource.CLOSED) {
+          es.close()
+          // cek sesi: kalau sudah keluar, arahkan ke login
+          const res = await fetch('/api/auth/me', { credentials: 'same-origin' }).catch(() => null)
+          if (res?.status === 401) {
+            window.location.href = '/login'
+            return
+          }
+          retry++
+          useLive.getState().setConnection(retry > 3 ? 'offline' : 'reconnecting')
+          timer = setTimeout(connect, Math.min(30_000, 1000 * 2 ** Math.min(retry, 5)))
+        } else {
+          useLive.getState().setConnection('reconnecting')
+        }
+      }
+    }
+    connect()
+    live.setConnection('connecting')
+    return () => {
+      stopped = true
+      if (timer) clearTimeout(timer)
+      es?.close()
+    }
+  }, [])
+  return null
+}

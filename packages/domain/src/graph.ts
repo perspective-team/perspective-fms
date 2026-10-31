@@ -132,7 +132,13 @@ export class RoadGraph {
       if (!e) throw new Error(`Edge ${ref.edge} tidak ada di graf`)
       const ePts = ref.dir === 'forward' ? e.pts : [...e.pts].reverse()
       const grade = (e.grade_pct ?? 0) * (ref.dir === 'forward' ? 1 : -1)
-      const seg: PathSeg = { edgeId: e.id, road: e.road, kind: e.kind, speedLimitKmh: e.speed_limit_kmh, gradePct: grade }
+      const seg: PathSeg = {
+        edgeId: e.id,
+        road: e.road,
+        kind: e.kind,
+        speedLimitKmh: e.speed_limit_kmh,
+        gradePct: grade,
+      }
       const start = pts.length === 0 ? 0 : 1
       for (let i = start; i < ePts.length; i++) {
         pts.push(ePts[i] as XY)
@@ -144,7 +150,8 @@ export class RoadGraph {
       if (n) pts.push(n.pt)
     }
     const cum = [0]
-    for (let i = 1; i < pts.length; i++) cum.push((cum[i - 1] as number) + dist(pts[i - 1] as XY, pts[i] as XY))
+    for (let i = 1; i < pts.length; i++)
+      cum.push((cum[i - 1] as number) + dist(pts[i - 1] as XY, pts[i] as XY))
     const cornerKmh = pts.map((_, i) => cornerLimit(pts, i))
     return { id, pts, cum, segs, lengthM: cum[cum.length - 1] ?? 0, cornerKmh, fromNode, toNode, edges: refs }
   }
@@ -217,7 +224,11 @@ export function pointAt(path: Path, d: number, laneOffsetM = 0): PathPoint {
 }
 
 /** Batas speed tikungan terdekat dalam `lookaheadM` di depan posisi d (km/jam) + jaraknya. */
-export function nextCorner(path: Path, d: number, lookaheadM: number): { kmh: number; distanceM: number } | null {
+export function nextCorner(
+  path: Path,
+  d: number,
+  lookaheadM: number,
+): { kmh: number; distanceM: number } | null {
   let best: { kmh: number; distanceM: number } | null = null
   for (let i = 1; i < path.pts.length - 1; i++) {
     const at = path.cum[i] as number

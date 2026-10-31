@@ -1,6 +1,6 @@
 // Salin aset peta (data/site) & brand (assets/brand) ke public/ supaya disajikan statis.
 // Dijalankan otomatis sebelum dev/build. Folder tujuan di-gitignore.
-import { cpSync, existsSync, mkdirSync, rmSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -16,4 +16,15 @@ for (const { from, to, skip } of jobs) {
   mkdirSync(to, { recursive: true })
   cpSync(from, to, { recursive: true, filter: (src) => !skip.some((s) => src.endsWith(s)) })
 }
-console.info('Aset peta & brand disalin ke public/')
+// site-layout.geojson memakai tipe 'LinearRing' (bukan GeoJSON standar): ubah jadi LineString untuk MapLibre.
+const layoutPath = resolve(web, 'public/map/site-layout.geojson')
+const layout = JSON.parse(readFileSync(layoutPath, 'utf8'))
+let fixed = 0
+for (const f of layout.features) {
+  if (f.geometry?.type === 'LinearRing') {
+    f.geometry.type = 'LineString'
+    fixed++
+  }
+}
+writeFileSync(layoutPath, JSON.stringify(layout))
+console.info(`Aset peta & brand disalin ke public/ (${fixed} LinearRing jadi LineString)`)

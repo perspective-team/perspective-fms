@@ -14,7 +14,9 @@ export type GeofenceInput = {
   isActive: boolean
   props?: Record<string, unknown>
   /** Polygon atau MultiPolygon GeoJSON (lon/lat) */
-  geometry: { type: 'Polygon'; coordinates: number[][][] } | { type: 'MultiPolygon'; coordinates: number[][][][] }
+  geometry:
+    | { type: 'Polygon'; coordinates: number[][][] }
+    | { type: 'MultiPolygon'; coordinates: number[][][][] }
 }
 
 export type Geofence = Omit<GeofenceInput, 'geometry'> & { polys: XY[][][]; bbox: BBox }
@@ -35,7 +37,9 @@ export class GeofenceIndex {
   load(inputs: GeofenceInput[]): void {
     this.list = inputs.map((g) => {
       const polysLL = g.geometry.type === 'Polygon' ? [g.geometry.coordinates] : g.geometry.coordinates
-      const polys = polysLL.map((rings) => rings.map((ring) => ring.map(([lon, lat]) => this.proj.toXY(lon ?? 0, lat ?? 0))))
+      const polys = polysLL.map((rings) =>
+        rings.map((ring) => ring.map(([lon, lat]) => this.proj.toXY(lon ?? 0, lat ?? 0))),
+      )
       const { geometry: _g, ...rest } = g
       return { ...rest, polys, bbox: bboxOf(polys.flat(2)) }
     })
