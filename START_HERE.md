@@ -1,6 +1,6 @@
 # Mulai di sini
 
-Starter kit buat bikin demo FMS **Perspective** pakai Claude Code. Yang udah jadi:
+Panduan masuk repo **Perspective FMS** (demo). Repo: `github.com/perspective-team/perspective-fms` (private, minta akses dulu). Cara jalanin singkat ada di `README.md`. Isi repo:
 
 - **Spesifikasi lengkap** di `docs/` (fitur + kriteria selesai, rumus tambang, arsitektur, data model, design system, simulator, naskah demo).
 - **Aturan buat Claude Code** di `CLAUDE.md` dan **checklist per fase** di `PROGRESS.md`.
@@ -18,14 +18,14 @@ Starter kit buat bikin demo FMS **Perspective** pakai Claude Code. Yang udah jad
 
 ## Langkah
 
-### 1. Siapin repo
+### 1. Clone repo
 
 MacBook (Terminal):
 ```bash
-unzip perspective-fms-starter.zip
+git clone git@github.com:perspective-team/perspective-fms.git
 cd perspective-fms
-git init && git add -A && git commit -m "chore: starter kit"
 corepack enable
+pnpm install
 ```
 
 ### 2. Pasang MCP (opsional, tapi disaranin)
@@ -54,7 +54,7 @@ MacBook (Terminal):
 claude
 ```
 
-Paste isi `prompts/00-kickoff.md`. Claude Code bakal kasih rencana, lu oke-in, terus dia ngerjain Fase 0 sampai Fase 6 berurutan. Tiap akhir fase dia lapor ringkasan + cara ngecek di browser, lalu lanjut sendiri.
+Fase 0 sampai 6 sudah selesai. Buat lanjut kerja, paste `prompts/01-continue.md` (baca `PROGRESS.md` dulu). `prompts/00-kickoff.md` cuma riwayat, dipakai kalau mau bangun ulang dari nol.
 
 ### 5. Kalau sesi putus atau mau lanjut besok
 
@@ -104,6 +104,7 @@ Buka alamat "Control room" di laptop, alamat "Tablet" di tablet (harus satu WiFi
 
 ```
 perspective-fms/
+  README.md              cara jalanin singkat
   START_HERE.md          file ini
   CLAUDE.md              aturan buat Claude Code
   PROGRESS.md            checklist fase + catatan antar sesi
