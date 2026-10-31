@@ -1,5 +1,5 @@
 /** KPI shift berjalan + angka live per fleet (match factor, antri). Dihitung tiap 10 detik. */
-import type { Db } from '@fms/db'
+import { type Db, ensureShiftTargets } from '@fms/db'
 import {
   computeTimeModel,
   fleetFigures,
@@ -14,9 +14,17 @@ import type { Processor } from './processor'
 
 const PRODUCTION_CLASSES = ['dump_truck', 'excavator']
 
+// seed cuma mengisi target sampai besok; shift baru diisi dari target efektif (site.json + Pengaturan)
+let targetShift = ''
+
 export async function computeKpi(sql: Db, ctx: Ctx, proc: Processor, now: number): Promise<KpiShift> {
   const shift = shiftAt(new Date(now))
   const nowD = new Date(now)
+  const key = `${shift.shiftDate}-${shift.code}`
+  if (key !== targetShift) {
+    await ensureShiftTargets(sql, shift.shiftDate, shift.code, ctx.cfg.targets.per_shift)
+    targetShift = key
+  }
   const [prod, targets, tm, fuel, ovs, alerts, fleetCycles] = await Promise.all([
     sql<{ materialCode: string; n: number; volume: number }[]>`
       SELECT material_code, count(*)::int AS n, coalesce(sum(payload), 0) AS volume FROM cycle

@@ -1,6 +1,7 @@
-export { closeDb, createDb, type Db, getDb } from './client'
+export { closeDb, createDb, type Db, type DbTx, getDb } from './client'
 export * from './repo/alerts'
 export * from './repo/breakdowns'
+export * from './repo/settings'
 export * from './repo/site-geo'
 export * from './repo/state-daily'
 export { geomFromGeoJson, pointGeom } from './sql-helpers'

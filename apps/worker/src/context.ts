@@ -3,7 +3,7 @@
  * Dimuat saat start dan saat geofence/rules berubah.
  */
 import type { Db, GeofenceRow } from '@fms/db'
-import { loadGeofences, loadRoadNodes, loadRoadSegments } from '@fms/db'
+import { loadGeofences, loadRoadNodes, loadRoadSegments, loadSettings } from '@fms/db'
 import {
   DEFAULT_INTERPRETER_RULES,
   GeofenceIndex,
@@ -16,7 +16,14 @@ import {
   type XY,
 } from '@fms/domain'
 import { createLocator, type Locator } from '@fms/domain/location'
-import type { SiteConfig, UnitClass } from '@fms/shared'
+import {
+  assignRulesInPlace,
+  mergeRules,
+  type SiteConfig,
+  type SiteRules,
+  type SiteSettings,
+  type UnitClass,
+} from '@fms/shared'
 import { loadSiteConfig } from '@fms/shared/config'
 import type { Feature, LineString, MultiPolygon, Point } from 'geojson'
 
@@ -59,6 +66,9 @@ export type Ctx = {
   interpreter: TelemetryInterpreter
   locator: Locator
   rules: InterpreterRules
+  /** aturan asli site.json (cfg.rules = default + override dari halaman Pengaturan) */
+  baseRules: SiteRules
+  baseTargets: Record<string, number>
 }
 
 export function rulesFrom(cfg: SiteConfig): InterpreterRules {
@@ -85,8 +95,24 @@ function toGeofenceInputs(rows: GeofenceRow[]): GeofenceInput[] {
   }))
 }
 
+/** Terapkan override Pengaturan ke cfg yang sedang dipakai (objek aturan diubah di tempat). */
+function applyOverrides(
+  cfg: SiteConfig,
+  base: SiteRules,
+  baseTargets: Record<string, number>,
+  s: SiteSettings,
+) {
+  assignRulesInPlace(cfg.rules, mergeRules(base, s.rules))
+  cfg.targets.per_shift = { ...baseTargets, ...s.targets }
+}
+
 export async function loadContext(sql: Db): Promise<Ctx> {
-  const cfg = loadSiteConfig()
+  // salinan: config dari loader di-cache dan dipakai bersama, jangan diubah langsung
+  const site = loadSiteConfig()
+  const cfg = structuredClone(site)
+  const baseRules = structuredClone(site.rules)
+  const baseTargets = { ...site.targets.per_shift }
+  applyOverrides(cfg, baseRules, baseTargets, await loadSettings(sql))
   const proj = new LocalProjection(SITE_ORIGIN)
   const [unitRows, fleetRows, materialRows, geofenceRows, segRows, nodeRows] = await Promise.all([
     sql<
@@ -206,6 +232,8 @@ export async function loadContext(sql: Db): Promise<Ctx> {
     interpreter,
     locator,
     rules,
+    baseRules,
+    baseTargets,
   }
 }
 
@@ -213,4 +241,9 @@ export async function loadContext(sql: Db): Promise<Ctx> {
 export async function reloadGeofences(sql: Db, ctx: Ctx): Promise<void> {
   ctx.geofenceRows = await loadGeofences(sql)
   ctx.geofences.load(toGeofenceInputs(ctx.geofenceRows))
+}
+
+/** Muat ulang aturan & target dari halaman Pengaturan tanpa restart. Detector langsung pakai angka baru. */
+export async function reloadRules(sql: Db, ctx: Ctx): Promise<void> {
+  applyOverrides(ctx.cfg, ctx.baseRules, ctx.baseTargets, await loadSettings(sql))
 }

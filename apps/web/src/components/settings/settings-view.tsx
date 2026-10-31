@@ -1,0 +1,342 @@
+'use client'
+
+import { fmtDateTime, fmtNumber } from '@fms/domain'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { RotateCcw } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { toast } from 'sonner'
+import { PageBody, PageHeader } from '@/components/shell/page-header'
+import { ErrorState, LoadingRows } from '@/components/states/states'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { ApiError, api } from '@/lib/api'
+import { cn } from '@/lib/utils'
+
+type Rules = {
+  overspeed: { tolerance_kmh: number; min_duration_s: number }
+  idle: { min_minutes: number }
+  fuel: { standard_deviation_pct: number; refuel_reconciliation_pct: number }
+  offline: { timeout_s: number }
+}
+type Settings = {
+  defaults: { rules: Rules; targets: Record<string, number> }
+  effective: { rules: Rules; targets: Record<string, number> }
+  updatedAt: string | null
+  updatedBy: string | null
+}
+
+type Field = {
+  group: keyof Rules
+  key: string
+  label: string
+  help: string
+  unit: string
+  min: number
+  max: number
+  step?: number
+}
+
+const SECTIONS: { title: string; description: string; fields: Field[] }[] = [
+  {
+    title: 'Overspeed',
+    description: 'Kapan unit dianggap melanggar batas speed jalan atau zona.',
+    fields: [
+      {
+        group: 'overspeed',
+        key: 'tolerance_kmh',
+        label: 'Toleransi',
+        help: 'Speed di atas batas + toleransi baru dihitung pelanggaran.',
+        unit: 'km/jam',
+        min: 0,
+        max: 15,
+      },
+      {
+        group: 'overspeed',
+        key: 'min_duration_s',
+        label: 'Durasi minimum',
+        help: 'Lebih singkat dari ini tidak dicatat (mis. lonjakan GPS).',
+        unit: 'detik',
+        min: 1,
+        max: 60,
+      },
+    ],
+  },
+  {
+    title: 'Idle',
+    description: 'Mesin hidup tapi unit diam, di luar area muat, buang, dan fasilitas.',
+    fields: [
+      {
+        group: 'idle',
+        key: 'min_minutes',
+        label: 'Ambang idle',
+        help: 'Alert idle muncul setelah diam selama ini.',
+        unit: 'menit',
+        min: 1,
+        max: 60,
+      },
+    ],
+  },
+  {
+    title: 'BBM',
+    description: 'Ambang selisih untuk deteksi pemakaian dan pengisian yang janggal.',
+    fields: [
+      {
+        group: 'fuel',
+        key: 'standard_deviation_pct',
+        label: 'Deviasi pemakaian',
+        help: 'Pemakaian per jam di luar standar model lebih dari ini ditandai.',
+        unit: '%',
+        min: 1,
+        max: 50,
+      },
+      {
+        group: 'fuel',
+        key: 'refuel_reconciliation_pct',
+        label: 'Selisih isi BBM',
+        help: 'Catatan fuelman beda dari flow meter lebih dari ini jadi alert.',
+        unit: '%',
+        min: 1,
+        max: 30,
+      },
+    ],
+  },
+  {
+    title: 'Offline',
+    description: 'Unit dianggap offline kalau tidak kirim data selama ini.',
+    fields: [
+      {
+        group: 'offline',
+        key: 'timeout_s',
+        label: 'Batas tanpa data',
+        help: 'Data yang tertahan di perangkat tetap masuk saat sinyal pulih.',
+        unit: 'detik',
+        min: 15,
+        max: 600,
+      },
+    ],
+  },
+]
+
+const TARGET_LABEL: Record<string, { label: string; unit: string }> = {
+  OB: { label: 'Overburden', unit: 'BCM' },
+  COAL: { label: 'Batubara', unit: 'ton' },
+}
+
+type Form = { rules: Record<string, Record<string, string>>; targets: Record<string, string> }
+
+function toForm(s: { rules: Rules; targets: Record<string, number> }): Form {
+  const rules: Form['rules'] = {}
+  for (const [g, o] of Object.entries(s.rules)) {
+    rules[g] = Object.fromEntries(Object.entries(o).map(([k, v]) => [k, String(v)]))
+  }
+  return { rules, targets: Object.fromEntries(Object.entries(s.targets).map(([k, v]) => [k, String(v)])) }
+}
+
+function num(v: string | undefined) {
+  return v === undefined || v.trim() === '' ? Number.NaN : Number(v.replace(',', '.'))
+}
+
+export function SettingsView() {
+  const qc = useQueryClient()
+  const q = useQuery({ queryKey: ['settings'], queryFn: () => api<Settings>('/api/settings') })
+  const [form, setForm] = useState<Form | null>(null)
+
+  useEffect(() => {
+    if (q.data) setForm(toForm(q.data.effective))
+  }, [q.data])
+
+  const errors: Record<string, string> = {}
+  if (form) {
+    for (const s of SECTIONS)
+      for (const f of s.fields) {
+        const v = num(form.rules[f.group]?.[f.key])
+        if (Number.isNaN(v) || v < f.min || v > f.max)
+          errors[`${f.group}.${f.key}`] = `${f.min} sampai ${f.max}`
+      }
+    for (const [k, v] of Object.entries(form.targets)) {
+      const n = num(v)
+      if (Number.isNaN(n) || n < 0 || n > 1_000_000) errors[`targets.${k}`] = 'Isi angka 0 sampai 1.000.000'
+    }
+  }
+
+  const save = useMutation({
+    mutationFn: (f: Form) =>
+      api<Settings>('/api/settings', {
+        method: 'PUT',
+        json: {
+          rules: Object.fromEntries(
+            Object.entries(f.rules).map(([g, o]) => [
+              g,
+              Object.fromEntries(Object.entries(o).map(([k, v]) => [k, num(v)])),
+            ]),
+          ),
+          targets: Object.fromEntries(Object.entries(f.targets).map(([k, v]) => [k, num(v)])),
+        },
+      }),
+    onSuccess: (d) => {
+      qc.setQueryData(['settings'], d)
+      toast.success('Pengaturan disimpan, langsung dipakai worker')
+    },
+    onError: (e) => toast.error(e instanceof ApiError ? e.message : 'Gagal menyimpan pengaturan'),
+  })
+
+  const d = q.data
+  const dirty = !!(form && d && JSON.stringify(form) !== JSON.stringify(toForm(d.effective)))
+  const isDefault = !!(form && d && JSON.stringify(form) === JSON.stringify(toForm(d.defaults)))
+
+  return (
+    <PageBody className="max-w-4xl">
+      <PageHeader
+        title="Pengaturan"
+        description="Aturan site untuk overspeed, idle, BBM, offline, dan target produksi. Perubahan langsung dipakai worker tanpa restart."
+        actions={
+          d && form ? (
+            <>
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={isDefault}
+                onClick={() => setForm(toForm(d.defaults))}
+              >
+                <RotateCcw />
+                Kembalikan default
+              </Button>
+              <Button
+                size="sm"
+                disabled={!dirty || Object.keys(errors).length > 0 || save.isPending}
+                onClick={() => save.mutate(form)}
+              >
+                {save.isPending ? 'Menyimpan' : 'Simpan'}
+              </Button>
+            </>
+          ) : null
+        }
+      />
+      {q.isPending ? (
+        <LoadingRows rows={8} />
+      ) : q.isError ? (
+        <ErrorState message={q.error.message} onRetry={() => q.refetch()} />
+      ) : form && d ? (
+        <div className="flex flex-col gap-4">
+          {SECTIONS.map((s) => (
+            <section
+              key={s.title}
+              className="rounded-control border border-line bg-surface-1"
+              aria-label={s.title}
+            >
+              <header className="border-b border-line-subtle px-5 py-3">
+                <h2 className="text-section font-semibold text-ink">{s.title}</h2>
+                <p className="text-dense text-ink-2">{s.description}</p>
+              </header>
+              <div className="divide-y divide-line-subtle">
+                {s.fields.map((f) => {
+                  const id = `${f.group}.${f.key}`
+                  const def = (d.defaults.rules[f.group] as Record<string, number>)[f.key] ?? 0
+                  const val = form.rules[f.group]?.[f.key] ?? ''
+                  return (
+                    <NumberRow
+                      key={id}
+                      id={id}
+                      label={f.label}
+                      help={f.help}
+                      unit={f.unit}
+                      value={val}
+                      defaultText={`Default ${fmtNumber(def)} ${f.unit}`}
+                      changed={num(val) !== def}
+                      error={errors[id]}
+                      onChange={(v) =>
+                        setForm({
+                          ...form,
+                          rules: { ...form.rules, [f.group]: { ...form.rules[f.group], [f.key]: v } },
+                        })
+                      }
+                    />
+                  )
+                })}
+              </div>
+            </section>
+          ))}
+          <section className="rounded-control border border-line bg-surface-1" aria-label="Target produksi">
+            <header className="border-b border-line-subtle px-5 py-3">
+              <h2 className="text-section font-semibold text-ink">Target produksi per shift</h2>
+              <p className="text-dense text-ink-2">
+                Berlaku untuk shift berjalan dan shift berikutnya. Target shift yang sudah lewat tidak diubah.
+              </p>
+            </header>
+            <div className="divide-y divide-line-subtle">
+              {Object.keys(d.defaults.targets).map((k) => {
+                const meta = TARGET_LABEL[k] ?? { label: k, unit: '' }
+                const def = d.defaults.targets[k] ?? 0
+                const val = form.targets[k] ?? ''
+                return (
+                  <NumberRow
+                    key={k}
+                    id={`targets.${k}`}
+                    label={meta.label}
+                    help={`Target per shift dalam ${meta.unit}.`}
+                    unit={meta.unit}
+                    value={val}
+                    defaultText={`Default ${fmtNumber(def)} ${meta.unit}`}
+                    changed={num(val) !== def}
+                    error={errors[`targets.${k}`]}
+                    wide
+                    onChange={(v) => setForm({ ...form, targets: { ...form.targets, [k]: v } })}
+                  />
+                )
+              })}
+            </div>
+          </section>
+          {d.updatedAt ? (
+            <p className="text-label text-ink-3">
+              Terakhir diubah {fmtDateTime(d.updatedAt)}
+              {d.updatedBy ? ` oleh ${d.updatedBy}` : ''}
+            </p>
+          ) : (
+            <p className="text-label text-ink-3">Semua nilai masih default dari konfigurasi site.</p>
+          )}
+        </div>
+      ) : null}
+    </PageBody>
+  )
+}
+
+function NumberRow(p: {
+  id: string
+  label: string
+  help: string
+  unit: string
+  value: string
+  defaultText: string
+  changed: boolean
+  error?: string
+  wide?: boolean
+  onChange: (v: string) => void
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-4 px-5 py-3">
+      <div className="min-w-0 flex-1">
+        <label htmlFor={p.id} className="text-ui font-medium text-ink">
+          {p.label}
+        </label>
+        <p className="text-dense text-ink-2">{p.help}</p>
+      </div>
+      <div className="flex flex-col items-end gap-1">
+        <div className="flex items-center gap-2">
+          <Input
+            id={p.id}
+            inputMode="decimal"
+            value={p.value}
+            aria-invalid={!!p.error}
+            aria-describedby={`${p.id}-hint`}
+            onChange={(e) => p.onChange(e.target.value.replace(/[^\d.,]/g, ''))}
+            className={cn('text-right tabular-nums', p.wide ? 'w-32' : 'w-20')}
+          />
+          <span className="w-14 text-dense text-ink-2">{p.unit}</span>
+        </div>
+        <span id={`${p.id}-hint`} className={cn('text-label', p.error ? 'text-st-breakdown' : 'text-ink-3')}>
+          {p.error ?? (p.changed ? `Diubah, ${p.defaultText.toLowerCase()}` : p.defaultText)}
+        </span>
+      </div>
+    </div>
+  )
+}

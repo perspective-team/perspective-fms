@@ -8,6 +8,7 @@ import {
   sumStatusSeconds,
 } from '@fms/domain'
 import { loadSiteConfig } from '@fms/shared/config'
+import { effectiveConfig } from '../settings/settings.service'
 import type { Period } from './period'
 import * as repo from './reports.repository'
 
@@ -147,7 +148,7 @@ export async function unitCycles(unitId: string, p: Period) {
 }
 
 export async function fuel(p: Period) {
-  const cfg = loadSiteConfig()
+  const cfg = await effectiveConfig()
   const [units, fleets, refuels] = await Promise.all([
     repo.fuelByUnit(p.from, p.to),
     repo.fuelByFleet(p.from, p.to),

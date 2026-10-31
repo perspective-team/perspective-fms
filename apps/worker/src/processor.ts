@@ -32,7 +32,7 @@ import type {
 } from '@fms/shared'
 import { CHANNELS } from '@fms/shared'
 import type { Redis } from '@fms/shared/redis'
-import { type Ctx, reloadGeofences } from './context'
+import { type Ctx, reloadGeofences, reloadRules } from './context'
 import type { DbWriter } from './writer'
 
 type LiveUnit = {
@@ -652,6 +652,9 @@ export class Processor {
         return
       case 'geofence_changed':
         await reloadGeofences(this.sql, this.ctx)
+        return
+      case 'rules_changed':
+        await reloadRules(this.sql, this.ctx)
         return
       default:
         return
