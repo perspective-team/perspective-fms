@@ -124,10 +124,14 @@
   caret-color: transparent !important;
 }
 [data-capture],
-[data-capture] * {
+[data-capture] *,
+[data-tour],
+[data-tour] * {
   cursor: none !important;
 }
 [data-capture] [data-capture-hide],
+[data-tour] [data-capture-hide],
+[data-tour] nextjs-portal,
 [data-capture] [data-slot="tooltip-content"],
 [data-capture] nextjs-portal {
   display: none !important;

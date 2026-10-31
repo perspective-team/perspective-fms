@@ -95,9 +95,14 @@ make dev         # web + worker + simulator di laptop (hot reload)
 make seed        # master data + peta + histori 30 hari
 make reset       # DB dikosongkan, migrate, seed ulang
 make demo        # semua di Docker (mode pitching) + tampilkan alamat tablet
+make demo-down   # matikan mode pitching
+make lan-ip      # alamat tablet di WiFi yang sama
+make sim-check   # 1 shift simulasi di memori vs kalibrasi
 make capture     # screenshot otomatis
 make check       # typecheck + lint + test
 make psql        # masuk DB
+pnpm e2e         # smoke test Playwright (app harus jalan)
+pnpm docs:pdf    # render docs/internal/*.html jadi PDF
 ```
 
-Script root `package.json` yang wajib ada (dipanggil Makefile): `dev`, `build`, `seed`, `check`, `typecheck`, `lint`, `test`, `capture`.
+Script root `package.json` yang wajib ada (dipanggil Makefile): `dev`, `build`, `seed`, `check`, `typecheck`, `lint`, `test`, `capture`. Tambahan: `e2e`, `sim:check`, `docs:pdf`.

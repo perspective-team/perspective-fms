@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Perspective FMS: ringkasan untuk tim</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..700&display=swap" rel="stylesheet">
+<style>
+  /* Sumber PDF tim internal. Buat ulang: pnpm docs:pdf */
+  @page { size: A4; margin: 18mm 18mm 16mm; }
+  :root { --ink: #1d1f1c; --ink-2: #4d544d; --ink-3: #6b726a; --line: #cdd3cb; --soft: #f3f4f1; --accent: #f2b705; --accent-text: #8a6400; }
+  * { box-sizing: border-box; }
+  body { font-family: Archivo, system-ui, sans-serif; color: var(--ink); font-size: 10pt; line-height: 1.5; margin: 0; }
+  header { display: flex; align-items: center; gap: 10px; padding-bottom: 10px; border-bottom: 2px solid var(--ink); margin-bottom: 18px; }
+  header svg { width: 26px; height: 26px; color: var(--ink); }
+  header .name { font-weight: 650; font-size: 14pt; font-stretch: 112%; }
+  header .meta { margin-left: auto; text-align: right; color: var(--ink-3); font-size: 8.5pt; line-height: 1.35; }
+  h1 { font-size: 20pt; font-stretch: 92%; font-weight: 650; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .lead { color: var(--ink-2); font-size: 11pt; margin: 0 0 12px; max-width: 150mm; }
+  h2 { font-size: 11.5pt; font-weight: 650; margin: 15px 0 7px; display: flex; align-items: center; gap: 8px; }
+  h2 .n { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 4px; background: var(--accent); font-size: 9pt; }
+  p { margin: 0 0 8px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .card { border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; }
+  .card b { display: block; margin-bottom: 2px; }
+  .card span { color: var(--ink-2); font-size: 9pt; }
+  ul { margin: 0; padding-left: 16px; }
+  li { margin-bottom: 3px; }
+  li::marker { color: var(--ink-3); }
+  table { width: 100%; border-collapse: collapse; font-size: 9pt; }
+  th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--ink-3); font-weight: 500; font-size: 8.5pt; }
+  code, .cmd { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 8.6pt; }
+  .cmd { display: block; background: var(--soft); border-radius: 6px; padding: 8px 10px; white-space: pre; margin: 4px 0 8px; }
+  .flow { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 9pt; margin: 4px 0 6px; }
+  .flow span { border: 1px solid var(--line); border-radius: 4px; padding: 3px 8px; background: var(--soft); }
+  .flow i { color: var(--ink-3); font-style: normal; }
+  .note { color: var(--ink-3); font-size: 8.5pt; }
+  .page { break-after: page; }
+  .step { display: grid; grid-template-columns: 22px 1fr; gap: 6px; margin-bottom: 6px; }
+  .step .k { font-weight: 650; color: var(--accent-text); }
+</style>
+</head>
+<body>
+
+<section class="page">
+  <header>
+    <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M7 17.5h50" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" fill="none"/><path fill="currentColor" fill-rule="evenodd" d="M29.6 21.5 11 57h42L34.4 21.5zM31.55 25.5h0.9l0.25 4.2h-1.4zM31.25 33.2h1.5l0.35 6.6h-2.2zM30.85 44h2.3l0.55 9.6h-3.4z"/></svg>
+    <span class="name">Perspective FMS</span>
+    <span class="meta">Internal tim<br>Versi demo, Oktober 2026</span>
+  </header>
+
+  <h1>Tentang aplikasi</h1>
+  <p class="lead">Fleet Management System untuk tambang batubara. Dibuat sebagai demo pitching (target Januari 2027) dan portofolio. Tampil dan bekerja seperti produk asli; bedanya cuma sumber data: sekarang dari simulator, nanti dari alat di unit.</p>
+
+  <h2><span class="n">1</span>Tiga bagian yang saling terhubung real-time</h2>
+  <div class="grid3">
+    <div class="card"><b>Control Room</b><span>Web untuk dispatcher, safety, maintenance, dan manajer. Dibuka di laptop atau TV.</span></div>
+    <div class="card"><b>Tablet Operator</b><span>Layar di kabin unit (<code>/tablet</code>): speed, rute, status, lapor breakdown, chat, perintah.</span></div>
+    <div class="card"><b>Simulator</b><span>38 unit bergerak di site fiktif "Site Bukit Arang", Kaltim: 5 fleet, 3 pit, 2 disposal.</span></div>
+  </div>
+
+  <h2><span class="n">2</span>Fitur utama</h2>
+  <table>
+    <tr><th style="width:24%">Area</th><th>Isi</th></tr>
+    <tr><td><b>Monitoring</b></td><td>Peta Live (unit bergerak, geofence, KM jalan), Ringkasan KPI, Alert Center, Kamera, Playback jejak unit.</td></tr>
+    <tr><td><b>Controlling</b></td><td>Papan Dispatch (drag truk antar fleet, saran otomatis dari match factor), perintah ke tablet, chat dan broadcast, papan Breakdown dengan penugasan mekanik.</td></tr>
+    <tr><td><b>Reporting</b></td><td>Produksi dan ritase, BBM (flow meter + rekonsiliasi isi ulang), Safety (overspeed, titik rawan), statistik breakdown (MTTR, MTBF, PA), laporan cetak dan Excel. Histori 30 hari sudah terisi.</td></tr>
+    <tr><td><b>Demo</b></td><td>Demo Panel (<code>Ctrl+Shift+D</code>): 9 skenario siap pakai, kecepatan simulasi, cuaca, reset. Tur otomatis <code>/live?tour=1</code> untuk rekam video.</td></tr>
+  </table>
+
+  <h2><span class="n">3</span>Skenario demo</h2>
+  <div class="grid2">
+    <ul>
+      <li>SCN-01 ban pecah DT-204 di KM 5,0</li>
+      <li>SCN-02 overspeed 52 km/jam di batas 40</li>
+      <li>SCN-03 selisih BBM DT-106 18,7%</li>
+      <li>SCN-04 hujan, semua unit standby</li>
+      <li>SCN-05 antri panjang, saran pindah 2 truk</li>
+    </ul>
+    <ul>
+      <li>SCN-06 aktifkan EX-05 + 2 truk</li>
+      <li>SCN-07 LV-01 masuk zona rawan longsor</li>
+      <li>SCN-08 sinyal hilang 90 detik</li>
+      <li>SCN-09 jadwal peledakan Pit Utara</li>
+    </ul>
+  </div>
+
+  <h2><span class="n">4</span>Cara kerjanya</h2>
+  <div class="flow"><span>Simulator</span><i>data mentah GPS, speed, BBM</i><span>Redis</span><i>diolah</i><span>Worker</span><i>ritase, status, alert, KPI</i><span>PostgreSQL + Redis</span><i>live (SSE)</i><span>Web &amp; Tablet</span></div>
+  <p class="note">Simulator hanya mengirim data mentah, persis seperti alat asli. Semua hitungan dilakukan worker, jadi saat alat asli dipasang, cukup ganti sumber datanya.</p>
+  <p class="note"><b>Stack:</b> Node 24, TypeScript, Next.js 16, React 19, Tailwind 4, MapLibre, ECharts, PostgreSQL 16 + PostGIS, Redis 7, Docker. Monorepo pnpm: <code>apps/web</code>, <code>apps/worker</code>, <code>apps/simulator</code>, <code>packages/*</code>.</p>
+</section>
+
+<section>
+  <h1>Cara menjalankan</h1>
+  <p class="lead">Semua perintah dijalankan di Terminal MacBook, dari folder repo <code>perspective-fms</code>.</p>
+
+  <h2><span class="n">1</span>Yang perlu terpasang</h2>
+  <ul>
+    <li>Docker Desktop (atau OrbStack), dalam keadaan menyala</li>
+    <li>Node 24 LTS, lalu sekali saja: <code>corepack enable</code> (pnpm 12 ikut aktif)</li>
+  </ul>
+
+  <h2><span class="n">2</span>Pertama kali</h2>
+  <span class="cmd">pnpm install
+make up        # database + redis di Docker, migrasi otomatis (.env dibuat sendiri)
+make seed      # data master, peta, histori 30 hari (sekitar 30 detik)</span>
+
+  <h2><span class="n">3</span>Pilih mode</h2>
+  <div class="grid2">
+    <div class="card"><b>Mode develop</b><span>Untuk ngoding, ada hot reload.</span><span class="cmd" style="margin-top:6px">make dev</span></div>
+    <div class="card"><b>Mode pitching</b><span>Semua jalan di Docker, versi produksi.</span><span class="cmd" style="margin-top:6px">make demo
+make demo-down   # mematikan</span></div>
+  </div>
+  <p class="note">Jangan jalankan dua mode bersamaan (port 3000 bentrok). Saat start pertama, simulator mengejar jam shift dulu sekitar 2 sampai 3 menit sebelum angka live stabil.</p>
+
+  <h2><span class="n">4</span>Buka aplikasi</h2>
+  <table>
+    <tr><th style="width:28%">Apa</th><th>Alamat dan akun</th></tr>
+    <tr><td>Control Room</td><td><code>http://localhost:3000</code>, pilih "Masuk cepat" (dispatcher, safety, manager, maintenance). Password demo: <code>demo1234</code></td></tr>
+    <tr><td>Tablet</td><td><code>http://&lt;IP laptop&gt;:3000/tablet</code>. Tablet dan laptop harus satu WiFi. IP muncul di akhir <code>make demo</code> atau lewat <code>make lan-ip</code>. Pilih unit, operator, PIN <code>1234</code>.</td></tr>
+    <tr><td>Demo Panel</td><td>Tekan <code>Ctrl+Shift+D</code> di Control Room. Pakai "Reset" sebelum demo dimulai.</td></tr>
+  </table>
+
+  <h2><span class="n">5</span>Perintah lain</h2>
+  <table>
+    <tr><td style="width:28%"><code>make check</code></td><td>Typecheck, lint, unit test</td></tr>
+    <tr><td><code>pnpm e2e</code></td><td>Tes alur utama di browser (app harus jalan)</td></tr>
+    <tr><td><code>make capture</code></td><td>14 screenshot otomatis ke <code>output/screenshots/</code></td></tr>
+    <tr><td><code>make reset</code></td><td>Hapus database lalu isi ulang dari nol. <code>make logs</code> untuk lihat log mode pitching</td></tr>
+  </table>
+
+  <h2><span class="n">6</span>Kalau ada masalah</h2>
+  <ul>
+    <li>Halaman error atau angka kosong: pastikan <code>make seed</code> sudah jalan, lalu buka <code>/api/health</code> (harus <code>ok</code>).</li>
+    <li>Halaman reload terus di mode develop: matikan <code>make dev</code>, hapus <code>apps/web/.next</code>, jalankan lagi.</li>
+    <li>Tablet tidak bisa buka alamat: cek satu WiFi dan firewall Mac mengizinkan koneksi masuk.</li>
+  </ul>
+  <p class="note" style="margin-top:10px">Detail lengkap: <code>docs/</code> (fitur, arsitektur, naskah demo) dan <code>PROGRESS.md</code> (posisi terakhir pengerjaan).</p>
+</section>
+</body>
+</html>

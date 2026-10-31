@@ -13,7 +13,8 @@
       "!**/tools",
       "!**/public/map",
       "!**/.next",
-      "!**/next-env.d.ts"
+      "!**/next-env.d.ts",
+      "!.claude"
     ]
   },
   "formatter": {

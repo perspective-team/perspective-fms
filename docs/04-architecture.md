@@ -37,7 +37,9 @@ perspective-fms/
   data/site/      Peta site (GeoJSON, basemap WebP, rute)
   data/master/    Master data (JSON)
   assets/brand/   Logo
-  tools/          Generator data (Python) + capture screenshot (Playwright)
+  tools/          Generator data (Python)
+  scripts/        capture screenshot, bundle worker/simulator (esbuild), render PDF docs
+  e2e/            Smoke test Playwright (playwright.config.ts di root)
   docs/           Spesifikasi
 ```
 
@@ -152,7 +154,7 @@ Stream    GET  /api/stream                      (SSE control room, difilter per 
           GET  /api/tablet/stream               (SSE tablet, unit dari session)
 Site      GET  /api/site/meta | /api/site/layers/:name | /api/site/geofences | /api/site/roads | /api/site/routes
           POST /api/site/geofences | PATCH /api/site/geofences/:id | POST /api/site/routes/compute
-Unit      GET  /api/units | /api/units/:id | /api/units/:id/track?from&to | /api/units/:id/cycles
+Unit      GET  /api/units | /api/units/:id | /api/units/:id/track?hours= (maks 24, mundur dari jam site) | /api/units/:id/cycles
 Dispatch  GET  /api/fleets | POST /api/dispatch/assign | POST /api/dispatch/orders | GET /api/dispatch/orders
           GET  /api/dispatch/suggestions | POST /api/dispatch/suggestions/:id/approve | .../reject
           POST /api/fleets/:id/activate | POST /api/fleets/:id/deactivate
@@ -163,7 +165,8 @@ Produksi  GET  /api/production/summary | /api/production/hourly | /api/productio
 BBM       GET  /api/fuel/units | /api/fuel/units/:id/hourly | /api/fuel/refuels
 Safety    GET  /api/safety/overspeed | PATCH /api/safety/overspeed/:id | GET /api/safety/operators
 Laporan   GET  /api/reports/:type?from&to&format=json|xlsx
-Master    GET/PATCH /api/master/(units|operators|roads|delay-codes)
+Master    GET/PATCH /api/master/(units|operators|roads|delay-codes) | GET /api/master/(overview|quick-messages)
+          (geofence aktif/batas speed lewat PATCH /api/site/geofences/:id)
 Tablet    POST /api/tablet/pair | GET /api/tablet/roster | POST /api/tablet/login | POST /api/tablet/logout
           GET  /api/tablet/state | POST /api/tablet/(status|breakdown|p2h|messages) | POST /api/tablet/orders/:id/ack
 Demo      GET  /api/demo/scenarios | POST /api/demo/scenarios/:id/run | POST /api/demo/(speed|weather|reset)
@@ -205,8 +208,10 @@ Jaringan site tambang sering putus (blank spot di pit): device wajib buffer data
 
 - Dev: `make up` (db + redis + migrate di Docker), app jalan di laptop `make dev` (hot reload).
 - Demo/pitching: `make demo`, semua di Docker. Dockerfile dibuat di Fase 6:
-  - `apps/web/Dockerfile`: multi-stage `node:24-alpine`, `corepack enable`, build standalone, salin `data/` dan `assets/` ke image.
-  - `apps/worker/Dockerfile`, `apps/simulator/Dockerfile`: multi-stage, `pnpm deploy --filter @fms/worker --prod`, jalankan hasil build JS (bukan tsx).
+  - Semua Dockerfile di-build dari root repo (compose profile `app`), `.dockerignore` membuang `node_modules`, `.next`, `docs`, `.env`.
+  - `apps/web/Dockerfile`: multi-stage `node:24-alpine`, `corepack enable`, `next build` standalone (prebuild menyalin aset peta & brand ke `public/`), image berisi standalone + `.next/static` + `public/` + `data/`, `FMS_ROOT=/app`, healthcheck `/api/health`.
+  - `apps/worker/Dockerfile`, `apps/simulator/Dockerfile`: `pnpm --filter <app> build` menjalankan `scripts/bundle-app.mjs` (esbuild, satu `dist/main.js`, paket `@fms/*` ikut di-bundle, dependency pihak ketiga tetap external), lalu `pnpm deploy --prod --legacy` untuk dependency produksi. Jalan dengan `node dist/main.js` (bukan tsx). `esbuild` devDependency root.
+  - Postgres diberi `shm_size: 256mb` (default Docker 64 MB terlalu kecil untuk query paralel).
 - `data/` dibaca read-only oleh semua app (path dari env `SITE_CONFIG_PATH` dan path relatif root repo).
 
 ## 11. Anggaran performa
@@ -222,4 +227,5 @@ Jaringan site tambang sering putus (blank spot di pit): device wajib buffer data
 - `packages/domain`: unit test wajib untuk semua rumus (PA/MA/UA/EU, MF, saran dispatch, fuel ratio, deviasi BBM, tingkat overspeed, label lokasi, kalkulasi shift WITA) dan detektor (ritase, overspeed, idle) pakai urutan telemetri sintetis.
 - Worker: test integrasi kecil (urutan pesan mentah masuk, cek ritase/overspeed tercatat benar).
 - E2E (Playwright): login, Peta Live tampil dengan unit bergerak, jalankan SCN-01 lalu pop-up breakdown muncul, setujui saran dispatch SCN-05.
-- Capture: `pnpm capture` (lihat 08-demo-script).
+- E2E: `pnpm e2e` (`e2e/smoke.spec.ts`, 4 test). App harus sudah jalan (`make dev` atau `make demo`).
+- Capture: `pnpm capture` (lihat 08-demo-script). Dokumen PDF internal: `pnpm docs:pdf`.

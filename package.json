@@ -16,7 +16,9 @@
     "lint:fix": "biome check --write .",
     "test": "vitest run",
     "capture": "node scripts/capture.mjs",
-    "sim:check": "pnpm --filter @fms/simulator sim:check"
+    "sim:check": "pnpm --filter @fms/simulator sim:check",
+    "e2e": "playwright test",
+    "docs:pdf": "node scripts/docs-pdf.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.4",

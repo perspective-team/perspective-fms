@@ -45,7 +45,7 @@ Setelah demo: Demo Panel, Reset ke kondisi awal.
 
 ## 3. Daftar screenshot (buat company profile & portofolio)
 
-Ambil otomatis dengan `make capture` (Playwright, `SIM_START_TIME` tetap supaya angka konsisten). Simpan di `output/screenshots/`.
+Ambil otomatis dengan `make capture` (Playwright). Butuh app jalan (`make dev` atau `make demo`) dengan `DEMO_PANEL_ENABLED=true`. Simpan di `output/screenshots/`. Sebagian saja: `ONLY=01,05 make capture`. Angka konsisten: isi `SIM_START_TIME` di `.env`.
 
 | File                         | Viewport    | Tema   | Isi                                              |
 | ---------------------------- | ----------- | ------ | ------------------------------------------------ |

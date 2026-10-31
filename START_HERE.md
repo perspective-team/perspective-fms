@@ -88,7 +88,7 @@ make seed
 make lan-ip
 ```
 
-Buka alamat "Control room" di laptop, alamat "Tablet" di tablet (harus satu WiFi, paling aman hotspot HP sendiri). Naskah lengkap, daftar screenshot, dan storyboard video ada di `docs/08-demo-script.md`.
+Buka alamat "Control room" di laptop, alamat "Tablet" di tablet (harus satu WiFi, paling aman hotspot HP sendiri). Demo Panel: `Ctrl+Shift+D` (tekan Reset sebelum mulai). Tur otomatis buat rekam video: `/live?tour=1`. Screenshot otomatis: `make capture`. Matikan: `make demo-down`. Naskah lengkap, daftar screenshot, dan storyboard video ada di `docs/08-demo-script.md`.
 
 ## Yang bisa lu ganti sendiri
 
@@ -114,5 +114,8 @@ perspective-fms/
   infra/db/migrations/   skema database (SQL)
   assets/brand/          logo mark & ikon app
   tools/                 generator peta & master data (Python)
+  scripts/               capture screenshot, bundle Docker, render PDF docs
+  e2e/                   smoke test Playwright (pnpm e2e, config di playwright.config.ts)
+  docs/internal/         ringkasan untuk tim (HTML + PDF, pnpm docs:pdf)
   docker-compose.yml, Makefile, .env.example
 ```

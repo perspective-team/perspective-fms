@@ -1,0 +1,28 @@
+---
+name: restart-dev
+description: Restart dev stack Perspective FMS dengan bersih (web, worker, simulator) lalu cek sehat. Pakai kalau halaman reload terus, error "X is not a function" dari modul yang baru diubah, hydration mismatch, atau setelah ganti mode dari make demo ke make dev.
+disable-model-invocation: true
+---
+
+# Restart dev stack
+
+Gejala dev server Next basi: halaman reload terus, export baru "is not a function" padahal typecheck lulus, hydration mismatch. `touch` file tidak cukup; cache Turbopack harus dibuang.
+
+1. Matikan proses dev (jangan sentuh proses proyek lain):
+
+   ```bash
+   pkill -f "pnpm --parallel"; pkill -f "next dev"; pkill -f "tsx watch"
+   ```
+
+   Kalau mode pitching sedang jalan, matikan dulu: `make demo-down` (port 3000 bentrok).
+2. Buang cache Next: `rm -rf apps/web/.next`
+3. Pastikan DB & Redis hidup: `make up`
+4. Jalankan lagi di background, log ke scratchpad:
+
+   ```bash
+   nohup pnpm dev > <scratchpad>/dev-all.log 2>&1 &
+   ```
+5. Tunggu `GET /login` 200, lalu cek `GET /api/health` = `{"status":"ok"}`.
+6. Simulator lanjut dari snapshot Redis (`lanjut dari snapshot` di log). Kalau Redis sempat kosong, ada warm-up sekitar 2 sampai 3 menit; angka live belum stabil sebelum itu.
+
+Catatan: simulator & worker juga reload sendiri saat file `apps/simulator` atau `apps/worker` diubah (tsx watch). Untuk cek skenario setelah ubah simulator, tunggu baris `simulasi live berjalan` baru di log.

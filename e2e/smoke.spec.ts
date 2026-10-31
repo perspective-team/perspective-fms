@@ -1,0 +1,63 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { expect, type Page, test } from '@playwright/test'
+
+// Alur utama demo (docs/04-architecture.md bagian 12): login, Peta Live bergerak, SCN-01 breakdown, SCN-05 saran dispatch.
+const { password_demo: PASSWORD } = JSON.parse(
+  readFileSync(resolve(import.meta.dirname, '../data/master/users.json'), 'utf8'),
+) as { password_demo: string }
+
+async function login(page: Page) {
+  await page.goto('/login')
+  await page.getByLabel('Username').fill('dispatcher')
+  await page.getByLabel('Password').fill(PASSWORD)
+  await page.getByRole('button', { name: 'Masuk', exact: true }).click()
+  await expect(page).toHaveURL(/\/live/)
+}
+
+test.beforeAll(async ({ request }) => {
+  await request.post('/api/auth/login', { data: { username: 'dispatcher', password: PASSWORD } })
+  await request.post('/api/demo/speed', { data: { paused: false, speed: 1 } })
+  await request.post('/api/demo/reset')
+})
+
+test.afterAll(async ({ request }) => {
+  await request.post('/api/demo/reset')
+})
+
+test('login dengan password salah ditolak', async ({ page }) => {
+  await page.goto('/login')
+  await page.getByLabel('Username').fill('dispatcher')
+  await page.getByLabel('Password').fill('salah-banget')
+  await page.getByRole('button', { name: 'Masuk', exact: true }).click()
+  await expect(page.getByRole('alert').filter({ hasText: /salah/i })).toBeVisible()
+  await expect(page).toHaveURL(/\/login/)
+})
+
+test('peta live tampil dan unit bergerak', async ({ page }) => {
+  await login(page)
+  await expect(page.locator('canvas.maplibregl-canvas')).toBeVisible()
+  const fleet = page.getByRole('region', { name: 'Armada' })
+  await expect(fleet.getByRole('button', { name: /DT-101/ })).toBeVisible()
+  // speed di daftar armada berubah = data live mengalir lewat SSE
+  const speeds = async () => (await fleet.getByText(/km\/jam/).allTextContents()).join('|')
+  const first = await speeds()
+  await expect.poll(speeds, { timeout: 30_000 }).not.toBe(first)
+})
+
+test('SCN-01 memunculkan alert breakdown DT-204', async ({ page }) => {
+  await login(page)
+  await page.request.post('/api/demo/scenarios/SCN-01/run')
+  await expect(page.getByText(/DT-204 breakdown/).first()).toBeVisible({ timeout: 120_000 })
+  await expect(page.getByText(/KM 5,0/).first()).toBeVisible()
+})
+
+test('SCN-05 saran dispatch bisa disetujui', async ({ page }) => {
+  await login(page)
+  await page.request.post('/api/demo/scenarios/SCN-05/run')
+  await page.goto('/dispatch')
+  const approve = page.getByRole('button', { name: 'Setujui saran' }).first()
+  await expect(approve).toBeVisible({ timeout: 120_000 })
+  await approve.click()
+  await expect(approve).toBeHidden({ timeout: 30_000 })
+})

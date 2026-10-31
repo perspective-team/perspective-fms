@@ -68,7 +68,9 @@ demo-down: ## Matiin mode pitching
 	$(COMPOSE) --profile app down
 
 lan-ip: ## Tampilkan alamat yang dibuka di laptop & tablet (harus satu WiFi)
-	@IP=$$(ipconfig getifaddr en0 2>/dev/null || hostname -I 2>/dev/null | awk '{print $$1}'); \
+	@IF=$$(route -n get default 2>/dev/null | awk '/interface:/{print $$2}'); \
+	IP=$$( (test -n "$$IF" && ipconfig getifaddr $$IF) 2>/dev/null || ipconfig getifaddr en0 2>/dev/null || hostname -I 2>/dev/null | awk '{print $$1}'); \
+	test -n "$$IP" || IP="<IP laptop, cek di System Settings > Network>"; \
 	echo ""; \
 	echo "  Control room : http://localhost:$(WEB_PORT)"; \
 	echo "  Tablet       : http://$$IP:$(WEB_PORT)/tablet"; \

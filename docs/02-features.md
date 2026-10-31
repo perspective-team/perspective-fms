@@ -213,7 +213,8 @@ Target layar: tablet 10 inci landscape (1280 x 800). Harus bisa dipakai pakai sa
 
 ### C3. Mode capture [S]
 
-- `?capture=1`: jam simulasi dibekukan di `SIM_START_TIME`, seed acak tetap, elemen interaktif yang mengganggu (tooltip hover) dimatikan, supaya screenshot konsisten.
+- `?capture=1`: animasi & transisi dimatikan, kursor, tooltip hover, Demo Panel, dan overlay dev disembunyikan, supaya screenshot konsisten. Berlaku per tab sampai `?capture=0`.
+- Angka konsisten: isi `SIM_START_TIME` di `.env`. `make capture` juga menjeda simulasi saat memotret halaman laporan.
 
 ---
 

@@ -1,0 +1,156 @@
+'use client'
+
+import type { Map as MlMap } from 'maplibre-gl'
+import { useRouter } from 'next/navigation'
+import { useEffect, useState } from 'react'
+import { toast } from 'sonner'
+import { PerspectiveMark } from '@/components/brand/logo'
+import { api } from '@/lib/api'
+import { displayPos, useLive } from '@/lib/live/store'
+
+/**
+ * Tur otomatis (`/live?tour=1`, fitur C2) untuk rekam video sekitar 85 detik.
+ * Urutan: overview site, terbang ke Pit Utara, ikuti DT-204 sampai ban pecah di KM 5 (SCN-01),
+ * buka Alert Center, setujui saran dispatch (SCN-05), tampilkan Ringkasan, tutup dengan logo.
+ * Skenario dijalankan lewat API demo (jalur asli). Status tur disimpan per tab supaya lanjut saat pindah halaman.
+ */
+const KEY = 'fms.tour'
+
+type TourState = { startedAt: number; next: number }
+type Ctx = { router: ReturnType<typeof useRouter>; map: () => MlMap | undefined }
+/** `run` mengembalikan false kalau prasyarat belum siap (misal peta belum ada): dicoba lagi tick berikutnya. */
+type Step = { at: number; run: (c: Ctx) => boolean | undefined | Promise<boolean | undefined> }
+
+const post = (path: string, json?: unknown) => api(path, { method: 'POST', json }).catch(() => undefined)
+
+function fly(c: Ctx, id: string, zoom: number, duration: number) {
+  const m = c.map()
+  const p = displayPos(id)
+  if (!m || !p) return false
+  m.flyTo({ center: [p.lon, p.lat], zoom, duration, essential: true })
+  return true
+}
+
+const STEPS: Step[] = [
+  {
+    at: 0,
+    run: async (c) => {
+      if (!c.map()) return false
+      useLive.getState().select(null)
+      await post('/api/demo/speed', { paused: false, speed: 1 })
+      await post('/api/demo/reset')
+      return true
+    },
+  },
+  { at: 2_000, run: () => void post('/api/demo/scenarios/SCN-01/run') },
+  { at: 4_000, run: (c) => fly(c, 'EX-02', 15.4, 4000) },
+  {
+    at: 11_000,
+    run: (c) => {
+      if (!fly(c, 'DT-204', 16.2, 2500)) return false
+      setTimeout(() => useLive.getState().select('DT-204', true), 2600)
+      return true
+    },
+  },
+  { at: 46_000, run: () => void useLive.getState().setFollow(false) },
+  { at: 50_000, run: (c) => void c.router.push('/alerts') },
+  { at: 56_000, run: () => void post('/api/demo/scenarios/SCN-05/run') },
+  { at: 57_000, run: (c) => void c.router.push('/dispatch') },
+  {
+    at: 63_000,
+    run: () => {
+      const btn = [...document.querySelectorAll('button')].find((b) =>
+        b.textContent?.includes('Setujui saran'),
+      )
+      if (!btn) return false
+      btn.click()
+      return true
+    },
+  },
+  { at: 70_000, run: (c) => void c.router.push('/overview') },
+  {
+    at: 79_000,
+    run: () => {
+      toast.dismiss()
+      window.dispatchEvent(new Event('fms:tour-outro'))
+      return true
+    },
+  },
+  {
+    at: 86_000,
+    run: () => {
+      sessionStorage.removeItem(KEY)
+      delete document.documentElement.dataset.tour
+      window.dispatchEvent(new Event('fms:tour-end'))
+      return true
+    },
+  },
+]
+
+function read(): TourState | null {
+  try {
+    const raw = sessionStorage.getItem(KEY)
+    return raw ? (JSON.parse(raw) as TourState) : null
+  } catch {
+    return null
+  }
+}
+
+export function TourRunner() {
+  const router = useRouter()
+  const [outro, setOutro] = useState(false)
+
+  useEffect(() => {
+    const flag = new URLSearchParams(window.location.search).get('tour')
+    if (flag === '1' && window.location.pathname === '/live') {
+      sessionStorage.setItem(KEY, JSON.stringify({ startedAt: Date.now(), next: 0 } satisfies TourState))
+    } else if (flag === '0') sessionStorage.removeItem(KEY)
+    if (!read()) return
+    document.documentElement.dataset.tour = '1'
+
+    const ctx: Ctx = { router, map: () => (window as unknown as { __fmsMap?: MlMap }).__fmsMap }
+    let busy = false
+    const tick = async () => {
+      const s = read()
+      if (!s || busy) return
+      const step = STEPS[s.next]
+      if (!step) return
+      // tur dimulai saat langkah pertama berhasil (peta siap), bukan saat halaman dibuka
+      const elapsed = Date.now() - s.startedAt
+      if (elapsed < step.at) return
+      busy = true
+      try {
+        const ok = (await step.run(ctx)) !== false
+        // prasyarat tidak siap lebih dari 6 detik: lewati langkah supaya tur tidak macet
+        if (ok || elapsed > step.at + 6_000) {
+          const startedAt = s.next === 0 ? Date.now() : s.startedAt
+          if (read()) sessionStorage.setItem(KEY, JSON.stringify({ startedAt, next: s.next + 1 }))
+        }
+      } finally {
+        busy = false
+      }
+    }
+    const t = setInterval(() => void tick(), 200)
+    const onOutro = () => setOutro(true)
+    const onEnd = () => setOutro(false)
+    window.addEventListener('fms:tour-outro', onOutro)
+    window.addEventListener('fms:tour-end', onEnd)
+    // halaman dibuka ulang di tengah outro
+    const s = read()
+    if (s && s.next > STEPS.length - 2) setOutro(true)
+    return () => {
+      clearInterval(t)
+      window.removeEventListener('fms:tour-outro', onOutro)
+      window.removeEventListener('fms:tour-end', onEnd)
+    }
+  }, [router])
+
+  if (!outro) return null
+  return (
+    <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center gap-5 bg-bg animate-in fade-in duration-700">
+      <PerspectiveMark className="size-16 text-accent-text" />
+      <p className="stretch-wide text-kpi font-semibold text-ink">Perspective</p>
+      <p className="text-section text-ink-2">Monitoring, controlling, reporting dalam satu layar.</p>
+    </div>
+  )
+}

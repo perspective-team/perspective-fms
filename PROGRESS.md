@@ -2,8 +2,8 @@
 
 File serah terima antar sesi Claude Code. **Baca ini pertama, update ini terakhir.**
 
-- Fase aktif: **Fase 5**
-- Terakhir diupdate: 31 Okt 2026, Fase 4 (bagian wajib) selesai
+- Fase aktif: **Fase 6**
+- Terakhir diupdate: 31 Okt 2026, Fase 5 selesai, Fase 6 berjalan
 
 Prioritas fitur ada di `docs/02-features.md` ([W] wajib, [S] sebaiknya, [B] bonus). Satu sesi idealnya menyelesaikan satu fase atau sebagian besar fase. Jangan pindah fase sebelum kriteria selesai fase sekarang tercentang, kecuali Abel minta.
 
@@ -51,24 +51,24 @@ Prioritas fitur ada di `docs/02-features.md` ([W] wajib, [S] sebaiknya, [B] bonu
 - [x] Seed histori 30 hari (statistik, lihat 05-data-model bagian 4).
 - [x] Ringkasan (A3), Produksi & Ritase (A8), BBM (A9), Safety (A10), statistik Breakdown (A11).
 - [x] Laporan + export Excel + halaman cetak/PDF (A14).
-- [ ] Playback (A12) [S], Master Data (A15) [S].
+- [x] Playback (A12) [S], Master Data (A15) [S].
 - **Selesai kalau**: semua halaman laporan terisi angka masuk akal, angka Ringkasan = Laporan untuk periode sama, Excel rapi dibuka.
 
 ## Fase 5: Demo Panel, kamera, polish
 
-- [ ] Demo Panel (C1): semua skenario SCN-01 sampai SCN-09, kecepatan sim, cuaca, reset ke kondisi awal.
-- [ ] Kamera (A13) dengan placeholder rapi + dukungan video lokal.
-- [ ] Polish visual menyeluruh: cek tiap halaman vs 06-design-system (spasi, tipografi, state kosong/error, kontras, fokus keyboard, reduced motion). Hapus sisa gaya default.
-- [ ] Performa: profil peta & SSE, perbaiki kalau di bawah anggaran (04-architecture bagian 11).
+- [x] Demo Panel (C1): semua skenario SCN-01 sampai SCN-09, kecepatan sim, cuaca, reset ke kondisi awal.
+- [x] Kamera (A13) dengan placeholder rapi + dukungan video lokal.
+- [x] Polish visual menyeluruh: cek tiap halaman vs 06-design-system (spasi, tipografi, state kosong/error, kontras, fokus keyboard, reduced motion). Hapus sisa gaya default.
+- [ ] Performa: profil peta & SSE, perbaiki kalau di bawah anggaran (04-architecture bagian 11). Sebagian: API laporan 30 hari masih 0,4 sampai 0,7 detik (anggaran 0,3).
 - **Selesai kalau**: alur demo di `docs/08-demo-script.md` bisa dijalankan 2x berturut-turut (dengan reset) tanpa error.
 
 ## Fase 6: Docker demo & capture
 
-- [ ] Dockerfile `apps/web`, `apps/worker`, `apps/simulator` (lihat 04-architecture bagian 10). `make demo` jalan dari nol.
+- [x] Dockerfile `apps/web`, `apps/worker`, `apps/simulator` (lihat 04-architecture bagian 10). `make demo` jalan dari nol.
 - [ ] Akses tablet via LAN (`make lan-ip`), web bind `0.0.0.0`.
-- [ ] Tur otomatis `?tour=1` (C2) dan mode capture `?capture=1` (C3).
-- [ ] `make capture`: semua screenshot di `docs/08-demo-script.md` bagian 3 tersimpan di `output/screenshots/`.
-- [ ] Smoke test E2E Playwright.
+- [x] Tur otomatis `?tour=1` (C2) dan mode capture `?capture=1` (C3).
+- [x] `make capture`: semua screenshot di `docs/08-demo-script.md` bagian 3 tersimpan di `output/screenshots/`.
+- [x] Smoke test E2E Playwright (`pnpm e2e`, 4 test).
 - **Selesai kalau**: dari repo bersih, `make demo` + `make seed` cukup buat pitching, screenshot lengkap.
 
 ---
@@ -86,6 +86,9 @@ Prioritas fitur ada di `docs/02-features.md` ([W] wajib, [S] sebaiknya, [B] bonu
 - Login dibatasi 8 percobaan per 5 menit per username+IP (Redis). Kalau Redis mati, login tetap jalan.
 - Menu "Rute & Geofence" ikut akses `dispatch` (tidak ada kunci sendiri di users.json).
 
+- Mode capture (C3) tidak membekukan jam lewat `SIM_START_TIME` (butuh restart simulator). `make capture` menjeda simulasi lewat Demo Panel saat memotret halaman laporan, lalu melanjutkan dan reset. Angka antar capture bisa beda tergantung jam saat dijalankan.
+- Worker & simulator di Docker: di-bundle esbuild jadi satu file JS (`scripts/bundle-app.mjs`), paket `@fms/*` ikut di-bundle, dependency pihak ketiga dipasang lewat `pnpm deploy --prod --legacy`. `esbuild` jadi devDependency root (sudah ada di tree lewat tsx).
+- SCN-07: LV-01 ditaruh 120 m di luar tepi lereng yang paling dekat jalan, lalu jalan lurus masuk 40 m (alert sekitar 30 detik). Rute lewat jalan butuh sampai 15 menit, terlalu lama buat demo.
 - Komoditas: batubara (profil `coal`). Mas Yosa belum konfirmasi. Ganti lewat `data/master/site.json > commodity_profile`.
 - Site, unit, operator, angka produksi: fiktif tapi dikalibrasi masuk akal.
 - Logo: sementara `assets/brand/perspective-mark.svg`, nanti diganti logo asli kalau ada.
@@ -116,6 +119,8 @@ Prioritas fitur ada di `docs/02-features.md` ([W] wajib, [S] sebaiknya, [B] bonu
 - (tulis di sini kalau ada yang butuh jawaban Abel, lanjut kerja dengan asumsi terbaik sambil menunggu)
 
 ## Catatan sesi
+
+- **31 Okt 2026, Fase 5 selesai, Fase 6 hampir selesai.** Baru: Demo Panel (9 skenario, speed, jeda, cuaca, reset), Playback (jejak berwarna per speed, titik kejadian, play x1/x10/x30, grafik speed), Kamera, Master Data (unit, operator, fleet, geofence aktif/batas), statistik breakdown dipasang di halaman Breakdown, bingkai merah overspeed tablet diperbaiki (dulu tertutup isi). Semua skenario dicek: SCN-01 KM 5,0, SCN-02 55 km/jam di batas 40, SCN-03 18,7%, SCN-04 32 unit S01 lalu lanjut, SCN-05 DT-208 & DT-209, SCN-06 DT-305/306 ke F5, SCN-07 alert 32 detik, SCN-08 offline lalu pulih di detik 90, SCN-09 18 unit S08 lalu lanjut, reset bersih. Fase 6: Dockerfile ketiga app, `make capture` (14 screenshot), `pnpm e2e` (4 lulus), tur `/live?tour=1`, mode `?capture=1`. Masalah: Postgres di Docker dua kali restart sendiri (backend exit code 2, tanpa pesan), pulih sendiri dan app nyambung lagi; `shm_size: 256mb` ditambahkan, belum terbukti penyebabnya.
 
 - **31 Okt 2026, Fase 4 (wajib) selesai.** `pnpm seed` sekarang juga mengisi histori 30 hari (~22 detik): 31 ribu ritase, 160 ribu interval status, 25 ribu baris BBM per jam, 840 isi ulang (8 selisih), 88 breakdown, 148 overspeed, 244 alert, hujan 7 sampai 10 hari. Histori berhenti di awal shift berjalan, shift berjalan diisi simulator. Satu sumber query di `server/modules/reports/reports.repository.ts` untuk Ringkasan, halaman analitik, dan Laporan/Excel. Halaman: Ringkasan (hero produksi, SR, FR, PA/MA/UA/EU, produksi per jam + garis target, CT bertumpuk per fleet, ritase per fleet, distribusi waktu per kelas, 5 kendala), Produksi (tren 30 hari, tabel per unit + drill-down ritase, produktivitas excavator, suspect), BBM (FR per fleet, fuel rate per jam vs standar, paling boros, rekonsiliasi merah > 5%), Safety (peta titik rawan, skor operator, Sudah dibina + catatan, area terlarang), Breakdown (+ statistik 30 hari MTTR/MTBF/respon/kategori/PA), Laporan (6 jenis, pratinjau, Export Excel rapi, Cetak/PDF tema terang). Belum: Playback (A12) & Master Data (A15), keduanya [S]. Berikutnya: Fase 5 (Demo Panel).
 
