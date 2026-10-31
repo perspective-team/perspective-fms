@@ -12,7 +12,7 @@ Starter kit buat bikin demo FMS **Perspective** pakai Claude Code. Yang udah jad
 ## Yang perlu ada di MacBook
 
 - Docker Desktop (atau OrbStack)
-- Node 22 LTS + pnpm (lewat `corepack enable`)
+- Node 24 LTS + pnpm 12 (lewat `corepack enable`)
 - Claude Code
 - Python 3.11+ (opsional, cuma kalau mau generate ulang peta / master data)
 
@@ -92,13 +92,13 @@ Buka alamat "Control room" di laptop, alamat "Tablet" di tablet (harus satu WiFi
 
 ## Yang bisa lu ganti sendiri
 
-| Mau ganti | Caranya |
-|---|---|
-| Logo | timpa file di `assets/brand/` |
-| Nama site / target produksi | `data/master/site.json` |
-| Komoditas (batubara, nikel, dll) | `prompts/04-ganti-komoditas.md` |
-| Video kamera di halaman Kamera | taruh file `.mp4` di `apps/web/public/media/cameras/` (setelah app jadi) |
-| Layout peta | ubah `tools/site/generate_site.py`, lalu `make site-data` |
+| Mau ganti                        | Caranya                                                                  |
+| -------------------------------- | ------------------------------------------------------------------------ |
+| Logo                             | timpa file di `assets/brand/`                                            |
+| Nama site / target produksi      | `data/master/site.json`                                                  |
+| Komoditas (batubara, nikel, dll) | `prompts/04-ganti-komoditas.md`                                          |
+| Video kamera di halaman Kamera   | taruh file `.mp4` di `apps/web/public/media/cameras/` (setelah app jadi) |
+| Layout peta                      | ubah `tools/site/generate_site.py`, lalu `make site-data`                |
 
 ## Isi folder
 

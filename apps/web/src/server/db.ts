@@ -1,0 +1,7 @@
+import 'server-only'
+import { getDb } from '@fms/db'
+
+/** Pool Postgres untuk proses web (satu per proses, aman dengan hot reload). */
+export function db() {
+  return getDb({ max: 10, applicationName: 'fms-web' })
+}

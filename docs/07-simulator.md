@@ -9,11 +9,11 @@ Yang boleh dikirim simulator:
 
 ## 1. Mode jalan
 
-| Mode | Kapan | Cara |
-|---|---|---|
-| Live | normal | tick 1x per detik waktu nyata, tiap tick maju `SIM_SPEED` detik simulasi |
-| Warm-up | saat start | fast-forward dari awal shift sekarang sampai jam sekarang, kirim semua telemetri dengan `ts` masa lalu ke `tlm:raw` secepatnya (worker memprosesnya seperti buffer device) |
-| Cek kalibrasi | `pnpm --filter @fms/simulator sim:check` | jalankan 1 shift penuh di memori tanpa Redis, cetak statistik vs `fleets.json > calibration` |
+| Mode          | Kapan                                    | Cara                                                                                                                                                                       |
+| ------------- | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Live          | normal                                   | tick 1x per detik waktu nyata, tiap tick maju `SIM_SPEED` detik simulasi                                                                                                   |
+| Warm-up       | saat start                               | fast-forward dari awal shift sekarang sampai jam sekarang, kirim semua telemetri dengan `ts` masa lalu ke `tlm:raw` secepatnya (worker memprosesnya seperti buffer device) |
+| Cek kalibrasi | `pnpm --filter @fms/simulator sim:check` | jalankan 1 shift penuh di memori tanpa Redis, cetak statistik vs `fleets.json > calibration`                                                                               |
 
 Histori 30 hari tidak dibuat simulator (pakai generator statistik di seed, lihat 05-data-model bagian 4).
 
@@ -55,9 +55,11 @@ interupsi: STANDBY(alasan) | BREAKDOWN | REFUEL | ISHOMA | OFFLINE (tetap jalan,
 - Perintah assign fleet baru berlaku setelah buang berikutnya (atau langsung kalau sedang kosong/standby).
 
 ### 4.2 Excavator
+
 `WORKING` (memuat truk) / `HANG` (tidak ada truk) / `STANDBY` / `BREAKDOWN`. Posisi bergeser 1 sampai 3 m per jam di sepanjang front. Isi BBM lewat fuel truck (FT-01) tiap 10 sampai 12 jam, berhenti 15 menit.
 
 ### 4.3 Unit support
+
 - DZ-01, DZ-02: maju-mundur pelan (3 sampai 6 km/jam) di sekitar titik buang masing-masing.
 - GR-01: patroli HR-01 pelan 8 sampai 10 km/jam bolak-balik, sesekali berhenti.
 - WT-01: patroli HR-01/HR-02 18 sampai 25 km/jam, isi air di Kolam Pengendapan 2 (berhenti 10 menit).
@@ -107,17 +109,17 @@ Level tangki internal mulai acak 40 sampai 95%. Catatan isi ulang = (kapasitas x
 
 Setiap skenario dijalankan lewat jalur yang sama dengan aksi asli (API dispatch, evt:ops, cmd:sim). Tidak boleh ada jalan pintas yang menulis langsung ke tabel turunan.
 
-| ID | Yang dilakukan simulator/web |
-|---|---|
-| SCN-01 Ban pecah KM 5 | Taruh DT-204 200 m sebelum KM 5,0 di rute angkut, biarkan jalan ke KM 5,0, berhenti, lalu kirim laporan breakdown B01 (atau tunggu Abel tekan di tablet kalau DT-204 dipegang tablet). Setelah 60 detik muncul saran tugaskan LV-02. |
-| SCN-02 Overspeed HR-02 | Taruh DT-103 di E08 arah ke Simpang Tengah (kosong), naikkan speed ke puncak 52 km/jam selama 9 detik di batas 40. |
-| SCN-03 Selisih BBM DT-106 | Atur baseline totalizer supaya terbakar sejak isi sebelumnya = 520 L, lalu catat isi ulang 640 L di Fuel Station. Worker yang menghitung selisih 18,8%. |
-| SCN-04 Hujan | Cuaca hujan 180 detik: semua unit S01, broadcast BC01, lalu BC06 dan lanjut kerja. |
-| SCN-05 Antri EX-02 | Kondisi dasar sudah membuat F2 antri dan F4 nunggu. Tombol ini memaksa worker mengevaluasi saran sekarang. |
-| SCN-06 Aktifkan EX-05 | Panggil service dispatch: aktifkan F5, assign DT-305 & DT-306. |
-| SCN-07 Zona rawan longsor | Rute LV-01 ke titik di dalam `GF-RZ-WALL`, berhenti 30 detik, keluar. |
-| SCN-08 Sinyal hilang | DT-302 berhenti kirim 90 detik di Pit Utara, lalu kirim buffer. |
-| SCN-09 Peledakan | Aktifkan `GF-RZ-BLAST`, broadcast BC03, unit di Pit Utara ke mulut pit & standby S08 selama 240 detik, lalu nonaktifkan & lanjut. |
+| ID                        | Yang dilakukan simulator/web                                                                                                                                                                                                         |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| SCN-01 Ban pecah KM 5     | Taruh DT-204 200 m sebelum KM 5,0 di rute angkut, biarkan jalan ke KM 5,0, berhenti, lalu kirim laporan breakdown B01 (atau tunggu Abel tekan di tablet kalau DT-204 dipegang tablet). Setelah 60 detik muncul saran tugaskan LV-02. |
+| SCN-02 Overspeed HR-02    | Taruh DT-103 di E08 arah ke Simpang Tengah (kosong), naikkan speed ke puncak 52 km/jam selama 9 detik di batas 40.                                                                                                                   |
+| SCN-03 Selisih BBM DT-106 | Atur baseline totalizer supaya terbakar sejak isi sebelumnya = 520 L, lalu catat isi ulang 640 L di Fuel Station. Worker yang menghitung selisih 18,8%.                                                                              |
+| SCN-04 Hujan              | Cuaca hujan 180 detik: semua unit S01, broadcast BC01, lalu BC06 dan lanjut kerja.                                                                                                                                                   |
+| SCN-05 Antri EX-02        | Kondisi dasar sudah membuat F2 antri dan F4 nunggu. Tombol ini memaksa worker mengevaluasi saran sekarang.                                                                                                                           |
+| SCN-06 Aktifkan EX-05     | Panggil service dispatch: aktifkan F5, assign DT-305 & DT-306.                                                                                                                                                                       |
+| SCN-07 Zona rawan longsor | Rute LV-01 ke titik di dalam `GF-RZ-WALL`, berhenti 30 detik, keluar.                                                                                                                                                                |
+| SCN-08 Sinyal hilang      | DT-302 berhenti kirim 90 detik di Pit Utara, lalu kirim buffer.                                                                                                                                                                      |
+| SCN-09 Peledakan          | Aktifkan `GF-RZ-BLAST`, broadcast BC03, unit di Pit Utara ke mulut pit & standby S08 selama 240 detik, lalu nonaktifkan & lanjut.                                                                                                    |
 
 **Reset ke kondisi awal**: kembalikan assignment ke `fleets.json > initial_trucks`, F5 nonaktif, perbaiki semua breakdown, akhiri standby skenario, nonaktifkan zona peledakan, tutup alert & saran yang dibuat skenario. Posisi unit lanjut dari posisi sekarang.
 

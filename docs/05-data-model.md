@@ -4,15 +4,15 @@ Skema lengkap: `infra/db/migrations/20261101000000_init.sql` (sudah dites di Pos
 
 ## 1. Kelompok tabel
 
-| Kelompok | Tabel | Diisi oleh |
-|---|---|---|
-| Master | `app_user`, `material`, `equipment_model`, `unit`, `operator`, `unit_roster`, `delay_code`, `breakdown_category` | seed |
-| Site & geo | `road_node`, `road_segment`, `km_marker`, `geofence`, `route`, `camera` | seed, editor (A5) |
-| Operasi | `fleet`, `fleet_assignment`, `operator_session`, `dispatch_order`, `dispatch_suggestion`, `shift_target` | seed, web, worker |
-| Telemetri & turunan | `telemetry`, `unit_state_log`, `geofence_event`, `cycle`, `fuel_hourly`, `refuel_event`, `overspeed_event` | worker (live), seed histori |
-| Kejadian | `breakdown`, `alert`, `alert_activity` | web, worker |
-| Komunikasi | `conversation`, `message` | web |
-| Lain | `weather_log`, `audit_log` | web, worker, simulator |
+| Kelompok            | Tabel                                                                                                            | Diisi oleh                  |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| Master              | `app_user`, `material`, `equipment_model`, `unit`, `operator`, `unit_roster`, `delay_code`, `breakdown_category` | seed                        |
+| Site & geo          | `road_node`, `road_segment`, `km_marker`, `geofence`, `route`, `camera`                                          | seed, editor (A5)           |
+| Operasi             | `fleet`, `fleet_assignment`, `operator_session`, `dispatch_order`, `dispatch_suggestion`, `shift_target`         | seed, web, worker           |
+| Telemetri & turunan | `telemetry`, `unit_state_log`, `geofence_event`, `cycle`, `fuel_hourly`, `refuel_event`, `overspeed_event`       | worker (live), seed histori |
+| Kejadian            | `breakdown`, `alert`, `alert_activity`                                                                           | web, worker                 |
+| Komunikasi          | `conversation`, `message`                                                                                        | web                         |
+| Lain                | `weather_log`, `audit_log`                                                                                       | web, worker, simulator      |
 
 Konvensi:
 - ID master pakai kode yang dibaca manusia (`DT-101`, `GF-LZ-01`, `F1`). ID kejadian pakai `bigint identity`.
@@ -23,23 +23,23 @@ Konvensi:
 
 ## 2. Pemetaan file data ke tabel (seed)
 
-| File | Tabel | Catatan |
-|---|---|---|
-| `data/master/users.json` | `app_user` | password demo `demo1234`, hash bcrypt saat seed |
-| `data/master/commodity-profiles.json` + `site.json > commodity_profile` | `material` | profil aktif saja |
-| `data/master/equipment-models.json` | `equipment_model` | seluruh objek model masuk `specs` (jsonb), `cls` ke kolom `class` |
-| `data/master/units.json` | `unit`, `unit_roster` | `operators: {A, B}` jadi baris roster |
-| `data/master/operators.json` | `operator` | `operators[]` + `staff[]`, PIN demo `1234` di-hash |
-| `data/master/delay-codes.json` | `delay_code` | |
-| `data/master/breakdown-categories.json` | `breakdown_category` | `mttr_min [a,b]` jadi `int4range(a,b,'[]')` |
-| `data/site/road-nodes.geojson` | `road_node` | properti selain id/kind/name/elev masuk `props` |
-| `data/site/road-network.geojson` | `road_segment` | `road` ke `road_code` |
-| `data/site/km-markers.geojson` | `km_marker` | |
-| `data/site/geofences.geojson` | `geofence` | `material` ke `material_code`, `node` ke `node_id`, `active` ke `is_active`, sisanya `props` |
-| `data/site/routes.json` | `route` | `fleet` ke `fleet_id` (FK deferrable), geom dibangun dari segmen (query di bawah) |
-| `data/site/cameras.geojson` | `camera` | |
-| `data/master/fleets.json` | `fleet`, `fleet_assignment` | truk di `initial_trucks` dapat assignment terbuka |
-| `site.json > targets.per_shift` | `shift_target` | dibuat untuk 30 hari histori + hari ini |
+| File                                                                    | Tabel                       | Catatan                                                                                      |
+| ----------------------------------------------------------------------- | --------------------------- | -------------------------------------------------------------------------------------------- |
+| `data/master/users.json`                                                | `app_user`                  | password demo `demo1234`, hash bcrypt saat seed                                              |
+| `data/master/commodity-profiles.json` + `site.json > commodity_profile` | `material`                  | profil aktif saja                                                                            |
+| `data/master/equipment-models.json`                                     | `equipment_model`           | seluruh objek model masuk `specs` (jsonb), `cls` ke kolom `class`                            |
+| `data/master/units.json`                                                | `unit`, `unit_roster`       | `operators: {A, B}` jadi baris roster                                                        |
+| `data/master/operators.json`                                            | `operator`                  | `operators[]` + `staff[]`, PIN demo `1234` di-hash                                           |
+| `data/master/delay-codes.json`                                          | `delay_code`                |                                                                                              |
+| `data/master/breakdown-categories.json`                                 | `breakdown_category`        | `mttr_min [a,b]` jadi `int4range(a,b,'[]')`                                                  |
+| `data/site/road-nodes.geojson`                                          | `road_node`                 | properti selain id/kind/name/elev masuk `props`                                              |
+| `data/site/road-network.geojson`                                        | `road_segment`              | `road` ke `road_code`                                                                        |
+| `data/site/km-markers.geojson`                                          | `km_marker`                 |                                                                                              |
+| `data/site/geofences.geojson`                                           | `geofence`                  | `material` ke `material_code`, `node` ke `node_id`, `active` ke `is_active`, sisanya `props` |
+| `data/site/routes.json`                                                 | `route`                     | `fleet` ke `fleet_id` (FK deferrable), geom dibangun dari segmen (query di bawah)            |
+| `data/site/cameras.geojson`                                             | `camera`                    |                                                                                              |
+| `data/master/fleets.json`                                               | `fleet`, `fleet_assignment` | truk di `initial_trucks` dapat assignment terbuka                                            |
+| `site.json > targets.per_shift`                                         | `shift_target`              | dibuat untuk 30 hari histori + hari ini                                                      |
 
 Layer visual peta (`site-layout.geojson`, `contours.geojson`, basemap WebP) **tidak** masuk DB. Disajikan sebagai file statis (salin/symlink ke `apps/web/public/map/`).
 
@@ -138,15 +138,15 @@ Ukuran kira-kira: ~27 ribu baris `cycle` (sekitar 900 ritase per hari), 150 samp
 
 ## 5. Yang dihitung worker (live)
 
-| Turunan | Tabel | Pemicu |
-|---|---|---|
-| status & aktivitas unit | `unit_state_log` (+ `live:unit:{id}`) | tiap telemetri + event `evt:ops` |
-| masuk/keluar geofence | `geofence_event` | perubahan zona |
-| ritase | `cycle` | keluar geofence dumping setelah muat |
-| overspeed | `overspeed_event` + `alert` | aturan 03-domain bagian 7 |
-| idle | `alert` tipe `idle` (opsional, jangan spam: maks 1 per unit per jam) | aturan idle |
-| BBM per jam | `fuel_hourly` (upsert) | tiap telemetri |
-| rekonsiliasi isi ulang | `refuel_event.deviation_pct` + `alert` | event isi ulang |
-| offline | `unit_state_log` status `offline` + `alert` | tidak ada data > 60 detik |
-| saran dispatch | `dispatch_suggestion` + `alert` tipe `dispatch_suggestion` | dievaluasi tiap 60 detik, jangan bikin saran sama berulang |
-| KPI shift | `live:kpi:shift` + event `kpi` | tiap 10 detik |
+| Turunan                 | Tabel                                                                | Pemicu                                                     |
+| ----------------------- | -------------------------------------------------------------------- | ---------------------------------------------------------- |
+| status & aktivitas unit | `unit_state_log` (+ `live:unit:{id}`)                                | tiap telemetri + event `evt:ops`                           |
+| masuk/keluar geofence   | `geofence_event`                                                     | perubahan zona                                             |
+| ritase                  | `cycle`                                                              | keluar geofence dumping setelah muat                       |
+| overspeed               | `overspeed_event` + `alert`                                          | aturan 03-domain bagian 7                                  |
+| idle                    | `alert` tipe `idle` (opsional, jangan spam: maks 1 per unit per jam) | aturan idle                                                |
+| BBM per jam             | `fuel_hourly` (upsert)                                               | tiap telemetri                                             |
+| rekonsiliasi isi ulang  | `refuel_event.deviation_pct` + `alert`                               | event isi ulang                                            |
+| offline                 | `unit_state_log` status `offline` + `alert`                          | tidak ada data > 60 detik                                  |
+| saran dispatch          | `dispatch_suggestion` + `alert` tipe `dispatch_suggestion`           | dievaluasi tiap 60 detik, jangan bikin saran sama berulang |
+| KPI shift               | `live:kpi:shift` + event `kpi`                                       | tiap 10 detik                                              |

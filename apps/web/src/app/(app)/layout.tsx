@@ -1,0 +1,28 @@
+import { loadSiteConfig } from '@fms/shared/config'
+import { redirect } from 'next/navigation'
+import { Rail } from '@/components/shell/rail'
+import { TopBar } from '@/components/shell/topbar'
+import { menuFor } from '@/lib/nav'
+import { roleAccess } from '@/server/auth/access'
+import { currentUser } from '@/server/auth/session'
+
+export const dynamic = 'force-dynamic'
+
+export default async function AppLayout({ children }: { children: React.ReactNode }) {
+  const user = await currentUser()
+  if (!user) redirect('/login')
+  const items = menuFor(roleAccess(), user.role)
+  const cfg = loadSiteConfig()
+
+  return (
+    <div className="flex h-dvh flex-col overflow-hidden">
+      <TopBar user={{ name: user.name, role: user.role }} siteName={cfg.site.name} />
+      <div className="flex min-h-0 flex-1">
+        <Rail items={items} />
+        <main id="main" className="relative min-w-0 flex-1 overflow-y-auto">
+          {children}
+        </main>
+      </div>
+    </div>
+  )
+}

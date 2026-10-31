@@ -5,36 +5,36 @@ Semua rumus yang dipakai lebih dari satu tempat wajib ditulis sekali di `package
 
 ## 1. Istilah (dipakai apa adanya di UI)
 
-| Istilah | Arti singkat |
-|---|---|
-| Unit | Satu alat: dump truck (DT), excavator (EX), dozer (DZ), grader (GR), water truck (WT), fuel truck (FT), light vehicle (LV). |
-| Fleet | Satu excavator (alat muat) + truk-truk yang melayaninya. Contoh: Fleet EX-01. |
-| Front / loading point | Lokasi excavator lagi menggali. Truk antri dan dimuat di sini. |
-| Disposal / dumping point | Tempat buang tanah penutup (OB). Batubara dibuang di ROM Stockpile. |
-| OB (overburden) | Tanah/batuan penutup batubara. Satuan BCM. |
-| BCM | Bank cubic meter, volume tanah dalam kondisi asli (sebelum digali). |
-| Ritase (rit) | Satu siklus truk: muat, angkut, buang, kembali. Satuan "rit". |
-| Cycle time (CT) | Waktu satu ritase, dari tiba di area muat sampai tiba lagi. |
-| Antri (queue) | Truk nunggu giliran dimuat atau buang. |
-| Hang / excavator nunggu | Excavator nganggur karena truk belum datang. |
-| Match factor (MF) | Keseimbangan jumlah truk vs kemampuan excavator. 1 = pas. |
-| Payload | Muatan per rit (BCM untuk OB, ton untuk batubara). |
-| HM (hour meter) | Jam jalan mesin. |
-| P2H | Pemeriksaan dan Perawatan Harian sebelum unit jalan. |
-| ISHOMA | Istirahat, sholat, makan (waktu standby resmi). |
-| Breakdown (BD) | Unit rusak, tidak bisa kerja. |
-| Standby | Unit siap tapi tidak dipakai (hujan, nunggu perintah, ISHOMA, dll). |
-| Delay | Unit siap dan dipakai tapi tertahan (antri, isi BBM, perbaikan jalan). |
-| PA, MA, UA, EU | Indikator ketersediaan & pemakaian alat (rumus di bawah). |
-| Fuel rate | Konsumsi BBM per jam (L/jam). |
-| Fuel ratio (FR) | BBM per produksi (L/BCM untuk OB, L/ton untuk batubara). |
-| Stripping ratio (SR) | BCM OB dibagi ton batubara. |
-| Geofence | Pagar virtual di peta (area muat, buang, zona speed, area terlarang). |
-| KM | Penanda jarak di jalan hauling utama HR-01, KM 0 di ROM. Format UI: "KM 5,2". |
-| RL | Reduced level, elevasi dalam meter. Dipakai di label jenjang pit: "RL 30". |
-| Dispatcher / controller | Orang di control room yang ngatur unit. |
-| SIMPER | Surat izin mengemudi/mengoperasikan alat di area perusahaan. |
-| Crew A / B | Regu operator. Crew A shift siang, Crew B shift malam (untuk demo). |
+| Istilah                  | Arti singkat                                                                                                                |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
+| Unit                     | Satu alat: dump truck (DT), excavator (EX), dozer (DZ), grader (GR), water truck (WT), fuel truck (FT), light vehicle (LV). |
+| Fleet                    | Satu excavator (alat muat) + truk-truk yang melayaninya. Contoh: Fleet EX-01.                                               |
+| Front / loading point    | Lokasi excavator lagi menggali. Truk antri dan dimuat di sini.                                                              |
+| Disposal / dumping point | Tempat buang tanah penutup (OB). Batubara dibuang di ROM Stockpile.                                                         |
+| OB (overburden)          | Tanah/batuan penutup batubara. Satuan BCM.                                                                                  |
+| BCM                      | Bank cubic meter, volume tanah dalam kondisi asli (sebelum digali).                                                         |
+| Ritase (rit)             | Satu siklus truk: muat, angkut, buang, kembali. Satuan "rit".                                                               |
+| Cycle time (CT)          | Waktu satu ritase, dari tiba di area muat sampai tiba lagi.                                                                 |
+| Antri (queue)            | Truk nunggu giliran dimuat atau buang.                                                                                      |
+| Hang / excavator nunggu  | Excavator nganggur karena truk belum datang.                                                                                |
+| Match factor (MF)        | Keseimbangan jumlah truk vs kemampuan excavator. 1 = pas.                                                                   |
+| Payload                  | Muatan per rit (BCM untuk OB, ton untuk batubara).                                                                          |
+| HM (hour meter)          | Jam jalan mesin.                                                                                                            |
+| P2H                      | Pemeriksaan dan Perawatan Harian sebelum unit jalan.                                                                        |
+| ISHOMA                   | Istirahat, sholat, makan (waktu standby resmi).                                                                             |
+| Breakdown (BD)           | Unit rusak, tidak bisa kerja.                                                                                               |
+| Standby                  | Unit siap tapi tidak dipakai (hujan, nunggu perintah, ISHOMA, dll).                                                         |
+| Delay                    | Unit siap dan dipakai tapi tertahan (antri, isi BBM, perbaikan jalan).                                                      |
+| PA, MA, UA, EU           | Indikator ketersediaan & pemakaian alat (rumus di bawah).                                                                   |
+| Fuel rate                | Konsumsi BBM per jam (L/jam).                                                                                               |
+| Fuel ratio (FR)          | BBM per produksi (L/BCM untuk OB, L/ton untuk batubara).                                                                    |
+| Stripping ratio (SR)     | BCM OB dibagi ton batubara.                                                                                                 |
+| Geofence                 | Pagar virtual di peta (area muat, buang, zona speed, area terlarang).                                                       |
+| KM                       | Penanda jarak di jalan hauling utama HR-01, KM 0 di ROM. Format UI: "KM 5,2".                                               |
+| RL                       | Reduced level, elevasi dalam meter. Dipakai di label jenjang pit: "RL 30".                                                  |
+| Dispatcher / controller  | Orang di control room yang ngatur unit.                                                                                     |
+| SIMPER                   | Surat izin mengemudi/mengoperasikan alat di area perusahaan.                                                                |
+| Crew A / B               | Regu operator. Crew A shift siang, Crew B shift malam (untuk demo).                                                         |
 
 ## 2. Shift dan waktu
 
@@ -48,14 +48,14 @@ Semua rumus yang dipakai lebih dari satu tempat wajib ditulis sekali di `package
 
 Setiap detik, unit pasti ada di salah satu status ini (tabel `unit_state_log`):
 
-| Status | Masuk hitungan | Contoh |
-|---|---|---|
-| `operating` | W (jam kerja) | muat, angkut, buang, kembali, manuver |
-| `delay` | W (jam kerja) | antri muat (D01), antri buang (D02), isi BBM (D03) |
-| `standby` | S | hujan (S01), ISHOMA (S03), nunggu perintah (S06) |
-| `breakdown` | R (perbaikan) | ban pecah (B01), mesin (B02) |
-| `maintenance` | R (perbaikan) | servis berkala (M01) |
-| `offline` | tidak dihitung, ditandai | data GPS putus, nanti diisi ulang kalau buffer device masuk |
+| Status        | Masuk hitungan           | Contoh                                                      |
+| ------------- | ------------------------ | ----------------------------------------------------------- |
+| `operating`   | W (jam kerja)            | muat, angkut, buang, kembali, manuver                       |
+| `delay`       | W (jam kerja)            | antri muat (D01), antri buang (D02), isi BBM (D03)          |
+| `standby`     | S                        | hujan (S01), ISHOMA (S03), nunggu perintah (S06)            |
+| `breakdown`   | R (perbaikan)            | ban pecah (B01), mesin (B02)                                |
+| `maintenance` | R (perbaikan)            | servis berkala (M01)                                        |
+| `offline`     | tidak dihitung, ditandai | data GPS putus, nanti diisi ulang kalau buffer device masuk |
 
 Rumus (W = operating + delay, S = standby, R = breakdown + maintenance, T = W + S + R):
 
@@ -109,13 +109,13 @@ Saran dispatch dibuat kalau ada satu fleet MF > 1,15 dan fleet lain MF < 0,85 de
 
 Angka kalibrasi dari peta (lihat `data/master/fleets.json > calibration`):
 
-| Fleet | Truk | Jarak angkut | Muat | CT tanpa antri | MF | Produksi/jam | Fuel ratio |
-|---|---|---|---|---|---|---|---|
-| F1 EX-01 PC2000 | 7 x HD785 | 3,33 km | 3,1 mnt | 23,2 mnt | 0,93 | ~601 BCM | ~0,78 L/BCM |
-| F2 EX-02 PC1250 | 9 x HD465 | 2,34 km | 2,8 mnt | 18,7 mnt | 1,36 | ~422 BCM | ~0,92 L/BCM |
-| F3 EX-03 PC850 | 4 x FMX | 4,96 km | 4,0 mnt | 28,6 mnt | 0,57 | ~209 ton | ~0,59 L/ton |
-| F4 EX-04 PC1250 | 4 x HD465 | 3,94 km | 2,8 mnt | 24,2 mnt | 0,47 | ~197 BCM | ~0,98 L/BCM |
-| F5 EX-05 PC850 | 0 (belum aktif) | 3,59 km | 4,0 mnt | 23,4 mnt | 0 | 0 | |
+| Fleet           | Truk            | Jarak angkut | Muat    | CT tanpa antri | MF   | Produksi/jam | Fuel ratio  |
+| --------------- | --------------- | ------------ | ------- | -------------- | ---- | ------------ | ----------- |
+| F1 EX-01 PC2000 | 7 x HD785       | 3,33 km      | 3,1 mnt | 23,2 mnt       | 0,93 | ~601 BCM     | ~0,78 L/BCM |
+| F2 EX-02 PC1250 | 9 x HD465       | 2,34 km      | 2,8 mnt | 18,7 mnt       | 1,36 | ~422 BCM     | ~0,92 L/BCM |
+| F3 EX-03 PC850  | 4 x FMX         | 4,96 km      | 4,0 mnt | 28,6 mnt       | 0,57 | ~209 ton     | ~0,59 L/ton |
+| F4 EX-04 PC1250 | 4 x HD465       | 3,94 km      | 2,8 mnt | 24,2 mnt       | 0,47 | ~197 BCM     | ~0,98 L/BCM |
+| F5 EX-05 PC850  | 0 (belum aktif) | 3,59 km      | 4,0 mnt | 23,4 mnt       | 0    | 0            |             |
 
 Cerita demo yang sengaja dibangun: F2 kelebihan truk (antri ~6,8 mnt per rit), F4 kekurangan truk. Saran sistem: pindahkan DT-208 dan DT-209 dari F2 ke F4. Hasil: F2 MF 1,06 (antri ~1,1 mnt), F4 MF 0,70, total naik **~99 BCM/jam (~940 BCM per shift)**. Angka ini ada di `data/master/demo-scenarios.json > SCN-05.expected`.
 

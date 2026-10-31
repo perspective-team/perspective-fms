@@ -19,20 +19,20 @@ Hindari gaya template: kartu bulat seragam di mana-mana, label kecil ALL CAPS di
 
 Mode gelap = default control room. Mode terang = laporan/cetak dan tablet shift siang.
 
-| Token | Nama | Gelap | Terang | Dipakai untuk |
-|---|---|---|---|---|
-| `--bg` | Coal / Mylar | `#1B1A17` | `#EEF0EC` | latar aplikasi |
-| `--surface-1` | Shale | `#23211D` | `#F8F9F6` | panel |
-| `--surface-2` | Slate | `#2C2925` | `#FFFFFF` | panel naik, hover baris |
-| `--surface-3` | Ridge | `#36322D` | `#E4E7E1` | elemen terpilih, tombol sekunder |
-| `--line` | Seam | `#3A362F` | `#CDD3CB` | border 1 px |
-| `--line-subtle` |  | `#2E2B26` | `#DEE2DC` | gridline grafik, pemisah tabel |
-| `--ink` | Bone / Graphite | `#EDE6D8` | `#1D1F1C` | teks utama |
-| `--ink-2` | Dust | `#B4AB9B` | `#4D544D` | teks sekunder, label |
-| `--ink-3` | Silt | `#847B6D` | `#6B726A` | teks tersier (>= 14 px, tidak penting) |
-| `--accent` | Haul | `#F2B705` | `#F2B705` | tombol utama, fokus, brand |
-| `--accent-ink` |  | `#1D1B17` | `#1D1B17` | teks di atas aksen |
-| `--accent-text` |  | `#F2B705` | `#8A6400` | link/teks aksen |
+| Token           | Nama            | Gelap     | Terang    | Dipakai untuk                          |
+| --------------- | --------------- | --------- | --------- | -------------------------------------- |
+| `--bg`          | Coal / Mylar    | `#1B1A17` | `#EEF0EC` | latar aplikasi                         |
+| `--surface-1`   | Shale           | `#23211D` | `#F8F9F6` | panel                                  |
+| `--surface-2`   | Slate           | `#2C2925` | `#FFFFFF` | panel naik, hover baris                |
+| `--surface-3`   | Ridge           | `#36322D` | `#E4E7E1` | elemen terpilih, tombol sekunder       |
+| `--line`        | Seam            | `#3A362F` | `#CDD3CB` | border 1 px                            |
+| `--line-subtle` |                 | `#2E2B26` | `#DEE2DC` | gridline grafik, pemisah tabel         |
+| `--ink`         | Bone / Graphite | `#EDE6D8` | `#1D1F1C` | teks utama                             |
+| `--ink-2`       | Dust            | `#B4AB9B` | `#4D544D` | teks sekunder, label                   |
+| `--ink-3`       | Silt            | `#847B6D` | `#6B726A` | teks tersier (>= 14 px, tidak penting) |
+| `--accent`      | Haul            | `#F2B705` | `#F2B705` | tombol utama, fokus, brand             |
+| `--accent-ink`  |                 | `#1D1B17` | `#1D1B17` | teks di atas aksen                     |
+| `--accent-text` |                 | `#F2B705` | `#8A6400` | link/teks aksen                        |
 
 Kontras sudah dicek: `--ink` 12,9:1, `--ink-2` 7,1:1, `--ink-3` 3,9:1 di surface gelap; `--ink-2` terang 7,4:1, `--ink-3` terang 4,7:1; teks gelap di atas aksen 9,5:1. Kuning aksen di latar terang cuma 1,7:1, jadi di mode terang aksen hanya dipakai sebagai isi tombol (teks gelap di atasnya), bukan teks.
 
@@ -40,27 +40,27 @@ Kontras sudah dicek: `--ink` 12,9:1, `--ink-2` 7,1:1, `--ink-3` 3,9:1 di surface
 
 Warna peta unit **hanya** membawa status model waktu. Aktivitas (muat, angkut, buang, kembali) dibedakan lewat bentuk ikon, isi/outline, dan label teks, karena 5+ warna di peta tidak lolos tes buta warna (sudah divalidasi).
 
-| Token | Status | Hex | Ikon pendamping |
-|---|---|---|---|
-| `--st-operating` | Operasi | `#0CA30C` | ikon alat normal |
-| `--st-delay` | Delay / antri | `#FAB219` | jam pasir kecil |
-| `--st-standby` | Standby | `#8E8778` | tanda jeda |
-| `--st-breakdown` | Breakdown | `#D03B3B` | kunci pas + cincin berdenyut |
-| `--st-offline` | Offline | `#5C564C` | opasitas 50%, cincin putus-putus |
-| `--sev-serious` | Tingkat sedang (alert/overspeed) | `#EC835A` | |
+| Token            | Status                           | Hex       | Ikon pendamping                  |
+| ---------------- | -------------------------------- | --------- | -------------------------------- |
+| `--st-operating` | Operasi                          | `#0CA30C` | ikon alat normal                 |
+| `--st-delay`     | Delay / antri                    | `#FAB219` | jam pasir kecil                  |
+| `--st-standby`   | Standby                          | `#8E8778` | tanda jeda                       |
+| `--st-breakdown` | Breakdown                        | `#D03B3B` | kunci pas + cincin berdenyut     |
+| `--st-offline`   | Offline                          | `#5C564C` | opasitas 50%, cincin putus-putus |
+| `--sev-serious`  | Tingkat sedang (alert/overspeed) | `#EC835A` |                                  |
 
 Di mode terang, warna delay (`#FAB219`) dan aksen kontrasnya rendah: penanda wajib pakai outline gelap 1,5 px.
 
 ### 2.3 Geofence di peta (area, bukan titik)
 
-| Tipe | Gaya |
-|---|---|
-| loading | outline 1,5 px `#3987E5`, isi 12% |
-| dumping | outline 1,5 px `#9085E9`, isi 12% |
-| checkpoint | garis gerbang `--ink` putus-putus |
-| speed_zone | outline putus-putus `--accent`, tanpa isi, rambu angka di tengah |
+| Tipe       | Gaya                                                                 |
+| ---------- | -------------------------------------------------------------------- |
+| loading    | outline 1,5 px `#3987E5`, isi 12%                                    |
+| dumping    | outline 1,5 px `#9085E9`, isi 12%                                    |
+| checkpoint | garis gerbang `--ink` putus-putus                                    |
+| speed_zone | outline putus-putus `--accent`, tanpa isi, rambu angka di tengah     |
 | restricted | outline putus-putus `--st-breakdown` + arsir diagonal 45 derajat 15% |
-| facility | outline `--ink-2` tipis |
+| facility   | outline `--ink-2` tipis                                              |
 
 Biru/ungu untuk area tidak bentrok dengan status unit karena beda bentuk (area besar transparan vs penanda titik).
 
@@ -81,25 +81,52 @@ Ikuti aturan dataviz (hasil validasi palet di repo ini):
 
 ```css
 /* apps/web/src/styles/tokens.css */
-:root, :root[data-theme="dark"] {
+:root,
+:root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #1B1A17; --surface-1: #23211D; --surface-2: #2C2925; --surface-3: #36322D;
-  --line: #3A362F; --line-subtle: #2E2B26;
-  --ink: #EDE6D8; --ink-2: #B4AB9B; --ink-3: #847B6D;
-  --accent: #F2B705; --accent-ink: #1D1B17; --accent-text: #F2B705;
-  --st-operating: #0CA30C; --st-delay: #FAB219; --st-standby: #8E8778;
-  --st-breakdown: #D03B3B; --st-offline: #5C564C; --sev-serious: #EC835A;
-  --chart-1: #3987E5; --chart-2: #D95926;
+  --bg: #1b1a17;
+  --surface-1: #23211d;
+  --surface-2: #2c2925;
+  --surface-3: #36322d;
+  --line: #3a362f;
+  --line-subtle: #2e2b26;
+  --ink: #ede6d8;
+  --ink-2: #b4ab9b;
+  --ink-3: #847b6d;
+  --accent: #f2b705;
+  --accent-ink: #1d1b17;
+  --accent-text: #f2b705;
+  --st-operating: #0ca30c;
+  --st-delay: #fab219;
+  --st-standby: #8e8778;
+  --st-breakdown: #d03b3b;
+  --st-offline: #5c564c;
+  --sev-serious: #ec835a;
+  --chart-1: #3987e5;
+  --chart-2: #d95926;
 }
 :root[data-theme="light"] {
   color-scheme: light;
-  --bg: #EEF0EC; --surface-1: #F8F9F6; --surface-2: #FFFFFF; --surface-3: #E4E7E1;
-  --line: #CDD3CB; --line-subtle: #DEE2DC;
-  --ink: #1D1F1C; --ink-2: #4D544D; --ink-3: #6B726A;
-  --accent: #F2B705; --accent-ink: #1D1B17; --accent-text: #8A6400;
-  --chart-1: #2A78D6; --chart-2: #EB6834;
+  --bg: #eef0ec;
+  --surface-1: #f8f9f6;
+  --surface-2: #ffffff;
+  --surface-3: #e4e7e1;
+  --line: #cdd3cb;
+  --line-subtle: #dee2dc;
+  --ink: #1d1f1c;
+  --ink-2: #4d544d;
+  --ink-3: #6b726a;
+  --accent: #f2b705;
+  --accent-ink: #1d1b17;
+  --accent-text: #8a6400;
+  --chart-1: #2a78d6;
+  --chart-2: #eb6834;
 }
-@media print { :root { /* paksa tema terang */ } }
+@media print {
+  :root {
+    /* paksa tema terang */
+  }
+}
 ```
 
 Komponen tidak boleh pakai hex langsung. Daftarkan token ke Tailwind v4 lewat `@theme` supaya bisa pakai kelas seperti `bg-surface-1 text-ink-2`.
@@ -108,18 +135,18 @@ Komponen tidak boleh pakai hex langsung. Daftarkan token ke Tailwind v4 lewat `@
 
 Satu keluarga: **Archivo** (variable, sumbu `wght` 100 sampai 900 dan `wdth` 62 sampai 125, punya tabular figures `tnum`). Muat lewat `next/font/google` dengan `axes: ['wdth']`. Lebar huruf dipakai sebagai alat hierarki, bukan ganti font.
 
-| Peran | Ukuran / tinggi baris | Lebar | Berat |
-|---|---|---|---|
-| Teks UI | 14 / 20 | 100 | 400, 500 |
-| Tabel & panel padat | 13 / 18 | 92 | 400, 500 |
-| Label kecil | 12 / 16 | 92 | 500 (sentence case, bukan ALL CAPS) |
-| Judul halaman | 22 / 28 | 100 | 600 |
-| Judul bagian | 16 / 22 | 100 | 600 |
-| Angka KPI | 28 / 32 | 75 | 600, tabular |
-| Angka hero (Ringkasan) | 48 / 52 | 72 | 600 |
-| Speed di tablet | 112 / 112 | 68 | 700, tabular |
-| Rambu & patok (angka rambu, KM, kode unit di peta) | 11 sampai 16 | 75 | 700 |
-| Wordmark "Perspective" | 16 | 112 | 600 |
+| Peran                                              | Ukuran / tinggi baris | Lebar | Berat                               |
+| -------------------------------------------------- | --------------------- | ----- | ----------------------------------- |
+| Teks UI                                            | 14 / 20               | 100   | 400, 500                            |
+| Tabel & panel padat                                | 13 / 18               | 92    | 400, 500                            |
+| Label kecil                                        | 12 / 16               | 92    | 500 (sentence case, bukan ALL CAPS) |
+| Judul halaman                                      | 22 / 28               | 100   | 600                                 |
+| Judul bagian                                       | 16 / 22               | 100   | 600                                 |
+| Angka KPI                                          | 28 / 32               | 75    | 600, tabular                        |
+| Angka hero (Ringkasan)                             | 48 / 52               | 72    | 600                                 |
+| Speed di tablet                                    | 112 / 112             | 68    | 700, tabular                        |
+| Rambu & patok (angka rambu, KM, kode unit di peta) | 11 sampai 16          | 75    | 700                                 |
+| Wordmark "Perspective"                             | 16                    | 112   | 600                                 |
 
 Label peta MapLibre (nama area, jalan) pakai glyph lokal **Noto Sans** Regular/Medium yang sudah disertakan di `data/site/glyphs/` (MapLibre butuh glyph PBF; tidak bisa pakai web font). Kode unit di peta dirender sebagai HTML/canvas label dengan Archivo supaya konsisten dengan UI.
 

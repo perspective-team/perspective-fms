@@ -29,16 +29,16 @@ Brand: **Perspective**. Site di demo fiktif: **Site Bukit Arang** (tambang batub
 
 ## Apa yang harus dibuktikan demo
 
-| Kebutuhan | Bukti di demo |
-|---|---|
-| Monitoring | Peta live 38 unit dengan status, KPI shift, detail unit, kamera, playback |
-| Controlling | Papan dispatch + saran otomatis, perintah ke tablet, rute & geofence, broadcast, chat 2 arah |
-| Reporting | Produksi & ritase, BBM & fuel ratio, safety/overspeed, breakdown & PA, export Excel/PDF |
-| Tablet | Navigasi rute, speed & batas, lapor breakdown 2 tap, chat, perintah, peringatan |
-| Ritase tanpa checker | Ritase tercatat otomatis dari geofence + kecepatan |
-| Fuel tanpa bolong tangki | Data aliran masuk & balik, rekonsiliasi isi ulang, deviasi |
-| Overspeed ke safety | Notif real-time ke role Safety + event lengkap |
-| Siap pakai alat existing | Arsitektur adapter: simulator tinggal diganti data GPS/sensor/kamera asli |
+| Kebutuhan                | Bukti di demo                                                                                |
+| ------------------------ | -------------------------------------------------------------------------------------------- |
+| Monitoring               | Peta live 38 unit dengan status, KPI shift, detail unit, kamera, playback                    |
+| Controlling              | Papan dispatch + saran otomatis, perintah ke tablet, rute & geofence, broadcast, chat 2 arah |
+| Reporting                | Produksi & ritase, BBM & fuel ratio, safety/overspeed, breakdown & PA, export Excel/PDF      |
+| Tablet                   | Navigasi rute, speed & batas, lapor breakdown 2 tap, chat, perintah, peringatan              |
+| Ritase tanpa checker     | Ritase tercatat otomatis dari geofence + kecepatan                                           |
+| Fuel tanpa bolong tangki | Data aliran masuk & balik, rekonsiliasi isi ulang, deviasi                                   |
+| Overspeed ke safety      | Notif real-time ke role Safety + event lengkap                                               |
+| Siap pakai alat existing | Arsitektur adapter: simulator tinggal diganti data GPS/sensor/kamera asli                    |
 
 ## Di luar cakupan demo
 

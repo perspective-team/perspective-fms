@@ -23,8 +23,8 @@ Kalau dokumen bertentangan atau ada yang ambigu: pilih yang paling masuk akal, c
 
 ## Stack (sudah fix, jangan diganti tanpa izin Abel)
 
-Node 22 + TypeScript strict, pnpm workspaces, Next.js (App Router, versi stabil terbaru) + React 19, Tailwind v4 + shadcn/ui,
-MapLibre GL JS v5, Turf.js, Apache ECharts, Zustand, TanStack Query/Table, Zod, PostgreSQL 16 + PostGIS 3.4,
+Node 24 LTS + TypeScript strict, pnpm 12 workspaces, Next.js (App Router, versi stabil terbaru) + React 19, Tailwind v4 + shadcn/ui,
+MapLibre GL JS v6, Turf.js, Apache ECharts, Zustand, TanStack Query/Table, Zod, PostgreSQL 16 + PostGIS 3.4,
 driver `postgres` (porsager) **raw SQL tanpa ORM**, dbmate (migration), Redis 7 + ioredis, iron-session + bcryptjs,
 date-fns v4 + @date-fns/tz, exceljs, pino, Vitest, Playwright, Biome. Detail & alasan: `docs/04-architecture.md` bagian 3.
 

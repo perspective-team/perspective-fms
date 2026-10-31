@@ -1,0 +1,63 @@
+export const UNIT_STATUSES = ['operating', 'delay', 'standby', 'breakdown', 'maintenance', 'offline'] as const
+export type UnitStatus = (typeof UNIT_STATUSES)[number]
+
+export const UNIT_ACTIVITIES = [
+  'loading',
+  'hauling',
+  'dumping',
+  'returning',
+  'queue_load',
+  'queue_dump',
+  'spotting',
+  'travel',
+  'idle',
+  'working',
+  'parked',
+] as const
+export type UnitActivity = (typeof UNIT_ACTIVITIES)[number]
+
+export const UNIT_CLASSES = [
+  'dump_truck',
+  'excavator',
+  'dozer',
+  'grader',
+  'water_truck',
+  'fuel_truck',
+  'light_vehicle',
+] as const
+export type UnitClass = (typeof UNIT_CLASSES)[number]
+
+export const ROLES = ['dispatcher', 'safety', 'manager', 'maintenance', 'admin'] as const
+export type Role = (typeof ROLES)[number]
+
+export const SHIFT_CODES = ['DS', 'NS'] as const
+export type ShiftCode = (typeof SHIFT_CODES)[number]
+
+export const ALERT_TYPES = [
+  'breakdown',
+  'overspeed',
+  'fuel_anomaly',
+  'geofence_violation',
+  'idle',
+  'offline',
+  'dispatch_suggestion',
+  'system',
+] as const
+export type AlertType = (typeof ALERT_TYPES)[number]
+
+export const ALERT_SEVERITIES = ['info', 'warning', 'critical'] as const
+export type AlertSeverity = (typeof ALERT_SEVERITIES)[number]
+
+export const WEATHER_CONDITIONS = ['cerah', 'berawan', 'hujan_ringan', 'hujan_lebat', 'kabut'] as const
+export type WeatherCondition = (typeof WEATHER_CONDITIONS)[number]
+
+export const ORDER_KINDS = [
+  'assign_fleet',
+  'go_to',
+  'follow_route',
+  'standby',
+  'resume',
+  'go_to_workshop',
+  'refuel',
+] as const
+export type OrderKind = (typeof ORDER_KINDS)[number]

@@ -24,3 +24,8 @@ __pycache__/
 *.pyc
 .venv/
 .remember/
+
+# aset hasil salinan (scripts/sync-assets.mjs)
+apps/web/public/map/
+apps/web/public/brand/
+apps/web/next-env.d.ts

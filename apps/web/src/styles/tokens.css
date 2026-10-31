@@ -1,0 +1,87 @@
+/*
+ * Token warna Perspective (docs/06-design-system.md bagian 2). Satu-satunya tempat hex di UI.
+ * Gelap = default control room. Terang = laporan/cetak & tablet siang.
+ */
+:root,
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #1b1a17;
+  --surface-1: #23211d;
+  --surface-2: #2c2925;
+  --surface-3: #36322d;
+  --line: #3a362f;
+  --line-subtle: #2e2b26;
+  --ink: #ede6d8;
+  --ink-2: #b4ab9b;
+  --ink-3: #847b6d;
+  --accent: #f2b705;
+  --accent-ink: #1d1b17;
+  --accent-text: #f2b705;
+  --st-operating: #0ca30c;
+  --st-delay: #fab219;
+  --st-standby: #8e8778;
+  --st-breakdown: #d03b3b;
+  --st-offline: #5c564c;
+  --sev-serious: #ec835a;
+  --chart-1: #3987e5;
+  --chart-2: #d95926;
+  --gf-loading: #3987e5;
+  --gf-dumping: #9085e9;
+  --road-fill: #cfc5b3;
+  --road-casing: #14130f;
+  --sign-face: #ffffff;
+  --sign-rim: #d03b3b;
+  --sign-ink: #1d1f1c;
+  --shadow-float: 0 8px 24px rgb(0 0 0 / 0.45);
+  --status-outline: transparent;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #eef0ec;
+  --surface-1: #f8f9f6;
+  --surface-2: #ffffff;
+  --surface-3: #e4e7e1;
+  --line: #cdd3cb;
+  --line-subtle: #dee2dc;
+  --ink: #1d1f1c;
+  --ink-2: #4d544d;
+  --ink-3: #6b726a;
+  --accent: #f2b705;
+  --accent-ink: #1d1b17;
+  --accent-text: #8a6400;
+  --chart-1: #2a78d6;
+  --chart-2: #eb6834;
+  --gf-loading: #2a78d6;
+  --gf-dumping: #6f63d6;
+  --road-fill: #d9cfbd;
+  --road-casing: #8f8676;
+  --shadow-float: 0 6px 18px rgb(29 31 28 / 0.18);
+  /* warna delay & aksen kontras rendah di terang: penanda pakai outline gelap */
+  --status-outline: #1d1f1c;
+}
+
+/* Tablet shift malam: teks diredupkan supaya tidak silau di kabin */
+:root[data-theme="dark"][data-surface="tablet"] {
+  --ink: #d8d1c3;
+}
+
+@media print {
+  :root,
+  :root[data-theme="dark"] {
+    color-scheme: light;
+    --bg: #ffffff;
+    --surface-1: #ffffff;
+    --surface-2: #ffffff;
+    --surface-3: #eef0ec;
+    --line: #cdd3cb;
+    --line-subtle: #dee2dc;
+    --ink: #1d1f1c;
+    --ink-2: #4d544d;
+    --ink-3: #6b726a;
+    --accent-text: #8a6400;
+    --chart-1: #2a78d6;
+    --chart-2: #eb6834;
+    --shadow-float: none;
+  }
+}

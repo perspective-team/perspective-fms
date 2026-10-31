@@ -45,25 +45,25 @@ Nama package: `@fms/web`, `@fms/worker`, `@fms/simulator`, `@fms/domain`, `@fms/
 
 ## 3. Stack (sudah diputuskan, jangan diganti tanpa izin Abel)
 
-| Area | Pilihan | Catatan |
-|---|---|---|
-| Runtime | Node 22 LTS, TypeScript strict | `tsx` buat jalanin worker/simulator saat dev |
-| Package manager | pnpm 10 workspaces | `pnpm --parallel --filter "./apps/*" dev` |
-| Web | Next.js versi stabil terbaru, App Router, React 19 | `output: 'standalone'` buat Docker |
-| Styling | Tailwind CSS v4 + shadcn/ui (Radix) | warna lewat CSS variables (token), lihat 06-design-system |
-| Peta | MapLibre GL JS v5 (lewat `react-map-gl/maplibre` atau wrapper tipis) | tanpa tile provider, semua lokal |
-| Geometri | Turf.js | point-in-polygon, jarak sepanjang garis |
-| Grafik | Apache ECharts | tema dari token, aturan di 06-design-system |
-| State klien | Zustand (data live), TanStack Query (data REST) | |
-| Validasi | Zod | semua input API & pesan Redis |
-| DB | PostgreSQL 16 + PostGIS 3.4, driver `postgres` (porsager), **raw SQL, tanpa ORM** | migration pakai dbmate |
-| Redis | `ioredis` | stream + pub/sub + hash |
-| Auth | `iron-session` (cookie terenkripsi), `bcryptjs` | level demo |
-| Tanggal | `date-fns` v4 + `@date-fns/tz` | tampilan WITA |
-| Excel | `exceljs` | PDF lewat halaman cetak |
-| Log | `pino` | |
-| Test | Vitest (unit), Playwright (smoke + capture) | |
-| Lint/format | Biome | satu tool aja |
+| Area            | Pilihan                                                                           | Catatan                                                   |
+| --------------- | --------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| Runtime         | Node 24 LTS, TypeScript 7 strict                                                  | `tsx` buat jalanin worker/simulator saat dev              |
+| Package manager | pnpm 12 workspaces                                                                | `pnpm --parallel --filter "./apps/*" dev`                 |
+| Web             | Next.js versi stabil terbaru, App Router, React 19                                | `output: 'standalone'` buat Docker                        |
+| Styling         | Tailwind CSS v4 + shadcn/ui (Radix)                                               | warna lewat CSS variables (token), lihat 06-design-system |
+| Peta            | MapLibre GL JS v6 (lewat `react-map-gl/maplibre` atau wrapper tipis)              | tanpa tile provider, semua lokal                          |
+| Geometri        | Turf.js                                                                           | point-in-polygon, jarak sepanjang garis                   |
+| Grafik          | Apache ECharts                                                                    | tema dari token, aturan di 06-design-system               |
+| State klien     | Zustand (data live), TanStack Query (data REST)                                   |                                                           |
+| Validasi        | Zod                                                                               | semua input API & pesan Redis                             |
+| DB              | PostgreSQL 16 + PostGIS 3.4, driver `postgres` (porsager), **raw SQL, tanpa ORM** | migration pakai dbmate                                    |
+| Redis           | `ioredis`                                                                         | stream + pub/sub + hash                                   |
+| Auth            | `iron-session` (cookie terenkripsi), `bcryptjs`                                   | level demo                                                |
+| Tanggal         | `date-fns` v4 + `@date-fns/tz`                                                    | tampilan WITA                                             |
+| Excel           | `exceljs`                                                                         | PDF lewat halaman cetak                                   |
+| Log             | `pino`                                                                            |                                                           |
+| Test            | Vitest (unit), Playwright (smoke + capture)                                       |                                                           |
+| Lint/format     | Biome                                                                             | satu tool aja                                             |
 
 ## 4. Format pesan
 
@@ -76,19 +76,19 @@ Satu pesan per unit per sampel (simulator: tiap 1 detik waktu simulasi; alat asl
 export type TelemetryV1 = {
   v: 1
   source: 'sim' | 'gps' | 'mdvr' | 'can'
-  deviceId: string        // IMEI GPS
-  unitId: string          // di-resolve adapter dari deviceId
-  ts: string              // ISO UTC, waktu di device (bukan waktu terima)
+  deviceId: string // IMEI GPS
+  unitId: string // di-resolve adapter dari deviceId
+  ts: string // ISO UTC, waktu di device (bukan waktu terima)
   lat: number
   lon: number
   speedKmh: number
   headingDeg: number
   gpsFix: 'ok' | 'weak' | 'none'
   ignition: boolean
-  fuelInLph?: number      // flow meter jalur masuk
-  fuelOutLph?: number     // flow meter jalur balik
-  fuelTotalL?: number     // totalizer kumulatif (masuk - balik)
-  payload?: number        // dari payload meter / timbangan, kalau ada
+  fuelInLph?: number // flow meter jalur masuk
+  fuelOutLph?: number // flow meter jalur balik
+  fuelTotalL?: number // totalizer kumulatif (masuk - balik)
+  payload?: number // dari payload meter / timbangan, kalau ada
   hm?: number
 }
 ```
@@ -105,34 +105,34 @@ Dikirim web saat ada aksi manusia: `status_set` (dari tablet/dispatcher), `break
 
 ### 4.4 Event ke UI (pub/sub `ui:events` dan `ui:unit:{unitId}`)
 
-| type | isi | frekuensi |
-|---|---|---|
-| `units` | array ringkas `{id, lat, lon, spd, hdg, st, act, ld, fl}` | 1x per detik (dibatch) |
-| `clock` | `{simTime, speed, paused}` | 1x per detik |
-| `kpi` | KPI shift berjalan | tiap 10 detik |
-| `cycle` | ritase baru selesai | per kejadian |
-| `zone` | masuk/keluar geofence penting | per kejadian |
-| `alert` / `alert_updated` | alert baru / perubahan status | per kejadian |
-| `message` | pesan chat baru | per kejadian |
-| `order` / `order_updated` | perintah dispatch | per kejadian |
-| `suggestion` | saran dispatch baru | per kejadian |
-| `breakdown_updated` | perubahan status breakdown | per kejadian |
+| type                      | isi                                                       | frekuensi              |
+| ------------------------- | --------------------------------------------------------- | ---------------------- |
+| `units`                   | array ringkas `{id, lat, lon, spd, hdg, st, act, ld, fl}` | 1x per detik (dibatch) |
+| `clock`                   | `{simTime, speed, paused}`                                | 1x per detik           |
+| `kpi`                     | KPI shift berjalan                                        | tiap 10 detik          |
+| `cycle`                   | ritase baru selesai                                       | per kejadian           |
+| `zone`                    | masuk/keluar geofence penting                             | per kejadian           |
+| `alert` / `alert_updated` | alert baru / perubahan status                             | per kejadian           |
+| `message`                 | pesan chat baru                                           | per kejadian           |
+| `order` / `order_updated` | perintah dispatch                                         | per kejadian           |
+| `suggestion`              | saran dispatch baru                                       | per kejadian           |
+| `breakdown_updated`       | perubahan status breakdown                                | per kejadian           |
 
 Kunci singkat di `units` (st = status, act = aktivitas, ld = bermuatan, fl = fleet) supaya payload kecil (target < 8 KB per detik).
 
 ## 5. Redis
 
-| Kunci / channel | Jenis | Isi |
-|---|---|---|
-| `tlm:raw` | stream (MAXLEN ~ 200k) | telemetri mentah |
-| `evt:ops` | stream | event operasional |
-| `cmd:sim` | pub/sub | perintah ke simulator |
-| `ui:events` | pub/sub | event ke semua klien control room |
-| `ui:unit:{id}` | pub/sub | event khusus tablet unit tertentu |
-| `live:unit:{id}` | hash | status live per unit (posisi, speed, status, aktivitas, zona, fleet, payload, fuel rate, last_ts) |
-| `live:snapshot` | string JSON | snapshot semua unit (buat initial load) |
-| `live:kpi:shift` | string JSON | KPI shift berjalan |
-| `sim:clock` | hash | `simTime`, `speed`, `paused` |
+| Kunci / channel  | Jenis                  | Isi                                                                                               |
+| ---------------- | ---------------------- | ------------------------------------------------------------------------------------------------- |
+| `tlm:raw`        | stream (MAXLEN ~ 200k) | telemetri mentah                                                                                  |
+| `evt:ops`        | stream                 | event operasional                                                                                 |
+| `cmd:sim`        | pub/sub                | perintah ke simulator                                                                             |
+| `ui:events`      | pub/sub                | event ke semua klien control room                                                                 |
+| `ui:unit:{id}`   | pub/sub                | event khusus tablet unit tertentu                                                                 |
+| `live:unit:{id}` | hash                   | status live per unit (posisi, speed, status, aktivitas, zona, fleet, payload, fuel rate, last_ts) |
+| `live:snapshot`  | string JSON            | snapshot semua unit (buat initial load)                                                           |
+| `live:kpi:shift` | string JSON            | KPI shift berjalan                                                                                |
+| `sim:clock`      | hash                   | `simTime`, `speed`, `paused`                                                                      |
 
 ## 6. API (Next.js route handler)
 
@@ -173,8 +173,8 @@ Endpoint demo cuma aktif kalau `DEMO_PANEL_ENABLED=true`.
 
 ## 7. Auth, role, sesi
 
-- Control room: cookie `fms_session` (iron-session) berisi `{ userId, role }`. Middleware melindungi semua halaman kecuali `/login` dan `/tablet*`.
-- Akses per role: `data/master/users.json > role_access`. Disaring di 3 tempat: menu, middleware halaman, controller API.
+- Control room: cookie `fms_session` (iron-session) berisi `{ userId, role }`. `src/proxy.ts` (Next 16, pengganti middleware) melindungi semua halaman kecuali `/login` dan `/tablet*`.
+- Akses per role: `data/master/users.json > role_access`. Disaring di 3 tempat: menu, proxy halaman, controller API.
 - Tablet: cookie `fms_tablet` berisi `{ unitId, operatorId, sessionId }`. Pairing unit disimpan di `localStorage` (bungkus try/catch).
 - Ini keamanan level demo. Jangan tampilkan password/PIN di UI selain teks bantuan di halaman login demo.
 
@@ -182,15 +182,15 @@ Endpoint demo cuma aktif kalau `DEMO_PANEL_ENABLED=true`.
 
 Semua sumber data masuk lewat **adapter** yang mengubah format apa pun jadi `TelemetryV1` lalu XADD ke `tlm:raw`. Worker tidak perlu berubah.
 
-| Sumber | Cara masuk yang umum |
-|---|---|
+| Sumber                                                 | Cara masuk yang umum                                                                                                                                                        |
+| ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | GPS existing di unit (kata Mas Yosa "tinggal connect") | (a) ambil dari API platform vendor GPS, atau (b) arahkan device ke server kita (protokol TCP seperti Teltonika Codec 8 / GT06 lewat gateway seperti Traccar), atau (c) MQTT |
-| Flow meter BBM (masuk & balik) | biasanya disambung ke input RS485/CAN/analog di GPS tracker, jadi datanya ikut paket GPS |
-| Fuel rate dari ECU | CAN bus J1939 lewat tracker yang mendukung CAN |
-| Dashcam / MDVR | video & event AI (ngantuk, main HP) dari platform MDVR atau RTSP; video lewat media gateway (MediaMTX / go2rtc) ke WebRTC/HLS |
-| CCTV tambang | RTSP/ONVIF lewat media gateway yang sama |
-| Tablet operator | PWA di tablet Android rugged (nanti bisa native), antrian offline |
-| Timbangan ROM | integrasi serial/API timbangan, isi `payload` ritase batubara |
+| Flow meter BBM (masuk & balik)                         | biasanya disambung ke input RS485/CAN/analog di GPS tracker, jadi datanya ikut paket GPS                                                                                    |
+| Fuel rate dari ECU                                     | CAN bus J1939 lewat tracker yang mendukung CAN                                                                                                                              |
+| Dashcam / MDVR                                         | video & event AI (ngantuk, main HP) dari platform MDVR atau RTSP; video lewat media gateway (MediaMTX / go2rtc) ke WebRTC/HLS                                               |
+| CCTV tambang                                           | RTSP/ONVIF lewat media gateway yang sama                                                                                                                                    |
+| Tablet operator                                        | PWA di tablet Android rugged (nanti bisa native), antrian offline                                                                                                           |
+| Timbangan ROM                                          | integrasi serial/API timbangan, isi `payload` ritase batubara                                                                                                               |
 
 Jaringan site tambang sering putus (blank spot di pit): device wajib buffer data, worker wajib terima data telat.
 
@@ -205,7 +205,7 @@ Jaringan site tambang sering putus (blank spot di pit): device wajib buffer data
 
 - Dev: `make up` (db + redis + migrate di Docker), app jalan di laptop `make dev` (hot reload).
 - Demo/pitching: `make demo`, semua di Docker. Dockerfile dibuat di Fase 6:
-  - `apps/web/Dockerfile`: multi-stage `node:22-alpine`, `corepack enable`, build standalone, salin `data/` dan `assets/` ke image.
+  - `apps/web/Dockerfile`: multi-stage `node:24-alpine`, `corepack enable`, build standalone, salin `data/` dan `assets/` ke image.
   - `apps/worker/Dockerfile`, `apps/simulator/Dockerfile`: multi-stage, `pnpm deploy --filter @fms/worker --prod`, jalankan hasil build JS (bukan tsx).
 - `data/` dibaca read-only oleh semua app (path dari env `SITE_CONFIG_PATH` dan path relatif root repo).
 

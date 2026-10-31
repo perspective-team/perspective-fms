@@ -1,0 +1,34 @@
+import 'server-only'
+import { z } from 'zod'
+
+const schema = z.object({
+  NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
+  DATABASE_URL: z.string().min(1, 'DATABASE_URL wajib diisi'),
+  REDIS_URL: z.string().min(1, 'REDIS_URL wajib diisi'),
+  SESSION_SECRET: z.string().min(32, 'SESSION_SECRET minimal 32 karakter'),
+  COOKIE_SECURE: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
+  DEMO_PANEL_ENABLED: z
+    .enum(['true', 'false'])
+    .default('true')
+    .transform((v) => v === 'true'),
+  LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
+})
+
+export type ServerEnv = z.infer<typeof schema>
+
+let cached: ServerEnv | null = null
+
+/** Env server tervalidasi. Gagal cepat dengan pesan jelas kalau ada yang kurang. */
+export function env(): ServerEnv {
+  if (cached) return cached
+  const parsed = schema.safeParse(process.env)
+  if (!parsed.success) {
+    const detail = parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ')
+    throw new Error(`Konfigurasi .env tidak valid. ${detail}`)
+  }
+  cached = parsed.data
+  return cached
+}

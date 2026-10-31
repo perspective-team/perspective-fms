@@ -1,0 +1,84 @@
+import { z } from 'zod'
+import { ORDER_KINDS, UNIT_STATUSES, WEATHER_CONDITIONS } from './domain-enums'
+
+/**
+ * Event operasional (stream `evt:ops`) yang dikirim web saat ada aksi manusia.
+ * Worker mengonsumsi ini untuk memperbarui status turunan. Lihat docs/04-architecture.md bagian 4.2.
+ */
+const base = {
+  ts: z.iso.datetime({ offset: true }),
+  actor: z.string().min(1),
+}
+
+export const opsEventSchema = z.discriminatedUnion('type', [
+  z.object({
+    ...base,
+    type: z.literal('status_set'),
+    unitId: z.string(),
+    status: z.enum(UNIT_STATUSES),
+    reasonCode: z.string().nullable(),
+    source: z.enum(['tablet', 'dispatcher']),
+  }),
+  z.object({
+    ...base,
+    type: z.literal('breakdown_reported'),
+    unitId: z.string(),
+    breakdownId: z.number().int(),
+  }),
+  z.object({
+    ...base,
+    type: z.literal('breakdown_updated'),
+    unitId: z.string(),
+    breakdownId: z.number().int(),
+    status: z.enum(['reported', 'acknowledged', 'mechanic_dispatched', 'in_repair', 'resolved']),
+  }),
+  z.object({ ...base, type: z.literal('order_created'), unitId: z.string(), orderId: z.number().int() }),
+  z.object({ ...base, type: z.literal('order_acked'), unitId: z.string(), orderId: z.number().int() }),
+  z.object({
+    ...base,
+    type: z.literal('fleet_assigned'),
+    unitId: z.string(),
+    fleetId: z.string().nullable(),
+  }),
+  z.object({ ...base, type: z.literal('geofence_changed'), geofenceId: z.string() }),
+  z.object({ ...base, type: z.literal('rules_changed') }),
+  z.object({ ...base, type: z.literal('refuel_recorded'), unitId: z.string(), refuelId: z.number().int() }),
+  z.object({ ...base, type: z.literal('weather_changed'), condition: z.enum(WEATHER_CONDITIONS) }),
+  z.object({ ...base, type: z.literal('demo_reset') }),
+])
+
+export type OpsEvent = z.infer<typeof opsEventSchema>
+export type OpsEventType = OpsEvent['type']
+
+/** Perintah ke simulator (pub/sub `cmd:sim`). Lihat docs/04-architecture.md bagian 4.3. */
+export const simCommandSchema = z.discriminatedUnion('cmd', [
+  z.object({ cmd: z.literal('set_speed'), speed: z.number().min(0.25).max(60) }),
+  z.object({ cmd: z.literal('pause') }),
+  z.object({ cmd: z.literal('resume') }),
+  z.object({ cmd: z.literal('assign_fleet'), unitId: z.string(), fleetId: z.string().nullable() }),
+  z.object({
+    cmd: z.literal('go_to'),
+    unitId: z.string(),
+    nodeId: z.string(),
+    onArrive: z.enum(['standby', 'resume', 'refuel', 'repair']).default('standby'),
+  }),
+  z.object({
+    cmd: z.literal('set_status'),
+    unitId: z.string(),
+    status: z.enum(UNIT_STATUSES),
+    reasonCode: z.string().nullable(),
+  }),
+  z.object({ cmd: z.literal('breakdown'), unitId: z.string(), categoryCode: z.string() }),
+  z.object({ cmd: z.literal('repair'), unitId: z.string() }),
+  z.object({
+    cmd: z.literal('order'),
+    unitId: z.string(),
+    kind: z.enum(ORDER_KINDS),
+    orderId: z.number().int(),
+  }),
+  z.object({ cmd: z.literal('run_scenario'), scenarioId: z.string() }),
+  z.object({ cmd: z.literal('weather'), condition: z.enum(WEATHER_CONDITIONS) }),
+  z.object({ cmd: z.literal('reset') }),
+])
+
+export type SimCommand = z.infer<typeof simCommandSchema>

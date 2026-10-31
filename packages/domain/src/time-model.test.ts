@@ -1,0 +1,44 @@
+import { describe, expect, it } from 'vitest'
+import { computeTimeModel, sumStatusSeconds, timeBucket } from './time-model'
+
+describe('model waktu PA/MA/UA/EU', () => {
+  it('rumus sesuai 03-domain bagian 3', () => {
+    // W = 8 jam (7 operasi + 1 delay), S = 2 jam, R = 1 jam, T = 11 jam
+    const h = 3600
+    const tm = computeTimeModel({
+      operating: 7 * h,
+      delay: 1 * h,
+      standby: 2 * h,
+      breakdown: 0.5 * h,
+      maintenance: 0.5 * h,
+    })
+    expect(tm.W).toBe(8 * h)
+    expect(tm.PA).toBeCloseTo(10 / 11)
+    expect(tm.MA).toBeCloseTo(8 / 9)
+    expect(tm.UA).toBeCloseTo(8 / 10)
+    expect(tm.EU).toBeCloseTo(8 / 11)
+  })
+
+  it('offline tidak dihitung', () => {
+    const tm = computeTimeModel({ operating: 100, offline: 900 })
+    expect(tm.T).toBe(100)
+    expect(tm.PA).toBe(1)
+    expect(tm.offline).toBe(900)
+  })
+
+  it('tanpa data hasilnya null, bukan NaN', () => {
+    const tm = computeTimeModel({})
+    expect(tm.PA).toBeNull()
+    expect(tm.EU).toBeNull()
+  })
+
+  it('jumlah & bucket', () => {
+    expect(sumStatusSeconds([{ operating: 1 }, { operating: 2, standby: 3 }])).toEqual({
+      operating: 3,
+      standby: 3,
+    })
+    expect(timeBucket('delay')).toBe('W')
+    expect(timeBucket('maintenance')).toBe('R')
+    expect(timeBucket('offline')).toBe('X')
+  })
+})

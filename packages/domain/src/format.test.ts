@@ -1,0 +1,55 @@
+import { describe, expect, it } from 'vitest'
+import {
+  fmtDate,
+  fmtDistance,
+  fmtDuration,
+  fmtKm,
+  fmtMinutes,
+  fmtNumber,
+  fmtPct,
+  fmtQty,
+  fmtRatio,
+  fmtSpeed,
+  fmtTime,
+} from './format'
+
+describe('format id-ID', () => {
+  it('ribuan titik, desimal koma', () => {
+    expect(fmtNumber(12500)).toBe('12.500')
+    expect(fmtQty(12500, 'BCM')).toBe('12.500 BCM')
+    expect(fmtRatio(0.78, 'L/BCM')).toBe('0,78 L/BCM')
+    expect(fmtNumber(null)).toBe('-')
+  })
+
+  it('persen', () => {
+    expect(fmtPct(0.92)).toBe('92%')
+    expect(fmtPct(0.916, 1)).toBe('91,6%')
+  })
+
+  it('KM, speed, jarak, menit', () => {
+    expect(fmtKm(5)).toBe('KM 5,0')
+    expect(fmtKm(5.24)).toBe('KM 5,2')
+    expect(fmtSpeed(31.6)).toBe('32 km/jam')
+    expect(fmtDistance(604)).toBe('600 m')
+    expect(fmtDistance(1240)).toBe('1,2 km')
+    expect(fmtMinutes(6.5)).toBe('6,5 mnt')
+  })
+
+  it('durasi', () => {
+    expect(fmtDuration(45)).toBe('45 dtk')
+    expect(fmtDuration(390)).toBe('6 mnt 30 dtk')
+    expect(fmtDuration(600)).toBe('10 mnt')
+    expect(fmtDuration(7500)).toBe('2 j 05 mnt')
+  })
+
+  it('jam & tanggal dalam WITA', () => {
+    const d = new Date('2026-11-05T02:42:00Z') // 10.42 WITA
+    expect(fmtTime(d)).toBe('10.42')
+    expect(fmtDate(d)).toBe('5 Nov 2026')
+  })
+
+  it('tidak pernah menghasilkan em dash atau en dash', () => {
+    const all = [fmtNumber(undefined), fmtQty(null, 'BCM'), fmtPct(Number.NaN), fmtKm(null)].join('')
+    expect(all).not.toMatch(/[–—]/)
+  })
+})

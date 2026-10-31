@@ -6,5 +6,4 @@ Lanjut project Perspective FMS.
 4. Eksekusi. Verifikasi: `pnpm typecheck && pnpm lint && pnpm test`, jalanin app dan cek UI-nya beneran (bukan cuma kode), bandingkan dengan kriteria selesai di `docs/02-features.md`.
 5. Update `PROGRESS.md` (centang + catatan sesi + langkah berikutnya), commit.
 
-Fokus tambahan dari gua (kosongin kalau ikut PROGRESS.md aja):
--
+## Fokus tambahan dari gua (kosongin kalau ikut PROGRESS.md aja):

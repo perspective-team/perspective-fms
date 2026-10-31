@@ -1,0 +1,12 @@
+packages:
+  - apps/*
+  - packages/*
+
+allowBuilds:
+  esbuild: true
+  sharp: true
+  "@biomejs/biome": true
+  unrs-resolver: true
+
+minimumReleaseAgeExclude:
+  - lucide-react@1.65.0

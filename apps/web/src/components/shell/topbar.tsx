@@ -1,0 +1,178 @@
+'use client'
+
+import { fmtTime, shiftAt, shiftProgress, TZ_LABEL } from '@fms/domain'
+import type { Role, WeatherCondition } from '@fms/shared'
+import {
+  Bell,
+  ChevronDown,
+  Cloud,
+  CloudFog,
+  CloudRain,
+  CloudSun,
+  LogOut,
+  Volume2,
+  VolumeX,
+} from 'lucide-react'
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import { useEffect, useState } from 'react'
+import { Wordmark } from '@/components/brand/logo'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import { api } from '@/lib/api'
+import { type ConnectionState, siteNow, useLive } from '@/lib/live/store'
+import { ROLE_LABEL } from '@/lib/nav'
+import { cn } from '@/lib/utils'
+
+const WEATHER: Record<WeatherCondition, { label: string; Icon: typeof Cloud }> = {
+  cerah: { label: 'Cerah', Icon: CloudSun },
+  berawan: { label: 'Berawan', Icon: Cloud },
+  hujan_ringan: { label: 'Hujan ringan', Icon: CloudRain },
+  hujan_lebat: { label: 'Hujan lebat', Icon: CloudRain },
+  kabut: { label: 'Kabut', Icon: CloudFog },
+}
+
+const CONNECTION: Record<ConnectionState, { label: string; dot: string }> = {
+  live: { label: 'Live', dot: 'bg-st-operating' },
+  connecting: { label: 'Menghubungkan', dot: 'bg-st-standby' },
+  reconnecting: { label: 'Menyambung ulang', dot: 'bg-st-delay' },
+  offline: { label: 'Terputus', dot: 'bg-st-breakdown' },
+}
+
+function useTicker(ms: number) {
+  const [, setN] = useState(0)
+  useEffect(() => {
+    const id = setInterval(() => setN((n) => n + 1), ms)
+    return () => clearInterval(id)
+  }, [ms])
+}
+
+function ShiftClock() {
+  useTicker(1000)
+  useLive((s) => s.clock)
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => setMounted(true), [])
+  if (!mounted) return <div className="h-8 w-64" aria-hidden />
+
+  const now = siteNow()
+  const shift = shiftAt(now)
+  const progress = shiftProgress(shift, now)
+  return (
+    <div className="flex items-center gap-4">
+      <div className="flex items-center gap-3">
+        <span className="text-ui text-ink">{shift.name}</span>
+        <div
+          role="progressbar"
+          aria-label="Progres shift"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(progress * 100)}
+          className="h-1.5 w-28 overflow-hidden rounded-full bg-surface-3"
+        >
+          <div className="h-full bg-ink-2" style={{ width: `${progress * 100}%` }} />
+        </div>
+      </div>
+      <span className="tabular text-section font-semibold text-ink">
+        {fmtTime(now)} <span className="text-label font-medium text-ink-2">{TZ_LABEL}</span>
+      </span>
+    </div>
+  )
+}
+
+function Divider() {
+  return <span aria-hidden className="h-5 w-px bg-line" />
+}
+
+export function TopBar({ user, siteName }: { user: { name: string; role: Role }; siteName: string }) {
+  const router = useRouter()
+  const weather = useLive((s) => s.weather)
+  const connection = useLive((s) => s.connection)
+  const openAlerts = useLive((s) => s.openAlerts)
+  const muted = useLive((s) => s.muted)
+  const setMuted = useLive((s) => s.setMuted)
+  const W = WEATHER[weather]
+  const C = CONNECTION[connection]
+
+  async function logout() {
+    await api('/api/auth/logout', { method: 'POST' }).catch(() => null)
+    router.replace('/login')
+    router.refresh()
+  }
+
+  return (
+    <header className="flex h-[52px] shrink-0 items-center gap-4 border-b border-line bg-surface-1 pr-3 pl-4">
+      <Link href="/" className="rounded-control" aria-label="Perspective, ke halaman utama">
+        <Wordmark />
+      </Link>
+      <Divider />
+      <span className="text-ui text-ink-2">{siteName}</span>
+      <Divider />
+      <ShiftClock />
+
+      <div className="ml-auto flex items-center gap-1">
+        <span className="flex items-center gap-1.5 px-2 text-ui text-ink-2" title="Cuaca site">
+          <W.Icon className="size-4" aria-hidden />
+          {W.label}
+        </span>
+        <span className="flex items-center gap-2 px-2 text-ui text-ink-2" aria-live="polite">
+          <span
+            aria-hidden
+            className={cn('size-2 rounded-full', C.dot, connection === 'live' && 'animate-pulse')}
+          />
+          {C.label}
+        </span>
+        <button
+          type="button"
+          onClick={() => setMuted(!muted)}
+          aria-pressed={muted}
+          aria-label={muted ? 'Nyalakan suara alert' : 'Bisukan suara alert'}
+          className="flex size-9 items-center justify-center rounded-control text-ink-2 hover:bg-surface-2 hover:text-ink"
+        >
+          {muted ? <VolumeX className="size-4" /> : <Volume2 className="size-4" />}
+        </button>
+        <Link
+          href="/alerts"
+          aria-label={`Alert terbuka: ${openAlerts}`}
+          className="relative flex size-9 items-center justify-center rounded-control text-ink-2 hover:bg-surface-2 hover:text-ink"
+        >
+          <Bell className="size-4" />
+          {openAlerts > 0 ? (
+            <span className="tabular absolute -top-0.5 -right-0.5 min-w-4 rounded-full bg-st-breakdown px-1 text-center text-[11px] leading-4 font-semibold text-ink">
+              {openAlerts > 99 ? '99+' : openAlerts}
+            </span>
+          ) : null}
+        </Link>
+        <DropdownMenu>
+          <DropdownMenuTrigger className="ml-1 flex h-9 items-center gap-2 rounded-control px-2 text-ui text-ink hover:bg-surface-2">
+            <span className="flex size-7 items-center justify-center rounded-full bg-surface-3 text-label font-semibold">
+              {user.name
+                .split(' ')
+                .slice(0, 2)
+                .map((p) => p[0])
+                .join('')}
+            </span>
+            <span className="hidden xl:inline">{user.name.split(' ')[0]}</span>
+            <ChevronDown className="size-4 text-ink-3" aria-hidden />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-56">
+            <DropdownMenuLabel className="flex flex-col gap-0.5">
+              <span className="text-ui text-ink">{user.name}</span>
+              <span className="text-label font-normal text-ink-2">{ROLE_LABEL[user.role]}</span>
+            </DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={() => void logout()}>
+              <LogOut className="size-4" aria-hidden />
+              Keluar
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+    </header>
+  )
+}

@@ -1,0 +1,66 @@
+import 'server-only'
+import bcrypt from 'bcryptjs'
+import { AppError } from '../../http'
+import { logger } from '../../logger'
+import { redis } from '../../redis'
+import { findUserById, insertAudit, type UserRow } from './auth.repository'
+import type { LoginInput } from './auth.schema'
+
+const MAX_ATTEMPTS = 8
+const WINDOW_S = 300
+
+/** Batasi percobaan login per username+IP. Kalau Redis bermasalah, login tetap jalan (dicatat). */
+async function checkRateLimit(key: string): Promise<void> {
+  try {
+    const r = redis()
+    const n = await r.incr(key)
+    if (n === 1) await r.expire(key, WINDOW_S)
+    if (n > MAX_ATTEMPTS) {
+      throw new AppError(
+        429,
+        'TOO_MANY_ATTEMPTS',
+        'Terlalu banyak percobaan masuk. Tunggu 5 menit lalu coba lagi.',
+      )
+    }
+  } catch (err) {
+    if (err instanceof AppError) throw err
+    logger.warn({ err }, 'rate limit login dilewati: redis tidak tersedia')
+  }
+}
+
+async function clearRateLimit(key: string) {
+  try {
+    await redis().del(key)
+  } catch {
+    // tidak kritis
+  }
+}
+
+// Hash dummy supaya waktu respon sama saat user tidak ada (hindari user enumeration).
+let dummyHash: string | null = null
+function getDummyHash(): string {
+  dummyHash ??= bcrypt.hashSync('tidak-dipakai', 10)
+  return dummyHash
+}
+
+export async function login(
+  input: LoginInput,
+  ip: string,
+): Promise<Pick<UserRow, 'id' | 'fullName' | 'role'>> {
+  const username = input.username.toLowerCase()
+  const rlKey = `rl:login:${username}:${ip}`
+  await checkRateLimit(rlKey)
+
+  const user = await findUserById(username)
+  const valid = await bcrypt.compare(input.password, user?.passwordHash ?? getDummyHash())
+  if (!user || !valid || !user.isActive) {
+    throw new AppError(401, 'INVALID_CREDENTIALS', 'Username atau password salah. Cek lagi lalu coba masuk.')
+  }
+  await clearRateLimit(rlKey)
+  await insertAudit(user.id, 'login', { ip })
+  return { id: user.id, fullName: user.fullName, role: user.role }
+}
+
+export async function recordLogout(userId: string) {
+  await insertAudit(userId, 'logout', {})
+}
