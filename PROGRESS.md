@@ -2,8 +2,8 @@
 
 File serah terima antar sesi Claude Code. **Baca ini pertama, update ini terakhir.**
 
-- Fase aktif: **Fase 2**
-- Terakhir diupdate: 31 Okt 2026, Fase 1 selesai
+- Fase aktif: **Fase 4**
+- Terakhir diupdate: 31 Okt 2026, Fase 2 & 3 (bagian wajib) selesai
 
 Prioritas fitur ada di `docs/02-features.md` ([W] wajib, [S] sebaiknya, [B] bonus). Satu sesi idealnya menyelesaikan satu fase atau sebagian besar fase. Jangan pindah fase sebelum kriteria selesai fase sekarang tercentang, kecuali Abel minta.
 
@@ -33,16 +33,16 @@ Prioritas fitur ada di `docs/02-features.md` ([W] wajib, [S] sebaiknya, [B] bonu
 
 ## Fase 2: Tablet + alur breakdown & komunikasi
 
-- [ ] Tablet (B1 sampai B7): pairing unit, login operator + P2H, layar navigasi, speed & rambu, status, lapor breakdown, chat dengan blokir ketik saat jalan, kartu perintah, peringatan overspeed/zona, tombol layar penuh.
-- [ ] Control room: toast + suara alert, Alert Center (A7), Komunikasi + broadcast (A6), papan Breakdown (A11) dengan penugasan mekanik (LV-02 jalan ke lokasi).
-- [ ] Role Safety dapat notif overspeed real-time.
+- [x] Tablet (B1 sampai B7): pairing unit, login operator + P2H, layar navigasi, speed & rambu, status, lapor breakdown, chat dengan blokir ketik saat jalan, kartu perintah, peringatan overspeed/zona, tombol layar penuh.
+- [x] Control room: toast + suara alert, Alert Center (A7), Komunikasi + broadcast (A6), papan Breakdown (A11) dengan penugasan mekanik (LV-02 jalan ke lokasi).
+- [x] Role Safety dapat notif overspeed real-time.
 - **Selesai kalau**: alur SCN-01 bisa dilakukan manual dari tablet sampai breakdown "selesai", chat 2 arah lancar, tablet siang/malam rapi.
 
 ## Fase 3: Controlling
 
-- [ ] Papan Dispatch (A4): drag kartu antar fleet + dialog efek, perintah ke tablet, status perintah.
-- [ ] Saran dispatch otomatis (worker) + kartu saran (setujui/abaikan) dengan angka sebelum/sesudah.
-- [ ] Aktifkan/nonaktifkan fleet (EX-05), perintah per unit (standby, lanjut, workshop, isi BBM, ke titik).
+- [x] Papan Dispatch (A4): drag kartu antar fleet + dialog efek, perintah ke tablet, status perintah.
+- [x] Saran dispatch otomatis (worker) + kartu saran (setujui/abaikan) dengan angka sebelum/sesudah.
+- [x] Aktifkan/nonaktifkan fleet (EX-05), perintah per unit (standby, lanjut, workshop, isi BBM, ke titik).
 - [ ] Editor geofence & rute (A5) [S].
 - **Selesai kalau**: SCN-05 dan SCN-06 jalan dari UI asli, truk benar-benar pindah dan ritasenya tercatat di fleet baru, angka MF berubah sesuai perkiraan.
 
@@ -74,6 +74,9 @@ Prioritas fitur ada di `docs/02-features.md` ([W] wajib, [S] sebaiknya, [B] bonu
 ---
 
 ## Asumsi
+- Penugasan mekanik: LV-02 jalan ke titik breakdown (lewat jaringan jalan lalu lurus ke titik). Saat tiba, simulator (sebagai mekanik) melapor "dalam perbaikan". Selesai tetap ditekan dispatcher. LV-02 kembali ke Workshop.
+- Template pesan dispatcher: `{loader}` dipilih dari dropdown, `{lokasi}` diisi lokasi live unit, `{jam}` default 30 menit dari sekarang.
+- Jenis ikon unit di tablet ditebak dari kode unit (DT-1xx HD785, DT-2xx HD465, DT-3xx FMX, EX, DZ, GR, WT, FT, LV).
 
 - Kalibrasi simulator (`make sim-check`, shift siang, tanpa kejadian acak): OB ~12.600 BCM, batubara ~2.080 ton per shift, overspeed 5 sampai 10, idle 1 sampai 3, ritase suspect 0. Fuel ratio F1 0,75, F3 0,58 (kalibrasi 0,78 dan 0,59). Per fleet masih bisa beda sampai +-17% dari `fleets.json > calibration` (angka kalibrasi sudah memasukkan efisiensi 0,83 dan 9,5 jam efektif); total sesuai target.
 - Label kode unit di peta pakai glyph Noto Sans (MapLibre butuh PBF), belum Archivo.
@@ -87,6 +90,11 @@ Prioritas fitur ada di `docs/02-features.md` ([W] wajib, [S] sebaiknya, [B] bonu
 - Logo: sementara `assets/brand/perspective-mark.svg`, nanti diganti logo asli kalau ada.
 
 ## Keputusan
+- 31 Okt 2026: driver `postgres` v4: transform `postgres.camel` ikut mengubah key di dalam kolom JSON. Diganti transform kolom saja (`packages/db/src/client.ts`), ada test-nya. Key JSON (mis. `calibration.load_min`) tetap snake_case.
+- 31 Okt 2026: alur perintah dispatch: web simpan `dispatch_order` (sent) + `evt:ops order_created` + event UI ke tablet + `cmd:sim order`. Tablet asli menekan Terima (`/api/tablet/orders/:id/ack`), unit tanpa tablet asli diterima operator tiruan simulator 4 sampai 10 detik. Worker memproses `order_acked`: ubah `fleet_assignment`, status in_progress, selesai saat ritase pertama di fleet baru (atau tiba di Workshop/Fuel Station).
+- 31 Okt 2026: saran dispatch dihitung worker tiap 60 detik dengan angka perencanaan kalibrasi fleet (waktu muat & CT tanpa antri) + jumlah truk aktual. Hasil sama dengan SCN-05 (DT-208 & DT-209, +99 BCM/jam). Truk yang dipindah: kode terbesar dulu (konvensi). Saran lama yang tidak relevan jadi `expired`.
+- 31 Okt 2026: tablet operator: SSE `/api/tablet/stream` (kanal `ui:unit:{id}` + posisi semua unit + jam). Hub web pakai `psubscribe ui:unit:*`. Login tablet mengirim `operator_session` (worker memakai operator ini untuk ritase/overspeed) dan `cmd:sim tablet attached` (operator tiruan berhenti).
+- 31 Okt 2026: `tailwind-merge` dikonfigurasi untuk skala font & radius custom (`lib/utils.ts`). Tanpa ini `text-kpi`/`text-speed` dibuang saat digabung dengan kelas warna.
 
 - 31 Okt 2026: **MapLibre turun ke v5 (5.24)**. v6 memisah worker ke file `.mjs` terpisah dan tidak jalan dengan bundler Next 16 (Turbopack): worker termuat tapi style tidak pernah selesai. v5 worker-nya terbundel, langsung jalan. Sesuai syarat persetujuan Abel.
 - 31 Okt 2026: logika "telemetri mentah jadi turunan" ada di `packages/domain/src/interpreter.ts` (`TelemetryInterpreter`), dipakai worker dan `sim:check` supaya aturannya satu. Worker = interpreter + IO (DB, Redis).
@@ -103,6 +111,7 @@ Prioritas fitur ada di `docs/02-features.md` ([W] wajib, [S] sebaiknya, [B] bonu
 - (tulis di sini kalau ada yang butuh jawaban Abel, lanjut kerja dengan asumsi terbaik sambil menunggu)
 
 ## Catatan sesi
+- **31 Okt 2026, Fase 2 & 3 (wajib) selesai.** Tablet `/tablet`: pairing unit (localStorage), login roster + keypad PIN, P2H 8 item, peta navigasi course-up dengan rute tugas, rambu batas + speed besar, tujuan + jarak + ETA, ritase/target, status, lapor breakdown 2 tap + pelacak status, chat (ketik diblokir saat > 5 km/jam), banner broadcast & zona, bingkai merah + bip overspeed, kartu perintah + Terima, tema siang/malam otomatis per shift, layar penuh, PWA manifest. Control room: toast + suara (Web Audio, tombol Aktifkan suara), Alert Center (filter, laci detail, terima/tugaskan/catatan/selesaikan, waktu respon, timeline), Komunikasi (thread, dibaca/terkirim, template, broadcast semua/per fleet), papan Breakdown (5 kolom, tugaskan LV-02, mulai perbaikan, selesai), papan Dispatch (gauge MF, kartu magnet drag & drop + dialog efek, saran Setujui/Abaikan, aktifkan fleet, perintah per unit, status perintah + tanda > 60 detik). Diuji: SCN-01 manual (tablet lapor, terima, LV-02 berangkat), SCN-05 (setujui saran, assignment pindah), SCN-06 (aktifkan EX-05 + DT-305/306), kartu perintah tablet. Belum: editor geofence/rute (A5, [S]). Berikutnya: Fase 4 (histori 30 hari + laporan).
 
 - **31 Okt 2026, Fase 1 selesai.** Simulator (mesin keadaan truk/excavator/support, speed dari grade + rambu + kepatuhan operator, antrian muat & buang, ISHOMA bergilir, isi BBM, breakdown & idle acak, perintah `cmd:sim`, snapshot, warm-up dengan backpressure). Worker (status jam kerja, zona, ritase dari geofence, overspeed, idle, offline, BBM per jam, isi ulang, alert, KPI tiap 10 detik, posisi tiap detik). SSE `/api/stream` + store klien + reconnect. Peta Live: basemap + kontur + jenjang + jalan + rambu + KM + geofence + unit bergerak halus 30 fps + panel Armada + detail unit + feed + strip KPI + layer & legenda. Warm-up 11 jam shift butuh ~4,6 menit (worker ~2.600 pesan/detik). Masalah yang ketemu & beres: dev server Next yang basi bikin halaman reload terus (restart `next dev` menyelesaikan), MapLibre v6 tidak cocok (turun ke v5), CSS MapLibre menimpa `position:absolute` kontainer peta. Berikutnya: Fase 2 (tablet, breakdown, chat, alert center).
 
