@@ -7,6 +7,7 @@
 - `make reset` lalu `make demo` di MacBook. Pastikan Peta Live jalan, 38 unit bergerak, Ringkasan & Laporan terisi histori.
 - Tablet: buka `http://IP-LAPTOP:3000/tablet` (alamat muncul dari `make lan-ip`), pasang ke **DT-204**, login operator crew A, P2H, lalu tekan tombol **Layar penuh** (Fullscreen API, jalan walau tanpa HTTPS). Fitur PWA install & wake lock butuh HTTPS, jadi untuk demo LAN tidak dipakai.
 - Set layar tablet tidak mati otomatis minimal 30 menit, brightness tinggi, suara nyala.
+- Kalau audiens berbahasa Inggris: tekan tombol EN di bar atas control room dan di Menu tablet.
 - Coba semua skenario sekali, lalu **Reset ke kondisi awal** di Demo Panel.
 
 ### 30 menit sebelum

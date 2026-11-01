@@ -15,6 +15,7 @@ Setiap layar punya state: memuat (skeleton), kosong (ajakan bertindak), error (a
 
 - **Rail navigasi kiri** (ikon + label, bisa dibuka tutup lewat tombol di bawah rail, pilihan disimpan per browser; default label penuh di layar >= 1600 px, tooltip saat ciut). Item: Peta Live, Ringkasan, Dispatch, Alert, Komunikasi, Rute & Geofence, Produksi, BBM, Safety, Breakdown, Playback, Kamera, Laporan, Master Data, Pengaturan. Item tampil sesuai role (`users.json > role_access`).
 - **Bar atas**: logo Perspective, nama site (dropdown, satu site aja dulu), chip shift (nama shift + progress bar jam shift), jam WITA (ikut jam simulasi), chip cuaca, indikator koneksi live (titik + "Live" / "Terputus, mencoba lagi"), lonceng alert dengan jumlah, nama + role user.
+- **Tombol bahasa ID/EN** di bar atas, login, dan tablet. Default Indonesia, tersimpan per perangkat (cookie `fms_lang`). Pesan error server, laporan, dan Excel ikut.
 - **Toast alert** pojok kanan atas buat alert baru sesuai role. Breakdown & overspeed berat: toast tidak hilang sendiri + bunyi (lihat 06-design-system, Suara). Klik toast = buka detail + fokus peta ke lokasi.
 - **Pintasan keyboard**: `/` cari unit, `G` lalu `L` ke Peta Live, `Esc` tutup panel, `Ctrl+Shift+D` buka Demo Panel.
 - Kriteria: semua halaman pakai kerangka yang sama, tidak ada layout loncat saat data live masuk.
@@ -126,12 +127,12 @@ Isi:
 ### A14. Laporan & Export [W]
 
 - Jenis: Produksi Harian (per shift, per fleet, per material), Ritase per Unit, BBM & Fuel Ratio, Overspeed, Breakdown & Ketersediaan (PA/MA/UA/EU), Jam Kerja Unit (model waktu).
-- Pilih periode & filter, pratinjau tabel, lalu **Export Excel** (`exceljs`, format rapi: judul, periode, header tebal, angka id-ID) dan **Cetak / Simpan PDF** (halaman cetak tema terang, kop Perspective + nama site).
+- Pilih periode & filter, pratinjau tabel, lalu **Export Excel** (`exceljs`, format rapi: judul, periode, header tebal, angka dan teks ikut bahasa pengguna) dan **Cetak / Simpan PDF** (halaman cetak tema terang, kop Perspective + nama site).
 - Kriteria: file Excel bisa dibuka rapi di Excel/Numbers tanpa kolom berantakan.
 
 ### A15. Master Data [S]
 
-- Tabel unit (model, HM, perangkat terpasang: GPS, flow meter, dashcam, tablet), operator (crew, SIMPER + tanda kalau mau habis < 30 hari), geofence, jalan (batas speed), kode delay, kategori breakdown.
+- Tabel unit (model, HM, perangkat terpasang: GPS, flow meter, dashcam, tablet), operator (crew, SIMPER + tanda kalau mau habis < 30 hari), geofence, jaringan jalan (nama jalan, batas speed), kode delay, kategori breakdown.
 - Edit ringan (nama, batas speed, aktif/nonaktif). `sim_profile` operator tidak boleh tampil.
 
 ### A16. Pengaturan [B]

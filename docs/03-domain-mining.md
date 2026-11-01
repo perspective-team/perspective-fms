@@ -42,7 +42,7 @@ Semua rumus yang dipakai lebih dari satu tempat wajib ditulis sekali di `package
 - Shift Siang (DS) 06:00 sampai 18:00, Shift Malam (NS) 18:00 sampai 06:00.
 - `shift_date` untuk shift malam = tanggal saat shift dimulai. Contoh: shift malam yang mulai 5 Nov 18:00 dan selesai 6 Nov 06:00 punya shift_date 5 Nov.
 - Jadwal tetap di tiap shift (lihat `data/master/site.json`): serah terima 20 menit, P2H 15 menit, safety talk 10 menit, ISHOMA 60 menit bergilir 2 grup (11:30-13:30 siang, 23:30-01:30 malam). Target jam efektif 9,5 jam per shift.
-- Format UI: jam `10.42` (bahasa Indonesia pakai titik untuk jam), tanggal `5 Nov 2026`, durasi `6 mnt 30 dtk` atau `6,5 mnt` di tabel.
+- Format UI: jam `10.42` (bahasa Indonesia pakai titik untuk jam), tanggal `5 Nov 2026`, durasi `6 mnt 30 dtk` atau `6,5 mnt` di tabel. Mode Inggris: `10:42`, `6 min 30 sec`, lihat bagian 9.
 
 ## 3. Model waktu unit (dasar PA, MA, UA, EU)
 
@@ -160,12 +160,12 @@ Setiap kejadian (breakdown, overspeed, alert) wajib punya label lokasi yang manu
 
 Fungsi ini satu (`describeLocation`) di `packages/domain`, dipakai worker, web, dan tablet.
 
-## 9. Format angka (locale id-ID)
+## 9. Format angka (default id-ID, ada mode Inggris)
 
-- Ribuan pakai titik, desimal pakai koma: `12.500 BCM`, `0,78 L/BCM`, `KM 5,2`.
-- Satuan selalu tampil: BCM, ton, L, L/jam, km/jam, mnt.
+- Ribuan pakai titik, desimal pakai koma: `12.500 BCM`, `0,78 L/BCM`, `KM 5,2`. Mode Inggris (cookie `fms_lang=en`): `12,500 BCM`, `0.78 L/BCM`, `KM 5.2`.
+- Satuan selalu tampil: BCM, ton, L, L/jam, km/jam, mnt. Mode Inggris lewat `localUnit`: km/jam jadi km/h, mnt jadi min, dtk jadi sec, rit jadi trip.
 - Persen tanpa desimal di kartu KPI (`92%`), 1 desimal di tabel (`91,6%`).
-- Pakai `Intl.NumberFormat('id-ID')` lewat helper di `packages/domain/format.ts`, jangan format manual.
+- Pakai helper `packages/domain/src/format.ts` (`fmtNumber`, `fmtQty`, `fmtTime`, dll), jangan format manual dan jangan panggil `Intl.NumberFormat` langsung.
 
 ## 10. Angka realistis (biar Mas Yosa nggak ngerasa aneh)
 
