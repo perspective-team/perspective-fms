@@ -7,7 +7,7 @@ COMPOSE := docker compose
 export
 
 .PHONY: help up down restart logs ps psql redis-cli migrate migrate-status migrate-new db-reset seed reset \
-        dev demo demo-down lan-ip capture check sim-check site-data
+        dev demo demo-down deploy seed-docker lan-ip capture check sim-check site-data
 
 help: ## Daftar perintah
 	@grep -hE '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[1m%-15s\033[0m %s\n", $$1, $$2}'
@@ -66,6 +66,15 @@ demo: up ## Mode pitching: semua service jalan di Docker (build production)
 
 demo-down: ## Matiin mode pitching
 	$(COMPOSE) --profile app down
+
+# ---------------------------------------------------------------- server ---
+deploy: up ## Server: pull image terbaru dari GHCR lalu jalanin (tanpa build, docs/09-deploy.md)
+	$(COMPOSE) --profile app pull worker simulator web
+	$(COMPOSE) --profile app up -d --no-build --remove-orphans
+	docker image prune -f
+
+seed-docker: up ## Server: seed lewat image worker (tanpa Node). Isi DB diganti, data lama hilang!
+	$(COMPOSE) --profile app run --rm worker node dist/seed.js
 
 lan-ip: ## Tampilkan alamat yang dibuka di laptop & tablet (harus satu WiFi)
 	@IF=$$(route -n get default 2>/dev/null | awk '/interface:/{print $$2}'); \

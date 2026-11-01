@@ -216,8 +216,10 @@ Jaringan site tambang sering putus (blank spot di pit): device wajib buffer data
 - Demo/pitching: `make demo`, semua di Docker. Dockerfile dibuat di Fase 6:
   - Semua Dockerfile di-build dari root repo (compose profile `app`), `.dockerignore` membuang `node_modules`, `.next`, `docs`, `.env`.
   - `apps/web/Dockerfile`: multi-stage `node:24-alpine`, `corepack enable`, `next build` standalone (prebuild menyalin aset peta & brand ke `public/`), image berisi standalone + `.next/static` + `public/` + `data/`, `FMS_ROOT=/app`, healthcheck `/api/health`.
-  - `apps/worker/Dockerfile`, `apps/simulator/Dockerfile`: `pnpm --filter <app> build` menjalankan `scripts/bundle-app.mjs` (esbuild, satu `dist/main.js`, paket `@fms/*` ikut di-bundle, dependency pihak ketiga tetap external), lalu `pnpm deploy --prod --legacy` untuk dependency produksi. Jalan dengan `node dist/main.js` (bukan tsx). `esbuild` devDependency root.
+  - `apps/worker/Dockerfile`, `apps/simulator/Dockerfile`: `pnpm --filter <app> build` menjalankan `scripts/bundle-app.mjs` (esbuild, `dist/main.js`, worker juga `dist/seed.js`, paket `@fms/*` ikut di-bundle, dependency pihak ketiga tetap external), lalu `pnpm deploy --prod --legacy` untuk dependency produksi. Jalan dengan `node dist/main.js` (bukan tsx). `esbuild` devDependency root.
   - Postgres diberi `shm_size: 256mb` (default Docker 64 MB terlalu kecil untuk query paralel).
+- Server: GitHub Actions (`.github/workflows/docker.yml`) menjalankan `pnpm check`, lalu build image `linux/amd64` ke `ghcr.io/perspective-team/perspective-fms-{web,worker,simulator}` dengan tag `latest` dan `sha-xxxxxxx`. Server hanya `make deploy` (`docs/09-deploy.md`). Image worker juga berisi `dist/seed.js` untuk `make seed-docker`, karena server tidak punya Node.
+- Dockerfile menjalankan `pnpm fetch` dari lockfile sebelum `COPY . .`, jadi perubahan kode tidak mengunduh ulang dependency.
 - `data/` dibaca read-only oleh semua app (path dari env `SITE_CONFIG_PATH` dan path relatif root repo).
 
 ## 11. Anggaran performa

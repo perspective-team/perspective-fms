@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch --clear-screen=false src/main.ts",
-    "build": "node ../../scripts/bundle-app.mjs .",
+    "build": "node ../../scripts/bundle-app.mjs . && node ../../scripts/bundle-app.mjs . ../../packages/db/src/seed/run.ts dist/seed.js",
     "start": "node dist/main.js",
     "typecheck": "tsc -p tsconfig.json"
   },

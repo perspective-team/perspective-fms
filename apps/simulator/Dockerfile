@@ -6,8 +6,11 @@ RUN corepack enable
 WORKDIR /repo
 
 FROM base AS build
+# Dependency diunduh dari lockfile saja dulu: layer ini tetap ter-cache selama lockfile tidak berubah.
+COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
+RUN pnpm fetch
 COPY . .
-RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile --filter @fms/simulator... --filter perspective-fms
+RUN pnpm install --offline --frozen-lockfile --filter @fms/simulator... --filter perspective-fms
 RUN pnpm --filter @fms/simulator build \
  && pnpm --filter @fms/simulator deploy --prod --legacy /out \
  && cp -r apps/simulator/dist /out/dist

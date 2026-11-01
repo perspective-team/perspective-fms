@@ -21,6 +21,7 @@ Status: Fase 0 sampai 6 selesai (lihat `PROGRESS.md`), sisa pekerjaan ada di bag
    - `docs/06-design-system.md` warna, tipografi, layout, peta, copy
    - `docs/07-simulator.md` perilaku simulator & skenario demo
    - `docs/08-demo-script.md` alur demo, screenshot, video
+   - `docs/09-deploy.md` deploy ke server lewat image GHCR
 3. Data siap pakai: `data/site/` (peta, GeoJSON, rute, glyph), `data/master/` (unit, operator, fleet, aturan), `infra/db/migrations/` (skema SQL sudah dites).
 
 Kalau dokumen bertentangan atau ada yang ambigu: pilih yang paling masuk akal, catat asumsinya di `PROGRESS.md > Asumsi`, lanjut kerja. Tanya Abel hanya kalau keputusannya mahal dibalik.
@@ -101,6 +102,8 @@ make seed        # master data + peta + histori 30 hari
 make reset       # DB dikosongkan, migrate, seed ulang
 make demo        # semua di Docker (mode pitching) + tampilkan alamat tablet
 make demo-down   # matikan mode pitching
+make deploy      # server: pull image GHCR, migrate, jalankan (tanpa build)
+make seed-docker # server: seed lewat image worker, isi DB diganti
 make lan-ip      # alamat tablet di WiFi yang sama
 make sim-check   # 1 shift simulasi di memori vs kalibrasi
 make capture     # screenshot otomatis

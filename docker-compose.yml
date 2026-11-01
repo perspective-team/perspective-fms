@@ -1,6 +1,7 @@
 # Perspective FMS: semua service jalan di Docker.
 #   make up    -> cuma db + redis + migration (buat develop, app jalan di laptop pakai `make dev`)
-#   make demo  -> semua service termasuk app (profile "app"), mode pitching
+#   make demo  -> semua service termasuk app (profile "app"), mode pitching, build di mesin ini
+#   make deploy -> sama, tapi image app di-pull dari GHCR (dibuat GitHub Actions), tanpa build
 name: perspective-fms
 
 x-app-env: &app-env
@@ -58,8 +59,10 @@ services:
         condition: service_healthy
 
   # ---- app (Dockerfile-nya dibuat di Fase 6, lihat docs/04-architecture.md) ----
+  # `image` = nama di GHCR. `make demo` build lokal dengan nama ini, `make deploy` pull dari GHCR.
   worker:
     profiles: ["app"]
+    image: ${FMS_IMAGE_PREFIX:-ghcr.io/perspective-team/perspective-fms}-worker:${FMS_IMAGE_TAG:-latest}
     build:
       context: .
       dockerfile: apps/worker/Dockerfile
@@ -74,6 +77,7 @@ services:
 
   simulator:
     profiles: ["app"]
+    image: ${FMS_IMAGE_PREFIX:-ghcr.io/perspective-team/perspective-fms}-simulator:${FMS_IMAGE_TAG:-latest}
     build:
       context: .
       dockerfile: apps/simulator/Dockerfile
@@ -88,6 +92,7 @@ services:
 
   web:
     profiles: ["app"]
+    image: ${FMS_IMAGE_PREFIX:-ghcr.io/perspective-team/perspective-fms}-web:${FMS_IMAGE_TAG:-latest}
     build:
       context: .
       dockerfile: apps/web/Dockerfile

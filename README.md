@@ -33,6 +33,8 @@ make dev       # mode develop, hot reload
 make demo      # mode pitching: semua di Docker, versi produksi. Matikan: make demo-down
 ```
 
+Deploy ke server pakai image siap jadi dari GitHub Actions: lihat `docs/09-deploy.md`.
+
 Buka:
 
 - Control Room: http://localhost:3000, pilih "Masuk cepat". Password demo: `demo1234`.
@@ -64,7 +66,7 @@ packages/shared  tipe pesan, nama channel Redis, loader config
 packages/db      client Postgres, seed
 data/            peta site (GeoJSON, basemap) dan master data (unit, operator, fleet)
 infra/db/        migrasi SQL (dbmate)
-docs/            spesifikasi 01 sampai 08 + docs/internal (ringkasan tim)
+docs/            spesifikasi 01 sampai 09 + docs/internal (ringkasan tim)
 ```
 
 Stack: Node 24, TypeScript, Next.js 16, React 19, Tailwind 4, MapLibre, ECharts, PostgreSQL 16 + PostGIS 3.4 (raw SQL, tanpa ORM), Redis 7, Docker.

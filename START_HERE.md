@@ -108,7 +108,7 @@ perspective-fms/
   START_HERE.md          file ini
   CLAUDE.md              aturan buat Claude Code
   PROGRESS.md            checklist fase + catatan antar sesi
-  docs/                  spesifikasi (01 sampai 08)
+  docs/                  spesifikasi (01 sampai 09)
   prompts/               prompt siap paste
   data/site/             peta: basemap WebP, GeoJSON, rute, glyph label, preview.jpg
   data/master/           master data JSON
