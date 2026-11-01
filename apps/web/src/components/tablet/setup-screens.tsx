@@ -4,9 +4,11 @@ import { useQuery } from '@tanstack/react-query'
 import { Check, Delete, X } from 'lucide-react'
 import { useState } from 'react'
 import { Wordmark } from '@/components/brand/logo'
+import { LanguageSwitch } from '@/components/shell/language-switch'
 import { ErrorState, Skeleton } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
 import { ApiError, api } from '@/lib/api'
+import { localized, tr } from '@/lib/i18n'
 import { unlock } from '@/lib/sound'
 import { cn } from '@/lib/utils'
 
@@ -21,9 +23,10 @@ export function PairScreen({ onPair }: { onPair: (unitId: string) => void }) {
     <main className="flex min-h-dvh flex-col gap-6 p-8">
       <Wordmark />
       <div className="flex flex-col gap-1">
-        <h1 className="text-title font-semibold text-ink">Pasang tablet ke unit</h1>
+        <LanguageSwitch className="self-end" itemClassName="min-h-16 min-w-20 text-section" />
+        <h1 className="text-title font-semibold text-ink">{tr('Pasang tablet ke unit')}</h1>
         <p className="text-section text-ink-2">
-          Pilih unit tempat tablet ini dipasang. Pilihan tersimpan di tablet.
+          {tr('Pilih unit tempat tablet ini dipasang. Pilihan tersimpan di tablet.')}
         </p>
       </div>
       {units.isPending ? (
@@ -87,7 +90,7 @@ export function LoginScreen({
       await api('/api/tablet/login', { method: 'POST', json: { unitId, operatorId: opId, pin: p } })
       onLogin()
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : 'Gagal masuk. Coba lagi.')
+      setError(e instanceof ApiError ? e.message : tr('Gagal masuk. Coba lagi.'))
       setPin('')
     } finally {
       setBusy(false)
@@ -111,12 +114,12 @@ export function LoginScreen({
             onClick={onUnpair}
             className="text-dense text-ink-2 underline-offset-4 hover:underline"
           >
-            Ganti unit
+            {tr('Ganti unit')}
           </button>
         </div>
         <div className="flex flex-col gap-1">
           <p className="stretch-condensed text-hero font-semibold text-ink">{unitId}</p>
-          <h1 className="text-title font-semibold text-ink">Siapa yang mengoperasikan unit ini?</h1>
+          <h1 className="text-title font-semibold text-ink">{tr('Siapa yang mengoperasikan unit ini?')}</h1>
           {roster.data ? (
             <p className="text-section text-ink-2">
               {roster.data.shiftName}, crew {roster.data.crew}
@@ -148,7 +151,7 @@ export function LoginScreen({
                 >
                   <span className="text-section font-semibold text-ink">{o.name}</span>
                   <span className="text-dense text-ink-2">
-                    {o.isRoster ? 'Operator unit ini' : 'Operator cadangan'}
+                    {o.isRoster ? tr('Operator unit ini') : tr('Operator cadangan')}
                   </span>
                 </button>
               </li>
@@ -161,7 +164,9 @@ export function LoginScreen({
         aria-label="PIN"
         className="flex flex-col justify-center gap-5 border-l border-line bg-surface-1 p-8"
       >
-        <p className="text-section font-semibold text-ink">{opId ? 'Masukkan PIN' : 'Pilih nama dulu'}</p>
+        <p className="text-section font-semibold text-ink">
+          {opId ? tr('Masukkan PIN') : tr('Pilih nama dulu')}
+        </p>
         <div className="flex gap-3" aria-live="polite">
           {[0, 1, 2, 3].map((i) => (
             <span
@@ -192,7 +197,7 @@ export function LoginScreen({
           ))}
           <button
             type="button"
-            aria-label="Hapus semua"
+            aria-label={tr('Hapus semua')}
             disabled={!opId}
             onClick={() => setPin('')}
             className="flex h-16 items-center justify-center rounded-control border border-line text-ink-2 disabled:opacity-40"
@@ -209,7 +214,7 @@ export function LoginScreen({
           </button>
           <button
             type="button"
-            aria-label="Hapus satu angka"
+            aria-label={tr('Hapus satu angka')}
             disabled={!opId}
             onClick={() => setPin(pin.slice(0, -1))}
             className="flex h-16 items-center justify-center rounded-control border border-line text-ink-2 disabled:opacity-40"
@@ -217,22 +222,26 @@ export function LoginScreen({
             <Delete className="size-6" />
           </button>
         </div>
-        <p className="text-label text-ink-3">PIN demo: 1234</p>
+        <p className="text-label text-ink-3">{tr('PIN demo: 1234')}</p>
       </section>
     </main>
   )
 }
 
-const P2H: { key: string; label: string }[] = [
-  { key: 'ban', label: 'Ban & baut roda' },
-  { key: 'rem', label: 'Rem & rem parkir' },
-  { key: 'lampu', label: 'Lampu & rotary' },
-  { key: 'oli', label: 'Oli & kebocoran' },
-  { key: 'apar', label: 'APAR' },
-  { key: 'sabuk', label: 'Sabuk pengaman' },
-  { key: 'klakson', label: 'Klakson & alarm mundur' },
-  { key: 'kaca', label: 'Kaca & spion' },
-]
+const P2H: { key: string; label: string }[] = localized(
+  localized(
+    localized([
+      { key: 'ban', label: 'Ban & baut roda' },
+      { key: 'rem', label: 'Rem & rem parkir' },
+      { key: 'lampu', label: 'Lampu & rotary' },
+      { key: 'oli', label: 'Oli & kebocoran' },
+      { key: 'apar', label: 'APAR' },
+      { key: 'sabuk', label: 'Sabuk pengaman' },
+      { key: 'klakson', label: 'Klakson & alarm mundur' },
+      { key: 'kaca', label: 'Kaca & spion' },
+    ]),
+  ),
+)
 
 /** Langkah 3: P2H ringkas, semua dicentang lalu "Mulai kerja". */
 export function P2hScreen({ unitId, onDone }: { unitId: string; onDone: () => void }) {
@@ -244,7 +253,9 @@ export function P2hScreen({ unitId, onDone }: { unitId: string; onDone: () => vo
     <main className="flex min-h-dvh flex-col gap-6 p-8">
       <div className="flex flex-col gap-1">
         <h1 className="text-title font-semibold text-ink">P2H {unitId}</h1>
-        <p className="text-section text-ink-2">Cek unit sebelum jalan. Centang semua yang sudah aman.</p>
+        <p className="text-section text-ink-2">
+          {tr('Cek unit sebelum jalan. Centang semua yang sudah aman.')}
+        </p>
       </div>
       <ul className="grid grid-cols-2 gap-3">
         {P2H.map((i) => (
@@ -280,7 +291,7 @@ export function P2hScreen({ unitId, onDone }: { unitId: string; onDone: () => vo
           size="touch"
           onClick={() => setChecked(Object.fromEntries(P2H.map((i) => [i.key, true])))}
         >
-          Semua aman
+          {tr('Semua aman')}
         </Button>
         <Button
           size="touch"
@@ -292,13 +303,13 @@ export function P2hScreen({ unitId, onDone }: { unitId: string; onDone: () => vo
               await api('/api/tablet/p2h', { method: 'POST', json: { items: checked } })
               onDone()
             } catch (e) {
-              setError(e instanceof ApiError ? e.message : 'P2H gagal disimpan, coba lagi')
+              setError(e instanceof ApiError ? e.message : tr('P2H gagal disimpan, coba lagi'))
             } finally {
               setBusy(false)
             }
           }}
         >
-          Mulai kerja
+          {tr('Mulai kerja')}
         </Button>
       </div>
     </main>

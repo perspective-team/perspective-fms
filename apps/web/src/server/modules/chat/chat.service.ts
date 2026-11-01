@@ -1,5 +1,6 @@
 import 'server-only'
 import { CHANNELS, type UiEvent } from '@fms/shared'
+import { tr } from '@/lib/i18n'
 import { db } from '../../db'
 import { Errors } from '../../http'
 import { redis } from '../../redis'
@@ -28,15 +29,15 @@ export async function conversations() {
 }
 
 export async function messages(conversationId: string) {
-  if (!(await conversationExists(conversationId))) throw Errors.notFound('Percakapan')
+  if (!(await conversationExists(conversationId))) throw Errors.notFound(tr('Percakapan'))
   return listMessages(conversationId)
 }
 
 /** Dispatcher kirim pesan ke satu unit. */
 export async function sendFromDispatcher(conversationId: string, input: SendMessageInput, userId: string) {
   if (!conversationId.startsWith('unit:'))
-    throw Errors.badRequest('Untuk semua unit atau satu fleet, pakai Broadcast.')
-  if (!(await conversationExists(conversationId))) throw Errors.notFound('Percakapan')
+    throw Errors.badRequest(tr('Untuk semua unit atau satu fleet, pakai Broadcast.'))
+  if (!(await conversationExists(conversationId))) throw Errors.notFound(tr('Percakapan'))
   const unitId = conversationId.slice(5)
   const m = await insertMessage(db(), {
     conversationId,
@@ -55,7 +56,7 @@ export async function sendFromDispatcher(conversationId: string, input: SendMess
 /** Operator kirim pesan dari tablet. */
 export async function sendFromOperator(unitId: string, operatorId: string, input: SendMessageInput) {
   const conversationId = `unit:${unitId}`
-  if (!(await conversationExists(conversationId))) throw Errors.notFound('Percakapan unit')
+  if (!(await conversationExists(conversationId))) throw Errors.notFound(tr('Percakapan unit'))
   const m = await insertMessage(db(), {
     conversationId,
     senderKind: 'operator',
@@ -72,7 +73,7 @@ export async function sendFromOperator(unitId: string, operatorId: string, input
 
 export async function broadcast(input: BroadcastInput, userId: string) {
   const conversationId = `broadcast:${input.target}`
-  if (!(await conversationExists(conversationId))) throw Errors.notFound('Kanal broadcast')
+  if (!(await conversationExists(conversationId))) throw Errors.notFound(tr('Kanal broadcast'))
   const targets = await broadcastTargets(input.target)
   const m = await insertMessage(db(), {
     conversationId,

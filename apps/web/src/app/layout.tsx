@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from 'next'
 import { Archivo } from 'next/font/google'
 import { Providers } from '@/components/providers'
 import './globals.css'
+import { localized } from '@/lib/i18n'
+import { applyRequestLocale } from '@/server/i18n'
 
 // Archivo variable: sumbu berat + lebar (wdth 62 sampai 125) untuk hierarki tipografi.
 const archivo = Archivo({
@@ -11,22 +13,25 @@ const archivo = Archivo({
   display: 'swap',
 })
 
-export const metadata: Metadata = {
-  title: { default: 'Perspective FMS', template: '%s | Perspective FMS' },
-  description: 'Fleet Management System tambang: monitoring, controlling, reporting.',
-  applicationName: 'Perspective FMS',
-}
+export const metadata: Metadata = localized(
+  localized({
+    title: { default: 'Perspective FMS', template: '%s | Perspective FMS' },
+    description: 'Fleet Management System tambang: monitoring, controlling, reporting.',
+    applicationName: 'Perspective FMS',
+  }),
+)
 
 export const viewport: Viewport = {
   themeColor: [{ color: '#1b1a17' }],
   colorScheme: 'dark light',
 }
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const locale = await applyRequestLocale()
   return (
-    <html lang="id" data-theme="dark" className={archivo.variable} suppressHydrationWarning>
+    <html lang={locale} data-theme="dark" className={archivo.variable} suppressHydrationWarning>
       <body>
-        <Providers>{children}</Providers>
+        <Providers locale={locale}>{children}</Providers>
       </body>
     </html>
   )

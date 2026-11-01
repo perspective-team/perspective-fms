@@ -11,6 +11,7 @@ import { PeriodFilter, type PeriodPreset } from '@/components/shell/period-filte
 import { ErrorState, LoadingRows, Skeleton } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
 import { ApiError, api } from '@/lib/api'
+import { localized, tr } from '@/lib/i18n'
 import { useSiteMeta } from '@/lib/queries'
 import { cn } from '@/lib/utils'
 
@@ -54,12 +55,16 @@ type Safety = {
   counts: { minor: number; major: number; critical: number }
 }
 
-const STATUS: Record<string, string> = {
-  new: 'Baru',
-  acknowledged: 'Diterima',
-  coached: 'Sudah dibina',
-  closed: 'Ditutup',
-}
+const STATUS: Record<string, string> = localized(
+  localized(
+    localized({
+      new: 'Baru',
+      acknowledged: 'Diterima',
+      coached: 'Sudah dibina',
+      closed: 'Ditutup',
+    }),
+  ),
+)
 const SEV_DOT = { minor: 'bg-st-delay', major: 'bg-sev-serious', critical: 'bg-st-breakdown' } as const
 
 export function SafetyView() {
@@ -78,14 +83,14 @@ export function SafetyView() {
     onSuccess: (_r, v) => {
       toast.success(
         v.status === 'coached'
-          ? 'Ditandai sudah dibina'
+          ? tr('Ditandai sudah dibina')
           : v.status === 'closed'
-            ? 'Event ditutup'
-            : 'Event diterima',
+            ? tr('Event ditutup')
+            : tr('Event diterima'),
       )
       void qc.invalidateQueries({ queryKey: ['safety'] })
     },
-    onError: (e) => toast.error(e instanceof ApiError ? e.message : 'Gagal menyimpan'),
+    onError: (e) => toast.error(e instanceof ApiError ? e.message : tr('Gagal menyimpan')),
   })
   const points = useMemo<FeatureCollection>(
     () => ({
@@ -103,14 +108,16 @@ export function SafetyView() {
     <PageBody>
       <PageHeader
         title="Safety"
-        description="Overspeed dari GPS dan dashcam, pelanggaran area terlarang, dan skor safety operator."
+        description={tr(
+          'Overspeed dari GPS dan dashcam, pelanggaran area terlarang, dan skor safety operator.',
+        )}
         actions={<PeriodFilter value={period} onChange={setPeriod} />}
       />
       {q.isPending ? (
         <LoadingRows rows={10} />
       ) : q.isError || !d ? (
         <ErrorState
-          message={q.error?.message ?? 'Data safety gagal dimuat'}
+          message={q.error?.message ?? tr('Data safety gagal dimuat')}
           onRetry={() => void q.refetch()}
         />
       ) : (
@@ -118,7 +125,7 @@ export function SafetyView() {
           <div className="grid gap-4 xl:grid-cols-[1fr_1fr]">
             <section className="flex flex-col gap-3 rounded-control border border-line bg-surface-1 p-4">
               <div className="flex items-baseline justify-between">
-                <h2 className="text-section font-semibold text-ink">Titik rawan overspeed</h2>
+                <h2 className="text-section font-semibold text-ink">{tr('Titik rawan overspeed')}</h2>
                 <div className="flex gap-3 text-label text-ink-2">
                   {(['minor', 'major', 'critical'] as const).map((s) => (
                     <span key={s} className="inline-flex items-center gap-1.5">
@@ -140,10 +147,11 @@ export function SafetyView() {
             </section>
             <section className="rounded-control border border-line bg-surface-1">
               <header className="border-b border-line px-4 py-3">
-                <h2 className="text-section font-semibold text-ink">Skor safety operator</h2>
+                <h2 className="text-section font-semibold text-ink">{tr('Skor safety operator')}</h2>
                 <p className="text-label text-ink-2">
-                  100 dikurangi (3 ringan + 8 sedang + 20 berat) per 100 jam kerja. Indikator, bukan penilaian
-                  resmi.
+                  {tr(
+                    '100 dikurangi (3 ringan + 8 sedang + 20 berat) per 100 jam kerja. Indikator, bukan penilaian resmi.',
+                  )}
                 </p>
               </header>
               <div className="max-h-[340px] overflow-auto">
@@ -151,11 +159,11 @@ export function SafetyView() {
                   <thead className="sticky top-0 bg-surface-1 text-label text-ink-2">
                     <tr className="border-b border-line">
                       <th className="px-4 py-2 text-left font-medium">Operator</th>
-                      <th className="px-4 py-2 text-right font-medium">Ringan</th>
-                      <th className="px-4 py-2 text-right font-medium">Sedang</th>
-                      <th className="px-4 py-2 text-right font-medium">Berat</th>
-                      <th className="px-4 py-2 text-right font-medium">Per 100 jam</th>
-                      <th className="px-4 py-2 text-right font-medium">Skor</th>
+                      <th className="px-4 py-2 text-right font-medium">{tr('Ringan')}</th>
+                      <th className="px-4 py-2 text-right font-medium">{tr('Sedang')}</th>
+                      <th className="px-4 py-2 text-right font-medium">{tr('Berat')}</th>
+                      <th className="px-4 py-2 text-right font-medium">{tr('Per 100 jam')}</th>
+                      <th className="px-4 py-2 text-right font-medium">{tr('Skor')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-line-subtle">
@@ -188,23 +196,23 @@ export function SafetyView() {
 
           <section className="rounded-control border border-line bg-surface-1">
             <header className="flex items-baseline justify-between border-b border-line px-4 py-3">
-              <h2 className="text-section font-semibold text-ink">Event overspeed</h2>
+              <h2 className="text-section font-semibold text-ink">{tr('Event overspeed')}</h2>
               <span className="text-label text-ink-2">
-                {d.events.length} event, {d.period.label}
+                {tr('{0} event, {1}', d.events.length, d.period.label)}
               </span>
             </header>
             <div className="max-h-[560px] overflow-auto">
               <table className="w-full text-dense">
                 <thead className="sticky top-0 bg-surface-1 text-label text-ink-2">
                   <tr className="border-b border-line">
-                    <th className="px-4 py-2 text-left font-medium">Waktu</th>
+                    <th className="px-4 py-2 text-left font-medium">{tr('Waktu')}</th>
                     <th className="px-4 py-2 text-left font-medium">Unit</th>
                     <th className="px-4 py-2 text-left font-medium">Operator</th>
-                    <th className="px-4 py-2 text-left font-medium">Lokasi</th>
-                    <th className="px-4 py-2 text-right font-medium">Speed / batas</th>
-                    <th className="px-4 py-2 text-right font-medium">Durasi</th>
-                    <th className="px-4 py-2 text-left font-medium">Tingkat</th>
-                    <th className="px-4 py-2 text-left font-medium">Tindak lanjut</th>
+                    <th className="px-4 py-2 text-left font-medium">{tr('Lokasi')}</th>
+                    <th className="px-4 py-2 text-right font-medium">{tr('Speed / batas')}</th>
+                    <th className="px-4 py-2 text-right font-medium">{tr('Durasi')}</th>
+                    <th className="px-4 py-2 text-left font-medium">{tr('Tingkat')}</th>
+                    <th className="px-4 py-2 text-left font-medium">{tr('Tindak lanjut')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line-subtle">
@@ -216,9 +224,11 @@ export function SafetyView() {
                       <td className="max-w-[240px] px-4 py-2 text-ink-2">{e.locationLabel}</td>
                       <td className="tabular px-4 py-2 text-right">
                         <span className="font-semibold text-sev-serious">{fmtNumber(e.maxSpeedKmh)}</span>
-                        <span className="text-ink-3"> / {e.speedLimitKmh} km/jam</span>
+                        <span className="text-ink-3"> {tr('/ {0} km/jam', e.speedLimitKmh)}</span>
                       </td>
-                      <td className="tabular px-4 py-2 text-right text-ink-2">{e.durationS ?? '-'} dtk</td>
+                      <td className="tabular px-4 py-2 text-right text-ink-2">
+                        {tr('{0} dtk', e.durationS ?? '-')}
+                      </td>
                       <td className="px-4 py-2">
                         <span className="inline-flex items-center gap-1.5 text-ink">
                           <span aria-hidden className={cn('size-2 rounded-full', SEV_DOT[e.severity])} />
@@ -231,8 +241,8 @@ export function SafetyView() {
                             <input
                               value={note[e.id] ?? ''}
                               onChange={(x) => setNote((n) => ({ ...n, [e.id]: x.target.value }))}
-                              placeholder="Catatan pembinaan"
-                              aria-label={`Catatan untuk ${e.unitId}`}
+                              placeholder={tr('Catatan pembinaan')}
+                              aria-label={tr('Catatan untuk {0}', e.unitId)}
                               className="h-7 w-48 rounded-control border border-line bg-surface-2 px-2 text-label text-ink"
                             />
                             <div className="flex gap-1">
@@ -241,7 +251,7 @@ export function SafetyView() {
                                 disabled={act.isPending}
                                 onClick={() => act.mutate({ id: e.id, status: 'coached', notes: note[e.id] })}
                               >
-                                Sudah dibina
+                                {tr('Sudah dibina')}
                               </Button>
                               <Button
                                 size="sm"
@@ -249,7 +259,7 @@ export function SafetyView() {
                                 disabled={act.isPending}
                                 onClick={() => act.mutate({ id: e.id, status: 'closed', notes: note[e.id] })}
                               >
-                                Tutup
+                                {tr('Tutup')}
                               </Button>
                             </div>
                           </div>
@@ -269,11 +279,11 @@ export function SafetyView() {
 
           <section className="rounded-control border border-line bg-surface-1">
             <header className="border-b border-line px-4 py-3">
-              <h2 className="text-section font-semibold text-ink">Masuk area terlarang</h2>
+              <h2 className="text-section font-semibold text-ink">{tr('Masuk area terlarang')}</h2>
             </header>
             {d.violations.length === 0 ? (
               <p className="px-4 py-3 text-dense text-ink-2">
-                Tidak ada unit yang masuk area terlarang di periode ini.
+                {tr('Tidak ada unit yang masuk area terlarang di periode ini.')}
               </p>
             ) : (
               <ul className="divide-y divide-line-subtle">
@@ -281,7 +291,9 @@ export function SafetyView() {
                   <li key={v.id} className="flex items-center gap-4 px-4 py-2 text-dense">
                     <span className="tabular text-ink-2">{fmtDateTime(v.createdAt)}</span>
                     <span className="flex-1 text-ink">{v.title}</span>
-                    <span className="text-ink-3">{v.status === 'resolved' ? 'Selesai' : 'Terbuka'}</span>
+                    <span className="text-ink-3">
+                      {v.status === 'resolved' ? tr('Selesai') : tr('Terbuka')}
+                    </span>
                   </li>
                 ))}
               </ul>

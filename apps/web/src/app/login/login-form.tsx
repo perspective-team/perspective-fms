@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { ApiError, api } from '@/lib/api'
+import { tr } from '@/lib/i18n'
 
 type QuickUser = { username: string; name: string; title: string }
 type LoginResult = { redirectTo: string }
@@ -34,7 +35,7 @@ export function LoginForm({
         router.refresh()
       })
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Gagal masuk. Coba lagi.')
+      setError(err instanceof ApiError ? err.message : tr('Gagal masuk. Coba lagi.'))
       setBusyUser(null)
     }
   }
@@ -67,7 +68,7 @@ export function LoginForm({
           </p>
         ) : null}
         <Button type="submit" size="lg" disabled={pending || busyUser !== null}>
-          {busyUser === 'form' ? 'Memeriksa...' : 'Masuk'}
+          {busyUser === 'form' ? tr('Memeriksa...') : tr('Masuk')}
         </Button>
       </form>
 
@@ -75,9 +76,9 @@ export function LoginForm({
         <section aria-labelledby="quick-login" className="flex flex-col gap-3">
           <div className="flex items-baseline justify-between gap-3">
             <h2 id="quick-login" className="text-section font-semibold text-ink">
-              Masuk cepat
+              {tr('Masuk cepat')}
             </h2>
-            <span className="text-label text-ink-3">Akun demo, password {demoPassword}</span>
+            <span className="text-label text-ink-3">{tr('Akun demo, password {0}', demoPassword)}</span>
           </div>
           <ul className="flex flex-col divide-y divide-line-subtle rounded-control border border-line">
             {quickUsers.map((u) => (
@@ -96,7 +97,7 @@ export function LoginForm({
                     <span className="text-label text-ink-2">{u.title}</span>
                   </span>
                   <span className="stretch-dense text-label text-ink-3">
-                    {busyUser === u.username ? 'Masuk...' : u.username}
+                    {busyUser === u.username ? tr('Masuk...') : u.username}
                   </span>
                 </button>
               </li>

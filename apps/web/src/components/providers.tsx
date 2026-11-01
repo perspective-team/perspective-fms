@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import { Toaster } from 'sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { ApiError } from '@/lib/api'
+import { type Locale, setActiveLocale } from '@/lib/i18n'
 
 const CAPTURE_KEY = 'fms.capture'
 
@@ -26,7 +27,9 @@ function useCaptureMode() {
   }, [])
 }
 
-export function Providers({ children }: { children: React.ReactNode }) {
+export function Providers({ children, locale }: { children: React.ReactNode; locale: Locale }) {
+  // Harus sebelum anak-anak dirender: semua `tr()` dan format angka membaca bahasa aktif ini.
+  setActiveLocale(locale)
   useCaptureMode()
   const [client] = useState(
     () =>

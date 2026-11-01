@@ -1,7 +1,7 @@
-import type { Metadata } from 'next'
 import { SafetyView } from '@/components/reports/safety-view'
+import { pageTitle } from '@/server/i18n'
 
-export const metadata: Metadata = { title: 'Safety' }
+export const generateMetadata = pageTitle('Safety')
 
 export default function Page() {
   return <SafetyView />

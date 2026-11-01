@@ -1,9 +1,10 @@
 import type { Metadata, Viewport } from 'next'
 import { TabletApp } from '@/components/tablet/tablet-app'
+import { translate } from '@/lib/i18n'
+import { requestLocale } from '@/server/i18n'
 
-export const metadata: Metadata = {
-  title: 'Tablet operator',
-  manifest: '/manifest.webmanifest',
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: translate(await requestLocale(), 'Tablet operator'), manifest: '/manifest.webmanifest' }
 }
 
 export const viewport: Viewport = {

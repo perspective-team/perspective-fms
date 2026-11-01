@@ -2,6 +2,7 @@ import 'server-only'
 import { fmtTime } from '@fms/domain'
 import { KEYS, type WeatherCondition } from '@fms/shared'
 import { masterFiles } from '@fms/shared/master'
+import { tr } from '@/lib/i18n'
 import { db } from '../../db'
 import { AppError, Errors } from '../../http'
 import { logger } from '../../logger'
@@ -55,7 +56,7 @@ async function setGeofence(id: string, active: boolean, actor: string) {
 
 export async function run(id: string, actor: string) {
   const s = masterFiles.demoScenarios().find((x) => x.id === id)
-  if (!s) throw Errors.notFound('Skenario')
+  if (!s) throw Errors.notFound(tr('Skenario'))
   const at = await siteNow()
   if (SIM_SCENARIOS.has(id)) {
     await sendSim({ cmd: 'run_scenario', scenarioId: id })
@@ -80,7 +81,7 @@ export async function run(id: string, actor: string) {
         await dispatch.setFleet('F5', true, actor, ['DT-305', 'DT-306'])
       } catch (err) {
         if (err instanceof AppError && err.status === 409)
-          throw Errors.conflict('EX-05 sudah aktif. Reset demo dulu untuk mengulang.')
+          throw Errors.conflict(tr('EX-05 sudah aktif. Reset demo dulu untuk mengulang.'))
         throw err
       }
       break
@@ -129,7 +130,7 @@ export async function run(id: string, actor: string) {
       break
     }
     default:
-      throw Errors.badRequest('Skenario ini belum bisa dijalankan dari panel.')
+      throw Errors.badRequest(tr('Skenario ini belum bisa dijalankan dari panel.'))
   }
   return { id, started: at.toISOString() }
 }

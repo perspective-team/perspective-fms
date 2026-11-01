@@ -6,6 +6,7 @@ import { useCallback } from 'react'
 import { Chart } from '@/components/charts/chart'
 import { ErrorState, LoadingRows } from '@/components/states/states'
 import { api } from '@/lib/api'
+import { tr } from '@/lib/i18n'
 
 type Stats = {
   categories: { code: string; name: string; count: number; hours: number }[]
@@ -42,7 +43,7 @@ export function BreakdownStats() {
       yAxis: { type: 'category', data: [...(d?.categories ?? [])].reverse().map((c) => c.name) },
       series: [
         {
-          name: 'Kejadian',
+          name: tr('Kejadian'),
           type: 'bar',
           data: [...(d?.categories ?? [])].reverse().map((c) => c.count),
           barMaxWidth: 18,
@@ -53,29 +54,35 @@ export function BreakdownStats() {
     [d],
   )
   if (q.isPending) return <LoadingRows rows={4} />
-  if (q.isError || !d) return <ErrorState message={q.error?.message ?? 'Statistik gagal dimuat'} />
+  if (q.isError || !d) return <ErrorState message={q.error?.message ?? tr('Statistik gagal dimuat')} />
   return (
-    <section aria-label="Statistik 30 hari" className="flex flex-col gap-4">
-      <h2 className="text-section font-semibold text-ink">Statistik 30 hari</h2>
+    <section aria-label={tr('Statistik 30 hari')} className="flex flex-col gap-4">
+      <h2 className="text-section font-semibold text-ink">{tr('Statistik 30 hari')}</h2>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Tile label="Breakdown" value={fmtNumber(d.summary.count)} unit="kejadian" />
-        <Tile label="MTTR" value={fmtNumber((d.summary.mttrMin ?? 0) / 60, 1)} unit="jam" />
-        <Tile label="MTBF" value={fmtNumber(d.mtbfH, 0)} unit="jam kerja" />
-        <Tile label="Respon control room" value={fmtNumber(d.summary.responseMin, 1)} unit="mnt" />
+        <Tile label="MTTR" value={fmtNumber((d.summary.mttrMin ?? 0) / 60, 1)} unit={tr('jam')} />
+        <Tile label="MTBF" value={fmtNumber(d.mtbfH, 0)} unit={tr('jam kerja')} />
+        <Tile
+          label={tr('Respon control room')}
+          value={fmtNumber(d.summary.responseMin, 1)}
+          unit={tr('mnt')}
+        />
       </div>
       <div className="grid gap-4 xl:grid-cols-2">
         <div className="rounded-control border border-line bg-surface-1 p-4">
           <Chart
-            title="Kategori kerusakan terbanyak"
+            title={tr('Kategori kerusakan terbanyak')}
             build={build}
             table={{
-              columns: ['Kategori', 'Kejadian', 'Total jam'],
+              columns: [tr('Kategori'), tr('Kejadian'), tr('Total jam')],
               rows: d.categories.map((c) => [c.name, c.count, fmtNumber(c.hours, 1)]),
             }}
           />
         </div>
         <div className="rounded-control border border-line bg-surface-1">
-          <h3 className="border-b border-line px-4 py-3 text-section font-semibold text-ink">PA terendah</h3>
+          <h3 className="border-b border-line px-4 py-3 text-section font-semibold text-ink">
+            {tr('PA terendah')}
+          </h3>
           <table className="w-full text-dense">
             <thead className="text-label text-ink-2">
               <tr className="border-b border-line">
@@ -92,7 +99,7 @@ export function BreakdownStats() {
                   <td className="tabular px-4 py-1.5 text-right text-ink">{fmtPct(u.pa, 1)}</td>
                   <td className="tabular px-4 py-1.5 text-right text-ink-2">{fmtPct(u.ma, 1)}</td>
                   <td className="tabular px-4 py-1.5 text-right text-ink-2">
-                    {fmtNumber(u.breakdownH, 1)} jam
+                    {tr('{0} jam', fmtNumber(u.breakdownH, 1))}
                   </td>
                 </tr>
               ))}

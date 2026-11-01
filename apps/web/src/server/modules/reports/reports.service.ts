@@ -8,6 +8,7 @@ import {
   sumStatusSeconds,
 } from '@fms/domain'
 import { loadSiteConfig } from '@fms/shared/config'
+import { tr, trData } from '@/lib/i18n'
 import { effectiveConfig } from '../settings/settings.service'
 import type { Period } from './period'
 import * as repo from './reports.repository'
@@ -84,17 +85,17 @@ export async function overview(p: Period) {
       .map((f) => ({
         kind: 'queue',
         hours: f.queueHours,
-        label: `Antri ${f.loaderUnitId ?? f.fleetId} total ${fmtNumber(f.queueHours, 1)} jam truk`,
+        label: tr('Antri {0} total {1} jam truk', f.loaderUnitId ?? f.fleetId, fmtNumber(f.queueHours, 1)),
       })),
     ...bd.map((b) => ({
       kind: 'breakdown',
       hours: b.hours,
-      label: `${b.unitId} breakdown ${fmtNumber(b.hours, 1)} jam (${b.category})`,
+      label: tr('{0} breakdown {1} jam ({2})', b.unitId, fmtNumber(b.hours, 1), trData(b.category)),
     })),
     ...standby.map((s) => ({
       kind: 'standby',
       hours: s.hours,
-      label: `Standby ${s.name.toLowerCase()} ${fmtNumber(s.hours, 1)} jam unit`,
+      label: tr('Standby {0} {1} jam unit', trData(s.name).toLowerCase(), fmtNumber(s.hours, 1)),
     })),
   ]
     .sort((a, b) => b.hours - a.hours)

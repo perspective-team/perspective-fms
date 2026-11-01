@@ -1,5 +1,6 @@
 import 'server-only'
 import bcrypt from 'bcryptjs'
+import { tr } from '@/lib/i18n'
 import { AppError } from '../../http'
 import { logger } from '../../logger'
 import { redis } from '../../redis'
@@ -21,7 +22,7 @@ async function checkRateLimit(key: string, max: number): Promise<void> {
       throw new AppError(
         429,
         'TOO_MANY_ATTEMPTS',
-        'Terlalu banyak percobaan masuk. Tunggu 5 menit lalu coba lagi.',
+        tr('Terlalu banyak percobaan masuk. Tunggu 5 menit lalu coba lagi.'),
       )
     }
   } catch (err) {
@@ -58,7 +59,11 @@ export async function login(
   const user = await findUserById(username)
   const valid = await bcrypt.compare(input.password, user?.passwordHash ?? getDummyHash())
   if (!user || !valid || !user.isActive) {
-    throw new AppError(401, 'INVALID_CREDENTIALS', 'Username atau password salah. Cek lagi lalu coba masuk.')
+    throw new AppError(
+      401,
+      'INVALID_CREDENTIALS',
+      tr('Username atau password salah. Cek lagi lalu coba masuk.'),
+    )
   }
   await clearRateLimit(rlKey)
   await clearRateLimit(rlUserKey)

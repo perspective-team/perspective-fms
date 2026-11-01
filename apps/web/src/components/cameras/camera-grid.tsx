@@ -3,6 +3,7 @@
 import { fmtTime } from '@fms/domain'
 import { Cctv, VideoOff } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { tr } from '@/lib/i18n'
 import { siteNow } from '@/lib/live/store'
 import { cn } from '@/lib/utils'
 
@@ -34,14 +35,14 @@ export function CameraGrid({ cameras }: { cameras: CameraTile[] }) {
               loop
               playsInline
               className="size-full object-cover"
-              aria-label={`Rekaman ${c.name}`}
+              aria-label={tr('Rekaman {0}', c.name)}
             />
           ) : (
             <div className="flex size-full flex-col items-center justify-center gap-2 text-ink-3">
               <VideoOff className="size-8" aria-hidden />
-              <p className="text-dense">Belum tersambung</p>
+              <p className="text-dense">{tr('Belum tersambung')}</p>
               <p className="max-w-[80%] text-center text-label">
-                Stream RTSP/ONVIF masuk lewat media gateway saat kamera site terhubung.
+                {tr('Stream RTSP/ONVIF masuk lewat media gateway saat kamera site terhubung.')}
               </p>
             </div>
           )}

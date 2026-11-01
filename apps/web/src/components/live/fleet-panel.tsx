@@ -4,6 +4,7 @@ import { classifyMatchFactor, fmtNumber } from '@fms/domain'
 import type { FleetLive, UnitStatus } from '@fms/shared'
 import { ChevronLeft, Search } from 'lucide-react'
 import { useMemo, useState } from 'react'
+import { localized, tr } from '@/lib/i18n'
 import { useLive, useUnits } from '@/lib/live/store'
 import type { FleetMaster, UnitMaster } from '@/lib/queries'
 import { ACTIVITY_LABEL, STATUS_DOT, STATUS_LABEL, STATUS_ORDER } from '@/lib/status'
@@ -18,12 +19,16 @@ const MF_TONE = {
   idle: 'text-ink-3',
 } as const
 
-const MF_TEXT = {
-  over: 'kelebihan truk',
-  under: 'excavator nunggu',
-  balanced: 'seimbang',
-  idle: 'tidak aktif',
-} as const
+const MF_TEXT = localized(
+  localized(
+    localized({
+      over: 'kelebihan truk',
+      under: 'excavator nunggu',
+      balanced: 'seimbang',
+      idle: 'tidak aktif',
+    } as const),
+  ),
+)
 
 export function FleetPanel({
   units,
@@ -56,12 +61,13 @@ export function FleetPanel({
     const out: Group[] = fleets.map((f) => ({
       key: f.id,
       title: f.name,
-      subtitle: `${f.loaderUnitId} ${f.materialName}${f.dumpName ? `, ke ${f.dumpName}` : ''}`,
+      subtitle: `${f.loaderUnitId} ${f.materialName}${f.dumpName ? tr(', ke {0}', f.dumpName) : ''}`,
       fleet: kpiFleets?.find((k) => k.id === f.id),
       unitIds: [f.loaderUnitId, ...(byFleet.get(f.id) ?? []).sort()],
     }))
     out.push({ key: 'support', title: 'Support', unitIds: support.sort() })
-    if (unassigned.length) out.push({ key: 'none', title: 'Tanpa assignment', unitIds: unassigned.sort() })
+    if (unassigned.length)
+      out.push({ key: 'none', title: tr('Tanpa assignment'), unitIds: unassigned.sort() })
     return out
   }, [units, fleets, live, kpiFleets])
 
@@ -79,16 +85,16 @@ export function FleetPanel({
 
   return (
     <section
-      aria-label="Armada"
+      aria-label={tr('Armada')}
       className="flex h-full flex-col overflow-hidden rounded-float border border-line bg-surface-1/95 shadow-float backdrop-blur"
     >
       <header className="flex items-center gap-2 border-b border-line px-3 py-2.5">
-        <h2 className="text-section font-semibold text-ink">Armada</h2>
-        <span className="tabular text-dense text-ink-2">{Object.keys(live).length} unit</span>
+        <h2 className="text-section font-semibold text-ink">{tr('Armada')}</h2>
+        <span className="tabular text-dense text-ink-2">{tr('{0} unit', Object.keys(live).length)}</span>
         <button
           type="button"
           onClick={onCollapse}
-          aria-label="Ciutkan panel armada"
+          aria-label={tr('Ciutkan panel armada')}
           className="ml-auto flex size-8 items-center justify-center rounded-control text-ink-2 hover:bg-surface-2 hover:text-ink"
         >
           <ChevronLeft className="size-4" />
@@ -96,7 +102,7 @@ export function FleetPanel({
       </header>
       <div className="flex flex-col gap-2 border-b border-line p-3">
         <label className="relative block">
-          <span className="sr-only">Cari unit</span>
+          <span className="sr-only">{tr('Cari unit')}</span>
           <Search
             className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-ink-3"
             aria-hidden
@@ -105,12 +111,12 @@ export function FleetPanel({
             id="unit-search"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Cari unit, contoh DT-204"
+            placeholder={tr('Cari unit, contoh DT-204')}
             className="h-8 w-full rounded-control border border-line bg-surface-2 pr-2 pl-8 text-dense text-ink placeholder:text-ink-3 focus-visible:outline-2 focus-visible:outline-accent"
           />
         </label>
         <fieldset className="flex flex-wrap gap-1">
-          <legend className="sr-only">Filter status</legend>
+          <legend className="sr-only">{tr('Filter status')}</legend>
           {(['all', ...STATUS_ORDER] as const).map((s) => {
             const n = s === 'all' ? Object.keys(live).length : (counts[s] ?? 0)
             if (s !== 'all' && n === 0) return null
@@ -130,7 +136,7 @@ export function FleetPanel({
                 {s !== 'all' ? (
                   <span aria-hidden className={cn('size-1.5 rounded-full', STATUS_DOT[s])} />
                 ) : null}
-                {s === 'all' ? 'Semua' : STATUS_LABEL[s]}
+                {s === 'all' ? tr('Semua') : STATUS_LABEL[s]}
                 <span className="tabular text-ink-3">{n}</span>
               </button>
             )
@@ -150,7 +156,7 @@ export function FleetPanel({
                   {g.fleet && band ? (
                     <span
                       className={cn('tabular text-dense font-medium', MF_TONE[band])}
-                      title={`Match factor: ${MF_TEXT[band]}`}
+                      title={tr('Match factor: {0}', MF_TEXT[band])}
                     >
                       MF {fmtNumber(g.fleet.mf, 2)}
                     </span>
@@ -159,11 +165,15 @@ export function FleetPanel({
                 {g.subtitle ? <p className="truncate text-label text-ink-2">{g.subtitle}</p> : null}
                 {g.fleet?.active ? (
                   <p className="tabular text-label text-ink-3">
-                    {g.fleet.trucks.length} truk, antri {fmtNumber(g.fleet.queueMin, 1)} mnt/rit,{' '}
-                    {fmtNumber(g.fleet.ritase)} rit
+                    {tr(
+                      '{0} truk, antri {1} mnt/rit, {2} rit',
+                      g.fleet.trucks.length,
+                      fmtNumber(g.fleet.queueMin, 1),
+                      fmtNumber(g.fleet.ritase),
+                    )}
                   </p>
                 ) : g.fleet ? (
-                  <p className="text-label text-ink-3">Fleet tidak aktif</p>
+                  <p className="text-label text-ink-3">{tr('Fleet tidak aktif')}</p>
                 ) : null}
               </div>
               <ul className="pb-1">
@@ -197,10 +207,10 @@ export function FleetPanel({
                                 ? ACTIVITY_LABEL[u.act]
                                 : STATUS_LABEL[u.st]
                               : STATUS_LABEL[u.st]
-                            : 'Belum ada data'}
+                            : tr('Belum ada data')}
                         </span>
                         <span className="tabular text-right text-dense text-ink-2">
-                          {u && u.spd > 0 ? `${u.spd} km/jam` : ''}
+                          {u && u.spd > 0 ? tr('{0} km/jam', u.spd) : ''}
                         </span>
                       </button>
                     </li>

@@ -4,6 +4,7 @@ import { fmtNumber } from '@fms/domain'
 import type { UiEvent, UnitLive } from '@fms/shared'
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
+import { localizeData, tr } from '@/lib/i18n'
 import { useLive, useUnits } from './store'
 
 type ServerEvent =
@@ -52,7 +53,7 @@ export function LiveConnector() {
             ts: d.ts,
             kind: 'cycle',
             unitId: d.unitId,
-            title: `${d.unitId} selesai ritase ke-${d.rit}`,
+            title: tr('{0} selesai ritase ke-{1}', d.unitId, d.rit),
             detail: `${fmtNumber(d.payload, 1)} ${d.material === 'COAL' ? 'ton' : 'BCM'}`,
           })
           return
@@ -94,7 +95,7 @@ export function LiveConnector() {
               ts: String(d.createdAt),
               kind: 'message',
               unitId: (d.senderUnitId as string) ?? null,
-              title: `Pesan dari ${d.senderUnitId}`,
+              title: tr('Pesan dari {0}', d.senderUnitId),
               detail: String(d.body),
             })
           }
@@ -128,7 +129,7 @@ export function LiveConnector() {
       }
       es.onmessage = (m) => {
         try {
-          handle(JSON.parse(m.data) as ServerEvent)
+          handle(localizeData(JSON.parse(m.data) as ServerEvent))
         } catch {
           // pesan rusak dilewati
         }

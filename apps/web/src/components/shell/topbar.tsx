@@ -17,6 +17,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { Wordmark } from '@/components/brand/logo'
+import { LanguageSwitch } from '@/components/shell/language-switch'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -26,25 +27,34 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { api } from '@/lib/api'
+import { localized, tr, trData } from '@/lib/i18n'
 import { type ConnectionState, siteNow, useLive } from '@/lib/live/store'
 import { ROLE_LABEL } from '@/lib/nav'
 import { audioUnlocked, onUnlockChange, unlock } from '@/lib/sound'
 import { cn } from '@/lib/utils'
 
-const WEATHER: Record<WeatherCondition, { label: string; Icon: typeof Cloud }> = {
-  cerah: { label: 'Cerah', Icon: CloudSun },
-  berawan: { label: 'Berawan', Icon: Cloud },
-  hujan_ringan: { label: 'Hujan ringan', Icon: CloudRain },
-  hujan_lebat: { label: 'Hujan lebat', Icon: CloudRain },
-  kabut: { label: 'Kabut', Icon: CloudFog },
-}
+const WEATHER: Record<WeatherCondition, { label: string; Icon: typeof Cloud }> = localized(
+  localized(
+    localized({
+      cerah: { label: 'Cerah', Icon: CloudSun },
+      berawan: { label: 'Berawan', Icon: Cloud },
+      hujan_ringan: { label: 'Hujan ringan', Icon: CloudRain },
+      hujan_lebat: { label: 'Hujan lebat', Icon: CloudRain },
+      kabut: { label: 'Kabut', Icon: CloudFog },
+    }),
+  ),
+)
 
-const CONNECTION: Record<ConnectionState, { label: string; dot: string }> = {
-  live: { label: 'Live', dot: 'bg-st-operating' },
-  connecting: { label: 'Menghubungkan', dot: 'bg-st-standby' },
-  reconnecting: { label: 'Menyambung ulang', dot: 'bg-st-delay' },
-  offline: { label: 'Terputus', dot: 'bg-st-breakdown' },
-}
+const CONNECTION: Record<ConnectionState, { label: string; dot: string }> = localized(
+  localized(
+    localized({
+      live: { label: 'Live', dot: 'bg-st-operating' },
+      connecting: { label: 'Menghubungkan', dot: 'bg-st-standby' },
+      reconnecting: { label: 'Menyambung ulang', dot: 'bg-st-delay' },
+      offline: { label: 'Terputus', dot: 'bg-st-breakdown' },
+    }),
+  ),
+)
 
 function useTicker(ms: number) {
   const [, setN] = useState(0)
@@ -67,10 +77,10 @@ function ShiftClock() {
   return (
     <div className="flex items-center gap-4">
       <div className="flex items-center gap-3">
-        <span className="text-ui text-ink">{shift.name}</span>
+        <span className="text-ui text-ink">{trData(shift.name)}</span>
         <div
           role="progressbar"
-          aria-label="Progres shift"
+          aria-label={tr('Progres shift')}
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={Math.round(progress * 100)}
@@ -113,7 +123,7 @@ export function TopBar({ user, siteName }: { user: { name: string; role: Role };
 
   return (
     <header className="flex h-[52px] shrink-0 print:hidden items-center gap-4 border-b border-line bg-surface-1 pr-3 pl-4">
-      <Link href="/" className="rounded-control" aria-label="Perspective, ke halaman utama">
+      <Link href="/" className="rounded-control" aria-label={tr('Perspective, ke halaman utama')}>
         <Wordmark />
       </Link>
       <Divider />
@@ -122,7 +132,7 @@ export function TopBar({ user, siteName }: { user: { name: string; role: Role };
       <ShiftClock />
 
       <div className="ml-auto flex items-center gap-1">
-        <span className="flex items-center gap-1.5 px-2 text-ui text-ink-2" title="Cuaca site">
+        <span className="flex items-center gap-1.5 px-2 text-ui text-ink-2" title={tr('Cuaca site')}>
           <W.Icon className="size-4" aria-hidden />
           {W.label}
         </span>
@@ -138,7 +148,7 @@ export function TopBar({ user, siteName }: { user: { name: string; role: Role };
             type="button"
             onClick={() => setMuted(!muted)}
             aria-pressed={muted}
-            aria-label={muted ? 'Nyalakan suara alert' : 'Bisukan suara alert'}
+            aria-label={muted ? tr('Nyalakan suara alert') : tr('Bisukan suara alert')}
             className="flex size-9 items-center justify-center rounded-control text-ink-2 hover:bg-surface-2 hover:text-ink"
           >
             {muted ? <VolumeX className="size-4" /> : <Volume2 className="size-4" />}
@@ -149,12 +159,12 @@ export function TopBar({ user, siteName }: { user: { name: string; role: Role };
             onClick={() => void unlock()}
             className="flex h-8 items-center gap-1.5 rounded-control border border-accent/50 px-2.5 text-dense text-ink hover:bg-surface-2"
           >
-            <Volume2 className="size-4 text-accent-text" aria-hidden /> Aktifkan suara
+            <Volume2 className="size-4 text-accent-text" aria-hidden /> {tr('Aktifkan suara')}
           </button>
         )}
         <Link
           href="/alerts"
-          aria-label={`Alert terbuka: ${openAlerts}`}
+          aria-label={tr('Alert terbuka: {0}', openAlerts)}
           className="relative flex size-9 items-center justify-center rounded-control text-ink-2 hover:bg-surface-2 hover:text-ink"
         >
           <Bell className="size-4" />
@@ -164,6 +174,7 @@ export function TopBar({ user, siteName }: { user: { name: string; role: Role };
             </span>
           ) : null}
         </Link>
+        <LanguageSwitch className="hidden md:inline-flex" />
         <DropdownMenu>
           <DropdownMenuTrigger className="ml-1 flex h-9 items-center gap-2 rounded-control px-2 text-ui text-ink hover:bg-surface-2">
             <span className="flex size-7 items-center justify-center rounded-full bg-surface-3 text-label font-semibold">
@@ -184,7 +195,7 @@ export function TopBar({ user, siteName }: { user: { name: string; role: Role };
             <DropdownMenuSeparator />
             <DropdownMenuItem onSelect={() => void logout()}>
               <LogOut className="size-4" aria-hidden />
-              Keluar
+              {tr('Keluar')}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

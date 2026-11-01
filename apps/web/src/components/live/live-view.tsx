@@ -6,6 +6,7 @@ import type { MapApi } from '@/components/map/site-map'
 import { SiteMap } from '@/components/map/site-map'
 import type { LayerGroup } from '@/components/map/style'
 import { ErrorState, Skeleton } from '@/components/states/states'
+import { tr } from '@/lib/i18n'
 import { useLive } from '@/lib/live/store'
 import { useDelayCodes, useFleets, useGeofences, useSiteMeta, useUnitsMaster } from '@/lib/queries'
 import { EventFeed } from './event-feed'
@@ -66,7 +67,9 @@ export function LiveView() {
     return (
       <div className="p-6">
         <ErrorState
-          message="Data peta atau daftar unit tidak bisa dimuat. Cek koneksi ke server lalu muat ulang halaman."
+          message={tr(
+            'Data peta atau daftar unit tidak bisa dimuat. Cek koneksi ke server lalu muat ulang halaman.',
+          )}
           onRetry={() => {
             void meta.refetch()
             void units.refetch()
@@ -111,7 +114,7 @@ export function LiveView() {
             onClick={() => setFleetOpen(true)}
             className="pointer-events-auto flex h-9 items-center gap-1 self-start rounded-control border border-line bg-surface-1/95 px-3 text-dense text-ink shadow-float hover:bg-surface-2"
           >
-            Armada <ChevronRight className="size-4" aria-hidden />
+            {tr('Armada')} <ChevronRight className="size-4" aria-hidden />
           </button>
         )}
       </div>

@@ -1,5 +1,6 @@
 import type { Role } from '@fms/shared'
 import type { Route } from 'next'
+import { localized } from '@/lib/i18n'
 
 /** Kunci menu = kunci di `data/master/users.json > role_access`. */
 export const MENU_KEYS = [
@@ -32,108 +33,130 @@ export type MenuItem = {
   group: 'monitoring' | 'controlling' | 'reporting' | 'system'
 }
 
-export const MENU: readonly MenuItem[] = [
-  { key: 'live', href: '/live', label: 'Peta Live', short: 'Peta', access: 'live', group: 'monitoring' },
-  {
-    key: 'overview',
-    href: '/overview',
-    label: 'Ringkasan',
-    short: 'Ringkasan',
-    access: 'overview',
-    group: 'monitoring',
-  },
-  {
-    key: 'alerts',
-    href: '/alerts',
-    label: 'Alert Center',
-    short: 'Alert',
-    access: 'alerts',
-    group: 'monitoring',
-  },
-  {
-    key: 'cameras',
-    href: '/cameras',
-    label: 'Kamera',
-    short: 'Kamera',
-    access: 'cameras',
-    group: 'monitoring',
-  },
-  {
-    key: 'dispatch',
-    href: '/dispatch',
-    label: 'Dispatch',
-    short: 'Dispatch',
-    access: 'dispatch',
-    group: 'controlling',
-  },
-  { key: 'chat', href: '/chat', label: 'Komunikasi', short: 'Chat', access: 'chat', group: 'controlling' },
-  {
-    key: 'geofences',
-    href: '/geofences',
-    label: 'Rute & Geofence',
-    short: 'Rute',
-    access: 'dispatch',
-    group: 'controlling',
-  },
-  {
-    key: 'maintenance',
-    href: '/maintenance',
-    label: 'Breakdown',
-    short: 'Breakdown',
-    access: 'maintenance',
-    group: 'controlling',
-  },
-  {
-    key: 'production',
-    href: '/production',
-    label: 'Produksi & Ritase',
-    short: 'Produksi',
-    access: 'production',
-    group: 'reporting',
-  },
-  { key: 'fuel', href: '/fuel', label: 'BBM', short: 'BBM', access: 'fuel', group: 'reporting' },
-  { key: 'safety', href: '/safety', label: 'Safety', short: 'Safety', access: 'safety', group: 'reporting' },
-  {
-    key: 'playback',
-    href: '/playback',
-    label: 'Playback',
-    short: 'Playback',
-    access: 'playback',
-    group: 'reporting',
-  },
-  {
-    key: 'reports',
-    href: '/reports',
-    label: 'Laporan',
-    short: 'Laporan',
-    access: 'reports',
-    group: 'reporting',
-  },
-  {
-    key: 'master',
-    href: '/master',
-    label: 'Master Data',
-    short: 'Master',
-    access: 'master',
-    group: 'system',
-  },
-  {
-    key: 'settings',
-    href: '/settings',
-    label: 'Pengaturan',
-    short: 'Atur',
-    access: 'settings',
-    group: 'system',
-  },
-]
+export const MENU: readonly MenuItem[] = localized(
+  localized(
+    localized([
+      { key: 'live', href: '/live', label: 'Peta Live', short: 'Peta', access: 'live', group: 'monitoring' },
+      {
+        key: 'overview',
+        href: '/overview',
+        label: 'Ringkasan',
+        short: 'Ringkasan',
+        access: 'overview',
+        group: 'monitoring',
+      },
+      {
+        key: 'alerts',
+        href: '/alerts',
+        label: 'Alert Center',
+        short: 'Alert',
+        access: 'alerts',
+        group: 'monitoring',
+      },
+      {
+        key: 'cameras',
+        href: '/cameras',
+        label: 'Kamera',
+        short: 'Kamera',
+        access: 'cameras',
+        group: 'monitoring',
+      },
+      {
+        key: 'dispatch',
+        href: '/dispatch',
+        label: 'Dispatch',
+        short: 'Dispatch',
+        access: 'dispatch',
+        group: 'controlling',
+      },
+      {
+        key: 'chat',
+        href: '/chat',
+        label: 'Komunikasi',
+        short: 'Chat',
+        access: 'chat',
+        group: 'controlling',
+      },
+      {
+        key: 'geofences',
+        href: '/geofences',
+        label: 'Rute & Geofence',
+        short: 'Rute',
+        access: 'dispatch',
+        group: 'controlling',
+      },
+      {
+        key: 'maintenance',
+        href: '/maintenance',
+        label: 'Breakdown',
+        short: 'Breakdown',
+        access: 'maintenance',
+        group: 'controlling',
+      },
+      {
+        key: 'production',
+        href: '/production',
+        label: 'Produksi & Ritase',
+        short: 'Produksi',
+        access: 'production',
+        group: 'reporting',
+      },
+      { key: 'fuel', href: '/fuel', label: 'BBM', short: 'BBM', access: 'fuel', group: 'reporting' },
+      {
+        key: 'safety',
+        href: '/safety',
+        label: 'Safety',
+        short: 'Safety',
+        access: 'safety',
+        group: 'reporting',
+      },
+      {
+        key: 'playback',
+        href: '/playback',
+        label: 'Playback',
+        short: 'Playback',
+        access: 'playback',
+        group: 'reporting',
+      },
+      {
+        key: 'reports',
+        href: '/reports',
+        label: 'Laporan',
+        short: 'Laporan',
+        access: 'reports',
+        group: 'reporting',
+      },
+      {
+        key: 'master',
+        href: '/master',
+        label: 'Master Data',
+        short: 'Master',
+        access: 'master',
+        group: 'system',
+      },
+      {
+        key: 'settings',
+        href: '/settings',
+        label: 'Pengaturan',
+        short: 'Atur',
+        access: 'settings',
+        group: 'system',
+      },
+    ]),
+  ),
+)
 
-export const ROLE_LABEL: Record<Role, string> = {
-  dispatcher: 'Dispatcher',
-  safety: 'Safety',
-  manager: 'Manajemen',
-  maintenance: 'Maintenance',
-  admin: 'Admin',
-}
+export const ROLE_LABEL: Record<Role, string> = localized(
+  localized(
+    localized({
+      dispatcher: 'Dispatcher',
+      safety: 'Safety',
+      manager: 'Manajemen',
+      maintenance: 'Maintenance',
+      admin: 'Admin',
+    }),
+  ),
+)
 
 export type RoleAccess = Record<Role, readonly string[]>
 

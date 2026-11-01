@@ -4,6 +4,7 @@ import { fmtDuration, fmtNumber, fmtQty, fmtTime, shiftAt } from '@fms/domain'
 import { Crosshair, History, MessageSquare, Send, Video, X } from 'lucide-react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
+import { tr } from '@/lib/i18n'
 import { siteNow, useLive, useUnits } from '@/lib/live/store'
 import { type DelayCode, type UnitMaster, useOperators, useUnitStats } from '@/lib/queries'
 import { ACTIVITY_LABEL, CLASS_LABEL } from '@/lib/status'
@@ -42,20 +43,20 @@ export function UnitDetail({
   const over = u?.limit != null && u.spd > u.limit
 
   return (
-    <section aria-label={`Detail ${unitId}`} className="flex h-full flex-col overflow-hidden">
+    <section aria-label={tr('Detail {0}', unitId)} className="flex h-full flex-col overflow-hidden">
       <header className="flex items-start gap-3 border-b border-line px-4 py-3">
         <div className="flex min-w-0 flex-col gap-0.5">
           <h2 className="stretch-condensed text-kpi font-semibold text-ink">{unitId}</h2>
           <p className="truncate text-dense text-ink-2">
             {master
               ? `${CLASS_LABEL[master.cls] ?? master.cls} ${master.brand} ${master.model}`
-              : 'Memuat data unit'}
+              : tr('Memuat data unit')}
           </p>
         </div>
         <button
           type="button"
           onClick={() => select(null)}
-          aria-label="Tutup detail unit"
+          aria-label={tr('Tutup detail unit')}
           className="ml-auto flex size-8 shrink-0 items-center justify-center rounded-control text-ink-2 hover:bg-surface-2 hover:text-ink"
         >
           <X className="size-4" />
@@ -65,7 +66,7 @@ export function UnitDetail({
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
         {!u ? (
           <p className="text-ui text-ink-2">
-            Belum ada data live dari unit ini. Data muncul begitu GPS unit mengirim posisi.
+            {tr('Belum ada data live dari unit ini. Data muncul begitu GPS unit mengirim posisi.')}
           </p>
         ) : (
           <div className="flex flex-col gap-4">
@@ -82,7 +83,7 @@ export function UnitDetail({
               ) : null}
               {u.ld ? (
                 <span className="rounded-sign border border-line px-1.5 py-0.5 text-label text-ink-2">
-                  Bermuatan
+                  {tr('Bermuatan')}
                 </span>
               ) : null}
             </div>
@@ -98,31 +99,31 @@ export function UnitDetail({
                     over ? 'text-sev-serious' : 'text-ink',
                   )}
                 >
-                  {fmtNumber(u.spd)} <span className="text-dense font-medium text-ink-2">km/jam</span>
+                  {fmtNumber(u.spd)} <span className="text-dense font-medium text-ink-2">{tr('km/jam')}</span>
                 </p>
                 <p className="text-label text-ink-3">
-                  {u.limit != null ? `Batas ${u.limit} km/jam` : 'Di luar jalan'}
+                  {u.limit != null ? tr('Batas {0} km/jam', u.limit) : tr('Di luar jalan')}
                 </p>
               </div>
               <div className="rounded-control border border-line p-3">
-                <p className="text-label text-ink-2">Ritase shift</p>
+                <p className="text-label text-ink-2">{tr('Ritase shift')}</p>
                 <p className="stretch-condensed tabular text-kpi font-semibold text-ink">
                   {fmtNumber(stats.data?.ritase ?? u.rit ?? 0)}
                 </p>
                 <p className="text-label text-ink-3">
                   {stats.data?.avgCycleS
-                    ? `CT rata-rata ${fmtNumber(stats.data.avgCycleS / 60, 1)} mnt`
-                    : 'CT belum ada'}
+                    ? tr('CT rata-rata {0} mnt', fmtNumber(stats.data.avgCycleS / 60, 1))
+                    : tr('CT belum ada')}
                 </p>
               </div>
             </div>
 
             <dl className="divide-y divide-line-subtle">
-              <Row label="Lokasi">{u.loc ?? '-'}</Row>
+              <Row label={tr('Lokasi')}>{u.loc ?? '-'}</Row>
               <Row label="Operator">
                 {operator ?? '-'} <span className="text-ink-3">Crew {crew}</span>
               </Row>
-              <Row label="Status sejak">
+              <Row label={tr('Status sejak')}>
                 {u.since
                   ? `${fmtTime(u.since)} (${fmtDuration((siteNow().getTime() - new Date(u.since).getTime()) / 1000)})`
                   : '-'}
@@ -131,20 +132,20 @@ export function UnitDetail({
                 <Row label="Payload">
                   {u.payload
                     ? fmtQty(u.payload, u.fl === 'F3' || u.fl === 'F5' ? 'ton' : 'BCM', 1)
-                    : 'Kosong'}
+                    : tr('Kosong')}
                 </Row>
               ) : null}
-              <Row label="Fuel rate">{u.fuelLph != null ? fmtQty(u.fuelLph, 'L/jam', 1) : '-'}</Row>
-              <Row label="BBM shift ini">{stats.data ? fmtQty(stats.data.fuelUsedL, 'L') : '-'}</Row>
-              <Row label="Overspeed shift">{stats.data ? fmtNumber(stats.data.overspeed) : '-'}</Row>
+              <Row label="Fuel rate">{u.fuelLph != null ? fmtQty(u.fuelLph, tr('L/jam'), 1) : '-'}</Row>
+              <Row label={tr('BBM shift ini')}>{stats.data ? fmtQty(stats.data.fuelUsedL, 'L') : '-'}</Row>
+              <Row label={tr('Overspeed shift')}>{stats.data ? fmtNumber(stats.data.overspeed) : '-'}</Row>
               <Row label="HM">{u.hm != null ? fmtNumber(u.hm, 1) : '-'}</Row>
-              <Row label="Data terakhir">{u.ts ? fmtTime(u.ts) : '-'}</Row>
+              <Row label={tr('Data terakhir')}>{u.ts ? fmtTime(u.ts) : '-'}</Row>
             </dl>
 
             {master?.hasDashcam ? (
               <div className="flex aspect-video flex-col items-center justify-center gap-2 rounded-control border border-dashed border-line bg-surface-2 text-ink-3">
                 <Video className="size-5" aria-hidden />
-                <span className="text-label">Snapshot dashcam muncul saat kamera terhubung</span>
+                <span className="text-label">{tr('Snapshot dashcam muncul saat kamera terhubung')}</span>
               </div>
             ) : null}
           </div>
@@ -159,7 +160,7 @@ export function UnitDetail({
         </Button>
         <Button variant="secondary" size="sm" asChild>
           <Link href={`/dispatch?unit=${unitId}`}>
-            <Send /> Kirim perintah
+            <Send /> {tr('Kirim perintah')}
           </Link>
         </Button>
         <Button variant="secondary" size="sm" asChild>
@@ -173,7 +174,7 @@ export function UnitDetail({
           aria-pressed={follow}
           onClick={() => setFollow(!follow)}
         >
-          <Crosshair /> {follow ? 'Mengikuti' : 'Ikuti unit'}
+          <Crosshair /> {follow ? tr('Mengikuti') : tr('Ikuti unit')}
         </Button>
       </footer>
     </section>

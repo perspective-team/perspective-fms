@@ -24,8 +24,10 @@ import {
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import type { SiteMetaLite } from '@/components/map/style'
+import { LanguageSwitch } from '@/components/shell/language-switch'
 import { Button } from '@/components/ui/button'
 import { ApiError, api } from '@/lib/api'
+import { localized, tr } from '@/lib/i18n'
 import { siteNow } from '@/lib/live/store'
 import { orderText } from '@/lib/orders'
 import { play } from '@/lib/sound'
@@ -47,13 +49,17 @@ const CAT_ICON: Record<string, typeof Disc> = {
   wrench: Wrench,
 }
 
-const BD_STEPS: { key: string; label: string }[] = [
-  { key: 'reported', label: 'Terkirim' },
-  { key: 'acknowledged', label: 'Diterima control room' },
-  { key: 'mechanic_dispatched', label: 'Mekanik berangkat' },
-  { key: 'in_repair', label: 'Dalam perbaikan' },
-  { key: 'resolved', label: 'Selesai' },
-]
+const BD_STEPS: { key: string; label: string }[] = localized(
+  localized(
+    localized([
+      { key: 'reported', label: 'Terkirim' },
+      { key: 'acknowledged', label: 'Diterima control room' },
+      { key: 'mechanic_dispatched', label: 'Mekanik berangkat' },
+      { key: 'in_repair', label: 'Dalam perbaikan' },
+      { key: 'resolved', label: 'Selesai' },
+    ]),
+  ),
+)
 
 const STANDBY_CODES = ['S01', 'S02', 'S03', 'S05', 'S06', 'S08', 'S09', 'S10']
 
@@ -161,7 +167,7 @@ export function TabletMain({
             aria-hidden
             className={cn('size-2.5 rounded-full', connected ? 'bg-st-operating' : 'bg-st-breakdown')}
           />
-          {connected ? 'Sinyal ok' : 'Sinyal putus'}
+          {connected ? tr('Sinyal ok') : tr('Sinyal putus')}
         </span>
         <button
           type="button"
@@ -189,7 +195,7 @@ export function TabletMain({
             className="absolute top-3 left-3 flex h-12 items-center gap-2 rounded-control border border-line bg-surface-1/95 px-4 text-dense font-medium text-ink shadow-float"
           >
             <Navigation className={cn('size-5', !courseUp && 'text-accent-text')} aria-hidden />
-            {courseUp ? 'Ikut arah' : 'Utara di atas'}
+            {courseUp ? tr('Ikut arah') : tr('Utara di atas')}
           </button>
           <Banners />
           <OrderCard loaders={state.loaders} onAccepted={refresh} />
@@ -200,7 +206,7 @@ export function TabletMain({
           <div className="flex items-center gap-5 px-5 py-4">
             <div
               role="img"
-              aria-label={limit != null ? `Batas ${limit} km/jam` : 'Batas tidak diketahui'}
+              aria-label={limit != null ? tr('Batas {0} km/jam', limit) : tr('Batas tidak diketahui')}
               className="flex size-24 shrink-0 items-center justify-center rounded-full border-[9px] border-sign-rim bg-sign-face"
               style={{ borderColor: 'var(--sign-rim)', backgroundColor: 'var(--sign-face)' }}
             >
@@ -220,20 +226,22 @@ export function TabletMain({
               >
                 {me ? Math.round(me.spd) : '-'}
               </span>
-              <span className="text-section text-ink-2">km/jam</span>
+              <span className="text-section text-ink-2">{tr('km/jam')}</span>
             </div>
           </div>
           <div className="flex flex-col gap-1 px-5 py-4">
-            <span className="text-dense text-ink-2">{destination ? 'Menuju' : 'Tugas'}</span>
-            <span className="text-title font-semibold text-ink">{destination ?? 'Menunggu perintah'}</span>
+            <span className="text-dense text-ink-2">{destination ? tr('Menuju') : tr('Tugas')}</span>
+            <span className="text-title font-semibold text-ink">
+              {destination ?? tr('Menunggu perintah')}
+            </span>
             {remainingM != null ? (
               <span className="tabular text-section text-ink-2">
-                {fmtDistance(remainingM)}, {fmtNumber(Math.max(1, Math.round(etaMin ?? 0)))} mnt
+                {tr('{0}, {1} mnt', fmtDistance(remainingM), fmtNumber(Math.max(1, Math.round(etaMin ?? 0))))}
               </span>
             ) : null}
           </div>
           <div className="flex items-baseline justify-between px-5 py-4">
-            <span className="text-section text-ink-2">Ritase</span>
+            <span className="text-section text-ink-2">{tr('Ritase')}</span>
             <span className="tabular text-kpi font-semibold text-ink">
               {rit ?? 0}
               {target ? (
@@ -256,7 +264,8 @@ export function TabletMain({
           Status: {me ? STATUS_LABEL[me.st] : '-'}
         </Button>
         <Button variant="destructive" size="touch" className="h-full" onClick={() => setOverlay('breakdown')}>
-          <Wrench /> {breakdown && breakdown.status !== 'resolved' ? 'Status breakdown' : 'Lapor breakdown'}
+          <Wrench />{' '}
+          {breakdown && breakdown.status !== 'resolved' ? tr('Status breakdown') : tr('Lapor breakdown')}
         </Button>
         <Button
           variant="secondary"
@@ -280,19 +289,23 @@ export function TabletMain({
       {overlay === 'chat' ? <ChatSheet state={state} onClose={() => setOverlay(null)} /> : null}
       {overlay === 'menu' ? (
         <Sheet title="Menu" onClose={() => setOverlay(null)}>
+          <LanguageSwitch
+            className="mb-3 w-full justify-center"
+            itemClassName="min-h-16 flex-1 text-section"
+          />
           <div className="grid grid-cols-3 gap-3">
             <Button variant="secondary" size="touch" onClick={onToggleTheme}>
-              {theme === 'dark' ? <Sun /> : <Moon />} {theme === 'dark' ? 'Tema siang' : 'Tema malam'}
+              {theme === 'dark' ? <Sun /> : <Moon />} {theme === 'dark' ? tr('Tema siang') : tr('Tema malam')}
             </Button>
             <Button
               variant="secondary"
               size="touch"
               onClick={() => void document.documentElement.requestFullscreen?.().catch(() => {})}
             >
-              <Maximize /> Layar penuh
+              <Maximize /> {tr('Layar penuh')}
             </Button>
             <Button variant="secondary" size="touch" onClick={onLogout}>
-              <LogOut /> Keluar
+              <LogOut /> {tr('Keluar')}
             </Button>
           </div>
         </Sheet>
@@ -319,8 +332,8 @@ function Sheet({
     >
       <div className="mb-5 flex items-center justify-between">
         <h2 className="text-title font-semibold text-ink">{title}</h2>
-        <Button variant="secondary" size="touch" onClick={onClose} aria-label="Tutup">
-          <X /> Tutup
+        <Button variant="secondary" size="touch" onClick={onClose} aria-label={tr('Tutup')}>
+          <X /> {tr('Tutup')}
         </Button>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
@@ -337,22 +350,22 @@ function StatusSheet({ state, onClose }: { state: TabletState; onClose: () => vo
       toast.success(`Status: ${label}`)
       onClose()
     } catch (e) {
-      toast.error(e instanceof ApiError ? e.message : 'Status belum terkirim')
+      toast.error(e instanceof ApiError ? e.message : tr('Status belum terkirim'))
     } finally {
       setBusy(false)
     }
   }
   const codes = state.delayCodes
   return (
-    <Sheet title="Ganti status" onClose={onClose}>
+    <Sheet title={tr('Ganti status')} onClose={onClose}>
       <div className="flex flex-col gap-6">
         <Button
           size="touch"
           className="h-20 text-title"
           disabled={busy}
-          onClick={() => void set('operating', null, 'Operasi')}
+          onClick={() => void set('operating', null, tr('Operasi'))}
         >
-          Operasi
+          {tr('Operasi')}
         </Button>
         <section>
           <h3 className="mb-3 text-section font-semibold text-ink-2">Standby</h3>
@@ -441,9 +454,12 @@ function BreakdownSheet({
   }
 
   return (
-    <Sheet title="Lapor breakdown" onClose={onClose}>
+    <Sheet title={tr('Lapor breakdown')} onClose={onClose}>
       <p className="mb-4 text-section text-ink-2">
-        Pilih jenis kerusakan. Lokasi {me?.loc ? `(${me.loc}) ` : ''}terkirim otomatis ke control room.
+        {tr(
+          'Pilih jenis kerusakan. Lokasi {0}terkirim otomatis ke control room.',
+          me?.loc ? `(${me.loc}) ` : '',
+        )}
       </p>
       <div className="grid grid-cols-3 gap-3">
         {state.breakdownCategories.map((c) => {
@@ -457,10 +473,10 @@ function BreakdownSheet({
                 setBusy(true)
                 try {
                   await api('/api/tablet/breakdown', { method: 'POST', json: { categoryCode: c.code } })
-                  toast.success('Laporan breakdown terkirim ke control room')
+                  toast.success(tr('Laporan breakdown terkirim ke control room'))
                   refresh()
                 } catch (e) {
-                  toast.error(e instanceof ApiError ? e.message : 'Laporan belum terkirim, coba lagi')
+                  toast.error(e instanceof ApiError ? e.message : tr('Laporan belum terkirim, coba lagi'))
                 } finally {
                   setBusy(false)
                 }
@@ -503,16 +519,16 @@ function ChatSheet({ state, onClose }: { state: TabletState; onClose: () => void
       await api('/api/tablet/messages', { method: 'POST', json: { body, quickCode } })
       setText('')
     } catch (e) {
-      toast.error(e instanceof ApiError ? e.message : 'Pesan belum terkirim')
+      toast.error(e instanceof ApiError ? e.message : tr('Pesan belum terkirim'))
     }
   }
 
   return (
-    <Sheet title="Chat control room" onClose={onClose}>
+    <Sheet title={tr('Chat control room')} onClose={onClose}>
       <div className="grid h-full grid-cols-[1fr_420px] gap-5">
         <div className="flex min-h-0 flex-col gap-2 overflow-y-auto rounded-control border border-line bg-surface-1 p-4">
           {messages.length === 0 ? (
-            <p className="text-section text-ink-2">Belum ada pesan. Pakai pesan cepat di kanan.</p>
+            <p className="text-section text-ink-2">{tr('Belum ada pesan. Pakai pesan cepat di kanan.')}</p>
           ) : null}
           {messages.map((m) => (
             <div
@@ -522,7 +538,9 @@ function ChatSheet({ state, onClose }: { state: TabletState; onClose: () => void
                 m.senderKind === 'operator' ? 'self-end bg-surface-3' : 'self-start bg-surface-2',
               )}
             >
-              <p className="text-dense text-ink-2">{m.senderKind === 'operator' ? 'Saya' : 'Control room'}</p>
+              <p className="text-dense text-ink-2">
+                {m.senderKind === 'operator' ? tr('Saya') : 'Control room'}
+              </p>
               <p className="text-section text-ink">{m.body}</p>
               <p className="tabular text-right text-dense text-ink-3">{fmtTime(m.createdAt)}</p>
             </div>
@@ -545,7 +563,7 @@ function ChatSheet({ state, onClose }: { state: TabletState; onClose: () => void
           </div>
           {moving ? (
             <p className="rounded-control border border-st-delay/60 bg-st-delay/10 px-4 py-3 text-section text-ink">
-              Ketik pesan saat unit berhenti. Saat jalan pakai tombol pesan cepat.
+              {tr('Ketik pesan saat unit berhenti. Saat jalan pakai tombol pesan cepat.')}
             </p>
           ) : (
             <form
@@ -558,13 +576,13 @@ function ChatSheet({ state, onClose }: { state: TabletState; onClose: () => void
               <input
                 value={text}
                 onChange={(e) => setText(e.target.value)}
-                aria-label="Tulis pesan"
-                placeholder="Tulis pesan"
+                aria-label={tr('Tulis pesan')}
+                placeholder={tr('Tulis pesan')}
                 maxLength={500}
                 className="h-16 flex-1 rounded-control border border-line bg-surface-2 px-4 text-section text-ink"
               />
               <Button type="submit" size="touch" disabled={!text.trim()}>
-                Kirim
+                {tr('Kirim')}
               </Button>
             </form>
           )}
@@ -583,11 +601,11 @@ function OrderCard({ loaders, onAccepted }: { loaders: Record<string, string>; o
   return (
     <div
       role="alertdialog"
-      aria-label="Perintah dari control room"
+      aria-label={tr('Perintah dari control room')}
       className="absolute inset-x-6 bottom-6 z-30 flex items-center gap-5 rounded-float border-2 border-accent bg-surface-1 p-5 shadow-float"
     >
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="text-dense font-medium text-accent-text">Perintah dari control room</span>
+        <span className="text-dense font-medium text-accent-text">{tr('Perintah dari control room')}</span>
         <p className="text-title font-semibold text-ink">{orderText(o, (f) => loaders[f] ?? f)}</p>
         {o.note ? <p className="text-section text-ink-2">{o.note}</p> : null}
       </div>
@@ -600,16 +618,16 @@ function OrderCard({ loaders, onAccepted }: { loaders: Record<string, string>; o
           try {
             await api(`/api/tablet/orders/${o.id}/ack`, { method: 'POST' })
             useTablet.setState((s) => ({ orders: s.orders.filter((x) => x.id !== o.id) }))
-            toast.success('Perintah diterima')
+            toast.success(tr('Perintah diterima'))
             onAccepted()
           } catch (e) {
-            toast.error(e instanceof ApiError ? e.message : 'Belum terkirim, coba lagi')
+            toast.error(e instanceof ApiError ? e.message : tr('Belum terkirim, coba lagi'))
           } finally {
             setBusy(false)
           }
         }}
       >
-        Terima
+        {tr('Terima')}
       </Button>
     </div>
   )
@@ -658,7 +676,7 @@ function Banners() {
               }
             }}
           >
-            Mengerti
+            {tr('Mengerti')}
           </Button>
         </div>
       ) : null}
@@ -672,9 +690,9 @@ function Banners() {
               : 'border-st-delay bg-surface-1 text-ink',
           )}
         >
-          {zoneInfo.type === 'restricted' ? 'Area terlarang: ' : 'Masuk '}
+          {zoneInfo.type === 'restricted' ? tr('Area terlarang: ') : tr('Masuk ')}
           {zoneInfo.name}
-          {zoneInfo.limit ? `, batas ${zoneInfo.limit} km/jam` : ''}
+          {zoneInfo.limit ? tr(', batas {0} km/jam', zoneInfo.limit) : ''}
         </div>
       ) : null}
     </div>

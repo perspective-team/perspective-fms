@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { PerspectiveMark } from '@/components/brand/logo'
 import { api } from '@/lib/api'
+import { tr } from '@/lib/i18n'
 import { displayPos, useLive } from '@/lib/live/store'
 
 /**
@@ -60,7 +61,7 @@ const STEPS: Step[] = [
     at: 63_000,
     run: () => {
       const btn = [...document.querySelectorAll('button')].find((b) =>
-        b.textContent?.includes('Setujui saran'),
+        b.textContent?.includes(tr('Setujui saran')),
       )
       if (!btn) return false
       btn.click()
@@ -150,7 +151,7 @@ export function TourRunner() {
     <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center gap-5 bg-bg animate-in fade-in duration-700">
       <PerspectiveMark className="size-16 text-accent-text" />
       <p className="stretch-wide text-kpi font-semibold text-ink">Perspective</p>
-      <p className="text-section text-ink-2">Monitoring, controlling, reporting dalam satu layar.</p>
+      <p className="text-section text-ink-2">{tr('Monitoring, controlling, reporting dalam satu layar.')}</p>
     </div>
   )
 }

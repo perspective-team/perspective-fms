@@ -1,17 +1,20 @@
 import { masterFiles } from '@fms/shared/master'
-import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { Wordmark } from '@/components/brand/logo'
+import { LanguageSwitch } from '@/components/shell/language-switch'
+import { localized, tr } from '@/lib/i18n'
 import { homeFor } from '@/lib/nav'
 import { roleAccess } from '@/server/auth/access'
 import { currentUser } from '@/server/auth/session'
 import { env } from '@/server/env'
+import { applyRequestLocale, pageTitle } from '@/server/i18n'
 import { LoginForm } from './login-form'
 
-export const metadata: Metadata = { title: 'Masuk' }
+export const generateMetadata = localized(localized(pageTitle('Masuk')))
 export const dynamic = 'force-dynamic'
 
 export default async function LoginPage({ searchParams }: PageProps<'/login'>) {
+  await applyRequestLocale()
   const user = await currentUser()
   if (user) redirect(homeFor(roleAccess(), user.role))
 
@@ -41,12 +44,13 @@ export default async function LoginPage({ searchParams }: PageProps<'/login'>) {
       <div className="flex flex-col justify-center gap-10 border-l border-line bg-surface-1 px-8 py-12 sm:px-12">
         <div className="flex flex-col gap-3">
           <Wordmark />
-          <h1 className="text-title font-semibold text-ink">Masuk ke control room</h1>
+          <h1 className="text-title font-semibold text-ink">{tr('Masuk ke control room')}</h1>
           <p className="text-ui text-ink-2">
-            Monitoring, controlling, dan reporting armada tambang dalam satu layar.
+            {tr('Monitoring, controlling, dan reporting armada tambang dalam satu layar.')}
           </p>
         </div>
 
+        <LanguageSwitch className="self-start" />
         <LoginForm
           next={next}
           quickUsers={
@@ -56,8 +60,8 @@ export default async function LoginPage({ searchParams }: PageProps<'/login'>) {
         />
 
         <p className="text-label text-ink-3">
-          Tablet operator dibuka di alamat <span className="font-medium text-ink-2">/tablet</span> pada
-          perangkat di unit.
+          {tr('Tablet operator dibuka di alamat')} <span className="font-medium text-ink-2">/tablet</span>{' '}
+          {tr('pada perangkat di unit.')}
         </p>
       </div>
     </main>

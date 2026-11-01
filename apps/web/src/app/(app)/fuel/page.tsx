@@ -1,7 +1,8 @@
-import type { Metadata } from 'next'
 import { FuelView } from '@/components/reports/fuel-view'
+import { localized } from '@/lib/i18n'
+import { pageTitle } from '@/server/i18n'
 
-export const metadata: Metadata = { title: 'BBM' }
+export const generateMetadata = localized(localized(pageTitle('BBM')))
 
 export default function Page() {
   return <FuelView />

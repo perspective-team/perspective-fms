@@ -26,6 +26,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { ApiError, api } from '@/lib/api'
+import { tr } from '@/lib/i18n'
 import { siteNow, useLive, useUnits } from '@/lib/live/store'
 import { ORDER_STATUS_LABEL, type OrderLite, orderText } from '@/lib/orders'
 import { ACTIVITY_LABEL, STATUS_DOT, STATUS_LABEL } from '@/lib/status'
@@ -101,12 +102,14 @@ export function DispatchBoard() {
     mutationFn: (body: Record<string, unknown>) =>
       api<OrderLite>('/api/dispatch/orders', { method: 'POST', json: body }),
     onSuccess: (o) => {
-      toast.success(`Perintah terkirim ke ${o.unitId}`)
+      toast.success(tr('Perintah terkirim ke {0}', o.unitId))
       void qc.invalidateQueries({ queryKey: ['dispatch'] })
     },
     onError: (e) =>
       toast.error(
-        e instanceof ApiError ? e.message : 'Perintah belum terkirim. Coba lagi saat indikator Live hijau.',
+        e instanceof ApiError
+          ? e.message
+          : tr('Perintah belum terkirim. Coba lagi saat indikator Live hijau.'),
       ),
   })
   const decide = useMutation({
@@ -114,23 +117,27 @@ export function DispatchBoard() {
       api(`/api/dispatch/suggestions/${v.id}/${v.decision}`, { method: 'POST' }),
     onSuccess: (_d, v) => {
       toast.success(
-        v.decision === 'approve' ? 'Saran disetujui, perintah terkirim ke truk terkait' : 'Saran diabaikan',
+        v.decision === 'approve'
+          ? tr('Saran disetujui, perintah terkirim ke truk terkait')
+          : tr('Saran diabaikan'),
       )
       void qc.invalidateQueries({ queryKey: ['dispatch'] })
     },
-    onError: (e) => toast.error(e instanceof ApiError ? e.message : 'Gagal memproses saran'),
+    onError: (e) => toast.error(e instanceof ApiError ? e.message : tr('Gagal memproses saran')),
   })
   const fleetAction = useMutation({
     mutationFn: (v: { id: string; action: 'activate' | 'deactivate'; unitIds?: string[] }) =>
       api(`/api/fleets/${v.id}/${v.action}`, { method: 'POST', json: { unitIds: v.unitIds ?? [] } }),
     onSuccess: (_d, v) => {
       toast.success(
-        v.action === 'activate' ? 'Fleet diaktifkan, perintah terkirim ke truk' : 'Fleet dinonaktifkan',
+        v.action === 'activate'
+          ? tr('Fleet diaktifkan, perintah terkirim ke truk')
+          : tr('Fleet dinonaktifkan'),
       )
       setActivate(null)
       void qc.invalidateQueries({ queryKey: ['dispatch'] })
     },
-    onError: (e) => toast.error(e instanceof ApiError ? e.message : 'Gagal mengubah fleet'),
+    onError: (e) => toast.error(e instanceof ApiError ? e.message : tr('Gagal mengubah fleet')),
   })
 
   const crew = shiftAt(siteNow()).code === 'DS' ? 'A' : 'B'
@@ -152,7 +159,7 @@ export function DispatchBoard() {
     return (
       <PageBody>
         <ErrorState
-          message={board.error?.message ?? 'Papan dispatch gagal dimuat'}
+          message={board.error?.message ?? tr('Papan dispatch gagal dimuat')}
           onRetry={() => void board.refetch()}
         />
       </PageBody>
@@ -183,24 +190,32 @@ export function DispatchBoard() {
     <PageBody className="max-w-none gap-4">
       <PageHeader
         title="Dispatch"
-        description="Geser kartu truk ke fleet lain untuk memindahkan. Perintah langsung muncul di tablet operator."
+        description={tr(
+          'Geser kartu truk ke fleet lain untuk memindahkan. Perintah langsung muncul di tablet operator.',
+        )}
       />
 
       {data.suggestions.map((s) => (
         <section
           key={s.id}
-          aria-label="Saran dispatch"
+          aria-label={tr('Saran dispatch')}
           className="flex flex-wrap items-center gap-4 rounded-control border border-accent/60 bg-surface-1 px-4 py-3"
         >
           <Lightbulb className="size-5 shrink-0 text-accent-text" aria-hidden />
           <div className="flex min-w-0 flex-1 flex-col gap-0.5">
             <p className="text-ui font-semibold text-ink">{s.reason}</p>
             <p className="tabular text-dense text-ink-2">
-              MF {loaderOf(s.fromFleetId)} {fmtNumber(s.expected.before[s.fromFleetId]?.mf, 2)} jadi{' '}
-              {fmtNumber(s.expected.after[s.fromFleetId]?.mf, 2)}, MF {loaderOf(s.toFleetId)}{' '}
-              {fmtNumber(s.expected.before[s.toFleetId]?.mf, 2)} jadi{' '}
-              {fmtNumber(s.expected.after[s.toFleetId]?.mf, 2)}. Sekitar +
-              {fmtNumber(s.expected.gain_per_shift)} {s.expected.unit} per shift.
+              {tr(
+                'MF {0} {1} jadi {2}, MF {3} {4} jadi {5}. Sekitar +{6} {7} per shift.',
+                loaderOf(s.fromFleetId),
+                fmtNumber(s.expected.before[s.fromFleetId]?.mf, 2),
+                fmtNumber(s.expected.after[s.fromFleetId]?.mf, 2),
+                loaderOf(s.toFleetId),
+                fmtNumber(s.expected.before[s.toFleetId]?.mf, 2),
+                fmtNumber(s.expected.after[s.toFleetId]?.mf, 2),
+                fmtNumber(s.expected.gain_per_shift),
+                s.expected.unit,
+              )}
             </p>
           </div>
           <div className="flex gap-2">
@@ -208,14 +223,14 @@ export function DispatchBoard() {
               onClick={() => decide.mutate({ id: s.id, decision: 'approve' })}
               disabled={decide.isPending}
             >
-              Setujui saran
+              {tr('Setujui saran')}
             </Button>
             <Button
               variant="ghost"
               onClick={() => decide.mutate({ id: s.id, decision: 'reject' })}
               disabled={decide.isPending}
             >
-              Abaikan
+              {tr('Abaikan')}
             </Button>
           </div>
         </section>
@@ -259,8 +274,12 @@ export function DispatchBoard() {
                   ) : null}
                 </div>
                 <p className="text-label text-ink-2">
-                  {f.materialName}, ke {f.dumpName ?? '-'}
-                  {f.haulKm ? `, ${fmtNumber(f.haulKm, 1)} km` : ''}
+                  {tr(
+                    '{0}, ke {1}{2}',
+                    f.materialName,
+                    f.dumpName ?? '-',
+                    f.haulKm ? `, ${fmtNumber(f.haulKm, 1)} km` : '',
+                  )}
                 </p>
                 {f.isActive ? (
                   <div className="flex items-end gap-3">
@@ -280,23 +299,24 @@ export function DispatchBoard() {
                       </span>
                       <span className="text-label text-ink-2">
                         {band === 'over'
-                          ? 'Kelebihan truk'
+                          ? tr('Kelebihan truk')
                           : band === 'under'
-                            ? 'Excavator nunggu'
+                            ? tr('Excavator nunggu')
                             : band === 'balanced'
-                              ? 'Seimbang'
-                              : 'Tanpa truk'}
+                              ? tr('Seimbang')
+                              : tr('Tanpa truk')}
                       </span>
                       <span className="tabular text-label text-ink-3">
-                        Antri{' '}
-                        {fmtNumber(measured && measured.ritase >= 3 ? measured.queueMin : fig.queueMin, 1)}{' '}
-                        mnt/rit
+                        {tr(
+                          'Antri {0} mnt/rit',
+                          fmtNumber(measured && measured.ritase >= 3 ? measured.queueMin : fig.queueMin, 1),
+                        )}
                       </span>
                     </div>
                   </div>
                 ) : (
                   <Button size="sm" className="mt-1 self-start" onClick={() => setActivate(f)}>
-                    <Power /> Aktifkan fleet
+                    <Power /> {tr('Aktifkan fleet')}
                   </Button>
                 )}
               </header>
@@ -312,7 +332,7 @@ export function DispatchBoard() {
                   />
                 ))}
                 {f.isActive && trucks.length === 0 ? (
-                  <p className="p-2 text-label text-ink-3">Geser truk ke sini untuk mulai.</p>
+                  <p className="p-2 text-label text-ink-3">{tr('Geser truk ke sini untuk mulai.')}</p>
                 ) : null}
               </div>
               {f.isActive && trucks.length === 0 && f.id !== 'F1' ? (
@@ -321,7 +341,7 @@ export function DispatchBoard() {
                   onClick={() => fleetAction.mutate({ id: f.id, action: 'deactivate' })}
                   className="m-2 text-left text-label text-ink-3 hover:text-ink"
                 >
-                  Nonaktifkan fleet
+                  {tr('Nonaktifkan fleet')}
                 </button>
               ) : null}
             </section>
@@ -329,7 +349,7 @@ export function DispatchBoard() {
         })}
 
         <section
-          aria-label="Tanpa assignment"
+          aria-label={tr('Tanpa assignment')}
           onDragOver={(e) => {
             e.preventDefault()
             setDragOver('none')
@@ -342,8 +362,8 @@ export function DispatchBoard() {
           )}
         >
           <header className="border-b border-line p-3">
-            <h2 className="text-section font-semibold text-ink">Tanpa assignment</h2>
-            <p className="text-label text-ink-2">Standby atau parkir</p>
+            <h2 className="text-section font-semibold text-ink">{tr('Tanpa assignment')}</h2>
+            <p className="text-label text-ink-2">{tr('Standby atau parkir')}</p>
           </header>
           <div className="flex flex-col gap-1.5 p-2">
             {trucksIn(null).map((t) => (
@@ -412,7 +432,7 @@ function TruckCard({
       <div className="flex min-w-0 flex-1 flex-col px-2.5 py-1.5">
         <div className="flex items-baseline justify-between gap-2">
           <span className="stretch-condensed text-section font-bold text-ink">{t.id}</span>
-          <span className="tabular text-label text-ink-2">{u?.rit ?? 0} rit</span>
+          <span className="tabular text-label text-ink-2">{tr('{0} rit', u?.rit ?? 0)}</span>
         </div>
         <span className="truncate text-label text-ink-2">{operator ?? '-'}</span>
         <span className="truncate text-label text-ink-3">
@@ -426,31 +446,33 @@ function TruckCard({
               order.status === 'sent' ? 'text-accent-text' : 'text-st-operating',
             )}
           >
-            Perintah: {ORDER_STATUS_LABEL[order.status]}
+            {tr('Perintah: {0}', ORDER_STATUS_LABEL[order.status])}
           </span>
         ) : null}
       </div>
       <DropdownMenu>
         <DropdownMenuTrigger
-          aria-label={`Perintah untuk ${t.id}`}
+          aria-label={tr('Perintah untuk {0}', t.id)}
           className="flex w-8 items-center justify-center text-ink-3 hover:bg-surface-3 hover:text-ink"
         >
           <MoreVertical className="size-4" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-56">
-          <DropdownMenuLabel>Kirim perintah ke {t.id}</DropdownMenuLabel>
+          <DropdownMenuLabel>{tr('Kirim perintah ke {0}', t.id)}</DropdownMenuLabel>
           <DropdownMenuSeparator />
           <DropdownMenuItem
-            onSelect={() => onCommand({ kind: 'standby', reasonCode: 'S06', label: 'Menunggu perintah' })}
+            onSelect={() => onCommand({ kind: 'standby', reasonCode: 'S06', label: tr('Menunggu perintah') })}
           >
-            Standby, menunggu perintah
+            {tr('Standby, menunggu perintah')}
           </DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => onCommand({ kind: 'resume' })}>Lanjut kerja</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => onCommand({ kind: 'resume' })}>
+            {tr('Lanjut kerja')}
+          </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => onCommand({ kind: 'refuel' })}>
-            Isi BBM di Fuel Station
+            {tr('Isi BBM di Fuel Station')}
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => onCommand({ kind: 'go_to_workshop' })}>
-            Ke Workshop
+            {tr('Ke Workshop')}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -466,23 +488,23 @@ function OrdersPanel({ orders, loaderOf }: { orders: OrderLite[]; loaderOf: (id:
   }, [])
   const now = siteNow().getTime()
   return (
-    <section aria-label="Status perintah" className="rounded-control border border-line bg-surface-1">
+    <section aria-label={tr('Status perintah')} className="rounded-control border border-line bg-surface-1">
       <header className="border-b border-line px-4 py-2.5">
-        <h2 className="text-section font-semibold text-ink">Status perintah</h2>
+        <h2 className="text-section font-semibold text-ink">{tr('Status perintah')}</h2>
       </header>
       {orders.length === 0 ? (
         <p className="px-4 py-3 text-dense text-ink-2">
-          Belum ada perintah 2 jam terakhir. Perintah dari papan ini akan tercatat di sini.
+          {tr('Belum ada perintah 2 jam terakhir. Perintah dari papan ini akan tercatat di sini.')}
         </p>
       ) : (
         <table className="w-full text-dense">
           <thead className="text-left text-label text-ink-2">
             <tr className="border-b border-line">
-              <th className="px-4 py-2 font-medium">Waktu</th>
+              <th className="px-4 py-2 font-medium">{tr('Waktu')}</th>
               <th className="px-4 py-2 font-medium">Unit</th>
-              <th className="px-4 py-2 font-medium">Perintah</th>
+              <th className="px-4 py-2 font-medium">{tr('Perintah')}</th>
               <th className="px-4 py-2 font-medium">Status</th>
-              <th className="px-4 py-2 text-right font-medium">Respon</th>
+              <th className="px-4 py-2 text-right font-medium">{tr('Respon')}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-line-subtle">
@@ -498,7 +520,7 @@ function OrdersPanel({ orders, loaderOf }: { orders: OrderLite[]; loaderOf: (id:
                   <td className="px-4 py-2 font-semibold text-ink">{o.unitId}</td>
                   <td className="px-4 py-2 text-ink">{orderText(o, loaderOf)}</td>
                   <td className={cn('px-4 py-2', late ? 'font-medium text-st-delay' : 'text-ink-2')}>
-                    {late ? `Belum diterima ${fmtDuration(age)}` : ORDER_STATUS_LABEL[o.status]}
+                    {late ? tr('Belum diterima {0}', fmtDuration(age)) : ORDER_STATUS_LABEL[o.status]}
                   </td>
                   <td className="tabular px-4 py-2 text-right text-ink-2">
                     {resp != null ? fmtDuration(resp) : '-'}
@@ -562,12 +584,16 @@ function MoveDialog({
       <DialogContent className="border-line bg-surface-2">
         <DialogHeader>
           <DialogTitle>
-            Pindahkan {move?.unitId} ke {to ? `${to.loaderUnitId}` : 'tanpa assignment'}
+            {tr('Pindahkan {0} ke {1}', move?.unitId, to ? `${to.loaderUnitId}` : tr('tanpa assignment'))}
           </DialogTitle>
           <DialogDescription>
             {to
-              ? `Rute baru: ${to.loadName ?? to.loaderUnitId} ke ${to.dumpName ?? '-'}. Berlaku setelah buang berikutnya.`
-              : 'Truk merapat ke parkir dan standby.'}
+              ? tr(
+                  'Rute baru: {0} ke {1}. Berlaku setelah buang berikutnya.',
+                  to.loadName ?? to.loaderUnitId,
+                  to.dumpName ?? '-',
+                )
+              : tr('Truk merapat ke parkir dan standby.')}
           </DialogDescription>
         </DialogHeader>
         {preview.data ? (
@@ -582,17 +608,17 @@ function MoveDialog({
                   decimals={2}
                 />
                 <FigRow
-                  label="Antri"
+                  label={tr('Antri')}
                   before={preview.data.from.before.queueMin}
                   after={preview.data.from.after.queueMin}
-                  unit="mnt"
+                  unit={tr('mnt')}
                   decimals={1}
                 />
                 <FigRow
-                  label="Produksi"
+                  label={tr('Produksi')}
                   before={preview.data.from.before.prodPerHour}
                   after={preview.data.from.after.prodPerHour}
-                  unit="/jam"
+                  unit={tr('/jam')}
                 />
               </div>
             ) : null}
@@ -606,17 +632,17 @@ function MoveDialog({
                   decimals={2}
                 />
                 <FigRow
-                  label="Excavator nunggu"
+                  label={tr('Excavator nunggu')}
                   before={preview.data.to.before.hangMin}
                   after={preview.data.to.after.hangMin}
-                  unit="mnt"
+                  unit={tr('mnt')}
                   decimals={1}
                 />
                 <FigRow
-                  label="Produksi"
+                  label={tr('Produksi')}
                   before={preview.data.to.before.prodPerHour}
                   after={preview.data.to.after.prodPerHour}
-                  unit="/jam"
+                  unit={tr('/jam')}
                 />
               </div>
             ) : null}
@@ -626,7 +652,7 @@ function MoveDialog({
         )}
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>
-            Batal
+            {tr('Batal')}
           </Button>
           <Button
             onClick={() => {
@@ -634,7 +660,7 @@ function MoveDialog({
               onClose()
             }}
           >
-            Kirim perintah
+            {tr('Kirim perintah')}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -665,16 +691,20 @@ function ActivateDialog({
     <Dialog open={!!fleet} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="border-line bg-surface-2">
         <DialogHeader>
-          <DialogTitle>Aktifkan {fleet?.name}</DialogTitle>
+          <DialogTitle>{tr('Aktifkan {0}', fleet?.name)}</DialogTitle>
           <DialogDescription>
-            {fleet?.loaderUnitId} mulai {fleet?.materialName.toLowerCase()}, buang ke {fleet?.dumpName}. Pilih
-            truk dari yang tanpa assignment.
+            {tr(
+              '{0} mulai {1}, buang ke {2}. Pilih truk dari yang tanpa assignment.',
+              fleet?.loaderUnitId,
+              fleet?.materialName.toLowerCase(),
+              fleet?.dumpName,
+            )}
           </DialogDescription>
         </DialogHeader>
         <ul className="flex flex-col gap-1.5">
           {unassigned.length === 0 ? (
             <li className="text-dense text-ink-2">
-              Tidak ada truk tanpa assignment. Pindahkan truk dari fleet lain lewat papan.
+              {tr('Tidak ada truk tanpa assignment. Pindahkan truk dari fleet lain lewat papan.')}
             </li>
           ) : null}
           {unassigned.map((t) => (
@@ -696,10 +726,10 @@ function ActivateDialog({
         </ul>
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>
-            Batal
+            {tr('Batal')}
           </Button>
           <Button onClick={() => onConfirm(picked)}>
-            <Power /> Aktifkan fleet
+            <Power /> {tr('Aktifkan fleet')}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -3,7 +3,7 @@
 File serah terima antar sesi Claude Code. **Baca ini pertama, update ini terakhir.**
 
 - Fase aktif: **Fase 6**
-- Terakhir diupdate: 1 Nov 2026, tablet menampilkan rute perintah follow_route, editor geofence dicek di browser
+- Terakhir diupdate: 1 Nov 2026, dua bahasa ID/EN di control room, tablet, pesan server, dan laporan
 
 Prioritas fitur ada di `docs/02-features.md` ([W] wajib, [S] sebaiknya, [B] bonus). Satu sesi idealnya menyelesaikan satu fase atau sebagian besar fase. Jangan pindah fase sebelum kriteria selesai fase sekarang tercentang, kecuali Abel minta.
 
@@ -68,7 +68,7 @@ Prioritas fitur ada di `docs/02-features.md` ([W] wajib, [S] sebaiknya, [B] bonu
 - [ ] Akses tablet via LAN (`make lan-ip`), web bind `0.0.0.0`. Sebagian: alamat LAN jawab 200 dari laptop, belum dicoba di tablet asli.
 - [x] Tur otomatis `?tour=1` (C2) dan mode capture `?capture=1` (C3).
 - [x] `make capture`: semua screenshot di `docs/08-demo-script.md` bagian 3 tersimpan di `output/screenshots/`.
-- [x] Smoke test E2E Playwright (`pnpm e2e`, 6 test).
+- [x] Smoke test E2E Playwright (`pnpm e2e`, 11 test, termasuk dua bahasa).
 - **Selesai kalau**: dari repo bersih, `make demo` + `make seed` cukup buat pitching, screenshot lengkap.
 
 ---
@@ -94,6 +94,9 @@ Prioritas fitur ada di `docs/02-features.md` ([W] wajib, [S] sebaiknya, [B] bonu
 - Mode capture (C3) tidak membekukan jam lewat `SIM_START_TIME` (butuh restart simulator). `make capture` menjeda simulasi lewat Demo Panel saat memotret halaman laporan, lalu melanjutkan dan reset. Angka antar capture bisa beda tergantung jam saat dijalankan.
 - Worker & simulator di Docker: di-bundle esbuild jadi satu file JS (`scripts/bundle-app.mjs`), paket `@fms/*` ikut di-bundle, dependency pihak ketiga dipasang lewat `pnpm deploy --prod --legacy`. `esbuild` jadi devDependency root (sudah ada di tree lewat tsx).
 - SCN-07: LV-01 ditaruh 120 m di luar tepi lereng yang paling dekat jalan, lalu jalan lurus masuk 40 m (alert sekitar 30 detik). Rute lewat jalan butuh sampai 15 menit, terlalu lama buat demo.
+- Bahasa: mode Inggris mempertahankan istilah lapangan yang sudah Inggris atau baku (Breakdown, Standby, Delay, Dispatch, Fleet, Payload, Fuel ratio, Overspeed, Idle, P2H, ISHOMA, KM, BCM). Ritase jadi Trips, BBM jadi Fuel. Nama tempat & geofence tidak diterjemahkan.
+- Bahasa: angka di mode Inggris memakai format Inggris (`12,500 BCM`, `0.78 L/BCM`, jam `10:42`, `km/h`). Zona waktu tetap WITA. Rumus format Excel tetap, tampilannya ikut setelan Excel pembaca.
+- Bahasa: teks yang disimpan DB (judul alert, catatan) tetap Indonesia dan diterjemahkan saat tampil. Teks bebas (chat, catatan yang diketik pengguna) tampil apa adanya. Pesan cepat yang dikirim di mode Inggris tersimpan dalam bahasa Inggris.
 - Komoditas: batubara (profil `coal`). Mas Yosa belum konfirmasi. Ganti lewat `data/master/site.json > commodity_profile`.
 - Site, unit, operator, angka produksi: fiktif tapi dikalibrasi masuk akal.
 - Logo: sementara `assets/brand/perspective-mark.svg`, nanti diganti logo asli kalau ada.
@@ -117,6 +120,7 @@ Prioritas fitur ada di `docs/02-features.md` ([W] wajib, [S] sebaiknya, [B] bonu
 - 31 Okt 2026: ikon unit di peta digambar di canvas per status (warna dari token), bukan SDF. Hasilnya sama (warna per status) tapi bisa ada outline, isi/outline bak, dan lencana status.
 - 31 Okt 2026: `site-layout.geojson` memakai tipe `LinearRing` (bukan GeoJSON standar). `scripts/sync-assets.mjs` mengubahnya jadi `LineString` saat disalin ke `public/map`. File asli di `data/` tidak diubah.
 
+- 1 Nov 2026: i18n tanpa library, teks Indonesia sebagai kunci (`tr()`), supaya kode tetap terbaca dan teks yang belum diterjemahkan jatuh ke Indonesia, bukan kosong. Bahasa aktif dibaca lewat `currentLocale()` di `@fms/domain`, bukan hook, supaya helper non-React dan format angka ikut. Ganti bahasa memuat ulang halaman. Klien: `Providers` memasang bahasa saat render. Route handler: AsyncLocalStorage per request (`server/i18n.ts`), disimpan di `globalThis` karena Next bisa memuat modul per route. Risiko yang diterima: dua request SSR berbeda bahasa yang berjalan bersamaan bisa berbagi nilai sesaat, paling buruk teks awal dikoreksi saat hidrasi. Tidak masalah untuk demo satu site.
 - (catat keputusan teknis penting di sini, tanggal + alasan singkat)
 
 ## Pertanyaan untuk Abel
@@ -125,6 +129,7 @@ Prioritas fitur ada di `docs/02-features.md` ([W] wajib, [S] sebaiknya, [B] bonu
 
 ## Catatan sesi
 
+- **1 Nov 2026 pagi, dua bahasa ID/EN.** Kamus `lib/i18n/en.ts` (UI, error server, laporan, data worker), tombol ID/EN di bar atas, login, pairing tablet, Menu tablet, tersimpan di cookie `fms_lang`. Default Indonesia. Format angka, satuan, jam, dan tanggal ikut bahasa (`packages/domain/src/format.ts`). Pesan validasi Zod bawaan dibuat ulang di mode Inggris. Excel: judul, nama sheet, kolom, nama file, dan isi data ikut bahasa. Penjaga: `i18n.test.ts` (kunci `tr()` wajib ada di kamus, placeholder cocok) dan `e2e/i18n.spec.ts` (telusuri 15 halaman mode Inggris, tablet sampai layar utama, error server, Excel). Masalah yang ketemu & beres: server jatuh ke Indonesia di sebagian route karena modul dimuat per route (store dipindah ke `globalThis`). Berikutnya: coba tablet asli via LAN, ukur ulang laporan saat laptop sepi.
 - **1 Nov 2026 subuh, rute perintah di tablet + cek editor.** State tablet punya `orderRoute` (`activeOrderRoute` di `tablet.repository.ts`): garis rute, tujuan, jarak & ETA ikut rute perintah `follow_route`; tablet ambil ulang state saat perintah `completed` juga. Teks kartu perintah `follow_route` ditambah. Dicek dengan Playwright (ekstensi Chrome putus): DT-201 terima rute R-C-01 di tablet, garis kuning + tujuan Workshop tampil; setelah Lanjut kerja rute hilang. Editor `/geofences`: gambar lingkaran & polygon, simpan dan hapus lewat form, semua jalan, data uji sudah dihapus. Ketemu dan dibetulkan: toast menutupi tombol Simpan/Hapus di kanan bawah, sekarang toast editor di tengah bawah (`components/geofences/notify.ts`). Catatan: klik Terima pertama sempat menggantung di mode dev saat load laptop ~40 (route baru di-compile), percobaan berikutnya 0,2 detik. Berikutnya: ukur ulang laporan & profil peta/SSE saat laptop sepi, coba tablet asli via LAN.
 - **1 Nov 2026, A5 editor rute & geofence + A16 Pengaturan.** `/geofences`: daftar per tipe + toggle, gambar polygon/lingkaran dan geser/sisip/hapus titik (event MapLibre sendiri, tanpa library draw), form tipe/nama/batas speed/material/excavator, validasi `ST_IsValid`. Tab Rute: klik asal, tujuan, waypoint di peta, `RoadGraph.routeVia` cari jalan tercepat, simpan, kirim ke unit/fleet (`follow_route`). `/settings`: aturan + target, disimpan di tabel baru `site_setting` (migration `20261103000000`), worker muat ulang lewat `rules_changed` dan mengubah objek aturan di tempat. Event UI baru `site_changed` supaya layar ambil ulang data. Pesan validasi Zod bawaan sekarang Bahasa Indonesia (`z.config(z.locales.id())`). Dicek di app (mode dev): zona terlarang baru langsung bikin alert `geofence_violation` tanpa restart, speed zone 20 km/jam bikin overspeed `zone_ref` baru, DT-201 jalan lewat rute ROM ke J2 ke Workshop lalu standby S06, ambang idle 2 menit langsung kepakai (alert "idle lebih dari 2 menit"), target OB berubah dari shift berjalan ke depan. `make seed` sekali: bersih, 30 hari `unit_state_daily`. Ukur ulang laporan: laptop tetap ramai, belum dicentang. `pnpm e2e` 6 lulus (2 baru); run pertama 3 gagal karena DB timeout saat load ~90, run kedua lulus semua. Belum dicek di browser: simpan dari form editor (ekstensi Chrome putus), lingkaran, tablet menampilkan garis rute order. Berikutnya: tablet tampilkan rute dari order `follow_route`, cek editor di layar demo, ukur ulang saat laptop sepi.
 

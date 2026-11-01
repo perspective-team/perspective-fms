@@ -18,6 +18,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { ApiError, api } from '@/lib/api'
+import { localized, tr } from '@/lib/i18n'
 import { siteNow, useLive, useUnits } from '@/lib/live/store'
 import { cn } from '@/lib/utils'
 import { BreakdownStats } from './breakdown-stats'
@@ -46,20 +47,28 @@ type Breakdown = {
 
 type Board = { items: Breakdown[]; categories: { code: string; name: string }[]; now: string }
 
-const COLUMNS: { status: Status; title: string; hint: string }[] = [
-  { status: 'reported', title: 'Dilaporkan', hint: 'Belum diterima control room' },
-  { status: 'acknowledged', title: 'Diterima', hint: 'Siap ditugaskan mekanik' },
-  { status: 'mechanic_dispatched', title: 'Mekanik berangkat', hint: 'Menuju lokasi' },
-  { status: 'in_repair', title: 'Dalam perbaikan', hint: 'Mekanik di lokasi' },
-  { status: 'resolved', title: 'Selesai', hint: '24 jam terakhir' },
-]
+const COLUMNS: { status: Status; title: string; hint: string }[] = localized(
+  localized(
+    localized([
+      { status: 'reported', title: 'Dilaporkan', hint: 'Belum diterima control room' },
+      { status: 'acknowledged', title: 'Diterima', hint: 'Siap ditugaskan mekanik' },
+      { status: 'mechanic_dispatched', title: 'Mekanik berangkat', hint: 'Menuju lokasi' },
+      { status: 'in_repair', title: 'Dalam perbaikan', hint: 'Mekanik di lokasi' },
+      { status: 'resolved', title: 'Selesai', hint: '24 jam terakhir' },
+    ]),
+  ),
+)
 
-const SOURCE: Record<string, string> = {
-  tablet: 'Tablet',
-  dispatcher: 'Dispatcher',
-  telematics: 'Telematika',
-  backfill: 'Histori',
-}
+const SOURCE: Record<string, string> = localized(
+  localized(
+    localized({
+      tablet: 'Tablet',
+      dispatcher: 'Dispatcher',
+      telematics: 'Telematika',
+      backfill: 'Histori',
+    }),
+  ),
+)
 
 function useTick(ms: number) {
   const [, set] = useState(0)
@@ -93,15 +102,15 @@ export function BreakdownBoard() {
       const a = v.body.action
       toast.success(
         a === 'dispatch'
-          ? `${v.body.assignee} berangkat ke lokasi`
+          ? tr('{0} berangkat ke lokasi', v.body.assignee)
           : a === 'resolve'
-            ? 'Breakdown selesai, unit kembali beroperasi'
+            ? tr('Breakdown selesai, unit kembali beroperasi')
             : a === 'start_repair'
-              ? 'Perbaikan dimulai'
-              : 'Laporan diterima',
+              ? tr('Perbaikan dimulai')
+              : tr('Laporan diterima'),
       )
     },
-    onError: (e) => toast.error(e instanceof ApiError ? e.message : 'Gagal memperbarui. Coba lagi.'),
+    onError: (e) => toast.error(e instanceof ApiError ? e.message : tr('Gagal memperbarui. Coba lagi.')),
   })
 
   const now = siteNow().getTime()
@@ -110,10 +119,12 @@ export function BreakdownBoard() {
     <PageBody className="max-w-none">
       <PageHeader
         title="Breakdown & Maintenance"
-        description="Laporan breakdown dari tablet operator. Terima, tugaskan mekanik, pantau sampai unit kembali beroperasi."
+        description={tr(
+          'Laporan breakdown dari tablet operator. Terima, tugaskan mekanik, pantau sampai unit kembali beroperasi.',
+        )}
         actions={
           <Button onClick={() => setReportOpen(true)}>
-            <Plus /> Lapor breakdown
+            <Plus /> {tr('Lapor breakdown')}
           </Button>
         }
       />
@@ -139,7 +150,7 @@ export function BreakdownBoard() {
                   {items.length === 0 ? (
                     <p className="px-1 py-2 text-label text-ink-3">
                       {col.status === 'reported'
-                        ? 'Belum ada breakdown baru. Laporan dari tablet operator akan muncul di sini.'
+                        ? tr('Belum ada breakdown baru. Laporan dari tablet operator akan muncul di sini.')
                         : col.hint}
                     </p>
                   ) : (
@@ -211,7 +222,7 @@ function Card({
       </p>
       <p className="flex items-start gap-1.5 text-dense text-ink-2">
         <MapPin className="mt-0.5 size-4 shrink-0 text-ink-3" aria-hidden />{' '}
-        {b.locationLabel ?? 'Lokasi belum diketahui'}
+        {b.locationLabel ?? tr('Lokasi belum diketahui')}
       </p>
       <p className="text-label text-ink-3">
         {SOURCE[b.source] ?? b.source} {fmtTime(b.reportedAt)}
@@ -222,34 +233,34 @@ function Card({
         <p className="flex items-center gap-1.5 text-label text-ink-2">
           <Truck className="size-3.5" aria-hidden /> {b.assignedTo}
           {mechanic && b.status === 'mechanic_dispatched'
-            ? `, ${mechanic.spd} km/jam, ${mechanic.loc ?? ''}`
+            ? tr(', {0} km/jam, {1}', mechanic.spd, mechanic.loc ?? '')
             : ''}
         </p>
       ) : null}
       {b.mttrMin && b.status !== 'resolved' ? (
         <p className="text-label text-ink-3">
-          Perkiraan perbaikan {b.mttrMin[0]} sampai {b.mttrMin[1]} mnt
+          {tr('Perkiraan perbaikan {0} sampai {1} mnt', b.mttrMin[0], b.mttrMin[1])}
         </p>
       ) : null}
       <div className="mt-1 flex flex-wrap gap-1.5">
         {b.status === 'reported' ? (
           <Button size="sm" disabled={busy} onClick={() => onAction({ action: 'acknowledge' })}>
-            Terima laporan
+            {tr('Terima laporan')}
           </Button>
         ) : null}
         {b.status === 'acknowledged' ? (
           <>
             <select
-              aria-label="Mekanik"
+              aria-label={tr('Mekanik')}
               value={assignee}
               onChange={(e) => setAssignee(e.target.value)}
               className="h-8 rounded-control border border-line bg-surface-1 px-1.5 text-dense text-ink"
             >
-              <option value="LV-02">LV-02 Mekanik</option>
-              <option value="Tim Workshop">Tim Workshop</option>
+              <option value="LV-02">{tr('LV-02 Mekanik')}</option>
+              <option value="Tim Workshop">{tr('Tim Workshop')}</option>
             </select>
             <Button size="sm" disabled={busy} onClick={() => onAction({ action: 'dispatch', assignee })}>
-              Tugaskan
+              {tr('Tugaskan')}
             </Button>
           </>
         ) : null}
@@ -260,7 +271,7 @@ function Card({
             disabled={busy}
             onClick={() => onAction({ action: 'start_repair' })}
           >
-            Mulai perbaikan
+            {tr('Mulai perbaikan')}
           </Button>
         ) : null}
         {b.status !== 'resolved' && b.status !== 'reported' ? (
@@ -270,7 +281,7 @@ function Card({
             disabled={busy}
             onClick={() => onAction({ action: 'resolve' })}
           >
-            Selesaikan
+            {tr('Selesaikan')}
           </Button>
         ) : null}
       </div>
@@ -299,21 +310,21 @@ function ReportDialog({
         json: { unitId, categoryCode: cat, note: note || undefined },
       }),
     onSuccess: () => {
-      toast.success(`Breakdown ${unitId} dicatat`)
+      toast.success(tr('Breakdown {0} dicatat', unitId))
       void qc.invalidateQueries({ queryKey: ['breakdowns'] })
       onOpenChange(false)
       setNote('')
     },
-    onError: (e) => toast.error(e instanceof ApiError ? e.message : 'Gagal mencatat breakdown'),
+    onError: (e) => toast.error(e instanceof ApiError ? e.message : tr('Gagal mencatat breakdown')),
   })
   const ids = Object.keys(units).sort()
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="border-line bg-surface-2">
         <DialogHeader>
-          <DialogTitle>Lapor breakdown</DialogTitle>
+          <DialogTitle>{tr('Lapor breakdown')}</DialogTitle>
           <DialogDescription>
-            Dipakai kalau operator melapor lewat radio. Lokasi diambil dari GPS unit.
+            {tr('Dipakai kalau operator melapor lewat radio. Lokasi diambil dari GPS unit.')}
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-3">
@@ -324,14 +335,14 @@ function ReportDialog({
               onChange={(e) => setUnitId(e.target.value)}
               className="h-9 rounded-control border border-line bg-surface-1 px-2 text-ui text-ink"
             >
-              <option value="">Pilih unit</option>
+              <option value="">{tr('Pilih unit')}</option>
               {ids.map((id) => (
                 <option key={id}>{id}</option>
               ))}
             </select>
           </label>
           <label className="grid gap-1 text-dense text-ink-2">
-            Kategori
+            {tr('Kategori')}
             <select
               value={cat}
               onChange={(e) => setCat(e.target.value)}
@@ -345,7 +356,7 @@ function ReportDialog({
             </select>
           </label>
           <label className="grid gap-1 text-dense text-ink-2">
-            Catatan
+            {tr('Catatan')}
             <input
               value={note}
               onChange={(e) => setNote(e.target.value)}
@@ -356,10 +367,10 @@ function ReportDialog({
         </div>
         <DialogFooter>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
-            Batal
+            {tr('Batal')}
           </Button>
           <Button disabled={!unitId || create.isPending} onClick={() => create.mutate()}>
-            Catat breakdown
+            {tr('Catat breakdown')}
           </Button>
         </DialogFooter>
       </DialogContent>

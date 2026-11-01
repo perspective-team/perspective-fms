@@ -1,6 +1,7 @@
 'use client'
 
 import { fmtNumber, fmtPct } from '@fms/domain'
+import { tr } from '@/lib/i18n'
 import { useLive } from '@/lib/live/store'
 import { cn } from '@/lib/utils'
 
@@ -35,7 +36,7 @@ export function KpiStrip() {
   if (!kpi) {
     return (
       <div className="flex h-16 items-center rounded-float border border-line bg-surface-1/95 px-4 text-ui text-ink-2 shadow-float">
-        Menunggu KPI shift dari server. Angka muncul dalam beberapa detik.
+        {tr('Menunggu KPI shift dari server. Angka muncul dalam beberapa detik.')}
       </div>
     )
   }
@@ -45,7 +46,7 @@ export function KpiStrip() {
   return (
     <div className="flex h-16 items-stretch divide-x divide-line overflow-hidden rounded-float border border-line bg-surface-1/95 py-2 shadow-float backdrop-blur">
       {ob ? (
-        <Tile label={`${ob.label} / target`} className="min-w-[190px] flex-1">
+        <Tile label={tr('{0} / target', ob.label)} className="min-w-[190px] flex-1">
           <span className="stretch-condensed text-section font-semibold">{fmtNumber(ob.actual)}</span>
           <span className="text-label text-ink-2">
             / {fmtNumber(ob.target)} {ob.unit}
@@ -55,7 +56,7 @@ export function KpiStrip() {
         </Tile>
       ) : null}
       {coal ? (
-        <Tile label={`${coal.label} / target`} className="min-w-[170px] flex-1">
+        <Tile label={tr('{0} / target', coal.label)} className="min-w-[170px] flex-1">
           <span className="stretch-condensed text-section font-semibold">{fmtNumber(coal.actual)}</span>
           <span className="text-label text-ink-2">
             / {fmtNumber(coal.target)} {coal.unit}
@@ -63,11 +64,11 @@ export function KpiStrip() {
           <Progress value={coal.target ? coal.actual / coal.target : 0} />
         </Tile>
       ) : null}
-      <Tile label="Ritase shift">
+      <Tile label={tr('Ritase shift')}>
         <span className="stretch-condensed text-section font-semibold">{fmtNumber(kpi.ritase)}</span>
-        <span className="text-label text-ink-2">rit</span>
+        <span className="text-label text-ink-2">{tr('rit')}</span>
       </Tile>
-      <Tile label="Unit operasi / delay / standby / breakdown">
+      <Tile label={tr('Unit operasi / delay / standby / breakdown')}>
         {(
           [
             ['bg-st-operating', u.operating, 'operasi'],
@@ -96,7 +97,7 @@ export function KpiStrip() {
         <span className="text-section font-semibold">{fmtNumber(kpi.fuelRatio.OB ?? null, 2)}</span>
         <span className="text-label text-ink-2">L/BCM</span>
       </Tile>
-      <Tile label="Overspeed hari ini">
+      <Tile label={tr('Overspeed hari ini')}>
         <span className={cn('text-section font-semibold', kpi.overspeedToday > 0 && 'text-sev-serious')}>
           {fmtNumber(kpi.overspeedToday)}
         </span>

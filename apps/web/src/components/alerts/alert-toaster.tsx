@@ -4,6 +4,7 @@ import type { AlertLite, UiEvent } from '@fms/shared'
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef } from 'react'
 import { toast } from 'sonner'
+import { tr } from '@/lib/i18n'
 import { siteNow, useLive } from '@/lib/live/store'
 import { play } from '@/lib/sound'
 
@@ -37,9 +38,9 @@ export function AlertToaster() {
       const m = (e as CustomEvent<Record<string, unknown>>).detail
       if (m.senderKind !== 'operator' || !isFresh(String(m.createdAt))) return
       if (!useLive.getState().muted) play('message')
-      toast(`Pesan dari ${m.senderUnitId}`, {
+      toast(tr('Pesan dari {0}', m.senderUnitId), {
         description: String(m.body),
-        action: { label: 'Balas', onClick: () => router.push(`/chat?c=unit:${m.senderUnitId}`) },
+        action: { label: tr('Balas'), onClick: () => router.push(`/chat?c=unit:${m.senderUnitId}`) },
       })
     }
     window.addEventListener('fms:message', onMessage)
@@ -64,7 +65,7 @@ function showAlert(a: AlertLite, muted: boolean, open: (id: number) => void) {
   const opts = {
     description: a.locationLabel ?? a.message ?? undefined,
     duration: sticky ? Number.POSITIVE_INFINITY : 8000,
-    action: { label: 'Lihat', onClick: () => open(a.id) },
+    action: { label: tr('Lihat'), onClick: () => open(a.id) },
   }
   if (a.severity === 'critical') toast.error(a.title, opts)
   else if (a.severity === 'warning') toast.warning(a.title, opts)

@@ -1,16 +1,21 @@
 import { Ban, Flag, Gauge, Pickaxe, Truck, Warehouse } from 'lucide-react'
+import { localized } from '@/lib/i18n'
 
 export const GF_TYPES = ['loading', 'dumping', 'speed_zone', 'restricted', 'checkpoint', 'facility'] as const
 export type GfType = (typeof GF_TYPES)[number]
 
-export const GF_TYPE_LABEL: Record<GfType, string> = {
-  loading: 'Area muat',
-  dumping: 'Area buang',
-  speed_zone: 'Zona speed',
-  restricted: 'Area terlarang',
-  checkpoint: 'Checkpoint',
-  facility: 'Fasilitas',
-}
+export const GF_TYPE_LABEL: Record<GfType, string> = localized(
+  localized(
+    localized({
+      loading: 'Area muat',
+      dumping: 'Area buang',
+      speed_zone: 'Zona speed',
+      restricted: 'Area terlarang',
+      checkpoint: 'Checkpoint',
+      facility: 'Fasilitas',
+    }),
+  ),
+)
 
 export const GF_TYPE_ICON = {
   loading: Pickaxe,

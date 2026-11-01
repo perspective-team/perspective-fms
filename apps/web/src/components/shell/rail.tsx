@@ -24,6 +24,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { localized, tr } from '@/lib/i18n'
 import { type MenuItem, type MenuKey, menuForPath } from '@/lib/nav'
 import { cn } from '@/lib/utils'
 
@@ -45,12 +46,16 @@ const ICONS: Record<MenuKey, LucideIcon> = {
   settings: Settings,
 }
 
-const GROUP_LABEL: Record<MenuItem['group'], string> = {
-  monitoring: 'Monitoring',
-  controlling: 'Controlling',
-  reporting: 'Reporting',
-  system: 'Sistem',
-}
+const GROUP_LABEL: Record<MenuItem['group'], string> = localized(
+  localized(
+    localized({
+      monitoring: 'Monitoring',
+      controlling: 'Controlling',
+      reporting: 'Reporting',
+      system: 'Sistem',
+    }),
+  ),
+)
 
 type RailMode = 'auto' | 'open' | 'closed'
 const RAIL_KEY = 'fms.rail'
@@ -99,7 +104,7 @@ export function Rail({ items }: { items: MenuItem[] }) {
 
   return (
     <nav
-      aria-label="Menu utama"
+      aria-label={tr('Menu utama')}
       data-rail={mode}
       className="flex w-[72px] shrink-0 flex-col print:hidden gap-4 overflow-y-auto border-r border-line bg-surface-1 py-3 transition-[width] duration-200 rail-wide:w-[200px]"
     >
@@ -145,12 +150,12 @@ export function Rail({ items }: { items: MenuItem[] }) {
           type="button"
           onClick={toggle}
           aria-expanded={wide}
-          aria-label={wide ? 'Ciutkan menu' : 'Lebarkan menu'}
-          title={wide ? 'Ciutkan menu' : 'Lebarkan menu'}
+          aria-label={wide ? tr('Ciutkan menu') : tr('Lebarkan menu')}
+          title={wide ? tr('Ciutkan menu') : tr('Lebarkan menu')}
           className="flex min-h-9 w-full items-center justify-center gap-3 rounded-control px-1 text-ink-3 transition-colors hover:bg-surface-2 hover:text-ink rail-wide:justify-start rail-wide:px-2.5"
         >
           <ToggleIcon className="size-[18px] shrink-0" aria-hidden />
-          <span className="hidden text-ui rail-wide:inline">Ciutkan</span>
+          <span className="hidden text-ui rail-wide:inline">{tr('Ciutkan')}</span>
         </button>
       </div>
     </nav>

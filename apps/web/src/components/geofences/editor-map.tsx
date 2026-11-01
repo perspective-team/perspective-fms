@@ -9,6 +9,7 @@ import type { Feature, FeatureCollection, LineString } from 'geojson'
 import type { GeoJSONSource, MapLayerMouseEvent, MapMouseEvent, Map as MlMap } from 'maplibre-gl'
 import { useEffect, useRef, useState } from 'react'
 import { buildStyle, type SiteMetaLite } from '@/components/map/style'
+import { tr } from '@/lib/i18n'
 import { readThemeColors } from '@/lib/theme-colors'
 import { type Draft, distanceM, insertAt, type LngLat, midpoints, openRing, removeAt } from './draw'
 
@@ -439,7 +440,7 @@ export function EditorMap(props: Props) {
         ref={ref}
         className="h-full w-full"
         role="application"
-        aria-label="Peta editor geofence dan rute"
+        aria-label={tr('Peta editor geofence dan rute')}
       />
     </div>
   )

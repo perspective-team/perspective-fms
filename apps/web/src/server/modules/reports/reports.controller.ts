@@ -2,6 +2,7 @@ import 'server-only'
 import { loadSiteConfig } from '@fms/shared/config'
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
+import { localized, tr } from '@/lib/i18n'
 import { requireAccess } from '../../auth/guard'
 import { db } from '../../db'
 import { Errors, ok, parseJson } from '../../http'
@@ -18,7 +19,7 @@ async function period(req: Request) {
 const unitParam = (req: Request) =>
   z
     .string()
-    .regex(/^[A-Z]{2}-\d{2,3}$/, 'Kode unit tidak valid')
+    .regex(/^[A-Z]{2}-\d{2,3}$/, tr('Kode unit tidak valid'))
     .parse(new URL(req.url).searchParams.get('unit'))
 
 export async function overviewController(req: Request) {
@@ -69,7 +70,7 @@ export async function overspeedUpdateController(req: Request, rawId: string) {
   const [row] = await sql<{ id: number; unitId: string }[]>`
     UPDATE overspeed_event SET status = ${b.status}, notes = coalesce(${b.notes ?? null}, notes), handled_by = ${user.userId}, handled_at = ${at}
     WHERE id = ${id} RETURNING id, unit_id`
-  if (!row) throw Errors.notFound('Event overspeed')
+  if (!row) throw Errors.notFound(tr('Event overspeed'))
   if (b.status !== 'acknowledged') {
     const [a] = await sql<{ id: number }[]>`
       UPDATE alert SET status = 'resolved', resolved_at = ${at}, resolved_by = ${user.userId}
@@ -92,14 +93,18 @@ export const REPORT_TYPES = [
 ] as const
 export type ReportType = (typeof REPORT_TYPES)[number]
 
-const REPORT_TITLE: Record<ReportType, string> = {
-  production: 'Laporan Produksi Harian',
-  ritase: 'Laporan Ritase per Unit',
-  fuel: 'Laporan BBM & Fuel Ratio',
-  overspeed: 'Laporan Overspeed',
-  availability: 'Laporan Breakdown & Ketersediaan',
-  timemodel: 'Laporan Jam Kerja Unit',
-}
+const REPORT_TITLE: Record<ReportType, string> = localized(
+  localized(
+    localized({
+      production: 'Laporan Produksi Harian',
+      ritase: 'Laporan Ritase per Unit',
+      fuel: 'Laporan BBM & Fuel Ratio',
+      overspeed: 'Laporan Overspeed',
+      availability: 'Laporan Breakdown & Ketersediaan',
+      timemodel: 'Laporan Jam Kerja Unit',
+    }),
+  ),
+)
 
 const hours = (s: number | undefined) => Math.round(((s ?? 0) / 3600) * 10) / 10
 
@@ -119,16 +124,16 @@ async function buildReport(
         periodLabel: p.label,
         sheets: [
           {
-            name: 'Ringkasan',
+            name: tr('Ringkasan'),
             columns: [
               { header: 'Material', key: 'm', width: 14 },
-              { header: 'Aktual', key: 'a', numFmt: FMT.int, width: 14 },
+              { header: tr('Aktual'), key: 'a', numFmt: FMT.int, width: 14 },
               { header: 'Target', key: 't', numFmt: FMT.int, width: 14 },
-              { header: 'Capaian', key: 'p', numFmt: FMT.pct, width: 12 },
-              { header: 'Ritase', key: 'r', numFmt: FMT.int, width: 10 },
+              { header: tr('Capaian'), key: 'p', numFmt: FMT.pct, width: 12 },
+              { header: tr('Ritase'), key: 'r', numFmt: FMT.int, width: 10 },
             ],
             rows: o.production.map((x) => ({
-              m: x.materialCode === 'OB' ? 'OB (BCM)' : 'Batubara (ton)',
+              m: x.materialCode === 'OB' ? 'OB (BCM)' : tr('Batubara (ton)'),
               a: x.actual,
               t: x.target,
               p: x.target ? x.actual / x.target : null,
@@ -136,26 +141,26 @@ async function buildReport(
             })),
           },
           {
-            name: 'Per fleet',
+            name: tr('Per fleet'),
             columns: [
               { header: 'Fleet', key: 'fleetId', width: 8 },
               { header: 'Excavator', key: 'loaderUnitId', width: 11 },
               { header: 'Material', key: 'materialCode', width: 10 },
-              { header: 'Ritase', key: 'ritase', numFmt: FMT.int },
+              { header: tr('Ritase'), key: 'ritase', numFmt: FMT.int },
               { header: 'Volume', key: 'volume', numFmt: FMT.int, width: 12 },
-              { header: 'CT rata-rata (mnt)', key: 'ct', numFmt: FMT.dec1, width: 18 },
-              { header: 'Antri muat (mnt)', key: 'q', numFmt: FMT.dec1, width: 16 },
+              { header: tr('CT rata-rata (mnt)'), key: 'ct', numFmt: FMT.dec1, width: 18 },
+              { header: tr('Antri muat (mnt)'), key: 'q', numFmt: FMT.dec1, width: 16 },
             ],
             rows: d.fleets.map((f) => ({ ...f, ct: f.totalS / 60, q: f.queueLoadS / 60 })),
           },
           {
-            name: 'Harian 30 hari',
+            name: tr('Harian 30 hari'),
             columns: [
-              { header: 'Tanggal', key: 'day', width: 12 },
+              { header: tr('Tanggal'), key: 'day', width: 12 },
               { header: 'Material', key: 'materialCode', width: 10 },
               { header: 'Volume', key: 'volume', numFmt: FMT.int, width: 12 },
               { header: 'Target', key: 'target', numFmt: FMT.int, width: 12 },
-              { header: 'Ritase', key: 'ritase', numFmt: FMT.int },
+              { header: tr('Ritase'), key: 'ritase', numFmt: FMT.int },
             ],
             rows: d.daily,
           },
@@ -169,27 +174,27 @@ async function buildReport(
         periodLabel: p.label,
         sheets: [
           {
-            name: 'Ritase per unit',
+            name: tr('Ritase per unit'),
             columns: [
               { header: 'Unit', key: 'unitId', width: 9 },
               { header: 'Operator', key: 'operatorName', width: 22 },
               { header: 'Fleet', key: 'fleetId', width: 7 },
               { header: 'Excavator', key: 'loaderUnitId', width: 10 },
-              { header: 'Ritase', key: 'ritase', numFmt: FMT.int },
+              { header: tr('Ritase'), key: 'ritase', numFmt: FMT.int },
               { header: 'Volume', key: 'volume', numFmt: FMT.int, width: 11 },
-              { header: 'Payload rata-rata', key: 'avgPayload', numFmt: FMT.dec1, width: 16 },
-              { header: 'CT rata-rata (mnt)', key: 'ct', numFmt: FMT.dec1, width: 17 },
-              { header: 'Rit/jam', key: 'ritPerHour', numFmt: FMT.dec2 },
+              { header: tr('Payload rata-rata'), key: 'avgPayload', numFmt: FMT.dec1, width: 16 },
+              { header: tr('CT rata-rata (mnt)'), key: 'ct', numFmt: FMT.dec1, width: 17 },
+              { header: tr('Rit/jam'), key: 'ritPerHour', numFmt: FMT.dec2 },
             ],
             rows: d.units.map((u) => ({ ...u, ct: u.avgCycleS != null ? u.avgCycleS / 60 : null })),
           },
           {
-            name: 'Perlu dicek',
+            name: tr('Perlu dicek'),
             columns: [
-              { header: 'Waktu', key: 'ts', numFmt: FMT.dt, width: 18 },
+              { header: tr('Waktu'), key: 'ts', numFmt: FMT.dt, width: 18 },
               { header: 'Unit', key: 'unitId', width: 9 },
               { header: 'Fleet', key: 'fleetId', width: 7 },
-              { header: 'Alasan', key: 'suspectReason', width: 22 },
+              { header: tr('Alasan'), key: 'suspectReason', width: 22 },
             ],
             rows: d.suspects.map((s) => ({ ...s, ts: new Date(s.dumpEndAt) })),
           },
@@ -203,43 +208,48 @@ async function buildReport(
         periodLabel: p.label,
         sheets: [
           {
-            name: 'Per unit',
+            name: tr('Per unit'),
             columns: [
               { header: 'Unit', key: 'unitId', width: 9 },
               { header: 'Model', key: 'modelId', width: 12 },
-              { header: 'Masuk (L)', key: 'inL', numFmt: FMT.int, width: 11 },
-              { header: 'Balik (L)', key: 'outL', numFmt: FMT.int, width: 11 },
-              { header: 'Terbakar (L)', key: 'usedL', numFmt: FMT.int, width: 12 },
-              { header: 'Jam mesin', key: 'engineH', numFmt: FMT.dec1 },
-              { header: 'Fuel rate (L/jam)', key: 'rateLph', numFmt: FMT.dec1, width: 16 },
-              { header: 'Standar (L/jam)', key: 'standardLph', numFmt: FMT.dec1, width: 15 },
-              { header: 'BBM idle (L)', key: 'idleFuelL', numFmt: FMT.dec1, width: 12 },
+              { header: tr('Masuk (L)'), key: 'inL', numFmt: FMT.int, width: 11 },
+              { header: tr('Balik (L)'), key: 'outL', numFmt: FMT.int, width: 11 },
+              { header: tr('Terbakar (L)'), key: 'usedL', numFmt: FMT.int, width: 12 },
+              { header: tr('Jam mesin'), key: 'engineH', numFmt: FMT.dec1 },
+              { header: tr('Fuel rate (L/jam)'), key: 'rateLph', numFmt: FMT.dec1, width: 16 },
+              { header: tr('Standar (L/jam)'), key: 'standardLph', numFmt: FMT.dec1, width: 15 },
+              { header: tr('BBM idle (L)'), key: 'idleFuelL', numFmt: FMT.dec1, width: 12 },
             ],
             rows: d.units,
           },
           {
-            name: 'Fuel ratio fleet',
+            name: tr('Fuel ratio fleet'),
             columns: [
               { header: 'Fleet', key: 'fleetId', width: 8 },
               { header: 'Material', key: 'materialCode', width: 10 },
-              { header: 'Produksi', key: 'volume', numFmt: FMT.int, width: 12 },
-              { header: 'BBM (L)', key: 'liter', numFmt: FMT.int, width: 12 },
+              { header: tr('Produksi'), key: 'volume', numFmt: FMT.int, width: 12 },
+              { header: tr('BBM (L)'), key: 'liter', numFmt: FMT.int, width: 12 },
               { header: 'Fuel ratio', key: 'ratio', numFmt: FMT.dec2, width: 11 },
               { header: 'Target', key: 'target', numFmt: FMT.dec2 },
             ],
             rows: d.fleets,
           },
           {
-            name: 'Isi ulang',
+            name: tr('Isi ulang'),
             columns: [
-              { header: 'Waktu', key: 'ts', numFmt: FMT.dt, width: 18 },
+              { header: tr('Waktu'), key: 'ts', numFmt: FMT.dt, width: 18 },
               { header: 'Unit', key: 'unitId', width: 9 },
-              { header: 'Isi (L)', key: 'liters', numFmt: FMT.dec1, width: 10 },
-              { header: 'Terbakar flow meter (L)', key: 'consumedSincePrevL', numFmt: FMT.dec1, width: 22 },
-              { header: 'Selisih (%)', key: 'deviationPct', numFmt: FMT.dec1, width: 11 },
-              { header: 'Perlu dicek', key: 'flag', width: 11 },
+              { header: tr('Isi (L)'), key: 'liters', numFmt: FMT.dec1, width: 10 },
+              {
+                header: tr('Terbakar flow meter (L)'),
+                key: 'consumedSincePrevL',
+                numFmt: FMT.dec1,
+                width: 22,
+              },
+              { header: tr('Selisih (%)'), key: 'deviationPct', numFmt: FMT.dec1, width: 11 },
+              { header: tr('Perlu dicek'), key: 'flag', width: 11 },
             ],
-            rows: d.refuels.map((r) => ({ ...r, ts: new Date(r.ts), flag: r.flagged ? 'Ya' : '' })),
+            rows: d.refuels.map((r) => ({ ...r, ts: new Date(r.ts), flag: r.flagged ? tr('Ya') : '' })),
           },
         ],
       }
@@ -251,34 +261,34 @@ async function buildReport(
         periodLabel: p.label,
         sheets: [
           {
-            name: 'Event overspeed',
+            name: tr('Event overspeed'),
             columns: [
-              { header: 'Waktu', key: 'ts', numFmt: FMT.dt, width: 18 },
+              { header: tr('Waktu'), key: 'ts', numFmt: FMT.dt, width: 18 },
               { header: 'Unit', key: 'unitId', width: 9 },
               { header: 'Operator', key: 'operatorName', width: 22 },
-              { header: 'Lokasi', key: 'locationLabel', width: 34 },
-              { header: 'Speed tertinggi', key: 'maxSpeedKmh', numFmt: FMT.int, width: 15 },
-              { header: 'Batas', key: 'speedLimitKmh', numFmt: FMT.int },
-              { header: 'Durasi (dtk)', key: 'durationS', numFmt: FMT.int, width: 12 },
-              { header: 'Tingkat', key: 'sev', width: 10 },
+              { header: tr('Lokasi'), key: 'locationLabel', width: 34 },
+              { header: tr('Speed tertinggi'), key: 'maxSpeedKmh', numFmt: FMT.int, width: 15 },
+              { header: tr('Batas'), key: 'speedLimitKmh', numFmt: FMT.int },
+              { header: tr('Durasi (dtk)'), key: 'durationS', numFmt: FMT.int, width: 12 },
+              { header: tr('Tingkat'), key: 'sev', width: 10 },
               { header: 'Status', key: 'status', width: 12 },
             ],
             rows: d.events.map((e) => ({
               ...e,
               ts: new Date(e.startedAt),
-              sev: { minor: 'Ringan', major: 'Sedang', critical: 'Berat' }[e.severity],
+              sev: { minor: tr('Ringan'), major: tr('Sedang'), critical: tr('Berat') }[e.severity],
             })),
           },
           {
-            name: 'Skor operator',
+            name: tr('Skor operator'),
             columns: [
               { header: 'Operator', key: 'name', width: 22 },
               { header: 'Crew', key: 'crew' },
-              { header: 'Ringan', key: 'minor', numFmt: FMT.int },
-              { header: 'Sedang', key: 'major', numFmt: FMT.int },
-              { header: 'Berat', key: 'critical', numFmt: FMT.int },
-              { header: 'Jam kerja', key: 'workH', numFmt: FMT.dec1 },
-              { header: 'Skor safety', key: 'score', numFmt: FMT.int, width: 12 },
+              { header: tr('Ringan'), key: 'minor', numFmt: FMT.int },
+              { header: tr('Sedang'), key: 'major', numFmt: FMT.int },
+              { header: tr('Berat'), key: 'critical', numFmt: FMT.int },
+              { header: tr('Jam kerja'), key: 'workH', numFmt: FMT.dec1 },
+              { header: tr('Skor safety'), key: 'score', numFmt: FMT.int, width: 12 },
             ],
             rows: d.operators,
           },
@@ -291,24 +301,24 @@ async function buildReport(
       const o = await service.overview(p)
       const sheets: SheetSpec[] = [
         {
-          name: 'PA per unit',
+          name: tr('PA per unit'),
           columns: [
             { header: 'Unit', key: 'unitId', width: 9 },
-            { header: 'Kelas', key: 'cls', width: 12 },
+            { header: tr('Kelas'), key: 'cls', width: 12 },
             { header: 'PA', key: 'pa', numFmt: FMT.pct },
             { header: 'MA', key: 'ma', numFmt: FMT.pct },
-            { header: 'Breakdown (jam)', key: 'breakdownH', numFmt: FMT.dec1, width: 15 },
+            { header: tr('Breakdown (jam)'), key: 'breakdownH', numFmt: FMT.dec1, width: 15 },
           ],
           rows: d.perUnit,
         },
         {
-          name: 'Model waktu per kelas',
+          name: tr('Model waktu per kelas'),
           columns: [
-            { header: 'Kelas', key: 'cls', width: 14 },
-            { header: 'Operasi (jam)', key: 'op', numFmt: FMT.dec1, width: 13 },
-            { header: 'Delay (jam)', key: 'de', numFmt: FMT.dec1, width: 12 },
-            { header: 'Standby (jam)', key: 'sb', numFmt: FMT.dec1, width: 13 },
-            { header: 'Breakdown (jam)', key: 'bd', numFmt: FMT.dec1, width: 15 },
+            { header: tr('Kelas'), key: 'cls', width: 14 },
+            { header: tr('Operasi (jam)'), key: 'op', numFmt: FMT.dec1, width: 13 },
+            { header: tr('Delay (jam)'), key: 'de', numFmt: FMT.dec1, width: 12 },
+            { header: tr('Standby (jam)'), key: 'sb', numFmt: FMT.dec1, width: 13 },
+            { header: tr('Breakdown (jam)'), key: 'bd', numFmt: FMT.dec1, width: 15 },
             { header: 'PA', key: 'pa', numFmt: FMT.pct },
             { header: 'MA', key: 'ma', numFmt: FMT.pct },
             { header: 'UA', key: 'ua', numFmt: FMT.pct },
@@ -329,11 +339,11 @@ async function buildReport(
       ]
       if (type === 'availability') {
         sheets.push({
-          name: 'Kategori breakdown',
+          name: tr('Kategori breakdown'),
           columns: [
-            { header: 'Kategori', key: 'name', width: 24 },
-            { header: 'Jumlah', key: 'count', numFmt: FMT.int },
-            { header: 'Total jam', key: 'hours', numFmt: FMT.dec1 },
+            { header: tr('Kategori'), key: 'name', width: 24 },
+            { header: tr('Jumlah'), key: 'count', numFmt: FMT.int },
+            { header: tr('Total jam'), key: 'hours', numFmt: FMT.dec1 },
           ],
           rows: d.categories,
         })

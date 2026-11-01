@@ -1,21 +1,53 @@
 /**
- * Format angka, waktu, dan satuan untuk locale id-ID. Semua tampilan angka lewat sini.
- * Ribuan pakai titik, desimal pakai koma. Lihat docs/03-domain-mining.md bagian 9.
+ * Format angka, waktu, dan satuan. Semua tampilan angka lewat sini.
+ * Default id-ID: ribuan pakai titik, desimal pakai koma. Lihat docs/03-domain-mining.md bagian 9.
+ * Mode Inggris: `12,500 BCM`, `0.78 L/BCM`, jam `10:42`, satuan `km/h`, `min`, `sec`.
  */
+export type Locale = 'id' | 'en'
+
+let resolveLocale: () => Locale = () => 'id'
+
+/** Sumber bahasa aktif. Dipasang web (klien: nilai cookie, server: per request). Worker tetap id. */
+export function setLocaleResolver(fn: () => Locale): void {
+  resolveLocale = fn
+}
+
+export function currentLocale(): Locale {
+  return resolveLocale()
+}
+
 export const LOCALE = 'id-ID'
+const NUMBER_LOCALE: Record<Locale, string> = { id: LOCALE, en: 'en-US' }
+const DATE_LOCALE: Record<Locale, string> = { id: LOCALE, en: 'en-GB' }
 export const SITE_TZ = 'Asia/Makassar'
 export const TZ_LABEL = 'WITA'
 
 const numberFormatters = new Map<string, Intl.NumberFormat>()
 
 function nf(min: number, max: number, style: 'decimal' | 'percent' = 'decimal'): Intl.NumberFormat {
-  const key = `${style}:${min}:${max}`
+  const locale = currentLocale()
+  const key = `${locale}:${style}:${min}:${max}`
   let f = numberFormatters.get(key)
   if (!f) {
-    f = new Intl.NumberFormat(LOCALE, { style, minimumFractionDigits: min, maximumFractionDigits: max })
+    f = new Intl.NumberFormat(NUMBER_LOCALE[locale], {
+      style,
+      minimumFractionDigits: min,
+      maximumFractionDigits: max,
+    })
     numberFormatters.set(key, f)
   }
   return f
+}
+
+/** Nama satuan sesuai bahasa aktif: `km/jam` jadi `km/h`, `mnt` jadi `min`. */
+export function localUnit(unit: string): string {
+  if (currentLocale() === 'id') return unit
+  return unit
+    .replace(/\/jam\b/g, '/h')
+    .replace(/\bjam\b/g, 'h')
+    .replace(/\bmnt\b/g, 'min')
+    .replace(/\bdtk\b/g, 'sec')
+    .replace(/\brit\b/g, 'trip')
 }
 
 /** Tanda kosong untuk nilai yang belum ada. Bukan dash panjang. */
@@ -32,7 +64,7 @@ export function fmtNumber(n: number | null | undefined, decimals = 0): string {
 
 /** Angka dengan satuan: `12.500 BCM`, `1.120 ton`, `52 L/jam`. */
 export function fmtQty(n: number | null | undefined, unit: string, decimals = 0): string {
-  return isNum(n) ? `${fmtNumber(n, decimals)} ${unit}` : EMPTY
+  return isNum(n) ? `${fmtNumber(n, decimals)} ${localUnit(unit)}` : EMPTY
 }
 
 /** Rasio dua desimal: `0,78 L/BCM`. */
@@ -71,34 +103,34 @@ export function fmtMinutes(minutes: number | null | undefined, decimals = 1): st
 export function fmtDuration(seconds: number | null | undefined): string {
   if (!isNum(seconds)) return EMPTY
   const s = Math.max(0, Math.round(seconds))
-  if (s < 60) return `${s} dtk`
+  const [dtk, mnt, j] = currentLocale() === 'en' ? ['sec', 'min', 'h'] : ['dtk', 'mnt', 'j']
+  if (s < 60) return `${s} ${dtk}`
   const h = Math.floor(s / 3600)
   const m = Math.floor((s % 3600) / 60)
   const sec = s % 60
-  if (h > 0) return `${h} j ${String(m).padStart(2, '0')} mnt`
-  return sec > 0 ? `${m} mnt ${sec} dtk` : `${m} mnt`
+  if (h > 0) return `${h} ${j} ${String(m).padStart(2, '0')} ${mnt}`
+  return sec > 0 ? `${m} ${mnt} ${sec} ${dtk}` : `${m} ${mnt}`
 }
 
-const timeFmt = new Intl.DateTimeFormat(LOCALE, {
-  timeZone: SITE_TZ,
-  hour: '2-digit',
-  minute: '2-digit',
-  hourCycle: 'h23',
-})
-const timeSecFmt = new Intl.DateTimeFormat(LOCALE, {
-  timeZone: SITE_TZ,
-  hour: '2-digit',
-  minute: '2-digit',
-  second: '2-digit',
-  hourCycle: 'h23',
-})
-const dateFmt = new Intl.DateTimeFormat(LOCALE, {
-  timeZone: SITE_TZ,
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-})
-const dateShortFmt = new Intl.DateTimeFormat(LOCALE, { timeZone: SITE_TZ, day: 'numeric', month: 'short' })
+const DATE_OPTIONS = {
+  time: { timeZone: SITE_TZ, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' },
+  timeSec: { timeZone: SITE_TZ, hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' },
+  date: { timeZone: SITE_TZ, day: 'numeric', month: 'short', year: 'numeric' },
+  dateShort: { timeZone: SITE_TZ, day: 'numeric', month: 'short' },
+} satisfies Record<string, Intl.DateTimeFormatOptions>
+
+const dateFormatters = new Map<string, Intl.DateTimeFormat>()
+
+function df(kind: keyof typeof DATE_OPTIONS): Intl.DateTimeFormat {
+  const locale = currentLocale()
+  const key = `${locale}:${kind}`
+  let f = dateFormatters.get(key)
+  if (!f) {
+    f = new Intl.DateTimeFormat(DATE_LOCALE[locale], DATE_OPTIONS[kind])
+    dateFormatters.set(key, f)
+  }
+  return f
+}
 
 function toDate(d: Date | string | number): Date {
   return d instanceof Date ? d : new Date(d)
@@ -106,22 +138,22 @@ function toDate(d: Date | string | number): Date {
 
 /** Jam WITA: `10.42` */
 export function fmtTime(d: Date | string | number): string {
-  return timeFmt.format(toDate(d))
+  return df('time').format(toDate(d))
 }
 
 /** Jam WITA dengan detik: `10.42.07` */
 export function fmtTimeSec(d: Date | string | number): string {
-  return timeSecFmt.format(toDate(d))
+  return df('timeSec').format(toDate(d))
 }
 
 /** Tanggal: `5 Nov 2026` */
 export function fmtDate(d: Date | string | number): string {
-  return dateFmt.format(toDate(d))
+  return df('date').format(toDate(d))
 }
 
 /** Tanggal pendek tanpa tahun: `5 Nov` */
 export function fmtDateShort(d: Date | string | number): string {
-  return dateShortFmt.format(toDate(d))
+  return df('dateShort').format(toDate(d))
 }
 
 /** `5 Nov 2026 10.42` */

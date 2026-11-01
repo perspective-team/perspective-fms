@@ -8,6 +8,7 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import type { Feature, FeatureCollection } from 'geojson'
 import type { GeoJSONSource, Map as MlMap } from 'maplibre-gl'
 import { useEffect, useRef, useState } from 'react'
+import { tr } from '@/lib/i18n'
 import { displayPos, useLive, useUnits } from '@/lib/live/store'
 import { readThemeColors } from '@/lib/theme-colors'
 import { iconId, registerImages } from './icons'
@@ -212,7 +213,7 @@ export function SiteMap({
         })
       })
       .catch((err: unknown) => {
-        setError(err instanceof Error ? err.message : 'Peta gagal dimuat')
+        setError(err instanceof Error ? err.message : tr('Peta gagal dimuat'))
       })
 
     return () => {
@@ -262,10 +263,10 @@ export function SiteMap({
 
   return (
     <div className={className}>
-      <section ref={ref} className="h-full w-full" aria-label="Peta site live" />
+      <section ref={ref} className="h-full w-full" aria-label={tr('Peta site live')} />
       {error ? (
         <div className="absolute inset-0 flex items-center justify-center bg-bg/80 p-6 text-center text-ui text-ink-2">
-          Peta gagal dimuat: {error}. Muat ulang halaman.
+          {tr('Peta gagal dimuat: {0}. Muat ulang halaman.', error)}
         </div>
       ) : null}
     </div>

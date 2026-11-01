@@ -1,3 +1,4 @@
+import { localizeData, tr } from '@/lib/i18n'
 /** Fetch JSON ke API sendiri dengan format `{ data } | { error }`. Dipakai di klien. */
 export class ApiError extends Error {
   constructor(
@@ -20,7 +21,7 @@ export async function api<T>(path: string, init: RequestInit & { json?: unknown 
       credentials: 'same-origin',
     })
   } catch {
-    throw new ApiError(0, 'NETWORK', 'Koneksi ke server putus. Cek jaringan lalu coba lagi.')
+    throw new ApiError(0, 'NETWORK', tr('Koneksi ke server putus. Cek jaringan lalu coba lagi.'))
   }
   const body = (await res.json().catch(() => null)) as {
     data?: T
@@ -30,8 +31,8 @@ export async function api<T>(path: string, init: RequestInit & { json?: unknown 
     throw new ApiError(
       res.status,
       body?.error?.code ?? 'HTTP_ERROR',
-      body?.error?.message ?? `Permintaan gagal (HTTP ${res.status}). Coba lagi sebentar lagi.`,
+      body?.error?.message ?? tr('Permintaan gagal (HTTP {0}). Coba lagi sebentar lagi.', res.status),
     )
   }
-  return body.data as T
+  return localizeData(body.data as T)
 }

@@ -1,5 +1,7 @@
 import 'server-only'
+import { currentLocale } from '@fms/domain'
 import ExcelJS from 'exceljs'
+import { tr, translateData } from '@/lib/i18n'
 
 export type Column = { header: string; key: string; width?: number; numFmt?: string }
 export type SheetSpec = { name: string; columns: Column[]; rows: Record<string, unknown>[] }
@@ -19,7 +21,7 @@ export async function buildWorkbook(
     ws.mergeCells(1, 1, 1, Math.max(2, s.columns.length))
     ws.getCell(1, 1).value = `${title}: ${s.name}`
     ws.getCell(1, 1).font = { bold: true, size: 14 }
-    ws.getCell(2, 1).value = `${siteName}, periode ${periodLabel}`
+    ws.getCell(2, 1).value = tr('{0}, periode {1}', siteName, periodLabel)
     ws.getCell(2, 1).font = { color: { argb: 'FF4D544D' } }
     const header = ws.getRow(4)
     s.columns.forEach((c, i) => {
@@ -36,7 +38,8 @@ export async function buildWorkbook(
       s.columns.forEach((c, ci) => {
         const cell = row.getCell(ci + 1)
         const v = r[c.key]
-        cell.value = v instanceof Date ? v : ((v as ExcelJS.CellValue) ?? null)
+        const text = typeof v === 'string' && currentLocale() === 'en' ? translateData(v) : v
+        cell.value = text instanceof Date ? text : ((text as ExcelJS.CellValue) ?? null)
         if (c.numFmt) cell.numFmt = c.numFmt
       })
     })

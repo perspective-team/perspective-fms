@@ -15,6 +15,7 @@ import { PageBody, PageHeader } from '@/components/shell/page-header'
 import { EmptyState, ErrorState, Skeleton } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
+import { tr } from '@/lib/i18n'
 import { useSiteMeta, useUnitsMaster } from '@/lib/queries'
 import { readThemeColors, type ThemeColors } from '@/lib/theme-colors'
 import { cn } from '@/lib/utils'
@@ -242,14 +243,14 @@ export function PlaybackView() {
   const curT = cur?.t
   const buildSpeed = useCallback(
     (c: ThemeColors) => ({
-      tooltip: { trigger: 'axis', valueFormatter: (v: number) => `${fmtNumber(v)} km/jam` },
+      tooltip: { trigger: 'axis', valueFormatter: (v: number) => tr('{0} km/jam', fmtNumber(v)) },
       grid: { left: 8, right: 16, top: 32, bottom: 8, containLabel: true },
       xAxis: {
         type: 'category',
         data: pts.map((p) => fmtTimeSec(p.t)),
         axisLabel: { interval: Math.max(1, Math.floor(pts.length / 8)) },
       },
-      yAxis: { type: 'value', name: 'km/jam' },
+      yAxis: { type: 'value', name: tr('km/jam') },
       series: [
         {
           name: 'Speed',
@@ -277,7 +278,9 @@ export function PlaybackView() {
     <PageBody className="max-w-none">
       <PageHeader
         title="Playback"
-        description="Putar ulang pergerakan unit. Warna jejak makin pekat makin cepat. Titik: oranye overspeed, merah breakdown, hijau ritase selesai."
+        description={tr(
+          'Putar ulang pergerakan unit. Warna jejak makin pekat makin cepat. Titik: oranye overspeed, merah breakdown, hijau ritase selesai.',
+        )}
       />
       <div className="flex flex-wrap items-center gap-3">
         <label className="flex items-center gap-2 text-dense text-ink-2">
@@ -293,7 +296,7 @@ export function PlaybackView() {
           </select>
         </label>
         <fieldset className="flex gap-1">
-          <legend className="sr-only">Rentang waktu</legend>
+          <legend className="sr-only">{tr('Rentang waktu')}</legend>
           {[0.5, 1, 3, 6, 12].map((h) => (
             <button
               key={h}
@@ -307,14 +310,14 @@ export function PlaybackView() {
                   : 'border-line text-ink-2 hover:bg-surface-2',
               )}
             >
-              {h < 1 ? '30 mnt' : `${h} jam`}
+              {h < 1 ? tr('30 mnt') : tr('{0} jam', h)}
             </button>
           ))}
         </fieldset>
       </div>
       <div className="relative h-[460px] overflow-hidden rounded-control border border-line">
         {meta.data ? (
-          <div ref={ref} className="h-full w-full" role="img" aria-label="Peta playback" />
+          <div ref={ref} className="h-full w-full" role="img" aria-label={tr('Peta playback')} />
         ) : (
           <Skeleton className="h-full" />
         )}
@@ -325,8 +328,10 @@ export function PlaybackView() {
         ) : q.data && pts.length === 0 ? (
           <div className="absolute inset-x-4 top-4">
             <EmptyState
-              title="Belum ada jejak di rentang ini"
-              description="Jejak GPS disimpan tiap 5 detik untuk shift berjalan. Pilih rentang lain atau unit lain."
+              title={tr('Belum ada jejak di rentang ini')}
+              description={tr(
+                'Jejak GPS disimpan tiap 5 detik untuk shift berjalan. Pilih rentang lain atau unit lain.',
+              )}
             />
           </div>
         ) : null}
@@ -336,7 +341,7 @@ export function PlaybackView() {
           <Button
             size="icon"
             variant="secondary"
-            aria-label={playing ? 'Jeda' : 'Putar'}
+            aria-label={playing ? tr('Jeda') : tr('Putar')}
             onClick={() => setPlaying(!playing)}
             disabled={pts.length === 0}
           >
@@ -360,7 +365,7 @@ export function PlaybackView() {
             {cur ? fmtTimeSec(cur.t) : '-'}
           </span>
           <span className="tabular w-28 text-right text-section text-ink-2">
-            {cur ? `${fmtNumber(cur.spd)} km/jam` : ''}
+            {cur ? tr('{0} km/jam', fmtNumber(cur.spd)) : ''}
           </span>
         </div>
         <input
@@ -372,7 +377,7 @@ export function PlaybackView() {
             setPlaying(false)
             setIdx(Number(e.target.value))
           }}
-          aria-label="Posisi waktu playback"
+          aria-label={tr('Posisi waktu playback')}
           className="w-full accent-[var(--accent)]"
           disabled={pts.length === 0}
         />

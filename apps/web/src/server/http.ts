@@ -1,6 +1,9 @@
 import 'server-only'
+import { currentLocale } from '@fms/domain'
 import { NextResponse } from 'next/server'
 import { ZodError, z } from 'zod'
+import { tr } from '@/lib/i18n'
+import { requestLocale, runWithLocale } from './i18n'
 import { logger } from './logger'
 
 // pesan validasi bawaan Zod dalam Bahasa Indonesia
@@ -18,15 +21,15 @@ export class AppError extends Error {
 }
 
 export const Errors = {
-  unauthorized: () => new AppError(401, 'UNAUTHORIZED', 'Sesi berakhir. Silakan masuk lagi.'),
+  unauthorized: () => new AppError(401, 'UNAUTHORIZED', tr('Sesi berakhir. Silakan masuk lagi.')),
   forbidden: () =>
     new AppError(
       403,
       'FORBIDDEN',
-      'Akun ini tidak punya akses ke fitur tersebut. Minta admin menambah akses.',
+      tr('Akun ini tidak punya akses ke fitur tersebut. Minta admin menambah akses.'),
     ),
   notFound: (what: string) =>
-    new AppError(404, 'NOT_FOUND', `${what} tidak ditemukan. Muat ulang halaman lalu coba lagi.`),
+    new AppError(404, 'NOT_FOUND', tr('{0} tidak ditemukan. Muat ulang halaman lalu coba lagi.', what)),
   badRequest: (message: string) => new AppError(400, 'BAD_REQUEST', message),
   conflict: (message: string) => new AppError(409, 'CONFLICT', message),
 }
@@ -39,13 +42,24 @@ export function fail(status: number, code: string, message: string): NextRespons
   return NextResponse.json({ error: { code, message } }, { status })
 }
 
+/** Pesan buatan sendiri ada di kamus. Pesan bawaan Zod selalu Indonesia, jadi di mode Inggris dibuat ulang. */
+function zodMessage(issue: z.core.$ZodIssue): string {
+  const custom = tr(issue.message)
+  if (custom !== issue.message || currentLocale() === 'id') return custom
+  return z.locales.en().localeError(issue as never) as string
+}
+
 /** Ubah error apa pun jadi respon `{ error }` yang konsisten. */
 export function toErrorResponse(err: unknown): NextResponse {
   if (err instanceof AppError) return fail(err.status, err.code, err.message)
   if (err instanceof ZodError) {
     const first = err.issues[0]
     const where = first?.path.length ? ` (${first.path.join('.')})` : ''
-    return fail(400, 'VALIDATION', `Data yang dikirim tidak valid${where}: ${first?.message ?? 'cek isian'}.`)
+    return fail(
+      400,
+      'VALIDATION',
+      tr('Data yang dikirim tidak valid{0}: {1}.', where, first ? zodMessage(first) : tr('cek isian')),
+    )
   }
   logger.error({ err }, 'unhandled error')
   return fail(
@@ -58,11 +72,13 @@ export function toErrorResponse(err: unknown): NextResponse {
 /** Bungkus handler route: semua error jadi respon JSON yang rapi. */
 export function handle<A extends unknown[]>(fn: (...args: A) => Promise<NextResponse>) {
   return async (...args: A): Promise<NextResponse> => {
-    try {
-      return await fn(...args)
-    } catch (err) {
-      return toErrorResponse(err)
-    }
+    return runWithLocale(await requestLocale(), async () => {
+      try {
+        return await fn(...args)
+      } catch (err) {
+        return toErrorResponse(err)
+      }
+    })
   }
 }
 
@@ -72,7 +88,7 @@ export async function parseJson<S extends z.ZodType>(req: Request, schema: S): P
   try {
     raw = await req.json()
   } catch {
-    throw Errors.badRequest('Body permintaan bukan JSON yang valid.')
+    throw Errors.badRequest(tr('Body permintaan bukan JSON yang valid.'))
   }
   return schema.parse(raw)
 }

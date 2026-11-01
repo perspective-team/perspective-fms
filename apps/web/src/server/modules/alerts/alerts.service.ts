@@ -1,5 +1,6 @@
 import 'server-only'
 import { CHANNELS, type Role, type UiEvent } from '@fms/shared'
+import { tr } from '@/lib/i18n'
 import { Errors } from '../../http'
 import { redis } from '../../redis'
 import { siteNow } from '../units/units.controller'
@@ -38,11 +39,12 @@ const ACTION_LABEL: Record<Act, string> = {
 export async function act(id: number, kind: Act, input: AlertAction, userId: string, role: Role) {
   const existing = await detail(id, role)
   if ((kind === 'ack' || kind === 'assign') && ['resolved', 'dismissed'].includes(existing.status)) {
-    throw Errors.conflict('Alert ini sudah selesai. Buka alert lain atau tambahkan catatan saja.')
+    throw Errors.conflict(tr('Alert ini sudah selesai. Buka alert lain atau tambahkan catatan saja.'))
   }
   if (kind === 'note' && !input.note)
-    throw Errors.badRequest('Catatan masih kosong. Tulis catatan lalu kirim lagi.')
-  if (kind === 'assign' && !input.assignee) throw Errors.badRequest('Pilih tim atau unit yang ditugaskan.')
+    throw Errors.badRequest(tr('Catatan masih kosong. Tulis catatan lalu kirim lagi.'))
+  if (kind === 'assign' && !input.assignee)
+    throw Errors.badRequest(tr('Pilih tim atau unit yang ditugaskan.'))
   const note =
     kind === 'assign'
       ? `Ditugaskan ke ${input.assignee}${input.note ? `: ${input.note}` : ''}`

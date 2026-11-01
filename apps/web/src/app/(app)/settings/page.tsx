@@ -1,7 +1,8 @@
-import type { Metadata } from 'next'
 import { SettingsView } from '@/components/settings/settings-view'
+import { localized } from '@/lib/i18n'
+import { pageTitle } from '@/server/i18n'
 
-export const metadata: Metadata = { title: 'Pengaturan' }
+export const generateMetadata = localized(localized(pageTitle('Pengaturan')))
 
 export default function SettingsPage() {
   return <SettingsView />

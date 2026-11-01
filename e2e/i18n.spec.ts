@@ -1,0 +1,123 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { expect, type Page, test } from '@playwright/test'
+
+// Dua bahasa (docs/06-design-system.md bagian 9): default Indonesia, tombol tersimpan, semua layar & server ikut.
+const { password_demo: PASSWORD } = JSON.parse(
+  readFileSync(resolve(import.meta.dirname, '../data/master/users.json'), 'utf8'),
+) as { password_demo: string }
+
+const PAGES = [
+  '/live',
+  '/overview',
+  '/dispatch',
+  '/geofences',
+  '/alerts',
+  '/chat',
+  '/production',
+  '/fuel',
+  '/safety',
+  '/maintenance',
+  '/playback',
+  '/cameras',
+  '/reports',
+  '/master',
+  '/settings',
+]
+
+// Kata Indonesia yang tidak mungkin muncul di mode Inggris, kecuali nama tempat (Pit Utara dkk).
+const INDONESIAN =
+  /\b(yang|dan|dari|untuk|Belum|Tidak|Simpan|Pilih|Kirim|Hapus|Semua|Gagal|Memuat|Tutup|Cari|Selesai|Terima|Laporan|Ringkasan|Pengaturan|Peta|Batubara|Ritase|Lokasi|Waktu|jam|mnt|dtk|hari|Buang|Antri|Bahasa)\b/
+
+async function loginEnglish(page: Page) {
+  await page.context().addCookies([{ name: 'fms_lang', value: 'en', url: 'http://localhost:3000' }])
+  await page.goto('/login')
+  await page.getByLabel('Username').fill('admin')
+  await page.getByLabel('Password').fill(PASSWORD)
+  await page.getByRole('button', { name: 'Log in', exact: true }).click()
+  await expect(page).not.toHaveURL(/\/login/)
+}
+
+test('default Indonesia, tombol EN tersimpan setelah muat ulang', async ({ page }) => {
+  await page.goto('/login')
+  await expect(page.locator('html')).toHaveAttribute('lang', 'id')
+  await expect(page.getByRole('button', { name: 'Masuk', exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'EN', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Log in', exact: true })).toBeVisible()
+  await page.reload()
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+  await page.getByRole('button', { name: 'ID', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Masuk', exact: true })).toBeVisible()
+})
+
+test('pesan error server ikut bahasa', async ({ page }) => {
+  await page.context().addCookies([{ name: 'fms_lang', value: 'en', url: 'http://localhost:3000' }])
+  await page.goto('/login')
+  await page.getByLabel('Username').fill('dispatcher')
+  await page.getByLabel('Password').fill('salah-banget')
+  await page.getByRole('button', { name: 'Log in', exact: true }).click()
+  await expect(page.getByRole('alert').filter({ hasText: /Wrong username or password/ })).toBeVisible()
+  const res = await page.request.post('/api/auth/login', { data: {} })
+  expect((await res.json()).error.message).toMatch(/not valid/)
+})
+
+test('semua layar control room berbahasa Inggris', async ({ page }) => {
+  test.setTimeout(600_000)
+  await loginEnglish(page)
+  await page.goto('/cameras')
+  await expect(page.getByRole('heading', { name: 'Unit dashcams' })).toBeVisible()
+  const problems: string[] = []
+  page.on('console', (m) => {
+    if (m.type() === 'error' && /hydrat/i.test(m.text()))
+      problems.push(`hydration: ${m.text().slice(0, 200)}`)
+  })
+  for (const path of PAGES) {
+    await page.goto(path)
+    await page.waitForLoadState('networkidle', { timeout: 15_000 }).catch(() => {})
+    await page.waitForTimeout(1500)
+    // biome-ignore lint/performance/useDomNodeTextContent: butuh teks yang benar-benar tampil, per baris
+    const lines = (await page.locator('body').innerText()).split('\n')
+    for (const raw of lines) {
+      const l = raw.replace(/\b(Area Dumping \w+( \d)?|Area Muat \S+|Lereng Rawan Longsor \w+ \w+)/g, '')
+      if (INDONESIAN.test(l)) problems.push(`${path}: ${l.slice(0, 120)}`)
+    }
+  }
+  expect([...new Set(problems)]).toEqual([])
+})
+
+test('Excel laporan berbahasa Inggris', async ({ page }) => {
+  await loginEnglish(page)
+  const res = await page.request.get('/api/reports/production?format=xlsx&period=30d')
+  expect(res.ok()).toBeTruthy()
+  const name = res.headers()['content-disposition'] ?? ''
+  expect(name).toMatch(/daily-production-report/)
+})
+
+test('tablet berbahasa Inggris dari pairing sampai layar utama', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.context().addCookies([{ name: 'fms_lang', value: 'en', url: 'http://localhost:3000' }])
+  await page.goto('/tablet')
+  await expect(page.getByText('Pair tablet with unit')).toBeVisible()
+  await page.screenshot({ path: 'output/e2e/i18n/tablet-pair.png' })
+  await page.getByRole('button', { name: /DT-305/ }).click()
+  await expect(page.getByText('Who is operating this unit?')).toBeVisible()
+  await page.screenshot({ path: 'output/e2e/i18n/tablet-login.png' })
+  await page
+    .locator('button[aria-pressed]')
+    .filter({ hasText: /operator/i })
+    .first()
+    .click()
+  for (const d of '1234') await page.getByRole('button', { name: d, exact: true }).click()
+  await expect(page.getByRole('button', { name: 'All safe' })).toBeVisible()
+  await page.screenshot({ path: 'output/e2e/i18n/tablet-p2h.png' })
+  await page.getByRole('button', { name: 'All safe' }).click()
+  await page.getByRole('button', { name: 'Start work' }).click()
+  await page.getByRole('button', { name: 'Menu' }).click()
+  await page.waitForTimeout(800)
+  await page.screenshot({ path: 'output/e2e/i18n/tablet-menu.png' })
+  await expect(page.getByRole('group', { name: 'Language' })).toBeVisible()
+  // biome-ignore lint/performance/useDomNodeTextContent: butuh teks yang benar-benar tampil, per baris
+  const text = await page.locator('body').innerText()
+  expect(text.split('\n').filter((l) => INDONESIAN.test(l))).toEqual([])
+  await page.getByRole('button', { name: 'Log out' }).click()
+})

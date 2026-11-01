@@ -1,13 +1,18 @@
 import type { UnitActivity, UnitStatus } from '@fms/shared'
+import { localized } from '@/lib/i18n'
 
-export const STATUS_LABEL: Record<UnitStatus, string> = {
-  operating: 'Operasi',
-  delay: 'Delay',
-  standby: 'Standby',
-  breakdown: 'Breakdown',
-  maintenance: 'Maintenance',
-  offline: 'Offline',
-}
+export const STATUS_LABEL: Record<UnitStatus, string> = localized(
+  localized(
+    localized({
+      operating: 'Operasi',
+      delay: 'Delay',
+      standby: 'Standby',
+      breakdown: 'Breakdown',
+      maintenance: 'Maintenance',
+      offline: 'Offline',
+    }),
+  ),
+)
 
 /** Kelas warna token per status (selalu dipakai bersama label/ikon, bukan warna saja). */
 export const STATUS_DOT: Record<UnitStatus, string> = {
@@ -28,19 +33,23 @@ export const STATUS_ORDER: UnitStatus[] = [
   'offline',
 ]
 
-export const ACTIVITY_LABEL: Record<UnitActivity, string> = {
-  loading: 'Muat',
-  hauling: 'Angkut',
-  dumping: 'Buang',
-  returning: 'Kembali',
-  queue_load: 'Antri muat',
-  queue_dump: 'Antri buang',
-  spotting: 'Manuver',
-  travel: 'Jalan',
-  idle: 'Diam',
-  working: 'Bekerja',
-  parked: 'Parkir',
-}
+export const ACTIVITY_LABEL: Record<UnitActivity, string> = localized(
+  localized(
+    localized({
+      loading: 'Muat',
+      hauling: 'Angkut',
+      dumping: 'Buang',
+      returning: 'Kembali',
+      queue_load: 'Antri muat',
+      queue_dump: 'Antri buang',
+      spotting: 'Manuver',
+      travel: 'Jalan',
+      idle: 'Diam',
+      working: 'Bekerja',
+      parked: 'Parkir',
+    }),
+  ),
+)
 
 export const CLASS_LABEL: Record<string, string> = {
   dump_truck: 'Dump truck',

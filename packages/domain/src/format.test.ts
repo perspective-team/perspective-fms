@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import {
   fmtDate,
   fmtDistance,
@@ -11,6 +11,7 @@ import {
   fmtRatio,
   fmtSpeed,
   fmtTime,
+  setLocaleResolver,
 } from './format'
 
 describe('format id-ID', () => {
@@ -51,5 +52,21 @@ describe('format id-ID', () => {
   it('tidak pernah menghasilkan em dash atau en dash', () => {
     const all = [fmtNumber(undefined), fmtQty(null, 'BCM'), fmtPct(Number.NaN), fmtKm(null)].join('')
     expect(all).not.toMatch(/[–—]/)
+  })
+})
+
+describe('format mode Inggris', () => {
+  afterEach(() => setLocaleResolver(() => 'id'))
+
+  it('angka, satuan, jam, dan tanggal ikut bahasa aktif', () => {
+    setLocaleResolver(() => 'en')
+    expect(fmtQty(12500, 'BCM')).toBe('12,500 BCM')
+    expect(fmtRatio(0.78, 'L/BCM')).toBe('0.78 L/BCM')
+    expect(fmtKm(5)).toBe('KM 5.0')
+    expect(fmtSpeed(32)).toBe('32 km/h')
+    expect(fmtMinutes(6.5)).toBe('6.5 min')
+    expect(fmtDuration(390)).toBe('6 min 30 sec')
+    expect(fmtTime('2026-11-05T02:42:00Z')).toBe('10:42')
+    expect(fmtDate('2026-11-05T02:42:00Z')).toBe('5 Nov 2026')
   })
 })

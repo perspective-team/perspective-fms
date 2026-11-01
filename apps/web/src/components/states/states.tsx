@@ -1,6 +1,7 @@
 import type { LucideIcon } from 'lucide-react'
 import { CircleAlert } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { tr } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
 /** State kosong: kalimat ajakan, bukan sekadar "tidak ada data". */
@@ -36,7 +37,7 @@ export function EmptyState({
 
 /** State error: apa + kenapa + cara. */
 export function ErrorState({
-  title = 'Data belum bisa dimuat',
+  title = tr('Data belum bisa dimuat'),
   message,
   onRetry,
   className,
@@ -61,7 +62,7 @@ export function ErrorState({
       <p className="max-w-prose text-ui text-ink-2">{message}</p>
       {onRetry ? (
         <Button variant="secondary" size="sm" onClick={onRetry}>
-          Coba lagi
+          {tr('Coba lagi')}
         </Button>
       ) : null}
     </div>
@@ -75,7 +76,7 @@ export function Skeleton({ className }: { className?: string }) {
 
 export function LoadingRows({ rows = 5 }: { rows?: number }) {
   return (
-    <div role="status" className="flex flex-col gap-2" aria-busy="true" aria-label="Memuat data">
+    <div role="status" className="flex flex-col gap-2" aria-busy="true" aria-label={tr('Memuat data')}>
       {Array.from({ length: rows }, (_, i) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: daftar statis
         <Skeleton key={i} className="h-9" />

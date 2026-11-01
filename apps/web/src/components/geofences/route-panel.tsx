@@ -9,6 +9,7 @@ import { EmptyState, ErrorState, LoadingRows } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { ApiError, api } from '@/lib/api'
+import { localized, tr } from '@/lib/i18n'
 import { useFleets, useUnitsMaster } from '@/lib/queries'
 import { cn } from '@/lib/utils'
 import { notify } from './notify'
@@ -30,12 +31,16 @@ type Preview = { lengthM: number; etaMin: number; nodeIds: string[]; geometry: L
 type Stops = { from: string | null; via: string[]; to: string | null }
 type Pick = 'from' | 'to' | 'via'
 
-const KIND_LABEL: Record<RouteItem['kind'], string> = {
-  haul: 'Angkut',
-  return: 'Kembali',
-  facility: 'Fasilitas',
-  custom: 'Buatan',
-}
+const KIND_LABEL: Record<RouteItem['kind'], string> = localized(
+  localized(
+    localized({
+      haul: 'Angkut',
+      return: 'Kembali',
+      facility: 'Fasilitas',
+      custom: 'Buatan',
+    }),
+  ),
+)
 
 const NO_STOPS: Stops = { from: null, via: [], to: null }
 
@@ -117,10 +122,10 @@ export function useRouteEditor() {
   if (creating) {
     hint =
       pick === 'from'
-        ? 'Klik titik asal di peta'
+        ? tr('Klik titik asal di peta')
         : pick === 'to'
-          ? 'Klik titik tujuan di peta'
-          : 'Klik titik lain untuk menambah waypoint'
+          ? tr('Klik titik tujuan di peta')
+          : tr('Klik titik lain untuk menambah waypoint')
   }
 
   const line = creating ? (preview.data?.geometry ?? null) : (selected?.geometry ?? null)
@@ -168,7 +173,7 @@ export function RouteList({ editor: e }: { editor: RouteEditor }) {
       <div className="border-b border-line-subtle p-3">
         <Button size="sm" className="w-full" onClick={e.startNew}>
           <Plus />
-          Rute baru
+          {tr('Rute baru')}
         </Button>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">
@@ -182,7 +187,10 @@ export function RouteList({ editor: e }: { editor: RouteEditor }) {
           </div>
         ) : q.data.length === 0 ? (
           <div className="p-3">
-            <EmptyState title="Belum ada rute" description="Buat rute baru dari titik di jaringan jalan." />
+            <EmptyState
+              title={tr('Belum ada rute')}
+              description={tr('Buat rute baru dari titik di jaringan jalan.')}
+            />
           </div>
         ) : (
           <ul>
@@ -236,11 +244,17 @@ function StopRow({
       <button type="button" onClick={onPick} className="min-w-0 flex-1 text-left">
         <span className="block text-label text-ink-3">{label}</span>
         <span className={cn('block truncate text-dense', value ? 'text-ink' : 'text-ink-3')}>
-          {value || (active ? 'Klik titik di peta' : 'Belum dipilih')}
+          {value || (active ? tr('Klik titik di peta') : tr('Belum dipilih'))}
         </span>
       </button>
       {onClear ? (
-        <Button type="button" variant="ghost" size="icon-sm" aria-label={`Hapus ${label}`} onClick={onClear}>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          aria-label={tr('Hapus {0}', label)}
+          onClick={onClear}
+        >
           <X />
         </Button>
       ) : null}
@@ -258,33 +272,33 @@ export function RoutePanel({ editor: e }: { editor: RouteEditor }) {
         json: { name: e.name.trim(), stops: { from: e.stops.from, to: e.stops.to, via: e.stops.via } },
       }),
     onSuccess: async (r) => {
-      notify.success(`Rute ${r.id} disimpan`)
+      notify.success(tr('Rute {0} disimpan', r.id))
       await qc.invalidateQueries({ queryKey: ['routes'] })
       e.setCreating(false)
       e.setSelectedId(r.id)
     },
-    onError: (err) => notify.error(errMsg(err, 'Gagal menyimpan rute')),
+    onError: (err) => notify.error(errMsg(err, tr('Gagal menyimpan rute'))),
   })
 
   const remove = useMutation({
     mutationFn: (id: string) => api(`/api/site/routes/${id}`, { method: 'DELETE' }),
     onSuccess: (_r, id) => {
-      notify.success(`Rute ${id} dihapus`)
+      notify.success(tr('Rute {0} dihapus', id))
       void qc.invalidateQueries({ queryKey: ['routes'] })
       e.setSelectedId(null)
     },
-    onError: (err) => notify.error(errMsg(err, 'Gagal menghapus rute')),
+    onError: (err) => notify.error(errMsg(err, tr('Gagal menghapus rute'))),
   })
 
   if (e.creating) {
     const p = e.preview
     const problem =
       e.name.trim().length < 3
-        ? 'Isi nama rute minimal 3 huruf.'
+        ? tr('Isi nama rute minimal 3 huruf.')
         : !e.ready
-          ? 'Pilih titik asal dan tujuan di peta.'
+          ? tr('Pilih titik asal dan tujuan di peta.')
           : p.isError
-            ? errMsg(p.error, 'Rute tidak bisa dihitung')
+            ? errMsg(p.error, tr('Rute tidak bisa dihitung'))
             : null
     return (
       <form
@@ -295,22 +309,22 @@ export function RoutePanel({ editor: e }: { editor: RouteEditor }) {
         }}
       >
         <div className="border-b border-line-subtle px-4 py-3">
-          <h2 className="text-section font-semibold text-ink">Rute baru</h2>
-          <p className="text-label text-ink-3">Sistem mencari jalan tercepat lewat jaringan jalan.</p>
+          <h2 className="text-section font-semibold text-ink">{tr('Rute baru')}</h2>
+          <p className="text-label text-ink-3">{tr('Sistem mencari jalan tercepat lewat jaringan jalan.')}</p>
         </div>
         <div className="flex flex-1 flex-col gap-3 overflow-y-auto px-4 py-4">
           <label className="flex flex-col gap-1.5 text-label text-ink-2" htmlFor="route-name">
-            Nama
+            {tr('Nama')}
             <Input
               id="route-name"
               value={e.name}
               onChange={(ev) => e.setName(ev.target.value)}
               maxLength={80}
-              placeholder="Contoh: Pit Utara ke Workshop lewat J2"
+              placeholder={tr('Contoh: Pit Utara ke Workshop lewat J2')}
             />
           </label>
           <StopRow
-            label="Asal"
+            label={tr('Asal')}
             value={e.nodeName(e.stops.from)}
             active={e.pick === 'from'}
             onPick={() => e.setPick('from')}
@@ -326,7 +340,7 @@ export function RoutePanel({ editor: e }: { editor: RouteEditor }) {
             />
           ))}
           <StopRow
-            label="Tujuan"
+            label={tr('Tujuan')}
             value={e.nodeName(e.stops.to)}
             active={e.pick === 'to'}
             onPick={() => e.setPick('to')}
@@ -340,25 +354,25 @@ export function RoutePanel({ editor: e }: { editor: RouteEditor }) {
               onClick={() => e.setPick('via')}
             >
               <Plus />
-              Tambah waypoint
+              {tr('Tambah waypoint')}
             </Button>
           ) : null}
           {p.data ? (
             <dl className="grid grid-cols-2 gap-3 rounded-control border border-line p-3">
               <div>
-                <dt className="text-label text-ink-3">Panjang</dt>
+                <dt className="text-label text-ink-3">{tr('Panjang')}</dt>
                 <dd className="text-section font-semibold text-ink tabular-nums">
                   {fmtNumber(p.data.lengthM / 1000, 2)} km
                 </dd>
               </div>
               <div>
-                <dt className="text-label text-ink-3">Perkiraan waktu</dt>
+                <dt className="text-label text-ink-3">{tr('Perkiraan waktu')}</dt>
                 <dd className="text-section font-semibold text-ink tabular-nums">
-                  {fmtNumber(p.data.etaMin, 0)} menit
+                  {tr('{0} menit', fmtNumber(p.data.etaMin, 0))}
                 </dd>
               </div>
               <div className="col-span-2">
-                <dt className="text-label text-ink-3">Lewat</dt>
+                <dt className="text-label text-ink-3">{tr('Lewat')}</dt>
                 <dd className="text-dense text-ink-2">{p.data.nodeIds.map(e.nodeName).join(', ')}</dd>
               </div>
             </dl>
@@ -374,10 +388,10 @@ export function RoutePanel({ editor: e }: { editor: RouteEditor }) {
           ) : null}
           <div className="flex gap-2">
             <Button type="submit" size="sm" disabled={!!problem || !p.data || save.isPending}>
-              {save.isPending ? 'Menyimpan' : 'Simpan rute'}
+              {save.isPending ? tr('Menyimpan') : tr('Simpan rute')}
             </Button>
             <Button type="button" variant="ghost" size="sm" onClick={e.cancel}>
-              Batal
+              {tr('Batal')}
             </Button>
           </div>
         </div>
@@ -390,8 +404,10 @@ export function RoutePanel({ editor: e }: { editor: RouteEditor }) {
     return (
       <div className="p-4">
         <EmptyState
-          title="Pilih rute"
-          description="Pilih rute di daftar untuk melihat jalurnya dan mengirim ke unit, atau buat rute baru."
+          title={tr('Pilih rute')}
+          description={tr(
+            'Pilih rute di daftar untuk melihat jalurnya dan mengirim ke unit, atau buat rute baru.',
+          )}
         />
       </div>
     )
@@ -408,7 +424,7 @@ export function RoutePanel({ editor: e }: { editor: RouteEditor }) {
       <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-4 py-4">
         <dl className="flex flex-col gap-2 text-dense">
           <div>
-            <dt className="text-label text-ink-3">Asal</dt>
+            <dt className="text-label text-ink-3">{tr('Asal')}</dt>
             <dd className="text-ink">{e.nodeName(r.fromNode)}</dd>
           </div>
           {r.waypoints.length > 0 ? (
@@ -418,7 +434,7 @@ export function RoutePanel({ editor: e }: { editor: RouteEditor }) {
             </div>
           ) : null}
           <div>
-            <dt className="text-label text-ink-3">Tujuan</dt>
+            <dt className="text-label text-ink-3">{tr('Tujuan')}</dt>
             <dd className="text-ink">{e.nodeName(r.toNode)}</dd>
           </div>
         </dl>
@@ -433,7 +449,7 @@ export function RoutePanel({ editor: e }: { editor: RouteEditor }) {
             onClick={() => window.confirm(`Hapus rute ${r.id}?`) && remove.mutate(r.id)}
           >
             <Trash2 />
-            Hapus rute
+            {tr('Hapus rute')}
           </Button>
         </div>
       ) : null}
@@ -464,20 +480,23 @@ function SendForm({ routeId }: { routeId: string }) {
         },
       ),
     onSuccess: (r) => {
-      if (r.sent.length) notify.success(`Rute dikirim ke ${r.sent.join(', ')}`)
-      for (const s of r.skipped) notify.warning(`${s.unitId} dilewati: ${s.reason}`)
+      if (r.sent.length) notify.success(tr('Rute dikirim ke {0}', r.sent.join(', ')))
+      for (const s of r.skipped) notify.warning(tr('{0} dilewati: {1}', s.unitId, s.reason))
       setUnitIds([])
       void qc.invalidateQueries({ queryKey: ['routes'] })
     },
-    onError: (err) => notify.error(errMsg(err, 'Gagal mengirim rute')),
+    onError: (err) => notify.error(errMsg(err, tr('Gagal mengirim rute'))),
   })
 
   const canSend = target === 'unit' ? unitIds.length > 0 : !!fleetId
   return (
-    <section className="flex flex-col gap-3 rounded-control border border-line p-3" aria-label="Kirim rute">
-      <h3 className="text-dense font-semibold text-ink">Kirim ke tablet</h3>
+    <section
+      className="flex flex-col gap-3 rounded-control border border-line p-3"
+      aria-label={tr('Kirim rute')}
+    >
+      <h3 className="text-dense font-semibold text-ink">{tr('Kirim ke tablet')}</h3>
       <fieldset className="flex gap-1">
-        <legend className="sr-only">Tujuan</legend>
+        <legend className="sr-only">{tr('Tujuan')}</legend>
         {(
           [
             ['unit', 'Unit'],
@@ -527,7 +546,7 @@ function SendForm({ routeId }: { routeId: string }) {
           aria-label="Fleet"
           className="h-9 rounded-control border border-line bg-surface-2 px-2 text-ui text-ink"
         >
-          <option value="">Pilih fleet</option>
+          <option value="">{tr('Pilih fleet')}</option>
           {(fleets.data ?? [])
             .filter((f) => f.isActive)
             .map((f) => (
@@ -538,12 +557,13 @@ function SendForm({ routeId }: { routeId: string }) {
         </select>
       )}
       <p className="text-label text-ink-3">
-        Unit menerima kartu perintah di tablet, jalan lewat rute ini, lalu standby di tujuan menunggu perintah
-        berikutnya.
+        {tr(
+          'Unit menerima kartu perintah di tablet, jalan lewat rute ini, lalu standby di tujuan menunggu perintah berikutnya.',
+        )}
       </p>
       <Button size="sm" disabled={!canSend || send.isPending} onClick={() => send.mutate()}>
         <Send />
-        {send.isPending ? 'Mengirim' : 'Kirim rute'}
+        {send.isPending ? tr('Mengirim') : tr('Kirim rute')}
       </Button>
     </section>
   )

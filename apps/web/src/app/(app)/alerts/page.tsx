@@ -1,9 +1,9 @@
-import type { Metadata } from 'next'
 import { Suspense } from 'react'
 import { AlertsView } from '@/components/alerts/alerts-view'
 import { LoadingRows } from '@/components/states/states'
+import { pageTitle } from '@/server/i18n'
 
-export const metadata: Metadata = { title: 'Alert Center' }
+export const generateMetadata = pageTitle('Alert Center')
 
 export default function AlertsPage() {
   return (

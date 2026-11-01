@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { ApiError, api } from '@/lib/api'
+import { tr } from '@/lib/i18n'
 import { useLive } from '@/lib/live/store'
 import { cn } from '@/lib/utils'
 
@@ -37,12 +38,12 @@ export function DemoPanel() {
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
-  const err = (e: unknown) => toast.error(e instanceof ApiError ? e.message : 'Perintah demo gagal')
+  const err = (e: unknown) => toast.error(e instanceof ApiError ? e.message : tr('Perintah demo gagal'))
   const run = useMutation({
     mutationFn: (id: string) => api(`/api/demo/scenarios/${id}/run`, { method: 'POST' }),
     onSuccess: (_d, id) => {
       setRunning((r) => ({ ...r, [id]: Date.now() }))
-      toast.success(`${id} dijalankan`)
+      toast.success(tr('{0} dijalankan', id))
     },
     onError: err,
   })
@@ -58,7 +59,7 @@ export function DemoPanel() {
     mutationFn: () => api<{ breakdowns: number }>('/api/demo/reset', { method: 'POST' }),
     onSuccess: () => {
       setRunning({})
-      toast.success('Kondisi awal dipulihkan')
+      toast.success(tr('Kondisi awal dipulihkan'))
     },
     onError: err,
   })
@@ -73,11 +74,11 @@ export function DemoPanel() {
       <header className="flex items-center justify-between border-b border-line px-4 py-3">
         <div>
           <h2 className="text-section font-semibold text-ink">Demo Panel</h2>
-          <p className="text-label text-ink-3">Ctrl+Shift+D untuk buka/tutup</p>
+          <p className="text-label text-ink-3">{tr('Ctrl+Shift+D untuk buka/tutup')}</p>
         </div>
         <button
           type="button"
-          aria-label="Tutup Demo Panel"
+          aria-label={tr('Tutup Demo Panel')}
           onClick={() => setOpen(false)}
           className="flex size-8 items-center justify-center rounded-control text-ink-2 hover:bg-surface-2"
         >
@@ -86,11 +87,11 @@ export function DemoPanel() {
       </header>
       <div className="flex flex-col gap-3 border-b border-line p-4">
         <div className="flex items-center gap-1.5">
-          <span className="w-20 text-dense text-ink-2">Simulasi</span>
+          <span className="w-20 text-dense text-ink-2">{tr('Simulasi')}</span>
           <Button
             size="icon-sm"
             variant="secondary"
-            aria-label={clock?.paused ? 'Lanjutkan' : 'Jeda'}
+            aria-label={clock?.paused ? tr('Lanjutkan') : tr('Jeda')}
             onClick={() => speed.mutate({ paused: !clock?.paused })}
           >
             {clock?.paused ? <Play /> : <Pause />}
@@ -113,20 +114,20 @@ export function DemoPanel() {
           ))}
         </div>
         <div className="flex items-center gap-1.5">
-          <span className="w-20 text-dense text-ink-2">Cuaca</span>
+          <span className="w-20 text-dense text-ink-2">{tr('Cuaca')}</span>
           <Button
             size="sm"
             variant={weather === 'cerah' ? 'default' : 'secondary'}
             onClick={() => wx.mutate('cerah')}
           >
-            <Sun /> Cerah
+            <Sun /> {tr('Cerah')}
           </Button>
           <Button
             size="sm"
             variant={weather.startsWith('hujan') ? 'default' : 'secondary'}
             onClick={() => wx.mutate('hujan_lebat')}
           >
-            <CloudRain /> Hujan
+            <CloudRain /> {tr('Hujan')}
           </Button>
         </div>
       </div>
@@ -140,10 +141,12 @@ export function DemoPanel() {
                   <span className="text-ink-3">{s.id}</span> {s.title}
                 </p>
                 {s.talking_point ? <p className="text-label text-ink-2">{s.talking_point}</p> : null}
-                {ran ? <p className="text-label text-st-operating">Dijalankan, lihat peta & alert</p> : null}
+                {ran ? (
+                  <p className="text-label text-st-operating">{tr('Dijalankan, lihat peta & alert')}</p>
+                ) : null}
               </div>
               <Button size="sm" variant="secondary" disabled={run.isPending} onClick={() => run.mutate(s.id)}>
-                Jalankan
+                {tr('Jalankan')}
               </Button>
             </li>
           )
@@ -156,7 +159,7 @@ export function DemoPanel() {
           disabled={reset.isPending}
           onClick={() => reset.mutate()}
         >
-          <RotateCcw /> Reset ke kondisi awal
+          <RotateCcw /> {tr('Reset ke kondisi awal')}
         </Button>
       </footer>
     </aside>

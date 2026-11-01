@@ -1,16 +1,21 @@
 'use client'
 
+import { localized, tr } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
 export type PeriodPreset = 'shift' | 'today' | '7d' | '30d' | 'mtd'
 
-const OPTIONS: { key: PeriodPreset; label: string }[] = [
-  { key: 'shift', label: 'Shift ini' },
-  { key: 'today', label: 'Hari ini' },
-  { key: '7d', label: '7 hari' },
-  { key: '30d', label: '30 hari' },
-  { key: 'mtd', label: 'MTD' },
-]
+const OPTIONS: { key: PeriodPreset; label: string }[] = localized(
+  localized(
+    localized([
+      { key: 'shift', label: 'Shift ini' },
+      { key: 'today', label: 'Hari ini' },
+      { key: '7d', label: '7 hari' },
+      { key: '30d', label: '30 hari' },
+      { key: 'mtd', label: 'MTD' },
+    ]),
+  ),
+)
 
 export function PeriodFilter({
   value,
@@ -23,7 +28,7 @@ export function PeriodFilter({
 }) {
   return (
     <fieldset className="flex gap-1">
-      <legend className="sr-only">Periode</legend>
+      <legend className="sr-only">{tr('Periode')}</legend>
       {OPTIONS.filter((o) => options.includes(o.key)).map((o) => (
         <button
           key={o.key}

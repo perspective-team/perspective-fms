@@ -1,5 +1,6 @@
 import 'server-only'
 import { type EdgeRef, type Path, RoadGraph } from '@fms/domain'
+import { tr } from '@/lib/i18n'
 import { db } from '../../db'
 import { AppError, Errors } from '../../http'
 import { publishUi } from '../../ops'
@@ -50,13 +51,14 @@ async function compute(stops: RouteStops) {
   const g = await graph()
   const all = [stops.from, ...stops.via, stops.to]
   const unknown = all.find((id) => !g.nodes.has(id))
-  if (unknown) throw Errors.badRequest(`Titik ${unknown} tidak ada di jaringan jalan. Pilih titik di peta.`)
+  if (unknown)
+    throw Errors.badRequest(tr('Titik {0} tidak ada di jaringan jalan. Pilih titik di peta.', unknown))
   const p = g.routeVia(all)
   if (!p)
     throw new AppError(
       422,
       'NO_ROUTE',
-      'Tidak ada jalan yang menghubungkan titik-titik ini. Ganti waypoint atau tujuan.',
+      tr('Tidak ada jalan yang menghubungkan titik-titik ini. Ganti waypoint atau tujuan.'),
     )
   const coordinates = p.pts.map((xy) => {
     const [lon, lat] = g.proj.toLonLat(xy.x, xy.y)
@@ -106,10 +108,10 @@ export async function create(name: string, stops: RouteStops, actor: string) {
 export async function remove(id: string, actor: string) {
   await db().begin(async (tx) => {
     const cur = await repo.findOne(id)
-    if (!cur) throw Errors.notFound('Rute')
-    if (cur.kind !== 'custom') throw Errors.conflict('Rute bawaan fleet tidak bisa dihapus.')
+    if (!cur) throw Errors.notFound(tr('Rute'))
+    if (cur.kind !== 'custom') throw Errors.conflict(tr('Rute bawaan fleet tidak bisa dihapus.'))
     if (await repo.isUsed(tx, id))
-      throw Errors.conflict('Rute ini sudah pernah dikirim ke unit, jadi disimpan sebagai riwayat.')
+      throw Errors.conflict(tr('Rute ini sudah pernah dikirim ke unit, jadi disimpan sebagai riwayat.'))
     await repo.remove(tx, id)
     await repo.audit(tx, actor, 'route_delete', id, {})
   })
@@ -122,7 +124,7 @@ export async function routeForOrder(
   id: string,
 ): Promise<{ id: string; name: string; fromNode: string; toNode: string; edges: EdgeRef[] }> {
   const r = await repo.findOne(id)
-  if (!r?.fromNode || !r.toNode || r.edges.length === 0) throw Errors.notFound('Rute')
+  if (!r?.fromNode || !r.toNode || r.edges.length === 0) throw Errors.notFound(tr('Rute'))
   return { id: r.id, name: r.name, fromNode: r.fromNode, toNode: r.toNode, edges: r.edges }
 }
 
@@ -136,7 +138,7 @@ export async function send(
   const unitIds = [
     ...new Set([...target.unitIds, ...(target.fleetId ? await repo.fleetTrucks(target.fleetId) : [])]),
   ]
-  if (unitIds.length === 0) throw Errors.badRequest('Fleet ini belum punya truk. Pilih unit lain.')
+  if (unitIds.length === 0) throw Errors.badRequest(tr('Fleet ini belum punya truk. Pilih unit lain.'))
   const sent: string[] = []
   const skipped: { unitId: string; reason: string }[] = []
   for (const unitId of unitIds) {

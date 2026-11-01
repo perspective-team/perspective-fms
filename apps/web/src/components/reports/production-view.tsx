@@ -9,6 +9,7 @@ import { PeriodFilter, type PeriodPreset } from '@/components/shell/period-filte
 import { EmptyState, ErrorState, LoadingRows } from '@/components/states/states'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { api } from '@/lib/api'
+import { localized, tr } from '@/lib/i18n'
 import type { ThemeColors } from '@/lib/theme-colors'
 
 type Unit = {
@@ -63,13 +64,25 @@ type CycleRow = {
   source: string
 }
 
-const REASON: Record<string, string> = {
-  load_without_dump: 'Muat tanpa buang',
-  dump_without_load: 'Buang tanpa muat',
-  dwell_too_short: 'Durasi muat/buang terlalu singkat',
-  cycle_too_long: 'Siklus lebih dari 120 menit',
-}
-const SOURCE: Record<string, string> = { plm: 'Payload meter', weighbridge: 'Timbangan', nominal: 'Nominal' }
+const REASON: Record<string, string> = localized(
+  localized(
+    localized({
+      load_without_dump: 'Muat tanpa buang',
+      dump_without_load: 'Buang tanpa muat',
+      dwell_too_short: 'Durasi muat/buang terlalu singkat',
+      cycle_too_long: 'Siklus lebih dari 120 menit',
+    }),
+  ),
+)
+const SOURCE: Record<string, string> = localized(
+  localized(
+    localized({
+      plm: 'Payload meter',
+      weighbridge: 'Timbangan',
+      nominal: 'Nominal',
+    }),
+  ),
+)
 const mnt = (s: number | null | undefined) => (s == null ? '-' : fmtNumber(s / 60, 1))
 const unitOf = (m: string) => (m === 'COAL' ? 'ton' : 'BCM')
 
@@ -87,12 +100,12 @@ export function ProductionView() {
       const rows = (d?.daily ?? []).filter((r) => r.materialCode === material)
       return {
         tooltip: { trigger: 'axis', valueFormatter: (v: number) => `${fmtNumber(v)} ${unitOf(material)}` },
-        legend: { data: [material === 'OB' ? 'OB (BCM)' : 'Batubara (ton)', 'Target'] },
+        legend: { data: [material === 'OB' ? 'OB (BCM)' : tr('Batubara (ton)'), 'Target'] },
         xAxis: { type: 'category', data: rows.map((r) => fmtDateShort(`${r.day}T00:00:00+08:00`)) },
         yAxis: { type: 'value' },
         series: [
           {
-            name: material === 'OB' ? 'OB (BCM)' : 'Batubara (ton)',
+            name: material === 'OB' ? 'OB (BCM)' : tr('Batubara (ton)'),
             type: 'bar',
             data: rows.map((r) => Math.round(r.volume)),
             barMaxWidth: 18,
@@ -114,12 +127,12 @@ export function ProductionView() {
 
   const buildExcavator = useCallback(
     () => ({
-      tooltip: { trigger: 'axis', valueFormatter: (v: number) => `${fmtNumber(v)} /jam` },
+      tooltip: { trigger: 'axis', valueFormatter: (v: number) => tr('{0} /jam', fmtNumber(v)) },
       xAxis: { type: 'category', data: (d?.excavators ?? []).map((e) => e.loaderUnitId) },
-      yAxis: { type: 'value', name: 'per jam' },
+      yAxis: { type: 'value', name: tr('per jam') },
       series: [
         {
-          name: 'Produktivitas',
+          name: tr('Produktivitas'),
           type: 'bar',
           data: (d?.excavators ?? []).map((e) => Math.round(e.perHour ?? 0)),
           barMaxWidth: 36,
@@ -132,15 +145,17 @@ export function ProductionView() {
   return (
     <PageBody>
       <PageHeader
-        title="Produksi & Ritase"
-        description="Ritase dihitung otomatis dari geofence muat dan buang, tanpa checker. Klik angka ritase untuk melihat ritase individunya."
+        title={tr('Produksi & Ritase')}
+        description={tr(
+          'Ritase dihitung otomatis dari geofence muat dan buang, tanpa checker. Klik angka ritase untuk melihat ritase individunya.',
+        )}
         actions={<PeriodFilter value={period} onChange={setPeriod} />}
       />
       {q.isPending ? (
         <LoadingRows rows={10} />
       ) : q.isError || !d ? (
         <ErrorState
-          message={q.error?.message ?? 'Data produksi gagal dimuat'}
+          message={q.error?.message ?? tr('Data produksi gagal dimuat')}
           onRetry={() => void q.refetch()}
         />
       ) : (
@@ -148,10 +163,10 @@ export function ProductionView() {
           <div className="grid gap-4 xl:grid-cols-2">
             <section className="rounded-control border border-line bg-surface-1 p-4">
               <Chart
-                title="OB harian 30 hari vs target"
+                title={tr('OB harian 30 hari vs target')}
                 build={buildDaily('OB')}
                 table={{
-                  columns: ['Tanggal', 'Volume', 'Target'],
+                  columns: [tr('Tanggal'), 'Volume', 'Target'],
                   rows: d.daily
                     .filter((r) => r.materialCode === 'OB')
                     .map((r) => [r.day, fmtNumber(r.volume), fmtNumber(r.target)]),
@@ -160,10 +175,10 @@ export function ProductionView() {
             </section>
             <section className="rounded-control border border-line bg-surface-1 p-4">
               <Chart
-                title="Batubara harian 30 hari vs target"
+                title={tr('Batubara harian 30 hari vs target')}
                 build={buildDaily('COAL')}
                 table={{
-                  columns: ['Tanggal', 'Volume', 'Target'],
+                  columns: [tr('Tanggal'), 'Volume', 'Target'],
                   rows: d.daily
                     .filter((r) => r.materialCode === 'COAL')
                     .map((r) => [r.day, fmtNumber(r.volume), fmtNumber(r.target)]),
@@ -174,14 +189,14 @@ export function ProductionView() {
 
           <section className="rounded-control border border-line bg-surface-1">
             <header className="flex items-baseline justify-between border-b border-line px-4 py-3">
-              <h2 className="text-section font-semibold text-ink">Ritase per unit</h2>
+              <h2 className="text-section font-semibold text-ink">{tr('Ritase per unit')}</h2>
               <span className="text-label text-ink-2">{d.period.label}</span>
             </header>
             {d.units.length === 0 ? (
               <div className="p-4">
                 <EmptyState
-                  title="Belum ada ritase di periode ini"
-                  description="Ritase akan muncul begitu truk selesai buang dan keluar area dumping."
+                  title={tr('Belum ada ritase di periode ini')}
+                  description={tr('Ritase akan muncul begitu truk selesai buang dan keluar area dumping.')}
                 />
               </div>
             ) : (
@@ -192,12 +207,12 @@ export function ProductionView() {
                       <th className="px-4 py-2 text-left font-medium">Unit</th>
                       <th className="px-4 py-2 text-left font-medium">Operator</th>
                       <th className="px-4 py-2 text-left font-medium">Excavator</th>
-                      <th className="px-4 py-2 text-right font-medium">Ritase</th>
+                      <th className="px-4 py-2 text-right font-medium">{tr('Ritase')}</th>
                       <th className="px-4 py-2 text-right font-medium">Volume</th>
-                      <th className="px-4 py-2 text-right font-medium">Payload rata-rata</th>
-                      <th className="px-4 py-2 text-right font-medium">CT rata-rata (mnt)</th>
-                      <th className="px-4 py-2 text-right font-medium">Antri (mnt)</th>
-                      <th className="px-4 py-2 text-right font-medium">Rit/jam</th>
+                      <th className="px-4 py-2 text-right font-medium">{tr('Payload rata-rata')}</th>
+                      <th className="px-4 py-2 text-right font-medium">{tr('CT rata-rata (mnt)')}</th>
+                      <th className="px-4 py-2 text-right font-medium">{tr('Antri (mnt)')}</th>
+                      <th className="px-4 py-2 text-right font-medium">{tr('Rit/jam')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-line-subtle">
@@ -237,10 +252,10 @@ export function ProductionView() {
           <div className="grid gap-4 xl:grid-cols-2">
             <section className="rounded-control border border-line bg-surface-1 p-4">
               <Chart
-                title="Produktivitas excavator"
+                title={tr('Produktivitas excavator')}
                 build={buildExcavator}
                 table={{
-                  columns: ['Excavator', 'Volume', 'Jam kerja', 'Per jam'],
+                  columns: ['Excavator', 'Volume', tr('Jam kerja'), tr('Per jam')],
                   rows: d.excavators.map((e) => [
                     e.loaderUnitId,
                     fmtNumber(e.volume),
@@ -252,11 +267,15 @@ export function ProductionView() {
             </section>
             <section className="rounded-control border border-line bg-surface-1">
               <header className="border-b border-line px-4 py-3">
-                <h2 className="text-section font-semibold text-ink">Ritase perlu dicek</h2>
-                <p className="text-label text-ink-2">Tidak masuk total produksi sampai dicek pengawas.</p>
+                <h2 className="text-section font-semibold text-ink">{tr('Ritase perlu dicek')}</h2>
+                <p className="text-label text-ink-2">
+                  {tr('Tidak masuk total produksi sampai dicek pengawas.')}
+                </p>
               </header>
               {d.suspects.length === 0 ? (
-                <p className="px-4 py-3 text-dense text-ink-2">Tidak ada ritase janggal di periode ini.</p>
+                <p className="px-4 py-3 text-dense text-ink-2">
+                  {tr('Tidak ada ritase janggal di periode ini.')}
+                </p>
               ) : (
                 <ul className="max-h-[300px] divide-y divide-line-subtle overflow-auto">
                   {d.suspects.map((s) => (
@@ -297,9 +316,9 @@ function UnitCycles({
     <Sheet open={!!unitId} onOpenChange={(o) => !o && onClose()}>
       <SheetContent className="w-full gap-0 border-line p-0 sm:max-w-[760px]">
         <SheetHeader className="border-b border-line p-5">
-          <SheetTitle className="text-title text-ink">Ritase {unitId}</SheetTitle>
+          <SheetTitle className="text-title text-ink">{tr('Ritase {0}', unitId)}</SheetTitle>
           <SheetDescription className="text-ink-2">
-            Setiap baris = satu ritase dari geofence muat sampai keluar area buang.
+            {tr('Setiap baris = satu ritase dari geofence muat sampai keluar area buang.')}
           </SheetDescription>
         </SheetHeader>
         <div className="min-h-0 flex-1 overflow-auto">
@@ -315,14 +334,14 @@ function UnitCycles({
             <table className="w-full text-dense">
               <thead className="sticky top-0 bg-surface-1 text-label text-ink-2">
                 <tr className="border-b border-line">
-                  <th className="px-3 py-2 text-left font-medium">Selesai buang</th>
+                  <th className="px-3 py-2 text-left font-medium">{tr('Selesai buang')}</th>
                   <th className="px-3 py-2 text-left font-medium">Excavator</th>
                   <th className="px-3 py-2 text-right font-medium">Payload</th>
-                  <th className="px-3 py-2 text-right font-medium">Antri</th>
-                  <th className="px-3 py-2 text-right font-medium">Muat</th>
-                  <th className="px-3 py-2 text-right font-medium">Angkut</th>
-                  <th className="px-3 py-2 text-right font-medium">Buang</th>
-                  <th className="px-3 py-2 text-right font-medium">Kembali</th>
+                  <th className="px-3 py-2 text-right font-medium">{tr('Antri')}</th>
+                  <th className="px-3 py-2 text-right font-medium">{tr('Muat')}</th>
+                  <th className="px-3 py-2 text-right font-medium">{tr('Angkut')}</th>
+                  <th className="px-3 py-2 text-right font-medium">{tr('Buang')}</th>
+                  <th className="px-3 py-2 text-right font-medium">{tr('Kembali')}</th>
                   <th className="px-3 py-2 text-right font-medium">Total</th>
                 </tr>
               </thead>

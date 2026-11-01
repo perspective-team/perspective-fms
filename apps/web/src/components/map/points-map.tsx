@@ -4,6 +4,7 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import type { FeatureCollection } from 'geojson'
 import type { GeoJSONSource, Map as MlMap } from 'maplibre-gl'
 import { useEffect, useRef, useState } from 'react'
+import { tr } from '@/lib/i18n'
 import { readThemeColors } from '@/lib/theme-colors'
 import { registerImages } from './icons'
 import { buildStyle, type SiteMetaLite } from './style'
@@ -86,5 +87,5 @@ export function PointsMap({
     if (ready) (map.current?.getSource('points') as GeoJSONSource | undefined)?.setData(points)
   }, [points, ready])
 
-  return <div ref={ref} className={className} role="img" aria-label="Peta titik kejadian" />
+  return <div ref={ref} className={className} role="img" aria-label={tr('Peta titik kejadian')} />
 }

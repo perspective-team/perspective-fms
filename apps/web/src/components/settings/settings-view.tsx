@@ -10,6 +10,7 @@ import { ErrorState, LoadingRows } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { ApiError, api } from '@/lib/api'
+import { localized, tr } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
 type Rules = {
@@ -36,91 +37,99 @@ type Field = {
   step?: number
 }
 
-const SECTIONS: { title: string; description: string; fields: Field[] }[] = [
-  {
-    title: 'Overspeed',
-    description: 'Kapan unit dianggap melanggar batas speed jalan atau zona.',
-    fields: [
+const SECTIONS: { title: string; description: string; fields: Field[] }[] = localized(
+  localized(
+    localized([
       {
-        group: 'overspeed',
-        key: 'tolerance_kmh',
-        label: 'Toleransi',
-        help: 'Speed di atas batas + toleransi baru dihitung pelanggaran.',
-        unit: 'km/jam',
-        min: 0,
-        max: 15,
+        title: 'Overspeed',
+        description: 'Kapan unit dianggap melanggar batas speed jalan atau zona.',
+        fields: [
+          {
+            group: 'overspeed',
+            key: 'tolerance_kmh',
+            label: 'Toleransi',
+            help: 'Speed di atas batas + toleransi baru dihitung pelanggaran.',
+            unit: 'km/jam',
+            min: 0,
+            max: 15,
+          },
+          {
+            group: 'overspeed',
+            key: 'min_duration_s',
+            label: 'Durasi minimum',
+            help: 'Lebih singkat dari ini tidak dicatat (mis. lonjakan GPS).',
+            unit: 'detik',
+            min: 1,
+            max: 60,
+          },
+        ],
       },
       {
-        group: 'overspeed',
-        key: 'min_duration_s',
-        label: 'Durasi minimum',
-        help: 'Lebih singkat dari ini tidak dicatat (mis. lonjakan GPS).',
-        unit: 'detik',
-        min: 1,
-        max: 60,
-      },
-    ],
-  },
-  {
-    title: 'Idle',
-    description: 'Mesin hidup tapi unit diam, di luar area muat, buang, dan fasilitas.',
-    fields: [
-      {
-        group: 'idle',
-        key: 'min_minutes',
-        label: 'Ambang idle',
-        help: 'Alert idle muncul setelah diam selama ini.',
-        unit: 'menit',
-        min: 1,
-        max: 60,
-      },
-    ],
-  },
-  {
-    title: 'BBM',
-    description: 'Ambang selisih untuk deteksi pemakaian dan pengisian yang janggal.',
-    fields: [
-      {
-        group: 'fuel',
-        key: 'standard_deviation_pct',
-        label: 'Deviasi pemakaian',
-        help: 'Pemakaian per jam di luar standar model lebih dari ini ditandai.',
-        unit: '%',
-        min: 1,
-        max: 50,
+        title: 'Idle',
+        description: 'Mesin hidup tapi unit diam, di luar area muat, buang, dan fasilitas.',
+        fields: [
+          {
+            group: 'idle',
+            key: 'min_minutes',
+            label: 'Ambang idle',
+            help: 'Alert idle muncul setelah diam selama ini.',
+            unit: 'menit',
+            min: 1,
+            max: 60,
+          },
+        ],
       },
       {
-        group: 'fuel',
-        key: 'refuel_reconciliation_pct',
-        label: 'Selisih isi BBM',
-        help: 'Catatan fuelman beda dari flow meter lebih dari ini jadi alert.',
-        unit: '%',
-        min: 1,
-        max: 30,
+        title: 'BBM',
+        description: 'Ambang selisih untuk deteksi pemakaian dan pengisian yang janggal.',
+        fields: [
+          {
+            group: 'fuel',
+            key: 'standard_deviation_pct',
+            label: 'Deviasi pemakaian',
+            help: 'Pemakaian per jam di luar standar model lebih dari ini ditandai.',
+            unit: '%',
+            min: 1,
+            max: 50,
+          },
+          {
+            group: 'fuel',
+            key: 'refuel_reconciliation_pct',
+            label: 'Selisih isi BBM',
+            help: 'Catatan fuelman beda dari flow meter lebih dari ini jadi alert.',
+            unit: '%',
+            min: 1,
+            max: 30,
+          },
+        ],
       },
-    ],
-  },
-  {
-    title: 'Offline',
-    description: 'Unit dianggap offline kalau tidak kirim data selama ini.',
-    fields: [
       {
-        group: 'offline',
-        key: 'timeout_s',
-        label: 'Batas tanpa data',
-        help: 'Data yang tertahan di perangkat tetap masuk saat sinyal pulih.',
-        unit: 'detik',
-        min: 15,
-        max: 600,
+        title: 'Offline',
+        description: 'Unit dianggap offline kalau tidak kirim data selama ini.',
+        fields: [
+          {
+            group: 'offline',
+            key: 'timeout_s',
+            label: 'Batas tanpa data',
+            help: 'Data yang tertahan di perangkat tetap masuk saat sinyal pulih.',
+            unit: 'detik',
+            min: 15,
+            max: 600,
+          },
+        ],
       },
-    ],
-  },
-]
+    ]),
+  ),
+)
 
-const TARGET_LABEL: Record<string, { label: string; unit: string }> = {
-  OB: { label: 'Overburden', unit: 'BCM' },
-  COAL: { label: 'Batubara', unit: 'ton' },
-}
+const TARGET_LABEL: Record<string, { label: string; unit: string }> = localized(
+  localized(
+    localized({
+      OB: { label: 'Overburden', unit: 'BCM' },
+      COAL: { label: 'Batubara', unit: 'ton' },
+    }),
+  ),
+)
 
 type Form = { rules: Record<string, Record<string, string>>; targets: Record<string, string> }
 
@@ -151,11 +160,12 @@ export function SettingsView() {
       for (const f of s.fields) {
         const v = num(form.rules[f.group]?.[f.key])
         if (Number.isNaN(v) || v < f.min || v > f.max)
-          errors[`${f.group}.${f.key}`] = `${f.min} sampai ${f.max}`
+          errors[`${f.group}.${f.key}`] = tr('{0} sampai {1}', f.min, f.max)
       }
     for (const [k, v] of Object.entries(form.targets)) {
       const n = num(v)
-      if (Number.isNaN(n) || n < 0 || n > 1_000_000) errors[`targets.${k}`] = 'Isi angka 0 sampai 1.000.000'
+      if (Number.isNaN(n) || n < 0 || n > 1_000_000)
+        errors[`targets.${k}`] = tr('Isi angka 0 sampai 1.000.000')
     }
   }
 
@@ -175,9 +185,9 @@ export function SettingsView() {
       }),
     onSuccess: (d) => {
       qc.setQueryData(['settings'], d)
-      toast.success('Pengaturan disimpan, langsung dipakai worker')
+      toast.success(tr('Pengaturan disimpan, langsung dipakai worker'))
     },
-    onError: (e) => toast.error(e instanceof ApiError ? e.message : 'Gagal menyimpan pengaturan'),
+    onError: (e) => toast.error(e instanceof ApiError ? e.message : tr('Gagal menyimpan pengaturan')),
   })
 
   const d = q.data
@@ -187,8 +197,10 @@ export function SettingsView() {
   return (
     <PageBody className="max-w-4xl">
       <PageHeader
-        title="Pengaturan"
-        description="Aturan site untuk overspeed, idle, BBM, offline, dan target produksi. Perubahan langsung dipakai worker tanpa restart."
+        title={tr('Pengaturan')}
+        description={tr(
+          'Aturan site untuk overspeed, idle, BBM, offline, dan target produksi. Perubahan langsung dipakai worker tanpa restart.',
+        )}
         actions={
           d && form ? (
             <>
@@ -199,14 +211,14 @@ export function SettingsView() {
                 onClick={() => setForm(toForm(d.defaults))}
               >
                 <RotateCcw />
-                Kembalikan default
+                {tr('Kembalikan default')}
               </Button>
               <Button
                 size="sm"
                 disabled={!dirty || Object.keys(errors).length > 0 || save.isPending}
                 onClick={() => save.mutate(form)}
               >
-                {save.isPending ? 'Menyimpan' : 'Simpan'}
+                {save.isPending ? tr('Menyimpan') : tr('Simpan')}
               </Button>
             </>
           ) : null
@@ -256,11 +268,16 @@ export function SettingsView() {
               </div>
             </section>
           ))}
-          <section className="rounded-control border border-line bg-surface-1" aria-label="Target produksi">
+          <section
+            className="rounded-control border border-line bg-surface-1"
+            aria-label={tr('Target produksi')}
+          >
             <header className="border-b border-line-subtle px-5 py-3">
-              <h2 className="text-section font-semibold text-ink">Target produksi per shift</h2>
+              <h2 className="text-section font-semibold text-ink">{tr('Target produksi per shift')}</h2>
               <p className="text-dense text-ink-2">
-                Berlaku untuk shift berjalan dan shift berikutnya. Target shift yang sudah lewat tidak diubah.
+                {tr(
+                  'Berlaku untuk shift berjalan dan shift berikutnya. Target shift yang sudah lewat tidak diubah.',
+                )}
               </p>
             </header>
             <div className="divide-y divide-line-subtle">
@@ -273,7 +290,7 @@ export function SettingsView() {
                     key={k}
                     id={`targets.${k}`}
                     label={meta.label}
-                    help={`Target per shift dalam ${meta.unit}.`}
+                    help={tr('Target per shift dalam {0}.', meta.unit)}
                     unit={meta.unit}
                     value={val}
                     defaultText={`Default ${fmtNumber(def)} ${meta.unit}`}
@@ -288,11 +305,14 @@ export function SettingsView() {
           </section>
           {d.updatedAt ? (
             <p className="text-label text-ink-3">
-              Terakhir diubah {fmtDateTime(d.updatedAt)}
-              {d.updatedBy ? ` oleh ${d.updatedBy}` : ''}
+              {tr(
+                'Terakhir diubah {0}{1}',
+                fmtDateTime(d.updatedAt),
+                d.updatedBy ? tr(' oleh {0}', d.updatedBy) : '',
+              )}
             </p>
           ) : (
-            <p className="text-label text-ink-3">Semua nilai masih default dari konfigurasi site.</p>
+            <p className="text-label text-ink-3">{tr('Semua nilai masih default dari konfigurasi site.')}</p>
           )}
         </div>
       ) : null}
@@ -334,7 +354,7 @@ function NumberRow(p: {
           <span className="w-14 text-dense text-ink-2">{p.unit}</span>
         </div>
         <span id={`${p.id}-hint`} className={cn('text-label', p.error ? 'text-st-breakdown' : 'text-ink-3')}>
-          {p.error ?? (p.changed ? `Diubah, ${p.defaultText.toLowerCase()}` : p.defaultText)}
+          {p.error ?? (p.changed ? tr('Diubah, {0}', p.defaultText.toLowerCase()) : p.defaultText)}
         </span>
       </div>
     </div>

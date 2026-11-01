@@ -6,6 +6,7 @@ import type { FeatureCollection } from 'geojson'
 import { useCallback, useEffect, useState } from 'react'
 import { ErrorState, Skeleton } from '@/components/states/states'
 import { ApiError, api } from '@/lib/api'
+import { localizeData } from '@/lib/i18n'
 import { useLive, useUnits } from '@/lib/live/store'
 import { useSiteMeta } from '@/lib/queries'
 import { play } from '@/lib/sound'
@@ -212,7 +213,7 @@ export function TabletApp() {
       }
       es.onmessage = (m) => {
         try {
-          handle(JSON.parse(m.data))
+          handle(localizeData(JSON.parse(m.data)))
         } catch {
           // lewati pesan rusak
         }

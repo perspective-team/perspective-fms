@@ -9,6 +9,7 @@ import { toast } from 'sonner'
 import { EmptyState, ErrorState, LoadingRows, Skeleton } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
 import { ApiError, api } from '@/lib/api'
+import { tr } from '@/lib/i18n'
 import { siteNow, useUnits } from '@/lib/live/store'
 import { useFleets } from '@/lib/queries'
 import { cn } from '@/lib/utils'
@@ -94,14 +95,17 @@ export function ChatView() {
 
   return (
     <div className="grid h-[calc(100dvh-52px)] min-h-0 grid-cols-[320px_1fr]">
-      <aside aria-label="Percakapan" className="flex min-h-0 flex-col border-r border-line bg-surface-1">
+      <aside
+        aria-label={tr('Percakapan')}
+        className="flex min-h-0 flex-col border-r border-line bg-surface-1"
+      >
         <div className="flex flex-col gap-2 border-b border-line p-3">
-          <h1 className="text-title font-semibold text-ink">Komunikasi</h1>
+          <h1 className="text-title font-semibold text-ink">{tr('Komunikasi')}</h1>
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Cari unit atau kanal"
-            aria-label="Cari percakapan"
+            placeholder={tr('Cari unit atau kanal')}
+            aria-label={tr('Cari percakapan')}
             className="h-8 rounded-control border border-line bg-surface-2 px-2.5 text-dense text-ink placeholder:text-ink-3"
           />
         </div>
@@ -135,7 +139,9 @@ export function ChatView() {
                     <span className="text-dense font-semibold text-ink">
                       {c.kind === 'broadcast' ? `Broadcast ${c.title}` : c.title}
                     </span>
-                    <span className="truncate text-label text-ink-2">{c.lastBody ?? 'Belum ada pesan'}</span>
+                    <span className="truncate text-label text-ink-2">
+                      {c.lastBody ?? tr('Belum ada pesan')}
+                    </span>
                   </span>
                   <span className="flex flex-col items-end gap-1">
                     {c.lastMessageAt ? (
@@ -164,8 +170,10 @@ export function ChatView() {
         <div className="p-6">
           <EmptyState
             icon={MessageSquare}
-            title="Pilih percakapan"
-            description="Pilih unit untuk chat dua arah dengan operator, atau kanal broadcast untuk kirim info ke semua unit atau satu fleet."
+            title={tr('Pilih percakapan')}
+            description={tr(
+              'Pilih unit untuk chat dua arah dengan operator, atau kanal broadcast untuk kirim info ke semua unit atau satu fleet.',
+            )}
           />
         </div>
       )}
@@ -220,21 +228,23 @@ function Thread({
       void qc.invalidateQueries({ queryKey: ['messages', id] })
       void qc.invalidateQueries({ queryKey: ['conversations'] })
       toast.success(
-        isBroadcast ? `Broadcast terkirim ke ${conv?.title ?? 'semua unit'}` : `Pesan terkirim ke ${unitId}`,
+        isBroadcast
+          ? tr('Broadcast terkirim ke {0}', conv?.title ?? tr('semua unit'))
+          : tr('Pesan terkirim ke {0}', unitId),
       )
     },
-    onError: (e) => toast.error(e instanceof ApiError ? e.message : 'Pesan belum terkirim. Coba lagi.'),
+    onError: (e) => toast.error(e instanceof ApiError ? e.message : tr('Pesan belum terkirim. Coba lagi.')),
   })
 
   const vars = {
     loader,
-    lokasi: unit?.loc ?? 'lokasi unit',
+    lokasi: unit?.loc ?? tr('lokasi unit'),
     jam: jam || fmtTime(new Date(siteNow().getTime() + 30 * 60_000)),
   }
   const templates = isBroadcast ? (quick?.broadcast ?? []) : (quick?.dispatcher_to_operator ?? [])
 
   return (
-    <section aria-label={`Percakapan ${conv?.title ?? id}`} className="flex min-h-0 flex-col bg-bg">
+    <section aria-label={tr('Percakapan {0}', conv?.title ?? id)} className="flex min-h-0 flex-col bg-bg">
       <header className="flex items-center gap-3 border-b border-line bg-surface-1 px-5 py-3">
         <div className="flex flex-col">
           <h2 className="text-section font-semibold text-ink">
@@ -242,10 +252,10 @@ function Thread({
           </h2>
           <p className="text-label text-ink-2">
             {isBroadcast
-              ? 'Tampil sebagai banner di tablet sasaran sampai operator menekan Mengerti.'
+              ? tr('Tampil sebagai banner di tablet sasaran sampai operator menekan Mengerti.')
               : unit
-                ? `${unit.loc ?? ''}${unit.spd > 5 ? `, sedang jalan ${unit.spd} km/jam` : ''}`
-                : 'Belum ada data live'}
+                ? `${unit.loc ?? ''}${unit.spd > 5 ? tr(', sedang jalan {0} km/jam', unit.spd) : ''}`
+                : tr('Belum ada data live')}
           </p>
         </div>
       </header>
@@ -258,8 +268,8 @@ function Thread({
         ) : messages.data.length === 0 ? (
           <p className="text-ui text-ink-2">
             {isBroadcast
-              ? 'Belum ada broadcast di kanal ini.'
-              : `Belum ada pesan dengan ${unitId}. Kirim pesan cepat di bawah.`}
+              ? tr('Belum ada broadcast di kanal ini.')
+              : tr('Belum ada pesan dengan {0}. Kirim pesan cepat di bawah.', unitId)}
           </p>
         ) : (
           <ol className="flex flex-col gap-2">
@@ -287,11 +297,11 @@ function Thread({
                       {mine && !isBroadcast ? (
                         m.readAt ? (
                           <span className="inline-flex items-center gap-0.5 text-st-operating">
-                            <CheckCheck className="size-3.5" aria-hidden /> Dibaca
+                            <CheckCheck className="size-3.5" aria-hidden /> {tr('Dibaca')}
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-0.5">
-                            <Check className="size-3.5" aria-hidden /> Terkirim
+                            <Check className="size-3.5" aria-hidden /> {tr('Terkirim')}
                           </span>
                         )
                       ) : null}
@@ -323,7 +333,7 @@ function Thread({
         <div className="flex flex-wrap items-center gap-3 text-label text-ink-2">
           {!isBroadcast ? (
             <label className="flex items-center gap-1.5">
-              Isian {'{loader}'}
+              {tr('Isian {loader}')}
               <select
                 value={loader}
                 onChange={(e) => setLoader(e.target.value)}
@@ -336,7 +346,7 @@ function Thread({
             </label>
           ) : (
             <label className="flex items-center gap-1.5">
-              Isian {'{jam}'}
+              {tr('Isian {jam}')}
               <input
                 value={jam}
                 onChange={(e) => setJam(e.target.value)}
@@ -345,7 +355,7 @@ function Thread({
               />
             </label>
           )}
-          {isBroadcast && fleets.data ? <span>Sasaran: {conv?.title}</span> : null}
+          {isBroadcast && fleets.data ? <span>{tr('Sasaran: {0}', conv?.title)}</span> : null}
         </div>
         <form
           className="flex gap-2"
@@ -357,13 +367,13 @@ function Thread({
           <input
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder={isBroadcast ? 'Tulis broadcast' : `Tulis pesan ke ${unitId}`}
-            aria-label="Isi pesan"
+            placeholder={isBroadcast ? tr('Tulis broadcast') : tr('Tulis pesan ke {0}', unitId)}
+            aria-label={tr('Isi pesan')}
             maxLength={500}
             className="h-9 flex-1 rounded-control border border-line bg-surface-2 px-3 text-ui text-ink placeholder:text-ink-3"
           />
           <Button type="submit" disabled={!text.trim() || send.isPending}>
-            <Send /> {isBroadcast ? 'Kirim broadcast' : 'Kirim pesan'}
+            <Send /> {isBroadcast ? tr('Kirim broadcast') : tr('Kirim pesan')}
           </Button>
         </form>
       </footer>

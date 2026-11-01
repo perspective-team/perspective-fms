@@ -1,0 +1,100 @@
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { setLocaleResolver } from '@fms/domain'
+import { afterEach, describe, expect, it } from 'vitest'
+import { EN, EN_DATA } from './en'
+import {
+  localeFromCookieHeader,
+  localizeData,
+  localized,
+  parseLocale,
+  tr,
+  translate,
+  translateData,
+} from './index'
+
+const SRC = join(import.meta.dirname, '../..')
+
+function sources(dir: string, out: string[] = []): string[] {
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    const p = join(dir, e.name)
+    if (e.isDirectory()) sources(p, out)
+    else if (/\.tsx?$/.test(e.name) && !e.name.includes('.test.')) out.push(p)
+  }
+  return out
+}
+
+describe('kamus', () => {
+  afterEach(() => setLocaleResolver(() => 'id'))
+
+  it('default Indonesia, Inggris dari kamus, argumen terisi', () => {
+    expect(parseLocale(undefined)).toBe('id')
+    expect(parseLocale('fr')).toBe('id')
+    expect(localeFromCookieHeader('a=1; fms_lang=en')).toBe('en')
+    expect(translate('id', 'Perintah terkirim ke {0}', 'DT-208')).toBe('Perintah terkirim ke DT-208')
+    expect(translate('en', 'Perintah terkirim ke {0}', 'DT-208')).toBe('Order sent to DT-208')
+    expect(translate('en', 'Teks baru')).toBe('Teks baru')
+  })
+
+  it('localized membaca bahasa saat diakses, bukan saat dimuat', () => {
+    const map = localized({ a: 'Simpan', nested: [{ label: 'Batal', key: 'x' }] })
+    expect(map.a).toBe('Simpan')
+    setLocaleResolver(() => 'en')
+    expect(map.a).toBe('Save')
+    expect(map.nested[0]?.label).toBe('Cancel')
+    expect(map.nested[0]?.key).toBe('x')
+    expect(tr('Simpan')).toBe('Save')
+  })
+
+  it('data worker & lokasi diterjemahkan, nama tempat dan teks bebas tetap', () => {
+    expect(translateData('Overspeed DT-103: 52 km/jam di batas 40')).toBe(
+      'Overspeed DT-103: 52 km/h at limit 40',
+    )
+    expect(translateData('HR-01 KM 5,0 (dekat J2)')).toBe('HR-01 KM 5.0 (near J2)')
+    expect(translateData('1,2 km dari Pit Utara')).toBe('1.2 km from Pit Utara')
+    expect(translateData('Selisih BBM DT-106: 18,8%')).toBe('Fuel difference DT-106: 18.8%')
+    expect(translateData('Ban pecah / bocor')).toBe(EN_DATA['Ban pecah / bocor'])
+    expect(translateData('Pit Utara')).toBe('Pit Utara')
+    expect(translateData('tolong cek ban')).toBe('tolong cek ban')
+  })
+
+  it('localizeData menelusuri payload hanya di mode Inggris', () => {
+    const payload = { alerts: [{ title: 'Sinyal DT-302 hilang', at: 5 }] }
+    expect(localizeData(payload)).toBe(payload)
+    setLocaleResolver(() => 'en')
+    expect(localizeData(payload).alerts[0]?.title).toBe('Signal lost on DT-302')
+  })
+
+  it('semua kunci kamus tanpa dash terlarang dan placeholder cocok', () => {
+    for (const [id, en] of Object.entries(EN)) {
+      expect(en, id).not.toMatch(/[–—]/)
+      const holes = (s: string) => (s.match(/\{[^}]+\}/g) ?? []).sort().join()
+      expect(holes(en), id).toBe(holes(id))
+    }
+  })
+
+  it('setiap tr() literal ada di kamus', () => {
+    const missing = new Set<string>()
+    for (const f of sources(SRC)) {
+      if (f.includes('/i18n/')) continue
+      const code = readFileSync(f, 'utf8')
+      for (const m of code.matchAll(/\btr\(\s*'((?:[^'\\]|\\.)*)'/g)) {
+        const key = (m[1] as string).replace(/\\'/g, "'")
+        if (!(key in EN)) missing.add(key)
+      }
+    }
+    expect([...missing]).toEqual([])
+  })
+
+  it('teks JSX Indonesia tidak tertinggal tanpa tr()', () => {
+    const left: string[] = []
+    const words = /\b(yang|dan|Belum|Tidak|Simpan|Pilih|Kirim|Hapus|Semua|Gagal|Memuat|Tutup|Cari)\b/
+    for (const f of sources(SRC)) {
+      if (!f.endsWith('.tsx')) continue
+      for (const m of readFileSync(f, 'utf8').matchAll(/>\s*([^<>{}\n=]*[A-Za-z]{3}[^<>{}\n=]*)\s*</g)) {
+        if (words.test(m[1] as string)) left.push(`${f.replace(SRC, '')}: ${m[1]}`)
+      }
+    }
+    expect(left).toEqual([])
+  })
+})

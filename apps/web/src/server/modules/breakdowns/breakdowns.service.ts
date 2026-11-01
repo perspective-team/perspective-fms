@@ -1,6 +1,7 @@
 import 'server-only'
 import { insertBreakdown } from '@fms/db'
 import { KEYS, type UnitLive } from '@fms/shared'
+import { tr } from '@/lib/i18n'
 import { db } from '../../db'
 import { Errors } from '../../http'
 import { publishOps, publishUi, sendSim } from '../../ops'
@@ -43,10 +44,10 @@ export async function create(
   operatorId: string | null = null,
 ) {
   if (!(await categoryExists(input.categoryCode)))
-    throw Errors.badRequest('Kategori breakdown tidak dikenal.')
+    throw Errors.badRequest(tr('Kategori breakdown tidak dikenal.'))
   if (await openBreakdownForUnit(input.unitId)) {
     throw Errors.conflict(
-      `${input.unitId} masih punya breakdown yang belum selesai. Perbarui laporan yang ada.`,
+      tr('{0} masih punya breakdown yang belum selesai. Perbarui laporan yang ada.', input.unitId),
     )
   }
   const pos = await livePosition(input.unitId)
@@ -89,7 +90,7 @@ const STAGE_ORDER: BreakdownDto['status'][] = [
 export async function update(id: number, input: UpdateBreakdownInput, actor: string) {
   const b = await getBreakdown(id)
   if (!b) throw Errors.notFound('Breakdown')
-  if (b.status === 'resolved') throw Errors.conflict('Breakdown ini sudah selesai.')
+  if (b.status === 'resolved') throw Errors.conflict(tr('Breakdown ini sudah selesai.'))
   const at = await siteNow()
   const next: BreakdownDto['status'] =
     input.action === 'acknowledge'
@@ -100,7 +101,7 @@ export async function update(id: number, input: UpdateBreakdownInput, actor: str
           ? 'in_repair'
           : 'resolved'
   if (STAGE_ORDER.indexOf(next) < STAGE_ORDER.indexOf(b.status)) {
-    throw Errors.conflict('Tahap ini sudah lewat. Muat ulang papan untuk melihat status terbaru.')
+    throw Errors.conflict(tr('Tahap ini sudah lewat. Muat ulang papan untuk melihat status terbaru.'))
   }
 
   if (next === 'resolved') {

@@ -1,6 +1,7 @@
 import 'server-only'
 import { fleetFigures } from '@fms/domain'
 import { KEYS, type UnitLive } from '@fms/shared'
+import { tr } from '@/lib/i18n'
 import { Errors } from '../../http'
 import { publishOps, publishUi, sendSim } from '../../ops'
 import { redis } from '../../redis'
@@ -41,7 +42,7 @@ export async function board() {
 export async function previewMove(unitId: string, toFleetId: string | null) {
   const [f, t] = await Promise.all([fleets(), trucks()])
   const truck = t.find((x) => x.id === unitId)
-  if (!truck) throw Errors.notFound(`Truk ${unitId}`)
+  if (!truck) throw Errors.notFound(tr('Truk {0}', unitId))
   const count = (id: string) => t.filter((x) => x.fleetId === id).length
   const fig = (id: string | null, delta: number) => {
     const fl = f.find((x) => x.id === id)
@@ -77,21 +78,21 @@ export async function createOrder(
   if (!unitLive) throw Errors.notFound(`Unit ${input.unitId}`)
   if (input.kind === 'assign_fleet') {
     const truck = t.find((x) => x.id === input.unitId)
-    if (!truck) throw Errors.badRequest('Pindah fleet hanya untuk dump truck.')
+    if (!truck) throw Errors.badRequest(tr('Pindah fleet hanya untuk dump truck.'))
     if (truck.fleetId === (input.fleetId ?? null))
-      throw Errors.conflict(`${input.unitId} sudah di fleet itu.`)
+      throw Errors.conflict(tr('{0} sudah di fleet itu.', input.unitId))
     if (input.fleetId) {
       const fl = (await fleets()).find((x) => x.id === input.fleetId)
       if (!fl) throw Errors.notFound('Fleet')
-      if (!fl.isActive) throw Errors.conflict(`${fl.name} belum aktif. Aktifkan fleet dulu.`)
+      if (!fl.isActive) throw Errors.conflict(tr('{0} belum aktif. Aktifkan fleet dulu.', fl.name))
     }
   }
   if (unitLive.st === 'breakdown')
-    throw Errors.conflict(`${input.unitId} sedang breakdown. Selesaikan perbaikan dulu.`)
+    throw Errors.conflict(tr('{0} sedang breakdown. Selesaikan perbaikan dulu.', input.unitId))
 
   const route = input.routeId ? await findRoute(input.routeId) : null
   if (input.routeId && (!route?.fromNode || !route.toNode || route.edges.length === 0))
-    throw Errors.notFound('Rute')
+    throw Errors.notFound(tr('Rute'))
 
   const target: Record<string, unknown> = {}
   if (route) {
@@ -144,7 +145,7 @@ export async function createOrder(
 export async function approveSuggestion(id: number, actor: string) {
   const at = await siteNow()
   const s = await decideSuggestion(id, 'approved', actor, at)
-  if (!s) throw Errors.conflict('Saran ini sudah diputuskan atau kedaluwarsa.')
+  if (!s) throw Errors.conflict(tr('Saran ini sudah diputuskan atau kedaluwarsa.'))
   const orders = []
   for (const unitId of s.unitIds) {
     orders.push(await createOrder({ unitId, kind: 'assign_fleet', fleetId: s.toFleetId }, actor, id))
@@ -155,7 +156,7 @@ export async function approveSuggestion(id: number, actor: string) {
 
 export async function rejectSuggestion(id: number, actor: string) {
   const s = await decideSuggestion(id, 'rejected', actor, await siteNow())
-  if (!s) throw Errors.conflict('Saran ini sudah diputuskan atau kedaluwarsa.')
+  if (!s) throw Errors.conflict(tr('Saran ini sudah diputuskan atau kedaluwarsa.'))
   await publishUi({ type: 'suggestion', data: { id, status: 'rejected' } })
   return { id, status: 'rejected' }
 }
@@ -164,7 +165,7 @@ export async function setFleet(id: string, active: boolean, actor: string, unitI
   const f = (await fleets()).find((x) => x.id === id)
   if (!f) throw Errors.notFound('Fleet')
   if (!active && (await fleetTruckCount(id)) > 0) {
-    throw Errors.conflict(`Masih ada truk di ${f.name}. Pindahkan truknya dulu sebelum menonaktifkan.`)
+    throw Errors.conflict(tr('Masih ada truk di {0}. Pindahkan truknya dulu sebelum menonaktifkan.', f.name))
   }
   const at = await siteNow()
   await setFleetActive(id, active)
@@ -180,8 +181,8 @@ export async function setFleet(id: string, active: boolean, actor: string, unitI
 /** Operator menekan "Terima" di tablet asli. */
 export async function ackFromTablet(orderId: number, unitId: string, operatorId: string) {
   const o = await getOrder(orderId)
-  if (!o || o.unitId !== unitId) throw Errors.notFound('Perintah')
-  if (o.status !== 'sent') throw Errors.conflict('Perintah ini sudah diterima atau dibatalkan.')
+  if (!o || o.unitId !== unitId) throw Errors.notFound(tr('Perintah'))
+  if (o.status !== 'sent') throw Errors.conflict(tr('Perintah ini sudah diterima atau dibatalkan.'))
   const at = await siteNow()
   const target = (o.target ?? {}) as {
     nodeId?: string

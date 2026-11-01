@@ -37,6 +37,7 @@ Buka:
 
 - Control Room: http://localhost:3000, pilih "Masuk cepat". Password demo: `demo1234`.
 - Tablet: `http://<IP laptop>:3000/tablet` (satu WiFi; IP dari `make lan-ip`). Pilih unit, operator, PIN `1234`.
+- Bahasa: default Indonesia, ganti ke Inggris lewat tombol ID/EN (bar atas, login, tablet). Pilihan tersimpan per perangkat.
 - Demo Panel: `Ctrl+Shift+D` di Control Room. Tekan "Reset" sebelum demo. Tur otomatis untuk rekam video: `/live?tour=1`.
 
 Saat pertama start, simulator mengejar jam shift dulu 2 sampai 3 menit sebelum angka live stabil.

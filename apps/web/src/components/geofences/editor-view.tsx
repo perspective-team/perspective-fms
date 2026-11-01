@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 import { ApiError, api } from '@/lib/api'
+import { tr } from '@/lib/i18n'
 import { useFleets, useGeofences, useSiteMeta, useUnitsMaster } from '@/lib/queries'
 import { cn } from '@/lib/utils'
 import { type Draft, draftFromFeature, toPolygon } from './draw'
@@ -158,14 +159,14 @@ export function EditorView() {
       throw new Error('Tidak ada yang disimpan')
     },
     onSuccess: async (r) => {
-      notify.success(`${r.id} disimpan, langsung dipakai worker`)
+      notify.success(tr('{0} disimpan, langsung dipakai worker', r.id))
       await invalidate()
       setSelectedId(r.id)
       setDraft(null)
       setTool('select')
       setMode({ kind: 'edit', id: r.id, shape: false })
     },
-    onError: (e) => notify.error(errMsg(e, 'Gagal menyimpan geofence')),
+    onError: (e) => notify.error(errMsg(e, tr('Gagal menyimpan geofence'))),
   })
 
   const toggle = useMutation({
@@ -176,17 +177,17 @@ export function EditorView() {
       void invalidate()
       if (selectedId === v.id) setForm((f) => ({ ...f, isActive: v.isActive }))
     },
-    onError: (e) => notify.error(errMsg(e, 'Gagal mengubah status geofence')),
+    onError: (e) => notify.error(errMsg(e, tr('Gagal mengubah status geofence'))),
   })
 
   const remove = useMutation({
     mutationFn: (id: string) => api(`/api/site/geofences/${id}`, { method: 'DELETE' }),
     onSuccess: (_r, id) => {
-      notify.success(`${id} dihapus`)
+      notify.success(tr('{0} dihapus', id))
       void invalidate()
       select(null)
     },
-    onError: (e) => notify.error(errMsg(e, 'Gagal menghapus geofence')),
+    onError: (e) => notify.error(errMsg(e, tr('Gagal menghapus geofence'))),
   })
 
   const groups = useMemo(() => {
@@ -215,16 +216,16 @@ export function EditorView() {
       {/* bar atas */}
       <div className="col-span-3 flex flex-wrap items-center gap-4 border-b border-line px-4 py-3">
         <div>
-          <h1 className="text-title font-semibold text-ink">Rute & Geofence</h1>
+          <h1 className="text-title font-semibold text-ink">{tr('Rute & Geofence')}</h1>
           <p className="text-dense text-ink-2">
-            Perubahan langsung dipakai worker untuk ritase, overspeed, dan zona.
+            {tr('Perubahan langsung dipakai worker untuk ritase, overspeed, dan zona.')}
           </p>
         </div>
-        <div role="tablist" aria-label="Jenis editor" className="ml-auto flex gap-1">
+        <div role="tablist" aria-label={tr('Jenis editor')} className="ml-auto flex gap-1">
           {(
             [
               ['geofence', 'Geofence'],
-              ['route', 'Rute'],
+              ['route', tr('Rute')],
             ] as const
           ).map(([k, label]) => (
             <button
@@ -258,7 +259,7 @@ export function EditorView() {
                 </Button>
                 <Button size="sm" variant="secondary" className="flex-1" onClick={() => startNew('circle')}>
                   <Plus />
-                  Lingkaran
+                  {tr('Lingkaran')}
                 </Button>
               </div>
               <div className="relative">
@@ -269,8 +270,8 @@ export function EditorView() {
                 <Input
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Cari nama atau ID"
-                  aria-label="Cari geofence"
+                  placeholder={tr('Cari nama atau ID')}
+                  aria-label={tr('Cari geofence')}
                   className="h-9 pl-8"
                 />
               </div>
@@ -287,8 +288,10 @@ export function EditorView() {
               ) : groups.length === 0 ? (
                 <div className="p-3">
                   <EmptyState
-                    title={query ? 'Tidak ada yang cocok' : 'Belum ada geofence'}
-                    description={query ? 'Coba kata lain.' : 'Gambar geofence baru dengan tombol di atas.'}
+                    title={query ? tr('Tidak ada yang cocok') : tr('Belum ada geofence')}
+                    description={
+                      query ? tr('Coba kata lain.') : tr('Gambar geofence baru dengan tombol di atas.')
+                    }
                   />
                 </div>
               ) : (
@@ -326,8 +329,8 @@ export function EditorView() {
                               </span>
                               <span className="block truncate text-label text-ink-3">
                                 {p.id}
-                                {p.speedLimitKmh ? `, ${p.speedLimitKmh} km/jam` : ''}
-                                {p.isActive ? '' : ', nonaktif'}
+                                {p.speedLimitKmh ? tr(', {0} km/jam', p.speedLimitKmh) : ''}
+                                {p.isActive ? '' : tr(', nonaktif')}
                               </span>
                             </button>
                             <Switch
@@ -335,7 +338,7 @@ export function EditorView() {
                               checked={p.isActive}
                               disabled={toggle.isPending}
                               onCheckedChange={(v) => toggle.mutate({ id: p.id, isActive: v })}
-                              aria-label={`${p.isActive ? 'Nonaktifkan' : 'Aktifkan'} ${p.name}`}
+                              aria-label={`${p.isActive ? tr('Nonaktifkan') : tr('Aktifkan')} ${p.name}`}
                             />
                           </li>
                         )
@@ -379,21 +382,21 @@ export function EditorView() {
           <div className="absolute top-3 left-3 flex items-center gap-1 rounded-control border border-line bg-surface-1/95 p-1 shadow-sm">
             <ToolButton
               active={tool === 'select'}
-              label="Pilih"
+              label={tr('Pilih')}
               onClick={() => mode.kind !== 'new' && setTool('select')}
             >
               <MousePointer2 />
             </ToolButton>
             <ToolButton
               active={tool === 'polygon'}
-              label="Gambar polygon"
+              label={tr('Gambar polygon')}
               onClick={() => startNew('polygon')}
             >
               <Hexagon />
             </ToolButton>
             <ToolButton
               active={tool === 'circle'}
-              label="Gambar lingkaran"
+              label={tr('Gambar lingkaran')}
               onClick={() => startNew('circle')}
             >
               <Circle />
@@ -410,18 +413,20 @@ export function EditorView() {
         ) : mode.kind === 'idle' ? (
           <div className="p-4">
             <EmptyState
-              title="Pilih geofence"
-              description="Klik geofence di daftar atau di peta untuk mengubah, atau gambar yang baru."
+              title={tr('Pilih geofence')}
+              description={tr('Klik geofence di daftar atau di peta untuk mengubah, atau gambar yang baru.')}
             />
           </div>
         ) : mode.kind === 'new' && !draft?.closed ? (
           <div className="p-4">
             <EmptyState
-              title={tool === 'circle' ? 'Gambar lingkaran' : 'Gambar polygon'}
+              title={tool === 'circle' ? tr('Gambar lingkaran') : tr('Gambar polygon')}
               description={
                 tool === 'circle'
-                  ? 'Klik titik pusat, lalu klik lagi untuk menentukan jari-jari.'
-                  : 'Klik di peta untuk menambah titik. Klik titik pertama atau tekan Enter untuk menutup. Esc untuk batal.'
+                  ? tr('Klik titik pusat, lalu klik lagi untuk menentukan jari-jari.')
+                  : tr(
+                      'Klik di peta untuk menambah titik. Klik titik pertama atau tekan Enter untuk menutup. Esc untuk batal.',
+                    )
               }
             />
           </div>
@@ -502,11 +507,12 @@ function MapHint({
   else if (tool === 'polygon')
     text =
       draft?.shape === 'polygon' && draft.ring.length >= 3
-        ? 'Klik titik pertama atau tekan Enter untuk menutup polygon'
-        : 'Klik di peta untuk menambah titik'
+        ? tr('Klik titik pertama atau tekan Enter untuk menutup polygon')
+        : tr('Klik di peta untuk menambah titik')
   else if (tool === 'circle')
-    text = draft && !draft.closed ? 'Klik lagi untuk menentukan jari-jari' : 'Klik titik pusat lingkaran'
-  else if (tool === 'edit') text = 'Geser titik untuk mengubah bentuk, lalu Simpan'
+    text =
+      draft && !draft.closed ? tr('Klik lagi untuk menentukan jari-jari') : tr('Klik titik pusat lingkaran')
+  else if (tool === 'edit') text = tr('Geser titik untuk mengubah bentuk, lalu Simpan')
   if (!text) return null
   return (
     <div className="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 rounded-control border border-line bg-surface-1/95 px-3 py-1.5 text-dense text-ink shadow-sm">

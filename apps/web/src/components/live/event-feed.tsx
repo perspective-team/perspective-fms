@@ -2,6 +2,7 @@
 
 import { fmtTime } from '@fms/domain'
 import { CircleAlert, Flag, MapPin, MessageSquare, Truck } from 'lucide-react'
+import { tr } from '@/lib/i18n'
 import { type FeedItem, useLive } from '@/lib/live/store'
 import { cn } from '@/lib/utils'
 
@@ -18,15 +19,16 @@ export function EventFeed({ geofenceName }: { geofenceName: (id: string) => stri
   const select = useLive((s) => s.select)
 
   return (
-    <section aria-label="Feed kejadian" className="flex h-full flex-col overflow-hidden">
+    <section aria-label={tr('Feed kejadian')} className="flex h-full flex-col overflow-hidden">
       <header className="flex items-baseline gap-2 border-b border-line px-4 py-3">
-        <h2 className="text-section font-semibold text-ink">Kejadian terbaru</h2>
-        <span className="text-label text-ink-3">Pilih unit di peta untuk lihat detail</span>
+        <h2 className="text-section font-semibold text-ink">{tr('Kejadian terbaru')}</h2>
+        <span className="text-label text-ink-3">{tr('Pilih unit di peta untuk lihat detail')}</span>
       </header>
       {feed.length === 0 ? (
         <p className="p-4 text-ui text-ink-2">
-          Belum ada kejadian sejak halaman dibuka. Ritase selesai, alert, dan unit keluar masuk area kerja
-          akan muncul di sini.
+          {tr(
+            'Belum ada kejadian sejak halaman dibuka. Ritase selesai, alert, dan unit keluar masuk area kerja akan muncul di sini.',
+          )}
         </p>
       ) : (
         <ol className="min-h-0 flex-1 divide-y divide-line-subtle overflow-y-auto" aria-live="polite">

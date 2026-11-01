@@ -1,8 +1,8 @@
-import type { Metadata } from 'next'
 import { Suspense } from 'react'
 import { PlaybackView } from '@/components/playback/playback-view'
+import { pageTitle } from '@/server/i18n'
 
-export const metadata: Metadata = { title: 'Playback' }
+export const generateMetadata = pageTitle('Playback')
 
 export default function PlaybackPage() {
   return (

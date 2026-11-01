@@ -9,6 +9,7 @@ import { PageBody, PageHeader } from '@/components/shell/page-header'
 import { PeriodFilter, type PeriodPreset } from '@/components/shell/period-filter'
 import { ErrorState, LoadingRows } from '@/components/states/states'
 import { api } from '@/lib/api'
+import { localized, tr } from '@/lib/i18n'
 import { CLASS_LABEL } from '@/lib/status'
 import type { ThemeColors } from '@/lib/theme-colors'
 import { cn } from '@/lib/utils'
@@ -40,7 +41,14 @@ type Overview = {
   constraints: { kind: string; hours: number; label: string }[]
 }
 
-const MAT = { OB: { label: 'Produksi OB', unit: 'BCM' }, COAL: { label: 'Batubara', unit: 'ton' } } as const
+const MAT = localized(
+  localized(
+    localized({
+      OB: { label: 'Produksi OB', unit: 'BCM' },
+      COAL: { label: 'Batubara', unit: 'ton' },
+    } as const),
+  ),
+)
 
 function Hero({
   label,
@@ -65,7 +73,7 @@ function Hero({
         <div className="h-full bg-chart-1" style={{ width: `${Math.min(100, (pct ?? 0) * 100)}%` }} />
       </div>
       <p className="tabular text-dense text-ink-2">
-        {fmtPct(pct)} dari target {fmtNumber(target)} {unit}
+        {tr('{0} dari target {1} {2}', fmtPct(pct), fmtNumber(target), unit)}
       </p>
     </section>
   )
@@ -135,7 +143,7 @@ export function OverviewView() {
       const perBucket = series.daily ? 25_000 : 12_500 / 12
       return {
         tooltip: { trigger: 'axis' },
-        legend: { data: ['OB (BCM)', 'Batubara (ton)'] },
+        legend: { data: ['OB (BCM)', tr('Batubara (ton)')] },
         xAxis: { type: 'category', data: series.labels },
         yAxis: { type: 'value' },
         series: [
@@ -151,7 +159,7 @@ export function OverviewView() {
               data: [{ yAxis: Math.round(perBucket) }],
             },
           },
-          { name: 'Batubara (ton)', type: 'bar', data: series.coal, barMaxWidth: 28 },
+          { name: tr('Batubara (ton)'), type: 'bar', data: series.coal, barMaxWidth: 28 },
         ],
       }
     },
@@ -167,49 +175,51 @@ export function OverviewView() {
       // fase produktif satu rampa biru (muat paling pekat, kembali paling terang), antri pakai warna delay
       const blue = (o: number) => ({ color: c['chart-1'], opacity: o / 100 })
       return {
-        tooltip: { trigger: 'axis', valueFormatter: (v: number) => `${fmtNumber(v, 1)} mnt` },
-        legend: { data: ['Antri muat', 'Muat', 'Angkut', 'Antri buang', 'Buang', 'Kembali'] },
+        tooltip: { trigger: 'axis', valueFormatter: (v: number) => tr('{0} mnt', fmtNumber(v, 1)) },
+        legend: {
+          data: [tr('Antri muat'), tr('Muat'), tr('Angkut'), tr('Antri buang'), tr('Buang'), tr('Kembali')],
+        },
         grid: { left: 8, right: 16, top: 40, bottom: 8, containLabel: true },
-        xAxis: { type: 'value', name: 'menit' },
+        xAxis: { type: 'value', name: tr('menit') },
         yAxis: { type: 'category', data: names },
         series: [
           {
-            name: 'Antri muat',
+            name: tr('Antri muat'),
             type: 'bar',
             stack: 'ct',
             data: m('queueLoadS'),
             itemStyle: { color: c['st-delay'], borderRadius: 0 },
           },
           {
-            name: 'Muat',
+            name: tr('Muat'),
             type: 'bar',
             stack: 'ct',
             data: m('loadS'),
             itemStyle: { ...blue(100), borderRadius: 0 },
           },
           {
-            name: 'Angkut',
+            name: tr('Angkut'),
             type: 'bar',
             stack: 'ct',
             data: m('haulS'),
             itemStyle: { ...blue(80), borderRadius: 0 },
           },
           {
-            name: 'Antri buang',
+            name: tr('Antri buang'),
             type: 'bar',
             stack: 'ct',
             data: m('queueDumpS'),
             itemStyle: { color: c['st-delay'], opacity: 0.6, borderRadius: 0 },
           },
           {
-            name: 'Buang',
+            name: tr('Buang'),
             type: 'bar',
             stack: 'ct',
             data: m('dumpS'),
             itemStyle: { ...blue(62), borderRadius: 0 },
           },
           {
-            name: 'Kembali',
+            name: tr('Kembali'),
             type: 'bar',
             stack: 'ct',
             data: m('returnS'),
@@ -225,9 +235,9 @@ export function OverviewView() {
     () => ({
       tooltip: { trigger: 'axis' },
       xAxis: { type: 'category', data: (d?.fleets ?? []).map((f) => f.loaderUnitId ?? f.fleetId) },
-      yAxis: { type: 'value', name: 'rit' },
+      yAxis: { type: 'value', name: tr('rit') },
       series: [
-        { name: 'Ritase', type: 'bar', data: (d?.fleets ?? []).map((f) => f.ritase), barMaxWidth: 36 },
+        { name: tr('Ritase'), type: 'bar', data: (d?.fleets ?? []).map((f) => f.ritase), barMaxWidth: 36 },
       ],
     }),
     [d],
@@ -254,12 +264,12 @@ export function OverviewView() {
       })
       return {
         tooltip: { trigger: 'axis', valueFormatter: (v: number) => `${fmtNumber(v, 1)}%` },
-        legend: { data: ['Operasi', 'Delay', 'Standby', 'Breakdown'] },
+        legend: { data: [tr('Operasi'), 'Delay', 'Standby', 'Breakdown'] },
         grid: { left: 8, right: 16, top: 40, bottom: 8, containLabel: true },
         xAxis: { type: 'value', max: 100, axisLabel: { formatter: '{value}%' } },
         yAxis: { type: 'category', data: rows.map((r) => CLASS_LABEL[r.cls] ?? r.cls) },
         series: [
-          s('Operasi', 'operating', c['st-operating']),
+          s(tr('Operasi'), 'operating', c['st-operating']),
           s('Delay', 'delay', c['st-delay']),
           s('Standby', 'standby', c['st-standby']),
           s('Breakdown', 'breakdown', c['st-breakdown']),
@@ -272,11 +282,11 @@ export function OverviewView() {
   return (
     <PageBody>
       <PageHeader
-        title="Ringkasan"
+        title={tr('Ringkasan')}
         description={
           d
-            ? `Produksi, ketersediaan alat, dan BBM. ${d.period.label}.`
-            : 'Produksi, ketersediaan alat, dan BBM dibanding target.'
+            ? tr('Produksi, ketersediaan alat, dan BBM. {0}.', d.period.label)
+            : tr('Produksi, ketersediaan alat, dan BBM dibanding target.')
         }
         actions={
           <PeriodFilter value={period} onChange={setPeriod} options={['shift', 'today', '7d', 'mtd']} />
@@ -285,7 +295,10 @@ export function OverviewView() {
       {q.isPending ? (
         <LoadingRows rows={8} />
       ) : q.isError || !d ? (
-        <ErrorState message={q.error?.message ?? 'Ringkasan gagal dimuat'} onRetry={() => void q.refetch()} />
+        <ErrorState
+          message={q.error?.message ?? tr('Ringkasan gagal dimuat')}
+          onRetry={() => void q.refetch()}
+        />
       ) : (
         <>
           <div className="grid grid-cols-2 gap-4">
@@ -303,19 +316,19 @@ export function OverviewView() {
             <Kpi
               label="Stripping ratio"
               value={fmtNumber(d.stripRatio, 2)}
-              sub={`Rencana ${fmtNumber(d.stripRatioPlan, 2)} BCM/ton`}
+              sub={tr('Rencana {0} BCM/ton', fmtNumber(d.stripRatioPlan, 2))}
               good={null}
             />
             <Kpi
               label="Fuel ratio OB"
               value={fmtNumber(d.fuelRatio.OB, 2)}
-              sub={`L/BCM, target ${fmtNumber(d.fuelRatioTarget.OB, 2)}`}
+              sub={tr('L/BCM, target {0}', fmtNumber(d.fuelRatioTarget.OB, 2))}
               good={d.fuelRatio.OB != null ? d.fuelRatio.OB <= (d.fuelRatioTarget.OB ?? 1) * 1.05 : null}
             />
             <Kpi
-              label="Fuel ratio batubara"
+              label={tr('Fuel ratio batubara')}
               value={fmtNumber(d.fuelRatio.COAL, 2)}
-              sub={`L/ton, target ${fmtNumber(d.fuelRatioTarget.COAL, 2)}`}
+              sub={tr('L/ton, target {0}', fmtNumber(d.fuelRatioTarget.COAL, 2))}
               good={
                 d.fuelRatio.COAL != null ? d.fuelRatio.COAL <= (d.fuelRatioTarget.COAL ?? 1) * 1.05 : null
               }
@@ -335,18 +348,18 @@ export function OverviewView() {
           <div className="grid gap-4 xl:grid-cols-[2fr_1fr]">
             <section className="rounded-control border border-line bg-surface-1 p-4">
               <Chart
-                title={series.daily ? 'Produksi per hari' : 'Produksi per jam'}
+                title={series.daily ? tr('Produksi per hari') : tr('Produksi per jam')}
                 build={buildProduction}
                 table={{
-                  columns: [series.daily ? 'Tanggal' : 'Jam', 'OB (BCM)', 'Batubara (ton)'],
+                  columns: [series.daily ? tr('Tanggal') : tr('Jam'), 'OB (BCM)', tr('Batubara (ton)')],
                   rows: series.labels.map((l, i) => [l, fmtNumber(series.ob[i]), fmtNumber(series.coal[i])]),
                 }}
               />
             </section>
             <section className="flex flex-col gap-3 rounded-control border border-line bg-surface-1 p-4">
-              <h2 className="text-section font-semibold text-ink">5 kendala teratas</h2>
+              <h2 className="text-section font-semibold text-ink">{tr('5 kendala teratas')}</h2>
               {d.constraints.length === 0 ? (
-                <p className="text-dense text-ink-2">Belum ada kendala berarti di periode ini.</p>
+                <p className="text-dense text-ink-2">{tr('Belum ada kendala berarti di periode ini.')}</p>
               ) : (
                 <ol className="flex flex-col gap-2">
                   {d.constraints.map((k, i) => (
@@ -365,17 +378,25 @@ export function OverviewView() {
                 </ol>
               )}
               <p className="mt-auto text-label text-ink-3">
-                Target OB periode ini {fmtNumber(obTarget)} BCM.
+                {tr('Target OB periode ini {0} BCM.', fmtNumber(obTarget))}
               </p>
             </section>
           </div>
           <div className="grid gap-4 xl:grid-cols-2">
             <section className="rounded-control border border-line bg-surface-1 p-4">
               <Chart
-                title="Cycle time per fleet"
+                title={tr('Cycle time per fleet')}
                 build={buildFleetCt}
                 table={{
-                  columns: ['Fleet', 'Antri muat', 'Muat', 'Angkut', 'Antri buang', 'Buang', 'Kembali'],
+                  columns: [
+                    'Fleet',
+                    tr('Antri muat'),
+                    tr('Muat'),
+                    tr('Angkut'),
+                    tr('Antri buang'),
+                    tr('Buang'),
+                    tr('Kembali'),
+                  ],
                   rows: d.fleets.map((f) => [
                     f.loaderUnitId ?? f.fleetId,
                     ...[f.queueLoadS, f.loadS, f.haulS, f.queueDumpS, f.dumpS, f.returnS].map((s) =>
@@ -387,10 +408,10 @@ export function OverviewView() {
             </section>
             <section className="rounded-control border border-line bg-surface-1 p-4">
               <Chart
-                title="Ritase per fleet"
+                title={tr('Ritase per fleet')}
                 build={buildRitase}
                 table={{
-                  columns: ['Fleet', 'Ritase'],
+                  columns: ['Fleet', tr('Ritase')],
                   rows: d.fleets.map((f) => [f.loaderUnitId ?? f.fleetId, fmtNumber(f.ritase)]),
                 }}
               />
@@ -398,11 +419,11 @@ export function OverviewView() {
           </div>
           <section className="rounded-control border border-line bg-surface-1 p-4">
             <Chart
-              title="Distribusi waktu unit per kelas alat"
+              title={tr('Distribusi waktu unit per kelas alat')}
               build={buildTime}
               height={300}
               table={{
-                columns: ['Kelas', 'PA', 'MA', 'UA', 'EU'],
+                columns: [tr('Kelas'), 'PA', 'MA', 'UA', 'EU'],
                 rows: d.timeByClass.map((r) => [
                   CLASS_LABEL[r.cls] ?? r.cls,
                   fmtPct(r.model.PA, 1),

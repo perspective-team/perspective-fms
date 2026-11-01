@@ -13,33 +13,46 @@ import { EmptyState, ErrorState, LoadingRows } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { ApiError, api } from '@/lib/api'
+import { localized, tr } from '@/lib/i18n'
 import { useLive } from '@/lib/live/store'
 import { cn } from '@/lib/utils'
 
-export const ALERT_TYPE_LABEL: Record<AlertType, string> = {
-  breakdown: 'Breakdown',
-  overspeed: 'Overspeed',
-  fuel_anomaly: 'Anomali BBM',
-  geofence_violation: 'Area terlarang',
-  idle: 'Idle',
-  offline: 'Sinyal hilang',
-  dispatch_suggestion: 'Saran dispatch',
-  system: 'Sistem',
-}
+export const ALERT_TYPE_LABEL: Record<AlertType, string> = localized(
+  localized(
+    localized({
+      breakdown: 'Breakdown',
+      overspeed: 'Overspeed',
+      fuel_anomaly: 'Anomali BBM',
+      geofence_violation: 'Area terlarang',
+      idle: 'Idle',
+      offline: 'Sinyal hilang',
+      dispatch_suggestion: 'Saran dispatch',
+      system: 'Sistem',
+    }),
+  ),
+)
 
-const STATUS_LABEL: Record<AlertLite['status'], string> = {
-  open: 'Baru',
-  acknowledged: 'Diterima',
-  in_progress: 'Ditangani',
-  resolved: 'Selesai',
-  dismissed: 'Diabaikan',
-}
+const STATUS_LABEL: Record<AlertLite['status'], string> = localized(
+  localized(
+    localized({
+      open: 'Baru',
+      acknowledged: 'Diterima',
+      in_progress: 'Ditangani',
+      resolved: 'Selesai',
+      dismissed: 'Diabaikan',
+    }),
+  ),
+)
 
-const SEV = {
-  critical: { label: 'Kritis', dot: 'bg-st-breakdown' },
-  warning: { label: 'Peringatan', dot: 'bg-sev-serious' },
-  info: { label: 'Info', dot: 'bg-st-standby' },
-} as const
+const SEV = localized(
+  localized(
+    localized({
+      critical: { label: 'Kritis', dot: 'bg-st-breakdown' },
+      warning: { label: 'Peringatan', dot: 'bg-sev-serious' },
+      info: { label: 'Info', dot: 'bg-st-standby' },
+    } as const),
+  ),
+)
 
 type Detail = AlertLite & {
   refTable: string | null
@@ -52,22 +65,32 @@ type Detail = AlertLite & {
   activity: { id: number; ts: string; actor: string | null; action: string; note: string | null }[]
 }
 
-const FILTERS = [
-  { key: 'open', label: 'Terbuka', status: 'open,acknowledged,in_progress' },
-  { key: 'done', label: 'Selesai', status: 'resolved,dismissed' },
-  { key: 'all', label: 'Semua', status: '' },
-] as const
+const FILTERS = localized(
+  localized(
+    localized([
+      { key: 'open', label: 'Terbuka', status: 'open,acknowledged,in_progress' },
+      { key: 'done', label: 'Selesai', status: 'resolved,dismissed' },
+      { key: 'all', label: 'Semua', status: '' },
+    ] as const),
+  ),
+)
 
-const ACTION_TEXT: Record<string, string> = {
-  created: 'Dibuat',
-  acknowledged: 'Diterima',
-  assigned: 'Ditugaskan',
-  note: 'Catatan',
-  resolved: 'Diselesaikan',
-  dismissed: 'Diabaikan',
-}
+const ACTION_TEXT: Record<string, string> = localized(
+  localized(
+    localized({
+      created: 'Dibuat',
+      acknowledged: 'Diterima',
+      assigned: 'Ditugaskan',
+      note: 'Catatan',
+      resolved: 'Diselesaikan',
+      dismissed: 'Diabaikan',
+    }),
+  ),
+)
 
-const ASSIGNEES = ['LV-02 Mekanik', 'Tim Safety', 'Pengawas LV-01', 'Fuelman']
+const ASSIGNEES = localized(
+  localized(localized(['LV-02 Mekanik', 'Tim Safety', 'Pengawas LV-01', 'Fuelman'])),
+)
 
 export function AlertsView() {
   const router = useRouter()
@@ -104,11 +127,13 @@ export function AlertsView() {
     <PageBody>
       <PageHeader
         title="Alert Center"
-        description="Kejadian yang perlu ditindaklanjuti. Klik baris untuk detail, terima, tugaskan, atau selesaikan."
+        description={tr(
+          'Kejadian yang perlu ditindaklanjuti. Klik baris untuk detail, terima, tugaskan, atau selesaikan.',
+        )}
         actions={
           list.data ? (
             <span className="tabular rounded-control border border-line px-3 py-1.5 text-dense text-ink-2">
-              {fmtNumber(list.data.open)} terbuka
+              {tr('{0} terbuka', fmtNumber(list.data.open))}
             </span>
           ) : null
         }
@@ -135,13 +160,13 @@ export function AlertsView() {
           ))}
         </fieldset>
         <label className="flex items-center gap-2 text-dense text-ink-2">
-          Tipe
+          {tr('Tipe')}
           <select
             value={type}
             onChange={(e) => setType(e.target.value as AlertType | 'all')}
             className="h-8 rounded-control border border-line bg-surface-2 px-2 text-dense text-ink"
           >
-            <option value="all">Semua tipe</option>
+            <option value="all">{tr('Semua tipe')}</option>
             {(Object.keys(ALERT_TYPE_LABEL) as AlertType[]).map((t) => (
               <option key={t} value={t}>
                 {ALERT_TYPE_LABEL[t]}
@@ -150,16 +175,16 @@ export function AlertsView() {
           </select>
         </label>
         <label className="flex items-center gap-2 text-dense text-ink-2">
-          Periode
+          {tr('Periode')}
           <select
             value={hours}
             onChange={(e) => setHours(Number(e.target.value))}
             className="h-8 rounded-control border border-line bg-surface-2 px-2 text-dense text-ink"
           >
-            <option value={12}>12 jam</option>
-            <option value={24}>24 jam</option>
-            <option value={168}>7 hari</option>
-            <option value={720}>30 hari</option>
+            <option value={12}>{tr('12 jam')}</option>
+            <option value={24}>{tr('24 jam')}</option>
+            <option value={168}>{tr('7 hari')}</option>
+            <option value={720}>{tr('30 hari')}</option>
           </select>
         </label>
       </div>
@@ -171,19 +196,21 @@ export function AlertsView() {
       ) : list.data.items.length === 0 ? (
         <EmptyState
           icon={Bell}
-          title={filter === 'open' ? 'Tidak ada alert terbuka' : 'Belum ada alert di periode ini'}
-          description="Breakdown dari tablet, overspeed, anomali BBM, dan pelanggaran zona akan muncul di sini begitu terjadi."
+          title={filter === 'open' ? tr('Tidak ada alert terbuka') : tr('Belum ada alert di periode ini')}
+          description={tr(
+            'Breakdown dari tablet, overspeed, anomali BBM, dan pelanggaran zona akan muncul di sini begitu terjadi.',
+          )}
         />
       ) : (
         <div className="overflow-hidden rounded-control border border-line">
           <table className="w-full text-dense">
             <thead className="sticky top-0 bg-surface-1 text-left text-label text-ink-2">
               <tr className="border-b border-line">
-                <th className="px-3 py-2 font-medium">Waktu</th>
-                <th className="px-3 py-2 font-medium">Tingkat</th>
-                <th className="px-3 py-2 font-medium">Tipe</th>
-                <th className="px-3 py-2 font-medium">Kejadian</th>
-                <th className="px-3 py-2 font-medium">Lokasi</th>
+                <th className="px-3 py-2 font-medium">{tr('Waktu')}</th>
+                <th className="px-3 py-2 font-medium">{tr('Tingkat')}</th>
+                <th className="px-3 py-2 font-medium">{tr('Tipe')}</th>
+                <th className="px-3 py-2 font-medium">{tr('Kejadian')}</th>
+                <th className="px-3 py-2 font-medium">{tr('Lokasi')}</th>
                 <th className="px-3 py-2 font-medium">Status</th>
               </tr>
             </thead>
@@ -241,10 +268,14 @@ function AlertDrawer({ id, onClose }: { id: number | null; onClose: () => void }
       void qc.invalidateQueries({ queryKey: ['alerts'] })
       if (v.action === 'note') setNote('')
       toast.success(
-        v.action === 'resolve' ? 'Alert diselesaikan' : v.action === 'ack' ? 'Alert diterima' : 'Tersimpan',
+        v.action === 'resolve'
+          ? tr('Alert diselesaikan')
+          : v.action === 'ack'
+            ? tr('Alert diterima')
+            : tr('Tersimpan'),
       )
     },
-    onError: (e) => toast.error(e instanceof ApiError ? e.message : 'Aksi gagal, coba lagi'),
+    onError: (e) => toast.error(e instanceof ApiError ? e.message : tr('Aksi gagal, coba lagi')),
   })
   const d = detail.data
   const done = d && (d.status === 'resolved' || d.status === 'dismissed')
@@ -261,8 +292,8 @@ function AlertDrawer({ id, onClose }: { id: number | null; onClose: () => void }
         {!d ? (
           <div className="p-6">
             <SheetHeader className="sr-only">
-              <SheetTitle>Detail alert</SheetTitle>
-              <SheetDescription>Memuat</SheetDescription>
+              <SheetTitle>{tr('Detail alert')}</SheetTitle>
+              <SheetDescription>{tr('Memuat')}</SheetDescription>
             </SheetHeader>
             {detail.isError ? <ErrorState message={detail.error.message} /> : <LoadingRows rows={6} />}
           </div>
@@ -289,11 +320,11 @@ function AlertDrawer({ id, onClose }: { id: number | null; onClose: () => void }
                   <dd className="font-semibold text-ink">{d.unitId ?? '-'}</dd>
                 </div>
                 <div>
-                  <dt className="text-label text-ink-2">Waktu</dt>
+                  <dt className="text-label text-ink-2">{tr('Waktu')}</dt>
                   <dd className="tabular text-ink">{fmtDateTime(d.createdAt)}</dd>
                 </div>
                 <div className="col-span-2">
-                  <dt className="text-label text-ink-2">Lokasi</dt>
+                  <dt className="text-label text-ink-2">{tr('Lokasi')}</dt>
                   <dd className="flex items-center gap-1.5 text-ink">
                     <MapPin className="size-4 text-ink-3" aria-hidden />
                     {d.locationLabel ?? '-'}
@@ -303,19 +334,19 @@ function AlertDrawer({ id, onClose }: { id: number | null; onClose: () => void }
                         href="/live"
                         onClick={() => useLive.getState().select(d.unitId)}
                       >
-                        Lihat di peta
+                        {tr('Lihat di peta')}
                       </Link>
                     ) : null}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-label text-ink-2">Waktu respon</dt>
+                  <dt className="text-label text-ink-2">{tr('Waktu respon')}</dt>
                   <dd className="tabular text-ink">
-                    {responseS != null ? fmtDuration(responseS) : 'Belum diterima'}
+                    {responseS != null ? fmtDuration(responseS) : tr('Belum diterima')}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-label text-ink-2">Sampai selesai</dt>
+                  <dt className="text-label text-ink-2">{tr('Sampai selesai')}</dt>
                   <dd className="tabular text-ink">{resolveS != null ? fmtDuration(resolveS) : '-'}</dd>
                 </div>
                 <PayloadRows type={d.type} payload={d.payload} />
@@ -330,7 +361,7 @@ function AlertDrawer({ id, onClose }: { id: number | null; onClose: () => void }
                         onClick={() => act.mutate({ action: 'ack' })}
                         disabled={act.isPending}
                       >
-                        <CheckCheck /> Terima
+                        <CheckCheck /> {tr('Terima')}
                       </Button>
                     ) : null}
                     <Button
@@ -339,12 +370,12 @@ function AlertDrawer({ id, onClose }: { id: number | null; onClose: () => void }
                       onClick={() => act.mutate({ action: 'resolve' })}
                       disabled={act.isPending}
                     >
-                      Selesaikan
+                      {tr('Selesaikan')}
                     </Button>
                   </div>
                   <div className="flex gap-2">
                     <select
-                      aria-label="Tugaskan ke"
+                      aria-label={tr('Tugaskan ke')}
                       value={assignee}
                       onChange={(e) => setAssignee(e.target.value)}
                       className="h-8 flex-1 rounded-control border border-line bg-surface-2 px-2 text-dense text-ink"
@@ -359,7 +390,7 @@ function AlertDrawer({ id, onClose }: { id: number | null; onClose: () => void }
                       onClick={() => act.mutate({ action: 'assign', body: { assignee } })}
                       disabled={act.isPending}
                     >
-                      <UserPlus /> Tugaskan
+                      <UserPlus /> {tr('Tugaskan')}
                     </Button>
                   </div>
                 </div>
@@ -375,12 +406,12 @@ function AlertDrawer({ id, onClose }: { id: number | null; onClose: () => void }
                 <input
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
-                  placeholder="Tambah catatan penanganan"
-                  aria-label="Catatan"
+                  placeholder={tr('Tambah catatan penanganan')}
+                  aria-label={tr('Catatan')}
                   className="h-8 flex-1 rounded-control border border-line bg-surface-2 px-2.5 text-dense text-ink placeholder:text-ink-3"
                 />
                 <Button type="submit" size="sm" variant="secondary" disabled={!note.trim() || act.isPending}>
-                  <MessageSquarePlus /> Catat
+                  <MessageSquarePlus /> {tr('Catat')}
                 </Button>
               </form>
 
@@ -395,7 +426,7 @@ function AlertDrawer({ id, onClose }: { id: number | null; onClose: () => void }
                       />
                       <p className="text-dense text-ink">
                         {ACTION_TEXT[x.action] ?? x.action}
-                        <span className="text-ink-3"> oleh {x.actor ?? 'sistem'}</span>
+                        <span className="text-ink-3"> {tr('oleh {0}', x.actor ?? 'sistem')}</span>
                       </p>
                       {x.note ? <p className="text-dense text-ink-2">{x.note}</p> : null}
                       <time className="tabular text-label text-ink-3">{fmtTime(x.ts)}</time>
@@ -417,12 +448,14 @@ function PayloadRows({ type, payload }: { type: AlertType; payload: Record<strin
     return (
       <>
         <div>
-          <dt className="text-label text-ink-2">Speed tertinggi</dt>
-          <dd className="tabular font-semibold text-sev-serious">{fmtNumber(n('maxSpeedKmh'))} km/jam</dd>
+          <dt className="text-label text-ink-2">{tr('Speed tertinggi')}</dt>
+          <dd className="tabular font-semibold text-sev-serious">
+            {tr('{0} km/jam', fmtNumber(n('maxSpeedKmh')))}
+          </dd>
         </div>
         <div>
-          <dt className="text-label text-ink-2">Batas</dt>
-          <dd className="tabular text-ink">{fmtNumber(n('limitKmh'))} km/jam</dd>
+          <dt className="text-label text-ink-2">{tr('Batas')}</dt>
+          <dd className="tabular text-ink">{tr('{0} km/jam', fmtNumber(n('limitKmh')))}</dd>
         </div>
       </>
     )
@@ -431,15 +464,15 @@ function PayloadRows({ type, payload }: { type: AlertType; payload: Record<strin
     return (
       <>
         <div>
-          <dt className="text-label text-ink-2">Isi ulang</dt>
+          <dt className="text-label text-ink-2">{tr('Isi ulang')}</dt>
           <dd className="tabular text-ink">{fmtNumber(n('liters'))} L</dd>
         </div>
         <div>
-          <dt className="text-label text-ink-2">Terbakar (flow meter)</dt>
+          <dt className="text-label text-ink-2">{tr('Terbakar (flow meter)')}</dt>
           <dd className="tabular text-ink">{fmtNumber(n('consumed'))} L</dd>
         </div>
         <div>
-          <dt className="text-label text-ink-2">Selisih</dt>
+          <dt className="text-label text-ink-2">{tr('Selisih')}</dt>
           <dd className="tabular font-semibold text-st-breakdown">{fmtNumber(n('deviationPct'), 1)}%</dd>
         </div>
       </>

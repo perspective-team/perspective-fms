@@ -4,6 +4,7 @@ import type { EChartsCoreOption, EChartsType } from 'echarts/core'
 import { Table2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { chartTheme } from '@/lib/charts/theme'
+import { tr } from '@/lib/i18n'
 import { readThemeColors, type ThemeColors } from '@/lib/theme-colors'
 import { cn } from '@/lib/utils'
 
@@ -95,7 +96,7 @@ export function Chart({
             onClick={() => setShowTable(!showTable)}
             className="flex h-7 items-center gap-1.5 rounded-control px-2 text-label text-ink-2 hover:bg-surface-2 hover:text-ink"
           >
-            <Table2 className="size-3.5" aria-hidden /> {showTable ? 'Lihat grafik' : 'Lihat tabel'}
+            <Table2 className="size-3.5" aria-hidden /> {showTable ? tr('Lihat grafik') : tr('Lihat tabel')}
           </button>
         ) : null}
       </figcaption>

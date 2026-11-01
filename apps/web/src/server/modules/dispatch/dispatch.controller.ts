@@ -1,4 +1,5 @@
 import 'server-only'
+import { tr } from '@/lib/i18n'
 import { requireAccess } from '../../auth/guard'
 import { ok, parseJson } from '../../http'
 import {
@@ -35,7 +36,7 @@ export async function decideSuggestionController(rawId: string, decision: string
   if (decision === 'approve') return ok(await service.approveSuggestion(id, user.userId))
   if (decision === 'reject') return ok(await service.rejectSuggestion(id, user.userId))
   const { Errors } = await import('../../http')
-  throw Errors.notFound('Aksi saran')
+  throw Errors.notFound(tr('Aksi saran'))
 }
 
 export async function fleetActiveController(req: Request, rawId: string, action: string) {

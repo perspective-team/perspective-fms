@@ -1,4 +1,5 @@
 import 'server-only'
+import { localized, tr } from '@/lib/i18n'
 import { db } from '../../db'
 import { Errors } from '../../http'
 import { publishOps, publishUi } from '../../ops'
@@ -6,8 +7,13 @@ import { siteNow } from '../units/units.controller'
 import * as repo from './geofences.repository'
 import { type CreateGeofenceInput, ID_PREFIX, type UpdateGeofenceInput } from './geofences.schema'
 
-const INVALID =
-  'Bentuk geofence tidak valid (garisnya saling silang). Geser titik sampai tidak ada yang menyilang.'
+const INVALID = localized(
+  localized(
+    localized(
+      'Bentuk geofence tidak valid (garisnya saling silang). Geser titik sampai tidak ada yang menyilang.',
+    ),
+  ),
+)
 
 /** Beri tahu worker (muat ulang tanpa restart) dan semua layar (ambil ulang geofence). */
 async function announce(id: string, actor: string) {
@@ -17,7 +23,9 @@ async function announce(id: string, actor: string) {
 
 function checkFields(g: { type?: string; loaderUnitId?: string | null }) {
   if (g.type && g.type !== 'loading' && g.loaderUnitId)
-    throw Errors.badRequest('Excavator terkait hanya untuk area muat. Kosongkan excavator atau ganti tipe.')
+    throw Errors.badRequest(
+      tr('Excavator terkait hanya untuk area muat. Kosongkan excavator atau ganti tipe.'),
+    )
 }
 
 export async function create(input: CreateGeofenceInput, actor: string) {
@@ -58,11 +66,11 @@ export async function remove(id: string, actor: string) {
     if (!cur) throw Errors.notFound('Geofence')
     if (cur.props.source !== 'editor')
       throw Errors.conflict(
-        'Geofence bawaan peta site tidak bisa dihapus. Nonaktifkan saja kalau tidak dipakai.',
+        tr('Geofence bawaan peta site tidak bisa dihapus. Nonaktifkan saja kalau tidak dipakai.'),
       )
     if (await repo.isReferenced(tx, id))
       throw Errors.conflict(
-        'Geofence ini sudah punya riwayat ritase atau keluar-masuk unit. Nonaktifkan saja.',
+        tr('Geofence ini sudah punya riwayat ritase atau keluar-masuk unit. Nonaktifkan saja.'),
       )
     await repo.remove(tx, id)
     await repo.audit(tx, actor, 'geofence_delete', id, {})

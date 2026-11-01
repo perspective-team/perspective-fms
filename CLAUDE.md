@@ -51,7 +51,7 @@ packages/db     client postgres, helper SQL, seed (master, peta, histori)
 - Satu modul per domain di `apps/web/src/server/modules/<domain>/` (`*.controller.ts`, `*.service.ts`, `*.repository.ts`, `*.schema.ts`).
 - SQL pakai tagged template `postgres`, selalu parameterized. Agregasi berat dikerjakan di SQL, rumus bisnis di `packages/domain`.
 - Perubahan skema = file migration baru (`make migrate-new name=...`). **Jangan edit migration yang sudah ada.**
-- Respon API: `{ data }` atau `{ error: { code, message } }` dengan HTTP status yang benar. Pesan error Bahasa Indonesia, jelas, ada saran tindakan.
+- Respon API: `{ data }` atau `{ error: { code, message } }` dengan HTTP status yang benar. Pesan error ditulis Bahasa Indonesia lewat `tr()`, jelas, ada saran tindakan, dan terjemahannya masuk kamus `lib/i18n/en.ts`.
 - Waktu disimpan UTC (`timestamptz`), ditampilkan WITA. Pakai helper shift/waktu di `packages/domain`.
 
 ## Aturan data & realtime
@@ -68,7 +68,8 @@ packages/db     client postgres, helper SQL, seed (master, peta, histori)
 - Ikuti `docs/06-design-system.md`. Warna hanya lewat token (CSS variables + Tailwind `@theme`). **Tidak ada hex di komponen.**
 - Control room default tema gelap, laporan/cetak terang, tablet siang terang & malam gelap.
 - Status unit selalu ikon/label + warna, tidak pernah warna saja.
-- Angka pakai helper format id-ID (`12.500 BCM`, `0,78 L/BCM`, `KM 5,0`), angka live pakai `tabular-nums`.
+- Angka pakai helper format `packages/domain` (`12.500 BCM`, `0,78 L/BCM`, `KM 5,0`, ikut bahasa aktif), angka live pakai `tabular-nums`.
+- Dua bahasa ID/EN tanpa library: teks tampil lewat `tr('teks Indonesia')`, konstanta modul lewat `localized(...)`, terjemahan di `apps/web/src/lib/i18n/en.ts`. Aturan lengkap: `docs/06-design-system.md` bagian 9.
 - Copy Bahasa Indonesia, sentence case, istilah lapangan tetap (Breakdown, Standby, Dispatch, Ritase). **Jangan pakai em dash (U+2014) atau en dash (U+2013)** di UI, komentar yang tampil, atau dokumen. Jangan gabung meta pakai titik tengah. Jangan tempel panah di teks tombol.
 - Setiap tampilan data punya state memuat, kosong, dan error.
 - Peta: update source maksimal 30x/detik dengan interpolasi di klien, jangan re-render seluruh halaman tiap tick (Zustand selector/ref).

@@ -10,6 +10,7 @@ import { PeriodFilter, type PeriodPreset } from '@/components/shell/period-filte
 import { EmptyState, ErrorState, LoadingRows } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
+import { localized, tr } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
 type Sheet = {
@@ -19,14 +20,18 @@ type Sheet = {
 }
 type Report = { title: string; periodLabel: string; sheets: Sheet[] }
 
-const TYPES = [
-  { key: 'production', label: 'Produksi harian' },
-  { key: 'ritase', label: 'Ritase per unit' },
-  { key: 'fuel', label: 'BBM & fuel ratio' },
-  { key: 'overspeed', label: 'Overspeed' },
-  { key: 'availability', label: 'Breakdown & ketersediaan' },
-  { key: 'timemodel', label: 'Jam kerja unit' },
-] as const
+const TYPES = localized(
+  localized(
+    localized([
+      { key: 'production', label: 'Produksi harian' },
+      { key: 'ritase', label: 'Ritase per unit' },
+      { key: 'fuel', label: 'BBM & fuel ratio' },
+      { key: 'overspeed', label: 'Overspeed' },
+      { key: 'availability', label: 'Breakdown & ketersediaan' },
+      { key: 'timemodel', label: 'Jam kerja unit' },
+    ] as const),
+  ),
+)
 
 function cell(v: unknown, fmt?: string): string {
   if (v == null || v === '') return '-'
@@ -53,12 +58,14 @@ export function ReportsView({ siteName }: { siteName: string }) {
     <PageBody className="print:max-w-none print:p-0">
       <div className="print:hidden">
         <PageHeader
-          title="Laporan"
-          description="Pilih jenis laporan dan periode. Angka sama dengan halaman Ringkasan untuk periode yang sama."
+          title={tr('Laporan')}
+          description={tr(
+            'Pilih jenis laporan dan periode. Angka sama dengan halaman Ringkasan untuk periode yang sama.',
+          )}
           actions={
             <>
               <Button variant="secondary" onClick={() => window.print()} disabled={!q.data}>
-                <Printer /> Cetak / Simpan PDF
+                <Printer /> {tr('Cetak / Simpan PDF')}
               </Button>
               <Button asChild>
                 <a href={`/api/reports/${type}?period=${period}&format=xlsx`} download>
@@ -71,7 +78,7 @@ export function ReportsView({ siteName }: { siteName: string }) {
       </div>
       <div className="flex flex-wrap items-center gap-3 print:hidden">
         <fieldset className="flex flex-wrap gap-1">
-          <legend className="sr-only">Jenis laporan</legend>
+          <legend className="sr-only">{tr('Jenis laporan')}</legend>
           {TYPES.map((t) => (
             <button
               key={t.key}
@@ -109,7 +116,7 @@ export function ReportsView({ siteName }: { siteName: string }) {
             </div>
             <div className="flex flex-col items-end">
               <h2 className="text-title font-semibold text-ink">{q.data.title}</h2>
-              <span className="text-dense text-ink-2">Periode {q.data.periodLabel}</span>
+              <span className="text-dense text-ink-2">{tr('Periode {0}', q.data.periodLabel)}</span>
             </div>
           </header>
           {q.data.sheets.map((s) => (
@@ -117,8 +124,8 @@ export function ReportsView({ siteName }: { siteName: string }) {
               <h3 className="mb-2 text-section font-semibold text-ink">{s.name}</h3>
               {s.rows.length === 0 ? (
                 <EmptyState
-                  title="Tidak ada data"
-                  description="Belum ada data untuk bagian ini di periode terpilih."
+                  title={tr('Tidak ada data')}
+                  description={tr('Belum ada data untuk bagian ini di periode terpilih.')}
                 />
               ) : (
                 <div className="overflow-auto rounded-control border border-line print:overflow-visible">

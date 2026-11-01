@@ -3,6 +3,7 @@ import { shiftAt } from '@fms/domain'
 import { KEYS, type UnitLive, type UnitStatus } from '@fms/shared'
 import { masterFiles } from '@fms/shared/master'
 import bcrypt from 'bcryptjs'
+import { tr } from '@/lib/i18n'
 import { type TabletSession, tabletSession } from '../../auth/session'
 import { AppError, Errors } from '../../http'
 import { publishOps, sendSim } from '../../ops'
@@ -39,7 +40,7 @@ export async function requireTablet(): Promise<TabletSession> {
     throw new AppError(
       401,
       'TABLET_LOGIN_REQUIRED',
-      'Operator belum masuk di tablet ini. Pilih nama dan masukkan PIN.',
+      tr('Operator belum masuk di tablet ini. Pilih nama dan masukkan PIN.'),
     )
   }
   return { unitId: s.unitId, operatorId: s.operatorId, sessionId: s.sessionId }
@@ -50,7 +51,7 @@ export async function units() {
 }
 
 export async function rosterFor(unitId: string) {
-  if (!(await unitHasTablet(unitId))) throw Errors.notFound(`Tablet unit ${unitId}`)
+  if (!(await unitHasTablet(unitId))) throw Errors.notFound(tr('Tablet unit {0}', unitId))
   const now = await siteNow()
   const shift = shiftAt(now)
   const crew = shift.code === 'DS' ? 'A' : 'B'
@@ -58,11 +59,11 @@ export async function rosterFor(unitId: string) {
 }
 
 export async function login(unitId: string, operatorId: string, pin: string) {
-  if (!(await unitHasTablet(unitId))) throw Errors.notFound(`Tablet unit ${unitId}`)
+  if (!(await unitHasTablet(unitId))) throw Errors.notFound(tr('Tablet unit {0}', unitId))
   const op = await operatorForLogin(operatorId)
   const valid = op?.pinHash ? await bcrypt.compare(pin, op.pinHash) : false
   if (!op?.isActive || !valid) {
-    throw new AppError(401, 'INVALID_PIN', 'PIN salah. Coba lagi, atau hubungi pengawas kalau lupa PIN.')
+    throw new AppError(401, 'INVALID_PIN', tr('PIN salah. Coba lagi, atau hubungi pengawas kalau lupa PIN.'))
   }
   const at = await siteNow()
   const shift = shiftAt(at)
@@ -125,16 +126,16 @@ export async function p2h(t: TabletSession, items: Record<string, boolean>, note
 export async function setStatus(t: TabletSession, status: UnitStatus, reasonCode: string | null) {
   if (reasonCode) {
     const cat = await reasonCategory(reasonCode)
-    if (!cat) throw Errors.badRequest('Alasan tidak dikenal.')
+    if (!cat) throw Errors.badRequest(tr('Alasan tidak dikenal.'))
     if (cat !== status && !(status === 'maintenance' && cat === 'maintenance')) {
-      throw Errors.badRequest('Alasan tidak cocok dengan status yang dipilih.')
+      throw Errors.badRequest(tr('Alasan tidak cocok dengan status yang dipilih.'))
     }
   } else if (status === 'standby' || status === 'delay') {
-    throw Errors.badRequest('Pilih alasan standby atau delay dulu.')
+    throw Errors.badRequest(tr('Pilih alasan standby atau delay dulu.'))
   }
   if (await openBreakdownForUnit(t.unitId)) {
     throw Errors.conflict(
-      'Unit masih breakdown. Status kembali ke Operasi setelah control room menyelesaikan perbaikan.',
+      tr('Unit masih breakdown. Status kembali ke Operasi setelah control room menyelesaikan perbaikan.'),
     )
   }
   const at = await siteNow()
@@ -159,7 +160,7 @@ export async function sendMessage(t: TabletSession, body: string, quickCode: str
   const u = await live(t.unitId)
   const site = (await import('@fms/shared/config')).loadSiteConfig()
   if (!quickCode && u && u.spd > site.rules.chat.block_free_text_over_kmh) {
-    throw Errors.conflict('Ketik pesan saat unit berhenti. Saat jalan pakai tombol pesan cepat.')
+    throw Errors.conflict(tr('Ketik pesan saat unit berhenti. Saat jalan pakai tombol pesan cepat.'))
   }
   return chat.sendFromOperator(t.unitId, t.operatorId, { body, quickCode })
 }

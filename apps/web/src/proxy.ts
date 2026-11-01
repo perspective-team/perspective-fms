@@ -1,6 +1,7 @@
 import type { Role } from '@fms/shared'
 import { getIronSession, nextProxyCookies } from 'iron-session'
 import { type NextRequest, NextResponse } from 'next/server'
+import { localeFromCookieHeader, translate } from '@/lib/i18n'
 import { canAccess, homeFor, menuForPath } from '@/lib/nav'
 import { roleAccess } from '@/server/auth/access'
 import { type ControlSession, controlSessionOptions } from '@/server/auth/session'
@@ -26,7 +27,15 @@ export async function proxy(request: NextRequest) {
   if (!session.userId || !role) {
     if (pathname.startsWith('/api/')) {
       return NextResponse.json(
-        { error: { code: 'UNAUTHORIZED', message: 'Sesi berakhir. Silakan masuk lagi.' } },
+        {
+          error: {
+            code: 'UNAUTHORIZED',
+            message: translate(
+              localeFromCookieHeader(request.headers.get('cookie')),
+              'Sesi berakhir. Silakan masuk lagi.',
+            ),
+          },
+        },
         { status: 401 },
       )
     }

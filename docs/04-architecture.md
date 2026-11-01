@@ -139,7 +139,7 @@ Kunci singkat di `units` (st = status, act = aktivitas, ld = bermuatan, fl = fle
 
 ## 6. API (Next.js route handler)
 
-Format respon: sukses `{ data }`, gagal `{ error: { code, message } }` dengan HTTP status yang benar. Semua input divalidasi Zod. Pesan error berbahasa Indonesia dan jelas.
+Format respon: sukses `{ data }`, gagal `{ error: { code, message } }` dengan HTTP status yang benar. Semua input divalidasi Zod. Pesan error jelas dan mengikuti bahasa pengguna (cookie `fms_lang`, default Indonesia): `handle()` menjalankan handler di dalam bahasa request lewat `server/i18n.ts`, jadi `tr()`, format angka, dan Excel di server ikut. Teks yang disimpan ke database tetap Indonesia.
 
 Lapisan wajib (gaya Abel): **route handler -> controller -> service -> repository**.
 - `app/api/.../route.ts`: cuma parsing request + panggil controller.

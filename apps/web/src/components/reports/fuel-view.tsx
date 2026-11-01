@@ -9,6 +9,7 @@ import { PageBody, PageHeader } from '@/components/shell/page-header'
 import { PeriodFilter, type PeriodPreset } from '@/components/shell/period-filter'
 import { ErrorState, LoadingRows } from '@/components/states/states'
 import { api } from '@/lib/api'
+import { tr } from '@/lib/i18n'
 import type { ThemeColors } from '@/lib/theme-colors'
 import { cn } from '@/lib/utils'
 
@@ -71,9 +72,9 @@ export function FuelView() {
 
   const buildRate = useCallback(
     (c: ThemeColors) => ({
-      tooltip: { trigger: 'axis', valueFormatter: (v: number) => `${fmtNumber(v, 1)} L/jam` },
+      tooltip: { trigger: 'axis', valueFormatter: (v: number) => tr('{0} L/jam', fmtNumber(v, 1)) },
       xAxis: { type: 'category', data: (hourly.data ?? []).map((h) => fmtTime(h.hour)) },
-      yAxis: { type: 'value', name: 'L/jam' },
+      yAxis: { type: 'value', name: tr('L/jam') },
       series: [
         {
           name: 'Fuel rate',
@@ -84,7 +85,7 @@ export function FuelView() {
             ? {
                 symbol: 'none',
                 lineStyle: { color: c['ink-2'], type: 'dashed', width: 1.5 },
-                label: { formatter: 'Standar', color: c['ink-2'], position: 'insideEndTop' },
+                label: { formatter: tr('Standar'), color: c['ink-2'], position: 'insideEndTop' },
                 data: [{ yAxis: std }],
               }
             : undefined,
@@ -102,14 +103,19 @@ export function FuelView() {
   return (
     <PageBody>
       <PageHeader
-        title="BBM"
-        description="Data dari flow meter di jalur masuk & balik mesin, tanpa ngebolongin tangki. BBM terbakar = aliran masuk dikurangi aliran balik."
+        title={tr('BBM')}
+        description={tr(
+          'Data dari flow meter di jalur masuk & balik mesin, tanpa ngebolongin tangki. BBM terbakar = aliran masuk dikurangi aliran balik.',
+        )}
         actions={<PeriodFilter value={period} onChange={setPeriod} />}
       />
       {q.isPending ? (
         <LoadingRows rows={10} />
       ) : q.isError || !d ? (
-        <ErrorState message={q.error?.message ?? 'Data BBM gagal dimuat'} onRetry={() => void q.refetch()} />
+        <ErrorState
+          message={q.error?.message ?? tr('Data BBM gagal dimuat')}
+          onRetry={() => void q.refetch()}
+        />
       ) : (
         <>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
@@ -122,10 +128,14 @@ export function FuelView() {
                     {fmtNumber(f.ratio, 2)}
                   </p>
                   <p className={cn('text-label', bad ? 'text-sev-serious' : 'text-st-operating')}>
-                    {f.materialCode === 'COAL' ? 'L/ton' : 'L/BCM'}, target {fmtNumber(f.target, 2)}
+                    {tr(
+                      '{0}, target {1}',
+                      f.materialCode === 'COAL' ? 'L/ton' : 'L/BCM',
+                      fmtNumber(f.target, 2),
+                    )}
                   </p>
                   <p className="tabular text-label text-ink-3">
-                    {fmtNumber(f.liter)} L untuk {fmtNumber(f.volume)}
+                    {tr('{0} L untuk {1}', fmtNumber(f.liter), fmtNumber(f.volume))}
                   </p>
                 </section>
               )
@@ -149,10 +159,10 @@ export function FuelView() {
                 </label>
               </div>
               <Chart
-                title={`Fuel rate per jam ${selected ?? ''}`}
+                title={tr('Fuel rate per jam {0}', selected ?? '')}
                 build={buildRate}
                 table={{
-                  columns: ['Jam', 'Terbakar (L)', 'L/jam', 'BBM idle (L)'],
+                  columns: [tr('Jam'), tr('Terbakar (L)'), tr('L/jam'), tr('BBM idle (L)')],
                   rows: (hourly.data ?? []).map((h) => [
                     fmtTime(h.hour),
                     fmtNumber(h.usedL, 1),
@@ -164,7 +174,7 @@ export function FuelView() {
             </section>
             <section className="rounded-control border border-line bg-surface-1">
               <header className="border-b border-line px-4 py-3">
-                <h2 className="text-section font-semibold text-ink">Paling boros vs standar</h2>
+                <h2 className="text-section font-semibold text-ink">{tr('Paling boros vs standar')}</h2>
               </header>
               <ol className="divide-y divide-line-subtle">
                 {ranking.map((u, i) => (
@@ -178,7 +188,7 @@ export function FuelView() {
                       {u.unitId}
                     </button>
                     <span className="tabular flex-1 text-right text-ink-2">
-                      {fmtNumber(u.rateLph, 1)} L/jam
+                      {tr('{0} L/jam', fmtNumber(u.rateLph, 1))}
                     </span>
                     <span
                       className={cn(
@@ -197,25 +207,25 @@ export function FuelView() {
 
           <section className="rounded-control border border-line bg-surface-1">
             <header className="flex items-baseline justify-between border-b border-line px-4 py-3">
-              <h2 className="text-section font-semibold text-ink">Rekonsiliasi isi ulang</h2>
+              <h2 className="text-section font-semibold text-ink">{tr('Rekonsiliasi isi ulang')}</h2>
               <span className="text-label text-ink-2">
-                Merah: selisih isi vs terbakar lebih dari {d.threshold}%
+                {tr('Merah: selisih isi vs terbakar lebih dari {0}%', d.threshold)}
               </span>
             </header>
             {d.refuels.length === 0 ? (
               <p className="flex items-center gap-2 px-4 py-3 text-dense text-ink-2">
-                <Droplets className="size-4" aria-hidden /> Belum ada isi ulang di periode ini.
+                <Droplets className="size-4" aria-hidden /> {tr('Belum ada isi ulang di periode ini.')}
               </p>
             ) : (
               <div className="max-h-[360px] overflow-auto">
                 <table className="w-full text-dense">
                   <thead className="sticky top-0 bg-surface-1 text-label text-ink-2">
                     <tr className="border-b border-line">
-                      <th className="px-4 py-2 text-left font-medium">Waktu</th>
+                      <th className="px-4 py-2 text-left font-medium">{tr('Waktu')}</th>
                       <th className="px-4 py-2 text-left font-medium">Unit</th>
-                      <th className="px-4 py-2 text-right font-medium">Isi (L)</th>
-                      <th className="px-4 py-2 text-right font-medium">Terbakar flow meter (L)</th>
-                      <th className="px-4 py-2 text-right font-medium">Selisih</th>
+                      <th className="px-4 py-2 text-right font-medium">{tr('Isi (L)')}</th>
+                      <th className="px-4 py-2 text-right font-medium">{tr('Terbakar flow meter (L)')}</th>
+                      <th className="px-4 py-2 text-right font-medium">{tr('Selisih')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-line-subtle">
@@ -233,7 +243,7 @@ export function FuelView() {
                             r.flagged ? 'text-st-breakdown' : 'text-ink-2',
                           )}
                         >
-                          {fmtNumber(r.deviationPct, 1)}%{r.flagged ? ' Perlu dicek' : ''}
+                          {fmtNumber(r.deviationPct, 1)}%{r.flagged ? tr(' Perlu dicek') : ''}
                         </td>
                       </tr>
                     ))}
@@ -245,20 +255,20 @@ export function FuelView() {
 
           <section className="rounded-control border border-line bg-surface-1">
             <header className="border-b border-line px-4 py-3">
-              <h2 className="text-section font-semibold text-ink">Per unit</h2>
+              <h2 className="text-section font-semibold text-ink">{tr('Per unit')}</h2>
             </header>
             <div className="max-h-[480px] overflow-auto">
               <table className="w-full text-dense">
                 <thead className="sticky top-0 bg-surface-1 text-label text-ink-2">
                   <tr className="border-b border-line">
                     <th className="px-4 py-2 text-left font-medium">Unit</th>
-                    <th className="px-4 py-2 text-right font-medium">Masuk (L)</th>
-                    <th className="px-4 py-2 text-right font-medium">Balik (L)</th>
-                    <th className="px-4 py-2 text-right font-medium">Terbakar (L)</th>
-                    <th className="px-4 py-2 text-right font-medium">Jam mesin</th>
+                    <th className="px-4 py-2 text-right font-medium">{tr('Masuk (L)')}</th>
+                    <th className="px-4 py-2 text-right font-medium">{tr('Balik (L)')}</th>
+                    <th className="px-4 py-2 text-right font-medium">{tr('Terbakar (L)')}</th>
+                    <th className="px-4 py-2 text-right font-medium">{tr('Jam mesin')}</th>
                     <th className="px-4 py-2 text-right font-medium">Fuel rate</th>
-                    <th className="px-4 py-2 text-right font-medium">Standar</th>
-                    <th className="px-4 py-2 text-right font-medium">BBM idle (L)</th>
+                    <th className="px-4 py-2 text-right font-medium">{tr('Standar')}</th>
+                    <th className="px-4 py-2 text-right font-medium">{tr('BBM idle (L)')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line-subtle">
