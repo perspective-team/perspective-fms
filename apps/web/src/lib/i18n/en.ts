@@ -755,6 +755,8 @@ export const EN: Record<string, string> = {
     'Connection to the server was lost. Check the network, then try again.',
   'Permintaan gagal (HTTP {0}). Coba lagi sebentar lagi.': 'Request failed (HTTP {0}). Try again shortly.',
   '{0} selesai ritase ke-{1}': '{0} completed trip {1}',
+  '{0} masuk {1}': '{0} entered {1}',
+  '{0} keluar {1}': '{0} left {1}',
   Dijalankan: 'In progress',
   Dibatalkan: 'Cancelled',
   Kedaluwarsa: 'Expired',
@@ -1019,6 +1021,25 @@ export const EN_DATA: Record<string, string> = {
   'Jadwal peledakan Pit Utara': 'Pit Utara blasting schedule',
   'Zona peledakan diaktifkan, broadcast BC03, unit di Pit Utara diarahkan keluar & standby S08.':
     'The blasting zone is activated, broadcast BC03 goes out, and units in Pit Utara are directed out to standby S08.',
+  // talking point skenario demo
+  'Dulu lewat WhatsApp, sekarang 2 tap dari tablet langsung muncul di control room lengkap titiknya.':
+    'It used to go through WhatsApp. Now 2 taps on the tablet put it in the control room with the exact spot.',
+  'Data speed dari GPS & dashcam masuk dashboard, safety langsung tau siapa, di mana, berapa cepat.':
+    'Speed data from GPS and dashcam reaches the dashboard, so Safety knows who, where, and how fast right away.',
+  'Sensor baca BBM masuk & balik dari mesin tanpa ngebolongin tangki, jadi selisih kelihatan per unit.':
+    'Sensors read fuel going in and returning from the engine without drilling the tank, so differences show per unit.',
+  'Satu klik broadcast ke semua tablet, jam standby karena hujan otomatis kecatat buat laporan.':
+    'One click broadcasts to every tablet, and rain standby hours are recorded for the report automatically.',
+  'Ini bagian Controlling: bukan cuma liat, tapi sistem kasih saran dan dispatcher tinggal approve.':
+    'This is Controlling: not just watching, the system suggests and the dispatcher only has to approve.',
+  'Rute baru langsung muncul di tablet operator, ritase dihitung otomatis dari geofence.':
+    'The new route appears on the operator tablet right away, and trips are counted automatically from geofences.',
+  'Geofence bukan cuma buat ritase, tapi juga pagar keselamatan.':
+    'Geofences are not only for counting trips, they are also a safety fence.',
+  'Data yang telat masuk tetap disimpan (buffer di device), jadi laporan tetap utuh.':
+    'Late data is still stored (buffered on the device), so the report stays complete.',
+  'Kontrol area kerja dari control room, semua operator dapat instruksi yang sama di waktu yang sama.':
+    'Control work areas from the control room, every operator gets the same instruction at the same time.',
   'Produksi OB': 'OB production',
   // tingkat overspeed
   Ringan: 'Minor',

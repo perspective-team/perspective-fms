@@ -66,7 +66,10 @@ export function LiveConnector() {
             ts: d.ts,
             kind: 'zone',
             unitId: d.unitId,
-            title: `${d.unitId} ${d.kind === 'enter' ? 'masuk' : 'keluar'} ${d.geofenceId}`,
+            title:
+              d.kind === 'enter'
+                ? tr('{0} masuk {1}', d.unitId, d.geofenceId)
+                : tr('{0} keluar {1}', d.unitId, d.geofenceId),
           })
           return
         }

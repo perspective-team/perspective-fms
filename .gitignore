@@ -32,3 +32,4 @@ apps/web/next-env.d.ts
 
 # skrip debug lokal
 .tmp/
+.playwright-mcp/

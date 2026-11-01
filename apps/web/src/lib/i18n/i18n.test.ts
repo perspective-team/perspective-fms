@@ -65,6 +65,15 @@ describe('kamus', () => {
     expect(localizeData(payload).alerts[0]?.title).toBe('Signal lost on DT-302')
   })
 
+  it('teks skenario Demo Panel punya terjemahan', () => {
+    const file = join(SRC, '../../../data/master/demo-scenarios.json')
+    const { scenarios } = JSON.parse(readFileSync(file, 'utf8')) as { scenarios: Record<string, unknown>[] }
+    const missing = scenarios
+      .flatMap((s) => [s.title, s.summary, s.talking_point])
+      .filter((t): t is string => typeof t === 'string' && !(t in EN_DATA))
+    expect(missing).toEqual([])
+  })
+
   it('semua kunci kamus tanpa dash terlarang dan placeholder cocok', () => {
     for (const [id, en] of Object.entries(EN)) {
       expect(en, id).not.toMatch(/[–—]/)
