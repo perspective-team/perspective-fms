@@ -16,12 +16,12 @@ cp .env.example .env
 
 Ubah di `.env` sebelum lanjut:
 
-| Key | Isi |
-| --- | --- |
-| `SESSION_SECRET` | hasil `openssl rand -hex 32` |
-| `POSTGRES_PASSWORD` | password baru. Kalau DB sudah pernah dibuat di server ini, pakai password lama atau DB tidak bisa dibuka |
-| `APP_URL` | alamat publik, misalnya `http://IP-SERVER:3000` |
-| `DEMO_PANEL_ENABLED` | `false` kalau Demo Panel tidak boleh terbuka |
+| Key                  | Isi                                                                                                      |
+| -------------------- | -------------------------------------------------------------------------------------------------------- |
+| `SESSION_SECRET`     | hasil `openssl rand -hex 32`                                                                             |
+| `POSTGRES_PASSWORD`  | password baru. Kalau DB sudah pernah dibuat di server ini, pakai password lama atau DB tidak bisa dibuka |
+| `APP_URL`            | alamat publik, misalnya `http://IP-SERVER:3000`                                                          |
+| `DEMO_PANEL_ENABLED` | `false` kalau Demo Panel tidak boleh terbuka                                                             |
 
 Login ke GHCR sekali saja. Token dibuat di GitHub: Settings, Developer settings, Personal access tokens (classic), izin `read:packages`. Akun harus punya akses ke repo.
 
@@ -54,11 +54,11 @@ Migration database ikut jalan otomatis.
 
 ## Perintah harian
 
-| Perintah | Fungsi |
-| --- | --- |
-| `make ps` | status container |
-| `make logs` | log semua service, Ctrl+C untuk keluar |
-| `make down` | matikan semua, data DB tetap aman |
+| Perintah      | Fungsi                                     |
+| ------------- | ------------------------------------------ |
+| `make ps`     | status container                           |
+| `make logs`   | log semua service, Ctrl+C untuk keluar     |
+| `make down`   | matikan semua, data DB tetap aman          |
 | `make deploy` | nyalakan lagi atau update ke image terbaru |
 
 ## Balik ke versi lama
