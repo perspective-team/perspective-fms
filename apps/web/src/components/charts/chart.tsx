@@ -2,7 +2,7 @@
 
 import type { EChartsCoreOption, EChartsType } from 'echarts/core'
 import { Table2 } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { chartTheme } from '@/lib/charts/theme'
 import { tr } from '@/lib/i18n'
 import { readThemeColors, type ThemeColors } from '@/lib/theme-colors'
@@ -11,26 +11,7 @@ import { cn } from '@/lib/utils'
 /** Muat ECharts sekali (modular, hanya komponen yang dipakai). */
 let loader: Promise<typeof import('echarts/core')> | null = null
 function loadEcharts() {
-  loader ??= (async () => {
-    const core = await import('echarts/core')
-    const [{ BarChart, LineChart, ScatterChart }, comps, { CanvasRenderer }] = await Promise.all([
-      import('echarts/charts'),
-      import('echarts/components'),
-      import('echarts/renderers'),
-    ])
-    core.use([
-      BarChart,
-      LineChart,
-      ScatterChart,
-      comps.GridComponent,
-      comps.TooltipComponent,
-      comps.LegendComponent,
-      comps.MarkLineComponent,
-      comps.DatasetComponent,
-      CanvasRenderer,
-    ])
-    return core
-  })()
+  loader ??= import('@/lib/charts/echarts-setup').then((m) => m.core)
   return loader
 }
 
@@ -38,26 +19,62 @@ export type TableView = { columns: string[]; rows: (string | number | null)[][] 
 
 /**
  * Grafik ECharts dengan tema token. `build` menerima warna token supaya seri bisa memakai warna status.
+ * `marker` (opsional): garis vertikal di indeks kategori sumbu X (mis. posisi waktu playback). Digambar sebagai
+ * elemen di atas canvas, jadi menggeser marker tidak membuat ECharts memproses & menggambar ulang data.
  * Selalu ada versi tabel (aksesibilitas & cek angka).
  */
 export function Chart({
   build,
+  marker,
   table,
   height = 260,
   title,
   className,
 }: {
   build: (c: ThemeColors) => EChartsCoreOption
+  marker?: number
   table?: TableView
   height?: number
   title: string
   className?: string
 }) {
   const ref = useRef<HTMLDivElement>(null)
+  const markerEl = useRef<HTMLDivElement>(null)
   const chart = useRef<EChartsType | null>(null)
+  const gridTop = useRef(0)
   const [showTable, setShowTable] = useState(false)
   const buildRef = useRef(build)
   buildRef.current = build
+  const markerRef = useRef(marker)
+  markerRef.current = marker
+
+  const placeMarker = useCallback(() => {
+    const el = markerEl.current
+    const inst = chart.current
+    if (!el) return
+    const i = markerRef.current
+    if (!inst || i == null || i < 0) {
+      el.style.display = 'none'
+      return
+    }
+    const x = inst.convertToPixel({ xAxisIndex: 0 }, i)
+    const bottom = inst.convertToPixel({ yAxisIndex: 0 }, 0)
+    if (typeof x !== 'number' || typeof bottom !== 'number') return
+    el.style.display = 'block'
+    el.style.transform = `translateX(${x - 1}px)`
+    el.style.top = `${gridTop.current}px`
+    el.style.height = `${Math.max(0, bottom - gridTop.current)}px`
+  }, [])
+
+  const apply = useCallback(
+    (inst: EChartsType, opt: EChartsCoreOption, notMerge: boolean) => {
+      const top = (opt.grid as { top?: unknown } | undefined)?.top
+      gridTop.current = typeof top === 'number' ? top : 0
+      inst.setOption(opt, { notMerge })
+      placeMarker()
+    },
+    [placeMarker],
+  )
 
   useEffect(() => {
     if (showTable || !ref.current) return
@@ -68,8 +85,11 @@ export function Chart({
       const colors = readThemeColors()
       const inst = echarts.init(ref.current, chartTheme(colors), { renderer: 'canvas' })
       chart.current = inst
-      inst.setOption(buildRef.current(colors))
-      ro = new ResizeObserver(() => inst.resize())
+      apply(inst, buildRef.current(colors), false)
+      ro = new ResizeObserver(() => {
+        inst.resize()
+        placeMarker()
+      })
       ro.observe(ref.current)
     })
     return () => {
@@ -78,12 +98,15 @@ export function Chart({
       chart.current?.dispose()
       chart.current = null
     }
-  }, [showTable])
+  }, [showTable, apply, placeMarker])
 
   // data berubah: perbarui opsi tanpa membuat ulang grafik
   useEffect(() => {
-    if (chart.current) chart.current.setOption(build(readThemeColors()), { notMerge: true })
-  }, [build])
+    if (chart.current) apply(chart.current, build(readThemeColors()), true)
+  }, [build, apply])
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: marker dibaca lewat ref, effect cuma dipicu perubahannya
+  useEffect(() => placeMarker(), [marker, placeMarker])
 
   return (
     <figure className={cn('flex flex-col gap-2', className)}>
@@ -133,7 +156,16 @@ export function Chart({
           </table>
         </div>
       ) : (
-        <div ref={ref} style={{ height }} role="img" aria-label={title} />
+        <div className="relative">
+          <div ref={ref} style={{ height }} role="img" aria-label={title} />
+          {marker != null ? (
+            <div
+              ref={markerEl}
+              aria-hidden
+              className="pointer-events-none absolute left-0 hidden w-0.5 bg-accent"
+            />
+          ) : null}
+        </div>
       )}
     </figure>
   )

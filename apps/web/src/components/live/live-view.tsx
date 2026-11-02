@@ -120,7 +120,7 @@ export function LiveView() {
       </div>
 
       {/* panel kanan: detail unit atau feed */}
-      <aside className="absolute top-3 right-3 bottom-[88px] w-[360px] overflow-hidden rounded-float border border-line bg-surface-1/95 shadow-float backdrop-blur">
+      <aside className="absolute top-3 right-3 bottom-[88px] w-[360px] overflow-hidden rounded-float border border-line bg-surface-1/95 shadow-float">
         {selected ? (
           <UnitDetail
             unitId={selected}

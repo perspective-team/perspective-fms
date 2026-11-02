@@ -219,13 +219,20 @@ Jaringan site tambang sering putus (blank spot di pit): device wajib buffer data
   - `apps/worker/Dockerfile`, `apps/simulator/Dockerfile`: `pnpm --filter <app> build` menjalankan `scripts/bundle-app.mjs` (esbuild, `dist/main.js`, worker juga `dist/seed.js`, paket `@fms/*` ikut di-bundle, dependency pihak ketiga tetap external), lalu `pnpm deploy --prod --legacy` untuk dependency produksi. Jalan dengan `node dist/main.js` (bukan tsx). `esbuild` devDependency root.
   - Postgres diberi `shm_size: 256mb` (default Docker 64 MB terlalu kecil untuk query paralel).
 - Server: GitHub Actions (`.github/workflows/docker.yml`) menjalankan `pnpm check`, lalu build image `linux/amd64` ke `ghcr.io/perspective-team/perspective-fms-{web,worker,simulator}` dengan tag `latest` dan `sha-xxxxxxx`. Server hanya `make deploy` (`docs/09-deploy.md`). Image worker juga berisi `dist/seed.js` untuk `make seed-docker`, karena server tidak punya Node.
-- Dockerfile menjalankan `pnpm fetch` dari lockfile sebelum `COPY . .`, jadi perubahan kode tidak mengunduh ulang dependency.
+- Dockerfile menjalankan `pnpm fetch` dari lockfile sebelum `COPY . .`, dengan store pnpm di cache mount BuildKit (`id=fms-pnpm-store`, dipakai bareng 3 image, install `--prefer-offline`), jadi perubahan kode atau lockfile tidak mengunduh ulang semua dependency. Web menyimpan `.next/cache` (cache Turbopack) di cache mount `fms-web-next-cache`: build ulang web setelah ubah kode 85 jadi 33 detik di Mac.
+- Batas memori per service (`mem_limit`): db 1 GB, redis 512 MB, worker 1,5 GB (juga dipakai `make seed-docker`), simulator 512 MB, web 1 GB. Mengubah setelan Redis membuat container Redis dibuat ulang; Redis demo tidak menyimpan ke disk, jadi snapshot simulator hilang dan warm-up jalan lagi.
 - `data/` dibaca read-only oleh semua app (path dari env `SITE_CONFIG_PATH` dan path relatif root repo).
 
 ## 11. Anggaran performa
 
-- Peta live: 38 unit, 60 fps di MacBook, interpolasi posisi di klien, update source GeoJSON maksimal 30x per detik.
-- SSE `units` < 8 KB per detik. Reconnect otomatis dengan backoff, tampilkan status koneksi.
+- Peta live: 38 unit, loop render maksimal 20 fps (peta tablet juga, `pixelRatio` maks 1,5). Source GeoJSON hanya di-`setData` saat unit bergerak, data unit berubah, atau pilihan berubah; jejak hanya saat ada titik baru. Interpolasi posisi di klien, durasinya ikut jeda antar posisi baru (1,05 sampai 2,5 detik). Cincin breakdown dianimasikan lewat `setPaintProperty` layer `unit-pulse` (15 fps).
+- Tiap `setData` unit, MapLibre memotong ulang data per petak dan membuat atlas ikon per petak (diunggah ke GPU). Karena itu source `units` pakai `maxzoom` 12 (site cuma 1 sampai 2 petak, ketelitian ~1,2 m; tablet 15 karena kamera menempel unit) dan ikon unit digambar 1,5x, bukan 2x.
+- Gambar peta (`components/map/icons.ts`) dibuat saat layer memintanya (`styleimagemissing`) dan disimpan per tema selama sesi, jadi membuka peta tidak menggambar ~80 ikon sekaligus. File `/map/*` di-cache browser 1 hari dan dikirim terkompres.
+- Store live (`lib/live/store.ts`): `applyLite` memakai ulang objek unit yang datanya sama dan tidak mengganti state kalau tidak ada yang berubah. Daftar & papan langganan field yang ditampilkan saja (`useUnitsField('st')`, selector per field di baris/kartu), bukan seluruh `s.units`, supaya posisi baru tiap detik tidak membuat panel render ulang.
+- Panel di atas peta dan sheet tablet tidak memakai `backdrop-blur` (blur di atas WebGL berat di GPU).
+- ECharts didaftarkan sekali di `apps/web/src/lib/charts/echarts-setup.ts` (import bernama, dimuat dinamis oleh `chart.tsx`), jadi jenis grafik yang tidak dipakai tidak ikut terbundel.
+- Bagian grafik yang bergerak cepat (garis waktu Playback) pakai prop `marker` di `Chart`: elemen di atas canvas, bukan opsi ECharts, supaya data tidak diproses & digambar ulang tiap frame.
+- SSE: klien yang tertinggal lebih dari 1 MB antrian (tablet sinyal jelek, tab tidur) diputus server (`server/realtime/sse.ts`, `MAX_BACKLOG`) supaya memori web tidak membengkak; EventSource menyambung ulang dan dapat snapshot baru. SSE `units` < 8 KB per detik. Reconnect otomatis dengan backoff, tampilkan status koneksi.
 - API dashboard p95 < 300 ms di lokal (pakai index yang ada, agregasi di SQL). Laporan 7/30 hari membaca ringkasan `unit_state_daily` + data hari berjalan (05-data-model bagian 3), worker menjalankan `ANALYZE` tiap jam supaya rencana query tetap benar setelah DB restart.
 - Retensi `telemetry` sesuai `TELEMETRY_RETENTION_DAYS` (default 3 hari), dibersihkan worker tiap jam.
 - Tablet harus enak di tablet Android kelas menengah: hindari animasi berat, basemap pakai versi 2048 px.

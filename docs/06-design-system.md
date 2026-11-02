@@ -75,7 +75,7 @@ Ikuti aturan dataviz (hasil validasi palet di repo ini):
 - Tidak boleh dual axis. Gridline hairline `--line-subtle`, label sumbu `--ink-3` 12 px.
 - Garis 2 px, ujung batang dibulatkan 4 px di sisi data, celah 2 px antar segmen tumpuk.
 - Semua grafik punya tooltip hover (crosshair untuk garis), legenda untuk >= 2 seri, dan bisa dilihat versi tabel.
-- Tema ECharts dibuat dari token di `apps/web/src/lib/charts/theme.ts` (gelap & terang).
+- Tema ECharts dibuat dari token di `apps/web/src/lib/charts/theme.ts` (gelap & terang). Jenis grafik & komponen didaftarkan di `apps/web/src/lib/charts/echarts-setup.ts`: jenis baru wajib ditambah di sana, kalau tidak grafiknya tidak tampil.
 
 ### 2.5 Implementasi token
 
@@ -154,7 +154,7 @@ Label peta MapLibre (nama area, jalan) pakai glyph lokal **Noto Sans** Regular/M
 
 - Spasi kelipatan 4: 4, 8, 12, 16, 20, 24, 32, 40, 48.
 - Radius punya arti: 2 px (rambu, tag, patok), 6 px (tombol, input), 10 px (panel melayang di atas peta), penuh (titik status).
-- Panel biasa datar dengan border 1 px `--line`. Hanya panel melayang di atas peta yang punya bayangan (satu jenis: `0 8px 24px rgb(0 0 0 / 0.45)` gelap, `0 6px 18px rgb(29 31 28 / 0.18)` terang).
+- Panel biasa datar dengan border 1 px `--line`. Hanya panel melayang di atas peta yang punya bayangan (satu jenis: `0 8px 24px rgb(0 0 0 / 0.45)` gelap, `0 6px 18px rgb(29 31 28 / 0.18)` terang). Panel tidak pernah memakai `backdrop-blur` (berat di atas peta WebGL dan di tablet).
 
 ## 5. Tata letak
 
@@ -194,7 +194,7 @@ Label peta MapLibre (nama area, jalan) pakai glyph lokal **Noto Sans** Regular/M
 
 Kartu truk mirip tag magnet di papan dispatch fisik: kode unit besar, strip warna status di kiri, operator, ritase shift.
 
-### 5.3 Tablet operator (1280 x 800 landscape)
+### 5.3 Tablet operator (1280 x 800 landscape, susunan HP di akhir bagian ini)
 
 ```
 +-------------------------------------------------------------------+
@@ -215,6 +215,8 @@ Kartu truk mirip tag magnet di papan dispatch fisik: kode unit besar, strip warn
 - Target sentuh minimal 64 px, jarak antar tombol minimal 12 px.
 - Tema siang (terang kontras tinggi) dan malam (gelap redup, teks `#D8D1C3` biar tidak silau).
 
+Susunan HP (lebar < 768 px, varian `max-md:` Tailwind, layout tablet tidak berubah): peta di atas, panel speed + tujuan + ritase/status di bawahnya, bar bawah 3 tombol tetap. Layar pilih unit 2 kolom, login dan keypad PIN bertumpuk atas-bawah, P2H 1 kolom, sheet (status, breakdown, chat, menu) 1 sampai 2 kolom dan latarnya padat (tanpa transparan). Dicek di 390 x 844, 393 x 852, 430 x 932.
+
 ## 6. Peta: spesifikasi layer (urutan bawah ke atas)
 
 1. Background `--bg`.
@@ -228,10 +230,10 @@ Kartu truk mirip tag magnet di papan dispatch fisik: kode unit besar, strip warn
 9. Patok KM: kotak kecil `--ink` dengan angka `--bg`, KM bulat lebih besar.
 10. Kamera (ikon kecil), label tempat.
 11. Jejak 10 menit (opsional), rute tugas (di tablet: garis tebal `--accent` dengan casing gelap).
-12. Unit: ikon top-down per jenis (`dump_truck_large`, `dump_truck_mid`, `dump_truck_onroad`, `excavator`, `dozer`, `grader`, `water_truck`, `fuel_truck`, `light_vehicle`), 26 sampai 36 px tergantung zoom, diputar sesuai heading, warna status, outline `--ink` 1,5 px + halo gelap 2 px. Truk bermuatan: bak terisi penuh. Truk kosong: bak cuma outline.
+12. Unit: ikon top-down per jenis (`dump_truck_large`, `dump_truck_mid`, `dump_truck_onroad`, `excavator`, `dozer`, `grader`, `water_truck`, `fuel_truck`, `light_vehicle`), 25 sampai 43 px tergantung zoom, diputar sesuai heading, warna status, outline `--ink` 1,5 px + halo gelap 2 px. Truk bermuatan: bak terisi penuh. Truk kosong: bak cuma outline.
 13. Seleksi: cincin putih 2 px + label pill. Breakdown: cincin merah berdenyut (satu-satunya animasi berulang di peta). Overspeed aktif: cincin `--sev-serious`.
 
-Ikon alat dibuat sendiri (SVG sederhana, tampak atas) lalu didaftarkan ke MapLibre sebagai SDF supaya warnanya bisa diatur per status.
+Ikon alat dibuat sendiri (digambar di canvas, tampak atas), satu gambar per jenis + status + muatan dengan warna dari token. Ikon unit digambar 1,5x, dan gambar baru dibuat saat layer memintanya (`styleimagemissing`) lalu di-cache per tema (detail di 04-architecture bagian 11).
 
 ## 7. Komponen inti
 

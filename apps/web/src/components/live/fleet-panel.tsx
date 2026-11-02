@@ -3,9 +3,9 @@
 import { classifyMatchFactor, fmtNumber } from '@fms/domain'
 import type { FleetLive, UnitStatus } from '@fms/shared'
 import { ChevronLeft, Search } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { memo, useMemo, useState } from 'react'
 import { localized, tr } from '@/lib/i18n'
-import { useLive, useUnits } from '@/lib/live/store'
+import { useLive, useUnits, useUnitsField } from '@/lib/live/store'
 import type { FleetMaster, UnitMaster } from '@/lib/queries'
 import { ACTIVITY_LABEL, STATUS_DOT, STATUS_LABEL, STATUS_ORDER } from '@/lib/status'
 import { cn } from '@/lib/utils'
@@ -39,7 +39,9 @@ export function FleetPanel({
   fleets: FleetMaster[]
   onCollapse: () => void
 }) {
-  const live = useUnits((s) => s.units)
+  // cuma status & fleet: posisi/speed baru tidak membuat seluruh panel render ulang
+  const stOf = useUnitsField('st')
+  const flOf = useUnitsField('fl')
   const kpiFleets = useLive((s) => s.kpi?.fleets)
   const selected = useLive((s) => s.selectedUnitId)
   const select = useLive((s) => s.select)
@@ -52,7 +54,7 @@ export function FleetPanel({
     const support: string[] = []
     const loaderIds = new Set(fleets.map((f) => f.loaderUnitId))
     for (const u of units) {
-      const fl = live[u.id]?.fl ?? u.fleetId
+      const fl = flOf[u.id] ?? u.fleetId
       if (u.cls === 'dump_truck') {
         if (fl) byFleet.set(fl, [...(byFleet.get(fl) ?? []), u.id])
         else unassigned.push(u.id)
@@ -69,28 +71,28 @@ export function FleetPanel({
     if (unassigned.length)
       out.push({ key: 'none', title: tr('Tanpa assignment'), unitIds: unassigned.sort() })
     return out
-  }, [units, fleets, live, kpiFleets])
+  }, [units, fleets, flOf, kpiFleets])
 
   const needle = q.trim().toUpperCase()
   const visible = (id: string) => {
     if (needle && !id.includes(needle)) return false
-    if (status !== 'all' && live[id]?.st !== status) return false
+    if (status !== 'all' && stOf[id] !== status) return false
     return true
   }
   const counts = useMemo(() => {
     const c: Partial<Record<UnitStatus, number>> = {}
-    for (const u of Object.values(live)) c[u.st] = (c[u.st] ?? 0) + 1
+    for (const st of Object.values(stOf)) c[st] = (c[st] ?? 0) + 1
     return c
-  }, [live])
+  }, [stOf])
 
   return (
     <section
       aria-label={tr('Armada')}
-      className="flex h-full flex-col overflow-hidden rounded-float border border-line bg-surface-1/95 shadow-float backdrop-blur"
+      className="flex h-full flex-col overflow-hidden rounded-float border border-line bg-surface-1/95 shadow-float"
     >
       <header className="flex items-center gap-2 border-b border-line px-3 py-2.5">
         <h2 className="text-section font-semibold text-ink">{tr('Armada')}</h2>
-        <span className="tabular text-dense text-ink-2">{tr('{0} unit', Object.keys(live).length)}</span>
+        <span className="tabular text-dense text-ink-2">{tr('{0} unit', Object.keys(stOf).length)}</span>
         <button
           type="button"
           onClick={onCollapse}
@@ -118,7 +120,7 @@ export function FleetPanel({
         <fieldset className="flex flex-wrap gap-1">
           <legend className="sr-only">{tr('Filter status')}</legend>
           {(['all', ...STATUS_ORDER] as const).map((s) => {
-            const n = s === 'all' ? Object.keys(live).length : (counts[s] ?? 0)
+            const n = s === 'all' ? Object.keys(stOf).length : (counts[s] ?? 0)
             if (s !== 'all' && n === 0) return null
             return (
               <button
@@ -177,45 +179,9 @@ export function FleetPanel({
                 ) : null}
               </div>
               <ul className="pb-1">
-                {ids.map((id) => {
-                  const u = live[id]
-                  const isSel = id === selected
-                  return (
-                    <li key={id}>
-                      <button
-                        type="button"
-                        onClick={() => select(id)}
-                        aria-current={isSel ? 'true' : undefined}
-                        className={cn(
-                          'grid w-full grid-cols-[14px_64px_1fr_auto] items-center gap-2 px-3 py-1.5 text-left hover:bg-surface-2',
-                          isSel && 'bg-surface-3',
-                        )}
-                      >
-                        <span
-                          aria-hidden
-                          className={cn(
-                            'size-2 rounded-full',
-                            u ? STATUS_DOT[u.st] : 'bg-st-offline',
-                            u?.st === 'offline' && 'opacity-60',
-                          )}
-                        />
-                        <span className="stretch-dense text-dense font-semibold text-ink">{id}</span>
-                        <span className="truncate text-dense text-ink-2">
-                          {u
-                            ? u.st === 'operating' || u.st === 'delay'
-                              ? u.act
-                                ? ACTIVITY_LABEL[u.act]
-                                : STATUS_LABEL[u.st]
-                              : STATUS_LABEL[u.st]
-                            : tr('Belum ada data')}
-                        </span>
-                        <span className="tabular text-right text-dense text-ink-2">
-                          {u && u.spd > 0 ? tr('{0} km/jam', u.spd) : ''}
-                        </span>
-                      </button>
-                    </li>
-                  )
-                })}
+                {ids.map((id) => (
+                  <UnitRow key={id} id={id} selected={id === selected} onSelect={select} />
+                ))}
               </ul>
             </div>
           )
@@ -224,3 +190,51 @@ export function FleetPanel({
     </section>
   )
 }
+
+/** Satu baris unit. Langganan field unit ini saja, jadi cuma baris yang datanya berubah yang render ulang. */
+const UnitRow = memo(function UnitRow({
+  id,
+  selected,
+  onSelect,
+}: {
+  id: string
+  selected: boolean
+  onSelect: (id: string) => void
+}) {
+  const st = useUnits((s) => s.units[id]?.st)
+  const act = useUnits((s) => s.units[id]?.act)
+  const spd = useUnits((s) => s.units[id]?.spd)
+  return (
+    <li>
+      <button
+        type="button"
+        onClick={() => onSelect(id)}
+        aria-current={selected ? 'true' : undefined}
+        className={cn(
+          'grid w-full grid-cols-[14px_64px_1fr_auto] items-center gap-2 px-3 py-1.5 text-left hover:bg-surface-2',
+          selected && 'bg-surface-3',
+        )}
+      >
+        <span
+          aria-hidden
+          className={cn(
+            'size-2 rounded-full',
+            st ? STATUS_DOT[st] : 'bg-st-offline',
+            st === 'offline' && 'opacity-60',
+          )}
+        />
+        <span className="stretch-dense text-dense font-semibold text-ink">{id}</span>
+        <span className="truncate text-dense text-ink-2">
+          {st
+            ? (st === 'operating' || st === 'delay') && act
+              ? ACTIVITY_LABEL[act]
+              : STATUS_LABEL[st]
+            : tr('Belum ada data')}
+        </span>
+        <span className="tabular text-right text-dense text-ink-2">
+          {spd && spd > 0 ? tr('{0} km/jam', spd) : ''}
+        </span>
+      </button>
+    </li>
+  )
+})

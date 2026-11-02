@@ -2,6 +2,7 @@
 
 import type { AlertLite, ClockEvent, KpiShift, UnitLite, UnitLive, WeatherCondition } from '@fms/shared'
 import { create } from 'zustand'
+import { useShallow } from 'zustand/react/shallow'
 
 export type ConnectionState = 'connecting' | 'live' | 'reconnecting' | 'offline'
 
@@ -113,6 +114,15 @@ function lerpAngle(a: number, b: number, t: number) {
   return (a + d * t + 360) % 360
 }
 
+/** Ada unit yang masih bergerak di layar (interpolasi belum selesai)? Peta melewati frame kalau tidak. */
+export function anyTrackMoving(now = performance.now()): boolean {
+  for (const t of tracks.values()) {
+    if (now - t.t0 < t.dur && (t.fromLon !== t.toLon || t.fromLat !== t.toLat || t.fromHdg !== t.toHdg))
+      return true
+  }
+  return false
+}
+
 /** Posisi tampil sekarang untuk unit (interpolasi halus antar update 1 detik). */
 export function displayPos(
   id: string,
@@ -128,8 +138,14 @@ export function displayPos(
   }
 }
 
+const MIN_TRACK_MS = 1050
+const MAX_TRACK_MS = 2500
+
 function updateTrack(u: UnitLite) {
   const now = performance.now()
+  const prev = tracks.get(u.id)
+  // posisi sama dengan tujuan sekarang: server cuma mengulang data lama, biarkan gerakan berjalan
+  if (prev && prev.toLon === u.lon && prev.toLat === u.lat) return
   const cur = displayPos(u.id, now)
   const jump = cur ? Math.abs(cur.lon - u.lon) + Math.abs(cur.lat - u.lat) > 0.003 : true
   tracks.set(u.id, {
@@ -141,7 +157,8 @@ function updateTrack(u: UnitLite) {
     // unit diam: pertahankan heading supaya ikon tidak berputar karena noise GPS
     toHdg: u.spd < 2 && cur ? cur.hdg : u.hdg,
     t0: now,
-    dur: 1050,
+    // durasi ikut jeda posisi baru (simulator kirim tiap 2 detik), jadi unit tidak jalan-berhenti
+    dur: prev ? Math.min(MAX_TRACK_MS, Math.max(MIN_TRACK_MS, now - prev.t0)) : MIN_TRACK_MS,
   })
 }
 
@@ -159,11 +176,41 @@ export const useUnits = create<UnitsState>((set) => ({
   },
   applyLite: (list) =>
     set((s) => {
-      const units = { ...s.units }
+      // unit yang datanya sama dipakai ulang (objek sama), jadi selector per unit tidak memicu render ulang;
+      // kalau tidak ada yang berubah sama sekali, state tidak diganti
+      let units: Record<string, UnitState> | null = null
       for (const u of list) {
-        units[u.id] = { ...units[u.id], ...u }
         updateTrack(u)
+        const prev = s.units[u.id]
+        if (prev && sameLite(prev, u)) continue
+        units ??= { ...s.units }
+        units[u.id] = { ...prev, ...u }
       }
-      return { units, version: s.version + 1 }
+      return units ? { units, version: s.version + 1 } : s
     }),
 }))
+
+function sameLite(prev: UnitState, u: UnitLite) {
+  for (const k in u) {
+    const key = k as keyof UnitLite
+    if (prev[key] !== u[key]) return false
+  }
+  return true
+}
+
+/**
+ * Satu field semua unit sebagai `{ id: nilai }`. Komponen cuma render ulang kalau nilai field itu berubah,
+ * bukan tiap posisi baru (dipakai daftar Armada, papan Dispatch, form).
+ */
+export function useUnitsField<K extends keyof UnitState>(field: K): Record<string, UnitState[K]> {
+  return useUnits(
+    useShallow((s) => {
+      const out: Record<string, UnitState[K]> = {}
+      for (const id in s.units) {
+        const u = s.units[id]
+        if (u) out[id] = u[field]
+      }
+      return out
+    }),
+  )
+}

@@ -19,7 +19,7 @@
 
 ### Rencana cadangan
 
-- Tablet bermasalah: buka `/tablet` di jendela browser laptop ukuran 1280 x 800 (Chrome DevTools device mode).
+- Tablet bermasalah: buka `/tablet` di jendela browser laptop ukuran 1280 x 800 (Chrome DevTools device mode), atau di HP posisi berdiri (susunan otomatis ganti).
 - Jaringan bermasalah: semua jalan di laptop (`localhost`), tablet dipindah ke browser laptop.
 - Simulasi aneh: Demo Panel, Reset ke kondisi awal.
 

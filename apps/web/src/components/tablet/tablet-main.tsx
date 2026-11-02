@@ -157,17 +157,17 @@ export function TabletMain({
         />
       ) : null}
       {/* bar atas */}
-      <header className="flex h-14 shrink-0 items-center gap-4 border-b border-line bg-surface-1 px-4">
+      <header className="flex h-14 shrink-0 items-center gap-4 border-b border-line bg-surface-1 px-4 max-md:gap-3 max-md:px-3">
         <span className="stretch-condensed text-kpi font-semibold text-ink">{unitId}</span>
-        <span className="text-section text-ink">{state.operator?.name}</span>
-        <span className="text-section text-ink-2">{state.shift.name}</span>
+        <span className="text-section text-ink max-md:hidden">{state.operator?.name}</span>
+        <span className="text-section text-ink-2 max-md:hidden">{state.shift.name}</span>
         <span className="tabular text-section font-semibold text-ink">{fmtTime(now)}</span>
         <span className="ml-auto flex items-center gap-2 text-dense text-ink-2">
           <span
             aria-hidden
             className={cn('size-2.5 rounded-full', connected ? 'bg-st-operating' : 'bg-st-breakdown')}
           />
-          {connected ? tr('Sinyal ok') : tr('Sinyal putus')}
+          <span className="max-md:sr-only">{connected ? tr('Sinyal ok') : tr('Sinyal putus')}</span>
         </span>
         <button
           type="button"
@@ -178,7 +178,7 @@ export function TabletMain({
         </button>
       </header>
 
-      <div className="grid min-h-0 flex-1 grid-cols-[1fr_380px]">
+      <div className="grid min-h-0 flex-1 grid-cols-[1fr_380px] max-md:grid-cols-1 max-md:grid-rows-[minmax(0,1fr)_auto]">
         {/* peta navigasi */}
         <div className="relative min-h-0">
           <TabletMap
@@ -202,12 +202,12 @@ export function TabletMain({
         </div>
 
         {/* panel kanan */}
-        <aside className="flex min-h-0 flex-col divide-y divide-line border-l border-line bg-surface-1">
-          <div className="flex items-center gap-5 px-5 py-4">
+        <aside className="flex min-h-0 flex-col divide-y divide-line border-l border-line bg-surface-1 max-md:grid max-md:grid-cols-2 max-md:divide-y-0 max-md:border-t max-md:border-l-0">
+          <div className="flex items-center gap-5 px-5 py-4 max-md:col-span-2 max-md:gap-4 max-md:border-b max-md:border-line max-md:px-4 max-md:py-2">
             <div
               role="img"
               aria-label={limit != null ? tr('Batas {0} km/jam', limit) : tr('Batas tidak diketahui')}
-              className="flex size-24 shrink-0 items-center justify-center rounded-full border-[9px] border-sign-rim bg-sign-face"
+              className="flex size-24 shrink-0 items-center justify-center rounded-full border-[9px] border-sign-rim bg-sign-face max-md:size-16 max-md:border-[6px]"
               style={{ borderColor: 'var(--sign-rim)', backgroundColor: 'var(--sign-face)' }}
             >
               <span
@@ -220,7 +220,7 @@ export function TabletMain({
             <div className="flex flex-col">
               <span
                 className={cn(
-                  'stretch-condensed tabular text-speed font-bold',
+                  'stretch-condensed tabular text-speed font-bold max-md:text-hero',
                   over ? 'animate-pulse text-st-breakdown' : 'text-ink',
                 )}
               >
@@ -229,7 +229,7 @@ export function TabletMain({
               <span className="text-section text-ink-2">{tr('km/jam')}</span>
             </div>
           </div>
-          <div className="flex flex-col gap-1 px-5 py-4">
+          <div className="flex flex-col gap-1 px-5 py-4 max-md:col-span-2 max-md:gap-0 max-md:border-b max-md:border-line max-md:px-4 max-md:py-2">
             <span className="text-dense text-ink-2">{destination ? tr('Menuju') : tr('Tugas')}</span>
             <span className="text-title font-semibold text-ink">
               {destination ?? tr('Menunggu perintah')}
@@ -240,7 +240,7 @@ export function TabletMain({
               </span>
             ) : null}
           </div>
-          <div className="flex items-baseline justify-between px-5 py-4">
+          <div className="flex items-baseline justify-between px-5 py-4 max-md:flex-col max-md:justify-start max-md:border-r max-md:border-line max-md:px-4 max-md:py-2">
             <span className="text-section text-ink-2">{tr('Ritase')}</span>
             <span className="tabular text-kpi font-semibold text-ink">
               {rit ?? 0}
@@ -249,9 +249,11 @@ export function TabletMain({
               ) : null}
             </span>
           </div>
-          <div className="flex flex-col gap-1 px-5 py-4">
+          <div className="flex flex-col gap-1 px-5 py-4 max-md:gap-0 max-md:px-4 max-md:py-2">
             <span className="text-dense text-ink-2">Status</span>
-            <span className="text-title font-semibold text-ink">{me ? STATUS_LABEL[me.st] : '-'}</span>
+            <span className="text-title font-semibold text-ink max-md:text-section">
+              {me ? STATUS_LABEL[me.st] : '-'}
+            </span>
             {me?.act ? <span className="text-section text-ink-2">{ACTIVITY_LABEL[me.act]}</span> : null}
             {me?.loc ? <span className="text-dense text-ink-3">{me.loc}</span> : null}
           </div>
@@ -259,7 +261,7 @@ export function TabletMain({
       </div>
 
       {/* bar bawah */}
-      <footer className="grid h-24 shrink-0 grid-cols-3 gap-3 border-t border-line bg-surface-1 p-3">
+      <footer className="grid h-24 shrink-0 grid-cols-3 gap-3 border-t border-line bg-surface-1 p-3 max-md:h-20 max-md:gap-2 max-md:p-2 [&>button]:max-md:gap-1.5 [&>button]:max-md:px-2 [&>button]:max-md:text-ui [&>button]:max-md:whitespace-normal">
         <Button variant="secondary" size="touch" className="h-full" onClick={() => setOverlay('status')}>
           Status: {me ? STATUS_LABEL[me.st] : '-'}
         </Button>
@@ -293,7 +295,7 @@ export function TabletMain({
             className="mb-3 w-full justify-center"
             itemClassName="min-h-16 flex-1 text-section"
           />
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-3 gap-3 max-md:grid-cols-1">
             <Button variant="secondary" size="touch" onClick={onToggleTheme}>
               {theme === 'dark' ? <Sun /> : <Moon />} {theme === 'dark' ? tr('Tema siang') : tr('Tema malam')}
             </Button>
@@ -328,9 +330,9 @@ function Sheet({
       role="dialog"
       aria-modal="true"
       aria-label={title}
-      className="fixed inset-0 z-40 flex flex-col bg-bg/95 p-6 backdrop-blur"
+      className="fixed inset-0 z-40 flex flex-col bg-bg p-6 max-md:p-4"
     >
-      <div className="mb-5 flex items-center justify-between">
+      <div className="mb-5 flex items-center justify-between gap-3 max-md:mb-4">
         <h2 className="text-title font-semibold text-ink">{title}</h2>
         <Button variant="secondary" size="touch" onClick={onClose} aria-label={tr('Tutup')}>
           <X /> {tr('Tutup')}
@@ -369,7 +371,7 @@ function StatusSheet({ state, onClose }: { state: TabletState; onClose: () => vo
         </Button>
         <section>
           <h3 className="mb-3 text-section font-semibold text-ink-2">Standby</h3>
-          <div className="grid grid-cols-4 gap-3">
+          <div className="grid grid-cols-4 gap-3 max-md:grid-cols-2">
             {codes
               .filter((c) => STANDBY_CODES.includes(c.code))
               .map((c) => (
@@ -388,7 +390,7 @@ function StatusSheet({ state, onClose }: { state: TabletState; onClose: () => vo
         </section>
         <section>
           <h3 className="mb-3 text-section font-semibold text-ink-2">Delay</h3>
-          <div className="grid grid-cols-4 gap-3">
+          <div className="grid grid-cols-4 gap-3 max-md:grid-cols-2">
             {codes
               .filter((c) => ['D03', 'D04', 'D05', 'D06'].includes(c.code))
               .map((c) => (
@@ -440,7 +442,12 @@ function BreakdownSheet({
               >
                 {i + 1}
               </span>
-              <span className={cn('text-title', i <= idx ? 'font-semibold text-ink' : 'text-ink-3')}>
+              <span
+                className={cn(
+                  'text-title max-md:text-section',
+                  i <= idx ? 'font-semibold text-ink' : 'text-ink-3',
+                )}
+              >
                 {s.label}
               </span>
               {i === 2 && active.assignedTo && i <= idx ? (
@@ -461,7 +468,7 @@ function BreakdownSheet({
           me?.loc ? `(${me.loc}) ` : '',
         )}
       </p>
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-3 gap-3 max-md:grid-cols-2">
         {state.breakdownCategories.map((c) => {
           const Icon = CAT_ICON[c.icon] ?? Wrench
           return (
@@ -481,7 +488,7 @@ function BreakdownSheet({
                   setBusy(false)
                 }
               }}
-              className="flex h-32 flex-col items-center justify-center gap-3 rounded-control border border-line bg-surface-1 text-section font-semibold text-ink active:bg-surface-3 disabled:opacity-50"
+              className="flex h-32 flex-col items-center justify-center gap-3 rounded-control px-2 text-center max-md:h-28 border border-line bg-surface-1 text-section font-semibold text-ink active:bg-surface-3 disabled:opacity-50"
             >
               <Icon className="size-10 text-st-breakdown" aria-hidden />
               {c.name}
@@ -525,10 +532,13 @@ function ChatSheet({ state, onClose }: { state: TabletState; onClose: () => void
 
   return (
     <Sheet title={tr('Chat control room')} onClose={onClose}>
-      <div className="grid h-full grid-cols-[1fr_420px] gap-5">
+      <div className="grid h-full grid-cols-[1fr_420px] gap-5 max-md:grid-cols-1 max-md:grid-rows-[minmax(0,1fr)_auto] max-md:gap-3">
         <div className="flex min-h-0 flex-col gap-2 overflow-y-auto rounded-control border border-line bg-surface-1 p-4">
           {messages.length === 0 ? (
-            <p className="text-section text-ink-2">{tr('Belum ada pesan. Pakai pesan cepat di kanan.')}</p>
+            <p className="text-section text-ink-2">
+              <span className="max-md:hidden">{tr('Belum ada pesan. Pakai pesan cepat di kanan.')}</span>
+              <span className="md:hidden">{tr('Belum ada pesan. Pakai pesan cepat di bawah.')}</span>
+            </p>
           ) : null}
           {messages.map((m) => (
             <div
@@ -548,7 +558,7 @@ function ChatSheet({ state, onClose }: { state: TabletState; onClose: () => void
           <div ref={end} />
         </div>
         <div className="flex min-h-0 flex-col gap-3">
-          <div className="grid min-h-0 grid-cols-1 gap-2 overflow-y-auto">
+          <div className="grid min-h-0 grid-cols-1 gap-2 overflow-y-auto max-md:max-h-52">
             {state.quickMessages.map((q) => (
               <Button
                 key={q.code}
@@ -602,16 +612,18 @@ function OrderCard({ loaders, onAccepted }: { loaders: Record<string, string>; o
     <div
       role="alertdialog"
       aria-label={tr('Perintah dari control room')}
-      className="absolute inset-x-6 bottom-6 z-30 flex items-center gap-5 rounded-float border-2 border-accent bg-surface-1 p-5 shadow-float"
+      className="absolute inset-x-6 bottom-6 z-30 flex items-center gap-5 rounded-float border-2 border-accent bg-surface-1 p-5 shadow-float max-md:inset-x-3 max-md:bottom-3 max-md:flex-col max-md:items-stretch max-md:gap-3 max-md:p-4"
     >
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="text-dense font-medium text-accent-text">{tr('Perintah dari control room')}</span>
-        <p className="text-title font-semibold text-ink">{orderText(o, (f) => loaders[f] ?? f)}</p>
+        <p className="text-title font-semibold text-ink max-md:text-section">
+          {orderText(o, (f) => loaders[f] ?? f)}
+        </p>
         {o.note ? <p className="text-section text-ink-2">{o.note}</p> : null}
       </div>
       <Button
         size="touch"
-        className="h-20 px-10 text-title"
+        className="h-20 px-10 text-title max-md:h-16"
         disabled={busy}
         onClick={async () => {
           setBusy(true)
@@ -660,7 +672,7 @@ function Banners() {
       {pending ? (
         <div
           role="alert"
-          className="pointer-events-auto flex items-center gap-4 rounded-float border border-accent bg-surface-1 p-4 shadow-float"
+          className="pointer-events-auto flex items-center gap-4 rounded-float border border-accent bg-surface-1 p-4 shadow-float max-md:flex-wrap max-md:gap-3 max-md:p-3"
         >
           <TriangleAlert className="size-8 shrink-0 text-accent-text" aria-hidden />
           <p className="flex-1 text-section font-semibold text-ink">{pending.body}</p>

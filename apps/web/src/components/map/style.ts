@@ -54,6 +54,12 @@ export function buildStyle(
   c: ThemeColors,
   theme: MapTheme,
   hiDpi: boolean,
+  /**
+   * Zoom maksimum petak data unit. Tiap posisi baru, MapLibre memotong ulang data per petak & membuat atlas ikon
+   * per petak; zoom 12 = seluruh site cuma 1 sampai 2 petak (ketelitian ~1,2 m, tak terlihat di bawah zoom 16).
+   * Tablet yang kameranya menempel unit di zoom 16 pakai 15 supaya ikon sendiri tidak goyang.
+   */
+  unitsMaxzoom = 12,
 ): StyleSpecification {
   const base = theme === 'dark' ? meta.basemap.dark : meta.basemap.light
   const layers: LayerSpecification[] = [
@@ -409,11 +415,12 @@ export function buildStyle(
       source: 'units',
       filter: ['==', ['get', 'st'], 'breakdown'],
       paint: {
-        'circle-radius': ['+', 14, ['*', 12, ['get', 'pulse']]],
+        // denyut dianimasikan peta live lewat setPaintProperty, bukan lewat data unit
+        'circle-radius': 18,
         'circle-color': 'transparent',
         'circle-stroke-color': c['st-breakdown'],
         'circle-stroke-width': 2,
-        'circle-stroke-opacity': ['-', 1, ['get', 'pulse']],
+        'circle-stroke-opacity': 0.7,
       },
     },
     {
@@ -508,7 +515,7 @@ export function buildStyle(
       cameras: { type: 'geojson', data: '/map/cameras.geojson' },
       geofences: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
       trail: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
-      units: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
+      units: { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, maxzoom: unitsMaxzoom },
     },
     layers,
   }

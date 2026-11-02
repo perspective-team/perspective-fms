@@ -22,7 +22,12 @@ export const ICON_KINDS = [
 export type IconKind = (typeof ICON_KINDS)[number]
 
 const STATUSES: UnitStatus[] = ['operating', 'delay', 'standby', 'breakdown', 'maintenance', 'offline']
-const SIZE = 48 // px logis; digambar 2x
+const SIZE = 48 // px logis
+/**
+ * Ikon unit digambar 1,5x (bukan 2x): ukuran tampil maks ~43 px, jadi tetap tajam di Retina, tapi atlas ikon
+ * yang dibuat & diunggah ulang MapLibre tiap posisi unit berubah jadi ~44% lebih kecil.
+ */
+const ICON_SCALE = 1.5
 
 type Draw = (c: CanvasRenderingContext2D, loaded: boolean, fill: string, ink: string) => void
 
@@ -158,7 +163,7 @@ function statusFill(colors: ThemeColors, s: UnitStatus): string {
 }
 
 function makeIcon(kind: IconKind, status: UnitStatus, loaded: boolean, colors: ThemeColors): ImageData {
-  const scale = 2
+  const scale = ICON_SCALE
   const cv = document.createElement('canvas')
   cv.width = SIZE * scale
   cv.height = SIZE * scale
@@ -319,24 +324,61 @@ export function iconId(kind: string, status: string, loaded: boolean) {
   return `u-${kind}-${status}-${loaded ? 'l' : 'e'}`
 }
 
-/** Daftarkan (atau perbarui saat tema berubah) semua gambar peta. */
-export function registerImages(map: MlMap, colors: ThemeColors) {
-  const put = (id: string, data: ImageData, pixelRatio = 2) => {
-    if (map.hasImage(id)) map.updateImage(id, data)
-    else map.addImage(id, data, { pixelRatio })
-  }
-  for (const kind of ICON_KINDS) {
-    for (const st of STATUSES) {
-      for (const loaded of [true, false]) {
-        if (!loaded && !kind.startsWith('dump_truck')) continue
-        put(iconId(kind, st, loaded), makeIcon(kind, st, loaded, colors))
-      }
+type MapImage = { data: ImageData; pixelRatio: number }
+
+/** Pembuat tiap gambar peta per id. Digambar hanya saat dipakai (lihat `registerImages`). */
+const MAKERS = new Map<string, (c: ThemeColors) => MapImage>()
+for (const kind of ICON_KINDS) {
+  for (const st of STATUSES) {
+    for (const loaded of [true, false]) {
+      if (!loaded && !kind.startsWith('dump_truck')) continue
+      MAKERS.set(iconId(kind, st, loaded), (c) => ({
+        data: makeIcon(kind, st, loaded, c),
+        pixelRatio: ICON_SCALE,
+      }))
     }
   }
-  for (const st of STATUSES) put(`badge-${st}`, makeBadge(st, colors))
-  put('sign', makeSign(colors))
-  put('km', makeKmPost(colors, false))
-  put('km-major', makeKmPost(colors, true))
-  put('hatch', makeHatch(colors), 1)
-  put('camera', makeCamera(colors))
+}
+for (const st of STATUSES) MAKERS.set(`badge-${st}`, (c) => ({ data: makeBadge(st, c), pixelRatio: 2 }))
+MAKERS.set('sign', (c) => ({ data: makeSign(c), pixelRatio: 2 }))
+MAKERS.set('km', (c) => ({ data: makeKmPost(c, false), pixelRatio: 2 }))
+MAKERS.set('km-major', (c) => ({ data: makeKmPost(c, true), pixelRatio: 2 }))
+MAKERS.set('hatch', (c) => ({ data: makeHatch(c), pixelRatio: 1 }))
+MAKERS.set('camera', (c) => ({ data: makeCamera(c), pixelRatio: 2 }))
+
+/** Gambar yang sudah jadi, per tema, dipakai ulang semua peta selama sesi (menggambar ~80 ikon ~250 ms). */
+const cache = new Map<string, MapImage>()
+const mapColors = new WeakMap<MlMap, { colors: ThemeColors; key: string }>()
+
+function imageFor(id: string, colors: ThemeColors, key: string): MapImage | undefined {
+  const k = `${key}|${id}`
+  let img = cache.get(k)
+  if (!img) {
+    img = MAKERS.get(id)?.(colors)
+    if (img) cache.set(k, img)
+  }
+  return img
+}
+
+/**
+ * Daftarkan gambar peta (atau perbarui saat tema berubah). Gambar baru dibuat saat layer memintanya
+ * (`styleimagemissing`), jadi cuma ikon yang benar-benar tampil yang digambar.
+ */
+export function registerImages(map: MlMap, colors: ThemeColors) {
+  const key = Object.values(colors).join(',')
+  const first = !mapColors.has(map)
+  mapColors.set(map, { colors, key })
+  if (first) {
+    map.on('styleimagemissing', (e: { id: string }) => {
+      const cur = mapColors.get(map)
+      const img = cur && imageFor(e.id, cur.colors, cur.key)
+      if (img && !map.hasImage(e.id)) map.addImage(e.id, img.data, { pixelRatio: img.pixelRatio })
+    })
+    return
+  }
+  for (const id of MAKERS.keys()) {
+    if (!map.hasImage(id)) continue
+    const img = imageFor(id, colors, key)
+    if (img) map.updateImage(id, img.data)
+  }
 }
