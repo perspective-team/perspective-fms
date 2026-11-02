@@ -22,6 +22,7 @@ Status: Fase 0 sampai 6 selesai (lihat `PROGRESS.md`), sisa pekerjaan ada di bag
    - `docs/07-simulator.md` perilaku simulator & skenario demo
    - `docs/08-demo-script.md` alur demo, screenshot, video
    - `docs/09-deploy.md` deploy ke server lewat image GHCR
+   - `docs/10-migration-plan.md` rencana pindah ke repo baru dari project-template (setelah pitching)
 3. Data siap pakai: `data/site/` (peta, GeoJSON, rute, glyph), `data/master/` (unit, operator, fleet, aturan), `infra/db/migrations/` (skema SQL sudah dites).
 
 Kalau dokumen bertentangan atau ada yang ambigu: pilih yang paling masuk akal, catat asumsinya di `PROGRESS.md > Asumsi`, lanjut kerja. Tanya Abel hanya kalau keputusannya mahal dibalik.
