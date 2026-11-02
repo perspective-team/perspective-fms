@@ -40,3 +40,24 @@ describe('live unit tracks', () => {
     expect(anyTrackMoving(now)).toBe(false)
   })
 })
+
+describe('applyLite', () => {
+  beforeEach(() => useUnits.setState({ units: {}, version: 0 }))
+
+  it('keeps the same unit object and state when nothing changed', () => {
+    useUnits.getState().applyLite([unit(117, -1), { ...unit(118, -1), id: 'DT-102' }])
+    const before = useUnits.getState()
+    useUnits.getState().applyLite([unit(117, -1), { ...unit(118, -1), id: 'DT-102' }])
+    expect(useUnits.getState()).toBe(before)
+  })
+
+  it('replaces only the unit that changed', () => {
+    useUnits.getState().applyLite([unit(117, -1), { ...unit(118, -1), id: 'DT-102' }])
+    const { units: a, version } = useUnits.getState()
+    useUnits.getState().applyLite([unit(117.0001, -1), { ...unit(118, -1), id: 'DT-102' }])
+    const { units: b, version: v2 } = useUnits.getState()
+    expect(b['DT-101']).not.toBe(a['DT-101'])
+    expect(b['DT-102']).toBe(a['DT-102'])
+    expect(v2).toBe(version + 1)
+  })
+})

@@ -71,7 +71,7 @@ export function TabletMap({ meta, theme, unitId, geofences, route, courseUp }: P
     void import('maplibre-gl').then(({ Map: MlMapCtor }) => {
       if (disposed || !ref.current) return
       const colors = readThemeColors()
-      const style = buildStyle(meta, colors, theme, false) // tablet: basemap 2048 px (ringan)
+      const style = buildStyle(meta, colors, theme, false, 15) // tablet: basemap 2048 px (ringan), unit teliti di zoom dekat
       style.layers = style.layers.filter((l) => KEEP_LAYERS.has(l.id))
       style.sources.route = { type: 'geojson', data: { type: 'FeatureCollection', features: [] } }
       style.sources.units = { type: 'geojson', data: { type: 'FeatureCollection', features: [] } }

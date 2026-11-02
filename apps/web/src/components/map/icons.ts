@@ -22,7 +22,12 @@ export const ICON_KINDS = [
 export type IconKind = (typeof ICON_KINDS)[number]
 
 const STATUSES: UnitStatus[] = ['operating', 'delay', 'standby', 'breakdown', 'maintenance', 'offline']
-const SIZE = 48 // px logis; digambar 2x
+const SIZE = 48 // px logis
+/**
+ * Ikon unit digambar 1,5x (bukan 2x): ukuran tampil maks ~43 px, jadi tetap tajam di Retina, tapi atlas ikon
+ * yang dibuat & diunggah ulang MapLibre tiap posisi unit berubah jadi ~44% lebih kecil.
+ */
+const ICON_SCALE = 1.5
 
 type Draw = (c: CanvasRenderingContext2D, loaded: boolean, fill: string, ink: string) => void
 
@@ -158,7 +163,7 @@ function statusFill(colors: ThemeColors, s: UnitStatus): string {
 }
 
 function makeIcon(kind: IconKind, status: UnitStatus, loaded: boolean, colors: ThemeColors): ImageData {
-  const scale = 2
+  const scale = ICON_SCALE
   const cv = document.createElement('canvas')
   cv.width = SIZE * scale
   cv.height = SIZE * scale
@@ -329,7 +334,7 @@ export function registerImages(map: MlMap, colors: ThemeColors) {
     for (const st of STATUSES) {
       for (const loaded of [true, false]) {
         if (!loaded && !kind.startsWith('dump_truck')) continue
-        put(iconId(kind, st, loaded), makeIcon(kind, st, loaded, colors))
+        put(iconId(kind, st, loaded), makeIcon(kind, st, loaded, colors), ICON_SCALE)
       }
     }
   }

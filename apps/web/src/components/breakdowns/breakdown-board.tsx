@@ -19,7 +19,7 @@ import {
 } from '@/components/ui/dialog'
 import { ApiError, api } from '@/lib/api'
 import { localized, tr } from '@/lib/i18n'
-import { siteNow, useLive, useUnits } from '@/lib/live/store'
+import { siteNow, useLive, useUnits, useUnitsField } from '@/lib/live/store'
 import { cn } from '@/lib/utils'
 import { BreakdownStats } from './breakdown-stats'
 
@@ -299,7 +299,7 @@ function ReportDialog({
   categories: { code: string; name: string }[]
 }) {
   const qc = useQueryClient()
-  const units = useUnits((s) => s.units)
+  const units = useUnitsField('st')
   const [unitId, setUnitId] = useState('')
   const [cat, setCat] = useState('B01')
   const [note, setNote] = useState('')

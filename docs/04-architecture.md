@@ -225,6 +225,8 @@ Jaringan site tambang sering putus (blank spot di pit): device wajib buffer data
 ## 11. Anggaran performa
 
 - Peta live: 38 unit, loop render maksimal 20 fps (peta tablet juga, `pixelRatio` maks 1,5). Source GeoJSON hanya di-`setData` saat unit bergerak, data unit berubah, atau pilihan berubah; jejak hanya saat ada titik baru. Interpolasi posisi di klien, durasinya ikut jeda antar posisi baru (1,05 sampai 2,5 detik). Cincin breakdown dianimasikan lewat `setPaintProperty` layer `unit-pulse` (15 fps).
+- Tiap `setData` unit, MapLibre memotong ulang data per petak dan membuat atlas ikon per petak (diunggah ke GPU). Karena itu source `units` pakai `maxzoom` 12 (site cuma 1 sampai 2 petak, ketelitian ~1,2 m; tablet 15 karena kamera menempel unit) dan ikon unit digambar 1,5x, bukan 2x.
+- Store live (`lib/live/store.ts`): `applyLite` memakai ulang objek unit yang datanya sama dan tidak mengganti state kalau tidak ada yang berubah. Daftar & papan langganan field yang ditampilkan saja (`useUnitsField('st')`, selector per field di baris/kartu), bukan seluruh `s.units`, supaya posisi baru tiap detik tidak membuat panel render ulang.
 - Panel di atas peta dan sheet tablet tidak memakai `backdrop-blur` (blur di atas WebGL berat di GPU).
 - ECharts didaftarkan sekali di `apps/web/src/lib/charts/echarts-setup.ts` (import bernama, dimuat dinamis oleh `chart.tsx`), jadi jenis grafik yang tidak dipakai tidak ikut terbundel.
 - Bagian grafik yang bergerak cepat (garis waktu Playback) pakai prop `marker` di `Chart`: elemen di atas canvas, bukan opsi ECharts, supaya data tidak diproses & digambar ulang tiap frame.

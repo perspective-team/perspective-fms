@@ -2,6 +2,7 @@
 
 import type { AlertLite, ClockEvent, KpiShift, UnitLite, UnitLive, WeatherCondition } from '@fms/shared'
 import { create } from 'zustand'
+import { useShallow } from 'zustand/react/shallow'
 
 export type ConnectionState = 'connecting' | 'live' | 'reconnecting' | 'offline'
 
@@ -175,11 +176,41 @@ export const useUnits = create<UnitsState>((set) => ({
   },
   applyLite: (list) =>
     set((s) => {
-      const units = { ...s.units }
+      // unit yang datanya sama dipakai ulang (objek sama), jadi selector per unit tidak memicu render ulang;
+      // kalau tidak ada yang berubah sama sekali, state tidak diganti
+      let units: Record<string, UnitState> | null = null
       for (const u of list) {
-        units[u.id] = { ...units[u.id], ...u }
         updateTrack(u)
+        const prev = s.units[u.id]
+        if (prev && sameLite(prev, u)) continue
+        units ??= { ...s.units }
+        units[u.id] = { ...prev, ...u }
       }
-      return { units, version: s.version + 1 }
+      return units ? { units, version: s.version + 1 } : s
     }),
 }))
+
+function sameLite(prev: UnitState, u: UnitLite) {
+  for (const k in u) {
+    const key = k as keyof UnitLite
+    if (prev[key] !== u[key]) return false
+  }
+  return true
+}
+
+/**
+ * Satu field semua unit sebagai `{ id: nilai }`. Komponen cuma render ulang kalau nilai field itu berubah,
+ * bukan tiap posisi baru (dipakai daftar Armada, papan Dispatch, form).
+ */
+export function useUnitsField<K extends keyof UnitState>(field: K): Record<string, UnitState[K]> {
+  return useUnits(
+    useShallow((s) => {
+      const out: Record<string, UnitState[K]> = {}
+      for (const id in s.units) {
+        const u = s.units[id]
+        if (u) out[id] = u[field]
+      }
+      return out
+    }),
+  )
+}

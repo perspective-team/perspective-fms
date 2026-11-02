@@ -27,7 +27,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { ApiError, api } from '@/lib/api'
 import { tr } from '@/lib/i18n'
-import { siteNow, useLive, useUnits } from '@/lib/live/store'
+import { siteNow, useLive, useUnits, useUnitsField } from '@/lib/live/store'
 import { ORDER_STATUS_LABEL, type OrderLite, orderText } from '@/lib/orders'
 import { ACTIVITY_LABEL, STATUS_DOT, STATUS_LABEL } from '@/lib/status'
 import { cn } from '@/lib/utils'
@@ -85,7 +85,8 @@ export function DispatchBoard() {
     queryFn: () => api<Board>('/api/dispatch/board'),
     refetchInterval: 20_000,
   })
-  const live = useUnits((s) => s.units)
+  // cuma status: posisi/speed baru tiap detik tidak membuat papan render ulang
+  const stOf = useUnitsField('st')
   const kpiFleets = useLive((s) => s.kpi?.fleets)
   const [move, setMove] = useState<{ unitId: string; to: string | null } | null>(null)
   const [activate, setActivate] = useState<Fleet | null>(null)
@@ -242,7 +243,7 @@ export function DispatchBoard() {
           const fig = figure(f, f.isActive ? trucks.length : 0)
           const band = classifyMatchFactor(fig.mf)
           const measured = kpiFleets?.find((k) => k.id === f.id)
-          const loader = live[f.loaderUnitId]
+          const loaderSt = stOf[f.loaderUnitId]
           return (
             <section
               key={f.id}
@@ -266,10 +267,10 @@ export function DispatchBoard() {
                     {f.loaderUnitId}{' '}
                     <span className="text-dense font-normal text-ink-2">{f.loaderModel}</span>
                   </h2>
-                  {loader ? (
+                  {loaderSt ? (
                     <span className="inline-flex items-center gap-1 text-label text-ink-2">
-                      <span aria-hidden className={cn('size-1.5 rounded-full', STATUS_DOT[loader.st])} />
-                      {STATUS_LABEL[loader.st]}
+                      <span aria-hidden className={cn('size-1.5 rounded-full', STATUS_DOT[loaderSt])} />
+                      {STATUS_LABEL[loaderSt]}
                     </span>
                   ) : null}
                 </div>
@@ -413,8 +414,10 @@ function TruckCard({
   highlighted: boolean
   onCommand: (body: Record<string, unknown>) => void
 }) {
-  const u = useUnits((s) => s.units[t.id])
-  const st = u?.st ?? 'offline'
+  // field yang ditampilkan saja, supaya kartu tidak render ulang tiap posisi baru
+  const st = useUnits((s) => s.units[t.id]?.st) ?? 'offline'
+  const act = useUnits((s) => s.units[t.id]?.act)
+  const rit = useUnits((s) => s.units[t.id]?.rit)
   const operator = crew === 'A' ? t.crewAName : t.crewBName
   return (
     <article
@@ -432,12 +435,12 @@ function TruckCard({
       <div className="flex min-w-0 flex-1 flex-col px-2.5 py-1.5">
         <div className="flex items-baseline justify-between gap-2">
           <span className="stretch-condensed text-section font-bold text-ink">{t.id}</span>
-          <span className="tabular text-label text-ink-2">{tr('{0} rit', u?.rit ?? 0)}</span>
+          <span className="tabular text-label text-ink-2">{tr('{0} rit', rit ?? 0)}</span>
         </div>
         <span className="truncate text-label text-ink-2">{operator ?? '-'}</span>
         <span className="truncate text-label text-ink-3">
           {STATUS_LABEL[st]}
-          {u?.act && (st === 'operating' || st === 'delay') ? `, ${ACTIVITY_LABEL[u.act]}` : ''}
+          {act && (st === 'operating' || st === 'delay') ? `, ${ACTIVITY_LABEL[act]}` : ''}
         </span>
         {order ? (
           <span
