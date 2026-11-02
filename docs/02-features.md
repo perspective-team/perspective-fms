@@ -5,7 +5,7 @@ Prioritas:
 - **[S] Sebaiknya**: bikin demo lebih meyakinkan, kerjakan setelah semua [W] beres.
 - **[B] Bonus**: kalau waktu masih ada.
 
-Setiap layar punya state: memuat (skeleton), kosong (ajakan bertindak), error (apa yang salah + cara benerin). Tidak ada layar yang cuma nampilin spinner.
+Setiap layar punya state: memuat (skeleton, termasuk `app/(app)/loading.tsx` saat pindah halaman), kosong (ajakan bertindak), error (apa yang salah + cara benerin). Tidak ada layar yang cuma nampilin spinner.
 
 ---
 
@@ -35,7 +35,7 @@ Isi:
 - **Panel Detail Unit (kanan)**: kode + model, operator & crew, status + alasan, aktivitas sekarang, speed vs batas, lokasi berlabel (contoh "HR-01 KM 3,2"), payload, BBM (fuel rate sekarang, total shift), ritase shift ini + target, cycle time rata-rata, HM, snapshot dashcam, tombol cepat: Chat, Kirim perintah, Playback, Ikuti unit.
 - **Feed kejadian** (kanan, kalau tidak ada unit dipilih): kejadian terbaru (ritase selesai, masuk/keluar zona, overspeed, breakdown, pesan).
 - **Strip KPI bawah**: Produksi OB (aktual/target shift + progress), Batubara (aktual/target), Ritase shift, Unit (operasi / delay / standby / breakdown), PA & UA, Fuel ratio, Overspeed hari ini. Angka berubah live tanpa lompatan layout (tabular numbers).
-- Kriteria: 38 unit bergerak halus di 60 fps di MacBook, tidak ada kedipan saat data masuk, klik unit selalu menampilkan data terbaru.
+- Kriteria: 38 unit bergerak halus (interpolasi di klien, render maksimal 20 fps), tidak ada kedipan saat data masuk, klik unit selalu menampilkan data terbaru.
 
 ### A3. Ringkasan (manajemen) [W]
 
@@ -143,7 +143,7 @@ Isi:
 
 ## B. Tablet Operator (on-board display)
 
-Target layar: tablet 10 inci landscape (1280 x 800). Harus bisa dipakai pakai sarung tangan dan dibaca sekilas (< 1 detik).
+Target layar: tablet 10 inci landscape (1280 x 800), plus HP posisi berdiri (dicek di iPhone 14, 15, 15 Pro, 15 Pro Max: lebar 390 sampai 430 px). Harus bisa dipakai pakai sarung tangan dan dibaca sekilas (< 1 detik).
 
 ### B1. Pasang unit & login operator [W]
 

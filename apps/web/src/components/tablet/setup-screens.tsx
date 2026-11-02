@@ -20,7 +20,7 @@ export function PairScreen({ onPair }: { onPair: (unitId: string) => void }) {
       api<{ id: string; cls: string; model: string; fleetId: string | null }[]>('/api/tablet/units'),
   })
   return (
-    <main className="flex min-h-dvh flex-col gap-6 p-8">
+    <main className="flex min-h-dvh flex-col gap-6 p-8 max-md:gap-4 max-md:p-4">
       <Wordmark />
       <div className="flex flex-col gap-1">
         <LanguageSwitch className="self-end" itemClassName="min-h-16 min-w-20 text-section" />
@@ -34,13 +34,13 @@ export function PairScreen({ onPair }: { onPair: (unitId: string) => void }) {
       ) : units.isError ? (
         <ErrorState message={units.error.message} onRetry={() => void units.refetch()} />
       ) : (
-        <ul className="grid grid-cols-4 gap-3 lg:grid-cols-6">
+        <ul className="grid grid-cols-4 gap-3 max-md:grid-cols-2 lg:grid-cols-6">
           {units.data.map((u) => (
             <li key={u.id}>
               <button
                 type="button"
                 onClick={() => onPair(u.id)}
-                className="flex h-20 w-full flex-col items-start justify-center rounded-control border border-line bg-surface-1 px-4 text-left hover:bg-surface-2 active:bg-surface-3"
+                className="flex h-20 w-full flex-col items-start justify-center rounded-control border border-line bg-surface-1 px-4 text-left hover:bg-surface-2 active:bg-surface-3 max-md:px-3"
               >
                 <span className="stretch-condensed text-kpi font-semibold text-ink">{u.id}</span>
                 <span className="text-dense text-ink-2">
@@ -105,8 +105,8 @@ export function LoginScreen({
   }
 
   return (
-    <main className="grid min-h-dvh grid-cols-[1fr_420px]">
-      <section className="flex flex-col gap-6 p-8">
+    <main className="grid min-h-dvh grid-cols-[1fr_420px] max-md:grid-cols-1">
+      <section className="flex flex-col gap-6 p-8 max-md:gap-4 max-md:p-4">
         <div className="flex items-center justify-between">
           <Wordmark />
           <button
@@ -143,7 +143,7 @@ export function LoginScreen({
                     setError(null)
                   }}
                   className={cn(
-                    'flex h-20 w-full flex-col items-start justify-center rounded-control border px-5 text-left',
+                    'flex h-20 w-full flex-col items-start justify-center rounded-control border px-5 text-left max-md:px-3',
                     opId === o.id
                       ? 'border-accent bg-surface-3'
                       : 'border-line bg-surface-1 hover:bg-surface-2',
@@ -162,7 +162,7 @@ export function LoginScreen({
 
       <section
         aria-label="PIN"
-        className="flex flex-col justify-center gap-5 border-l border-line bg-surface-1 p-8"
+        className="flex flex-col justify-center gap-5 border-l border-line bg-surface-1 p-8 max-md:justify-start max-md:border-t max-md:border-l-0 max-md:p-4"
       >
         <p className="text-section font-semibold text-ink">
           {opId ? tr('Masukkan PIN') : tr('Pilih nama dulu')}
@@ -250,14 +250,14 @@ export function P2hScreen({ unitId, onDone }: { unitId: string; onDone: () => vo
   const [error, setError] = useState<string | null>(null)
   const all = P2H.every((i) => checked[i.key])
   return (
-    <main className="flex min-h-dvh flex-col gap-6 p-8">
+    <main className="flex min-h-dvh flex-col gap-6 p-8 max-md:gap-4 max-md:p-4">
       <div className="flex flex-col gap-1">
         <h1 className="text-title font-semibold text-ink">P2H {unitId}</h1>
         <p className="text-section text-ink-2">
           {tr('Cek unit sebelum jalan. Centang semua yang sudah aman.')}
         </p>
       </div>
-      <ul className="grid grid-cols-2 gap-3">
+      <ul className="grid grid-cols-2 gap-3 max-md:grid-cols-1">
         {P2H.map((i) => (
           <li key={i.key}>
             <button
