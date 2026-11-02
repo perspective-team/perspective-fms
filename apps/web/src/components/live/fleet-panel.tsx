@@ -86,7 +86,7 @@ export function FleetPanel({
   return (
     <section
       aria-label={tr('Armada')}
-      className="flex h-full flex-col overflow-hidden rounded-float border border-line bg-surface-1/95 shadow-float backdrop-blur"
+      className="flex h-full flex-col overflow-hidden rounded-float border border-line bg-surface-1/95 shadow-float"
     >
       <header className="flex items-center gap-2 border-b border-line px-3 py-2.5">
         <h2 className="text-section font-semibold text-ink">{tr('Armada')}</h2>

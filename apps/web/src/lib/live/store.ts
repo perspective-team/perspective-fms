@@ -113,6 +113,15 @@ function lerpAngle(a: number, b: number, t: number) {
   return (a + d * t + 360) % 360
 }
 
+/** Ada unit yang masih bergerak di layar (interpolasi belum selesai)? Peta melewati frame kalau tidak. */
+export function anyTrackMoving(now = performance.now()): boolean {
+  for (const t of tracks.values()) {
+    if (now - t.t0 < t.dur && (t.fromLon !== t.toLon || t.fromLat !== t.toLat || t.fromHdg !== t.toHdg))
+      return true
+  }
+  return false
+}
+
 /** Posisi tampil sekarang untuk unit (interpolasi halus antar update 1 detik). */
 export function displayPos(
   id: string,
@@ -128,8 +137,14 @@ export function displayPos(
   }
 }
 
+const MIN_TRACK_MS = 1050
+const MAX_TRACK_MS = 2500
+
 function updateTrack(u: UnitLite) {
   const now = performance.now()
+  const prev = tracks.get(u.id)
+  // posisi sama dengan tujuan sekarang: server cuma mengulang data lama, biarkan gerakan berjalan
+  if (prev && prev.toLon === u.lon && prev.toLat === u.lat) return
   const cur = displayPos(u.id, now)
   const jump = cur ? Math.abs(cur.lon - u.lon) + Math.abs(cur.lat - u.lat) > 0.003 : true
   tracks.set(u.id, {
@@ -141,7 +156,8 @@ function updateTrack(u: UnitLite) {
     // unit diam: pertahankan heading supaya ikon tidak berputar karena noise GPS
     toHdg: u.spd < 2 && cur ? cur.hdg : u.hdg,
     t0: now,
-    dur: 1050,
+    // durasi ikut jeda posisi baru (simulator kirim tiap 2 detik), jadi unit tidak jalan-berhenti
+    dur: prev ? Math.min(MAX_TRACK_MS, Math.max(MIN_TRACK_MS, now - prev.t0)) : MIN_TRACK_MS,
   })
 }
 

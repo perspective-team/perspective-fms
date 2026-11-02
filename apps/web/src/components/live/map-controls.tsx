@@ -23,7 +23,7 @@ const LAYER_LABEL: Record<LayerGroup, string> = localized(
 )
 
 const btn =
-  'flex h-9 items-center gap-2 rounded-control border border-line bg-surface-1/95 px-3 text-dense text-ink shadow-float backdrop-blur hover:bg-surface-2'
+  'flex h-9 items-center gap-2 rounded-control border border-line bg-surface-1/95 px-3 text-dense text-ink shadow-float hover:bg-surface-2'
 
 export function MapControls({
   layers,

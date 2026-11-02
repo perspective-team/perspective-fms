@@ -224,7 +224,9 @@ Jaringan site tambang sering putus (blank spot di pit): device wajib buffer data
 
 ## 11. Anggaran performa
 
-- Peta live: 38 unit, 60 fps di MacBook, interpolasi posisi di klien, update source GeoJSON maksimal 30x per detik.
+- Peta live: 38 unit, loop render maksimal 20 fps (peta tablet juga, `pixelRatio` maks 1,5). Source GeoJSON hanya di-`setData` saat unit bergerak, data unit berubah, atau pilihan berubah; jejak hanya saat ada titik baru. Interpolasi posisi di klien, durasinya ikut jeda antar posisi baru (1,05 sampai 2,5 detik). Cincin breakdown dianimasikan lewat `setPaintProperty` layer `unit-pulse` (15 fps).
+- Panel di atas peta dan sheet tablet tidak memakai `backdrop-blur` (blur di atas WebGL berat di GPU).
+- ECharts didaftarkan sekali di `apps/web/src/lib/charts/echarts-setup.ts` (import bernama, dimuat dinamis oleh `chart.tsx`), jadi jenis grafik yang tidak dipakai tidak ikut terbundel.
 - SSE `units` < 8 KB per detik. Reconnect otomatis dengan backoff, tampilkan status koneksi.
 - API dashboard p95 < 300 ms di lokal (pakai index yang ada, agregasi di SQL). Laporan 7/30 hari membaca ringkasan `unit_state_daily` + data hari berjalan (05-data-model bagian 3), worker menjalankan `ANALYZE` tiap jam supaya rencana query tetap benar setelah DB restart.
 - Retensi `telemetry` sesuai `TELEMETRY_RETENTION_DAYS` (default 3 hari), dibersihkan worker tiap jam.

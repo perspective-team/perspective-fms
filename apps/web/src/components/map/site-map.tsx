@@ -9,7 +9,7 @@ import type { Feature, FeatureCollection } from 'geojson'
 import type { GeoJSONSource, Map as MlMap } from 'maplibre-gl'
 import { useEffect, useRef, useState } from 'react'
 import { tr } from '@/lib/i18n'
-import { displayPos, useLive, useUnits } from '@/lib/live/store'
+import { anyTrackMoving, displayPos, useLive, useUnits } from '@/lib/live/store'
 import { readThemeColors } from '@/lib/theme-colors'
 import { iconId, registerImages } from './icons'
 import { buildStyle, LAYER_GROUPS, type LayerGroup, type MapTheme, type SiteMetaLite } from './style'
@@ -33,7 +33,9 @@ type Props = {
   className?: string
 }
 
-const FRAME_MS = 1000 / 30
+// 20 fps cukup halus untuk truk di skala site, dan sepertiga lebih ringan dari 30 fps
+const FRAME_MS = 1000 / 20
+const PULSE_FRAME_MS = 1000 / 15
 const TRAIL_MS = 10 * 60_000
 
 function prefersReducedMotion() {
@@ -148,16 +150,30 @@ export function SiteMap({
           })
           m.on('dragstart', () => useLive.getState().setFollow(false))
 
-          // loop render 30 fps
+          // loop render maksimal 20 fps; source cuma diganti kalau ada yang berubah di layar
           let last = 0
+          let lastPulse = 0
+          let drawn = { version: -1, selected: null as string | null, icons: iconRef.current, trailAt: -1 }
           const reduce = prefersReducedMotion()
           const frame = (now: number) => {
             raf = requestAnimationFrame(frame)
             if (now - last < FRAME_MS) return
             last = now
-            const units = useUnits.getState().units
+            const { units, version } = useUnits.getState()
             const { selectedUnitId, followUnit } = useLive.getState()
-            const pulse = reduce ? 0.3 : (now % 1400) / 1400
+            const hasBreakdown = Object.values(units).some((u) => u.st === 'breakdown')
+            if (hasBreakdown && !reduce && now - lastPulse >= PULSE_FRAME_MS) {
+              lastPulse = now
+              const pulse = (now % 1400) / 1400
+              m.setPaintProperty('unit-pulse', 'circle-radius', 14 + 12 * pulse)
+              m.setPaintProperty('unit-pulse', 'circle-stroke-opacity', 1 - pulse)
+            }
+            const changed =
+              anyTrackMoving(now) ||
+              version !== drawn.version ||
+              selectedUnitId !== drawn.selected ||
+              iconRef.current !== drawn.icons
+            if (!changed) return
             const features: Feature[] = []
             for (const u of Object.values(units)) {
               const p = displayPos(u.id, now)
@@ -174,7 +190,6 @@ export function SiteMap({
                   icon: iconId(kind, u.st, loadedIcon),
                   ovs: !!u.ovs,
                   sel: u.id === selectedUnitId,
-                  pulse,
                   z: u.st === 'breakdown' ? 3 : u.id === selectedUnitId ? 2 : u.cls === 'dump_truck' ? 1 : 0,
                 },
               })
@@ -195,6 +210,10 @@ export function SiteMap({
               features,
             })
             const tl = selectedUnitId ? trail.get(selectedUnitId) : undefined
+            const trailAt = tl?.[tl.length - 1]?.t ?? 0
+            const trailChanged = selectedUnitId !== drawn.selected || trailAt !== drawn.trailAt
+            drawn = { version, selected: selectedUnitId, icons: iconRef.current, trailAt }
+            if (!trailChanged) return
             ;(m.getSource('trail') as GeoJSONSource | undefined)?.setData({
               type: 'FeatureCollection',
               features:

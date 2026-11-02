@@ -6,7 +6,7 @@ import type { GeoJSONSource, LayerSpecification, Map as MlMap } from 'maplibre-g
 import { useEffect, useRef, useState } from 'react'
 import { iconId, registerImages } from '@/components/map/icons'
 import { buildStyle, type MapTheme, type SiteMetaLite } from '@/components/map/style'
-import { displayPos, useUnits } from '@/lib/live/store'
+import { anyTrackMoving, displayPos, useUnits } from '@/lib/live/store'
 import { readThemeColors } from '@/lib/theme-colors'
 
 /** Jenis ikon dari kode unit (konvensi kode armada site). */
@@ -21,6 +21,9 @@ export function iconKindFor(id: string): string {
   if (id.startsWith('FT')) return 'fuel_truck'
   return 'light_vehicle'
 }
+
+// 20 fps: cukup halus di kabin, lebih ringan untuk tablet kelas menengah
+const FRAME_MS = 1000 / 20
 
 const KEEP_LAYERS = new Set([
   'background',
@@ -124,6 +127,8 @@ export function TabletMap({ meta, theme, unitId, geofences, route, courseUp }: P
         maxZoom: 18.5,
         attributionControl: false,
         fadeDuration: 0,
+        // layar tablet padat piksel: 1,5x sudah tajam, GPU jauh lebih ringan dari 2x atau 3x
+        pixelRatio: Math.min(window.devicePixelRatio, 1.5),
         interactive: true,
         pitchWithRotate: false,
       })
@@ -134,11 +139,18 @@ export function TabletMap({ meta, theme, unitId, geofences, route, courseUp }: P
         setReady(true)
         let last = 0
         let bearing = 0
+        let drawnVersion = -1
+        let cam = { lon: 0, lat: 0, bearing: -1 }
         const frame = (now: number) => {
           raf = requestAnimationFrame(frame)
-          if (now - last < 33) return
+          if (now - last < FRAME_MS) return
           last = now
-          const units = useUnits.getState().units
+          const { units, version } = useUnits.getState()
+          const target0 = courseRef.current ? (displayPos(unitId, now)?.hdg ?? 0) : 0
+          const turning = Math.abs(((target0 - bearing + 540) % 360) - 180) > 0.5
+          // unit diam & kamera sudah di tempat: tidak ada yang perlu digambar ulang
+          if (!anyTrackMoving(now) && version === drawnVersion && !turning) return
+          drawnVersion = version
           const feats: Feature[] = []
           for (const u of Object.values(units)) {
             const p = displayPos(u.id, now)
@@ -159,11 +171,15 @@ export function TabletMap({ meta, theme, unitId, geofences, route, courseUp }: P
               const target = courseRef.current ? p.hdg : 0
               const d = ((target - bearing + 540) % 360) - 180
               bearing = (bearing + d * 0.15 + 360) % 360
-              m.jumpTo({
-                center: [p.lon, p.lat],
-                bearing,
-                padding: { top: m.getContainer().clientHeight * 0.35, bottom: 0, left: 0, right: 0 },
-              })
+              const moved = p.lon !== cam.lon || p.lat !== cam.lat || Math.abs(bearing - cam.bearing) > 0.05
+              if (moved) {
+                cam = { lon: p.lon, lat: p.lat, bearing }
+                m.jumpTo({
+                  center: [p.lon, p.lat],
+                  bearing,
+                  padding: { top: m.getContainer().clientHeight * 0.35, bottom: 0, left: 0, right: 0 },
+                })
+              }
             }
           }
           ;(m.getSource('units') as GeoJSONSource | undefined)?.setData({

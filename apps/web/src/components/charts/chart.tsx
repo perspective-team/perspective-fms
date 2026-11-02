@@ -11,26 +11,7 @@ import { cn } from '@/lib/utils'
 /** Muat ECharts sekali (modular, hanya komponen yang dipakai). */
 let loader: Promise<typeof import('echarts/core')> | null = null
 function loadEcharts() {
-  loader ??= (async () => {
-    const core = await import('echarts/core')
-    const [{ BarChart, LineChart, ScatterChart }, comps, { CanvasRenderer }] = await Promise.all([
-      import('echarts/charts'),
-      import('echarts/components'),
-      import('echarts/renderers'),
-    ])
-    core.use([
-      BarChart,
-      LineChart,
-      ScatterChart,
-      comps.GridComponent,
-      comps.TooltipComponent,
-      comps.LegendComponent,
-      comps.MarkLineComponent,
-      comps.DatasetComponent,
-      CanvasRenderer,
-    ])
-    return core
-  })()
+  loader ??= import('@/lib/charts/echarts-setup').then((m) => m.core)
   return loader
 }
 

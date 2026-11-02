@@ -409,11 +409,12 @@ export function buildStyle(
       source: 'units',
       filter: ['==', ['get', 'st'], 'breakdown'],
       paint: {
-        'circle-radius': ['+', 14, ['*', 12, ['get', 'pulse']]],
+        // denyut dianimasikan peta live lewat setPaintProperty, bukan lewat data unit
+        'circle-radius': 18,
         'circle-color': 'transparent',
         'circle-stroke-color': c['st-breakdown'],
         'circle-stroke-width': 2,
-        'circle-stroke-opacity': ['-', 1, ['get', 'pulse']],
+        'circle-stroke-opacity': 0.7,
       },
     },
     {

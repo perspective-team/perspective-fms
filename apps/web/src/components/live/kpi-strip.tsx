@@ -44,7 +44,7 @@ export function KpiStrip() {
   const coal = kpi.production.COAL
   const u = kpi.units
   return (
-    <div className="flex h-16 items-stretch divide-x divide-line overflow-hidden rounded-float border border-line bg-surface-1/95 py-2 shadow-float backdrop-blur">
+    <div className="flex h-16 items-stretch divide-x divide-line overflow-hidden rounded-float border border-line bg-surface-1/95 py-2 shadow-float">
       {ob ? (
         <Tile label={tr('{0} / target', ob.label)} className="min-w-[190px] flex-1">
           <span className="stretch-condensed text-section font-semibold">{fmtNumber(ob.actual)}</span>
