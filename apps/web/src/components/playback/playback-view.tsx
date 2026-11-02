@@ -17,14 +17,15 @@ import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
 import { tr } from '@/lib/i18n'
 import { useSiteMeta, useUnitsMaster } from '@/lib/queries'
-import { readThemeColors, type ThemeColors } from '@/lib/theme-colors'
+import { readThemeColors } from '@/lib/theme-colors'
 import { cn } from '@/lib/utils'
+import { nearestPoint, type TrackPoint, trackLines } from './track'
 
 type Track = {
   unitId: string
   from: string
   to: string
-  points: { t: number; lon: number; lat: number; spd: number; hdg: number | null }[]
+  points: TrackPoint[]
   events: { ts: string; kind: string; label: string }[]
 }
 
@@ -42,19 +43,6 @@ const KEEP = new Set([
   'place-label',
 ])
 const RATES = [1, 10, 30]
-
-/** Skala speed sekuensial (lambat terang, cepat pekat) dalam bucket supaya terbaca. */
-function speedBucket(spd: number) {
-  return spd < 5 ? 0 : spd < 15 ? 1 : spd < 25 ? 2 : spd < 35 ? 3 : 4
-}
-
-/** Lompatan posisi (restart simulator / GPS hilang) tidak digambar sebagai garis lurus. */
-function isJump(a: { t: number; lon: number; lat: number }, b: { t: number; lon: number; lat: number }) {
-  const dx = (b.lon - a.lon) * 111_320 * Math.cos((a.lat * Math.PI) / 180)
-  const dy = (b.lat - a.lat) * 110_540
-  const sec = Math.max(1, (b.t - a.t) / 1000)
-  return Math.hypot(dx, dy) / sec > 33 // > ~120 km/jam
-}
 
 export function PlaybackView() {
   const params = useSearchParams()
@@ -154,29 +142,9 @@ export function PlaybackView() {
   const iconKind = units.data?.find((u) => u.id === unitId)?.icon ?? 'dump_truck_mid'
   useEffect(() => {
     if (!ready || !map.current) return
-    const features: Feature[] = []
-    for (let i = 1; i < pts.length; i++) {
-      const a = pts[i - 1]
-      const b = pts[i]
-      if (!a || !b || b.t - a.t > 60_000 || isJump(a, b)) continue
-      features.push({
-        type: 'Feature',
-        geometry: {
-          type: 'LineString',
-          coordinates: [
-            [a.lon, a.lat],
-            [b.lon, b.lat],
-          ],
-        },
-        properties: { b: speedBucket(b.spd) },
-      })
-    }
+    const features: Feature[] = trackLines(pts)
     for (const e of q.data?.events ?? []) {
-      const t = new Date(e.ts).getTime()
-      const p = pts.reduce<(typeof pts)[number] | undefined>(
-        (best, x) => (!best || Math.abs(x.t - t) < Math.abs(best.t - t) ? x : best),
-        undefined,
-      )
+      const p = nearestPoint(pts, new Date(e.ts).getTime())
       if (p)
         features.push({
           type: 'Feature',
@@ -240,9 +208,9 @@ export function PlaybackView() {
     return () => cancelAnimationFrame(raf)
   }, [playing, rate, pts])
 
-  const curT = cur?.t
+  // grafik dibangun sekali per jejak; saat diputar cuma marker garis waktu yang digeser
   const buildSpeed = useCallback(
-    (c: ThemeColors) => ({
+    () => ({
       tooltip: { trigger: 'axis', valueFormatter: (v: number) => tr('{0} km/jam', fmtNumber(v)) },
       grid: { left: 8, right: 16, top: 32, bottom: 8, containLabel: true },
       xAxis: {
@@ -257,20 +225,12 @@ export function PlaybackView() {
           type: 'line',
           data: pts.map((p) => Math.round(p.spd)),
           areaStyle: { opacity: 0.08 },
-          markLine: curT
-            ? {
-                symbol: 'none',
-                animation: false,
-                lineStyle: { color: c.accent, width: 2, type: 'solid' },
-                label: { show: false },
-                data: [{ xAxis: fmtTimeSec(curT) }],
-              }
-            : undefined,
         },
       ],
     }),
-    [pts, curT],
+    [pts],
   )
+  const curIdx = cur ? Math.min(idx, pts.length - 1) : -1
 
   const trucks = useMemo(() => (units.data ?? []).map((u) => u.id), [units.data])
 
@@ -381,7 +341,7 @@ export function PlaybackView() {
           className="w-full accent-[var(--accent)]"
           disabled={pts.length === 0}
         />
-        {pts.length > 0 ? <Chart title="Speed" build={buildSpeed} height={180} /> : null}
+        {pts.length > 0 ? <Chart title="Speed" build={buildSpeed} marker={curIdx} height={180} /> : null}
       </section>
     </PageBody>
   )
