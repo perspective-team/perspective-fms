@@ -71,7 +71,7 @@ Nama package: `@fms/web`, `@fms/worker`, `@fms/simulator`, `@fms/domain`, `@fms/
 
 ### 4.1 Telemetri mentah (`tlm:raw`)
 
-Satu pesan per unit per sampel (simulator: tiap 1 detik waktu simulasi; alat asli biasanya 1 sampai 10 detik).
+Satu pesan per unit per sampel (simulator: tiap 2 detik waktu simulasi, `SIM_EMIT_INTERVAL_S`; alat asli biasanya 1 sampai 10 detik).
 
 ```ts
 // packages/shared/src/telemetry.ts
@@ -99,11 +99,11 @@ Worker harus tahan terhadap data telat dan data numpuk (device offline lalu kiri
 
 ### 4.2 Event operasional (`evt:ops`, stream ke worker)
 
-Dikirim web saat ada aksi manusia: `status_set` (dari tablet/dispatcher), `breakdown_reported`, `breakdown_updated`, `order_created`, `order_acked`, `fleet_assigned`, `geofence_changed`, `rules_changed`, `demo_reset`. Skema Zod di `packages/shared/src/events.ts`.
+Dikirim web saat ada aksi manusia: `status_set` (dari tablet/dispatcher), `breakdown_reported`, `breakdown_updated`, `order_created`, `order_acked`, `fleet_assigned`, `geofence_changed`, `rules_changed`, `demo_reset`, `refuel_recorded`, `weather_changed`, `suggestion_evaluate`, `fleet_changed`, `operator_session`. Skema Zod di `packages/shared/src/events.ts`.
 
 ### 4.3 Perintah ke simulator (`cmd:sim`, pub/sub)
 
-`set_speed`, `pause`, `resume`, `assign_fleet`, `go_to`, `set_status`, `breakdown`, `repair`, `run_scenario`, `weather`, `reset`, `order`. Perintah `order` kind `follow_route` membawa `fromNode`, `nodeId` (tujuan), dan `edges` rute dari editor supaya simulator tidak perlu baca DB. Simulator wajib mematuhi perintah yang secara logika juga akan dipatuhi operator asli (contoh: breakdown = unit berhenti).
+`set_speed`, `pause`, `resume`, `assign_fleet`, `go_to`, `set_status`, `breakdown`, `repair`, `run_scenario`, `weather`, `reset`, `order`, `fleet_active`, `tablet`, `offline`. Perintah `order` kind `follow_route` membawa `fromNode`, `nodeId` (tujuan), dan `edges` rute dari editor supaya simulator tidak perlu baca DB. Simulator wajib mematuhi perintah yang secara logika juga akan dipatuhi operator asli (contoh: breakdown = unit berhenti).
 
 ### 4.4 Event ke UI (pub/sub `ui:events` dan `ui:unit:{unitId}`)
 
@@ -136,6 +136,8 @@ Kunci singkat di `units` (st = status, act = aktivitas, ld = bermuatan, fl = fle
 | `live:snapshot`  | string JSON            | snapshot semua unit (buat initial load)                                                           |
 | `live:kpi:shift` | string JSON            | KPI shift berjalan                                                                                |
 | `sim:clock`      | hash                   | `simTime`, `speed`, `paused`                                                                      |
+| `sim:state`      | string JSON            | snapshot simulator supaya restart melanjutkan, bukan mulai ulang                                  |
+| `worker:state`   | string JSON            | posisi terakhir per unit yang diproses worker (dedupe & restart)                                  |
 
 ## 6. API (Next.js route handler)
 
@@ -151,29 +153,32 @@ Daftar endpoint (boleh ditambah, jangan diubah tanpa catatan di PROGRESS.md):
 
 ```
 Auth      POST /api/auth/login | POST /api/auth/logout | GET /api/auth/me
+Health    GET  /api/health                      (status db & redis, 503 kalau salah satu mati)
 Stream    GET  /api/stream                      (SSE control room, difilter per role)
           GET  /api/tablet/stream               (SSE tablet, unit dari session)
-Site      GET  /api/site/meta | /api/site/layers/:name | /api/site/geofences | /api/site/roads | /api/site/routes
+Site      GET  /api/site/geofences | GET /api/site/routes   (file peta statis di /map/*, cache 1 hari)
           POST /api/site/geofences | PATCH/DELETE /api/site/geofences/:id   (editor A5; hapus cuma buatan editor tanpa riwayat)
           POST /api/site/routes/preview | POST /api/site/routes | DELETE /api/site/routes/:id
           POST /api/site/routes/:id/send   ({unitIds} atau {fleetId}, jadi dispatch_order follow_route per unit)
-Unit      GET  /api/units | /api/units/:id | /api/units/:id/track?hours= (maks 24, mundur dari jam site) | /api/units/:id/cycles
-Dispatch  GET  /api/fleets | POST /api/dispatch/assign | POST /api/dispatch/orders | GET /api/dispatch/orders
-          GET  /api/dispatch/suggestions | POST /api/dispatch/suggestions/:id/approve | .../reject
-          POST /api/fleets/:id/activate | POST /api/fleets/:id/deactivate
-Alert     GET  /api/alerts | POST /api/alerts/:id/(ack|assign|note|resolve)
-Chat      GET  /api/conversations | GET/POST /api/conversations/:id/messages | POST /api/broadcast
-Breakdown GET  /api/breakdowns | POST /api/breakdowns | PATCH /api/breakdowns/:id
-Produksi  GET  /api/production/summary | /api/production/hourly | /api/production/cycles
-BBM       GET  /api/fuel/units | /api/fuel/units/:id/hourly | /api/fuel/refuels
-Safety    GET  /api/safety/overspeed | PATCH /api/safety/overspeed/:id | GET /api/safety/operators
-Laporan   GET  /api/reports/:type?from&to&format=json|xlsx
-Master    GET/PATCH /api/master/(units|operators|roads|delay-codes) | GET /api/master/(overview|quick-messages)
+Unit      GET  /api/units | /api/units/:id | /api/units/:id/track?hours= (maks 24, mundur dari jam site)
+Dispatch  GET  /api/fleets | POST /api/fleets/:id/(activate|deactivate)
+          GET  /api/dispatch/board | GET /api/dispatch/preview | GET/POST /api/dispatch/orders
+          POST /api/dispatch/suggestions/:id/(approve|reject)
+Alert     GET  /api/alerts | GET /api/alerts/:id | POST /api/alerts/:id/(ack|assign|note|resolve)
+Chat      GET  /api/conversations | GET/POST /api/conversations/:id/messages | POST /api/conversations/:id/read
+          POST /api/broadcast
+Breakdown GET/POST /api/breakdowns | PATCH /api/breakdowns/:id | GET /api/breakdowns/:id/suggestion | GET /api/breakdowns/stats
+Produksi  GET  /api/production | /api/production/cycles
+BBM       GET  /api/fuel | /api/fuel/units/:id/hourly
+Safety    GET  /api/safety | PATCH /api/safety/overspeed/:id
+Laporan   GET  /api/reports/overview | GET /api/reports/:type?from&to&format=json|xlsx
+Master    GET  /api/master/(overview|operators|delay-codes|quick-messages)
           (geofence aktif/batas speed lewat PATCH /api/site/geofences/:id)
 Settings  GET/PUT /api/settings    (aturan overspeed/idle/BBM/offline + target per shift, akses `settings`, publish rules_changed)
-Tablet    POST /api/tablet/pair | GET /api/tablet/roster | POST /api/tablet/login | POST /api/tablet/logout
-          GET  /api/tablet/state | POST /api/tablet/(status|breakdown|p2h|messages) | POST /api/tablet/orders/:id/ack
-          (state memuat `orderRoute`: rute follow_route yang sedang berlaku, atau null)
+Tablet    GET  /api/tablet/units | GET /api/tablet/roster | POST /api/tablet/login | POST /api/tablet/logout
+          GET  /api/tablet/state | GET /api/tablet/geofences
+          POST /api/tablet/(status|breakdown|p2h|messages) | POST /api/tablet/messages/read | POST /api/tablet/orders/:id/ack
+          (pairing unit disimpan di localStorage tablet; state memuat `orderRoute`: rute follow_route yang berlaku, atau null)
 Demo      GET  /api/demo/scenarios | POST /api/demo/scenarios/:id/run | POST /api/demo/(speed|weather|reset)
 ```
 
@@ -205,7 +210,7 @@ Jaringan site tambang sering putus (blank spot di pit): device wajib buffer data
 ## 9. Jam simulasi
 
 - Simulator pemilik jam. Tiap tick tulis `sim:clock` dan publish `clock`.
-- Web punya helper `getNow()` di server yang baca `sim:clock` (cache 250 ms). UI pakai waktu dari event `clock`, bukan `Date.now()` browser.
+- Web punya helper `siteNow()` di server (`server/modules/units/units.controller.ts`) yang baca `sim:clock`. UI pakai waktu dari event `clock`, bukan `Date.now()` browser.
 - Worker selalu pakai `ts` dari telemetri.
 - Mode produksi nanti: jam = jam dinding (flag `SIM_ENABLED=false`).
 

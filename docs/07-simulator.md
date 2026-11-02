@@ -26,7 +26,7 @@ Histori 30 hari tidak dibuat simulator (pakai generator statistik di seed, lihat
 
 ## 3. Jalan di jaringan jalan
 
-- Graf dari `data/site/road-network.geojson` + `road-nodes.geojson`. Rute fleet siap pakai di `routes.json`. Untuk tujuan lain (re-assign, ke workshop, ke titik peta) cari rute pakai Dijkstra di graf (implementasi di `packages/domain/graph.ts`).
+- Graf dari `data/site/road-network.geojson` + `road-nodes.geojson`. Rute fleet siap pakai di `routes.json`. Untuk tujuan lain (re-assign, ke workshop, ke titik peta) cari rute pakai Dijkstra di graf (implementasi di `packages/domain/src/graph.ts`).
 - Posisi unit = (indeks edge di rute, jarak sepanjang edge). Konversi ke lat/lon pakai interpolasi polyline.
 - **Lajur kiri**: geser posisi 6 m ke kiri arah jalan (`site.json > rules.traffic`). Truk isi dan kosong jadi tidak tumpuk.
 - Kecepatan target = minimum dari:
@@ -101,7 +101,7 @@ Level tangki internal mulai acak 40 sampai 95%. Catatan isi ulang = (kapasitas x
 
 ## 9. Perintah & tablet
 
-- Simulator subscribe `cmd:sim` dan mematuhi: `set_speed`, `pause`, `resume`, `assign_fleet`, `go_to`, `set_status`, `breakdown`, `repair`, `run_scenario`, `weather`, `reset`, `order` (perintah dispatch).
+- Simulator subscribe `cmd:sim` dan mematuhi: `set_speed`, `pause`, `resume`, `assign_fleet`, `go_to`, `set_status`, `breakdown`, `repair`, `run_scenario`, `weather`, `reset`, `order` (perintah dispatch), `fleet_active`, `tablet`, `offline`.
 - Perintah `follow_route` (rute dari editor A5): unit jalan lewat jaringan jalan ke awal rute, menjalani edge rute, lalu standby di tujuan (dump truck S06) sampai dispatcher kirim Lanjut kerja. Tanpa `edges`, perilakunya sama dengan `resume`.
 - **Unit yang sedang dipegang tablet asli** (ada `operator_session` aktif dari tablet sungguhan): aksi status/breakdown datang dari tablet lewat web, simulator cuma mengikuti (misal berhenti saat breakdown). Perintah dispatch untuk unit ini menunggu tombol "Terima" di tablet.
 - **Unit tanpa tablet asli**: simulator bertindak sebagai operator, otomatis "Terima" perintah setelah 4 sampai 10 detik (kirim aksi tiruan lewat `evt:ops` dengan `actor: 'sim_operator'`; di DB tetap dicatat `source = 'tablet'` karena di dunia nyata aksinya datang dari tablet).

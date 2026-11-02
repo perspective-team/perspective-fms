@@ -6,7 +6,7 @@ ditambah **simulator** 38 unit di site fiktif "Site Bukit Arang" (tambang batuba
 Target: terlihat dan bekerja seperti produk asli. Bedanya cuma sumber data (simulator, nanti alat asli).
 
 Repo: `github.com/perspective-team/perspective-fms` (private). Cara jalanin singkat: `README.md`.
-Status: Fase 0 sampai 6 selesai (lihat `PROGRESS.md`), sisa pekerjaan ada di bagian yang belum dicentang.
+Status: Fase 0 sampai 5 selesai, Fase 6 hampir selesai (lihat `PROGRESS.md`). Setelah pitching, proyek pindah ke repo `fe-fms` dan `be-fms` (`docs/10-migration-plan.md`).
 
 ## Wajib dibaca sebelum kerja
 
@@ -74,7 +74,8 @@ packages/db     client postgres, helper SQL, seed (master, peta, histori)
 - Dua bahasa ID/EN tanpa library: teks tampil lewat `tr('teks Indonesia')`, konstanta modul lewat `localized(...)`, terjemahan di `apps/web/src/lib/i18n/en.ts`. Aturan lengkap: `docs/06-design-system.md` bagian 9.
 - Copy Bahasa Indonesia, sentence case, istilah lapangan tetap (Breakdown, Standby, Dispatch, Ritase). **Jangan pakai em dash (U+2014) atau en dash (U+2013)** di UI, komentar yang tampil, atau dokumen. Jangan gabung meta pakai titik tengah. Jangan tempel panah di teks tombol.
 - Setiap tampilan data punya state memuat, kosong, dan error.
-- Peta: update source maksimal 30x/detik dengan interpolasi di klien, jangan re-render seluruh halaman tiap tick (Zustand selector/ref).
+- Peta: render maksimal 20 fps dan cuma kalau ada yang berubah, interpolasi di klien, jangan re-render seluruh halaman tiap tick (Zustand selector/ref).
+- Komponen langganan field yang ditampilkan saja (`useUnitsField`, bukan seluruh `s.units`). Jenis grafik ECharts baru didaftarkan di `lib/charts/echarts-setup.ts`. Jangan pakai `backdrop-blur` di atas peta.
 - Jangan biarkan tampilan default shadcn. Sesuaikan dengan token & tipografi Archivo.
 
 ## Kualitas & alur kerja per sesi

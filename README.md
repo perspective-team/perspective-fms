@@ -1,84 +1,134 @@
 # Perspective FMS
 
-Fleet Management System untuk tambang batubara, versi demo. Dipakai untuk pitching ke klien (target Januari 2027) dan portofolio.
-Tampil dan bekerja seperti produk asli. Bedanya cuma sumber data: sekarang dari simulator, nanti dari alat di unit.
+A demo Fleet Management System for an open-pit coal mine. It looks and works like a real product. The only difference is the data source: a simulator today, real unit hardware later.
 
-Ringkasan 2 halaman untuk tim: [`docs/internal/perspective-fms-ringkasan-tim.pdf`](docs/internal/perspective-fms-ringkasan-tim.pdf).
+Built for a client pitch (January 2027) and as a portfolio piece. Two-page team summary: [`docs/internal/perspective-fms-ringkasan-tim.pdf`](docs/internal/perspective-fms-ringkasan-tim.pdf) (Indonesian).
 
-## Isinya apa
+## What's inside
 
-| Bagian                          | Fungsi                                                                                                                                                                                                     |
-| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Control Room** (`/`)          | Web untuk dispatcher, safety, maintenance, manajer: Peta Live, Ringkasan KPI, Alert, Dispatch, Chat, Breakdown, laporan Produksi, BBM, Safety, Playback, Kamera, Rute & Geofence, Master Data, Pengaturan. |
-| **Tablet Operator** (`/tablet`) | Layar di kabin unit: speed, rute, status, lapor breakdown, chat, perintah dari dispatcher.                                                                                                                 |
-| **Simulator**                   | 38 unit bergerak di site fiktif "Site Bukit Arang" (Kaltim), plus 9 skenario demo (ban pecah, overspeed, hujan, antri, dll).                                                                               |
+| Part                            | Who uses it                                | What it does                                                                                                                                                          |
+| ------------------------------- | ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Control Room** (`/`)          | Dispatchers, safety, maintenance, managers | Live map, KPI overview, alerts, dispatch board, chat, breakdowns, production, fuel and safety reports, playback, cameras, routes and geofences, master data, settings |
+| **Operator Tablet** (`/tablet`) | Operators in the unit cab                  | Speed and limit, route, status, breakdown report, chat, dispatcher orders. Works on tablets and phones                                                                |
+| **Simulator**                   | Nobody directly                            | 38 units moving around a fictional site, "Site Bukit Arang" (East Kalimantan), plus 9 demo scenarios (flat tire, overspeed, rain, queueing, and more)                 |
 
-Alur data: simulator kirim data mentah (GPS, speed, BBM) ke Redis, worker mengolah jadi ritase, status, alert, KPI, lalu web dan tablet menerima live lewat SSE.
-Simulator tidak pernah menulis hasil olahan, jadi saat alat asli dipasang cukup ganti sumber datanya.
+The UI is in Indonesian by default, with an English toggle (ID/EN) on the top bar, login, and tablet.
 
-## Cara jalanin
+## How it works
 
-Yang perlu terpasang: Docker Desktop (atau OrbStack) dan Node 24 LTS. Lalu sekali saja: `corepack enable`.
+```text
+simulator ──raw telemetry──▶ Redis ──▶ worker ──▶ PostgreSQL + PostGIS
+                                         │
+                                         └──live events──▶ Redis ──▶ web (SSE) ──▶ Control Room, Tablet
+```
+
+- The simulator only sends raw data (GPS, speed, fuel), exactly what real hardware would send.
+- The worker turns it into trips (ritase), unit status, overspeed, idle time, fuel use, alerts, KPIs, and dispatch suggestions.
+- Browsers get live updates over Server-Sent Events (`/api/stream`, `/api/tablet/stream`).
+
+Because the simulator never writes derived data, connecting real hardware later only means swapping the data source.
+
+## Requirements
+
+- Docker Desktop or OrbStack
+- Node 24 LTS (`.nvmrc`)
+- pnpm 12, through `corepack enable`
+
+## Quick start
 
 ```bash
 pnpm install
-make up        # Postgres + PostGIS dan Redis di Docker, migrasi otomatis (.env dibuat sendiri)
-make seed      # data master, peta, histori 30 hari (sekitar 30 detik)
+make up      # PostgreSQL + PostGIS and Redis in Docker, runs migrations, creates .env from .env.example
+make seed    # master data, site map, 30 days of history (about 30 seconds)
 ```
 
-Pilih satu mode (jangan dua-duanya, port 3000 bentrok):
+Then pick **one** mode (both use port 3000):
 
 ```bash
-make dev       # mode develop, hot reload
-make demo      # mode pitching: semua di Docker, versi produksi. Matikan: make demo-down
+make dev     # development: web, worker, and simulator on your machine with hot reload
+make demo    # pitch mode: everything in Docker as a production build. Stop with: make demo-down
 ```
 
-Deploy ke server pakai image siap jadi dari GitHub Actions: lihat `docs/09-deploy.md`.
+On first start the simulator fast-forwards from the start of the current shift. Live numbers settle after a few minutes (about 2 to 5, longer on a busy laptop).
 
-Buka:
+## Using the app
 
-- Control Room: http://localhost:3000, pilih "Masuk cepat". Password demo: `demo1234`.
-- Tablet: `http://<IP laptop>:3000/tablet` (satu WiFi; IP dari `make lan-ip`). Pilih unit, operator, PIN `1234`.
-- Bahasa: default Indonesia, ganti ke Inggris lewat tombol ID/EN (bar atas, login, tablet). Pilihan tersimpan per perangkat.
-- Demo Panel: `Ctrl+Shift+D` di Control Room. Tekan "Reset" sebelum demo. Tur otomatis untuk rekam video: `/live?tour=1`.
+| What                    | Where                                                                                 | Login                                               |
+| ----------------------- | ------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| Control Room            | <http://localhost:3000>                                                               | "Masuk cepat" (quick login), or password `demo1234` |
+| Tablet                  | `http://<laptop IP>:3000/tablet` on the same Wi-Fi (`make lan-ip` prints the address) | Pick a unit and operator, PIN `1234`                |
+| Demo Panel              | `Ctrl+Shift+D` in the Control Room                                                    | Press "Reset" before a demo                         |
+| Guided tour (for video) | <http://localhost:3000/live?tour=1>                                                   |                                                     |
+| Health check            | <http://localhost:3000/api/health>                                                    | `status` should be `ok`                             |
 
-Saat pertama start, simulator mengejar jam shift dulu 2 sampai 3 menit sebelum angka live stabil.
+## Commands
 
-## Perintah lain
+| Command                        | What it does                                                      |
+| ------------------------------ | ----------------------------------------------------------------- |
+| `make`                         | List every command                                                |
+| `make check`                   | Typecheck, lint (Biome), and unit tests (Vitest)                  |
+| `pnpm e2e`                     | Playwright smoke tests (the app must be running)                  |
+| `make sim-check`               | Run one simulated shift in memory and compare against calibration |
+| `make capture`                 | Take the demo screenshots into `output/screenshots/`              |
+| `make reset`                   | Wipe the database, migrate, and seed again                        |
+| `make logs` / `make ps`        | Container logs and status                                         |
+| `make psql` / `make redis-cli` | Open a database or Redis shell                                    |
+| `make migrate-new name=...`    | Create a new SQL migration                                        |
 
-| Perintah       | Fungsi                                          |
-| -------------- | ----------------------------------------------- |
-| `make check`   | typecheck, lint, unit test                      |
-| `pnpm e2e`     | tes alur utama di browser (app harus jalan)     |
-| `make capture` | 14 screenshot otomatis ke `output/screenshots/` |
-| `make reset`   | kosongkan database, migrate, seed ulang         |
-| `make logs`    | log mode pitching                               |
-| `make`         | daftar semua perintah                           |
+## Project layout
 
-## Struktur
-
+```text
+apps/web          Next.js: Control Room, Tablet, API routes, SSE
+apps/worker       Telemetry processing: trips, status, overspeed, idle, fuel, dispatch suggestions
+apps/simulator    Hardware emulator and demo scenarios
+packages/domain   Pure mining formulas and helpers, with unit tests
+packages/shared   Message types and schemas, Redis channel names, config loader
+packages/db       Postgres client and seed scripts
+data/             Site map (GeoJSON, basemap) and master data (units, operators, fleets)
+infra/db/         SQL migrations (dbmate)
+e2e/              Playwright smoke tests
+docs/             Specs 01 to 10, plus docs/internal (team summary)
 ```
-apps/web         Next.js: Control Room, Tablet, API, SSE
-apps/worker      olah telemetri: ritase, status, overspeed, idle, BBM, saran dispatch
-apps/simulator   emulator alat + skenario demo
-packages/domain  rumus tambang murni + unit test
-packages/shared  tipe pesan, nama channel Redis, loader config
-packages/db      client Postgres, seed
-data/            peta site (GeoJSON, basemap) dan master data (unit, operator, fleet)
-infra/db/        migrasi SQL (dbmate)
-docs/            spesifikasi 01 sampai 09 + docs/internal (ringkasan tim)
-```
 
-Stack: Node 24, TypeScript, Next.js 16, React 19, Tailwind 4, MapLibre, ECharts, PostgreSQL 16 + PostGIS 3.4 (raw SQL, tanpa ORM), Redis 7, Docker.
+## Tech stack
 
-## Mau ikut ngoding
+Node 24, TypeScript (strict), pnpm workspaces, Next.js 16 (App Router), React 19, Tailwind CSS 4 + shadcn/ui, MapLibre GL JS 5, Apache ECharts, Zustand, TanStack Query, Zod, PostgreSQL 16 + PostGIS 3.4 (raw SQL via `postgres`, no ORM), dbmate, Redis 7, pino, Vitest, Playwright, Biome, Docker. Rationale: `docs/04-architecture.md`.
 
-1. Baca `CLAUDE.md` (aturan kode, juga dipakai Claude Code) dan `PROGRESS.md` (posisi terakhir).
-2. Spesifikasi ada di `docs/`: fitur di `02`, rumus tambang di `03`, arsitektur di `04`, desain di `06`.
-3. Sebelum push: `make check`.
+## Documentation
 
-## Kalau ada masalah
+The specs are in Indonesian.
 
-- Halaman error atau angka kosong: pastikan `make seed` sudah jalan, lalu cek http://localhost:3000/api/health (harus `ok`).
-- Halaman reload terus di mode develop: matikan `make dev`, hapus `apps/web/.next`, jalankan lagi.
-- Tablet tidak bisa buka alamat: cek satu WiFi dan firewall Mac mengizinkan koneksi masuk.
+| Doc                                                      | Topic                                                   |
+| -------------------------------------------------------- | ------------------------------------------------------- |
+| [`docs/01-brief.md`](docs/01-brief.md)                   | Client context and needs                                |
+| [`docs/02-features.md`](docs/02-features.md)             | Features and acceptance criteria                        |
+| [`docs/03-domain-mining.md`](docs/03-domain-mining.md)   | Mining terms and formulas (source of truth for numbers) |
+| [`docs/04-architecture.md`](docs/04-architecture.md)     | Architecture, message formats, Redis, API, stack        |
+| [`docs/05-data-model.md`](docs/05-data-model.md)         | Tables, seed, queries                                   |
+| [`docs/06-design-system.md`](docs/06-design-system.md)   | Colors, typography, layout, map, copy, i18n             |
+| [`docs/07-simulator.md`](docs/07-simulator.md)           | Simulator behavior and demo scenarios                   |
+| [`docs/08-demo-script.md`](docs/08-demo-script.md)       | Demo flow, screenshots, video                           |
+| [`docs/09-deploy.md`](docs/09-deploy.md)                 | Running the GHCR images on a server                     |
+| [`docs/10-migration-plan.md`](docs/10-migration-plan.md) | Plan to move to `fe-fms` and `be-fms` after the pitch   |
+
+`PROGRESS.md` holds the phase checklist and session notes. `CLAUDE.md` holds the coding rules (also read by Claude Code).
+
+## Contributing
+
+1. Read `CLAUDE.md` (rules) and `PROGRESS.md` (current state).
+2. Work on a feature branch and open a PR to `main`.
+3. Run `make check` before pushing. For UI changes, also run `pnpm e2e` against `make demo`.
+4. Use Conventional Commits in English. Never commit `.env`.
+
+## Builds and deployment
+
+Every push to `main` that changes code runs `pnpm check` on GitHub Actions and then builds three images (web, worker, simulator) to GHCR (`.github/workflows/docker.yml`). Pushes that only touch `docs/` or `.md` files skip the build.
+
+The server is run by the ops side, not from this repo. They pull the images and start them with `make deploy`. Steps, required env vars, and server needs are in [`docs/09-deploy.md`](docs/09-deploy.md).
+
+## Troubleshooting
+
+- **Error page or empty numbers:** make sure `make seed` ran, then check <http://localhost:3000/api/health>.
+- **Page keeps reloading in `make dev`:** stop it, delete `apps/web/.next`, start again.
+- **Port 3000 already in use:** only one of `make dev` and `make demo` can run. Stop the other (`make demo-down`).
+- **Tablet can't open the address:** the tablet and laptop must be on the same Wi-Fi, and the macOS firewall must allow incoming connections.

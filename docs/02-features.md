@@ -17,12 +17,12 @@ Setiap layar punya state: memuat (skeleton, termasuk `app/(app)/loading.tsx` saa
 - **Bar atas**: logo Perspective, nama site (dropdown, satu site aja dulu), chip shift (nama shift + progress bar jam shift), jam WITA (ikut jam simulasi), chip cuaca, indikator koneksi live (titik + "Live" / "Terputus, mencoba lagi"), lonceng alert dengan jumlah, nama + role user.
 - **Tombol bahasa ID/EN** di bar atas, login, dan tablet. Default Indonesia, tersimpan per perangkat (cookie `fms_lang`). Pesan error server, laporan, dan Excel ikut.
 - **Toast alert** pojok kanan atas buat alert baru sesuai role. Breakdown & overspeed berat: toast tidak hilang sendiri + bunyi (lihat 06-design-system, Suara). Klik toast = buka detail + fokus peta ke lokasi.
-- **Pintasan keyboard**: `/` cari unit, `G` lalu `L` ke Peta Live, `Esc` tutup panel, `Ctrl+Shift+D` buka Demo Panel.
+- **Pintasan keyboard**: `/` cari unit, `Esc` tutup panel, `Ctrl+Shift+D` buka Demo Panel.
 - Kriteria: semua halaman pakai kerangka yang sama, tidak ada layout loncat saat data live masuk.
 
 ### A1. Login [W]
 
-- Form username + password, ditambah 4 kartu "Masuk cepat sebagai" (Dispatcher, Safety, Manajemen, Maintenance) buat demo.
+- Form username + password, ditambah daftar "Masuk cepat" untuk semua user demo di `data/master/users.json` (cuma tampil kalau `DEMO_PANEL_ENABLED=true`).
 - Kriteria: login gagal kasih pesan jelas ("Username atau password salah"). Session pakai cookie terenkripsi.
 
 ### A2. Peta Live [W] (halaman utama dispatcher)
@@ -44,7 +44,7 @@ Isi:
 - Grafik ritase per fleet, cycle time rata-rata per fleet (komponen antri/muat/angkut/buang/kembali sebagai batang bertumpuk).
 - Distribusi waktu unit (operasi, delay, standby, breakdown) per kelas alat.
 - 5 kendala teratas hari ini (contoh: "Antri EX-02 total 3,1 jam", "DT-204 breakdown 1,2 jam").
-- Filter periode: shift ini, hari ini, 7 hari, MTD.
+- Filter periode: shift ini, hari ini, 7 hari, 30 hari, MTD.
 - Kriteria: angka di Ringkasan = angka di Laporan untuk periode yang sama (satu sumber query).
 
 ### A4. Dispatch [W] (bagian Controlling, ini pembeda utama)
@@ -216,7 +216,7 @@ Target layar: tablet 10 inci landscape (1280 x 800), plus HP posisi berdiri (dic
 ### C3. Mode capture [S]
 
 - `?capture=1`: animasi & transisi dimatikan, kursor, tooltip hover, Demo Panel, dan overlay dev disembunyikan, supaya screenshot konsisten. Berlaku per tab sampai `?capture=0`.
-- Angka konsisten: isi `SIM_START_TIME` di `.env`. `make capture` juga menjeda simulasi saat memotret halaman laporan.
+- Angka konsisten: isi `SIM_START_TIME` di `.env` lalu restart simulator (dibaca saat start). `make capture` juga menjeda simulasi saat memotret halaman laporan.
 
 ---
 

@@ -148,7 +148,7 @@ Satu keluarga: **Archivo** (variable, sumbu `wght` 100 sampai 900 dan `wdth` 62 
 | Rambu & patok (angka rambu, KM, kode unit di peta) | 11 sampai 16          | 75    | 700                                 |
 | Wordmark "Perspective"                             | 16                    | 112   | 600                                 |
 
-Label peta MapLibre (nama area, jalan) pakai glyph lokal **Noto Sans** Regular/Medium yang sudah disertakan di `data/site/glyphs/` (MapLibre butuh glyph PBF; tidak bisa pakai web font). Kode unit di peta dirender sebagai HTML/canvas label dengan Archivo supaya konsisten dengan UI.
+Label peta MapLibre (nama area, jalan) pakai glyph lokal **Noto Sans** Regular/Medium yang sudah disertakan di `data/site/glyphs/` (MapLibre butuh glyph PBF; tidak bisa pakai web font). Kode unit di peta juga pakai glyph Noto Sans Medium (layer `unit-label`), karena label MapLibre tidak bisa pakai web font.
 
 ## 4. Spasi, radius, elevasi
 
@@ -220,7 +220,7 @@ Susunan HP (lebar < 768 px, varian `max-md:` Tailwind, layout tablet tidak berub
 ## 6. Peta: spesifikasi layer (urutan bawah ke atas)
 
 1. Background `--bg`.
-2. Basemap raster `basemap-{dark|light}.webp` (image source, koordinat di `site-meta.json`). Versi `@2x` untuk layar desktop, versi biasa untuk tablet.
+2. Basemap raster `basemap-{dark|light}.webp` (image source, koordinat di `site-meta.json`). Versi `@2x` untuk layar 2x yang lebar (> 1100 px), versi biasa untuk layar lain dan tablet.
 3. Kontur alam (`contours.geojson`): `--ink` opasitas 0,10 (indeks 0,22), 0,5 px; label RL di kontur indeks saat zoom >= 15.
 4. Garis jenjang (`site-layout.geojson` layer `bench_crest` padat, `bench_toe` putus-putus), `dump_crest`/`dump_toe`; label `bench_label` ("RL 30").
 5. Kolam, seam batubara, stockpile, pad, bangunan, conveyor, batas IUP (putus-putus panjang).
@@ -237,7 +237,7 @@ Ikon alat dibuat sendiri (digambar di canvas, tampak atas), satu gambar per jeni
 
 ## 7. Komponen inti
 
-`StatusBadge` (titik + label), `UnitTag`, `KpiTile` (nilai + satuan + bar target + delta), `MatchFactorGauge` (setengah lingkaran, pita 0,85 sampai 1,15 diarsir), `SpeedRoundel`, `KmPost`, `AlertCard`, `AlertDrawer`, `ChatThread` (bubble operator vs dispatcher beda sisi & warna permukaan), `OrderCard`, `ActivityTimeline`, `DataTable` (TanStack, header sticky, angka rata kanan, bisa export), `PeriodFilter` (Shift ini, Hari ini, 7 hari, MTD, Pilih tanggal), `EmptyState`, `ErrorState`, `Skeleton`.
+Komponen bersama yang sudah ada: `StatusBadge` (titik + label), `MatchFactorGauge` (`dispatch/mf-gauge.tsx`, setengah lingkaran, pita 0,85 sampai 1,15 diarsir), `AlertDrawer`, `OrderCard`, `PeriodFilter` (Shift ini, Hari ini, 7 hari, 30 hari, MTD), `Chart` (ECharts, prop `marker` untuk garis waktu), `EmptyState`, `ErrorState`, `Skeleton`. Kartu KPI, chat, tabel, dan timeline dibuat di halaman masing-masing dengan gaya yang sama: angka `tabular-nums`, bubble operator vs dispatcher beda sisi & warna permukaan, header tabel sticky, angka rata kanan.
 
 Basis komponen dari shadcn/ui, tapi gaya disesuaikan token di atas (jangan biarkan tampilan default shadcn).
 

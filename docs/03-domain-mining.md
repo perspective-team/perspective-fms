@@ -158,7 +158,7 @@ Setiap kejadian (breakdown, overspeed, alert) wajib punya label lokasi yang manu
 - Di dalam geofence: pakai nama geofence, contoh "Area Muat EX-02".
 - Fallback: nama node terdekat + jarak.
 
-Fungsi ini satu (`describeLocation`) di `packages/domain`, dipakai worker, web, dan tablet.
+Fungsi ini satu (`createLocator(geo).describe()`, `packages/domain/src/location.ts`) di `packages/domain`, dipakai worker, web, dan tablet.
 
 ## 9. Format angka (default id-ID, ada mode Inggris)
 

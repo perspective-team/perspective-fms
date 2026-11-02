@@ -22,7 +22,7 @@ Gejala dev server Next basi: halaman reload terus, export baru "is not a functio
    ```bash
    nohup pnpm dev > <scratchpad>/dev-all.log 2>&1 &
    ```
-5. Tunggu `GET /login` 200, lalu cek `GET /api/health` = `{"status":"ok"}`.
-6. Simulator lanjut dari snapshot Redis (`lanjut dari snapshot` di log). Kalau Redis sempat kosong, ada warm-up sekitar 2 sampai 3 menit; angka live belum stabil sebelum itu.
+5. Tunggu `GET /login` 200, lalu cek `GET /api/health` berisi `"status":"ok"` (bentuk `{"data":{"status":"ok","db":"ok","redis":"ok"}}`).
+6. Simulator lanjut dari snapshot Redis (`lanjut dari snapshot` di log). Kalau Redis sempat kosong, ada warm-up beberapa menit (sekitar 2 sampai 5, lebih lama kalau laptop sibuk); angka live belum stabil sebelum itu.
 
 Catatan: simulator & worker juga reload sendiri saat file `apps/simulator` atau `apps/worker` diubah (tsx watch). Untuk cek skenario setelah ubah simulator, tunggu baris `simulasi live berjalan` baru di log.

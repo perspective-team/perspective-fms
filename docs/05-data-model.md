@@ -1,6 +1,6 @@
 # 05. Model data
 
-Skema lengkap: semua file di `infra/db/migrations/` (`20261101000000_init.sql` + `20261102000000_unit_state_daily.sql`). Init sudah dites di PostGIS 3.4: migrate naik, turun, naik lagi aman; semua data `data/` sudah dicoba masuk tanpa error FK.
+Skema lengkap: semua file di `infra/db/migrations/` (`20261101000000_init.sql`, `20261102000000_unit_state_daily.sql`, `20261103000000_site_setting.sql`). Init sudah dites di PostGIS 3.4: migrate naik, turun, naik lagi aman; semua data `data/` sudah dicoba masuk tanpa error FK.
 
 ## 1. Kelompok tabel
 
@@ -93,7 +93,7 @@ WHERE started_at < $2 AND coalesce(ended_at, $2) > $1
 GROUP BY unit_id, status;
 ```
 
-Lalu PA/MA/UA/EU dihitung di `packages/domain/timeModel.ts` (bukan di SQL), supaya rumusnya satu.
+Lalu PA/MA/UA/EU dihitung di `packages/domain/src/time-model.ts` (bukan di SQL), supaya rumusnya satu.
 
 Untuk periode panjang (7/30 hari, MTD, custom) laporan tidak scan seluruh `unit_state_log`. Tabel `unit_state_daily`
 menyimpan detik per unit, status, alasan, dan operator untuk tiap hari produksi yang sudah tutup (06.00 sampai 06.00 WITA).
@@ -142,7 +142,7 @@ Tujuannya: laporan, tren, dan Ringkasan langsung terisi saat demo. Pendekatan:
   - Sumber `backfill` di kolom `source`.
 - **Hari ini dari awal shift sampai sekarang**: simulator jalan fast-forward (warm-up) dan datanya diproses worker lewat jalur normal (`tlm:raw`), jadi konsisten dengan data live. `telemetry` cuma ada untuk periode ini (buat Playback).
 
-Ukuran kira-kira: ~27 ribu baris `cycle` (sekitar 900 ritase per hari), 150 sampai 250 ribu baris `unit_state_log`, ~27 ribu baris `fuel_hourly`. Seed histori harus selesai < 60 detik.
+Ukuran kira-kira: ~31 ribu baris `cycle` (sekitar 1.000 ritase per hari), 150 sampai 250 ribu baris `unit_state_log`, ~25 ribu baris `fuel_hourly`. Seed histori harus selesai < 60 detik.
 
 ## 5. Yang dihitung worker (live)
 

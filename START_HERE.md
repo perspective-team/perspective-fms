@@ -54,7 +54,7 @@ MacBook (Terminal):
 claude
 ```
 
-Fase 0 sampai 6 sudah selesai. Buat lanjut kerja, paste `prompts/01-continue.md` (baca `PROGRESS.md` dulu). `prompts/00-kickoff.md` cuma riwayat, dipakai kalau mau bangun ulang dari nol.
+Fase 0 sampai 5 selesai, Fase 6 hampir selesai (sisanya di `PROGRESS.md`). Buat lanjut kerja, paste `prompts/01-continue.md` (baca `PROGRESS.md` dulu). `prompts/00-kickoff.md` cuma riwayat, dipakai kalau mau bangun ulang dari nol.
 
 ### 5. Kalau sesi putus atau mau lanjut besok
 
@@ -83,22 +83,23 @@ Terakhir pakai `prompts/02-polish-and-capture.md` buat gladi demo dan ambil scre
 
 MacBook (Terminal):
 ```bash
-make demo
-make seed
-make lan-ip
+make seed      # sekali saja kalau DB masih kosong, sebelum demo dinyalakan
+make demo      # sekalian menampilkan alamat Control room & Tablet (sama dengan make lan-ip)
 ```
+
+Kalau `make seed` dijalankan saat demo sudah nyala, restart dulu: `make demo-down` lalu `make demo`.
 
 Buka alamat "Control room" di laptop, alamat "Tablet" di tablet (harus satu WiFi, paling aman hotspot HP sendiri). Demo Panel: `Ctrl+Shift+D` (tekan Reset sebelum mulai). Tur otomatis buat rekam video: `/live?tour=1`. Screenshot otomatis: `make capture`. Matikan: `make demo-down`. Naskah lengkap, daftar screenshot, dan storyboard video ada di `docs/08-demo-script.md`.
 
 ## Yang bisa lu ganti sendiri
 
-| Mau ganti                        | Caranya                                                                  |
-| -------------------------------- | ------------------------------------------------------------------------ |
-| Logo                             | timpa file di `assets/brand/`                                            |
-| Nama site / target produksi      | `data/master/site.json`                                                  |
-| Komoditas (batubara, nikel, dll) | `prompts/04-ganti-komoditas.md`                                          |
-| Video kamera di halaman Kamera   | taruh file `.mp4` di `apps/web/public/media/cameras/` (setelah app jadi) |
-| Layout peta                      | ubah `tools/site/generate_site.py`, lalu `make site-data`                |
+| Mau ganti                        | Caranya                                                                                                                |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Logo                             | timpa file di `assets/brand/`                                                                                          |
+| Nama site / target produksi      | `data/master/site.json`; target & aturan juga bisa diubah di halaman Pengaturan (`make seed` mengembalikan ke default) |
+| Komoditas (batubara, nikel, dll) | `prompts/04-ganti-komoditas.md`                                                                                        |
+| Video kamera di halaman Kamera   | taruh file `.mp4` di `apps/web/public/media/cameras/`                                                                  |
+| Layout peta                      | ubah `tools/site/generate_site.py`, lalu `make site-data`                                                              |
 
 ## Isi folder
 
@@ -108,7 +109,9 @@ perspective-fms/
   START_HERE.md          file ini
   CLAUDE.md              aturan buat Claude Code
   PROGRESS.md            checklist fase + catatan antar sesi
-  docs/                  spesifikasi (01 sampai 09)
+  apps/                  web (Next.js), worker, simulator
+  packages/              domain (rumus), shared (tipe & channel), db (client & seed)
+  docs/                  spesifikasi (01 sampai 10)
   prompts/               prompt siap paste
   data/site/             peta: basemap WebP, GeoJSON, rute, glyph label, preview.jpg
   data/master/           master data JSON
@@ -118,5 +121,6 @@ perspective-fms/
   scripts/               capture screenshot, bundle Docker, render PDF docs
   e2e/                   smoke test Playwright (pnpm e2e, config di playwright.config.ts)
   docs/internal/         ringkasan untuk tim (HTML + PDF, pnpm docs:pdf)
+  .github/workflows/     build image ke GHCR (docker.yml)
   docker-compose.yml, Makefile, .env.example
 ```
