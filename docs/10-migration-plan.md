@@ -24,6 +24,7 @@ Repo baru baru dibuat setelah semua ini masuk template, supaya bagian-bagian ini
 | T5 | Opsi `postgis` di copier: image arm64 (`imresamu/postgis`), extension di migration awal, tipe geometry di Kysely | Geofence, rute, `ST_*` |
 | T6 | Contoh login sungguhan (password + bcrypt) di atas session resolver template | Template v1 cuma kerangka auth (spec 6.6) |
 | T7 | Alur rilis sampai jadi image saja: push ke `dev` tidak bikin image, push ke `staging` dan `main` bikin image ke GHCR. Deploy ke server bukan bagian rencana ini | Sesuai fase 1 template yang sekarang dikerjakan |
+| T7b | Panduan server untuk Bang Aldyn di tiap repo: cara pull image dari GHCR dan menjalankannya, env/secret yang wajib diisi, kebutuhan khusus (Postgres + PostGIS arm64/amd64, Redis, port, volume, migrator jalan duluan, batas memori) | Server diurus Bang Aldyn; kita cuma sampai image di GHCR. Contoh yang sudah ada: `docs/09-deploy.md` |
 | T8 | Proyek `web` saja bisa pakai API dari repo lain: client bertipe dibuat dari file OpenAPI yang diterbitkan repo BE (versi dikunci), cek CI kalau kontrak berubah | Template sekarang cuma punya client bertipe kalau `api` ada di repo yang sama |
 | T9 | Login lintas repo: cookie session dari `be-fms` dipakai `fe-fms` (domain induk sama, CORS ketat, CSRF) | FE dan BE beda origin |
 
