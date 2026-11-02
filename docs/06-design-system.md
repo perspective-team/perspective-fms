@@ -230,10 +230,10 @@ Susunan HP (lebar < 768 px, varian `max-md:` Tailwind, layout tablet tidak berub
 9. Patok KM: kotak kecil `--ink` dengan angka `--bg`, KM bulat lebih besar.
 10. Kamera (ikon kecil), label tempat.
 11. Jejak 10 menit (opsional), rute tugas (di tablet: garis tebal `--accent` dengan casing gelap).
-12. Unit: ikon top-down per jenis (`dump_truck_large`, `dump_truck_mid`, `dump_truck_onroad`, `excavator`, `dozer`, `grader`, `water_truck`, `fuel_truck`, `light_vehicle`), 26 sampai 36 px tergantung zoom, diputar sesuai heading, warna status, outline `--ink` 1,5 px + halo gelap 2 px. Truk bermuatan: bak terisi penuh. Truk kosong: bak cuma outline.
+12. Unit: ikon top-down per jenis (`dump_truck_large`, `dump_truck_mid`, `dump_truck_onroad`, `excavator`, `dozer`, `grader`, `water_truck`, `fuel_truck`, `light_vehicle`), 25 sampai 43 px tergantung zoom, diputar sesuai heading, warna status, outline `--ink` 1,5 px + halo gelap 2 px. Truk bermuatan: bak terisi penuh. Truk kosong: bak cuma outline.
 13. Seleksi: cincin putih 2 px + label pill. Breakdown: cincin merah berdenyut (satu-satunya animasi berulang di peta). Overspeed aktif: cincin `--sev-serious`.
 
-Ikon alat dibuat sendiri (SVG sederhana, tampak atas) lalu didaftarkan ke MapLibre sebagai SDF supaya warnanya bisa diatur per status.
+Ikon alat dibuat sendiri (digambar di canvas, tampak atas), satu gambar per jenis + status + muatan dengan warna dari token. Ikon unit digambar 1,5x, dan gambar baru dibuat saat layer memintanya (`styleimagemissing`) lalu di-cache per tema (detail di 04-architecture bagian 11).
 
 ## 7. Komponen inti
 

@@ -219,7 +219,8 @@ Jaringan site tambang sering putus (blank spot di pit): device wajib buffer data
   - `apps/worker/Dockerfile`, `apps/simulator/Dockerfile`: `pnpm --filter <app> build` menjalankan `scripts/bundle-app.mjs` (esbuild, `dist/main.js`, worker juga `dist/seed.js`, paket `@fms/*` ikut di-bundle, dependency pihak ketiga tetap external), lalu `pnpm deploy --prod --legacy` untuk dependency produksi. Jalan dengan `node dist/main.js` (bukan tsx). `esbuild` devDependency root.
   - Postgres diberi `shm_size: 256mb` (default Docker 64 MB terlalu kecil untuk query paralel).
 - Server: GitHub Actions (`.github/workflows/docker.yml`) menjalankan `pnpm check`, lalu build image `linux/amd64` ke `ghcr.io/perspective-team/perspective-fms-{web,worker,simulator}` dengan tag `latest` dan `sha-xxxxxxx`. Server hanya `make deploy` (`docs/09-deploy.md`). Image worker juga berisi `dist/seed.js` untuk `make seed-docker`, karena server tidak punya Node.
-- Dockerfile menjalankan `pnpm fetch` dari lockfile sebelum `COPY . .`, jadi perubahan kode tidak mengunduh ulang dependency.
+- Dockerfile menjalankan `pnpm fetch` dari lockfile sebelum `COPY . .`, dengan store pnpm di cache mount BuildKit (`id=fms-pnpm-store`, dipakai bareng 3 image, install `--prefer-offline`), jadi perubahan kode atau lockfile tidak mengunduh ulang semua dependency. Web menyimpan `.next/cache` (cache Turbopack) di cache mount `fms-web-next-cache`: build ulang web setelah ubah kode 85 jadi 33 detik di Mac.
+- Batas memori per service (`mem_limit`): db 1 GB, redis 512 MB, worker 1,5 GB (juga dipakai `make seed-docker`), simulator 512 MB, web 1 GB. Mengubah setelan Redis membuat container Redis dibuat ulang; Redis demo tidak menyimpan ke disk, jadi snapshot simulator hilang dan warm-up jalan lagi.
 - `data/` dibaca read-only oleh semua app (path dari env `SITE_CONFIG_PATH` dan path relatif root repo).
 
 ## 11. Anggaran performa
@@ -231,7 +232,7 @@ Jaringan site tambang sering putus (blank spot di pit): device wajib buffer data
 - Panel di atas peta dan sheet tablet tidak memakai `backdrop-blur` (blur di atas WebGL berat di GPU).
 - ECharts didaftarkan sekali di `apps/web/src/lib/charts/echarts-setup.ts` (import bernama, dimuat dinamis oleh `chart.tsx`), jadi jenis grafik yang tidak dipakai tidak ikut terbundel.
 - Bagian grafik yang bergerak cepat (garis waktu Playback) pakai prop `marker` di `Chart`: elemen di atas canvas, bukan opsi ECharts, supaya data tidak diproses & digambar ulang tiap frame.
-- SSE `units` < 8 KB per detik. Reconnect otomatis dengan backoff, tampilkan status koneksi.
+- SSE: klien yang tertinggal lebih dari 1 MB antrian (tablet sinyal jelek, tab tidur) diputus server (`server/realtime/sse.ts`, `MAX_BACKLOG`) supaya memori web tidak membengkak; EventSource menyambung ulang dan dapat snapshot baru. SSE `units` < 8 KB per detik. Reconnect otomatis dengan backoff, tampilkan status koneksi.
 - API dashboard p95 < 300 ms di lokal (pakai index yang ada, agregasi di SQL). Laporan 7/30 hari membaca ringkasan `unit_state_daily` + data hari berjalan (05-data-model bagian 3), worker menjalankan `ANALYZE` tiap jam supaya rencana query tetap benar setelah DB restart.
 - Retensi `telemetry` sesuai `TELEMETRY_RETENTION_DAYS` (default 3 hari), dibersihkan worker tiap jam.
 - Tablet harus enak di tablet Android kelas menengah: hindari animasi berat, basemap pakai versi 2048 px.

@@ -17,6 +17,9 @@ services:
     restart: unless-stopped
     # default Docker 64 MB terlalu kecil untuk query paralel Postgres
     shm_size: 256mb
+    # batas memori per service: satu service yang bocor tidak bikin laptop/server demo ikut berat.
+    # Pemakaian normal: db ~150 MB, redis ~80, worker ~210, web ~100, simulator ~40.
+    mem_limit: 1g
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-fms}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-fms_dev_pw}
@@ -36,6 +39,7 @@ services:
     image: redis:7-alpine
     restart: unless-stopped
     command: ["redis-server", "--save", "", "--appendonly", "no"]
+    mem_limit: 512m
     ports:
       - "127.0.0.1:${REDIS_PORT:-6380}:6379"
     healthcheck:
@@ -67,6 +71,8 @@ services:
       context: .
       dockerfile: apps/worker/Dockerfile
     restart: unless-stopped
+    # longgar: `make seed-docker` juga jalan lewat service ini (histori 30 hari)
+    mem_limit: 1536m
     env_file: .env
     environment: *app-env
     depends_on:
@@ -82,6 +88,7 @@ services:
       context: .
       dockerfile: apps/simulator/Dockerfile
     restart: unless-stopped
+    mem_limit: 512m
     env_file: .env
     environment: *app-env
     depends_on:
@@ -97,6 +104,7 @@ services:
       context: .
       dockerfile: apps/web/Dockerfile
     restart: unless-stopped
+    mem_limit: 1g
     env_file: .env
     environment: *app-env
     ports:
