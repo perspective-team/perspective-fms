@@ -2,7 +2,7 @@
 
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { MapApi } from '@/components/map/site-map'
+import type { MapApi, UnitStack } from '@/components/map/site-map'
 import { SiteMap } from '@/components/map/site-map'
 import type { LayerGroup } from '@/components/map/style'
 import { ErrorState, Skeleton } from '@/components/states/states'
@@ -10,10 +10,11 @@ import { tr } from '@/lib/i18n'
 import { useLive } from '@/lib/live/store'
 import { useDelayCodes, useFleets, useGeofences, useSiteMeta, useUnitsMaster } from '@/lib/queries'
 import { EventFeed, FeedToaster } from './event-feed'
-import { FleetPanel } from './fleet-panel'
+import { FleetPanel, UnitRow } from './fleet-panel'
 import { KpiStrip } from './kpi-strip'
 import { MapControls } from './map-controls'
 import { UnitDetail } from './unit-detail'
+import { setUnitHover, UnitHoverCard } from './unit-hover'
 
 const DEFAULT_LAYERS: Record<LayerGroup, boolean> = {
   geofences: true,
@@ -36,6 +37,7 @@ export function LiveView() {
   const [layers, setLayers] = useState(DEFAULT_LAYERS)
   const [fleetOpen, setFleetOpen] = useState(true)
   const [feedOpen, setFeedOpen] = useState(true)
+  const [stack, setStack] = useState<UnitStack | null>(null)
   const api = useRef<MapApi | null>(null)
 
   const iconOf = useMemo(
@@ -49,6 +51,11 @@ export function LiveView() {
     },
     [geofences.data],
   )
+  const gfType = useCallback(
+    (id: string) =>
+      geofences.data?.features.find((x) => x.properties?.id === id)?.properties?.type as string | undefined,
+    [geofences.data],
+  )
 
   // pintasan: "/" cari unit, Esc tutup panel
   useEffect(() => {
@@ -58,7 +65,10 @@ export function LiveView() {
         e.preventDefault()
         setFleetOpen(true)
         requestAnimationFrame(() => document.getElementById('unit-search')?.focus())
-      } else if (e.key === 'Escape') select(null)
+      } else if (e.key === 'Escape') {
+        setStack(null)
+        select(null)
+      }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -82,7 +92,13 @@ export function LiveView() {
   }
 
   return (
-    <div className="relative h-full min-h-[600px] overflow-hidden bg-bg [&_.maplibregl-ctrl-bottom-right]:right-[384px]! [&_.maplibregl-ctrl-bottom-right]:bottom-[88px]!">
+    <div
+      className={`relative h-full min-h-[600px] overflow-hidden bg-bg [&_.maplibregl-ctrl-bottom-right]:bottom-[88px]! [&_.maplibregl-ctrl-bottom-right]:transition-[right] ${
+        selected || feedOpen
+          ? '[&_.maplibregl-ctrl-bottom-right]:right-[384px]!'
+          : '[&_.maplibregl-ctrl-bottom-right]:right-3!'
+      }`}
+    >
       {meta.data ? (
         <SiteMap
           className="absolute inset-0"
@@ -96,6 +112,8 @@ export function LiveView() {
           geofences={geofences.data ?? null}
           iconOf={iconOf}
           layers={layers}
+          onStack={setStack}
+          onHover={setUnitHover}
           onReady={(a) => {
             api.current = a
           }}
@@ -127,7 +145,7 @@ export function LiveView() {
 
       {/* panel kanan: detail unit, feed kejadian, atau pil ciutan */}
       {selected ? (
-        <aside className="absolute top-3 right-3 bottom-[88px] w-[360px] overflow-hidden rounded-float border border-line bg-surface-1/95 shadow-float backdrop-blur">
+        <aside className="absolute top-3 right-3 bottom-[88px] w-[360px] overflow-hidden rounded-float border border-line bg-surface-1/95 shadow-float">
           <UnitDetail
             unitId={selected}
             master={units.data?.find((u) => u.id === selected)}
@@ -135,8 +153,8 @@ export function LiveView() {
           />
         </aside>
       ) : feedOpen ? (
-        <aside className="absolute top-3 right-3 bottom-[88px] w-[360px] overflow-hidden rounded-float border border-line bg-surface-1/95 shadow-float backdrop-blur">
-          <EventFeed geofenceName={gfName} onCollapse={() => setFeedOpen(false)} />
+        <aside className="absolute top-3 right-3 bottom-[88px] w-[360px] overflow-hidden rounded-float border border-line bg-surface-1/95 shadow-float">
+          <EventFeed geofenceName={gfName} geofenceType={gfType} onCollapse={() => setFeedOpen(false)} />
         </aside>
       ) : (
         <button
@@ -148,8 +166,38 @@ export function LiveView() {
         </button>
       )}
 
+      {/* info singkat saat kursor di atas unit */}
+      <UnitHoverCard hidden={!!stack} />
+
+      {/* pilih unit kalau klik kena beberapa unit yang bertumpuk */}
+      {stack && (
+        <div
+          role="dialog"
+          aria-label={tr('{0} unit di titik ini', stack.ids.length)}
+          className="absolute z-10 w-[260px] overflow-hidden rounded-float border border-line bg-surface-1 shadow-float"
+          style={{ left: Math.max(12, stack.x - 130), top: Math.max(12, stack.y + 18) }}
+        >
+          <p className="border-b border-line px-3 py-2 text-dense font-semibold text-ink">
+            {tr('{0} unit di titik ini', stack.ids.length)}
+          </p>
+          <ul className="max-h-[240px] overflow-y-auto py-1">
+            {stack.ids.map((id) => (
+              <UnitRow
+                key={id}
+                id={id}
+                selected={id === selected}
+                onSelect={(u) => {
+                  select(u)
+                  setStack(null)
+                }}
+              />
+            ))}
+          </ul>
+        </div>
+      )}
+
       {/* toast kejadian baru saat feed diciutkan */}
-      <FeedToaster enabled={!feedOpen && !selected} geofenceName={gfName} />
+      <FeedToaster enabled={!feedOpen && !selected} geofenceName={gfName} geofenceType={gfType} />
 
       {/* kontrol peta */}
       <div className={`absolute bottom-[88px] ${fleetOpen ? 'left-[344px]' : 'left-3'}`}>

@@ -1,8 +1,8 @@
 'use client'
 
-import { fmtTime } from '@fms/domain'
-import { ChevronRight, CircleAlert, Flag, MapPin, MessageSquare, Truck } from 'lucide-react'
-import { createElement, useEffect, useRef } from 'react'
+import { fmtTime, fmtTimeSec } from '@fms/domain'
+import { ChevronRight, CircleAlert, Flag, LogIn, LogOut, MapPin, MessageSquare, Truck, X } from 'lucide-react'
+import { useEffect, useRef } from 'react'
 import { toast } from 'sonner'
 import { tr } from '@/lib/i18n'
 import { type FeedItem, useLive } from '@/lib/live/store'
@@ -18,6 +18,45 @@ const KIND_ICON = {
 
 /** Kejadian sepi yang belum ditoast di tempat lain (alert & pesan sudah dihandle AlertToaster). */
 const TOAST_KINDS = new Set<FeedItem['kind']>(['cycle', 'zone', 'status'])
+// tiap toast tampil penuh 5 detik; Toaster menampung cukup banyak supaya yang lama tidak tergeser
+const TOAST_MS = 5000
+
+/** Penanda warna kejadian (toast & feed): selalu bareng ikon, tidak cuma warna. */
+type Tone = 'good' | 'load' | 'dump' | 'danger' | 'warn' | 'neutral'
+const TONE: Record<Tone, { bar: string; icon: string }> = {
+  good: { bar: 'bg-st-operating', icon: 'text-st-operating' },
+  load: { bar: 'bg-gf-loading', icon: 'text-gf-loading' },
+  dump: { bar: 'bg-gf-dumping', icon: 'text-gf-dumping' },
+  danger: { bar: 'bg-st-breakdown', icon: 'text-st-breakdown' },
+  warn: { bar: 'bg-sev-serious', icon: 'text-sev-serious' },
+  neutral: { bar: 'bg-ink-3', icon: 'text-ink-2' },
+}
+
+export type GeofenceType = (id: string) => string | undefined
+
+function toneOf(f: FeedItem, geofenceType: GeofenceType): Tone {
+  if (f.kind === 'cycle') return 'good'
+  if (f.kind === 'alert')
+    return f.severity === 'critical' ? 'danger' : f.severity === 'warning' ? 'warn' : 'neutral'
+  if (f.kind !== 'zone' || !f.geofenceId) return 'neutral'
+  switch (geofenceType(f.geofenceId)) {
+    case 'loading':
+      return 'load'
+    case 'dumping':
+      return 'dump'
+    case 'restricted':
+      return 'danger'
+    case 'speed_zone':
+      return 'warn'
+    default:
+      return 'neutral'
+  }
+}
+
+function iconOf(f: FeedItem) {
+  if (f.kind === 'zone' && f.dir) return f.dir === 'enter' ? LogIn : LogOut
+  return KIND_ICON[f.kind]
+}
 
 function zoneTitle(f: FeedItem, geofenceName: (id: string) => string) {
   return f.kind === 'zone' ? f.title.replace(/(GF-[A-Z0-9-]+)/, (m) => geofenceName(m)) : f.title
@@ -30,15 +69,19 @@ function zoneTitle(f: FeedItem, geofenceName: (id: string) => string) {
 export function FeedToaster({
   enabled,
   geofenceName,
+  geofenceType,
 }: {
   enabled: boolean
   geofenceName: (id: string) => string
+  geofenceType: GeofenceType
 }) {
   const seen = useRef<Set<string>>(new Set())
   const enabledRef = useRef(enabled)
   const gfRef = useRef(geofenceName)
+  const gfTypeRef = useRef(geofenceType)
   enabledRef.current = enabled
   gfRef.current = geofenceName
+  gfTypeRef.current = geofenceType
 
   useEffect(() => {
     for (const f of useLive.getState().feed) seen.current.add(f.id) // seed backlog
@@ -49,11 +92,29 @@ export function FeedToaster({
       for (const f of fresh) {
         seen.current.add(f.id)
         if (!enabledRef.current || !TOAST_KINDS.has(f.kind)) continue
-        toast(zoneTitle(f, gfRef.current), {
-          icon: createElement(KIND_ICON[f.kind], { className: 'size-4 text-ink-2', 'aria-hidden': true }),
-          description: f.detail ?? undefined,
-          ...(f.unitId ? { action: { label: tr('Lihat'), onClick: () => select(f.unitId) } } : {}),
-        })
+        const title = zoneTitle(f, gfRef.current)
+        const tone = toneOf(f, gfTypeRef.current)
+        const unitId = f.unitId
+        toast.custom(
+          (id) => (
+            <FeedToast
+              item={f}
+              title={title}
+              tone={tone}
+              onOpen={
+                unitId
+                  ? () => {
+                      select(unitId)
+                      toast.dismiss(id)
+                    }
+                  : undefined
+              }
+              onClose={() => toast.dismiss(id)}
+            />
+          ),
+          // kanan atas, di bawah pil feed: kanan bawah dipakai kontrol peta
+          { position: 'top-right', duration: TOAST_MS },
+        )
       }
       // ponytail: seen tumbuh sepanjang sesi; pangkas ke feed aktif kalau membengkak
       if (seen.current.size > 400) seen.current = new Set(s.feed.map((f) => f.id))
@@ -62,11 +123,60 @@ export function FeedToaster({
   return null
 }
 
+/** Toast kejadian: seluruh kartu bisa diklik untuk lihat unit, tombol X cuma menutup. */
+function FeedToast({
+  item,
+  title,
+  tone,
+  onOpen,
+  onClose,
+}: {
+  item: FeedItem
+  title: string
+  tone: Tone
+  onOpen?: () => void
+  onClose: () => void
+}) {
+  const Icon = iconOf(item)
+  return (
+    <div className="relative w-[356px] overflow-hidden rounded-float border border-line bg-surface-2 font-sans text-ink shadow-float">
+      <span aria-hidden className={cn('absolute inset-y-0 left-0 w-1', TONE[tone].bar)} />
+      <button
+        type="button"
+        onClick={onOpen}
+        disabled={!onOpen}
+        className="flex w-full items-start gap-3 p-3 pr-10 pl-4 text-left enabled:hover:bg-surface-3"
+      >
+        <Icon className={cn('mt-0.5 size-4 shrink-0', TONE[tone].icon)} aria-hidden />
+        <span className="min-w-0 flex-1">
+          <span className="flex items-baseline justify-between gap-2">
+            <span className="text-dense font-medium">{title}</span>
+            <time className="tabular shrink-0 text-label text-ink-2" dateTime={item.ts}>
+              {fmtTimeSec(item.ts)}
+            </time>
+          </span>
+          {item.detail && <span className="mt-0.5 block text-dense text-ink-2">{item.detail}</span>}
+        </span>
+      </button>
+      <button
+        type="button"
+        onClick={onClose}
+        aria-label={tr('Tutup notifikasi')}
+        className="absolute top-2 right-2 rounded-control p-1 text-ink-2 hover:bg-surface-3 hover:text-ink"
+      >
+        <X className="size-4" aria-hidden />
+      </button>
+    </div>
+  )
+}
+
 export function EventFeed({
   geofenceName,
+  geofenceType,
   onCollapse,
 }: {
   geofenceName: (id: string) => string
+  geofenceType: GeofenceType
   onCollapse: () => void
 }) {
   const feed = useLive((s) => s.feed)
@@ -97,7 +207,7 @@ export function EventFeed({
       ) : (
         <ol className="min-h-0 flex-1 divide-y divide-line-subtle overflow-y-auto" aria-live="polite">
           {feed.map((f: FeedItem) => {
-            const Icon = KIND_ICON[f.kind]
+            const Icon = iconOf(f)
             const title =
               f.kind === 'zone' ? f.title.replace(/(GF-[A-Z0-9-]+)/, (m) => geofenceName(m)) : f.title
             return (
@@ -107,21 +217,7 @@ export function EventFeed({
                   onClick={() => f.unitId && select(f.unitId)}
                   className="grid w-full grid-cols-[18px_1fr_auto] items-start gap-2.5 px-4 py-2.5 text-left hover:bg-surface-2"
                 >
-                  <Icon
-                    aria-hidden
-                    className={cn(
-                      'mt-0.5 size-4',
-                      f.kind === 'alert'
-                        ? f.severity === 'critical'
-                          ? 'text-st-breakdown'
-                          : f.severity === 'warning'
-                            ? 'text-sev-serious'
-                            : 'text-ink-2'
-                        : f.kind === 'cycle'
-                          ? 'text-st-operating'
-                          : 'text-ink-3',
-                    )}
-                  />
+                  <Icon aria-hidden className={cn('mt-0.5 size-4', TONE[toneOf(f, geofenceType)].icon)} />
                   <span className="flex min-w-0 flex-col">
                     <span className="text-dense text-ink">{title}</span>
                     {f.detail ? <span className="truncate text-label text-ink-2">{f.detail}</span> : null}

@@ -49,6 +49,11 @@ export function Providers({ children, locale }: { children: React.ReactNode; loc
         {children}
         <Toaster
           position="bottom-right"
+          // toast berdekatan disusun ke atas (tidak saling menimpa), tiap toast bisa ditutup
+          expand
+          closeButton
+          visibleToasts={8}
+          offset={{ top: 108, bottom: 96, right: 16 }}
           toastOptions={{
             classNames: {
               toast: 'border border-line bg-surface-2 text-ink shadow-float rounded-float font-sans',

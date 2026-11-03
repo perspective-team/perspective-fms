@@ -192,7 +192,7 @@ export function FleetPanel({
 }
 
 /** Satu baris unit. Langganan field unit ini saja, jadi cuma baris yang datanya berubah yang render ulang. */
-const UnitRow = memo(function UnitRow({
+export const UnitRow = memo(function UnitRow({
   id,
   selected,
   onSelect,

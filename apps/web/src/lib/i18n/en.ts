@@ -411,6 +411,7 @@ export const EN: Record<string, string> = {
   'Feed kejadian': 'Event feed',
   'Kejadian terbaru': 'Latest events',
   'Ciutkan kejadian terbaru': 'Collapse latest events',
+  '{0} unit di titik ini': '{0} units at this spot',
   'Pilih unit di peta untuk lihat detail': 'Select a unit on the map to view details',
   'Belum ada kejadian sejak halaman dibuka. Ritase selesai, alert, dan unit keluar masuk area kerja akan muncul di sini.':
     'No events since this page opened. Completed trips, alerts, and units entering or leaving work areas appear here.',
@@ -445,7 +446,8 @@ export const EN: Record<string, string> = {
   Legenda: 'Legend',
   'Warna = status jam kerja': 'Color = working-hour status',
   'Bentuk = alat & muatan': 'Shape = equipment & load',
-  'Bak terisi: truk bermuatan. Bak garis: kosong.': 'Filled bed: truck loaded. Outlined bed: empty.',
+  'Cakram warna di bawah unit: status. Tumpukan di bak: truk bermuatan.':
+    'Colour disc under a unit: status. Pile in the bed: truck loaded.',
   'Lencana kecil: jam pasir delay, jeda standby, kunci pas breakdown.':
     'Small badges: hourglass delay, pause standby, wrench breakdown.',
   'Cincin merah berdenyut: breakdown. Cincin oranye: overspeed.':
@@ -456,6 +458,11 @@ export const EN: Record<string, string> = {
   'Detail {0}': '{0} details',
   'Memuat data unit': 'Loading unit data',
   'Tutup detail unit': 'Close unit details',
+  'Tutup notifikasi': 'Close notification',
+  'Fleet {0}': 'Fleet {0}',
+  Aktivitas: 'Activity',
+  Speed: 'Speed',
+  '{0} / {1} km/jam': '{0} / {1} km/h',
   'Belum ada data live dari unit ini. Data muncul begitu GPS unit mengirim posisi.':
     'No live data from this unit yet. Data appears once the unit GPS sends a position.',
   Bermuatan: 'Loaded',

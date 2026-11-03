@@ -66,6 +66,8 @@ export function LiveConnector() {
             ts: d.ts,
             kind: 'zone',
             unitId: d.unitId,
+            geofenceId: d.geofenceId,
+            dir: d.kind === 'enter' ? 'enter' : 'exit',
             title:
               d.kind === 'enter'
                 ? tr('{0} masuk {1}', d.unitId, d.geofenceId)

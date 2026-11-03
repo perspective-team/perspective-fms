@@ -73,7 +73,7 @@ export function MapControls({
           </ul>
           <p className="mb-1 text-ui font-semibold text-ink">{tr('Bentuk = alat & muatan')}</p>
           <ul className="flex flex-col gap-1 text-dense text-ink-2">
-            <li>{tr('Bak terisi: truk bermuatan. Bak garis: kosong.')}</li>
+            <li>{tr('Cakram warna di bawah unit: status. Tumpukan di bak: truk bermuatan.')}</li>
             <li>{tr('Lencana kecil: jam pasir delay, jeda standby, kunci pas breakdown.')}</li>
             <li>{tr('Cincin merah berdenyut: breakdown. Cincin oranye: overspeed.')}</li>
             <li>

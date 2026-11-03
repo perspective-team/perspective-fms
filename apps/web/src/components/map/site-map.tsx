@@ -30,13 +30,21 @@ type Props = {
   iconOf: Record<string, string>
   layers: Record<LayerGroup, boolean>
   onReady?: (api: MapApi) => void
+  /** klik kena beberapa unit yang bertumpuk: daftar id + titik klik (px di kontainer); null = tutup */
+  onStack?: (stack: UnitStack | null) => void
+  /** kursor di atas unit (px di kontainer + ukuran kontainer); null = keluar */
+  onHover?: (hover: { id: string; x: number; y: number; w: number; h: number } | null) => void
   className?: string
 }
+
+export type UnitStack = { ids: string[]; x: number; y: number }
 
 // 20 fps cukup halus untuk truk di skala site, dan sepertiga lebih ringan dari 30 fps
 const FRAME_MS = 1000 / 20
 const PULSE_FRAME_MS = 1000 / 15
 const TRAIL_MS = 10 * 60_000
+// radius klik (px) untuk menganggap unit bertumpuk
+const STACK_PX = 14
 
 function prefersReducedMotion() {
   return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -50,12 +58,18 @@ export function SiteMap({
   iconOf,
   layers,
   onReady,
+  onStack,
+  onHover,
   className,
 }: Props) {
   const ref = useRef<HTMLElement>(null)
   const mapRef = useRef<MlMap | null>(null)
   const iconRef = useRef(iconOf)
   iconRef.current = iconOf
+  const stackRef = useRef(onStack)
+  stackRef.current = onStack
+  const hoverRef = useRef(onHover)
+  hoverRef.current = onHover
   const [loaded, setLoaded] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -138,15 +152,41 @@ export function SiteMap({
           ;(window as unknown as { __fmsMap?: MlMap }).__fmsMap = m
 
           // klik & hover unit
-          m.on('click', 'units', (e) => {
-            const id = e.features?.[0]?.properties?.id as string | undefined
-            if (id) useLive.getState().select(id)
+          m.on('click', (e) => {
+            const { x, y } = e.point
+            const hits = m.queryRenderedFeatures(
+              [
+                [x - STACK_PX, y - STACK_PX],
+                [x + STACK_PX, y + STACK_PX],
+              ],
+              { layers: ['units'] },
+            )
+            const ids = [...new Set(hits.map((f) => f.properties?.id as string | undefined))].filter(
+              (id): id is string => !!id,
+            )
+            if (ids.length > 1 && stackRef.current) stackRef.current({ ids: ids.sort(), x, y })
+            else {
+              stackRef.current?.(null)
+              if (ids[0]) useLive.getState().select(ids[0])
+            }
+          })
+          m.on('movestart', () => {
+            stackRef.current?.(null)
+            hoverRef.current?.(null)
           })
           m.on('mouseenter', 'units', () => {
             m.getCanvas().style.cursor = 'pointer'
           })
+          m.on('mousemove', 'units', (e) => {
+            const id = e.features?.[0]?.properties?.id as string | undefined
+            const box = m.getContainer()
+            hoverRef.current?.(
+              id ? { id, x: e.point.x, y: e.point.y, w: box.clientWidth, h: box.clientHeight } : null,
+            )
+          })
           m.on('mouseleave', 'units', () => {
             m.getCanvas().style.cursor = ''
+            hoverRef.current?.(null)
           })
           m.on('dragstart', () => useLive.getState().setFollow(false))
 

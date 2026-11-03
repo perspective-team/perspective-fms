@@ -14,6 +14,9 @@ export type FeedItem = {
   title: string
   detail?: string | null
   severity?: AlertLite['severity']
+  /** kejadian zona: geofence & arah, buat warna dan ikon toast */
+  geofenceId?: string
+  dir?: 'enter' | 'exit'
 }
 
 type LiveState = {
