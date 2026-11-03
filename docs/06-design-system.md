@@ -38,7 +38,7 @@ Kontras sudah dicek: `--ink` 12,9:1, `--ink-2` 7,1:1, `--ink-3` 3,9:1 di surface
 
 ### 2.2 Status unit (palet status, selalu dengan ikon + label)
 
-Warna peta unit **hanya** membawa status model waktu. Aktivitas (muat, angkut, buang, kembali) dibedakan lewat bentuk ikon, isi/outline, dan label teks, karena 5+ warna di peta tidak lolos tes buta warna (sudah divalidasi).
+Warna peta unit **hanya** membawa status model waktu. Warna itu ada di cakram status di bawah ikon unit, bukan di badan ikon. Aktivitas (muat, angkut, buang, kembali) dibedakan lewat bentuk ikon, tumpukan muatan, dan label teks, karena 5+ warna di peta tidak lolos tes buta warna (sudah divalidasi).
 
 | Token            | Status                           | Hex       | Ikon pendamping                  |
 | ---------------- | -------------------------------- | --------- | -------------------------------- |
@@ -230,10 +230,10 @@ Susunan HP (lebar < 768 px, varian `max-md:` Tailwind, layout tablet tidak berub
 9. Patok KM: kotak kecil `--ink` dengan angka `--bg`, KM bulat lebih besar.
 10. Kamera (ikon kecil), label tempat.
 11. Jejak 10 menit (opsional), rute tugas (di tablet: garis tebal `--accent` dengan casing gelap).
-12. Unit: ikon top-down per jenis (`dump_truck_large`, `dump_truck_mid`, `dump_truck_onroad`, `excavator`, `dozer`, `grader`, `water_truck`, `fuel_truck`, `light_vehicle`), 25 sampai 43 px tergantung zoom, diputar sesuai heading, warna status, outline `--ink` 1,5 px + halo gelap 2 px. Truk bermuatan: bak terisi penuh. Truk kosong: bak cuma outline.
+12. Unit: ikon top-down per jenis (`dump_truck_large`, `dump_truck_mid`, `dump_truck_onroad`, `excavator`, `dozer`, `grader`, `water_truck`, `fuel_truck`, `light_vehicle`), 25 sampai 43 px tergantung zoom, diputar sesuai heading, warna asli gambar + halo gelap. Status: cakram warna status di bawah ikon (isi 30%, tepi 2 px), plus lencana ikon kecil untuk delay (jam pasir), standby (jeda), breakdown & maintenance (kunci pas); offline redup 55% + cincin putus-putus `--ink-2` tanpa cakram. Truk bermuatan: tumpukan material gelap di bak. Truk kosong: gambar polos.
 13. Seleksi: cincin putih 2 px + label pill. Breakdown: cincin merah berdenyut (satu-satunya animasi berulang di peta). Overspeed aktif: cincin `--sev-serious`.
 
-Ikon alat dari SVG tampak atas buatan Abel (`components/map/truck-sprites.ts`, dump truck bermuatan dapat tumpukan di atasnya), dirasterisasi ke canvas oleh `icons.ts`, satu gambar per jenis + status + muatan dengan warna dari token. Ikon unit digambar 1,5x, dan gambar baru dibuat saat layer memintanya (`styleimagemissing`) lalu di-cache per tema (detail di 04-architecture bagian 11).
+Ikon alat dari SVG tampak atas buatan Abel (`components/map/truck-sprites.ts`, dump truck bermuatan dapat tumpukan di atasnya), dirasterisasi ke canvas oleh `icons.ts` bersama cakram status (`statusDisc`), satu gambar per jenis + status + muatan, warna cakram dari token. Kalau SVG gagal dimuat, ikon cadangan digambar di canvas dengan badan berwarna status. Ikon unit digambar 1,5x, dan gambar baru dibuat saat layer memintanya (`styleimagemissing`) lalu di-cache per tema (detail di 04-architecture bagian 11).
 
 ## 7. Komponen inti
 

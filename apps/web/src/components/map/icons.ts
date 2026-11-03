@@ -331,6 +331,22 @@ function drawSprite(c: CanvasRenderingContext2D, img: HTMLImageElement, withPile
   }
 }
 
+/** Cakram status di bawah sprite: sprite tetap warna aslinya, status terbaca dari cakram + lencana. */
+function statusDisc(c: CanvasRenderingContext2D, fill: string) {
+  c.save()
+  c.shadowBlur = 0
+  c.beginPath()
+  c.arc(SIZE / 2, SIZE / 2, SIZE / 2 - 3, 0, Math.PI * 2)
+  c.globalAlpha = 0.3
+  c.fillStyle = fill
+  c.fill()
+  c.globalAlpha = 1
+  c.lineWidth = 2
+  c.strokeStyle = fill
+  c.stroke()
+  c.restore()
+}
+
 function statusFill(colors: ThemeColors, s: UnitStatus): string {
   switch (s) {
     case 'operating':
@@ -363,6 +379,7 @@ function makeIcon(kind: IconKind, status: UnitStatus, loaded: boolean, colors: T
   c.lineWidth = 1.5
   const sprite = sprites[kind]
   if (sprite) {
+    if (status !== 'offline') statusDisc(c, statusFill(colors, status))
     drawSprite(c, sprite, kind.startsWith('dump_truck') && loaded, colors.ink)
   } else {
     DRAW[kind](c, loaded, statusFill(colors, status), colors.ink)

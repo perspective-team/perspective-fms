@@ -29,7 +29,7 @@ Setiap layar punya state: memuat (skeleton, termasuk `app/(app)/loading.tsx` saa
 
 Isi:
 - Peta site custom (basemap raster + layer vektor dari `data/site`), north-up, bisa zoom/pan/rotate.
-- Semua unit tampil real-time (update 1x per detik, gerak dihaluskan di klien). Ikon per jenis alat, warna = status jam kerja, isi/outline = truk bermuatan/kosong, panah arah, label kode unit saat zoom >= 15.
+- Semua unit tampil real-time (update 1x per detik, gerak dihaluskan di klien). Ikon per jenis alat (gambar asli), cakram warna di bawah ikon = status jam kerja plus lencana ikon untuk delay/standby/breakdown, tumpukan material di bak = truk bermuatan, panah arah, label kode unit saat zoom >= 15.
 - Layer yang bisa dinyalakan/matikan: geofence (per tipe), jalan + batas speed, KM, kontur, jenjang pit, kamera, jejak 10 menit terakhir.
 - **Panel Armada (kiri)**: daftar unit dikelompokkan per fleet (header fleet: excavator, jumlah truk, MF, antri), lalu grup "Support" dan "Tanpa assignment". Filter status, cari unit. Klik unit = peta terbang ke unit + buka detail.
 - **Panel Detail Unit (kanan)**: kode + model, operator & crew, status + alasan, aktivitas sekarang, speed vs batas, lokasi berlabel (contoh "HR-01 KM 3,2"), payload, BBM (fuel rate sekarang, total shift), ritase shift ini + target, cycle time rata-rata, HM, snapshot dashcam, tombol cepat: Chat, Kirim perintah, Playback, Ikuti unit.
