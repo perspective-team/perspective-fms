@@ -20,7 +20,7 @@ Histori 30 hari tidak dibuat simulator (pakai generator statistik di seed, lihat
 ## 2. Jam dan langkah
 
 - Langkah fisika 1 detik waktu simulasi. Di x10, satu tick nyata = 10 langkah.
-- Telemetri dikirim tiap `SIM_EMIT_INTERVAL_S` detik simulasi per unit (default 2). Di x10 berarti 5 pesan per unit per detik nyata (sekitar 190 pesan/detik total), masih ringan.
+- Telemetri dikirim tiap `SIM_EMIT_INTERVAL_S` detik simulasi per unit (default 2). Di x10 berarti 5 pesan per unit per detik nyata (sekitar 190 pesan/detik total), masih ringan. Worker menyimpan telemetri ke DB per unit tiap `TELEMETRY_SAVE_INTERVAL_S` detik (default 5) dan membaca stream sebagai consumer `WORKER_CONSUMER` (default `worker-1`).
 - `SIM_START_TIME` kosong = mulai dari jam sekarang (WITA). Diisi = jam dimulai dari situ (buat capture).
 - Jeda (`pause`) menghentikan jam, semua unit diam, UI menampilkan "Simulasi dijeda".
 
