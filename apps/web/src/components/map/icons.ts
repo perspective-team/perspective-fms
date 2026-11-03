@@ -7,6 +7,7 @@
 import type { UnitStatus } from '@fms/shared'
 import type { Map as MlMap } from 'maplibre-gl'
 import type { ThemeColors } from '@/lib/theme-colors'
+import { SPRITE_SVGS } from './truck-sprites'
 
 export const ICON_KINDS = [
   'dump_truck_large',
@@ -36,42 +37,175 @@ function rr(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: num
   c.roundRect(x, y, w, h, r)
 }
 
-/** Truk tampak atas: kabin di depan (atas), bak di belakang. */
+/**
+ * Bodi kendaraan mengkilap tampak atas: wajah warna status + gradien gloss
+ * memanjang (terang di depan, gelap di belakang) + satu garis kilau spekular.
+ * Cahaya relatif ke bentuk (overlay rgba, bukan hitung warna) jadi tetap wajar
+ * saat ikon diputar mengikuti heading dan bebas format warna token.
+ */
+function body(
+  c: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number,
+  fill: string,
+  ink: string,
+) {
+  rr(c, x, y, w, h, r)
+  c.fillStyle = fill
+  c.fill() // dasar (ikut halo dari makeIcon)
+  const sb = c.shadowBlur
+  c.shadowBlur = 0
+  c.save()
+  rr(c, x, y, w, h, r)
+  c.clip()
+  const g = c.createLinearGradient(x, y, x, y + h)
+  g.addColorStop(0, 'rgba(255,255,255,0.42)')
+  g.addColorStop(0.16, 'rgba(255,255,255,0.1)')
+  g.addColorStop(0.52, 'rgba(0,0,0,0.02)')
+  g.addColorStop(0.84, 'rgba(0,0,0,0.2)')
+  g.addColorStop(1, 'rgba(0,0,0,0.32)')
+  c.fillStyle = g
+  c.fillRect(x, y, w, h)
+  c.fillStyle = 'rgba(255,255,255,0.32)' // garis kilau spekular dekat tepi kiri
+  rr(c, x + w * 0.14, y + h * 0.08, Math.max(1.2, w * 0.12), h * 0.84, Math.max(0.6, r * 0.5))
+  c.fill()
+  c.restore()
+  c.shadowBlur = sb
+  rr(c, x, y, w, h, r)
+  c.strokeStyle = ink
+  c.lineWidth = 1.3
+  c.stroke()
+}
+
+/** Roda rantai/track gelap bertread (dark element, pakai token ink). */
+function track(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, ink: string) {
+  const sb = c.shadowBlur
+  c.shadowBlur = 0
+  rr(c, x, y, w, h, 1.5)
+  c.fillStyle = ink
+  c.fill()
+  c.strokeStyle = 'rgba(255,255,255,0.16)' // garis tread melintang
+  c.lineWidth = 0.9
+  const n = Math.max(3, Math.round(h / 3))
+  for (let i = 1; i < n; i++) {
+    const ty = y + (h * i) / n
+    c.beginPath()
+    c.moveTo(x + 0.5, ty)
+    c.lineTo(x + w - 0.5, ty)
+    c.stroke()
+  }
+  c.shadowBlur = sb
+}
+
+/** Kaca kabin gelap dengan sedikit kilau. */
+function glass(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+  const sb = c.shadowBlur
+  c.shadowBlur = 0
+  rr(c, x, y, w, h, r)
+  c.fillStyle = 'rgba(16,18,24,0.82)'
+  c.fill()
+  rr(c, x + w * 0.1, y + h * 0.12, w * 0.46, h * 0.34, r * 0.6)
+  c.fillStyle = 'rgba(255,255,255,0.16)'
+  c.fill()
+  c.shadowBlur = sb
+}
+
+/** Gundukan muatan sebagai piramida 4 sisi ber-facet (apex di tengah). */
+function loadHeap(
+  c: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  fill: string,
+  ink: string,
+) {
+  const sb = c.shadowBlur
+  c.shadowBlur = 0
+  const cx = x + w / 2
+  const cy = y + h / 2
+  const corners: [number, number][] = [
+    [x, y],
+    [x + w, y],
+    [x + w, y + h],
+    [x, y + h],
+  ]
+  // tiap sisi -> segitiga ke apex tengah, shade beda (lowpoly)
+  const faces: [number, number, number, number, string][] = [
+    [x, y, x + w, y, 'rgba(255,255,255,0.32)'],
+    [x + w, y, x + w, y + h, 'rgba(0,0,0,0.12)'],
+    [x + w, y + h, x, y + h, 'rgba(0,0,0,0.34)'],
+    [x, y + h, x, y, 'rgba(0,0,0,0.12)'],
+  ]
+  // dasar gundukan
+  c.beginPath()
+  c.moveTo(x, y + h)
+  c.lineTo(x, y)
+  c.lineTo(x + w, y)
+  c.lineTo(x + w, y + h)
+  c.closePath()
+  c.fillStyle = fill
+  c.fill()
+  for (const [ax, ay, bx, by2, shade] of faces) {
+    c.beginPath()
+    c.moveTo(ax, ay)
+    c.lineTo(bx, by2)
+    c.lineTo(cx, cy)
+    c.closePath()
+    c.fillStyle = shade
+    c.fill()
+  }
+  c.strokeStyle = ink
+  c.globalAlpha = 0.45
+  c.lineWidth = 1
+  for (const [px, py] of corners) {
+    c.beginPath()
+    c.moveTo(cx, cy)
+    c.lineTo(px, py)
+    c.stroke()
+  }
+  c.globalAlpha = 1
+  c.lineWidth = 1.5
+  c.shadowBlur = sb
+}
+
+/** Truk tampak atas: kabin di depan (atas), bak di belakang, ban di sisi. */
 function truck(len: number, wid: number, cabRatio: number, side = true): Draw {
   return (c, loaded, fill, ink) => {
     const x0 = (SIZE - wid) / 2
     const y0 = (SIZE - len) / 2
     const cab = len * cabRatio
-    // kabin
-    rr(c, x0 + (side ? 0 : wid * 0.1), y0, side ? wid * 0.42 : wid * 0.8, cab, 2)
-    c.fillStyle = fill
-    c.fill()
-    c.stroke()
+    const by = y0 + cab + 1.5
+    const bh = len - cab - 1.5
+    // ban/roda di kedua sisi bak (digambar dulu, bodi menimpa tepi dalamnya)
+    const ww = Math.max(2.6, wid * 0.17)
+    track(c, x0 - ww * 0.55, by + 1, ww, bh - 2, ink)
+    track(c, x0 + wid - ww * 0.45, by + 1, ww, bh - 2, ink)
+    // kabin + kaca
+    const cw = side ? wid * 0.92 : wid * 0.84
+    const cxl = x0 + (wid - cw) / 2
+    body(c, cxl, y0, cw, cab, 2.5, fill, ink)
+    glass(c, cxl + cw * 0.16, y0 + cab * 0.24, cw * 0.68, cab * 0.5, 1.5)
     // bak
-    rr(c, x0, y0 + cab + 1.5, wid, len - cab - 1.5, 2.5)
+    body(c, x0, by, wid, bh, 2.5, fill, ink)
     if (loaded) {
-      c.fillStyle = fill
-      c.fill()
-      c.stroke()
-      // gundukan muatan
-      c.beginPath()
-      c.moveTo(x0 + 3, y0 + cab + 6)
-      c.lineTo(SIZE / 2, y0 + len - 4)
-      c.lineTo(x0 + wid - 3, y0 + cab + 6)
-      c.strokeStyle = ink
-      c.globalAlpha = 0.35
-      c.stroke()
-      c.globalAlpha = 1
+      loadHeap(c, x0 + 2.5, by + 2.5, wid - 5, bh - 4.5, fill, ink)
     } else {
-      c.fillStyle = 'rgba(0,0,0,0.35)'
+      // bak kosong: interior gelap cekung + rim terang kiri-atas
+      const sb = c.shadowBlur
+      c.shadowBlur = 0
+      rr(c, x0 + 3, by + 2.5, wid - 6, bh - 4.5, 2)
+      c.fillStyle = 'rgba(0,0,0,0.4)'
       c.fill()
-      c.lineWidth = 3
-      c.strokeStyle = fill
+      c.strokeStyle = 'rgba(255,255,255,0.2)'
+      c.lineWidth = 1
       c.stroke()
+      c.shadowBlur = sb
       c.lineWidth = 1.5
       c.strokeStyle = ink
-      rr(c, x0 - 0.75, y0 + cab + 0.75, wid + 1.5, len - cab, 3)
-      c.stroke()
     }
   }
 }
@@ -80,70 +214,121 @@ const DRAW: Record<IconKind, Draw> = {
   dump_truck_large: truck(34, 22, 0.24),
   dump_truck_mid: truck(30, 19, 0.26),
   dump_truck_onroad: truck(34, 14, 0.22, false),
-  excavator: (c, _l, fill) => {
-    // badan + lengan + bucket (lengan ke depan/atas)
-    rr(c, 12, 20, 24, 20, 4)
-    c.fillStyle = fill
+  excavator: (c, _l, fill, ink) => {
+    // dua track di sisi, lalu rumah putar (badan) + lengan + bucket ke depan
+    track(c, 7, 16, 7, 26, ink)
+    track(c, 34, 16, 7, 26, ink)
+    body(c, 13, 18, 22, 22, 4, fill, ink) // rumah/house
+    body(c, 20, 5, 8, 16, 2, fill, ink) // lengan boom
+    glass(c, 16, 22, 10, 9, 1.5) // kabin operator
+    const sb = c.shadowBlur
+    c.shadowBlur = 0
+    rr(c, 16, 2, 16, 6, 2) // bucket
+    c.fillStyle = ink
     c.fill()
-    c.stroke()
-    rr(c, 21, 4, 6, 18, 2)
-    c.fill()
-    c.stroke()
-    rr(c, 16, 2, 16, 6, 2)
-    c.fill()
-    c.stroke()
+    c.shadowBlur = sb
   },
-  dozer: (c, _l, fill) => {
-    rr(c, 14, 14, 20, 24, 3)
-    c.fillStyle = fill
+  dozer: (c, _l, fill, ink) => {
+    track(c, 8, 12, 7, 28, ink)
+    track(c, 33, 12, 7, 28, ink)
+    body(c, 15, 15, 18, 23, 3, fill, ink)
+    glass(c, 19, 24, 10, 9, 1.5)
+    const sb = c.shadowBlur
+    c.shadowBlur = 0
+    rr(c, 8, 6, 32, 5, 1.5) // blade depan
+    c.fillStyle = ink
     c.fill()
-    c.stroke()
-    rr(c, 9, 7, 30, 5, 1.5)
-    c.fill()
-    c.stroke()
+    c.shadowBlur = sb
   },
-  grader: (c, _l, fill) => {
-    rr(c, 19, 4, 10, 40, 3)
-    c.fillStyle = fill
-    c.fill()
-    c.stroke()
+  grader: (c, _l, fill, ink) => {
+    track(c, 15, 34, 18, 8, ink) // roda belakang ganda
+    body(c, 19, 6, 10, 32, 3, fill, ink)
+    glass(c, 20.5, 10, 7, 7, 1.5)
+    const sb = c.shadowBlur
+    c.shadowBlur = 0
     c.save()
-    c.translate(24, 24)
+    c.translate(24, 26)
     c.rotate(-0.4)
-    rr(c, -13, -2, 26, 4, 1)
+    rr(c, -14, -2, 28, 4, 1) // moldboard/blade miring
+    c.fillStyle = ink
     c.fill()
-    c.stroke()
     c.restore()
+    c.shadowBlur = sb
   },
-  water_truck: (c, _l, fill) => {
-    rr(c, 16, 6, 16, 8, 2)
-    c.fillStyle = fill
-    c.fill()
-    c.stroke()
-    rr(c, 15, 16, 18, 26, 9)
-    c.fill()
-    c.stroke()
+  water_truck: (c, _l, fill, ink) => {
+    const ww = 3.4
+    track(c, 14, 16, ww, 24, ink)
+    track(c, 30.6, 16, ww, 24, ink)
+    body(c, 16, 6, 16, 9, 2, fill, ink) // kabin
+    glass(c, 18.5, 8.5, 11, 4.5, 1.2)
+    body(c, 15, 16, 18, 25, 8, fill, ink) // tangki air (kapsul)
   },
   fuel_truck: (c, _l, fill, ink) => {
-    rr(c, 17, 6, 14, 8, 2)
-    c.fillStyle = fill
-    c.fill()
-    c.stroke()
-    rr(c, 16, 16, 16, 24, 7)
-    c.fill()
-    c.stroke()
-    c.beginPath()
-    c.moveTo(18, 28)
-    c.lineTo(30, 28)
-    c.strokeStyle = ink
-    c.stroke()
+    const ww = 3.2
+    track(c, 15, 16, ww, 23, ink)
+    track(c, 29.8, 16, ww, 23, ink)
+    body(c, 17, 6, 14, 9, 2, fill, ink)
+    glass(c, 19, 8.5, 10, 4.5, 1.2)
+    body(c, 16, 16, 16, 24, 7, fill, ink) // tangki BBM
+    const sb = c.shadowBlur
+    c.shadowBlur = 0
+    c.strokeStyle = ink // garis sabuk tangki
+    c.lineWidth = 1.2
+    for (const ty of [22, 28, 34]) {
+      c.beginPath()
+      c.moveTo(17.5, ty)
+      c.lineTo(30.5, ty)
+      c.stroke()
+    }
+    c.shadowBlur = sb
+    c.lineWidth = 1.5
   },
-  light_vehicle: (c, _l, fill) => {
-    rr(c, 17, 12, 14, 24, 4)
-    c.fillStyle = fill
-    c.fill()
-    c.stroke()
+  light_vehicle: (c, _l, fill, ink) => {
+    body(c, 17, 11, 14, 26, 5, fill, ink)
+    glass(c, 19, 15, 10, 9, 2) // kaca depan besar (LV)
   },
+}
+
+// -------- sprite SVG unit (dimuat async, lalu ikon didaftar ulang) --------
+const sprites: Partial<Record<IconKind, HTMLImageElement>> = {}
+let spritesPromise: Promise<void> | null = null
+
+function spritesReady() {
+  return ICON_KINDS.every((k) => sprites[k])
+}
+
+function loadSprites(): Promise<void> {
+  if (spritesPromise) return spritesPromise
+  spritesPromise = Promise.all(
+    ICON_KINDS.map(
+      (kind) =>
+        new Promise<void>((resolve) => {
+          const img = new Image()
+          img.onload = () => {
+            sprites[kind] = img
+            resolve()
+          }
+          img.onerror = () => resolve()
+          img.src = `data:image/svg+xml;utf8,${encodeURIComponent(SPRITE_SVGS[kind])}`
+        }),
+    ),
+  ).then(() => undefined)
+  return spritesPromise
+}
+
+/** Gambar sprite unit pas di kotak ikon (jaga rasio, ngadep atas); pile kalau dump truck bermuatan. */
+function drawSprite(c: CanvasRenderingContext2D, img: HTMLImageElement, withPile: boolean, ink: string) {
+  const box = SIZE - 7
+  const s = box / Math.max(img.width, img.height)
+  const w = img.width * s
+  const h = img.height * s
+  const x = (SIZE - w) / 2
+  const y = (SIZE - h) / 2
+  c.drawImage(img, x, y, w, h) // ikut halo bayangan dari makeIcon
+  if (withPile) {
+    // pile material (gelap seperti batubara) di dalam bak = bagian bawah truk
+    loadHeap(c, x + w * 0.17, y + h * 0.44, w * 0.66, h * 0.44, ink, ink)
+  }
 }
 
 function statusFill(colors: ThemeColors, s: UnitStatus): string {
@@ -176,7 +361,12 @@ function makeIcon(kind: IconKind, status: UnitStatus, loaded: boolean, colors: T
   c.shadowBlur = 3
   c.strokeStyle = colors.ink
   c.lineWidth = 1.5
-  DRAW[kind](c, loaded, statusFill(colors, status), colors.ink)
+  const sprite = sprites[kind]
+  if (sprite) {
+    drawSprite(c, sprite, kind.startsWith('dump_truck') && loaded, colors.ink)
+  } else {
+    DRAW[kind](c, loaded, statusFill(colors, status), colors.ink)
+  }
   c.shadowBlur = 0
   if (status === 'offline') {
     c.globalAlpha = 1
@@ -361,6 +551,28 @@ function imageFor(id: string, colors: ThemeColors, key: string): MapImage | unde
 }
 
 /**
+ * Sprite SVG unit dimuat async. Sebelum siap, makeIcon memakai fallback canvas yang lalu
+ * ter-cache; begitu sprite siap, buang cache ikon unit itu dan segarkan gambarnya di peta.
+ */
+function refreshUnitIcons(map: MlMap) {
+  for (const k of cache.keys()) {
+    if (k.slice(k.indexOf('|') + 1).startsWith('u-')) cache.delete(k)
+  }
+  const cur = mapColors.get(map)
+  if (!cur) return
+  try {
+    for (const id of MAKERS.keys()) {
+      if (!id.startsWith('u-') || !map.hasImage(id)) continue
+      const img = imageFor(id, cur.colors, cur.key)
+      if (img) map.updateImage(id, img.data)
+    }
+    map.triggerRepaint()
+  } catch {
+    // peta sudah dibuang (mis. ganti tema) sebelum sprite selesai dimuat
+  }
+}
+
+/**
  * Daftarkan gambar peta (atau perbarui saat tema berubah). Gambar baru dibuat saat layer memintanya
  * (`styleimagemissing`), jadi cuma ikon yang benar-benar tampil yang digambar.
  */
@@ -368,6 +580,7 @@ export function registerImages(map: MlMap, colors: ThemeColors) {
   const key = Object.values(colors).join(',')
   const first = !mapColors.has(map)
   mapColors.set(map, { colors, key })
+  if (!spritesReady()) void loadSprites().then(() => refreshUnitIcons(map))
   if (first) {
     map.on('styleimagemissing', (e: { id: string }) => {
       const cur = mapColors.get(map)
