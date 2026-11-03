@@ -245,7 +245,7 @@ Basis komponen dari shadcn/ui, tapi gaya disesuaikan token di atas (jangan biark
 
 - Gerak hanya untuk perubahan: toast alert masuk, cincin breakdown berdenyut, kamera peta `flyTo` 600 sampai 900 ms. Angka KPI berubah langsung (tanpa animasi menghitung).
 - Hormati `prefers-reduced-motion`: matikan denyut, kamera pindah instan.
-- Suara via Web Audio (tanpa file): breakdown = dua nada 880/660 Hz x3; overspeed (tablet) = bip 1 kHz tiap 600 ms; pesan & perintah = dua nada lembut. Tombol bisu di bar atas. Audio baru aktif setelah interaksi pertama (aturan browser), jadi halaman pertama punya tombol "Aktifkan suara".
+- Suara via Web Audio (tanpa file): breakdown = dua nada 880/660 Hz x3; overspeed (tablet) = bip 1 kHz tiap 600 ms; pesan & perintah = dua nada lembut. Tombol bisu di bar atas. Audio baru aktif setelah interaksi pertama (aturan browser), jadi halaman pertama punya tombol "Aktifkan suara" (berbunyi pendek sekali sebagai tanda aktif, lalu berubah jadi tombol bisu). Muat ulang halaman = klik lagi. Yang berbunyi: alert (breakdown, overspeed, zona terlarang, alert warning) dan pesan operator; toast ritase & zona biasa tidak berbunyi.
 
 ## 9. Penulisan (copy)
 

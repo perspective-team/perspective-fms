@@ -30,7 +30,7 @@ import { api } from '@/lib/api'
 import { localized, tr, trData } from '@/lib/i18n'
 import { type ConnectionState, siteNow, useLive } from '@/lib/live/store'
 import { ROLE_LABEL } from '@/lib/nav'
-import { audioUnlocked, onUnlockChange, unlock } from '@/lib/sound'
+import { audioUnlocked, onUnlockChange, play, unlock } from '@/lib/sound'
 import { cn } from '@/lib/utils'
 
 const WEATHER: Record<WeatherCondition, { label: string; Icon: typeof Cloud }> = localized(
@@ -156,7 +156,8 @@ export function TopBar({ user, siteName }: { user: { name: string; role: Role };
         ) : (
           <button
             type="button"
-            onClick={() => void unlock()}
+            // bunyi pendek sebagai tanda suara sudah aktif
+            onClick={() => void unlock().then((ok) => ok && play('message'))}
             className="flex h-8 items-center gap-1.5 rounded-control border border-accent/50 px-2.5 text-dense text-ink hover:bg-surface-2"
           >
             <Volume2 className="size-4 text-accent-text" aria-hidden /> {tr('Aktifkan suara')}
