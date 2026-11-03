@@ -410,6 +410,7 @@ export const EN: Record<string, string> = {
   // peta live
   'Feed kejadian': 'Event feed',
   'Kejadian terbaru': 'Latest events',
+  'Ciutkan kejadian terbaru': 'Collapse latest events',
   'Pilih unit di peta untuk lihat detail': 'Select a unit on the map to view details',
   'Belum ada kejadian sejak halaman dibuka. Ritase selesai, alert, dan unit keluar masuk area kerja akan muncul di sini.':
     'No events since this page opened. Completed trips, alerts, and units entering or leaving work areas appear here.',
