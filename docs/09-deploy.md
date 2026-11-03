@@ -1,7 +1,7 @@
 # Deploy ke server
 
 Image dibuat GitHub Actions dan disimpan di GHCR. Server tidak build apa pun, cukup `make deploy`.
-Alur: push ke `main`, workflow `Build images` jalan (cek kode, lalu build), server `make deploy`. Push yang cuma mengubah `docs/` atau file `.md` tidak memicu build; build manual bisa lewat tombol "Run workflow" (workflow_dispatch).
+Alur: push ke `main`, workflow `Build images` jalan (cek kode, lalu build), server `make deploy`. Push yang cuma mengubah `docs/` atau file `.md` tidak memicu build; build manual bisa lewat tombol "Run workflow" (workflow_dispatch). PR ke `main` cuma menjalankan `pnpm check`, tanpa build image.
 Server diurus Bang Aldyn. Repo ini cuma menyiapkan image di GHCR dan panduan ini.
 
 ## Pasang pertama kali

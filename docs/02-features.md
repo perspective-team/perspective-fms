@@ -33,7 +33,7 @@ Isi:
 - Layer yang bisa dinyalakan/matikan: geofence (per tipe), jalan + batas speed, KM, kontur, jenjang pit, kamera, jejak 10 menit terakhir.
 - **Panel Armada (kiri)**: daftar unit dikelompokkan per fleet (header fleet: excavator, jumlah truk, MF, antri), lalu grup "Support" dan "Tanpa assignment". Filter status, cari unit. Klik unit = peta terbang ke unit + buka detail.
 - **Panel Detail Unit (kanan)**: kode + model, operator & crew, status + alasan, aktivitas sekarang, speed vs batas, lokasi berlabel (contoh "HR-01 KM 3,2"), payload, BBM (fuel rate sekarang, total shift), ritase shift ini + target, cycle time rata-rata, HM, snapshot dashcam, tombol cepat: Chat, Kirim perintah, Playback, Ikuti unit.
-- **Feed kejadian** (kanan, kalau tidak ada unit dipilih): kejadian terbaru (ritase selesai, masuk/keluar zona, overspeed, breakdown, pesan).
+- **Feed kejadian** (kanan, kalau tidak ada unit dipilih): kejadian terbaru (ritase selesai, masuk/keluar zona, overspeed, breakdown, pesan). Bisa diciutkan supaya peta lebih luas; selama diciutkan, ritase, zona, dan perubahan status muncul sebagai toast dengan tombol Lihat.
 - **Strip KPI bawah**: Produksi OB (aktual/target shift + progress), Batubara (aktual/target), Ritase shift, Unit (operasi / delay / standby / breakdown), PA & UA, Fuel ratio, Overspeed hari ini. Angka berubah live tanpa lompatan layout (tabular numbers).
 - Kriteria: 38 unit bergerak halus (interpolasi di klien, render maksimal 20 fps), tidak ada kedipan saat data masuk, klik unit selalu menampilkan data terbaru.
 

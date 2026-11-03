@@ -122,7 +122,7 @@ The specs are in Indonesian.
 
 ## Builds and deployment
 
-Every push to `main` that changes code runs `pnpm check` on GitHub Actions and then builds three images (web, worker, simulator) to GHCR (`.github/workflows/docker.yml`). Pushes that only touch `docs/` or `.md` files skip the build.
+Every push to `main` that changes code runs `pnpm check` on GitHub Actions and then builds three images (web, worker, simulator) to GHCR (`.github/workflows/docker.yml`). Pushes that only touch `docs/` or `.md` files skip the build. Pull requests to `main` run `pnpm check` only, without building images.
 
 The server is run by the ops side, not from this repo. They pull the images and start them with `make deploy`. Steps, required env vars, and server needs are in [`docs/09-deploy.md`](docs/09-deploy.md).
 

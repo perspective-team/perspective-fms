@@ -233,7 +233,7 @@ Susunan HP (lebar < 768 px, varian `max-md:` Tailwind, layout tablet tidak berub
 12. Unit: ikon top-down per jenis (`dump_truck_large`, `dump_truck_mid`, `dump_truck_onroad`, `excavator`, `dozer`, `grader`, `water_truck`, `fuel_truck`, `light_vehicle`), 25 sampai 43 px tergantung zoom, diputar sesuai heading, warna status, outline `--ink` 1,5 px + halo gelap 2 px. Truk bermuatan: bak terisi penuh. Truk kosong: bak cuma outline.
 13. Seleksi: cincin putih 2 px + label pill. Breakdown: cincin merah berdenyut (satu-satunya animasi berulang di peta). Overspeed aktif: cincin `--sev-serious`.
 
-Ikon alat dibuat sendiri (digambar di canvas, tampak atas), satu gambar per jenis + status + muatan dengan warna dari token. Ikon unit digambar 1,5x, dan gambar baru dibuat saat layer memintanya (`styleimagemissing`) lalu di-cache per tema (detail di 04-architecture bagian 11).
+Ikon alat dari SVG tampak atas buatan Abel (`components/map/truck-sprites.ts`, dump truck bermuatan dapat tumpukan di atasnya), dirasterisasi ke canvas oleh `icons.ts`, satu gambar per jenis + status + muatan dengan warna dari token. Ikon unit digambar 1,5x, dan gambar baru dibuat saat layer memintanya (`styleimagemissing`) lalu di-cache per tema (detail di 04-architecture bagian 11).
 
 ## 7. Komponen inti
 
