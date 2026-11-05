@@ -216,16 +216,16 @@ Jaringan site tambang sering putus (blank spot di pit): device wajib buffer data
 
 ## 10. Docker
 
-- Dev: `make up` (db + redis + migrate di Docker), app jalan di laptop `make dev` (hot reload).
+- Dev: `make dev` memanggil `make infra` (db + redis + migrate di Docker), lalu app jalan di laptop (hot reload).
 - Image DB: `imresamu/postgis:16-3.4` (multi-arch, isi sama dengan `postgis/postgis`). Image resmi cuma amd64, di Mac Apple Silicon jalan lewat emulasi: lambat dan crash berkala (backend exit code 2).
-- Demo/pitching: `make demo`, semua di Docker. Dockerfile dibuat di Fase 6:
+- Demo/pitching: `make up`, semua di Docker (build lokal), matikan dengan `make down`. Dockerfile dibuat di Fase 6:
   - Semua Dockerfile di-build dari root repo (compose profile `app`), `.dockerignore` membuang `node_modules`, `.next`, `docs`, `.env`.
   - `apps/web/Dockerfile`: multi-stage `node:24-alpine`, `corepack enable`, `next build` standalone (prebuild menyalin aset peta & brand ke `public/`), image berisi standalone + `.next/static` + `public/` + `data/`, `FMS_ROOT=/app`, healthcheck `/api/health`.
   - `apps/worker/Dockerfile`, `apps/simulator/Dockerfile`: `pnpm --filter <app> build` menjalankan `scripts/bundle-app.mjs` (esbuild, `dist/main.js`, worker juga `dist/seed.js`, paket `@fms/*` ikut di-bundle, dependency pihak ketiga tetap external), lalu `pnpm deploy --prod --legacy` untuk dependency produksi. Jalan dengan `node dist/main.js` (bukan tsx). `esbuild` devDependency root.
   - Postgres diberi `shm_size: 256mb` (default Docker 64 MB terlalu kecil untuk query paralel).
-- Server: GitHub Actions (`.github/workflows/docker.yml`) menjalankan `pnpm check`, lalu build image `linux/amd64` ke `ghcr.io/perspective-team/perspective-fms-{web,worker,simulator}` dengan tag `latest` dan `sha-xxxxxxx`. Server hanya `make deploy` (`docs/09-deploy.md`). Image worker juga berisi `dist/seed.js` untuk `make seed-docker`, karena server tidak punya Node.
+- Server: GitHub Actions (`.github/workflows/docker.yml`) menjalankan `pnpm check`, lalu build image `linux/amd64` ke `ghcr.io/perspective-team/perspective-fms-{web,worker,simulator}` dengan tag `latest` dan `sha-xxxxxxx`. Server hanya `make up-prod` (`docs/09-deploy.md`). Image worker juga berisi `dist/seed.js` untuk `make seed-prod`, karena server tidak punya Node.
 - Dockerfile menjalankan `pnpm fetch` dari lockfile sebelum `COPY . .`, dengan store pnpm di cache mount BuildKit (`id=fms-pnpm-store`, dipakai bareng 3 image, install `--prefer-offline`), jadi perubahan kode atau lockfile tidak mengunduh ulang semua dependency. Web menyimpan `.next/cache` (cache Turbopack) di cache mount `fms-web-next-cache`: build ulang web setelah ubah kode 85 jadi 33 detik di Mac.
-- Batas memori per service (`mem_limit`): db 1 GB, redis 512 MB, worker 1,5 GB (juga dipakai `make seed-docker`), simulator 512 MB, web 1 GB. Mengubah setelan Redis membuat container Redis dibuat ulang; Redis demo tidak menyimpan ke disk, jadi snapshot simulator hilang dan warm-up jalan lagi.
+- Batas memori per service (`mem_limit`): db 1 GB, redis 512 MB, worker 1,5 GB (juga dipakai `make seed-prod`), simulator 512 MB, web 1 GB. Mengubah setelan Redis membuat container Redis dibuat ulang; Redis demo tidak menyimpan ke disk, jadi snapshot simulator hilang dan warm-up jalan lagi.
 - `data/` dibaca read-only oleh semua app (path dari env `SITE_CONFIG_PATH` dan path relatif root repo).
 
 ## 11. Anggaran performa
@@ -247,5 +247,5 @@ Jaringan site tambang sering putus (blank spot di pit): device wajib buffer data
 - `packages/domain`: unit test wajib untuk semua rumus (PA/MA/UA/EU, MF, saran dispatch, fuel ratio, deviasi BBM, tingkat overspeed, label lokasi, kalkulasi shift WITA) dan detektor (ritase, overspeed, idle) pakai urutan telemetri sintetis.
 - Worker: test integrasi kecil (urutan pesan mentah masuk, cek ritase/overspeed tercatat benar).
 - E2E (Playwright): login, Peta Live tampil dengan unit bergerak, jalankan SCN-01 lalu pop-up breakdown muncul, setujui saran dispatch SCN-05, ganti bahasa ID/EN.
-- E2E: `pnpm e2e` (`e2e/smoke.spec.ts` 6 test + `e2e/i18n.spec.ts` 5 test, total 11). App harus sudah jalan (`make dev` atau `make demo`).
+- E2E: `pnpm e2e` (`e2e/smoke.spec.ts` 6 test + `e2e/i18n.spec.ts` 5 test, total 11). App harus sudah jalan (`make dev` atau `make up`).
 - Capture: `pnpm capture` (lihat 08-demo-script). Dokumen PDF internal: `pnpm docs:pdf`.

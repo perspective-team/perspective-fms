@@ -1,4 +1,4 @@
-# Cek kode lalu build image web, worker, simulator ke GHCR. Server tinggal `make deploy` (docs/09-deploy.md).
+# Cek kode lalu build image web, worker, simulator ke GHCR. Server tinggal `make up-prod` (docs/09-deploy.md).
 name: Build images
 
 on:

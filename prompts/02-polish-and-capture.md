@@ -9,7 +9,7 @@ Kita masuk tahap akhir buat pitching. Baca `CLAUDE.md`, `PROGRESS.md`, `docs/06-
    - tidak ada em dash, en dash, titik tengah penggabung meta, atau panah di teks tombol
    - peta: urutan layer & gaya sesuai bagian 6, unit bergerak halus (render maks 20 fps dengan interpolasi)
 3. Perbaiki semuanya. Urutan prioritas: error > angka tidak masuk akal > alur demo > visual.
-4. Pastikan dari repo bersih `make demo` + `make seed` jalan, tablet bisa akses lewat LAN (`make lan-ip`), Reset ke kondisi awal di Demo Panel berfungsi.
+4. Pastikan dari repo bersih `make up` + `make seed` jalan, tablet bisa akses lewat LAN (`make lan-ip`), Reset ke kondisi awal di Demo Panel berfungsi.
 5. `make capture`: ambil semua screenshot di `docs/08-demo-script.md` bagian 3 ke `output/screenshots/`. Liat satu-satu, ulangi yang kurang bagus (angka nol, panel kepotong, tooltip nyangkut).
 6. Siapkan tur otomatis `/live?tour=1` sesuai storyboard video di bagian 4.
 7. Update `PROGRESS.md` dan kasih gua ringkasan: apa yang sudah siap, apa yang masih kurang, dan saran urutan demo kalau ada perubahan.

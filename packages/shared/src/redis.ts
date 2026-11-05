@@ -3,7 +3,7 @@ import { Redis, type RedisOptions } from 'ioredis'
 
 export function createRedis(name: string, opts: RedisOptions = {}): Redis {
   const url = process.env.REDIS_URL
-  if (!url) throw new Error('REDIS_URL belum di-set. Salin .env.example ke .env lalu jalankan `make up`.')
+  if (!url) throw new Error('REDIS_URL belum di-set. Salin .env.example ke .env lalu jalankan `make infra`.')
   return new Redis(url, {
     connectionName: `fms-${name}`,
     maxRetriesPerRequest: null,

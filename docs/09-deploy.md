@@ -1,8 +1,9 @@
 # Deploy ke server
 
-Image dibuat GitHub Actions dan disimpan di GHCR. Server tidak build apa pun, cukup `make deploy`.
-Alur: push ke `main`, workflow `Build images` jalan (cek kode, lalu build), server `make deploy`. Push yang cuma mengubah `docs/` atau file `.md` tidak memicu build; build manual bisa lewat tombol "Run workflow" (workflow_dispatch). PR ke `main` cuma menjalankan `pnpm check`, tanpa build image.
+Image dibuat GitHub Actions dan disimpan di GHCR. Server tidak build apa pun, cukup `make up-prod`.
+Alur: push ke `main`, workflow `Build images` jalan (cek kode, lalu build), server `make up-prod`. Push yang cuma mengubah `docs/` atau file `.md` tidak memicu build; build manual bisa lewat tombol "Run workflow" (workflow_dispatch). PR ke `main` cuma menjalankan `pnpm check`, tanpa build image.
 Server diurus Bang Aldyn. Repo ini cuma menyiapkan image di GHCR dan panduan ini.
+Sejak 5 Nov 2026 `make deploy` berganti nama jadi `make up-prod`, dan `make seed-docker` jadi `make seed-prod`. Isinya sama.
 
 ## Pasang pertama kali
 
@@ -35,12 +36,11 @@ docker login ghcr.io -u USERNAME-GITHUB
 Jalankan aplikasi, lalu isi data awal:
 
 ```bash
-make deploy
-make seed-docker
-docker compose --profile app restart worker simulator
+make up-prod
+make seed-prod
 ```
 
-`make seed-docker` mengganti seluruh isi database, jadi hanya untuk pemasangan pertama atau reset.
+`make seed-prod` me-restart worker, simulator, dan web sendiri sesudah seed. Perintah ini mengganti seluruh isi database, jadi hanya untuk pemasangan pertama atau reset.
 
 Buka port 3000 di firewall. Postgres dan Redis hanya terbuka di `127.0.0.1`. Aplikasi belum memakai HTTPS.
 
@@ -50,23 +50,23 @@ Tunggu workflow `Build images` hijau di tab Actions, lalu:
 
 ```bash
 git pull
-make deploy
+make up-prod
 ```
 
 Migration database ikut jalan otomatis.
 
 ## Perintah harian
 
-| Perintah      | Fungsi                                     |
-| ------------- | ------------------------------------------ |
-| `make ps`     | status container                           |
-| `make logs`   | log semua service, Ctrl+C untuk keluar     |
-| `make down`   | matikan semua, data DB tetap aman          |
-| `make deploy` | nyalakan lagi atau update ke image terbaru |
+| Perintah       | Fungsi                                     |
+| -------------- | ------------------------------------------ |
+| `make ps`      | status container                           |
+| `make logs`    | log semua service, Ctrl+C untuk keluar     |
+| `make down`    | matikan semua, data DB tetap aman          |
+| `make up-prod` | nyalakan lagi atau update ke image terbaru |
 
 ## Balik ke versi lama
 
-Tag `sha-xxxxxxx` (7 huruf awal commit) ada di halaman package GHCR. Isi di `.env`, lalu deploy:
+Tag `sha-xxxxxxx` (7 huruf awal commit) ada di halaman package GHCR. Isi di `.env`, lalu `make up-prod`:
 
 ```bash
 FMS_IMAGE_TAG=sha-xxxxxxx

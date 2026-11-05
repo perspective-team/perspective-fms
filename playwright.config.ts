@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test'
 
-// E2E smoke test. Butuh app jalan (make dev atau make demo) dengan data seed dan Demo Panel aktif.
+// E2E smoke test. Butuh app jalan (make dev atau make up) dengan data seed dan Demo Panel aktif.
 export default defineConfig({
   testDir: './e2e',
   timeout: 180_000,

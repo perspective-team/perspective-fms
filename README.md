@@ -38,16 +38,13 @@ Because the simulator never writes derived data, connecting real hardware later 
 
 ```bash
 pnpm install
-make up      # PostgreSQL + PostGIS and Redis in Docker, runs migrations, creates .env from .env.example
-make seed    # master data, site map, 30 days of history (about 30 seconds)
+make up      # pitch mode: everything in Docker as a production build (creates .env, runs migrations)
+make seed    # first time only: master data, site map, 30 days of history (about 30 seconds)
 ```
 
-Then pick **one** mode (both use port 3000):
+`make seed` restarts the running app containers by itself. Data already there? `make up` is enough. Stop with `make down`.
 
-```bash
-make dev     # development: web, worker, and simulator on your machine with hot reload
-make demo    # pitch mode: everything in Docker as a production build. Stop with: make demo-down
-```
+To develop instead (web, worker, and simulator on your machine with hot reload), use `make dev`. First time: `make infra && make seed`, then `make dev`. Only one mode can run at a time (both use port 3000).
 
 On first start the simulator fast-forwards from the start of the current shift. Live numbers settle after a few minutes (about 2 to 5, longer on a busy laptop).
 
@@ -66,10 +63,18 @@ On first start the simulator fast-forwards from the start of the current shift. 
 | Command                        | What it does                                                      |
 | ------------------------------ | ----------------------------------------------------------------- |
 | `make`                         | List every command                                                |
+| `make up`                      | Everything in Docker, built from local code (pitch mode)          |
+| `make dev`                     | Database in Docker, apps on the laptop with hot reload            |
+| `make seed`                    | Load sample data, then restart the Docker apps if running         |
+| `make up-prod`                 | Server: pull GHCR images and run them (no build)                  |
+| `make seed-prod`               | Server: load sample data through the worker image (no Node)       |
+| `make restart`                 | `make down` then `make up`                                        |
 | `make check`                   | Typecheck, lint (Biome), and unit tests (Vitest)                  |
 | `pnpm e2e`                     | Playwright smoke tests (the app must be running)                  |
 | `make sim-check`               | Run one simulated shift in memory and compare against calibration |
 | `make capture`                 | Take the demo screenshots into `output/screenshots/`              |
+| `make infra`                   | Only PostgreSQL + PostGIS and Redis in Docker, plus migrations    |
+| `make down`                    | Stop every container (database data is kept)                      |
 | `make reset`                   | Wipe the database, migrate, and seed again                        |
 | `make logs` / `make ps`        | Container logs and status                                         |
 | `make psql` / `make redis-cli` | Open a database or Redis shell                                    |
@@ -117,18 +122,18 @@ The specs are in Indonesian.
 
 1. Read `CLAUDE.md` (rules) and `PROGRESS.md` (current state).
 2. Work on a feature branch and open a PR to `main`.
-3. Run `make check` before pushing. For UI changes, also run `pnpm e2e` against `make demo`.
+3. Run `make check` before pushing. For UI changes, also run `pnpm e2e` against `make up`.
 4. Use Conventional Commits in English. Never commit `.env`.
 
 ## Builds and deployment
 
 Every push to `main` that changes code runs `pnpm check` on GitHub Actions and then builds three images (web, worker, simulator) to GHCR (`.github/workflows/docker.yml`). Pushes that only touch `docs/` or `.md` files skip the build. Pull requests to `main` run `pnpm check` only, without building images.
 
-The server is run by the ops side, not from this repo. They pull the images and start them with `make deploy`. Steps, required env vars, and server needs are in [`docs/09-deploy.md`](docs/09-deploy.md).
+The server is run by the ops side, not from this repo. They pull the images and start them with `make up-prod`. Steps, required env vars, and server needs are in [`docs/09-deploy.md`](docs/09-deploy.md).
 
 ## Troubleshooting
 
 - **Error page or empty numbers:** make sure `make seed` ran, then check <http://localhost:3000/api/health>.
 - **Page keeps reloading in `make dev`:** stop it, delete `apps/web/.next`, start again.
-- **Port 3000 already in use:** only one of `make dev` and `make demo` can run. Stop the other (`make demo-down`).
+- **Port 3000 already in use:** only one of `make dev` and `make up` can run. Stop the other (`make down` for `make up`, Ctrl+C for `make dev`).
 - **Tablet can't open the address:** the tablet and laptop must be on the same Wi-Fi, and the macOS firewall must allow incoming connections.

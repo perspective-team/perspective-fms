@@ -1,6 +1,6 @@
 ---
 name: restart-dev
-description: Restart dev stack Perspective FMS dengan bersih (web, worker, simulator) lalu cek sehat. Pakai kalau halaman reload terus, error "X is not a function" dari modul yang baru diubah, hydration mismatch, atau setelah ganti mode dari make demo ke make dev.
+description: Restart dev stack Perspective FMS dengan bersih (web, worker, simulator) lalu cek sehat. Pakai kalau halaman reload terus, error "X is not a function" dari modul yang baru diubah, hydration mismatch, atau setelah ganti mode dari make up ke make dev.
 disable-model-invocation: true
 ---
 
@@ -14,9 +14,9 @@ Gejala dev server Next basi: halaman reload terus, export baru "is not a functio
    pkill -f "pnpm --parallel"; pkill -f "next dev"; pkill -f "tsx watch"
    ```
 
-   Kalau mode pitching sedang jalan, matikan dulu: `make demo-down` (port 3000 bentrok).
+   Kalau mode pitching (`make up`) sedang jalan, matikan dulu: `make down` (port 3000 bentrok).
 2. Buang cache Next: `rm -rf apps/web/.next`
-3. Pastikan DB & Redis hidup: `make up`
+3. Pastikan DB & Redis hidup: `make infra`
 4. Jalankan lagi di background, log ke scratchpad:
 
    ```bash

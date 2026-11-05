@@ -58,7 +58,8 @@ let singleton: Db | null = null
 export function getDb(opts: CreateDbOptions = {}): Db {
   if (singleton) return singleton
   const url = process.env.DATABASE_URL
-  if (!url) throw new Error('DATABASE_URL belum di-set. Salin .env.example ke .env lalu jalankan `make up`.')
+  if (!url)
+    throw new Error('DATABASE_URL belum di-set. Salin .env.example ke .env lalu jalankan `make infra`.')
   singleton = createDb(url, opts)
   return singleton
 }
