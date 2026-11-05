@@ -4,7 +4,7 @@
 
 ### H-1
 
-- `make reset` lalu `make demo` di MacBook. Pastikan Peta Live jalan, 38 unit bergerak, Ringkasan & Laporan terisi histori.
+- `make reset` lalu `make up` di MacBook. Pastikan Peta Live jalan, 38 unit bergerak, Ringkasan & Laporan terisi histori.
 - Tablet: buka `http://IP-LAPTOP:3000/tablet` (alamat muncul dari `make lan-ip`), pasang ke **DT-204**, login operator crew A, P2H, lalu tekan tombol **Layar penuh** (Fullscreen API, jalan walau tanpa HTTPS). Fitur PWA install & wake lock butuh HTTPS, jadi untuk demo LAN tidak dipakai.
 - Set layar tablet tidak mati otomatis minimal 30 menit, brightness tinggi, suara nyala.
 - Kalau audiens berbahasa Inggris: tekan tombol EN di bar atas control room dan di Menu tablet.
@@ -13,7 +13,7 @@
 ### 30 menit sebelum
 
 - Laptop & tablet di satu jaringan. Paling aman pakai **hotspot HP sendiri** (WiFi kantor klien sering memblokir koneksi antar perangkat).
-- `make demo`, cek indikator "Live" hijau di laptop & tablet.
+- `make up`, cek indikator "Live" hijau di laptop & tablet.
 - Login control room sebagai **Dispatcher** di laptop. Siapkan jendela kedua (atau HP) login sebagai **Safety** buat nunjukin notif overspeed nyampe ke tim safety.
 - Kecepatan simulasi x1. Demo Panel ditutup (buka dengan `Ctrl+Shift+D`).
 
@@ -46,7 +46,7 @@ Setelah demo: Demo Panel, Reset ke kondisi awal.
 
 ## 3. Daftar screenshot (buat company profile & portofolio)
 
-Ambil otomatis dengan `make capture` (Playwright). Butuh app jalan (`make dev` atau `make demo`) dengan `DEMO_PANEL_ENABLED=true`. Simpan di `output/screenshots/`. Sebagian saja: `ONLY=01,05 make capture`. Angka konsisten: isi `SIM_START_TIME` di `.env` lalu restart simulator (dibaca saat start).
+Ambil otomatis dengan `make capture` (Playwright). Butuh app jalan (`make dev` atau `make up`) dengan `DEMO_PANEL_ENABLED=true`. Simpan di `output/screenshots/`. Sebagian saja: `ONLY=01,05 make capture`. Angka konsisten: isi `SIM_START_TIME` di `.env` lalu restart simulator (dibaca saat start).
 
 | File                         | Viewport    | Tema   | Isi                                              |
 | ---------------------------- | ----------- | ------ | ------------------------------------------------ |

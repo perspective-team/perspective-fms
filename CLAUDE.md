@@ -98,14 +98,15 @@ Bahasa Indonesia santai, singkat, langsung ke inti. Jelaskan keputusan teknis pa
 ## Perintah
 
 ```
-make up          # PostGIS + Redis (Docker) + migration
-make dev         # web + worker + simulator di laptop (hot reload)
-make seed        # master data + peta + histori 30 hari
+make up          # semua di Docker, build lokal (mode pitching) + tampilkan alamat tablet
+make dev         # infra + web + worker + simulator di laptop (hot reload)
+make infra       # cuma PostGIS + Redis (Docker) + migration
+make down        # matikan semua container (data DB aman)
+make restart     # down lalu up (build lokal)
+make seed        # master data + peta + histori 30 hari, lalu restart app Docker yang jalan
 make reset       # DB dikosongkan, migrate, seed ulang
-make demo        # semua di Docker (mode pitching) + tampilkan alamat tablet
-make demo-down   # matikan mode pitching
-make deploy      # server: pull image GHCR, migrate, jalankan (tanpa build)
-make seed-docker # server: seed lewat image worker, isi DB diganti
+make up-prod     # server: pull image GHCR, migrate, jalankan (tanpa build)
+make seed-prod   # server: seed lewat image worker, isi DB diganti
 make lan-ip      # alamat tablet di WiFi yang sama
 make sim-check   # 1 shift simulasi di memori vs kalibrasi
 make capture     # screenshot otomatis

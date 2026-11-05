@@ -42,7 +42,7 @@ Context7 biar Claude Code baca docs library versi terbaru. Playwright biar dia b
 
 MacBook (Terminal):
 ```bash
-make up
+make infra
 ```
 
 Postgres + PostGIS jalan di port **5433**, Redis di **6380** (sengaja beda dari default biar nggak bentrok sama yang udah ada di laptop lu). Ketik `make` buat liat semua perintah.
@@ -83,13 +83,11 @@ Terakhir pakai `prompts/02-polish-and-capture.md` buat gladi demo dan ambil scre
 
 MacBook (Terminal):
 ```bash
-make seed      # sekali saja kalau DB masih kosong, sebelum demo dinyalakan
-make demo      # sekalian menampilkan alamat Control room & Tablet (sama dengan make lan-ip)
+make up        # semua di Docker, sekalian menampilkan alamat Control room & Tablet (sama dengan make lan-ip)
+make seed      # sekali saja kalau DB masih kosong, app yang jalan di-restart otomatis
 ```
 
-Kalau `make seed` dijalankan saat demo sudah nyala, restart dulu: `make demo-down` lalu `make demo`.
-
-Buka alamat "Control room" di laptop, alamat "Tablet" di tablet (harus satu WiFi, paling aman hotspot HP sendiri). Demo Panel: `Ctrl+Shift+D` (tekan Reset sebelum mulai). Tur otomatis buat rekam video: `/live?tour=1`. Screenshot otomatis: `make capture`. Matikan: `make demo-down`. Naskah lengkap, daftar screenshot, dan storyboard video ada di `docs/08-demo-script.md`.
+Buka alamat "Control room" di laptop, alamat "Tablet" di tablet (harus satu WiFi, paling aman hotspot HP sendiri). Demo Panel: `Ctrl+Shift+D` (tekan Reset sebelum mulai). Tur otomatis buat rekam video: `/live?tour=1`. Screenshot otomatis: `make capture`. Matikan: `make down`. Naskah lengkap, daftar screenshot, dan storyboard video ada di `docs/08-demo-script.md`.
 
 ## Yang bisa lu ganti sendiri
 
