@@ -44,7 +44,7 @@ make seed    # first time only: master data, site map, 30 days of history (about
 
 `make seed` restarts the running app containers by itself. Data already there? `make up` is enough. Stop with `make down`.
 
-To develop instead (web, worker, and simulator on your machine with hot reload), use `make dev`. First time: `make infra && make seed`, then `make dev`. Only one mode can run at a time (both use port 3000).
+To develop instead (web, worker, and simulator on your machine with hot reload), use `make dev`. First time: `make infra && make seed`, then `make dev`. Only one mode can run at a time (both use port 3200).
 
 On first start the simulator fast-forwards from the start of the current shift. Live numbers settle after a few minutes (about 2 to 5, longer on a busy laptop).
 
@@ -52,11 +52,11 @@ On first start the simulator fast-forwards from the start of the current shift. 
 
 | What                    | Where                                                                                 | Login                                               |
 | ----------------------- | ------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| Control Room            | <http://localhost:3000>                                                               | "Masuk cepat" (quick login), or password `demo1234` |
-| Tablet                  | `http://<laptop IP>:3000/tablet` on the same Wi-Fi (`make lan-ip` prints the address) | Pick a unit and operator, PIN `1234`                |
+| Control Room            | <http://localhost:3200>                                                               | "Masuk cepat" (quick login), or password `demo1234` |
+| Tablet                  | `http://<laptop IP>:3200/tablet` on the same Wi-Fi (`make lan-ip` prints the address) | Pick a unit and operator, PIN `1234`                |
 | Demo Panel              | `Ctrl+Shift+D` in the Control Room                                                    | Press "Reset" before a demo                         |
-| Guided tour (for video) | <http://localhost:3000/live?tour=1>                                                   |                                                     |
-| Health check            | <http://localhost:3000/api/health>                                                    | `status` should be `ok`                             |
+| Guided tour (for video) | <http://localhost:3200/live?tour=1>                                                   |                                                     |
+| Health check            | <http://localhost:3200/api/health>                                                    | `status` should be `ok`                             |
 
 ## Commands
 
@@ -133,7 +133,7 @@ The server is run by the ops side, not from this repo. They pull the images and 
 
 ## Troubleshooting
 
-- **Error page or empty numbers:** make sure `make seed` ran, then check <http://localhost:3000/api/health>.
+- **Error page or empty numbers:** make sure `make seed` ran, then check <http://localhost:3200/api/health>.
 - **Page keeps reloading in `make dev`:** stop it, delete `apps/web/.next`, start again.
-- **Port 3000 already in use:** only one of `make dev` and `make up` can run. Stop the other (`make down` for `make up`, Ctrl+C for `make dev`).
+- **Port 3200 already in use:** only one of `make dev` and `make up` can run. Stop the other (`make down` for `make up`, Ctrl+C for `make dev`).
 - **Tablet can't open the address:** the tablet and laptop must be on the same Wi-Fi, and the macOS firewall must allow incoming connections.

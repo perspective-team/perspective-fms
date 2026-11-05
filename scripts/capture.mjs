@@ -1,12 +1,12 @@
 // `make capture`: ambil semua screenshot docs/08-demo-script.md bagian 3 ke output/screenshots/.
 // Butuh app jalan (make dev atau make up) dan Demo Panel aktif. Skenario dijalankan lewat API demo (jalur asli),
 // simulasi dijeda saat memotret halaman laporan supaya angka tidak bergeser, lalu dilanjutkan lagi.
-// Variabel: BASE_URL (default http://localhost:3000), ONLY=01,05 untuk memotret sebagian.
+// Variabel: BASE_URL (default http://localhost:3200), ONLY=01,05 untuk memotret sebagian.
 import { mkdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { chromium } from '@playwright/test'
 
-const BASE = process.env.BASE_URL ?? 'http://localhost:3000'
+const BASE = process.env.BASE_URL ?? 'http://localhost:3200'
 const OUT = resolve(import.meta.dirname, '../output/screenshots')
 const ONLY = process.env.ONLY?.split(',')
 const users = JSON.parse(readFileSync(resolve(import.meta.dirname, '../data/master/users.json'), 'utf8'))

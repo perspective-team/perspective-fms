@@ -10,7 +10,7 @@ export default defineConfig({
   reporter: [['list']],
   outputDir: 'output/e2e',
   use: {
-    baseURL: process.env.BASE_URL ?? 'http://localhost:3000',
+    baseURL: process.env.BASE_URL ?? 'http://localhost:3200',
     trace: 'retain-on-failure',
     ...devices['Desktop Chrome'],
     viewport: { width: 1600, height: 960 },

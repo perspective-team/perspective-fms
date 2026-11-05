@@ -30,7 +30,7 @@ const INDONESIAN =
   /\b(yang|dan|dari|untuk|Belum|Tidak|Simpan|Pilih|Kirim|Hapus|Semua|Gagal|Memuat|Tutup|Cari|Selesai|Terima|Laporan|Ringkasan|Pengaturan|Peta|Batubara|Ritase|Lokasi|Waktu|jam|mnt|dtk|hari|Buang|Antri|Bahasa)\b/
 
 async function loginEnglish(page: Page) {
-  await page.context().addCookies([{ name: 'fms_lang', value: 'en', url: 'http://localhost:3000' }])
+  await page.context().addCookies([{ name: 'fms_lang', value: 'en', url: 'http://localhost:3200' }])
   await page.goto('/login')
   await page.getByLabel('Username').fill('admin')
   await page.getByLabel('Password').fill(PASSWORD)
@@ -51,7 +51,7 @@ test('default Indonesia, tombol EN tersimpan setelah muat ulang', async ({ page 
 })
 
 test('pesan error server ikut bahasa', async ({ page }) => {
-  await page.context().addCookies([{ name: 'fms_lang', value: 'en', url: 'http://localhost:3000' }])
+  await page.context().addCookies([{ name: 'fms_lang', value: 'en', url: 'http://localhost:3200' }])
   await page.goto('/login')
   await page.getByLabel('Username').fill('dispatcher')
   await page.getByLabel('Password').fill('salah-banget')
@@ -95,7 +95,7 @@ test('Excel laporan berbahasa Inggris', async ({ page }) => {
 
 test('tablet berbahasa Inggris dari pairing sampai layar utama', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
-  await page.context().addCookies([{ name: 'fms_lang', value: 'en', url: 'http://localhost:3000' }])
+  await page.context().addCookies([{ name: 'fms_lang', value: 'en', url: 'http://localhost:3200' }])
   await page.goto('/tablet')
   await expect(page.getByText('Pair tablet with unit')).toBeVisible()
   await page.screenshot({ path: 'output/e2e/i18n/tablet-pair.png' })

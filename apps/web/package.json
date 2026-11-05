@@ -5,10 +5,10 @@
   "type": "module",
   "scripts": {
     "predev": "node scripts/sync-assets.mjs",
-    "dev": "next dev --port ${WEB_PORT:-3000} --hostname 0.0.0.0",
+    "dev": "next dev --port ${WEB_PORT:-3200} --hostname 0.0.0.0",
     "prebuild": "node scripts/sync-assets.mjs",
     "build": "next build",
-    "start": "next start --port ${WEB_PORT:-3000} --hostname 0.0.0.0",
+    "start": "next start --port ${WEB_PORT:-3200} --hostname 0.0.0.0",
     "typecheck": "next typegen && tsc -p tsconfig.json"
   },
   "dependencies": {

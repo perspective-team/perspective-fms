@@ -14,7 +14,7 @@ Gejala dev server Next basi: halaman reload terus, export baru "is not a functio
    pkill -f "pnpm --parallel"; pkill -f "next dev"; pkill -f "tsx watch"
    ```
 
-   Kalau mode pitching (`make up`) sedang jalan, matikan dulu: `make down` (port 3000 bentrok).
+   Kalau mode pitching (`make up`) sedang jalan, matikan dulu: `make down` (port 3200 bentrok).
 2. Buang cache Next: `rm -rf apps/web/.next`
 3. Pastikan DB & Redis hidup: `make infra`
 4. Jalankan lagi di background, log ke scratchpad:

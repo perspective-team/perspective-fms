@@ -16,14 +16,14 @@ RUN --mount=type=cache,id=fms-pnpm-store,target=/pnpm/store pnpm install --prefe
 RUN --mount=type=cache,id=fms-web-next-cache,target=/repo/apps/web/.next/cache pnpm --filter @fms/web build
 
 FROM node:24-alpine AS runtime
-ENV NODE_ENV=production FMS_ROOT=/app TZ=UTC NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=3000
+ENV NODE_ENV=production FMS_ROOT=/app TZ=UTC NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=3200
 WORKDIR /app
 COPY --from=build --chown=node:node /repo/apps/web/.next/standalone ./
 COPY --from=build --chown=node:node /repo/apps/web/.next/static ./apps/web/.next/static
 COPY --from=build --chown=node:node /repo/apps/web/public ./apps/web/public
 COPY data ./data
 USER node
-EXPOSE 3000
+EXPOSE 3200
 HEALTHCHECK --interval=10s --timeout=3s --start-period=20s --retries=5 \
-  CMD wget -qO- http://127.0.0.1:3000/api/health >/dev/null || exit 1
+  CMD wget -qO- http://127.0.0.1:3200/api/health >/dev/null || exit 1
 CMD ["node", "apps/web/server.js"]
