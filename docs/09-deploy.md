@@ -42,7 +42,7 @@ make seed-prod
 
 `make seed-prod` me-restart worker, simulator, dan web sendiri sesudah seed. Perintah ini mengganti seluruh isi database, jadi hanya untuk pemasangan pertama atau reset.
 
-Buka port 3200 di firewall. Postgres dan Redis hanya terbuka di `127.0.0.1`. Aplikasi belum memakai HTTPS.
+Web jalan di port 3200 (ganti lewat `WEB_DOCKER_PORT` di `.env` kalau bentrok; `WEB_PORT` cuma dipakai `make dev`). Buka port itu di firewall. Postgres dan Redis hanya terbuka di `127.0.0.1`. Aplikasi belum memakai HTTPS.
 
 ## Update versi
 
