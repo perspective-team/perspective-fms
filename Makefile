@@ -83,8 +83,9 @@ lan-ip: ## Tampilkan alamat yang dibuka di laptop & tablet (harus satu WiFi)
 	IP=$$( (test -n "$$IF" && ipconfig getifaddr $$IF) 2>/dev/null || ipconfig getifaddr en0 2>/dev/null || hostname -I 2>/dev/null | awk '{print $$1}'); \
 	test -n "$$IP" || IP="<IP laptop, cek di System Settings > Network>"; \
 	echo ""; \
-	echo "  Control room : http://localhost:$(WEB_PORT)"; \
-	echo "  Tablet       : http://$$IP:$(WEB_PORT)/tablet"; \
+	PORT=$${WEB_DOCKER_PORT:-$(or $(WEB_PORT),3200)}; \
+	echo "  Control room : http://localhost:$$PORT"; \
+	echo "  Tablet       : http://$$IP:$$PORT/tablet"; \
 	echo ""
 
 capture: ## Ambil screenshot otomatis (Playwright) ke output/screenshots
