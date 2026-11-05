@@ -35,7 +35,7 @@ export async function stateController() {
 export async function p2hController(req: Request) {
   const t = await service.requireTablet()
   const b = await parseJson(req, p2hSchema)
-  return ok(await service.p2h(t, b.items, b.note))
+  return ok(await service.p2h(t, b.items, b.reasons, b.hm, b.note))
 }
 
 export async function statusController(req: Request) {

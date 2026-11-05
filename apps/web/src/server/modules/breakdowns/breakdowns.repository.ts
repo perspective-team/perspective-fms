@@ -86,6 +86,15 @@ export async function openBreakdownForUnit(unitId: string): Promise<number | nul
   return r?.id ?? null
 }
 
+/** Tambah keterangan ke breakdown (baris baru di bawah keterangan lama). */
+export async function appendDescription(id: number, text: string) {
+  await db()`
+    UPDATE breakdown SET description = CASE
+      WHEN coalesce(description, '') = '' THEN ${text}
+      ELSE description || E'\n' || ${text} END
+    WHERE id = ${id}`
+}
+
 export async function categoryExists(code: string): Promise<boolean> {
   const [r] = await db()<{ code: string }[]>`SELECT code FROM breakdown_category WHERE code = ${code}`
   return !!r

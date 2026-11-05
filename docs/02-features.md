@@ -80,6 +80,7 @@ Isi:
 - Tabel alert dengan filter (tipe, tingkat, status, unit, periode). Default: yang masih terbuka, terbaru di atas.
 - Detail alert (drawer): ringkasan, peta mini titik kejadian, data pendukung (contoh overspeed: grafik speed vs batas; breakdown: kategori + foto; BBM: angka isi vs terbakar), timeline aktivitas, tombol aksi: Terima, Tugaskan (mekanik/safety), Tambah catatan, Selesaikan.
 - Waktu respon dihitung (dibuat sampai diterima, dibuat sampai selesai).
+- Alert breakdown: Terima, Tugaskan, dan Selesaikan di Alert Center dijalankan lewat alur breakdown (`alerts.service` memanggil `breakdowns.update`), jadi papan Breakdown, tablet operator, mekanik simulator, dan status unit ikut maju; sebaliknya aksi di papan Breakdown juga memajukan alert. Kalau breakdown sudah lewat tahap itu, cuma alert yang diperbarui. Selesaikan ditutup worker (asinkron), status alert di respon bisa masih yang lama sesaat.
 - Kriteria: alert breakdown dari tablet muncul di control room < 2 detik dengan lokasi berlabel.
 
 ### A8. Produksi & Ritase [W]
@@ -152,7 +153,7 @@ Target layar: tablet 10 inci landscape (1280 x 800), plus HP posisi berdiri (dic
 
 - Pertama kali: pilih unit (daftar unit, demo bebas pilih), tersimpan di perangkat.
 - Login: pilih nama dari roster crew yang sedang shift + PIN (demo 1234). Tombol besar.
-- P2H ringkas [S]: 6 sampai 8 item checklist (ban, rem, lampu, oli, APAR, sabuk pengaman, klakson, kaca) centang semua lalu "Mulai kerja".
+- P2H [S]: formulir P2H site 2 bagian, A pemeriksaan di luar kabin (24 poin, mesin mati) dan B di dalam kabin (15 poin, mesin menyala), daftar di `apps/web/src/lib/p2h.ts`. Tiap poin dijawab centang (aman) atau X (tidak aman); poin X wajib diberi alasan (maks 200 karakter, disimpan di `p2h.reasons`). "Semua aman" / "Sisanya aman" cuma mengisi poin yang belum dijawab. Lalu isi **horse meter awal (jam)** dari HM meter unit, baru "Mulai kerja". Format HM satu standar di semua bahasa: tanpa pemisah ribuan, desimal koma, maks 1 angka di belakang koma (`12345,6`); titik yang diketik otomatis jadi koma. Kalau ada poin X, unit **tidak boleh mulai kerja**: tombol jadi "Kirim P2H dan lapor breakdown", P2H tetap tersimpan, server membuat breakdown kategori B09 Lainnya dengan keterangan "P2H tidak lolos (n poin): poin (alasan); ..." lewat jalur yang sama dengan Lapor breakdown (status unit Breakdown, alert ke control room, unit tampil rusak di papan dispatch, dispatcher memindah truk pengganti sendiri). Kalau unit sudah punya breakdown terbuka, tidak dibuat yang baru: rincian P2H ditambahkan ke keterangan breakdown itu dan status Breakdown ditegaskan ulang (`breakdowns.ensureForUnit`). Selama breakdown terbuka, worker mengabaikan perubahan status lain (`status_set`), jadi status cuma lepas dari Breakdown setelah control room menyelesaikan breakdown. Tablet langsung membuka lembar status breakdown (dua kolom di tablet: ringkasan kategori, lokasi, jam lapor, mekanik, rincian poin P2H yang X, tombol Chat dispatcher; kanan progres penanganan 5 tahap; HP bertumpuk); unit baru bisa kerja setelah control room menyelesaikan breakdown. Bar bawah P2H: yang masih kurang ditulis di baris atas tombol, teks tombol pendek dan boleh turun baris di HP. HM awal tidak boleh lebih kecil dari HM terakhir unit (sesi sebelumnya); petunjuk angka terakhir tampil di bawah input. HM awal disimpan ke `operator_session.hm_login` (menggantikan HM sensor saat login) dan ke `p2h.hm`. Halaman dimuat ulang sebelum P2H selesai: tablet balik ke layar P2H.
 - Kriteria: login tercatat di `operator_session`, nama operator langsung muncul di control room.
 
 ### B2. Layar utama [W]
@@ -171,7 +172,7 @@ Target layar: tablet 10 inci landscape (1280 x 800), plus HP posisi berdiri (dic
 
 - 2 tap: tombol "Lapor Breakdown", pilih kategori (ikon besar: ban, mesin, hidrolik, listrik, rem, kecelakaan, lainnya), opsional catatan suara/teks [B] dan foto [B], kirim.
 - Lokasi GPS & label KM otomatis terlampir.
-- Setelah kirim: layar status laporan (Terkirim, Diterima control room, Mekanik berangkat, Dalam perbaikan) yang update sendiri.
+- Setelah kirim: lembar "Status breakdown" yang update sendiri. Dua kolom di tablet (kiri ringkasan: kategori, lokasi, jam lapor, mekanik, rincian P2H kalau ada, tombol Chat dispatcher; kanan progres 5 tahap: Terkirim, Diterima control room, Mekanik berangkat, Dalam perbaikan, Selesai, dengan penanda "Tahap sekarang"), bertumpuk di HP.
 - Kriteria: laporan muncul sebagai pop-up di control room < 2 detik.
 
 ### B5. Chat [W]

@@ -111,7 +111,13 @@ test('tablet berbahasa Inggris dari pairing sampai layar utama', async ({ page }
   await expect(page.getByRole('button', { name: 'All safe' })).toBeVisible()
   await page.screenshot({ path: 'output/e2e/i18n/tablet-p2h.png' })
   await page.getByRole('button', { name: 'All safe' }).click()
-  await page.getByRole('button', { name: 'Start work' }).click()
+  // HM awal wajib dan tidak boleh di bawah HM terakhir unit: pakai petunjuk dari state tablet
+  const lastHm = await page.evaluate(async () => {
+    const r = await fetch('/api/tablet/state')
+    return r.ok ? ((await r.json()).data?.p2h?.lastHm ?? 0) : 0
+  })
+  await page.getByLabel('Start hour meter (hours)').fill(String(Math.ceil(lastHm)))
+  await page.getByRole('button', { name: 'Start work', exact: true }).click()
   await page.getByRole('button', { name: 'Menu' }).click()
   await page.waitForTimeout(800)
   await page.screenshot({ path: 'output/e2e/i18n/tablet-menu.png' })

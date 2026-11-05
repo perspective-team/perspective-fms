@@ -1,5 +1,6 @@
 'use client'
 
+import { fmtHmInput, parseHm } from '@fms/domain'
 import { useQuery } from '@tanstack/react-query'
 import { Check, Delete, X } from 'lucide-react'
 import { useState } from 'react'
@@ -9,6 +10,7 @@ import { ErrorState, Skeleton } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
 import { ApiError, api } from '@/lib/api'
 import { localized, tr } from '@/lib/i18n'
+import { P2H_ITEM_KEYS, P2H_SECTIONS } from '@/lib/p2h'
 import { unlock } from '@/lib/sound'
 import { cn } from '@/lib/utils'
 
@@ -228,89 +230,243 @@ export function LoginScreen({
   )
 }
 
-const P2H: { key: string; label: string }[] = localized(
-  localized(
-    localized([
-      { key: 'ban', label: 'Ban & baut roda' },
-      { key: 'rem', label: 'Rem & rem parkir' },
-      { key: 'lampu', label: 'Lampu & rotary' },
-      { key: 'oli', label: 'Oli & kebocoran' },
-      { key: 'apar', label: 'APAR' },
-      { key: 'sabuk', label: 'Sabuk pengaman' },
-      { key: 'klakson', label: 'Klakson & alarm mundur' },
-      { key: 'kaca', label: 'Kaca & spion' },
-    ]),
-  ),
-)
+const P2H = localized(P2H_SECTIONS)
+const P2H_TOTAL = P2H_ITEM_KEYS.length
 
-/** Langkah 3: P2H ringkas, semua dicentang lalu "Mulai kerja". */
-export function P2hScreen({ unitId, onDone }: { unitId: string; onDone: () => void }) {
-  const [checked, setChecked] = useState<Record<string, boolean>>({})
+/** HM diketik dengan satu standar: desimal koma. Titik otomatis jadi koma, huruf dibuang. */
+function normalizeHmText(s: string): string {
+  return s.replace(/\./g, ',').replace(/[^\d,]/g, '')
+}
+
+/**
+ * Langkah 3: P2H (A di luar kabin, B di dalam kabin) dan HM awal, lalu "Mulai kerja".
+ * Tiap poin dijawab aman (centang) atau tidak aman (X). Poin X wajib diberi alasan.
+ * Ada poin X: tidak bisa mulai kerja, P2H tetap dikirim dan server melaporkan unit breakdown.
+ */
+export function P2hScreen({
+  unitId,
+  lastHm,
+  onDone,
+}: {
+  unitId: string
+  lastHm: number | null
+  /** `breakdown`: ada poin X, unit sudah dilaporkan breakdown */
+  onDone: (r: { breakdown: boolean }) => void | Promise<void>
+}) {
+  const [answers, setAnswers] = useState<Record<string, boolean>>({})
+  const [reasons, setReasons] = useState<Record<string, string>>({})
+  const [hmText, setHmText] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const all = P2H.every((i) => checked[i.key])
+  const unanswered = P2H_ITEM_KEYS.filter((k) => answers[k] === undefined).length
+  const xKeys = P2H_ITEM_KEYS.filter((k) => answers[k] === false)
+  const noReason = xKeys.filter((k) => !reasons[k]?.trim()).length
+  const hm = parseHm(hmText)
+  const hmInvalid = hmText.trim() !== '' && hm === null
+  const ready = unanswered === 0 && noReason === 0 && hm !== null
+
+  const answer = (key: string, v: boolean) =>
+    setAnswers((a) => {
+      const next = { ...a }
+      // tekan tombol yang sama lagi = batal pilih
+      if (a[key] === v) delete next[key]
+      else next[key] = v
+      return next
+    })
+
+  async function submit() {
+    if (!ready) return
+    setBusy(true)
+    setError(null)
+    try {
+      const sentReasons = Object.fromEntries(xKeys.map((k) => [k, reasons[k]?.trim() ?? '']))
+      const r = await api<{ ok: boolean; breakdownId: number | null }>('/api/tablet/p2h', {
+        method: 'POST',
+        json: { items: answers, reasons: sentReasons, hm },
+      })
+      await onDone({ breakdown: !r.ok })
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : tr('P2H gagal disimpan, coba lagi'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
   return (
-    <main className="flex min-h-dvh flex-col gap-6 p-8 max-md:gap-4 max-md:p-4">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-title font-semibold text-ink">P2H {unitId}</h1>
-        <p className="text-section text-ink-2">
-          {tr('Cek unit sebelum jalan. Centang semua yang sudah aman.')}
-        </p>
+    <main className="flex min-h-dvh flex-col">
+      <div className="flex flex-col gap-6 p-8 max-md:gap-4 max-md:p-4">
+        <div className="flex flex-col gap-1">
+          <h1 className="text-title font-semibold text-ink">P2H {unitId}</h1>
+          <p className="text-section text-ink-2">
+            {tr(
+              'Cek unit sebelum jalan. Pilih centang kalau aman, X kalau tidak aman dan tulis alasannya. Lalu isi HM awal.',
+            )}
+          </p>
+        </div>
+
+        {P2H.map((s) => {
+          const n = s.items.filter((i) => answers[i.key] !== undefined).length
+          return (
+            <section key={s.key} aria-labelledby={`p2h-${s.key}`} className="flex flex-col gap-3">
+              <div className="flex items-baseline justify-between gap-3">
+                <h2 id={`p2h-${s.key}`} className="text-section font-semibold text-ink">
+                  {s.key}. {s.title}
+                  <span className="ml-2 font-normal text-ink-2">{s.hint}</span>
+                </h2>
+                <span className="tabular text-section text-ink-2">
+                  {n}/{s.items.length}
+                </span>
+              </div>
+              {/* items-start: kartu tetangga poin X (yang memanjang karena kolom alasan) tidak ikut melar */}
+              <ul className="grid grid-cols-2 items-start gap-3 max-md:grid-cols-1">
+                {s.items.map((i) => {
+                  const v = answers[i.key]
+                  const reasonMissing = v === false && !reasons[i.key]?.trim()
+                  return (
+                    <li
+                      key={i.key}
+                      className={cn(
+                        'flex flex-col gap-3 rounded-control border px-5 py-3 max-md:px-3',
+                        v === true
+                          ? 'border-st-operating bg-st-operating/10'
+                          : v === false
+                            ? 'border-st-breakdown bg-st-breakdown/10'
+                            : 'border-line bg-surface-1',
+                      )}
+                    >
+                      <div className="flex items-center gap-4">
+                        <span id={`p2h-l-${i.key}`} className="flex-1 text-section text-ink">
+                          {i.label}
+                        </span>
+                        <fieldset aria-labelledby={`p2h-l-${i.key}`} className="flex shrink-0 gap-2">
+                          <button
+                            type="button"
+                            aria-pressed={v === true}
+                            aria-label={tr('Aman')}
+                            onClick={() => answer(i.key, true)}
+                            className={cn(
+                              'flex size-12 items-center justify-center rounded-control border-2',
+                              v === true
+                                ? 'border-st-operating bg-st-operating text-bg'
+                                : 'border-line text-ink-2 hover:bg-surface-2',
+                            )}
+                          >
+                            <Check className="size-6" />
+                          </button>
+                          <button
+                            type="button"
+                            aria-pressed={v === false}
+                            aria-label={tr('Tidak aman')}
+                            onClick={() => answer(i.key, false)}
+                            className={cn(
+                              'flex size-12 items-center justify-center rounded-control border-2',
+                              v === false
+                                ? 'border-st-breakdown bg-st-breakdown text-bg'
+                                : 'border-line text-ink-2 hover:bg-surface-2',
+                            )}
+                          >
+                            <X className="size-6" />
+                          </button>
+                        </fieldset>
+                      </div>
+                      {v === false ? (
+                        <input
+                          // biome-ignore lint/a11y/noAutofocus: X baru ditekan, operator langsung menulis alasan
+                          autoFocus
+                          autoComplete="off"
+                          maxLength={200}
+                          value={reasons[i.key] ?? ''}
+                          onChange={(e) => setReasons((r) => ({ ...r, [i.key]: e.target.value }))}
+                          aria-label={tr('Alasan tidak aman: {0}', i.label)}
+                          aria-invalid={reasonMissing}
+                          placeholder={tr('Alasan tidak aman, contoh: hose bocor di sisi kiri')}
+                          className="h-12 w-full scroll-mb-32 rounded-control border border-st-breakdown/60 bg-surface-1 px-4 text-section text-ink placeholder:text-ink-3 focus:border-st-breakdown focus:outline-none"
+                        />
+                      ) : null}
+                    </li>
+                  )
+                })}
+              </ul>
+            </section>
+          )
+        })}
+
+        <section className="flex flex-col gap-2">
+          <label htmlFor="p2h-hm" className="text-section font-semibold text-ink">
+            {tr('Horse meter awal (jam)')}
+          </label>
+          <input
+            id="p2h-hm"
+            inputMode="decimal"
+            autoComplete="off"
+            value={hmText}
+            onChange={(e) => setHmText(normalizeHmText(e.target.value))}
+            placeholder={tr('Angka di HM meter, contoh 12345,6')}
+            aria-invalid={hmInvalid}
+            aria-describedby="p2h-hm-hint"
+            className={cn(
+              // scroll-mb: jangan ketutup bar tombol yang menempel di bawah saat input difokuskan
+              'tabular h-16 w-full max-w-md scroll-mb-32 rounded-control border bg-surface-1 px-5 text-kpi text-ink placeholder:text-section placeholder:text-ink-3 focus:outline-none',
+              hmInvalid ? 'border-st-breakdown' : 'border-line focus:border-accent',
+            )}
+          />
+          <p
+            id="p2h-hm-hint"
+            className={cn('text-dense', hmInvalid ? 'font-semibold text-st-breakdown' : 'text-ink-2')}
+          >
+            {hmInvalid
+              ? tr('Desimal pakai koma, maksimal 1 angka di belakang koma, contoh 12345,6')
+              : lastHm != null
+                ? tr('HM terakhir tercatat {0} jam', fmtHmInput(lastHm))
+                : tr('Baca angka di HM meter unit.')}
+          </p>
+        </section>
       </div>
-      <ul className="grid grid-cols-2 gap-3 max-md:grid-cols-1">
-        {P2H.map((i) => (
-          <li key={i.key}>
-            <button
-              type="button"
-              aria-pressed={!!checked[i.key]}
-              onClick={() => setChecked((c) => ({ ...c, [i.key]: !c[i.key] }))}
-              className={cn(
-                'flex h-16 w-full items-center gap-4 rounded-control border px-5 text-left text-section',
-                checked[i.key]
-                  ? 'border-st-operating bg-st-operating/10 text-ink'
-                  : 'border-line bg-surface-1 text-ink',
-              )}
-            >
-              <span
-                className={cn(
-                  'flex size-8 items-center justify-center rounded-control border-2',
-                  checked[i.key] ? 'border-st-operating bg-st-operating text-bg' : 'border-line',
-                )}
-              >
-                {checked[i.key] ? <Check className="size-5" /> : null}
-              </span>
-              {i.label}
-            </button>
-          </li>
-        ))}
-      </ul>
-      {error ? <p className="text-ui text-st-breakdown">{error}</p> : null}
-      <div className="mt-auto flex gap-3">
-        <Button
-          variant="secondary"
-          size="touch"
-          onClick={() => setChecked(Object.fromEntries(P2H.map((i) => [i.key, true])))}
-        >
-          {tr('Semua aman')}
-        </Button>
-        <Button
-          size="touch"
-          className="flex-1"
-          disabled={!all || busy}
-          onClick={async () => {
-            setBusy(true)
-            try {
-              await api('/api/tablet/p2h', { method: 'POST', json: { items: checked } })
-              onDone()
-            } catch (e) {
-              setError(e instanceof ApiError ? e.message : tr('P2H gagal disimpan, coba lagi'))
-            } finally {
-              setBusy(false)
+
+      <div className="sticky bottom-0 mt-auto flex flex-col gap-2 border-t border-line bg-bg px-8 py-4 max-md:px-4 max-md:py-3">
+        {error ? (
+          <p className="rounded-control border border-st-breakdown/50 bg-st-breakdown/10 px-3 py-2 text-ui text-ink">
+            {error}
+          </p>
+        ) : null}
+        {/* yang masih kurang ditulis di sini, bukan di tombol, supaya teks tombol pendek di layar HP */}
+        <p aria-live="polite" className="text-dense text-ink-2">
+          {unanswered > 0
+            ? tr('{0} poin belum dijawab.', String(unanswered))
+            : noReason > 0
+              ? tr('Tulis alasan {0} poin X.', String(noReason))
+              : hm === null
+                ? tr('Isi HM awal dulu.')
+                : xKeys.length > 0
+                  ? tr(
+                      'Ada {0} poin X: unit tidak boleh mulai kerja. P2H tetap dikirim dan unit masuk breakdown supaya dispatcher bisa cari pengganti.',
+                      String(xKeys.length),
+                    )
+                  : tr('Semua aman, siap mulai kerja.')}
+        </p>
+        <div className="flex items-center gap-3 max-md:gap-2">
+          {/* poin yang sudah dijawab (termasuk X) tidak ditimpa */}
+          <Button
+            variant="secondary"
+            size="touch"
+            className="max-md:px-3"
+            disabled={unanswered === 0}
+            onClick={() =>
+              setAnswers((a) => ({ ...Object.fromEntries(P2H_ITEM_KEYS.map((k) => [k, true])), ...a }))
             }
-          }}
-        >
-          {tr('Mulai kerja')}
-        </Button>
+          >
+            {unanswered === P2H_TOTAL ? tr('Semua aman') : tr('Sisanya aman')}
+          </Button>
+          <Button
+            size="touch"
+            variant={xKeys.length > 0 ? 'destructive' : 'default'}
+            className="min-w-0 flex-1 whitespace-normal leading-tight"
+            disabled={!ready || busy}
+            onClick={() => void submit()}
+          >
+            {xKeys.length > 0 ? tr('Kirim P2H dan lapor breakdown') : tr('Mulai kerja')}
+          </Button>
+        </div>
       </div>
     </main>
   )

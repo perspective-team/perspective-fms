@@ -1,9 +1,10 @@
 import 'server-only'
-import { shiftAt } from '@fms/domain'
+import { fmtHmInput, shiftAt } from '@fms/domain'
 import { KEYS, type UnitLive, type UnitStatus } from '@fms/shared'
 import { masterFiles } from '@fms/shared/master'
 import bcrypt from 'bcryptjs'
 import { tr } from '@/lib/i18n'
+import { P2H_SECTIONS } from '@/lib/p2h'
 import { type TabletSession, tabletSession } from '../../auth/session'
 import { AppError, Errors } from '../../http'
 import { publishOps, sendSim } from '../../ops'
@@ -19,6 +20,7 @@ import {
   delayCodesForTablet,
   openSession,
   operatorForLogin,
+  p2hInfo,
   reasonCategory,
   roster,
   saveP2h,
@@ -114,13 +116,72 @@ export async function logout() {
   return { loggedOut: true }
 }
 
-export async function p2h(t: TabletSession, items: Record<string, boolean>, note?: string) {
+export async function p2h(
+  t: TabletSession,
+  items: Record<string, boolean>,
+  reasons: Partial<Record<string, string>>,
+  hm: number,
+  note?: string,
+) {
   const failed = Object.entries(items)
     .filter(([, ok]) => !ok)
     .map(([k]) => k)
-  await saveP2h(t.sessionId, { items, note: note ?? null, at: (await siteNow()).toISOString(), failed })
-  if (failed.length === 0) await setStatus(t, 'operating', null)
-  return { ok: failed.length === 0, failed }
+  const noReason = failed.filter((k) => !reasons[k])
+  if (noReason.length > 0) {
+    throw Errors.badRequest(
+      tr('{0} poin ditandai X tanpa alasan. Tulis alasan tiap poin X dulu.', String(noReason.length)),
+    )
+  }
+  const { prevHm } = await p2hInfo(t.sessionId, t.unitId)
+  if (prevHm != null && hm < prevHm) {
+    throw Errors.badRequest(
+      tr(
+        'HM awal {0} lebih kecil dari HM terakhir unit ini ({1}). Cek lagi angka di HM meter.',
+        fmtHmInput(hm),
+        fmtHmInput(prevHm),
+      ),
+    )
+  }
+  // alasan cuma disimpan untuk poin X
+  const failedReasons = Object.fromEntries(failed.map((k) => [k, reasons[k]]))
+  await saveP2h(
+    t.sessionId,
+    {
+      items,
+      reasons: failedReasons,
+      hm,
+      note: note ?? null,
+      at: (await siteNow()).toISOString(),
+      failed,
+    },
+    hm,
+  )
+  if (failed.length === 0) {
+    await setStatus(t, 'operating', null)
+    return { ok: true, failed, breakdownId: null }
+  }
+  // Ada poin X: unit tidak boleh mulai kerja. P2H tetap tersimpan, lalu unit dilaporkan breakdown lewat
+  // jalur yang sama dengan tombol Lapor breakdown (status unit, alert control room, papan dispatch).
+  // Breakdown yang masih terbuka dipakai ulang, rincian P2H ditambahkan ke keterangannya.
+  const breakdownId = await breakdowns.ensureForUnit(
+    { unitId: t.unitId, categoryCode: P2H_BREAKDOWN_CATEGORY, note: p2hBreakdownNote(failed, reasons) },
+    t.operatorId,
+    'tablet',
+    t.operatorId,
+  )
+  return { ok: false, failed, breakdownId }
+}
+
+/** Kategori breakdown untuk P2H tidak lolos: "Lainnya", rincian poin ada di keterangan. */
+const P2H_BREAKDOWN_CATEGORY = 'B09'
+
+/** "P2H tidak lolos (2 poin): Level oli engine (oli kurang); Fungsi AC (tidak dingin)" */
+function p2hBreakdownNote(failed: string[], reasons: Partial<Record<string, string>>): string {
+  const label = new Map<string, string>(
+    P2H_SECTIONS.flatMap((s) => s.items.map((i) => [i.key, i.label] as [string, string])),
+  )
+  const parts = failed.map((k) => `${label.get(k) ?? k} (${reasons[k] ?? ''})`)
+  return `P2H tidak lolos (${failed.length} poin): ${parts.join('; ')}`.slice(0, 1000)
 }
 
 export async function setStatus(t: TabletSession, status: UnitStatus, reasonCode: string | null) {
@@ -174,7 +235,7 @@ export async function state(t: TabletSession) {
   const now = await siteNow()
   const shift = shiftAt(now)
   const { openOrdersForUnit } = await import('../dispatch/dispatch.repository')
-  const [ctx, u, codes, messages, broadcastAll, openBd, orders, orderRoute] = await Promise.all([
+  const [ctx, u, codes, messages, broadcastAll, openBd, orders, orderRoute, p2hState] = await Promise.all([
     tabletContext(t.unitId, t.operatorId),
     live(t.unitId),
     delayCodesForTablet(),
@@ -183,6 +244,7 @@ export async function state(t: TabletSession) {
     openBreakdownForUnit(t.unitId),
     openOrdersForUnit(t.unitId),
     activeOrderRoute(t.unitId),
+    p2hInfo(t.sessionId, t.unitId),
   ])
   const fleetBroadcast = ctx.fleet ? await listMessages(`broadcast:${ctx.fleet.id}`, 5) : []
   const quick = masterFiles.quickMessages()
@@ -211,6 +273,8 @@ export async function state(t: TabletSession) {
     rules: { chatBlockOverKmh: site.rules.chat.block_free_text_over_kmh },
     orders,
     orderRoute,
+    /** belum P2H: tablet balik ke layar P2H. `lastHm` cuma petunjuk angka HM buat operator. */
+    p2h: { done: p2hState.done, lastHm: p2hState.prevHm ?? u?.hm ?? null },
     loaders: Object.fromEntries(
       (await import('../dispatch/dispatch.repository').then((m) => m.fleets())).map((f) => [
         f.id,

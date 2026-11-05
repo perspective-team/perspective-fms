@@ -3,6 +3,8 @@ import { CHANNELS, type Role, type UiEvent } from '@fms/shared'
 import { tr } from '@/lib/i18n'
 import { Errors } from '../../http'
 import { redis } from '../../redis'
+import { getBreakdown } from '../breakdowns/breakdowns.repository'
+import * as breakdowns from '../breakdowns/breakdowns.service'
 import { siteNow } from '../units/units.controller'
 import { countOpen, getAlert, listAlerts, updateAlertStatus } from './alerts.repository'
 import type { AlertAction, ListAlertsQuery } from './alerts.schema'
@@ -45,6 +47,16 @@ export async function act(id: number, kind: Act, input: AlertAction, userId: str
     throw Errors.badRequest(tr('Catatan masih kosong. Tulis catatan lalu kirim lagi.'))
   if (kind === 'assign' && !input.assignee)
     throw Errors.badRequest(tr('Pilih tim atau unit yang ditugaskan.'))
+  // Alert breakdown: terima / tugaskan / selesaikan dijalankan lewat alur breakdown (papan Breakdown,
+  // tablet operator, simulator, worker), yang ikut memajukan alert ini. Tanpa ini papan Breakdown tertinggal.
+  if (
+    existing.refTable === 'breakdown' &&
+    existing.refId &&
+    (kind === 'ack' || kind === 'assign' || kind === 'resolve')
+  ) {
+    const done = await breakdownAction(existing.refId, kind, input, userId)
+    if (done) return detail(id, role)
+  }
   const note =
     kind === 'assign'
       ? `Ditugaskan ke ${input.assignee}${input.note ? `: ${input.note}` : ''}`
@@ -54,4 +66,31 @@ export async function act(id: number, kind: Act, input: AlertAction, userId: str
   const ev: UiEvent = { type: 'alert_updated', data: updated }
   await redis().publish(CHANNELS.uiEvents, JSON.stringify(ev))
   return detail(id, role)
+}
+
+/**
+ * Jalankan aksi alert sebagai aksi breakdown. false = breakdown sudah lewat tahap itu (atau sudah selesai),
+ * jadi cukup alert-nya yang diperbarui.
+ */
+async function breakdownAction(
+  breakdownId: number,
+  kind: 'ack' | 'assign' | 'resolve',
+  input: AlertAction,
+  userId: string,
+): Promise<boolean> {
+  const b = await getBreakdown(breakdownId)
+  if (!b || b.status === 'resolved') return false
+  const order = ['reported', 'acknowledged', 'mechanic_dispatched', 'in_repair', 'resolved']
+  const target = kind === 'ack' ? 'acknowledged' : kind === 'assign' ? 'mechanic_dispatched' : 'resolved'
+  if (order.indexOf(b.status) >= order.indexOf(target)) return false
+  await breakdowns.update(
+    breakdownId,
+    kind === 'ack'
+      ? { action: 'acknowledge' }
+      : kind === 'assign'
+        ? { action: 'dispatch', assignee: input.assignee ?? '' }
+        : { action: 'resolve', note: input.note },
+    userId,
+  )
+  return true
 }

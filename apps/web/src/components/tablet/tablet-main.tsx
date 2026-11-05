@@ -4,6 +4,7 @@ import { fmtDistance, fmtNumber, fmtTime } from '@fms/domain'
 import { lineSlice, point, length as turfLength } from '@turf/turf'
 import type { FeatureCollection } from 'geojson'
 import {
+  Check,
   CircleStop,
   Cog,
   Disc,
@@ -412,6 +413,147 @@ function StatusSheet({ state, onClose }: { state: TabletState; onClose: () => vo
   )
 }
 
+/** Baris keterangan breakdown. Rincian P2H tidak lolos dipecah jadi daftar poin. */
+function DescriptionLines({ text }: { text: string }) {
+  return (
+    <div className="flex flex-col gap-3">
+      {text.split('\n').map((line, i) => {
+        const p2h = line.match(/^P2H tidak lolos \((\d+) poin\): (.*)$/)
+        if (!p2h) {
+          return (
+            // biome-ignore lint/suspicious/noArrayIndexKey: baris keterangan statis, urutan tetap
+            <p key={i} className="text-section text-ink">
+              {line}
+            </p>
+          )
+        }
+        return (
+          // biome-ignore lint/suspicious/noArrayIndexKey: baris keterangan statis, urutan tetap
+          <div key={i} className="flex flex-col gap-2">
+            <p className="text-dense font-semibold text-st-breakdown">
+              {tr('P2H tidak lolos, {0} poin', p2h[1] ?? '')}
+            </p>
+            <ul className="flex flex-col gap-1.5">
+              {(p2h[2] ?? '').split('; ').map((item) => (
+                <li key={item} className="flex items-start gap-2 text-section text-ink">
+                  <X className="mt-0.5 size-5 shrink-0 text-st-breakdown" />
+                  {item}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+/** Breakdown yang sedang berjalan: ringkasan di kiri, progres penanganan di kanan (HP: bertumpuk). */
+function ActiveBreakdown({
+  b,
+  onClose,
+}: {
+  b: NonNullable<ReturnType<typeof useTablet.getState>['breakdown']>
+  onClose: () => void
+}) {
+  const idx = BD_STEPS.findIndex((s) => s.key === b.status)
+  return (
+    <Sheet title={tr('Status breakdown')} onClose={onClose}>
+      {/* lg: dua kartu setinggi layar, langkah progres merenggang rata supaya tidak ada ruang kosong */}
+      <div className="grid gap-5 lg:min-h-full lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] max-md:gap-3">
+        <section className="flex flex-col gap-5 rounded-control border border-st-breakdown/60 bg-st-breakdown/10 p-6 max-md:gap-4 max-md:p-4">
+          <div className="flex items-center gap-4">
+            <span className="flex size-14 shrink-0 items-center justify-center rounded-control bg-st-breakdown text-bg">
+              <Wrench className="size-7" />
+            </span>
+            <div className="flex flex-col">
+              <span className="text-dense font-semibold text-st-breakdown">{tr('Unit breakdown')}</span>
+              <span className="text-kpi font-semibold text-ink max-md:text-title">{b.categoryName}</span>
+            </div>
+          </div>
+
+          <dl className="grid grid-cols-3 gap-4 border-y border-line py-4 max-md:grid-cols-1 max-md:gap-2">
+            <div className="flex flex-col gap-0.5">
+              <dt className="text-dense text-ink-2">{tr('Lokasi')}</dt>
+              <dd className="text-section text-ink">{b.locationLabel ?? '-'}</dd>
+            </div>
+            <div className="flex flex-col gap-0.5">
+              <dt className="text-dense text-ink-2">{tr('Dilaporkan')}</dt>
+              <dd className="tabular text-section text-ink">{fmtTime(b.reportedAt)}</dd>
+            </div>
+            <div className="flex flex-col gap-0.5">
+              <dt className="text-dense text-ink-2">{tr('Mekanik')}</dt>
+              <dd className="text-section text-ink">{b.assignedTo ?? tr('Belum ditugaskan')}</dd>
+            </div>
+          </dl>
+
+          {b.description ? <DescriptionLines text={b.description} /> : null}
+
+          <div className="mt-auto flex items-center justify-between gap-4 rounded-control bg-surface-1 px-4 py-3 max-md:flex-col max-md:items-stretch">
+            <p className="text-section text-ink-2">
+              {tr('Unit belum bisa dipakai sampai control room menyelesaikan perbaikan.')}
+            </p>
+            <Button
+              variant="secondary"
+              size="touch"
+              className="shrink-0"
+              onClick={() => useTablet.setState({ overlay: 'chat' })}
+            >
+              <MessageSquare /> {tr('Chat dispatcher')}
+            </Button>
+          </div>
+        </section>
+
+        <section className="flex flex-col gap-4 rounded-control border border-line bg-surface-1 p-6 max-md:p-4">
+          <h3 className="text-section font-semibold text-ink-2">{tr('Progres penanganan')}</h3>
+          <ol className="flex flex-col lg:flex-1">
+            {BD_STEPS.map((s, i) => {
+              const done = i < idx
+              const current = i === idx
+              const last = i === BD_STEPS.length - 1
+              return (
+                <li key={s.key} className={cn('flex gap-4', last ? '' : 'lg:flex-1')}>
+                  <div className="flex flex-col items-center">
+                    <span
+                      className={cn(
+                        'flex size-10 shrink-0 items-center justify-center rounded-full border-2 text-section font-semibold',
+                        done
+                          ? 'border-st-operating bg-st-operating text-bg'
+                          : current
+                            ? 'border-accent bg-accent text-accent-ink'
+                            : 'border-line text-ink-3',
+                      )}
+                    >
+                      {done ? <Check className="size-5" /> : i + 1}
+                    </span>
+                    {last ? null : (
+                      <span className={cn('min-h-6 w-0.5 flex-1', done ? 'bg-st-operating' : 'bg-line')} />
+                    )}
+                  </div>
+                  <div className={cn('flex flex-col pt-2', last ? '' : 'pb-5')}>
+                    <span
+                      className={cn(
+                        'text-section',
+                        done || current ? 'font-semibold text-ink' : 'text-ink-3',
+                      )}
+                    >
+                      {s.label}
+                    </span>
+                    {current ? <span className="text-dense text-accent">{tr('Tahap sekarang')}</span> : null}
+                    {s.key === 'mechanic_dispatched' && b.assignedTo && (done || current) ? (
+                      <span className="text-dense text-ink-2">{b.assignedTo}</span>
+                    ) : null}
+                  </div>
+                </li>
+              )
+            })}
+          </ol>
+        </section>
+      </div>
+    </Sheet>
+  )
+}
+
 function BreakdownSheet({
   state,
   onClose,
@@ -426,39 +568,7 @@ function BreakdownSheet({
   const [busy, setBusy] = useState(false)
   const active = breakdown && breakdown.status !== 'resolved' ? breakdown : null
 
-  if (active) {
-    const idx = BD_STEPS.findIndex((s) => s.key === active.status)
-    return (
-      <Sheet title={`Breakdown: ${active.categoryName}`} onClose={onClose}>
-        <p className="mb-6 text-section text-ink-2">{active.locationLabel}</p>
-        <ol className="flex flex-col gap-4">
-          {BD_STEPS.map((s, i) => (
-            <li key={s.key} className="flex items-center gap-4">
-              <span
-                className={cn(
-                  'flex size-10 items-center justify-center rounded-full border-2 text-section font-semibold',
-                  i <= idx ? 'border-st-operating bg-st-operating text-bg' : 'border-line text-ink-3',
-                )}
-              >
-                {i + 1}
-              </span>
-              <span
-                className={cn(
-                  'text-title max-md:text-section',
-                  i <= idx ? 'font-semibold text-ink' : 'text-ink-3',
-                )}
-              >
-                {s.label}
-              </span>
-              {i === 2 && active.assignedTo && i <= idx ? (
-                <span className="text-section text-ink-2">{active.assignedTo}</span>
-              ) : null}
-            </li>
-          ))}
-        </ol>
-      </Sheet>
-    )
-  }
+  if (active) return <ActiveBreakdown b={active} onClose={onClose} />
 
   return (
     <Sheet title={tr('Lapor breakdown')} onClose={onClose}>

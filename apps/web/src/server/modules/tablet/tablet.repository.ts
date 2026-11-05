@@ -66,8 +66,24 @@ export async function sessionActive(id: number): Promise<boolean> {
   return !!r
 }
 
-export async function saveP2h(id: number, p2h: unknown) {
-  await db()`UPDATE operator_session SET p2h = ${db().json(p2h as never)} WHERE id = ${id}`
+/** Simpan P2H. HM awal ketikan operator menggantikan HM sensor yang dicatat saat login. */
+export async function saveP2h(id: number, p2h: unknown, hm: number) {
+  await db()`UPDATE operator_session SET p2h = ${db().json(p2h as never)}, hm_login = ${hm} WHERE id = ${id}`
+}
+
+/**
+ * Sudah P2H di sesi ini, dan HM terakhir unit dari sesi sebelumnya. HM tidak pernah turun, jadi
+ * ambil yang terbesar dari HM awal (ketikan operator) dan HM akhir (sensor saat keluar).
+ */
+export async function p2hInfo(sessionId: number, unitId: string) {
+  const sql = db()
+  const [cur] = await sql<{ done: boolean }[]>`
+    SELECT p2h IS NOT NULL AS done FROM operator_session WHERE id = ${sessionId}`
+  const [prev] = await sql<{ hm: string | null }[]>`
+    SELECT greatest(hm_login, hm_logout) AS hm FROM operator_session
+    WHERE unit_id = ${unitId} AND id <> ${sessionId}
+    ORDER BY login_at DESC, id DESC LIMIT 1`
+  return { done: cur?.done ?? false, prevHm: prev?.hm != null ? Number(prev.hm) : null }
 }
 
 export async function tabletContext(unitId: string, operatorId: string) {

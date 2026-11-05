@@ -16,6 +16,7 @@ export type TabletMessage = {
 export type TabletBreakdown = {
   id: number
   categoryName: string
+  description: string | null
   status: 'reported' | 'acknowledged' | 'mechanic_dispatched' | 'in_repair' | 'resolved'
   locationLabel: string | null
   reportedAt: string
@@ -64,6 +65,8 @@ export type TabletState = {
     destName: string | null
     geom: { type: 'LineString'; coordinates: [number, number][] }
   } | null
+  /** P2H sesi ini sudah diisi, dan HM terakhir unit sebagai petunjuk isi HM awal */
+  p2h: { done: boolean; lastHm: number | null }
   /** fleet id ke kode excavator */
   loaders: Record<string, string>
 }

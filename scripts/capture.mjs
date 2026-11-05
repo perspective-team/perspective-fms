@@ -165,7 +165,13 @@ try {
         .click()
       for (const d of PIN) await t.getByRole('button', { name: d, exact: true }).click()
       await t.getByRole('button', { name: 'Semua aman' }).click()
-      await t.getByRole('button', { name: 'Mulai kerja' }).click()
+      // HM awal: pakai HM terakhir unit (dibulatkan ke atas) supaya lolos cek "HM tidak boleh mundur"
+      const lastHm = await t.evaluate(async () => {
+        const r = await fetch('/api/tablet/state')
+        return r.ok ? ((await r.json()).data?.p2h?.lastHm ?? 0) : 0
+      })
+      await t.getByLabel('Horse meter awal (jam)').fill(String(Math.ceil(lastHm)))
+      await t.getByRole('button', { name: 'Mulai kerja', exact: true }).click()
       await settle(t, 6000)
       // broadcast lama (misal dari skenario hujan) ditutup supaya layar utama bersih
       const dismiss = async () => {

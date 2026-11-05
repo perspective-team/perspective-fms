@@ -53,7 +53,7 @@ export function TabletApp() {
   const state = useQuery({
     queryKey: ['tablet-state', unitId],
     queryFn: () => api<TabletState>('/api/tablet/state'),
-    enabled: !!unitId && (stage === 'loading' || stage === 'main'),
+    enabled: !!unitId && (stage === 'loading' || stage === 'p2h' || stage === 'main'),
     retry: false,
   })
   const geofences = useQuery({
@@ -72,7 +72,8 @@ export function TabletApp() {
         void api('/api/tablet/logout', { method: 'POST' }).finally(() => setStage('login'))
         return
       }
-      setStage('main')
+      // sesi masih jalan tapi P2H belum diisi (mis. halaman dimuat ulang di layar P2H)
+      setStage(state.data.p2h.done ? 'main' : 'p2h')
     } else if (state.isError)
       setStage(state.error instanceof ApiError && state.error.status === 401 ? 'login' : 'main')
   }, [stage, unitId, state.isSuccess, state.isError, state.data, state.error])
@@ -274,9 +275,17 @@ export function TabletApp() {
     return (
       <P2hScreen
         unitId={unitId}
-        onDone={() => {
+        lastHm={state.data?.p2h.lastHm ?? null}
+        onDone={async ({ breakdown }) => {
+          // ambil state terbaru dulu: kalau overlay dibuka sebelum breakdown baru masuk store,
+          // lembar breakdown menampilkan form Lapor breakdown (dikira belum ada breakdown)
+          const r = await state.refetch()
+          useTablet.setState({
+            breakdown: r.data?.breakdown ?? useTablet.getState().breakdown,
+            // P2H tidak lolos: langsung tampilkan status breakdown (unit tidak bisa ganti status sampai selesai)
+            overlay: breakdown ? 'breakdown' : null,
+          })
           setStage('main')
-          void state.refetch()
         }}
       />
     )

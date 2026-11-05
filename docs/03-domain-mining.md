@@ -106,7 +106,6 @@ Produktivitas per jam (dipakai buat saran dispatch, JOB_EFF = 0,83):
 - Kalau MF < 1 (truk jadi batas): `jumlah_truk x 60 / CT x payload x 0,83`
 
 Saran dispatch dibuat kalau ada satu fleet MF > 1,15 dan fleet lain MF < 0,85 dengan kelas truk yang cocok. Sistem coba pindahkan 1 sampai 3 truk, pilih kombinasi dengan kenaikan produksi total paling besar, dan tampilkan angka sebelum/sesudah.
-
 Angka kalibrasi dari peta (lihat `data/master/fleets.json > calibration`):
 
 | Fleet           | Truk            | Jarak angkut | Muat    | CT tanpa antri | MF   | Produksi/jam | Fuel ratio  |
@@ -163,6 +162,7 @@ Fungsi ini satu (`createLocator(geo).describe()`, `packages/domain/src/location.
 ## 9. Format angka (default id-ID, ada mode Inggris)
 
 - Ribuan pakai titik, desimal pakai koma: `12.500 BCM`, `0,78 L/BCM`, `KM 5,2`. Mode Inggris (cookie `fms_lang=en`): `12,500 BCM`, `0.78 L/BCM`, `KM 5.2`.
+- Pengecualian: input dan petunjuk HM awal di tablet satu standar di semua bahasa, tanpa pemisah ribuan, desimal koma, maks 1 angka di belakang koma (`15780,2`). Pakai `parseHm` dan `fmtHmInput` di `packages/domain/src/format.ts`.
 - Satuan selalu tampil: BCM, ton, L, L/jam, km/jam, mnt. Mode Inggris lewat `localUnit`: km/jam jadi km/h, mnt jadi min, dtk jadi sec, rit jadi trip.
 - Persen tanpa desimal di kartu KPI (`92%`), 1 desimal di tabel (`91,6%`).
 - Pakai helper `packages/domain/src/format.ts` (`fmtNumber`, `fmtQty`, `fmtTime`, dll), jangan format manual dan jangan panggil `Intl.NumberFormat` langsung.

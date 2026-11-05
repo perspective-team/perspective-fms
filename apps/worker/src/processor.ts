@@ -568,6 +568,9 @@ export class Processor {
       case 'status_set': {
         const u = this.units.get(e.unitId)
         if (!u) return
+        // breakdown hanya selesai lewat breakdown_updated resolved (control room). Status lain yang datang
+        // selama breakdown terbuka (mis. operator tiruan simulator yang memulihkan state lama) diabaikan.
+        if (u.opStatus === 'breakdown' && e.status !== 'breakdown') return
         if (e.status === 'operating' && u.opStatus !== 'operating') u.opSince = ts
         u.opStatus = e.status
         u.opReason = e.reasonCode
