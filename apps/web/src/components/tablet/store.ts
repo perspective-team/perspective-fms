@@ -12,9 +12,7 @@ type TabletLive = {
   messages: TabletMessage[]
   broadcasts: TabletMessage[]
   breakdown: TabletBreakdown | null
-  /** banner zona terakhir */
-  zone: { id: string; ts: number } | null
-  /** nama & batas geofence (untuk banner zona) */
+  /** nama, jenis & batas geofence (untuk toast zona) */
   zones: Record<string, { name: string; type: string; limit: number | null }>
   /** perintah dispatch yang belum diterima */
   orders: OrderLite[]
@@ -30,7 +28,6 @@ export const useTablet = create<TabletLive>((set) => ({
   messages: [],
   broadcasts: [],
   breakdown: null,
-  zone: null,
   zones: {},
   orders: [],
   overlay: null,

@@ -1,18 +1,21 @@
 'use client'
 
+import { fmtTime } from '@fms/domain'
 import type { UiEvent, UnitLive } from '@fms/shared'
 import { useQuery } from '@tanstack/react-query'
 import type { FeatureCollection } from 'geojson'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { ErrorState, Skeleton } from '@/components/states/states'
 import { ApiError, api } from '@/lib/api'
-import { localizeData } from '@/lib/i18n'
+import { localizeData, tr } from '@/lib/i18n'
 import { useLive, useUnits } from '@/lib/live/store'
+import { ORDER_STATUS_LABEL, type OrderLite, orderText } from '@/lib/orders'
 import { useSiteMeta } from '@/lib/queries'
 import { play } from '@/lib/sound'
 import { LoginScreen, P2hScreen, PairScreen } from './setup-screens'
 import { useTablet } from './store'
-import { TabletMain } from './tablet-main'
+import { BD_STEPS, TabletMain } from './tablet-main'
+import { useTabletToasts } from './toasts'
 import type { TabletMessage, TabletState } from './types'
 
 const UNIT_KEY = 'fms.tablet.unit'
@@ -36,12 +39,27 @@ function writeLocal(key: string, v: string | null) {
 
 type Stage = 'loading' | 'pair' | 'login' | 'p2h' | 'main'
 
+const ZONE_TITLE: Record<string, (name: string) => string> = {
+  restricted: (n) => tr('Area terlarang: {0}', n),
+  loading: (n) => tr('Area muat: {0}', n),
+  dumping: (n) => tr('Area buang: {0}', n),
+  speed_zone: (n) => tr('Zona batas speed: {0}', n),
+}
+const ZONE_TYPE: Record<string, () => string> = {
+  restricted: () => tr('Area terlarang'),
+  loading: () => tr('Area muat'),
+  dumping: () => tr('Area buang'),
+  speed_zone: () => tr('Zona batas speed'),
+}
+
 /** Aplikasi tablet operator: pairing unit, login, P2H, lalu layar navigasi. */
 export function TabletApp() {
   const [unitId, setUnitId] = useState<string | null>(null)
   const [stage, setStage] = useState<Stage>('loading')
   const [themeOverride, setThemeOverride] = useState<'light' | 'dark' | null>(null)
   const meta = useSiteMeta()
+  // status terakhir tiap perintah yang pernah dilihat, untuk membedakan "diterima" dari "selesai"
+  const orderCache = useRef(new Map<number, OrderLite>())
 
   useEffect(() => {
     const u = readLocal(UNIT_KEY)
@@ -78,9 +96,14 @@ export function TabletApp() {
       setStage(state.error instanceof ApiError && state.error.status === 401 ? 'login' : 'main')
   }, [stage, unitId, state.isSuccess, state.isError, state.data, state.error])
 
+  // data terbaru untuk handler SSE (efek SSE tidak dimuat ulang tiap state berubah)
+  const stateRef = useRef<TabletState | undefined>(undefined)
+  stateRef.current = state.data
+
   // isi store dari state
   useEffect(() => {
     if (!state.data) return
+    for (const o of state.data.orders) if (!orderCache.current.has(o.id)) orderCache.current.set(o.id, o)
     useTablet.setState({
       messages: state.data.messages,
       broadcasts: state.data.broadcasts,
@@ -157,45 +180,127 @@ export function TabletApp() {
             useTablet.setState((s) => ({
               messages: s.messages.some((m) => m.id === d.id) ? s.messages : [...s.messages, d],
             }))
-            if (d.senderKind === 'dispatcher') play('message')
+            if (d.senderKind === 'dispatcher') {
+              play('message')
+              // chat sedang terbuka: pesan langsung terlihat di sana, tidak perlu toast
+              if (useTablet.getState().overlay !== 'chat') {
+                useTabletToasts.getState().push({
+                  id: `chat-${d.id}`,
+                  kind: 'chat',
+                  title: tr('Pesan dari {0}', d.senderName ?? 'Control room'),
+                  body: d.body,
+                  at: Date.now(),
+                  detail: { sender: d.senderName ?? 'Control room', time: fmtTime(d.createdAt) },
+                })
+              }
+            }
           }
           return
         }
-        case 'breakdown_updated':
+        case 'breakdown_updated': {
           void refetch()
+          const d = ev.data as { id?: number; unitId?: string; status?: string }
+          // 'reported' = laporan operator sendiri (sudah ada konfirmasi kirim), bukan kabar baru
+          if (d.unitId !== unitId || !d.status || d.status === 'reported') return
+          const idx = BD_STEPS.findIndex((s) => s.key === d.status)
+          const step = BD_STEPS[idx]
+          if (!step) return
+          const category = useTablet.getState().breakdown?.categoryName
+          useTabletToasts.getState().push({
+            id: `breakdown-${d.id ?? 0}-${d.status}`,
+            kind: 'breakdown',
+            title: tr('Breakdown: {0}', step.label),
+            at: Date.now(),
+            detail: {
+              stageKey: d.status,
+              stage: step.label,
+              progress: `${idx + 1} / ${BD_STEPS.length}`,
+              ...(category ? { category } : {}),
+            },
+          })
           return
+        }
         case 'order': {
-          const o = ev.data as unknown as import('@/lib/orders').OrderLite
+          const o = ev.data as unknown as OrderLite
           if (o.unitId !== unitId || o.status !== 'sent') return
+          orderCache.current.set(o.id, o)
           useTablet.setState((s) => ({ orders: [...s.orders.filter((x) => x.id !== o.id), o] }))
           play('order')
           return
         }
         case 'order_updated': {
-          const o = ev.data as { id?: number; status?: string }
+          const o = ev.data as Partial<OrderLite>
           if (o.id && o.status !== 'sent')
             useTablet.setState((s) => ({ orders: s.orders.filter((x) => x.id !== o.id) }))
           // diterima: ambil ulang rute fleet / rute perintah (follow_route langsung completed saat diterima)
           if (o.status === 'acknowledged' || o.status === 'in_progress' || o.status === 'completed')
             void refetch()
+          if (o.id && o.status && (o.unitId ?? unitId) === unitId) {
+            const prev = orderCache.current.get(o.id)
+            const merged = { ...prev, ...o } as OrderLite
+            orderCache.current.set(o.id, merged)
+            const loaders = stateRef.current?.loaders ?? {}
+            const summary = orderText(merged, (f) => loaders[f] ?? f)
+            const note: Record<string, string> = merged.note ? { note: merged.note } : {}
+            // standby/lanjut/ikuti rute langsung "completed" saat Terima: tetap kabar "diterima"
+            const justAcked =
+              o.status === 'acknowledged' ||
+              (prev?.status === 'sent' && (o.status === 'in_progress' || o.status === 'completed'))
+            if (justAcked) {
+              useTabletToasts.getState().push({
+                id: `order-${o.id}-acked`,
+                kind: 'order_acked',
+                title: tr('Perintah diterima'),
+                body: summary,
+                at: Date.now(),
+                detail: { ...note },
+              })
+            } else if (o.status === 'completed' || o.status === 'cancelled') {
+              useTabletToasts.getState().push({
+                id: `order-${o.id}-${o.status}`,
+                kind: 'order_status',
+                title: o.status === 'completed' ? tr('Perintah selesai') : tr('Perintah dibatalkan'),
+                body: summary,
+                at: Date.now(),
+                detail: { status: ORDER_STATUS_LABEL[o.status] ?? o.status, ...note },
+              })
+            }
+          }
           return
         }
         case 'cycle': {
           const d = ev.data as { unitId: string; rit: number; status: string }
-          if (d.unitId === unitId && d.status === 'valid') useTablet.setState({ rit: d.rit })
+          if (d.unitId === unitId && d.status === 'valid') {
+            useTablet.setState({ rit: d.rit })
+            const target = stateRef.current?.fleet?.calibration.ritase_per_truck_per_shift
+            useTabletToasts.getState().push({
+              id: `cycle-${d.rit}`,
+              kind: 'cycle',
+              title: tr('Ritase ke-{0} tercatat', d.rit),
+              at: Date.now(),
+              detail: { rit: d.rit, ...(target ? { target: Math.round(target) } : {}) },
+            })
+          }
           return
         }
         case 'zone':
           if (ev.data.kind === 'enter' && ev.data.unitId === unitId) {
             const z = useTablet.getState().zones[ev.data.geofenceId]
-            if (
-              z &&
-              (z.type === 'restricted' ||
-                z.type === 'loading' ||
-                z.type === 'dumping' ||
-                z.type === 'speed_zone')
-            ) {
-              useTablet.setState({ zone: { id: ev.data.geofenceId, ts: Date.now() } })
+            const title = z ? ZONE_TITLE[z.type] : undefined
+            if (z && title) {
+              useTabletToasts.getState().push({
+                id: `zone-${ev.data.geofenceId}-${ev.data.ts}`,
+                kind: 'zone',
+                title: title(z.name),
+                body: z.limit ? tr('Batas {0} km/jam', z.limit) : undefined,
+                at: Date.now(),
+                detail: {
+                  zone: z.name,
+                  zoneType: ZONE_TYPE[z.type]?.() ?? z.type,
+                  ...(z.limit ? { limit: `${z.limit} ${tr('km/jam')}` } : {}),
+                  ...(z.type === 'restricted' ? { restricted: 1 } : {}),
+                },
+              })
               if (z.type === 'restricted') play('warning')
             }
           }
@@ -238,6 +343,7 @@ export function TabletApp() {
       stopped = true
       if (timer) clearTimeout(timer)
       es?.close()
+      useTabletToasts.getState().clear()
     }
   }, [stage, unitId, refetch])
 

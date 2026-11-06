@@ -218,6 +218,29 @@ Kartu truk mirip tag magnet di papan dispatch fisik: kode unit besar, strip warn
 
 Susunan HP (lebar < 768 px, varian `max-md:` Tailwind, layout tablet tidak berubah): peta di atas, panel speed + tujuan + ritase/status di bawahnya, bar bawah 3 tombol tetap. Layar pilih unit 2 kolom, login dan keypad PIN bertumpuk atas-bawah, P2H 1 kolom, sheet (status, breakdown, chat, menu) 1 sampai 2 kolom dan latarnya padat (tanpa transparan). Dicek di 390 x 844, 393 x 852, 430 x 932.
 
+#### Toast tablet
+
+Semua notifikasi yang masuk ke tablet tampil sebagai toast besar (`components/tablet/tablet-toaster.tsx`, store `toasts.ts`). Ini komponen terpisah dari toast control room (`alert-toaster`) karena ukuran dan perilakunya beda.
+
+- Posisi atas tengah, di atas semua lembar. Lebar maksimal 640 px dari `md` ke atas, di HP `inset-x-4`. Judul `text-title`, label jenis `text-dense`, baris badan `text-section`. Tanpa `backdrop-blur`, warna hanya token.
+- Hilang sendiri setelah 6 detik (`TOAST_MS`), bisa ditutup dengan X, maksimal 3 bertumpuk (`TOAST_MAX`), yang baru di atas dan yang paling lama dibuang. Tidak menambah bunyi: bunyi tetap dari `play()` yang sudah ada.
+- Ditekan: modal detail di atas layar utama (tidak pindah halaman) dengan isi per jenis dan tombol aksi. Toast yang hilang tidak menutup modal yang sedang terbuka.
+- Setiap jenis punya ikon + label + warna token (garis kiri dan kotak ikon), tidak pernah warna saja:
+
+| Jenis | Ikon | Token | Tombol di modal |
+| --- | --- | --- | --- |
+| Pesan (chat dispatcher) | `MessageSquare` | `--accent` | Buka Chat |
+| Breakdown (tahap berubah) | `Wrench` | `--st-breakdown` | Buka Status breakdown (tidak ada kalau sudah selesai) |
+| Perintah diterima | `ClipboardCheck` | `--st-operating` | tidak ada |
+| Status perintah (selesai/dibatalkan) | `ClipboardList` | `--st-standby` | tidak ada |
+| Ritase tercatat | `Repeat` | `--chart-1` | tidak ada |
+| Zona (area muat, buang, speed zone) | `MapPin` | `--st-delay` | tidak ada |
+| Zona terlarang | `TriangleAlert` | `--st-breakdown` | tidak ada |
+| Pengingat shift selesai | `AlarmClock` | `--sev-serious` | Shift selesai |
+
+- Bukan toast: kartu perintah baru (tetap kartu sampai Terima), broadcast (tetap banner sampai Mengerti), overspeed (bingkai merah + bunyi). Pesan chat saat lembar Chat terbuka juga tidak dibuat toast. Laporan breakdown yang baru dikirim operator sendiri tidak dibuat toast (sudah ada konfirmasi kirim).
+- Banner zona lama sudah dihapus, diganti toast Zona supaya tidak dobel.
+
 ## 6. Peta: spesifikasi layer (urutan bawah ke atas)
 
 1. Background `--bg`.

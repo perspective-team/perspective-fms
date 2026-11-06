@@ -874,9 +874,27 @@ export const EN: Record<string, string> = {
   'Perintah diterima': 'Order accepted',
   'Belum terkirim, coba lagi': 'Not sent, try again',
   Mengerti: 'Understood',
-  'Area terlarang: ': 'Restricted area: ',
-  'Masuk ': 'Entering ',
-  ', batas {0} km/jam': ', limit {0} km/h',
+
+  // tablet: toast notifikasi + modal detail
+  Pesan: 'Message',
+  Zona: 'Zone',
+  'Breakdown: {0}': 'Breakdown: {0}',
+  'Area terlarang: {0}': 'Restricted area: {0}',
+  'Area muat: {0}': 'Loading area: {0}',
+  'Area buang: {0}': 'Dumping area: {0}',
+  'Zona batas speed: {0}': 'Speed limit zone: {0}',
+  'Zona batas speed': 'Speed limit zone',
+  'Perintah selesai': 'Order completed',
+  'Perintah dibatalkan': 'Order cancelled',
+  'Ritase ke-{0} tercatat': 'Trip {0} recorded',
+  Pengirim: 'Sender',
+  Kerusakan: 'Fault',
+  Langkah: 'Step',
+  'Jenis area': 'Area type',
+  'Shift selesai pukul': 'Shift ends at',
+  'Buka Chat': 'Open Chat',
+  'Buka Status breakdown': 'Open Breakdown status',
+  'Shift selesai': 'End of shift',
 
   // lib: status, perintah, event
   'Koneksi ke server putus. Cek jaringan lalu coba lagi.':

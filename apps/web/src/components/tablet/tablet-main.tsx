@@ -37,6 +37,7 @@ import { ACTIVITY_LABEL, STATUS_DOT, STATUS_LABEL } from '@/lib/status'
 import { cn } from '@/lib/utils'
 import { useTablet } from './store'
 import { TabletMap } from './tablet-map'
+import { TabletToaster } from './tablet-toaster'
 import type { TabletState } from './types'
 
 const CAT_ICON: Record<string, typeof Disc> = {
@@ -51,7 +52,7 @@ const CAT_ICON: Record<string, typeof Disc> = {
   wrench: Wrench,
 }
 
-const BD_STEPS: { key: string; label: string }[] = localized(
+export const BD_STEPS: { key: string; label: string }[] = localized(
   localized(
     localized([
       { key: 'reported', label: 'Terkirim' },
@@ -100,6 +101,7 @@ export function TabletMain({
   onToggleTheme,
   onLogout,
   refresh,
+  onShiftEnd,
 }: {
   state: TabletState
   meta: SiteMetaLite
@@ -108,6 +110,8 @@ export function TabletMain({
   onToggleTheme: () => void
   onLogout: () => void
   refresh: () => void
+  /** dari tombol di modal toast pengingat shift; lembar Shift selesai disambungkan di sini */
+  onShiftEnd?: () => void
 }) {
   const unitId = state.unit?.id ?? ''
   const me = useTablet((s) => s.me)
@@ -324,6 +328,12 @@ export function TabletMain({
         <BreakdownSheet state={state} onClose={() => setOverlay(null)} refresh={refresh} />
       ) : null}
       {overlay === 'chat' ? <ChatSheet state={state} onClose={() => setOverlay(null)} /> : null}
+      <TabletToaster
+        onAction={(a) => {
+          if (a === 'shift_end') onShiftEnd?.()
+          else setOverlay(a)
+        }}
+      />
       {overlay === 'menu' ? (
         <Sheet title="Menu" onClose={() => setOverlay(null)}>
           <LanguageSwitch
@@ -907,8 +917,8 @@ function OrderCard({ loaders, onAccepted }: { loaders: Record<string, string>; o
           setBusy(true)
           try {
             await api(`/api/tablet/orders/${o.id}/ack`, { method: 'POST' })
+            // konfirmasi "Perintah diterima" datang sebagai toast tablet lewat SSE
             useTablet.setState((s) => ({ orders: s.orders.filter((x) => x.id !== o.id) }))
-            toast.success(tr('Perintah diterima'))
             onAccepted()
           } catch (e) {
             toast.error(e instanceof ApiError ? e.message : tr('Belum terkirim, coba lagi'))
@@ -923,10 +933,9 @@ function OrderCard({ loaders, onAccepted }: { loaders: Record<string, string>; o
   )
 }
 
-/** Banner broadcast (sampai "Mengerti") dan banner zona (beberapa detik). */
+/** Banner broadcast (tetap sampai "Mengerti"). Info zona sekarang jadi toast tablet. */
 function Banners() {
   const broadcasts = useTablet((s) => s.broadcasts)
-  const zone = useTablet((s) => s.zone)
   const [dismissed, setDismissed] = useState<number[]>(() => {
     try {
       return JSON.parse(localStorage.getItem('fms.tablet.dismissed') ?? '[]') as number[]
@@ -935,15 +944,6 @@ function Banners() {
     }
   })
   const pending = broadcasts.filter((b) => !dismissed.includes(b.id)).slice(-1)[0]
-  const [zoneVisible, setZoneVisible] = useState(false)
-  useEffect(() => {
-    if (!zone) return
-    setZoneVisible(true)
-    const t = setTimeout(() => setZoneVisible(false), 6000)
-    return () => clearTimeout(t)
-  }, [zone])
-  const zones = useTablet((s) => s.zones)
-  const zoneInfo = zone ? zones[zone.id] : null
 
   return (
     <div className="pointer-events-none absolute inset-x-3 top-16 flex flex-col gap-2">
@@ -968,21 +968,6 @@ function Banners() {
           >
             {tr('Mengerti')}
           </Button>
-        </div>
-      ) : null}
-      {zoneVisible && zoneInfo ? (
-        <div
-          role="status"
-          className={cn(
-            'self-start rounded-float border px-5 py-3 text-section font-semibold shadow-float',
-            zoneInfo.type === 'restricted'
-              ? 'border-st-breakdown bg-st-breakdown text-ink'
-              : 'border-st-delay bg-surface-1 text-ink',
-          )}
-        >
-          {zoneInfo.type === 'restricted' ? tr('Area terlarang: ') : tr('Masuk ')}
-          {zoneInfo.name}
-          {zoneInfo.limit ? tr(', batas {0} km/jam', zoneInfo.limit) : ''}
         </div>
       ) : null}
     </div>
