@@ -42,6 +42,8 @@ Urutannya ngikutin bahasa Mas Yosa: Monitoring, Controlling, Reporting.
 | 10    | Ringkasan & Laporan                                 | Produksi vs target, PA/UA, fuel ratio, export Excel                         | "Laporan harian jadi otomatis, tinggal export."                                                             |
 | 11    | Penutup                                             | Arsitektur adapter (gambar di 04-architecture)                              | "Demo ini pakai data simulasi. Di site Bapak, simulatornya diganti GPS, kamera, dan sensor yang sudah ada." |
 
+Opsional (tablet DT-204, 1 menit, kalau audiens tanya soal absen dan data operator): tekan **Shift selesai**, lihat ringkasan shift (durasi kerja, ritase, produksi, lama per status), isi HM akhir (harus di atas HM awal), tekan Selesai shift. Unit jadi Standby "Tidak ada operator" sampai operator berikutnya login lagi. Notifikasi yang masuk ke tablet (pesan, breakdown, ritase, zona) tampil sebagai toast besar di atas tengah.
+
 Setelah demo: Demo Panel, Reset ke kondisi awal.
 
 ## 3. Daftar screenshot (buat company profile & portofolio)

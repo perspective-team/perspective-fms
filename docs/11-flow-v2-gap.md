@@ -6,15 +6,15 @@ Audit 6 Nov 2026 terhadap FigJam "FMS user flow" v2. Alur operator: absen, P2H (
 
 Ada:
 
-- Login tablet (pilih nama + PIN) adalah satu-satunya catatan hadir: baris `operator_session` (unit, operator, shift, `login_at`, `hm_login`). Lihat `tablet.service.ts` (login) dan `tablet.repository.ts`.
+- Login tablet (pilih nama + PIN) adalah satu-satunya catatan hadir: baris `operator_session` (unit, operator, shift, `login_at`, `hm_login` dari P2H, `logout_at`, `end_reason`, `summary`). Lihat `tablet.service.ts` (login) dan `tablet.repository.ts`.
 - Crew tetap: DS = crew A, NS = crew B (`site.json`). `unit_roster` = operator default per unit per crew. Worker memakai operator sesi, kalau tidak ada pakai operator roster.
 
 Belum ada:
 
 - Layar control room hadir / belum hadir / telat per shift dan crew, dan laporan absen.
-- Cek crew/shift saat login (sekarang cuma operator aktif + PIN). Login kedua menutup sesi lain tanpa pemberitahuan.
+- Cek crew saat login: roster sudah menyaring crew (dua crew di 60 menit sebelum shift berikutnya), tapi login tidak menolak operator crew lain yang dipaksa lewat API. Login kedua menutup sesi lain sebagai `replaced` (sejak 7 Nov), tapi tanpa pemberitahuan ke operator lama.
 - Login tidak sampai live ke control room: `operatorId` cuma ada di snapshot SSE, event `units` per detik tidak membawanya. Kriteria B1 baru kelihatan setelah muat ulang.
-- Kode S07 "Tidak ada operator" tidak dipakai di mana pun.
+- Kode S07 "Tidak ada operator" sekarang dipakai untuk unit yang ditahan setelah Shift selesai, timeout, atau operator pindah unit (sejak 7 Nov).
 
 Catatan: simulator dan seed tidak membuat `operator_session`, jadi di demo hampir semua unit akan tampil "belum hadir" kalau simulator tidak ikut membuat sesi.
 
@@ -67,24 +67,21 @@ Belum ada:
 
 Catatan: status `ready` baru = migration (CHECK `unit_state_log.status`) + mengubah model waktu. Alternatif murah: Standby S06 "Menunggu perintah" sampai perintah pertama diterima. `e2e/i18n.spec.ts` dan `scripts/capture.mjs` melewati login dan P2H, jadi ikut diubah.
 
-## 5. Shift selesai + HM akhir
+## 5. Shift selesai + HM akhir (selesai 7 Nov 2026)
 
-Ada:
+Selesai di branch `feat/tablet-p2h-breakdown`. Rancangan: `docs/superpowers/specs/2026-11-07-shift-selesai-toast-design.md`. Ringkas:
 
-- Menu > Keluar langsung logout tanpa konfirmasi. `hm_logout` diisi HM sensor (atau null). Simulator mengambil alih unit.
-- Di pergantian shift simulator memakai operator roster dan menahan unit 30 menit Standby S04.
+- Tombol Shift selesai di bar atas layar utama (merah + "Lewat n mnt" kalau lewat jam shift), lembar ringkasan + input HM akhir (cek di bawah HM awal, peringatan selisih besar + konfirmasi kedua), layar sukses. Menu > Keluar dihapus. Endpoint `GET /api/tablet/shift-summary` dan `POST /api/tablet/shift-end`.
+- Sesi ditutup dengan `end_reason` (`shift_end`, `replaced`, `timeout`, `logout`), `summary` dibekukan, `hm_logout_source` (`operator` atau `next_operator`). Migration `20261107000000_shift_end.sql` (kolom baru + alert `hm_missing`).
+- Operator lupa tutup: ditutup saat operator berikutnya login (`replaced`, HM akhir dari P2H berikutnya), atau oleh worker (`timeout`, shift selesai + 2 jam dan tablet sepi 30 menit) dengan alert "HM akhir belum diisi".
+- Bug atribusi beres: setelah sesi ditutup unit ditahan tanpa operator (Standby S07), simulator menahan unit, worker tidak mencatat atas operator lama.
+- Toast tablet untuk semua notifikasi (bagian "Permintaan Abel 7 Nov" di bawah).
 
-Belum ada:
-
-- Tombol Shift selesai, modal konfirmasi, input HM akhir, cek HM akhir >= HM awal, ringkasan shift, status unit setelah selesai.
-
-Bug: sesi operator tidak pernah ditutup di pergantian shift dan worker tetap memakai operator sesi, jadi ritase shift berikutnya tercatat atas operator shift sebelumnya. Sesi yang ditutup paksa oleh login lain tidak punya `hm_logout`.
-
-Catatan: HM akhir dasar tidak butuh migration (kolom `hm_logout` sudah ada). Menyimpan HM ketikan terpisah dari HM sensor, atau alasan selesai, butuh migration.
+Sisa dari bagian ini: tidak ada. HM sensor sengaja tidak dipakai (hm_login hanya dari P2H).
 
 ## Usulan urutan (satu per satu)
 
-1. Shift selesai + konfirmasi + HM akhir + tutup sesi otomatis di pergantian shift. Kecil, tanpa migration, sekalian membereskan bug di atas.
+1. Selesai 7 Nov: Shift selesai + konfirmasi + HM akhir + tutup sesi otomatis (lihat bagian 5).
 2. Arahan penugasan di tablet + ready, pakai data yang sudah ada.
 3. Material: tampil di penugasan + tab Master material, buang OB/COAL yang ditulis mati.
 4. Absen: layar hadir / belum hadir di control room + sesi dari simulator.
@@ -96,6 +93,6 @@ Catatan: HM akhir dasar tidak butuh migration (kolom `hm_logout` sudah ada). Men
 - Satu penugasan perlu bisa beberapa titik muat/buang untuk demo? Belum dijawab.
 - Setting fleet harus bisa diubah dispatcher di layar (simulator ikut diubah), atau cukup ditampilkan? Jawab Abel 7 Nov: bisa diubah, contoh kasus unit breakdown lalu dispatcher pilih pengganti yang standby.
 
-Permintaan Abel 7 Nov untuk Shift selesai: tombol langsung di layar utama tablet (bukan di Menu), HM akhir diisi manual dulu, catat durasi jam kerja dan data shift lain, semua notifikasi yang masuk ke tablet tampil sebagai toast besar. Dikerjakan satu fitur per langkah.
+Permintaan Abel 7 Nov untuk Shift selesai: tombol langsung di layar utama tablet (bukan di Menu), HM akhir diisi manual dulu, catat durasi jam kerja dan data shift lain, semua notifikasi yang masuk ke tablet tampil sebagai toast besar. Dikerjakan satu fitur per langkah. Shift selesai dan toast tablet selesai 7 Nov.
 
 Catatan repo: proyek sedang dibangun ulang di `be-fms` / `fe-fms` (`docs/10-migration-plan.md`). Perubahan skema yang dibuat di repo demo ini harus ikut dicatat untuk repo baru.

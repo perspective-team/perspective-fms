@@ -198,7 +198,7 @@ Kartu truk mirip tag magnet di papan dispatch fisik: kode unit besar, strip warn
 
 ```
 +-------------------------------------------------------------------+
-| DT-204  Agus S.   Shift Siang  10.42    GPS ok  Sinyal ok    [=]  |
+| DT-204  Agus S.   Siang  10.42  GPS ok  [ Shift selesai ]    [=]  |
 +------------------------------------------+------------------------+
 |                                          |     ( 40 )   rambu     |
 |                                          |      32 km/jam         |
@@ -213,6 +213,7 @@ Kartu truk mirip tag magnet di papan dispatch fisik: kode unit besar, strip warn
 ```
 
 - Target sentuh minimal 64 px, jarak antar tombol minimal 12 px.
+- Tombol Shift selesai (ikon `LogOut` + teks, `components/tablet/shift-end.tsx`) ada di bar atas dekat nama operator, gaya secondary. Lewat jam selesai shift milik sesi: merah (`--st-breakdown`) dengan baris kedua "Lewat n mnt" dan pita merah tipis di bar atas. Menu tidak punya tombol Keluar.
 - Tombol Problem productivity punya baris kedua `Sekarang: <status>` dengan titik + garis kiri warna status (`STATUS_DOT` di `lib/status.ts`, token `--st-*` yang sama dengan peta). Tombol tidak diisi penuh supaya tidak tertukar dengan tombol merah Lapor breakdown.
 - Tema siang (terang kontras tinggi) dan malam (gelap redup, teks `#D8D1C3` biar tidak silau).
 
@@ -227,16 +228,16 @@ Semua notifikasi yang masuk ke tablet tampil sebagai toast besar (`components/ta
 - Ditekan: modal detail di atas layar utama (tidak pindah halaman) dengan isi per jenis dan tombol aksi. Toast yang hilang tidak menutup modal yang sedang terbuka.
 - Setiap jenis punya ikon + label + warna token (garis kiri dan kotak ikon), tidak pernah warna saja:
 
-| Jenis | Ikon | Token | Tombol di modal |
-| --- | --- | --- | --- |
-| Pesan (chat dispatcher) | `MessageSquare` | `--accent` | Buka Chat |
-| Breakdown (tahap berubah) | `Wrench` | `--st-breakdown` | Buka Status breakdown (tidak ada kalau sudah selesai) |
-| Perintah diterima | `ClipboardCheck` | `--st-operating` | tidak ada |
-| Status perintah (selesai/dibatalkan) | `ClipboardList` | `--st-standby` | tidak ada |
-| Ritase tercatat | `Repeat` | `--chart-1` | tidak ada |
-| Zona (area muat, buang, speed zone) | `MapPin` | `--st-delay` | tidak ada |
-| Zona terlarang | `TriangleAlert` | `--st-breakdown` | tidak ada |
-| Pengingat shift selesai | `AlarmClock` | `--sev-serious` | Shift selesai |
+| Jenis                                | Ikon             | Token            | Tombol di modal                                       |
+| ------------------------------------ | ---------------- | ---------------- | ----------------------------------------------------- |
+| Pesan (chat dispatcher)              | `MessageSquare`  | `--accent`       | Buka Chat                                             |
+| Breakdown (tahap berubah)            | `Wrench`         | `--st-breakdown` | Buka Status breakdown (tidak ada kalau sudah selesai) |
+| Perintah diterima                    | `ClipboardCheck` | `--st-operating` | tidak ada                                             |
+| Status perintah (selesai/dibatalkan) | `ClipboardList`  | `--st-standby`   | tidak ada                                             |
+| Ritase tercatat                      | `Repeat`         | `--chart-1`      | tidak ada                                             |
+| Zona (area muat, buang, speed zone)  | `MapPin`         | `--st-delay`     | tidak ada                                             |
+| Zona terlarang                       | `TriangleAlert`  | `--st-breakdown` | tidak ada                                             |
+| Pengingat shift selesai              | `AlarmClock`     | `--sev-serious`  | Shift selesai                                         |
 
 - Bukan toast: kartu perintah baru (tetap kartu sampai Terima), broadcast (tetap banner sampai Mengerti), overspeed (bingkai merah + bunyi). Pesan chat saat lembar Chat terbuka juga tidak dibuat toast. Laporan breakdown yang baru dikirim operator sendiri tidak dibuat toast (sudah ada konfirmasi kirim).
 - Banner zona lama sudah dihapus, diganti toast Zona supaya tidak dobel.

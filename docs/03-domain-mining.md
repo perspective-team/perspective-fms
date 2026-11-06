@@ -44,6 +44,17 @@ Semua rumus yang dipakai lebih dari satu tempat wajib ditulis sekali di `package
 - Jadwal tetap di tiap shift (lihat `data/master/site.json`): serah terima 20 menit, P2H 15 menit, safety talk 10 menit, ISHOMA 60 menit bergilir 2 grup (11:30-13:30 siang, 23:30-01:30 malam). Target jam efektif 9,5 jam per shift.
 - Format UI: jam `10.42` (bahasa Indonesia pakai titik untuk jam), tanggal `5 Nov 2026`, durasi `6 mnt 30 dtk` atau `6,5 mnt` di tabel. Mode Inggris: `10:42`, `6 min 30 sec`, lihat bagian 9.
 
+### Sesi operator, HM akhir, dan timeout
+
+Semua angka menit dan jam ada di `packages/domain/src/session.ts` (jangan hardcode di tempat lain).
+
+- **Shift milik sesi**: login boleh mulai 60 menit sebelum shift berikutnya (`EARLY_LOGIN_MIN`). Kalau login jatuh di jendela itu, sesi dihitung ke shift yang crew-nya cocok dengan operator (shift sekarang atau shift berikutnya). Contoh: operator crew B login 17.50 dapat sesi shift malam, bukan siang.
+- **Tidak ada HM sensor**: HM awal cuma dari P2H, HM akhir cuma dari ketikan operator (Shift selesai) atau dari HM awal P2H operator berikutnya.
+- **HM akhir** harus lebih besar atau sama dengan HM awal sesi. Kalau HM awal belum ada (P2H belum), batas bawahnya HM terakhir unit. Batas bawah HM awal P2H = HM terbesar dari sesi lain unit itu.
+- **Selisih HM besar**: kalau (HM akhir - HM awal) lebih dari jam kerja + 1 jam (`HM_GAP_TOLERANCE_H`), operator harus konfirmasi dua kali. Cek ini cuma jalan kalau HM awal sesi ada.
+- **Timeout**: sesi yang tidak ditutup operator ditutup otomatis oleh worker kalau jam simulasi sudah lewat jam selesai shift + 2 jam (`SESSION_TIMEOUT_AFTER_SHIFT_MIN`) DAN tablet tidak aktif 30 menit jam dinding (`TABLET_IDLE_MIN`). Operator yang lembur dengan tablet menyala tidak ditutup paksa.
+- **Rentang kerja sesi** (`workSeconds`, lama per status, ritase): `login_at` sampai `logout_at` untuk Shift selesai. Untuk `replaced`, `timeout`, `logout`: dipotong di terakhir tablet aktif (jam simulasi) supaya sesi yang lupa ditutup tidak dapat jam kerja tambahan.
+
 ## 3. Model waktu unit (dasar PA, MA, UA, EU)
 
 Setiap detik, unit pasti ada di salah satu status ini (tabel `unit_state_log`):
