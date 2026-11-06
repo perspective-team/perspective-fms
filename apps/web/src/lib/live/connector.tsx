@@ -124,8 +124,13 @@ export function LiveConnector() {
             router.refresh()
             return
           }
-          const keys = { geofence: ['geofences'], route: ['routes'], rules: ['settings'] }
-          void qc.invalidateQueries({ queryKey: keys[ev.data.kind] })
+          const keys = {
+            geofence: [['geofences']],
+            route: [['routes']],
+            rules: [['settings']],
+            shifts: [['shift-schedule'], ['shifts']],
+          }
+          for (const queryKey of keys[ev.data.kind]) void qc.invalidateQueries({ queryKey })
           return
         }
         default:

@@ -86,6 +86,8 @@ export const opsEventSchema = z.discriminatedUnion('type', [
     unitId: z.string(),
     sessionId: z.number().int(),
   }),
+  /** jadwal shift disimpan/dibatalkan, worker memuat ulang dari DB lalu menulis `KEYS.shiftSchedule` */
+  z.object({ ...base, type: z.literal('shift_schedule_changed') }),
 ])
 
 export type OpsEvent = z.infer<typeof opsEventSchema>
@@ -150,6 +152,8 @@ export const simCommandSchema = z.discriminatedUnion('cmd', [
   }),
   /** sinyal unit hilang N detik, data ditahan lalu dikirim belakangan (SCN-08) */
   z.object({ cmd: z.literal('offline'), unitId: z.string(), seconds: z.number().int().min(5).max(3600) }),
+  /** jadwal shift berubah: sinyal saja, isinya dibaca dari `KEYS.shiftSchedule` */
+  z.object({ cmd: z.literal('shift_schedule') }),
 ])
 
 export type SimCommand = z.infer<typeof simCommandSchema>

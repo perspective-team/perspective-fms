@@ -39,4 +39,11 @@ export const KEYS = {
   tabletSeen: (sessionId: number) => `tablet:seen:${sessionId}`,
   /** counter versi hak akses (`INCR` tiap simpan); web memuat ulang cache hak akses kalau berubah */
   accessVersion: 'access:version',
+  /**
+   * Salinan jadwal shift aktif, JSON `ShiftScheduleWire` lengkap (tanpa versi yang dibatalkan).
+   * Ditulis web saat simpan/batal dan worker saat start; dibaca simulator (simulator tidak membaca DB).
+   */
+  shiftSchedule: 'shift:schedule',
+  /** counter versi jadwal shift (`INCR` tiap simpan/batal/seed); web memuat ulang cache jadwal kalau berubah */
+  shiftScheduleVersion: 'shift:schedule:version',
 } as const
