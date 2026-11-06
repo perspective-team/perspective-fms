@@ -7,7 +7,7 @@ import { Rail } from '@/components/shell/rail'
 import { TopBar } from '@/components/shell/topbar'
 import { LiveConnector } from '@/lib/live/connector'
 import { menuFor } from '@/lib/nav'
-import { roleAccess } from '@/server/auth/access'
+import { getRoleAccess } from '@/server/auth/access'
 import { currentUser } from '@/server/auth/session'
 import { env } from '@/server/env'
 
@@ -16,7 +16,7 @@ export const dynamic = 'force-dynamic'
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await currentUser()
   if (!user) redirect('/login')
-  const items = menuFor(roleAccess(), user.role)
+  const items = menuFor(await getRoleAccess(), user.role)
   const cfg = loadSiteConfig()
 
   return (

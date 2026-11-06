@@ -4,7 +4,7 @@ import { getIronSession, nextProxyCookies } from 'iron-session'
 import { type NextRequest, NextResponse } from 'next/server'
 import { localeFromCookieHeader, translate } from '@/lib/i18n'
 import { homeFor, menuForPath } from '@/lib/nav'
-import { roleAccess } from '@/server/auth/access'
+import { getRoleAccess } from '@/server/auth/access'
 import { type ControlSession, controlSessionOptions } from '@/server/auth/session'
 
 /** Path tanpa login control room. Tablet punya sesi sendiri (fms_tablet). */
@@ -47,7 +47,7 @@ export async function proxy(request: NextRequest) {
 
   if (pathname.startsWith('/api/')) return response
 
-  const access = roleAccess()
+  const access = await getRoleAccess()
   const home = homeFor(access, role)
   if (!home) {
     // role tanpa satu pun halaman: jangan redirect (cegah redirect berulang)
