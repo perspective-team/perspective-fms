@@ -55,8 +55,6 @@ make up-prod
 
 `make up-prod` menjalankan migration, jadi kode master baru yang wajib ada (contoh kode standby dan Idle tablet 6 Nov 2026, migration `20261108000000_delay_codes_idle.sql`) ikut masuk tanpa menghapus data. Jangan pakai `make seed-prod` untuk update biasa karena mengganti seluruh isi database.
 
-Migration database ikut jalan otomatis.
-
 ## Perintah harian
 
 | Perintah       | Fungsi                                     |

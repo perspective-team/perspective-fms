@@ -32,7 +32,7 @@ Konvensi:
 | `data/master/equipment-models.json`                                     | `equipment_model`           | seluruh objek model masuk `specs` (jsonb), `cls` ke kolom `class`                            |
 | `data/master/units.json`                                                | `unit`, `unit_roster`       | `operators: {A, B}` jadi baris roster                                                        |
 | `data/master/operators.json`                                            | `operator`                  | `operators[]` + `staff[]`, PIN demo `1234` di-hash                                           |
-| `data/master/delay-codes.json`                                          | `delay_code`                |                                                                                              |
+| `data/master/delay-codes.json`                                          | `delay_code`                | kode baru yang dipakai server juga ditambah lewat migration data (`INSERT ... ON CONFLICT DO NOTHING`, nama sama persis dengan JSON); ganti nama kode lama tidak sampai ke server lewat cara ini |
 | `data/master/breakdown-categories.json`                                 | `breakdown_category`        | `mttr_min [a,b]` jadi `int4range(a,b,'[]')`                                                  |
 | `data/site/road-nodes.geojson`                                          | `road_node`                 | properti selain id/kind/name/elev masuk `props`                                              |
 | `data/site/road-network.geojson`                                        | `road_segment`              | `road` ke `road_code`                                                                        |
