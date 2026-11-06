@@ -1,0 +1,151 @@
+/** SQL sesi operator tablet (dipakai web & worker): ringkasan, daftar sesi terbuka, penutupan, HM akhir susulan. */
+import type { SessionEndReason, SessionSummary, SessionUnitKind, ShiftCode, UnitStatus } from '@fms/shared'
+import type { Db } from '../client'
+
+export type OpenSessionRow = {
+  id: number
+  unitId: string
+  operatorId: string
+  shiftDate: string
+  shiftCode: ShiftCode
+  loginAt: Date
+  hmLogin: number | null
+}
+
+/**
+ * Jenis unit untuk ringkasan: `role = 'loader'` jadi loader, tanpa role dan class `dump_truck` jadi hauler,
+ * sisanya (dozer, grader, water/fuel truck, kendaraan ringan, unit tidak dikenal) support.
+ */
+export async function unitKind(sql: Db, unitId: string): Promise<SessionUnitKind> {
+  const [row] = await sql<{ kind: SessionUnitKind }[]>`
+    SELECT CASE
+             WHEN role = 'loader' THEN 'loader'
+             WHEN role IS NULL AND class = 'dump_truck' THEN 'hauler'
+             ELSE 'support'
+           END AS kind
+    FROM unit WHERE id = ${unitId}`
+  return row?.kind ?? 'support'
+}
+
+export type SessionSummaryParams = {
+  unitId: string
+  from: Date
+  to: Date
+  hmStart: number | null
+  hmEnd: number | null
+}
+
+/**
+ * Ringkasan sesi untuk rentang `[from, to]`: detik per status (dipotong rentang, interval terbuka dihitung
+ * sampai `to`), jumlah cycle valid dan produksi per material (cycle dengan `load_end_at` di `[from, to)`).
+ * Hauler dihitung dari `cycle.unit_id`, loader dari `cycle.loader_unit_id`, support tidak punya ritase (null).
+ */
+export async function sessionSummary(sql: Db, p: SessionSummaryParams): Promise<SessionSummary> {
+  const kind = await unitKind(sql, p.unitId)
+
+  const statusRows = await sql<{ status: UnitStatus; secs: number }[]>`
+    SELECT status,
+           round(sum(extract(epoch FROM (least(coalesce(ended_at, ${p.to}::timestamptz), ${p.to}::timestamptz)
+                                         - greatest(started_at, ${p.from}::timestamptz)))))::int AS secs
+    FROM unit_state_log
+    WHERE unit_id = ${p.unitId}
+      AND started_at < ${p.to}::timestamptz
+      AND coalesce(ended_at, ${p.to}::timestamptz) > ${p.from}::timestamptz
+    GROUP BY status`
+  const statusSeconds: SessionSummary['statusSeconds'] = {}
+  for (const r of statusRows) statusSeconds[r.status] = r.secs
+
+  let cycles: number | null = null
+  let production: SessionSummary['production'] = null
+  if (kind !== 'support') {
+    const owner = kind === 'hauler' ? sql`c.unit_id = ${p.unitId}` : sql`c.loader_unit_id = ${p.unitId}`
+    const rows = await sql<{ material: string; qty: number; unit: string; n: number }[]>`
+      SELECT c.material_code AS material, sum(c.payload) AS qty, m.unit, count(*) AS n
+      FROM cycle c
+      JOIN material m ON m.code = c.material_code
+      WHERE ${owner}
+        AND c.status = 'valid'
+        AND c.load_end_at >= ${p.from}::timestamptz
+        AND c.load_end_at < ${p.to}::timestamptz
+      GROUP BY c.material_code, m.unit
+      ORDER BY c.material_code`
+    cycles = rows.reduce((a, r) => a + r.n, 0)
+    production = rows.map((r) => ({ material: r.material, qty: r.qty, unit: r.unit }))
+  }
+
+  return {
+    workSeconds: Math.max(0, Math.round((p.to.getTime() - p.from.getTime()) / 1000)),
+    statusSeconds,
+    cycles,
+    production,
+    unitKind: kind,
+    hmStart: p.hmStart,
+    hmEnd: p.hmEnd,
+  }
+}
+
+/** Sesi yang belum ditutup (`logout_at IS NULL`). Filter `unitId` dan `operatorId` digabung dengan OR. */
+export async function openSessions(
+  sql: Db,
+  filter: { unitId?: string; operatorId?: string } = {},
+): Promise<OpenSessionRow[]> {
+  const conds = []
+  if (filter.unitId !== undefined) conds.push(sql`unit_id = ${filter.unitId}`)
+  if (filter.operatorId !== undefined) conds.push(sql`operator_id = ${filter.operatorId}`)
+  const [first, ...rest] = conds
+  const where = first ? sql`AND (${rest.reduce((acc, c) => sql`${acc} OR ${c}`, first)})` : sql``
+  return sql<OpenSessionRow[]>`
+    SELECT id, unit_id, operator_id, shift_date, shift_code, login_at, hm_login
+    FROM operator_session
+    WHERE logout_at IS NULL ${where}
+    ORDER BY login_at, id`
+}
+
+/**
+ * Tutup satu sesi. Hanya menyentuh baris yang masih terbuka, jadi dua penutupan yang berebut tidak saling timpa.
+ * True kalau baris ini yang berhasil menutup.
+ */
+export async function closeSessionRow(
+  sql: Db,
+  p: {
+    id: number
+    at: Date
+    reason: SessionEndReason
+    hm: number | null
+    hmSource: 'operator' | null
+    summary: SessionSummary
+  },
+): Promise<boolean> {
+  const rows = await sql<{ id: number }[]>`
+    UPDATE operator_session
+    SET logout_at = ${p.at}, end_reason = ${p.reason}, hm_logout = ${p.hm}, hm_logout_source = ${p.hmSource},
+        summary = ${sql.json(p.summary as never)}
+    WHERE id = ${p.id} AND logout_at IS NULL
+    RETURNING id`
+  return rows.length > 0
+}
+
+/**
+ * Operator berikutnya mengisi HM awal: kalau sesi terakhir unit itu (selain `currentSessionId`) ditutup oleh
+ * `replaced` atau `timeout` dan HM akhirnya masih kosong, HM tersebut dipakai sebagai HM akhirnya.
+ * Mengembalikan id sesi yang diisi, atau null kalau tidak ada yang perlu diisi.
+ */
+export async function fillMissingHmEnd(
+  sql: Db,
+  p: { unitId: string; currentSessionId: number; hm: number },
+): Promise<number | null> {
+  const [row] = await sql<{ id: number }[]>`
+    WITH last AS (
+      SELECT id FROM operator_session
+      WHERE unit_id = ${p.unitId} AND id <> ${p.currentSessionId} AND logout_at IS NOT NULL
+      ORDER BY login_at DESC, id DESC
+      LIMIT 1
+    )
+    UPDATE operator_session s
+    SET hm_logout = ${p.hm}, hm_logout_source = 'next_operator',
+        summary = jsonb_set(coalesce(s.summary, '{}'::jsonb), '{hmEnd}', to_jsonb(${p.hm}::numeric))
+    FROM last
+    WHERE s.id = last.id AND s.hm_logout IS NULL AND s.end_reason IN ('replaced', 'timeout')
+    RETURNING s.id`
+  return row?.id ?? null
+}
