@@ -1,0 +1,46 @@
+/** Teks perubahan dan masalah hak akses. Dipakai pesan server (API) dan layar Hak akses. */
+import { fmtList } from '@fms/domain'
+import { ACCESS_CATALOG, type AccessIssue, type AccessKey, type Role, type RoleChange } from '@fms/shared'
+import { tr } from '@/lib/i18n'
+import { ROLE_LABEL } from '@/lib/nav'
+
+const LABELS = new Map(ACCESS_CATALOG.map((c) => [c.key, c.label]))
+
+export function keyLabel(key: AccessKey): string {
+  return tr(LABELS.get(key) ?? key)
+}
+
+export function roleLabel(role: Role): string {
+  return ROLE_LABEL[role] ?? role
+}
+
+/** `Safety: tambah BBM, hapus Kamera; halaman awal jadi Safety` */
+export function changeText(c: RoleChange & { homeAuto?: boolean }): string {
+  const parts: string[] = []
+  if (c.added.length > 0) parts.push(tr('tambah {0}', fmtList(c.added.map(keyLabel))))
+  if (c.removed.length > 0) parts.push(tr('hapus {0}', fmtList(c.removed.map(keyLabel))))
+  let body = parts.join(', ')
+  if (c.homeFrom !== c.homeTo) {
+    const home = c.homeAuto
+      ? tr('halaman awal pindah otomatis ke {0}', keyLabel(c.homeTo))
+      : tr('halaman awal jadi {0}', keyLabel(c.homeTo))
+    body = body ? `${body}; ${home}` : home
+  }
+  return `${roleLabel(c.roleId)}: ${body}`
+}
+
+export function issueText(i: AccessIssue): string {
+  const role = roleLabel(i.roleId)
+  switch (i.code) {
+    case 'no_menu':
+      return tr('{0}: pilih minimal satu menu.', role)
+    case 'home_not_checked':
+      return tr('{0}: halaman awal harus menu yang dicentang.', role)
+    case 'locked_key':
+      return tr('{0}: menu {1} khusus developer.', role, i.key ? keyLabel(i.key) : '')
+    case 'full_access_role':
+      return tr('{0} selalu punya semua akses dan tidak bisa diubah.', role)
+    case 'duplicate_role':
+      return tr('{0} dikirim dua kali. Muat ulang lalu coba lagi.', role)
+  }
+}

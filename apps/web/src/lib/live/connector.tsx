@@ -115,6 +115,11 @@ export function LiveConnector() {
           window.dispatchEvent(new CustomEvent('fms:dispatch', { detail: ev }))
           return
         case 'site_changed': {
+          if (ev.data.kind === 'access') {
+            void qc.invalidateQueries({ queryKey: ['access'] })
+            void qc.invalidateQueries({ queryKey: ['access-history'] })
+            return
+          }
           const keys = { geofence: ['geofences'], route: ['routes'], rules: ['settings'] }
           void qc.invalidateQueries({ queryKey: keys[ev.data.kind] })
           return

@@ -76,6 +76,20 @@ export const EN: Record<string, string> = {
   'Menu yang boleh dibuka tiap role': 'Menus each role may open',
   'Akun ini belum punya menu. Hubungi developer untuk menambah akses.':
     'This account has no menus yet. Ask a developer to grant access.',
+
+  // perubahan dan pesan hak akses (lib/access-text.ts, modul access)
+  'tambah {0}': 'add {0}',
+  'hapus {0}': 'remove {0}',
+  'halaman awal jadi {0}': 'home page becomes {0}',
+  'halaman awal pindah otomatis ke {0}': 'home page moves automatically to {0}',
+  '{0}: pilih minimal satu menu.': '{0}: select at least one menu.',
+  '{0}: halaman awal harus menu yang dicentang.': '{0}: the home page must be a checked menu.',
+  '{0}: menu {1} khusus developer.': '{0}: the {1} menu is for developers only.',
+  '{0} selalu punya semua akses dan tidak bisa diubah.': '{0} always has full access and cannot be changed.',
+  '{0} dikirim dua kali. Muat ulang lalu coba lagi.': '{0} was sent twice. Reload and try again.',
+  'Hak akses baru saja diubah {0}. Muat ulang untuk melihat versi terbaru.':
+    'Access rights were just changed by {0}. Reload to see the latest version.',
+  'pengguna lain': 'another user',
   'Shift ini': 'This shift',
   'Hari ini': 'Today',
 
