@@ -227,16 +227,16 @@ Semua notifikasi yang masuk ke tablet tampil sebagai toast besar (`components/ta
 - Ditekan: modal detail di atas layar utama (tidak pindah halaman) dengan isi per jenis dan tombol aksi. Toast yang hilang tidak menutup modal yang sedang terbuka.
 - Setiap jenis punya ikon + label + warna token (garis kiri dan kotak ikon), tidak pernah warna saja:
 
-| Jenis | Ikon | Token | Tombol di modal |
-| --- | --- | --- | --- |
-| Pesan (chat dispatcher) | `MessageSquare` | `--accent` | Buka Chat |
-| Breakdown (tahap berubah) | `Wrench` | `--st-breakdown` | Buka Status breakdown (tidak ada kalau sudah selesai) |
-| Perintah diterima | `ClipboardCheck` | `--st-operating` | tidak ada |
-| Status perintah (selesai/dibatalkan) | `ClipboardList` | `--st-standby` | tidak ada |
-| Ritase tercatat | `Repeat` | `--chart-1` | tidak ada |
-| Zona (area muat, buang, speed zone) | `MapPin` | `--st-delay` | tidak ada |
-| Zona terlarang | `TriangleAlert` | `--st-breakdown` | tidak ada |
-| Pengingat shift selesai | `AlarmClock` | `--sev-serious` | Shift selesai |
+| Jenis                                | Ikon             | Token            | Tombol di modal                                       |
+| ------------------------------------ | ---------------- | ---------------- | ----------------------------------------------------- |
+| Pesan (chat dispatcher)              | `MessageSquare`  | `--accent`       | Buka Chat                                             |
+| Breakdown (tahap berubah)            | `Wrench`         | `--st-breakdown` | Buka Status breakdown (tidak ada kalau sudah selesai) |
+| Perintah diterima                    | `ClipboardCheck` | `--st-operating` | tidak ada                                             |
+| Status perintah (selesai/dibatalkan) | `ClipboardList`  | `--st-standby`   | tidak ada                                             |
+| Ritase tercatat                      | `Repeat`         | `--chart-1`      | tidak ada                                             |
+| Zona (area muat, buang, speed zone)  | `MapPin`         | `--st-delay`     | tidak ada                                             |
+| Zona terlarang                       | `TriangleAlert`  | `--st-breakdown` | tidak ada                                             |
+| Pengingat shift selesai              | `AlarmClock`     | `--sev-serious`  | Shift selesai                                         |
 
 - Bukan toast: kartu perintah baru (tetap kartu sampai Terima), broadcast (tetap banner sampai Mengerti), overspeed (bingkai merah + bunyi). Pesan chat saat lembar Chat terbuka juga tidak dibuat toast. Laporan breakdown yang baru dikirim operator sendiri tidak dibuat toast (sudah ada konfirmasi kirim).
 - Banner zona lama sudah dihapus, diganti toast Zona supaya tidak dobel.
