@@ -1,3 +1,5 @@
+import { P2H_SECTIONS } from '../p2h'
+
 /**
  * Kamus Inggris. Kunci = teks Indonesia persis seperti di kode, `{0}` diisi argumen `tr()`.
  * Istilah lapangan & alasan pilihan kata: docs/06-design-system.md bagian 9.
@@ -1284,6 +1286,8 @@ const num = (s: string) => s.replace(/\./g, '').replace(',', '.')
 
 type PatternTo = string | ((...m: string[]) => string)
 
+const P2H_LABELS: string[] = P2H_SECTIONS.flatMap((s) => s.items.map((i) => i.label))
+
 /** Pola teks buatan worker/seed/lokasi yang berisi angka atau kode. Harus cocok seluruh teks. */
 export const EN_PATTERNS: [RegExp, PatternTo][] = [
   [/^(.+) idle lebih dari (\d+) menit$/, '$1 idle for more than $2 minutes'],
@@ -1318,6 +1322,18 @@ export const EN_PATTERNS: [RegExp, PatternTo][] = [
     (_, who, note) => `Assigned to ${(who as string).replace('Mekanik', 'Mechanic')}${note ?? ''}`,
   ],
   [/^Mekanik (.+) ditugaskan$/, 'Mechanic $1 assigned'],
+  // keterangan breakdown dari P2H tidak lolos: poin diterjemahkan, alasan ketikan operator tetap
+  [
+    /^P2H tidak lolos \((\d+) poin\): (.+)$/,
+    (_, n, body) =>
+      `P2H failed (${n} ${n === '1' ? 'item' : 'items'}): ${(body as string)
+        .split('; ')
+        .map((part) => {
+          const item = P2H_LABELS.find((l) => part.startsWith(`${l} (`))
+          return item ? EN[item] + part.slice(item.length) : part
+        })
+        .join('; ')}`,
+  ],
   // label lokasi dari describeLocation
   [
     /^(\S+) KM ([\d.,]+)(?: \(dekat (.+)\))?$/,

@@ -62,6 +62,16 @@ describe('kamus', () => {
     expect(translateData('Selisih BBM DT-106: 18,8%')).toBe('Fuel difference DT-106: 18.8%')
     expect(translateData('Ban pecah / bocor')).toBe(EN_DATA['Ban pecah / bocor'])
     expect(translateData('Pit Utara')).toBe('Pit Utara')
+    expect(
+      translateData('P2H tidak lolos (1 poin): Tidak ada kebocoran angin saat mesin hidup (rusak)'),
+    ).toBe('P2H failed (1 item): No air leaks with the engine running (rusak)')
+    expect(
+      translateData(
+        'P2H tidak lolos (2 poin): Drain compressor tank (tangki udara) (macet); Fungsi AC (tidak dingin)',
+      ),
+    ).toBe(
+      `P2H failed (2 items): ${EN['Drain compressor tank (tangki udara)']} (macet); ${EN['Fungsi AC']} (tidak dingin)`,
+    )
     expect(translateData('tolong cek ban')).toBe('tolong cek ban')
   })
 
