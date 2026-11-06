@@ -79,6 +79,7 @@ export const EN: Record<string, string> = {
   'Area terlarang': 'Restricted area',
   'Sinyal hilang': 'Signal lost',
   'Saran dispatch': 'Dispatch suggestion',
+  'HM akhir belum diisi': 'End hour meter missing',
   Baru: 'New',
   Diterima: 'Acknowledged',
   Ditangani: 'In progress',

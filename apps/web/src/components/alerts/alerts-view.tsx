@@ -27,6 +27,7 @@ export const ALERT_TYPE_LABEL: Record<AlertType, string> = localized(
       idle: 'Idle',
       offline: 'Sinyal hilang',
       dispatch_suggestion: 'Saran dispatch',
+      hm_missing: 'HM akhir belum diisi',
       system: 'Sistem',
     }),
   ),

@@ -44,6 +44,7 @@ export const ALERT_TYPES = [
   'idle',
   'offline',
   'dispatch_suggestion',
+  'hm_missing',
   'system',
 ] as const
 export type AlertType = (typeof ALERT_TYPES)[number]

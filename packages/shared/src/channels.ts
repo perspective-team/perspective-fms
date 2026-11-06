@@ -31,4 +31,6 @@ export const KEYS = {
   simState: 'sim:state',
   /** posisi terakhir per unit yang diproses worker (dedupe & restart) */
   workerState: 'worker:state',
+  /** epoch ms jam dinding terakhir tablet sesi ini aktif (TTL 86400 detik), dipakai worker menutup sesi timeout */
+  tabletSeen: (sessionId: number) => `tablet:seen:${sessionId}`,
 } as const
