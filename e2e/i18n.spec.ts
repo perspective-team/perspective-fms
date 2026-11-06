@@ -1,12 +1,8 @@
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import { expect, type Page, test } from '@playwright/test'
+import { BASE_URL, INDONESIAN, PASSWORD } from './helpers'
 import { waitTabletMain } from './tablet-helpers'
 
 // Dua bahasa (docs/06-design-system.md bagian 9): default Indonesia, tombol tersimpan, semua layar & server ikut.
-const { password_demo: PASSWORD } = JSON.parse(
-  readFileSync(resolve(import.meta.dirname, '../data/master/users.json'), 'utf8'),
-) as { password_demo: string }
 
 const PAGES = [
   '/live',
@@ -26,12 +22,8 @@ const PAGES = [
   '/settings',
 ]
 
-// Kata Indonesia yang tidak mungkin muncul di mode Inggris, kecuali nama tempat (Pit Utara dkk).
-const INDONESIAN =
-  /\b(yang|dan|dari|untuk|Belum|Tidak|Simpan|Pilih|Kirim|Hapus|Semua|Gagal|Memuat|Tutup|Cari|Selesai|Terima|Laporan|Ringkasan|Pengaturan|Peta|Batubara|Ritase|Lokasi|Waktu|jam|mnt|dtk|hari|Buang|Antri|Bahasa)\b/
-
 async function loginEnglish(page: Page) {
-  await page.context().addCookies([{ name: 'fms_lang', value: 'en', url: 'http://localhost:3200' }])
+  await page.context().addCookies([{ name: 'fms_lang', value: 'en', url: BASE_URL }])
   await page.goto('/login')
   await page.getByLabel('Username').fill('admin')
   await page.getByLabel('Password').fill(PASSWORD)
@@ -52,7 +44,7 @@ test('default Indonesia, tombol EN tersimpan setelah muat ulang', async ({ page 
 })
 
 test('pesan error server ikut bahasa', async ({ page }) => {
-  await page.context().addCookies([{ name: 'fms_lang', value: 'en', url: 'http://localhost:3200' }])
+  await page.context().addCookies([{ name: 'fms_lang', value: 'en', url: BASE_URL }])
   await page.goto('/login')
   await page.getByLabel('Username').fill('dispatcher')
   await page.getByLabel('Password').fill('salah-banget')
@@ -96,7 +88,7 @@ test('Excel laporan berbahasa Inggris', async ({ page }) => {
 
 test('tablet berbahasa Inggris dari pairing sampai layar utama dan End shift', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
-  await page.context().addCookies([{ name: 'fms_lang', value: 'en', url: 'http://localhost:3200' }])
+  await page.context().addCookies([{ name: 'fms_lang', value: 'en', url: BASE_URL }])
   const noIndonesian = async () => {
     // biome-ignore lint/performance/useDomNodeTextContent: butuh teks yang benar-benar tampil, per baris
     const text = await page.locator('body').innerText()

@@ -96,7 +96,7 @@ export const EN: Record<string, string> = {
   'Atur menu yang boleh dibuka tiap role. Perubahan langsung berlaku untuk semua pengguna yang sedang masuk.':
     'Choose which menus each role may open. Changes apply right away to everyone who is signed in.',
   Menu: 'Menu',
-  '{0} pengguna': '{0} users',
+  '{0} pengguna': 'Users: {0}',
   'Halaman awal': 'Home page',
   'Halaman awal {0}': 'Home page {0}',
   '{0} untuk {1}': '{0} for {1}',
