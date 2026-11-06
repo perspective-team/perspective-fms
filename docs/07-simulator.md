@@ -105,6 +105,7 @@ Level tangki internal mulai acak 40 sampai 95%. Catatan isi ulang = (kapasitas x
 - Perintah `follow_route` (rute dari editor A5): unit jalan lewat jaringan jalan ke awal rute, menjalani edge rute, lalu standby di tujuan (dump truck S06) sampai dispatcher kirim Lanjut kerja. Tanpa `edges`, perilakunya sama dengan `resume`.
 - **Unit yang sedang dipegang tablet asli** (ada `operator_session` aktif dari tablet sungguhan): aksi status/breakdown datang dari tablet lewat web, simulator cuma mengikuti (misal berhenti saat breakdown). Perintah dispatch untuk unit ini menunggu tombol "Terima" di tablet.
 - **Unit tanpa tablet asli**: simulator bertindak sebagai operator, otomatis "Terima" perintah setelah 4 sampai 10 detik (kirim aksi tiruan lewat `evt:ops` dengan `actor: 'sim_operator'`; di DB tetap dicatat `source = 'tablet'` karena di dunia nyata aksinya datang dari tablet).
+- **Unit ditahan (`held`)**: setelah operator tablet menyelesaikan shift atau sesinya habis, perintah `tablet` `{ attached: false, hold: true }` memarkir unit di standby S07 (tetap breakdown kalau sedang breakdown). Simulator tidak mencatat `status_set` untuk ini (web/worker yang mencatat). Unit held dilewati serah terima shift, ISHOMA, cuaca, kejadian acak, dan auto-terima perintah, tidak diambil operator roster, sampai tablet login lagi (`attached: true`) atau `reset`. Flag `held` ikut snapshot.
 
 ## 10. Skenario demo (`data/master/demo-scenarios.json`)
 
