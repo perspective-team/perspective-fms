@@ -5,16 +5,20 @@ import {
   fillMissingHmEnd,
   type OpenSessionRow,
   openSessions,
+  sessionSummary,
   unitKind,
 } from '@fms/db'
 import {
   type Crew,
+  checkHmEnd,
   crewOfShift,
   fmtHmInput,
+  fmtNumber,
   inEarlyLoginWindow,
   sessionShiftFor,
   shiftAt,
   shiftByDate,
+  workWindowEnd,
 } from '@fms/domain'
 import { KEYS, type SessionEndReason, type SessionSummary, type UnitLive, type UnitStatus } from '@fms/shared'
 import { masterFiles } from '@fms/shared/master'
@@ -33,7 +37,6 @@ import * as chat from '../chat/chat.service'
 import { siteNow } from '../units/units.controller'
 import {
   activeOrderRoute,
-  closeSession,
   delayCodesForTablet,
   openSession,
   operatorForLogin,
@@ -81,15 +84,19 @@ export async function lastSeen(sessionId: number): Promise<{ wallMs: number; sim
   }
 }
 
+function loginRequired(): AppError {
+  return new AppError(
+    401,
+    'TABLET_LOGIN_REQUIRED',
+    tr('Operator belum masuk di tablet ini. Pilih nama dan masukkan PIN.'),
+  )
+}
+
 /** Sesi tablet yang valid (cookie + baris operator_session masih terbuka). */
 export async function requireTablet(): Promise<TabletSession> {
   const s = await tabletSession()
   if (!s.unitId || !s.operatorId || !s.sessionId || !(await sessionActive(s.sessionId))) {
-    throw new AppError(
-      401,
-      'TABLET_LOGIN_REQUIRED',
-      tr('Operator belum masuk di tablet ini. Pilih nama dan masukkan PIN.'),
-    )
+    throw loginRequired()
   }
   await touchTablet(s.sessionId)
   return { unitId: s.unitId, operatorId: s.operatorId, sessionId: s.sessionId }
@@ -176,24 +183,98 @@ export async function login(unitId: string, operatorId: string, pin: string) {
   return { unitId, operator: { id: op.id, name: op.name }, sessionId }
 }
 
+/** Logout teknis (bukan Shift selesai): sesi ditutup 'logout' tanpa HM akhir, unit ditahan seperti Shift selesai. */
 export async function logout() {
   const s = await tabletSession()
   if (s.sessionId && s.unitId) {
-    const at = await siteNow()
-    const u = await live(s.unitId)
-    await closeSession(s.sessionId, at, u?.hm ?? null)
-    await publishOps({
-      type: 'operator_session',
-      ts: at.toISOString(),
-      actor: s.operatorId ?? 'tablet',
-      unitId: s.unitId,
-      operatorId: null,
-      sessionId: null,
-    })
-    await sendSim({ cmd: 'tablet', unitId: s.unitId, attached: false })
+    const row = (await openSessions(db(), { unitId: s.unitId })).find((r) => r.id === s.sessionId)
+    if (row) {
+      const at = await siteNow()
+      const r = await closeWithSummary({ session: row, at, reason: 'logout', hm: null, hmSource: null })
+      if (r.closed) await holdUnit({ unitId: row.unitId, actor: s.operatorId ?? 'tablet', at })
+    }
   }
   s.destroy()
   return { loggedOut: true }
+}
+
+/** Sesi tablet ini yang masih terbuka di DB. Sudah tertutup (mis. ditutup login lain): 401 seperti `requireTablet`. */
+async function openSessionOf(t: TabletSession): Promise<OpenSessionRow> {
+  const row = (await openSessions(db(), { unitId: t.unitId })).find((r) => r.id === t.sessionId)
+  if (!row) throw loginRequired()
+  return row
+}
+
+/** Ringkasan sesi sampai sekarang untuk modal Shift selesai (sesi belum ditutup). */
+export async function shiftSummary(t: TabletSession) {
+  const row = await openSessionOf(t)
+  const now = await siteNow()
+  const [summary, { prevHm }] = await Promise.all([
+    sessionSummary(db(), {
+      unitId: row.unitId,
+      from: row.loginAt,
+      to: now,
+      hmStart: row.hmLogin,
+      hmEnd: null,
+    }),
+    p2hInfo(t.sessionId, t.unitId),
+  ])
+  return {
+    summary,
+    loginAt: row.loginAt.toISOString(),
+    endsAt: shiftByDate(row.shiftDate, row.shiftCode).end.toISOString(),
+    hmStart: row.hmLogin,
+    prevHm,
+  }
+}
+
+/**
+ * Shift selesai: validasi HM akhir (sesi tetap terbuka kalau ditolak), tutup sesi dengan ringkasan, tahan unit
+ * (Standby S07 kecuali breakdown), lalu hancurkan cookie. Sesi yang sudah tertutup (ketuk dua kali): 401.
+ */
+export async function shiftEnd(t: TabletSession, hm: number, confirmLargeGap: boolean) {
+  const row = await openSessionOf(t)
+  const at = await siteNow()
+  // jam kerja sama dengan ringkasan: login sampai jam tutup (shift_end memakai jam tutup apa adanya)
+  const end = workWindowEnd({ reason: 'shift_end', logoutAt: at, lastSeenAt: null })
+  const workSeconds = Math.max(0, Math.round((end.getTime() - row.loginAt.getTime()) / 1000))
+  // batas bawah: HM awal sesi ini, kalau belum ada HM terakhir unit dari sesi lain. Cek selisih besar butuh HM awal
+  const prevHm = row.hmLogin === null ? (await p2hInfo(t.sessionId, t.unitId)).prevHm : null
+  const check = checkHmEnd({ hmEnd: hm, hmStart: row.hmLogin ?? prevHm, workSeconds })
+  if (!check.ok) {
+    throw new AppError(
+      400,
+      'HM_BELOW_START',
+      tr(
+        'HM akhir {0} lebih kecil dari HM awal ({1}). Cek lagi angka di HM meter.',
+        fmtHmInput(hm),
+        fmtHmInput(check.min),
+      ),
+    )
+  }
+  if (row.hmLogin !== null && check.largeGap && !confirmLargeGap) {
+    throw new AppError(
+      400,
+      'HM_LARGE_GAP',
+      tr(
+        'Selisih HM {0} jam, padahal kerja {1} jam. Cek lagi HM meter, lalu konfirmasi.',
+        fmtNumber(check.gapHours, 1),
+        fmtNumber(workSeconds / 3600, 1),
+      ),
+    )
+  }
+  const { closed, summary } = await closeWithSummary({
+    session: row,
+    at,
+    reason: 'shift_end',
+    hm,
+    hmSource: 'operator',
+  })
+  // ditutup pihak lain di antara cek dan tutup: sama seperti sesi yang sudah tertutup
+  if (!closed) throw loginRequired()
+  await holdUnit({ unitId: row.unitId, actor: t.operatorId, at })
+  ;(await tabletSession()).destroy()
+  return { summary }
 }
 
 export async function p2h(

@@ -766,6 +766,10 @@ export const EN: Record<string, string> = {
   'Baca angka di HM meter unit.': 'Read the number on the unit HM gauge.',
   'HM awal {0} lebih kecil dari HM terakhir unit ini ({1}). Cek lagi angka di HM meter.':
     'Start HM {0} is lower than the last HM of this unit ({1}). Check the HM gauge again.',
+  'HM akhir {0} lebih kecil dari HM awal ({1}). Cek lagi angka di HM meter.':
+    'End HM {0} is lower than the start HM ({1}). Check the HM gauge again.',
+  'Selisih HM {0} jam, padahal kerja {1} jam. Cek lagi HM meter, lalu konfirmasi.':
+    'HM difference is {0} h, but the shift ran {1} h. Check the HM gauge again, then confirm.',
   'Pemeriksaan di luar kabin': 'Outside cabin check',
   'Keliling unit, mesin mati': 'Walk around, engine off',
   'Pemeriksaan di dalam kabin': 'Inside cabin check',

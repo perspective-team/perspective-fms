@@ -20,6 +20,13 @@ export const p2hSchema = z.object({
   note: z.string().trim().max(300).optional(),
 })
 
+export const shiftEndSchema = z.object({
+  /** horse meter akhir (jam) yang dibaca operator dari HM meter unit */
+  hm: z.number({ error: 'Isi horse meter akhir dulu' }).nonnegative().max(999_999.9),
+  /** operator sudah melihat peringatan selisih HM besar dan tetap mau menutup sesi */
+  confirmLargeGap: z.boolean().default(false),
+})
+
 export const statusSchema = z.object({
   status: z
     .enum(UNIT_STATUSES)

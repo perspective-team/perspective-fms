@@ -60,10 +60,6 @@ export async function sessionInfo(id: number) {
   return r ?? null
 }
 
-export async function closeSession(id: number, at: Date, hm: number | null) {
-  await db()`UPDATE operator_session SET logout_at = ${at}, hm_logout = ${hm} WHERE id = ${id} AND logout_at IS NULL`
-}
-
 export async function sessionActive(id: number): Promise<boolean> {
   const [r] = await db()<
     { id: number }[]

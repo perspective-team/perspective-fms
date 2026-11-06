@@ -189,6 +189,12 @@ Tablet    GET  /api/tablet/units | GET /api/tablet/roster | POST /api/tablet/log
            (breakdown terbuka dipakai ulang: keterangan ditambah + status_set breakdown + cmd:sim breakdown; respon `{ ok, failed, breakdownId }`), tanpa X = status operating;
            hm = HM awal ketikan operator, ditolak kalau di bawah HM terakhir unit (terbesar dari hm_login/hm_logout sesi
            sebelumnya), disimpan ke `operator_session.hm_login` + `p2h.hm`; state memuat `p2h: { done, lastHm }`)
+          GET  /api/tablet/shift-summary -> `{ summary, loginAt, endsAt, hmStart, prevHm }` (ringkasan sesi sampai sekarang, sesi tidak ditutup)
+          POST /api/tablet/shift-end body `{ hm, confirmLargeGap? }` -> `{ summary }` (Shift selesai: tutup sesi `end_reason shift_end`,
+           `hm_logout_source operator`, unit Standby S07 kecuali breakdown + `operator_session` null `hold` + `cmd:sim` tahan unit, cookie dihapus;
+           400 `HM_BELOW_START` kalau hm di bawah HM awal sesi (kalau kosong: HM terakhir unit), 400 `HM_LARGE_GAP` kalau selisih HM jauh di atas
+           jam kerja dan belum `confirmLargeGap`; sesi sudah tertutup = 401 `TABLET_LOGIN_REQUIRED`)
+          (POST /api/tablet/logout = logout teknis: sesi ditutup `end_reason logout` tanpa HM akhir, unit ditahan seperti Shift selesai)
 Demo      GET  /api/demo/scenarios | POST /api/demo/scenarios/:id/run | POST /api/demo/(speed|weather|reset)
 ```
 
