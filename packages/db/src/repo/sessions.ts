@@ -1,4 +1,5 @@
 /** SQL sesi operator tablet (dipakai web & worker): ringkasan, daftar sesi terbuka, penutupan, HM akhir susulan. */
+import { workWindowEnd } from '@fms/domain'
 import type { SessionEndReason, SessionSummary, SessionUnitKind, ShiftCode, UnitStatus } from '@fms/shared'
 import type { Db } from '../client'
 
@@ -123,6 +124,42 @@ export async function closeSessionRow(
     WHERE id = ${p.id} AND logout_at IS NULL
     RETURNING id`
   return rows.length > 0
+}
+
+/**
+ * Tutup satu sesi lengkap dengan ringkasannya: jendela kerja dari `workWindowEnd` (sebab selain `shift_end`
+ * dipotong di tablet terakhir aktif), ringkasan dari login sampai akhir jendela, lalu `closeSessionRow`.
+ * Dipakai web (shift selesai, login pengganti) dan worker (timeout). `closed` false kalau sesi sudah tertutup
+ * lebih dulu oleh yang lain; `summary` tetap dikembalikan.
+ */
+export async function closeSessionWithSummary(
+  sql: Db,
+  p: {
+    session: OpenSessionRow
+    at: Date
+    reason: SessionEndReason
+    hm: number | null
+    hmSource: 'operator' | null
+    lastSeenAt: Date | null
+  },
+): Promise<{ closed: boolean; summary: SessionSummary }> {
+  const to = workWindowEnd({ reason: p.reason, logoutAt: p.at, lastSeenAt: p.lastSeenAt })
+  const summary = await sessionSummary(sql, {
+    unitId: p.session.unitId,
+    from: p.session.loginAt,
+    to,
+    hmStart: p.session.hmLogin,
+    hmEnd: p.hm,
+  })
+  const closed = await closeSessionRow(sql, {
+    id: p.session.id,
+    at: p.at,
+    reason: p.reason,
+    hm: p.hm,
+    hmSource: p.hmSource,
+    summary,
+  })
+  return { closed, summary }
 }
 
 /**

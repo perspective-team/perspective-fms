@@ -1,4 +1,6 @@
 import 'server-only'
+import type { Db } from '@fms/db'
+import type { ShiftCode } from '@fms/shared'
 import { db } from '../../db'
 
 export async function tabletUnits() {
@@ -35,24 +37,26 @@ export async function operatorForLogin(id: string) {
   return r ?? null
 }
 
-export async function openSession(p: {
-  unitId: string
-  operatorId: string
-  shiftDate: string
-  shiftCode: string
-  at: Date
-  hm: number | null
-}) {
-  return db().begin(async (tx) => {
-    const sql = tx as unknown as ReturnType<typeof db>
-    // satu sesi aktif per unit dan per operator
-    await sql`UPDATE operator_session SET logout_at = ${p.at}
-              WHERE logout_at IS NULL AND (unit_id = ${p.unitId} OR operator_id = ${p.operatorId})`
-    const [row] = await sql<{ id: number }[]>`
-      INSERT INTO operator_session (unit_id, operator_id, shift_date, shift_code, login_at, hm_login)
-      VALUES (${p.unitId}, ${p.operatorId}, ${p.shiftDate}, ${p.shiftCode}, ${p.at}, ${p.hm}) RETURNING id`
-    return row?.id ?? 0
-  })
+/**
+ * Buka sesi baru. Sesi lama unit/operator yang sama harus sudah ditutup service (dengan ringkasan) sebelum ini.
+ * `hm_login` kosong: diisi P2H (tidak ada sensor HM).
+ */
+export async function openSession(
+  p: { unitId: string; operatorId: string; shiftDate: string; shiftCode: string; at: Date },
+  sql: Db = db(),
+) {
+  const [row] = await sql<{ id: number }[]>`
+    INSERT INTO operator_session (unit_id, operator_id, shift_date, shift_code, login_at)
+    VALUES (${p.unitId}, ${p.operatorId}, ${p.shiftDate}, ${p.shiftCode}, ${p.at}) RETURNING id`
+  return row?.id ?? 0
+}
+
+/** Data sesi untuk layar tablet: shift pemilik sesi, jam login, HM awal. */
+export async function sessionInfo(id: number) {
+  const [r] = await db()<
+    { shiftDate: string; shiftCode: ShiftCode; loginAt: Date; hmLogin: number | null }[]
+  >`SELECT shift_date, shift_code, login_at, hm_login FROM operator_session WHERE id = ${id}`
+  return r ?? null
 }
 
 export async function closeSession(id: number, at: Date, hm: number | null) {

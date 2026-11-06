@@ -1,11 +1,20 @@
 import 'server-only'
-import { fmtHmInput, shiftAt } from '@fms/domain'
-import { KEYS, type UnitLive, type UnitStatus } from '@fms/shared'
+import {
+  closeSessionWithSummary,
+  type Db,
+  fillMissingHmEnd,
+  type OpenSessionRow,
+  openSessions,
+  unitKind,
+} from '@fms/db'
+import { fmtHmInput, shiftAt, shiftByDate, shiftForLogin } from '@fms/domain'
+import { KEYS, type SessionEndReason, type SessionSummary, type UnitLive, type UnitStatus } from '@fms/shared'
 import { masterFiles } from '@fms/shared/master'
 import bcrypt from 'bcryptjs'
 import { tr } from '@/lib/i18n'
 import { P2H_SECTIONS } from '@/lib/p2h'
 import { type TabletSession, tabletSession } from '../../auth/session'
+import { db } from '../../db'
 import { AppError, Errors } from '../../http'
 import { publishOps, sendSim } from '../../ops'
 import { redis } from '../../redis'
@@ -25,14 +34,29 @@ import {
   roster,
   saveP2h,
   sessionActive,
+  sessionInfo,
   tabletContext,
   tabletUnits,
   unitHasTablet,
 } from './tablet.repository'
+import { holdUnit, publishTabletStatus } from './tablet-hold'
 
 async function live(unitId: string): Promise<UnitLive | null> {
   const raw = await redis().get(KEYS.liveUnit(unitId))
   return raw ? (JSON.parse(raw) as UnitLive) : null
+}
+
+/** Catat tablet sesi ini masih aktif (jam dinding, epoch ms). Dipakai tutup otomatis di worker. */
+export async function touchTablet(sessionId: number): Promise<void> {
+  await redis().set(KEYS.tabletSeen(sessionId), String(Date.now()), 'EX', 86400)
+}
+
+/** Kapan tablet sesi ini terakhir aktif, null kalau belum pernah tercatat. */
+export async function lastSeen(sessionId: number): Promise<Date | null> {
+  const raw = await redis().get(KEYS.tabletSeen(sessionId))
+  if (raw === null) return null
+  const ms = Number(raw)
+  return Number.isFinite(ms) ? new Date(ms) : null
 }
 
 /** Sesi tablet yang valid (cookie + baris operator_session masih terbuka). */
@@ -45,7 +69,25 @@ export async function requireTablet(): Promise<TabletSession> {
       tr('Operator belum masuk di tablet ini. Pilih nama dan masukkan PIN.'),
     )
   }
+  await touchTablet(s.sessionId)
   return { unitId: s.unitId, operatorId: s.operatorId, sessionId: s.sessionId }
+}
+
+/**
+ * Tutup satu sesi dengan ringkasan. Jendela kerja memakai tablet terakhir aktif dari Redis (lihat
+ * `closeSessionWithSummary`). `sql` bisa koneksi transaksi.
+ */
+export async function closeWithSummary(
+  p: {
+    session: OpenSessionRow
+    at: Date
+    reason: SessionEndReason
+    hm: number | null
+    hmSource: 'operator' | null
+  },
+  sql: Db = db(),
+): Promise<{ closed: boolean; summary: SessionSummary }> {
+  return closeSessionWithSummary(sql, { ...p, lastSeenAt: await lastSeen(p.session.id) })
 }
 
 export async function units() {
@@ -68,16 +110,29 @@ export async function login(unitId: string, operatorId: string, pin: string) {
     throw new AppError(401, 'INVALID_PIN', tr('PIN salah. Coba lagi, atau hubungi pengawas kalau lupa PIN.'))
   }
   const at = await siteNow()
-  const shift = shiftAt(at)
-  const u = await live(unitId)
-  const sessionId = await openSession({
-    unitId,
-    operatorId,
-    shiftDate: shift.shiftDate,
-    shiftCode: shift.code,
-    at,
-    hm: u?.hm ?? null,
+  const shift = shiftForLogin(at)
+  // satu sesi aktif per unit dan per operator: sesi lama ditutup "replaced" dengan ringkasan, lalu sesi baru dibuka
+  const { sessionId, replaced } = await db().begin(async (tx) => {
+    const sql = tx as unknown as Db
+    const stale = await openSessions(sql, { unitId, operatorId })
+    const closed: OpenSessionRow[] = []
+    for (const old of stale) {
+      const r = await closeWithSummary(
+        { session: old, at, reason: 'replaced', hm: null, hmSource: null },
+        sql,
+      )
+      if (r.closed) closed.push(old)
+    }
+    const id = await openSession(
+      { unitId, operatorId, shiftDate: shift.shiftDate, shiftCode: shift.code, at },
+      sql,
+    )
+    return { sessionId: id, replaced: closed }
   })
+  await touchTablet(sessionId)
+  // operator pindah dari unit lain: unit lama ditahan seperti Shift selesai (di unit yang sama, login baru yang memegang)
+  const otherUnits = new Set(replaced.map((r) => r.unitId).filter((id) => id !== unitId))
+  for (const other of otherUnits) await holdUnit({ unitId: other, actor: operatorId, at })
   const s = await tabletSession()
   s.unitId = unitId
   s.operatorId = operatorId
@@ -156,6 +211,17 @@ export async function p2h(
     },
     hm,
   )
+  // HM awal operator ini juga jadi HM akhir sesi sebelumnya di unit ini kalau sesi itu lupa ditutup
+  const filledId = await fillMissingHmEnd(db(), { unitId: t.unitId, currentSessionId: t.sessionId, hm })
+  if (filledId !== null) {
+    await publishOps({
+      type: 'session_hm_filled',
+      ts: (await siteNow()).toISOString(),
+      actor: t.operatorId,
+      unitId: t.unitId,
+      sessionId: filledId,
+    })
+  }
   if (failed.length === 0) {
     await setStatus(t, 'operating', null)
     return { ok: true, failed, breakdownId: null }
@@ -199,17 +265,13 @@ export async function setStatus(t: TabletSession, status: UnitStatus, reasonCode
       tr('Unit masih breakdown. Status kembali ke Operasi setelah control room menyelesaikan perbaikan.'),
     )
   }
-  const at = await siteNow()
-  await publishOps({
-    type: 'status_set',
-    ts: at.toISOString(),
-    actor: t.operatorId,
+  await publishTabletStatus({
     unitId: t.unitId,
+    actor: t.operatorId,
+    at: await siteNow(),
     status,
     reasonCode,
-    source: 'tablet',
   })
-  await sendSim({ cmd: 'set_status', unitId: t.unitId, status, reasonCode })
   return { status, reasonCode }
 }
 
@@ -242,17 +304,21 @@ export async function state(t: TabletSession) {
   const now = await siteNow()
   const shift = shiftAt(now)
   const { openOrdersForUnit } = await import('../dispatch/dispatch.repository')
-  const [ctx, u, codes, messages, broadcastAll, openBd, orders, orderRoute, p2hState] = await Promise.all([
-    tabletContext(t.unitId, t.operatorId),
-    live(t.unitId),
-    delayCodesForTablet(),
-    listMessages(`unit:${t.unitId}`, 50),
-    listMessages('broadcast:all', 5),
-    openBreakdownForUnit(t.unitId),
-    openOrdersForUnit(t.unitId),
-    activeOrderRoute(t.unitId),
-    p2hInfo(t.sessionId, t.unitId),
-  ])
+  const [ctx, u, codes, messages, broadcastAll, openBd, orders, orderRoute, p2hState, sess, kind] =
+    await Promise.all([
+      tabletContext(t.unitId, t.operatorId),
+      live(t.unitId),
+      delayCodesForTablet(),
+      listMessages(`unit:${t.unitId}`, 50),
+      listMessages('broadcast:all', 5),
+      openBreakdownForUnit(t.unitId),
+      openOrdersForUnit(t.unitId),
+      activeOrderRoute(t.unitId),
+      p2hInfo(t.sessionId, t.unitId),
+      sessionInfo(t.sessionId),
+      unitKind(db(), t.unitId),
+    ])
+  const sessionShiftEnd = sess ? shiftByDate(sess.shiftDate, sess.shiftCode).end : shift.end
   const fleetBroadcast = ctx.fleet ? await listMessages(`broadcast:${ctx.fleet.id}`, 5) : []
   const quick = masterFiles.quickMessages()
   const cats = masterFiles.breakdownCategories().map((c) => ({ code: c.code, name: c.name, icon: c.icon }))
@@ -264,6 +330,13 @@ export async function state(t: TabletSession) {
       name: shift.name,
       date: shift.shiftDate,
       theme: site.shifts.find((s) => s.code === shift.code)?.tablet_theme ?? 'dark',
+      /** jam selesai shift milik sesi ini (bukan shift sekarang): dasar pengingat dan tombol Shift selesai */
+      endsAt: sessionShiftEnd.toISOString(),
+    },
+    session: {
+      loginAt: (sess?.loginAt ?? now).toISOString(),
+      hmStart: sess?.hmLogin ?? null,
+      unitKind: kind,
     },
     unit: ctx.unit,
     operator: ctx.operator,

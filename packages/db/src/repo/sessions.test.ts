@@ -5,7 +5,14 @@ import type { SessionSummary } from '@fms/shared'
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { Db } from '../client'
 import { dbReady, withRollback } from '../test-db'
-import { closeSessionRow, fillMissingHmEnd, openSessions, sessionSummary, unitKind } from './sessions'
+import {
+  closeSessionRow,
+  closeSessionWithSummary,
+  fillMissingHmEnd,
+  openSessions,
+  sessionSummary,
+  unitKind,
+} from './sessions'
 
 const ready = await dbReady()
 const skip = !ready && Boolean(process.env.CI)
@@ -265,6 +272,84 @@ describe.skipIf(skip)('repo sesi (DB sungguhan)', () => {
         >`
           SELECT hm_logout, hm_logout_source, end_reason FROM operator_session WHERE id = ${id}`
         expect(r).toEqual({ hmLogout: null, hmLogoutSource: null, endReason: 'replaced' })
+      })
+    })
+  })
+
+  describe('closeSessionWithSummary', () => {
+    async function openRow(sql: Db) {
+      await sql`DELETE FROM operator_session WHERE unit_id = ${DT}`
+      await sql`DELETE FROM unit_state_log WHERE unit_id = ${DT}`
+      const id = await insertSession(sql, { unit: DT, loginAt: at('06:00') })
+      await insertState(sql, { unit: DT, status: 'operating', from: '06:00', to: null })
+      const [row] = await openSessions(sql, { unitId: DT })
+      if (!row || row.id !== id) throw new Error('sesi uji tidak ditemukan')
+      return row
+    }
+
+    it('replaced dengan tablet terakhir aktif lebih awal: rentang kerja berhenti di terakhir aktif', async () => {
+      await withRollback(async (sql) => {
+        const session = await openRow(sql)
+        const r = await closeSessionWithSummary(sql, {
+          session,
+          at: at('10:00'),
+          reason: 'replaced',
+          hm: null,
+          hmSource: null,
+          lastSeenAt: at('08:00'),
+        })
+        expect(r.closed).toBe(true)
+        expect(r.summary.workSeconds).toBe(7200)
+        expect(r.summary.statusSeconds).toEqual({ operating: 7200 })
+        expect(r.summary.hmStart).toBe(100)
+        expect(r.summary.hmEnd).toBeNull()
+        const [row] = await sql<
+          { logoutAt: Date; endReason: string; summary: SessionSummary }[]
+        >`SELECT logout_at, end_reason, summary FROM operator_session WHERE id = ${session.id}`
+        // logout_at tetap jam penutupan, hanya jendela kerja yang dipotong
+        expect(row?.logoutAt).toEqual(at('10:00'))
+        expect(row?.endReason).toBe('replaced')
+        expect(row?.summary.workSeconds).toBe(7200)
+      })
+    })
+
+    it('shift_end mengabaikan terakhir aktif dan menyimpan HM akhir operator', async () => {
+      await withRollback(async (sql) => {
+        const session = await openRow(sql)
+        const r = await closeSessionWithSummary(sql, {
+          session,
+          at: at('10:00'),
+          reason: 'shift_end',
+          hm: 104.5,
+          hmSource: 'operator',
+          lastSeenAt: at('08:00'),
+        })
+        expect(r.closed).toBe(true)
+        expect(r.summary.workSeconds).toBe(14400)
+        expect(r.summary.hmEnd).toBe(104.5)
+        const [row] = await sql<
+          { hmLogout: number; hmLogoutSource: string }[]
+        >`SELECT hm_logout, hm_logout_source FROM operator_session WHERE id = ${session.id}`
+        expect(row).toEqual({ hmLogout: 104.5, hmLogoutSource: 'operator' })
+      })
+    })
+
+    it('tanpa terakhir aktif: pakai jam penutupan; sesi yang sudah tertutup closed false', async () => {
+      await withRollback(async (sql) => {
+        const session = await openRow(sql)
+        const p = {
+          session,
+          at: at('09:00'),
+          reason: 'timeout' as const,
+          hm: null,
+          hmSource: null,
+          lastSeenAt: null,
+        }
+        const first = await closeSessionWithSummary(sql, p)
+        expect(first.closed).toBe(true)
+        expect(first.summary.workSeconds).toBe(10800)
+        const second = await closeSessionWithSummary(sql, { ...p, at: at('11:00') })
+        expect(second.closed).toBe(false)
       })
     })
   })

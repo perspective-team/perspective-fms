@@ -25,7 +25,16 @@ export type TabletBreakdown = {
 
 export type TabletState = {
   now: string
-  shift: { code: 'DS' | 'NS'; name: string; date: string; theme: 'light' | 'dark' }
+  shift: {
+    code: 'DS' | 'NS'
+    name: string
+    date: string
+    theme: 'light' | 'dark'
+    /** jam selesai shift milik sesi tablet ini (ISO) */
+    endsAt: string
+  }
+  /** sesi operator yang sedang berjalan */
+  session: { loginAt: string; hmStart: number | null; unitKind: 'hauler' | 'loader' | 'support' }
   unit: {
     id: string
     cls: string
