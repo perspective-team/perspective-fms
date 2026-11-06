@@ -13,7 +13,7 @@ Setiap layar punya state: memuat (skeleton, termasuk `app/(app)/loading.tsx` saa
 
 ### A0. Kerangka aplikasi [W]
 
-- **Rail navigasi kiri** (ikon + label, bisa dibuka tutup lewat tombol di bawah rail, pilihan disimpan per browser; default label penuh di layar >= 1600 px, tooltip saat ciut). Item: Peta Live, Ringkasan, Dispatch, Alert, Komunikasi, Rute & Geofence, Produksi, BBM, Safety, Breakdown, Playback, Kamera, Laporan, Master Data, Pengaturan. Item tampil sesuai role (`users.json > role_access`).
+- **Rail navigasi kiri** (ikon + label, bisa dibuka tutup lewat tombol di bawah rail, pilihan disimpan per browser; default label penuh di layar >= 1600 px, tooltip saat ciut). Item (urut katalog `packages/shared/src/access.ts`): Peta Live, Ringkasan, Alert, Kamera, Dispatch, Komunikasi, Rute & Geofence, Breakdown, Produksi, BBM, Safety, Playback, Laporan, Master Data, Pengaturan, Hak akses. Item tampil sesuai hak akses role yang tersimpan di database (tabel `role` + `role_access`, diatur developer di menu Hak akses, A17).
 - **Bar atas**: logo Perspective, nama site (dropdown, satu site aja dulu), chip shift (nama shift + progress bar jam shift), jam WITA (ikut jam simulasi), chip cuaca, indikator koneksi live (titik + "Live" / "Terputus, mencoba lagi"), lonceng alert dengan jumlah, nama + role user.
 - **Tombol bahasa ID/EN** di bar atas, login, dan tablet. Default Indonesia, tersimpan per perangkat (cookie `fms_lang`). Pesan error server, laporan, dan Excel ikut.
 - **Toast alert** pojok kanan atas buat alert baru sesuai role. Breakdown & overspeed berat: toast tidak hilang sendiri + bunyi (lihat 06-design-system, Suara). Klik toast = buka detail + fokus peta ke lokasi.
@@ -22,7 +22,7 @@ Setiap layar punya state: memuat (skeleton, termasuk `app/(app)/loading.tsx` saa
 
 ### A1. Login [W]
 
-- Form username + password, ditambah daftar "Masuk cepat" untuk semua user demo di `data/master/users.json` (cuma tampil kalau `DEMO_PANEL_ENABLED=true`).
+- Form username + password, ditambah daftar "Masuk cepat" untuk user demo di `data/master/users.json` (cuma tampil kalau `DEMO_PANEL_ENABLED=true`). Akun `developer` punya `quick_login: false`, jadi tidak pernah muncul di Masuk cepat dan memakai password sendiri (`DEVELOPER_PASSWORD`).
 - Kriteria: login gagal kasih pesan jelas ("Username atau password salah"). Session pakai cookie terenkripsi.
 
 ### A2. Peta Live [W] (halaman utama dispatcher)
@@ -142,6 +142,18 @@ Isi:
 ### A16. Pengaturan [B]
 
 - Aturan: toleransi overspeed, durasi minimum, ambang idle, ambang deviasi BBM, selisih isi BBM, batas offline, target produksi per shift per material. Perubahan langsung dipakai worker.
+
+### A17. Hak akses [S] (khusus developer)
+
+- Role `developer` punya akses penuh (`full_access`), termasuk menu Hak akses dan Jam shift. Menu Hak akses (`/access`, kunci `access`) terkunci untuk developer dan tidak bisa diberikan ke role lain. Admin dapat semua kunci kecuali `access` dan `shifts`.
+- Tabel role x menu: baris = menu per grup rail (ikon, label, deskripsi), kolom = role (nama + jumlah pengguna). Kolom menu dan kepala tabel lengket saat digulir. Sel checkbox 32 px, sel terkunci pakai ikon gembok + tooltip. Baris "Halaman awal" berisi pilihan per role (cuma menu yang dicentang).
+- Perubahan ditampung dulu: sel berubah diberi titik + latar aksen tipis, bar bawah "{n} perubahan belum disimpan" dengan Batalkan dan Simpan. Simpan membuka dialog ringkasan per role ("Safety: tambah BBM, hapus Kamera; halaman awal jadi Safety"). Menu halaman awal dicabut: halaman awal pindah otomatis ke menu pertama yang tersisa (lencana "otomatis").
+- Validasi klien dan server: tiap role minimal satu menu, halaman awal harus menu yang dicentang, kunci terkunci dan role developer tidak bisa diubah.
+- Simpan bentrok (data sudah diubah sejak draft dibuat): server menolak 409, layar menampilkan "Hak akses baru saja diubah {nama}. Muat ulang untuk melihat versi terbaru." dan draft tetap tampil sampai tombol Muat ulang ditekan.
+- Pindah halaman lewat link dengan perubahan belum disimpan: dialog "Buang perubahan?". Tombol Back browser tidak dicegat.
+- Kaki tabel: "Terakhir diubah {waktu} oleh {nama}" dan Riwayat (20 perubahan terakhir dari `audit_log`).
+- Berlaku langsung: pengguna yang sedang masuk mendapat rail baru tanpa muat ulang + toast "Hak akses kamu diperbarui"; halaman yang menunya dicabut langsung dialihkan ke halaman awal dengan toast "Akses ke {menu} sudah dicabut".
+- Kriteria: e2e `e2e/access.spec.ts` (beri lalu cabut BBM untuk Safety, bentrok dua tab, validasi, 1024 px, bahasa Inggris, riwayat).
 
 ---
 

@@ -55,6 +55,20 @@ make up-prod
 
 `make up-prod` menjalankan migration, jadi kode master baru yang wajib ada (contoh kode standby dan Idle tablet 6 Nov 2026, migration `20261108000000_delay_codes_idle.sql`) ikut masuk tanpa menghapus data. Jangan pakai `make seed-prod` untuk update biasa karena mengganti seluruh isi database.
 
+Hak akses (7 Nov 2026): migration `20261108010000_role_access.sql` membuat tabel `role` + `role_access` dan mengisi hak akses bawaan semua role tanpa seed ulang. Admin tidak lagi `*`: admin dapat semua menu kecuali Hak akses dan Jam shift. Akun developer tidak ikut migration, buat sekali lewat bagian Akun developer di bawah.
+
+## Akun developer
+
+Menu Hak akses cuma bisa dibuka role `developer`. Akunnya tidak punya password bawaan di repo dan tidak muncul di Masuk cepat. Buat atau ganti password-nya di server (password diketik tanpa tampil, tidak tersimpan di history shell):
+
+```bash
+read -rs FMS_NEW_PASSWORD; export FMS_NEW_PASSWORD
+make user-add-prod USERNAME=developer ROLE=developer NAME="Developer"
+unset FMS_NEW_PASSWORD
+```
+
+Argumen salah atau kurang membuat perintah berhenti dengan cara pakai, database tidak tersentuh. Di laptop: `make user-add` dengan argumen sama, atau isi `DEVELOPER_PASSWORD` di `.env` sebelum `make seed`.
+
 ## Perintah harian
 
 | Perintah       | Fungsi                                     |

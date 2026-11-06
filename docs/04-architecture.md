@@ -107,19 +107,19 @@ Dikirim web saat ada aksi manusia: `status_set` (dari tablet/dispatcher), `break
 
 ### 4.4 Event ke UI (pub/sub `ui:events` dan `ui:unit:{unitId}`)
 
-| type                      | isi                                                       | frekuensi              |
-| ------------------------- | --------------------------------------------------------- | ---------------------- |
-| `units`                   | array ringkas `{id, lat, lon, spd, hdg, st, act, ld, fl}` | 1x per detik (dibatch) |
-| `clock`                   | `{simTime, speed, paused}`                                | 1x per detik           |
-| `kpi`                     | KPI shift berjalan                                        | tiap 10 detik          |
-| `cycle`                   | ritase baru selesai                                       | per kejadian           |
-| `zone`                    | masuk/keluar geofence penting                             | per kejadian           |
-| `alert` / `alert_updated` | alert baru / perubahan status                             | per kejadian           |
-| `message`                 | pesan chat baru                                           | per kejadian           |
-| `order` / `order_updated` | perintah dispatch                                         | per kejadian           |
-| `suggestion`              | saran dispatch baru                                       | per kejadian           |
-| `breakdown_updated`       | perubahan status breakdown                                | per kejadian           |
-| `site_changed`            | `{kind: geofence\|route\|rules, id?}`, klien ambil ulang  | per kejadian           |
+| type                      | isi                                                                                                                                                            | frekuensi              |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
+| `units`                   | array ringkas `{id, lat, lon, spd, hdg, st, act, ld, fl}`                                                                                                      | 1x per detik (dibatch) |
+| `clock`                   | `{simTime, speed, paused}`                                                                                                                                     | 1x per detik           |
+| `kpi`                     | KPI shift berjalan                                                                                                                                             | tiap 10 detik          |
+| `cycle`                   | ritase baru selesai                                                                                                                                            | per kejadian           |
+| `zone`                    | masuk/keluar geofence penting                                                                                                                                  | per kejadian           |
+| `alert` / `alert_updated` | alert baru / perubahan status                                                                                                                                  | per kejadian           |
+| `message`                 | pesan chat baru                                                                                                                                                | per kejadian           |
+| `order` / `order_updated` | perintah dispatch                                                                                                                                              | per kejadian           |
+| `suggestion`              | saran dispatch baru                                                                                                                                            | per kejadian           |
+| `breakdown_updated`       | perubahan status breakdown                                                                                                                                     | per kejadian           |
+| `site_changed`            | `{kind: geofence\|route\|rules\|access, id?}`, klien ambil ulang (`access`: query hak akses + `router.refresh()` supaya rail dan `AccessWatcher` ikut berubah) | per kejadian           |
 
 Kunci singkat di `units` (st = status, act = aktivitas, ld = bermuatan, fl = fleet) supaya payload kecil (target < 8 KB per detik).
 
@@ -138,6 +138,7 @@ Kunci singkat di `units` (st = status, act = aktivitas, ld = bermuatan, fl = fle
 | `sim:clock`      | hash                   | `simTime`, `speed`, `paused`                                                                      |
 | `sim:state`      | string JSON            | snapshot simulator supaya restart melanjutkan, bukan mulai ulang                                  |
 | `worker:state`   | string JSON            | posisi terakhir per unit yang diproses worker (dedupe & restart)                                  |
+| `access:version` | string (angka, `INCR`) | versi hak akses, dinaikkan tiap simpan di menu Hak akses; web memuat ulang cache kalau berubah    |
 
 ## 6. API (Next.js route handler)
 
@@ -178,6 +179,11 @@ Laporan   GET  /api/reports/overview | GET /api/reports/:type?from&to&format=jso
 Master    GET  /api/master/(overview|operators|delay-codes|quick-messages)
           (geofence aktif/batas speed lewat PATCH /api/site/geofences/:id)
 Settings  GET/PUT /api/settings    (aturan overspeed/idle/BBM/offline + target per shift, akses `settings`, publish rules_changed)
+Access    GET/PUT /api/access | GET /api/access/history   (akses `access`, khusus developer)
+          (GET -> `{ roles: [{ id, name, fullAccess, homeKey, userCount, keys }], catalog, version, updatedAt, updatedBy }`;
+           PUT body `{ version, roles: [{ id, keys, homeKey }] }` -> data terbaru; 409 `ACCESS_STALE` kalau version bukan versi
+           terakhir, 400 `ACCESS_INVALID` dengan pesan per role; version = id baris `audit_log` `access_update` terakhir (0 = bawaan);
+           history = 20 perubahan terakhir `{ id, at, by, changes }`)
 Tablet    GET  /api/tablet/units | GET /api/tablet/roster | POST /api/tablet/login | POST /api/tablet/logout
           GET  /api/tablet/state | GET /api/tablet/geofences
           POST /api/tablet/(status|breakdown|p2h|messages) | POST /api/tablet/messages/read | POST /api/tablet/orders/:id/ack
@@ -203,7 +209,11 @@ Endpoint demo cuma aktif kalau `DEMO_PANEL_ENABLED=true`.
 ## 7. Auth, role, sesi
 
 - Control room: cookie `fms_session` (iron-session) berisi `{ userId, role }`. `src/proxy.ts` (Next 16, pengganti middleware) melindungi semua halaman kecuali `/login` dan `/tablet*`.
-- Akses per role: `data/master/users.json > role_access`. Disaring di 3 tempat: menu, proxy halaman, controller API.
+- Akses per role disimpan di database: tabel `role` (6 role tetap, `full_access`, `home_key`) + `role_access` (kunci per role). Katalog kunci, grup, label, dan kunci terkunci di `packages/shared/src/access.ts`; aturan murni (`canAccess`, `nextHomeKey`, `validateAccessSave`, `diffAccess`) di `packages/domain/src/access.ts`. Disaring di 3 tempat: menu (`menuFor`), proxy halaman, controller API (`requireAccess`). Tidak ada lagi `'*'`.
+- Cache: `getRoleAccess()` (`server/auth/access.ts`) menyimpan map per proses dan tiap request membaca `access:version` di Redis (batas 300 ms); versi berubah = muat ulang dari DB. Redis mati atau lambat: dimuat ulang paling lama tiap 30 detik, dan saat Redis hidup lagi dimuat ulang sekali.
+- Role `developer`: `full_access`, semua kunci lolos termasuk kunci yang ditambah nanti. Kunci `access` terkunci untuk developer (role lain tidak bisa diberi, mencegah naik akses sendiri). Admin: semua kunci kecuali `access` dan `shifts`. Developer dan admin melihat semua alert (`seesAllAlerts`).
+- Halaman awal per role = `role.home_key`; kalau menu itu tidak boleh dibuka, menu pertama yang boleh (`homeFor`). Role tanpa satu pun halaman: proxy menjawab 403 teks, tanpa redirect (cegah redirect berulang). Halaman yang tidak boleh dibuka dialihkan ke halaman awal dengan `?denied=<kunci>`; `AccessWatcher` di layout menampilkan toast lalu membuang parameternya.
+- Menambah kunci baru: entri katalog di `packages/shared/src/access.ts`, `NAV` di `apps/web/src/lib/nav.ts` (kalau punya halaman), ikon di `components/shell/menu-icons.ts`, terjemahan label + deskripsi di `lib/i18n/en.ts`, `INSERT INTO role_access` di blok `access-defaults` migration baru, dan `data/master/users.json > role_access` (tes membandingkan seed dengan default migration).
 - Tablet: cookie `fms_tablet` berisi `{ unitId, operatorId, sessionId }`. Pairing unit disimpan di `localStorage` (bungkus try/catch).
 - Ini keamanan level demo. Jangan tampilkan password/PIN di UI selain teks bantuan di halaman login demo.
 
@@ -262,6 +272,6 @@ Jaringan site tambang sering putus (blank spot di pit): device wajib buffer data
 
 - `packages/domain`: unit test wajib untuk semua rumus (PA/MA/UA/EU, MF, saran dispatch, fuel ratio, deviasi BBM, tingkat overspeed, label lokasi, kalkulasi shift WITA) dan detektor (ritase, overspeed, idle) pakai urutan telemetri sintetis.
 - Worker: test integrasi kecil (urutan pesan mentah masuk, cek ritase/overspeed tercatat benar).
-- E2E (Playwright): login, Peta Live tampil dengan unit bergerak, jalankan SCN-01 lalu pop-up breakdown muncul, setujui saran dispatch SCN-05, ganti bahasa ID/EN.
-- E2E: `pnpm e2e` (`e2e/smoke.spec.ts` 6 test + `e2e/i18n.spec.ts` 5 test, total 11). App harus sudah jalan (`make dev` atau `make up`).
+- E2E (Playwright): login, Peta Live tampil dengan unit bergerak, jalankan SCN-01 lalu pop-up breakdown muncul, setujui saran dispatch SCN-05, ganti bahasa ID/EN, beri dan cabut akses menu di Hak akses (developer).
+- E2E: `pnpm e2e` (`e2e/smoke.spec.ts` 6 test + `e2e/i18n.spec.ts` 5 test + `e2e/access.spec.ts` 9 test, total 20; helper login dan pemuat `.env` di `e2e/helpers.ts`, variabel `BASE_URL`, `DEVELOPER_PASSWORD`; tanpa `DEVELOPER_PASSWORD` tes developer dilewati). App harus sudah jalan (`make dev` atau `make up`).
 - Capture: `pnpm capture` (lihat 08-demo-script). Dokumen PDF internal: `pnpm docs:pdf`.

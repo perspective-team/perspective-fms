@@ -6,11 +6,11 @@ Built for a client pitch (January 2027) and as a portfolio piece. Two-page team 
 
 ## What's inside
 
-| Part                            | Who uses it                                | What it does                                                                                                                                                          |
-| ------------------------------- | ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Control Room** (`/`)          | Dispatchers, safety, maintenance, managers | Live map, KPI overview, alerts, dispatch board, chat, breakdowns, production, fuel and safety reports, playback, cameras, routes and geofences, master data, settings |
-| **Operator Tablet** (`/tablet`) | Operators in the unit cab                  | Speed and limit, route, status, breakdown report, chat, dispatcher orders. Works on tablets and phones                                                                |
-| **Simulator**                   | Nobody directly                            | 38 units moving around a fictional site, "Site Bukit Arang" (East Kalimantan), plus 9 demo scenarios (flat tire, overspeed, rain, queueing, and more)                 |
+| Part                            | Who uses it                                | What it does                                                                                                                                                                                          |
+| ------------------------------- | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Control Room** (`/`)          | Dispatchers, safety, maintenance, managers | Live map, KPI overview, alerts, dispatch board, chat, breakdowns, production, fuel and safety reports, playback, cameras, routes and geofences, master data, settings, access rights (developer only) |
+| **Operator Tablet** (`/tablet`) | Operators in the unit cab                  | Speed and limit, route, status, breakdown report, chat, dispatcher orders. Works on tablets and phones                                                                                                |
+| **Simulator**                   | Nobody directly                            | 38 units moving around a fictional site, "Site Bukit Arang" (East Kalimantan), plus 9 demo scenarios (flat tire, overspeed, rain, queueing, and more)                                                 |
 
 The UI is in Indonesian by default, with an English toggle (ID/EN) on the top bar, login, and tablet.
 
@@ -58,27 +58,31 @@ On first start the simulator fast-forwards from the start of the current shift. 
 | Guided tour (for video) | <http://localhost:3200/live?tour=1>                                                   |                                                     |
 | Health check            | <http://localhost:3200/api/health>                                                    | `status` should be `ok`                             |
 
+The `developer` account (full access, the only role that can open "Hak akses" to change which menus each role sees) is not in quick login and has no demo password. Locally, set `DEVELOPER_PASSWORD` in `.env` before `make seed`, or use `make user-add`. On a server, see `docs/09-deploy.md` (Akun developer).
+
 ## Commands
 
-| Command                        | What it does                                                      |
-| ------------------------------ | ----------------------------------------------------------------- |
-| `make`                         | List every command                                                |
-| `make up`                      | Everything in Docker, built from local code (pitch mode)          |
-| `make dev`                     | Database in Docker, apps on the laptop with hot reload            |
-| `make seed`                    | Load sample data, then restart the Docker apps if running         |
-| `make up-prod`                 | Server: pull GHCR images and run them (no build)                  |
-| `make seed-prod`               | Server: load sample data through the worker image (no Node)       |
-| `make restart`                 | `make down` then `make up`                                        |
-| `make check`                   | Typecheck, lint (Biome), and unit tests (Vitest)                  |
-| `pnpm e2e`                     | Playwright smoke tests (the app must be running)                  |
-| `make sim-check`               | Run one simulated shift in memory and compare against calibration |
-| `make capture`                 | Take the demo screenshots into `output/screenshots/`              |
-| `make infra`                   | Only PostgreSQL + PostGIS and Redis in Docker, plus migrations    |
-| `make down`                    | Stop every container (database data is kept)                      |
-| `make reset`                   | Wipe the database, migrate, and seed again                        |
-| `make logs` / `make ps`        | Container logs and status                                         |
-| `make psql` / `make redis-cli` | Open a database or Redis shell                                    |
-| `make migrate-new name=...`    | Create a new SQL migration                                        |
+| Command                                       | What it does                                                                               |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `make`                                        | List every command                                                                         |
+| `make up`                                     | Everything in Docker, built from local code (pitch mode)                                   |
+| `make dev`                                    | Database in Docker, apps on the laptop with hot reload                                     |
+| `make seed`                                   | Load sample data, then restart the Docker apps if running                                  |
+| `make up-prod`                                | Server: pull GHCR images and run them (no build)                                           |
+| `make seed-prod`                              | Server: load sample data through the worker image (no Node)                                |
+| `make user-add USERNAME=.. ROLE=.. NAME=".."` | Create or update one account without wiping the database; password from `FMS_NEW_PASSWORD` |
+| `make user-add-prod ...`                      | Server: same as `make user-add`, through the worker image                                  |
+| `make restart`                                | `make down` then `make up`                                                                 |
+| `make check`                                  | Typecheck, lint (Biome), and unit tests (Vitest)                                           |
+| `pnpm e2e`                                    | Playwright smoke tests (the app must be running)                                           |
+| `make sim-check`                              | Run one simulated shift in memory and compare against calibration                          |
+| `make capture`                                | Take the demo screenshots into `output/screenshots/`                                       |
+| `make infra`                                  | Only PostgreSQL + PostGIS and Redis in Docker, plus migrations                             |
+| `make down`                                   | Stop every container (database data is kept)                                               |
+| `make reset`                                  | Wipe the database, migrate, and seed again                                                 |
+| `make logs` / `make ps`                       | Container logs and status                                                                  |
+| `make psql` / `make redis-cli`                | Open a database or Redis shell                                                             |
+| `make migrate-new name=...`                   | Create a new SQL migration                                                                 |
 
 ## Project layout
 

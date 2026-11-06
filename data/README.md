@@ -34,7 +34,7 @@ Ringkasan jaringan jalan:
 | `equipment-models.json` | 12 model alat: payload, kecepatan, BBM (kerja, idle, aliran balik), pass excavator, MTBF |
 | `units.json` | 38 unit: 7 HD785, 13 HD465, 6 Volvo FMX, 5 excavator, 2 dozer, grader, water truck, fuel truck, 2 LV. Perangkat terpasang & operator crew A/B |
 | `operators.json` | 76 operator (crew A/B + cadangan) + 4 staff (pengawas & mekanik). `sim_profile` khusus simulator |
-| `users.json` | akun control room demo (password `demo1234`) + akses menu per role |
+| `users.json` | akun control room demo (password `demo1234`; `developer` pakai `password_env: DEVELOPER_PASSWORD` dan `quick_login: false`) + hak akses bawaan per role di `role_access`: `{ "<role>": { "home": "live", "keys": [...] } }`, developer `{ "full_access": true, "home": "live" }`. Harus sama dengan blok `access-defaults` di migration `20261108010000_role_access.sql`. Setelah seed, hak akses diatur di menu Hak akses (tabel `role`, `role_access`) |
 | `fleets.json` | 5 fleet + `calibration` (cycle time, MF, produksi, fuel ratio perkiraan dari rute asli) |
 | `delay-codes.json`, `breakdown-categories.json` | kode standby/delay (termasuk S11 Demo, S12 Istirahat, S13 Sholat dan kode Idle F front, R road, P disposal di lembar "Problem productivity" tablet, disimpan sebagai status `delay`) & kategori breakdown (MTTR). Kode baru juga ditambahkan lewat migration supaya server yang sudah jalan ikut dapat |
 | `quick-messages.json` | pesan cepat operator, dispatcher, broadcast |
