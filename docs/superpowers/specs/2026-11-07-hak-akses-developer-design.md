@@ -52,13 +52,13 @@ Katalog ada di kode (`packages/shared/src/access.ts`), satu baris per menu: `key
 
 - `access` terkunci: cuma developer, tidak bisa diberikan ke role lain. Ini mencegah role lain menaikkan aksesnya sendiri. (keputusan Claude)
 - `shifts` default cuma developer, tapi bisa diberikan ke role lain lewat tabel.
-- Fitur berikutnya (Kehadiran, Material, Setting fleet) menambah kuncinya sendiri lewat migration dengan default yang masuk akal.
+- Fitur berikutnya yang punya menu sendiri menambah kuncinya lewat migration dengan default yang masuk akal (Kehadiran: `attendance`). Material memakai `master` (bagian Master Data) dan Setting fleet memakai `dispatch` (bagian Dispatch).
 
 ### Role developer
 
 - `role.full_access = true`: semua kunci selalu lolos, termasuk kunci yang ditambah nanti. Kolom developer di tabel tampil tercentang semua dan terkunci, dengan keterangan "Developer selalu punya semua akses".
 - Developer ikut melihat semua alert seperti admin (sekarang `'admin'` ditulis mati di `alerts.service.ts:19`, `alerts.repository.ts:26,40`, `lib/live/filter.ts:5`; diganti satu helper `seesAllAlerts(role)`).
-- Pengguna demo baru di `users.json`: `developer` / nama "Developer" / jabatan "Developer sistem", password demo sama. Muncul otomatis di "Masuk cepat".
+- Pengguna baru di `users.json`: `developer` / nama "Developer" / jabatan "Developer sistem", dengan tanda `quick_login: false` sehingga **tidak** muncul di "Masuk cepat" (server pitching menyalakan Masuk cepat, jadi siapa pun bisa masuk satu klik). Password developer tidak memakai password demo: seed membuat akun developer cuma kalau `DEVELOPER_PASSWORD` diisi di `.env` (kosong = akun developer dilewati dengan pesan di log). `.env.example` mendapat `DEVELOPER_PASSWORD=` kosong dengan komentar. (keputusan Claude)
 
 ### Admin
 
@@ -109,7 +109,7 @@ Migration baru `20261108010000_role_access.sql`:
 
 ## Penegakan di server
 
-- Semua `requireAccess(...)` tetap, cuma sumber datanya pindah ke database. Perubahan kunci: geofence create/update/remove dan rute preview/create/remove memakai `geofences` (dulu `dispatch`/`master`); kirim rute ke unit tetap `dispatch`.
+- Semua `requireAccess(...)` tetap, cuma sumber datanya pindah ke database. Perubahan kunci: di pemeriksaan geofence dan rute, `dispatch` diganti `geofences` dan `master` tetap ada di tempat yang sekarang memakainya. Jadi geofence create/update/remove = `('geofences', 'master')` (tab Geofence di Master Data tetap bisa dipakai manager dan maintenance seperti sekarang), rute preview/create/remove = `('geofences')`, kirim rute ke unit tetap `dispatch`. Dengan default migration (dispatcher dapat `geofences`), tidak ada perilaku yang berubah. (keputusan Claude)
 - `requireAccess` dan proxy memakai `getRoleAccess()`.
 - Tidak ada lagi `'*'`.
 
@@ -135,3 +135,5 @@ Migration baru `20261108010000_role_access.sql`:
 5. Halaman awal per role disimpan di database dan bisa diubah di tabel.
 6. Simpan bentrok ditolak dengan pesan, bukan menimpa.
 7. Akun developer di server dibuat lewat perintah `make user-add-prod`, bukan migration (tanpa password bawaan di repo).
+8. Developer tidak muncul di Masuk cepat dan seed cuma membuatnya kalau `DEVELOPER_PASSWORD` diisi.
+9. Pemeriksaan geofence/rute: `dispatch` diganti `geofences`, `master` dipertahankan, supaya default tidak mengubah perilaku.

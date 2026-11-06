@@ -42,6 +42,17 @@ Flowchart v2: absen (login), P2H, ready, arahan penugasan, kerja, Shift selesai.
 
 - Perbaikan bug yang ditemukan audit: sekarang ack perintah cuma mengirim `status_set` untuk `standby` dan `resume`, dan perubahan status dari simulator untuk unit bertablet tidak pernah dikirim. Akibatnya truk yang menerima `assign_fleet` dari S06 jalan, tapi worker tetap mencatat Standby. Sekarang ack `assign_fleet` (dengan fleet), `follow_route`, `go_to`, `resume` mengirim `status_set operating` lewat jalur yang sama; `go_to_workshop` dan `refuel` tidak mengubah status (perilaku sekarang dipertahankan, dicatat di Asumsi). (keputusan Claude)
 - Login membuat status S04 dan simulator menahan truk (`set_status standby S04`), supaya truk tidak jalan sendiri selama operator mengisi P2H. (keputusan Claude)
+- Breakdown selesai untuk unit yang sedang dipegang operator tablet (sesi terbuka): status kembali ke Standby S06, bukan Operasi, dan simulator tidak menjalankan truk; operator menekan Mulai kerja lagi. Unit tanpa sesi tablet tetap seperti sekarang (kembali Operasi). (keputusan Claude)
+- "Lanjut operasi" di Problem productivity dari S04/S06 memakai logika yang sama dengan Mulai kerja (mencatat penugasan diterima), jadi tidak ada jalan pintas yang melewati pencatatan.
+- Syarat Mulai kerja: P2H sudah dikirim dan tidak ada breakdown terbuka. P2H yang ada X membuat breakdown; setelah breakdown itu diselesaikan mekanik, operator boleh mulai kerja tanpa P2H ulang. (keputusan Claude)
+
+### Simulator untuk unit yang dipegang operator tablet (keputusan Claude)
+
+Prinsip: unit dengan tablet terpasang tidak pernah berubah gerak atau status sendiri; geraknya mengikuti status dari operator dan perintah yang diterima.
+
+- Dilewati untuk unit bertablet terpasang: jeda awal shift (`shift_start`), ISHOMA otomatis, berhenti saat hujan, `fleet_active`/`assign_fleet` yang menyalakan alat muat sendiri, `reset()` yang menjalankan ulang unit S04/S06, perbaikan otomatis.
+- Operator yang mau istirahat/hujan memakai tombol Standby yang sudah ada (S01, S12, S13).
+- Sampai di tujuan `go_to`/`follow_route`: worker yang mendeteksi kedatangan (posisi dalam radius titik tujuan perintah) lalu menandai perintah selesai dan mengubah status jadi Standby S06 (sumber `auto`), untuk semua unit. Simulator tidak perlu mengirim status itu lagi. Ini juga menutup celah perintah `go_to` yang sekarang tidak pernah selesai.
 
 ### Penugasan per jenis unit
 
@@ -66,7 +77,7 @@ Flowchart v2: absen (login), P2H, ready, arahan penugasan, kerja, Shift selesai.
 
 ### Control room
 
-- Papan Dispatch: kartu truk bertablet menampilkan lencana "Siap" (S06 dari tablet, belum mulai kerja) dan "Belum diterima" (penugasan belum diakui operator). Lencana pakai ikon + teks, bukan warna saja.
+- Papan Dispatch: kartu truk yang sedang dipegang operator tablet (ada sesi `operator_session` terbuka) menampilkan lencana "Siap" (status S06) dan "Belum diterima" (penugasan terbuka belum diakui operator sesi ini: `acknowledged_at` kosong atau lebih awal dari `login_at` sesi, karena baris penugasan bisa melewati beberapa shift). Unit yang dijalankan simulator tanpa sesi tidak diberi lencana. Lencana pakai ikon + teks, bukan warna saja.
 - Daftar Armada / detail unit: alasan status tampil live (perlu alasan di event `units`, lihat Data).
 
 ## Data
@@ -78,7 +89,7 @@ Migration `20261108030000_assignment_ack.sql`:
 
 Event dan state:
 
-- `UnitLite` (event `units` per detik) tambah alasan status singkat (`rs`), dikirim cuma kalau berubah seperti field lain. Ukur ulang SSE sebelum/sesudah (anggaran 8 KB/detik di `docs/04-architecture.md` bagian 11). Ini juga membereskan alasan basi di control room.
+- `UnitLite` (event `units` per detik, dikirim penuh tiap detik tanpa delta) tambah `rs`: kode alasan status atau `null`, selalu dikirim (kalau dihilangkan saat null, klien yang menggabung `{...prev, ...u}` akan menyimpan alasan lama). Tambahan sekitar 0,4 KB/detik untuk 38 unit; ukur ulang SSE sebelum/sesudah terhadap anggaran 8 KB/detik (`docs/04-architecture.md` bagian 11). Klien memetakan kode ke nama seperti `unit-detail.tsx:42`. Ini juga membereskan alasan basi di control room.
 - Tablet `state` tambah `assignment` dengan bentuk: `{ kind: 'fleet' | 'loader' | 'support' | 'none', fleetId, fleetName, loader: { unitId, operatorName } | null, load: { id, name } | null, dump: { id, name } | null, material: { code, name, unit } | null, target: { ritase?: number, production?: number, unit?: string } | null, trucks?: string[], task?: string, assignedBy: { id, name } | null, assignedAt: string | null, acknowledgedAt: string | null }`.
 - Endpoint baru `POST /api/tablet/start-work`: cek P2H sudah lolos, tidak ada breakdown terbuka, status sekarang standby; catat `acknowledged_at`/`acknowledged_by` di `fleet_assignment` terbuka (truk), lalu `status_set operating` + `cmd:sim set_status operating`. Error jelas lewat `tr()`.
 - Worker: saat `assign_fleet` di-ack dan worker membuat baris `fleet_assignment` baru, `acknowledged_at` langsung diisi (perintah itu sendiri sudah diterima operator).
@@ -105,4 +116,6 @@ Event dan state:
 3. Tombol P2H jadi "Kirim P2H"; kerja dimulai dari kartu penugasan.
 4. Unit support memakai `unit.role` sebagai tugas tetap.
 5. Alasan status ikut event `units` (diukur terhadap anggaran SSE).
-6. Kolom `acknowledged_at`/`acknowledged_by` di `fleet_assignment` untuk tanda penugasan diterima.
+6. Kolom `acknowledged_at`/`acknowledged_by` di `fleet_assignment`; "diterima" dihitung per sesi operator (dibanding `login_at`).
+7. Breakdown selesai untuk unit bertablet kembali ke S06, Mulai kerja cukup syarat P2H terkirim + tanpa breakdown terbuka.
+8. Simulator tidak menggerakkan/mengubah status unit bertablet sendiri; kedatangan `go_to`/`follow_route` dideteksi worker.

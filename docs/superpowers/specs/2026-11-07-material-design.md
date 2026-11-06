@@ -42,7 +42,7 @@ Kolom baru `kind`: `waste` (tanah penutup, contoh OB) atau `product` (hasil tamb
   - Nama (2 sampai 60 karakter), jenis (Waste/Product), satuan (pilihan mengikuti jenis), densitas t/BCM opsional, warna grafik (pilihan contoh warna dari palet token grafik, bukan hex bebas), urutan.
   - Payload per model dump truck: tabel model (HD785, HD465, FMX, dari data) dengan input angka dalam satuan material. Boleh kosong; model tanpa payload diberi tanda "belum diisi" dan dispatch tidak bisa memakai model itu untuk material ini (dicek di fitur Setting fleet).
   - Validasi di klien dan server, pesan di bawah field.
-- Ubah: dialog yang sama (kode terkunci).
+- Ubah: dialog yang sama (kode terkunci). Satuan dan jenis juga terkunci begitu material punya ritase atau target, karena `cycle.payload` tidak menyimpan satuan sendiri (ikut `material.unit`) dan mengubahnya akan mengubah arti data lama. Field terkunci diberi ikon gembok + alasan ("Sudah ada 31.048 ritase"); server menolak dengan 409. (keputusan Claude)
 - Nonaktifkan/aktifkan: switch di baris. Material nonaktif hilang dari pilihan (editor geofence, target, setting fleet) tapi tetap tampil di laporan lama.
 - Hapus: cuma kalau tidak dipakai sama sekali. Kalau dipakai, tombol hapus diganti penjelasan "Dipakai di 2 fleet, 3 geofence, 1.240 ritase. Nonaktifkan saja." Dialog konfirmasi sebelum hapus.
 - Setiap perubahan: toast "Material disimpan, langsung dipakai", audit_log, worker memuat ulang, layar lain memperbarui daftar.
@@ -74,7 +74,9 @@ Migration `20261108040000_material_master.sql`:
 
 - `material`: tambah `kind text NOT NULL DEFAULT 'product' CHECK (kind IN ('waste','product'))`, `is_active boolean NOT NULL DEFAULT true`, `sort smallint NOT NULL DEFAULT 0`, `color text NOT NULL DEFAULT 'chart-1'` (kunci palet token grafik), `updated_at timestamptz`, `updated_by text REFERENCES app_user(id)`, CHECK satuan sesuai jenis. Isi: OB waste urutan 1, COAL product urutan 2, warna sesuai warna grafik sekarang.
 - `model_payload (model_id text REFERENCES equipment_model(id), material_code text REFERENCES material(code), payload numeric(8,2) NOT NULL CHECK (payload > 0), PRIMARY KEY (model_id, material_code))`, diisi dari `equipment_model.specs->'payload'`.
-- Worker, dispatch, tablet membaca payload dari `model_payload` (bukan `specs.payload`). Simulator tetap membaca JSON sampai fitur Setting fleet.
+- Worker, dispatch, tablet membaca payload dari `model_payload` (bukan `specs.payload`) lewat satu helper `nominalPayload(modelId, materialCode)`. Kalau pasangan model + material belum diisi: pakai payload pertama model itu (perilaku sekarang di `processor.ts:459` dan `dispatch.ts:131`) dan catat peringatan di log; tidak pernah 0, supaya MF dan produksi tidak jadi nol. `kpi.ts:114` (sekarang `?? 0`) dan pratinjau dispatch (sekarang 30/40/24 ditulis mati) memakai helper yang sama. (keputusan Claude)
+- Payload terukur dari telemetri tetap diutamakan seperti sekarang. Batasan yang diterima: di dunia simulasi, payload terukur dihitung simulator dari material fleet di `fleets.json`, jadi volume ritase material baru baru akurat setelah simulator membaca fleet dan payload dari database (fitur Setting fleet). Dicatat di Asumsi.
+- Simulator tetap membaca JSON sampai fitur Setting fleet.
 - Seed: `commodity-profiles.json` (waste/product material) mengisi `kind`, urutan, warna; `equipment-models.json > payload` mengisi `model_payload`. `ALL_TABLES` ikut `model_payload`.
 
 API (`/api/materials`):
@@ -95,5 +97,7 @@ API (`/api/materials`):
 2. Warna grafik material dari palet token, bukan hex bebas.
 3. Payload per model per material di tabel baru `model_payload`.
 4. Material terpakai tidak bisa dihapus, cukup dinonaktifkan.
-5. Kunci akses tetap `master`.
+5. Kunci akses tetap `master` (material bagian dari Master Data, tidak perlu kunci sendiri).
 6. KPI strip maksimal 3 kotak material.
+7. Satuan dan jenis terkunci setelah material dipakai.
+8. Payload yang belum diisi jatuh ke payload pertama model (tidak pernah 0).

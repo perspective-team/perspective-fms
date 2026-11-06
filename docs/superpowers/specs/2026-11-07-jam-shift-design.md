@@ -38,7 +38,7 @@ Perpindahan antar versi lewat satu **shift transisi**:
 - Contoh: sekarang Sabtu 8 Nov 10:00 (DS lama 06:00 sampai 18:00), jadwal baru DS 07:00 / NS 19:00. Shift transisi = NS Sabtu 18:00 sampai Minggu 07:00 (13 jam). Mulai Minggu 07:00 semuanya jadwal baru.
 - Contoh: sekarang Sabtu 22:00 (NS berjalan). Shift transisi = DS Minggu 06:00 sampai 19:00 (13 jam). Mulai Minggu 19:00 jadwal baru.
 - Hari produksi = dari mulai DS sampai mulai DS berikutnya, jadi panjangnya bisa 23 atau 25 jam di hari transisi.
-- Batasan: tiap shift pada jadwal baru 8 sampai 16 jam, shift transisi 6 sampai 18 jam, jam di kelipatan 15 menit. Di luar itu ditolak dengan pesan jelas ("Geser jam shift maksimal 6 jam sekali ubah"). Hanya boleh ada satu perubahan terjadwal (belum berlaku); menyimpan lagi menggantikan yang terjadwal, dan yang terjadwal bisa dibatalkan selama shift transisinya belum mulai.
+- Batasan: Shift Siang mulai lebih awal dari Shift Malam di hari kalender yang sama (DS tidak pernah melewati tengah malam, NS selalu melewati atau berakhir tepat tengah malam), karena `shift_date` = tanggal kalender WITA saat shift mulai dan laporan, target, KPI, serta ringkasan harian mengandaikan DS dan NS satu hari produksi punya tanggal yang sama. Tiap shift pada jadwal baru 8 sampai 16 jam, shift transisi 6 sampai 18 jam, jam di kelipatan 15 menit. Di luar itu ditolak dengan pesan jelas ("Geser jam shift maksimal 6 jam sekali ubah"). Hanya boleh ada satu perubahan terjadwal (belum berlaku); menyimpan lagi menggantikan yang terjadwal, dan yang terjadwal bisa dibatalkan selama shift transisinya belum mulai.
 - Versi awal (dari migration) berlaku sejak awal waktu: DS 06:00, NS 18:00, ISHOMA dari `site.json` (DS 11:30, NS 23:30, 2 grup x 60 menit). Data lama dihitung dengan versi ini, jadi artinya tidak berubah.
 
 Fungsi domain (murni, `packages/domain/src/shift.ts`, tes lengkap):
@@ -106,7 +106,7 @@ API (kunci `shifts`, kecuali GET jadwal aktif yang cukup login):
 ## Ringkasan keputusan Claude
 
 1. Model versi + satu shift transisi supaya shift berjalan dan data lama tidak berubah.
-2. Batasan 8 sampai 16 jam per shift, transisi 6 sampai 18 jam, kelipatan 15 menit, satu perubahan terjadwal.
+2. Batasan 8 sampai 16 jam per shift, transisi 6 sampai 18 jam, kelipatan 15 menit, satu perubahan terjadwal, dan DS mulai sebelum NS di hari yang sama (arti `shift_date` tidak berubah).
 3. Jam ISHOMA ikut diatur di layar yang sama karena terikat jam shift.
 4. Penahan jadwal per proses (`setShiftSchedule`) supaya pemanggil lama tidak diubah satu per satu.
 5. Simulator mendapat jadwal lewat Redis, bukan membaca database.
