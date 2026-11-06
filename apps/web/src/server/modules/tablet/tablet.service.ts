@@ -214,6 +214,13 @@ export async function setStatus(t: TabletSession, status: UnitStatus, reasonCode
 }
 
 export async function reportBreakdown(t: TabletSession, categoryCode: string, note?: string) {
+  if (categoryCode === P2H_BREAKDOWN_CATEGORY && (note ?? '').length < 3) {
+    throw new AppError(
+      400,
+      'NOTE_REQUIRED',
+      tr('Tulis kerusakannya dulu untuk breakdown Lainnya, minimal 3 huruf.'),
+    )
+  }
   return breakdowns.create({ unitId: t.unitId, categoryCode, note }, t.operatorId, 'tablet', t.operatorId)
 }
 

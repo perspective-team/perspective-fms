@@ -51,6 +51,21 @@
       "name": "Alat muat tidak tersedia"
     },
     {
+      "code": "S11",
+      "category": "standby",
+      "name": "Demo"
+    },
+    {
+      "code": "S12",
+      "category": "standby",
+      "name": "Istirahat"
+    },
+    {
+      "code": "S13",
+      "category": "standby",
+      "name": "Sholat"
+    },
+    {
       "code": "D01",
       "category": "delay",
       "name": "Antri muat"
@@ -85,6 +100,26 @@
       "category": "delay",
       "name": "Pindah front"
     },
+    { "code": "F01", "category": "delay", "name": "Front bergelombang" },
+    { "code": "F02", "category": "delay", "name": "Front licin" },
+    { "code": "F03", "category": "delay", "name": "Front sempit" },
+    { "code": "F04", "category": "delay", "name": "Front melorong" },
+    { "code": "F05", "category": "delay", "name": "Tinggi jenjang tidak standar" },
+    { "code": "F06", "category": "delay", "name": "Front lunak" },
+    { "code": "F07", "category": "delay", "name": "Front crowded" },
+    { "code": "F08", "category": "delay", "name": "Front berair" },
+    { "code": "F09", "category": "delay", "name": "Front miring" },
+    { "code": "R01", "category": "delay", "name": "Jalan bergelombang" },
+    { "code": "R02", "category": "delay", "name": "Jalan licin" },
+    { "code": "R03", "category": "delay", "name": "Jalan sempit" },
+    { "code": "R04", "category": "delay", "name": "Jalan berdebu/berkabut" },
+    { "code": "R05", "category": "delay", "name": "Jalan crowded" },
+    { "code": "P01", "category": "delay", "name": "Disposal bergelombang" },
+    { "code": "P02", "category": "delay", "name": "Disposal licin" },
+    { "code": "P03", "category": "delay", "name": "Disposal sempit" },
+    { "code": "P04", "category": "delay", "name": "Disposal lunak" },
+    { "code": "P05", "category": "delay", "name": "Disposal crowded" },
+    { "code": "P06", "category": "delay", "name": "Disposal berair" },
     {
       "code": "M01",
       "category": "maintenance",

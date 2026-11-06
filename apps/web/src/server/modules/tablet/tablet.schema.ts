@@ -26,7 +26,7 @@ export const statusSchema = z.object({
     .refine((s) => s !== 'offline' && s !== 'breakdown', 'Status ini tidak bisa dipilih dari tablet'),
   reasonCode: z
     .string()
-    .regex(/^[SDM]\d{2}$/)
+    .regex(/^[SDMFRP]\d{2}$/)
     .nullable(),
 })
 

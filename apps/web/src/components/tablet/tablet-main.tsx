@@ -5,6 +5,7 @@ import { lineSlice, point, length as turfLength } from '@turf/turf'
 import type { FeatureCollection } from 'geojson'
 import {
   Check,
+  ChevronLeft,
   CircleStop,
   Cog,
   Disc,
@@ -32,7 +33,7 @@ import { localized, tr } from '@/lib/i18n'
 import { siteNow } from '@/lib/live/store'
 import { orderText } from '@/lib/orders'
 import { play } from '@/lib/sound'
-import { ACTIVITY_LABEL, STATUS_LABEL } from '@/lib/status'
+import { ACTIVITY_LABEL, STATUS_DOT, STATUS_LABEL } from '@/lib/status'
 import { cn } from '@/lib/utils'
 import { useTablet } from './store'
 import { TabletMap } from './tablet-map'
@@ -62,7 +63,25 @@ const BD_STEPS: { key: string; label: string }[] = localized(
   ),
 )
 
-const STANDBY_CODES = ['S01', 'S02', 'S03', 'S05', 'S06', 'S08', 'S09', 'S10']
+const STANDBY_CODES = ['S01', 'S11', 'S12', 'S13']
+const DELAY_CODES = ['D03', 'D04', 'D05', 'D06']
+
+/** Idle = problem produktivitas (lembar remarks site). Disimpan sebagai status delay dengan kode F/R/P. */
+const IDLE_GROUPS = [
+  { prefix: 'F', label: 'Front', short: 'F' },
+  { prefix: 'R', label: 'Road', short: 'R' },
+  { prefix: 'P', label: 'Disposal', short: 'D' },
+] as const
+type IdleGroup = (typeof IDLE_GROUPS)[number]
+
+/** Kode tampil seperti lembar site: F01 jadi F1, P03 jadi D3. */
+function idleLabel(code: string) {
+  const g = IDLE_GROUPS.find((x) => x.prefix === code[0])
+  return g ? `${g.short}${Number(code.slice(1))}` : code
+}
+
+/** Breakdown kategori "Lainnya": operator wajib tulis kerusakannya. */
+const BD_OTHER = 'B09'
 
 function useClock() {
   const [, set] = useState(0)
@@ -263,8 +282,23 @@ export function TabletMain({
 
       {/* bar bawah */}
       <footer className="grid h-24 shrink-0 grid-cols-3 gap-3 border-t border-line bg-surface-1 p-3 max-md:h-20 max-md:gap-2 max-md:p-2 [&>button]:max-md:gap-1.5 [&>button]:max-md:px-2 [&>button]:max-md:text-ui [&>button]:max-md:whitespace-normal">
-        <Button variant="secondary" size="touch" className="h-full" onClick={() => setOverlay('status')}>
-          Status: {me ? STATUS_LABEL[me.st] : '-'}
+        {/* nama ikut lembar site "Problem productivity"; status sekarang tetap kelihatan di baris kedua */}
+        <Button
+          variant="secondary"
+          size="touch"
+          className="relative h-full flex-col gap-0.5 overflow-hidden leading-tight"
+          onClick={() => setOverlay('status')}
+        >
+          {/* warna status sama dengan peta control room; garis kiri + titik, tombol tidak diisi penuh
+              supaya tidak tertukar dengan tombol merah Lapor breakdown */}
+          {me ? (
+            <span aria-hidden className={cn('absolute inset-y-0 left-0 w-1.5', STATUS_DOT[me.st])} />
+          ) : null}
+          <span>{tr('Problem productivity')}</span>
+          <span className="flex items-center gap-1.5 text-dense font-normal text-ink-2">
+            {me ? <span aria-hidden className={cn('size-2.5 rounded-full', STATUS_DOT[me.st])} /> : null}
+            {tr('Sekarang: {0}', me ? STATUS_LABEL[me.st] : '-')}
+          </span>
         </Button>
         <Button variant="destructive" size="touch" className="h-full" onClick={() => setOverlay('breakdown')}>
           <Wrench />{' '}
@@ -358,9 +392,43 @@ function StatusSheet({ state, onClose }: { state: TabletState; onClose: () => vo
       setBusy(false)
     }
   }
+  const [group, setGroup] = useState<IdleGroup | null>(null)
   const codes = state.delayCodes
+  const pick = (list: string[]) =>
+    list.map((k) => codes.find((c) => c.code === k)).filter((c) => c !== undefined)
+  const groupCodes = (g: IdleGroup) => codes.filter((c) => c.code.startsWith(g.prefix))
+
+  if (group) {
+    return (
+      <Sheet title={tr('Idle: {0}', group.label)} onClose={onClose}>
+        <div className="flex flex-col gap-4">
+          <Button variant="secondary" size="touch" className="self-start" onClick={() => setGroup(null)}>
+            <ChevronLeft /> {tr('Kembali')}
+          </Button>
+          <p className="text-section text-ink-2">{tr('Pilih masalah yang bikin unit idle.')}</p>
+          <div className="grid grid-cols-3 gap-3 max-md:grid-cols-1">
+            {groupCodes(group).map((c) => (
+              <button
+                key={c.code}
+                type="button"
+                disabled={busy}
+                onClick={() => void set('delay', c.code, `${idleLabel(c.code)} ${c.name}`)}
+                className="flex h-20 items-center gap-4 rounded-control border border-line bg-surface-1 px-4 text-left text-section font-semibold text-ink active:bg-surface-3 disabled:opacity-50"
+              >
+                <span className="tabular flex size-12 shrink-0 items-center justify-center rounded-control bg-st-delay/15 text-section font-bold text-st-delay">
+                  {idleLabel(c.code)}
+                </span>
+                {c.name}
+              </button>
+            ))}
+          </div>
+        </div>
+      </Sheet>
+    )
+  }
+
   return (
-    <Sheet title={tr('Ganti status')} onClose={onClose}>
+    <Sheet title={tr('Problem productivity')} onClose={onClose}>
       <div className="flex flex-col gap-6">
         <Button
           size="touch"
@@ -368,44 +436,62 @@ function StatusSheet({ state, onClose }: { state: TabletState; onClose: () => vo
           disabled={busy}
           onClick={() => void set('operating', null, tr('Operasi'))}
         >
-          {tr('Operasi')}
+          {tr('Lanjut operasi')}
         </Button>
         <section>
           <h3 className="mb-3 text-section font-semibold text-ink-2">Standby</h3>
           <div className="grid grid-cols-4 gap-3 max-md:grid-cols-2">
-            {codes
-              .filter((c) => STANDBY_CODES.includes(c.code))
-              .map((c) => (
-                <Button
-                  key={c.code}
-                  variant="secondary"
-                  size="touch"
-                  className="h-20 whitespace-normal"
-                  disabled={busy}
-                  onClick={() => void set('standby', c.code, c.name)}
-                >
-                  {c.name}
-                </Button>
-              ))}
+            {pick(STANDBY_CODES).map((c) => (
+              <Button
+                key={c.code}
+                variant="secondary"
+                size="touch"
+                className="h-20 whitespace-normal"
+                disabled={busy}
+                onClick={() => void set('standby', c.code, c.name)}
+              >
+                {c.name}
+              </Button>
+            ))}
           </div>
         </section>
         <section>
           <h3 className="mb-3 text-section font-semibold text-ink-2">Delay</h3>
           <div className="grid grid-cols-4 gap-3 max-md:grid-cols-2">
-            {codes
-              .filter((c) => ['D03', 'D04', 'D05', 'D06'].includes(c.code))
-              .map((c) => (
-                <Button
-                  key={c.code}
-                  variant="secondary"
-                  size="touch"
-                  className="h-20 whitespace-normal"
-                  disabled={busy}
-                  onClick={() => void set('delay', c.code, c.name)}
-                >
-                  {c.name}
-                </Button>
-              ))}
+            {pick(DELAY_CODES).map((c) => (
+              <Button
+                key={c.code}
+                variant="secondary"
+                size="touch"
+                className="h-20 whitespace-normal"
+                disabled={busy}
+                onClick={() => void set('delay', c.code, c.name)}
+              >
+                {c.name}
+              </Button>
+            ))}
+          </div>
+        </section>
+        <section>
+          <h3 className="mb-3 text-section font-semibold text-ink-2">Idle</h3>
+          <div className="grid grid-cols-3 gap-3 max-md:grid-cols-1">
+            {IDLE_GROUPS.map((g) => (
+              <button
+                key={g.prefix}
+                type="button"
+                disabled={busy}
+                onClick={() => setGroup(g)}
+                className="flex h-24 items-center gap-4 rounded-control border border-st-delay/60 bg-st-delay/10 px-5 text-left active:bg-st-delay/20 disabled:opacity-50 max-md:h-20"
+              >
+                <span className="stretch-condensed flex size-14 shrink-0 items-center justify-center rounded-control bg-st-delay text-kpi font-bold text-bg max-md:size-12 max-md:text-title">
+                  {g.short}
+                </span>
+                <span className="flex flex-col">
+                  <span className="text-title font-semibold text-ink">{g.label}</span>
+                  <span className="text-dense text-ink-2">{tr('{0} masalah', groupCodes(g).length)}</span>
+                </span>
+              </button>
+            ))}
           </div>
         </section>
       </div>
@@ -566,9 +652,102 @@ function BreakdownSheet({
   const breakdown = useTablet((s) => s.breakdown)
   const me = useTablet((s) => s.me)
   const [busy, setBusy] = useState(false)
+  const [other, setOther] = useState(false)
+  const [note, setNote] = useState('')
   const active = breakdown && breakdown.status !== 'resolved' ? breakdown : null
 
   if (active) return <ActiveBreakdown b={active} onClose={onClose} />
+
+  const send = async (categoryCode: string, text?: string) => {
+    setBusy(true)
+    try {
+      await api('/api/tablet/breakdown', { method: 'POST', json: { categoryCode, note: text } })
+      toast.success(tr('Laporan breakdown terkirim ke control room'))
+      refresh()
+    } catch (e) {
+      toast.error(e instanceof ApiError ? e.message : tr('Laporan belum terkirim, coba lagi'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  if (other) {
+    const text = note.trim()
+    return (
+      <Sheet title={tr('Lapor breakdown: lainnya')} onClose={onClose}>
+        {/* penuh lebar dan tinggi: ringkasan di atas, kotak teks mengisi sisa layar, tombol di bawah */}
+        <form
+          className="flex h-full min-h-112 w-full flex-col gap-4"
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (text.length >= 3) void send(BD_OTHER, text)
+          }}
+        >
+          <div className="flex items-center gap-4 rounded-control border border-st-breakdown/60 bg-st-breakdown/10 px-5 py-4 max-md:px-4 max-md:py-3">
+            <span className="flex size-12 shrink-0 items-center justify-center rounded-control bg-st-breakdown text-bg">
+              <Wrench className="size-6" />
+            </span>
+            <div className="flex min-w-0 flex-col">
+              <span className="text-section font-semibold text-ink">{tr('Kerusakan lainnya')}</span>
+              <span className="text-dense text-ink-2">
+                {me?.loc
+                  ? tr('Lokasi {0} terkirim otomatis ke control room.', me.loc)
+                  : tr('Lokasi terkirim otomatis ke control room.')}
+              </span>
+            </div>
+          </div>
+
+          <div className="flex min-h-0 flex-1 flex-col gap-2">
+            <label htmlFor="bd-note" className="text-section font-semibold text-ink">
+              {tr('Tulis kerusakannya')}
+              <span className="ml-0.5 text-st-breakdown" aria-hidden>
+                *
+              </span>
+            </label>
+            <textarea
+              id="bd-note"
+              // biome-ignore lint/a11y/noAutofocus: operator baru memilih Lainnya, langsung mengetik
+              autoFocus
+              required
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              maxLength={500}
+              placeholder={tr('Contoh: AC mati, kaca depan retak, bunyi aneh di gardan')}
+              aria-describedby="bd-note-hint"
+              className="min-h-40 w-full flex-1 resize-none rounded-control border-2 border-line bg-surface-1 p-5 text-section text-ink placeholder:text-ink-3 focus:border-accent focus:outline-none"
+            />
+            <div id="bd-note-hint" className="flex items-center justify-between gap-4 text-dense">
+              <span className={text.length >= 3 ? 'text-ink-3' : 'text-ink-2'}>
+                {tr('Minimal 3 huruf. Tulis bagian yang rusak dan gejalanya.')}
+              </span>
+              <span className="tabular shrink-0 text-ink-3">{note.length} / 500</span>
+            </div>
+          </div>
+
+          <div className="flex gap-3 border-t border-line pt-4 max-md:gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              size="touch"
+              className="h-20 px-8 max-md:h-16 max-md:px-4"
+              onClick={() => setOther(false)}
+            >
+              <ChevronLeft /> {tr('Kembali')}
+            </Button>
+            <Button
+              type="submit"
+              variant="destructive"
+              size="touch"
+              className="h-20 min-w-0 flex-1 text-title max-md:h-16 max-md:text-section"
+              disabled={busy || text.length < 3}
+            >
+              <Wrench /> {tr('Kirim laporan')}
+            </Button>
+          </div>
+        </form>
+      </Sheet>
+    )
+  }
 
   return (
     <Sheet title={tr('Lapor breakdown')} onClose={onClose}>
@@ -586,18 +765,7 @@ function BreakdownSheet({
               key={c.code}
               type="button"
               disabled={busy}
-              onClick={async () => {
-                setBusy(true)
-                try {
-                  await api('/api/tablet/breakdown', { method: 'POST', json: { categoryCode: c.code } })
-                  toast.success(tr('Laporan breakdown terkirim ke control room'))
-                  refresh()
-                } catch (e) {
-                  toast.error(e instanceof ApiError ? e.message : tr('Laporan belum terkirim, coba lagi'))
-                } finally {
-                  setBusy(false)
-                }
-              }}
+              onClick={() => (c.code === BD_OTHER ? setOther(true) : void send(c.code))}
               className="flex h-32 flex-col items-center justify-center gap-3 rounded-control px-2 text-center max-md:h-28 border border-line bg-surface-1 text-section font-semibold text-ink active:bg-surface-3 disabled:opacity-50"
             >
               <Icon className="size-10 text-st-breakdown" aria-hidden />

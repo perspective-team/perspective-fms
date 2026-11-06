@@ -181,6 +181,8 @@ Settings  GET/PUT /api/settings    (aturan overspeed/idle/BBM/offline + target p
 Tablet    GET  /api/tablet/units | GET /api/tablet/roster | POST /api/tablet/login | POST /api/tablet/logout
           GET  /api/tablet/state | GET /api/tablet/geofences
           POST /api/tablet/(status|breakdown|p2h|messages) | POST /api/tablet/messages/read | POST /api/tablet/orders/:id/ack
+          (POST /api/tablet/status body `{ status, reasonCode }`, reasonCode `/^[SDMFRP]\d{2}$/`, Idle = status delay kode F/R/P;
+           POST /api/tablet/breakdown body `{ categoryCode, note? }`, B09 Lainnya wajib note minimal 3 karakter)
           (pairing unit disimpan di localStorage tablet; state memuat `orderRoute`: rute follow_route yang berlaku, atau null)
           (POST /api/tablet/p2h body `{ items, reasons, hm }`: items = 39 kunci a01..a24 + b01..b15 dari `apps/web/src/lib/p2h.ts`,
            true aman / false X; reasons = alasan per kunci X, wajib untuk tiap X; ada X = breakdowns.create B09
