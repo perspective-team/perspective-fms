@@ -1,61 +1,15 @@
 'use client'
 
-import {
-  ArrowLeftRight,
-  Bell,
-  Cctv,
-  ChartColumn,
-  Database,
-  FileSpreadsheet,
-  Fuel,
-  Gauge,
-  History,
-  type LucideIcon,
-  Map as MapIcon,
-  MessageSquare,
-  PanelLeftClose,
-  PanelLeftOpen,
-  Route as RouteIcon,
-  Settings,
-  ShieldAlert,
-  Wrench,
-} from 'lucide-react'
+import { ACCESS_GROUPS } from '@fms/shared'
+import { PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { localized, tr } from '@/lib/i18n'
-import { type MenuItem, type MenuKey, menuForPath } from '@/lib/nav'
+import { tr } from '@/lib/i18n'
+import { GROUP_LABEL, type MenuItem, menuForPath } from '@/lib/nav'
 import { cn } from '@/lib/utils'
-
-const ICONS: Record<MenuKey, LucideIcon> = {
-  live: MapIcon,
-  overview: Gauge,
-  dispatch: ArrowLeftRight,
-  geofences: RouteIcon,
-  alerts: Bell,
-  chat: MessageSquare,
-  production: ChartColumn,
-  fuel: Fuel,
-  safety: ShieldAlert,
-  maintenance: Wrench,
-  playback: History,
-  cameras: Cctv,
-  reports: FileSpreadsheet,
-  master: Database,
-  settings: Settings,
-}
-
-const GROUP_LABEL: Record<MenuItem['group'], string> = localized(
-  localized(
-    localized({
-      monitoring: 'Monitoring',
-      controlling: 'Controlling',
-      reporting: 'Reporting',
-      system: 'Sistem',
-    }),
-  ),
-)
+import { MENU_ICONS } from './menu-icons'
 
 type RailMode = 'auto' | 'open' | 'closed'
 const RAIL_KEY = 'fms.rail'
@@ -98,9 +52,9 @@ export function Rail({ items }: { items: MenuItem[] }) {
   const ToggleIcon = wide ? PanelLeftClose : PanelLeftOpen
 
   const active = menuForPath(pathname)?.key
-  const groups = (['monitoring', 'controlling', 'reporting', 'system'] as const)
-    .map((g) => ({ g, list: items.filter((i) => i.group === g) }))
-    .filter((x) => x.list.length > 0)
+  const groups = ACCESS_GROUPS.map((g) => ({ g, list: items.filter((i) => i.group === g) })).filter(
+    (x) => x.list.length > 0,
+  )
 
   return (
     <nav
@@ -112,7 +66,7 @@ export function Rail({ items }: { items: MenuItem[] }) {
         <div key={g} className="flex flex-col gap-0.5 px-2">
           <p className="hidden px-2 pb-1 text-label text-ink-3 rail-wide:block">{GROUP_LABEL[g]}</p>
           {list.map((item) => {
-            const Icon = ICONS[item.key]
+            const Icon = MENU_ICONS[item.key]
             const isActive = item.key === active
             return (
               <Tooltip key={item.key}>

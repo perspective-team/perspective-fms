@@ -1,5 +1,13 @@
+import { ACCESS_CATALOG, type AccessMap, accessMapFromSeed } from '@fms/shared'
+import { masterFiles } from '@fms/shared/master'
 import { describe, expect, it } from 'vitest'
-import { homeFor, type RoleAccess, safeNextPath } from './nav'
+import { homeFor, MENU, menuFor, PAGE_KEYS, safeNextPath } from './nav'
+
+const MAP: AccessMap = accessMapFromSeed(masterFiles.users().role_access)
+
+function withSafety(entry: AccessMap['safety']): AccessMap {
+  return { ...MAP, safety: entry }
+}
 
 describe('safeNextPath', () => {
   it('terima path menu internal', () => {
@@ -22,9 +30,57 @@ describe('safeNextPath', () => {
 })
 
 describe('homeFor', () => {
-  it('menu pertama sesuai role', () => {
-    const access = { manager: ['overview', 'live'], admin: ['*'] } as unknown as RoleAccess
-    expect(homeFor(access, 'manager')).toBe('/overview')
-    expect(homeFor(access, 'admin')).toBe('/live')
+  it('halaman awal sesuai role', () => {
+    expect(homeFor(MAP, 'manager')).toBe('/overview')
+    expect(homeFor(MAP, 'maintenance')).toBe('/maintenance')
+    expect(homeFor(MAP, 'developer')).toBe('/live')
+  })
+
+  it('halaman awal tidak dicentang: menu pertama yang boleh', () => {
+    const map = withSafety({ fullAccess: false, homeKey: 'cameras', keys: ['live', 'alerts'] })
+    expect(homeFor(map, 'safety')).toBe('/live')
+  })
+
+  it('halaman awal kunci tanpa halaman: menu pertama yang boleh', () => {
+    const map = withSafety({ fullAccess: false, homeKey: 'shifts', keys: ['shifts', 'alerts'] })
+    expect(homeFor(map, 'safety')).toBe('/alerts')
+  })
+
+  it('tanpa halaman sama sekali: null', () => {
+    const map = withSafety({ fullAccess: false, homeKey: 'shifts', keys: ['shifts'] })
+    expect(homeFor(map, 'safety')).toBeNull()
+  })
+})
+
+describe('menuFor', () => {
+  it('urut katalog per role', () => {
+    expect(menuFor(MAP, 'safety').map((m) => m.key)).toEqual([
+      'live',
+      'alerts',
+      'cameras',
+      'chat',
+      'safety',
+      'playback',
+      'reports',
+    ])
+    const admin = menuFor(MAP, 'admin').map((m) => m.key)
+    expect(admin).not.toContain('access')
+    expect(admin).toContain('settings')
+    expect(menuFor(MAP, 'dispatcher').map((m) => m.key)).toContain('geofences')
+  })
+})
+
+describe('MENU', () => {
+  it('label dan grup sama dengan katalog', () => {
+    for (const m of MENU) {
+      const c = ACCESS_CATALOG.find((x) => x.key === m.key)
+      expect(c?.label, m.key).toBe(m.label)
+      expect(c?.group, m.key).toBe(m.group)
+    }
+  })
+
+  it('PAGE_KEYS tanpa shifts dan access', () => {
+    expect(PAGE_KEYS).not.toContain('shifts')
+    expect(PAGE_KEYS).not.toContain('access')
   })
 })

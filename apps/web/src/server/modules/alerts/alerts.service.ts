@@ -1,4 +1,5 @@
 import 'server-only'
+import { seesAllAlerts } from '@fms/domain'
 import { CHANNELS, type Role, type UiEvent } from '@fms/shared'
 import { tr } from '@/lib/i18n'
 import { Errors } from '../../http'
@@ -16,7 +17,7 @@ export async function list(q: ListAlertsQuery, role: Role) {
 
 export async function detail(id: number, role: Role) {
   const a = await getAlert(id)
-  if (!a || (role !== 'admin' && !a.targetRoles.includes(role))) throw Errors.notFound('Alert')
+  if (!a || (!seesAllAlerts(role) && !a.targetRoles.includes(role))) throw Errors.notFound('Alert')
   return a
 }
 

@@ -16,7 +16,8 @@ export const dynamic = 'force-dynamic'
 export default async function LoginPage({ searchParams }: PageProps<'/login'>) {
   await applyRequestLocale()
   const user = await currentUser()
-  if (user) redirect(homeFor(roleAccess(), user.role))
+  const home = user ? homeFor(roleAccess(), user.role) : null
+  if (home) redirect(home)
 
   const sp = await searchParams
   const next =

@@ -1,8 +1,9 @@
+import { seesAllAlerts } from '@fms/domain'
 import type { AlertLite, Role, UiEvent } from '@fms/shared'
 
-/** Alert hanya dikirim ke role yang dituju (admin melihat semua). */
+/** Alert hanya dikirim ke role yang dituju (admin dan developer melihat semua). */
 export function alertVisibleTo(a: Pick<AlertLite, 'targetRoles'>, role: Role): boolean {
-  return role === 'admin' || a.targetRoles.includes(role)
+  return seesAllAlerts(role) || a.targetRoles.includes(role)
 }
 
 /** Saring event per role sebelum dikirim lewat SSE control room. */

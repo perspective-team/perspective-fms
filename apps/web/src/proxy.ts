@@ -1,8 +1,9 @@
+import { canAccess } from '@fms/domain'
 import type { Role } from '@fms/shared'
 import { getIronSession, nextProxyCookies } from 'iron-session'
 import { type NextRequest, NextResponse } from 'next/server'
 import { localeFromCookieHeader, translate } from '@/lib/i18n'
-import { canAccess, homeFor, menuForPath } from '@/lib/nav'
+import { homeFor, menuForPath } from '@/lib/nav'
 import { roleAccess } from '@/server/auth/access'
 import { type ControlSession, controlSessionOptions } from '@/server/auth/session'
 
@@ -47,11 +48,22 @@ export async function proxy(request: NextRequest) {
   if (pathname.startsWith('/api/')) return response
 
   const access = roleAccess()
-  if (pathname === '/') return NextResponse.redirect(new URL(homeFor(access, role), request.url))
+  const home = homeFor(access, role)
+  if (!home) {
+    // role tanpa satu pun halaman: jangan redirect (cegah redirect berulang)
+    return new NextResponse(
+      translate(
+        localeFromCookieHeader(request.headers.get('cookie')),
+        'Akun ini belum punya menu. Hubungi developer untuk menambah akses.',
+      ),
+      { status: 403, headers: { 'content-type': 'text/plain; charset=utf-8' } },
+    )
+  }
+  if (pathname === '/') return NextResponse.redirect(new URL(home, request.url))
 
   const item = menuForPath(pathname)
-  if (item && !canAccess(access, role, item.access)) {
-    const url = new URL(homeFor(access, role), request.url)
+  if (item && !canAccess(access, role, item.key)) {
+    const url = new URL(home, request.url)
     url.searchParams.set('denied', item.key)
     return NextResponse.redirect(url)
   }

@@ -28,6 +28,9 @@ describe('filter SSE per role', () => {
     expect(filterForRole(ev, 'maintenance')).toBe(false)
     expect(filterForRole(ev, 'admin')).toBe(true)
   })
+  it('developer melihat semua alert seperti admin', () => {
+    expect(filterForRole(alert(['dispatcher']), 'developer')).toBe(true)
+  })
   it('event non-alert diteruskan ke semua role', () => {
     expect(filterForRole({ type: 'clock', data: { simTime: 'x', speed: 1, paused: false } }, 'manager')).toBe(
       true,

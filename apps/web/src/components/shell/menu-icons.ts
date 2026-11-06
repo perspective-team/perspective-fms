@@ -1,0 +1,42 @@
+import type { AccessKey } from '@fms/shared'
+import {
+  ArrowLeftRight,
+  Bell,
+  CalendarClock,
+  Cctv,
+  ChartColumn,
+  Database,
+  FileSpreadsheet,
+  Fuel,
+  Gauge,
+  History,
+  KeyRound,
+  type LucideIcon,
+  Map as MapIcon,
+  MessageSquare,
+  Route as RouteIcon,
+  Settings,
+  ShieldAlert,
+  Wrench,
+} from 'lucide-react'
+
+/** Ikon per kunci hak akses. Dipakai rail dan tabel Hak akses. */
+export const MENU_ICONS: Record<AccessKey, LucideIcon> = {
+  live: MapIcon,
+  overview: Gauge,
+  alerts: Bell,
+  cameras: Cctv,
+  dispatch: ArrowLeftRight,
+  chat: MessageSquare,
+  geofences: RouteIcon,
+  maintenance: Wrench,
+  production: ChartColumn,
+  fuel: Fuel,
+  safety: ShieldAlert,
+  playback: History,
+  reports: FileSpreadsheet,
+  master: Database,
+  settings: Settings,
+  shifts: CalendarClock,
+  access: KeyRound,
+}

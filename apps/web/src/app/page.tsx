@@ -7,5 +7,5 @@ export const dynamic = 'force-dynamic'
 
 export default async function Home() {
   const user = await currentUser()
-  redirect(user ? homeFor(roleAccess(), user.role) : '/login')
+  redirect((user && homeFor(roleAccess(), user.role)) || '/login')
 }

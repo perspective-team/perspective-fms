@@ -1,4 +1,5 @@
 import 'server-only'
+import { accessKeysOf } from '@fms/domain'
 import { homeFor } from '@/lib/nav'
 import { roleAccess } from '../../auth/access'
 import { controlSession, currentUser } from '../../auth/session'
@@ -24,7 +25,7 @@ export async function loginController(req: Request) {
   await session.save()
   return ok({
     user: { id: user.id, name: user.fullName, role: user.role },
-    redirectTo: homeFor(roleAccess(), user.role),
+    redirectTo: homeFor(roleAccess(), user.role) ?? '/login',
   })
 }
 
@@ -38,6 +39,8 @@ export async function logoutController() {
 export async function meController() {
   const user = await currentUser()
   if (!user) throw Errors.unauthorized()
-  const access = roleAccess()
-  return ok({ user: { id: user.userId, name: user.name, role: user.role }, access: access[user.role] ?? [] })
+  return ok({
+    user: { id: user.userId, name: user.name, role: user.role },
+    access: accessKeysOf(roleAccess(), user.role),
+  })
 }

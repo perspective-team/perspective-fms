@@ -3,6 +3,7 @@
  * Skema longgar (field tambahan dibiarkan) tapi field yang dipakai kode wajib ada.
  */
 import { z } from 'zod'
+import { roleAccessFileSchema } from './access'
 import { readValidated } from './config'
 import { ROLES, UNIT_CLASSES, UNIT_STATUSES } from './domain-enums'
 
@@ -105,7 +106,7 @@ export const usersFileSchema = z.object({
   users: z.array(
     z.object({ username: z.string(), name: z.string(), role: z.enum(ROLES), title: z.string() }),
   ),
-  role_access: z.partialRecord(z.enum(ROLES), z.array(z.string())),
+  role_access: roleAccessFileSchema,
 })
 export type UsersFile = z.infer<typeof usersFileSchema>
 

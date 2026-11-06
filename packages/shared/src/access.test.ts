@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
   ACCESS_CATALOG,
@@ -10,6 +12,7 @@ import {
 } from './access'
 import { KEYS } from './channels'
 import { ROLES, type Role } from './domain-enums'
+import { usersFileSchema } from './master'
 
 const SEED: Record<Role, RoleAccessSeedEntry> = {
   dispatcher: { home: 'live', keys: ['live', 'overview'] },
@@ -49,6 +52,58 @@ describe('katalog hak akses', () => {
     const map = accessMapFromSeed(SEED)
     expect(map.developer).toEqual({ fullAccess: true, homeKey: 'live', keys: [] })
     expect(map.safety).toEqual({ fullAccess: false, homeKey: 'live', keys: ['live', 'alerts'] })
+  })
+
+  it('users.json asli lolos skema dan sama dengan default', () => {
+    const raw = JSON.parse(readFileSync(join(import.meta.dirname, '../../../data/master/users.json'), 'utf8'))
+    const parsed = usersFileSchema.safeParse(raw)
+    expect(parsed.success).toBe(true)
+    if (!parsed.success) return
+    const map = accessMapFromSeed(parsed.data.role_access)
+    expect(map).toEqual({
+      dispatcher: {
+        fullAccess: false,
+        homeKey: 'live',
+        keys: [
+          'live',
+          'overview',
+          'alerts',
+          'cameras',
+          'dispatch',
+          'chat',
+          'geofences',
+          'maintenance',
+          'production',
+          'fuel',
+          'safety',
+          'playback',
+          'reports',
+          'master',
+        ],
+      },
+      safety: {
+        fullAccess: false,
+        homeKey: 'live',
+        keys: ['live', 'alerts', 'cameras', 'chat', 'safety', 'playback', 'reports'],
+      },
+      manager: {
+        fullAccess: false,
+        homeKey: 'overview',
+        keys: ['live', 'overview', 'maintenance', 'production', 'fuel', 'safety', 'reports', 'master'],
+      },
+      maintenance: {
+        fullAccess: false,
+        homeKey: 'maintenance',
+        keys: ['live', 'alerts', 'maintenance', 'fuel', 'reports', 'master'],
+      },
+      admin: {
+        fullAccess: false,
+        homeKey: 'live',
+        keys: ACCESS_KEYS.filter((k) => k !== 'shifts' && k !== 'access'),
+      },
+      developer: { fullAccess: true, homeKey: 'live', keys: [] },
+    })
+    expect(map.admin.keys).toHaveLength(15)
   })
 
   it('key versi hak akses', () => {
