@@ -30,6 +30,14 @@
       "name": "Admin Sistem",
       "role": "admin",
       "title": "Administrator"
+    },
+    {
+      "username": "developer",
+      "name": "Developer",
+      "role": "developer",
+      "title": "Developer sistem",
+      "quick_login": false,
+      "password_env": "DEVELOPER_PASSWORD"
     }
   ],
   "role_access": {

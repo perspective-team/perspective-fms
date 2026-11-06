@@ -310,6 +310,8 @@ USERS = [
     {"username": "manager", "name": "Hendra Wijaya", "role": "manager", "title": "Site Manager"},
     {"username": "maintenance", "name": "Yoga Pradana", "role": "maintenance", "title": "Planner Maintenance"},
     {"username": "admin", "name": "Admin Sistem", "role": "admin", "title": "Administrator"},
+    # tidak tampil di Masuk cepat; seed cuma membuatnya kalau DEVELOPER_PASSWORD diisi di .env
+    {"username": "developer", "name": "Developer", "role": "developer", "title": "Developer sistem", "quick_login": False, "password_env": "DEVELOPER_PASSWORD"},
 ]
 # Default hak akses per role (sama dengan migration 20261108010000_role_access.sql), kunci urut katalog
 # packages/shared/src/access.ts. Developer full access, tidak punya daftar kunci.

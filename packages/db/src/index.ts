@@ -1,4 +1,5 @@
 export { closeDb, createDb, type Db, type DbTx, getDb } from './client'
+export * from './repo/access'
 export * from './repo/alerts'
 export * from './repo/breakdowns'
 export * from './repo/sessions'

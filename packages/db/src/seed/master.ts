@@ -8,6 +8,8 @@ import { masterFiles, siteFiles } from '@fms/shared/master'
 import bcrypt from 'bcryptjs'
 import type { Db } from '../client'
 import { geomFromGeoJson } from '../sql-helpers'
+import { seedRoles } from './access'
+import { selectSeedUsers } from './user'
 
 type GeoFeature = {
   geometry: { type: string; coordinates: unknown }
@@ -66,6 +68,8 @@ export const ALL_TABLES = [
   'equipment_model',
   'material',
   'app_user',
+  'role_access',
+  'role',
 ] as const
 
 export async function truncateAll(sql: Db): Promise<void> {
@@ -76,16 +80,29 @@ export async function seedMaster(sql: Db, opts: { historyDays: number }): Promis
   const cfg = loadSiteConfig()
   const counts: Record<string, number> = {}
 
-  // --- app_user
+  // --- role + role_access (sebelum app_user: app_user.role FK ke role)
   const users = masterFiles.users()
+  Object.assign(counts, await seedRoles(sql, users))
+
+  // --- app_user (akun dengan password_env cuma dibuat kalau env-nya terisi)
   const pw = await hashOnce(users.password_demo)
-  const userRows = users.users.map((u) => ({
-    id: u.username,
-    fullName: u.name,
-    role: u.role,
-    title: u.title,
-    passwordHash: pw,
-  }))
+  const picked = selectSeedUsers(users.users, process.env)
+  for (const s of picked.skipped) {
+    console.info(
+      `Akun ${s.username} dilewati: ${s.reason}. Isi lalu make seed lagi, atau pakai make user-add.`,
+    )
+  }
+  const userRows = []
+  for (const { user: u, password } of picked.create) {
+    userRows.push({
+      id: u.username,
+      fullName: u.name,
+      role: u.role,
+      title: u.title,
+      // password sendiri di-hash terpisah, tidak masuk cache password demo
+      passwordHash: password === null ? pw : await bcrypt.hash(password, 10),
+    })
+  }
   await sql`INSERT INTO app_user ${sql(userRows)}`
   counts.app_user = userRows.length
 

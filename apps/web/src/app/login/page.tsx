@@ -55,7 +55,11 @@ export default async function LoginPage({ searchParams }: PageProps<'/login'>) {
         <LoginForm
           next={next}
           quickUsers={
-            demo ? users.users.map((u) => ({ username: u.username, name: u.name, title: u.title })) : []
+            demo
+              ? users.users
+                  .filter((u) => u.quick_login !== false)
+                  .map((u) => ({ username: u.username, name: u.name, title: u.title }))
+              : []
           }
           demoPassword={demo ? users.password_demo : null}
         />
