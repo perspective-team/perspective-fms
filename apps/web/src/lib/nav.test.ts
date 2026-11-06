@@ -79,8 +79,13 @@ describe('MENU', () => {
     }
   })
 
-  it('PAGE_KEYS tanpa shifts dan access', () => {
+  it('PAGE_KEYS memuat access, belum memuat shifts', () => {
     expect(PAGE_KEYS).not.toContain('shifts')
-    expect(PAGE_KEYS).not.toContain('access')
+    expect(PAGE_KEYS).toContain('access')
+  })
+
+  it('menu Hak akses cuma untuk developer', () => {
+    expect(menuFor(MAP, 'developer').map((m) => m.key)).toContain('access')
+    expect(menuFor(MAP, 'admin').map((m) => m.key)).not.toContain('access')
   })
 })

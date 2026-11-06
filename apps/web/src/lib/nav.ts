@@ -37,6 +37,7 @@ const NAV: Partial<Record<AccessKey, { href: Route; short: string }>> = {
   reports: { href: '/reports', short: 'Laporan' },
   master: { href: '/master', short: 'Master' },
   settings: { href: '/settings', short: 'Atur' },
+  access: { href: '/access', short: 'Akses' },
 }
 
 const MENU_RAW: MenuItem[] = ACCESS_CATALOG.flatMap((c) => {
