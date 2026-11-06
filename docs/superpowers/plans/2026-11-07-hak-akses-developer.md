@@ -44,36 +44,36 @@
 
 Katalog, urutan = urutan rail dan baris tabel. `short` cuma dipakai `NAV` di `apps/web/src/lib/nav.ts`.
 
-| key | grup | label | deskripsi | short |
-| --- | --- | --- | --- | --- |
-| `live` | monitoring | Peta Live | Posisi dan status semua unit secara langsung | Peta |
-| `overview` | monitoring | Ringkasan | KPI shift, produksi, dan ketersediaan alat | Ringkasan |
-| `alerts` | monitoring | Alert Center | Daftar alert, terima, tugaskan, dan selesaikan | Alert |
-| `cameras` | monitoring | Kamera | CCTV tambang dan dashcam unit | Kamera |
-| `dispatch` | controlling | Dispatch | Papan dispatch, perintah ke unit, dan saran dispatch | Dispatch |
-| `chat` | controlling | Komunikasi | Pesan ke operator dan broadcast | Chat |
-| `geofences` | controlling | Rute & Geofence | Ubah geofence dan buat rute | Rute |
-| `maintenance` | controlling | Breakdown | Papan breakdown dan perbaikan unit | Breakdown |
-| `production` | reporting | Produksi & Ritase | Produksi, ritase, dan cycle time | Produksi |
-| `fuel` | reporting | BBM | Pemakaian BBM, isi BBM, dan anomali | BBM |
-| `safety` | reporting | Safety | Overspeed dan pembinaan operator | Safety |
-| `playback` | reporting | Playback | Putar ulang jejak unit | Playback |
-| `reports` | reporting | Laporan | Laporan harian dan export Excel | Laporan |
-| `master` | system | Master Data | Unit, operator, geofence, dan kode delay | Master |
-| `settings` | system | Pengaturan | Aturan site dan target produksi | Atur |
-| `shifts` | system | Jam shift | Jam mulai shift dan ISHOMA | (belum, halaman dibuat rencana Jam shift) |
-| `access` | system | Hak akses | Menu yang boleh dibuka tiap role | Akses |
+| key           | grup        | label             | deskripsi                                            | short                                     |
+| ------------- | ----------- | ----------------- | ---------------------------------------------------- | ----------------------------------------- |
+| `live`        | monitoring  | Peta Live         | Posisi dan status semua unit secara langsung         | Peta                                      |
+| `overview`    | monitoring  | Ringkasan         | KPI shift, produksi, dan ketersediaan alat           | Ringkasan                                 |
+| `alerts`      | monitoring  | Alert Center      | Daftar alert, terima, tugaskan, dan selesaikan       | Alert                                     |
+| `cameras`     | monitoring  | Kamera            | CCTV tambang dan dashcam unit                        | Kamera                                    |
+| `dispatch`    | controlling | Dispatch          | Papan dispatch, perintah ke unit, dan saran dispatch | Dispatch                                  |
+| `chat`        | controlling | Komunikasi        | Pesan ke operator dan broadcast                      | Chat                                      |
+| `geofences`   | controlling | Rute & Geofence   | Ubah geofence dan buat rute                          | Rute                                      |
+| `maintenance` | controlling | Breakdown         | Papan breakdown dan perbaikan unit                   | Breakdown                                 |
+| `production`  | reporting   | Produksi & Ritase | Produksi, ritase, dan cycle time                     | Produksi                                  |
+| `fuel`        | reporting   | BBM               | Pemakaian BBM, isi BBM, dan anomali                  | BBM                                       |
+| `safety`      | reporting   | Safety            | Overspeed dan pembinaan operator                     | Safety                                    |
+| `playback`    | reporting   | Playback          | Putar ulang jejak unit                               | Playback                                  |
+| `reports`     | reporting   | Laporan           | Laporan harian dan export Excel                      | Laporan                                   |
+| `master`      | system      | Master Data       | Unit, operator, geofence, dan kode delay             | Master                                    |
+| `settings`    | system      | Pengaturan        | Aturan site dan target produksi                      | Atur                                      |
+| `shifts`      | system      | Jam shift         | Jam mulai shift dan ISHOMA                           | (belum, halaman dibuat rencana Jam shift) |
+| `access`      | system      | Hak akses         | Menu yang boleh dibuka tiap role                     | Akses                                     |
 
 Default per role (migration dan `users.json` wajib sama; kunci ditulis urut katalog):
 
-| role | name | sort | home | kunci |
-| --- | --- | --- | --- | --- |
-| dispatcher | Dispatcher | 1 | live | live, overview, alerts, cameras, dispatch, chat, geofences, maintenance, production, fuel, safety, playback, reports, master |
-| safety | Safety | 2 | live | live, alerts, cameras, chat, safety, playback, reports |
-| manager | Manajemen | 3 | overview | live, overview, maintenance, production, fuel, safety, reports, master |
-| maintenance | Maintenance | 4 | maintenance | live, alerts, maintenance, fuel, reports, master |
-| admin | Admin | 5 | live | 15 kunci: semua kecuali shifts dan access |
-| developer | Developer | 6 | live | full_access, tanpa baris role_access |
+| role        | name        | sort | home        | kunci                                                                                                                        |
+| ----------- | ----------- | ---- | ----------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| dispatcher  | Dispatcher  | 1    | live        | live, overview, alerts, cameras, dispatch, chat, geofences, maintenance, production, fuel, safety, playback, reports, master |
+| safety      | Safety      | 2    | live        | live, alerts, cameras, chat, safety, playback, reports                                                                       |
+| manager     | Manajemen   | 3    | overview    | live, overview, maintenance, production, fuel, safety, reports, master                                                       |
+| maintenance | Maintenance | 4    | maintenance | live, alerts, maintenance, fuel, reports, master                                                                             |
+| admin       | Admin       | 5    | live        | 15 kunci: semua kecuali shifts dan access                                                                                    |
+| developer   | Developer   | 6    | live        | full_access, tanpa baris role_access                                                                                         |
 
 `role.description` NULL. Total 50 baris `role_access`.
 
