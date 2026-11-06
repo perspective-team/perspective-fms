@@ -1,6 +1,6 @@
 # 05. Model data
 
-Skema lengkap: semua file di `infra/db/migrations/` (`20261101000000_init.sql`, `20261102000000_unit_state_daily.sql`, `20261103000000_site_setting.sql`). Init sudah dites di PostGIS 3.4: migrate naik, turun, naik lagi aman; semua data `data/` sudah dicoba masuk tanpa error FK.
+Skema lengkap: semua file di `infra/db/migrations/` (`20261101000000_init.sql`, `20261102000000_unit_state_daily.sql`, `20261103000000_site_setting.sql`, `20261108000000_delay_codes_idle.sql` yang cuma menambah kode standby dan Idle tablet ke `delay_code` untuk server yang sudah jalan). Init sudah dites di PostGIS 3.4: migrate naik, turun, naik lagi aman; semua data `data/` sudah dicoba masuk tanpa error FK.
 
 ## 1. Kelompok tabel
 
