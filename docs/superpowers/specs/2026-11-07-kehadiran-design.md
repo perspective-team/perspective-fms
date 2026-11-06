@@ -57,10 +57,11 @@ Operator terjadwal = operator di `unit_roster` untuk crew shift itu (DS crew A, 
 - State memuat, kosong ("Belum ada jadwal untuk shift ini"), error dengan coba lagi.
 - Excel: satu sheet per shift untuk tanggal yang dipilih (DS dan NS), kolom sama dengan tabel, judul dan nama file ikut bahasa.
 
-### Tablet: login di luar jadwal
+### Tablet: daftar login (keputusan Claude, direvisi setelah cek kode)
 
-- Operator yang tidak terjadwal di shift berjalan (crew lain, cadangan) dan memilih unit: setelah PIN benar muncul layar konfirmasi "Kamu terjadwal Crew B (Shift Malam). Masuk sebagai pengganti di DT-205?" dengan tombol "Batal" dan "Masuk sebagai pengganti". Tidak memblokir (pengganti memang terjadi di lapangan). (keputusan Claude)
-- Daftar nama di layar login tetap seperti sekarang (crew shift + cadangan), urutan: operator roster unit itu paling atas.
+- Sekarang daftar login berisi operator roster unit itu + cadangan crew yang sama, dan operator crew berikutnya otomatis masuk shift mereka sendiri di 60 menit sebelum shift (aturan Shift selesai `sessionShiftFor`). Jadi "crew lain" tidak bisa login lewat layar, dan layar konfirmasi "di luar jadwal" tidak dibangun.
+- Tambahan: di bawah roster + cadangan ada kotak cari "Operator lain crew ini" (operator crew shift berjalan yang terjadwal di unit lain), untuk kasus operator dipindah unit karena unitnya rusak.
+- Label di layar Kehadiran: operator roster di unitnya = biasa; cadangan = "Pengganti"; operator crew yang sama di unit lain = "Pindah unit" (unit terjadwal dan unit dipakai dua-duanya tampil). Login lewat API dari crew lain = "Di luar jadwal".
 
 ### Live ke control room
 
@@ -73,8 +74,11 @@ Operator terjadwal = operator di `unit_roster` untuk crew shift itu (DS crew A, 
   - Logout operator lama tepat di pergantian shift; login operator baru di dalam jeda serah terima 30 menit yang sudah ada (acak 2 sampai 28 menit, kira-kira 15% lewat 15 menit = terlambat). Tidak ada operator simulasi yang absen, jadi produksi demo tidak berubah.
   - Unit yang dipegang tablet asli dilewati. Login tablet asli menutup sesi simulasi di unit itu (`end_reason = 'replaced'`).
   - P2H simulasi tersimpan lolos semua.
-- Seed histori 30 hari membuat `operator_session` `source = 'sim'` untuk tiap operator roster tiap shift dengan aturan jitter yang sama, HM dari perkembangan HM unit, `summary` dihitung dari data histori, `end_reason = 'shift_end'`.
-- Job timeout Shift selesai cuma menyentuh sesi `source = 'tablet'`.
+  - Sesi simulasi **tidak membawa HM** (`hm_login`/`hm_logout` null). HM adalah ketikan operator; simulator mengulang HM dari `hm_start` setiap mulai baru, jadi HM simulasi akan membuat batas bawah HM P2H salah. Laci rincian menampilkan "-" untuk HM sesi simulasi. (keputusan Claude)
+  - Worker menutup sesi simulasi yang masih terbuka di jam selesai shift-nya (`end_reason = 'shift_end'`), supaya sesi yang tertinggal saat simulator berhenti tidak tampil "Masih bekerja" selamanya.
+- Seed histori 30 hari membuat `operator_session` `source = 'sim'` untuk tiap operator roster tiap shift dengan aturan jitter yang sama, tanpa HM, `summary` dihitung dari data histori, `end_reason = 'shift_end'`.
+- Semua pemeriksaan "unit dipegang operator tablet" memakai `source = 'tablet'` saja: job timeout, lencana Siap/Belum diterima, aturan breakdown selesai kembali ke S06, batas bawah HM (`unitMaxHm`), dan `holdUnit` saat login. Kalau operator yang login punya sesi simulasi di unit lain, sesi itu ditutup tanpa menahan unitnya (simulator tetap menjalankan unit itu). (keputusan Claude)
+- Perubahan kecil pada perilaku Shift selesai: unit yang ditahan S07 (setelah Shift selesai, timeout, atau logout teknis) dilepas ke simulator saat shift berikutnya mulai, dan operator crew berikutnya login seperti biasa. Tanpa ini unit bekas demo/e2e diam selamanya dan operatornya selalu "Tidak hadir". (keputusan Claude)
 
 ## Data
 
@@ -89,20 +93,20 @@ API:
 - `GET /api/attendance?date=YYYY-MM-DD&shift=DS|NS` (kunci `attendance`): `{ shift: { code, name, start, end, crew }, summary: { scheduled, onTime, late, notYet, absent, offSchedule }, rows: [...] }`. Query satu kali (roster + sesi shift itu + P2H), status dihitung fungsi domain murni `attendanceStatus(...)` supaya layar, Excel, dan tes memakai aturan yang sama.
 - `GET /api/attendance/export?date=YYYY-MM-DD` (kunci `attendance`): Excel.
 - `GET /api/attendance/operator/:id?date&shift` untuk laci rincian.
-- Tablet: `POST /api/tablet/login` mengembalikan `{ needsConfirm: true, scheduledCrew, scheduledShiftName }` untuk operator di luar jadwal kalau body tidak membawa `confirmOffSchedule: true` (PIN tetap dicek dulu).
+- Tablet: `GET /api/tablet/roster` tambah daftar `others` (operator crew shift berjalan yang terjadwal di unit lain) untuk kotak cari.
 
 ## Kualitas
 
 - Unit test `attendanceStatus` (tepat di 15 menit, login sebelum shift, belum/tidak hadir di batas jam selesai, di luar jadwal, banyak sesi), jitter simulasi (sebaran, tidak ada yang lewat 30 menit).
 - Integration test (DB): query layar untuk shift dengan campuran sesi tablet/sim/replaced/timeout; Excel berisi baris yang sama; seed histori membuat sesi per operator per shift.
 - Simulator test: pergantian shift mengirim logout + login dengan jitter, unit bertablet dilewati; `make sim-check` tetap dalam kalibrasi.
-- E2E: buka Kehadiran (shift berjalan) tampil ringkasan dan tabel; login tablet DT-305 sebagai operator crew lain memunculkan konfirmasi pengganti; setelah masuk, baris "Di luar jadwal" muncul tanpa reload; Shift selesai mengubah keterangan jadi "Pulang". Screenshot 1280 px, laci rincian, dan tablet konfirmasi di 393 px.
+- E2E: buka Kehadiran (shift berjalan) tampil ringkasan dan tabel; login tablet DT-305 lewat kotak cari sebagai operator crew yang sama dari unit lain; baris operator itu berubah jadi "Pindah unit" tanpa reload; Shift selesai mengubah keterangan jadi "Pulang"; shift berikutnya unit dilepas lagi ke simulator. Screenshot 1280 px, laci rincian, dan daftar login tablet di 393 px.
 
 ## Ringkasan keputusan Claude
 
 1. Batas terlambat 15 menit dari jam mulai shift.
-2. Login di luar jadwal diizinkan dengan konfirmasi, bukan diblokir.
-3. Operator simulasi ikut absen lewat event ops dan worker yang menulis sesi (`source = 'sim'`), tanpa ada yang absen supaya produksi demo tetap.
+2. Tidak ada layar konfirmasi "di luar jadwal"; daftar login ditambah kotak cari operator crew yang sama, label Pengganti/Pindah unit di Kehadiran.
+3. Operator simulasi ikut absen lewat event ops dan worker yang menulis sesi (`source = 'sim'`, tanpa HM), tanpa ada yang absen supaya produksi demo tetap; semua pemeriksaan "dipegang tablet" memakai `source = 'tablet'`; unit yang ditahan dilepas di shift berikutnya.
 4. Seed histori 30 hari membuat data kehadiran.
 5. Kunci akses `attendance` default dispatcher, safety, manager, admin.
 6. Event `operator_changed` supaya operator yang login langsung tampil di control room.

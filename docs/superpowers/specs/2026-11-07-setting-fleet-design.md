@@ -35,14 +35,15 @@ Abel (7 Nov): setting fleet harus bisa diubah dispatcher di layar, contoh kasus 
 - Editor (panel samping lebar, bukan halaman baru, supaya papan tetap terlihat):
   - Nama fleet (wajib, unik). Kode `F{n}` dibuat otomatis (F6, F7, ...).
   - Alat muat: pilihan excavator dengan model; excavator yang sudah dipakai fleet aktif lain ditandai dan tidak bisa dipilih (kecuali fleet itu sedang diedit).
-  - Material: material aktif (dari fitur Material).
-  - Titik muat: geofence loading; default yang `loader_unit_id`-nya sama dengan alat muat terpilih.
+  - Titik muat: **ikut alat muat** (baca saja): geofence loading yang `loader_unit_id`-nya excavator terpilih ("Titik muat ikut posisi EX-05: LZ-05"). Worker mengenali muat dari jarak ke excavator di geofence itu dan mengambil material dari geofence, jadi titik muat yang tidak cocok dengan excavator akan membuat ritase nol. Excavator tanpa geofence loading tidak bisa dipilih (dengan alasan). Satu geofence loading cuma boleh dipakai satu fleet aktif. Simulator tidak perlu memindahkan excavator. (keputusan Claude)
+  - Material: default material geofence titik muat; daftar material aktif. Kalau diganti, menyimpan fleet juga mengganti material geofence titik muat itu (dialog konfirmasi menyebutkannya).
   - Titik buang: geofence dumping yang materialnya cocok (atau tanpa material). Geofence yang belum terhubung ke jalan (tanpa `node_id`) tampil abu-abu dengan alasan.
   - Rute: dihitung otomatis lewat graf jalan (titik muat ke titik buang, lalu sebaliknya); tampil jarak angkut, waktu tempuh perkiraan, dan pratinjau garis di peta kecil.
   - Truk: daftar dump truck yang modelnya cocok dengan alat muat (`specs.passes`) dan punya payload untuk material ini; tiap truk menampilkan fleet sekarang dan status. Truk yang dipilih dari fleet lain dipindah lewat perintah `assign_fleet` biasa setelah simpan (operator tetap menerima perintah di tablet).
   - Angka perencanaan (baca saja, dihitung otomatis dengan rumus yang sama dengan `docs/03-domain-mining.md` dan kalibrasi sekarang): waktu muat, cycle time tanpa antri, MF, produktivitas per jam, perkiraan per shift, ritase per truk per shift, fuel ratio perkiraan.
   - Validasi langsung dengan pesan per field; tombol Simpan terkunci selama ada error.
-- Ubah fleet aktif yang punya truk: dialog konfirmasi menjelaskan efeknya ("6 truk akan menuju LZ-02 setelah dumping berikutnya. Operator menerima pemberitahuan penugasan baru.").
+- Rute dan angka perencanaan dihitung ulang dan disimpan cuma kalau alat muat, titik muat, atau titik buang berubah. Menambah/mengurangi truk atau mengganti nama tidak menyentuh rute dan kalibrasi (rute F1 sampai F4 yang digambar manual tetap). (keputusan Claude)
+- Ubah titik muat/buang fleet aktif yang punya truk: dialog konfirmasi menjelaskan efeknya, lalu tiap truk di fleet itu mendapat perintah `assign_fleet` baru ke fleet yang sama (tanda "penugasan diperbarui"), jadi operator tablet menerima kartu perintah dan menekan Terima seperti perintah lain (unit tanpa tablet diterima simulator). Aturan "harus fleet berbeda" di `createOrder` dilonggarkan khusus untuk penyegaran ini. (keputusan Claude)
 - Nonaktifkan: seperti sekarang (cuma kalau tidak ada truk), tapi aturan `F1` yang ditulis mati di `dispatch-board.tsx:339` diganti aturan umum.
 - Hapus: cuma fleet yang belum pernah punya ritase dan tidak aktif; dialog konfirmasi.
 - Kode fleet di skema Zod (`^F\d$` di `dispatch.schema.ts:5`, `routes.schema.ts:27`, `chat.schema.ts:5,25`) dilonggarkan jadi `^F\d{1,3}$`.
@@ -50,16 +51,19 @@ Abel (7 Nov): setting fleet harus bisa diubah dispatcher di layar, contoh kasus 
 ### Cari pengganti
 
 - Pintu masuk: kartu unit breakdown di papan Breakdown, kartu truk breakdown di papan Dispatch, dan detail alert breakdown: tombol "Cari pengganti".
-- Panel kandidat (urut dari yang paling cocok):
-  1. Truk Standby tanpa fleet (contoh DT-305/306) dengan model cocok.
-  2. Truk dari fleet yang kelebihan truk (MF > 1,15) dengan model cocok, menampilkan "F2 MF 1,36 jadi 1,21".
+- Khusus dump truck. Untuk excavator rusak panel menampilkan arahan ("Aktifkan fleet lain atau pindahkan truk ke fleet aktif") karena mengganti alat muat adalah perubahan fleet. (keputusan Claude)
+- Bagian atas panel memberi konteks: MF fleet tanpa truk rusak. Kalau fleet masih cukup truk ("F2 masih cukup truk tanpa DT-204, MF 1,20. Pengganti tidak wajib."), tetap boleh pilih pengganti.
+- Kandidat = dump truck yang modelnya bisa dimuat alat muat fleet itu dan punya payload material fleet itu, tidak breakdown/offline/maintenance. Urutan (keputusan Claude, aturan dilonggarkan karena data demo: truk standby DT-305/306 tidak cocok dengan EX-02, dan F2 satu-satunya fleet yang kelebihan truk):
+  1. Truk Standby tanpa fleet.
+  2. Truk dari fleet lain, urut MF fleet asal tertinggi, dengan dampak "F1 MF 1,05 jadi 0,92" dan tanda peringatan kalau fleet asal jadi kurang truk (MF < 1).
   - Tiap kandidat: kode, model, status, lokasi, perkiraan waktu tiba ke titik muat (jarak graf jalan / kecepatan rencana), ada operator atau tidak (sesi tablet/simulasi), MF fleet tujuan sesudahnya.
-  - Truk breakdown/offline/maintenance dan model tidak cocok tidak muncul (atau muncul abu-abu dengan alasan di bagian "Tidak bisa dipakai", supaya dispatcher paham kenapa).
+  - Bagian "Tidak bisa dipakai" (tertutup, bisa dibuka) mendaftar truk yang tidak memenuhi syarat dengan alasan singkat, supaya dispatcher paham kenapa.
+  - Kosong: "Tidak ada truk yang cocok untuk EX-02" + saran memeriksa truk standby di fleet lain.
 - Tombol "Tugaskan" per kandidat membuka konfirmasi ringkas lalu:
   - truk rusak dikeluarkan dari fleet (assignment ditutup, `fleet_id` null, alasan "Breakdown #96, diganti DT-305") lewat aksi administratif dispatcher (bukan perintah ke tablet, karena unit sedang rusak);
   - truk pengganti mendapat perintah `assign_fleet` biasa (tablet menampilkan penugasan baru, simulator menjalankan);
   - kartu breakdown mencatat penggantinya; setelah perbaikan selesai, papan menyarankan "Kembalikan DT-204 ke F2".
-- Worker berhenti menghitung truk breakdown/offline/maintenance di saran dispatch dan MF fleet (dulu sempat dicoba lalu dibatalkan karena angka SCN-05 berubah; sekarang skrip demo dan angka harapan SCN-05 disesuaikan sekalian). (keputusan Claude)
+- Worker **tidak** diubah cara menghitung truk di MF dan saran dispatch (truk breakdown tetap terhitung selama masih di fleet, perilaku sekarang), supaya SCN-05 dan langkah demo 7 (DT-208 + DT-209) tidak berubah. Begitu dispatcher memakai Cari pengganti, truk rusak keluar dari fleet dan MF otomatis benar. Mengecualikan truk breakdown secara otomatis jadi pertanyaan terbuka untuk Abel. (keputusan Claude)
 
 ### Simulator dan worker mengikuti database
 
@@ -86,8 +90,8 @@ API (kunci `dispatch`):
 
 ## Dampak ke yang sudah ada
 
-- `demo.service.ts` reset: mengembalikan fleet ke isi `fleets.json` (termasuk menghapus fleet buatan dispatcher dan rutenya, menutup assignment ke fleet itu) lalu simulator memuat ulang dari database.
-- SCN-05: angka harapan di `demo-scenarios.json` dan `docs/08-demo-script.md` dicek ulang setelah worker tidak menghitung truk breakdown.
+- `demo.service.ts` reset: F1 sampai F5 dikembalikan penuh dari `fleets.json` + `data/site/routes.json` (nama, alat muat, material, titik muat/buang, kalibrasi, rute haul/return termasuk geometri), material dan `loader_unit_id` geofence titik muat dikembalikan dari `geofences.geojson`; fleet buatan dispatcher dinonaktifkan (tidak dihapus karena ritase, perintah, dan percakapannya menunjuk ke fleet itu lewat FK) dan assignment ke fleet itu ditutup; lalu simulator memuat ulang dari database. (keputusan Claude)
+- SCN-05 tidak berubah (worker tidak diubah cara menghitung truk).
 - `unit-detail.tsx:134`, `unit-hover.tsx:51` (satuan dari id fleet) sudah dibereskan fitur Material.
 - `engine.test.ts:47-48`, e2e smoke (SCN-01, SCN-05) tetap hijau.
 
@@ -96,18 +100,23 @@ API (kunci `dispatch`):
 - Unit test domain: angka perencanaan fleet (rumus vs kalibrasi F1 sampai F4 sekarang, selisih kecil), urutan kandidat pengganti, validasi editor (alat muat dipakai fleet lain, model tidak cocok, titik buang tanpa simpul).
 - Integration test (DB): simpan fleet baru menulis fleet + 2 rute; ubah fleet memperbarui rute; replace menutup assignment truk rusak dan membuat perintah untuk pengganti; hapus fleet terpakai ditolak.
 - Simulator test: fleet baru dari database dijalankan (truk mencapai titik muat baru dan dumping di titik buang baru); fleet diubah saat truk di tengah siklus, truk pindah jalur setelah dumping.
-- Worker test: saran dispatch tidak menghitung truk breakdown.
-- E2E: buat fleet F6 (EX-05, COAL, LZ-05, ROM, DT-305 + DT-306), aktif, kartu muncul di papan, truk menerima perintah; buat breakdown DT-204 lewat Demo Panel, "Cari pengganti" menampilkan kandidat, tugaskan, DT-204 keluar dari F2 dan pengganti masuk; reset demo membersihkan F6. Screenshot 1280 px editor dan panel kandidat.
+- E2E: buat fleet F6 (EX-05, titik muat otomatis LZ-05, COAL, ROM, DT-305 + DT-306), aktif, kartu muncul di papan, truk menerima perintah; buat breakdown DT-204 lewat Demo Panel (SCN-01), "Cari pengganti" menampilkan konteks "F2 masih cukup truk" dan kandidat dari fleet lain, tugaskan satu, DT-204 keluar dari F2 dan pengganti mendapat perintah; reset demo menonaktifkan F6 dan F1 sampai F5 kembali seperti seed. Screenshot 1280 px editor dan panel kandidat.
 
 ## Pertanyaan terbuka untuk Abel (tidak memblokir)
 
 - Satu fleet perlu beberapa titik muat/buang? Kalau iya, dikerjakan sebagai langkah lanjutan.
+- Truk breakdown otomatis tidak dihitung di MF dan saran dispatch? Mengubah angka SCN-05 (jadi cuma DT-209, +49 BCM/jam) dan langkah demo 7.
+- Cari pengganti untuk excavator rusak (ganti alat muat fleet)?
 
 ## Ringkasan keputusan Claude
 
 1. Satu titik muat + satu titik buang per fleet (struktur sekarang), multi titik menunggu Abel.
 2. Simulator membaca fleet dari database (baca saja).
-3. Truk rusak dikeluarkan dari fleet saat diganti, dan worker berhenti menghitung truk breakdown/offline di MF dan saran.
-4. Geofence loading/dumping otomatis dapat simpul jalan terdekat.
-5. Editor fleet di tab Dispatch dengan panel samping.
-6. Angka perencanaan fleet dihitung otomatis, tidak diketik.
+3. Truk rusak dikeluarkan dari fleet saat diganti; cara worker menghitung truk di MF dan saran tidak diubah (SCN-05 tetap).
+4. Titik muat ikut alat muat (tidak dipilih bebas); ganti material ikut mengganti material geofence titik muat.
+5. Rute/kalibrasi dihitung ulang cuma kalau alat muat atau titik muat/buang berubah; truk di fleet yang diubah mendapat perintah penyegaran yang harus diterima operator.
+6. Demo reset mengembalikan F1 sampai F5 penuh dan menonaktifkan fleet buatan dispatcher.
+7. Cari pengganti khusus dump truck, aturan kandidat dilonggarkan dengan dampak MF yang terlihat.
+8. Geofence loading/dumping otomatis dapat simpul jalan terdekat.
+9. Editor fleet di tab Dispatch dengan panel samping.
+10. Angka perencanaan fleet dihitung otomatis, tidak diketik.
