@@ -13,10 +13,12 @@ import {
   Wrench,
   X,
 } from 'lucide-react'
-import { useEffect } from 'react'
+import { type ReactNode, useEffect } from 'react'
 import { Button } from '@/components/ui/button'
 import { tr } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
+import { LAYER } from './layers'
+import { useTablet } from './store'
 import { type TabletToast, type ToastAction, useTabletToasts } from './toasts'
 
 type Meta = {
@@ -103,19 +105,41 @@ function actionFor(t: TabletToast): { action: ToastAction; label: string; icon: 
  * Toast besar atas-tengah untuk semua notifikasi tablet, plus modal detail di atas layar utama.
  * Ditekan = buka modal (tidak pindah halaman). Maksimal 3 bertumpuk, hilang sendiri.
  */
-export function TabletToaster({ onAction }: { onAction: (a: ToastAction) => void }) {
+export function TabletToaster({
+  onAction,
+  banner,
+}: {
+  onAction: (a: ToastAction) => void
+  /** banner yang harus diakui (broadcast): tampil di baris pertama kolom, toast mulai di bawahnya */
+  banner?: ReactNode
+}) {
   const items = useTabletToasts((s) => s.items)
   const open = useTabletToasts((s) => s.open)
   const dismiss = useTabletToasts((s) => s.dismiss)
   const openDetail = useTabletToasts((s) => s.openDetail)
   const closeDetail = useTabletToasts((s) => s.closeDetail)
+  const orderPending = useTablet((s) => s.orders.length > 0)
+  // di HP kartu perintah (bawah peta) dan banner (atas) memakan tempat: toast tertua disembunyikan
+  // (tetap hilang sendiri) supaya tidak ada toast yang tertutup kartu perintah
+  const reserve = (orderPending ? 1 : 0) + (banner ? 1 : 0)
 
   return (
     <>
-      <div className="pointer-events-none fixed inset-x-4 top-3 z-60 mx-auto flex max-w-[640px] flex-col gap-2">
-        {items.map((t) => (
-          <ToastRow key={t.id} t={t} onOpen={() => openDetail(t.id)} onClose={() => dismiss(t.id)} />
-        ))}
+      <div
+        className={cn(
+          'pointer-events-none fixed inset-x-4 top-3 mx-auto flex max-w-[640px] flex-col gap-2',
+          LAYER.toastStack,
+        )}
+      >
+        {banner}
+        <div
+          data-reserve={reserve}
+          className="flex flex-col gap-2 max-md:data-[reserve='1']:[&>*:nth-child(n+3)]:hidden max-md:data-[reserve='2']:[&>*:nth-child(n+2)]:hidden"
+        >
+          {items.map((t) => (
+            <ToastRow key={t.id} t={t} onOpen={() => openDetail(t.id)} onClose={() => dismiss(t.id)} />
+          ))}
+        </div>
       </div>
       {open ? (
         <ToastModal
@@ -196,7 +220,12 @@ function ToastModal({
   }, [onClose])
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-bg/80 p-6 max-md:p-4">
+    <div
+      className={cn(
+        'fixed inset-0 flex items-center justify-center bg-bg/80 p-6 max-md:p-4',
+        LAYER.toastModal,
+      )}
+    >
       {/* area di luar kartu menutup modal; tombol Tutup tetap ada untuk jari */}
       <button
         type="button"

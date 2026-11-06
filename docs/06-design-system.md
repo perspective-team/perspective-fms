@@ -240,6 +240,8 @@ Semua notifikasi yang masuk ke tablet tampil sebagai toast besar (`components/ta
 
 - Bukan toast: kartu perintah baru (tetap kartu sampai Terima), broadcast (tetap banner sampai Mengerti), overspeed (bingkai merah + bunyi). Pesan chat saat lembar Chat terbuka juga tidak dibuat toast. Laporan breakdown yang baru dikirim operator sendiri tidak dibuat toast (sudah ada konfirmasi kirim).
 - Banner zona lama sudah dihapus, diganti toast Zona supaya tidak dobel.
+- Yang harus diakui selalu menang atas toast. Urutan lapisan ada di `components/tablet/layers.ts` (satu tempat): lembar `z-40`, modal toast `z-50`, kolom atas `z-60`, kartu perintah `z-70`, bingkai overspeed `z-80` (di atas modal toast juga).
+- Banner broadcast dirender di baris pertama kolom toast (kolom atas yang sama), jadi toast otomatis mulai di bawahnya dan tidak pernah menutup tombol Mengerti. Kartu perintah ada di atas toast. Di HP, saat ada banner dan/atau kartu perintah, toast tertua disembunyikan (1 per penghalang, sisa minimal 1) supaya tidak ada toast yang tertutup; toast itu tetap hilang sendiri setelah 6 detik.
 
 ## 6. Peta: spesifikasi layer (urutan bawah ke atas)
 

@@ -35,6 +35,7 @@ import { orderText } from '@/lib/orders'
 import { play } from '@/lib/sound'
 import { ACTIVITY_LABEL, STATUS_DOT, STATUS_LABEL } from '@/lib/status'
 import { cn } from '@/lib/utils'
+import { LAYER } from './layers'
 import { useTablet } from './store'
 import { TabletMap } from './tablet-map'
 import { TabletToaster } from './tablet-toaster'
@@ -122,6 +123,7 @@ export function TabletMain({
   const breakdown = useTablet((s) => s.breakdown)
   const connected = useTablet((s) => s.connected)
   const now = useClock()
+  const broadcast = usePendingBroadcast()
   const [courseUp, setCourseUp] = useState(true)
 
   const loaded = me?.ld ?? false
@@ -177,7 +179,10 @@ export function TabletMain({
       {over ? (
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-0 z-40 ring-[10px] ring-st-breakdown ring-inset"
+          className={cn(
+            'pointer-events-none absolute inset-0 ring-[10px] ring-st-breakdown ring-inset',
+            LAYER.overspeed,
+          )}
         />
       ) : null}
       {/* bar atas */}
@@ -221,7 +226,6 @@ export function TabletMain({
             <Navigation className={cn('size-5', !courseUp && 'text-accent-text')} aria-hidden />
             {courseUp ? tr('Ikut arah') : tr('Utara di atas')}
           </button>
-          <Banners />
           <OrderCard loaders={state.loaders} onAccepted={refresh} />
         </div>
 
@@ -329,6 +333,14 @@ export function TabletMain({
       ) : null}
       {overlay === 'chat' ? <ChatSheet state={state} onClose={() => setOverlay(null)} /> : null}
       <TabletToaster
+        banner={
+          broadcast.pending ? (
+            <BroadcastBanner
+              body={broadcast.pending.body}
+              onAck={() => broadcast.acknowledge(broadcast.pending?.id ?? 0)}
+            />
+          ) : null
+        }
         onAction={(a) => {
           if (a === 'shift_end') onShiftEnd?.()
           else setOverlay(a)
@@ -375,7 +387,7 @@ function Sheet({
       role="dialog"
       aria-modal="true"
       aria-label={title}
-      className="fixed inset-0 z-40 flex flex-col bg-bg p-6 max-md:p-4"
+      className={cn('fixed inset-0 flex flex-col bg-bg p-6 max-md:p-4', LAYER.sheet)}
     >
       <div className="mb-5 flex items-center justify-between gap-3 max-md:mb-4">
         <h2 className="text-title font-semibold text-ink">{title}</h2>
@@ -900,7 +912,10 @@ function OrderCard({ loaders, onAccepted }: { loaders: Record<string, string>; o
     <div
       role="alertdialog"
       aria-label={tr('Perintah dari control room')}
-      className="absolute inset-x-6 bottom-6 z-30 flex items-center gap-5 rounded-float border-2 border-accent bg-surface-1 p-5 shadow-float max-md:inset-x-3 max-md:bottom-3 max-md:flex-col max-md:items-stretch max-md:gap-3 max-md:p-4"
+      className={cn(
+        'absolute inset-x-6 bottom-6 flex items-center gap-5 rounded-float border-2 border-accent bg-surface-1 p-5 shadow-float max-md:inset-x-3 max-md:bottom-3 max-md:flex-col max-md:items-stretch max-md:gap-3 max-md:p-4',
+        LAYER.orderCard,
+      )}
     >
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="text-dense font-medium text-accent-text">{tr('Perintah dari control room')}</span>
@@ -933,8 +948,8 @@ function OrderCard({ loaders, onAccepted }: { loaders: Record<string, string>; o
   )
 }
 
-/** Banner broadcast (tetap sampai "Mengerti"). Info zona sekarang jadi toast tablet. */
-function Banners() {
+/** Broadcast terbaru yang belum dijawab "Mengerti" (id yang sudah dijawab disimpan, 50 terakhir). */
+function usePendingBroadcast() {
   const broadcasts = useTablet((s) => s.broadcasts)
   const [dismissed, setDismissed] = useState<number[]>(() => {
     try {
@@ -944,32 +959,30 @@ function Banners() {
     }
   })
   const pending = broadcasts.filter((b) => !dismissed.includes(b.id)).slice(-1)[0]
+  const acknowledge = (id: number) => {
+    const next = [...dismissed, id]
+    setDismissed(next)
+    try {
+      localStorage.setItem('fms.tablet.dismissed', JSON.stringify(next.slice(-50)))
+    } catch {
+      // penyimpanan tidak tersedia, cukup di memori
+    }
+  }
+  return { pending, acknowledge }
+}
 
+/** Banner broadcast (tetap sampai "Mengerti"). Dirender di baris pertama kolom toast: tidak pernah tertutup toast. */
+function BroadcastBanner({ body, onAck }: { body: string; onAck: () => void }) {
   return (
-    <div className="pointer-events-none absolute inset-x-3 top-16 flex flex-col gap-2">
-      {pending ? (
-        <div
-          role="alert"
-          className="pointer-events-auto flex items-center gap-4 rounded-float border border-accent bg-surface-1 p-4 shadow-float max-md:flex-wrap max-md:gap-3 max-md:p-3"
-        >
-          <TriangleAlert className="size-8 shrink-0 text-accent-text" aria-hidden />
-          <p className="flex-1 text-section font-semibold text-ink">{pending.body}</p>
-          <Button
-            size="touch"
-            onClick={() => {
-              const next = [...dismissed, pending.id]
-              setDismissed(next)
-              try {
-                localStorage.setItem('fms.tablet.dismissed', JSON.stringify(next.slice(-50)))
-              } catch {
-                // penyimpanan tidak tersedia, cukup di memori
-              }
-            }}
-          >
-            {tr('Mengerti')}
-          </Button>
-        </div>
-      ) : null}
+    <div
+      role="alert"
+      className="pointer-events-auto flex items-center gap-4 rounded-float border border-accent bg-surface-1 p-4 shadow-float max-md:flex-wrap max-md:gap-3 max-md:p-3"
+    >
+      <TriangleAlert className="size-8 shrink-0 text-accent-text" aria-hidden />
+      <p className="flex-1 text-section font-semibold text-ink">{body}</p>
+      <Button size="touch" onClick={onAck}>
+        {tr('Mengerti')}
+      </Button>
     </div>
   )
 }
