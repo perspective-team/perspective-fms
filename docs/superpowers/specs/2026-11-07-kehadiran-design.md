@@ -34,12 +34,12 @@ Flowchart v2 dimulai dari "absen". Login tablet (nama + PIN) sudah tercatat di `
 
 Operator terjadwal = operator di `unit_roster` untuk crew shift itu (DS crew A, NS crew B).
 
-| Status | Aturan |
-| --- | --- |
-| Tepat waktu | login pertama di shift itu paling lambat jam mulai shift + 15 menit |
-| Terlambat | login pertama lebih dari jam mulai + 15 menit (tampil "+23 mnt") |
-| Belum hadir | belum login dan shift masih berjalan |
-| Tidak hadir | belum login dan shift sudah selesai |
+| Status         | Aturan                                                                                                      |
+| -------------- | ----------------------------------------------------------------------------------------------------------- |
+| Tepat waktu    | login pertama di shift itu paling lambat jam mulai shift + 15 menit                                         |
+| Terlambat      | login pertama lebih dari jam mulai + 15 menit (tampil "+23 mnt")                                            |
+| Belum hadir    | belum login dan shift masih berjalan                                                                        |
+| Tidak hadir    | belum login dan shift sudah selesai                                                                         |
 | Di luar jadwal | login di shift itu tapi tidak terjadwal (crew lain atau cadangan), tampil terpisah dengan unit yang dipakai |
 
 - Batas 15 menit = konstanta bernama di `packages/domain` (nanti bisa pindah ke Pengaturan).

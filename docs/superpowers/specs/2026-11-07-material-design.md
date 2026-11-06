@@ -50,20 +50,20 @@ Kolom baru `kind`: `waste` (tanah penutup, contoh OB) atau `product` (hasil tamb
 
 ### Layar yang dibuat dinamis (daftar dari audit 7 Nov)
 
-| Tempat | Sekarang | Jadi |
-| --- | --- | --- |
-| `components/live/kpi-strip.tsx:43-66, 96-99` | 2 kotak OB + COAL, fuel ratio OB | kotak per material aktif yang punya target atau produksi shift ini (maks 3, urut `sort`), fuel ratio material waste utama |
-| `components/reports/overview-view.tsx` (banyak baris, termasuk target 12.500 ditulis mati di :143) | kartu, seri, legend, strip/fuel ratio OB/COAL | per material dari data, target dari `shift_target`, warna dari material |
-| `components/reports/production-view.tsx:87-234` | 2 grafik tetap OB + Batubara | satu grafik per material yang punya data di periode |
-| `components/reports/fuel-view.tsx:133` | satuan dari kode COAL | satuan dari material fleet |
-| `components/settings/settings-view.tsx:125-132, 284-301` | baris target OB/COAL dari default site.json | baris per material aktif |
-| `components/dispatch/dispatch-board.tsx:78` | payload per model ditulis mati | dari payload per model per material |
-| `components/live/unit-hover.tsx:51`, `unit-detail.tsx:134` | satuan dari id fleet (F3/F5 = ton) | satuan dari material fleet |
-| `lib/live/connector.tsx:57` | satuan feed dari kode COAL | dari daftar material |
-| `components/geofences/editor-view.tsx:68-72` | pilihan material dari fleet yang ada | dari material aktif |
-| `server/modules/dispatch/dispatch.service.ts:51` | payload pratinjau ditulis mati | dari payload per model per material |
-| `server/modules/reports/reports.service.ts:67, 106-108`, `reports.controller.ts:136` | `['OB','COAL']`, SR OB/COAL, label Excel | per material, SR dari `kind`, label dari nama + satuan |
-| `apps/worker/src/kpi.ts:84-85`, `processor.ts:458`, `dispatch.ts:196` | label "Produksi OB", default 'OB', satuan dari kode | nama material, default material fleet, satuan dari material |
+| Tempat                                                                                             | Sekarang                                            | Jadi                                                                                                                      |
+| -------------------------------------------------------------------------------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `components/live/kpi-strip.tsx:43-66, 96-99`                                                       | 2 kotak OB + COAL, fuel ratio OB                    | kotak per material aktif yang punya target atau produksi shift ini (maks 3, urut `sort`), fuel ratio material waste utama |
+| `components/reports/overview-view.tsx` (banyak baris, termasuk target 12.500 ditulis mati di :143) | kartu, seri, legend, strip/fuel ratio OB/COAL       | per material dari data, target dari `shift_target`, warna dari material                                                   |
+| `components/reports/production-view.tsx:87-234`                                                    | 2 grafik tetap OB + Batubara                        | satu grafik per material yang punya data di periode                                                                       |
+| `components/reports/fuel-view.tsx:133`                                                             | satuan dari kode COAL                               | satuan dari material fleet                                                                                                |
+| `components/settings/settings-view.tsx:125-132, 284-301`                                           | baris target OB/COAL dari default site.json         | baris per material aktif                                                                                                  |
+| `components/dispatch/dispatch-board.tsx:78`                                                        | payload per model ditulis mati                      | dari payload per model per material                                                                                       |
+| `components/live/unit-hover.tsx:51`, `unit-detail.tsx:134`                                         | satuan dari id fleet (F3/F5 = ton)                  | satuan dari material fleet                                                                                                |
+| `lib/live/connector.tsx:57`                                                                        | satuan feed dari kode COAL                          | dari daftar material                                                                                                      |
+| `components/geofences/editor-view.tsx:68-72`                                                       | pilihan material dari fleet yang ada                | dari material aktif                                                                                                       |
+| `server/modules/dispatch/dispatch.service.ts:51`                                                   | payload pratinjau ditulis mati                      | dari payload per model per material                                                                                       |
+| `server/modules/reports/reports.service.ts:67, 106-108`, `reports.controller.ts:136`               | `['OB','COAL']`, SR OB/COAL, label Excel            | per material, SR dari `kind`, label dari nama + satuan                                                                    |
+| `apps/worker/src/kpi.ts:84-85`, `processor.ts:458`, `dispatch.ts:196`                              | label "Produksi OB", default 'OB', satuan dari kode | nama material, default material fleet, satuan dari material                                                               |
 
 - Teks yang dulu "Produksi OB" jadi "Produksi {nama}" (nama dari data; Overburden dan Batubara tetap punya terjemahan EN lewat kamus data).
 - Regex kunci target `^[A-Z_]{2,10}$` (`packages/shared/src/site-settings.ts:36`) disamakan dengan regex kode material, dan server menolak target untuk kode yang tidak ada.

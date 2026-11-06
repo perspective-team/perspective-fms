@@ -31,14 +31,14 @@ Flowchart v2: absen (login), P2H, ready, arahan penugasan, kerja, Shift selesai.
 
 ### Urutan status
 
-| Langkah | Status | Pemicu |
-| --- | --- | --- |
-| Login tablet | Standby S04 "Ganti shift & P2H", truk berhenti | `login` |
-| P2H lolos | Standby S06 "Menunggu perintah" | `p2h` |
-| P2H ada X | Breakdown (perilaku sekarang) | `p2h` |
-| Tekan Mulai kerja di kartu penugasan | Operasi, truk jalan ke tujuan penugasan | endpoint baru `start-work` |
-| Terima perintah `assign_fleet`, `follow_route`, `go_to`, `resume` | Operasi | ack perintah (perbaikan, lihat bawah) |
-| Terima perintah `standby` | Standby (kode di perintah, default S06) | sudah ada |
+| Langkah                                                           | Status                                         | Pemicu                                |
+| ----------------------------------------------------------------- | ---------------------------------------------- | ------------------------------------- |
+| Login tablet                                                      | Standby S04 "Ganti shift & P2H", truk berhenti | `login`                               |
+| P2H lolos                                                         | Standby S06 "Menunggu perintah"                | `p2h`                                 |
+| P2H ada X                                                         | Breakdown (perilaku sekarang)                  | `p2h`                                 |
+| Tekan Mulai kerja di kartu penugasan                              | Operasi, truk jalan ke tujuan penugasan        | endpoint baru `start-work`            |
+| Terima perintah `assign_fleet`, `follow_route`, `go_to`, `resume` | Operasi                                        | ack perintah (perbaikan, lihat bawah) |
+| Terima perintah `standby`                                         | Standby (kode di perintah, default S06)        | sudah ada                             |
 
 - Perbaikan bug yang ditemukan audit: sekarang ack perintah cuma mengirim `status_set` untuk `standby` dan `resume`, dan perubahan status dari simulator untuk unit bertablet tidak pernah dikirim. Akibatnya truk yang menerima `assign_fleet` dari S06 jalan, tapi worker tetap mencatat Standby. Sekarang ack `assign_fleet` (dengan fleet), `follow_route`, `go_to`, `resume` mengirim `status_set operating` lewat jalur yang sama; `go_to_workshop` dan `refuel` tidak mengubah status (perilaku sekarang dipertahankan, dicatat di Asumsi). (keputusan Claude)
 - Login membuat status S04 dan simulator menahan truk (`set_status standby S04`), supaya truk tidak jalan sendiri selama operator mengisi P2H. (keputusan Claude)
@@ -56,12 +56,12 @@ Prinsip: unit dengan tablet terpasang tidak pernah berubah gerak atau status sen
 
 ### Penugasan per jenis unit
 
-| Jenis | Sumber penugasan | Isi kartu |
-| --- | --- | --- |
-| Dump truck | `fleet_assignment` terbuka | fleet, alat muat (kode + nama operatornya kalau ada sesi), muat (geofence), buang (geofence), material + satuan, target ritase/shift, dari siapa + jam |
-| Excavator / loader | fleet aktif dengan `fleet.loader_unit_id` = unit | fleet, area muat, titik buang, material, jumlah + kode truk yang ditugaskan, target produksi shift (dari kalibrasi fleet) |
-| Support (dozer, grader, water truck, fuel truck) | `unit.role` (`support:road_maintenance`, dll.) | tugas tetap dengan label manusiawi ("Perawatan jalan", "Dozing disposal timur", "Penyiraman debu", "Isi BBM lapangan") |
-| Tidak ada penugasan | | "Menunggu arahan dispatcher" + penjelasan singkat; tombol Mulai kerja tidak ada |
+| Jenis                                            | Sumber penugasan                                 | Isi kartu                                                                                                                                              |
+| ------------------------------------------------ | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Dump truck                                       | `fleet_assignment` terbuka                       | fleet, alat muat (kode + nama operatornya kalau ada sesi), muat (geofence), buang (geofence), material + satuan, target ritase/shift, dari siapa + jam |
+| Excavator / loader                               | fleet aktif dengan `fleet.loader_unit_id` = unit | fleet, area muat, titik buang, material, jumlah + kode truk yang ditugaskan, target produksi shift (dari kalibrasi fleet)                              |
+| Support (dozer, grader, water truck, fuel truck) | `unit.role` (`support:road_maintenance`, dll.)   | tugas tetap dengan label manusiawi ("Perawatan jalan", "Dozing disposal timur", "Penyiraman debu", "Isi BBM lapangan")                                 |
+| Tidak ada penugasan                              |                                                  | "Menunggu arahan dispatcher" + penjelasan singkat; tombol Mulai kerja tidak ada                                                                        |
 
 - "Dari siapa": `fleet_assignment.assigned_by` (nama pengguna control room) + `started_at`. Kalau kosong (seed/sistem): "Penugasan awal shift". Untuk excavator: perubahan terakhir fleet (`fleet.updated_at`/`updated_by` kalau ada, kalau tidak "Penugasan awal shift").
 - Fleet nonaktif (contoh EX-05 sebelum SCN-06): excavator tampil "Menunggu arahan dispatcher".

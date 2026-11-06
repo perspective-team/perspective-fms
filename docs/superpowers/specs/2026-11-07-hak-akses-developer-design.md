@@ -34,21 +34,21 @@ Sekarang hak akses ada di `data/master/users.json > role_access` (dibaca dan di-
 
 Katalog ada di kode (`packages/shared/src/access.ts`), satu baris per menu: `key`, grup rail, label, deskripsi singkat. Kunci:
 
-| Grup | Kunci | Menu |
-| --- | --- | --- |
-| Monitoring | `live` | Peta Live |
-| Monitoring | `overview` | Ringkasan |
-| Monitoring | `alerts` | Alert Center |
-| Monitoring | `cameras` | Kamera |
-| Controlling | `dispatch` | Dispatch |
-| Controlling | `chat` | Komunikasi |
-| Controlling | `geofences` | Rute & Geofence (baru jadi kunci sendiri, dulu ikut `dispatch`) |
-| Controlling | `maintenance` | Breakdown |
-| Reporting | `production`, `fuel`, `safety`, `playback`, `reports` | Produksi, BBM, Safety, Playback, Laporan |
-| System | `master` | Master Data |
-| System | `settings` | Pengaturan |
-| System | `shifts` | Jam shift (baru) |
-| System | `access` | Hak akses (baru, khusus developer) |
+| Grup        | Kunci                                                 | Menu                                                            |
+| ----------- | ----------------------------------------------------- | --------------------------------------------------------------- |
+| Monitoring  | `live`                                                | Peta Live                                                       |
+| Monitoring  | `overview`                                            | Ringkasan                                                       |
+| Monitoring  | `alerts`                                              | Alert Center                                                    |
+| Monitoring  | `cameras`                                             | Kamera                                                          |
+| Controlling | `dispatch`                                            | Dispatch                                                        |
+| Controlling | `chat`                                                | Komunikasi                                                      |
+| Controlling | `geofences`                                           | Rute & Geofence (baru jadi kunci sendiri, dulu ikut `dispatch`) |
+| Controlling | `maintenance`                                         | Breakdown                                                       |
+| Reporting   | `production`, `fuel`, `safety`, `playback`, `reports` | Produksi, BBM, Safety, Playback, Laporan                        |
+| System      | `master`                                              | Master Data                                                     |
+| System      | `settings`                                            | Pengaturan                                                      |
+| System      | `shifts`                                              | Jam shift (baru)                                                |
+| System      | `access`                                              | Hak akses (baru, khusus developer)                              |
 
 - `access` terkunci: cuma developer, tidak bisa diberikan ke role lain. Ini mencegah role lain menaikkan aksesnya sendiri. (keputusan Claude)
 - `shifts` default cuma developer, tapi bisa diberikan ke role lain lewat tabel.
