@@ -216,10 +216,15 @@ export async function shiftSummary(t: TabletSession) {
     }),
     p2hInfo(t.sessionId, t.unitId),
   ])
+  // shift milik sesi (bukan shift sekarang): operator yang lembur lewat jam ganti shift tetap melihat shift-nya sendiri
+  const shift = shiftByDate(row.shiftDate, row.shiftCode)
   return {
     summary,
     loginAt: row.loginAt.toISOString(),
-    endsAt: shiftByDate(row.shiftDate, row.shiftCode).end.toISOString(),
+    endsAt: shift.end.toISOString(),
+    shiftCode: shift.code,
+    shiftName: shift.name,
+    shiftDate: shift.shiftDate,
     hmStart: row.hmLogin,
     prevHm,
   }

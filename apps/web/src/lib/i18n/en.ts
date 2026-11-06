@@ -366,6 +366,8 @@ export const EN: Record<string, string> = {
   Fasilitas: 'Facility',
   Angkut: 'Hauling',
   Kembali: 'Returning',
+  /** tombol kembali ke layar sebelumnya (bukan fase trip) */
+  'Kembali|nav': 'Back',
   Buatan: 'Custom',
   'Klik titik asal di peta': 'Click the origin point on the map',
   'Klik titik tujuan di peta': 'Click the destination point on the map',
@@ -1081,6 +1083,9 @@ export const EN: Record<string, string> = {
     'The unit is still in breakdown. Status returns to Operating after the control room completes the repair.',
   // Shift selesai di tablet
   'Lewat {0} mnt': '{0} min over',
+  Operator: 'Operator',
+  Unit: 'Unit',
+  Shift: 'Shift',
   'Lama per status': 'Time per status',
   'Belum ada catatan status di shift ini.': 'No status records in this shift yet.',
   'Ringkasan shift': 'Shift summary',

@@ -70,10 +70,10 @@ export function checkHmEnd(p: { hmEnd: number; hmStart: number | null; workSecon
   return { ok: true, gapHours, largeGap: gapHours > p.workSeconds / 3600 + HM_GAP_TOLERANCE_H }
 }
 
-/** Menit sesudah jam selesai shift (dibulatkan ke bawah). 0 kalau belum lewat. */
+/** Menit sesudah jam selesai shift (dibulatkan ke bawah, minimal 1 begitu lewat, tidak pernah "Lewat 0 mnt"). 0 kalau belum lewat. */
 export function shiftOverdueMin(endsAt: Date, now: Date): number {
   const late = now.getTime() - endsAt.getTime()
-  return late > 0 ? Math.floor(late / MIN_MS) : 0
+  return late > 0 ? Math.max(1, Math.floor(late / MIN_MS)) : 0
 }
 
 /** Sudah lewat jam shift: tombol Shift selesai jadi merah. */

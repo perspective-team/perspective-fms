@@ -36,6 +36,13 @@ describe('kamus', () => {
     expect(translate('en', 'Teks baru')).toBe('Teks baru')
   })
 
+  it('kunci berkonteks: Indonesia tanpa akhiran, Inggris beda dari homonimnya', () => {
+    expect(translate('id', 'Kembali|nav')).toBe('Kembali')
+    expect(translate('en', 'Kembali|nav')).toBe('Back')
+    expect(translate('en', 'Kembali')).toBe('Returning')
+    expect(translate('id', 'Teks|baru')).toBe('Teks')
+  })
+
   it('localized membaca bahasa saat diakses, bukan saat dimuat', () => {
     const map = localized({ a: 'Simpan', nested: [{ label: 'Batal', key: 'x' }] })
     expect(map.a).toBe('Simpan')

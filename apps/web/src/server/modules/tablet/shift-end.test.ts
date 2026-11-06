@@ -116,6 +116,19 @@ describe.skipIf(skip)('shift selesai (DB sungguhan)', () => {
         expect(r.endsAt).toBe(new Date(`${DAY}T10:00:00.000Z`).toISOString()) // DS selesai 18.00 WITA = 10.00 UTC
         expect(r.prevHm).toBeNull()
         expect((await rowOf(sql, t.sessionId))?.logoutAt).toBeNull()
+        expect(r.shiftCode).toBe('DS')
+        expect(r.shiftName).toBe('Shift Siang')
+      })
+    })
+
+    it('lembur lewat jam ganti shift: nama shift tetap shift milik sesi, bukan shift sekarang', async () => {
+      await withRollback(async (sql) => {
+        const { t } = await seed(sql)
+        simTime = at('11:00').toISOString() // 19.00 WITA, sekarang sudah Shift Malam
+        const r = await shiftSummary(t)
+        expect(r.shiftCode).toBe('DS')
+        expect(r.shiftName).toBe('Shift Siang')
+        expect(r.shiftDate).toBe(DAY)
       })
     })
   })

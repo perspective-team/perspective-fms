@@ -40,6 +40,8 @@ type ShiftSummaryResponse = {
   summary: SessionSummary
   loginAt: string
   endsAt: string
+  /** shift milik sesi (bisa beda dengan shift sekarang kalau operator lembur) */
+  shiftName: string
   hmStart: number | null
   prevHm: number | null
 }
@@ -162,9 +164,9 @@ function SummaryCard({
       className="flex flex-col gap-5 rounded-control border border-line bg-surface-1 p-6 max-md:gap-4 max-md:p-4"
     >
       <dl className="grid grid-cols-4 gap-x-6 gap-y-4 max-md:grid-cols-2 max-md:gap-x-4 max-md:gap-y-3">
-        <Fact label="Operator" value={info.operatorName ?? '-'} />
-        <Fact label="Unit" value={info.unitId} />
-        <Fact label="Shift" value={info.shiftName} />
+        <Fact label={tr('Operator')} value={info.operatorName ?? '-'} />
+        <Fact label={tr('Unit')} value={info.unitId} />
+        <Fact label={tr('Shift')} value={info.shiftName} />
         <Fact label={tr('Jam mulai')} value={fmtTime(info.loginAt)} />
         <Fact label={tr('Durasi kerja')} value={fmtDuration(workSeconds)} />
         {hasCycles ? (
@@ -222,7 +224,8 @@ export function ShiftEndSheet({
   onClose,
   onDone,
 }: {
-  info: Omit<ShiftInfo, 'loginAt'>
+  /** jam login dan nama shift diambil dari ringkasan server (shift milik sesi) */
+  info: Omit<ShiftInfo, 'loginAt' | 'shiftName'>
   onClose: () => void
   onDone: (r: ShiftEndResult) => void
 }) {
@@ -257,7 +260,7 @@ export function ShiftEndSheet({
   }, [onClose])
 
   const d = q.data
-  const fullInfo: ShiftInfo | null = d ? { ...info, loginAt: d.loginAt } : null
+  const fullInfo: ShiftInfo | null = d ? { ...info, loginAt: d.loginAt, shiftName: d.shiftName } : null
   const workSeconds = d
     ? Math.max(
         d.summary.workSeconds,
@@ -428,7 +431,7 @@ export function ShiftEndSheet({
         ) : null}
         <div className="flex items-center gap-3 max-md:gap-2">
           <Button variant="secondary" size="touch" className="max-md:px-4" disabled={busy} onClick={onClose}>
-            <ChevronLeft /> {tr('Kembali')}
+            <ChevronLeft /> {tr('Kembali|nav')}
           </Button>
           <Button
             size="touch"

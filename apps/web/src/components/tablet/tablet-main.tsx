@@ -399,7 +399,7 @@ export function TabletMain({
       />
       {shiftEndOpen ? (
         <ShiftEndSheet
-          info={{ unitId, operatorName: state.operator?.name ?? null, shiftName: state.shift.name }}
+          info={{ unitId, operatorName: state.operator?.name ?? null }}
           onClose={() => setShiftEndOpen(false)}
           onDone={onShiftDone}
         />
@@ -481,7 +481,7 @@ function StatusSheet({ state, onClose }: { state: TabletState; onClose: () => vo
       <Sheet title={tr('Idle: {0}', group.label)} onClose={onClose}>
         <div className="flex flex-col gap-4">
           <Button variant="secondary" size="touch" className="self-start" onClick={() => setGroup(null)}>
-            <ChevronLeft /> {tr('Kembali')}
+            <ChevronLeft /> {tr('Kembali|nav')}
           </Button>
           <p className="text-section text-ink-2">{tr('Pilih masalah yang bikin unit idle.')}</p>
           <div className="grid grid-cols-3 gap-3 max-md:grid-cols-1">
@@ -810,7 +810,7 @@ function BreakdownSheet({
               className="h-20 px-8 max-md:h-16 max-md:px-4"
               onClick={() => setOther(false)}
             >
-              <ChevronLeft /> {tr('Kembali')}
+              <ChevronLeft /> {tr('Kembali|nav')}
             </Button>
             <Button
               type="submit"

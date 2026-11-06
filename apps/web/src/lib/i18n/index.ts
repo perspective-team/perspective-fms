@@ -23,8 +23,15 @@ export function localeFromCookieHeader(header: string | null | undefined): Local
 
 type Arg = unknown
 
+/**
+ * Kunci berkonteks untuk kata Indonesia yang artinya beda (homonim): `'Kembali|nav'` tampil "Kembali" di bahasa
+ * Indonesia, Inggrisnya diambil dari kunci lengkap (`Back`), terpisah dari `'Kembali'` (fase trip, "Returning").
+ */
+const CONTEXT_SUFFIX = /\|[a-z]+$/
+
 export function translate(locale: Locale, text: string, ...args: Arg[]): string {
-  const out = locale === 'en' ? (EN[text] ?? text) : text
+  const base = text.replace(CONTEXT_SUFFIX, '')
+  const out = locale === 'en' ? (EN[text] ?? base) : base
   if (args.length === 0) return out
   return out.replace(/\{(\d+)\}/g, (_, i: string) => String(args[Number(i)] ?? ''))
 }
