@@ -1,12 +1,14 @@
 import { loadSiteConfig } from '@fms/shared/config'
 import { redirect } from 'next/navigation'
+import { Suspense } from 'react'
 import { AlertToaster } from '@/components/alerts/alert-toaster'
 import { DemoPanel } from '@/components/demo/demo-panel'
 import { TourRunner } from '@/components/demo/tour-runner'
+import { AccessWatcher } from '@/components/shell/access-watcher'
 import { Rail } from '@/components/shell/rail'
 import { TopBar } from '@/components/shell/topbar'
 import { LiveConnector } from '@/lib/live/connector'
-import { menuFor } from '@/lib/nav'
+import { homeFor, menuFor } from '@/lib/nav'
 import { getRoleAccess } from '@/server/auth/access'
 import { currentUser } from '@/server/auth/session'
 import { env } from '@/server/env'
@@ -16,12 +18,20 @@ export const dynamic = 'force-dynamic'
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await currentUser()
   if (!user) redirect('/login')
-  const items = menuFor(await getRoleAccess(), user.role)
+  const access = await getRoleAccess()
+  const items = menuFor(access, user.role)
   const cfg = loadSiteConfig()
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden print:block print:h-auto print:overflow-visible">
       <LiveConnector />
+      <Suspense fallback={null}>
+        <AccessWatcher
+          userId={user.userId}
+          menuKeys={items.map((i) => i.key)}
+          homeHref={homeFor(access, user.role) ?? '/live'}
+        />
+      </Suspense>
       <AlertToaster />
       {env().DEMO_PANEL_ENABLED ? (
         <>

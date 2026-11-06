@@ -3,6 +3,7 @@
 import { fmtNumber } from '@fms/domain'
 import type { UiEvent, UnitLive } from '@fms/shared'
 import { useQueryClient } from '@tanstack/react-query'
+import { useRouter } from 'next/navigation'
 import { useEffect } from 'react'
 import { localizeData, tr } from '@/lib/i18n'
 import { useLive, useUnits } from './store'
@@ -14,6 +15,7 @@ type ServerEvent =
 /** Tersambung ke `/api/stream` (SSE) dan menyalurkan event ke store. Reconnect dengan backoff. */
 export function LiveConnector() {
   const qc = useQueryClient()
+  const router = useRouter()
   useEffect(() => {
     let es: EventSource | null = null
     let retry = 0
@@ -118,6 +120,8 @@ export function LiveConnector() {
           if (ev.data.kind === 'access') {
             void qc.invalidateQueries({ queryKey: ['access'] })
             void qc.invalidateQueries({ queryKey: ['access-history'] })
+            // layout (rail, AccessWatcher) dirender ulang dengan hak akses terbaru
+            router.refresh()
             return
           }
           const keys = { geofence: ['geofences'], route: ['routes'], rules: ['settings'] }
@@ -168,6 +172,6 @@ export function LiveConnector() {
       if (timer) clearTimeout(timer)
       es?.close()
     }
-  }, [qc])
+  }, [qc, router])
   return null
 }

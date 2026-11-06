@@ -126,6 +126,10 @@ export const EN: Record<string, string> = {
   '{0} perubahan belum disimpan akan hilang.': '{0} unsaved changes will be lost.',
   'Tetap di sini': 'Stay here',
   'Buang perubahan': 'Discard changes',
+  // berlaku langsung (components/shell/access-watcher.tsx)
+  'Hak akses kamu diperbarui': 'Your access rights were updated',
+  'Akses ke {0} sudah dicabut': 'Access to {0} was revoked',
+  'Akun ini tidak punya akses ke {0}': 'This account has no access to {0}',
   'Shift ini': 'This shift',
   'Hari ini': 'Today',
 
