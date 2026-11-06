@@ -1,3 +1,4 @@
+export * from './access'
 export * from './channels'
 export * from './domain-enums'
 export * from './events'

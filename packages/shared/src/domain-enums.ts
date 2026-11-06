@@ -27,7 +27,7 @@ export const UNIT_CLASSES = [
 ] as const
 export type UnitClass = (typeof UNIT_CLASSES)[number]
 
-export const ROLES = ['dispatcher', 'safety', 'manager', 'maintenance', 'admin'] as const
+export const ROLES = ['dispatcher', 'safety', 'manager', 'maintenance', 'admin', 'developer'] as const
 export type Role = (typeof ROLES)[number]
 
 export const SHIFT_CODES = ['DS', 'NS'] as const

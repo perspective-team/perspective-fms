@@ -1,0 +1,57 @@
+import { describe, expect, it } from 'vitest'
+import {
+  ACCESS_CATALOG,
+  ACCESS_KEYS,
+  accessLockedTo,
+  accessMapFromSeed,
+  ROLE_NAMES,
+  type RoleAccessSeedEntry,
+  roleAccessSeedEntrySchema,
+} from './access'
+import { KEYS } from './channels'
+import { ROLES, type Role } from './domain-enums'
+
+const SEED: Record<Role, RoleAccessSeedEntry> = {
+  dispatcher: { home: 'live', keys: ['live', 'overview'] },
+  safety: { home: 'live', keys: ['live', 'alerts'] },
+  manager: { home: 'overview', keys: ['live', 'overview'] },
+  maintenance: { home: 'maintenance', keys: ['maintenance'] },
+  admin: { home: 'live', keys: ['live'] },
+  developer: { full_access: true, home: 'live' },
+}
+
+describe('katalog hak akses', () => {
+  it('urutan katalog sama dengan ACCESS_KEYS, tanpa duplikat', () => {
+    const keys = ACCESS_CATALOG.map((c) => c.key)
+    expect(keys).toEqual([...ACCESS_KEYS])
+    expect(new Set(keys).size).toBe(keys.length)
+  })
+
+  it('access terkunci ke developer, kunci lain bebas', () => {
+    expect(accessLockedTo('access')).toBe('developer')
+    for (const k of ACCESS_KEYS) if (k !== 'access') expect(accessLockedTo(k)).toBeNull()
+    expect(ACCESS_CATALOG.find((c) => c.key === 'shifts')?.group).toBe('system')
+  })
+
+  it('nama role lengkap untuk semua role, termasuk developer', () => {
+    expect(Object.keys(ROLE_NAMES)).toEqual([...ROLES])
+    expect(ROLES).toContain('developer')
+  })
+
+  it('skema entri seed', () => {
+    expect(roleAccessSeedEntrySchema.safeParse({ full_access: true, home: 'live' }).success).toBe(true)
+    expect(roleAccessSeedEntrySchema.safeParse({ home: 'live', keys: ['live'] }).success).toBe(true)
+    expect(roleAccessSeedEntrySchema.safeParse({ home: 'live', keys: [] }).success).toBe(false)
+    expect(roleAccessSeedEntrySchema.safeParse({ home: 'live', keys: ['xyz'] }).success).toBe(false)
+  })
+
+  it('accessMapFromSeed: developer full access tanpa kunci', () => {
+    const map = accessMapFromSeed(SEED)
+    expect(map.developer).toEqual({ fullAccess: true, homeKey: 'live', keys: [] })
+    expect(map.safety).toEqual({ fullAccess: false, homeKey: 'live', keys: ['live', 'alerts'] })
+  })
+
+  it('key versi hak akses', () => {
+    expect(KEYS.accessVersion).toBe('access:version')
+  })
+})

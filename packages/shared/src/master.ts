@@ -105,7 +105,7 @@ export const usersFileSchema = z.object({
   users: z.array(
     z.object({ username: z.string(), name: z.string(), role: z.enum(ROLES), title: z.string() }),
   ),
-  role_access: z.record(z.enum(ROLES), z.array(z.string())),
+  role_access: z.partialRecord(z.enum(ROLES), z.array(z.string())),
 })
 export type UsersFile = z.infer<typeof usersFileSchema>
 

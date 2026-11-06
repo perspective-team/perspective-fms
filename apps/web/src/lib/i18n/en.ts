@@ -43,6 +43,7 @@ export const EN: Record<string, string> = {
   'Coba lagi': 'Try again',
   'Memuat data': 'Loading data',
   Admin: 'Admin',
+  Developer: 'Developer',
   'Shift ini': 'This shift',
   'Hari ini': 'Today',
 

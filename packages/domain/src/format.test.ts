@@ -5,6 +5,7 @@ import {
   fmtDuration,
   fmtHmInput,
   fmtKm,
+  fmtList,
   fmtMinutes,
   fmtNumber,
   fmtPct,
@@ -83,5 +84,18 @@ describe('format mode Inggris', () => {
     expect(fmtDuration(390)).toBe('6 min 30 sec')
     expect(fmtTime('2026-11-05T02:42:00Z')).toBe('10:42')
     expect(fmtDate('2026-11-05T02:42:00Z')).toBe('5 Nov 2026')
+  })
+
+  it('daftar ikut bahasa aktif', () => {
+    setLocaleResolver(() => 'en')
+    expect(fmtList(['Fuel', 'Cameras', 'Playback'])).toBe('Fuel, Cameras, and Playback')
+  })
+})
+
+describe('fmtList', () => {
+  it('gabung daftar dengan dan', () => {
+    expect(fmtList(['BBM'])).toBe('BBM')
+    expect(fmtList(['BBM', 'Kamera'])).toBe('BBM dan Kamera')
+    expect(fmtList(['BBM', 'Kamera', 'Playback'])).toBe('BBM, Kamera, dan Playback')
   })
 })

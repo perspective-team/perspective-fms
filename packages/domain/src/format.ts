@@ -171,6 +171,19 @@ export function fmtDateShort(d: Date | string | number): string {
   return df('dateShort').format(toDate(d))
 }
 
+const listFormatters = new Map<Locale, Intl.ListFormat>()
+
+/** Daftar dengan kata sambung bahasa aktif: `BBM, Kamera, dan Playback`. */
+export function fmtList(items: readonly string[]): string {
+  const locale = currentLocale()
+  let f = listFormatters.get(locale)
+  if (!f) {
+    f = new Intl.ListFormat(locale, { style: 'long', type: 'conjunction' })
+    listFormatters.set(locale, f)
+  }
+  return f.format(items)
+}
+
 /** `5 Nov 2026 10.42` */
 export function fmtDateTime(d: Date | string | number): string {
   return `${fmtDate(d)} ${fmtTime(d)}`

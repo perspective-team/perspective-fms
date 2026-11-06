@@ -37,4 +37,6 @@ export const KEYS = {
    * yang waktunya (login_at/logout_at) memakai jam simulasi. Nilai lama berupa angka polos dianggap tidak ada.
    */
   tabletSeen: (sessionId: number) => `tablet:seen:${sessionId}`,
+  /** counter versi hak akses (`INCR` tiap simpan); web memuat ulang cache hak akses kalau berubah */
+  accessVersion: 'access:version',
 } as const

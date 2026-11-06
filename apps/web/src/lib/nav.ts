@@ -154,6 +154,7 @@ export const ROLE_LABEL: Record<Role, string> = localized(
       manager: 'Manajemen',
       maintenance: 'Maintenance',
       admin: 'Admin',
+      developer: 'Developer',
     }),
   ),
 )
