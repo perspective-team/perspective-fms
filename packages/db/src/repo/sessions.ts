@@ -41,7 +41,10 @@ export type SessionSummaryParams = {
  * sampai `to`), jumlah cycle valid dan produksi per material (cycle dengan `load_end_at` di `[from, to)`).
  * Hauler dihitung dari `cycle.unit_id`, loader dari `cycle.loader_unit_id`, support tidak punya ritase (null).
  */
-export async function sessionSummary(sql: Db, p: SessionSummaryParams): Promise<SessionSummary> {
+export async function sessionSummary(sql: Db, params: SessionSummaryParams): Promise<SessionSummary> {
+  // akhir rentang tidak boleh sebelum awal (mis. terakhir aktif lebih awal dari login): jepit ke awal
+  // supaya durasi dan detik per status tidak pernah negatif
+  const p = params.to.getTime() < params.from.getTime() ? { ...params, to: params.from } : params
   const kind = await unitKind(sql, p.unitId)
 
   const statusRows = await sql<{ status: UnitStatus; secs: number }[]>`
@@ -83,6 +86,20 @@ export async function sessionSummary(sql: Db, p: SessionSummaryParams): Promise<
     hmStart: p.hmStart,
     hmEnd: p.hmEnd,
   }
+}
+
+/**
+ * HM terbesar unit dari semua sesi lain (selain `excludeSessionId`): terbesar dari HM awal dan HM akhir, nilai
+ * kosong diabaikan. Sesi yang tidak sempat P2H (HM kosong) tidak menyembunyikan HM sesi yang lebih lama.
+ */
+export async function unitMaxHm(
+  sql: Db,
+  p: { unitId: string; excludeSessionId: number },
+): Promise<number | null> {
+  const [row] = await sql<{ hm: number | null }[]>`
+    SELECT max(greatest(hm_login, hm_logout)) AS hm FROM operator_session
+    WHERE unit_id = ${p.unitId} AND id <> ${p.excludeSessionId}`
+  return row?.hm ?? null
 }
 
 /** Sesi yang belum ditutup (`logout_at IS NULL`). Filter `unitId` dan `operatorId` digabung dengan OR. */

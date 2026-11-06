@@ -2,7 +2,7 @@
  * Aturan sesi tablet operator (murni, tanpa IO): login awal, HM akhir, timeout sesi.
  * Dipakai web dan worker. Semua angka menit/jam ada di sini, jangan hardcode di tempat lain.
  */
-import type { SessionEndReason } from '@fms/shared'
+import type { SessionEndReason, ShiftCode } from '@fms/shared'
 import { type ShiftInfo, shiftAt } from './shift'
 
 /** Login boleh mulai sekian menit sebelum shift berikutnya dan dihitung ke shift itu. */
@@ -22,12 +22,39 @@ export const TOAST_MAX = 3
 
 const MIN_MS = 60_000
 
-/** Shift untuk sebuah login: kalau shift berikutnya mulai dalam EARLY_LOGIN_MIN, pakai itu. */
+export type Crew = 'A' | 'B'
+
+/** Crew yang bertugas di sebuah shift: siang crew A, malam crew B (sama dengan simulator). */
+export function crewOfShift(code: ShiftCode): Crew {
+  return code === 'DS' ? 'A' : 'B'
+}
+
+/** True kalau shift berikutnya mulai dalam EARLY_LOGIN_MIN (jendela login lebih awal). */
+export function inEarlyLoginWindow(at: Date): boolean {
+  const next = shiftAt(shiftAt(at).end)
+  return next.start.getTime() - at.getTime() < EARLY_LOGIN_MIN * MIN_MS
+}
+
+/** Shift untuk sebuah login tanpa melihat crew: kalau shift berikutnya mulai dalam EARLY_LOGIN_MIN, pakai itu. */
 export function shiftForLogin(at: Date): ShiftInfo {
   const current = shiftAt(at)
+  return inEarlyLoginWindow(at) ? shiftAt(current.end) : current
+}
+
+/**
+ * Shift milik sesi: di antara shift sekarang dan shift berikutnya (kalau mulai dalam EARLY_LOGIN_MIN), pilih yang
+ * crew-nya sama dengan operator. Tidak ada yang cocok: shift sekarang.
+ */
+export function sessionShiftFor(p: {
+  at: Date
+  operatorCrew: Crew
+  crewOf?: (code: ShiftCode) => Crew
+}): ShiftInfo {
+  const crewOf = p.crewOf ?? crewOfShift
+  const current = shiftAt(p.at)
+  if (crewOf(current.code) === p.operatorCrew || !inEarlyLoginWindow(p.at)) return current
   const next = shiftAt(current.end)
-  if (next.start.getTime() - at.getTime() < EARLY_LOGIN_MIN * MIN_MS) return next
-  return current
+  return crewOf(next.code) === p.operatorCrew ? next : current
 }
 
 export type HmEndCheck =

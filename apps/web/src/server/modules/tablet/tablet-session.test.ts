@@ -14,7 +14,10 @@ const redisMock = {
     return 'OK'
   }),
   get: vi.fn(async (k: string) => store.get(k) ?? null),
+  // jam simulasi (`siteNow()` membaca KEYS.simClock.simTime)
+  hget: vi.fn(async () => simTime),
 }
+let simTime: string | null = null
 vi.mock('@/server/redis', () => ({ redis: () => redisMock }))
 
 const published: unknown[] = []
@@ -47,6 +50,7 @@ const DT = 'DT-101'
 
 beforeEach(() => {
   store.clear()
+  simTime = null
   published.length = 0
   simSent.length = 0
   openBreakdown.mockReset()
@@ -54,21 +58,27 @@ beforeEach(() => {
 })
 
 describe('tablet terakhir aktif', () => {
-  it('touchTablet menyimpan jam dinding ms dengan TTL 86400 detik', async () => {
+  it('touchTablet menyimpan JSON jam dinding dan jam simulasi dengan TTL 86400 detik', async () => {
+    simTime = '2020-03-02T08:00:00.000Z'
     const before = Date.now()
     await touchTablet(42)
     const after = Date.now()
     expect(redisMock.set).toHaveBeenCalledWith(KEYS.tabletSeen(42), expect.any(String), 'EX', 86400)
-    const ms = Number(store.get(KEYS.tabletSeen(42)))
-    expect(ms).toBeGreaterThanOrEqual(before)
-    expect(ms).toBeLessThanOrEqual(after)
+    const v = JSON.parse(store.get(KEYS.tabletSeen(42)) ?? '{}') as { wall: number; sim: number }
+    expect(v.wall).toBeGreaterThanOrEqual(before)
+    expect(v.wall).toBeLessThanOrEqual(after)
+    expect(v.sim).toBe(Date.parse('2020-03-02T08:00:00.000Z'))
   })
 
-  it('lastSeen membaca kembali sebagai Date, null kalau belum pernah atau nilainya rusak', async () => {
+  it('lastSeen mengembalikan wallMs dan sim (Date), null kalau belum ada, rusak, atau format lama', async () => {
     expect(await lastSeen(7)).toBeNull()
-    store.set(KEYS.tabletSeen(7), '1700000000000')
-    expect(await lastSeen(7)).toEqual(new Date(1700000000000))
+    store.set(KEYS.tabletSeen(7), JSON.stringify({ wall: 1_700_000_000_000, sim: 1_600_000_000_000 }))
+    expect(await lastSeen(7)).toEqual({ wallMs: 1_700_000_000_000, sim: new Date(1_600_000_000_000) })
+    store.set(KEYS.tabletSeen(7), '1700000000000') // format lama: angka polos
+    expect(await lastSeen(7)).toBeNull()
     store.set(KEYS.tabletSeen(7), 'bukan angka')
+    expect(await lastSeen(7)).toBeNull()
+    store.set(KEYS.tabletSeen(7), JSON.stringify({ wall: 1 }))
     expect(await lastSeen(7)).toBeNull()
   })
 })
@@ -133,7 +143,8 @@ describe.skipIf(skip)('closeWithSummary (DB sungguhan)', () => {
   it('replaced dengan tablet terakhir aktif lebih awal: workSeconds sampai terakhir aktif, KEYS.tabletSeen dibaca', async () => {
     await withRollback(async (sql) => {
       const session = await openRow(sql)
-      store.set(KEYS.tabletSeen(session.id), String(at('08:00').getTime()))
+      // jam dinding jauh berbeda dari jam simulasi (Demo Panel): yang dipakai memotong harus jam simulasi
+      store.set(KEYS.tabletSeen(session.id), JSON.stringify({ wall: Date.now(), sim: at('08:00').getTime() }))
       const r = await closeWithSummary(
         { session, at: at('10:00'), reason: 'replaced', hm: null, hmSource: null },
         sql,
@@ -148,7 +159,7 @@ describe.skipIf(skip)('closeWithSummary (DB sungguhan)', () => {
   it('shift_end mengabaikan terakhir aktif', async () => {
     await withRollback(async (sql) => {
       const session = await openRow(sql)
-      store.set(KEYS.tabletSeen(session.id), String(at('08:00').getTime()))
+      store.set(KEYS.tabletSeen(session.id), JSON.stringify({ wall: Date.now(), sim: at('08:00').getTime() }))
       const r = await closeWithSummary(
         { session, at: at('10:00'), reason: 'shift_end', hm: 104.5, hmSource: 'operator' },
         sql,

@@ -7,7 +7,15 @@ import {
   openSessions,
   unitKind,
 } from '@fms/db'
-import { fmtHmInput, shiftAt, shiftByDate, shiftForLogin } from '@fms/domain'
+import {
+  type Crew,
+  crewOfShift,
+  fmtHmInput,
+  inEarlyLoginWindow,
+  sessionShiftFor,
+  shiftAt,
+  shiftByDate,
+} from '@fms/domain'
 import { KEYS, type SessionEndReason, type SessionSummary, type UnitLive, type UnitStatus } from '@fms/shared'
 import { masterFiles } from '@fms/shared/master'
 import bcrypt from 'bcryptjs'
@@ -46,17 +54,31 @@ async function live(unitId: string): Promise<UnitLive | null> {
   return raw ? (JSON.parse(raw) as UnitLive) : null
 }
 
-/** Catat tablet sesi ini masih aktif (jam dinding, epoch ms). Dipakai tutup otomatis di worker. */
+/**
+ * Catat tablet sesi ini masih aktif: jam dinding (`wall`, untuk cek tablet sepi) dan jam site/simulasi (`sim`,
+ * sebanding dengan login_at/logout_at sesi, untuk memotong jendela kerja). Lihat `KEYS.tabletSeen`.
+ */
 export async function touchTablet(sessionId: number): Promise<void> {
-  await redis().set(KEYS.tabletSeen(sessionId), String(Date.now()), 'EX', 86400)
+  const value = JSON.stringify({ wall: Date.now(), sim: (await siteNow()).getTime() })
+  await redis().set(KEYS.tabletSeen(sessionId), value, 'EX', 86400)
 }
 
-/** Kapan tablet sesi ini terakhir aktif, null kalau belum pernah tercatat. */
-export async function lastSeen(sessionId: number): Promise<Date | null> {
+/**
+ * Terakhir tablet sesi ini aktif: `wallMs` (epoch ms jam dinding) dan `sim` (jam site). Null kalau belum pernah
+ * tercatat, rusak, atau masih format lama (angka polos tanpa jam simulasi, dianggap tidak ada).
+ */
+export async function lastSeen(sessionId: number): Promise<{ wallMs: number; sim: Date } | null> {
   const raw = await redis().get(KEYS.tabletSeen(sessionId))
   if (raw === null) return null
-  const ms = Number(raw)
-  return Number.isFinite(ms) ? new Date(ms) : null
+  try {
+    const v = JSON.parse(raw) as { wall?: unknown; sim?: unknown } | number
+    if (typeof v !== 'object' || v === null) return null
+    if (typeof v.wall !== 'number' || typeof v.sim !== 'number') return null
+    if (!Number.isFinite(v.wall) || !Number.isFinite(v.sim)) return null
+    return { wallMs: v.wall, sim: new Date(v.sim) }
+  } catch {
+    return null
+  }
 }
 
 /** Sesi tablet yang valid (cookie + baris operator_session masih terbuka). */
@@ -87,7 +109,8 @@ export async function closeWithSummary(
   },
   sql: Db = db(),
 ): Promise<{ closed: boolean; summary: SessionSummary }> {
-  return closeSessionWithSummary(sql, { ...p, lastSeenAt: await lastSeen(p.session.id) })
+  const seen = await lastSeen(p.session.id)
+  return closeSessionWithSummary(sql, { ...p, lastSeenAt: seen?.sim ?? null })
 }
 
 export async function units() {
@@ -98,8 +121,10 @@ export async function rosterFor(unitId: string) {
   if (!(await unitHasTablet(unitId))) throw Errors.notFound(tr('Tablet unit {0}', unitId))
   const now = await siteNow()
   const shift = shiftAt(now)
-  const crew = shift.code === 'DS' ? 'A' : 'B'
-  return { shiftName: shift.name, crew, operators: await roster(unitId, crew) }
+  const crew = crewOfShift(shift.code)
+  // 60 menit sebelum shift berikutnya operator crew berikutnya sudah boleh login (sesinya dihitung shift itu)
+  const crews: Crew[] = inEarlyLoginWindow(now) ? ['A', 'B'] : [crew]
+  return { shiftName: shift.name, crew, operators: await roster(unitId, crews) }
 }
 
 export async function login(unitId: string, operatorId: string, pin: string) {
@@ -110,7 +135,7 @@ export async function login(unitId: string, operatorId: string, pin: string) {
     throw new AppError(401, 'INVALID_PIN', tr('PIN salah. Coba lagi, atau hubungi pengawas kalau lupa PIN.'))
   }
   const at = await siteNow()
-  const shift = shiftForLogin(at)
+  const shift = sessionShiftFor({ at, operatorCrew: op.crew })
   // satu sesi aktif per unit dan per operator: sesi lama ditutup "replaced" dengan ringkasan, lalu sesi baru dibuka
   const { sessionId, replaced } = await db().begin(async (tx) => {
     const sql = tx as unknown as Db

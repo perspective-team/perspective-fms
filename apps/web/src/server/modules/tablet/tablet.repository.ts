@@ -1,5 +1,6 @@
 import 'server-only'
-import type { Db } from '@fms/db'
+import { type Db, unitMaxHm } from '@fms/db'
+import type { Crew } from '@fms/domain'
 import type { ShiftCode } from '@fms/shared'
 import { db } from '../../db'
 
@@ -19,13 +20,13 @@ export async function unitHasTablet(id: string): Promise<boolean> {
   return !!r
 }
 
-/** Operator crew yang sedang shift: roster unit dulu, lalu cadangan crew yang sama. */
-export async function roster(unitId: string, crew: 'A' | 'B') {
+/** Operator crew yang boleh login (satu crew, atau dua crew di jendela login lebih awal): roster unit dulu, lalu cadangan. */
+export async function roster(unitId: string, crews: readonly Crew[]) {
   return db()<{ id: string; name: string; isRoster: boolean }[]>`
     SELECT o.id, o.full_name AS name, (r.operator_id IS NOT NULL) AS is_roster
     FROM operator o
     LEFT JOIN unit_roster r ON r.operator_id = o.id AND r.unit_id = ${unitId}
-    WHERE o.is_active AND o.crew = ${crew} AND (r.operator_id IS NOT NULL OR o.role = 'operator_spare')
+    WHERE o.is_active AND o.crew IN ${db()(crews)} AND (r.operator_id IS NOT NULL OR o.role = 'operator_spare')
     ORDER BY is_roster DESC, o.full_name`
 }
 
@@ -76,18 +77,14 @@ export async function saveP2h(id: number, p2h: unknown, hm: number) {
 }
 
 /**
- * Sudah P2H di sesi ini, dan HM terakhir unit dari sesi sebelumnya. HM tidak pernah turun, jadi
- * ambil yang terbesar dari HM awal (ketikan operator) dan HM akhir (sensor saat keluar).
+ * Sudah P2H di sesi ini, dan HM terakhir unit dari sesi lain. HM tidak pernah turun, jadi ambil yang
+ * terbesar dari HM awal dan HM akhir semua sesi lain (sesi tanpa HM tidak menyembunyikan sesi lama).
  */
 export async function p2hInfo(sessionId: number, unitId: string) {
   const sql = db()
   const [cur] = await sql<{ done: boolean }[]>`
     SELECT p2h IS NOT NULL AS done FROM operator_session WHERE id = ${sessionId}`
-  const [prev] = await sql<{ hm: string | null }[]>`
-    SELECT greatest(hm_login, hm_logout) AS hm FROM operator_session
-    WHERE unit_id = ${unitId} AND id <> ${sessionId}
-    ORDER BY login_at DESC, id DESC LIMIT 1`
-  return { done: cur?.done ?? false, prevHm: prev?.hm != null ? Number(prev.hm) : null }
+  return { done: cur?.done ?? false, prevHm: await unitMaxHm(sql, { unitId, excludeSessionId: sessionId }) }
 }
 
 export async function tabletContext(unitId: string, operatorId: string) {

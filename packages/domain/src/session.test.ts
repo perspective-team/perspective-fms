@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { checkHmEnd, sessionTimedOut, shiftForLogin, workWindowEnd } from './session'
+import {
+  checkHmEnd,
+  crewOfShift,
+  inEarlyLoginWindow,
+  sessionShiftFor,
+  sessionTimedOut,
+  shiftForLogin,
+  workWindowEnd,
+} from './session'
 
 describe('shiftForLogin', () => {
   it('login 17.50 WITA masuk shift malam hari itu', () => {
@@ -14,6 +22,54 @@ describe('shiftForLogin', () => {
 
   it('login 06.10 WITA hari berikutnya masuk shift siang tanggal itu', () => {
     const s = shiftForLogin(new Date('2026-11-07T22:10:00Z'))
+    expect(s.code).toBe('DS')
+    expect(s.shiftDate).toBe('2026-11-08')
+  })
+})
+
+describe('crewOfShift', () => {
+  it('shift siang crew A, shift malam crew B', () => {
+    expect(crewOfShift('DS')).toBe('A')
+    expect(crewOfShift('NS')).toBe('B')
+  })
+})
+
+describe('inEarlyLoginWindow', () => {
+  it('true 17.50 WITA, false 12.00 dan 17.00 WITA', () => {
+    expect(inEarlyLoginWindow(new Date('2026-11-07T09:50:00Z'))).toBe(true)
+    expect(inEarlyLoginWindow(new Date('2026-11-07T04:00:00Z'))).toBe(false)
+    expect(inEarlyLoginWindow(new Date('2026-11-07T09:00:00Z'))).toBe(false)
+  })
+})
+
+describe('sessionShiftFor', () => {
+  const at1750 = new Date('2026-11-07T09:50:00Z')
+  const noon = new Date('2026-11-07T04:00:00Z')
+
+  it('17.50 operator crew malam (B): shift malam hari itu', () => {
+    const s = sessionShiftFor({ at: at1750, operatorCrew: 'B' })
+    expect(s.code).toBe('NS')
+    expect(s.shiftDate).toBe('2026-11-07')
+  })
+
+  it('17.50 operator crew siang (A): tetap shift siang', () => {
+    const s = sessionShiftFor({ at: at1750, operatorCrew: 'A' })
+    expect(s.code).toBe('DS')
+    expect(s.shiftDate).toBe('2026-11-07')
+  })
+
+  it('12.00 crew mana pun: shift sekarang', () => {
+    expect(sessionShiftFor({ at: noon, operatorCrew: 'A' }).code).toBe('DS')
+    expect(sessionShiftFor({ at: noon, operatorCrew: 'B' }).code).toBe('DS')
+  })
+
+  it('crew tidak cocok dengan dua shift: jatuh ke shift sekarang', () => {
+    const s = sessionShiftFor({ at: at1750, operatorCrew: 'B', crewOf: () => 'A' })
+    expect(s.code).toBe('DS')
+  })
+
+  it('06.10 hari berikutnya crew siang: shift siang tanggal itu', () => {
+    const s = sessionShiftFor({ at: new Date('2026-11-07T22:10:00Z'), operatorCrew: 'A' })
     expect(s.code).toBe('DS')
     expect(s.shiftDate).toBe('2026-11-08')
   })

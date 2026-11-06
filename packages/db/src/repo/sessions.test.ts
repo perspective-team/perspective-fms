@@ -12,6 +12,7 @@ import {
   openSessions,
   sessionSummary,
   unitKind,
+  unitMaxHm,
 } from './sessions'
 
 const ready = await dbReady()
@@ -158,6 +159,17 @@ describe.skipIf(skip)('repo sesi (DB sungguhan)', () => {
       })
     })
 
+    it('akhir rentang sebelum awal: dijepit ke awal, workSeconds 0 dan statusSeconds tidak pernah negatif', async () => {
+      await withRollback(async (sql) => {
+        await sql`DELETE FROM unit_state_log WHERE unit_id = ${DT}`
+        // interval yang melingkupi kedua batas: tanpa jepitan menghasilkan 06:00 - 08:00 = -7200
+        await insertState(sql, { unit: DT, status: 'operating', from: '05:00', to: '09:00' })
+        const s = await sessionSummary(sql, { unitId: DT, ...base, from: at('08:00'), to: at('06:00') })
+        expect(s.workSeconds).toBe(0)
+        expect(s.statusSeconds).toEqual({ operating: 0 })
+      })
+    })
+
     it('status: interval di luar rentang tidak dihitung, status sama dijumlahkan', async () => {
       await withRollback(async (sql) => {
         await sql`DELETE FROM unit_state_log WHERE unit_id = ${DT}`
@@ -276,6 +288,36 @@ describe.skipIf(skip)('repo sesi (DB sungguhan)', () => {
     })
   })
 
+  describe('unitMaxHm', () => {
+    it('sesi lebih baru tanpa HM tidak menyembunyikan HM sesi lama', async () => {
+      await withRollback(async (sql) => {
+        await sql`DELETE FROM operator_session WHERE unit_id = ${DT}`
+        await insertSession(sql, { unit: DT, loginAt: at('01:00'), logoutAt: at('02:00'), hmLogout: 130 })
+        const newer = await insertSession(sql, { unit: DT, loginAt: at('03:00'), logoutAt: at('04:00') })
+        await sql`UPDATE operator_session SET hm_login = NULL WHERE id = ${newer}`
+        const current = await insertSession(sql, { unit: DT, loginAt: at('05:00') })
+        expect(await unitMaxHm(sql, { unitId: DT, excludeSessionId: current })).toBe(130)
+      })
+    })
+
+    it('ambil terbesar dari HM awal dan akhir semua sesi lain, sesi sendiri tidak dihitung', async () => {
+      await withRollback(async (sql) => {
+        await sql`DELETE FROM operator_session WHERE unit_id = ${DT}`
+        await insertSession(sql, { unit: DT, loginAt: at('01:00'), logoutAt: at('02:00') }) // hm_login 100
+        const current = await insertSession(sql, { unit: DT, loginAt: at('05:00'), hmLogout: 999 })
+        expect(await unitMaxHm(sql, { unitId: DT, excludeSessionId: current })).toBe(100)
+      })
+    })
+
+    it('tidak ada HM sama sekali: null', async () => {
+      await withRollback(async (sql) => {
+        await sql`DELETE FROM operator_session WHERE unit_id = ${DT}`
+        const current = await insertSession(sql, { unit: DT, loginAt: at('05:00') })
+        expect(await unitMaxHm(sql, { unitId: DT, excludeSessionId: current })).toBeNull()
+      })
+    })
+  })
+
   describe('closeSessionWithSummary', () => {
     async function openRow(sql: Db) {
       await sql`DELETE FROM operator_session WHERE unit_id = ${DT}`
@@ -310,6 +352,22 @@ describe.skipIf(skip)('repo sesi (DB sungguhan)', () => {
         expect(row?.logoutAt).toEqual(at('10:00'))
         expect(row?.endReason).toBe('replaced')
         expect(row?.summary.workSeconds).toBe(7200)
+      })
+    })
+
+    it('terakhir aktif sebelum login: rentang dijepit ke login, tidak ada angka negatif', async () => {
+      await withRollback(async (sql) => {
+        const session = await openRow(sql)
+        const r = await closeSessionWithSummary(sql, {
+          session,
+          at: at('10:00'),
+          reason: 'replaced',
+          hm: null,
+          hmSource: null,
+          lastSeenAt: at('05:00'),
+        })
+        expect(r.summary.workSeconds).toBe(0)
+        expect(Object.values(r.summary.statusSeconds).every((v) => v >= 0)).toBe(true)
       })
     })
 
