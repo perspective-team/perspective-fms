@@ -354,9 +354,13 @@ export function TabletMain({
             <span aria-hidden className={cn('absolute inset-y-0 left-0 w-1.5', STATUS_DOT[me.st])} />
           ) : null}
           <span>{tr('Problem productivity')}</span>
+          {/* HP: label dua baris + status satu baris saja ("Sekarang:" dibuang) supaya muat di tinggi bar */}
           <span className="flex items-center gap-1.5 text-dense font-normal text-ink-2">
-            {me ? <span aria-hidden className={cn('size-2.5 rounded-full', STATUS_DOT[me.st])} /> : null}
-            {tr('Sekarang: {0}', me ? STATUS_LABEL[me.st] : '-')}
+            {me ? (
+              <span aria-hidden className={cn('size-2.5 shrink-0 rounded-full', STATUS_DOT[me.st])} />
+            ) : null}
+            <span className="max-md:hidden">{tr('Sekarang: {0}', me ? STATUS_LABEL[me.st] : '-')}</span>
+            <span className="md:hidden">{me ? STATUS_LABEL[me.st] : '-'}</span>
           </span>
         </Button>
         <Button variant="destructive" size="touch" className="h-full" onClick={() => setOverlay('breakdown')}>
@@ -371,7 +375,7 @@ export function TabletMain({
         >
           <MessageSquare /> Chat
           {unread > 0 ? (
-            <span className="tabular absolute top-2 right-3 min-w-7 rounded-full bg-accent px-2 text-section font-semibold text-accent-ink">
+            <span className="tabular absolute top-2 right-3 min-w-7 rounded-full bg-accent px-2 text-section font-semibold text-accent-ink max-md:top-1 max-md:right-1 max-md:min-w-5 max-md:px-1.5 max-md:text-dense max-md:leading-5">
               {unread}
             </span>
           ) : null}
