@@ -64,6 +64,8 @@ Ambil otomatis dengan `make capture` (Playwright). Butuh app jalan (`make dev` a
 | `12-tablet-breakdown.png`    | 1280 x 800  | terang | pilih kategori breakdown                         |
 | `13-tablet-overspeed.png`    | 1280 x 800  | terang | peringatan overspeed                             |
 | `14-chat.png`                | 1920 x 1080 | gelap  | percakapan + broadcast                           |
+| `15-tablet-shift-end.png`    | 1280 x 800  | terang | tablet lembar Shift selesai dengan HM akhir      |
+| `16-tablet-toast.png`        | 1280 x 800  | terang | tablet toast pesan dari dispatcher               |
 
 Untuk mockup company profile: screenshot laptop bisa ditaruh di frame laptop, tablet di frame tablet (frame dibuat terpisah, jangan pakai mockup bermerek dagang).
 
