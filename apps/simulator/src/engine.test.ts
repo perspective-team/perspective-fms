@@ -167,4 +167,44 @@ describe('simulator: unit ditahan (held) setelah shift selesai', () => {
     third.restore(JSON.stringify(old))
     expect(third.units.get('DT-101')?.held).toBe(false)
   })
+
+  /** Jalankan sampai ada truk yang mengantri muat (queue_load), lalu tahan truk itu. */
+  function holdQueuingTruck() {
+    const world = loadWorld()
+    const start = shiftByDate('2026-11-05', 'DS').start.getTime()
+    const engine = new SimEngine(world, { telemetry: () => {}, ops: () => {} }, opts, start)
+    let id: string | null = null
+    for (let i = 0; i < 720 && !id; i++) {
+      engine.advance(10)
+      for (const u of engine.units.values()) if (u.phase === 'queue_load') id = u.id
+    }
+    expect(id).not.toBeNull()
+    const unitId = id as string
+    engine.setTablet(unitId, false, true)
+    engine.advance(60)
+    const u = engine.units.get(unitId)
+    expect(u?.phase).toBe('standby')
+    return { engine, unitId }
+  }
+
+  function reachedLoading(engine: SimEngine, unitId: string) {
+    const u = engine.units.get(unitId)
+    for (let i = 0; i < 180; i++) {
+      engine.advance(10)
+      if (u && ['spot', 'loading', 'haul'].includes(u.phase)) return true
+    }
+    return false
+  }
+
+  it('truk yang ditahan saat antri muat tetap masuk antrian setelah dilanjutkan (set_status operating)', () => {
+    const { engine, unitId } = holdQueuingTruck()
+    engine.command({ cmd: 'set_status', unitId, status: 'operating', reasonCode: null })
+    expect(reachedLoading(engine, unitId)).toBe(true)
+  })
+
+  it('truk yang ditahan saat antri muat tetap masuk antrian setelah reset()', () => {
+    const { engine, unitId } = holdQueuingTruck()
+    engine.reset()
+    expect(reachedLoading(engine, unitId)).toBe(true)
+  })
 })

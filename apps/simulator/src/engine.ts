@@ -806,6 +806,8 @@ export class SimEngine {
         }
         const ex = this.units.get(f.loaderId) as (SimUnit & { cleanUntil?: number }) | undefined
         const loaderUp = ex?.phase === 'work' && (ex.cleanUntil ?? 0) <= this.simTime
+        // antrian bisa terhapus (ditahan, breakdown lalu diperbaiki): masuk lagi ke ekor antrian
+        if (!f.queue.includes(u.id)) f.queue.push(u.id)
         const waiting = f.queue.filter((x) => x !== f.loading)
         const k = waiting.indexOf(u.id)
         if (k === 0 && f.loading === null && loaderUp) {
