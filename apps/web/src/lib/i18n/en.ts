@@ -1224,6 +1224,7 @@ type PatternTo = string | ((...m: string[]) => string)
 export const EN_PATTERNS: [RegExp, PatternTo][] = [
   [/^(.+) idle lebih dari (\d+) menit$/, '$1 idle for more than $2 minutes'],
   [/^Sensor BBM (.+) janggal$/, 'Fuel sensor $1 looks abnormal'],
+  [/^HM akhir (.+) belum diisi$/, 'End hour meter for $1 not filled'],
   [/^Overspeed (.+): (\d+) km\/jam di batas (\d+)$/, 'Overspeed $1: $2 km/h at limit $3'],
   [
     /^Tingkat (ringan|sedang|berat), (\d+) detik di atas batas\.$/,

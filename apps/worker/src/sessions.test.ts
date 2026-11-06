@@ -1,0 +1,334 @@
+// Tes integrasi (DB lokal yang sudah dimigrasi dan di-seed, jalankan `make infra && make seed` dulu). Semua data
+// uji masuk di dalam withRollback, jadi DB tidak berubah. Di CI tanpa skema, tes dilewati kalau `CI` di-set.
+import { type Db, insertAlert } from '@fms/db'
+import { dbReady, withRollback } from '@fms/db/test-db'
+import { CHANNELS, KEYS, type OpsEvent } from '@fms/shared'
+import type { Redis } from '@fms/shared/redis'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
+import type { Ctx } from './context'
+import { Processor, type ProcessorState } from './processor'
+
+// demo_reset memuat ulang geofence dari DB lewat konteks penuh; tes ini cuma peduli tanda tanpa operator
+vi.mock('./context', async (orig) => ({
+  ...(await orig<typeof import('./context')>()),
+  reloadGeofences: vi.fn(),
+}))
+
+import { applySessionEvent, closeTimedOutSessions, NO_OPERATOR_REASON } from './sessions'
+import type { DbWriter } from './writer'
+
+const ready = await dbReady()
+const skip = !ready && Boolean(process.env.CI)
+
+// Tanggal jauh di masa lalu supaya tidak ketemu data seed. Shift siang selesai 18:00 WITA = 10:00Z.
+const DAY = '2020-03-02'
+const at = (hhmm: string) => new Date(`${DAY}T${hhmm}:00.000Z`)
+const DT = 'DT-101'
+const OPR = 'OPR-1001'
+const MIN = 60_000
+
+describe('applySessionEvent', () => {
+  it('operatorId ada: dipakai, tanda tanpa operator bersih', () => {
+    const u = { sessionOperatorId: null as string | null | undefined, noOperator: true }
+    applySessionEvent(u, { operatorId: OPR })
+    expect(u).toEqual({ sessionOperatorId: OPR, noOperator: false })
+  })
+
+  it('null + hold: tanpa operator sampai login baru', () => {
+    const u = { sessionOperatorId: OPR as string | null | undefined, noOperator: false }
+    applySessionEvent(u, { operatorId: null, hold: true })
+    expect(u).toEqual({ sessionOperatorId: null, noOperator: true })
+  })
+
+  it('null tanpa hold: simulator ambil alih, keduanya bersih', () => {
+    const u = { sessionOperatorId: OPR as string | null | undefined, noOperator: true }
+    applySessionEvent(u, { operatorId: null })
+    expect(u).toEqual({ sessionOperatorId: null, noOperator: false })
+  })
+})
+
+type Jobs = Array<(sql: Db) => Promise<void>>
+
+function makeProcessor(sql: Db) {
+  const jobs: Jobs = []
+  const published: Array<{ channel: string; msg: string }> = []
+  const writer = {
+    enqueue: (_n: string, run: Jobs[number]) => void jobs.push(run),
+    flush: async () => {},
+  } as unknown as DbWriter
+  const redis = {
+    publish: vi.fn(async (channel: string, msg: string) => {
+      published.push({ channel, msg })
+      return 1
+    }),
+  } as unknown as Redis
+  const info = {
+    id: DT,
+    cls: 'dump_truck',
+    modelId: 'x',
+    specs: {},
+    fleetId: null,
+    roster: { A: 'OPR-1002', B: 'OPR-1003' },
+    initialStatus: 'operating',
+    initialReason: null,
+  }
+  const ctx = {
+    units: new Map([[DT, info]]),
+    interpreter: { restore: () => {}, snapshot: () => ({}) },
+  } as unknown as Ctx
+  const proc = new Processor(ctx, sql, redis, writer, { saveIntervalS: 5 })
+  const runJobs = async () => {
+    for (const j of jobs.splice(0)) await j(sql)
+  }
+  return { proc, jobs, published, runJobs }
+}
+
+// biome-ignore lint/suspicious/noExplicitAny: akses method private untuk tes
+const operatorFor = (p: Processor, id: string, ts: number) => (p as any).operatorFor(id, ts) as string | null
+
+describe.skipIf(skip)('worker: sesi (DB sungguhan)', () => {
+  beforeAll(() => {
+    if (!ready) throw new Error('DB belum siap. Jalankan `make infra && make seed`, lalu ulangi tes ini.')
+  })
+
+  async function insertSession(sql: Db, loginAt: Date): Promise<number> {
+    const [row] = await sql<{ id: number }[]>`
+      INSERT INTO operator_session (unit_id, operator_id, shift_date, shift_code, login_at, hm_login)
+      VALUES (${DT}, ${OPR}, ${DAY}, 'DS', ${loginAt}, 100.0)
+      RETURNING id`
+    if (!row) throw new Error('insert sesi gagal')
+    return row.id
+  }
+
+  function fakeRedis(store: Map<string, string>) {
+    return { get: vi.fn(async (k: string) => store.get(k) ?? null) } as unknown as Redis
+  }
+
+  describe('snapshot dan restore', () => {
+    it('noOperator: true bertahan setelah init(saved) dan operatorFor tetap null', async () => {
+      await withRollback(async (sql) => {
+        const a = makeProcessor(sql)
+        await a.proc.init(null)
+        const u = a.proc.units.get(DT)
+        if (!u) throw new Error('unit tidak ada')
+        // operator roster dipakai selama belum ditandai
+        expect(operatorFor(a.proc, DT, at('03:00').getTime())).toBe('OPR-1002')
+        applySessionEvent(u, { operatorId: null, hold: true })
+
+        const saved = JSON.parse(JSON.stringify(a.proc.snapshot())) as ProcessorState
+        const b = makeProcessor(sql)
+        await b.proc.init(saved)
+        expect(b.proc.units.get(DT)?.noOperator).toBe(true)
+        expect(operatorFor(b.proc, DT, at('03:00').getTime())).toBeNull()
+      })
+    })
+  })
+
+  describe('closeTimedOutSessions', () => {
+    // shift selesai 10:00Z, batas 12:00Z, sekarang 13:00Z (sim)
+    const simNow = at('13:00')
+    const wallNowMs = 1_800_000_000_000
+
+    it('tablet sepi 40 menit: sesi ditutup timeout, HM kosong', async () => {
+      await withRollback(async (sql) => {
+        const id = await insertSession(sql, at('00:00'))
+        const store = new Map([
+          [KEYS.tabletSeen(id), JSON.stringify({ wall: wallNowMs - 40 * MIN, sim: at('10:30').getTime() })],
+        ])
+        const res = await closeTimedOutSessions({ sql, redis: fakeRedis(store), simNow, wallNowMs })
+        const mine = res.find((r) => r.session.id === id)
+        expect(mine?.session.unitId).toBe(DT)
+        expect(mine?.summary.hmEnd).toBeNull()
+        const [row] = await sql<
+          { endReason: string; hmLogout: number | null; hmLogoutSource: string | null; logoutAt: Date }[]
+        >`SELECT end_reason, hm_logout, hm_logout_source, logout_at FROM operator_session WHERE id = ${id}`
+        expect(row?.endReason).toBe('timeout')
+        expect(row?.hmLogout).toBeNull()
+        expect(row?.hmLogoutSource).toBeNull()
+        expect(row?.logoutAt.toISOString()).toBe(simNow.toISOString())
+        // jendela kerja dipotong di terakhir aktif (sim 10:30): 10,5 jam sejak login 00:00
+        expect(mine?.summary.workSeconds).toBe(10.5 * 3600)
+      })
+    })
+
+    it('tablet baru terlihat 5 menit lalu: tidak ditutup', async () => {
+      await withRollback(async (sql) => {
+        const id = await insertSession(sql, at('00:00'))
+        const store = new Map([
+          [KEYS.tabletSeen(id), JSON.stringify({ wall: wallNowMs - 5 * MIN, sim: at('12:55').getTime() })],
+        ])
+        const res = await closeTimedOutSessions({ sql, redis: fakeRedis(store), simNow, wallNowMs })
+        expect(res.some((r) => r.session.id === id)).toBe(false)
+        const [row] = await sql<{ logoutAt: Date | null }[]>`
+          SELECT logout_at FROM operator_session WHERE id = ${id}`
+        expect(row?.logoutAt).toBeNull()
+      })
+    })
+
+    it('tidak pernah terlihat (kunci kosong): ditutup', async () => {
+      await withRollback(async (sql) => {
+        const id = await insertSession(sql, at('00:00'))
+        const res = await closeTimedOutSessions({
+          sql,
+          redis: fakeRedis(new Map()),
+          simNow,
+          wallNowMs,
+        })
+        expect(res.some((r) => r.session.id === id)).toBe(true)
+      })
+    })
+
+    it('belum lewat 2 jam sesudah shift selesai: tidak ditutup walau tablet sepi', async () => {
+      await withRollback(async (sql) => {
+        const id = await insertSession(sql, at('00:00'))
+        const res = await closeTimedOutSessions({
+          sql,
+          redis: fakeRedis(new Map()),
+          simNow: at('11:30'),
+          wallNowMs,
+        })
+        expect(res.some((r) => r.session.id === id)).toBe(false)
+      })
+    })
+  })
+
+  describe('Processor.onSessionsTimedOut dan session_hm_filled', () => {
+    async function closedSession(sql: Db) {
+      const id = await insertSession(sql, at('00:00'))
+      const session = {
+        id,
+        unitId: DT,
+        operatorId: OPR,
+        shiftDate: DAY,
+        shiftCode: 'DS' as const,
+        loginAt: at('00:00'),
+        hmLogin: 100,
+      }
+      return session
+    }
+
+    it('unit ditandai tanpa operator, Standby S07, cmd:sim hold, alert hm_missing', async () => {
+      await withRollback(async (sql) => {
+        const { proc, published, runJobs } = makeProcessor(sql)
+        await proc.init(null)
+        proc.live = true
+        const unit = proc.units.get(DT)
+        if (!unit) throw new Error('unit tidak ada')
+        unit.opStatus = 'operating' // status awal unit mengikuti data seed, bisa saja breakdown
+        const session = await closedSession(sql)
+        const [op] = await sql<{ fullName: string }[]>`SELECT full_name FROM operator WHERE id = ${OPR}`
+        const summary = { workSeconds: 0, statusSeconds: {}, cycles: null, production: null } as never
+
+        await proc.onSessionsTimedOut([{ session, summary }], at('13:00'))
+        await runJobs()
+
+        const u = proc.units.get(DT)
+        expect(u?.noOperator).toBe(true)
+        expect(u?.sessionOperatorId).toBeNull()
+        expect(u?.opStatus).toBe('standby')
+        expect(u?.opReason).toBe(NO_OPERATOR_REASON)
+        // interval Standby S07 tidak dicatat atas nama operator lama maupun roster
+        const logs = await sql<{ operatorId: string | null }[]>`
+          SELECT operator_id FROM unit_state_log
+          WHERE unit_id = ${DT} AND status = 'standby' AND reason_code = ${NO_OPERATOR_REASON} AND ended_at IS NULL`
+        expect(logs).toEqual([{ operatorId: null }])
+        const sim = published.filter((p) => p.channel === CHANNELS.simCommand).map((p) => JSON.parse(p.msg))
+        expect(sim).toEqual([{ cmd: 'tablet', unitId: DT, attached: false, hold: true }])
+
+        const [alert] = await sql<
+          {
+            type: string
+            severity: string
+            title: string
+            message: string
+            targetRoles: string[]
+            unitId: string
+          }[]
+        >`SELECT type, severity, title, message, target_roles, unit_id FROM alert
+          WHERE ref_table = 'operator_session' AND ref_id = ${session.id}`
+        expect(alert).toMatchObject({
+          type: 'hm_missing',
+          severity: 'info',
+          title: `HM akhir ${DT} belum diisi`,
+          message: `${op?.fullName}, Shift Siang ${DAY}`,
+          targetRoles: ['dispatcher'],
+          unitId: DT,
+        })
+        expect(
+          published.some((p) => p.channel === CHANNELS.uiEvents && p.msg.includes('"type":"alert"')),
+        ).toBe(true)
+      })
+    })
+
+    it('unit sedang breakdown: status tidak diubah, tetap tanpa operator dan ditahan', async () => {
+      await withRollback(async (sql) => {
+        const { proc, published, runJobs } = makeProcessor(sql)
+        await proc.init(null)
+        const u = proc.units.get(DT)
+        if (!u) throw new Error('unit tidak ada')
+        u.opStatus = 'breakdown'
+        const session = await closedSession(sql)
+        const summary = { workSeconds: 0, statusSeconds: {}, cycles: null, production: null } as never
+
+        await proc.onSessionsTimedOut([{ session, summary }], at('13:00'))
+        await runJobs()
+
+        expect(u.opStatus).toBe('breakdown')
+        expect(u.noOperator).toBe(true)
+        expect(published.filter((p) => p.channel === CHANNELS.simCommand)).toHaveLength(1)
+      })
+    })
+
+    it('session_hm_filled menutup alert hm_missing sesi itu dan mempublikasikan pembaruan', async () => {
+      await withRollback(async (sql) => {
+        const { proc, published, runJobs } = makeProcessor(sql)
+        await proc.init(null)
+        proc.live = true
+        const session = await closedSession(sql)
+        await insertAlert(sql, {
+          type: 'hm_missing',
+          severity: 'info',
+          unitId: DT,
+          refTable: 'operator_session',
+          refId: session.id,
+          title: `HM akhir ${DT} belum diisi`,
+          targetRoles: ['dispatcher'],
+          createdAt: at('13:00'),
+        })
+        const e: OpsEvent = {
+          type: 'session_hm_filled',
+          ts: at('14:00').toISOString(),
+          actor: OPR,
+          unitId: DT,
+          sessionId: session.id,
+        }
+        await proc.handleOps(e)
+        await runJobs()
+
+        const [alert] = await sql<{ status: string }[]>`
+          SELECT status FROM alert WHERE ref_table = 'operator_session' AND ref_id = ${session.id}`
+        expect(alert?.status).toBe('resolved')
+        expect(
+          published.some((p) => p.channel === CHANNELS.uiEvents && p.msg.includes('alert_updated')),
+        ).toBe(true)
+      })
+    })
+
+    it('operator_session: hold dan login baru, demo_reset membersihkan tanda', async () => {
+      await withRollback(async (sql) => {
+        const { proc, runJobs } = makeProcessor(sql)
+        await proc.init(null)
+        const base = { type: 'operator_session' as const, actor: 'system', unitId: DT, sessionId: null }
+        await proc.handleOps({ ...base, ts: at('13:00').toISOString(), operatorId: null, hold: true })
+        expect(proc.units.get(DT)?.noOperator).toBe(true)
+        await proc.handleOps({ ...base, ts: at('13:01').toISOString(), operatorId: OPR, sessionId: 5 })
+        expect(proc.units.get(DT)).toMatchObject({ noOperator: false, sessionOperatorId: OPR })
+        await proc.handleOps({ ...base, ts: at('13:02').toISOString(), operatorId: null, hold: true })
+        expect(proc.units.get(DT)?.noOperator).toBe(true)
+        await proc.handleOps({ type: 'demo_reset', ts: at('13:03').toISOString(), actor: 'admin' })
+        await runJobs()
+        expect(proc.units.get(DT)?.noOperator).toBe(false)
+      })
+    })
+  })
+})

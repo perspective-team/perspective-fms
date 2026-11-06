@@ -99,7 +99,7 @@ Worker harus tahan terhadap data telat dan data numpuk (device offline lalu kiri
 
 ### 4.2 Event operasional (`evt:ops`, stream ke worker)
 
-Dikirim web saat ada aksi manusia: `status_set` (dari tablet/dispatcher), `breakdown_reported`, `breakdown_updated`, `order_created`, `order_acked`, `fleet_assigned`, `geofence_changed`, `rules_changed`, `demo_reset`, `refuel_recorded`, `weather_changed`, `suggestion_evaluate`, `fleet_changed`, `operator_session`. Skema Zod di `packages/shared/src/events.ts`.
+Dikirim web saat ada aksi manusia: `status_set` (dari tablet/dispatcher), `breakdown_reported`, `breakdown_updated`, `order_created`, `order_acked`, `fleet_assigned`, `geofence_changed`, `rules_changed`, `demo_reset`, `refuel_recorded`, `weather_changed`, `suggestion_evaluate`, `fleet_changed`, `operator_session` (`operatorId` null + `hold` = unit ditahan tanpa operator, worker berhenti mencatat operator roster sampai login baru atau `demo_reset`), `session_hm_filled` (HM akhir susulan terisi, worker menutup alert `hm_missing`). Skema Zod di `packages/shared/src/events.ts`. Tanda "tanpa operator" ikut snapshot `worker:state`. Selain event itu, worker tiap 60 detik (setelah mengejar data) menutup sesi tablet yang ditinggal (`end_reason timeout`: shift selesai + 2 jam dan tablet sepi 30 menit jam dinding, `KEYS.tabletSeen`), lalu menahan unit (Standby S07 kecuali breakdown, `cmd:sim tablet hold`) dan membuat alert `hm_missing` (info, dispatcher).
 
 ### 4.3 Perintah ke simulator (`cmd:sim`, pub/sub)
 

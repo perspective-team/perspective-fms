@@ -20,7 +20,14 @@ import {
   shiftByDate,
   workWindowEnd,
 } from '@fms/domain'
-import { KEYS, type SessionEndReason, type SessionSummary, type UnitLive, type UnitStatus } from '@fms/shared'
+import {
+  KEYS,
+  parseTabletSeen,
+  type SessionEndReason,
+  type SessionSummary,
+  type UnitLive,
+  type UnitStatus,
+} from '@fms/shared'
 import { masterFiles } from '@fms/shared/master'
 import bcrypt from 'bcryptjs'
 import { tr } from '@/lib/i18n'
@@ -71,17 +78,7 @@ export async function touchTablet(sessionId: number): Promise<void> {
  * tercatat, rusak, atau masih format lama (angka polos tanpa jam simulasi, dianggap tidak ada).
  */
 export async function lastSeen(sessionId: number): Promise<{ wallMs: number; sim: Date } | null> {
-  const raw = await redis().get(KEYS.tabletSeen(sessionId))
-  if (raw === null) return null
-  try {
-    const v = JSON.parse(raw) as { wall?: unknown; sim?: unknown } | number
-    if (typeof v !== 'object' || v === null) return null
-    if (typeof v.wall !== 'number' || typeof v.sim !== 'number') return null
-    if (!Number.isFinite(v.wall) || !Number.isFinite(v.sim)) return null
-    return { wallMs: v.wall, sim: new Date(v.sim) }
-  } catch {
-    return null
-  }
+  return parseTabletSeen(await redis().get(KEYS.tabletSeen(sessionId)))
 }
 
 function loginRequired(): AppError {

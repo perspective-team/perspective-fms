@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { KEYS } from './channels'
 import { ALERT_TYPES } from './domain-enums'
 import { opsEventSchema, simCommandSchema } from './events'
-import { sessionSummarySchema } from './session'
+import { parseTabletSeen, sessionSummarySchema } from './session'
 
 const ts = '2026-11-07T02:42:00Z'
 
@@ -67,6 +67,25 @@ describe('event operator_session dan session_hm_filled', () => {
     expect(
       opsEventSchema.safeParse({ type: 'session_hm_filled', ts, actor: 'OP-01', unitId: 'DT-101' }).success,
     ).toBe(false)
+  })
+})
+
+describe('parseTabletSeen', () => {
+  it('JSON wall + sim jadi wallMs dan sim (Date)', () => {
+    expect(parseTabletSeen(JSON.stringify({ wall: 1_700_000_000_000, sim: 1_600_000_000_000 }))).toEqual({
+      wallMs: 1_700_000_000_000,
+      sim: new Date(1_600_000_000_000),
+    })
+  })
+
+  it('null untuk kosong, format lama (angka polos), rusak, dan tidak lengkap', () => {
+    expect(parseTabletSeen(null)).toBeNull()
+    expect(parseTabletSeen('1700000000000')).toBeNull()
+    expect(parseTabletSeen('bukan angka')).toBeNull()
+    expect(parseTabletSeen('null')).toBeNull()
+    expect(parseTabletSeen(JSON.stringify({ wall: 1 }))).toBeNull()
+    expect(parseTabletSeen(JSON.stringify({ wall: 'a', sim: 2 }))).toBeNull()
+    expect(parseTabletSeen('{"wall":1e999,"sim":2}')).toBeNull()
   })
 })
 

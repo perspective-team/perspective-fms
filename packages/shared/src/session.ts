@@ -20,3 +20,21 @@ export const sessionSummarySchema = z.object({
 })
 
 export type SessionSummary = z.infer<typeof sessionSummarySchema>
+
+/**
+ * Baca nilai `KEYS.tabletSeen`: `wallMs` (jam dinding, untuk cek tablet sepi) dan `sim` (jam site, untuk memotong
+ * jendela kerja). Null kalau kosong, rusak, tidak lengkap, atau format lama (angka polos tanpa jam simulasi).
+ * Dipakai web dan worker.
+ */
+export function parseTabletSeen(raw: string | null): { wallMs: number; sim: Date } | null {
+  if (raw === null) return null
+  try {
+    const v = JSON.parse(raw) as { wall?: unknown; sim?: unknown } | number | null
+    if (typeof v !== 'object' || v === null) return null
+    if (typeof v.wall !== 'number' || typeof v.sim !== 'number') return null
+    if (!Number.isFinite(v.wall) || !Number.isFinite(v.sim)) return null
+    return { wallMs: v.wall, sim: new Date(v.sim) }
+  } catch {
+    return null
+  }
+}
