@@ -132,6 +132,7 @@ const DATE_OPTIONS = {
   timeSec: { timeZone: SITE_TZ, hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' },
   date: { timeZone: SITE_TZ, day: 'numeric', month: 'short', year: 'numeric' },
   dateShort: { timeZone: SITE_TZ, day: 'numeric', month: 'short' },
+  weekday: { timeZone: SITE_TZ, weekday: 'long' },
 } satisfies Record<string, Intl.DateTimeFormatOptions>
 
 const dateFormatters = new Map<string, Intl.DateTimeFormat>()
@@ -169,6 +170,21 @@ export function fmtDate(d: Date | string | number): string {
 /** Tanggal pendek tanpa tahun: `5 Nov` */
 export function fmtDateShort(d: Date | string | number): string {
   return df('dateShort').format(toDate(d))
+}
+
+/** Nama hari WITA: `Minggu` / `Sunday` */
+export function fmtWeekday(d: Date | string | number): string {
+  return df('weekday').format(toDate(d))
+}
+
+/** Hari + tanggal pendek: `Sabtu 7 Nov` */
+export function fmtWeekdayDate(d: Date | string | number): string {
+  return `${fmtWeekday(d)} ${fmtDateShort(d)}`
+}
+
+/** Jam dinding `HH:MM` (mis. jam mulai shift) ikut bahasa: `07.30` (id) / `07:30` (en) */
+export function fmtClock(hhmm: string): string {
+  return currentLocale() === 'id' ? hhmm.replace(':', '.') : hhmm
 }
 
 const listFormatters = new Map<Locale, Intl.ListFormat>()

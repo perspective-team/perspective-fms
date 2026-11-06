@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import {
+  fmtClock,
   fmtDate,
   fmtDistance,
   fmtDuration,
@@ -13,6 +14,8 @@ import {
   fmtRatio,
   fmtSpeed,
   fmtTime,
+  fmtWeekday,
+  fmtWeekdayDate,
   parseHm,
   setLocaleResolver,
 } from './format'
@@ -89,6 +92,23 @@ describe('format mode Inggris', () => {
   it('daftar ikut bahasa aktif', () => {
     setLocaleResolver(() => 'en')
     expect(fmtList(['Fuel', 'Cameras', 'Playback'])).toBe('Fuel, Cameras, and Playback')
+  })
+})
+
+describe('hari, jam shift', () => {
+  afterEach(() => setLocaleResolver(() => 'id'))
+
+  it('id', () => {
+    expect(fmtWeekdayDate('2026-11-07T02:00:00Z')).toBe('Sabtu 7 Nov')
+    expect(fmtWeekday('2026-11-07T23:00:00Z')).toBe('Minggu')
+    expect(fmtClock('07:30')).toBe('07.30')
+  })
+
+  it('en', () => {
+    setLocaleResolver(() => 'en')
+    expect(fmtWeekdayDate('2026-11-07T02:00:00Z')).toBe('Saturday 7 Nov')
+    expect(fmtWeekday('2026-11-07T23:00:00Z')).toBe('Sunday')
+    expect(fmtClock('07:30')).toBe('07:30')
   })
 })
 
