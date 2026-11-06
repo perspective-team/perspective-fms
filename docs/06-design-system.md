@@ -216,7 +216,7 @@ Kartu truk mirip tag magnet di papan dispatch fisik: kode unit besar, strip warn
 - Tombol Problem productivity punya baris kedua `Sekarang: <status>` dengan titik + garis kiri warna status (`STATUS_DOT` di `lib/status.ts`, token `--st-*` yang sama dengan peta). Tombol tidak diisi penuh supaya tidak tertukar dengan tombol merah Lapor breakdown.
 - Tema siang (terang kontras tinggi) dan malam (gelap redup, teks `#D8D1C3` biar tidak silau).
 
-Susunan HP (lebar < 768 px, varian `max-md:` Tailwind, layout tablet tidak berubah): peta di atas, panel speed + tujuan + ritase/status di bawahnya, bar bawah 3 tombol tetap. Layar pilih unit 2 kolom, login dan keypad PIN bertumpuk atas-bawah, P2H 1 kolom, sheet (status, breakdown, chat, menu) 1 sampai 2 kolom dan latarnya padat (tanpa transparan). Dicek di 390 x 844, 393 x 852, 430 x 932.
+Susunan HP (lebar < 768 px, varian `max-md:` Tailwind, layout tablet tidak berubah): peta di atas, panel speed + tujuan + ritase/status di bawahnya, bar bawah 3 tombol tetap. Layar pilih unit 2 kolom, login dan keypad PIN bertumpuk atas-bawah, P2H 1 kolom, sheet (Problem productivity, breakdown, chat, menu) 1 sampai 2 kolom, layar catatan breakdown Lainnya penuh lebar dan latarnya padat (tanpa transparan). Dicek di 390 x 844, 393 x 852, 430 x 932.
 
 #### Toast tablet
 

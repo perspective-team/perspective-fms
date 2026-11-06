@@ -40,7 +40,7 @@ make up-prod
 make seed-prod
 ```
 
-`make seed-prod` me-restart worker, simulator, dan web sendiri sesudah seed. Perintah ini mengganti seluruh isi database, jadi hanya untuk pemasangan pertama atau reset. Kalau update menambah kode di `data/master/delay-codes.json` (mis. kode standby S11 sampai S13 dan kode Idle F/R/P di 6 Nov), server yang sudah jalan butuh `make seed-prod` atau insert baris kode itu manual ke tabel `delay_code`; tanpa itu tombol Problem productivity di tablet gagal untuk kode baru.
+`make seed-prod` me-restart worker, simulator, dan web sendiri sesudah seed. Perintah ini mengganti seluruh isi database, jadi hanya untuk pemasangan pertama atau reset. Kode master baru (mis. kode standby S11 sampai S13 dan kode Idle F/R/P di 6 Nov) tidak butuh `make seed-prod`: kodenya ikut migration, lihat Update versi.
 
 Web jalan di port 3200 (ganti lewat `WEB_DOCKER_PORT` di `.env` kalau bentrok; `WEB_PORT` cuma dipakai `make dev`). Buka port itu di firewall. Postgres dan Redis hanya terbuka di `127.0.0.1`. Aplikasi belum memakai HTTPS.
 
@@ -52,6 +52,8 @@ Tunggu workflow `Build images` hijau di tab Actions, lalu:
 git pull
 make up-prod
 ```
+
+`make up-prod` menjalankan migration, jadi kode master baru yang wajib ada (contoh kode standby dan Idle tablet 6 Nov 2026, migration `20261108000000_delay_codes_idle.sql`) ikut masuk tanpa menghapus data. Jangan pakai `make seed-prod` untuk update biasa karena mengganti seluruh isi database.
 
 Migration database ikut jalan otomatis.
 
