@@ -1079,6 +1079,47 @@ export const EN: Record<string, string> = {
   'Pilih alasan standby atau delay dulu.': 'Select a standby or delay reason first.',
   'Unit masih breakdown. Status kembali ke Operasi setelah control room menyelesaikan perbaikan.':
     'The unit is still in breakdown. Status returns to Operating after the control room completes the repair.',
+  // Shift selesai di tablet
+  'Lewat {0} mnt': '{0} min over',
+  'Lama per status': 'Time per status',
+  'Belum ada catatan status di shift ini.': 'No status records in this shift yet.',
+  'Ringkasan shift': 'Shift summary',
+  'Jam mulai': 'Start time',
+  'Durasi kerja': 'Work duration',
+  'Ritase dimuat': 'Trips loaded',
+  'Belum ada': 'None yet',
+  'HM awal': 'Start HM',
+  'HM akhir': 'End HM',
+  'Selisih HM': 'HM difference',
+  'Memuat ringkasan shift': 'Loading shift summary',
+  'Naik {0} jam dari HM awal.': 'Up {0} h from the start HM.',
+  'Shift belum bisa ditutup, coba lagi': 'The shift could not be closed, try again',
+  'Isi HM akhir dulu.': 'Fill in the end HM first.',
+  'HM akhir lebih kecil dari HM awal.': 'End HM is lower than the start HM.',
+  'Angka HM sudah dicek? Tekan sekali lagi untuk menutup shift.':
+    'Checked the HM reading? Press once more to close the shift.',
+  'Setelah shift selesai, unit jadi Standby dan tablet kembali ke layar masuk.':
+    'After the shift ends, the unit goes to Standby and the tablet returns to the login screen.',
+  'Cek ringkasan shift, lalu isi HM akhir dari HM meter unit.':
+    'Check the shift summary, then enter the end HM from the unit hour meter.',
+  'Ringkasan shift belum bisa dimuat': 'The shift summary could not be loaded',
+  'HM akhir (jam)': 'End hour meter (hours)',
+  'HM awal shift ini': 'Start HM of this shift',
+  'HM akhir harus sama atau lebih besar dari angka ini.':
+    'End HM must be equal to or greater than this number.',
+  'Ketik angka yang tertulis di HM meter sekarang.': 'Type the number shown on the hour meter now.',
+  'Menutup shift': 'Closing shift',
+  'Ya, HM sudah benar': 'Yes, the HM is correct',
+  'Selesai shift': 'End shift',
+  'Terima kasih, {0}. Unit {1} sekarang Standby.': 'Thank you, {0}. Unit {1} is now on Standby.',
+  'Unit {0} sekarang Standby.': 'Unit {0} is now on Standby.',
+  'Operator berikutnya masuk dengan nama dan PIN sendiri.':
+    'The next operator logs in with their own name and PIN.',
+  'Sesi sudah ditutup.': 'The session is already closed.',
+  'Shift selesai {0} mnt lagi': 'Shift ends in {0} min',
+  'Jam shift sudah selesai': 'The shift has ended',
+  'Tekan Shift selesai lalu isi HM akhir sebelum turun dari unit.':
+    'Press End of shift and enter the end HM before leaving the unit.',
 }
 
 /** Teks yang disimpan sebagai data (master, seed, worker). Dipakai `translateData`, cocok penuh saja. */

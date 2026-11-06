@@ -2,7 +2,7 @@
 
 import { fmtHmInput, parseHm } from '@fms/domain'
 import { useQuery } from '@tanstack/react-query'
-import { Check, Delete, TriangleAlert, X } from 'lucide-react'
+import { Check, Delete, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Wordmark } from '@/components/brand/logo'
 import { LanguageSwitch } from '@/components/shell/language-switch'
@@ -13,6 +13,7 @@ import { localized, tr } from '@/lib/i18n'
 import { P2H_ITEM_KEYS, P2H_SECTIONS } from '@/lib/p2h'
 import { unlock } from '@/lib/sound'
 import { cn } from '@/lib/utils'
+import { HmField } from './hm-field'
 
 /** Tanda wajib diisi: bintang merah, dibacakan "wajib" oleh pembaca layar. */
 function Required() {
@@ -243,11 +244,6 @@ export function LoginScreen({
 const P2H = localized(P2H_SECTIONS)
 const P2H_TOTAL = P2H_ITEM_KEYS.length
 
-/** HM diketik dengan satu standar: desimal koma. Titik otomatis jadi koma, huruf dibuang. */
-function normalizeHmText(s: string): string {
-  return s.replace(/\./g, ',').replace(/[^\d,]/g, '')
-}
-
 /**
  * Langkah 3: P2H (A di luar kabin, B di dalam kabin) dan HM awal, lalu "Mulai kerja".
  * Tiap poin dijawab aman (centang) atau tidak aman (X). Poin X wajib diberi alasan.
@@ -280,7 +276,6 @@ export function P2hScreen({
   const hmInvalid = hmText.trim() !== '' && hm === null
   // dicek live saat mengetik, server tetap menolak juga
   const hmTooLow = hm !== null && lastHm != null && hm < lastHm
-  const hmBad = hmInvalid || hmTooLow
   const ready = unanswered === 0 && noReason === 0 && hm !== null && !hmTooLow
 
   const answer = (key: string, v: boolean) =>
@@ -415,82 +410,41 @@ export function P2hScreen({
             {tr('Horse meter awal (jam)')}
             <Required />
           </h2>
-          <div className="grid max-w-4xl grid-cols-2 gap-3 max-md:grid-cols-1">
-            {/* HM terakhir dibuat menonjol: patokan operator sebelum mengetik */}
-            <div className="flex flex-col justify-center gap-0.5 rounded-control border border-line bg-surface-2 px-5 py-3">
-              <span className="text-dense text-ink-2">{tr('HM terakhir tercatat')}</span>
-              <span className="tabular text-kpi font-semibold text-ink">
-                {lastHm != null ? fmtHmInput(lastHm) : '-'}
-                {lastHm != null ? (
-                  <span className="ml-1.5 text-section font-medium text-ink-2">{tr('jam')}</span>
-                ) : null}
-              </span>
-              <span className="text-dense text-ink-3">
-                {lastHm != null
-                  ? tr('HM awal harus sama atau lebih besar dari angka ini.')
-                  : tr('Belum ada catatan HM untuk unit ini.')}
-              </span>
-            </div>
-            {/* kotak input dibuat sebentuk kotak HM terakhir supaya tingginya sama */}
-            <label
-              htmlFor="p2h-hm"
-              className={cn(
-                'flex cursor-text flex-col justify-center gap-0.5 rounded-control border-2 px-5 py-3',
-                hmBad
-                  ? 'border-st-breakdown bg-st-breakdown/10'
-                  : hm !== null
-                    ? 'border-st-operating bg-surface-1'
-                    : 'border-line bg-surface-1 focus-within:border-accent',
-              )}
-            >
-              <span className="text-dense text-ink-2">{tr('HM sekarang di HM meter unit')}</span>
-              <input
-                id="p2h-hm"
-                inputMode="decimal"
-                autoComplete="off"
-                value={hmText}
-                onChange={(e) => {
-                  setHmTouched(true)
-                  setHmText(normalizeHmText(e.target.value))
-                }}
-                onFocus={(e) => e.currentTarget.select()}
-                placeholder={tr('Contoh 12345,6')}
-                aria-invalid={hmBad}
-                aria-required
-                aria-describedby="p2h-hm-hint"
-                // scroll-mb: jangan ketutup bar tombol yang menempel di bawah saat input difokuskan
-                className="tabular w-full scroll-mb-40 bg-transparent text-kpi font-semibold text-ink placeholder:text-section placeholder:font-normal placeholder:text-ink-3 focus:outline-none"
-              />
-              <span className="text-dense text-ink-3">
-                {tr('Terisi dari HM terakhir, ganti sesuai angka di HM meter.')}
-              </span>
-            </label>
-          </div>
-          <p
-            id="p2h-hm-hint"
-            aria-live="polite"
-            className={cn(
-              'flex max-w-4xl items-start gap-2 text-section',
-              hmBad
-                ? 'rounded-control border border-st-breakdown/60 bg-st-breakdown/10 px-4 py-3 font-semibold text-ink'
-                : 'text-ink-2',
-            )}
-          >
-            {hmBad ? <TriangleAlert className="mt-0.5 size-5 shrink-0 text-st-breakdown" /> : null}
-            {hmInvalid
-              ? tr('Desimal pakai koma, maksimal 1 angka di belakang koma, contoh 12345,6')
-              : hmTooLow && lastHm != null
-                ? tr(
-                    'HM {0} lebih kecil dari HM terakhir {1}. Cek lagi angka di HM meter.',
-                    fmtHmInput(hm ?? 0),
-                    fmtHmInput(lastHm),
-                  )
-                : hm !== null && lastHm != null && hm === lastHm
-                  ? tr('Sama dengan HM terakhir. Ganti kalau angka di HM meter berbeda.')
-                  : hm !== null && lastHm != null
-                    ? tr('Naik {0} jam dari HM terakhir.', fmtHmInput(Math.round((hm - lastHm) * 10) / 10))
-                    : tr('Baca angka di HM meter unit.')}
-          </p>
+          <HmField
+            id="p2h-hm"
+            label={tr('HM sekarang di HM meter unit')}
+            refLabel={tr('HM terakhir tercatat')}
+            refValue={lastHm}
+            refHint={
+              lastHm != null
+                ? tr('HM awal harus sama atau lebih besar dari angka ini.')
+                : tr('Belum ada catatan HM untuk unit ini.')
+            }
+            hint={tr('Terisi dari HM terakhir, ganti sesuai angka di HM meter.')}
+            value={hmText}
+            onChange={(text) => {
+              setHmTouched(true)
+              setHmText(text)
+            }}
+            error={
+              hmInvalid
+                ? tr('Desimal pakai koma, maksimal 1 angka di belakang koma, contoh 12345,6')
+                : hmTooLow && lastHm != null
+                  ? tr(
+                      'HM {0} lebih kecil dari HM terakhir {1}. Cek lagi angka di HM meter.',
+                      fmtHmInput(hm ?? 0),
+                      fmtHmInput(lastHm),
+                    )
+                  : null
+            }
+            message={
+              hm !== null && lastHm != null && hm === lastHm
+                ? tr('Sama dengan HM terakhir. Ganti kalau angka di HM meter berbeda.')
+                : hm !== null && lastHm != null
+                  ? tr('Naik {0} jam dari HM terakhir.', fmtHmInput(Math.round((hm - lastHm) * 10) / 10))
+                  : tr('Baca angka di HM meter unit.')
+            }
+          />
         </section>
       </div>
 

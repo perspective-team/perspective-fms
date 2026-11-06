@@ -5,6 +5,7 @@ import type { UiEvent, UnitLive } from '@fms/shared'
 import { useQuery } from '@tanstack/react-query'
 import type { FeatureCollection } from 'geojson'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { toast } from 'sonner'
 import { ErrorState, Skeleton } from '@/components/states/states'
 import { ApiError, api } from '@/lib/api'
 import { localizeData, tr } from '@/lib/i18n'
@@ -13,6 +14,7 @@ import { ORDER_STATUS_LABEL, type OrderLite, orderText } from '@/lib/orders'
 import { useSiteMeta } from '@/lib/queries'
 import { play } from '@/lib/sound'
 import { LoginScreen, P2hScreen, PairScreen } from './setup-screens'
+import { ShiftEndDone, type ShiftEndResult } from './shift-end'
 import { useTablet } from './store'
 import { BD_STEPS, TabletMain } from './tablet-main'
 import { useTabletToasts } from './toasts'
@@ -37,7 +39,7 @@ function writeLocal(key: string, v: string | null) {
   }
 }
 
-type Stage = 'loading' | 'pair' | 'login' | 'p2h' | 'main'
+type Stage = 'loading' | 'pair' | 'login' | 'p2h' | 'main' | 'done'
 
 const ZONE_TITLE: Record<string, (name: string) => string> = {
   restricted: (n) => tr('Area terlarang: {0}', n),
@@ -57,6 +59,7 @@ export function TabletApp() {
   const [unitId, setUnitId] = useState<string | null>(null)
   const [stage, setStage] = useState<Stage>('loading')
   const [themeOverride, setThemeOverride] = useState<'light' | 'dark' | null>(null)
+  const [done, setDone] = useState<NonNullable<ShiftEndResult> | null>(null)
   const meta = useSiteMeta()
   // status terakhir tiap perintah yang pernah dilihat, untuk membedakan "diterima" dari "selesai"
   const orderCache = useRef(new Map<number, OrderLite>())
@@ -347,11 +350,31 @@ export function TabletApp() {
     }
   }, [stage, unitId, refetch])
 
-  const logout = useCallback(async () => {
-    await api('/api/tablet/logout', { method: 'POST' }).catch(() => null)
+  // Shift selesai: sesi sudah ditutup server (cookie dihapus), tampilkan ringkasan final lalu ke login
+  const shiftDone = useCallback((r: ShiftEndResult) => {
     useTablet.setState({ overlay: null, me: null })
-    setStage('login')
+    if (r) {
+      setDone(r)
+      setStage('done')
+    } else {
+      // ketuk dua kali / sesi sudah ditutup di tempat lain: bukan error, cukup kabari lalu ke login
+      toast(tr('Sesi sudah ditutup.'))
+      setStage('login')
+    }
   }, [])
+
+  if (stage === 'done' && done) {
+    return (
+      <ShiftEndDone
+        summary={done.summary}
+        info={done.info}
+        onContinue={() => {
+          setDone(null)
+          setStage('login')
+        }}
+      />
+    )
+  }
 
   if (stage === 'pair' || !unitId) {
     return (
@@ -417,8 +440,8 @@ export function TabletApp() {
         writeLocal(THEME_KEY, next)
         setThemeOverride(next)
       }}
-      onLogout={() => void logout()}
       refresh={() => void state.refetch()}
+      onShiftDone={shiftDone}
     />
   )
 }

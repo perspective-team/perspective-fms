@@ -70,6 +70,22 @@ export function checkHmEnd(p: { hmEnd: number; hmStart: number | null; workSecon
   return { ok: true, gapHours, largeGap: gapHours > p.workSeconds / 3600 + HM_GAP_TOLERANCE_H }
 }
 
+/** Menit sesudah jam selesai shift (dibulatkan ke bawah). 0 kalau belum lewat. */
+export function shiftOverdueMin(endsAt: Date, now: Date): number {
+  const late = now.getTime() - endsAt.getTime()
+  return late > 0 ? Math.floor(late / MIN_MS) : 0
+}
+
+/** Sudah lewat jam shift: tombol Shift selesai jadi merah. */
+export function shiftOverdue(endsAt: Date, now: Date): boolean {
+  return now.getTime() > endsAt.getTime()
+}
+
+/** Pengingat shift sudah waktunya: SHIFT_REMINDER_MIN sebelum jam selesai shift (dan sesudahnya). */
+export function shiftReminderDue(endsAt: Date, now: Date): boolean {
+  return now.getTime() >= endsAt.getTime() - SHIFT_REMINDER_MIN * MIN_MS
+}
+
 /** Sesi dianggap timeout: sudah lewat batas sesudah shift selesai DAN tablet sepi (atau tidak pernah terlihat). */
 export function sessionTimedOut(p: {
   shiftEnd: Date

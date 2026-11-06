@@ -1,0 +1,488 @@
+'use client'
+
+import {
+  checkHmEnd,
+  fmtDuration,
+  fmtHmInput,
+  fmtNumber,
+  fmtQty,
+  fmtTime,
+  parseHm,
+  shiftOverdue,
+  shiftOverdueMin,
+} from '@fms/domain'
+import type { SessionSummary, UnitStatus } from '@fms/shared'
+import { useQuery } from '@tanstack/react-query'
+import { Check, ChevronLeft, LogOut } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { ErrorState, Skeleton } from '@/components/states/states'
+import { Button } from '@/components/ui/button'
+import { ApiError, api } from '@/lib/api'
+import { tr } from '@/lib/i18n'
+import { siteNow } from '@/lib/live/store'
+import { STATUS_DOT, STATUS_LABEL, STATUS_ORDER } from '@/lib/status'
+import { cn } from '@/lib/utils'
+import { HmField } from './hm-field'
+import { LAYER } from './layers'
+
+/** Data tampilan ringkasan yang tidak ada di `SessionSummary` (diambil dari state tablet). */
+export type ShiftInfo = {
+  unitId: string
+  operatorName: string | null
+  shiftName: string
+  loginAt: string
+}
+
+/** Hasil Shift selesai. `null` = sesi sudah ditutup sebelumnya (mis. ketuk dua kali), langsung ke login. */
+export type ShiftEndResult = { summary: SessionSummary; info: ShiftInfo } | null
+
+type ShiftSummaryResponse = {
+  summary: SessionSummary
+  loginAt: string
+  endsAt: string
+  hmStart: number | null
+  prevHm: number | null
+}
+
+/** Status yang selalu tampil di ringkasan walau 0; status lain cuma kalau ada durasinya. */
+const BASE_STATUSES: UnitStatus[] = ['operating', 'standby', 'delay', 'breakdown']
+
+/** Tombol Shift selesai di bar atas. Lewat jam shift: merah + baris kedua "Lewat n mnt". */
+export function ShiftEndButton({
+  endsAt,
+  now,
+  onClick,
+}: {
+  endsAt: string
+  /** jam site sekarang (bar atas sudah berdetak tiap detik) */
+  now: Date
+  onClick: () => void
+}) {
+  const end = new Date(endsAt)
+  const late = shiftOverdue(end, now)
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        'flex h-11 shrink-0 items-center gap-2 rounded-control border px-4 text-left max-md:gap-1.5 max-md:px-3',
+        late
+          ? 'border-st-breakdown bg-st-breakdown text-bg active:opacity-90'
+          : 'border-line bg-surface-2 text-ink active:bg-surface-3',
+      )}
+    >
+      <LogOut className="size-5 shrink-0" aria-hidden />
+      <span className="flex flex-col leading-tight">
+        <span className="text-section font-semibold whitespace-nowrap max-md:text-ui">
+          {tr('Shift selesai')}
+        </span>
+        {late ? (
+          <span className="tabular text-label font-medium whitespace-nowrap">
+            {tr('Lewat {0} mnt', fmtNumber(shiftOverdueMin(end, now)))}
+          </span>
+        ) : null}
+      </span>
+    </button>
+  )
+}
+
+function Fact({ label, value, wide }: { label: string; value: React.ReactNode; wide?: boolean }) {
+  return (
+    <div className={cn('flex min-w-0 flex-col gap-0.5', wide && 'col-span-2')}>
+      <dt className="text-dense text-ink-2">{label}</dt>
+      <dd className="tabular text-title font-semibold wrap-break-word text-ink max-md:text-section">
+        {value}
+      </dd>
+    </div>
+  )
+}
+
+/** Lama per status: satu batang bertumpuk + daftar (titik warna + label + durasi, tidak pernah warna saja). */
+function StatusTimes({ seconds }: { seconds: SessionSummary['statusSeconds'] }) {
+  const rows = STATUS_ORDER.filter((s) => BASE_STATUSES.includes(s) || (seconds[s] ?? 0) > 0).map((s) => ({
+    status: s,
+    sec: seconds[s] ?? 0,
+  }))
+  const total = rows.reduce((a, r) => a + r.sec, 0)
+  return (
+    <div className="flex flex-col gap-3">
+      <h3 className="text-dense font-medium text-ink-2">{tr('Lama per status')}</h3>
+      {total === 0 ? (
+        <p className="text-section text-ink-2">{tr('Belum ada catatan status di shift ini.')}</p>
+      ) : (
+        <>
+          <div aria-hidden className="flex h-3 overflow-hidden rounded-full bg-surface-3">
+            {rows
+              .filter((r) => r.sec > 0)
+              .map((r) => (
+                <span
+                  key={r.status}
+                  className={STATUS_DOT[r.status]}
+                  style={{ width: `${(r.sec / total) * 100}%` }}
+                />
+              ))}
+          </div>
+          <ul className="grid grid-cols-4 gap-3 max-md:grid-cols-2">
+            {rows.map((r) => (
+              <li key={r.status} className="flex min-w-0 flex-col gap-0.5">
+                <span className="flex items-center gap-2 text-dense text-ink-2">
+                  <span aria-hidden className={cn('size-2.5 shrink-0 rounded-full', STATUS_DOT[r.status])} />
+                  {STATUS_LABEL[r.status]}
+                </span>
+                <span className="tabular text-section font-semibold text-ink">{fmtDuration(r.sec)}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </div>
+  )
+}
+
+/** Ringkasan shift baca saja, dipakai di lembar Shift selesai dan layar sesudahnya. */
+function SummaryCard({
+  summary,
+  info,
+  workSeconds,
+  showHm,
+}: {
+  summary: SessionSummary
+  info: ShiftInfo
+  workSeconds: number
+  showHm?: boolean
+}) {
+  const hasCycles = summary.unitKind !== 'support'
+  const gap =
+    summary.hmStart != null && summary.hmEnd != null
+      ? Math.round((summary.hmEnd - summary.hmStart) * 10) / 10
+      : null
+  return (
+    <section
+      aria-label={tr('Ringkasan shift')}
+      className="flex flex-col gap-5 rounded-control border border-line bg-surface-1 p-6 max-md:gap-4 max-md:p-4"
+    >
+      <dl className="grid grid-cols-4 gap-x-6 gap-y-4 max-md:grid-cols-2 max-md:gap-x-4 max-md:gap-y-3">
+        <Fact label="Operator" value={info.operatorName ?? '-'} />
+        <Fact label="Unit" value={info.unitId} />
+        <Fact label="Shift" value={info.shiftName} />
+        <Fact label={tr('Jam mulai')} value={fmtTime(info.loginAt)} />
+        <Fact label={tr('Durasi kerja')} value={fmtDuration(workSeconds)} />
+        {hasCycles ? (
+          <Fact
+            label={summary.unitKind === 'loader' ? tr('Ritase dimuat') : tr('Ritase')}
+            value={fmtNumber(summary.cycles ?? 0)}
+          />
+        ) : null}
+        {hasCycles ? (
+          <Fact
+            label={tr('Produksi')}
+            wide={(summary.production?.length ?? 0) > 1}
+            value={
+              summary.production && summary.production.length > 0
+                ? summary.production.map((p) => `${p.material} ${fmtQty(p.qty, p.unit)}`).join(', ')
+                : tr('Belum ada')
+            }
+          />
+        ) : null}
+      </dl>
+      {showHm ? (
+        <dl className="grid grid-cols-4 gap-x-6 gap-y-4 border-t border-line pt-4 max-md:grid-cols-2 max-md:gap-x-4 max-md:gap-y-3">
+          <Fact label={tr('HM awal')} value={summary.hmStart != null ? fmtHmInput(summary.hmStart) : '-'} />
+          <Fact label={tr('HM akhir')} value={summary.hmEnd != null ? fmtHmInput(summary.hmEnd) : '-'} />
+          <Fact label={tr('Selisih HM')} value={gap != null ? `${fmtNumber(gap, 1)} ${tr('jam')}` : '-'} />
+        </dl>
+      ) : null}
+      <div className="border-t border-line pt-4">
+        <StatusTimes seconds={summary.statusSeconds} />
+      </div>
+    </section>
+  )
+}
+
+function SummarySkeleton() {
+  return (
+    <div
+      role="status"
+      aria-busy="true"
+      aria-label={tr('Memuat ringkasan shift')}
+      className="flex flex-col gap-6"
+    >
+      <Skeleton className="h-64 max-md:h-96" />
+      <Skeleton className="h-32 max-w-4xl max-md:h-56" />
+    </div>
+  )
+}
+
+/**
+ * Lembar Shift selesai: ringkasan sampai sekarang (baca saja) dan HM akhir. Dicek langsung saat mengetik dengan
+ * aturan yang sama dengan server; selisih HM besar butuh tekan kedua ("Ya, HM sudah benar").
+ */
+export function ShiftEndSheet({
+  info,
+  onClose,
+  onDone,
+}: {
+  info: Omit<ShiftInfo, 'loginAt'>
+  onClose: () => void
+  onDone: (r: ShiftEndResult) => void
+}) {
+  const q = useQuery({
+    queryKey: ['tablet-shift-summary'],
+    queryFn: () => api<ShiftSummaryResponse>('/api/tablet/shift-summary'),
+    gcTime: 0,
+    staleTime: 0,
+    retry: false,
+  })
+  const [hmText, setHmText] = useState('')
+  const [armed, setArmed] = useState(false)
+  const [serverError, setServerError] = useState<string | null>(null)
+  const [serverWarning, setServerWarning] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  // kunci langsung (sebelum render ulang) supaya ketuk dua kali cepat tidak mengirim dua request
+  const sending = useRef(false)
+
+  // sesi sudah ditutup di tempat lain: langsung kembali ke login
+  const closed = q.error instanceof ApiError && q.error.status === 401
+  useEffect(() => {
+    if (closed) onDone(null)
+  }, [closed, onDone])
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !sending.current) onClose()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+
+  const d = q.data
+  const fullInfo: ShiftInfo | null = d ? { ...info, loginAt: d.loginAt } : null
+  const workSeconds = d
+    ? Math.max(
+        d.summary.workSeconds,
+        Math.round((siteNow().getTime() - new Date(d.loginAt).getTime()) / 1000),
+      )
+    : 0
+  // batas bawah sama dengan server: HM awal sesi, kalau belum ada HM terakhir unit
+  const lower = d ? (d.hmStart ?? d.prevHm) : null
+  const hm = parseHm(hmText)
+  const invalid = hmText.trim() !== '' && hm === null
+  const check = hm !== null ? checkHmEnd({ hmEnd: hm, hmStart: lower, workSeconds }) : null
+  const below = check !== null && !check.ok
+  // peringatan selisih besar hanya kalau HM awal sesi ada (aturan server)
+  const largeGap = !!(check?.ok && check.largeGap) && d?.hmStart != null
+  const ready = !!d && hm !== null && !below
+
+  const errorText = invalid
+    ? tr('Desimal pakai koma, maksimal 1 angka di belakang koma, contoh 12345,6')
+    : below && hm !== null && lower != null
+      ? tr(
+          'HM akhir {0} lebih kecil dari HM awal ({1}). Cek lagi angka di HM meter.',
+          fmtHmInput(hm),
+          fmtHmInput(lower),
+        )
+      : serverError
+  const warningText =
+    largeGap && check?.ok
+      ? tr(
+          'Selisih HM {0} jam, padahal kerja {1} jam. Cek lagi HM meter, lalu konfirmasi.',
+          fmtNumber(check.gapHours, 1),
+          fmtNumber(workSeconds / 3600, 1),
+        )
+      : serverWarning
+  // pesan merah/kuning baru: geser ke tengah layar supaya tidak tertutup bar tombol (di HP ringkasan panjang)
+  const alertText = errorText ?? warningText
+  useEffect(() => {
+    if (alertText) document.getElementById('shift-end-hm-hint')?.scrollIntoView({ block: 'center' })
+  }, [alertText])
+  const messageText =
+    hm !== null && lower != null && check?.ok
+      ? tr('Naik {0} jam dari HM awal.', fmtNumber(check.gapHours, 1))
+      : tr('Baca angka di HM meter unit.')
+
+  async function submit() {
+    if (!ready || sending.current) return
+    if ((largeGap || serverWarning) && !armed) {
+      setArmed(true)
+      return
+    }
+    sending.current = true
+    setBusy(true)
+    setError(null)
+    try {
+      const r = await api<{ summary: SessionSummary }>('/api/tablet/shift-end', {
+        method: 'POST',
+        json: { hm, confirmLargeGap: armed },
+      })
+      if (fullInfo) onDone({ summary: r.summary, info: fullInfo })
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401) {
+        onDone(null)
+        return
+      }
+      if (e instanceof ApiError && e.code === 'HM_LARGE_GAP') {
+        // server menghitung jam kerja sedikit beda: minta konfirmasi kedua
+        setServerWarning(e.message)
+        setArmed(true)
+      } else if (e instanceof ApiError && e.code === 'HM_BELOW_START') {
+        setServerError(e.message)
+      } else {
+        setError(e instanceof ApiError ? e.message : tr('Shift belum bisa ditutup, coba lagi'))
+      }
+    } finally {
+      sending.current = false
+      setBusy(false)
+    }
+  }
+
+  const statusLine = !d
+    ? null
+    : hm === null
+      ? tr('Isi HM akhir dulu.')
+      : below
+        ? tr('HM akhir lebih kecil dari HM awal.')
+        : armed
+          ? tr('Angka HM sudah dicek? Tekan sekali lagi untuk menutup shift.')
+          : tr('Setelah shift selesai, unit jadi Standby dan tablet kembali ke layar masuk.')
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="shift-end-title"
+      className={cn('fixed inset-0 flex flex-col overflow-y-auto bg-bg', LAYER.sheet)}
+    >
+      <div className="flex flex-col gap-6 p-8 max-md:gap-4 max-md:p-4">
+        <div className="flex flex-col gap-1">
+          <h1 id="shift-end-title" className="text-title font-semibold text-ink">
+            {tr('Shift selesai')}
+          </h1>
+          <p className="text-section text-ink-2">
+            {tr('Cek ringkasan shift, lalu isi HM akhir dari HM meter unit.')}
+          </p>
+        </div>
+
+        {q.isPending ? (
+          <SummarySkeleton />
+        ) : q.isError ? (
+          closed ? null : (
+            <ErrorState
+              title={tr('Ringkasan shift belum bisa dimuat')}
+              message={q.error.message}
+              onRetry={() => void q.refetch()}
+            />
+          )
+        ) : fullInfo && d ? (
+          <>
+            <SummaryCard summary={d.summary} info={fullInfo} workSeconds={workSeconds} />
+            <section aria-labelledby="shift-end-hm-title" className="flex flex-col gap-3">
+              <h2 id="shift-end-hm-title" className="text-section font-semibold text-ink">
+                {tr('HM akhir (jam)')}
+                <span className="ml-0.5 text-st-breakdown">
+                  <span aria-hidden>*</span>
+                  <span className="sr-only"> {tr('wajib')}</span>
+                </span>
+              </h2>
+              <HmField
+                id="shift-end-hm"
+                label={tr('HM sekarang di HM meter unit')}
+                refLabel={d.hmStart != null ? tr('HM awal shift ini') : tr('HM terakhir tercatat')}
+                refValue={lower}
+                refHint={
+                  lower != null
+                    ? tr('HM akhir harus sama atau lebih besar dari angka ini.')
+                    : tr('Belum ada catatan HM untuk unit ini.')
+                }
+                hint={tr('Ketik angka yang tertulis di HM meter sekarang.')}
+                value={hmText}
+                onChange={(text) => {
+                  setHmText(text)
+                  // angka berubah: konfirmasi dan pesan server lama tidak berlaku lagi
+                  setArmed(false)
+                  setServerError(null)
+                  setServerWarning(null)
+                }}
+                error={errorText}
+                warning={warningText}
+                message={messageText}
+              />
+            </section>
+          </>
+        ) : null}
+      </div>
+
+      <div className="sticky bottom-0 mt-auto flex flex-col gap-2 border-t border-line bg-bg px-8 py-4 max-md:px-4 max-md:py-3">
+        {error ? (
+          <p
+            role="alert"
+            className="rounded-control border border-st-breakdown/50 bg-st-breakdown/10 px-3 py-2 text-ui text-ink"
+          >
+            {error}
+          </p>
+        ) : null}
+        {statusLine ? (
+          <p aria-live="polite" className="text-dense text-ink-2">
+            {statusLine}
+          </p>
+        ) : null}
+        <div className="flex items-center gap-3 max-md:gap-2">
+          <Button variant="secondary" size="touch" className="max-md:px-4" disabled={busy} onClick={onClose}>
+            <ChevronLeft /> {tr('Kembali')}
+          </Button>
+          <Button
+            size="touch"
+            className="min-w-0 flex-1 whitespace-normal leading-tight"
+            disabled={!ready || busy}
+            onClick={() => void submit()}
+          >
+            {armed ? <Check /> : <LogOut />}
+            {busy ? tr('Menutup shift') : armed ? tr('Ya, HM sudah benar') : tr('Selesai shift')}
+          </Button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/** Layar sesudah Shift selesai: ringkasan final (termasuk HM akhir), lalu kembali ke layar masuk unit ini. */
+export function ShiftEndDone({
+  summary,
+  info,
+  onContinue,
+}: {
+  summary: SessionSummary
+  info: ShiftInfo
+  onContinue: () => void
+}) {
+  return (
+    <main className="flex min-h-dvh flex-col">
+      <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 p-8 max-md:gap-4 max-md:p-4">
+        <div className="flex items-center gap-5 max-md:gap-4">
+          <span className="flex size-16 shrink-0 items-center justify-center rounded-full bg-st-operating text-bg max-md:size-14">
+            <Check className="size-9 max-md:size-8" aria-hidden />
+          </span>
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <h1 className="text-title font-semibold text-ink">{tr('Shift selesai')}</h1>
+            <p className="text-section text-ink-2">
+              {info.operatorName
+                ? tr('Terima kasih, {0}. Unit {1} sekarang Standby.', info.operatorName, info.unitId)
+                : tr('Unit {0} sekarang Standby.', info.unitId)}
+            </p>
+          </div>
+        </div>
+        <SummaryCard summary={summary} info={info} workSeconds={summary.workSeconds} showHm />
+      </div>
+      <div className="sticky bottom-0 mt-auto border-t border-line bg-bg px-8 py-4 max-md:px-4 max-md:py-3">
+        <div className="mx-auto flex max-w-5xl items-center gap-4 max-md:flex-col max-md:items-stretch max-md:gap-2">
+          <p className="flex-1 text-dense text-ink-2">
+            {tr('Operator berikutnya masuk dengan nama dan PIN sendiri.')}
+          </p>
+          <Button size="touch" className="min-w-56 max-md:w-full" onClick={onContinue}>
+            {tr('Selesai')}
+          </Button>
+        </div>
+      </div>
+    </main>
+  )
+}

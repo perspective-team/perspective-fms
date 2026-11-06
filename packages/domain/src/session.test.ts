@@ -6,8 +6,30 @@ import {
   sessionShiftFor,
   sessionTimedOut,
   shiftForLogin,
+  shiftOverdue,
+  shiftOverdueMin,
+  shiftReminderDue,
   workWindowEnd,
 } from './session'
+
+describe('jam selesai shift di tablet', () => {
+  const end = new Date('2026-11-07T10:00:00Z')
+  const at = (iso: string) => new Date(iso)
+
+  it('pengingat mulai 15 menit sebelum jam selesai, tetap berlaku sesudahnya', () => {
+    expect(shiftReminderDue(end, at('2026-11-07T09:44:59Z'))).toBe(false)
+    expect(shiftReminderDue(end, at('2026-11-07T09:45:00Z'))).toBe(true)
+    expect(shiftReminderDue(end, at('2026-11-07T10:30:00Z'))).toBe(true)
+  })
+
+  it('lewat jam shift dihitung menit penuh, sebelum dan tepat di jam selesai bukan lewat', () => {
+    expect(shiftOverdue(end, end)).toBe(false)
+    expect(shiftOverdueMin(end, at('2026-11-07T09:59:00Z'))).toBe(0)
+    expect(shiftOverdue(end, at('2026-11-07T10:00:30Z'))).toBe(true)
+    expect(shiftOverdueMin(end, at('2026-11-07T10:00:30Z'))).toBe(0)
+    expect(shiftOverdueMin(end, at('2026-11-07T10:12:59Z'))).toBe(12)
+  })
+})
 
 describe('shiftForLogin', () => {
   it('login 17.50 WITA masuk shift malam hari itu', () => {

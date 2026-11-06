@@ -1,6 +1,6 @@
 'use client'
 
-import { fmtDistance, fmtNumber, fmtTime } from '@fms/domain'
+import { fmtDistance, fmtNumber, fmtTime, shiftOverdue, shiftReminderDue } from '@fms/domain'
 import { lineSlice, point, length as turfLength } from '@turf/turf'
 import type { FeatureCollection } from 'geojson'
 import {
@@ -11,8 +11,8 @@ import {
   Disc,
   Droplets,
   Grip,
-  LogOut,
   Maximize,
+  Menu as MenuIcon,
   MessageSquare,
   Moon,
   Navigation,
@@ -30,15 +30,17 @@ import { LanguageSwitch } from '@/components/shell/language-switch'
 import { Button } from '@/components/ui/button'
 import { ApiError, api } from '@/lib/api'
 import { localized, tr } from '@/lib/i18n'
-import { siteNow } from '@/lib/live/store'
+import { siteNow, useLive } from '@/lib/live/store'
 import { orderText } from '@/lib/orders'
 import { play } from '@/lib/sound'
 import { ACTIVITY_LABEL, STATUS_DOT, STATUS_LABEL } from '@/lib/status'
 import { cn } from '@/lib/utils'
 import { LAYER } from './layers'
+import { ShiftEndButton, type ShiftEndResult, ShiftEndSheet } from './shift-end'
 import { useTablet } from './store'
 import { TabletMap } from './tablet-map'
 import { TabletToaster } from './tablet-toaster'
+import { useTabletToasts } from './toasts'
 import type { TabletState } from './types'
 
 const CAT_ICON: Record<string, typeof Disc> = {
@@ -94,25 +96,65 @@ function useClock() {
   return siteNow()
 }
 
+const REMINDED_KEY = 'fms.tablet.reminded'
+
+/** Sesi yang sudah diingatkan di tab ini (sessionStorage). Penyimpanan tidak tersedia: anggap belum. */
+function readReminded(): string[] {
+  try {
+    const v = JSON.parse(sessionStorage.getItem(REMINDED_KEY) ?? '[]') as unknown
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []
+  } catch {
+    return []
+  }
+}
+function markReminded(key: string) {
+  try {
+    sessionStorage.setItem(REMINDED_KEY, JSON.stringify([...readReminded(), key].slice(-20)))
+  } catch {
+    // penyimpanan tidak tersedia: pengingat bisa muncul lagi setelah halaman dimuat ulang
+  }
+}
+
+/** Toast pengingat SHIFT_REMINDER_MIN sebelum jam selesai shift, sekali per sesi (unit + jam login). */
+function useShiftReminder({ sessionKey, endsAt, now }: { sessionKey: string; endsAt: string; now: Date }) {
+  // tunggu jam site dari server: sebelum itu `siteNow()` masih jam perangkat (bisa beda jauh kalau jam simulasi dipercepat)
+  const clockReady = useLive((s) => s.clock !== null)
+  const due = clockReady && shiftReminderDue(new Date(endsAt), now)
+  const nowRef = useRef(now)
+  nowRef.current = now
+  useEffect(() => {
+    if (!due || readReminded().includes(sessionKey)) return
+    markReminded(sessionKey)
+    const left = Math.ceil((new Date(endsAt).getTime() - nowRef.current.getTime()) / 60_000)
+    useTabletToasts.getState().push({
+      id: `shift-reminder-${sessionKey}`,
+      kind: 'shift_reminder',
+      title: left > 0 ? tr('Shift selesai {0} mnt lagi', left) : tr('Jam shift sudah selesai'),
+      body: tr('Tekan Shift selesai lalu isi HM akhir sebelum turun dari unit.'),
+      at: Date.now(),
+      detail: { endsAt: fmtTime(endsAt) },
+    })
+    play('message')
+  }, [due, sessionKey, endsAt])
+}
+
 export function TabletMain({
   state,
   meta,
   geofences,
   theme,
   onToggleTheme,
-  onLogout,
   refresh,
-  onShiftEnd,
+  onShiftDone,
 }: {
   state: TabletState
   meta: SiteMetaLite
   geofences: FeatureCollection | null
   theme: 'light' | 'dark'
   onToggleTheme: () => void
-  onLogout: () => void
   refresh: () => void
-  /** dari tombol di modal toast pengingat shift; lembar Shift selesai disambungkan di sini */
-  onShiftEnd?: () => void
+  /** shift ditutup (atau sesi ternyata sudah tertutup: `null`) */
+  onShiftDone: (r: ShiftEndResult) => void
 }) {
   const unitId = state.unit?.id ?? ''
   const me = useTablet((s) => s.me)
@@ -125,6 +167,10 @@ export function TabletMain({
   const now = useClock()
   const broadcast = usePendingBroadcast()
   const [courseUp, setCourseUp] = useState(true)
+  const [shiftEndOpen, setShiftEndOpen] = useState(false)
+  const endsAt = state.shift.endsAt
+  const late = shiftOverdue(new Date(endsAt), now)
+  useShiftReminder({ sessionKey: `${unitId}:${state.session.loginAt}`, endsAt, now })
 
   const loaded = me?.ld ?? false
   // perintah ikuti rute dari control room lebih diutamakan daripada rute fleet
@@ -186,7 +232,7 @@ export function TabletMain({
         />
       ) : null}
       {/* bar atas */}
-      <header className="flex h-14 shrink-0 items-center gap-4 border-b border-line bg-surface-1 px-4 max-md:gap-3 max-md:px-3">
+      <header className="relative flex h-14 shrink-0 items-center gap-4 border-b border-line bg-surface-1 px-4 max-md:gap-2 max-md:px-3">
         <span className="stretch-condensed text-kpi font-semibold text-ink">{unitId}</span>
         <span className="text-section text-ink max-md:hidden">{state.operator?.name}</span>
         <span className="text-section text-ink-2 max-md:hidden">{state.shift.name}</span>
@@ -198,13 +244,18 @@ export function TabletMain({
           />
           <span className="max-md:sr-only">{connected ? tr('Sinyal ok') : tr('Sinyal putus')}</span>
         </span>
+        <ShiftEndButton endsAt={endsAt} now={now} onClick={() => setShiftEndOpen(true)} />
         <button
           type="button"
           onClick={() => setOverlay('menu')}
-          className="flex h-11 items-center gap-2 rounded-control border border-line px-4 text-section text-ink"
+          aria-label="Menu"
+          className="flex h-11 shrink-0 items-center gap-2 rounded-control border border-line px-4 text-section text-ink max-md:px-3"
         >
-          Menu
+          <MenuIcon className="size-5 md:hidden" aria-hidden />
+          <span className="max-md:hidden">Menu</span>
         </button>
+        {/* sudah lewat jam shift: pita merah tipis di bawah bar atas, operator tetap bisa kerja */}
+        {late ? <span aria-hidden className="absolute inset-x-0 -bottom-px h-1 bg-st-breakdown" /> : null}
       </header>
 
       <div className="grid min-h-0 flex-1 grid-cols-[1fr_380px] max-md:grid-cols-1 max-md:grid-rows-[minmax(0,1fr)_auto]">
@@ -342,17 +393,25 @@ export function TabletMain({
           ) : null
         }
         onAction={(a) => {
-          if (a === 'shift_end') onShiftEnd?.()
+          if (a === 'shift_end') setShiftEndOpen(true)
           else setOverlay(a)
         }}
       />
+      {shiftEndOpen ? (
+        <ShiftEndSheet
+          info={{ unitId, operatorName: state.operator?.name ?? null, shiftName: state.shift.name }}
+          onClose={() => setShiftEndOpen(false)}
+          onDone={onShiftDone}
+        />
+      ) : null}
       {overlay === 'menu' ? (
         <Sheet title="Menu" onClose={() => setOverlay(null)}>
           <LanguageSwitch
             className="mb-3 w-full justify-center"
             itemClassName="min-h-16 flex-1 text-section"
           />
-          <div className="grid grid-cols-3 gap-3 max-md:grid-cols-1">
+          {/* tidak ada tombol Keluar: satu-satunya jalan keluar operator adalah Shift selesai */}
+          <div className="grid grid-cols-2 gap-3 max-md:grid-cols-1">
             <Button variant="secondary" size="touch" onClick={onToggleTheme}>
               {theme === 'dark' ? <Sun /> : <Moon />} {theme === 'dark' ? tr('Tema siang') : tr('Tema malam')}
             </Button>
@@ -362,9 +421,6 @@ export function TabletMain({
               onClick={() => void document.documentElement.requestFullscreen?.().catch(() => {})}
             >
               <Maximize /> {tr('Layar penuh')}
-            </Button>
-            <Button variant="secondary" size="touch" onClick={onLogout}>
-              <LogOut /> {tr('Keluar')}
             </Button>
           </div>
         </Sheet>
