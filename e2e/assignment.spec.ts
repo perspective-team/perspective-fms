@@ -43,7 +43,7 @@ for (const vp of VIEWPORTS) {
   test.describe(`arahan penugasan ${vp.name}`, () => {
     test.use({ viewport: { width: vp.width, height: vp.height } })
 
-    // EX-01 yang ditahan tes lebar sebelumnya bikin DT-103 langsung antri (Delay D01), bukan Operasi
+    // unit yang ditahan tes lebar sebelumnya (EX-01, DT-103) dilepas supaya tiap lebar mulai dari demo reset
     test.beforeAll(async ({ request }) => {
       await request.post('/api/auth/login', { data: { username: 'dispatcher', password: PASSWORD } })
       await request.post('/api/demo/reset')
@@ -83,7 +83,9 @@ for (const vp of VIEWPORTS) {
         }
 
         await start.click()
-        // kerja dimulai: Operasi, atau langsung antri muat di EX-01 (Delay D01) kalau alat muat sedang memuat truk lain
+        // kerja dimulai: Operasi, atau langsung antri muat di EX-01 (Delay D01). Demo reset tidak memindahkan truk,
+        // jadi DT-103 ditahan di titik siklus mana pun saat login (bisa sudah di antrian loader); tidak bisa dibuat ketat
+        // tanpa simulator memarkir ulang truk
         await expect
           .poll(
             async () => {

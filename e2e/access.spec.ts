@@ -246,11 +246,24 @@ test.describe
 
     test('riwayat memuat perubahan terakhir', async ({ browser }) => {
       const { ctx, page } = await devPage(browser)
+      // buat perubahan sendiri (Kamera untuk Maintenance dibalik) supaya tes tidak bergantung tes sebelumnya;
+      // afterAll mengembalikan hak akses ke keadaan awal
+      const now = await getAccess(page)
+      const m = now.roles.find((r) => r.id === 'maintenance')
+      expect(m).toBeTruthy()
+      const keys = m?.keys.includes('cameras')
+        ? m.keys.filter((k) => k !== 'cameras')
+        : [...(m?.keys ?? []), 'cameras']
+      const put = await page.request.put('/api/access', {
+        data: { version: now.version, roles: [{ id: 'maintenance', keys, homeKey: m?.homeKey }] },
+      })
+      expect(put.status()).toBe(200)
+      await page.reload()
       await page.getByRole('button', { name: 'Riwayat' }).click()
       const sheet = page.getByRole('dialog', { name: 'Riwayat hak akses' })
       const top = sheet.locator('ol > li').first()
       await expect(top).toContainText('oleh Developer')
-      await expect(top).toContainText(/(Manajemen|Maintenance|Safety): /)
+      await expect(top).toContainText(/Maintenance: (tambah|hapus) Kamera/)
       await page.screenshot({ path: `${SHOTS}/e2e-access-history.png` })
       await ctx.close()
     })

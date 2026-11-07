@@ -47,16 +47,16 @@ const SHOTS = 'output/screenshots'
 test.describe
   .serial('Setting fleet dan Cari pengganti', () => {
     test.use({ viewport: { width: 1280, height: 800 } })
-    let fleetId = ''
-    let fleetName = ''
 
-    test.beforeAll(async ({ request }) => {
+    // tiap tes mulai dari demo reset, jadi satu tes bisa dijalankan sendiri (--grep)
+    test.beforeEach(async ({ request }) => {
       await request.post('/api/auth/login', { data: { username: 'dispatcher', password: PASSWORD } })
       await request.post('/api/demo/speed', { data: { paused: false, speed: 1 } })
       await request.post('/api/demo/reset')
     })
 
     test.afterAll(async ({ request }) => {
+      await request.post('/api/auth/login', { data: { username: 'dispatcher', password: PASSWORD } })
       await request.post('/api/demo/reset')
     })
 
@@ -68,7 +68,7 @@ test.describe
       await page.screenshot({ path: `${SHOTS}/e2e-fleet-setting.png`, fullPage: true })
 
       await page.getByRole('button', { name: 'Fleet baru' }).first().click()
-      fleetName = `Fleet E2E ${Date.now()}`
+      const fleetName = `Fleet E2E ${Date.now()}`
       await page.getByLabel('Nama fleet').fill(fleetName)
       await page.getByRole('radio', { name: 'EX-05' }).check()
       await expect(page.getByText('Titik muat ikut posisi EX-05')).toBeVisible()
@@ -89,7 +89,7 @@ test.describe
         page.getByRole('button', { name: 'Simpan', exact: true }).click(),
       ])
       expect(res.status()).toBe(201)
-      fleetId = ((await res.json()) as { data: { id: string } }).data.id
+      const fleetId = ((await res.json()) as { data: { id: string } }).data.id
       expect(fleetId).toMatch(/^F\d+$/)
 
       await page.getByRole('tab', { name: 'Papan' }).click()
@@ -156,6 +156,18 @@ test.describe
 
     test('reset demo mengembalikan fleet bawaan', async ({ page }) => {
       await login(page, 'dispatcher')
+      const created = await page.request.post('/api/fleets', {
+        data: {
+          name: `Fleet E2E ${Date.now()}`,
+          loaderUnitId: 'EX-05',
+          materialCode: 'COAL',
+          dumpGeofenceId: 'GF-DZ-ROM',
+          truckIds: ['DT-305', 'DT-306'],
+        },
+      })
+      expect(created.status()).toBe(201)
+      const fleetId = ((await created.json()) as { data: { id: string } }).data.id
+      expect((await setting(page.request)).fleets.find((f) => f.id === fleetId)?.isActive).toBe(true)
       await page.request.post('/api/demo/reset')
       const s = await setting(page.request)
       expect(s.fleets.find((f) => f.id === fleetId)?.isActive).toBe(false)
