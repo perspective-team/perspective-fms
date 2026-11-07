@@ -163,7 +163,9 @@ Daftar endpoint (boleh ditambah, jangan diubah tanpa catatan di PROGRESS.md):
 ```
 Auth      POST /api/auth/login | POST /api/auth/logout | GET /api/auth/me
 Health    GET  /api/health                      (status db & redis, 503 kalau salah satu mati)
-Stream    GET  /api/stream                      (SSE control room, difilter per role)
+Stream    GET  /api/stream                      (SSE control room, difilter per role: alert sesuai `targetRoles`, `message`
+           (termasuk tanda baca) butuh `chat`, `order`/`order_updated`/`suggestion` butuh `dispatch`, `operator_changed`
+           butuh `live`, `attendance`, atau `dispatch`; hak akses dibaca saat terhubung dan ulang tiap `site_changed access`)
           GET  /api/tablet/stream               (SSE tablet, unit dari session; memperbarui `tablet:seen` tiap 60 detik)
 Site      GET  /api/site/geofences | GET /api/site/routes   (file peta statis di /map/*, cache 1 hari;
            properti geofence membawa `nodeId` = titik jalan terdekat, null kalau belum terhubung ke jalan)
