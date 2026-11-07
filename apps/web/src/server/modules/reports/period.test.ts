@@ -1,0 +1,92 @@
+import { INITIAL_SCHEDULE, planShiftChange, type ShiftSchedule, setShiftSchedule } from '@fms/domain'
+import { afterEach, describe, expect, it } from 'vitest'
+import { resolvePeriod } from './period'
+
+// Fixture sama dengan packages/domain/src/shift-fixtures.ts (tidak diekspor paket).
+const NOW_DS = new Date('2026-11-07T02:00:00.000Z')
+const INPUT_A = { dsStart: '07:00', nsStart: '19:00', dsIshomaStart: '12:30', nsIshomaStart: '00:30' }
+const planA = planShiftChange(INITIAL_SCHEDULE, NOW_DS, INPUT_A, { ishomaWindowMin: 120 })
+if (!planA.ok) throw new Error(planA.code)
+const SA: ShiftSchedule = [...INITIAL_SCHEDULE, planA.version]
+
+const iso = (d: Date) => d.toISOString()
+const at = (s: string) => new Date(s)
+
+afterEach(() => setShiftSchedule(INITIAL_SCHEDULE))
+
+describe('resolvePeriod dengan jadwal berversi', () => {
+  it('today mulai DS jadwal baru', () => {
+    const p = resolvePeriod({ period: 'today' }, at('2026-11-08T02:00:00Z'), SA)
+    expect(iso(p.from)).toBe('2026-11-07T23:00:00.000Z')
+    expect(iso(p.to)).toBe('2026-11-08T02:00:00.000Z')
+  })
+
+  it('7d mulai hari produksi 6 hari sebelumnya (jadwal lama)', () => {
+    expect(iso(resolvePeriod({ period: '7d' }, at('2026-11-08T02:00:00Z'), SA).from)).toBe(
+      '2026-11-01T22:00:00.000Z',
+    )
+  })
+
+  it('30d mulai hari produksi 29 hari sebelumnya', () => {
+    expect(iso(resolvePeriod({ period: '30d' }, at('2026-11-08T02:00:00Z'), SA).from)).toBe(
+      '2026-10-09T22:00:00.000Z',
+    )
+  })
+
+  it('custom hari transisi 25 jam', () => {
+    const p = resolvePeriod(
+      { period: 'custom', from: '2026-11-07', to: '2026-11-07' },
+      at('2026-11-10T00:00:00Z'),
+      SA,
+    )
+    expect(iso(p.from)).toBe('2026-11-06T22:00:00.000Z')
+    expect(iso(p.to)).toBe('2026-11-07T23:00:00.000Z')
+  })
+
+  it('custom hari sesudah transisi', () => {
+    const p = resolvePeriod(
+      { period: 'custom', from: '2026-11-08', to: '2026-11-08' },
+      at('2026-11-10T00:00:00Z'),
+      SA,
+    )
+    expect(iso(p.from)).toBe('2026-11-07T23:00:00.000Z')
+    expect(iso(p.to)).toBe('2026-11-08T23:00:00.000Z')
+  })
+
+  it('custom dipotong di now', () => {
+    const p = resolvePeriod(
+      { period: 'custom', from: '2026-11-08', to: '2026-11-08' },
+      at('2026-11-08T05:00:00Z'),
+      SA,
+    )
+    expect(iso(p.to)).toBe('2026-11-08T05:00:00.000Z')
+  })
+
+  it('shift saat shift transisi', () => {
+    const p = resolvePeriod({ period: 'shift' }, at('2026-11-07T12:00:00Z'), SA)
+    expect(iso(p.from)).toBe('2026-11-07T10:00:00.000Z')
+    expect(p.label).toContain('Shift Malam')
+  })
+
+  it('tanpa argumen jadwal memakai jadwal proses', () => {
+    setShiftSchedule(SA)
+    for (const q of [
+      { period: 'today' as const },
+      { period: '7d' as const },
+      { period: 'custom' as const, from: '2026-11-07', to: '2026-11-08' },
+    ]) {
+      const now = at('2026-11-08T02:00:00Z')
+      expect(resolvePeriod(q, now)).toEqual(resolvePeriod(q, now, SA))
+    }
+  })
+
+  it('jadwal awal tetap 06.00 sampai 06.00', () => {
+    const p = resolvePeriod(
+      { period: 'custom', from: '2026-11-03', to: '2026-11-04' },
+      at('2026-11-10T00:00:00Z'),
+      INITIAL_SCHEDULE,
+    )
+    expect(iso(p.from)).toBe('2026-11-02T22:00:00.000Z')
+    expect(iso(p.to)).toBe('2026-11-04T22:00:00.000Z')
+  })
+})

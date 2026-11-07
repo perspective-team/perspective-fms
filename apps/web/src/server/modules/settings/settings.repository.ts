@@ -10,7 +10,11 @@ export async function save(tx: Tx, key: 'rules' | 'targets', value: unknown, act
   await saveSetting(tx, key, value, actor)
 }
 
-/** Ganti target shift berjalan dan shift ke depan (riwayat tidak diubah). */
+/**
+ * Ganti target shift berjalan dan shift ke depan (riwayat tidak diubah).
+ * Perbandingan leksikal `shift_code >= 'DS'` aman untuk jadwal shift berversi: di `shift_date` yang sama
+ * DS selalu mulai sebelum NS (aturan `order` dan `date` di packages/domain/src/shift-plan.ts).
+ */
 export async function updateTargetsFrom(
   tx: Tx,
   shiftDate: string,

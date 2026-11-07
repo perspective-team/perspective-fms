@@ -1,12 +1,16 @@
 import 'server-only'
 import {
   computeTimeModel,
+  currentShiftSchedule,
   fmtNumber,
   fuelRatio,
+  type ShiftSchedule,
   type StatusSeconds,
   safetyScore,
+  shiftsBetween,
   sumStatusSeconds,
 } from '@fms/domain'
+import type { ShiftCode } from '@fms/shared'
 import { loadSiteConfig } from '@fms/shared/config'
 import { tr, trData } from '@/lib/i18n'
 import { effectiveConfig } from '../settings/settings.service'
@@ -51,11 +55,21 @@ function timeModelBy(rows: Awaited<ReturnType<typeof repo.statusSecondsByUnit>>)
   }
 }
 
+/** Shift yang mulai di dalam `[from, to)` (jam mulai menurut jadwal shift): dasar target periode. */
+export function targetShifts(
+  p: Pick<Period, 'from' | 'to'>,
+  schedule: ShiftSchedule = currentShiftSchedule(),
+): { shiftDate: string; shiftCode: ShiftCode }[] {
+  return shiftsBetween(schedule, p.from, p.to)
+    .filter((s) => s.start.getTime() >= p.from.getTime())
+    .map((s) => ({ shiftDate: s.shiftDate, shiftCode: s.code }))
+}
+
 export async function overview(p: Period) {
   const cfg = loadSiteConfig()
   const [prod, tgt, hourly, fleets, status, standby, bd, fuelFleet] = await Promise.all([
     repo.productionByMaterial(p.from, p.to),
-    repo.targets(p.from, p.to),
+    repo.targets(targetShifts(p)),
     repo.productionHourly(p.from, p.to),
     repo.cycleByFleet(p.from, p.to),
     repo.statusSecondsByUnit(p.from, p.to),

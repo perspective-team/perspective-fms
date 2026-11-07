@@ -5,6 +5,7 @@ import { ZodError, z } from 'zod'
 import { tr } from '@/lib/i18n'
 import { requestLocale, runWithLocale } from './i18n'
 import { logger } from './logger'
+import { syncShiftSchedule } from './shift-schedule'
 
 // pesan validasi bawaan Zod dalam Bahasa Indonesia
 z.config(z.locales.id())
@@ -69,11 +70,15 @@ export function toErrorResponse(err: unknown): NextResponse {
   )
 }
 
-/** Bungkus handler route: semua error jadi respon JSON yang rapi. */
+/**
+ * Bungkus handler route: semua error jadi respon JSON yang rapi. Jadwal shift proses disinkronkan dulu
+ * (`shiftAt`/`shiftByDate` di handler memakai jadwal terbaru).
+ */
 export function handle<A extends unknown[]>(fn: (...args: A) => Promise<NextResponse>) {
   return async (...args: A): Promise<NextResponse> => {
     return runWithLocale(await requestLocale(), async () => {
       try {
+        await syncShiftSchedule()
         return await fn(...args)
       } catch (err) {
         return toErrorResponse(err)

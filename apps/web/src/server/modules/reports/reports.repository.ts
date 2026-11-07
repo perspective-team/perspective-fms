@@ -1,6 +1,7 @@
 import 'server-only'
 import { stateSeconds } from '@fms/db'
 import type { StatusSeconds } from '@fms/domain'
+import type { ShiftCode } from '@fms/shared'
 import { db } from '../../db'
 
 /**
@@ -15,11 +16,14 @@ export async function productionByMaterial(from: Date, to: Date) {
     GROUP BY material_code ORDER BY material_code`
 }
 
-export async function targets(from: Date, to: Date) {
+/** Target per material untuk daftar shift (dari `targetShifts`, jam mulai shift mengikuti jadwal). */
+export async function targets(shifts: { shiftDate: string; shiftCode: ShiftCode }[]) {
+  if (shifts.length === 0) return []
+  const dates = shifts.map((s) => s.shiftDate)
+  const codes = shifts.map((s) => s.shiftCode)
   return db()<{ materialCode: string; target: number }[]>`
     SELECT t.material_code, sum(t.target) AS target FROM shift_target t
-    WHERE (t.shift_date + CASE WHEN t.shift_code = 'DS' THEN time '06:00' ELSE time '18:00' END) AT TIME ZONE 'Asia/Makassar' >= ${from}::timestamptz - interval '1 second'
-      AND (t.shift_date + CASE WHEN t.shift_code = 'DS' THEN time '06:00' ELSE time '18:00' END) AT TIME ZONE 'Asia/Makassar' < ${to}
+    JOIN unnest(${dates}::date[], ${codes}::text[]) AS s(shift_date, shift_code) USING (shift_date, shift_code)
     GROUP BY t.material_code`
 }
 
