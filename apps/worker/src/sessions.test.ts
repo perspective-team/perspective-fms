@@ -178,6 +178,18 @@ describe.skipIf(skip)('worker: sesi (DB sungguhan)', () => {
       })
     })
 
+    it('sesi sim yang shift-nya lewat 2 jam dan tidak pernah terlihat: tidak ditutup timeout', async () => {
+      await withRollback(async (sql) => {
+        const id = await insertSession(sql, at('00:00'))
+        await sql`UPDATE operator_session SET source = 'sim', hm_login = NULL WHERE id = ${id}`
+        const res = await closeTimedOutSessions({ sql, redis: fakeRedis(new Map()), simNow, wallNowMs })
+        expect(res.some((r) => r.session.id === id)).toBe(false)
+        const [row] = await sql<{ logoutAt: Date | null }[]>`
+          SELECT logout_at FROM operator_session WHERE id = ${id}`
+        expect(row?.logoutAt).toBeNull()
+      })
+    })
+
     it('belum lewat 2 jam sesudah shift selesai: tidak ditutup walau tablet sepi', async () => {
       await withRollback(async (sql) => {
         const id = await insertSession(sql, at('00:00'))

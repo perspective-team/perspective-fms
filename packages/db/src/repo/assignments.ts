@@ -170,7 +170,7 @@ export type OpenTruckSession = {
   acknowledgedAt: Date | null
 }
 
-/** Sesi terbuka di dump truck + jam terima penugasan terbukanya (lencana papan Dispatch). */
+/** Sesi tablet terbuka di dump truck + jam terima penugasan terbukanya (lencana papan Dispatch). Sesi sim tidak. */
 export async function openTruckSessions(sql: Db): Promise<OpenTruckSession[]> {
   const rows = await sql<OpenTruckSession[]>`
     SELECT s.unit_id, o.full_name AS operator_name, s.login_at, fa.acknowledged_at
@@ -178,7 +178,7 @@ export async function openTruckSessions(sql: Db): Promise<OpenTruckSession[]> {
     JOIN unit u ON u.id = s.unit_id
     JOIN operator o ON o.id = s.operator_id
     LEFT JOIN fleet_assignment fa ON fa.unit_id = s.unit_id AND fa.ended_at IS NULL
-    WHERE s.logout_at IS NULL AND u.class = 'dump_truck' AND u.role IS NULL
+    WHERE s.logout_at IS NULL AND s.source = 'tablet' AND u.class = 'dump_truck' AND u.role IS NULL
     ORDER BY s.unit_id`
   return [...rows]
 }

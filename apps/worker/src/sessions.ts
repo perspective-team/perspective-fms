@@ -52,7 +52,8 @@ export async function closeTimedOutSessions(deps: {
 }): Promise<TimedOutSession[]> {
   const { sql, redis, simNow, wallNowMs } = deps
   const closed: TimedOutSession[] = []
-  for (const session of await openSessions(sql)) {
+  // sesi simulasi ditutup sendiri di jam selesai shift-nya (`closeEndedSimSessions`), bukan timeout tablet
+  for (const session of await openSessions(sql, { source: 'tablet' })) {
     const shiftEnd = shiftByDate(session.shiftDate, session.shiftCode).end
     const seen = parseTabletSeen(await redis.get(KEYS.tabletSeen(session.id)))
     if (!sessionTimedOut({ shiftEnd, simNow, lastSeenMs: seen?.wallMs ?? null, wallNowMs })) continue

@@ -192,4 +192,15 @@ describe.skipIf(skip)('repo penugasan (DB sungguhan)', () => {
       expect(rows.some((r) => r.unitId === 'EX-01')).toBe(false)
     })
   })
+
+  it('openTruckSessions: sesi sim terbuka tidak dihitung (unit dijalankan simulator, tanpa lencana)', async () => {
+    await withRollback(async (sql) => {
+      await assign(sql, 'DT-103', 'F1')
+      await closeSessions(sql, 'DT-103')
+      await openSession(sql, 'DT-103', at('06:00'))
+      await sql`UPDATE operator_session SET source = 'sim' WHERE unit_id = 'DT-103' AND logout_at IS NULL`
+      const rows = await openTruckSessions(sql)
+      expect(rows.some((r) => r.unitId === 'DT-103')).toBe(false)
+    })
+  })
 })
