@@ -75,9 +75,15 @@ async function fail(p: Promise<unknown>): Promise<Failure> {
   throw new Error('harusnya gagal')
 }
 
+/**
+ * Baris audit yang ditulis di transaksi tes ini saja (e2e bisa meninggalkan audit LIMESTONE lama):
+ * `ts` default `now()`, dan `now()` tetap sama selama satu transaksi.
+ */
 async function auditCount(sql: Db, action: string, code: string): Promise<number> {
   const [r] = await sql<{ n: number }[]>`
-    SELECT count(*)::int AS n FROM audit_log WHERE entity = 'material' AND entity_id = ${code} AND action = ${action}`
+    SELECT count(*)::int AS n FROM audit_log
+    WHERE entity = 'material' AND entity_id = ${code} AND action = ${action}
+      AND ts = now()`
   return r?.n ?? 0
 }
 

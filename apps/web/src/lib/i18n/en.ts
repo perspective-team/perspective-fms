@@ -1435,6 +1435,8 @@ export const EN: Record<string, string> = {
   'Belum ada material aktif. Tambahkan atau aktifkan material di Master Data, tab Material.':
     'No active materials yet. Add or activate a material in Master Data, Material tab.',
   '{0} (nonaktif)': '{0} (inactive)',
+  'Status unit': 'Unit status',
+  'FR {0}': 'FR {0}',
 }
 
 /** Teks yang disimpan sebagai data (master, seed, worker). Dipakai `translateData`, cocok penuh saja. */

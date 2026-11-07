@@ -27,7 +27,10 @@ describe.skipIf(skip)('repo material', () => {
         color: r.color,
         unit: r.unit,
       })
-      expect((await loadMaterials(sql)).map(pick)).toEqual(seed.map(pick))
+      // material tambahan dari e2e (dibuat lewat UI, nonaktif) tidak dihitung, cuma isi seed yang dibandingkan
+      const seedCodes = new Set(seed.map((m) => m.code))
+      const loaded = (await loadMaterials(sql)).filter((m) => seedCodes.has(m.code))
+      expect(loaded.map(pick)).toEqual(seed.map(pick))
 
       const bySort = new Map(seed.map((m) => [m.code, m.sort]))
       const expected = payloadRowsFromModels(
@@ -39,7 +42,7 @@ describe.skipIf(skip)('repo material', () => {
           (bySort.get(a.materialCode) ?? 0) - (bySort.get(b.materialCode) ?? 0) ||
           a.materialCode.localeCompare(b.materialCode),
       )
-      expect(await loadModelPayloads(sql)).toEqual(expected)
+      expect((await loadModelPayloads(sql)).filter((p) => seedCodes.has(p.materialCode))).toEqual(expected)
     })
   })
 

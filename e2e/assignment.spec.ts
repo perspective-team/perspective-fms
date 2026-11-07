@@ -43,6 +43,12 @@ for (const vp of VIEWPORTS) {
   test.describe(`arahan penugasan ${vp.name}`, () => {
     test.use({ viewport: { width: vp.width, height: vp.height } })
 
+    // EX-01 yang ditahan tes lebar sebelumnya bikin DT-103 langsung antri (Delay D01), bukan Operasi
+    test.beforeAll(async ({ request }) => {
+      await request.post('/api/auth/login', { data: { username: 'dispatcher', password: PASSWORD } })
+      await request.post('/api/demo/reset')
+    })
+
     test(`DT-103: kartu fleet, Mulai kerja, lencana papan (${vp.name})`, async ({ page, browser }) => {
       const unit = 'DT-103'
       let board: BrowserContext | null = null

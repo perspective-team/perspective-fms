@@ -35,6 +35,11 @@ function Th({ children, right }: { children?: React.ReactNode; right?: boolean }
 function usedIn(m: MaterialDto): string {
   const u = m.usage
   if (u.fleets + u.geofences + u.cycles + u.targets === 0) return tr('Belum dipakai')
+  // cuma dipakai target shift atau ritase lama: jangan tampilkan deretan angka nol
+  if (u.fleets + u.geofences + u.cycles30d === 0) {
+    const t = usageText(u)
+    return t.charAt(0).toUpperCase() + t.slice(1)
+  }
   return tr(
     '{0} fleet, {1} geofence, {2} ritase 30 hari',
     fmtNumber(u.fleets),
