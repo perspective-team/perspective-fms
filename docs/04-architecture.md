@@ -165,7 +165,8 @@ Auth      POST /api/auth/login | POST /api/auth/logout | GET /api/auth/me
 Health    GET  /api/health                      (status db & redis, 503 kalau salah satu mati)
 Stream    GET  /api/stream                      (SSE control room, difilter per role)
           GET  /api/tablet/stream               (SSE tablet, unit dari session; memperbarui `tablet:seen` tiap 60 detik)
-Site      GET  /api/site/geofences | GET /api/site/routes   (file peta statis di /map/*, cache 1 hari)
+Site      GET  /api/site/geofences | GET /api/site/routes   (file peta statis di /map/*, cache 1 hari;
+           properti geofence membawa `nodeId` = titik jalan terdekat, null kalau belum terhubung ke jalan)
           POST /api/site/geofences | PATCH/DELETE /api/site/geofences/:id   (editor A5; hapus cuma buatan editor tanpa riwayat;
            POST/PATCH dengan materialCode yang tidak ada di master: 400 `MATERIAL_UNKNOWN`)
           POST /api/site/routes/preview | POST /api/site/routes | DELETE /api/site/routes/:id
@@ -193,6 +194,8 @@ Alert     GET  /api/alerts | GET /api/alerts/:id | POST /api/alerts/:id/(ack|ass
 Chat      GET  /api/conversations | GET/POST /api/conversations/:id/messages | POST /api/conversations/:id/read
           POST /api/broadcast
 Breakdown GET/POST /api/breakdowns | PATCH /api/breakdowns/:id | GET /api/breakdowns/:id/suggestion | GET /api/breakdowns/stats
+          (`BreakdownDto` membawa `unitClass`, `replacementUnitId` (truk pengganti dari Cari pengganti) dan
+           `returnFleetId` (fleet truk sebelum dikeluarkan karena breakdown, untuk saran Kembalikan))
 Produksi  GET  /api/production | /api/production/cycles
 BBM       GET  /api/fuel | /api/fuel/units/:id/hourly
 Safety    GET  /api/safety | PATCH /api/safety/overspeed/:id
@@ -344,6 +347,6 @@ Jaringan site tambang sering putus (blank spot di pit): device wajib buffer data
 
 - `packages/domain`: unit test wajib untuk semua rumus (PA/MA/UA/EU, MF, saran dispatch, fuel ratio, deviasi BBM, tingkat overspeed, label lokasi, kalkulasi shift WITA) dan detektor (ritase, overspeed, idle) pakai urutan telemetri sintetis.
 - Worker: test integrasi kecil (urutan pesan mentah masuk, cek ritase/overspeed tercatat benar).
-- E2E (Playwright): login, Peta Live tampil dengan unit bergerak, jalankan SCN-01 lalu pop-up breakdown muncul, setujui saran dispatch SCN-05, ganti bahasa ID/EN, Shift selesai + toast tablet, beri dan cabut akses menu di Hak akses (developer), ubah jam shift di Jam shift, arahan penugasan tablet (kartu Arahan penugasan, Mulai kerja, lencana Siap dan Belum diterima di papan Dispatch), layar Kehadiran (kartu, saring, laci, Excel) + login tablet lewat "Operator lain crew ini" yang langsung jadi Pindah unit, tambah dan hapus material di Master Data.
-- E2E: `pnpm e2e` (`e2e/smoke.spec.ts` 6 test + `e2e/i18n.spec.ts` 5 test + `e2e/shift-end.spec.ts` 2 test x 2 ukuran layar = 4 + `e2e/access.spec.ts` 9 test + `e2e/shifts.spec.ts` 2 test + `e2e/assignment.spec.ts` 3 test x 2 ukuran layar = 6 + `e2e/attendance.spec.ts` 3 test + `e2e/material.spec.ts` 4 test + `e2e/material-shots.spec.ts` 1 test (tangkapan layar material, tanpa ubah data), total 40; `e2e/i18n.spec.ts` ikut menelusuri `/attendance` di mode Inggris; helper login dan pemuat `.env` di `e2e/helpers.ts`, helper tablet (`pairAndLogin`, `submitP2h`, `tabletState`, `waitLive`) di `e2e/tablet-helpers.ts`, variabel `BASE_URL`, `DEVELOPER_PASSWORD`; tanpa `DEVELOPER_PASSWORD` tes developer dilewati). App harus sudah jalan (`make dev` atau `make up`).
+- E2E (Playwright): login, Peta Live tampil dengan unit bergerak, jalankan SCN-01 lalu pop-up breakdown muncul, setujui saran dispatch SCN-05, ganti bahasa ID/EN, Shift selesai + toast tablet, beri dan cabut akses menu di Hak akses (developer), ubah jam shift di Jam shift, arahan penugasan tablet (kartu Arahan penugasan, Mulai kerja, lencana Siap dan Belum diterima di papan Dispatch), layar Kehadiran (kartu, saring, laci, Excel) + login tablet lewat "Operator lain crew ini" yang langsung jadi Pindah unit, tambah dan hapus material di Master Data, Setting fleet (buat fleet baru dengan EX-05, Cari pengganti untuk DT-204, reset demo mengembalikan fleet bawaan, SCN-05/06/09 tetap jalan).
+- E2E: `pnpm e2e` (`e2e/smoke.spec.ts` 6 test + `e2e/i18n.spec.ts` 5 test + `e2e/shift-end.spec.ts` 2 test x 2 ukuran layar = 4 + `e2e/access.spec.ts` 9 test + `e2e/shifts.spec.ts` 2 test + `e2e/assignment.spec.ts` 3 test x 2 ukuran layar = 6 + `e2e/attendance.spec.ts` 3 test + `e2e/material.spec.ts` 4 test + `e2e/material-shots.spec.ts` 1 test (tangkapan layar material, tanpa ubah data) + `e2e/fleet-setting.spec.ts` 4 test, total 44; `e2e/i18n.spec.ts` ikut menelusuri `/attendance` di mode Inggris; helper login dan pemuat `.env` di `e2e/helpers.ts`, helper tablet (`pairAndLogin`, `submitP2h`, `tabletState`, `waitLive`) di `e2e/tablet-helpers.ts`, variabel `BASE_URL`, `DEVELOPER_PASSWORD`; tanpa `DEVELOPER_PASSWORD` tes developer dilewati). App harus sudah jalan (`make dev` atau `make up`).
 - Capture: `pnpm capture` (lihat 08-demo-script). Dokumen PDF internal: `pnpm docs:pdf`.

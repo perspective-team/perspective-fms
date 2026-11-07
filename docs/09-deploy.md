@@ -61,6 +61,10 @@ Jam shift (7 Nov 2026): migration `20261108020000_shift_schedule.sql` membuat ta
 
 Master material (7 Nov 2026): migration `20261108040000_material_master.sql` menambah kolom material (jenis waste/product, aktif, urutan, warna, jejak ubah), lalu membuat tabel `model_payload` dan mengisinya dari payload lama di `equipment_model.specs`. Data lama ikut terisi, jadi tidak perlu `make seed-prod`.
 
+Kehadiran (8 Nov 2026): migration `20261108050000_attendance.sql` menambah kolom `operator_session.source` (`tablet` atau `sim`) + index per shift, dan `20261108060000_attendance_access.sql` memberi menu Kehadiran ke dispatcher, safety, manager, dan admin. Tidak perlu seed ulang: sesi operator simulasi mulai tercatat sejak worker baru jalan. Riwayat kehadiran hari-hari sebelumnya baru ada setelah `make seed-prod` (yang mengganti seluruh isi database).
+
+Setting fleet (8 Nov 2026): migration `20261108070000_fleet_setting.sql` menambah `fleet.created_at`, `created_by`, `updated_by`, index unik nama fleet (tanpa beda huruf besar/kecil), satu alat muat dan satu area muat per fleet aktif, serta `fleet_assignment.breakdown_id` (tautan pengganti breakdown). Tidak perlu seed. Migration gagal kalau database server sudah punya dua fleet dengan nama sama, atau dua fleet aktif dengan excavator atau area muat yang sama: rapikan dulu fleet itu, lalu ulangi `make up-prod`. Simulator sekarang membaca fleet dari database (koneksi baca saja, tidak pernah menulis), jalan sesudah `db` sehat, dan kalau database tetap tidak bisa dihubungi sekitar 30 detik dia pakai file seed.
+
 ## Akun developer
 
 Menu Hak akses cuma bisa dibuka role `developer`. Akunnya tidak punya password bawaan di repo dan tidak muncul di Masuk cepat. Buat atau ganti password-nya di server (password diketik tanpa tampil, tidak tersimpan di history shell):

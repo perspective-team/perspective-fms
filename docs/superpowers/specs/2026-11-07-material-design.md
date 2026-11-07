@@ -16,7 +16,7 @@ Flowchart v2 punya "database material". Tabel `material` sudah ada (OB Overburde
 ## Bukan bagian langkah ini
 
 - Material di perintah dispatch dan penugasan fleet baru (fitur Setting fleet memakai daftar material ini).
-- Simulator memakai material baru (simulator masih membaca fleet dari JSON sampai fitur Setting fleet).
+- Simulator memakai material baru (simulator masih membaca fleet dari JSON sampai fitur Setting fleet) (selesai 8 Nov lewat Setting fleet: simulator membaca fleet dan `model_payload` dari DB).
 - Konversi densitas/swell (kolom densitas disimpan, belum dipakai hitungan).
 
 ## Anti-goal
@@ -75,8 +75,8 @@ Migration `20261108040000_material_master.sql`:
 - `material`: tambah `kind text NOT NULL DEFAULT 'product' CHECK (kind IN ('waste','product'))`, `is_active boolean NOT NULL DEFAULT true`, `sort smallint NOT NULL DEFAULT 0`, `color text NOT NULL DEFAULT 'chart-1'` (kunci palet token grafik), `updated_at timestamptz`, `updated_by text REFERENCES app_user(id)`, CHECK satuan sesuai jenis. Isi: OB waste urutan 1, COAL product urutan 2, warna sesuai warna grafik sekarang.
 - `model_payload (model_id text REFERENCES equipment_model(id), material_code text REFERENCES material(code), payload numeric(8,2) NOT NULL CHECK (payload > 0), PRIMARY KEY (model_id, material_code))`, diisi dari `equipment_model.specs->'payload'`.
 - Worker, dispatch, tablet membaca payload dari `model_payload` (bukan `specs.payload`) lewat satu helper `nominalPayload(modelId, materialCode)`. Kalau pasangan model + material belum diisi: pakai payload pertama model itu (perilaku sekarang di `processor.ts:459` dan `dispatch.ts:131`) dan catat peringatan di log; tidak pernah 0, supaya MF dan produksi tidak jadi nol. `kpi.ts:114` (sekarang `?? 0`) dan pratinjau dispatch (sekarang 30/40/24 ditulis mati) memakai helper yang sama. (keputusan Claude)
-- Payload terukur dari telemetri tetap diutamakan seperti sekarang. Batasan yang diterima: di dunia simulasi, payload terukur dihitung simulator dari material fleet di `fleets.json`, jadi volume ritase material baru baru akurat setelah simulator membaca fleet dan payload dari database (fitur Setting fleet). Dicatat di Asumsi.
-- Simulator tetap membaca JSON sampai fitur Setting fleet.
+- Payload terukur dari telemetri tetap diutamakan seperti sekarang. Batasan yang diterima: di dunia simulasi, payload terukur dihitung simulator dari material fleet di `fleets.json`, jadi volume ritase material baru baru akurat setelah simulator membaca fleet dan payload dari database (fitur Setting fleet). Dicatat di Asumsi. (Selesai 8 Nov lewat Setting fleet: simulator membaca fleet dan `model_payload` dari DB.)
+- Simulator tetap membaca JSON sampai fitur Setting fleet (selesai 8 Nov lewat Setting fleet: simulator membaca fleet dan `model_payload` dari DB).
 - Seed: `commodity-profiles.json` (waste/product material) mengisi `kind`, urutan, warna; `equipment-models.json > payload` mengisi `model_payload`. `ALL_TABLES` ikut `model_payload`.
 
 API (`/api/materials`):

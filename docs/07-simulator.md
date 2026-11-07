@@ -26,7 +26,7 @@ Histori 30 hari tidak dibuat simulator (pakai generator statistik di seed, lihat
 
 ## 3. Jalan di jaringan jalan
 
-- Graf dari `data/site/road-network.geojson` + `road-nodes.geojson`. Rute fleet siap pakai di `routes.json`. Untuk tujuan lain (re-assign, ke workshop, ke titik peta) cari rute pakai Dijkstra di graf (implementasi di `packages/domain/src/graph.ts`).
+- Graf dari `data/site/road-network.geojson` + `road-nodes.geojson`. Rute fleet dibaca dari tabel `route` (`R-{fleetId}-HAUL` dan `R-{fleetId}-RETURN`, termasuk fleet buatan dispatcher di Setting fleet); `routes.json` cuma isi seed dan cadangan kalau DB tidak bisa dihubungi. Untuk tujuan lain (re-assign, ke workshop, ke titik peta) cari rute pakai Dijkstra di graf (implementasi di `packages/domain/src/graph.ts`).
 - Posisi unit = (indeks edge di rute, jarak sepanjang edge). Konversi ke lat/lon pakai interpolasi polyline.
 - **Lajur kiri**: geser posisi 6 m ke kiri arah jalan (`site.json > rules.traffic`). Truk isi dan kosong jadi tidak tumpuk.
 - Kecepatan target = minimum dari:

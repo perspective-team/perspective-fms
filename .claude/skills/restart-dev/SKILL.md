@@ -24,5 +24,6 @@ Gejala dev server Next basi: halaman reload terus, export baru "is not a functio
    ```
 5. Tunggu `GET /login` 200, lalu cek `GET /api/health` berisi `"status":"ok"` (bentuk `{"data":{"status":"ok","db":"ok","redis":"ok"}}`).
 6. Simulator lanjut dari snapshot Redis (`lanjut dari snapshot` di log). Kalau Redis sempat kosong, ada warm-up beberapa menit (sekitar 2 sampai 5, lebih lama kalau laptop sibuk); angka live belum stabil sebelum itu.
+7. Simulator membaca fleet dari DB: log harus berisi `fleet dimuat` dengan `"source":"db"`. Kalau DB belum hidup saat simulator start, sekitar 30 detik kemudian muncul `database tidak bisa dihubungi: fleet dari file seed` dan fleet buatan Setting fleet tidak jalan; nyalakan `make infra` lalu restart lagi.
 
 Catatan: simulator & worker juga reload sendiri saat file `apps/simulator` atau `apps/worker` diubah (tsx watch). Untuk cek skenario setelah ubah simulator, tunggu baris `simulasi live berjalan` baru di log.

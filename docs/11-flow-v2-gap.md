@@ -36,11 +36,22 @@ Ada:
 
 Belum ada:
 
-- Material di perintah dispatch dan penugasan fleet baru (ikut fitur Setting fleet).
+- Material di perintah dispatch. Penugasan fleet baru dengan material pilihan sudah ada sejak 8 Nov lewat Setting fleet (bagian 3).
 
-Catatan: material baru tidak butuh migration selama satuannya BCM/TON/WMT. Volume ritase material baru baru akurat setelah Setting fleet, karena simulator masih membaca fleet dan payload dari file JSON.
+Catatan: material baru tidak butuh migration selama satuannya BCM/TON/WMT. Sejak 8 Nov volume ritase material baru sudah akurat, karena simulator membaca fleet dan `model_payload` dari DB.
 
-## 3. Penugasan dispatcher ke operator
+## 3. Penugasan dispatcher ke operator (Setting fleet selesai 8 Nov 2026)
+
+Selesai 8 Nov:
+
+- Dispatcher membuat, mengubah, dan menghapus fleet di Dispatch > Setting fleet (pilih excavator, truk, titik buang, material; rute otomatis lewat graf jalan + angka perencanaan). Fleet disimpan di DB.
+- Simulator membaca fleet dan `model_payload` dari DB (`apps/simulator/src/fleet-source.ts`, koneksi baca saja). File JSON cuma cadangan kalau `DATABASE_URL` kosong atau DB mati saat start.
+- Cari pengganti untuk dump truck breakdown: truk rusak dikeluarkan dari fleet, pengganti dapat perintah `assign_fleet`.
+- Volume ritase material baru sekarang akurat (payload per model dari DB).
+
+Masih terbuka: material di perintah dispatch, beberapa titik muat/buang per penugasan, penugasan unit support dari layar, cek ritase di titik yang ditugaskan.
+
+Kondisi sebelum (audit 6 Nov), untuk riwayat:
 
 Ada:
 
@@ -51,12 +62,12 @@ Ada:
 
 Sesuai flow? Sebagian. Master fleet (seed), dispatcher config (drag truk), dan pop up notif (kartu perintah) sudah ada. Yang belum:
 
-- "Setting fleet" di layar: pilih excavator, DT, titik muat, titik buang, material.
+- "Setting fleet" di layar: pilih excavator, DT, titik muat, titik buang, material. Selesai 8 Nov.
 - Penugasan dengan beberapa titik muat/buang.
-- Penugasan untuk excavator dan unit support: sudah tampil di tablet (bagian 4), tapi belum bisa diubah dari layar.
+- Penugasan untuk excavator dan unit support: sudah tampil di tablet (bagian 4), tapi belum bisa diubah dari layar. Excavator sejak 8 Nov lewat Setting fleet, unit support belum.
 - Cek ritase benar terjadi di titik yang ditugaskan (sekarang alat muat dan material diambil dari geofence yang dilewati truk).
 
-Catatan: simulator membaca fleet dari `fleets.json`, bukan dari DB (`world.ts`, `engine.ts`). Jenis order atau kolom baru = migration (CHECK `dispatch_order.kind`) + `ORDER_KINDS` + skema `cmd:sim`. Skenario SCN-05/06 dan langkah demo 7 bergantung pada `assign_fleet`.
+Catatan: waktu audit simulator membaca fleet dari `fleets.json`, bukan dari DB (`world.ts`, `engine.ts`); sejak 8 Nov dari DB (lihat di atas). Jenis order atau kolom baru = migration (CHECK `dispatch_order.kind`) + `ORDER_KINDS` + skema `cmd:sim`. Skenario SCN-05/06 dan langkah demo 7 bergantung pada `assign_fleet`.
 
 ## 4. Arahan penugasan di tablet (selesai 7 Nov 2026)
 
@@ -67,7 +78,7 @@ Selesai di branch `feat/flow-v2-next`. Rancangan: `docs/superpowers/specs/2026-1
 - Penugasan diterima per sesi operator (`fleet_assignment.acknowledged_at/by`, migration `20261108030000_assignment_ack.sql`); papan Dispatch berlencana Siap + Belum diterima.
 - Status saat Terima diperbaiki (pindah fleet, ikuti rute, ke titik, lanjut kerja = Operasi); ke titik/ikuti rute selesai saat unit tiba (deteksi worker). Simulator tidak menggerakkan atau mengganti status unit bertablet sendiri. Alasan status ikut event `units` (`rs`), jadi detail unit dan Armada di control room live.
 
-Sisa dari bagian ini: tidak ada. Beberapa titik muat/buang per penugasan dan Setting fleet ada di bagian 3.
+Sisa dari bagian ini: tidak ada. Beberapa titik muat/buang per penugasan ada di bagian 3 (Setting fleet selesai 8 Nov).
 
 ## 5. Shift selesai + HM akhir (selesai 7 Nov 2026)
 
@@ -85,15 +96,15 @@ Sisa dari bagian ini: tidak ada. HM sensor sengaja tidak dipakai (hm_login hanya
 
 1. Selesai 7 Nov: Shift selesai + konfirmasi + HM akhir + tutup sesi otomatis (lihat bagian 5).
 2. Selesai 7 Nov: Arahan penugasan di tablet + ready, pakai data yang sudah ada (lihat bagian 4).
-3. Selesai 7 Nov: Material (tab Master material, payload per model, semua layar dan hitungan dari daftar material, lihat bagian 2). Sisa: material di perintah dispatch, ikut Setting fleet.
+3. Selesai 7 Nov: Material (tab Master material, payload per model, semua layar dan hitungan dari daftar material, lihat bagian 2). Sisa: material di perintah dispatch.
 4. Selesai 7 Nov: Absen: layar Kehadiran di control room + sesi dari simulator dan seed (lihat bagian 1).
-5. Setting fleet oleh dispatcher. Paling besar karena simulator harus membaca fleet dari DB.
+5. Selesai 8 Nov: Setting fleet oleh dispatcher + Cari pengganti, simulator membaca fleet dari DB (lihat bagian 3).
 
 ## Pertanyaan untuk Abel
 
 - Ready: status baru, atau cukup Standby "Menunggu perintah" sampai perintah pertama diterima? Jawab Abel 7 Nov: cukup Standby S06.
 - Satu penugasan perlu bisa beberapa titik muat/buang untuk demo? Belum dijawab.
-- Setting fleet harus bisa diubah dispatcher di layar (simulator ikut diubah), atau cukup ditampilkan? Jawab Abel 7 Nov: bisa diubah, contoh kasus unit breakdown lalu dispatcher pilih pengganti yang standby.
+- Setting fleet harus bisa diubah dispatcher di layar (simulator ikut diubah), atau cukup ditampilkan? Jawab Abel 7 Nov: bisa diubah, contoh kasus unit breakdown lalu dispatcher pilih pengganti yang standby. Selesai 8 Nov: Setting fleet + Cari pengganti (bagian 3).
 
 Permintaan Abel 7 Nov untuk Shift selesai: tombol langsung di layar utama tablet (bukan di Menu), HM akhir diisi manual dulu, catat durasi jam kerja dan data shift lain, semua notifikasi yang masuk ke tablet tampil sebagai toast besar. Dikerjakan satu fitur per langkah. Shift selesai dan toast tablet selesai 7 Nov.
 
