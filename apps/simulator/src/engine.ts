@@ -269,11 +269,11 @@ export class SimEngine {
     return m
   }
 
-  /** Excavator di sisi kanan titik muat (ujung jalur kembali), 15 m dari as jalan. */
-  private loaderPosFor(ret: Path): XY {
+  /** Excavator di sisi kanan titik muat (ujung jalur kembali), `side` m dari as jalan (default 15). */
+  private loaderPosFor(ret: Path, side = 15): XY {
     const end = pointAt(ret, ret.lengthM)
     const rad = (end.headingDeg * Math.PI) / 180
-    return { x: end.x + Math.cos(rad) * 15, y: end.y - Math.sin(rad) * 15 }
+    return { x: end.x + Math.cos(rad) * side, y: end.y - Math.sin(rad) * side }
   }
 
   private ensureDump(node: string) {
@@ -321,6 +321,8 @@ export class SimEngine {
     for (const f of this.fleets.values()) if (!isAlias(f.id) && f.active) activeLoaderBefore.add(f.loaderId)
 
     const seen = new Set<string>()
+    /** excavator yang digantikan alat muat lain di titik muat ini (Cari pengganti excavator) */
+    const movedOut: { unitId: string; from: XY; ret: Path }[] = []
     for (const def of this.world.fleets) {
       seen.add(def.id)
       const haul = this.world.path(def.haul.id)
@@ -379,12 +381,14 @@ export class SimEngine {
         rt.ret = ret
         rt.loadNode = def.loadNode
         rt.dumpNode = def.dumpNode
+        const prevLoader = rt.loaderId
         rt.loaderId = def.loaderId
         if (ex && ex.behavior === 'loader' && !keepAnchor) {
           ex.anchor = rt.loaderPos
           ex.pos = { ...rt.loaderPos }
           ex.heading = (pointAt(ret, ret.lengthM).headingDeg + 90) % 360
         }
+        if (prevLoader !== def.loaderId) movedOut.push({ unitId: prevLoader, from: rt.loaderPos, ret })
       }
       rt.def = def
       rt.active = def.active
@@ -398,6 +402,19 @@ export class SimEngine {
     }
     for (const id of [...this.fleets.keys()]) {
       if (isAlias(id) ? !referenced.has(id) : !seen.has(id)) this.fleets.delete(id)
+    }
+
+    // excavator lama yang tergantikan dan masih di titik muat: kembali ke titik muat fleet lain miliknya (yang
+    // tidak sedang dipakai), kalau tidak ada digeser ke samping supaya tidak menumpuk dengan penggantinya
+    for (const m of movedOut) {
+      const old = this.units.get(m.unitId)
+      if (!old || old.behavior !== 'loader' || !old.anchor) continue
+      if (Math.hypot(old.anchor.x - m.from.x, old.anchor.y - m.from.y) > 10) continue
+      const home = this.fleetOfLoader(old.id)
+      const homeFree = home && !home.active && home.loaderPos !== m.from
+      const to = homeFree ? home.loaderPos : this.loaderPosFor(m.ret, 40)
+      old.anchor = to
+      old.pos = { ...to }
     }
 
     // excavator yang di sinkron ini baru jadi alat muat fleet aktif: mulai kerja (kecuali dipegang operator)

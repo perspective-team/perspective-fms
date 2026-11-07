@@ -738,6 +738,41 @@ describe('simulator: fleet dari data yang disuntikkan', () => {
     expect(toPark).toBe(true)
   }, 60_000)
 
+  it('excavator pengganti: EX-05 pindah ke titik muat F2 dan memuat, EX-02 rusak digeser, lalu dikembalikan', () => {
+    const files = fleetWorldFromFiles()
+    const engine = new SimEngine(loadWorld(files), sink, opts, start)
+    engine.advance(45 * 60)
+    const ex02 = engine.units.get('EX-02') as NonNullable<ReturnType<typeof engine.units.get>>
+    const ex05 = engine.units.get('EX-05') as NonNullable<ReturnType<typeof engine.units.get>>
+    const home05 = { ...ex05.pos }
+    const spot = { ...ex02.pos }
+    engine.command({ cmd: 'breakdown', unitId: 'EX-02', categoryCode: 'B01' })
+    engine.advance(60)
+    const swap = (loaderId: string): FleetWorldData => ({
+      ...files,
+      fleets: files.fleets.map((f) => (f.id === 'F2' ? { ...f, loaderId } : f)),
+    })
+    engine.applyFleetData(swap('EX-05'))
+    const dist = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y)
+    expect(dist(ex05.pos, spot)).toBeLessThan(1)
+    expect(dist(ex02.pos, spot)).toBeGreaterThan(20)
+    expect(ex05.phase).toBe('work')
+    const f2 = engine.fleets.get('F2')
+    let loaded = 0
+    for (let i = 0; i < 30 * 60; i += 10) {
+      engine.advance(10)
+      if (f2?.loading) loaded++
+    }
+    expect(loaded).toBeGreaterThan(0)
+
+    engine.command({ cmd: 'repair', unitId: 'EX-02' })
+    engine.applyFleetData(swap('EX-02'))
+    expect(dist(ex02.pos, spot)).toBeLessThan(1)
+    expect(dist(ex05.pos, home05)).toBeLessThan(1)
+    engine.advance(120)
+    expect(ex05.phase).toBe('standby')
+  }, 60_000)
+
   it('applyFleetData dengan data sama tidak mengubah apa pun', () => {
     const a = new SimEngine(loadWorld(), sink, opts, start)
     const b = new SimEngine(loadWorld(), sink, opts, start)
