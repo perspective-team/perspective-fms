@@ -866,6 +866,7 @@ export class Processor {
         spd: Math.round(u.spd),
         hdg: Math.round(u.hdg),
         st: u.status,
+        rs: u.reason ?? null,
         act: u.activity,
         ld: u.loaded,
         fl: info?.fleetId ?? null,

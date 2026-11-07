@@ -6,7 +6,7 @@ import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { tr } from '@/lib/i18n'
 import { siteNow, useLive, useUnits } from '@/lib/live/store'
-import { type DelayCode, type UnitMaster, useOperators, useUnitStats } from '@/lib/queries'
+import { type DelayCode, reasonText, type UnitMaster, useOperators, useUnitStats } from '@/lib/queries'
 import { ACTIVITY_LABEL, CLASS_LABEL } from '@/lib/status'
 import { cn } from '@/lib/utils'
 import { StatusBadge } from './status-badge'
@@ -39,7 +39,8 @@ export function UnitDetail({
   // operator yang sedang login di tablet (dari worker), kalau tidak ada pakai roster crew
   const liveOp = u?.operatorId ? operators.data?.find((o) => o.id === u.operatorId) : undefined
   const operator = liveOp?.name ?? (crew === 'A' ? master?.crewAName : master?.crewBName)
-  const reasonName = u?.reason ? delayCodes.find((d) => d.code === u.reason)?.name : null
+  // alasan dari event `units` (live), bukan `reason` snapshot yang basi
+  const reasonName = u?.rs ? (delayCodes.find((d) => d.code === u.rs)?.name ?? null) : null
   const over = u?.limit != null && u.spd > u.limit
 
   return (
@@ -71,11 +72,7 @@ export function UnitDetail({
         ) : (
           <div className="flex flex-col gap-4">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <StatusBadge
-                status={u.st}
-                reason={u.reason ? `${u.reason}${reasonName ? ` ${reasonName}` : ''}` : null}
-                className="text-ui"
-              />
+              <StatusBadge status={u.st} reason={reasonText(u.rs, reasonName)} className="text-ui" />
               {u.act && (u.st === 'operating' || u.st === 'delay') ? (
                 <span className="rounded-sign border border-line px-1.5 py-0.5 text-label text-ink-2">
                   {ACTIVITY_LABEL[u.act]}

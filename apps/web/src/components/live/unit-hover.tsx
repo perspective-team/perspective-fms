@@ -4,6 +4,7 @@ import { fmtQty } from '@fms/domain'
 import { create } from 'zustand'
 import { tr } from '@/lib/i18n'
 import { useUnits } from '@/lib/live/store'
+import { reasonText, useReasonName } from '@/lib/queries'
 import { ACTIVITY_LABEL } from '@/lib/status'
 import { StatusBadge } from './status-badge'
 
@@ -20,6 +21,7 @@ const CARD_H = 150
 export function UnitHoverCard({ hidden }: { hidden?: boolean }) {
   const hover = useUnitHover((s) => s.hover)
   const u = useUnits((s) => (hover ? s.units[hover.id] : undefined))
+  const reasonName = useReasonName(u?.rs)
   if (!hover || !u || hidden) return null
   const left = hover.x + 16 + CARD_W > hover.w ? hover.x - 16 - CARD_W : hover.x + 16
   const top = Math.min(Math.max(8, hover.y - 20), hover.h - CARD_H - 8)
@@ -34,7 +36,7 @@ export function UnitHoverCard({ hidden }: { hidden?: boolean }) {
         <span className="stretch-dense text-ui font-semibold text-ink">{u.id}</span>
         {u.fl && <span className="text-label text-ink-2">{tr('Fleet {0}', u.fl)}</span>}
       </div>
-      <StatusBadge status={u.st} reason={u.reason} className="mt-1" />
+      <StatusBadge status={u.st} reason={reasonText(u.rs, reasonName)} className="mt-1" />
       <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-dense">
         {act && (
           <>

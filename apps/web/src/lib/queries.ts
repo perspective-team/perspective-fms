@@ -78,6 +78,19 @@ export function useDelayCodes() {
   })
 }
 
+/** Nama alasan status dari kode delay (`UnitLite.rs`), null kalau kode kosong atau belum dimuat. */
+export function useReasonName(code: string | null | undefined): string | null {
+  const { data } = useDelayCodes()
+  if (!code) return null
+  return data?.find((d) => d.code === code)?.name ?? null
+}
+
+/** Teks alasan untuk lencana status: "S06 Menunggu perintah", cuma kode kalau namanya belum ada. */
+export function reasonText(code: string | null | undefined, name: string | null): string | null {
+  if (!code) return null
+  return name ? `${code} ${name}` : code
+}
+
 export function useSiteMeta() {
   return useQuery({
     queryKey: ['site-meta'],

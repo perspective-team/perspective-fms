@@ -10,6 +10,8 @@ export type UnitLite = {
   /** heading derajat */
   hdg: number
   st: UnitStatus
+  /** kode alasan status (delay_code, mis. "S06"), null kalau tidak ada; selalu dikirim */
+  rs: string | null
   act: UnitActivity | null
   /** bermuatan */
   ld: boolean

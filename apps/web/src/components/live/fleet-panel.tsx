@@ -6,7 +6,7 @@ import { ChevronLeft, Search } from 'lucide-react'
 import { memo, useMemo, useState } from 'react'
 import { localized, tr } from '@/lib/i18n'
 import { useLive, useUnits, useUnitsField } from '@/lib/live/store'
-import type { FleetMaster, UnitMaster } from '@/lib/queries'
+import { type FleetMaster, type UnitMaster, useReasonName } from '@/lib/queries'
 import { ACTIVITY_LABEL, STATUS_DOT, STATUS_LABEL, STATUS_ORDER } from '@/lib/status'
 import { cn } from '@/lib/utils'
 
@@ -204,6 +204,10 @@ export const UnitRow = memo(function UnitRow({
   const st = useUnits((s) => s.units[id]?.st)
   const act = useUnits((s) => s.units[id]?.act)
   const spd = useUnits((s) => s.units[id]?.spd)
+  const rs = useUnits((s) => s.units[id]?.rs)
+  const reasonName = useReasonName(rs)
+  const showActivity = (st === 'operating' || st === 'delay') && act
+  const withReason = st === 'standby' || st === 'maintenance' || st === 'delay'
   return (
     <li>
       <button
@@ -226,9 +230,11 @@ export const UnitRow = memo(function UnitRow({
         <span className="stretch-dense text-dense font-semibold text-ink">{id}</span>
         <span className="truncate text-dense text-ink-2">
           {st
-            ? (st === 'operating' || st === 'delay') && act
-              ? ACTIVITY_LABEL[act]
-              : STATUS_LABEL[st]
+            ? showActivity
+              ? ACTIVITY_LABEL[showActivity]
+              : withReason && reasonName
+                ? `${STATUS_LABEL[st]}, ${reasonName}`
+                : STATUS_LABEL[st]
             : tr('Belum ada data')}
         </span>
         <span className="tabular text-right text-dense text-ink-2">
