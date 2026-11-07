@@ -774,6 +774,21 @@ describe('simulator: fleet dari data yang disuntikkan', () => {
     expect(ex05.phase).toBe('standby')
   }, 60_000)
 
+  it('excavator pengganti saat ganti shift (P2H): mulai kerja begitu ganti shift selesai', () => {
+    const files = fleetWorldFromFiles()
+    const engine = new SimEngine(loadWorld(files), sink, opts, start)
+    engine.advance(60)
+    const ex05 = engine.units.get('EX-05') as NonNullable<ReturnType<typeof engine.units.get>>
+    expect(ex05.phase).toBe('shift_start')
+    engine.command({ cmd: 'breakdown', unitId: 'EX-02', categoryCode: 'B01' })
+    engine.applyFleetData({
+      ...files,
+      fleets: files.fleets.map((f) => (f.id === 'F2' ? { ...f, loaderId: 'EX-05' } : f)),
+    })
+    engine.advance(40 * 60)
+    expect(ex05.phase).toBe('work')
+  }, 60_000)
+
   it('applyFleetData dengan data sama tidak mengubah apa pun', () => {
     const a = new SimEngine(loadWorld(), sink, opts, start)
     const b = new SimEngine(loadWorld(), sink, opts, start)

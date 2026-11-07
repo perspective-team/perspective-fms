@@ -78,10 +78,12 @@ test.describe
         (await data<Setting>(req, '/api/fleets/setting')).fleets.find((f) => f.id === 'F2')?.loaderUnitId,
       ).toBe('EX-05')
       await page.keyboard.press('Escape')
-      // simulator menjalankan EX-05 sebagai alat muat F2: kolom berjudul EX-05 dengan status Operasi
+      // simulator menjalankan EX-05 sebagai alat muat F2: kolom berjudul EX-05 tanpa tanda breakdown. Status
+      // Operasi tidak ditunggu: di 30 menit pertama shift semua unit masih Standby S04 (ganti shift & P2H).
       const col2 = page.getByRole('region', { name: 'Fleet EX-02' })
       await expect(col2.getByRole('heading', { name: /EX-05/ })).toBeVisible({ timeout: 30_000 })
-      await expect(col2.locator('header').getByText('Operasi')).toBeVisible({ timeout: 60_000 })
+      await expect(col2.locator('header').getByText(/^(Operasi|Standby)$/)).toBeVisible({ timeout: 60_000 })
+      await expect(col2.getByText('fleet berhenti muat')).toBeHidden()
 
       // perbaikan selesai, lalu Kembalikan dari kartu breakdown
       const done = await req.patch(`/api/breakdowns/${bd}`, { data: { action: 'resolve' } })
