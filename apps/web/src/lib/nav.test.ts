@@ -57,6 +57,7 @@ describe('menuFor', () => {
     expect(menuFor(MAP, 'safety').map((m) => m.key)).toEqual([
       'live',
       'alerts',
+      'attendance',
       'cameras',
       'chat',
       'safety',

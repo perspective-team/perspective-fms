@@ -68,6 +68,7 @@ describe('katalog hak akses', () => {
           'live',
           'overview',
           'alerts',
+          'attendance',
           'cameras',
           'dispatch',
           'chat',
@@ -84,12 +85,22 @@ describe('katalog hak akses', () => {
       safety: {
         fullAccess: false,
         homeKey: 'live',
-        keys: ['live', 'alerts', 'cameras', 'chat', 'safety', 'playback', 'reports'],
+        keys: ['live', 'alerts', 'attendance', 'cameras', 'chat', 'safety', 'playback', 'reports'],
       },
       manager: {
         fullAccess: false,
         homeKey: 'overview',
-        keys: ['live', 'overview', 'maintenance', 'production', 'fuel', 'safety', 'reports', 'master'],
+        keys: [
+          'live',
+          'overview',
+          'attendance',
+          'maintenance',
+          'production',
+          'fuel',
+          'safety',
+          'reports',
+          'master',
+        ],
       },
       maintenance: {
         fullAccess: false,
@@ -103,7 +114,7 @@ describe('katalog hak akses', () => {
       },
       developer: { fullAccess: true, homeKey: 'live', keys: [] },
     })
-    expect(map.admin.keys).toHaveLength(15)
+    expect(map.admin.keys).toHaveLength(16)
   })
 
   it('key versi hak akses', () => {

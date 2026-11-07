@@ -1474,6 +1474,46 @@ export const EN: Record<string, string> = {
   'Durasi (jam)': 'Duration (h)',
   Keterangan: 'Note',
   terjadwal: 'scheduled',
+  'Crew {0}': 'Crew {0}',
+  Hadir: 'Attendance',
+  'Tanggal tidak valid. Pilih tanggal dari kalender.': 'Invalid date. Pick a date from the calendar.',
+  'Login paling lambat 15 menit': 'Logged in within 15 minutes',
+  'Login lewat 15 menit': 'Logged in after 15 minutes',
+  '{0} belum, {1} tidak hadir': '{0} not yet, {1} absent',
+  'Pengganti dan crew lain': 'Substitutes and other crews',
+  'Filter: {0}': 'Filter: {0}',
+  'Hapus filter {0}': 'Clear filter {0}',
+  'Rincian kehadiran': 'Attendance details',
+  'Durasi total': 'Total duration',
+  Sesi: 'Sessions',
+  'Sesi di shift ini': 'Sessions in this shift',
+  'Belum login di shift ini.': 'Not logged in during this shift.',
+  'diketik operator': 'typed by operator',
+  'dari HM awal operator berikutnya': 'from the next operator start HM',
+  sekarang: 'now',
+  'Ringkasan sesi': 'Session summary',
+  'sampai sekarang': 'until now',
+  'Rincian {0}': 'Details for {0}',
+  'Siapa yang terjadwal, sudah login, terlambat, dan belum hadir per shift. Klik baris untuk rincian sesi, P2H, dan HM.':
+    'Who is scheduled, logged in, late, and not in yet per shift. Click a row for session, P2H, and HM details.',
+  'Shift Siang': 'Day Shift',
+  'Shift Malam': 'Night Shift',
+  'Shift berjalan': 'Current shift',
+  'Cari nama atau NIK': 'Search name or employee no.',
+  'Hapus pencarian': 'Clear search',
+  'Kehadiran belum bisa dimuat': 'Attendance could not be loaded',
+  'Belum ada jadwal untuk shift ini': 'No schedule for this shift yet',
+  'Operator terjadwal diambil dari roster unit di Master Data. Pilih tanggal atau shift lain.':
+    'Scheduled operators come from the unit roster in Master Data. Choose another date or shift.',
+  'Tidak ada operator yang cocok': 'No matching operators',
+  'Filter {0} dan kata cari tidak cocok dengan operator mana pun.':
+    'Filter {0} and the search do not match any operator.',
+  'Kata cari tidak cocok dengan nama atau NIK operator mana pun.':
+    'The search does not match any operator name or employee no.',
+  'Hapus filter': 'Clear filter',
+  'Operator terjadwal': 'Scheduled operators',
+  'Operator cadangan crew ini tampil sebagai Pengganti, operator crew lain sebagai Di luar jadwal.':
+    'Spare operators of this crew show as Substitute, operators of another crew as Off schedule.',
 }
 
 /** Teks yang disimpan sebagai data (master, seed, worker). Dipakai `translateData`, cocok penuh saja. */

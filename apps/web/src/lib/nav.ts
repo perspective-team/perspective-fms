@@ -25,6 +25,7 @@ const NAV: Partial<Record<AccessKey, { href: Route; short: string }>> = {
   live: { href: '/live', short: 'Peta' },
   overview: { href: '/overview', short: 'Ringkasan' },
   alerts: { href: '/alerts', short: 'Alert' },
+  attendance: { href: '/attendance', short: 'Hadir' },
   cameras: { href: '/cameras', short: 'Kamera' },
   dispatch: { href: '/dispatch', short: 'Dispatch' },
   chat: { href: '/chat', short: 'Chat' },

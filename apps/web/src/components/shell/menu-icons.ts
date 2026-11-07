@@ -17,6 +17,7 @@ import {
   Route as RouteIcon,
   Settings,
   ShieldAlert,
+  UserCheck,
   Wrench,
 } from 'lucide-react'
 
@@ -25,6 +26,7 @@ export const MENU_ICONS: Record<AccessKey, LucideIcon> = {
   live: MapIcon,
   overview: Gauge,
   alerts: Bell,
+  attendance: UserCheck,
   cameras: Cctv,
   dispatch: ArrowLeftRight,
   chat: MessageSquare,
