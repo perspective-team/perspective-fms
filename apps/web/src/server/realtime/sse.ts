@@ -10,10 +10,14 @@ const HIGH_WATER = 64 * 1024
  */
 export const MAX_BACKLOG = 1024 * 1024
 
-/** Bangun respons SSE. `start` menerima fungsi kirim dan mengembalikan fungsi bersih-bersih. */
+/** Bangun respons SSE. `start` menerima fungsi kirim (dan tutup) lalu mengembalikan fungsi bersih-bersih. */
 export function sseResponse(
   req: Request,
-  start: (send: (data: string) => void, comment: (c: string) => void) => Promise<() => void> | (() => void),
+  start: (
+    send: (data: string) => void,
+    comment: (c: string) => void,
+    close: () => void,
+  ) => Promise<() => void> | (() => void),
 ): Response {
   let cleanup: (() => void) | null = null
   let heartbeat: NodeJS.Timeout | null = null
@@ -46,6 +50,7 @@ export function sseResponse(
         cleanup = await start(
           (data) => write(`data: ${data}\n\n`),
           (c) => write(`: ${c}\n\n`),
+          () => close(),
         )
         // klien sudah pergi selama setup: lepas langganan sekarang
         if (closed) {

@@ -166,7 +166,8 @@ Health    GET  /api/health                      (status db & redis, 503 kalau sa
 Stream    GET  /api/stream                      (SSE control room, difilter per role: alert sesuai `targetRoles`, `message`
            (termasuk tanda baca) butuh `chat`, `order`/`order_updated`/`suggestion` butuh `dispatch`, `operator_changed`
            butuh `live`, `attendance`, atau `dispatch`; hak akses dibaca saat terhubung dan ulang tiap `site_changed access`)
-          GET  /api/tablet/stream               (SSE tablet, unit dari session; memperbarui `tablet:seen` tiap 60 detik)
+          GET  /api/tablet/stream               (SSE tablet, unit dari session; tiap 60 detik cek sesi masih terbuka: ya = memperbarui
+           `tablet:seen`, tidak = stream ditutup)
 Site      GET  /api/site/geofences | GET /api/site/routes   (file peta statis di /map/*, cache 1 hari;
            properti geofence membawa `nodeId` = titik jalan terdekat, null kalau belum terhubung ke jalan)
           POST /api/site/geofences | PATCH/DELETE /api/site/geofences/:id   (editor A5; hapus cuma buatan editor tanpa riwayat;
