@@ -1,5 +1,11 @@
 /** DTO Setting fleet + Cari pengganti (dipakai server dan klien) dan teks isu editor fleet. */
-import type { FleetCycleBase, FleetIssue, FleetPlanFigures, ReplacementPlan } from '@fms/domain'
+import type {
+  FleetCycleBase,
+  FleetIssue,
+  FleetPlanFigures,
+  LoaderReplacementPlan,
+  ReplacementPlan,
+} from '@fms/domain'
 import type { FleetCalibration, UnitStatus } from '@fms/shared'
 import { tr } from '@/lib/i18n'
 
@@ -90,14 +96,30 @@ export type FleetSaveResult = {
 }
 
 export type ReplacementView =
-  | { kind: 'loader'; unitId: string; fleetId: string | null }
+  | {
+      kind: 'loader'
+      unitId: string
+      modelId: string
+      breakdownId: number
+      fleet: {
+        id: string
+        name: string
+        loaderUnitId: string
+        materialCode: string
+        materialName: string
+        loadMin: number
+        truckIds: string[]
+      }
+      plan: LoaderReplacementPlan
+    }
   | { kind: 'not_needed'; unitId: string; reason: 'not_in_breakdown' | 'no_fleet' | 'unsupported' }
   | {
       kind: 'replaced'
       unitId: string
       breakdownId: number
       replacementUnitId: string
-      orderStatus: string
+      /** status perintah truk pengganti; null untuk excavator (langsung berlaku) */
+      orderStatus: string | null
     }
   | {
       kind: 'truck'

@@ -117,7 +117,14 @@ describe('saran dispatch (SCN-05)', () => {
 })
 
 describe('splitWorkingTrucks', () => {
-  const st = { a: 'operating', b: 'breakdown', c: 'maintenance', d: 'offline', e: 'delay', f: 'standby' } as const
+  const st = {
+    a: 'operating',
+    b: 'breakdown',
+    c: 'maintenance',
+    d: 'offline',
+    e: 'delay',
+    f: 'standby',
+  } as const
   it('breakdown dan maintenance keluar, offline/delay/standby/tanpa data tetap dihitung, urutan dipertahankan', () => {
     expect(
       splitWorkingTrucks(['f', 'b', 'a', 'c', 'd', 'e', 'x'], (id) => st[id as keyof typeof st]),

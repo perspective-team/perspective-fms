@@ -111,6 +111,51 @@ export async function insertDetachedAssignment(
     VALUES (${p.unitId}, NULL, ${p.at}, ${p.actor}, ${p.reason}, ${p.breakdownId})`
 }
 
+export type LoaderOptionRow = {
+  unitId: string
+  modelId: string
+  specs: ModelSpecs
+  /** fleet aktif lain yang memakai excavator ini sebagai alat muat */
+  fleetId: string | null
+  fleetName: string | null
+  fleetTruckIds: string[] | null
+}
+
+/** Excavator aktif + fleet aktif yang memakainya (selain fleet target), untuk Cari pengganti excavator. */
+export async function loaderOptionRows(targetFleetId: string): Promise<LoaderOptionRow[]> {
+  return db()<LoaderOptionRow[]>`
+    SELECT u.id AS unit_id, u.model_id, m.specs, f.id AS fleet_id, f.name AS fleet_name,
+           CASE WHEN f.id IS NULL THEN NULL ELSE
+             coalesce((SELECT array_agg(fa.unit_id ORDER BY fa.unit_id) FROM fleet_assignment fa
+                       WHERE fa.fleet_id = f.id AND fa.ended_at IS NULL), '{}') END AS fleet_truck_ids
+    FROM unit u
+    JOIN equipment_model m ON m.id = u.model_id
+    LEFT JOIN fleet f ON f.loader_unit_id = u.id AND f.is_active AND f.id <> ${targetFleetId}
+    WHERE u.class = 'excavator' AND u.is_active
+    ORDER BY u.id`
+}
+
+export type LoaderReplacementRow = {
+  id: number
+  breakdownId: number
+  fleetId: string
+  brokenUnitId: string
+  replacementUnitId: string
+  donorFleetId: string | null
+  freedAreaIds: string[]
+  prevCalibration: FleetCalibration
+  returnedAt: Date | null
+}
+
+/** Penggantian excavator terbuka (belum dikembalikan) untuk breakdown ini. */
+export async function openLoaderReplacement(breakdownId: number): Promise<LoaderReplacementRow | null> {
+  const [r] = await db()<LoaderReplacementRow[]>`
+    SELECT id, breakdown_id, fleet_id, broken_unit_id, replacement_unit_id, donor_fleet_id, freed_area_ids,
+           prev_calibration, returned_at
+    FROM loader_replacement WHERE breakdown_id = ${breakdownId} AND returned_at IS NULL`
+  return r ?? null
+}
+
 export async function audit(tx: Tx, actor: string, id: number, data: Record<string, unknown>) {
   await tx`INSERT INTO audit_log (actor, action, entity, entity_id, data)
            VALUES (${actor}, 'breakdown_replace', 'breakdown', ${String(id)}, ${tx.json(data as never)})`

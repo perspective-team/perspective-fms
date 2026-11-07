@@ -20,6 +20,7 @@ import {
   type FleetDraftContext,
   fleetCycleBase,
   fleetPlanFigures,
+  loaderSwapCalibration,
   matchFactor,
   planSteps,
   type TruckSpeedSpec,
@@ -572,6 +573,158 @@ export async function updateFleet(
       : []),
   ]
   return { id, ...(await moveTrucks(moves, actor)) }
+}
+
+// ------------------------------------------- ganti alat muat (Cari pengganti excavator)
+
+const LOADER_SWAP_NOTE = 'Alat muat pengganti (Cari pengganti): waktu muat dihitung ulang, rute tetap.'
+
+const replaceConflict = (code: string, message: string) => new AppError(409, code, message)
+
+/**
+ * Excavator pengganti mengambil alih alat muat fleet aktif: area muat fleet ikut excavator pengganti (area muat
+ * lamanya dilepas sementara), kalibrasi waktu muat dihitung ulang, fleet asal (kalau ada) dinonaktifkan dan
+ * truknya dapat perintah ke tanpa fleet. Satu transaksi + kunci fleet; worker, simulator, dan layar diberi tahu
+ * lewat jalur Setting fleet (`announce`).
+ */
+export async function replaceFleetLoader(p: {
+  fleetId: string
+  brokenUnitId: string
+  replacementUnitId: string
+  breakdownId: number
+  donorFleetId: string | null
+  actor: string
+}): Promise<FleetSaveResult> {
+  const d = await loadEditorData()
+  const cur = d.fleets.find((f) => f.id === p.fleetId)
+  const loader = d.loaders.find((l) => l.unitId === p.replacementUnitId)
+  if (!cur || !loader) throw Errors.notFound('Fleet')
+  const donor = p.donorFleetId ? (d.fleets.find((f) => f.id === p.donorFleetId) ?? null) : null
+  const cal = cur.calibration
+  const specs = await repo.modelSpecs()
+  const calibration = loaderSwapCalibration(
+    cal,
+    {
+      passes: loader.specs.passes?.[cal.truck_model] ?? cal.passes_per_truck,
+      loaderCycleS: loader.specs.cycle_s ?? 28,
+    },
+    {
+      trucks: cur.truckIds.length,
+      payload: d.payloads[cal.truck_model]?.[cur.materialCode] ?? 0,
+      truckWorkingLph: specs.get(cal.truck_model)?.fuel?.working_lph ?? 0,
+      loaderWorkingLph: loader.specs.fuel?.working_lph ?? 0,
+      note: LOADER_SWAP_NOTE,
+    },
+  )
+  const area = cur.loadGeofenceId
+  const at = await siteNow()
+  let freed: string[] = []
+  try {
+    await db().begin(async (tx) => {
+      const s = tx as unknown as Db
+      const now = await repo.lockFleetLoader(tx, cur.id)
+      if (!now?.isActive || now.loaderUnitId !== p.brokenUnitId)
+        throw replaceConflict(
+          'REPLACE_ALREADY',
+          tr('Alat muat {0} sudah diganti atau fleet berubah. Muat ulang panel.', cur.name),
+        )
+      freed = await repo.loadAreasOf(tx, p.replacementUnitId, area)
+      await repo.setAreaLoader(tx, freed, null, at)
+      // fleet asal dulu: index unik "satu excavator per fleet aktif"
+      if (donor) await dbUpdateFleet(s, donor.id, { isActive: false, actor: p.actor, at })
+      if (area) await repo.setAreaLoader(tx, [area], p.replacementUnitId, at)
+      await dbUpdateFleet(s, cur.id, { loaderUnitId: p.replacementUnitId, calibration, actor: p.actor, at })
+      await repo.insertLoaderReplacement(tx, {
+        breakdownId: p.breakdownId,
+        fleetId: cur.id,
+        brokenUnitId: p.brokenUnitId,
+        replacementUnitId: p.replacementUnitId,
+        donorFleetId: donor?.id ?? null,
+        freedAreaIds: freed,
+        prevCalibration: cal,
+        actor: p.actor,
+        at,
+      })
+      await repo.audit(tx, p.actor, 'fleet_loader_replace', cur.id, {
+        breakdownId: p.breakdownId,
+        broken: p.brokenUnitId,
+        replacement: p.replacementUnitId,
+        donorFleetId: donor?.id ?? null,
+        freedAreaIds: freed,
+      })
+    })
+  } catch (e) {
+    if (isUniqueViolation(e, ['loader_replacement_open_breakdown_key', 'loader_replacement_open_fleet_key']))
+      throw replaceConflict(
+        'REPLACE_ALREADY',
+        tr('Alat muat {0} sudah diganti atau fleet berubah. Muat ulang panel.', cur.name),
+      )
+    mapUnique(e, cur.name, p.replacementUnitId)
+  }
+  if (donor) await announce(donor.id, false, p.actor, at, [p.replacementUnitId], null)
+  await announce(cur.id, true, p.actor, at, [p.brokenUnitId, p.replacementUnitId], area)
+  for (const g of freed) await publishUi({ type: 'site_changed', data: { kind: 'geofence', id: g } })
+  const moved = await moveTrucks(
+    (donor?.truckIds ?? []).map((unitId) => ({ unitId, fleetId: null })),
+    p.actor,
+  )
+  return { id: cur.id, ...moved }
+}
+
+/**
+ * Kembalikan excavator asli setelah perbaikan: kebalikan persis `replaceFleetLoader` (alat muat, area muat,
+ * kalibrasi lama). Fleet asal pengganti tetap nonaktif (dispatcher mengaktifkan lagi dari papan).
+ */
+export async function returnFleetLoader(p: {
+  replacementId: number
+  fleetId: string
+  brokenUnitId: string
+  replacementUnitId: string
+  freedAreaIds: string[]
+  prevCalibration: FleetCalibration
+  actor: string
+}): Promise<{ id: string }> {
+  const cur = (await repo.fleetRows()).find((f) => f.id === p.fleetId)
+  if (!cur) throw Errors.notFound('Fleet')
+  const area = cur.loadGeofenceId
+  const at = await siteNow()
+  try {
+    await db().begin(async (tx) => {
+      const s = tx as unknown as Db
+      const now = await repo.lockFleetLoader(tx, cur.id)
+      if (now?.loaderUnitId !== p.replacementUnitId)
+        throw replaceConflict(
+          'REPLACE_RETURN_CHANGED',
+          tr(
+            'Alat muat {0} sudah diubah lewat Setting fleet, jadi {1} tidak dikembalikan otomatis. Atur dari Setting fleet.',
+            cur.name,
+            p.brokenUnitId,
+          ),
+        )
+      if ((await repo.closeLoaderReplacement(tx, p.replacementId, p.actor, at)) === 0)
+        throw replaceConflict(
+          'REPLACE_RETURN_CHANGED',
+          tr('{0} sudah dikembalikan. Muat ulang papan.', p.brokenUnitId),
+        )
+      if (area) await repo.setAreaLoader(tx, [area], p.brokenUnitId, at)
+      await repo.setAreaLoader(tx, p.freedAreaIds, p.replacementUnitId, at)
+      await dbUpdateFleet(s, cur.id, {
+        loaderUnitId: p.brokenUnitId,
+        calibration: p.prevCalibration,
+        actor: p.actor,
+        at,
+      })
+      await repo.audit(tx, p.actor, 'fleet_loader_return', cur.id, {
+        broken: p.brokenUnitId,
+        replacement: p.replacementUnitId,
+      })
+    })
+  } catch (e) {
+    mapUnique(e, cur.name, p.brokenUnitId)
+  }
+  await announce(cur.id, cur.isActive, p.actor, at, [p.brokenUnitId, p.replacementUnitId], area)
+  for (const g of p.freedAreaIds) await publishUi({ type: 'site_changed', data: { kind: 'geofence', id: g } })
+  return { id: cur.id }
 }
 
 export async function deleteFleet(id: string, actor: string): Promise<{ id: string }> {

@@ -62,7 +62,10 @@ describe.skipIf(skip)('computeKpi', () => {
       const proc = (broken: string | null) =>
         ({
           units: new Map(
-            [...ctx.units.keys()].map((id) => [id, { id, status: id === broken ? 'breakdown' : 'operating' }]),
+            [...ctx.units.keys()].map((id) => [
+              id,
+              { id, status: id === broken ? 'breakdown' : 'operating' },
+            ]),
           ),
         }) as unknown as Processor
       const fleetOf = ctx.units.get('DT-204')?.fleetId

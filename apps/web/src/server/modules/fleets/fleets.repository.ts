@@ -139,6 +139,63 @@ export async function setLoadAreaMaterial(tx: Tx, geofenceId: string, materialCo
   await tx`UPDATE geofence SET material_code = ${materialCode}, updated_at = ${at} WHERE id = ${geofenceId}`
 }
 
+// ------------------------------------------------- ganti alat muat (Cari pengganti excavator)
+
+/** Kunci fleet sampai transaksi selesai, lalu baca alat muat + status aktif terbaru. */
+export async function lockFleetLoader(
+  tx: Tx,
+  fleetId: string,
+): Promise<{ loaderUnitId: string; isActive: boolean } | null> {
+  await tx`SELECT 1 FROM (SELECT pg_advisory_xact_lock(hashtext(${`loader-replace:${fleetId}`}))) AS l`
+  const [r] = await tx<{ loaderUnitId: string; isActive: boolean }[]>`
+    SELECT loader_unit_id, is_active FROM fleet WHERE id = ${fleetId} FOR UPDATE`
+  return r ?? null
+}
+
+/** Area muat yang `loader_unit_id`-nya excavator ini, selain `exceptId`. */
+export async function loadAreasOf(tx: Tx, unitId: string, exceptId: string | null): Promise<string[]> {
+  const rows = await tx<{ id: string }[]>`
+    SELECT id FROM geofence
+    WHERE type = 'loading' AND loader_unit_id = ${unitId} AND id IS DISTINCT FROM ${exceptId} ORDER BY id`
+  return rows.map((r) => r.id)
+}
+
+export async function setAreaLoader(tx: Tx, ids: string[], unitId: string | null, at: Date) {
+  if (ids.length === 0) return
+  await tx`UPDATE geofence SET loader_unit_id = ${unitId}, updated_at = ${at} WHERE id = ANY(${ids})`
+}
+
+export async function insertLoaderReplacement(
+  tx: Tx,
+  r: {
+    breakdownId: number
+    fleetId: string
+    brokenUnitId: string
+    replacementUnitId: string
+    donorFleetId: string | null
+    freedAreaIds: string[]
+    prevCalibration: FleetCalibration
+    actor: string
+    at: Date
+  },
+): Promise<number> {
+  const [row] = await tx<{ id: number }[]>`
+    INSERT INTO loader_replacement (breakdown_id, fleet_id, broken_unit_id, replacement_unit_id, donor_fleet_id,
+                                    freed_area_ids, prev_calibration, created_at, created_by)
+    VALUES (${r.breakdownId}, ${r.fleetId}, ${r.brokenUnitId}, ${r.replacementUnitId}, ${r.donorFleetId},
+            ${r.freedAreaIds}, ${tx.json(r.prevCalibration as never)}, ${r.at}, ${r.actor})
+    RETURNING id`
+  return row?.id as number
+}
+
+/** Tutup penggantian terbuka. 0 = sudah ditutup (permintaan kedua). */
+export async function closeLoaderReplacement(tx: Tx, id: number, actor: string, at: Date): Promise<number> {
+  const rows = await tx`
+    UPDATE loader_replacement SET returned_at = ${at}, returned_by = ${actor}
+    WHERE id = ${id} AND returned_at IS NULL RETURNING id`
+  return rows.length
+}
+
 export async function audit(
   tx: Tx,
   actor: string,

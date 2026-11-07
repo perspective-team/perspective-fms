@@ -7,7 +7,11 @@ import { Dispatch } from './dispatch'
 import type { DbWriter } from './writer'
 
 const PASSES = { specs: { passes: { 'HD465-7R': 5, 'HD785-7': 8 } } }
-const cal = (load: number, ct: number) => ({ load_min: load, cycle_time_min_no_queue: ct, truck_model: 'HD465-7R' })
+const cal = (load: number, ct: number) => ({
+  load_min: load,
+  cycle_time_min_no_queue: ct,
+  truck_model: 'HD465-7R',
+})
 const F2_TRUCKS = ['DT-201', 'DT-202', 'DT-203', 'DT-204', 'DT-205', 'DT-206', 'DT-207', 'DT-208', 'DT-209']
 const F4_TRUCKS = ['DT-210', 'DT-211', 'DT-212', 'DT-213']
 
@@ -15,8 +19,12 @@ function ctx(): Ctx {
   const units = new Map<string, unknown>([
     ['EX-02', { id: 'EX-02', cls: 'excavator', modelId: 'PC1250-8', fleetId: null, ...PASSES }],
     ['EX-04', { id: 'EX-04', cls: 'excavator', modelId: 'PC1250-8', fleetId: null, ...PASSES }],
-    ...F2_TRUCKS.map((id) => [id, { id, cls: 'dump_truck', modelId: 'HD465-7R', fleetId: 'F2', specs: {} }] as const),
-    ...F4_TRUCKS.map((id) => [id, { id, cls: 'dump_truck', modelId: 'HD465-7R', fleetId: 'F4', specs: {} }] as const),
+    ...F2_TRUCKS.map(
+      (id) => [id, { id, cls: 'dump_truck', modelId: 'HD465-7R', fleetId: 'F2', specs: {} }] as const,
+    ),
+    ...F4_TRUCKS.map(
+      (id) => [id, { id, cls: 'dump_truck', modelId: 'HD465-7R', fleetId: 'F4', specs: {} }] as const,
+    ),
   ])
   const fleet = (id: string, loader: string, c: ReturnType<typeof cal>) => ({
     id,
@@ -39,11 +47,19 @@ function ctx(): Ctx {
 }
 
 const make = (st: Record<string, UnitStatus> = {}) =>
-  new Dispatch(ctx(), {} as Db, {} as DbWriter, () => {}, (id) => st[id])
+  new Dispatch(
+    ctx(),
+    {} as Db,
+    {} as DbWriter,
+    () => {},
+    (id) => st[id],
+  )
 
 describe('Dispatch.snapshots', () => {
   it('tanpa unit rusak: F2 9 truk, truk kode terbesar dipindah duluan', () => {
-    const f2 = make().snapshots().find((s) => s.id === 'F2')
+    const f2 = make()
+      .snapshots()
+      .find((s) => s.id === 'F2')
     expect(f2).toMatchObject({ trucks: 9, active: true })
     expect(f2?.movableTruckIds.slice(0, 2)).toEqual(['DT-209', 'DT-208'])
   })

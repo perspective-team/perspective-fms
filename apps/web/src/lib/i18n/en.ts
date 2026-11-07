@@ -1656,6 +1656,19 @@ export const EN: Record<string, string> = {
   'sedang breakdown': 'in breakdown',
   'sedang offline': 'offline',
   'sedang maintenance': 'in maintenance',
+  // Cari pengganti excavator (API)
+  'tidak bisa memuat semua model truk di fleet ini': 'cannot load every truck model in this fleet',
+  '{0} sudah diganti {1}. Muat ulang panel.': '{0} was already replaced by {1}. Reload the panel.',
+  'Penggantian excavator Breakdown #{0}': 'Excavator replacement for Breakdown #{0}',
+  '{0} masih breakdown. Selesaikan perbaikan dulu, baru kembalikan.':
+    '{0} is still broken down. Finish the repair first, then return it.',
+  'Cari pengganti cuma untuk dump truck dan excavator.':
+    'Find replacement is only for dump trucks and excavators.',
+  'Alat muat {0} sudah diganti atau fleet berubah. Muat ulang panel.':
+    'The loader of {0} was already replaced or the fleet changed. Reload the panel.',
+  'Alat muat {0} sudah diubah lewat Setting fleet, jadi {1} tidak dikembalikan otomatis. Atur dari Setting fleet.':
+    'The loader of {0} was changed in Fleet setup, so {1} is not returned automatically. Set it in Fleet setup.',
+  '{0} sudah dikembalikan. Muat ulang papan.': '{0} was already returned. Reload the board.',
   // Setting fleet (API + isu editor)
   'Perintah ke {0} gagal dikirim. Kirim ulang dari papan Dispatch.':
     'The order to {0} could not be sent. Send it again from the Dispatch board.',

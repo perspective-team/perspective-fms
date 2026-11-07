@@ -1,17 +1,20 @@
 import 'server-only'
 import { loadModelPayloads } from '@fms/db'
 import {
+  type LoaderUnavailableReason,
+  planLoaderReplacement,
   planReplacement,
   planSteps,
   type ReplacementFleet,
   type ReplacementTruck,
   type RoadGraph,
+  splitWorkingTrucks,
   type TruckSpeedSpec,
   travelMinutes,
   type UnavailableReason,
 } from '@fms/domain'
 import { KEYS, type UnitLive } from '@fms/shared'
-import type { ReplacementView } from '@/lib/fleet-setting'
+import type { FleetSaveResult, ReplacementView } from '@/lib/fleet-setting'
 import { localized, tr } from '@/lib/i18n'
 import type { OrderLite } from '@/lib/orders'
 import { db } from '../../db'
@@ -21,6 +24,7 @@ import { redis } from '../../redis'
 import { openBreakdownForUnit } from '../breakdowns/breakdowns.repository'
 import { insertOrder } from '../dispatch/dispatch.repository'
 import { announceOrder, prepareOrder } from '../dispatch/dispatch.service'
+import { replaceFleetLoader, returnFleetLoader } from '../fleets/fleets.service'
 import { roadGraph } from '../routes/road-graph'
 import * as repo from './replacements.repository'
 import type { ReplaceInput } from './replacements.schema'
@@ -66,11 +70,76 @@ const toReplacementFleet = (f: repo.FleetRow): ReplacementFleet => ({
   truckIds: f.truckIds,
 })
 
+/** Excavator breakdown yang jadi alat muat fleet aktif: kandidat excavator pengganti. */
+async function loaderReplacements(unit: { id: string; modelId: string }): Promise<ReplacementView> {
+  const unitId = unit.id
+  const breakdownId = await openBreakdownForUnit(unitId)
+  if (!breakdownId) return { kind: 'not_needed', unitId, reason: 'not_in_breakdown' }
+  const open = await repo.openLoaderReplacement(breakdownId)
+  if (open)
+    return {
+      kind: 'replaced',
+      unitId,
+      breakdownId,
+      replacementUnitId: open.replacementUnitId,
+      orderStatus: null,
+    }
+  const fleetId = await repo.activeFleetOfLoader(unitId)
+  if (!fleetId) return { kind: 'not_needed', unitId, reason: 'no_fleet' }
+  const [fleets, trucks, options, live] = await Promise.all([
+    repo.fleetRows(),
+    repo.truckRows(),
+    repo.loaderOptionRows(fleetId),
+    liveUnits(),
+  ])
+  const target = fleets.find((f) => f.id === fleetId)
+  if (!target) return { kind: 'not_needed', unitId, reason: 'no_fleet' }
+  const models = [
+    ...new Set(trucks.filter((t) => target.truckIds.includes(t.unitId)).map((t) => t.modelId)),
+  ].sort()
+  const plan = planLoaderReplacement({
+    target: {
+      id: target.id,
+      name: target.name,
+      loaderUnitId: unitId,
+      truckModels: models,
+      calibration: target.calibration,
+      workingTrucks: splitWorkingTrucks(target.truckIds, (id) => live.get(id)?.st).working.length,
+    },
+    options: options.map((o) => ({
+      unitId: o.unitId,
+      modelId: o.modelId,
+      passes: o.specs.passes ?? {},
+      cycleS: o.specs.cycle_s ?? null,
+      status: live.get(o.unitId)?.st ?? null,
+      location: live.get(o.unitId)?.loc ?? null,
+      fleet: o.fleetId
+        ? { id: o.fleetId, name: o.fleetName ?? o.fleetId, truckIds: o.fleetTruckIds ?? [] }
+        : null,
+    })),
+  })
+  return {
+    kind: 'loader',
+    unitId,
+    modelId: unit.modelId,
+    breakdownId,
+    fleet: {
+      id: target.id,
+      name: target.name,
+      loaderUnitId: target.loaderUnitId,
+      materialCode: target.materialCode,
+      materialName: target.materialName,
+      loadMin: target.calibration.load_min,
+      truckIds: target.truckIds,
+    },
+    plan,
+  }
+}
+
 export async function replacements(unitId: string): Promise<ReplacementView> {
   const unit = await repo.unitInfo(unitId)
   if (!unit) throw Errors.notFound(tr('Unit {0}', unitId))
-  if (unit.cls === 'excavator')
-    return { kind: 'loader', unitId, fleetId: await repo.activeFleetOfLoader(unitId) }
+  if (unit.cls === 'excavator') return loaderReplacements(unit)
   if (unit.cls !== 'dump_truck') return { kind: 'not_needed', unitId, reason: 'unsupported' }
   const breakdownId = await openBreakdownForUnit(unitId)
   if (!breakdownId) return { kind: 'not_needed', unitId, reason: 'not_in_breakdown' }
@@ -133,19 +202,91 @@ const noFleet = (unitId: string) =>
  * Tugaskan pengganti sekali jalan: truk rusak keluar dari fleet (aksi administratif, bukan perintah tablet)
  * dan pengganti mendapat perintah `assign_fleet` biasa. Permintaan kedua untuk breakdown yang sama: 409.
  */
-export async function replace(
+const notBreakdown = (unitId: string) =>
+  new AppError(409, 'REPLACE_NOT_BREAKDOWN', tr('{0} tidak sedang breakdown. Muat ulang panel.', unitId))
+
+const LOADER_REASON_TEXT: Record<LoaderUnavailableReason, string> = localized({
+  model_incompatible: 'tidak bisa memuat semua model truk di fleet ini',
+  breakdown: 'sedang breakdown',
+  offline: 'sedang offline',
+  maintenance: 'sedang maintenance',
+})
+
+export type ReplaceResult =
+  | { kind: 'truck'; order: OrderLite; breakdownId: number }
+  | ({ kind: 'loader'; breakdownId: number; replacementUnitId: string } & FleetSaveResult)
+
+/** Excavator pengganti mengambil alih alat muat fleet (lewat service fleet). Kedua kali: 409 REPLACE_ALREADY. */
+async function replaceLoader(
   input: ReplaceInput,
   actor: string,
-): Promise<{ order: OrderLite; breakdownId: number }> {
-  const view = await replacements(input.brokenUnitId)
-  if (view.kind === 'loader' || (view.kind === 'not_needed' && view.reason === 'unsupported'))
-    throw Errors.badRequest(tr('Cari pengganti cuma untuk dump truck.'))
-  if (view.kind === 'not_needed' && view.reason === 'not_in_breakdown')
+  view: ReplacementView,
+): Promise<ReplaceResult> {
+  if (view.kind === 'not_needed' && view.reason === 'not_in_breakdown') throw notBreakdown(input.brokenUnitId)
+  if (view.kind === 'replaced')
     throw new AppError(
       409,
-      'REPLACE_NOT_BREAKDOWN',
-      tr('{0} tidak sedang breakdown. Muat ulang panel.', input.brokenUnitId),
+      'REPLACE_ALREADY',
+      tr('{0} sudah diganti {1}. Muat ulang panel.', input.brokenUnitId, view.replacementUnitId),
     )
+  if (view.kind !== 'loader') throw noFleet(input.brokenUnitId)
+  const candidate = view.plan.candidates.find((c) => c.unitId === input.replacementUnitId)
+  if (!candidate) {
+    const why = view.plan.unavailable.find((u) => u.unitId === input.replacementUnitId)
+    throw new AppError(
+      409,
+      'REPLACE_NOT_ELIGIBLE',
+      why
+        ? tr(
+            '{0} tidak bisa dipakai: {1}. Pilih kandidat lain.',
+            input.replacementUnitId,
+            LOADER_REASON_TEXT[why.reason],
+          )
+        : tr(
+            '{0} bukan kandidat pengganti {1}. Pilih kandidat dari daftar.',
+            input.replacementUnitId,
+            view.fleet.name,
+          ),
+    )
+  }
+  const res = await replaceFleetLoader({
+    fleetId: view.fleet.id,
+    brokenUnitId: input.brokenUnitId,
+    replacementUnitId: candidate.unitId,
+    breakdownId: view.breakdownId,
+    donorFleetId: candidate.source?.fleetId ?? null,
+    actor,
+  })
+  return { kind: 'loader', breakdownId: view.breakdownId, replacementUnitId: candidate.unitId, ...res }
+}
+
+/** Kembalikan excavator asli ke fleetnya setelah breakdown selesai. */
+export async function returnLoader(breakdownId: number, actor: string): Promise<{ id: string }> {
+  const open = await repo.openLoaderReplacement(breakdownId)
+  if (!open) throw Errors.notFound(tr('Penggantian excavator Breakdown #{0}', breakdownId))
+  if (await openBreakdownForUnit(open.brokenUnitId))
+    throw new AppError(
+      409,
+      'REPLACE_RETURN_NOT_READY',
+      tr('{0} masih breakdown. Selesaikan perbaikan dulu, baru kembalikan.', open.brokenUnitId),
+    )
+  return returnFleetLoader({
+    replacementId: open.id,
+    fleetId: open.fleetId,
+    brokenUnitId: open.brokenUnitId,
+    replacementUnitId: open.replacementUnitId,
+    freedAreaIds: open.freedAreaIds,
+    prevCalibration: open.prevCalibration,
+    actor,
+  })
+}
+
+export async function replace(input: ReplaceInput, actor: string): Promise<ReplaceResult> {
+  const view = await replacements(input.brokenUnitId)
+  if ((await repo.unitInfo(input.brokenUnitId))?.cls === 'excavator') return replaceLoader(input, actor, view)
+  if (view.kind === 'not_needed' && view.reason === 'unsupported')
+    throw Errors.badRequest(tr('Cari pengganti cuma untuk dump truck dan excavator.'))
+  if (view.kind === 'not_needed' && view.reason === 'not_in_breakdown') throw notBreakdown(input.brokenUnitId)
   if (view.kind !== 'truck') throw noFleet(input.brokenUnitId)
 
   const candidate = view.plan.candidates.find((c) => c.unitId === input.replacementUnitId)
@@ -208,5 +349,5 @@ export async function replace(
   await sendSim({ cmd: 'assign_fleet', unitId: input.brokenUnitId, fleetId: null })
   await announceOrder(order, p)
   await publishUi({ type: 'site_changed', data: { kind: 'fleets', id: view.fleet.id } })
-  return { order, breakdownId: view.breakdownId }
+  return { kind: 'truck', order, breakdownId: view.breakdownId }
 }

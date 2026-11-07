@@ -46,6 +46,7 @@ import { listMessages } from '../chat/chat.repository'
 import * as chat from '../chat/chat.service'
 import { list as listMaterials } from '../materials/materials.repository'
 import { siteNow } from '../units/units.controller'
+import { recordPinFail } from './pin-lock'
 import {
   activeOrderRoute,
   crewOperatorsElsewhere,
@@ -64,7 +65,6 @@ import {
   unitHasTablet,
 } from './tablet.repository'
 import { notifyAssignmentChanged, recordAssignmentAck } from './tablet-assignment'
-import { recordPinFail } from './pin-lock'
 import { holdUnit, notifyOperatorChanged, publishTabletStatus } from './tablet-hold'
 
 async function live(unitId: string): Promise<UnitLive | null> {
