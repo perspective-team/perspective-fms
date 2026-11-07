@@ -586,8 +586,8 @@ export const EN: Record<string, string> = {
   Cadangan: 'Spare',
   Pengawas: 'Supervisor',
   'Geofence diperbarui, langsung dipakai worker': 'Geofence updated, in use by the worker right away',
-  'Unit, operator, geofence, jalan, dan kode delay. Data profil simulator operator tidak pernah ditampilkan.':
-    'Units, operators, geofences, roads, and delay codes. Operator simulator profile data is never shown.',
+  'Unit, operator, material, geofence, jalan, dan kode delay. Data profil simulator operator tidak pernah ditampilkan.':
+    'Units, operators, materials, geofences, roads, and delay codes. Operator simulator profile data is never shown.',
   'Jenis master data': 'Master data type',
   'Master data gagal dimuat': 'Master data failed to load',
   Kelas: 'Class',
@@ -1370,6 +1370,61 @@ export const EN: Record<string, string> = {
     'Material {0} does not exist. Reload the Settings page and try again.',
   'Material {0} tidak ada. Muat ulang halaman lalu pilih material dari daftar.':
     'Material {0} does not exist. Reload the page and pick a material from the list.',
+  // tab Material (Master Data)
+  'Material disimpan, langsung dipakai': 'Material saved, in use right away',
+  'Material gagal disimpan. Coba lagi.': 'Material could not be saved. Try again.',
+  'Ubah {0}': 'Edit {0}',
+  'Tambah material': 'Add material',
+  'Perubahan langsung dipakai worker, laporan, dan layar lain.':
+    'Changes are used right away by the worker, reports, and other screens.',
+  'Kode tidak bisa diubah': 'Code cannot be changed',
+  '2 sampai 10 karakter, diawali huruf. Tidak bisa diubah setelah disimpan.':
+    '2 to 10 characters, starting with a letter. Cannot be changed after saving.',
+  'Kode ini sudah dipakai material lain.': 'This code is already used by another material.',
+  'Urutan bilangan bulat 0 sampai 999.': 'Order must be a whole number from 0 to 999.',
+  Satuan: 'Unit',
+  'Densitas t/BCM (opsional)': 'Density t/BCM (optional)',
+  'contoh 2,25': 'e.g. 2.25',
+  'Jenis dan satuan terkunci. {0}.': 'Type and unit are locked. {0}.',
+  'Warna grafik': 'Chart colour',
+  '(dipakai {0})': '(used by {0})',
+  Urutan: 'Order',
+  'Urutan tampil di KPI strip, laporan, dan pilihan.':
+    'Display order in the KPI strip, reports, and pickers.',
+  'Payload per model dump truck': 'Payload per dump truck model',
+  'Belum diisi': 'Not filled in',
+  'Model tanpa payload belum bisa dipakai fleet untuk material ini.':
+    'Models without a payload cannot be used by a fleet for this material yet.',
+  'Tanah penutup, contoh OB. Satuan BCM.': 'Overburden, e.g. OB. Unit BCM.',
+  'Hasil tambang, contoh batubara. Satuan ton atau WMT.': 'Mined product, e.g. coal. Unit ton or WMT.',
+  'Belum dipakai': 'Not used yet',
+  '{0} fleet, {1} geofence, {2} ritase 30 hari': '{0} fleets, {1} geofences, {2} loads in 30 days',
+  'Material {0} dihapus': 'Material {0} deleted',
+  'Material gagal dihapus. Coba lagi.': 'Material could not be deleted. Try again.',
+  'Material yang diangkut. Satuan dan jenis terkunci begitu material punya ritase atau target.':
+    'Materials being hauled. Unit and type lock once a material has loads or targets.',
+  'Daftar material gagal dimuat': 'Material list failed to load',
+  'Belum ada material': 'No materials yet',
+  'Tambahkan material pertama supaya ritase, target, dan laporan punya satuan yang benar.':
+    'Add the first material so loads, targets, and reports have the right unit.',
+  Densitas: 'Density',
+  'Dipakai di': 'Used in',
+  Aksi: 'Actions',
+  Nonaktif: 'Inactive',
+  'Dipakai fleet aktif {0}': 'Used by active fleet {0}',
+  Ubah: 'Edit',
+  'Dipakai di {0}. Nonaktifkan saja.': 'Used in {0}. Deactivate it instead.',
+  'Hapus {0}?': 'Delete {0}?',
+  'Material ini belum pernah dipakai, jadi aman dihapus. Tindakan ini tidak bisa dibatalkan.':
+    'This material has never been used, so it is safe to delete. This cannot be undone.',
+  Menghapus: 'Deleting',
+  'Hapus material': 'Delete material',
+  Biru: 'Blue',
+  Oranye: 'Orange',
+  'Hijau tosca': 'Teal',
+  Kuning: 'Yellow',
+  'Merah muda': 'Pink',
+  Ungu: 'Purple',
 }
 
 /** Teks yang disimpan sebagai data (master, seed, worker). Dipakai `translateData`, cocok penuh saja. */

@@ -25,6 +25,11 @@
   --sev-serious: #ec835a;
   --chart-1: #3987e5;
   --chart-2: #d95926;
+  /* palet kategori material (urutan tetap, lolos validator buta warna di surface gelap) */
+  --chart-3: #199e70;
+  --chart-4: #c98500;
+  --chart-5: #d55181;
+  --chart-6: #9085e9;
   /* segmen shift di garis waktu Jam shift (palet grafik yang lolos tes buta warna) */
   --shift-ds: #d95926;
   --shift-ns: #3987e5;
@@ -55,6 +60,11 @@
   --accent-text: #8a6400;
   --chart-1: #2a78d6;
   --chart-2: #eb6834;
+  /* kontras < 3:1 di terang untuk 3/4/5: grafik wajib legenda + tampilan tabel */
+  --chart-3: #1baf7a;
+  --chart-4: #eda100;
+  --chart-5: #e87ba4;
+  --chart-6: #6250d6;
   --shift-ds: #eb6834;
   --shift-ns: #2a78d6;
   --gf-loading: #2a78d6;
@@ -87,6 +97,10 @@
     --accent-text: #8a6400;
     --chart-1: #2a78d6;
     --chart-2: #eb6834;
+    --chart-3: #1baf7a;
+    --chart-4: #eda100;
+    --chart-5: #e87ba4;
+    --chart-6: #6250d6;
     --shift-ds: #eb6834;
     --shift-ns: #2a78d6;
     --shadow-float: none;

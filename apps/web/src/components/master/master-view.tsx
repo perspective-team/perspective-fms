@@ -12,6 +12,7 @@ import { localized, tr } from '@/lib/i18n'
 import { siteNow } from '@/lib/live/store'
 import { CLASS_LABEL } from '@/lib/status'
 import { cn } from '@/lib/utils'
+import { MaterialTab } from './material-tab'
 
 type Master = {
   units: {
@@ -57,6 +58,7 @@ const TABS = localized(
     localized([
       { key: 'units', label: 'Unit' },
       { key: 'operators', label: 'Operator' },
+      { key: 'materials', label: 'Material' },
       { key: 'geofences', label: 'Geofence' },
       { key: 'roads', label: 'Jaringan jalan' },
       { key: 'codes', label: 'Kode delay' },
@@ -113,7 +115,7 @@ export function MasterView() {
       <PageHeader
         title="Master Data"
         description={tr(
-          'Unit, operator, geofence, jalan, dan kode delay. Data profil simulator operator tidak pernah ditampilkan.',
+          'Unit, operator, material, geofence, jalan, dan kode delay. Data profil simulator operator tidak pernah ditampilkan.',
         )}
       />
       <div role="tablist" aria-label={tr('Jenis master data')} className="flex gap-1">
@@ -135,7 +137,9 @@ export function MasterView() {
           </button>
         ))}
       </div>
-      {q.isPending ? (
+      {tab === 'materials' ? (
+        <MaterialTab />
+      ) : q.isPending ? (
         <LoadingRows rows={10} />
       ) : q.isError || !d ? (
         <ErrorState

@@ -56,7 +56,7 @@ export function LiveConnector() {
             kind: 'cycle',
             unitId: d.unitId,
             title: tr('{0} selesai ritase ke-{1}', d.unitId, d.rit),
-            detail: `${fmtNumber(d.payload, 1)} ${d.material === 'COAL' ? 'ton' : 'BCM'}`,
+            detail: `${fmtNumber(d.payload, 1)} ${s.kpi?.production[d.material]?.unit ?? ''}`.trim(),
           })
           return
         }
