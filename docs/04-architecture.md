@@ -109,7 +109,7 @@ Dikirim web saat ada aksi manusia: `status_set` (dari tablet/dispatcher), `break
 
 | type                      | isi                                                                                                                                                                                                                   | frekuensi              |
 | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
-| `units`                   | array ringkas `{id, lat, lon, spd, hdg, st, act, ld, fl}`                                                                                                                                                             | 1x per detik (dibatch) |
+| `units`                   | array ringkas `{id, lat, lon, spd, hdg, st, rs, act, ld, fl}`                                                                                                                                                         | 1x per detik (dibatch) |
 | `clock`                   | `{simTime, speed, paused}`                                                                                                                                                                                            | 1x per detik           |
 | `kpi`                     | KPI shift berjalan                                                                                                                                                                                                    | tiap 10 detik          |
 | `cycle`                   | ritase baru selesai                                                                                                                                                                                                   | per kejadian           |
@@ -121,7 +121,9 @@ Dikirim web saat ada aksi manusia: `status_set` (dari tablet/dispatcher), `break
 | `breakdown_updated`       | perubahan status breakdown                                                                                                                                                                                            | per kejadian           |
 | `site_changed`            | `{kind: geofence\|route\|rules\|access\|shifts, id?}`, klien ambil ulang (`access`: query hak akses + `router.refresh()` supaya rail dan `AccessWatcher` ikut berubah; `shifts`: query `shift-schedule` dan `shifts`) | per kejadian           |
 
-Kunci singkat di `units` (st = status, act = aktivitas, ld = bermuatan, fl = fleet) supaya payload kecil (target < 8 KB per detik).
+Kunci singkat di `units` (st = status, rs = kode alasan status, act = aktivitas, ld = bermuatan, fl = fleet) supaya payload kecil (target < 8 KB per detik). `rs` (`UnitLite.rs`) selalu dikirim, `null` kalau tidak ada alasan: klien menggabung `{...prev, ...u}`, jadi kunci yang dihilangkan akan menyimpan alasan lama. Klien memetakan kode ke nama (`useReasonName`/`reasonText` di `lib/queries.ts`) untuk detail unit, hover, baris Armada, blok Status tablet, dan lencana Siap papan Dispatch. Diukur 60 detik di web 3400 (7 Nov 2026): `units` 6,58 KB/detik sebelum, 6,99 KB/detik sesudah (+0,41).
+
+Perilaku worker terkait penugasan tablet: saat `order_acked`, `assign_fleet` membuat baris `fleet_assignment` baru dengan `acknowledged_at`/`acknowledged_by` langsung terisi; perintah `standby` dan `resume` selesai saat diterima, `go_to` dan `follow_route` `in_progress` sampai unit **tiba** (dalam 30 m dari titik tujuan perintah dan <= 5 km/jam, `arrivedAt`), lalu perintah `completed` dan unit Standby S06 (sumber `auto`). Pantauan tiba cuma untuk perintah terakhir yang diterima unit (perintah yang sudah digantikan tidak dipantau) dan dimuat ulang dari DB saat worker restart. Breakdown selesai: unit dengan sesi tablet jadi Standby S06, unit ditahan tanpa operator Standby S07, lainnya Operasi (`statusAfterRepair`).
 
 ## 5. Redis
 
@@ -199,14 +201,28 @@ Tablet    GET  /api/tablet/units | GET /api/tablet/roster | POST /api/tablet/log
           (POST /api/tablet/login body `{ unitId, operatorId, pin }`: shift sesi = shift sekarang atau shift berikutnya
            (login <= 60 mnt sebelum) yang crew-nya cocok dengan operator; sesi terbuka milik operator itu dan unit itu
            ditutup `end_reason replaced` dengan ringkasan; kalau operator pindah dari unit lain, unit lama ditahan
-           (Standby S07, tanpa operator); `hm_login` kosong sampai P2H; roster menampilkan dua crew di jendela 60 mnt itu)
-          POST /api/tablet/(status|breakdown|p2h|messages) | POST /api/tablet/messages/read | POST /api/tablet/orders/:id/ack
+           (Standby S07, tanpa operator); `hm_login` kosong sampai P2H; roster menampilkan dua crew di jendela 60 mnt itu;
+           unit yang dipegang jadi Standby S04 "Ganti shift & P2H" (`status_set` + `cmd:sim set_status`, kecuali breakdown terbuka)
+           supaya truk diam selama P2H)
+          POST /api/tablet/(status|breakdown|p2h|messages|start-work) | POST /api/tablet/messages/read | POST /api/tablet/orders/:id/ack
           (POST /api/tablet/status body `{ status, reasonCode }`, reasonCode `/^[SDMFRP]\d{2}$/`, Idle = status delay kode F/R/P;
+           Operasi dari Standby S04/S06 = Mulai kerja (syarat sama), Operasi dari status lain juga mencatat penugasan diterima;
            POST /api/tablet/breakdown body `{ categoryCode, note? }`, B09 Lainnya wajib note minimal 3 karakter)
-          (pairing unit disimpan di localStorage tablet; state memuat `orderRoute`: rute follow_route yang berlaku, atau null)
+          (POST /api/tablet/start-work tanpa body -> `{ status: 'operating', reasonCode: null, acknowledgedAt }`: Mulai kerja dari
+           kartu Arahan penugasan. 409 berurutan: `P2H_REQUIRED` (P2H sesi ini belum dikirim), `UNIT_BREAKDOWN` (breakdown terbuka),
+           `ALREADY_OPERATING` (status live sudah Operasi), `NO_ASSIGNMENT` (penugasan `kind 'none'`). Sukses: `acknowledgeAssignment`
+           (idempoten per sesi), `order_updated { kind: 'assignment', unitId }`, lalu `status_set operating` + `cmd:sim set_status`)
+          (POST /api/tablet/orders/:id/ack: `order_acked`, `cmd:sim order execute`, lalu status menurut `statusOnAck`
+           (`assign_fleet` ke fleet, `follow_route`, `go_to`, `resume` = Operasi; `standby` = Standby kode perintah, default S06;
+           `assign_fleet` tanpa fleet, `go_to_workshop`, `refuel` tidak mengubah status; dilewati kalau breakdown terbuka);
+           Terima `resume` juga mencatat penugasan diterima)
+          (pairing unit disimpan di localStorage tablet; state memuat `orderRoute`: rute follow_route yang masih berjalan
+           (`acknowledged`/`in_progress`), atau null; dan `assignment` (`TabletAssignment`, `packages/shared/src/assignment.ts`):
+           `{ kind: fleet|loader|support|none, fleetId, fleetName, loader: { unitId, operatorName }, load, dump, material, target:
+           { ritase } | { production, unit }, trucks?, task?, assignedBy, assignedAt, acknowledgedAt }` dari `assignmentFor`)
           (POST /api/tablet/p2h body `{ items, reasons, hm }`: items = 39 kunci a01..a24 + b01..b15 dari `apps/web/src/lib/p2h.ts`,
            true aman / false X; reasons = alasan per kunci X, wajib untuk tiap X; ada X = breakdowns.create B09
-           (breakdown terbuka dipakai ulang: keterangan ditambah + status_set breakdown + cmd:sim breakdown; respon `{ ok, failed, breakdownId }`), tanpa X = status operating;
+           (breakdown terbuka dipakai ulang: keterangan ditambah + status_set breakdown + cmd:sim breakdown; respon `{ ok, failed, breakdownId }`), tanpa X = Standby S06 "Menunggu perintah" (siap; kerja dimulai dari start-work);
            hm = HM awal ketikan operator, ditolak kalau di bawah HM terakhir unit (terbesar dari hm_login/hm_logout sesi
            sebelumnya), disimpan ke `operator_session.hm_login` + `p2h.hm`; state memuat `p2h: { done, lastHm }`;
            P2H juga mengisi `hm_logout` sesi sebelumnya di unit itu yang `replaced`/`timeout` dan HM akhirnya kosong
@@ -295,6 +311,6 @@ Jaringan site tambang sering putus (blank spot di pit): device wajib buffer data
 
 - `packages/domain`: unit test wajib untuk semua rumus (PA/MA/UA/EU, MF, saran dispatch, fuel ratio, deviasi BBM, tingkat overspeed, label lokasi, kalkulasi shift WITA) dan detektor (ritase, overspeed, idle) pakai urutan telemetri sintetis.
 - Worker: test integrasi kecil (urutan pesan mentah masuk, cek ritase/overspeed tercatat benar).
-- E2E (Playwright): login, Peta Live tampil dengan unit bergerak, jalankan SCN-01 lalu pop-up breakdown muncul, setujui saran dispatch SCN-05, ganti bahasa ID/EN, Shift selesai + toast tablet, beri dan cabut akses menu di Hak akses (developer).
-- E2E: `pnpm e2e` (`e2e/smoke.spec.ts` 6 test + `e2e/i18n.spec.ts` 5 test + `e2e/shift-end.spec.ts` 2 test x 2 ukuran layar = 4 + `e2e/access.spec.ts` 9 test, total 24; helper login dan pemuat `.env` di `e2e/helpers.ts`, variabel `BASE_URL`, `DEVELOPER_PASSWORD`; tanpa `DEVELOPER_PASSWORD` tes developer dilewati). App harus sudah jalan (`make dev` atau `make up`).
+- E2E (Playwright): login, Peta Live tampil dengan unit bergerak, jalankan SCN-01 lalu pop-up breakdown muncul, setujui saran dispatch SCN-05, ganti bahasa ID/EN, Shift selesai + toast tablet, beri dan cabut akses menu di Hak akses (developer), ubah jam shift di Jam shift, arahan penugasan tablet (kartu Arahan penugasan, Mulai kerja, lencana Siap dan Belum diterima di papan Dispatch).
+- E2E: `pnpm e2e` (`e2e/smoke.spec.ts` 6 test + `e2e/i18n.spec.ts` 5 test + `e2e/shift-end.spec.ts` 2 test x 2 ukuran layar = 4 + `e2e/access.spec.ts` 9 test + `e2e/shifts.spec.ts` 2 test + `e2e/assignment.spec.ts` 3 test x 2 ukuran layar = 6, total 32; helper login dan pemuat `.env` di `e2e/helpers.ts`, helper tablet (`pairAndLogin`, `submitP2h`, `tabletState`, `waitLive`) di `e2e/tablet-helpers.ts`, variabel `BASE_URL`, `DEVELOPER_PASSWORD`; tanpa `DEVELOPER_PASSWORD` tes developer dilewati). App harus sudah jalan (`make dev` atau `make up`).
 - Capture: `pnpm capture` (lihat 08-demo-script). Dokumen PDF internal: `pnpm docs:pdf`.

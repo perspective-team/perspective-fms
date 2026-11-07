@@ -91,6 +91,26 @@ Rumus (W = operating + delay, S = standby, R = breakdown + maintenance, T = W + 
 
 Target demo: PA 90%, MA 88%, UA 80%, EU 72%. Tampilkan juga "Delay" terpisah karena antrian adalah hal yang paling bisa diperbaiki lewat dispatch.
 
+### Urutan status operator tablet
+
+Unit yang dipegang operator tablet tidak pernah jalan atau ganti status sendiri; statusnya mengikuti langkah operator dan perintah yang diterima (aturan murni di `packages/domain/src/assignment.ts`):
+
+| Langkah                                                            | Status                                              |
+| ------------------------------------------------------------------ | --------------------------------------------------- |
+| Login tablet                                                       | Standby S04 "Ganti shift & P2H", truk berhenti      |
+| P2H lolos                                                          | Standby S06 "Menunggu perintah" (siap)              |
+| P2H ada X                                                          | Breakdown (B09 Lainnya)                             |
+| Mulai kerja di kartu Arahan penugasan                              | Operasi                                             |
+| Terima pindah fleet (ke fleet), ikuti rute, ke titik, lanjut kerja | Operasi                                             |
+| Terima standby                                                     | Standby kode perintah (default S06)                 |
+| Terima pindah ke tanpa fleet, ke workshop, isi BBM                 | tidak berubah                                       |
+| Tiba di tujuan ke titik / ikuti rute (<= 30 m dan <= 5 km/jam)     | Standby S06, perintah selesai (sumber `auto`)       |
+| Breakdown selesai, ada sesi tablet                                 | Standby S06, tekan Mulai kerja lagi tanpa P2H ulang |
+| Breakdown selesai, unit ditahan tanpa operator                     | Standby S07 "Tidak ada operator"                    |
+| Breakdown selesai, unit tanpa tablet                               | Operasi                                             |
+
+Waktu S04 dan S06 tetap dihitung standby (memang waktu menunggu). Penugasan dihitung "diterima" per sesi operator: jam terima tidak lebih awal dari login sesi itu.
+
 ## 4. Ritase dan cycle time (tanpa checker)
 
 Ritase dihitung otomatis dari geofence + kecepatan. Ini jawaban buat "gimana ngitung ritase tanpa checker".

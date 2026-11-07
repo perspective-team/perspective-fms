@@ -46,26 +46,21 @@ Sesuai flow? Sebagian. Master fleet (seed), dispatcher config (drag truk), dan p
 
 - "Setting fleet" di layar: pilih excavator, DT, titik muat, titik buang, material.
 - Penugasan dengan beberapa titik muat/buang.
-- Penugasan untuk excavator dan unit support.
+- Penugasan untuk excavator dan unit support: sudah tampil di tablet (bagian 4), tapi belum bisa diubah dari layar.
 - Cek ritase benar terjadi di titik yang ditugaskan (sekarang alat muat dan material diambil dari geofence yang dilewati truk).
 
 Catatan: simulator membaca fleet dari `fleets.json`, bukan dari DB (`world.ts`, `engine.ts`). Jenis order atau kolom baru = migration (CHECK `dispatch_order.kind`) + `ORDER_KINDS` + skema `cmd:sim`. Skenario SCN-05/06 dan langkah demo 7 bergantung pada `assign_fleet`.
 
-## 4. Arahan penugasan di tablet
+## 4. Arahan penugasan di tablet (selesai 7 Nov 2026)
 
-Ada:
+Selesai di branch `feat/flow-v2-next`. Rancangan: `docs/superpowers/specs/2026-11-07-arahan-penugasan-design.md`. Ringkas:
 
-- Panel kanan "Menuju" (titik muat atau buang tergantung muatan, atau tujuan `follow_route`), jarak + ETA, Ritase x / target kalibrasi.
-- Kartu perintah hilang setelah Terima.
-- State tablet sudah membawa `loaderUnitId`, `materialCode`, `loadName`, `dumpName`, tapi alat muat dan material tidak ditampilkan.
+- Ready = Standby S06 tanpa status baru: login = Standby S04 (truk diam selama P2H), P2H lolos = Standby S06, tombol P2H jadi "Kirim P2H", kerja dimulai dari tombol Mulai kerja (`POST /api/tablet/start-work`).
+- Kartu Arahan penugasan (besar di atas peta, HP lebar penuh di bawah peta) lalu panel ringkas "Penugasan aktif": truk (fleet, alat muat + operatornya, titik muat ke buang, material, target rit, dari siapa + jam), excavator (truk yang ditugaskan, target produksi), unit support (tugas tetap dari `unit.role`), tanpa penugasan ("Menunggu arahan dispatcher"). Toast "Penugasan baru" saat fleet berubah.
+- Penugasan diterima per sesi operator (`fleet_assignment.acknowledged_at/by`, migration `20261108030000_assignment_ack.sql`); papan Dispatch berlencana Siap + Belum diterima.
+- Status saat Terima diperbaiki (pindah fleet, ikuti rute, ke titik, lanjut kerja = Operasi); ke titik/ikuti rute selesai saat unit tiba (deteksi worker). Simulator tidak menggerakkan atau mengganti status unit bertablet sendiri. Alasan status ikut event `units` (`rs`), jadi detail unit dan Armada di control room live.
 
-Belum ada:
-
-- Langkah atau status ready (sekarang "Mulai kerja" di P2H langsung membuat unit Operasi).
-- Panel "Arahan penugasan" yang tetap tampil: alat muat, muat ke buang, material, target, dari siapa dan jam berapa.
-- Excavator bertablet selalu "Menunggu perintah" karena tidak punya `fleet_assignment`.
-
-Catatan: status `ready` baru = migration (CHECK `unit_state_log.status`) + mengubah model waktu. Alternatif murah: Standby S06 "Menunggu perintah" sampai perintah pertama diterima. `e2e/i18n.spec.ts` dan `scripts/capture.mjs` melewati login dan P2H, jadi ikut diubah.
+Sisa dari bagian ini: tidak ada. Beberapa titik muat/buang per penugasan dan Setting fleet ada di bagian 3.
 
 ## 5. Shift selesai + HM akhir (selesai 7 Nov 2026)
 
@@ -82,7 +77,7 @@ Sisa dari bagian ini: tidak ada. HM sensor sengaja tidak dipakai (hm_login hanya
 ## Usulan urutan (satu per satu)
 
 1. Selesai 7 Nov: Shift selesai + konfirmasi + HM akhir + tutup sesi otomatis (lihat bagian 5).
-2. Arahan penugasan di tablet + ready, pakai data yang sudah ada.
+2. Selesai 7 Nov: Arahan penugasan di tablet + ready, pakai data yang sudah ada (lihat bagian 4).
 3. Material: tampil di penugasan + tab Master material, buang OB/COAL yang ditulis mati.
 4. Absen: layar hadir / belum hadir di control room + sesi dari simulator.
 5. Setting fleet oleh dispatcher. Paling besar karena simulator harus membaca fleet dari DB.

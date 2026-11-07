@@ -198,6 +198,8 @@ Label peta MapLibre (nama area, jalan) pakai glyph lokal **Noto Sans** Regular/M
 
 Kartu truk mirip tag magnet di papan dispatch fisik: kode unit besar, strip warna status di kiri, operator, ritase shift.
 
+Lencana kartu truk (cuma truk dengan sesi tablet terbuka, `components/dispatch/truck-badges.ts`): baris `flex-wrap gap-1` di bawah status, tiap lencana `rounded-sign px-1.5 text-label` dengan ikon + teks, tidak pernah warna saja. **Siap** = `CircleCheck` `text-st-operating`, `border-line text-ink`. **Belum diterima** = `Clock`, `border-accent/60 text-accent-text`. Dua lencana boleh turun baris di kartu 236 px.
+
 ### 5.3 Tablet operator (1280 x 800 landscape, susunan HP di akhir bagian ini)
 
 ```
@@ -220,8 +222,10 @@ Kartu truk mirip tag magnet di papan dispatch fisik: kode unit besar, strip warn
 - Tombol Shift selesai (ikon `LogOut` + teks, `components/tablet/shift-end.tsx`) ada di bar atas dekat nama operator, gaya secondary. Lewat jam selesai shift milik sesi: merah (`--st-breakdown`) dengan baris kedua "Lewat n mnt" dan pita merah tipis di bar atas. Menu tidak punya tombol Keluar.
 - Tombol Problem productivity punya baris kedua `Sekarang: <status>` dengan titik + garis kiri warna status (`STATUS_DOT` di `lib/status.ts`, token `--st-*` yang sama dengan peta). Tombol tidak diisi penuh supaya tidak tertukar dengan tombol merah Lapor breakdown.
 - Tema siang (terang kontras tinggi) dan malam (gelap redup, teks `#D8D1C3` biar tidak silau).
+- **Kartu Arahan penugasan** (`components/tablet/assignment-card.tsx`, tampil saat Standby S04/S06 tanpa perintah tertunda): di area peta `absolute inset-x-6 bottom-6` (posisi kartu perintah; keduanya tidak pernah tampil bersamaan), `rounded-float border-2 border-accent bg-surface-1 p-5 shadow-float`, lapisan `LAYER.assignmentCard` (`z-30`, di bawah lembar). Atas: label `text-dense text-accent-text` dengan ikon `ClipboardList`, judul fleet/tugas `text-title`, satu baris penjelasan `text-section text-ink-2`; kanan: Lapor kendala (secondary) dan Mulai kerja (utama), keduanya `h-20`. Bawah: `dl` 3 kolom dipisah garis `border-line` (label `text-dense text-ink-2`, nilai `text-section font-semibold`); kode truk alat muat tidak dipotong di tanda hubung.
+- **Panel ringkas "Penugasan aktif"** di kolom kanan di atas Menuju saat kartu besar tidak tampil: label `text-dense`, fleet/tugas `text-section font-semibold`, dua baris `text-dense text-ink-2`. Blok Menuju cuma dirender kalau ada tujuan. Blok Status menampilkan alasan: "Standby: Menunggu perintah".
 
-Susunan HP (lebar < 768 px, varian `max-md:` Tailwind, layout tablet tidak berubah): peta di atas, panel speed + tujuan + ritase/status di bawahnya, bar bawah 3 tombol tetap. Layar pilih unit 2 kolom, login dan keypad PIN bertumpuk atas-bawah, P2H 1 kolom, sheet (Problem productivity, breakdown, chat, menu) 1 sampai 2 kolom, layar catatan breakdown Lainnya penuh lebar dan latarnya padat (tanpa transparan). Dicek di 390 x 844, 393 x 852, 430 x 932.
+Susunan HP (lebar < 768 px, varian `max-md:` Tailwind, layout tablet tidak berubah): peta di atas, panel speed + tujuan + ritase/status di bawahnya, bar bawah 3 tombol tetap. Kartu Arahan penugasan di HP jadi elemen pertama panel bawah, lebar penuh di bawah peta (tanpa sudut membulat, garis accent bawah), `dl` 2 kolom, Lapor kendala dan Mulai kerja berdampingan `h-16`; selama kartu tampil blok speed dan Menuju disembunyikan supaya peta tetap kelihatan. Layar pilih unit 2 kolom, login dan keypad PIN bertumpuk atas-bawah, P2H 1 kolom, sheet (Problem productivity, breakdown, chat, menu) 1 sampai 2 kolom, layar catatan breakdown Lainnya penuh lebar dan latarnya padat (tanpa transparan). Dicek di 390 x 844, 393 x 852, 430 x 932.
 
 #### Toast tablet
 
@@ -242,10 +246,11 @@ Semua notifikasi yang masuk ke tablet tampil sebagai toast besar (`components/ta
 | Zona (area muat, buang, speed zone)  | `MapPin`         | `--st-delay`     | tidak ada                                             |
 | Zona terlarang                       | `TriangleAlert`  | `--st-breakdown` | tidak ada                                             |
 | Pengingat shift selesai              | `AlarmClock`     | `--sev-serious`  | Shift selesai                                         |
+| Penugasan baru / selesai             | `ClipboardList`  | `--accent`       | tidak ada (modal: fleet, alat muat, titik, material)  |
 
 - Bukan toast: kartu perintah baru (tetap kartu sampai Terima), broadcast (tetap banner sampai Mengerti), overspeed (bingkai merah + bunyi). Pesan chat saat lembar Chat terbuka juga tidak dibuat toast. Laporan breakdown yang baru dikirim operator sendiri tidak dibuat toast (sudah ada konfirmasi kirim).
 - Banner zona lama sudah dihapus, diganti toast Zona supaya tidak dobel.
-- Yang harus diakui selalu menang atas toast. Urutan lapisan ada di `components/tablet/layers.ts` (satu tempat): lembar `z-40`, modal toast `z-50`, kolom atas `z-60`, kartu perintah `z-70`, bingkai overspeed `z-80` (di atas modal toast juga).
+- Yang harus diakui selalu menang atas toast. Urutan lapisan ada di `components/tablet/layers.ts` (satu tempat): kartu Arahan penugasan `z-30`, lembar `z-40`, modal toast `z-50`, kolom atas `z-60`, kartu perintah `z-70`, bingkai overspeed `z-80` (di atas modal toast juga).
 - Banner broadcast dirender di baris pertama kolom toast (kolom atas yang sama), jadi toast otomatis mulai di bawahnya dan tidak pernah menutup tombol Mengerti. Kartu perintah ada di atas toast. Di HP, saat ada banner dan/atau kartu perintah, toast tertua disembunyikan (1 per penghalang, sisa minimal 1) supaya tidak ada toast yang tertutup; toast itu tetap hilang sendiri setelah 6 detik.
 
 ## 6. Peta: spesifikasi layer (urutan bawah ke atas)
