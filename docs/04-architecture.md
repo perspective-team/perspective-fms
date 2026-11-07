@@ -276,6 +276,7 @@ Tablet    GET  /api/tablet/units | GET /api/tablet/roster | POST /api/tablet/log
            sesi sudah tertutup = 401 `TABLET_LOGIN_REQUIRED`)
           (POST /api/tablet/logout = logout teknis: sesi ditutup `end_reason logout` tanpa HM akhir, unit ditahan seperti Shift selesai)
 Demo      GET  /api/demo/scenarios | POST /api/demo/scenarios/:id/run | POST /api/demo/(speed|weather|reset)
+          (cuma ada kalau `DEMO_PANEL_ENABLED=true`, selain itu 404; GET login apa pun, POST akses `dispatch`, 403 untuk role lain)
 ```
 
 Endpoint demo cuma aktif kalau `DEMO_PANEL_ENABLED=true`.
