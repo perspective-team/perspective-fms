@@ -10,6 +10,7 @@ import type { Db } from '../client'
 import { insertInitialShiftSchedule } from '../repo/shift-schedule'
 import { geomFromGeoJson } from '../sql-helpers'
 import { seedRoles } from './access'
+import { materialRowsFromProfile, payloadRowsFromModels } from './material-rows'
 import { selectSeedUsers } from './user'
 
 type GeoFeature = {
@@ -66,6 +67,7 @@ export const ALL_TABLES = [
   'unit_roster',
   'operator',
   'unit',
+  'model_payload',
   'equipment_model',
   'material',
   'shift_schedule',
@@ -116,12 +118,7 @@ export async function seedMaster(sql: Db, opts: { historyDays: number }): Promis
   const profile = masterFiles.commodityProfiles()[cfg.commodity_profile]
   if (!profile)
     throw new Error(`Profil komoditas "${cfg.commodity_profile}" tidak ada di commodity-profiles.json`)
-  const materials = profile.materials.map((m) => ({
-    code: m.code,
-    name: m.name,
-    unit: m.unit,
-    densityTPerBcm: m.density_t_per_bcm ?? null,
-  }))
+  const materials = materialRowsFromProfile(profile)
   await sql`INSERT INTO material ${sql(materials)}`
   counts.material = materials.length
 
@@ -138,6 +135,14 @@ export async function seedMaster(sql: Db, opts: { historyDays: number }): Promis
     })),
   )}`
   counts.equipment_model = models.length
+
+  // --- model_payload (payload nominal truk per material)
+  const payloads = payloadRowsFromModels(
+    models,
+    materials.map((m) => m.code),
+  )
+  if (payloads.length > 0) await sql`INSERT INTO model_payload ${sql(payloads)}`
+  counts.model_payload = payloads.length
 
   // --- unit
   const units = masterFiles.units()
