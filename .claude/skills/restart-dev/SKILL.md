@@ -15,6 +15,7 @@ Gejala dev server Next basi: halaman reload terus, export baru "is not a functio
    ```
 
    Kalau mode pitching (`make up`) sedang jalan, matikan dulu: `make down` (port 3200 bentrok).
+   Proses `next-server` bisa lolos dari `pkill` dan tetap memegang port dengan kode basi (dev baru gagal start, tapi port tetap menjawab). Cek `lsof -nP -iTCP:<port web> -sTCP:LISTEN`, pastikan cwd-nya proyek ini (`lsof -a -p <pid> -d cwd -Fn`), baru `kill <pid>`.
 2. Buang cache Next: `rm -rf apps/web/.next`
 3. Pastikan DB & Redis hidup: `make infra`
 4. Jalankan lagi di background, log ke scratchpad:
