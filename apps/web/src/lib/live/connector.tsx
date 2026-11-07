@@ -129,8 +129,9 @@ export function LiveConnector() {
             return
           }
           const keys = {
-            geofence: [['geofences']],
+            geofence: [['geofences'], ['fleet-setting']],
             route: [['routes']],
+            fleets: [['fleets'], ['fleet-setting'], ['dispatch'], ['breakdowns'], ['replacements']],
             rules: [['settings']],
             shifts: [['shift-schedule'], ['shifts']],
             // tanpa ['settings']: isian Pengaturan yang belum disimpan tidak hilang
@@ -142,6 +143,7 @@ export function LiveConnector() {
               ['fuel'],
               ['dispatch'],
               ['master'],
+              ['fleet-setting'],
             ],
           }
           for (const queryKey of keys[ev.data.kind]) void qc.invalidateQueries({ queryKey })

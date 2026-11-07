@@ -24,3 +24,38 @@ export type FleetCalibration = {
   fuel_ratio_est: number | null
   note: string
 }
+
+/** Rute fleet (haul/return) seperti tersimpan di tabel `route`. */
+export type FleetRouteDef = {
+  id: string
+  fromNode: string
+  toNode: string
+  edges: { edge: string; dir: 'forward' | 'reverse' }[]
+  lengthM: number
+}
+
+/** Definisi fleet untuk simulator. */
+export type SimFleetDef = {
+  id: string
+  name: string
+  loaderId: string
+  material: string
+  active: boolean
+  loadGeofenceId: string | null
+  dumpGeofenceId: string | null
+  loadNode: string
+  dumpNode: string
+  haul: FleetRouteDef
+  ret: FleetRouteDef
+  calibration: FleetCalibration
+}
+
+/**
+ * Data fleet yang dibaca simulator (database di produksi, file di tes dan `sim-check`).
+ * `assignments`: dump truck -> fleet assignment terbuka. `payloads`: model -> material -> payload.
+ */
+export type FleetWorldData = {
+  fleets: SimFleetDef[]
+  assignments: Record<string, string | null>
+  payloads: Record<string, Record<string, number>>
+}

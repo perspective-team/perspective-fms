@@ -164,6 +164,8 @@ export const simCommandSchema = z.discriminatedUnion('cmd', [
   z.object({ cmd: z.literal('offline'), unitId: z.string(), seconds: z.number().int().min(5).max(3600) }),
   /** jadwal shift berubah: sinyal saja, isinya dibaca dari `KEYS.shiftSchedule` */
   z.object({ cmd: z.literal('shift_schedule') }),
+  /** fleet berubah (Setting fleet / pengganti): simulator memuat ulang fleet dari database */
+  z.object({ cmd: z.literal('fleets_changed') }),
 ])
 
 export type SimCommand = z.infer<typeof simCommandSchema>

@@ -2,7 +2,7 @@ import { z } from 'zod'
 
 export const conversationIdSchema = z
   .string()
-  .regex(/^(unit:[A-Z]{2}-\d{2,3}|broadcast:(all|F\d))$/, 'Percakapan tidak dikenal')
+  .regex(/^(unit:[A-Z]{2}-\d{2,3}|broadcast:(all|F\d{1,3}))$/, 'Percakapan tidak dikenal')
 
 const body = z
   .string()
@@ -22,6 +22,6 @@ export const sendMessageSchema = z.object({
 export type SendMessageInput = z.infer<typeof sendMessageSchema>
 
 export const broadcastSchema = sendMessageSchema.extend({
-  target: z.union([z.literal('all'), z.string().regex(/^F\d$/)]),
+  target: z.union([z.literal('all'), z.string().regex(/^F\d{1,3}$/)]),
 })
 export type BroadcastInput = z.infer<typeof broadcastSchema>
