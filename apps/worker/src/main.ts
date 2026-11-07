@@ -102,7 +102,13 @@ async function main() {
     log.warn({}, 'state worker tersimpan rusak, mulai dari DB')
   }
   await proc.init(saved)
-  const dispatch = new Dispatch(ctx, sql, writer, (ev, unitId) => proc.publish(ev, unitId))
+  const dispatch = new Dispatch(
+    ctx,
+    sql,
+    writer,
+    (ev, unitId) => proc.publish(ev, unitId),
+    (id) => proc.units.get(id)?.status,
+  )
   await dispatch.init()
   proc.dispatch = dispatch
   const s0 = shiftAt(new Date(proc.now || Date.now()))

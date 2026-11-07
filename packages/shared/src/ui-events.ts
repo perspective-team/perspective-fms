@@ -66,6 +66,8 @@ export type FleetLive = {
   material: string
   active: boolean
   trucks: string[]
+  /** truk fleet ini yang sedang breakdown/maintenance: tetap di `trucks`, tidak dihitung di MF/antri */
+  outTrucks: string[]
   /** waktu muat & CT tanpa antri yang dipakai (menit), dari ritase shift ini atau kalibrasi */
   loadMin: number
   cycleMinNoQueue: number

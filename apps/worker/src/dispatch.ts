@@ -4,8 +4,17 @@
  */
 import type { Db } from '@fms/db'
 import { insertAlert } from '@fms/db'
-import { arrivedAt, type FleetSnapshot, fmtNumber, suggestRebalance, unitLabel, type XY } from '@fms/domain'
-import type { UiEvent } from '@fms/shared'
+import {
+  arrivedAt,
+  type FleetSnapshot,
+  fmtNumber,
+  isOutOfService,
+  splitWorkingTrucks,
+  suggestRebalance,
+  unitLabel,
+  type XY,
+} from '@fms/domain'
+import type { UiEvent, UnitStatus } from '@fms/shared'
 import { type Ctx, type FleetInfo, payloadFor } from './context'
 import type { DbWriter } from './writer'
 
@@ -61,6 +70,8 @@ export class Dispatch {
     private readonly sql: Db,
     private readonly writer: DbWriter,
     private readonly publish: Publish,
+    /** status live unit (processor); breakdown/maintenance tidak dihitung di saran */
+    private readonly statusOf: (unitId: string) => UnitStatus | undefined = () => undefined,
   ) {}
 
   async init() {
@@ -180,9 +191,11 @@ export class Dispatch {
    * Evaluasi saran dispatch (tiap 60 detik waktu site). Angka perencanaan memakai kalibrasi fleet
    * (waktu muat & CT tanpa antri) dengan jumlah truk aktual. Saran sama tidak dibuat berulang.
    */
-  evaluate(now: number) {
-    if (now - this.lastEval < 60_000) return
-    this.lastEval = now
+  /**
+   * Fleet untuk saran: jumlah truk aktual tanpa truk yang menunggu pindah dan tanpa truk breakdown/maintenance
+   * (tidak dihitung dan tidak disarankan pindah). Fleet yang excavatornya breakdown/maintenance tidak ikut.
+   */
+  snapshots(): FleetSnapshot[] {
     const trucksBy = new Map<string, string[]>()
     for (const u of this.ctx.units.values()) {
       if (u.cls !== 'dump_truck' || !u.fleetId) continue
@@ -192,25 +205,31 @@ export class Dispatch {
     }
     const snapshots: FleetSnapshot[] = []
     for (const f of this.ctx.fleets.values()) {
-      const trucks = (trucksBy.get(f.id) ?? []).sort()
+      const { working } = splitWorkingTrucks((trucksBy.get(f.id) ?? []).sort(), this.statusOf)
       const truckModel = f.calibration.truck_model
       const loader = this.ctx.units.get(f.loaderUnitId)
       const passes = (loader?.specs as { passes?: Record<string, number> } | undefined)?.passes ?? {}
       snapshots.push({
         id: f.id,
-        trucks: trucks.length,
+        trucks: working.length,
         loadMin: f.calibration.load_min,
         cycleMinNoQueue: f.calibration.cycle_time_min_no_queue,
         payload: payloadFor(this.ctx, truckModel, f.materialCode),
         truckModel,
         acceptsTruckModels: Object.keys(passes),
         material: f.materialCode,
-        active: f.isActive,
+        active: f.isActive && !isOutOfService(this.statusOf(f.loaderUnitId)),
         // truk terakhir dalam urutan kode dipindah duluan (konvensi papan dispatch)
-        movableTruckIds: [...trucks].sort().reverse(),
+        movableTruckIds: [...working].reverse(),
       })
     }
-    const s = suggestRebalance(snapshots)
+    return snapshots
+  }
+
+  evaluate(now: number) {
+    if (now - this.lastEval < 60_000) return
+    this.lastEval = now
+    const s = suggestRebalance(this.snapshots())
     this.writer.enqueue('suggestion', async (sql) => {
       const open = await sql<{ id: number; fromFleetId: string; toFleetId: string; unitIds: string[] }[]>`
         SELECT id, from_fleet_id, to_fleet_id, unit_ids FROM dispatch_suggestion WHERE status = 'open'`

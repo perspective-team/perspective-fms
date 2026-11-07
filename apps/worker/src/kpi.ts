@@ -7,6 +7,7 @@ import {
   type StatusSeconds,
   shiftAt,
   shiftTargetsToEnsure,
+  splitWorkingTrucks,
   startOfSiteDay,
   unitLabel,
 } from '@fms/domain'
@@ -127,13 +128,15 @@ export async function computeKpi(sql: Db, ctx: Ctx, proc: Processor, now: number
   for (const f of ctx.fleets.values()) {
     const c = fleetCycles.find((x) => x.fleetId === f.id)
     const trucks = (trucksByFleet.get(f.id) ?? []).sort()
+    // truk breakdown/maintenance tetap tercantum di fleet, tapi tidak dihitung di MF/antri
+    const { working, out } = splitWorkingTrucks(trucks, (id) => proc.units.get(id)?.status)
     const cal = f.calibration
     const enough = (c?.closed ?? 0) >= 3
     const loadMin = enough && c?.loadS ? c.loadS / 60 : cal.load_min
     const cycleMinNoQueue = enough && c?.ctS ? c.ctS / 60 : cal.cycle_time_min_no_queue
     const info = trucks[0] ? ctx.units.get(trucks[0]) : undefined
     const payload = payloadFor(ctx, info?.modelId ?? f.calibration.truck_model, f.materialCode)
-    const fig = fleetFigures({ trucks: f.isActive ? trucks.length : 0, loadMin, cycleMinNoQueue, payload })
+    const fig = fleetFigures({ trucks: f.isActive ? working.length : 0, loadMin, cycleMinNoQueue, payload })
     fleets.push({
       id: f.id,
       name: f.name,
@@ -141,6 +144,7 @@ export async function computeKpi(sql: Db, ctx: Ctx, proc: Processor, now: number
       material: f.materialCode,
       active: f.isActive,
       trucks,
+      outTrucks: out,
       loadMin: Math.round(loadMin * 100) / 100,
       cycleMinNoQueue: Math.round(cycleMinNoQueue * 100) / 100,
       mf: Math.round(fig.mf * 100) / 100,

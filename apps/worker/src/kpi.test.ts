@@ -51,6 +51,32 @@ describe.skipIf(skip)('computeKpi', () => {
     })
   })
 
+  it('truk breakdown tetap tercantum di fleet tapi tidak dihitung di MF (outTrucks)', async () => {
+    await withRollback(async (sql) => {
+      const [r] = await sql<
+        { d: string }[]
+      >`SELECT max(shift_date)::text AS d FROM cycle WHERE source = 'backfill'`
+      const day = new Date(Date.parse(`${r?.d}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10)
+      const at = shiftByDate(day, 'DS').end.getTime() - 60_000
+      const ctx = await loadContext(sql)
+      const proc = (broken: string | null) =>
+        ({
+          units: new Map(
+            [...ctx.units.keys()].map((id) => [id, { id, status: id === broken ? 'breakdown' : 'operating' }]),
+          ),
+        }) as unknown as Processor
+      const fleetOf = ctx.units.get('DT-204')?.fleetId
+      if (!fleetOf) throw new Error('DT-204 tanpa fleet di DB, jalankan demo reset dulu')
+      const all = (await computeKpi(sql, ctx, proc(null), at)).fleets.find((f) => f.id === fleetOf)
+      const bd = (await computeKpi(sql, ctx, proc('DT-204'), at)).fleets.find((f) => f.id === fleetOf)
+      expect(all?.outTrucks).toEqual([])
+      expect(bd?.trucks).toContain('DT-204')
+      expect(bd?.outTrucks).toEqual(['DT-204'])
+      const n = all?.trucks.length ?? 0
+      expect(bd?.mf).toBeCloseTo(((all?.mf ?? 0) * (n - 1)) / n, 1)
+    })
+  })
+
   it('loader yang juga dipakai fleet nonaktif: BBM-nya tidak dihitung dua kali', async () => {
     await withRollback(async (sql) => {
       const [r] = await sql<

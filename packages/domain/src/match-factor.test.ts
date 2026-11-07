@@ -5,6 +5,7 @@ import {
   matchFactor,
   productivityPerHour,
   queueMinPerCycle,
+  splitWorkingTrucks,
   suggestRebalance,
 } from './match-factor'
 
@@ -94,5 +95,32 @@ describe('saran dispatch (SCN-05)', () => {
   it('material beda tidak dipasangkan', () => {
     const onlyCoalUnder = fleets.filter((f) => f.id !== 'F4')
     expect(suggestRebalance(onlyCoalUnder)).toBeNull()
+  })
+
+  it('DT-204 masih breakdown (setelah SCN-01): F2 dihitung 8 truk, cuma DT-209 yang dipindah, +49 BCM/jam', () => {
+    const f2 = splitWorkingTrucks(
+      ['DT-201', 'DT-202', 'DT-203', 'DT-204', 'DT-205', 'DT-206', 'DT-207', 'DT-208', 'DT-209'],
+      (id) => (id === 'DT-204' ? 'breakdown' : 'operating'),
+    )
+    const withBroken = fleets.map((f) =>
+      f.id === 'F2' ? { ...f, trucks: f2.working.length, movableTruckIds: [...f2.working].reverse() } : f,
+    )
+    const s = suggestRebalance(withBroken)
+    expect(s?.unitIds).toEqual(['DT-209'])
+    expect(s?.before.from.mf).toBeCloseTo(1.2, 2)
+    expect(s?.before.from.queueMin).toBeCloseTo(3.7, 1)
+    expect(s?.after.from.mf).toBeCloseTo(1.05, 2)
+    expect(s?.after.from.queueMin).toBeCloseTo(0.9, 1)
+    expect(s?.after.to.mf).toBeCloseTo(0.58, 2)
+    expect(s?.gainPerHour).toBeCloseTo(49.4, 1)
+  })
+})
+
+describe('splitWorkingTrucks', () => {
+  const st = { a: 'operating', b: 'breakdown', c: 'maintenance', d: 'offline', e: 'delay', f: 'standby' } as const
+  it('breakdown dan maintenance keluar, offline/delay/standby/tanpa data tetap dihitung, urutan dipertahankan', () => {
+    expect(
+      splitWorkingTrucks(['f', 'b', 'a', 'c', 'd', 'e', 'x'], (id) => st[id as keyof typeof st]),
+    ).toEqual({ working: ['f', 'a', 'd', 'e', 'x'], out: ['b', 'c'] })
   })
 })
