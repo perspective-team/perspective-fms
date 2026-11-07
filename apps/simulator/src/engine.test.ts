@@ -91,7 +91,7 @@ describe('simulator: unit ditahan (held) setelah shift selesai', () => {
     return { engine, ops }
   }
 
-  it('unit held berhenti di standby S07, tidak diambil operator tiruan saat ganti shift', () => {
+  it('unit held berhenti di standby S07 dan tidak diambil operator tiruan sampai shift berikutnya', () => {
     const { engine, ops } = setup()
     ops.length = 0
     engine.setTablet('DT-101', false, true)
@@ -102,8 +102,8 @@ describe('simulator: unit ditahan (held) setelah shift selesai', () => {
     expect(u?.reason).toBe('S07')
     expect(u?.v).toBe(0)
     const { x, y } = u?.pos ?? { x: 0, y: 0 }
-    // lewati pergantian shift 18:00
-    engine.advance(30 * 60)
+    // sisa shift (pelepasan di awal shift berikutnya diuji di blok sesi operator simulasi)
+    engine.advance(20 * 60)
     expect(u?.pos.x).toBe(x)
     expect(u?.pos.y).toBe(y)
     expect(u?.status).toBe('standby')
@@ -111,10 +111,6 @@ describe('simulator: unit ditahan (held) setelah shift selesai', () => {
     expect(u?.phase).toBe('standby')
     const mine = ops.filter((e) => 'unitId' in e && e.unitId === 'DT-101')
     expect(mine.filter((e) => e.type === 'status_set')).toHaveLength(0)
-    // unit lain tetap serah terima shift (S04), jadi pergantian shift memang terjadi
-    expect(ops.some((e) => e.type === 'status_set' && e.unitId !== 'DT-101' && e.reasonCode === 'S04')).toBe(
-      true,
-    )
     // tablet login lagi: held dilepas
     engine.setTablet('DT-101', true)
     expect(u?.held).toBe(false)
@@ -445,5 +441,110 @@ describe('simulator: unit bertablet tidak bergerak atau ganti status sendiri', (
     engine.command({ cmd: 'set_status', unitId: 'EX-05', status: 'operating', reasonCode: null })
     engine.advance(5)
     expect(ex.phase).toBe('work')
+  })
+})
+
+describe('simulator: sesi operator simulasi', () => {
+  const opts = { seed: 7, emitIntervalS: 2, randomEvents: false, randomWeather: false }
+  const CHANGE = '2026-11-05T10:00:00.000Z'
+  type SessionEv = Extract<OpsEvent, { type: 'sim_operator_session' }>
+
+  function setup() {
+    const world = loadWorld()
+    const start = shiftByDate('2026-11-05', 'DS').start.getTime() + 11.5 * 3600_000
+    const ops: OpsEvent[] = []
+    const engine = new SimEngine(world, { telemetry: () => {}, ops: (e) => ops.push(e) }, opts, start)
+    const tabletUnits = world.units.filter((u) => u.devices.tablet !== null)
+    return { world, engine, ops, tabletUnits }
+  }
+  const sessions = (ops: OpsEvent[]) => ops.filter((e): e is SessionEv => e.type === 'sim_operator_session')
+
+  it('pergantian shift: logout lama tepat di batas, login crew B dalam 2 sampai 28 menit', () => {
+    const { engine, ops, tabletUnits } = setup()
+    engine.advance(60) // login awal saat engine mulai di tengah shift
+    expect(sessions(ops).filter((e) => e.action === 'login')).toHaveLength(36)
+    ops.length = 0
+    engine.advance(3600)
+    const s = sessions(ops)
+    const logouts = s.filter((e) => e.action === 'logout')
+    const logins = s.filter((e) => e.action === 'login')
+    expect(tabletUnits).toHaveLength(36)
+    expect(logouts).toHaveLength(36)
+    expect(logins).toHaveLength(36)
+    for (const u of tabletUnits) {
+      const out = logouts.find((e) => e.unitId === u.id)
+      expect(out).toMatchObject({ ts: CHANGE, operatorId: u.operators.A, actor: 'sim_operator' })
+      const inn = logins.find((e) => e.unitId === u.id)
+      expect(inn?.operatorId).toBe(u.operators.B)
+      expect(inn && inn.ts >= '2026-11-05T10:02:00.000Z' && inn.ts <= '2026-11-05T10:28:00.000Z').toBe(true)
+    }
+    expect(s.some((e) => e.unitId === 'LV-01' || e.unitId === 'LV-02')).toBe(false)
+  })
+
+  it('unit bertablet dilewati', () => {
+    const { engine, ops } = setup()
+    engine.advance(60)
+    engine.setTablet('DT-305', true)
+    ops.length = 0
+    engine.advance(3600)
+    expect(sessions(ops).some((e) => e.unitId === 'DT-305')).toBe(false)
+  })
+
+  it('unit ditahan dilepas di shift berikutnya', () => {
+    const { engine, ops } = setup()
+    engine.advance(60)
+    engine.setTablet('DT-101', false, true)
+    engine.setTablet('DT-305', false, true)
+    ops.length = 0
+    engine.advance(10 * 60) // 17:41 sampai 17:51
+    engine.advance(50 * 60) // lewat 18:00 sampai 18:41
+    const s = sessions(ops)
+    for (const id of ['DT-101', 'DT-305']) {
+      expect(s.some((e) => e.unitId === id && e.action === 'logout')).toBe(false)
+      const inn = s.find((e) => e.unitId === id && e.action === 'login')
+      expect(inn && inn.ts >= '2026-11-05T10:02:00.000Z' && inn.ts <= '2026-11-05T10:28:00.000Z').toBe(true)
+      expect(engine.units.get(id)?.held).toBe(false)
+    }
+    const dt101 = ops.filter((e) => e.type === 'status_set' && e.unitId === 'DT-101')
+    expect(dt101[0]).toMatchObject({ reasonCode: 'S04', actor: 'sim_operator', ts: CHANGE })
+    expect(
+      dt101.some(
+        (e) => e.type === 'status_set' && e.status === 'operating' && e.ts >= '2026-11-05T10:30:00.000Z',
+      ),
+    ).toBe(true)
+    const dt305 = engine.units.get('DT-305')
+    expect(dt305).toMatchObject({ phase: 'parked', status: 'standby', reason: 'S06' })
+  })
+
+  it('jeda login sama setelah restore', () => {
+    const a = setup()
+    a.engine.advance(60)
+    a.engine.advance(20 * 60) // 18:01
+    const snap = a.engine.snapshot()
+    const b = setup()
+    b.engine.restore(snap)
+    a.ops.length = 0
+    b.ops.length = 0
+    a.engine.advance(29 * 60)
+    b.engine.advance(29 * 60)
+    const key = (ops: OpsEvent[]) =>
+      sessions(ops)
+        .filter((e) => e.action === 'login')
+        .map((e) => `${e.unitId}@${e.ts}`)
+        .sort()
+    expect(key(b.ops)).toEqual(key(a.ops))
+    expect(key(a.ops).length).toBeGreaterThan(30)
+  })
+
+  it('reset: unit ditahan dilepas dan operator roster langsung login', () => {
+    const { engine, ops, world } = setup()
+    engine.advance(60)
+    engine.setTablet('DT-101', false, true)
+    ops.length = 0
+    engine.reset()
+    engine.advance(2)
+    const inn = sessions(ops).find((e) => e.unitId === 'DT-101' && e.action === 'login')
+    expect(inn?.operatorId).toBe(world.units.find((u) => u.id === 'DT-101')?.operators.A)
+    expect(engine.units.get('DT-101')?.held).toBe(false)
   })
 })

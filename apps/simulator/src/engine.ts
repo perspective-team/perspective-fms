@@ -15,6 +15,7 @@ import {
   scheduleFromWire,
   scheduleToWire,
   shiftAtIn,
+  simLoginDelayMs,
   siteMinuteOfDay,
   type XY,
 } from '@fms/domain'
@@ -114,6 +115,10 @@ export type SimUnit = {
   autoRepairAt: number
   /** titik kerja (excavator/dozer) */
   anchor: XY | null
+  /** operator sesi simulasi yang dianggap terbuka (sudah dikirim login, belum logout) */
+  simSession: string | null
+  /** jam login operator simulasi yang tertunda (ms), null = tidak ada */
+  simLoginAt: number | null
 }
 
 type FleetRt = {
@@ -171,6 +176,58 @@ export class SimEngine {
     this.setupFleets()
     this.setupUnits()
     this.currentShiftKey = this.shiftKey(startTime)
+    this.sessionUnits = new Set(this.world.units.filter((m) => m.devices.tablet !== null).map((m) => m.id))
+    // operator roster shift berjalan login dengan jeda yang sama seperti serah terima (atau langsung kalau lewat)
+    const shiftStart = shiftAtIn(this.schedule, new Date(startTime)).start.getTime()
+    for (const u of this.units.values()) {
+      if (!this.sessionUnits.has(u.id)) continue
+      u.simLoginAt = Math.max(startTime, shiftStart + this.loginDelay(u.id, this.currentShiftKey))
+    }
+  }
+
+  /** Unit yang punya tablet: operatornya ikut "absen" (sesi simulasi). LV tanpa tablet tidak. */
+  private readonly sessionUnits: ReadonlySet<string>
+
+  /** Jeda login operator simulasi per unit per shift, RNG terpisah supaya gerak unit tidak bergeser. */
+  private loginDelay(unitId: string, shiftKey: string): number {
+    const r = Rng.fromKey(this.opts.seed, `${unitId}:${shiftKey}:login`)
+    return simLoginDelayMs(r.next(), r.next())
+  }
+
+  private emitSession(u: SimUnit, action: 'login' | 'logout', operatorId: string) {
+    this.sink.ops({
+      type: 'sim_operator_session',
+      ts: new Date(this.simTime).toISOString(),
+      actor: 'sim_operator',
+      unitId: u.id,
+      operatorId,
+      action,
+    })
+  }
+
+  /** Unit ditahan (Shift selesai, timeout, logout teknis) dilepas ke simulator saat shift berikutnya mulai. */
+  private releaseHeld(u: SimUnit, t: number) {
+    u.held = false
+    if (u.behavior === 'parked') {
+      const m = this.world.units.find((x) => x.id === u.id)
+      u.phase = 'parked'
+      u.resume = null
+      u.ignition = false
+      this.setOpStatus(u, m?.initial.status ?? 'standby', m?.initial.reason_code ?? null)
+      return
+    }
+    this.interrupt(u, 'shift_start', t + 30 * MIN)
+  }
+
+  /** Login operator simulasi yang sudah jatuh tempo (unit bertablet atau ditahan: dibuang). */
+  private runSimLogins(t: number) {
+    for (const u of this.units.values()) {
+      if (u.simLoginAt === null || u.simLoginAt > t) continue
+      u.simLoginAt = null
+      if (u.tablet || u.held || !u.operatorId) continue
+      u.simSession = u.operatorId
+      this.emitSession(u, 'login', u.operatorId)
+    }
   }
 
   get shiftSchedule(): ShiftSchedule {
@@ -295,6 +352,8 @@ export class SimEngine {
         patrolKmh: [15, 25],
         autoRepairAt: 0,
         anchor: null,
+        simSession: null,
+        simLoginAt: null,
       }
       u.fuelLevel = u.tankL * rng.range(0.4, 0.95)
       this.units.set(u.id, u)
@@ -448,6 +507,7 @@ export class SimEngine {
     this.simTime += dt * 1000
     const t = this.simTime
     this.scheduleShift(t)
+    this.runSimLogins(t)
     if (this.opts.randomWeather) this.maybeWeather(t)
     if (this.pendingOrders.length > 0) this.processOrders(t)
     if (this.scenarioSteps.length > 0) this.runSteps(t)
@@ -485,12 +545,22 @@ export class SimEngine {
       this.idleEventsShift.clear()
       const crew = this.crew(t)
       for (const u of this.units.values()) {
-        if (u.held) continue // tidak ada operator: jangan diganti operator roster
+        const session = this.sessionUnits.has(u.id) && !u.tablet
+        const wasHeld = u.held
+        // operator lama logout tepat di pergantian shift (unit ditahan/bertablet tidak punya sesi simulasi)
+        if (session && u.simSession) {
+          this.emitSession(u, 'logout', u.simSession)
+          u.simSession = null
+        }
+        // unit ditahan dilepas ke simulator, operator crew berikutnya login seperti biasa
+        if (wasHeld) this.releaseHeld(u, t)
+        if (session) u.simLoginAt = t + this.loginDelay(u.id, key)
         const m = this.world.units.find((x) => x.id === u.id)
         u.operatorId = m?.operators[crew] ?? null
         const prof = u.operatorId ? this.world.operators.get(u.operatorId)?.sim_profile : undefined
         u.compliance = prof?.speed_compliance ?? 0.95
         u.aggressive = prof?.driving_style === 'agresif'
+        if (wasHeld) continue
         if (u.phase === 'parked' || u.phase === 'breakdown') continue
         // unit bertablet: serah terima lewat login tablet operator asli, bukan jeda otomatis
         if (u.tablet) continue
@@ -1715,7 +1785,14 @@ export class SimEngine {
       const m = this.world.units.find((x) => x.id === u.id)
       if (!m) continue
       u.offlineUntil = 0
+      if (u.held) {
+        // operator roster shift ini kembali memegang unit (selama ditahan operatorId tidak diganti)
+        u.operatorId = m.operators[this.crew(this.simTime)] ?? null
+      }
       u.held = false
+      if (this.sessionUnits.has(u.id) && !u.tablet && !u.simSession && u.simLoginAt === null) {
+        u.simLoginAt = this.simTime
+      }
       if (u.phase === 'breakdown') this.repair(u)
       if (u.cls === 'dump_truck') {
         const target = m.fleet_id
@@ -1759,11 +1836,20 @@ export class SimEngine {
     const u = this.units.get(unitId)
     if (!u) return
     u.tablet = attached
+    if (attached || hold) {
+      // login tablet asli menutup sesi simulasi unit ini (replaced) di web; unit ditahan tanpa operator
+      u.simSession = null
+      u.simLoginAt = null
+    }
     if (attached) {
       u.held = false
       return
     }
-    if (!hold) return
+    if (!hold) {
+      // tablet lepas tanpa tahan: operator roster langsung login lagi
+      if (this.sessionUnits.has(u.id) && !u.simSession) u.simLoginAt = this.simTime
+      return
+    }
     u.held = true
     this.pendingOrders = this.pendingOrders.filter((p) => p.cmd.unitId !== u.id)
     // sudah breakdown atau parkir di tempat: cukup ditahan, status dan fasenya tidak diubah
@@ -1824,6 +1910,8 @@ export class SimEngine {
         phaseUntil: raw.phaseUntil ?? Number.POSITIVE_INFINITY,
         moodUntil: raw.moodUntil ?? 0,
         held: raw.held ?? false,
+        simSession: raw.simSession ?? null,
+        simLoginAt: raw.simLoginAt ?? null,
       })
     }
     for (const f of s.fleets as { id: string; active: boolean; queue: string[]; loading: string | null }[]) {
