@@ -7,8 +7,10 @@ import {
   type EdgeRef,
   INITIAL_SCHEDULE,
   ishomaWindowFor,
+  NO_OPERATOR_REASON,
   type Path,
   pointAt,
+  READY_REASON,
   type ShiftSchedule,
   scheduleFromWire,
   scheduleToWire,
@@ -131,6 +133,9 @@ type FleetRt = {
 type DumpRt = { node: string; capacity: number; occupants: string[]; queue: string[] }
 
 const MIN = 60_000
+
+/** Fase diam truk bertablet: reset demo cukup mengganti fleet, tanpa menjalankan truk. */
+const TABLET_IDLE: Phase[] = ['standby', 'shift_start', 'ishoma', 'idle_stop', 'parked', 'breakdown']
 
 export class SimEngine {
   simTime: number
@@ -401,6 +406,14 @@ export class SimEngine {
     })
   }
 
+  /**
+   * Unit dipegang operator asli (tablet terpasang) atau ditahan tanpa operator: simulator tidak memulai
+   * aksi operator sendiri (serah terima shift, ISHOMA, berhenti saat hujan, menyalakan alat muat, resume).
+   */
+  private operatorHeld(u: SimUnit): boolean {
+    return u.tablet || u.held
+  }
+
   private interrupt(u: SimUnit, phase: Phase, until: number) {
     if (
       u.phase !== phase &&
@@ -417,7 +430,11 @@ export class SimEngine {
     u.resume = null
     u.phaseUntil = 0
     u.ignition = true
-    if (u.behavior === 'truck' && u.phase === 'to_loader' && !u.path) this.routeToLoader(u)
+    if (u.behavior === 'truck' && u.phase === 'to_loader') {
+      // path lama bisa berakhir di tujuan perintah go_to (mis. PARK): rencanakan ulang ke alat muat fleet
+      const f = u.fleetId ? this.fleets.get(u.fleetId) : null
+      if (!u.path || (f && u.path.toNode !== f.loadNode)) this.routeToLoader(u)
+    }
   }
 
   // ------------------------------------------------------------------- step
@@ -475,6 +492,8 @@ export class SimEngine {
         u.compliance = prof?.speed_compliance ?? 0.95
         u.aggressive = prof?.driving_style === 'agresif'
         if (u.phase === 'parked' || u.phase === 'breakdown') continue
+        // unit bertablet: serah terima lewat login tablet operator asli, bukan jeda otomatis
+        if (u.tablet) continue
         // serah terima di tempat (hot seat) + P2H: standby S04 30 menit
         this.interrupt(u, 'shift_start', t + 30 * MIN)
       }
@@ -487,7 +506,12 @@ export class SimEngine {
     const rel = w ? Math.floor((t - w.start.getTime()) / MIN) : Number.NEGATIVE_INFINITY
     const open = w !== null && t < w.end.getTime()
     for (const u of this.units.values()) {
-      if (u.held || u.behavior === 'parked' || u.phase === 'breakdown' || u.phase === 'parked') continue
+      if (this.operatorHeld(u)) {
+        // operator asli yang memutuskan istirahat (lewat Ganti status di tablet)
+        u.ishomaPending = false
+        continue
+      }
+      if (u.behavior === 'parked' || u.phase === 'breakdown' || u.phase === 'parked') continue
       const groupStart = u.ishomaGroup * ish.duration_min
       const inWindow = open && rel >= groupStart && rel < groupStart + ish.duration_min
       if (inWindow && u.phase !== 'ishoma' && !u.ishomaPending && rel - groupStart < 2) u.ishomaPending = true
@@ -528,7 +552,7 @@ export class SimEngine {
     this.weather = c
     const rain = c.startsWith('hujan')
     for (const u of this.units.values()) {
-      if (u.held || u.phase === 'parked' || u.phase === 'breakdown') continue
+      if (this.operatorHeld(u) || u.phase === 'parked' || u.phase === 'breakdown') continue
       if (rain && u.phase !== 'standby') {
         this.interrupt(u, 'standby', Number.POSITIVE_INFINITY)
         this.setOpStatus(u, 'standby', 'S01')
@@ -634,6 +658,8 @@ export class SimEngine {
       case 'shift_start':
         this.setOpStatus(u, 'standby', 'S04')
         this.halt(u, dt)
+        // operator asli / unit ditahan: cuma berhenti, jalan lagi menunggu perintah dari tablet
+        if (this.operatorHeld(u)) return
         if (t >= u.phaseUntil && u.phaseUntil > 0) {
           this.setOpStatus(u, 'operating', null)
           this.resumeWork(u)
@@ -765,11 +791,20 @@ export class SimEngine {
     if (u.phase !== 'breakdown') return
     u.autoRepairAt = 0
     u.status = 'breakdown'
-    if (u.held) {
-      // unit ditinggal operator saat rusak: setelah diperbaiki tetap parkir Standby S07, bukan jalan tanpa operator
+    if (u.tablet) {
+      // operator asli: setelah perbaikan menunggu Mulai kerja (Standby S06), worker mencatat statusnya
       u.v = 0
       this.interrupt(u, 'standby', Number.POSITIVE_INFINITY)
-      this.setOpStatus(u, 'standby', 'S07')
+      this.setOpStatus(u, 'standby', READY_REASON)
+      return
+    }
+    if (u.held) {
+      // unit ditinggal operator saat rusak: setelah diperbaiki tetap parkir Standby S07, bukan jalan tanpa operator.
+      // Status S07 dicatat worker (statusAfterRepair), simulator tidak mengirim status_set.
+      u.v = 0
+      this.interrupt(u, 'standby', Number.POSITIVE_INFINITY)
+      u.status = 'standby'
+      u.reason = NO_OPERATOR_REASON
       return
     }
     this.setOpStatus(u, 'operating', null)
@@ -1018,7 +1053,8 @@ export class SimEngine {
     if (u.phase !== 'work') return
     const f = [...this.fleets.values()].find((x) => x.loaderId === u.id)
     if (!f) return
-    if (!f.active) {
+    // fleet nonaktif: operator tiruan berhenti sendiri; operator asli mengikuti arahan di tablet
+    if (!f.active && !this.operatorHeld(u)) {
       this.interrupt(u, 'standby', Number.POSITIVE_INFINITY)
       this.setOpStatus(u, 'standby', 'S06')
       u.ignition = false
@@ -1168,6 +1204,8 @@ export class SimEngine {
     }
     u.phase = u.behavior === 'parked' || u.cls === 'light_vehicle' ? 'parked' : 'standby'
     u.phaseUntil = Number.POSITIVE_INFINITY
+    // truk kosong yang tiba: Lanjut kerja / Mulai kerja berangkat ke alat muat, bukan fase lama sebelum perintah
+    if (onArrive === 'standby' && u.behavior === 'truck' && !u.loaded) u.resume = null
     if (u.phase === 'parked') u.ignition = u.cls === 'light_vehicle'
     if (onArrive === 'standby' && u.cls === 'dump_truck') this.setOpStatus(u, 'standby', 'S06')
   }
@@ -1300,7 +1338,7 @@ export class SimEngine {
           if (f && !f.active) {
             f.active = true
             const ex = this.units.get(f.loaderId)
-            if (ex && ex.phase === 'standby') {
+            if (ex && ex.phase === 'standby' && !this.operatorHeld(ex)) {
               ex.ignition = true
               this.setOpStatus(ex, 'operating', null)
               ex.phase = 'work'
@@ -1370,7 +1408,8 @@ export class SimEngine {
         f.active = c.active
         const ex = this.units.get(f.loaderId)
         if (!ex) return
-        if (c.active && ex.phase === 'standby') {
+        // alat muat bertablet menunggu Mulai kerja dari operatornya
+        if (c.active && ex.phase === 'standby' && !this.operatorHeld(ex)) {
           ex.ignition = true
           this.setOpStatus(ex, 'operating', null)
           ex.phase = 'work'
@@ -1619,6 +1658,8 @@ export class SimEngine {
         this.command({ cmd: 'assign_fleet', unitId: u.id, fleetId: c.fleetId ?? null })
         return
       case 'go_to':
+        // perjalanan ke tujuan dihitung Operasi (worker mencatat Standby S06 saat tiba)
+        if (u.status !== 'operating') this.setOpStatus(u, 'operating', null)
         if (c.lon !== undefined && c.lat !== undefined) this.goToPoint(u, c.lon, c.lat, null)
         else if (c.nodeId) this.goTo(u, c.nodeId, 'standby')
         return
@@ -1680,9 +1721,14 @@ export class SimEngine {
         const target = m.fleet_id
         if (u.fleetId !== target || u.pendingFleetId !== undefined) {
           u.pendingFleetId = undefined
-          this.command({ cmd: 'assign_fleet', unitId: u.id, fleetId: target })
+          if (u.tablet && TABLET_IDLE.includes(u.phase)) {
+            // truk bertablet yang diam: fleet diganti tanpa berangkat, jalan setelah Mulai kerja
+            u.fleetId = target
+          } else this.command({ cmd: 'assign_fleet', unitId: u.id, fleetId: target })
         }
       }
+      // operator asli yang memutuskan kapan unit jalan lagi
+      if (u.tablet) continue
       if (u.behavior === 'loader') {
         const f = [...this.fleets.values()].find((x) => x.loaderId === u.id)
         if (f?.active && u.phase === 'standby') {
