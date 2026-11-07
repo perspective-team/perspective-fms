@@ -139,6 +139,46 @@ describe('Processor: tiba di tujuan perintah', () => {
   })
 })
 
+describe('Processor: ritase truk yang dipindah fleet di tengah siklus', () => {
+  it('siklus di loader F1 dibukukan F1 walau fleet unit sudah F2', () => {
+    const p = makeProcessor([liveUnit('DT-101', {})])
+    // biome-ignore lint/suspicious/noExplicitAny: stub konteks fleet untuk tes
+    const ctx = (p as any).ctx as Ctx
+    const info = ctx.units.get('DT-101')
+    if (info) info.fleetId = 'F2'
+    Object.assign(ctx, {
+      payloads: [],
+      materials: new Map(),
+      fleets: new Map([
+        [
+          'F1',
+          { id: 'F1', loaderUnitId: 'EX-01', loadGeofenceId: 'GF-LZ-01', materialCode: 'OB', isActive: true },
+        ],
+        [
+          'F2',
+          { id: 'F2', loaderUnitId: 'EX-02', loadGeofenceId: 'GF-LZ-02', materialCode: 'OB', isActive: true },
+        ],
+      ]),
+    })
+    const onCycle = vi.spyOn(p.dispatch as Dispatch, 'onCycle')
+    const end = TS + 600_000
+    // biome-ignore lint/suspicious/noExplicitAny: akses method private untuk tes
+    ;(p as any).handleCycle(
+      p.units.get('DT-101'),
+      {
+        status: 'valid',
+        loaderUnitId: 'EX-01',
+        loadGeofenceId: 'GF-LZ-01',
+        materialCode: 'OB',
+        dumpEndAt: end,
+        loadEndAt: end - 300_000,
+      },
+      end,
+    )
+    expect(onCycle).toHaveBeenCalledWith('DT-101', 'F1', end)
+  })
+})
+
 describe('Processor.liteUnits', () => {
   it('mengirim alasan status (rs), null kalau tidak ada', () => {
     const p = makeProcessor([

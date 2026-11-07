@@ -20,7 +20,10 @@ vi.mock('./kpi', () => ({ resetTargetShift: vi.fn() }))
 
 const TS = '2026-11-07T02:00:00.000Z'
 const newProc = () =>
-  new Processor({} as Ctx, {} as Db, {} as Redis, {} as DbWriter, { saveIntervalS: 5, log: { error: () => {} } })
+  new Processor({} as Ctx, {} as Db, {} as Redis, {} as DbWriter, {
+    saveIntervalS: 5,
+    log: { error: () => {} },
+  })
 
 beforeEach(() => vi.clearAllMocks())
 
@@ -63,7 +66,12 @@ describe('Processor dedupe event ops (ts sama saat jam dijeda)', () => {
     const p = newProc()
     const reloadFleets = vi.fn(async () => {})
     const forceEvaluate = vi.fn()
-    p.dispatch = { reloadFleets, forceEvaluate, evaluate: () => {}, resetFromDb: async () => {} } as unknown as Dispatch
+    p.dispatch = {
+      reloadFleets,
+      forceEvaluate,
+      evaluate: () => {},
+      resetFromDb: async () => {},
+    } as unknown as Dispatch
     const evs: OpsEvent[] = [
       { type: 'rules_changed', ts: TS, actor: 'a' },
       { type: 'fleet_changed', ts: TS, actor: 'a', fleetId: 'F1', active: true },

@@ -43,6 +43,7 @@ import type { Redis } from '@fms/shared/redis'
 import {
   type Ctx,
   defaultMaterialCode,
+  type FleetInfo,
   payloadFor,
   reloadGeofences,
   reloadMaterials,
@@ -501,7 +502,14 @@ export class Processor {
   private handleCycle(u: LiveUnit, c: CycleRecord, ts: number) {
     const info = this.ctx.units.get(u.id)
     if (!info) return
-    const fleet = info.fleetId ? this.ctx.fleets.get(info.fleetId) : undefined
+    // truk dipindah fleet di tengah siklus: siklus yang selesai tetap milik fleet loader tempat ia dimuat
+    const owns = (f: FleetInfo | undefined) =>
+      f && (c.loaderUnitId ? f.loaderUnitId === c.loaderUnitId : f.loadGeofenceId === c.loadGeofenceId)
+    const current = info.fleetId ? this.ctx.fleets.get(info.fleetId) : undefined
+    const fleet = owns(current)
+      ? current
+      : ([...this.ctx.fleets.values()].find((f) => f.isActive && owns(f)) ?? current)
+    const fleetId = fleet?.id ?? info.fleetId
     const material = c.materialCode ?? fleet?.materialCode ?? defaultMaterialCode(this.ctx)
     const nominal = payloadFor(this.ctx, info.modelId, material)
     const measured = c.measuredPayload != null && c.measuredPayload > 0 ? c.measuredPayload : null
@@ -511,7 +519,7 @@ export class Processor {
     const opId = this.operatorFor(u.id, c.dumpEndAt)
     const key = `${shift.shiftDate}:${shift.code}`
     if (c.status === 'valid') {
-      this.dispatch?.onCycle(u.id, info.fleetId, c.dumpEndAt)
+      this.dispatch?.onCycle(u.id, fleetId, c.dumpEndAt)
       if (u.ritShiftKey !== key) {
         u.ritShiftKey = key
         u.rit = 0
@@ -525,7 +533,7 @@ export class Processor {
                            shift_date, shift_code, queue_load_at, load_start_at, load_end_at, dump_arrive_at, dump_start_at,
                            dump_end_at, queue_load_s, load_s, haul_s, queue_dump_s, dump_s, payload, payload_source,
                            distance_loaded_m, status, suspect_reason, source)
-        VALUES (${u.id}, ${opId}, ${c.loaderUnitId}, ${info.fleetId}, ${material}, ${c.loadGeofenceId}, ${c.dumpGeofenceId},
+        VALUES (${u.id}, ${opId}, ${c.loaderUnitId}, ${fleetId}, ${material}, ${c.loadGeofenceId}, ${c.dumpGeofenceId},
                 ${shift.shiftDate}, ${shift.code}, ${d(c.queueLoadAt)}, ${d(c.loadStartAt)}, ${new Date(c.loadEndAt)},
                 ${d(c.dumpArriveAt)}, ${d(c.dumpStartAt)}, ${new Date(c.dumpEndAt)}, ${c.queueLoadS}, ${c.loadS}, ${c.haulS},
                 ${c.queueDumpS}, ${c.dumpS}, ${Math.round(payload * 100) / 100}, ${source}, ${c.distanceLoadedM},
@@ -539,7 +547,7 @@ export class Processor {
           data: {
             id: row?.id ?? null,
             unitId: u.id,
-            fleetId: info.fleetId,
+            fleetId,
             material,
             payload,
             status: c.status,
