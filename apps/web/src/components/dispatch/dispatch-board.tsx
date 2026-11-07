@@ -6,11 +6,13 @@ import {
   fmtDuration,
   fmtNumber,
   fmtTime,
+  isOutOfService,
   nominalPayload,
   shiftAt,
+  splitWorkingTrucks,
 } from '@fms/domain'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowRight, CircleCheck, Clock, Lightbulb, MoreVertical, Power } from 'lucide-react'
+import { ArrowRight, CircleCheck, Clock, Lightbulb, MoreVertical, Power, Wrench } from 'lucide-react'
 import { useSearchParams } from 'next/navigation'
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
@@ -42,6 +44,7 @@ import { useOperators } from '@/lib/queries'
 import { ACTIVITY_LABEL, STATUS_DOT, STATUS_LABEL } from '@/lib/status'
 import { cn } from '@/lib/utils'
 import { MatchFactorGauge } from './mf-gauge'
+import { OutTrucksNote } from './out-trucks-note'
 import { ReplacementSheet } from './replacement-sheet'
 import { truckBadges } from './truck-badges'
 
@@ -247,7 +250,12 @@ export function DispatchBoard() {
       <div className="flex gap-3 overflow-x-auto pb-2">
         {columns.map((f) => {
           const trucks = trucksIn(f.id)
-          const fig = figure(f, f.isActive ? trucks.length : 0)
+          // truk breakdown/maintenance tetap tampil di kolom, tapi tidak dihitung di MF (sama dengan worker)
+          const { out } = splitWorkingTrucks(
+            trucks.map((t) => t.id),
+            (id) => stOf[id],
+          )
+          const fig = figure(f, f.isActive ? trucks.length - out.length : 0)
           const band = classifyMatchFactor(fig.mf)
           const measured = kpiFleets?.find((k) => k.id === f.id)
           const loaderSt = stOf[f.loaderUnitId]
@@ -322,7 +330,24 @@ export function DispatchBoard() {
                       </span>
                     </div>
                   </div>
-                ) : (
+                ) : null}
+                {f.isActive ? <OutTrucksNote ids={out} /> : null}
+                {f.isActive && loaderSt === 'breakdown' ? (
+                  <div className="mt-1 flex flex-col gap-1.5 rounded-control border border-st-breakdown/60 px-2 py-1.5">
+                    <p className="flex items-start gap-1 text-label text-ink">
+                      <Wrench className="mt-0.5 size-3 shrink-0 text-st-breakdown" aria-hidden />
+                      {tr('{0} breakdown, fleet berhenti muat.', f.loaderUnitId)}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setReplaceFor(f.loaderUnitId)}
+                      className="self-start rounded-sign border border-line px-1.5 text-label text-ink hover:bg-surface-3"
+                    >
+                      {tr('Cari pengganti')}
+                    </button>
+                  </div>
+                ) : null}
+                {f.isActive ? null : (
                   <Button size="sm" className="mt-1 self-start" onClick={() => setActivate(f)}>
                     <Power /> {tr('Aktifkan fleet')}
                   </Button>
@@ -443,6 +468,7 @@ function TruckCard({
     rosterName: crew === 'A' ? t.crewAName : t.crewBName,
   })
   const badges = truckBadges({ session: t.session, fleetId: t.fleetId, st, rs })
+  const out = isOutOfService(st)
   return (
     <article
       draggable
@@ -452,7 +478,7 @@ function TruckCard({
       }}
       className={cn(
         'group relative flex cursor-grab items-stretch overflow-hidden rounded-control border bg-surface-2 active:cursor-grabbing',
-        highlighted ? 'border-accent' : 'border-line',
+        highlighted ? 'border-accent' : out ? 'border-st-breakdown/60' : 'border-line',
       )}
     >
       <span aria-hidden className={cn('w-1.5 shrink-0', STATUS_DOT[st])} />
@@ -467,10 +493,18 @@ function TruckCard({
             <span className="text-ink-3"> {tr('terjadwal')}</span>
           ) : null}
         </span>
-        <span className="truncate text-label text-ink-3">
-          {STATUS_LABEL[st]}
-          {act && (st === 'operating' || st === 'delay') ? `, ${ACTIVITY_LABEL[act]}` : ''}
-        </span>
+        {out ? (
+          <span className="mt-0.5 inline-flex items-center gap-1 self-start rounded-sign border border-st-breakdown/60 px-1.5 text-label text-ink">
+            <Wrench className="size-3 shrink-0 text-st-breakdown" aria-hidden />
+            {STATUS_LABEL[st]}
+            <span className="text-ink-3">{tr('di luar MF')}</span>
+          </span>
+        ) : (
+          <span className="truncate text-label text-ink-3">
+            {STATUS_LABEL[st]}
+            {act && (st === 'operating' || st === 'delay') ? `, ${ACTIVITY_LABEL[act]}` : ''}
+          </span>
+        )}
         {order ? (
           <span
             className={cn(

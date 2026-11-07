@@ -4,6 +4,7 @@ import { classifyMatchFactor, fmtNumber } from '@fms/domain'
 import type { FleetLive, UnitStatus } from '@fms/shared'
 import { ChevronLeft, Search } from 'lucide-react'
 import { memo, useMemo, useState } from 'react'
+import { OutTrucksNote } from '@/components/dispatch/out-trucks-note'
 import { localized, tr } from '@/lib/i18n'
 import { useLive, useUnits, useUnitsField } from '@/lib/live/store'
 import { type FleetMaster, type UnitMaster, useReasonName } from '@/lib/queries'
@@ -177,6 +178,7 @@ export function FleetPanel({
                 ) : g.fleet ? (
                   <p className="text-label text-ink-3">{tr('Fleet tidak aktif')}</p>
                 ) : null}
+                {g.fleet?.active ? <OutTrucksNote ids={g.fleet.outTrucks ?? []} /> : null}
               </div>
               <ul className="pb-1">
                 {ids.map((id) => (

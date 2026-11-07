@@ -1636,6 +1636,10 @@ export const EN: Record<string, string> = {
   'Tugaskan {0}': 'Assign {0}',
   'Model tidak bisa dimuat': 'Model cannot be loaded',
   'Payload material belum diisi': 'Material payload not set',
+  // Unit breakdown di MF (papan Dispatch, panel Armada)
+  'MF tanpa {0}': 'MF without {0}',
+  '{0} breakdown, fleet berhenti muat.': '{0} is broken down, the fleet stopped loading.',
+  'di luar MF': 'not in MF',
   // Cari pengganti (API)
   'Unit {0}': 'Unit {0}',
   '{0} sudah dikeluarkan dari fleet. Muat ulang panel.':
