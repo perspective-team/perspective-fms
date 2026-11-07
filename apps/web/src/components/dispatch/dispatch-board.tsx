@@ -490,7 +490,9 @@ function TruckCard({
       <div className="flex min-w-0 flex-1 flex-col px-2.5 py-1.5">
         <div className="flex items-baseline justify-between gap-2">
           <span className="stretch-condensed text-section font-bold text-ink">{t.id}</span>
-          <span className="tabular text-label text-ink-2">{tr('{0} rit', rit ?? 0)}</span>
+          <span className="tabular text-label text-ink-2">
+            {tr(rit === 1 ? '{0} rit|one' : '{0} rit', rit ?? 0)}
+          </span>
         </div>
         <span className="truncate text-label text-ink-2">
           {operator.name ?? '-'}

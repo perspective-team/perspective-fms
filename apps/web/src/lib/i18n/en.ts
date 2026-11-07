@@ -356,6 +356,7 @@ export const EN: Record<string, string> = {
   'Tanpa assignment': 'Unassigned',
   'Standby atau parkir': 'Standby or parked',
   '{0} rit': '{0} trips',
+  '{0} rit|one': '{0} trip',
   'Perintah: {0}': 'Order: {0}',
   'Perintah untuk {0}': 'Order for {0}',
   'Kirim perintah ke {0}': 'Send order to {0}',

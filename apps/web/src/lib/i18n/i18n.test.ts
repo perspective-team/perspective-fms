@@ -43,6 +43,8 @@ describe('kamus', () => {
     expect(translate('en', 'Kembali|nav')).toBe('Back')
     expect(translate('en', 'Kembali')).toBe('Returning')
     expect(translate('id', 'Teks|baru')).toBe('Teks')
+    expect(translate('en', '{0} rit|one', 1)).toBe('1 trip')
+    expect(translate('id', '{0} rit|one', 1)).toBe('1 rit')
   })
 
   it('localized membaca bahasa saat diakses, bukan saat dimuat', () => {
