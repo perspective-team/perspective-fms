@@ -1654,7 +1654,7 @@ export const EN: Record<string, string> = {
   'MF tanpa {0}': 'MF without {0}',
   '{0} breakdown, fleet berhenti muat.': '{0} is broken down, the fleet stopped loading.',
   'di luar MF': 'not in MF',
-  'Alat muat {0}': 'Loader in {0}',
+  'Alat muat {0}': 'Loader {0}',
   // Cari pengganti (API)
   'Unit {0}': 'Unit {0}',
   '{0} sudah dikeluarkan dari fleet. Muat ulang panel.':

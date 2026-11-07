@@ -108,6 +108,29 @@ test('Excel laporan berbahasa Inggris', async ({ page }) => {
   expect(name).toMatch(/daily-production-report/)
 })
 
+// DZ-02 tidak dipakai tes lain: kunci PIN (per operator per unit, beberapa menit) tidak mengganggu tes lain.
+// Run berikutnya dalam jendela kunci langsung dapat pesan kunci di percobaan pertama, tetap lulus.
+test('tablet: pesan PIN terkunci berbahasa Inggris (393 px)', async ({ page }) => {
+  await page.setViewportSize({ width: 393, height: 852 })
+  await page.context().addCookies([{ name: 'fms_lang', value: 'en', url: BASE_URL }])
+  await page.goto('/tablet')
+  await expect(page.getByText('Pair tablet with unit')).toBeVisible({ timeout: 60_000 })
+  await page.getByRole('button', { name: /DZ-02/ }).click()
+  await page.locator('button[aria-pressed]').first().click()
+  const locked = page.getByText(/^Too many wrong PINs\. Try again in \d+ minutes, or contact a supervisor\.$/)
+  // 5 kali salah (401), percobaan ke-6 dikunci (429)
+  for (let i = 0; i < 6; i++) {
+    const res = page.waitForResponse((r) => r.url().endsWith('/api/tablet/login'))
+    for (const d of '0000') await page.getByRole('button', { name: d, exact: true }).click()
+    if ((await res).status() === 429) break
+  }
+  await expect(locked).toBeVisible()
+  await page.screenshot({ path: 'output/e2e/i18n/tablet-pin-locked-393.png' })
+  // biome-ignore lint/performance/useDomNodeTextContent: butuh teks yang benar-benar tampil, per baris
+  const text = await page.locator('body').innerText()
+  expect(text.split('\n').filter((l) => INDONESIAN.test(l))).toEqual([])
+})
+
 test('tablet berbahasa Inggris dari pairing sampai layar utama dan End shift', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
   await page.context().addCookies([{ name: 'fms_lang', value: 'en', url: BASE_URL }])
