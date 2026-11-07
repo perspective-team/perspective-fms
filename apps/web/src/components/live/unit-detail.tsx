@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { tr } from '@/lib/i18n'
 import { siteNow, useLive, useUnits } from '@/lib/live/store'
+import { usePayloadUnit } from '@/lib/materials'
 import { type DelayCode, reasonText, type UnitMaster, useOperators, useUnitStats } from '@/lib/queries'
 import { ACTIVITY_LABEL, CLASS_LABEL } from '@/lib/status'
 import { cn } from '@/lib/utils'
@@ -42,6 +43,7 @@ export function UnitDetail({
   // alasan dari event `units` (live), bukan `reason` snapshot yang basi
   const reasonName = u?.rs ? (delayCodes.find((d) => d.code === u.rs)?.name ?? null) : null
   const over = u?.limit != null && u.spd > u.limit
+  const payloadUnit = usePayloadUnit()
 
   return (
     <section aria-label={tr('Detail {0}', unitId)} className="flex h-full flex-col overflow-hidden">
@@ -127,9 +129,7 @@ export function UnitDetail({
               </Row>
               {master?.cls === 'dump_truck' ? (
                 <Row label="Payload">
-                  {u.payload
-                    ? fmtQty(u.payload, u.fl === 'F3' || u.fl === 'F5' ? 'ton' : 'BCM', 1)
-                    : tr('Kosong')}
+                  {u.payload ? fmtQty(u.payload, payloadUnit(u.fl), 1) : tr('Kosong')}
                 </Row>
               ) : null}
               <Row label="Fuel rate">{u.fuelLph != null ? fmtQty(u.fuelLph, tr('L/jam'), 1) : '-'}</Row>

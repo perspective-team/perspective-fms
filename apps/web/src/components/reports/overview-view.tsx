@@ -1,15 +1,17 @@
 'use client'
 
-import { fmtDateShort, fmtNumber, fmtPct, fmtTime } from '@fms/domain'
+import { fmtDateShort, fmtNumber, fmtPct, fmtTime, fuelRatioUnit, primaryWaste, unitLabel } from '@fms/domain'
+import type { MaterialColor, MaterialKind, MaterialUnit } from '@fms/shared'
 import { useQuery } from '@tanstack/react-query'
 import { TriangleAlert } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 import { Chart } from '@/components/charts/chart'
 import { PageBody, PageHeader } from '@/components/shell/page-header'
 import { PeriodFilter, type PeriodPreset } from '@/components/shell/period-filter'
-import { ErrorState, LoadingRows } from '@/components/states/states'
+import { EmptyState, ErrorState, LoadingRows } from '@/components/states/states'
 import { api } from '@/lib/api'
-import { localized, tr } from '@/lib/i18n'
+import { tr } from '@/lib/i18n'
+import { chartColor, MATERIAL_BG } from '@/lib/materials'
 import { CLASS_LABEL } from '@/lib/status'
 import type { ThemeColors } from '@/lib/theme-colors'
 import { cn } from '@/lib/utils'
@@ -17,10 +19,20 @@ import { cn } from '@/lib/utils'
 type TM = { PA: number | null; MA: number | null; UA: number | null; EU: number | null }
 type Overview = {
   period: { label: string; from: string; to: string; preset: string }
-  production: { materialCode: string; actual: number; target: number; ritase: number }[]
+  production: {
+    materialCode: string
+    name: string
+    unit: MaterialUnit
+    kind: MaterialKind
+    color: MaterialColor
+    actual: number
+    target: number
+    targetPerHour: number | null
+    ritase: number
+  }[]
   stripRatio: number | null
   stripRatioPlan: number
-  fuelRatio: { OB: number | null; COAL: number | null }
+  fuelRatio: Record<string, number | null>
   fuelRatioTarget: Record<string, number>
   availabilityTarget: { PA: number; MA: number; UA: number; EU: number }
   timeModel: TM
@@ -41,25 +53,23 @@ type Overview = {
   constraints: { kind: string; hours: number; label: string }[]
 }
 
-const MAT = localized(
-  localized(
-    localized({
-      OB: { label: 'Produksi OB', unit: 'BCM' },
-      COAL: { label: 'Batubara', unit: 'ton' },
-    } as const),
-  ),
-)
+const seriesName = (m: Overview['production'][number]) => `${m.name} (${unitLabel(m.unit)})`
+/** Baris produksi dari API sudah urut sort material, jadi posisi = urutan. */
+const wasteOf = (rows: Overview['production']) =>
+  primaryWaste(rows.map((p, i) => ({ ...p, code: p.materialCode, sort: i })))
 
 function Hero({
   label,
   actual,
   target,
   unit,
+  bar,
 }: {
   label: string
   actual: number
   target: number
   unit: string
+  bar: string
 }) {
   const pct = target > 0 ? actual / target : null
   return (
@@ -70,7 +80,7 @@ function Hero({
         <span className="text-section text-ink-2">{unit}</span>
       </p>
       <div aria-hidden className="h-1.5 overflow-hidden rounded-full bg-surface-3">
-        <div className="h-full bg-chart-1" style={{ width: `${Math.min(100, (pct ?? 0) * 100)}%` }} />
+        <div className={cn('h-full', bar)} style={{ width: `${Math.min(100, (pct ?? 0) * 100)}%` }} />
       </div>
       <p className="tabular text-dense text-ink-2">
         {tr('{0} dari target {1} {2}', fmtPct(pct), fmtNumber(target), unit)}
@@ -117,50 +127,68 @@ export function OverviewView() {
 
   // per jam untuk periode pendek, per hari untuk periode panjang
   const series = useMemo(() => {
-    if (!d) return { labels: [] as string[], ob: [] as number[], coal: [] as number[], daily: false }
+    const mats = d?.production ?? []
+    if (!d) return { labels: [] as string[], values: [] as number[][], mats, daily: false }
     const daily = !['shift', 'today'].includes(d.period.preset)
-    const map = new Map<string, { ob: number; coal: number; t: number }>()
+    const idx = new Map(mats.map((m, i) => [m.materialCode, i]))
+    const map = new Map<string, { v: number[]; t: number }>()
     for (const h of d.hourly) {
+      const i = idx.get(h.materialCode)
+      if (i === undefined) continue
       const date = new Date(h.hour)
       const key = daily ? fmtDateShort(date) : fmtTime(date)
-      const cur = map.get(key) ?? { ob: 0, coal: 0, t: date.getTime() }
-      if (h.materialCode === 'OB') cur.ob += h.volume
-      else cur.coal += h.volume
+      const cur = map.get(key) ?? { v: mats.map(() => 0), t: date.getTime() }
+      cur.v[i] = (cur.v[i] ?? 0) + h.volume
       map.set(key, cur)
     }
     const entries = [...map.entries()].sort((a, b) => a[1].t - b[1].t)
     return {
       labels: entries.map((e) => e[0]),
-      ob: entries.map((e) => Math.round(e[1].ob)),
-      coal: entries.map((e) => Math.round(e[1].coal)),
+      // values[material][bucket]
+      values: mats.map((_, i) => entries.map((e) => Math.round(e[1].v[i] ?? 0))),
+      mats,
       daily,
     }
   }, [d])
 
-  const obTarget = d?.production.find((p) => p.materialCode === 'OB')?.target ?? 0
+  const waste = d ? wasteOf(d.production) : null
   const buildProduction = useCallback(
     (c: ThemeColors) => {
-      const perBucket = series.daily ? 25_000 : 12_500 / 12
+      const wasteCode = wasteOf(series.mats)?.code
       return {
         tooltip: { trigger: 'axis' },
-        legend: { data: ['OB (BCM)', tr('Batubara (ton)')] },
+        legend: { data: series.mats.map(seriesName) },
         xAxis: { type: 'category', data: series.labels },
         yAxis: { type: 'value' },
-        series: [
-          {
-            name: 'OB (BCM)',
+        series: series.mats.map((m, i) => {
+          const perBucket =
+            m.materialCode === wasteCode && m.targetPerHour != null
+              ? series.daily
+                ? m.targetPerHour * 24
+                : m.targetPerHour
+              : null
+          return {
+            name: seriesName(m),
             type: 'bar',
-            data: series.ob,
+            data: series.values[i] ?? [],
             barMaxWidth: 28,
-            markLine: {
-              symbol: 'none',
-              lineStyle: { color: c['ink-2'], type: 'dashed', width: 1.5 },
-              label: { formatter: 'Target', color: c['ink-2'], position: 'insideEndTop' },
-              data: [{ yAxis: Math.round(perBucket) }],
-            },
-          },
-          { name: tr('Batubara (ton)'), type: 'bar', data: series.coal, barMaxWidth: 28 },
-        ],
+            itemStyle: { color: chartColor(c, m.color) },
+            ...(perBucket != null
+              ? {
+                  markLine: {
+                    symbol: 'none',
+                    lineStyle: { color: c['ink-2'], type: 'dashed', width: 1.5 },
+                    label: {
+                      formatter: tr('Target {0}', m.name),
+                      color: c['ink-2'],
+                      position: 'insideEndTop',
+                    },
+                    data: [{ yAxis: Math.round(perBucket) }],
+                  },
+                }
+              : {}),
+          }
+        }),
       }
     },
     [series],
@@ -301,38 +329,55 @@ export function OverviewView() {
         />
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-4">
-            {d.production.map((p) => (
-              <Hero
-                key={p.materialCode}
-                label={MAT[p.materialCode as 'OB' | 'COAL'].label}
-                actual={p.actual}
-                target={p.target}
-                unit={MAT[p.materialCode as 'OB' | 'COAL'].unit}
-              />
-            ))}
-          </div>
-          <div className="grid grid-cols-3 gap-4 lg:grid-cols-7">
+          {d.production.length === 0 ? (
+            <EmptyState
+              title={tr('Belum ada produksi di periode ini')}
+              description={tr(
+                'Angka muncul begitu ritase pertama tercatat atau target shift diisi di Pengaturan.',
+              )}
+            />
+          ) : (
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-4">
+              {d.production.map((p) => (
+                <Hero
+                  key={p.materialCode}
+                  label={tr('Produksi {0}', p.name)}
+                  actual={p.actual}
+                  target={p.target}
+                  unit={unitLabel(p.unit)}
+                  bar={MATERIAL_BG[p.color]}
+                />
+              ))}
+            </div>
+          )}
+          <div className="grid grid-cols-3 gap-4 lg:grid-cols-[repeat(auto-fit,minmax(150px,1fr))]">
             <Kpi
               label="Stripping ratio"
               value={fmtNumber(d.stripRatio, 2)}
-              sub={tr('Rencana {0} BCM/ton', fmtNumber(d.stripRatioPlan, 2))}
+              sub={tr(
+                'Rencana {0} {1}',
+                fmtNumber(d.stripRatioPlan, 2),
+                `BCM/${unitLabel(d.production.find((p) => p.kind === 'product')?.unit ?? 'TON')}`,
+              )}
               good={null}
             />
-            <Kpi
-              label="Fuel ratio OB"
-              value={fmtNumber(d.fuelRatio.OB, 2)}
-              sub={tr('L/BCM, target {0}', fmtNumber(d.fuelRatioTarget.OB, 2))}
-              good={d.fuelRatio.OB != null ? d.fuelRatio.OB <= (d.fuelRatioTarget.OB ?? 1) * 1.05 : null}
-            />
-            <Kpi
-              label={tr('Fuel ratio batubara')}
-              value={fmtNumber(d.fuelRatio.COAL, 2)}
-              sub={tr('L/ton, target {0}', fmtNumber(d.fuelRatioTarget.COAL, 2))}
-              good={
-                d.fuelRatio.COAL != null ? d.fuelRatio.COAL <= (d.fuelRatioTarget.COAL ?? 1) * 1.05 : null
-              }
-            />
+            {d.production.map((p) => {
+              const fr = d.fuelRatio[p.materialCode] ?? null
+              const target = d.fuelRatioTarget[p.materialCode]
+              return (
+                <Kpi
+                  key={p.materialCode}
+                  label={tr('Fuel ratio {0}', p.name)}
+                  value={fmtNumber(fr, 2)}
+                  sub={
+                    target != null
+                      ? tr('{0}, target {1}', fuelRatioUnit(p.unit), fmtNumber(target, 2))
+                      : tr('{0}, belum ada target', fuelRatioUnit(p.unit))
+                  }
+                  good={fr != null && target != null ? fr <= target * 1.05 : null}
+                />
+              )
+            })}
             {(['PA', 'MA', 'UA', 'EU'] as const).map((k) => (
               <Kpi
                 key={k}
@@ -351,8 +396,8 @@ export function OverviewView() {
                 title={series.daily ? tr('Produksi per hari') : tr('Produksi per jam')}
                 build={buildProduction}
                 table={{
-                  columns: [series.daily ? tr('Tanggal') : tr('Jam'), 'OB (BCM)', tr('Batubara (ton)')],
-                  rows: series.labels.map((l, i) => [l, fmtNumber(series.ob[i]), fmtNumber(series.coal[i])]),
+                  columns: [series.daily ? tr('Tanggal') : tr('Jam'), ...series.mats.map(seriesName)],
+                  rows: series.labels.map((l, i) => [l, ...series.values.map((v) => fmtNumber(v[i] ?? 0))]),
                 }}
               />
             </section>
@@ -377,9 +422,16 @@ export function OverviewView() {
                   ))}
                 </ol>
               )}
-              <p className="mt-auto text-label text-ink-3">
-                {tr('Target OB periode ini {0} BCM.', fmtNumber(obTarget))}
-              </p>
+              {waste ? (
+                <p className="mt-auto text-label text-ink-3">
+                  {tr(
+                    'Target {0} periode ini {1} {2}.',
+                    waste.name,
+                    fmtNumber(waste.target),
+                    unitLabel(waste.unit),
+                  )}
+                </p>
+              ) : null}
             </section>
           </div>
           <div className="grid gap-4 xl:grid-cols-2">

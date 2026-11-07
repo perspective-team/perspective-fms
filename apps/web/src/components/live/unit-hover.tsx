@@ -4,6 +4,7 @@ import { fmtQty } from '@fms/domain'
 import { create } from 'zustand'
 import { tr } from '@/lib/i18n'
 import { useUnits } from '@/lib/live/store'
+import { usePayloadUnit } from '@/lib/materials'
 import { reasonText, useReasonName } from '@/lib/queries'
 import { ACTIVITY_LABEL } from '@/lib/status'
 import { StatusBadge } from './status-badge'
@@ -22,6 +23,7 @@ export function UnitHoverCard({ hidden }: { hidden?: boolean }) {
   const hover = useUnitHover((s) => s.hover)
   const u = useUnits((s) => (hover ? s.units[hover.id] : undefined))
   const reasonName = useReasonName(u?.rs)
+  const payloadUnit = usePayloadUnit()
   if (!hover || !u || hidden) return null
   const left = hover.x + 16 + CARD_W > hover.w ? hover.x - 16 - CARD_W : hover.x + 16
   const top = Math.min(Math.max(8, hover.y - 20), hover.h - CARD_H - 8)
@@ -50,7 +52,7 @@ export function UnitHoverCard({ hidden }: { hidden?: boolean }) {
         </dd>
         <dt className="text-ink-2">Payload</dt>
         <dd className="tabular text-right text-ink">
-          {u.payload ? fmtQty(u.payload, u.fl === 'F3' || u.fl === 'F5' ? 'ton' : 'BCM', 1) : tr('Kosong')}
+          {u.payload ? fmtQty(u.payload, payloadUnit(u.fl), 1) : tr('Kosong')}
         </dd>
         <dt className="text-ink-2">{tr('Lokasi')}</dt>
         <dd className="truncate text-right text-ink">{u.loc ?? '-'}</dd>

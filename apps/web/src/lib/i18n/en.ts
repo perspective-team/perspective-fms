@@ -1425,6 +1425,24 @@ export const EN: Record<string, string> = {
   Kuning: 'Yellow',
   'Merah muda': 'Pink',
   Ungu: 'Purple',
+  // layar yang mengikuti daftar material
+  'Produksi {0} / target': '{0} production / target',
+  'Fuel ratio {0}': '{0} fuel ratio',
+  'Belum ada fuel ratio fleet di periode ini': 'No fleet fuel ratio in this period yet',
+  'Fuel ratio muncul begitu fleet punya ritase dan data BBM.':
+    'Fuel ratio appears once a fleet has loads and fuel data.',
+  '{0}, belum ada target': '{0}, no target yet',
+  '{0} L untuk {1} {2}': '{0} L for {1} {2}',
+  'Target {0}': '{0} target',
+  'Belum ada produksi di periode ini': 'No production in this period yet',
+  'Angka muncul begitu ritase pertama tercatat atau target shift diisi di Pengaturan.':
+    'Numbers appear once the first load is recorded or a shift target is set in Settings.',
+  'Produksi {0}': '{0} production',
+  'Rencana {0} {1}': 'Plan {0} {1}',
+  'Target {0} periode ini {1} {2}.': '{0} target this period {1} {2}.',
+  'Belum ada produksi 30 hari terakhir': 'No production in the last 30 days',
+  'Grafik harian muncul begitu ada ritase yang tercatat.': 'The daily chart appears once loads are recorded.',
+  '{0} harian 30 hari vs target': 'Daily {0}, 30 days vs target',
 }
 
 /** Teks yang disimpan sebagai data (master, seed, worker). Dipakai `translateData`, cocok penuh saja. */

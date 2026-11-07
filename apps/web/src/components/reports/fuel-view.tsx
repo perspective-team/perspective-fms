@@ -1,13 +1,14 @@
 'use client'
 
-import { fmtDateTime, fmtNumber, fmtTime } from '@fms/domain'
+import { fmtDateTime, fmtNumber, fmtTime, fuelRatioUnit, unitLabel } from '@fms/domain'
+import type { MaterialUnit } from '@fms/shared'
 import { useQuery } from '@tanstack/react-query'
 import { Droplets } from 'lucide-react'
 import { useCallback, useState } from 'react'
 import { Chart } from '@/components/charts/chart'
 import { PageBody, PageHeader } from '@/components/shell/page-header'
 import { PeriodFilter, type PeriodPreset } from '@/components/shell/period-filter'
-import { ErrorState, LoadingRows } from '@/components/states/states'
+import { EmptyState, ErrorState, LoadingRows } from '@/components/states/states'
 import { api } from '@/lib/api'
 import { tr } from '@/lib/i18n'
 import type { ThemeColors } from '@/lib/theme-colors'
@@ -33,6 +34,8 @@ type FuelData = {
   fleets: {
     fleetId: string
     materialCode: string
+    materialName: string
+    materialUnit: MaterialUnit
     volume: number
     liter: number
     ratio: number | null
@@ -118,24 +121,40 @@ export function FuelView() {
         />
       ) : (
         <>
+          {d.fleets.length === 0 ? (
+            <EmptyState
+              icon={Droplets}
+              title={tr('Belum ada fuel ratio fleet di periode ini')}
+              description={tr('Fuel ratio muncul begitu fleet punya ritase dan data BBM.')}
+            />
+          ) : null}
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
             {d.fleets.map((f) => {
               const bad = f.ratio != null && f.target != null && f.ratio > f.target * 1.05
               return (
                 <section key={f.fleetId} className="rounded-control border border-line bg-surface-1 p-4">
                   <h2 className="text-dense text-ink-2">Fuel ratio {f.fleetId}</h2>
+                  <p className="truncate text-label text-ink-3">{f.materialName}</p>
                   <p className="stretch-condensed tabular text-kpi font-semibold text-ink">
                     {fmtNumber(f.ratio, 2)}
                   </p>
-                  <p className={cn('text-label', bad ? 'text-sev-serious' : 'text-st-operating')}>
-                    {tr(
-                      '{0}, target {1}',
-                      f.materialCode === 'COAL' ? 'L/ton' : 'L/BCM',
-                      fmtNumber(f.target, 2),
+                  <p
+                    className={cn(
+                      'text-label',
+                      f.target == null ? 'text-ink-3' : bad ? 'text-sev-serious' : 'text-st-operating',
                     )}
+                  >
+                    {f.target != null
+                      ? tr('{0}, target {1}', fuelRatioUnit(f.materialUnit), fmtNumber(f.target, 2))
+                      : tr('{0}, belum ada target', fuelRatioUnit(f.materialUnit))}
                   </p>
                   <p className="tabular text-label text-ink-3">
-                    {tr('{0} L untuk {1}', fmtNumber(f.liter), fmtNumber(f.volume))}
+                    {tr(
+                      '{0} L untuk {1} {2}',
+                      fmtNumber(f.liter),
+                      fmtNumber(f.volume),
+                      unitLabel(f.materialUnit),
+                    )}
                   </p>
                 </section>
               )
