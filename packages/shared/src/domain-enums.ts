@@ -36,6 +36,16 @@ export type ShiftCode = (typeof SHIFT_CODES)[number]
 export const SESSION_END_REASONS = ['shift_end', 'replaced', 'timeout', 'logout'] as const
 export type SessionEndReason = (typeof SESSION_END_REASONS)[number]
 
+/** Asal sesi operator: login tablet asli, atau operator simulasi (ditulis worker). */
+export const SESSION_SOURCES = ['tablet', 'sim'] as const
+export type SessionSource = (typeof SESSION_SOURCES)[number]
+
+export const ATTENDANCE_STATUSES = ['on_time', 'late', 'not_yet', 'absent', 'off_schedule'] as const
+export type AttendanceStatus = (typeof ATTENDANCE_STATUSES)[number]
+
+export const ATTENDANCE_TAGS = ['moved', 'substitute', 'off_schedule'] as const
+export type AttendanceTag = (typeof ATTENDANCE_TAGS)[number]
+
 export const ALERT_TYPES = [
   'breakdown',
   'overspeed',

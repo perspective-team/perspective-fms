@@ -79,6 +79,14 @@ export const opsEventSchema = z.discriminatedUnion('type', [
     /** true = sesi ditutup tapi unit ditahan tanpa operator (menunggu operator berikutnya) */
     hold: z.boolean().optional(),
   }),
+  /** operator simulasi login/logout (data yang di dunia nyata diinput manusia); worker menulis sesi `source = 'sim'` */
+  z.object({
+    ...base,
+    type: z.literal('sim_operator_session'),
+    unitId: z.string(),
+    operatorId: z.string(),
+    action: z.enum(['login', 'logout']),
+  }),
   /** HM akhir sesi sebelumnya terisi (dari P2H operator berikutnya), worker menutup alert hm_missing */
   z.object({
     ...base,

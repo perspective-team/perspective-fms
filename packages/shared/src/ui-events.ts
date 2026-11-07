@@ -39,6 +39,8 @@ export type UnitLive = UnitLite & {
   modelId: string
   reason: string | null
   operatorId: string | null
+  /** true: `operatorId` sedang login (sesi tablet atau simulasi); false: operator roster terjadwal atau null */
+  loggedIn: boolean
   /** batas speed di posisi sekarang (km/jam) */
   limit: number | null
   /** sedang overspeed (tingkat event) */
@@ -126,6 +128,15 @@ export type AlertLite = {
   lon: number | null
 }
 
+/** Operator yang login di unit berubah (operatorId null = tidak ada operator login). */
+export type OperatorChanged = {
+  unitId: string
+  operatorId: string | null
+  operatorName: string | null
+  sessionId: number | null
+  at: string
+}
+
 /** Event yang dikirim ke klien lewat Redis pub/sub `ui:events` lalu SSE. */
 export type UiEvent =
   | { type: 'units'; data: UnitLite[] }
@@ -140,6 +151,7 @@ export type UiEvent =
   | { type: 'order_updated'; data: Record<string, unknown> }
   | { type: 'suggestion'; data: Record<string, unknown> }
   | { type: 'breakdown_updated'; data: Record<string, unknown> }
+  | { type: 'operator_changed'; data: OperatorChanged }
   /** Data site diubah dari editor/pengaturan: klien ambil ulang data terkait. */
   | {
       type: 'site_changed'

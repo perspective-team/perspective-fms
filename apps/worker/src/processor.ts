@@ -928,6 +928,7 @@ export class Processor {
         modelId: info?.modelId ?? '',
         reason: u.reason,
         operatorId: this.operatorFor(u.id, u.lastTs),
+        loggedIn: Boolean(u.sessionOperatorId),
         limit: u.limit,
         ovs: u.ovs,
         payload: u.payload,
