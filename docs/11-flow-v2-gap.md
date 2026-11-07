@@ -48,6 +48,7 @@ Selesai 8 Nov:
 - Simulator membaca fleet dan `model_payload` dari DB (`apps/simulator/src/fleet-source.ts`, koneksi baca saja). File JSON cuma cadangan kalau `DATABASE_URL` kosong atau DB mati saat start.
 - Cari pengganti untuk dump truck breakdown: truk rusak dikeluarkan dari fleet, pengganti dapat perintah `assign_fleet`.
 - Volume ritase material baru sekarang akurat (payload per model dari DB).
+- Jawaban Abel 8 Nov (spec `docs/superpowers/specs/2026-11-08-breakdown-replacement-design.md`): truk Breakdown/Maintenance tidak dihitung di MF dan saran dispatch (penanda di papan), Cari pengganti juga untuk excavator (ganti alat muat fleet + Kembalikan), satu titik muat/buang per fleet untuk sekarang.
 
 Masih terbuka: material di perintah dispatch, beberapa titik muat/buang per penugasan, penugasan unit support dari layar, cek ritase di titik yang ditugaskan.
 
@@ -103,7 +104,7 @@ Sisa dari bagian ini: tidak ada. HM sensor sengaja tidak dipakai (hm_login hanya
 ## Pertanyaan untuk Abel
 
 - Ready: status baru, atau cukup Standby "Menunggu perintah" sampai perintah pertama diterima? Jawab Abel 7 Nov: cukup Standby S06.
-- Satu penugasan perlu bisa beberapa titik muat/buang untuk demo? Belum dijawab.
+- Satu penugasan perlu bisa beberapa titik muat/buang untuk demo? Jawab Abel 8 Nov: satu titik dulu.
 - Setting fleet harus bisa diubah dispatcher di layar (simulator ikut diubah), atau cukup ditampilkan? Jawab Abel 7 Nov: bisa diubah, contoh kasus unit breakdown lalu dispatcher pilih pengganti yang standby. Selesai 8 Nov: Setting fleet + Cari pengganti (bagian 3).
 
 Permintaan Abel 7 Nov untuk Shift selesai: tombol langsung di layar utama tablet (bukan di Menu), HM akhir diisi manual dulu, catat durasi jam kerja dan data shift lain, semua notifikasi yang masuk ke tablet tampil sebagai toast besar. Dikerjakan satu fitur per langkah. Shift selesai dan toast tablet selesai 7 Nov.

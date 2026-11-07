@@ -191,8 +191,15 @@ Dispatch  GET  /api/fleets | POST /api/fleets/:id/(activate|deactivate)
           POST /api/dispatch/suggestions/:id/(approve|reject)
           GET  /api/dispatch/replacements?unitId= | POST /api/dispatch/replace { brokenUnitId, replacementUnitId }
           (Cari pengganti, akses `dispatch`. GET -> `ReplacementView` kind truck|loader|replaced|not_needed;
-           POST -> `{ order, breakdownId }`, 409 `REPLACE_NOT_BREAKDOWN`, `REPLACE_NO_FLEET` (sudah dikeluarkan,
-           termasuk permintaan kedua), `REPLACE_NOT_ELIGIBLE`; 400 bukan dump truck; audit `breakdown_replace`)
+           kind loader = rencana excavator pengganti. POST truk -> `{ kind: 'truck', order, breakdownId }`,
+           excavator -> `{ kind: 'loader', breakdownId, replacementUnitId, orders, skipped }` (tx di service fleet:
+           alat muat + area muat + kalibrasi, fleet asal dinonaktifkan, baris `loader_replacement`, lalu
+           `fleet_changed` + `cmd:sim fleets_changed`). 409 `REPLACE_NOT_BREAKDOWN`, `REPLACE_NO_FLEET` (truk sudah
+           dikeluarkan, termasuk permintaan kedua), `REPLACE_NOT_ELIGIBLE`, `REPLACE_ALREADY` (excavator sudah
+           diganti); 400 bukan dump truck/excavator; audit `breakdown_replace` / `fleet_loader_replace`)
+          POST /api/dispatch/replace/return { breakdownId } (kembalikan excavator asli setelah breakdown selesai;
+           409 `REPLACE_RETURN_NOT_READY` masih rusak, `REPLACE_RETURN_CHANGED` fleet sudah diubah lewat Setting
+           fleet atau sudah dikembalikan; 404 tanpa penggantian terbuka; audit `fleet_loader_return`)
 Alert     GET  /api/alerts | GET /api/alerts/:id | POST /api/alerts/:id/(ack|assign|note|resolve)
           (ack/assign/resolve untuk alert breakdown menjalankan breakdowns.update acknowledge / dispatch / resolve,
            jadi papan, tablet, mekanik simulator, dan status unit ikut maju; breakdown yang sudah lewat tahap itu:
@@ -200,8 +207,9 @@ Alert     GET  /api/alerts | GET /api/alerts/:id | POST /api/alerts/:id/(ack|ass
 Chat      GET  /api/conversations | GET/POST /api/conversations/:id/messages | POST /api/conversations/:id/read
           POST /api/broadcast
 Breakdown GET/POST /api/breakdowns | PATCH /api/breakdowns/:id | GET /api/breakdowns/:id/suggestion | GET /api/breakdowns/stats
-          (`BreakdownDto` membawa `unitClass`, `replacementUnitId` (truk pengganti dari Cari pengganti) dan
-           `returnFleetId` (fleet truk sebelum dikeluarkan karena breakdown, untuk saran Kembalikan))
+          (`BreakdownDto` membawa `unitClass`, `replacementUnitId` (truk/excavator pengganti dari Cari pengganti) dan
+           `returnFleetId` (fleet truk sebelum dikeluarkan karena breakdown, atau fleet excavator yang masih
+           diganti, untuk saran Kembalikan))
 Produksi  GET  /api/production | /api/production/cycles
 BBM       GET  /api/fuel | /api/fuel/units/:id/hourly
 Safety    GET  /api/safety | PATCH /api/safety/overspeed/:id

@@ -176,7 +176,7 @@ Angka kalibrasi dari peta (lihat `data/master/fleets.json > calibration`):
 | F4 EX-04 PC1250 | 4 x HD465       | 3,94 km      | 2,8 mnt | 24,2 mnt       | 0,47 | ~197 BCM     | ~0,98 L/BCM |
 | F5 EX-05 PC850  | 0 (belum aktif) | 3,59 km      | 4,0 mnt | 23,4 mnt       | 0    | 0            |             |
 
-Cerita demo yang sengaja dibangun: F2 kelebihan truk (antri ~6,8 mnt per rit), F4 kekurangan truk. Saran sistem: pindahkan DT-208 dan DT-209 dari F2 ke F4. Hasil: F2 MF 1,06 (antri ~1,1 mnt), F4 MF 0,70, total naik **~99 BCM/jam (~940 BCM per shift)**. Angka ini ada di `data/master/demo-scenarios.json > SCN-05.expected`.
+Cerita demo yang sengaja dibangun: F2 kelebihan truk (antri ~6,8 mnt per rit), F4 kekurangan truk. Saran sistem: pindahkan DT-208 dan DT-209 dari F2 ke F4. Hasil: F2 MF 1,06 (antri ~1,1 mnt), F4 MF 0,70, total naik **~99 BCM/jam (~940 BCM per shift)**. Angka ini ada di `data/master/demo-scenarios.json > SCN-05.expected`. Kalau DT-204 masih breakdown saat saran dihitung, saran jadi cuma DT-209 (lihat "Unit breakdown di MF" di bawah).
 
 ### Angka perencanaan fleet (Setting fleet)
 
@@ -193,7 +193,18 @@ Dihitung otomatis dari rute graf jalan (`packages/domain/src/fleet-plan.ts`, por
 - Kandidat = dump truck yang modelnya ada di `passes` excavator fleet target, punya payload material fleet itu, dan tidak breakdown/offline/maintenance. Truk rusak sendiri dan truk di fleet target dilewati.
 - Urutan: truk tanpa fleet (standby) dulu, urut perkiraan tiba lalu kode; lalu truk dari fleet lain, urut MF fleet asal tertinggi, lalu tiba, lalu kode. Dampak ke fleet asal: MF sekarang jadi MF dengan satu truk lebih sedikit, ditandai kurang truk kalau di bawah 1.
 - Konteks panel: MF fleet target tanpa truk rusak (`enough` kalau >= 1). MF selalu `matchFactor` dengan angka kalibrasi fleet. Perkiraan tiba = waktu tempuh kosong dari simpul jalan terdekat posisi live ke simpul muat fleet target (rumus kecepatan rencana di atas).
-- Worker tetap menghitung truk breakdown di MF dan saran dispatch selama truk itu masih di fleet (SCN-05 tidak berubah); setelah Cari pengganti, truk rusak keluar dari fleet.
+- MF fleet target dan fleet asal dihitung tanpa truk lain yang sedang Breakdown/Maintenance (aturan di bawah).
+
+### Unit breakdown di MF dan saran dispatch (8 Nov 2026)
+
+- Truk berstatus **Breakdown** atau **Maintenance** tidak dihitung di MF, antri, produktivitas perkiraan, dan saran dispatch (`splitWorkingTrucks`, `packages/domain/src/match-factor.ts`). Offline tetap dihitung (sinyal hilang, unit biasanya masih kerja). Truknya tetap tercantum di fleet (`FleetLive.outTrucks`) dan tidak pernah disarankan pindah.
+- Excavator Breakdown/Maintenance: MF fleetnya 0 (fleet tidak memuat) dan fleet itu tidak ikut saran dispatch.
+- SCN-05 dengan DT-204 masih rusak (SCN-01 belum selesai): F2 dihitung 8 truk (MF 1,20, antri ~3,7 mnt), saran cuma **DT-209** ke F4: F2 MF 1,05 (antri ~0,9), F4 MF 0,58, naik **~49 BCM/jam (~469 BCM per shift)**. Tanpa truk rusak tetap DT-208 + DT-209 (+99).
+
+### Cari pengganti excavator
+
+- Kandidat = excavator aktif yang `passes`-nya memuat **semua** model truk di fleet itu, tidak Breakdown/Maintenance/Offline. Excavator bebas (tidak memuat fleet aktif) dulu, lalu dari fleet lain (truk fleet asal paling sedikit dulu, lalu kode). Dampak fleet asal: berhenti, truknya jadi tanpa fleet.
+- Selama diganti, rute dan titik muat/buang tetap; kalibrasi dihitung ulang dengan waktu muat excavator pengganti (`loaderSwapCalibration`): waktu muat = `(passes x cycle_s + 35) / 60`, CT = CT tersimpan - waktu muat lama + waktu muat baru. Contoh F2 dengan EX-05 (PC850, 6 pass HD465, 26 dtk): waktu muat 3,2 mnt, CT 19,1 mnt, MF 9 truk 1,50. Kembalikan memulihkan kalibrasi lama persis.
 
 ## 6. BBM (tanpa ngebolongin tangki)
 

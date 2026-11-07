@@ -26,6 +26,10 @@ Checklist buat dicoba tangan sebelum merge. Semua fitur ini sudah lulus tes otom
 - [ ] Dispatch: lencana Siap / belum diakui di kartu truk.
 - [ ] Dispatch > Setting fleet: buat fleet baru (pilih excavator, area muat, area buang), peta rute + angka perencanaan muncul, simpan, truk pindah.
 - [ ] Breakdown satu truk (Demo Panel SCN-01), lalu Cari pengganti dari papan Breakdown: pilih truk, fleet asal ikut berubah, tombol Kembalikan setelah perbaikan.
+- [ ] Truk breakdown di papan Dispatch: kartu tetap di kolom fleet dengan ikon + "Breakdown" + "di luar MF", MF EX-02 jadi 1,20 dan tertulis "MF tanpa DT-204 (breakdown)" (juga di panel Armada Peta Live). SCN-05 saat DT-204 masih rusak: saran cuma DT-209.
+- [ ] Lapor breakdown EX-02 (papan Breakdown): kolom EX-02 di Dispatch "Alat muat breakdown", MF 0, tombol Cari pengganti di header. Panel: EX-05 di Excavator bebas, EX-03/EX-04 di Dari fleet lain dengan peringatan fleet asal berhenti, EX-01 tidak bisa dipakai.
+- [ ] Tugaskan EX-05: kolom berjudul EX-05 status Operasi, di Peta Live EX-05 pindah ke Area Muat EX-02 dan memuat, EX-02 bergeser ke samping. Selesaikan breakdown EX-02, tekan "Kembalikan EX-02 ke Fleet EX-02": EX-02 memuat lagi, EX-05 kembali ke areanya dan Standby. Coba juga pengganti dari fleet lain (EX-04): Fleet EX-04 nonaktif dan truknya menerima perintah ke tanpa fleet.
+- [ ] PIN salah 5 kali di tablet: terkunci 5 menit, setelah itu bisa login lagi (counter selalu punya batas waktu).
 - [ ] Master Data > Material: tambah material (kode huruf kecil jadi besar), payload per model, nonaktifkan, hapus. OB terkunci dengan gembok + alasan.
 - [ ] Material ketiga dengan target di Pengaturan: strip KPI Live tetap rapi di 1280 px, Ringkasan menampilkan kartunya.
 - [ ] Jam shift (`/shifts`, developer): ubah jam, pratinjau, simpan. Pita ISHOMA shift malam benar setelah lewat tengah malam.
