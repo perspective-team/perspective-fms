@@ -727,6 +727,13 @@ export class SimEngine {
     if (u.phase !== 'breakdown') return
     u.autoRepairAt = 0
     u.status = 'breakdown'
+    if (u.held) {
+      // unit ditinggal operator saat rusak: setelah diperbaiki tetap parkir Standby S07, bukan jalan tanpa operator
+      u.v = 0
+      this.interrupt(u, 'standby', Number.POSITIVE_INFINITY)
+      this.setOpStatus(u, 'standby', 'S07')
+      return
+    }
     this.setOpStatus(u, 'operating', null)
     this.resumeWork(u)
   }

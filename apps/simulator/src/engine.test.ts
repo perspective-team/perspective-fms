@@ -125,6 +125,47 @@ describe('simulator: unit ditahan (held) setelah shift selesai', () => {
     expect(u?.status).toBe('breakdown')
   })
 
+  it('unit held yang breakdown: setelah diperbaiki tetap Standby S07, tidak jalan tanpa operator', () => {
+    const { engine, ops } = setup()
+    engine.command({ cmd: 'breakdown', unitId: 'DT-102', categoryCode: 'B01' })
+    engine.setTablet('DT-102', false, true)
+    const u = engine.units.get('DT-102')
+    ops.length = 0
+    engine.repair(u as NonNullable<typeof u>)
+    expect(u?.phase).toBe('standby')
+    expect(u?.status).toBe('standby')
+    expect(u?.reason).toBe('S07')
+    expect(u?.held).toBe(true)
+    expect(
+      ops.filter(
+        (e) =>
+          e.type === 'status_set' &&
+          e.unitId === 'DT-102' &&
+          e.status === 'standby' &&
+          e.reasonCode === 'S07',
+      ),
+    ).toHaveLength(1)
+    expect(
+      ops.some((e) => e.type === 'status_set' && e.unitId === 'DT-102' && e.status === 'operating'),
+    ).toBe(false)
+    const { x, y } = u?.pos ?? { x: 0, y: 0 }
+    engine.advance(10 * 60)
+    expect(u?.phase).toBe('standby')
+    expect(u?.status).toBe('standby')
+    expect(u?.pos.x).toBe(x)
+    expect(u?.pos.y).toBe(y)
+  })
+
+  it('unit tanpa held yang breakdown: repair tetap kembali bekerja', () => {
+    const { engine } = setup()
+    engine.command({ cmd: 'breakdown', unitId: 'DT-104', categoryCode: 'B01' })
+    const u = engine.units.get('DT-104')
+    engine.repair(u as NonNullable<typeof u>)
+    expect(u?.status).toBe('operating')
+    expect(u?.phase).not.toBe('breakdown')
+    expect(u?.phase).not.toBe('standby')
+  })
+
   it('detach tanpa hold tidak menahan unit (perilaku lama)', () => {
     const { engine } = setup()
     engine.setTablet('DT-103', true)
