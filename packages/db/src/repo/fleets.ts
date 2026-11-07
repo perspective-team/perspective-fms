@@ -252,7 +252,8 @@ export async function restoreSeedFleets(
     fleets: FleetMaster[]
     routes: RouteMaster[]
     loadAreas: { id: string; materialCode: string | null; loaderUnitId: string | null }[]
-    actor: string
+    /** null = sistem (Demo reset), jadi kartu alat muat tidak menampilkan "Dari" */
+    actor: string | null
     at: Date
   },
 ): Promise<{ deactivated: string[]; renamed: string[] }> {

@@ -1,7 +1,8 @@
 import 'server-only'
+import { type Db, restoreSeedFleets } from '@fms/db'
 import { fmtTime } from '@fms/domain'
 import { KEYS, type WeatherCondition } from '@fms/shared'
-import { masterFiles } from '@fms/shared/master'
+import { masterFiles, siteFiles } from '@fms/shared/master'
 import { tr } from '@/lib/i18n'
 import { db } from '../../db'
 import { AppError, Errors } from '../../http'
@@ -33,6 +34,19 @@ function quick(code: string, vars: Record<string, string> = {}) {
   const all = Object.values(masterFiles.quickMessages()).flat()
   const t = all.find((x) => x.code === code)?.text ?? ''
   return t.replace(/\{(\w+)\}/g, (m, k: string) => vars[k] ?? m)
+}
+
+type GeoFeature = { properties: Record<string, unknown> }
+
+/** Area muat bawaan peta (material + excavator) untuk Demo reset. */
+function loadAreas() {
+  return (siteFiles.geofences().features as GeoFeature[])
+    .filter((f) => f.properties.type === 'loading')
+    .map((f) => ({
+      id: String(f.properties.id),
+      materialCode: (f.properties.material as string | undefined) ?? null,
+      loaderUnitId: (f.properties.loader_unit_id as string | undefined) ?? null,
+    }))
 }
 
 export function scenarios() {
@@ -172,8 +186,14 @@ export async function reset(actor: string) {
       await q`UPDATE fleet_assignment SET ended_at = ${at} WHERE unit_id = ${c.unitId} AND ended_at IS NULL`
       await q`INSERT INTO fleet_assignment (unit_id, fleet_id, started_at, assigned_by, reason) VALUES (${c.unitId}, ${want}, ${at}, ${actor}, 'Reset demo')`
     }
-    for (const f of fleets)
-      await q`UPDATE fleet SET is_active = ${f.active}, updated_at = ${at}, updated_by = NULL WHERE id = ${f.id}`
+    // F1 sampai F5 kembali persis seed (rute, kalibrasi, material area muat); fleet buatan dispatcher dinonaktifkan
+    await restoreSeedFleets(q as unknown as Db, {
+      fleets,
+      routes: siteFiles.routes(),
+      loadAreas: loadAreas(),
+      actor: null,
+      at,
+    })
     await q`UPDATE geofence SET is_active = false, updated_at = now() WHERE id = 'GF-RZ-BLAST'`
     await q`UPDATE dispatch_order SET status = 'cancelled' WHERE status IN ('sent', 'acknowledged', 'in_progress')`
     await q`UPDATE dispatch_suggestion SET status = 'expired', decided_at = ${at} WHERE status = 'open'`
@@ -194,5 +214,7 @@ export async function reset(actor: string) {
   await sendSim({ cmd: 'reset' })
   await publishOps({ type: 'demo_reset', ts: at.toISOString(), actor })
   await publishUi({ type: 'order_updated', data: { kind: 'reset' } })
+  await publishUi({ type: 'site_changed', data: { kind: 'fleets' } })
+  await publishUi({ type: 'site_changed', data: { kind: 'geofence' } })
   return { reset: true, breakdowns: openBd.length }
 }
