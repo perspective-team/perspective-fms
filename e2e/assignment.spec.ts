@@ -83,7 +83,18 @@ for (const vp of VIEWPORTS) {
         }
 
         await start.click()
-        await waitLive(page, 'operating')
+        // kerja dimulai: Operasi, atau langsung antri muat di EX-01 (Delay D01) kalau alat muat sedang memuat truk lain
+        await expect
+          .poll(
+            async () => {
+              const live = (await tabletState(page)).live
+              return live?.st === 'operating' || (live?.st === 'delay' && live?.rs === 'D01')
+                ? 'ok'
+                : `${live?.st}/${live?.rs}`
+            },
+            { timeout: 30_000, intervals: [500, 1000] },
+          )
+          .toBe('ok')
         await expect(card).toHaveCount(0)
         await expect(page.getByRole('region', { name: 'Penugasan aktif' })).toBeVisible()
         expect((await tabletState(page)).assignment.acknowledgedAt).not.toBeNull()

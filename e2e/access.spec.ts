@@ -173,6 +173,7 @@ test.describe
       const labels: Record<string, string> = {
         live: 'Peta Live',
         alerts: 'Alert Center',
+        attendance: 'Kehadiran',
         cameras: 'Kamera',
         chat: 'Komunikasi',
         safety: 'Safety',

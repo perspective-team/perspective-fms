@@ -121,6 +121,13 @@ try {
     })
   }
 
+  await step('18', async () => {
+    await page.goto(`${BASE}/attendance?capture=1`)
+    await page.getByRole('table').first().waitFor({ timeout: 30_000 })
+    await sleep(1500)
+    await shot(page, '18', 'attendance')
+  })
+
   await step('14', async () => {
     await page.goto(`${BASE}/chat?capture=1`)
     const list = page.getByRole('complementary', { name: 'Percakapan' }).getByRole('button')

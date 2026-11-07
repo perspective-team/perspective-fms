@@ -12,6 +12,7 @@ const PAGES = [
   '/dispatch',
   '/geofences',
   '/alerts',
+  '/attendance',
   '/chat',
   '/production',
   '/fuel',
