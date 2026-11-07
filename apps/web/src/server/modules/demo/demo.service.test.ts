@@ -1,7 +1,7 @@
 // Tes Demo reset setelah dispatcher mengubah fleet: F1 sampai F5 kembali seperti seed, fleet buatan nonaktif.
 // Redis dan ops/sim di-mock; semua query ke DB lokal di dalam withRollback (butuh `make infra && make seed`).
-import type { Db } from '@fms/db'
-import { asRootDb, dbReady, withRollback } from '@fms/db/test-db'
+import { type Db, nextFleetId } from '@fms/db'
+import { asRootDb, dbReady, resetSeedFleetState, withRollback } from '@fms/db/test-db'
 import { KEYS, type SimCommand } from '@fms/shared'
 import { masterFiles } from '@fms/shared/master'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -61,7 +61,9 @@ describe.skipIf(skip)('Demo reset dengan fleet buatan dispatcher', () => {
   it('reset mengembalikan F1 sampai F5, fleet buatan nonaktif, skenario SCN-06 jalan lagi', async () => {
     await withRollback(async (sql) => {
       current = sql
-      // dispatcher membuat F6 aktif ber-EX-05, mengubah F2, dan memindah DT-305 ke F6
+      await resetSeedFleetState(sql)
+      const expected = await nextFleetId(sql)
+      // dispatcher membuat fleet baru aktif ber-EX-05, mengubah F2, dan memindah DT-305 ke fleet itu
       const { id } = await fleetsSvc.createFleet(
         {
           name: 'Fleet EX-02 baru',
@@ -73,12 +75,12 @@ describe.skipIf(skip)('Demo reset dengan fleet buatan dispatcher', () => {
         },
         'dispatcher',
       )
-      expect(id).toBe('F6')
+      expect(id).toBe(expected)
       await sql`UPDATE fleet SET name = 'Fleet Barat', dump_geofence_id = 'GF-DZ-T2', calibration = '{}' WHERE id = 'F2'`
       // nama fleet bawaan dipakai fleet buatan setelah F2 berganti nama
-      await sql`UPDATE fleet SET name = 'Fleet EX-02' WHERE id = 'F6'`
+      await sql`UPDATE fleet SET name = 'Fleet EX-02' WHERE id = ${id}`
       await sql`UPDATE fleet_assignment SET ended_at = ${NOW} WHERE unit_id = 'DT-305' AND ended_at IS NULL`
-      await sql`INSERT INTO fleet_assignment (unit_id, fleet_id, started_at, reason) VALUES ('DT-305', 'F6', ${NOW}, 'uji')`
+      await sql`INSERT INTO fleet_assignment (unit_id, fleet_id, started_at, reason) VALUES ('DT-305', ${id}, ${NOW}, 'uji')`
       await sql`UPDATE geofence SET material_code = 'OB' WHERE id = 'GF-LZ-05'`
 
       await expect(demo.run('SCN-06', 'dispatcher')).rejects.toMatchObject({
@@ -104,8 +106,8 @@ describe.skipIf(skip)('Demo reset dengan fleet buatan dispatcher', () => {
       })
       const [f6] = await sql<
         { name: string; isActive: boolean }[]
-      >`SELECT name, is_active FROM fleet WHERE id = 'F6'`
-      expect(f6).toEqual({ name: 'Fleet EX-02 (F6)', isActive: false })
+      >`SELECT name, is_active FROM fleet WHERE id = ${id}`
+      expect(f6).toEqual({ name: `Fleet EX-02 (${id})`, isActive: false })
       const [asg] = await sql<{ fleetId: string | null }[]>`
         SELECT fleet_id FROM fleet_assignment WHERE unit_id = 'DT-305' AND ended_at IS NULL`
       expect(asg?.fleetId).toBeNull()

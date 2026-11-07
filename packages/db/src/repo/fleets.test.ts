@@ -3,7 +3,7 @@ import type { FleetCalibration } from '@fms/shared'
 import { masterFiles, siteFiles } from '@fms/shared/master'
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { Db, DbTx } from '../client'
-import { asRootDb, dbReady, withRollback } from '../test-db'
+import { asRootDb, dbReady, resetSeedFleetState, withRollback } from '../test-db'
 import {
   deleteFleet,
   type FleetRouteWrite,
@@ -36,7 +36,16 @@ const loadAreas = (siteFiles.geofences().features as GeoFeature[])
     loaderUnitId: (f.properties.loader_unit_id as string) ?? null,
   }))
 
-/** Rute F6 = salinan rute F5 (edges + geometri tersimpan). */
+/** Kode fleet baru di tes ini (F6 di DB seed bersih; lebih besar kalau e2e sudah meninggalkan fleet buatan). */
+let NEW = 'F6'
+
+/** Kondisi seed (fleet aktif + assignment) lalu kode fleet berikutnya. */
+async function prepare(sql: Db) {
+  await resetSeedFleetState(sql)
+  NEW = await nextFleetId(sql)
+}
+
+/** Rute fleet baru = salinan rute F5 (edges + geometri tersimpan). */
 async function f6Routes(sql: Db): Promise<FleetRouteWrite[]> {
   const rows = await sql<
     {
@@ -53,10 +62,10 @@ async function f6Routes(sql: Db): Promise<FleetRouteWrite[]> {
   return rows.map((r) => {
     const kind = r.id.endsWith('HAUL') ? 'haul' : 'return'
     return {
-      id: kind === 'haul' ? 'R-F6-HAUL' : 'R-F6-RETURN',
-      name: kind === 'haul' ? 'F6 angkut' : 'F6 kembali',
+      id: kind === 'haul' ? `R-${NEW}-HAUL` : `R-${NEW}-RETURN`,
+      name: kind === 'haul' ? `${NEW} angkut` : `${NEW} kembali`,
       kind,
-      fleetId: 'F6',
+      fleetId: NEW,
       fromNode: r.fromNode,
       toNode: r.toNode,
       nodeIds: r.nodeIds,
@@ -70,7 +79,7 @@ async function f6Routes(sql: Db): Promise<FleetRouteWrite[]> {
 async function createF6(sql: Db, over: { name?: string; isActive?: boolean } = {}) {
   for (const r of await f6Routes(sql)) await upsertFleetRoute(sql, r, null)
   await insertFleet(sql, {
-    id: 'F6',
+    id: NEW,
     name: over.name ?? 'Fleet Uji',
     loaderUnitId: 'EX-05',
     materialCode: 'COAL',
@@ -102,6 +111,7 @@ describe.skipIf(skip)('repo fleet', () => {
 
   it('loadFleetWorld membaca fleet, rute, assignment, payload', async () => {
     await withRollback(async (sql) => {
+      await prepare(sql)
       const w = await loadFleetWorld(sql)
       expect(w.fleets.map((f) => f.id)).toEqual(expect.arrayContaining(['F1', 'F2', 'F3', 'F4', 'F5']))
       const f1 = w.fleets.find((f) => f.id === 'F1')
@@ -117,27 +127,33 @@ describe.skipIf(skip)('repo fleet', () => {
 
   it('fleet baru F6: kode, rute, percakapan, dimuat simulator', async () => {
     await withRollback(async (sql) => {
-      expect(await nextFleetId(sql)).toBe('F6')
+      await prepare(sql)
+      const [max] = await sql<{ n: number }[]>`
+        SELECT coalesce(max(substring(id FROM 2)::int), 0)::int AS n FROM fleet WHERE id ~ '^F[0-9]+$'`
+      expect(NEW).toBe(`F${(max?.n ?? 0) + 1}`)
       await createF6(sql)
-      expect(await nextFleetId(sql)).toBe('F7')
+      expect(await nextFleetId(sql)).toBe(`F${Number(NEW.slice(1)) + 1}`)
       const geo = await sql<{ id: string; t: string }[]>`
-        SELECT id, GeometryType(geom) AS t FROM route WHERE id LIKE 'R-F6-%' ORDER BY id`
+        SELECT id, GeometryType(geom) AS t FROM route WHERE fleet_id = ${NEW} ORDER BY id`
       expect(geo).toEqual([
-        { id: 'R-F6-HAUL', t: 'LINESTRING' },
-        { id: 'R-F6-RETURN', t: 'LINESTRING' },
+        { id: `R-${NEW}-HAUL`, t: 'LINESTRING' },
+        { id: `R-${NEW}-RETURN`, t: 'LINESTRING' },
       ])
-      const [conv] = await sql<{ title: string }[]>`SELECT title FROM conversation WHERE id = 'broadcast:F6'`
+      const [conv] = await sql<
+        { title: string }[]
+      >`SELECT title FROM conversation WHERE id = ${`broadcast:${NEW}`}`
       expect(conv?.title).toBe('Fleet Uji')
       const w = await loadFleetWorld(sql)
-      expect(w.fleets.find((f) => f.id === 'F6')?.dumpNode).toBe('ROM')
-      const rec = await getFleet(sql, 'F6')
-      expect(rec?.haulRouteId).toBe('R-F6-HAUL')
+      expect(w.fleets.find((f) => f.id === NEW)?.dumpNode).toBe('ROM')
+      const rec = await getFleet(sql, NEW)
+      expect(rec?.haulRouteId).toBe(`R-${NEW}-HAUL`)
       expect(rec?.calibration.cycle_time_min_no_queue).toBe(calibration.cycle_time_min_no_queue)
     })
   })
 
   it('index unik menolak excavator, area muat, dan nama ganda', async () => {
     await withRollback(async (sql) => {
+      await prepare(sql)
       for (const r of await f6Routes(sql)) await upsertFleetRoute(sql, r, null)
       const base = {
         materialCode: 'COAL',
@@ -152,7 +168,7 @@ describe.skipIf(skip)('repo fleet', () => {
           savepoint(sql, (s) =>
             insertFleet(s as unknown as Db, {
               ...base,
-              id: 'F6',
+              id: NEW,
               name: 'Uji A',
               loaderUnitId: 'EX-01',
               loadGeofenceId: null,
@@ -165,7 +181,7 @@ describe.skipIf(skip)('repo fleet', () => {
           savepoint(sql, (s) =>
             insertFleet(s as unknown as Db, {
               ...base,
-              id: 'F6',
+              id: NEW,
               name: 'Uji B',
               loaderUnitId: 'EX-05',
               loadGeofenceId: 'GF-LZ-01',
@@ -178,7 +194,7 @@ describe.skipIf(skip)('repo fleet', () => {
           savepoint(sql, (s) =>
             insertFleet(s as unknown as Db, {
               ...base,
-              id: 'F6',
+              id: NEW,
               name: 'fleet ex-01',
               isActive: false,
               loaderUnitId: 'EX-05',
@@ -192,11 +208,12 @@ describe.skipIf(skip)('repo fleet', () => {
 
   it('fleetUsage dan deleteFleet', async () => {
     await withRollback(async (sql) => {
+      await prepare(sql)
       const u1 = await fleetUsage(sql, 'F1')
       expect(u1.cycles).toBeGreaterThan(0)
       expect(u1.openTrucks).toBe(7)
       await createF6(sql)
-      expect(await fleetUsage(sql, 'F6')).toEqual({
+      expect(await fleetUsage(sql, NEW)).toEqual({
         openTrucks: 0,
         cycles: 0,
         assignments: 0,
@@ -204,17 +221,18 @@ describe.skipIf(skip)('repo fleet', () => {
         suggestions: 0,
         messages: 0,
       })
-      await deleteFleet(sql, 'F6')
+      await deleteFleet(sql, NEW)
       const [n] = await sql<{ f: number; r: number; c: number }[]>`
-        SELECT (SELECT count(*)::int FROM fleet WHERE id = 'F6') AS f,
-               (SELECT count(*)::int FROM route WHERE id LIKE 'R-F6-%') AS r,
-               (SELECT count(*)::int FROM conversation WHERE id = 'broadcast:F6') AS c`
+        SELECT (SELECT count(*)::int FROM fleet WHERE id = ${NEW}) AS f,
+               (SELECT count(*)::int FROM route WHERE id IN (${`R-${NEW}-HAUL`}, ${`R-${NEW}-RETURN`})) AS r,
+               (SELECT count(*)::int FROM conversation WHERE id = ${`broadcast:${NEW}`}) AS c`
       expect(n).toEqual({ f: 0, r: 0, c: 0 })
     })
   })
 
   it('restoreSeedFleets mengembalikan F1 sampai F5 dan menonaktifkan fleet buatan', async () => {
     await withRollback(async (sql) => {
+      await prepare(sql)
       await sql`UPDATE fleet SET name = 'Fleet Barat', dump_geofence_id = 'GF-DZ-T2', calibration = '{}' WHERE id = 'F2'`
       await sql`UPDATE route SET edges = '[]' WHERE id = 'R-F2-HAUL'`
       await createF6(sql, { name: 'Fleet EX-02', isActive: true })
@@ -227,7 +245,7 @@ describe.skipIf(skip)('repo fleet', () => {
         actor: 'dispatcher',
         at: AT,
       })
-      expect(res).toEqual({ deactivated: ['F6'], renamed: ['F6'] })
+      expect(res).toEqual({ deactivated: [NEW], renamed: [NEW] })
       const f2 = await getFleet(sql, 'F2')
       const want = seedFleets.find((f) => f.id === 'F2')
       expect(f2?.name).toBe(want?.name)
@@ -238,9 +256,9 @@ describe.skipIf(skip)('repo fleet', () => {
         SELECT edges, GeometryType(geom) AS t FROM route WHERE id = 'R-F2-HAUL'`
       expect(haul?.edges).toEqual(seedRoutes.find((r) => r.id === 'R-F2-HAUL')?.edges)
       expect(haul?.t).toBe('LINESTRING')
-      const f6 = await getFleet(sql, 'F6')
+      const f6 = await getFleet(sql, NEW)
       expect(f6?.isActive).toBe(false)
-      expect(f6?.name).toBe('Fleet EX-02 (F6)')
+      expect(f6?.name).toBe(`Fleet EX-02 (${NEW})`)
       const [gf] = await sql<
         { materialCode: string }[]
       >`SELECT material_code FROM geofence WHERE id = 'GF-LZ-05'`

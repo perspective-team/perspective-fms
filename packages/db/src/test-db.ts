@@ -35,6 +35,25 @@ export async function withRollback<T>(fn: (sql: Db) => Promise<T>): Promise<T> {
 }
 
 /**
+ * Kembalikan status aktif fleet dan assignment terbuka dump truck ke kondisi seed, di dalam transaksi tes.
+ * E2E meninggalkan fleet buatan (nonaktif, tidak bisa dihapus karena riwayat) dan bisa memindah truk;
+ * tes integrasi yang menghitung truk per fleet memanggil ini dulu supaya tidak bergantung urutan jalan.
+ */
+export async function resetSeedFleetState(sql: Db): Promise<void> {
+  const { masterFiles } = await import('@fms/shared/master')
+  const seed = masterFiles.fleets()
+  await sql`UPDATE fleet SET is_active = false WHERE NOT (id = ANY(${seed.map((f) => f.id)}))`
+  for (const f of seed) await sql`UPDATE fleet SET is_active = ${f.active} WHERE id = ${f.id}`
+  const trucks = masterFiles.units().filter((u) => u.class === 'dump_truck')
+  const at = new Date('2026-01-01T00:00:00Z')
+  await sql`UPDATE fleet_assignment SET ended_at = ${at}
+            WHERE ended_at IS NULL AND unit_id = ANY(${trucks.map((t) => t.id)})`
+  for (const t of trucks)
+    await sql`INSERT INTO fleet_assignment (unit_id, fleet_id, started_at, reason)
+              VALUES (${t.id}, ${t.fleet_id}, ${at}, 'tes: kondisi seed')`
+}
+
+/**
  * Bungkus koneksi transaksi tes supaya kode yang memanggil `db().begin(fn)` tetap jalan:
  * `begin` jadi savepoint di dalam transaksi tes (tetap ikut dibatalkan `withRollback`).
  */

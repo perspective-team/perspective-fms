@@ -1,7 +1,7 @@
 // Tes Cari pengganti: kandidat, tugaskan sekali jalan, dan data kartu breakdown.
 // Redis dan ops/sim di-mock; semua query ke DB lokal di dalam withRollback (butuh `make infra && make seed`).
 import { type Db, insertBreakdown } from '@fms/db'
-import { asRootDb, dbReady, withRollback } from '@fms/db/test-db'
+import { asRootDb, dbReady, resetSeedFleetState, withRollback } from '@fms/db/test-db'
 import { KEYS, type SimCommand } from '@fms/shared'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { liveSnapshotJson } from '@/server/test-live'
@@ -54,6 +54,7 @@ beforeEach(() => {
 
 async function setup(sql: Db) {
   current = sql
+  await resetSeedFleetState(sql)
   // breakdown lain DT-204 dari histori seed tidak boleh ikut
   await sql`UPDATE breakdown SET status = 'resolved', resolved_at = ${NOW} WHERE unit_id = 'DT-204' AND status <> 'resolved'`
   return insertBreakdown(sql, {
@@ -145,6 +146,7 @@ describe.skipIf(skip)('Cari pengganti (DB sungguhan)', () => {
   it('jenis unit lain', async () => {
     await withRollback(async (sql) => {
       current = sql
+      await resetSeedFleetState(sql)
       expect(await replacements('EX-02')).toMatchObject({ kind: 'loader', fleetId: 'F2' })
       expect(await replacements('DZ-01')).toMatchObject({ kind: 'not_needed', reason: 'unsupported' })
       await sql`UPDATE breakdown SET status = 'resolved', resolved_at = ${NOW} WHERE unit_id = 'DT-201' AND status <> 'resolved'`

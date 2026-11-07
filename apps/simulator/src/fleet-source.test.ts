@@ -1,6 +1,6 @@
 // Tes integrasi: butuh DB lokal yang sudah dimigrasi dan di-seed. Semua data uji di dalam withRollback.
-import { insertFleet, loadFleetWorld } from '@fms/db'
-import { dbReady, withRollback } from '@fms/db/test-db'
+import { insertFleet, loadFleetWorld, nextFleetId } from '@fms/db'
+import { dbReady, resetSeedFleetState, withRollback } from '@fms/db/test-db'
 import type { FleetCalibration } from '@fms/shared'
 import pino from 'pino'
 import { beforeAll, describe, expect, it } from 'vitest'
@@ -20,16 +20,19 @@ describe.skipIf(skip)('sumber fleet simulator', () => {
 
   it('fleet baru dari database dijalankan simulator', async () => {
     await withRollback(async (sql) => {
+      // fleet buatan e2e (nonaktif) boleh ada: kode fleet baru dihitung, bukan ditulis mati
+      await resetSeedFleetState(sql)
+      const id = await nextFleetId(sql)
       await sql`
         INSERT INTO route (id, name, kind, fleet_id, from_node, to_node, node_ids, edges, length_m, geom)
-        SELECT replace(id, 'F5', 'F6'), replace(name, 'F5', 'F6'), kind, 'F6', from_node, to_node, node_ids,
+        SELECT replace(id, 'F5', ${id}), replace(name, 'F5', ${id}), kind, ${id}, from_node, to_node, node_ids,
                edges, length_m, geom
         FROM route WHERE id IN ('R-F5-HAUL', 'R-F5-RETURN')`
       const [f5] = await sql<
         { calibration: FleetCalibration }[]
       >`SELECT calibration FROM fleet WHERE id = 'F5'`
       await insertFleet(sql, {
-        id: 'F6',
+        id,
         name: 'Fleet Uji',
         loaderUnitId: 'EX-05',
         materialCode: 'COAL',
@@ -42,7 +45,7 @@ describe.skipIf(skip)('sumber fleet simulator', () => {
       })
       await sql`UPDATE fleet_assignment SET ended_at = ${AT} WHERE unit_id = 'DT-305' AND ended_at IS NULL`
       await sql`INSERT INTO fleet_assignment (unit_id, fleet_id, started_at, reason)
-                VALUES ('DT-305', 'F6', ${AT}, 'uji')`
+                VALUES ('DT-305', ${id}, ${AT}, 'uji')`
 
       const world = loadWorld(await loadFleetWorld(sql))
       const engine = new SimEngine(
@@ -51,13 +54,13 @@ describe.skipIf(skip)('sumber fleet simulator', () => {
         { seed: 1, emitIntervalS: 2, randomEvents: false, randomWeather: false },
         AT.getTime(),
       )
-      const f6 = engine.fleets.get('F6')
+      const f6 = engine.fleets.get(id)
       expect(f6?.dumpNode).toBe('ROM')
       expect(f6?.haul.toNode).toBe('ROM')
       expect(engine.fleets.get('F5')?.active).toBe(false)
       const dt = engine.units.get('DT-305')
       expect(dt?.behavior).toBe('truck')
-      expect(dt?.fleetId).toBe('F6')
+      expect(dt?.fleetId).toBe(id)
     })
   })
 

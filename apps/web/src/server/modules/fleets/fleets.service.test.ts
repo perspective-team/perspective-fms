@@ -1,7 +1,7 @@
 // Tes Setting fleet: simpan fleet + rute + perintah, pratinjau, ubah, hapus, dan penjaga excavator.
 // Redis dan ops/sim di-mock; semua query ke DB lokal di dalam withRollback (butuh `make infra && make seed`).
-import type { Db } from '@fms/db'
-import { asRootDb, dbReady, withRollback } from '@fms/db/test-db'
+import { type Db, nextFleetId } from '@fms/db'
+import { asRootDb, dbReady, resetSeedFleetState, withRollback } from '@fms/db/test-db'
 import { KEYS, type SimCommand } from '@fms/shared'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { liveSnapshotJson } from '@/server/test-live'
@@ -60,8 +60,13 @@ beforeEach(() => {
   uiEvents.length = 0
 })
 
+/** Kode fleet baru yang akan dibuat (F6 di DB seed bersih; e2e bisa meninggalkan fleet buatan nonaktif). */
+let ID = 'F6'
+
 async function open(sql: Db) {
   current = sql
+  await resetSeedFleetState(sql)
+  ID = await nextFleetId(sql)
   const [u] = await sql<{ id: string }[]>`SELECT id FROM app_user WHERE id = 'dispatcher'`
   if (!u) throw new Error('akun dispatcher belum di-seed')
   return u.id
@@ -94,25 +99,25 @@ describe.skipIf(skip)('Setting fleet (DB sungguhan)', () => {
     await withRollback(async (sql) => {
       const actor = await open(sql)
       const res = await svc.createFleet(NEW, actor)
-      expect(res.id).toBe('F6')
+      expect(res.id).toBe(ID)
       expect(res.skipped).toEqual([])
       const routes = await sql<{ id: string; fromNode: string; toNode: string; t: string }[]>`
-        SELECT id, from_node, to_node, GeometryType(geom) AS t FROM route WHERE fleet_id = 'F6' ORDER BY id`
+        SELECT id, from_node, to_node, GeometryType(geom) AS t FROM route WHERE fleet_id = ${ID} ORDER BY id`
       expect(routes).toEqual([
-        { id: 'R-F6-HAUL', fromNode: 'LP05', toNode: 'ROM', t: 'LINESTRING' },
-        { id: 'R-F6-RETURN', fromNode: 'ROM', toNode: 'LP05', t: 'LINESTRING' },
+        { id: `R-${ID}-HAUL`, fromNode: 'LP05', toNode: 'ROM', t: 'LINESTRING' },
+        { id: `R-${ID}-RETURN`, fromNode: 'ROM', toNode: 'LP05', t: 'LINESTRING' },
       ])
-      const [conv] = await sql`SELECT id FROM conversation WHERE id = 'broadcast:F6'`
+      const [conv] = await sql`SELECT id FROM conversation WHERE id = ${`broadcast:${ID}`}`
       expect(conv).toBeDefined()
-      const [audit] = await sql`SELECT id FROM audit_log WHERE action = 'fleet_create' AND entity_id = 'F6'`
+      const [audit] = await sql`SELECT id FROM audit_log WHERE action = 'fleet_create' AND entity_id = ${ID}`
       expect(audit).toBeDefined()
       expect(published.some((e) => e.type === 'fleet_changed')).toBe(true)
       expect(simSent.some((c) => c.cmd === 'fleets_changed')).toBe(true)
       expect(uiEvents.some((e) => e.type === 'site_changed' && e.data.kind === 'fleets')).toBe(true)
       const o = await orders(sql, ['DT-305', 'DT-306'])
       expect(o.map((x) => [x.unitId, x.kind, x.fleetId])).toEqual([
-        ['DT-305', 'assign_fleet', 'F6'],
-        ['DT-306', 'assign_fleet', 'F6'],
+        ['DT-305', 'assign_fleet', ID],
+        ['DT-306', 'assign_fleet', ID],
       ])
     })
   })
@@ -138,14 +143,14 @@ describe.skipIf(skip)('Setting fleet (DB sungguhan)', () => {
     await withRollback(async (sql) => {
       const actor = await open(sql)
       await svc.createFleet(NEW, actor)
-      await assign(sql, 'DT-305', 'F6')
-      await assign(sql, 'DT-306', 'F6')
+      await assign(sql, 'DT-305', ID)
+      await assign(sql, 'DT-306', ID)
       const [before] =
-        await sql`SELECT f.calibration, r.edges FROM fleet f JOIN route r ON r.id = f.haul_route_id WHERE f.id = 'F6'`
+        await sql`SELECT f.calibration, r.edges FROM fleet f JOIN route r ON r.id = f.haul_route_id WHERE f.id = ${ID}`
       simSent.length = 0
-      await svc.updateFleet('F6', { truckIds: ['DT-305'], confirmRouteChange: false }, actor)
+      await svc.updateFleet(ID, { truckIds: ['DT-305'], confirmRouteChange: false }, actor)
       const [after] =
-        await sql`SELECT f.calibration, r.edges FROM fleet f JOIN route r ON r.id = f.haul_route_id WHERE f.id = 'F6'`
+        await sql`SELECT f.calibration, r.edges FROM fleet f JOIN route r ON r.id = f.haul_route_id WHERE f.id = ${ID}`
       expect(after).toEqual(before)
       const o = await orders(sql, ['DT-305', 'DT-306'])
       expect(o.filter((x) => x.unitId === 'DT-306').map((x) => [x.kind, x.fleetId])).toEqual([
