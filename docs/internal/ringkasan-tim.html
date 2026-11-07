@@ -48,7 +48,7 @@
   <header>
     <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M7 17.5h50" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" fill="none"/><path fill="currentColor" fill-rule="evenodd" d="M29.6 21.5 11 57h42L34.4 21.5zM31.55 25.5h0.9l0.25 4.2h-1.4zM31.25 33.2h1.5l0.35 6.6h-2.2zM30.85 44h2.3l0.55 9.6h-3.4z"/></svg>
     <span class="name">Perspective FMS</span>
-    <span class="meta">Internal tim<br>Versi demo, Oktober 2026</span>
+    <span class="meta">Internal tim<br>Versi demo, November 2026</span>
   </header>
 
   <h1>Tentang aplikasi</h1>
@@ -57,16 +57,17 @@
   <h2><span class="n">1</span>Tiga bagian yang saling terhubung real-time</h2>
   <div class="grid3">
     <div class="card"><b>Control Room</b><span>Web untuk dispatcher, safety, maintenance, dan manajer. Dibuka di laptop atau TV.</span></div>
-    <div class="card"><b>Tablet Operator</b><span>Layar di kabin unit (<code>/tablet</code>): speed, rute, status, lapor breakdown, chat, perintah, Shift selesai + HM akhir, notifikasi toast.</span></div>
+    <div class="card"><b>Tablet Operator</b><span>Layar di kabin (<code>/tablet</code>): P2H, Arahan penugasan, speed, rute, status, breakdown, chat, perintah, Shift selesai + HM akhir, toast.</span></div>
     <div class="card"><b>Simulator</b><span>38 unit bergerak di site fiktif "Site Bukit Arang", Kaltim: 5 fleet, 3 pit, 2 disposal.</span></div>
   </div>
 
   <h2><span class="n">2</span>Fitur utama</h2>
   <table>
     <tr><th style="width:24%">Area</th><th>Isi</th></tr>
-    <tr><td><b>Monitoring</b></td><td>Peta Live (unit bergerak, geofence, KM jalan), Ringkasan KPI, Alert Center, Kamera, Playback jejak unit.</td></tr>
-    <tr><td><b>Controlling</b></td><td>Papan Dispatch (drag truk antar fleet, saran otomatis dari match factor), perintah ke tablet, chat dan broadcast, papan Breakdown dengan penugasan mekanik.</td></tr>
+    <tr><td><b>Monitoring</b></td><td>Peta Live, Ringkasan KPI, Alert, Kamera, Playback, Kehadiran operator (Excel; tablet cari crew sama).</td></tr>
+    <tr><td><b>Controlling</b></td><td>Papan Dispatch (drag truk, saran match factor, lencana Siap), Setting fleet (rute otomatis + angka rencana), Cari pengganti truk breakdown, perintah ke tablet, chat, papan Breakdown.</td></tr>
     <tr><td><b>Reporting</b></td><td>Produksi dan ritase, BBM (flow meter + rekonsiliasi isi ulang), Safety (overspeed, titik rawan), statistik breakdown (MTTR, MTBF, PA), laporan cetak dan Excel. Histori 30 hari sudah terisi.</td></tr>
+    <tr><td><b>Pengaturan</b></td><td>Tab Material (payload per model, tidak terpaku OB/COAL), Jam shift berversi, Hak akses (developer).</td></tr>
     <tr><td><b>Demo</b></td><td>Demo Panel (<code>Ctrl+Shift+D</code>): 9 skenario siap pakai, kecepatan simulasi, cuaca, reset. Tur otomatis <code>/live?tour=1</code> untuk rekam video.</td></tr>
   </table>
 
