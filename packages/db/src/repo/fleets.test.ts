@@ -4,6 +4,7 @@ import { masterFiles, siteFiles } from '@fms/shared/master'
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { Db, DbTx } from '../client'
 import { asRootDb, dbReady, resetSeedFleetState, withRollback } from '../test-db'
+import { insertBreakdown } from './breakdowns'
 import {
   deleteFleet,
   type FleetRouteWrite,
@@ -265,6 +266,41 @@ describe.skipIf(skip)('repo fleet', () => {
       expect(gf?.materialCode).toBe('COAL')
       const [conv] = await sql<{ title: string }[]>`SELECT title FROM conversation WHERE id = 'broadcast:F2'`
       expect(conv?.title).toBe(want?.name)
+    })
+  })
+
+  it('restoreSeedFleets menutup penggantian excavator yang masih terbuka dan mengembalikan alat muat', async () => {
+    await withRollback(async (sql) => {
+      await prepare(sql)
+      const bd = await insertBreakdown(sql, {
+        unitId: 'EX-02',
+        operatorId: null,
+        categoryCode: 'B01',
+        description: null,
+        source: 'dispatcher',
+        locationLabel: null,
+        lon: null,
+        lat: null,
+        reportedAt: AT,
+      })
+      await sql`UPDATE geofence SET loader_unit_id = NULL WHERE id = 'GF-LZ-05'`
+      await sql`UPDATE geofence SET loader_unit_id = 'EX-05' WHERE id = 'GF-LZ-02'`
+      await sql`UPDATE fleet SET loader_unit_id = 'EX-05' WHERE id = 'F2'`
+      await sql`INSERT INTO loader_replacement (breakdown_id, fleet_id, broken_unit_id, replacement_unit_id,
+                                                freed_area_ids, prev_calibration)
+                VALUES (${bd}, 'F2', 'EX-02', 'EX-05', '{GF-LZ-05}', '{}'::jsonb)`
+
+      await restoreSeedFleets(sql, { fleets: seedFleets, routes: seedRoutes, loadAreas, actor: null, at: AT })
+      expect((await getFleet(sql, 'F2'))?.loaderUnitId).toBe('EX-02')
+      const areas = await sql<{ id: string; loaderUnitId: string | null }[]>`
+        SELECT id, loader_unit_id FROM geofence WHERE id IN ('GF-LZ-02', 'GF-LZ-05') ORDER BY id`
+      expect(areas).toEqual([
+        { id: 'GF-LZ-02', loaderUnitId: 'EX-02' },
+        { id: 'GF-LZ-05', loaderUnitId: 'EX-05' },
+      ])
+      const [lr] = await sql<{ returnedAt: Date | null }[]>`
+        SELECT returned_at FROM loader_replacement WHERE breakdown_id = ${bd}`
+      expect(lr?.returnedAt).toEqual(AT)
     })
   })
 

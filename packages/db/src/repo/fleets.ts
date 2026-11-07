@@ -260,6 +260,9 @@ export async function restoreSeedFleets(
   const seedIds = p.fleets.map((f) => f.id)
   const seedNames = p.fleets.map((f) => f.name.trim().toLowerCase())
 
+  // penggantian excavator yang masih terbuka: alat muat dan area muat ikut dikembalikan seed di bawah
+  await sql`UPDATE loader_replacement SET returned_at = ${p.at}, returned_by = ${p.actor} WHERE returned_at IS NULL`
+
   const deactivated = await sql<{ id: string }[]>`
     WITH before AS (SELECT id, is_active FROM fleet FOR UPDATE)
     UPDATE fleet f SET is_active = false, updated_at = ${p.at}, updated_by = ${p.actor}
