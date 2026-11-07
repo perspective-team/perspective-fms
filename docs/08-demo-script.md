@@ -42,7 +42,9 @@ Urutannya ngikutin bahasa Mas Yosa: Monitoring, Controlling, Reporting.
 | 10    | Ringkasan & Laporan                                 | Produksi vs target, PA/UA, fuel ratio, export Excel                                                                                                                               | "Laporan harian jadi otomatis, tinggal export."                                                             |
 | 11    | Penutup                                             | Arsitektur adapter (gambar di 04-architecture)                                                                                                                                    | "Demo ini pakai data simulasi. Di site Bapak, simulatornya diganti GPS, kamera, dan sensor yang sudah ada." |
 
-Opsional (tablet DT-204, 1 menit, kalau audiens tanya soal absen dan data operator): tekan **Shift selesai**, lihat ringkasan shift (durasi kerja, ritase, produksi, lama per status), isi HM akhir (harus di atas HM awal), tekan Selesai shift. Unit jadi Standby "Tidak ada operator" sampai operator berikutnya login lagi. Notifikasi yang masuk ke tablet (pesan, breakdown, ritase, zona) tampil sebagai toast besar di atas tengah.
+Opsional (1 menit, kalau audiens tanya soal absen): buka **Kehadiran**: kartu Terjadwal / Tepat waktu / Terlambat / Belum hadir untuk shift berjalan, klik kartu Terlambat untuk menyaring, klik satu baris untuk laci rincian (sesi, P2H, ringkasan), Export Excel. Login tablet DT-305 lewat kotak "Operator lain crew ini" sebagai operator dari unit lain: baris operator itu langsung jadi "Pindah unit" tanpa muat ulang. Kalimat kunci: "Absen langsung dari login tablet, telat berapa menit kelihatan, tanpa mesin absen terpisah."
+
+Opsional (tablet DT-204, 1 menit, kalau audiens tanya soal data operator): tekan **Shift selesai**, lihat ringkasan shift (durasi kerja, ritase, produksi, lama per status), isi HM akhir (harus di atas HM awal), tekan Selesai shift. Unit jadi Standby "Tidak ada operator" sampai operator berikutnya login lagi. Notifikasi yang masuk ke tablet (pesan, breakdown, ritase, zona) tampil sebagai toast besar di atas tengah.
 
 Setelah demo: Demo Panel, Reset ke kondisi awal.
 
@@ -69,6 +71,7 @@ Ambil otomatis dengan `make capture` (Playwright). Butuh app jalan (`make dev` a
 | `15-tablet-shift-end.png`    | 1280 x 800  | terang | tablet lembar Shift selesai dengan HM akhir      |
 | `16-tablet-toast.png`        | 1280 x 800  | terang | tablet toast pesan dari dispatcher               |
 | `17-tablet-assignment.png`   | 1280 x 800  | terang | kartu Arahan penugasan setelah Kirim P2H         |
+| `18-attendance.png`          | 1920 x 1080 | gelap  | Kehadiran shift berjalan: kartu + tabel          |
 
 Untuk mockup company profile: screenshot laptop bisa ditaruh di frame laptop, tablet di frame tablet (frame dibuat terpisah, jangan pakai mockup bermerek dagang).
 

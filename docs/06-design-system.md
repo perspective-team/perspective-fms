@@ -299,6 +299,13 @@ Pola layar Jam shift (`components/shifts/`):
 - `ScheduleStrip` (pratinjau): baris "Jadwal sekarang" vs "Setelah diubah" dari mulai shift berjalan sampai 24 jam setelah jadwal baru berlaku, segmen berlabel "06.00 sampai 18.00", shift transisi diberi `outline-2 outline-accent` + label "Transisi 13 jam" (`accent-text`). Tengah malam ditandai tick di atas dan bawah baris (bukan garis menembus teks) + nama hari di kepala.
 - Kartu "Terjadwal" / "Shift transisi berjalan": panel `border-accent/60` dengan ikon + tiga kalimat ringkasan; batal lewat dialog dengan tombol `destructive`.
 
+Pola layar Kehadiran (`components/attendance/`):
+- Kartu ringkasan = tombol `aria-pressed` (ikon + label + angka `text-kpi` + baris kecil), yang aktif `border-accent bg-surface-3`; klik lagi melepas filter. Filter aktif tampil sebagai chip di bawah kartu: "Filter: {label}" + tombol X (`aria-label` "Hapus filter {label}"). Hasil saring kosong = EmptyState "Tidak ada operator yang cocok" + tombol Hapus filter.
+- Status kehadiran selalu ikon + teks + warna token: Tepat waktu `CircleCheck` `st-operating`, Terlambat `Clock` `st-delay` (menit "+23 mnt" ikut warna), Belum hadir `CircleDashed` `ink-2`, Tidak hadir `CircleX` `st-breakdown`, Di luar jadwal `UserRoundPlus` `st-standby`. Label Pindah unit/Pengganti/Di luar jadwal = chip kecil `rounded-sign border` di sel Unit dipakai. P2H Tidak lolos tebal `st-breakdown`, Belum `ink-3`.
+- Tabel dalam wadah `overflow-x-auto bg-surface-1`, kolom Operator (nama + NIK) lengket kiri dengan latar buram yang sama, baris bisa diklik dan Enter (laci rincian pola `AlertDrawer`).
+- Operator di detail unit dan kartu Dispatch: nama operator yang login; kalau tidak ada, nama roster + teks kecil "terjadwal" (`text-ink-3`).
+- Tablet, kotak cari "Operator lain crew ini": input 56 px dengan ikon Search, hasil berupa tombol bergaya sama dengan roster (nama + "Terjadwal di {unit}", `aria-pressed`, tinggi 80 px), satu kolom di HP.
+
 Basis komponen dari shadcn/ui, tapi gaya disesuaikan token di atas (jangan biarkan tampilan default shadcn).
 
 ## 8. Gerak & suara

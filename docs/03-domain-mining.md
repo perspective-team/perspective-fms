@@ -69,6 +69,20 @@ Semua angka menit dan jam ada di `packages/domain/src/session.ts` (jangan hardco
 - **Selisih HM besar**: kalau (HM akhir - HM awal) lebih dari jam kerja + 1 jam (`HM_GAP_TOLERANCE_H`), operator harus konfirmasi dua kali. Cek ini cuma jalan kalau HM awal sesi ada.
 - **Timeout**: sesi yang tidak ditutup operator ditutup otomatis oleh worker kalau jam simulasi sudah lewat jam selesai shift + 2 jam (`SESSION_TIMEOUT_AFTER_SHIFT_MIN`) DAN tablet tidak aktif 30 menit jam dinding (`TABLET_IDLE_MIN`). Operator yang lembur dengan tablet menyala tidak ditutup paksa.
 - **Rentang kerja sesi** (`workSeconds`, lama per status, ritase): `login_at` sampai `logout_at` untuk Shift selesai. Untuk `replaced`, `timeout`, `logout`: dipotong di terakhir tablet aktif (jam simulasi) supaya sesi yang lupa ditutup tidak dapat jam kerja tambahan.
+- **Sumber sesi**: `tablet` (login operator asli) atau `sim` (operator simulasi, ditulis worker, tanpa HM, P2H lolos). Semua cek "unit dipegang operator tablet" (timeout, lencana Siap/Belum diterima, breakdown selesai ke S06, batas bawah HM) cuma memakai sesi `tablet`.
+
+### Kehadiran operator
+
+Aturan murni di `packages/domain/src/attendance.ts` (dipakai layar, Excel, simulator, seed).
+
+- **Terjadwal** = operator roster (`unit_roster`) crew shift itu (DS crew A, NS crew B) di unit aktif yang punya tablet, operator aktif: 36 per shift (LV-01/LV-02 tanpa tablet tidak ikut).
+- **Tepat waktu**: login pertama paling lambat jam mulai shift + 15 menit (`LATE_GRACE_MIN`). Login sebelum shift (jendela 60 menit `EARLY_LOGIN_MIN`) masuk shift itu dan tepat waktu.
+- **Terlambat**: login pertama lewat batas, menit dibulatkan ke atas (06.15.01 jadi "+16 mnt").
+- **Belum hadir** (shift masih berjalan) / **Tidak hadir** (shift sudah selesai): terjadwal tanpa login.
+- **Di luar jadwal**: login di shift itu tapi tidak terjadwal. Label: cadangan crew yang sama = Pengganti, crew lain = Di luar jadwal. Terjadwal yang memakai unit lain = Pindah unit.
+- Banyak sesi satu shift: satu baris, status dari login paling awal, unit dipakai, P2H, HM, dan keterangan dari sesi terakhir, durasi dijumlah.
+- **Keterangan** (bukan status): Masih bekerja, Pulang {jam} (Shift selesai), Keluar {jam} (logout teknis), Ditutup otomatis (timeout), Diganti {nama} {jam} (replaced oleh operator lain), Pindah ke {unit} {jam} (ditutup login operator itu sendiri di unit lain).
+- **Jeda login simulasi** (`simLoginDelayMs`): 85% login 2 sampai 15 menit sesudah shift mulai, 15% (`SIM_LATE_SHARE`) 15.01 sampai 28 menit. Tidak ada operator simulasi yang absen, jadi angka produksi demo tidak berubah.
 
 ## 3. Model waktu unit (dasar PA, MA, UA, EU)
 

@@ -2,7 +2,11 @@
 
 Audit 6 Nov 2026 terhadap FigJam "FMS user flow" v2. Alur operator: absen, P2H (selesai), ready, arahan penugasan, kerja, Shift selesai, konfirmasi, HM akhir. Alur dispatcher: master fleet, setting fleet, dispatcher config, pop up notif ke tablet. Nama file dan fungsi di bawah per working tree 6 Nov.
 
-## 1. Absen
+## 1. Absen (selesai 7 Nov 2026)
+
+Selesai (spec `docs/superpowers/specs/2026-11-07-kehadiran-design.md`): layar Kehadiran `/attendance` per tanggal + shift (tepat waktu, terlambat, belum/tidak hadir, di luar jadwal, keterangan pulang/diganti/pindah, laci rincian, Excel); event `operator_changed` sehingga login/pulang langsung terlihat di Kehadiran, detail unit, dan kartu Dispatch (operator roster ditandai "terjadwal"); kotak cari "Operator lain crew ini" di tablet (label Pindah unit); operator simulasi ikut absen lewat `sim_operator_session` (worker menulis sesi `source = 'sim'` tanpa HM) dan seed histori 30 hari membuat sesi yang sama; semua cek "dipegang tablet" memakai `source = 'tablet'`; unit yang ditahan dilepas ke simulator di awal shift berikutnya. Sisa: login lewat API dari crew lain tidak ditolak (tampil "Di luar jadwal"), cuti/izin/sakit belum ada.
+
+Kondisi sebelum (audit 6 Nov), untuk riwayat:
 
 Ada:
 
@@ -82,7 +86,7 @@ Sisa dari bagian ini: tidak ada. HM sensor sengaja tidak dipakai (hm_login hanya
 1. Selesai 7 Nov: Shift selesai + konfirmasi + HM akhir + tutup sesi otomatis (lihat bagian 5).
 2. Selesai 7 Nov: Arahan penugasan di tablet + ready, pakai data yang sudah ada (lihat bagian 4).
 3. Selesai 7 Nov: Material (tab Master material, payload per model, semua layar dan hitungan dari daftar material, lihat bagian 2). Sisa: material di perintah dispatch, ikut Setting fleet.
-4. Absen: layar hadir / belum hadir di control room + sesi dari simulator.
+4. Selesai 7 Nov: Absen: layar Kehadiran di control room + sesi dari simulator dan seed (lihat bagian 1).
 5. Setting fleet oleh dispatcher. Paling besar karena simulator harus membaca fleet dari DB.
 
 ## Pertanyaan untuk Abel
