@@ -143,6 +143,23 @@ describe.skipIf(skip)('Cari pengganti (DB sungguhan)', () => {
     })
   })
 
+  it('truk yang masih punya perintah pindah fleet belum diterima bukan kandidat', async () => {
+    await withRollback(async (sql) => {
+      await setup(sql)
+      await sql`INSERT INTO dispatch_order (unit_id, kind, fleet_id, target, status, created_by, created_at)
+                VALUES ('DT-107', 'assign_fleet', 'F2', '{}'::jsonb, 'sent', 'dispatcher', ${NOW})`
+      const v = await replacements('DT-204')
+      if (v.kind !== 'truck') throw new Error(`kind ${v.kind}`)
+      expect(v.plan.candidates.map((c) => c.unitId)).not.toContain('DT-107')
+      await expect(
+        replace({ brokenUnitId: 'DT-204', replacementUnitId: 'DT-107' }, 'dispatcher'),
+      ).rejects.toMatchObject({ status: 409, code: 'REPLACE_NOT_ELIGIBLE' })
+      const [n] = await sql<{ n: number }[]>`
+        SELECT count(*)::int AS n FROM dispatch_order WHERE unit_id = 'DT-107' AND status = 'sent'`
+      expect(n?.n).toBe(1)
+    })
+  })
+
   it('jenis unit lain', async () => {
     await withRollback(async (sql) => {
       current = sql

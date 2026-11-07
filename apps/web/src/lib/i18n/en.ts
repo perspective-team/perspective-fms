@@ -1640,6 +1640,8 @@ export const EN: Record<string, string> = {
   '{0} tidak bisa dipakai: {1}. Pilih kandidat lain.': '{0} cannot be used: {1}. Pick another candidate.',
   '{0} bukan kandidat pengganti {1}. Pilih kandidat dari daftar.':
     '{0} is not a replacement candidate for {1}. Pick a candidate from the list.',
+  '{0} baru saja dapat perintah pindah fleet lain. Pilih kandidat lain.':
+    '{0} just got another fleet move order. Pick another candidate.',
   'model truk tidak bisa dimuat alat muat fleet ini': 'the loader of this fleet cannot load this truck model',
   'payload material fleet ini belum diisi': 'no payload set for the material of this fleet',
   'sedang breakdown': 'in breakdown',

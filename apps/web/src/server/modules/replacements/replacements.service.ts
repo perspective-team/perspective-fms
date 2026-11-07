@@ -175,6 +175,12 @@ export async function replace(
   )
   const at = p.at
   const order = await db().begin(async (tx) => {
+    if (await repo.lockPendingAssign(tx, input.replacementUnitId))
+      throw new AppError(
+        409,
+        'REPLACE_NOT_ELIGIBLE',
+        tr('{0} baru saja dapat perintah pindah fleet lain. Pilih kandidat lain.', input.replacementUnitId),
+      )
     const closed = await repo.closeAssignment(tx, input.brokenUnitId, view.fleet.id, at)
     if (closed === 0) throw noFleet(input.brokenUnitId)
     await repo.insertDetachedAssignment(tx, {

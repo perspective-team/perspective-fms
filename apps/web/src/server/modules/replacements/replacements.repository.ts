@@ -68,7 +68,10 @@ export type TruckRow = {
   operatorName: string | null
 }
 
-/** Dump truck aktif + fleet terbuka + operator sesi terbuka (tablet atau simulasi). */
+/**
+ * Dump truck aktif + fleet terbuka + operator sesi terbuka (tablet atau simulasi). Truk yang masih
+ * punya perintah pindah fleet belum diterima tidak ikut: perintah baru akan membatalkan perintah itu.
+ */
 export async function truckRows(): Promise<TruckRow[]> {
   return db()<TruckRow[]>`
     SELECT u.id AS unit_id, u.model_id, fa.fleet_id, m.specs,
@@ -78,7 +81,17 @@ export async function truckRows(): Promise<TruckRow[]> {
     JOIN equipment_model m ON m.id = u.model_id
     LEFT JOIN fleet_assignment fa ON fa.unit_id = u.id AND fa.ended_at IS NULL
     WHERE u.class = 'dump_truck' AND u.is_active
+      AND NOT EXISTS (SELECT 1 FROM dispatch_order d
+                      WHERE d.unit_id = u.id AND d.kind = 'assign_fleet' AND d.status = 'sent')
     ORDER BY u.id`
+}
+
+/** Kunci unit pengganti sampai transaksi selesai, lalu cek lagi perintah pindah fleet yang belum diterima. */
+export async function lockPendingAssign(tx: Tx, unitId: string): Promise<boolean> {
+  await tx`SELECT 1 FROM (SELECT pg_advisory_xact_lock(hashtext(${`replace:${unitId}`}))) AS l`
+  const rows = await tx`
+    SELECT 1 FROM dispatch_order WHERE unit_id = ${unitId} AND kind = 'assign_fleet' AND status = 'sent' LIMIT 1`
+  return rows.length > 0
 }
 
 /** Tutup assignment truk rusak di fleet itu. 0 baris = sudah dikeluarkan (permintaan kedua). */
