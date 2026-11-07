@@ -1,8 +1,9 @@
 import 'server-only'
+import { unitLabel } from '@fms/domain'
 import { loadSiteConfig } from '@fms/shared/config'
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
-import { localized, tr } from '@/lib/i18n'
+import { localized, tr, trData } from '@/lib/i18n'
 import { requireAccess } from '../../auth/guard'
 import { db } from '../../db'
 import { Errors, ok, parseJson } from '../../http'
@@ -133,7 +134,7 @@ async function buildReport(
               { header: tr('Ritase'), key: 'r', numFmt: FMT.int, width: 10 },
             ],
             rows: o.production.map((x) => ({
-              m: x.materialCode === 'OB' ? 'OB (BCM)' : tr('Batubara (ton)'),
+              m: `${trData(x.name)} (${unitLabel(x.unit)})`,
               a: x.actual,
               t: x.target,
               p: x.target ? x.actual / x.target : null,

@@ -24,8 +24,9 @@ const SA: ShiftSchedule = [...INITIAL_SCHEDULE, planA.version]
 
 async function obTarget(sql: Db, from: string, to: string, schedule: ShiftSchedule): Promise<number | null> {
   holder.sql = sql
-  const rows = await repo.targets(targetShifts({ from: new Date(from), to: new Date(to) }, schedule))
-  return rows.find((r) => r.materialCode === 'OB')?.target ?? null
+  const rows = await repo.shiftTargets(targetShifts({ from: new Date(from), to: new Date(to) }, schedule))
+  const ob = rows.filter((r) => r.materialCode === 'OB')
+  return ob.length > 0 ? ob.reduce((a, r) => a + r.target, 0) : null
 }
 
 describe.skipIf(skip)('target laporan per shift dari jadwal', () => {
@@ -53,7 +54,7 @@ describe.skipIf(skip)('target laporan per shift dari jadwal', () => {
   })
 
   it('daftar shift kosong', async () => {
-    expect(await repo.targets([])).toEqual([])
+    expect(await repo.shiftTargets([])).toEqual([])
   })
 
   it('targetShifts cuma shift yang mulai di dalam rentang', () => {

@@ -1,5 +1,5 @@
 import 'server-only'
-import { stateSeconds } from '@fms/db'
+import { loadMaterials, stateSeconds } from '@fms/db'
 import type { StatusSeconds } from '@fms/domain'
 import type { ShiftCode } from '@fms/shared'
 import { db } from '../../db'
@@ -16,16 +16,21 @@ export async function productionByMaterial(from: Date, to: Date) {
     GROUP BY material_code ORDER BY material_code`
 }
 
-/** Target per material untuk daftar shift (dari `targetShifts`, jam mulai shift mengikuti jadwal). */
-export async function targets(shifts: { shiftDate: string; shiftCode: ShiftCode }[]) {
+/**
+ * Baris target per shift per material untuk daftar shift (dari `targetShifts`, jam mulai shift mengikuti
+ * jadwal). Service yang menjumlah (total dan target per jam).
+ */
+export async function shiftTargets(shifts: { shiftDate: string; shiftCode: ShiftCode }[]) {
   if (shifts.length === 0) return []
   const dates = shifts.map((s) => s.shiftDate)
   const codes = shifts.map((s) => s.shiftCode)
-  return db()<{ materialCode: string; target: number }[]>`
-    SELECT t.material_code, sum(t.target) AS target FROM shift_target t
+  return db()<{ shiftDate: string; shiftCode: ShiftCode; materialCode: string; target: number }[]>`
+    SELECT t.shift_date::text AS shift_date, t.shift_code, t.material_code, t.target FROM shift_target t
     JOIN unnest(${dates}::date[], ${codes}::text[]) AS s(shift_date, shift_code) USING (shift_date, shift_code)
-    GROUP BY t.material_code`
+    ORDER BY t.shift_date, t.shift_code, t.material_code`
 }
+
+export const materials = () => loadMaterials(db())
 
 export async function productionHourly(from: Date, to: Date) {
   return db()<{ hour: Date; materialCode: string; volume: number; ritase: number }[]>`

@@ -7,10 +7,12 @@ import {
   type ShiftSchedule,
   type StatusSeconds,
   safetyScore,
+  shiftByDate,
   shiftsBetween,
+  stripRatio,
   sumStatusSeconds,
 } from '@fms/domain'
-import type { ShiftCode } from '@fms/shared'
+import type { MaterialUnit, ShiftCode } from '@fms/shared'
 import { loadSiteConfig } from '@fms/shared/config'
 import { tr, trData } from '@/lib/i18n'
 import { effectiveConfig } from '../settings/settings.service'
@@ -67,23 +69,40 @@ export function targetShifts(
 
 export async function overview(p: Period) {
   const cfg = loadSiteConfig()
-  const [prod, tgt, hourly, fleets, status, standby, bd, fuelFleet] = await Promise.all([
+  const [prod, tgt, hourly, fleets, status, standby, bd, fuelFleet, mats] = await Promise.all([
     repo.productionByMaterial(p.from, p.to),
-    repo.targets(targetShifts(p)),
+    repo.shiftTargets(targetShifts(p)),
     repo.productionHourly(p.from, p.to),
     repo.cycleByFleet(p.from, p.to),
     repo.statusSecondsByUnit(p.from, p.to),
     repo.standbyByReason(p.from, p.to),
     repo.breakdownHoursByUnit(p.from, p.to),
     repo.fuelByFleet(p.from, p.to),
+    repo.materials(),
   ])
-  const vol = (m: string) => prod.find((x) => x.materialCode === m)?.volume ?? 0
-  const production = ['OB', 'COAL'].map((m) => ({
-    materialCode: m,
-    actual: vol(m),
-    target: tgt.find((t) => t.materialCode === m)?.target ?? 0,
-    ritase: prod.find((x) => x.materialCode === m)?.ritase ?? 0,
-  }))
+  // material yang punya aktual, target, atau ritase di periode (aktif maupun nonaktif), urut sort lalu kode
+  const production = mats
+    .map((m) => {
+      const rows = tgt.filter((t) => t.materialCode === m.code)
+      const hours = rows.reduce((a, t) => {
+        const s = shiftByDate(t.shiftDate, t.shiftCode)
+        return a + (s.end.getTime() - s.start.getTime()) / 3_600_000
+      }, 0)
+      const target = rows.reduce((a, t) => a + t.target, 0)
+      const row = prod.find((x) => x.materialCode === m.code)
+      return {
+        materialCode: m.code,
+        name: m.name,
+        unit: m.unit,
+        kind: m.kind,
+        color: m.color,
+        actual: row?.volume ?? 0,
+        target,
+        targetPerHour: rows.length > 0 && hours > 0 ? target / hours : null,
+        ritase: row?.ritase ?? 0,
+      }
+    })
+    .filter((x) => x.actual > 0 || x.target > 0 || x.ritase > 0)
   const fr = (m: string) => {
     const rows = fuelFleet.filter((f) => f.materialCode === m)
     return fuelRatio(
@@ -117,9 +136,12 @@ export async function overview(p: Period) {
   return {
     period: { label: p.label, from: p.from.toISOString(), to: p.to.toISOString(), preset: p.preset },
     production,
-    stripRatio: vol('COAL') > 0 ? vol('OB') / vol('COAL') : null,
+    stripRatio: stripRatio(production.map((x) => ({ kind: x.kind, volume: x.actual }))),
     stripRatioPlan: cfg.targets.strip_ratio_plan,
-    fuelRatio: { OB: fr('OB'), COAL: fr('COAL') },
+    fuelRatio: Object.fromEntries(production.map((x) => [x.materialCode, fr(x.materialCode)])) as Record<
+      string,
+      number | null
+    >,
     fuelRatioTarget: cfg.targets.fuel_ratio,
     availabilityTarget: cfg.targets.availability_pct,
     timeModel: tm.overall,
@@ -164,11 +186,13 @@ export async function unitCycles(unitId: string, p: Period) {
 
 export async function fuel(p: Period) {
   const cfg = await effectiveConfig()
-  const [units, fleets, refuels] = await Promise.all([
+  const [units, fleets, refuels, mats] = await Promise.all([
     repo.fuelByUnit(p.from, p.to),
     repo.fuelByFleet(p.from, p.to),
     repo.refuels(p.from, p.to),
+    repo.materials(),
   ])
+  const matOf = new Map(mats.map((m) => [m.code, m]))
   const threshold = cfg.rules.fuel.refuel_reconciliation_pct
   return {
     period: { label: p.label, from: p.from.toISOString(), to: p.to.toISOString(), preset: p.preset },
@@ -183,6 +207,8 @@ export async function fuel(p: Period) {
     }),
     fleets: fleets.map((f) => ({
       ...f,
+      materialName: matOf.get(f.materialCode)?.name ?? f.materialCode,
+      materialUnit: matOf.get(f.materialCode)?.unit ?? ('BCM' as MaterialUnit),
       ratio: fuelRatio(f.liter, f.volume),
       target: cfg.targets.fuel_ratio[f.materialCode] ?? null,
     })),
