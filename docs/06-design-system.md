@@ -295,7 +295,7 @@ Pola tabel matriks hak akses (`components/access/`, dipakai lagi untuk tabel cen
 - Baris pemisah grup: `bg-surface-2`, label kecil `text-ink-2` semibold.
 - Sel centang: target 32 x 32 px (Radix Checkbox sebagai tombol transparan) dengan kotak visual 20 px, tercentang = isi `accent` + centang `accent-ink`. Fokus keyboard pakai `ring-2 ring-accent` (dengan `outline-none` + `focus-visible:outline-2` outline tidak tampil di checkbox ini).
 - Sel terkunci: kotak putus-putus `surface-3` (centang atau kosong) + ikon gembok, berupa tombol `aria-disabled` yang bisa difokus dengan tooltip alasan.
-- Sel berubah: `data-changed="true"`, latar `accent/10`, titik `accent` di pojok kanan atas, teks sr-only "diubah". Halaman awal yang pindah sendiri diberi lencana "otomatis".
+- Sel berubah: `data-changed="true"`, latar `accent/10`, titik `accent` di pojok kanan atas, teks sr-only "diubah" yang dirujuk `aria-describedby` checkbox/pilihan halaman awal (terbaca saat fokus). Halaman awal yang pindah sendiri diberi lencana "otomatis".
 - Bar bawah cuma saat ada perubahan: titik aksen + "{n} perubahan belum disimpan", masalah validasi pertama (ikon + teks `st-breakdown`), Batalkan (ghost) dan Simpan (utama, mati kalau ada masalah). Simpan selalu lewat dialog ringkasan. Bentrok versi tampil sebagai banner `role="alert"` warna `st-delay` dengan tombol Muat ulang.
 
 Pola layar Jam shift (`components/shifts/`):

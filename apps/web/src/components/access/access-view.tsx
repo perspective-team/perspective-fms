@@ -4,7 +4,7 @@ import { fmtDateTime, validateAccessSave } from '@fms/domain'
 import type { AccessData, AccessKey, Role } from '@fms/shared'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CircleAlert, History, RotateCcw } from 'lucide-react'
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { PageBody, PageHeader } from '@/components/shell/page-header'
 import { ErrorState, LoadingRows } from '@/components/states/states'
@@ -23,6 +23,7 @@ import {
   draftPayload,
   EMPTY_DRAFT,
   mapFromData,
+  pruneDraft,
   setHome,
   toggleKey,
 } from './draft'
@@ -36,6 +37,10 @@ export function AccessView() {
   const [conflict, setConflict] = useState<string | null>(null)
 
   const d = q.data
+  // Data dimuat ulang (SSE/refetch): draft yang kini sama dengan server dibuang beserta versi dasarnya.
+  useEffect(() => {
+    if (d) setDraft((cur) => pruneDraft(d, cur))
+  }, [d])
   const changed = useMemo(() => (d ? changedCells(d, draft) : new Set<string>()), [d, draft])
   const count = changed.size
   const dirty = count > 0
@@ -148,7 +153,8 @@ export function AccessView() {
                 </p>
               ) : null}
               <div className="ml-auto flex items-center gap-2">
-                <Button variant="ghost" size="sm" onClick={discard}>
+                {/* Ikut muat ulang: kalau event SSE terlewat, simpan berikutnya tidak 409 lagi. */}
+                <Button variant="ghost" size="sm" onClick={reload}>
                   {tr('Batalkan')}
                 </Button>
                 <Button size="sm" disabled={issues.length > 0} onClick={() => setConfirmOpen(true)}>

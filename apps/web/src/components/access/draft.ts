@@ -54,14 +54,33 @@ function sameKeys(a: readonly AccessKey[], b: readonly AccessKey[]): boolean {
   return a.length === b.length && a.every((k) => b.includes(k))
 }
 
+function sameAsServer(d: AccessData, role: Role, rd: RoleDraft): boolean {
+  const s = serverRole(d, role)
+  return s.fullAccess || (sameKeys(rd.keys, s.keys) && rd.homeKey === s.homeKey)
+}
+
 /** Pasang draft role; role yang sama dengan server dibuang, draft kosong kembali ke `EMPTY_DRAFT`. */
 function commit(d: AccessData, draft: Draft, role: Role, next: RoleDraft): Draft {
-  const s = serverRole(d, role)
   const roles = { ...draft.roles }
-  if (sameKeys(next.keys, s.keys) && next.homeKey === s.homeKey) delete roles[role]
+  if (sameAsServer(d, role, next)) delete roles[role]
   else roles[role] = next
   if (Object.keys(roles).length === 0) return EMPTY_DRAFT
   return { baseVersion: draft.baseVersion ?? d.version, roles }
+}
+
+/**
+ * Setelah data server dimuat ulang: buang draft role yang kini sama dengan server. Kalau semua
+ * habis, versi dasar lama ikut hilang supaya simpan berikutnya tidak kena 409 palsu.
+ */
+export function pruneDraft(d: AccessData, draft: Draft): Draft {
+  const roles = { ...draft.roles }
+  for (const role of ROLES) {
+    const rd = roles[role]
+    if (rd && sameAsServer(d, role, rd)) delete roles[role]
+  }
+  if (Object.keys(roles).length === Object.keys(draft.roles).length) return draft
+  if (Object.keys(roles).length === 0) return EMPTY_DRAFT
+  return { ...draft, roles }
 }
 
 function editable(d: AccessData, role: Role, key?: AccessKey): boolean {

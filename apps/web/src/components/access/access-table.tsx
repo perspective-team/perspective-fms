@@ -164,11 +164,14 @@ function GroupRows({ label, span, children }: { label: string; span: number; chi
   )
 }
 
-function ChangedMark() {
+/** `id` dirujuk `aria-describedby` kontrolnya, supaya pembaca layar menyebut "diubah" saat fokus. */
+function ChangedMark({ id }: { id: string }) {
   return (
     <>
       <span aria-hidden className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-accent" />
-      <span className="sr-only">{tr('diubah')}</span>
+      <span id={id} className="sr-only">
+        {tr('diubah')}
+      </span>
     </>
   )
 }
@@ -201,6 +204,8 @@ function AccessCell({
       ? tr('Khusus developer, tidak bisa diberikan ke role lain')
       : null
   const checked = eff.fullAccess || eff.keys.includes(accessKey)
+  const changedId = `access-changed-${role}-${accessKey}`
+  const described = [changed ? changedId : null, describedBy].filter(Boolean).join(' ') || undefined
 
   return (
     <td
@@ -236,7 +241,7 @@ function AccessCell({
           checked={checked}
           onCheckedChange={() => onToggle(role, accessKey)}
           aria-label={name}
-          aria-describedby={describedBy}
+          aria-describedby={described}
           className="group/cb grid size-8 place-items-center rounded-control outline-none hover:bg-surface-3 focus-visible:ring-2 focus-visible:ring-accent"
         >
           <span
@@ -249,7 +254,7 @@ function AccessCell({
           </span>
         </CheckboxPrimitive.Root>
       )}
-      {changed ? <ChangedMark /> : null}
+      {changed ? <ChangedMark id={changedId} /> : null}
     </td>
   )
 }
@@ -292,6 +297,7 @@ function HomeCell({
             <SelectTrigger
               size="sm"
               aria-label={name}
+              aria-describedby={changed ? `access-changed-${role}-home` : undefined}
               className="w-full rounded-control bg-surface-2 text-dense text-ink [&>span]:truncate"
             >
               <SelectValue />
@@ -311,7 +317,7 @@ function HomeCell({
           ) : null}
         </div>
       )}
-      {changed ? <ChangedMark /> : null}
+      {changed ? <ChangedMark id={`access-changed-${role}-home`} /> : null}
     </th>
   )
 }

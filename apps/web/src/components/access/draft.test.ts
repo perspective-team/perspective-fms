@@ -10,6 +10,7 @@ import {
   EMPTY_DRAFT,
   effectiveRole,
   mapFromData,
+  pruneDraft,
   setHome,
   toggleKey,
 } from './draft'
@@ -86,6 +87,23 @@ describe('draft hak akses', () => {
   it('data dimuat ulang ke versi 8: payload tetap versi dasar draft', () => {
     const d1 = toggleKey(D, EMPTY_DRAFT, 'safety', 'fuel')
     expect(draftPayload(data(8), d1).version).toBe(7)
+  })
+
+  it('server dimuat ulang dan sama dengan draft: draft role dibuang, versi dasar ikut hilang', () => {
+    const d1 = toggleKey(D, EMPTY_DRAFT, 'safety', 'fuel')
+    const d8 = data(8)
+    const fresh: AccessData = {
+      ...d8,
+      roles: d8.roles.map((r) => (r.id === 'safety' ? { ...r, keys: [...r.keys, 'fuel'] } : r)),
+    }
+    expect(pruneDraft(fresh, d1)).toEqual(EMPTY_DRAFT)
+    expect(draftPayload(fresh, pruneDraft(fresh, d1)).version).toBe(8)
+  })
+
+  it('pruneDraft: role yang masih beda tetap, versi dasar lama dipertahankan', () => {
+    const d1 = toggleKey(D, toggleKey(D, EMPTY_DRAFT, 'safety', 'fuel'), 'safety', 'alerts')
+    expect(pruneDraft(data(8), d1)).toBe(d1)
+    expect(pruneDraft(D, EMPTY_DRAFT)).toBe(EMPTY_DRAFT)
   })
 
   it('cabut semua menu safety: validasi no_menu', () => {
