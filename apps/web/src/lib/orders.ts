@@ -10,7 +10,16 @@ export type OrderLite = {
   acknowledgedAt: string | null
   completedAt: string | null
   note?: string | null
-  target?: { nodeId?: string; label?: string; reasonCode?: string } | null
+  target?: {
+    nodeId?: string
+    label?: string
+    reasonCode?: string
+    /** penugasan diperbarui (rute fleet berubah, fleet sama) */
+    refresh?: boolean
+    /** truk breakdown yang digantikan (Cari pengganti) */
+    replaces?: string
+    breakdownId?: number
+  } | null
 }
 
 export const ORDER_STATUS_LABEL: Record<string, string> = localized(
@@ -32,6 +41,14 @@ export function orderText(
 ): string {
   switch (o.kind) {
     case 'assign_fleet':
+      if (o.fleetId && o.target?.replaces)
+        return tr(
+          'Gantikan {0}: setelah dumping, pindah ke {1}. Rute baru sudah di peta.',
+          o.target.replaces,
+          loaderOf(o.fleetId),
+        )
+      if (o.fleetId && o.target?.refresh)
+        return tr('Penugasan diperbarui: setelah dumping, ikuti rute baru {0}.', loaderOf(o.fleetId))
       return o.fleetId
         ? tr('Setelah dumping, pindah ke {0}. Rute baru sudah di peta.', loaderOf(o.fleetId))
         : tr('Selesai buang, merapat ke parkir dan standby.')

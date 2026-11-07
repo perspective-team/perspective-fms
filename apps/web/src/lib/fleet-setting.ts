@@ -1,0 +1,157 @@
+/** DTO Setting fleet + Cari pengganti (dipakai server dan klien) dan teks isu editor fleet. */
+import type { FleetCycleBase, FleetIssue, FleetPlanFigures, ReplacementPlan } from '@fms/domain'
+import type { FleetCalibration, UnitStatus } from '@fms/shared'
+import { tr } from '@/lib/i18n'
+
+export type FleetCard = {
+  id: string
+  name: string
+  isActive: boolean
+  loaderUnitId: string
+  loaderModel: string
+  materialCode: string
+  materialName: string
+  materialUnit: string
+  loadGeofenceId: string | null
+  loadName: string | null
+  dumpGeofenceId: string | null
+  dumpName: string | null
+  haulKm: number | null
+  truckIds: string[]
+  calibration: FleetCalibration
+  mfPlan: number
+  seed: boolean
+  deleteBlock: 'active' | 'seed' | 'used' | null
+  updatedAt: string
+  updatedByName: string | null
+}
+
+export type LoaderOption = {
+  unitId: string
+  modelId: string
+  passes: Record<string, number>
+  loadArea: {
+    id: string
+    name: string
+    nodeId: string | null
+    isActive: boolean
+    materialCode: string | null
+  } | null
+  usedBy: { id: string; name: string } | null
+}
+
+export type DumpOption = {
+  id: string
+  name: string
+  nodeId: string | null
+  materialCode: string | null
+  isActive: boolean
+}
+
+export type TruckOption = {
+  unitId: string
+  modelId: string
+  fleetId: string | null
+  fleetName: string | null
+  status: UnitStatus | null
+  /** cuma pasangan model + material yang diisi (payload kosong = truk tidak cocok) */
+  payloads: Record<string, number>
+}
+
+export type FleetSetting = {
+  fleets: FleetCard[]
+  loaders: LoaderOption[]
+  dumps: DumpOption[]
+  trucks: TruckOption[]
+  materials: { code: string; name: string; unit: string; isActive: boolean }[]
+}
+
+export type RouteGeo = {
+  edges: { edge: string; dir: 'forward' | 'reverse' }[]
+  nodeIds: string[]
+  lengthM: number
+  geometry: { type: 'LineString'; coordinates: [number, number][] }
+}
+
+export type FleetPreview = {
+  routeChanged: boolean
+  haul: RouteGeo
+  ret: RouteGeo
+  base: FleetCycleBase
+  plan: FleetPlanFigures
+  truckModel: string
+  mixedModels: boolean
+}
+
+export type FleetSaveResult = {
+  id: string
+  orders: { id: number; unitId: string }[]
+  skipped: { unitId: string; reason: string }[]
+}
+
+export type ReplacementView =
+  | { kind: 'loader'; unitId: string; fleetId: string | null }
+  | { kind: 'not_needed'; unitId: string; reason: 'not_in_breakdown' | 'no_fleet' | 'unsupported' }
+  | {
+      kind: 'replaced'
+      unitId: string
+      breakdownId: number
+      replacementUnitId: string
+      orderStatus: string
+    }
+  | {
+      kind: 'truck'
+      unitId: string
+      modelId: string
+      breakdownId: number
+      fleet: { id: string; name: string; loaderUnitId: string; materialCode: string; materialName: string }
+      plan: ReplacementPlan
+    }
+
+/** Pesan isu editor fleet: apa yang salah + saran tindakan. */
+export function fleetIssueText(issue: FleetIssue, names: { loader?: string | null } = {}): string {
+  const units = (issue.unitIds ?? []).join(', ')
+  const loader = names.loader ?? tr('Alat muat')
+  switch (issue.code) {
+    case 'name_required':
+      return tr('Isi nama fleet minimal 3 huruf.')
+    case 'name_taken':
+      return tr('Nama {0} sudah dipakai fleet lain. Pakai nama lain.', issue.ref ?? '')
+    case 'loader_required':
+      return tr('Pilih alat muat.')
+    case 'loader_in_use':
+      return tr(
+        '{0} sedang dipakai {1} yang aktif. Nonaktifkan {1} dulu atau pilih excavator lain.',
+        loader,
+        issue.ref ?? '',
+      )
+    case 'loader_no_load_area':
+      return tr('{0} belum punya area muat aktif. Buat area muat untuk {0} di Rute & Geofence dulu.', loader)
+    case 'load_area_no_node':
+      return tr('Area muat {0} belum terhubung ke jalan. Perluas area muat di Rute & Geofence.', loader)
+    case 'material_required':
+      return tr('Pilih material.')
+    case 'material_inactive':
+      return tr('Material {0} nonaktif. Pilih material yang aktif.', issue.ref ?? '')
+    case 'dump_required':
+      return tr('Pilih titik buang.')
+    case 'dump_inactive':
+      return tr('Titik buang ini nonaktif. Pilih titik buang lain.')
+    case 'dump_no_node':
+      return tr(
+        'Titik buang ini belum terhubung ke jalan. Perluas areanya di Rute & Geofence atau pilih titik lain.',
+      )
+    case 'dump_material_mismatch':
+      return tr('Titik buang ini khusus material {0}. Pilih titik buang yang cocok.', issue.ref ?? '')
+    case 'dump_same_as_load':
+      return tr('Titik buang sama dengan titik muat. Pilih titik buang lain.')
+    case 'truck_model_incompatible':
+      return tr('{0} tidak bisa dimuat {1}. Pilih truk lain.', units, loader)
+    case 'truck_no_payload':
+      return tr('Payload {0} untuk material ini belum diisi. Isi di Master Data atau pilih truk lain.', units)
+    case 'truck_unavailable':
+      return tr('{0} sedang breakdown, offline, atau maintenance. Pilih truk lain.', units)
+    case 'trucks_need_active':
+      return tr('Fleet nonaktif tidak boleh punya truk. Aktifkan fleet atau kosongkan pilihan truk.')
+  }
+}

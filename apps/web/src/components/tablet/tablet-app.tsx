@@ -252,6 +252,11 @@ export function TabletApp() {
           })
           return
         }
+        case 'site_changed': {
+          // fleet alat muat ini diubah di Setting fleet: ambil ulang kartu penugasan dan rute
+          if ((ev.data as { kind?: string }).kind === 'fleets') void refetch()
+          return
+        }
         case 'order': {
           const o = ev.data as unknown as OrderLite
           if (o.unitId !== unitId || o.status !== 'sent') return

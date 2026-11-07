@@ -3,9 +3,10 @@ import { loadModelPayloads, openTruckSessions } from '@fms/db'
 import { assignmentAcknowledged, fleetFigures, nominalPayload, statusOnAck } from '@fms/domain'
 import { KEYS, type OrderKind, type UnitLive } from '@fms/shared'
 import { tr } from '@/lib/i18n'
+import type { OrderLite } from '@/lib/orders'
 import type { TabletSession } from '../../auth/session'
 import { db } from '../../db'
-import { Errors } from '../../http'
+import { AppError, Errors } from '../../http'
 import { logger } from '../../logger'
 import { publishOps, publishUi, sendSim } from '../../ops'
 import { redis } from '../../redis'
@@ -15,6 +16,7 @@ import { recordAssignmentAck } from '../tablet/tablet-assignment'
 import { publishTabletStatus } from '../tablet/tablet-hold'
 import { siteNow } from '../units/units.controller'
 import {
+  activeFleetConflict,
   decideSuggestion,
   fleets,
   fleetTruckCount,
@@ -98,11 +100,29 @@ export async function previewMove(unitId: string, toFleetId: string | null) {
   return { unitId, from: fig(truck.fleetId, -1), to: fig(toFleetId, +1) }
 }
 
-export async function createOrder(
+export type CreateOrderOpts = {
+  suggestionId?: number | null
+  /** penugasan diperbarui: boleh fleet yang sama dengan fleet truk sekarang (rute fleet berubah) */
+  refresh?: boolean
+  /** isian tambahan di `target` (mis. `replaces`, `breakdownId`) */
+  target?: Record<string, unknown>
+}
+
+export type PreparedOrder = {
+  input: CreateOrderInput
+  at: Date
+  row: OrderInsert
+  route: Awaited<ReturnType<typeof findRoute>>
+}
+
+type OrderInsert = Parameters<typeof insertOrder>[0]
+
+/** Semua cek perintah + bentuk baris `dispatch_order` (belum disimpan). */
+export async function prepareOrder(
   input: CreateOrderInput,
   actor: string,
-  suggestionId: number | null = null,
-) {
+  opts: CreateOrderOpts = {},
+): Promise<PreparedOrder> {
   const at = await siteNow()
   const t = await trucks()
   const live = await liveUnits()
@@ -111,7 +131,8 @@ export async function createOrder(
   if (input.kind === 'assign_fleet') {
     const truck = t.find((x) => x.id === input.unitId)
     if (!truck) throw Errors.badRequest(tr('Pindah fleet hanya untuk dump truck.'))
-    if (truck.fleetId === (input.fleetId ?? null))
+    const same = truck.fleetId === (input.fleetId ?? null)
+    if (same && !(opts.refresh && input.fleetId))
       throw Errors.conflict(tr('{0} sudah di fleet itu.', input.unitId))
     if (input.fleetId) {
       const fl = (await fleets()).find((x) => x.id === input.fleetId)
@@ -137,18 +158,31 @@ export async function createOrder(
   if (input.lat !== undefined) target.lat = input.lat
   if (input.label) target.label = input.label
   if (input.reasonCode) target.reasonCode = input.reasonCode
+  if (opts.refresh) target.refresh = true
+  Object.assign(target, opts.target ?? {})
 
-  const order = await insertOrder({
-    unitId: input.unitId,
-    kind: input.kind,
-    fleetId: input.fleetId ?? null,
-    routeId: route?.id ?? null,
-    target,
-    note: input.note ?? null,
-    createdBy: actor,
+  return {
+    input,
     at,
-    suggestionId,
-  })
+    route,
+    row: {
+      unitId: input.unitId,
+      kind: input.kind,
+      fleetId: input.fleetId ?? null,
+      routeId: route?.id ?? null,
+      target,
+      note: input.note ?? null,
+      createdBy: actor,
+      at,
+      suggestionId: opts.suggestionId ?? null,
+    },
+  }
+}
+
+/** Sesudah perintah tersimpan: worker (ops), papan + tablet (UI), dan simulator (operator tiruan). */
+export async function announceOrder(order: OrderLite, p: PreparedOrder): Promise<void> {
+  const { input, at, route } = p
+  const actor = p.row.createdBy
   await publishOps({
     type: 'order_created',
     ts: at.toISOString(),
@@ -171,6 +205,12 @@ export async function createOrder(
     edges: route?.edges,
     execute: false,
   })
+}
+
+export async function createOrder(input: CreateOrderInput, actor: string, opts: CreateOrderOpts = {}) {
+  const p = await prepareOrder(input, actor, opts)
+  const order = await insertOrder(p.row)
+  await announceOrder(order, p)
   return order
 }
 
@@ -180,7 +220,9 @@ export async function approveSuggestion(id: number, actor: string) {
   if (!s) throw Errors.conflict(tr('Saran ini sudah diputuskan atau kedaluwarsa.'))
   const orders = []
   for (const unitId of s.unitIds) {
-    orders.push(await createOrder({ unitId, kind: 'assign_fleet', fleetId: s.toFleetId }, actor, id))
+    orders.push(
+      await createOrder({ unitId, kind: 'assign_fleet', fleetId: s.toFleetId }, actor, { suggestionId: id }),
+    )
   }
   await publishUi({ type: 'suggestion', data: { id, status: 'approved' } })
   return { id, status: 'approved', orders }
@@ -193,14 +235,38 @@ export async function rejectSuggestion(id: number, actor: string) {
   return { id, status: 'rejected' }
 }
 
+/** Postgres 23505 (unique_violation), opsional untuk index tertentu. */
+export function isUniqueViolation(e: unknown, constraints?: string[]): boolean {
+  const err = e as { code?: string; constraint_name?: string }
+  return err?.code === '23505' && (!constraints || constraints.includes(err.constraint_name ?? ''))
+}
+
+function loaderInUse(loader: string, other: string) {
+  return new AppError(
+    409,
+    'FLEET_LOADER_IN_USE',
+    tr('{0} sedang dipakai {1} yang aktif. Nonaktifkan {1} dulu.', loader, other),
+  )
+}
+
 export async function setFleet(id: string, active: boolean, actor: string, unitIds: string[] = []) {
   const f = (await fleets()).find((x) => x.id === id)
   if (!f) throw Errors.notFound('Fleet')
   if (!active && (await fleetTruckCount(id)) > 0) {
     throw Errors.conflict(tr('Masih ada truk di {0}. Pindahkan truknya dulu sebelum menonaktifkan.', f.name))
   }
+  if (active && !f.isActive) {
+    const other = await activeFleetConflict(id)
+    if (other) throw loaderInUse(f.loaderUnitId, other.name)
+  }
   const at = await siteNow()
-  await setFleetActive(id, active, { by: actor, at })
+  try {
+    await setFleetActive(id, active, { by: actor, at })
+  } catch (e) {
+    // dua dispatcher bersamaan: index unik parsial yang menolak
+    if (isUniqueViolation(e)) throw loaderInUse(f.loaderUnitId, tr('fleet lain'))
+    throw e
+  }
   await publishOps({ type: 'fleet_changed', ts: at.toISOString(), actor, fleetId: id, active })
   await sendSim({ cmd: 'fleet_active', fleetId: id, active })
   const orders = []

@@ -53,6 +53,7 @@ vi.mock('./dispatch.repository', () => ({
   fleets: () => fleetsMock(),
   trucks: () => trucksMock(),
   fleetTruckCount: async () => 0,
+  activeFleetConflict: async () => null,
   recentOrders: async () => [],
   suggestions: async () => [],
   openOrdersForUnit: async () => [],

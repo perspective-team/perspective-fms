@@ -1,6 +1,7 @@
 import 'server-only'
+import type { Db } from '@fms/db'
 import type { OrderLite } from '@/lib/orders'
-import { db } from '../../db'
+import { db, type Tx } from '../../db'
 
 export type FleetBoardRow = {
   id: string
@@ -87,18 +88,20 @@ export async function getOrder(id: number) {
   return r ? toOrder(r) : null
 }
 
-export async function insertOrder(o: {
-  unitId: string
-  kind: string
-  fleetId: string | null
-  routeId?: string | null
-  target: Record<string, unknown>
-  note: string | null
-  createdBy: string
-  at: Date
-  suggestionId: number | null
-}) {
-  const sql = db()
+export async function insertOrder(
+  o: {
+    unitId: string
+    kind: string
+    fleetId: string | null
+    routeId?: string | null
+    target: Record<string, unknown>
+    note: string | null
+    createdBy: string
+    at: Date
+    suggestionId: number | null
+  },
+  sql: Db | Tx = db(),
+) {
   // perintah lama untuk unit yang sama & belum diterima dibatalkan (perintah terakhir yang berlaku)
   await sql`UPDATE dispatch_order SET status = 'cancelled' WHERE unit_id = ${o.unitId} AND status = 'sent'`
   const [r] = await sql<OrderRow[]>`
@@ -147,6 +150,18 @@ export async function decideSuggestion(
 /** Aktif/nonaktifkan fleet. `at` jam site (bukan `now()`), `by` pengguna control room (kartu alat muat "Dari"). */
 export async function setFleetActive(id: string, active: boolean, p: { by: string; at: Date }) {
   await db()`UPDATE fleet SET is_active = ${active}, updated_at = ${p.at}, updated_by = ${p.by} WHERE id = ${id}`
+}
+
+/** Fleet aktif lain yang memakai excavator atau area muat yang sama dengan fleet ini. */
+export async function activeFleetConflict(
+  id: string,
+): Promise<{ id: string; name: string; loaderUnitId: string } | null> {
+  const [r] = await db()<{ id: string; name: string; loaderUnitId: string }[]>`
+    SELECT o.id, o.name, o.loader_unit_id
+    FROM fleet f JOIN fleet o ON o.id <> f.id AND o.is_active
+      AND (o.loader_unit_id = f.loader_unit_id OR (f.load_geofence_id IS NOT NULL AND o.load_geofence_id = f.load_geofence_id))
+    WHERE f.id = ${id} LIMIT 1`
+  return r ?? null
 }
 
 export async function fleetTruckCount(id: string): Promise<number> {

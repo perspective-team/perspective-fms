@@ -1,0 +1,247 @@
+// Tes Setting fleet: simpan fleet + rute + perintah, pratinjau, ubah, hapus, dan penjaga excavator.
+// Redis dan ops/sim di-mock; semua query ke DB lokal di dalam withRollback (butuh `make infra && make seed`).
+import type { Db } from '@fms/db'
+import { asRootDb, dbReady, withRollback } from '@fms/db/test-db'
+import { KEYS, type SimCommand } from '@fms/shared'
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { liveSnapshotJson } from '@/server/test-live'
+
+vi.mock('server-only', () => ({}))
+
+const live = liveSnapshotJson()
+const redisMock = {
+  set: vi.fn(async () => 'OK'),
+  get: vi.fn(async (k: string) => (k === KEYS.liveSnapshot ? live : null)),
+  hget: vi.fn(async () => '2026-11-05T02:00:00.000Z'),
+}
+vi.mock('@/server/redis', () => ({ redis: () => redisMock }))
+
+const published: Record<string, unknown>[] = []
+const simSent: SimCommand[] = []
+const uiEvents: { type: string; data: Record<string, unknown> }[] = []
+vi.mock('@/server/ops', () => ({
+  publishOps: vi.fn(async (ev: Record<string, unknown>) => {
+    published.push(ev)
+  }),
+  sendSim: vi.fn(async (c: SimCommand) => {
+    simSent.push(c)
+  }),
+  publishUi: vi.fn(async (ev: { type: string; data: Record<string, unknown> }) => {
+    uiEvents.push(ev)
+  }),
+}))
+
+let current: Db | null = null
+vi.mock('@/server/db', () => ({
+  db: () => {
+    if (!current) throw new Error('transaksi tes belum dibuka')
+    return asRootDb(current)
+  },
+}))
+
+const svc = await import('./fleets.service')
+const { setFleet } = await import('../dispatch/dispatch.service')
+
+const ready = await dbReady()
+const skip = !ready && Boolean(process.env.CI)
+
+const NEW = {
+  name: 'Fleet Uji',
+  loaderUnitId: 'EX-05',
+  materialCode: 'COAL',
+  dumpGeofenceId: 'GF-DZ-ROM',
+  truckIds: ['DT-305', 'DT-306'],
+  isActive: true,
+}
+
+beforeEach(() => {
+  published.length = 0
+  simSent.length = 0
+  uiEvents.length = 0
+})
+
+async function open(sql: Db) {
+  current = sql
+  const [u] = await sql<{ id: string }[]>`SELECT id FROM app_user WHERE id = 'dispatcher'`
+  if (!u) throw new Error('akun dispatcher belum di-seed')
+  return u.id
+}
+
+async function counts(sql: Db) {
+  const [r] = await sql<{ fleets: number; routes: number }[]>`
+    SELECT (SELECT count(*)::int FROM fleet) AS fleets, (SELECT count(*)::int FROM route) AS routes`
+  return r
+}
+
+/** Simulasikan perintah pindah fleet sudah diterima (assignment terbuka diganti). */
+async function assign(sql: Db, unitId: string, fleetId: string | null) {
+  const at = new Date('2026-11-05T02:00:00Z')
+  await sql`UPDATE fleet_assignment SET ended_at = ${at} WHERE unit_id = ${unitId} AND ended_at IS NULL`
+  await sql`INSERT INTO fleet_assignment (unit_id, fleet_id, started_at, reason) VALUES (${unitId}, ${fleetId}, ${at}, 'uji')`
+}
+
+const orders = (sql: Db, unitIds: string[]) =>
+  sql<{ unitId: string; kind: string; fleetId: string | null; target: Record<string, unknown> }[]>`
+    SELECT unit_id, kind, fleet_id, target FROM dispatch_order
+    WHERE unit_id = ANY(${unitIds}) AND status = 'sent' ORDER BY unit_id`
+
+describe.skipIf(skip)('Setting fleet (DB sungguhan)', () => {
+  beforeAll(() => {
+    if (!ready) throw new Error('DB belum siap. Jalankan `make infra && make seed`, lalu ulangi tes ini.')
+  })
+
+  it('fleet baru: fleet, dua rute, percakapan, audit, pengumuman, perintah truk', async () => {
+    await withRollback(async (sql) => {
+      const actor = await open(sql)
+      const res = await svc.createFleet(NEW, actor)
+      expect(res.id).toBe('F6')
+      expect(res.skipped).toEqual([])
+      const routes = await sql<{ id: string; fromNode: string; toNode: string; t: string }[]>`
+        SELECT id, from_node, to_node, GeometryType(geom) AS t FROM route WHERE fleet_id = 'F6' ORDER BY id`
+      expect(routes).toEqual([
+        { id: 'R-F6-HAUL', fromNode: 'LP05', toNode: 'ROM', t: 'LINESTRING' },
+        { id: 'R-F6-RETURN', fromNode: 'ROM', toNode: 'LP05', t: 'LINESTRING' },
+      ])
+      const [conv] = await sql`SELECT id FROM conversation WHERE id = 'broadcast:F6'`
+      expect(conv).toBeDefined()
+      const [audit] = await sql`SELECT id FROM audit_log WHERE action = 'fleet_create' AND entity_id = 'F6'`
+      expect(audit).toBeDefined()
+      expect(published.some((e) => e.type === 'fleet_changed')).toBe(true)
+      expect(simSent.some((c) => c.cmd === 'fleets_changed')).toBe(true)
+      expect(uiEvents.some((e) => e.type === 'site_changed' && e.data.kind === 'fleets')).toBe(true)
+      const o = await orders(sql, ['DT-305', 'DT-306'])
+      expect(o.map((x) => [x.unitId, x.kind, x.fleetId])).toEqual([
+        ['DT-305', 'assign_fleet', 'F6'],
+        ['DT-306', 'assign_fleet', 'F6'],
+      ])
+    })
+  })
+
+  it('pratinjau: rute otomatis dan model truk', async () => {
+    await withRollback(async (sql) => {
+      await open(sql)
+      const p = await svc.previewFleet({
+        loaderUnitId: 'EX-05',
+        materialCode: 'COAL',
+        dumpGeofenceId: 'GF-DZ-ROM',
+        truckIds: ['DT-305', 'DT-306'],
+      })
+      expect(p.base.haulKm).toBeCloseTo(3.59, 2)
+      expect(p.truckModel).toBe('FMX440-8x4')
+      expect(p.routeChanged).toBe(true)
+      expect(p.plan.trucks).toBe(2)
+      expect(p.haul.geometry.coordinates.length).toBeGreaterThan(1)
+    })
+  })
+
+  it('ubah truk saja: rute dan kalibrasi tetap, truk dilepas', async () => {
+    await withRollback(async (sql) => {
+      const actor = await open(sql)
+      await svc.createFleet(NEW, actor)
+      await assign(sql, 'DT-305', 'F6')
+      await assign(sql, 'DT-306', 'F6')
+      const [before] =
+        await sql`SELECT f.calibration, r.edges FROM fleet f JOIN route r ON r.id = f.haul_route_id WHERE f.id = 'F6'`
+      simSent.length = 0
+      await svc.updateFleet('F6', { truckIds: ['DT-305'], confirmRouteChange: false }, actor)
+      const [after] =
+        await sql`SELECT f.calibration, r.edges FROM fleet f JOIN route r ON r.id = f.haul_route_id WHERE f.id = 'F6'`
+      expect(after).toEqual(before)
+      const o = await orders(sql, ['DT-305', 'DT-306'])
+      expect(o.filter((x) => x.unitId === 'DT-306').map((x) => [x.kind, x.fleetId])).toEqual([
+        ['assign_fleet', null],
+      ])
+      expect(o.some((x) => x.target.refresh === true)).toBe(false)
+    })
+  })
+
+  it('ubah titik buang fleet aktif bertruk: konfirmasi dulu, lalu rute baru + perintah penyegaran', async () => {
+    await withRollback(async (sql) => {
+      const actor = await open(sql)
+      await expect(
+        svc.updateFleet('F2', { dumpGeofenceId: 'GF-DZ-T2', confirmRouteChange: false }, actor),
+      ).rejects.toMatchObject({ status: 409, code: 'FLEET_ROUTE_CONFIRM' })
+      await svc.updateFleet('F2', { dumpGeofenceId: 'GF-DZ-T2', confirmRouteChange: true }, actor)
+      const [haul] = await sql<{ toNode: string }[]>`SELECT to_node FROM route WHERE id = 'R-F2-HAUL'`
+      expect(haul?.toNode).toBe('DP_T2')
+      const [f2] = await sql<
+        { calibration: { haul_km: number } }[]
+      >`SELECT calibration FROM fleet WHERE id = 'F2'`
+      expect(f2?.calibration.haul_km).not.toBe(2.34)
+      const ids = Array.from({ length: 9 }, (_, i) => `DT-20${i + 1}`)
+      const o = await orders(sql, ids)
+      expect(o).toHaveLength(9)
+      expect(o.every((x) => x.target.refresh === true && x.fleetId === 'F2')).toBe(true)
+    })
+  })
+
+  it('excavator dipakai fleet aktif lain ditolak, juga saat mengaktifkan fleet lama', async () => {
+    await withRollback(async (sql) => {
+      const actor = await open(sql)
+      await expect(
+        svc.createFleet(
+          { ...NEW, loaderUnitId: 'EX-02', materialCode: 'OB', dumpGeofenceId: 'GF-DZ-B1', truckIds: [] },
+          actor,
+        ),
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'FLEET_INVALID',
+        message: expect.stringContaining('EX-02'),
+      })
+      await svc.createFleet({ ...NEW, truckIds: [] }, actor)
+      await expect(setFleet('F5', true, actor)).rejects.toMatchObject({
+        status: 409,
+        code: 'FLEET_LOADER_IN_USE',
+      })
+      const [f5] = await sql<{ isActive: boolean }[]>`SELECT is_active FROM fleet WHERE id = 'F5'`
+      expect(f5?.isActive).toBe(false)
+    })
+  })
+
+  it('titik buang tidak terhubung ke jalan: 422 tanpa menulis apa pun', async () => {
+    await withRollback(async (sql) => {
+      const actor = await open(sql)
+      await sql`INSERT INTO road_node (id, kind, name, geom) VALUES ('ZZ01', 'dump_point', 'Pulau', ST_SetSRID(ST_MakePoint(116.81, -0.649), 4326))`
+      await sql`
+        INSERT INTO geofence (id, name, type, material_code, node_id, geom)
+        VALUES ('GF-DZ-ZZ', 'Pulau', 'dumping', 'COAL', 'ZZ01',
+                ST_Multi(ST_Buffer(ST_SetSRID(ST_MakePoint(116.81, -0.649), 4326)::geography, 40)::geometry))`
+      const before = await counts(sql)
+      await expect(svc.createFleet({ ...NEW, dumpGeofenceId: 'GF-DZ-ZZ' }, actor)).rejects.toMatchObject({
+        status: 422,
+        code: 'NO_ROUTE',
+      })
+      expect(await counts(sql)).toEqual(before)
+    })
+  })
+
+  it('hapus: fleet terpakai dan fleet bawaan ditolak, fleet baru kosong terhapus', async () => {
+    await withRollback(async (sql) => {
+      const actor = await open(sql)
+      await expect(svc.deleteFleet('F1', actor)).rejects.toMatchObject({ status: 409, code: 'FLEET_IN_USE' })
+      await expect(svc.deleteFleet('F5', actor)).rejects.toMatchObject({ status: 409, code: 'FLEET_IN_USE' })
+      const { id } = await svc.createFleet({ ...NEW, truckIds: [], isActive: false }, actor)
+      await svc.deleteFleet(id, actor)
+      const [n] = await sql<{ f: number; r: number; c: number }[]>`
+        SELECT (SELECT count(*)::int FROM fleet WHERE id = ${id}) AS f,
+               (SELECT count(*)::int FROM route WHERE fleet_id = ${id}) AS r,
+               (SELECT count(*)::int FROM conversation WHERE id = ${`broadcast:${id}`}) AS c`
+      expect(n).toEqual({ f: 0, r: 0, c: 0 })
+    })
+  })
+
+  it('data editor: kartu fleet dan pilihan', async () => {
+    await withRollback(async (sql) => {
+      await open(sql)
+      const s = await svc.fleetSetting()
+      expect(s.fleets[0]?.isActive).toBe(true)
+      const f5 = s.fleets.find((f) => f.id === 'F5')
+      expect(f5?.deleteBlock).toBe('seed')
+      expect(s.fleets.find((f) => f.id === 'F2')?.truckIds).toHaveLength(9)
+      expect(s.loaders.find((l) => l.unitId === 'EX-02')?.usedBy?.id).toBe('F2')
+      expect(s.loaders.find((l) => l.unitId === 'EX-05')?.loadArea?.nodeId).toBe('LP05')
+      expect(s.trucks.find((t) => t.unitId === 'DT-305')?.payloads).toEqual({ COAL: 30 })
+      expect(s.dumps.map((d) => d.id)).toContain('GF-DZ-ROM')
+    })
+  })
+})

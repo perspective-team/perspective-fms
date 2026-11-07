@@ -1523,6 +1523,56 @@ export const EN: Record<string, string> = {
   'Operator terjadwal': 'Scheduled operators',
   'Operator cadangan crew ini tampil sebagai Pengganti, operator crew lain sebagai Di luar jadwal.':
     'Spare operators of this crew show as Substitute, operators of another crew as Off schedule.',
+  // Setting fleet (API + isu editor)
+  'Isi nama fleet minimal 3 huruf.': 'Enter a fleet name of at least 3 characters.',
+  'Nama {0} sudah dipakai fleet lain. Pakai nama lain.':
+    'The name {0} is already used by another fleet. Use another name.',
+  'Pilih alat muat.': 'Pick a loader.',
+  '{0} sedang dipakai {1} yang aktif. Nonaktifkan {1} dulu atau pilih excavator lain.':
+    '{0} is in use by the active {1}. Deactivate {1} first or pick another excavator.',
+  '{0} belum punya area muat aktif. Buat area muat untuk {0} di Rute & Geofence dulu.':
+    '{0} has no active loading area yet. Create a loading area for {0} in Routes & Geofences first.',
+  'Area muat {0} belum terhubung ke jalan. Perluas area muat di Rute & Geofence.':
+    'The loading area of {0} is not connected to the road yet. Enlarge it in Routes & Geofences.',
+  'Pilih material.': 'Pick a material.',
+  'Material {0} nonaktif. Pilih material yang aktif.': 'Material {0} is inactive. Pick an active material.',
+  'Pilih titik buang.': 'Pick a dump point.',
+  'Titik buang ini nonaktif. Pilih titik buang lain.':
+    'This dump point is inactive. Pick another dump point.',
+  'Titik buang ini belum terhubung ke jalan. Perluas areanya di Rute & Geofence atau pilih titik lain.':
+    'This dump point is not connected to the road yet. Enlarge its area in Routes & Geofences or pick another point.',
+  'Titik buang ini khusus material {0}. Pilih titik buang yang cocok.':
+    'This dump point only takes {0}. Pick a matching dump point.',
+  'Titik buang sama dengan titik muat. Pilih titik buang lain.':
+    'The dump point is the same as the loading point. Pick another dump point.',
+  '{0} tidak bisa dimuat {1}. Pilih truk lain.': '{1} cannot load {0}. Pick other trucks.',
+  'Payload {0} untuk material ini belum diisi. Isi di Master Data atau pilih truk lain.':
+    'The payload of {0} for this material is not set yet. Set it in Master Data or pick other trucks.',
+  '{0} sedang breakdown, offline, atau maintenance. Pilih truk lain.':
+    '{0} is in breakdown, offline, or maintenance. Pick other trucks.',
+  'Fleet nonaktif tidak boleh punya truk. Aktifkan fleet atau kosongkan pilihan truk.':
+    'An inactive fleet cannot have trucks. Activate the fleet or clear the truck selection.',
+  'Gantikan {0}: setelah dumping, pindah ke {1}. Rute baru sudah di peta.':
+    'Replace {0}: after dumping, move to {1}. The new route is on the map.',
+  'Penugasan diperbarui: setelah dumping, ikuti rute baru {0}.':
+    'Assignment updated: after dumping, follow the new route of {0}.',
+  '{0} sedang dipakai {1} yang aktif. Nonaktifkan {1} dulu.':
+    '{0} is in use by the active {1}. Deactivate {1} first.',
+  'fleet lain': 'another fleet',
+  'Titik buang tidak tersambung ke titik muat lewat jalan. Pilih titik buang lain atau perluas areanya.':
+    'The dump point is not connected to the loading point by road. Pick another dump point or enlarge its area.',
+  'Belum ada model truk yang bisa dimuat {0} untuk material ini. Isi payload di Master Data.':
+    'No truck model that {0} can load has a payload for this material. Set the payload in Master Data.',
+  '{0} atau area muatnya baru saja dipakai fleet aktif lain. Muat ulang lalu pilih excavator lain.':
+    '{0} or its loading area was just taken by another active fleet. Reload, then pick another excavator.',
+  'Rute {0} berubah dan {1} truk menerima perintah baru. Konfirmasi dulu sebelum menyimpan.':
+    'The route of {0} changes and {1} trucks get a new order. Confirm before saving.',
+  '{0} masih aktif. Nonaktifkan dulu sebelum menghapus.':
+    '{0} is still active. Deactivate it before deleting.',
+  '{0} fleet bawaan site, tidak bisa dihapus. Nonaktifkan saja kalau tidak dipakai.':
+    '{0} is a built-in site fleet and cannot be deleted. Deactivate it if it is not used.',
+  '{0} sudah punya riwayat ritase, perintah, atau penugasan. Nonaktifkan saja.':
+    '{0} already has trips, orders, or assignments on record. Deactivate it instead.',
 }
 
 /** Teks yang disimpan sebagai data (master, seed, worker). Dipakai `translateData`, cocok penuh saja. */
