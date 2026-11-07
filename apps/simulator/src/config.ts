@@ -8,6 +8,11 @@ const bool = (def: 'true' | 'false') =>
 
 const schema = z.object({
   REDIS_URL: z.string().min(1),
+  /** kosong = fleet dari file seed (simulator cuma membaca database, lewat koneksi read-only) */
+  DATABASE_URL: z
+    .string()
+    .optional()
+    .transform((v) => (v ? v : undefined)),
   SIM_ENABLED: bool('true'),
   SIM_SPEED: z.coerce.number().min(0.25).max(60).default(1),
   /** kosong = mulai dari jam sekarang (WITA) */

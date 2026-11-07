@@ -11,6 +11,7 @@ import { installShutdown } from '@fms/shared/runtime'
 import pino from 'pino'
 import { loadConfig } from './config'
 import { SimEngine } from './engine'
+import { createFleetSource, loadInitialFleetData } from './fleet-source'
 import { Publisher } from './publisher'
 import { readSimSchedule } from './schedule'
 import { loadWorld } from './world'
@@ -31,6 +32,7 @@ async function main() {
   let loopTimer: NodeJS.Timeout | null = null
   let engine: SimEngine | null = null
   const pub = new Publisher(redis)
+  const fleetSource = createFleetSource({ databaseUrl: cfg.DATABASE_URL, log })
 
   const saveSnapshot = async () => {
     if (engine) await redis.set(KEYS.simState, engine.snapshot())
@@ -38,6 +40,7 @@ async function main() {
 
   installShutdown(log, [
     { name: 'redis', close: () => redis.quit() },
+    { name: 'db', close: () => fleetSource.close() },
     { name: 'snapshot', close: () => saveSnapshot() },
     { name: 'subscriber', close: () => sub.quit() },
     {
@@ -55,7 +58,7 @@ async function main() {
     return
   }
 
-  const world = loadWorld()
+  const world = loadWorld(await loadInitialFleetData(fleetSource, log))
   await pub.ensureGroups()
 
   // --- tentukan titik mulai
@@ -159,6 +162,15 @@ async function main() {
             'jadwal shift dimuat ulang',
           )
           continue
+        }
+        if (c.cmd === 'fleets_changed' || c.cmd === 'reset') {
+          // fleet di database berubah (Setting fleet, pengganti, Demo reset): muat ulang sebelum perintah berikutnya
+          const d = await fleetSource.load()
+          if (d) {
+            eng.applyFleetData(d)
+            log.info({ source: fleetSource.kind, fleets: d.fleets.length }, 'fleet dimuat ulang')
+          } else log.error({}, 'fleet gagal dimuat ulang, data lama dipakai')
+          if (c.cmd === 'fleets_changed') continue
         }
         if (c.cmd === 'reset') await redis.del(KEYS.simState)
         eng.command(c)
