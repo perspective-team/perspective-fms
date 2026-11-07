@@ -111,6 +111,10 @@ export function LiveConnector() {
         case 'breakdown_updated':
           window.dispatchEvent(new CustomEvent('fms:breakdown', { detail: ev.data }))
           return
+        case 'operator_changed':
+          useUnits.getState().setOperator(ev.data)
+          window.dispatchEvent(new CustomEvent('fms:operator', { detail: ev.data }))
+          return
         case 'order':
         case 'order_updated':
         case 'suggestion':

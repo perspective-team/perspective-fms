@@ -35,9 +35,11 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { ApiError, api } from '@/lib/api'
 import { tr } from '@/lib/i18n'
+import { liveOperator } from '@/lib/live/operator'
 import { siteNow, useLive, useUnits, useUnitsField } from '@/lib/live/store'
 import { payloadRowsFrom, useMaterials } from '@/lib/materials'
 import { ORDER_STATUS_LABEL, type OrderLite, orderText } from '@/lib/orders'
+import { useOperators } from '@/lib/queries'
 import { ACTIVITY_LABEL, STATUS_DOT, STATUS_LABEL } from '@/lib/status'
 import { cn } from '@/lib/utils'
 import { MatchFactorGauge } from './mf-gauge'
@@ -96,6 +98,9 @@ export function DispatchBoard() {
     refetchInterval: 20_000,
   })
   const materials = useMaterials()
+  const operators = useOperators()
+  // nama operator dibuat sekali per papan, kartu cuma langganan operatorId/loggedIn unitnya
+  const names = useMemo(() => new Map((operators.data ?? []).map((o) => [o.id, o.name])), [operators.data])
   // cuma status: posisi/speed baru tiap detik tidak membuat papan render ulang
   const stOf = useUnitsField('st')
   const kpiFleets = useLive((s) => s.kpi?.fleets)
@@ -342,6 +347,7 @@ export function DispatchBoard() {
                     key={t.id}
                     t={t}
                     crew={crew}
+                    names={names}
                     order={pendingBy.get(t.id)}
                     highlighted={focus === t.id}
                     onCommand={(body) => order.mutate({ unitId: t.id, ...body })}
@@ -387,6 +393,7 @@ export function DispatchBoard() {
                 key={t.id}
                 t={t}
                 crew={crew}
+                names={names}
                 order={pendingBy.get(t.id)}
                 highlighted={focus === t.id}
                 onCommand={(body) => order.mutate({ unitId: t.id, ...body })}
@@ -419,12 +426,14 @@ export function DispatchBoard() {
 function TruckCard({
   t,
   crew,
+  names,
   order,
   highlighted,
   onCommand,
 }: {
   t: Truck
   crew: 'A' | 'B'
+  names: ReadonlyMap<string, string>
   order: OrderLite | undefined
   highlighted: boolean
   onCommand: (body: Record<string, unknown>) => void
@@ -434,7 +443,14 @@ function TruckCard({
   const act = useUnits((s) => s.units[t.id]?.act)
   const rit = useUnits((s) => s.units[t.id]?.rit)
   const rs = useUnits((s) => s.units[t.id]?.rs)
-  const operator = t.session?.operatorName ?? (crew === 'A' ? t.crewAName : t.crewBName)
+  const operatorId = useUnits((s) => s.units[t.id]?.operatorId)
+  const loggedIn = useUnits((s) => s.units[t.id]?.loggedIn)
+  const operator = liveOperator({
+    loggedIn,
+    operatorId,
+    names,
+    rosterName: crew === 'A' ? t.crewAName : t.crewBName,
+  })
   const badges = truckBadges({ session: t.session, fleetId: t.fleetId, st, rs })
   return (
     <article
@@ -454,7 +470,12 @@ function TruckCard({
           <span className="stretch-condensed text-section font-bold text-ink">{t.id}</span>
           <span className="tabular text-label text-ink-2">{tr('{0} rit', rit ?? 0)}</span>
         </div>
-        <span className="truncate text-label text-ink-2">{operator ?? '-'}</span>
+        <span className="truncate text-label text-ink-2">
+          {operator.name ?? '-'}
+          {operator.scheduled && operator.name ? (
+            <span className="text-ink-3"> {tr('terjadwal')}</span>
+          ) : null}
+        </span>
         <span className="truncate text-label text-ink-3">
           {STATUS_LABEL[st]}
           {act && (st === 'operating' || st === 'delay') ? `, ${ACTIVITY_LABEL[act]}` : ''}

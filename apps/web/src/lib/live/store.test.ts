@@ -61,3 +61,43 @@ describe('applyLite', () => {
     expect(v2).toBe(version + 1)
   })
 })
+
+describe('setOperator', () => {
+  beforeEach(() => useUnits.setState({ units: {}, version: 0 }))
+  const ev = (operatorId: string | null) => ({
+    unitId: 'DT-101',
+    operatorId,
+    operatorName: operatorId ? 'Agus Setiawan' : null,
+    sessionId: operatorId ? 7 : null,
+    at: '2026-11-07T00:00:00.000Z',
+  })
+
+  it('setOperator login: operatorId dan loggedIn true', () => {
+    useUnits.getState().applyLite([unit(117, -1)])
+    const v = useUnits.getState().version
+    useUnits.getState().setOperator(ev('OPR-1001'))
+    const s = useUnits.getState()
+    expect(s.units['DT-101']).toMatchObject({ operatorId: 'OPR-1001', loggedIn: true })
+    expect(s.version).toBe(v + 1)
+  })
+
+  it('setOperator null: loggedIn false', () => {
+    useUnits.getState().applyLite([unit(117, -1)])
+    useUnits.getState().setOperator(ev('OPR-1001'))
+    useUnits.getState().setOperator(ev(null))
+    expect(useUnits.getState().units['DT-101']).toMatchObject({ operatorId: null, loggedIn: false })
+  })
+
+  it('unit belum ada: state sama persis', () => {
+    const before = useUnits.getState()
+    useUnits.getState().setOperator(ev('OPR-1001'))
+    expect(useUnits.getState()).toBe(before)
+  })
+
+  it('applyLite sesudah setOperator tidak menghapus operatorId/loggedIn', () => {
+    useUnits.getState().applyLite([unit(117, -1)])
+    useUnits.getState().setOperator(ev('OPR-1001'))
+    useUnits.getState().applyLite([unit(117.0001, -1)])
+    expect(useUnits.getState().units['DT-101']).toMatchObject({ operatorId: 'OPR-1001', loggedIn: true })
+  })
+})

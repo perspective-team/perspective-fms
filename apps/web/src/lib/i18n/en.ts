@@ -1473,6 +1473,7 @@ export const EN: Record<string, string> = {
   'Pulang|jam': 'Out',
   'Durasi (jam)': 'Duration (h)',
   Keterangan: 'Note',
+  terjadwal: 'scheduled',
 }
 
 /** Teks yang disimpan sebagai data (master, seed, worker). Dipakai `translateData`, cocok penuh saja. */

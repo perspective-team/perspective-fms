@@ -3,8 +3,10 @@
 import { fmtDuration, fmtNumber, fmtQty, fmtTime, shiftAt } from '@fms/domain'
 import { Crosshair, History, MessageSquare, Send, Video, X } from 'lucide-react'
 import Link from 'next/link'
+import { useMemo } from 'react'
 import { Button } from '@/components/ui/button'
 import { tr } from '@/lib/i18n'
+import { liveOperator } from '@/lib/live/operator'
 import { siteNow, useLive, useUnits } from '@/lib/live/store'
 import { usePayloadUnit } from '@/lib/materials'
 import { type DelayCode, reasonText, type UnitMaster, useOperators, useUnitStats } from '@/lib/queries'
@@ -37,9 +39,14 @@ export function UnitDetail({
   const stats = useUnitStats(unitId)
   const operators = useOperators()
   const crew = shiftAt(siteNow()).code === 'DS' ? 'A' : 'B'
-  // operator yang sedang login di tablet (dari worker), kalau tidak ada pakai roster crew
-  const liveOp = u?.operatorId ? operators.data?.find((o) => o.id === u.operatorId) : undefined
-  const operator = liveOp?.name ?? (crew === 'A' ? master?.crewAName : master?.crewBName)
+  // operator yang sedang login (sesi tablet atau simulasi), kalau tidak ada operator roster crew ini
+  const names = useMemo(() => new Map((operators.data ?? []).map((o) => [o.id, o.name])), [operators.data])
+  const operator = liveOperator({
+    loggedIn: u?.loggedIn,
+    operatorId: u?.operatorId,
+    names,
+    rosterName: crew === 'A' ? master?.crewAName : master?.crewBName,
+  })
   // alasan dari event `units` (live), bukan `reason` snapshot yang basi
   const reasonName = u?.rs ? (delayCodes.find((d) => d.code === u.rs)?.name ?? null) : null
   const over = u?.limit != null && u.spd > u.limit
@@ -120,7 +127,11 @@ export function UnitDetail({
             <dl className="divide-y divide-line-subtle">
               <Row label={tr('Lokasi')}>{u.loc ?? '-'}</Row>
               <Row label="Operator">
-                {operator ?? '-'} <span className="text-ink-3">Crew {crew}</span>
+                {operator.name ?? '-'}{' '}
+                {operator.scheduled && operator.name ? (
+                  <span className="text-label text-ink-3">{tr('terjadwal')} </span>
+                ) : null}
+                <span className="text-ink-3">Crew {crew}</span>
               </Row>
               <Row label={tr('Status sejak')}>
                 {u.since
