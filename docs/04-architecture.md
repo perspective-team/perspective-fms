@@ -235,7 +235,8 @@ Tablet    GET  /api/tablet/units | GET /api/tablet/roster | POST /api/tablet/log
            tanpa NIK karena dipanggil sebelum login)
           GET  /api/tablet/state | GET /api/tablet/geofences
           (POST /api/tablet/login body `{ unitId, operatorId, pin }`: shift sesi = shift sekarang atau shift berikutnya
-           (login <= 60 mnt sebelum) yang crew-nya cocok dengan operator; sesi terbuka milik operator itu dan unit itu
+           (login <= 60 mnt sebelum) yang crew-nya cocok dengan operator; transaksi login mengunci unit lalu operator
+           (`pg_advisory_xact_lock`) supaya login bersamaan tidak membuka dua sesi; sesi terbuka milik operator itu dan unit itu
            ditutup `end_reason replaced` dengan ringkasan; kalau operator pindah dari unit lain, unit lama ditahan
            (Standby S07, tanpa operator), sesi simulasi di unit lain cuma ditutup (ops `operator_session` null tanpa hold, unit
            tetap dijalankan simulator); tiap unit yang berubah dapat UI `operator_changed`; `hm_login` kosong sampai P2H; roster menampilkan dua crew di jendela 60 mnt itu;
@@ -243,7 +244,8 @@ Tablet    GET  /api/tablet/units | GET /api/tablet/roster | POST /api/tablet/log
            supaya truk diam selama P2H)
           POST /api/tablet/(status|breakdown|p2h|messages|start-work) | POST /api/tablet/messages/read | POST /api/tablet/orders/:id/ack
           (POST /api/tablet/status body `{ status, reasonCode }`, reasonCode `/^[SDMFRP]\d{2}$/`, Idle = status delay kode F/R/P;
-           Operasi dari Standby S04/S06 = Mulai kerja (syarat sama), Operasi dari status lain juga mencatat penugasan diterima;
+           Operasi dari status apa pun = Mulai kerja (syarat dan 409 sama, jadi Delay lalu Operasi tidak melewati P2H),
+           Operasi saat status live sudah Operasi tidak mengubah apa pun;
            POST /api/tablet/breakdown body `{ categoryCode, note? }`, B09 Lainnya wajib note minimal 3 karakter)
           (POST /api/tablet/start-work tanpa body -> `{ status: 'operating', reasonCode: null, acknowledgedAt }`: Mulai kerja dari
            kartu Arahan penugasan. 409 berurutan: `P2H_REQUIRED` (P2H sesi ini belum dikirim), `UNIT_BREAKDOWN` (breakdown terbuka),
@@ -258,7 +260,7 @@ Tablet    GET  /api/tablet/units | GET /api/tablet/roster | POST /api/tablet/log
            `{ kind: fleet|loader|support|none, fleetId, fleetName, loader: { unitId, operatorName }, load, dump, material, target:
            { ritase } | { production, unit }, trucks?, task?, assignedBy, assignedAt, acknowledgedAt }` dari `assignmentFor`)
           (POST /api/tablet/p2h body `{ items, reasons, hm }`: items = 39 kunci a01..a24 + b01..b15 dari `apps/web/src/lib/p2h.ts`,
-           true aman / false X; reasons = alasan per kunci X, wajib untuk tiap X; ada X = breakdowns.create B09
+           true aman / false X; reasons = alasan per kunci X, wajib untuk tiap X; sekali per sesi (sudah dikirim: 409 `P2H_DONE`); ada X = breakdowns.create B09
            (breakdown terbuka dipakai ulang: keterangan ditambah + status_set breakdown + cmd:sim breakdown; respon `{ ok, failed, breakdownId }`), tanpa X = Standby S06 "Menunggu perintah" (siap; kerja dimulai dari start-work);
            hm = HM awal ketikan operator, ditolak kalau di bawah HM terakhir unit (terbesar dari hm_login/hm_logout sesi
            sebelumnya), disimpan ke `operator_session.hm_login` + `p2h.hm`; state memuat `p2h: { done, lastHm }`;

@@ -50,12 +50,17 @@ vi.mock('@/server/modules/breakdowns/breakdowns.repository', async (orig) => ({
 }))
 
 const operator = { id: 'OPR-1', name: 'Budi', pinHash: 'x', crew: 'A' as 'A' | 'B', isActive: true }
+const calls: string[] = []
+const lockLogin = vi.fn(async (_sql: unknown, _unitId: string, _operatorId: string) => {
+  calls.push('lock')
+})
 const openSession = vi.fn(async (_p: unknown, _sql?: unknown) => 77)
 const roster = vi.fn(async (_unitId: string, _crews: readonly string[]) => [])
 vi.mock('./tablet.repository', async (orig) => ({
   ...(await orig<object>()),
   unitHasTablet: async () => true,
   operatorForLogin: async () => operator,
+  lockLogin: (sql: unknown, unitId: string, operatorId: string) => lockLogin(sql, unitId, operatorId),
   openSession: (p: unknown, sql?: unknown) => openSession(p, sql),
   roster: (unitId: string, crews: readonly string[]) => roster(unitId, crews),
   crewOperatorsElsewhere: (unitId: string, crews: readonly string[]) => elsewhere(unitId, crews),
@@ -70,7 +75,10 @@ const closeSessionWithSummary = vi.fn(async (_sql: unknown, _p: unknown) => ({
 }))
 vi.mock('@fms/db', async (orig) => ({
   ...(await orig<object>()),
-  openSessions: async () => stale,
+  openSessions: async () => {
+    calls.push('openSessions')
+    return stale
+  },
   closeSessionWithSummary: (sql: unknown, p: unknown) => closeSessionWithSummary(sql, p),
 }))
 
@@ -100,6 +108,8 @@ beforeEach(() => {
   simSent.length = 0
   uiEvents.length = 0
   stale.length = 0
+  calls.length = 0
+  lockLogin.mockClear()
   operator.crew = 'A'
   openSession.mockClear()
   roster.mockClear()
@@ -111,6 +121,12 @@ beforeEach(() => {
 })
 
 describe('login: sesi lama', () => {
+  it('unit dan operator dikunci di transaksi sebelum sesi terbuka dibaca (login bersamaan antre)', async () => {
+    await login('DT-101', 'OPR-1', '1234')
+    expect(lockLogin).toHaveBeenCalledWith(tx, 'DT-101', 'OPR-1')
+    expect(calls).toEqual(['lock', 'openSessions'])
+  })
+
   it('di unit yang sama: ditutup replaced, unit tidak ditahan', async () => {
     stale.push(session({ id: 5, unitId: 'DT-101', operatorId: 'OPR-9' }))
     await login('DT-101', 'OPR-1', '1234')

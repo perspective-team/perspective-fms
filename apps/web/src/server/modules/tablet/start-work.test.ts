@@ -219,6 +219,53 @@ describe.skipIf(skip)('start-work (DB sungguhan)', () => {
     })
   })
 
+  it('setStatus Operasi dari Delay tanpa P2H: 409 P2H_REQUIRED tanpa publish', async () => {
+    await withRollback(async (sql) => {
+      const t = await seed(sql, { p2h: null })
+      setLive('DT-103', 'delay', 'D01')
+      await expect(setStatus(t, 'operating', null)).rejects.toMatchObject({
+        status: 409,
+        code: 'P2H_REQUIRED',
+      })
+      expect(published).toEqual([])
+    })
+  })
+
+  it('setStatus Operasi dari Delay tanpa penugasan: 409 NO_ASSIGNMENT', async () => {
+    await withRollback(async (sql) => {
+      const t = await seed(sql, { unitId: 'DT-305', fleetId: null })
+      setLive('DT-305', 'delay', 'D01')
+      await expect(setStatus(t, 'operating', null)).rejects.toMatchObject({ code: 'NO_ASSIGNMENT' })
+    })
+  })
+
+  it('setStatus Operasi dari Delay setelah P2H: Operasi', async () => {
+    await withRollback(async (sql) => {
+      const t = await seed(sql)
+      setLive('DT-103', 'delay', 'D01')
+      await setStatus(t, 'operating', null)
+      expect(statusSets()).toMatchObject([{ status: 'operating', reasonCode: null }])
+    })
+  })
+
+  it('setStatus Operasi saat sudah Operasi: tidak ada yang berubah', async () => {
+    await withRollback(async (sql) => {
+      const t = await seed(sql)
+      setLive('DT-103', 'operating', null)
+      expect(await setStatus(t, 'operating', null)).toMatchObject({ status: 'operating', reasonCode: null })
+      expect(published).toEqual([])
+    })
+  })
+
+  it('P2H dikirim ulang setelah sudah ada: 409 P2H_DONE, truk tidak dihentikan', async () => {
+    await withRollback(async (sql) => {
+      const t = await seed(sql)
+      setLive('DT-103', 'operating', null)
+      await expect(p2h(t, { a: true }, {}, 999999)).rejects.toMatchObject({ status: 409, code: 'P2H_DONE' })
+      expect(statusSets()).toEqual([])
+    })
+  })
+
   it('P2H lolos: Standby S06, bukan Operasi', async () => {
     await withRollback(async (sql) => {
       const t = await seed(sql, { p2h: null })

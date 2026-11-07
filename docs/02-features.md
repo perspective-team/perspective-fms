@@ -212,7 +212,7 @@ Target layar: tablet 10 inci landscape (1280 x 800), plus HP posisi berdiri (dic
 
 - Problem productivity (tombol bar bawah, dulu "Status: ...", baris kedua "Sekarang: <status>"; nama ikut lembar site, usulan Wisnu): Lanjut operasi, Standby (Hujan S01, Demo S11, Istirahat S12, Sholat S13), Delay (Isi BBM, Perbaikan jalan, Menunggu dozer di disposal, Cek unit ringan), dan **Idle** (problem produktivitas, ikut lembar remarks site): pilih Front, Road, atau Disposal, lalu pilih masalahnya (Front F1 sampai F9, Road R1 sampai R5, Disposal D1 sampai D6). Idle disimpan sebagai status `delay` dengan kode `F01..F09`, `R01..R05`, `P01..P06` (huruf P di DB supaya tidak bentrok dengan kode delay D, di layar tampil D1 dst). Istirahat dan Sholat tidak masuk grafik standby per alasan, sama seperti ISHOMA. Pilihan pakai tombol besar, bukan dropdown.
 - Status langsung tercermin di control room dan dicatat di `unit_state_log` dengan `source = tablet`.
-- "Lanjut operasi" dari Standby S04/S06 sama dengan Mulai kerja (syarat P2H terkirim, tanpa breakdown terbuka, ada penugasan; penugasan dicatat diterima). Operasi dari status lain juga mencatat penugasan diterima.
+- "Lanjut operasi" dari status apa pun sama dengan Mulai kerja (syarat P2H terkirim, tanpa breakdown terbuka, ada penugasan; penugasan dicatat diterima), jadi Delay lalu Operasi tidak melewati P2H. Saat sudah Operasi tidak mengubah apa pun. P2H cuma sekali per sesi (kirim ulang 409).
 
 ### B4. Lapor breakdown [W] (pengganti WhatsApp)
 

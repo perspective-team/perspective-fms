@@ -16,7 +16,6 @@ import {
   fmtHmInput,
   fmtNumber,
   inEarlyLoginWindow,
-  isReadyState,
   READY_REASON,
   SHIFT_CHANGE_REASON,
   sessionShiftFor,
@@ -51,6 +50,7 @@ import {
   activeOrderRoute,
   crewOperatorsElsewhere,
   delayCodesForTablet,
+  lockLogin,
   openSession,
   operatorForLogin,
   p2hInfo,
@@ -154,6 +154,7 @@ export async function login(unitId: string, operatorId: string, pin: string) {
   // satu sesi aktif per unit dan per operator: sesi lama ditutup "replaced" dengan ringkasan, lalu sesi baru dibuka
   const { sessionId, replaced } = await db().begin(async (tx) => {
     const sql = tx as unknown as Db
+    await lockLogin(sql, unitId, operatorId)
     const stale = await openSessions(sql, { unitId, operatorId })
     const closed: OpenSessionRow[] = []
     for (const old of stale) {
@@ -343,7 +344,9 @@ export async function p2h(
       tr('{0} poin ditandai X tanpa alasan. Tulis alasan tiap poin X dulu.', String(noReason.length)),
     )
   }
-  const { prevHm } = await p2hInfo(t.sessionId, t.unitId)
+  const { done, prevHm } = await p2hInfo(t.sessionId, t.unitId)
+  // sekali per sesi: kirim ulang (mis. saat sudah Operasi) akan menimpa HM awal dan menghentikan truk ke Siap
+  if (done) throw new AppError(409, 'P2H_DONE', tr('P2H sesi ini sudah dikirim.'))
   if (prevHm != null && hm < prevHm) {
     throw Errors.badRequest(
       tr(
@@ -430,17 +433,15 @@ export async function setStatus(t: TabletSession, status: UnitStatus, reasonCode
       tr('Unit masih breakdown. Status kembali ke Operasi setelah control room menyelesaikan perbaikan.'),
     )
   }
-  // "Lanjut operasi" dari siap (S04/S06) sama dengan Mulai kerja: tidak ada jalan pintas yang melewati syaratnya
-  if (status === 'operating' && isReadyState(liteOf(await live(t.unitId)))) return startWork(t)
+  if (status === 'operating') {
+    // sudah Operasi ("Lanjut operasi" diketuk lagi): tidak ada yang berubah
+    if ((await live(t.unitId))?.st === 'operating') return { status, reasonCode: null }
+    // Operasi dari status apa pun sama dengan Mulai kerja (P2H, penugasan, jam terima): tidak ada jalan pintas
+    return startWork(t)
+  }
   const at = await siteNow()
   await publishTabletStatus({ unitId: t.unitId, actor: t.operatorId, at, status, reasonCode })
-  // setiap Operasi dari tablet berarti operator menjalankan penugasannya
-  if (status === 'operating') await recordAssignmentAck({ ...t, at })
   return { status, reasonCode }
-}
-
-function liteOf(u: UnitLive | null): { st: UnitStatus | undefined; rs: string | null | undefined } {
-  return { st: u?.st, rs: u?.rs }
 }
 
 function startWorkError(code: string, message: string): AppError {

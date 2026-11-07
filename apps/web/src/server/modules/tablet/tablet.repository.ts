@@ -4,6 +4,15 @@ import type { Crew } from '@fms/domain'
 import type { ShiftCode } from '@fms/shared'
 import { db } from '../../db'
 
+/**
+ * Kunci unit lalu operator sampai transaksi login selesai: login bersamaan di unit atau operator yang sama
+ * antre, jadi tidak ada dua sesi terbuka. Urutan selalu unit dulu supaya tidak saling tunggu.
+ */
+export async function lockLogin(sql: Db, unitId: string, operatorId: string): Promise<void> {
+  await sql`SELECT 1 FROM (SELECT pg_advisory_xact_lock(hashtext(${`tablet_unit:${unitId}`}))) AS l`
+  await sql`SELECT 1 FROM (SELECT pg_advisory_xact_lock(hashtext(${`tablet_operator:${operatorId}`}))) AS l`
+}
+
 export async function tabletUnits() {
   return db()<{ id: string; cls: string; model: string; fleetId: string | null }[]>`
     SELECT u.id, u.class AS cls, m.model,
