@@ -198,7 +198,7 @@ Kartu truk mirip tag magnet di papan dispatch fisik: kode unit besar, strip warn
 
 ```
 +-------------------------------------------------------------------+
-| DT-204  Agus S.   Shift Siang  10.42    GPS ok  Sinyal ok    [=]  |
+| DT-204  Agus S.   Siang  10.42  GPS ok  [ Shift selesai ]    [=]  |
 +------------------------------------------+------------------------+
 |                                          |     ( 40 )   rambu     |
 |                                          |      32 km/jam         |
@@ -213,6 +213,7 @@ Kartu truk mirip tag magnet di papan dispatch fisik: kode unit besar, strip warn
 ```
 
 - Target sentuh minimal 64 px, jarak antar tombol minimal 12 px.
+- Tombol Shift selesai (ikon `LogOut` + teks, `components/tablet/shift-end.tsx`) ada di bar atas dekat nama operator, gaya secondary. Lewat jam selesai shift milik sesi: merah (`--st-breakdown`) dengan baris kedua "Lewat n mnt" dan pita merah tipis di bar atas. Menu tidak punya tombol Keluar.
 - Tombol Problem productivity punya baris kedua `Sekarang: <status>` dengan titik + garis kiri warna status (`STATUS_DOT` di `lib/status.ts`, token `--st-*` yang sama dengan peta). Tombol tidak diisi penuh supaya tidak tertukar dengan tombol merah Lapor breakdown.
 - Tema siang (terang kontras tinggi) dan malam (gelap redup, teks `#D8D1C3` biar tidak silau).
 

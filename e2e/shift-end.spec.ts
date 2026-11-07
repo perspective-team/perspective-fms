@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test'
+import { expect, type Locator, type Page, test } from '@playwright/test'
 import { PASSWORD, releaseTablet, startTabletShift, waitTabletMain } from './tablet-helpers'
 
 // Shift selesai + HM akhir dan toast tablet. Unit DT-306 (i18n.spec.ts pakai DT-305); setiap tes menutup sesinya.
@@ -19,6 +19,49 @@ async function noHorizontalOverflow(page: Page) {
   expect(o.sw, `scrollWidth ${o.sw} > innerWidth ${o.iw}`).toBeLessThanOrEqual(o.iw)
 }
 
+/**
+ * Lembar dan modal adalah lapisan `fixed inset-0` yang menggulir sendiri, jadi `scrollWidth` dokumen tidak melihat
+ * isinya. Cek elemennya sendiri: tidak menggulir ke samping, dan semua tombol/input/teks utama ada di dalam lebar layar.
+ */
+async function layerFits(layer: Locator, label: string) {
+  const r = await layer.evaluate((el) => {
+    const iw = window.innerWidth
+    const out: string[] = []
+    if (el.scrollWidth > el.clientWidth)
+      out.push(`layer scrollWidth ${el.scrollWidth} > clientWidth ${el.clientWidth}`)
+    for (const c of el.querySelectorAll('button, input, p, dd, dt, h1, h2, label')) {
+      const b = c.getBoundingClientRect()
+      if (b.width === 0 && b.height === 0) continue
+      if (b.left < -0.5 || b.right > iw + 0.5)
+        out.push(
+          `${c.tagName}${c.id ? `#${c.id}` : ''} "${(c.textContent ?? '').trim().slice(0, 30)}" x ${Math.round(b.left)}..${Math.round(b.right)} (lebar ${iw})`,
+        )
+    }
+    return out
+  })
+  expect(r, `${label} keluar dari lebar layar`).toEqual([])
+}
+
+/** Isi tombol footer tidak boleh terpotong: semua teks/ikon di dalamnya ada di dalam kotak tombol (clip di atas tidak terlihat di scrollHeight). */
+async function buttonContentInside(button: Locator, label: string) {
+  const r = await button.evaluate((el) => {
+    const box = el.getBoundingClientRect()
+    const out: string[] = []
+    if (el.scrollHeight > el.clientHeight)
+      out.push(`scrollHeight ${el.scrollHeight} > clientHeight ${el.clientHeight}`)
+    for (const c of el.querySelectorAll('span')) {
+      const b = c.getBoundingClientRect()
+      if (b.width === 0 || b.height === 0) continue
+      if (b.top < box.top - 0.5 || b.bottom > box.bottom + 0.5)
+        out.push(
+          `"${(c.textContent ?? '').trim().slice(0, 30)}" y ${Math.round(b.top)}..${Math.round(b.bottom)} (tombol ${Math.round(box.top)}..${Math.round(box.bottom)})`,
+        )
+    }
+    return out
+  })
+  expect(r, `${label} terpotong`).toEqual([])
+}
+
 for (const vp of VIEWPORTS) {
   test.describe(`tablet ${vp.name}`, () => {
     test.use({ viewport: { width: vp.width, height: vp.height } })
@@ -36,13 +79,15 @@ for (const vp of VIEWPORTS) {
         const endBtn = page.getByRole('button', { name: /^Shift selesai/ })
         await expect(endBtn).toBeVisible()
         await noHorizontalOverflow(page)
+        // R15: label tombol footer "Problem productivity" tidak terpotong di HP
+        await buttonContentInside(page.getByRole('button', { name: /Problem productivity/ }), 'tombol footer')
         await shot('01-main')
         await page.getByRole('button', { name: 'Menu', exact: true }).click()
         const menu = page.getByRole('dialog', { name: 'Menu' })
         await expect(menu).toBeVisible()
         await expect(menu.getByRole('button', { name: /Keluar/ })).toHaveCount(0)
         await expect(menu.getByText('Keluar')).toHaveCount(0)
-        await noHorizontalOverflow(page)
+        await layerFits(menu, 'Menu')
         await shot('02-menu')
         await menu.getByRole('button', { name: 'Tutup' }).click()
         await expect(menu).toBeHidden()
@@ -53,7 +98,7 @@ for (const vp of VIEWPORTS) {
         const hm = sheet.locator('#shift-end-hm')
         await expect(hm).toBeVisible({ timeout: 15_000 })
         await expect(sheet.getByText('HM awal shift ini')).toBeVisible()
-        await noHorizontalOverflow(page)
+        await layerFits(sheet, 'lembar Shift selesai')
         await shot('03-sheet')
 
         // HM akhir di bawah HM awal: merah, tombol mati
@@ -62,7 +107,7 @@ for (const vp of VIEWPORTS) {
         await expect(hm).toHaveAttribute('aria-invalid', 'true')
         await expect(submit).toBeDisabled()
         await expect(sheet.getByText(/lebih kecil dari HM awal/).first()).toBeVisible()
-        await noHorizontalOverflow(page)
+        await layerFits(sheet, 'lembar (HM di bawah awal)')
         await shot('04-hm-below')
 
         // selisih jauh lebih besar dari jam kerja: peringatan, perlu tekan kedua
@@ -71,11 +116,12 @@ for (const vp of VIEWPORTS) {
         await expect(hm).toHaveAttribute('aria-invalid', 'false')
         await expect(sheet.getByText(/Selisih HM .* jam, padahal kerja/)).toBeVisible()
         await expect(submit).toBeEnabled()
+        await layerFits(sheet, 'lembar (peringatan selisih)')
         await shot('05-gap-warning')
         await submit.click()
         const confirm = sheet.getByRole('button', { name: 'Ya, HM sudah benar' })
         await expect(confirm).toBeVisible()
-        await noHorizontalOverflow(page)
+        await layerFits(sheet, 'lembar (konfirmasi kedua)')
         await shot('06-gap-confirm')
         await confirm.click()
 
@@ -132,6 +178,12 @@ for (const vp of VIEWPORTS) {
           expect(Math.abs(box.x + box.width / 2 - vp.width / 2)).toBeLessThan(20)
         }
         await noHorizontalOverflow(page)
+        // tumpukan toast sendiri tidak keluar dari lebar layar
+        const rowBox = box
+        if (rowBox) {
+          expect(rowBox.x).toBeGreaterThanOrEqual(0)
+          expect(rowBox.x + rowBox.width).toBeLessThanOrEqual(vp.width)
+        }
         await shot('09-toast')
 
         // klik: modal berisi teks pesan
@@ -139,13 +191,24 @@ for (const vp of VIEWPORTS) {
         const modal = page.getByRole('dialog', { name: /^Pesan dari/ })
         await expect(modal).toBeVisible()
         await expect(modal.getByText(body)).toBeVisible()
-        await noHorizontalOverflow(page)
+        await layerFits(modal, 'modal toast')
         await shot('10-toast-modal')
 
         // tombol Tutup di modal menutup
         await modal.getByRole('button', { name: 'Tutup' }).click()
         await expect(modal).toBeHidden()
         await shot('11-toast-modal-closed')
+
+        // X di toast sendiri menutup toast (pesan kedua supaya tidak bergantung pada toast pertama)
+        const body2 = `${body} (kedua)`
+        const sent2 = await request.post(`/api/conversations/unit:${UNIT}/messages`, {
+          data: { body: body2 },
+        })
+        expect(sent2.ok()).toBeTruthy()
+        const toast2 = page.getByRole('status').filter({ hasText: body2 })
+        await expect(toast2).toBeVisible({ timeout: 5000 })
+        await toast2.getByRole('button', { name: 'Tutup' }).click()
+        await expect(toast2).toBeHidden()
       } finally {
         await releaseTablet(page)
       }

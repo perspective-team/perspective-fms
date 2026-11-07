@@ -1,6 +1,6 @@
 # 05. Model data
 
-Skema lengkap: semua file di `infra/db/migrations/` (`20261101000000_init.sql`, `20261102000000_unit_state_daily.sql`, `20261103000000_site_setting.sql`, `20261108000000_delay_codes_idle.sql` yang cuma menambah kode standby dan Idle tablet ke `delay_code` untuk server yang sudah jalan). Init sudah dites di PostGIS 3.4: migrate naik, turun, naik lagi aman; semua data `data/` sudah dicoba masuk tanpa error FK.
+Skema lengkap: semua file di `infra/db/migrations/` (`20261101000000_init.sql`, `20261102000000_unit_state_daily.sql`, `20261103000000_site_setting.sql`, `20261107000000_shift_end.sql`, `20261108000000_delay_codes_idle.sql` yang cuma menambah kode standby dan Idle tablet ke `delay_code` untuk server yang sudah jalan, dan migration fitur berikutnya `20261108*`). Init sudah dites di PostGIS 3.4: migrate naik, turun, naik lagi aman; semua data `data/` sudah dicoba masuk tanpa error FK.
 
 ## 1. Kelompok tabel
 
@@ -23,6 +23,12 @@ Konvensi:
 - `sim_profile` di `operator` hanya buat simulator. Jangan pernah dikirim ke klien.
 - Geofence buatan editor: ID berurutan per prefix tipe (`GF-RZ-01`), `props.source = 'editor'`, `props.shape` = `{kind:'polygon'}` atau `{kind:'circle', center, radiusM}` (lingkaran disimpan sebagai polygon 48 titik). Rute buatan editor: `R-C-01`, `kind = 'custom'`, `waypoints = [{nodeId}]`. Perintah `follow_route` mengisi kolom `dispatch_order.route_id`.
 - `role (id PK, name, description, sort, full_access, home_key, updated_at, updated_by -> app_user)` berisi 6 role tetap (dispatcher, safety, manager, maintenance, admin, developer); `role_access (role_id -> role ON DELETE CASCADE, access_key, PK keduanya)` berisi kunci menu per role (50 baris bawaan, developer tanpa baris karena `full_access`). `app_user.role` FK ke `role(id)`. Default diisi migration `20261108010000_role_access.sql` (blok `access-defaults`) dan harus sama dengan `users.json > role_access` (dicek tes). Perubahan dari menu Hak akses dicatat di `audit_log` (entity `role`, action `access_update`, `data = { changes: [{ roleId, added, removed, homeFrom, homeTo }] }`); id baris terakhir itu = versi hak akses untuk cek bentrok.
+- `operator_session` (login tablet) menyimpan juga cara sesi ditutup (migration `20261107000000_shift_end.sql`):
+  - `end_reason`: `shift_end` (operator tekan Shift selesai), `replaced` (operator atau unit itu login lagi), `timeout` (worker menutup sesi yang ditinggal), `logout` (logout teknis lewat `/api/tablet/logout`). Null = sesi masih terbuka.
+  - `hm_login` cuma dari P2H (tidak ada HM sensor). `hm_logout` dari operator saat Shift selesai, atau dari HM awal P2H operator berikutnya di unit itu.
+  - `hm_logout_source`: `operator` atau `next_operator`.
+  - `summary` (jsonb, dibekukan saat sesi ditutup, dihitung satu fungsi di `packages/db` untuk web dan worker): `{ workSeconds, statusSeconds: { operating, standby, delay, breakdown, ... }, cycles, production: [{ material, qty, unit }], unitKind: hauler | loader | support, hmStart, hmEnd }`. `cycles` dan `production` null untuk unit support. `hmEnd` diisi ulang kalau HM akhir datang dari P2H operator berikutnya.
+  - Rentang kerja sesi = `login_at` sampai `logout_at` untuk `shift_end`. Untuk `replaced`, `timeout`, `logout`: sampai yang paling awal antara `logout_at` dan terakhir tablet aktif (jam simulasi), supaya sesi yang lupa ditutup tidak dapat jam kerja tambahan.
 - `site_setting` (key `rules`, `targets`) menimpa sebagian `site.json` dari halaman Pengaturan. Kosong = default. `make seed` mengosongkannya. Worker mengisi `shift_target` untuk shift baru dari target efektif.
 
 ## 2. Pemetaan file data ke tabel (seed)
@@ -148,17 +154,18 @@ Ukuran kira-kira: ~31 ribu baris `cycle` (sekitar 1.000 ritase per hari), 150 sa
 
 ## 5. Yang dihitung worker (live)
 
-| Turunan                 | Tabel                                                                | Pemicu                                                     |
-| ----------------------- | -------------------------------------------------------------------- | ---------------------------------------------------------- |
-| status & aktivitas unit | `unit_state_log` (+ `live:unit:{id}`)                                | tiap telemetri + event `evt:ops`                           |
-| masuk/keluar geofence   | `geofence_event`                                                     | perubahan zona                                             |
-| ritase                  | `cycle`                                                              | keluar geofence dumping setelah muat                       |
-| overspeed               | `overspeed_event` + `alert`                                          | aturan 03-domain bagian 7                                  |
-| idle                    | `alert` tipe `idle` (opsional, jangan spam: maks 1 per unit per jam) | aturan idle                                                |
-| BBM per jam             | `fuel_hourly` (upsert)                                               | tiap telemetri                                             |
-| rekonsiliasi isi ulang  | `refuel_event.deviation_pct` + `alert`                               | event isi ulang                                            |
-| offline                 | `unit_state_log` status `offline` + `alert`                          | tidak ada data > 60 detik                                  |
-| saran dispatch          | `dispatch_suggestion` + `alert` tipe `dispatch_suggestion`           | dievaluasi tiap 60 detik, jangan bikin saran sama berulang |
-| KPI shift               | `live:kpi:shift` + event `kpi`                                       | tiap 10 detik                                              |
-| ringkasan status harian | `unit_state_daily`                                                   | tiap 5 menit (hari produksi yang sudah tutup)              |
-| statistik planner       | `ANALYZE` seluruh DB                                                 | saat worker start + tiap 1 jam, juga di akhir seed         |
+| Turunan                 | Tabel                                                                      | Pemicu                                                                                                       |
+| ----------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| status & aktivitas unit | `unit_state_log` (+ `live:unit:{id}`)                                      | tiap telemetri + event `evt:ops`                                                                             |
+| masuk/keluar geofence   | `geofence_event`                                                           | perubahan zona                                                                                               |
+| ritase                  | `cycle`                                                                    | keluar geofence dumping setelah muat                                                                         |
+| overspeed               | `overspeed_event` + `alert`                                                | aturan 03-domain bagian 7                                                                                    |
+| idle                    | `alert` tipe `idle` (opsional, jangan spam: maks 1 per unit per jam)       | aturan idle                                                                                                  |
+| BBM per jam             | `fuel_hourly` (upsert)                                                     | tiap telemetri                                                                                               |
+| rekonsiliasi isi ulang  | `refuel_event.deviation_pct` + `alert`                                     | event isi ulang                                                                                              |
+| offline                 | `unit_state_log` status `offline` + `alert`                                | tidak ada data > 60 detik                                                                                    |
+| saran dispatch          | `dispatch_suggestion` + `alert` tipe `dispatch_suggestion`                 | dievaluasi tiap 60 detik, jangan bikin saran sama berulang                                                   |
+| HM akhir belum diisi    | `alert` tipe `hm_missing` (info, dispatcher, `ref_table operator_session`) | sesi ditutup `timeout`, judul "HM akhir {unit} belum diisi"; selesai otomatis saat event `session_hm_filled` |
+| KPI shift               | `live:kpi:shift` + event `kpi`                                             | tiap 10 detik                                                                                                |
+| ringkasan status harian | `unit_state_daily`                                                         | tiap 5 menit (hari produksi yang sudah tutup)                                                                |
+| statistik planner       | `ANALYZE` seluruh DB                                                       | saat worker start + tiap 1 jam, juga di akhir seed                                                           |
