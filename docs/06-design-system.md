@@ -209,6 +209,12 @@ Kartu truk mirip tag magnet di papan dispatch fisik: kode unit besar, strip warn
 
 Lencana kartu truk (cuma truk dengan sesi tablet terbuka, `components/dispatch/truck-badges.ts`): baris `flex-wrap gap-1` di bawah status, tiap lencana `rounded-sign px-1.5 text-label` dengan ikon + teks, tidak pernah warna saja. **Siap** = `CircleCheck` `text-st-operating`, `border-line text-ink`. **Belum diterima** = `Clock`, `border-accent/60 text-accent-text`. Dua lencana boleh turun baris di kartu 236 px.
 
+Halaman Dispatch punya dua tab (pola tablist Master Data, state di URL `?tab=setting`): **Papan** dan **Setting fleet**. Kartu truk breakdown yang masih punya fleet dapat tombol kecil "Cari pengganti" (`rounded-sign border-line text-label`).
+
+**Setting fleet**: grid kartu `repeat(auto-fill, minmax(300px, 1fr))`, aktif dulu. Kartu `bg-surface-1 border-line p-4`: nama (`text-section`) + kode (`text-label text-ink-3`), status ikon `Power` + teks ("Aktif" `text-st-operating`, "Nonaktif" `text-ink-3`), daftar `dl` alat muat, material, rute, jarak, truk, lalu "MF rencana" (`tabular`, warna band MF + label band) dan tombol outline "Ubah" (aria-label "Ubah {nama}"). Editor = `Sheet` kanan `w-full sm:max-w-[760px]`, isi bergulir, footer lengket (Simpan, Batal, ringkasan "{n} isian perlu dibetulkan", Hapus fleet atau alasan tidak bisa dihapus). Pilihan alat muat dan titik buang = kartu radio `rounded-control border p-2.5` (terpilih `border-accent bg-surface-3`, tidak bisa dipilih `opacity-60` + alasan). Pesan per field `text-sev-serious` dengan ikon `AlertTriangle`. Peta pratinjau rute (`FleetRouteMap`, `h-56`): angkut garis `accent` 4 px, kembali garis putus-putus `ink` 2,5 px di sisi jalan berlawanan, titik muat `gf-loading`, titik buang `gf-dumping`. Angka perencanaan grid 4 kolom `tabular` + catatan sumber rumus. Konfirmasi ubah rute dan hapus memakai `Dialog`.
+
+**Cari pengganti**: `Sheet` kanan `sm:max-w-[560px]`. Kotak konteks: cukup truk = ikon `Info` + `border-line`, kurang = `AlertTriangle` + `border-sev-serious/60`. Grup "Truk standby" dan "Dari fleet lain" berupa daftar `divide-y` dalam `border-line`; baris kandidat: kode, model, status (titik + label), lokasi, tiba, operator, dampak MF fleet asal (+ "{fleet} jadi kurang truk" `text-sev-serious` dengan ikon), MF fleet tujuan, tombol "Tugaskan". "Tidak bisa dipakai ({n})" di `<details>` tertutup.
+
 ### 5.3 Tablet operator (1280 x 800 landscape, susunan HP di akhir bagian ini)
 
 ```

@@ -178,6 +178,23 @@ Angka kalibrasi dari peta (lihat `data/master/fleets.json > calibration`):
 
 Cerita demo yang sengaja dibangun: F2 kelebihan truk (antri ~6,8 mnt per rit), F4 kekurangan truk. Saran sistem: pindahkan DT-208 dan DT-209 dari F2 ke F4. Hasil: F2 MF 1,06 (antri ~1,1 mnt), F4 MF 0,70, total naik **~99 BCM/jam (~940 BCM per shift)**. Angka ini ada di `data/master/demo-scenarios.json > SCN-05.expected`.
 
+### Angka perencanaan fleet (Setting fleet)
+
+Dihitung otomatis dari rute graf jalan (`packages/domain/src/fleet-plan.ts`, port 1:1 `tools/master/generate_master.py`; tes memastikan F1 sampai F4 sama dengan `fleets.json` setelah pembulatan):
+
+- Kecepatan rencana per ruas = `min(kecepatan truk di grade itu, batas speed ruas) x 0,86`. Kecepatan di tanjakan > 1,5%: interpolasi datar ke `up8` (grade dibatasi 10%); turunan < -1,5%: `min(datar, down_max)`; minimal 8 km/jam. Grade dibalik untuk ruas arah `reverse`.
+- Waktu muat = `(passes x cycle_s excavator + 35) / 60`, waktu buang = `(dump_s + 25) / 60`, CT tanpa antri = muat + angkut bermuatan + buang + kembali kosong.
+- MF, produktivitas, antri: rumus di atas. Hang = `max(0, CT - truk x waktu muat)`. Per shift = produktivitas x 9,5 jam. Ritase per truk = produktivitas / payload / truk x 9,5. BBM per jam = `truk x working_lph truk + working_lph excavator x (0,55 + 0,45 x min(MF, 1))` (tanpa truk: x 0,2); fuel ratio kosong kalau produktivitas 0.
+- Model truk = model terbanyak di antara truk fleet (seri: kode terkecil). Tanpa truk: model pertama yang bisa dimuat excavator dan punya payload material itu. Fleet model campur memakai model dominan untuk semua truk.
+- Rute dan kalibrasi disimpan cuma saat alat muat, titik muat, atau titik buang berubah; jumlah truk di angka tersimpan = truk saat itu, papan dispatch menghitung ulang MF dengan truk sebenarnya.
+
+### Cari pengganti (kandidat)
+
+- Kandidat = dump truck yang modelnya ada di `passes` excavator fleet target, punya payload material fleet itu, dan tidak breakdown/offline/maintenance. Truk rusak sendiri dan truk di fleet target dilewati.
+- Urutan: truk tanpa fleet (standby) dulu, urut perkiraan tiba lalu kode; lalu truk dari fleet lain, urut MF fleet asal tertinggi, lalu tiba, lalu kode. Dampak ke fleet asal: MF sekarang jadi MF dengan satu truk lebih sedikit, ditandai kurang truk kalau di bawah 1.
+- Konteks panel: MF fleet target tanpa truk rusak (`enough` kalau >= 1). MF selalu `matchFactor` dengan angka kalibrasi fleet. Perkiraan tiba = waktu tempuh kosong dari simpul jalan terdekat posisi live ke simpul muat fleet target (rumus kecepatan rencana di atas).
+- Worker tetap menghitung truk breakdown di MF dan saran dispatch selama truk itu masih di fleet (SCN-05 tidak berubah); setelah Cari pengganti, truk rusak keluar dari fleet.
+
 ## 6. BBM (tanpa ngebolongin tangki)
 
 Sensor yang diasumsikan: **flow meter diferensial** di jalur BBM masuk mesin dan jalur balik ke tangki (tidak menyentuh tangki, garansi aman). Alternatif lain yang bisa disebut di pitching: baca fuel rate dari ECU lewat CAN bus (J1939).
