@@ -25,6 +25,9 @@
   --sev-serious: #ec835a;
   --chart-1: #3987e5;
   --chart-2: #d95926;
+  /* segmen shift di garis waktu Jam shift (palet grafik yang lolos tes buta warna) */
+  --shift-ds: #d95926;
+  --shift-ns: #3987e5;
   --gf-loading: #3987e5;
   --gf-dumping: #9085e9;
   --road-fill: #cfc5b3;
@@ -52,6 +55,8 @@
   --accent-text: #8a6400;
   --chart-1: #2a78d6;
   --chart-2: #eb6834;
+  --shift-ds: #eb6834;
+  --shift-ns: #2a78d6;
   --gf-loading: #2a78d6;
   --gf-dumping: #6f63d6;
   --road-fill: #d9cfbd;
@@ -82,6 +87,8 @@
     --accent-text: #8a6400;
     --chart-1: #2a78d6;
     --chart-2: #eb6834;
+    --shift-ds: #eb6834;
+    --shift-ns: #2a78d6;
     --shadow-float: none;
   }
 }

@@ -36,6 +36,8 @@
   --color-sev-serious: var(--sev-serious);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
+  --color-shift-ds: var(--shift-ds);
+  --color-shift-ns: var(--shift-ns);
   --color-gf-loading: var(--gf-loading);
   --color-gf-dumping: var(--gf-dumping);
 

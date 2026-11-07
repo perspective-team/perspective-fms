@@ -1233,6 +1233,67 @@ export const EN: Record<string, string> = {
     'The transition shift has started, so the change can no longer be cancelled. Save a new schedule if needed.',
   'Tidak ada perubahan jadwal yang terjadwal. Muat ulang halaman untuk melihat jadwal terbaru.':
     'There is no scheduled change. Reload the page to see the latest schedule.',
+  // Layar Jam shift
+  'Berlaku mulai {0} {1} {2}.': 'Takes effect from {0} on {1} {2}.',
+  'Shift ini jadi {0} sampai {1} {2} ({3}).': 'This shift runs {0} to {1} {2} ({3}).',
+  'Mulai {0} {1}: Shift Siang {2} sampai {3}, Shift Malam {3} sampai {2}.':
+    'From {0} {1}: Day Shift {2} to {3}, Night Shift {3} to {2}.',
+  'Atur jam mulai Shift Siang, Shift Malam, dan ISHOMA. Perubahan berlaku mulai shift berikutnya lewat satu shift transisi, shift yang sedang berjalan dan data lama tidak berubah.':
+    'Set the start times of Day Shift, Night Shift, and ISHOMA. Changes take effect from the next shift through one transition shift; the running shift and past data stay the same.',
+  'Jadwal shift belum bisa dibaca. Muat ulang halaman.':
+    'The shift schedule could not be read. Reload the page.',
+  'Jadwal sekarang': 'Current schedule',
+  'Setelah diubah': 'After the change',
+  Giliran: 'Rotation',
+  '{0} grup x {1} mnt': '{0} groups x {1} min',
+  'Shift Siang {0} sampai {1}, Shift Malam {1} sampai {0}, ISHOMA {2} dan {3}.':
+    'Day Shift {0} to {1}, Night Shift {1} to {0}, ISHOMA {2} and {3}.',
+  'Transisi {0}': 'Transition {0}',
+  'Shift transisi berjalan': 'Transition shift running',
+  Terjadwal: 'Scheduled',
+  'Batalkan perubahan': 'Cancel the change',
+  'Batalkan perubahan jadwal?': 'Cancel the schedule change?',
+  'Jadwal sekarang tetap berlaku. Perubahan ini dicatat sebagai dibatalkan di riwayat.':
+    'The current schedule stays in effect. This change is recorded as cancelled in the history.',
+  Membatalkan: 'Cancelling',
+  'Perubahan jadwal dibatalkan, jadwal lama tetap berlaku':
+    'Schedule change cancelled, the current schedule stays in effect',
+  'Perubahan belum dibatalkan. Coba lagi.': 'The change was not cancelled. Try again.',
+  'Disimpan {0} oleh {1}': 'Saved {0} by {1}',
+  'Shift transisi sudah mulai, jadi tidak bisa dibatalkan lagi.':
+    'The transition shift has started, so it can no longer be cancelled.',
+  'Ubah jadwal': 'Change schedule',
+  'Ketik jam (contoh 0700 atau 7.30) atau pilih dari daftar tiap 15 menit.':
+    'Type a time (for example 0700 or 7.30) or pick one from the 15 minute list.',
+  'Mulai Shift Siang': 'Day Shift start',
+  'Mulai Shift Malam': 'Night Shift start',
+  'Mulai ISHOMA Shift Siang': 'Day Shift ISHOMA start',
+  'Mulai ISHOMA Shift Malam': 'Night Shift ISHOMA start',
+  'Pilih jam': 'Pick a time',
+  'Jendela {0} ({1} grup x {2} mnt), harus selesai sebelum shift berakhir.':
+    'Window {0} ({1} groups x {2} min), must end before the shift ends.',
+  'Menyimpan akan menggantikan perubahan terjadwal.': 'Saving replaces the scheduled change.',
+  'Ubah jam di atas untuk melihat pratinjau perubahan.': 'Change the times above to see a preview.',
+  'Lengkapi keempat jam untuk melihat pratinjau.': 'Fill in all four times to see a preview.',
+  'Menghitung pratinjau': 'Calculating preview',
+  'Perbaiki jam yang ditandai merah untuk melihat pratinjau.':
+    'Fix the times marked in red to see a preview.',
+  'Atur ulang': 'Reset',
+  'Simpan jadwal shift baru?': 'Save the new shift schedule?',
+  'Target produksi tetap per shift. Data lama tidak berubah.':
+    'Production targets stay per shift. Past data does not change.',
+  'Simpan jadwal': 'Save schedule',
+  'Jadwal shift disimpan, berlaku mulai {0} {1}': 'Shift schedule saved, takes effect from {0} {1}',
+  'Jadwal shift belum tersimpan. Coba lagi.': 'The shift schedule was not saved. Try again.',
+  Berlaku: 'In effect',
+  Lama: 'Old',
+  'Belum pernah diubah, masih jadwal awal.': 'Never changed, still the initial schedule.',
+  'Berlaku mulai': 'Effective from',
+  Oleh: 'By',
+  Kapan: 'When',
+  Status: 'Status',
+  'Sejak awal': 'From the start',
+  Bawaan: 'Default',
 }
 
 /** Teks yang disimpan sebagai data (master, seed, worker). Dipakai `translateData`, cocok penuh saja. */

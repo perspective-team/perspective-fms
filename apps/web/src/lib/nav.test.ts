@@ -41,13 +41,13 @@ describe('homeFor', () => {
     expect(homeFor(map, 'safety')).toBe('/live')
   })
 
-  it('halaman awal kunci tanpa halaman: menu pertama yang boleh', () => {
+  it('halaman awal Jam shift', () => {
     const map = withSafety({ fullAccess: false, homeKey: 'shifts', keys: ['shifts', 'alerts'] })
-    expect(homeFor(map, 'safety')).toBe('/alerts')
+    expect(homeFor(map, 'safety')).toBe('/shifts')
   })
 
-  it('tanpa halaman sama sekali: null', () => {
-    const map = withSafety({ fullAccess: false, homeKey: 'shifts', keys: ['shifts'] })
+  it('tanpa menu sama sekali: null', () => {
+    const map = withSafety({ fullAccess: false, homeKey: 'live', keys: [] })
     expect(homeFor(map, 'safety')).toBeNull()
   })
 })
@@ -79,9 +79,14 @@ describe('MENU', () => {
     }
   })
 
-  it('PAGE_KEYS memuat access, belum memuat shifts', () => {
-    expect(PAGE_KEYS).not.toContain('shifts')
-    expect(PAGE_KEYS).toContain('access')
+  it('semua kunci katalog punya halaman, termasuk Jam shift', () => {
+    expect([...PAGE_KEYS].sort()).toEqual(ACCESS_CATALOG.map((c) => c.key).sort())
+    expect(MENU.find((m) => m.key === 'shifts')?.href).toBe('/shifts')
+  })
+
+  it('menu Jam shift default cuma developer', () => {
+    expect(menuFor(MAP, 'developer').map((m) => m.key)).toContain('shifts')
+    expect(menuFor(MAP, 'admin').map((m) => m.key)).not.toContain('shifts')
   })
 
   it('menu Hak akses cuma untuk developer', () => {

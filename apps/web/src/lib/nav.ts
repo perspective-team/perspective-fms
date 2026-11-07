@@ -20,7 +20,7 @@ export type MenuItem = {
   group: AccessGroup
 }
 
-/** Halaman per kunci. Kunci tanpa entri (mis. `shifts` sebelum halamannya ada) tidak tampil di rail. */
+/** Halaman per kunci. Kunci tanpa entri tidak tampil di rail. */
 const NAV: Partial<Record<AccessKey, { href: Route; short: string }>> = {
   live: { href: '/live', short: 'Peta' },
   overview: { href: '/overview', short: 'Ringkasan' },
@@ -37,6 +37,7 @@ const NAV: Partial<Record<AccessKey, { href: Route; short: string }>> = {
   reports: { href: '/reports', short: 'Laporan' },
   master: { href: '/master', short: 'Master' },
   settings: { href: '/settings', short: 'Atur' },
+  shifts: { href: '/shifts', short: 'Shift' },
   access: { href: '/access', short: 'Akses' },
 }
 
