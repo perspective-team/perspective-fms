@@ -28,6 +28,11 @@ export async function isValidPolygon(tx: Tx, geometry: unknown): Promise<boolean
   return r?.ok === true
 }
 
+export async function materialExists(tx: Tx, code: string): Promise<boolean> {
+  const rows = await tx`SELECT 1 FROM material WHERE code = ${code}`
+  return rows.length > 0
+}
+
 export async function insert(
   tx: Tx,
   id: string,

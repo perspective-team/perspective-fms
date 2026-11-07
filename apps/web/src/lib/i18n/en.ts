@@ -1366,6 +1366,10 @@ export const EN: Record<string, string> = {
   'target shift': 'shift targets',
   'Sudah ada {0} ritase': 'Already has {0} loads',
   'Sudah punya target shift': 'Already has shift targets',
+  'Material {0} tidak ada. Muat ulang halaman Pengaturan lalu coba lagi.':
+    'Material {0} does not exist. Reload the Settings page and try again.',
+  'Material {0} tidak ada. Muat ulang halaman lalu pilih material dari daftar.':
+    'Material {0} does not exist. Reload the page and pick a material from the list.',
 }
 
 /** Teks yang disimpan sebagai data (master, seed, worker). Dipakai `translateData`, cocok penuh saja. */

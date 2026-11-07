@@ -1,11 +1,12 @@
 import 'server-only'
-import { openTruckSessions } from '@fms/db'
-import { assignmentAcknowledged, fleetFigures, statusOnAck } from '@fms/domain'
+import { loadModelPayloads, openTruckSessions } from '@fms/db'
+import { assignmentAcknowledged, fleetFigures, nominalPayload, statusOnAck } from '@fms/domain'
 import { KEYS, type OrderKind, type UnitLive } from '@fms/shared'
 import { tr } from '@/lib/i18n'
 import type { TabletSession } from '../../auth/session'
 import { db } from '../../db'
 import { Errors } from '../../http'
+import { logger } from '../../logger'
 import { publishOps, publishUi, sendSim } from '../../ops'
 import { redis } from '../../redis'
 import { openBreakdownForUnit } from '../breakdowns/breakdowns.repository'
@@ -62,15 +63,24 @@ export async function board() {
 
 /** Perkiraan efek pindah truk (angka perencanaan dari kalibrasi fleet). */
 export async function previewMove(unitId: string, toFleetId: string | null) {
-  const [f, t] = await Promise.all([fleets(), trucks()])
+  const [f, t, payloads] = await Promise.all([fleets(), trucks(), loadModelPayloads(db())])
   const truck = t.find((x) => x.id === unitId)
   if (!truck) throw Errors.notFound(tr('Truk {0}', unitId))
+  const payloadOf = (materialCode: string) => {
+    const r = nominalPayload(payloads, truck.modelId, materialCode)
+    if (r.source !== 'exact')
+      logger.warn(
+        { modelId: truck.modelId, materialCode, source: r.source },
+        'payload model + material belum diisi',
+      )
+    return r.payload
+  }
   const count = (id: string) => t.filter((x) => x.fleetId === id).length
   const fig = (id: string | null, delta: number) => {
     const fl = f.find((x) => x.id === id)
     if (!fl) return null
     const c = fl.calibration as { load_min: number; cycle_time_min_no_queue: number }
-    const payload = fl.materialCode === 'COAL' ? 30 : truck.modelId.startsWith('HD785') ? 40 : 24
+    const payload = payloadOf(fl.materialCode)
     const before = fleetFigures({
       trucks: count(fl.id),
       loadMin: c.load_min,

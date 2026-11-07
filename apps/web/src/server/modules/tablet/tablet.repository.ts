@@ -95,7 +95,9 @@ export async function tabletContext(unitId: string, operatorId: string) {
       fleetId: string | null
       payload: Record<string, number> | null
     }[]
-  >`SELECT u.id, u.class AS cls, m.brand, m.model, m.icon, m.specs->'payload' AS payload,
+  >`SELECT u.id, u.class AS cls, m.brand, m.model, m.icon,
+           (SELECT jsonb_object_agg(mp.material_code, mp.payload::float8) FROM model_payload mp
+            WHERE mp.model_id = m.id) AS payload,
            (SELECT fa.fleet_id FROM fleet_assignment fa WHERE fa.unit_id = u.id AND fa.ended_at IS NULL LIMIT 1) AS fleet_id
     FROM unit u JOIN equipment_model m ON m.id = u.model_id WHERE u.id = ${unitId}`
   const [op] = await sql<{ id: string; name: string; crew: string }[]>`

@@ -1,7 +1,7 @@
 import 'server-only'
 import { localized, tr } from '@/lib/i18n'
-import { db } from '../../db'
-import { Errors } from '../../http'
+import { db, type Tx } from '../../db'
+import { AppError, Errors } from '../../http'
 import { publishOps, publishUi } from '../../ops'
 import { siteNow } from '../units/units.controller'
 import * as repo from './geofences.repository'
@@ -28,9 +28,20 @@ function checkFields(g: { type?: string; loaderUnitId?: string | null }) {
     )
 }
 
+/** Kode material harus ada di master material (kalau tidak, FK jadi error 500). */
+async function checkMaterial(tx: Tx, code: string | null | undefined) {
+  if (code && !(await repo.materialExists(tx, code)))
+    throw new AppError(
+      400,
+      'MATERIAL_UNKNOWN',
+      tr('Material {0} tidak ada. Muat ulang halaman lalu pilih material dari daftar.', code),
+    )
+}
+
 export async function create(input: CreateGeofenceInput, actor: string) {
   checkFields(input)
   const id = await db().begin(async (tx) => {
+    await checkMaterial(tx, input.materialCode)
     if (!(await repo.isValidPolygon(tx, input.geometry))) throw Errors.badRequest(INVALID)
     const id = await repo.nextId(tx, ID_PREFIX[input.type])
     await repo.insert(tx, id, input, { source: 'editor', shape: input.shape }, actor)
@@ -49,6 +60,7 @@ export async function update(id: string, patch: UpdateGeofenceInput, actor: stri
     checkFields({ type, loaderUnitId: patch.loaderUnitId })
     // ganti tipe dari area muat: excavator terkait ikut dilepas
     if (type !== 'loading' && patch.loaderUnitId === undefined) patch = { ...patch, loaderUnitId: null }
+    await checkMaterial(tx, patch.materialCode)
     if (patch.geometry && !(await repo.isValidPolygon(tx, patch.geometry))) throw Errors.badRequest(INVALID)
     const props =
       patch.geometry || patch.shape ? { ...cur.props, shape: patch.shape ?? { kind: 'polygon' } } : null
