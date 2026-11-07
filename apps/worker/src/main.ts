@@ -26,6 +26,7 @@ import { Dispatch } from './dispatch'
 import { computeKpi } from './kpi'
 import { Processor, type ProcessorState } from './processor'
 import { closeTimedOutSessions } from './sessions'
+import { loadScheduleIntoProcess } from './shift-schedule'
 import { DbWriter } from './writer'
 
 loadRootEnv()
@@ -87,6 +88,9 @@ async function main() {
   const timers: NodeJS.Timeout[] = []
 
   await ensureGroups(redis)
+  // jadwal shift sebelum `shiftAt` pertama; simulator yang sudah jalan ikut memuat ulang
+  const schedule = await loadScheduleIntoProcess(sql, redis, { notifySim: true })
+  log.info({ versions: schedule.length }, 'jadwal shift dimuat')
   const ctx = await loadContext(sql)
   const proc = new Processor(ctx, sql, redis, writer, { saveIntervalS: cfg.TELEMETRY_SAVE_INTERVAL_S })
   const savedRaw = await redis.get(KEYS.workerState)

@@ -37,6 +37,7 @@ import { CHANNELS } from '@fms/shared'
 import type { Redis } from '@fms/shared/redis'
 import { type Ctx, reloadGeofences, reloadRules } from './context'
 import { applySessionEvent, NO_OPERATOR_REASON } from './sessions'
+import { loadScheduleIntoProcess } from './shift-schedule'
 import type { DbWriter } from './writer'
 
 export type LiveUnit = {
@@ -568,7 +569,8 @@ export class Processor {
   }
 
   async handleOps(e: OpsEvent) {
-    if (this.alreadySeen(e)) return
+    // muat ulang jadwal shift selalu aman diulang; simpan lalu batal saat jam simulasi dijeda punya ts sama
+    if (e.type !== 'shift_schedule_changed' && this.alreadySeen(e)) return
     const ts = Date.parse(e.ts)
     if (ts > this.now) this.now = ts
     switch (e.type) {
@@ -661,6 +663,10 @@ export class Processor {
         return
       case 'rules_changed':
         await reloadRules(this.sql, this.ctx)
+        return
+      case 'shift_schedule_changed':
+        // web sudah mengirim `cmd:sim shift_schedule`
+        await loadScheduleIntoProcess(this.sql, this.redis, { notifySim: false })
         return
       default:
         return
