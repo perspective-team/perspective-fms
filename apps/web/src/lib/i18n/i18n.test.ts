@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { setLocaleResolver } from '@fms/domain'
+import { SHIFT_PLAN_MESSAGES, setLocaleResolver } from '@fms/domain'
 import { ACCESS_CATALOG, ROLE_NAMES } from '@fms/shared'
 import { afterEach, describe, expect, it } from 'vitest'
 import { EN, EN_DATA } from './en'
@@ -95,6 +95,10 @@ describe('kamus', () => {
   it('katalog hak akses dan nama role punya terjemahan', () => {
     const texts = [...ACCESS_CATALOG.flatMap((c) => [c.label, c.description]), ...Object.values(ROLE_NAMES)]
     expect(texts.filter((t) => !(t in EN))).toEqual([])
+  })
+
+  it('pesan rencana jam shift ada di kamus', () => {
+    expect(Object.values(SHIFT_PLAN_MESSAGES).filter((m) => !(m in EN))).toEqual([])
   })
 
   it('semua kunci kamus tanpa dash terlarang dan placeholder cocok', () => {

@@ -1214,6 +1214,25 @@ export const EN: Record<string, string> = {
   'Jam shift sudah selesai': 'The shift has ended',
   'Tekan Shift selesai lalu isi HM akhir sebelum turun dari unit.':
     'Press End of shift and enter the end HM before leaving the unit.',
+  // Jam shift (developer): pesan rencana domain + API
+  'Format jam HH:MM, contoh 06:00.': 'Use the HH:MM time format, for example 06:00.',
+  'Jam harus kelipatan 15 menit.': 'Times must be in 15 minute steps.',
+  'Shift Siang harus mulai lebih awal dari Shift Malam di hari yang sama.':
+    'Day Shift must start earlier than Night Shift on the same day.',
+  'Panjang tiap shift harus 8 sampai 16 jam.': 'Each shift must be 8 to 16 hours long.',
+  'ISHOMA Shift Siang harus di dalam jam Shift Siang.': 'Day Shift ISHOMA must fall within Day Shift hours.',
+  'ISHOMA Shift Malam harus di dalam jam Shift Malam.':
+    'Night Shift ISHOMA must fall within Night Shift hours.',
+  'Jadwal baru sama dengan jadwal yang berlaku.': 'The new schedule is the same as the current one.',
+  'Geser jam shift maksimal 6 jam sekali ubah.': 'Move shift times by at most 6 hours per change.',
+  'Shift transisi jadi pindah tanggal. Geser jam lebih sedikit.':
+    'The transition shift would move to another date. Shift the times by less.',
+  'Shift sudah berganti sejak pratinjau dibuat. Cek pratinjau baru, lalu simpan lagi.':
+    'The shift has changed since the preview was made. Check the new preview, then save again.',
+  'Shift transisi sudah mulai, perubahan tidak bisa dibatalkan lagi. Simpan jadwal baru kalau perlu.':
+    'The transition shift has started, so the change can no longer be cancelled. Save a new schedule if needed.',
+  'Tidak ada perubahan jadwal yang terjadwal. Muat ulang halaman untuk melihat jadwal terbaru.':
+    'There is no scheduled change. Reload the page to see the latest schedule.',
 }
 
 /** Teks yang disimpan sebagai data (master, seed, worker). Dipakai `translateData`, cocok penuh saja. */
