@@ -23,6 +23,7 @@ export async function listController() {
         speedLimitKmh: g.speedLimitKmh,
         materialCode: g.materialCode,
         loaderUnitId: g.loaderUnitId,
+        nodeId: g.nodeId,
         isActive: g.isActive,
         source: g.props.source === 'editor' ? 'editor' : 'site',
         shape: g.props.shape ?? { kind: 'polygon' },

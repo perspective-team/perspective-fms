@@ -444,6 +444,9 @@ export const EN: Record<string, string> = {
   'Nonaktif = tidak dipakai worker': 'Inactive = not used by the worker',
   'Geser titik di peta': 'Drag points on the map',
   'Ubah bentuk': 'Edit shape',
+  'Terhubung ke jalan di {0}': 'Connected to the road at {0}',
+  'Belum terhubung ke jalan. Perluas area sampai mencakup simpul jalan tempat truk berhenti.':
+    'Not connected to the road yet. Enlarge the area until it covers the road node where trucks stop.',
   'Geser titik untuk memindah, klik titik kecil di tengah sisi untuk menambah, klik kanan titik untuk menghapus.':
     'Drag points to move them, click a small midpoint to add one, right-click a point to delete it.',
   Menyimpan: 'Saving',

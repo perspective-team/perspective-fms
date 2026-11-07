@@ -1,4 +1,5 @@
 import 'server-only'
+import { type Db, fillGeofenceNode } from '@fms/db'
 import { localized, tr } from '@/lib/i18n'
 import { db, type Tx } from '../../db'
 import { AppError, Errors } from '../../http'
@@ -45,6 +46,8 @@ export async function create(input: CreateGeofenceInput, actor: string) {
     if (!(await repo.isValidPolygon(tx, input.geometry))) throw Errors.badRequest(INVALID)
     const id = await repo.nextId(tx, ID_PREFIX[input.type])
     await repo.insert(tx, id, input, { source: 'editor', shape: input.shape }, actor)
+    // area muat/buang: simpul jalan terdekat, supaya worker bisa mencatat muat/buang di area baru
+    await fillGeofenceNode(tx as unknown as Db, id)
     await repo.audit(tx, actor, 'geofence_create', id, { name: input.name, type: input.type })
     return id
   })
@@ -66,6 +69,8 @@ export async function update(id: string, patch: UpdateGeofenceInput, actor: stri
       patch.geometry || patch.shape ? { ...cur.props, shape: patch.shape ?? { kind: 'polygon' } } : null
     const { shape: _s, ...fields } = patch
     await repo.update(tx, id, fields, props)
+    if (patch.geometry || (patch.type && patch.type !== cur.type))
+      await fillGeofenceNode(tx as unknown as Db, id)
     await repo.audit(tx, actor, 'geofence_update', id, { fields: Object.keys(patch) })
   })
   await announce(id, actor)

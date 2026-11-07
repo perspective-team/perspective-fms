@@ -438,6 +438,11 @@ export function EditorView() {
             isNew={mode.kind === 'new'}
             id={mode.kind === 'edit' ? mode.id : null}
             canDelete={mode.kind === 'edit' && selected?.properties.source === 'editor'}
+            savedNode={
+              mode.kind === 'edit' && selected?.properties.type === form.type
+                ? { nodeId: selected.properties.nodeId ?? null }
+                : null
+            }
             form={form}
             onChange={setForm}
             draft={draft}
