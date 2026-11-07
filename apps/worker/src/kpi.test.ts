@@ -1,0 +1,38 @@
+// Tes integrasi (DB lokal yang sudah dimigrasi dan di-seed). Semua tulisan (target shift) di dalam
+// withRollback, jadi DB tidak berubah. Di CI tanpa skema, tes dilewati kalau `CI` di-set.
+// FMS_SNAPSHOT_DIR=<folder> menyimpan hasil KPI ke <folder>/kpi.json untuk dibandingkan sebelum vs sesudah refactor.
+import { writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { dbReady, withRollback } from '@fms/db/test-db'
+import { shiftByDate } from '@fms/domain'
+import { beforeAll, describe, expect, it } from 'vitest'
+import { loadContext } from './context'
+import { computeKpi } from './kpi'
+import type { Processor } from './processor'
+
+const ready = await dbReady()
+const skip = !ready && Boolean(process.env.CI)
+
+describe.skipIf(skip)('computeKpi', () => {
+  beforeAll(() => {
+    if (!ready) throw new Error('DB lokal belum siap: jalankan `make infra && make seed` dulu')
+  })
+
+  it('computeKpi shift DS lampau dari histori seed', async () => {
+    await withRollback(async (sql) => {
+      const [r] = await sql<
+        { d: string }[]
+      >`SELECT max(shift_date)::text AS d FROM cycle WHERE source = 'backfill'`
+      const day = new Date(Date.parse(`${r?.d}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10)
+      const shift = shiftByDate(day, 'DS')
+      const ctx = await loadContext(sql)
+      const units = new Map([...ctx.units.keys()].map((id) => [id, { id, status: 'operating' }]))
+      const kpi = await computeKpi(sql, ctx, { units } as unknown as Processor, shift.end.getTime() - 60_000)
+      expect(kpi.production.OB?.actual).toBeGreaterThan(0)
+      expect(kpi.production.COAL?.actual).toBeGreaterThan(0)
+      expect(kpi.fuelRatio.OB).not.toBeNull()
+      const dir = process.env.FMS_SNAPSHOT_DIR
+      if (dir) writeFileSync(join(dir, 'kpi.json'), JSON.stringify(kpi, null, 2))
+    })
+  })
+})
