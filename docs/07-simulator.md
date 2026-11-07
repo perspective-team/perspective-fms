@@ -84,7 +84,8 @@ Level tangki internal mulai acak 40 sampai 95%. Catatan isi ulang = (kapasitas x
 
 - 30 menit pertama shift: semua unit standby S04 (serah terima 20 mnt dan P2H 15 mnt, sebagian berjalan bareng; safety talk dilakukan operator sebelum naik unit) di posisi masing-masing (hot seat, tidak balik parkir).
 - Posisi awal saat warm-up: sebar truk di sepanjang siklus fleet-nya (fase acak dengan seed), jangan numpuk di titik muat. `units.json > initial.node` cuma titik acuan fleet.
-- ISHOMA bergilir 2 grup (unit ganjil/genap): siang 11.30 sampai 12.30 dan 12.30 sampai 13.30 WITA, malam 23.30 sampai 00.30 dan 00.30 sampai 01.30. Truk menyelesaikan buang dulu, lalu berhenti di bahu jalan/area aman dekat front. Produksi turun separuh, tidak nol.
+- Jam pergantian shift (ganti crew + 30 menit S04) dan ISHOMA mengikuti jadwal shift berversi (menu Jam shift), bukan 06.00/18.00 tetap. Simulator tidak membaca DB: saat start menunggu `shift:schedule` di Redis sampai 15 detik (kosong = versi awal), lalu membaca ulang saat `cmd:sim shift_schedule`. Jadwal ikut snapshot `sim:state`. Shift transisi bisa 6 sampai 18 jam.
+- ISHOMA bergilir 2 grup (unit ganjil/genap), jam mulainya dari versi jadwal yang berlaku untuk shift itu (`ishomaWindowFor`); lebar jendela dan jumlah grup tetap dari `site.json > schedule.ishoma`. Versi awal: siang 11.30 sampai 12.30 dan 12.30 sampai 13.30 WITA, malam 23.30 sampai 00.30 dan 00.30 sampai 01.30. Truk menyelesaikan buang dulu, lalu berhenti di bahu jalan/area aman dekat front. Produksi turun separuh, tidak nol.
 - Hujan (dari Demo Panel atau `SIM_RANDOM_WEATHER`): semua unit standby S01 di tempat aman, setelah reda 15 menit jalan licin (S02) atau batas speed diturunkan.
 
 ## 7. GPS & sinyal
@@ -101,7 +102,7 @@ Level tangki internal mulai acak 40 sampai 95%. Catatan isi ulang = (kapasitas x
 
 ## 9. Perintah & tablet
 
-- Simulator subscribe `cmd:sim` dan mematuhi: `set_speed`, `pause`, `resume`, `assign_fleet`, `go_to`, `set_status`, `breakdown`, `repair`, `run_scenario`, `weather`, `reset`, `order` (perintah dispatch), `fleet_active`, `tablet`, `offline`.
+- Simulator subscribe `cmd:sim` dan mematuhi: `set_speed`, `pause`, `resume`, `assign_fleet`, `go_to`, `set_status`, `breakdown`, `repair`, `run_scenario`, `weather`, `reset`, `order` (perintah dispatch), `fleet_active`, `tablet`, `offline`, `shift_schedule` (sinyal saja: baca ulang `shift:schedule` dari Redis; pergantian shift dan ISHOMA berikutnya ikut jadwal baru).
 - Perintah `follow_route` (rute dari editor A5): unit jalan lewat jaringan jalan ke awal rute, menjalani edge rute, lalu standby di tujuan (dump truck S06) sampai dispatcher kirim Lanjut kerja. Tanpa `edges`, perilakunya sama dengan `resume`.
 - **Unit yang sedang dipegang tablet asli** (ada `operator_session` aktif dari tablet sungguhan): aksi status/breakdown datang dari tablet lewat web, simulator cuma mengikuti (misal berhenti saat breakdown). Perintah dispatch untuk unit ini menunggu tombol "Terima" di tablet.
 - **Unit tanpa tablet asli**: simulator bertindak sebagai operator, otomatis "Terima" perintah setelah 4 sampai 10 detik (kirim aksi tiruan lewat `evt:ops` dengan `actor: 'sim_operator'`; di DB tetap dicatat `source = 'tablet'` karena di dunia nyata aksinya datang dari tablet).

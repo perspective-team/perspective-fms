@@ -39,9 +39,23 @@ Semua rumus yang dipakai lebih dari satu tempat wajib ditulis sekali di `package
 ## 2. Shift dan waktu
 
 - Zona waktu site: **WITA (Asia/Makassar, UTC+8)**. Simpan semua waktu di DB dalam UTC (timestamptz), tampilkan dalam WITA dengan label "WITA".
-- Shift Siang (DS) 06:00 sampai 18:00, Shift Malam (NS) 18:00 sampai 06:00.
+- Jadwal awal: Shift Siang (DS) 06:00 sampai 18:00, Shift Malam (NS) 18:00 sampai 06:00. Jam ini bisa diubah developer di layar Jam shift (lihat "Jadwal shift berversi" di bawah).
 - `shift_date` untuk shift malam = tanggal saat shift dimulai. Contoh: shift malam yang mulai 5 Nov 18:00 dan selesai 6 Nov 06:00 punya shift_date 5 Nov.
-- Jadwal tetap di tiap shift (lihat `data/master/site.json`): serah terima 20 menit, P2H 15 menit, safety talk 10 menit, ISHOMA 60 menit bergilir 2 grup (11:30-13:30 siang, 23:30-01:30 malam). Target jam efektif 9,5 jam per shift.
+- Jadwal tetap di tiap shift (lihat `data/master/site.json`): serah terima 20 menit, P2H 15 menit, safety talk 10 menit, ISHOMA 60 menit bergilir 2 grup (jendela 120 menit, versi awal mulai 11:30 siang dan 23:30 malam). Jam mulai ISHOMA ikut versi jadwal; lebar jendela dan jumlah grup tetap dari `site.json`. Target jam efektif 9,5 jam per shift.
+
+### Jadwal shift berversi
+
+Aturan murni di `packages/domain/src/shift.ts` dan `shift-plan.ts`, disimpan di tabel `shift_schedule`.
+
+- **Versi**: jadwal = daftar versi urut waktu berlaku. Satu versi = jam mulai DS, jam mulai NS, jam mulai ISHOMA DS dan NS (WITA, `HH:MM`). DS berakhir saat NS mulai dan sebaliknya, jadi tidak ada jam yang kosong atau masuk dua shift. Versi awal (06:00 / 18:00, ISHOMA 11:30 / 23:30) berlaku sejak awal waktu, jadi data lama tetap dihitung dengan jam lama.
+- **Shift transisi**: perubahan berlaku lewat satu shift transisi = shift berikutnya setelah shift yang sedang berjalan saat disimpan. Mulainya tetap jam lama, selesainya = batas pertama jadwal baru. Shift yang sedang berjalan tidak pernah berubah.
+- Contoh 1: Sabtu 7 Nov 2026 10:00 (DS berjalan), jadwal baru DS 07:00 / NS 19:00. Shift transisi = NS Sabtu 18:00 sampai Minggu 07:00 (13 jam). Mulai Minggu 07:00 semuanya jadwal baru.
+- Contoh 2: Sabtu 7 Nov 2026 22:00 (NS berjalan), jadwal sama. Shift transisi = DS Minggu 06:00 sampai 19:00 (13 jam). Mulai Minggu 19:00 jadwal baru.
+- **Hari produksi** = mulai DS sampai mulai DS berikutnya, jadi di hari transisi panjangnya bisa 23 atau 25 jam. Laporan (`today`, 7 hari, 30 hari, custom) dan ringkasan harian `unit_state_daily` memakai batas ini.
+- **Batasan**: jam kelipatan 15 menit; DS mulai lebih awal dari NS di hari kalender yang sama (DS tidak lewat tengah malam, NS lewat atau berakhir tepat tengah malam); tiap shift jadwal baru 8 sampai 16 jam; shift transisi 6 sampai 18 jam ("Geser jam shift maksimal 6 jam sekali ubah"); shift transisi juga tidak boleh pindah tanggal (DS transisi tidak lewat tengah malam, NS transisi berakhir di tanggal berikutnya) supaya tiap `shift_date` tetap punya tepat satu DS lalu satu NS; seluruh jendela ISHOMA harus di dalam shift-nya (ISHOMA NS lewat tengah malam, mis. 00:30, boleh).
+- **Satu perubahan terjadwal**: menyimpan lagi menggantikan yang terjadwal (baris lama ditandai batal, riwayat tetap), dan yang terjadwal bisa dibatalkan selama shift transisinya belum mulai.
+- **Target produksi tetap per shift**, tidak diprorata untuk shift transisi yang lebih panjang atau pendek.
+- Shift transisi memakai jam ISHOMA versi lama.
 - Format UI: jam `10.42` (bahasa Indonesia pakai titik untuk jam), tanggal `5 Nov 2026`, durasi `6 mnt 30 dtk` atau `6,5 mnt` di tabel. Mode Inggris: `10:42`, `6 min 30 sec`, lihat bagian 9.
 
 ### Sesi operator, HM akhir, dan timeout

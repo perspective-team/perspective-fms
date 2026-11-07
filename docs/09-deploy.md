@@ -57,6 +57,8 @@ make up-prod
 
 Hak akses (7 Nov 2026): migration `20261108010000_role_access.sql` membuat tabel `role` + `role_access` dan mengisi hak akses bawaan semua role tanpa seed ulang. Admin tidak lagi `*`: admin dapat semua menu kecuali Hak akses dan Jam shift. Akun developer tidak ikut migration, buat sekali lewat bagian Akun developer di bawah.
 
+Jam shift (7 Nov 2026): migration `20261108020000_shift_schedule.sql` membuat tabel `shift_schedule` dan mengisi versi awal (DS 06:00, NS 18:00, ISHOMA 11:30 / 23:30) tanpa seed ulang, jadi data lama tetap dihitung dengan jam lama. Menu Jam shift default cuma developer. Worker menulis ulang `shift:schedule` di Redis saat start, jadi Redis restart tidak menghilangkan jadwal.
+
 ## Akun developer
 
 Menu Hak akses cuma bisa dibuka role `developer`. Akunnya tidak punya password bawaan di repo dan tidak muncul di Masuk cepat. Buat atau ganti password-nya di server (password diketik tanpa tampil, tidak tersimpan di history shell):

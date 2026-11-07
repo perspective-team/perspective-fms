@@ -29,7 +29,7 @@ Ringkasan jaringan jalan:
 
 | File | Isi |
 |---|---|
-| `site.json` | brand, site, zona waktu WITA, shift, jadwal, target, aturan (overspeed, idle, antri, ritase, BBM, offline, chat) |
+| `site.json` | brand, site, zona waktu WITA, shift (kode, nama, crew; jam mulai sekarang di tabel `shift_schedule`, menu Jam shift), jadwal (serah terima, P2H, safety talk, lebar jendela dan jumlah grup ISHOMA), target, aturan (overspeed, idle, antri, ritase, BBM, offline, chat) |
 | `commodity-profiles.json` | profil `coal` (aktif) dan `nickel` (cadangan) |
 | `equipment-models.json` | 12 model alat: payload, kecepatan, BBM (kerja, idle, aliran balik), pass excavator, MTBF |
 | `units.json` | 38 unit: 7 HD785, 13 HD465, 6 Volvo FMX, 5 excavator, 2 dozer, grader, water truck, fuel truck, 2 LV. Perangkat terpasang & operator crew A/B |

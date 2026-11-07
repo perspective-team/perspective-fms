@@ -104,6 +104,8 @@ Ikuti aturan dataviz (hasil validasi palet di repo ini):
   --sev-serious: #ec835a;
   --chart-1: #3987e5;
   --chart-2: #d95926;
+  --shift-ds: #d95926;
+  --shift-ns: #3987e5;
 }
 :root[data-theme="light"] {
   color-scheme: light;
@@ -121,6 +123,8 @@ Ikuti aturan dataviz (hasil validasi palet di repo ini):
   --accent-text: #8a6400;
   --chart-1: #2a78d6;
   --chart-2: #eb6834;
+  --shift-ds: #eb6834;
+  --shift-ns: #2a78d6;
 }
 @media print {
   :root {
@@ -273,6 +277,13 @@ Pola tabel matriks hak akses (`components/access/`, dipakai lagi untuk tabel cen
 - Sel terkunci: kotak putus-putus `surface-3` (centang atau kosong) + ikon gembok, berupa tombol `aria-disabled` yang bisa difokus dengan tooltip alasan.
 - Sel berubah: `data-changed="true"`, latar `accent/10`, titik `accent` di pojok kanan atas, teks sr-only "diubah". Halaman awal yang pindah sendiri diberi lencana "otomatis".
 - Bar bawah cuma saat ada perubahan: titik aksen + "{n} perubahan belum disimpan", masalah validasi pertama (ikon + teks `st-breakdown`), Batalkan (ghost) dan Simpan (utama, mati kalau ada masalah). Simpan selalu lewat dialog ringkasan. Bentrok versi tampil sebagai banner `role="alert"` warna `st-delay` dengan tombol Muat ulang.
+
+Pola layar Jam shift (`components/shifts/`):
+- Token `--shift-ds` (`#d95926` gelap, `#eb6834` terang + cetak) dan `--shift-ns` (`#3987e5` / `#2a78d6`), kelas `bg-shift-ds/20 border-t-2 border-shift-ds` (sama untuk NS). Diambil dari palet grafik dua seri yang lolos tes buta warna; segmen shift selalu berlabel teks, tidak cuma warna. Kartu shift memakai garis kiri 4 px warna shift.
+- `TimeField`: input teks jam (`inputMode="numeric"`, placeholder `06:00`, ketikan `7`, `730`, `7.30` dinormalisasi jadi `HH:MM` saat blur) + tombol ikon jam (`aria-label` "Pilih jam") yang membuka `Popover` daftar 96 pilihan tiap 15 menit (`role="listbox"`, nilai aktif di tengah, panah/PageUp/PageDown/Home/End/Enter). Error di bawah input warna `st-breakdown` dengan ikon, terhubung lewat `aria-describedby` + `aria-invalid`; tanpa error tampil hint `ink-3`. Border tetap merah saat fokus.
+- `ShiftTimeline`: bar 24 jam (tick tiap 3 jam), segmen DS/NS berlabel (NS terbelah di tengah malam), pita ISHOMA berlabel di bawahnya, `role="img"` + kalimat jadwal.
+- `ScheduleStrip` (pratinjau): baris "Jadwal sekarang" vs "Setelah diubah" dari mulai shift berjalan sampai 24 jam setelah jadwal baru berlaku, segmen berlabel "06.00 sampai 18.00", shift transisi diberi `outline-2 outline-accent` + label "Transisi 13 jam" (`accent-text`). Tengah malam ditandai tick di atas dan bawah baris (bukan garis menembus teks) + nama hari di kepala.
+- Kartu "Terjadwal" / "Shift transisi berjalan": panel `border-accent/60` dengan ikon + tiga kalimat ringkasan; batal lewat dialog dengan tombol `destructive`.
 
 Basis komponen dari shadcn/ui, tapi gaya disesuaikan token di atas (jangan biarkan tampilan default shadcn).
 

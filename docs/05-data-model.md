@@ -13,7 +13,7 @@ Skema lengkap: semua file di `infra/db/migrations/` (`20261101000000_init.sql`, 
 | Telemetri & turunan | `telemetry`, `unit_state_log`, `unit_state_daily`, `geofence_event`, `cycle`, `fuel_hourly`, `refuel_event`, `overspeed_event` | worker (live), seed histori |
 | Kejadian            | `breakdown`, `alert`, `alert_activity`                                                                                         | web, worker                 |
 | Komunikasi          | `conversation`, `message`                                                                                                      | web                         |
-| Lain                | `weather_log`, `audit_log`, `site_setting`                                                                                     | web, worker, simulator      |
+| Lain                | `weather_log`, `audit_log`, `site_setting`, `shift_schedule`                                                                   | web, worker, simulator      |
 
 Konvensi:
 - ID master pakai kode yang dibaca manusia (`DT-101`, `GF-LZ-01`, `F1`). ID kejadian pakai `bigint identity`.
@@ -29,6 +29,7 @@ Konvensi:
   - `hm_logout_source`: `operator` atau `next_operator`.
   - `summary` (jsonb, dibekukan saat sesi ditutup, dihitung satu fungsi di `packages/db` untuk web dan worker): `{ workSeconds, statusSeconds: { operating, standby, delay, breakdown, ... }, cycles, production: [{ material, qty, unit }], unitKind: hauler | loader | support, hmStart, hmEnd }`. `cycles` dan `production` null untuk unit support. `hmEnd` diisi ulang kalau HM akhir datang dari P2H operator berikutnya.
   - Rentang kerja sesi = `login_at` sampai `logout_at` untuk `shift_end`. Untuk `replaced`, `timeout`, `logout`: sampai yang paling awal antara `logout_at` dan terakhir tablet aktif (jam simulasi), supaya sesi yang lupa ditutup tidak dapat jam kerja tambahan.
+- `shift_schedule` (migration `20261108020000_shift_schedule.sql`) = jadwal shift berversi dari menu Jam shift. Kolom: `id`, `effective_from` (mulai berlaku), `transition_start` (mulai shift transisi), `ds_start`, `ns_start`, `ds_ishoma_start`, `ns_ishoma_start` (`time`, WITA), `created_by`/`cancelled_by` (FK `app_user`), `created_at`/`cancelled_at` (jam site, bisa jam simulasi). Versi awal `effective_from = '-infinity'` + `transition_start` null (06:00 / 18:00, ISHOMA 11:30 / 23:30), jadi data lama dihitung dengan jam lama; driver `postgres` mem-parse `-infinity` jadi Invalid Date, jadi query memakai `CASE WHEN isfinite(effective_from)`. CHECK: `-infinity` hanya bersama `transition_start` null, `transition_start < effective_from`, `ds_start < ns_start`, kelipatan 15 menit. Unique index **parsial** `effective_from WHERE cancelled_at IS NULL` (bukan `UNIQUE` kolom): baris yang dibatalkan tetap disimpan untuk riwayat, dan jam yang sama boleh disimpan lagi. Simpan/batal tercatat di `audit_log` (entity `shift_schedule`, action `shift_schedule_update` dengan `{ version, replacedId, transition }`, atau `shift_schedule_cancel`). Seed mengosongkan tabel (`ALL_TABLES`) lalu mengisi ulang versi awal.
 - `site_setting` (key `rules`, `targets`) menimpa sebagian `site.json` dari halaman Pengaturan. Kosong = default. `make seed` mengosongkannya. Worker mengisi `shift_target` untuk shift baru dari target efektif.
 
 ## 2. Pemetaan file data ke tabel (seed)
@@ -104,7 +105,9 @@ GROUP BY unit_id, status;
 Lalu PA/MA/UA/EU dihitung di `packages/domain/src/time-model.ts` (bukan di SQL), supaya rumusnya satu.
 
 Untuk periode panjang (7/30 hari, MTD, custom) laporan tidak scan seluruh `unit_state_log`. Tabel `unit_state_daily`
-menyimpan detik per unit, status, alasan, dan operator untuk tiap hari produksi yang sudah tutup (06.00 sampai 06.00 WITA).
+menyimpan detik per unit, status, alasan, dan operator untuk tiap hari produksi yang sudah tutup (mulai DS sampai mulai DS
+berikutnya menurut `shift_schedule`, versi awal 06.00 sampai 06.00 WITA; di hari transisi 23 atau 25 jam). Batas tiap hari
+dihitung di domain (`productionDaysBetween`) lalu dikirim ke SQL sebagai daftar `[start, end)`.
 `stateSeconds()` di `packages/db/src/repo/state-daily.ts` menggabungkan ringkasan itu dengan interval mentah hari berjalan
 (hasilnya sama persis dengan query di atas). Ringkasan diisi `refreshStateDaily()`: oleh seed, dan worker tiap 5 menit untuk
 hari yang tutup lebih dari 1 jam lalu. Tabel ini boleh dikosongkan, nanti diisi ulang otomatis.

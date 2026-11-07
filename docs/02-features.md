@@ -13,7 +13,7 @@ Setiap layar punya state: memuat (skeleton, termasuk `app/(app)/loading.tsx` saa
 
 ### A0. Kerangka aplikasi [W]
 
-- **Rail navigasi kiri** (ikon + label, bisa dibuka tutup lewat tombol di bawah rail, pilihan disimpan per browser; default label penuh di layar >= 1600 px, tooltip saat ciut). Item (urut katalog `packages/shared/src/access.ts`): Peta Live, Ringkasan, Alert, Kamera, Dispatch, Komunikasi, Rute & Geofence, Breakdown, Produksi, BBM, Safety, Playback, Laporan, Master Data, Pengaturan, Hak akses. Item tampil sesuai hak akses role yang tersimpan di database (tabel `role` + `role_access`, diatur developer di menu Hak akses, A17).
+- **Rail navigasi kiri** (ikon + label, bisa dibuka tutup lewat tombol di bawah rail, pilihan disimpan per browser; default label penuh di layar >= 1600 px, tooltip saat ciut). Item (urut katalog `packages/shared/src/access.ts`): Peta Live, Ringkasan, Alert, Kamera, Dispatch, Komunikasi, Rute & Geofence, Breakdown, Produksi, BBM, Safety, Playback, Laporan, Master Data, Pengaturan, Jam shift (A18), Hak akses. Item tampil sesuai hak akses role yang tersimpan di database (tabel `role` + `role_access`, diatur developer di menu Hak akses, A17).
 - **Bar atas**: logo Perspective, nama site (dropdown, satu site aja dulu), chip shift (nama shift + progress bar jam shift), jam WITA (ikut jam simulasi), chip cuaca, indikator koneksi live (titik + "Live" / "Terputus, mencoba lagi"), lonceng alert dengan jumlah, nama + role user.
 - **Tombol bahasa ID/EN** di bar atas, login, dan tablet. Default Indonesia, tersimpan per perangkat (cookie `fms_lang`). Pesan error server, laporan, dan Excel ikut.
 - **Toast alert** pojok kanan atas buat alert baru sesuai role. Breakdown & overspeed berat: toast tidak hilang sendiri + bunyi (lihat 06-design-system, Suara). Klik toast = buka detail + fokus peta ke lokasi.
@@ -154,6 +154,20 @@ Isi:
 - Kaki tabel: "Terakhir diubah {waktu} oleh {nama}" dan Riwayat (20 perubahan terakhir dari `audit_log`).
 - Berlaku langsung: pengguna yang sedang masuk mendapat rail baru tanpa muat ulang + toast "Hak akses kamu diperbarui"; halaman yang menunya dicabut langsung dialihkan ke halaman awal dengan toast "Akses ke {menu} sudah dicabut".
 - Kriteria: e2e `e2e/access.spec.ts` (beri lalu cabut BBM untuk Safety, bentrok dua tab, validasi, 1024 px, bahasa Inggris, riwayat).
+
+### A18. Jam shift [S] (khusus developer)
+
+Rancangan: `docs/superpowers/specs/2026-11-07-jam-shift-design.md`. Aturan jadwal: `docs/03-domain-mining.md` bagian 2.
+
+- Menu "Jam shift" (`/shifts`, kunci `shifts`, grup Sistem). Default cuma developer; admin dan role lain tidak melihat menu, API `/api/shifts*` membalas 403.
+- Bagian "Jadwal sekarang": kartu Shift Siang dan Shift Malam (jam mulai sampai selesai, panjang, ISHOMA sampai selesai jendela, `2 grup x 60 mnt`) + garis waktu 24 jam berwarna token `--shift-ds`/`--shift-ns`, tiap segmen berlabel.
+- Bagian "Ubah jadwal": 4 input jam (Mulai Shift Siang, Mulai Shift Malam, Mulai ISHOMA Shift Siang, Mulai ISHOMA Shift Malam). Bisa diketik (`7`, `730`, `7.30` jadi `07:30` saat keluar input) atau dipilih dari daftar tiap 15 menit. Pratinjau dihitung server (`POST /api/shifts/preview`, debounce 300 ms) supaya sama persis dengan yang disimpan: strip "Jadwal sekarang" vs "Setelah diubah" dengan shift transisi diberi garis aksen + "Transisi 13 jam", plus tiga kalimat ("Berlaku mulai Shift Malam Sabtu 7 Nov 18.00." dst).
+- Error validasi tampil di bawah input yang salah (`aria-invalid` + `aria-describedby`), tombol Simpan terkunci selama ada error atau pratinjau belum siap. Form sama dengan jadwal berlaku: tidak ada pratinjau, cuma petunjuk.
+- Simpan membuka dialog berisi kalimat yang sama + "Target produksi tetap per shift. Data lama tidak berubah." Shift sudah berganti sejak pratinjau dibuat: server menolak 409 `SHIFT_PLAN_STALE`, layar menampilkan toast dan menghitung ulang pratinjau.
+- Perubahan terjadwal tampil di kartu "Terjadwal" dengan tombol "Batalkan perubahan" (dialog konfirmasi). Menyimpan lagi menggantikan yang terjadwal. Setelah shift transisi mulai, kartunya jadi "Shift transisi berjalan" tanpa tombol batal.
+- Riwayat: tabel semua versi (Berlaku mulai, Shift Siang, Shift Malam, ISHOMA, Oleh, Kapan, Status ikon + label: Berlaku, Shift transisi berjalan, Terjadwal, Lama, Dibatalkan).
+- Berlaku tanpa restart: web, browser (bar atas), worker, simulator, dan laporan memakai jadwal yang sama begitu disimpan.
+- Kriteria: unit test domain (`shift-schedule.test.ts`, `shift-plan.test.ts`), tes API (`shifts.service.test.ts`), tes worker/simulator, e2e `e2e/shifts.spec.ts` (developer di zona WIB: jam tetap WITA, error kelipatan 15 menit, pratinjau 13 jam, simpan, Terjadwal, batal; dispatcher dan admin 403). Screenshot 1280 px.
 
 ---
 

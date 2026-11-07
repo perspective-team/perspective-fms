@@ -3,7 +3,7 @@
 File serah terima antar sesi Claude Code. **Baca ini pertama, update ini terakhir.**
 
 - Fase aktif: **Fase 6**
-- Terakhir diupdate: 3 Nov 2026, docs dicocokkan dengan kode, README Inggris, rencana pindah repo di `docs/10-migration-plan.md`
+- Terakhir diupdate: 7 Nov 2026, jam shift berversi (menu Jam shift) selesai di `feat/flow-v2-next`
 
 Prioritas fitur ada di `docs/02-features.md` ([W] wajib, [S] sebaiknya, [B] bonus). Satu sesi idealnya menyelesaikan satu fase atau sebagian besar fase. Jangan pindah fase sebelum kriteria selesai fase sekarang tercentang, kecuali Abel minta.
 
@@ -106,10 +106,17 @@ Prioritas fitur ada di `docs/02-features.md` ([W] wajib, [S] sebaiknya, [B] bonu
 - Komoditas: batubara (profil `coal`). Mas Yosa belum konfirmasi. Ganti lewat `data/master/site.json > commodity_profile`.
 - Site, unit, operator, angka produksi: fiktif tapi dikalibrasi masuk akal.
 - Logo: sementara `assets/brand/perspective-mark.svg`, nanti diganti logo asli kalau ada.
+- Jam shift (7 Nov 2026): "overspeed hari ini" di KPI worker (`kpi.ts`) tetap dihitung dari tengah malam kalender, bukan dari mulai hari produksi.
+- Jam shift: target produksi tetap per shift, tidak diprorata untuk shift transisi yang lebih panjang (sampai 18 jam) atau pendek (sampai 6 jam).
+- Jam shift: aturan tanggal shift juga berlaku untuk shift transisi (DS transisi tidak lewat tengah malam, NS transisi berakhir di tanggal berikutnya), supaya tiap `shift_date` tetap punya tepat satu DS lalu satu NS. Perubahan yang melanggar ditolak "Shift transisi jadi pindah tanggal. Geser jam lebih sedikit."
+- Jam shift: `shift_schedule` memakai unique index parsial (`WHERE cancelled_at IS NULL`), bukan `UNIQUE` kolom, supaya jam yang sama boleh disimpan lagi setelah dibatalkan.
+- Jam shift: simulator menunggu `shift:schedule` di Redis sampai 15 detik saat start (worker menulisnya saat start, keduanya bisa start bersamaan); tetap kosong = versi awal.
+- Jam shift: contoh tanggal di spec salah hari (8 Nov 2026 = Minggu); tes dan docs memakai Sabtu 7 Nov 2026.
+- Jam shift: `make sim-check` sebelum dan sesudah simulator mengikuti jadwal identik (OB 12.739 BCM, batubara 2.082 ton, overspeed 0, idle 1, suspect 0). Overspeed 0 dan idle 1 sudah beda dari kalibrasi di atas sejak sebelum fitur ini.
 
 ## Keputusan
 
-- 31 Okt 2026: periode laporan pakai hari produksi tambang (06.00 sampai 06.00 besok). Shift ini, Hari ini, 7 hari, 30 hari, MTD. Target periode = jumlah target shift yang mulai di periode itu.
+- 31 Okt 2026: periode laporan pakai hari produksi tambang (06.00 sampai 06.00 besok; sejak 7 Nov mulai DS sampai mulai DS berikutnya menurut jadwal shift). Shift ini, Hari ini, 7 hari, 30 hari, MTD. Target periode = jumlah target shift yang mulai di periode itu.
 - 31 Okt 2026: grafik ECharts dimuat modular (`echarts/core`), tema dari token CSS (`lib/charts/theme.ts`). Canvas tidak mendukung `color-mix`, jadi variasi warna pakai opacity. Setiap grafik punya tombol "Lihat tabel".
 
 - 31 Okt 2026: driver `postgres` v4: transform `postgres.camel` ikut mengubah key di dalam kolom JSON. Diganti transform kolom saja (`packages/db/src/client.ts`), ada test-nya. Key JSON (mis. `calibration.load_min`) tetap snake_case.
@@ -132,6 +139,7 @@ Prioritas fitur ada di `docs/02-features.md` ([W] wajib, [S] sebaiknya, [B] bonu
 - 7 Nov 2026: kunci Redis `tablet:seen:{sessionId}` menyimpan jam dinding + jam simulasi (`{ wall, sim }`): dinding untuk cek tablet sepi (Demo Panel bisa mempercepat jam simulasi), simulasi untuk memotong jendela kerja sesi.
 - 7 Nov 2026: info yang wajib diakui (broadcast, kartu perintah, bingkai overspeed) selalu di atas toast. Urutan z ada di satu tempat, `components/tablet/layers.ts`.
 - 7 Nov 2026: i18n punya kunci konteks `tr('Kembali|nav')` untuk kata Indonesia yang sama tapi artinya beda di Inggris (bagian setelah `|` tidak tampil).
+- 7 Nov 2026: jam shift bisa diubah developer (menu Jam shift, spec `docs/superpowers/specs/2026-11-07-jam-shift-design.md`, dibuat saat Abel tidur, perlu dicek). Jadwal berversi di tabel `shift_schedule`, perpindahan lewat satu shift transisi, data lama tidak berubah arti. Tiap proses memegang jadwal aktif lewat `setShiftSchedule` sehingga `shiftAt`/`shiftByDate` lama tidak diubah. Distribusi: web cache per proses + `shift:schedule:version`, worker dari DB, simulator dari salinan `shift:schedule` di Redis (tanpa DB), browser dari `GET /api/site/shift-schedule`. Pratinjau dihitung server; simpan menolak 409 kalau shift sudah berganti sejak pratinjau. Worker tidak men-dedupe `shift_schedule_changed` (simpan lalu batal saat jam simulasi dijeda punya `ts` sama).
 - (catat keputusan teknis penting di sini, tanggal + alasan singkat)
 
 ## Pertanyaan untuk Abel
@@ -139,6 +147,8 @@ Prioritas fitur ada di `docs/02-features.md` ([W] wajib, [S] sebaiknya, [B] bonu
 - (tulis di sini kalau ada yang butuh jawaban Abel, lanjut kerja dengan asumsi terbaik sambil menunggu)
 
 ## Catatan sesi
+
+- **7 Nov 2026, Jam shift berversi (worktree `feat/flow-v2-next`).** Selesai sesuai rencana `docs/superpowers/plans/2026-11-07-jam-shift.md` (Task 1 sampai 13): kontrak wire + kunci Redis + event, domain jadwal berversi + `planShiftChange`, migration `20261108020000_shift_schedule.sql` + seed, `unit_state_daily` dan periode/target laporan memakai batas hari produksi dari jadwal, cache jadwal web, API `/api/shifts*` + `/api/site/shift-schedule`, worker memuat jadwal saat start dan saat berubah, simulator mengikuti jadwal dari Redis (ikut snapshot), browser memakai jadwal aktif, layar `/shifts` (jadwal sekarang, ubah jadwal + pratinjau, Terjadwal, riwayat), `e2e/shifts.spec.ts`. Tes: `make check` hijau (52 file, 475 tes), `pnpm e2e` 26 lulus di stack worktree (port 3400), `make sim-check` identik sebelum/sesudah. Dicek visual 1280 px gelap + terang (screenshot `output/screenshots/shifts-*`). Belum dicek visual: kartu "Shift transisi berjalan" (butuh jam simulasi di dalam shift transisi). Berikutnya: arahan penugasan di tablet + ready (Standby S06).
 
 - **7 Nov 2026, role developer + menu Hak akses (worktree `feat/flow-v2-next`).** Selesai sesuai rencana `docs/superpowers/plans/2026-11-07-hak-akses-developer.md` (Task 1 sampai 9): katalog kunci (`packages/shared/src/access.ts`) + aturan murni (`packages/domain/src/access.ts`), tabel `role` + `role_access` + akun developer + `make user-add(-prod)`, web membaca hak akses dari DB lewat cache berversi, API `GET/PUT /api/access` + `GET /api/access/history`, layar `/access` (tabel role x menu, draft lokal, dialog ringkasan, bentrok 409, riwayat, penjaga pindah halaman), dan berlaku langsung di tab yang terbuka (`AccessWatcher`: toast "Hak akses kamu diperbarui", halaman yang dicabut dialihkan dengan "Akses ke {menu} sudah dicabut"). Tes: `make check` hijau, `e2e/access.spec.ts` 9 lulus di stack worktree (port 3400). Dicek visual 1280 dan 1024 px (kolom menu dan kepala lengket, gulir dua arah, fokus keyboard). Temuan: `e2e/i18n.spec.ts` tes tablet sudah gagal sebelum fitur ini (label HM awal P2H berubah), selector diganti ke `#p2h-hm`. Temuan lain: checkbox dengan `outline-none` + `focus-visible:outline-2` tidak menampilkan outline saat fokus keyboard (pola yang sama ada di `Button`, belum dicek), layar Hak akses memakai `ring-2`. Berikutnya: rencana Jam shift (`docs/superpowers/plans/2026-11-07-jam-shift.md`) yang memakai kunci `shifts`.
 
