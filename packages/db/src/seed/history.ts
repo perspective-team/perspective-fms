@@ -5,7 +5,7 @@
  * 1 sampai 2 selisih BBM per minggu, pencapaian 85 sampai 105% target. Sumber data `backfill`.
  */
 
-import { shiftAt, shiftByDate, siteDate } from '@fms/domain'
+import { INITIAL_SCHEDULE, shiftAtIn, shiftByDateIn, siteDate } from '@fms/domain'
 import { createLocator, type SiteGeo } from '@fms/domain/location'
 import { loadSiteConfig } from '@fms/shared/config'
 import { type EquipmentModel, masterFiles, siteFiles } from '@fms/shared/master'
@@ -62,8 +62,13 @@ export async function seedHistory(
   const cfg = loadSiteConfig()
   const rng = new Rng(opts.seed * 7919 + 13)
   const now = opts.now ?? new Date()
-  const cutoff = shiftAt(now).start.getTime() // shift berjalan diisi simulator (warm-up)
-  const from = shiftByDate(siteDate(new Date(cutoff - opts.days * 86_400_000)), 'DS').start.getTime()
+  // histori seed selalu memakai jadwal shift awal (sebelum perubahan jam shift apa pun)
+  const cutoff = shiftAtIn(INITIAL_SCHEDULE, now).start.getTime() // shift berjalan diisi simulator (warm-up)
+  const from = shiftByDateIn(
+    INITIAL_SCHEDULE,
+    siteDate(new Date(cutoff - opts.days * 86_400_000)),
+    'DS',
+  ).start.getTime()
 
   const models = new Map<string, EquipmentModel>(masterFiles.equipmentModels().map((m) => [m.id, m]))
   const units = masterFiles.units()
@@ -141,7 +146,7 @@ export async function seedHistory(
   const tz = 8 * H
 
   for (let shiftStart = from; shiftStart < cutoff; ) {
-    const shift = shiftAt(new Date(shiftStart))
+    const shift = shiftAtIn(INITIAL_SCHEDULE, new Date(shiftStart))
     const sEnd = Math.min(shift.end.getTime(), cutoff)
     const crew = shift.code === 'DS' ? 'A' : 'B'
     const dayIdx = Math.floor((shiftStart - from) / 86_400_000)
@@ -288,7 +293,7 @@ export async function seedHistory(
           fuelLevelSinceRefuel += cycleFuel
           const suspect = rng.chance(0.012)
           const payload = Math.round(nominal * Math.min(1.08, Math.max(0.9, rng.normal(1, 0.04))) * 100) / 100
-          const sh = shiftAt(new Date(tde))
+          const sh = shiftAtIn(INITIAL_SCHEDULE, new Date(tde))
           cycles.push({
             unit_id: tid,
             operator_id: opId,
@@ -591,7 +596,7 @@ export async function seedHistory(
   // unit support & LV: operasi sepanjang shift kecuali S04 (cukup untuk model waktu)
   for (const u of units.filter((x) => x.class !== 'dump_truck' && x.class !== 'excavator')) {
     for (let s = from; s < cutoff; ) {
-      const sh = shiftAt(new Date(s))
+      const sh = shiftAtIn(INITIAL_SCHEDULE, new Date(s))
       const e = Math.min(sh.end.getTime(), cutoff)
       const op = u.operators[sh.code === 'DS' ? 'A' : 'B']
       intervals.push({
@@ -624,7 +629,7 @@ export async function seedHistory(
   const stateRows = intervals
     .filter((i) => i.end > i.start)
     .map((i) => {
-      const sh = shiftAt(new Date(i.start))
+      const sh = shiftAtIn(INITIAL_SCHEDULE, new Date(i.start))
       return {
         unit_id: i.unitId,
         status: i.status,

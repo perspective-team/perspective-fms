@@ -90,10 +90,12 @@ async function clearLiveState() {
       KEYS.simState,
       KEYS.simClock,
       KEYS.workerState,
+      KEYS.shiftSchedule,
       ...liveKeys,
     )
-    // hak akses baru dari seed: cache hak akses di web dimuat ulang
+    // hak akses dan jadwal shift baru dari seed: cache di web dimuat ulang
     await redis.incr(KEYS.accessVersion)
+    await redis.incr(KEYS.shiftScheduleVersion)
     console.info('State live di Redis dibersihkan. Restart `make dev` kalau sedang jalan.')
   } catch (err) {
     console.warn('Redis tidak bisa dibersihkan (lewati):', err instanceof Error ? err.message : err)

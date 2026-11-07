@@ -7,6 +7,7 @@ import { loadSiteConfig } from '@fms/shared/config'
 import { masterFiles, siteFiles } from '@fms/shared/master'
 import bcrypt from 'bcryptjs'
 import type { Db } from '../client'
+import { insertInitialShiftSchedule } from '../repo/shift-schedule'
 import { geomFromGeoJson } from '../sql-helpers'
 import { seedRoles } from './access'
 import { selectSeedUsers } from './user'
@@ -67,6 +68,7 @@ export const ALL_TABLES = [
   'unit',
   'equipment_model',
   'material',
+  'shift_schedule',
   'app_user',
   'role_access',
   'role',
@@ -83,6 +85,10 @@ export async function seedMaster(sql: Db, opts: { historyDays: number }): Promis
   // --- role + role_access (sebelum app_user: app_user.role FK ke role)
   const users = masterFiles.users()
   Object.assign(counts, await seedRoles(sql, users))
+
+  // --- jadwal shift: versi awal saja (DS 06:00, NS 18:00); histori seed dihitung dengan versi ini
+  await insertInitialShiftSchedule(sql)
+  counts.shift_schedule = 1
 
   // --- app_user (akun dengan password_env cuma dibuat kalau env-nya terisi)
   const pw = await hashOnce(users.password_demo)
