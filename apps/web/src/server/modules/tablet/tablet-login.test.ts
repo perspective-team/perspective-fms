@@ -17,6 +17,7 @@ vi.mock('@/server/redis', () => ({ redis: () => redisMock }))
 
 const published: Record<string, unknown>[] = []
 const simSent: SimCommand[] = []
+const uiEvents: { type: string; data: Record<string, unknown> }[] = []
 vi.mock('@/server/ops', () => ({
   publishOps: vi.fn(async (ev: Record<string, unknown>) => {
     published.push(ev)
@@ -24,8 +25,11 @@ vi.mock('@/server/ops', () => ({
   sendSim: vi.fn(async (c: SimCommand) => {
     simSent.push(c)
   }),
-  publishUi: vi.fn(async () => {}),
+  publishUi: vi.fn(async (ev: { type: string; data: Record<string, unknown> }) => {
+    uiEvents.push(ev)
+  }),
 }))
+const operatorChanged = () => uiEvents.filter((e) => e.type === 'operator_changed').map((e) => e.data)
 
 const tx = { marker: 'tx' }
 vi.mock('@/server/db', () => ({
@@ -91,6 +95,7 @@ beforeEach(() => {
   simTime = NOON
   published.length = 0
   simSent.length = 0
+  uiEvents.length = 0
   stale.length = 0
   operator.crew = 'A'
   openSession.mockClear()
@@ -169,6 +174,43 @@ describe('login: sesi lama', () => {
     expect(closeSessionWithSummary).toHaveBeenCalledTimes(1)
     expect(holds()).toEqual([])
     expect(statusSets()).toMatchObject([{ unitId: 'DT-101', status: 'standby', reasonCode: 'S04' }])
+  })
+
+  it('sesi sim di unit lain: ditutup replaced, unit tidak ditahan, worker diberi tahu tanpa hold', async () => {
+    stale.push(session({ id: 8, unitId: 'DT-102', source: 'sim' }))
+    await login('DT-101', 'OPR-1', '1234')
+    expect(closeSessionWithSummary).toHaveBeenCalledTimes(1)
+    expect(closeSessionWithSummary.mock.calls[0]?.[1]).toMatchObject({
+      reason: 'replaced',
+      session: { id: 8 },
+    })
+    expect(holds()).toEqual([])
+    expect(statusSets().map((e) => e.unitId)).toEqual(['DT-101'])
+    expect(simSent).not.toContainEqual(expect.objectContaining({ cmd: 'tablet', unitId: 'DT-102' }))
+    const release = published.find((e) => e.type === 'operator_session' && e.unitId === 'DT-102')
+    expect(release).toMatchObject({ operatorId: null, sessionId: null })
+    expect(release).not.toHaveProperty('hold')
+    expect(operatorChanged()).toMatchObject([
+      { unitId: 'DT-102', operatorId: null, operatorName: null, sessionId: null },
+      { unitId: 'DT-101', operatorId: 'OPR-1', operatorName: 'Budi', sessionId: 77 },
+    ])
+  })
+
+  it('sesi sim di unit ini: ditutup replaced, operator_changed unit ini berisi operator baru', async () => {
+    stale.push(session({ id: 9, unitId: 'DT-101', operatorId: 'OPR-9', source: 'sim' }))
+    await login('DT-101', 'OPR-1', '1234')
+    expect(closeSessionWithSummary).toHaveBeenCalledTimes(1)
+    expect(holds()).toEqual([])
+    expect(operatorChanged()).toMatchObject([{ unitId: 'DT-101', operatorId: 'OPR-1', sessionId: 77 }])
+  })
+
+  it('tablet di unit lain: operator_changed null untuk unit yang ditahan', async () => {
+    stale.push(session({ id: 6, unitId: 'DT-102' }))
+    await login('DT-101', 'OPR-1', '1234')
+    expect(operatorChanged()).toMatchObject([
+      { unitId: 'DT-102', operatorId: null },
+      { unitId: 'DT-101', operatorId: 'OPR-1' },
+    ])
   })
 
   it('unit lama sedang breakdown: status tidak diubah, tetap ditahan', async () => {

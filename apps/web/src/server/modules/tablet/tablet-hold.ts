@@ -1,7 +1,7 @@
 import 'server-only'
 import { NO_OPERATOR_REASON } from '@fms/domain'
 import type { UnitStatus } from '@fms/shared'
-import { publishOps, sendSim } from '../../ops'
+import { publishOps, publishUi, sendSim } from '../../ops'
 import { openBreakdownForUnit } from '../breakdowns/breakdowns.repository'
 import { notifyAssignmentChanged } from './tablet-assignment'
 
@@ -56,4 +56,25 @@ export async function holdUnit(p: { unitId: string; actor: string; at: Date }): 
   }
   // sesi ditutup: lencana papan Dispatch dan kartu alat muat (nama operator) ikut berubah
   await notifyAssignmentChanged(p.unitId)
+  await notifyOperatorChanged({ unitId: p.unitId, at: p.at })
+}
+
+/** Control room (Kehadiran, detail unit, kartu Dispatch) diberi tahu operator yang login di unit berubah. */
+export async function notifyOperatorChanged(p: {
+  unitId: string
+  at: Date
+  operatorId?: string | null
+  operatorName?: string | null
+  sessionId?: number | null
+}): Promise<void> {
+  await publishUi({
+    type: 'operator_changed',
+    data: {
+      unitId: p.unitId,
+      operatorId: p.operatorId ?? null,
+      operatorName: p.operatorName ?? null,
+      sessionId: p.sessionId ?? null,
+      at: p.at.toISOString(),
+    },
+  })
 }

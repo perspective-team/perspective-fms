@@ -62,7 +62,7 @@ import {
   unitHasTablet,
 } from './tablet.repository'
 import { notifyAssignmentChanged, recordAssignmentAck } from './tablet-assignment'
-import { holdUnit, publishTabletStatus } from './tablet-hold'
+import { holdUnit, notifyOperatorChanged, publishTabletStatus } from './tablet-hold'
 
 async function live(unitId: string): Promise<UnitLive | null> {
   const raw = await redis().get(KEYS.liveUnit(unitId))
@@ -164,9 +164,25 @@ export async function login(unitId: string, operatorId: string, pin: string) {
     return { sessionId: id, replaced: closed }
   })
   await touchTablet(sessionId)
-  // operator pindah dari unit lain: unit lama ditahan seperti Shift selesai (di unit yang sama, login baru yang memegang)
-  const otherUnits = new Set(replaced.map((r) => r.unitId).filter((id) => id !== unitId))
-  for (const other of otherUnits) await holdUnit({ unitId: other, actor: operatorId, at })
+  // operator pindah dari unit lain: unit lama yang dipegang tablet ditahan seperti Shift selesai (di unit yang
+  // sama, login baru yang memegang). Sesi simulasi di unit lain cuma ditutup: simulator tetap menjalankan unitnya.
+  const others = replaced.filter((r) => r.unitId !== unitId)
+  const heldUnits = new Set(others.filter((r) => r.source === 'tablet').map((r) => r.unitId))
+  const simUnits = new Set(
+    others.filter((r) => r.source === 'sim' && !heldUnits.has(r.unitId)).map((r) => r.unitId),
+  )
+  for (const other of heldUnits) await holdUnit({ unitId: other, actor: operatorId, at })
+  for (const other of simUnits) {
+    await publishOps({
+      type: 'operator_session',
+      ts: at.toISOString(),
+      actor: operatorId,
+      unitId: other,
+      operatorId: null,
+      sessionId: null,
+    })
+    await notifyOperatorChanged({ unitId: other, at })
+  }
   const s = await tabletSession()
   s.unitId = unitId
   s.operatorId = operatorId
@@ -193,6 +209,7 @@ export async function login(unitId: string, operatorId: string, pin: string) {
     })
   }
   await notifyAssignmentChanged(unitId)
+  await notifyOperatorChanged({ unitId, at, operatorId, operatorName: op.name, sessionId })
   return { unitId, operator: { id: op.id, name: op.name }, sessionId }
 }
 
