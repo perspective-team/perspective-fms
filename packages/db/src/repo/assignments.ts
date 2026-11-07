@@ -84,7 +84,7 @@ export async function assignmentFor(sql: Db, unitId: string): Promise<TabletAssi
   const [loaderFleet] =
     unit.role === 'loader'
       ? await sql<{ id: string; isActive: boolean }[]>`
-          SELECT id, is_active FROM fleet WHERE loader_unit_id = ${unitId} ORDER BY is_active DESC, id LIMIT 1`
+          SELECT id, is_active FROM fleet WHERE loader_unit_id = ${unitId} ORDER BY is_active DESC, length(id), id LIMIT 1`
       : []
 
   const kind = assignmentKind({
