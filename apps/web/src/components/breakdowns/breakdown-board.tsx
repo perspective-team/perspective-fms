@@ -6,6 +6,7 @@ import { MapPin, Plus, Truck, Wrench } from 'lucide-react'
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
+import { ReplacementSheet } from '@/components/dispatch/replacement-sheet'
 import { PageBody, PageHeader } from '@/components/shell/page-header'
 import { ErrorState, LoadingRows } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
@@ -20,6 +21,7 @@ import {
 import { ApiError, api } from '@/lib/api'
 import { localized, tr } from '@/lib/i18n'
 import { siteNow, useLive, useUnits, useUnitsField } from '@/lib/live/store'
+import { useFleets } from '@/lib/queries'
 import { cn } from '@/lib/utils'
 import { BreakdownStats } from './breakdown-stats'
 
@@ -43,6 +45,9 @@ type Breakdown = {
   mechanicArrivedAt: string | null
   resolvedAt: string | null
   assignedTo: string | null
+  unitClass: string
+  replacementUnitId: string | null
+  returnFleetId: string | null
 }
 
 type Board = { items: Breakdown[]; categories: { code: string; name: string }[]; now: string }
@@ -87,6 +92,23 @@ export function BreakdownBoard() {
     refetchInterval: 30_000,
   })
   const [reportOpen, setReportOpen] = useState(false)
+  const [replaceFor, setReplaceFor] = useState<string | null>(null)
+  const fleets = useFleets()
+
+  const sendBack = useMutation({
+    mutationFn: (v: { unitId: string; fleetId: string }) =>
+      api('/api/dispatch/orders', {
+        method: 'POST',
+        json: { unitId: v.unitId, kind: 'assign_fleet', fleetId: v.fleetId },
+      }),
+    onSuccess: (_d, v) => {
+      toast.success(tr('Perintah terkirim ke {0}', v.unitId))
+      void qc.invalidateQueries({ queryKey: ['breakdowns'] })
+      void qc.invalidateQueries({ queryKey: ['dispatch'] })
+    },
+    onError: (e) =>
+      toast.error(e instanceof ApiError ? e.message : tr('Perintah belum terkirim. Coba lagi.')),
+  })
 
   useEffect(() => {
     const on = () => void qc.invalidateQueries({ queryKey: ['breakdowns'] })
@@ -161,6 +183,14 @@ export function BreakdownBoard() {
                         now={now}
                         busy={update.isPending}
                         onAction={(body) => update.mutate({ id: b.id, body })}
+                        onReplace={() => setReplaceFor(b.unitId)}
+                        returnFleet={
+                          b.status === 'resolved' && b.returnFleetId
+                            ? (fleets.data?.find((f) => f.id === b.returnFleetId && f.isActive) ?? null)
+                            : null
+                        }
+                        onReturn={(fleetId) => sendBack.mutate({ unitId: b.unitId, fleetId })}
+                        returning={sendBack.isPending}
                       />
                     ))
                   )}
@@ -175,6 +205,7 @@ export function BreakdownBoard() {
         onOpenChange={setReportOpen}
         categories={board.data?.categories ?? []}
       />
+      <ReplacementSheet unitId={replaceFor} onClose={() => setReplaceFor(null)} />
       <BreakdownStats />
     </PageBody>
   )
@@ -185,12 +216,24 @@ function Card({
   now,
   busy,
   onAction,
+  onReplace,
+  returnFleet,
+  onReturn,
+  returning,
 }: {
   b: Breakdown
   now: number
   busy: boolean
   onAction: (body: Record<string, unknown>) => void
+  onReplace: () => void
+  returnFleet: { id: string; name: string } | null
+  onReturn: (fleetId: string) => void
+  returning: boolean
 }) {
+  const canReplace =
+    b.status !== 'resolved' &&
+    !b.replacementUnitId &&
+    (b.unitClass === 'dump_truck' || b.unitClass === 'excavator')
   const end = b.resolvedAt ? new Date(b.resolvedAt).getTime() : now
   const dur = (end - new Date(b.reportedAt).getTime()) / 1000
   const mechanic = useUnits((s) => (b.assignedTo ? s.units[b.assignedTo] : undefined))
@@ -284,7 +327,26 @@ function Card({
             {tr('Selesaikan')}
           </Button>
         ) : null}
+        {canReplace ? (
+          <Button size="sm" variant="outline" onClick={onReplace}>
+            {tr('Cari pengganti')}
+          </Button>
+        ) : null}
+        {returnFleet ? (
+          <Button
+            size="sm"
+            variant="secondary"
+            className="h-auto min-h-8 max-w-full whitespace-normal py-1 text-left"
+            disabled={returning}
+            onClick={() => onReturn(returnFleet.id)}
+          >
+            {tr('Kembalikan {0} ke {1}', b.unitId, returnFleet.name)}
+          </Button>
+        ) : null}
       </div>
+      {b.replacementUnitId ? (
+        <p className="text-label text-ink-2">{tr('Diganti {0}', b.replacementUnitId)}</p>
+      ) : null}
     </article>
   )
 }

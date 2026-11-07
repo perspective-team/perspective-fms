@@ -42,6 +42,7 @@ import { useOperators } from '@/lib/queries'
 import { ACTIVITY_LABEL, STATUS_DOT, STATUS_LABEL } from '@/lib/status'
 import { cn } from '@/lib/utils'
 import { MatchFactorGauge } from './mf-gauge'
+import { ReplacementSheet } from './replacement-sheet'
 import { truckBadges } from './truck-badges'
 
 type Fleet = {
@@ -106,6 +107,7 @@ export function DispatchBoard() {
   const [move, setMove] = useState<{ unitId: string; to: string | null } | null>(null)
   const [activate, setActivate] = useState<Fleet | null>(null)
   const [dragOver, setDragOver] = useState<string | null>(null)
+  const [replaceFor, setReplaceFor] = useState<string | null>(null)
   const focus = params.get('unit')
 
   useEffect(() => {
@@ -336,6 +338,7 @@ export function DispatchBoard() {
                     order={pendingBy.get(t.id)}
                     highlighted={focus === t.id}
                     onCommand={(body) => order.mutate({ unitId: t.id, ...body })}
+                    onReplace={() => setReplaceFor(t.id)}
                   />
                 ))}
                 {f.isActive && trucks.length === 0 ? (
@@ -404,6 +407,7 @@ export function DispatchBoard() {
           activate && fleetAction.mutate({ id: activate.id, action: 'activate', unitIds: ids })
         }
       />
+      <ReplacementSheet unitId={replaceFor} onClose={() => setReplaceFor(null)} />
     </div>
   )
 }
@@ -415,6 +419,7 @@ function TruckCard({
   order,
   highlighted,
   onCommand,
+  onReplace,
 }: {
   t: Truck
   crew: 'A' | 'B'
@@ -422,6 +427,7 @@ function TruckCard({
   order: OrderLite | undefined
   highlighted: boolean
   onCommand: (body: Record<string, unknown>) => void
+  onReplace?: () => void
 }) {
   // field yang ditampilkan saja, supaya kartu tidak render ulang tiap posisi baru
   const st = useUnits((s) => s.units[t.id]?.st) ?? 'offline'
@@ -490,6 +496,15 @@ function TruckCard({
               </span>
             ) : null}
           </span>
+        ) : null}
+        {st === 'breakdown' && t.fleetId && onReplace ? (
+          <button
+            type="button"
+            onClick={onReplace}
+            className="mt-1 self-start rounded-sign border border-line px-1.5 text-label text-ink hover:bg-surface-3"
+          >
+            {tr('Cari pengganti')}
+          </button>
         ) : null}
       </div>
       <DropdownMenu>

@@ -8,6 +8,7 @@ import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
+import { ReplacementSheet } from '@/components/dispatch/replacement-sheet'
 import { PageBody, PageHeader } from '@/components/shell/page-header'
 import { EmptyState, ErrorState, LoadingRows } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
@@ -256,6 +257,7 @@ function AlertDrawer({ id, onClose }: { id: number | null; onClose: () => void }
   const qc = useQueryClient()
   const [note, setNote] = useState('')
   const [assignee, setAssignee] = useState(ASSIGNEES[0] as string)
+  const [replaceFor, setReplaceFor] = useState<string | null>(null)
   const detail = useQuery({
     queryKey: ['alert', id],
     queryFn: () => api<Detail>(`/api/alerts/${id}`),
@@ -373,6 +375,11 @@ function AlertDrawer({ id, onClose }: { id: number | null; onClose: () => void }
                     >
                       {tr('Selesaikan')}
                     </Button>
+                    {d.type === 'breakdown' && d.unitId ? (
+                      <Button size="sm" variant="outline" onClick={() => setReplaceFor(d.unitId)}>
+                        {tr('Cari pengganti')}
+                      </Button>
+                    ) : null}
                   </div>
                   <div className="flex gap-2">
                     <select
@@ -439,6 +446,7 @@ function AlertDrawer({ id, onClose }: { id: number | null; onClose: () => void }
           </>
         )}
       </SheetContent>
+      <ReplacementSheet unitId={replaceFor} onClose={() => setReplaceFor(null)} />
     </Sheet>
   )
 }

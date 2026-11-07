@@ -1589,6 +1589,48 @@ export const EN: Record<string, string> = {
   'Jarak angkut': 'Haul distance',
   'MF rencana': 'Planned MF',
   'Fleet nonaktif': 'Inactive fleet',
+  // Cari pengganti (layar)
+  'Cari pengganti': 'Find replacement',
+  'Perintah belum terkirim. Coba lagi.': 'Order not sent yet. Try again.',
+  'Kembalikan {0} ke {1}': 'Return {0} to {1}',
+  '{0} dikeluarkan dari {1}, perintah terkirim ke {2}': '{0} taken out of {1}, order sent to {2}',
+  'Pengganti belum ditugaskan. Coba lagi.': 'Replacement not assigned yet. Try again.',
+  'Cari pengganti {0}': 'Find a replacement for {0}',
+  '{0}, {1}, alat muat {2}': '{0}, {1}, loader {2}',
+  'Truk pengganti mengambil alih tempat truk yang rusak di fleet.':
+    'The replacement truck takes the place of the broken truck in the fleet.',
+  'Kandidat gagal dimuat': 'Candidates could not be loaded',
+  'Mengganti alat muat berarti mengubah fleet. Aktifkan fleet lain atau pindahkan truk ke fleet aktif.':
+    'Replacing a loader means changing the fleet. Activate another fleet or move the trucks to an active fleet.',
+  'Buka Setting fleet': 'Open Fleet setup',
+  'Buka papan Dispatch': 'Open the Dispatch board',
+  '{0} tidak sedang breakdown.': '{0} is not in breakdown.',
+  '{0} sudah tidak di fleet mana pun, jadi tidak perlu pengganti.':
+    '{0} is no longer in any fleet, so no replacement is needed.',
+  '{0} sudah diganti {1} (Breakdown #{2}). Setelah perbaikan selesai, kembalikan dari papan Breakdown.':
+    '{0} was replaced by {1} (Breakdown #{2}). After the repair, return it from the Breakdown board.',
+  'Tugaskan {0} ke {1}?': 'Assign {0} to {1}?',
+  '{0} dikeluarkan dari {1} (Breakdown #{2}). {3} menerima perintah pindah ke {1} di tablet.':
+    '{0} is taken out of {1} (Breakdown #{2}). {3} gets an order to move to {1} on the tablet.',
+  Menugaskan: 'Assigning',
+  '{0} masih cukup truk tanpa {1}, MF {2}. Pengganti tidak wajib.':
+    '{0} still has enough trucks without {1}, MF {2}. A replacement is optional.',
+  '{0} kekurangan truk tanpa {1}, MF {2}.': '{0} is short of trucks without {1}, MF {2}.',
+  'Tidak ada truk yang cocok untuk {0}': 'No truck fits {0}',
+  'Periksa truk standby di fleet lain, atau buka Setting fleet untuk melihat model yang bisa dimuat.':
+    'Check standby trucks in other fleets, or open Fleet setup to see which models can be loaded.',
+  'Truk standby': 'Standby trucks',
+  'Tidak ada truk standby yang cocok.': 'No standby truck fits.',
+  'Dari fleet lain': 'From other fleets',
+  'Tidak bisa dipakai ({0})': 'Cannot be used ({0})',
+  'Tiba sekitar {0} mnt': 'Arrives in about {0} min',
+  'Tanpa operator': 'No operator',
+  '{0} MF {1} jadi {2}': '{0} MF {1} becomes {2}',
+  '{0} jadi kurang truk': '{0} becomes short of trucks',
+  'MF {0} jadi {1}': 'MF {0} becomes {1}',
+  'Tugaskan {0}': 'Assign {0}',
+  'Model tidak bisa dimuat': 'Model cannot be loaded',
+  'Payload material belum diisi': 'Material payload not set',
   // Cari pengganti (API)
   'Unit {0}': 'Unit {0}',
   '{0} sudah dikeluarkan dari fleet. Muat ulang panel.':
