@@ -1159,6 +1159,8 @@ export const EN: Record<string, string> = {
   'Tablet unit {0}': 'Tablet of unit {0}',
   'PIN salah. Coba lagi, atau hubungi pengawas kalau lupa PIN.':
     'Wrong PIN. Try again, or contact a supervisor if you forgot it.',
+  'PIN salah terlalu sering. Coba lagi dalam {0} menit, atau hubungi pengawas.':
+    'Too many wrong PINs. Try again in {0} minutes, or contact a supervisor.',
   'Alasan tidak dikenal.': 'Unknown reason.',
   'Alasan tidak cocok dengan status yang dipilih.': 'The reason does not match the selected status.',
   'Pilih alasan standby atau delay dulu.': 'Select a standby or delay reason first.',

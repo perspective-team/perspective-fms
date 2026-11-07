@@ -8,10 +8,18 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 vi.mock('server-only', () => ({}))
 
 let simTime: string | null = null
+const counters = new Map<string, number>()
 const redisMock = {
   set: vi.fn(async () => 'OK'),
-  get: vi.fn(async () => null),
+  get: vi.fn(async (key: string) => (counters.has(key) ? String(counters.get(key)) : null)),
   hget: vi.fn(async () => simTime),
+  incr: vi.fn(async (key: string) => {
+    counters.set(key, (counters.get(key) ?? 0) + 1)
+    return counters.get(key)
+  }),
+  expire: vi.fn(async () => 1),
+  ttl: vi.fn(async () => 240),
+  del: vi.fn(async (key: string) => Number(counters.delete(key))),
 }
 vi.mock('@/server/redis', () => ({ redis: () => redisMock }))
 
@@ -41,7 +49,8 @@ const cookie: { unitId?: string; operatorId?: string; sessionId?: number; save: 
 }
 vi.mock('@/server/auth/session', () => ({ tabletSession: async () => cookie }))
 
-vi.mock('bcryptjs', () => ({ default: { compare: async () => true } }))
+let pinOk = true
+vi.mock('bcryptjs', () => ({ default: { compare: async () => pinOk } }))
 
 const openBreakdown = vi.fn<(unitId: string) => Promise<number | null>>(async () => null)
 vi.mock('@/server/modules/breakdowns/breakdowns.repository', async (orig) => ({
@@ -104,6 +113,8 @@ const holds = () => published.filter((e) => e.type === 'operator_session' && e.h
 
 beforeEach(() => {
   simTime = NOON
+  pinOk = true
+  counters.clear()
   published.length = 0
   simSent.length = 0
   uiEvents.length = 0
@@ -239,6 +250,41 @@ describe('login: sesi lama', () => {
     await login('DT-101', 'OPR-1', '1234')
     expect(statusSets()).toMatchObject([{ unitId: 'DT-101', reasonCode: 'S04' }])
     expect(holds().map((e) => e.unitId)).toEqual(['DT-102'])
+  })
+})
+
+describe('login: batas PIN salah', () => {
+  const tryLogin = (unitId: string, operatorId: string) =>
+    login(unitId, operatorId, '0000').then(
+      () => 'ok',
+      (e: { code: string; status: number }) => `${e.status} ${e.code}`,
+    )
+
+  it('5 PIN salah untuk operator di unit ini: percobaan berikutnya 429 PIN_LOCKED, PIN benar pun ditolak', async () => {
+    pinOk = false
+    for (let i = 0; i < 5; i++) expect(await tryLogin('DT-101', 'OPR-1')).toBe('401 INVALID_PIN')
+    pinOk = true
+    expect(await tryLogin('DT-101', 'OPR-1')).toBe('429 PIN_LOCKED')
+    expect(openSession).not.toHaveBeenCalled()
+    // operator lain di unit yang sama dan operator yang sama di unit lain tidak ikut terkunci
+    expect(await tryLogin('DT-101', 'OPR-2')).toBe('ok')
+    expect(await tryLogin('DT-102', 'OPR-1')).toBe('ok')
+  })
+
+  it('PIN benar mengosongkan counter operator', async () => {
+    pinOk = false
+    for (let i = 0; i < 4; i++) await tryLogin('DT-101', 'OPR-1')
+    pinOk = true
+    expect(await tryLogin('DT-101', 'OPR-1')).toBe('ok')
+    pinOk = false
+    for (let i = 0; i < 4; i++) expect(await tryLogin('DT-101', 'OPR-1')).toBe('401 INVALID_PIN')
+  })
+
+  it('20 PIN salah di satu unit (ganti-ganti operator): unit terkunci', async () => {
+    pinOk = false
+    for (let i = 0; i < 20; i++) expect(await tryLogin('DT-101', `OPR-${i}`)).toBe('401 INVALID_PIN')
+    pinOk = true
+    expect(await tryLogin('DT-101', 'OPR-99')).toBe('429 PIN_LOCKED')
   })
 })
 
