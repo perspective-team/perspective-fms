@@ -23,6 +23,11 @@ export type BreakdownDto = {
   mechanicArrivedAt: string | null
   resolvedAt: string | null
   assignedTo: string | null
+  unitClass: string
+  /** truk pengganti (Cari pengganti) untuk breakdown ini */
+  replacementUnitId: string | null
+  /** fleet truk ini sebelum dikeluarkan karena breakdown (saran Kembalikan) */
+  returnFleetId: string | null
 }
 
 type Row = Omit<
@@ -58,7 +63,16 @@ const SELECT = `
          b.category_code, c.name AS category_name, c.icon AS category_icon,
          lower(c.mttr_min) AS mttr_lo, upper(c.mttr_min) - 1 AS mttr_hi,
          b.description, b.source, b.status, b.location_label, ST_X(b.geom) AS lon, ST_Y(b.geom) AS lat,
-         b.reported_at, b.acknowledged_at, b.mechanic_dispatched_at, b.mechanic_arrived_at, b.resolved_at, b.assigned_to
+         b.reported_at, b.acknowledged_at, b.mechanic_dispatched_at, b.mechanic_arrived_at, b.resolved_at, b.assigned_to,
+         u.class AS unit_class,
+         (SELECT o.unit_id FROM dispatch_order o
+          WHERE o.kind = 'assign_fleet' AND o.status <> 'cancelled' AND (o.target->>'breakdownId')::bigint = b.id
+          ORDER BY o.created_at DESC, o.id DESC LIMIT 1) AS replacement_unit_id,
+         (SELECT prev.fleet_id FROM fleet_assignment fa
+          JOIN LATERAL (SELECT p.fleet_id FROM fleet_assignment p
+                        WHERE p.unit_id = fa.unit_id AND p.id < fa.id ORDER BY p.id DESC LIMIT 1) prev ON true
+          WHERE fa.breakdown_id = b.id AND fa.ended_at IS NULL AND fa.fleet_id IS NULL
+          ORDER BY fa.id DESC LIMIT 1) AS return_fleet_id
   FROM breakdown b
   JOIN unit u ON u.id = b.unit_id
   JOIN breakdown_category c ON c.code = b.category_code

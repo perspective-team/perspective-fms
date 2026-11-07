@@ -1523,6 +1523,20 @@ export const EN: Record<string, string> = {
   'Operator terjadwal': 'Scheduled operators',
   'Operator cadangan crew ini tampil sebagai Pengganti, operator crew lain sebagai Di luar jadwal.':
     'Spare operators of this crew show as Substitute, operators of another crew as Off schedule.',
+  // Cari pengganti (API)
+  'Unit {0}': 'Unit {0}',
+  '{0} sudah dikeluarkan dari fleet. Muat ulang panel.':
+    '{0} was already taken out of the fleet. Reload the panel.',
+  'Cari pengganti cuma untuk dump truck.': 'Find replacement is only for dump trucks.',
+  '{0} tidak sedang breakdown. Muat ulang panel.': '{0} is not in breakdown. Reload the panel.',
+  '{0} tidak bisa dipakai: {1}. Pilih kandidat lain.': '{0} cannot be used: {1}. Pick another candidate.',
+  '{0} bukan kandidat pengganti {1}. Pilih kandidat dari daftar.':
+    '{0} is not a replacement candidate for {1}. Pick a candidate from the list.',
+  'model truk tidak bisa dimuat alat muat fleet ini': 'the loader of this fleet cannot load this truck model',
+  'payload material fleet ini belum diisi': 'no payload set for the material of this fleet',
+  'sedang breakdown': 'in breakdown',
+  'sedang offline': 'offline',
+  'sedang maintenance': 'in maintenance',
   // Setting fleet (API + isu editor)
   'Isi nama fleet minimal 3 huruf.': 'Enter a fleet name of at least 3 characters.',
   'Nama {0} sudah dipakai fleet lain. Pakai nama lain.':
