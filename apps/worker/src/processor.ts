@@ -48,6 +48,7 @@ import {
   reloadMaterials,
   reloadRules,
 } from './context'
+import { resetTargetShift } from './kpi'
 import { applySessionEvent, loggedInOperator, NO_OPERATOR_REASON } from './sessions'
 import { loadScheduleIntoProcess } from './shift-schedule'
 import type { DbWriter } from './writer'
@@ -106,6 +107,16 @@ export type ProcessorState = {
 }
 
 const SEEN_OPS_MAX = 5000
+/** event muat ulang / evaluasi: idempoten, tidak lewat dedupe */
+const RELOAD_OPS = new Set<OpsEvent['type']>([
+  'shift_schedule_changed',
+  'materials_changed',
+  'fleet_changed',
+  'geofence_changed',
+  'rules_changed',
+  'demo_reset',
+  'suggestion_evaluate',
+])
 
 export class Processor {
   readonly units = new Map<string, LiveUnit>()
@@ -584,9 +595,20 @@ export class Processor {
   /** Event ops idempoten: sumber yang mengirim ulang (restart simulator, retry) tidak menggandakan data. */
   private alreadySeen(e: OpsEvent): boolean {
     const unit = 'unitId' in e ? e.unitId : ''
+    // ts dari jam sim (detik bulat, tetap saat dijeda): pembeda isi event wajib masuk key
     const extra =
-      e.type === 'status_set' ? `${e.status}:${e.reasonCode}` : e.type === 'breakdown_updated' ? e.status : ''
-    const key = `${e.type}|${unit}|${e.ts}|${e.type === 'sim_operator_session' ? `${e.action}:${e.operatorId}` : extra}`
+      e.type === 'status_set'
+        ? `${e.status}:${e.reasonCode}`
+        : e.type === 'breakdown_updated'
+          ? e.status
+          : e.type === 'sim_operator_session'
+            ? `${e.action}:${e.operatorId}`
+            : e.type === 'operator_session'
+              ? `${e.operatorId}:${e.hold ?? false}:${e.sessionId}`
+              : e.type === 'order_acked'
+                ? String(e.orderId)
+                : ''
+    const key = `${e.type}|${unit}|${e.ts}|${extra}`
     if (this.seenOps.has(key)) return true
     this.seenOps.add(key)
     if (this.seenOps.size > SEEN_OPS_MAX) {
@@ -597,8 +619,17 @@ export class Processor {
   }
 
   async handleOps(e: OpsEvent) {
-    // muat ulang jadwal shift / material selalu aman diulang; dua perubahan saat jam simulasi dijeda punya ts sama
-    if (e.type !== 'shift_schedule_changed' && e.type !== 'materials_changed' && this.alreadySeen(e)) return
+    try {
+      await this.applyOps(e)
+    } catch (err) {
+      // muat ulang dari DB gagal: catat dan lanjut, sisa batch tetap diproses dan di-ack (tidak hilang)
+      ;(this.opts.log ?? console).error({ err, type: e.type }, 'gagal memproses event ops')
+    }
+  }
+
+  private async applyOps(e: OpsEvent) {
+    // muat ulang selalu aman diulang; dua perubahan saat jam simulasi dijeda punya ts sama
+    if (!RELOAD_OPS.has(e.type) && this.alreadySeen(e)) return
     const ts = Date.parse(e.ts)
     if (ts > this.now) this.now = ts
     switch (e.type) {
@@ -710,9 +741,12 @@ export class Processor {
         return
       case 'rules_changed':
         await reloadRules(this.sql, this.ctx)
+        resetTargetShift()
         return
       case 'materials_changed':
         await reloadMaterials(this.sql, this.ctx)
+        // material baru/aktif tengah shift: target shift berjalan perlu diisi (insert ON CONFLICT DO NOTHING)
+        resetTargetShift()
         return
       case 'shift_schedule_changed':
         // web sudah mengirim `cmd:sim shift_schedule`

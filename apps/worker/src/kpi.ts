@@ -19,6 +19,11 @@ const PRODUCTION_CLASSES = ['dump_truck', 'excavator']
 // seed cuma mengisi target sampai besok; shift baru diisi dari target efektif (site.json + Pengaturan)
 let targetShift = ''
 
+/** material/target berubah: tick berikutnya mengisi ulang target shift berjalan */
+export function resetTargetShift() {
+  targetShift = ''
+}
+
 export async function computeKpi(sql: Db, ctx: Ctx, proc: Processor, now: number): Promise<KpiShift> {
   const shift = shiftAt(new Date(now))
   const nowD = new Date(now)
