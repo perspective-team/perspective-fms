@@ -1,4 +1,10 @@
-import { shiftByDate } from '@fms/domain'
+import {
+  INITIAL_SCHEDULE,
+  planShiftChange,
+  type ShiftSchedule,
+  scheduleToWire,
+  shiftByDate,
+} from '@fms/domain'
 import type { OpsEvent, TelemetryV1, UnitStatus } from '@fms/shared'
 import { describe, expect, it } from 'vitest'
 import { SimEngine } from './engine'
@@ -206,5 +212,53 @@ describe('simulator: unit ditahan (held) setelah shift selesai', () => {
     const { engine, unitId } = holdQueuingTruck()
     engine.reset()
     expect(reachedLoading(engine, unitId)).toBe(true)
+  })
+})
+
+describe('simulator: jadwal shift berversi', () => {
+  const opts = { seed: 11, emitIntervalS: 2, randomEvents: false, randomWeather: false }
+  const sink = { telemetry: () => {}, ops: () => {} }
+  /** Sabtu 7 Nov 2026 10.00 WITA; jadwal baru DS 07:00 / NS 19:00, transisi NS Sab 18.00 sampai Min 07.00 */
+  const NOW_DS = new Date('2026-11-07T02:00:00.000Z')
+  const INPUT_A = { dsStart: '07:00', nsStart: '19:00', dsIshomaStart: '12:30', nsIshomaStart: '00:30' }
+  const plan = planShiftChange(INITIAL_SCHEDULE, NOW_DS, INPUT_A, { ishomaWindowMin: 120 })
+  if (!plan.ok) throw new Error('fixture SA tidak valid')
+  const SA: ShiftSchedule = [...INITIAL_SCHEDULE, plan.version]
+  const at = (iso: string) => new Date(iso).getTime()
+
+  it('pergantian shift ikut jadwal baru setelah shift_schedule diterima', () => {
+    const world = loadWorld()
+    const ops = world.units.find((u) => u.id === 'DT-201')?.operators
+    const a = new SimEngine(world, sink, opts, at('2026-11-07T09:50:00.000Z'))
+    a.setSchedule(SA)
+    a.advance(20 * 60)
+    expect(a.units.get('DT-201')?.operatorId).toBe(ops?.B)
+
+    const b = new SimEngine(world, sink, opts, at('2026-11-07T21:50:00.000Z'), SA)
+    expect(b.units.get('DT-201')?.operatorId).toBe(ops?.B)
+    b.advance(20 * 60) // Min 06.10: jadwal lama sudah ganti ke crew A, shift transisi belum selesai
+    expect(b.units.get('DT-201')?.operatorId).toBe(ops?.B)
+    b.advance(55 * 60) // Min 07.05
+    expect(b.units.get('DT-201')?.operatorId).toBe(ops?.A)
+  })
+
+  it('ISHOMA ikut jam versi yang berlaku', () => {
+    const world = loadWorld()
+    const e = new SimEngine(world, sink, opts, at('2026-11-08T03:20:00.000Z'), SA) // Min 11.20
+    const resting = () =>
+      [...e.units.values()].filter((u) => u.ishomaGroup === 0 && (u.ishomaPending || u.phase === 'ishoma'))
+    e.advance(11 * 60) // 11.31: jam ISHOMA lama
+    expect(resting()).toHaveLength(0)
+    e.advance(60 * 60) // 12.31: jam ISHOMA baru
+    expect(resting().length).toBeGreaterThan(0)
+  })
+
+  it('snapshot membawa jadwal', () => {
+    const world = loadWorld()
+    const a = new SimEngine(world, sink, opts, at('2026-11-07T02:00:00.000Z'), SA)
+    a.advance(60)
+    const b = new SimEngine(world, sink, opts, at('2026-11-07T02:00:00.000Z'))
+    b.restore(a.snapshot())
+    expect(scheduleToWire(b.shiftSchedule)).toEqual(scheduleToWire(SA))
   })
 })

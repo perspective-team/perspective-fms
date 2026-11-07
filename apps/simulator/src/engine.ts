@@ -3,8 +3,21 @@
  * Murni tanpa IO: keluaran lewat `Sink` (telemetri mentah & event yang di dunia nyata diinput manusia).
  * Simulator TIDAK menghitung turunan (ritase, overspeed, status jam kerja). Lihat docs/07-simulator.md.
  */
-import { type EdgeRef, type Path, pointAt, shiftAt, type XY } from '@fms/domain'
+import {
+  type EdgeRef,
+  INITIAL_SCHEDULE,
+  ishomaWindowFor,
+  type Path,
+  pointAt,
+  type ShiftSchedule,
+  scheduleFromWire,
+  scheduleToWire,
+  shiftAtIn,
+  siteMinuteOfDay,
+  type XY,
+} from '@fms/domain'
 import type { OpsEvent, SimCommand, TelemetryV1, UnitStatus, WeatherCondition } from '@fms/shared'
+import { shiftScheduleWireSchema } from '@fms/shared'
 import type { EquipmentModel, FleetMaster, UnitMaster } from '@fms/shared/master'
 import { appendPoint, gradeSpeedKmh, splicePath, step, straightPath } from './movement'
 import { Rng } from './rng'
@@ -117,7 +130,6 @@ type FleetRt = {
 
 type DumpRt = { node: string; capacity: number; occupants: string[]; queue: string[] }
 
-const H = 3_600_000
 const MIN = 60_000
 
 export class SimEngine {
@@ -136,13 +148,19 @@ export class SimEngine {
   private idleEventsShift = new Map<string, number>()
   private currentShiftKey = ''
   private readonly worldRng: Rng
+  /** jadwal shift (salinan dari Redis); engine tidak menyentuh penahan global */
+  private schedule: ShiftSchedule
+  private ishomaCache: { key: string; schedule: ShiftSchedule; w: { start: Date; end: Date } | null } | null =
+    null
 
   constructor(
     readonly world: World,
     readonly sink: Sink,
     readonly opts: EngineOptions,
     startTime: number,
+    schedule: ShiftSchedule = INITIAL_SCHEDULE,
   ) {
+    this.schedule = schedule
     this.simTime = startTime
     this.worldRng = Rng.fromKey(opts.seed, 'world')
     this.setupFleets()
@@ -150,10 +168,20 @@ export class SimEngine {
     this.currentShiftKey = this.shiftKey(startTime)
   }
 
+  get shiftSchedule(): ShiftSchedule {
+    return this.schedule
+  }
+
+  /** Jadwal baru (dari `cmd:sim shift_schedule`); pergantian shift dan ISHOMA berikutnya ikut jadwal ini. */
+  setSchedule(s: ShiftSchedule): void {
+    this.schedule = s
+    this.ishomaCache = null
+  }
+
   // ------------------------------------------------------------------ setup
 
   private shiftKey(t: number) {
-    const s = shiftAt(new Date(t))
+    const s = shiftAtIn(this.schedule, new Date(t))
     return `${s.shiftDate}:${s.code}`
   }
 
@@ -192,7 +220,7 @@ export class SimEngine {
   }
 
   private crew(t: number): 'A' | 'B' {
-    return shiftAt(new Date(t)).code === 'DS' ? 'A' : 'B'
+    return shiftAtIn(this.schedule, new Date(t)).code === 'DS' ? 'A' : 'B'
   }
 
   private setupUnits() {
@@ -451,19 +479,17 @@ export class SimEngine {
         this.interrupt(u, 'shift_start', t + 30 * MIN)
       }
     }
-    // ISHOMA bergilir 2 grup
-    const s = shiftAt(new Date(t))
+    // ISHOMA bergilir per grup, jam mulai dari versi jadwal yang berlaku untuk shift ini
+    const s = shiftAtIn(this.schedule, new Date(t))
     const ish = this.world.cfg.schedule.ishoma.find((x) => x.shift === s.code)
     if (!ish) return
-    const local = new Date(t + 8 * H)
-    const minutes = local.getUTCHours() * 60 + local.getUTCMinutes()
-    const [sh, sm] = ish.window[0].split(':').map(Number)
-    const startMin = (sh ?? 0) * 60 + (sm ?? 0)
-    const rel = (minutes - startMin + 1440) % 1440
+    const w = this.ishomaWindow(s, ish.duration_min * ish.staggered_groups)
+    const rel = w ? Math.floor((t - w.start.getTime()) / MIN) : Number.NEGATIVE_INFINITY
+    const open = w !== null && t < w.end.getTime()
     for (const u of this.units.values()) {
       if (u.held || u.behavior === 'parked' || u.phase === 'breakdown' || u.phase === 'parked') continue
       const groupStart = u.ishomaGroup * ish.duration_min
-      const inWindow = rel >= groupStart && rel < groupStart + ish.duration_min
+      const inWindow = open && rel >= groupStart && rel < groupStart + ish.duration_min
       if (inWindow && u.phase !== 'ishoma' && !u.ishomaPending && rel - groupStart < 2) u.ishomaPending = true
       if (!inWindow) u.ishomaPending = false
       if (!inWindow && u.phase === 'ishoma') {
@@ -474,10 +500,22 @@ export class SimEngine {
     }
   }
 
+  /** Jendela ISHOMA shift `s`, di-cache per shift + jadwal (dihitung tiap tick). */
+  private ishomaWindow(
+    s: ReturnType<typeof shiftAtIn>,
+    windowMin: number,
+  ): { start: Date; end: Date } | null {
+    const key = `${s.shiftDate}:${s.code}:${s.start.getTime()}:${windowMin}`
+    const c = this.ishomaCache
+    if (c && c.key === key && c.schedule === this.schedule) return c.w
+    const w = ishomaWindowFor(this.schedule, s, windowMin)
+    this.ishomaCache = { key, schedule: this.schedule, w }
+    return w
+  }
+
   private maybeWeather(t: number) {
     // hujan sore sekali-sekali (Okt sampai Mar)
-    const local = new Date(t + 8 * H)
-    const hour = local.getUTCHours()
+    const hour = Math.floor(siteMinuteOfDay(new Date(t)) / 60)
     if (this.weather === 'cerah' && hour >= 14 && hour < 17 && this.worldRng.chance(1 / (3 * 3600 * 3))) {
       this.applyWeather('hujan_ringan')
     } else if (this.weather.startsWith('hujan') && this.worldRng.chance(1 / 3600)) {
@@ -1703,6 +1741,7 @@ export class SimEngine {
       slipperyUntil: this.slipperyUntil,
       lastRandomBreakdown: Number.isFinite(this.lastRandomBreakdown) ? this.lastRandomBreakdown : null,
       shiftKey: this.currentShiftKey,
+      schedule: scheduleToWire(this.schedule),
       units,
       fleets,
       dumps,
@@ -1718,6 +1757,9 @@ export class SimEngine {
     this.slipperyUntil = s.slipperyUntil ?? 0
     this.lastRandomBreakdown = s.lastRandomBreakdown ?? Number.NEGATIVE_INFINITY
     this.currentShiftKey = s.shiftKey
+    // snapshot lama tanpa jadwal: jadwal engine tetap
+    const sched = shiftScheduleWireSchema.safeParse(s.schedule)
+    if (sched.success) this.setSchedule(scheduleFromWire(sched.data))
     const fixPath = (p: Path | null) =>
       p ? { ...p, cornerKmh: p.cornerKmh.map((x) => (x === null ? Number.POSITIVE_INFINITY : x)) } : null
     for (const raw of s.units as (SimUnit & { rng: number })[]) {
