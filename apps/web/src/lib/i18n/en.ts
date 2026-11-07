@@ -1602,13 +1602,9 @@ export const EN: Record<string, string> = {
   'Pengganti belum ditugaskan. Coba lagi.': 'Replacement not assigned yet. Try again.',
   'Cari pengganti {0}': 'Find a replacement for {0}',
   '{0}, {1}, alat muat {2}': '{0}, {1}, loader {2}',
-  'Truk pengganti mengambil alih tempat truk yang rusak di fleet.':
-    'The replacement truck takes the place of the broken truck in the fleet.',
+  'Pengganti mengambil alih tempat unit yang rusak di fleet.':
+    'The replacement takes the place of the broken unit in the fleet.',
   'Kandidat gagal dimuat': 'Candidates could not be loaded',
-  'Mengganti alat muat berarti mengubah fleet. Aktifkan fleet lain atau pindahkan truk ke fleet aktif.':
-    'Replacing a loader means changing the fleet. Activate another fleet or move the trucks to an active fleet.',
-  'Buka Setting fleet': 'Open Fleet setup',
-  'Buka papan Dispatch': 'Open the Dispatch board',
   '{0} tidak sedang breakdown.': '{0} is not in breakdown.',
   '{0} sudah tidak di fleet mana pun, jadi tidak perlu pengganti.':
     '{0} is no longer in any fleet, so no replacement is needed.',
@@ -1636,6 +1632,24 @@ export const EN: Record<string, string> = {
   'Tugaskan {0}': 'Assign {0}',
   'Model tidak bisa dimuat': 'Model cannot be loaded',
   'Payload material belum diisi': 'Material payload not set',
+  // Cari pengganti excavator (layar)
+  'Tidak bisa memuat semua model truk fleet ini': 'Cannot load every truck model of this fleet',
+  '{0} sekarang alat muat {1}': '{0} is now the loader of {1}',
+  'Ganti {0} dengan {1}?': 'Replace {0} with {1}?',
+  '{0} memuat {1} mulai sekarang; titik muat, titik buang, dan truk tetap. Setelah {2} selesai diperbaiki, kembalikan dari papan Breakdown.':
+    '{0} loads {1} from now on; the load point, dump point, and trucks stay the same. After {2} is repaired, return it from the Breakdown board.',
+  '{0} dinonaktifkan dan {1} truknya menerima perintah pindah ke tanpa fleet.':
+    '{0} is deactivated and its {1} trucks get an order to leave the fleet.',
+  '{0} berhenti muat selama {1} breakdown, {2} truk menunggu.':
+    '{0} stops loading while {1} is broken down, {2} trucks are waiting.',
+  'Tidak ada excavator yang cocok untuk {0}': 'No excavator fits {0}',
+  'Excavator pengganti harus bisa memuat semua model truk di fleet ini dan tidak sedang rusak.':
+    'A replacement excavator must load every truck model in this fleet and must not be broken.',
+  'Excavator bebas': 'Free excavators',
+  'Tidak ada excavator bebas yang cocok.': 'No free excavator fits.',
+  '{0} berhenti, {1} truk jadi tanpa fleet': '{0} stops, {1} trucks leave the fleet',
+  'Waktu muat {0} mnt (sebelumnya {1}), MF {2} jadi {3}': 'Load time {0} min (was {1}), MF {2} becomes {3}',
+  '{0} kembali jadi alat muat {1}': '{0} is the loader of {1} again',
   // Unit breakdown di MF (papan Dispatch, panel Armada)
   'MF tanpa {0}': 'MF without {0}',
   '{0} breakdown, fleet berhenti muat.': '{0} is broken down, the fleet stopped loading.',
@@ -1644,7 +1658,6 @@ export const EN: Record<string, string> = {
   'Unit {0}': 'Unit {0}',
   '{0} sudah dikeluarkan dari fleet. Muat ulang panel.':
     '{0} was already taken out of the fleet. Reload the panel.',
-  'Cari pengganti cuma untuk dump truck.': 'Find replacement is only for dump trucks.',
   '{0} tidak sedang breakdown. Muat ulang panel.': '{0} is not in breakdown. Reload the panel.',
   '{0} tidak bisa dipakai: {1}. Pilih kandidat lain.': '{0} cannot be used: {1}. Pick another candidate.',
   '{0} bukan kandidat pengganti {1}. Pilih kandidat dari daftar.':

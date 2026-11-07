@@ -96,15 +96,26 @@ export function BreakdownBoard() {
   const fleets = useFleets()
 
   const sendBack = useMutation({
-    mutationFn: (v: { unitId: string; fleetId: string }) =>
-      api('/api/dispatch/orders', {
-        method: 'POST',
-        json: { unitId: v.unitId, kind: 'assign_fleet', fleetId: v.fleetId },
-      }),
+    // truk: perintah pindah fleet biasa; excavator: alat muat fleet dikembalikan langsung
+    mutationFn: (v: { unitId: string; fleetId: string; breakdownId: number; loader: boolean }) =>
+      v.loader
+        ? api('/api/dispatch/replace/return', { method: 'POST', json: { breakdownId: v.breakdownId } })
+        : api('/api/dispatch/orders', {
+            method: 'POST',
+            json: { unitId: v.unitId, kind: 'assign_fleet', fleetId: v.fleetId },
+          }),
     onSuccess: (_d, v) => {
-      toast.success(tr('Perintah terkirim ke {0}', v.unitId))
-      void qc.invalidateQueries({ queryKey: ['breakdowns'] })
-      void qc.invalidateQueries({ queryKey: ['dispatch'] })
+      toast.success(
+        v.loader
+          ? tr(
+              '{0} kembali jadi alat muat {1}',
+              v.unitId,
+              fleets.data?.find((f) => f.id === v.fleetId)?.name ?? v.fleetId,
+            )
+          : tr('Perintah terkirim ke {0}', v.unitId),
+      )
+      for (const k of ['breakdowns', 'dispatch', 'fleets', 'fleet-setting'])
+        void qc.invalidateQueries({ queryKey: [k] })
     },
     onError: (e) =>
       toast.error(e instanceof ApiError ? e.message : tr('Perintah belum terkirim. Coba lagi.')),
@@ -189,7 +200,14 @@ export function BreakdownBoard() {
                             ? (fleets.data?.find((f) => f.id === b.returnFleetId && f.isActive) ?? null)
                             : null
                         }
-                        onReturn={(fleetId) => sendBack.mutate({ unitId: b.unitId, fleetId })}
+                        onReturn={(fleetId) =>
+                          sendBack.mutate({
+                            unitId: b.unitId,
+                            fleetId,
+                            breakdownId: b.id,
+                            loader: b.unitClass === 'excavator',
+                          })
+                        }
                         returning={sendBack.isPending}
                       />
                     ))

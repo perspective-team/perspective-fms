@@ -1,9 +1,8 @@
 'use client'
 
-import { fmtNumber, type ReplacementCandidate } from '@fms/domain'
+import { fmtNumber, type LoaderCandidate, type ReplacementCandidate } from '@fms/domain'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle, Info } from 'lucide-react'
-import Link from 'next/link'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { ErrorState, LoadingRows } from '@/components/states/states'
@@ -31,7 +30,17 @@ const REASON_LABEL: Record<string, string> = localized({
   maintenance: 'Maintenance',
 })
 
-/** Panel Cari pengganti untuk truk breakdown (dibuka dari papan Breakdown, papan Dispatch, detail alert). */
+const LOADER_REASON_LABEL: Record<string, string> = localized({
+  model_incompatible: 'Tidak bisa memuat semua model truk fleet ini',
+  breakdown: 'Breakdown',
+  offline: 'Offline',
+  maintenance: 'Maintenance',
+})
+
+type TruckView = Extract<ReplacementView, { kind: 'truck' }>
+type LoaderView = Extract<ReplacementView, { kind: 'loader' }>
+
+/** Panel Cari pengganti truk/excavator breakdown (dibuka dari papan Breakdown, papan Dispatch, detail alert). */
 export function ReplacementSheet({ unitId, onClose }: { unitId: string | null; onClose: () => void }) {
   const qc = useQueryClient()
   const q = useQuery({
@@ -41,22 +50,20 @@ export function ReplacementSheet({ unitId, onClose }: { unitId: string | null; o
     enabled: !!unitId,
     refetchInterval: 15_000,
   })
-  const [pick, setPick] = useState<ReplacementCandidate | null>(null)
+  const [pick, setPick] = useState<string | null>(null)
   const v = q.data
+  const truckPick = v?.kind === 'truck' ? v.plan.candidates.find((c) => c.unitId === pick) : undefined
+  const loaderPick = v?.kind === 'loader' ? v.plan.candidates.find((c) => c.unitId === pick) : undefined
 
   const assign = useMutation({
-    mutationFn: (c: ReplacementCandidate) =>
-      api('/api/dispatch/replace', {
-        method: 'POST',
-        json: { brokenUnitId: unitId, replacementUnitId: c.unitId },
-      }),
+    mutationFn: (replacementUnitId: string) =>
+      api('/api/dispatch/replace', { method: 'POST', json: { brokenUnitId: unitId, replacementUnitId } }),
     onSuccess: (_d, c) => {
       if (v?.kind === 'truck')
-        toast.success(
-          tr('{0} dikeluarkan dari {1}, perintah terkirim ke {2}', v.unitId, v.fleet.name, c.unitId),
-        )
+        toast.success(tr('{0} dikeluarkan dari {1}, perintah terkirim ke {2}', v.unitId, v.fleet.name, c))
+      if (v?.kind === 'loader') toast.success(tr('{0} sekarang alat muat {1}', c, v.fleet.name))
       setPick(null)
-      for (const k of ['replacements', 'breakdowns', 'dispatch', 'fleet-setting'])
+      for (const k of ['replacements', 'breakdowns', 'dispatch', 'fleet-setting', 'fleets'])
         void qc.invalidateQueries({ queryKey: [k] })
     },
     onError: (e) => {
@@ -72,9 +79,9 @@ export function ReplacementSheet({ unitId, onClose }: { unitId: string | null; o
         <SheetHeader className="border-b border-line-subtle">
           <SheetTitle className="text-section">{tr('Cari pengganti {0}', unitId ?? '')}</SheetTitle>
           <SheetDescription>
-            {v?.kind === 'truck'
+            {v?.kind === 'truck' || v?.kind === 'loader'
               ? tr('{0}, {1}, alat muat {2}', v.fleet.name, v.fleet.materialName, v.fleet.loaderUnitId)
-              : tr('Truk pengganti mengambil alih tempat truk yang rusak di fleet.')}
+              : tr('Pengganti mengambil alih tempat unit yang rusak di fleet.')}
           </SheetDescription>
         </SheetHeader>
         <div className="flex flex-1 flex-col gap-5 overflow-y-auto px-4 py-4">
@@ -86,30 +93,11 @@ export function ReplacementSheet({ unitId, onClose }: { unitId: string | null; o
               onRetry={() => void q.refetch()}
             />
           ) : v.kind === 'loader' ? (
-            <div className="flex flex-col gap-3 text-ui text-ink">
-              <p>
-                {tr(
-                  'Mengganti alat muat berarti mengubah fleet. Aktifkan fleet lain atau pindahkan truk ke fleet aktif.',
-                )}
-              </p>
-              <div className="flex flex-wrap gap-2">
-                <Button asChild variant="outline" size="sm">
-                  <Link href="/dispatch?tab=setting" onClick={onClose}>
-                    {tr('Buka Setting fleet')}
-                  </Link>
-                </Button>
-                <Button asChild variant="ghost" size="sm">
-                  {/* dibuka dari papan Dispatch: link ke halaman yang sama tidak berbuat apa-apa, jadi tutup lembarnya */}
-                  <Link href="/dispatch" onClick={onClose}>
-                    {tr('Buka papan Dispatch')}
-                  </Link>
-                </Button>
-              </div>
-            </div>
+            <LoaderPlan v={v} onPick={setPick} busy={assign.isPending} />
           ) : v.kind === 'not_needed' ? (
             <p className="text-ui text-ink-2">
               {v.reason === 'unsupported'
-                ? tr('Cari pengganti cuma untuk dump truck.')
+                ? tr('Cari pengganti cuma untuk dump truck dan excavator.')
                 : v.reason === 'not_in_breakdown'
                   ? tr('{0} tidak sedang breakdown.', v.unitId)
                   : tr('{0} sudah tidak di fleet mana pun, jadi tidak perlu pengganti.', v.unitId)}
@@ -134,18 +122,40 @@ export function ReplacementSheet({ unitId, onClose }: { unitId: string | null; o
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              {v?.kind === 'truck' && pick ? tr('Tugaskan {0} ke {1}?', pick.unitId, v.fleet.name) : ''}
+              {v?.kind === 'truck' && truckPick
+                ? tr('Tugaskan {0} ke {1}?', truckPick.unitId, v.fleet.name)
+                : v?.kind === 'loader' && loaderPick
+                  ? tr('Ganti {0} dengan {1}?', v.unitId, loaderPick.unitId)
+                  : ''}
             </DialogTitle>
             <DialogDescription>
-              {v?.kind === 'truck' && pick
+              {v?.kind === 'truck' && truckPick
                 ? tr(
                     '{0} dikeluarkan dari {1} (Breakdown #{2}). {3} menerima perintah pindah ke {1} di tablet.',
                     v.unitId,
                     v.fleet.name,
                     v.breakdownId,
-                    pick.unitId,
+                    truckPick.unitId,
                   )
-                : ''}
+                : v?.kind === 'loader' && loaderPick
+                  ? [
+                      tr(
+                        '{0} memuat {1} mulai sekarang; titik muat, titik buang, dan truk tetap. Setelah {2} selesai diperbaiki, kembalikan dari papan Breakdown.',
+                        loaderPick.unitId,
+                        v.fleet.name,
+                        v.unitId,
+                      ),
+                      loaderPick.source
+                        ? tr(
+                            '{0} dinonaktifkan dan {1} truknya menerima perintah pindah ke tanpa fleet.',
+                            loaderPick.source.fleetName,
+                            loaderPick.source.trucks,
+                          )
+                        : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' ')
+                  : ''}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -162,49 +172,67 @@ export function ReplacementSheet({ unitId, onClose }: { unitId: string | null; o
   )
 }
 
-function TruckPlan({
-  v,
-  onPick,
-  busy,
+function ContextBox({ ok, children }: { ok: boolean; children: React.ReactNode }) {
+  return (
+    <div
+      className={cn(
+        'flex items-start gap-2 rounded-control border bg-surface-2 px-3 py-2.5 text-ui text-ink',
+        ok ? 'border-line' : 'border-sev-serious/60',
+      )}
+    >
+      {ok ? (
+        <Info className="mt-0.5 size-4 shrink-0 text-accent-text" aria-hidden />
+      ) : (
+        <AlertTriangle className="mt-0.5 size-4 shrink-0 text-sev-serious" aria-hidden />
+      )}
+      <span className="tabular">{children}</span>
+    </div>
+  )
+}
+
+function Unavailable({
+  list,
+  labels,
 }: {
-  v: Extract<ReplacementView, { kind: 'truck' }>
-  onPick: (c: ReplacementCandidate) => void
-  busy: boolean
+  list: { unitId: string; modelId: string; reason: string }[]
+  labels: Record<string, string>
 }) {
+  if (list.length === 0) return null
+  return (
+    <details className="text-label text-ink-2">
+      <summary className="cursor-pointer">{tr('Tidak bisa dipakai ({0})', list.length)}</summary>
+      <ul className="mt-1 flex flex-col gap-0.5 pl-4">
+        {list.map((u) => (
+          <li key={u.unitId}>
+            <span className="text-ink">{u.unitId}</span> {u.modelId}: {labels[u.reason] ?? u.reason}
+          </li>
+        ))}
+      </ul>
+    </details>
+  )
+}
+
+function TruckPlan({ v, onPick, busy }: { v: TruckView; onPick: (unitId: string) => void; busy: boolean }) {
   const { context, candidates, unavailable } = v.plan
   const standby = candidates.filter((c) => c.group === 'standby')
   const others = candidates.filter((c) => c.group === 'other_fleet')
   return (
     <>
-      <div
-        className={cn(
-          'flex items-start gap-2 rounded-control border px-3 py-2.5 text-ui',
-          context.enough
-            ? 'border-line bg-surface-2 text-ink'
-            : 'border-sev-serious/60 bg-surface-2 text-ink',
-        )}
-      >
-        {context.enough ? (
-          <Info className="mt-0.5 size-4 shrink-0 text-accent-text" aria-hidden />
-        ) : (
-          <AlertTriangle className="mt-0.5 size-4 shrink-0 text-sev-serious" aria-hidden />
-        )}
-        <span className="tabular">
-          {context.enough
-            ? tr(
-                '{0} masih cukup truk tanpa {1}, MF {2}. Pengganti tidak wajib.',
-                v.fleet.name,
-                v.unitId,
-                fmtNumber(context.mfWithout, 2),
-              )
-            : tr(
-                '{0} kekurangan truk tanpa {1}, MF {2}.',
-                v.fleet.name,
-                v.unitId,
-                fmtNumber(context.mfWithout, 2),
-              )}
-        </span>
-      </div>
+      <ContextBox ok={context.enough}>
+        {context.enough
+          ? tr(
+              '{0} masih cukup truk tanpa {1}, MF {2}. Pengganti tidak wajib.',
+              v.fleet.name,
+              v.unitId,
+              fmtNumber(context.mfWithout, 2),
+            )
+          : tr(
+              '{0} kekurangan truk tanpa {1}, MF {2}.',
+              v.fleet.name,
+              v.unitId,
+              fmtNumber(context.mfWithout, 2),
+            )}
+      </ContextBox>
 
       {candidates.length === 0 ? (
         <div className="flex flex-col gap-1 text-ui text-ink-2">
@@ -235,19 +263,58 @@ function TruckPlan({
           ) : null}
         </>
       )}
+      <Unavailable list={unavailable} labels={REASON_LABEL} />
+    </>
+  )
+}
 
-      {unavailable.length > 0 ? (
-        <details className="text-label text-ink-2">
-          <summary className="cursor-pointer">{tr('Tidak bisa dipakai ({0})', unavailable.length)}</summary>
-          <ul className="mt-1 flex flex-col gap-0.5 pl-4">
-            {unavailable.map((u) => (
-              <li key={u.unitId}>
-                <span className="text-ink">{u.unitId}</span> {u.modelId}: {REASON_LABEL[u.reason] ?? u.reason}
+function LoaderPlan({ v, onPick, busy }: { v: LoaderView; onPick: (unitId: string) => void; busy: boolean }) {
+  const { context, candidates, unavailable } = v.plan
+  const idle = candidates.filter((c) => c.group === 'idle')
+  const others = candidates.filter((c) => c.group === 'other_fleet')
+  return (
+    <>
+      <ContextBox ok={false}>
+        {tr(
+          '{0} berhenti muat selama {1} breakdown, {2} truk menunggu.',
+          v.fleet.name,
+          v.unitId,
+          context.trucks,
+        )}
+      </ContextBox>
+
+      {candidates.length === 0 ? (
+        <div className="flex flex-col gap-1 text-ui text-ink-2">
+          <p className="font-semibold text-ink">
+            {tr('Tidak ada excavator yang cocok untuk {0}', v.fleet.name)}
+          </p>
+          <p>
+            {tr(
+              'Excavator pengganti harus bisa memuat semua model truk di fleet ini dan tidak sedang rusak.',
+            )}
+          </p>
+        </div>
+      ) : (
+        <>
+          <Group title={tr('Excavator bebas')}>
+            {idle.length === 0 ? (
+              <li className="px-3 py-2 text-label text-ink-3">
+                {tr('Tidak ada excavator bebas yang cocok.')}
               </li>
-            ))}
-          </ul>
-        </details>
-      ) : null}
+            ) : (
+              idle.map((c) => <LoaderRow key={c.unitId} c={c} v={v} onPick={onPick} busy={busy} />)
+            )}
+          </Group>
+          {others.length > 0 ? (
+            <Group title={tr('Dari fleet lain')}>
+              {others.map((c) => (
+                <LoaderRow key={c.unitId} c={c} v={v} onPick={onPick} busy={busy} />
+              ))}
+            </Group>
+          ) : null}
+        </>
+      )}
+      <Unavailable list={unavailable} labels={LOADER_REASON_LABEL} />
     </>
   )
 }
@@ -263,6 +330,45 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
   )
 }
 
+function UnitHead({
+  unitId,
+  modelId,
+  status,
+}: {
+  unitId: string
+  modelId: string
+  status: LoaderCandidate['status']
+}) {
+  return (
+    <div className="flex flex-wrap items-baseline gap-x-3">
+      <span className="text-ui font-semibold text-ink">{unitId}</span>
+      <span className="text-label text-ink-2">{modelId}</span>
+      {status ? (
+        <span className="inline-flex items-center gap-1 text-label text-ink-2">
+          <span aria-hidden className={cn('size-1.5 rounded-full', STATUS_DOT[status])} />
+          {STATUS_LABEL[status]}
+        </span>
+      ) : null}
+    </div>
+  )
+}
+
+function PickButton({
+  unitId,
+  onPick,
+  busy,
+}: {
+  unitId: string
+  onPick: (id: string) => void
+  busy: boolean
+}) {
+  return (
+    <Button size="sm" onClick={() => onPick(unitId)} disabled={busy} aria-label={tr('Tugaskan {0}', unitId)}>
+      {tr('Tugaskan')}
+    </Button>
+  )
+}
+
 function CandidateRow({
   c,
   v,
@@ -270,23 +376,14 @@ function CandidateRow({
   busy,
 }: {
   c: ReplacementCandidate
-  v: Extract<ReplacementView, { kind: 'truck' }>
-  onPick: (c: ReplacementCandidate) => void
+  v: TruckView
+  onPick: (unitId: string) => void
   busy: boolean
 }) {
   return (
     <li className="flex items-start gap-3 px-3 py-2.5">
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <div className="flex flex-wrap items-baseline gap-x-3">
-          <span className="text-ui font-semibold text-ink">{c.unitId}</span>
-          <span className="text-label text-ink-2">{c.modelId}</span>
-          {c.status ? (
-            <span className="inline-flex items-center gap-1 text-label text-ink-2">
-              <span aria-hidden className={cn('size-1.5 rounded-full', STATUS_DOT[c.status])} />
-              {STATUS_LABEL[c.status]}
-            </span>
-          ) : null}
-        </div>
+        <UnitHead unitId={c.unitId} modelId={c.modelId} status={c.status} />
         <span className="tabular text-label text-ink-2">
           {[
             c.location,
@@ -316,9 +413,44 @@ function CandidateRow({
           {tr('MF {0} jadi {1}', v.fleet.id, fmtNumber(c.targetMfAfter, 2))}
         </span>
       </div>
-      <Button size="sm" onClick={() => onPick(c)} disabled={busy} aria-label={tr('Tugaskan {0}', c.unitId)}>
-        {tr('Tugaskan')}
-      </Button>
+      <PickButton unitId={c.unitId} onPick={onPick} busy={busy} />
+    </li>
+  )
+}
+
+function LoaderRow({
+  c,
+  v,
+  onPick,
+  busy,
+}: {
+  c: LoaderCandidate
+  v: LoaderView
+  onPick: (unitId: string) => void
+  busy: boolean
+}) {
+  return (
+    <li className="flex items-start gap-3 px-3 py-2.5">
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <UnitHead unitId={c.unitId} modelId={c.modelId} status={c.status} />
+        {c.location ? <span className="text-label text-ink-2">{c.location}</span> : null}
+        {c.source ? (
+          <span className="inline-flex items-start gap-1 text-label text-sev-serious">
+            <AlertTriangle className="mt-0.5 size-3 shrink-0" aria-hidden />
+            {tr('{0} berhenti, {1} truk jadi tanpa fleet', c.source.fleetName, c.source.trucks)}
+          </span>
+        ) : null}
+        <span className="tabular text-label text-ink-3">
+          {tr(
+            'Waktu muat {0} mnt (sebelumnya {1}), MF {2} jadi {3}',
+            fmtNumber(c.loadMinAfter, 1),
+            fmtNumber(v.fleet.loadMin, 1),
+            v.fleet.id,
+            fmtNumber(c.targetMfAfter, 2),
+          )}
+        </span>
+      </div>
+      <PickButton unitId={c.unitId} onPick={onPick} busy={busy} />
     </li>
   )
 }
