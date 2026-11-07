@@ -80,7 +80,7 @@ function makeProcessor(sql: Db) {
   const runJobs = async () => {
     for (const j of jobs.splice(0)) await j(sql)
   }
-  return { proc, jobs, published, runJobs }
+  return { proc, jobs, published, runJobs, redis: redis as unknown as { publish: ReturnType<typeof vi.fn> } }
 }
 
 // biome-ignore lint/suspicious/noExplicitAny: akses method private untuk tes
@@ -260,6 +260,41 @@ describe.skipIf(skip)('worker: sesi (DB sungguhan)', () => {
       })
     })
 
+    it('jalur tablet Shift selesai: operator_session hold dulu, baru status_set S07, baris S07 tanpa operator', async () => {
+      await withRollback(async (sql) => {
+        const { proc, runJobs } = makeProcessor(sql)
+        await proc.init(null)
+        const unit = proc.units.get(DT)
+        if (!unit) throw new Error('unit tidak ada')
+        unit.opStatus = 'operating'
+        unit.sessionOperatorId = OPR // operator yang menekan Shift selesai
+        await sql`DELETE FROM unit_state_log WHERE unit_id = ${DT}`
+        unit.hasOpenLog = false
+        const base = { actor: OPR, unitId: DT }
+        await proc.handleOps({
+          ...base,
+          type: 'operator_session',
+          ts: at('10:00').toISOString(),
+          operatorId: null,
+          sessionId: null,
+          hold: true,
+        })
+        await proc.handleOps({
+          ...base,
+          type: 'status_set',
+          ts: at('10:00').toISOString(),
+          status: 'standby',
+          reasonCode: NO_OPERATOR_REASON,
+          source: 'tablet',
+        })
+        await runJobs()
+        const logs = await sql<{ operatorId: string | null }[]>`
+          SELECT operator_id FROM unit_state_log
+          WHERE unit_id = ${DT} AND status = 'standby' AND reason_code = ${NO_OPERATOR_REASON} AND ended_at IS NULL`
+        expect(logs).toEqual([{ operatorId: null }])
+      })
+    })
+
     it('unit sedang breakdown: status tidak diubah, tetap tanpa operator dan ditahan', async () => {
       await withRollback(async (sql) => {
         const { proc, published, runJobs } = makeProcessor(sql)
@@ -276,6 +311,36 @@ describe.skipIf(skip)('worker: sesi (DB sungguhan)', () => {
         expect(u.opStatus).toBe('breakdown')
         expect(u.noOperator).toBe(true)
         expect(published.filter((p) => p.channel === CHANNELS.simCommand)).toHaveLength(1)
+      })
+    })
+
+    it('satu sesi gagal diproses: sesi berikutnya tetap ditahan dan diberi alert', async () => {
+      await withRollback(async (sql) => {
+        const { proc, redis, runJobs } = makeProcessor(sql)
+        await proc.init(null)
+        const unit = proc.units.get(DT)
+        if (!unit) throw new Error('unit tidak ada')
+        unit.opStatus = 'operating'
+        const first = await closedSession(sql)
+        const second = { ...first, id: first.id + 1, unitId: DT }
+        const summary = { workSeconds: 0, statusSeconds: {}, cycles: null, production: null } as never
+        // publikasi cmd:sim pertama gagal (Redis putus sebentar)
+        redis.publish.mockRejectedValueOnce(new Error('redis putus'))
+
+        await proc.onSessionsTimedOut(
+          [
+            { session: first, summary },
+            { session: second, summary },
+          ],
+          at('13:00'),
+        )
+        await runJobs()
+
+        const alerts = await sql<{ refId: number }[]>`
+          SELECT ref_id FROM alert WHERE ref_table = 'operator_session' AND ref_id IN ${sql([first.id, second.id])}`
+        // sesi pertama gagal sebelum alert dibuat, sesi kedua tetap diproses sampai alert
+        expect(alerts.map((a) => Number(a.refId))).toEqual([second.id])
+        expect(redis.publish).toHaveBeenCalledTimes(2)
       })
     })
 

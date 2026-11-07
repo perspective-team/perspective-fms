@@ -88,7 +88,7 @@ async function main() {
 
   await ensureGroups(redis)
   const ctx = await loadContext(sql)
-  const proc = new Processor(ctx, sql, redis, writer, { saveIntervalS: cfg.TELEMETRY_SAVE_INTERVAL_S })
+  const proc = new Processor(ctx, sql, redis, writer, { saveIntervalS: cfg.TELEMETRY_SAVE_INTERVAL_S, log })
   const savedRaw = await redis.get(KEYS.workerState)
   let saved: ProcessorState | null = null
   try {

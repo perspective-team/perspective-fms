@@ -107,7 +107,7 @@ export class Processor {
     private readonly sql: Db,
     private readonly redis: Redis,
     private readonly writer: DbWriter,
-    private readonly opts: { saveIntervalS: number },
+    private readonly opts: { saveIntervalS: number; log?: { error: (obj: object, msg: string) => void } },
   ) {}
 
   // ---------------------------------------------------------------- state
@@ -695,34 +695,44 @@ export class Processor {
     at: Date = new Date(this.now || Date.now()),
   ) {
     for (const { session } of list) {
-      const u = this.units.get(session.unitId)
-      if (u) {
-        // tanda tanpa operator dulu, supaya interval Standby berikut tidak dicatat atas nama operator lama
-        applySessionEvent(u, { operatorId: null, hold: true })
-        this.setOpStatus(
-          { unitId: u.id, status: 'standby', reasonCode: NO_OPERATOR_REASON, source: 'tablet' },
-          at.getTime(),
-        )
-        await this.redis.publish(
-          CHANNELS.simCommand,
-          JSON.stringify({ cmd: 'tablet', unitId: u.id, attached: false, hold: true } satisfies SimCommand),
-        )
+      // satu sesi gagal tidak boleh membuat sesi lain tidak ditahan dan tidak diberi alert
+      try {
+        await this.handleTimedOutSession(session, at)
+      } catch (err) {
+        const log = this.opts.log ?? console
+        log.error({ err, sessionId: session.id, unitId: session.unitId }, 'gagal memproses sesi timeout')
       }
-      const [op] = await this.sql<{ fullName: string }[]>`
-        SELECT full_name FROM operator WHERE id = ${session.operatorId}`
-      const shift = shiftByDate(session.shiftDate, session.shiftCode)
-      this.alert({
-        type: 'hm_missing',
-        severity: 'info',
-        unitId: session.unitId,
-        refTable: 'operator_session',
-        refId: session.id,
-        title: `HM akhir ${session.unitId} belum diisi`,
-        message: `${op?.fullName ?? session.operatorId}, ${shift.name} ${session.shiftDate}`,
-        targetRoles: ['dispatcher'],
-        createdAt: at,
-      })
     }
+  }
+
+  private async handleTimedOutSession(session: OpenSessionRow, at: Date) {
+    const u = this.units.get(session.unitId)
+    if (u) {
+      // tanda tanpa operator dulu, supaya interval Standby berikut tidak dicatat atas nama operator lama
+      applySessionEvent(u, { operatorId: null, hold: true })
+      this.setOpStatus(
+        { unitId: u.id, status: 'standby', reasonCode: NO_OPERATOR_REASON, source: 'tablet' },
+        at.getTime(),
+      )
+      await this.redis.publish(
+        CHANNELS.simCommand,
+        JSON.stringify({ cmd: 'tablet', unitId: u.id, attached: false, hold: true } satisfies SimCommand),
+      )
+    }
+    const [op] = await this.sql<{ fullName: string }[]>`
+      SELECT full_name FROM operator WHERE id = ${session.operatorId}`
+    const shift = shiftByDate(session.shiftDate, session.shiftCode)
+    this.alert({
+      type: 'hm_missing',
+      severity: 'info',
+      unitId: session.unitId,
+      refTable: 'operator_session',
+      refId: session.id,
+      title: `HM akhir ${session.unitId} belum diisi`,
+      message: `${op?.fullName ?? session.operatorId}, ${shift.name} ${session.shiftDate}`,
+      targetRoles: ['dispatcher'],
+      createdAt: at,
+    })
   }
 
   private onBreakdown(e: Extract<OpsEvent, { type: 'breakdown_reported' }>, ts: number) {

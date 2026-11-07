@@ -84,18 +84,9 @@ describe('tablet terakhir aktif', () => {
 })
 
 describe('holdUnit', () => {
-  it('tanpa breakdown: Standby S07, lalu lepas operator dan tahan unit', async () => {
+  it('tanpa breakdown: lepas operator dulu, baru Standby S07 (supaya masa parkir tanpa nama operator)', async () => {
     await holdUnit({ unitId: DT, actor: 'OPR-1001', at: at('10:00') })
     expect(published).toEqual([
-      {
-        type: 'status_set',
-        ts: at('10:00').toISOString(),
-        actor: 'OPR-1001',
-        unitId: DT,
-        status: 'standby',
-        reasonCode: 'S07',
-        source: 'tablet',
-      },
       {
         type: 'operator_session',
         ts: at('10:00').toISOString(),
@@ -105,10 +96,19 @@ describe('holdUnit', () => {
         sessionId: null,
         hold: true,
       },
+      {
+        type: 'status_set',
+        ts: at('10:00').toISOString(),
+        actor: 'OPR-1001',
+        unitId: DT,
+        status: 'standby',
+        reasonCode: 'S07',
+        source: 'tablet',
+      },
     ])
     expect(simSent).toEqual([
-      { cmd: 'set_status', unitId: DT, status: 'standby', reasonCode: 'S07' },
       { cmd: 'tablet', unitId: DT, attached: false, hold: true },
+      { cmd: 'set_status', unitId: DT, status: 'standby', reasonCode: 'S07' },
     ])
   })
 
