@@ -37,13 +37,13 @@ Isi:
 - **Hover unit**: kartu info singkat tanpa klik (kode, fleet, status, aktivitas, speed/batas, payload, lokasi).
 - **Unit bertumpuk**: klik di titik yang berisi beberapa unit membuka daftar "N unit di titik ini" untuk memilih salah satu (Esc atau geser peta menutup).
 - Tombol zoom & kompas ikut pindah ke tepi kanan saat panel kanan disembunyikan.
-- **Strip KPI bawah**: Produksi OB (aktual/target shift + progress), Batubara (aktual/target), Ritase shift, Unit (operasi / delay / standby / breakdown), PA & UA, Fuel ratio, Overspeed hari ini. Angka berubah live tanpa lompatan layout (tabular numbers).
+- **Strip KPI bawah**: satu kotak per material aktif yang punya target atau produksi shift ini ("Produksi {nama} / target", aktual/target + progress warna material, maksimal 3, urut `sort`), Ritase shift, Unit (operasi / delay / standby / breakdown), PA & UA, Fuel ratio material waste utama ("Fuel ratio Overburden", tidak tampil kalau tidak ada waste), Overspeed hari ini. Dengan 3 material label kotak dipendekkan (nama material, "Status unit", "FR {nama}", "Overspeed") supaya muat di 1280 px tanpa terpotong; label lengkap tetap untuk pembaca layar. Angka berubah live tanpa lompatan layout (tabular numbers).
 - Kriteria: 38 unit bergerak halus (interpolasi di klien, render maksimal 20 fps), tidak ada kedipan saat data masuk, klik unit selalu menampilkan data terbaru.
 
 ### A3. Ringkasan (manajemen) [W]
 
-- Kartu besar: produksi OB & batubara (shift ini, hari ini, MTD vs target), SR, fuel ratio, PA/MA/UA/EU.
-- Grafik produksi per jam (batang) + garis target kumulatif.
+- Kartu besar: satu "Produksi {nama}" per material yang punya aktual, target, atau ritase di periode (shift ini, hari ini, 7 hari, MTD vs target dari `shift_target`, progress warna material), SR (waste / product), satu fuel ratio per material (target dari Pengaturan, abu-abu kalau belum ada target), PA/MA/UA/EU.
+- Grafik produksi per jam/hari: satu seri batang per material (warna material), garis target cuma untuk material waste utama (target per jam, atau x24 per hari).
 - Grafik ritase per fleet, cycle time rata-rata per fleet (komponen antri/muat/angkut/buang/kembali sebagai batang bertumpuk).
 - Distribusi waktu unit (operasi, delay, standby, breakdown) per kelas alat.
 - 5 kendala teratas hari ini (contoh: "Antri EX-02 total 3,1 jam", "DT-204 breakdown 1,2 jam").
@@ -138,10 +138,12 @@ Isi:
 
 - Tabel unit (model, HM, perangkat terpasang: GPS, flow meter, dashcam, tablet), operator (crew, SIMPER + tanda kalau mau habis < 30 hari), geofence, jaringan jalan (nama jalan, batas speed), kode delay, kategori breakdown.
 - Edit ringan (nama, batas speed, aktif/nonaktif). `sim_profile` operator tidak boleh tampil.
+- **Tab Material** (setelah Operator, kunci akses `master`): tabel urutan, kode, nama, jenis (Waste/Product), satuan, densitas, warna grafik, status (switch; terkunci dengan gembok + "Dipakai fleet aktif F1" selama dipakai fleet aktif), dipakai di (fleet, geofence, ritase 30 hari). Tombol "Tambah material" membuka dialog: kode (huruf besar otomatis, 2 sampai 10 karakter, tidak bisa diubah setelah disimpan), nama, jenis + satuan (waste wajib BCM, product TON/WMT; terkunci dengan alasan "Sudah ada N ritase" begitu material punya ritase atau target), densitas t/BCM opsional, warna grafik (6 swatch palet token), urutan, payload per model dump truck (koma atau titik desimal; kosong = "Belum diisi"). Hapus cuma kalau belum dipakai sama sekali (dialog konfirmasi); kalau dipakai, tombol hapus diganti "Dipakai di ... Nonaktifkan saja." Setiap simpan: toast "Material disimpan, langsung dipakai", worker dan layar lain memuat ulang daftar.
 
 ### A16. Pengaturan [B]
 
 - Aturan: toleransi overspeed, durasi minimum, ambang idle, ambang deviasi BBM, selisih isi BBM, batas offline, target produksi per shift per material. Perubahan langsung dipakai worker.
+- Baris target = material aktif dari Master Data urut `sort` (material baru default 0). Kode material yang tidak ada ditolak 400 `MATERIAL_UNKNOWN`.
 
 ### A17. Hak akses [S] (khusus developer)
 

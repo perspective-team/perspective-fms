@@ -187,7 +187,9 @@ Master    GET  /api/master/(overview|operators|delay-codes|quick-messages)
 Material  GET /api/materials | POST /api/materials | PATCH/DELETE /api/materials/:code
           (GET login apa pun: `{ materials, truckModels }`, tiap material dengan payload per model + pemakaian;
            tulis akses `master`; 409 `MATERIAL_IN_USE` kalau hapus material yang dipakai, 400 `MATERIAL_UNIT_KIND`
-           kalau jenis dan satuan tidak cocok; tercatat di `audit_log`; publish ops `materials_changed` + UI `site_changed materials`)
+           kalau jenis dan satuan tidak cocok, 409 `MATERIAL_EXISTS` (kode sudah ada), `MATERIAL_LOCKED` (ubah jenis/satuan
+           material yang punya ritase atau target), `MATERIAL_IN_ACTIVE_FLEET` (nonaktifkan material fleet aktif), `PAYLOAD_LAST`
+           (model kehilangan semua payload), 400 `MATERIAL_MODEL_UNKNOWN`; tercatat di `audit_log`; publish ops `materials_changed` + UI `site_changed materials`)
 Settings  GET/PUT /api/settings    (aturan overspeed/idle/BBM/offline + target per shift untuk kode material mana pun yang ada,
            kode target tidak dikenal 400 `MATERIAL_UNKNOWN`; akses `settings`, publish rules_changed)
 Access    GET/PUT /api/access | GET /api/access/history   (akses `access`, khusus developer)

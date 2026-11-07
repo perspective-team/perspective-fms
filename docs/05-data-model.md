@@ -39,6 +39,7 @@ Konvensi:
   - `model_payload (model_id -> equipment_model, material_code -> material, payload numeric(8,2) CHECK > 0, PK keduanya)` = payload nominal truk per material, dalam satuan material. Dulu di `equipment_model.specs->'payload'`; migration menyalin isinya ke tabel ini.
   - Pembaca (worker, dispatch, tablet) memakai `model_payload`; pasangan model + material yang belum diisi memakai payload pertama model itu (`nominalPayload`), jadi tidak pernah 0. Web menolak perubahan yang membuat model kehilangan semua payload (409 `PAYLOAD_LAST`).
   - Stripping ratio dihitung dari `kind`: total waste dibagi total product (`stripRatio`), bukan dari kode OB/COAL.
+  - Seed mengosongkan `model_payload` bersama tabel master lain (`ALL_TABLES` di `packages/db/src/seed/master.ts`) lalu mengisinya ulang dari `equipment-models.json` (3 baris di data demo: HD785-7 OB 40, HD465-7R OB 24, FMX440-8x4 COAL 30).
   - Tambah, ubah, hapus material tercatat di `audit_log` (`material_create`, `material_update`, `material_delete`).
 - `site_setting` (key `rules`, `targets`) menimpa sebagian `site.json` dari halaman Pengaturan. Kosong = default. `make seed` mengosongkannya. Worker mengisi `shift_target` untuk shift baru dari target efektif.
 

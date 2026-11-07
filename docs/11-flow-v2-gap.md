@@ -18,7 +18,7 @@ Belum ada:
 
 Catatan: simulator dan seed tidak membuat `operator_session`, jadi di demo hampir semua unit akan tampil "belum hadir" kalau simulator tidak ikut membuat sesi.
 
-## 2. Database material
+## 2. Database material (selesai 7 Nov 2026, kecuali material di perintah dispatch)
 
 Ada:
 
@@ -27,10 +27,12 @@ Ada:
 - API `/api/materials` (daftar, tambah, ubah, hapus dengan cek pemakaian), worker membaca material dari DB, laporan dan rasio per material, target Pengaturan untuk material mana pun, dispatch dan tablet tanpa OB/COAL mati.
 - Payload truk per material sudah terisi: tabel `model_payload` (migration menyalin `equipment_model.specs->'payload'`, seed juga mengisinya).
 
+- Tab Material di Master Data (tambah, ubah, aktif/nonaktif, hapus kalau belum dipakai, payload per model dump truck, gembok + alasan untuk jenis/satuan yang terkunci).
+- Semua layar membaca daftar material: KPI strip (maksimal 3 kotak material + fuel ratio waste utama), Ringkasan, Produksi, BBM, kartu unit, feed kejadian, target Pengaturan, editor geofence, papan Dispatch. Palet grafik material `chart-1` sampai `chart-6`.
+
 Belum ada:
 
-- Tab Master material.
-- Layar yang masih menulis mati OB/COAL: laporan (`production-view`, `overview-view`, `fuel-view`) dan live (`unit-detail`, `kpi-strip`, feed kejadian di `connector`).
+- Material di perintah dispatch dan penugasan fleet baru (ikut fitur Setting fleet).
 
 Catatan: material baru tidak butuh migration selama satuannya BCM/TON/WMT. Volume ritase material baru baru akurat setelah Setting fleet, karena simulator masih membaca fleet dan payload dari file JSON.
 
@@ -79,7 +81,7 @@ Sisa dari bagian ini: tidak ada. HM sensor sengaja tidak dipakai (hm_login hanya
 
 1. Selesai 7 Nov: Shift selesai + konfirmasi + HM akhir + tutup sesi otomatis (lihat bagian 5).
 2. Selesai 7 Nov: Arahan penugasan di tablet + ready, pakai data yang sudah ada (lihat bagian 4).
-3. Material: sebagian selesai 7 Nov (backend, API, worker, laporan, Pengaturan, dispatch). Sisa: tab Master material + KPI strip dinamis, buang OB/COAL yang masih ditulis mati di layar.
+3. Selesai 7 Nov: Material (tab Master material, payload per model, semua layar dan hitungan dari daftar material, lihat bagian 2). Sisa: material di perintah dispatch, ikut Setting fleet.
 4. Absen: layar hadir / belum hadir di control room + sesi dari simulator.
 5. Setting fleet oleh dispatcher. Paling besar karena simulator harus membaca fleet dari DB.
 

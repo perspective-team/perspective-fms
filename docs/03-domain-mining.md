@@ -18,7 +18,8 @@ Semua rumus yang dipakai lebih dari satu tempat wajib ditulis sekali di `package
 | Antri (queue)            | Truk nunggu giliran dimuat atau buang.                                                                                        |
 | Hang / excavator nunggu  | Excavator nganggur karena truk belum datang.                                                                                  |
 | Match factor (MF)        | Keseimbangan jumlah truk vs kemampuan excavator. 1 = pas.                                                                     |
-| Payload                  | Muatan per rit (BCM untuk OB, ton untuk batubara).                                                                            |
+| Payload                  | Muatan per rit dalam satuan material (BCM untuk OB, ton batubara). Nominal per model per material, lihat bagian 4.            |
+| Jenis material           | `waste` (tanah penutup, wajib BCM) atau `product` (hasil tambang, TON/WMT). Dasar SR dan fuel ratio utama.                    |
 | HM (hour meter)          | Jam jalan mesin.                                                                                                              |
 | P2H                      | Pemeriksaan dan Perawatan Harian sebelum unit jalan.                                                                          |
 | ISHOMA                   | Istirahat, sholat, makan (waktu standby resmi).                                                                               |
@@ -27,7 +28,7 @@ Semua rumus yang dipakai lebih dari satu tempat wajib ditulis sekali di `package
 | Delay                    | Unit siap dan dipakai tapi tertahan (antri, isi BBM, perbaikan jalan).                                                        |
 | PA, MA, UA, EU           | Indikator ketersediaan & pemakaian alat (rumus di bawah).                                                                     |
 | Fuel rate                | Konsumsi BBM per jam (L/jam).                                                                                                 |
-| Fuel ratio (FR)          | BBM per produksi (L/BCM untuk OB, L/ton untuk batubara).                                                                      |
+| Fuel ratio (FR)          | BBM per produksi (L/BCM untuk OB, L/ton untuk batubara). FR utama KPI strip = material waste aktif pertama.                   |
 | Stripping ratio (SR)     | Total material waste (BCM) dibagi total material product (ton), dikelompokkan dari `material.kind`. Demo: OB dibagi batubara. |
 | Geofence                 | Pagar virtual di peta (area muat, buang, zona speed, area terlarang).                                                         |
 | KM                       | Penanda jarak di jalan hauling utama HR-01, KM 0 di ROM. Format UI: "KM 5,2".                                                 |
