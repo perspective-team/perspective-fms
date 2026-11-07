@@ -6,12 +6,17 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import type { Db } from '../client'
 import { dbReady, withRollback } from '../test-db'
 import {
+  closeEndedSimSessions,
   closeSessionRow,
   closeSessionWithSummary,
+  closeSimSession,
   fillMissingHmEnd,
   openSessions,
+  openSimSession,
   sessionSummary,
+  simP2h,
   unitKind,
+  unitKindOf,
   unitMaxHm,
 } from './sessions'
 
@@ -49,12 +54,18 @@ async function insertSession(
     logoutAt?: Date | null
     reason?: string | null
     hmLogout?: number | null
+    hmLogin?: number | null
+    source?: 'tablet' | 'sim'
+    operator?: string
+    shiftCode?: 'DS' | 'NS'
   },
 ): Promise<number> {
+  const hmLogin = o.hmLogin === undefined ? 100.0 : o.hmLogin
   const [row] = await sql<{ id: number }[]>`
-    INSERT INTO operator_session (unit_id, operator_id, shift_date, shift_code, login_at, logout_at, hm_login, hm_logout, end_reason, summary)
-    VALUES (${o.unit}, ${OPR}, ${DAY}, 'DS', ${o.loginAt}, ${o.logoutAt ?? null}, 100.0, ${o.hmLogout ?? null},
-            ${o.reason ?? null}, ${sql.json({ workSeconds: 3600, hmEnd: o.hmLogout ?? null } as never)})
+    INSERT INTO operator_session (unit_id, operator_id, shift_date, shift_code, login_at, logout_at, hm_login, hm_logout, end_reason, summary, source)
+    VALUES (${o.unit}, ${o.operator ?? OPR}, ${DAY}, ${o.shiftCode ?? 'DS'}, ${o.loginAt}, ${o.logoutAt ?? null}, ${hmLogin},
+            ${o.hmLogout ?? null}, ${o.reason ?? null},
+            ${sql.json({ workSeconds: 3600, hmEnd: o.hmLogout ?? null } as never)}, ${o.source ?? 'tablet'})
     RETURNING id`
   if (!row) throw new Error('insert sesi gagal')
   return row.id
@@ -217,6 +228,175 @@ describe.skipIf(skip)('repo sesi (DB sungguhan)', () => {
     })
   })
 
+  describe('unitKindOf dan simP2h', () => {
+    it('aturan sama dengan unitKind SQL', async () => {
+      expect(unitKindOf('loader', 'excavator')).toBe('loader')
+      expect(unitKindOf(null, 'dump_truck')).toBe('hauler')
+      expect(unitKindOf(null, 'dozer')).toBe('support')
+      expect(unitKindOf('support', 'dump_truck')).toBe('support')
+      await withRollback(async (sql) => {
+        const units = await sql<{ id: string; role: string | null; class: string }[]>`
+          SELECT id, role, class FROM unit`
+        for (const u of units) expect(unitKindOf(u.role, u.class)).toBe(await unitKind(sql, u.id))
+      })
+    })
+
+    it('simP2h lolos tanpa poin', () => {
+      const t = new Date('2020-03-02T06:00:00Z')
+      expect(simP2h(t)).toEqual({
+        items: {},
+        reasons: {},
+        hm: null,
+        note: null,
+        at: t.toISOString(),
+        failed: [],
+        source: 'sim',
+      })
+    })
+  })
+
+  describe('sesi per sumber', () => {
+    const OPR2 = 'OPR-1002'
+    const OPR3 = 'OPR-1003'
+    async function clean(sql: Db) {
+      await sql`DELETE FROM operator_session WHERE unit_id IN (${DT}, 'DT-102', 'DT-103')
+                OR operator_id IN (${OPR}, ${OPR2}, ${OPR3})`
+    }
+
+    it('openSessions: filter source di-AND dengan unit/operator', async () => {
+      await withRollback(async (sql) => {
+        await clean(sql)
+        const sim1 = await insertSession(sql, {
+          unit: DT,
+          loginAt: at('05:00'),
+          source: 'sim',
+          operator: OPR2,
+        })
+        const tab1 = await insertSession(sql, { unit: DT, loginAt: at('05:10') })
+        const sim2 = await insertSession(sql, {
+          unit: 'DT-102',
+          loginAt: at('05:00'),
+          source: 'sim',
+          operator: OPR3,
+        })
+        const a = await openSessions(sql, { unitId: DT, source: 'sim' })
+        expect(a.map((r) => r.id)).toEqual([sim1])
+        expect(a[0]?.source).toBe('sim')
+        const t = await openSessions(sql, { source: 'tablet' })
+        expect(t.map((r) => r.id)).toContain(tab1)
+        expect(t.every((r) => r.source === 'tablet')).toBe(true)
+        const all = await openSessions(sql, { unitId: DT, operatorId: OPR3 })
+        expect(all.map((r) => r.id).sort()).toEqual([sim1, tab1, sim2].sort())
+      })
+    })
+
+    it('openSimSession: buat, ulang, tablet menghalangi, ganti sim lain', async () => {
+      await withRollback(async (sql) => {
+        await clean(sql)
+        const p = { unitId: DT, operatorId: OPR, at: at('06:10'), shiftDate: DAY, shiftCode: 'DS' as const }
+        const first = await openSimSession(sql, p)
+        expect(first).toMatchObject({ created: true })
+        expect(first?.operatorName).toBeTruthy()
+        const [row] = await sql<
+          { source: string; hmLogin: number | null; p2h: { failed: string[]; source: string } }[]
+        >`SELECT source, hm_login, p2h FROM operator_session WHERE id = ${first?.id ?? 0}`
+        expect(row).toMatchObject({ source: 'sim', hmLogin: null })
+        expect(row?.p2h.failed).toEqual([])
+        expect(row?.p2h.source).toBe('sim')
+
+        const again = await openSimSession(sql, p)
+        expect(again).toMatchObject({ id: first?.id, created: false })
+        const n = await sql`SELECT 1 FROM operator_session WHERE unit_id = ${DT} AND source = 'sim'`
+        expect(n.length).toBe(1)
+
+        // sim operator lain di unit yang sama: yang lama ditutup replaced di `at`
+        const other = await openSimSession(sql, { ...p, operatorId: OPR2, at: at('07:00') })
+        expect(other).toMatchObject({ created: true })
+        const [old] = await sql<
+          { logoutAt: Date; endReason: string; hmLogout: number | null }[]
+        >`SELECT logout_at, end_reason, hm_logout FROM operator_session WHERE id = ${first?.id ?? 0}`
+        expect(old).toEqual({ logoutAt: at('07:00'), endReason: 'replaced', hmLogout: null })
+
+        // ulang dengan login_at sama setelah sesi ditutup: tidak dibuat lagi
+        const replay = await openSimSession(sql, p)
+        expect(replay).toMatchObject({ id: first?.id, created: false })
+      })
+    })
+
+    it('openSimSession: null kalau unit atau operator dipegang tablet', async () => {
+      await withRollback(async (sql) => {
+        await clean(sql)
+        await insertSession(sql, { unit: DT, loginAt: at('05:00'), operator: OPR3 })
+        const p = { unitId: DT, operatorId: OPR, at: at('06:10'), shiftDate: DAY, shiftCode: 'DS' as const }
+        expect(await openSimSession(sql, p)).toBeNull()
+        await insertSession(sql, { unit: 'DT-103', loginAt: at('05:00'), operator: OPR2 })
+        expect(await openSimSession(sql, { ...p, unitId: 'DT-102', operatorId: OPR2 })).toBeNull()
+        const n =
+          await sql`SELECT 1 FROM operator_session WHERE source = 'sim' AND unit_id IN (${DT}, 'DT-102')`
+        expect(n.length).toBe(0)
+      })
+    })
+
+    it('closeSimSession: shift_end tanpa HM, kedua kali null', async () => {
+      await withRollback(async (sql) => {
+        await clean(sql)
+        const s = await openSimSession(sql, {
+          unitId: DT,
+          operatorId: OPR,
+          at: at('06:00'),
+          shiftDate: DAY,
+          shiftCode: 'DS',
+        })
+        const closed = await closeSimSession(sql, { unitId: DT, operatorId: OPR, at: at('10:00') })
+        expect(closed?.id).toBe(s?.id)
+        expect(closed?.source).toBe('sim')
+        const [r] = await sql<
+          { endReason: string; hmLogout: number | null; summary: SessionSummary }[]
+        >`SELECT end_reason, hm_logout, summary FROM operator_session WHERE id = ${s?.id ?? 0}`
+        expect(r?.endReason).toBe('shift_end')
+        expect(r?.hmLogout).toBeNull()
+        expect(r?.summary.workSeconds).toBe(4 * 3600)
+        expect(await closeSimSession(sql, { unitId: DT, operatorId: OPR, at: at('11:00') })).toBeNull()
+      })
+    })
+
+    it('closeEndedSimSessions: cuma sim yang shift-nya sudah lewat', async () => {
+      await withRollback(async (sql) => {
+        await clean(sql)
+        const ds = await insertSession(sql, {
+          unit: DT,
+          loginAt: new Date('2020-03-01T22:10:00Z'),
+          source: 'sim',
+          hmLogin: null,
+        })
+        const ns = await insertSession(sql, {
+          unit: 'DT-102',
+          loginAt: new Date('2020-03-02T10:10:00Z'),
+          source: 'sim',
+          operator: OPR2,
+          shiftCode: 'NS',
+          hmLogin: null,
+        })
+        const tab = await insertSession(sql, {
+          unit: 'DT-103',
+          loginAt: new Date('2020-03-01T22:10:00Z'),
+          operator: OPR3,
+        })
+        const list = await closeEndedSimSessions(sql, { now: new Date('2020-03-02T12:00:00Z') })
+        expect(list.map((r) => r.id)).toEqual([ds])
+        const rows = await sql<{ id: number; logoutAt: Date | null; endReason: string | null }[]>`
+          SELECT id, logout_at, end_reason FROM operator_session WHERE id IN (${ds}, ${ns}, ${tab}) ORDER BY id`
+        const byId = new Map(rows.map((r) => [r.id, r]))
+        expect(byId.get(ds)).toMatchObject({
+          logoutAt: new Date('2020-03-02T10:00:00Z'),
+          endReason: 'shift_end',
+        })
+        expect(byId.get(ns)?.logoutAt).toBeNull()
+        expect(byId.get(tab)?.logoutAt).toBeNull()
+      })
+    })
+  })
+
   describe('closeSessionRow', () => {
     const summary = (hmEnd: number | null): SessionSummary => ({
       workSeconds: 3600,
@@ -306,6 +486,22 @@ describe.skipIf(skip)('repo sesi (DB sungguhan)', () => {
         await insertSession(sql, { unit: DT, loginAt: at('01:00'), logoutAt: at('02:00') }) // hm_login 100
         const current = await insertSession(sql, { unit: DT, loginAt: at('05:00'), hmLogout: 999 })
         expect(await unitMaxHm(sql, { unitId: DT, excludeSessionId: current })).toBe(100)
+      })
+    })
+
+    it('mengabaikan sesi sim', async () => {
+      await withRollback(async (sql) => {
+        await sql`DELETE FROM operator_session WHERE unit_id = ${DT}`
+        await insertSession(sql, { unit: DT, loginAt: at('01:00'), logoutAt: at('02:00'), hmLogout: 130 })
+        await insertSession(sql, {
+          unit: DT,
+          loginAt: at('02:00'),
+          logoutAt: at('03:00'),
+          hmLogout: 999,
+          source: 'sim',
+        })
+        const current = await insertSession(sql, { unit: DT, loginAt: at('05:00') })
+        expect(await unitMaxHm(sql, { unitId: DT, excludeSessionId: current })).toBe(130)
       })
     })
 
@@ -498,6 +694,32 @@ describe.skipIf(skip)('repo sesi (DB sungguhan)', () => {
         const [r] = await sql<
           { hmLogout: number | null }[]
         >`SELECT hm_logout FROM operator_session WHERE id = ${older}`
+        expect(r?.hmLogout).toBeNull()
+      })
+    })
+
+    it('sesi sim tidak diisi: yang terisi sesi tablet replaced sebelumnya', async () => {
+      await withRollback(async (sql) => {
+        await sql`DELETE FROM operator_session WHERE unit_id = ${DT}`
+        const tablet = await insertSession(sql, {
+          unit: DT,
+          loginAt: at('00:00'),
+          logoutAt: at('01:00'),
+          reason: 'replaced',
+        })
+        const sim = await insertSession(sql, {
+          unit: DT,
+          loginAt: at('01:00'),
+          logoutAt: at('02:00'),
+          reason: 'replaced',
+          source: 'sim',
+          hmLogin: null,
+        })
+        const current = await insertSession(sql, { unit: DT, loginAt: at('03:00') })
+        expect(await fillMissingHmEnd(sql, { unitId: DT, currentSessionId: current, hm: 150 })).toBe(tablet)
+        const [r] = await sql<
+          { hmLogout: number | null }[]
+        >`SELECT hm_logout FROM operator_session WHERE id = ${sim}`
         expect(r?.hmLogout).toBeNull()
       })
     })

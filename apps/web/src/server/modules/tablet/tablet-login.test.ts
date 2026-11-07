@@ -80,6 +80,7 @@ const session = (over: Partial<OpenSessionRow>): OpenSessionRow => ({
   shiftCode: 'DS',
   loginAt: new Date('2026-11-07T00:00:00.000Z'),
   hmLogin: 100,
+  source: 'tablet',
   ...over,
 })
 

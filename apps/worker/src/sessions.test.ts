@@ -203,6 +203,7 @@ describe.skipIf(skip)('worker: sesi (DB sungguhan)', () => {
         shiftCode: 'DS' as const,
         loginAt: at('00:00'),
         hmLogin: 100,
+        source: 'tablet' as const,
       }
       return session
     }

@@ -35,7 +35,7 @@ export async function withRollback<T>(fn: (sql: Db) => Promise<T>): Promise<T> {
 }
 
 /**
- * True kalau DB lokal sudah dimigrasi dan di-seed (kolom `operator_session.end_reason` dan `material.kind` ada,
+ * True kalau DB lokal sudah dimigrasi dan di-seed (kolom `operator_session.source` dan `material.kind` ada,
  * dan ada unit seed).
  * False kalau tidak bisa konek, atau skema/seed belum ada (mis. CI yang cuma pakai postgres polos).
  */
@@ -45,7 +45,7 @@ export async function dbReady(): Promise<boolean> {
     const [row] = await sql<{ ok: boolean }[]>`
       SELECT EXISTS (
         SELECT 1 FROM information_schema.columns
-        WHERE table_name = 'operator_session' AND column_name = 'end_reason'
+        WHERE table_name = 'operator_session' AND column_name = 'source'
       ) AND EXISTS (
         SELECT 1 FROM information_schema.columns
         WHERE table_name = 'material' AND column_name = 'kind'
