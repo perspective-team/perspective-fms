@@ -4,9 +4,12 @@
  */
 import type { Db, OpenSessionRow } from '@fms/db'
 import {
+  closeSimSession,
   insertAlert,
   insertBreakdown,
   latestOpenBreakdownId,
+  openSessions,
+  openSimSession,
   resolveAlertsByRef,
   resolveBreakdown,
   resolveOpenAlerts,
@@ -45,7 +48,7 @@ import {
   reloadMaterials,
   reloadRules,
 } from './context'
-import { applySessionEvent, NO_OPERATOR_REASON } from './sessions'
+import { applySessionEvent, loggedInOperator, NO_OPERATOR_REASON } from './sessions'
 import { loadScheduleIntoProcess } from './shift-schedule'
 import type { DbWriter } from './writer'
 
@@ -91,6 +94,8 @@ export type LiveUnit = {
   sessionOperatorId?: string | null
   /** unit ditahan tanpa operator (sesi ditutup): `operatorFor` null sampai login baru atau demo reset */
   noOperator?: boolean
+  /** operator simulasi yang sedang login (sesi sim terbuka); atribusi tetap roster */
+  simOperatorId?: string | null
 }
 
 export type ProcessorState = {
@@ -180,6 +185,14 @@ export class Processor {
       }
       base.hasOpenLog = !!o
       this.units.set(info.id, base)
+    }
+    // operator sim yang sedang login (snapshot lama tanpa field ini): dari sesi sim terbuka di DB
+    if ([...this.units.values()].some((u) => u.simOperatorId === undefined)) {
+      for (const s of await openSessions(this.sql, { source: 'sim' })) {
+        const u = this.units.get(s.unitId)
+        if (u && u.simOperatorId === undefined) u.simOperatorId = s.operatorId
+      }
+      for (const u of this.units.values()) u.simOperatorId ??= null
     }
     if (saved?.interpreter) this.ctx.interpreter.restore(saved.interpreter)
     this.seenOps = new Set(saved?.seenOps ?? [])
@@ -573,7 +586,7 @@ export class Processor {
     const unit = 'unitId' in e ? e.unitId : ''
     const extra =
       e.type === 'status_set' ? `${e.status}:${e.reasonCode}` : e.type === 'breakdown_updated' ? e.status : ''
-    const key = `${e.type}|${unit}|${e.ts}|${extra}`
+    const key = `${e.type}|${unit}|${e.ts}|${e.type === 'sim_operator_session' ? `${e.action}:${e.operatorId}` : extra}`
     if (this.seenOps.has(key)) return true
     this.seenOps.add(key)
     if (this.seenOps.size > SEEN_OPS_MAX) {
@@ -667,9 +680,15 @@ export class Processor {
         return
       case 'operator_session': {
         const u = this.units.get(e.unitId)
-        if (u) applySessionEvent(u, { operatorId: e.operatorId, hold: e.hold })
+        if (u) {
+          applySessionEvent(u, { operatorId: e.operatorId, hold: e.hold })
+          // login tablet atau unit dilepas/ditahan: sesi sim unit ini sudah ditutup web (replaced)
+          u.simOperatorId = null
+        }
         return
       }
+      case 'sim_operator_session':
+        return this.onSimSession(e, ts)
       case 'session_hm_filled':
         // HM akhir sesi itu sudah terisi: alert "HM akhir belum diisi" selesai
         this.writer.enqueue('hm-filled', async (sql) => {
@@ -721,6 +740,76 @@ export class Processor {
     this.transition(u, ts, eff.status, eff.reason, u.activity, e.source)
   }
 
+  private operatorChanged(
+    unitId: string,
+    at: string,
+    op: { operatorId: string; operatorName: string; sessionId: number } | null = null,
+  ) {
+    this.publish({
+      type: 'operator_changed',
+      data: {
+        unitId,
+        operatorId: op?.operatorId ?? null,
+        operatorName: op?.operatorName ?? null,
+        sessionId: op?.sessionId ?? null,
+        at,
+      },
+    })
+  }
+
+  /**
+   * Operator simulasi login/logout (data mentah dari simulator). Worker yang menulis sesi `source = 'sim'`.
+   * Unit yang dipegang tablet asli diabaikan. Atribusi operator tidak berubah (operator sim = roster).
+   */
+  private onSimSession(e: Extract<OpsEvent, { type: 'sim_operator_session' }>, ts: number) {
+    const u = this.units.get(e.unitId)
+    if (!u) return
+    const at = new Date(ts)
+    if (e.action === 'login') {
+      if (u.sessionOperatorId) return
+      u.simOperatorId = e.operatorId
+      // unit ditahan yang dilepas simulator di awal shift kembali teratribusi ke roster
+      u.noOperator = false
+      this.writer.enqueue('sim-session', async (sql) => {
+        const shift = shiftAt(at)
+        const r = await openSimSession(sql, {
+          unitId: e.unitId,
+          operatorId: e.operatorId,
+          at,
+          shiftDate: shift.shiftDate,
+          shiftCode: shift.code,
+        })
+        if (!r) {
+          if (u.simOperatorId === e.operatorId) u.simOperatorId = null
+          return
+        }
+        if (r.created)
+          this.operatorChanged(e.unitId, e.ts, {
+            operatorId: e.operatorId,
+            operatorName: r.operatorName,
+            sessionId: r.id,
+          })
+      })
+      return
+    }
+    if (u.simOperatorId === e.operatorId) u.simOperatorId = null
+    this.writer.enqueue('sim-session', async (sql) => {
+      const closed = await closeSimSession(sql, { unitId: e.unitId, operatorId: e.operatorId, at })
+      if (closed && !u.sessionOperatorId) this.operatorChanged(e.unitId, e.ts)
+    })
+  }
+
+  /** Sesi sim yang ditutup di jam selesai shift-nya (simulator berhenti): lepas status login dan beri tahu UI. */
+  onSimSessionsClosed(list: OpenSessionRow[]): void {
+    for (const s of list) {
+      const u = this.units.get(s.unitId)
+      if (u && u.simOperatorId === s.operatorId) u.simOperatorId = null
+      if (!u?.sessionOperatorId) {
+        this.operatorChanged(s.unitId, shiftByDate(s.shiftDate, s.shiftCode).end.toISOString())
+      }
+    }
+  }
+
   /**
    * Sesi yang baru ditutup otomatis (timeout): unit ditahan tanpa operator, Standby S07 (kecuali breakdown),
    * simulator diminta menahan unit, dan dispatcher diberi tahu HM akhirnya belum diisi.
@@ -745,6 +834,7 @@ export class Processor {
     if (u) {
       // tanda tanpa operator dulu, supaya interval Standby berikut tidak dicatat atas nama operator lama
       applySessionEvent(u, { operatorId: null, hold: true })
+      this.operatorChanged(u.id, at.toISOString())
       this.setOpStatus(
         { unitId: u.id, status: 'standby', reasonCode: NO_OPERATOR_REASON, source: 'tablet' },
         at.getTime(),
@@ -928,7 +1018,7 @@ export class Processor {
         modelId: info?.modelId ?? '',
         reason: u.reason,
         operatorId: this.operatorFor(u.id, u.lastTs),
-        loggedIn: Boolean(u.sessionOperatorId),
+        loggedIn: loggedInOperator(u) !== null,
         limit: u.limit,
         ovs: u.ovs,
         payload: u.payload,

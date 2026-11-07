@@ -16,6 +16,16 @@ export type SessionAttribution = {
   sessionOperatorId?: string | null
   /** unit ditahan tanpa operator (sesi ditutup): tidak ada atribusi sampai login baru atau demo reset */
   noOperator?: boolean
+  /** operator simulasi yang sedang login (sesi `source = 'sim'`); atribusi tetap roster, cuma untuk `loggedIn` */
+  simOperatorId?: string | null
+}
+
+/** Operator yang sedang login di unit: sesi tablet didahulukan, lalu sesi simulasi. */
+export function loggedInOperator(u: {
+  sessionOperatorId?: string | null
+  simOperatorId?: string | null
+}): string | null {
+  return u.sessionOperatorId || u.simOperatorId || null
 }
 
 /**

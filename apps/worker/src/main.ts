@@ -2,7 +2,7 @@
  * @fms/worker: konsumsi `tlm:raw` + `evt:ops` (consumer group, at-least-once), hitung turunan,
  * tulis DB, simpan status live di Redis, publikasikan event UI. Lihat docs/04-architecture.md.
  */
-import { closeDb, getDb, refreshStateDaily } from '@fms/db'
+import { closeDb, closeEndedSimSessions, getDb, refreshStateDaily } from '@fms/db'
 import { shiftAt } from '@fms/domain'
 import {
   CHANNELS,
@@ -166,6 +166,9 @@ async function main() {
       if (!proc.live) return
       void (async () => {
         const now = new Date(await simNow())
+        // sesi operator simulasi yang tertinggal (simulator berhenti sebelum logout): tutup di jam selesai shift
+        const simClosed = await closeEndedSimSessions(sql, { now })
+        if (simClosed.length > 0) proc.onSimSessionsClosed(simClosed)
         const closed = await closeTimedOutSessions({ sql, redis, simNow: now, wallNowMs: Date.now() })
         if (closed.length === 0) return
         await proc.onSessionsTimedOut(closed, now)
