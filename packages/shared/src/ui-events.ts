@@ -129,7 +129,7 @@ export type UiEvent =
   /** Data site diubah dari editor/pengaturan: klien ambil ulang data terkait. */
   | {
       type: 'site_changed'
-      data: { kind: 'geofence' | 'route' | 'rules' | 'access' | 'shifts'; id?: string }
+      data: { kind: 'geofence' | 'route' | 'rules' | 'access' | 'shifts' | 'materials'; id?: string }
     }
 
 export type UiEventType = UiEvent['type']

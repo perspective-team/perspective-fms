@@ -1337,6 +1337,35 @@ export const EN: Record<string, string> = {
   'Mulai kerja belum terkirim, coba lagi': 'Start work was not sent, try again',
   // lencana kartu truk papan Dispatch
   Siap: 'Ready',
+  // master material (API + validasi)
+  'Kode 2 sampai 10 karakter: huruf besar, angka, atau garis bawah, diawali huruf.':
+    'Code of 2 to 10 characters: capital letters, digits or underscores, starting with a letter.',
+  'Nama 2 sampai 60 karakter.': 'Name of 2 to 60 characters.',
+  'Waste wajib BCM. Product pakai TON atau WMT.': 'Waste must use BCM. Product uses TON or WMT.',
+  'Payload harus lebih dari 0 dan maksimal 500.': 'Payload must be more than 0 and at most 500.',
+  'Densitas harus lebih dari 0 dan maksimal 10 t/BCM.': 'Density must be more than 0 and at most 10 t/BCM.',
+  'Model truk muncul dua kali di tabel payload.': 'A truck model appears twice in the payload table.',
+  'Tidak ada yang diubah.': 'Nothing was changed.',
+  'Material {0}': 'Material {0}',
+  'Kode {0} sudah dipakai material lain. Pakai kode lain.':
+    'Code {0} is already used by another material. Use a different code.',
+  'Model truk {0} tidak dikenal. Muat ulang halaman lalu pilih model dari daftar.':
+    'Truck model {0} is unknown. Reload the page and pick a model from the list.',
+  'Satuan dan jenis {0} tidak bisa diubah karena sudah dipakai ({1}). Buat material baru kalau satuannya beda.':
+    'The unit and type of {0} cannot change because it is already in use ({1}). Create a new material if the unit differs.',
+  '{0} masih dipakai fleet aktif {1}. Ganti material fleet itu atau nonaktifkan fleetnya dulu.':
+    '{0} is still used by active fleet {1}. Change that fleet material or deactivate the fleet first.',
+  'Model {0} harus punya payload minimal untuk satu material. Isi payload material lain dulu sebelum mengosongkan yang ini.':
+    'Model {0} needs a payload for at least one material. Fill in another material payload before clearing this one.',
+  '{0} tidak bisa dihapus. Dipakai di {1}. Nonaktifkan saja.':
+    '{0} cannot be deleted. It is used in {1}. Deactivate it instead.',
+  'data lain': 'other data',
+  '{0} fleet': '{0} fleets',
+  '{0} geofence': '{0} geofences',
+  '{0} ritase': '{0} loads',
+  'target shift': 'shift targets',
+  'Sudah ada {0} ritase': 'Already has {0} loads',
+  'Sudah punya target shift': 'Already has shift targets',
 }
 
 /** Teks yang disimpan sebagai data (master, seed, worker). Dipakai `translateData`, cocok penuh saja. */

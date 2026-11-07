@@ -88,6 +88,8 @@ export const opsEventSchema = z.discriminatedUnion('type', [
   }),
   /** jadwal shift disimpan/dibatalkan, worker memuat ulang dari DB lalu menulis `KEYS.shiftSchedule` */
   z.object({ ...base, type: z.literal('shift_schedule_changed') }),
+  /** material ditambah/diubah/dihapus di Master Data, worker memuat ulang material + payload per model */
+  z.object({ ...base, type: z.literal('materials_changed'), code: z.string() }),
 ])
 
 export type OpsEvent = z.infer<typeof opsEventSchema>

@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { SHIFT_PLAN_MESSAGES, setLocaleResolver } from '@fms/domain'
-import { ACCESS_CATALOG, ROLE_NAMES } from '@fms/shared'
+import { ACCESS_CATALOG, MATERIAL_MSG, ROLE_NAMES } from '@fms/shared'
 import { afterEach, describe, expect, it } from 'vitest'
 import { P2H_SECTIONS } from '../p2h'
 import { EN, EN_DATA } from './en'
@@ -113,6 +113,10 @@ describe('kamus', () => {
 
   it('pesan rencana jam shift ada di kamus', () => {
     expect(Object.values(SHIFT_PLAN_MESSAGES).filter((m) => !(m in EN))).toEqual([])
+  })
+
+  it('pesan validasi material ada di kamus', () => {
+    expect(Object.values(MATERIAL_MSG).filter((m) => !(m in EN))).toEqual([])
   })
 
   it('semua kunci kamus tanpa dash terlarang dan placeholder cocok', () => {
