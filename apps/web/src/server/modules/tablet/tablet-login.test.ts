@@ -13,10 +13,25 @@ const redisMock = {
   set: vi.fn(async () => 'OK'),
   get: vi.fn(async (key: string) => (counters.has(key) ? String(counters.get(key)) : null)),
   hget: vi.fn(async () => simTime),
-  incr: vi.fn(async (key: string) => {
-    counters.set(key, (counters.get(key) ?? 0) + 1)
-    return counters.get(key)
-  }),
+  // MULTI INCR + EXPIRE NX (pin-lock.ts)
+  multi: () => {
+    let key = ''
+    const chain = {
+      incr: (k: string) => {
+        key = k
+        return chain
+      },
+      expire: () => chain,
+      exec: async () => {
+        counters.set(key, (counters.get(key) ?? 0) + 1)
+        return [
+          [null, counters.get(key)],
+          [null, 1],
+        ]
+      },
+    }
+    return chain
+  },
   expire: vi.fn(async () => 1),
   ttl: vi.fn(async () => 240),
   del: vi.fn(async (key: string) => Number(counters.delete(key))),

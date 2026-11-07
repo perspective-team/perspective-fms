@@ -64,6 +64,7 @@ import {
   unitHasTablet,
 } from './tablet.repository'
 import { notifyAssignmentChanged, recordAssignmentAck } from './tablet-assignment'
+import { recordPinFail } from './pin-lock'
 import { holdUnit, notifyOperatorChanged, publishTabletStatus } from './tablet-hold'
 
 async function live(unitId: string): Promise<UnitLive | null> {
@@ -142,7 +143,6 @@ export async function rosterFor(unitId: string) {
   return { shiftName: shift.name, crew, operators, others }
 }
 
-const PIN_WINDOW_S = 300
 const PIN_MAX_OPERATOR = 5
 const PIN_MAX_UNIT = 20
 
@@ -159,12 +159,6 @@ async function assertPinNotLocked(opKey: string, unitKey: string): Promise<void>
   )
 }
 
-/** Catat PIN salah; begitu mencapai batas, kunci diperpanjang 5 menit dari sekarang. */
-async function recordPinFail(key: string, max: number): Promise<void> {
-  const n = await redis().incr(key)
-  if (n === 1 || n >= max) await redis().expire(key, PIN_WINDOW_S)
-}
-
 export async function login(unitId: string, operatorId: string, pin: string) {
   if (!(await unitHasTablet(unitId))) throw Errors.notFound(tr('Tablet unit {0}', unitId))
   const opKey = KEYS.pinFail(unitId, operatorId)
@@ -173,8 +167,8 @@ export async function login(unitId: string, operatorId: string, pin: string) {
   const op = await operatorForLogin(operatorId)
   const valid = op?.pinHash ? await bcrypt.compare(pin, op.pinHash) : false
   if (!op?.isActive || !valid) {
-    await recordPinFail(opKey, PIN_MAX_OPERATOR)
-    await recordPinFail(unitKey, PIN_MAX_UNIT)
+    await recordPinFail(redis(), opKey, PIN_MAX_OPERATOR)
+    await recordPinFail(redis(), unitKey, PIN_MAX_UNIT)
     throw new AppError(401, 'INVALID_PIN', tr('PIN salah. Coba lagi, atau hubungi pengawas kalau lupa PIN.'))
   }
   await redis().del(opKey)
