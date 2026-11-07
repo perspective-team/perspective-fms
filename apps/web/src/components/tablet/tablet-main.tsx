@@ -35,6 +35,8 @@ import { orderText } from '@/lib/orders'
 import { play } from '@/lib/sound'
 import { ACTIVITY_LABEL, STATUS_DOT, STATUS_LABEL } from '@/lib/status'
 import { cn } from '@/lib/utils'
+import { AssignmentCard, AssignmentPanel } from './assignment-card'
+import { showAssignmentCard } from './assignment-view'
 import { LAYER } from './layers'
 import { ShiftEndButton, type ShiftEndResult, ShiftEndSheet } from './shift-end'
 import { useTablet } from './store'
@@ -138,6 +140,40 @@ function useShiftReminder({ sessionKey, endsAt, now }: { sessionKey: string; end
   }, [due, sessionKey, endsAt])
 }
 
+/** Kartu penugasan tetap kecil sebentar setelah Mulai kerja, sambil menunggu status Operasi datang lewat SSE. */
+const START_GRACE_MS = 15_000
+
+/**
+ * Tombol Mulai kerja: dikunci selama request; sukses = kartu langsung mengecil (`startedLocally`) sampai status
+ * unit bukan Standby lagi atau 15 detik lewat; gagal = toast pesan server.
+ */
+function useStartWork({ st, refresh }: { st: string | undefined; refresh: () => void }) {
+  const [busy, setBusy] = useState(false)
+  const [startedAt, setStartedAt] = useState<number | null>(null)
+  useEffect(() => {
+    if (startedAt !== null && st !== undefined && st !== 'standby') setStartedAt(null)
+  }, [st, startedAt])
+  useEffect(() => {
+    if (startedAt === null) return
+    const t = setTimeout(() => setStartedAt(null), START_GRACE_MS)
+    return () => clearTimeout(t)
+  }, [startedAt])
+  const run = async () => {
+    if (busy) return
+    setBusy(true)
+    try {
+      await api('/api/tablet/start-work', { method: 'POST' })
+      setStartedAt(Date.now())
+      refresh()
+    } catch (e) {
+      toast.error(e instanceof ApiError ? e.message : tr('Mulai kerja belum terkirim, coba lagi'))
+    } finally {
+      setBusy(false)
+    }
+  }
+  return { busy, run: () => void run(), startedLocally: startedAt !== null }
+}
+
 export function TabletMain({
   state,
   meta,
@@ -208,6 +244,26 @@ export function TabletMain({
   const unread = messages.filter((m) => m.senderKind === 'dispatcher' && !m.readAt).length
   const limit = me?.lim ?? null
   const over = me != null && limit != null && me.spd > limit
+  const pendingOrders = useTablet((s) => s.orders.length)
+  const start = useStartWork({ st: me?.st, refresh })
+  const cardShown = showAssignmentCard({
+    st: me?.st,
+    rs: me?.rs,
+    pendingOrders,
+    startedLocally: start.startedLocally,
+  })
+  const reasonName = me?.rs ? state.delayCodes.find((c) => c.code === me.rs)?.name : undefined
+  const statusText = me ? (reasonName ? `${STATUS_LABEL[me.st]}: ${reasonName}` : STATUS_LABEL[me.st]) : '-'
+  const card = (className: string) => (
+    <AssignmentCard
+      assignment={state.assignment}
+      now={now.toISOString()}
+      busy={start.busy}
+      onStart={start.run}
+      onReport={() => setOverlay('status')}
+      className={className}
+    />
+  )
 
   // bip overspeed tiap 600 ms selama speed di atas batas
   const overRef = useRef(over)
@@ -277,12 +333,22 @@ export function TabletMain({
             <Navigation className={cn('size-5', !courseUp && 'text-accent-text')} aria-hidden />
             {courseUp ? tr('Ikut arah') : tr('Utara di atas')}
           </button>
+          {/* kartu perintah dan kartu penugasan tidak pernah tampil bersamaan (perintah harus diakui dulu) */}
+          {cardShown ? card(cn('absolute inset-x-6 bottom-6 max-md:hidden', LAYER.assignmentCard)) : null}
           <OrderCard loaders={state.loaders} onAccepted={refresh} />
         </div>
 
         {/* panel kanan */}
         <aside className="flex min-h-0 flex-col divide-y divide-line border-l border-line bg-surface-1 max-md:grid max-md:grid-cols-2 max-md:divide-y-0 max-md:border-t max-md:border-l-0">
-          <div className="flex items-center gap-5 px-5 py-4 max-md:col-span-2 max-md:gap-4 max-md:border-b max-md:border-line max-md:px-4 max-md:py-2">
+          {/* HP: kartu penugasan lebar penuh di bawah peta */}
+          {cardShown ? card('col-span-2 md:hidden') : null}
+          {/* HP saat kartu tampil: unit diam, jadi speed dan Menuju (sama dengan isi kartu) disembunyikan supaya peta tetap kelihatan */}
+          <div
+            className={cn(
+              'flex items-center gap-5 px-5 py-4 max-md:col-span-2 max-md:gap-4 max-md:border-b max-md:border-line max-md:px-4 max-md:py-2',
+              cardShown && 'max-md:hidden',
+            )}
+          >
             <div
               role="img"
               aria-label={limit != null ? tr('Batas {0} km/jam', limit) : tr('Batas tidak diketahui')}
@@ -308,17 +374,32 @@ export function TabletMain({
               <span className="text-section text-ink-2">{tr('km/jam')}</span>
             </div>
           </div>
-          <div className="flex flex-col gap-1 px-5 py-4 max-md:col-span-2 max-md:gap-0 max-md:border-b max-md:border-line max-md:px-4 max-md:py-2">
-            <span className="text-dense text-ink-2">{destination ? tr('Menuju') : tr('Tugas')}</span>
-            <span className="text-title font-semibold text-ink">
-              {destination ?? tr('Menunggu perintah')}
-            </span>
-            {remainingM != null ? (
-              <span className="tabular text-section text-ink-2">
-                {tr('{0}, {1} mnt', fmtDistance(remainingM), fmtNumber(Math.max(1, Math.round(etaMin ?? 0))))}
-              </span>
-            ) : null}
-          </div>
+          {cardShown ? null : (
+            <AssignmentPanel
+              assignment={state.assignment}
+              className="px-5 py-4 max-md:col-span-2 max-md:border-b max-md:border-line max-md:px-4 max-md:py-2"
+            />
+          )}
+          {destination ? (
+            <div
+              className={cn(
+                'flex flex-col gap-1 px-5 py-4 max-md:col-span-2 max-md:gap-0 max-md:border-b max-md:border-line max-md:px-4 max-md:py-2',
+                cardShown && 'max-md:hidden',
+              )}
+            >
+              <span className="text-dense text-ink-2">{tr('Menuju')}</span>
+              <span className="text-title font-semibold text-ink">{destination}</span>
+              {remainingM != null ? (
+                <span className="tabular text-section text-ink-2">
+                  {tr(
+                    '{0}, {1} mnt',
+                    fmtDistance(remainingM),
+                    fmtNumber(Math.max(1, Math.round(etaMin ?? 0))),
+                  )}
+                </span>
+              ) : null}
+            </div>
+          ) : null}
           <div className="flex items-baseline justify-between px-5 py-4 max-md:flex-col max-md:justify-start max-md:border-r max-md:border-line max-md:px-4 max-md:py-2">
             <span className="text-section text-ink-2">{tr('Ritase')}</span>
             <span className="tabular text-kpi font-semibold text-ink">
@@ -330,9 +411,7 @@ export function TabletMain({
           </div>
           <div className="flex flex-col gap-1 px-5 py-4 max-md:gap-0 max-md:px-4 max-md:py-2">
             <span className="text-dense text-ink-2">Status</span>
-            <span className="text-title font-semibold text-ink max-md:text-section">
-              {me ? STATUS_LABEL[me.st] : '-'}
-            </span>
+            <span className="text-title font-semibold text-ink max-md:text-section">{statusText}</span>
             {me?.act ? <span className="text-section text-ink-2">{ACTIVITY_LABEL[me.act]}</span> : null}
             {me?.loc ? <span className="text-dense text-ink-3">{me.loc}</span> : null}
           </div>

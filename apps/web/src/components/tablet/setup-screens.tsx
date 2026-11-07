@@ -245,7 +245,8 @@ const P2H = localized(P2H_SECTIONS)
 const P2H_TOTAL = P2H_ITEM_KEYS.length
 
 /**
- * Langkah 3: P2H (A di luar kabin, B di dalam kabin) dan HM awal, lalu "Mulai kerja".
+ * Langkah 3: P2H (A di luar kabin, B di dalam kabin) dan HM awal, lalu "Kirim P2H". Lolos = Standby S06
+ * (siap); kerja dimulai dari tombol Mulai kerja di kartu Arahan penugasan.
  * Tiap poin dijawab aman (centang) atau tidak aman (X). Poin X wajib diberi alasan.
  * Ada poin X: tidak bisa mulai kerja, P2H tetap dikirim dan server melaporkan unit breakdown.
  */
@@ -491,7 +492,7 @@ export function P2hScreen({
             disabled={!ready || busy}
             onClick={() => void submit()}
           >
-            {xKeys.length > 0 ? tr('Kirim P2H dan lapor breakdown') : tr('Mulai kerja')}
+            {xKeys.length > 0 ? tr('Kirim P2H dan lapor breakdown') : tr('Kirim P2H')}
           </Button>
         </div>
       </div>

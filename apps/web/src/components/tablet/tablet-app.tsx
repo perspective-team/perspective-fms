@@ -1,7 +1,7 @@
 'use client'
 
 import { fmtTime } from '@fms/domain'
-import type { UiEvent, UnitLive } from '@fms/shared'
+import type { TabletAssignment, UiEvent, UnitLive } from '@fms/shared'
 import { useQuery } from '@tanstack/react-query'
 import type { FeatureCollection } from 'geojson'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -13,6 +13,7 @@ import { useLive, useUnits } from '@/lib/live/store'
 import { ORDER_STATUS_LABEL, type OrderLite, orderText } from '@/lib/orders'
 import { useSiteMeta } from '@/lib/queries'
 import { play } from '@/lib/sound'
+import { assignmentKey, assignmentToast } from './assignment-view'
 import { LoginScreen, P2hScreen, PairScreen } from './setup-screens'
 import { ShiftEndDone, type ShiftEndResult } from './shift-end'
 import { useTablet } from './store'
@@ -103,9 +104,37 @@ export function TabletApp() {
   const stateRef = useRef<TabletState | undefined>(undefined)
   stateRef.current = state.data
 
+  // penugasan terakhir yang dilihat: berubah (pindah fleet, fleet alat muat diaktifkan) = toast Penugasan baru
+  const lastAssignment = useRef<TabletAssignment | undefined>(undefined)
+  useEffect(() => {
+    // sesi baru (login lagi, unit lain): penugasan pertama sesi itu bukan "penugasan baru"
+    if (stage === 'login' || stage === 'pair') lastAssignment.current = undefined
+  }, [stage])
+
   // isi store dari state
   useEffect(() => {
     if (!state.data) return
+    const next = state.data.assignment
+    const title = assignmentToast(lastAssignment.current, next)
+    lastAssignment.current = next
+    if (title) {
+      const loader = next.loader?.unitId ?? null
+      useTabletToasts.getState().push({
+        id: `assignment-${assignmentKey(next)}`,
+        kind: 'assignment',
+        title,
+        at: Date.now(),
+        detail: {
+          ...(next.fleetName ? { fleet: next.fleetName } : {}),
+          ...(next.task ? { task: next.task } : {}),
+          ...(loader ? { loader } : {}),
+          ...(next.load ? { load: next.load.name } : {}),
+          ...(next.dump ? { dump: next.dump.name } : {}),
+          ...(next.material ? { material: `${next.material.name} (${next.material.unit})` } : {}),
+        },
+      })
+      play('message')
+    }
     for (const o of state.data.orders) if (!orderCache.current.has(o.id)) orderCache.current.set(o.id, o)
     useTablet.setState({
       messages: state.data.messages,
@@ -232,10 +261,16 @@ export function TabletApp() {
           return
         }
         case 'order_updated': {
+          const kind = (ev.data as { kind?: string }).kind
+          // penugasan berubah/diterima atau fleet (alat muat) diaktifkan: ambil ulang kartu Arahan penugasan
+          if (kind === 'assignment' || kind === 'fleet') {
+            void refetch()
+            return
+          }
           const o = ev.data as Partial<OrderLite>
           if (o.id && o.status !== 'sent')
             useTablet.setState((s) => ({ orders: s.orders.filter((x) => x.id !== o.id) }))
-          // diterima: ambil ulang rute fleet / rute perintah (follow_route langsung completed saat diterima)
+          // diterima/tiba: ambil ulang rute fleet / rute perintah (follow_route dan go_to selesai saat unit tiba)
           if (o.status === 'acknowledged' || o.status === 'in_progress' || o.status === 'completed')
             void refetch()
           if (o.id && o.status && (o.unitId ?? unitId) === unitId) {
@@ -245,7 +280,7 @@ export function TabletApp() {
             const loaders = stateRef.current?.loaders ?? {}
             const summary = orderText(merged, (f) => loaders[f] ?? f)
             const note: Record<string, string> = merged.note ? { note: merged.note } : {}
-            // standby/lanjut/ikuti rute langsung "completed" saat Terima: tetap kabar "diterima"
+            // standby/lanjut langsung "completed" saat Terima: tetap kabar "diterima"
             const justAcked =
               o.status === 'acknowledged' ||
               (prev?.status === 'sent' && (o.status === 'in_progress' || o.status === 'completed'))

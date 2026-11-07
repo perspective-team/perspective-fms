@@ -4,6 +4,8 @@
  * Isinya nama kelas Tailwind utuh supaya terdeteksi saat build.
  */
 export const LAYER = {
+  /** kartu Arahan penugasan di atas peta: di bawah semua lembar (Lapor kendala menutupnya) */
+  assignmentCard: 'z-30',
   sheet: 'z-40',
   toastModal: 'z-50',
   /** kolom atas: banner broadcast di baris pertama, toast di bawahnya */

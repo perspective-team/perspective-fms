@@ -74,6 +74,13 @@ function metaFor(t: Pick<TabletToast, 'kind' | 'detail'>): Meta {
         stripe: 'bg-sev-serious',
         chip: 'bg-sev-serious text-bg',
       }
+    case 'assignment':
+      return {
+        icon: ClipboardList,
+        label: tr('Penugasan'),
+        stripe: 'bg-accent',
+        chip: 'bg-accent text-accent-ink',
+      }
   }
 }
 
@@ -89,6 +96,12 @@ const DETAIL_LABEL: Record<string, () => string> = {
   zoneType: () => tr('Jenis area'),
   limit: () => tr('Batas speed'),
   endsAt: () => tr('Shift selesai pukul'),
+  fleet: () => 'Fleet',
+  loader: () => tr('Alat muat'),
+  load: () => tr('Titik muat'),
+  dump: () => tr('Titik buang'),
+  material: () => tr('Material'),
+  task: () => tr('Tugas'),
   note: () => tr('Catatan'),
 }
 

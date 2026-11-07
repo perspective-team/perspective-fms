@@ -1308,6 +1308,33 @@ export const EN: Record<string, string> = {
     'The unit is still broken down. Start work after the control room completes the repair.',
   'Unit sudah Operasi.': 'The unit is already operating.',
   'Belum ada penugasan. Tunggu arahan dispatcher.': 'No assignment yet. Wait for dispatcher instructions.',
+  // kartu dan panel Arahan penugasan di tablet
+  'Arahan penugasan': 'Assignment',
+  'Penugasan aktif': 'Current assignment',
+  Penugasan: 'Assignment',
+  'Lapor kendala': 'Report a problem',
+  'Kirim P2H': 'Send P2H',
+  'Menunggu arahan dispatcher': 'Waiting for dispatcher instructions',
+  'Unit ini belum punya penugasan. Dispatcher akan mengirim perintah ke tablet ini.':
+    'This unit has no assignment yet. The dispatcher will send an order to this tablet.',
+  '{0} belum aktif. Tunggu dispatcher mengaktifkan fleet.':
+    '{0} is not active yet. Wait for the dispatcher to activate it.',
+  'Unit tetap diam sampai Mulai kerja ditekan.': 'The unit stays put until you press Start work.',
+  'Alat muat': 'Loader',
+  'Titik muat': 'Loading point',
+  'Titik buang': 'Dumping point',
+  Material: 'Material',
+  Target: 'Target',
+  Truk: 'Trucks',
+  '{0} truk': '{0} trucks',
+  '{0} rit per shift': '{0} loads per shift',
+  '{0} per shift': '{0} per shift',
+  '{0} ke {1}': '{0} to {1}',
+  Dari: 'From',
+  'Penugasan awal shift': 'Start of shift assignment',
+  'Penugasan baru: {0}': 'New assignment: {0}',
+  'Penugasan selesai. Tunggu arahan dispatcher.': 'Assignment ended. Wait for dispatcher instructions.',
+  'Mulai kerja belum terkirim, coba lagi': 'Start work was not sent, try again',
 }
 
 /** Teks yang disimpan sebagai data (master, seed, worker). Dipakai `translateData`, cocok penuh saja. */
