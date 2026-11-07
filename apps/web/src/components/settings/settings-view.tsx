@@ -1,6 +1,6 @@
 'use client'
 
-import { fmtDateTime, fmtNumber } from '@fms/domain'
+import { fmtDateTime, fmtNumber, unitLabel } from '@fms/domain'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { RotateCcw } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { ApiError, api } from '@/lib/api'
 import { localized, tr } from '@/lib/i18n'
+import { useMaterials } from '@/lib/materials'
 import { cn } from '@/lib/utils'
 
 type Rules = {
@@ -122,15 +123,6 @@ const SECTIONS: { title: string; description: string; fields: Field[] }[] = loca
   ),
 )
 
-const TARGET_LABEL: Record<string, { label: string; unit: string }> = localized(
-  localized(
-    localized({
-      OB: { label: 'Overburden', unit: 'BCM' },
-      COAL: { label: 'Batubara', unit: 'ton' },
-    }),
-  ),
-)
-
 type Form = { rules: Record<string, Record<string, string>>; targets: Record<string, string> }
 
 function toForm(s: { rules: Rules; targets: Record<string, number> }): Form {
@@ -148,6 +140,11 @@ function num(v: string | undefined) {
 export function SettingsView() {
   const qc = useQueryClient()
   const q = useQuery({ queryKey: ['settings'], queryFn: () => api<Settings>('/api/settings') })
+  const mq = useMaterials()
+  // baris target = material aktif urut sort; material nonaktif yang punya override tetap ikut terkirim apa adanya
+  const targetRows = (mq.data?.materials ?? [])
+    .filter((m) => m.isActive)
+    .sort((a, b) => a.sort - b.sort || a.code.localeCompare(b.code))
   const [form, setForm] = useState<Form | null>(null)
 
   useEffect(() => {
@@ -224,10 +221,16 @@ export function SettingsView() {
           ) : null
         }
       />
-      {q.isPending ? (
+      {q.isPending || mq.isPending ? (
         <LoadingRows rows={8} />
-      ) : q.isError ? (
-        <ErrorState message={q.error.message} onRetry={() => q.refetch()} />
+      ) : q.isError || mq.isError ? (
+        <ErrorState
+          message={q.error?.message ?? mq.error?.message ?? tr('Pengaturan gagal dimuat')}
+          onRetry={() => {
+            void q.refetch()
+            void mq.refetch()
+          }}
+        />
       ) : form && d ? (
         <div className="flex flex-col gap-4">
           {SECTIONS.map((s) => (
@@ -281,19 +284,20 @@ export function SettingsView() {
               </p>
             </header>
             <div className="divide-y divide-line-subtle">
-              {Object.keys(d.defaults.targets).map((k) => {
-                const meta = TARGET_LABEL[k] ?? { label: k, unit: '' }
+              {targetRows.map((m) => {
+                const k = m.code
+                const unit = unitLabel(m.unit)
                 const def = d.defaults.targets[k] ?? 0
-                const val = form.targets[k] ?? ''
+                const val = form.targets[k] ?? '0'
                 return (
                   <NumberRow
                     key={k}
                     id={`targets.${k}`}
-                    label={meta.label}
-                    help={tr('Target per shift dalam {0}.', meta.unit)}
-                    unit={meta.unit}
+                    label={m.name}
+                    help={tr('Target per shift dalam {0}.', unit)}
+                    unit={unit}
                     value={val}
-                    defaultText={`Default ${fmtNumber(def)} ${meta.unit}`}
+                    defaultText={`Default ${fmtNumber(def)} ${unit}`}
                     changed={num(val) !== def}
                     error={errors[`targets.${k}`]}
                     wide
@@ -302,6 +306,13 @@ export function SettingsView() {
                 )
               })}
             </div>
+            {targetRows.length === 0 ? (
+              <p className="px-5 py-4 text-dense text-ink-2">
+                {tr(
+                  'Belum ada material aktif. Tambahkan atau aktifkan material di Master Data, tab Material.',
+                )}
+              </p>
+            ) : null}
           </section>
           {d.updatedAt ? (
             <p className="text-label text-ink-3">

@@ -1,6 +1,14 @@
 'use client'
 
-import { classifyMatchFactor, fleetFigures, fmtDuration, fmtNumber, fmtTime, shiftAt } from '@fms/domain'
+import {
+  classifyMatchFactor,
+  fleetFigures,
+  fmtDuration,
+  fmtNumber,
+  fmtTime,
+  nominalPayload,
+  shiftAt,
+} from '@fms/domain'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowRight, CircleCheck, Clock, Lightbulb, MoreVertical, Power } from 'lucide-react'
 import { useSearchParams } from 'next/navigation'
@@ -28,6 +36,7 @@ import {
 import { ApiError, api } from '@/lib/api'
 import { tr } from '@/lib/i18n'
 import { siteNow, useLive, useUnits, useUnitsField } from '@/lib/live/store'
+import { payloadRowsFrom, useMaterials } from '@/lib/materials'
 import { ORDER_STATUS_LABEL, type OrderLite, orderText } from '@/lib/orders'
 import { ACTIVITY_LABEL, STATUS_DOT, STATUS_LABEL } from '@/lib/status'
 import { cn } from '@/lib/utils'
@@ -78,8 +87,6 @@ type Preview = {
 }
 type Fig = { mf: number; prodPerHour: number; queueMin: number; hangMin: number }
 
-const PAYLOAD: Record<string, number> = { 'HD785-7': 40, 'HD465-7R': 24, 'FMX440-8x4': 30 }
-
 export function DispatchBoard() {
   const qc = useQueryClient()
   const params = useSearchParams()
@@ -88,6 +95,7 @@ export function DispatchBoard() {
     queryFn: () => api<Board>('/api/dispatch/board'),
     refetchInterval: 20_000,
   })
+  const materials = useMaterials()
   // cuma status: posisi/speed baru tiap detik tidak membuat papan render ulang
   const stOf = useUnitsField('st')
   const kpiFleets = useLive((s) => s.kpi?.fleets)
@@ -153,21 +161,25 @@ export function DispatchBoard() {
     return m
   }, [data?.orders])
 
-  if (board.isPending)
+  if (board.isPending || materials.isPending)
     return (
       <PageBody>
         <LoadingRows rows={8} />
       </PageBody>
     )
-  if (board.isError || !data)
+  if (board.isError || materials.isError || !data)
     return (
       <PageBody>
         <ErrorState
-          message={board.error?.message ?? tr('Papan dispatch gagal dimuat')}
-          onRetry={() => void board.refetch()}
+          message={board.error?.message ?? materials.error?.message ?? tr('Papan dispatch gagal dimuat')}
+          onRetry={() => {
+            void board.refetch()
+            void materials.refetch()
+          }}
         />
       </PageBody>
     )
+  const payloadRows = payloadRowsFrom(materials.data.materials)
 
   const loaderOf = (id: string) => data.fleets.find((f) => f.id === id)?.loaderUnitId ?? id
   const trucksIn = (fleetId: string | null) => data.trucks.filter((t) => t.fleetId === fleetId)
@@ -176,7 +188,7 @@ export function DispatchBoard() {
       trucks: n,
       loadMin: f.calibration.load_min,
       cycleMinNoQueue: f.calibration.cycle_time_min_no_queue,
-      payload: PAYLOAD[f.calibration.truck_model] ?? 24,
+      payload: nominalPayload(payloadRows, f.calibration.truck_model, f.materialCode).payload,
     })
 
   const drop = (to: string | null) => (e: React.DragEvent) => {

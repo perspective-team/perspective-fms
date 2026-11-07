@@ -623,7 +623,6 @@ export const EN: Record<string, string> = {
     'Data from flow meters on the engine supply and return lines, with no tank drilling. Fuel burned = supply flow minus return flow.',
   'Data BBM gagal dimuat': 'Fuel data failed to load',
   '{0}, target {1}': '{0}, target {1}',
-  '{0} L untuk {1}': '{0} L for {1}',
   'Fuel rate per jam {0}': 'Hourly fuel rate {0}',
   Jam: 'Hour',
   'Terbakar (L)': 'Burned (L)',
@@ -641,10 +640,7 @@ export const EN: Record<string, string> = {
   'Jam mesin': 'Engine hours',
 
   // laporan: ringkasan & produksi
-  'Produksi OB': 'OB production',
-  Batubara: 'Coal',
   '{0} dari target {1} {2}': '{0} of target {1} {2}',
-  'Batubara (ton)': 'Coal (ton)',
   '{0} mnt': '{0} min',
   'Antri muat': 'Queue to load',
   Muat: 'Loading',
@@ -656,16 +652,11 @@ export const EN: Record<string, string> = {
   'Produksi, ketersediaan alat, dan BBM dibanding target.':
     'Production, equipment availability, and fuel against target.',
   'Ringkasan gagal dimuat': 'Overview failed to load',
-  'Rencana {0} BCM/ton': 'Plan {0} BCM/ton',
-  'L/BCM, target {0}': 'L/BCM, target {0}',
-  'Fuel ratio batubara': 'Coal fuel ratio',
-  'L/ton, target {0}': 'L/ton, target {0}',
   'Produksi per hari': 'Daily production',
   'Produksi per jam': 'Hourly production',
   Tanggal: 'Date',
   '5 kendala teratas': 'Top 5 constraints',
   'Belum ada kendala berarti di periode ini.': 'No significant constraints in this period.',
-  'Target OB periode ini {0} BCM.': 'OB target for this period {0} BCM.',
   'Ritase per fleet': 'Trips by fleet',
   'Cycle time per fleet': 'Cycle time by fleet',
   'Distribusi waktu unit per kelas alat': 'Unit time distribution by equipment class',
@@ -680,8 +671,6 @@ export const EN: Record<string, string> = {
   'Ritase dihitung otomatis dari geofence muat dan buang, tanpa checker. Klik angka ritase untuk melihat ritase individunya.':
     'Trips are counted automatically from loading and dumping geofences, with no checker. Click a trip count to see individual trips.',
   'Data produksi gagal dimuat': 'Production data failed to load',
-  'OB harian 30 hari vs target': 'Daily OB, 30 days vs target',
-  'Batubara harian 30 hari vs target': 'Daily coal, 30 days vs target',
   'Ritase per unit': 'Trips by unit',
   'Belum ada ritase di periode ini': 'No trips in this period',
   'Ritase akan muncul begitu truk selesai buang dan keluar area dumping.':
@@ -1025,7 +1014,6 @@ export const EN: Record<string, string> = {
   menit: 'minutes',
   ', {0} km/jam': ', {0} km/h',
   '{0} unit': '{0} units',
-  '{0} / target': '{0} / target',
   'dari target': 'of target',
   'per shift.': 'per shift.',
   ', target': ', target',
@@ -1443,6 +1431,10 @@ export const EN: Record<string, string> = {
   'Belum ada produksi 30 hari terakhir': 'No production in the last 30 days',
   'Grafik harian muncul begitu ada ritase yang tercatat.': 'The daily chart appears once loads are recorded.',
   '{0} harian 30 hari vs target': 'Daily {0}, 30 days vs target',
+  'Pengaturan gagal dimuat': 'Settings failed to load',
+  'Belum ada material aktif. Tambahkan atau aktifkan material di Master Data, tab Material.':
+    'No active materials yet. Add or activate a material in Master Data, Material tab.',
+  '{0} (nonaktif)': '{0} (inactive)',
 }
 
 /** Teks yang disimpan sebagai data (master, seed, worker). Dipakai `translateData`, cocok penuh saja. */
@@ -1572,7 +1564,6 @@ export const EN_DATA: Record<string, string> = {
     'Late data is still stored (buffered on the device), so the report stays complete.',
   'Kontrol area kerja dari control room, semua operator dapat instruksi yang sama di waktu yang sama.':
     'Control work areas from the control room, every operator gets the same instruction at the same time.',
-  'Produksi OB': 'OB production',
   // tingkat overspeed
   Ringan: 'Minor',
   Sedang: 'Moderate',
