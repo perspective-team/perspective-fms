@@ -191,6 +191,24 @@ describe.skipIf(skip)('jam shift (DB sungguhan)', () => {
     })
   })
 
+  it('shift berganti sejak pratinjau dan rencana jadi tidak valid: tetap 409, bukan 400', async () => {
+    await open(async (sql) => {
+      simTime = '2026-11-07T12:00:00.000Z' // Sab 20.00, NS berjalan
+      const input = { dsStart: '13:00', nsStart: '23:00', dsIshomaStart: '13:00', nsIshomaStart: '23:00' }
+      const p = await service.preview(input)
+      expect(p.ok).toBe(true)
+      const expectTransitionStart = p.ok ? p.transition.start : ''
+      expect(expectTransitionStart).toBe('2026-11-07T22:00:00.000Z')
+      simTime = '2026-11-07T22:30:00.000Z' // Min 06.30, DS berjalan: transisi baru 19 jam
+      const before = await rowCount(sql)
+      expect(await fail(service.save({ ...input, expectTransitionStart }, 'admin'))).toMatchObject({
+        status: 409,
+        code: 'SHIFT_PLAN_STALE',
+      })
+      expect(await rowCount(sql)).toBe(before)
+    })
+  })
+
   it('jam tidak valid ditolak 400', async () => {
     await open(async () => {
       expect(await fail(service.save({ ...SAVE_A, dsStart: '07:10' }, 'admin'))).toMatchObject({

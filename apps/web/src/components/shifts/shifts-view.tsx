@@ -256,6 +256,7 @@ function PendingCard({
   plan: ReturnType<typeof pendingPlan>
   onCancelled: (next: ShiftsOverview) => void
 }) {
+  const qc = useQueryClient()
   const [open, setOpen] = useState(false)
   const text = describePlan(plan)
   const running = row.status === 'transition'
@@ -269,6 +270,7 @@ function PendingCard({
     onError: (e) => {
       setOpen(false)
       toast.error(e instanceof ApiError ? e.message : tr('Perubahan belum dibatalkan. Coba lagi.'))
+      void qc.invalidateQueries({ queryKey: ['shifts'] })
     },
   })
   const label = running ? tr('Shift transisi berjalan') : tr('Terjadwal')
@@ -404,13 +406,10 @@ function EditSection({
     },
     onError: (e) => {
       setConfirmOpen(false)
-      if (e instanceof ApiError && e.code === 'SHIFT_PLAN_STALE') {
-        toast.error(e.message)
-        void qc.invalidateQueries({ queryKey: ['shifts-preview'] })
-        void qc.invalidateQueries({ queryKey: ['shifts'] })
-      } else {
-        toast.error(e instanceof ApiError ? e.message : tr('Jadwal shift belum tersimpan. Coba lagi.'))
-      }
+      toast.error(e instanceof ApiError ? e.message : tr('Jadwal shift belum tersimpan. Coba lagi.'))
+      // pratinjau dan jadwal dihitung ulang (shift bisa sudah berganti, SHIFT_PLAN_STALE)
+      void qc.invalidateQueries({ queryKey: ['shifts-preview'] })
+      void qc.invalidateQueries({ queryKey: ['shifts'] })
     },
   })
 

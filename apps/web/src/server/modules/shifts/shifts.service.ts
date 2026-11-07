@@ -8,6 +8,7 @@ import {
   scheduleStatus,
   scheduleToWire,
   setShiftSchedule,
+  shiftAtIn,
   trimSchedule,
   versionToWire,
 } from '@fms/domain'
@@ -116,15 +117,18 @@ export async function save(
     await repo.lockSchedule(tx)
     const schedule = await loadShiftSchedule(tx)
     const { expectTransitionStart, ...change } = input
-    const plan = planShiftChange(schedule, now, change, { ishomaWindowMin: ishomaWindow() })
-    if (!plan.ok) throw new AppError(400, 'SHIFT_INVALID', tr(plan.message))
-    if (plan.transition.start.getTime() !== new Date(expectTransitionStart).getTime()) {
+    // cek basi dulu: validitas rencana bisa bergantung pada shift yang sedang berjalan
+    const { scheduled } = scheduleStatus(schedule, now)
+    const base = scheduled ? schedule.filter((v) => v !== scheduled) : schedule
+    if (shiftAtIn(base, now).end.getTime() !== new Date(expectTransitionStart).getTime()) {
       throw new AppError(
         409,
         'SHIFT_PLAN_STALE',
         tr('Shift sudah berganti sejak pratinjau dibuat. Cek pratinjau baru, lalu simpan lagi.'),
       )
     }
+    const plan = planShiftChange(schedule, now, change, { ishomaWindowMin: ishomaWindow() })
+    if (!plan.ok) throw new AppError(400, 'SHIFT_INVALID', tr(plan.message))
     // batalkan yang terjadwal dulu: unique index parsial cuma untuk baris yang belum dibatalkan
     const replacedId = await repo.cancelPending(tx, now, actor)
     const id = await repo.insertVersion(tx, plan.version, actor, now)

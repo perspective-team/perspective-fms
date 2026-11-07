@@ -72,6 +72,19 @@ async function main() {
     ops: (e: Parameters<Publisher['op']>[0]) => pub.op(e),
   }
 
+  // --- perintah dari control room (diterapkan di awal tick live berikutnya). Subscribe sebelum membaca
+  // jadwal shift supaya `shift_schedule` yang datang selama start tidak hilang (cuma membaca ulang key).
+  await sub.subscribe(CHANNELS.simCommand)
+  sub.on('message', (_ch, raw) => {
+    try {
+      const parsed = simCommandSchema.safeParse(JSON.parse(raw))
+      if (parsed.success) commands.push(parsed.data)
+      else log.warn({ issues: parsed.error.issues }, 'perintah simulator tidak valid')
+    } catch {
+      log.warn({ raw }, 'perintah simulator bukan JSON')
+    }
+  })
+
   // jadwal shift dari salinan Redis (ditulis worker saat start; bisa start bersamaan, jadi ditunggu)
   const fromRedis = await readSimSchedule(redis, { waitMs: 15_000, pollMs: 500 })
   log.info(
@@ -101,18 +114,6 @@ async function main() {
   }
   engine.speed = cfg.SIM_SPEED
   const eng = engine
-
-  // --- perintah dari control room (diterapkan di awal tick berikutnya)
-  await sub.subscribe(CHANNELS.simCommand)
-  sub.on('message', (_ch, raw) => {
-    try {
-      const parsed = simCommandSchema.safeParse(JSON.parse(raw))
-      if (parsed.success) commands.push(parsed.data)
-      else log.warn({ issues: parsed.error.issues }, 'perintah simulator tidak valid')
-    } catch {
-      log.warn({ raw }, 'perintah simulator bukan JSON')
-    }
-  })
 
   // --- warm-up: fast-forward sampai jam target, dengan backpressure ke worker
   const warmTarget = targetNow()

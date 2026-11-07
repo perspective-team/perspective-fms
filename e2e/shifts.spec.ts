@@ -71,7 +71,10 @@ test.describe
       await ds.fill('07:00')
       await ns.fill('19:00')
       await ns.press('Tab')
-      await expect(page.getByText(/^Berlaku mulai Shift/).first()).toBeVisible({ timeout: 30_000 })
+      // jam mulai transisi dari Date: WITA (18.00 atau 06.00), bukan WIB (17.00 atau 05.00)
+      await expect(
+        page.getByText(/^Berlaku mulai Shift (Malam .* 18\.00|Siang .* 06\.00)\.$/).first(),
+      ).toBeVisible({ timeout: 30_000 })
       await expect(page.getByText(/13 jam/).first()).toBeVisible()
       await expect(ds).not.toHaveAttribute('aria-invalid', 'true')
       await save.scrollIntoViewIfNeeded()
