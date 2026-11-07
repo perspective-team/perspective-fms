@@ -5,36 +5,36 @@ Semua rumus yang dipakai lebih dari satu tempat wajib ditulis sekali di `package
 
 ## 1. Istilah (dipakai apa adanya di UI)
 
-| Istilah                  | Arti singkat                                                                                                                |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
-| Unit                     | Satu alat: dump truck (DT), excavator (EX), dozer (DZ), grader (GR), water truck (WT), fuel truck (FT), light vehicle (LV). |
-| Fleet                    | Satu excavator (alat muat) + truk-truk yang melayaninya. Contoh: Fleet EX-01.                                               |
-| Front / loading point    | Lokasi excavator lagi menggali. Truk antri dan dimuat di sini.                                                              |
-| Disposal / dumping point | Tempat buang tanah penutup (OB). Batubara dibuang di ROM Stockpile.                                                         |
-| OB (overburden)          | Tanah/batuan penutup batubara. Satuan BCM.                                                                                  |
-| BCM                      | Bank cubic meter, volume tanah dalam kondisi asli (sebelum digali).                                                         |
-| Ritase (rit)             | Satu siklus truk: muat, angkut, buang, kembali. Satuan "rit".                                                               |
-| Cycle time (CT)          | Waktu satu ritase, dari tiba di area muat sampai tiba lagi.                                                                 |
-| Antri (queue)            | Truk nunggu giliran dimuat atau buang.                                                                                      |
-| Hang / excavator nunggu  | Excavator nganggur karena truk belum datang.                                                                                |
-| Match factor (MF)        | Keseimbangan jumlah truk vs kemampuan excavator. 1 = pas.                                                                   |
-| Payload                  | Muatan per rit (BCM untuk OB, ton untuk batubara).                                                                          |
-| HM (hour meter)          | Jam jalan mesin.                                                                                                            |
-| P2H                      | Pemeriksaan dan Perawatan Harian sebelum unit jalan.                                                                        |
-| ISHOMA                   | Istirahat, sholat, makan (waktu standby resmi).                                                                             |
-| Breakdown (BD)           | Unit rusak, tidak bisa kerja.                                                                                               |
-| Standby                  | Unit siap tapi tidak dipakai (hujan, nunggu perintah, ISHOMA, dll).                                                         |
-| Delay                    | Unit siap dan dipakai tapi tertahan (antri, isi BBM, perbaikan jalan).                                                      |
-| PA, MA, UA, EU           | Indikator ketersediaan & pemakaian alat (rumus di bawah).                                                                   |
-| Fuel rate                | Konsumsi BBM per jam (L/jam).                                                                                               |
-| Fuel ratio (FR)          | BBM per produksi (L/BCM untuk OB, L/ton untuk batubara).                                                                    |
-| Stripping ratio (SR)     | BCM OB dibagi ton batubara.                                                                                                 |
-| Geofence                 | Pagar virtual di peta (area muat, buang, zona speed, area terlarang).                                                       |
-| KM                       | Penanda jarak di jalan hauling utama HR-01, KM 0 di ROM. Format UI: "KM 5,2".                                               |
-| RL                       | Reduced level, elevasi dalam meter. Dipakai di label jenjang pit: "RL 30".                                                  |
-| Dispatcher / controller  | Orang di control room yang ngatur unit.                                                                                     |
-| SIMPER                   | Surat izin mengemudi/mengoperasikan alat di area perusahaan.                                                                |
-| Crew A / B               | Regu operator. Crew A shift siang, Crew B shift malam (untuk demo).                                                         |
+| Istilah                  | Arti singkat                                                                                                                  |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| Unit                     | Satu alat: dump truck (DT), excavator (EX), dozer (DZ), grader (GR), water truck (WT), fuel truck (FT), light vehicle (LV).   |
+| Fleet                    | Satu excavator (alat muat) + truk-truk yang melayaninya. Contoh: Fleet EX-01.                                                 |
+| Front / loading point    | Lokasi excavator lagi menggali. Truk antri dan dimuat di sini.                                                                |
+| Disposal / dumping point | Tempat buang tanah penutup (OB). Batubara dibuang di ROM Stockpile.                                                           |
+| OB (overburden)          | Tanah/batuan penutup batubara. Satuan BCM.                                                                                    |
+| BCM                      | Bank cubic meter, volume tanah dalam kondisi asli (sebelum digali).                                                           |
+| Ritase (rit)             | Satu siklus truk: muat, angkut, buang, kembali. Satuan "rit".                                                                 |
+| Cycle time (CT)          | Waktu satu ritase, dari tiba di area muat sampai tiba lagi.                                                                   |
+| Antri (queue)            | Truk nunggu giliran dimuat atau buang.                                                                                        |
+| Hang / excavator nunggu  | Excavator nganggur karena truk belum datang.                                                                                  |
+| Match factor (MF)        | Keseimbangan jumlah truk vs kemampuan excavator. 1 = pas.                                                                     |
+| Payload                  | Muatan per rit (BCM untuk OB, ton untuk batubara).                                                                            |
+| HM (hour meter)          | Jam jalan mesin.                                                                                                              |
+| P2H                      | Pemeriksaan dan Perawatan Harian sebelum unit jalan.                                                                          |
+| ISHOMA                   | Istirahat, sholat, makan (waktu standby resmi).                                                                               |
+| Breakdown (BD)           | Unit rusak, tidak bisa kerja.                                                                                                 |
+| Standby                  | Unit siap tapi tidak dipakai (hujan, nunggu perintah, ISHOMA, dll).                                                           |
+| Delay                    | Unit siap dan dipakai tapi tertahan (antri, isi BBM, perbaikan jalan).                                                        |
+| PA, MA, UA, EU           | Indikator ketersediaan & pemakaian alat (rumus di bawah).                                                                     |
+| Fuel rate                | Konsumsi BBM per jam (L/jam).                                                                                                 |
+| Fuel ratio (FR)          | BBM per produksi (L/BCM untuk OB, L/ton untuk batubara).                                                                      |
+| Stripping ratio (SR)     | Total material waste (BCM) dibagi total material product (ton), dikelompokkan dari `material.kind`. Demo: OB dibagi batubara. |
+| Geofence                 | Pagar virtual di peta (area muat, buang, zona speed, area terlarang).                                                         |
+| KM                       | Penanda jarak di jalan hauling utama HR-01, KM 0 di ROM. Format UI: "KM 5,2".                                                 |
+| RL                       | Reduced level, elevasi dalam meter. Dipakai di label jenjang pit: "RL 30".                                                    |
+| Dispatcher / controller  | Orang di control room yang ngatur unit.                                                                                       |
+| SIMPER                   | Surat izin mengemudi/mengoperasikan alat di area perusahaan.                                                                  |
+| Crew A / B               | Regu operator. Crew A shift siang, Crew B shift malam (untuk demo).                                                           |
 
 ## 2. Shift dan waktu
 
@@ -132,7 +132,7 @@ Aturan deteksi (angka di `site.json > rules`):
 Payload per ritase:
 - HD785-7 dan HD465-7R: dari payload meter OEM (Komatsu PLM), `payload_source = plm`.
 - Volvo FMX (batubara): dari timbangan ROM, `payload_source = weighbridge`.
-- Kalau tidak ada keduanya: nilai nominal model, `payload_source = nominal`.
+- Kalau tidak ada keduanya: nilai nominal model, `payload_source = nominal`. Nominal diambil dari tabel `model_payload` per model per material; kalau pasangan itu belum diisi, dipakai payload pertama model itu (`nominalPayload` di `packages/domain`), jadi produksi dan MF tidak jadi 0.
 
 Durasi yang disimpan per ritase: antri muat, muat, angkut, antri buang, buang, kembali, total (detik).
 
