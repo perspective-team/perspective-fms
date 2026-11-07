@@ -60,7 +60,7 @@ vi.mock('./tablet.repository', async (orig) => ({
   roster: (unitId: string, crews: readonly string[]) => roster(unitId, crews),
   crewOperatorsElsewhere: (unitId: string, crews: readonly string[]) => elsewhere(unitId, crews),
 }))
-const others = [{ id: 'OPR-7', name: 'Cici', employeeNo: 'BKA-7', unitId: 'DT-105' }]
+const others = [{ id: 'OPR-7', name: 'Cici', unitId: 'DT-105' }]
 const elsewhere = vi.fn(async (_unitId: string, _crews: readonly string[]) => others)
 
 const stale: OpenSessionRow[] = []

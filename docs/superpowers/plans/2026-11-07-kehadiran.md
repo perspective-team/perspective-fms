@@ -325,13 +325,13 @@ export type AttendanceDetail = {
 
 **Interfaces:**
 - Produces:
-  - `crewOperatorsElsewhere(unitId: string, crews: readonly Crew[]): Promise<{ id: string; name: string; employeeNo: string | null; unitId: string }[]>`: `unit_roster` dengan crew di `crews` di unit aktif lain, operator aktif `role = 'operator'`, urut nama.
+  - `crewOperatorsElsewhere(unitId: string, crews: readonly Crew[]): Promise<{ id: string; name: string; unitId: string }[]>` (tanpa NIK, endpoint dipanggil sebelum login): `unit_roster` dengan crew di `crews` di unit aktif lain, operator aktif `role = 'operator'`, urut nama.
   - `rosterFor` -> `{ shiftName, crew, operators, others }` (`others` memakai `crews` yang sama dengan `roster`).
-  - `searchOperators<T extends { name: string; employeeNo: string | null }>(list: readonly T[], q: string, max = 6): T[]`: q dirapikan; kurang dari 2 huruf -> `[]`; cocok kalau tiap kata ada di nama atau NIK, tanpa beda huruf besar.
-  - UI di bawah daftar roster + cadangan: `<label>` "Operator lain crew ini", placeholder "Cari nama atau NIK", bantuan "Untuk operator yang dipindah dari unit lain."; hasil = tombol bergaya sama dengan roster (nama + `tr('Terjadwal di {0}', unit)`, `aria-pressed`, ukuran sentuh sama), memilih sama dengan memilih roster; tanpa hasil -> `tr('Tidak ada operator crew {0} dengan nama itu.', crew)`. Panel PIN menulis nama yang dipilih (`tr('Masukkan PIN {0}', nama)`). 393 px: satu kolom.
+  - `searchOperators<T extends { name: string }>(list: readonly T[], q: string, max = 6): T[]`: q dirapikan; kurang dari 2 huruf -> `[]`; cocok kalau tiap kata ada di nama, tanpa beda huruf besar.
+  - UI di bawah daftar roster + cadangan: `<label>` "Operator lain crew ini", placeholder "Cari nama operator" (cari nama saja: daftar dipanggil sebelum login, jadi NIK tidak dikirim; revisi review keamanan), bantuan "Untuk operator yang dipindah dari unit lain."; hasil = tombol bergaya sama dengan roster (nama + `tr('Terjadwal di {0}', unit)`, `aria-pressed`, ukuran sentuh sama), memilih sama dengan memilih roster; tanpa hasil -> `tr('Tidak ada operator crew {0} dengan nama itu.', crew)`. Panel PIN menulis nama yang dipilih (`tr('Masukkan PIN {0}', nama)`). 393 px: satu kolom.
 
 - [ ] **Step 1: Tes gagal:**
-  - `operator-search.test.ts`: `ag` -> Agus Setiawan; ` AGUS  set` -> Agus Setiawan; `BKA-1928` (NIK) -> Agus Setiawan; `a` -> `[]`; daftar 10 cocok -> 6.
+  - `operator-search.test.ts`: `ag` -> Agus Setiawan; ` AGUS  set` -> Agus Setiawan; `BKA-1928` (NIK) -> `[]` (tablet tidak mencari NIK); `a` -> `[]`; daftar 10 cocok -> 6.
   - `tablet-login.test.ts` (`rosterFor`): 12.00 -> `crewOperatorsElsewhere('DT-101', ['A'])`; 17.50 -> `['A', 'B']`; `others` diteruskan apa adanya.
   - `tablet-roster.test.ts` (DB, withRollback): `crewOperatorsElsewhere('DT-305', ['A'])` berisi `{ id: 'OPR-1001', unitId: 'DT-101' }`, tidak berisi OPR-1025 (roster DT-305), OPR-1073 (cadangan), operator crew B.
 - [ ] **Step 2:** FAIL. **Step 3:** Implementasi + kamus EN. **Step 4:** PASS, `make check`.

@@ -75,7 +75,7 @@ type Roster = {
   crew: string
   operators: { id: string; name: string; isRoster: boolean }[]
   /** operator crew yang sama yang terjadwal di unit lain (kotak cari) */
-  others: { id: string; name: string; employeeNo: string | null; unitId: string }[]
+  others: { id: string; name: string; unitId: string }[]
 }
 
 function OperatorButton({
@@ -214,7 +214,7 @@ export function LoginScreen({
                   type="search"
                   value={q}
                   onChange={(e) => setQ(e.target.value)}
-                  placeholder={tr('Cari nama atau NIK')}
+                  placeholder={tr('Cari nama operator')}
                   aria-describedby="other-operator-help"
                   autoComplete="off"
                   className="h-14 w-full rounded-control border border-line bg-surface-1 pr-4 pl-12 text-section text-ink placeholder:text-ink-3 [&::-webkit-search-cancel-button]:hidden"

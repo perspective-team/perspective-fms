@@ -30,10 +30,13 @@ export async function roster(unitId: string, crews: readonly Crew[]) {
     ORDER BY is_roster DESC, o.full_name`
 }
 
-/** Operator crew ini yang terjadwal di unit aktif lain (kotak cari "Operator lain crew ini"), urut nama. */
+/**
+ * Operator crew ini yang terjadwal di unit aktif lain (kotak cari "Operator lain crew ini"), urut nama.
+ * Dipanggil sebelum login (tanpa sesi), jadi cuma nama dan unit: NIK tidak dikirim.
+ */
 export async function crewOperatorsElsewhere(unitId: string, crews: readonly Crew[]) {
-  return db()<{ id: string; name: string; employeeNo: string | null; unitId: string }[]>`
-    SELECT o.id, o.full_name AS name, o.employee_no, r.unit_id
+  return db()<{ id: string; name: string; unitId: string }[]>`
+    SELECT o.id, o.full_name AS name, r.unit_id
     FROM unit_roster r
     JOIN unit u ON u.id = r.unit_id
     JOIN operator o ON o.id = r.operator_id

@@ -1478,6 +1478,7 @@ export const EN: Record<string, string> = {
   'Operator lain crew ini': 'Other operators in this crew',
   'Untuk operator yang dipindah dari unit lain.': 'For operators moved from another unit.',
   'Hasil cari': 'Search results',
+  'Cari nama operator': 'Search operator name',
   'Terjadwal di {0}': 'Scheduled on {0}',
   'Tidak ada operator crew {0} dengan nama itu.': 'No crew {0} operator with that name.',
   'Masukkan PIN {0}': 'Enter PIN for {0}',
