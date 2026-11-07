@@ -203,6 +203,7 @@ Sensor yang diasumsikan: **flow meter diferensial** di jalur BBM masuk mesin dan
 - BBM yang benar-benar terbakar = masuk - balik. Totalizer kumulatif `fuel_total_l` disimpan di telemetri.
 - **Fuel rate** (L/jam) = BBM terbakar / jam mesin hidup.
 - **Fuel ratio** = total BBM fleet (truk + excavator) / produksi pada periode yang sama.
+- BBM per shift memakai bucket per jam penuh (`fuel_hourly`): satu bucket masuk ke shift tempat `hour_start`-nya jatuh, jadi batas shift di menit :15/:30/:45 bisa menggeser BBM maksimal 1 jam ke shift sebelah. Loader cuma dihitung dari fleet aktif.
 - **Idle**: mesin hidup, speed < 1 km/jam, di luar area muat/buang/fasilitas, lebih dari 5 menit. BBM selama idle dicatat sebagai "BBM idle terbuang".
 
 Deteksi anomali (alert `fuel_anomaly`):

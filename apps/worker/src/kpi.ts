@@ -47,10 +47,14 @@ export async function computeKpi(sql: Db, ctx: Ctx, proc: Processor, now: number
       WHERE u.class = ANY(${PRODUCTION_CLASSES}::text[])
         AND l.started_at < ${nowD}::timestamptz AND (l.ended_at IS NULL OR l.ended_at > ${shift.start}::timestamptz)
       GROUP BY l.status`,
+    // shortcut: BBM ikut fleet unit SEKARANG (truk yang pindah tengah shift membawa seluruh BBM shift-nya ke material baru),
+    // upgrade ke atribusi per jam dari fleet_assignment kalau angka BBM per material harus presisi.
+    // shortcut: bucket fuel_hourly per jam UTC penuh, masuk shift tempat hour_start-nya jatuh; batas shift :15/:30/:45
+    // bisa menggeser maks 1 jam BBM ke shift sebelah, upgrade ke prorata menit kalau dibutuhkan.
     sql<{ materialCode: string; liter: number }[]>`
       WITH unit_mat AS (
         SELECT fa.unit_id, f.material_code FROM fleet_assignment fa JOIN fleet f ON f.id = fa.fleet_id WHERE fa.ended_at IS NULL
-        UNION SELECT f.loader_unit_id, f.material_code FROM fleet f
+        UNION SELECT f.loader_unit_id, f.material_code FROM fleet f WHERE f.is_active
       )
       SELECT um.material_code, coalesce(sum(fh.fuel_used_l), 0) AS liter
       FROM fuel_hourly fh JOIN unit_mat um ON um.unit_id = fh.unit_id

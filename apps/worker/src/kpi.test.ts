@@ -50,4 +50,26 @@ describe.skipIf(skip)('computeKpi', () => {
       if (dir) writeFileSync(join(dir, 'kpi.json'), JSON.stringify(kpi, null, 2))
     })
   })
+
+  it('loader yang juga dipakai fleet nonaktif: BBM-nya tidak dihitung dua kali', async () => {
+    await withRollback(async (sql) => {
+      const [r] = await sql<
+        { d: string }[]
+      >`SELECT max(shift_date)::text AS d FROM cycle WHERE source = 'backfill'`
+      const day = new Date(Date.parse(`${r?.d}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10)
+      const at = shiftByDate(day, 'DS').end.getTime() - 60_000
+      const ctx = await loadContext(sql)
+      const proc = { units: new Map() } as unknown as Processor
+      const [f] = await sql<
+        { loaderUnitId: string; materialCode: string }[]
+      >`SELECT loader_unit_id, material_code FROM fleet WHERE is_active ORDER BY id LIMIT 1`
+      const other = [...ctx.materials.keys()].find((c) => c !== f?.materialCode)
+      const before = await computeKpi(sql, ctx, proc, at)
+      await sql`INSERT INTO fleet (id, name, loader_unit_id, material_code, is_active)
+                VALUES ('F-UJI', 'Uji', ${f?.loaderUnitId ?? ''}, ${other ?? ''}, false)`
+      const after = await computeKpi(sql, ctx, proc, at)
+      expect(before.fuelUsedL).toBeGreaterThan(0)
+      expect(after.fuelUsedL).toBe(before.fuelUsedL)
+    })
+  })
 })
