@@ -6,10 +6,12 @@ import {
   fuelRatio,
   type StatusSeconds,
   shiftAt,
+  shiftTargetsToEnsure,
   startOfSiteDay,
+  unitLabel,
 } from '@fms/domain'
 import type { FleetLive, KpiShift, UnitStatus } from '@fms/shared'
-import type { Ctx } from './context'
+import { type Ctx, payloadFor } from './context'
 import type { Processor } from './processor'
 
 const PRODUCTION_CLASSES = ['dump_truck', 'excavator']
@@ -22,7 +24,13 @@ export async function computeKpi(sql: Db, ctx: Ctx, proc: Processor, now: number
   const nowD = new Date(now)
   const key = `${shift.shiftDate}-${shift.code}`
   if (key !== targetShift) {
-    await ensureShiftTargets(sql, shift.shiftDate, shift.code, ctx.cfg.targets.per_shift)
+    // cuma material aktif yang masih ada: target material nonaktif/terhapus tidak dibuat lagi
+    await ensureShiftTargets(
+      sql,
+      shift.shiftDate,
+      shift.code,
+      shiftTargetsToEnsure(ctx.cfg.targets.per_shift, [...ctx.materials.values()]),
+    )
     targetShift = key
   }
   const [prod, targets, tm, fuel, ovs, alerts, fleetCycles] = await Promise.all([
@@ -81,8 +89,12 @@ export async function computeKpi(sql: Db, ctx: Ctx, proc: Processor, now: number
     production[m.code] = {
       actual: Math.round(p?.volume ?? 0),
       target: targets.find((t) => t.materialCode === m.code)?.target ?? 0,
-      unit: m.unit === 'TON' ? 'ton' : m.unit,
-      label: m.code === 'OB' ? 'Produksi OB' : m.name,
+      unit: unitLabel(m.unit),
+      label: m.name,
+      kind: m.kind,
+      sort: m.sort,
+      color: m.color,
+      active: m.isActive,
     }
   }
   const secs: StatusSeconds = {}
@@ -111,7 +123,7 @@ export async function computeKpi(sql: Db, ctx: Ctx, proc: Processor, now: number
     const loadMin = enough && c?.loadS ? c.loadS / 60 : cal.load_min
     const cycleMinNoQueue = enough && c?.ctS ? c.ctS / 60 : cal.cycle_time_min_no_queue
     const info = trucks[0] ? ctx.units.get(trucks[0]) : undefined
-    const payload = info?.specs.payload?.[f.materialCode] ?? 0
+    const payload = payloadFor(ctx, info?.modelId ?? f.calibration.truck_model, f.materialCode)
     const fig = fleetFigures({ trucks: f.isActive ? trucks.length : 0, loadMin, cycleMinNoQueue, payload })
     fleets.push({
       id: f.id,

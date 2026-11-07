@@ -1502,6 +1502,7 @@ export const EN_DATA: Record<string, string> = {
   Berat: 'Severe',
   // material, shift, kanal, catatan seed
   Batubara: 'Coal',
+  Overburden: 'Overburden',
   'Shift Siang': 'Day Shift',
   'Shift Malam': 'Night Shift',
   'Semua unit': 'All units',

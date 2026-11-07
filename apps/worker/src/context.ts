@@ -2,15 +2,25 @@
  * Konteks statis worker dari DB: unit + model, fleet, material, geometri site, aturan.
  * Dimuat saat start dan saat geofence/rules berubah.
  */
-import type { Db, GeofenceRow } from '@fms/db'
-import { loadGeofences, loadRoadNodes, loadRoadSegments, loadSettings } from '@fms/db'
+import type { Db, GeofenceRow, MaterialRow } from '@fms/db'
+import {
+  loadGeofences,
+  loadMaterials,
+  loadModelPayloads,
+  loadRoadNodes,
+  loadRoadSegments,
+  loadSettings,
+} from '@fms/db'
 import {
   DEFAULT_INTERPRETER_RULES,
   GeofenceIndex,
   type GeofenceInput,
   type InterpreterRules,
   LocalProjection,
+  nominalPayload,
+  type PayloadRow,
   prepareRoads,
+  primaryWaste,
   SITE_ORIGIN,
   TelemetryInterpreter,
   type XY,
@@ -53,7 +63,7 @@ export type FleetInfo = {
   calibration: { load_min: number; cycle_time_min_no_queue: number; truck_model: string }
 }
 
-export type MaterialInfo = { code: string; name: string; unit: 'BCM' | 'TON' | 'WMT' }
+export type MaterialInfo = MaterialRow
 
 export type Ctx = {
   cfg: SiteConfig
@@ -61,6 +71,10 @@ export type Ctx = {
   units: Map<string, UnitInfo>
   fleets: Map<string, FleetInfo>
   materials: Map<string, MaterialInfo>
+  /** payload nominal per model + material (tabel model_payload), urut model lalu urutan material */
+  payloads: PayloadRow[]
+  /** logger worker (diisi main.ts setelah loadContext) untuk peringatan payload belum diisi */
+  log?: { warn(obj: object, msg: string): void }
   geofenceRows: GeofenceRow[]
   geofences: GeofenceIndex
   interpreter: TelemetryInterpreter
@@ -116,7 +130,7 @@ export async function loadContext(sql: Db): Promise<Ctx> {
   const baseTargets = { ...site.targets.per_shift }
   applyOverrides(cfg, baseRules, baseTargets, await loadSettings(sql))
   const proj = new LocalProjection(SITE_ORIGIN)
-  const [unitRows, fleetRows, materialRows, geofenceRows, segRows, nodeRows] = await Promise.all([
+  const [unitRows, fleetRows, materialRows, payloads, geofenceRows, segRows, nodeRows] = await Promise.all([
     sql<
       (Omit<UnitInfo, 'roster' | 'initialStatus' | 'initialReason'> & {
         a: string | null
@@ -132,7 +146,8 @@ export async function loadContext(sql: Db): Promise<Ctx> {
     sql<FleetInfo[]>`
       SELECT id, name, loader_unit_id, material_code, is_active, load_geofence_id, dump_geofence_id, calibration
       FROM fleet ORDER BY id`,
-    sql<MaterialInfo[]>`SELECT code, name, unit FROM material`,
+    loadMaterials(sql),
+    loadModelPayloads(sql),
     loadGeofences(sql),
     loadRoadSegments(sql),
     loadRoadNodes(sql),
@@ -229,6 +244,7 @@ export async function loadContext(sql: Db): Promise<Ctx> {
     units,
     fleets: new Map(fleetRows.map((f) => [f.id, f])),
     materials: new Map(materialRows.map((m) => [m.code, m])),
+    payloads,
     geofenceRows,
     geofences,
     interpreter,
@@ -244,6 +260,46 @@ export async function loadContext(sql: Db): Promise<Ctx> {
 export async function reloadGeofences(sql: Db, ctx: Ctx): Promise<void> {
   ctx.geofenceRows = await loadGeofences(sql)
   ctx.geofences.load(toGeofenceInputs(ctx.geofenceRows))
+}
+
+// pasangan model + material yang sudah diperingatkan (sekali per pasangan, dikosongkan saat material dimuat ulang)
+const warnedPayload = new WeakMap<Ctx, Set<string>>()
+
+/** Muat ulang material + payload per model (tab Material di Master Data) tanpa restart. */
+export async function reloadMaterials(sql: Db, ctx: Ctx): Promise<void> {
+  const [materials, payloads] = await Promise.all([loadMaterials(sql), loadModelPayloads(sql)])
+  ctx.materials = new Map(materials.map((m) => [m.code, m]))
+  ctx.payloads = payloads
+  warnedPayload.delete(ctx)
+}
+
+/**
+ * Payload nominal model + material. Pasangan belum diisi: payload pertama model (tidak pernah 0 kalau
+ * model punya payload), dicatat peringatan sekali per pasangan.
+ */
+export function payloadFor(ctx: Ctx, modelId: string, materialCode: string): number {
+  const r = nominalPayload(ctx.payloads, modelId, materialCode)
+  if (r.source !== 'exact') {
+    const key = `${modelId}|${materialCode}`
+    let seen = warnedPayload.get(ctx)
+    if (!seen) {
+      seen = new Set()
+      warnedPayload.set(ctx, seen)
+    }
+    if (!seen.has(key)) {
+      seen.add(key)
+      ctx.log?.warn({ modelId, materialCode, source: r.source }, 'payload model + material belum diisi')
+    }
+  }
+  return r.payload
+}
+
+/** Material ritase tanpa material fleet: waste aktif utama, kalau tidak ada material pertama urut sort. */
+export function defaultMaterialCode(ctx: Ctx): string {
+  const list = [...ctx.materials.values()]
+  const waste = primaryWaste(list)
+  if (waste) return waste.code
+  return list.sort((a, b) => a.sort - b.sort || a.code.localeCompare(b.code))[0]?.code ?? 'OB'
 }
 
 /** Muat ulang aturan & target dari halaman Pengaturan tanpa restart. Detector langsung pakai angka baru. */

@@ -129,6 +129,16 @@ export function LiveConnector() {
             route: [['routes']],
             rules: [['settings']],
             shifts: [['shift-schedule'], ['shifts']],
+            // tanpa ['settings']: isian Pengaturan yang belum disimpan tidak hilang
+            materials: [
+              ['materials'],
+              ['fleets'],
+              ['overview'],
+              ['production'],
+              ['fuel'],
+              ['dispatch'],
+              ['master'],
+            ],
           }
           for (const queryKey of keys[ev.data.kind]) void qc.invalidateQueries({ queryKey })
           return

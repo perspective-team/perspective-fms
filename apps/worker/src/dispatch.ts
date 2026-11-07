@@ -4,9 +4,9 @@
  */
 import type { Db } from '@fms/db'
 import { insertAlert } from '@fms/db'
-import { arrivedAt, type FleetSnapshot, fmtNumber, suggestRebalance, type XY } from '@fms/domain'
+import { arrivedAt, type FleetSnapshot, fmtNumber, suggestRebalance, unitLabel, type XY } from '@fms/domain'
 import type { UiEvent } from '@fms/shared'
-import type { Ctx, FleetInfo } from './context'
+import { type Ctx, type FleetInfo, payloadFor } from './context'
 import type { DbWriter } from './writer'
 
 type Publish = (ev: UiEvent, unitId?: string) => void
@@ -55,7 +55,6 @@ export class Dispatch {
   /** perintah terakhir yang diterima per unit (diisi sinkron saat ack), supaya perintah lama tidak dipantau */
   private lastAcked = new Map<string, number>()
   private lastEval = 0
-  private payloadByModel = new Map<string, number>()
 
   constructor(
     private readonly ctx: Ctx,
@@ -174,17 +173,6 @@ export class Dispatch {
 
   // ------------------------------------------------------------- saran
 
-  private payloadFor(modelId: string, material: string): number {
-    const key = `${modelId}|${material}`
-    let p = this.payloadByModel.get(key)
-    if (p === undefined) {
-      const unit = [...this.ctx.units.values()].find((u) => u.modelId === modelId)
-      p = unit?.specs.payload?.[material] ?? Object.values(unit?.specs.payload ?? {})[0] ?? 0
-      this.payloadByModel.set(key, p)
-    }
-    return p
-  }
-
   /**
    * Evaluasi saran dispatch (tiap 60 detik waktu site). Angka perencanaan memakai kalibrasi fleet
    * (waktu muat & CT tanpa antri) dengan jumlah truk aktual. Saran sama tidak dibuat berulang.
@@ -210,7 +198,7 @@ export class Dispatch {
         trucks: trucks.length,
         loadMin: f.calibration.load_min,
         cycleMinNoQueue: f.calibration.cycle_time_min_no_queue,
-        payload: this.payloadFor(truckModel, f.materialCode),
+        payload: payloadFor(this.ctx, truckModel, f.materialCode),
         truckModel,
         acceptsTruckModels: Object.keys(passes),
         material: f.materialCode,
@@ -244,7 +232,8 @@ export class Dispatch {
       const to = this.ctx.fleets.get(s.toFleetId)
       const fromName = from?.loaderUnitId ?? s.fromFleetId
       const toName = to?.loaderUnitId ?? s.toFleetId
-      const unit = to?.materialCode === 'COAL' ? 'ton' : 'BCM'
+      const toMaterial = to ? this.ctx.materials.get(to.materialCode) : undefined
+      const unit = toMaterial ? unitLabel(toMaterial.unit) : 'BCM'
       const reason =
         `Pindahkan ${units.join(' & ')} dari ${fromName} ke ${toName}. ` +
         `Antri ${fromName} ${fmtNumber(s.before.from.queueMin, 1)} jadi ${fmtNumber(s.after.from.queueMin, 1)} mnt/rit, ` +

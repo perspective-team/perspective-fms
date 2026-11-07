@@ -92,6 +92,7 @@ async function main() {
   const schedule = await loadScheduleIntoProcess(sql, redis, { notifySim: true })
   log.info({ versions: schedule.length }, 'jadwal shift dimuat')
   const ctx = await loadContext(sql)
+  ctx.log = log
   const proc = new Processor(ctx, sql, redis, writer, { saveIntervalS: cfg.TELEMETRY_SAVE_INTERVAL_S, log })
   const savedRaw = await redis.get(KEYS.workerState)
   let saved: ProcessorState | null = null

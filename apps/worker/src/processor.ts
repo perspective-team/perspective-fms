@@ -37,7 +37,14 @@ import type {
 } from '@fms/shared'
 import { CHANNELS } from '@fms/shared'
 import type { Redis } from '@fms/shared/redis'
-import { type Ctx, reloadGeofences, reloadRules } from './context'
+import {
+  type Ctx,
+  defaultMaterialCode,
+  payloadFor,
+  reloadGeofences,
+  reloadMaterials,
+  reloadRules,
+} from './context'
 import { applySessionEvent, NO_OPERATOR_REASON } from './sessions'
 import { loadScheduleIntoProcess } from './shift-schedule'
 import type { DbWriter } from './writer'
@@ -471,8 +478,8 @@ export class Processor {
     const info = this.ctx.units.get(u.id)
     if (!info) return
     const fleet = info.fleetId ? this.ctx.fleets.get(info.fleetId) : undefined
-    const material = c.materialCode ?? fleet?.materialCode ?? 'OB'
-    const nominal = info.specs.payload?.[material] ?? Object.values(info.specs.payload ?? {})[0] ?? 0
+    const material = c.materialCode ?? fleet?.materialCode ?? defaultMaterialCode(this.ctx)
+    const nominal = payloadFor(this.ctx, info.modelId, material)
     const measured = c.measuredPayload != null && c.measuredPayload > 0 ? c.measuredPayload : null
     const payload = c.status === 'valid' ? (measured ?? nominal) : (measured ?? nominal)
     const source = measured != null ? (info.specs.payload_source ?? 'nominal') : 'nominal'
@@ -577,8 +584,8 @@ export class Processor {
   }
 
   async handleOps(e: OpsEvent) {
-    // muat ulang jadwal shift selalu aman diulang; simpan lalu batal saat jam simulasi dijeda punya ts sama
-    if (e.type !== 'shift_schedule_changed' && this.alreadySeen(e)) return
+    // muat ulang jadwal shift / material selalu aman diulang; dua perubahan saat jam simulasi dijeda punya ts sama
+    if (e.type !== 'shift_schedule_changed' && e.type !== 'materials_changed' && this.alreadySeen(e)) return
     const ts = Date.parse(e.ts)
     if (ts > this.now) this.now = ts
     switch (e.type) {
@@ -682,6 +689,9 @@ export class Processor {
         return
       case 'rules_changed':
         await reloadRules(this.sql, this.ctx)
+        return
+      case 'materials_changed':
+        await reloadMaterials(this.sql, this.ctx)
         return
       case 'shift_schedule_changed':
         // web sudah mengirim `cmd:sim shift_schedule`

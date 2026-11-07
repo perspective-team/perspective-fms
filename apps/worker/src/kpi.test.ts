@@ -31,6 +31,21 @@ describe.skipIf(skip)('computeKpi', () => {
       expect(kpi.production.OB?.actual).toBeGreaterThan(0)
       expect(kpi.production.COAL?.actual).toBeGreaterThan(0)
       expect(kpi.fuelRatio.OB).not.toBeNull()
+      expect(kpi.production.OB).toMatchObject({
+        label: 'Overburden',
+        unit: 'BCM',
+        kind: 'waste',
+        sort: 1,
+        color: 'chart-1',
+        active: true,
+      })
+      expect(kpi.production.COAL).toMatchObject({
+        label: 'Batubara',
+        unit: 'ton',
+        kind: 'product',
+        sort: 2,
+        color: 'chart-2',
+      })
       const dir = process.env.FMS_SNAPSHOT_DIR
       if (dir) writeFileSync(join(dir, 'kpi.json'), JSON.stringify(kpi, null, 2))
     })

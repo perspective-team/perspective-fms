@@ -1,4 +1,5 @@
 import type { AlertSeverity, AlertType, UnitActivity, UnitStatus } from './domain-enums'
+import type { MaterialColor, MaterialKind } from './material'
 
 /** Posisi ringkas satu unit, kunci dipendekkan supaya payload SSE kecil (target < 8 KB/detik). */
 export type UnitLite = {
@@ -82,7 +83,20 @@ export type KpiShift = {
   shiftName: string
   start: string
   end: string
-  production: Record<string, { actual: number; target: number; unit: string; label: string }>
+  /** per material: `label` = nama material, `unit` = label satuan (BCM, ton, WMT) */
+  production: Record<
+    string,
+    {
+      actual: number
+      target: number
+      unit: string
+      label: string
+      kind: MaterialKind
+      sort: number
+      color: MaterialColor
+      active: boolean
+    }
+  >
   ritase: number
   units: Record<'operating' | 'delay' | 'standby' | 'breakdown' | 'maintenance' | 'offline', number>
   pa: number | null
