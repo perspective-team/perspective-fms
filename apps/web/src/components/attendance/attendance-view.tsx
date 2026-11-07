@@ -2,7 +2,7 @@
 
 import { siteDate } from '@fms/domain'
 import type { ShiftCode } from '@fms/shared'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { FileSpreadsheet, Search, UserCheck, X } from 'lucide-react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useMemo, useState } from 'react'
@@ -49,7 +49,11 @@ export function AttendanceView() {
     // Belum hadir jadi Tidak hadir saat shift berganti walau tanpa event
     refetchInterval: 60_000,
   })
-  useEventRefetch('fms:operator', () => void view.refetch())
+  const qc = useQueryClient()
+  useEventRefetch('fms:operator', () => {
+    void view.refetch()
+    void qc.invalidateQueries({ queryKey: ['attendance-operator'] })
+  })
 
   const d = view.data
   // shift yang sedang dilihat (dari server) jadi dasar pilihan tanggal/shift

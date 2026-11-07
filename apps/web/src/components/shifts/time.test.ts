@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CLOCK_OPTIONS, normalizeClock } from './time'
+import { CLOCK_OPTIONS, dayPieces, normalizeClock } from './time'
 
 describe('normalizeClock', () => {
   it.each([
@@ -19,6 +19,21 @@ describe('normalizeClock', () => {
 
   it.each(['24:00', '7:60', 'abc', '', '12345', '7:3', '-1'])('%j ditolak', (raw) => {
     expect(normalizeClock(raw)).toBeNull()
+  })
+})
+
+describe('dayPieces', () => {
+  it('rentang biasa utuh', () => {
+    expect(dayPieces(720, 840)).toEqual([[720, 840]])
+  })
+  it('rentang lewat tengah malam terbelah dua', () => {
+    expect(dayPieces(1380, 1500)).toEqual([
+      [1380, 1440],
+      [0, 60],
+    ])
+  })
+  it('ISHOMA malam mulai sesudah tengah malam (00:30, 120 menit) tidak terbelah', () => {
+    expect(dayPieces(1440 + 30, 1440 + 150)).toEqual([[30, 150]])
   })
 })
 

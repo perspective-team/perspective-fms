@@ -4,6 +4,7 @@ import { fmtNumber, fmtPct, pickKpiMaterials, primaryWaste } from '@fms/domain'
 import { tr } from '@/lib/i18n'
 import { useLive } from '@/lib/live/store'
 import { MATERIAL_BG } from '@/lib/materials'
+import { STATUS_LABEL } from '@/lib/status'
 import { cn } from '@/lib/utils'
 
 /** `short`: label pendek yang tampil saat strip rapat; label lengkap tetap untuk pembaca layar dan tooltip. */
@@ -93,10 +94,10 @@ export function KpiStrip() {
       >
         {(
           [
-            ['bg-st-operating', u.operating, 'operasi'],
-            ['bg-st-delay', u.delay, 'delay'],
-            ['bg-st-standby', u.standby, 'standby'],
-            ['bg-st-breakdown', u.breakdown + u.maintenance, 'breakdown'],
+            ['bg-st-operating', u.operating, STATUS_LABEL.operating],
+            ['bg-st-delay', u.delay, STATUS_LABEL.delay],
+            ['bg-st-standby', u.standby, STATUS_LABEL.standby],
+            ['bg-st-breakdown', u.breakdown + u.maintenance, STATUS_LABEL.breakdown],
           ] as const
         ).map(([dot, n, label]) => (
           <span

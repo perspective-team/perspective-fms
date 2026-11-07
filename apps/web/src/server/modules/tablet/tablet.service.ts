@@ -45,6 +45,7 @@ import { getBreakdown, openBreakdownForUnit } from '../breakdowns/breakdowns.rep
 import * as breakdowns from '../breakdowns/breakdowns.service'
 import { listMessages } from '../chat/chat.repository'
 import * as chat from '../chat/chat.service'
+import { list as listMaterials } from '../materials/materials.repository'
 import { siteNow } from '../units/units.controller'
 import {
   activeOrderRoute,
@@ -244,7 +245,7 @@ async function openSessionOf(t: TabletSession): Promise<OpenSessionRow> {
 export async function shiftSummary(t: TabletSession) {
   const row = await openSessionOf(t)
   const now = await siteNow()
-  const [summary, { prevHm }] = await Promise.all([
+  const [summary, { prevHm }, materials] = await Promise.all([
     sessionSummary(db(), {
       unitId: row.unitId,
       from: row.loginAt,
@@ -253,6 +254,7 @@ export async function shiftSummary(t: TabletSession) {
       hmEnd: null,
     }),
     p2hInfo(t.sessionId, t.unitId),
+    listMaterials(),
   ])
   // shift milik sesi (bukan shift sekarang): operator yang lembur lewat jam ganti shift tetap melihat shift-nya sendiri
   const shift = shiftByDate(row.shiftDate, row.shiftCode)
@@ -265,6 +267,8 @@ export async function shiftSummary(t: TabletSession) {
     shiftDate: shift.shiftDate,
     hmStart: row.hmLogin,
     prevHm,
+    /** kode material ke nama, supaya ringkasan menampilkan nama (summary cuma menyimpan kode) */
+    materialNames: Object.fromEntries(materials.map((m) => [m.code, m.name])),
   }
 }
 

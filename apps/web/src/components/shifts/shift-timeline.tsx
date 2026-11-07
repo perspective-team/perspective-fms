@@ -4,6 +4,7 @@ import { fmtClock, SHIFT_NAMES, type ShiftChangeInput } from '@fms/domain'
 import type { ShiftCode } from '@fms/shared'
 import { tr, trData } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
+import { dayPieces } from './time'
 
 const DAY = 24 * 60
 const TICKS = [0, 3, 6, 9, 12, 15, 18, 21, 24]
@@ -11,15 +12,6 @@ const TICKS = [0, 3, 6, 9, 12, 15, 18, 21, 24]
 function minutes(hhmm: string): number {
   const [h, m] = hhmm.split(':').map(Number)
   return (h ?? 0) * 60 + (m ?? 0)
-}
-
-/** Potong rentang menit (boleh lewat tengah malam) jadi potongan di dalam 0..1440. */
-function pieces(start: number, end: number): [number, number][] {
-  if (end <= DAY) return [[start, end]]
-  return [
-    [start, DAY],
-    [0, end - DAY],
-  ]
 }
 
 export const SEGMENT_CLASS: Record<ShiftCode, string> = {
@@ -50,8 +42,8 @@ export function ShiftTimeline({
   let nsIsh = minutes(version.nsIshomaStart)
   if (nsIsh < ns) nsIsh += DAY
   const ishoma = [
-    ...pieces(dsIsh, Math.min(dsIsh + ishomaWindowMin, ns)),
-    ...pieces(nsIsh, Math.min(nsIsh + ishomaWindowMin, ds + DAY)),
+    ...dayPieces(dsIsh, Math.min(dsIsh + ishomaWindowMin, ns)),
+    ...dayPieces(nsIsh, Math.min(nsIsh + ishomaWindowMin, ds + DAY)),
   ]
   const label = tr(
     'Shift Siang {0} sampai {1}, Shift Malam {1} sampai {0}, ISHOMA {2} dan {3}.',
@@ -65,7 +57,7 @@ export function ShiftTimeline({
     <div role="img" aria-label={label} className="flex flex-col gap-1.5">
       <div className="relative h-10 overflow-hidden rounded-control border border-line bg-surface-1">
         {shifts.flatMap((s) =>
-          pieces(s.start, s.end).map(([a, b]) => (
+          dayPieces(s.start, s.end).map(([a, b]) => (
             <div
               key={`${s.code}-${a}`}
               className={cn(

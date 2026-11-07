@@ -94,10 +94,15 @@ export function ReplacementSheet({ unitId, onClose }: { unitId: string | null; o
               </p>
               <div className="flex flex-wrap gap-2">
                 <Button asChild variant="outline" size="sm">
-                  <Link href="/dispatch?tab=setting">{tr('Buka Setting fleet')}</Link>
+                  <Link href="/dispatch?tab=setting" onClick={onClose}>
+                    {tr('Buka Setting fleet')}
+                  </Link>
                 </Button>
                 <Button asChild variant="ghost" size="sm">
-                  <Link href="/dispatch">{tr('Buka papan Dispatch')}</Link>
+                  {/* dibuka dari papan Dispatch: link ke halaman yang sama tidak berbuat apa-apa, jadi tutup lembarnya */}
+                  <Link href="/dispatch" onClick={onClose}>
+                    {tr('Buka papan Dispatch')}
+                  </Link>
                 </Button>
               </div>
             </div>

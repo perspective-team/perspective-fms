@@ -33,6 +33,8 @@ export type ShiftInfo = {
   loginAt: string
   /** unit sedang breakdown: tetap Breakdown setelah shift selesai, bukan Standby */
   inBreakdown?: boolean
+  /** kode material ke nama (dari ringkasan server) */
+  materialNames?: Record<string, string>
 }
 
 /** Hasil Shift selesai. `null` = sesi sudah ditutup sebelumnya (mis. ketuk dua kali), langsung ke login. */
@@ -46,6 +48,7 @@ type ShiftSummaryResponse = {
   shiftName: string
   hmStart: number | null
   prevHm: number | null
+  materialNames: Record<string, string>
 }
 
 /** Status yang selalu tampil di ringkasan walau 0; status lain cuma kalau ada durasinya. */
@@ -183,7 +186,9 @@ function SummaryCard({
             wide={(summary.production?.length ?? 0) > 1}
             value={
               summary.production && summary.production.length > 0
-                ? summary.production.map((p) => `${p.material} ${fmtQty(p.qty, p.unit)}`).join(', ')
+                ? summary.production
+                    .map((p) => `${info.materialNames?.[p.material] ?? p.material} ${fmtQty(p.qty, p.unit)}`)
+                    .join(', ')
                 : tr('Belum ada')
             }
           />
@@ -227,7 +232,7 @@ export function ShiftEndSheet({
   onDone,
 }: {
   /** jam login dan nama shift diambil dari ringkasan server (shift milik sesi) */
-  info: Omit<ShiftInfo, 'loginAt' | 'shiftName'>
+  info: Omit<ShiftInfo, 'loginAt' | 'shiftName' | 'materialNames'>
   onClose: () => void
   onDone: (r: ShiftEndResult) => void
 }) {
@@ -262,7 +267,9 @@ export function ShiftEndSheet({
   }, [onClose])
 
   const d = q.data
-  const fullInfo: ShiftInfo | null = d ? { ...info, loginAt: d.loginAt, shiftName: d.shiftName } : null
+  const fullInfo: ShiftInfo | null = d
+    ? { ...info, loginAt: d.loginAt, shiftName: d.shiftName, materialNames: d.materialNames }
+    : null
   const workSeconds = d
     ? Math.max(
         d.summary.workSeconds,

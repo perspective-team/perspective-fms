@@ -10,6 +10,8 @@ const PAGES = [
   '/live',
   '/overview',
   '/dispatch',
+  '/dispatch?tab=setting',
+  '/shifts',
   '/geofences',
   '/alerts',
   '/attendance',
@@ -22,6 +24,8 @@ const PAGES = [
   '/cameras',
   '/reports',
   '/master',
+  // tab selain default cuma muncul setelah diklik (label tab dalam bahasa Inggris)
+  { path: '/master', tab: 'Material' },
   '/settings',
 ]
 
@@ -79,8 +83,10 @@ test('semua layar control room berbahasa Inggris', async ({ page }) => {
     if (m.type() === 'error' && /hydrat/i.test(m.text()))
       problems.push(`hydration: ${m.text().slice(0, 200)}`)
   })
-  for (const path of PAGES) {
+  for (const entry of PAGES) {
+    const { path, tab } = typeof entry === 'string' ? { path: entry, tab: undefined } : entry
     await page.goto(path)
+    if (tab) await page.getByRole('tab', { name: tab, exact: true }).click()
     await page.waitForLoadState('networkidle', { timeout: 15_000 }).catch(() => {})
     await page.waitForTimeout(1500)
     // biome-ignore lint/performance/useDomNodeTextContent: butuh teks yang benar-benar tampil, per baris

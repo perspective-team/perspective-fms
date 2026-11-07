@@ -24,6 +24,21 @@ export function normalizeClock(raw: string): string | null {
   return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`
 }
 
+const DAY = 24 * 60
+
+/**
+ * Potong rentang menit (boleh lewat tengah malam, start boleh >= 1440) jadi potongan di dalam 0..1440.
+ */
+export function dayPieces(start: number, end: number): [number, number][] {
+  const s = start % DAY
+  const e = end - (start - s)
+  if (e <= DAY) return [[s, e]]
+  return [
+    [s, DAY],
+    [0, e - DAY],
+  ]
+}
+
 /** Pilihan jam tiap 15 menit, `00:00` sampai `23:45`. */
 export const CLOCK_OPTIONS: readonly string[] = Array.from({ length: 96 }, (_, i) => {
   const min = i * 15

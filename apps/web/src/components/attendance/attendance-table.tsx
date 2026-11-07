@@ -86,7 +86,10 @@ export function AttendanceTable({
                 aria-label={tr('Rincian {0}', r.name)}
                 onClick={() => onOpen(r.operatorId)}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter') onOpen(r.operatorId)
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault()
+                    onOpen(r.operatorId)
+                  }
                 }}
                 className="group cursor-pointer outline-none focus-visible:[&>td]:bg-surface-2"
               >

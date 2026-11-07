@@ -149,7 +149,7 @@ function GroupRows({ label, span, children }: { label: string; span: number; chi
     <>
       <tr>
         <th
-          scope="colgroup"
+          scope="rowgroup"
           className={cn(
             STICKY_COL,
             'border-r border-b border-line bg-surface-2 px-4 pt-3 pb-1.5 text-left text-label font-semibold text-ink-2',
