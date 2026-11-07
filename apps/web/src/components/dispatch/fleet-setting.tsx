@@ -1,0 +1,139 @@
+'use client'
+
+import { classifyMatchFactor, fmtNumber } from '@fms/domain'
+import { useQuery } from '@tanstack/react-query'
+import { Pencil, Plus, Power, Truck } from 'lucide-react'
+import { useState } from 'react'
+import { EmptyState, ErrorState, LoadingRows } from '@/components/states/states'
+import { Button } from '@/components/ui/button'
+import { api } from '@/lib/api'
+import type { FleetCard, FleetSetting as FleetSettingData } from '@/lib/fleet-setting'
+import { tr } from '@/lib/i18n'
+import { cn } from '@/lib/utils'
+import { FleetEditor } from './fleet-editor'
+
+export const MF_BAND_LABEL = (mf: number) => {
+  const band = classifyMatchFactor(mf)
+  return band === 'over'
+    ? tr('Kelebihan truk')
+    : band === 'under'
+      ? tr('Excavator nunggu')
+      : band === 'balanced'
+        ? tr('Seimbang')
+        : tr('Tanpa truk')
+}
+
+export const MF_BAND_TEXT = (mf: number) => {
+  const band = classifyMatchFactor(mf)
+  return band === 'balanced'
+    ? 'text-st-operating'
+    : band === 'over'
+      ? 'text-st-delay'
+      : band === 'under'
+        ? 'text-sev-serious'
+        : 'text-ink-3'
+}
+
+/** Tab Setting fleet: kartu per fleet (aktif dulu) dan editor panel samping. */
+export function FleetSetting() {
+  const q = useQuery({
+    queryKey: ['fleet-setting'],
+    queryFn: () => api<FleetSettingData>('/api/fleets/setting'),
+  })
+  const [editing, setEditing] = useState<string | null>(null)
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-dense text-ink-2">
+          {tr('Satu fleet = satu alat muat, satu titik muat, satu titik buang, dan truknya.')}
+        </p>
+        <Button onClick={() => setEditing('new')} disabled={!q.data}>
+          <Plus /> {tr('Fleet baru')}
+        </Button>
+      </div>
+      {q.isPending ? (
+        <LoadingRows rows={6} />
+      ) : q.isError || !q.data ? (
+        <ErrorState
+          message={q.error?.message ?? tr('Setting fleet gagal dimuat')}
+          onRetry={() => void q.refetch()}
+        />
+      ) : q.data.fleets.length === 0 ? (
+        <EmptyState
+          icon={Truck}
+          title={tr('Belum ada fleet')}
+          description={tr('Buat fleet pertama: pilih alat muat, titik buang, dan truknya.')}
+          action={
+            <Button onClick={() => setEditing('new')}>
+              <Plus /> {tr('Fleet baru')}
+            </Button>
+          }
+        />
+      ) : (
+        <div className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(300px,1fr))]">
+          {q.data.fleets.map((f) => (
+            <FleetCardView key={f.id} f={f} onEdit={() => setEditing(f.id)} />
+          ))}
+        </div>
+      )}
+      {q.data ? <FleetEditor fleetId={editing} data={q.data} onClose={() => setEditing(null)} /> : null}
+    </div>
+  )
+}
+
+function FleetCardView({ f, onEdit }: { f: FleetCard; onEdit: () => void }) {
+  return (
+    <article
+      aria-label={f.name}
+      className={cn(
+        'flex flex-col gap-3 rounded-control border bg-surface-1 p-4',
+        f.isActive ? 'border-line' : 'border-line-subtle',
+      )}
+    >
+      <header className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 flex-col">
+          <h2 className="truncate text-section font-semibold text-ink">{f.name}</h2>
+          <span className="text-label text-ink-3">{f.id}</span>
+        </div>
+        <span
+          className={cn(
+            'inline-flex shrink-0 items-center gap-1 text-label',
+            f.isActive ? 'text-st-operating' : 'text-ink-3',
+          )}
+        >
+          <Power className="size-3.5" aria-hidden />
+          {f.isActive ? tr('Aktif') : tr('Nonaktif')}
+        </span>
+      </header>
+      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-dense">
+        <dt className="text-ink-3">{tr('Alat muat')}</dt>
+        <dd className="text-ink">
+          {f.loaderUnitId} <span className="text-ink-2">{f.loaderModel}</span>
+        </dd>
+        <dt className="text-ink-3">Material</dt>
+        <dd className="text-ink">{f.materialName}</dd>
+        <dt className="text-ink-3">{tr('Rute')}</dt>
+        <dd className="text-ink">{tr('{0} ke {1}', f.loadName ?? '-', f.dumpName ?? '-')}</dd>
+        <dt className="text-ink-3">{tr('Jarak angkut')}</dt>
+        <dd className="tabular text-ink">{f.haulKm != null ? `${fmtNumber(f.haulKm, 2)} km` : '-'}</dd>
+        <dt className="text-ink-3">{tr('Truk')}</dt>
+        <dd className="tabular text-ink">{tr('{0} truk', f.truckIds.length)}</dd>
+      </dl>
+      <div className="flex items-end justify-between gap-3 border-t border-line-subtle pt-3">
+        <div className="flex flex-col">
+          <span className="text-label text-ink-3">{tr('MF rencana')}</span>
+          <span className={cn('tabular text-section font-semibold', MF_BAND_TEXT(f.mfPlan))}>
+            {f.isActive ? fmtNumber(f.mfPlan, 2) : '-'}
+          </span>
+          <span className="text-label text-ink-2">
+            {f.isActive ? MF_BAND_LABEL(f.mfPlan) : tr('Fleet nonaktif')}
+          </span>
+        </div>
+        <Button variant="outline" size="sm" onClick={onEdit} aria-label={tr('Ubah {0}', f.name)}>
+          <Pencil /> {tr('Ubah')}
+        </Button>
+      </div>
+    </article>
+  )
+}

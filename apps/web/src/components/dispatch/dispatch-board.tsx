@@ -14,7 +14,6 @@ import { ArrowRight, CircleCheck, Clock, Lightbulb, MoreVertical, Power } from '
 import { useSearchParams } from 'next/navigation'
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
-import { PageBody, PageHeader } from '@/components/shell/page-header'
 import { ErrorState, LoadingRows } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
 import {
@@ -166,23 +165,16 @@ export function DispatchBoard() {
     return m
   }, [data?.orders])
 
-  if (board.isPending || materials.isPending)
-    return (
-      <PageBody>
-        <LoadingRows rows={8} />
-      </PageBody>
-    )
+  if (board.isPending || materials.isPending) return <LoadingRows rows={8} />
   if (board.isError || materials.isError || !data)
     return (
-      <PageBody>
-        <ErrorState
-          message={board.error?.message ?? materials.error?.message ?? tr('Papan dispatch gagal dimuat')}
-          onRetry={() => {
-            void board.refetch()
-            void materials.refetch()
-          }}
-        />
-      </PageBody>
+      <ErrorState
+        message={board.error?.message ?? materials.error?.message ?? tr('Papan dispatch gagal dimuat')}
+        onRetry={() => {
+          void board.refetch()
+          void materials.refetch()
+        }}
+      />
     )
   const payloadRows = payloadRowsFrom(materials.data.materials)
 
@@ -208,14 +200,7 @@ export function DispatchBoard() {
   const columns = [...data.fleets.filter((f) => f.isActive), ...data.fleets.filter((f) => !f.isActive)]
 
   return (
-    <PageBody className="max-w-none gap-4">
-      <PageHeader
-        title="Dispatch"
-        description={tr(
-          'Geser kartu truk ke fleet lain untuk memindahkan. Perintah langsung muncul di tablet operator.',
-        )}
-      />
-
+    <div className="flex flex-col gap-4">
       {data.suggestions.map((s) => (
         <section
           key={s.id}
@@ -357,7 +342,7 @@ export function DispatchBoard() {
                   <p className="p-2 text-label text-ink-3">{tr('Geser truk ke sini untuk mulai.')}</p>
                 ) : null}
               </div>
-              {f.isActive && trucks.length === 0 && f.id !== 'F1' ? (
+              {f.isActive && trucks.length === 0 ? (
                 <button
                   type="button"
                   onClick={() => fleetAction.mutate({ id: f.id, action: 'deactivate' })}
@@ -419,7 +404,7 @@ export function DispatchBoard() {
           activate && fleetAction.mutate({ id: activate.id, action: 'activate', unitIds: ids })
         }
       />
-    </PageBody>
+    </div>
   )
 }
 
