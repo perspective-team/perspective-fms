@@ -1,6 +1,6 @@
 /**
- * Data statis dunia simulasi: graf jalan, rute, model alat, unit, operator, fleet, geofence.
- * Dibaca dari folder data/ (simulator berperan sebagai perangkat di unit, bukan pemakai DB).
+ * Data statis dunia simulasi: graf jalan, rute, model alat, unit, operator, geofence, plus data fleet
+ * (dari database lewat `fleet-source.ts`, atau file lewat `fleetWorldFromFiles`).
  */
 import {
   type EdgeInput,
@@ -13,18 +13,18 @@ import {
   SITE_ORIGIN,
   type XY,
 } from '@fms/domain'
-import type { SiteConfig } from '@fms/shared'
+import type { FleetRouteDef, FleetWorldData, SimFleetDef, SiteConfig } from '@fms/shared'
 import { loadSiteConfig } from '@fms/shared/config'
 import {
   type BreakdownCategory,
   type EquipmentModel,
-  type FleetMaster,
   masterFiles,
   type OperatorMaster,
   type RouteMaster,
   siteFiles,
   type UnitMaster,
 } from '@fms/shared/master'
+import { fleetWorldFromFiles } from './fleet-files'
 
 type Feature = { properties: Record<string, unknown>; geometry: { type: string; coordinates: unknown } }
 
@@ -36,16 +36,40 @@ export type World = {
   models: Map<string, EquipmentModel>
   units: UnitMaster[]
   operators: Map<string, OperatorMaster>
-  fleets: FleetMaster[]
+  fleets: SimFleetDef[]
+  /** dump truck -> fleet assignment terbuka */
+  assignments: Record<string, string | null>
   routes: Map<string, RouteMaster>
   breakdownCategories: BreakdownCategory[]
+  /** payload model untuk material: data fleet, lalu payload model di file, lalu payload pertama, lalu 20 */
+  payload(modelId: string, material: string): number
+  /** ganti data fleet (rute fleet ditimpa, cache path rute yang berubah dibuang) */
+  setFleetData(d: FleetWorldData): void
   /** cache path per id */
   path(id: string): Path
   routePath(from: string, to: string): Path
   nodePt(id: string): XY
 }
 
-export function loadWorld(): World {
+function routeMaster(fleetId: string, kind: 'haul' | 'return', r: FleetRouteDef): RouteMaster {
+  return {
+    id: r.id,
+    fleet: fleetId,
+    kind,
+    name: r.id,
+    from_node: r.fromNode,
+    to_node: r.toNode,
+    nodes: [],
+    edges: r.edges,
+    length_m: r.lengthM,
+  }
+}
+
+const edgeKey = (r: RouteMaster) => r.edges.map((e) => `${e.edge}:${e.dir}`).join(',')
+const sameRoute = (a: RouteMaster, b: RouteMaster) =>
+  a.from_node === b.from_node && a.to_node === b.to_node && edgeKey(a) === edgeKey(b)
+
+export function loadWorld(fleetData: FleetWorldData = fleetWorldFromFiles()): World {
   const cfg = loadSiteConfig()
   const proj = new LocalProjection(SITE_ORIGIN)
   const edges: EdgeInput[] = (siteFiles.roadNetwork().features as Feature[]).map((f) => ({
@@ -74,19 +98,55 @@ export function loadWorld(): World {
   const geofences = new GeofenceIndex(proj, gfInputs)
   const routes = new Map(siteFiles.routes().map((r) => [r.id, r]))
   const ops = masterFiles.operators()
+  const models = new Map(masterFiles.equipmentModels().map((m) => [m.id, m]))
   const cache = new Map<string, Path>()
+  let payloads: Record<string, Record<string, number>> = {}
 
   const world: World = {
     cfg,
     proj,
     graph,
     geofences,
-    models: new Map(masterFiles.equipmentModels().map((m) => [m.id, m])),
+    models,
     units: masterFiles.units(),
     operators: new Map([...ops.operators, ...ops.staff].map((o) => [o.id, o])),
-    fleets: masterFiles.fleets(),
+    fleets: [],
+    assignments: {},
     routes,
     breakdownCategories: masterFiles.breakdownCategories(),
+    payload(modelId, material) {
+      const fromData = payloads[modelId]?.[material]
+      if (fromData !== undefined) return fromData
+      const m = models.get(modelId)?.payload ?? {}
+      return m[material] ?? Object.values(m)[0] ?? 20
+    },
+    setFleetData(d) {
+      const keep = new Set<string>()
+      for (const f of d.fleets) {
+        for (const [kind, r] of [
+          ['haul', f.haul],
+          ['return', f.ret],
+        ] as const) {
+          const next = routeMaster(f.id, kind, r)
+          const prev = routes.get(r.id)
+          if (!prev || !sameRoute(prev, next)) {
+            routes.set(r.id, next)
+            cache.delete(r.id)
+          }
+          keep.add(r.id)
+        }
+      }
+      // rute fleet yang fleetnya sudah tidak ada ikut dibuang; rute non-fleet dari routes.json tetap
+      for (const [id, r] of routes) {
+        if (r.fleet !== null && (r.kind === 'haul' || r.kind === 'return') && !keep.has(id)) {
+          routes.delete(id)
+          cache.delete(id)
+        }
+      }
+      world.fleets = d.fleets
+      world.assignments = d.assignments
+      payloads = d.payloads
+    },
     path(id) {
       let p = cache.get(id)
       if (!p) {
@@ -113,5 +173,6 @@ export function loadWorld(): World {
       return n.pt
     },
   }
+  world.setFleetData(fleetData)
   return world
 }

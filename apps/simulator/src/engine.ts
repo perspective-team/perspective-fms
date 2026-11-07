@@ -19,9 +19,17 @@ import {
   siteMinuteOfDay,
   type XY,
 } from '@fms/domain'
-import type { OpsEvent, SimCommand, TelemetryV1, UnitStatus, WeatherCondition } from '@fms/shared'
+import type {
+  FleetWorldData,
+  OpsEvent,
+  SimCommand,
+  SimFleetDef,
+  TelemetryV1,
+  UnitStatus,
+  WeatherCondition,
+} from '@fms/shared'
 import { shiftScheduleWireSchema } from '@fms/shared'
-import type { EquipmentModel, FleetMaster, UnitMaster } from '@fms/shared/master'
+import type { EquipmentModel, UnitMaster } from '@fms/shared/master'
 import { appendPoint, gradeSpeedKmh, splicePath, step, straightPath } from './movement'
 import { Rng } from './rng'
 import type { World } from './world'
@@ -123,7 +131,7 @@ export type SimUnit = {
 
 type FleetRt = {
   id: string
-  master: FleetMaster
+  def: SimFleetDef
   active: boolean
   loaderId: string
   haul: Path
@@ -138,6 +146,14 @@ type FleetRt = {
 type DumpRt = { node: string; capacity: number; occupants: string[]; queue: string[] }
 
 const MIN = 60_000
+
+/**
+ * Alias runtime fleet lama (`F1~prev`): truk yang sedang bermuatan saat jalur fleet berubah
+ * menyelesaikan siklusnya di jalur lama, lalu pindah ke fleet aslinya (`pendingFleetId`).
+ */
+const ALIAS = '~prev'
+const isAlias = (id: string) => id.includes('~')
+const baseFleetId = (id: string) => id.split('~')[0] as string
 
 /** Fase diam truk bertablet: reset demo cukup mengganti fleet, tanpa menjalankan truk. */
 const TABLET_IDLE: Phase[] = ['standby', 'shift_start', 'ishoma', 'idle_stop', 'parked', 'breakdown']
@@ -173,7 +189,7 @@ export class SimEngine {
     this.schedule = schedule
     this.simTime = startTime
     this.worldRng = Rng.fromKey(opts.seed, 'world')
-    this.setupFleets()
+    this.syncFleets()
     this.setupUnits()
     this.currentShiftKey = this.shiftKey(startTime)
     this.sessionUnits = new Set(this.world.units.filter((m) => m.devices.tablet !== null).map((m) => m.id))
@@ -253,36 +269,155 @@ export class SimEngine {
     return m
   }
 
-  private setupFleets() {
-    for (const f of this.world.fleets) {
-      const ret = this.world.path(f.return_route)
-      const haul = this.world.path(f.haul_route)
-      const end = pointAt(ret, ret.lengthM)
-      // excavator di sisi kanan titik muat, 15 m dari as jalan
-      const rad = (end.headingDeg * Math.PI) / 180
-      const loaderPos = { x: end.x + Math.cos(rad) * 15, y: end.y - Math.sin(rad) * 15 }
-      this.fleets.set(f.id, {
-        id: f.id,
-        master: f,
-        active: f.active,
-        loaderId: f.loader_id,
-        haul,
-        ret,
-        loadNode: f.load_node,
-        dumpNode: f.dump_node,
-        queue: [],
-        loading: null,
-        loaderPos,
-      })
-      if (!this.dumps.has(f.dump_node)) {
-        const capacity = f.dump_node === 'ROM' ? 1 : 2
-        this.dumps.set(f.dump_node, { node: f.dump_node, capacity, occupants: [], queue: [] })
+  /** Excavator di sisi kanan titik muat (ujung jalur kembali), 15 m dari as jalan. */
+  private loaderPosFor(ret: Path): XY {
+    const end = pointAt(ret, ret.lengthM)
+    const rad = (end.headingDeg * Math.PI) / 180
+    return { x: end.x + Math.cos(rad) * 15, y: end.y - Math.sin(rad) * 15 }
+  }
+
+  private ensureDump(node: string) {
+    if (!this.dumps.has(node)) {
+      const capacity = node === 'ROM' ? 1 : 2
+      this.dumps.set(node, { node, capacity, occupants: [], queue: [] })
+    }
+  }
+
+  /** Fleet aktif yang memakai excavator ini (fleet nonaktif kalau tidak ada yang aktif). Alias tidak ikut. */
+  fleetOfLoader(unitId: string): FleetRt | undefined {
+    let inactive: FleetRt | undefined
+    for (const f of this.fleets.values()) {
+      if (isAlias(f.id) || f.loaderId !== unitId) continue
+      if (f.active) return f
+      inactive ??= f
+    }
+    return inactive
+  }
+
+  /** Ganti data fleet (dari database) lalu sinkronkan runtime fleet tanpa membuat truk melompat. */
+  applyFleetData(d: FleetWorldData): void {
+    this.world.setFleetData(d)
+    this.syncFleets()
+  }
+
+  private dropAliasIfUnused(alias: string) {
+    for (const u of this.units.values()) if (u.fleetId === alias || u.pendingFleetId === alias) return
+    this.fleets.delete(alias)
+  }
+
+  private freeAlias(id: string): string {
+    let n = 1
+    let name = `${id}${ALIAS}`
+    while (this.fleets.has(name)) name = `${id}${ALIAS}${++n}`
+    return name
+  }
+
+  /**
+   * Upsert runtime fleet dari `world.fleets`. Jalur berubah: truk bermuatan pindah ke alias jalur lama
+   * dan memakai jalur baru setelah buang. Excavator yang baru jadi alat muat fleet aktif dibangunkan.
+   */
+  private syncFleets() {
+    const activeLoaderBefore = new Set<string>()
+    for (const f of this.fleets.values()) if (!isAlias(f.id) && f.active) activeLoaderBefore.add(f.loaderId)
+
+    const seen = new Set<string>()
+    for (const def of this.world.fleets) {
+      seen.add(def.id)
+      const haul = this.world.path(def.haul.id)
+      const ret = this.world.path(def.ret.id)
+      this.ensureDump(def.dumpNode)
+      const rt = this.fleets.get(def.id)
+      if (!rt) {
+        this.fleets.set(def.id, {
+          id: def.id,
+          def,
+          active: def.active,
+          loaderId: def.loaderId,
+          haul,
+          ret,
+          loadNode: def.loadNode,
+          dumpNode: def.dumpNode,
+          queue: [],
+          loading: null,
+          loaderPos: this.loaderPosFor(ret),
+        })
+        continue
+      }
+      const loadChanged = rt.loadNode !== def.loadNode || rt.loaderId !== def.loaderId
+      const pathChanged = rt.haul !== haul || rt.ret !== ret || rt.dumpNode !== def.dumpNode || loadChanged
+      if (pathChanged) {
+        const movers = [...this.units.values()].filter(
+          (u) =>
+            u.fleetId === def.id &&
+            (u.loaded || (loadChanged && (u.phase === 'loading' || u.phase === 'spot'))),
+        )
+        if (movers.length > 0) {
+          const alias = this.freeAlias(def.id)
+          this.fleets.set(alias, { ...rt, id: alias, queue: [...rt.queue] })
+          for (const u of movers) {
+            u.fleetId = alias
+            u.pendingFleetId = u.pendingFleetId ?? def.id
+            rt.queue = rt.queue.filter((x) => x !== u.id)
+            if (rt.loading === u.id) rt.loading = null
+          }
+        }
+        if (loadChanged) {
+          rt.queue = []
+          rt.loading = null
+        }
+        const ex = this.units.get(def.loaderId)
+        const keepAnchor =
+          ex?.anchor &&
+          rt.loaderId === def.loaderId &&
+          Math.hypot(
+            ex.anchor.x - this.world.nodePt(def.loadNode).x,
+            ex.anchor.y - this.world.nodePt(def.loadNode).y,
+          ) <= 50
+        rt.loaderPos = keepAnchor && ex?.anchor ? ex.anchor : this.loaderPosFor(ret)
+        rt.haul = haul
+        rt.ret = ret
+        rt.loadNode = def.loadNode
+        rt.dumpNode = def.dumpNode
+        rt.loaderId = def.loaderId
+        if (ex && ex.behavior === 'loader' && !keepAnchor) {
+          ex.anchor = rt.loaderPos
+          ex.pos = { ...rt.loaderPos }
+          ex.heading = (pointAt(ret, ret.lengthM).headingDeg + 90) % 360
+        }
+      }
+      rt.def = def
+      rt.active = def.active
+    }
+
+    // fleet yang dihapus, dan alias yang tidak lagi dirujuk truk mana pun
+    const referenced = new Set<string>()
+    for (const u of this.units.values()) {
+      if (u.fleetId) referenced.add(u.fleetId)
+      if (u.pendingFleetId) referenced.add(u.pendingFleetId)
+    }
+    for (const id of [...this.fleets.keys()]) {
+      if (isAlias(id) ? !referenced.has(id) : !seen.has(id)) this.fleets.delete(id)
+    }
+
+    // excavator yang di sinkron ini baru jadi alat muat fleet aktif: mulai kerja (kecuali dipegang operator)
+    for (const f of this.fleets.values()) {
+      if (isAlias(f.id) || !f.active || activeLoaderBefore.has(f.loaderId)) continue
+      const ex = this.units.get(f.loaderId)
+      if (ex && ex.phase === 'standby' && !this.operatorHeld(ex)) {
+        ex.ignition = true
+        this.setOpStatus(ex, 'operating', null)
+        ex.phase = 'work'
       }
     }
   }
 
   private crew(t: number): 'A' | 'B' {
     return shiftAtIn(this.schedule, new Date(t)).code === 'DS' ? 'A' : 'B'
+  }
+
+  /** Fleet dump truck dari data (assignment terbuka), cadangan `units.json` kalau unit tidak ada di data. */
+  private assignedFleet(m: UnitMaster): string | null {
+    return m.id in this.world.assignments ? (this.world.assignments[m.id] ?? null) : m.fleet_id
   }
 
   private setupUnits() {
@@ -293,9 +428,10 @@ export class SimEngine {
       const rng = Rng.fromKey(this.opts.seed, m.id)
       const opId = m.operators[crew]
       const prof = opId ? this.world.operators.get(opId)?.sim_profile : undefined
+      const fleetId = m.class === 'dump_truck' ? this.assignedFleet(m) : m.fleet_id
       const behavior: Behavior =
         m.class === 'dump_truck'
-          ? m.fleet_id
+          ? fleetId
             ? 'truck'
             : 'parked'
           : m.class === 'excavator'
@@ -336,7 +472,7 @@ export class SimEngine {
         aggressive: prof?.driving_style === 'agresif',
         moodFactor: 0.95,
         moodUntil: 0,
-        fleetId: m.fleet_id,
+        fleetId,
         pendingFleetId: undefined,
         ishomaGroup: (idx % 2) as 0 | 1,
         ishomaPending: false,
@@ -381,7 +517,7 @@ export class SimEngine {
       return
     }
     if (u.behavior === 'loader') {
-      const f = [...this.fleets.values()].find((x) => x.loaderId === u.id)
+      const f = this.fleetOfLoader(u.id)
       if (f) {
         u.anchor = f.loaderPos
         u.pos = { ...f.loaderPos }
@@ -433,10 +569,8 @@ export class SimEngine {
   }
 
   private nominalPayload(u: SimUnit): number {
-    const m = this.model(u)
     const f = u.fleetId ? this.fleets.get(u.fleetId) : null
-    const mat = f?.master.material ?? Object.keys(m.payload ?? {})[0] ?? 'OB'
-    return m.payload?.[mat] ?? Object.values(m.payload ?? { x: 20 })[0] ?? 20
+    return this.world.payload(u.modelId, f?.def.material ?? '')
   }
 
   private syncPos(u: SimUnit) {
@@ -936,6 +1070,12 @@ export class SimEngine {
           this.routeToLoader(u)
           return
         }
+        // titik muat fleet berubah: rencanakan ulang (truk bertablet menunggu perintah penyegaran diterima)
+        if (u.path.toNode !== f.loadNode && !this.operatorHeld(u)) {
+          this.leaveQueues(u)
+          this.routeToLoader(u)
+          return
+        }
         const wait = (u as SimUnit & { waitUntil?: number }).waitUntil ?? 0
         if (wait > 0 && this.simTime >= wait) {
           ;(u as SimUnit & { waitUntil?: number }).waitUntil = 0
@@ -951,6 +1091,11 @@ export class SimEngine {
       }
       case 'queue_load': {
         if (!f || !u.path) {
+          this.routeToLoader(u)
+          return
+        }
+        if (u.path.toNode !== f.loadNode && !this.operatorHeld(u)) {
+          this.leaveQueues(u)
           this.routeToLoader(u)
           return
         }
@@ -1037,8 +1182,10 @@ export class SimEngine {
         u.loaded = false
         u.payload = 0
         if (u.pendingFleetId !== undefined) {
+          const from = u.fleetId
           u.fleetId = u.pendingFleetId
           u.pendingFleetId = undefined
+          if (from && isAlias(from)) this.dropAliasIfUnused(from)
         }
         if (u.fuelLevel < u.tankL * 0.25) {
           const from = f?.dumpNode ?? this.anchorNode(u)
@@ -1121,15 +1268,15 @@ export class SimEngine {
   private updateLoader(u: SimUnit) {
     u.v = 0
     if (u.phase !== 'work') return
-    const f = [...this.fleets.values()].find((x) => x.loaderId === u.id)
-    if (!f) return
-    // fleet nonaktif: operator tiruan berhenti sendiri; operator asli mengikuti arahan di tablet
-    if (!f.active && !this.operatorHeld(u)) {
+    const f = this.fleetOfLoader(u.id)
+    // fleet nonaktif atau tanpa fleet: operator tiruan berhenti sendiri; operator asli mengikuti arahan di tablet
+    if (!f?.active && !this.operatorHeld(u)) {
       this.interrupt(u, 'standby', Number.POSITIVE_INFINITY)
       this.setOpStatus(u, 'standby', 'S06')
       u.ignition = false
       return
     }
+    if (!f) return
     // ayunan bucket: heading bergoyang saat memuat
     if (f.loading) u.heading = (u.heading + u.rng.range(-6, 6) + 360) % 360
     // rapikan front / reposisi sesekali (2 sampai 4 menit tiap 45 sampai 75 menit), hanya di sela muat
@@ -1292,7 +1439,7 @@ export class SimEngine {
         return 0.9
       case 'work':
         if (u.behavior === 'loader') {
-          const f = [...this.fleets.values()].find((x) => x.loaderId === u.id)
+          const f = this.fleetOfLoader(u.id)
           return f?.loading ? 1.3 : 0.4
         }
         return 0.85
@@ -1418,6 +1565,14 @@ export class SimEngine {
         unit.behavior = 'truck'
         if (unit.loaded) {
           unit.pendingFleetId = c.fleetId
+          return
+        }
+        if (unit.phase === 'breakdown') {
+          // truk rusak (Cari pengganti): cuma pembukuan, tidak bergerak dan status tidak berubah
+          this.leaveQueues(unit)
+          unit.fleetId = c.fleetId
+          if (unit.resume === 'loading' || unit.resume === 'spot' || unit.resume === 'queue_load')
+            unit.resume = 'to_loader'
           return
         }
         this.leaveQueues(unit)
@@ -1780,7 +1935,7 @@ export class SimEngine {
   reset() {
     this.applyWeather('cerah')
     this.slipperyUntil = 0
-    for (const f of this.fleets.values()) f.active = f.master.active
+    for (const f of this.fleets.values()) f.active = f.def.active
     for (const u of this.units.values()) {
       const m = this.world.units.find((x) => x.id === u.id)
       if (!m) continue
@@ -1795,7 +1950,7 @@ export class SimEngine {
       }
       if (u.phase === 'breakdown') this.repair(u)
       if (u.cls === 'dump_truck') {
-        const target = m.fleet_id
+        const target = this.assignedFleet(m)
         if (u.fleetId !== target || u.pendingFleetId !== undefined) {
           u.pendingFleetId = undefined
           if (u.tablet && TABLET_IDLE.includes(u.phase)) {
@@ -1807,7 +1962,7 @@ export class SimEngine {
       // operator asli yang memutuskan kapan unit jalan lagi
       if (u.tablet) continue
       if (u.behavior === 'loader') {
-        const f = [...this.fleets.values()].find((x) => x.loaderId === u.id)
+        const f = this.fleetOfLoader(u.id)
         if (f?.active && u.phase === 'standby') {
           this.setOpStatus(u, 'operating', null)
           u.phase = 'work'
@@ -1865,12 +2020,14 @@ export class SimEngine {
 
   snapshot(): string {
     const units = [...this.units.values()].map((u) => ({ ...u, rng: u.rng.state }))
-    const fleets = [...this.fleets.values()].map((f) => ({
-      id: f.id,
-      active: f.active,
-      queue: f.queue,
-      loading: f.loading,
-    }))
+    const fleets = [...this.fleets.values()]
+      .filter((f) => !isAlias(f.id))
+      .map((f) => ({
+        id: f.id,
+        active: f.active,
+        queue: f.queue,
+        loading: f.loading,
+      }))
     const dumps = [...this.dumps.values()]
     return JSON.stringify({
       v: 1,
@@ -1913,6 +2070,11 @@ export class SimEngine {
         simSession: raw.simSession ?? null,
         simLoginAt: raw.simLoginAt ?? null,
       })
+      // alias jalur lama tidak ikut snapshot: truk langsung memakai fleet aslinya
+      if (u.fleetId && isAlias(u.fleetId)) {
+        u.fleetId = u.pendingFleetId ?? baseFleetId(u.fleetId)
+        u.pendingFleetId = undefined
+      }
       // snapshot lama tanpa sesi simulasi: operator roster login seperti engine baru (jeda shift, atau langsung)
       if (raw.simSession === undefined && raw.simLoginAt === undefined && this.sessionUnits.has(u.id)) {
         const shiftStart = shiftAtIn(this.schedule, new Date(this.simTime)).start.getTime()
@@ -1923,8 +2085,9 @@ export class SimEngine {
       }
     }
     for (const f of s.fleets as { id: string; active: boolean; queue: string[]; loading: string | null }[]) {
+      // status aktif tidak ditimpa: data fleet (database) yang benar
       const rt = this.fleets.get(f.id)
-      if (rt) Object.assign(rt, { active: f.active, queue: f.queue, loading: f.loading })
+      if (rt) Object.assign(rt, { queue: f.queue, loading: f.loading })
     }
     for (const d of s.dumps as DumpRt[]) this.dumps.set(d.node, d)
   }

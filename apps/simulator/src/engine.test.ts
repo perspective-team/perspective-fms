@@ -5,9 +5,10 @@ import {
   scheduleToWire,
   shiftByDate,
 } from '@fms/domain'
-import type { OpsEvent, TelemetryV1, UnitStatus } from '@fms/shared'
+import type { FleetWorldData, OpsEvent, SimFleetDef, TelemetryV1, UnitStatus } from '@fms/shared'
 import { describe, expect, it } from 'vitest'
 import { SimEngine } from './engine'
+import { fleetWorldFromFiles } from './fleet-files'
 import { interpreterFromWorld } from './interpreter-factory'
 import { loadWorld } from './world'
 
@@ -562,5 +563,145 @@ describe('simulator: sesi operator simulasi', () => {
     const inn = sessions(ops).find((e) => e.unitId === 'DT-101' && e.action === 'login')
     expect(inn?.operatorId).toBe(world.units.find((u) => u.id === 'DT-101')?.operators.A)
     expect(engine.units.get('DT-101')?.held).toBe(false)
+  })
+})
+
+describe('simulator: fleet dari data yang disuntikkan', () => {
+  const opts = { seed: 7, emitIntervalS: 2, randomEvents: false, randomWeather: false }
+  const start = shiftByDate('2026-11-05', 'DS').start.getTime()
+  const sink = { telemetry: () => {}, ops: () => {} }
+
+  /** F6 = salinan F5 (EX-05, LZ-05, ROM), aktif, dengan DT-305 + DT-306. F5 tetap nonaktif. */
+  function withF6(d: FleetWorldData): FleetWorldData {
+    const f5 = d.fleets.find((f) => f.id === 'F5') as SimFleetDef
+    const f6: SimFleetDef = {
+      ...f5,
+      id: 'F6',
+      name: 'Fleet Uji',
+      active: true,
+      haul: { ...f5.haul, id: 'R-F6-HAUL' },
+      ret: { ...f5.ret, id: 'R-F6-RETURN' },
+    }
+    return {
+      ...d,
+      fleets: [...d.fleets, f6],
+      assignments: { ...d.assignments, 'DT-305': 'F6', 'DT-306': 'F6' },
+    }
+  }
+
+  it('fleet baru dari data dijalankan', () => {
+    const world = loadWorld(withF6(fleetWorldFromFiles()))
+    const interp = interpreterFromWorld(world)
+    const buf: TelemetryV1[] = []
+    const ops: OpsEvent[] = []
+    const status = new Map<string, UnitStatus>()
+    const engine = new SimEngine(
+      world,
+      { telemetry: (m) => buf.push(m), ops: (e) => ops.push(e) },
+      opts,
+      start,
+    )
+    const valid = new Map<string, number>()
+    const byFleet = new Map<string, number>()
+    for (let s = 0; s < 3 * 3600; s += 60) {
+      engine.advance(60)
+      for (const e of ops.splice(0)) if (e.type === 'status_set') status.set(e.unitId, e.status)
+      buf.sort((a, b) => a.ts.localeCompare(b.ts))
+      for (const m of buf.splice(0)) {
+        const u = engine.units.get(m.unitId)
+        const cls = world.units.find((x) => x.id === m.unitId)?.class ?? 'dump_truck'
+        const r = interp.process(m, {
+          id: m.unitId,
+          cls,
+          fleetId: u?.fleetId ?? null,
+          opStatus: status.get(m.unitId),
+        })
+        if (r?.cycle?.status !== 'valid') continue
+        byFleet.set(u?.fleetId ?? '?', (byFleet.get(u?.fleetId ?? '?') ?? 0) + 1)
+        if (r.cycle.loadGeofenceId === 'GF-LZ-05' && r.cycle.dumpGeofenceId === 'GF-DZ-ROM')
+          valid.set(m.unitId, (valid.get(m.unitId) ?? 0) + 1)
+      }
+    }
+    expect(valid.get('DT-305') ?? 0).toBeGreaterThanOrEqual(3)
+    expect(valid.get('DT-306') ?? 0).toBeGreaterThanOrEqual(3)
+    expect(byFleet.get('F5') ?? 0).toBe(0)
+    expect(engine.units.get('EX-05')?.phase).toBe('work')
+  }, 60_000)
+
+  it('fleet diubah saat truk bermuatan: buang di titik lama, lalu rute baru, tanpa lompat', () => {
+    const files = fleetWorldFromFiles()
+    const world = loadWorld(files)
+    const engine = new SimEngine(world, sink, opts, start)
+    const u = engine.units.get('DT-101') as NonNullable<ReturnType<typeof engine.units.get>>
+    for (let i = 0; i < 4 * 3600 && u.phase !== 'haul'; i++) engine.advance(1)
+    expect(u.phase).toBe('haul')
+    const g = world.graph
+    const haulEdges = g.shortestEdges('LP01', 'DP_T2') ?? []
+    const retEdges = g.shortestEdges('DP_T2', 'LP01') ?? []
+    const changed: FleetWorldData = {
+      ...files,
+      fleets: files.fleets.map((f) =>
+        f.id === 'F1'
+          ? {
+              ...f,
+              dumpGeofenceId: 'GF-DZ-T2',
+              dumpNode: 'DP_T2',
+              haul: { ...f.haul, toNode: 'DP_T2', edges: haulEdges },
+              ret: { ...f.ret, fromNode: 'DP_T2', edges: retEdges },
+            }
+          : f,
+      ),
+    }
+    engine.applyFleetData(changed)
+    expect(u.path?.toNode).toBe('DP_T1')
+    expect(u.fleetId).toBe('F1~prev')
+    expect(u.pendingFleetId).toBe('F1')
+
+    let maxJump = 0
+    let last = { ...u.pos }
+    const step = () => {
+      engine.advance(1)
+      maxJump = Math.max(maxJump, Math.hypot(u.pos.x - last.x, u.pos.y - last.y))
+      last = { ...u.pos }
+    }
+    for (let i = 0; i < 3600 && u.fleetId !== 'F1'; i++) step()
+    expect(u.fleetId).toBe('F1')
+    expect(u.path?.toNode).toBe('LP01')
+    for (let i = 0; i < 2 * 3600 && u.phase !== 'haul'; i++) step()
+    expect(u.phase).toBe('haul')
+    expect(u.path?.toNode).toBe('DP_T2')
+    expect(maxJump).toBeLessThanOrEqual(25)
+    expect(engine.fleets.has('F1~prev')).toBe(false)
+  }, 60_000)
+
+  it('truk breakdown dikeluarkan dari fleet: cuma pembukuan, setelah perbaikan ke PARK', () => {
+    const engine = new SimEngine(loadWorld(), sink, opts, start)
+    engine.advance(45 * 60)
+    const u = engine.units.get('DT-204') as NonNullable<ReturnType<typeof engine.units.get>>
+    engine.command({ cmd: 'breakdown', unitId: 'DT-204', categoryCode: 'B01' })
+    engine.command({ cmd: 'assign_fleet', unitId: 'DT-204', fleetId: null })
+    const p0 = { ...u.pos }
+    engine.advance(120)
+    expect(Math.hypot(u.pos.x - p0.x, u.pos.y - p0.y)).toBeLessThan(1)
+    expect(u.phase).toBe('breakdown')
+    engine.command({ cmd: 'repair', unitId: 'DT-204' })
+    let toPark = false
+    for (let i = 0; i < 40 * 60 && !toPark; i += 10) {
+      engine.advance(10)
+      toPark = u.path?.toNode === 'PARK'
+    }
+    expect(toPark).toBe(true)
+  }, 60_000)
+
+  it('applyFleetData dengan data sama tidak mengubah apa pun', () => {
+    const a = new SimEngine(loadWorld(), sink, opts, start)
+    const b = new SimEngine(loadWorld(), sink, opts, start)
+    a.advance(600)
+    b.advance(600)
+    b.applyFleetData(fleetWorldFromFiles())
+    a.advance(600)
+    b.advance(600)
+    expect(b.units.get('DT-201')?.pos.x).toBeCloseTo(a.units.get('DT-201')?.pos.x ?? 0, 6)
+    expect(b.units.get('DT-201')?.pos.y).toBeCloseTo(a.units.get('DT-201')?.pos.y ?? 0, 6)
   })
 })
