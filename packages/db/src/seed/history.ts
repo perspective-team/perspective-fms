@@ -5,11 +5,12 @@
  * 1 sampai 2 selisih BBM per minggu, pencapaian 85 sampai 105% target. Sumber data `backfill`.
  */
 
-import { INITIAL_SCHEDULE, shiftAtIn, shiftByDateIn, siteDate } from '@fms/domain'
+import { INITIAL_SCHEDULE, shiftAtIn, shiftByDateIn, simLoginDelayMs, siteDate } from '@fms/domain'
 import { createLocator, type SiteGeo } from '@fms/domain/location'
 import { loadSiteConfig } from '@fms/shared/config'
 import { type EquipmentModel, masterFiles, siteFiles } from '@fms/shared/master'
 import type { Db } from '../client'
+import { simP2h, unitKindOf } from '../repo/sessions'
 
 // ------------------------------------------------------------------- PRNG
 
@@ -624,8 +625,39 @@ export async function seedHistory(
     }
   }
 
+  // ------------------------------------------------- sesi operator simulasi
+  // Tiap shift histori, operator roster unit bertablet "absen" dengan jeda login yang sama dengan simulator.
+  // RNG sendiri supaya histori lama (ritase, BBM, kejadian) tidak bergeser. Ringkasan dihitung dari array yang
+  // sama dengan aturan `sessionSummary` (dijaga history.test.ts).
+  const materialUnit = new Map(
+    (await sql<{ code: string; unit: string }[]>`SELECT code, unit FROM material`).map((m) => [
+      m.code,
+      m.unit,
+    ]),
+  )
+  const sessionRows = buildSimSessions({
+    units,
+    intervals,
+    cycles: cycles as unknown as SimCycle[],
+    materialUnit,
+    from,
+    cutoff,
+    rng: new Rng(opts.seed * 7919 + 101),
+  })
+
   // -------------------------------------------------------------- tulis
   const counts: HistoryCounts = {}
+  for (let i = 0; i < sessionRows.length; i += 2000) {
+    await sql.unsafe(
+      `INSERT INTO operator_session (unit_id, operator_id, shift_date, shift_code, login_at, logout_at, hm_login, hm_logout,
+         p2h, end_reason, summary, source)
+       SELECT unit_id, operator_id, shift_date, shift_code, login_at, logout_at, NULL, NULL, p2h, 'shift_end', summary, 'sim'
+       FROM jsonb_to_recordset($1::jsonb) AS x(unit_id text, operator_id text, shift_date date, shift_code text,
+         login_at timestamptz, logout_at timestamptz, p2h jsonb, summary jsonb)`,
+      [sessionRows.slice(i, i + 2000)] as never,
+    )
+  }
+  counts.operator_session = sessionRows.length
   const stateRows = intervals
     .filter((i) => i.end > i.start)
     .map((i) => {
@@ -761,4 +793,115 @@ export async function seedHistory(
   }
   counts.weather_log = weather.length
   return counts
+}
+
+type SimCycle = {
+  unit_id: string
+  loader_unit_id: string | null
+  material_code: string
+  load_end_at: string
+  payload: number
+  status: string
+}
+
+type UnitForSession = {
+  id: string
+  class: string
+  role?: string | null
+  operators: Record<'A' | 'B', string | null>
+  devices: { tablet: string | null }
+}
+
+/** Sesi `source = 'sim'` histori: login mulai shift + jeda, logout akhir shift, tanpa HM, P2H lolos. */
+function buildSimSessions(p: {
+  units: readonly UnitForSession[]
+  intervals: readonly Interval[]
+  cycles: readonly SimCycle[]
+  materialUnit: ReadonlyMap<string, string>
+  from: number
+  cutoff: number
+  rng: Rng
+}): Record<string, unknown>[] {
+  const withTablet = p.units.filter((u) => u.devices.tablet !== null)
+  const intervalsBy = new Map<string, Interval[]>()
+  for (const i of p.intervals) {
+    if (i.end <= i.start) continue
+    const list = intervalsBy.get(i.unitId) ?? []
+    list.push(i)
+    intervalsBy.set(i.unitId, list)
+  }
+  type C = { at: number; material: string; payload: number }
+  const haulBy = new Map<string, C[]>()
+  const loadBy = new Map<string, C[]>()
+  for (const c of p.cycles) {
+    if (c.status !== 'valid') continue
+    const x = { at: Date.parse(c.load_end_at), material: c.material_code, payload: Number(c.payload) }
+    const h = haulBy.get(c.unit_id) ?? []
+    h.push(x)
+    haulBy.set(c.unit_id, h)
+    if (c.loader_unit_id) {
+      const l = loadBy.get(c.loader_unit_id) ?? []
+      l.push(x)
+      loadBy.set(c.loader_unit_id, l)
+    }
+  }
+  const out: Record<string, unknown>[] = []
+  for (let s = p.from; s < p.cutoff; ) {
+    const sh = shiftAtIn(INITIAL_SCHEDULE, new Date(s))
+    const start = sh.start.getTime()
+    const logout = sh.end.getTime()
+    const crew = sh.code === 'DS' ? 'A' : 'B'
+    for (const u of withTablet) {
+      const op = u.operators[crew]
+      // jeda selalu diambil (juga untuk unit tanpa operator) supaya urutan RNG tetap
+      const login = start + simLoginDelayMs(p.rng.next(), p.rng.next())
+      if (!op) continue
+      const kind = unitKindOf(u.role ?? null, u.class)
+      const statusMs = new Map<string, number>()
+      for (const i of intervalsBy.get(u.id) ?? []) {
+        const ov = Math.min(i.end, logout) - Math.max(i.start, login)
+        if (ov > 0) statusMs.set(i.status, (statusMs.get(i.status) ?? 0) + ov)
+      }
+      const statusSeconds: Record<string, number> = {}
+      for (const [st, ms] of statusMs) statusSeconds[st] = Math.round(ms / 1000)
+      let cyclesN: number | null = null
+      let production: { material: string; qty: number; unit: string }[] | null = null
+      if (kind !== 'support') {
+        const own = ((kind === 'hauler' ? haulBy : loadBy).get(u.id) ?? []).filter(
+          (c) => c.at >= login && c.at < logout,
+        )
+        cyclesN = own.length
+        const byMat = new Map<string, number>()
+        for (const c of own) byMat.set(c.material, (byMat.get(c.material) ?? 0) + c.payload)
+        production = [...byMat.entries()]
+          .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+          .map(([material, qty]) => ({
+            material,
+            qty: Math.round(qty * 100) / 100,
+            unit: p.materialUnit.get(material) ?? '',
+          }))
+      }
+      const loginAt = new Date(login)
+      out.push({
+        unit_id: u.id,
+        operator_id: op,
+        shift_date: sh.shiftDate,
+        shift_code: sh.code,
+        login_at: loginAt.toISOString(),
+        logout_at: new Date(logout).toISOString(),
+        p2h: simP2h(loginAt),
+        summary: {
+          workSeconds: Math.round((logout - login) / 1000),
+          statusSeconds,
+          cycles: cyclesN,
+          production,
+          unitKind: kind,
+          hmStart: null,
+          hmEnd: null,
+        },
+      })
+    }
+    s = sh.end.getTime()
+  }
+  return out
 }
