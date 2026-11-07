@@ -106,8 +106,9 @@ describe('planReplacement', () => {
     const dt102 = plan.candidates[1]
     expect(dt102?.group).toBe('other_fleet')
     expect(dt102?.source?.fleetId).toBe('F1')
-    expect(dt102?.source?.mfBefore).toBeCloseTo(0.935, 3)
-    expect(dt102?.source?.mfAfter).toBeCloseTo(0.802, 3)
+    // DT-103 (F1) breakdown: MF F1 dihitung 6 truk, bukan 7
+    expect(dt102?.source?.mfBefore).toBeCloseTo(0.802, 3)
+    expect(dt102?.source?.mfAfter).toBeCloseTo(0.668, 3)
     expect(dt102?.source?.short).toBe(true)
     expect(dt102?.targetMfAfter).toBeCloseTo(1.348, 3)
   })
@@ -123,6 +124,18 @@ describe('planReplacement', () => {
     const all = [...plan.candidates.map((c) => c.unitId), ...plan.unavailable.map((u) => u.unitId)]
     expect(all).not.toContain('DT-204')
     expect(all).not.toContain('DT-206')
+  })
+
+  it('truk lain di fleet target yang breakdown/maintenance ikut tidak dihitung', () => {
+    const p = planReplacement({
+      brokenUnitId: 'DT-204',
+      target: F2,
+      fleets: [F1, F2, F3, F4],
+      trucks: TRUCKS.map((x) => (x.unitId === 'DT-206' ? { ...x, status: 'maintenance' as const } : x)),
+    })
+    expect(p.context.trucksWithout).toBe(7)
+    expect(p.context.mfWithout).toBeCloseTo((7 * 2.8) / 18.7, 3)
+    expect(p.candidates[0]?.targetMfAfter).toBeCloseTo((8 * 2.8) / 18.7, 3)
   })
 
   it('target FMX tanpa FMX bebas: kandidat kosong', () => {

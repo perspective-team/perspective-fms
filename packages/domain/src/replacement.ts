@@ -4,7 +4,7 @@
  */
 import type { UnitStatus } from '@fms/shared'
 import { truckFit, UNAVAILABLE_STATUSES } from './fleet-draft'
-import { matchFactor } from './match-factor'
+import { matchFactor, splitWorkingTrucks } from './match-factor'
 
 export type ReplacementFleet = {
   id: string
@@ -62,7 +62,10 @@ export function planReplacement(p: {
 }): ReplacementPlan {
   const { target } = p
   const inTarget = new Set(target.truckIds)
-  const trucksWithout = target.truckIds.filter((id) => id !== p.brokenUnitId).length
+  // truk breakdown/maintenance lain tidak dihitung di MF (sama dengan papan dan worker)
+  const statusOf = new Map(p.trucks.map((t) => [t.unitId, t.status]))
+  const working = (f: ReplacementFleet) => splitWorkingTrucks(f.truckIds, (id) => statusOf.get(id)).working
+  const trucksWithout = working(target).filter((id) => id !== p.brokenUnitId).length
   const mfWithout = mfOf(target, trucksWithout)
   const targetMfAfter = mfOf(target, trucksWithout + 1)
   const fleets = new Map(p.fleets.map((f) => [f.id, f]))
@@ -85,8 +88,9 @@ export function planReplacement(p: {
       candidates.push({ ...t, group: 'standby', source: null, targetMfAfter })
       continue
     }
-    const mfBefore = mfOf(src, src.truckIds.length)
-    const mfAfter = mfOf(src, Math.max(0, src.truckIds.length - 1))
+    const srcWorking = working(src).length
+    const mfBefore = mfOf(src, srcWorking)
+    const mfAfter = mfOf(src, Math.max(0, srcWorking - 1))
     candidates.push({
       ...t,
       group: 'other_fleet',
