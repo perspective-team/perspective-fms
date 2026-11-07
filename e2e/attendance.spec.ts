@@ -105,8 +105,13 @@ test.describe('kehadiran', () => {
       expect(roster.ok()).toBeTruthy()
       const others = (await roster.json()).data.others as { id: string; name: string; unitId: string }[]
       for (const o of others) expect(Object.keys(o)).not.toContain('employeeNo')
-      const target = others.find((o) => o.unitId.startsWith('DT-1'))
-      if (!target) throw new Error('tidak ada operator crew ini di DT-1xx')
+      // 60 menit sebelum ganti shift roster juga memuat crew shift berikutnya; login mereka dihitung shift itu,
+      // jadi tidak muncul di Kehadiran shift sekarang. Pilih operator yang ada di tabel Kehadiran yang dibuka.
+      const att = await page.request.get('/api/attendance')
+      expect(att.ok()).toBeTruthy()
+      const inView = new Set(((await att.json()).data as View).rows.map((r) => r.operatorId))
+      const target = others.find((o) => o.unitId.startsWith('DT-1') && inView.has(o.id))
+      if (!target) throw new Error('tidak ada operator crew shift ini di DT-1xx')
 
       await page.goto('/attendance')
       // cocokkan sel Operator saja: keterangan baris lain bisa memuat nama ini ("Diganti {nama}")

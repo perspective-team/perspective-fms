@@ -97,6 +97,20 @@ describe('sessionShiftFor', () => {
     expect(s.code).toBe('DS')
     expect(s.shiftDate).toBe('2026-11-08')
   })
+
+  // jendela login awal pagi: crew siang dihitung shift siang berikutnya (tidak masuk Kehadiran shift malam)
+  it('05.50 crew siang (A): shift siang hari itu, crew malam (B): tetap shift malam kemarin', () => {
+    const at0550 = new Date('2026-11-07T21:50:00Z')
+    expect(inEarlyLoginWindow(at0550)).toBe(true)
+    expect(sessionShiftFor({ at: at0550, operatorCrew: 'A' })).toMatchObject({
+      code: 'DS',
+      shiftDate: '2026-11-08',
+    })
+    expect(sessionShiftFor({ at: at0550, operatorCrew: 'B' })).toMatchObject({
+      code: 'NS',
+      shiftDate: '2026-11-07',
+    })
+  })
 })
 
 describe('checkHmEnd', () => {
