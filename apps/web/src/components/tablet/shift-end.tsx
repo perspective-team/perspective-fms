@@ -31,6 +31,8 @@ export type ShiftInfo = {
   operatorName: string | null
   shiftName: string
   loginAt: string
+  /** unit sedang breakdown: tetap Breakdown setelah shift selesai, bukan Standby */
+  inBreakdown?: boolean
 }
 
 /** Hasil Shift selesai. `null` = sesi sudah ditutup sebelumnya (mis. ketuk dua kali), langsung ke login. */
@@ -280,11 +282,17 @@ export function ShiftEndSheet({
   const errorText = invalid
     ? tr('Desimal pakai koma, maksimal 1 angka di belakang koma, contoh 12345,6')
     : below && hm !== null && lower != null
-      ? tr(
-          'HM akhir {0} lebih kecil dari HM awal ({1}). Cek lagi angka di HM meter.',
-          fmtHmInput(hm),
-          fmtHmInput(lower),
-        )
+      ? d?.hmStart != null
+        ? tr(
+            'HM akhir {0} lebih kecil dari HM awal ({1}). Cek lagi angka di HM meter.',
+            fmtHmInput(hm),
+            fmtHmInput(lower),
+          )
+        : tr(
+            'HM akhir {0} lebih kecil dari HM terakhir unit ({1}). Cek lagi angka di HM meter.',
+            fmtHmInput(hm),
+            fmtHmInput(lower),
+          )
       : serverError
   const warningText =
     largeGap && check?.ok
@@ -344,10 +352,14 @@ export function ShiftEndSheet({
     : hm === null
       ? tr('Isi HM akhir dulu.')
       : below
-        ? tr('HM akhir lebih kecil dari HM awal.')
+        ? d?.hmStart != null
+          ? tr('HM akhir lebih kecil dari HM awal.')
+          : tr('HM akhir lebih kecil dari HM terakhir unit.')
         : armed
           ? tr('Angka HM sudah dicek? Tekan sekali lagi untuk menutup shift.')
-          : tr('Setelah shift selesai, unit jadi Standby dan tablet kembali ke layar masuk.')
+          : info.inBreakdown
+            ? tr('Setelah shift selesai, unit tetap Breakdown dan tablet kembali ke layar masuk.')
+            : tr('Setelah shift selesai, unit jadi Standby dan tablet kembali ke layar masuk.')
 
   return (
     <div
@@ -468,9 +480,17 @@ export function ShiftEndDone({
           <div className="flex min-w-0 flex-col gap-0.5">
             <h1 className="text-title font-semibold text-ink">{tr('Shift selesai')}</h1>
             <p className="text-section text-ink-2">
-              {info.operatorName
-                ? tr('Terima kasih, {0}. Unit {1} sekarang Standby.', info.operatorName, info.unitId)
-                : tr('Unit {0} sekarang Standby.', info.unitId)}
+              {info.inBreakdown
+                ? info.operatorName
+                  ? tr(
+                      'Terima kasih, {0}. Unit {1} tetap Breakdown sampai diperbaiki.',
+                      info.operatorName,
+                      info.unitId,
+                    )
+                  : tr('Unit {0} tetap Breakdown sampai diperbaiki.', info.unitId)
+                : info.operatorName
+                  ? tr('Terima kasih, {0}. Unit {1} sekarang Standby.', info.operatorName, info.unitId)
+                  : tr('Unit {0} sekarang Standby.', info.unitId)}
             </p>
           </div>
         </div>

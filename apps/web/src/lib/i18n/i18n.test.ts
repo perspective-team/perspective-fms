@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { setLocaleResolver } from '@fms/domain'
 import { afterEach, describe, expect, it } from 'vitest'
+import { P2H_SECTIONS } from '../p2h'
 import { EN, EN_DATA } from './en'
 import {
   localeFromCookieHeader,
@@ -73,6 +74,19 @@ describe('kamus', () => {
       `P2H failed (2 items): ${EN['Drain compressor tank (tangki udara)']} (macet); ${EN['Fungsi AC']} (tidak dingin)`,
     )
     expect(translateData('tolong cek ban')).toBe('tolong cek ban')
+  })
+
+  it('keterangan P2H tidak lolos tidak pernah mencetak "undefined", semua label punya terjemahan', () => {
+    for (const s of P2H_SECTIONS)
+      for (const i of s.items) {
+        const out = translateData(`P2H tidak lolos (1 poin): ${i.label} (rusak)`)
+        expect(out).not.toContain('undefined')
+        expect(out).toBe(`P2H failed (1 item): ${EN[i.label]} (rusak)`)
+      }
+    // bagian yang bukan label P2H (ketikan operator) dibiarkan apa adanya
+    expect(translateData('P2H tidak lolos (1 poin): Poin baru tanpa terjemahan (rusak)')).toBe(
+      'P2H failed (1 item): Poin baru tanpa terjemahan (rusak)',
+    )
   })
 
   it('localizeData menelusuri payload hanya di mode Inggris', () => {
