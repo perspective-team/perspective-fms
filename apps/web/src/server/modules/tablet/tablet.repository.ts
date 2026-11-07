@@ -30,6 +30,18 @@ export async function roster(unitId: string, crews: readonly Crew[]) {
     ORDER BY is_roster DESC, o.full_name`
 }
 
+/** Operator crew ini yang terjadwal di unit aktif lain (kotak cari "Operator lain crew ini"), urut nama. */
+export async function crewOperatorsElsewhere(unitId: string, crews: readonly Crew[]) {
+  return db()<{ id: string; name: string; employeeNo: string | null; unitId: string }[]>`
+    SELECT o.id, o.full_name AS name, o.employee_no, r.unit_id
+    FROM unit_roster r
+    JOIN unit u ON u.id = r.unit_id
+    JOIN operator o ON o.id = r.operator_id
+    WHERE r.crew IN ${db()(crews)} AND r.unit_id <> ${unitId} AND u.is_active
+      AND o.is_active AND o.role = 'operator'
+    ORDER BY o.full_name, o.id`
+}
+
 export async function operatorForLogin(id: string) {
   const [r] = await db()<
     { id: string; name: string; pinHash: string | null; crew: 'A' | 'B'; isActive: boolean }[]

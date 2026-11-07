@@ -48,6 +48,7 @@ import * as chat from '../chat/chat.service'
 import { siteNow } from '../units/units.controller'
 import {
   activeOrderRoute,
+  crewOperatorsElsewhere,
   delayCodesForTablet,
   openSession,
   operatorForLogin,
@@ -133,7 +134,11 @@ export async function rosterFor(unitId: string) {
   const crew = crewOfShift(shift.code)
   // 60 menit sebelum shift berikutnya operator crew berikutnya sudah boleh login (sesinya dihitung shift itu)
   const crews: Crew[] = inEarlyLoginWindow(now) ? ['A', 'B'] : [crew]
-  return { shiftName: shift.name, crew, operators: await roster(unitId, crews) }
+  const [operators, others] = await Promise.all([
+    roster(unitId, crews),
+    crewOperatorsElsewhere(unitId, crews),
+  ])
+  return { shiftName: shift.name, crew, operators, others }
 }
 
 export async function login(unitId: string, operatorId: string, pin: string) {

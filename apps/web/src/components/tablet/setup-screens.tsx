@@ -2,14 +2,15 @@
 
 import { fmtHmInput, parseHm } from '@fms/domain'
 import { useQuery } from '@tanstack/react-query'
-import { Check, Delete, X } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { Check, Delete, Search, X } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
 import { Wordmark } from '@/components/brand/logo'
 import { LanguageSwitch } from '@/components/shell/language-switch'
 import { ErrorState, Skeleton } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
 import { ApiError, api } from '@/lib/api'
 import { localized, tr } from '@/lib/i18n'
+import { searchOperators } from '@/lib/operator-search'
 import { P2H_ITEM_KEYS, P2H_SECTIONS } from '@/lib/p2h'
 import { unlock } from '@/lib/sound'
 import { cn } from '@/lib/utils'
@@ -73,6 +74,35 @@ type Roster = {
   shiftName: string
   crew: string
   operators: { id: string; name: string; isRoster: boolean }[]
+  /** operator crew yang sama yang terjadwal di unit lain (kotak cari) */
+  others: { id: string; name: string; employeeNo: string | null; unitId: string }[]
+}
+
+function OperatorButton({
+  name,
+  sub,
+  selected,
+  onPick,
+}: {
+  name: string
+  sub: string
+  selected: boolean
+  onPick: () => void
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={selected}
+      onClick={onPick}
+      className={cn(
+        'flex h-20 w-full flex-col items-start justify-center rounded-control border px-5 text-left max-md:px-3',
+        selected ? 'border-accent bg-surface-3' : 'border-line bg-surface-1 hover:bg-surface-2',
+      )}
+    >
+      <span className="text-section font-semibold text-ink">{name}</span>
+      <span className="text-dense text-ink-2">{sub}</span>
+    </button>
+  )
 }
 
 /** Langkah 2: operator pilih nama dari roster crew yang sedang shift, lalu PIN. */
@@ -90,9 +120,19 @@ export function LoginScreen({
     queryFn: () => api<Roster>(`/api/tablet/roster?unit=${unitId}`),
   })
   const [opId, setOpId] = useState<string | null>(null)
+  const [opName, setOpName] = useState<string | null>(null)
+  const [q, setQ] = useState('')
   const [pin, setPin] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const found = useMemo(() => searchOperators(roster.data?.others ?? [], q), [roster.data, q])
+
+  const pick = (id: string, name: string) => {
+    setOpId(id)
+    setOpName(name)
+    setPin('')
+    setError(null)
+  }
 
   async function submit(p = pin) {
     if (!opId || p.length < 4) return
@@ -144,32 +184,62 @@ export function LoginScreen({
         ) : roster.isError ? (
           <ErrorState message={roster.error.message} onRetry={() => void roster.refetch()} />
         ) : (
-          <ul className="grid grid-cols-2 gap-3">
-            {roster.data.operators.map((o) => (
-              <li key={o.id}>
-                <button
-                  type="button"
-                  aria-pressed={opId === o.id}
-                  onClick={() => {
-                    setOpId(o.id)
-                    setPin('')
-                    setError(null)
-                  }}
-                  className={cn(
-                    'flex h-20 w-full flex-col items-start justify-center rounded-control border px-5 text-left max-md:px-3',
-                    opId === o.id
-                      ? 'border-accent bg-surface-3'
-                      : 'border-line bg-surface-1 hover:bg-surface-2',
-                  )}
-                >
-                  <span className="text-section font-semibold text-ink">{o.name}</span>
-                  <span className="text-dense text-ink-2">
-                    {o.isRoster ? tr('Operator unit ini') : tr('Operator cadangan')}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
+          <>
+            <ul className="grid grid-cols-2 gap-3">
+              {roster.data.operators.map((o) => (
+                <li key={o.id}>
+                  <OperatorButton
+                    name={o.name}
+                    sub={o.isRoster ? tr('Operator unit ini') : tr('Operator cadangan')}
+                    selected={opId === o.id}
+                    onPick={() => pick(o.id, o.name)}
+                  />
+                </li>
+              ))}
+            </ul>
+            <div className="flex flex-col gap-2">
+              <label htmlFor="other-operator" className="text-section font-semibold text-ink">
+                {tr('Operator lain crew ini')}
+              </label>
+              <p id="other-operator-help" className="text-dense text-ink-2">
+                {tr('Untuk operator yang dipindah dari unit lain.')}
+              </p>
+              <div className="relative">
+                <Search
+                  className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-ink-3"
+                  aria-hidden
+                />
+                <input
+                  id="other-operator"
+                  type="search"
+                  value={q}
+                  onChange={(e) => setQ(e.target.value)}
+                  placeholder={tr('Cari nama atau NIK')}
+                  aria-describedby="other-operator-help"
+                  autoComplete="off"
+                  className="h-14 w-full rounded-control border border-line bg-surface-1 pr-4 pl-12 text-section text-ink placeholder:text-ink-3 [&::-webkit-search-cancel-button]:hidden"
+                />
+              </div>
+              {found.length > 0 ? (
+                <ul className="grid grid-cols-2 gap-3 max-md:grid-cols-1" aria-label={tr('Hasil cari')}>
+                  {found.map((o) => (
+                    <li key={o.id}>
+                      <OperatorButton
+                        name={o.name}
+                        sub={tr('Terjadwal di {0}', o.unitId)}
+                        selected={opId === o.id}
+                        onPick={() => pick(o.id, o.name)}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              ) : q.trim().length >= 2 ? (
+                <p className="text-dense text-ink-2" aria-live="polite">
+                  {tr('Tidak ada operator crew {0} dengan nama itu.', roster.data.crew)}
+                </p>
+              ) : null}
+            </div>
+          </>
         )}
       </section>
 
@@ -178,7 +248,7 @@ export function LoginScreen({
         className="flex flex-col justify-center gap-5 border-l border-line bg-surface-1 p-8 max-md:justify-start max-md:border-t max-md:border-l-0 max-md:p-4"
       >
         <p className="text-section font-semibold text-ink">
-          {opId ? tr('Masukkan PIN') : tr('Pilih nama dulu')}
+          {opId ? tr('Masukkan PIN {0}', opName ?? '') : tr('Pilih nama dulu')}
         </p>
         <div className="flex gap-3" aria-live="polite">
           {[0, 1, 2, 3].map((i) => (

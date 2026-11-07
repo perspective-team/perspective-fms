@@ -58,7 +58,10 @@ vi.mock('./tablet.repository', async (orig) => ({
   operatorForLogin: async () => operator,
   openSession: (p: unknown, sql?: unknown) => openSession(p, sql),
   roster: (unitId: string, crews: readonly string[]) => roster(unitId, crews),
+  crewOperatorsElsewhere: (unitId: string, crews: readonly string[]) => elsewhere(unitId, crews),
 }))
+const others = [{ id: 'OPR-7', name: 'Cici', employeeNo: 'BKA-7', unitId: 'DT-105' }]
+const elsewhere = vi.fn(async (_unitId: string, _crews: readonly string[]) => others)
 
 const stale: OpenSessionRow[] = []
 const closeSessionWithSummary = vi.fn(async (_sql: unknown, _p: unknown) => ({
@@ -100,6 +103,7 @@ beforeEach(() => {
   operator.crew = 'A'
   openSession.mockClear()
   roster.mockClear()
+  elsewhere.mockClear()
   closeSessionWithSummary.mockClear()
   closeSessionWithSummary.mockResolvedValue({ closed: true, summary: {} as never })
   openBreakdown.mockReset()
@@ -246,14 +250,17 @@ describe('login: shift sesi mengikuti crew operator', () => {
 
 describe('rosterFor', () => {
   it('di luar jendela login lebih awal: hanya crew shift sekarang', async () => {
-    await rosterFor('DT-101')
+    const r = await rosterFor('DT-101')
     expect(roster).toHaveBeenCalledWith('DT-101', ['A'])
+    expect(elsewhere).toHaveBeenCalledWith('DT-101', ['A'])
+    expect(r.others).toBe(others)
   })
 
   it('17.50: dua crew bisa memilih nama', async () => {
     simTime = EARLY
     const r = await rosterFor('DT-101')
     expect(roster).toHaveBeenCalledWith('DT-101', ['A', 'B'])
+    expect(elsewhere).toHaveBeenCalledWith('DT-101', ['A', 'B'])
     expect(r.crew).toBe('A')
   })
 })
