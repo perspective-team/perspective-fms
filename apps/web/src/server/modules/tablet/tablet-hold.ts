@@ -3,6 +3,7 @@ import { NO_OPERATOR_REASON } from '@fms/domain'
 import type { UnitStatus } from '@fms/shared'
 import { publishOps, sendSim } from '../../ops'
 import { openBreakdownForUnit } from '../breakdowns/breakdowns.repository'
+import { notifyAssignmentChanged } from './tablet-assignment'
 
 /** Alasan Standby untuk unit yang ditinggal operator: "Tidak ada operator" (sumbernya `@fms/domain`). */
 export { NO_OPERATOR_REASON }
@@ -53,4 +54,6 @@ export async function holdUnit(p: { unitId: string; actor: string; at: Date }): 
       reasonCode: NO_OPERATOR_REASON,
     })
   }
+  // sesi ditutup: lencana papan Dispatch dan kartu alat muat (nama operator) ikut berubah
+  await notifyAssignmentChanged(p.unitId)
 }

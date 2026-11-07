@@ -114,11 +114,27 @@ describe('login: sesi lama', () => {
       at: new Date(NOON),
     })
     expect(holds()).toEqual([])
-    expect(statusSets()).toEqual([])
+    // login = Standby S04 "Ganti shift & P2H", truk ditahan selama operator mengisi P2H
+    expect(statusSets()).toMatchObject([
+      { unitId: 'DT-101', status: 'standby', reasonCode: 'S04', source: 'tablet' },
+    ])
     // sesi baru dibuka di transaksi yang sama, lalu unit dipegang tablet
     expect(openSession).toHaveBeenCalledTimes(1)
     expect(openSession.mock.calls[0]?.[1]).toBe(tx)
-    expect(published).toMatchObject([{ type: 'operator_session', unitId: 'DT-101', operatorId: 'OPR-1' }])
+    expect(published).toMatchObject([
+      { type: 'operator_session', unitId: 'DT-101', operatorId: 'OPR-1' },
+      { type: 'status_set', unitId: 'DT-101', status: 'standby', reasonCode: 'S04' },
+    ])
+    expect(simSent).toEqual([
+      { cmd: 'tablet', unitId: 'DT-101', attached: true },
+      { cmd: 'set_status', unitId: 'DT-101', status: 'standby', reasonCode: 'S04' },
+    ])
+  })
+
+  it('unit yang dipegang sedang breakdown: status tidak diubah', async () => {
+    openBreakdown.mockImplementation(async (unitId) => (unitId === 'DT-101' ? 5 : null))
+    await login('DT-101', 'OPR-1', '1234')
+    expect(statusSets()).toEqual([])
     expect(simSent).toEqual([{ cmd: 'tablet', unitId: 'DT-101', attached: true }])
   })
 
@@ -128,6 +144,7 @@ describe('login: sesi lama', () => {
     expect(closeSessionWithSummary).toHaveBeenCalledTimes(1)
     expect(statusSets()).toMatchObject([
       { unitId: 'DT-102', status: 'standby', reasonCode: 'S07', source: 'tablet' },
+      { unitId: 'DT-101', status: 'standby', reasonCode: 'S04', source: 'tablet' },
     ])
     expect(holds()).toMatchObject([{ unitId: 'DT-102', operatorId: null, sessionId: null }])
     expect(simSent).toContainEqual({ cmd: 'tablet', unitId: 'DT-102', attached: false, hold: true })
@@ -150,14 +167,14 @@ describe('login: sesi lama', () => {
     await login('DT-101', 'OPR-1', '1234')
     expect(closeSessionWithSummary).toHaveBeenCalledTimes(1)
     expect(holds()).toEqual([])
-    expect(statusSets()).toEqual([])
+    expect(statusSets()).toMatchObject([{ unitId: 'DT-101', status: 'standby', reasonCode: 'S04' }])
   })
 
   it('unit lama sedang breakdown: status tidak diubah, tetap ditahan', async () => {
     stale.push(session({ id: 6, unitId: 'DT-102' }))
-    openBreakdown.mockResolvedValue(3)
+    openBreakdown.mockImplementation(async (unitId) => (unitId === 'DT-102' ? 3 : null))
     await login('DT-101', 'OPR-1', '1234')
-    expect(statusSets()).toEqual([])
+    expect(statusSets()).toMatchObject([{ unitId: 'DT-101', reasonCode: 'S04' }])
     expect(holds().map((e) => e.unitId)).toEqual(['DT-102'])
   })
 })

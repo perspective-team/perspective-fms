@@ -1,5 +1,6 @@
 import 'server-only'
 import {
+  assignmentFor,
   closeSessionWithSummary,
   type Db,
   fillMissingHmEnd,
@@ -15,6 +16,9 @@ import {
   fmtHmInput,
   fmtNumber,
   inEarlyLoginWindow,
+  isReadyState,
+  READY_REASON,
+  SHIFT_CHANGE_REASON,
   sessionShiftFor,
   shiftAt,
   shiftByDate,
@@ -57,6 +61,7 @@ import {
   tabletUnits,
   unitHasTablet,
 } from './tablet.repository'
+import { notifyAssignmentChanged, recordAssignmentAck } from './tablet-assignment'
 import { holdUnit, publishTabletStatus } from './tablet-hold'
 
 async function live(unitId: string): Promise<UnitLive | null> {
@@ -177,6 +182,17 @@ export async function login(unitId: string, operatorId: string, pin: string) {
   })
   // operator asli memegang unit: operator tiruan simulator berhenti mengambil aksi
   await sendSim({ cmd: 'tablet', unitId, attached: true })
+  // login = Standby "Ganti shift & P2H": truk ditahan selama operator mengisi P2H (breakdown dibiarkan)
+  if (!(await openBreakdownForUnit(unitId))) {
+    await publishTabletStatus({
+      unitId,
+      actor: operatorId,
+      at,
+      status: 'standby',
+      reasonCode: SHIFT_CHANGE_REASON,
+    })
+  }
+  await notifyAssignmentChanged(unitId)
   return { unitId, operator: { id: op.id, name: op.name }, sessionId }
 }
 
@@ -337,7 +353,16 @@ export async function p2h(
     })
   }
   if (failed.length === 0) {
-    await setStatus(t, 'operating', null)
+    // P2H lolos = siap (Standby S06 "Menunggu perintah"); kerja dimulai dari kartu Arahan penugasan
+    if (!(await openBreakdownForUnit(t.unitId))) {
+      await publishTabletStatus({
+        unitId: t.unitId,
+        actor: t.operatorId,
+        at: await siteNow(),
+        status: 'standby',
+        reasonCode: READY_REASON,
+      })
+    }
     return { ok: true, failed, breakdownId: null }
   }
   // Ada poin X: unit tidak boleh mulai kerja. P2H tetap tersimpan, lalu unit dilaporkan breakdown lewat
@@ -379,14 +404,54 @@ export async function setStatus(t: TabletSession, status: UnitStatus, reasonCode
       tr('Unit masih breakdown. Status kembali ke Operasi setelah control room menyelesaikan perbaikan.'),
     )
   }
+  // "Lanjut operasi" dari siap (S04/S06) sama dengan Mulai kerja: tidak ada jalan pintas yang melewati syaratnya
+  if (status === 'operating' && isReadyState(liteOf(await live(t.unitId)))) return startWork(t)
+  const at = await siteNow()
+  await publishTabletStatus({ unitId: t.unitId, actor: t.operatorId, at, status, reasonCode })
+  // setiap Operasi dari tablet berarti operator menjalankan penugasannya
+  if (status === 'operating') await recordAssignmentAck({ ...t, at })
+  return { status, reasonCode }
+}
+
+function liteOf(u: UnitLive | null): { st: UnitStatus | undefined; rs: string | null | undefined } {
+  return { st: u?.st, rs: u?.rs }
+}
+
+function startWorkError(code: string, message: string): AppError {
+  return new AppError(409, code, message)
+}
+
+/**
+ * Mulai kerja dari kartu Arahan penugasan: P2H sudah dikirim, tidak ada breakdown terbuka, unit belum Operasi, dan
+ * ada penugasan. Jam terima penugasan dicatat (idempoten per sesi), lalu status Operasi.
+ */
+export async function startWork(
+  t: TabletSession,
+): Promise<{ status: 'operating'; reasonCode: null; acknowledgedAt: string | null }> {
+  const { done } = await p2hInfo(t.sessionId, t.unitId)
+  if (!done) throw startWorkError('P2H_REQUIRED', tr('Kirim P2H dulu sebelum mulai kerja.'))
+  if (await openBreakdownForUnit(t.unitId)) {
+    throw startWorkError(
+      'UNIT_BREAKDOWN',
+      tr('Unit masih breakdown. Mulai kerja setelah control room menyelesaikan perbaikan.'),
+    )
+  }
+  if ((await live(t.unitId))?.st === 'operating') {
+    throw startWorkError('ALREADY_OPERATING', tr('Unit sudah Operasi.'))
+  }
+  if ((await assignmentFor(db(), t.unitId)).kind === 'none') {
+    throw startWorkError('NO_ASSIGNMENT', tr('Belum ada penugasan. Tunggu arahan dispatcher.'))
+  }
+  const at = await siteNow()
+  const ack = await recordAssignmentAck({ ...t, at })
   await publishTabletStatus({
     unitId: t.unitId,
     actor: t.operatorId,
-    at: await siteNow(),
-    status,
-    reasonCode,
+    at,
+    status: 'operating',
+    reasonCode: null,
   })
-  return { status, reasonCode }
+  return { status: 'operating', reasonCode: null, acknowledgedAt: ack?.toISOString() ?? null }
 }
 
 export async function reportBreakdown(t: TabletSession, categoryCode: string, note?: string) {
@@ -418,20 +483,33 @@ export async function state(t: TabletSession) {
   const now = await siteNow()
   const shift = shiftAt(now)
   const { openOrdersForUnit } = await import('../dispatch/dispatch.repository')
-  const [ctx, u, codes, messages, broadcastAll, openBd, orders, orderRoute, p2hState, sess, kind] =
-    await Promise.all([
-      tabletContext(t.unitId, t.operatorId),
-      live(t.unitId),
-      delayCodesForTablet(),
-      listMessages(`unit:${t.unitId}`, 50),
-      listMessages('broadcast:all', 5),
-      openBreakdownForUnit(t.unitId),
-      openOrdersForUnit(t.unitId),
-      activeOrderRoute(t.unitId),
-      p2hInfo(t.sessionId, t.unitId),
-      sessionInfo(t.sessionId),
-      unitKind(db(), t.unitId),
-    ])
+  const [
+    ctx,
+    u,
+    codes,
+    messages,
+    broadcastAll,
+    openBd,
+    orders,
+    orderRoute,
+    p2hState,
+    sess,
+    kind,
+    assignment,
+  ] = await Promise.all([
+    tabletContext(t.unitId, t.operatorId),
+    live(t.unitId),
+    delayCodesForTablet(),
+    listMessages(`unit:${t.unitId}`, 50),
+    listMessages('broadcast:all', 5),
+    openBreakdownForUnit(t.unitId),
+    openOrdersForUnit(t.unitId),
+    activeOrderRoute(t.unitId),
+    p2hInfo(t.sessionId, t.unitId),
+    sessionInfo(t.sessionId),
+    unitKind(db(), t.unitId),
+    assignmentFor(db(), t.unitId),
+  ])
   const sessionShiftEnd = sess ? shiftByDate(sess.shiftDate, sess.shiftCode).end : shift.end
   const fleetBroadcast = ctx.fleet ? await listMessages(`broadcast:${ctx.fleet.id}`, 5) : []
   const quick = masterFiles.quickMessages()
@@ -467,6 +545,8 @@ export async function state(t: TabletSession) {
     rules: { chatBlockOverKmh: site.rules.chat.block_free_text_over_kmh },
     orders,
     orderRoute,
+    /** isi kartu Arahan penugasan */
+    assignment,
     /** belum P2H: tablet balik ke layar P2H. `lastHm` cuma petunjuk angka HM buat operator. */
     p2h: { done: p2hState.done, lastHm: p2hState.prevHm ?? u?.hm ?? null },
     loaders: Object.fromEntries(

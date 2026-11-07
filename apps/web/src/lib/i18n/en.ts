@@ -1302,6 +1302,12 @@ export const EN: Record<string, string> = {
   Status: 'Status',
   'Sejak awal': 'From the start',
   Bawaan: 'Default',
+  // Mulai kerja dari kartu Arahan penugasan
+  'Kirim P2H dulu sebelum mulai kerja.': 'Send the P2H before starting work.',
+  'Unit masih breakdown. Mulai kerja setelah control room menyelesaikan perbaikan.':
+    'The unit is still broken down. Start work after the control room completes the repair.',
+  'Unit sudah Operasi.': 'The unit is already operating.',
+  'Belum ada penugasan. Tunggu arahan dispatcher.': 'No assignment yet. Wait for dispatcher instructions.',
 }
 
 /** Teks yang disimpan sebagai data (master, seed, worker). Dipakai `translateData`, cocok penuh saja. */
@@ -1455,6 +1461,12 @@ export const EN_DATA: Record<string, string> = {
   'Ditindaklanjuti tim safety.': 'Followed up by the safety team.',
   'Ditugaskan ke LV-02 Mekanik': 'Assigned to LV-02 Mechanic',
   'Sudah dibina': 'Coached',
+  // tugas tetap unit support (kartu Arahan penugasan)
+  'Perawatan jalan': 'Road maintenance',
+  'Dozing disposal timur': 'East disposal dozing',
+  'Dozing disposal barat': 'West disposal dozing',
+  'Penyiraman debu': 'Dust suppression',
+  'Isi BBM lapangan': 'Field refuelling',
 }
 
 const num = (s: string) => s.replace(/\./g, '').replace(',', '.')

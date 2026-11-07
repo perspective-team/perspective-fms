@@ -55,6 +55,10 @@ export async function statusController(req: Request) {
   return ok(await service.setStatus(t, b.status, b.reasonCode))
 }
 
+export async function startWorkController() {
+  return ok(await service.startWork(await service.requireTablet()))
+}
+
 export async function breakdownController(req: Request) {
   const t = await service.requireTablet()
   const b = await parseJson(req, tabletBreakdownSchema)
