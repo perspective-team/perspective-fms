@@ -1913,6 +1913,14 @@ export class SimEngine {
         simSession: raw.simSession ?? null,
         simLoginAt: raw.simLoginAt ?? null,
       })
+      // snapshot lama tanpa sesi simulasi: operator roster login seperti engine baru (jeda shift, atau langsung)
+      if (raw.simSession === undefined && raw.simLoginAt === undefined && this.sessionUnits.has(u.id)) {
+        const shiftStart = shiftAtIn(this.schedule, new Date(this.simTime)).start.getTime()
+        u.simLoginAt =
+          u.tablet || u.held
+            ? null
+            : Math.max(this.simTime, shiftStart + this.loginDelay(u.id, this.currentShiftKey))
+      }
     }
     for (const f of s.fleets as { id: string; active: boolean; queue: string[]; loading: string | null }[]) {
       const rt = this.fleets.get(f.id)

@@ -536,6 +536,22 @@ describe('simulator: sesi operator simulasi', () => {
     expect(key(a.ops).length).toBeGreaterThan(30)
   })
 
+  it('restore snapshot lama tanpa sesi simulasi: operator roster tetap login', () => {
+    const a = setup()
+    a.engine.setTablet('DT-305', true)
+    const old = JSON.parse(a.engine.snapshot())
+    for (const u of old.units) {
+      delete u.simSession
+      delete u.simLoginAt
+    }
+    const b = setup()
+    b.engine.restore(JSON.stringify(old))
+    b.engine.advance(5)
+    const logins = sessions(b.ops).filter((e) => e.action === 'login')
+    expect(logins).toHaveLength(35)
+    expect(logins.some((e) => e.unitId === 'DT-305')).toBe(false)
+  })
+
   it('reset: unit ditahan dilepas dan operator roster langsung login', () => {
     const { engine, ops, world } = setup()
     engine.advance(60)
