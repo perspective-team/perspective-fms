@@ -16,7 +16,7 @@ Tanggal: 8 Nov 2026. Branch: `feat/flow-v2-next`. Dibuat saat Abel tidur, dari j
 - Dipakai di: worker saran dispatch (`Dispatch.snapshots`), KPI live per fleet (`FleetLive.mf`, field baru `outTrucks`), papan Dispatch (gauge MF), panel Armada Peta Live, Cari pengganti (MF fleet target dan fleet asal).
 - Truk rusak tidak pernah jadi truk yang disarankan pindah.
 - Fleet yang excavatornya Breakdown/Maintenance tidak ikut saran dispatch (tidak dikirimi truk, tidak dijadikan asal). (keputusan Claude)
-- Papan Dispatch: kartu truk breakdown tetap di kolom fleetnya dengan garis kiri merah, ikon kunci pas + label "Breakdown" (token `st-breakdown`), tombol "Cari pengganti". Di bawah MF: "Tanpa DT-204 (breakdown)". Excavator breakdown: header kolom memberi tanda yang sama + tombol "Cari pengganti".
+- Papan Dispatch: kartu truk breakdown tetap di kolom fleetnya dengan garis kiri merah, ikon kunci pas + label "Breakdown" (token `st-breakdown`), tombol "Cari pengganti". Di bawah MF: "MF tanpa DT-204 (breakdown)". Excavator breakdown: header kolom memberi tanda yang sama + tombol "Cari pengganti".
 - SCN-05 setelah SCN-01 (DT-204 masih rusak): saran cuma DT-209. Tanpa truk rusak: tetap DT-208 + DT-209. Angka di `docs/08`.
 
 ### Cari pengganti excavator

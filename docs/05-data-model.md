@@ -9,7 +9,7 @@ Skema lengkap: semua file di `infra/db/migrations/` (`20261101000000_init.sql`, 
 | Master              | `app_user`, `material`, `model_payload`, `equipment_model`, `unit`, `operator`, `unit_roster`, `delay_code`, `breakdown_category` | seed, web (material)        |
 | Hak akses           | `role`, `role_access`                                                                                                             | migration, seed, web (A17)  |
 | Site & geo          | `road_node`, `road_segment`, `km_marker`, `geofence`, `route`, `camera`                                                           | seed, editor (A5)           |
-| Operasi             | `fleet`, `fleet_assignment`, `operator_session`, `dispatch_order`, `dispatch_suggestion`, `shift_target`                          | seed, web, worker           |
+| Operasi             | `fleet`, `fleet_assignment`, `operator_session`, `dispatch_order`, `dispatch_suggestion`, `shift_target`, `loader_replacement`    | seed, web, worker           |
 | Telemetri & turunan | `telemetry`, `unit_state_log`, `unit_state_daily`, `geofence_event`, `cycle`, `fuel_hourly`, `refuel_event`, `overspeed_event`    | worker (live), seed histori |
 | Kejadian            | `breakdown`, `alert`, `alert_activity`                                                                                            | web, worker                 |
 | Komunikasi          | `conversation`, `message`                                                                                                         | web                         |

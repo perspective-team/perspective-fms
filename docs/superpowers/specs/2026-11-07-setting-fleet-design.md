@@ -1,5 +1,7 @@
 # Rancangan: Setting fleet oleh dispatcher + cari pengganti unit breakdown
 
+> Diubah 8 Nov: truk breakdown keluar dari MF dan Cari pengganti juga untuk excavator, lihat `2026-11-08-breakdown-replacement-design.md`.
+
 Tanggal: 7 Nov 2026. Branch: `feat/flow-v2-next`. Dibuat malam hari saat Abel tidur ("eksekusi sisanya semua, proper, best practice, user friendly"). Keputusan yang bukan dari Abel ditandai (keputusan Claude).
 
 Bergantung pada: Material (`useMaterials`, `model_payload`), Arahan penugasan (penugasan tampil di tablet, ack mengubah status), Hak akses (kunci `dispatch`).

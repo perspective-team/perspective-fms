@@ -1,5 +1,7 @@
 # Setting fleet + Cari pengganti: rencana implementasi
 
+> Diubah 8 Nov: truk breakdown keluar dari MF dan Cari pengganti juga untuk excavator, lihat `../specs/2026-11-08-breakdown-replacement-design.md`.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Dispatcher membuat dan mengubah fleet dari tab Setting fleet di Dispatch (rute dan angka perencanaan dihitung otomatis), mencari pengganti truk breakdown satu klik, dan worker, simulator, tablet, serta laporan langsung mengikuti fleet dari database tanpa restart.

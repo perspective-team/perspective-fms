@@ -6,7 +6,7 @@ import { useUnitsField } from '@/lib/live/store'
 import { STATUS_LABEL } from '@/lib/status'
 import { cn } from '@/lib/utils'
 
-/** Catatan di bawah MF: truk fleet yang sedang breakdown/maintenance tidak dihitung ("Tanpa DT-204 (breakdown)"). */
+/** Catatan di bawah MF: truk fleet yang sedang breakdown/maintenance tidak dihitung ("MF tanpa DT-204 (breakdown)"). */
 export function OutTrucksNote({ ids, className }: { ids: readonly string[]; className?: string }) {
   const st = useUnitsField('st')
   if (ids.length === 0) return null
