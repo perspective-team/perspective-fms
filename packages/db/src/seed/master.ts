@@ -7,6 +7,7 @@ import { loadSiteConfig } from '@fms/shared/config'
 import { masterFiles, siteFiles } from '@fms/shared/master'
 import bcrypt from 'bcryptjs'
 import type { Db } from '../client'
+import { rebuildRouteGeom } from '../repo/fleets'
 import { insertInitialShiftSchedule } from '../repo/shift-schedule'
 import { geomFromGeoJson } from '../sql-helpers'
 import { seedRoles } from './access'
@@ -265,20 +266,8 @@ export async function seedMaster(sql: Db, opts: { historyDays: number }): Promis
       lengthM: r.length_m,
     })),
   )}`
-  await sql`
-    UPDATE route r SET geom = sub.g FROM (
-      SELECT r2.id,
-             ST_LineMerge(ST_Collect(
-               CASE WHEN e->>'dir' = 'forward' THEN s.geom ELSE ST_Reverse(s.geom) END
-               ORDER BY ord)) AS g
-      FROM route r2,
-           jsonb_array_elements(r2.edges) WITH ORDINALITY AS x(e, ord)
-           JOIN road_segment s ON s.id = x.e->>'edge'
-      GROUP BY r2.id
-    ) sub WHERE sub.id = r.id`
-  const [broken] = await sql<{ n: number }[]>`
-    SELECT count(*)::int AS n FROM route WHERE geom IS NULL OR GeometryType(geom) <> 'LINESTRING'`
-  if (broken && broken.n > 0) throw new Error(`${broken.n} rute gagal dibangun jadi LineString utuh`)
+  const broken = await rebuildRouteGeom(sql)
+  if (broken > 0) throw new Error(`${broken} rute gagal dibangun jadi LineString utuh`)
   counts.route = routes.length
 
   // --- camera

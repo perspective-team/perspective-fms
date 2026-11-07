@@ -17,4 +17,13 @@ describe('createDb', () => {
       await sql.end()
     }
   })
+
+  it('readOnly: tulis ditolak dengan kode 25006', async () => {
+    const sql = createDb(url, { max: 1, readOnly: true })
+    try {
+      await expect(sql`UPDATE unit SET id = id WHERE false`).rejects.toMatchObject({ code: '25006' })
+    } finally {
+      await sql.end()
+    }
+  })
 })

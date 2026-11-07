@@ -1,5 +1,5 @@
 /** Helper tes yang butuh DB sungguhan. Diekspor lewat `@fms/db/test-db`, bukan dari index. */
-import { createDb, type Db } from './client'
+import { createDb, type Db, type DbTx } from './client'
 
 const DEFAULT_URL = 'postgres://fms:fms_dev_pw@localhost:5433/fms'
 
@@ -32,6 +32,19 @@ export async function withRollback<T>(fn: (sql: Db) => Promise<T>): Promise<T> {
   } finally {
     await sql.end({ timeout: 5 })
   }
+}
+
+/**
+ * Bungkus koneksi transaksi tes supaya kode yang memanggil `db().begin(fn)` tetap jalan:
+ * `begin` jadi savepoint di dalam transaksi tes (tetap ikut dibatalkan `withRollback`).
+ */
+export function asRootDb(tx: Db): Db {
+  return new Proxy(tx, {
+    get: (t, k, r) =>
+      k === 'begin'
+        ? (fn: (s: Db) => unknown) => (t as unknown as DbTx).savepoint(fn as never)
+        : Reflect.get(t, k, r),
+  }) as Db
 }
 
 /**
