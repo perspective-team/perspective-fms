@@ -408,7 +408,7 @@ export class SimEngine {
     // tidak sedang dipakai), kalau tidak ada digeser ke samping supaya tidak menumpuk dengan penggantinya
     for (const m of movedOut) {
       const old = this.units.get(m.unitId)
-      if (!old || old.behavior !== 'loader' || !old.anchor) continue
+      if (old?.behavior !== 'loader' || !old.anchor) continue
       if (Math.hypot(old.anchor.x - m.from.x, old.anchor.y - m.from.y) > 10) continue
       const home = this.fleetOfLoader(old.id)
       const homeFree = home && !home.active && home.loaderPos !== m.from

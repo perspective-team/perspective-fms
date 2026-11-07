@@ -753,7 +753,8 @@ describe('simulator: fleet dari data yang disuntikkan', () => {
       fleets: files.fleets.map((f) => (f.id === 'F2' ? { ...f, loaderId } : f)),
     })
     engine.applyFleetData(swap('EX-05'))
-    const dist = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y)
+    const dist = (a: { x: number; y: number }, b: { x: number; y: number }) =>
+      Math.hypot(a.x - b.x, a.y - b.y)
     expect(dist(ex05.pos, spot)).toBeLessThan(1)
     expect(dist(ex02.pos, spot)).toBeGreaterThan(20)
     expect(ex05.phase).toBe('work')

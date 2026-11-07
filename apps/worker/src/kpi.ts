@@ -4,6 +4,7 @@ import {
   computeTimeModel,
   fleetFigures,
   fuelRatio,
+  isOutOfService,
   type StatusSeconds,
   shiftAt,
   shiftTargetsToEnsure,
@@ -136,7 +137,14 @@ export async function computeKpi(sql: Db, ctx: Ctx, proc: Processor, now: number
     const cycleMinNoQueue = enough && c?.ctS ? c.ctS / 60 : cal.cycle_time_min_no_queue
     const info = trucks[0] ? ctx.units.get(trucks[0]) : undefined
     const payload = payloadFor(ctx, info?.modelId ?? f.calibration.truck_model, f.materialCode)
-    const fig = fleetFigures({ trucks: f.isActive ? working.length : 0, loadMin, cycleMinNoQueue, payload })
+    // alat muat breakdown/maintenance: fleet tidak memuat, MF 0 (sama dengan papan Dispatch dan saran)
+    const loaderUp = !isOutOfService(proc.units.get(f.loaderUnitId)?.status)
+    const fig = fleetFigures({
+      trucks: f.isActive && loaderUp ? working.length : 0,
+      loadMin,
+      cycleMinNoQueue,
+      payload,
+    })
     fleets.push({
       id: f.id,
       name: f.name,

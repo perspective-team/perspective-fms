@@ -11,6 +11,7 @@ import {
   shiftAt,
   splitWorkingTrucks,
 } from '@fms/domain'
+import type { UnitStatus } from '@fms/shared'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowRight, CircleCheck, Clock, Lightbulb, MoreVertical, Power, Wrench } from 'lucide-react'
 import { useSearchParams } from 'next/navigation'
@@ -255,10 +256,12 @@ export function DispatchBoard() {
             trucks.map((t) => t.id),
             (id) => stOf[id],
           )
-          const fig = figure(f, f.isActive ? trucks.length - out.length : 0)
+          const loaderSt = stOf[f.loaderUnitId]
+          // alat muat breakdown/maintenance: fleet tidak memuat, MF 0 (sama dengan worker)
+          const loaderOut = isOutOfService(loaderSt)
+          const fig = figure(f, f.isActive && !loaderOut ? trucks.length - out.length : 0)
           const band = classifyMatchFactor(fig.mf)
           const measured = kpiFleets?.find((k) => k.id === f.id)
-          const loaderSt = stOf[f.loaderUnitId]
           return (
             <section
               key={f.id}
@@ -314,13 +317,15 @@ export function DispatchBoard() {
                         MF {fmtNumber(fig.mf, 2)}
                       </span>
                       <span className="text-label text-ink-2">
-                        {band === 'over'
-                          ? tr('Kelebihan truk')
-                          : band === 'under'
-                            ? tr('Excavator nunggu')
-                            : band === 'balanced'
-                              ? tr('Seimbang')
-                              : tr('Tanpa truk')}
+                        {loaderOut
+                          ? tr('Alat muat {0}', STATUS_LABEL[loaderSt as UnitStatus].toLowerCase())
+                          : band === 'over'
+                            ? tr('Kelebihan truk')
+                            : band === 'under'
+                              ? tr('Excavator nunggu')
+                              : band === 'balanced'
+                                ? tr('Seimbang')
+                                : tr('Tanpa truk')}
                       </span>
                       <span className="tabular text-label text-ink-3">
                         {tr(
