@@ -356,7 +356,8 @@ export class SimEngine {
           this.fleets.set(alias, { ...rt, id: alias, queue: [...rt.queue] })
           for (const u of movers) {
             u.fleetId = alias
-            u.pendingFleetId = u.pendingFleetId ?? def.id
+            // pending null (dilepas dari fleet saat bermuatan) harus bertahan
+            u.pendingFleetId = u.pendingFleetId === undefined ? def.id : u.pendingFleetId
             rt.queue = rt.queue.filter((x) => x !== u.id)
             if (rt.loading === u.id) rt.loading = null
           }
@@ -1571,12 +1572,14 @@ export class SimEngine {
           // truk rusak (Cari pengganti): cuma pembukuan, tidak bergerak dan status tidak berubah
           this.leaveQueues(unit)
           unit.fleetId = c.fleetId
+          unit.pendingFleetId = undefined
           if (unit.resume === 'loading' || unit.resume === 'spot' || unit.resume === 'queue_load')
             unit.resume = 'to_loader'
           return
         }
         this.leaveQueues(unit)
         unit.fleetId = c.fleetId
+        unit.pendingFleetId = undefined
         if (!c.fleetId) {
           this.goTo(unit, 'PARK', 'standby')
           return

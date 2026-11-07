@@ -674,6 +674,51 @@ describe('simulator: fleet dari data yang disuntikkan', () => {
     expect(engine.fleets.has('F1~prev')).toBe(false)
   }, 60_000)
 
+  it('fleet diubah saat bermuatan lalu dilepas: pending null tidak tertimpa jalur alias', () => {
+    const files = fleetWorldFromFiles()
+    const world = loadWorld(files)
+    const engine = new SimEngine(world, sink, opts, start)
+    const u = engine.units.get('DT-101') as NonNullable<ReturnType<typeof engine.units.get>>
+    for (let i = 0; i < 4 * 3600 && u.phase !== 'haul'; i++) engine.advance(1)
+    engine.command({ cmd: 'assign_fleet', unitId: 'DT-101', fleetId: null })
+    expect(u.pendingFleetId).toBeNull()
+    const g = world.graph
+    engine.applyFleetData({
+      ...files,
+      fleets: files.fleets.map((f) =>
+        f.id === 'F1'
+          ? {
+              ...f,
+              dumpGeofenceId: 'GF-DZ-T2',
+              dumpNode: 'DP_T2',
+              haul: { ...f.haul, toNode: 'DP_T2', edges: g.shortestEdges('LP01', 'DP_T2') ?? [] },
+              ret: { ...f.ret, fromNode: 'DP_T2', edges: g.shortestEdges('DP_T2', 'LP01') ?? [] },
+            }
+          : f,
+      ),
+    })
+    expect(u.fleetId).toBe('F1~prev')
+    expect(u.pendingFleetId).toBeNull()
+  }, 60_000)
+
+  it('assign_fleet tanpa muatan / saat breakdown menghapus pending fleet lama', () => {
+    const engine = new SimEngine(loadWorld(), sink, opts, start)
+    engine.advance(45 * 60)
+    const t = engine.units.get('DT-101') as NonNullable<ReturnType<typeof engine.units.get>>
+    for (let i = 0; i < 3600 && t.loaded; i++) engine.advance(1)
+    t.pendingFleetId = 'F1'
+    engine.command({ cmd: 'assign_fleet', unitId: 'DT-101', fleetId: 'F2' })
+    expect(t.fleetId).toBe('F2')
+    expect(t.pendingFleetId).toBeUndefined()
+
+    const b = engine.units.get('DT-204') as NonNullable<ReturnType<typeof engine.units.get>>
+    engine.command({ cmd: 'breakdown', unitId: 'DT-204', categoryCode: 'B01' })
+    b.pendingFleetId = 'F2'
+    engine.command({ cmd: 'assign_fleet', unitId: 'DT-204', fleetId: 'F3' })
+    expect(b.fleetId).toBe('F3')
+    expect(b.pendingFleetId).toBeUndefined()
+  }, 60_000)
+
   it('truk breakdown dikeluarkan dari fleet: cuma pembukuan, setelah perbaikan ke PARK', () => {
     const engine = new SimEngine(loadWorld(), sink, opts, start)
     engine.advance(45 * 60)
