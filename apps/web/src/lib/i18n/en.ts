@@ -1896,6 +1896,11 @@ export const EN_PATTERNS: [RegExp, PatternTo][] = [
     (_, who, note) => `Assigned to ${(who as string).replace('Mekanik', 'Mechanic')}${note ?? ''}`,
   ],
   [/^Mekanik (.+) ditugaskan$/, 'Mechanic $1 assigned'],
+  // broadcast BC03 (SCN-09) dengan jam terisi
+  [
+    /^Peledakan jam (\d{1,2})[.:](\d{2})\. Kosongkan Pit Utara radius 500 m\.$/,
+    'Blasting at $1:$2. Clear Pit Utara within a 500 m radius.',
+  ],
   // keterangan breakdown dari P2H tidak lolos: poin diterjemahkan, alasan ketikan operator tetap
   [
     /^P2H tidak lolos \((\d+) poin\): (.+)$/,
