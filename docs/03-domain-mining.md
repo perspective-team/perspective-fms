@@ -69,7 +69,7 @@ Semua angka menit dan jam ada di `packages/domain/src/session.ts` (jangan hardco
 - **Selisih HM besar**: kalau (HM akhir - HM awal) lebih dari jam kerja + 1 jam (`HM_GAP_TOLERANCE_H`), operator harus konfirmasi dua kali. Cek ini cuma jalan kalau HM awal sesi ada.
 - **Timeout**: sesi yang tidak ditutup operator ditutup otomatis oleh worker kalau jam simulasi sudah lewat jam selesai shift + 2 jam (`SESSION_TIMEOUT_AFTER_SHIFT_MIN`) DAN tablet tidak aktif 30 menit jam dinding (`TABLET_IDLE_MIN`). Operator yang lembur dengan tablet menyala tidak ditutup paksa.
 - **Rentang kerja sesi** (`workSeconds`, lama per status, ritase): `login_at` sampai `logout_at` untuk Shift selesai. Untuk `replaced`, `timeout`, `logout`: dipotong di terakhir tablet aktif (jam simulasi) supaya sesi yang lupa ditutup tidak dapat jam kerja tambahan.
-- **Sumber sesi**: `tablet` (login operator asli) atau `sim` (operator simulasi, ditulis worker, tanpa HM, P2H lolos). Semua cek "unit dipegang operator tablet" (timeout, lencana Siap/Belum diterima, breakdown selesai ke S06, batas bawah HM) cuma memakai sesi `tablet`.
+- **Sumber sesi**: `tablet` (login operator asli) atau `sim` (operator simulasi, ditulis worker, tanpa HM, P2H lolos). Semua cek "unit dipegang operator tablet" (timeout, lencana Siap/Belum diterima, breakdown selesai ke S06, batas bawah HM) cuma memakai sesi `tablet`. Pengecualian yang disengaja: nama operator alat muat di kartu Arahan penugasan (`packages/db/src/repo/assignments.ts`) diambil dari sesi terbuka apa pun termasuk `sim`, karena yang penting buat operator truk cuma siapa yang sedang memegang alat muat.
 
 ### Kehadiran operator
 

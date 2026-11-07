@@ -4,7 +4,7 @@ Simulator = **emulator alat**. Dia pura-pura jadi GPS tracker + flow meter + pay
 
 Yang boleh dikirim simulator:
 - `tlm:raw`: telemetri mentah (format `TelemetryV1`, lihat 04-architecture).
-- `evt:ops`: hanya data yang di dunia nyata diinput manusia di lapangan, yaitu catatan isi BBM (`refuel_recorded`) dan aksi tablet tiruan untuk unit yang tidak sedang dipegang tablet asli (lihat bagian 9).
+- `evt:ops`: hanya data yang di dunia nyata diinput manusia di lapangan, yaitu catatan isi BBM (`refuel_recorded`), login/logout operator simulasi di pergantian shift (`sim_operator_session`, lihat bagian 9), dan aksi tablet tiruan untuk unit yang tidak sedang dipegang tablet asli (lihat bagian 9).
 - `sim:clock` + event `clock`.
 
 ## 1. Mode jalan

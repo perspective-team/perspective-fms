@@ -44,7 +44,7 @@ Urutannya ngikutin bahasa Mas Yosa: Monitoring, Controlling, Reporting.
 
 Opsional (1 menit, kalau audiens tanya soal absen): buka **Kehadiran**: kartu Terjadwal / Tepat waktu / Terlambat / Belum hadir untuk shift berjalan, klik kartu Terlambat untuk menyaring, klik satu baris untuk laci rincian (sesi, P2H, ringkasan), Export Excel. Login tablet DT-305 lewat kotak "Operator lain crew ini" sebagai operator dari unit lain: baris operator itu langsung jadi "Pindah unit" tanpa muat ulang. Kalimat kunci: "Absen langsung dari login tablet, telat berapa menit kelihatan, tanpa mesin absen terpisah."
 
-Opsional (tablet DT-204, 1 menit, kalau audiens tanya soal data operator): tekan **Shift selesai**, lihat ringkasan shift (durasi kerja, ritase, produksi, lama per status), isi HM akhir (harus di atas HM awal), tekan Selesai shift. Unit jadi Standby "Tidak ada operator" sampai operator berikutnya login lagi. Notifikasi yang masuk ke tablet (pesan, breakdown, ritase, zona) tampil sebagai toast besar di atas tengah.
+Opsional (tablet DT-204, 1 menit, kalau audiens tanya soal data operator): tekan **Shift selesai**, lihat ringkasan shift (durasi kerja, ritase, produksi, lama per status), isi HM akhir (harus di atas HM awal), tekan Selesai shift. Unit jadi Standby "Tidak ada operator" sampai operator berikutnya login lagi atau shift berikutnya mulai (simulator melepas unit). Notifikasi yang masuk ke tablet (pesan, breakdown, ritase, zona) tampil sebagai toast besar di atas tengah.
 
 Setelah demo: Demo Panel, Reset ke kondisi awal.
 
