@@ -1335,6 +1335,8 @@ export const EN: Record<string, string> = {
   'Penugasan baru: {0}': 'New assignment: {0}',
   'Penugasan selesai. Tunggu arahan dispatcher.': 'Assignment ended. Wait for dispatcher instructions.',
   'Mulai kerja belum terkirim, coba lagi': 'Start work was not sent, try again',
+  // lencana kartu truk papan Dispatch
+  Siap: 'Ready',
 }
 
 /** Teks yang disimpan sebagai data (master, seed, worker). Dipakai `translateData`, cocok penuh saja. */

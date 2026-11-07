@@ -2,7 +2,7 @@
 
 import { classifyMatchFactor, fleetFigures, fmtDuration, fmtNumber, fmtTime, shiftAt } from '@fms/domain'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowRight, Lightbulb, MoreVertical, Power } from 'lucide-react'
+import { ArrowRight, CircleCheck, Clock, Lightbulb, MoreVertical, Power } from 'lucide-react'
 import { useSearchParams } from 'next/navigation'
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
@@ -32,6 +32,7 @@ import { ORDER_STATUS_LABEL, type OrderLite, orderText } from '@/lib/orders'
 import { ACTIVITY_LABEL, STATUS_DOT, STATUS_LABEL } from '@/lib/status'
 import { cn } from '@/lib/utils'
 import { MatchFactorGauge } from './mf-gauge'
+import { truckBadges } from './truck-badges'
 
 type Fleet = {
   id: string
@@ -53,6 +54,8 @@ type Truck = {
   fleetId: string | null
   crewAName: string | null
   crewBName: string | null
+  /** sesi tablet terbuka (operator asli memegang unit); null = dijalankan simulator */
+  session: { operatorName: string; loginAt: string; acknowledged: boolean } | null
 }
 type Suggestion = {
   id: number
@@ -418,7 +421,9 @@ function TruckCard({
   const st = useUnits((s) => s.units[t.id]?.st) ?? 'offline'
   const act = useUnits((s) => s.units[t.id]?.act)
   const rit = useUnits((s) => s.units[t.id]?.rit)
-  const operator = crew === 'A' ? t.crewAName : t.crewBName
+  const rs = useUnits((s) => s.units[t.id]?.rs)
+  const operator = t.session?.operatorName ?? (crew === 'A' ? t.crewAName : t.crewBName)
+  const badges = truckBadges({ session: t.session, fleetId: t.fleetId, st, rs })
   return (
     <article
       draggable
@@ -450,6 +455,22 @@ function TruckCard({
             )}
           >
             {tr('Perintah: {0}', ORDER_STATUS_LABEL[order.status])}
+          </span>
+        ) : null}
+        {badges.length > 0 ? (
+          <span className="mt-1 flex flex-wrap gap-1">
+            {badges.includes('ready') ? (
+              <span className="inline-flex items-center gap-1 rounded-sign border border-line px-1.5 text-label text-ink">
+                <CircleCheck className="size-3 shrink-0 text-st-operating" aria-hidden />
+                {tr('Siap')}
+              </span>
+            ) : null}
+            {badges.includes('unacknowledged') ? (
+              <span className="inline-flex items-center gap-1 rounded-sign border border-accent/60 px-1.5 text-label text-accent-text">
+                <Clock className="size-3 shrink-0" aria-hidden />
+                {tr('Belum diterima')}
+              </span>
+            ) : null}
           </span>
         ) : null}
       </div>
