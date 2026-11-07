@@ -173,7 +173,7 @@ export async function reset(actor: string) {
       await q`INSERT INTO fleet_assignment (unit_id, fleet_id, started_at, assigned_by, reason) VALUES (${c.unitId}, ${want}, ${at}, ${actor}, 'Reset demo')`
     }
     for (const f of fleets)
-      await q`UPDATE fleet SET is_active = ${f.active}, updated_at = now() WHERE id = ${f.id}`
+      await q`UPDATE fleet SET is_active = ${f.active}, updated_at = ${at}, updated_by = NULL WHERE id = ${f.id}`
     await q`UPDATE geofence SET is_active = false, updated_at = now() WHERE id = 'GF-RZ-BLAST'`
     await q`UPDATE dispatch_order SET status = 'cancelled' WHERE status IN ('sent', 'acknowledged', 'in_progress')`
     await q`UPDATE dispatch_suggestion SET status = 'expired', decided_at = ${at} WHERE status = 'open'`

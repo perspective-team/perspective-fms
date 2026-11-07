@@ -7,5 +7,5 @@ export const dynamic = 'force-dynamic'
 export const POST = handle(async (_req: Request, ctx: RouteContext<'/api/tablet/orders/[id]/ack'>) => {
   const t = await requireTablet()
   const id = idSchema.parse((await ctx.params).id)
-  return ok(await ackFromTablet(id, t.unitId, t.operatorId))
+  return ok(await ackFromTablet(id, t))
 })

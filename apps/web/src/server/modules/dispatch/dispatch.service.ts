@@ -1,11 +1,17 @@
 import 'server-only'
-import { fleetFigures } from '@fms/domain'
-import { KEYS, type UnitLive } from '@fms/shared'
+import { openTruckSessions } from '@fms/db'
+import { assignmentAcknowledged, fleetFigures, statusOnAck } from '@fms/domain'
+import { KEYS, type OrderKind, type UnitLive } from '@fms/shared'
 import { tr } from '@/lib/i18n'
+import type { TabletSession } from '../../auth/session'
+import { db } from '../../db'
 import { Errors } from '../../http'
 import { publishOps, publishUi, sendSim } from '../../ops'
 import { redis } from '../../redis'
+import { openBreakdownForUnit } from '../breakdowns/breakdowns.repository'
 import { findOne as findRoute } from '../routes/routes.repository'
+import { recordAssignmentAck } from '../tablet/tablet-assignment'
+import { publishTabletStatus } from '../tablet/tablet-hold'
 import { siteNow } from '../units/units.controller'
 import {
   decideSuggestion,
@@ -29,13 +35,29 @@ async function liveUnits(): Promise<Record<string, UnitLive>> {
 
 export async function board() {
   const now = await siteNow()
-  const [f, t, orders, open] = await Promise.all([
+  const [f, t, orders, open, sessions] = await Promise.all([
     fleets(),
     trucks(),
     recentOrders(new Date(now.getTime() - 2 * 3_600_000)),
     suggestions(['open']),
+    openTruckSessions(db()),
   ])
-  return { now: now.toISOString(), fleets: f, trucks: t, orders, suggestions: open }
+  const bySession = new Map(sessions.map((s) => [s.unitId, s]))
+  // sesi tablet terbuka (lencana Siap / Belum diterima); unit yang dijalankan simulator tanpa sesi: null
+  const withSession = t.map((truck) => {
+    const s = bySession.get(truck.id)
+    return {
+      ...truck,
+      session: s
+        ? {
+            operatorName: s.operatorName,
+            loginAt: s.loginAt.toISOString(),
+            acknowledged: assignmentAcknowledged({ acknowledgedAt: s.acknowledgedAt, loginAt: s.loginAt }),
+          }
+        : null,
+    }
+  })
+  return { now: now.toISOString(), fleets: f, trucks: withSession, orders, suggestions: open }
 }
 
 /** Perkiraan efek pindah truk (angka perencanaan dari kalibrasi fleet). */
@@ -168,18 +190,24 @@ export async function setFleet(id: string, active: boolean, actor: string, unitI
     throw Errors.conflict(tr('Masih ada truk di {0}. Pindahkan truknya dulu sebelum menonaktifkan.', f.name))
   }
   const at = await siteNow()
-  await setFleetActive(id, active)
+  await setFleetActive(id, active, { by: actor, at })
   await publishOps({ type: 'fleet_changed', ts: at.toISOString(), actor, fleetId: id, active })
   await sendSim({ cmd: 'fleet_active', fleetId: id, active })
   const orders = []
   for (const unitId of unitIds)
     orders.push(await createOrder({ unitId, kind: 'assign_fleet', fleetId: id }, actor))
-  await publishUi({ type: 'order_updated', data: { kind: 'fleet', fleetId: id, active } })
+  // global (papan) + kanal tablet alat muat fleet ini (kartu Arahan penugasan ambil ulang)
+  await publishUi({ type: 'order_updated', data: { kind: 'fleet', fleetId: id, active } }, f.loaderUnitId)
   return { id, active, orders }
 }
 
-/** Operator menekan "Terima" di tablet asli. */
-export async function ackFromTablet(orderId: number, unitId: string, operatorId: string) {
+/**
+ * Operator menekan "Terima" di tablet asli: worker mencatat perintah diterima, simulator menjalankannya, lalu
+ * status unit mengikuti jenis perintah (`statusOnAck`) kecuali unit sedang breakdown. Terima "Lanjut kerja"
+ * juga dicatat sebagai penugasan diterima.
+ */
+export async function ackFromTablet(orderId: number, t: TabletSession) {
+  const { unitId, operatorId } = t
   const o = await getOrder(orderId)
   if (!o || o.unitId !== unitId) throw Errors.notFound(tr('Perintah'))
   if (o.status !== 'sent') throw Errors.conflict(tr('Perintah ini sudah diterima atau dibatalkan.'))
@@ -193,17 +221,6 @@ export async function ackFromTablet(orderId: number, unitId: string, operatorId:
   }
   const route = target.routeId ? await findRoute(target.routeId) : null
   await publishOps({ type: 'order_acked', ts: at.toISOString(), actor: operatorId, unitId, orderId })
-  if (o.kind === 'standby' || o.kind === 'resume') {
-    await publishOps({
-      type: 'status_set',
-      ts: at.toISOString(),
-      actor: operatorId,
-      unitId,
-      status: o.kind === 'standby' ? 'standby' : 'operating',
-      reasonCode: o.kind === 'standby' ? (target.reasonCode ?? 'S06') : null,
-      source: 'tablet',
-    })
-  }
   await sendSim({
     cmd: 'order',
     unitId,
@@ -218,6 +235,11 @@ export async function ackFromTablet(orderId: number, unitId: string, operatorId:
     edges: route?.edges,
     execute: true,
   })
+  const next = statusOnAck(o.kind as OrderKind, { fleetId: o.fleetId, reasonCode: target.reasonCode })
+  if (next && !(await openBreakdownForUnit(unitId))) {
+    await publishTabletStatus({ unitId, actor: operatorId, at, ...next })
+  }
+  if (o.kind === 'resume') await recordAssignmentAck({ ...t, at })
   return { id: orderId, status: 'acknowledged' }
 }
 

@@ -144,8 +144,9 @@ export async function decideSuggestion(
   return r ?? null
 }
 
-export async function setFleetActive(id: string, active: boolean) {
-  await db()`UPDATE fleet SET is_active = ${active}, updated_at = now() WHERE id = ${id}`
+/** Aktif/nonaktifkan fleet. `at` jam site (bukan `now()`), `by` pengguna control room (kartu alat muat "Dari"). */
+export async function setFleetActive(id: string, active: boolean, p: { by: string; at: Date }) {
+  await db()`UPDATE fleet SET is_active = ${active}, updated_at = ${p.at}, updated_by = ${p.by} WHERE id = ${id}`
 }
 
 export async function fleetTruckCount(id: string): Promise<number> {
