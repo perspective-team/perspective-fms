@@ -4,7 +4,15 @@ Catatan keputusan yang menunggu atau sudah dijawab Abel. Pertanyaan baru ditulis
 
 ## Terbuka
 
-- (belum ada)
+Dari jawaban 8 Nov nomor 2 dan 3 (spec `docs/superpowers/specs/2026-11-08-breakdown-replacement-design.md`):
+
+- Keputusan sementara: truk **Breakdown** dan **Maintenance** tidak dihitung di MF, antri, produksi perkiraan, dan saran dispatch; truk Offline tetap dihitung (sinyal hilang biasanya truk masih kerja, mis. SCN-08). Truknya tetap tampil di kolom fleet dengan penanda Breakdown dan catatan "Tanpa DT-204 (breakdown)" di bawah MF. (bisa diubah)
+- Keputusan sementara: fleet yang excavatornya Breakdown/Maintenance tidak ikut saran dispatch (tidak dikirimi truk dan tidak jadi asal saran). (bisa diubah)
+- Keputusan sementara: SCN-05 dijalankan saat DT-204 masih rusak (SCN-01 belum selesai) sekarang menyarankan cuma DT-209; kalau DT-204 sudah selesai diperbaiki tetap DT-208 + DT-209. (bisa diubah)
+- Keputusan sementara: excavator pengganti harus bisa memuat **semua** model truk di fleet itu. Urutan: excavator bebas dulu, lalu dari fleet lain (yang truknya paling sedikit dulu). (bisa diubah)
+- Keputusan sementara: mengambil excavator dari fleet lain menonaktifkan fleet itu dan truknya dapat perintah pindah ke tanpa fleet (operator tetap menekan Terima di tablet). Kembalikan tidak mengaktifkan fleet itu lagi; dispatcher mengaktifkan dari papan Dispatch. (bisa diubah)
+- Keputusan sementara: selama diganti, waktu muat dan cycle time fleet dihitung ulang dari excavator pengganti (rute tetap); Kembalikan memulihkan angka lama persis. Area muat milik excavator pengganti dilepas sementara supaya ritase tidak salah area. (bisa diubah)
+- Keputusan sementara: excavator pengganti "dipindah" simulator langsung ke titik muat (tanpa animasi jalan, sama dengan Setting fleet); excavator rusak digeser sedikit ke samping supaya ikonnya tidak menumpuk. (bisa diubah)
 
 ## Sudah dijawab
 
