@@ -49,7 +49,7 @@ interupsi: STANDBY(alasan) | BREAKDOWN | REFUEL | ISHOMA | OFFLINE (tetap jalan,
 ```
 
 - Muat: antri FIFO di excavator, manuver 30 sampai 40 detik, jumlah pass = `passes` model +-1, waktu per pass = `cycle_s` excavator +-10%.
-- Payload = nominal x N(1; 0,04), dibatasi 0,90 sampai 1,08. Truk dengan `payload_source = plm` mengirim `payload` selama angkut. FMX (timbangan) mengirim payload saat lewat ROM.
+- Payload = nominal x N(1; 0,04), dibatasi 0,90 sampai 1,08. Nominal dan material fleet masih dibaca dari `fleets.json` dan `equipment-models.json`, bukan dari tabel `model_payload` yang dipakai worker, dispatch, dan tablet; material baru dari tab Material belum ikut disimulasikan sampai fitur Setting fleet. Truk dengan `payload_source = plm` mengirim `payload` selama angkut. FMX (timbangan) mengirim payload saat lewat ROM.
 - Buang: kapasitas titik buang 2 truk (disposal) atau 1 (ROM). Durasi `dump_s` +-10%.
 - Isi BBM: kalau level tangki < 25% setelah buang, rute ke Fuel Station (delay D03, 8 sampai 12 menit), lalu lanjut.
 - Perintah assign fleet baru berlaku setelah buang berikutnya (atau langsung kalau sedang kosong/standby).

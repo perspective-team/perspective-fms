@@ -42,7 +42,7 @@ Isi:
 
 ### A3. Ringkasan (manajemen) [W]
 
-- Kartu besar: satu "Produksi {nama}" per material yang punya aktual, target, atau ritase di periode (shift ini, hari ini, 7 hari, MTD vs target dari `shift_target`, progress warna material), SR (waste / product), satu fuel ratio per material (target dari Pengaturan, abu-abu kalau belum ada target), PA/MA/UA/EU.
+- Kartu besar: satu "Produksi {nama}" per material yang punya aktual, target, atau ritase di periode (shift ini, hari ini, 7 hari, MTD vs target dari `shift_target`, progress warna material), SR (waste / product), satu fuel ratio per material (target dari `site.json > targets.fuel_ratio`, belum bisa diubah dari Pengaturan; abu-abu "belum ada target" untuk material tanpa entri, misalnya material baru), PA/MA/UA/EU.
 - Grafik produksi per jam/hari: satu seri batang per material (warna material), garis target cuma untuk material waste utama (target per jam, atau x24 per hari).
 - Grafik ritase per fleet, cycle time rata-rata per fleet (komponen antri/muat/angkut/buang/kembali sebagai batang bertumpuk).
 - Distribusi waktu unit (operasi, delay, standby, breakdown) per kelas alat.

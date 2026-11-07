@@ -43,7 +43,7 @@ Kolom baru `kind`: `waste` (tanah penutup, contoh OB) atau `product` (hasil tamb
   - Payload per model dump truck: tabel model (HD785, HD465, FMX, dari data) dengan input angka dalam satuan material. Boleh kosong; model tanpa payload diberi tanda "belum diisi" dan dispatch tidak bisa memakai model itu untuk material ini (dicek di fitur Setting fleet).
   - Validasi di klien dan server, pesan di bawah field.
 - Ubah: dialog yang sama (kode terkunci). Satuan dan jenis juga terkunci begitu material punya ritase atau target, karena `cycle.payload` tidak menyimpan satuan sendiri (ikut `material.unit`) dan mengubahnya akan mengubah arti data lama. Field terkunci diberi ikon gembok + alasan ("Sudah ada 31.048 ritase"); server menolak dengan 409. (keputusan Claude)
-- Nonaktifkan/aktifkan: switch di baris. Material nonaktif hilang dari pilihan (editor geofence, target, setting fleet) tapi tetap tampil di laporan lama.
+- Nonaktifkan/aktifkan: switch di baris. Material nonaktif hilang dari pilihan (editor geofence, target, setting fleet) tapi tetap tampil di laporan lama. Selama masih dipakai fleet aktif, menonaktifkan ditolak 409 `MATERIAL_IN_ACTIVE_FLEET` (switch terkunci gembok + daftar fleet).
 - Hapus: cuma kalau tidak dipakai sama sekali. Kalau dipakai, tombol hapus diganti penjelasan "Dipakai di 2 fleet, 3 geofence, 1.240 ritase. Nonaktifkan saja." Dialog konfirmasi sebelum hapus.
 - Setiap perubahan: toast "Material disimpan, langsung dipakai", audit_log, worker memuat ulang, layar lain memperbarui daftar.
 - Kunci akses: `master` (sama dengan tab Master lain). (keputusan Claude)
@@ -82,7 +82,7 @@ Migration `20261108040000_material_master.sql`:
 API (`/api/materials`):
 
 - `GET` (login apa pun): daftar material + payload per model + jumlah pemakaian. Dipakai hook klien `useMaterials()` (React Query, dimuat ulang saat `site_changed { kind: 'materials' }`).
-- `POST`, `PATCH /:code`, `DELETE /:code` (kunci `master`): validasi Zod, cek pemakaian sebelum hapus (409 `MATERIAL_IN_USE` dengan rincian), audit_log, publish ops `materials_changed` (worker memuat ulang `ctx.materials` + payload) dan UI `site_changed { kind: 'materials' }`.
+- `POST`, `PATCH /:code`, `DELETE /:code` (kunci `master`): validasi Zod, cek pemakaian sebelum hapus (409 `MATERIAL_IN_USE` dengan rincian), kode error lain: `MATERIAL_EXISTS`, `MATERIAL_LOCKED`, `MATERIAL_IN_ACTIVE_FLEET`, `PAYLOAD_LAST` (409, mengosongkan payload terakhir sebuah model), `MATERIAL_UNIT_KIND`, `MATERIAL_MODEL_UNKNOWN` (400), audit_log, publish ops `materials_changed` (worker memuat ulang `ctx.materials` + payload) dan UI `site_changed { kind: 'materials' }`.
 - Pengaturan target menolak kode material yang tidak ada (400).
 
 ## Kualitas
@@ -101,3 +101,5 @@ API (`/api/materials`):
 6. KPI strip maksimal 3 kotak material.
 7. Satuan dan jenis terkunci setelah material dipakai.
 8. Payload yang belum diisi jatuh ke payload pertama model (tidak pernah 0).
+9. Material yang dipakai fleet aktif tidak bisa dinonaktifkan (`MATERIAL_IN_ACTIVE_FLEET`).
+10. Payload terakhir sebuah model dump truck tidak bisa dikosongkan (`PAYLOAD_LAST`), supaya fallback nomor 8 selalu ada.

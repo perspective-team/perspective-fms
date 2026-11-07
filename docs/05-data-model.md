@@ -41,7 +41,7 @@ Konvensi:
   - Stripping ratio dihitung dari `kind`: total waste dibagi total product (`stripRatio`), bukan dari kode OB/COAL.
   - Seed mengosongkan `model_payload` bersama tabel master lain (`ALL_TABLES` di `packages/db/src/seed/master.ts`) lalu mengisinya ulang dari `equipment-models.json` (3 baris di data demo: HD785-7 OB 40, HD465-7R OB 24, FMX440-8x4 COAL 30).
   - Tambah, ubah, hapus material tercatat di `audit_log` (`material_create`, `material_update`, `material_delete`).
-- `site_setting` (key `rules`, `targets`) menimpa sebagian `site.json` dari halaman Pengaturan. Kosong = default. `make seed` mengosongkannya. Worker mengisi `shift_target` untuk shift baru dari target efektif.
+- `site_setting` (key `rules`, `targets`) menimpa sebagian `site.json` dari halaman Pengaturan. Kosong = default. `make seed` mengosongkannya. Worker mengisi `shift_target` untuk shift baru dari target efektif (hanya material aktif dengan target > 0, lewat `shiftTargetsToEnsure`).
 
 ## 2. Pemetaan file data ke tabel (seed)
 
