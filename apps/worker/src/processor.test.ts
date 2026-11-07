@@ -1,8 +1,9 @@
 // Tes Processor tanpa DB: ctx, sql, redis, dan writer di-stub.
 import type { Db } from '@fms/db'
 import type { Redis } from '@fms/shared/redis'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { Ctx } from './context'
+import { Dispatch } from './dispatch'
 import { type LiveUnit, Processor } from './processor'
 import type { DbWriter } from './writer'
 
@@ -47,15 +48,96 @@ function liveUnit(id: string, over: Partial<LiveUnit>): LiveUnit {
   }
 }
 
-function makeProcessor(units: LiveUnit[]) {
+function makeProcessor(units: LiveUnit[], interpretation?: Record<string, unknown>) {
   const ctx = {
-    units: new Map(units.map((u) => [u.id, { id: u.id, cls: 'dump_truck', modelId: 'x', fleetId: 'F1' }])),
+    units: new Map(
+      units.map((u) => [
+        u.id,
+        { id: u.id, cls: 'dump_truck', modelId: 'x', fleetId: 'F1', roster: { A: null, B: null } },
+      ]),
+    ),
     locator: { describe: () => ({ label: 'HR-01 KM 1,0' }) },
+    interpreter: { process: () => interpretation ?? null },
   } as unknown as Ctx
-  const p = new Processor(ctx, {} as Db, {} as Redis, {} as DbWriter, { saveIntervalS: 5 })
+  const writer = { enqueue: vi.fn(), addTelemetry: vi.fn(), addFuel: vi.fn() } as unknown as DbWriter
+  const p = new Processor(ctx, {} as Db, {} as Redis, writer, { saveIntervalS: 5 })
+  p.dispatch = new Dispatch(ctx, {} as Db, writer, vi.fn())
   for (const u of units) p.units.set(u.id, u)
   return p
 }
+
+function interpretation(xy: { x: number; y: number }) {
+  return {
+    ts: TS + 60_000,
+    xy,
+    stepM: 0,
+    entered: [],
+    exited: [],
+    zones: [],
+    activity: 'idle',
+    autoStatus: { status: 'operating', reason: null },
+    loaded: false,
+    limitKmh: null,
+    limitRef: null,
+    roadId: null,
+    cycle: null,
+    cycleClose: null,
+    overspeed: null,
+    overspeedActive: false,
+    idle: null,
+    fuel: null,
+  }
+}
+
+const resolved = (unitId: string, n: number) =>
+  ({
+    type: 'breakdown_updated',
+    ts: new Date(TS + n * 1000).toISOString(),
+    actor: 'maintenance',
+    unitId,
+    breakdownId: n,
+    status: 'resolved',
+  }) as const
+
+describe('Processor: breakdown selesai', () => {
+  it('unit bertablet jadi Standby S06, unit tanpa sesi Operasi, unit ditahan Standby S07', async () => {
+    const p = makeProcessor([
+      liveUnit('DT-101', { opStatus: 'breakdown', status: 'breakdown', sessionOperatorId: 'OPR-1001' }),
+      liveUnit('DT-102', { opStatus: 'breakdown', status: 'breakdown' }),
+      liveUnit('DT-103', { opStatus: 'breakdown', status: 'breakdown', noOperator: true }),
+    ])
+    await p.handleOps(resolved('DT-101', 1))
+    await p.handleOps(resolved('DT-102', 2))
+    await p.handleOps(resolved('DT-103', 3))
+    expect(p.units.get('DT-101')).toMatchObject({ opStatus: 'standby', opReason: 'S06', status: 'standby' })
+    expect(p.units.get('DT-102')).toMatchObject({ opStatus: 'operating', opReason: null })
+    expect(p.units.get('DT-103')).toMatchObject({ opStatus: 'standby', opReason: 'S07', reason: 'S07' })
+  })
+})
+
+describe('Processor: tiba di tujuan perintah', () => {
+  it('unit yang tiba di tujuan go_to jadi Standby S06 otomatis', () => {
+    const p = makeProcessor([liveUnit('DT-103', {})], interpretation({ x: 5, y: 0 }))
+    p.dispatch?.trackArrival('DT-103', 9, { x: 0, y: 0 })
+    p.handleTelemetry({
+      v: 1,
+      unitId: 'DT-103',
+      ts: new Date(TS + 60_000).toISOString(),
+      lon: 116.85,
+      lat: -0.62,
+      speedKmh: 0,
+      headingDeg: 0,
+      ignition: true,
+    } as never)
+    expect(p.units.get('DT-103')).toMatchObject({
+      opStatus: 'standby',
+      opReason: 'S06',
+      opSource: 'auto',
+      status: 'standby',
+      reason: 'S06',
+    })
+  })
+})
 
 describe('Processor.liteUnits', () => {
   it('mengirim alasan status (rs), null kalau tidak ada', () => {

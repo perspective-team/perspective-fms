@@ -1,0 +1,155 @@
+// Tes integrasi Dispatch (DB lokal yang sudah dimigrasi dan di-seed). Semua data uji di dalam withRollback.
+import type { Db } from '@fms/db'
+import { dbReady, withRollback } from '@fms/db/test-db'
+import { LocalProjection, SITE_ORIGIN } from '@fms/domain'
+import type { Logger } from 'pino'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
+import type { Ctx } from './context'
+import { Dispatch } from './dispatch'
+import { DbWriter } from './writer'
+
+const ready = await dbReady()
+const skip = !ready && Boolean(process.env.CI)
+
+// Jauh di masa depan supaya perintah uji selalu jadi yang terakhir diterima unit (lebih baru dari data demo).
+const at = (hhmm: string) => new Date(`2030-03-02T${hhmm}:00.000Z`)
+const DT = 'DT-305'
+const OPR = 'OPR-1001'
+
+function setup(sql: Db) {
+  const log = { error: vi.fn() }
+  const writer = new DbWriter(sql, log as unknown as Logger)
+  const publish = vi.fn()
+  const ctx = {
+    units: new Map([[DT, { id: DT, cls: 'dump_truck', fleetId: null }]]),
+    fleets: new Map(),
+    proj: new LocalProjection(SITE_ORIGIN),
+    nodes: new Map([['PARK', { x: 0, y: 0 }]]),
+  } as unknown as Ctx
+  const dispatch = new Dispatch(ctx, sql, writer, publish)
+  const flush = async () => {
+    await writer.flush()
+    expect(log.error).not.toHaveBeenCalled()
+  }
+  return { dispatch, writer, publish, flush, ctx }
+}
+
+async function insertOrder(
+  sql: Db,
+  o: {
+    kind: string
+    fleetId?: string | null
+    target?: Record<string, unknown>
+    status?: string
+    acknowledgedAt?: Date | null
+  },
+): Promise<number> {
+  const [row] = await sql<{ id: number }[]>`
+    INSERT INTO dispatch_order (unit_id, kind, fleet_id, target, status, created_at, acknowledged_at)
+    VALUES (${DT}, ${o.kind}, ${o.fleetId ?? null}, ${sql.json((o.target ?? {}) as never)}, ${o.status ?? 'sent'},
+            ${at('01:00')}, ${o.acknowledgedAt ?? null})
+    RETURNING id`
+  if (!row) throw new Error('insert order gagal')
+  return row.id
+}
+
+async function order(sql: Db, id: number) {
+  const [o] = await sql<{ status: string; completedAt: Date | null }[]>`
+    SELECT status, completed_at FROM dispatch_order WHERE id = ${id}`
+  return o
+}
+
+describe.skipIf(skip)('Dispatch (DB sungguhan)', () => {
+  beforeAll(() => {
+    if (!ready) throw new Error('DB belum siap. Jalankan `make infra && make seed`, lalu ulangi tes ini.')
+  })
+
+  it('assign_fleet diterima: penugasan baru dengan jam dan operator yang menerima', async () => {
+    await withRollback(async (sql) => {
+      const s = setup(sql)
+      const id = await insertOrder(sql, { kind: 'assign_fleet', fleetId: 'F2' })
+      const ts = at('02:00')
+      s.dispatch.onOrderAcked(id, DT, ts.getTime(), OPR)
+      await s.flush()
+      const rows = await sql<
+        {
+          fleetId: string | null
+          endedAt: Date | null
+          acknowledgedAt: Date | null
+          acknowledgedBy: string | null
+        }[]
+      >`SELECT fleet_id, ended_at, acknowledged_at, acknowledged_by FROM fleet_assignment
+        WHERE unit_id = ${DT} AND (ended_at IS NULL OR ended_at = ${ts})`
+      const open = rows.find((r) => r.endedAt === null)
+      expect(open).toMatchObject({ fleetId: 'F2', acknowledgedAt: ts, acknowledgedBy: OPR })
+      expect(rows.some((r) => r.endedAt?.getTime() === ts.getTime())).toBe(true)
+      expect((await order(sql, id))?.status).toBe('in_progress')
+    })
+  })
+
+  it('follow_route diterima tetap berjalan sampai tiba; standby langsung selesai', async () => {
+    await withRollback(async (sql) => {
+      const s = setup(sql)
+      const fr = await insertOrder(sql, { kind: 'follow_route', target: { nodeId: 'PARK' } })
+      s.dispatch.onOrderAcked(fr, DT, at('02:00').getTime(), OPR)
+      await s.flush()
+      expect(await order(sql, fr)).toEqual({ status: 'in_progress', completedAt: null })
+      const sb = await insertOrder(sql, { kind: 'standby' })
+      s.dispatch.onOrderAcked(sb, DT, at('02:05').getTime(), OPR)
+      await s.flush()
+      expect((await order(sql, sb))?.status).toBe('completed')
+    })
+  })
+
+  it('go_to selesai saat unit tiba (dekat dan pelan)', async () => {
+    await withRollback(async (sql) => {
+      const s = setup(sql)
+      const id = await insertOrder(sql, { kind: 'go_to', target: { nodeId: 'PARK' } })
+      s.dispatch.onOrderAcked(id, DT, at('02:00').getTime(), OPR)
+      await s.flush()
+      expect(s.dispatch.onPosition(DT, { x: 25, y: 0 }, 10, at('02:10').getTime())).toBe(false)
+      const t2 = at('02:11')
+      expect(s.dispatch.onPosition(DT, { x: 25, y: 0 }, 2, t2.getTime())).toBe(true)
+      await s.flush()
+      expect(await order(sql, id)).toEqual({ status: 'completed', completedAt: t2 })
+      expect(s.publish).toHaveBeenCalledWith(
+        { type: 'order_updated', data: expect.objectContaining({ id, status: 'completed' }) },
+        DT,
+      )
+      expect(s.dispatch.onPosition(DT, { x: 0, y: 0 }, 0, at('02:12').getTime())).toBe(false)
+    })
+  })
+
+  it('go_to yang tergantikan resume tidak dipantau lagi', async () => {
+    await withRollback(async (sql) => {
+      const s = setup(sql)
+      const go = await insertOrder(sql, { kind: 'go_to', target: { nodeId: 'PARK' } })
+      const rs = await insertOrder(sql, { kind: 'resume' })
+      s.dispatch.onOrderAcked(go, DT, at('02:00').getTime(), OPR)
+      s.dispatch.onOrderAcked(rs, DT, at('02:01').getTime(), OPR)
+      await s.flush()
+      expect(s.dispatch.onPosition(DT, { x: 0, y: 0 }, 0, at('02:10').getTime())).toBe(false)
+      await s.flush()
+      expect((await order(sql, go))?.status).toBe('in_progress')
+    })
+  })
+
+  it('init memuat pantauan follow_route yang masih berjalan, kecuali sudah tergantikan', async () => {
+    await withRollback(async (sql) => {
+      await insertOrder(sql, {
+        kind: 'follow_route',
+        target: { nodeId: 'PARK' },
+        status: 'in_progress',
+        acknowledgedAt: at('02:00'),
+      })
+      const a = setup(sql)
+      await a.dispatch.init()
+      expect(a.dispatch.onPosition(DT, { x: 0, y: 0 }, 0, at('02:30').getTime())).toBe(true)
+
+      await insertOrder(sql, { kind: 'resume', status: 'completed', acknowledgedAt: at('02:05') })
+      const b = setup(sql)
+      await b.dispatch.init()
+      expect(b.dispatch.onPosition(DT, { x: 0, y: 0 }, 0, at('02:30').getTime())).toBe(false)
+    })
+  })
+})

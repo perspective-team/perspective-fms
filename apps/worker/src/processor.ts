@@ -17,9 +17,11 @@ import {
   type Interpretation,
   OVERSPEED_LABEL,
   type OverspeedEvent,
+  READY_REASON,
   refuelDeviationPct,
   shiftAt,
   shiftByDate,
+  statusAfterRepair,
 } from '@fms/domain'
 import type {
   AlertLite,
@@ -319,6 +321,12 @@ export class Processor {
     u.lastTs = ts
 
     this.splitAtShift(u, ts)
+    // tiba di tujuan perintah go_to/follow_route: Standby menunggu perintah (worker yang menentukan, bukan simulator)
+    if (u.opStatus !== 'breakdown' && this.dispatch?.onPosition(u.id, r.xy, t.speedKmh, ts)) {
+      u.opStatus = 'standby'
+      u.opReason = READY_REASON
+      u.opSource = 'auto'
+    }
     const eff = this.effective(u, r.autoStatus)
     this.transition(
       u,
@@ -609,10 +617,16 @@ export class Processor {
           )
         })
         if (u.opStatus === 'breakdown') {
+          // unit bertablet menunggu Mulai kerja (S06), unit ditahan tetap tanpa operator (S07), lainnya Operasi
+          const next = statusAfterRepair({
+            tabletSession: Boolean(u.sessionOperatorId),
+            noOperator: Boolean(u.noOperator),
+          })
           u.opSince = ts
-          u.opStatus = 'operating'
-          u.opReason = null
-          this.transition(u, ts, 'operating', null, u.activity, 'tablet')
+          u.opStatus = next.status
+          u.opReason = next.reasonCode
+          const eff = this.effective(u, { status: 'operating', reason: null })
+          this.transition(u, ts, eff.status, eff.reason, u.activity, 'tablet')
         }
         return
       }
@@ -624,7 +638,12 @@ export class Processor {
       case 'refuel_recorded':
         return this.onRefuel(e, ts)
       case 'order_acked':
-        this.dispatch?.onOrderAcked(e.orderId, e.unitId, ts)
+        this.dispatch?.onOrderAcked(
+          e.orderId,
+          e.unitId,
+          ts,
+          this.units.get(e.unitId)?.sessionOperatorId ?? null,
+        )
         return
       case 'fleet_changed':
         await this.dispatch?.reloadFleets()

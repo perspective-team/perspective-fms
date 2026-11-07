@@ -4,12 +4,15 @@
  */
 import type { Db } from '@fms/db'
 import { insertAlert } from '@fms/db'
-import { type FleetSnapshot, fmtNumber, suggestRebalance } from '@fms/domain'
+import { arrivedAt, type FleetSnapshot, fmtNumber, suggestRebalance, type XY } from '@fms/domain'
 import type { UiEvent } from '@fms/shared'
 import type { Ctx, FleetInfo } from './context'
 import type { DbWriter } from './writer'
 
 type Publish = (ev: UiEvent, unitId?: string) => void
+
+/** Tujuan perintah di kolom `dispatch_order.target` (JSON, key tidak diubah ke camelCase oleh client). */
+type OrderTarget = { nodeId?: string; lon?: number; lat?: number; routeId?: string; label?: string }
 
 export type OrderRow = {
   id: number
@@ -17,6 +20,7 @@ export type OrderRow = {
   kind: string
   fleetId: string | null
   status: string
+  target: OrderTarget | null
   createdBy: string | null
   createdAt: Date
   acknowledgedAt: Date | null
@@ -24,7 +28,11 @@ export type OrderRow = {
   suggestionId: number | null
 }
 
-const ORDER_COLS = `id, unit_id, kind, fleet_id, status, created_by, created_at, acknowledged_at, completed_at, suggestion_id`
+const ORDER_COLS = `id, unit_id, kind, fleet_id, status, target, created_by, created_at, acknowledged_at, completed_at, suggestion_id`
+
+/** Perintah yang selesai begitu diterima; `go_to`/`follow_route` selesai saat tiba, `assign_fleet` saat ritase pertama. */
+const DONE_ON_ACK = ['standby', 'resume']
+const ARRIVAL_KINDS = ['go_to', 'follow_route']
 
 function orderEvent(o: OrderRow) {
   return {
@@ -42,6 +50,10 @@ function orderEvent(o: OrderRow) {
 export class Dispatch {
   /** perintah pindah fleet yang menunggu ritase pertama di fleet baru */
   private pendingAssign = new Map<string, { orderId: number; fleetId: string | null }>()
+  /** perintah `go_to`/`follow_route` yang menunggu unit tiba di tujuan (satu per unit) */
+  private pendingArrival = new Map<string, { orderId: number; target: XY }>()
+  /** perintah terakhir yang diterima per unit (diisi sinkron saat ack), supaya perintah lama tidak dipantau */
+  private lastAcked = new Map<string, number>()
   private lastEval = 0
   private payloadByModel = new Map<string, number>()
 
@@ -57,30 +69,69 @@ export class Dispatch {
       SELECT ${this.sql.unsafe(ORDER_COLS)} FROM dispatch_order
       WHERE kind = 'assign_fleet' AND status IN ('acknowledged', 'in_progress')`
     for (const o of rows) this.pendingAssign.set(o.unitId, { orderId: o.id, fleetId: o.fleetId })
+
+    // pantauan tiba: per unit, perintah terakhir yang diterima, kalau itu go_to/follow_route yang belum selesai
+    const last = await this.sql<OrderRow[]>`
+      SELECT DISTINCT ON (unit_id) ${this.sql.unsafe(ORDER_COLS)} FROM dispatch_order
+      WHERE acknowledged_at IS NOT NULL
+      ORDER BY unit_id, acknowledged_at DESC, id DESC`
+    for (const o of last) {
+      if (!ARRIVAL_KINDS.includes(o.kind) || !['acknowledged', 'in_progress'].includes(o.status)) continue
+      const target = this.targetXY(o.target)
+      if (target) this.trackArrival(o.unitId, o.id, target)
+    }
+  }
+
+  /** Titik tujuan perintah: simpul jalan, kalau tidak ada koordinat lon/lat. Null = tidak bisa dipantau. */
+  private targetXY(t: OrderTarget | null): XY | null {
+    if (t?.nodeId) return this.ctx.nodes.get(t.nodeId) ?? null
+    if (typeof t?.lon === 'number' && typeof t?.lat === 'number') return this.ctx.proj.toXY(t.lon, t.lat)
+    return null
   }
 
   /** Operator menekan "Terima" (tablet asli atau operator tiruan). */
-  onOrderAcked(orderId: number, unitId: string, ts: number) {
+  onOrderAcked(orderId: number, unitId: string, ts: number, operatorId: string | null = null) {
+    // perintah baru menggantikan pantauan tiba perintah sebelumnya (langsung, sebelum telemetri berikutnya)
+    this.pendingArrival.delete(unitId)
+    this.lastAcked.set(unitId, orderId)
     this.writer.enqueue('order-ack', async (sql) => {
       const at = new Date(ts)
       const [o] = await sql<OrderRow[]>`
         UPDATE dispatch_order
         SET acknowledged_at = coalesce(acknowledged_at, ${at}),
-            status = CASE WHEN kind IN ('standby', 'resume', 'follow_route') THEN 'completed' ELSE 'in_progress' END,
-            completed_at = CASE WHEN kind IN ('standby', 'resume', 'follow_route') THEN ${at} ELSE completed_at END
+            status = CASE WHEN kind IN ${sql(DONE_ON_ACK)} THEN 'completed' ELSE 'in_progress' END,
+            completed_at = CASE WHEN kind IN ${sql(DONE_ON_ACK)} THEN ${at} ELSE completed_at END
         WHERE id = ${orderId} AND unit_id = ${unitId} AND status = 'sent'
         RETURNING ${sql.unsafe(ORDER_COLS)}`
       if (!o) return
       if (o.kind === 'assign_fleet') {
         await sql`UPDATE fleet_assignment SET ended_at = ${at} WHERE unit_id = ${unitId} AND ended_at IS NULL`
-        await sql`INSERT INTO fleet_assignment (unit_id, fleet_id, started_at, assigned_by, reason)
-                  VALUES (${unitId}, ${o.fleetId}, ${at}, ${o.createdBy}, ${`Perintah dispatch #${o.id}`})`
+        await sql`INSERT INTO fleet_assignment (unit_id, fleet_id, started_at, assigned_by, reason, acknowledged_at, acknowledged_by)
+                  VALUES (${unitId}, ${o.fleetId}, ${at}, ${o.createdBy}, ${`Perintah dispatch #${o.id}`}, ${at}, ${operatorId})`
         const info = this.ctx.units.get(unitId)
         if (info) info.fleetId = o.fleetId
         this.pendingAssign.set(unitId, { orderId: o.id, fleetId: o.fleetId })
       }
+      if (ARRIVAL_KINDS.includes(o.kind) && this.lastAcked.get(unitId) === o.id) {
+        const target = this.targetXY(o.target)
+        if (target) this.trackArrival(unitId, o.id, target)
+      }
       this.publish({ type: 'order_updated', data: orderEvent(o) }, unitId)
     })
+  }
+
+  /** Pantau kedatangan unit di tujuan perintah. */
+  trackArrival(unitId: string, orderId: number, target: XY) {
+    this.pendingArrival.set(unitId, { orderId, target })
+  }
+
+  /** Posisi baru unit: kalau sudah tiba di tujuan perintah yang dipantau, perintah selesai (true). */
+  onPosition(unitId: string, pos: XY, spdKmh: number, ts: number): boolean {
+    const p = this.pendingArrival.get(unitId)
+    if (!p || !arrivedAt({ pos, target: p.target, spdKmh })) return false
+    this.pendingArrival.delete(unitId)
+    this.complete(p.orderId, unitId, ts)
+    return true
   }
 
   /** Ritase valid tercatat: perintah pindah fleet selesai kalau ritasenya di fleet baru. */
@@ -241,6 +292,8 @@ export class Dispatch {
   /** Reset demo: muat ulang assignment truk dari DB, lupakan perintah yang menunggu. */
   async resetFromDb() {
     this.pendingAssign.clear()
+    this.pendingArrival.clear()
+    this.lastAcked.clear()
     await this.reloadFleets()
     const rows = await this.sql<{ unitId: string; fleetId: string | null }[]>`
       SELECT unit_id, fleet_id FROM fleet_assignment WHERE ended_at IS NULL`

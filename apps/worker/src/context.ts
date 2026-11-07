@@ -65,6 +65,8 @@ export type Ctx = {
   geofences: GeofenceIndex
   interpreter: TelemetryInterpreter
   locator: Locator
+  /** titik simpul jalan (meter lokal), dipakai untuk tujuan perintah `go_to`/`follow_route` */
+  nodes: Map<string, XY>
   rules: InterpreterRules
   /** aturan asli site.json (cfg.rules = default + override dari halaman Pengaturan) */
   baseRules: SiteRules
@@ -231,6 +233,7 @@ export async function loadContext(sql: Db): Promise<Ctx> {
     geofences,
     interpreter,
     locator,
+    nodes: nodePt,
     rules,
     baseRules,
     baseTargets,

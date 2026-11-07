@@ -3,12 +3,12 @@
  * (tablet sepi sesudah shift selesai). Penutupan memakai `closeSessionWithSummary` dari @fms/db, sama dengan web.
  */
 import { closeSessionWithSummary, type Db, type OpenSessionRow, openSessions } from '@fms/db'
-import { sessionTimedOut, shiftByDate } from '@fms/domain'
+import { NO_OPERATOR_REASON, sessionTimedOut, shiftByDate } from '@fms/domain'
 import { KEYS, parseTabletSeen, type SessionSummary } from '@fms/shared'
 import type { Redis } from '@fms/shared/redis'
 
-/** Alasan Standby untuk unit yang ditinggal operator: "Tidak ada operator" (sama dengan tablet-hold.ts di web). */
-export const NO_OPERATOR_REASON = 'S07'
+/** Alasan Standby untuk unit yang ditinggal operator: "Tidak ada operator" (sumbernya `@fms/domain`). */
+export { NO_OPERATOR_REASON }
 
 /** Bagian state unit worker yang menentukan operator mana yang dicatat untuk unit itu. */
 export type SessionAttribution = {
