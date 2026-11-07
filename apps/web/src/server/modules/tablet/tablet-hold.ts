@@ -1,10 +1,11 @@
 import 'server-only'
+import { NO_OPERATOR_REASON } from '@fms/domain'
 import type { UnitStatus } from '@fms/shared'
 import { publishOps, sendSim } from '../../ops'
 import { openBreakdownForUnit } from '../breakdowns/breakdowns.repository'
 
-/** Alasan Standby untuk unit yang ditinggal operator: "Tidak ada operator". */
-export const NO_OPERATOR_REASON = 'S07'
+/** Alasan Standby untuk unit yang ditinggal operator: "Tidak ada operator" (sumbernya `@fms/domain`). */
+export { NO_OPERATOR_REASON }
 
 /** Ubah status unit dari tablet: catat event ke worker, lalu minta simulator mengikuti. Tanpa validasi. */
 export async function publishTabletStatus(p: {

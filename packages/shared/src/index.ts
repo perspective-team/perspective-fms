@@ -1,4 +1,5 @@
 export * from './access'
+export * from './assignment'
 export * from './channels'
 export * from './domain-enums'
 export * from './events'

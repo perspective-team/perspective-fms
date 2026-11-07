@@ -1,4 +1,5 @@
 export * from './access'
+export * from './assignment'
 export * from './detectors'
 export * from './format'
 export * from './fuel'
