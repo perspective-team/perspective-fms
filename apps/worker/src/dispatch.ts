@@ -168,6 +168,9 @@ export class Dispatch {
     const rows = await this.sql<FleetInfo[]>`
       SELECT id, name, loader_unit_id, material_code, is_active, load_geofence_id, dump_geofence_id, calibration
       FROM fleet ORDER BY id`
+    // sinkron penuh: fleet yang dihapus ikut keluar dari memori (Map yang sama)
+    const ids = new Set(rows.map((f) => f.id))
+    for (const id of [...this.ctx.fleets.keys()]) if (!ids.has(id)) this.ctx.fleets.delete(id)
     for (const f of rows) this.ctx.fleets.set(f.id, f)
   }
 

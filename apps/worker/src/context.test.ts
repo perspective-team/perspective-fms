@@ -1,7 +1,19 @@
-// reloadMaterials (DB, di dalam withRollback) + payloadFor / defaultMaterialCode (tanpa DB).
+// reloadMaterials (DB, di dalam withRollback) + payloadFor / defaultMaterialCode (tanpa DB),
+// rebuildDumpPoints (tanpa DB) + Dispatch.reloadFleets (DB, baca saja).
+import { createDb, type GeofenceRow } from '@fms/db'
 import { dbReady, withRollback } from '@fms/db/test-db'
+import type { XY } from '@fms/domain'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
-import { type Ctx, defaultMaterialCode, type MaterialInfo, payloadFor, reloadMaterials } from './context'
+import {
+  type Ctx,
+  defaultMaterialCode,
+  type MaterialInfo,
+  payloadFor,
+  rebuildDumpPoints,
+  reloadMaterials,
+} from './context'
+import { Dispatch } from './dispatch'
+import type { DbWriter } from './writer'
 
 const ready = await dbReady()
 const skip = !ready && Boolean(process.env.CI)
@@ -74,5 +86,64 @@ describe.skipIf(skip)('reloadMaterials', () => {
       expect(payloadFor(ctx, 'HD785-7', 'KAPUR')).toBe(33)
       expect(warn).not.toHaveBeenCalled()
     })
+  })
+})
+
+const gf = (id: string, type: GeofenceRow['type'], nodeId: string | null): GeofenceRow => ({
+  id,
+  name: id,
+  type,
+  speedLimitKmh: null,
+  materialCode: null,
+  loaderUnitId: null,
+  nodeId,
+  isActive: true,
+  props: {},
+  geometry: { type: 'MultiPolygon', coordinates: [] },
+})
+
+describe('rebuildDumpPoints', () => {
+  it('mengisi ulang Map yang sama dari geofence dumping bersimpul', () => {
+    const nodes = new Map<string, XY>([
+      ['DP_T1', { x: 1, y: 1 }],
+      ['DP_T2', { x: 2, y: 2 }],
+      ['LP01', { x: 3, y: 3 }],
+    ])
+    const dumpPoints = new Map<string, XY>([['LAMA', { x: 9, y: 9 }]])
+    const ctx = {
+      geofenceRows: [
+        gf('GF-DZ-T1', 'dumping', 'DP_T1'),
+        gf('GF-DZ-X', 'dumping', 'DP_T2'),
+        gf('GF-LZ-01', 'loading', 'LP01'),
+      ],
+      nodes,
+      dumpPoints,
+    }
+    rebuildDumpPoints(ctx)
+    expect(ctx.dumpPoints).toBe(dumpPoints)
+    expect([...dumpPoints.keys()].sort()).toEqual(['GF-DZ-T1', 'GF-DZ-X'])
+    const x = ctx.geofenceRows[1]
+    if (x) x.nodeId = null
+    rebuildDumpPoints(ctx)
+    expect([...dumpPoints.keys()]).toEqual(['GF-DZ-T1'])
+  })
+})
+
+describe.skipIf(skip)('Dispatch.reloadFleets', () => {
+  it('sinkron penuh: fleet yang tidak ada di DB keluar dari memori', async () => {
+    const sql = createDb(process.env.DATABASE_URL ?? 'postgres://fms:fms_dev_pw@localhost:5433/fms', {
+      max: 1,
+    })
+    try {
+      const fleets = new Map<string, unknown>([['F99', { id: 'F99' }]]) as Ctx['fleets']
+      const ctx = { fleets } as unknown as Ctx
+      const d = new Dispatch(ctx, sql, {} as DbWriter, () => {})
+      await d.reloadFleets()
+      expect(ctx.fleets).toBe(fleets)
+      expect(fleets.has('F99')).toBe(false)
+      for (const id of ['F1', 'F2', 'F3', 'F4', 'F5']) expect(fleets.has(id)).toBe(true)
+    } finally {
+      await sql.end()
+    }
   })
 })

@@ -667,6 +667,8 @@ export class Processor {
         return
       case 'fleet_changed':
         await this.dispatch?.reloadFleets()
+        // material area muat bisa ikut berubah (Setting fleet)
+        await reloadGeofences(this.sql, this.ctx)
         return
       case 'suggestion_evaluate':
         this.dispatch?.forceEvaluate()

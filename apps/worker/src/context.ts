@@ -81,6 +81,8 @@ export type Ctx = {
   locator: Locator
   /** titik simpul jalan (meter lokal), dipakai untuk tujuan perintah `go_to`/`follow_route` */
   nodes: Map<string, XY>
+  /** titik buang per geofence dumping bersimpul (Map yang sama dipegang interpreter) */
+  dumpPoints: Map<string, XY>
   rules: InterpreterRules
   /** aturan asli site.json (cfg.rules = default + override dari halaman Pengaturan) */
   baseRules: SiteRules
@@ -188,10 +190,7 @@ export async function loadContext(sql: Db): Promise<Ctx> {
     nodeRows.map((n) => [n.id, proj.toXY(n.geometry.coordinates[0], n.geometry.coordinates[1])]),
   )
   const dumpPoints = new Map<string, XY>()
-  for (const g of geofenceRows) {
-    const pt = g.nodeId ? nodePt.get(g.nodeId) : undefined
-    if (g.type === 'dumping' && pt) dumpPoints.set(g.id, pt)
-  }
+  rebuildDumpPoints({ geofenceRows, nodes: nodePt, dumpPoints })
   const rules = rulesFrom(cfg)
   const interpreter = new TelemetryInterpreter(proj, geofences, roads, dumpPoints, rules)
 
@@ -250,16 +249,30 @@ export async function loadContext(sql: Db): Promise<Ctx> {
     interpreter,
     locator,
     nodes: nodePt,
+    dumpPoints,
     rules,
     baseRules,
     baseTargets,
   }
 }
 
-/** Muat ulang geofence (editor / skenario peledakan) tanpa restart. */
+/**
+ * Isi ulang titik buang (geofence dumping yang punya simpul jalan) di Map yang sama,
+ * supaya interpreter langsung memakai titik buang baru.
+ */
+export function rebuildDumpPoints(ctx: Pick<Ctx, 'geofenceRows' | 'nodes' | 'dumpPoints'>): void {
+  ctx.dumpPoints.clear()
+  for (const g of ctx.geofenceRows) {
+    const pt = g.nodeId ? ctx.nodes.get(g.nodeId) : undefined
+    if (g.type === 'dumping' && pt) ctx.dumpPoints.set(g.id, pt)
+  }
+}
+
+/** Muat ulang geofence (editor / skenario peledakan / Setting fleet) tanpa restart. */
 export async function reloadGeofences(sql: Db, ctx: Ctx): Promise<void> {
   ctx.geofenceRows = await loadGeofences(sql)
   ctx.geofences.load(toGeofenceInputs(ctx.geofenceRows))
+  rebuildDumpPoints(ctx)
 }
 
 // pasangan model + material yang sudah diperingatkan (sekali per pasangan, dikosongkan saat material dimuat ulang)
