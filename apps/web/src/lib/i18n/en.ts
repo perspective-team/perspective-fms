@@ -1651,6 +1651,8 @@ export const EN: Record<string, string> = {
   'sedang offline': 'offline',
   'sedang maintenance': 'in maintenance',
   // Setting fleet (API + isu editor)
+  'Perintah ke {0} gagal dikirim. Kirim ulang dari papan Dispatch.':
+    'The order to {0} could not be sent. Send it again from the Dispatch board.',
   'Isi nama fleet minimal 3 huruf.': 'Enter a fleet name of at least 3 characters.',
   'Nama {0} sudah dipakai fleet lain. Pakai nama lain.':
     'The name {0} is already used by another fleet. Use another name.',

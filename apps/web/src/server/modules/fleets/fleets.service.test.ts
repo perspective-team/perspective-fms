@@ -122,6 +122,27 @@ describe.skipIf(skip)('Setting fleet (DB sungguhan)', () => {
     })
   })
 
+  it('error tak terduga saat kirim perintah satu truk: truk itu masuk skipped, truk lain tetap dapat perintah', async () => {
+    const { sendSim } = await import('@/server/ops')
+    const push = async (c: SimCommand) => {
+      simSent.push(c)
+    }
+    vi.mocked(sendSim).mockImplementation(async (c: SimCommand) => {
+      if (c.cmd === 'order' && c.unitId === 'DT-305') throw new Error('redis putus')
+      await push(c)
+    })
+    try {
+      await withRollback(async (sql) => {
+        const actor = await open(sql)
+        const res = await svc.createFleet(NEW, actor)
+        expect(res.skipped).toEqual([{ unitId: 'DT-305', reason: expect.any(String) }])
+        expect(res.orders.map((o) => o.unitId)).toEqual(['DT-306'])
+      })
+    } finally {
+      vi.mocked(sendSim).mockImplementation(push)
+    }
+  })
+
   it('pratinjau: rute otomatis dan model truk', async () => {
     await withRollback(async (sql) => {
       await open(sql)

@@ -104,7 +104,9 @@ describe.skipIf(skip)('geofences service material', () => {
         code: 'GEOFENCE_IN_FLEET',
       })
       // nama dan batas speed tetap boleh
-      await expect(service.update(f.load, { name: 'Area muat uji' }, 'admin')).resolves.toEqual({ id: f.load })
+      await expect(service.update(f.load, { name: 'Area muat uji' }, 'admin')).resolves.toEqual({
+        id: f.load,
+      })
     })
   })
 })

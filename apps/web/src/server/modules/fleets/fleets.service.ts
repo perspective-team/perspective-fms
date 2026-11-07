@@ -40,6 +40,7 @@ import {
 import { tr } from '@/lib/i18n'
 import { db } from '../../db'
 import { AppError, Errors } from '../../http'
+import { logger } from '../../logger'
 import { publishOps, publishUi, sendSim } from '../../ops'
 import { redis } from '../../redis'
 import { createOrder, isUniqueViolation } from '../dispatch/dispatch.service'
@@ -313,8 +314,13 @@ async function moveTrucks(
       })
       orders.push({ id: o.id, unitId: o.unitId })
     } catch (e) {
-      if (!(e instanceof AppError)) throw e
-      skipped.push({ unitId: m.unitId, reason: e.message })
+      // fleet sudah tersimpan: error apa pun cukup melewatkan truk ini, jangan jadi 500 dengan truk setengah pindah
+      if (!(e instanceof AppError)) logger.error({ err: e, unitId: m.unitId }, 'perintah pindah fleet gagal')
+      const reason =
+        e instanceof AppError
+          ? e.message
+          : tr('Perintah ke {0} gagal dikirim. Kirim ulang dari papan Dispatch.', m.unitId)
+      skipped.push({ unitId: m.unitId, reason })
     }
   }
   return { orders, skipped }

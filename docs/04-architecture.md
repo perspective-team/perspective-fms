@@ -179,7 +179,8 @@ Unit      GET  /api/units | /api/units/:id | /api/units/:id/track?hours= (maks 2
 Dispatch  GET  /api/fleets | POST /api/fleets/:id/(activate|deactivate)
           (activate: 409 `FLEET_LOADER_IN_USE` kalau excavator/area muat dipakai fleet aktif lain)
           GET  /api/fleets/setting | POST /api/fleets/preview | POST /api/fleets | PATCH/DELETE /api/fleets/:id
-          (Setting fleet, akses `dispatch`. POST/PATCH -> `{ id, orders, skipped }`; 400 `FLEET_INVALID` (isu editor
+          (Setting fleet, akses `dispatch`. POST/PATCH -> `{ id, orders, skipped }` (perintah truk yang gagal karena
+           sebab apa pun masuk `skipped` dengan alasan, fleet tetap tersimpan); 400 `FLEET_INVALID` (isu editor
            pertama), 422 `NO_ROUTE` (titik buang tidak tersambung, tidak ada yang ditulis), 409 `FLEET_ROUTE_CONFIRM`
            (ubah rute fleet aktif bertruk tanpa `confirmRouteChange`), 409 `FLEET_NAME_TAKEN` / `FLEET_LOADER_IN_USE`
            (index unik `fleet_name_key`, `fleet_active_loader_key`, `fleet_active_load_area_key`), 409 `FLEET_IN_USE`
