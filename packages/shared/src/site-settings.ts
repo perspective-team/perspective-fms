@@ -3,6 +3,7 @@
  * Nilai di sini menimpa sebagian `site.json`; yang tidak diisi tetap pakai default site.json.
  */
 import { z } from 'zod'
+import { MATERIAL_CODE_RE } from './material'
 import type { SiteConfig, SiteRules } from './site-config'
 
 export const ruleOverridesSchema = z.object({
@@ -31,9 +32,9 @@ export const ruleOverridesSchema = z.object({
 })
 export type RuleOverrides = z.infer<typeof ruleOverridesSchema>
 
-/** Target produksi per shift per material (BCM untuk OB, ton untuk batubara). */
+/** Target produksi per shift per material (dalam satuan material). */
 export const targetOverridesSchema = z.record(
-  z.string().regex(/^[A-Z_]{2,10}$/),
+  z.string().regex(MATERIAL_CODE_RE),
   z.number().min(0).max(1_000_000),
 )
 export type TargetOverrides = z.infer<typeof targetOverridesSchema>
