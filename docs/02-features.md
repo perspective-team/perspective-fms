@@ -66,6 +66,7 @@ Isi:
 
 - Daftar geofence per tipe + toggle aktif. Gambar polygon/lingkaran baru di peta, edit titik, set tipe, nama, batas speed, material, excavator terkait.
 - Geofence bawaan peta cuma bisa dinonaktifkan. Geofence buatan editor bisa dihapus selama belum punya riwayat.
+- Area muat/buang yang dipakai fleet aktif: tipe, excavator, dan status aktif tidak bisa diubah di editor (ditolak dengan petunjuk ke Setting fleet); bentuk dan nama tetap boleh.
 - Area muat dan area buang otomatis disambung ke simpul jalan terdekat saat disimpan (`fillGeofenceNode`: simpul di dalam polygon atau paling jauh 20 m dari tepinya). Form menampilkan "Terhubung ke jalan di {simpul}" atau "Belum terhubung ke jalan. Perluas area sampai mencakup simpul jalan tempat truk berhenti." Area buang yang belum terhubung tidak bisa dipilih jadi titik buang di Setting fleet.
 - Rute: pilih titik asal & tujuan di jaringan jalan, sistem cari rute tercepat, bisa tambah waypoint (hanya titik jaringan jalan). Simpan, lalu kirim ke unit/fleet: tiap unit dapat perintah `follow_route`, jalan lewat rute, lalu standby di tujuan sampai Lanjut kerja. Setelah operator menekan Terima, tablet menampilkan garis rute itu dan tujuannya (menggantikan rute fleet) sampai ada perintah lain yang diterima atau sudah lewat 12 jam. Rute yang sudah dikirim tidak bisa dihapus.
 - Kriteria: geofence baru langsung dipakai worker (ritase/overspeed/zona) tanpa restart.

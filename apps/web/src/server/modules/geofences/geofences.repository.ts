@@ -8,9 +8,24 @@ export async function list() {
 }
 
 export async function findOne(id: string) {
-  const [r] = await db()<{ id: string; type: string; props: Record<string, unknown> }[]>`
-    SELECT id, type, props FROM geofence WHERE id = ${id}`
+  const [r] = await db()<
+    {
+      id: string
+      type: string
+      props: Record<string, unknown>
+      loaderUnitId: string | null
+      isActive: boolean
+    }[]
+  >`SELECT id, type, props, loader_unit_id, is_active FROM geofence WHERE id = ${id}`
   return r ?? null
+}
+
+/** Nama fleet aktif yang memakai geofence ini sebagai area muat atau buang, null kalau tidak ada. */
+export async function activeFleetUsing(tx: Tx, id: string): Promise<string | null> {
+  const [r] = await tx<{ name: string }[]>`
+    SELECT name FROM fleet WHERE is_active AND (load_geofence_id = ${id} OR dump_geofence_id = ${id})
+    ORDER BY id LIMIT 1`
+  return r?.name ?? null
 }
 
 /** Nomor urut berikutnya untuk prefix (GF-RZ-01, GF-RZ-02, ...). ID non-angka dari seed diabaikan. */

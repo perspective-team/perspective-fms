@@ -1093,6 +1093,8 @@ export const EN: Record<string, string> = {
     'Invalid geofence shape (its lines cross). Drag points until none cross.',
   'Excavator terkait hanya untuk area muat. Kosongkan excavator atau ganti tipe.':
     'A related excavator is for loading areas only. Clear the excavator or change the type.',
+  'Area ini dipakai fleet aktif {0}. Ubah tipe, excavator, atau status aktifnya lewat Setting fleet.':
+    'This area is used by active fleet {0}. Change its type, excavator, or active status in Fleet setting.',
   'Geofence bawaan peta site tidak bisa dihapus. Nonaktifkan saja kalau tidak dipakai.':
     'Built-in site map geofences cannot be deleted. Deactivate it if unused.',
   'Geofence ini sudah punya riwayat ritase atau keluar-masuk unit. Nonaktifkan saja.':

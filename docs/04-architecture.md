@@ -170,7 +170,8 @@ Stream    GET  /api/stream                      (SSE control room, difilter per 
 Site      GET  /api/site/geofences | GET /api/site/routes   (file peta statis di /map/*, cache 1 hari;
            properti geofence membawa `nodeId` = titik jalan terdekat, null kalau belum terhubung ke jalan)
           POST /api/site/geofences | PATCH/DELETE /api/site/geofences/:id   (editor A5; hapus cuma buatan editor tanpa riwayat;
-           POST/PATCH dengan materialCode yang tidak ada di master: 400 `MATERIAL_UNKNOWN`)
+           POST/PATCH dengan materialCode yang tidak ada di master: 400 `MATERIAL_UNKNOWN`; PATCH area muat/buang fleet aktif
+           yang mengganti tipe, excavator, atau menonaktifkan: 409 `GEOFENCE_IN_FLEET` (ubah lewat Setting fleet), geometri boleh)
           POST /api/site/routes/preview | POST /api/site/routes | DELETE /api/site/routes/:id
           POST /api/site/routes/:id/send   ({unitIds} atau {fleetId}, jadi dispatch_order follow_route per unit)
 Unit      GET  /api/units | /api/units/:id | /api/units/:id/track?hours= (maks 24, mundur dari jam site)

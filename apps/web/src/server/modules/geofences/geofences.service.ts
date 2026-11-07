@@ -59,6 +59,21 @@ export async function update(id: string, patch: UpdateGeofenceInput, actor: stri
   await db().begin(async (tx) => {
     const cur = await repo.findOne(id)
     if (!cur) throw Errors.notFound('Geofence')
+    // area fleet aktif: tipe, excavator, dan status aktif diatur dari Setting fleet (geometri boleh, simpul ikut digeser)
+    const changesFleetFields =
+      (patch.type !== undefined && patch.type !== cur.type) ||
+      (patch.loaderUnitId !== undefined && patch.loaderUnitId !== cur.loaderUnitId) ||
+      patch.isActive === false
+    const fleet = changesFleetFields ? await repo.activeFleetUsing(tx, id) : null
+    if (fleet)
+      throw new AppError(
+        409,
+        'GEOFENCE_IN_FLEET',
+        tr(
+          'Area ini dipakai fleet aktif {0}. Ubah tipe, excavator, atau status aktifnya lewat Setting fleet.',
+          fleet,
+        ),
+      )
     const type = patch.type ?? cur.type
     checkFields({ type, loaderUnitId: patch.loaderUnitId })
     // ganti tipe dari area muat: excavator terkait ikut dilepas
