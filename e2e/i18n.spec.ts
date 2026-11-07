@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { expect, type Page, test } from '@playwright/test'
 import { BASE_URL, INDONESIAN, PASSWORD } from './helpers'
 import { waitTabletMain } from './tablet-helpers'
@@ -21,6 +23,18 @@ const PAGES = [
   '/master',
   '/settings',
 ]
+
+// Nama orang tidak diterjemahkan (mis. "Erwin Batubara" memuat kata Batubara), jadi dibuang sebelum dicek.
+const PEOPLE = new Set(
+  Object.values(
+    JSON.parse(readFileSync(resolve(import.meta.dirname, '../data/master/operators.json'), 'utf8')) as Record<
+      string,
+      { name: string }[]
+    >,
+  )
+    .flat()
+    .map((p) => p.name),
+)
 
 async function loginEnglish(page: Page) {
   await page.context().addCookies([{ name: 'fms_lang', value: 'en', url: BASE_URL }])
@@ -71,7 +85,8 @@ test('semua layar control room berbahasa Inggris', async ({ page }) => {
     // biome-ignore lint/performance/useDomNodeTextContent: butuh teks yang benar-benar tampil, per baris
     const lines = (await page.locator('body').innerText()).split('\n')
     for (const raw of lines) {
-      const l = raw.replace(/\b(Area Dumping \w+( \d)?|Area Muat \S+|Lereng Rawan Longsor \w+ \w+)/g, '')
+      let l = raw.replace(/\b(Area Dumping \w+( \d)?|Area Muat \S+|Lereng Rawan Longsor \w+ \w+)/g, '')
+      for (const name of PEOPLE) if (l.includes(name)) l = l.replaceAll(name, '')
       if (INDONESIAN.test(l)) problems.push(`${path}: ${l.slice(0, 120)}`)
     }
   }

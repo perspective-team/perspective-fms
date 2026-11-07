@@ -859,6 +859,8 @@ export const EN: Record<string, string> = {
     'Start HM {0} is lower than the last HM of this unit ({1}). Check the HM gauge again.',
   'HM akhir {0} lebih kecil dari HM awal ({1}). Cek lagi angka di HM meter.':
     'End HM {0} is lower than the start HM ({1}). Check the HM gauge again.',
+  'HM akhir {0} lebih kecil dari HM terakhir unit ({1}). Cek lagi angka di HM meter.':
+    'End HM {0} is lower than the last HM of this unit ({1}). Check the HM gauge again.',
   'Selisih HM {0} jam, padahal kerja {1} jam. Cek lagi HM meter, lalu konfirmasi.':
     'HM difference is {0} h, but the shift ran {1} h. Check the HM gauge again, then confirm.',
   'Pemeriksaan di luar kabin': 'Outside cabin check',
@@ -1190,6 +1192,9 @@ export const EN: Record<string, string> = {
   'Shift belum bisa ditutup, coba lagi': 'The shift could not be closed, try again',
   'Isi HM akhir dulu.': 'Fill in the end HM first.',
   'HM akhir lebih kecil dari HM awal.': 'End HM is lower than the start HM.',
+  'HM akhir lebih kecil dari HM terakhir unit.': 'End HM is lower than the last HM of this unit.',
+  'Setelah shift selesai, unit tetap Breakdown dan tablet kembali ke layar masuk.':
+    'After the shift ends, the unit stays in Breakdown and the tablet returns to the login screen.',
   'Angka HM sudah dicek? Tekan sekali lagi untuk menutup shift.':
     'Checked the HM reading? Press once more to close the shift.',
   'Setelah shift selesai, unit jadi Standby dan tablet kembali ke layar masuk.':
@@ -1207,6 +1212,9 @@ export const EN: Record<string, string> = {
   'Selesai shift': 'End shift',
   'Terima kasih, {0}. Unit {1} sekarang Standby.': 'Thank you, {0}. Unit {1} is now on Standby.',
   'Unit {0} sekarang Standby.': 'Unit {0} is now on Standby.',
+  'Terima kasih, {0}. Unit {1} tetap Breakdown sampai diperbaiki.':
+    'Thank you, {0}. Unit {1} stays in Breakdown until it is repaired.',
+  'Unit {0} tetap Breakdown sampai diperbaiki.': 'Unit {0} stays in Breakdown until it is repaired.',
   'Operator berikutnya masuk dengan nama dan PIN sendiri.':
     'The next operator logs in with their own name and PIN.',
   'Sesi sudah ditutup.': 'The session is already closed.',
@@ -1497,7 +1505,7 @@ export const EN_PATTERNS: [RegExp, PatternTo][] = [
         .split('; ')
         .map((part) => {
           const item = P2H_LABELS.find((l) => part.startsWith(`${l} (`))
-          return item ? EN[item] + part.slice(item.length) : part
+          return item ? (EN[item] ?? item) + part.slice(item.length) : part
         })
         .join('; ')}`,
   ],

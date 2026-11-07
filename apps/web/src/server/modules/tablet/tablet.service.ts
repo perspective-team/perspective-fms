@@ -247,11 +247,17 @@ export async function shiftEnd(t: TabletSession, hm: number, confirmLargeGap: bo
     throw new AppError(
       400,
       'HM_BELOW_START',
-      tr(
-        'HM akhir {0} lebih kecil dari HM awal ({1}). Cek lagi angka di HM meter.',
-        fmtHmInput(hm),
-        fmtHmInput(check.min),
-      ),
+      row.hmLogin !== null
+        ? tr(
+            'HM akhir {0} lebih kecil dari HM awal ({1}). Cek lagi angka di HM meter.',
+            fmtHmInput(hm),
+            fmtHmInput(check.min),
+          )
+        : tr(
+            'HM akhir {0} lebih kecil dari HM terakhir unit ({1}). Cek lagi angka di HM meter.',
+            fmtHmInput(hm),
+            fmtHmInput(check.min),
+          ),
     )
   }
   if (row.hmLogin !== null && check.largeGap && !confirmLargeGap) {

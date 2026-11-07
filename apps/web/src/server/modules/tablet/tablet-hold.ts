@@ -27,19 +27,12 @@ export async function publishTabletStatus(p: {
 }
 
 /**
- * Unit ditinggal tanpa operator (sesi ditutup tapi unit tidak dipegang tablet lain): Standby S07 kecuali
- * unit sedang breakdown, lalu worker berhenti memakai operator sesi dan simulator menahan unit.
+ * Unit ditinggal tanpa operator (sesi ditutup tapi unit tidak dipegang tablet lain): worker berhenti memakai
+ * operator sesi dulu, baru Standby S07 (kecuali unit sedang breakdown) dan simulator menahan unit. Urutan ini
+ * penting: baris Standby S07 dibuka worker saat `status_set` diproses, jadi operator harus sudah dilepas supaya
+ * masa parkir tidak tercatat atas nama operator yang menekan Shift selesai.
  */
 export async function holdUnit(p: { unitId: string; actor: string; at: Date }): Promise<void> {
-  if (!(await openBreakdownForUnit(p.unitId))) {
-    await publishTabletStatus({
-      unitId: p.unitId,
-      actor: p.actor,
-      at: p.at,
-      status: 'standby',
-      reasonCode: NO_OPERATOR_REASON,
-    })
-  }
   await publishOps({
     type: 'operator_session',
     ts: p.at.toISOString(),
@@ -50,4 +43,13 @@ export async function holdUnit(p: { unitId: string; actor: string; at: Date }): 
     hold: true,
   })
   await sendSim({ cmd: 'tablet', unitId: p.unitId, attached: false, hold: true })
+  if (!(await openBreakdownForUnit(p.unitId))) {
+    await publishTabletStatus({
+      unitId: p.unitId,
+      actor: p.actor,
+      at: p.at,
+      status: 'standby',
+      reasonCode: NO_OPERATOR_REASON,
+    })
+  }
 }

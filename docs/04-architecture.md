@@ -213,7 +213,8 @@ Tablet    GET  /api/tablet/units | GET /api/tablet/roster | POST /api/tablet/log
            (`hm_logout_source next_operator`), publish `session_hm_filled`)
           GET  /api/tablet/shift-summary -> `{ summary, loginAt, endsAt, hmStart, prevHm }` (ringkasan sesi sampai sekarang, sesi tidak ditutup)
           POST /api/tablet/shift-end body `{ hm, confirmLargeGap? }` -> `{ summary }` (Shift selesai: tutup sesi `end_reason shift_end`,
-           `hm_logout_source operator`, unit Standby S07 kecuali breakdown + `operator_session` null `hold` + `cmd:sim` tahan unit, cookie dihapus;
+           `hm_logout_source operator`, lalu urutan publish: `operator_session` null `hold`, `cmd:sim` tahan unit, baru `status_set` Standby S07 (kecuali breakdown)
+           supaya baris S07 di worker tanpa operator, cookie dihapus;
            400 `HM_BELOW_START` kalau hm di bawah HM awal sesi (kalau kosong: HM terakhir unit), 400 `HM_LARGE_GAP` kalau selisih HM jauh di atas
            jam kerja dan belum `confirmLargeGap` (cuma dicek kalau HM awal sesi ada, artinya P2H sudah; tanpa P2H cuma batas bawah);
            sesi sudah tertutup = 401 `TABLET_LOGIN_REQUIRED`)

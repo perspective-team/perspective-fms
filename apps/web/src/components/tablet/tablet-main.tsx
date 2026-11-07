@@ -403,7 +403,11 @@ export function TabletMain({
       />
       {shiftEndOpen ? (
         <ShiftEndSheet
-          info={{ unitId, operatorName: state.operator?.name ?? null }}
+          info={{
+            unitId,
+            operatorName: state.operator?.name ?? null,
+            inBreakdown: !!breakdown && breakdown.status !== 'resolved',
+          }}
           onClose={() => setShiftEndOpen(false)}
           onDone={onShiftDone}
         />

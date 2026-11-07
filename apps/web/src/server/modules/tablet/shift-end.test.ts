@@ -158,7 +158,7 @@ describe.skipIf(skip)('shift selesai (DB sungguhan)', () => {
         await expect(shiftEnd(t, 209.9, false)).rejects.toMatchObject({
           status: 400,
           code: 'HM_BELOW_START',
-          message: 'HM akhir 209,9 lebih kecil dari HM awal (210,0). Cek lagi angka di HM meter.',
+          message: 'HM akhir 209,9 lebih kecil dari HM terakhir unit (210,0). Cek lagi angka di HM meter.',
         })
         expect((await rowOf(sql, sessionId))?.logoutAt).toBeNull()
         // di atas batas bawah: lolos tanpa cek selisih besar (tidak ada HM awal sesi ini)
