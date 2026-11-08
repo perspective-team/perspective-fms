@@ -24,7 +24,7 @@ const MF_TEXT = localized(
   localized(
     localized({
       over: 'kelebihan truk',
-      under: 'excavator nunggu',
+      under: 'gantung (kurang truk)',
       balanced: 'seimbang',
       idle: 'tidak aktif',
     } as const),

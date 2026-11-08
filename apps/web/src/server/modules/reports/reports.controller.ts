@@ -216,7 +216,7 @@ async function buildReport(
               { header: tr('Masuk (L)'), key: 'inL', numFmt: FMT.int, width: 11 },
               { header: tr('Balik (L)'), key: 'outL', numFmt: FMT.int, width: 11 },
               { header: tr('Terbakar (L)'), key: 'usedL', numFmt: FMT.int, width: 12 },
-              { header: tr('Jam mesin'), key: 'engineH', numFmt: FMT.dec1 },
+              { header: tr('Hour Meter (HM)'), key: 'engineH', numFmt: FMT.dec1 },
               { header: tr('Fuel rate (L/jam)'), key: 'rateLph', numFmt: FMT.dec1, width: 16 },
               { header: tr('Standar (L/jam)'), key: 'standardLph', numFmt: FMT.dec1, width: 15 },
               { header: tr('BBM idle (L)'), key: 'idleFuelL', numFmt: FMT.dec1, width: 12 },

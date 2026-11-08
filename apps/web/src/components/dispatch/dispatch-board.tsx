@@ -322,7 +322,7 @@ export function DispatchBoard() {
                           : band === 'over'
                             ? tr('Kelebihan truk')
                             : band === 'under'
-                              ? tr('Excavator nunggu')
+                              ? tr('Gantung (kurang truk)')
                               : band === 'balanced'
                                 ? tr('Seimbang')
                                 : tr('Tanpa truk')}
@@ -732,7 +732,7 @@ function MoveDialog({
                   decimals={2}
                 />
                 <FigRow
-                  label={tr('Excavator nunggu')}
+                  label={tr('Gantung (kurang truk)')}
                   before={preview.data.to.before.hangMin}
                   after={preview.data.to.after.hangMin}
                   unit={tr('mnt')}

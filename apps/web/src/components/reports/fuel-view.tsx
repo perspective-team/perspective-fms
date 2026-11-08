@@ -106,7 +106,7 @@ export function FuelView() {
   return (
     <PageBody>
       <PageHeader
-        title={tr('BBM')}
+        title={tr('Fuel')}
         description={tr(
           'Data dari flow meter di jalur masuk & balik mesin, tanpa ngebolongin tangki. BBM terbakar = aliran masuk dikurangi aliran balik.',
         )}
@@ -226,7 +226,7 @@ export function FuelView() {
 
           <section className="rounded-control border border-line bg-surface-1">
             <header className="flex items-baseline justify-between border-b border-line px-4 py-3">
-              <h2 className="text-section font-semibold text-ink">{tr('Rekonsiliasi isi ulang')}</h2>
+              <h2 className="text-section font-semibold text-ink">{tr('Reconcile Refueling Unit')}</h2>
               <span className="text-label text-ink-2">
                 {tr('Merah: selisih isi vs terbakar lebih dari {0}%', d.threshold)}
               </span>
@@ -284,7 +284,7 @@ export function FuelView() {
                     <th className="px-4 py-2 text-right font-medium">{tr('Masuk (L)')}</th>
                     <th className="px-4 py-2 text-right font-medium">{tr('Balik (L)')}</th>
                     <th className="px-4 py-2 text-right font-medium">{tr('Terbakar (L)')}</th>
-                    <th className="px-4 py-2 text-right font-medium">{tr('Jam mesin')}</th>
+                    <th className="px-4 py-2 text-right font-medium">{tr('Hour Meter (HM)')}</th>
                     <th className="px-4 py-2 text-right font-medium">Fuel rate</th>
                     <th className="px-4 py-2 text-right font-medium">{tr('Standar')}</th>
                     <th className="px-4 py-2 text-right font-medium">{tr('BBM idle (L)')}</th>

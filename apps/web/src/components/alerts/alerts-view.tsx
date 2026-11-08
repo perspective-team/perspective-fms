@@ -24,7 +24,7 @@ export const ALERT_TYPE_LABEL: Record<AlertType, string> = localized(
     localized({
       breakdown: 'Breakdown',
       overspeed: 'Overspeed',
-      fuel_anomaly: 'Anomali BBM',
+      fuel_anomaly: 'Anomali Fuel',
       geofence_violation: 'Area terlarang',
       idle: 'Idle',
       offline: 'Sinyal hilang',

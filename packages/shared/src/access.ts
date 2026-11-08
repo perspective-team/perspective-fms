@@ -115,7 +115,7 @@ export const ACCESS_CATALOG: readonly AccessCatalogItem[] = [
   {
     key: 'fuel',
     group: 'reporting',
-    label: 'BBM',
+    label: 'Fuel',
     description: 'Pemakaian BBM, isi BBM, dan anomali',
     lockedTo: null,
   },

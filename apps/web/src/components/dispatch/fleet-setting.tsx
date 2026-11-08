@@ -17,7 +17,7 @@ export const MF_BAND_LABEL = (mf: number) => {
   return band === 'over'
     ? tr('Kelebihan truk')
     : band === 'under'
-      ? tr('Excavator nunggu')
+      ? tr('Gantung (kurang truk)')
       : band === 'balanced'
         ? tr('Seimbang')
         : tr('Tanpa truk')
