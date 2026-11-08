@@ -28,7 +28,7 @@ import {
   toggleKey,
 } from './draft'
 
-export function AccessView() {
+export function AccessView({ nav }: { nav?: React.ReactNode }) {
   const qc = useQueryClient()
   const q = useQuery({ queryKey: ['access'], queryFn: () => api<AccessData>('/api/access') })
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT)
@@ -93,6 +93,7 @@ export function AccessView() {
           'Atur menu yang boleh dibuka tiap role. Perubahan langsung berlaku untuk semua pengguna yang sedang masuk.',
         )}
       />
+      {nav}
       {q.isPending ? (
         <LoadingRows rows={10} />
       ) : q.isError ? (

@@ -108,7 +108,7 @@ function pendingPlan(base: ShiftSchedule, row: ShiftVersionRow) {
   return { transition: { code, start, end: row.effectiveFrom ?? '' }, version: inputOf(row) }
 }
 
-export function ShiftsView() {
+export function ShiftsView({ nav }: { nav?: React.ReactNode }) {
   const qc = useQueryClient()
   const q = useQuery({ queryKey: ['shifts'], queryFn: () => api<ShiftsOverview>('/api/shifts') })
   const derived = useMemo(() => (q.data ? derive(q.data) : null), [q.data])
@@ -121,6 +121,7 @@ export function ShiftsView() {
           'Atur jam mulai Shift Siang, Shift Malam, dan ISHOMA. Perubahan berlaku mulai shift berikutnya lewat satu shift transisi, shift yang sedang berjalan dan data lama tidak berubah.',
         )}
       />
+      {nav}
       {q.isPending ? (
         <LoadingRows rows={8} />
       ) : q.isError ? (

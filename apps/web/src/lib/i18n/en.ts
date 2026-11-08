@@ -785,6 +785,8 @@ export const EN: Record<string, string> = {
     'Site rules for overspeed, idle, fuel, offline, and production targets. Changes are used by the worker right away, with no restart.',
   'Kembalikan default': 'Restore default',
   'Target produksi': 'Production target',
+  'Aturan alert': 'Alert rules',
+  'Bagian pengaturan': 'Settings sections',
   'Target produksi per shift': 'Production target per shift',
   'Berlaku untuk shift berjalan dan shift berikutnya. Target shift yang sudah lewat tidak diubah.':
     'Applies to the current and later shifts. Targets of past shifts stay unchanged.',

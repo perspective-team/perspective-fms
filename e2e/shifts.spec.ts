@@ -46,7 +46,9 @@ test.describe
       test.setTimeout(180_000)
       await login(page, 'developer', DEVELOPER_PASSWORD)
 
-      const link = page.locator('nav a[href="/shifts"]')
+      // Jam shift = tab di Pengaturan (rail cuma menampilkan Pengaturan)
+      await page.getByRole('navigation', { name: 'Menu utama' }).locator('a[href="/settings"]').click()
+      const link = page.getByRole('navigation', { name: 'Bagian pengaturan' }).locator('a[href="/shifts"]')
       await expect(link).toBeVisible()
       await link.click()
       await expect(page).toHaveURL(/\/shifts/)

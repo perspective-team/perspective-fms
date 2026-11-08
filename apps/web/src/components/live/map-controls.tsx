@@ -82,9 +82,7 @@ export function MapControls({
                     aria-hidden
                     className={cn(
                       'flex size-4 items-center justify-center rounded-full text-accent-ink',
-                      s === 'offline'
-                        ? 'border border-dashed border-ink-2 bg-st-offline/50'
-                        : STATUS_DOT[s],
+                      s === 'offline' ? 'border border-dashed border-ink-2 bg-st-offline/50' : STATUS_DOT[s],
                     )}
                   >
                     {Glyph ? <Glyph className="size-2.5" strokeWidth={3} /> : null}

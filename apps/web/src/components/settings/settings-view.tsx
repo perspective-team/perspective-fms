@@ -13,6 +13,7 @@ import { ApiError, api } from '@/lib/api'
 import { localized, tr } from '@/lib/i18n'
 import { useMaterials } from '@/lib/materials'
 import { cn } from '@/lib/utils'
+import { useSettingsTab } from './settings-tabs'
 
 type Rules = {
   overspeed: { tolerance_kmh: number; min_duration_s: number }
@@ -137,8 +138,10 @@ function num(v: string | undefined) {
   return v === undefined || v.trim() === '' ? Number.NaN : Number(v.replace(',', '.'))
 }
 
-export function SettingsView() {
+export function SettingsView({ nav }: { nav?: React.ReactNode }) {
   const qc = useQueryClient()
+  // satu form untuk dua tab: isian tab lain tetap tersimpan saat pindah tab, tombol Simpan menyimpan semuanya
+  const tab = useSettingsTab()
   const q = useQuery({ queryKey: ['settings'], queryFn: () => api<Settings>('/api/settings') })
   const mq = useMaterials()
   // baris target = material aktif urut sort; material nonaktif yang punya override tetap ikut terkirim apa adanya
@@ -221,6 +224,7 @@ export function SettingsView() {
           ) : null
         }
       />
+      {nav}
       {q.isPending || mq.isPending ? (
         <LoadingRows rows={8} />
       ) : q.isError || mq.isError ? (
@@ -233,7 +237,7 @@ export function SettingsView() {
         />
       ) : form && d ? (
         <div className="flex flex-col gap-4">
-          {SECTIONS.map((s) => (
+          {(tab === 'rules' ? SECTIONS : []).map((s) => (
             <section
               key={s.title}
               className="rounded-control border border-line bg-surface-1"
@@ -272,6 +276,7 @@ export function SettingsView() {
             </section>
           ))}
           <section
+            hidden={tab !== 'targets'}
             className="rounded-control border border-line bg-surface-1"
             aria-label={tr('Target produksi')}
           >

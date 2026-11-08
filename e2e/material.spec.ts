@@ -84,7 +84,7 @@ test('tambah, pakai, nonaktifkan, hapus LIMESTONE', async ({ page }) => {
   await page.getByRole('button', { name: /Area Muat EX-01/ }).click()
   const select = page.getByLabel('Material')
   await expect(select.locator('option', { hasText: 'Batu gamping' })).toHaveCount(1)
-  await page.goto('/settings')
+  await page.goto('/settings?tab=targets')
   await expect(page.getByLabel('Batu gamping')).toBeVisible()
 
   // nonaktif: hilang dari pilihan
@@ -95,8 +95,8 @@ test('tambah, pakai, nonaktifkan, hapus LIMESTONE', async ({ page }) => {
   await page.goto('/geofences')
   await page.getByRole('button', { name: /Area Muat EX-01/ }).click()
   await expect(page.getByLabel('Material').locator('option', { hasText: 'Batu gamping' })).toHaveCount(0)
-  await page.goto('/settings')
-  await expect(page.getByLabel('Toleransi')).toBeVisible()
+  await page.goto('/settings?tab=targets')
+  await expect(page.getByRole('region', { name: 'Target produksi' })).toBeVisible()
   await expect(page.getByLabel('Batu gamping')).toHaveCount(0)
 
   // hapus: belum dipakai, jadi boleh
@@ -149,7 +149,7 @@ test('material ketiga dengan target tidak merusak layar', async ({ page }) => {
   }
 
   try {
-    await page.goto('/settings')
+    await page.goto('/settings?tab=targets')
     const field = page.getByLabel('Kapur')
     await field.fill('1000')
     await page.getByRole('button', { name: 'Simpan', exact: true }).click()

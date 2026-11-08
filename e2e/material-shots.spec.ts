@@ -42,7 +42,7 @@ test('tangkapan layar material', async ({ page }) => {
   await page.waitForTimeout(3000)
   await page.screenshot({ path: file('fuel'), fullPage: true })
 
-  await page.goto('/settings')
+  await page.goto('/settings?tab=targets')
   const targets = page.getByRole('region', { name: 'Target produksi' })
   await targets.scrollIntoViewIfNeeded()
   await expect(targets).toBeVisible({ timeout: 30_000 })

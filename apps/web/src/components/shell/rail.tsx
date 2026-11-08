@@ -14,6 +14,9 @@ import { GROUP_LABEL, type MenuItem, menuForPath } from '@/lib/nav'
 import { cn } from '@/lib/utils'
 import { MENU_ICONS } from './menu-icons'
 
+/** Menu yang tampil sebagai tab Pengaturan, bukan baris rail sendiri. */
+const SETTINGS_TAB_KEYS = new Set<AccessKey>(['shifts', 'access'])
+
 /**
  * Angka badge merah di rail: chat operator belum dibaca, alert terbuka, breakdown belum selesai.
  * Dimuat ulang cuma saat event SSE masuk. Kunci anak (`[..., 'badge']`) ikut invalidasi halaman Komunikasi &
@@ -69,8 +72,11 @@ function useWideScreen() {
  * Rail navigasi kiri: 72 px (ikon + label pendek) atau 200 px (label lengkap).
  * Default otomatis lebar di layar >= 1600 px; tombol di bawah menyimpan pilihan per browser.
  */
-export function Rail({ items }: { items: MenuItem[] }) {
+export function Rail({ items: all }: { items: MenuItem[] }) {
   const pathname = usePathname()
+  // Jam shift & Hak akses jadi tab di Pengaturan (settings-tabs.tsx) kalau role boleh membuka Pengaturan
+  const grouped = all.some((i) => i.key === 'settings')
+  const items = grouped ? all.filter((i) => !SETTINGS_TAB_KEYS.has(i.key)) : all
   const wideScreen = useWideScreen()
   const [mode, setMode] = useState<RailMode>('auto')
   useEffect(() => {
@@ -90,7 +96,8 @@ export function Rail({ items }: { items: MenuItem[] }) {
   const ToggleIcon = wide ? PanelLeftClose : PanelLeftOpen
 
   const badges = useRailBadges(new Set(items.map((i) => i.key)))
-  const active = menuForPath(pathname)?.key
+  const pathKey = menuForPath(pathname)?.key
+  const active = grouped && pathKey && SETTINGS_TAB_KEYS.has(pathKey) ? 'settings' : pathKey
   const groups = ACCESS_GROUPS.map((g) => ({ g, list: items.filter((i) => i.group === g) })).filter(
     (x) => x.list.length > 0,
   )

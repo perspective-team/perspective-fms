@@ -85,9 +85,7 @@ export function UnitHoverCard({ hidden }: { hidden?: boolean }) {
         {!operator.scheduled ? (
           <>
             <dt className="text-ink-2">{tr('Durasi kerja')}</dt>
-            <dd className="tabular text-right text-ink">
-              {clock(now.getTime() - workFrom)}
-            </dd>
+            <dd className="tabular text-right text-ink">{clock(now.getTime() - workFrom)}</dd>
           </>
         ) : null}
         {act && (
