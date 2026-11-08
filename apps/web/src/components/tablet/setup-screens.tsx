@@ -3,7 +3,7 @@
 import { fmtHmInput, parseHm } from '@fms/domain'
 import { useQuery } from '@tanstack/react-query'
 import { Check, Delete, Search, X } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Wordmark } from '@/components/brand/logo'
 import { LanguageSwitch } from '@/components/shell/language-switch'
 import { ErrorState, Skeleton } from '@/components/states/states'
@@ -126,6 +126,11 @@ export function LoginScreen({
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const found = useMemo(() => searchOperators(roster.data?.others ?? [], q), [roster.data, q])
+  const foundRef = useRef<HTMLUListElement>(null)
+  // hasil ada di bawah kotak cari: di tablet tertutup keyboard layar / di bawah lipatan, jadi digulir ke tampilan
+  useEffect(() => {
+    if (found.length > 0) foundRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  }, [found])
 
   const pick = (id: string, name: string) => {
     setOpId(id)
@@ -221,7 +226,11 @@ export function LoginScreen({
                 />
               </div>
               {found.length > 0 ? (
-                <ul className="grid grid-cols-2 gap-3 max-md:grid-cols-1" aria-label={tr('Hasil cari')}>
+                <ul
+                  ref={foundRef}
+                  className="grid grid-cols-2 gap-3 max-md:grid-cols-1"
+                  aria-label={tr('Hasil cari')}
+                >
                   {found.map((o) => (
                     <li key={o.id}>
                       <OperatorButton
