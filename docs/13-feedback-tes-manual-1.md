@@ -24,17 +24,17 @@ Hasil tes tangan Abel atas `docs/12-tes-manual-flow-v2.md`. Nomor = nomor poin A
 
 ## Grup B: tablet
 
-- [ ] 1b. Daftar operator di layar pilih operator: satu nama satu baris, lebar penuh.
-- [ ] 2. PIN salah tidak mengunci lagi (hapus batas 5x/5 menit).
-- [ ] 3. Broadcast "Kondisi aman" tampil hijau tanpa ikon peringatan kuning.
-- [ ] 4. Kartu Arahan penugasan: Mulai kerja hijau, Lapor kendala kuning.
-- [ ] 5. Setelah Mulai kerja, arahan penugasan tetap tampil di panel kanan di bawah Status.
-- [ ] 6. Tombol Problem productivity: "Sekarang: <kategori>: <detail>", contoh "Sekarang: Delay: Isi BBM".
-- [ ] 7. Shift selesai jadi tombol kuning dan masuk satu bagian dengan arahan penugasan di panel kanan. Peta sedikit lebih kecil, panel kanan lebih lebar.
-- [ ] 8. Penugasan aktif dirapikan: tiap field ada label jelas (Alat muat, Titik muat, Titik buang, Material, Target).
-- [ ] 9. Pakai ikon di field/bagian panel kanan.
-- [ ] 10. Shift selesai minta konfirmasi lewat modal sebelum ke form HM akhir.
-- [ ] 17. Chat masuk: kalau truk diam langsung buka layar chat; kalau jalan kartu kecil dulu (lihat keputusan).
+- [x] 1b. Daftar operator di layar pilih operator: satu nama satu baris, lebar penuh (roster dan hasil cari).
+- [x] 2. PIN salah tidak mengunci lagi (hapus batas 5x/5 menit). Server, kunci Redis `tablet:pinfail`, tes, dan docs dihapus; dicek 7x salah tetap 401, lalu PIN benar masuk.
+- [x] 3. Broadcast "Kondisi aman" tampil hijau tanpa ikon peringatan kuning (dikenali dari pesan cepat BC06; teks bebas tetap kuning).
+- [x] 4. Kartu Arahan penugasan: Mulai kerja hijau, Lapor kendala kuning.
+- [x] 5. Setelah Mulai kerja, arahan penugasan tetap tampil di panel kanan di bawah Status.
+- [x] 6. Tombol Problem productivity: "Sekarang: <kategori>: <detail>", contoh "Sekarang: Delay: Isi BBM".
+- [x] 7. Shift selesai jadi tombol kuning dan masuk satu bagian dengan arahan penugasan di panel kanan (panel 380 jadi 440 px). Di HP tombol tetap di bar atas.
+- [x] 8. Penugasan aktif dirapikan: tiap field ada label jelas (Alat muat, Titik muat, Titik buang, Material, Target). Di HP Material dan Target disembunyikan supaya peta kelihatan.
+- [x] 9. Pakai ikon di field/bagian panel kanan.
+- [x] 10. Shift selesai minta konfirmasi lewat modal sebelum ke form HM akhir.
+- [x] 17. Chat masuk: kalau truk diam langsung buka layar chat; kalau jalan kartu kecil dulu (lihat keputusan). Juga toast kalau operator sedang membuka lembar lain (Menu, Problem productivity, dll).
 
 ## Grup C1: notifikasi control room
 
