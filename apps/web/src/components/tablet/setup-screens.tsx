@@ -227,11 +227,7 @@ export function LoginScreen({
                 />
               </div>
               {found.length > 0 ? (
-                <ul
-                  ref={foundRef}
-                  className="flex flex-col gap-3"
-                  aria-label={tr('Hasil cari')}
-                >
+                <ul ref={foundRef} className="flex flex-col gap-3" aria-label={tr('Hasil cari')}>
                   {found.map((o) => (
                     <li key={o.id}>
                       <OperatorButton

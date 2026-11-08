@@ -121,7 +121,9 @@ test('tablet: pesan PIN salah berbahasa Inggris (393 px)', async ({ page }) => {
     for (const d of '0000') await page.getByRole('button', { name: d, exact: true }).click()
     expect((await res).status()).toBe(401)
   }
-  await expect(page.getByText('Wrong PIN. Try again, or contact a supervisor if you forgot it.')).toBeVisible()
+  await expect(
+    page.getByText('Wrong PIN. Try again, or contact a supervisor if you forgot it.'),
+  ).toBeVisible()
   await page.screenshot({ path: 'output/e2e/i18n/tablet-pin-wrong-393.png' })
   // biome-ignore lint/performance/useDomNodeTextContent: butuh teks yang benar-benar tampil, per baris
   const text = await page.locator('body').innerText()
