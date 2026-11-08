@@ -37,6 +37,10 @@ export const EN: Record<string, string> = {
   'Bisukan suara alert': 'Mute alert sound',
   'Aktifkan suara': 'Enable sound',
   'Alert terbuka: {0}': 'Open alerts: {0}',
+  'Alert terbuka': 'Open alerts',
+  'Gagal memuat alert. Buka Alert Center untuk mencoba lagi.':
+    'Could not load alerts. Open Alert Center to try again.',
+  'Buka Alert Center': 'Open Alert Center',
   Keluar: 'Log out',
   'Data belum bisa dimuat': 'Data could not be loaded',
   Bahasa: 'Language',

@@ -17,6 +17,7 @@ import { ApiError, api } from '@/lib/api'
 import { localized, tr } from '@/lib/i18n'
 import { useLive } from '@/lib/live/store'
 import { cn } from '@/lib/utils'
+import { SEV } from './severity'
 
 export const ALERT_TYPE_LABEL: Record<AlertType, string> = localized(
   localized(
@@ -43,16 +44,6 @@ const STATUS_LABEL: Record<AlertLite['status'], string> = localized(
       resolved: 'Selesai',
       dismissed: 'Diabaikan',
     }),
-  ),
-)
-
-const SEV = localized(
-  localized(
-    localized({
-      critical: { label: 'Kritis', dot: 'bg-st-breakdown' },
-      warning: { label: 'Peringatan', dot: 'bg-sev-serious' },
-      info: { label: 'Info', dot: 'bg-st-standby' },
-    } as const),
   ),
 )
 

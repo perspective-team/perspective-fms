@@ -1,7 +1,8 @@
 'use client'
 
 import { fmtTime, shiftAt, shiftProgress, TZ_LABEL } from '@fms/domain'
-import type { Role, WeatherCondition } from '@fms/shared'
+import type { AlertLite, Role, WeatherCondition } from '@fms/shared'
+import { useQuery } from '@tanstack/react-query'
 import {
   Bell,
   ChevronDown,
@@ -16,8 +17,10 @@ import {
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
+import { SEV } from '@/components/alerts/severity'
 import { Wordmark } from '@/components/brand/logo'
 import { LanguageSwitch } from '@/components/shell/language-switch'
+import { Skeleton } from '@/components/states/states'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -96,6 +99,71 @@ function ShiftClock() {
   )
 }
 
+/** Lonceng navbar: 5 alert terbuka terbaru, tiap baris membuka detailnya di Alert Center. */
+function AlertBell({ openAlerts }: { openAlerts: number }) {
+  const [open, setOpen] = useState(false)
+  const list = useQuery({
+    queryKey: ['alerts', 'bell'],
+    queryFn: () =>
+      api<{ items: AlertLite[] }>('/api/alerts?status=open,acknowledged,in_progress&hours=24&limit=5'),
+    enabled: open,
+  })
+  return (
+    <DropdownMenu open={open} onOpenChange={setOpen}>
+      <DropdownMenuTrigger
+        aria-label={tr('Alert terbuka: {0}', openAlerts)}
+        className="relative flex size-9 items-center justify-center rounded-control text-ink-2 hover:bg-surface-2 hover:text-ink data-[state=open]:bg-surface-2"
+      >
+        <Bell className="size-4" />
+        {openAlerts > 0 ? (
+          <span className="tabular absolute -top-0.5 -right-0.5 min-w-4 rounded-full bg-st-breakdown px-1 text-center text-[11px] leading-4 font-semibold text-ink">
+            {openAlerts > 99 ? '99+' : openAlerts}
+          </span>
+        ) : null}
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-80">
+        <DropdownMenuLabel className="text-ui text-ink">{tr('Alert terbuka')}</DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        {list.isPending ? (
+          <div className="flex flex-col gap-2 p-2">
+            <Skeleton className="h-10" />
+            <Skeleton className="h-10" />
+          </div>
+        ) : list.isError ? (
+          <p className="px-2 py-3 text-dense text-ink-2">
+            {tr('Gagal memuat alert. Buka Alert Center untuk mencoba lagi.')}
+          </p>
+        ) : list.data.items.length === 0 ? (
+          <p className="px-2 py-3 text-dense text-ink-2">{tr('Tidak ada alert terbuka')}</p>
+        ) : (
+          list.data.items.map((a) => (
+            <DropdownMenuItem key={a.id} asChild>
+              <Link href={`/alerts?id=${a.id}`} className="flex items-start gap-2">
+                <span
+                  aria-hidden
+                  className={cn('mt-1.5 size-2 shrink-0 rounded-full', SEV[a.severity].dot)}
+                />
+                <span className="flex min-w-0 flex-col">
+                  <span className="truncate text-dense text-ink">{a.title}</span>
+                  <span className="tabular text-label text-ink-2">
+                    {SEV[a.severity].label}, {fmtTime(new Date(a.createdAt))}
+                  </span>
+                </span>
+              </Link>
+            </DropdownMenuItem>
+          ))
+        )}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem asChild>
+          <Link href="/alerts" className="justify-center text-dense font-medium">
+            {tr('Buka Alert Center')}
+          </Link>
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
 function Divider() {
   return <span aria-hidden className="h-5 w-px bg-line" />
 }
@@ -163,18 +231,7 @@ export function TopBar({ user, siteName }: { user: { name: string; role: Role };
             <Volume2 className="size-4 text-accent-text" aria-hidden /> {tr('Aktifkan suara')}
           </button>
         )}
-        <Link
-          href="/alerts"
-          aria-label={tr('Alert terbuka: {0}', openAlerts)}
-          className="relative flex size-9 items-center justify-center rounded-control text-ink-2 hover:bg-surface-2 hover:text-ink"
-        >
-          <Bell className="size-4" />
-          {openAlerts > 0 ? (
-            <span className="tabular absolute -top-0.5 -right-0.5 min-w-4 rounded-full bg-st-breakdown px-1 text-center text-[11px] leading-4 font-semibold text-ink">
-              {openAlerts > 99 ? '99+' : openAlerts}
-            </span>
-          ) : null}
-        </Link>
+        <AlertBell openAlerts={openAlerts} />
         <LanguageSwitch className="hidden md:inline-flex" />
         <DropdownMenu>
           <DropdownMenuTrigger className="ml-1 flex h-9 items-center gap-2 rounded-control px-2 text-ui text-ink hover:bg-surface-2">
