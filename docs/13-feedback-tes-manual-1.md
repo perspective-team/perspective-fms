@@ -38,11 +38,11 @@ Hasil tes tangan Abel atas `docs/12-tes-manual-flow-v2.md`. Nomor = nomor poin A
 
 ## Grup C1: notifikasi control room
 
-- [ ] 11. Sidebar: hover menu menampilkan tooltip singkat isi menu.
-- [ ] 14. Komunikasi: tab Terbaru | Chat | Broadcast.
-- [ ] 15. Chat masuk dari tablet berbunyi (ikut tombol Aktifkan suara).
-- [ ] 16. Badge merah berisi angka di sidebar untuk yang baru (Komunikasi, Alert Center, Breakdown).
-- [ ] 19. Toast control room punya ikon dan warna sesuai level (kritis, peringatan, info, berhasil).
+- [x] 11. Sidebar: hover menu menampilkan tooltip singkat isi menu. Nama + deskripsi katalog hak akses, rail sempit dan lebar, ID/EN.
+- [x] 14. Komunikasi: tab Terbaru | Chat | Broadcast. Terbaru = yang punya pesan, campur, terbaru di atas (default).
+- [x] 15. Chat masuk dari tablet berbunyi (ikut tombol Aktifkan suara). Sudah ada sebelumnya (`alert-toaster`), dicek: bunyi keluar setelah Aktifkan suara. Muat ulang halaman = klik Aktifkan suara lagi (aturan browser).
+- [x] 16. Badge merah berisi angka di sidebar untuk yang baru (Komunikasi = chat belum dibaca, Alert = alert terbuka, Breakdown = belum selesai), live lewat event SSE.
+- [x] 19. Toast control room punya ikon dan warna sesuai level (kritis, peringatan, info, berhasil). Diatur sekali di `providers.tsx`; toast sebelumnya ternyata putih di tema gelap, sekarang ikut token.
 
 ## Grup C2: peta, dispatch, master data, pengaturan
 

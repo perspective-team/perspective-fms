@@ -48,6 +48,7 @@ Warna peta unit **hanya** membawa status model waktu. Warna itu ada di cakram st
 | `--st-breakdown` | Breakdown                        | `#D03B3B` | kunci pas + cincin berdenyut     |
 | `--st-offline`   | Offline                          | `#5C564C` | opasitas 50%, cincin putus-putus |
 | `--sev-serious`  | Tingkat sedang (alert/overspeed) | `#EC835A` |                                  |
+| `--info`         | Level info (toast)               | `#3987E5` (terang `#2A78D6`) | `Info`            |
 
 Di mode terang, warna delay (`#FAB219`) dan aksen kontrasnya rendah: penanda wajib pakai outline gelap 1,5 px.
 
@@ -103,6 +104,7 @@ Ikuti aturan dataviz (hasil validasi palet di repo ini):
   --st-breakdown: #d03b3b;
   --st-offline: #5c564c;
   --sev-serious: #ec835a;
+  --info: #3987e5;
   --chart-1: #3987e5;
   --chart-2: #d95926;
   --chart-3: #199e70;
@@ -188,7 +190,7 @@ Label peta MapLibre (nama area, jalan) pakai glyph lokal **Noto Sans** Regular/M
 +------+------------------------------------------------------------------------------+
 ```
 
-- Rail kiri 72 px (ikon + label pendek) atau 200 px (label penuh). Default 200 px di layar >= 1600 px; tombol Ciutkan/Lebarkan di bawah rail, pilihan disimpan di `localStorage` (`fms.rail`).
+- Rail kiri 72 px (ikon + label pendek) atau 200 px (label penuh). Default 200 px di layar >= 1600 px; tombol Ciutkan/Lebarkan di bawah rail, pilihan disimpan di `localStorage` (`fms.rail`). Tooltip kanan tiap menu: nama tebal + deskripsi katalog hak akses (`MenuItem.description`), di rail sempit maupun lebar. Badge angka (`bg-st-breakdown`, gaya sama dengan lonceng, `99+`, plus teks `sr-only` "baru"): pojok kanan atas ikon di rail sempit, ujung kanan baris di rail lebar. Sumber angka di `useRailBadges` (`components/shell/rail.tsx`): `openAlerts` store live, query `['conversations','badge']` dan `['breakdowns','badge']` yang dimuat ulang saat event SSE `fms:message` / `fms:breakdown` (kunci anak sendiri supaya cache rail tidak masuk ke halaman yang sedang hydrate).
 - Bar atas 52 px. Strip KPI 64 px melayang di bawah peta.
 - Panel Armada 320 px, panel kanan 360 px, keduanya melayang di atas peta dan bisa diciutkan.
 - Konten rata kiri. Tabel rata kiri untuk teks, rata kanan untuk angka.
@@ -334,6 +336,7 @@ Basis komponen dari shadcn/ui, tapi gaya disesuaikan token di atas (jangan biark
 - **Jangan pakai em dash atau en dash** di UI dan dokumen. Pakai koma, titik dua, atau kalimat baru.
 - Jangan gabungkan meta pakai titik tengah. Pisahkan jadi elemen sendiri (chip, kolom).
 - Tombol pakai kata kerja hasil: "Kirim perintah", "Setujui saran", "Selesaikan", "Export Excel". Toast pakai kata yang sama: "Perintah terkirim ke DT-208".
+- Level toast control room (sonner, diatur sekali di `components/providers.tsx`, bukan per pemanggil): `toast.error` = kritis (`OctagonAlert`, garis kiri `--st-breakdown`), `toast.warning` = peringatan (`TriangleAlert`, `--st-delay`), `toast.info` = info (`Info`, `--info`), `toast.success` = berhasil (`CircleCheck`, `--st-operating`). Jangan pakai `toast()` polos. Pemetaan: alert ikut severity (critical, warning, info), pesan operator dan shift selesai = info, aksi berhasil = berhasil, gagal = kritis. Warna dasar toast lewat variabel sonner (`--normal-bg/--normal-border/--normal-text` = token surface), karena CSS sonner menang atas kelas utilitas. Toast feed Peta Live (`toast.custom`) tetap punya gaya sendiri.
 - Toast di halaman yang punya form di kanan bawah (editor Rute & Geofence) tampil di tengah bawah supaya tidak menutup tombol Simpan/Hapus (`components/geofences/notify.ts`).
 - Error = apa + kenapa + cara: "Perintah ke DT-208 belum terkirim. Koneksi ke server putus. Coba lagi saat indikator Live hijau."
 - Kosong = ajakan: "Belum ada breakdown hari ini. Laporan dari tablet operator akan muncul di sini."

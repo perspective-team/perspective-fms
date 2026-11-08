@@ -13,10 +13,11 @@ Setiap layar punya state: memuat (skeleton, termasuk `app/(app)/loading.tsx` saa
 
 ### A0. Kerangka aplikasi [W]
 
-- **Rail navigasi kiri** (ikon + label, bisa dibuka tutup lewat tombol di bawah rail, pilihan disimpan per browser; default label penuh di layar >= 1600 px, tooltip saat ciut). Item (urut katalog `packages/shared/src/access.ts`): Peta Live, Ringkasan, Alert, Kehadiran (A7b), Kamera, Dispatch, Komunikasi, Rute & Geofence, Breakdown, Produksi, BBM, Safety, Playback, Laporan, Master Data, Pengaturan, Jam shift (A18), Hak akses. Item tampil sesuai hak akses role yang tersimpan di database (tabel `role` + `role_access`, diatur developer di menu Hak akses, A17).
+- **Rail navigasi kiri** (ikon + label, bisa dibuka tutup lewat tombol di bawah rail, pilihan disimpan per browser; default label penuh di layar >= 1600 px). Hover menu menampilkan tooltip nama + isi singkat menu (deskripsi katalog hak akses, ID/EN). Badge merah berangka untuk yang baru, live lewat SSE (tanpa polling): Komunikasi = chat operator belum dibaca, Alert = alert terbuka (angka sama dengan lonceng), Breakdown = breakdown belum selesai. Item (urut katalog `packages/shared/src/access.ts`): Peta Live, Ringkasan, Alert, Kehadiran (A7b), Kamera, Dispatch, Komunikasi, Rute & Geofence, Breakdown, Produksi, BBM, Safety, Playback, Laporan, Master Data, Pengaturan, Jam shift (A18), Hak akses. Item tampil sesuai hak akses role yang tersimpan di database (tabel `role` + `role_access`, diatur developer di menu Hak akses, A17).
 - **Bar atas**: logo Perspective, nama site (dropdown, satu site aja dulu), chip shift (nama shift + progress bar jam shift), jam WITA (ikut jam simulasi), chip cuaca, indikator koneksi live (titik + "Live" / "Terputus, mencoba lagi"), lonceng alert dengan jumlah (diklik: dropdown 5 alert belum selesai terbaru dari 24 jam terakhir, tiap baris membuka detailnya di Alert Center, plus tautan Buka Alert Center), nama + role user.
 - **Tombol bahasa ID/EN** di bar atas, login, dan tablet. Default Indonesia, tersimpan per perangkat (cookie `fms_lang`). Pesan error server, laporan, dan Excel ikut.
-- **Toast alert** pojok kanan atas buat alert baru sesuai role. Breakdown & overspeed berat: toast tidak hilang sendiri + bunyi (lihat 06-design-system, Suara). Klik toast = buka detail + fokus peta ke lokasi.
+- **Toast alert** pojok kanan bawah buat alert baru sesuai role. Breakdown & overspeed berat: toast tidak hilang sendiri + bunyi (lihat 06-design-system, Suara). Klik toast = buka detail + fokus peta ke lokasi.
+- **Level toast**: tiap toast punya ikon + garis warna kiri sesuai level: kritis merah, peringatan kuning, info biru, berhasil hijau (06-design-system, Toast control room).
 - **Pintasan keyboard**: `/` cari unit, `Esc` tutup panel, `Ctrl+Shift+D` buka Demo Panel.
 - Kriteria: semua halaman pakai kerangka yang sama, tidak ada layout loncat saat data live masuk.
 
@@ -75,9 +76,9 @@ Isi:
 
 ### A6. Komunikasi [W]
 
-- Daftar percakapan per unit (badge belum dibaca) + kanal broadcast (semua unit / per fleet).
+- Daftar percakapan per unit (badge belum dibaca) + kanal broadcast (semua unit / per fleet), dalam 3 tab: **Terbaru** (chat dan broadcast yang punya pesan, campur, terbaru di atas; default), **Chat** (semua percakapan unit), **Broadcast** (kanal broadcast saja).
 - Kirim teks bebas atau template cepat (`quick-messages.json`). Template dengan variabel (`{loader}`, `{lokasi}`) diisi otomatis.
-- Pesan operator dari tablet muncul real-time + bunyi pendek. Status pesan: terkirim, dibaca.
+- Pesan operator dari tablet muncul real-time + toast info + bunyi pendek (ikut tombol Aktifkan suara / bisu). Status pesan: terkirim, dibaca.
 - Broadcast tampil sebagai banner di semua tablet sasaran.
 - Kriteria: percakapan 2 arah lancar tanpa refresh, riwayat tersimpan.
 
