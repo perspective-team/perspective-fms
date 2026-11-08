@@ -5,6 +5,7 @@ import type { UiEvent, UnitLive } from '@fms/shared'
 import { useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { useEffect } from 'react'
+import { toast } from 'sonner'
 import { localizeData, tr } from '@/lib/i18n'
 import { useLive, useUnits } from './store'
 
@@ -114,6 +115,9 @@ export function LiveConnector() {
         case 'operator_changed':
           useUnits.getState().setOperator(ev.data)
           window.dispatchEvent(new CustomEvent('fms:operator', { detail: ev.data }))
+          return
+        case 'shift_ended':
+          toast.info(tr('{0} shift selesai, {1}', ev.data.unitId, ev.data.operatorName))
           return
         case 'order':
         case 'order_updated':

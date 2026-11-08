@@ -154,6 +154,8 @@ export type UiEvent =
   | { type: 'suggestion'; data: Record<string, unknown> }
   | { type: 'breakdown_updated'; data: Record<string, unknown> }
   | { type: 'operator_changed'; data: OperatorChanged }
+  /** Operator menekan Shift selesai di tablet (toast control room). */
+  | { type: 'shift_ended'; data: { unitId: string; operatorName: string; at: string } }
   /** Data site diubah dari editor/pengaturan: klien ambil ulang data terkait. */
   | {
       type: 'site_changed'

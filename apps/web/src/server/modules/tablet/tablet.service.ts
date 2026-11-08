@@ -38,7 +38,7 @@ import { P2H_SECTIONS } from '@/lib/p2h'
 import { type TabletSession, tabletSession } from '../../auth/session'
 import { db } from '../../db'
 import { AppError, Errors } from '../../http'
-import { publishOps, sendSim } from '../../ops'
+import { publishOps, publishUi, sendSim } from '../../ops'
 import { redis } from '../../redis'
 import { getBreakdown, openBreakdownForUnit } from '../breakdowns/breakdowns.repository'
 import * as breakdowns from '../breakdowns/breakdowns.service'
@@ -347,6 +347,11 @@ export async function shiftEnd(t: TabletSession, hm: number, confirmLargeGap: bo
   // ditutup pihak lain di antara cek dan tutup: sama seperti sesi yang sudah tertutup
   if (!closed) throw loginRequired()
   await holdUnit({ unitId: row.unitId, actor: t.operatorId, at })
+  const op = await operatorForLogin(row.operatorId)
+  await publishUi({
+    type: 'shift_ended',
+    data: { unitId: row.unitId, operatorName: op?.name ?? row.operatorId, at: at.toISOString() },
+  })
   ;(await tabletSession()).destroy()
   return { summary }
 }

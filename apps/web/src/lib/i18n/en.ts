@@ -41,6 +41,7 @@ export const EN: Record<string, string> = {
   'Gagal memuat alert. Buka Alert Center untuk mencoba lagi.':
     'Could not load alerts. Open Alert Center to try again.',
   'Buka Alert Center': 'Open Alert Center',
+  '{0} shift selesai, {1}': '{0} shift ended, {1}',
   Keluar: 'Log out',
   'Data belum bisa dimuat': 'Data could not be loaded',
   Bahasa: 'Language',

@@ -208,6 +208,11 @@ describe.skipIf(skip)('shift selesai (DB sungguhan)', () => {
         expect(operatorChanged()).toMatchObject([
           { unitId: DT, operatorId: null, operatorName: null, sessionId: null },
         ])
+        // toast control room "DT-101 shift selesai, <nama>"
+        const [op] = await sql<{ fullName: string }[]>`SELECT full_name FROM operator WHERE id = ${OPR}`
+        expect(uiEvents.filter((e) => e.type === 'shift_ended').map((e) => e.data)).toEqual([
+          { unitId: DT, operatorName: op?.fullName, at: at('10:00').toISOString() },
+        ])
       })
     })
 
@@ -251,6 +256,7 @@ describe.skipIf(skip)('shift selesai (DB sungguhan)', () => {
         expect(simSent).toContainEqual({ cmd: 'tablet', unitId: DT, attached: false, hold: true })
         expect(destroy).toHaveBeenCalledTimes(1)
         expect(operatorChanged()).toMatchObject([{ unitId: DT, operatorId: null }])
+        expect(uiEvents.some((e) => e.type === 'shift_ended')).toBe(false)
       })
     })
 

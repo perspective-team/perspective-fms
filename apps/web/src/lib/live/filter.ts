@@ -16,6 +16,7 @@ const NEEDS: Partial<Record<UiEvent['type'], AccessKey[]>> = {
   order_updated: ['dispatch'],
   suggestion: ['dispatch'],
   operator_changed: ['live', 'attendance', 'dispatch'],
+  shift_ended: ['live', 'attendance', 'dispatch'],
 }
 
 /** Saring event per role (hak akses dari `access`) sebelum dikirim lewat SSE control room. */
