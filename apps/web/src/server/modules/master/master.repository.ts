@@ -1,5 +1,15 @@
 import 'server-only'
-import { db } from '../../db'
+import type {
+  DelayCodeCreateInput,
+  DelayCodeUpdateInput,
+  OperatorCreateInput,
+  OperatorUpdateInput,
+  QuickMessageCreateInput,
+  QuickMessageUpdateInput,
+  UnitCreateInput,
+  UnitUpdateInput,
+} from '@/lib/master-records'
+import { db, type Tx } from '../../db'
 
 export type DelayCodeRow = { code: string; category: 'standby' | 'delay' | 'maintenance'; name: string }
 
@@ -30,6 +40,7 @@ export async function unitsDetail() {
     FROM unit u LEFT JOIN fleet_assignment fa ON fa.unit_id = u.id AND fa.ended_at IS NULL ORDER BY u.id`
 }
 
+/** Termasuk operator nonaktif (Master Data bisa mengaktifkan lagi). Tanpa sim_profile & PIN. */
 export async function operatorsDetail() {
   return db()<
     {
@@ -38,10 +49,192 @@ export async function operatorsDetail() {
       employeeNo: string | null
       crew: string
       role: string
+      title: string | null
       simper: { number: string; permits: string[]; expiry: string } | null
+      isActive: boolean
     }[]
   >`
-    SELECT id, full_name AS name, employee_no, crew, role, simper FROM operator WHERE is_active ORDER BY crew, id`
+    SELECT id, full_name AS name, employee_no, crew, role, title, simper, is_active
+    FROM operator ORDER BY crew, id`
+}
+
+export async function equipmentModels() {
+  return db()<{ id: string; cls: string; brand: string; model: string }[]>`
+    SELECT id, class AS cls, brand, model FROM equipment_model ORDER BY class, id`
+}
+
+export async function delayCodesDetail() {
+  return db()<(DelayCodeRow & { isActive: boolean })[]>`
+    SELECT code, category, name, is_active FROM delay_code ORDER BY code`
+}
+
+export type QuickMessageRow = { code: string; kind: string; text: string; sort: number; isActive: boolean }
+
+export async function quickMessages(sql: Sql = db(), activeOnly = false): Promise<QuickMessageRow[]> {
+  return sql<QuickMessageRow[]>`
+    SELECT code, kind, text, sort, is_active FROM quick_message
+    WHERE ${activeOnly ? sql`is_active` : sql`true`} ORDER BY kind, sort, code`
+}
+
+// ------------------------------------------------------- tulis (CRUD) ---
+type Sql = ReturnType<typeof db> | Tx
+
+export async function modelClass(tx: Sql, modelId: string): Promise<string | null> {
+  const [r] = await tx<{ class: string }[]>`SELECT class FROM equipment_model WHERE id = ${modelId}`
+  return r?.class ?? null
+}
+
+export async function exists(
+  tx: Sql,
+  table: 'unit' | 'operator' | 'delay_code' | 'quick_message',
+  key: string,
+) {
+  const col = table === 'unit' || table === 'operator' ? 'id' : 'code'
+  const rows = await tx`SELECT 1 FROM ${tx(table)} WHERE ${tx(col)} = ${key}`
+  return rows.length > 0
+}
+
+function devicesOf(u: UnitUpdateInput) {
+  return {
+    gps_imei: u.gpsImei || null,
+    fuel_flow_meter: u.fuelFlowMeter || null,
+    dashcam: u.dashcam || null,
+    tablet: u.tablet || null,
+  }
+}
+
+export async function insertUnit(tx: Sql, u: UnitCreateInput, cls: string): Promise<void> {
+  await tx`
+    INSERT INTO unit (id, model_id, class, year, hm_start, role, devices, is_active)
+    VALUES (${u.id}, ${u.modelId}, ${cls}, ${u.year}, ${u.hmStart}, ${cls === 'excavator' ? 'loader' : null},
+            ${tx.json(devicesOf(u))}, ${u.isActive})`
+  // percakapan chat unit (seed membuatnya untuk unit bertablet)
+  if (u.tablet)
+    await tx`
+      INSERT INTO conversation (id, kind, unit_id, title) VALUES (${`unit:${u.id}`}, 'unit', ${u.id}, ${u.id})
+      ON CONFLICT (id) DO NOTHING`
+}
+
+/** Devices digabung ke yang lama: kunci lain (mis. payload_source) tetap. */
+export async function updateUnit(tx: Sql, id: string, u: UnitUpdateInput, cls: string): Promise<boolean> {
+  const rows = await tx`
+    UPDATE unit SET model_id = ${u.modelId}, class = ${cls}, year = ${u.year}, hm_start = ${u.hmStart},
+      devices = devices || ${tx.json(devicesOf(u))}::jsonb, is_active = ${u.isActive}
+    WHERE id = ${id} RETURNING id`
+  if (rows.length > 0 && u.tablet)
+    await tx`
+      INSERT INTO conversation (id, kind, unit_id, title) VALUES (${`unit:${id}`}, 'unit', ${id}, ${id})
+      ON CONFLICT (id) DO NOTHING`
+  return rows.length > 0
+}
+
+/** Percakapan kosong & roster ikut dihapus; riwayat lain (FK) membuat DELETE gagal 23503. */
+export async function deleteUnit(tx: Sql, id: string): Promise<boolean> {
+  await tx`DELETE FROM conversation WHERE unit_id = ${id}`
+  await tx`DELETE FROM unit_roster WHERE unit_id = ${id}`
+  return (await tx`DELETE FROM unit WHERE id = ${id} RETURNING id`).length > 0
+}
+
+export async function activeFleetsOfLoader(tx: Sql, unitId: string): Promise<string[]> {
+  const rows = await tx<{ name: string }[]>`
+    SELECT name FROM fleet WHERE loader_unit_id = ${unitId} AND is_active ORDER BY id`
+  return rows.map((r) => r.name)
+}
+
+/** Sesi tablet yang masih terbuka (belum logout) untuk unit atau operator ini. */
+export async function openSession(tx: Sql, by: 'unit' | 'operator', id: string) {
+  const [r] = await tx<{ unitId: string; operatorId: string }[]>`
+    SELECT unit_id, operator_id FROM operator_session
+    WHERE ${by === 'unit' ? tx`unit_id` : tx`operator_id`} = ${id} AND logout_at IS NULL
+    ORDER BY login_at DESC LIMIT 1`
+  return r ?? null
+}
+
+function simperOf(o: OperatorUpdateInput) {
+  if (!o.simperNumber) return null
+  const permits = (o.simperPermits ?? '')
+    .split(',')
+    .map((p) => p.trim())
+    .filter(Boolean)
+  return { number: o.simperNumber, permits, expiry: o.simperExpiry }
+}
+
+export async function insertOperator(tx: Sql, o: OperatorCreateInput, pinHash: string): Promise<void> {
+  const simper = simperOf(o)
+  await tx`
+    INSERT INTO operator (id, full_name, employee_no, crew, role, title, simper, pin_hash, is_active)
+    VALUES (${o.id}, ${o.name}, ${o.employeeNo || null}, ${o.crew}, ${o.role}, ${o.title || null},
+            ${simper ? tx.json(simper) : null}, ${pinHash}, ${o.isActive})`
+}
+
+/** `pinHash` null = PIN lama tetap. sim_profile tidak pernah disentuh. */
+export async function updateOperator(
+  tx: Sql,
+  id: string,
+  o: OperatorUpdateInput,
+  pinHash: string | null,
+): Promise<boolean> {
+  const simper = simperOf(o)
+  const rows = await tx`
+    UPDATE operator SET full_name = ${o.name}, employee_no = ${o.employeeNo || null}, crew = ${o.crew},
+      role = ${o.role}, title = ${o.title || null}, simper = ${simper ? tx.json(simper) : null},
+      pin_hash = COALESCE(${pinHash}, pin_hash), is_active = ${o.isActive}
+    WHERE id = ${id} RETURNING id`
+  return rows.length > 0
+}
+
+export async function deleteOperator(tx: Sql, id: string): Promise<boolean> {
+  return (await tx`DELETE FROM operator WHERE id = ${id} RETURNING id`).length > 0
+}
+
+export async function insertDelayCode(tx: Sql, c: DelayCodeCreateInput): Promise<void> {
+  await tx`
+    INSERT INTO delay_code (code, category, name, is_active) VALUES (${c.code}, ${c.category}, ${c.name}, ${c.isActive})`
+}
+
+export async function updateDelayCode(tx: Sql, code: string, c: DelayCodeUpdateInput): Promise<boolean> {
+  const rows = await tx`
+    UPDATE delay_code SET category = ${c.category}, name = ${c.name}, is_active = ${c.isActive}
+    WHERE code = ${code} RETURNING code`
+  return rows.length > 0
+}
+
+export async function deleteDelayCode(tx: Sql, code: string): Promise<boolean> {
+  return (await tx`DELETE FROM delay_code WHERE code = ${code} RETURNING code`).length > 0
+}
+
+export async function insertQuickMessage(tx: Sql, q: QuickMessageCreateInput): Promise<void> {
+  await tx`
+    INSERT INTO quick_message (code, kind, text, sort, is_active)
+    VALUES (${q.code}, ${q.kind}, ${q.text}, ${q.sort}, ${q.isActive})`
+}
+
+export async function updateQuickMessage(
+  tx: Sql,
+  code: string,
+  q: QuickMessageUpdateInput,
+): Promise<boolean> {
+  const rows = await tx`
+    UPDATE quick_message SET kind = ${q.kind}, text = ${q.text}, sort = ${q.sort}, is_active = ${q.isActive}
+    WHERE code = ${code} RETURNING code`
+  return rows.length > 0
+}
+
+export async function deleteQuickMessage(tx: Sql, code: string): Promise<boolean> {
+  return (await tx`DELETE FROM quick_message WHERE code = ${code} RETURNING code`).length > 0
+}
+
+export async function audit(
+  tx: Sql,
+  actor: string,
+  action: string,
+  entity: string,
+  id: string,
+  data: Record<string, unknown>,
+): Promise<void> {
+  await tx`
+    INSERT INTO audit_log (actor, action, entity, entity_id, data)
+    VALUES (${actor}, ${action}, ${entity}, ${id}, ${tx.json(data as never)})`
 }
 
 export async function roadsDetail() {

@@ -2,36 +2,40 @@
 
 import { fmtDate, fmtNumber } from '@fms/domain'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Pencil, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { PageBody, PageHeader } from '@/components/shell/page-header'
+import { matchesQuery, SearchInput } from '@/components/shell/search-input'
 import { ErrorState, LoadingRows } from '@/components/states/states'
+import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import { ApiError, api } from '@/lib/api'
 import { localized, tr } from '@/lib/i18n'
 import { siteNow } from '@/lib/live/store'
 import { CLASS_LABEL } from '@/lib/status'
 import { cn } from '@/lib/utils'
+import {
+  categoryLabel,
+  type DelayCodeRow,
+  delayCodeConfig,
+  kindLabel,
+  type ModelRow,
+  type OperatorRow,
+  operatorConfig,
+  type QuickMessageRow,
+  quickMessageConfig,
+  roleLabel,
+  type UnitRow,
+  unitConfig,
+} from './master-fields'
 import { MaterialTab } from './material-tab'
+import { DeleteDialog, RecordDialog, type RecordDialogState } from './record-dialog'
+import { type FieldDef, toBody } from './record-form'
 
 type Master = {
-  units: {
-    id: string
-    cls: string
-    modelId: string
-    year: number | null
-    hmStart: number
-    devices: Record<string, string | null>
-    fleetId: string | null
-  }[]
-  operators: {
-    id: string
-    name: string
-    employeeNo: string | null
-    crew: string
-    role: string
-    simper: { number: string; permits: string[]; expiry: string } | null
-  }[]
+  units: UnitRow[]
+  operators: OperatorRow[]
   roads: {
     id: string
     roadCode: string
@@ -50,7 +54,9 @@ type Master = {
     materialCode: string | null
     isActive: boolean
   }[]
-  delayCodes: { code: string; category: string; name: string }[]
+  delayCodes: DelayCodeRow[]
+  quickMessages: QuickMessageRow[]
+  models: ModelRow[]
 }
 
 const TABS = localized(
@@ -62,9 +68,12 @@ const TABS = localized(
       { key: 'geofences', label: 'Geofence' },
       { key: 'roads', label: 'Jaringan jalan' },
       { key: 'codes', label: 'Kode delay' },
+      { key: 'quick', label: 'Pesan cepat' },
     ] as const),
   ),
 )
+type TabKey = (typeof TABS)[number]['key']
+type CrudTab = 'units' | 'operators' | 'codes' | 'quick'
 
 const GF_TYPE: Record<string, string> = localized(
   localized(
@@ -78,25 +87,78 @@ const GF_TYPE: Record<string, string> = localized(
     }),
   ),
 )
-const ROLE: Record<string, string> = localized(
+
+function Th({ children, right }: { children?: React.ReactNode; right?: boolean }) {
+  return <th className={cn('px-4 py-2 font-medium', right ? 'text-right' : 'text-left')}>{children}</th>
+}
+
+/** Konfigurasi dialog per tab CRUD: isian, endpoint, judul. */
+function crudOf(tab: CrudTab, d: Master, mode: 'create' | 'edit') {
+  switch (tab) {
+    case 'units':
+      return {
+        ...unitConfig,
+        fields: unitConfig.fields(d.models),
+        add: tr('Tambah unit'),
+        saved: tr('Unit disimpan'),
+      }
+    case 'operators':
+      return {
+        ...operatorConfig,
+        fields: operatorConfig.fields(mode),
+        add: tr('Tambah operator'),
+        saved: tr('Operator disimpan'),
+      }
+    case 'codes':
+      return {
+        ...delayCodeConfig,
+        fields: delayCodeConfig.fields(),
+        add: tr('Tambah kode delay'),
+        saved: tr('Kode delay disimpan'),
+      }
+    case 'quick':
+      return {
+        ...quickMessageConfig,
+        fields: quickMessageConfig.fields(),
+        add: tr('Tambah pesan cepat'),
+        saved: tr('Pesan cepat disimpan'),
+      }
+  }
+}
+
+const isCrud = (t: TabKey): t is CrudTab =>
+  t === 'units' || t === 'operators' || t === 'codes' || t === 'quick'
+
+const SEARCH_HINT: Record<TabKey, string> = localized(
   localized(
     localized({
-      operator: 'Operator',
-      operator_spare: 'Cadangan',
-      supervisor: 'Pengawas',
-      mechanic: 'Mekanik',
+      units: 'Cari unit, model, atau fleet',
+      operators: 'Cari nama, ID, NIK, atau crew',
+      materials: 'Cari kode atau nama material',
+      geofences: 'Cari geofence',
+      roads: 'Cari jalan atau segmen',
+      codes: 'Cari kode atau nama',
+      quick: 'Cari kode atau isi pesan',
     }),
   ),
 )
 
-function Th({ children, right }: { children: React.ReactNode; right?: boolean }) {
-  return <th className={cn('px-4 py-2 font-medium', right ? 'text-right' : 'text-left')}>{children}</th>
+type Editing = RecordDialogState & { tab: CrudTab; title: string }
+type Deleting = {
+  tab: CrudTab
+  key: string
+  label: string
+  isActive: boolean
+  values: Record<string, string>
 }
 
 export function MasterView() {
   const qc = useQueryClient()
-  const [tab, setTab] = useState<(typeof TABS)[number]['key']>('units')
-  const q = useQuery({ queryKey: ['master'], queryFn: () => api<Master>('/api/master/overview') })
+  const [tab, setTab] = useState<TabKey>('units')
+  const [q, setQ] = useState('')
+  const [editing, setEditing] = useState<Editing | null>(null)
+  const [deleting, setDeleting] = useState<Deleting | null>(null)
+  const query = useQuery({ queryKey: ['master'], queryFn: () => api<Master>('/api/master/overview') })
   const gf = useMutation({
     mutationFn: (v: { id: string; body: Record<string, unknown> }) =>
       api(`/api/site/geofences/${v.id}`, { method: 'PATCH', json: v.body }),
@@ -108,44 +170,114 @@ export function MasterView() {
     onError: (e) => toast.error(e instanceof ApiError ? e.message : tr('Gagal menyimpan geofence')),
   })
   const now = siteNow().getTime()
-  const d = q.data
+  const d = query.data
+
+  const openNew = (t: CrudTab) => {
+    if (!d) return
+    const c = crudOf(t, d, 'create')
+    setEditing({ tab: t, key: null, values: { ...c.empty }, isActive: true, title: c.add })
+  }
+  const openEdit = (t: CrudTab, key: string, values: Record<string, string>, isActive: boolean) =>
+    setEditing({ tab: t, key, values, isActive, title: tr('Ubah {0}', key) })
+
+  const actions = (
+    t: CrudTab,
+    key: string,
+    label: string,
+    values: Record<string, string>,
+    isActive: boolean,
+  ) => (
+    <td className="px-4 py-1.5">
+      <div className="flex items-center justify-end gap-1">
+        <Button variant="ghost" size="sm" onClick={() => openEdit(t, key, values, isActive)}>
+          <Pencil aria-hidden />
+          {tr('Ubah')}
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => setDeleting({ tab: t, key, label, isActive, values })}
+        >
+          <Trash2 aria-hidden />
+          {tr('Hapus')}
+        </Button>
+      </div>
+    </td>
+  )
+  const status = (active: boolean) => (
+    <td className={cn('px-4 py-1.5', active ? 'text-ink-2' : 'text-ink-3')}>
+      {active ? tr('Aktif') : tr('Nonaktif')}
+    </td>
+  )
+  const rowCls = (active: boolean) => cn(!active && 'opacity-60')
+
+  const units = d?.units.filter((u) => matchesQuery(q, u.id, u.modelId, CLASS_LABEL[u.cls], u.fleetId)) ?? []
+  const operators =
+    d?.operators.filter((o) =>
+      matchesQuery(q, o.id, o.name, o.employeeNo, `crew ${o.crew}`, roleLabel(o.role), o.simper?.number),
+    ) ?? []
+  const geofences =
+    d?.geofences.filter((g) => matchesQuery(q, g.id, g.name, GF_TYPE[g.type], g.materialCode)) ?? []
+  const roads = d?.roads.filter((r) => matchesQuery(q, r.id, r.roadCode, r.roadName, r.kind)) ?? []
+  const codes = d?.delayCodes.filter((c) => matchesQuery(q, c.code, c.name, categoryLabel(c.category))) ?? []
+  const quick = d?.quickMessages.filter((m) => matchesQuery(q, m.code, m.text, kindLabel(m.kind))) ?? []
+  const shownCount = { units, operators, geofences, roads, codes, quick, materials: [] }[tab].length
+
+  const dlgCfg = editing && d ? crudOf(editing.tab, d, editing.key ? 'edit' : 'create') : null
+  const delCfg = deleting && d ? crudOf(deleting.tab, d, 'edit') : null
 
   return (
     <PageBody>
       <PageHeader
         title="Master Data"
         description={tr(
-          'Unit, operator, material, geofence, jalan, dan kode delay. Data profil simulator operator tidak pernah ditampilkan.',
+          'Unit, operator, material, geofence, jalan, kode delay, dan pesan cepat. Data profil simulator operator tidak pernah ditampilkan.',
         )}
       />
-      <div role="tablist" aria-label={tr('Jenis master data')} className="flex gap-1">
-        {TABS.map((t) => (
-          <button
-            key={t.key}
-            type="button"
-            role="tab"
-            aria-selected={tab === t.key}
-            onClick={() => setTab(t.key)}
-            className={cn(
-              'h-8 rounded-control border px-3 text-dense',
-              tab === t.key
-                ? 'border-accent/60 bg-surface-3 text-ink'
-                : 'border-line text-ink-2 hover:bg-surface-2',
-            )}
-          >
-            {t.label}
-          </button>
-        ))}
+      <div className="flex flex-wrap items-center gap-2">
+        <div role="tablist" aria-label={tr('Jenis master data')} className="flex flex-wrap gap-1">
+          {TABS.map((t) => (
+            <button
+              key={t.key}
+              type="button"
+              role="tab"
+              aria-selected={tab === t.key}
+              onClick={() => {
+                setTab(t.key)
+                setQ('')
+              }}
+              className={cn(
+                'h-8 rounded-control border px-3 text-dense',
+                tab === t.key
+                  ? 'border-accent/60 bg-surface-3 text-ink'
+                  : 'border-line text-ink-2 hover:bg-surface-2',
+              )}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+        <SearchInput value={q} onChange={setQ} placeholder={SEARCH_HINT[tab]} className="ml-auto" />
+        {isCrud(tab) ? (
+          <Button onClick={() => openNew(tab)} disabled={!d}>
+            <Plus aria-hidden />
+            {d ? crudOf(tab, d, 'create').add : tr('Tambah')}
+          </Button>
+        ) : null}
       </div>
       {tab === 'materials' ? (
-        <MaterialTab />
-      ) : q.isPending ? (
+        <MaterialTab search={q} />
+      ) : query.isPending ? (
         <LoadingRows rows={10} />
-      ) : q.isError || !d ? (
+      ) : query.isError || !d ? (
         <ErrorState
-          message={q.error?.message ?? tr('Master data gagal dimuat')}
-          onRetry={() => void q.refetch()}
+          message={query.error?.message ?? tr('Master data gagal dimuat')}
+          onRetry={() => void query.refetch()}
         />
+      ) : q.trim() && shownCount === 0 ? (
+        <p className="rounded-control border border-line px-4 py-6 text-ui text-ink-2">
+          {tr('Tidak ada yang cocok dengan "{0}". Coba kata lain atau hapus pencarian.', q.trim())}
+        </p>
       ) : (
         <div className="overflow-auto rounded-control border border-line">
           <table className="w-full text-dense">
@@ -162,11 +294,15 @@ export function MasterView() {
                     <Th>Flow meter</Th>
                     <Th>Dashcam</Th>
                     <Th>Tablet</Th>
+                    <Th>Status</Th>
+                    <Th>
+                      <span className="sr-only">{tr('Aksi')}</span>
+                    </Th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line-subtle">
-                  {d.units.map((u) => (
-                    <tr key={u.id}>
+                  {units.map((u) => (
+                    <tr key={u.id} className={rowCls(u.isActive)}>
                       <td className="px-4 py-1.5 font-semibold text-ink">{u.id}</td>
                       <td className="px-4 py-1.5 text-ink-2">{CLASS_LABEL[u.cls] ?? u.cls}</td>
                       <td className="px-4 py-1.5 text-ink-2">{u.modelId}</td>
@@ -181,6 +317,8 @@ export function MasterView() {
                           )}
                         </td>
                       ))}
+                      {status(u.isActive)}
+                      {actions('units', u.id, u.id, unitConfig.values(u), u.isActive)}
                     </tr>
                   ))}
                 </tbody>
@@ -196,18 +334,22 @@ export function MasterView() {
                     <Th>SIMPER</Th>
                     <Th>{tr('Izin alat')}</Th>
                     <Th>{tr('Berlaku sampai')}</Th>
+                    <Th>Status</Th>
+                    <Th>
+                      <span className="sr-only">{tr('Aksi')}</span>
+                    </Th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line-subtle">
-                  {d.operators.map((o) => {
+                  {operators.map((o) => {
                     const exp = o.simper ? new Date(`${o.simper.expiry}T00:00:00+08:00`).getTime() : null
                     const soon = exp != null && exp - now < 30 * 86_400_000
                     return (
-                      <tr key={o.id}>
+                      <tr key={o.id} className={rowCls(o.isActive)}>
                         <td className="tabular px-4 py-1.5 text-ink-2">{o.id}</td>
                         <td className="px-4 py-1.5 text-ink">{o.name}</td>
                         <td className="px-4 py-1.5 text-ink-2">{o.crew}</td>
-                        <td className="px-4 py-1.5 text-ink-2">{ROLE[o.role] ?? o.role}</td>
+                        <td className="px-4 py-1.5 text-ink-2">{roleLabel(o.role)}</td>
                         <td className="tabular px-4 py-1.5 text-ink-2">{o.simper?.number ?? '-'}</td>
                         <td className="px-4 py-1.5 text-ink-2">{o.simper?.permits.join(', ') ?? '-'}</td>
                         <td
@@ -219,6 +361,8 @@ export function MasterView() {
                           {exp ? fmtDate(exp) : '-'}
                           {soon ? tr(' (segera habis)') : ''}
                         </td>
+                        {status(o.isActive)}
+                        {actions('operators', o.id, o.name, operatorConfig.values(o), o.isActive)}
                       </tr>
                     )
                   })}
@@ -237,7 +381,7 @@ export function MasterView() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line-subtle">
-                  {d.geofences.map((g) => (
+                  {geofences.map((g) => (
                     <tr key={g.id}>
                       <td className="tabular px-4 py-1.5 text-ink-2">{g.id}</td>
                       <td className="px-4 py-1.5 text-ink">{g.name}</td>
@@ -288,7 +432,7 @@ export function MasterView() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line-subtle">
-                  {d.roads.map((r) => (
+                  {roads.map((r) => (
                     <tr key={r.id}>
                       <td className="tabular px-4 py-1.5 text-ink-2">{r.id}</td>
                       <td className="px-4 py-1.5 font-semibold text-ink">{r.roadCode}</td>
@@ -306,27 +450,54 @@ export function MasterView() {
                   ))}
                 </tbody>
               </>
-            ) : (
+            ) : tab === 'codes' ? (
               <>
                 <thead className="bg-surface-1 text-label text-ink-2">
                   <tr className="border-b border-line">
                     <Th>{tr('Kode')}</Th>
                     <Th>{tr('Kategori')}</Th>
                     <Th>{tr('Nama')}</Th>
+                    <Th>Status</Th>
+                    <Th>
+                      <span className="sr-only">{tr('Aksi')}</span>
+                    </Th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line-subtle">
-                  {d.delayCodes.map((c) => (
-                    <tr key={c.code}>
+                  {codes.map((c) => (
+                    <tr key={c.code} className={rowCls(c.isActive)}>
                       <td className="tabular px-4 py-1.5 font-semibold text-ink">{c.code}</td>
-                      <td className="px-4 py-1.5 text-ink-2">
-                        {c.category === 'standby'
-                          ? 'Standby'
-                          : c.category === 'delay'
-                            ? 'Delay'
-                            : 'Maintenance'}
-                      </td>
+                      <td className="px-4 py-1.5 text-ink-2">{categoryLabel(c.category)}</td>
                       <td className="px-4 py-1.5 text-ink">{c.name}</td>
+                      {status(c.isActive)}
+                      {actions('codes', c.code, c.code, delayCodeConfig.values(c), c.isActive)}
+                    </tr>
+                  ))}
+                </tbody>
+              </>
+            ) : (
+              <>
+                <thead className="bg-surface-1 text-label text-ink-2">
+                  <tr className="border-b border-line">
+                    <Th>{tr('Kode')}</Th>
+                    <Th>{tr('Arah')}</Th>
+                    <Th>{tr('Isi pesan')}</Th>
+                    <Th right>{tr('Urutan')}</Th>
+                    <Th>Status</Th>
+                    <Th>
+                      <span className="sr-only">{tr('Aksi')}</span>
+                    </Th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line-subtle">
+                  {quick.map((m) => (
+                    <tr key={m.code} className={rowCls(m.isActive)}>
+                      <td className="tabular px-4 py-1.5 font-semibold text-ink">{m.code}</td>
+                      <td className="px-4 py-1.5 text-ink-2">{kindLabel(m.kind)}</td>
+                      <td className="px-4 py-1.5 text-ink">{m.text}</td>
+                      <td className="tabular px-4 py-1.5 text-right text-ink-2">{m.sort}</td>
+                      {status(m.isActive)}
+                      {actions('quick', m.code, m.code, quickMessageConfig.values(m), m.isActive)}
                     </tr>
                   ))}
                 </tbody>
@@ -335,6 +506,32 @@ export function MasterView() {
           </table>
         </div>
       )}
+
+      {dlgCfg ? (
+        <RecordDialog
+          state={editing}
+          onClose={() => setEditing(null)}
+          title={editing?.title ?? ''}
+          fields={dlgCfg.fields}
+          createSchema={dlgCfg.createSchema}
+          updateSchema={dlgCfg.updateSchema}
+          endpoint={dlgCfg.endpoint}
+          savedText={dlgCfg.saved}
+        />
+      ) : null}
+      <DeleteDialog
+        target={deleting}
+        onClose={() => setDeleting(null)}
+        endpoint={delCfg?.endpoint ?? ''}
+        onDeactivate={() => {
+          if (!deleting || !delCfg) return Promise.resolve()
+          const fields: FieldDef[] = delCfg.fields
+          return api(`${delCfg.endpoint}/${encodeURIComponent(deleting.key)}`, {
+            method: 'PATCH',
+            json: delCfg.updateSchema.parse(toBody(fields, deleting.values, false, 'edit')),
+          })
+        }}
+      />
     </PageBody>
   )
 }

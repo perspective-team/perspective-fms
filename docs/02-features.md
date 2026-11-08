@@ -77,7 +77,7 @@ Isi:
 ### A6. Komunikasi [W]
 
 - Daftar percakapan per unit (badge belum dibaca) + kanal broadcast (semua unit / per fleet), dalam 3 tab: **Terbaru** (chat dan broadcast yang punya pesan, campur, terbaru di atas; default), **Chat** (semua percakapan unit), **Broadcast** (kanal broadcast saja).
-- Kirim teks bebas atau template cepat (`quick-messages.json`). Template dengan variabel (`{loader}`, `{lokasi}`) diisi otomatis.
+- Kirim teks bebas atau template cepat (tabel `quick_message`, diatur di Master Data > Pesan cepat; isi awal dari `quick-messages.json`). Template dengan variabel (`{loader}`, `{lokasi}`) diisi otomatis.
 - Pesan operator dari tablet muncul real-time + toast info + bunyi pendek (ikut tombol Aktifkan suara / bisu). Status pesan: terkirim, dibaca.
 - Broadcast tampil sebagai banner di semua tablet sasaran.
 - Kriteria: percakapan 2 arah lancar tanpa refresh, riwayat tersimpan.
@@ -157,6 +157,8 @@ Isi:
 
 - Tabel unit (model, HM, perangkat terpasang: GPS, flow meter, dashcam, tablet), operator (crew, SIMPER + tanda kalau mau habis < 30 hari), geofence, jaringan jalan (nama jalan, batas speed), kode delay, kategori breakdown.
 - Edit ringan (nama, batas speed, aktif/nonaktif). `sim_profile` operator tidak boleh tampil.
+- Kotak cari per tab (saring di browser, sama dengan Kehadiran dan Peta Live). Kotak cari yang sama juga ada di Alert Center (unit, kejadian, lokasi), papan Breakdown (unit, lokasi, operator, mekanik + filter kategori), dan Komunikasi.
+- **CRUD lewat modal** (kunci akses `master`, pola sama dengan Material) untuk Unit, Operator, Kode delay, dan tab **Pesan cepat** (tabel `quick_message`, dulu `quick-messages.json`). Isian wajib bertanda * merah, select untuk model/crew/peran/kategori/arah, tanggal untuk SIMPER, PIN tablet 4 sampai 6 angka (wajib saat tambah, kosong saat ubah = PIN lama, disimpan bcrypt). Validasi Zod yang sama di dialog dan server, audit di `audit_log` (`unit_create` dst., PIN tidak ikut dicatat). Hapus: data bawaan site (`data/master/*.json`, dipakai simulator dan skenario demo) ditolak `MASTER_BUILT_IN`; data yang sudah punya riwayat (FK) ditolak `MASTER_IN_USE`; dialog hapus lalu menawarkan tombol Nonaktifkan. Nonaktifkan unit ditolak kalau masih alat muat fleet aktif atau sedang dipakai login tablet; operator ditolak kalau masih login. Kode delay nonaktif hilang dari pilihan tablet, pesan cepat nonaktif hilang dari tablet dan Komunikasi. Unit baru belum disimulasikan (simulator membaca `data/master/units.json`).
 - **Tab Material** (setelah Operator, kunci akses `master`): tabel urutan, kode, nama, jenis (Waste/Product), satuan, densitas, warna grafik, status (switch; terkunci dengan gembok + "Dipakai fleet aktif F1" selama dipakai fleet aktif), dipakai di (fleet, geofence, ritase 30 hari). Tombol "Tambah material" membuka dialog: kode (huruf besar otomatis, 2 sampai 10 karakter, tidak bisa diubah setelah disimpan), nama, jenis + satuan (waste wajib BCM, product TON/WMT; terkunci dengan alasan "Sudah ada N ritase" begitu material punya ritase atau target), densitas t/BCM opsional, warna grafik (6 swatch palet token), urutan, payload per model dump truck (koma atau titik desimal; kosong = "Belum diisi"). Hapus cuma kalau belum dipakai sama sekali (dialog konfirmasi); kalau dipakai, tombol hapus diganti "Dipakai di ... Nonaktifkan saja." Setiap simpan: toast "Material disimpan, langsung dipakai", worker dan layar lain memuat ulang daftar.
 
 ### A16. Pengaturan [B]

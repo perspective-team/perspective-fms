@@ -10,6 +10,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { ReplacementSheet } from '@/components/dispatch/replacement-sheet'
 import { PageBody, PageHeader } from '@/components/shell/page-header'
+import { matchesQuery, SearchInput } from '@/components/shell/search-input'
 import { EmptyState, ErrorState, LoadingRows } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
@@ -92,6 +93,7 @@ export function AlertsView() {
   const [filter, setFilter] = useState<(typeof FILTERS)[number]['key']>('open')
   const [type, setType] = useState<AlertType | 'all'>('all')
   const [hours, setHours] = useState(24)
+  const [q, setQ] = useState('')
   const openId = params.get('id') ? Number(params.get('id')) : null
   const liveAlerts = useLive((s) => s.alerts)
 
@@ -113,6 +115,10 @@ export function AlertsView() {
   useEffect(() => {
     void qc.invalidateQueries({ queryKey: ['alerts'] })
   }, [liveAlerts, qc])
+
+  const items = (list.data?.items ?? []).filter((a) =>
+    matchesQuery(q, a.unitId, a.title, a.locationLabel, ALERT_TYPE_LABEL[a.type]),
+  )
 
   const select = (id: number | null) => router.replace(id ? `/alerts?id=${id}` : '/alerts', { scroll: false })
 
@@ -180,6 +186,12 @@ export function AlertsView() {
             <option value={720}>{tr('30 hari')}</option>
           </select>
         </label>
+        <SearchInput
+          value={q}
+          onChange={setQ}
+          placeholder={tr('Cari unit, kejadian, atau lokasi')}
+          className="ml-auto"
+        />
       </div>
 
       {list.isPending ? (
@@ -193,6 +205,12 @@ export function AlertsView() {
           description={tr(
             'Breakdown dari tablet, overspeed, anomali BBM, dan pelanggaran zona akan muncul di sini begitu terjadi.',
           )}
+        />
+      ) : items.length === 0 ? (
+        <EmptyState
+          icon={Bell}
+          title={tr('Tidak ada yang cocok dengan "{0}"', q.trim())}
+          description={tr('Coba kata lain atau hapus pencarian.')}
         />
       ) : (
         <div className="overflow-hidden rounded-control border border-line">
@@ -208,7 +226,7 @@ export function AlertsView() {
               </tr>
             </thead>
             <tbody className="divide-y divide-line-subtle">
-              {list.data.items.map((a) => (
+              {items.map((a) => (
                 <tr
                   key={a.id}
                   tabIndex={0}

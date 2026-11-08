@@ -6,6 +6,7 @@ import { Check, CheckCheck, Megaphone, MessageSquare, Send } from 'lucide-react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
+import { SearchInput } from '@/components/shell/search-input'
 import { EmptyState, ErrorState, LoadingRows, Skeleton } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
 import { ApiError, api } from '@/lib/api'
@@ -118,12 +119,11 @@ export function ChatView() {
       >
         <div className="flex flex-col gap-2 border-b border-line p-3">
           <h1 className="text-title font-semibold text-ink">{tr('Komunikasi')}</h1>
-          <input
+          <SearchInput
             value={q}
-            onChange={(e) => setQ(e.target.value)}
+            onChange={setQ}
             placeholder={tr('Cari unit atau kanal')}
-            aria-label={tr('Cari percakapan')}
-            className="h-8 rounded-control border border-line bg-surface-2 px-2.5 text-dense text-ink placeholder:text-ink-3"
+            className="sm:w-full"
           />
           <div role="tablist" aria-label={tr('Jenis percakapan')} className="flex gap-1">
             {TABS.map((t) => (

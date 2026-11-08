@@ -65,6 +65,7 @@ export const ALL_TABLES = [
   'road_node',
   'breakdown_category',
   'delay_code',
+  'quick_message',
   'unit_roster',
   'operator',
   'unit',
@@ -192,6 +193,11 @@ export async function seedMaster(sql: Db, opts: { historyDays: number }): Promis
   const codes = masterFiles.delayCodes()
   await sql`INSERT INTO delay_code ${sql(codes)}`
   counts.delay_code = codes.length
+  const quick = Object.entries(masterFiles.quickMessages()).flatMap(([kind, list]) =>
+    list.map((q, i) => ({ code: q.code, kind, text: q.text, sort: i + 1 })),
+  )
+  await sql`INSERT INTO quick_message ${sql(quick)}`
+  counts.quick_message = quick.length
   const cats = masterFiles.breakdownCategories()
   for (const c of cats) {
     await sql`

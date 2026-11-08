@@ -158,7 +158,7 @@ export async function tabletContext(unitId: string, operatorId: string) {
 export async function delayCodesForTablet() {
   return db()<
     { code: string; category: string; name: string }[]
-  >`SELECT code, category, name FROM delay_code ORDER BY code`
+  >`SELECT code, category, name FROM delay_code WHERE is_active ORDER BY code`
 }
 
 export async function reasonCategory(code: string): Promise<string | null> {

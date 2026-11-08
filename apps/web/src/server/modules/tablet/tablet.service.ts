@@ -44,6 +44,7 @@ import { getBreakdown, openBreakdownForUnit } from '../breakdowns/breakdowns.rep
 import * as breakdowns from '../breakdowns/breakdowns.service'
 import { listMessages } from '../chat/chat.repository'
 import * as chat from '../chat/chat.service'
+import { quickMessagesByKind } from '../master/master.service'
 import { list as listMaterials } from '../materials/materials.repository'
 import { siteNow } from '../units/units.controller'
 import {
@@ -548,7 +549,7 @@ export async function state(t: TabletSession) {
   ])
   const sessionShiftEnd = sess ? shiftByDate(sess.shiftDate, sess.shiftCode).end : shift.end
   const fleetBroadcast = ctx.fleet ? await listMessages(`broadcast:${ctx.fleet.id}`, 5) : []
-  const quick = masterFiles.quickMessages()
+  const quick = await quickMessagesByKind()
   const cats = masterFiles.breakdownCategories().map((c) => ({ code: c.code, name: c.name, icon: c.icon }))
   const site = (await import('@fms/shared/config')).loadSiteConfig()
   return {

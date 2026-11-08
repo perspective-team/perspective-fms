@@ -215,6 +215,9 @@ BBM       GET  /api/fuel | /api/fuel/units/:id/hourly
 Safety    GET  /api/safety | PATCH /api/safety/overspeed/:id
 Laporan   GET  /api/reports/overview | GET /api/reports/:type?from&to&format=json|xlsx
 Master    GET  /api/master/(overview|operators|delay-codes|quick-messages)
+          POST /api/master/(units|operators|delay-codes|quick-messages)
+          PATCH/DELETE /api/master/(units|operators)/:id, /api/master/(delay-codes|quick-messages)/:code
+          (akses `master`, body PATCH = record utuh tanpa kunci; hapus data bawaan atau yang punya riwayat = 409)
           (geofence aktif/batas speed lewat PATCH /api/site/geofences/:id)
 Material  GET /api/materials | POST /api/materials | PATCH/DELETE /api/materials/:code
           (GET login apa pun: `{ materials, truckModels }`, tiap material dengan payload per model + pemakaian;

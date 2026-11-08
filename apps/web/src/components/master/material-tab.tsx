@@ -6,6 +6,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Boxes, Lock, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
+import { matchesQuery } from '@/components/shell/search-input'
 import { EmptyState, ErrorState, LoadingRows } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
 import {
@@ -49,7 +50,7 @@ function usedIn(m: MaterialDto): string {
 }
 
 /** Tab Material di Master Data: daftar, tambah/ubah lewat dialog, aktif/nonaktif, hapus kalau belum dipakai. */
-export function MaterialTab() {
+export function MaterialTab({ search = '' }: { search?: string }) {
   const qc = useQueryClient()
   const q = useMaterials({ fresh: true })
   const [editing, setEditing] = useState<MaterialDto | null>(null)
@@ -142,86 +143,93 @@ export function MaterialTab() {
               </tr>
             </thead>
             <tbody className="divide-y divide-line-subtle">
-              {d.materials.map((m) => {
-                const locks = materialLocks(m.usage)
-                const fleetLocked = m.isActive && m.usage.activeFleetIds.length > 0
-                const busy = toggle.isPending && toggle.variables?.code === m.code
-                const muted = !m.isActive
-                return (
-                  <tr key={m.code} className={cn(muted && 'text-ink-3')}>
-                    <td className="tabular px-4 py-2 text-right">{m.sort}</td>
-                    <td className={cn('tabular px-4 py-2 font-semibold', muted ? 'text-ink-3' : 'text-ink')}>
-                      {m.code}
-                    </td>
-                    <td className={cn('px-4 py-2', muted ? 'text-ink-3' : 'text-ink')}>{m.name}</td>
-                    <td className={cn('px-4 py-2', !muted && 'text-ink-2')}>
-                      {m.kind === 'waste' ? 'Waste' : 'Product'}
-                    </td>
-                    <td className={cn('px-4 py-2', !muted && 'text-ink-2')}>{unitLabel(m.unit)}</td>
-                    <td
-                      className={cn('tabular px-4 py-2 text-right whitespace-nowrap', !muted && 'text-ink-2')}
-                    >
-                      {m.densityTPerBcm != null ? `${fmtNumber(m.densityTPerBcm, 2)} t/BCM` : '-'}
-                    </td>
-                    <td className={cn('px-4 py-2', !muted && 'text-ink-2')}>
-                      <span className="flex items-center gap-2 whitespace-nowrap">
-                        <span
-                          className={cn('size-3 shrink-0 rounded-sm', MATERIAL_BG[m.color])}
-                          aria-hidden
-                        />
-                        {MATERIAL_COLOR_NAME[m.color]}
-                      </span>
-                    </td>
-                    <td className="px-4 py-2">
-                      <div className="flex items-center gap-2 whitespace-nowrap">
-                        <Switch
-                          checked={m.isActive}
-                          disabled={busy || fleetLocked}
-                          aria-label={tr('Aktifkan {0}', m.name)}
-                          aria-describedby={fleetLocked ? `lock-fleet-${m.code}` : undefined}
-                          onCheckedChange={(v) => toggle.mutate({ code: m.code, isActive: v })}
-                        />
-                        <span className={cn(!muted && 'text-ink-2')}>
-                          {m.isActive ? tr('Aktif') : tr('Nonaktif')}
-                        </span>
-                      </div>
-                      {fleetLocked ? (
-                        <p id={`lock-fleet-${m.code}`} className="mt-1 flex items-center gap-1 text-ink-3">
-                          <Lock className="size-3.5 shrink-0" aria-hidden />
-                          {tr('Dipakai fleet aktif {0}', m.usage.activeFleetIds.join(', '))}
-                        </p>
-                      ) : null}
-                    </td>
-                    <td className={cn('tabular px-4 py-2', !muted && 'text-ink-2')}>{usedIn(m)}</td>
-                    <td className="px-4 py-2">
-                      <div className="flex items-center justify-end gap-1">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => {
-                            setEditing(m)
-                            setDialogOpen(true)
-                          }}
-                        >
-                          <Pencil aria-hidden />
-                          {tr('Ubah')}
-                        </Button>
-                        {locks.deletable ? (
-                          <Button variant="ghost" size="sm" onClick={() => setDeleting(m)}>
-                            <Trash2 aria-hidden />
-                            {tr('Hapus')}
-                          </Button>
-                        ) : (
-                          <span className="flex max-w-[220px] items-start gap-1 text-ink-3">
-                            <Lock className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-                            {tr('Dipakai di {0}. Nonaktifkan saja.', usageText(m.usage))}
-                          </span>
+              {d.materials
+                .filter((m) => matchesQuery(search, m.code, m.name))
+                .map((m) => {
+                  const locks = materialLocks(m.usage)
+                  const fleetLocked = m.isActive && m.usage.activeFleetIds.length > 0
+                  const busy = toggle.isPending && toggle.variables?.code === m.code
+                  const muted = !m.isActive
+                  return (
+                    <tr key={m.code} className={cn(muted && 'text-ink-3')}>
+                      <td className="tabular px-4 py-2 text-right">{m.sort}</td>
+                      <td
+                        className={cn('tabular px-4 py-2 font-semibold', muted ? 'text-ink-3' : 'text-ink')}
+                      >
+                        {m.code}
+                      </td>
+                      <td className={cn('px-4 py-2', muted ? 'text-ink-3' : 'text-ink')}>{m.name}</td>
+                      <td className={cn('px-4 py-2', !muted && 'text-ink-2')}>
+                        {m.kind === 'waste' ? 'Waste' : 'Product'}
+                      </td>
+                      <td className={cn('px-4 py-2', !muted && 'text-ink-2')}>{unitLabel(m.unit)}</td>
+                      <td
+                        className={cn(
+                          'tabular px-4 py-2 text-right whitespace-nowrap',
+                          !muted && 'text-ink-2',
                         )}
-                      </div>
-                    </td>
-                  </tr>
-                )
-              })}
+                      >
+                        {m.densityTPerBcm != null ? `${fmtNumber(m.densityTPerBcm, 2)} t/BCM` : '-'}
+                      </td>
+                      <td className={cn('px-4 py-2', !muted && 'text-ink-2')}>
+                        <span className="flex items-center gap-2 whitespace-nowrap">
+                          <span
+                            className={cn('size-3 shrink-0 rounded-sm', MATERIAL_BG[m.color])}
+                            aria-hidden
+                          />
+                          {MATERIAL_COLOR_NAME[m.color]}
+                        </span>
+                      </td>
+                      <td className="px-4 py-2">
+                        <div className="flex items-center gap-2 whitespace-nowrap">
+                          <Switch
+                            checked={m.isActive}
+                            disabled={busy || fleetLocked}
+                            aria-label={tr('Aktifkan {0}', m.name)}
+                            aria-describedby={fleetLocked ? `lock-fleet-${m.code}` : undefined}
+                            onCheckedChange={(v) => toggle.mutate({ code: m.code, isActive: v })}
+                          />
+                          <span className={cn(!muted && 'text-ink-2')}>
+                            {m.isActive ? tr('Aktif') : tr('Nonaktif')}
+                          </span>
+                        </div>
+                        {fleetLocked ? (
+                          <p id={`lock-fleet-${m.code}`} className="mt-1 flex items-center gap-1 text-ink-3">
+                            <Lock className="size-3.5 shrink-0" aria-hidden />
+                            {tr('Dipakai fleet aktif {0}', m.usage.activeFleetIds.join(', '))}
+                          </p>
+                        ) : null}
+                      </td>
+                      <td className={cn('tabular px-4 py-2', !muted && 'text-ink-2')}>{usedIn(m)}</td>
+                      <td className="px-4 py-2">
+                        <div className="flex items-center justify-end gap-1">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => {
+                              setEditing(m)
+                              setDialogOpen(true)
+                            }}
+                          >
+                            <Pencil aria-hidden />
+                            {tr('Ubah')}
+                          </Button>
+                          {locks.deletable ? (
+                            <Button variant="ghost" size="sm" onClick={() => setDeleting(m)}>
+                              <Trash2 aria-hidden />
+                              {tr('Hapus')}
+                            </Button>
+                          ) : (
+                            <span className="flex max-w-[220px] items-start gap-1 text-ink-3">
+                              <Lock className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+                              {tr('Dipakai di {0}. Nonaktifkan saja.', usageText(m.usage))}
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  )
+                })}
             </tbody>
           </table>
         </div>

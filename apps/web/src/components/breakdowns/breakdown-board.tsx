@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { ReplacementSheet } from '@/components/dispatch/replacement-sheet'
 import { PageBody, PageHeader } from '@/components/shell/page-header'
+import { matchesQuery, SearchInput } from '@/components/shell/search-input'
 import { ErrorState, LoadingRows } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
 import {
@@ -147,6 +148,13 @@ export function BreakdownBoard() {
   })
 
   const now = siteNow().getTime()
+  const [q, setQ] = useState('')
+  const [cat, setCat] = useState('all')
+  const shown = (board.data?.items ?? []).filter(
+    (b) =>
+      (cat === 'all' || b.categoryCode === cat) &&
+      matchesQuery(q, b.unitId, b.unitModel, b.categoryName, b.locationLabel, b.operatorName, b.assignedTo),
+  )
 
   return (
     <PageBody className="max-w-none">
@@ -166,57 +174,87 @@ export function BreakdownBoard() {
       ) : board.isError ? (
         <ErrorState message={board.error.message} onRetry={() => void board.refetch()} />
       ) : (
-        <div className="grid grid-cols-5 gap-3">
-          {COLUMNS.map((col) => {
-            const items = board.data.items.filter((b) => b.status === col.status)
-            return (
-              <section
-                key={col.status}
-                aria-label={col.title}
-                className="flex min-h-[420px] flex-col rounded-control border border-line bg-surface-1"
+        <>
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="flex items-center gap-2 text-dense text-ink-2">
+              {tr('Kategori')}
+              <select
+                value={cat}
+                onChange={(e) => setCat(e.target.value)}
+                className="h-8 rounded-control border border-line bg-surface-2 px-2 text-dense text-ink"
               >
-                <header className="flex items-baseline justify-between gap-2 border-b border-line px-3 py-2.5">
-                  <h2 className="text-ui font-semibold text-ink">{col.title}</h2>
-                  <span className="tabular text-dense text-ink-2">{items.length}</span>
-                </header>
-                <div className="flex flex-1 flex-col gap-2 p-2">
-                  {items.length === 0 ? (
-                    <p className="px-1 py-2 text-label text-ink-3">
-                      {col.status === 'reported'
-                        ? tr('Belum ada breakdown baru. Laporan dari tablet operator akan muncul di sini.')
-                        : col.hint}
-                    </p>
-                  ) : (
-                    items.map((b) => (
-                      <Card
-                        key={b.id}
-                        b={b}
-                        now={now}
-                        busy={update.isPending}
-                        onAction={(body) => update.mutate({ id: b.id, body })}
-                        onReplace={() => setReplaceFor(b.unitId)}
-                        returnFleet={
-                          b.status === 'resolved' && b.returnFleetId
-                            ? (fleets.data?.find((f) => f.id === b.returnFleetId && f.isActive) ?? null)
-                            : null
-                        }
-                        onReturn={(fleetId) =>
-                          sendBack.mutate({
-                            unitId: b.unitId,
-                            fleetId,
-                            breakdownId: b.id,
-                            loader: b.unitClass === 'excavator',
-                          })
-                        }
-                        returning={sendBack.isPending}
-                      />
-                    ))
-                  )}
-                </div>
-              </section>
-            )
-          })}
-        </div>
+                <option value="all">{tr('Semua kategori')}</option>
+                {board.data.categories.map((c) => (
+                  <option key={c.code} value={c.code}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <SearchInput
+              value={q}
+              onChange={setQ}
+              placeholder={tr('Cari unit, lokasi, operator, atau mekanik')}
+              className="ml-auto"
+            />
+          </div>
+          <div className="grid grid-cols-5 gap-3">
+            {COLUMNS.map((col) => {
+              const items = shown.filter((b) => b.status === col.status)
+              const filtered = q.trim() !== '' || cat !== 'all'
+              return (
+                <section
+                  key={col.status}
+                  aria-label={col.title}
+                  className="flex min-h-[420px] flex-col rounded-control border border-line bg-surface-1"
+                >
+                  <header className="flex items-baseline justify-between gap-2 border-b border-line px-3 py-2.5">
+                    <h2 className="text-ui font-semibold text-ink">{col.title}</h2>
+                    <span className="tabular text-dense text-ink-2">{items.length}</span>
+                  </header>
+                  <div className="flex flex-1 flex-col gap-2 p-2">
+                    {items.length === 0 ? (
+                      <p className="px-1 py-2 text-label text-ink-3">
+                        {filtered
+                          ? tr('Tidak ada yang cocok dengan filter.')
+                          : col.status === 'reported'
+                            ? tr(
+                                'Belum ada breakdown baru. Laporan dari tablet operator akan muncul di sini.',
+                              )
+                            : col.hint}
+                      </p>
+                    ) : (
+                      items.map((b) => (
+                        <Card
+                          key={b.id}
+                          b={b}
+                          now={now}
+                          busy={update.isPending}
+                          onAction={(body) => update.mutate({ id: b.id, body })}
+                          onReplace={() => setReplaceFor(b.unitId)}
+                          returnFleet={
+                            b.status === 'resolved' && b.returnFleetId
+                              ? (fleets.data?.find((f) => f.id === b.returnFleetId && f.isActive) ?? null)
+                              : null
+                          }
+                          onReturn={(fleetId) =>
+                            sendBack.mutate({
+                              unitId: b.unitId,
+                              fleetId,
+                              breakdownId: b.id,
+                              loader: b.unitClass === 'excavator',
+                            })
+                          }
+                          returning={sendBack.isPending}
+                        />
+                      ))
+                    )}
+                  </div>
+                </section>
+              )
+            })}
+          </div>
+        </>
       )}
       <ReportDialog
         open={reportOpen}
