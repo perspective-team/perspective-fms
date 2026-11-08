@@ -37,7 +37,7 @@ import { orderText } from '@/lib/orders'
 import { play } from '@/lib/sound'
 import { ACTIVITY_LABEL, STATUS_DOT, STATUS_LABEL } from '@/lib/status'
 import { cn } from '@/lib/utils'
-import { AssignmentCard, AssignmentPanel } from './assignment-card'
+import { AssignmentPanel } from './assignment-card'
 import { showAssignmentCard } from './assignment-view'
 import { LAYER } from './layers'
 import { ShiftEndButton, ShiftEndConfirm, type ShiftEndResult, ShiftEndSheet } from './shift-end'
@@ -257,16 +257,6 @@ export function TabletMain({
   })
   const reasonName = me?.rs ? state.delayCodes.find((c) => c.code === me.rs)?.name : undefined
   const statusText = me ? (reasonName ? `${STATUS_LABEL[me.st]}: ${reasonName}` : STATUS_LABEL[me.st]) : '-'
-  const card = (className: string) => (
-    <AssignmentCard
-      assignment={state.assignment}
-      now={now.toISOString()}
-      busy={start.busy}
-      onStart={start.run}
-      onReport={() => setOverlay('status')}
-      className={className}
-    />
-  )
 
   // bip overspeed tiap 600 ms selama speed di atas batas
   const overRef = useRef(over)
@@ -342,20 +332,17 @@ export function TabletMain({
             <Navigation className={cn('size-5', !courseUp && 'text-accent-text')} aria-hidden />
             {courseUp ? tr('Ikut arah') : tr('Utara di atas')}
           </button>
-          {/* kartu perintah dan kartu penugasan tidak pernah tampil bersamaan (perintah harus diakui dulu) */}
-          {cardShown ? card(cn('absolute inset-x-6 bottom-6 max-md:hidden', LAYER.assignmentCard)) : null}
           <OrderCard loaders={state.loaders} onAccepted={refresh} />
         </div>
 
         {/* panel kanan */}
         <aside className="flex min-h-0 flex-col divide-y divide-line overflow-y-auto border-l border-line bg-surface-1 max-md:grid max-md:grid-cols-2 max-md:divide-y-0 max-md:border-t max-md:border-l-0">
-          {/* HP: kartu penugasan lebar penuh di bawah peta */}
-          {cardShown ? card('col-span-2 md:hidden') : null}
-          {/* HP saat kartu tampil: unit diam, jadi speed dan Menuju (sama dengan isi kartu) disembunyikan supaya peta tetap kelihatan */}
+          {/* saat Arahan penugasan tampil unit ditahan diam, jadi speed dan Menuju (sama dengan isi kartu) disembunyikan
+              supaya kartu + tombolnya muat di panel kanan (1280x800) dan peta HP tetap kelihatan */}
           <div
             className={cn(
               'flex items-center gap-5 px-5 py-2 max-md:col-span-2 max-md:gap-4 max-md:border-b max-md:border-line max-md:px-4 max-md:py-2',
-              cardShown && 'max-md:hidden',
+              cardShown && 'hidden',
             )}
           >
             <div
@@ -387,7 +374,7 @@ export function TabletMain({
             <div
               className={cn(
                 'flex flex-col px-5 py-3 max-md:col-span-2 max-md:border-b max-md:border-line max-md:px-4 max-md:py-2',
-                cardShown && 'max-md:hidden',
+                cardShown && 'hidden',
               )}
             >
               {/* jarak + ETA sebaris dengan label supaya panel kanan muat penugasan + Shift selesai */}
@@ -433,14 +420,18 @@ export function TabletMain({
               {me?.loc ? <span className="text-dense text-ink-3">{me.loc}</span> : null}
             </div>
           </div>
-          {/* penugasan aktif (setelah Mulai kerja; sebelumnya ada di kartu besar) + Shift selesai, satu bagian */}
-          <div
-            className={cn(
-              'flex flex-col gap-3 px-5 py-3 max-md:col-span-2 max-md:gap-0 max-md:px-4 max-md:py-2 md:mt-auto',
-              cardShown && 'max-md:hidden',
-            )}
-          >
-            {cardShown ? null : <AssignmentPanel assignment={state.assignment} now={now.toISOString()} />}
+          {/* Arahan penugasan (sebelum Mulai kerja, dengan tombolnya) atau Penugasan aktif + Shift selesai, satu bagian.
+              Kartu perintah dan Arahan penugasan tidak pernah tampil bersamaan (perintah harus diakui dulu). */}
+          <div className="flex flex-col gap-3 px-5 py-3 max-md:col-span-2 max-md:gap-0 max-md:px-4 max-md:py-2 md:mt-auto">
+            <AssignmentPanel
+              assignment={state.assignment}
+              now={now.toISOString()}
+              start={
+                cardShown
+                  ? { busy: start.busy, onStart: start.run, onReport: () => setOverlay('status') }
+                  : undefined
+              }
+            />
             <ShiftEndButton
               endsAt={endsAt}
               now={now}
@@ -494,7 +485,9 @@ export function TabletMain({
         </Button>
       </footer>
 
-      {overlay === 'status' ? <StatusSheet state={state} onClose={() => setOverlay(null)} /> : null}
+      {overlay === 'status' ? (
+        <StatusSheet state={state} statusText={statusText} onClose={() => setOverlay(null)} />
+      ) : null}
       {overlay === 'breakdown' ? (
         <BreakdownSheet state={state} onClose={() => setOverlay(null)} refresh={refresh} />
       ) : null}
@@ -580,7 +573,32 @@ function Sheet({
   )
 }
 
-function StatusSheet({ state, onClose }: { state: TabletState; onClose: () => void }) {
+/** Tombol status yang sedang berlaku: cincin warna teks (kontras di tema siang dan malam) + centang, bukan warna saja. */
+const ACTIVE_RING = 'ring-[3px] ring-ink ring-offset-2 ring-offset-bg'
+
+/** "Status sekarang: Delay: Isi BBM" di atas lembar Problem productivity. */
+function CurrentStatus({ text }: { text: string }) {
+  const st = useTablet((s) => s.me?.st)
+  return (
+    <p className="flex items-center gap-2 rounded-control border border-line bg-surface-1 px-4 py-3 text-section text-ink">
+      {st ? <span aria-hidden className={cn('size-3 shrink-0 rounded-full', STATUS_DOT[st])} /> : null}
+      {tr('Status sekarang: {0}', text)}
+    </p>
+  )
+}
+
+function StatusSheet({
+  state,
+  statusText,
+  onClose,
+}: {
+  state: TabletState
+  statusText: string
+  onClose: () => void
+}) {
+  const st = useTablet((s) => s.me?.st)
+  const rs = useTablet((s) => s.me?.rs)
+  const isActive = (status: string, code: string | null) => st === status && (code === null || rs === code)
   const [busy, setBusy] = useState(false)
   const set = async (status: string, reasonCode: string | null, label: string) => {
     setBusy(true)
@@ -603,7 +621,7 @@ function StatusSheet({ state, onClose }: { state: TabletState; onClose: () => vo
   if (group) {
     return (
       <Sheet title={tr('Idle: {0}', group.label)} onClose={onClose}>
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-4 p-1.5">
           {/* key: jangan pakai ulang elemen tombol kuning "Lanjut operasi" (transisi warna kuning ke abu-abu) */}
           <Button
             key="back"
@@ -614,22 +632,31 @@ function StatusSheet({ state, onClose }: { state: TabletState; onClose: () => vo
           >
             <ChevronLeft /> {tr('Kembali|nav')}
           </Button>
+          <CurrentStatus text={statusText} />
           <p className="text-section text-ink-2">{tr('Pilih masalah yang bikin unit idle.')}</p>
           <div className="grid grid-cols-3 gap-3 max-md:grid-cols-1">
-            {groupCodes(group).map((c) => (
-              <button
-                key={c.code}
-                type="button"
-                disabled={busy}
-                onClick={() => void set('delay', c.code, `${idleLabel(c.code)} ${c.name}`)}
-                className="flex h-20 items-center gap-4 rounded-control border border-line bg-surface-1 px-4 text-left text-section font-semibold text-ink active:bg-surface-3 disabled:opacity-50"
-              >
-                <span className="tabular flex size-12 shrink-0 items-center justify-center rounded-control bg-st-delay/15 text-section font-bold text-st-delay">
-                  {idleLabel(c.code)}
-                </span>
-                {c.name}
-              </button>
-            ))}
+            {groupCodes(group).map((c) => {
+              const active = isActive('delay', c.code)
+              return (
+                <button
+                  key={c.code}
+                  type="button"
+                  disabled={busy}
+                  aria-pressed={active}
+                  onClick={() => void set('delay', c.code, `${idleLabel(c.code)} ${c.name}`)}
+                  className={cn(
+                    'flex h-20 items-center gap-4 rounded-control border border-line bg-surface-1 px-4 text-left text-section font-semibold text-ink active:bg-surface-3 disabled:opacity-50',
+                    active && ACTIVE_RING,
+                  )}
+                >
+                  <span className="tabular flex size-12 shrink-0 items-center justify-center rounded-control bg-st-delay/15 text-section font-bold text-st-delay">
+                    {idleLabel(c.code)}
+                  </span>
+                  {c.name}
+                  {active ? <Check className="ml-auto size-6 shrink-0 text-accent-text" aria-hidden /> : null}
+                </button>
+              )
+            })}
           </div>
         </div>
       </Sheet>
@@ -638,69 +665,76 @@ function StatusSheet({ state, onClose }: { state: TabletState; onClose: () => vo
 
   return (
     <Sheet title={tr('Problem productivity')} onClose={onClose}>
-      <div className="flex flex-col gap-6">
+      {/* p-1.5: cincin tombol aktif (ring + offset 5 px) tidak terpotong tepi gulir */}
+      <div className="flex flex-col gap-6 p-1.5">
+        <CurrentStatus text={statusText} />
         <Button
           size="touch"
-          className="h-20 text-title"
+          className={cn('h-20 text-title', isActive('operating', null) && ACTIVE_RING)}
           disabled={busy}
+          aria-pressed={isActive('operating', null)}
           onClick={() => void set('operating', null, tr('Operasi'))}
         >
+          {isActive('operating', null) ? <Check /> : null}
           {tr('Lanjut operasi')}
         </Button>
-        <section>
-          <h3 className="mb-3 text-section font-semibold text-ink-2">Standby</h3>
-          <div className="grid grid-cols-4 gap-3 max-md:grid-cols-2">
-            {pick(STANDBY_CODES).map((c) => (
-              <Button
-                key={c.code}
-                variant="secondary"
-                size="touch"
-                className="h-20 whitespace-normal"
-                disabled={busy}
-                onClick={() => void set('standby', c.code, c.name)}
-              >
-                {c.name}
-              </Button>
-            ))}
-          </div>
-        </section>
-        <section>
-          <h3 className="mb-3 text-section font-semibold text-ink-2">Delay</h3>
-          <div className="grid grid-cols-4 gap-3 max-md:grid-cols-2">
-            {pick(DELAY_CODES).map((c) => (
-              <Button
-                key={c.code}
-                variant="secondary"
-                size="touch"
-                className="h-20 whitespace-normal"
-                disabled={busy}
-                onClick={() => void set('delay', c.code, c.name)}
-              >
-                {c.name}
-              </Button>
-            ))}
-          </div>
-        </section>
+        {(
+          [
+            { title: 'Standby', status: 'standby', list: STANDBY_CODES },
+            { title: 'Delay', status: 'delay', list: DELAY_CODES },
+          ] as const
+        ).map((sec) => (
+          <section key={sec.status}>
+            <h3 className="mb-3 text-section font-semibold text-ink-2">{sec.title}</h3>
+            <div className="grid grid-cols-4 gap-3 max-md:grid-cols-2">
+              {pick([...sec.list]).map((c) => {
+                const active = isActive(sec.status, c.code)
+                return (
+                  <Button
+                    key={c.code}
+                    variant="secondary"
+                    size="touch"
+                    className={cn('h-20 whitespace-normal', active && ACTIVE_RING)}
+                    disabled={busy}
+                    aria-pressed={active}
+                    onClick={() => void set(sec.status, c.code, c.name)}
+                  >
+                    {active ? <Check className="text-accent-text" /> : null}
+                    {c.name}
+                  </Button>
+                )
+              })}
+            </div>
+          </section>
+        ))}
         <section>
           <h3 className="mb-3 text-section font-semibold text-ink-2">Idle</h3>
           <div className="grid grid-cols-3 gap-3 max-md:grid-cols-1">
-            {IDLE_GROUPS.map((g) => (
-              <button
-                key={g.prefix}
-                type="button"
-                disabled={busy}
-                onClick={() => setGroup(g)}
-                className="flex h-24 items-center gap-4 rounded-control border border-st-delay/60 bg-st-delay/10 px-5 text-left active:bg-st-delay/20 disabled:opacity-50 max-md:h-20"
-              >
-                <span className="stretch-condensed flex size-14 shrink-0 items-center justify-center rounded-control bg-st-delay text-kpi font-bold text-bg max-md:size-12 max-md:text-title">
-                  {g.short}
-                </span>
-                <span className="flex flex-col">
-                  <span className="text-title font-semibold text-ink">{g.label}</span>
-                  <span className="text-dense text-ink-2">{tr('{0} masalah', groupCodes(g).length)}</span>
-                </span>
-              </button>
-            ))}
+            {IDLE_GROUPS.map((g) => {
+              const active = st === 'delay' && rs?.[0] === g.prefix
+              return (
+                <button
+                  key={g.prefix}
+                  type="button"
+                  disabled={busy}
+                  aria-pressed={active}
+                  onClick={() => setGroup(g)}
+                  className={cn(
+                    'flex h-24 items-center gap-4 rounded-control border border-st-delay/60 bg-st-delay/10 px-5 text-left active:bg-st-delay/20 disabled:opacity-50 max-md:h-20',
+                    active && ACTIVE_RING,
+                  )}
+                >
+                  <span className="stretch-condensed flex size-14 shrink-0 items-center justify-center rounded-control bg-st-delay text-kpi font-bold text-bg max-md:size-12 max-md:text-title">
+                    {g.short}
+                  </span>
+                  <span className="flex flex-col">
+                    <span className="text-title font-semibold text-ink">{g.label}</span>
+                    <span className="text-dense text-ink-2">{tr('{0} masalah', groupCodes(g).length)}</span>
+                  </span>
+                  {active ? <Check className="ml-auto size-6 shrink-0 text-accent-text" aria-hidden /> : null}
+                </button>
+              )
+            })}
           </div>
         </section>
       </div>
@@ -1045,7 +1079,13 @@ function ChatSheet({ state, onClose }: { state: TabletState; onClose: () => void
           <div ref={end} />
         </div>
         <div className="flex min-h-0 flex-col gap-3">
-          <div className="grid min-h-0 grid-cols-1 gap-2 overflow-y-auto max-md:max-h-52">
+          {/* tablet: pesan cepat maksimal setengah kolom (digulir), sisanya kotak Tulis pesan */}
+          <div
+            className={cn(
+              'grid min-h-0 grid-cols-1 gap-2 overflow-y-auto max-md:max-h-52',
+              !moving && 'md:max-h-1/2',
+            )}
+          >
             {state.quickMessages.map((q) => (
               <Button
                 key={q.code}
@@ -1063,22 +1103,30 @@ function ChatSheet({ state, onClose }: { state: TabletState; onClose: () => void
               {tr('Ketik pesan saat unit berhenti. Saat jalan pakai tombol pesan cepat.')}
             </p>
           ) : (
+            // tablet: kotak pesan mengisi sisa tinggi kolom, Kirim di bawahnya; HP: sebaris supaya riwayat tetap kelihatan
             <form
-              className="flex gap-2"
+              className="flex gap-2 md:min-h-0 md:flex-1 md:flex-col"
               onSubmit={(e) => {
                 e.preventDefault()
                 if (text.trim()) void send(text.trim(), null)
               }}
             >
-              <input
+              <textarea
                 value={text}
                 onChange={(e) => setText(e.target.value)}
+                onKeyDown={(e) => {
+                  // Enter = kirim (seperti kotak satu baris sebelumnya), Shift+Enter = baris baru
+                  if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault()
+                    e.currentTarget.form?.requestSubmit()
+                  }
+                }}
                 aria-label={tr('Tulis pesan')}
                 placeholder={tr('Tulis pesan')}
                 maxLength={500}
-                className="h-16 flex-1 rounded-control border border-line bg-surface-2 px-4 text-section text-ink"
+                className="h-16 min-w-0 flex-1 resize-none rounded-control border border-line bg-surface-2 px-4 py-4 text-section text-ink placeholder:text-ink-3 focus:border-accent focus:outline-none md:h-auto md:min-h-32"
               />
-              <Button type="submit" size="touch" disabled={!text.trim()}>
+              <Button type="submit" size="touch" className="md:h-16" disabled={!text.trim()}>
                 {tr('Kirim')}
               </Button>
             </form>

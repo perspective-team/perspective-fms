@@ -40,15 +40,15 @@ Kontras sudah dicek: `--ink` 12,9:1, `--ink-2` 7,1:1, `--ink-3` 3,9:1 di surface
 
 Warna peta unit **hanya** membawa status model waktu. Warna itu ada di cakram status di bawah ikon unit, bukan di badan ikon. Aktivitas (muat, angkut, buang, kembali) dibedakan lewat bentuk ikon, tumpukan muatan, dan label teks, karena 5+ warna di peta tidak lolos tes buta warna (sudah divalidasi).
 
-| Token            | Status                           | Hex       | Ikon pendamping                  |
-| ---------------- | -------------------------------- | --------- | -------------------------------- |
-| `--st-operating` | Operasi                          | `#0CA30C` | ikon alat normal                 |
-| `--st-delay`     | Delay / antri                    | `#FAB219` | jam pasir kecil                  |
-| `--st-standby`   | Standby                          | `#8E8778` | tanda jeda                       |
-| `--st-breakdown` | Breakdown                        | `#D03B3B` | kunci pas + cincin berdenyut     |
-| `--st-offline`   | Offline                          | `#5C564C` | opasitas 50%, cincin putus-putus |
-| `--sev-serious`  | Tingkat sedang (alert/overspeed) | `#EC835A` |                                  |
-| `--info`         | Level info (toast)               | `#3987E5` (terang `#2A78D6`) | `Info`            |
+| Token            | Status                           | Hex                          | Ikon pendamping                  |
+| ---------------- | -------------------------------- | ---------------------------- | -------------------------------- |
+| `--st-operating` | Operasi                          | `#0CA30C`                    | ikon alat normal                 |
+| `--st-delay`     | Delay / antri                    | `#FAB219`                    | jam pasir kecil                  |
+| `--st-standby`   | Standby                          | `#8E8778`                    | tanda jeda                       |
+| `--st-breakdown` | Breakdown                        | `#D03B3B`                    | kunci pas + cincin berdenyut     |
+| `--st-offline`   | Offline                          | `#5C564C`                    | opasitas 50%, cincin putus-putus |
+| `--sev-serious`  | Tingkat sedang (alert/overspeed) | `#EC835A`                    |                                  |
+| `--info`         | Level info (toast)               | `#3987E5` (terang `#2A78D6`) | `Info`                           |
 
 Di mode terang, warna delay (`#FAB219`) dan aksen kontrasnya rendah: penanda wajib pakai outline gelap 1,5 px.
 

@@ -68,6 +68,16 @@ for (const vp of VIEWPORTS) {
         await expect(page.getByRole('button', { name: /Problem productivity/ })).toContainText(
           'Standby: Menunggu perintah',
         )
+        // kartu ada di panel kanan (HP: di bawah peta), bukan menutupi peta; 1280x800 muat tanpa gulir
+        await expect(
+          page.getByRole('complementary').getByRole('region', { name: 'Arahan penugasan' }),
+        ).toBeVisible()
+        if (vp.name === '1280') {
+          const aside = await page
+            .getByRole('complementary')
+            .evaluate((el) => ({ sh: el.scrollHeight, ch: el.clientHeight }))
+          expect(aside.sh, 'panel kanan perlu digulir').toBeLessThanOrEqual(aside.ch)
+        }
         const start = page.getByRole('button', { name: 'Mulai kerja', exact: true })
         await expect(start).toBeInViewport()
         await noHorizontalOverflow(page)
@@ -138,6 +148,19 @@ for (const vp of VIEWPORTS) {
         await noHorizontalOverflow(page)
         await page.waitForTimeout(1000)
         await shot(page, unit, 'card', vp.name)
+
+        // Problem productivity: status sekarang di atas, tombol status aktif ditandai (aria-pressed + centang)
+        await card.getByRole('button', { name: 'Lapor kendala' }).click()
+        await expect(page.getByText('Status sekarang: Standby: Menunggu perintah')).toBeVisible()
+        await page.getByRole('button', { name: 'Isi BBM', exact: true }).click()
+        await waitLive(page, 'delay', 'D03')
+        await page.getByRole('button', { name: /Problem productivity/ }).click()
+        await expect(page.getByText('Status sekarang: Delay: Isi BBM')).toBeVisible()
+        await expect(page.getByRole('button', { name: 'Isi BBM', exact: true })).toHaveAttribute(
+          'aria-pressed',
+          'true',
+        )
+        await shot(page, unit, 'status-sheet', vp.name)
       } finally {
         await releaseTablet(page)
       }

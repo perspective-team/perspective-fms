@@ -113,120 +113,65 @@ function headline(a: TabletAssignment): string {
 }
 
 /**
- * Kartu besar Arahan penugasan setelah P2H lolos (unit Standby S04/S06). Isi sesuai jenis penugasan, tombol utama
- * Mulai kerja (tidak ada kalau belum ada penugasan) dan Lapor kendala (membuka Problem productivity).
- */
-export function AssignmentCard({
-  assignment: a,
-  now,
-  busy,
-  onStart,
-  onReport,
-  className,
-}: {
-  assignment: TabletAssignment
-  now: string
-  busy: boolean
-  onStart: () => void
-  onReport: () => void
-  className?: string
-}) {
-  const rows = rowsFor(a, now)
-  const canStart = a.kind !== 'none'
-  return (
-    <section
-      aria-label={tr('Arahan penugasan')}
-      className={cn(
-        'flex flex-col gap-4 rounded-float border-2 border-accent bg-surface-1 p-5 shadow-float max-md:gap-3 max-md:rounded-none max-md:border-x-0 max-md:border-t-0 max-md:border-b-2 max-md:p-4 max-md:shadow-none',
-        className,
-      )}
-    >
-      <div className="flex items-start gap-5 max-md:flex-col max-md:gap-3">
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <span className="flex items-center gap-2 text-dense font-medium text-accent-text">
-            <ClipboardList className="size-4 shrink-0" aria-hidden />
-            {tr('Arahan penugasan')}
-          </span>
-          <h2 className="text-title font-semibold text-ink">{headline(a)}</h2>
-          {a.kind === 'none' ? (
-            <p className="text-section text-ink-2">
-              {a.fleetName
-                ? tr('{0} belum aktif. Tunggu dispatcher mengaktifkan fleet.', a.fleetName)
-                : tr('Unit ini belum punya penugasan. Dispatcher akan mengirim perintah ke tablet ini.')}
-            </p>
-          ) : (
-            <p className="text-section text-ink-2">{tr('Unit tetap diam sampai Mulai kerja ditekan.')}</p>
-          )}
-        </div>
-        <div className="flex shrink-0 gap-3 max-md:grid max-md:w-full max-md:grid-cols-2">
-          {/* warna keputusan Abel 8 Nov: kendala kuning, mulai kerja hijau (warna Operasi) */}
-          <Button
-            size="touch"
-            className={cn('h-20 max-md:h-16 max-md:px-3', !canStart && 'max-md:col-span-2')}
-            onClick={onReport}
-          >
-            <TriangleAlert /> {tr('Lapor kendala')}
-          </Button>
-          {canStart ? (
-            <Button
-              variant="success"
-              size="touch"
-              className="h-20 px-10 text-title max-md:h-16 max-md:px-3 max-md:text-section"
-              disabled={busy}
-              onClick={onStart}
-            >
-              <Play /> {tr('Mulai kerja')}
-            </Button>
-          ) : null}
-        </div>
-      </div>
-      {rows.length > 0 ? (
-        <dl className="grid grid-cols-3 gap-x-6 gap-y-3 border-t border-line pt-4 max-md:grid-cols-2 max-md:gap-x-4 max-md:gap-y-2 max-md:pt-3">
-          {rows.map((r) => (
-            <div key={r.key} className="flex min-w-0 flex-col">
-              <RowLabel r={r} />
-              <dd className="text-section font-semibold break-words text-ink">{r.value}</dd>
-              {r.sub ? <RowSub sub={r.sub} /> : null}
-            </div>
-          ))}
-        </dl>
-      ) : null}
-    </section>
-  )
-}
-
-/**
- * Penugasan aktif di panel kanan setelah Mulai kerja (di bawah Status): judul + baris berlabel dan berikon
- * (Alat muat, Titik muat, Titik buang, Material, Target). "Dari" cuma di kartu besar supaya panel muat.
+ * Kartu penugasan di panel kanan (HP: di bawah peta), satu komponen untuk dua tahap:
+ * - `start` ada: Arahan penugasan setelah P2H lolos (unit Standby S04/S06), dengan baris "Dari" dan tombol
+ *   Lapor kendala (membuka Problem productivity) + Mulai kerja (tidak ada kalau belum ada penugasan). Peta bebas.
+ * - tanpa `start`: Penugasan aktif setelah Mulai kerja; "Dari" dibuang, HP menyembunyikan Material dan Target.
  */
 export function AssignmentPanel({
   assignment: a,
   now,
+  start,
   className,
 }: {
   assignment: TabletAssignment
   now: string
+  start?: { busy: boolean; onStart: () => void; onReport: () => void }
   className?: string
 }) {
-  const rows = rowsFor(a, now).filter((r) => r.key !== 'from')
+  const pre = start !== undefined
+  const rows = rowsFor(a, now).filter((r) => pre || r.key !== 'from')
+  const canStart = a.kind !== 'none'
+  const label = pre ? tr('Arahan penugasan') : tr('Penugasan aktif')
   return (
-    <section aria-label={tr('Penugasan aktif')} className={cn('flex flex-col gap-2', className)}>
+    <section
+      aria-label={label}
+      className={cn(
+        'flex flex-col gap-2 rounded-control bg-surface-1 p-4 max-md:p-3',
+        pre ? 'border-2 border-accent' : 'border border-line',
+        className,
+      )}
+    >
       <div className="flex min-w-0 flex-col">
-        <span className="flex items-center gap-1.5 text-dense text-ink-2">
+        <span
+          className={cn(
+            'flex items-center gap-1.5 text-dense',
+            pre ? 'font-medium text-accent-text' : 'text-ink-2',
+          )}
+        >
           <ClipboardList className="size-4 shrink-0" aria-hidden />
-          {tr('Penugasan aktif')}
+          {label}
         </span>
         <span className="text-section font-semibold text-ink">{headline(a)}</span>
+        {pre ? (
+          <p className="text-dense text-ink-2">
+            {a.kind !== 'none'
+              ? tr('Unit tetap diam sampai Mulai kerja ditekan.')
+              : a.fleetName
+                ? tr('{0} belum aktif. Tunggu dispatcher mengaktifkan fleet.', a.fleetName)
+                : tr('Unit ini belum punya penugasan. Dispatcher akan mengirim perintah ke tablet ini.')}
+          </p>
+        ) : null}
       </div>
       {rows.length > 0 ? (
         <dl className="grid grid-cols-2 gap-x-4 gap-y-2">
           {rows.map((r) => (
             <div
               key={r.key}
-              // HP: Material dan Target disembunyikan supaya peta tetap kelihatan
+              // HP setelah Mulai kerja: Material dan Target disembunyikan supaya peta tetap kelihatan
               className={cn(
                 'flex min-w-0 flex-col',
-                (r.key === 'material' || r.key === 'target') && 'max-md:hidden',
+                !pre && (r.key === 'material' || r.key === 'target') && 'max-md:hidden',
               )}
             >
               <RowLabel r={r} />
@@ -235,6 +180,29 @@ export function AssignmentPanel({
             </div>
           ))}
         </dl>
+      ) : null}
+      {start ? (
+        <div className="mt-1 grid grid-cols-2 gap-2">
+          {/* warna keputusan Abel 8 Nov: kendala kuning, mulai kerja hijau (warna Operasi) */}
+          <Button
+            size="touch"
+            className={cn('h-16 px-3', !canStart && 'col-span-2')}
+            onClick={start.onReport}
+          >
+            <TriangleAlert /> {tr('Lapor kendala')}
+          </Button>
+          {canStart ? (
+            <Button
+              variant="success"
+              size="touch"
+              className="h-16 px-3"
+              disabled={start.busy}
+              onClick={start.onStart}
+            >
+              <Play /> {tr('Mulai kerja')}
+            </Button>
+          ) : null}
+        </div>
       ) : null}
     </section>
   )

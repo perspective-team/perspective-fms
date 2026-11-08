@@ -933,6 +933,7 @@ export const EN: Record<string, string> = {
   'Status belum terkirim': 'Status not sent',
   'Problem productivity': 'Productivity problem',
   'Sekarang: {0}': 'Now: {0}',
+  'Status sekarang: {0}': 'Current status: {0}',
   'Lanjut operasi': 'Resume operation',
   'Pilih jenis kerusakan. Lokasi {0}terkirim otomatis ke control room.':
     'Select the failure type. Location {0}is sent to the control room automatically.',
