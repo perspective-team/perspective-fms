@@ -85,23 +85,23 @@ test.describe
       const page = await ctx.newPage()
       await login(page, 'developer', DEVELOPER_PASSWORD)
       await page.goto('/access')
-      await expect(page.getByRole('checkbox', { name: 'BBM untuk Safety' })).toBeVisible({ timeout: 60_000 })
+      await expect(page.getByRole('checkbox', { name: 'Fuel untuk Safety' })).toBeVisible({ timeout: 60_000 })
       return { ctx, page }
     }
 
-    test('beri lalu cabut BBM untuk Safety, berlaku tanpa muat ulang', async ({ browser }) => {
+    test('beri lalu cabut Fuel untuk Safety, berlaku tanpa muat ulang', async ({ browser }) => {
       const sctx = await newContext(browser)
       const safety = await sctx.newPage()
       await login(safety, 'safety')
       await safety.goto('/fuel')
       await expect(safety).not.toHaveURL(/\/fuel/)
-      await expect(safety.getByText('Akun ini tidak punya akses ke BBM')).toBeVisible()
+      await expect(safety.getByText('Akun ini tidak punya akses ke Fuel')).toBeVisible()
       await safety.goto('/live')
       await expect(safety.locator('nav a[href="/fuel"]')).toHaveCount(0)
 
       const { ctx, page } = await devPage(browser)
       await page.screenshot({ path: `${SHOTS}/e2e-access-1280.png` })
-      const cell = page.getByRole('checkbox', { name: 'BBM untuk Safety' })
+      const cell = page.getByRole('checkbox', { name: 'Fuel untuk Safety' })
       await cell.scrollIntoViewIfNeeded()
       const box = await cell.boundingBox()
       expect(box?.width ?? 0).toBeGreaterThanOrEqual(32)
@@ -110,12 +110,12 @@ test.describe
       await expect(page.getByText('1 perubahan belum disimpan')).toBeVisible()
       await page.getByRole('button', { name: 'Simpan', exact: true }).click()
       const dialog = page.getByRole('dialog', { name: 'Simpan perubahan hak akses?' })
-      await expect(dialog).toContainText('Safety: tambah BBM')
+      await expect(dialog).toContainText('Safety: tambah Fuel')
       await page.screenshot({ path: `${SHOTS}/e2e-access-save-dialog.png` })
       await dialog.getByRole('button', { name: 'Simpan perubahan' }).click()
       await expect(page.getByText('Hak akses disimpan dan langsung berlaku')).toBeVisible()
 
-      // safety: menu BBM muncul tanpa muat ulang
+      // safety: menu Fuel muncul tanpa muat ulang
       await expect(safety.locator('nav a[href="/fuel"]')).toHaveCount(1, { timeout: 15_000 })
       await expect(safety.getByText('Hak akses kamu diperbarui')).toBeVisible()
       await safety.screenshot({ path: `${SHOTS}/e2e-access-safety-granted.png` })
@@ -124,13 +124,13 @@ test.describe
       expect((await safety.request.get('/api/reports/fuel')).status()).toBe(200)
 
       // cabut lagi saat safety sedang di /fuel
-      await page.getByRole('checkbox', { name: 'BBM untuk Safety' }).click()
+      await page.getByRole('checkbox', { name: 'Fuel untuk Safety' }).click()
       await page.getByRole('button', { name: 'Simpan', exact: true }).click()
-      await expect(page.getByRole('dialog')).toContainText('Safety: hapus BBM')
+      await expect(page.getByRole('dialog')).toContainText('Safety: hapus Fuel')
       await page.getByRole('button', { name: 'Simpan perubahan' }).click()
       await expect(page.getByText('Hak akses disimpan dan langsung berlaku').first()).toBeVisible()
       await expect(safety).not.toHaveURL(/\/fuel/, { timeout: 15_000 })
-      await expect(safety.getByText('Akses ke BBM sudah dicabut')).toBeVisible()
+      await expect(safety.getByText('Akses ke Fuel sudah dicabut')).toBeVisible()
       await expect(safety.locator('nav a[href="/fuel"]')).toHaveCount(0)
       await safety.screenshot({ path: `${SHOTS}/e2e-access-safety-revoked.png` })
       await ctx.close()
