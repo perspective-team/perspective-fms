@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { type APIRequestContext, expect, test } from '@playwright/test'
+import { E2E_FLEET_PREFIX, purgeE2eFleets } from './db'
 import { login, PASSWORD } from './helpers'
 
 // Setting fleet + Cari pengganti + Demo reset (docs/superpowers/specs/2026-11-07-setting-fleet-design.md).
@@ -56,8 +57,12 @@ test.describe
     })
 
     test.afterAll(async ({ request }) => {
-      await request.post('/api/auth/login', { data: { username: 'dispatcher', password: PASSWORD } })
-      await request.post('/api/demo/reset')
+      try {
+        await request.post('/api/auth/login', { data: { username: 'dispatcher', password: PASSWORD } })
+        await request.post('/api/demo/reset')
+      } finally {
+        await purgeE2eFleets()
+      }
     })
 
     test('buat fleet baru', async ({ page }) => {
@@ -68,7 +73,7 @@ test.describe
       await page.screenshot({ path: `${SHOTS}/e2e-fleet-setting.png`, fullPage: true })
 
       await page.getByRole('button', { name: 'Fleet baru' }).first().click()
-      const fleetName = `Fleet E2E ${Date.now()}`
+      const fleetName = `${E2E_FLEET_PREFIX}${Date.now()}`
       await page.getByLabel('Nama fleet').fill(fleetName)
       await page.getByRole('radio', { name: 'EX-05' }).check()
       await expect(page.getByText('Titik muat ikut posisi EX-05')).toBeVisible()
@@ -158,7 +163,7 @@ test.describe
       await login(page, 'dispatcher')
       const created = await page.request.post('/api/fleets', {
         data: {
-          name: `Fleet E2E ${Date.now()}`,
+          name: `${E2E_FLEET_PREFIX}${Date.now()}`,
           loaderUnitId: 'EX-05',
           materialCode: 'COAL',
           dumpGeofenceId: 'GF-DZ-ROM',
