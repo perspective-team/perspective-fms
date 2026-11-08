@@ -46,11 +46,11 @@ Hasil tes tangan Abel atas `docs/12-tes-manual-flow-v2.md`. Nomor = nomor poin A
 
 ## Grup C2: peta, dispatch, master data, pengaturan
 
-- [ ] 20. Peta Live: hover unit menampilkan nama operator dan durasi kerja live, tanpa elipsis.
-- [ ] 21. Peta Live: unit terpilih punya penanda jelas (cincin), dan marker dibedakan per status (Operasi, Delay, Standby, Breakdown) dengan warna + ikon.
-- [ ] 23. Dispatch: kartu truk breakdown (badge "Breakdown di luar MF" + tombol Cari pengganti) dirapikan, dan semua kartu truk tingginya konsisten.
-- [ ] 26. Setting fleet jadi modal di tengah layar, lebih besar.
-- [ ] 27. Pengaturan (administrator/developer) pakai tab.
+- [x] 20. Peta Live: hover unit menampilkan nama operator dan durasi kerja live, tanpa elipsis. Durasi jam:menit:detik berdetak, sejak login operator (kalau terlihat sejak halaman dibuka) atau awal shift; kartu melebar ikut isi.
+- [x] 21. Peta Live: unit terpilih punya penanda jelas (cincin), dan marker dibedakan per status (Operasi, Delay, Standby, Breakdown) dengan warna + ikon. Cincin status tebal di bawah truk, lencana penuh warna (jam pasir, jeda, kunci pas), unit terpilih cincin tebal + halo dan digambar paling atas; Legenda pakai ikon yang sama.
+- [x] 23. Dispatch: kartu truk breakdown (badge "Breakdown di luar MF" + tombol Cari pengganti) dirapikan, dan semua kartu truk tingginya konsisten. Semua kartu 88 px: status breakdown jadi satu baris merah, tombol Cari pengganti di baris aksi.
+- [x] 26. Setting fleet jadi modal di tengah layar, lebih besar. Dua kolom di layar lebar: form kiri, peta rute besar + angka kanan.
+- [x] 27. Pengaturan (administrator/developer) pakai tab. Tab Aturan alert, Target produksi (`?tab=targets`), Jam shift, Hak akses (sesuai hak akses); rail cuma menampilkan Pengaturan, URL `/shifts` dan `/access` tetap jalan.
 - [ ] 22. Search/filter di Breakdown, Alert Center, Kehadiran, Komunikasi, Master Data.
 - [ ] 25. CRUD Master Data lewat modal: Unit, Operator, Kode delay, Pesan cepat.
 
@@ -71,5 +71,7 @@ Hasil tes tangan Abel atas `docs/12-tes-manual-flow-v2.md`. Nomor = nomor poin A
 - [x] B2-4. Layar Problem productivity menampilkan status sekarang di atas (mis. "Status sekarang: Delay: Isi BBM") dan tombol status yang aktif ditandai (cincin + centang, juga grup Idle).
 - [x] B2-5. Semua jam/timestamp tampil sampai detik (jam di bar atas tablet, waktu chat, waktu kejadian di control room). Tanggal saja dan laporan tetap. Jadwal shift, kehadiran, dan Jam mulai di ringkasan Shift selesai juga tetap jam:menit.
 - [x] B2-6. Chat tablet: kotak Tulis pesan mengisi sisa tinggi kolom kanan. Enter kirim, Shift+Enter baris baru; HP tetap sebaris.
+- [ ] B3-1. Chat dari control room, diganti dari keputusan poin 17: truk jalan = kartu kecil (seperti sekarang); truk diam = modal di tengah yang memblok layar (Buka Chat / Tutup), bukan langsung membuka layar chat.
+- [ ] B3-2. Form HM awal (P2H) dan HM akhir (Shift selesai): tombol "Pakai HM terakhir" yang mengisi kolom dengan angka HM terakhir yang diketahui sistem (HM unit dari telemetri), operator tinggal cek/ubah.
 - Jawaban B2-2: Penugasan aktif per unit. Truk melihat excavator, titik muat/buang, material, target; excavator melihat fleet-nya termasuk daftar truk.
 - Jawaban B2-7: ya, chat dari control room langsung membuka layar chat kalau unit diam dan tidak ada layar lain terbuka; kalau jalan muncul kartu kecil.

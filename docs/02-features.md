@@ -13,7 +13,7 @@ Setiap layar punya state: memuat (skeleton, termasuk `app/(app)/loading.tsx` saa
 
 ### A0. Kerangka aplikasi [W]
 
-- **Rail navigasi kiri** (ikon + label, bisa dibuka tutup lewat tombol di bawah rail, pilihan disimpan per browser; default label penuh di layar >= 1600 px). Hover menu menampilkan tooltip nama + isi singkat menu (deskripsi katalog hak akses, ID/EN). Badge merah berangka untuk yang baru, live lewat SSE (tanpa polling): Komunikasi = chat operator belum dibaca, Alert = alert terbuka (angka sama dengan lonceng), Breakdown = breakdown belum selesai. Item (urut katalog `packages/shared/src/access.ts`): Peta Live, Ringkasan, Alert, Kehadiran (A7b), Kamera, Dispatch, Komunikasi, Rute & Geofence, Breakdown, Produksi, BBM, Safety, Playback, Laporan, Master Data, Pengaturan, Jam shift (A18), Hak akses. Item tampil sesuai hak akses role yang tersimpan di database (tabel `role` + `role_access`, diatur developer di menu Hak akses, A17).
+- **Rail navigasi kiri** (ikon + label, bisa dibuka tutup lewat tombol di bawah rail, pilihan disimpan per browser; default label penuh di layar >= 1600 px). Hover menu menampilkan tooltip nama + isi singkat menu (deskripsi katalog hak akses, ID/EN). Badge merah berangka untuk yang baru, live lewat SSE (tanpa polling): Komunikasi = chat operator belum dibaca, Alert = alert terbuka (angka sama dengan lonceng), Breakdown = breakdown belum selesai. Item (urut katalog `packages/shared/src/access.ts`): Peta Live, Ringkasan, Alert, Kehadiran (A7b), Kamera, Dispatch, Komunikasi, Rute & Geofence, Breakdown, Produksi, Fuel, Safety, Playback, Laporan, Master Data, Pengaturan, Jam shift (A18), Hak akses. Jam shift dan Hak akses tidak tampil sebagai baris rail sendiri kalau role boleh membuka Pengaturan: keduanya jadi tab di Pengaturan (tab: Aturan alert `/settings`, Target produksi `/settings?tab=targets`, Jam shift `/shifts`, Hak akses `/access`; tiap tab = link, URL lama tetap jalan, tab tampil sesuai hak akses, rail menandai Pengaturan). Item tampil sesuai hak akses role yang tersimpan di database (tabel `role` + `role_access`, diatur developer di menu Hak akses, A17).
 - **Bar atas**: logo Perspective, nama site (dropdown, satu site aja dulu), chip shift (nama shift + progress bar jam shift), jam WITA sampai detik (ikut jam simulasi; semua jam kejadian di control room dan tablet juga sampai detik, `fmtTimeSec`/`fmtDateTimeSec`; jadwal shift, laporan, dan sumbu grafik tetap jam:menit), chip cuaca, indikator koneksi live (titik + "Live" / "Terputus, mencoba lagi"), lonceng alert dengan jumlah (diklik: dropdown 5 alert belum selesai terbaru dari 24 jam terakhir, tiap baris membuka detailnya di Alert Center, plus tautan Buka Alert Center), nama + role user.
 - **Tombol bahasa ID/EN** di bar atas, login, dan tablet. Default Indonesia, tersimpan per perangkat (cookie `fms_lang`). Pesan error server, laporan, dan Excel ikut.
 - **Toast alert** pojok kanan bawah buat alert baru sesuai role. Breakdown & overspeed berat: toast tidak hilang sendiri + bunyi (lihat 06-design-system, Suara). Klik toast = buka detail + fokus peta ke lokasi.
@@ -30,12 +30,12 @@ Setiap layar punya state: memuat (skeleton, termasuk `app/(app)/loading.tsx` saa
 
 Isi:
 - Peta site custom (basemap raster + layer vektor dari `data/site`), north-up, bisa zoom/pan/rotate.
-- Semua unit tampil real-time (update 1x per detik, gerak dihaluskan di klien). Ikon per jenis alat (gambar asli), cakram warna di bawah ikon = status jam kerja plus lencana ikon untuk delay/standby/breakdown, tumpukan material di bak = truk bermuatan, panah arah, label kode unit saat zoom >= 15.
+- Semua unit tampil real-time (update 1x per detik, gerak dihaluskan di klien). Ikon per jenis alat (gambar asli), cakram + cincin tebal warna status di bawah ikon = status jam kerja plus lencana penuh warna status dengan ikon untuk delay/standby/breakdown (operasi tanpa lencana, offline pudar + cincin putus), unit terpilih bercincin tebal dengan halo dan digambar paling atas, tumpukan material di bak = truk bermuatan, panah arah, label kode unit saat zoom >= 15.
 - Layer yang bisa dinyalakan/matikan: geofence (per tipe), jalan + batas speed, KM, kontur, jenjang pit, kamera, jejak 10 menit terakhir.
 - **Panel Armada (kiri)**: daftar unit dikelompokkan per fleet (header fleet: excavator, jumlah truk, MF, antri), lalu grup "Support" dan "Tanpa assignment". Filter status, cari unit. Klik unit = peta terbang ke unit + buka detail.
 - **Panel Detail Unit (kanan)**: kode + model, operator & crew (operator yang sedang login lewat tablet atau sesi simulasi; kalau tidak ada, operator roster dengan teks kecil "terjadwal"; berubah live lewat `operator_changed`), status + alasan (live dari event `units`, kunci `rs`; baris Armada dan hover ikut), aktivitas sekarang, speed vs batas, lokasi berlabel (contoh "HR-01 KM 3,2"), payload, BBM (fuel rate sekarang, total shift), ritase shift ini + target, cycle time rata-rata, HM, snapshot dashcam, tombol cepat: Chat, Kirim perintah, Playback, Ikuti unit.
 - **Feed kejadian** (kanan, kalau tidak ada unit dipilih): kejadian terbaru (ritase selesai, masuk/keluar zona, overspeed, breakdown, pesan). Bisa diciutkan supaya peta lebih luas; selama diciutkan (dan tidak ada unit dipilih), ritase, zona, dan perubahan status muncul sebagai toast di kanan atas: ada jam kejadian sampai detik, garis warna di kiri + ikon sesuai isi (hijau ritase, biru area muat, ungu area buang, merah zona terlarang, oranye zona speed, abu-abu lainnya; ikon masuk/keluar untuk zona, warna sama dipakai ikon di daftar feed), tampil 5 detik, toast berdekatan disusun ke bawah tanpa saling menimpa, klik kartunya membuka unit, tombol X menutup.
-- **Hover unit**: kartu info singkat tanpa klik (kode, fleet, status, aktivitas, speed/batas, payload, lokasi).
+- **Hover unit**: kartu info singkat tanpa klik (kode, fleet, status, operator, durasi kerja jam:menit:detik yang berdetak, aktivitas, speed/batas, payload, lokasi), lebar ikut isi tanpa elipsis. Durasi kerja dihitung sejak login operator (kalau login terjadi sejak halaman dibuka) atau awal shift; operator roster "terjadwal" tanpa durasi.
 - **Unit bertumpuk**: klik di titik yang berisi beberapa unit membuka daftar "N unit di titik ini" untuk memilih salah satu (Esc atau geser peta menutup).
 - Tombol zoom & kompas ikut pindah ke tepi kanan saat panel kanan disembunyikan.
 - **Strip KPI bawah**: satu kotak per material aktif yang punya target atau produksi shift ini ("Produksi {nama} / target", aktual/target + progress warna material, maksimal 3, urut `sort`), Ritase shift, Unit (operasi / delay / standby / breakdown), PA & UA, Fuel ratio material waste utama ("Fuel ratio Overburden", tidak tampil kalau tidak ada waste), Overspeed hari ini. Dengan 3 material label kotak dipendekkan (nama material, "Status unit", "FR {nama}", "Overspeed") supaya muat di 1280 px tanpa terpotong; label lengkap tetap untuk pembaca layar. Angka berubah live tanpa lompatan layout (tabular numbers).
@@ -108,11 +108,11 @@ Isi:
 - Daftar ritase "perlu dicek" (suspect) dengan alasannya.
 - Kriteria: angka per unit bisa ditelusuri sampai daftar ritase individunya (klik angka = daftar rit).
 
-### A9. BBM [W]
+### A9. Fuel [W]
 
-- Per unit: aliran masuk, aliran balik, terbakar, jam mesin, fuel rate (L/jam) vs standar, BBM idle, deviasi.
+- Per unit: aliran masuk, aliran balik, terbakar, Hour Meter (HM), fuel rate (L/jam) vs standar, BBM idle, deviasi.
 - Per fleet: fuel ratio vs target.
-- Riwayat isi ulang + hasil rekonsiliasi (isi vs terbakar) dengan tanda kalau selisih > 5%.
+- Reconcile Refueling Unit: riwayat isi ulang + hasil rekonsiliasi (isi vs terbakar) dengan tanda kalau selisih > 5%.
 - Grafik fuel rate per jam unit terpilih, ranking unit paling boros.
 - Penjelasan singkat di halaman: "Data dari flow meter di jalur masuk & balik mesin, tanpa ngebolongin tangki."
 - Kriteria: skenario SCN-03 menghasilkan alert dan baris rekonsiliasi merah yang jelas.
@@ -168,13 +168,13 @@ Isi:
 
 - Role `developer` punya akses penuh (`full_access`), termasuk menu Hak akses dan Jam shift. Menu Hak akses (`/access`, kunci `access`) terkunci untuk developer dan tidak bisa diberikan ke role lain. Admin dapat semua kunci kecuali `access` dan `shifts`.
 - Tabel role x menu: baris = menu per grup rail (ikon, label, deskripsi), kolom = role (nama + jumlah pengguna). Kolom menu dan kepala tabel lengket saat digulir. Sel checkbox 32 px, sel terkunci pakai ikon gembok + tooltip. Baris "Halaman awal" berisi pilihan per role (cuma menu yang dicentang).
-- Perubahan ditampung dulu: sel berubah diberi titik + latar aksen tipis, bar bawah "{n} perubahan belum disimpan" dengan Batalkan dan Simpan. Simpan membuka dialog ringkasan per role ("Safety: tambah BBM, hapus Kamera; halaman awal jadi Safety"). Menu halaman awal dicabut: halaman awal pindah otomatis ke menu pertama yang tersisa (lencana "otomatis").
+- Perubahan ditampung dulu: sel berubah diberi titik + latar aksen tipis, bar bawah "{n} perubahan belum disimpan" dengan Batalkan dan Simpan. Simpan membuka dialog ringkasan per role ("Safety: tambah Fuel, hapus Kamera; halaman awal jadi Safety"). Menu halaman awal dicabut: halaman awal pindah otomatis ke menu pertama yang tersisa (lencana "otomatis").
 - Validasi klien dan server: tiap role minimal satu menu, halaman awal harus menu yang dicentang, kunci terkunci dan role developer tidak bisa diubah.
 - Simpan bentrok (data sudah diubah sejak draft dibuat): server menolak 409, layar menampilkan "Hak akses baru saja diubah {nama}. Muat ulang untuk melihat versi terbaru." dan draft tetap tampil sampai tombol Muat ulang ditekan. Batalkan juga memuat ulang data dari server. Draft role yang setelah dimuat ulang ternyata sudah sama dengan server dibuang otomatis, jadi simpan berikutnya tidak bentrok palsu.
 - Pindah halaman lewat link dengan perubahan belum disimpan: dialog "Buang perubahan?". Tombol Back browser tidak dicegat.
 - Kaki tabel: "Terakhir diubah {waktu} oleh {nama}" dan Riwayat (20 perubahan terakhir dari `audit_log`).
 - Berlaku langsung: pengguna yang sedang masuk mendapat rail baru tanpa muat ulang + toast "Hak akses kamu diperbarui"; halaman yang menunya dicabut langsung dialihkan ke halaman awal dengan toast "Akses ke {menu} sudah dicabut".
-- Kriteria: e2e `e2e/access.spec.ts` (beri lalu cabut BBM untuk Safety, bentrok dua tab, validasi, 1024 px, bahasa Inggris, riwayat).
+- Kriteria: e2e `e2e/access.spec.ts` (beri lalu cabut Fuel untuk Safety, bentrok dua tab, validasi, 1024 px, bahasa Inggris, riwayat).
 
 ### A18. Jam shift [S] (khusus developer)
 

@@ -48,10 +48,12 @@ test.describe
 
       // Jam shift = tab di Pengaturan (rail cuma menampilkan Pengaturan)
       await page.getByRole('navigation', { name: 'Menu utama' }).locator('a[href="/settings"]').click()
+      await expect(page).toHaveURL(/\/settings/)
       const link = page.getByRole('navigation', { name: 'Bagian pengaturan' }).locator('a[href="/shifts"]')
       await expect(link).toBeVisible()
       await link.click()
-      await expect(page).toHaveURL(/\/shifts/)
+      // halaman /shifts bisa dikompilasi dulu di dev server
+      await expect(page).toHaveURL(/\/shifts/, { timeout: 30_000 })
 
       // jam WITA walau browser di WIB
       const current = page.getByRole('region', { name: 'Jadwal sekarang' })
