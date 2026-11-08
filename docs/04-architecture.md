@@ -261,7 +261,7 @@ Tablet    GET  /api/tablet/units | GET /api/tablet/roster | POST /api/tablet/log
            tetap dijalankan simulator); tiap unit yang berubah dapat UI `operator_changed`; `hm_login` kosong sampai P2H; roster menampilkan dua crew di jendela 60 mnt itu;
            unit yang dipegang jadi Standby S04 "Ganti shift & P2H" (`status_set` + `cmd:sim set_status`, kecuali breakdown terbuka)
            supaya truk diam selama P2H)
-          POST /api/tablet/(status|breakdown|p2h|messages|start-work) | POST /api/tablet/messages/read | POST /api/tablet/orders/:id/ack
+          POST /api/tablet/(status|breakdown|p2h|fit-check|messages|start-work) | POST /api/tablet/messages/read | POST /api/tablet/orders/:id/ack
           (POST /api/tablet/status body `{ status, reasonCode }`, reasonCode `/^[SDMFRP]\d{2}$/`, Idle = status delay kode F/R/P;
            Operasi dari status apa pun = Mulai kerja (syarat dan 409 sama, jadi Delay lalu Operasi tidak melewati P2H),
            Operasi saat status live sudah Operasi tidak mengubah apa pun;
@@ -280,7 +280,7 @@ Tablet    GET  /api/tablet/units | GET /api/tablet/roster | POST /api/tablet/log
            { ritase } | { production, unit }, trucks?, task?, assignedBy, assignedAt, acknowledgedAt }` dari `assignmentFor`)
           (POST /api/tablet/p2h body `{ items, reasons, hm }`: items = 39 kunci a01..a24 + b01..b15 dari `apps/web/src/lib/p2h.ts`,
            true aman / false X; reasons = alasan per kunci X, wajib untuk tiap X; sekali per sesi (sudah dikirim: 409 `P2H_DONE`); ada X = breakdowns.create B09
-           (breakdown terbuka dipakai ulang: keterangan ditambah + status_set breakdown + cmd:sim breakdown; respon `{ ok, failed, breakdownId }`), tanpa X = Standby S06 "Menunggu perintah" (siap; kerja dimulai dari start-work);
+           (breakdown terbuka dipakai ulang: keterangan ditambah + status_set breakdown + cmd:sim breakdown; respon `{ ok, failed, breakdownId }`), tanpa X = Standby S06 "Menunggu perintah" (siap; tablet lanjut ke form Bugar selamat (fit-check), kerja dimulai dari start-work);
            hm = HM awal ketikan operator, ditolak kalau di bawah HM terakhir unit (terbesar dari hm_login/hm_logout sesi
            sebelumnya), disimpan ke `operator_session.hm_login` + `p2h.hm`; state memuat `p2h: { done, lastHm }`;
            P2H juga mengisi `hm_logout` sesi sebelumnya di unit itu yang `replaced`/`timeout` dan HM akhirnya kosong

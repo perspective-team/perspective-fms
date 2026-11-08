@@ -76,7 +76,7 @@ Ambil otomatis dengan `make capture` (Playwright). Butuh app jalan (`make dev` a
 | `14-chat.png`                | 1920 x 1080 | gelap  | percakapan + broadcast                           |
 | `15-tablet-shift-end.png`    | 1280 x 800  | terang | tablet lembar Shift selesai dengan HM akhir      |
 | `16-tablet-toast.png`        | 1280 x 800  | terang | tablet toast pesan dari dispatcher               |
-| `17-tablet-assignment.png`   | 1280 x 800  | terang | kartu Arahan penugasan setelah Kirim P2H         |
+| `17-tablet-assignment.png`   | 1280 x 800  | terang | kartu Arahan penugasan setelah P2H + Bugar sel.  |
 | `18-attendance.png`          | 1920 x 1080 | gelap  | Kehadiran shift berjalan: kartu + tabel          |
 
 Untuk mockup company profile: screenshot laptop bisa ditaruh di frame laptop, tablet di frame tablet (frame dibuat terpisah, jangan pakai mockup bermerek dagang).

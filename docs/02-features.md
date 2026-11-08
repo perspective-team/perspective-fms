@@ -98,7 +98,7 @@ Isi:
 - Pemilih tanggal (maks hari ini) + Shift Siang/Shift Malam (default shift berjalan, tautan "Shift berjalan" kalau sedang melihat shift lain), label crew otomatis, kotak cari nama/NIK, tombol Export Excel. URL `?date=&shift=&op=`.
 - Lima kartu yang bisa diklik untuk menyaring tabel (klik lagi = lepas, chip "Filter: ..." dengan X): Terjadwal, Tepat waktu, Terlambat, Belum/Tidak hadir, Di luar jadwal.
 - Tabel terjadwal (Operator + NIK lengket kiri, Unit terjadwal, Unit dipakai + label Pindah unit/Pengganti/Di luar jadwal, Masuk, Status ikon + teks + warna, terlambat "+23 mnt", P2H, HM awal, Pulang, HM akhir, Durasi, Keterangan), lalu bagian "Di luar jadwal". Keterangan: Masih bekerja, Pulang 18.05, Keluar, Ditutup otomatis, Diganti {nama}, Pindah ke {unit}.
-- Klik baris atau Enter: laci rincian (semua sesi operator di shift itu, sumber Tablet/Simulasi, jam, HM dan sumber HM akhir, P2H dengan poin X + alasan, ringkasan ritase/produksi/lama per status, sesi terbuka "sampai sekarang").
+- Klik baris atau Enter: laci rincian (semua sesi operator di shift itu, sumber Tablet/Simulasi, jam, HM dan sumber HM akhir, P2H dengan poin X + alasan, Bugar selamat (Fit, Belum, atau jawaban berisiko, cuma sesi tablet), ringkasan ritase/produksi/lama per status, sesi terbuka "sampai sekarang").
 - Live: event `operator_changed` memicu muat ulang (paling banyak sekali per detik), plus muat ulang tiap 60 detik supaya Belum hadir jadi Tidak hadir saat shift berganti.
 - Excel: sheet Shift Siang dan Shift Malam untuk tanggal itu, baris dan teks sama dengan layar, judul dan nama file ikut bahasa (`laporan-kehadiran-operator-YYYY-MM-DD.xlsx`).
 - Default akses: dispatcher, safety, manager, admin, developer (full).

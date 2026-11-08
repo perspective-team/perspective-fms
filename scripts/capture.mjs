@@ -180,6 +180,21 @@ try {
       const hmStart = Math.ceil(lastHm)
       await t.locator('#p2h-hm').fill(String(hmStart))
       await t.getByRole('button', { name: 'Kirim P2H', exact: true }).click()
+      // form Bugar selamat: semua jawaban aman (tanpa alert), centang jujur, kirim
+      const fitAnswers = [
+        ['Apakah anda tidur 6 jam atau lebih?', 'Ya'],
+        ['Apakah anda sedang minum obat?', 'Tidak'],
+        ['Apakah anda sedang ada permasalahan?', 'Tidak'],
+        ['Apakah anda siap bekerja?', 'Ya'],
+      ]
+      for (const [q, a] of fitAnswers) {
+        await t
+          .getByRole('group', { name: q })
+          .getByRole('button', { name: a, exact: true })
+          .click({ timeout: 30_000 })
+      }
+      await t.getByLabel('Saya menjawab dengan jujur').check()
+      await t.getByRole('button', { name: 'Kirim', exact: true }).click()
       // broadcast lama (misal dari skenario hujan) ditutup supaya layar utama bersih
       const dismiss = async () => {
         const ok = t.getByRole('button', { name: 'Mengerti' }).first()
