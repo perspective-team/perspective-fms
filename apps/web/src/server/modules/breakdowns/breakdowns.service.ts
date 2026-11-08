@@ -17,6 +17,7 @@ import {
   getBreakdown,
   listBoard,
   openBreakdownForUnit,
+  setReadyEta,
   setStatus,
 } from './breakdowns.repository'
 import type { CreateBreakdownInput, UpdateBreakdownInput } from './breakdowns.schema'
@@ -121,6 +122,7 @@ export async function update(id: number, input: UpdateBreakdownInput, actor: str
   if (!b) throw Errors.notFound('Breakdown')
   if (b.status === 'resolved') throw Errors.conflict(tr('Breakdown ini sudah selesai.'))
   const at = await siteNow()
+  if (input.action === 'set_eta') return setEta(b, new Date(input.etaAt), actor, at)
   const next: BreakdownDto['status'] =
     input.action === 'acknowledge'
       ? 'acknowledged'
@@ -179,6 +181,26 @@ export async function update(id: number, input: UpdateBreakdownInput, actor: str
     }
   }
   return { id, status: next }
+}
+
+/** Estimasi ready paling jauh dari sekarang (perbaikan lebih lama biasanya jadi Maintenance terjadwal). */
+const ETA_MAX_MS = 7 * 86_400_000
+
+/**
+ * Dispatcher mengisi estimasi unit ready setelah info mekanik. Status breakdown tidak berubah. Papan Breakdown di
+ * control room lain ikut diperbarui lewat event breakdown_updated (tanpa `status`, jadi tablet tidak memunculkan
+ * kabar tahap).
+ */
+export async function setEta(b: BreakdownDto, eta: Date, actor: string, at: Date) {
+  if (eta.getTime() <= at.getTime()) {
+    throw Errors.badRequest(tr('Estimasi ready harus setelah jam sekarang. Pilih jam lain.'))
+  }
+  if (eta.getTime() - at.getTime() > ETA_MAX_MS) {
+    throw Errors.badRequest(tr('Estimasi ready paling lama 7 hari dari sekarang.'))
+  }
+  await setReadyEta(b.id, eta, actor, at)
+  await publishUi({ type: 'breakdown_updated', data: { id: b.id, unitId: b.unitId, kind: 'eta' } }, b.unitId)
+  return { id: b.id, status: b.status, readyEtaAt: eta.toISOString() }
 }
 
 /** Saran otomatis penugasan mekanik: LV mekanik terdekat (dipakai papan & SCN-01). */

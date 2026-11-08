@@ -2,6 +2,7 @@ import 'server-only'
 import { type Db, unitMaxHm } from '@fms/db'
 import type { Crew } from '@fms/domain'
 import type { ShiftCode } from '@fms/shared'
+import type { FitAnswers } from '@/lib/fit-check'
 import { db } from '../../db'
 
 /**
@@ -105,6 +106,33 @@ export async function p2hInfo(sessionId: number, unitId: string) {
   const [cur] = await sql<{ done: boolean }[]>`
     SELECT p2h IS NOT NULL AS done FROM operator_session WHERE id = ${sessionId}`
   return { done: cur?.done ?? false, prevHm: await unitMaxHm(sql, { unitId, excludeSessionId: sessionId }) }
+}
+
+/** Sudah isi form bugar selamat di sesi ini. */
+export async function fitCheckDone(sessionId: number): Promise<boolean> {
+  const [r] = await db()<
+    { id: number }[]
+  >`SELECT session_id AS id FROM fit_check WHERE session_id = ${sessionId}`
+  return !!r
+}
+
+/** Simpan form bugar selamat. false = sesi ini sudah mengisi (dikirim dua kali). */
+export async function saveFitCheck(p: {
+  sessionId: number
+  operatorId: string
+  unitId: string
+  answers: FitAnswers
+  risks: string[]
+  at: Date
+}): Promise<boolean> {
+  const a = p.answers
+  const rows = await db()`
+    INSERT INTO fit_check (session_id, operator_id, unit_id, slept_6h, on_medication, has_problem, ready, risks, submitted_at)
+    VALUES (${p.sessionId}, ${p.operatorId}, ${p.unitId}, ${a.slept6h}, ${a.medication}, ${a.problem}, ${a.ready},
+            ${p.risks}::text[], ${p.at})
+    ON CONFLICT (session_id) DO NOTHING
+    RETURNING session_id`
+  return rows.length > 0
 }
 
 export async function tabletContext(unitId: string, operatorId: string) {

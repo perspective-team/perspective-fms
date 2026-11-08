@@ -31,6 +31,8 @@ export const ALERT_TYPE_LABEL: Record<AlertType, string> = localized(
       offline: 'Sinyal hilang',
       dispatch_suggestion: 'Saran dispatch',
       hm_missing: 'HM akhir belum diisi',
+      fatigue: 'Fatigue operator',
+      fit_to_work: 'Operator belum fit',
       system: 'Sistem',
     }),
   ),

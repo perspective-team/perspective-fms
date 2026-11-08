@@ -13,8 +13,10 @@ Checklist buat dicoba tangan sebelum merge. Semua fitur ini sudah lulus tes otom
 
 - [ ] Pasang unit (mis. DT-103), pilih operator, PIN. Kotak cari "Operator lain crew ini" menemukan operator unit lain.
 - [ ] PIN salah berkali-kali: pesan "PIN salah" jelas, tidak pernah terkunci, PIN benar langsung masuk.
-- [ ] P2H: semua aman + HM awal, lalu kartu Arahan penugasan (muat, buang, material) tampil di panel kanan (peta bebas), tombol Lapor kendala dan Mulai kerja.
-- [ ] P2H dengan satu X + alasan: tidak bisa mulai kerja, unit jadi breakdown.
+- [ ] P2H: semua aman + HM awal, lalu form Bugar selamat ("Selamat datang, nama", 4 pertanyaan Ya/Tidak + centang jujur, tombol Kirim terkunci sampai lengkap), lalu kartu Arahan penugasan (muat, buang, material) tampil di panel kanan (peta bebas), tombol Lapor kendala dan Mulai kerja.
+- [ ] P2H dengan satu X + alasan: tidak bisa mulai kerja, unit jadi breakdown (tanpa form Bugar selamat).
+- [ ] Bugar selamat dengan jawaban berisiko (mis. tidur 6 jam: Tidak): tablet tetap lanjut ke penugasan, control room dapat alert peringatan "DT-xxx: operator belum fit (tidur kurang dari 6 jam)", laci Kehadiran operator itu menampilkan risikonya.
+- [ ] Papan Breakdown: setelah Terima laporan, "Isi estimasi ready", pilih jam (atau 1 jam): kartu jadi "Estimasi ready 14.30 (diubah nama)" dan ikut berubah di tab control room lain tanpa muat ulang. Jam yang sudah lewat hari ini = besok.
 - [ ] Problem productivity: "Status sekarang: ..." di atas dan tombol status aktif bercentang; ganti ke Delay/Standby, lalu Lanjut operasi.
 - [ ] Jam bar atas, jam chat, dan jam kejadian (alert, breakdown, feed) tampil sampai detik.
 - [ ] Chat saat unit diam: kotak Tulis pesan mengisi sisa kolom kanan, Enter kirim, Shift+Enter baris baru.

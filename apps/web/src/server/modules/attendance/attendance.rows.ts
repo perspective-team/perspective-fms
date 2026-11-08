@@ -12,11 +12,13 @@ export type RawP2h = { failed?: string[]; reasons?: Record<string, string | null
 
 export type RawSession = Omit<
   AttendanceSessionDetail,
-  'loginAt' | 'logoutAt' | 'note' | 'p2h' | 'summaryLive'
+  'loginAt' | 'logoutAt' | 'note' | 'p2h' | 'summaryLive' | 'fitRisks'
 > & {
   loginAt: Date
   logoutAt: Date | null
   p2h: RawP2h
+  /** risiko form bugar selamat (kosong = fit), null/tidak ada = belum mengisi */
+  fitRisks?: string[] | null
   /** sesi yang dimulai tepat saat sesi ini ditutup `replaced` (unit sama atau operator sama) */
   next: { operatorId: string; name: string; unitId: string } | null
 }

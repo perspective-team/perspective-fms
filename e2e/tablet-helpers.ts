@@ -13,9 +13,52 @@ export const PASSWORD = password_demo
 export type Lang = 'id' | 'en'
 
 const TEXT = {
-  id: { pairTitle: 'Pasang tablet ke unit', allSafe: 'Semua aman', sendP2h: 'Kirim P2H' },
-  en: { pairTitle: 'Pair tablet with unit', allSafe: 'All safe', sendP2h: 'Send P2H' },
+  id: {
+    pairTitle: 'Pasang tablet ke unit',
+    allSafe: 'Semua aman',
+    sendP2h: 'Kirim P2H',
+    yes: 'Ya',
+    no: 'Tidak',
+    honest: 'Saya menjawab dengan jujur',
+    send: 'Kirim',
+    fit: [
+      'Apakah anda tidur 6 jam atau lebih?',
+      'Apakah anda sedang minum obat?',
+      'Apakah anda sedang ada permasalahan?',
+      'Apakah anda siap bekerja?',
+    ],
+  },
+  en: {
+    pairTitle: 'Pair tablet with unit',
+    allSafe: 'All safe',
+    sendP2h: 'Send P2H',
+    yes: 'Yes',
+    no: 'No',
+    honest: 'I answered honestly',
+    send: 'Send',
+    fit: [
+      'Did you sleep 6 hours or more?',
+      'Are you taking any medication?',
+      'Are you dealing with any personal problem?',
+      'Are you ready to work?',
+    ],
+  },
 } as const
+
+/** Form bugar selamat setelah P2H lolos: semua jawaban aman (tanpa alert), centang jujur, kirim. */
+export async function submitFitCheck(page: Page, lang: Lang = 'id'): Promise<void> {
+  const t = TEXT[lang]
+  // urutan form: tidur Ya, obat Tidak, masalah Tidak, siap Ya
+  const safe = [t.yes, t.no, t.no, t.yes]
+  for (const [i, q] of t.fit.entries()) {
+    await page
+      .getByRole('group', { name: q })
+      .getByRole('button', { name: safe[i], exact: true })
+      .click({ timeout: 30_000 })
+  }
+  await page.getByLabel(t.honest).check()
+  await page.getByRole('button', { name: t.send, exact: true }).click()
+}
 
 /** Buka /tablet, pilih unit, masuk sebagai operator pertama (PIN 1234). Berhenti di layar P2H. */
 export async function pairAndLogin(page: Page, unit: string, lang: Lang = 'id'): Promise<void> {
@@ -32,7 +75,10 @@ export async function pairAndLogin(page: Page, unit: string, lang: Lang = 'id'):
   for (const d of '1234') await page.getByRole('button', { name: d, exact: true }).click()
 }
 
-/** P2H semua aman, HM awal = HM terakhir unit dibulatkan ke atas, lalu kirim. Mengembalikan HM awal. */
+/**
+ * P2H semua aman, HM awal = HM terakhir unit dibulatkan ke atas, kirim, lalu form bugar selamat aman.
+ * Mengembalikan HM awal.
+ */
 export async function submitP2h(page: Page, lang: Lang = 'id'): Promise<number> {
   const t = TEXT[lang]
   await page.getByRole('button', { name: t.allSafe }).click()
@@ -44,6 +90,7 @@ export async function submitP2h(page: Page, lang: Lang = 'id'): Promise<number> 
   const start = Math.ceil(lastHm)
   await page.locator('#p2h-hm').fill(String(start))
   await page.getByRole('button', { name: t.sendP2h, exact: true }).click()
+  await submitFitCheck(page, lang)
   return start
 }
 

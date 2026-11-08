@@ -1,6 +1,6 @@
 'use client'
 
-import { fmtDuration, fmtTimeSec } from '@fms/domain'
+import { fmtDuration, fmtTime, fmtTimeSec, TZ_LABEL } from '@fms/domain'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { MapPin, Plus, Truck, Wrench } from 'lucide-react'
 import Link from 'next/link'
@@ -20,6 +20,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { ApiError, api } from '@/lib/api'
+import { etaFromClock, etaParts } from '@/lib/breakdown-eta'
 import { localized, tr } from '@/lib/i18n'
 import { siteNow, useLive, useUnits, useUnitsField } from '@/lib/live/store'
 import { useFleets } from '@/lib/queries'
@@ -49,6 +50,8 @@ type Breakdown = {
   unitClass: string
   replacementUnitId: string | null
   returnFleetId: string | null
+  readyEtaAt: string | null
+  readyEtaByName: string | null
 }
 
 type Board = { items: Breakdown[]; categories: { code: string; name: string }[]; now: string }
@@ -94,6 +97,7 @@ export function BreakdownBoard() {
   })
   const [reportOpen, setReportOpen] = useState(false)
   const [replaceFor, setReplaceFor] = useState<string | null>(null)
+  const [etaFor, setEtaFor] = useState<Breakdown | null>(null)
   const fleets = useFleets()
 
   const sendBack = useMutation({
@@ -141,8 +145,11 @@ export function BreakdownBoard() {
             ? tr('Breakdown selesai, unit kembali beroperasi')
             : a === 'start_repair'
               ? tr('Perbaikan dimulai')
-              : tr('Laporan diterima'),
+              : a === 'set_eta'
+                ? tr('Estimasi ready disimpan')
+                : tr('Laporan diterima'),
       )
+      if (a === 'set_eta') setEtaFor(null)
     },
     onError: (e) => toast.error(e instanceof ApiError ? e.message : tr('Gagal memperbarui. Coba lagi.')),
   })
@@ -232,6 +239,7 @@ export function BreakdownBoard() {
                           busy={update.isPending}
                           onAction={(body) => update.mutate({ id: b.id, body })}
                           onReplace={() => setReplaceFor(b.unitId)}
+                          onEta={() => setEtaFor(b)}
                           returnFleet={
                             b.status === 'resolved' && b.returnFleetId
                               ? (fleets.data?.find((f) => f.id === b.returnFleetId && f.isActive) ?? null)
@@ -262,6 +270,12 @@ export function BreakdownBoard() {
         categories={board.data?.categories ?? []}
       />
       <ReplacementSheet unitId={replaceFor} onClose={() => setReplaceFor(null)} />
+      <EtaDialog
+        b={etaFor}
+        busy={update.isPending}
+        onClose={() => setEtaFor(null)}
+        onSave={(etaAt) => etaFor && update.mutate({ id: etaFor.id, body: { action: 'set_eta', etaAt } })}
+      />
       <BreakdownStats />
     </PageBody>
   )
@@ -273,6 +287,7 @@ function Card({
   busy,
   onAction,
   onReplace,
+  onEta,
   returnFleet,
   onReturn,
   returning,
@@ -282,6 +297,7 @@ function Card({
   busy: boolean
   onAction: (body: Record<string, unknown>) => void
   onReplace: () => void
+  onEta: () => void
   returnFleet: { id: string; name: string } | null
   onReturn: (fleetId: string) => void
   returning: boolean
@@ -336,9 +352,28 @@ function Card({
             : ''}
         </p>
       ) : null}
-      {b.mttrMin && b.status !== 'resolved' ? (
-        <p className="text-label text-ink-3">
-          {tr('Perkiraan perbaikan {0} sampai {1} mnt', b.mttrMin[0], b.mttrMin[1])}
+      {b.status !== 'resolved' ? (
+        <p className="flex flex-wrap items-baseline gap-x-2 text-label">
+          {b.readyEtaAt ? (
+            <span className="text-ink">
+              {b.readyEtaByName
+                ? tr('Estimasi ready {0} (diubah {1})', etaText(b.readyEtaAt, now), b.readyEtaByName)
+                : tr('Estimasi ready {0}', etaText(b.readyEtaAt, now))}
+            </span>
+          ) : b.mttrMin ? (
+            <span className="text-ink-3">
+              {tr('Perkiraan perbaikan {0} sampai {1} mnt', b.mttrMin[0], b.mttrMin[1])}
+            </span>
+          ) : null}
+          {b.status !== 'reported' ? (
+            <button
+              type="button"
+              onClick={onEta}
+              className="text-ink-2 underline underline-offset-2 hover:text-ink"
+            >
+              {b.readyEtaAt ? tr('Ubah estimasi') : tr('Isi estimasi ready')}
+            </button>
+          ) : null}
         </p>
       ) : null}
       <div className="mt-1 flex flex-wrap gap-1.5">
@@ -404,6 +439,87 @@ function Card({
         <p className="text-label text-ink-2">{tr('Diganti {0}', b.replacementUnitId)}</p>
       ) : null}
     </article>
+  )
+}
+
+/** "14.30", "besok 06.00", atau "12 Nov 06.00" (WITA) */
+function etaText(eta: string, now: number): string {
+  const p = etaParts(eta, new Date(now))
+  return p.day === 'tomorrow' ? tr('besok {0}', p.text) : p.text
+}
+
+const ETA_QUICK_MIN = [30, 60, 120, 240]
+
+/** Isi / ubah estimasi unit ready: jam (WITA, jam yang sudah lewat = besok) atau durasi dari sekarang. */
+function EtaDialog({
+  b,
+  busy,
+  onClose,
+  onSave,
+}: {
+  b: Breakdown | null
+  busy: boolean
+  onClose: () => void
+  onSave: (etaAt: string) => void
+}) {
+  const [clock, setClock] = useState('')
+  useEffect(() => {
+    if (b) setClock(b.readyEtaAt ? fmtTime(b.readyEtaAt).replace('.', ':') : '')
+  }, [b])
+  const now = siteNow()
+  const eta = etaFromClock(clock, now)
+  return (
+    <Dialog open={b !== null} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="border-line bg-surface-2">
+        <DialogHeader>
+          <DialogTitle>{tr('Estimasi unit ready {0}', b?.unitId ?? '')}</DialogTitle>
+          <DialogDescription>
+            {tr('Isi setelah dapat info dari mekanik. Jam yang sudah lewat hari ini dianggap besok.')}
+          </DialogDescription>
+        </DialogHeader>
+        <div className="grid gap-3">
+          <label className="grid gap-1 text-dense text-ink-2">
+            {tr('Jam ready ({0})', TZ_LABEL)}
+            <input
+              type="time"
+              value={clock}
+              onChange={(e) => setClock(e.target.value)}
+              className="tabular h-9 rounded-control border border-line bg-surface-1 px-2 text-ui text-ink"
+            />
+          </label>
+          <div className="flex flex-wrap items-center gap-1.5 text-dense text-ink-2">
+            <span>{tr('Atau dari sekarang')}</span>
+            {ETA_QUICK_MIN.map((m) => (
+              <Button
+                key={m}
+                size="sm"
+                variant="outline"
+                onClick={() => setClock(fmtTime(new Date(now.getTime() + m * 60_000)).replace('.', ':'))}
+              >
+                {m < 60 ? tr('{0} mnt', m) : tr('{0} jam', m / 60)}
+              </Button>
+            ))}
+          </div>
+          <p aria-live="polite" className="text-dense text-ink">
+            {eta
+              ? tr(
+                  'Unit ready {0}, {1} lagi',
+                  etaText(eta.toISOString(), now.getTime()),
+                  fmtDuration((eta.getTime() - now.getTime()) / 1000),
+                )
+              : tr('Pilih jam ready dulu.')}
+          </p>
+        </div>
+        <DialogFooter>
+          <Button variant="ghost" onClick={onClose}>
+            {tr('Batal')}
+          </Button>
+          <Button disabled={!eta || busy} onClick={() => eta && onSave(eta.toISOString())}>
+            {tr('Simpan estimasi')}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   )
 }
 

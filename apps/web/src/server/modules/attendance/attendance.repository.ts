@@ -17,6 +17,7 @@ type JsonSession = {
   p2h: RawP2h
   summary: SessionSummary | null
   next: RawSession['next']
+  fitRisks: string[] | null
 }
 
 type Row = Omit<RawAttendance, 'sessions'> & { sessions: JsonSession[] }
@@ -50,9 +51,10 @@ export async function attendanceRaw(p: {
                'id', s.id, 'unitId', s.unit_id, 'source', s.source, 'loginAt', s.login_at,
                'logoutAt', s.logout_at, 'endReason', s.end_reason, 'hmLogin', s.hm_login,
                'hmLogout', s.hm_logout, 'hmLogoutSource', s.hm_logout_source, 'p2h', s.p2h,
-               'summary', s.summary, 'next', nx.next
+               'summary', s.summary, 'next', nx.next, 'fitRisks', fc.risks
              ) ORDER BY s.login_at, s.id) AS sessions
       FROM operator_session s
+      LEFT JOIN fit_check fc ON fc.session_id = s.id
       LEFT JOIN LATERAL (
         SELECT jsonb_build_object('operatorId', n.operator_id, 'name', o2.full_name, 'unitId', n.unit_id) AS next
         FROM operator_session n

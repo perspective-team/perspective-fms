@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { expect, type Page, test } from '@playwright/test'
 import { BASE_URL, INDONESIAN, PASSWORD } from './helpers'
-import { waitTabletMain } from './tablet-helpers'
+import { submitFitCheck, waitTabletMain } from './tablet-helpers'
 
 // Dua bahasa (docs/06-design-system.md bagian 9): default Indonesia, tombol tersimpan, semua layar & server ikut.
 
@@ -162,6 +162,10 @@ test('tablet berbahasa Inggris dari pairing sampai layar utama dan End shift', a
     const start = Math.ceil(lastHm)
     await page.locator('#p2h-hm').fill(String(start))
     await page.getByRole('button', { name: 'Send P2H', exact: true }).click()
+    await expect(page.getByText('Welcome,', { exact: false })).toBeVisible({ timeout: 30_000 })
+    await page.screenshot({ path: 'output/e2e/i18n/tablet-fit-check.png' })
+    await noIndonesian()
+    await submitFitCheck(page, 'en')
     // satu-satunya jalan keluar operator adalah End of shift (Menu tidak punya Log out)
     await waitTabletMain(page, 'End of shift')
     // DT-305 tidak punya fleet: kartu penugasan menunggu dispatcher, tanpa Start work

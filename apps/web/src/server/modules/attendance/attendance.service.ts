@@ -95,6 +95,7 @@ export async function operatorDetail(operatorId: string, q: AttendanceQuery): Pr
             state: p2hState(x.p2h),
             failed: failed.map((key) => ({ key, reason: x.p2h?.reasons?.[key] ?? null })),
           },
+          fitRisks: x.fitRisks ?? null,
           summary,
           summaryLive: live,
         }

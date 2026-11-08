@@ -28,17 +28,27 @@ export type BreakdownDto = {
   replacementUnitId: string | null
   /** fleet truk ini sebelum dikeluarkan karena breakdown, atau fleet excavator yang masih diganti (saran Kembalikan) */
   returnFleetId: string | null
+  /** estimasi unit ready dari dispatcher (menggantikan perkiraan MTTR kategori), dan nama yang terakhir mengubah */
+  readyEtaAt: string | null
+  readyEtaByName: string | null
 }
 
 type Row = Omit<
   BreakdownDto,
-  'reportedAt' | 'acknowledgedAt' | 'mechanicDispatchedAt' | 'mechanicArrivedAt' | 'resolvedAt' | 'mttrMin'
+  | 'reportedAt'
+  | 'acknowledgedAt'
+  | 'mechanicDispatchedAt'
+  | 'mechanicArrivedAt'
+  | 'resolvedAt'
+  | 'mttrMin'
+  | 'readyEtaAt'
 > & {
   reportedAt: Date
   acknowledgedAt: Date | null
   mechanicDispatchedAt: Date | null
   mechanicArrivedAt: Date | null
   resolvedAt: Date | null
+  readyEtaAt: Date | null
   mttrLo: number | null
   mttrHi: number | null
 }
@@ -55,6 +65,7 @@ function toDto(r: Row): BreakdownDto {
     mechanicDispatchedAt: iso(r.mechanicDispatchedAt),
     mechanicArrivedAt: iso(r.mechanicArrivedAt),
     resolvedAt: iso(r.resolvedAt),
+    readyEtaAt: iso(r.readyEtaAt),
   }
 }
 
@@ -65,6 +76,7 @@ const SELECT = `
          b.description, b.source, b.status, b.location_label, ST_X(b.geom) AS lon, ST_Y(b.geom) AS lat,
          b.reported_at, b.acknowledged_at, b.mechanic_dispatched_at, b.mechanic_arrived_at, b.resolved_at, b.assigned_to,
          u.class AS unit_class,
+         b.ready_eta_at, (SELECT au.full_name FROM app_user au WHERE au.id = b.ready_eta_by) AS ready_eta_by_name,
          coalesce(
            (SELECT o.unit_id FROM dispatch_order o
             WHERE o.kind = 'assign_fleet' AND o.status <> 'cancelled' AND (o.target->>'breakdownId')::bigint = b.id
@@ -139,6 +151,21 @@ export async function setStatus(
       resolved_at = CASE WHEN ${status} = 'resolved' THEN ${at} ELSE resolved_at END,
       assigned_to = coalesce(${fields.assignedTo ?? null}, assigned_to)
     WHERE id = ${id}`
+}
+
+/** Simpan estimasi unit ready + catat di audit_log (nilai lama dan baru) dalam satu transaksi. */
+export async function setReadyEta(id: number, eta: Date, actor: string, at: Date): Promise<void> {
+  await db().begin(async (tx) => {
+    const [old] = await tx<{ readyEtaAt: Date | null }[]>`
+      SELECT ready_eta_at FROM breakdown WHERE id = ${id} FOR UPDATE`
+    await tx`
+      UPDATE breakdown SET ready_eta_at = ${eta}, ready_eta_by = (SELECT id FROM app_user WHERE id = ${actor}),
+             ready_eta_set_at = ${at}
+      WHERE id = ${id}`
+    const data = { from: old?.readyEtaAt?.toISOString() ?? null, to: eta.toISOString() }
+    await tx`INSERT INTO audit_log (ts, actor, action, entity, entity_id, data)
+             VALUES (${at}, ${actor}, 'breakdown.eta', 'breakdown', ${String(id)}, ${tx.json(data)})`
+  })
 }
 
 export async function categories() {

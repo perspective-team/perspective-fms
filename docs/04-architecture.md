@@ -209,7 +209,10 @@ Chat      GET  /api/conversations | GET/POST /api/conversations/:id/messages | P
 Breakdown GET/POST /api/breakdowns | PATCH /api/breakdowns/:id | GET /api/breakdowns/:id/suggestion | GET /api/breakdowns/stats
           (`BreakdownDto` membawa `unitClass`, `replacementUnitId` (truk/excavator pengganti dari Cari pengganti) dan
            `returnFleetId` (fleet truk sebelum dikeluarkan karena breakdown, atau fleet excavator yang masih
-           diganti, untuk saran Kembalikan))
+           diganti, untuk saran Kembalikan), plus `readyEtaAt` + `readyEtaByName` (estimasi unit ready).
+           PATCH `{ action: 'set_eta', etaAt }` (ISO, harus setelah sekarang, maks 7 hari; akses `maintenance`/`dispatch`):
+           status tidak berubah, `audit_log` `breakdown.eta` `{ from, to }`, UI `breakdown_updated { id, unitId, kind: 'eta' }`
+           tanpa `status` (papan lain refetch, tablet tidak memunculkan kabar tahap))
 Produksi  GET  /api/production | /api/production/cycles
 BBM       GET  /api/fuel | /api/fuel/units/:id/hourly
 Safety    GET  /api/safety | PATCH /api/safety/overspeed/:id
@@ -282,6 +285,11 @@ Tablet    GET  /api/tablet/units | GET /api/tablet/roster | POST /api/tablet/log
            sebelumnya), disimpan ke `operator_session.hm_login` + `p2h.hm`; state memuat `p2h: { done, lastHm }`;
            P2H juga mengisi `hm_logout` sesi sebelumnya di unit itu yang `replaced`/`timeout` dan HM akhirnya kosong
            (`hm_logout_source next_operator`), publish `session_hm_filled`)
+          POST /api/tablet/fit-check body `{ answers: { slept6h, medication, problem, ready }, honest: true }` -> `{ fit, risks }`
+           (form bugar selamat setelah P2H lolos, pertanyaan di `apps/web/src/lib/fit-check.ts`; disimpan ke `fit_check` sekali per sesi
+           (409 `FIT_CHECK_DONE`), P2H belum = 409 `P2H_REQUIRED`; jawaban berisiko tidak mengunci Mulai kerja, web langsung
+           `insertAlert` tipe `fit_to_work` (warning, dispatcher + safety, `ref_table operator_session`) + UI `alert`;
+           state memuat `fitCheck: { done }`)
           GET  /api/tablet/shift-summary -> `{ summary, loginAt, endsAt, hmStart, prevHm, liveHm, materialNames }` (ringkasan sesi sampai sekarang, sesi tidak ditutup; `liveHm` = HM unit terakhir dari telemetri atau null, untuk tombol Pakai HM terakhir)
           POST /api/tablet/shift-end body `{ hm, confirmLargeGap? }` -> `{ summary }` (Shift selesai: tutup sesi `end_reason shift_end`,
            `hm_logout_source operator`, lalu urutan publish: `operator_session` null `hold`, `cmd:sim` tahan unit, baru `status_set` Standby S07 (kecuali breakdown)

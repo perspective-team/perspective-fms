@@ -89,14 +89,14 @@ Teks/istilah:
 - [ ] D-11/12. "Area Muat" jadi "Area Front", "Area Dumping/buang" jadi "Area Disposal" (nama geofence di data + semua label).
 
 Fitur:
-- [ ] D-1. Tablet: form bugar selamat setelah P2H (tidur >= 6 jam, minum obat, ada masalah, siap bekerja; Ya/Tidak). Jawaban berisiko: tetap boleh kerja, alert ke control room.
+- [ ] D-1. Tablet: form bugar selamat setelah P2H (tidur >= 6 jam, minum obat, ada masalah, siap bekerja; Ya/Tidak). Jawaban berisiko: tetap boleh kerja, alert ke control room. Kode + unit test selesai 8 Nov malam, cek di app live menunggu.
 - [ ] D-3. Dispatcher input cuaca Hujan/Cerah (tombol cuaca topbar) dengan jam mulai/selesai tercatat; total jam hujan per shift dipakai di UA, EWH, produktivitas.
 - [x] D-4. Fuel consumption total semua unit + per unit (Ringkasan + halaman Fuel).
 - [x] D-5. Ringkasan: klik kartu PA/MA/UA/EU membuka detail per unit, diurut dari yang paling jelek.
 - [x] D-6. Ringkasan: "5 kendala teratas" jadi diagram pareto (batang jam + garis kumulatif %).
 - [x] D-7. Ringkasan: Ritase per fleet per jam (nilai realistis, maks sekitar 25).
 - [ ] D-9. Dispatch: lokasi front excavator (mis. "Pit Utara") di header kolom.
-- [ ] D-13. Breakdown: dispatcher bisa edit estimasi unit ready (jam) setelah info mekanik.
+- [ ] D-13. Breakdown: dispatcher bisa edit estimasi unit ready (jam) setelah info mekanik. Kode + unit test selesai 8 Nov malam, cek di app live menunggu.
 - [ ] D-16. Alert fatigue dari dashcam (contoh dari simulator).
 - [ ] D-17. Safety: bagian event fatigue per operator.
 - [x] D-18..21. Laporan per fleet: tabel OB dan Coal dipisah; kolom Plan + Actual produktivitas per jam (ikut shift), lalu Produksi, lalu Problem productivity terbesar per fleet; hapus Ritase, CT rata-rata, Antri muat; Actual hijau kalau >= plan, merah kalau di bawah.

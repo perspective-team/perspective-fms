@@ -14,6 +14,8 @@ export const updateBreakdownSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('dispatch'), assignee: z.string().trim().min(1).max(80) }),
   z.object({ action: z.literal('start_repair') }),
   z.object({ action: z.literal('resolve'), note: z.string().trim().max(500).optional() }),
+  /** estimasi unit ready dari dispatcher setelah info mekanik (bukan tahap, status tidak berubah) */
+  z.object({ action: z.literal('set_eta'), etaAt: z.iso.datetime({ offset: true }) }),
 ])
 export type UpdateBreakdownInput = z.infer<typeof updateBreakdownSchema>
 

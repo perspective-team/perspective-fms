@@ -75,6 +75,8 @@ Prioritas fitur ada di `docs/02-features.md` ([W] wajib, [S] sebaiknya, [B] bonu
 
 ## Asumsi
 
+- Bugar selamat (D-1): alert `fit_to_work` dibuat web langsung (bukan worker) karena asalnya input manusia, bukan telemetri. Server tidak memblokir Mulai kerja tanpa form (cuma alur layar); P2H tidak lolos melewati form, jadi setelah breakdown selesai operator tidak ditanya lagi.
+- Estimasi ready breakdown (D-13): baru bisa diisi setelah laporan diterima, harus setelah sekarang dan maks 7 hari.
 - Penugasan mekanik: LV-02 jalan ke titik breakdown (lewat jaringan jalan lalu lurus ke titik). Saat tiba, simulator (sebagai mekanik) melapor "dalam perbaikan". Selesai tetap ditekan dispatcher. LV-02 kembali ke Workshop.
 - Template pesan dispatcher: `{loader}` dipilih dari dropdown, `{lokasi}` diisi lokasi live unit, `{jam}` default 30 menit dari sekarang.
 - Jenis ikon unit di tablet ditebak dari kode unit (DT-1xx HD785, DT-2xx HD465, DT-3xx FMX, EX, DZ, GR, WT, FT, LV).

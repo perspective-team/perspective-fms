@@ -13,6 +13,7 @@ import {
   noteText,
   SESSION_SOURCE_LABEL,
 } from '@/lib/attendance'
+import { fitRiskLabel } from '@/lib/fit-check'
 import { tr } from '@/lib/i18n'
 import { materialOf, useMaterials } from '@/lib/materials'
 import { P2H_SECTIONS } from '@/lib/p2h'
@@ -173,6 +174,26 @@ function SessionCard({ s }: { s: AttendanceSessionDetail }) {
           </ul>
         )}
       </div>
+
+      {s.source === 'tablet' ? (
+        <div className="text-dense">
+          <p className="text-label text-ink-2">{tr('Bugar selamat')}</p>
+          {s.fitRisks === null ? (
+            <p className="text-ink-3">{tr('Belum')}</p>
+          ) : s.fitRisks.length === 0 ? (
+            <p className="text-ink">{tr('Fit')}</p>
+          ) : (
+            <ul className="flex flex-col gap-1">
+              {s.fitRisks.map((k) => (
+                <li key={k} className="text-st-delay">
+                  <span aria-hidden>! </span>
+                  {tr(fitRiskLabel(k))}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      ) : null}
 
       {sum ? (
         <div className="flex flex-col gap-2 border-t border-line-subtle pt-3 text-dense">

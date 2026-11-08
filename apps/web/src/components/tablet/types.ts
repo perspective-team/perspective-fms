@@ -78,6 +78,8 @@ export type TabletState = {
   assignment: TabletAssignment
   /** P2H sesi ini sudah diisi, dan HM terakhir unit sebagai petunjuk isi HM awal */
   p2h: { done: boolean; lastHm: number | null }
+  /** form bugar selamat sesi ini sudah dikirim */
+  fitCheck: { done: boolean }
   /** fleet id ke kode excavator */
   loaders: Record<string, string>
 }

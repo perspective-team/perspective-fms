@@ -14,6 +14,7 @@ import { ORDER_STATUS_LABEL, type OrderLite, orderText } from '@/lib/orders'
 import { useSiteMeta } from '@/lib/queries'
 import { play } from '@/lib/sound'
 import { assignmentKey, assignmentToast } from './assignment-view'
+import { FitCheckScreen } from './fit-check-screen'
 import { LoginScreen, P2hScreen, PairScreen } from './setup-screens'
 import { ShiftEndDone, type ShiftEndResult } from './shift-end'
 import { useTablet } from './store'
@@ -40,7 +41,7 @@ function writeLocal(key: string, v: string | null) {
   }
 }
 
-type Stage = 'loading' | 'pair' | 'login' | 'p2h' | 'main' | 'done'
+type Stage = 'loading' | 'pair' | 'login' | 'p2h' | 'fit' | 'main' | 'done'
 
 const ZONE_TITLE: Record<string, (name: string) => string> = {
   restricted: (n) => tr('Area terlarang: {0}', n),
@@ -75,7 +76,7 @@ export function TabletApp() {
   const state = useQuery({
     queryKey: ['tablet-state', unitId],
     queryFn: () => api<TabletState>('/api/tablet/state'),
-    enabled: !!unitId && (stage === 'loading' || stage === 'p2h' || stage === 'main'),
+    enabled: !!unitId && (stage === 'loading' || stage === 'p2h' || stage === 'fit' || stage === 'main'),
     retry: false,
   })
   const geofences = useQuery({
@@ -94,8 +95,11 @@ export function TabletApp() {
         void api('/api/tablet/logout', { method: 'POST' }).finally(() => setStage('login'))
         return
       }
-      // sesi masih jalan tapi P2H belum diisi (mis. halaman dimuat ulang di layar P2H)
-      setStage(state.data.p2h.done ? 'main' : 'p2h')
+      // sesi masih jalan tapi P2H / bugar selamat belum diisi (mis. halaman dimuat ulang di layar itu).
+      // P2H tidak lolos (unit breakdown) tidak lewat form bugar selamat.
+      setStage(
+        !state.data.p2h.done ? 'p2h' : state.data.fitCheck.done || state.data.breakdown ? 'main' : 'fit',
+      )
     } else if (state.isError)
       setStage(state.error instanceof ApiError && state.error.status === 401 ? 'login' : 'main')
   }, [stage, unitId, state.isSuccess, state.isError, state.data, state.error])
@@ -458,6 +462,19 @@ export function TabletApp() {
             // P2H tidak lolos: langsung tampilkan status breakdown (unit tidak bisa ganti status sampai selesai)
             overlay: breakdown ? 'breakdown' : null,
           })
+          // P2H lolos: form bugar selamat dulu, baru kartu Arahan penugasan
+          setStage(breakdown ? 'main' : 'fit')
+        }}
+      />
+    )
+  }
+  if (stage === 'fit') {
+    if (!state.data) return <Skeleton className="h-dvh rounded-none" />
+    return (
+      <FitCheckScreen
+        name={state.data.operator?.name ?? ''}
+        onDone={async () => {
+          await state.refetch()
           setStage('main')
         }}
       />

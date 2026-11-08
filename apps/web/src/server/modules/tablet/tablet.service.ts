@@ -4,6 +4,7 @@ import {
   closeSessionWithSummary,
   type Db,
   fillMissingHmEnd,
+  insertAlert,
   type OpenSessionRow,
   openSessions,
   sessionSummary,
@@ -33,6 +34,7 @@ import {
 } from '@fms/shared'
 import { masterFiles } from '@fms/shared/master'
 import bcrypt from 'bcryptjs'
+import { type FitAnswers, fitAlertTitle, fitRisks } from '@/lib/fit-check'
 import { tr } from '@/lib/i18n'
 import { P2H_SECTIONS } from '@/lib/p2h'
 import { type TabletSession, tabletSession } from '../../auth/session'
@@ -51,12 +53,14 @@ import {
   activeOrderRoute,
   crewOperatorsElsewhere,
   delayCodesForTablet,
+  fitCheckDone,
   lockLogin,
   openSession,
   operatorForLogin,
   p2hInfo,
   reasonCategory,
   roster,
+  saveFitCheck,
   saveP2h,
   sessionActive,
   sessionInfo,
@@ -416,6 +420,42 @@ export async function p2h(
   return { ok: false, failed, breakdownId }
 }
 
+/**
+ * Form bugar selamat, sekali per sesi setelah P2H. Jawaban berisiko tidak mengunci tablet (keputusan sementara
+ * D-1 (a), lihat questions.md): operator tetap bisa Mulai kerja, control room dapat alert peringatan
+ * "DT-103: operator belum fit (...)" dan pengawas yang memutuskan.
+ */
+export async function fitCheck(t: TabletSession, answers: FitAnswers) {
+  if (!(await p2hInfo(t.sessionId, t.unitId)).done) {
+    throw new AppError(409, 'P2H_REQUIRED', tr('Kirim P2H dulu sebelum form bugar selamat.'))
+  }
+  const at = await siteNow()
+  const risks = fitRisks(answers)
+  const saved = await saveFitCheck({ ...t, answers, risks, at })
+  if (!saved) throw new AppError(409, 'FIT_CHECK_DONE', tr('Form bugar selamat sesi ini sudah dikirim.'))
+  if (risks.length > 0) {
+    const [op, u] = await Promise.all([operatorForLogin(t.operatorId), live(t.unitId)])
+    const alert = await insertAlert(db(), {
+      type: 'fit_to_work',
+      severity: 'warning',
+      unitId: t.unitId,
+      refTable: 'operator_session',
+      refId: t.sessionId,
+      title: fitAlertTitle(t.unitId, risks),
+      message: op?.name ?? t.operatorId,
+      locationLabel: u?.loc ?? null,
+      lon: u?.lon ?? null,
+      lat: u?.lat ?? null,
+      targetRoles: ['dispatcher', 'safety'],
+      createdAt: at,
+      payload: { operatorId: t.operatorId, risks },
+      actor: t.operatorId,
+    })
+    await publishUi({ type: 'alert', data: alert }, t.unitId)
+  }
+  return { fit: risks.length === 0, risks }
+}
+
 /** Kategori breakdown untuk P2H tidak lolos: "Lainnya", rincian poin ada di keterangan. */
 const P2H_BREAKDOWN_CATEGORY = 'B09'
 
@@ -586,6 +626,8 @@ export async function state(t: TabletSession) {
     assignment,
     /** belum P2H: tablet balik ke layar P2H. `lastHm` cuma petunjuk angka HM buat operator. */
     p2h: { done: p2hState.done, lastHm: p2hState.prevHm ?? u?.hm ?? null },
+    /** P2H sudah tapi form bugar selamat belum: tablet balik ke form itu */
+    fitCheck: { done: await fitCheckDone(t.sessionId) },
     loaders: Object.fromEntries(
       (await import('../dispatch/dispatch.repository').then((m) => m.fleets())).map((f) => [
         f.id,

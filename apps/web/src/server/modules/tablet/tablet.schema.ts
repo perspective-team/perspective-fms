@@ -1,5 +1,6 @@
 import { UNIT_STATUSES } from '@fms/shared'
 import { z } from 'zod'
+import type { FitAnswers } from '@/lib/fit-check'
 import { P2H_ITEM_KEYS } from '@/lib/p2h'
 
 const unitId = z.string().regex(/^[A-Z]{2}-\d{2,3}$/, 'Kode unit tidak valid')
@@ -18,6 +19,17 @@ export const p2hSchema = z.object({
   /** horse meter awal (jam) yang dibaca operator dari HM meter unit */
   hm: z.number({ error: 'Isi horse meter awal dulu' }).nonnegative().max(999_999.9),
   note: z.string().trim().max(300).optional(),
+})
+
+/** form bugar selamat: semua pertanyaan wajib dijawab, pernyataan jujur wajib dicentang */
+export const fitCheckSchema = z.object({
+  answers: z.object({
+    slept6h: z.boolean(),
+    medication: z.boolean(),
+    problem: z.boolean(),
+    ready: z.boolean(),
+  }) satisfies z.ZodType<FitAnswers>,
+  honest: z.literal(true, { error: 'Centang "Saya menjawab dengan jujur" dulu' }),
 })
 
 export const shiftEndSchema = z.object({

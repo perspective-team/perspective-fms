@@ -78,6 +78,8 @@ export type AttendanceSessionDetail = {
   hmLogout: number | null
   hmLogoutSource: 'operator' | 'next_operator' | null
   p2h: { state: P2hState; failed: { key: string; reason: string | null }[] }
+  /** form bugar selamat: kunci jawaban berisiko (kosong = fit), null = belum mengisi */
+  fitRisks: string[] | null
   summary: SessionSummary | null
   summaryLive: boolean
 }

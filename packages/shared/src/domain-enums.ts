@@ -55,6 +55,9 @@ export const ALERT_TYPES = [
   'offline',
   'dispatch_suggestion',
   'hm_missing',
+  'fatigue',
+  /** form bugar selamat di tablet dijawab berisiko (tidur kurang, obat, masalah, belum siap) */
+  'fit_to_work',
   'system',
 ] as const
 export type AlertType = (typeof ALERT_TYPES)[number]
