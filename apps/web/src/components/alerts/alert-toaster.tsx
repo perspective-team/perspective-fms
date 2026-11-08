@@ -38,7 +38,7 @@ export function AlertToaster() {
       const m = (e as CustomEvent<Record<string, unknown>>).detail
       if (m.senderKind !== 'operator' || !isFresh(String(m.createdAt))) return
       if (!useLive.getState().muted) play('message')
-      toast(tr('Pesan dari {0}', m.senderUnitId), {
+      toast.info(tr('Pesan dari {0}', m.senderUnitId), {
         description: String(m.body),
         action: { label: tr('Balas'), onClick: () => router.push(`/chat?c=unit:${m.senderUnitId}`) },
       })
@@ -69,7 +69,7 @@ function showAlert(a: AlertLite, muted: boolean, open: (id: number) => void) {
   }
   if (a.severity === 'critical') toast.error(a.title, opts)
   else if (a.severity === 'warning') toast.warning(a.title, opts)
-  else toast(a.title, opts)
+  else toast.info(a.title, opts)
 }
 
 export type { UiEvent }

@@ -1,6 +1,7 @@
 'use client'
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { CircleCheck, Info, OctagonAlert, TriangleAlert } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Toaster } from 'sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
@@ -54,10 +55,29 @@ export function Providers({ children, locale }: { children: React.ReactNode; loc
           closeButton
           visibleToasts={8}
           offset={{ top: 108, bottom: 96, right: 16 }}
+          // level toast: kritis = error, peringatan = warning, info, berhasil = success (ikon + garis warna)
+          icons={{
+            error: <OctagonAlert className="size-4 text-st-breakdown" />,
+            warning: <TriangleAlert className="size-4 text-st-delay" />,
+            info: <Info className="size-4 text-info" />,
+            success: <CircleCheck className="size-4 text-st-operating" />,
+          }}
+          // CSS sonner menang atas kelas utilitas: warna dasar lewat variabelnya, garis level pakai `!`
+          style={
+            {
+              '--normal-bg': 'var(--surface-2)',
+              '--normal-border': 'var(--line)',
+              '--normal-text': 'var(--ink)',
+            } as React.CSSProperties
+          }
           toastOptions={{
             classNames: {
-              toast: 'border border-line bg-surface-2 text-ink shadow-float rounded-float font-sans',
-              description: 'text-ink-2',
+              toast: 'shadow-float rounded-float font-sans',
+              description: '!text-ink-2',
+              error: '!border-l-4 !border-l-st-breakdown',
+              warning: '!border-l-4 !border-l-st-delay',
+              info: '!border-l-4 !border-l-info',
+              success: '!border-l-4 !border-l-st-operating',
             },
           }}
         />

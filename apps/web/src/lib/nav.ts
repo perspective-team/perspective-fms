@@ -17,6 +17,8 @@ export type MenuItem = {
   label: string
   /** label pendek untuk rail sempit (72 px) */
   short: string
+  /** isi menu singkat, tampil sebagai tooltip rail */
+  description: string
   group: AccessGroup
 }
 
@@ -44,7 +46,18 @@ const NAV: Partial<Record<AccessKey, { href: Route; short: string }>> = {
 
 const MENU_RAW: MenuItem[] = ACCESS_CATALOG.flatMap((c) => {
   const nav = NAV[c.key]
-  return nav ? [{ key: c.key, href: nav.href, label: c.label, short: nav.short, group: c.group }] : []
+  return nav
+    ? [
+        {
+          key: c.key,
+          href: nav.href,
+          label: c.label,
+          short: nav.short,
+          description: c.description,
+          group: c.group,
+        },
+      ]
+    : []
 })
 
 export const MENU: readonly MenuItem[] = localized(localized(localized(MENU_RAW)))

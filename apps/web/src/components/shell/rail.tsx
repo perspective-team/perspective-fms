@@ -1,15 +1,53 @@
 'use client'
 
-import { ACCESS_GROUPS } from '@fms/shared'
+import { ACCESS_GROUPS, type AccessKey } from '@fms/shared'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { api } from '@/lib/api'
 import { tr } from '@/lib/i18n'
+import { useLive } from '@/lib/live/store'
 import { GROUP_LABEL, type MenuItem, menuForPath } from '@/lib/nav'
 import { cn } from '@/lib/utils'
 import { MENU_ICONS } from './menu-icons'
+
+/**
+ * Angka badge merah di rail: chat operator belum dibaca, alert terbuka, breakdown belum selesai.
+ * Dimuat ulang cuma saat event SSE masuk. Kunci anak (`[..., 'badge']`) ikut invalidasi halaman Komunikasi &
+ * Breakdown, tapi cache-nya terpisah: data rail tidak boleh masuk ke halaman yang sedang hydrate (mismatch SSR).
+ */
+function useRailBadges(keys: Set<AccessKey>): Partial<Record<AccessKey, number>> {
+  const qc = useQueryClient()
+  const openAlerts = useLive((s) => s.openAlerts)
+  const convs = useQuery({
+    queryKey: ['conversations', 'badge'],
+    queryFn: () => api<{ kind: string; unread: number }[]>('/api/conversations'),
+    enabled: keys.has('chat'),
+  })
+  const breakdowns = useQuery({
+    queryKey: ['breakdowns', 'badge'],
+    queryFn: () => api<{ items: { status: string }[] }>('/api/breakdowns'),
+    enabled: keys.has('maintenance'),
+  })
+  useEffect(() => {
+    const onMsg = () => void qc.invalidateQueries({ queryKey: ['conversations'] })
+    const onBd = () => void qc.invalidateQueries({ queryKey: ['breakdowns'] })
+    window.addEventListener('fms:message', onMsg)
+    window.addEventListener('fms:breakdown', onBd)
+    return () => {
+      window.removeEventListener('fms:message', onMsg)
+      window.removeEventListener('fms:breakdown', onBd)
+    }
+  }, [qc])
+  return {
+    alerts: openAlerts,
+    chat: convs.data?.reduce((n, c) => n + (c.kind === 'unit' ? c.unread : 0), 0),
+    maintenance: breakdowns.data?.items.filter((b) => b.status !== 'resolved').length,
+  }
+}
 
 type RailMode = 'auto' | 'open' | 'closed'
 const RAIL_KEY = 'fms.rail'
@@ -51,6 +89,7 @@ export function Rail({ items }: { items: MenuItem[] }) {
   }
   const ToggleIcon = wide ? PanelLeftClose : PanelLeftOpen
 
+  const badges = useRailBadges(new Set(items.map((i) => i.key)))
   const active = menuForPath(pathname)?.key
   const groups = ACCESS_GROUPS.map((g) => ({ g, list: items.filter((i) => i.group === g) })).filter(
     (x) => x.list.length > 0,
@@ -68,6 +107,7 @@ export function Rail({ items }: { items: MenuItem[] }) {
           {list.map((item) => {
             const Icon = MENU_ICONS[item.key]
             const isActive = item.key === active
+            const badge = badges[item.key] ?? 0
             return (
               <Tooltip key={item.key}>
                 <TooltipTrigger asChild>
@@ -91,9 +131,18 @@ export function Rail({ items }: { items: MenuItem[] }) {
                       {item.short}
                     </span>
                     <span className="hidden text-ui rail-wide:inline">{item.label}</span>
+                    {badge > 0 ? (
+                      <span className="tabular absolute top-1 right-1 min-w-4 rounded-full bg-st-breakdown px-1 text-center text-[11px] leading-4 font-semibold text-ink rail-wide:static rail-wide:ml-auto">
+                        {badge > 99 ? '99+' : badge}
+                        <span className="sr-only"> {tr('baru')}</span>
+                      </span>
+                    ) : null}
                   </Link>
                 </TooltipTrigger>
-                {wide ? null : <TooltipContent side="right">{item.label}</TooltipContent>}
+                <TooltipContent side="right" className="flex max-w-60 flex-col items-start gap-0.5">
+                  <span className="font-semibold">{item.label}</span>
+                  <span>{item.description}</span>
+                </TooltipContent>
               </Tooltip>
             )
           })}

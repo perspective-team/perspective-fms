@@ -9,7 +9,7 @@ import { toast } from 'sonner'
 import { EmptyState, ErrorState, LoadingRows, Skeleton } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
 import { ApiError, api } from '@/lib/api'
-import { tr } from '@/lib/i18n'
+import { localized, tr } from '@/lib/i18n'
 import { siteNow, useUnits } from '@/lib/live/store'
 import { useFleets } from '@/lib/queries'
 import { cn } from '@/lib/utils'
@@ -43,6 +43,17 @@ type Quick = Record<string, { code: string; text: string }[]>
 
 const LOADERS = ['EX-01', 'EX-02', 'EX-03', 'EX-04', 'EX-05']
 
+type Tab = 'latest' | 'unit' | 'broadcast'
+const TABS: { key: Tab; label: string }[] = localized(
+  localized(
+    localized([
+      { key: 'latest', label: 'Terbaru' },
+      { key: 'unit', label: 'Chat' },
+      { key: 'broadcast', label: 'Broadcast' },
+    ]),
+  ),
+)
+
 function fillTemplate(text: string, vars: Record<string, string>) {
   return text.replace(/\{(\w+)\}/g, (m, k: string) => vars[k] ?? m)
 }
@@ -53,6 +64,7 @@ export function ChatView() {
   const qc = useQueryClient()
   const selected = params.get('c') ?? (params.get('unit') ? `unit:${params.get('unit')}` : null)
   const [q, setQ] = useState('')
+  const [tab, setTab] = useState<Tab>('latest')
 
   const convs = useQuery({
     queryKey: ['conversations'],
@@ -86,10 +98,15 @@ export function ChatView() {
 
   const list = useMemo(() => {
     const needle = q.trim().toUpperCase()
-    return (convs.data ?? []).filter(
+    const found = (convs.data ?? []).filter(
       (c) => !needle || c.title.toUpperCase().includes(needle) || c.id.toUpperCase().includes(needle),
     )
-  }, [convs.data, q])
+    if (tab !== 'latest') return found.filter((c) => c.kind === tab)
+    // Terbaru: chat dan broadcast campur, yang punya pesan saja, terbaru di atas
+    return found
+      .filter((c) => c.lastMessageAt)
+      .sort((a, b) => (b.lastMessageAt ?? '').localeCompare(a.lastMessageAt ?? ''))
+  }, [convs.data, q, tab])
 
   const open = (id: string) => router.replace(`/chat?c=${encodeURIComponent(id)}`, { scroll: false })
 
@@ -108,6 +125,25 @@ export function ChatView() {
             aria-label={tr('Cari percakapan')}
             className="h-8 rounded-control border border-line bg-surface-2 px-2.5 text-dense text-ink placeholder:text-ink-3"
           />
+          <div role="tablist" aria-label={tr('Jenis percakapan')} className="flex gap-1">
+            {TABS.map((t) => (
+              <button
+                key={t.key}
+                type="button"
+                role="tab"
+                aria-selected={tab === t.key}
+                onClick={() => setTab(t.key)}
+                className={cn(
+                  'h-8 flex-1 rounded-control border px-3 text-dense',
+                  tab === t.key
+                    ? 'border-accent/60 bg-surface-3 text-ink'
+                    : 'border-line text-ink-2 hover:bg-surface-2',
+                )}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
         </div>
         {convs.isPending ? (
           <div className="p-3">
@@ -117,6 +153,10 @@ export function ChatView() {
           <div className="p-3">
             <ErrorState message={convs.error.message} onRetry={() => void convs.refetch()} />
           </div>
+        ) : list.length === 0 ? (
+          <p className="p-3 text-dense text-ink-2">
+            {q.trim() ? tr('Tidak ada percakapan yang cocok.') : tr('Belum ada pesan')}
+          </p>
         ) : (
           <ul className="min-h-0 flex-1 divide-y divide-line-subtle overflow-y-auto">
             {list.map((c) => (

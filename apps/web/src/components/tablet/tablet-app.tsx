@@ -403,7 +403,7 @@ export function TabletApp() {
       setStage('done')
     } else {
       // ketuk dua kali / sesi sudah ditutup di tempat lain: bukan error, cukup kabari lalu ke login
-      toast(tr('Sesi sudah ditutup.'))
+      toast.info(tr('Sesi sudah ditutup.'))
       setStage('login')
     }
   }, [])

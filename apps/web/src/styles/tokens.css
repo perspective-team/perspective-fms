@@ -23,6 +23,8 @@
   --st-breakdown: #d03b3b;
   --st-offline: #5c564c;
   --sev-serious: #ec835a;
+  /* level info (toast): biru, beda dari status unit */
+  --info: #3987e5;
   --chart-1: #3987e5;
   --chart-2: #d95926;
   /* palet kategori material (urutan tetap, lolos validator buta warna di surface gelap) */
@@ -58,6 +60,7 @@
   --accent: #f2b705;
   --accent-ink: #1d1b17;
   --accent-text: #8a6400;
+  --info: #2a78d6;
   --chart-1: #2a78d6;
   --chart-2: #eb6834;
   /* kontras < 3:1 di terang untuk 3/4/5: grafik wajib legenda + tampilan tabel */
