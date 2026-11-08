@@ -66,10 +66,10 @@ Hasil tes tangan Abel atas `docs/12-tes-manual-flow-v2.md`. Nomor = nomor poin A
 
 ## Grup B2: tablet, feedback kedua (8 Nov malam)
 
-- [ ] B2-1. Kartu Arahan penugasan sebelum Mulai kerja menutupi peta. Pindahkan ke panel kanan (tempat yang sama dengan Penugasan aktif), tombol Mulai kerja dan Lapor kendala ikut di sana. Peta bebas.
-- [ ] B2-3. Penugasan aktif di panel kanan diberi border (kartu), supaya rapi.
-- [ ] B2-4. Layar Problem productivity menampilkan status sekarang di atas (mis. "Status sekarang: Delay: Isi BBM") dan tombol status yang aktif ditandai.
-- [ ] B2-5. Semua jam/timestamp tampil sampai detik (jam di bar atas tablet, waktu chat, waktu kejadian di control room). Tanggal saja dan laporan tetap.
-- [ ] B2-6. Chat tablet: kotak Tulis pesan mengisi sisa tinggi kolom kanan.
+- [x] B2-1. Kartu Arahan penugasan sebelum Mulai kerja menutupi peta. Pindahkan ke panel kanan (tempat yang sama dengan Penugasan aktif), tombol Mulai kerja dan Lapor kendala ikut di sana. Peta bebas. Speed dan Menuju disembunyikan selama kartu tampil supaya muat 1280 x 800; HP: kartu di bawah Ritase/Status.
+- [x] B2-3. Penugasan aktif di panel kanan diberi border (kartu), supaya rapi.
+- [x] B2-4. Layar Problem productivity menampilkan status sekarang di atas (mis. "Status sekarang: Delay: Isi BBM") dan tombol status yang aktif ditandai (cincin + centang, juga grup Idle).
+- [x] B2-5. Semua jam/timestamp tampil sampai detik (jam di bar atas tablet, waktu chat, waktu kejadian di control room). Tanggal saja dan laporan tetap. Jadwal shift, kehadiran, dan Jam mulai di ringkasan Shift selesai juga tetap jam:menit.
+- [x] B2-6. Chat tablet: kotak Tulis pesan mengisi sisa tinggi kolom kanan. Enter kirim, Shift+Enter baris baru; HP tetap sebaris.
 - Jawaban B2-2: Penugasan aktif per unit. Truk melihat excavator, titik muat/buang, material, target; excavator melihat fleet-nya termasuk daftar truk.
 - Jawaban B2-7: ya, chat dari control room langsung membuka layar chat kalau unit diam dan tidak ada layar lain terbuka; kalau jalan muncul kartu kecil.

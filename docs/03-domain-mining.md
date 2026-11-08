@@ -254,7 +254,7 @@ Fungsi ini satu (`createLocator(geo).describe()`, `packages/domain/src/location.
 - Pengecualian: input dan petunjuk HM awal di tablet satu standar di semua bahasa, tanpa pemisah ribuan, desimal koma, maks 1 angka di belakang koma (`15780,2`). Pakai `parseHm` dan `fmtHmInput` di `packages/domain/src/format.ts`.
 - Satuan selalu tampil: BCM, ton, L, L/jam, km/jam, mnt. Mode Inggris lewat `localUnit`: km/jam jadi km/h, mnt jadi min, dtk jadi sec, rit jadi trip.
 - Persen tanpa desimal di kartu KPI (`92%`), 1 desimal di tabel (`91,6%`).
-- Pakai helper `packages/domain/src/format.ts` (`fmtNumber`, `fmtQty`, `fmtTime`, dll), jangan format manual dan jangan panggil `Intl.NumberFormat` langsung.
+- Pakai helper `packages/domain/src/format.ts` (`fmtNumber`, `fmtQty`, `fmtTime`, dll), jangan format manual dan jangan panggil `Intl.NumberFormat` langsung. Jam live dan waktu kejadian pakai `fmtTimeSec`/`fmtDateTimeSec` (sampai detik); `fmtTime` (jam:menit) untuk jadwal shift, laporan, sumbu grafik, dan kehadiran.
 
 ## 10. Angka realistis (biar Mas Yosa nggak ngerasa aneh)
 
