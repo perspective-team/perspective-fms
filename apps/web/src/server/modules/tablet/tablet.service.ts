@@ -46,7 +46,6 @@ import { listMessages } from '../chat/chat.repository'
 import * as chat from '../chat/chat.service'
 import { list as listMaterials } from '../materials/materials.repository'
 import { siteNow } from '../units/units.controller'
-import { recordPinFail } from './pin-lock'
 import {
   activeOrderRoute,
   crewOperatorsElsewhere,
@@ -143,35 +142,14 @@ export async function rosterFor(unitId: string) {
   return { shiftName: shift.name, crew, operators, others }
 }
 
-const PIN_MAX_OPERATOR = 5
-const PIN_MAX_UNIT = 20
-
-/** Tolak login kalau PIN salah terlalu sering (per operator di unit ini, atau per unit). */
-async function assertPinNotLocked(opKey: string, unitKey: string): Promise<void> {
-  const [opFails, unitFails] = await Promise.all([redis().get(opKey), redis().get(unitKey)])
-  const key = Number(opFails) >= PIN_MAX_OPERATOR ? opKey : Number(unitFails) >= PIN_MAX_UNIT ? unitKey : null
-  if (!key) return
-  const minutes = Math.max(1, Math.ceil((await redis().ttl(key)) / 60))
-  throw new AppError(
-    429,
-    'PIN_LOCKED',
-    tr('PIN salah terlalu sering. Coba lagi dalam {0} menit, atau hubungi pengawas.', String(minutes)),
-  )
-}
-
+// PIN salah tidak pernah mengunci login (keputusan Abel 8 Nov): operator di lapangan tidak boleh tertahan di luar unit
 export async function login(unitId: string, operatorId: string, pin: string) {
   if (!(await unitHasTablet(unitId))) throw Errors.notFound(tr('Tablet unit {0}', unitId))
-  const opKey = KEYS.pinFail(unitId, operatorId)
-  const unitKey = KEYS.pinFail(unitId)
-  await assertPinNotLocked(opKey, unitKey)
   const op = await operatorForLogin(operatorId)
   const valid = op?.pinHash ? await bcrypt.compare(pin, op.pinHash) : false
   if (!op?.isActive || !valid) {
-    await recordPinFail(redis(), opKey, PIN_MAX_OPERATOR)
-    await recordPinFail(redis(), unitKey, PIN_MAX_UNIT)
     throw new AppError(401, 'INVALID_PIN', tr('PIN salah. Coba lagi, atau hubungi pengawas kalau lupa PIN.'))
   }
-  await redis().del(opKey)
   const at = await siteNow()
   const shift = sessionShiftFor({ at, operatorCrew: op.crew })
   // satu sesi aktif per unit dan per operator: sesi lama ditutup "replaced" dengan ringkasan, lalu sesi baru dibuka

@@ -12,7 +12,7 @@ Checklist buat dicoba tangan sebelum merge. Semua fitur ini sudah lulus tes otom
 ## Tablet operator
 
 - [ ] Pasang unit (mis. DT-103), pilih operator, PIN. Kotak cari "Operator lain crew ini" menemukan operator unit lain.
-- [ ] PIN salah 5 kali: terkunci 5 menit dengan pesan jelas, setelah itu bisa login lagi (counter selalu punya batas waktu).
+- [ ] PIN salah berkali-kali: pesan "PIN salah" jelas, tidak pernah terkunci, PIN benar langsung masuk.
 - [ ] P2H: semua aman + HM awal, lalu kartu Arahan penugasan (muat, buang, material) tampil, tombol Mulai kerja.
 - [ ] P2H dengan satu X + alasan: tidak bisa mulai kerja, unit jadi breakdown.
 - [ ] Problem productivity: ganti ke Delay/Standby, lalu Lanjut operasi.

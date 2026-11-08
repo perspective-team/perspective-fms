@@ -37,12 +37,6 @@ export const KEYS = {
    * yang waktunya (login_at/logout_at) memakai jam simulasi. Nilai lama berupa angka polos dianggap tidak ada.
    */
   tabletSeen: (sessionId: number) => `tablet:seen:${sessionId}`,
-  /**
-   * Counter PIN salah di login tablet (TTL 300 detik): per operator di satu unit (`unitId` + `operatorId`) dan per
-   * unit (tanpa `operatorId`, supaya tidak bisa ganti-ganti nama operator). Lewat batas = login dikunci 5 menit.
-   */
-  pinFail: (unitId: string, operatorId?: string) =>
-    operatorId ? `tablet:pinfail:${unitId}:${operatorId}` : `tablet:pinfail:${unitId}`,
   /** counter versi hak akses (`INCR` tiap simpan); web memuat ulang cache hak akses kalau berubah */
   accessVersion: 'access:version',
   /**
