@@ -567,7 +567,14 @@ function StatusSheet({ state, onClose }: { state: TabletState; onClose: () => vo
     return (
       <Sheet title={tr('Idle: {0}', group.label)} onClose={onClose}>
         <div className="flex flex-col gap-4">
-          <Button variant="secondary" size="touch" className="self-start" onClick={() => setGroup(null)}>
+          {/* key: jangan pakai ulang elemen tombol kuning "Lanjut operasi" (transisi warna kuning ke abu-abu) */}
+          <Button
+            key="back"
+            variant="secondary"
+            size="touch"
+            className="self-start"
+            onClick={() => setGroup(null)}
+          >
             <ChevronLeft /> {tr('Kembali|nav')}
           </Button>
           <p className="text-section text-ink-2">{tr('Pilih masalah yang bikin unit idle.')}</p>
