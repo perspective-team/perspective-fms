@@ -1,8 +1,9 @@
 'use client'
 
 import { fmtHmInput, parseHm } from '@fms/domain'
-import { TriangleAlert } from 'lucide-react'
+import { History, TriangleAlert } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { Button } from '@/components/ui/button'
 import { tr } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
@@ -28,6 +29,7 @@ export function HmField({
   error,
   warning,
   message,
+  latest,
 }: {
   id: string
   /** label di dalam kotak input */
@@ -46,9 +48,13 @@ export function HmField({
   warning?: string | null
   /** pesan biasa saat tidak ada error/peringatan */
   message?: ReactNode
+  /** HM unit terakhir dari sistem (telemetri) untuk tombol "Pakai HM terakhir"; null = belum terbaca, tombol mati */
+  latest?: number | null
 }) {
   const hm = parseHm(value)
   const msgId = `${id}-hint`
+  // HM meter tidak pernah mundur: telemetri yang tertinggal dari HM patokan diganti patokan, supaya tetap lolos cek
+  const fill = latest == null ? null : Math.max(latest, refValue ?? 0)
   return (
     <>
       <div className="grid max-w-4xl grid-cols-2 gap-3 max-md:grid-cols-1">
@@ -95,6 +101,25 @@ export function HmField({
           {hint ? <span className="text-dense text-ink-3">{hint}</span> : null}
         </label>
       </div>
+      {latest !== undefined ? (
+        <div className="flex max-w-4xl flex-wrap items-center gap-x-4 gap-y-2">
+          <Button
+            type="button"
+            variant="secondary"
+            size="touch"
+            disabled={fill === null}
+            onClick={() => fill !== null && onChange(fmtHmInput(fill))}
+            className="max-md:w-full"
+          >
+            <History aria-hidden /> {tr('Pakai HM terakhir')}
+          </Button>
+          <span className="tabular text-dense text-ink-2">
+            {fill !== null
+              ? tr('HM unit di sistem {0} jam. Cocokkan dulu dengan HM meter.', fmtHmInput(fill))
+              : tr('HM unit belum terbaca dari sistem, ketik dari HM meter.')}
+          </span>
+        </div>
+      ) : null}
       <p
         id={msgId}
         aria-live="polite"

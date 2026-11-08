@@ -279,7 +279,7 @@ Tablet    GET  /api/tablet/units | GET /api/tablet/roster | POST /api/tablet/log
            sebelumnya), disimpan ke `operator_session.hm_login` + `p2h.hm`; state memuat `p2h: { done, lastHm }`;
            P2H juga mengisi `hm_logout` sesi sebelumnya di unit itu yang `replaced`/`timeout` dan HM akhirnya kosong
            (`hm_logout_source next_operator`), publish `session_hm_filled`)
-          GET  /api/tablet/shift-summary -> `{ summary, loginAt, endsAt, hmStart, prevHm }` (ringkasan sesi sampai sekarang, sesi tidak ditutup)
+          GET  /api/tablet/shift-summary -> `{ summary, loginAt, endsAt, hmStart, prevHm, liveHm, materialNames }` (ringkasan sesi sampai sekarang, sesi tidak ditutup; `liveHm` = HM unit terakhir dari telemetri atau null, untuk tombol Pakai HM terakhir)
           POST /api/tablet/shift-end body `{ hm, confirmLargeGap? }` -> `{ summary }` (Shift selesai: tutup sesi `end_reason shift_end`,
            `hm_logout_source operator`, lalu urutan publish: `operator_session` null `hold`, `cmd:sim` tahan unit, baru `status_set` Standby S07 (kecuali breakdown)
            supaya baris S07 di worker tanpa operator, cookie dihapus;

@@ -583,7 +583,7 @@ export const EN: Record<string, string> = {
   'Status sejak': 'Status since',
   Kosong: 'Empty',
   'L/jam': 'L/h',
-  'BBM shift ini': 'Fuel this shift',
+  'Fuel shift ini': 'Fuel this shift',
   'Overspeed shift': 'Shift overspeed',
   'Data terakhir': 'Last data',
   'Snapshot dashcam muncul saat kamera terhubung': 'Dashcam snapshots appear when the camera is connected',
@@ -620,6 +620,97 @@ export const EN: Record<string, string> = {
   Lebar: 'Width',
   'Batas speed': 'Speed limit',
   Kode: 'Code',
+  // Master Data CRUD + kotak cari (feedback 22, 25)
+  'Unit, operator, material, geofence, jalan, kode delay, dan pesan cepat. Data profil simulator operator tidak pernah ditampilkan.':
+    'Units, operators, materials, geofences, roads, delay codes, and quick messages. Operator simulator profile data is never shown.',
+  'Pesan cepat': 'Quick messages',
+  Tambah: 'Add',
+  'Tambah unit': 'Add unit',
+  'Tambah operator': 'Add operator',
+  'Tambah kode delay': 'Add delay code',
+  'Tambah pesan cepat': 'Add quick message',
+  'Unit disimpan': 'Unit saved',
+  'Operator disimpan': 'Operator saved',
+  'Kode delay disimpan': 'Delay code saved',
+  'Pesan cepat disimpan': 'Quick message saved',
+  'Cari unit, model, atau fleet': 'Search unit, model, or fleet',
+  'Cari nama, ID, NIK, atau crew': 'Search name, ID, employee no., or crew',
+  'Cari kode atau nama material': 'Search material code or name',
+  'Cari jalan atau segmen': 'Search road or segment',
+  'Cari kode atau nama': 'Search code or name',
+  'Cari kode atau isi pesan': 'Search code or message text',
+  'Cari unit, kejadian, atau lokasi': 'Search unit, event, or location',
+  'Cari unit, lokasi, operator, atau mekanik': 'Search unit, location, operator, or mechanic',
+  'Semua kategori': 'All categories',
+  'Tidak ada yang cocok dengan filter.': 'Nothing matches the filter.',
+  'Tidak ada yang cocok dengan "{0}"': 'Nothing matches "{0}"',
+  'Coba kata lain atau hapus pencarian.': 'Try another word or clear the search.',
+  'Tidak ada yang cocok dengan "{0}". Coba kata lain atau hapus pencarian.':
+    'Nothing matches "{0}". Try another word or clear the search.',
+  'Isian bertanda * wajib diisi.': 'Fields marked * are required.',
+  'Tidak bisa diubah': 'Cannot be changed',
+  'Data nonaktif tetap tersimpan di riwayat tapi tidak bisa dipilih lagi.':
+    'Inactive data stays in the history but can no longer be picked.',
+  'Gagal menyimpan. Coba lagi.': 'Save failed. Try again.',
+  'Gagal menghapus. Coba lagi.': 'Delete failed. Try again.',
+  '{0} dinonaktifkan': '{0} deactivated',
+  'Data yang belum pernah dipakai bisa dihapus. Tindakan ini tidak bisa dibatalkan.':
+    'Data that was never used can be deleted. This cannot be undone.',
+  'Operator ke control room': 'Operator to control room',
+  'Control room ke operator': 'Control room to operator',
+  'Kode unit': 'Unit code',
+  'Kelas unit ikut model.': 'The unit class follows the model.',
+  'Isi ID tablet supaya unit bisa login dan chat.': 'Fill in the tablet ID so the unit can log in and chat.',
+  'ID operator': 'Operator ID',
+  Jabatan: 'Job title',
+  'Nomor SIMPER': 'SIMPER number',
+  'Pisahkan dengan koma, contoh HD785, PC2000.': 'Separate with commas, for example HD785, PC2000.',
+  'PIN tablet': 'Tablet PIN',
+  '4 sampai 6 angka, dipakai login di tablet.': '4 to 6 digits, used to log in on the tablet.',
+  'Kosongkan kalau PIN tidak diganti.': 'Leave empty to keep the current PIN.',
+  'Awalan F, R, P masuk grup Idle di tablet (Front, Road, Disposal).':
+    'Prefixes F, R, P go into the Idle groups on the tablet (Front, Road, Disposal).',
+  Arah: 'Direction',
+  'Boleh pakai isian {loader}, {lokasi}, atau {jam}.': 'You can use the fields {loader}, {lokasi}, or {jam}.',
+  'Wajib diisi.': 'Required.',
+  'Isi angka.': 'Enter a number.',
+  'Format kode unit seperti DT-110: 2 sampai 3 huruf, tanda hubung, 2 sampai 4 angka.':
+    'Unit code format like DT-110: 2 to 3 letters, a hyphen, 2 to 4 digits.',
+  'Format ID seperti OPR-1050: 3 huruf, tanda hubung, 2 sampai 4 angka.':
+    'ID format like OPR-1050: 3 letters, a hyphen, 2 to 4 digits.',
+  'Format kode seperti S14: 1 huruf lalu 2 angka.': 'Code format like S14: 1 letter then 2 digits.',
+  'Format kode seperti Q10 atau BC07: 1 sampai 3 huruf lalu 2 sampai 3 angka.':
+    'Code format like Q10 or BC07: 1 to 3 letters then 2 to 3 digits.',
+  'Pilih model.': 'Pick a model.',
+  'Tahun antara 1990 dan 2100.': 'Year between 1990 and 2100.',
+  'HM antara 0 dan 999.999.': 'HM between 0 and 999,999.',
+  'Nama minimal 2 huruf.': 'Name of at least 2 characters.',
+  'Terlalu panjang.': 'Too long.',
+  'Pilih crew.': 'Pick a crew.',
+  'Pilih peran.': 'Pick a role.',
+  'Tanggal tidak valid.': 'Invalid date.',
+  'Isi tanggal berlaku SIMPER.': 'Fill in the SIMPER expiry date.',
+  'PIN 4 sampai 6 angka.': 'PIN of 4 to 6 digits.',
+  'Pilih kategori.': 'Pick a category.',
+  'Pilih arah pesan.': 'Pick the message direction.',
+  'Isi pesan minimal 2 huruf.': 'Message of at least 2 characters.',
+  'Urutan 0 sampai 999.': 'Order from 0 to 999.',
+  'Kode {0} sudah dipakai. Pakai kode lain.': 'Code {0} is already used. Use another code.',
+  '{0} data bawaan site, dipakai simulator dan skenario demo. Tidak bisa dihapus, nonaktifkan saja.':
+    '{0} is built-in site data used by the simulator and demo scenarios. It cannot be deleted, deactivate it instead.',
+  '{0} tidak bisa dihapus karena sudah punya riwayat. Nonaktifkan saja.':
+    '{0} cannot be deleted because it already has history. Deactivate it instead.',
+  'Model {0} tidak dikenal. Muat ulang halaman lalu pilih model dari daftar.':
+    'Model {0} is unknown. Reload the page, then pick a model from the list.',
+  '{0} masih alat muat {1} yang aktif. Ganti alat muat di Setting fleet dulu.':
+    '{0} is still the loader of the active {1}. Change the loader in Fleet setup first.',
+  '{0} sedang dipakai operator {1} di tablet. Minta operator Shift selesai dulu.':
+    '{0} is in use by operator {1} on the tablet. Ask the operator to end the shift first.',
+  '{0} masih login di tablet {1}. Minta operator Shift selesai dulu.':
+    '{0} is still logged in on tablet {1}. Ask the operator to end the shift first.',
+  'Operator {0}': 'Operator {0}',
+  'Kode delay {0}': 'Delay code {0}',
+  'Pesan cepat {0}': 'Quick message {0}',
 
   // playback
   'Putar ulang pergerakan unit. Warna jejak makin pekat makin cepat. Titik: oranye overspeed, merah breakdown, hijau ritase selesai.':
@@ -636,14 +727,14 @@ export const EN: Record<string, string> = {
   // laporan: BBM
   '{0} L/jam': '{0} L/h',
   Standar: 'Standard',
-  'Data dari flow meter di jalur masuk & balik mesin, tanpa ngebolongin tangki. BBM terbakar = aliran masuk dikurangi aliran balik.':
+  'Data dari flow meter di jalur masuk & balik mesin, tanpa ngebolongin tangki. Fuel terbakar = aliran masuk dikurangi aliran balik.':
     'Data from flow meters on the engine supply and return lines, with no tank drilling. Fuel burned = supply flow minus return flow.',
-  'Data BBM gagal dimuat': 'Fuel data failed to load',
+  'Data fuel gagal dimuat': 'Fuel data failed to load',
   '{0}, target {1}': '{0}, target {1}',
   'Fuel rate per jam {0}': 'Hourly fuel rate {0}',
   Jam: 'Hour',
   'Terbakar (L)': 'Burned (L)',
-  'BBM idle (L)': 'Idle fuel (L)',
+  'Fuel idle (L)': 'Idle fuel (L)',
   'Paling boros vs standar': 'Highest use vs standard',
   'Reconcile Refueling Unit': 'Reconcile Refueling Unit',
   'Merah: selisih isi vs terbakar lebih dari {0}%': 'Red: refuel vs burned difference above {0}%',
@@ -655,6 +746,11 @@ export const EN: Record<string, string> = {
   'Masuk (L)': 'Supply (L)',
   'Balik (L)': 'Return (L)',
   'Hour Meter (HM)': 'Hour Meter (HM)',
+  'Semua unit': 'All units',
+  Lainnya: 'Other',
+  'Fuel (L)': 'Fuel (L)',
+  '{0} unit, rincian di tabel per unit': '{0} units, details in the per unit table',
+  'Fuel consumption per unit': 'Fuel consumption per unit',
 
   // laporan: ringkasan & produksi
   '{0} dari target {1} {2}': '{0} of target {1} {2}',
@@ -665,16 +761,33 @@ export const EN: Record<string, string> = {
   Buang: 'Dumping',
   Ritase: 'Trips',
   Operasi: 'Operating',
-  'Produksi, ketersediaan alat, dan BBM. {0}.': 'Production, equipment availability, and fuel. {0}.',
-  'Produksi, ketersediaan alat, dan BBM dibanding target.':
+  'Produksi, ketersediaan alat, dan fuel. {0}.': 'Production, equipment availability, and fuel. {0}.',
+  'Produksi, ketersediaan alat, dan fuel dibanding target.':
     'Production, equipment availability, and fuel against target.',
   'Ringkasan gagal dimuat': 'Overview failed to load',
   'Produksi per hari': 'Daily production',
   'Produksi per jam': 'Hourly production',
   Tanggal: 'Date',
-  '5 kendala teratas': 'Top 5 constraints',
+  'Pareto kendala': 'Constraint pareto',
   'Belum ada kendala berarti di periode ini.': 'No significant constraints in this period.',
-  'Ritase per fleet': 'Trips by fleet',
+  Kendala: 'Constraint',
+  Kumulatif: 'Cumulative',
+  'Ritase per jam per fleet': 'Trips per hour by fleet',
+  'Ritase per jam per fleet (rata-rata per hari)': 'Trips per hour by fleet (daily average)',
+  'rit/jam': 'trips/h',
+  'Lihat per unit': 'View per unit',
+  'Belum ada data unit di periode ini.': 'No unit data in this period yet.',
+  '{0} per unit produksi, dari yang paling rendah. Target {1}%.':
+    '{0} per production unit, lowest first. Target {1}%.',
+  'Fuel consumption per unit, dari yang paling banyak. Total {0} L.':
+    'Fuel consumption per unit, highest first. Total {0} L.',
+  'Per fleet {0}': 'By fleet {0}',
+  'Actual per jam: {0}, rata-rata per shift di periode ini': 'Actual per hour: {0}, average per shift in this period',
+  'Model alat muat': 'Loader model',
+  'Plan per jam': 'Plan per hour',
+  'Capai plan': 'Plan met',
+  'Di bawah plan': 'Below plan',
+  '{0} ({1} jam)': '{0} ({1} h)',
   'Cycle time per fleet': 'Cycle time by fleet',
   'Distribusi waktu unit per kelas alat': 'Unit time distribution by equipment class',
   'Muat tanpa buang': 'Load without dump',
@@ -708,7 +821,7 @@ export const EN: Record<string, string> = {
     'Each row = one trip from the loading geofence until leaving the dumping area.',
   'Selesai buang': 'Dump finished',
   'Produksi harian': 'Daily production',
-  'BBM & fuel ratio': 'Fuel & fuel ratio',
+  'Fuel & fuel ratio': 'Fuel & fuel ratio',
   'Breakdown & ketersediaan': 'Breakdown & availability',
   'Jam kerja unit': 'Unit working hours',
   'Pilih jenis laporan dan periode. Angka sama dengan halaman Ringkasan untuk periode yang sama.':
@@ -726,8 +839,14 @@ export const EN: Record<string, string> = {
   'Event ditutup': 'Event closed',
   'Event diterima': 'Event acknowledged',
   'Gagal menyimpan': 'Failed to save',
-  'Overspeed dari GPS dan dashcam, pelanggaran area terlarang, dan skor safety operator.':
-    'Overspeed from GPS and dashcam, restricted-area violations, and operator safety scores.',
+  'Overspeed dari GPS dan dashcam, fatigue operator, pelanggaran area terlarang, dan skor safety operator.':
+    'Overspeed from GPS and dashcam, operator fatigue, restricted-area violations, and operator safety scores.',
+  'Fatigue operator': 'Operator fatigue',
+  'Deteksi dashcam, {0} event': 'Dashcam detection, {0} events',
+  'Tidak ada operator yang terdeteksi lelah di periode ini.':
+    'No operators were detected as fatigued in this period.',
+  'Tanda lelah': 'Signs of fatigue',
+  Mengantuk: 'Drowsy',
   'Data safety gagal dimuat': 'Safety data failed to load',
   'Titik rawan overspeed': 'Overspeed hotspots',
   'Skor safety operator': 'Operator safety score',
@@ -770,7 +889,7 @@ export const EN: Record<string, string> = {
   'Deviasi pemakaian': 'Usage deviation',
   'Pemakaian per jam di luar standar model lebih dari ini ditandai.':
     'Hourly use beyond the model standard by more than this is flagged.',
-  'Selisih isi BBM': 'Refuel difference',
+  'Selisih refueling': 'Refuel difference',
   'Catatan fuelman beda dari flow meter lebih dari ini jadi alert.':
     'A fuelman record differing from the flow meter by more than this raises an alert.',
   'Unit dianggap offline kalau tidak kirim data selama ini.':
@@ -782,7 +901,7 @@ export const EN: Record<string, string> = {
   'Isi angka 0 sampai 1.000.000': 'Enter a number from 0 to 1,000,000',
   'Pengaturan disimpan, langsung dipakai worker': 'Settings saved, in use by the worker right away',
   'Gagal menyimpan pengaturan': 'Failed to save settings',
-  'Aturan site untuk overspeed, idle, BBM, offline, dan target produksi. Perubahan langsung dipakai worker tanpa restart.':
+  'Aturan site untuk overspeed, idle, fuel, offline, dan target produksi. Perubahan langsung dipakai worker tanpa restart.':
     'Site rules for overspeed, idle, fuel, offline, and production targets. Changes are used by the worker right away, with no restart.',
   'Kembalikan default': 'Restore default',
   'Target produksi': 'Production target',
@@ -852,6 +971,11 @@ export const EN: Record<string, string> = {
     'Use a decimal comma with at most 1 decimal digit, e.g. 12345,6',
   'HM terakhir tercatat {0} jam': 'Last recorded HM {0} h',
   'HM terakhir tercatat': 'Last recorded HM',
+  'Pakai HM terakhir': 'Use latest HM',
+  'HM unit di sistem {0} jam. Cocokkan dulu dengan HM meter.':
+    'Unit HM in the system is {0} h. Check it against the HM meter first.',
+  'HM unit belum terbaca dari sistem, ketik dari HM meter.':
+    'Unit HM not read by the system yet, type it from the HM meter.',
   'HM awal harus sama atau lebih besar dari angka ini.': 'Start HM must be equal to or above this number.',
   'Belum ada catatan HM untuk unit ini.': 'No HM recorded for this unit yet.',
   'HM sekarang di HM meter unit': 'Current reading on the unit HM gauge',
@@ -1123,7 +1247,7 @@ export const EN: Record<string, string> = {
   'Bulan ini (MTD)': 'This month (MTD)',
   'Laporan Produksi Harian': 'Daily Production Report',
   'Laporan Ritase per Unit': 'Trips by Unit Report',
-  'Laporan BBM & Fuel Ratio': 'Fuel & Fuel Ratio Report',
+  'Laporan Fuel & Fuel Ratio': 'Fuel & Fuel Ratio Report',
   'Laporan Overspeed': 'Overspeed Report',
   'Laporan Breakdown & Ketersediaan': 'Breakdown & Availability Report',
   'Laporan Jam Kerja Unit': 'Unit Working Hours Report',
@@ -1137,7 +1261,6 @@ export const EN: Record<string, string> = {
   'Fuel rate (L/jam)': 'Fuel rate (L/h)',
   'Standar (L/jam)': 'Standard (L/h)',
   'Fuel ratio fleet': 'Fleet fuel ratio',
-  'BBM (L)': 'Fuel (L)',
   'Selisih (%)': 'Difference (%)',
   Ya: 'Yes',
   'Durasi (dtk)': 'Duration (sec)',
@@ -1151,9 +1274,6 @@ export const EN: Record<string, string> = {
   'Standby (jam)': 'Standby (h)',
   'Kategori breakdown': 'Breakdown categories',
   Jumlah: 'Count',
-  'Antri {0} total {1} jam truk': 'Queue {0} total {1} truck hours',
-  '{0} breakdown {1} jam ({2})': '{0} breakdown {1} h ({2})',
-  'Standby {0} {1} jam unit': 'Standby {0} {1} unit hours',
   'ID rute tidak valid': 'Invalid route ID',
   'Titik tidak valid': 'Invalid point',
   'Maksimal 8 waypoint': 'Maximum 8 waypoints',

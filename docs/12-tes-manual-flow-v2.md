@@ -19,7 +19,7 @@ Checklist buat dicoba tangan sebelum merge. Semua fitur ini sudah lulus tes otom
 - [ ] Jam bar atas, jam chat, dan jam kejadian (alert, breakdown, feed) tampil sampai detik.
 - [ ] Chat saat unit diam: kotak Tulis pesan mengisi sisa kolom kanan, Enter kirim, Shift+Enter baris baru.
 - [ ] Shift selesai: modal konfirmasi dulu, isi HM akhir, konfirmasi kalau selisih besar, layar ringkasan (nama material, bukan kode).
-- [ ] Pesan dispatcher saat truk diam: layar Chat langsung terbuka. Saat truk jalan: toast, ketuk buka modal, X menutup. Cek juga di 393 px (HP).
+- [ ] Pesan dispatcher saat truk diam: modal pesan di tengah (Tutup / Buka Chat), Buka Chat membuka layar Chat. Saat truk jalan: toast, ketuk buka modal, X menutup. Cek juga di 393 px (HP).
 
 ## Control room
 

@@ -215,21 +215,19 @@ export function TabletApp() {
             if (d.senderKind === 'dispatcher') {
               play('message')
               const t = useTablet.getState()
-              // unit diam dan layar utama tidak sedang membuka lembar lain: langsung buka chat (keputusan Abel 8 Nov).
-              // Unit jalan: toast kecil dulu supaya operator tidak terganggu saat mengemudi.
+              // unit diam dan layar utama tidak sedang membuka lembar lain: modal pesan di tengah (Tutup / Buka Chat).
+              // Unit jalan: toast kecil supaya operator tidak terganggu saat mengemudi (feedback B3-1).
               const parked = t.me != null && Math.round(t.me.spd) === 0
-              if (parked && t.overlay === null) {
-                useTablet.setState({ overlay: 'chat' })
-              } else if (t.overlay !== 'chat') {
-                useTabletToasts.getState().push({
-                  id: `chat-${d.id}`,
-                  kind: 'chat',
-                  title: tr('Pesan dari {0}', d.senderName ?? 'Control room'),
-                  body: d.body,
-                  at: Date.now(),
-                  detail: { sender: d.senderName ?? 'Control room', time: fmtTimeSec(d.createdAt) },
-                })
+              const toast = {
+                id: `chat-${d.id}`,
+                kind: 'chat' as const,
+                title: tr('Pesan dari {0}', d.senderName ?? 'Control room'),
+                body: d.body,
+                at: Date.now(),
+                detail: { sender: d.senderName ?? 'Control room', time: fmtTimeSec(d.createdAt) },
               }
+              if (parked && t.overlay === null) useTabletToasts.setState({ open: toast })
+              else if (t.overlay !== 'chat') useTabletToasts.getState().push(toast)
             }
           }
           return
@@ -450,6 +448,7 @@ export function TabletApp() {
       <P2hScreen
         unitId={unitId}
         lastHm={state.data?.p2h.lastHm ?? null}
+        liveHm={state.data?.live?.hm ?? null}
         onDone={async ({ breakdown }) => {
           // ambil state terbaru dulu: kalau overlay dibuka sebelum breakdown baru masuk store,
           // lembar breakdown menampilkan form Lapor breakdown (dikira belum ada breakdown)

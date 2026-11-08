@@ -48,6 +48,7 @@ type ShiftSummaryResponse = {
   shiftName: string
   hmStart: number | null
   prevHm: number | null
+  liveHm: number | null
   materialNames: Record<string, string>
 }
 
@@ -475,6 +476,7 @@ export function ShiftEndSheet({
                 error={errorText}
                 warning={warningText}
                 message={messageText}
+                latest={d.liveHm}
               />
             </section>
           </>

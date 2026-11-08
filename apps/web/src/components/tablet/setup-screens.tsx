@@ -329,10 +329,13 @@ const P2H_TOTAL = P2H_ITEM_KEYS.length
 export function P2hScreen({
   unitId,
   lastHm,
+  liveHm,
   onDone,
 }: {
   unitId: string
   lastHm: number | null
+  /** HM unit dari telemetri, untuk tombol "Pakai HM terakhir" */
+  liveHm: number | null
   /** `breakdown`: ada poin X, unit sudah dilaporkan breakdown */
   onDone: (r: { breakdown: boolean }) => void | Promise<void>
 }) {
@@ -521,6 +524,7 @@ export function P2hScreen({
                   ? tr('Naik {0} jam dari HM terakhir.', fmtHmInput(Math.round((hm - lastHm) * 10) / 10))
                   : tr('Baca angka di HM meter unit.')
             }
+            latest={liveHm}
           />
         </section>
       </div>

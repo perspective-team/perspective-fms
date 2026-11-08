@@ -247,7 +247,7 @@ async function openSessionOf(t: TabletSession): Promise<OpenSessionRow> {
 export async function shiftSummary(t: TabletSession) {
   const row = await openSessionOf(t)
   const now = await siteNow()
-  const [summary, { prevHm }, materials] = await Promise.all([
+  const [summary, { prevHm }, materials, u] = await Promise.all([
     sessionSummary(db(), {
       unitId: row.unitId,
       from: row.loginAt,
@@ -257,6 +257,7 @@ export async function shiftSummary(t: TabletSession) {
     }),
     p2hInfo(t.sessionId, t.unitId),
     listMaterials(),
+    live(t.unitId),
   ])
   // shift milik sesi (bukan shift sekarang): operator yang lembur lewat jam ganti shift tetap melihat shift-nya sendiri
   const shift = shiftByDate(row.shiftDate, row.shiftCode)
@@ -269,6 +270,8 @@ export async function shiftSummary(t: TabletSession) {
     shiftDate: shift.shiftDate,
     hmStart: row.hmLogin,
     prevHm,
+    /** HM unit terakhir dari telemetri, untuk tombol "Pakai HM terakhir" */
+    liveHm: u?.hm ?? null,
     /** kode material ke nama, supaya ringkasan menampilkan nama (summary cuma menyimpan kode) */
     materialNames: Object.fromEntries(materials.map((m) => [m.code, m.name])),
   }

@@ -111,6 +111,11 @@ for (const vp of VIEWPORTS) {
         await layerFits(sheet, 'lembar Shift selesai')
         await shot('03-sheet')
 
+        // B3-2: Pakai HM terakhir mengisi angka yang lolos cek (tidak di bawah HM awal)
+        await sheet.getByRole('button', { name: 'Pakai HM terakhir' }).click()
+        await expect(hm).not.toHaveValue('')
+        await expect(hm).toHaveAttribute('aria-invalid', 'false')
+
         // HM akhir di bawah HM awal: merah, tombol mati
         const submit = sheet.getByRole('button', { name: 'Selesai shift' })
         await hm.fill(String(start - 3))
@@ -158,7 +163,7 @@ for (const vp of VIEWPORTS) {
       }
     })
 
-    test(`pesan dispatcher: unit diam langsung buka Chat; lembar lain terbuka jadi toast, klik buka modal, X menutup (${vp.name})`, async ({
+    test(`pesan dispatcher: unit diam modal pesan (Buka Chat); lembar lain terbuka jadi toast, klik buka modal, X menutup (${vp.name})`, async ({
       page,
       request,
     }) => {
@@ -174,17 +179,23 @@ for (const vp of VIEWPORTS) {
         await waitTabletMain(page, 'Shift selesai')
         await page.waitForTimeout(1500)
 
-        // unit diam setelah P2H (speed 0) tanpa lembar terbuka: layar Chat langsung terbuka, tanpa toast
+        // unit diam setelah P2H (speed 0) tanpa lembar terbuka: modal pesan di tengah (B3-1), tanpa toast;
+        // Buka Chat membuka layar Chat
         const parkedBody = `${body} (diam)`
         const sent0 = await request.post(`/api/conversations/unit:${UNIT}/messages`, {
           data: { body: parkedBody },
         })
         expect(sent0.ok()).toBeTruthy()
-        const chat = page.getByRole('dialog', { name: 'Chat control room' })
-        await expect(chat).toBeVisible({ timeout: 5000 })
-        await expect(chat.getByText(parkedBody)).toBeVisible()
+        const parkedModal = page.getByRole('dialog', { name: /^Pesan dari/ })
+        await expect(parkedModal).toBeVisible({ timeout: 5000 })
+        await expect(parkedModal.getByText(parkedBody)).toBeVisible()
         await expect(page.getByRole('status').filter({ hasText: parkedBody })).toHaveCount(0)
-        await shot('08-chat-direct')
+        await layerFits(parkedModal, 'modal pesan unit diam')
+        await shot('08-chat-parked-modal')
+        await parkedModal.getByRole('button', { name: 'Buka Chat' }).click()
+        const chat = page.getByRole('dialog', { name: 'Chat control room' })
+        await expect(chat).toBeVisible()
+        await expect(chat.getByText(parkedBody)).toBeVisible()
         await chat.getByRole('button', { name: 'Tutup' }).click()
 
         // operator sedang di lembar lain (Menu): chat tidak merebut layar, tampil toast

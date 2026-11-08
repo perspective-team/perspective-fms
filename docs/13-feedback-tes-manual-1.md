@@ -51,8 +51,8 @@ Hasil tes tangan Abel atas `docs/12-tes-manual-flow-v2.md`. Nomor = nomor poin A
 - [x] 23. Dispatch: kartu truk breakdown (badge "Breakdown di luar MF" + tombol Cari pengganti) dirapikan, dan semua kartu truk tingginya konsisten. Semua kartu 88 px: status breakdown jadi satu baris merah, tombol Cari pengganti di baris aksi.
 - [x] 26. Setting fleet jadi modal di tengah layar, lebih besar. Dua kolom di layar lebar: form kiri, peta rute besar + angka kanan.
 - [x] 27. Pengaturan (administrator/developer) pakai tab. Tab Aturan alert, Target produksi (`?tab=targets`), Jam shift, Hak akses (sesuai hak akses); rail cuma menampilkan Pengaturan, URL `/shifts` dan `/access` tetap jalan.
-- [ ] 22. Search/filter di Breakdown, Alert Center, Kehadiran, Komunikasi, Master Data.
-- [ ] 25. CRUD Master Data lewat modal: Unit, Operator, Kode delay, Pesan cepat.
+- [x] 22. Search/filter di Breakdown, Alert Center, Kehadiran, Komunikasi, Master Data. Kehadiran dan Komunikasi sudah punya; ditambah kotak cari seragam (`SearchInput`) di Breakdown (+ filter kategori), Alert Center, dan tiap tab Master Data; Komunikasi pakai kotak yang sama.
+- [x] 25. CRUD Master Data lewat modal: Unit, Operator, Kode delay, Pesan cepat. Modal tambah/ubah (tanda * merah, select/tanggal/PIN), Zod sama di dialog dan server, akses `master`, audit. Hapus data bawaan atau yang punya riwayat ditolak dengan pesan jelas, dialog menawarkan Nonaktifkan. Pesan cepat pindah ke tabel `quick_message` (migration `20261108090000_master_crud.sql`).
 
 ## Belum dites Abel (dari checklist 12)
 
@@ -71,10 +71,10 @@ Hasil tes tangan Abel atas `docs/12-tes-manual-flow-v2.md`. Nomor = nomor poin A
 - [x] B2-4. Layar Problem productivity menampilkan status sekarang di atas (mis. "Status sekarang: Delay: Isi BBM") dan tombol status yang aktif ditandai (cincin + centang, juga grup Idle).
 - [x] B2-5. Semua jam/timestamp tampil sampai detik (jam di bar atas tablet, waktu chat, waktu kejadian di control room). Tanggal saja dan laporan tetap. Jadwal shift, kehadiran, dan Jam mulai di ringkasan Shift selesai juga tetap jam:menit.
 - [x] B2-6. Chat tablet: kotak Tulis pesan mengisi sisa tinggi kolom kanan. Enter kirim, Shift+Enter baris baru; HP tetap sebaris.
-- [ ] B3-1. Chat dari control room, diganti dari keputusan poin 17: truk jalan = kartu kecil (seperti sekarang); truk diam = modal di tengah yang memblok layar (Buka Chat / Tutup), bukan langsung membuka layar chat.
-- [ ] B3-2. Form HM awal (P2H) dan HM akhir (Shift selesai): tombol "Pakai HM terakhir" yang mengisi kolom dengan angka HM terakhir yang diketahui sistem (HM unit dari telemetri), operator tinggal cek/ubah.
+- [x] B3-1. Chat dari control room, diganti dari keputusan poin 17: truk jalan = kartu kecil (seperti sekarang); truk diam = modal di tengah yang memblok layar (Buka Chat / Tutup), bukan langsung membuka layar chat.
+- [x] B3-2. Form HM awal (P2H) dan HM akhir (Shift selesai): tombol "Pakai HM terakhir" yang mengisi kolom dengan angka HM terakhir yang diketahui sistem (HM unit dari telemetri), operator tinggal cek/ubah. Asumsi: kalau HM telemetri lebih kecil dari HM patokan (HM terakhir tercatat / HM awal shift), tombol memakai HM patokan supaya tetap lolos cek.
 - Jawaban B2-2: Penugasan aktif per unit. Truk melihat excavator, titik muat/buang, material, target; excavator melihat fleet-nya termasuk daftar truk.
-- Jawaban B2-7: ya, chat dari control room langsung membuka layar chat kalau unit diam dan tidak ada layar lain terbuka; kalau jalan muncul kartu kecil.
+- Jawaban B2-7: ya, chat dari control room langsung membuka layar chat kalau unit diam dan tidak ada layar lain terbuka; kalau jalan muncul kartu kecil. Diganti B3-1: unit diam sekarang modal pesan dulu.
 
 ## Grup D: review PDF teman Abel (061126_Review FMS.pdf)
 
