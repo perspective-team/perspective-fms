@@ -15,12 +15,12 @@ Hasil tes tangan Abel atas `docs/12-tes-manual-flow-v2.md`. Nomor = nomor poin A
 
 ## Grup A: bug + data sampah
 
-- [ ] Bersihkan fleet "Fleet E2E ..." sisa tes otomatis dari DB dev, dan buat tes e2e menghapus fleet yang dibuatnya (sekarang muncul 4 kolom EX-05 di Dispatch dan banyak kartu di Setting fleet/Peta Live).
-- [ ] 1. Kotak cari "Operator lain crew ini" di tablet tidak menampilkan hasil.
-- [ ] 12. Lonceng notifikasi di navbar control room tidak bisa dipencet.
-- [ ] 18. Tablet, Problem productivity, kategori Idle (Front/Road/Disposal): tombol kembali sempat kuning 1 detik lalu abu-abu. Hilangkan flicker.
-- [ ] 24. Setelah breakdown EX-02 selesai, EX-02 tidak bisa dikembalikan (tombol Kembalikan tidak berfungsi/tidak muncul) saat EX-05 jadi pengganti.
-- [ ] 13. Shift selesai di tablet: control room dapat toast "DT-103 shift selesai, <operator>".
+- [x] Bersihkan fleet "Fleet E2E ..." sisa tes otomatis dari DB dev, dan buat tes e2e menghapus fleet yang dibuatnya (sekarang muncul 4 kolom EX-05 di Dispatch dan banyak kartu di Setting fleet/Peta Live). 22 fleet dihapus; `e2e/fleet-setting.spec.ts` membersihkan di `afterAll` (`e2e/db.ts`).
+- [x] 1. Kotak cari "Operator lain crew ini" di tablet tidak menampilkan hasil. Tidak tereproduksi (pencarian mengembalikan hasil); hasil sekarang digulir ke tampilan karena di tablet tertutup keyboard/lipatan. Lihat `questions.md`.
+- [x] 12. Lonceng notifikasi di navbar control room tidak bisa dipencet. Sekarang dropdown 5 alert terbuka terbaru + Buka Alert Center.
+- [x] 18. Tablet, Problem productivity, kategori Idle (Front/Road/Disposal): tombol kembali sempat kuning 1 detik lalu abu-abu. Hilangkan flicker.
+- [ ] 24. Setelah breakdown EX-02 selesai, EX-02 tidak bisa dikembalikan (tombol Kembalikan tidak berfungsi/tidak muncul) saat EX-05 jadi pengganti. Tidak tereproduksi 8 Nov malam: alur lengkap (lapor dari tablet, Cari pengganti EX-05, LV-02, Selesaikan, Kembalikan) jalan, dan kartu Breakdown #271 milik tes Abel bisa dikembalikan dengan tombol yang sama. Perlu dicek ulang Abel (lihat `questions.md`).
+- [x] 13. Shift selesai di tablet: control room dapat toast "DT-103 shift selesai, <operator>".
 
 ## Grup B: tablet
 
