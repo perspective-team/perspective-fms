@@ -16,13 +16,17 @@ export type FleetBoardRow = {
   dumpName: string | null
   haulKm: number | null
   calibration: Record<string, number | string | null>
+  /** pusat area muat (cadangan posisi front kalau posisi live excavator belum ada) */
+  loadLon: number | null
+  loadLat: number | null
 }
 
 export async function fleets(): Promise<FleetBoardRow[]> {
   return db()<FleetBoardRow[]>`
     SELECT f.id, f.name, f.loader_unit_id, u.model_id AS loader_model, f.material_code, m.name AS material_name,
            m.unit AS material_unit, f.is_active, lg.name AS load_name, dg.name AS dump_name,
-           round((r.length_m / 1000)::numeric, 2) AS haul_km, f.calibration
+           round((r.length_m / 1000)::numeric, 2) AS haul_km, f.calibration,
+           ST_X(ST_Centroid(lg.geom))::float8 AS load_lon, ST_Y(ST_Centroid(lg.geom))::float8 AS load_lat
     FROM fleet f
     JOIN unit u ON u.id = f.loader_unit_id
     JOIN material m ON m.code = f.material_code

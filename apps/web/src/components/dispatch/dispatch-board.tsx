@@ -13,7 +13,17 @@ import {
 } from '@fms/domain'
 import type { UnitStatus } from '@fms/shared'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowRight, CircleCheck, Clock, Lightbulb, MoreVertical, Power, Search, Wrench } from 'lucide-react'
+import {
+  ArrowRight,
+  CircleCheck,
+  Clock,
+  Lightbulb,
+  MapPin,
+  MoreVertical,
+  Power,
+  Search,
+  Wrench,
+} from 'lucide-react'
 import { useSearchParams } from 'next/navigation'
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
@@ -61,6 +71,8 @@ type Fleet = {
   loadName: string | null
   dumpName: string | null
   haulKm: number | null
+  /** pit tempat front alat muat sekarang (posisi excavator, cadangan pusat area muat); null = di luar pit */
+  pitName?: string | null
   calibration: { load_min: number; cycle_time_min_no_queue: number; truck_model: string }
 }
 type Truck = {
@@ -292,6 +304,12 @@ export function DispatchBoard() {
                     </span>
                   ) : null}
                 </div>
+                {f.pitName ? (
+                  <p className="inline-flex items-center gap-1 text-label font-medium text-ink">
+                    <MapPin className="size-3.5 text-ink-2" aria-hidden />
+                    {tr('Front {0}', f.pitName)}
+                  </p>
+                ) : null}
                 <p className="text-label text-ink-2">
                   {tr(
                     '{0}, ke {1}{2}',

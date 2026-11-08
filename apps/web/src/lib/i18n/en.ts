@@ -270,6 +270,50 @@ export const EN: Record<string, string> = {
   'Lokasi belum diketahui': 'Location unknown',
   ', {0} km/jam, {1}': ', {0} km/h, {1}',
   'Perkiraan perbaikan {0} sampai {1} mnt': 'Estimated repair {0} to {1} min',
+  // estimasi unit ready (D-13)
+  'Estimasi ready harus setelah jam sekarang. Pilih jam lain.':
+    'Estimated ready time must be later than now. Pick another time.',
+  'Estimasi ready paling lama 7 hari dari sekarang.': 'Estimated ready time can be at most 7 days from now.',
+  'Estimasi ready disimpan': 'Estimated ready time saved',
+  'Estimasi ready {0} (diubah {1})': 'Ready by {0} (set by {1})',
+  'Estimasi ready {0}': 'Ready by {0}',
+  'Ubah estimasi': 'Change estimate',
+  'Isi estimasi ready': 'Set ready time',
+  'besok {0}': 'tomorrow {0}',
+  'Estimasi unit ready {0}': 'Estimated ready time {0}',
+  'Isi setelah dapat info dari mekanik. Jam yang sudah lewat hari ini dianggap besok.':
+    'Fill in after hearing from the mechanic. A time already past today means tomorrow.',
+  'Jam ready ({0})': 'Ready time ({0})',
+  'Atau dari sekarang': 'Or from now',
+  'Unit ready {0}, {1} lagi': 'Unit ready {0}, in {1}',
+  'Pilih jam ready dulu.': 'Pick the ready time first.',
+  'Simpan estimasi': 'Save estimate',
+  // form bugar selamat (D-1)
+  'Kirim P2H dulu sebelum form bugar selamat.': 'Send the P2H before the fit to work form.',
+  'Form bugar selamat sesi ini sudah dikirim.': 'The fit to work form for this session was already sent.',
+  'Centang "Saya menjawab dengan jujur" dulu': 'Tick "I answered honestly" first',
+  'Selamat datang, {0}': 'Welcome, {0}',
+  'Bugar selamat: jawab semua pertanyaan sebelum mulai kerja.':
+    'Fit to work: answer every question before starting work.',
+  'Apakah anda tidur 6 jam atau lebih?': 'Did you sleep 6 hours or more?',
+  'Apakah anda sedang minum obat?': 'Are you taking any medication?',
+  'Apakah anda sedang ada permasalahan?': 'Are you dealing with any personal problem?',
+  'Apakah anda siap bekerja?': 'Are you ready to work?',
+  Tidak: 'No',
+  'Saya menjawab dengan jujur': 'I answered honestly',
+  'Form gagal dikirim, coba lagi': 'The form was not sent, try again',
+  '{0} pertanyaan belum dijawab.': '{0} questions not answered yet.',
+  'Centang pernyataan jujur dulu.': 'Tick the honesty statement first.',
+  'Ada jawaban berisiko: control room dan pengawas diberi tahu. Tetap boleh lanjut.':
+    'Some answers are a risk: the control room and supervisor are notified. You can still continue.',
+  'Siap, lanjut ke penugasan.': 'Ready, continue to the assignment.',
+  'Operator belum fit': 'Operator not fit',
+  'Bugar selamat': 'Fit to work',
+  Fit: 'Fit',
+  'tidur kurang dari 6 jam': 'slept less than 6 hours',
+  'sedang minum obat': 'taking medication',
+  'sedang ada masalah': 'has a personal problem',
+  'belum siap bekerja': 'not ready to work',
   'Terima laporan': 'Acknowledge report',
   Mekanik: 'Mechanic',
   'Tim Workshop': 'Workshop team',
@@ -2069,6 +2113,14 @@ export const EN_PATTERNS: [RegExp, PatternTo][] = [
   [/^(.+) idle lebih dari (\d+) menit$/, '$1 idle for more than $2 minutes'],
   [/^Sensor BBM (.+) janggal$/, 'Fuel sensor $1 looks abnormal'],
   [/^Fatigue operator (\S+)$/, 'Operator fatigue $1'],
+  [
+    /^(\S+): operator belum fit \((.+)\)$/,
+    (_, u, r) =>
+      `${u}: operator not fit (${(r as string)
+        .split(', ')
+        .map((x) => EN[x] ?? x)
+        .join(', ')})`,
+  ],
   [/^HM akhir (.+) belum diisi$/, 'End hour meter for $1 not filled'],
   [/^Overspeed (.+): (\d+) km\/jam di batas (\d+)$/, 'Overspeed $1: $2 km/h at limit $3'],
   [
