@@ -1,6 +1,6 @@
 'use client'
 
-import { fmtDateTime, fmtNumber, fmtTime, fuelRatioUnit, unitLabel } from '@fms/domain'
+import { fmtDateTime, fmtNumber, fmtQty, fmtTime, fuelRatioUnit, unitLabel } from '@fms/domain'
 import type { MaterialUnit } from '@fms/shared'
 import { useQuery } from '@tanstack/react-query'
 import { Droplets } from 'lucide-react'
@@ -108,7 +108,7 @@ export function FuelView() {
       <PageHeader
         title={tr('Fuel')}
         description={tr(
-          'Data dari flow meter di jalur masuk & balik mesin, tanpa ngebolongin tangki. BBM terbakar = aliran masuk dikurangi aliran balik.',
+          'Data dari flow meter di jalur masuk & balik mesin, tanpa ngebolongin tangki. Fuel terbakar = aliran masuk dikurangi aliran balik.',
         )}
         actions={<PeriodFilter value={period} onChange={setPeriod} />}
       />
@@ -116,7 +116,7 @@ export function FuelView() {
         <LoadingRows rows={10} />
       ) : q.isError || !d ? (
         <ErrorState
-          message={q.error?.message ?? tr('Data BBM gagal dimuat')}
+          message={q.error?.message ?? tr('Data fuel gagal dimuat')}
           onRetry={() => void q.refetch()}
         />
       ) : (
@@ -125,10 +125,23 @@ export function FuelView() {
             <EmptyState
               icon={Droplets}
               title={tr('Belum ada fuel ratio fleet di periode ini')}
-              description={tr('Fuel ratio muncul begitu fleet punya ritase dan data BBM.')}
+              description={tr('Fuel ratio muncul begitu fleet punya ritase dan data fuel.')}
             />
           ) : null}
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+            <section className="rounded-control border border-line bg-surface-1 p-4">
+              <h2 className="text-dense text-ink-2">Fuel consumption</h2>
+              <p className="truncate text-label text-ink-3">{tr('Semua unit')}</p>
+              <p className="stretch-condensed tabular text-kpi font-semibold text-ink">
+                {fmtQty(
+                  d.units.reduce((a, u) => a + u.usedL, 0),
+                  'L',
+                )}
+              </p>
+              <p className="tabular text-label text-ink-3">
+                {tr('{0} unit, rincian di tabel per unit', d.units.length)}
+              </p>
+            </section>
             {d.fleets.map((f) => {
               const bad = f.ratio != null && f.target != null && f.ratio > f.target * 1.05
               return (
@@ -181,7 +194,7 @@ export function FuelView() {
                 title={tr('Fuel rate per jam {0}', selected ?? '')}
                 build={buildRate}
                 table={{
-                  columns: [tr('Jam'), tr('Terbakar (L)'), tr('L/jam'), tr('BBM idle (L)')],
+                  columns: [tr('Jam'), tr('Terbakar (L)'), tr('L/jam'), tr('Fuel idle (L)')],
                   rows: (hourly.data ?? []).map((h) => [
                     fmtTime(h.hour),
                     fmtNumber(h.usedL, 1),
@@ -274,7 +287,7 @@ export function FuelView() {
 
           <section className="rounded-control border border-line bg-surface-1">
             <header className="border-b border-line px-4 py-3">
-              <h2 className="text-section font-semibold text-ink">{tr('Per unit')}</h2>
+              <h2 className="text-section font-semibold text-ink">{tr('Fuel consumption per unit')}</h2>
             </header>
             <div className="max-h-[480px] overflow-auto">
               <table className="w-full text-dense">
@@ -287,7 +300,7 @@ export function FuelView() {
                     <th className="px-4 py-2 text-right font-medium">{tr('Hour Meter (HM)')}</th>
                     <th className="px-4 py-2 text-right font-medium">Fuel rate</th>
                     <th className="px-4 py-2 text-right font-medium">{tr('Standar')}</th>
-                    <th className="px-4 py-2 text-right font-medium">{tr('BBM idle (L)')}</th>
+                    <th className="px-4 py-2 text-right font-medium">{tr('Fuel idle (L)')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line-subtle">

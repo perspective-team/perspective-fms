@@ -34,6 +34,18 @@ export const EN: Record<string, string> = {
   'Progres shift': 'Shift progress',
   'Perspective, ke halaman utama': 'Perspective, go to home page',
   'Cuaca site': 'Site weather',
+  'sejak {0}': 'since {0}',
+  'Front {0}': 'Front {0}',
+  'Hujan mulai dicatat': 'Rain start recorded',
+  'Hujan selesai dicatat': 'Rain end recorded',
+  'Cuaca gagal disimpan, coba lagi': 'Weather was not saved, try again',
+  'Catatan cuaca gagal dimuat. Buka lagi menu ini untuk mencoba.':
+    'Weather log failed to load. Open this menu again to retry.',
+  'Jam hujan shift ini': 'Rain hours this shift',
+  'EWH shift ini': 'EWH this shift',
+  'Belum ada hujan tercatat di shift ini.': 'No rain recorded this shift yet.',
+  '{0} sampai {1} {2}': '{0} to {1} {2}',
+  '{0} sampai sekarang': '{0} until now',
   'Nyalakan suara alert': 'Turn on alert sound',
   'Bisukan suara alert': 'Mute alert sound',
   'Aktifkan suara': 'Enable sound',
@@ -747,7 +759,7 @@ export const EN: Record<string, string> = {
   'Balik (L)': 'Return (L)',
   'Hour Meter (HM)': 'Hour Meter (HM)',
   'Semua unit': 'All units',
-  Lainnya: 'Other',
+  'Kendala lain': 'Other constraints',
   'Fuel (L)': 'Fuel (L)',
   '{0} unit, rincian di tabel per unit': '{0} units, details in the per unit table',
   'Fuel consumption per unit': 'Fuel consumption per unit',
@@ -782,7 +794,8 @@ export const EN: Record<string, string> = {
   'Fuel consumption per unit, dari yang paling banyak. Total {0} L.':
     'Fuel consumption per unit, highest first. Total {0} L.',
   'Per fleet {0}': 'By fleet {0}',
-  'Actual per jam: {0}, rata-rata per shift di periode ini': 'Actual per hour: {0}, average per shift in this period',
+  'Actual per jam: {0}, rata-rata per shift di periode ini':
+    'Actual per hour: {0}, average per shift in this period',
   'Model alat muat': 'Loader model',
   'Plan per jam': 'Plan per hour',
   'Capai plan': 'Plan met',
@@ -1564,7 +1577,7 @@ export const EN: Record<string, string> = {
   'Produksi {0} / target': '{0} production / target',
   'Fuel ratio {0}': '{0} fuel ratio',
   'Belum ada fuel ratio fleet di periode ini': 'No fleet fuel ratio in this period yet',
-  'Fuel ratio muncul begitu fleet punya ritase dan data BBM.':
+  'Fuel ratio muncul begitu fleet punya ritase dan data fuel.':
     'Fuel ratio appears once a fleet has loads and fuel data.',
   '{0}, belum ada target': '{0}, no target yet',
   '{0} L untuk {1} {2}': '{0} L for {1} {2}',
@@ -2004,6 +2017,15 @@ export const EN_DATA: Record<string, string> = {
     'Late data is still stored (buffered on the device), so the report stays complete.',
   'Kontrol area kerja dari control room, semua operator dapat instruksi yang sama di waktu yang sama.':
     'Control work areas from the control room, every operator gets the same instruction at the same time.',
+  'Operator mengantuk': 'Drowsy operator',
+  'Dashcam DT-205 mendeteksi operator mengantuk (mata menutup). Worker membuat alert Fatigue operator Kritis.':
+    'The DT-205 dashcam detects a drowsy operator (eyes closing). The worker raises a critical Operator fatigue alert.',
+  'Dashcam memantau mata operator, control room tahu sebelum terjadi insiden.':
+    'The dashcam watches the operator eyes, so the control room knows before an incident happens.',
+  'Dashcam mendeteksi operator mengantuk (mata menutup). Hubungi operator lewat radio, minta berhenti di tempat aman dan istirahat.':
+    'The dashcam detected a drowsy operator (eyes closing). Call the operator on the radio and ask them to stop somewhere safe and rest.',
+  'Dashcam mendeteksi tanda lelah (sering menguap). Hubungi operator dan pantau, jadwalkan istirahat kalau berulang.':
+    'The dashcam detected signs of fatigue (frequent yawning). Contact the operator and monitor, schedule a break if it repeats.',
   // tingkat overspeed
   Ringan: 'Minor',
   Sedang: 'Moderate',
@@ -2046,6 +2068,7 @@ const P2H_LABELS: string[] = P2H_SECTIONS.flatMap((s) => s.items.map((i) => i.la
 export const EN_PATTERNS: [RegExp, PatternTo][] = [
   [/^(.+) idle lebih dari (\d+) menit$/, '$1 idle for more than $2 minutes'],
   [/^Sensor BBM (.+) janggal$/, 'Fuel sensor $1 looks abnormal'],
+  [/^Fatigue operator (\S+)$/, 'Operator fatigue $1'],
   [/^HM akhir (.+) belum diisi$/, 'End hour meter for $1 not filled'],
   [/^Overspeed (.+): (\d+) km\/jam di batas (\d+)$/, 'Overspeed $1: $2 km/h at limit $3'],
   [

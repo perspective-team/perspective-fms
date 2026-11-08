@@ -24,6 +24,10 @@ Dari feedback 8 Nov malam (docs/13) dan PDF review teman Abel (Grup D):
 - **Broadcast hijau** cuma untuk pesan cepat "Kondisi aman" (BC06); kalimat yang sama diketik manual tetap kuning. (bisa diubah)
 - **Durasi kerja di hover Peta Live** dihitung dari jam login operator; setelah halaman dimuat ulang jatuh ke awal shift sampai ada login baru. (bisa diubah)
 - **Kartu truk Dispatch tinggi tetap 88 px**: kartu tanpa lencana punya baris kosong kecil di bawah. (bisa diubah)
+- **Laporan per fleet (D-18..21), Plan per jam**: Keputusan sementara: Plan = produktivitas per jam dari angka perencanaan Setting fleet (`calibration.productivity_per_hour`, mis. F1 601 BCM/jam, F3 209 ton/jam), sama untuk semua jam shift. Belum ada plan per jam yang diisi manual. (bisa diubah)
+- **Laporan per fleet, kolom jam untuk periode lebih dari satu shift** (Hari ini, 7 hari, MTD): Keputusan sementara: kolom jam ikut shift terakhir di periode (malam ini = 18-19 sampai 05-06), angka = rata-rata jam itu di semua shift kode sama di periode; Produksi dan Problem productivity tetap total periode. Jam yang belum selesai "-". (bisa diubah)
+- **Problem productivity per fleet**: Keputusan sementara: alasan Standby/Delay dengan jam terbanyak di unit fleet itu (truk ikut fleet tempat ritasenya paling banyak). Di data demo hampir selalu "Antri muat"; breakdown tidak dihitung di kolom ini (masuk pareto Ringkasan). (bisa diubah)
+- **Ritase per jam per fleet di Ringkasan untuk 7 hari/MTD**: Keputusan sementara: rata-rata per jam dinding per hari (06.00 sampai 05.00), bukan garis waktu panjang. (bisa diubah)
 
 ## Sudah dijawab
 

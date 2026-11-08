@@ -106,6 +106,26 @@ Rumus (W = operating + delay, S = standby, R = breakdown + maintenance, T = W + 
 
 Target demo: PA 90%, MA 88%, UA 80%, EU 72%. Tampilkan juga "Delay" terpisah karena antrian adalah hal yang paling bisa diperbaiki lewat dispatch.
 
+### Hujan, EWH, dan produktivitas
+
+Dispatcher mencatat cuaca lewat tombol cuaca di topbar (Hujan/Cerah). Tiap perubahan menutup catatan lama dan membuka yang baru di `weather_log` (jam mulai/selesai, waktu site). Jam hujan per shift = irisan catatan `hujan_*` dengan jendela shift; catatan yang belum ditutup dihitung sampai sekarang. Rumus di `packages/domain/src/weather.ts` dan `time-model.ts`:
+
+- **Standby hujan** (`S_hujan`) = detik standby unit produksi yang jatuh di dalam jam hujan.
+- **UA** = W / (W + S - S_hujan). Hujan di luar kendali operasi, jadi standby saat hujan tidak menurunkan UA. PA, MA, EU tidak berubah.
+- **EWH** (Effective Working Hours) fleet = jam shift berjalan dikurangi jam hujan.
+- **Produktivitas fleet** (BCM/jam atau ton/jam) = produksi fleet shift ini / EWH (minimal 0,1 jam).
+
+Dipakai di KPI shift berjalan yang dihitung worker (UA di strip KPI Peta Live, `prodPerHour` per fleet). Jam hujan dan EWH shift ini tampil di menu cuaca topbar. Laporan histori belum memakai koreksi hujan.
+
+### Pareto kendala dan produktivitas per jam (Ringkasan, Laporan)
+
+Rumus di `packages/domain/src/report.ts`:
+
+- **Pareto kendala** = jam unit per kategori: breakdown per kategori (dipotong di batas periode) + Standby/Delay per alasan (`delay_code`), tanpa S03, S04, S12, S13 (ISHOMA, ganti shift & P2H, istirahat, sholat). Antri muat/buang sudah tercatat worker sebagai Delay beralasan, jadi tidak dihitung lagi dari cycle. Urut terbesar, maks 8 batang (sisanya "Kendala lain"), garis = persen kumulatif dari total.
+- **Plan per jam fleet** = `fleet.calibration.productivity_per_hour` (angka perencanaan Setting fleet, sudah memasukkan JOB_EFF 0,83).
+- **Actual per jam ke-i shift** = volume ritase fleet yang dump di jam ke-i shift / jumlah shift (kode sama, mulai di periode) yang jam ke-i-nya sudah selesai. Jam yang sedang berjalan tidak dihitung. Kolom jam ikut shift terakhir di periode.
+- **Problem productivity fleet** = alasan Standby/Delay dengan jam terbanyak di unit fleet itu (truk ikut fleet tempat ritasenya paling banyak di periode, excavator ikut `fleet.loader_unit_id`).
+
 ### Urutan status operator tablet
 
 Unit yang dipegang operator tablet tidak pernah jalan atau ganti status sendiri; statusnya mengikuti langkah operator dan perintah yang diterima (aturan murni di `packages/domain/src/assignment.ts`):
@@ -215,7 +235,7 @@ Sensor yang diasumsikan: **flow meter diferensial** di jalur BBM masuk mesin dan
 - **Fuel rate** (L/jam) = BBM terbakar / jam mesin hidup.
 - **Fuel ratio** = total BBM fleet (truk + excavator) / produksi pada periode yang sama.
 - BBM per shift memakai bucket per jam penuh (`fuel_hourly`): satu bucket masuk ke shift tempat `hour_start`-nya jatuh, jadi batas shift di menit :15/:30/:45 bisa menggeser BBM maksimal 1 jam ke shift sebelah. Loader cuma dihitung dari fleet aktif.
-- **Idle**: mesin hidup, speed < 1 km/jam, di luar area muat/buang/fasilitas, lebih dari 5 menit. BBM selama idle dicatat sebagai "BBM idle terbuang".
+- **Idle**: mesin hidup, speed < 1 km/jam, di luar area muat/buang/fasilitas, lebih dari 5 menit. Fuel selama idle dicatat sebagai "Fuel idle".
 
 Deteksi anomali (alert `fuel_anomaly`):
 

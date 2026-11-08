@@ -99,7 +99,7 @@ const REPORT_TITLE: Record<ReportType, string> = localized(
     localized({
       production: 'Laporan Produksi Harian',
       ritase: 'Laporan Ritase per Unit',
-      fuel: 'Laporan BBM & Fuel Ratio',
+      fuel: 'Laporan Fuel & Fuel Ratio',
       overspeed: 'Laporan Overspeed',
       availability: 'Laporan Breakdown & Ketersediaan',
       timemodel: 'Laporan Jam Kerja Unit',
@@ -118,8 +118,39 @@ async function buildReport(
   const title = REPORT_TITLE[type]
   switch (type) {
     case 'production': {
-      const d = await service.production(p)
-      const o = await service.overview(p)
+      const [d, o, fh] = await Promise.all([
+        service.production(p),
+        service.overview(p),
+        service.fleetHourlyReport(p),
+      ])
+      // satu tabel per material (OB dan Coal dipisah), kolom jam ikut shift terakhir periode
+      const perFleet: SheetSpec[] = fh.materials.map((m) => ({
+        name: tr('Per fleet {0}', trData(m.name)),
+        note: fh.shift
+          ? tr('Actual per jam: {0}, rata-rata per shift di periode ini', trData(fh.shift.name))
+          : undefined,
+        columns: [
+          { header: 'Fleet', key: 'fleetId', width: 7 },
+          { header: tr('Model alat muat'), key: 'loaderModel', width: 18 },
+          { header: 'Excavator', key: 'loaderUnitId', width: 10 },
+          { header: 'Material', key: 'materialCode', width: 9 },
+          { header: tr('Plan per jam'), key: 'plan', numFmt: FMT.int, width: 12 },
+          ...fh.slotLabels.map((l, i) => ({
+            header: l,
+            key: `h${i}`,
+            numFmt: FMT.int,
+            width: 7,
+            planKey: 'plan',
+          })),
+          { header: tr('Produksi'), key: 'volume', numFmt: FMT.int, width: 11 },
+          { header: 'Problem productivity', key: 'problem', width: 30 },
+        ],
+        rows: m.fleets.map((f) => ({
+          ...f,
+          plan: f.planPerHour,
+          ...Object.fromEntries(f.actual.map((v, i) => [`h${i}`, v])),
+        })),
+      }))
       return {
         title,
         periodLabel: p.label,
@@ -141,19 +172,7 @@ async function buildReport(
               r: x.ritase,
             })),
           },
-          {
-            name: tr('Per fleet'),
-            columns: [
-              { header: 'Fleet', key: 'fleetId', width: 8 },
-              { header: 'Excavator', key: 'loaderUnitId', width: 11 },
-              { header: 'Material', key: 'materialCode', width: 10 },
-              { header: tr('Ritase'), key: 'ritase', numFmt: FMT.int },
-              { header: 'Volume', key: 'volume', numFmt: FMT.int, width: 12 },
-              { header: tr('CT rata-rata (mnt)'), key: 'ct', numFmt: FMT.dec1, width: 18 },
-              { header: tr('Antri muat (mnt)'), key: 'q', numFmt: FMT.dec1, width: 16 },
-            ],
-            rows: d.fleets.map((f) => ({ ...f, ct: f.totalS / 60, q: f.queueLoadS / 60 })),
-          },
+          ...perFleet,
           {
             name: tr('Harian 30 hari'),
             columns: [
@@ -219,7 +238,7 @@ async function buildReport(
               { header: tr('Hour Meter (HM)'), key: 'engineH', numFmt: FMT.dec1 },
               { header: tr('Fuel rate (L/jam)'), key: 'rateLph', numFmt: FMT.dec1, width: 16 },
               { header: tr('Standar (L/jam)'), key: 'standardLph', numFmt: FMT.dec1, width: 15 },
-              { header: tr('BBM idle (L)'), key: 'idleFuelL', numFmt: FMT.dec1, width: 12 },
+              { header: tr('Fuel idle (L)'), key: 'idleFuelL', numFmt: FMT.dec1, width: 12 },
             ],
             rows: d.units,
           },
@@ -229,7 +248,7 @@ async function buildReport(
               { header: 'Fleet', key: 'fleetId', width: 8 },
               { header: 'Material', key: 'materialCode', width: 10 },
               { header: tr('Produksi'), key: 'volume', numFmt: FMT.int, width: 12 },
-              { header: tr('BBM (L)'), key: 'liter', numFmt: FMT.int, width: 12 },
+              { header: 'Fuel (L)', key: 'liter', numFmt: FMT.int, width: 12 },
               { header: 'Fuel ratio', key: 'ratio', numFmt: FMT.dec2, width: 11 },
               { header: 'Target', key: 'target', numFmt: FMT.dec2 },
             ],

@@ -82,7 +82,7 @@ const SECTIONS: { title: string; description: string; fields: Field[] }[] = loca
         ],
       },
       {
-        title: 'BBM',
+        title: 'Fuel',
         description: 'Ambang selisih untuk deteksi pemakaian dan pengisian yang janggal.',
         fields: [
           {
@@ -97,7 +97,7 @@ const SECTIONS: { title: string; description: string; fields: Field[] }[] = loca
           {
             group: 'fuel',
             key: 'refuel_reconciliation_pct',
-            label: 'Selisih isi BBM',
+            label: 'Selisih refueling',
             help: 'Catatan fuelman beda dari flow meter lebih dari ini jadi alert.',
             unit: '%',
             min: 1,
@@ -199,7 +199,7 @@ export function SettingsView({ nav }: { nav?: React.ReactNode }) {
       <PageHeader
         title={tr('Pengaturan')}
         description={tr(
-          'Aturan site untuk overspeed, idle, BBM, offline, dan target produksi. Perubahan langsung dipakai worker tanpa restart.',
+          'Aturan site untuk overspeed, idle, fuel, offline, dan target produksi. Perubahan langsung dipakai worker tanpa restart.',
         )}
         actions={
           d && form ? (

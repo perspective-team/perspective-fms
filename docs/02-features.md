@@ -14,7 +14,7 @@ Setiap layar punya state: memuat (skeleton, termasuk `app/(app)/loading.tsx` saa
 ### A0. Kerangka aplikasi [W]
 
 - **Rail navigasi kiri** (ikon + label, bisa dibuka tutup lewat tombol di bawah rail, pilihan disimpan per browser; default label penuh di layar >= 1600 px). Hover menu menampilkan tooltip nama + isi singkat menu (deskripsi katalog hak akses, ID/EN). Badge merah berangka untuk yang baru, live lewat SSE (tanpa polling): Komunikasi = chat operator belum dibaca, Alert = alert terbuka (angka sama dengan lonceng), Breakdown = breakdown belum selesai. Item (urut katalog `packages/shared/src/access.ts`): Peta Live, Ringkasan, Alert, Kehadiran (A7b), Kamera, Dispatch, Komunikasi, Rute & Geofence, Breakdown, Produksi, Fuel, Safety, Playback, Laporan, Master Data, Pengaturan, Jam shift (A18), Hak akses. Jam shift dan Hak akses tidak tampil sebagai baris rail sendiri kalau role boleh membuka Pengaturan: keduanya jadi tab di Pengaturan (tab: Aturan alert `/settings`, Target produksi `/settings?tab=targets`, Jam shift `/shifts`, Hak akses `/access`; tiap tab = link, URL lama tetap jalan, tab tampil sesuai hak akses, rail menandai Pengaturan). Item tampil sesuai hak akses role yang tersimpan di database (tabel `role` + `role_access`, diatur developer di menu Hak akses, A17).
-- **Bar atas**: logo Perspective, nama site (dropdown, satu site aja dulu), chip shift (nama shift + progress bar jam shift), jam WITA sampai detik (ikut jam simulasi; semua jam kejadian di control room dan tablet juga sampai detik, `fmtTimeSec`/`fmtDateTimeSec`; jadwal shift, laporan, dan sumbu grafik tetap jam:menit), chip cuaca, indikator koneksi live (titik + "Live" / "Terputus, mencoba lagi"), lonceng alert dengan jumlah (diklik: dropdown 5 alert belum selesai terbaru dari 24 jam terakhir, tiap baris membuka detailnya di Alert Center, plus tautan Buka Alert Center), nama + role user.
+- **Bar atas**: logo Perspective, nama site (dropdown, satu site aja dulu), chip shift (nama shift + progress bar jam shift), jam WITA sampai detik (ikut jam simulasi; semua jam kejadian di control room dan tablet juga sampai detik, `fmtTimeSec`/`fmtDateTimeSec`; jadwal shift, laporan, dan sumbu grafik tetap jam:menit), menu cuaca (kondisi + "sejak HH:MM"; role berhak Dispatch mencatat Hujan/Cerah, jam mulai/selesai masuk `weather_log`; isi menu: jam hujan shift ini, EWH shift ini, daftar hujan shift ini; jam hujan dipakai UA dan produktivitas, lihat 03-domain bagian 3), indikator koneksi live (titik + "Live" / "Terputus, mencoba lagi"), lonceng alert dengan jumlah (diklik: dropdown 5 alert belum selesai terbaru dari 24 jam terakhir, tiap baris membuka detailnya di Alert Center, plus tautan Buka Alert Center), nama + role user.
 - **Tombol bahasa ID/EN** di bar atas, login, dan tablet. Default Indonesia, tersimpan per perangkat (cookie `fms_lang`). Pesan error server, laporan, dan Excel ikut.
 - **Toast alert** pojok kanan bawah buat alert baru sesuai role. Breakdown & overspeed berat: toast tidak hilang sendiri + bunyi (lihat 06-design-system, Suara). Klik toast = buka detail + fokus peta ke lokasi.
 - **Level toast**: tiap toast punya ikon + garis warna kiri sesuai level: kritis merah, peringatan kuning, info biru, berhasil hijau (06-design-system, Toast control room).
@@ -33,7 +33,7 @@ Isi:
 - Semua unit tampil real-time (update 1x per detik, gerak dihaluskan di klien). Ikon per jenis alat (gambar asli), cakram + cincin tebal warna status di bawah ikon = status jam kerja plus lencana penuh warna status dengan ikon untuk delay/standby/breakdown (operasi tanpa lencana, offline pudar + cincin putus), unit terpilih bercincin tebal dengan halo dan digambar paling atas, tumpukan material di bak = truk bermuatan, panah arah, label kode unit saat zoom >= 15.
 - Layer yang bisa dinyalakan/matikan: geofence (per tipe), jalan + batas speed, KM, kontur, jenjang pit, kamera, jejak 10 menit terakhir.
 - **Panel Armada (kiri)**: daftar unit dikelompokkan per fleet (header fleet: excavator, jumlah truk, MF, antri), lalu grup "Support" dan "Tanpa assignment". Filter status, cari unit. Klik unit = peta terbang ke unit + buka detail.
-- **Panel Detail Unit (kanan)**: kode + model, operator & crew (operator yang sedang login lewat tablet atau sesi simulasi; kalau tidak ada, operator roster dengan teks kecil "terjadwal"; berubah live lewat `operator_changed`), status + alasan (live dari event `units`, kunci `rs`; baris Armada dan hover ikut), aktivitas sekarang, speed vs batas, lokasi berlabel (contoh "HR-01 KM 3,2"), payload, BBM (fuel rate sekarang, total shift), ritase shift ini + target, cycle time rata-rata, HM, snapshot dashcam, tombol cepat: Chat, Kirim perintah, Playback, Ikuti unit.
+- **Panel Detail Unit (kanan)**: kode + model, operator & crew (operator yang sedang login lewat tablet atau sesi simulasi; kalau tidak ada, operator roster dengan teks kecil "terjadwal"; berubah live lewat `operator_changed`), status + alasan (live dari event `units`, kunci `rs`; baris Armada dan hover ikut), aktivitas sekarang, speed vs batas, lokasi berlabel (contoh "HR-01 KM 3,2"), payload, fuel (fuel rate sekarang, "Fuel shift ini"), ritase shift ini + target, cycle time rata-rata, HM, snapshot dashcam, tombol cepat: Chat, Kirim perintah, Playback, Ikuti unit.
 - **Feed kejadian** (kanan, kalau tidak ada unit dipilih): kejadian terbaru (ritase selesai, masuk/keluar zona, overspeed, breakdown, pesan). Bisa diciutkan supaya peta lebih luas; selama diciutkan (dan tidak ada unit dipilih), ritase, zona, dan perubahan status muncul sebagai toast di kanan atas: ada jam kejadian sampai detik, garis warna di kiri + ikon sesuai isi (hijau ritase, biru area muat, ungu area buang, merah zona terlarang, oranye zona speed, abu-abu lainnya; ikon masuk/keluar untuk zona, warna sama dipakai ikon di daftar feed), tampil 5 detik, toast berdekatan disusun ke bawah tanpa saling menimpa, klik kartunya membuka unit, tombol X menutup.
 - **Hover unit**: kartu info singkat tanpa klik (kode, fleet, status, operator, durasi kerja jam:menit:detik yang berdetak, aktivitas, speed/batas, payload, lokasi), lebar ikut isi tanpa elipsis. Durasi kerja dihitung sejak login operator (kalau login terjadi sejak halaman dibuka) atau awal shift; operator roster "terjadwal" tanpa durasi.
 - **Unit bertumpuk**: klik di titik yang berisi beberapa unit membuka daftar "N unit di titik ini" untuk memilih salah satu (Esc atau geser peta menutup).
@@ -43,17 +43,18 @@ Isi:
 
 ### A3. Ringkasan (manajemen) [W]
 
-- Kartu besar: satu "Produksi {nama}" per material yang punya aktual, target, atau ritase di periode (shift ini, hari ini, 7 hari, MTD vs target dari `shift_target`, progress warna material), SR (waste / product), satu fuel ratio per material (target dari `site.json > targets.fuel_ratio`, belum bisa diubah dari Pengaturan; abu-abu "belum ada target" untuk material tanpa entri, misalnya material baru), PA/MA/UA/EU.
+- Kartu besar: satu "Produksi {nama}" per material yang punya aktual, target, atau ritase di periode (shift ini, hari ini, 7 hari, MTD vs target dari `shift_target`, progress warna material), SR (waste / product), satu fuel ratio per material (target dari `site.json > targets.fuel_ratio`, belum bisa diubah dari Pengaturan; abu-abu "belum ada target" untuk material tanpa entri, misalnya material baru), Fuel consumption (total liter semua unit), PA/MA/UA/EU.
+- Kartu Fuel consumption dan PA/MA/UA/EU bisa diklik: dialog per unit (PA/MA/UA/EU: dump truck + excavator, dari yang paling rendah, merah kalau di bawah target; fuel: liter per unit dari yang paling banyak).
 - Grafik produksi per jam/hari: satu seri batang per material (warna material), garis target cuma untuk material waste utama (target per jam, atau x24 per hari).
-- Grafik ritase per fleet, cycle time rata-rata per fleet (komponen antri/muat/angkut/buang/kembali sebagai batang bertumpuk).
+- Grafik ritase per jam per fleet (garis per excavator; shift ini/hari ini = jam sebenarnya, 7 hari/MTD = rata-rata per jam dinding per hari), cycle time rata-rata per fleet (komponen antri/muat/angkut/buang/kembali sebagai batang bertumpuk).
 - Distribusi waktu unit (operasi, delay, standby, breakdown) per kelas alat.
-- 5 kendala teratas hari ini (contoh: "Antri EX-02 total 3,1 jam", "DT-204 breakdown 1,2 jam").
+- Pareto kendala: batang jam unit per kategori (breakdown per kategori, Standby/Delay per alasan, tanpa ISHOMA/istirahat/sholat/ganti shift), garis persen kumulatif; maks 8 batang, sisanya "Kendala lain".
 - Filter periode: shift ini, hari ini, 7 hari, 30 hari, MTD.
 - Kriteria: angka di Ringkasan = angka di Laporan untuk periode yang sama (satu sumber query).
 
 ### A4. Dispatch [W] (bagian Controlling, ini pembeda utama)
 
-- **Papan dispatch** bergaya "papan magnet": satu kolom per fleet aktif (header: excavator, material, tujuan buang, jarak, MF gauge, rata-rata antri), isinya kartu truk (kode, operator yang login atau operator roster + "terjadwal", status, ritase shift ini). Kolom terakhir "Tanpa assignment" (standby/parkir). Truk yang dipegang operator tablet (sesi terbuka) memakai nama operator sesi dan bisa punya lencana ikon + teks: **Siap** (Standby S06, `CircleCheck`) dan **Belum diterima** (punya fleet, penugasan belum diakui operator sesi ini, `Clock`). Truk yang dijalankan simulator tanpa sesi tidak diberi lencana.
+- **Papan dispatch** bergaya "papan magnet": satu kolom per fleet aktif (header: excavator, lokasi front "Front Pit Utara" (pit dari `site-layout.geojson` yang memuat posisi live excavator, cadangan pusat area muat; tidak tampil kalau di luar pit), material, tujuan buang, jarak, MF gauge, rata-rata antri), isinya kartu truk (kode, operator yang login atau operator roster + "terjadwal", status, ritase shift ini). Kolom terakhir "Tanpa assignment" (standby/parkir). Truk yang dipegang operator tablet (sesi terbuka) memakai nama operator sesi dan bisa punya lencana ikon + teks: **Siap** (Standby S06, `CircleCheck`) dan **Belum diterima** (punya fleet, penugasan belum diakui operator sesi ini, `Clock`). Truk yang dijalankan simulator tanpa sesi tidak diberi lencana.
 - **Pindah truk**: drag kartu ke kolom lain, muncul dialog konfirmasi (fleet tujuan, rute baru, perkiraan efek ke MF & produksi), lalu "Kirim perintah". Tablet operator langsung dapat perintah.
 - **Saran dispatch**: kartu saran di atas papan (contoh: "Pindahkan DT-208 & DT-209 dari EX-02 ke EX-04. Antri EX-02 turun dari 6,8 ke 1,1 mnt per rit. Produksi naik ~99 BCM/jam."). Tombol "Setujui" (kirim perintah ke semua truk terkait) dan "Abaikan". Riwayat saran tersimpan.
 - **Aktifkan / nonaktifkan fleet** (contoh: aktifkan EX-05, pilih truk dari kolom tanpa assignment). Fleet aktif tanpa truk boleh dinonaktifkan (tidak ada lagi pengecualian F1). Mengaktifkan fleet yang alat muat atau area muatnya dipakai fleet aktif lain ditolak (409 `FLEET_LOADER_IN_USE`).
@@ -87,6 +88,7 @@ Isi:
 - Tabel alert dengan filter (tipe, tingkat, status, unit, periode). Default: yang masih terbuka, terbaru di atas.
 - Detail alert (drawer): ringkasan, peta mini titik kejadian, data pendukung (contoh overspeed: grafik speed vs batas; breakdown: kategori + foto; BBM: angka isi vs terbakar), timeline aktivitas, tombol aksi: Terima, Tugaskan (mekanik/safety), Tambah catatan, Selesaikan.
 - Waktu respon dihitung (dibuat sampai diterima, dibuat sampai selesai).
+- Tipe **Fatigue operator** (`fatigue`, ikon `EyeOff`): dashcam mendeteksi operator mengantuk (Kritis, toast tetap + bunyi peringatan) atau tanda lelah (Peringatan). Dibuat worker dari event `dms` telemetri, ke safety + dispatcher.
 - Alert breakdown: Terima, Tugaskan, dan Selesaikan di Alert Center dijalankan lewat alur breakdown (`alerts.service` memanggil `breakdowns.update`), jadi papan Breakdown, tablet operator, mekanik simulator, dan status unit ikut maju; sebaliknya aksi di papan Breakdown juga memajukan alert. Kalau breakdown sudah lewat tahap itu, cuma alert yang diperbarui. Selesaikan ditutup worker (asinkron), status alert di respon bisa masih yang lama sesaat.
 - Kriteria: alert breakdown dari tablet muncul di control room < 2 detik dengan lokasi berlabel.
 
@@ -110,7 +112,8 @@ Isi:
 
 ### A9. Fuel [W]
 
-- Per unit: aliran masuk, aliran balik, terbakar, Hour Meter (HM), fuel rate (L/jam) vs standar, BBM idle, deviasi.
+- Kartu Fuel consumption: total liter terbakar semua unit di periode; rinciannya di tabel Fuel consumption per unit.
+- Per unit: aliran masuk, aliran balik, terbakar, Hour Meter (HM), fuel rate (L/jam) vs standar, fuel idle, deviasi.
 - Per fleet: fuel ratio vs target.
 - Reconcile Refueling Unit: riwayat isi ulang + hasil rekonsiliasi (isi vs terbakar) dengan tanda kalau selisih > 5%.
 - Grafik fuel rate per jam unit terpilih, ranking unit paling boros.
@@ -124,6 +127,7 @@ Isi:
 - Ranking operator berdasarkan skor safety, pelanggaran per 100 jam.
 - Detail event: grafik speed vs batas sepanjang event, jejak di peta, snapshot dashcam, tombol "Sudah dibina" (coaching) + catatan.
 - Kejadian masuk area terlarang juga tampil di sini.
+- Bagian **Fatigue operator**: event dashcam (alert tipe `fatigue`) per periode, kolom waktu, unit, operator, lokasi, tingkat (Tanda lelah / Mengantuk), tindak lanjut = status alert (tautan ke Alert Center).
 - Kriteria: tim Safety (login role safety) dapat notif overspeed real-time dan bisa menutup event dengan catatan.
 
 ### A11. Breakdown & Maintenance [W]
@@ -149,7 +153,8 @@ Isi:
 
 ### A14. Laporan & Export [W]
 
-- Jenis: Produksi Harian (per shift, per fleet, per material), Ritase per Unit, BBM & Fuel Ratio, Overspeed, Breakdown & Ketersediaan (PA/MA/UA/EU), Jam Kerja Unit (model waktu).
+- Jenis: Produksi Harian (per shift, per fleet, per material), Ritase per Unit, Fuel & Fuel Ratio, Overspeed, Breakdown & Ketersediaan (PA/MA/UA/EU), Jam Kerja Unit (model waktu).
+- Produksi Harian, tabel per fleet: satu tabel per material (OB, Coal), kolom Fleet, Model alat muat, Excavator, Material, Plan per jam (`fleet.calibration.productivity_per_hour` dari Setting fleet), Actual per jam untuk tiap jam shift (siang 06-07 sampai 17-18, malam 18-19 sampai 05-06; ikut shift terakhir di periode, angka = rata-rata jam itu di semua shift kode yang sama, jam yang belum selesai "-"), Produksi, Problem productivity (alasan Standby/Delay terbesar di unit fleet itu + jam). Actual hijau kalau >= plan, merah kalau di bawah (pratinjau dan Excel).
 - Pilih periode & filter, pratinjau tabel, lalu **Export Excel** (`exceljs`, format rapi: judul, periode, header tebal, angka dan teks ikut bahasa pengguna) dan **Cetak / Simpan PDF** (halaman cetak tema terang, kop Perspective + nama site).
 - Kriteria: file Excel bisa dibuka rapi di Excel/Numbers tanpa kolom berantakan.
 
@@ -163,7 +168,7 @@ Isi:
 
 ### A16. Pengaturan [B]
 
-- Aturan: toleransi overspeed, durasi minimum, ambang idle, ambang deviasi BBM, selisih isi BBM, batas offline, target produksi per shift per material. Perubahan langsung dipakai worker.
+- Aturan: toleransi overspeed, durasi minimum, ambang idle, ambang deviasi fuel, selisih refueling (bagian Fuel), batas offline, target produksi per shift per material. Perubahan langsung dipakai worker.
 - Baris target = material aktif dari Master Data urut `sort` (material baru default 0). Kode material yang tidak ada ditolak 400 `MATERIAL_UNKNOWN`.
 
 ### A17. Hak akses [S] (khusus developer)
@@ -278,7 +283,8 @@ Target layar: tablet 10 inci landscape (1280 x 800), plus HP posisi berdiri (dic
 
 - Daftar skenario dari `data/master/demo-scenarios.json` dengan tombol "Jalankan" + status berjalan.
 - Kecepatan simulasi: Jeda, x1, x2, x5, x10.
-- Cuaca: cerah / hujan (memicu SCN-04).
+- Cuaca: cerah / hujan (memicu SCN-04). Lewat service cuaca yang sama dengan menu cuaca topbar, jadi jam hujan ikut tercatat.
+- SCN-10 Operator mengantuk: dashcam DT-205 mengirim event `drowsy`, worker membuat alert Fatigue operator Kritis.
 - **Reset ke kondisi awal**: kembalikan assignment fleet, tutup alert demo, perbaiki unit breakdown, nonaktifkan zona peledakan. Wajib ada supaya demo bisa diulang.
 - Kriteria: tiap skenario bisa dijalankan berkali-kali (setelah reset) dengan hasil sama.
 

@@ -4,6 +4,9 @@ import {
   currentShiftSchedule,
   fmtNumber,
   fuelRatio,
+  hourSlotLabels,
+  pareto,
+  perHourSlots,
   type ShiftSchedule,
   type StatusSeconds,
   safetyScore,
@@ -69,17 +72,20 @@ export function targetShifts(
 
 export async function overview(p: Period) {
   const cfg = loadSiteConfig()
-  const [prod, tgt, hourly, fleets, status, standby, bd, fuelFleet, mats] = await Promise.all([
-    repo.productionByMaterial(p.from, p.to),
-    repo.shiftTargets(targetShifts(p)),
-    repo.productionHourly(p.from, p.to),
-    repo.cycleByFleet(p.from, p.to),
-    repo.statusSecondsByUnit(p.from, p.to),
-    repo.standbyByReason(p.from, p.to),
-    repo.breakdownHoursByUnit(p.from, p.to),
-    repo.fuelByFleet(p.from, p.to),
-    repo.materials(),
-  ])
+  const [prod, tgt, hourly, fleets, status, loss, bd, fuelFleet, mats, fuelUnits, fleetHourly] =
+    await Promise.all([
+      repo.productionByMaterial(p.from, p.to),
+      repo.shiftTargets(targetShifts(p)),
+      repo.productionHourly(p.from, p.to),
+      repo.cycleByFleet(p.from, p.to),
+      repo.statusSecondsByUnit(p.from, p.to),
+      repo.lossByReason(p.from, p.to),
+      repo.breakdownHoursByCategory(p.from, p.to),
+      repo.fuelByFleet(p.from, p.to),
+      repo.materials(),
+      repo.fuelByUnit(p.from, p.to),
+      repo.ritaseHourlyByFleet(p.from, p.to),
+    ])
   // material yang punya aktual, target, atau ritase di periode (aktif maupun nonaktif), urut sort lalu kode
   const production = mats
     .map((m) => {
@@ -111,28 +117,16 @@ export async function overview(p: Period) {
     )
   }
   const tm = timeModelBy(status)
-  // 5 kendala teratas: antri per excavator, breakdown per unit, standby per alasan
-  const constraints = [
-    ...fleets
-      .filter((f) => f.queueHours > 0.2)
-      .map((f) => ({
-        kind: 'queue',
-        hours: f.queueHours,
-        label: tr('Antri {0} total {1} jam truk', f.loaderUnitId ?? f.fleetId, fmtNumber(f.queueHours, 1)),
-      })),
-    ...bd.map((b) => ({
-      kind: 'breakdown',
-      hours: b.hours,
-      label: tr('{0} breakdown {1} jam ({2})', b.unitId, fmtNumber(b.hours, 1), trData(b.category)),
-    })),
-    ...standby.map((s) => ({
-      kind: 'standby',
-      hours: s.hours,
-      label: tr('Standby {0} {1} jam unit', trData(s.name).toLowerCase(), fmtNumber(s.hours, 1)),
-    })),
-  ]
-    .sort((a, b) => b.hours - a.hours)
-    .slice(0, 5)
+  // pareto kendala (jam unit): breakdown per kategori, standby/delay per alasan (antri muat/buang sudah
+  // tercatat worker sebagai delay beralasan, jadi tidak dihitung lagi dari cycle)
+  const constraints = pareto(
+    [
+      ...bd.map((b) => ({ label: tr('Breakdown: {0}', trData(b.category)), hours: b.hours })),
+      ...loss.map((s) => ({ label: trData(s.name), hours: s.hours })),
+    ],
+    8,
+    tr('Kendala lain'),
+  )
   return {
     period: { label: p.label, from: p.from.toISOString(), to: p.to.toISOString(), preset: p.preset },
     production,
@@ -153,7 +147,74 @@ export async function overview(p: Period) {
       ritase: h.ritase,
     })),
     fleets,
+    fleetHourly: fleetHourly.map((h) => ({
+      hour: h.hour.toISOString(),
+      fleetId: h.fleetId,
+      ritase: h.ritase,
+    })),
     constraints,
+    // detail kartu PA/MA/UA/EU: unit produksi (dump truck + excavator), sama dengan angka gabungannya
+    unitModels: tm.perUnit
+      .filter((u) => u.cls === 'dump_truck' || u.cls === 'excavator')
+      .map((u) => ({
+        unitId: u.unitId,
+        cls: u.cls,
+        PA: u.model.PA,
+        MA: u.model.MA,
+        UA: u.model.UA,
+        EU: u.model.EU,
+      })),
+    fuel: {
+      totalL: fuelUnits.reduce((a, u) => a + u.usedL, 0),
+      units: fuelUnits.map((u) => ({ unitId: u.unitId, cls: u.cls, usedL: u.usedL })),
+    },
+  }
+}
+
+/**
+ * Laporan per fleet: Plan dan Actual produktivitas per jam shift, Produksi, Problem productivity terbesar.
+ * Kolom jam ikut shift terakhir periode; Actual jam ke-i = rata-rata jam ke-i semua shift kode itu di periode.
+ */
+export async function fleetHourlyReport(p: Period, schedule: ShiftSchedule = currentShiftSchedule()) {
+  const all = shiftsBetween(schedule, p.from, p.to).filter((s) => s.start.getTime() >= p.from.getTime())
+  const last = all.at(-1)
+  const shifts = last ? all.filter((s) => s.code === last.code) : []
+  const slots = last ? Math.round((last.end.getTime() - last.start.getTime()) / 3_600_000) : 0
+  const [rows, plans, fleets, loss, mats] = await Promise.all([
+    repo.fleetShiftSlots(p.from, p.to, shifts),
+    repo.fleetPlans(),
+    repo.cycleByFleet(p.from, p.to),
+    repo.lossByFleet(p.from, p.to),
+    repo.materials(),
+  ])
+  // fleet yang punya ritase di periode atau punya rencana (fleet aktif tanpa produksi tetap tampil)
+  const out = plans
+    .map((f) => ({ f, c: fleets.find((x) => x.fleetId === f.fleetId) }))
+    .filter(({ f, c }) => c || (f.planPerHour ?? 0) > 0)
+    .map(({ f, c }) => {
+      const top = loss.find((l) => l.fleetId === f.fleetId)
+      return {
+        fleetId: f.fleetId,
+        loaderModel: f.loaderModel,
+        loaderUnitId: c?.loaderUnitId ?? f.loaderUnitId,
+        materialCode: c?.materialCode ?? f.materialCode,
+        planPerHour: f.planPerHour,
+        actual: perHourSlots(
+          rows.filter((r) => r.fleetId === f.fleetId),
+          shifts.map((s) => s.start),
+          slots,
+          p.to,
+        ),
+        volume: c?.volume ?? 0,
+        problem: top ? tr('{0} ({1} jam)', trData(top.name), fmtNumber(top.hours, 1)) : null,
+      }
+    })
+  return {
+    shift: last ? { name: last.name, start: last.start.toISOString() } : null,
+    slotLabels: last ? hourSlotLabels(last.start, slots) : [],
+    materials: mats
+      .map((m) => ({ code: m.code, name: m.name, fleets: out.filter((f) => f.materialCode === m.code) }))
+      .filter((m) => m.fleets.length > 0),
   }
 }
 
@@ -230,10 +291,11 @@ export async function fuelUnitHourly(unitId: string, p: Period) {
 }
 
 export async function safety(p: Period) {
-  const [events, ops, violations] = await Promise.all([
+  const [events, ops, violations, fatigue] = await Promise.all([
     repo.overspeeds(p.from, p.to),
     repo.operatorSafety(p.from, p.to),
     repo.zoneViolations(p.from, p.to),
+    repo.fatigueEvents(p.from, p.to),
   ])
   return {
     period: { label: p.label, from: p.from.toISOString(), to: p.to.toISOString(), preset: p.preset },
@@ -246,6 +308,7 @@ export async function safety(p: Period) {
       }))
       .sort((a, b) => (a.score ?? 100) - (b.score ?? 100)),
     violations: violations.map((v) => ({ ...v, createdAt: v.createdAt.toISOString() })),
+    fatigue: fatigue.map((f) => ({ ...f, createdAt: f.createdAt.toISOString() })),
     counts: {
       minor: events.filter((e) => e.severity === 'minor').length,
       major: events.filter((e) => e.severity === 'major').length,

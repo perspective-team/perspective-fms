@@ -144,7 +144,7 @@ export function UnitDetail({
                 </Row>
               ) : null}
               <Row label="Fuel rate">{u.fuelLph != null ? fmtQty(u.fuelLph, tr('L/jam'), 1) : '-'}</Row>
-              <Row label={tr('BBM shift ini')}>{stats.data ? fmtQty(stats.data.fuelUsedL, 'L') : '-'}</Row>
+              <Row label={tr('Fuel shift ini')}>{stats.data ? fmtQty(stats.data.fuelUsedL, 'L') : '-'}</Row>
               <Row label={tr('Overspeed shift')}>{stats.data ? fmtNumber(stats.data.overspeed) : '-'}</Row>
               <Row label="HM">{u.hm != null ? fmtNumber(u.hm, 1) : '-'}</Row>
               <Row label={tr('Data terakhir')}>{u.ts ? fmtTimeSec(u.ts) : '-'}</Row>

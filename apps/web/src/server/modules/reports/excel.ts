@@ -3,8 +3,16 @@ import { currentLocale } from '@fms/domain'
 import ExcelJS from 'exceljs'
 import { tr, translateData } from '@/lib/i18n'
 
-export type Column = { header: string; key: string; width?: number; numFmt?: string }
-export type SheetSpec = { name: string; columns: Column[]; rows: Record<string, unknown>[] }
+/** `planKey`: angka >= nilai kolom itu di baris yang sama hijau, di bawahnya merah. */
+export type Column = { header: string; key: string; width?: number; numFmt?: string; planKey?: string }
+export type SheetSpec = { name: string; note?: string; columns: Column[]; rows: Record<string, unknown>[] }
+
+/** true = capai plan, false = di bawah, null = tidak dibandingkan (pratinjau di reports-view sama). */
+function meetsPlan(r: Record<string, unknown>, c: Pick<Column, 'key' | 'planKey'>): boolean | null {
+  const v = r[c.key]
+  const plan = c.planKey ? r[c.planKey] : null
+  return typeof v === 'number' && typeof plan === 'number' && plan > 0 ? v >= plan : null
+}
 
 /** Workbook rapi: judul, periode, header tebal, angka diformat, kolom selebar isinya. */
 export async function buildWorkbook(
@@ -23,6 +31,10 @@ export async function buildWorkbook(
     ws.getCell(1, 1).font = { bold: true, size: 14 }
     ws.getCell(2, 1).value = tr('{0}, periode {1}', siteName, periodLabel)
     ws.getCell(2, 1).font = { color: { argb: 'FF4D544D' } }
+    if (s.note) {
+      ws.getCell(3, 1).value = s.note
+      ws.getCell(3, 1).font = { italic: true, color: { argb: 'FF4D544D' } }
+    }
     const header = ws.getRow(4)
     s.columns.forEach((c, i) => {
       const cell = header.getCell(i + 1)
@@ -41,6 +53,9 @@ export async function buildWorkbook(
         const text = typeof v === 'string' && currentLocale() === 'en' ? translateData(v) : v
         cell.value = text instanceof Date ? text : ((text as ExcelJS.CellValue) ?? null)
         if (c.numFmt) cell.numFmt = c.numFmt
+        const ok = meetsPlan(r, c)
+        // hijau/merah sama dengan token --st-operating / --st-breakdown
+        if (ok !== null) cell.font = { bold: true, color: { argb: ok ? 'FF0CA30C' : 'FFD03B3B' } }
       })
     })
     s.columns.forEach((c, i) => {

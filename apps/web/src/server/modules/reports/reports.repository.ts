@@ -87,22 +87,83 @@ export async function statusSecondsByUnit(from: Date, to: Date) {
     GROUP BY 1, 2, 3`
 }
 
-export async function standbyByReason(from: Date, to: Date) {
+/** Istirahat, sholat, ISHOMA, ganti shift & P2H: bukan kendala, tidak masuk pareto. */
+const NOT_A_PROBLEM = ['S03', 'S04', 'S12', 'S13']
+
+/** Jam unit Standby/Delay per alasan (problem productivity), seluruh site. */
+export async function lossByReason(from: Date, to: Date) {
   const src = (await stateSeconds(db(), from, to)).query
   return db()<{ reasonCode: string; name: string; hours: number }[]>`
     SELECT s.reason_code, d.name, (sum(s.seconds) / 3600)::float8 AS hours
     FROM (${src}) s JOIN delay_code d ON d.code = s.reason_code
-    WHERE s.status = 'standby' AND s.reason_code NOT IN ('S03', 'S04', 'S12', 'S13')
+    WHERE s.status IN ('standby', 'delay') AND s.reason_code <> ALL(${NOT_A_PROBLEM}::text[])
     GROUP BY 1, 2 ORDER BY hours DESC`
 }
 
-export async function breakdownHoursByUnit(from: Date, to: Date) {
-  return db()<{ unitId: string; category: string; hours: number }[]>`
-    SELECT b.unit_id, string_agg(DISTINCT c.name, ', ') AS category,
+/**
+ * Jam Standby/Delay per alasan per fleet. Truk ikut fleet tempat ritasenya paling banyak di periode,
+ * excavator ikut fleet yang dimuatnya (`fleet.loader_unit_id`).
+ */
+export async function lossByFleet(from: Date, to: Date) {
+  const src = (await stateSeconds(db(), from, to)).query
+  return db()<{ fleetId: string; name: string; hours: number }[]>`
+    WITH uf AS (
+      (SELECT DISTINCT ON (unit_id) unit_id, fleet_id FROM cycle
+       WHERE dump_end_at >= ${from} AND dump_end_at < ${to} AND status <> 'suspect' AND fleet_id IS NOT NULL
+       GROUP BY unit_id, fleet_id ORDER BY unit_id, count(*) DESC)
+      UNION SELECT loader_unit_id, id FROM fleet
+    )
+    SELECT uf.fleet_id, d.name, (sum(s.seconds) / 3600)::float8 AS hours
+    FROM (${src}) s JOIN uf USING (unit_id) JOIN delay_code d ON d.code = s.reason_code
+    WHERE s.status IN ('standby', 'delay') AND s.reason_code <> ALL(${NOT_A_PROBLEM}::text[])
+    GROUP BY 1, 2 ORDER BY hours DESC`
+}
+
+/** Jam breakdown per kategori, dipotong di batas periode. */
+export async function breakdownHoursByCategory(from: Date, to: Date) {
+  return db()<{ category: string; hours: number }[]>`
+    SELECT c.name AS category,
            (sum(EXTRACT(EPOCH FROM (LEAST(coalesce(b.resolved_at, ${to}::timestamptz), ${to}::timestamptz) - GREATEST(b.reported_at, ${from}::timestamptz)))) / 3600)::float8 AS hours
     FROM breakdown b JOIN breakdown_category c ON c.code = b.category_code
     WHERE b.reported_at < ${to} AND coalesce(b.resolved_at, ${to}::timestamptz) > ${from}
     GROUP BY 1 ORDER BY hours DESC`
+}
+
+/** Ritase per jam per fleet. */
+export async function ritaseHourlyByFleet(from: Date, to: Date) {
+  return db()<{ hour: Date; fleetId: string; ritase: number }[]>`
+    SELECT date_trunc('hour', dump_end_at) AS hour, fleet_id, count(*)::int AS ritase
+    FROM cycle WHERE dump_end_at >= ${from} AND dump_end_at < ${to} AND status <> 'suspect' AND fleet_id IS NOT NULL
+    GROUP BY 1, 2 ORDER BY 1`
+}
+
+/** Volume per fleet per jam ke-n shift (slot dihitung dari jam mulai tiap shift). */
+export async function fleetShiftSlots(from: Date, to: Date, shifts: { start: Date; end: Date }[]) {
+  if (shifts.length === 0) return []
+  return db()<{ fleetId: string; shiftStart: Date; slot: number; volume: number }[]>`
+    SELECT c.fleet_id, s.start AS shift_start, floor(EXTRACT(EPOCH FROM (c.dump_end_at - s.start)) / 3600)::int AS slot,
+           sum(c.payload)::float8 AS volume
+    FROM cycle c
+    JOIN unnest(${shifts.map((s) => s.start.toISOString())}::timestamptz[], ${shifts.map((s) => s.end.toISOString())}::timestamptz[]) AS s(start, stop)
+      ON c.dump_end_at >= s.start AND c.dump_end_at < s.stop
+    WHERE c.dump_end_at >= ${from} AND c.dump_end_at < ${to} AND c.status <> 'suspect' AND c.fleet_id IS NOT NULL
+    GROUP BY 1, 2, 3`
+}
+
+/** Fleet + model alat muat + produktivitas rencana per jam (kalibrasi Setting fleet). */
+export async function fleetPlans() {
+  return db()<
+    {
+      fleetId: string
+      loaderUnitId: string
+      loaderModel: string
+      materialCode: string
+      planPerHour: number | null
+    }[]
+  >`
+    SELECT f.id AS fleet_id, f.loader_unit_id, m.brand || ' ' || m.model AS loader_model, f.material_code,
+           (f.calibration->>'productivity_per_hour')::float8 AS plan_per_hour
+    FROM fleet f JOIN unit u ON u.id = f.loader_unit_id JOIN equipment_model m ON m.id = u.model_id ORDER BY f.id`
 }
 
 export type FuelUnitRow = {
@@ -327,6 +388,24 @@ export async function zoneViolations(from: Date, to: Date) {
   >`
     SELECT id, unit_id, title, location_label, created_at, status FROM alert
     WHERE type = 'geofence_violation' AND created_at >= ${from} AND created_at < ${to} ORDER BY created_at DESC LIMIT 100`
+}
+
+/** Fatigue dari dashcam = alert type fatigue; operator dari payload yang ditulis worker. Tindak lanjut lewat Alert Center. */
+export async function fatigueEvents(from: Date, to: Date) {
+  return db()<
+    {
+      id: number
+      unitId: string | null
+      operatorName: string | null
+      severity: 'warning' | 'critical'
+      locationLabel: string | null
+      createdAt: Date
+      status: string
+    }[]
+  >`
+    SELECT a.id, a.unit_id, o.full_name AS operator_name, a.severity, a.location_label, a.created_at, a.status
+    FROM alert a LEFT JOIN operator o ON o.id = a.payload->>'operatorId'
+    WHERE a.type = 'fatigue' AND a.created_at >= ${from} AND a.created_at < ${to} ORDER BY a.created_at DESC LIMIT 200`
 }
 
 export async function breakdownStats(from: Date, to: Date) {

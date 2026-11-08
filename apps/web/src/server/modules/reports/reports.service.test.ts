@@ -2,7 +2,7 @@
 // DB lokal lewat withRollback (butuh `make migrate` + seed).
 import type { Db } from '@fms/db'
 import { dbReady, withRollback } from '@fms/db/test-db'
-import { INITIAL_SCHEDULE, productionDayIn } from '@fms/domain'
+import { INITIAL_SCHEDULE, productionDayIn, shiftByDateIn } from '@fms/domain'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 
 vi.mock('server-only', () => ({}))
@@ -81,6 +81,35 @@ describe.skipIf(skip)('reports service per material', () => {
     expect(r.stripRatio).toBe(200 / 80)
     expect(Object.keys(r.fuelRatio)).toEqual(['OB', 'COAL', 'KAPUR'])
     expect(r.production[0]?.targetPerHour).toBe(12500 / 12)
+  })
+
+  it('laporan per fleet: actual per jam shift, plan dari kalibrasi, tabel per material', async () => {
+    const ds = shiftByDateIn(INITIAL_SCHEDULE, DAY, 'DS')
+    const r = await open(async (sql) => {
+      const cyc = (unit: string, fleet: string, material: string, payload: number, minute: number) => {
+        const at = new Date(ds.start.getTime() + minute * 60_000)
+        return sql`
+          INSERT INTO cycle (unit_id, fleet_id, loader_unit_id, material_code, shift_date, shift_code, load_end_at, dump_end_at, payload, status)
+          VALUES (${unit}, ${fleet}, 'EX-01', ${material}, ${DAY}, 'DS', ${at}, ${at}, ${payload}, 'valid')`
+      }
+      await cyc('DT-101', 'F1', 'OB', 300, 10)
+      await cyc('DT-102', 'F1', 'OB', 200, 70)
+      await cyc('DT-301', 'F3', 'COAL', 40, 15)
+      return service.fleetHourlyReport(
+        { preset: 'custom', from: ds.start, to: ds.end, label: DAY },
+        INITIAL_SCHEDULE,
+      )
+    })
+    expect(r.slotLabels).toHaveLength(12)
+    expect(r.slotLabels[0]).toBe('06-07')
+    const ob = r.materials.find((m) => m.code === 'OB')
+    const f1 = ob?.fleets.find((f) => f.fleetId === 'F1')
+    expect(f1?.actual.slice(0, 3)).toEqual([300, 200, 0])
+    expect(f1?.volume).toBe(500)
+    expect(f1?.planPerHour).toBeGreaterThan(0)
+    expect(f1?.loaderModel).toBeTruthy()
+    expect(r.materials.find((m) => m.code === 'COAL')?.fleets.map((f) => f.fleetId)).toContain('F3')
+    expect(ob?.fleets.map((f) => f.fleetId)).not.toContain('F3')
   })
 
   it('fuel: nama dan satuan material per fleet', async () => {
