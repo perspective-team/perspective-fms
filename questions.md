@@ -16,7 +16,21 @@ Dari jawaban 8 Nov nomor 2 dan 3 (spec `docs/superpowers/specs/2026-11-08-breakd
 - Feedback poin 24 (Kembalikan EX-02): tidak tereproduksi. Penggantian Breakdown #271 (tes Abel 13.15 WITA) masih terbuka dan tidak ada percobaan Kembalikan yang berhasil di audit; malam ini tombol "Kembalikan EX-02 ke Fleet EX-02" di kartu itu langsung berhasil (200), alur lengkap dari tablet juga. Dugaan: dev server basi saat tes (lihat skill restart-dev). Kalau terulang, tolong catat: tombol tidak tampil, atau tampil tapi muncul toast error (isi pesannya), dan dari layar mana (papan Breakdown atau Dispatch).
 - Keputusan sementara: excavator pengganti "dipindah" simulator langsung ke titik muat (tanpa animasi jalan, sama dengan Setting fleet); excavator rusak digeser sedikit ke samping supaya ikonnya tidak menumpuk. (bisa diubah)
 
+Dari feedback 8 Nov malam (docs/13) dan PDF review teman Abel (Grup D):
+
+- **Form bugar selamat (Grup D-1), operator jawab berisiko** (mis. "Siap bekerja? Tidak", atau tidur kurang dari 6 jam): pilihannya (a) tablet tetap boleh Mulai kerja, control room dapat alert "DT-103: operator belum fit" dan pengawas yang memutuskan; atau (b) tablet terkunci sampai pengawas mengizinkan dari control room. Keputusan sementara: (a), karena keputusan berhenti kerja biasanya di pengawas lapangan. (bisa diubah)
+- **Badge Breakdown di sidebar** menghitung semua breakdown yang belum Selesai (bukan cuma yang baru Dilaporkan). (bisa diubah)
+- **Shift lewat waktu**: tombol Shift selesai tetap kuning + "Lewat n mnt" (tidak merah, karena merah khusus breakdown). (bisa diubah)
+- **Broadcast hijau** cuma untuk pesan cepat "Kondisi aman" (BC06); kalimat yang sama diketik manual tetap kuning. (bisa diubah)
+- **Durasi kerja di hover Peta Live** dihitung dari jam login operator; setelah halaman dimuat ulang jatuh ke awal shift sampai ada login baru. (bisa diubah)
+- **Kartu truk Dispatch tinggi tetap 88 px**: kartu tanpa lencana punya baris kosong kecil di bawah. (bisa diubah)
+
 ## Sudah dijawab
+
+### 8 Nov 2026 malam (Grup D)
+
+- Istilah Inggris (Fuel, Loading, Hauling, Area Front, Area Disposal, Reconcile Refueling Unit, Hour Meter (HM)) dipakai juga di mode Bahasa Indonesia.
+- Kolom produktivitas per jam di laporan ikut shift yang dipilih (siang 06-07 sampai 17-18, malam 18-19 sampai 05-06).
 
 ### 8 Nov 2026 (dijawab sebelum tidur)
 

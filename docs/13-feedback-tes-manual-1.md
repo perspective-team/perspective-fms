@@ -75,3 +75,28 @@ Hasil tes tangan Abel atas `docs/12-tes-manual-flow-v2.md`. Nomor = nomor poin A
 - [ ] B3-2. Form HM awal (P2H) dan HM akhir (Shift selesai): tombol "Pakai HM terakhir" yang mengisi kolom dengan angka HM terakhir yang diketahui sistem (HM unit dari telemetri), operator tinggal cek/ubah.
 - Jawaban B2-2: Penugasan aktif per unit. Truk melihat excavator, titik muat/buang, material, target; excavator melihat fleet-nya termasuk daftar truk.
 - Jawaban B2-7: ya, chat dari control room langsung membuka layar chat kalau unit diam dan tidak ada layar lain terbuka; kalau jalan muncul kartu kecil.
+
+## Grup D: review PDF teman Abel (061126_Review FMS.pdf)
+
+Keputusan: istilah Inggris dipakai juga di mode Indonesia; kolom per jam laporan ikut shift terpilih; bugar selamat berisiko tetap boleh kerja + alert ke control room (sementara, lihat questions.md).
+
+Teks/istilah:
+- [x] D-2 (sebagian). "BBM" jadi "Fuel" di menu, judul halaman, alert "Anomali Fuel". Sisa: label kecil "BBM shift ini", "BBM idle", Pengaturan "BBM", deskripsi Ringkasan.
+- [x] D-10. MF di bawah 1: "Excavator nunggu" jadi "Gantung (kurang truk)".
+- [x] D-14. "Rekonsiliasi isi ulang" jadi "Reconcile Refueling Unit".
+- [x] D-15. "Jam mesin" jadi "Hour Meter (HM)" (halaman Fuel + Excel).
+- [ ] D-8. Tahap cycle time/status: Antri muat jadi Queueing at Loading Point, Muat jadi Loading, Angkut jadi Hauling, Antri buang jadi Queueing at Dumping Point, Buang jadi Dumping, Kembali jadi Returning to front. Excavator: Loading.
+- [ ] D-11/12. "Area Muat" jadi "Area Front", "Area Dumping/buang" jadi "Area Disposal" (nama geofence di data + semua label).
+
+Fitur:
+- [ ] D-1. Tablet: form bugar selamat setelah P2H (tidur >= 6 jam, minum obat, ada masalah, siap bekerja; Ya/Tidak). Jawaban berisiko: tetap boleh kerja, alert ke control room.
+- [ ] D-3. Dispatcher input cuaca Hujan/Cerah (tombol cuaca topbar) dengan jam mulai/selesai tercatat; total jam hujan per shift dipakai di UA, EWH, produktivitas.
+- [ ] D-4. Fuel consumption total semua unit + per unit (Ringkasan + halaman Fuel).
+- [ ] D-5. Ringkasan: klik kartu PA/MA/UA/EU membuka detail per unit, diurut dari yang paling jelek.
+- [ ] D-6. Ringkasan: "5 kendala teratas" jadi diagram pareto (batang jam + garis kumulatif %).
+- [ ] D-7. Ringkasan: Ritase per fleet per jam (nilai realistis, maks sekitar 25).
+- [ ] D-9. Dispatch: lokasi front excavator (mis. "Pit Utara") di header kolom.
+- [ ] D-13. Breakdown: dispatcher bisa edit estimasi unit ready (jam) setelah info mekanik.
+- [ ] D-16. Alert fatigue dari dashcam (contoh dari simulator).
+- [ ] D-17. Safety: bagian event fatigue per operator.
+- [ ] D-18..21. Laporan per fleet: tabel OB dan Coal dipisah; kolom Plan + Actual produktivitas per jam (ikut shift), lalu Produksi, lalu Problem productivity terbesar per fleet; hapus Ritase, CT rata-rata, Antri muat; Actual hijau kalau >= plan, merah kalau di bawah.
