@@ -128,6 +128,7 @@ Ikuti aturan dataviz (hasil validasi palet di repo ini):
   --accent: #f2b705;
   --accent-ink: #1d1b17;
   --accent-text: #8a6400;
+  --info: #2a78d6;
   --chart-1: #2a78d6;
   --chart-2: #eb6834;
   --chart-3: #1baf7a;
