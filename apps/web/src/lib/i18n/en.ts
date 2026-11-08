@@ -1310,6 +1310,11 @@ export const EN: Record<string, string> = {
   // kartu dan panel Arahan penugasan di tablet
   'Arahan penugasan': 'Assignment',
   'Penugasan aktif': 'Current assignment',
+  // modal konfirmasi Shift selesai
+  'Selesaikan shift sekarang?': 'End the shift now?',
+  'Berikutnya isi HM akhir dari HM meter unit. Setelah dikirim, tablet kembali ke layar masuk.':
+    'Next, enter the final hour meter from the unit. After sending, the tablet returns to the sign-in screen.',
+  'Ya, isi HM akhir': 'Yes, enter final HM',
   Penugasan: 'Assignment',
   'Lapor kendala': 'Report a problem',
   'Kirim P2H': 'Send P2H',

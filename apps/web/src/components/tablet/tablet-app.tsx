@@ -214,8 +214,13 @@ export function TabletApp() {
             }))
             if (d.senderKind === 'dispatcher') {
               play('message')
-              // chat sedang terbuka: pesan langsung terlihat di sana, tidak perlu toast
-              if (useTablet.getState().overlay !== 'chat') {
+              const t = useTablet.getState()
+              // unit diam dan layar utama tidak sedang membuka lembar lain: langsung buka chat (keputusan Abel 8 Nov).
+              // Unit jalan: toast kecil dulu supaya operator tidak terganggu saat mengemudi.
+              const parked = t.me != null && Math.round(t.me.spd) === 0
+              if (parked && t.overlay === null) {
+                useTablet.setState({ overlay: 'chat' })
+              } else if (t.overlay !== 'chat') {
                 useTabletToasts.getState().push({
                   id: `chat-${d.id}`,
                   kind: 'chat',

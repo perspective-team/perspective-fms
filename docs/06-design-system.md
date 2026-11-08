@@ -221,28 +221,34 @@ Halaman Dispatch punya dua tab (pola tablist Master Data, state di URL `?tab=set
 
 ```
 +-------------------------------------------------------------------+
-| DT-204  Agus S.   Siang  10.42  GPS ok  [ Shift selesai ]    [=]  |
-+------------------------------------------+------------------------+
-|                                          |     ( 40 )   rambu     |
-|                                          |      32 km/jam         |
-|         PETA NAVIGASI (course-up)        +------------------------+
-|     garis rute tebal, tujuan, unit lain  | Menuju Dumping Barat 1 |
-|                                          | 1,2 km   4 mnt         |
-|                                          +------------------------+
-|                                          | Ritase  14 / 22        |
-+------------------------------------------+------------------------+
+| DT-204  Agus S.   Siang  10.42             GPS ok             [=]  |
++----------------------------------------+--------------------------+
+|                                        |   ( 40 )   32 km/jam     |
+|                                        +--------------------------+
+|         PETA NAVIGASI (course-up)      | Menuju      1,2 km, 4 mnt|
+|     garis rute tebal, tujuan, unit lain| Dumping Barat 1          |
+|                                        +--------+-----------------+
+|                                        | Ritase | Status          |
+|                                        | 14/22  | Operasi         |
+|                                        +--------+-----------------+
+|                                        | Penugasan aktif (ikon +  |
+|                                        | label per field)         |
+|                                        | [    Shift selesai     ] |
++----------------------------------------+--------------------------+
 | [ Problem productivity ]  [ Lapor Breakdown ]  [ Chat  (2) ]       |
 +-------------------------------------------------------------------+
 ```
 
 - Target sentuh minimal 64 px, jarak antar tombol minimal 12 px.
-- Tombol Shift selesai (ikon `LogOut` + teks, `components/tablet/shift-end.tsx`) ada di bar atas dekat nama operator, gaya secondary. Lewat jam selesai shift milik sesi: merah (`--st-breakdown`) dengan baris kedua "Lewat n mnt" dan pita merah tipis di bar atas. Menu tidak punya tombol Keluar.
-- Tombol Problem productivity punya baris kedua `Sekarang: <status>` dengan titik + garis kiri warna status (`STATUS_DOT` di `lib/status.ts`, token `--st-*` yang sama dengan peta). Tombol tidak diisi penuh supaya tidak tertukar dengan tombol merah Lapor breakdown.
+- Panel kanan 440 px (peta sedikit lebih sempit), urutan: rambu + speed, Menuju (jarak dan ETA sebaris dengan label), Ritase dan Status berdampingan, lalu satu bagian di bawah berisi Penugasan aktif + tombol Shift selesai. Label tiap blok `text-dense text-ink-2` dengan ikon lucide `size-4` (`Navigation`, `Repeat`, titik status, `ClipboardList`). Panel menggulir sendiri kalau isinya lebih tinggi dari layar.
+- Warna tombol tablet (keputusan Abel 8 Nov): kuning (`default`, accent) = Shift selesai dan Lapor kendala, hijau (`success`, `--st-operating` dengan teks `--accent-ink`) = Mulai kerja dan Mengerti di broadcast Kondisi aman, merah (`destructive`) = breakdown.
+- Tombol Shift selesai (ikon `LogOut` + teks, `components/tablet/shift-end.tsx`): tablet di panel kanan lebar penuh `h-16`, HP di bar atas `h-11`. Selalu kuning; lewat jam selesai shift milik sesi muncul baris kedua "Lewat n mnt" dan pita merah tipis di bar atas. Ditekan membuka modal konfirmasi "Selesaikan shift sekarang?" (`ShiftEndConfirm`, `role="alertdialog"`, lapisan `LAYER.toastModal`, Batal / Ya, isi HM akhir) baru lembar HM akhir. Menu tidak punya tombol Keluar.
+- Tombol Problem productivity punya baris kedua `Sekarang: <status>: <alasan>` (contoh "Sekarang: Delay: Isi BBM", sama dengan panel Status; HP tanpa "Sekarang:", terpotong satu baris) dengan titik + garis kiri warna status (`STATUS_DOT` di `lib/status.ts`, token `--st-*` yang sama dengan peta). Tombol tidak diisi penuh supaya tidak tertukar dengan tombol merah Lapor breakdown.
 - Tema siang (terang kontras tinggi) dan malam (gelap redup, teks `#D8D1C3` biar tidak silau).
-- **Kartu Arahan penugasan** (`components/tablet/assignment-card.tsx`, tampil saat Standby S04/S06 tanpa perintah tertunda): di area peta `absolute inset-x-6 bottom-6` (posisi kartu perintah; keduanya tidak pernah tampil bersamaan), `rounded-float border-2 border-accent bg-surface-1 p-5 shadow-float`, lapisan `LAYER.assignmentCard` (`z-30`, di bawah lembar). Atas: label `text-dense text-accent-text` dengan ikon `ClipboardList`, judul fleet/tugas `text-title`, satu baris penjelasan `text-section text-ink-2`; kanan: Lapor kendala (secondary) dan Mulai kerja (utama), keduanya `h-20`. Bawah: `dl` 3 kolom dipisah garis `border-line` (label `text-dense text-ink-2`, nilai `text-section font-semibold`); kode truk alat muat tidak dipotong di tanda hubung.
-- **Panel ringkas "Penugasan aktif"** di kolom kanan di atas Menuju saat kartu besar tidak tampil: label `text-dense`, fleet/tugas `text-section font-semibold`, dua baris `text-dense text-ink-2`. Blok Menuju cuma dirender kalau ada tujuan. Blok Status menampilkan alasan: "Standby: Menunggu perintah".
+- **Kartu Arahan penugasan** (`components/tablet/assignment-card.tsx`, tampil saat Standby S04/S06 tanpa perintah tertunda): di area peta `absolute inset-x-6 bottom-6` (posisi kartu perintah; keduanya tidak pernah tampil bersamaan), `rounded-float border-2 border-accent bg-surface-1 p-5 shadow-float`, lapisan `LAYER.assignmentCard` (`z-30`, di bawah lembar). Atas: label `text-dense text-accent-text` dengan ikon `ClipboardList`, judul fleet/tugas `text-title`, satu baris penjelasan `text-section text-ink-2`; kanan: Lapor kendala (kuning) dan Mulai kerja (hijau), keduanya `h-20`. Bawah: `dl` 3 kolom dipisah garis `border-line` (label `text-dense text-ink-2` dengan ikon: Alat muat `Shovel`, Titik muat `MapPin`, Titik buang `Flag`, Material `Layers`, Target `Target`, Truk `Truck`, Dari `UserRound`; nilai `text-section font-semibold`); kode truk alat muat tidak dipotong di tanda hubung.
+- **"Penugasan aktif"** di panel kanan di bawah Status saat kartu besar tidak tampil (setelah Mulai kerja): judul fleet/tugas `text-section font-semibold`, lalu `dl` 2 kolom dengan label + ikon yang sama dengan kartu (tanpa baris Dari), nilai `text-ui font-semibold`. HP: Material dan Target disembunyikan supaya peta tetap kelihatan. Blok Menuju cuma dirender kalau ada tujuan. Blok Status menampilkan alasan: "Standby: Menunggu perintah".
 
-Susunan HP (lebar < 768 px, varian `max-md:` Tailwind, layout tablet tidak berubah): peta di atas, panel speed + tujuan + ritase/status di bawahnya, bar bawah 3 tombol tetap. Kartu Arahan penugasan di HP jadi elemen pertama panel bawah, lebar penuh di bawah peta (tanpa sudut membulat, garis accent bawah), `dl` 2 kolom, Lapor kendala dan Mulai kerja berdampingan `h-16`; selama kartu tampil blok speed dan Menuju disembunyikan supaya peta tetap kelihatan. Layar pilih unit 2 kolom, login dan keypad PIN bertumpuk atas-bawah, P2H 1 kolom, sheet (Problem productivity, breakdown, chat, menu) 1 sampai 2 kolom, layar catatan breakdown Lainnya penuh lebar dan latarnya padat (tanpa transparan). Dicek di 390 x 844, 393 x 852, 430 x 932.
+Susunan HP (lebar < 768 px, varian `max-md:` Tailwind, layout tablet tidak berubah): peta di atas, panel speed + tujuan + ritase/status di bawahnya, bar bawah 3 tombol tetap. Kartu Arahan penugasan di HP jadi elemen pertama panel bawah, lebar penuh di bawah peta (tanpa sudut membulat, garis accent bawah), `dl` 2 kolom, Lapor kendala dan Mulai kerja berdampingan `h-16`; selama kartu tampil blok speed dan Menuju disembunyikan supaya peta tetap kelihatan. Layar pilih unit 2 kolom, login dan keypad PIN bertumpuk atas-bawah (daftar operator satu nama satu baris di semua lebar), P2H 1 kolom, sheet (Problem productivity, breakdown, chat, menu) 1 sampai 2 kolom, layar catatan breakdown Lainnya penuh lebar dan latarnya padat (tanpa transparan). Dicek di 390 x 844, 393 x 852, 430 x 932.
 
 #### Toast tablet
 
@@ -253,19 +259,19 @@ Semua notifikasi yang masuk ke tablet tampil sebagai toast besar (`components/ta
 - Ditekan: modal detail di atas layar utama (tidak pindah halaman) dengan isi per jenis dan tombol aksi. Toast yang hilang tidak menutup modal yang sedang terbuka.
 - Setiap jenis punya ikon + label + warna token (garis kiri dan kotak ikon), tidak pernah warna saja:
 
-| Jenis                                | Ikon             | Token            | Tombol di modal                                       |
-| ------------------------------------ | ---------------- | ---------------- | ----------------------------------------------------- |
-| Pesan (chat dispatcher)              | `MessageSquare`  | `--accent`       | Buka Chat                                             |
-| Breakdown (tahap berubah)            | `Wrench`         | `--st-breakdown` | Buka Status breakdown (tidak ada kalau sudah selesai) |
-| Perintah diterima                    | `ClipboardCheck` | `--st-operating` | tidak ada                                             |
-| Status perintah (selesai/dibatalkan) | `ClipboardList`  | `--st-standby`   | tidak ada                                             |
-| Ritase tercatat                      | `Repeat`         | `--chart-1`      | tidak ada                                             |
-| Zona (area muat, buang, speed zone)  | `MapPin`         | `--st-delay`     | tidak ada                                             |
-| Zona terlarang                       | `TriangleAlert`  | `--st-breakdown` | tidak ada                                             |
-| Pengingat shift selesai              | `AlarmClock`     | `--sev-serious`  | Shift selesai                                         |
-| Penugasan baru / selesai             | `ClipboardList`  | `--accent`       | tidak ada (modal: fleet, alat muat, titik, material)  |
+| Jenis                                                                                                   | Ikon             | Token            | Tombol di modal                                       |
+| ------------------------------------------------------------------------------------------------------- | ---------------- | ---------------- | ----------------------------------------------------- |
+| Pesan (chat dispatcher, cuma saat unit jalan atau lembar lain terbuka; unit diam langsung membuka Chat) | `MessageSquare`  | `--accent`       | Buka Chat                                             |
+| Breakdown (tahap berubah)                                                                               | `Wrench`         | `--st-breakdown` | Buka Status breakdown (tidak ada kalau sudah selesai) |
+| Perintah diterima                                                                                       | `ClipboardCheck` | `--st-operating` | tidak ada                                             |
+| Status perintah (selesai/dibatalkan)                                                                    | `ClipboardList`  | `--st-standby`   | tidak ada                                             |
+| Ritase tercatat                                                                                         | `Repeat`         | `--chart-1`      | tidak ada                                             |
+| Zona (area muat, buang, speed zone)                                                                     | `MapPin`         | `--st-delay`     | tidak ada                                             |
+| Zona terlarang                                                                                          | `TriangleAlert`  | `--st-breakdown` | tidak ada                                             |
+| Pengingat shift selesai                                                                                 | `AlarmClock`     | `--sev-serious`  | Shift selesai                                         |
+| Penugasan baru / selesai                                                                                | `ClipboardList`  | `--accent`       | tidak ada (modal: fleet, alat muat, titik, material)  |
 
-- Bukan toast: kartu perintah baru (tetap kartu sampai Terima), broadcast (tetap banner sampai Mengerti), overspeed (bingkai merah + bunyi). Pesan chat saat lembar Chat terbuka juga tidak dibuat toast. Laporan breakdown yang baru dikirim operator sendiri tidak dibuat toast (sudah ada konfirmasi kirim).
+- Bukan toast: kartu perintah baru (tetap kartu sampai Terima), broadcast (tetap banner sampai Mengerti; kuning dengan `TriangleAlert`, kecuali pesan cepat BC06 "Kondisi aman" yang hijau `--st-operating` dengan `CircleCheck` dan tombol Mengerti hijau), pesan chat saat unit diam (speed dibulatkan 0) dan tidak ada lembar terbuka (lembar Chat langsung dibuka), overspeed (bingkai merah + bunyi). Pesan chat saat lembar Chat terbuka juga tidak dibuat toast. Laporan breakdown yang baru dikirim operator sendiri tidak dibuat toast (sudah ada konfirmasi kirim).
 - Banner zona lama sudah dihapus, diganti toast Zona supaya tidak dobel.
 - Yang harus diakui selalu menang atas toast. Urutan lapisan ada di `components/tablet/layers.ts` (satu tempat): kartu Arahan penugasan `z-30`, lembar `z-40`, modal toast `z-50`, kolom atas `z-60`, kartu perintah `z-70`, bingkai overspeed `z-80` (di atas modal toast juga).
 - Banner broadcast dirender di baris pertama kolom toast (kolom atas yang sama), jadi toast otomatis mulai di bawahnya dan tidak pernah menutup tombol Mengerti. Kartu perintah ada di atas toast. Di HP, saat ada banner dan/atau kartu perintah, toast tertua disembunyikan (1 per penghalang, sisa minimal 1) supaya tidak ada toast yang tertutup; toast itu tetap hilang sendiri setelah 6 detik.
@@ -312,7 +318,7 @@ Pola layar Kehadiran (`components/attendance/`):
 - Status kehadiran selalu ikon + teks + warna token: Tepat waktu `CircleCheck` `st-operating`, Terlambat `Clock` `st-delay` (menit "+23 mnt" ikut warna), Belum hadir `CircleDashed` `ink-2`, Tidak hadir `CircleX` `st-breakdown`, Di luar jadwal `UserRoundPlus` `st-standby`. Label Pindah unit/Pengganti/Di luar jadwal = chip kecil `rounded-sign border` di sel Unit dipakai. P2H Tidak lolos tebal `st-breakdown`, Belum `ink-3`.
 - Tabel dalam wadah `overflow-x-auto bg-surface-1`, kolom Operator (nama + NIK) lengket kiri dengan latar buram yang sama, baris bisa diklik dan Enter (laci rincian pola `AlertDrawer`).
 - Operator di detail unit dan kartu Dispatch: nama operator yang login; kalau tidak ada, nama roster + teks kecil "terjadwal" (`text-ink-3`).
-- Tablet, kotak cari "Operator lain crew ini": input 56 px dengan ikon Search, hasil berupa tombol bergaya sama dengan roster (nama + "Terjadwal di {unit}", `aria-pressed`, tinggi 80 px), satu kolom di HP.
+- Tablet, kotak cari "Operator lain crew ini": input 56 px dengan ikon Search, hasil berupa tombol bergaya sama dengan roster (nama + "Terjadwal di {unit}", `aria-pressed`, tinggi 80 px), satu nama satu baris lebar penuh.
 
 Basis komponen dari shadcn/ui, tapi gaya disesuaikan token di atas (jangan biarkan tampilan default shadcn).
 

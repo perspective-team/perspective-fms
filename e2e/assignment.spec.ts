@@ -63,7 +63,11 @@ for (const vp of VIEWPORTS) {
         await expect(card).toContainText('EX-01')
         await expect(card).toContainText(s.assignment.load.name)
         await expect(card).toContainText(s.assignment.dump.name)
-        await expect(page.getByText('Standby: Menunggu perintah')).toBeVisible()
+        await expect(page.getByRole('complementary').getByText('Standby: Menunggu perintah')).toBeVisible()
+        // tombol Problem productivity menulis status lengkap: "Sekarang: Standby: Menunggu perintah"
+        await expect(page.getByRole('button', { name: /Problem productivity/ })).toContainText(
+          'Standby: Menunggu perintah',
+        )
         const start = page.getByRole('button', { name: 'Mulai kerja', exact: true })
         await expect(start).toBeInViewport()
         await noHorizontalOverflow(page)
@@ -98,7 +102,13 @@ for (const vp of VIEWPORTS) {
           )
           .toBe('ok')
         await expect(card).toHaveCount(0)
-        await expect(page.getByRole('region', { name: 'Penugasan aktif' })).toBeVisible()
+        // penugasan tetap di panel kanan dengan label per field, Shift selesai tetap terlihat
+        const panel = page.getByRole('region', { name: 'Penugasan aktif' })
+        await expect(panel).toBeVisible()
+        for (const label of ['Alat muat', 'Titik muat', 'Titik buang'])
+          await expect(panel.getByText(label, { exact: true })).toBeVisible()
+        await expect(panel).toContainText(s.assignment.dump.name)
+        await expect(page.getByRole('button', { name: /^Shift selesai/ })).toBeInViewport()
         expect((await tabletState(page)).assignment.acknowledgedAt).not.toBeNull()
         await page.waitForTimeout(1000)
         await shot(page, unit, 'started', vp.name)

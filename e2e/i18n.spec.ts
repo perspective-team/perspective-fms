@@ -180,6 +180,10 @@ test('tablet berbahasa Inggris dari pairing sampai layar utama dan End shift', a
     await page.getByRole('dialog', { name: 'Menu' }).getByRole('button', { name: 'Close' }).click()
 
     await endBtn.click()
+    const confirm = page.getByRole('alertdialog', { name: 'End the shift now?' })
+    await expect(confirm).toBeVisible()
+    await noIndonesian()
+    await confirm.getByRole('button', { name: 'Yes, enter final HM' }).click()
     const hm = page.locator('#shift-end-hm')
     await expect(hm).toBeVisible({ timeout: 15_000 })
     await page.waitForTimeout(500)

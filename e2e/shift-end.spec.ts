@@ -75,7 +75,7 @@ for (const vp of VIEWPORTS) {
         await waitTabletMain(page, 'Shift selesai')
         await page.waitForTimeout(1500)
 
-        // tombol terlihat di bar atas tanpa buka Menu; Menu tidak punya Keluar
+        // tombol terlihat tanpa buka Menu (tablet: panel kanan, HP: bar atas); Menu tidak punya Keluar
         const endBtn = page.getByRole('button', { name: /^Shift selesai/ })
         await expect(endBtn).toBeVisible()
         await noHorizontalOverflow(page)
@@ -92,8 +92,18 @@ for (const vp of VIEWPORTS) {
         await menu.getByRole('button', { name: 'Tutup' }).click()
         await expect(menu).toBeHidden()
 
-        // lembar Shift selesai
+        // modal konfirmasi: Batal kembali ke layar utama, Ya membuka lembar HM akhir
         await endBtn.click()
+        const confirmModal = page.getByRole('alertdialog', { name: 'Selesaikan shift sekarang?' })
+        await expect(confirmModal).toBeVisible()
+        await layerFits(confirmModal, 'modal konfirmasi Shift selesai')
+        await shot('03a-confirm')
+        await confirmModal.getByRole('button', { name: 'Batal' }).click()
+        await expect(confirmModal).toBeHidden()
+        await endBtn.click()
+        await confirmModal.getByRole('button', { name: 'Ya, isi HM akhir' }).click()
+
+        // lembar Shift selesai
         const sheet = page.getByRole('dialog', { name: 'Shift selesai' })
         const hm = sheet.locator('#shift-end-hm')
         await expect(hm).toBeVisible({ timeout: 15_000 })
@@ -148,7 +158,7 @@ for (const vp of VIEWPORTS) {
       }
     })
 
-    test(`toast pesan dispatcher: muncul di atas tengah, klik buka modal, X menutup (${vp.name})`, async ({
+    test(`pesan dispatcher: unit diam langsung buka Chat; lembar lain terbuka jadi toast, klik buka modal, X menutup (${vp.name})`, async ({
       page,
       request,
     }) => {
@@ -164,6 +174,22 @@ for (const vp of VIEWPORTS) {
         await waitTabletMain(page, 'Shift selesai')
         await page.waitForTimeout(1500)
 
+        // unit diam setelah P2H (speed 0) tanpa lembar terbuka: layar Chat langsung terbuka, tanpa toast
+        const parkedBody = `${body} (diam)`
+        const sent0 = await request.post(`/api/conversations/unit:${UNIT}/messages`, {
+          data: { body: parkedBody },
+        })
+        expect(sent0.ok()).toBeTruthy()
+        const chat = page.getByRole('dialog', { name: 'Chat control room' })
+        await expect(chat).toBeVisible({ timeout: 5000 })
+        await expect(chat.getByText(parkedBody)).toBeVisible()
+        await expect(page.getByRole('status').filter({ hasText: parkedBody })).toHaveCount(0)
+        await shot('08-chat-direct')
+        await chat.getByRole('button', { name: 'Tutup' }).click()
+
+        // operator sedang di lembar lain (Menu): chat tidak merebut layar, tampil toast
+        await page.getByRole('button', { name: 'Menu', exact: true }).click()
+        await expect(page.getByRole('dialog', { name: 'Menu' })).toBeVisible()
         const sent = await request.post(`/api/conversations/unit:${UNIT}/messages`, { data: { body } })
         expect(sent.ok()).toBeTruthy()
 

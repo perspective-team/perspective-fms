@@ -6,6 +6,7 @@ import type { FeatureCollection } from 'geojson'
 import {
   Check,
   ChevronLeft,
+  CircleCheck,
   CircleStop,
   Cog,
   Disc,
@@ -16,6 +17,7 @@ import {
   MessageSquare,
   Moon,
   Navigation,
+  Repeat,
   Settings2,
   Sun,
   TriangleAlert,
@@ -38,7 +40,7 @@ import { cn } from '@/lib/utils'
 import { AssignmentCard, AssignmentPanel } from './assignment-card'
 import { showAssignmentCard } from './assignment-view'
 import { LAYER } from './layers'
-import { ShiftEndButton, type ShiftEndResult, ShiftEndSheet } from './shift-end'
+import { ShiftEndButton, ShiftEndConfirm, type ShiftEndResult, ShiftEndSheet } from './shift-end'
 import { useTablet } from './store'
 import { TabletMap } from './tablet-map'
 import { TabletToaster } from './tablet-toaster'
@@ -203,7 +205,8 @@ export function TabletMain({
   const now = useClock()
   const broadcast = usePendingBroadcast()
   const [courseUp, setCourseUp] = useState(true)
-  const [shiftEndOpen, setShiftEndOpen] = useState(false)
+  // Shift selesai: modal konfirmasi dulu, baru lembar HM akhir
+  const [shiftEnd, setShiftEnd] = useState<'confirm' | 'form' | null>(null)
   const endsAt = state.shift.endsAt
   const late = shiftOverdue(new Date(endsAt), now)
   useShiftReminder({ sessionKey: `${unitId}:${state.session.loginAt}`, endsAt, now })
@@ -300,7 +303,13 @@ export function TabletMain({
           />
           <span className="max-md:sr-only">{connected ? tr('Sinyal ok') : tr('Sinyal putus')}</span>
         </span>
-        <ShiftEndButton endsAt={endsAt} now={now} onClick={() => setShiftEndOpen(true)} />
+        {/* HP: Shift selesai tetap di bar atas; tablet: di panel kanan bersama penugasan */}
+        <ShiftEndButton
+          endsAt={endsAt}
+          now={now}
+          onClick={() => setShiftEnd('confirm')}
+          className="h-11 px-3 text-ui md:hidden"
+        />
         <button
           type="button"
           onClick={() => setOverlay('menu')}
@@ -314,7 +323,7 @@ export function TabletMain({
         {late ? <span aria-hidden className="absolute inset-x-0 -bottom-px h-1 bg-st-breakdown" /> : null}
       </header>
 
-      <div className="grid min-h-0 flex-1 grid-cols-[1fr_380px] max-md:grid-cols-1 max-md:grid-rows-[minmax(0,1fr)_auto]">
+      <div className="grid min-h-0 flex-1 grid-cols-[1fr_440px] max-md:grid-cols-1 max-md:grid-rows-[minmax(0,1fr)_auto]">
         {/* peta navigasi */}
         <div className="relative min-h-0">
           <TabletMap
@@ -339,13 +348,13 @@ export function TabletMain({
         </div>
 
         {/* panel kanan */}
-        <aside className="flex min-h-0 flex-col divide-y divide-line border-l border-line bg-surface-1 max-md:grid max-md:grid-cols-2 max-md:divide-y-0 max-md:border-t max-md:border-l-0">
+        <aside className="flex min-h-0 flex-col divide-y divide-line overflow-y-auto border-l border-line bg-surface-1 max-md:grid max-md:grid-cols-2 max-md:divide-y-0 max-md:border-t max-md:border-l-0">
           {/* HP: kartu penugasan lebar penuh di bawah peta */}
           {cardShown ? card('col-span-2 md:hidden') : null}
           {/* HP saat kartu tampil: unit diam, jadi speed dan Menuju (sama dengan isi kartu) disembunyikan supaya peta tetap kelihatan */}
           <div
             className={cn(
-              'flex items-center gap-5 px-5 py-4 max-md:col-span-2 max-md:gap-4 max-md:border-b max-md:border-line max-md:px-4 max-md:py-2',
+              'flex items-center gap-5 px-5 py-2 max-md:col-span-2 max-md:gap-4 max-md:border-b max-md:border-line max-md:px-4 max-md:py-2',
               cardShown && 'max-md:hidden',
             )}
           >
@@ -374,46 +383,70 @@ export function TabletMain({
               <span className="text-section text-ink-2">{tr('km/jam')}</span>
             </div>
           </div>
-          {cardShown ? null : (
-            <AssignmentPanel
-              assignment={state.assignment}
-              className="px-5 py-4 max-md:col-span-2 max-md:border-b max-md:border-line max-md:px-4 max-md:py-2"
-            />
-          )}
           {destination ? (
             <div
               className={cn(
-                'flex flex-col gap-1 px-5 py-4 max-md:col-span-2 max-md:gap-0 max-md:border-b max-md:border-line max-md:px-4 max-md:py-2',
+                'flex flex-col px-5 py-3 max-md:col-span-2 max-md:border-b max-md:border-line max-md:px-4 max-md:py-2',
                 cardShown && 'max-md:hidden',
               )}
             >
-              <span className="text-dense text-ink-2">{tr('Menuju')}</span>
+              {/* jarak + ETA sebaris dengan label supaya panel kanan muat penugasan + Shift selesai */}
+              <span className="flex items-center gap-1.5 text-dense text-ink-2">
+                <Navigation className="size-4 shrink-0" aria-hidden />
+                {tr('Menuju')}
+                {remainingM != null ? (
+                  <span className="tabular ml-auto text-section">
+                    {tr(
+                      '{0}, {1} mnt',
+                      fmtDistance(remainingM),
+                      fmtNumber(Math.max(1, Math.round(etaMin ?? 0))),
+                    )}
+                  </span>
+                ) : null}
+              </span>
               <span className="text-title font-semibold text-ink">{destination}</span>
-              {remainingM != null ? (
-                <span className="tabular text-section text-ink-2">
-                  {tr(
-                    '{0}, {1} mnt',
-                    fmtDistance(remainingM),
-                    fmtNumber(Math.max(1, Math.round(etaMin ?? 0))),
-                  )}
-                </span>
-              ) : null}
             </div>
           ) : null}
-          <div className="flex items-baseline justify-between px-5 py-4 max-md:flex-col max-md:justify-start max-md:border-r max-md:border-line max-md:px-4 max-md:py-2">
-            <span className="text-section text-ink-2">{tr('Ritase')}</span>
-            <span className="tabular text-kpi font-semibold text-ink">
-              {rit ?? 0}
-              {target ? (
-                <span className="text-section font-medium text-ink-2"> / {Math.round(target)}</span>
-              ) : null}
-            </span>
+          {/* Ritase dan Status berdampingan supaya penugasan + Shift selesai muat di bawahnya */}
+          <div className="grid grid-cols-[auto_1fr] divide-x divide-line max-md:col-span-2">
+            <div className="flex flex-col px-5 py-3 max-md:px-4 max-md:py-2">
+              <span className="flex items-center gap-1.5 text-dense text-ink-2">
+                <Repeat className="size-4 shrink-0" aria-hidden />
+                {tr('Ritase')}
+              </span>
+              <span className="tabular text-kpi font-semibold whitespace-nowrap text-ink">
+                {rit ?? 0}
+                {target ? (
+                  <span className="text-section font-medium text-ink-2"> / {Math.round(target)}</span>
+                ) : null}
+              </span>
+            </div>
+            <div className="flex min-w-0 flex-col gap-0.5 px-5 py-3 max-md:gap-0 max-md:px-4 max-md:py-2">
+              <span className="flex items-center gap-1.5 text-dense text-ink-2">
+                {me ? (
+                  <span aria-hidden className={cn('size-2.5 shrink-0 rounded-full', STATUS_DOT[me.st])} />
+                ) : null}
+                Status
+              </span>
+              <span className="text-title font-semibold text-ink max-md:text-section">{statusText}</span>
+              {me?.act ? <span className="text-section text-ink-2">{ACTIVITY_LABEL[me.act]}</span> : null}
+              {me?.loc ? <span className="text-dense text-ink-3">{me.loc}</span> : null}
+            </div>
           </div>
-          <div className="flex flex-col gap-1 px-5 py-4 max-md:gap-0 max-md:px-4 max-md:py-2">
-            <span className="text-dense text-ink-2">Status</span>
-            <span className="text-title font-semibold text-ink max-md:text-section">{statusText}</span>
-            {me?.act ? <span className="text-section text-ink-2">{ACTIVITY_LABEL[me.act]}</span> : null}
-            {me?.loc ? <span className="text-dense text-ink-3">{me.loc}</span> : null}
+          {/* penugasan aktif (setelah Mulai kerja; sebelumnya ada di kartu besar) + Shift selesai, satu bagian */}
+          <div
+            className={cn(
+              'flex flex-col gap-3 px-5 py-3 max-md:col-span-2 max-md:gap-0 max-md:px-4 max-md:py-2 md:mt-auto',
+              cardShown && 'max-md:hidden',
+            )}
+          >
+            {cardShown ? null : <AssignmentPanel assignment={state.assignment} now={now.toISOString()} />}
+            <ShiftEndButton
+              endsAt={endsAt}
+              now={now}
+              onClick={() => setShiftEnd('confirm')}
+              className="w-full max-md:hidden"
+            />
           </div>
         </aside>
       </div>
@@ -433,13 +466,13 @@ export function TabletMain({
             <span aria-hidden className={cn('absolute inset-y-0 left-0 w-1.5', STATUS_DOT[me.st])} />
           ) : null}
           <span>{tr('Problem productivity')}</span>
-          {/* HP: label dua baris + status satu baris saja ("Sekarang:" dibuang) supaya muat di tinggi bar */}
-          <span className="flex items-center gap-1.5 text-dense font-normal text-ink-2">
+          {/* "Sekarang: Delay: Isi BBM" (sama dengan panel Status); HP: tanpa "Sekarang:", satu baris terpotong */}
+          <span className="flex max-w-full min-w-0 items-center gap-1.5 text-dense font-normal text-ink-2">
             {me ? (
               <span aria-hidden className={cn('size-2.5 shrink-0 rounded-full', STATUS_DOT[me.st])} />
             ) : null}
-            <span className="max-md:hidden">{tr('Sekarang: {0}', me ? STATUS_LABEL[me.st] : '-')}</span>
-            <span className="md:hidden">{me ? STATUS_LABEL[me.st] : '-'}</span>
+            <span className="truncate max-md:hidden">{tr('Sekarang: {0}', statusText)}</span>
+            <span className="truncate md:hidden">{statusText}</span>
           </span>
         </Button>
         <Button variant="destructive" size="touch" className="h-full" onClick={() => setOverlay('breakdown')}>
@@ -471,23 +504,27 @@ export function TabletMain({
           broadcast.pending ? (
             <BroadcastBanner
               body={broadcast.pending.body}
+              allClear={broadcast.pending.quickCode === ALL_CLEAR_CODE}
               onAck={() => broadcast.acknowledge(broadcast.pending?.id ?? 0)}
             />
           ) : null
         }
         onAction={(a) => {
-          if (a === 'shift_end') setShiftEndOpen(true)
+          if (a === 'shift_end') setShiftEnd('confirm')
           else setOverlay(a)
         }}
       />
-      {shiftEndOpen ? (
+      {shiftEnd === 'confirm' ? (
+        <ShiftEndConfirm onCancel={() => setShiftEnd(null)} onConfirm={() => setShiftEnd('form')} />
+      ) : null}
+      {shiftEnd === 'form' ? (
         <ShiftEndSheet
           info={{
             unitId,
             operatorName: state.operator?.name ?? null,
             inBreakdown: !!breakdown && breakdown.status !== 'resolved',
           }}
-          onClose={() => setShiftEndOpen(false)}
+          onClose={() => setShiftEnd(null)}
           onDone={onShiftDone}
         />
       ) : null}
@@ -1121,16 +1158,29 @@ function usePendingBroadcast() {
   return { pending, acknowledge }
 }
 
-/** Banner broadcast (tetap sampai "Mengerti"). Dirender di baris pertama kolom toast: tidak pernah tertutup toast. */
-function BroadcastBanner({ body, onAck }: { body: string; onAck: () => void }) {
+/** Broadcast pesan cepat "Kondisi aman. Semua unit lanjut kerja." (data/master/quick-messages.json). */
+const ALL_CLEAR_CODE = 'BC06'
+
+/**
+ * Banner broadcast (tetap sampai "Mengerti"). Dirender di baris pertama kolom toast: tidak pernah tertutup toast.
+ * Kondisi aman = hijau dengan centang, broadcast lain = kuning dengan segitiga peringatan.
+ */
+function BroadcastBanner({ body, allClear, onAck }: { body: string; allClear: boolean; onAck: () => void }) {
+  const Icon = allClear ? CircleCheck : TriangleAlert
   return (
     <div
       role="alert"
-      className="pointer-events-auto flex items-center gap-4 rounded-float border border-accent bg-surface-1 p-4 shadow-float max-md:flex-wrap max-md:gap-3 max-md:p-3"
+      className={cn(
+        'pointer-events-auto flex items-center gap-4 rounded-float border-2 bg-surface-1 p-4 shadow-float max-md:flex-wrap max-md:gap-3 max-md:p-3',
+        allClear ? 'border-st-operating' : 'border-accent',
+      )}
     >
-      <TriangleAlert className="size-8 shrink-0 text-accent-text" aria-hidden />
+      <Icon
+        className={cn('size-8 shrink-0', allClear ? 'text-st-operating' : 'text-accent-text')}
+        aria-hidden
+      />
       <p className="flex-1 text-section font-semibold text-ink">{body}</p>
-      <Button size="touch" onClick={onAck}>
+      <Button size="touch" variant={allClear ? 'success' : 'default'} onClick={onAck}>
         {tr('Mengerti')}
       </Button>
     </div>

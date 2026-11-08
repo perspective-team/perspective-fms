@@ -16,8 +16,8 @@ Checklist buat dicoba tangan sebelum merge. Semua fitur ini sudah lulus tes otom
 - [ ] P2H: semua aman + HM awal, lalu kartu Arahan penugasan (muat, buang, material) tampil, tombol Mulai kerja.
 - [ ] P2H dengan satu X + alasan: tidak bisa mulai kerja, unit jadi breakdown.
 - [ ] Problem productivity: ganti ke Delay/Standby, lalu Lanjut operasi.
-- [ ] Shift selesai: isi HM akhir, konfirmasi kalau selisih besar, layar ringkasan (nama material, bukan kode).
-- [ ] Pesan dispatcher masuk jadi toast besar, ketuk buka modal, X menutup. Cek juga di 393 px (HP).
+- [ ] Shift selesai: modal konfirmasi dulu, isi HM akhir, konfirmasi kalau selisih besar, layar ringkasan (nama material, bukan kode).
+- [ ] Pesan dispatcher saat truk diam: layar Chat langsung terbuka. Saat truk jalan: toast, ketuk buka modal, X menutup. Cek juga di 393 px (HP).
 
 ## Control room
 

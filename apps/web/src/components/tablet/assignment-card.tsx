@@ -2,7 +2,19 @@
 
 import { fmtNumber, fmtQty } from '@fms/domain'
 import type { TabletAssignment } from '@fms/shared'
-import { ClipboardList, Play, TriangleAlert } from 'lucide-react'
+import {
+  ClipboardList,
+  Flag,
+  Layers,
+  type LucideIcon,
+  MapPin,
+  Play,
+  Shovel,
+  Target,
+  TriangleAlert,
+  Truck,
+  UserRound,
+} from 'lucide-react'
 import { Fragment } from 'react'
 import { Button } from '@/components/ui/button'
 import { tr } from '@/lib/i18n'
@@ -10,6 +22,41 @@ import { cn } from '@/lib/utils'
 import { assignedByText } from './assignment-view'
 
 type Row = { key: string; label: string; value: string; sub?: string[] }
+
+const ROW_ICON: Record<string, LucideIcon> = {
+  loader: Shovel,
+  load: MapPin,
+  dump: Flag,
+  material: Layers,
+  target: Target,
+  trucks: Truck,
+  from: UserRound,
+}
+
+/** Label baris dengan ikon (kartu dan panel kanan pakai yang sama). */
+function RowLabel({ r }: { r: Row }) {
+  const Icon = ROW_ICON[r.key]
+  return (
+    <dt className="flex items-center gap-1.5 text-dense text-ink-2">
+      {Icon ? <Icon className="size-4 shrink-0" aria-hidden /> : null}
+      {r.label}
+    </dt>
+  )
+}
+
+function RowSub({ sub }: { sub: string[] }) {
+  return (
+    <dd className="text-dense text-ink-2">
+      {/* kode unit tidak dipotong di tanda hubung */}
+      {sub.map((code, i) => (
+        <Fragment key={code}>
+          {i > 0 ? ', ' : null}
+          <span className="whitespace-nowrap">{code}</span>
+        </Fragment>
+      ))}
+    </dd>
+  )
+}
 
 /** "Overburden (BCM)" */
 function materialText(a: TabletAssignment): string | null {
@@ -112,8 +159,8 @@ export function AssignmentCard({
           )}
         </div>
         <div className="flex shrink-0 gap-3 max-md:grid max-md:w-full max-md:grid-cols-2">
+          {/* warna keputusan Abel 8 Nov: kendala kuning, mulai kerja hijau (warna Operasi) */}
           <Button
-            variant="secondary"
             size="touch"
             className={cn('h-20 max-md:h-16 max-md:px-3', !canStart && 'max-md:col-span-2')}
             onClick={onReport}
@@ -122,6 +169,7 @@ export function AssignmentCard({
           </Button>
           {canStart ? (
             <Button
+              variant="success"
               size="touch"
               className="h-20 px-10 text-title max-md:h-16 max-md:px-3 max-md:text-section"
               disabled={busy}
@@ -136,19 +184,9 @@ export function AssignmentCard({
         <dl className="grid grid-cols-3 gap-x-6 gap-y-3 border-t border-line pt-4 max-md:grid-cols-2 max-md:gap-x-4 max-md:gap-y-2 max-md:pt-3">
           {rows.map((r) => (
             <div key={r.key} className="flex min-w-0 flex-col">
-              <dt className="text-dense text-ink-2">{r.label}</dt>
+              <RowLabel r={r} />
               <dd className="text-section font-semibold break-words text-ink">{r.value}</dd>
-              {r.sub ? (
-                <dd className="text-dense text-ink-2">
-                  {/* kode unit tidak dipotong di tanda hubung */}
-                  {r.sub.map((code, i) => (
-                    <Fragment key={code}>
-                      {i > 0 ? ', ' : null}
-                      <span className="whitespace-nowrap">{code}</span>
-                    </Fragment>
-                  ))}
-                </dd>
-              ) : null}
+              {r.sub ? <RowSub sub={r.sub} /> : null}
             </div>
           ))}
         </dl>
@@ -157,25 +195,47 @@ export function AssignmentCard({
   )
 }
 
-/** Panel ringkas penugasan di kolom kanan setelah Mulai kerja (di atas blok Menuju). */
+/**
+ * Penugasan aktif di panel kanan setelah Mulai kerja (di bawah Status): judul + baris berlabel dan berikon
+ * (Alat muat, Titik muat, Titik buang, Material, Target). "Dari" cuma di kartu besar supaya panel muat.
+ */
 export function AssignmentPanel({
   assignment: a,
+  now,
   className,
 }: {
   assignment: TabletAssignment
+  now: string
   className?: string
 }) {
-  const route = a.load && a.dump ? tr('{0} ke {1}', a.load.name, a.dump.name) : null
-  const loader = a.kind === 'fleet' ? loaderText(a) : null
-  const trucks = a.kind === 'loader' ? tr('{0} truk', fmtNumber(a.trucks?.length ?? 0)) : null
-  const line1 = [loader ?? trucks, route].filter(Boolean).join(', ')
-  const line2 = [materialText(a), targetText(a)].filter(Boolean).join(', ')
+  const rows = rowsFor(a, now).filter((r) => r.key !== 'from')
   return (
-    <section aria-label={tr('Penugasan aktif')} className={cn('flex flex-col gap-0.5', className)}>
-      <span className="text-dense text-ink-2">{tr('Penugasan aktif')}</span>
-      <span className="text-section font-semibold text-ink">{headline(a)}</span>
-      {line1 ? <span className="text-dense text-ink-2">{line1}</span> : null}
-      {line2 ? <span className="text-dense text-ink-2 max-md:hidden">{line2}</span> : null}
+    <section aria-label={tr('Penugasan aktif')} className={cn('flex flex-col gap-2', className)}>
+      <div className="flex min-w-0 flex-col">
+        <span className="flex items-center gap-1.5 text-dense text-ink-2">
+          <ClipboardList className="size-4 shrink-0" aria-hidden />
+          {tr('Penugasan aktif')}
+        </span>
+        <span className="text-section font-semibold text-ink">{headline(a)}</span>
+      </div>
+      {rows.length > 0 ? (
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-2">
+          {rows.map((r) => (
+            <div
+              key={r.key}
+              // HP: Material dan Target disembunyikan supaya peta tetap kelihatan
+              className={cn(
+                'flex min-w-0 flex-col',
+                (r.key === 'material' || r.key === 'target') && 'max-md:hidden',
+              )}
+            >
+              <RowLabel r={r} />
+              <dd className="text-ui font-semibold break-words text-ink">{r.value}</dd>
+              {r.sub ? <RowSub sub={r.sub} /> : null}
+            </div>
+          ))}
+        </dl>
+      ) : null}
     </section>
   )
 }

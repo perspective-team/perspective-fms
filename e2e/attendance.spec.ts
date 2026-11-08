@@ -140,6 +140,7 @@ test.describe('kehadiran', () => {
       // tablet: Shift selesai, HM akhir = HM awal
       await waitTabletMain(tablet, 'Shift selesai')
       await tablet.getByRole('button', { name: /^Shift selesai/ }).click()
+      await tablet.getByRole('button', { name: 'Ya, isi HM akhir' }).click()
       const sheet = tablet.getByRole('dialog', { name: 'Shift selesai' })
       await sheet.locator('#shift-end-hm').fill(String(start))
       await sheet.getByRole('button', { name: 'Selesai shift' }).click()
