@@ -1,6 +1,6 @@
 'use client'
 
-import { fmtDistance, fmtNumber, fmtTime, shiftOverdue, shiftReminderDue } from '@fms/domain'
+import { fmtDistance, fmtNumber, fmtTime, fmtTimeSec, shiftOverdue, shiftReminderDue } from '@fms/domain'
 import { lineSlice, point, length as turfLength } from '@turf/turf'
 import type { FeatureCollection } from 'geojson'
 import {
@@ -295,7 +295,7 @@ export function TabletMain({
         <span className="stretch-condensed text-kpi font-semibold text-ink">{unitId}</span>
         <span className="text-section text-ink max-md:hidden">{state.operator?.name}</span>
         <span className="text-section text-ink-2 max-md:hidden">{state.shift.name}</span>
-        <span className="tabular text-section font-semibold text-ink">{fmtTime(now)}</span>
+        <span className="tabular text-section font-semibold text-ink">{fmtTimeSec(now)}</span>
         <span className="ml-auto flex items-center gap-2 text-dense text-ink-2">
           <span
             aria-hidden
@@ -774,7 +774,7 @@ function ActiveBreakdown({
             </div>
             <div className="flex flex-col gap-0.5">
               <dt className="text-dense text-ink-2">{tr('Dilaporkan')}</dt>
-              <dd className="tabular text-section text-ink">{fmtTime(b.reportedAt)}</dd>
+              <dd className="tabular text-section text-ink">{fmtTimeSec(b.reportedAt)}</dd>
             </div>
             <div className="flex flex-col gap-0.5">
               <dt className="text-dense text-ink-2">{tr('Mekanik')}</dt>
@@ -1039,7 +1039,7 @@ function ChatSheet({ state, onClose }: { state: TabletState; onClose: () => void
                 {m.senderKind === 'operator' ? tr('Saya') : 'Control room'}
               </p>
               <p className="text-section text-ink">{m.body}</p>
-              <p className="tabular text-right text-dense text-ink-3">{fmtTime(m.createdAt)}</p>
+              <p className="tabular text-right text-dense text-ink-3">{fmtTimeSec(m.createdAt)}</p>
             </div>
           ))}
           <div ref={end} />

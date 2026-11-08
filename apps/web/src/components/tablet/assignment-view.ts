@@ -1,4 +1,4 @@
-import { fmtDateShort, fmtTime, isReadyState, siteDate } from '@fms/domain'
+import { fmtDateShort, fmtTimeSec, isReadyState, siteDate } from '@fms/domain'
 import type { TabletAssignment, UnitStatus } from '@fms/shared'
 import { tr } from '@/lib/i18n'
 
@@ -29,7 +29,7 @@ export function assignmentToast(prev: TabletAssignment | undefined, next: Tablet
   return tr('Penugasan baru: {0}', next.fleetName ?? next.task ?? '')
 }
 
-/** "Rina, 10.12" (hari yang sama), "Rina, 7 Nov 10.12" (hari lain), atau "Penugasan awal shift". */
+/** "Rina, 10.12.00" (hari yang sama), "Rina, 7 Nov 10.12.00" (hari lain), atau "Penugasan awal shift". */
 export function assignedByText(
   a: Pick<TabletAssignment, 'assignedBy' | 'assignedAt'>,
   now: string | Date,
@@ -37,6 +37,6 @@ export function assignedByText(
   if (!a.assignedBy || !a.assignedAt) return tr('Penugasan awal shift')
   const at = new Date(a.assignedAt)
   const sameDay = siteDate(at) === siteDate(new Date(now))
-  const when = sameDay ? fmtTime(at) : `${fmtDateShort(at)} ${fmtTime(at)}`
+  const when = sameDay ? fmtTimeSec(at) : `${fmtDateShort(at)} ${fmtTimeSec(at)}`
   return `${a.assignedBy.name}, ${when}`
 }

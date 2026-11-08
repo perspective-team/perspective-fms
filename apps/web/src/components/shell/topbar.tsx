@@ -1,6 +1,6 @@
 'use client'
 
-import { fmtTime, shiftAt, shiftProgress, TZ_LABEL } from '@fms/domain'
+import { fmtTimeSec, shiftAt, shiftProgress, TZ_LABEL } from '@fms/domain'
 import type { AlertLite, Role, WeatherCondition } from '@fms/shared'
 import { useQuery } from '@tanstack/react-query'
 import {
@@ -93,7 +93,7 @@ function ShiftClock() {
         </div>
       </div>
       <span className="tabular text-section font-semibold text-ink">
-        {fmtTime(now)} <span className="text-label font-medium text-ink-2">{TZ_LABEL}</span>
+        {fmtTimeSec(now)} <span className="text-label font-medium text-ink-2">{TZ_LABEL}</span>
       </span>
     </div>
   )
@@ -146,7 +146,7 @@ function AlertBell({ openAlerts }: { openAlerts: number }) {
                 <span className="flex min-w-0 flex-col">
                   <span className="truncate text-dense text-ink">{a.title}</span>
                   <span className="tabular text-label text-ink-2">
-                    {SEV[a.severity].label}, {fmtTime(new Date(a.createdAt))}
+                    {SEV[a.severity].label}, {fmtTimeSec(new Date(a.createdAt))}
                   </span>
                 </span>
               </Link>

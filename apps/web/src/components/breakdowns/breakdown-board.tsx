@@ -1,6 +1,6 @@
 'use client'
 
-import { fmtDuration, fmtTime } from '@fms/domain'
+import { fmtDuration, fmtTimeSec } from '@fms/domain'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { MapPin, Plus, Truck, Wrench } from 'lucide-react'
 import Link from 'next/link'
@@ -286,7 +286,7 @@ function Card({
         {b.locationLabel ?? tr('Lokasi belum diketahui')}
       </p>
       <p className="text-label text-ink-3">
-        {SOURCE[b.source] ?? b.source} {fmtTime(b.reportedAt)}
+        {SOURCE[b.source] ?? b.source} {fmtTimeSec(b.reportedAt)}
         {b.operatorName ? `, ${b.operatorName}` : ''}
       </p>
       {b.description ? <p className="whitespace-pre-line text-dense text-ink-2">"{b.description}"</p> : null}

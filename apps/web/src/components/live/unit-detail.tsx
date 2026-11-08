@@ -1,6 +1,6 @@
 'use client'
 
-import { fmtDuration, fmtNumber, fmtQty, fmtTime, shiftAt } from '@fms/domain'
+import { fmtDuration, fmtNumber, fmtQty, fmtTimeSec, shiftAt } from '@fms/domain'
 import { Crosshair, History, MessageSquare, Send, Video, X } from 'lucide-react'
 import Link from 'next/link'
 import { useMemo } from 'react'
@@ -135,7 +135,7 @@ export function UnitDetail({
               </Row>
               <Row label={tr('Status sejak')}>
                 {u.since
-                  ? `${fmtTime(u.since)} (${fmtDuration((siteNow().getTime() - new Date(u.since).getTime()) / 1000)})`
+                  ? `${fmtTimeSec(u.since)} (${fmtDuration((siteNow().getTime() - new Date(u.since).getTime()) / 1000)})`
                   : '-'}
               </Row>
               {master?.cls === 'dump_truck' ? (
@@ -147,7 +147,7 @@ export function UnitDetail({
               <Row label={tr('BBM shift ini')}>{stats.data ? fmtQty(stats.data.fuelUsedL, 'L') : '-'}</Row>
               <Row label={tr('Overspeed shift')}>{stats.data ? fmtNumber(stats.data.overspeed) : '-'}</Row>
               <Row label="HM">{u.hm != null ? fmtNumber(u.hm, 1) : '-'}</Row>
-              <Row label={tr('Data terakhir')}>{u.ts ? fmtTime(u.ts) : '-'}</Row>
+              <Row label={tr('Data terakhir')}>{u.ts ? fmtTimeSec(u.ts) : '-'}</Row>
             </dl>
 
             {master?.hasDashcam ? (

@@ -5,7 +5,7 @@ import {
   fleetFigures,
   fmtDuration,
   fmtNumber,
-  fmtTime,
+  fmtTimeSec,
   isOutOfService,
   nominalPayload,
   shiftAt,
@@ -614,7 +614,7 @@ function OrdersPanel({ orders, loaderOf }: { orders: OrderLite[]; loaderOf: (id:
                 : null
               return (
                 <tr key={o.id} className={cn(late && 'bg-st-delay/10')}>
-                  <td className="tabular px-4 py-2 text-ink-2">{fmtTime(o.createdAt)}</td>
+                  <td className="tabular px-4 py-2 text-ink-2">{fmtTimeSec(o.createdAt)}</td>
                   <td className="px-4 py-2 font-semibold text-ink">{o.unitId}</td>
                   <td className="px-4 py-2 text-ink">{orderText(o, loaderOf)}</td>
                   <td className={cn('px-4 py-2', late ? 'font-medium text-st-delay' : 'text-ink-2')}>

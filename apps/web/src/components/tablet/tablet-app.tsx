@@ -1,6 +1,6 @@
 'use client'
 
-import { fmtTime } from '@fms/domain'
+import { fmtTimeSec } from '@fms/domain'
 import type { TabletAssignment, UiEvent, UnitLive } from '@fms/shared'
 import { useQuery } from '@tanstack/react-query'
 import type { FeatureCollection } from 'geojson'
@@ -227,7 +227,7 @@ export function TabletApp() {
                   title: tr('Pesan dari {0}', d.senderName ?? 'Control room'),
                   body: d.body,
                   at: Date.now(),
-                  detail: { sender: d.senderName ?? 'Control room', time: fmtTime(d.createdAt) },
+                  detail: { sender: d.senderName ?? 'Control room', time: fmtTimeSec(d.createdAt) },
                 })
               }
             }

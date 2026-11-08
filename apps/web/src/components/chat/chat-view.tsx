@@ -1,6 +1,6 @@
 'use client'
 
-import { fmtDateShort, fmtTime } from '@fms/domain'
+import { fmtDateShort, fmtTime, fmtTimeSec } from '@fms/domain'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, CheckCheck, Megaphone, MessageSquare, Send } from 'lucide-react'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -185,7 +185,7 @@ export function ChatView() {
                   </span>
                   <span className="flex flex-col items-end gap-1">
                     {c.lastMessageAt ? (
-                      <time className="tabular text-label text-ink-3">{fmtTime(c.lastMessageAt)}</time>
+                      <time className="tabular text-label text-ink-3">{fmtTimeSec(c.lastMessageAt)}</time>
                     ) : null}
                     {c.unread > 0 ? (
                       <span className="tabular min-w-5 rounded-full bg-accent px-1.5 text-center text-label font-semibold text-accent-ink">
@@ -333,7 +333,7 @@ function Thread({
                     </p>
                     <p className="text-ui text-ink">{m.body}</p>
                     <p className="mt-0.5 flex items-center justify-end gap-1 text-label text-ink-3">
-                      <time className="tabular">{fmtTime(m.createdAt)}</time>
+                      <time className="tabular">{fmtTimeSec(m.createdAt)}</time>
                       {mine && !isBroadcast ? (
                         m.readAt ? (
                           <span className="inline-flex items-center gap-0.5 text-st-operating">

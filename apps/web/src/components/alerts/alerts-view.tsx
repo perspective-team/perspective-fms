@@ -1,6 +1,6 @@
 'use client'
 
-import { fmtDateTime, fmtDuration, fmtNumber, fmtTime } from '@fms/domain'
+import { fmtDateTimeSec, fmtDuration, fmtNumber, fmtTimeSec } from '@fms/domain'
 import type { AlertLite, AlertType } from '@fms/shared'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Bell, CheckCheck, MapPin, MessageSquarePlus, UserPlus } from 'lucide-react'
@@ -220,7 +220,7 @@ export function AlertsView() {
                   )}
                 >
                   <td className="tabular px-3 py-2 whitespace-nowrap text-ink-2">
-                    {fmtDateTime(a.createdAt)}
+                    {fmtDateTimeSec(a.createdAt)}
                   </td>
                   <td className="px-3 py-2">
                     <span className="inline-flex items-center gap-1.5 text-ink">
@@ -315,7 +315,7 @@ function AlertDrawer({ id, onClose }: { id: number | null; onClose: () => void }
                 </div>
                 <div>
                   <dt className="text-label text-ink-2">{tr('Waktu')}</dt>
-                  <dd className="tabular text-ink">{fmtDateTime(d.createdAt)}</dd>
+                  <dd className="tabular text-ink">{fmtDateTimeSec(d.createdAt)}</dd>
                 </div>
                 <div className="col-span-2">
                   <dt className="text-label text-ink-2">{tr('Lokasi')}</dt>
@@ -428,7 +428,7 @@ function AlertDrawer({ id, onClose }: { id: number | null; onClose: () => void }
                         <span className="text-ink-3"> {tr('oleh {0}', x.actor ?? 'sistem')}</span>
                       </p>
                       {x.note ? <p className="text-dense text-ink-2">{x.note}</p> : null}
-                      <time className="tabular text-label text-ink-3">{fmtTime(x.ts)}</time>
+                      <time className="tabular text-label text-ink-3">{fmtTimeSec(x.ts)}</time>
                     </li>
                   ))}
                 </ol>

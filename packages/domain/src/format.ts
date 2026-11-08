@@ -204,3 +204,8 @@ export function fmtList(items: readonly string[]): string {
 export function fmtDateTime(d: Date | string | number): string {
   return `${fmtDate(d)} ${fmtTime(d)}`
 }
+
+/** `5 Nov 2026 10.42.07` (waktu kejadian; laporan tetap pakai `fmtDateTime`) */
+export function fmtDateTimeSec(d: Date | string | number): string {
+  return `${fmtDate(d)} ${fmtTimeSec(d)}`
+}

@@ -77,7 +77,7 @@ describe('assignedByText', () => {
   })
   it('hari yang sama: nama dan jam; hari lain: dengan tanggal', () => {
     const a = { assignedBy: { id: 'u1', name: 'Rina' }, assignedAt: '2026-11-07T02:12:00Z' }
-    expect(assignedByText(a, '2026-11-07T05:00:00Z')).toBe('Rina, 10.12')
-    expect(assignedByText(a, '2026-11-08T01:00:00Z')).toBe('Rina, 7 Nov 10.12')
+    expect(assignedByText(a, '2026-11-07T05:00:00Z')).toBe('Rina, 10.12.00')
+    expect(assignedByText(a, '2026-11-08T01:00:00Z')).toBe('Rina, 7 Nov 10.12.00')
   })
 })
