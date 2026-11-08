@@ -28,7 +28,6 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Switch } from '@/components/ui/switch'
 import { ApiError, api } from '@/lib/api'
 import {
@@ -247,343 +246,351 @@ export function FleetEditor({
   const p = preview.data
 
   return (
-    <Sheet open={!!fleetId} onOpenChange={(o) => !o && onClose()}>
-      <SheetContent side="right" className="w-full gap-0 sm:max-w-[760px]">
-        <SheetHeader className="border-b border-line-subtle">
-          <SheetTitle className="text-section">{isNew ? tr('Fleet baru') : (card?.name ?? '')}</SheetTitle>
-          <SheetDescription>
+    <Dialog open={!!fleetId} onOpenChange={(o) => !o && onClose()}>
+      {/* modal besar di tengah: form di kiri, peta rute + angka di kanan (lg), satu kolom di layar sempit */}
+      <DialogContent className="flex h-[min(900px,92vh)] w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-[min(1240px,calc(100%-4rem))]">
+        <DialogHeader className="border-b border-line-subtle px-5 py-4">
+          <DialogTitle className="text-section">{isNew ? tr('Fleet baru') : (card?.name ?? '')}</DialogTitle>
+          <DialogDescription>
             {isNew ? tr('Kode fleet dibuat otomatis saat disimpan.') : tr('Kode {0}', card?.id ?? '')}
-          </SheetDescription>
-        </SheetHeader>
+          </DialogDescription>
+        </DialogHeader>
 
-        <div className="flex flex-1 flex-col gap-6 overflow-y-auto px-4 py-4">
-          {/* nama + aktif */}
-          <div className="flex flex-wrap items-start gap-4">
-            <label
-              className="flex min-w-[240px] flex-1 flex-col gap-1.5 text-label text-ink-2"
-              htmlFor="fleet-name"
-            >
-              {tr('Nama fleet')}
-              <Input
-                id="fleet-name"
-                value={draft.name}
-                maxLength={60}
-                onChange={(e) => set('name', e.target.value)}
-                aria-invalid={!!issueOf('name')}
-                aria-describedby={issueOf('name') ? 'fleet-name-err' : undefined}
-              />
-              {issueOf('name') ? <FieldError id="fleet-name-err">{text(issueOf('name'))}</FieldError> : null}
-            </label>
-            <div className="flex flex-col gap-1.5 pt-0.5">
-              <span className="flex items-center gap-2 text-ui text-ink">
-                <Switch
-                  checked={draft.isActive}
-                  onCheckedChange={(v) => set('isActive', v)}
-                  disabled={lockActive}
-                  aria-label={tr('Aktif')}
+        <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-5 py-4 lg:grid lg:grid-cols-2 lg:gap-8 lg:overflow-hidden">
+          <div className="flex flex-col gap-6 lg:min-h-0 lg:overflow-y-auto lg:pr-1">
+            {/* nama + aktif */}
+            <div className="flex flex-wrap items-start gap-4">
+              <label
+                className="flex min-w-[240px] flex-1 flex-col gap-1.5 text-label text-ink-2"
+                htmlFor="fleet-name"
+              >
+                {tr('Nama fleet')}
+                <Input
+                  id="fleet-name"
+                  value={draft.name}
+                  maxLength={60}
+                  onChange={(e) => set('name', e.target.value)}
+                  aria-invalid={!!issueOf('name')}
+                  aria-describedby={issueOf('name') ? 'fleet-name-err' : undefined}
                 />
-                {tr('Aktif')}
-              </span>
-              {lockActive ? (
-                <span className="text-label text-ink-3">{tr('Pindahkan semua truk dulu')}</span>
-              ) : null}
+                {issueOf('name') ? (
+                  <FieldError id="fleet-name-err">{text(issueOf('name'))}</FieldError>
+                ) : null}
+              </label>
+              <div className="flex flex-col gap-1.5 pt-0.5">
+                <span className="flex items-center gap-2 text-ui text-ink">
+                  <Switch
+                    checked={draft.isActive}
+                    onCheckedChange={(v) => set('isActive', v)}
+                    disabled={lockActive}
+                    aria-label={tr('Aktif')}
+                  />
+                  {tr('Aktif')}
+                </span>
+                {lockActive ? (
+                  <span className="text-label text-ink-3">{tr('Pindahkan semua truk dulu')}</span>
+                ) : null}
+              </div>
             </div>
-          </div>
 
-          {/* alat muat */}
-          <fieldset className={sectionCls}>
-            <legend className={legendCls}>{tr('Alat muat')}</legend>
-            <div role="radiogroup" aria-label={tr('Alat muat')} className="grid gap-2 sm:grid-cols-2">
-              {data.loaders.map((l) => {
-                const reason = loaderReason(l)
-                const selected = draft.loaderUnitId === l.unitId
-                return (
-                  <label
-                    key={l.unitId}
-                    className={cn(
-                      'flex cursor-pointer items-start gap-2 rounded-control border p-2.5',
-                      selected ? 'border-accent bg-surface-3' : 'border-line bg-surface-2',
-                      reason && !selected && 'cursor-not-allowed opacity-60',
-                    )}
-                  >
-                    <input
-                      type="radio"
-                      name="fleet-loader"
-                      value={l.unitId}
-                      checked={selected}
-                      disabled={!!reason && !selected}
-                      aria-label={l.unitId}
-                      onChange={() => {
-                        setDraft((d) => ({
-                          ...d,
-                          loaderUnitId: l.unitId,
-                          materialCode: materialTouched
-                            ? d.materialCode
-                            : (l.loadArea?.materialCode ??
-                              data.materials.find((m) => m.isActive)?.code ??
-                              null),
-                        }))
-                      }}
-                      className="mt-1 accent-accent"
-                    />
-                    <span className="flex min-w-0 flex-col">
-                      <span className="text-ui font-semibold text-ink">
-                        {l.unitId} <span className="font-normal text-ink-2">{l.modelId}</span>
-                      </span>
-                      <span className="truncate text-label text-ink-2">
-                        {l.loadArea?.name ?? tr('Tanpa area muat')}
-                      </span>
-                      {reason ? <span className="text-label text-ink-3">{reason}</span> : null}
-                    </span>
-                  </label>
-                )
-              })}
-            </div>
-            {loader?.loadArea ? (
-              <p className="flex items-center gap-1.5 text-label text-ink-2">
-                <MapPin className="size-3.5 shrink-0" aria-hidden />
-                {tr('Titik muat ikut posisi {0}: {1}', loader.unitId, loader.loadArea.name)}
-              </p>
-            ) : null}
-            {issueOf('loader') ? <FieldError>{text(issueOf('loader'))}</FieldError> : null}
-          </fieldset>
-
-          {/* material */}
-          <fieldset className={sectionCls}>
-            <legend className={legendCls}>Material</legend>
-            <select
-              aria-label="Material"
-              className="h-9 max-w-xs rounded-control border border-line bg-surface-2 px-2 text-ui text-ink focus-visible:outline-2 focus-visible:outline-accent"
-              value={draft.materialCode ?? ''}
-              onChange={(e) => {
-                setMaterialTouched(true)
-                set('materialCode', e.target.value || null)
-              }}
-              aria-invalid={!!issueOf('material')}
-            >
-              <option value="">{tr('Pilih material')}</option>
-              {data.materials
-                .filter((m) => m.isActive || m.code === draft.materialCode)
-                .map((m) => (
-                  <option key={m.code} value={m.code}>
-                    {m.name}
-                  </option>
-                ))}
-            </select>
-            {areaMaterialChanges && loader?.loadArea && material ? (
-              <p className="flex items-center gap-1.5 text-label text-ink-2">
-                <Info className="size-3.5 shrink-0" aria-hidden />
-                {tr(
-                  'Material area muat {0} ikut diganti jadi {1} saat disimpan.',
-                  loader.loadArea.name,
-                  material.name,
-                )}
-              </p>
-            ) : null}
-            {issueOf('material') ? <FieldError>{text(issueOf('material'))}</FieldError> : null}
-          </fieldset>
-
-          {/* titik buang */}
-          <fieldset className={sectionCls}>
-            <legend className={legendCls}>{tr('Titik buang')}</legend>
-            <div role="radiogroup" aria-label={tr('Titik buang')} className="grid gap-2 sm:grid-cols-2">
-              {dumps.map((d) => {
-                const selected = draft.dumpGeofenceId === d.id
-                const disabled = !d.nodeId && !selected
-                return (
-                  <label
-                    key={d.id}
-                    className={cn(
-                      'flex cursor-pointer items-start gap-2 rounded-control border p-2.5',
-                      selected ? 'border-accent bg-surface-3' : 'border-line bg-surface-2',
-                      disabled && 'cursor-not-allowed opacity-60',
-                    )}
-                  >
-                    <input
-                      type="radio"
-                      name="fleet-dump"
-                      value={d.id}
-                      checked={selected}
-                      disabled={disabled}
-                      aria-label={d.name}
-                      onChange={() => set('dumpGeofenceId', d.id)}
-                      className="mt-1 accent-accent"
-                    />
-                    <span className="flex min-w-0 flex-col">
-                      <span className="text-ui text-ink">{d.name}</span>
-                      {!d.nodeId ? (
-                        <span className="flex items-center gap-1 text-label text-sev-serious">
-                          <AlertTriangle className="size-3 shrink-0" aria-hidden />
-                          {tr('Belum terhubung ke jalan')}
+            {/* alat muat */}
+            <fieldset className={sectionCls}>
+              <legend className={legendCls}>{tr('Alat muat')}</legend>
+              <div role="radiogroup" aria-label={tr('Alat muat')} className="grid gap-2 sm:grid-cols-2">
+                {data.loaders.map((l) => {
+                  const reason = loaderReason(l)
+                  const selected = draft.loaderUnitId === l.unitId
+                  return (
+                    <label
+                      key={l.unitId}
+                      className={cn(
+                        'flex cursor-pointer items-start gap-2 rounded-control border p-2.5',
+                        selected ? 'border-accent bg-surface-3' : 'border-line bg-surface-2',
+                        reason && !selected && 'cursor-not-allowed opacity-60',
+                      )}
+                    >
+                      <input
+                        type="radio"
+                        name="fleet-loader"
+                        value={l.unitId}
+                        checked={selected}
+                        disabled={!!reason && !selected}
+                        aria-label={l.unitId}
+                        onChange={() => {
+                          setDraft((d) => ({
+                            ...d,
+                            loaderUnitId: l.unitId,
+                            materialCode: materialTouched
+                              ? d.materialCode
+                              : (l.loadArea?.materialCode ??
+                                data.materials.find((m) => m.isActive)?.code ??
+                                null),
+                          }))
+                        }}
+                        className="mt-1 accent-accent"
+                      />
+                      <span className="flex min-w-0 flex-col">
+                        <span className="text-ui font-semibold text-ink">
+                          {l.unitId} <span className="font-normal text-ink-2">{l.modelId}</span>
                         </span>
-                      ) : null}
-                    </span>
-                  </label>
-                )
-              })}
-            </div>
-            {issueOf('dump') ? <FieldError>{text(issueOf('dump'))}</FieldError> : null}
-            {routeError ? <FieldError>{routeError}</FieldError> : null}
-          </fieldset>
+                        <span className="truncate text-label text-ink-2">
+                          {l.loadArea?.name ?? tr('Tanpa area muat')}
+                        </span>
+                        {reason ? <span className="text-label text-ink-3">{reason}</span> : null}
+                      </span>
+                    </label>
+                  )
+                })}
+              </div>
+              {loader?.loadArea ? (
+                <p className="flex items-center gap-1.5 text-label text-ink-2">
+                  <MapPin className="size-3.5 shrink-0" aria-hidden />
+                  {tr('Titik muat ikut posisi {0}: {1}', loader.unitId, loader.loadArea.name)}
+                </p>
+              ) : null}
+              {issueOf('loader') ? <FieldError>{text(issueOf('loader'))}</FieldError> : null}
+            </fieldset>
 
-          {/* rute */}
-          <section className={sectionCls} aria-label={tr('Rute')}>
-            <h3 className={legendCls}>{tr('Rute')}</h3>
-            {!previewReady ? (
-              <p className="text-label text-ink-3">
-                {tr('Pilih alat muat, material, dan titik buang untuk melihat rute.')}
-              </p>
-            ) : (
-              <>
-                <FleetRouteMap
-                  haul={p?.haul.geometry.coordinates ?? null}
-                  ret={p?.ret.geometry.coordinates ?? null}
-                  className="h-56 w-full overflow-hidden rounded-control border border-line"
-                />
-                {p ? (
-                  <p className="tabular flex flex-wrap gap-x-4 gap-y-1 text-dense text-ink">
-                    <span>{tr('Jarak angkut {0}', `${fmtNumber(p.base.haulKm, 2)} km`)}</span>
-                    <span className="text-ink-2">
-                      {tr('Angkut {0} mnt', fmtNumber(p.base.haulLoadedMin, 1))}
-                    </span>
-                    <span className="text-ink-2">
-                      {tr('Kembali {0} mnt', fmtNumber(p.base.returnEmptyMin, 1))}
-                    </span>
-                  </p>
-                ) : preview.isFetching ? (
-                  <Skeleton className="h-5 w-64" />
-                ) : null}
-              </>
-            )}
-          </section>
-
-          {/* truk */}
-          <fieldset className={sectionCls}>
-            <legend className={legendCls}>{tr('Truk')}</legend>
-            {!loader || !draft.materialCode ? (
-              <p className="text-label text-ink-3">{tr('Pilih alat muat dan material dulu.')}</p>
-            ) : (
-              <>
-                <ul className="flex flex-col divide-y divide-line-subtle rounded-control border border-line">
-                  {okTrucks.map(({ t, st, reason }) => {
-                    const checked = draft.truckIds.includes(t.unitId)
-                    const moving = checked && t.fleetId && t.fleetId !== card?.id
-                    return (
-                      <li key={t.unitId} className="flex items-center gap-3 px-3 py-2">
-                        <Checkbox
-                          checked={checked}
-                          onCheckedChange={(v) => toggleTruck(t.unitId, v === true)}
-                          aria-label={t.unitId}
-                          id={`fleet-truck-${t.unitId}`}
-                        />
-                        <label
-                          htmlFor={`fleet-truck-${t.unitId}`}
-                          className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3"
-                        >
-                          <span className="text-ui font-semibold text-ink">{t.unitId}</span>
-                          <span className="text-label text-ink-2">{t.modelId}</span>
-                          <span className="text-label text-ink-2">{t.fleetName ?? tr('Tanpa fleet')}</span>
-                          {moving ? (
-                            <span className="text-label text-accent-text">
-                              {tr('pindah dari {0}', t.fleetName ?? '')}
-                            </span>
-                          ) : null}
-                          {reason ? <span className="text-label text-sev-serious">{reason}</span> : null}
-                        </label>
-                        {st ? (
-                          <span className="inline-flex shrink-0 items-center gap-1 text-label text-ink-2">
-                            <span aria-hidden className={cn('size-1.5 rounded-full', STATUS_DOT[st])} />
-                            {STATUS_LABEL[st]}
-                          </span>
-                        ) : null}
-                      </li>
-                    )
-                  })}
-                  {okTrucks.length === 0 ? (
-                    <li className="px-3 py-2 text-label text-ink-3">
-                      {tr('Tidak ada truk yang cocok untuk {0}.', loader.unitId)}
-                    </li>
-                  ) : null}
-                </ul>
-                {badTrucks.length > 0 ? (
-                  <details className="text-label text-ink-2">
-                    <summary className="cursor-pointer text-ink-2">
-                      {tr('Tidak cocok ({0})', badTrucks.length)}
-                    </summary>
-                    <ul className="mt-1 flex flex-col gap-0.5 pl-4">
-                      {badTrucks.map(({ t, reason }) => (
-                        <li key={t.unitId}>
-                          <span className="text-ink">{t.unitId}</span> {t.modelId}: {reason}
-                        </li>
-                      ))}
-                    </ul>
-                  </details>
-                ) : null}
-                {p?.mixedModels ? (
-                  <p className="flex items-center gap-1.5 text-label text-ink-2">
-                    <Info className="size-3.5 shrink-0" aria-hidden />
-                    {tr('Angka perencanaan memakai {0} untuk semua truk.', p.truckModel)}
-                  </p>
-                ) : null}
-              </>
-            )}
-            {issueOf('trucks') ? <FieldError>{text(issueOf('trucks'))}</FieldError> : null}
-          </fieldset>
-
-          {/* angka perencanaan */}
-          <section className={sectionCls} aria-label={tr('Angka perencanaan')}>
-            <h3 className={legendCls}>{tr('Angka perencanaan')}</h3>
-            {p ? (
-              <>
-                <dl className="tabular grid grid-cols-2 gap-x-4 gap-y-2 text-dense sm:grid-cols-4">
-                  <Fig label={tr('Waktu muat')} value={tr('{0} mnt', fmtNumber(p.base.loadMin, 1))} />
-                  <Fig
-                    label={tr('Cycle time tanpa antri')}
-                    value={tr('{0} mnt', fmtNumber(p.base.cycleMinNoQueue, 1))}
-                  />
-                  <Fig
-                    label="MF"
-                    value={fmtNumber(p.plan.mf, 2)}
-                    hint={MF_BAND_LABEL(p.plan.mf)}
-                    valueCls={MF_BAND_TEXT(p.plan.mf)}
-                  />
-                  <Fig
-                    label={tr('Produktivitas')}
-                    value={`${fmtNumber(p.plan.productivityPerHour)} ${unit}/${tr('jam')}`}
-                  />
-                  <Fig
-                    label={tr('Perkiraan per shift')}
-                    value={`${fmtNumber(Math.round(p.plan.perShiftEst / 10) * 10)} ${unit}`}
-                  />
-                  <Fig
-                    label={tr('Ritase per truk per shift')}
-                    value={fmtNumber(p.plan.ritasePerTruckPerShift, 1)}
-                  />
-                  <Fig
-                    label={tr('Fuel ratio perkiraan')}
-                    value={
-                      p.plan.fuelRatioEst === null ? '-' : `${fmtNumber(p.plan.fuelRatioEst, 2)} L/${unit}`
-                    }
-                  />
-                  <Fig label={tr('Model truk')} value={p.truckModel} />
-                </dl>
-                <p className="text-label text-ink-3">
+            {/* material */}
+            <fieldset className={sectionCls}>
+              <legend className={legendCls}>Material</legend>
+              <select
+                aria-label="Material"
+                className="h-9 max-w-xs rounded-control border border-line bg-surface-2 px-2 text-ui text-ink focus-visible:outline-2 focus-visible:outline-accent"
+                value={draft.materialCode ?? ''}
+                onChange={(e) => {
+                  setMaterialTouched(true)
+                  set('materialCode', e.target.value || null)
+                }}
+                aria-invalid={!!issueOf('material')}
+              >
+                <option value="">{tr('Pilih material')}</option>
+                {data.materials
+                  .filter((m) => m.isActive || m.code === draft.materialCode)
+                  .map((m) => (
+                    <option key={m.code} value={m.code}>
+                      {m.name}
+                    </option>
+                  ))}
+              </select>
+              {areaMaterialChanges && loader?.loadArea && material ? (
+                <p className="flex items-center gap-1.5 text-label text-ink-2">
+                  <Info className="size-3.5 shrink-0" aria-hidden />
                   {tr(
-                    'Rumus sama dengan kalibrasi fleet bawaan: kecepatan rencana tiap ruas jalan, efisiensi kerja 0,83, dan 9,5 jam efektif per shift.',
+                    'Material area muat {0} ikut diganti jadi {1} saat disimpan.',
+                    loader.loadArea.name,
+                    material.name,
                   )}
                 </p>
-              </>
-            ) : preview.isFetching ? (
-              <Skeleton className="h-16 w-full" />
-            ) : preview.isError && !routeError ? (
-              <FieldError>{(preview.error as Error).message}</FieldError>
-            ) : (
-              <p className="text-label text-ink-3">{tr('Muncul setelah rute terhitung.')}</p>
-            )}
-          </section>
+              ) : null}
+              {issueOf('material') ? <FieldError>{text(issueOf('material'))}</FieldError> : null}
+            </fieldset>
+
+            {/* titik buang */}
+            <fieldset className={sectionCls}>
+              <legend className={legendCls}>{tr('Titik buang')}</legend>
+              <div role="radiogroup" aria-label={tr('Titik buang')} className="grid gap-2 sm:grid-cols-2">
+                {dumps.map((d) => {
+                  const selected = draft.dumpGeofenceId === d.id
+                  const disabled = !d.nodeId && !selected
+                  return (
+                    <label
+                      key={d.id}
+                      className={cn(
+                        'flex cursor-pointer items-start gap-2 rounded-control border p-2.5',
+                        selected ? 'border-accent bg-surface-3' : 'border-line bg-surface-2',
+                        disabled && 'cursor-not-allowed opacity-60',
+                      )}
+                    >
+                      <input
+                        type="radio"
+                        name="fleet-dump"
+                        value={d.id}
+                        checked={selected}
+                        disabled={disabled}
+                        aria-label={d.name}
+                        onChange={() => set('dumpGeofenceId', d.id)}
+                        className="mt-1 accent-accent"
+                      />
+                      <span className="flex min-w-0 flex-col">
+                        <span className="text-ui text-ink">{d.name}</span>
+                        {!d.nodeId ? (
+                          <span className="flex items-center gap-1 text-label text-sev-serious">
+                            <AlertTriangle className="size-3 shrink-0" aria-hidden />
+                            {tr('Belum terhubung ke jalan')}
+                          </span>
+                        ) : null}
+                      </span>
+                    </label>
+                  )
+                })}
+              </div>
+              {issueOf('dump') ? <FieldError>{text(issueOf('dump'))}</FieldError> : null}
+              {routeError ? <FieldError>{routeError}</FieldError> : null}
+            </fieldset>
+
+            {/* truk */}
+            <fieldset className={sectionCls}>
+              <legend className={legendCls}>{tr('Truk')}</legend>
+              {!loader || !draft.materialCode ? (
+                <p className="text-label text-ink-3">{tr('Pilih alat muat dan material dulu.')}</p>
+              ) : (
+                <>
+                  <ul className="flex flex-col divide-y divide-line-subtle rounded-control border border-line">
+                    {okTrucks.map(({ t, st, reason }) => {
+                      const checked = draft.truckIds.includes(t.unitId)
+                      const moving = checked && t.fleetId && t.fleetId !== card?.id
+                      return (
+                        <li key={t.unitId} className="flex items-center gap-3 px-3 py-2">
+                          <Checkbox
+                            checked={checked}
+                            onCheckedChange={(v) => toggleTruck(t.unitId, v === true)}
+                            aria-label={t.unitId}
+                            id={`fleet-truck-${t.unitId}`}
+                          />
+                          <label
+                            htmlFor={`fleet-truck-${t.unitId}`}
+                            className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3"
+                          >
+                            <span className="text-ui font-semibold text-ink">{t.unitId}</span>
+                            <span className="text-label text-ink-2">{t.modelId}</span>
+                            <span className="text-label text-ink-2">{t.fleetName ?? tr('Tanpa fleet')}</span>
+                            {moving ? (
+                              <span className="text-label text-accent-text">
+                                {tr('pindah dari {0}', t.fleetName ?? '')}
+                              </span>
+                            ) : null}
+                            {reason ? <span className="text-label text-sev-serious">{reason}</span> : null}
+                          </label>
+                          {st ? (
+                            <span className="inline-flex shrink-0 items-center gap-1 text-label text-ink-2">
+                              <span aria-hidden className={cn('size-1.5 rounded-full', STATUS_DOT[st])} />
+                              {STATUS_LABEL[st]}
+                            </span>
+                          ) : null}
+                        </li>
+                      )
+                    })}
+                    {okTrucks.length === 0 ? (
+                      <li className="px-3 py-2 text-label text-ink-3">
+                        {tr('Tidak ada truk yang cocok untuk {0}.', loader.unitId)}
+                      </li>
+                    ) : null}
+                  </ul>
+                  {badTrucks.length > 0 ? (
+                    <details className="text-label text-ink-2">
+                      <summary className="cursor-pointer text-ink-2">
+                        {tr('Tidak cocok ({0})', badTrucks.length)}
+                      </summary>
+                      <ul className="mt-1 flex flex-col gap-0.5 pl-4">
+                        {badTrucks.map(({ t, reason }) => (
+                          <li key={t.unitId}>
+                            <span className="text-ink">{t.unitId}</span> {t.modelId}: {reason}
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
+                  ) : null}
+                  {p?.mixedModels ? (
+                    <p className="flex items-center gap-1.5 text-label text-ink-2">
+                      <Info className="size-3.5 shrink-0" aria-hidden />
+                      {tr('Angka perencanaan memakai {0} untuk semua truk.', p.truckModel)}
+                    </p>
+                  ) : null}
+                </>
+              )}
+              {issueOf('trucks') ? <FieldError>{text(issueOf('trucks'))}</FieldError> : null}
+            </fieldset>
+          </div>
+
+          {/* kolom kanan: peta rute besar + angka perencanaan */}
+          <div className="flex flex-col gap-6 lg:min-h-0 lg:overflow-y-auto lg:px-1">
+            {/* rute */}
+            <section className={sectionCls} aria-label={tr('Rute')}>
+              <h3 className={legendCls}>{tr('Rute')}</h3>
+              {!previewReady ? (
+                <p className="text-label text-ink-3">
+                  {tr('Pilih alat muat, material, dan titik buang untuk melihat rute.')}
+                </p>
+              ) : (
+                <>
+                  <FleetRouteMap
+                    haul={p?.haul.geometry.coordinates ?? null}
+                    ret={p?.ret.geometry.coordinates ?? null}
+                    className="h-64 w-full overflow-hidden rounded-control border border-line lg:h-[min(440px,44vh)]"
+                  />
+                  {p ? (
+                    <p className="tabular flex flex-wrap gap-x-4 gap-y-1 text-dense text-ink">
+                      <span>{tr('Jarak angkut {0}', `${fmtNumber(p.base.haulKm, 2)} km`)}</span>
+                      <span className="text-ink-2">
+                        {tr('Angkut {0} mnt', fmtNumber(p.base.haulLoadedMin, 1))}
+                      </span>
+                      <span className="text-ink-2">
+                        {tr('Kembali {0} mnt', fmtNumber(p.base.returnEmptyMin, 1))}
+                      </span>
+                    </p>
+                  ) : preview.isFetching ? (
+                    <Skeleton className="h-5 w-64" />
+                  ) : null}
+                </>
+              )}
+            </section>
+
+            {/* angka perencanaan */}
+            <section className={sectionCls} aria-label={tr('Angka perencanaan')}>
+              <h3 className={legendCls}>{tr('Angka perencanaan')}</h3>
+              {p ? (
+                <>
+                  <dl className="tabular grid grid-cols-2 gap-x-4 gap-y-2 text-dense sm:grid-cols-4">
+                    <Fig label={tr('Waktu muat')} value={tr('{0} mnt', fmtNumber(p.base.loadMin, 1))} />
+                    <Fig
+                      label={tr('Cycle time tanpa antri')}
+                      value={tr('{0} mnt', fmtNumber(p.base.cycleMinNoQueue, 1))}
+                    />
+                    <Fig
+                      label="MF"
+                      value={fmtNumber(p.plan.mf, 2)}
+                      hint={MF_BAND_LABEL(p.plan.mf)}
+                      valueCls={MF_BAND_TEXT(p.plan.mf)}
+                    />
+                    <Fig
+                      label={tr('Produktivitas')}
+                      value={`${fmtNumber(p.plan.productivityPerHour)} ${unit}/${tr('jam')}`}
+                    />
+                    <Fig
+                      label={tr('Perkiraan per shift')}
+                      value={`${fmtNumber(Math.round(p.plan.perShiftEst / 10) * 10)} ${unit}`}
+                    />
+                    <Fig
+                      label={tr('Ritase per truk per shift')}
+                      value={fmtNumber(p.plan.ritasePerTruckPerShift, 1)}
+                    />
+                    <Fig
+                      label={tr('Fuel ratio perkiraan')}
+                      value={
+                        p.plan.fuelRatioEst === null ? '-' : `${fmtNumber(p.plan.fuelRatioEst, 2)} L/${unit}`
+                      }
+                    />
+                    <Fig label={tr('Model truk')} value={p.truckModel} />
+                  </dl>
+                  <p className="text-label text-ink-3">
+                    {tr(
+                      'Rumus sama dengan kalibrasi fleet bawaan: kecepatan rencana tiap ruas jalan, efisiensi kerja 0,83, dan 9,5 jam efektif per shift.',
+                    )}
+                  </p>
+                </>
+              ) : preview.isFetching ? (
+                <Skeleton className="h-16 w-full" />
+              ) : preview.isError && !routeError ? (
+                <FieldError>{(preview.error as Error).message}</FieldError>
+              ) : (
+                <p className="text-label text-ink-3">{tr('Muncul setelah rute terhitung.')}</p>
+              )}
+            </section>
+          </div>
         </div>
 
-        <footer className="sticky bottom-0 flex flex-wrap items-center gap-2 border-t border-line-subtle bg-surface-1 px-4 py-3">
+        <footer className="flex flex-wrap items-center gap-2 border-t border-line-subtle bg-surface-1 px-5 py-3">
           <Button
             onClick={() => (needsConfirm ? setConfirmRoute(true) : save.mutate(false))}
             disabled={!canSave}
@@ -618,7 +625,7 @@ export function FleetEditor({
             )
           ) : null}
         </footer>
-      </SheetContent>
+      </DialogContent>
 
       <Dialog open={confirmRoute} onOpenChange={setConfirmRoute}>
         <DialogContent>
@@ -663,7 +670,7 @@ export function FleetEditor({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </Sheet>
+    </Dialog>
   )
 }
 
