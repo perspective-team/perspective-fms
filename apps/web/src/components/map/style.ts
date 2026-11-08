@@ -441,10 +441,12 @@ export function buildStyle(
       source: 'units',
       filter: ['get', 'sel'],
       paint: {
-        'circle-radius': ['interpolate', ['linear'], ['zoom'], 13, 13, 17, 21],
-        'circle-color': 'transparent',
+        // cincin tebal + halo: unit terpilih tetap ketemu saat truk berkerumun (kuning dipakai Delay, jadi ink)
+        'circle-radius': ['interpolate', ['linear'], ['zoom'], 13, 17, 17, 27],
+        'circle-color': c.ink,
+        'circle-opacity': 0.18,
         'circle-stroke-color': c.ink,
-        'circle-stroke-width': 2,
+        'circle-stroke-width': 3,
       },
     },
     // unit
@@ -469,7 +471,7 @@ export function buildStyle(
       filter: ['in', ['get', 'st'], ['literal', ['delay', 'standby', 'breakdown', 'maintenance']]],
       layout: {
         'icon-image': ['concat', 'badge-', ['get', 'st']],
-        'icon-size': ['interpolate', ['linear'], ['zoom'], 13, 0.7, 17, 1],
+        'icon-size': ['interpolate', ['linear'], ['zoom'], 13, 0.85, 17, 1.1],
         'icon-offset': [14, -14],
         'icon-allow-overlap': true,
         'icon-ignore-placement': true,

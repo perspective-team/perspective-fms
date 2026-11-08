@@ -230,7 +230,8 @@ export function SiteMap({
                   icon: iconId(kind, u.st, loadedIcon),
                   ovs: !!u.ovs,
                   sel: u.id === selectedUnitId,
-                  z: u.st === 'breakdown' ? 3 : u.id === selectedUnitId ? 2 : u.cls === 'dump_truck' ? 1 : 0,
+                  // unit terpilih digambar paling atas supaya tidak tertutup truk lain
+                  z: u.id === selectedUnitId ? 4 : u.st === 'breakdown' ? 3 : u.cls === 'dump_truck' ? 1 : 0,
                 },
               })
               // jejak unit terpilih

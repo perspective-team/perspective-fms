@@ -551,12 +551,13 @@ export const EN: Record<string, string> = {
   'Jejak 10 menit unit terpilih': '10-minute trail of selected unit',
   'Layer peta': 'Map layers',
   Legenda: 'Legend',
-  'Warna = status jam kerja': 'Color = working-hour status',
+  'Warna + lencana = status jam kerja': 'Color + badge = working-hour status',
   'Bentuk = alat & muatan': 'Shape = equipment & load',
-  'Cakram warna di bawah unit: status. Tumpukan di bak: truk bermuatan.':
-    'Colour disc under a unit: status. Pile in the bed: truck loaded.',
-  'Lencana kecil: jam pasir delay, jeda standby, kunci pas breakdown.':
-    'Small badges: hourglass delay, pause standby, wrench breakdown.',
+  'Cincin warna di bawah unit: status. Tumpukan di bak: truk bermuatan.':
+    'Colour ring under a unit: status. Pile in the bed: truck loaded.',
+  'Lencana di pojok unit: jam pasir delay, jeda standby, kunci pas breakdown. Operasi tanpa lencana, offline pudar dengan cincin putus.':
+    'Badge at the unit corner: hourglass delay, pause standby, wrench breakdown. Operating has no badge, offline is faded with a dashed ring.',
+  'Cincin tebal dengan halo: unit terpilih.': 'Thick ring with halo: selected unit.',
   'Cincin merah berdenyut: breakdown. Cincin oranye: overspeed.':
     'Pulsing red ring: breakdown. Orange ring: overspeed.',
   'Area biru: muat. Ungu: buang. Garis kuning putus: zona speed. Arsir merah: terlarang.':

@@ -331,17 +331,20 @@ function drawSprite(c: CanvasRenderingContext2D, img: HTMLImageElement, withPile
   }
 }
 
-/** Cakram status di bawah sprite: sprite tetap warna aslinya, status terbaca dari cakram + lencana. */
+/**
+ * Cakram status di bawah sprite: sprite tetap warna aslinya (truk kuning), status terbaca dari cakram + cincin
+ * tebal warna status + lencana. Cincin tebal supaya warna tetap kelihatan di sela sprite saat zoom jauh.
+ */
 function statusDisc(c: CanvasRenderingContext2D, fill: string) {
   c.save()
   c.shadowBlur = 0
   c.beginPath()
-  c.arc(SIZE / 2, SIZE / 2, SIZE / 2 - 3, 0, Math.PI * 2)
-  c.globalAlpha = 0.3
+  c.arc(SIZE / 2, SIZE / 2, SIZE / 2 - 3.5, 0, Math.PI * 2)
+  c.globalAlpha = 0.5
   c.fillStyle = fill
   c.fill()
   c.globalAlpha = 1
-  c.lineWidth = 2
+  c.lineWidth = 4
   c.strokeStyle = fill
   c.stroke()
   c.restore()
@@ -396,7 +399,10 @@ function makeIcon(kind: IconKind, status: UnitStatus, loaded: boolean, colors: T
   return c.getImageData(0, 0, cv.width, cv.height)
 }
 
-/** Lencana kecil status (tidak ikut berputar): jam pasir delay, jeda standby, kunci pas breakdown. */
+/**
+ * Lencana status (tidak ikut berputar): cakram penuh warna status + simbol gelap, jam pasir delay,
+ * jeda standby, kunci pas breakdown. Sama dengan ikon di Legenda (`STATUS_GLYPH` di map-controls).
+ */
 function makeBadge(status: UnitStatus, colors: ThemeColors): ImageData {
   const scale = 2
   const S = 16
@@ -407,14 +413,14 @@ function makeBadge(status: UnitStatus, colors: ThemeColors): ImageData {
   c.scale(scale, scale)
   c.beginPath()
   c.arc(S / 2, S / 2, S / 2 - 1, 0, Math.PI * 2)
-  c.fillStyle = colors.bg
+  c.fillStyle = statusFill(colors, status)
   c.fill()
   c.lineWidth = 1.5
-  c.strokeStyle = statusFill(colors, status)
+  c.strokeStyle = colors.bg
   c.stroke()
-  c.strokeStyle = colors.ink
-  c.fillStyle = colors.ink
-  c.lineWidth = 1.4
+  c.strokeStyle = colors['accent-ink']
+  c.fillStyle = colors['accent-ink']
+  c.lineWidth = 1.6
   c.beginPath()
   if (status === 'delay') {
     c.moveTo(5, 4)

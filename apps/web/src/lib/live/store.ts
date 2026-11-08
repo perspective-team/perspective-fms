@@ -94,7 +94,8 @@ export function siteNow(): Date {
 
 // ------------------------------------------------------------- posisi unit
 
-export type UnitState = UnitLive | (UnitLite & Partial<UnitLive>)
+/** `loginAt`: waktu login operator dari event `operator_changed` (cuma kalau login terjadi sejak halaman dibuka). */
+export type UnitState = (UnitLive | (UnitLite & Partial<UnitLive>)) & { loginAt?: string }
 
 type Track = {
   /** posisi tampil sebelumnya (awal interpolasi) */
@@ -208,7 +209,12 @@ export const useUnits = create<UnitsState>((set) => ({
       return {
         units: {
           ...s.units,
-          [e.unitId]: { ...prev, operatorId: e.operatorId, loggedIn: e.operatorId !== null },
+          [e.unitId]: {
+            ...prev,
+            operatorId: e.operatorId,
+            loggedIn: e.operatorId !== null,
+            loginAt: e.operatorId ? e.at : undefined,
+          },
         },
         version: s.version + 1,
       }
