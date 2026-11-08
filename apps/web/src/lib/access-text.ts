@@ -14,7 +14,7 @@ export function roleLabel(role: Role): string {
   return ROLE_LABEL[role] ?? role
 }
 
-/** `Safety: tambah BBM, hapus Kamera; halaman awal jadi Safety` */
+/** `Safety: tambah Fuel, hapus Kamera; halaman awal jadi Safety` */
 export function changeText(c: RoleChange & { homeAuto?: boolean }): string {
   const parts: string[] = []
   if (c.added.length > 0) parts.push(tr('tambah {0}', fmtList(c.added.map(keyLabel))))

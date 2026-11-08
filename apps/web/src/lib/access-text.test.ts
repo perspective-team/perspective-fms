@@ -14,7 +14,7 @@ describe('changeText', () => {
         homeFrom: 'live',
         homeTo: 'safety',
       }),
-    ).toBe('Safety: tambah BBM, hapus Kamera; halaman awal jadi Safety')
+    ).toBe('Safety: tambah Fuel, hapus Kamera; halaman awal jadi Safety')
   })
 
   it('daftar tambah digabung', () => {
@@ -26,7 +26,7 @@ describe('changeText', () => {
         homeFrom: 'live',
         homeTo: 'live',
       }),
-    ).toBe('Safety: tambah BBM dan Kamera')
+    ).toBe('Safety: tambah Fuel dan Kamera')
   })
 
   it('halaman awal pindah otomatis', () => {
