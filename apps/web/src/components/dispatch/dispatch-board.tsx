@@ -13,7 +13,7 @@ import {
 } from '@fms/domain'
 import type { UnitStatus } from '@fms/shared'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowRight, CircleCheck, Clock, Lightbulb, MoreVertical, Power, Wrench } from 'lucide-react'
+import { ArrowRight, CircleCheck, Clock, Lightbulb, MoreVertical, Power, Search, Wrench } from 'lucide-react'
 import { useSearchParams } from 'next/navigation'
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
@@ -346,8 +346,9 @@ export function DispatchBoard() {
                     <button
                       type="button"
                       onClick={() => setReplaceFor(f.loaderUnitId)}
-                      className="self-start rounded-sign border border-line px-1.5 text-label text-ink hover:bg-surface-3"
+                      className="inline-flex h-5 items-center gap-1 self-start rounded-sign border border-st-breakdown/60 px-1.5 text-label text-ink hover:bg-surface-3"
                     >
+                      <Search className="size-3 shrink-0" aria-hidden />
                       {tr('Cari pengganti')}
                     </button>
                   </div>
@@ -487,24 +488,26 @@ function TruckCard({
       )}
     >
       <span aria-hidden className={cn('w-1.5 shrink-0', STATUS_DOT[st])} />
-      <div className="flex min-w-0 flex-1 flex-col px-2.5 py-1.5">
+      {/* tinggi kartu tetap: 3 baris teks + 1 baris lencana/aksi (kosong kalau tidak ada), semua satu baris */}
+      <div className="flex min-w-0 flex-1 flex-col px-2.5 py-1">
         <div className="flex items-baseline justify-between gap-2">
           <span className="stretch-condensed text-section font-bold text-ink">{t.id}</span>
           <span className="tabular text-label text-ink-2">
             {tr(rit === 1 ? '{0} rit|one' : '{0} rit', rit ?? 0)}
           </span>
         </div>
-        <span className="truncate text-label text-ink-2">
+        <span className="truncate text-label text-ink-2" title={operator.name ?? undefined}>
           {operator.name ?? '-'}
           {operator.scheduled && operator.name ? (
             <span className="text-ink-3"> {tr('terjadwal')}</span>
           ) : null}
         </span>
         {out ? (
-          <span className="mt-0.5 inline-flex items-center gap-1 self-start rounded-sign border border-st-breakdown/60 px-1.5 text-label text-ink">
-            <Wrench className="size-3 shrink-0 text-st-breakdown" aria-hidden />
-            {STATUS_LABEL[st]}
-            <span className="text-ink-3">{tr('di luar MF')}</span>
+          <span className="flex min-w-0 items-center gap-1 text-label text-st-breakdown">
+            <Wrench className="size-3 shrink-0" aria-hidden />
+            <span className="truncate">
+              {STATUS_LABEL[st]}, {tr('di luar MF')}
+            </span>
           </span>
         ) : (
           <span className="truncate text-label text-ink-3">
@@ -512,41 +515,40 @@ function TruckCard({
             {act && (st === 'operating' || st === 'delay') ? `, ${ACTIVITY_LABEL[act]}` : ''}
           </span>
         )}
-        {order ? (
-          <span
-            className={cn(
-              'mt-0.5 text-label',
-              order.status === 'sent' ? 'text-accent-text' : 'text-st-operating',
-            )}
-          >
-            {tr('Perintah: {0}', ORDER_STATUS_LABEL[order.status])}
-          </span>
-        ) : null}
-        {badges.length > 0 ? (
-          <span className="mt-1 flex flex-wrap gap-1">
-            {badges.includes('ready') ? (
-              <span className="inline-flex items-center gap-1 rounded-sign border border-line px-1.5 text-label text-ink">
-                <CircleCheck className="size-3 shrink-0 text-st-operating" aria-hidden />
-                {tr('Siap')}
-              </span>
-            ) : null}
-            {badges.includes('unacknowledged') ? (
-              <span className="inline-flex items-center gap-1 rounded-sign border border-accent/60 px-1.5 text-label text-accent-text">
-                <Clock className="size-3 shrink-0" aria-hidden />
-                {tr('Belum diterima')}
-              </span>
-            ) : null}
-          </span>
-        ) : null}
-        {st === 'breakdown' && t.fleetId && onReplace ? (
-          <button
-            type="button"
-            onClick={onReplace}
-            className="mt-1 self-start rounded-sign border border-line px-1.5 text-label text-ink hover:bg-surface-3"
-          >
-            {tr('Cari pengganti')}
-          </button>
-        ) : null}
+        <span className="mt-1 flex h-5 items-center gap-1 overflow-hidden">
+          {st === 'breakdown' && t.fleetId && onReplace ? (
+            <button
+              type="button"
+              onClick={onReplace}
+              className="inline-flex h-5 shrink-0 items-center gap-1 rounded-sign border border-st-breakdown/60 px-1.5 text-label text-ink hover:bg-surface-3"
+            >
+              <Search className="size-3 shrink-0" aria-hidden />
+              {tr('Cari pengganti')}
+            </button>
+          ) : null}
+          {order ? (
+            <span
+              className={cn(
+                'truncate text-label',
+                order.status === 'sent' ? 'text-accent-text' : 'text-st-operating',
+              )}
+            >
+              {tr('Perintah: {0}', ORDER_STATUS_LABEL[order.status])}
+            </span>
+          ) : null}
+          {badges.includes('ready') ? (
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-sign border border-line px-1.5 text-label text-ink">
+              <CircleCheck className="size-3 shrink-0 text-st-operating" aria-hidden />
+              {tr('Siap')}
+            </span>
+          ) : null}
+          {badges.includes('unacknowledged') ? (
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-sign border border-accent/60 px-1.5 text-label text-accent-text">
+              <Clock className="size-3 shrink-0" aria-hidden />
+              {tr('Belum diterima')}
+            </span>
+          ) : null}
+        </span>
       </div>
       <DropdownMenu>
         <DropdownMenuTrigger
