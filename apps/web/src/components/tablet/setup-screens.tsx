@@ -190,7 +190,8 @@ export function LoginScreen({
           <ErrorState message={roster.error.message} onRetry={() => void roster.refetch()} />
         ) : (
           <>
-            <ul className="grid grid-cols-2 gap-3">
+            {/* satu nama satu baris, lebar penuh: nama panjang tidak terpotong dan gampang ditekan */}
+            <ul className="flex flex-col gap-3">
               {roster.data.operators.map((o) => (
                 <li key={o.id}>
                   <OperatorButton
@@ -228,7 +229,7 @@ export function LoginScreen({
               {found.length > 0 ? (
                 <ul
                   ref={foundRef}
-                  className="grid grid-cols-2 gap-3 max-md:grid-cols-1"
+                  className="flex flex-col gap-3"
                   aria-label={tr('Hasil cari')}
                 >
                   {found.map((o) => (
