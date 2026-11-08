@@ -1,0 +1,65 @@
+# Feedback tes manual 1 (Abel, 8 Nov 2026)
+
+Hasil tes tangan Abel atas `docs/12-tes-manual-flow-v2.md`. Nomor = nomor poin Abel. Centang kalau sudah dikerjakan dan dicek lewat Playwright.
+
+## Keputusan Abel
+
+- Poin 1: nama yang tidak muncul adalah hasil cari di kotak "Operator lain crew ini".
+- Poin 7: tombol Shift selesai warna kuning (warna utama), hijau dipakai Mulai kerja, merah dipakai breakdown.
+- Poin 14: Komunikasi jadi 3 tab: Terbaru | Chat | Broadcast.
+- Poin 17: chat masuk langsung membuka layar chat kalau truk diam (speed 0). Kalau truk jalan, tampil kartu kecil dulu (keselamatan).
+- Poin 22: search/filter di Breakdown, Alert Center, Kehadiran, Komunikasi, Master Data.
+- Poin 25: CRUD lengkap lewat modal (tanda * untuk wajib, tipe input sesuai field) untuk Unit, Operator, Kode delay, Pesan cepat. Material sudah ada.
+- Format status poin 6: "Sekarang: Delay: Isi BBM" (sama seperti panel Status).
+- Warna toast poin 19: kritis merah, peringatan kuning, info biru, berhasil hijau, masing-masing dengan ikon.
+
+## Grup A: bug + data sampah
+
+- [ ] Bersihkan fleet "Fleet E2E ..." sisa tes otomatis dari DB dev, dan buat tes e2e menghapus fleet yang dibuatnya (sekarang muncul 4 kolom EX-05 di Dispatch dan banyak kartu di Setting fleet/Peta Live).
+- [ ] 1. Kotak cari "Operator lain crew ini" di tablet tidak menampilkan hasil.
+- [ ] 12. Lonceng notifikasi di navbar control room tidak bisa dipencet.
+- [ ] 18. Tablet, Problem productivity, kategori Idle (Front/Road/Disposal): tombol kembali sempat kuning 1 detik lalu abu-abu. Hilangkan flicker.
+- [ ] 24. Setelah breakdown EX-02 selesai, EX-02 tidak bisa dikembalikan (tombol Kembalikan tidak berfungsi/tidak muncul) saat EX-05 jadi pengganti.
+- [ ] 13. Shift selesai di tablet: control room dapat toast "DT-103 shift selesai, <operator>".
+
+## Grup B: tablet
+
+- [ ] 1b. Daftar operator di layar pilih operator: satu nama satu baris, lebar penuh.
+- [ ] 2. PIN salah tidak mengunci lagi (hapus batas 5x/5 menit).
+- [ ] 3. Broadcast "Kondisi aman" tampil hijau tanpa ikon peringatan kuning.
+- [ ] 4. Kartu Arahan penugasan: Mulai kerja hijau, Lapor kendala kuning.
+- [ ] 5. Setelah Mulai kerja, arahan penugasan tetap tampil di panel kanan di bawah Status.
+- [ ] 6. Tombol Problem productivity: "Sekarang: <kategori>: <detail>", contoh "Sekarang: Delay: Isi BBM".
+- [ ] 7. Shift selesai jadi tombol kuning dan masuk satu bagian dengan arahan penugasan di panel kanan. Peta sedikit lebih kecil, panel kanan lebih lebar.
+- [ ] 8. Penugasan aktif dirapikan: tiap field ada label jelas (Alat muat, Titik muat, Titik buang, Material, Target).
+- [ ] 9. Pakai ikon di field/bagian panel kanan.
+- [ ] 10. Shift selesai minta konfirmasi lewat modal sebelum ke form HM akhir.
+- [ ] 17. Chat masuk: kalau truk diam langsung buka layar chat; kalau jalan kartu kecil dulu (lihat keputusan).
+
+## Grup C1: notifikasi control room
+
+- [ ] 11. Sidebar: hover menu menampilkan tooltip singkat isi menu.
+- [ ] 14. Komunikasi: tab Terbaru | Chat | Broadcast.
+- [ ] 15. Chat masuk dari tablet berbunyi (ikut tombol Aktifkan suara).
+- [ ] 16. Badge merah berisi angka di sidebar untuk yang baru (Komunikasi, Alert Center, Breakdown).
+- [ ] 19. Toast control room punya ikon dan warna sesuai level (kritis, peringatan, info, berhasil).
+
+## Grup C2: peta, dispatch, master data, pengaturan
+
+- [ ] 20. Peta Live: hover unit menampilkan nama operator dan durasi kerja live, tanpa elipsis.
+- [ ] 21. Peta Live: unit terpilih punya penanda jelas (cincin), dan marker dibedakan per status (Operasi, Delay, Standby, Breakdown) dengan warna + ikon.
+- [ ] 23. Dispatch: kartu truk breakdown (badge "Breakdown di luar MF" + tombol Cari pengganti) dirapikan, dan semua kartu truk tingginya konsisten.
+- [ ] 26. Setting fleet jadi modal di tengah layar, lebih besar.
+- [ ] 27. Pengaturan (administrator/developer) pakai tab.
+- [ ] 22. Search/filter di Breakdown, Alert Center, Kehadiran, Komunikasi, Master Data.
+- [ ] 25. CRUD Master Data lewat modal: Unit, Operator, Kode delay, Pesan cepat.
+
+## Belum dites Abel (dari checklist 12)
+
+- P2H dengan satu item X (unit jadi breakdown).
+- Kehadiran dan Export Excel.
+- Lencana Siap / belum diakui di kartu truk Dispatch.
+- SCN-05 saat DT-204 masih rusak (saran cuma DT-209).
+- Ambil excavator pengganti dari fleet lain (EX-04).
+- Material ketiga + target, jam shift, hak akses, mode EN, reset Demo Panel.
+- Tablet di layar HP (393 px).
