@@ -90,7 +90,7 @@ Setiap detik, unit pasti ada di salah satu status ini (tabel `unit_state_log`):
 
 | Status        | Masuk hitungan           | Contoh                                                      |
 | ------------- | ------------------------ | ----------------------------------------------------------- |
-| `operating`   | W (jam kerja)            | muat, angkut, buang, kembali, manuver                       |
+| `operating`   | W (jam kerja)            | muat, angkut, buang, kembali (manuver ikut muat/buang)      |
 | `delay`       | W (jam kerja)            | antri muat (D01), isi BBM (D03), idle front licin (F02)     |
 | `standby`     | S                        | hujan (S01), ISHOMA (S03), nunggu perintah (S06)            |
 | `breakdown`   | R (perbaikan)            | ban pecah (B01), mesin (B02)                                |
@@ -154,7 +154,7 @@ Ritase dihitung otomatis dari geofence + kecepatan. Ini jawaban buat "gimana ngi
 Fase satu siklus truk:
 
 ```
-antri muat -> manuver -> muat -> angkut isi -> antri buang -> buang -> kembali kosong -> (antri muat ...)
+Queue loading -> Loading -> Travel load -> Queue dump -> Dumping -> Travel empty -> (Queue loading ...)
 ```
 
 Aturan deteksi (angka di `site.json > rules`):

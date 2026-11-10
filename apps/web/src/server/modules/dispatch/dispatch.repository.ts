@@ -19,6 +19,8 @@ export type FleetBoardRow = {
   /** pusat area muat (cadangan posisi front kalau posisi live excavator belum ada) */
   loadLon: number | null
   loadLat: number | null
+  loaderCrewAName: string | null
+  loaderCrewBName: string | null
 }
 
 export async function fleets(): Promise<FleetBoardRow[]> {
@@ -26,7 +28,9 @@ export async function fleets(): Promise<FleetBoardRow[]> {
     SELECT f.id, f.name, f.loader_unit_id, u.model_id AS loader_model, f.material_code, m.name AS material_name,
            m.unit AS material_unit, f.is_active, lg.name AS load_name, dg.name AS dump_name,
            round((r.length_m / 1000)::numeric, 2) AS haul_km, f.calibration,
-           ST_X(ST_Centroid(lg.geom))::float8 AS load_lon, ST_Y(ST_Centroid(lg.geom))::float8 AS load_lat
+           ST_X(ST_Centroid(lg.geom))::float8 AS load_lon, ST_Y(ST_Centroid(lg.geom))::float8 AS load_lat,
+           (SELECT o.full_name FROM unit_roster ur JOIN operator o ON o.id = ur.operator_id WHERE ur.unit_id = f.loader_unit_id AND ur.crew = 'A') AS loader_crew_a_name,
+           (SELECT o.full_name FROM unit_roster ur JOIN operator o ON o.id = ur.operator_id WHERE ur.unit_id = f.loader_unit_id AND ur.crew = 'B') AS loader_crew_b_name
     FROM fleet f
     JOIN unit u ON u.id = f.loader_unit_id
     JOIN material m ON m.code = f.material_code

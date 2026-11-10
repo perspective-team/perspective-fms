@@ -412,7 +412,16 @@ export const EN: Record<string, string> = {
   'MF {0} {1} jadi {2}, MF {3} {4} jadi {5}. Sekitar +{6} {7} per shift.':
     'MF {0} {1} to {2}, MF {3} {4} to {5}. About +{6} {7} per shift.',
   Abaikan: 'Dismiss',
-  '{0}, ke {1}{2}': '{0}, to {1}{2}',
+  '{0}, dumping point {1}{2}': '{0}, dumping point {1}{2}',
+  'Produksi shift {0} {1}, {2} rit': 'Shift production {0} {1}, {2} trips',
+  'Front loading': 'Front loading',
+  'Hauler ({0})': 'Hauler ({0})',
+  'Queue loading': 'Queue loading',
+  Loading: 'Loading',
+  'Travel load': 'Travel load',
+  'Queue dump': 'Queue dump',
+  Dumping: 'Dumping',
+  'Travel empty': 'Travel empty',
   'Kelebihan truk': 'Too many trucks',
   'Gantung (kurang truk)': 'Underloaded (short of trucks)',
   Seimbang: 'Balanced',
@@ -516,8 +525,8 @@ export const EN: Record<string, string> = {
   'Terhubung ke jalan di {0}': 'Connected to the road at {0}',
   'Belum terhubung ke jalan. Perluas area sampai mencakup simpul jalan tempat truk berhenti.':
     'Not connected to the road yet. Enlarge the area until it covers the road node where trucks stop.',
-  'Geser titik untuk memindah, klik titik kecil di tengah sisi untuk menambah, klik kanan titik untuk menghapus.':
-    'Drag points to move them, click a small midpoint to add one, right-click a point to delete it.',
+  'Geser titik untuk memindah, seret bagian dalam untuk menggeser seluruh area, klik titik kecil di tengah sisi untuk menambah, klik kanan titik untuk menghapus.':
+    'Drag points to move them, drag inside to move the whole area, click a small midpoint to add one, right-click a point to delete it.',
   Menyimpan: 'Saving',
   Simpan: 'Save',
   Hapus: 'Delete',

@@ -41,6 +41,8 @@ type Breakdown = {
   source: string
   status: Status
   locationLabel: string | null
+  lon: number | null
+  lat: number | null
   reportedAt: string
   acknowledgedAt: string | null
   mechanicDispatchedAt: string | null
@@ -337,7 +339,14 @@ function Card({
       </p>
       <p className="flex items-start gap-1.5 text-dense text-ink-2">
         <MapPin className="mt-0.5 size-4 shrink-0 text-ink-3" aria-hidden />{' '}
-        {b.locationLabel ?? tr('Lokasi belum diketahui')}
+        <span className="flex flex-col">
+          {b.locationLabel ?? tr('Lokasi belum diketahui')}
+          {b.lat !== null && b.lon !== null ? (
+            <span className="tabular text-label text-ink-3">
+              {b.lat.toFixed(5)}, {b.lon.toFixed(5)}
+            </span>
+          ) : null}
+        </span>
       </p>
       <p className="text-label text-ink-3">
         {SOURCE[b.source] ?? b.source} {fmtTimeSec(b.reportedAt)}

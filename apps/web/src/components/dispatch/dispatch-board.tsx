@@ -27,6 +27,7 @@ import {
 import { useSearchParams } from 'next/navigation'
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
+import { LoadBadge } from '@/components/live/load-badge'
 import { ErrorState, LoadingRows } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
 import {
@@ -74,6 +75,8 @@ type Fleet = {
   /** pit tempat front alat muat sekarang (posisi excavator, cadangan pusat area muat); null = di luar pit */
   pitName?: string | null
   calibration: { load_min: number; cycle_time_min_no_queue: number; truck_model: string }
+  loaderCrewAName: string | null
+  loaderCrewBName: string | null
 }
 type Truck = {
   id: string
@@ -292,6 +295,7 @@ export function DispatchBoard() {
               )}
             >
               <header className="flex flex-col gap-1 border-b border-line p-3">
+                <span className="text-label text-ink-3">{tr('Front loading')}</span>
                 <div className="flex items-baseline justify-between gap-2">
                   <h2 className="stretch-condensed text-section font-semibold text-ink">
                     {f.loaderUnitId}{' '}
@@ -304,6 +308,9 @@ export function DispatchBoard() {
                     </span>
                   ) : null}
                 </div>
+                <span className="truncate text-label text-ink-2">
+                  {(crew === 'A' ? f.loaderCrewAName : f.loaderCrewBName) ?? '-'}
+                </span>
                 {f.pitName ? (
                   <p className="inline-flex items-center gap-1 text-label font-medium text-ink">
                     <MapPin className="size-3.5 text-ink-2" aria-hidden />
@@ -312,12 +319,22 @@ export function DispatchBoard() {
                 ) : null}
                 <p className="text-label text-ink-2">
                   {tr(
-                    '{0}, ke {1}{2}',
+                    '{0}, dumping point {1}{2}',
                     f.materialName,
                     f.dumpName ?? '-',
                     f.haulKm ? `, ${fmtNumber(f.haulKm, 1)} km` : '',
                   )}
                 </p>
+                {f.isActive ? (
+                  <p className="tabular text-label text-ink-2">
+                    {tr(
+                      'Produksi shift {0} {1}, {2} rit',
+                      fmtNumber(measured?.volume ?? 0),
+                      f.materialUnit,
+                      measured?.ritase ?? 0,
+                    )}
+                  </p>
+                ) : null}
                 {f.isActive ? (
                   <div className="flex items-end gap-3">
                     <MatchFactorGauge value={fig.mf} />
@@ -378,10 +395,15 @@ export function DispatchBoard() {
                 )}
               </header>
               <div className="flex min-h-[200px] flex-1 flex-col gap-1.5 p-2">
+                {trucks.length ? (
+                  <span className="px-1 text-label text-ink-3">{tr('Hauler ({0})', trucks.length)}</span>
+                ) : null}
                 {trucks.map((t) => (
                   <TruckCard
                     key={t.id}
                     t={t}
+                    unit={f.materialUnit}
+                    payload={nominalPayload(payloadRows, t.modelId, f.materialCode).payload}
                     crew={crew}
                     names={names}
                     order={pendingBy.get(t.id)}
@@ -463,6 +485,8 @@ export function DispatchBoard() {
 
 function TruckCard({
   t,
+  unit,
+  payload,
   crew,
   names,
   order,
@@ -471,6 +495,10 @@ function TruckCard({
   onReplace,
 }: {
   t: Truck
+  /** satuan material fleet, null kalau truk tanpa assignment */
+  unit?: string
+  /** muatan nominal model truk untuk material fleet */
+  payload?: number
   crew: 'A' | 'B'
   names: ReadonlyMap<string, string>
   order: OrderLite | undefined
@@ -493,6 +521,9 @@ function TruckCard({
   })
   const badges = truckBadges({ session: t.session, fleetId: t.fleetId, st, rs })
   const out = isOutOfService(st)
+  const loaded = useUnits((s) => s.units[t.id]?.ld) ?? false
+  // shortcut: produksi = rit x muatan nominal model, ganti ke volume ritase asli kalau sudah dikirim per unit
+  const prod = unit && payload ? (rit ?? 0) * payload : null
   return (
     <article
       draggable
@@ -512,14 +543,18 @@ function TruckCard({
           <span className="stretch-condensed text-section font-bold text-ink">{t.id}</span>
           <span className="tabular text-label text-ink-2">
             {tr(rit === 1 ? '{0} rit|one' : '{0} rit', rit ?? 0)}
+            {prod ? `, ±${fmtNumber(prod)} ${unit}` : ''}
           </span>
         </div>
-        <span className="truncate text-label text-ink-2" title={operator.name ?? undefined}>
-          {operator.name ?? '-'}
-          {operator.scheduled && operator.name ? (
-            <span className="text-ink-3"> {tr('terjadwal')}</span>
-          ) : null}
-        </span>
+        <div className="flex items-center justify-between gap-2">
+          <span className="truncate text-label text-ink-2" title={operator.name ?? undefined}>
+            {operator.name ?? '-'}
+            {operator.scheduled && operator.name ? (
+              <span className="text-ink-3"> {tr('terjadwal')}</span>
+            ) : null}
+          </span>
+          <LoadBadge loaded={loaded} />
+        </div>
         {out ? (
           <span className="flex min-w-0 items-center gap-1 text-label text-st-breakdown">
             <Wrench className="size-3 shrink-0" aria-hidden />

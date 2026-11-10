@@ -363,10 +363,10 @@ function UnitCycles({
                   <th className="px-3 py-2 text-left font-medium">Excavator</th>
                   <th className="px-3 py-2 text-right font-medium">Payload</th>
                   <th className="px-3 py-2 text-right font-medium">{tr('Antri')}</th>
-                  <th className="px-3 py-2 text-right font-medium">{tr('Muat')}</th>
-                  <th className="px-3 py-2 text-right font-medium">{tr('Angkut')}</th>
-                  <th className="px-3 py-2 text-right font-medium">{tr('Buang')}</th>
-                  <th className="px-3 py-2 text-right font-medium">{tr('Kembali')}</th>
+                  <th className="px-3 py-2 text-right font-medium">{tr('Loading')}</th>
+                  <th className="px-3 py-2 text-right font-medium">{tr('Travel load')}</th>
+                  <th className="px-3 py-2 text-right font-medium">{tr('Dumping')}</th>
+                  <th className="px-3 py-2 text-right font-medium">{tr('Travel empty')}</th>
                   <th className="px-3 py-2 text-right font-medium">Total</th>
                 </tr>
               </thead>

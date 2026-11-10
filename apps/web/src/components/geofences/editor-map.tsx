@@ -94,7 +94,11 @@ export function EditorMap(props: Props) {
   const live = useRef(props)
   live.current = props
   const cursor = useRef<LngLat | null>(null)
-  const drag = useRef<{ role: 'vertex' | 'center' | 'radius'; i: number } | null>(null)
+  const drag = useRef<
+    | { role: 'vertex' | 'center' | 'radius'; i: number }
+    | { role: 'body'; from: LngLat; ring: LngLat[] }
+    | null
+  >(null)
 
   const redrawDraft = () => {
     const m = map.current
@@ -304,7 +308,12 @@ export function EditorMap(props: Props) {
         const d = p.draft
         if (drag.current && d) {
           const g = drag.current
-          if (d.shape === 'polygon' && g.role === 'vertex') {
+          if (d.shape === 'polygon' && g.role === 'body') {
+            const [x, y] = at(e)
+            const dx = x - g.from[0]
+            const dy = y - g.from[1]
+            setDraft({ ...d, ring: g.ring.map(([lon, lat]) => [lon + dx, lat + dy] as LngLat) })
+          } else if (d.shape === 'polygon' && g.role === 'vertex') {
             const ring = d.ring.slice()
             ring[g.i] = at(e)
             setDraft({ ...d, ring })
@@ -332,6 +341,15 @@ export function EditorMap(props: Props) {
         drag.current = { role: f.properties.role, i: Number(f.properties.i ?? 0) }
         m.dragPan.disable()
       })
+      // seret badan polygon = geser utuh (titik sudut dan titik tengah tetap prioritas)
+      m.on('mousedown', 'ed-draft-fill', (e: MapLayerMouseEvent) => {
+        const d = live.current.draft
+        if (live.current.tool !== 'edit' || d?.shape !== 'polygon' || !d.closed || drag.current) return
+        if (m.queryRenderedFeatures(e.point, { layers: ['ed-draft-handle', 'ed-draft-mid'] }).length) return
+        e.preventDefault()
+        drag.current = { role: 'body', from: at(e), ring: d.ring }
+        m.dragPan.disable()
+      })
       m.on('mouseup', () => {
         if (!drag.current) return
         drag.current = null
@@ -356,6 +374,12 @@ export function EditorMap(props: Props) {
       })
 
       // kursor sesuai alat
+      m.on('mouseenter', 'ed-draft-fill', () => {
+        if (live.current.tool === 'edit') m.getCanvas().style.cursor = 'move'
+      })
+      m.on('mouseleave', 'ed-draft-fill', () => {
+        m.getCanvas().style.cursor = ''
+      })
       for (const layer of ['ed-draft-handle', 'ed-draft-mid', 'ed-nodes']) {
         m.on('mouseenter', layer, () => {
           m.getCanvas().style.cursor = 'pointer'
