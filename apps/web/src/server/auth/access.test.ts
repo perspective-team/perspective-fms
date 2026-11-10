@@ -1,0 +1,106 @@
+import type { AccessMap } from '@fms/shared'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+vi.mock('server-only', () => ({}))
+
+const fakeRedis: { status: string; get: (key: string) => Promise<string | null> } = {
+  status: 'ready',
+  get: async () => '1',
+}
+vi.mock('@/server/redis', () => ({ redis: () => fakeRedis }))
+vi.mock('@/server/db', () => ({ db: () => ({}) }))
+vi.mock('@/server/logger', () => ({ logger: { warn: vi.fn(), info: vi.fn(), error: vi.fn() } }))
+
+const loadAccessMap = vi.fn()
+vi.mock('@fms/db', async (orig) => ({ ...(await orig<object>()), loadAccessMap }))
+
+const { getRoleAccess, invalidateRoleAccess, ACCESS_FALLBACK_MS, ACCESS_VERSION_TIMEOUT_MS } = await import(
+  './access'
+)
+
+const MAP = { safety: { fullAccess: false, homeKey: 'live', keys: ['live'] } } as unknown as AccessMap
+
+let version: string | null
+beforeEach(() => {
+  vi.useFakeTimers()
+  invalidateRoleAccess()
+  loadAccessMap.mockReset()
+  loadAccessMap.mockResolvedValue(MAP)
+  version = '1'
+  fakeRedis.status = 'ready'
+  fakeRedis.get = async () => version
+})
+afterEach(() => {
+  vi.useRealTimers()
+})
+
+describe('getRoleAccess', () => {
+  it('konstanta', () => {
+    expect(ACCESS_FALLBACK_MS).toBe(30_000)
+    expect(ACCESS_VERSION_TIMEOUT_MS).toBe(300)
+  })
+
+  it('versi sama: DB dibaca sekali', async () => {
+    expect(await getRoleAccess()).toBe(MAP)
+    await getRoleAccess()
+    await getRoleAccess()
+    expect(loadAccessMap).toHaveBeenCalledTimes(1)
+  })
+
+  it('versi naik: dimuat ulang', async () => {
+    await getRoleAccess()
+    version = '2'
+    await getRoleAccess()
+    expect(loadAccessMap).toHaveBeenCalledTimes(2)
+  })
+
+  it('Redis tidak ready: cache dipakai, dimuat ulang setelah 30 detik', async () => {
+    fakeRedis.status = 'reconnecting'
+    await getRoleAccess()
+    vi.advanceTimersByTime(29_000)
+    await getRoleAccess()
+    expect(loadAccessMap).toHaveBeenCalledTimes(1)
+    vi.advanceTimersByTime(1_000)
+    await getRoleAccess()
+    expect(loadAccessMap).toHaveBeenCalledTimes(2)
+  })
+
+  it('GET menggantung: selesai dalam 300 ms memakai cache', async () => {
+    await getRoleAccess()
+    fakeRedis.get = () => new Promise<string | null>(() => {})
+    const p = getRoleAccess()
+    await vi.advanceTimersByTimeAsync(300)
+    expect(await p).toBe(MAP)
+    expect(loadAccessMap).toHaveBeenCalledTimes(1)
+  })
+
+  it('Redis hidup lagi: dimuat ulang sekali', async () => {
+    fakeRedis.status = 'reconnecting'
+    await getRoleAccess()
+    fakeRedis.status = 'ready'
+    version = null
+    await getRoleAccess()
+    expect(loadAccessMap).toHaveBeenCalledTimes(2)
+    await getRoleAccess()
+    expect(loadAccessMap).toHaveBeenCalledTimes(2)
+  })
+
+  it('invalidateRoleAccess memaksa muat ulang', async () => {
+    await getRoleAccess()
+    invalidateRoleAccess()
+    await getRoleAccess()
+    expect(loadAccessMap).toHaveBeenCalledTimes(2)
+  })
+
+  it('DB gagal dengan cache lama: cache lama dipakai', async () => {
+    await getRoleAccess()
+    version = '2'
+    loadAccessMap.mockRejectedValueOnce(new Error('db mati'))
+    expect(await getRoleAccess()).toBe(MAP)
+  })
+
+  it('DB gagal tanpa cache: lempar', async () => {
+    loadAccessMap.mockRejectedValueOnce(new Error('db mati'))
+    await expect(getRoleAccess()).rejects.toThrow('db mati')
+  })
+})

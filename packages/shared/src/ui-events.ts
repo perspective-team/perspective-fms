@@ -1,4 +1,5 @@
 import type { AlertSeverity, AlertType, UnitActivity, UnitStatus } from './domain-enums'
+import type { MaterialColor, MaterialKind } from './material'
 
 /** Posisi ringkas satu unit, kunci dipendekkan supaya payload SSE kecil (target < 8 KB/detik). */
 export type UnitLite = {
@@ -10,6 +11,8 @@ export type UnitLite = {
   /** heading derajat */
   hdg: number
   st: UnitStatus
+  /** kode alasan status (delay_code, mis. "S06"), null kalau tidak ada; selalu dikirim */
+  rs: string | null
   act: UnitActivity | null
   /** bermuatan */
   ld: boolean
@@ -36,6 +39,8 @@ export type UnitLive = UnitLite & {
   modelId: string
   reason: string | null
   operatorId: string | null
+  /** true: `operatorId` sedang login (sesi tablet atau simulasi); false: operator roster terjadwal atau null */
+  loggedIn: boolean
   /** batas speed di posisi sekarang (km/jam) */
   limit: number | null
   /** sedang overspeed (tingkat event) */
@@ -61,6 +66,8 @@ export type FleetLive = {
   material: string
   active: boolean
   trucks: string[]
+  /** truk fleet ini yang sedang breakdown/maintenance: tetap di `trucks`, tidak dihitung di MF/antri */
+  outTrucks: string[]
   /** waktu muat & CT tanpa antri yang dipakai (menit), dari ritase shift ini atau kalibrasi */
   loadMin: number
   cycleMinNoQueue: number
@@ -80,7 +87,20 @@ export type KpiShift = {
   shiftName: string
   start: string
   end: string
-  production: Record<string, { actual: number; target: number; unit: string; label: string }>
+  /** per material: `label` = nama material, `unit` = label satuan (BCM, ton, WMT) */
+  production: Record<
+    string,
+    {
+      actual: number
+      target: number
+      unit: string
+      label: string
+      kind: MaterialKind
+      sort: number
+      color: MaterialColor
+      active: boolean
+    }
+  >
   ritase: number
   units: Record<'operating' | 'delay' | 'standby' | 'breakdown' | 'maintenance' | 'offline', number>
   pa: number | null
@@ -110,6 +130,15 @@ export type AlertLite = {
   lon: number | null
 }
 
+/** Operator yang login di unit berubah (operatorId null = tidak ada operator login). */
+export type OperatorChanged = {
+  unitId: string
+  operatorId: string | null
+  operatorName: string | null
+  sessionId: number | null
+  at: string
+}
+
 /** Event yang dikirim ke klien lewat Redis pub/sub `ui:events` lalu SSE. */
 export type UiEvent =
   | { type: 'units'; data: UnitLite[] }
@@ -124,7 +153,16 @@ export type UiEvent =
   | { type: 'order_updated'; data: Record<string, unknown> }
   | { type: 'suggestion'; data: Record<string, unknown> }
   | { type: 'breakdown_updated'; data: Record<string, unknown> }
+  | { type: 'operator_changed'; data: OperatorChanged }
+  /** Operator menekan Shift selesai di tablet (toast control room). */
+  | { type: 'shift_ended'; data: { unitId: string; operatorName: string; at: string } }
   /** Data site diubah dari editor/pengaturan: klien ambil ulang data terkait. */
-  | { type: 'site_changed'; data: { kind: 'geofence' | 'route' | 'rules'; id?: string } }
+  | {
+      type: 'site_changed'
+      data: {
+        kind: 'geofence' | 'route' | 'rules' | 'access' | 'shifts' | 'materials' | 'fleets'
+        id?: string
+      }
+    }
 
 export type UiEventType = UiEvent['type']

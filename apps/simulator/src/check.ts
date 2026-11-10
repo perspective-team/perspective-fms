@@ -163,7 +163,7 @@ const coal = [...agg.entries()]
 for (const f of world.fleets) {
   const a = agg.get(f.id)
   if (!a) continue
-  const liter = [...a.trucks, f.loader_id].reduce((s, id) => s + (fuelByUnit.get(id) ?? 0), 0)
+  const liter = [...a.trucks, f.loaderId].reduce((s, id) => s + (fuelByUnit.get(id) ?? 0), 0)
   const cal = (f.calibration as { fuel_ratio_est?: number | null }).fuel_ratio_est
   console.info(`Fuel ratio ${f.id}: ${(liter / a.payload).toFixed(2)} (kal ${cal ?? '-'})`)
 }

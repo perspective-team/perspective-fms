@@ -13,7 +13,7 @@ import {
 } from '@fms/domain'
 import type { SessionSummary, UnitStatus } from '@fms/shared'
 import { useQuery } from '@tanstack/react-query'
-import { Check, ChevronLeft, LogOut } from 'lucide-react'
+import { Check, ChevronLeft, LogOut, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { ErrorState, Skeleton } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
@@ -33,6 +33,8 @@ export type ShiftInfo = {
   loginAt: string
   /** unit sedang breakdown: tetap Breakdown setelah shift selesai, bukan Standby */
   inBreakdown?: boolean
+  /** kode material ke nama (dari ringkasan server) */
+  materialNames?: Record<string, string>
 }
 
 /** Hasil Shift selesai. `null` = sesi sudah ditutup sebelumnya (mis. ketuk dua kali), langsung ke login. */
@@ -46,47 +48,96 @@ type ShiftSummaryResponse = {
   shiftName: string
   hmStart: number | null
   prevHm: number | null
+  liveHm: number | null
+  materialNames: Record<string, string>
 }
 
 /** Status yang selalu tampil di ringkasan walau 0; status lain cuma kalau ada durasinya. */
 const BASE_STATUSES: UnitStatus[] = ['operating', 'standby', 'delay', 'breakdown']
 
-/** Tombol Shift selesai di bar atas. Lewat jam shift: merah + baris kedua "Lewat n mnt". */
+/**
+ * Tombol Shift selesai, kuning (warna utama, keputusan Abel 8 Nov). Tablet: di panel kanan bersama penugasan;
+ * HP: di bar atas. Lewat jam shift: baris kedua "Lewat n mnt" (pita merah di bar atas tetap tampil).
+ */
 export function ShiftEndButton({
   endsAt,
   now,
   onClick,
+  className,
 }: {
   endsAt: string
   /** jam site sekarang (bar atas sudah berdetak tiap detik) */
   now: Date
   onClick: () => void
+  className?: string
 }) {
   const end = new Date(endsAt)
   const late = shiftOverdue(end, now)
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={cn(
-        'flex h-11 shrink-0 items-center gap-2 rounded-control border px-4 text-left max-md:gap-1.5 max-md:px-3',
-        late
-          ? 'border-st-breakdown bg-st-breakdown text-bg active:opacity-90'
-          : 'border-line bg-surface-2 text-ink active:bg-surface-3',
-      )}
-    >
-      <LogOut className="size-5 shrink-0" aria-hidden />
+    <Button size="touch" onClick={onClick} className={cn('gap-2 text-left', className)}>
+      <LogOut aria-hidden />
       <span className="flex flex-col leading-tight">
-        <span className="text-section font-semibold whitespace-nowrap max-md:text-ui">
-          {tr('Shift selesai')}
-        </span>
+        <span className="font-semibold whitespace-nowrap">{tr('Shift selesai')}</span>
         {late ? (
           <span className="tabular text-label font-medium whitespace-nowrap">
             {tr('Lewat {0} mnt', fmtNumber(shiftOverdueMin(end, now)))}
           </span>
         ) : null}
       </span>
-    </button>
+    </Button>
+  )
+}
+
+/** Modal konfirmasi sebelum lembar HM akhir: Shift selesai tidak bisa dibatalkan setelah dikirim. */
+export function ShiftEndConfirm({ onCancel, onConfirm }: { onCancel: () => void; onConfirm: () => void }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onCancel()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onCancel])
+  return (
+    <div
+      className={cn(
+        'fixed inset-0 flex items-center justify-center bg-bg/80 p-6 max-md:p-4',
+        LAYER.toastModal,
+      )}
+    >
+      <button
+        type="button"
+        tabIndex={-1}
+        aria-label={tr('Batal')}
+        onClick={onCancel}
+        className="absolute inset-0 cursor-default"
+      />
+      <div
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="shift-end-confirm-title"
+        className="relative flex w-full max-w-[560px] flex-col gap-5 rounded-float border border-line bg-surface-1 p-6 shadow-float max-md:gap-4 max-md:p-4"
+      >
+        <div className="flex items-center gap-4">
+          <span className="flex size-14 shrink-0 items-center justify-center rounded-control bg-accent text-accent-ink">
+            <LogOut className="size-7" aria-hidden />
+          </span>
+          <h2 id="shift-end-confirm-title" className="text-title font-semibold text-ink">
+            {tr('Selesaikan shift sekarang?')}
+          </h2>
+        </div>
+        <p className="text-section text-ink-2">
+          {tr('Berikutnya isi HM akhir dari HM meter unit. Setelah dikirim, tablet kembali ke layar masuk.')}
+        </p>
+        <div className="flex gap-3 max-md:flex-col-reverse max-md:gap-2">
+          <Button variant="secondary" size="touch" className="max-md:w-full" onClick={onCancel}>
+            <X /> {tr('Batal')}
+          </Button>
+          <Button size="touch" className="min-w-0 md:flex-1 max-md:w-full" onClick={onConfirm}>
+            <LogOut /> {tr('Ya, isi HM akhir')}
+          </Button>
+        </div>
+      </div>
+    </div>
   )
 }
 
@@ -183,7 +234,9 @@ function SummaryCard({
             wide={(summary.production?.length ?? 0) > 1}
             value={
               summary.production && summary.production.length > 0
-                ? summary.production.map((p) => `${p.material} ${fmtQty(p.qty, p.unit)}`).join(', ')
+                ? summary.production
+                    .map((p) => `${info.materialNames?.[p.material] ?? p.material} ${fmtQty(p.qty, p.unit)}`)
+                    .join(', ')
                 : tr('Belum ada')
             }
           />
@@ -227,7 +280,7 @@ export function ShiftEndSheet({
   onDone,
 }: {
   /** jam login dan nama shift diambil dari ringkasan server (shift milik sesi) */
-  info: Omit<ShiftInfo, 'loginAt' | 'shiftName'>
+  info: Omit<ShiftInfo, 'loginAt' | 'shiftName' | 'materialNames'>
   onClose: () => void
   onDone: (r: ShiftEndResult) => void
 }) {
@@ -262,7 +315,9 @@ export function ShiftEndSheet({
   }, [onClose])
 
   const d = q.data
-  const fullInfo: ShiftInfo | null = d ? { ...info, loginAt: d.loginAt, shiftName: d.shiftName } : null
+  const fullInfo: ShiftInfo | null = d
+    ? { ...info, loginAt: d.loginAt, shiftName: d.shiftName, materialNames: d.materialNames }
+    : null
   const workSeconds = d
     ? Math.max(
         d.summary.workSeconds,
@@ -421,6 +476,7 @@ export function ShiftEndSheet({
                 error={errorText}
                 warning={warningText}
                 message={messageText}
+                latest={d.liveHm}
               />
             </section>
           </>

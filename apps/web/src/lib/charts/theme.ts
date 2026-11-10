@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * Tema ECharts dari token (06-design-system bagian 2.4): satu seri biru, OB vs batubara biru/oranye,
+ * Tema ECharts dari token (06-design-system bagian 2.4): satu seri biru, warna material chart-1 sampai chart-6,
  * gridline hairline, label sumbu ink-3 12 px, tooltip & legenda konsisten. Tidak ada dual axis.
  */
 import { fmtNumber } from '@fms/domain'
@@ -16,7 +16,7 @@ export function chartTheme(c: ThemeColors = readThemeColors()) {
     nameTextStyle: { color: c['ink-3'], fontSize: 12 },
   }
   return {
-    color: [c['chart-1'], c['chart-2']],
+    color: [c['chart-1'], c['chart-2'], c['chart-3'], c['chart-4'], c['chart-5'], c['chart-6']],
     backgroundColor: 'transparent',
     textStyle: { fontFamily: 'var(--font-archivo), system-ui, sans-serif', color: c['ink-2'] },
     grid: { left: 8, right: 16, top: 32, bottom: 8, containLabel: true },

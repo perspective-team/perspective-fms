@@ -1,7 +1,7 @@
 'use client'
 
-import { fmtTime } from '@fms/domain'
-import type { UiEvent, UnitLive } from '@fms/shared'
+import { fmtTimeSec } from '@fms/domain'
+import type { TabletAssignment, UiEvent, UnitLive } from '@fms/shared'
 import { useQuery } from '@tanstack/react-query'
 import type { FeatureCollection } from 'geojson'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -13,6 +13,8 @@ import { useLive, useUnits } from '@/lib/live/store'
 import { ORDER_STATUS_LABEL, type OrderLite, orderText } from '@/lib/orders'
 import { useSiteMeta } from '@/lib/queries'
 import { play } from '@/lib/sound'
+import { assignmentKey, assignmentToast } from './assignment-view'
+import { FitCheckScreen } from './fit-check-screen'
 import { LoginScreen, P2hScreen, PairScreen } from './setup-screens'
 import { ShiftEndDone, type ShiftEndResult } from './shift-end'
 import { useTablet } from './store'
@@ -39,7 +41,7 @@ function writeLocal(key: string, v: string | null) {
   }
 }
 
-type Stage = 'loading' | 'pair' | 'login' | 'p2h' | 'main' | 'done'
+type Stage = 'loading' | 'pair' | 'login' | 'p2h' | 'fit' | 'main' | 'done'
 
 const ZONE_TITLE: Record<string, (name: string) => string> = {
   restricted: (n) => tr('Area terlarang: {0}', n),
@@ -74,7 +76,7 @@ export function TabletApp() {
   const state = useQuery({
     queryKey: ['tablet-state', unitId],
     queryFn: () => api<TabletState>('/api/tablet/state'),
-    enabled: !!unitId && (stage === 'loading' || stage === 'p2h' || stage === 'main'),
+    enabled: !!unitId && (stage === 'loading' || stage === 'p2h' || stage === 'fit' || stage === 'main'),
     retry: false,
   })
   const geofences = useQuery({
@@ -93,8 +95,11 @@ export function TabletApp() {
         void api('/api/tablet/logout', { method: 'POST' }).finally(() => setStage('login'))
         return
       }
-      // sesi masih jalan tapi P2H belum diisi (mis. halaman dimuat ulang di layar P2H)
-      setStage(state.data.p2h.done ? 'main' : 'p2h')
+      // sesi masih jalan tapi P2H / bugar selamat belum diisi (mis. halaman dimuat ulang di layar itu).
+      // P2H tidak lolos (unit breakdown) tidak lewat form bugar selamat.
+      setStage(
+        !state.data.p2h.done ? 'p2h' : state.data.fitCheck.done || state.data.breakdown ? 'main' : 'fit',
+      )
     } else if (state.isError)
       setStage(state.error instanceof ApiError && state.error.status === 401 ? 'login' : 'main')
   }, [stage, unitId, state.isSuccess, state.isError, state.data, state.error])
@@ -103,9 +108,37 @@ export function TabletApp() {
   const stateRef = useRef<TabletState | undefined>(undefined)
   stateRef.current = state.data
 
+  // penugasan terakhir yang dilihat: berubah (pindah fleet, fleet alat muat diaktifkan) = toast Penugasan baru
+  const lastAssignment = useRef<TabletAssignment | undefined>(undefined)
+  useEffect(() => {
+    // sesi baru (login lagi, unit lain): penugasan pertama sesi itu bukan "penugasan baru"
+    if (stage === 'login' || stage === 'pair') lastAssignment.current = undefined
+  }, [stage])
+
   // isi store dari state
   useEffect(() => {
     if (!state.data) return
+    const next = state.data.assignment
+    const title = assignmentToast(lastAssignment.current, next)
+    lastAssignment.current = next
+    if (title) {
+      const loader = next.loader?.unitId ?? null
+      useTabletToasts.getState().push({
+        id: `assignment-${assignmentKey(next)}`,
+        kind: 'assignment',
+        title,
+        at: Date.now(),
+        detail: {
+          ...(next.fleetName ? { fleet: next.fleetName } : {}),
+          ...(next.task ? { task: next.task } : {}),
+          ...(loader ? { loader } : {}),
+          ...(next.load ? { load: next.load.name } : {}),
+          ...(next.dump ? { dump: next.dump.name } : {}),
+          ...(next.material ? { material: `${next.material.name} (${next.material.unit})` } : {}),
+        },
+      })
+      play('message')
+    }
     for (const o of state.data.orders) if (!orderCache.current.has(o.id)) orderCache.current.set(o.id, o)
     useTablet.setState({
       messages: state.data.messages,
@@ -185,17 +218,20 @@ export function TabletApp() {
             }))
             if (d.senderKind === 'dispatcher') {
               play('message')
-              // chat sedang terbuka: pesan langsung terlihat di sana, tidak perlu toast
-              if (useTablet.getState().overlay !== 'chat') {
-                useTabletToasts.getState().push({
-                  id: `chat-${d.id}`,
-                  kind: 'chat',
-                  title: tr('Pesan dari {0}', d.senderName ?? 'Control room'),
-                  body: d.body,
-                  at: Date.now(),
-                  detail: { sender: d.senderName ?? 'Control room', time: fmtTime(d.createdAt) },
-                })
+              const t = useTablet.getState()
+              // unit diam dan layar utama tidak sedang membuka lembar lain: modal pesan di tengah (Tutup / Buka Chat).
+              // Unit jalan: toast kecil supaya operator tidak terganggu saat mengemudi (feedback B3-1).
+              const parked = t.me != null && Math.round(t.me.spd) === 0
+              const toast = {
+                id: `chat-${d.id}`,
+                kind: 'chat' as const,
+                title: tr('Pesan dari {0}', d.senderName ?? 'Control room'),
+                body: d.body,
+                at: Date.now(),
+                detail: { sender: d.senderName ?? 'Control room', time: fmtTimeSec(d.createdAt) },
               }
+              if (parked && t.overlay === null) useTabletToasts.setState({ open: toast })
+              else if (t.overlay !== 'chat') useTabletToasts.getState().push(toast)
             }
           }
           return
@@ -223,6 +259,11 @@ export function TabletApp() {
           })
           return
         }
+        case 'site_changed': {
+          // fleet alat muat ini diubah di Setting fleet: ambil ulang kartu penugasan dan rute
+          if ((ev.data as { kind?: string }).kind === 'fleets') void refetch()
+          return
+        }
         case 'order': {
           const o = ev.data as unknown as OrderLite
           if (o.unitId !== unitId || o.status !== 'sent') return
@@ -232,10 +273,16 @@ export function TabletApp() {
           return
         }
         case 'order_updated': {
+          const kind = (ev.data as { kind?: string }).kind
+          // penugasan berubah/diterima atau fleet (alat muat) diaktifkan: ambil ulang kartu Arahan penugasan
+          if (kind === 'assignment' || kind === 'fleet') {
+            void refetch()
+            return
+          }
           const o = ev.data as Partial<OrderLite>
           if (o.id && o.status !== 'sent')
             useTablet.setState((s) => ({ orders: s.orders.filter((x) => x.id !== o.id) }))
-          // diterima: ambil ulang rute fleet / rute perintah (follow_route langsung completed saat diterima)
+          // diterima/tiba: ambil ulang rute fleet / rute perintah (follow_route dan go_to selesai saat unit tiba)
           if (o.status === 'acknowledged' || o.status === 'in_progress' || o.status === 'completed')
             void refetch()
           if (o.id && o.status && (o.unitId ?? unitId) === unitId) {
@@ -245,7 +292,7 @@ export function TabletApp() {
             const loaders = stateRef.current?.loaders ?? {}
             const summary = orderText(merged, (f) => loaders[f] ?? f)
             const note: Record<string, string> = merged.note ? { note: merged.note } : {}
-            // standby/lanjut/ikuti rute langsung "completed" saat Terima: tetap kabar "diterima"
+            // standby/lanjut langsung "completed" saat Terima: tetap kabar "diterima"
             const justAcked =
               o.status === 'acknowledged' ||
               (prev?.status === 'sent' && (o.status === 'in_progress' || o.status === 'completed'))
@@ -358,7 +405,7 @@ export function TabletApp() {
       setStage('done')
     } else {
       // ketuk dua kali / sesi sudah ditutup di tempat lain: bukan error, cukup kabari lalu ke login
-      toast(tr('Sesi sudah ditutup.'))
+      toast.info(tr('Sesi sudah ditutup.'))
       setStage('login')
     }
   }, [])
@@ -405,6 +452,7 @@ export function TabletApp() {
       <P2hScreen
         unitId={unitId}
         lastHm={state.data?.p2h.lastHm ?? null}
+        liveHm={state.data?.live?.hm ?? null}
         onDone={async ({ breakdown }) => {
           // ambil state terbaru dulu: kalau overlay dibuka sebelum breakdown baru masuk store,
           // lembar breakdown menampilkan form Lapor breakdown (dikira belum ada breakdown)
@@ -414,6 +462,19 @@ export function TabletApp() {
             // P2H tidak lolos: langsung tampilkan status breakdown (unit tidak bisa ganti status sampai selesai)
             overlay: breakdown ? 'breakdown' : null,
           })
+          // P2H lolos: form bugar selamat dulu, baru kartu Arahan penugasan
+          setStage(breakdown ? 'main' : 'fit')
+        }}
+      />
+    )
+  }
+  if (stage === 'fit') {
+    if (!state.data) return <Skeleton className="h-dvh rounded-none" />
+    return (
+      <FitCheckScreen
+        name={state.data.operator?.name ?? ''}
+        onDone={async () => {
+          await state.refetch()
           setStage('main')
         }}
       />

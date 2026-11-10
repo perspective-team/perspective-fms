@@ -1,0 +1,49 @@
+# Tes manual flow v2 (branch `feat/flow-v2-next`)
+
+Checklist buat dicoba tangan sebelum merge. Semua fitur ini sudah lulus tes otomatis (`make check`, `pnpm e2e`); yang dicek di sini rasa pakainya.
+
+## Siapkan
+
+- Di worktree `perspective-fms-next` (MacBook): `make dev`, buka `http://localhost:3400`.
+- Login control room: `dispatcher`, `admin`, `safety`, `manager`, `maintenance` dengan password `demo1234`. `developer` pakai `DEVELOPER_PASSWORD` di `.env` worktree.
+- Tablet: buka `http://<ip laptop>:3400/tablet` di tablet atau HP (`make lan-ip`), PIN operator `1234`.
+- Kalau halaman aneh atau error "is not a function": ikuti skill `restart-dev` (proses Next lama bisa masih memegang port).
+
+## Tablet operator
+
+- [ ] Pasang unit (mis. DT-103), pilih operator, PIN. Kotak cari "Operator lain crew ini" menemukan operator unit lain.
+- [ ] PIN salah berkali-kali: pesan "PIN salah" jelas, tidak pernah terkunci, PIN benar langsung masuk.
+- [ ] P2H: semua aman + HM awal, lalu form Bugar selamat ("Selamat datang, nama", 4 pertanyaan Ya/Tidak + centang jujur, tombol Kirim terkunci sampai lengkap), lalu kartu Arahan penugasan (muat, buang, material) tampil di panel kanan (peta bebas), tombol Lapor kendala dan Mulai kerja.
+- [ ] P2H dengan satu X + alasan: tidak bisa mulai kerja, unit jadi breakdown (tanpa form Bugar selamat).
+- [ ] Bugar selamat dengan jawaban berisiko (mis. tidur 6 jam: Tidak): tablet tetap lanjut ke penugasan, control room dapat alert peringatan "DT-xxx: operator belum fit (tidur kurang dari 6 jam)", laci Kehadiran operator itu menampilkan risikonya.
+- [ ] Papan Breakdown: setelah Terima laporan, "Isi estimasi ready", pilih jam (atau 1 jam): kartu jadi "Estimasi ready 14.30 (diubah nama)" dan ikut berubah di tab control room lain tanpa muat ulang. Jam yang sudah lewat hari ini = besok.
+- [ ] Problem productivity: "Status sekarang: ..." di atas dan tombol status aktif bercentang; ganti ke Delay/Standby, lalu Lanjut operasi.
+- [ ] Jam bar atas, jam chat, dan jam kejadian (alert, breakdown, feed) tampil sampai detik.
+- [ ] Chat saat unit diam: kotak Tulis pesan mengisi sisa kolom kanan, Enter kirim, Shift+Enter baris baru.
+- [ ] Shift selesai: modal konfirmasi dulu, isi HM akhir, konfirmasi kalau selisih besar, layar ringkasan (nama material, bukan kode).
+- [ ] Pesan dispatcher saat truk diam: modal pesan di tengah (Tutup / Buka Chat), Buka Chat membuka layar Chat. Saat truk jalan: toast, ketuk buka modal, X menutup. Cek juga di 393 px (HP).
+
+## Control room
+
+- [ ] Peta Live: detail unit menampilkan operator login atau operator "terjadwal".
+- [ ] Peta Live, arahkan kursor ke unit: kartu hover menampilkan operator (nama penuh) dan durasi kerja jam:menit:detik yang berdetak. Operator "terjadwal" tanpa durasi.
+- [ ] Peta Live: status terbaca dari cincin warna di bawah truk + lencana (jam pasir Delay, jeda Standby, kunci pas Breakdown), unit terpilih bercincin tebal + halo walau truk bergerombol. Legenda cocok.
+- [ ] Kehadiran (`/attendance`): kartu tepat waktu/telat/absen, filter, laci per operator ikut berubah saat operator login atau keluar, Export Excel.
+- [ ] Dispatch: lencana Siap / belum diakui di kartu truk.
+- [ ] Dispatch > Setting fleet (editor = dialog besar di tengah, peta rute di kanan): buat fleet baru (pilih excavator, area muat, area buang), peta rute + angka perencanaan muncul, simpan, truk pindah.
+- [ ] Breakdown satu truk (Demo Panel SCN-01), lalu Cari pengganti dari papan Breakdown: pilih truk, fleet asal ikut berubah, tombol Kembalikan setelah perbaikan.
+- [ ] Truk breakdown di papan Dispatch: kartu tetap di kolom fleet (semua kartu sama tinggi) dengan baris merah "Breakdown, di luar MF" + tombol Cari pengganti, MF EX-02 jadi 1,20 dan tertulis "MF tanpa DT-204 (breakdown)" (juga di panel Armada Peta Live). SCN-05 saat DT-204 masih rusak: saran cuma DT-209.
+- [ ] Lapor breakdown EX-02 (papan Breakdown): kolom EX-02 di Dispatch "Alat muat breakdown", MF 0, tombol Cari pengganti di header. Panel: EX-05 di Excavator bebas, EX-03/EX-04 di Dari fleet lain dengan peringatan fleet asal berhenti, EX-01 tidak bisa dipakai.
+- [ ] Tugaskan EX-05: kolom berjudul EX-05 status Operasi, di Peta Live EX-05 pindah ke Area Muat EX-02 dan memuat, EX-02 bergeser ke samping. Selesaikan breakdown EX-02, tekan "Kembalikan EX-02 ke Fleet EX-02": EX-02 memuat lagi, EX-05 kembali ke areanya dan Standby. Coba juga pengganti dari fleet lain (EX-04): Fleet EX-04 nonaktif dan truknya menerima perintah ke tanpa fleet.
+- [ ] Master Data > Material: tambah material (kode huruf kecil jadi besar), payload per model, nonaktifkan, hapus. OB terkunci dengan gembok + alasan.
+- [ ] Master Data > Unit, Operator, Kode delay, Pesan cepat: tambah, ubah, hapus lewat modal (isian * wajib). Data bawaan (mis. DT-101) ditolak dengan pesan jelas lalu ditawari Nonaktifkan. Kode delay nonaktif hilang dari Problem productivity tablet, pesan cepat nonaktif hilang dari tablet dan Komunikasi. Kotak cari di Alert Center, Breakdown, Master Data, Komunikasi.
+- [ ] Pengaturan pakai tab: Aturan alert, Target produksi (`/settings?tab=targets`), Jam shift, Hak akses (dua terakhir developer saja; menu kiri cuma Pengaturan).
+- [ ] Material ketiga dengan target di Pengaturan > Target produksi: strip KPI Live tetap rapi di 1280 px, Ringkasan menampilkan kartunya.
+- [ ] Jam shift (`/shifts`, developer): ubah jam, pratinjau, simpan. Pita ISHOMA shift malam benar setelah lewat tengah malam.
+- [ ] Hak akses (developer): beri/cabut menu untuk satu role, berlaku tanpa muat ulang di tab role itu. Role tanpa akses Chat tidak menerima pesan chat.
+- [ ] Mode EN (tombol bahasa): tidak ada teks Indonesia tersisa di layar baru.
+- [ ] Demo Panel: reset mengembalikan fleet bawaan, skenario SCN-05/06/09 tetap jalan.
+
+## Keputusan yang masih menunggu
+
+Lihat `PROGRESS.md > Pertanyaan untuk Abel`.

@@ -23,6 +23,7 @@ export async function listController() {
         speedLimitKmh: g.speedLimitKmh,
         materialCode: g.materialCode,
         loaderUnitId: g.loaderUnitId,
+        nodeId: g.nodeId,
         isActive: g.isActive,
         source: g.props.source === 'editor' ? 'editor' : 'site',
         shape: g.props.shape ?? { kind: 'polygon' },
@@ -33,17 +34,17 @@ export async function listController() {
 }
 
 export async function createController(req: Request) {
-  const user = await requireAccess('dispatch', 'master')
+  const user = await requireAccess('geofences', 'master')
   return ok(await service.create(await parseJson(req, createGeofenceSchema), user.userId), 201)
 }
 
 export async function updateController(req: Request, rawId: string) {
-  const user = await requireAccess('dispatch', 'master')
+  const user = await requireAccess('geofences', 'master')
   const id = geofenceIdSchema.parse(rawId)
   return ok(await service.update(id, await parseJson(req, updateGeofenceSchema), user.userId))
 }
 
 export async function removeController(rawId: string) {
-  const user = await requireAccess('dispatch', 'master')
+  const user = await requireAccess('geofences', 'master')
   return ok(await service.remove(geofenceIdSchema.parse(rawId), user.userId))
 }

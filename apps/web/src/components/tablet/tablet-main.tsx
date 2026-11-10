@@ -1,11 +1,12 @@
 'use client'
 
-import { fmtDistance, fmtNumber, fmtTime, shiftOverdue, shiftReminderDue } from '@fms/domain'
+import { fmtDistance, fmtNumber, fmtTime, fmtTimeSec, shiftOverdue, shiftReminderDue } from '@fms/domain'
 import { lineSlice, point, length as turfLength } from '@turf/turf'
 import type { FeatureCollection } from 'geojson'
 import {
   Check,
   ChevronLeft,
+  CircleCheck,
   CircleStop,
   Cog,
   Disc,
@@ -16,6 +17,7 @@ import {
   MessageSquare,
   Moon,
   Navigation,
+  Repeat,
   Settings2,
   Sun,
   TriangleAlert,
@@ -35,8 +37,10 @@ import { orderText } from '@/lib/orders'
 import { play } from '@/lib/sound'
 import { ACTIVITY_LABEL, STATUS_DOT, STATUS_LABEL } from '@/lib/status'
 import { cn } from '@/lib/utils'
+import { AssignmentPanel } from './assignment-card'
+import { showAssignmentCard } from './assignment-view'
 import { LAYER } from './layers'
-import { ShiftEndButton, type ShiftEndResult, ShiftEndSheet } from './shift-end'
+import { ShiftEndButton, ShiftEndConfirm, type ShiftEndResult, ShiftEndSheet } from './shift-end'
 import { useTablet } from './store'
 import { TabletMap } from './tablet-map'
 import { TabletToaster } from './tablet-toaster'
@@ -138,6 +142,40 @@ function useShiftReminder({ sessionKey, endsAt, now }: { sessionKey: string; end
   }, [due, sessionKey, endsAt])
 }
 
+/** Kartu penugasan tetap kecil sebentar setelah Mulai kerja, sambil menunggu status Operasi datang lewat SSE. */
+const START_GRACE_MS = 15_000
+
+/**
+ * Tombol Mulai kerja: dikunci selama request; sukses = kartu langsung mengecil (`startedLocally`) sampai status
+ * unit bukan Standby lagi atau 15 detik lewat; gagal = toast pesan server.
+ */
+function useStartWork({ st, refresh }: { st: string | undefined; refresh: () => void }) {
+  const [busy, setBusy] = useState(false)
+  const [startedAt, setStartedAt] = useState<number | null>(null)
+  useEffect(() => {
+    if (startedAt !== null && st !== undefined && st !== 'standby') setStartedAt(null)
+  }, [st, startedAt])
+  useEffect(() => {
+    if (startedAt === null) return
+    const t = setTimeout(() => setStartedAt(null), START_GRACE_MS)
+    return () => clearTimeout(t)
+  }, [startedAt])
+  const run = async () => {
+    if (busy) return
+    setBusy(true)
+    try {
+      await api('/api/tablet/start-work', { method: 'POST' })
+      setStartedAt(Date.now())
+      refresh()
+    } catch (e) {
+      toast.error(e instanceof ApiError ? e.message : tr('Mulai kerja belum terkirim, coba lagi'))
+    } finally {
+      setBusy(false)
+    }
+  }
+  return { busy, run: () => void run(), startedLocally: startedAt !== null }
+}
+
 export function TabletMain({
   state,
   meta,
@@ -167,7 +205,8 @@ export function TabletMain({
   const now = useClock()
   const broadcast = usePendingBroadcast()
   const [courseUp, setCourseUp] = useState(true)
-  const [shiftEndOpen, setShiftEndOpen] = useState(false)
+  // Shift selesai: modal konfirmasi dulu, baru lembar HM akhir
+  const [shiftEnd, setShiftEnd] = useState<'confirm' | 'form' | null>(null)
   const endsAt = state.shift.endsAt
   const late = shiftOverdue(new Date(endsAt), now)
   useShiftReminder({ sessionKey: `${unitId}:${state.session.loginAt}`, endsAt, now })
@@ -208,6 +247,16 @@ export function TabletMain({
   const unread = messages.filter((m) => m.senderKind === 'dispatcher' && !m.readAt).length
   const limit = me?.lim ?? null
   const over = me != null && limit != null && me.spd > limit
+  const pendingOrders = useTablet((s) => s.orders.length)
+  const start = useStartWork({ st: me?.st, refresh })
+  const cardShown = showAssignmentCard({
+    st: me?.st,
+    rs: me?.rs,
+    pendingOrders,
+    startedLocally: start.startedLocally,
+  })
+  const reasonName = me?.rs ? state.delayCodes.find((c) => c.code === me.rs)?.name : undefined
+  const statusText = me ? (reasonName ? `${STATUS_LABEL[me.st]}: ${reasonName}` : STATUS_LABEL[me.st]) : '-'
 
   // bip overspeed tiap 600 ms selama speed di atas batas
   const overRef = useRef(over)
@@ -236,7 +285,7 @@ export function TabletMain({
         <span className="stretch-condensed text-kpi font-semibold text-ink">{unitId}</span>
         <span className="text-section text-ink max-md:hidden">{state.operator?.name}</span>
         <span className="text-section text-ink-2 max-md:hidden">{state.shift.name}</span>
-        <span className="tabular text-section font-semibold text-ink">{fmtTime(now)}</span>
+        <span className="tabular text-section font-semibold text-ink">{fmtTimeSec(now)}</span>
         <span className="ml-auto flex items-center gap-2 text-dense text-ink-2">
           <span
             aria-hidden
@@ -244,7 +293,13 @@ export function TabletMain({
           />
           <span className="max-md:sr-only">{connected ? tr('Sinyal ok') : tr('Sinyal putus')}</span>
         </span>
-        <ShiftEndButton endsAt={endsAt} now={now} onClick={() => setShiftEndOpen(true)} />
+        {/* HP: Shift selesai tetap di bar atas; tablet: di panel kanan bersama penugasan */}
+        <ShiftEndButton
+          endsAt={endsAt}
+          now={now}
+          onClick={() => setShiftEnd('confirm')}
+          className="h-11 px-3 text-ui md:hidden"
+        />
         <button
           type="button"
           onClick={() => setOverlay('menu')}
@@ -258,7 +313,7 @@ export function TabletMain({
         {late ? <span aria-hidden className="absolute inset-x-0 -bottom-px h-1 bg-st-breakdown" /> : null}
       </header>
 
-      <div className="grid min-h-0 flex-1 grid-cols-[1fr_380px] max-md:grid-cols-1 max-md:grid-rows-[minmax(0,1fr)_auto]">
+      <div className="grid min-h-0 flex-1 grid-cols-[1fr_440px] max-md:grid-cols-1 max-md:grid-rows-[minmax(0,1fr)_auto]">
         {/* peta navigasi */}
         <div className="relative min-h-0">
           <TabletMap
@@ -281,8 +336,15 @@ export function TabletMain({
         </div>
 
         {/* panel kanan */}
-        <aside className="flex min-h-0 flex-col divide-y divide-line border-l border-line bg-surface-1 max-md:grid max-md:grid-cols-2 max-md:divide-y-0 max-md:border-t max-md:border-l-0">
-          <div className="flex items-center gap-5 px-5 py-4 max-md:col-span-2 max-md:gap-4 max-md:border-b max-md:border-line max-md:px-4 max-md:py-2">
+        <aside className="flex min-h-0 flex-col divide-y divide-line overflow-y-auto border-l border-line bg-surface-1 max-md:grid max-md:grid-cols-2 max-md:divide-y-0 max-md:border-t max-md:border-l-0">
+          {/* saat Arahan penugasan tampil unit ditahan diam, jadi speed dan Menuju (sama dengan isi kartu) disembunyikan
+              supaya kartu + tombolnya muat di panel kanan (1280x800) dan peta HP tetap kelihatan */}
+          <div
+            className={cn(
+              'flex items-center gap-5 px-5 py-2 max-md:col-span-2 max-md:gap-4 max-md:border-b max-md:border-line max-md:px-4 max-md:py-2',
+              cardShown && 'hidden',
+            )}
+          >
             <div
               role="img"
               aria-label={limit != null ? tr('Batas {0} km/jam', limit) : tr('Batas tidak diketahui')}
@@ -308,33 +370,74 @@ export function TabletMain({
               <span className="text-section text-ink-2">{tr('km/jam')}</span>
             </div>
           </div>
-          <div className="flex flex-col gap-1 px-5 py-4 max-md:col-span-2 max-md:gap-0 max-md:border-b max-md:border-line max-md:px-4 max-md:py-2">
-            <span className="text-dense text-ink-2">{destination ? tr('Menuju') : tr('Tugas')}</span>
-            <span className="text-title font-semibold text-ink">
-              {destination ?? tr('Menunggu perintah')}
-            </span>
-            {remainingM != null ? (
-              <span className="tabular text-section text-ink-2">
-                {tr('{0}, {1} mnt', fmtDistance(remainingM), fmtNumber(Math.max(1, Math.round(etaMin ?? 0))))}
+          {destination ? (
+            <div
+              className={cn(
+                'flex flex-col px-5 py-3 max-md:col-span-2 max-md:border-b max-md:border-line max-md:px-4 max-md:py-2',
+                cardShown && 'hidden',
+              )}
+            >
+              {/* jarak + ETA sebaris dengan label supaya panel kanan muat penugasan + Shift selesai */}
+              <span className="flex items-center gap-1.5 text-dense text-ink-2">
+                <Navigation className="size-4 shrink-0" aria-hidden />
+                {tr('Menuju')}
+                {remainingM != null ? (
+                  <span className="tabular ml-auto text-section">
+                    {tr(
+                      '{0}, {1} mnt',
+                      fmtDistance(remainingM),
+                      fmtNumber(Math.max(1, Math.round(etaMin ?? 0))),
+                    )}
+                  </span>
+                ) : null}
               </span>
-            ) : null}
+              <span className="text-title font-semibold text-ink">{destination}</span>
+            </div>
+          ) : null}
+          {/* Ritase dan Status berdampingan supaya penugasan + Shift selesai muat di bawahnya */}
+          <div className="grid grid-cols-[auto_1fr] divide-x divide-line max-md:col-span-2">
+            <div className="flex flex-col px-5 py-3 max-md:px-4 max-md:py-2">
+              <span className="flex items-center gap-1.5 text-dense text-ink-2">
+                <Repeat className="size-4 shrink-0" aria-hidden />
+                {tr('Ritase')}
+              </span>
+              <span className="tabular text-kpi font-semibold whitespace-nowrap text-ink">
+                {rit ?? 0}
+                {target ? (
+                  <span className="text-section font-medium text-ink-2"> / {Math.round(target)}</span>
+                ) : null}
+              </span>
+            </div>
+            <div className="flex min-w-0 flex-col gap-0.5 px-5 py-3 max-md:gap-0 max-md:px-4 max-md:py-2">
+              <span className="flex items-center gap-1.5 text-dense text-ink-2">
+                {me ? (
+                  <span aria-hidden className={cn('size-2.5 shrink-0 rounded-full', STATUS_DOT[me.st])} />
+                ) : null}
+                Status
+              </span>
+              <span className="text-title font-semibold text-ink max-md:text-section">{statusText}</span>
+              {me?.act ? <span className="text-section text-ink-2">{ACTIVITY_LABEL[me.act]}</span> : null}
+              {me?.loc ? <span className="text-dense text-ink-3">{me.loc}</span> : null}
+            </div>
           </div>
-          <div className="flex items-baseline justify-between px-5 py-4 max-md:flex-col max-md:justify-start max-md:border-r max-md:border-line max-md:px-4 max-md:py-2">
-            <span className="text-section text-ink-2">{tr('Ritase')}</span>
-            <span className="tabular text-kpi font-semibold text-ink">
-              {rit ?? 0}
-              {target ? (
-                <span className="text-section font-medium text-ink-2"> / {Math.round(target)}</span>
-              ) : null}
-            </span>
-          </div>
-          <div className="flex flex-col gap-1 px-5 py-4 max-md:gap-0 max-md:px-4 max-md:py-2">
-            <span className="text-dense text-ink-2">Status</span>
-            <span className="text-title font-semibold text-ink max-md:text-section">
-              {me ? STATUS_LABEL[me.st] : '-'}
-            </span>
-            {me?.act ? <span className="text-section text-ink-2">{ACTIVITY_LABEL[me.act]}</span> : null}
-            {me?.loc ? <span className="text-dense text-ink-3">{me.loc}</span> : null}
+          {/* Arahan penugasan (sebelum Mulai kerja, dengan tombolnya) atau Penugasan aktif + Shift selesai, satu bagian.
+              Kartu perintah dan Arahan penugasan tidak pernah tampil bersamaan (perintah harus diakui dulu). */}
+          <div className="flex flex-col gap-3 px-5 py-3 max-md:col-span-2 max-md:gap-0 max-md:px-4 max-md:py-2 md:mt-auto">
+            <AssignmentPanel
+              assignment={state.assignment}
+              now={now.toISOString()}
+              start={
+                cardShown
+                  ? { busy: start.busy, onStart: start.run, onReport: () => setOverlay('status') }
+                  : undefined
+              }
+            />
+            <ShiftEndButton
+              endsAt={endsAt}
+              now={now}
+              onClick={() => setShiftEnd('confirm')}
+              className="w-full max-md:hidden"
+            />
           </div>
         </aside>
       </div>
@@ -354,13 +457,13 @@ export function TabletMain({
             <span aria-hidden className={cn('absolute inset-y-0 left-0 w-1.5', STATUS_DOT[me.st])} />
           ) : null}
           <span>{tr('Problem productivity')}</span>
-          {/* HP: label dua baris + status satu baris saja ("Sekarang:" dibuang) supaya muat di tinggi bar */}
-          <span className="flex items-center gap-1.5 text-dense font-normal text-ink-2">
+          {/* "Sekarang: Delay: Isi BBM" (sama dengan panel Status); HP: tanpa "Sekarang:", satu baris terpotong */}
+          <span className="flex max-w-full min-w-0 items-center gap-1.5 text-dense font-normal text-ink-2">
             {me ? (
               <span aria-hidden className={cn('size-2.5 shrink-0 rounded-full', STATUS_DOT[me.st])} />
             ) : null}
-            <span className="max-md:hidden">{tr('Sekarang: {0}', me ? STATUS_LABEL[me.st] : '-')}</span>
-            <span className="md:hidden">{me ? STATUS_LABEL[me.st] : '-'}</span>
+            <span className="truncate max-md:hidden">{tr('Sekarang: {0}', statusText)}</span>
+            <span className="truncate md:hidden">{statusText}</span>
           </span>
         </Button>
         <Button variant="destructive" size="touch" className="h-full" onClick={() => setOverlay('breakdown')}>
@@ -382,7 +485,9 @@ export function TabletMain({
         </Button>
       </footer>
 
-      {overlay === 'status' ? <StatusSheet state={state} onClose={() => setOverlay(null)} /> : null}
+      {overlay === 'status' ? (
+        <StatusSheet state={state} statusText={statusText} onClose={() => setOverlay(null)} />
+      ) : null}
       {overlay === 'breakdown' ? (
         <BreakdownSheet state={state} onClose={() => setOverlay(null)} refresh={refresh} />
       ) : null}
@@ -392,23 +497,27 @@ export function TabletMain({
           broadcast.pending ? (
             <BroadcastBanner
               body={broadcast.pending.body}
+              allClear={broadcast.pending.quickCode === ALL_CLEAR_CODE}
               onAck={() => broadcast.acknowledge(broadcast.pending?.id ?? 0)}
             />
           ) : null
         }
         onAction={(a) => {
-          if (a === 'shift_end') setShiftEndOpen(true)
+          if (a === 'shift_end') setShiftEnd('confirm')
           else setOverlay(a)
         }}
       />
-      {shiftEndOpen ? (
+      {shiftEnd === 'confirm' ? (
+        <ShiftEndConfirm onCancel={() => setShiftEnd(null)} onConfirm={() => setShiftEnd('form')} />
+      ) : null}
+      {shiftEnd === 'form' ? (
         <ShiftEndSheet
           info={{
             unitId,
             operatorName: state.operator?.name ?? null,
             inBreakdown: !!breakdown && breakdown.status !== 'resolved',
           }}
-          onClose={() => setShiftEndOpen(false)}
+          onClose={() => setShiftEnd(null)}
           onDone={onShiftDone}
         />
       ) : null}
@@ -464,7 +573,32 @@ function Sheet({
   )
 }
 
-function StatusSheet({ state, onClose }: { state: TabletState; onClose: () => void }) {
+/** Tombol status yang sedang berlaku: cincin warna teks (kontras di tema siang dan malam) + centang, bukan warna saja. */
+const ACTIVE_RING = 'ring-[3px] ring-ink ring-offset-2 ring-offset-bg'
+
+/** "Status sekarang: Delay: Isi BBM" di atas lembar Problem productivity. */
+function CurrentStatus({ text }: { text: string }) {
+  const st = useTablet((s) => s.me?.st)
+  return (
+    <p className="flex items-center gap-2 rounded-control border border-line bg-surface-1 px-4 py-3 text-section text-ink">
+      {st ? <span aria-hidden className={cn('size-3 shrink-0 rounded-full', STATUS_DOT[st])} /> : null}
+      {tr('Status sekarang: {0}', text)}
+    </p>
+  )
+}
+
+function StatusSheet({
+  state,
+  statusText,
+  onClose,
+}: {
+  state: TabletState
+  statusText: string
+  onClose: () => void
+}) {
+  const st = useTablet((s) => s.me?.st)
+  const rs = useTablet((s) => s.me?.rs)
+  const isActive = (status: string, code: string | null) => st === status && (code === null || rs === code)
   const [busy, setBusy] = useState(false)
   const set = async (status: string, reasonCode: string | null, label: string) => {
     setBusy(true)
@@ -487,26 +621,42 @@ function StatusSheet({ state, onClose }: { state: TabletState; onClose: () => vo
   if (group) {
     return (
       <Sheet title={tr('Idle: {0}', group.label)} onClose={onClose}>
-        <div className="flex flex-col gap-4">
-          <Button variant="secondary" size="touch" className="self-start" onClick={() => setGroup(null)}>
+        <div className="flex flex-col gap-4 p-1.5">
+          {/* key: jangan pakai ulang elemen tombol kuning "Lanjut operasi" (transisi warna kuning ke abu-abu) */}
+          <Button
+            key="back"
+            variant="secondary"
+            size="touch"
+            className="self-start"
+            onClick={() => setGroup(null)}
+          >
             <ChevronLeft /> {tr('Kembali|nav')}
           </Button>
+          <CurrentStatus text={statusText} />
           <p className="text-section text-ink-2">{tr('Pilih masalah yang bikin unit idle.')}</p>
           <div className="grid grid-cols-3 gap-3 max-md:grid-cols-1">
-            {groupCodes(group).map((c) => (
-              <button
-                key={c.code}
-                type="button"
-                disabled={busy}
-                onClick={() => void set('delay', c.code, `${idleLabel(c.code)} ${c.name}`)}
-                className="flex h-20 items-center gap-4 rounded-control border border-line bg-surface-1 px-4 text-left text-section font-semibold text-ink active:bg-surface-3 disabled:opacity-50"
-              >
-                <span className="tabular flex size-12 shrink-0 items-center justify-center rounded-control bg-st-delay/15 text-section font-bold text-st-delay">
-                  {idleLabel(c.code)}
-                </span>
-                {c.name}
-              </button>
-            ))}
+            {groupCodes(group).map((c) => {
+              const active = isActive('delay', c.code)
+              return (
+                <button
+                  key={c.code}
+                  type="button"
+                  disabled={busy}
+                  aria-pressed={active}
+                  onClick={() => void set('delay', c.code, `${idleLabel(c.code)} ${c.name}`)}
+                  className={cn(
+                    'flex h-20 items-center gap-4 rounded-control border border-line bg-surface-1 px-4 text-left text-section font-semibold text-ink active:bg-surface-3 disabled:opacity-50',
+                    active && ACTIVE_RING,
+                  )}
+                >
+                  <span className="tabular flex size-12 shrink-0 items-center justify-center rounded-control bg-st-delay/15 text-section font-bold text-st-delay">
+                    {idleLabel(c.code)}
+                  </span>
+                  {c.name}
+                  {active ? <Check className="ml-auto size-6 shrink-0 text-accent-text" aria-hidden /> : null}
+                </button>
+              )
+            })}
           </div>
         </div>
       </Sheet>
@@ -515,69 +665,76 @@ function StatusSheet({ state, onClose }: { state: TabletState; onClose: () => vo
 
   return (
     <Sheet title={tr('Problem productivity')} onClose={onClose}>
-      <div className="flex flex-col gap-6">
+      {/* p-1.5: cincin tombol aktif (ring + offset 5 px) tidak terpotong tepi gulir */}
+      <div className="flex flex-col gap-6 p-1.5">
+        <CurrentStatus text={statusText} />
         <Button
           size="touch"
-          className="h-20 text-title"
+          className={cn('h-20 text-title', isActive('operating', null) && ACTIVE_RING)}
           disabled={busy}
+          aria-pressed={isActive('operating', null)}
           onClick={() => void set('operating', null, tr('Operasi'))}
         >
+          {isActive('operating', null) ? <Check /> : null}
           {tr('Lanjut operasi')}
         </Button>
-        <section>
-          <h3 className="mb-3 text-section font-semibold text-ink-2">Standby</h3>
-          <div className="grid grid-cols-4 gap-3 max-md:grid-cols-2">
-            {pick(STANDBY_CODES).map((c) => (
-              <Button
-                key={c.code}
-                variant="secondary"
-                size="touch"
-                className="h-20 whitespace-normal"
-                disabled={busy}
-                onClick={() => void set('standby', c.code, c.name)}
-              >
-                {c.name}
-              </Button>
-            ))}
-          </div>
-        </section>
-        <section>
-          <h3 className="mb-3 text-section font-semibold text-ink-2">Delay</h3>
-          <div className="grid grid-cols-4 gap-3 max-md:grid-cols-2">
-            {pick(DELAY_CODES).map((c) => (
-              <Button
-                key={c.code}
-                variant="secondary"
-                size="touch"
-                className="h-20 whitespace-normal"
-                disabled={busy}
-                onClick={() => void set('delay', c.code, c.name)}
-              >
-                {c.name}
-              </Button>
-            ))}
-          </div>
-        </section>
+        {(
+          [
+            { title: 'Standby', status: 'standby', list: STANDBY_CODES },
+            { title: 'Delay', status: 'delay', list: DELAY_CODES },
+          ] as const
+        ).map((sec) => (
+          <section key={sec.status}>
+            <h3 className="mb-3 text-section font-semibold text-ink-2">{sec.title}</h3>
+            <div className="grid grid-cols-4 gap-3 max-md:grid-cols-2">
+              {pick([...sec.list]).map((c) => {
+                const active = isActive(sec.status, c.code)
+                return (
+                  <Button
+                    key={c.code}
+                    variant="secondary"
+                    size="touch"
+                    className={cn('h-20 whitespace-normal', active && ACTIVE_RING)}
+                    disabled={busy}
+                    aria-pressed={active}
+                    onClick={() => void set(sec.status, c.code, c.name)}
+                  >
+                    {active ? <Check className="text-accent-text" /> : null}
+                    {c.name}
+                  </Button>
+                )
+              })}
+            </div>
+          </section>
+        ))}
         <section>
           <h3 className="mb-3 text-section font-semibold text-ink-2">Idle</h3>
           <div className="grid grid-cols-3 gap-3 max-md:grid-cols-1">
-            {IDLE_GROUPS.map((g) => (
-              <button
-                key={g.prefix}
-                type="button"
-                disabled={busy}
-                onClick={() => setGroup(g)}
-                className="flex h-24 items-center gap-4 rounded-control border border-st-delay/60 bg-st-delay/10 px-5 text-left active:bg-st-delay/20 disabled:opacity-50 max-md:h-20"
-              >
-                <span className="stretch-condensed flex size-14 shrink-0 items-center justify-center rounded-control bg-st-delay text-kpi font-bold text-bg max-md:size-12 max-md:text-title">
-                  {g.short}
-                </span>
-                <span className="flex flex-col">
-                  <span className="text-title font-semibold text-ink">{g.label}</span>
-                  <span className="text-dense text-ink-2">{tr('{0} masalah', groupCodes(g).length)}</span>
-                </span>
-              </button>
-            ))}
+            {IDLE_GROUPS.map((g) => {
+              const active = st === 'delay' && rs?.[0] === g.prefix
+              return (
+                <button
+                  key={g.prefix}
+                  type="button"
+                  disabled={busy}
+                  aria-pressed={active}
+                  onClick={() => setGroup(g)}
+                  className={cn(
+                    'flex h-24 items-center gap-4 rounded-control border border-st-delay/60 bg-st-delay/10 px-5 text-left active:bg-st-delay/20 disabled:opacity-50 max-md:h-20',
+                    active && ACTIVE_RING,
+                  )}
+                >
+                  <span className="stretch-condensed flex size-14 shrink-0 items-center justify-center rounded-control bg-st-delay text-kpi font-bold text-bg max-md:size-12 max-md:text-title">
+                    {g.short}
+                  </span>
+                  <span className="flex flex-col">
+                    <span className="text-title font-semibold text-ink">{g.label}</span>
+                    <span className="text-dense text-ink-2">{tr('{0} masalah', groupCodes(g).length)}</span>
+                  </span>
+                  {active ? <Check className="ml-auto size-6 shrink-0 text-accent-text" aria-hidden /> : null}
+                </button>
+              )
+            })}
           </div>
         </section>
       </div>
@@ -651,7 +808,7 @@ function ActiveBreakdown({
             </div>
             <div className="flex flex-col gap-0.5">
               <dt className="text-dense text-ink-2">{tr('Dilaporkan')}</dt>
-              <dd className="tabular text-section text-ink">{fmtTime(b.reportedAt)}</dd>
+              <dd className="tabular text-section text-ink">{fmtTimeSec(b.reportedAt)}</dd>
             </div>
             <div className="flex flex-col gap-0.5">
               <dt className="text-dense text-ink-2">{tr('Mekanik')}</dt>
@@ -916,13 +1073,19 @@ function ChatSheet({ state, onClose }: { state: TabletState; onClose: () => void
                 {m.senderKind === 'operator' ? tr('Saya') : 'Control room'}
               </p>
               <p className="text-section text-ink">{m.body}</p>
-              <p className="tabular text-right text-dense text-ink-3">{fmtTime(m.createdAt)}</p>
+              <p className="tabular text-right text-dense text-ink-3">{fmtTimeSec(m.createdAt)}</p>
             </div>
           ))}
           <div ref={end} />
         </div>
         <div className="flex min-h-0 flex-col gap-3">
-          <div className="grid min-h-0 grid-cols-1 gap-2 overflow-y-auto max-md:max-h-52">
+          {/* tablet: pesan cepat maksimal setengah kolom (digulir), sisanya kotak Tulis pesan */}
+          <div
+            className={cn(
+              'grid min-h-0 grid-cols-1 gap-2 overflow-y-auto max-md:max-h-52',
+              !moving && 'md:max-h-1/2',
+            )}
+          >
             {state.quickMessages.map((q) => (
               <Button
                 key={q.code}
@@ -940,22 +1103,30 @@ function ChatSheet({ state, onClose }: { state: TabletState; onClose: () => void
               {tr('Ketik pesan saat unit berhenti. Saat jalan pakai tombol pesan cepat.')}
             </p>
           ) : (
+            // tablet: kotak pesan mengisi sisa tinggi kolom, Kirim di bawahnya; HP: sebaris supaya riwayat tetap kelihatan
             <form
-              className="flex gap-2"
+              className="flex gap-2 md:min-h-0 md:flex-1 md:flex-col"
               onSubmit={(e) => {
                 e.preventDefault()
                 if (text.trim()) void send(text.trim(), null)
               }}
             >
-              <input
+              <textarea
                 value={text}
                 onChange={(e) => setText(e.target.value)}
+                onKeyDown={(e) => {
+                  // Enter = kirim (seperti kotak satu baris sebelumnya), Shift+Enter = baris baru
+                  if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault()
+                    e.currentTarget.form?.requestSubmit()
+                  }
+                }}
                 aria-label={tr('Tulis pesan')}
                 placeholder={tr('Tulis pesan')}
                 maxLength={500}
-                className="h-16 flex-1 rounded-control border border-line bg-surface-2 px-4 text-section text-ink"
+                className="h-16 min-w-0 flex-1 resize-none rounded-control border border-line bg-surface-2 px-4 py-4 text-section text-ink placeholder:text-ink-3 focus:border-accent focus:outline-none md:h-auto md:min-h-32"
               />
-              <Button type="submit" size="touch" disabled={!text.trim()}>
+              <Button type="submit" size="touch" className="md:h-16" disabled={!text.trim()}>
                 {tr('Kirim')}
               </Button>
             </form>
@@ -1035,16 +1206,29 @@ function usePendingBroadcast() {
   return { pending, acknowledge }
 }
 
-/** Banner broadcast (tetap sampai "Mengerti"). Dirender di baris pertama kolom toast: tidak pernah tertutup toast. */
-function BroadcastBanner({ body, onAck }: { body: string; onAck: () => void }) {
+/** Broadcast pesan cepat "Kondisi aman. Semua unit lanjut kerja." (data/master/quick-messages.json). */
+const ALL_CLEAR_CODE = 'BC06'
+
+/**
+ * Banner broadcast (tetap sampai "Mengerti"). Dirender di baris pertama kolom toast: tidak pernah tertutup toast.
+ * Kondisi aman = hijau dengan centang, broadcast lain = kuning dengan segitiga peringatan.
+ */
+function BroadcastBanner({ body, allClear, onAck }: { body: string; allClear: boolean; onAck: () => void }) {
+  const Icon = allClear ? CircleCheck : TriangleAlert
   return (
     <div
       role="alert"
-      className="pointer-events-auto flex items-center gap-4 rounded-float border border-accent bg-surface-1 p-4 shadow-float max-md:flex-wrap max-md:gap-3 max-md:p-3"
+      className={cn(
+        'pointer-events-auto flex items-center gap-4 rounded-float border-2 bg-surface-1 p-4 shadow-float max-md:flex-wrap max-md:gap-3 max-md:p-3',
+        allClear ? 'border-st-operating' : 'border-accent',
+      )}
     >
-      <TriangleAlert className="size-8 shrink-0 text-accent-text" aria-hidden />
+      <Icon
+        className={cn('size-8 shrink-0', allClear ? 'text-st-operating' : 'text-accent-text')}
+        aria-hidden
+      />
       <p className="flex-1 text-section font-semibold text-ink">{body}</p>
-      <Button size="touch" onClick={onAck}>
+      <Button size="touch" variant={allClear ? 'success' : 'default'} onClick={onAck}>
         {tr('Mengerti')}
       </Button>
     </div>

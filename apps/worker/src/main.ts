@@ -2,7 +2,7 @@
  * @fms/worker: konsumsi `tlm:raw` + `evt:ops` (consumer group, at-least-once), hitung turunan,
  * tulis DB, simpan status live di Redis, publikasikan event UI. Lihat docs/04-architecture.md.
  */
-import { closeDb, getDb, refreshStateDaily } from '@fms/db'
+import { closeDb, closeEndedSimSessions, getDb, refreshStateDaily } from '@fms/db'
 import { shiftAt } from '@fms/domain'
 import {
   CHANNELS,
@@ -26,6 +26,7 @@ import { Dispatch } from './dispatch'
 import { computeKpi } from './kpi'
 import { Processor, type ProcessorState } from './processor'
 import { closeTimedOutSessions } from './sessions'
+import { loadScheduleIntoProcess } from './shift-schedule'
 import { DbWriter } from './writer'
 
 loadRootEnv()
@@ -87,7 +88,11 @@ async function main() {
   const timers: NodeJS.Timeout[] = []
 
   await ensureGroups(redis)
+  // jadwal shift sebelum `shiftAt` pertama; simulator yang sudah jalan ikut memuat ulang
+  const schedule = await loadScheduleIntoProcess(sql, redis, { notifySim: true })
+  log.info({ versions: schedule.length }, 'jadwal shift dimuat')
   const ctx = await loadContext(sql)
+  ctx.log = log
   const proc = new Processor(ctx, sql, redis, writer, { saveIntervalS: cfg.TELEMETRY_SAVE_INTERVAL_S, log })
   const savedRaw = await redis.get(KEYS.workerState)
   let saved: ProcessorState | null = null
@@ -97,7 +102,13 @@ async function main() {
     log.warn({}, 'state worker tersimpan rusak, mulai dari DB')
   }
   await proc.init(saved)
-  const dispatch = new Dispatch(ctx, sql, writer, (ev, unitId) => proc.publish(ev, unitId))
+  const dispatch = new Dispatch(
+    ctx,
+    sql,
+    writer,
+    (ev, unitId) => proc.publish(ev, unitId),
+    (id) => proc.units.get(id)?.status,
+  )
   await dispatch.init()
   proc.dispatch = dispatch
   const s0 = shiftAt(new Date(proc.now || Date.now()))
@@ -161,6 +172,9 @@ async function main() {
       if (!proc.live) return
       void (async () => {
         const now = new Date(await simNow())
+        // sesi operator simulasi yang tertinggal (simulator berhenti sebelum logout): tutup di jam selesai shift
+        const simClosed = await closeEndedSimSessions(sql, { now })
+        if (simClosed.length > 0) proc.onSimSessionsClosed(simClosed)
         const closed = await closeTimedOutSessions({ sql, redis, simNow: now, wallNowMs: Date.now() })
         if (closed.length === 0) return
         await proc.onSessionsTimedOut(closed, now)

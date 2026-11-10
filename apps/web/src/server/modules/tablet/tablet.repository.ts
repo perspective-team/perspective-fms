@@ -2,7 +2,17 @@ import 'server-only'
 import { type Db, unitMaxHm } from '@fms/db'
 import type { Crew } from '@fms/domain'
 import type { ShiftCode } from '@fms/shared'
+import type { FitAnswers } from '@/lib/fit-check'
 import { db } from '../../db'
+
+/**
+ * Kunci unit lalu operator sampai transaksi login selesai: login bersamaan di unit atau operator yang sama
+ * antre, jadi tidak ada dua sesi terbuka. Urutan selalu unit dulu supaya tidak saling tunggu.
+ */
+export async function lockLogin(sql: Db, unitId: string, operatorId: string): Promise<void> {
+  await sql`SELECT 1 FROM (SELECT pg_advisory_xact_lock(hashtext(${`tablet_unit:${unitId}`}))) AS l`
+  await sql`SELECT 1 FROM (SELECT pg_advisory_xact_lock(hashtext(${`tablet_operator:${operatorId}`}))) AS l`
+}
 
 export async function tabletUnits() {
   return db()<{ id: string; cls: string; model: string; fleetId: string | null }[]>`
@@ -28,6 +38,21 @@ export async function roster(unitId: string, crews: readonly Crew[]) {
     LEFT JOIN unit_roster r ON r.operator_id = o.id AND r.unit_id = ${unitId}
     WHERE o.is_active AND o.crew IN ${db()(crews)} AND (r.operator_id IS NOT NULL OR o.role = 'operator_spare')
     ORDER BY is_roster DESC, o.full_name`
+}
+
+/**
+ * Operator crew ini yang terjadwal di unit aktif lain (kotak cari "Operator lain crew ini"), urut nama.
+ * Dipanggil sebelum login (tanpa sesi), jadi cuma nama dan unit: NIK tidak dikirim.
+ */
+export async function crewOperatorsElsewhere(unitId: string, crews: readonly Crew[]) {
+  return db()<{ id: string; name: string; unitId: string }[]>`
+    SELECT o.id, o.full_name AS name, r.unit_id
+    FROM unit_roster r
+    JOIN unit u ON u.id = r.unit_id
+    JOIN operator o ON o.id = r.operator_id
+    WHERE r.crew IN ${db()(crews)} AND r.unit_id <> ${unitId} AND u.is_active
+      AND o.is_active AND o.role = 'operator'
+    ORDER BY o.full_name, o.id`
 }
 
 export async function operatorForLogin(id: string) {
@@ -83,6 +108,33 @@ export async function p2hInfo(sessionId: number, unitId: string) {
   return { done: cur?.done ?? false, prevHm: await unitMaxHm(sql, { unitId, excludeSessionId: sessionId }) }
 }
 
+/** Sudah isi form bugar selamat di sesi ini. */
+export async function fitCheckDone(sessionId: number): Promise<boolean> {
+  const [r] = await db()<
+    { id: number }[]
+  >`SELECT session_id AS id FROM fit_check WHERE session_id = ${sessionId}`
+  return !!r
+}
+
+/** Simpan form bugar selamat. false = sesi ini sudah mengisi (dikirim dua kali). */
+export async function saveFitCheck(p: {
+  sessionId: number
+  operatorId: string
+  unitId: string
+  answers: FitAnswers
+  risks: string[]
+  at: Date
+}): Promise<boolean> {
+  const a = p.answers
+  const rows = await db()`
+    INSERT INTO fit_check (session_id, operator_id, unit_id, slept_6h, on_medication, has_problem, ready, risks, submitted_at)
+    VALUES (${p.sessionId}, ${p.operatorId}, ${p.unitId}, ${a.slept6h}, ${a.medication}, ${a.problem}, ${a.ready},
+            ${p.risks}::text[], ${p.at})
+    ON CONFLICT (session_id) DO NOTHING
+    RETURNING session_id`
+  return rows.length > 0
+}
+
 export async function tabletContext(unitId: string, operatorId: string) {
   const sql = db()
   const [unit] = await sql<
@@ -95,7 +147,9 @@ export async function tabletContext(unitId: string, operatorId: string) {
       fleetId: string | null
       payload: Record<string, number> | null
     }[]
-  >`SELECT u.id, u.class AS cls, m.brand, m.model, m.icon, m.specs->'payload' AS payload,
+  >`SELECT u.id, u.class AS cls, m.brand, m.model, m.icon,
+           (SELECT jsonb_object_agg(mp.material_code, mp.payload::float8) FROM model_payload mp
+            WHERE mp.model_id = m.id) AS payload,
            (SELECT fa.fleet_id FROM fleet_assignment fa WHERE fa.unit_id = u.id AND fa.ended_at IS NULL LIMIT 1) AS fleet_id
     FROM unit u JOIN equipment_model m ON m.id = u.model_id WHERE u.id = ${unitId}`
   const [op] = await sql<{ id: string; name: string; crew: string }[]>`
@@ -132,7 +186,7 @@ export async function tabletContext(unitId: string, operatorId: string) {
 export async function delayCodesForTablet() {
   return db()<
     { code: string; category: string; name: string }[]
-  >`SELECT code, category, name FROM delay_code ORDER BY code`
+  >`SELECT code, category, name FROM delay_code WHERE is_active ORDER BY code`
 }
 
 export async function reasonCategory(code: string): Promise<string | null> {
@@ -142,7 +196,8 @@ export async function reasonCategory(code: string): Promise<string | null> {
 
 /**
  * Rute dari perintah `follow_route` yang sedang berlaku: perintah terakhir yang sudah diterima unit
- * adalah `follow_route` (belum diganti perintah lain, mis. Lanjut kerja) dan diterima dalam 12 jam terakhir.
+ * adalah `follow_route` (belum diganti perintah lain, mis. Lanjut kerja), belum selesai (selesai saat unit tiba,
+ * jadi rute lama tidak menimpa rute fleet setelah Mulai kerja), dan diterima dalam 12 jam terakhir.
  */
 export async function activeOrderRoute(unitId: string) {
   const [r] = await db()<
@@ -155,11 +210,11 @@ export async function activeOrderRoute(unitId: string) {
     }[]
   >`
     SELECT o.id AS order_id, r.id AS route_id, r.name, n.name AS dest_name, ST_AsGeoJSON(r.geom)::jsonb AS geom
-    FROM (SELECT id, kind, route_id, acknowledged_at FROM dispatch_order
+    FROM (SELECT id, kind, route_id, status, acknowledged_at FROM dispatch_order
           WHERE unit_id = ${unitId} AND acknowledged_at IS NOT NULL
           ORDER BY acknowledged_at DESC, id DESC LIMIT 1) o
     JOIN route r ON r.id = o.route_id
     LEFT JOIN road_node n ON n.id = r.to_node
-    WHERE o.kind = 'follow_route' AND r.geom IS NOT NULL AND o.acknowledged_at > now() - interval '12 hours'`
+    WHERE o.kind = 'follow_route' AND o.status IN ('acknowledged', 'in_progress') AND r.geom IS NOT NULL AND o.acknowledged_at > now() - interval '12 hours'`
   return r ?? null
 }

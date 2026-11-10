@@ -25,8 +25,12 @@ vi.mock('@/server/ops', () => ({
   sendSim: vi.fn(async (c: SimCommand) => {
     simSent.push(c)
   }),
-  publishUi: vi.fn(async () => {}),
+  publishUi: vi.fn(async (ev: { type: string; data: Record<string, unknown> }) => {
+    uiEvents.push(ev)
+  }),
 }))
+const uiEvents: { type: string; data: Record<string, unknown> }[] = []
+const operatorChanged = () => uiEvents.filter((e) => e.type === 'operator_changed').map((e) => e.data)
 
 // semua query service jalan di transaksi tes yang dibatalkan
 let current: Db | null = null
@@ -64,6 +68,7 @@ beforeEach(() => {
   simTime = at('10:00').toISOString() // login 06.00, jadi kerja 4 jam
   published.length = 0
   simSent.length = 0
+  uiEvents.length = 0
   destroy.mockClear()
   openBreakdown.mockReset()
   openBreakdown.mockResolvedValue(null)
@@ -200,6 +205,14 @@ describe.skipIf(skip)('shift selesai (DB sungguhan)', () => {
         expect(simSent).toContainEqual({ cmd: 'tablet', unitId: DT, attached: false, hold: true })
         expect(destroy).toHaveBeenCalledTimes(1)
         expect(await openSessions(sql, { unitId: DT })).toEqual([])
+        expect(operatorChanged()).toMatchObject([
+          { unitId: DT, operatorId: null, operatorName: null, sessionId: null },
+        ])
+        // toast control room "DT-101 shift selesai, <nama>"
+        const [op] = await sql<{ fullName: string }[]>`SELECT full_name FROM operator WHERE id = ${OPR}`
+        expect(uiEvents.filter((e) => e.type === 'shift_ended').map((e) => e.data)).toEqual([
+          { unitId: DT, operatorName: op?.fullName, at: at('10:00').toISOString() },
+        ])
       })
     })
 
@@ -242,6 +255,8 @@ describe.skipIf(skip)('shift selesai (DB sungguhan)', () => {
         expect(statusSets()).toMatchObject([{ status: 'standby', reasonCode: 'S07' }])
         expect(simSent).toContainEqual({ cmd: 'tablet', unitId: DT, attached: false, hold: true })
         expect(destroy).toHaveBeenCalledTimes(1)
+        expect(operatorChanged()).toMatchObject([{ unitId: DT, operatorId: null }])
+        expect(uiEvents.some((e) => e.type === 'shift_ended')).toBe(false)
       })
     })
 

@@ -11,6 +11,7 @@ export type TabletToastKind =
   | 'cycle'
   | 'zone'
   | 'shift_reminder'
+  | 'assignment'
 
 export type TabletToast = {
   id: string

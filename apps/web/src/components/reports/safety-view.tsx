@@ -1,10 +1,14 @@
 'use client'
 
 import { fmtDateTime, fmtNumber, OVERSPEED_LABEL } from '@fms/domain'
+import type { AlertLite } from '@fms/shared'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { FeatureCollection } from 'geojson'
+import { EyeOff } from 'lucide-react'
+import Link from 'next/link'
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
+import { SEV } from '@/components/alerts/severity'
 import { PointsMap } from '@/components/map/points-map'
 import { PageBody, PageHeader } from '@/components/shell/page-header'
 import { PeriodFilter, type PeriodPreset } from '@/components/shell/period-filter'
@@ -52,8 +56,32 @@ type Safety = {
     createdAt: string
     status: string
   }[]
+  fatigue: {
+    id: number
+    unitId: string | null
+    operatorName: string | null
+    severity: 'warning' | 'critical'
+    locationLabel: string | null
+    createdAt: string
+    status: AlertLite['status']
+  }[]
   counts: { minor: number; major: number; critical: number }
 }
+
+const FATIGUE_LEVEL: Record<'warning' | 'critical', string> = localized(
+  localized(localized({ warning: 'Tanda lelah', critical: 'Mengantuk' })),
+)
+const ALERT_STATUS: Record<AlertLite['status'], string> = localized(
+  localized(
+    localized({
+      open: 'Baru',
+      acknowledged: 'Diterima',
+      in_progress: 'Ditangani',
+      resolved: 'Selesai',
+      dismissed: 'Diabaikan',
+    }),
+  ),
+)
 
 const STATUS: Record<string, string> = localized(
   localized(
@@ -109,7 +137,7 @@ export function SafetyView() {
       <PageHeader
         title="Safety"
         description={tr(
-          'Overspeed dari GPS dan dashcam, pelanggaran area terlarang, dan skor safety operator.',
+          'Overspeed dari GPS dan dashcam, fatigue operator, pelanggaran area terlarang, dan skor safety operator.',
         )}
         actions={<PeriodFilter value={period} onChange={setPeriod} />}
       />
@@ -275,6 +303,62 @@ export function SafetyView() {
                 </tbody>
               </table>
             </div>
+          </section>
+
+          <section className="rounded-control border border-line bg-surface-1">
+            <header className="flex items-baseline justify-between border-b border-line px-4 py-3">
+              <h2 className="inline-flex items-center gap-2 text-section font-semibold text-ink">
+                <EyeOff className="size-4 text-ink-2" aria-hidden />
+                {tr('Fatigue operator')}
+              </h2>
+              <span className="text-label text-ink-2">
+                {tr('Deteksi dashcam, {0} event', d.fatigue.length)}
+              </span>
+            </header>
+            {d.fatigue.length === 0 ? (
+              <p className="px-4 py-3 text-dense text-ink-2">
+                {tr('Tidak ada operator yang terdeteksi lelah di periode ini.')}
+              </p>
+            ) : (
+              <div className="max-h-[360px] overflow-auto">
+                <table className="w-full text-dense">
+                  <thead className="sticky top-0 bg-surface-1 text-label text-ink-2">
+                    <tr className="border-b border-line">
+                      <th className="px-4 py-2 text-left font-medium">{tr('Waktu')}</th>
+                      <th className="px-4 py-2 text-left font-medium">Unit</th>
+                      <th className="px-4 py-2 text-left font-medium">Operator</th>
+                      <th className="px-4 py-2 text-left font-medium">{tr('Lokasi')}</th>
+                      <th className="px-4 py-2 text-left font-medium">{tr('Tingkat')}</th>
+                      <th className="px-4 py-2 text-left font-medium">{tr('Tindak lanjut')}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-line-subtle">
+                    {d.fatigue.map((f) => (
+                      <tr key={f.id}>
+                        <td className="tabular px-4 py-2 text-ink-2">{fmtDateTime(f.createdAt)}</td>
+                        <td className="px-4 py-2 font-semibold text-ink">{f.unitId ?? '-'}</td>
+                        <td className="px-4 py-2 text-ink-2">{f.operatorName ?? '-'}</td>
+                        <td className="max-w-[240px] px-4 py-2 text-ink-2">{f.locationLabel ?? '-'}</td>
+                        <td className="px-4 py-2">
+                          <span className="inline-flex items-center gap-1.5 text-ink">
+                            <span aria-hidden className={cn('size-2 rounded-full', SEV[f.severity].dot)} />
+                            {FATIGUE_LEVEL[f.severity]}
+                          </span>
+                        </td>
+                        <td className="px-4 py-2">
+                          <Link
+                            href={`/alerts?id=${f.id}`}
+                            className="text-ink underline-offset-2 hover:underline"
+                          >
+                            {ALERT_STATUS[f.status]}
+                          </Link>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </section>
 
           <section className="rounded-control border border-line bg-surface-1">

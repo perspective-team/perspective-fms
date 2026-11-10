@@ -15,8 +15,16 @@ import { cn } from '@/lib/utils'
 
 type Sheet = {
   name: string
-  columns: { header: string; key: string; numFmt?: string }[]
+  note?: string
+  columns: { header: string; key: string; numFmt?: string; planKey?: string }[]
   rows: Record<string, unknown>[]
+}
+
+/** Actual vs plan di baris yang sama (sama dengan warna di Excel): true capai, false di bawah. */
+function meetsPlan(r: Record<string, unknown>, c: Sheet['columns'][number]): boolean | null {
+  const v = r[c.key]
+  const plan = c.planKey ? r[c.planKey] : null
+  return typeof v === 'number' && typeof plan === 'number' && plan > 0 ? v >= plan : null
 }
 type Report = { title: string; periodLabel: string; sheets: Sheet[] }
 
@@ -25,7 +33,7 @@ const TYPES = localized(
     localized([
       { key: 'production', label: 'Produksi harian' },
       { key: 'ritase', label: 'Ritase per unit' },
-      { key: 'fuel', label: 'BBM & fuel ratio' },
+      { key: 'fuel', label: 'Fuel & fuel ratio' },
       { key: 'overspeed', label: 'Overspeed' },
       { key: 'availability', label: 'Breakdown & ketersediaan' },
       { key: 'timemodel', label: 'Jam kerja unit' },
@@ -122,6 +130,7 @@ export function ReportsView({ siteName }: { siteName: string }) {
           {q.data.sheets.map((s) => (
             <section key={s.name} className="break-inside-avoid-page">
               <h3 className="mb-2 text-section font-semibold text-ink">{s.name}</h3>
+              {s.note ? <p className="-mt-1 mb-2 text-label text-ink-2">{s.note}</p> : null}
               {s.rows.length === 0 ? (
                 <EmptyState
                   title={tr('Tidak ada data')}
@@ -149,19 +158,25 @@ export function ReportsView({ siteName }: { siteName: string }) {
                       {s.rows.map((r, i) => (
                         // biome-ignore lint/suspicious/noArrayIndexKey: baris laporan statis
                         <tr key={i}>
-                          {s.columns.map((c) => (
-                            <td
-                              key={c.key}
-                              className={cn(
-                                'tabular px-3 py-1.5',
-                                c.numFmt && c.numFmt !== 'dd mmm yyyy hh:mm'
-                                  ? 'text-right text-ink'
-                                  : 'text-left text-ink-2',
-                              )}
-                            >
-                              {cell(r[c.key], c.numFmt)}
-                            </td>
-                          ))}
+                          {s.columns.map((c) => {
+                            const ok = meetsPlan(r, c)
+                            return (
+                              <td
+                                key={c.key}
+                                title={ok === null ? undefined : ok ? tr('Capai plan') : tr('Di bawah plan')}
+                                className={cn(
+                                  'tabular px-3 py-1.5',
+                                  c.numFmt && c.numFmt !== 'dd mmm yyyy hh:mm'
+                                    ? 'text-right text-ink'
+                                    : 'text-left text-ink-2',
+                                  ok === true && 'font-semibold text-st-operating',
+                                  ok === false && 'font-semibold text-st-breakdown',
+                                )}
+                              >
+                                {cell(r[c.key], c.numFmt)}
+                              </td>
+                            )
+                          })}
                         </tr>
                       ))}
                     </tbody>

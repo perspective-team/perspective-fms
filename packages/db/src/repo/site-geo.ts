@@ -1,5 +1,36 @@
 /** Data geometri site dari DB dalam bentuk GeoJSON (untuk locator, interpreter, dan peta). */
-import type { Db } from '../client'
+import type { Db, DbTx } from '../client'
+
+/**
+ * Jarak maksimal simpul jalan dari tepi geofence (m). Worker baru mencatat buang kalau truk di dalam
+ * polygon dan dekat simpul (`interpreter.ts`), jadi simpul jauh tidak berguna.
+ */
+export const NODE_SNAP_MAX_M = 20
+
+/**
+ * Isi `geofence.node_id` area muat/buang dengan simpul jalan terdekat (di dalam polygon atau <= 20 m).
+ * Urutan: di dalam dulu, jenis cocok, jarak ke polygon, jarak ke centroid. Tidak ada kandidat = NULL.
+ * Tipe lain tidak disentuh (kembali null).
+ */
+export async function fillGeofenceNode(sql: Db | DbTx, geofenceId: string): Promise<string | null> {
+  const [g] = await sql<{ type: string }[]>`SELECT type FROM geofence WHERE id = ${geofenceId}`
+  if (!g || (g.type !== 'loading' && g.type !== 'dumping')) return null
+  const want = g.type === 'dumping' ? 'dump_point' : 'loading_point'
+  const [best] = await sql<{ id: string }[]>`
+    SELECT n.id
+    FROM road_node n, geofence gf
+    WHERE gf.id = ${geofenceId}
+      AND ST_DWithin(n.geom::geography, gf.geom::geography, ${NODE_SNAP_MAX_M})
+    ORDER BY ST_Contains(gf.geom, n.geom) DESC,
+             (n.kind = ${want}) DESC,
+             ST_Distance(n.geom::geography, gf.geom::geography),
+             ST_Distance(n.geom::geography, ST_Centroid(gf.geom)::geography),
+             n.id
+    LIMIT 1`
+  const nodeId = best?.id ?? null
+  await sql`UPDATE geofence SET node_id = ${nodeId} WHERE id = ${geofenceId}`
+  return nodeId
+}
 
 export type RoadSegmentRow = {
   id: string

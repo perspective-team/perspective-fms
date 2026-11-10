@@ -1,5 +1,5 @@
 import { Suspense } from 'react'
-import { DispatchBoard } from '@/components/dispatch/dispatch-board'
+import { DispatchView } from '@/components/dispatch/dispatch-view'
 import { pageTitle } from '@/server/i18n'
 
 export const generateMetadata = pageTitle('Dispatch')
@@ -7,7 +7,7 @@ export const generateMetadata = pageTitle('Dispatch')
 export default function DispatchPage() {
   return (
     <Suspense>
-      <DispatchBoard />
+      <DispatchView />
     </Suspense>
   )
 }

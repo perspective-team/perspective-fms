@@ -40,14 +40,15 @@ Kontras sudah dicek: `--ink` 12,9:1, `--ink-2` 7,1:1, `--ink-3` 3,9:1 di surface
 
 Warna peta unit **hanya** membawa status model waktu. Warna itu ada di cakram status di bawah ikon unit, bukan di badan ikon. Aktivitas (muat, angkut, buang, kembali) dibedakan lewat bentuk ikon, tumpukan muatan, dan label teks, karena 5+ warna di peta tidak lolos tes buta warna (sudah divalidasi).
 
-| Token            | Status                           | Hex       | Ikon pendamping                  |
-| ---------------- | -------------------------------- | --------- | -------------------------------- |
-| `--st-operating` | Operasi                          | `#0CA30C` | ikon alat normal                 |
-| `--st-delay`     | Delay / antri                    | `#FAB219` | jam pasir kecil                  |
-| `--st-standby`   | Standby                          | `#8E8778` | tanda jeda                       |
-| `--st-breakdown` | Breakdown                        | `#D03B3B` | kunci pas + cincin berdenyut     |
-| `--st-offline`   | Offline                          | `#5C564C` | opasitas 50%, cincin putus-putus |
-| `--sev-serious`  | Tingkat sedang (alert/overspeed) | `#EC835A` |                                  |
+| Token            | Status                           | Hex                          | Ikon pendamping                  |
+| ---------------- | -------------------------------- | ---------------------------- | -------------------------------- |
+| `--st-operating` | Operasi                          | `#0CA30C`                    | ikon alat normal                 |
+| `--st-delay`     | Delay / antri                    | `#FAB219`                    | jam pasir kecil                  |
+| `--st-standby`   | Standby                          | `#8E8778`                    | tanda jeda                       |
+| `--st-breakdown` | Breakdown                        | `#D03B3B`                    | kunci pas + cincin berdenyut     |
+| `--st-offline`   | Offline                          | `#5C564C`                    | opasitas 50%, cincin putus-putus |
+| `--sev-serious`  | Tingkat sedang (alert/overspeed) | `#EC835A`                    |                                  |
+| `--info`         | Level info (toast)               | `#3987E5` (terang `#2A78D6`) | `Info`                           |
 
 Di mode terang, warna delay (`#FAB219`) dan aksen kontrasnya rendah: penanda wajib pakai outline gelap 1,5 px.
 
@@ -68,7 +69,8 @@ Biru/ungu untuk area tidak bentrok dengan status unit karena beda bentuk (area b
 
 Ikuti aturan dataviz (hasil validasi palet di repo ini):
 - Satu seri: biru `#3987E5` (gelap) / `#2A78D6` (terang). Kategori nominal (per unit, per fleet) tetap satu warna, panjang batang yang bicara.
-- Dua seri OB vs Batubara: biru `#3987E5` / oranye `#D95926` (gelap), `#2A78D6` / `#EB6834` (terang). Lolos tes buta warna & kontras.
+- Seri per material: warna dari kolom `material.color` (kunci palet kategori, bukan hex bebas), dipilih di tab Material. Palet kategori berurutan `chart-1` sampai `chart-6`: biru, oranye, hijau tosca, kuning, merah muda, ungu (gelap `#3987E5 #D95926 #199E70 #C98500 #D55181 #9085E9`, terang `#2A78D6 #EB6834 #1BAF7A #EDA100 #E87BA4 #6250D6`). OB = `chart-1`, Batubara = `chart-2` (sama dengan tampilan lama). Lolos validator dataviz (pita lightness, chroma, beda buta warna antar warna bersebelahan, beda normal) di surface gelap `#23211d` dan terang `#f8f9f6`; di terang `chart-3/4/5` kontrasnya di bawah 3:1, jadi grafik material wajib legenda + tampilan tabel (sudah semua). Hijau slot palet referensi sengaja dilewati karena mirip `--st-operating`.
+- Progress bar dan swatch material pakai kelas statis `MATERIAL_BG` (`bg-chart-1` dst.) dari `apps/web/src/lib/materials.ts`; warna ECharts lewat `chartColor(theme, color)`. Warna material tidak dipakai untuk teks.
 - Model waktu (operasi, delay, standby, breakdown): pakai warna status + legenda + label.
 - Komponen cycle time (urut fase): fase antri pakai `--st-delay`, fase produktif pakai satu rampa biru (muat paling gelap, kembali paling terang).
 - Garis target: `--ink-2` putus-putus 1,5 px dengan label "Target".
@@ -102,8 +104,15 @@ Ikuti aturan dataviz (hasil validasi palet di repo ini):
   --st-breakdown: #d03b3b;
   --st-offline: #5c564c;
   --sev-serious: #ec835a;
+  --info: #3987e5;
   --chart-1: #3987e5;
   --chart-2: #d95926;
+  --chart-3: #199e70;
+  --chart-4: #c98500;
+  --chart-5: #d55181;
+  --chart-6: #9085e9;
+  --shift-ds: #d95926;
+  --shift-ns: #3987e5;
 }
 :root[data-theme="light"] {
   color-scheme: light;
@@ -119,8 +128,15 @@ Ikuti aturan dataviz (hasil validasi palet di repo ini):
   --accent: #f2b705;
   --accent-ink: #1d1b17;
   --accent-text: #8a6400;
+  --info: #2a78d6;
   --chart-1: #2a78d6;
   --chart-2: #eb6834;
+  --chart-3: #1baf7a;
+  --chart-4: #eda100;
+  --chart-5: #e87ba4;
+  --chart-6: #6250d6;
+  --shift-ds: #eb6834;
+  --shift-ns: #2a78d6;
 }
 @media print {
   :root {
@@ -175,7 +191,7 @@ Label peta MapLibre (nama area, jalan) pakai glyph lokal **Noto Sans** Regular/M
 +------+------------------------------------------------------------------------------+
 ```
 
-- Rail kiri 72 px (ikon + label pendek) atau 200 px (label penuh). Default 200 px di layar >= 1600 px; tombol Ciutkan/Lebarkan di bawah rail, pilihan disimpan di `localStorage` (`fms.rail`).
+- Rail kiri 72 px (ikon + label pendek) atau 200 px (label penuh). Default 200 px di layar >= 1600 px; tombol Ciutkan/Lebarkan di bawah rail, pilihan disimpan di `localStorage` (`fms.rail`). Tooltip kanan tiap menu: nama tebal + deskripsi katalog hak akses (`MenuItem.description`), di rail sempit maupun lebar. Badge angka (`bg-st-breakdown`, gaya sama dengan lonceng, `99+`, plus teks `sr-only` "baru"): pojok kanan atas ikon di rail sempit, ujung kanan baris di rail lebar. Sumber angka di `useRailBadges` (`components/shell/rail.tsx`): `openAlerts` store live, query `['conversations','badge']` dan `['breakdowns','badge']` yang dimuat ulang saat event SSE `fms:message` / `fms:breakdown` (kunci anak sendiri supaya cache rail tidak masuk ke halaman yang sedang hydrate).
 - Bar atas 52 px. Strip KPI 64 px melayang di bawah peta.
 - Panel Armada 320 px, panel kanan 360 px, keduanya melayang di atas peta dan bisa diciutkan.
 - Konten rata kiri. Tabel rata kiri untuk teks, rata kanan untuk angka.
@@ -194,30 +210,52 @@ Label peta MapLibre (nama area, jalan) pakai glyph lokal **Noto Sans** Regular/M
 
 Kartu truk mirip tag magnet di papan dispatch fisik: kode unit besar, strip warna status di kiri, operator, ritase shift.
 
+Kartu truk tingginya tetap (88 px): baris kode + rit, operator, status (semua satu baris, terpotong kalau panjang), lalu satu baris lencana/aksi `h-5` yang selalu ada (kosong kalau tidak ada isi). Isi baris itu: tombol "Cari pengganti", status perintah, lencana. Lencana kartu truk (cuma truk dengan sesi tablet terbuka, `components/dispatch/truck-badges.ts`): `rounded-sign px-1.5 text-label` dengan ikon + teks, tidak pernah warna saja. **Siap** = `CircleCheck` `text-st-operating`, `border-line text-ink`. **Belum diterima** = `Clock`, `border-accent/60 text-accent-text`.
+
+Halaman Dispatch punya dua tab (pola tablist Master Data, state di URL `?tab=setting`): **Papan** dan **Setting fleet**. Kartu truk breakdown yang masih punya fleet dapat tombol kecil "Cari pengganti" (`rounded-sign border-line text-label`).
+
+**Unit breakdown di papan**: kartu truk Breakdown/Maintenance tetap di kolom fleetnya, bingkai `border-st-breakdown/60`, garis kiri warna status, baris status jadi ikon `Wrench` + "Breakdown, di luar MF" `text-st-breakdown` (tanpa kotak), dan tombol "Cari pengganti" (ikon `Search`, `border-st-breakdown/60`, `h-5`) di baris aksi. Di bawah gauge MF (dan di header fleet panel Armada Peta Live): catatan `OutTrucksNote` ikon `Wrench` + "MF tanpa DT-204 (breakdown)" `text-label text-ink-2`. Excavator Breakdown: label band jadi "Alat muat breakdown" (MF 0), lalu kotak `border-st-breakdown/60` "EX-02 breakdown, fleet berhenti muat." + tombol kecil "Cari pengganti".
+
+**Setting fleet**: grid kartu `repeat(auto-fill, minmax(300px, 1fr))`, aktif dulu. Kartu `bg-surface-1 border-line p-4`: nama (`text-section`) + kode (`text-label text-ink-3`), status ikon `Power` + teks ("Aktif" `text-st-operating`, "Nonaktif" `text-ink-3`), daftar `dl` alat muat, material, rute, jarak, truk, lalu "MF rencana" (`tabular`, warna band MF + label band) dan tombol outline "Ubah" (aria-label "Ubah {nama}"). Editor = `Dialog` besar di tengah (`h-[min(900px,92vh)]`, lebar sampai 1240 px): di layar `lg` dua kolom yang menggulir sendiri, kiri form (nama, alat muat, material, titik buang, truk), kanan peta rute besar + angka perencanaan; layar sempit satu kolom. Footer tetap di bawah (Simpan, Batal, ringkasan "{n} isian perlu dibetulkan", Hapus fleet atau alasan tidak bisa dihapus). Pilihan alat muat dan titik buang = kartu radio `rounded-control border p-2.5` (terpilih `border-accent bg-surface-3`, tidak bisa dipilih `opacity-60` + alasan). Pesan per field `text-sev-serious` dengan ikon `AlertTriangle`. Peta pratinjau rute (`FleetRouteMap`, `h-64`, `lg:h-[min(440px,44vh)]`): angkut garis `accent` 4 px, kembali garis putus-putus `ink` 2,5 px di sisi jalan berlawanan, titik muat `gf-loading`, titik buang `gf-dumping`. Angka perencanaan grid 4 kolom `tabular` + catatan sumber rumus. Konfirmasi ubah rute dan hapus memakai `Dialog`.
+
+**Cari pengganti**: `Sheet` kanan `sm:max-w-[560px]`. Kotak konteks: cukup truk = ikon `Info` + `border-line`, kurang = `AlertTriangle` + `border-sev-serious/60`. Grup "Truk standby" dan "Dari fleet lain" berupa daftar `divide-y` dalam `border-line`; baris kandidat: kode, model, status (titik + label), lokasi, tiba, operator, dampak MF fleet asal (+ "{fleet} jadi kurang truk" `text-sev-serious` dengan ikon), MF fleet tujuan, tombol "Tugaskan". "Tidak bisa dipakai ({n})" di `<details>` tertutup. Excavator: kotak konteks selalu `AlertTriangle` ("Fleet EX-02 berhenti muat selama EX-02 breakdown, 9 truk menunggu."), grup "Excavator bebas" dan "Dari fleet lain"; baris: kode, model, status, lokasi, dampak fleet asal ("Fleet EX-04 berhenti, 4 truk jadi tanpa fleet" `text-sev-serious` + ikon), "Waktu muat 3,2 mnt (sebelumnya 2,8), MF F2 jadi 1,50" `tabular text-ink-3`. Konfirmasi `Dialog` menyebut titik muat/buang/truk tetap dan efek ke fleet asal. Kartu breakdown excavator yang sudah diganti: "Diganti EX-05", setelah selesai tombol "Kembalikan EX-02 ke Fleet EX-02".
+
 ### 5.3 Tablet operator (1280 x 800 landscape, susunan HP di akhir bagian ini)
 
 ```
 +-------------------------------------------------------------------+
-| DT-204  Agus S.   Siang  10.42  GPS ok  [ Shift selesai ]    [=]  |
-+------------------------------------------+------------------------+
-|                                          |     ( 40 )   rambu     |
-|                                          |      32 km/jam         |
-|         PETA NAVIGASI (course-up)        +------------------------+
-|     garis rute tebal, tujuan, unit lain  | Menuju Dumping Barat 1 |
-|                                          | 1,2 km   4 mnt         |
-|                                          +------------------------+
-|                                          | Ritase  14 / 22        |
-+------------------------------------------+------------------------+
+| DT-204  Agus S.   Siang  10.42.07          GPS ok             [=]  |
++----------------------------------------+--------------------------+
+|                                        |   ( 40 )   32 km/jam     |
+|                                        +--------------------------+
+|         PETA NAVIGASI (course-up)      | Menuju      1,2 km, 4 mnt|
+|     garis rute tebal, tujuan, unit lain| Dumping Barat 1          |
+|                                        +--------+-----------------+
+|                                        | Ritase | Status          |
+|                                        | 14/22  | Operasi         |
+|                                        +--------+-----------------+
+|                                        | Penugasan aktif (ikon +  |
+|                                        | label per field)         |
+|                                        | [    Shift selesai     ] |
++----------------------------------------+--------------------------+
 | [ Problem productivity ]  [ Lapor Breakdown ]  [ Chat  (2) ]       |
 +-------------------------------------------------------------------+
 ```
 
 - Target sentuh minimal 64 px, jarak antar tombol minimal 12 px.
-- Tombol Shift selesai (ikon `LogOut` + teks, `components/tablet/shift-end.tsx`) ada di bar atas dekat nama operator, gaya secondary. Lewat jam selesai shift milik sesi: merah (`--st-breakdown`) dengan baris kedua "Lewat n mnt" dan pita merah tipis di bar atas. Menu tidak punya tombol Keluar.
-- Tombol Problem productivity punya baris kedua `Sekarang: <status>` dengan titik + garis kiri warna status (`STATUS_DOT` di `lib/status.ts`, token `--st-*` yang sama dengan peta). Tombol tidak diisi penuh supaya tidak tertukar dengan tombol merah Lapor breakdown.
+- Panel kanan 440 px (peta sedikit lebih sempit), urutan: rambu + speed, Menuju (jarak dan ETA sebaris dengan label), Ritase dan Status berdampingan, lalu satu bagian di bawah berisi kartu penugasan (Arahan penugasan atau Penugasan aktif) + tombol Shift selesai. Label tiap blok `text-dense text-ink-2` dengan ikon lucide `size-4` (`Navigation`, `Repeat`, titik status, `ClipboardList`). Panel menggulir sendiri kalau isinya lebih tinggi dari layar.
+- Warna tombol tablet (keputusan Abel 8 Nov): kuning (`default`, accent) = Shift selesai dan Lapor kendala, hijau (`success`, `--st-operating` dengan teks `--accent-ink`) = Mulai kerja dan Mengerti di broadcast Kondisi aman, merah (`destructive`) = breakdown.
+- Tombol Shift selesai (ikon `LogOut` + teks, `components/tablet/shift-end.tsx`): tablet di panel kanan lebar penuh `h-16`, HP di bar atas `h-11`. Selalu kuning; lewat jam selesai shift milik sesi muncul baris kedua "Lewat n mnt" dan pita merah tipis di bar atas. Ditekan membuka modal konfirmasi "Selesaikan shift sekarang?" (`ShiftEndConfirm`, `role="alertdialog"`, lapisan `LAYER.toastModal`, Batal / Ya, isi HM akhir) baru lembar HM akhir. Menu tidak punya tombol Keluar.
+- Tombol Problem productivity punya baris kedua `Sekarang: <status>: <alasan>` (contoh "Sekarang: Delay: Isi BBM", sama dengan panel Status; HP tanpa "Sekarang:", terpotong satu baris) dengan titik + garis kiri warna status (`STATUS_DOT` di `lib/status.ts`, token `--st-*` yang sama dengan peta). Tombol tidak diisi penuh supaya tidak tertukar dengan tombol merah Lapor breakdown.
 - Tema siang (terang kontras tinggi) dan malam (gelap redup, teks `#D8D1C3` biar tidak silau).
+- **Kartu penugasan** (`AssignmentPanel` di `components/tablet/assignment-card.tsx`), satu komponen di panel kanan di atas Shift selesai, peta tidak pernah tertutup. Kerangka sama: `rounded-control bg-surface-1 p-4`, label `text-dense` dengan ikon `ClipboardList`, judul fleet/tugas `text-section font-semibold`, `dl` 2 kolom (label `text-dense text-ink-2` dengan ikon: Alat muat `Shovel`, Titik muat `MapPin`, Titik buang `Flag`, Material `Layers`, Target `Target`, Truk `Truck`, Dari `UserRound`; nilai `text-ui font-semibold`); kode truk alat muat tidak dipotong di tanda hubung.
+  - **Arahan penugasan** (Standby S04/S06 tanpa perintah tertunda, sebelum Mulai kerja; tidak pernah tampil bersama kartu perintah): `border-2 border-accent`, label `text-accent-text`, satu baris penjelasan `text-dense text-ink-2`, baris Dari ikut, lalu Lapor kendala (kuning) dan Mulai kerja (hijau) berdampingan `h-16` (tanpa penugasan: Lapor kendala selebar kartu). Selama kartu ini tampil blok speed dan Menuju disembunyikan (unit ditahan diam) supaya muat di 1280 x 800 tanpa gulir.
+  - **Penugasan aktif** (setelah Mulai kerja): `border border-line`, tanpa baris Dari dan tanpa tombol. HP: Material dan Target disembunyikan supaya peta tetap kelihatan.
+- Blok Menuju cuma dirender kalau ada tujuan. Blok Status menampilkan alasan: "Standby: Menunggu perintah".
+- Lembar Problem productivity: baris "Status sekarang: <status>: <alasan>" (titik warna status) di atas, tombol status yang sedang berlaku diberi cincin `ring-ink` + offset dan ikon `Check` (`aria-pressed`), bukan warna saja; grup Idle yang berisi kode aktif juga ditandai.
+- Chat tablet: kolom kanan = pesan cepat (maksimal setengah tinggi, digulir) lalu kotak Tulis pesan (textarea) yang mengisi sisa tinggi, Kirim `h-16` di bawahnya. Jam bar atas dan jam pesan sampai detik.
 
-Susunan HP (lebar < 768 px, varian `max-md:` Tailwind, layout tablet tidak berubah): peta di atas, panel speed + tujuan + ritase/status di bawahnya, bar bawah 3 tombol tetap. Layar pilih unit 2 kolom, login dan keypad PIN bertumpuk atas-bawah, P2H 1 kolom, sheet (status, breakdown, chat, menu) 1 sampai 2 kolom dan latarnya padat (tanpa transparan). Dicek di 390 x 844, 393 x 852, 430 x 932.
+Susunan HP (lebar < 768 px, varian `max-md:` Tailwind, layout tablet tidak berubah): peta di atas, panel speed + tujuan + ritase/status di bawahnya, bar bawah 3 tombol tetap. Kartu Arahan penugasan di HP ada di panel bawah peta setelah Ritase/Status, lebar penuh, semua baris tampil, Lapor kendala dan Mulai kerja berdampingan `h-16`; speed dan Menuju disembunyikan selama kartu tampil. Chat HP: kotak pesan dan Kirim tetap sebaris. Layar pilih unit 2 kolom, login dan keypad PIN bertumpuk atas-bawah (daftar operator satu nama satu baris di semua lebar), P2H 1 kolom, sheet (Problem productivity, breakdown, chat, menu) 1 sampai 2 kolom, layar catatan breakdown Lainnya penuh lebar dan latarnya padat (tanpa transparan). Dicek di 390 x 844, 393 x 852, 430 x 932.
 
 #### Toast tablet
 
@@ -228,18 +266,19 @@ Semua notifikasi yang masuk ke tablet tampil sebagai toast besar (`components/ta
 - Ditekan: modal detail di atas layar utama (tidak pindah halaman) dengan isi per jenis dan tombol aksi. Toast yang hilang tidak menutup modal yang sedang terbuka.
 - Setiap jenis punya ikon + label + warna token (garis kiri dan kotak ikon), tidak pernah warna saja:
 
-| Jenis                                | Ikon             | Token            | Tombol di modal                                       |
-| ------------------------------------ | ---------------- | ---------------- | ----------------------------------------------------- |
-| Pesan (chat dispatcher)              | `MessageSquare`  | `--accent`       | Buka Chat                                             |
-| Breakdown (tahap berubah)            | `Wrench`         | `--st-breakdown` | Buka Status breakdown (tidak ada kalau sudah selesai) |
-| Perintah diterima                    | `ClipboardCheck` | `--st-operating` | tidak ada                                             |
-| Status perintah (selesai/dibatalkan) | `ClipboardList`  | `--st-standby`   | tidak ada                                             |
-| Ritase tercatat                      | `Repeat`         | `--chart-1`      | tidak ada                                             |
-| Zona (area muat, buang, speed zone)  | `MapPin`         | `--st-delay`     | tidak ada                                             |
-| Zona terlarang                       | `TriangleAlert`  | `--st-breakdown` | tidak ada                                             |
-| Pengingat shift selesai              | `AlarmClock`     | `--sev-serious`  | Shift selesai                                         |
+| Jenis                                                                                                  | Ikon             | Token            | Tombol di modal                                       |
+| ------------------------------------------------------------------------------------------------------ | ---------------- | ---------------- | ----------------------------------------------------- |
+| Pesan (chat dispatcher, cuma saat unit jalan atau lembar lain terbuka; unit diam langsung modal pesan) | `MessageSquare`  | `--accent`       | Buka Chat                                             |
+| Breakdown (tahap berubah)                                                                              | `Wrench`         | `--st-breakdown` | Buka Status breakdown (tidak ada kalau sudah selesai) |
+| Perintah diterima                                                                                      | `ClipboardCheck` | `--st-operating` | tidak ada                                             |
+| Status perintah (selesai/dibatalkan)                                                                   | `ClipboardList`  | `--st-standby`   | tidak ada                                             |
+| Ritase tercatat                                                                                        | `Repeat`         | `--chart-1`      | tidak ada                                             |
+| Zona (area muat, buang, speed zone)                                                                    | `MapPin`         | `--st-delay`     | tidak ada                                             |
+| Zona terlarang                                                                                         | `TriangleAlert`  | `--st-breakdown` | tidak ada                                             |
+| Pengingat shift selesai                                                                                | `AlarmClock`     | `--sev-serious`  | Shift selesai                                         |
+| Penugasan baru / selesai                                                                               | `ClipboardList`  | `--accent`       | tidak ada (modal: fleet, alat muat, titik, material)  |
 
-- Bukan toast: kartu perintah baru (tetap kartu sampai Terima), broadcast (tetap banner sampai Mengerti), overspeed (bingkai merah + bunyi). Pesan chat saat lembar Chat terbuka juga tidak dibuat toast. Laporan breakdown yang baru dikirim operator sendiri tidak dibuat toast (sudah ada konfirmasi kirim).
+- Bukan toast: kartu perintah baru (tetap kartu sampai Terima), broadcast (tetap banner sampai Mengerti; kuning dengan `TriangleAlert`, kecuali pesan cepat BC06 "Kondisi aman" yang hijau `--st-operating` dengan `CircleCheck` dan tombol Mengerti hijau), pesan chat saat unit diam (speed dibulatkan 0) dan tidak ada lembar terbuka (modal pesan toast langsung dibuka di tengah, Tutup / Buka Chat), overspeed (bingkai merah + bunyi). Pesan chat saat lembar Chat terbuka juga tidak dibuat toast. Laporan breakdown yang baru dikirim operator sendiri tidak dibuat toast (sudah ada konfirmasi kirim).
 - Banner zona lama sudah dihapus, diganti toast Zona supaya tidak dobel.
 - Yang harus diakui selalu menang atas toast. Urutan lapisan ada di `components/tablet/layers.ts` (satu tempat): lembar `z-40`, modal toast `z-50`, kolom atas `z-60`, kartu perintah `z-70`, bingkai overspeed `z-80` (di atas modal toast juga).
 - Banner broadcast dirender di baris pertama kolom toast (kolom atas yang sama), jadi toast otomatis mulai di bawahnya dan tidak pernah menutup tombol Mengerti. Kartu perintah ada di atas toast. Di HP, saat ada banner dan/atau kartu perintah, toast tertua disembunyikan (1 per penghalang, sisa minimal 1) supaya tidak ada toast yang tertutup; toast itu tetap hilang sendiri setelah 6 detik.
@@ -257,7 +296,7 @@ Semua notifikasi yang masuk ke tablet tampil sebagai toast besar (`components/ta
 9. Patok KM: kotak kecil `--ink` dengan angka `--bg`, KM bulat lebih besar.
 10. Kamera (ikon kecil), label tempat.
 11. Jejak 10 menit (opsional), rute tugas (di tablet: garis tebal `--accent` dengan casing gelap).
-12. Unit: ikon top-down per jenis (`dump_truck_large`, `dump_truck_mid`, `dump_truck_onroad`, `excavator`, `dozer`, `grader`, `water_truck`, `fuel_truck`, `light_vehicle`), 25 sampai 43 px tergantung zoom, diputar sesuai heading, warna asli gambar + halo gelap. Status: cakram warna status di bawah ikon (isi 30%, tepi 2 px), plus lencana ikon kecil untuk delay (jam pasir), standby (jeda), breakdown & maintenance (kunci pas); offline redup 55% + cincin putus-putus `--ink-2` tanpa cakram. Truk bermuatan: tumpukan material gelap di bak. Truk kosong: gambar polos.
+12. Unit: ikon top-down per jenis (`dump_truck_large`, `dump_truck_mid`, `dump_truck_onroad`, `excavator`, `dozer`, `grader`, `water_truck`, `fuel_truck`, `light_vehicle`), 25 sampai 43 px tergantung zoom, diputar sesuai heading, warna asli gambar + halo gelap. Status: cakram warna status di bawah ikon (isi 50%, cincin tepi 4 px supaya tetap terbaca di sela sprite kuning), plus lencana di pojok (cakram penuh warna status, tepi `--bg`, simbol `--accent-ink`) untuk delay (jam pasir), standby (jeda), breakdown & maintenance (kunci pas), operasi tanpa lencana; Legenda memakai ikon yang sama (`Hourglass`, `Pause`, `Wrench`). Unit terpilih: cincin `--ink` 3 px + halo isi 18%, radius 17 sampai 27 px, digambar paling atas (bukan kuning, karena kuning = Delay). Offline redup 55% + cincin putus-putus `--ink-2` tanpa cakram. Truk bermuatan: tumpukan material gelap di bak. Truk kosong: gambar polos.
 13. Seleksi: cincin putih 2 px + label pill. Breakdown: cincin merah berdenyut (satu-satunya animasi berulang di peta). Overspeed aktif: cincin `--sev-serious`.
 
 Ikon alat dari SVG tampak atas buatan Abel (`components/map/truck-sprites.ts`, dump truck bermuatan dapat tumpukan di atasnya), dirasterisasi ke canvas oleh `icons.ts` bersama cakram status (`statusDisc`), satu gambar per jenis + status + muatan, warna cakram dari token. Kalau SVG gagal dimuat, ikon cadangan digambar di canvas dengan badan berwarna status. Ikon unit digambar 1,5x, dan gambar baru dibuat saat layer memintanya (`styleimagemissing`) lalu di-cache per tema (detail di 04-architecture bagian 11).
@@ -265,6 +304,28 @@ Ikon alat dari SVG tampak atas buatan Abel (`components/map/truck-sprites.ts`, d
 ## 7. Komponen inti
 
 Komponen bersama yang sudah ada: `StatusBadge` (titik + label), `MatchFactorGauge` (`dispatch/mf-gauge.tsx`, setengah lingkaran, pita 0,85 sampai 1,15 diarsir), `AlertDrawer`, `OrderCard`, `PeriodFilter` (Shift ini, Hari ini, 7 hari, 30 hari, MTD), `Chart` (ECharts, prop `marker` untuk garis waktu), `EmptyState`, `ErrorState`, `Skeleton`. Kartu KPI, chat, tabel, dan timeline dibuat di halaman masing-masing dengan gaya yang sama: angka `tabular-nums`, bubble operator vs dispatcher beda sisi & warna permukaan, header tabel sticky, angka rata kanan.
+
+Pola tabel matriks hak akses (`components/access/`, dipakai lagi untuk tabel centang lain):
+- `<table>` asli `border-separate border-spacing-0` di wadah `overflow-auto` yang mengisi sisa layar. `thead` lengket di atas, kolom pertama (`th scope="row"`: ikon + label + deskripsi) lengket di kiri, sel pojok di atas keduanya. Sel lengket wajib buram (`bg-surface-1`); tint di sel lengket ditumpuk lewat span absolut, bukan mengganti latar.
+- Baris pemisah grup: `bg-surface-2`, label kecil `text-ink-2` semibold.
+- Sel centang: target 32 x 32 px (Radix Checkbox sebagai tombol transparan) dengan kotak visual 20 px, tercentang = isi `accent` + centang `accent-ink`. Fokus keyboard pakai `ring-2 ring-accent` (dengan `outline-none` + `focus-visible:outline-2` outline tidak tampil di checkbox ini).
+- Sel terkunci: kotak putus-putus `surface-3` (centang atau kosong) + ikon gembok, berupa tombol `aria-disabled` yang bisa difokus dengan tooltip alasan.
+- Sel berubah: `data-changed="true"`, latar `accent/10`, titik `accent` di pojok kanan atas, teks sr-only "diubah" yang dirujuk `aria-describedby` checkbox/pilihan halaman awal (terbaca saat fokus). Halaman awal yang pindah sendiri diberi lencana "otomatis".
+- Bar bawah cuma saat ada perubahan: titik aksen + "{n} perubahan belum disimpan", masalah validasi pertama (ikon + teks `st-breakdown`), Batalkan (ghost) dan Simpan (utama, mati kalau ada masalah). Simpan selalu lewat dialog ringkasan. Bentrok versi tampil sebagai banner `role="alert"` warna `st-delay` dengan tombol Muat ulang.
+
+Pola layar Jam shift (`components/shifts/`):
+- Token `--shift-ds` (`#d95926` gelap, `#eb6834` terang + cetak) dan `--shift-ns` (`#3987e5` / `#2a78d6`), kelas `bg-shift-ds/20 border-t-2 border-shift-ds` (sama untuk NS). Diambil dari palet grafik dua seri yang lolos tes buta warna; segmen shift selalu berlabel teks, tidak cuma warna. Kartu shift memakai garis kiri 4 px warna shift.
+- `TimeField`: input teks jam (`inputMode="numeric"`, placeholder `06:00`, ketikan `7`, `730`, `7.30` dinormalisasi jadi `HH:MM` saat blur) + tombol ikon jam (`aria-label` "Pilih jam") yang membuka `Popover` daftar 96 pilihan tiap 15 menit (`role="listbox"`, nilai aktif di tengah, panah/PageUp/PageDown/Home/End/Enter). Error di bawah input warna `st-breakdown` dengan ikon, terhubung lewat `aria-describedby` + `aria-invalid`; tanpa error tampil hint `ink-3`. Border tetap merah saat fokus.
+- `ShiftTimeline`: bar 24 jam (tick tiap 3 jam), segmen DS/NS berlabel (NS terbelah di tengah malam), pita ISHOMA berlabel di bawahnya, `role="img"` + kalimat jadwal.
+- `ScheduleStrip` (pratinjau): baris "Jadwal sekarang" vs "Setelah diubah" dari mulai shift berjalan sampai 24 jam setelah jadwal baru berlaku, segmen berlabel "06.00 sampai 18.00", shift transisi diberi `outline-2 outline-accent` + label "Transisi 13 jam" (`accent-text`). Tengah malam ditandai tick di atas dan bawah baris (bukan garis menembus teks) + nama hari di kepala.
+- Kartu "Terjadwal" / "Shift transisi berjalan": panel `border-accent/60` dengan ikon + tiga kalimat ringkasan; batal lewat dialog dengan tombol `destructive`.
+
+Pola layar Kehadiran (`components/attendance/`):
+- Kartu ringkasan = tombol `aria-pressed` (ikon + label + angka `text-kpi` + baris kecil), yang aktif `border-accent bg-surface-3`; klik lagi melepas filter. Filter aktif tampil sebagai chip di bawah kartu: "Filter: {label}" + tombol X (`aria-label` "Hapus filter {label}"). Hasil saring kosong = EmptyState "Tidak ada operator yang cocok" + tombol Hapus filter.
+- Status kehadiran selalu ikon + teks + warna token: Tepat waktu `CircleCheck` `st-operating`, Terlambat `Clock` `st-delay` (menit "+23 mnt" ikut warna), Belum hadir `CircleDashed` `ink-2`, Tidak hadir `CircleX` `st-breakdown`, Di luar jadwal `UserRoundPlus` `st-standby`. Label Pindah unit/Pengganti/Di luar jadwal = chip kecil `rounded-sign border` di sel Unit dipakai. P2H Tidak lolos tebal `st-breakdown`, Belum `ink-3`.
+- Tabel dalam wadah `overflow-x-auto bg-surface-1`, kolom Operator (nama + NIK) lengket kiri dengan latar buram yang sama, baris bisa diklik dan Enter (laci rincian pola `AlertDrawer`).
+- Operator di detail unit dan kartu Dispatch: nama operator yang login; kalau tidak ada, nama roster + teks kecil "terjadwal" (`text-ink-3`).
+- Tablet, kotak cari "Operator lain crew ini": input 56 px dengan ikon Search, hasil berupa tombol bergaya sama dengan roster (nama + "Terjadwal di {unit}", `aria-pressed`, tinggi 80 px), satu nama satu baris lebar penuh.
 
 Basis komponen dari shadcn/ui, tapi gaya disesuaikan token di atas (jangan biarkan tampilan default shadcn).
 
@@ -280,6 +341,7 @@ Basis komponen dari shadcn/ui, tapi gaya disesuaikan token di atas (jangan biark
 - **Jangan pakai em dash atau en dash** di UI dan dokumen. Pakai koma, titik dua, atau kalimat baru.
 - Jangan gabungkan meta pakai titik tengah. Pisahkan jadi elemen sendiri (chip, kolom).
 - Tombol pakai kata kerja hasil: "Kirim perintah", "Setujui saran", "Selesaikan", "Export Excel". Toast pakai kata yang sama: "Perintah terkirim ke DT-208".
+- Level toast control room (sonner, diatur sekali di `components/providers.tsx`, bukan per pemanggil): `toast.error` = kritis (`OctagonAlert`, garis kiri `--st-breakdown`), `toast.warning` = peringatan (`TriangleAlert`, `--st-delay`), `toast.info` = info (`Info`, `--info`), `toast.success` = berhasil (`CircleCheck`, `--st-operating`). Jangan pakai `toast()` polos. Pemetaan: alert ikut severity (critical, warning, info), pesan operator dan shift selesai = info, aksi berhasil = berhasil, gagal = kritis. Warna dasar toast lewat variabel sonner (`--normal-bg/--normal-border/--normal-text` = token surface), karena CSS sonner menang atas kelas utilitas. Toast feed Peta Live (`toast.custom`) tetap punya gaya sendiri.
 - Toast di halaman yang punya form di kanan bawah (editor Rute & Geofence) tampil di tengah bawah supaya tidak menutup tombol Simpan/Hapus (`components/geofences/notify.ts`).
 - Error = apa + kenapa + cara: "Perintah ke DT-208 belum terkirim. Koneksi ke server putus. Coba lagi saat indikator Live hijau."
 - Kosong = ajakan: "Belum ada breakdown hari ini. Laporan dari tablet operator akan muncul di sini."

@@ -1,27 +1,44 @@
+import { scheduleToWire, trimSchedule } from '@fms/domain'
 import { loadSiteConfig } from '@fms/shared/config'
 import { redirect } from 'next/navigation'
+import { Suspense } from 'react'
 import { AlertToaster } from '@/components/alerts/alert-toaster'
 import { DemoPanel } from '@/components/demo/demo-panel'
 import { TourRunner } from '@/components/demo/tour-runner'
+import { AccessWatcher } from '@/components/shell/access-watcher'
 import { Rail } from '@/components/shell/rail'
+import { ShiftScheduleSync } from '@/components/shell/shift-schedule-sync'
 import { TopBar } from '@/components/shell/topbar'
 import { LiveConnector } from '@/lib/live/connector'
-import { menuFor } from '@/lib/nav'
-import { roleAccess } from '@/server/auth/access'
+import { homeFor, menuFor } from '@/lib/nav'
+import { getRoleAccess } from '@/server/auth/access'
 import { currentUser } from '@/server/auth/session'
 import { env } from '@/server/env'
+import { siteNow } from '@/server/modules/units/units.controller'
+import { syncShiftSchedule } from '@/server/shift-schedule'
 
 export const dynamic = 'force-dynamic'
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await currentUser()
   if (!user) redirect('/login')
-  const items = menuFor(roleAccess(), user.role)
+  const access = await getRoleAccess()
+  const items = menuFor(access, user.role)
   const cfg = loadSiteConfig()
+  // komponen server di luar handle(): jadwal shift disinkronkan di sini (SSR TopBar + halaman)
+  const schedule = await syncShiftSchedule()
+  const scheduleWire = scheduleToWire(trimSchedule(schedule, await siteNow()))
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden print:block print:h-auto print:overflow-visible">
       <LiveConnector />
+      <Suspense fallback={null}>
+        <AccessWatcher
+          userId={user.userId}
+          menuKeys={items.map((i) => i.key)}
+          homeHref={homeFor(access, user.role) ?? '/live'}
+        />
+      </Suspense>
       <AlertToaster />
       {env().DEMO_PANEL_ENABLED ? (
         <>
@@ -29,6 +46,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <TourRunner />
         </>
       ) : null}
+      <ShiftScheduleSync initial={scheduleWire} />
       <TopBar user={{ name: user.name, role: user.role }} siteName={cfg.site.name} />
       <div className="flex min-h-0 flex-1 print:block">
         <Rail items={items} />

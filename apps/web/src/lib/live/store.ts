@@ -1,6 +1,14 @@
 'use client'
 
-import type { AlertLite, ClockEvent, KpiShift, UnitLite, UnitLive, WeatherCondition } from '@fms/shared'
+import type {
+  AlertLite,
+  ClockEvent,
+  KpiShift,
+  OperatorChanged,
+  UnitLite,
+  UnitLive,
+  WeatherCondition,
+} from '@fms/shared'
 import { create } from 'zustand'
 import { useShallow } from 'zustand/react/shallow'
 
@@ -86,7 +94,8 @@ export function siteNow(): Date {
 
 // ------------------------------------------------------------- posisi unit
 
-export type UnitState = UnitLive | (UnitLite & Partial<UnitLive>)
+/** `loginAt`: waktu login operator dari event `operator_changed` (cuma kalau login terjadi sejak halaman dibuka). */
+export type UnitState = (UnitLive | (UnitLite & Partial<UnitLive>)) & { loginAt?: string }
 
 type Track = {
   /** posisi tampil sebelumnya (awal interpolasi) */
@@ -107,6 +116,8 @@ type UnitsState = {
   version: number
   applySnapshot: (list: UnitLive[]) => void
   applyLite: (list: UnitLite[]) => void
+  /** operator login/logout di unit (event `operator_changed`); unit tanpa data live diabaikan */
+  setOperator: (e: OperatorChanged) => void
 }
 
 /** Jejak interpolasi di luar React (dibaca peta tiap frame). */
@@ -190,6 +201,23 @@ export const useUnits = create<UnitsState>((set) => ({
         units[u.id] = { ...prev, ...u }
       }
       return units ? { units, version: s.version + 1 } : s
+    }),
+  setOperator: (e) =>
+    set((s) => {
+      const prev = s.units[e.unitId]
+      if (!prev) return s
+      return {
+        units: {
+          ...s.units,
+          [e.unitId]: {
+            ...prev,
+            operatorId: e.operatorId,
+            loggedIn: e.operatorId !== null,
+            loginAt: e.operatorId ? e.at : undefined,
+          },
+        },
+        version: s.version + 1,
+      }
     }),
 }))
 

@@ -1,6 +1,7 @@
 'use client'
 
-import { Layers, ListTree, Maximize } from 'lucide-react'
+import type { UnitStatus } from '@fms/shared'
+import { Hourglass, Layers, ListTree, type LucideIcon, Maximize, Pause, Wrench } from 'lucide-react'
 import type { LayerGroup } from '@/components/map/style'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -21,6 +22,14 @@ const LAYER_LABEL: Record<LayerGroup, string> = localized(
     }),
   ),
 )
+
+/** Simbol lencana status di peta (digambar di `map/icons.ts` makeBadge); operasi & offline tanpa lencana. */
+const STATUS_GLYPH: Partial<Record<UnitStatus, LucideIcon>> = {
+  delay: Hourglass,
+  standby: Pause,
+  breakdown: Wrench,
+  maintenance: Wrench,
+}
 
 const btn =
   'flex h-9 items-center gap-2 rounded-control border border-line bg-surface-1/95 px-3 text-dense text-ink shadow-float hover:bg-surface-2'
@@ -63,18 +72,35 @@ export function MapControls({
           <ListTree className="size-4" aria-hidden /> {tr('Legenda')}
         </PopoverTrigger>
         <PopoverContent side="top" align="start" className="w-72 border-line bg-surface-2 p-3">
-          <p className="mb-2 text-ui font-semibold text-ink">{tr('Warna = status jam kerja')}</p>
+          <p className="mb-2 text-ui font-semibold text-ink">{tr('Warna + lencana = status jam kerja')}</p>
           <ul className="mb-3 grid grid-cols-2 gap-1.5">
-            {STATUS_ORDER.filter((s) => s !== 'maintenance').map((s) => (
-              <li key={s} className="flex items-center gap-2 text-dense text-ink">
-                <span aria-hidden className={cn('size-2.5 rounded-full', STATUS_DOT[s])} /> {STATUS_LABEL[s]}
-              </li>
-            ))}
+            {STATUS_ORDER.filter((s) => s !== 'maintenance').map((s) => {
+              const Glyph = STATUS_GLYPH[s]
+              return (
+                <li key={s} className="flex items-center gap-2 text-dense text-ink">
+                  <span
+                    aria-hidden
+                    className={cn(
+                      'flex size-4 items-center justify-center rounded-full text-accent-ink',
+                      s === 'offline' ? 'border border-dashed border-ink-2 bg-st-offline/50' : STATUS_DOT[s],
+                    )}
+                  >
+                    {Glyph ? <Glyph className="size-2.5" strokeWidth={3} /> : null}
+                  </span>
+                  {STATUS_LABEL[s]}
+                </li>
+              )
+            })}
           </ul>
           <p className="mb-1 text-ui font-semibold text-ink">{tr('Bentuk = alat & muatan')}</p>
           <ul className="flex flex-col gap-1 text-dense text-ink-2">
-            <li>{tr('Cakram warna di bawah unit: status. Tumpukan di bak: truk bermuatan.')}</li>
-            <li>{tr('Lencana kecil: jam pasir delay, jeda standby, kunci pas breakdown.')}</li>
+            <li>{tr('Cincin warna di bawah unit: status. Tumpukan di bak: truk bermuatan.')}</li>
+            <li>
+              {tr(
+                'Lencana di pojok unit: jam pasir delay, jeda standby, kunci pas breakdown. Operasi tanpa lencana, offline pudar dengan cincin putus.',
+              )}
+            </li>
+            <li>{tr('Cincin tebal dengan halo: unit terpilih.')}</li>
             <li>{tr('Cincin merah berdenyut: breakdown. Cincin oranye: overspeed.')}</li>
             <li>
               {tr('Area biru: muat. Ungu: buang. Garis kuning putus: zona speed. Arsir merah: terlarang.')}

@@ -2,7 +2,9 @@ import 'server-only'
 import { shiftAt } from '@fms/domain'
 import { applySettings, type SiteConfig } from '@fms/shared'
 import { loadSiteConfig } from '@fms/shared/config'
+import { tr } from '@/lib/i18n'
 import { db } from '../../db'
+import { AppError } from '../../http'
 import { publishOps, publishUi } from '../../ops'
 import { siteNow } from '../units/units.controller'
 import * as repo from './settings.repository'
@@ -18,9 +20,21 @@ export async function effectiveConfig(): Promise<SiteConfig> {
   return cfg
 }
 
+/** Target default per shift untuk SEMUA material: site.json kalau ada, material baru 0. */
+function defaultTargets(base: SiteConfig, codes: readonly string[]): Record<string, number> {
+  return Object.fromEntries(codes.map((c) => [c, base.targets.per_shift[c] ?? 0]))
+}
+
+/** Override target cuma untuk kode material yang ada (kode material terhapus dibuang). */
+function knownOnly(targets: Record<string, number>, codes: readonly string[]): Record<string, number> {
+  return Object.fromEntries(Object.entries(targets).filter(([c]) => codes.includes(c)))
+}
+
 export async function get() {
   const base = loadSiteConfig()
-  const [overrides, last] = await Promise.all([repo.load(), repo.lastUpdate()])
+  const [loaded, last, codes] = await Promise.all([repo.load(), repo.lastUpdate(), repo.materialCodes()])
+  const overrides = { ...loaded, targets: knownOnly(loaded.targets, codes) }
+  const defaults = defaultTargets(base, codes)
   const pick = (r: SiteConfig['rules']) => ({
     overspeed: { tolerance_kmh: r.overspeed.tolerance_kmh, min_duration_s: r.overspeed.min_duration_s },
     idle: { min_minutes: r.idle.min_minutes },
@@ -32,8 +46,8 @@ export async function get() {
   })
   const eff = applySettings(base, overrides)
   return {
-    defaults: { rules: pick(base.rules), targets: base.targets.per_shift },
-    effective: { rules: pick(eff.rules), targets: eff.targets.per_shift },
+    defaults: { rules: pick(base.rules), targets: defaults },
+    effective: { rules: pick(eff.rules), targets: { ...defaults, ...overrides.targets } },
     overrides,
     updatedAt: last.updatedAt?.toISOString() ?? null,
     updatedBy: last.updatedBy,
@@ -53,10 +67,20 @@ export async function save(input: SaveSettingsInput, actor: string) {
       .map((g) => [g, strip(input.rules[g], base.rules[g] as Record<string, unknown>)])
       .filter(([, v]) => v),
   )
-  const targets = strip(input.targets, base.targets.per_shift) ?? {}
+  const codes = await repo.materialCodes()
+  const unknown = Object.keys(input.targets).find((c) => !codes.includes(c))
+  if (unknown)
+    throw new AppError(
+      400,
+      'MATERIAL_UNKNOWN',
+      tr('Material {0} tidak ada. Muat ulang halaman Pengaturan lalu coba lagi.', unknown),
+    )
+  const defaults = defaultTargets(base, codes)
+  // override cuma yang beda dari default (target 0 untuk material baru tidak disimpan)
+  const targets = strip(input.targets, defaults) ?? {}
   const now = await siteNow()
   const shift = shiftAt(now)
-  const perShift = { ...base.targets.per_shift, ...(targets as Record<string, number>) }
+  const perShift = { ...defaults, ...(targets as Record<string, number>) }
   await db().begin(async (tx) => {
     await repo.save(tx, 'rules', rules, actor)
     await repo.save(tx, 'targets', targets, actor)

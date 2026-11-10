@@ -1,7 +1,29 @@
 /**
  * Match factor, produktivitas, dan saran dispatch. Lihat docs/03-domain-mining.md bagian 5.
  */
+import type { UnitStatus } from '@fms/shared'
+
 export const JOB_EFF = 0.83
+
+/**
+ * Status yang membuat unit tidak dihitung di MF, antri, produksi perkiraan, dan saran dispatch (sedang tidak
+ * bisa kerja). Offline tetap dihitung: sinyal hilang, unit biasanya masih kerja.
+ */
+export const OUT_OF_SERVICE_STATUSES: readonly UnitStatus[] = ['breakdown', 'maintenance']
+
+export const isOutOfService = (st: UnitStatus | null | undefined): boolean =>
+  !!st && OUT_OF_SERVICE_STATUSES.includes(st)
+
+/** Pisahkan truk fleet: yang dihitung (urutan dipertahankan) dan yang sedang breakdown/maintenance. */
+export function splitWorkingTrucks<T extends string>(
+  ids: readonly T[],
+  statusOf: (id: T) => UnitStatus | null | undefined,
+): { working: T[]; out: T[] } {
+  const working: T[] = []
+  const out: T[] = []
+  for (const id of ids) (isOutOfService(statusOf(id)) ? out : working).push(id)
+  return { working, out }
+}
 export const MF_BAND: readonly [number, number] = [0.85, 1.15]
 
 export type FleetLoadParams = {

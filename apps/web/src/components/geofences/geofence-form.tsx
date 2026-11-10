@@ -1,7 +1,7 @@
 'use client'
 
 import { fmtNumber } from '@fms/domain'
-import { AlertTriangle, PencilLine, Trash2 } from 'lucide-react'
+import { AlertTriangle, MapPin, PencilLine, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
@@ -23,6 +23,8 @@ type Props = {
   isNew: boolean
   id: string | null
   canDelete: boolean
+  /** geofence tersimpan dengan tipe sama: simpul jalan hasil server (null = belum terhubung) */
+  savedNode: { nodeId: string | null } | null
   form: GfForm
   onChange: (f: GfForm) => void
   draft: Draft | null
@@ -127,6 +129,21 @@ export function GeofenceForm(p: Props) {
               ))}
             </select>
           </label>
+        ) : null}
+        {(f.type === 'loading' || f.type === 'dumping') && p.savedNode ? (
+          p.savedNode.nodeId ? (
+            <p className="flex items-start gap-2 text-label text-ink-3">
+              <MapPin className="mt-px size-3.5 shrink-0" aria-hidden />
+              {tr('Terhubung ke jalan di {0}', p.savedNode.nodeId)}
+            </p>
+          ) : (
+            <p className="flex items-start gap-2 text-label text-sev-serious" role="status">
+              <AlertTriangle className="mt-px size-3.5 shrink-0" aria-hidden />
+              {tr(
+                'Belum terhubung ke jalan. Perluas area sampai mencakup simpul jalan tempat truk berhenti.',
+              )}
+            </p>
+          )
         ) : null}
         {f.type === 'loading' ? (
           <label className={fieldCls}>

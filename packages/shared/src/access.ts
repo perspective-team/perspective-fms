@@ -1,0 +1,247 @@
+/**
+ * Katalog hak akses: satu sumber kunci menu, grup rail, label, deskripsi, dan kunci terkunci.
+ * Aturan (cek akses, halaman awal, validasi simpan) ada di `packages/domain/src/access.ts`.
+ * Lihat docs/superpowers/specs/2026-11-07-hak-akses-developer-design.md.
+ */
+import { z } from 'zod'
+import { ROLES, type Role } from './domain-enums'
+
+export const ACCESS_GROUPS = ['monitoring', 'controlling', 'reporting', 'system'] as const
+export type AccessGroup = (typeof ACCESS_GROUPS)[number]
+
+export const ACCESS_KEYS = [
+  'live',
+  'overview',
+  'alerts',
+  'attendance',
+  'cameras',
+  'dispatch',
+  'chat',
+  'geofences',
+  'maintenance',
+  'production',
+  'fuel',
+  'safety',
+  'playback',
+  'reports',
+  'master',
+  'settings',
+  'shifts',
+  'access',
+] as const
+export type AccessKey = (typeof ACCESS_KEYS)[number]
+
+export type AccessCatalogItem = {
+  key: AccessKey
+  group: AccessGroup
+  /** label menu (Bahasa Indonesia, diterjemahkan lewat kamus EN di web) */
+  label: string
+  description: string
+  /** kunci yang cuma boleh dimiliki satu role, tidak bisa diberikan ke role lain */
+  lockedTo: Role | null
+}
+
+export const ACCESS_CATALOG: readonly AccessCatalogItem[] = [
+  {
+    key: 'live',
+    group: 'monitoring',
+    label: 'Peta Live',
+    description: 'Posisi dan status semua unit secara langsung',
+    lockedTo: null,
+  },
+  {
+    key: 'overview',
+    group: 'monitoring',
+    label: 'Ringkasan',
+    description: 'KPI shift, produksi, dan ketersediaan alat',
+    lockedTo: null,
+  },
+  {
+    key: 'alerts',
+    group: 'monitoring',
+    label: 'Alert Center',
+    description: 'Daftar alert, terima, tugaskan, dan selesaikan',
+    lockedTo: null,
+  },
+  {
+    key: 'attendance',
+    group: 'monitoring',
+    label: 'Kehadiran',
+    description: 'Hadir, terlambat, dan belum hadir operator per shift',
+    lockedTo: null,
+  },
+  {
+    key: 'cameras',
+    group: 'monitoring',
+    label: 'Kamera',
+    description: 'CCTV tambang dan dashcam unit',
+    lockedTo: null,
+  },
+  {
+    key: 'dispatch',
+    group: 'controlling',
+    label: 'Dispatch',
+    description: 'Papan dispatch, perintah ke unit, dan saran dispatch',
+    lockedTo: null,
+  },
+  {
+    key: 'chat',
+    group: 'controlling',
+    label: 'Komunikasi',
+    description: 'Pesan ke operator dan broadcast',
+    lockedTo: null,
+  },
+  {
+    key: 'geofences',
+    group: 'controlling',
+    label: 'Rute & Geofence',
+    description: 'Ubah geofence dan buat rute',
+    lockedTo: null,
+  },
+  {
+    key: 'maintenance',
+    group: 'controlling',
+    label: 'Breakdown',
+    description: 'Papan breakdown dan perbaikan unit',
+    lockedTo: null,
+  },
+  {
+    key: 'production',
+    group: 'reporting',
+    label: 'Produksi & Ritase',
+    description: 'Produksi, ritase, dan cycle time',
+    lockedTo: null,
+  },
+  {
+    key: 'fuel',
+    group: 'reporting',
+    label: 'Fuel',
+    description: 'Pemakaian BBM, isi BBM, dan anomali',
+    lockedTo: null,
+  },
+  {
+    key: 'safety',
+    group: 'reporting',
+    label: 'Safety',
+    description: 'Overspeed dan pembinaan operator',
+    lockedTo: null,
+  },
+  {
+    key: 'playback',
+    group: 'reporting',
+    label: 'Playback',
+    description: 'Putar ulang jejak unit',
+    lockedTo: null,
+  },
+  {
+    key: 'reports',
+    group: 'reporting',
+    label: 'Laporan',
+    description: 'Laporan harian dan export Excel',
+    lockedTo: null,
+  },
+  {
+    key: 'master',
+    group: 'system',
+    label: 'Master Data',
+    description: 'Unit, operator, geofence, dan kode delay',
+    lockedTo: null,
+  },
+  {
+    key: 'settings',
+    group: 'system',
+    label: 'Pengaturan',
+    description: 'Aturan site dan target produksi',
+    lockedTo: null,
+  },
+  {
+    key: 'shifts',
+    group: 'system',
+    label: 'Jam shift',
+    description: 'Jam mulai shift dan ISHOMA',
+    lockedTo: null,
+  },
+  {
+    key: 'access',
+    group: 'system',
+    label: 'Hak akses',
+    description: 'Menu yang boleh dibuka tiap role',
+    lockedTo: 'developer',
+  },
+]
+
+const LOCKED = new Map(ACCESS_CATALOG.map((c) => [c.key, c.lockedTo]))
+
+export function accessLockedTo(key: AccessKey): Role | null {
+  return LOCKED.get(key) ?? null
+}
+
+/** Nama role (kolom `role.name`, diterjemahkan lewat kamus EN di web). */
+export const ROLE_NAMES: Record<Role, string> = {
+  dispatcher: 'Dispatcher',
+  safety: 'Safety',
+  manager: 'Manajemen',
+  maintenance: 'Maintenance',
+  admin: 'Admin',
+  developer: 'Developer',
+}
+
+export type RoleAccessEntry = { fullAccess: boolean; homeKey: AccessKey; keys: readonly AccessKey[] }
+export type AccessMap = Record<Role, RoleAccessEntry>
+
+/** Bentuk `users.json > role_access`: `{ home, keys }` atau `{ full_access: true, home }`. */
+export const roleAccessSeedEntrySchema = z.union([
+  z.object({ full_access: z.literal(true), home: z.enum(ACCESS_KEYS) }),
+  z.object({ home: z.enum(ACCESS_KEYS), keys: z.array(z.enum(ACCESS_KEYS)).min(1) }),
+])
+export type RoleAccessSeedEntry = z.infer<typeof roleAccessSeedEntrySchema>
+
+export const roleAccessFileSchema = z.record(z.enum(ROLES), roleAccessSeedEntrySchema)
+
+export function accessMapFromSeed(file: Record<Role, RoleAccessSeedEntry>): AccessMap {
+  const out = {} as AccessMap
+  for (const role of ROLES) {
+    const e = file[role]
+    out[role] =
+      'full_access' in e
+        ? { fullAccess: true, homeKey: e.home, keys: [] }
+        : { fullAccess: false, homeKey: e.home, keys: [...e.keys] }
+  }
+  return out
+}
+
+export type AccessRoleInput = { id: Role; keys: readonly AccessKey[]; homeKey: AccessKey }
+
+export type RoleChange = {
+  roleId: Role
+  added: AccessKey[]
+  removed: AccessKey[]
+  homeFrom: AccessKey
+  homeTo: AccessKey
+}
+
+export type AccessIssueCode =
+  | 'no_menu'
+  | 'home_not_checked'
+  | 'locked_key'
+  | 'full_access_role'
+  | 'duplicate_role'
+export type AccessIssue = { roleId: Role; code: AccessIssueCode; key?: AccessKey }
+
+/** Kontrak `GET /api/access`. */
+export type AccessRoleData = {
+  id: Role
+  name: string
+  fullAccess: boolean
+  homeKey: AccessKey
+  userCount: number
+  keys: AccessKey[]
+}
+export type AccessData = {
+  roles: AccessRoleData[]
+  catalog: AccessCatalogItem[]
+  version: number
+  updatedAt: string | null
+  updatedBy: string | null
+}
+export type AccessHistoryItem = { id: number; at: string; by: string | null; changes: RoleChange[] }

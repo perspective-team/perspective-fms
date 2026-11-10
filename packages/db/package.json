@@ -10,7 +10,8 @@
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
     "seed": "tsx src/seed/run.ts",
-    "seed:master": "tsx src/seed/run.ts --only=master"
+    "seed:master": "tsx src/seed/run.ts --only=master",
+    "user": "tsx src/seed/run.ts user"
   },
   "dependencies": {
     "@fms/domain": "workspace:*",

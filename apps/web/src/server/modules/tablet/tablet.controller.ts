@@ -2,6 +2,7 @@ import 'server-only'
 import { ok, parseJson } from '../../http'
 import { sendMessageSchema } from '../chat/chat.schema'
 import {
+  fitCheckSchema,
   loginSchema,
   p2hSchema,
   shiftEndSchema,
@@ -39,6 +40,12 @@ export async function p2hController(req: Request) {
   return ok(await service.p2h(t, b.items, b.reasons, b.hm, b.note))
 }
 
+export async function fitCheckController(req: Request) {
+  const t = await service.requireTablet()
+  const b = await parseJson(req, fitCheckSchema)
+  return ok(await service.fitCheck(t, b.answers))
+}
+
 export async function shiftSummaryController() {
   return ok(await service.shiftSummary(await service.requireTablet()))
 }
@@ -53,6 +60,10 @@ export async function statusController(req: Request) {
   const t = await service.requireTablet()
   const b = await parseJson(req, statusSchema)
   return ok(await service.setStatus(t, b.status, b.reasonCode))
+}
+
+export async function startWorkController() {
+  return ok(await service.startWork(await service.requireTablet()))
 }
 
 export async function breakdownController(req: Request) {

@@ -4,12 +4,16 @@ import {
   computeTimeModel,
   fleetFigures,
   fuelRatio,
+  isOutOfService,
   type StatusSeconds,
   shiftAt,
+  shiftTargetsToEnsure,
+  splitWorkingTrucks,
   startOfSiteDay,
+  unitLabel,
 } from '@fms/domain'
 import type { FleetLive, KpiShift, UnitStatus } from '@fms/shared'
-import type { Ctx } from './context'
+import { type Ctx, payloadFor } from './context'
 import type { Processor } from './processor'
 
 const PRODUCTION_CLASSES = ['dump_truck', 'excavator']
@@ -17,12 +21,23 @@ const PRODUCTION_CLASSES = ['dump_truck', 'excavator']
 // seed cuma mengisi target sampai besok; shift baru diisi dari target efektif (site.json + Pengaturan)
 let targetShift = ''
 
+/** material/target berubah: tick berikutnya mengisi ulang target shift berjalan */
+export function resetTargetShift() {
+  targetShift = ''
+}
+
 export async function computeKpi(sql: Db, ctx: Ctx, proc: Processor, now: number): Promise<KpiShift> {
   const shift = shiftAt(new Date(now))
   const nowD = new Date(now)
   const key = `${shift.shiftDate}-${shift.code}`
   if (key !== targetShift) {
-    await ensureShiftTargets(sql, shift.shiftDate, shift.code, ctx.cfg.targets.per_shift)
+    // cuma material aktif yang masih ada: target material nonaktif/terhapus tidak dibuat lagi
+    await ensureShiftTargets(
+      sql,
+      shift.shiftDate,
+      shift.code,
+      shiftTargetsToEnsure(ctx.cfg.targets.per_shift, [...ctx.materials.values()]),
+    )
     targetShift = key
   }
   const [prod, targets, tm, fuel, ovs, alerts, fleetCycles] = await Promise.all([
@@ -39,10 +54,14 @@ export async function computeKpi(sql: Db, ctx: Ctx, proc: Processor, now: number
       WHERE u.class = ANY(${PRODUCTION_CLASSES}::text[])
         AND l.started_at < ${nowD}::timestamptz AND (l.ended_at IS NULL OR l.ended_at > ${shift.start}::timestamptz)
       GROUP BY l.status`,
+    // shortcut: BBM ikut fleet unit SEKARANG (truk yang pindah tengah shift membawa seluruh BBM shift-nya ke material baru),
+    // upgrade ke atribusi per jam dari fleet_assignment kalau angka BBM per material harus presisi.
+    // shortcut: bucket fuel_hourly per jam UTC penuh, masuk shift tempat hour_start-nya jatuh; batas shift :15/:30/:45
+    // bisa menggeser maks 1 jam BBM ke shift sebelah, upgrade ke prorata menit kalau dibutuhkan.
     sql<{ materialCode: string; liter: number }[]>`
       WITH unit_mat AS (
         SELECT fa.unit_id, f.material_code FROM fleet_assignment fa JOIN fleet f ON f.id = fa.fleet_id WHERE fa.ended_at IS NULL
-        UNION SELECT f.loader_unit_id, f.material_code FROM fleet f
+        UNION SELECT f.loader_unit_id, f.material_code FROM fleet f WHERE f.is_active
       )
       SELECT um.material_code, coalesce(sum(fh.fuel_used_l), 0) AS liter
       FROM fuel_hourly fh JOIN unit_mat um ON um.unit_id = fh.unit_id
@@ -81,8 +100,12 @@ export async function computeKpi(sql: Db, ctx: Ctx, proc: Processor, now: number
     production[m.code] = {
       actual: Math.round(p?.volume ?? 0),
       target: targets.find((t) => t.materialCode === m.code)?.target ?? 0,
-      unit: m.unit === 'TON' ? 'ton' : m.unit,
-      label: m.code === 'OB' ? 'Produksi OB' : m.name,
+      unit: unitLabel(m.unit),
+      label: m.name,
+      kind: m.kind,
+      sort: m.sort,
+      color: m.color,
+      active: m.isActive,
     }
   }
   const secs: StatusSeconds = {}
@@ -106,13 +129,22 @@ export async function computeKpi(sql: Db, ctx: Ctx, proc: Processor, now: number
   for (const f of ctx.fleets.values()) {
     const c = fleetCycles.find((x) => x.fleetId === f.id)
     const trucks = (trucksByFleet.get(f.id) ?? []).sort()
+    // truk breakdown/maintenance tetap tercantum di fleet, tapi tidak dihitung di MF/antri
+    const { working, out } = splitWorkingTrucks(trucks, (id) => proc.units.get(id)?.status)
     const cal = f.calibration
     const enough = (c?.closed ?? 0) >= 3
     const loadMin = enough && c?.loadS ? c.loadS / 60 : cal.load_min
     const cycleMinNoQueue = enough && c?.ctS ? c.ctS / 60 : cal.cycle_time_min_no_queue
     const info = trucks[0] ? ctx.units.get(trucks[0]) : undefined
-    const payload = info?.specs.payload?.[f.materialCode] ?? 0
-    const fig = fleetFigures({ trucks: f.isActive ? trucks.length : 0, loadMin, cycleMinNoQueue, payload })
+    const payload = payloadFor(ctx, info?.modelId ?? f.calibration.truck_model, f.materialCode)
+    // alat muat breakdown/maintenance: fleet tidak memuat, MF 0 (sama dengan papan Dispatch dan saran)
+    const loaderUp = !isOutOfService(proc.units.get(f.loaderUnitId)?.status)
+    const fig = fleetFigures({
+      trucks: f.isActive && loaderUp ? working.length : 0,
+      loadMin,
+      cycleMinNoQueue,
+      payload,
+    })
     fleets.push({
       id: f.id,
       name: f.name,
@@ -120,6 +152,7 @@ export async function computeKpi(sql: Db, ctx: Ctx, proc: Processor, now: number
       material: f.materialCode,
       active: f.isActive,
       trucks,
+      outTrucks: out,
       loadMin: Math.round(loadMin * 100) / 100,
       cycleMinNoQueue: Math.round(cycleMinNoQueue * 100) / 100,
       mf: Math.round(fig.mf * 100) / 100,

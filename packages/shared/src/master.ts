@@ -3,6 +3,7 @@
  * Skema longgar (field tambahan dibiarkan) tapi field yang dipakai kode wajib ada.
  */
 import { z } from 'zod'
+import { roleAccessFileSchema } from './access'
 import { readValidated } from './config'
 import { ROLES, UNIT_CLASSES, UNIT_STATUSES } from './domain-enums'
 
@@ -103,9 +104,21 @@ export type FleetMaster = z.infer<typeof fleetMasterSchema>
 export const usersFileSchema = z.object({
   password_demo: z.string(),
   users: z.array(
-    z.object({ username: z.string(), name: z.string(), role: z.enum(ROLES), title: z.string() }),
+    z.object({
+      username: z.string(),
+      name: z.string(),
+      role: z.enum(ROLES),
+      title: z.string(),
+      /** false = tidak tampil di Masuk cepat */
+      quick_login: z.boolean().optional(),
+      /** nama variabel env berisi password akun ini (bukan password demo); kosong = akun dilewati seed */
+      password_env: z
+        .string()
+        .regex(/^[A-Z][A-Z0-9_]*$/)
+        .optional(),
+    }),
   ),
-  role_access: z.record(z.enum(ROLES), z.array(z.string())),
+  role_access: roleAccessFileSchema,
 })
 export type UsersFile = z.infer<typeof usersFileSchema>
 

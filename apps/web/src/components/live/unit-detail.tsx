@@ -1,12 +1,15 @@
 'use client'
 
-import { fmtDuration, fmtNumber, fmtQty, fmtTime, shiftAt } from '@fms/domain'
+import { fmtDuration, fmtNumber, fmtQty, fmtTimeSec, shiftAt } from '@fms/domain'
 import { Crosshair, History, MessageSquare, Send, Video, X } from 'lucide-react'
 import Link from 'next/link'
+import { useMemo } from 'react'
 import { Button } from '@/components/ui/button'
 import { tr } from '@/lib/i18n'
+import { liveOperator } from '@/lib/live/operator'
 import { siteNow, useLive, useUnits } from '@/lib/live/store'
-import { type DelayCode, type UnitMaster, useOperators, useUnitStats } from '@/lib/queries'
+import { usePayloadUnit } from '@/lib/materials'
+import { type DelayCode, reasonText, type UnitMaster, useOperators, useUnitStats } from '@/lib/queries'
 import { ACTIVITY_LABEL, CLASS_LABEL } from '@/lib/status'
 import { cn } from '@/lib/utils'
 import { StatusBadge } from './status-badge'
@@ -36,11 +39,18 @@ export function UnitDetail({
   const stats = useUnitStats(unitId)
   const operators = useOperators()
   const crew = shiftAt(siteNow()).code === 'DS' ? 'A' : 'B'
-  // operator yang sedang login di tablet (dari worker), kalau tidak ada pakai roster crew
-  const liveOp = u?.operatorId ? operators.data?.find((o) => o.id === u.operatorId) : undefined
-  const operator = liveOp?.name ?? (crew === 'A' ? master?.crewAName : master?.crewBName)
-  const reasonName = u?.reason ? delayCodes.find((d) => d.code === u.reason)?.name : null
+  // operator yang sedang login (sesi tablet atau simulasi), kalau tidak ada operator roster crew ini
+  const names = useMemo(() => new Map((operators.data ?? []).map((o) => [o.id, o.name])), [operators.data])
+  const operator = liveOperator({
+    loggedIn: u?.loggedIn,
+    operatorId: u?.operatorId,
+    names,
+    rosterName: crew === 'A' ? master?.crewAName : master?.crewBName,
+  })
+  // alasan dari event `units` (live), bukan `reason` snapshot yang basi
+  const reasonName = u?.rs ? (delayCodes.find((d) => d.code === u.rs)?.name ?? null) : null
   const over = u?.limit != null && u.spd > u.limit
+  const payloadUnit = usePayloadUnit()
 
   return (
     <section aria-label={tr('Detail {0}', unitId)} className="flex h-full flex-col overflow-hidden">
@@ -71,11 +81,7 @@ export function UnitDetail({
         ) : (
           <div className="flex flex-col gap-4">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <StatusBadge
-                status={u.st}
-                reason={u.reason ? `${u.reason}${reasonName ? ` ${reasonName}` : ''}` : null}
-                className="text-ui"
-              />
+              <StatusBadge status={u.st} reason={reasonText(u.rs, reasonName)} className="text-ui" />
               {u.act && (u.st === 'operating' || u.st === 'delay') ? (
                 <span className="rounded-sign border border-line px-1.5 py-0.5 text-label text-ink-2">
                   {ACTIVITY_LABEL[u.act]}
@@ -121,25 +127,27 @@ export function UnitDetail({
             <dl className="divide-y divide-line-subtle">
               <Row label={tr('Lokasi')}>{u.loc ?? '-'}</Row>
               <Row label="Operator">
-                {operator ?? '-'} <span className="text-ink-3">Crew {crew}</span>
+                {operator.name ?? '-'}{' '}
+                {operator.scheduled && operator.name ? (
+                  <span className="text-label text-ink-3">{tr('terjadwal')} </span>
+                ) : null}
+                <span className="text-ink-3">Crew {crew}</span>
               </Row>
               <Row label={tr('Status sejak')}>
                 {u.since
-                  ? `${fmtTime(u.since)} (${fmtDuration((siteNow().getTime() - new Date(u.since).getTime()) / 1000)})`
+                  ? `${fmtTimeSec(u.since)} (${fmtDuration((siteNow().getTime() - new Date(u.since).getTime()) / 1000)})`
                   : '-'}
               </Row>
               {master?.cls === 'dump_truck' ? (
                 <Row label="Payload">
-                  {u.payload
-                    ? fmtQty(u.payload, u.fl === 'F3' || u.fl === 'F5' ? 'ton' : 'BCM', 1)
-                    : tr('Kosong')}
+                  {u.payload ? fmtQty(u.payload, payloadUnit(u.fl), 1) : tr('Kosong')}
                 </Row>
               ) : null}
               <Row label="Fuel rate">{u.fuelLph != null ? fmtQty(u.fuelLph, tr('L/jam'), 1) : '-'}</Row>
-              <Row label={tr('BBM shift ini')}>{stats.data ? fmtQty(stats.data.fuelUsedL, 'L') : '-'}</Row>
+              <Row label={tr('Fuel shift ini')}>{stats.data ? fmtQty(stats.data.fuelUsedL, 'L') : '-'}</Row>
               <Row label={tr('Overspeed shift')}>{stats.data ? fmtNumber(stats.data.overspeed) : '-'}</Row>
               <Row label="HM">{u.hm != null ? fmtNumber(u.hm, 1) : '-'}</Row>
-              <Row label={tr('Data terakhir')}>{u.ts ? fmtTime(u.ts) : '-'}</Row>
+              <Row label={tr('Data terakhir')}>{u.ts ? fmtTimeSec(u.ts) : '-'}</Row>
             </dl>
 
             {master?.hasDashcam ? (

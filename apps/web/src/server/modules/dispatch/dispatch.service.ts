@@ -1,13 +1,22 @@
 import 'server-only'
-import { fleetFigures } from '@fms/domain'
-import { KEYS, type UnitLive } from '@fms/shared'
+import { loadModelPayloads, openTruckSessions } from '@fms/db'
+import { assignmentAcknowledged, fleetFigures, nominalPayload, statusOnAck } from '@fms/domain'
+import { KEYS, type OrderKind, type UnitLive } from '@fms/shared'
 import { tr } from '@/lib/i18n'
-import { Errors } from '../../http'
+import type { OrderLite } from '@/lib/orders'
+import type { TabletSession } from '../../auth/session'
+import { db } from '../../db'
+import { AppError, Errors } from '../../http'
+import { logger } from '../../logger'
 import { publishOps, publishUi, sendSim } from '../../ops'
 import { redis } from '../../redis'
+import { openBreakdownForUnit } from '../breakdowns/breakdowns.repository'
 import { findOne as findRoute } from '../routes/routes.repository'
+import { recordAssignmentAck } from '../tablet/tablet-assignment'
+import { publishTabletStatus } from '../tablet/tablet-hold'
 import { siteNow } from '../units/units.controller'
 import {
+  activeFleetConflict,
   decideSuggestion,
   fleets,
   fleetTruckCount,
@@ -29,26 +38,51 @@ async function liveUnits(): Promise<Record<string, UnitLive>> {
 
 export async function board() {
   const now = await siteNow()
-  const [f, t, orders, open] = await Promise.all([
+  const [f, t, orders, open, sessions] = await Promise.all([
     fleets(),
     trucks(),
     recentOrders(new Date(now.getTime() - 2 * 3_600_000)),
     suggestions(['open']),
+    openTruckSessions(db()),
   ])
-  return { now: now.toISOString(), fleets: f, trucks: t, orders, suggestions: open }
+  const bySession = new Map(sessions.map((s) => [s.unitId, s]))
+  // sesi tablet terbuka (lencana Siap / Belum diterima); unit yang dijalankan simulator tanpa sesi: null
+  const withSession = t.map((truck) => {
+    const s = bySession.get(truck.id)
+    return {
+      ...truck,
+      session: s
+        ? {
+            operatorName: s.operatorName,
+            loginAt: s.loginAt.toISOString(),
+            acknowledged: assignmentAcknowledged({ acknowledgedAt: s.acknowledgedAt, loginAt: s.loginAt }),
+          }
+        : null,
+    }
+  })
+  return { now: now.toISOString(), fleets: f, trucks: withSession, orders, suggestions: open }
 }
 
 /** Perkiraan efek pindah truk (angka perencanaan dari kalibrasi fleet). */
 export async function previewMove(unitId: string, toFleetId: string | null) {
-  const [f, t] = await Promise.all([fleets(), trucks()])
+  const [f, t, payloads] = await Promise.all([fleets(), trucks(), loadModelPayloads(db())])
   const truck = t.find((x) => x.id === unitId)
   if (!truck) throw Errors.notFound(tr('Truk {0}', unitId))
+  const payloadOf = (materialCode: string) => {
+    const r = nominalPayload(payloads, truck.modelId, materialCode)
+    if (r.source !== 'exact')
+      logger.warn(
+        { modelId: truck.modelId, materialCode, source: r.source },
+        'payload model + material belum diisi',
+      )
+    return r.payload
+  }
   const count = (id: string) => t.filter((x) => x.fleetId === id).length
   const fig = (id: string | null, delta: number) => {
     const fl = f.find((x) => x.id === id)
     if (!fl) return null
     const c = fl.calibration as { load_min: number; cycle_time_min_no_queue: number }
-    const payload = fl.materialCode === 'COAL' ? 30 : truck.modelId.startsWith('HD785') ? 40 : 24
+    const payload = payloadOf(fl.materialCode)
     const before = fleetFigures({
       trucks: count(fl.id),
       loadMin: c.load_min,
@@ -66,11 +100,29 @@ export async function previewMove(unitId: string, toFleetId: string | null) {
   return { unitId, from: fig(truck.fleetId, -1), to: fig(toFleetId, +1) }
 }
 
-export async function createOrder(
+export type CreateOrderOpts = {
+  suggestionId?: number | null
+  /** penugasan diperbarui: boleh fleet yang sama dengan fleet truk sekarang (rute fleet berubah) */
+  refresh?: boolean
+  /** isian tambahan di `target` (mis. `replaces`, `breakdownId`) */
+  target?: Record<string, unknown>
+}
+
+export type PreparedOrder = {
+  input: CreateOrderInput
+  at: Date
+  row: OrderInsert
+  route: Awaited<ReturnType<typeof findRoute>>
+}
+
+type OrderInsert = Parameters<typeof insertOrder>[0]
+
+/** Semua cek perintah + bentuk baris `dispatch_order` (belum disimpan). */
+export async function prepareOrder(
   input: CreateOrderInput,
   actor: string,
-  suggestionId: number | null = null,
-) {
+  opts: CreateOrderOpts = {},
+): Promise<PreparedOrder> {
   const at = await siteNow()
   const t = await trucks()
   const live = await liveUnits()
@@ -79,7 +131,8 @@ export async function createOrder(
   if (input.kind === 'assign_fleet') {
     const truck = t.find((x) => x.id === input.unitId)
     if (!truck) throw Errors.badRequest(tr('Pindah fleet hanya untuk dump truck.'))
-    if (truck.fleetId === (input.fleetId ?? null))
+    const same = truck.fleetId === (input.fleetId ?? null)
+    if (same && !(opts.refresh && input.fleetId))
       throw Errors.conflict(tr('{0} sudah di fleet itu.', input.unitId))
     if (input.fleetId) {
       const fl = (await fleets()).find((x) => x.id === input.fleetId)
@@ -105,18 +158,31 @@ export async function createOrder(
   if (input.lat !== undefined) target.lat = input.lat
   if (input.label) target.label = input.label
   if (input.reasonCode) target.reasonCode = input.reasonCode
+  if (opts.refresh) target.refresh = true
+  Object.assign(target, opts.target ?? {})
 
-  const order = await insertOrder({
-    unitId: input.unitId,
-    kind: input.kind,
-    fleetId: input.fleetId ?? null,
-    routeId: route?.id ?? null,
-    target,
-    note: input.note ?? null,
-    createdBy: actor,
+  return {
+    input,
     at,
-    suggestionId,
-  })
+    route,
+    row: {
+      unitId: input.unitId,
+      kind: input.kind,
+      fleetId: input.fleetId ?? null,
+      routeId: route?.id ?? null,
+      target,
+      note: input.note ?? null,
+      createdBy: actor,
+      at,
+      suggestionId: opts.suggestionId ?? null,
+    },
+  }
+}
+
+/** Sesudah perintah tersimpan: worker (ops), papan + tablet (UI), dan simulator (operator tiruan). */
+export async function announceOrder(order: OrderLite, p: PreparedOrder): Promise<void> {
+  const { input, at, route } = p
+  const actor = p.row.createdBy
   await publishOps({
     type: 'order_created',
     ts: at.toISOString(),
@@ -139,6 +205,12 @@ export async function createOrder(
     edges: route?.edges,
     execute: false,
   })
+}
+
+export async function createOrder(input: CreateOrderInput, actor: string, opts: CreateOrderOpts = {}) {
+  const p = await prepareOrder(input, actor, opts)
+  const order = await insertOrder(p.row)
+  await announceOrder(order, p)
   return order
 }
 
@@ -148,7 +220,9 @@ export async function approveSuggestion(id: number, actor: string) {
   if (!s) throw Errors.conflict(tr('Saran ini sudah diputuskan atau kedaluwarsa.'))
   const orders = []
   for (const unitId of s.unitIds) {
-    orders.push(await createOrder({ unitId, kind: 'assign_fleet', fleetId: s.toFleetId }, actor, id))
+    orders.push(
+      await createOrder({ unitId, kind: 'assign_fleet', fleetId: s.toFleetId }, actor, { suggestionId: id }),
+    )
   }
   await publishUi({ type: 'suggestion', data: { id, status: 'approved' } })
   return { id, status: 'approved', orders }
@@ -161,25 +235,55 @@ export async function rejectSuggestion(id: number, actor: string) {
   return { id, status: 'rejected' }
 }
 
+/** Postgres 23505 (unique_violation), opsional untuk index tertentu. */
+export function isUniqueViolation(e: unknown, constraints?: string[]): boolean {
+  const err = e as { code?: string; constraint_name?: string }
+  return err?.code === '23505' && (!constraints || constraints.includes(err.constraint_name ?? ''))
+}
+
+function loaderInUse(loader: string, other: string) {
+  return new AppError(
+    409,
+    'FLEET_LOADER_IN_USE',
+    tr('{0} sedang dipakai {1} yang aktif. Nonaktifkan {1} dulu.', loader, other),
+  )
+}
+
 export async function setFleet(id: string, active: boolean, actor: string, unitIds: string[] = []) {
   const f = (await fleets()).find((x) => x.id === id)
   if (!f) throw Errors.notFound('Fleet')
   if (!active && (await fleetTruckCount(id)) > 0) {
     throw Errors.conflict(tr('Masih ada truk di {0}. Pindahkan truknya dulu sebelum menonaktifkan.', f.name))
   }
+  if (active && !f.isActive) {
+    const other = await activeFleetConflict(id)
+    if (other) throw loaderInUse(f.loaderUnitId, other.name)
+  }
   const at = await siteNow()
-  await setFleetActive(id, active)
+  try {
+    await setFleetActive(id, active, { by: actor, at })
+  } catch (e) {
+    // dua dispatcher bersamaan: index unik parsial yang menolak
+    if (isUniqueViolation(e)) throw loaderInUse(f.loaderUnitId, tr('fleet lain'))
+    throw e
+  }
   await publishOps({ type: 'fleet_changed', ts: at.toISOString(), actor, fleetId: id, active })
   await sendSim({ cmd: 'fleet_active', fleetId: id, active })
   const orders = []
   for (const unitId of unitIds)
     orders.push(await createOrder({ unitId, kind: 'assign_fleet', fleetId: id }, actor))
-  await publishUi({ type: 'order_updated', data: { kind: 'fleet', fleetId: id, active } })
+  // global (papan) + kanal tablet alat muat fleet ini (kartu Arahan penugasan ambil ulang)
+  await publishUi({ type: 'order_updated', data: { kind: 'fleet', fleetId: id, active } }, f.loaderUnitId)
   return { id, active, orders }
 }
 
-/** Operator menekan "Terima" di tablet asli. */
-export async function ackFromTablet(orderId: number, unitId: string, operatorId: string) {
+/**
+ * Operator menekan "Terima" di tablet asli: worker mencatat perintah diterima, simulator menjalankannya, lalu
+ * status unit mengikuti jenis perintah (`statusOnAck`) kecuali unit sedang breakdown. Terima "Lanjut kerja"
+ * juga dicatat sebagai penugasan diterima.
+ */
+export async function ackFromTablet(orderId: number, t: TabletSession) {
+  const { unitId, operatorId } = t
   const o = await getOrder(orderId)
   if (!o || o.unitId !== unitId) throw Errors.notFound(tr('Perintah'))
   if (o.status !== 'sent') throw Errors.conflict(tr('Perintah ini sudah diterima atau dibatalkan.'))
@@ -193,17 +297,6 @@ export async function ackFromTablet(orderId: number, unitId: string, operatorId:
   }
   const route = target.routeId ? await findRoute(target.routeId) : null
   await publishOps({ type: 'order_acked', ts: at.toISOString(), actor: operatorId, unitId, orderId })
-  if (o.kind === 'standby' || o.kind === 'resume') {
-    await publishOps({
-      type: 'status_set',
-      ts: at.toISOString(),
-      actor: operatorId,
-      unitId,
-      status: o.kind === 'standby' ? 'standby' : 'operating',
-      reasonCode: o.kind === 'standby' ? (target.reasonCode ?? 'S06') : null,
-      source: 'tablet',
-    })
-  }
   await sendSim({
     cmd: 'order',
     unitId,
@@ -218,6 +311,11 @@ export async function ackFromTablet(orderId: number, unitId: string, operatorId:
     edges: route?.edges,
     execute: true,
   })
+  const next = statusOnAck(o.kind as OrderKind, { fleetId: o.fleetId, reasonCode: target.reasonCode })
+  if (next && !(await openBreakdownForUnit(unitId))) {
+    await publishTabletStatus({ unitId, actor: operatorId, at, ...next })
+  }
+  if (o.kind === 'resume') await recordAssignmentAck({ ...t, at })
   return { id: orderId, status: 'acknowledged' }
 }
 

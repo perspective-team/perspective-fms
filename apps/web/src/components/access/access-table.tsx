@@ -1,0 +1,323 @@
+'use client'
+
+import { ACCESS_GROUPS, type AccessData, type AccessKey, accessLockedTo, type Role } from '@fms/shared'
+import { CheckIcon, CircleAlert, Lock } from 'lucide-react'
+import { Checkbox as CheckboxPrimitive } from 'radix-ui'
+import { MENU_ICONS } from '@/components/shell/menu-icons'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { keyLabel, roleLabel } from '@/lib/access-text'
+import { tr } from '@/lib/i18n'
+import { GROUP_LABEL, PAGE_KEYS } from '@/lib/nav'
+import { cn } from '@/lib/utils'
+import { type Draft, effectiveRole } from './draft'
+
+const STICKY_COL = 'sticky left-0 z-10 bg-surface-1'
+
+/** Tabel role x menu. Baris = menu per grup rail, kolom = role. */
+export function AccessTable({
+  data,
+  draft,
+  changed,
+  issues,
+  onToggle,
+  onHome,
+}: {
+  data: AccessData
+  draft: Draft
+  changed: Set<string>
+  /** pesan masalah per role (validasi klien) */
+  issues: Partial<Record<Role, string>>
+  onToggle: (role: Role, key: AccessKey) => void
+  onHome: (role: Role, key: AccessKey) => void
+}) {
+  const roles = data.roles
+  const groups = ACCESS_GROUPS.map((g) => ({ g, items: data.catalog.filter((c) => c.group === g) })).filter(
+    (x) => x.items.length > 0,
+  )
+
+  return (
+    <table className="w-full min-w-max border-separate border-spacing-0 text-dense">
+      <thead className="sticky top-0 z-20">
+        <tr>
+          <th
+            scope="col"
+            rowSpan={2}
+            className={cn(
+              STICKY_COL,
+              'z-30 w-[272px] min-w-[272px] border-r border-b border-line px-4 py-3 text-left align-bottom text-label font-medium text-ink-2',
+            )}
+          >
+            {tr('Menu')}
+          </th>
+          {roles.map((r) => {
+            const issue = issues[r.id]
+            return (
+              <th
+                key={r.id}
+                scope="col"
+                className="w-[128px] min-w-[128px] border-b border-line-subtle bg-surface-1 px-3 pt-3 pb-2 text-left align-top font-normal"
+              >
+                <div className="flex flex-col gap-0.5">
+                  <span className="text-ui font-semibold text-ink">{roleLabel(r.id)}</span>
+                  <span className="tabular-nums text-label text-ink-3">
+                    {tr('{0} pengguna', r.userCount)}
+                  </span>
+                  {r.fullAccess ? (
+                    <span className="flex items-start gap-1 text-label text-ink-2">
+                      <Lock className="mt-0.5 size-3 shrink-0" aria-hidden />
+                      <span className="max-w-[112px] whitespace-normal">
+                        {tr('Developer selalu punya semua akses')}
+                      </span>
+                    </span>
+                  ) : null}
+                  {issue ? (
+                    <span
+                      id={`access-issue-${r.id}`}
+                      className="flex items-start gap-1 text-label font-medium text-st-breakdown"
+                    >
+                      <CircleAlert className="mt-0.5 size-3 shrink-0" aria-hidden />
+                      <span className="max-w-[112px] whitespace-normal">{issue}</span>
+                    </span>
+                  ) : null}
+                </div>
+              </th>
+            )
+          })}
+        </tr>
+        <tr>
+          {roles.map((r) => (
+            <HomeCell
+              key={r.id}
+              data={data}
+              draft={draft}
+              role={r.id}
+              changed={changed.has(`${r.id}:home`)}
+              onHome={onHome}
+            />
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {groups.map(({ g, items }) => (
+          <GroupRows key={g} label={GROUP_LABEL[g]} span={roles.length}>
+            {items.map((c) => {
+              const Icon = MENU_ICONS[c.key]
+              const label = keyLabel(c.key)
+              return (
+                <tr key={c.key} className="group/row">
+                  <th
+                    scope="row"
+                    className={cn(
+                      STICKY_COL,
+                      'border-r border-b border-line border-b-line-subtle px-4 py-2 text-left align-middle font-normal group-hover/row:bg-surface-2',
+                    )}
+                  >
+                    <div className="flex items-start gap-3">
+                      <Icon className="mt-0.5 size-4 shrink-0 text-ink-2" aria-hidden />
+                      <div className="flex min-w-0 flex-col">
+                        <span className="text-ui font-medium text-ink">{label}</span>
+                        <span className="text-label text-ink-3">{tr(c.description)}</span>
+                      </div>
+                    </div>
+                  </th>
+                  {roles.map((r) => (
+                    <AccessCell
+                      key={r.id}
+                      data={data}
+                      draft={draft}
+                      role={r.id}
+                      accessKey={c.key}
+                      label={label}
+                      changed={changed.has(`${r.id}:${c.key}`)}
+                      describedBy={issues[r.id] ? `access-issue-${r.id}` : undefined}
+                      onToggle={onToggle}
+                    />
+                  ))}
+                </tr>
+              )
+            })}
+          </GroupRows>
+        ))}
+      </tbody>
+    </table>
+  )
+}
+
+function GroupRows({ label, span, children }: { label: string; span: number; children: React.ReactNode }) {
+  return (
+    <>
+      <tr>
+        <th
+          scope="rowgroup"
+          className={cn(
+            STICKY_COL,
+            'border-r border-b border-line bg-surface-2 px-4 pt-3 pb-1.5 text-left text-label font-semibold text-ink-2',
+          )}
+        >
+          {label}
+        </th>
+        <td colSpan={span} className="border-b border-line bg-surface-2" />
+      </tr>
+      {children}
+    </>
+  )
+}
+
+/** `id` dirujuk `aria-describedby` kontrolnya, supaya pembaca layar menyebut "diubah" saat fokus. */
+function ChangedMark({ id }: { id: string }) {
+  return (
+    <>
+      <span aria-hidden className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-accent" />
+      <span id={id} className="sr-only">
+        {tr('diubah')}
+      </span>
+    </>
+  )
+}
+
+function AccessCell({
+  data,
+  draft,
+  role,
+  accessKey,
+  label,
+  changed,
+  describedBy,
+  onToggle,
+}: {
+  data: AccessData
+  draft: Draft
+  role: Role
+  accessKey: AccessKey
+  label: string
+  changed: boolean
+  describedBy?: string
+  onToggle: (role: Role, key: AccessKey) => void
+}) {
+  const eff = effectiveRole(data, draft, role)
+  const name = tr('{0} untuk {1}', label, roleLabel(role))
+  const lockedTo = accessLockedTo(accessKey)
+  const lockedReason = eff.fullAccess
+    ? tr('Developer selalu punya semua akses')
+    : lockedTo && lockedTo !== role
+      ? tr('Khusus developer, tidak bisa diberikan ke role lain')
+      : null
+  const checked = eff.fullAccess || eff.keys.includes(accessKey)
+  const changedId = `access-changed-${role}-${accessKey}`
+  const described = [changed ? changedId : null, describedBy].filter(Boolean).join(' ') || undefined
+
+  return (
+    <td
+      data-changed={changed ? 'true' : undefined}
+      className={cn(
+        'relative border-b border-line-subtle px-3 py-1 align-middle group-hover/row:bg-surface-2',
+        changed && 'bg-accent/10 group-hover/row:bg-accent/15',
+      )}
+    >
+      {lockedReason ? (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <button
+              type="button"
+              aria-disabled="true"
+              data-locked="true"
+              aria-label={`${name}: ${checked ? tr('diizinkan') : tr('tidak diizinkan')}. ${lockedReason}`}
+              className="inline-flex h-8 cursor-not-allowed items-center gap-1.5 rounded-control px-1.5 text-ink-3 outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              <span
+                aria-hidden
+                className="grid size-5 place-items-center rounded-[4px] border border-dashed border-line bg-surface-3 text-ink-2"
+              >
+                {checked ? <CheckIcon className="size-3.5" /> : null}
+              </span>
+              <Lock className="size-3.5" aria-hidden />
+            </button>
+          </TooltipTrigger>
+          <TooltipContent side="top">{lockedReason}</TooltipContent>
+        </Tooltip>
+      ) : (
+        <CheckboxPrimitive.Root
+          checked={checked}
+          onCheckedChange={() => onToggle(role, accessKey)}
+          aria-label={name}
+          aria-describedby={described}
+          className="group/cb grid size-8 place-items-center rounded-control outline-none hover:bg-surface-3 focus-visible:ring-2 focus-visible:ring-accent"
+        >
+          <span
+            aria-hidden
+            className="grid size-5 place-items-center rounded-[4px] border-[1.5px] border-ink-3 bg-surface-1 text-accent-ink transition-colors group-hover/cb:border-ink-2 group-data-[state=checked]/cb:border-accent group-data-[state=checked]/cb:bg-accent"
+          >
+            <CheckboxPrimitive.Indicator>
+              <CheckIcon className="size-3.5" strokeWidth={3} />
+            </CheckboxPrimitive.Indicator>
+          </span>
+        </CheckboxPrimitive.Root>
+      )}
+      {changed ? <ChangedMark id={changedId} /> : null}
+    </td>
+  )
+}
+
+function HomeCell({
+  data,
+  draft,
+  role,
+  changed,
+  onHome,
+}: {
+  data: AccessData
+  draft: Draft
+  role: Role
+  changed: boolean
+  onHome: (role: Role, key: AccessKey) => void
+}) {
+  const eff = effectiveRole(data, draft, role)
+  const options = eff.fullAccess ? [] : eff.keys.filter((k) => PAGE_KEYS.includes(k))
+  const name = tr('Halaman awal {0}', roleLabel(role))
+
+  return (
+    <th
+      scope="col"
+      data-changed={changed ? 'true' : undefined}
+      className={cn('relative border-b border-line bg-surface-1 px-3 pb-3 text-left align-top font-normal')}
+    >
+      {/* kepala lengket harus buram: tint aksen ditumpuk di atas surface, bukan menggantikannya */}
+      {changed ? <span aria-hidden className="pointer-events-none absolute inset-0 bg-accent/10" /> : null}
+      <span className="relative mb-1 block text-label text-ink-3">{tr('Halaman awal')}</span>
+      {eff.fullAccess ? (
+        <span className="relative flex h-8 items-center gap-1.5 text-dense text-ink-2">
+          <Lock className="size-3.5 text-ink-3" aria-hidden />
+          <span className="sr-only">{name}:</span>
+          {keyLabel(eff.homeKey)}
+        </span>
+      ) : (
+        <div className="relative flex flex-col items-start gap-1">
+          <Select value={eff.homeKey} onValueChange={(v) => onHome(role, v as AccessKey)}>
+            <SelectTrigger
+              size="sm"
+              aria-label={name}
+              aria-describedby={changed ? `access-changed-${role}-home` : undefined}
+              className="w-full rounded-control bg-surface-2 text-dense text-ink [&>span]:truncate"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent className="border-line">
+              {(options.includes(eff.homeKey) ? options : [eff.homeKey, ...options]).map((k) => (
+                <SelectItem key={k} value={k} className="text-dense">
+                  {keyLabel(k)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          {eff.homeAuto ? (
+            <span className="rounded-sign border border-line px-1.5 py-px text-label text-ink-2">
+              {tr('otomatis')}
+            </span>
+          ) : null}
+        </div>
+      )}
+      {changed ? <ChangedMark id={`access-changed-${role}-home`} /> : null}
+    </th>
+  )
+}

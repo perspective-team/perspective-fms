@@ -3,12 +3,12 @@
  * (tablet sepi sesudah shift selesai). Penutupan memakai `closeSessionWithSummary` dari @fms/db, sama dengan web.
  */
 import { closeSessionWithSummary, type Db, type OpenSessionRow, openSessions } from '@fms/db'
-import { sessionTimedOut, shiftByDate } from '@fms/domain'
+import { NO_OPERATOR_REASON, sessionTimedOut, shiftByDate } from '@fms/domain'
 import { KEYS, parseTabletSeen, type SessionSummary } from '@fms/shared'
 import type { Redis } from '@fms/shared/redis'
 
-/** Alasan Standby untuk unit yang ditinggal operator: "Tidak ada operator" (sama dengan tablet-hold.ts di web). */
-export const NO_OPERATOR_REASON = 'S07'
+/** Alasan Standby untuk unit yang ditinggal operator: "Tidak ada operator" (sumbernya `@fms/domain`). */
+export { NO_OPERATOR_REASON }
 
 /** Bagian state unit worker yang menentukan operator mana yang dicatat untuk unit itu. */
 export type SessionAttribution = {
@@ -16,6 +16,16 @@ export type SessionAttribution = {
   sessionOperatorId?: string | null
   /** unit ditahan tanpa operator (sesi ditutup): tidak ada atribusi sampai login baru atau demo reset */
   noOperator?: boolean
+  /** operator simulasi yang sedang login (sesi `source = 'sim'`); atribusi tetap roster, cuma untuk `loggedIn` */
+  simOperatorId?: string | null
+}
+
+/** Operator yang sedang login di unit: sesi tablet didahulukan, lalu sesi simulasi. */
+export function loggedInOperator(u: {
+  sessionOperatorId?: string | null
+  simOperatorId?: string | null
+}): string | null {
+  return u.sessionOperatorId || u.simOperatorId || null
 }
 
 /**
@@ -52,7 +62,8 @@ export async function closeTimedOutSessions(deps: {
 }): Promise<TimedOutSession[]> {
   const { sql, redis, simNow, wallNowMs } = deps
   const closed: TimedOutSession[] = []
-  for (const session of await openSessions(sql)) {
+  // sesi simulasi ditutup sendiri di jam selesai shift-nya (`closeEndedSimSessions`), bukan timeout tablet
+  for (const session of await openSessions(sql, { source: 'tablet' })) {
     const shiftEnd = shiftByDate(session.shiftDate, session.shiftCode).end
     const seen = parseTabletSeen(await redis.get(KEYS.tabletSeen(session.id)))
     if (!sessionTimedOut({ shiftEnd, simNow, lastSeenMs: seen?.wallMs ?? null, wallNowMs })) continue

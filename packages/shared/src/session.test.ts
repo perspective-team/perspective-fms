@@ -70,6 +70,27 @@ describe('event operator_session dan session_hm_filled', () => {
   })
 })
 
+describe('event sim_operator_session', () => {
+  const ev = {
+    type: 'sim_operator_session',
+    ts,
+    actor: 'sim_operator',
+    unitId: 'DT-101',
+    operatorId: 'OPR-1001',
+  }
+
+  it('login dan logout lolos', () => {
+    expect(opsEventSchema.safeParse({ ...ev, action: 'login' }).success).toBe(true)
+    expect(opsEventSchema.safeParse({ ...ev, action: 'logout' }).success).toBe(true)
+  })
+
+  it('action lain dan tanpa operatorId ditolak', () => {
+    expect(opsEventSchema.safeParse({ ...ev, action: 'pause' }).success).toBe(false)
+    const { operatorId: _o, ...tanpa } = ev
+    expect(opsEventSchema.safeParse({ ...tanpa, action: 'login' }).success).toBe(false)
+  })
+})
+
 describe('parseTabletSeen', () => {
   it('JSON wall + sim jadi wallMs dan sim (Date)', () => {
     expect(parseTabletSeen(JSON.stringify({ wall: 1_700_000_000_000, sim: 1_600_000_000_000 }))).toEqual({

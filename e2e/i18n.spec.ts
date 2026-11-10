@@ -1,19 +1,20 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { expect, type Page, test } from '@playwright/test'
-import { waitTabletMain } from './tablet-helpers'
+import { BASE_URL, INDONESIAN, PASSWORD } from './helpers'
+import { submitFitCheck, waitTabletMain } from './tablet-helpers'
 
 // Dua bahasa (docs/06-design-system.md bagian 9): default Indonesia, tombol tersimpan, semua layar & server ikut.
-const { password_demo: PASSWORD } = JSON.parse(
-  readFileSync(resolve(import.meta.dirname, '../data/master/users.json'), 'utf8'),
-) as { password_demo: string }
 
 const PAGES = [
   '/live',
   '/overview',
   '/dispatch',
+  '/dispatch?tab=setting',
+  '/shifts',
   '/geofences',
   '/alerts',
+  '/attendance',
   '/chat',
   '/production',
   '/fuel',
@@ -23,12 +24,10 @@ const PAGES = [
   '/cameras',
   '/reports',
   '/master',
+  // tab selain default cuma muncul setelah diklik (label tab dalam bahasa Inggris)
+  { path: '/master', tab: 'Material' },
   '/settings',
 ]
-
-// Kata Indonesia yang tidak mungkin muncul di mode Inggris, kecuali nama tempat (Pit Utara dkk).
-const INDONESIAN =
-  /\b(yang|dan|dari|untuk|Belum|Tidak|Simpan|Pilih|Kirim|Hapus|Semua|Gagal|Memuat|Tutup|Cari|Selesai|Terima|Laporan|Ringkasan|Pengaturan|Peta|Batubara|Ritase|Lokasi|Waktu|jam|mnt|dtk|hari|Buang|Antri|Bahasa)\b/
 
 // Nama orang tidak diterjemahkan (mis. "Erwin Batubara" memuat kata Batubara), jadi dibuang sebelum dicek.
 const PEOPLE = new Set(
@@ -43,7 +42,7 @@ const PEOPLE = new Set(
 )
 
 async function loginEnglish(page: Page) {
-  await page.context().addCookies([{ name: 'fms_lang', value: 'en', url: 'http://localhost:3200' }])
+  await page.context().addCookies([{ name: 'fms_lang', value: 'en', url: BASE_URL }])
   await page.goto('/login')
   await page.getByLabel('Username').fill('admin')
   await page.getByLabel('Password').fill(PASSWORD)
@@ -64,7 +63,7 @@ test('default Indonesia, tombol EN tersimpan setelah muat ulang', async ({ page 
 })
 
 test('pesan error server ikut bahasa', async ({ page }) => {
-  await page.context().addCookies([{ name: 'fms_lang', value: 'en', url: 'http://localhost:3200' }])
+  await page.context().addCookies([{ name: 'fms_lang', value: 'en', url: BASE_URL }])
   await page.goto('/login')
   await page.getByLabel('Username').fill('dispatcher')
   await page.getByLabel('Password').fill('salah-banget')
@@ -84,8 +83,10 @@ test('semua layar control room berbahasa Inggris', async ({ page }) => {
     if (m.type() === 'error' && /hydrat/i.test(m.text()))
       problems.push(`hydration: ${m.text().slice(0, 200)}`)
   })
-  for (const path of PAGES) {
+  for (const entry of PAGES) {
+    const { path, tab } = typeof entry === 'string' ? { path: entry, tab: undefined } : entry
     await page.goto(path)
+    if (tab) await page.getByRole('tab', { name: tab, exact: true }).click()
     await page.waitForLoadState('networkidle', { timeout: 15_000 }).catch(() => {})
     await page.waitForTimeout(1500)
     // biome-ignore lint/performance/useDomNodeTextContent: butuh teks yang benar-benar tampil, per baris
@@ -107,9 +108,31 @@ test('Excel laporan berbahasa Inggris', async ({ page }) => {
   expect(name).toMatch(/daily-production-report/)
 })
 
+// PIN salah tidak pernah mengunci: 6 kali salah tetap 401 dengan pesan yang sama
+test('tablet: pesan PIN salah berbahasa Inggris (393 px)', async ({ page }) => {
+  await page.setViewportSize({ width: 393, height: 852 })
+  await page.context().addCookies([{ name: 'fms_lang', value: 'en', url: BASE_URL }])
+  await page.goto('/tablet')
+  await expect(page.getByText('Pair tablet with unit')).toBeVisible({ timeout: 60_000 })
+  await page.getByRole('button', { name: /DZ-02/ }).click()
+  await page.locator('button[aria-pressed]').first().click()
+  for (let i = 0; i < 6; i++) {
+    const res = page.waitForResponse((r) => r.url().endsWith('/api/tablet/login'))
+    for (const d of '0000') await page.getByRole('button', { name: d, exact: true }).click()
+    expect((await res).status()).toBe(401)
+  }
+  await expect(
+    page.getByText('Wrong PIN. Try again, or contact a supervisor if you forgot it.'),
+  ).toBeVisible()
+  await page.screenshot({ path: 'output/e2e/i18n/tablet-pin-wrong-393.png' })
+  // biome-ignore lint/performance/useDomNodeTextContent: butuh teks yang benar-benar tampil, per baris
+  const text = await page.locator('body').innerText()
+  expect(text.split('\n').filter((l) => INDONESIAN.test(l))).toEqual([])
+})
+
 test('tablet berbahasa Inggris dari pairing sampai layar utama dan End shift', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
-  await page.context().addCookies([{ name: 'fms_lang', value: 'en', url: 'http://localhost:3200' }])
+  await page.context().addCookies([{ name: 'fms_lang', value: 'en', url: BASE_URL }])
   const noIndonesian = async () => {
     // biome-ignore lint/performance/useDomNodeTextContent: butuh teks yang benar-benar tampil, per baris
     const text = await page.locator('body').innerText()
@@ -138,9 +161,19 @@ test('tablet berbahasa Inggris dari pairing sampai layar utama dan End shift', a
     })
     const start = Math.ceil(lastHm)
     await page.locator('#p2h-hm').fill(String(start))
-    await page.getByRole('button', { name: 'Start work', exact: true }).click()
+    await page.getByRole('button', { name: 'Send P2H', exact: true }).click()
+    await expect(page.getByText('Welcome,', { exact: false })).toBeVisible({ timeout: 30_000 })
+    await page.screenshot({ path: 'output/e2e/i18n/tablet-fit-check.png' })
+    await noIndonesian()
+    await submitFitCheck(page, 'en')
     // satu-satunya jalan keluar operator adalah End of shift (Menu tidak punya Log out)
     await waitTabletMain(page, 'End of shift')
+    // DT-305 tidak punya fleet: kartu penugasan menunggu dispatcher, tanpa Start work
+    const card = page.getByRole('region', { name: 'Assignment' })
+    await expect(card).toContainText('Waiting for dispatcher instructions', { timeout: 30_000 })
+    await expect(card.getByRole('button', { name: 'Start work' })).toHaveCount(0)
+    await page.screenshot({ path: 'output/e2e/i18n/tablet-assignment.png' })
+    await noIndonesian()
     const endBtn = page.getByRole('button', { name: /^End of shift/ })
     await page.getByRole('button', { name: 'Menu', exact: true }).click()
     await page.waitForTimeout(800)
@@ -151,6 +184,10 @@ test('tablet berbahasa Inggris dari pairing sampai layar utama dan End shift', a
     await page.getByRole('dialog', { name: 'Menu' }).getByRole('button', { name: 'Close' }).click()
 
     await endBtn.click()
+    const confirm = page.getByRole('alertdialog', { name: 'End the shift now?' })
+    await expect(confirm).toBeVisible()
+    await noIndonesian()
+    await confirm.getByRole('button', { name: 'Yes, enter final HM' }).click()
     const hm = page.locator('#shift-end-hm')
     await expect(hm).toBeVisible({ timeout: 15_000 })
     await page.waitForTimeout(500)

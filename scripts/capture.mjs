@@ -121,6 +121,13 @@ try {
     })
   }
 
+  await step('18', async () => {
+    await page.goto(`${BASE}/attendance?capture=1`)
+    await page.getByRole('table').first().waitFor({ timeout: 30_000 })
+    await sleep(1500)
+    await shot(page, '18', 'attendance')
+  })
+
   await step('14', async () => {
     await page.goto(`${BASE}/chat?capture=1`)
     const list = page.getByRole('complementary', { name: 'Percakapan' }).getByRole('button')
@@ -149,7 +156,7 @@ try {
   await api(cr, '/api/demo/speed', { paused: false })
 
   // ---------------------------------------------------------------- tablet
-  if (['10', '11', '12', '13', '15', '16'].some(want)) {
+  if (['10', '11', '12', '13', '15', '16', '17'].some(want)) {
     const tctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 })
     await tctx.addInitScript(() => {
       const t = sessionStorage.getItem('capture.theme') ?? 'light'
@@ -172,8 +179,22 @@ try {
       })
       const hmStart = Math.ceil(lastHm)
       await t.locator('#p2h-hm').fill(String(hmStart))
-      await t.getByRole('button', { name: 'Mulai kerja', exact: true }).click()
-      await settle(t, 6000)
+      await t.getByRole('button', { name: 'Kirim P2H', exact: true }).click()
+      // form Bugar selamat: semua jawaban aman (tanpa alert), centang jujur, kirim
+      const fitAnswers = [
+        ['Apakah anda tidur 6 jam atau lebih?', 'Ya'],
+        ['Apakah anda sedang minum obat?', 'Tidak'],
+        ['Apakah anda sedang ada permasalahan?', 'Tidak'],
+        ['Apakah anda siap bekerja?', 'Ya'],
+      ]
+      for (const [q, a] of fitAnswers) {
+        await t
+          .getByRole('group', { name: q })
+          .getByRole('button', { name: a, exact: true })
+          .click({ timeout: 30_000 })
+      }
+      await t.getByLabel('Saya menjawab dengan jujur').check()
+      await t.getByRole('button', { name: 'Kirim', exact: true }).click()
       // broadcast lama (misal dari skenario hujan) ditutup supaya layar utama bersih
       const dismiss = async () => {
         const ok = t.getByRole('button', { name: 'Mengerti' }).first()
@@ -182,6 +203,13 @@ try {
           await sleep(300)
         }
       }
+      // P2H lolos = Standby S06: kartu Arahan penugasan, lalu Mulai kerja
+      await t.getByRole('region', { name: 'Arahan penugasan' }).waitFor({ timeout: 30_000 })
+      await settle(t, 4000)
+      await dismiss()
+      await step('17', () => shot(t, '17', 'tablet-assignment'))
+      await t.getByRole('button', { name: 'Mulai kerja', exact: true }).click()
+      await settle(t, 6000)
       await dismiss()
 
       await step('10', () => shot(t, '10', 'tablet-day'))

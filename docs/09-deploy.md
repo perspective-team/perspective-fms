@@ -40,7 +40,7 @@ make up-prod
 make seed-prod
 ```
 
-`make seed-prod` me-restart worker, simulator, dan web sendiri sesudah seed. Perintah ini mengganti seluruh isi database, jadi hanya untuk pemasangan pertama atau reset. Kalau update menambah kode di `data/master/delay-codes.json` (mis. kode standby S11 sampai S13 dan kode Idle F/R/P di 6 Nov), server yang sudah jalan butuh `make seed-prod` atau insert baris kode itu manual ke tabel `delay_code`; tanpa itu tombol Problem productivity di tablet gagal untuk kode baru.
+`make seed-prod` me-restart worker, simulator, dan web sendiri sesudah seed. Perintah ini mengganti seluruh isi database, jadi hanya untuk pemasangan pertama atau reset. Kode master baru (mis. kode standby S11 sampai S13 dan kode Idle F/R/P di 6 Nov) tidak butuh `make seed-prod`: kodenya ikut migration, lihat Update versi.
 
 Web jalan di port 3200 (ganti lewat `WEB_DOCKER_PORT` di `.env` kalau bentrok; `WEB_PORT` cuma dipakai `make dev`). Buka port itu di firewall. Postgres dan Redis hanya terbuka di `127.0.0.1`. Aplikasi belum memakai HTTPS.
 
@@ -53,7 +53,31 @@ git pull
 make up-prod
 ```
 
-Migration database ikut jalan otomatis.
+`make up-prod` menjalankan migration, jadi kode master baru yang wajib ada (contoh kode standby dan Idle tablet 6 Nov 2026, migration `20261108000000_delay_codes_idle.sql`) ikut masuk tanpa menghapus data. Jangan pakai `make seed-prod` untuk update biasa karena mengganti seluruh isi database.
+
+Hak akses (7 Nov 2026): migration `20261108010000_role_access.sql` membuat tabel `role` + `role_access` dan mengisi hak akses bawaan semua role tanpa seed ulang. Admin tidak lagi `*`: admin dapat semua menu kecuali Hak akses dan Jam shift. Akun developer tidak ikut migration, buat sekali lewat bagian Akun developer di bawah.
+
+Jam shift (7 Nov 2026): migration `20261108020000_shift_schedule.sql` membuat tabel `shift_schedule` dan mengisi versi awal (DS 06:00, NS 18:00, ISHOMA 11:30 / 23:30) tanpa seed ulang, jadi data lama tetap dihitung dengan jam lama. Menu Jam shift default cuma developer. Worker menulis ulang `shift:schedule` di Redis saat start, jadi Redis restart tidak menghilangkan jadwal.
+
+Master material (7 Nov 2026): migration `20261108040000_material_master.sql` menambah kolom material (jenis waste/product, aktif, urutan, warna, jejak ubah), lalu membuat tabel `model_payload` dan mengisinya dari payload lama di `equipment_model.specs`. Data lama ikut terisi, jadi tidak perlu `make seed-prod`.
+
+Kehadiran (8 Nov 2026): migration `20261108050000_attendance.sql` menambah kolom `operator_session.source` (`tablet` atau `sim`) + index per shift, dan `20261108060000_attendance_access.sql` memberi menu Kehadiran ke dispatcher, safety, manager, dan admin. Tidak perlu seed ulang: sesi operator simulasi mulai tercatat sejak worker baru jalan. Riwayat kehadiran hari-hari sebelumnya baru ada setelah `make seed-prod` (yang mengganti seluruh isi database).
+
+Setting fleet (8 Nov 2026): migration `20261108070000_fleet_setting.sql` menambah `fleet.created_at`, `created_by`, `updated_by`, index unik nama fleet (tanpa beda huruf besar/kecil), satu alat muat dan satu area muat per fleet aktif, serta `fleet_assignment.breakdown_id` (tautan pengganti breakdown). Tidak perlu seed. Migration gagal kalau database server sudah punya dua fleet dengan nama sama, atau dua fleet aktif dengan excavator atau area muat yang sama: rapikan dulu fleet itu, lalu ulangi `make up-prod`. Simulator sekarang membaca fleet dari database (koneksi baca saja, tidak pernah menulis), jalan sesudah `db` sehat, dan kalau database tetap tidak bisa dihubungi sekitar 30 detik dia pakai file seed.
+
+Cari pengganti excavator (8 Nov 2026): migration `20261108080000_loader_replacement.sql` membuat tabel baru `loader_replacement` (masih kosong) + 2 index unik parsial (satu penggantian terbuka per breakdown dan per fleet). Tidak ada seed dan tidak menyentuh data lama, jadi cukup `make up-prod`. Demo reset menutup penggantian yang masih terbuka.
+
+## Akun developer
+
+Menu Hak akses cuma bisa dibuka role `developer`. Akunnya tidak punya password bawaan di repo dan tidak muncul di Masuk cepat. Buat atau ganti password-nya di server (password diketik tanpa tampil, tidak tersimpan di history shell):
+
+```bash
+read -rs FMS_NEW_PASSWORD; export FMS_NEW_PASSWORD
+make user-add-prod USERNAME=developer ROLE=developer NAME="Developer"
+unset FMS_NEW_PASSWORD
+```
+
+Argumen salah atau kurang membuat perintah berhenti dengan cara pakai, database tidak tersentuh. Di laptop: `make user-add` dengan argumen sama, atau isi `DEVELOPER_PASSWORD` di `.env` sebelum `make seed`.
 
 ## Perintah harian
 

@@ -1,7 +1,14 @@
-import { shiftByDate } from '@fms/domain'
-import type { OpsEvent, TelemetryV1, UnitStatus } from '@fms/shared'
+import {
+  INITIAL_SCHEDULE,
+  planShiftChange,
+  type ShiftSchedule,
+  scheduleToWire,
+  shiftByDate,
+} from '@fms/domain'
+import type { FleetWorldData, OpsEvent, SimFleetDef, TelemetryV1, UnitStatus } from '@fms/shared'
 import { describe, expect, it } from 'vitest'
 import { SimEngine } from './engine'
+import { fleetWorldFromFiles } from './fleet-files'
 import { interpreterFromWorld } from './interpreter-factory'
 import { loadWorld } from './world'
 
@@ -85,7 +92,7 @@ describe('simulator: unit ditahan (held) setelah shift selesai', () => {
     return { engine, ops }
   }
 
-  it('unit held berhenti di standby S07, tidak diambil operator tiruan saat ganti shift', () => {
+  it('unit held berhenti di standby S07 dan tidak diambil operator tiruan sampai shift berikutnya', () => {
     const { engine, ops } = setup()
     ops.length = 0
     engine.setTablet('DT-101', false, true)
@@ -96,8 +103,8 @@ describe('simulator: unit ditahan (held) setelah shift selesai', () => {
     expect(u?.reason).toBe('S07')
     expect(u?.v).toBe(0)
     const { x, y } = u?.pos ?? { x: 0, y: 0 }
-    // lewati pergantian shift 18:00
-    engine.advance(30 * 60)
+    // sisa shift (pelepasan di awal shift berikutnya diuji di blok sesi operator simulasi)
+    engine.advance(20 * 60)
     expect(u?.pos.x).toBe(x)
     expect(u?.pos.y).toBe(y)
     expect(u?.status).toBe('standby')
@@ -105,10 +112,6 @@ describe('simulator: unit ditahan (held) setelah shift selesai', () => {
     expect(u?.phase).toBe('standby')
     const mine = ops.filter((e) => 'unitId' in e && e.unitId === 'DT-101')
     expect(mine.filter((e) => e.type === 'status_set')).toHaveLength(0)
-    // unit lain tetap serah terima shift (S04), jadi pergantian shift memang terjadi
-    expect(ops.some((e) => e.type === 'status_set' && e.unitId !== 'DT-101' && e.reasonCode === 'S04')).toBe(
-      true,
-    )
     // tablet login lagi: held dilepas
     engine.setTablet('DT-101', true)
     expect(u?.held).toBe(false)
@@ -136,15 +139,8 @@ describe('simulator: unit ditahan (held) setelah shift selesai', () => {
     expect(u?.status).toBe('standby')
     expect(u?.reason).toBe('S07')
     expect(u?.held).toBe(true)
-    expect(
-      ops.filter(
-        (e) =>
-          e.type === 'status_set' &&
-          e.unitId === 'DT-102' &&
-          e.status === 'standby' &&
-          e.reasonCode === 'S07',
-      ),
-    ).toHaveLength(1)
+    // S07 setelah perbaikan dicatat worker (statusAfterRepair), simulator tidak mengirim status_set
+    expect(ops.filter((e) => e.type === 'status_set' && e.unitId === 'DT-102')).toHaveLength(0)
     expect(
       ops.some((e) => e.type === 'status_set' && e.unitId === 'DT-102' && e.status === 'operating'),
     ).toBe(false)
@@ -247,5 +243,561 @@ describe('simulator: unit ditahan (held) setelah shift selesai', () => {
     const { engine, unitId } = holdQueuingTruck()
     engine.reset()
     expect(reachedLoading(engine, unitId)).toBe(true)
+  })
+})
+
+describe('simulator: jadwal shift berversi', () => {
+  const opts = { seed: 11, emitIntervalS: 2, randomEvents: false, randomWeather: false }
+  const sink = { telemetry: () => {}, ops: () => {} }
+  /** Sabtu 7 Nov 2026 10.00 WITA; jadwal baru DS 07:00 / NS 19:00, transisi NS Sab 18.00 sampai Min 07.00 */
+  const NOW_DS = new Date('2026-11-07T02:00:00.000Z')
+  const INPUT_A = { dsStart: '07:00', nsStart: '19:00', dsIshomaStart: '12:30', nsIshomaStart: '00:30' }
+  const plan = planShiftChange(INITIAL_SCHEDULE, NOW_DS, INPUT_A, { ishomaWindowMin: 120 })
+  if (!plan.ok) throw new Error('fixture SA tidak valid')
+  const SA: ShiftSchedule = [...INITIAL_SCHEDULE, plan.version]
+  const at = (iso: string) => new Date(iso).getTime()
+
+  it('pergantian shift ikut jadwal baru setelah shift_schedule diterima', () => {
+    const world = loadWorld()
+    const ops = world.units.find((u) => u.id === 'DT-201')?.operators
+    const a = new SimEngine(world, sink, opts, at('2026-11-07T09:50:00.000Z'))
+    a.setSchedule(SA)
+    a.advance(20 * 60)
+    expect(a.units.get('DT-201')?.operatorId).toBe(ops?.B)
+
+    const b = new SimEngine(world, sink, opts, at('2026-11-07T21:50:00.000Z'), SA)
+    expect(b.units.get('DT-201')?.operatorId).toBe(ops?.B)
+    b.advance(20 * 60) // Min 06.10: jadwal lama sudah ganti ke crew A, shift transisi belum selesai
+    expect(b.units.get('DT-201')?.operatorId).toBe(ops?.B)
+    b.advance(55 * 60) // Min 07.05
+    expect(b.units.get('DT-201')?.operatorId).toBe(ops?.A)
+  })
+
+  it('ISHOMA ikut jam versi yang berlaku', () => {
+    const world = loadWorld()
+    const e = new SimEngine(world, sink, opts, at('2026-11-08T03:20:00.000Z'), SA) // Min 11.20
+    const resting = () =>
+      [...e.units.values()].filter((u) => u.ishomaGroup === 0 && (u.ishomaPending || u.phase === 'ishoma'))
+    e.advance(11 * 60) // 11.31: jam ISHOMA lama
+    expect(resting()).toHaveLength(0)
+    e.advance(60 * 60) // 12.31: jam ISHOMA baru
+    expect(resting().length).toBeGreaterThan(0)
+  })
+
+  it('snapshot membawa jadwal', () => {
+    const world = loadWorld()
+    const a = new SimEngine(world, sink, opts, at('2026-11-07T02:00:00.000Z'), SA)
+    a.advance(60)
+    const b = new SimEngine(world, sink, opts, at('2026-11-07T02:00:00.000Z'))
+    b.restore(a.snapshot())
+    expect(scheduleToWire(b.shiftSchedule)).toEqual(scheduleToWire(SA))
+  })
+})
+
+describe('simulator: unit bertablet tidak bergerak atau ganti status sendiri', () => {
+  const opts = { seed: 7, emitIntervalS: 2, randomEvents: false, randomWeather: false }
+  type Pos = { x: number; y: number }
+  const moved = (a: Pos, b: Pos) => Math.hypot(a.x - b.x, a.y - b.y)
+
+  /** Engine baru (semua unit mulai `shift_start` 30 menit), dilewati 40 menit supaya unit sudah jalan. */
+  function setup(start: number) {
+    const world = loadWorld()
+    const ops: OpsEvent[] = []
+    const engine = new SimEngine(world, { telemetry: () => {}, ops: (e) => ops.push(e) }, opts, start)
+    engine.advance(2400)
+    return { engine, ops }
+  }
+
+  function unit(engine: SimEngine, id: string) {
+    const u = engine.units.get(id)
+    if (!u) throw new Error(`unit ${id} tidak ada`)
+    return u
+  }
+
+  function attach(engine: SimEngine, id: string, status: UnitStatus, reasonCode: string | null) {
+    engine.command({ cmd: 'tablet', unitId: id, attached: true })
+    engine.command({ cmd: 'set_status', unitId: id, status, reasonCode })
+  }
+
+  const DS = shiftByDate('2026-11-05', 'DS')
+
+  it('diam di S04 dan S06, jalan cuma setelah Operasi dari tablet', () => {
+    const { engine, ops } = setup(DS.start.getTime())
+    const u = unit(engine, 'DT-103')
+    attach(engine, 'DT-103', 'standby', 'S04')
+    ops.length = 0
+    engine.advance(120)
+    const p0 = { ...u.pos }
+    engine.advance(900)
+    expect(moved(u.pos, p0)).toBeLessThan(1)
+    expect(u.status).toBe('standby')
+    expect(u.reason).toBe('S04')
+    engine.command({ cmd: 'set_status', unitId: 'DT-103', status: 'standby', reasonCode: 'S06' })
+    engine.advance(900)
+    expect(moved(u.pos, p0)).toBeLessThan(1)
+    expect(u.reason).toBe('S06')
+    engine.command({ cmd: 'set_status', unitId: 'DT-103', status: 'operating', reasonCode: null })
+    engine.advance(300)
+    expect(moved(u.pos, p0)).toBeGreaterThan(50)
+    expect(u.phase).not.toBe('standby')
+    expect(
+      ops.some((e) => e.type === 'status_set' && e.unitId === 'DT-103' && e.actor === 'sim_operator'),
+    ).toBe(false)
+  })
+
+  it('pergantian shift tidak membuat unit bertablet serah terima sendiri', () => {
+    const { engine, ops } = setup(DS.end.getTime() - 60 * 60_000)
+    const u = unit(engine, 'DT-103')
+    attach(engine, 'DT-103', 'standby', 'S06')
+    engine.advance(60)
+    const p0 = { ...u.pos }
+    engine.advance(3000)
+    expect(u.phase).toBe('standby')
+    expect(u.reason).toBe('S06')
+    expect(moved(u.pos, p0)).toBeLessThan(1)
+    expect(
+      ops.some(
+        (e) =>
+          e.type === 'status_set' &&
+          e.unitId === 'DT-101' &&
+          e.reasonCode === 'S04' &&
+          Date.parse(e.ts) >= DS.end.getTime(),
+      ),
+    ).toBe(true)
+  })
+
+  it('ISHOMA dan hujan tidak menghentikan unit bertablet', () => {
+    const { engine, ops } = setup(Date.parse('2026-11-05T03:00:00Z') - 600_000)
+    const u = unit(engine, 'DT-103')
+    attach(engine, 'DT-103', 'operating', null)
+    const reasons = new Set<string | null>()
+    for (let i = 0; i < 40; i++) {
+      engine.advance(60)
+      reasons.add(u.reason)
+    }
+    expect(reasons.has('S03')).toBe(false)
+    expect(ops.some((e) => e.type === 'status_set' && e.reasonCode === 'S03')).toBe(true)
+    engine.applyWeather('hujan_ringan')
+    expect(u.status).toBe('operating')
+    expect(unit(engine, 'DT-101').reason).toBe('S01')
+  })
+
+  it('breakdown selesai: unit bertablet Standby S06 dan diam', () => {
+    const { engine } = setup(DS.start.getTime())
+    const u = unit(engine, 'DT-103')
+    attach(engine, 'DT-103', 'operating', null)
+    engine.command({ cmd: 'breakdown', unitId: 'DT-103', categoryCode: 'B01' })
+    engine.command({ cmd: 'repair', unitId: 'DT-103' })
+    expect(u.status).toBe('standby')
+    expect(u.reason).toBe('S06')
+    const p0 = { ...u.pos }
+    engine.advance(300)
+    expect(moved(u.pos, p0)).toBeLessThan(1)
+  })
+
+  it('tiba di tujuan go_to lalu Mulai kerja: truk kembali ke alat muat fleet-nya', () => {
+    const { engine } = setup(DS.start.getTime())
+    const u = unit(engine, 'DT-103')
+    attach(engine, 'DT-103', 'operating', null)
+    for (let i = 0; i < 60 && (u.loaded || u.phase !== 'to_loader'); i++) engine.advance(60)
+    expect(u.loaded).toBe(false)
+    engine.command({
+      cmd: 'order',
+      unitId: 'DT-103',
+      kind: 'go_to',
+      nodeId: 'PARK',
+      orderId: 1,
+      execute: true,
+    })
+    for (let i = 0; i < 30 && !(u.phase === 'standby' && u.v === 0); i++) engine.advance(60)
+    expect(u.phase).toBe('standby')
+    const p0 = { ...u.pos }
+    engine.command({ cmd: 'set_status', unitId: 'DT-103', status: 'operating', reasonCode: null })
+    engine.advance(180)
+    expect(u.path?.toNode).toBe(engine.fleets.get('F1')?.loadNode)
+    expect(moved(u.pos, p0)).toBeGreaterThan(10)
+  })
+
+  it('reset() dan fleet_active tidak menjalankan unit bertablet', () => {
+    const { engine } = setup(DS.start.getTime())
+    const dt3 = unit(engine, 'DT-103')
+    const dt4 = unit(engine, 'DT-104')
+    attach(engine, 'DT-103', 'standby', 'S06')
+    attach(engine, 'DT-104', 'standby', 'S04')
+    engine.advance(60)
+    const p3 = { ...dt3.pos }
+    const p4 = { ...dt4.pos }
+    engine.reset()
+    engine.advance(300)
+    expect(moved(dt3.pos, p3)).toBeLessThan(1)
+    expect(moved(dt4.pos, p4)).toBeLessThan(1)
+    expect(dt4.reason).toBe('S04')
+
+    const ex = unit(engine, 'EX-05')
+    attach(engine, 'EX-05', 'standby', 'S06')
+    engine.command({ cmd: 'fleet_active', fleetId: 'F5', active: true })
+    engine.advance(60)
+    expect(ex.phase).toBe('standby')
+    expect(engine.fleets.get('F5')?.active).toBe(true)
+    engine.command({ cmd: 'set_status', unitId: 'EX-05', status: 'operating', reasonCode: null })
+    engine.advance(5)
+    expect(ex.phase).toBe('work')
+  })
+})
+
+describe('simulator: sesi operator simulasi', () => {
+  const opts = { seed: 7, emitIntervalS: 2, randomEvents: false, randomWeather: false }
+  const CHANGE = '2026-11-05T10:00:00.000Z'
+  type SessionEv = Extract<OpsEvent, { type: 'sim_operator_session' }>
+
+  function setup() {
+    const world = loadWorld()
+    const start = shiftByDate('2026-11-05', 'DS').start.getTime() + 11.5 * 3600_000
+    const ops: OpsEvent[] = []
+    const engine = new SimEngine(world, { telemetry: () => {}, ops: (e) => ops.push(e) }, opts, start)
+    const tabletUnits = world.units.filter((u) => u.devices.tablet !== null)
+    return { world, engine, ops, tabletUnits }
+  }
+  const sessions = (ops: OpsEvent[]) => ops.filter((e): e is SessionEv => e.type === 'sim_operator_session')
+
+  it('pergantian shift: logout lama tepat di batas, login crew B dalam 2 sampai 28 menit', () => {
+    const { engine, ops, tabletUnits } = setup()
+    engine.advance(60) // login awal saat engine mulai di tengah shift
+    expect(sessions(ops).filter((e) => e.action === 'login')).toHaveLength(36)
+    ops.length = 0
+    engine.advance(3600)
+    const s = sessions(ops)
+    const logouts = s.filter((e) => e.action === 'logout')
+    const logins = s.filter((e) => e.action === 'login')
+    expect(tabletUnits).toHaveLength(36)
+    expect(logouts).toHaveLength(36)
+    expect(logins).toHaveLength(36)
+    for (const u of tabletUnits) {
+      const out = logouts.find((e) => e.unitId === u.id)
+      expect(out).toMatchObject({ ts: CHANGE, operatorId: u.operators.A, actor: 'sim_operator' })
+      const inn = logins.find((e) => e.unitId === u.id)
+      expect(inn?.operatorId).toBe(u.operators.B)
+      expect(inn && inn.ts >= '2026-11-05T10:02:00.000Z' && inn.ts <= '2026-11-05T10:28:00.000Z').toBe(true)
+    }
+    expect(s.some((e) => e.unitId === 'LV-01' || e.unitId === 'LV-02')).toBe(false)
+  })
+
+  it('unit bertablet dilewati', () => {
+    const { engine, ops } = setup()
+    engine.advance(60)
+    engine.setTablet('DT-305', true)
+    ops.length = 0
+    engine.advance(3600)
+    expect(sessions(ops).some((e) => e.unitId === 'DT-305')).toBe(false)
+  })
+
+  it('unit ditahan dilepas di shift berikutnya', () => {
+    const { engine, ops } = setup()
+    engine.advance(60)
+    engine.setTablet('DT-101', false, true)
+    engine.setTablet('DT-305', false, true)
+    ops.length = 0
+    engine.advance(10 * 60) // 17:41 sampai 17:51
+    engine.advance(50 * 60) // lewat 18:00 sampai 18:41
+    const s = sessions(ops)
+    for (const id of ['DT-101', 'DT-305']) {
+      expect(s.some((e) => e.unitId === id && e.action === 'logout')).toBe(false)
+      const inn = s.find((e) => e.unitId === id && e.action === 'login')
+      expect(inn && inn.ts >= '2026-11-05T10:02:00.000Z' && inn.ts <= '2026-11-05T10:28:00.000Z').toBe(true)
+      expect(engine.units.get(id)?.held).toBe(false)
+    }
+    const dt101 = ops.filter((e) => e.type === 'status_set' && e.unitId === 'DT-101')
+    expect(dt101[0]).toMatchObject({ reasonCode: 'S04', actor: 'sim_operator', ts: CHANGE })
+    expect(
+      dt101.some(
+        (e) => e.type === 'status_set' && e.status === 'operating' && e.ts >= '2026-11-05T10:30:00.000Z',
+      ),
+    ).toBe(true)
+    const dt305 = engine.units.get('DT-305')
+    expect(dt305).toMatchObject({ phase: 'parked', status: 'standby', reason: 'S06' })
+  })
+
+  it('jeda login sama setelah restore', () => {
+    const a = setup()
+    a.engine.advance(60)
+    a.engine.advance(20 * 60) // 18:01
+    const snap = a.engine.snapshot()
+    const b = setup()
+    b.engine.restore(snap)
+    a.ops.length = 0
+    b.ops.length = 0
+    a.engine.advance(29 * 60)
+    b.engine.advance(29 * 60)
+    const key = (ops: OpsEvent[]) =>
+      sessions(ops)
+        .filter((e) => e.action === 'login')
+        .map((e) => `${e.unitId}@${e.ts}`)
+        .sort()
+    expect(key(b.ops)).toEqual(key(a.ops))
+    expect(key(a.ops).length).toBeGreaterThan(30)
+  })
+
+  it('restore snapshot lama tanpa sesi simulasi: operator roster tetap login', () => {
+    const a = setup()
+    a.engine.setTablet('DT-305', true)
+    const old = JSON.parse(a.engine.snapshot())
+    for (const u of old.units) {
+      delete u.simSession
+      delete u.simLoginAt
+    }
+    const b = setup()
+    b.engine.restore(JSON.stringify(old))
+    b.engine.advance(5)
+    const logins = sessions(b.ops).filter((e) => e.action === 'login')
+    expect(logins).toHaveLength(35)
+    expect(logins.some((e) => e.unitId === 'DT-305')).toBe(false)
+  })
+
+  it('reset: unit ditahan dilepas dan operator roster langsung login', () => {
+    const { engine, ops, world } = setup()
+    engine.advance(60)
+    engine.setTablet('DT-101', false, true)
+    ops.length = 0
+    engine.reset()
+    engine.advance(2)
+    const inn = sessions(ops).find((e) => e.unitId === 'DT-101' && e.action === 'login')
+    expect(inn?.operatorId).toBe(world.units.find((u) => u.id === 'DT-101')?.operators.A)
+    expect(engine.units.get('DT-101')?.held).toBe(false)
+  })
+})
+
+describe('simulator: fleet dari data yang disuntikkan', () => {
+  const opts = { seed: 7, emitIntervalS: 2, randomEvents: false, randomWeather: false }
+  const start = shiftByDate('2026-11-05', 'DS').start.getTime()
+  const sink = { telemetry: () => {}, ops: () => {} }
+
+  /** F6 = salinan F5 (EX-05, LZ-05, ROM), aktif, dengan DT-305 + DT-306. F5 tetap nonaktif. */
+  function withF6(d: FleetWorldData): FleetWorldData {
+    const f5 = d.fleets.find((f) => f.id === 'F5') as SimFleetDef
+    const f6: SimFleetDef = {
+      ...f5,
+      id: 'F6',
+      name: 'Fleet Uji',
+      active: true,
+      haul: { ...f5.haul, id: 'R-F6-HAUL' },
+      ret: { ...f5.ret, id: 'R-F6-RETURN' },
+    }
+    return {
+      ...d,
+      fleets: [...d.fleets, f6],
+      assignments: { ...d.assignments, 'DT-305': 'F6', 'DT-306': 'F6' },
+    }
+  }
+
+  it('fleet baru dari data dijalankan', () => {
+    const world = loadWorld(withF6(fleetWorldFromFiles()))
+    const interp = interpreterFromWorld(world)
+    const buf: TelemetryV1[] = []
+    const ops: OpsEvent[] = []
+    const status = new Map<string, UnitStatus>()
+    const engine = new SimEngine(
+      world,
+      { telemetry: (m) => buf.push(m), ops: (e) => ops.push(e) },
+      opts,
+      start,
+    )
+    const valid = new Map<string, number>()
+    const byFleet = new Map<string, number>()
+    for (let s = 0; s < 3 * 3600; s += 60) {
+      engine.advance(60)
+      for (const e of ops.splice(0)) if (e.type === 'status_set') status.set(e.unitId, e.status)
+      buf.sort((a, b) => a.ts.localeCompare(b.ts))
+      for (const m of buf.splice(0)) {
+        const u = engine.units.get(m.unitId)
+        const cls = world.units.find((x) => x.id === m.unitId)?.class ?? 'dump_truck'
+        const r = interp.process(m, {
+          id: m.unitId,
+          cls,
+          fleetId: u?.fleetId ?? null,
+          opStatus: status.get(m.unitId),
+        })
+        if (r?.cycle?.status !== 'valid') continue
+        byFleet.set(u?.fleetId ?? '?', (byFleet.get(u?.fleetId ?? '?') ?? 0) + 1)
+        if (r.cycle.loadGeofenceId === 'GF-LZ-05' && r.cycle.dumpGeofenceId === 'GF-DZ-ROM')
+          valid.set(m.unitId, (valid.get(m.unitId) ?? 0) + 1)
+      }
+    }
+    expect(valid.get('DT-305') ?? 0).toBeGreaterThanOrEqual(3)
+    expect(valid.get('DT-306') ?? 0).toBeGreaterThanOrEqual(3)
+    expect(byFleet.get('F5') ?? 0).toBe(0)
+    expect(engine.units.get('EX-05')?.phase).toBe('work')
+  }, 60_000)
+
+  it('fleet diubah saat truk bermuatan: buang di titik lama, lalu rute baru, tanpa lompat', () => {
+    const files = fleetWorldFromFiles()
+    const world = loadWorld(files)
+    const engine = new SimEngine(world, sink, opts, start)
+    const u = engine.units.get('DT-101') as NonNullable<ReturnType<typeof engine.units.get>>
+    for (let i = 0; i < 4 * 3600 && u.phase !== 'haul'; i++) engine.advance(1)
+    expect(u.phase).toBe('haul')
+    const g = world.graph
+    const haulEdges = g.shortestEdges('LP01', 'DP_T2') ?? []
+    const retEdges = g.shortestEdges('DP_T2', 'LP01') ?? []
+    const changed: FleetWorldData = {
+      ...files,
+      fleets: files.fleets.map((f) =>
+        f.id === 'F1'
+          ? {
+              ...f,
+              dumpGeofenceId: 'GF-DZ-T2',
+              dumpNode: 'DP_T2',
+              haul: { ...f.haul, toNode: 'DP_T2', edges: haulEdges },
+              ret: { ...f.ret, fromNode: 'DP_T2', edges: retEdges },
+            }
+          : f,
+      ),
+    }
+    engine.applyFleetData(changed)
+    expect(u.path?.toNode).toBe('DP_T1')
+    expect(u.fleetId).toBe('F1~prev')
+    expect(u.pendingFleetId).toBe('F1')
+
+    let maxJump = 0
+    let last = { ...u.pos }
+    const step = () => {
+      engine.advance(1)
+      maxJump = Math.max(maxJump, Math.hypot(u.pos.x - last.x, u.pos.y - last.y))
+      last = { ...u.pos }
+    }
+    for (let i = 0; i < 3600 && u.fleetId !== 'F1'; i++) step()
+    expect(u.fleetId).toBe('F1')
+    expect(u.path?.toNode).toBe('LP01')
+    for (let i = 0; i < 2 * 3600 && u.phase !== 'haul'; i++) step()
+    expect(u.phase).toBe('haul')
+    expect(u.path?.toNode).toBe('DP_T2')
+    expect(maxJump).toBeLessThanOrEqual(25)
+    expect(engine.fleets.has('F1~prev')).toBe(false)
+  }, 60_000)
+
+  it('fleet diubah saat bermuatan lalu dilepas: pending null tidak tertimpa jalur alias', () => {
+    const files = fleetWorldFromFiles()
+    const world = loadWorld(files)
+    const engine = new SimEngine(world, sink, opts, start)
+    const u = engine.units.get('DT-101') as NonNullable<ReturnType<typeof engine.units.get>>
+    for (let i = 0; i < 4 * 3600 && u.phase !== 'haul'; i++) engine.advance(1)
+    engine.command({ cmd: 'assign_fleet', unitId: 'DT-101', fleetId: null })
+    expect(u.pendingFleetId).toBeNull()
+    const g = world.graph
+    engine.applyFleetData({
+      ...files,
+      fleets: files.fleets.map((f) =>
+        f.id === 'F1'
+          ? {
+              ...f,
+              dumpGeofenceId: 'GF-DZ-T2',
+              dumpNode: 'DP_T2',
+              haul: { ...f.haul, toNode: 'DP_T2', edges: g.shortestEdges('LP01', 'DP_T2') ?? [] },
+              ret: { ...f.ret, fromNode: 'DP_T2', edges: g.shortestEdges('DP_T2', 'LP01') ?? [] },
+            }
+          : f,
+      ),
+    })
+    expect(u.fleetId).toBe('F1~prev')
+    expect(u.pendingFleetId).toBeNull()
+  }, 60_000)
+
+  it('assign_fleet tanpa muatan / saat breakdown menghapus pending fleet lama', () => {
+    const engine = new SimEngine(loadWorld(), sink, opts, start)
+    engine.advance(45 * 60)
+    const t = engine.units.get('DT-101') as NonNullable<ReturnType<typeof engine.units.get>>
+    for (let i = 0; i < 3600 && t.loaded; i++) engine.advance(1)
+    t.pendingFleetId = 'F1'
+    engine.command({ cmd: 'assign_fleet', unitId: 'DT-101', fleetId: 'F2' })
+    expect(t.fleetId).toBe('F2')
+    expect(t.pendingFleetId).toBeUndefined()
+
+    const b = engine.units.get('DT-204') as NonNullable<ReturnType<typeof engine.units.get>>
+    engine.command({ cmd: 'breakdown', unitId: 'DT-204', categoryCode: 'B01' })
+    b.pendingFleetId = 'F2'
+    engine.command({ cmd: 'assign_fleet', unitId: 'DT-204', fleetId: 'F3' })
+    expect(b.fleetId).toBe('F3')
+    expect(b.pendingFleetId).toBeUndefined()
+  }, 60_000)
+
+  it('truk breakdown dikeluarkan dari fleet: cuma pembukuan, setelah perbaikan ke PARK', () => {
+    const engine = new SimEngine(loadWorld(), sink, opts, start)
+    engine.advance(45 * 60)
+    const u = engine.units.get('DT-204') as NonNullable<ReturnType<typeof engine.units.get>>
+    engine.command({ cmd: 'breakdown', unitId: 'DT-204', categoryCode: 'B01' })
+    engine.command({ cmd: 'assign_fleet', unitId: 'DT-204', fleetId: null })
+    const p0 = { ...u.pos }
+    engine.advance(120)
+    expect(Math.hypot(u.pos.x - p0.x, u.pos.y - p0.y)).toBeLessThan(1)
+    expect(u.phase).toBe('breakdown')
+    engine.command({ cmd: 'repair', unitId: 'DT-204' })
+    let toPark = false
+    for (let i = 0; i < 40 * 60 && !toPark; i += 10) {
+      engine.advance(10)
+      toPark = u.path?.toNode === 'PARK'
+    }
+    expect(toPark).toBe(true)
+  }, 60_000)
+
+  it('excavator pengganti: EX-05 pindah ke titik muat F2 dan memuat, EX-02 rusak digeser, lalu dikembalikan', () => {
+    const files = fleetWorldFromFiles()
+    const engine = new SimEngine(loadWorld(files), sink, opts, start)
+    engine.advance(45 * 60)
+    const ex02 = engine.units.get('EX-02') as NonNullable<ReturnType<typeof engine.units.get>>
+    const ex05 = engine.units.get('EX-05') as NonNullable<ReturnType<typeof engine.units.get>>
+    const home05 = { ...ex05.pos }
+    const spot = { ...ex02.pos }
+    engine.command({ cmd: 'breakdown', unitId: 'EX-02', categoryCode: 'B01' })
+    engine.advance(60)
+    const swap = (loaderId: string): FleetWorldData => ({
+      ...files,
+      fleets: files.fleets.map((f) => (f.id === 'F2' ? { ...f, loaderId } : f)),
+    })
+    engine.applyFleetData(swap('EX-05'))
+    const dist = (a: { x: number; y: number }, b: { x: number; y: number }) =>
+      Math.hypot(a.x - b.x, a.y - b.y)
+    expect(dist(ex05.pos, spot)).toBeLessThan(1)
+    expect(dist(ex02.pos, spot)).toBeGreaterThan(20)
+    expect(ex05.phase).toBe('work')
+    const f2 = engine.fleets.get('F2')
+    let loaded = 0
+    for (let i = 0; i < 30 * 60; i += 10) {
+      engine.advance(10)
+      if (f2?.loading) loaded++
+    }
+    expect(loaded).toBeGreaterThan(0)
+
+    engine.command({ cmd: 'repair', unitId: 'EX-02' })
+    engine.applyFleetData(swap('EX-02'))
+    expect(dist(ex02.pos, spot)).toBeLessThan(1)
+    expect(dist(ex05.pos, home05)).toBeLessThan(1)
+    engine.advance(120)
+    expect(ex05.phase).toBe('standby')
+  }, 60_000)
+
+  it('excavator pengganti saat ganti shift (P2H): mulai kerja begitu ganti shift selesai', () => {
+    const files = fleetWorldFromFiles()
+    const engine = new SimEngine(loadWorld(files), sink, opts, start)
+    engine.advance(60)
+    const ex05 = engine.units.get('EX-05') as NonNullable<ReturnType<typeof engine.units.get>>
+    expect(ex05.phase).toBe('shift_start')
+    engine.command({ cmd: 'breakdown', unitId: 'EX-02', categoryCode: 'B01' })
+    engine.applyFleetData({
+      ...files,
+      fleets: files.fleets.map((f) => (f.id === 'F2' ? { ...f, loaderId: 'EX-05' } : f)),
+    })
+    engine.advance(40 * 60)
+    expect(ex05.phase).toBe('work')
+  }, 60_000)
+
+  it('applyFleetData dengan data sama tidak mengubah apa pun', () => {
+    const a = new SimEngine(loadWorld(), sink, opts, start)
+    const b = new SimEngine(loadWorld(), sink, opts, start)
+    a.advance(600)
+    b.advance(600)
+    b.applyFleetData(fleetWorldFromFiles())
+    a.advance(600)
+    b.advance(600)
+    expect(b.units.get('DT-201')?.pos.x).toBeCloseTo(a.units.get('DT-201')?.pos.x ?? 0, 6)
+    expect(b.units.get('DT-201')?.pos.y).toBeCloseTo(a.units.get('DT-201')?.pos.y ?? 0, 6)
   })
 })

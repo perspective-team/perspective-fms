@@ -43,6 +43,8 @@ export type GfProps = {
   speedLimitKmh: number | null
   materialCode: string | null
   loaderUnitId: string | null
+  /** simpul jalan tempat truk berhenti (area muat/buang), diisi server */
+  nodeId: string | null
   isActive: boolean
   source: 'editor' | 'site'
   shape: { kind: 'polygon' } | { kind: 'circle'; center: [number, number]; radiusM: number }

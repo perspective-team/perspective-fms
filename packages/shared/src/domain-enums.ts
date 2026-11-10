@@ -27,7 +27,7 @@ export const UNIT_CLASSES = [
 ] as const
 export type UnitClass = (typeof UNIT_CLASSES)[number]
 
-export const ROLES = ['dispatcher', 'safety', 'manager', 'maintenance', 'admin'] as const
+export const ROLES = ['dispatcher', 'safety', 'manager', 'maintenance', 'admin', 'developer'] as const
 export type Role = (typeof ROLES)[number]
 
 export const SHIFT_CODES = ['DS', 'NS'] as const
@@ -35,6 +35,16 @@ export type ShiftCode = (typeof SHIFT_CODES)[number]
 
 export const SESSION_END_REASONS = ['shift_end', 'replaced', 'timeout', 'logout'] as const
 export type SessionEndReason = (typeof SESSION_END_REASONS)[number]
+
+/** Asal sesi operator: login tablet asli, atau operator simulasi (ditulis worker). */
+export const SESSION_SOURCES = ['tablet', 'sim'] as const
+export type SessionSource = (typeof SESSION_SOURCES)[number]
+
+export const ATTENDANCE_STATUSES = ['on_time', 'late', 'not_yet', 'absent', 'off_schedule'] as const
+export type AttendanceStatus = (typeof ATTENDANCE_STATUSES)[number]
+
+export const ATTENDANCE_TAGS = ['moved', 'substitute', 'off_schedule'] as const
+export type AttendanceTag = (typeof ATTENDANCE_TAGS)[number]
 
 export const ALERT_TYPES = [
   'breakdown',
@@ -45,6 +55,9 @@ export const ALERT_TYPES = [
   'offline',
   'dispatch_suggestion',
   'hm_missing',
+  'fatigue',
+  /** form bugar selamat di tablet dijawab berisiko (tidur kurang, obat, masalah, belum siap) */
+  'fit_to_work',
   'system',
 ] as const
 export type AlertType = (typeof ALERT_TYPES)[number]

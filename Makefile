@@ -7,7 +7,7 @@ COMPOSE := docker compose
 export
 
 .PHONY: help infra up up-prod dev down restart logs ps psql redis-cli migrate migrate-status migrate-new \
-        db-reset seed seed-prod reset lan-ip capture check sim-check site-data
+        db-reset seed seed-prod user-add user-add-prod reset lan-ip capture check sim-check site-data
 
 help: ## Daftar perintah
 	@grep -hE '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[1m%-15s\033[0m %s\n", $$1, $$2}'
@@ -75,6 +75,26 @@ seed: infra ## Isi master data, peta, histori 30 hari (laptop, butuh Node). Data
 seed-prod: infra ## Server: seed lewat image worker (tanpa Node). Data lama hilang!
 	$(COMPOSE) --profile app run --rm worker node dist/seed.js
 	$(COMPOSE) --profile app restart worker simulator web
+
+# Satu akun dengan password sendiri (mis. developer), tanpa mengosongkan DB. Password lewat env, tidak di repo:
+#   read -rs FMS_NEW_PASSWORD; export FMS_NEW_PASSWORD
+#   make user-add USERNAME=developer ROLE=developer NAME="Developer"
+# Argumen wajib dari baris perintah ($(origin) "command line"), bukan dari env atau .env.
+define user_add_check
+	@test "$(origin USERNAME)" = "command line" -a "$(origin ROLE)" = "command line" -a "$(origin NAME)" = "command line" || \
+	  (echo 'pakai: make $@ USERNAME=<id> ROLE=<role> NAME="<nama>" [TITLE="<jabatan>"]'; exit 1)
+	@test -n "$$FMS_NEW_PASSWORD" || \
+	  (echo 'FMS_NEW_PASSWORD kosong. Isi dulu: read -rs FMS_NEW_PASSWORD; export FMS_NEW_PASSWORD'; exit 1)
+endef
+
+user-add: infra ## Laptop: buat/perbarui satu akun: make user-add USERNAME=.. ROLE=.. NAME=".."
+	$(user_add_check)
+	pnpm --filter @fms/db user --username="$(USERNAME)" --role="$(ROLE)" --name="$(NAME)" $(if $(TITLE),--title="$(TITLE)")
+
+user-add-prod: infra ## Server: sama dengan user-add, lewat image worker
+	$(user_add_check)
+	$(COMPOSE) --profile app run --rm -e FMS_NEW_PASSWORD worker node dist/seed.js user \
+	  --username="$(USERNAME)" --role="$(ROLE)" --name="$(NAME)" $(if $(TITLE),--title="$(TITLE)")
 
 reset: db-reset seed ## Reset total: DB kosong, migrate, seed ulang
 

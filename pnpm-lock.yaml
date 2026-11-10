@@ -190,6 +190,9 @@ importers:
 
   apps/simulator:
     dependencies:
+      '@fms/db':
+        specifier: workspace:*
+        version: link:../../packages/db
       '@fms/domain':
         specifier: workspace:*
         version: link:../../packages/domain

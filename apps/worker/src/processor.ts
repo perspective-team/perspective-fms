@@ -4,9 +4,12 @@
  */
 import type { Db, OpenSessionRow } from '@fms/db'
 import {
+  closeSimSession,
   insertAlert,
   insertBreakdown,
   latestOpenBreakdownId,
+  openSessions,
+  openSimSession,
   resolveAlertsByRef,
   resolveBreakdown,
   resolveOpenAlerts,
@@ -17,9 +20,11 @@ import {
   type Interpretation,
   OVERSPEED_LABEL,
   type OverspeedEvent,
+  READY_REASON,
   refuelDeviationPct,
   shiftAt,
   shiftByDate,
+  statusAfterRepair,
 } from '@fms/domain'
 import type {
   AlertLite,
@@ -35,8 +40,18 @@ import type {
 } from '@fms/shared'
 import { CHANNELS } from '@fms/shared'
 import type { Redis } from '@fms/shared/redis'
-import { type Ctx, reloadGeofences, reloadRules } from './context'
-import { applySessionEvent, NO_OPERATOR_REASON } from './sessions'
+import {
+  type Ctx,
+  defaultMaterialCode,
+  type FleetInfo,
+  payloadFor,
+  reloadGeofences,
+  reloadMaterials,
+  reloadRules,
+} from './context'
+import { resetTargetShift } from './kpi'
+import { applySessionEvent, loggedInOperator, NO_OPERATOR_REASON } from './sessions'
+import { loadScheduleIntoProcess } from './shift-schedule'
 import type { DbWriter } from './writer'
 
 export type LiveUnit = {
@@ -81,6 +96,8 @@ export type LiveUnit = {
   sessionOperatorId?: string | null
   /** unit ditahan tanpa operator (sesi ditutup): `operatorFor` null sampai login baru atau demo reset */
   noOperator?: boolean
+  /** operator simulasi yang sedang login (sesi sim terbuka); atribusi tetap roster */
+  simOperatorId?: string | null
 }
 
 export type ProcessorState = {
@@ -91,6 +108,16 @@ export type ProcessorState = {
 }
 
 const SEEN_OPS_MAX = 5000
+/** event muat ulang / evaluasi: idempoten, tidak lewat dedupe */
+const RELOAD_OPS = new Set<OpsEvent['type']>([
+  'shift_schedule_changed',
+  'materials_changed',
+  'fleet_changed',
+  'geofence_changed',
+  'rules_changed',
+  'demo_reset',
+  'suggestion_evaluate',
+])
 
 export class Processor {
   readonly units = new Map<string, LiveUnit>()
@@ -170,6 +197,14 @@ export class Processor {
       }
       base.hasOpenLog = !!o
       this.units.set(info.id, base)
+    }
+    // operator sim yang sedang login (snapshot lama tanpa field ini): dari sesi sim terbuka di DB
+    if ([...this.units.values()].some((u) => u.simOperatorId === undefined)) {
+      for (const s of await openSessions(this.sql, { source: 'sim' })) {
+        const u = this.units.get(s.unitId)
+        if (u && u.simOperatorId === undefined) u.simOperatorId = s.operatorId
+      }
+      for (const u of this.units.values()) u.simOperatorId ??= null
     }
     if (saved?.interpreter) this.ctx.interpreter.restore(saved.interpreter)
     this.seenOps = new Set(saved?.seenOps ?? [])
@@ -318,6 +353,12 @@ export class Processor {
     u.lastTs = ts
 
     this.splitAtShift(u, ts)
+    // tiba di tujuan perintah go_to/follow_route: Standby menunggu perintah (worker yang menentukan, bukan simulator)
+    if (u.opStatus !== 'breakdown' && this.dispatch?.onPosition(u.id, r.xy, t.speedKmh, ts)) {
+      u.opStatus = 'standby'
+      u.opReason = READY_REASON
+      u.opSource = 'auto'
+    }
     const eff = this.effective(u, r.autoStatus)
     this.transition(
       u,
@@ -461,9 +502,16 @@ export class Processor {
   private handleCycle(u: LiveUnit, c: CycleRecord, ts: number) {
     const info = this.ctx.units.get(u.id)
     if (!info) return
-    const fleet = info.fleetId ? this.ctx.fleets.get(info.fleetId) : undefined
-    const material = c.materialCode ?? fleet?.materialCode ?? 'OB'
-    const nominal = info.specs.payload?.[material] ?? Object.values(info.specs.payload ?? {})[0] ?? 0
+    // truk dipindah fleet di tengah siklus: siklus yang selesai tetap milik fleet loader tempat ia dimuat
+    const owns = (f: FleetInfo | undefined) =>
+      f && (c.loaderUnitId ? f.loaderUnitId === c.loaderUnitId : f.loadGeofenceId === c.loadGeofenceId)
+    const current = info.fleetId ? this.ctx.fleets.get(info.fleetId) : undefined
+    const fleet = owns(current)
+      ? current
+      : ([...this.ctx.fleets.values()].find((f) => f.isActive && owns(f)) ?? current)
+    const fleetId = fleet?.id ?? info.fleetId
+    const material = c.materialCode ?? fleet?.materialCode ?? defaultMaterialCode(this.ctx)
+    const nominal = payloadFor(this.ctx, info.modelId, material)
     const measured = c.measuredPayload != null && c.measuredPayload > 0 ? c.measuredPayload : null
     const payload = c.status === 'valid' ? (measured ?? nominal) : (measured ?? nominal)
     const source = measured != null ? (info.specs.payload_source ?? 'nominal') : 'nominal'
@@ -471,7 +519,7 @@ export class Processor {
     const opId = this.operatorFor(u.id, c.dumpEndAt)
     const key = `${shift.shiftDate}:${shift.code}`
     if (c.status === 'valid') {
-      this.dispatch?.onCycle(u.id, info.fleetId, c.dumpEndAt)
+      this.dispatch?.onCycle(u.id, fleetId, c.dumpEndAt)
       if (u.ritShiftKey !== key) {
         u.ritShiftKey = key
         u.rit = 0
@@ -485,7 +533,7 @@ export class Processor {
                            shift_date, shift_code, queue_load_at, load_start_at, load_end_at, dump_arrive_at, dump_start_at,
                            dump_end_at, queue_load_s, load_s, haul_s, queue_dump_s, dump_s, payload, payload_source,
                            distance_loaded_m, status, suspect_reason, source)
-        VALUES (${u.id}, ${opId}, ${c.loaderUnitId}, ${info.fleetId}, ${material}, ${c.loadGeofenceId}, ${c.dumpGeofenceId},
+        VALUES (${u.id}, ${opId}, ${c.loaderUnitId}, ${fleetId}, ${material}, ${c.loadGeofenceId}, ${c.dumpGeofenceId},
                 ${shift.shiftDate}, ${shift.code}, ${d(c.queueLoadAt)}, ${d(c.loadStartAt)}, ${new Date(c.loadEndAt)},
                 ${d(c.dumpArriveAt)}, ${d(c.dumpStartAt)}, ${new Date(c.dumpEndAt)}, ${c.queueLoadS}, ${c.loadS}, ${c.haulS},
                 ${c.queueDumpS}, ${c.dumpS}, ${Math.round(payload * 100) / 100}, ${source}, ${c.distanceLoadedM},
@@ -499,7 +547,7 @@ export class Processor {
           data: {
             id: row?.id ?? null,
             unitId: u.id,
-            fleetId: info.fleetId,
+            fleetId,
             material,
             payload,
             status: c.status,
@@ -555,8 +603,19 @@ export class Processor {
   /** Event ops idempoten: sumber yang mengirim ulang (restart simulator, retry) tidak menggandakan data. */
   private alreadySeen(e: OpsEvent): boolean {
     const unit = 'unitId' in e ? e.unitId : ''
+    // ts dari jam sim (detik bulat, tetap saat dijeda): pembeda isi event wajib masuk key
     const extra =
-      e.type === 'status_set' ? `${e.status}:${e.reasonCode}` : e.type === 'breakdown_updated' ? e.status : ''
+      e.type === 'status_set'
+        ? `${e.status}:${e.reasonCode}`
+        : e.type === 'breakdown_updated'
+          ? e.status
+          : e.type === 'sim_operator_session'
+            ? `${e.action}:${e.operatorId}`
+            : e.type === 'operator_session'
+              ? `${e.operatorId}:${e.hold ?? false}:${e.sessionId}`
+              : e.type === 'order_acked'
+                ? String(e.orderId)
+                : ''
     const key = `${e.type}|${unit}|${e.ts}|${extra}`
     if (this.seenOps.has(key)) return true
     this.seenOps.add(key)
@@ -568,7 +627,17 @@ export class Processor {
   }
 
   async handleOps(e: OpsEvent) {
-    if (this.alreadySeen(e)) return
+    try {
+      await this.applyOps(e)
+    } catch (err) {
+      // muat ulang dari DB gagal: catat dan lanjut, sisa batch tetap diproses dan di-ack (tidak hilang)
+      ;(this.opts.log ?? console).error({ err, type: e.type }, 'gagal memproses event ops')
+    }
+  }
+
+  private async applyOps(e: OpsEvent) {
+    // muat ulang selalu aman diulang; dua perubahan saat jam simulasi dijeda punya ts sama
+    if (!RELOAD_OPS.has(e.type) && this.alreadySeen(e)) return
     const ts = Date.parse(e.ts)
     if (ts > this.now) this.now = ts
     switch (e.type) {
@@ -607,10 +676,16 @@ export class Processor {
           )
         })
         if (u.opStatus === 'breakdown') {
+          // unit bertablet menunggu Mulai kerja (S06), unit ditahan tetap tanpa operator (S07), lainnya Operasi
+          const next = statusAfterRepair({
+            tabletSession: Boolean(u.sessionOperatorId),
+            noOperator: Boolean(u.noOperator),
+          })
           u.opSince = ts
-          u.opStatus = 'operating'
-          u.opReason = null
-          this.transition(u, ts, 'operating', null, u.activity, 'tablet')
+          u.opStatus = next.status
+          u.opReason = next.reasonCode
+          const eff = this.effective(u, { status: 'operating', reason: null })
+          this.transition(u, ts, eff.status, eff.reason, u.activity, 'tablet')
         }
         return
       }
@@ -622,10 +697,17 @@ export class Processor {
       case 'refuel_recorded':
         return this.onRefuel(e, ts)
       case 'order_acked':
-        this.dispatch?.onOrderAcked(e.orderId, e.unitId, ts)
+        this.dispatch?.onOrderAcked(
+          e.orderId,
+          e.unitId,
+          ts,
+          this.units.get(e.unitId)?.sessionOperatorId ?? null,
+        )
         return
       case 'fleet_changed':
         await this.dispatch?.reloadFleets()
+        // material area muat bisa ikut berubah (Setting fleet)
+        await reloadGeofences(this.sql, this.ctx)
         return
       case 'suggestion_evaluate':
         this.dispatch?.forceEvaluate()
@@ -639,9 +721,15 @@ export class Processor {
         return
       case 'operator_session': {
         const u = this.units.get(e.unitId)
-        if (u) applySessionEvent(u, { operatorId: e.operatorId, hold: e.hold })
+        if (u) {
+          applySessionEvent(u, { operatorId: e.operatorId, hold: e.hold })
+          // login tablet atau unit dilepas/ditahan: sesi sim unit ini sudah ditutup web (replaced)
+          u.simOperatorId = null
+        }
         return
       }
+      case 'sim_operator_session':
+        return this.onSimSession(e, ts)
       case 'session_hm_filled':
         // HM akhir sesi itu sudah terisi: alert "HM akhir belum diisi" selesai
         this.writer.enqueue('hm-filled', async (sql) => {
@@ -661,6 +749,16 @@ export class Processor {
         return
       case 'rules_changed':
         await reloadRules(this.sql, this.ctx)
+        resetTargetShift()
+        return
+      case 'materials_changed':
+        await reloadMaterials(this.sql, this.ctx)
+        // material baru/aktif tengah shift: target shift berjalan perlu diisi (insert ON CONFLICT DO NOTHING)
+        resetTargetShift()
+        return
+      case 'shift_schedule_changed':
+        // web sudah mengirim `cmd:sim shift_schedule`
+        await loadScheduleIntoProcess(this.sql, this.redis, { notifySim: false })
         return
       default:
         return
@@ -684,6 +782,76 @@ export class Processor {
     const eff = this.effective(u, { status: 'operating', reason: null })
     // aktivitas dipertahankan; status 'operating' akan dihitung ulang dari telemetri berikutnya
     this.transition(u, ts, eff.status, eff.reason, u.activity, e.source)
+  }
+
+  private operatorChanged(
+    unitId: string,
+    at: string,
+    op: { operatorId: string; operatorName: string; sessionId: number } | null = null,
+  ) {
+    this.publish({
+      type: 'operator_changed',
+      data: {
+        unitId,
+        operatorId: op?.operatorId ?? null,
+        operatorName: op?.operatorName ?? null,
+        sessionId: op?.sessionId ?? null,
+        at,
+      },
+    })
+  }
+
+  /**
+   * Operator simulasi login/logout (data mentah dari simulator). Worker yang menulis sesi `source = 'sim'`.
+   * Unit yang dipegang tablet asli diabaikan. Atribusi operator tidak berubah (operator sim = roster).
+   */
+  private onSimSession(e: Extract<OpsEvent, { type: 'sim_operator_session' }>, ts: number) {
+    const u = this.units.get(e.unitId)
+    if (!u) return
+    const at = new Date(ts)
+    if (e.action === 'login') {
+      if (u.sessionOperatorId) return
+      u.simOperatorId = e.operatorId
+      // unit ditahan yang dilepas simulator di awal shift kembali teratribusi ke roster
+      u.noOperator = false
+      this.writer.enqueue('sim-session', async (sql) => {
+        const shift = shiftAt(at)
+        const r = await openSimSession(sql, {
+          unitId: e.unitId,
+          operatorId: e.operatorId,
+          at,
+          shiftDate: shift.shiftDate,
+          shiftCode: shift.code,
+        })
+        if (!r) {
+          if (u.simOperatorId === e.operatorId) u.simOperatorId = null
+          return
+        }
+        if (r.created)
+          this.operatorChanged(e.unitId, e.ts, {
+            operatorId: e.operatorId,
+            operatorName: r.operatorName,
+            sessionId: r.id,
+          })
+      })
+      return
+    }
+    if (u.simOperatorId === e.operatorId) u.simOperatorId = null
+    this.writer.enqueue('sim-session', async (sql) => {
+      const closed = await closeSimSession(sql, { unitId: e.unitId, operatorId: e.operatorId, at })
+      if (closed && !u.sessionOperatorId) this.operatorChanged(e.unitId, e.ts)
+    })
+  }
+
+  /** Sesi sim yang ditutup di jam selesai shift-nya (simulator berhenti): lepas status login dan beri tahu UI. */
+  onSimSessionsClosed(list: OpenSessionRow[]): void {
+    for (const s of list) {
+      const u = this.units.get(s.unitId)
+      if (u && u.simOperatorId === s.operatorId) u.simOperatorId = null
+      if (!u?.sessionOperatorId) {
+        this.operatorChanged(s.unitId, shiftByDate(s.shiftDate, s.shiftCode).end.toISOString())
+      }
+    }
   }
 
   /**
@@ -710,6 +878,7 @@ export class Processor {
     if (u) {
       // tanda tanpa operator dulu, supaya interval Standby berikut tidak dicatat atas nama operator lama
       applySessionEvent(u, { operatorId: null, hold: true })
+      this.operatorChanged(u.id, at.toISOString())
       this.setOpStatus(
         { unitId: u.id, status: 'standby', reasonCode: NO_OPERATOR_REASON, source: 'tablet' },
         at.getTime(),
@@ -860,6 +1029,7 @@ export class Processor {
         spd: Math.round(u.spd),
         hdg: Math.round(u.hdg),
         st: u.status,
+        rs: u.reason ?? null,
         act: u.activity,
         ld: u.loaded,
         fl: info?.fleetId ?? null,
@@ -892,6 +1062,7 @@ export class Processor {
         modelId: info?.modelId ?? '',
         reason: u.reason,
         operatorId: this.operatorFor(u.id, u.lastTs),
+        loggedIn: loggedInOperator(u) !== null,
         limit: u.limit,
         ovs: u.ovs,
         payload: u.payload,

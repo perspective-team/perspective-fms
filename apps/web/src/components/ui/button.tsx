@@ -18,6 +18,8 @@ const buttonVariants = cva(
         outline: 'border border-line bg-transparent text-ink hover:bg-surface-2',
         ghost: 'text-ink-2 hover:bg-surface-2 hover:text-ink',
         destructive: 'bg-st-breakdown text-ink hover:bg-st-breakdown/90',
+        /** hijau Operasi: Mulai kerja di tablet, konfirmasi kondisi aman */
+        success: 'bg-st-operating text-accent-ink hover:bg-st-operating/90 active:bg-st-operating/80',
         link: 'text-accent-text underline-offset-4 hover:underline',
       },
       size: {

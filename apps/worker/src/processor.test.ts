@@ -1,0 +1,195 @@
+// Tes Processor tanpa DB: ctx, sql, redis, dan writer di-stub.
+import type { Db } from '@fms/db'
+import type { Redis } from '@fms/shared/redis'
+import { describe, expect, it, vi } from 'vitest'
+import type { Ctx } from './context'
+import { Dispatch } from './dispatch'
+import { type LiveUnit, Processor } from './processor'
+import type { DbWriter } from './writer'
+
+const TS = Date.parse('2026-11-07T02:00:00.000Z')
+
+function liveUnit(id: string, over: Partial<LiveUnit>): LiveUnit {
+  return {
+    id,
+    lon: 116.85,
+    lat: -0.62,
+    spd: 0,
+    hdg: 0,
+    ign: true,
+    payload: null,
+    fuelLph: null,
+    fuelTotal: null,
+    hm: null,
+    activity: null,
+    loaded: false,
+    zones: [],
+    limit: null,
+    ovs: false,
+    opStatus: 'operating',
+    opReason: null,
+    opSource: 'auto',
+    status: 'operating',
+    reason: null,
+    since: TS,
+    lastTs: TS,
+    lastSavedTs: 0,
+    offline: false,
+    logShiftKey: '',
+    hasOpenLog: false,
+    rit: 0,
+    ritShiftKey: '',
+    idleAlertAt: 0,
+    tamperAlertAt: 0,
+    totalAtLastRefuel: null,
+    lastCycleId: null,
+    opSince: TS,
+    ...over,
+  }
+}
+
+function makeProcessor(units: LiveUnit[], interpretation?: Record<string, unknown>) {
+  const ctx = {
+    units: new Map(
+      units.map((u) => [
+        u.id,
+        { id: u.id, cls: 'dump_truck', modelId: 'x', fleetId: 'F1', roster: { A: null, B: null } },
+      ]),
+    ),
+    locator: { describe: () => ({ label: 'HR-01 KM 1,0' }) },
+    interpreter: { process: () => interpretation ?? null },
+  } as unknown as Ctx
+  const writer = { enqueue: vi.fn(), addTelemetry: vi.fn(), addFuel: vi.fn() } as unknown as DbWriter
+  const p = new Processor(ctx, {} as Db, {} as Redis, writer, { saveIntervalS: 5 })
+  p.dispatch = new Dispatch(ctx, {} as Db, writer, vi.fn())
+  for (const u of units) p.units.set(u.id, u)
+  return p
+}
+
+function interpretation(xy: { x: number; y: number }) {
+  return {
+    ts: TS + 60_000,
+    xy,
+    stepM: 0,
+    entered: [],
+    exited: [],
+    zones: [],
+    activity: 'idle',
+    autoStatus: { status: 'operating', reason: null },
+    loaded: false,
+    limitKmh: null,
+    limitRef: null,
+    roadId: null,
+    cycle: null,
+    cycleClose: null,
+    overspeed: null,
+    overspeedActive: false,
+    idle: null,
+    fuel: null,
+  }
+}
+
+const resolved = (unitId: string, n: number) =>
+  ({
+    type: 'breakdown_updated',
+    ts: new Date(TS + n * 1000).toISOString(),
+    actor: 'maintenance',
+    unitId,
+    breakdownId: n,
+    status: 'resolved',
+  }) as const
+
+describe('Processor: breakdown selesai', () => {
+  it('unit bertablet jadi Standby S06, unit tanpa sesi Operasi, unit ditahan Standby S07', async () => {
+    const p = makeProcessor([
+      liveUnit('DT-101', { opStatus: 'breakdown', status: 'breakdown', sessionOperatorId: 'OPR-1001' }),
+      liveUnit('DT-102', { opStatus: 'breakdown', status: 'breakdown' }),
+      liveUnit('DT-103', { opStatus: 'breakdown', status: 'breakdown', noOperator: true }),
+    ])
+    await p.handleOps(resolved('DT-101', 1))
+    await p.handleOps(resolved('DT-102', 2))
+    await p.handleOps(resolved('DT-103', 3))
+    expect(p.units.get('DT-101')).toMatchObject({ opStatus: 'standby', opReason: 'S06', status: 'standby' })
+    expect(p.units.get('DT-102')).toMatchObject({ opStatus: 'operating', opReason: null })
+    expect(p.units.get('DT-103')).toMatchObject({ opStatus: 'standby', opReason: 'S07', reason: 'S07' })
+  })
+})
+
+describe('Processor: tiba di tujuan perintah', () => {
+  it('unit yang tiba di tujuan go_to jadi Standby S06 otomatis', () => {
+    const p = makeProcessor([liveUnit('DT-103', {})], interpretation({ x: 5, y: 0 }))
+    p.dispatch?.trackArrival('DT-103', 9, { x: 0, y: 0 })
+    p.handleTelemetry({
+      v: 1,
+      unitId: 'DT-103',
+      ts: new Date(TS + 60_000).toISOString(),
+      lon: 116.85,
+      lat: -0.62,
+      speedKmh: 0,
+      headingDeg: 0,
+      ignition: true,
+    } as never)
+    expect(p.units.get('DT-103')).toMatchObject({
+      opStatus: 'standby',
+      opReason: 'S06',
+      opSource: 'auto',
+      status: 'standby',
+      reason: 'S06',
+    })
+  })
+})
+
+describe('Processor: ritase truk yang dipindah fleet di tengah siklus', () => {
+  it('siklus di loader F1 dibukukan F1 walau fleet unit sudah F2', () => {
+    const p = makeProcessor([liveUnit('DT-101', {})])
+    // biome-ignore lint/suspicious/noExplicitAny: stub konteks fleet untuk tes
+    const ctx = (p as any).ctx as Ctx
+    const info = ctx.units.get('DT-101')
+    if (info) info.fleetId = 'F2'
+    Object.assign(ctx, {
+      payloads: [],
+      materials: new Map(),
+      fleets: new Map([
+        [
+          'F1',
+          { id: 'F1', loaderUnitId: 'EX-01', loadGeofenceId: 'GF-LZ-01', materialCode: 'OB', isActive: true },
+        ],
+        [
+          'F2',
+          { id: 'F2', loaderUnitId: 'EX-02', loadGeofenceId: 'GF-LZ-02', materialCode: 'OB', isActive: true },
+        ],
+      ]),
+    })
+    const onCycle = vi.spyOn(p.dispatch as Dispatch, 'onCycle')
+    const end = TS + 600_000
+    // biome-ignore lint/suspicious/noExplicitAny: akses method private untuk tes
+    ;(p as any).handleCycle(
+      p.units.get('DT-101'),
+      {
+        status: 'valid',
+        loaderUnitId: 'EX-01',
+        loadGeofenceId: 'GF-LZ-01',
+        materialCode: 'OB',
+        dumpEndAt: end,
+        loadEndAt: end - 300_000,
+      },
+      end,
+    )
+    expect(onCycle).toHaveBeenCalledWith('DT-101', 'F1', end)
+  })
+})
+
+describe('Processor.liteUnits', () => {
+  it('mengirim alasan status (rs), null kalau tidak ada', () => {
+    const p = makeProcessor([
+      liveUnit('DT-101', { status: 'standby', reason: 'S06', opStatus: 'standby', opReason: 'S06' }),
+      liveUnit('DT-102', { status: 'operating', reason: null }),
+    ])
+    const lite = p.liteUnits()
+    const a = lite.find((u) => u.id === 'DT-101')
+    const b = lite.find((u) => u.id === 'DT-102')
+    expect(a?.rs).toBe('S06')
+    expect(b?.rs).toBeNull()
+    expect(b && 'rs' in b).toBe(true)
+  })
+})

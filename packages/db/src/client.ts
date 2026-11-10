@@ -13,6 +13,8 @@ export type CreateDbOptions = {
   max?: number
   applicationName?: string
   debug?: boolean
+  /** true = semua transaksi read-only (simulator cuma membaca) */
+  readOnly?: boolean
 }
 
 /**
@@ -28,7 +30,11 @@ export function createDb(url: string, opts: CreateDbOptions = {}): Db {
     onnotice: () => {},
     // hanya nama kolom yang diubah; isi kolom JSON dibiarkan apa adanya (postgres.camel ikut mengubah key JSON)
     transform: { column: { from: postgres.toCamel, to: postgres.fromCamel }, undefined: null },
-    connection: { application_name: opts.applicationName ?? 'fms', TimeZone: 'UTC' },
+    connection: {
+      application_name: opts.applicationName ?? 'fms',
+      TimeZone: 'UTC',
+      ...(opts.readOnly ? { default_transaction_read_only: true } : {}),
+    },
     types: {
       numeric: {
         to: NUMERIC_OID,

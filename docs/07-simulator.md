@@ -4,7 +4,7 @@ Simulator = **emulator alat**. Dia pura-pura jadi GPS tracker + flow meter + pay
 
 Yang boleh dikirim simulator:
 - `tlm:raw`: telemetri mentah (format `TelemetryV1`, lihat 04-architecture).
-- `evt:ops`: hanya data yang di dunia nyata diinput manusia di lapangan, yaitu catatan isi BBM (`refuel_recorded`) dan aksi tablet tiruan untuk unit yang tidak sedang dipegang tablet asli (lihat bagian 9).
+- `evt:ops`: hanya data yang di dunia nyata diinput manusia di lapangan, yaitu catatan isi BBM (`refuel_recorded`), login/logout operator simulasi di pergantian shift (`sim_operator_session`, lihat bagian 9), dan aksi tablet tiruan untuk unit yang tidak sedang dipegang tablet asli (lihat bagian 9).
 - `sim:clock` + event `clock`.
 
 ## 1. Mode jalan
@@ -26,7 +26,7 @@ Histori 30 hari tidak dibuat simulator (pakai generator statistik di seed, lihat
 
 ## 3. Jalan di jaringan jalan
 
-- Graf dari `data/site/road-network.geojson` + `road-nodes.geojson`. Rute fleet siap pakai di `routes.json`. Untuk tujuan lain (re-assign, ke workshop, ke titik peta) cari rute pakai Dijkstra di graf (implementasi di `packages/domain/src/graph.ts`).
+- Graf dari `data/site/road-network.geojson` + `road-nodes.geojson`. Rute fleet dibaca dari tabel `route` (`R-{fleetId}-HAUL` dan `R-{fleetId}-RETURN`, termasuk fleet buatan dispatcher di Setting fleet); `routes.json` cuma isi seed dan cadangan kalau DB tidak bisa dihubungi. Untuk tujuan lain (re-assign, ke workshop, ke titik peta) cari rute pakai Dijkstra di graf (implementasi di `packages/domain/src/graph.ts`).
 - Posisi unit = (indeks edge di rute, jarak sepanjang edge). Konversi ke lat/lon pakai interpolasi polyline.
 - **Lajur kiri**: geser posisi 6 m ke kiri arah jalan (`site.json > rules.traffic`). Truk isi dan kosong jadi tidak tumpuk.
 - Kecepatan target = minimum dari:
@@ -49,10 +49,17 @@ interupsi: STANDBY(alasan) | BREAKDOWN | REFUEL | ISHOMA | OFFLINE (tetap jalan,
 ```
 
 - Muat: antri FIFO di excavator, manuver 30 sampai 40 detik, jumlah pass = `passes` model +-1, waktu per pass = `cycle_s` excavator +-10%.
-- Payload = nominal x N(1; 0,04), dibatasi 0,90 sampai 1,08. Truk dengan `payload_source = plm` mengirim `payload` selama angkut. FMX (timbangan) mengirim payload saat lewat ROM.
+- Payload = nominal x N(1; 0,04), dibatasi 0,90 sampai 1,08. Nominal = `model_payload` model + material fleet dari data fleet (database), cadangan payload model di `equipment-models.json`, lalu payload pertama model, lalu 20 (`world.payload`). Truk dengan `payload_source = plm` mengirim `payload` selama angkut. FMX (timbangan) mengirim payload saat lewat ROM.
 - Buang: kapasitas titik buang 2 truk (disposal) atau 1 (ROM). Durasi `dump_s` +-10%.
 - Isi BBM: kalau level tangki < 25% setelah buang, rute ke Fuel Station (delay D03, 8 sampai 12 menit), lalu lanjut.
-- Perintah assign fleet baru berlaku setelah buang berikutnya (atau langsung kalau sedang kosong/standby).
+- Perintah assign fleet baru berlaku setelah buang berikutnya (atau langsung kalau sedang kosong/standby). Truk yang sedang breakdown cuma dibukukan (`fleetId` diganti, tidak bergerak, status tetap); setelah diperbaiki truk tanpa fleet ke PARK.
+- Truk yang menuju atau antri di titik muat yang sudah tidak cocok dengan fleet-nya (titik muat diubah di Setting fleet) dirutekan ulang ke titik muat baru, kecuali unit bertablet (menunggu perintah penyegaran diterima).
+
+### 4.1b Sumber data fleet
+
+- Fleet, rute haul/return, simpul titik muat/buang, assignment terbuka dump truck, dan payload per model dibaca dari **database, baca saja** (`fleet-source.ts`, koneksi `readOnly`, `loadFleetWorld`) saat start (10 x 3 detik, lalu cadangan file seed), saat `cmd:sim fleets_changed`, dan sebelum `reset`. Tanpa `DATABASE_URL`, di tes, dan di `sim-check`: file seed (`fleetWorldFromFiles` dari `fleets.json`, `routes.json`, `units.json`, `equipment-models.json`). Simulator tetap tidak menulis DB.
+- `applyFleetData` = upsert runtime fleet tanpa membuat truk melompat: fleet baru dibuat (titik buang baru dapat kapasitas), fleet yang jalurnya berubah (rute, titik muat/buang, atau alat muat) disalin dulu ke alias `F1~prev`; truk bermuatan (dan truk yang sedang dimuat kalau titik muat/alat muat berubah) pindah ke alias dengan `pendingFleetId` = fleet aslinya, buang di titik lama, lalu memakai jalur baru. Alias dihapus begitu tidak dirujuk truk mana pun. Fleet yang hilang dari data dihapus. Excavator yang **di sinkron itu** baru jadi alat muat fleet aktif dan sedang standby (bukan bertablet/ditahan) dibangunkan; excavator tanpa fleet atau fleet nonaktif standby S06.
+- Snapshot tidak menyimpan alias (truk alias dipetakan ke fleet aslinya saat restore, bisa melompat sekali kalau restart tepat saat transisi) dan `restore` tidak menimpa status aktif fleet (data DB yang benar).
 
 ### 4.2 Excavator
 
@@ -84,7 +91,9 @@ Level tangki internal mulai acak 40 sampai 95%. Catatan isi ulang = (kapasitas x
 
 - 30 menit pertama shift: semua unit standby S04 (serah terima 20 mnt dan P2H 15 mnt, sebagian berjalan bareng; safety talk dilakukan operator sebelum naik unit) di posisi masing-masing (hot seat, tidak balik parkir).
 - Posisi awal saat warm-up: sebar truk di sepanjang siklus fleet-nya (fase acak dengan seed), jangan numpuk di titik muat. `units.json > initial.node` cuma titik acuan fleet.
-- ISHOMA bergilir 2 grup (unit ganjil/genap): siang 11.30 sampai 12.30 dan 12.30 sampai 13.30 WITA, malam 23.30 sampai 00.30 dan 00.30 sampai 01.30. Truk menyelesaikan buang dulu, lalu berhenti di bahu jalan/area aman dekat front. Produksi turun separuh, tidak nol.
+- Jam pergantian shift (ganti crew + 30 menit S04) dan ISHOMA mengikuti jadwal shift berversi (menu Jam shift), bukan 06.00/18.00 tetap. Jadwal tidak dibaca dari DB: saat start simulator menunggu `shift:schedule` di Redis sampai 15 detik (kosong = versi awal), lalu membaca ulang saat `cmd:sim shift_schedule`. Jadwal ikut snapshot `sim:state`. Shift transisi bisa 6 sampai 18 jam.
+- ISHOMA bergilir 2 grup (unit ganjil/genap), jam mulainya dari versi jadwal yang berlaku untuk shift itu (`ishomaWindowFor`); lebar jendela dan jumlah grup tetap dari `site.json > schedule.ishoma`. Versi awal: siang 11.30 sampai 12.30 dan 12.30 sampai 13.30 WITA, malam 23.30 sampai 00.30 dan 00.30 sampai 01.30. Truk menyelesaikan buang dulu, lalu berhenti di bahu jalan/area aman dekat front. Produksi turun separuh, tidak nol.
+- **Operator simulasi ikut absen** (unit yang punya tablet di `units.json`, 36 unit; LV-01/LV-02 tidak): tepat di pergantian shift simulator mengirim `sim_operator_session` logout untuk operator lama, lalu login operator roster crew baru setelah jeda `simLoginDelayMs` (2 sampai 15 menit, 15% 15.01 sampai 28 menit = terlambat) di dalam 30 menit serah terima yang sudah ada. Jeda per unit per shift dari `Rng.fromKey(seed, unit:shiftKey:login)`, jadi gerak unit dan `make sim-check` tidak berubah (cuma baris `Event ops`). Engine baru atau snapshot lama tanpa field sesi: operator roster shift berjalan login dengan jeda yang sama (atau langsung kalau sudah lewat). `simSession` dan `simLoginAt` ikut snapshot. Worker yang menulis `operator_session` `source = 'sim'`; simulator tetap tidak menulis DB. Tidak ada operator simulasi yang absen, jadi produksi demo tidak berubah.
 - Hujan (dari Demo Panel atau `SIM_RANDOM_WEATHER`): semua unit standby S01 di tempat aman, setelah reda 15 menit jalan licin (S02) atau batas speed diturunkan.
 
 ## 7. GPS & sinyal
@@ -101,11 +110,11 @@ Level tangki internal mulai acak 40 sampai 95%. Catatan isi ulang = (kapasitas x
 
 ## 9. Perintah & tablet
 
-- Simulator subscribe `cmd:sim` dan mematuhi: `set_speed`, `pause`, `resume`, `assign_fleet`, `go_to`, `set_status`, `breakdown`, `repair`, `run_scenario`, `weather`, `reset`, `order` (perintah dispatch), `fleet_active`, `tablet`, `offline`.
-- Perintah `follow_route` (rute dari editor A5): unit jalan lewat jaringan jalan ke awal rute, menjalani edge rute, lalu standby di tujuan (dump truck S06) sampai dispatcher kirim Lanjut kerja. Tanpa `edges`, perilakunya sama dengan `resume`.
-- **Unit yang sedang dipegang tablet asli** (ada `operator_session` aktif dari tablet sungguhan): aksi status/breakdown datang dari tablet lewat web, simulator cuma mengikuti (misal berhenti saat breakdown). Perintah dispatch untuk unit ini menunggu tombol "Terima" di tablet.
+- Simulator subscribe `cmd:sim` dan mematuhi: `set_speed`, `pause`, `resume`, `assign_fleet`, `go_to`, `set_status`, `breakdown`, `repair`, `run_scenario`, `weather`, `reset`, `order` (perintah dispatch), `fleet_active`, `tablet`, `offline`, `shift_schedule` (sinyal saja: baca ulang `shift:schedule` dari Redis; pergantian shift dan ISHOMA berikutnya ikut jadwal baru), `fleets_changed` (sinyal saja: muat ulang fleet dari database lalu `applyFleetData`, lihat 4.1b).
+- Perintah `follow_route` (rute dari editor A5): unit jalan lewat jaringan jalan ke awal rute, menjalani edge rute, lalu standby di tujuan (dump truck S06) sampai dispatcher kirim Lanjut kerja atau operator menekan Mulai kerja (truk kosong yang diam di tujuan `go_to` dirutekan lagi ke titik muat fleet-nya). Tanpa `edges`, perilakunya sama dengan `resume`. Kedatangan di tujuan `go_to`/`follow_route` (perintah selesai + Standby S06) dideteksi **worker** dari posisi, bukan dikirim simulator.
+- **Unit yang sedang dipegang tablet asli** (ada `operator_session` aktif dari tablet sungguhan): aksi status/breakdown datang dari tablet lewat web, simulator cuma mengikuti (misal berhenti saat breakdown). Perintah dispatch untuk unit ini menunggu tombol "Terima" di tablet. Unit bertablet **tidak pernah bergerak atau ganti status sendiri**: geraknya mengikuti `set_status` dari tablet (login S04 dan P2H lolos S06 = diam, Mulai kerja = Operasi lalu jalan ke titik muat) dan perintah yang diterima. Untuk unit ini simulator melewati jeda awal shift, ISHOMA otomatis, berhenti saat hujan, alat muat yang dinyalakan/dimatikan sendiri oleh `fleet_active`/`assign_fleet` (status fleet tetap berubah), `reset()` yang menjalankan ulang unit S04/S06, dan perbaikan otomatis (setelah `repair` unit Standby S06, diam). Operator yang mau istirahat/hujan memakai tombol Standby di tablet (S01, S12, S13).
 - **Unit tanpa tablet asli**: simulator bertindak sebagai operator, otomatis "Terima" perintah setelah 4 sampai 10 detik (kirim aksi tiruan lewat `evt:ops` dengan `actor: 'sim_operator'`; di DB tetap dicatat `source = 'tablet'` karena di dunia nyata aksinya datang dari tablet).
-- **Unit ditahan (`held`)**: setelah operator tablet menyelesaikan shift atau sesinya habis, perintah `tablet` `{ attached: false, hold: true }` memarkir unit di standby S07 (tetap breakdown kalau sedang breakdown). Simulator tidak mencatat `status_set` untuk ini (web/worker yang mencatat). Unit held dilewati serah terima shift, ISHOMA, cuaca, kejadian acak, dan auto-terima perintah, tidak diambil operator roster, sampai tablet login lagi (`attached: true`) atau `reset`. Flag `held` ikut snapshot. Unit held yang sedang breakdown: setelah breakdown selesai (`repair`), unit tetap parkir di standby S07 (simulator mengirim `status_set` standby S07), tidak lanjut bekerja tanpa operator.
+- **Unit ditahan (`held`)**: setelah operator tablet menyelesaikan shift atau sesinya habis, perintah `tablet` `{ attached: false, hold: true }` memarkir unit di standby S07 (tetap breakdown kalau sedang breakdown). Simulator tidak mencatat `status_set` untuk ini (web/worker yang mencatat). Unit held dilewati ISHOMA, cuaca, kejadian acak, dan auto-terima perintah, tidak diambil operator roster, sampai tablet login lagi (`attached: true`), `reset`, atau **shift berikutnya mulai**: di pergantian shift unit held dilepas (truk dan unit kerja masuk serah terima S04 30 menit lalu Operasi, unit `parked` kembali ke status awal master, mis. DT-305/306 Standby S06) dan operator crew baru login seperti biasa. Tablet terpasang atau unit ditahan membatalkan sesi simulasi unit itu (login tablet menutup sesi sim di web, `replaced`); tablet lepas tanpa tahan dan `reset` membuat operator roster langsung login lagi. Flag `held` ikut snapshot. Unit held yang sedang breakdown: setelah breakdown selesai (`repair`), unit tetap parkir di standby S07 tanpa `status_set` dari simulator (worker yang mencatat Standby S07 saat breakdown selesai, `statusAfterRepair`), tidak lanjut bekerja tanpa operator.
 
 ## 10. Skenario demo (`data/master/demo-scenarios.json`)
 
@@ -117,13 +126,15 @@ Setiap skenario dijalankan lewat jalur yang sama dengan aksi asli (API dispatch,
 | SCN-02 Overspeed HR-02    | Taruh DT-103 di E08 arah ke Simpang Tengah (kosong), naikkan speed ke puncak 52 km/jam selama 9 detik di batas 40.                                                                                                                   |
 | SCN-03 Selisih BBM DT-106 | Atur baseline totalizer supaya terbakar sejak isi sebelumnya = 520 L, lalu catat isi ulang 640 L di Fuel Station. Worker yang menghitung selisih 18,8%.                                                                              |
 | SCN-04 Hujan              | Cuaca hujan 180 detik: semua unit S01, broadcast BC01, lalu BC06 dan lanjut kerja.                                                                                                                                                   |
-| SCN-05 Antri EX-02        | Kondisi dasar sudah membuat F2 antri dan F4 nunggu. Tombol ini memaksa worker mengevaluasi saran sekarang.                                                                                                                           |
+| SCN-05 Antri EX-02        | Kondisi dasar sudah membuat F2 antri dan F4 nunggu. Tombol ini memaksa worker mengevaluasi saran sekarang. Truk Breakdown/Maintenance tidak dihitung: kalau DT-204 masih rusak (SCN-01), saran cuma DT-209 (+49 BCM/jam).            |
 | SCN-06 Aktifkan EX-05     | Panggil service dispatch: aktifkan F5, assign DT-305 & DT-306.                                                                                                                                                                       |
 | SCN-07 Zona rawan longsor | Taruh LV-01 120 m di luar tepi `GF-RZ-WALL` yang paling dekat jalan, jalan lurus masuk 40 m, berhenti 30 detik, keluar. Alert sekitar 30 detik setelah tombol.                                                                       |
 | SCN-08 Sinyal hilang      | DT-302 berhenti kirim 90 detik di Pit Utara, lalu kirim buffer.                                                                                                                                                                      |
 | SCN-09 Peledakan          | Aktifkan `GF-RZ-BLAST`, broadcast BC03, unit di Pit Utara ke mulut pit & standby S08 selama 240 detik, lalu nonaktifkan & lanjut.                                                                                                    |
 
-**Reset ke kondisi awal**: kembalikan assignment ke `fleets.json > initial_trucks`, F5 nonaktif, perbaiki semua breakdown, akhiri standby skenario, nonaktifkan zona peledakan, tutup alert & saran yang dibuat skenario. Posisi unit lanjut dari posisi sekarang.
+**Ganti alat muat (Cari pengganti excavator)**: saat `fleets_changed` membawa fleet dengan excavator lain, excavator baru langsung ditaruh di titik muat fleet itu (tanpa animasi jalan, sama dengan Setting fleet) dan dinyalakan kalau sedang standby; truk antri muat sampai alat muat berstatus kerja. Excavator lama yang masih di titik itu pindah ke titik muat fleet nonaktif miliknya (mis. EX-05 kembali ke Area Muat EX-05), kalau tidak ada digeser 40 m ke samping supaya ikon tidak menumpuk. Excavator yang tidak memuat fleet aktif berhenti sendiri (Standby S06).
+
+**Reset ke kondisi awal**: web menutup penggantian excavator yang masih terbuka, mengembalikan F1 sampai F5 persis seed dan menonaktifkan fleet buatan dispatcher di DB, simulator memuat ulang fleet dari DB lalu mengembalikan assignment (dari DB, cadangan `units.json`), F5 nonaktif, perbaiki semua breakdown, akhiri standby skenario, nonaktifkan zona peledakan, tutup alert & saran yang dibuat skenario. Posisi unit lanjut dari posisi sekarang.
 
 ## 11. Determinisme
 

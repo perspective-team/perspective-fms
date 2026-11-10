@@ -2,7 +2,7 @@ import { ORDER_KINDS } from '@fms/shared'
 import { z } from 'zod'
 
 export const unitIdSchema = z.string().regex(/^[A-Z]{2}-\d{2,3}$/, 'Kode unit tidak valid')
-export const fleetIdSchema = z.string().regex(/^F\d$/, 'Fleet tidak valid')
+export const fleetIdSchema = z.string().regex(/^F\d{1,3}$/, 'Fleet tidak valid')
 
 export const createOrderSchema = z
   .object({

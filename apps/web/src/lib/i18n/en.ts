@@ -21,6 +21,7 @@ export const EN: Record<string, string> = {
   Sistem: 'System',
   'Menu utama': 'Main menu',
   'Ciutkan menu': 'Collapse menu',
+  baru: 'new',
   'Lebarkan menu': 'Expand menu',
   Ciutkan: 'Collapse',
   Berawan: 'Cloudy',
@@ -33,16 +34,120 @@ export const EN: Record<string, string> = {
   'Progres shift': 'Shift progress',
   'Perspective, ke halaman utama': 'Perspective, go to home page',
   'Cuaca site': 'Site weather',
+  'sejak {0}': 'since {0}',
+  'Front {0}': 'Front {0}',
+  'Hujan mulai dicatat': 'Rain start recorded',
+  'Hujan selesai dicatat': 'Rain end recorded',
+  'Cuaca gagal disimpan, coba lagi': 'Weather was not saved, try again',
+  'Catatan cuaca gagal dimuat. Buka lagi menu ini untuk mencoba.':
+    'Weather log failed to load. Open this menu again to retry.',
+  'Jam hujan shift ini': 'Rain hours this shift',
+  'EWH shift ini': 'EWH this shift',
+  'Belum ada hujan tercatat di shift ini.': 'No rain recorded this shift yet.',
+  '{0} sampai {1} {2}': '{0} to {1} {2}',
+  '{0} sampai sekarang': '{0} until now',
   'Nyalakan suara alert': 'Turn on alert sound',
   'Bisukan suara alert': 'Mute alert sound',
   'Aktifkan suara': 'Enable sound',
   'Alert terbuka: {0}': 'Open alerts: {0}',
+  'Alert terbuka': 'Open alerts',
+  'Gagal memuat alert. Buka Alert Center untuk mencoba lagi.':
+    'Could not load alerts. Open Alert Center to try again.',
+  'Buka Alert Center': 'Open Alert Center',
+  '{0} shift selesai, {1}': '{0} shift ended, {1}',
   Keluar: 'Log out',
   'Data belum bisa dimuat': 'Data could not be loaded',
   Bahasa: 'Language',
   'Coba lagi': 'Try again',
   'Memuat data': 'Loading data',
   Admin: 'Admin',
+  Developer: 'Developer',
+  Dispatcher: 'Dispatcher',
+  Maintenance: 'Maintenance',
+  'Alert Center': 'Alert Center',
+  Dispatch: 'Dispatch',
+  Safety: 'Safety',
+  Playback: 'Playback',
+  Breakdown: 'Breakdown',
+  'Master Data': 'Master Data',
+
+  // katalog hak akses (packages/shared/src/access.ts)
+  'Jam shift': 'Shift hours',
+  'Hak akses': 'Access rights',
+  'Posisi dan status semua unit secara langsung': 'Live position and status of every unit',
+  'KPI shift, produksi, dan ketersediaan alat': 'Shift KPIs, production, and equipment availability',
+  'Daftar alert, terima, tugaskan, dan selesaikan': 'Alert list: acknowledge, assign, and resolve',
+  'CCTV tambang dan dashcam unit': 'Mine CCTV and unit dashcams',
+  'Papan dispatch, perintah ke unit, dan saran dispatch':
+    'Dispatch board, unit orders, and dispatch suggestions',
+  'Pesan ke operator dan broadcast': 'Messages to operators and broadcasts',
+  'Ubah geofence dan buat rute': 'Edit geofences and create routes',
+  'Papan breakdown dan perbaikan unit': 'Breakdown board and unit repairs',
+  'Produksi, ritase, dan cycle time': 'Production, trips, and cycle time',
+  'Pemakaian BBM, isi BBM, dan anomali': 'Fuel usage, refuelling, and anomalies',
+  'Overspeed dan pembinaan operator': 'Overspeed and operator coaching',
+  'Putar ulang jejak unit': 'Replay unit tracks',
+  'Laporan harian dan export Excel': 'Daily reports and Excel export',
+  'Unit, operator, geofence, dan kode delay': 'Units, operators, geofences, and delay codes',
+  'Aturan site dan target produksi': 'Site rules and production targets',
+  'Jam mulai shift dan ISHOMA': 'Shift start times and breaks',
+  'Menu yang boleh dibuka tiap role': 'Menus each role may open',
+  'Akun ini belum punya menu. Hubungi developer untuk menambah akses.':
+    'This account has no menus yet. Ask a developer to grant access.',
+
+  // perubahan dan pesan hak akses (lib/access-text.ts, modul access)
+  'tambah {0}': 'add {0}',
+  'hapus {0}': 'remove {0}',
+  'halaman awal jadi {0}': 'home page becomes {0}',
+  'halaman awal pindah otomatis ke {0}': 'home page moves automatically to {0}',
+  '{0}: pilih minimal satu menu.': '{0}: select at least one menu.',
+  '{0}: halaman awal harus menu yang dicentang.': '{0}: the home page must be a checked menu.',
+  '{0}: menu {1} khusus developer.': '{0}: the {1} menu is for developers only.',
+  '{0} selalu punya semua akses dan tidak bisa diubah.': '{0} always has full access and cannot be changed.',
+  '{0} dikirim dua kali. Muat ulang lalu coba lagi.': '{0} was sent twice. Reload and try again.',
+  'Hak akses baru saja diubah {0}. Muat ulang untuk melihat versi terbaru.':
+    'Access rights were just changed by {0}. Reload to see the latest version.',
+  'pengguna lain': 'another user',
+
+  // layar Hak akses (components/access)
+  Akses: 'Access',
+  'Atur menu yang boleh dibuka tiap role. Perubahan langsung berlaku untuk semua pengguna yang sedang masuk.':
+    'Choose which menus each role may open. Changes apply right away to everyone who is signed in.',
+  Menu: 'Menu',
+  '{0} pengguna': 'Users: {0}',
+  'Halaman awal': 'Home page',
+  'Halaman awal {0}': 'Home page {0}',
+  '{0} untuk {1}': '{0} for {1}',
+  'Developer selalu punya semua akses': 'Developers always have full access',
+  'Khusus developer, tidak bisa diberikan ke role lain': 'Developers only, cannot be given to other roles',
+  diizinkan: 'allowed',
+  'tidak diizinkan': 'not allowed',
+  diubah: 'changed',
+  otomatis: 'automatic',
+  '{0} perubahan belum disimpan': '{0} unsaved changes',
+  Batalkan: 'Discard',
+  'Simpan perubahan hak akses?': 'Save access changes?',
+  'Perubahan langsung berlaku untuk semua pengguna yang sedang masuk.':
+    'Changes apply right away to everyone who is signed in.',
+  'Simpan perubahan': 'Save changes',
+  'Hak akses disimpan dan langsung berlaku': 'Access rights saved and applied right away',
+  'Hak akses belum tersimpan. Coba lagi.': 'Access rights were not saved. Try again.',
+  'Muat ulang': 'Reload',
+  'Terakhir diubah {0} oleh {1}': 'Last changed {0} by {1}',
+  'Masih pengaturan bawaan, belum pernah diubah.': 'Still the default setup, never changed.',
+  Riwayat: 'History',
+  'Riwayat hak akses': 'Access rights history',
+  '20 perubahan terakhir, terbaru di atas.': 'Last 20 changes, newest first.',
+  'Belum ada perubahan hak akses.': 'No access changes yet.',
+  'Perubahan dari layar ini akan tercatat di sini.': 'Changes made on this screen will be recorded here.',
+  'Buang perubahan?': 'Discard changes?',
+  '{0} perubahan belum disimpan akan hilang.': '{0} unsaved changes will be lost.',
+  'Tetap di sini': 'Stay here',
+  'Buang perubahan': 'Discard changes',
+  // berlaku langsung (components/shell/access-watcher.tsx)
+  'Hak akses kamu diperbarui': 'Your access rights were updated',
+  'Akses ke {0} sudah dicabut': 'Access to {0} was revoked',
+  'Akun ini tidak punya akses ke {0}': 'This account has no access to {0}',
   'Shift ini': 'This shift',
   'Hari ini': 'Today',
 
@@ -77,7 +182,8 @@ export const EN: Record<string, string> = {
   'Pesan dari {0}': 'Message from {0}',
   Balas: 'Reply',
   Lihat: 'View',
-  'Anomali BBM': 'Fuel anomaly',
+  'Anomali Fuel': 'Fuel anomaly',
+  Fuel: 'Fuel',
   'Area terlarang': 'Restricted area',
   'Sinyal hilang': 'Signal lost',
   'Saran dispatch': 'Dispatch suggestion',
@@ -164,6 +270,50 @@ export const EN: Record<string, string> = {
   'Lokasi belum diketahui': 'Location unknown',
   ', {0} km/jam, {1}': ', {0} km/h, {1}',
   'Perkiraan perbaikan {0} sampai {1} mnt': 'Estimated repair {0} to {1} min',
+  // estimasi unit ready (D-13)
+  'Estimasi ready harus setelah jam sekarang. Pilih jam lain.':
+    'Estimated ready time must be later than now. Pick another time.',
+  'Estimasi ready paling lama 7 hari dari sekarang.': 'Estimated ready time can be at most 7 days from now.',
+  'Estimasi ready disimpan': 'Estimated ready time saved',
+  'Estimasi ready {0} (diubah {1})': 'Ready by {0} (set by {1})',
+  'Estimasi ready {0}': 'Ready by {0}',
+  'Ubah estimasi': 'Change estimate',
+  'Isi estimasi ready': 'Set ready time',
+  'besok {0}': 'tomorrow {0}',
+  'Estimasi unit ready {0}': 'Estimated ready time {0}',
+  'Isi setelah dapat info dari mekanik. Jam yang sudah lewat hari ini dianggap besok.':
+    'Fill in after hearing from the mechanic. A time already past today means tomorrow.',
+  'Jam ready ({0})': 'Ready time ({0})',
+  'Atau dari sekarang': 'Or from now',
+  'Unit ready {0}, {1} lagi': 'Unit ready {0}, in {1}',
+  'Pilih jam ready dulu.': 'Pick the ready time first.',
+  'Simpan estimasi': 'Save estimate',
+  // form bugar selamat (D-1)
+  'Kirim P2H dulu sebelum form bugar selamat.': 'Send the P2H before the fit to work form.',
+  'Form bugar selamat sesi ini sudah dikirim.': 'The fit to work form for this session was already sent.',
+  'Centang "Saya menjawab dengan jujur" dulu': 'Tick "I answered honestly" first',
+  'Selamat datang, {0}': 'Welcome, {0}',
+  'Bugar selamat: jawab semua pertanyaan sebelum mulai kerja.':
+    'Fit to work: answer every question before starting work.',
+  'Apakah anda tidur 6 jam atau lebih?': 'Did you sleep 6 hours or more?',
+  'Apakah anda sedang minum obat?': 'Are you taking any medication?',
+  'Apakah anda sedang ada permasalahan?': 'Are you dealing with any personal problem?',
+  'Apakah anda siap bekerja?': 'Are you ready to work?',
+  Tidak: 'No',
+  'Saya menjawab dengan jujur': 'I answered honestly',
+  'Form gagal dikirim, coba lagi': 'The form was not sent, try again',
+  '{0} pertanyaan belum dijawab.': '{0} questions not answered yet.',
+  'Centang pernyataan jujur dulu.': 'Tick the honesty statement first.',
+  'Ada jawaban berisiko: control room dan pengawas diberi tahu. Tetap boleh lanjut.':
+    'Some answers are a risk: the control room and supervisor are notified. You can still continue.',
+  'Siap, lanjut ke penugasan.': 'Ready, continue to the assignment.',
+  'Operator belum fit': 'Operator not fit',
+  'Bugar selamat': 'Fit to work',
+  Fit: 'Fit',
+  'tidur kurang dari 6 jam': 'slept less than 6 hours',
+  'sedang minum obat': 'taking medication',
+  'sedang ada masalah': 'has a personal problem',
+  'belum siap bekerja': 'not ready to work',
   'Terima laporan': 'Acknowledge report',
   Mekanik: 'Mechanic',
   'Tim Workshop': 'Workshop team',
@@ -196,6 +346,11 @@ export const EN: Record<string, string> = {
   'Cari unit atau kanal': 'Search unit or channel',
   'Cari percakapan': 'Search conversations',
   'Belum ada pesan': 'No messages yet',
+  Terbaru: 'Latest',
+  Chat: 'Chat',
+  Broadcast: 'Broadcast',
+  'Jenis percakapan': 'Conversation type',
+  'Tidak ada percakapan yang cocok.': 'No matching conversations.',
   'Pilih percakapan': 'Select a conversation',
   'Pilih unit untuk chat dua arah dengan operator, atau kanal broadcast untuk kirim info ke semua unit atau satu fleet.':
     'Select a unit for two-way chat with its operator, or a broadcast channel to send information to all units or one fleet.',
@@ -259,7 +414,7 @@ export const EN: Record<string, string> = {
   Abaikan: 'Dismiss',
   '{0}, ke {1}{2}': '{0}, to {1}{2}',
   'Kelebihan truk': 'Too many trucks',
-  'Excavator nunggu': 'Excavator waiting',
+  'Gantung (kurang truk)': 'Underloaded (short of trucks)',
   Seimbang: 'Balanced',
   'Tanpa truk': 'No trucks',
   'Antri {0} mnt/rit': 'Queue {0} min/trip',
@@ -269,6 +424,7 @@ export const EN: Record<string, string> = {
   'Tanpa assignment': 'Unassigned',
   'Standby atau parkir': 'Standby or parked',
   '{0} rit': '{0} trips',
+  '{0} rit|one': '{0} trip',
   'Perintah: {0}': 'Order: {0}',
   'Perintah untuk {0}': 'Order for {0}',
   'Kirim perintah ke {0}': 'Send order to {0}',
@@ -357,6 +513,9 @@ export const EN: Record<string, string> = {
   'Nonaktif = tidak dipakai worker': 'Inactive = not used by the worker',
   'Geser titik di peta': 'Drag points on the map',
   'Ubah bentuk': 'Edit shape',
+  'Terhubung ke jalan di {0}': 'Connected to the road at {0}',
+  'Belum terhubung ke jalan. Perluas area sampai mencakup simpul jalan tempat truk berhenti.':
+    'Not connected to the road yet. Enlarge the area until it covers the road node where trucks stop.',
   'Geser titik untuk memindah, klik titik kecil di tengah sisi untuk menambah, klik kanan titik untuk menghapus.':
     'Drag points to move them, click a small midpoint to add one, right-click a point to delete it.',
   Menyimpan: 'Saving',
@@ -421,7 +580,7 @@ export const EN: Record<string, string> = {
   'Belum ada kejadian sejak halaman dibuka. Ritase selesai, alert, dan unit keluar masuk area kerja akan muncul di sini.':
     'No events since this page opened. Completed trips, alerts, and units entering or leaving work areas appear here.',
   'kelebihan truk': 'too many trucks',
-  'excavator nunggu': 'excavator waiting',
+  'gantung (kurang truk)': 'underloaded (short of trucks)',
   'tidak aktif': 'inactive',
   ', ke {0}': ', to {0}',
   Armada: 'Fleet',
@@ -449,12 +608,13 @@ export const EN: Record<string, string> = {
   'Jejak 10 menit unit terpilih': '10-minute trail of selected unit',
   'Layer peta': 'Map layers',
   Legenda: 'Legend',
-  'Warna = status jam kerja': 'Color = working-hour status',
+  'Warna + lencana = status jam kerja': 'Color + badge = working-hour status',
   'Bentuk = alat & muatan': 'Shape = equipment & load',
-  'Cakram warna di bawah unit: status. Tumpukan di bak: truk bermuatan.':
-    'Colour disc under a unit: status. Pile in the bed: truck loaded.',
-  'Lencana kecil: jam pasir delay, jeda standby, kunci pas breakdown.':
-    'Small badges: hourglass delay, pause standby, wrench breakdown.',
+  'Cincin warna di bawah unit: status. Tumpukan di bak: truk bermuatan.':
+    'Colour ring under a unit: status. Pile in the bed: truck loaded.',
+  'Lencana di pojok unit: jam pasir delay, jeda standby, kunci pas breakdown. Operasi tanpa lencana, offline pudar dengan cincin putus.':
+    'Badge at the unit corner: hourglass delay, pause standby, wrench breakdown. Operating has no badge, offline is faded with a dashed ring.',
+  'Cincin tebal dengan halo: unit terpilih.': 'Thick ring with halo: selected unit.',
   'Cincin merah berdenyut: breakdown. Cincin oranye: overspeed.':
     'Pulsing red ring: breakdown. Orange ring: overspeed.',
   'Area biru: muat. Ungu: buang. Garis kuning putus: zona speed. Arsir merah: terlarang.':
@@ -479,7 +639,7 @@ export const EN: Record<string, string> = {
   'Status sejak': 'Status since',
   Kosong: 'Empty',
   'L/jam': 'L/h',
-  'BBM shift ini': 'Fuel this shift',
+  'Fuel shift ini': 'Fuel this shift',
   'Overspeed shift': 'Shift overspeed',
   'Data terakhir': 'Last data',
   'Snapshot dashcam muncul saat kamera terhubung': 'Dashcam snapshots appear when the camera is connected',
@@ -499,8 +659,8 @@ export const EN: Record<string, string> = {
   Cadangan: 'Spare',
   Pengawas: 'Supervisor',
   'Geofence diperbarui, langsung dipakai worker': 'Geofence updated, in use by the worker right away',
-  'Unit, operator, geofence, jalan, dan kode delay. Data profil simulator operator tidak pernah ditampilkan.':
-    'Units, operators, geofences, roads, and delay codes. Operator simulator profile data is never shown.',
+  'Unit, operator, material, geofence, jalan, dan kode delay. Data profil simulator operator tidak pernah ditampilkan.':
+    'Units, operators, materials, geofences, roads, and delay codes. Operator simulator profile data is never shown.',
   'Jenis master data': 'Master data type',
   'Master data gagal dimuat': 'Master data failed to load',
   Kelas: 'Class',
@@ -516,6 +676,97 @@ export const EN: Record<string, string> = {
   Lebar: 'Width',
   'Batas speed': 'Speed limit',
   Kode: 'Code',
+  // Master Data CRUD + kotak cari (feedback 22, 25)
+  'Unit, operator, material, geofence, jalan, kode delay, dan pesan cepat. Data profil simulator operator tidak pernah ditampilkan.':
+    'Units, operators, materials, geofences, roads, delay codes, and quick messages. Operator simulator profile data is never shown.',
+  'Pesan cepat': 'Quick messages',
+  Tambah: 'Add',
+  'Tambah unit': 'Add unit',
+  'Tambah operator': 'Add operator',
+  'Tambah kode delay': 'Add delay code',
+  'Tambah pesan cepat': 'Add quick message',
+  'Unit disimpan': 'Unit saved',
+  'Operator disimpan': 'Operator saved',
+  'Kode delay disimpan': 'Delay code saved',
+  'Pesan cepat disimpan': 'Quick message saved',
+  'Cari unit, model, atau fleet': 'Search unit, model, or fleet',
+  'Cari nama, ID, NIK, atau crew': 'Search name, ID, employee no., or crew',
+  'Cari kode atau nama material': 'Search material code or name',
+  'Cari jalan atau segmen': 'Search road or segment',
+  'Cari kode atau nama': 'Search code or name',
+  'Cari kode atau isi pesan': 'Search code or message text',
+  'Cari unit, kejadian, atau lokasi': 'Search unit, event, or location',
+  'Cari unit, lokasi, operator, atau mekanik': 'Search unit, location, operator, or mechanic',
+  'Semua kategori': 'All categories',
+  'Tidak ada yang cocok dengan filter.': 'Nothing matches the filter.',
+  'Tidak ada yang cocok dengan "{0}"': 'Nothing matches "{0}"',
+  'Coba kata lain atau hapus pencarian.': 'Try another word or clear the search.',
+  'Tidak ada yang cocok dengan "{0}". Coba kata lain atau hapus pencarian.':
+    'Nothing matches "{0}". Try another word or clear the search.',
+  'Isian bertanda * wajib diisi.': 'Fields marked * are required.',
+  'Tidak bisa diubah': 'Cannot be changed',
+  'Data nonaktif tetap tersimpan di riwayat tapi tidak bisa dipilih lagi.':
+    'Inactive data stays in the history but can no longer be picked.',
+  'Gagal menyimpan. Coba lagi.': 'Save failed. Try again.',
+  'Gagal menghapus. Coba lagi.': 'Delete failed. Try again.',
+  '{0} dinonaktifkan': '{0} deactivated',
+  'Data yang belum pernah dipakai bisa dihapus. Tindakan ini tidak bisa dibatalkan.':
+    'Data that was never used can be deleted. This cannot be undone.',
+  'Operator ke control room': 'Operator to control room',
+  'Control room ke operator': 'Control room to operator',
+  'Kode unit': 'Unit code',
+  'Kelas unit ikut model.': 'The unit class follows the model.',
+  'Isi ID tablet supaya unit bisa login dan chat.': 'Fill in the tablet ID so the unit can log in and chat.',
+  'ID operator': 'Operator ID',
+  Jabatan: 'Job title',
+  'Nomor SIMPER': 'SIMPER number',
+  'Pisahkan dengan koma, contoh HD785, PC2000.': 'Separate with commas, for example HD785, PC2000.',
+  'PIN tablet': 'Tablet PIN',
+  '4 sampai 6 angka, dipakai login di tablet.': '4 to 6 digits, used to log in on the tablet.',
+  'Kosongkan kalau PIN tidak diganti.': 'Leave empty to keep the current PIN.',
+  'Awalan F, R, P masuk grup Idle di tablet (Front, Road, Disposal).':
+    'Prefixes F, R, P go into the Idle groups on the tablet (Front, Road, Disposal).',
+  Arah: 'Direction',
+  'Boleh pakai isian {loader}, {lokasi}, atau {jam}.': 'You can use the fields {loader}, {lokasi}, or {jam}.',
+  'Wajib diisi.': 'Required.',
+  'Isi angka.': 'Enter a number.',
+  'Format kode unit seperti DT-110: 2 sampai 3 huruf, tanda hubung, 2 sampai 4 angka.':
+    'Unit code format like DT-110: 2 to 3 letters, a hyphen, 2 to 4 digits.',
+  'Format ID seperti OPR-1050: 3 huruf, tanda hubung, 2 sampai 4 angka.':
+    'ID format like OPR-1050: 3 letters, a hyphen, 2 to 4 digits.',
+  'Format kode seperti S14: 1 huruf lalu 2 angka.': 'Code format like S14: 1 letter then 2 digits.',
+  'Format kode seperti Q10 atau BC07: 1 sampai 3 huruf lalu 2 sampai 3 angka.':
+    'Code format like Q10 or BC07: 1 to 3 letters then 2 to 3 digits.',
+  'Pilih model.': 'Pick a model.',
+  'Tahun antara 1990 dan 2100.': 'Year between 1990 and 2100.',
+  'HM antara 0 dan 999.999.': 'HM between 0 and 999,999.',
+  'Nama minimal 2 huruf.': 'Name of at least 2 characters.',
+  'Terlalu panjang.': 'Too long.',
+  'Pilih crew.': 'Pick a crew.',
+  'Pilih peran.': 'Pick a role.',
+  'Tanggal tidak valid.': 'Invalid date.',
+  'Isi tanggal berlaku SIMPER.': 'Fill in the SIMPER expiry date.',
+  'PIN 4 sampai 6 angka.': 'PIN of 4 to 6 digits.',
+  'Pilih kategori.': 'Pick a category.',
+  'Pilih arah pesan.': 'Pick the message direction.',
+  'Isi pesan minimal 2 huruf.': 'Message of at least 2 characters.',
+  'Urutan 0 sampai 999.': 'Order from 0 to 999.',
+  'Kode {0} sudah dipakai. Pakai kode lain.': 'Code {0} is already used. Use another code.',
+  '{0} data bawaan site, dipakai simulator dan skenario demo. Tidak bisa dihapus, nonaktifkan saja.':
+    '{0} is built-in site data used by the simulator and demo scenarios. It cannot be deleted, deactivate it instead.',
+  '{0} tidak bisa dihapus karena sudah punya riwayat. Nonaktifkan saja.':
+    '{0} cannot be deleted because it already has history. Deactivate it instead.',
+  'Model {0} tidak dikenal. Muat ulang halaman lalu pilih model dari daftar.':
+    'Model {0} is unknown. Reload the page, then pick a model from the list.',
+  '{0} masih alat muat {1} yang aktif. Ganti alat muat di Setting fleet dulu.':
+    '{0} is still the loader of the active {1}. Change the loader in Fleet setup first.',
+  '{0} sedang dipakai operator {1} di tablet. Minta operator Shift selesai dulu.':
+    '{0} is in use by operator {1} on the tablet. Ask the operator to end the shift first.',
+  '{0} masih login di tablet {1}. Minta operator Shift selesai dulu.':
+    '{0} is still logged in on tablet {1}. Ask the operator to end the shift first.',
+  'Operator {0}': 'Operator {0}',
+  'Kode delay {0}': 'Delay code {0}',
+  'Pesan cepat {0}': 'Quick message {0}',
 
   // playback
   'Putar ulang pergerakan unit. Warna jejak makin pekat makin cepat. Titik: oranye overspeed, merah breakdown, hijau ritase selesai.':
@@ -532,17 +783,16 @@ export const EN: Record<string, string> = {
   // laporan: BBM
   '{0} L/jam': '{0} L/h',
   Standar: 'Standard',
-  'Data dari flow meter di jalur masuk & balik mesin, tanpa ngebolongin tangki. BBM terbakar = aliran masuk dikurangi aliran balik.':
+  'Data dari flow meter di jalur masuk & balik mesin, tanpa ngebolongin tangki. Fuel terbakar = aliran masuk dikurangi aliran balik.':
     'Data from flow meters on the engine supply and return lines, with no tank drilling. Fuel burned = supply flow minus return flow.',
-  'Data BBM gagal dimuat': 'Fuel data failed to load',
+  'Data fuel gagal dimuat': 'Fuel data failed to load',
   '{0}, target {1}': '{0}, target {1}',
-  '{0} L untuk {1}': '{0} L for {1}',
   'Fuel rate per jam {0}': 'Hourly fuel rate {0}',
   Jam: 'Hour',
   'Terbakar (L)': 'Burned (L)',
-  'BBM idle (L)': 'Idle fuel (L)',
+  'Fuel idle (L)': 'Idle fuel (L)',
   'Paling boros vs standar': 'Highest use vs standard',
-  'Rekonsiliasi isi ulang': 'Refuel reconciliation',
+  'Reconcile Refueling Unit': 'Reconcile Refueling Unit',
   'Merah: selisih isi vs terbakar lebih dari {0}%': 'Red: refuel vs burned difference above {0}%',
   'Belum ada isi ulang di periode ini.': 'No refuels in this period.',
   'Isi (L)': 'Refueled (L)',
@@ -551,13 +801,15 @@ export const EN: Record<string, string> = {
   'Per unit': 'By unit',
   'Masuk (L)': 'Supply (L)',
   'Balik (L)': 'Return (L)',
-  'Jam mesin': 'Engine hours',
+  'Hour Meter (HM)': 'Hour Meter (HM)',
+  'Semua unit': 'All units',
+  'Kendala lain': 'Other constraints',
+  'Fuel (L)': 'Fuel (L)',
+  '{0} unit, rincian di tabel per unit': '{0} units, details in the per unit table',
+  'Fuel consumption per unit': 'Fuel consumption per unit',
 
   // laporan: ringkasan & produksi
-  'Produksi OB': 'OB production',
-  Batubara: 'Coal',
   '{0} dari target {1} {2}': '{0} of target {1} {2}',
-  'Batubara (ton)': 'Coal (ton)',
   '{0} mnt': '{0} min',
   'Antri muat': 'Queue to load',
   Muat: 'Loading',
@@ -565,21 +817,34 @@ export const EN: Record<string, string> = {
   Buang: 'Dumping',
   Ritase: 'Trips',
   Operasi: 'Operating',
-  'Produksi, ketersediaan alat, dan BBM. {0}.': 'Production, equipment availability, and fuel. {0}.',
-  'Produksi, ketersediaan alat, dan BBM dibanding target.':
+  'Produksi, ketersediaan alat, dan fuel. {0}.': 'Production, equipment availability, and fuel. {0}.',
+  'Produksi, ketersediaan alat, dan fuel dibanding target.':
     'Production, equipment availability, and fuel against target.',
   'Ringkasan gagal dimuat': 'Overview failed to load',
-  'Rencana {0} BCM/ton': 'Plan {0} BCM/ton',
-  'L/BCM, target {0}': 'L/BCM, target {0}',
-  'Fuel ratio batubara': 'Coal fuel ratio',
-  'L/ton, target {0}': 'L/ton, target {0}',
   'Produksi per hari': 'Daily production',
   'Produksi per jam': 'Hourly production',
   Tanggal: 'Date',
-  '5 kendala teratas': 'Top 5 constraints',
+  'Pareto kendala': 'Constraint pareto',
   'Belum ada kendala berarti di periode ini.': 'No significant constraints in this period.',
-  'Target OB periode ini {0} BCM.': 'OB target for this period {0} BCM.',
-  'Ritase per fleet': 'Trips by fleet',
+  Kendala: 'Constraint',
+  Kumulatif: 'Cumulative',
+  'Ritase per jam per fleet': 'Trips per hour by fleet',
+  'Ritase per jam per fleet (rata-rata per hari)': 'Trips per hour by fleet (daily average)',
+  'rit/jam': 'trips/h',
+  'Lihat per unit': 'View per unit',
+  'Belum ada data unit di periode ini.': 'No unit data in this period yet.',
+  '{0} per unit produksi, dari yang paling rendah. Target {1}%.':
+    '{0} per production unit, lowest first. Target {1}%.',
+  'Fuel consumption per unit, dari yang paling banyak. Total {0} L.':
+    'Fuel consumption per unit, highest first. Total {0} L.',
+  'Per fleet {0}': 'By fleet {0}',
+  'Actual per jam: {0}, rata-rata per shift di periode ini':
+    'Actual per hour: {0}, average per shift in this period',
+  'Model alat muat': 'Loader model',
+  'Plan per jam': 'Plan per hour',
+  'Capai plan': 'Plan met',
+  'Di bawah plan': 'Below plan',
+  '{0} ({1} jam)': '{0} ({1} h)',
   'Cycle time per fleet': 'Cycle time by fleet',
   'Distribusi waktu unit per kelas alat': 'Unit time distribution by equipment class',
   'Muat tanpa buang': 'Load without dump',
@@ -593,8 +858,6 @@ export const EN: Record<string, string> = {
   'Ritase dihitung otomatis dari geofence muat dan buang, tanpa checker. Klik angka ritase untuk melihat ritase individunya.':
     'Trips are counted automatically from loading and dumping geofences, with no checker. Click a trip count to see individual trips.',
   'Data produksi gagal dimuat': 'Production data failed to load',
-  'OB harian 30 hari vs target': 'Daily OB, 30 days vs target',
-  'Batubara harian 30 hari vs target': 'Daily coal, 30 days vs target',
   'Ritase per unit': 'Trips by unit',
   'Belum ada ritase di periode ini': 'No trips in this period',
   'Ritase akan muncul begitu truk selesai buang dan keluar area dumping.':
@@ -615,7 +878,7 @@ export const EN: Record<string, string> = {
     'Each row = one trip from the loading geofence until leaving the dumping area.',
   'Selesai buang': 'Dump finished',
   'Produksi harian': 'Daily production',
-  'BBM & fuel ratio': 'Fuel & fuel ratio',
+  'Fuel & fuel ratio': 'Fuel & fuel ratio',
   'Breakdown & ketersediaan': 'Breakdown & availability',
   'Jam kerja unit': 'Unit working hours',
   'Pilih jenis laporan dan periode. Angka sama dengan halaman Ringkasan untuk periode yang sama.':
@@ -633,8 +896,14 @@ export const EN: Record<string, string> = {
   'Event ditutup': 'Event closed',
   'Event diterima': 'Event acknowledged',
   'Gagal menyimpan': 'Failed to save',
-  'Overspeed dari GPS dan dashcam, pelanggaran area terlarang, dan skor safety operator.':
-    'Overspeed from GPS and dashcam, restricted-area violations, and operator safety scores.',
+  'Overspeed dari GPS dan dashcam, fatigue operator, pelanggaran area terlarang, dan skor safety operator.':
+    'Overspeed from GPS and dashcam, operator fatigue, restricted-area violations, and operator safety scores.',
+  'Fatigue operator': 'Operator fatigue',
+  'Deteksi dashcam, {0} event': 'Dashcam detection, {0} events',
+  'Tidak ada operator yang terdeteksi lelah di periode ini.':
+    'No operators were detected as fatigued in this period.',
+  'Tanda lelah': 'Signs of fatigue',
+  Mengantuk: 'Drowsy',
   'Data safety gagal dimuat': 'Safety data failed to load',
   'Titik rawan overspeed': 'Overspeed hotspots',
   'Skor safety operator': 'Operator safety score',
@@ -677,7 +946,7 @@ export const EN: Record<string, string> = {
   'Deviasi pemakaian': 'Usage deviation',
   'Pemakaian per jam di luar standar model lebih dari ini ditandai.':
     'Hourly use beyond the model standard by more than this is flagged.',
-  'Selisih isi BBM': 'Refuel difference',
+  'Selisih refueling': 'Refuel difference',
   'Catatan fuelman beda dari flow meter lebih dari ini jadi alert.':
     'A fuelman record differing from the flow meter by more than this raises an alert.',
   'Unit dianggap offline kalau tidak kirim data selama ini.':
@@ -689,10 +958,12 @@ export const EN: Record<string, string> = {
   'Isi angka 0 sampai 1.000.000': 'Enter a number from 0 to 1,000,000',
   'Pengaturan disimpan, langsung dipakai worker': 'Settings saved, in use by the worker right away',
   'Gagal menyimpan pengaturan': 'Failed to save settings',
-  'Aturan site untuk overspeed, idle, BBM, offline, dan target produksi. Perubahan langsung dipakai worker tanpa restart.':
+  'Aturan site untuk overspeed, idle, fuel, offline, dan target produksi. Perubahan langsung dipakai worker tanpa restart.':
     'Site rules for overspeed, idle, fuel, offline, and production targets. Changes are used by the worker right away, with no restart.',
   'Kembalikan default': 'Restore default',
   'Target produksi': 'Production target',
+  'Aturan alert': 'Alert rules',
+  'Bagian pengaturan': 'Settings sections',
   'Target produksi per shift': 'Production target per shift',
   'Berlaku untuk shift berjalan dan shift berikutnya. Target shift yang sudah lewat tidak diubah.':
     'Applies to the current and later shifts. Targets of past shifts stay unchanged.',
@@ -710,7 +981,6 @@ export const EN: Record<string, string> = {
   'Siapa yang mengoperasikan unit ini?': 'Who is operating this unit?',
   'Operator unit ini': 'Operator of this unit',
   'Operator cadangan': 'Spare operator',
-  'Masukkan PIN': 'Enter PIN',
   'Pilih nama dulu': 'Select a name first',
   'Hapus semua': 'Clear all',
   'Hapus satu angka': 'Delete one digit',
@@ -758,6 +1028,11 @@ export const EN: Record<string, string> = {
     'Use a decimal comma with at most 1 decimal digit, e.g. 12345,6',
   'HM terakhir tercatat {0} jam': 'Last recorded HM {0} h',
   'HM terakhir tercatat': 'Last recorded HM',
+  'Pakai HM terakhir': 'Use latest HM',
+  'HM unit di sistem {0} jam. Cocokkan dulu dengan HM meter.':
+    'Unit HM in the system is {0} h. Check it against the HM meter first.',
+  'HM unit belum terbaca dari sistem, ketik dari HM meter.':
+    'Unit HM not read by the system yet, type it from the HM meter.',
   'HM awal harus sama atau lebih besar dari angka ini.': 'Start HM must be equal to or above this number.',
   'Belum ada catatan HM untuk unit ini.': 'No HM recorded for this unit yet.',
   'HM sekarang di HM meter unit': 'Current reading on the unit HM gauge',
@@ -843,6 +1118,7 @@ export const EN: Record<string, string> = {
   'Status belum terkirim': 'Status not sent',
   'Problem productivity': 'Productivity problem',
   'Sekarang: {0}': 'Now: {0}',
+  'Status sekarang: {0}': 'Current status: {0}',
   'Lanjut operasi': 'Resume operation',
   'Pilih jenis kerusakan. Lokasi {0}terkirim otomatis ke control room.':
     'Select the failure type. Location {0}is sent to the control room automatically.',
@@ -938,7 +1214,6 @@ export const EN: Record<string, string> = {
   menit: 'minutes',
   ', {0} km/jam': ', {0} km/h',
   '{0} unit': '{0} units',
-  '{0} / target': '{0} / target',
   'dari target': 'of target',
   'per shift.': 'per shift.',
   ', target': ', target',
@@ -1016,6 +1291,8 @@ export const EN: Record<string, string> = {
     'Invalid geofence shape (its lines cross). Drag points until none cross.',
   'Excavator terkait hanya untuk area muat. Kosongkan excavator atau ganti tipe.':
     'A related excavator is for loading areas only. Clear the excavator or change the type.',
+  'Area ini dipakai fleet aktif {0}. Ubah tipe, excavator, atau status aktifnya lewat Setting fleet.':
+    'This area is used by active fleet {0}. Change its type, excavator, or active status in Fleet setting.',
   'Geofence bawaan peta site tidak bisa dihapus. Nonaktifkan saja kalau tidak dipakai.':
     'Built-in site map geofences cannot be deleted. Deactivate it if unused.',
   'Geofence ini sudah punya riwayat ritase atau keluar-masuk unit. Nonaktifkan saja.':
@@ -1027,7 +1304,7 @@ export const EN: Record<string, string> = {
   'Bulan ini (MTD)': 'This month (MTD)',
   'Laporan Produksi Harian': 'Daily Production Report',
   'Laporan Ritase per Unit': 'Trips by Unit Report',
-  'Laporan BBM & Fuel Ratio': 'Fuel & Fuel Ratio Report',
+  'Laporan Fuel & Fuel Ratio': 'Fuel & Fuel Ratio Report',
   'Laporan Overspeed': 'Overspeed Report',
   'Laporan Breakdown & Ketersediaan': 'Breakdown & Availability Report',
   'Laporan Jam Kerja Unit': 'Unit Working Hours Report',
@@ -1041,7 +1318,6 @@ export const EN: Record<string, string> = {
   'Fuel rate (L/jam)': 'Fuel rate (L/h)',
   'Standar (L/jam)': 'Standard (L/h)',
   'Fuel ratio fleet': 'Fleet fuel ratio',
-  'BBM (L)': 'Fuel (L)',
   'Selisih (%)': 'Difference (%)',
   Ya: 'Yes',
   'Durasi (dtk)': 'Duration (sec)',
@@ -1055,9 +1331,6 @@ export const EN: Record<string, string> = {
   'Standby (jam)': 'Standby (h)',
   'Kategori breakdown': 'Breakdown categories',
   Jumlah: 'Count',
-  'Antri {0} total {1} jam truk': 'Queue {0} total {1} truck hours',
-  '{0} breakdown {1} jam ({2})': '{0} breakdown {1} h ({2})',
-  'Standby {0} {1} jam unit': 'Standby {0} {1} unit hours',
   'ID rute tidak valid': 'Invalid route ID',
   'Titik tidak valid': 'Invalid point',
   'Maksimal 8 waypoint': 'Maximum 8 waypoints',
@@ -1135,6 +1408,530 @@ export const EN: Record<string, string> = {
   'Jam shift sudah selesai': 'The shift has ended',
   'Tekan Shift selesai lalu isi HM akhir sebelum turun dari unit.':
     'Press End of shift and enter the end HM before leaving the unit.',
+  // Jam shift (developer): pesan rencana domain + API
+  'Format jam HH:MM, contoh 06:00.': 'Use the HH:MM time format, for example 06:00.',
+  'Jam harus kelipatan 15 menit.': 'Times must be in 15 minute steps.',
+  'Shift Siang harus mulai lebih awal dari Shift Malam di hari yang sama.':
+    'Day Shift must start earlier than Night Shift on the same day.',
+  'Panjang tiap shift harus 8 sampai 16 jam.': 'Each shift must be 8 to 16 hours long.',
+  'ISHOMA Shift Siang harus di dalam jam Shift Siang.': 'Day Shift ISHOMA must fall within Day Shift hours.',
+  'ISHOMA Shift Malam harus di dalam jam Shift Malam.':
+    'Night Shift ISHOMA must fall within Night Shift hours.',
+  'Jadwal baru sama dengan jadwal yang berlaku.': 'The new schedule is the same as the current one.',
+  'Geser jam shift maksimal 6 jam sekali ubah.': 'Move shift times by at most 6 hours per change.',
+  'Shift transisi jadi pindah tanggal. Geser jam lebih sedikit.':
+    'The transition shift would move to another date. Shift the times by less.',
+  'Shift sudah berganti sejak pratinjau dibuat. Cek pratinjau baru, lalu simpan lagi.':
+    'The shift has changed since the preview was made. Check the new preview, then save again.',
+  'Shift transisi sudah mulai, perubahan tidak bisa dibatalkan lagi. Simpan jadwal baru kalau perlu.':
+    'The transition shift has started, so the change can no longer be cancelled. Save a new schedule if needed.',
+  'Tidak ada perubahan jadwal yang terjadwal. Muat ulang halaman untuk melihat jadwal terbaru.':
+    'There is no scheduled change. Reload the page to see the latest schedule.',
+  // Layar Jam shift
+  'Berlaku mulai {0} {1} {2}.': 'Takes effect from {0} on {1} {2}.',
+  'Shift ini jadi {0} sampai {1} {2} ({3}).': 'This shift runs {0} to {1} {2} ({3}).',
+  'Mulai {0} {1}: Shift Siang {2} sampai {3}, Shift Malam {3} sampai {2}.':
+    'From {0} {1}: Day Shift {2} to {3}, Night Shift {3} to {2}.',
+  'Atur jam mulai Shift Siang, Shift Malam, dan ISHOMA. Perubahan berlaku mulai shift berikutnya lewat satu shift transisi, shift yang sedang berjalan dan data lama tidak berubah.':
+    'Set the start times of Day Shift, Night Shift, and ISHOMA. Changes take effect from the next shift through one transition shift; the running shift and past data stay the same.',
+  'Jadwal shift belum bisa dibaca. Muat ulang halaman.':
+    'The shift schedule could not be read. Reload the page.',
+  'Jadwal sekarang': 'Current schedule',
+  'Setelah diubah': 'After the change',
+  Giliran: 'Rotation',
+  '{0} grup x {1} mnt': '{0} groups x {1} min',
+  'Shift Siang {0} sampai {1}, Shift Malam {1} sampai {0}, ISHOMA {2} dan {3}.':
+    'Day Shift {0} to {1}, Night Shift {1} to {0}, ISHOMA {2} and {3}.',
+  'Transisi {0}': 'Transition {0}',
+  'Shift transisi berjalan': 'Transition shift running',
+  Terjadwal: 'Scheduled',
+  'Batalkan perubahan': 'Cancel the change',
+  'Batalkan perubahan jadwal?': 'Cancel the schedule change?',
+  'Jadwal sekarang tetap berlaku. Perubahan ini dicatat sebagai dibatalkan di riwayat.':
+    'The current schedule stays in effect. This change is recorded as cancelled in the history.',
+  Membatalkan: 'Cancelling',
+  'Perubahan jadwal dibatalkan, jadwal lama tetap berlaku':
+    'Schedule change cancelled, the current schedule stays in effect',
+  'Perubahan belum dibatalkan. Coba lagi.': 'The change was not cancelled. Try again.',
+  'Disimpan {0} oleh {1}': 'Saved {0} by {1}',
+  'Shift transisi sudah mulai, jadi tidak bisa dibatalkan lagi.':
+    'The transition shift has started, so it can no longer be cancelled.',
+  'Ubah jadwal': 'Change schedule',
+  'Ketik jam (contoh 0700 atau 7.30) atau pilih dari daftar tiap 15 menit.':
+    'Type a time (for example 0700 or 7.30) or pick one from the 15 minute list.',
+  'Mulai Shift Siang': 'Day Shift start',
+  'Mulai Shift Malam': 'Night Shift start',
+  'Mulai ISHOMA Shift Siang': 'Day Shift ISHOMA start',
+  'Mulai ISHOMA Shift Malam': 'Night Shift ISHOMA start',
+  'Pilih jam': 'Pick a time',
+  'Jendela {0} ({1} grup x {2} mnt), harus selesai sebelum shift berakhir.':
+    'Window {0} ({1} groups x {2} min), must end before the shift ends.',
+  'Menyimpan akan menggantikan perubahan terjadwal.': 'Saving replaces the scheduled change.',
+  'Ubah jam di atas untuk melihat pratinjau perubahan.': 'Change the times above to see a preview.',
+  'Lengkapi keempat jam untuk melihat pratinjau.': 'Fill in all four times to see a preview.',
+  'Menghitung pratinjau': 'Calculating preview',
+  'Perbaiki jam yang ditandai merah untuk melihat pratinjau.':
+    'Fix the times marked in red to see a preview.',
+  'Atur ulang': 'Reset',
+  'Simpan jadwal shift baru?': 'Save the new shift schedule?',
+  'Target produksi tetap per shift. Data lama tidak berubah.':
+    'Production targets stay per shift. Past data does not change.',
+  'Simpan jadwal': 'Save schedule',
+  'Jadwal shift disimpan, berlaku mulai {0} {1}': 'Shift schedule saved, takes effect from {0} {1}',
+  'Jadwal shift belum tersimpan. Coba lagi.': 'The shift schedule was not saved. Try again.',
+  Berlaku: 'In effect',
+  Lama: 'Old',
+  'Belum pernah diubah, masih jadwal awal.': 'Never changed, still the initial schedule.',
+  'Berlaku mulai': 'Effective from',
+  Oleh: 'By',
+  Kapan: 'When',
+  Status: 'Status',
+  'Sejak awal': 'From the start',
+  Bawaan: 'Default',
+  // Mulai kerja dari kartu Arahan penugasan
+  'Kirim P2H dulu sebelum mulai kerja.': 'Send the P2H before starting work.',
+  'P2H sesi ini sudah dikirim.': 'The P2H for this session was already sent.',
+  'Unit masih breakdown. Mulai kerja setelah control room menyelesaikan perbaikan.':
+    'The unit is still broken down. Start work after the control room completes the repair.',
+  'Unit sudah Operasi.': 'The unit is already operating.',
+  'Belum ada penugasan. Tunggu arahan dispatcher.': 'No assignment yet. Wait for dispatcher instructions.',
+  // kartu dan panel Arahan penugasan di tablet
+  'Arahan penugasan': 'Assignment',
+  'Penugasan aktif': 'Current assignment',
+  // modal konfirmasi Shift selesai
+  'Selesaikan shift sekarang?': 'End the shift now?',
+  'Berikutnya isi HM akhir dari HM meter unit. Setelah dikirim, tablet kembali ke layar masuk.':
+    'Next, enter the final hour meter from the unit. After sending, the tablet returns to the sign-in screen.',
+  'Ya, isi HM akhir': 'Yes, enter final HM',
+  Penugasan: 'Assignment',
+  'Lapor kendala': 'Report a problem',
+  'Kirim P2H': 'Send P2H',
+  'Menunggu arahan dispatcher': 'Waiting for dispatcher instructions',
+  'Unit ini belum punya penugasan. Dispatcher akan mengirim perintah ke tablet ini.':
+    'This unit has no assignment yet. The dispatcher will send an order to this tablet.',
+  '{0} belum aktif. Tunggu dispatcher mengaktifkan fleet.':
+    '{0} is not active yet. Wait for the dispatcher to activate it.',
+  'Unit tetap diam sampai Mulai kerja ditekan.': 'The unit stays put until you press Start work.',
+  'Alat muat': 'Loader',
+  'Titik muat': 'Loading point',
+  'Titik buang': 'Dumping point',
+  Material: 'Material',
+  Target: 'Target',
+  Truk: 'Trucks',
+  '{0} truk': '{0} trucks',
+  '{0} rit per shift': '{0} loads per shift',
+  '{0} per shift': '{0} per shift',
+  '{0} ke {1}': '{0} to {1}',
+  Dari: 'From',
+  'Penugasan awal shift': 'Start of shift assignment',
+  'Penugasan baru: {0}': 'New assignment: {0}',
+  'Penugasan selesai. Tunggu arahan dispatcher.': 'Assignment ended. Wait for dispatcher instructions.',
+  'Mulai kerja belum terkirim, coba lagi': 'Start work was not sent, try again',
+  // lencana kartu truk papan Dispatch
+  Siap: 'Ready',
+  // master material (API + validasi)
+  'Kode 2 sampai 10 karakter: huruf besar, angka, atau garis bawah, diawali huruf.':
+    'Code of 2 to 10 characters: capital letters, digits or underscores, starting with a letter.',
+  'Nama 2 sampai 60 karakter.': 'Name of 2 to 60 characters.',
+  'Waste wajib BCM. Product pakai TON atau WMT.': 'Waste must use BCM. Product uses TON or WMT.',
+  'Payload harus lebih dari 0 dan maksimal 500.': 'Payload must be more than 0 and at most 500.',
+  'Densitas harus lebih dari 0 dan maksimal 10 t/BCM.': 'Density must be more than 0 and at most 10 t/BCM.',
+  'Model truk muncul dua kali di tabel payload.': 'A truck model appears twice in the payload table.',
+  'Tidak ada yang diubah.': 'Nothing was changed.',
+  'Material {0}': 'Material {0}',
+  'Kode {0} sudah dipakai material lain. Pakai kode lain.':
+    'Code {0} is already used by another material. Use a different code.',
+  'Model truk {0} tidak dikenal. Muat ulang halaman lalu pilih model dari daftar.':
+    'Truck model {0} is unknown. Reload the page and pick a model from the list.',
+  'Satuan dan jenis {0} tidak bisa diubah karena sudah dipakai ({1}). Buat material baru kalau satuannya beda.':
+    'The unit and type of {0} cannot change because it is already in use ({1}). Create a new material if the unit differs.',
+  '{0} masih dipakai fleet aktif {1}. Ganti material fleet itu atau nonaktifkan fleetnya dulu.':
+    '{0} is still used by active fleet {1}. Change that fleet material or deactivate the fleet first.',
+  'Model {0} harus punya payload minimal untuk satu material. Isi payload material lain dulu sebelum mengosongkan yang ini.':
+    'Model {0} needs a payload for at least one material. Fill in another material payload before clearing this one.',
+  '{0} tidak bisa dihapus. Dipakai di {1}. Nonaktifkan saja.':
+    '{0} cannot be deleted. It is used in {1}. Deactivate it instead.',
+  'data lain': 'other data',
+  '{0} fleet': '{0} fleets',
+  '{0} geofence': '{0} geofences',
+  '{0} ritase': '{0} loads',
+  'target shift': 'shift targets',
+  'Sudah ada {0} ritase': 'Already has {0} loads',
+  'Sudah punya target shift': 'Already has shift targets',
+  'Material {0} tidak ada. Muat ulang halaman Pengaturan lalu coba lagi.':
+    'Material {0} does not exist. Reload the Settings page and try again.',
+  'Material {0} tidak ada. Muat ulang halaman lalu pilih material dari daftar.':
+    'Material {0} does not exist. Reload the page and pick a material from the list.',
+  // tab Material (Master Data)
+  'Material disimpan, langsung dipakai': 'Material saved, in use right away',
+  'Material gagal disimpan. Coba lagi.': 'Material could not be saved. Try again.',
+  'Ubah {0}': 'Edit {0}',
+  'Tambah material': 'Add material',
+  'Perubahan langsung dipakai worker, laporan, dan layar lain.':
+    'Changes are used right away by the worker, reports, and other screens.',
+  'Kode tidak bisa diubah': 'Code cannot be changed',
+  '2 sampai 10 karakter, diawali huruf. Tidak bisa diubah setelah disimpan.':
+    '2 to 10 characters, starting with a letter. Cannot be changed after saving.',
+  'Kode ini sudah dipakai material lain.': 'This code is already used by another material.',
+  'Urutan bilangan bulat 0 sampai 999.': 'Order must be a whole number from 0 to 999.',
+  Satuan: 'Unit',
+  'Densitas t/BCM (opsional)': 'Density t/BCM (optional)',
+  'contoh 2,25': 'e.g. 2.25',
+  'Jenis dan satuan terkunci. {0}.': 'Type and unit are locked. {0}.',
+  'Warna grafik': 'Chart colour',
+  '(dipakai {0})': '(used by {0})',
+  Urutan: 'Order',
+  'Urutan tampil di KPI strip, laporan, dan pilihan.':
+    'Display order in the KPI strip, reports, and pickers.',
+  'Payload per model dump truck': 'Payload per dump truck model',
+  'Belum diisi': 'Not filled in',
+  'Model tanpa payload belum bisa dipakai fleet untuk material ini.':
+    'Models without a payload cannot be used by a fleet for this material yet.',
+  'Tanah penutup, contoh OB. Satuan BCM.': 'Overburden, e.g. OB. Unit BCM.',
+  'Hasil tambang, contoh batubara. Satuan ton atau WMT.': 'Mined product, e.g. coal. Unit ton or WMT.',
+  'Belum dipakai': 'Not used yet',
+  '{0} fleet, {1} geofence, {2} ritase 30 hari': '{0} fleets, {1} geofences, {2} loads in 30 days',
+  'Material {0} dihapus': 'Material {0} deleted',
+  'Material gagal dihapus. Coba lagi.': 'Material could not be deleted. Try again.',
+  'Material yang diangkut. Satuan dan jenis terkunci begitu material punya ritase atau target.':
+    'Materials being hauled. Unit and type lock once a material has loads or targets.',
+  'Daftar material gagal dimuat': 'Material list failed to load',
+  'Belum ada material': 'No materials yet',
+  'Tambahkan material pertama supaya ritase, target, dan laporan punya satuan yang benar.':
+    'Add the first material so loads, targets, and reports have the right unit.',
+  Densitas: 'Density',
+  'Dipakai di': 'Used in',
+  Aksi: 'Actions',
+  Nonaktif: 'Inactive',
+  'Dipakai fleet aktif {0}': 'Used by active fleet {0}',
+  Ubah: 'Edit',
+  'Dipakai di {0}. Nonaktifkan saja.': 'Used in {0}. Deactivate it instead.',
+  'Hapus {0}?': 'Delete {0}?',
+  'Material ini belum pernah dipakai, jadi aman dihapus. Tindakan ini tidak bisa dibatalkan.':
+    'This material has never been used, so it is safe to delete. This cannot be undone.',
+  Menghapus: 'Deleting',
+  'Hapus material': 'Delete material',
+  Biru: 'Blue',
+  Oranye: 'Orange',
+  'Hijau tosca': 'Teal',
+  Kuning: 'Yellow',
+  'Merah muda': 'Pink',
+  Ungu: 'Purple',
+  // layar yang mengikuti daftar material
+  'Produksi {0} / target': '{0} production / target',
+  'Fuel ratio {0}': '{0} fuel ratio',
+  'Belum ada fuel ratio fleet di periode ini': 'No fleet fuel ratio in this period yet',
+  'Fuel ratio muncul begitu fleet punya ritase dan data fuel.':
+    'Fuel ratio appears once a fleet has loads and fuel data.',
+  '{0}, belum ada target': '{0}, no target yet',
+  '{0} L untuk {1} {2}': '{0} L for {1} {2}',
+  'Target {0}': '{0} target',
+  'Belum ada produksi di periode ini': 'No production in this period yet',
+  'Angka muncul begitu ritase pertama tercatat atau target shift diisi di Pengaturan.':
+    'Numbers appear once the first load is recorded or a shift target is set in Settings.',
+  'Produksi {0}': '{0} production',
+  'Rencana {0} {1}': 'Plan {0} {1}',
+  'Target {0} periode ini {1} {2}.': '{0} target this period {1} {2}.',
+  'Belum ada produksi 30 hari terakhir': 'No production in the last 30 days',
+  'Grafik harian muncul begitu ada ritase yang tercatat.': 'The daily chart appears once loads are recorded.',
+  '{0} harian 30 hari vs target': 'Daily {0}, 30 days vs target',
+  'Pengaturan gagal dimuat': 'Settings failed to load',
+  'Belum ada material aktif. Tambahkan atau aktifkan material di Master Data, tab Material.':
+    'No active materials yet. Add or activate a material in Master Data, Material tab.',
+  '{0} (nonaktif)': '{0} (inactive)',
+  'Status unit': 'Unit status',
+  'FR {0}': 'FR {0}',
+  // kehadiran operator
+  Kehadiran: 'Attendance',
+  'Hadir, terlambat, dan belum hadir operator per shift': 'Present, late, and not-yet-in operators per shift',
+  'Tepat waktu': 'On time',
+  Terlambat: 'Late',
+  'Belum hadir': 'Not in yet',
+  'Tidak hadir': 'Absent',
+  'Di luar jadwal': 'Off schedule',
+  'Pindah unit': 'Moved unit',
+  Pengganti: 'Substitute',
+  Lolos: 'Passed',
+  'Tidak lolos': 'Failed',
+  Belum: 'Not yet',
+  Tablet: 'Tablet',
+  '+{0} mnt': '+{0} min',
+  'Masih bekerja': 'Still working',
+  'Pulang {0}': 'Left {0}',
+  'Keluar {0}': 'Logged out {0}',
+  'Ditutup otomatis': 'Closed automatically',
+  'Diganti {0} {1}': 'Replaced by {0} {1}',
+  'Pindah ke {0} {1}': 'Moved to {0} {1}',
+  'Diganti {0}': 'Replaced {0}',
+  'Belum/Tidak hadir': 'Not in / absent',
+  'Pilih tanggal dan shift sekaligus.': 'Choose a date and a shift together.',
+  'Kode operator tidak valid': 'Invalid operator code',
+  'Operator {0} di shift ini': 'Operator {0} in this shift',
+  'Laporan Kehadiran Operator': 'Operator Attendance Report',
+  NIK: 'Employee no.',
+  P2H: 'P2H',
+  'Unit terjadwal': 'Scheduled unit',
+  'Unit dipakai': 'Unit used',
+  Label: 'Label',
+  'Masuk|jam': 'In',
+  'Pulang|jam': 'Out',
+  'Durasi (jam)': 'Duration (h)',
+  Keterangan: 'Note',
+  terjadwal: 'scheduled',
+  'Crew {0}': 'Crew {0}',
+  Hadir: 'Attendance',
+  'Operator lain crew ini': 'Other operators in this crew',
+  'Untuk operator yang dipindah dari unit lain.': 'For operators moved from another unit.',
+  'Hasil cari': 'Search results',
+  'Cari nama operator': 'Search operator name',
+  'Terjadwal di {0}': 'Scheduled on {0}',
+  'Tidak ada operator crew {0} dengan nama itu.': 'No crew {0} operator with that name.',
+  'Masukkan PIN {0}': 'Enter PIN for {0}',
+  'Tanggal tidak valid. Pilih tanggal dari kalender.': 'Invalid date. Pick a date from the calendar.',
+  'Login paling lambat 15 menit': 'Logged in within 15 minutes',
+  'Login lewat 15 menit': 'Logged in after 15 minutes',
+  '{0} belum, {1} tidak hadir': '{0} not yet, {1} absent',
+  'Pengganti dan crew lain': 'Substitutes and other crews',
+  'Filter: {0}': 'Filter: {0}',
+  'Hapus filter {0}': 'Clear filter {0}',
+  'Rincian kehadiran': 'Attendance details',
+  'Durasi total': 'Total duration',
+  Sesi: 'Sessions',
+  'Sesi di shift ini': 'Sessions in this shift',
+  'Belum login di shift ini.': 'Not logged in during this shift.',
+  'diketik operator': 'typed by operator',
+  'dari HM awal operator berikutnya': 'from the next operator start HM',
+  sekarang: 'now',
+  'Ringkasan sesi': 'Session summary',
+  'sampai sekarang': 'until now',
+  'Rincian {0}': 'Details for {0}',
+  'Siapa yang terjadwal, sudah login, terlambat, dan belum hadir per shift. Klik baris untuk rincian sesi, P2H, dan HM.':
+    'Who is scheduled, logged in, late, and not in yet per shift. Click a row for session, P2H, and HM details.',
+  'Shift Siang': 'Day Shift',
+  'Shift Malam': 'Night Shift',
+  'Shift berjalan': 'Current shift',
+  'Cari nama atau NIK': 'Search name or employee no.',
+  'Hapus pencarian': 'Clear search',
+  'Kehadiran belum bisa dimuat': 'Attendance could not be loaded',
+  'Belum ada jadwal untuk shift ini': 'No schedule for this shift yet',
+  'Operator terjadwal diambil dari roster unit di Master Data. Pilih tanggal atau shift lain.':
+    'Scheduled operators come from the unit roster in Master Data. Choose another date or shift.',
+  'Tidak ada operator yang cocok': 'No matching operators',
+  'Filter {0} dan kata cari tidak cocok dengan operator mana pun.':
+    'Filter {0} and the search do not match any operator.',
+  'Kata cari tidak cocok dengan nama atau NIK operator mana pun.':
+    'The search does not match any operator name or employee no.',
+  'Hapus filter': 'Clear filter',
+  'Operator terjadwal': 'Scheduled operators',
+  'Operator cadangan crew ini tampil sebagai Pengganti, operator crew lain sebagai Di luar jadwal.':
+    'Spare operators of this crew show as Substitute, operators of another crew as Off schedule.',
+  // Setting fleet (layar)
+  Papan: 'Board',
+  'Setting fleet': 'Fleet setup',
+  'Buat dan ubah fleet. Rute dan angka perencanaan dihitung otomatis dari jaringan jalan.':
+    'Create and edit fleets. Routes and planning figures are calculated from the road network.',
+  'Tampilan dispatch': 'Dispatch view',
+  'Fleet disimpan, langsung dipakai': 'Fleet saved and in use right away',
+  '{0} belum dipindah: {1}': '{0} was not moved: {1}',
+  'Fleet belum tersimpan. Coba lagi.': 'Fleet not saved yet. Try again.',
+  'Fleet dihapus': 'Fleet deleted',
+  'Fleet belum terhapus. Coba lagi.': 'Fleet not deleted yet. Try again.',
+  'Model tidak bisa dimuat {0}': 'Model cannot be loaded by {0}',
+  'Payload material ini belum diisi': 'No payload set for this material',
+  'Fleet baru': 'New fleet',
+  'Kode fleet dibuat otomatis saat disimpan.': 'The fleet code is created when you save.',
+  'Kode {0}': 'Code {0}',
+  'Nama fleet': 'Fleet name',
+  'Pindahkan semua truk dulu': 'Move all trucks out first',
+  'Tanpa area muat': 'No loading area',
+  'Titik muat ikut posisi {0}: {1}': 'Loading point follows {0}: {1}',
+  'Pilih material': 'Pick a material',
+  'Material area muat {0} ikut diganti jadi {1} saat disimpan.':
+    'The material of loading area {0} changes to {1} when you save.',
+  'Belum terhubung ke jalan': 'Not connected to the road',
+  'Pilih alat muat, material, dan titik buang untuk melihat rute.':
+    'Pick a loader, material, and dump point to see the route.',
+  'Jarak angkut {0}': 'Haul distance {0}',
+  'Angkut {0} mnt': 'Haul {0} min',
+  'Kembali {0} mnt': 'Return {0} min',
+  'Pilih alat muat dan material dulu.': 'Pick a loader and material first.',
+  'Tanpa fleet': 'No fleet',
+  'pindah dari {0}': 'moves from {0}',
+  'Tidak ada truk yang cocok untuk {0}.': 'No truck fits {0}.',
+  'Tidak cocok ({0})': 'Not suitable ({0})',
+  'Angka perencanaan memakai {0} untuk semua truk.': 'Planning figures use {0} for all trucks.',
+  'Angka perencanaan': 'Planning figures',
+  'Waktu muat': 'Loading time',
+  'Cycle time tanpa antri': 'Cycle time without queue',
+  'Perkiraan per shift': 'Estimate per shift',
+  'Ritase per truk per shift': 'Trips per truck per shift',
+  'Fuel ratio perkiraan': 'Estimated fuel ratio',
+  'Model truk': 'Truck model',
+  'Rumus sama dengan kalibrasi fleet bawaan: kecepatan rencana tiap ruas jalan, efisiensi kerja 0,83, dan 9,5 jam efektif per shift.':
+    'Same formula as the built-in fleet calibration: planned speed per road segment, job efficiency 0.83, and 9.5 effective hours per shift.',
+  'Muncul setelah rute terhitung.': 'Shown once the route is calculated.',
+  '{0} isian perlu dibetulkan': '{0} fields need fixing',
+  'Hapus fleet': 'Delete fleet',
+  'Fleet aktif tidak bisa dihapus': 'An active fleet cannot be deleted',
+  'Fleet bawaan site tidak bisa dihapus': 'A built-in site fleet cannot be deleted',
+  'Sudah punya riwayat, cukup nonaktifkan': 'Has history, deactivate instead',
+  'Ubah rute {0}?': 'Change the route of {0}?',
+  '{0} truk menerima perintah penugasan baru di tablet. Truk yang sedang bermuatan buang dulu di titik lama, lalu memakai rute baru.':
+    '{0} trucks get a new assignment order on the tablet. Loaded trucks dump at the old point first, then use the new route.',
+  'Simpan dan kirim perintah': 'Save and send orders',
+  'Rute {0} dan {1} ikut dihapus.': 'Routes {0} and {1} are deleted too.',
+  'Pratinjau rute: garis tebal angkut, garis putus-putus kembali':
+    'Route preview: thick line haul, dashed line return',
+  'Satu fleet = satu alat muat, satu titik muat, satu titik buang, dan truknya.':
+    'One fleet = one loader, one loading point, one dump point, and its trucks.',
+  'Setting fleet gagal dimuat': 'Fleet setup could not be loaded',
+  'Belum ada fleet': 'No fleets yet',
+  'Buat fleet pertama: pilih alat muat, titik buang, dan truknya.':
+    'Create the first fleet: pick a loader, a dump point, and its trucks.',
+  'Jarak angkut': 'Haul distance',
+  'MF rencana': 'Planned MF',
+  'Fleet nonaktif': 'Inactive fleet',
+  // Cari pengganti (layar)
+  'Cari pengganti': 'Find replacement',
+  'Perintah belum terkirim. Coba lagi.': 'Order not sent yet. Try again.',
+  'Kembalikan {0} ke {1}': 'Return {0} to {1}',
+  '{0} dikeluarkan dari {1}, perintah terkirim ke {2}': '{0} taken out of {1}, order sent to {2}',
+  'Pengganti belum ditugaskan. Coba lagi.': 'Replacement not assigned yet. Try again.',
+  'Cari pengganti {0}': 'Find a replacement for {0}',
+  '{0}, {1}, alat muat {2}': '{0}, {1}, loader {2}',
+  'Pengganti mengambil alih tempat unit yang rusak di fleet.':
+    'The replacement takes the place of the broken unit in the fleet.',
+  'Kandidat gagal dimuat': 'Candidates could not be loaded',
+  '{0} tidak sedang breakdown.': '{0} is not in breakdown.',
+  '{0} sudah tidak di fleet mana pun, jadi tidak perlu pengganti.':
+    '{0} is no longer in any fleet, so no replacement is needed.',
+  '{0} sudah diganti {1} (Breakdown #{2}). Setelah perbaikan selesai, kembalikan dari papan Breakdown.':
+    '{0} was replaced by {1} (Breakdown #{2}). After the repair, return it from the Breakdown board.',
+  'Tugaskan {0} ke {1}?': 'Assign {0} to {1}?',
+  '{0} dikeluarkan dari {1} (Breakdown #{2}). {3} menerima perintah pindah ke {1} di tablet.':
+    '{0} is taken out of {1} (Breakdown #{2}). {3} gets an order to move to {1} on the tablet.',
+  Menugaskan: 'Assigning',
+  '{0} masih cukup truk tanpa {1}, MF {2}. Pengganti tidak wajib.':
+    '{0} still has enough trucks without {1}, MF {2}. A replacement is optional.',
+  '{0} kekurangan truk tanpa {1}, MF {2}.': '{0} is short of trucks without {1}, MF {2}.',
+  'Tidak ada truk yang cocok untuk {0}': 'No truck fits {0}',
+  'Periksa truk standby di fleet lain, atau buka Setting fleet untuk melihat model yang bisa dimuat.':
+    'Check standby trucks in other fleets, or open Fleet setup to see which models can be loaded.',
+  'Truk standby': 'Standby trucks',
+  'Tidak ada truk standby yang cocok.': 'No standby truck fits.',
+  'Dari fleet lain': 'From other fleets',
+  'Tidak bisa dipakai ({0})': 'Cannot be used ({0})',
+  'Tiba sekitar {0} mnt': 'Arrives in about {0} min',
+  'Tanpa operator': 'No operator',
+  '{0} MF {1} jadi {2}': '{0} MF {1} becomes {2}',
+  '{0} jadi kurang truk': '{0} becomes short of trucks',
+  'MF {0} jadi {1}': 'MF {0} becomes {1}',
+  'Tugaskan {0}': 'Assign {0}',
+  'Model tidak bisa dimuat': 'Model cannot be loaded',
+  'Payload material belum diisi': 'Material payload not set',
+  // Cari pengganti excavator (layar)
+  'Tidak bisa memuat semua model truk fleet ini': 'Cannot load every truck model of this fleet',
+  '{0} sekarang alat muat {1}': '{0} is now the loader of {1}',
+  'Ganti {0} dengan {1}?': 'Replace {0} with {1}?',
+  '{0} memuat {1} mulai sekarang; titik muat, titik buang, dan truk tetap. Setelah {2} selesai diperbaiki, kembalikan dari papan Breakdown.':
+    '{0} loads {1} from now on; the load point, dump point, and trucks stay the same. After {2} is repaired, return it from the Breakdown board.',
+  '{0} dinonaktifkan dan {1} truknya menerima perintah pindah ke tanpa fleet.':
+    '{0} is deactivated and its {1} trucks get an order to leave the fleet.',
+  '{0} berhenti muat selama {1} breakdown, {2} truk menunggu.':
+    '{0} stops loading while {1} is broken down, {2} trucks are waiting.',
+  'Tidak ada excavator yang cocok untuk {0}': 'No excavator fits {0}',
+  'Excavator pengganti harus bisa memuat semua model truk di fleet ini dan tidak sedang rusak.':
+    'A replacement excavator must load every truck model in this fleet and must not be broken.',
+  'Excavator bebas': 'Free excavators',
+  'Tidak ada excavator bebas yang cocok.': 'No free excavator fits.',
+  '{0} berhenti, {1} truk jadi tanpa fleet': '{0} stops, {1} trucks leave the fleet',
+  'Waktu muat {0} mnt (sebelumnya {1}), MF {2} jadi {3}': 'Load time {0} min (was {1}), MF {2} becomes {3}',
+  '{0} kembali jadi alat muat {1}': '{0} is the loader of {1} again',
+  // Unit breakdown di MF (papan Dispatch, panel Armada)
+  'MF tanpa {0}': 'MF without {0}',
+  '{0} breakdown, fleet berhenti muat.': '{0} is broken down, the fleet stopped loading.',
+  'di luar MF': 'not in MF',
+  'Alat muat {0}': 'Loader {0}',
+  // Cari pengganti (API)
+  'Unit {0}': 'Unit {0}',
+  '{0} sudah dikeluarkan dari fleet. Muat ulang panel.':
+    '{0} was already taken out of the fleet. Reload the panel.',
+  '{0} tidak sedang breakdown. Muat ulang panel.': '{0} is not in breakdown. Reload the panel.',
+  '{0} tidak bisa dipakai: {1}. Pilih kandidat lain.': '{0} cannot be used: {1}. Pick another candidate.',
+  '{0} bukan kandidat pengganti {1}. Pilih kandidat dari daftar.':
+    '{0} is not a replacement candidate for {1}. Pick a candidate from the list.',
+  '{0} baru saja dapat perintah pindah fleet lain. Pilih kandidat lain.':
+    '{0} just got another fleet move order. Pick another candidate.',
+  'model truk tidak bisa dimuat alat muat fleet ini': 'the loader of this fleet cannot load this truck model',
+  'payload material fleet ini belum diisi': 'no payload set for the material of this fleet',
+  'sedang breakdown': 'in breakdown',
+  'sedang offline': 'offline',
+  'sedang maintenance': 'in maintenance',
+  // Cari pengganti excavator (API)
+  'tidak bisa memuat semua model truk di fleet ini': 'cannot load every truck model in this fleet',
+  '{0} sudah diganti {1}. Muat ulang panel.': '{0} was already replaced by {1}. Reload the panel.',
+  'Penggantian excavator Breakdown #{0}': 'Excavator replacement for Breakdown #{0}',
+  '{0} masih breakdown. Selesaikan perbaikan dulu, baru kembalikan.':
+    '{0} is still broken down. Finish the repair first, then return it.',
+  'Cari pengganti cuma untuk dump truck dan excavator.':
+    'Find replacement is only for dump trucks and excavators.',
+  'Alat muat {0} sudah diganti atau fleet berubah. Muat ulang panel.':
+    'The loader of {0} was already replaced or the fleet changed. Reload the panel.',
+  'Alat muat {0} sudah diubah lewat Setting fleet, jadi {1} tidak dikembalikan otomatis. Atur dari Setting fleet.':
+    'The loader of {0} was changed in Fleet setup, so {1} is not returned automatically. Set it in Fleet setup.',
+  '{0} sudah dikembalikan. Muat ulang papan.': '{0} was already returned. Reload the board.',
+  // Setting fleet (API + isu editor)
+  'Perintah ke {0} gagal dikirim. Kirim ulang dari papan Dispatch.':
+    'The order to {0} could not be sent. Send it again from the Dispatch board.',
+  'Isi nama fleet minimal 3 huruf.': 'Enter a fleet name of at least 3 characters.',
+  'Nama {0} sudah dipakai fleet lain. Pakai nama lain.':
+    'The name {0} is already used by another fleet. Use another name.',
+  'Pilih alat muat.': 'Pick a loader.',
+  '{0} sedang dipakai {1} yang aktif. Nonaktifkan {1} dulu atau pilih excavator lain.':
+    '{0} is in use by the active {1}. Deactivate {1} first or pick another excavator.',
+  '{0} belum punya area muat aktif. Buat area muat untuk {0} di Rute & Geofence dulu.':
+    '{0} has no active loading area yet. Create a loading area for {0} in Routes & Geofences first.',
+  'Area muat {0} belum terhubung ke jalan. Perluas area muat di Rute & Geofence.':
+    'The loading area of {0} is not connected to the road yet. Enlarge it in Routes & Geofences.',
+  'Pilih material.': 'Pick a material.',
+  'Material {0} nonaktif. Pilih material yang aktif.': 'Material {0} is inactive. Pick an active material.',
+  'Pilih titik buang.': 'Pick a dump point.',
+  'Titik buang ini nonaktif. Pilih titik buang lain.':
+    'This dump point is inactive. Pick another dump point.',
+  'Titik buang ini belum terhubung ke jalan. Perluas areanya di Rute & Geofence atau pilih titik lain.':
+    'This dump point is not connected to the road yet. Enlarge its area in Routes & Geofences or pick another point.',
+  'Titik buang ini khusus material {0}. Pilih titik buang yang cocok.':
+    'This dump point only takes {0}. Pick a matching dump point.',
+  'Titik buang sama dengan titik muat. Pilih titik buang lain.':
+    'The dump point is the same as the loading point. Pick another dump point.',
+  '{0} tidak bisa dimuat {1}. Pilih truk lain.': '{1} cannot load {0}. Pick other trucks.',
+  'Payload {0} untuk material ini belum diisi. Isi di Master Data atau pilih truk lain.':
+    'The payload of {0} for this material is not set yet. Set it in Master Data or pick other trucks.',
+  '{0} sedang breakdown, offline, atau maintenance. Pilih truk lain.':
+    '{0} is in breakdown, offline, or maintenance. Pick other trucks.',
+  'Fleet nonaktif tidak boleh punya truk. Aktifkan fleet atau kosongkan pilihan truk.':
+    'An inactive fleet cannot have trucks. Activate the fleet or clear the truck selection.',
+  'Gantikan {0}: setelah dumping, pindah ke {1}. Rute baru sudah di peta.':
+    'Replace {0}: after dumping, move to {1}. The new route is on the map.',
+  'Penugasan diperbarui: setelah dumping, ikuti rute baru {0}.':
+    'Assignment updated: after dumping, follow the new route of {0}.',
+  '{0} sedang dipakai {1} yang aktif. Nonaktifkan {1} dulu.':
+    '{0} is in use by the active {1}. Deactivate {1} first.',
+  'fleet lain': 'another fleet',
+  'Titik buang tidak tersambung ke titik muat lewat jalan. Pilih titik buang lain atau perluas areanya.':
+    'The dump point is not connected to the loading point by road. Pick another dump point or enlarge its area.',
+  'Belum ada model truk yang bisa dimuat {0} untuk material ini. Isi payload di Master Data.':
+    'No truck model that {0} can load has a payload for this material. Set the payload in Master Data.',
+  '{0} atau area muatnya baru saja dipakai fleet aktif lain. Muat ulang lalu pilih excavator lain.':
+    '{0} or its loading area was just taken by another active fleet. Reload, then pick another excavator.',
+  'Rute {0} berubah dan {1} truk menerima perintah baru. Konfirmasi dulu sebelum menyimpan.':
+    'The route of {0} changes and {1} trucks get a new order. Confirm before saving.',
+  '{0} masih aktif. Nonaktifkan dulu sebelum menghapus.':
+    '{0} is still active. Deactivate it before deleting.',
+  '{0} fleet bawaan site, tidak bisa dihapus. Nonaktifkan saja kalau tidak dipakai.':
+    '{0} is a built-in site fleet and cannot be deleted. Deactivate it if it is not used.',
+  '{0} sudah punya riwayat ritase, perintah, atau penugasan. Nonaktifkan saja.':
+    '{0} already has trips, orders, or assignments on record. Deactivate it instead.',
 }
 
 /** Teks yang disimpan sebagai data (master, seed, worker). Dipakai `translateData`, cocok penuh saja. */
@@ -1264,13 +2061,22 @@ export const EN_DATA: Record<string, string> = {
     'Late data is still stored (buffered on the device), so the report stays complete.',
   'Kontrol area kerja dari control room, semua operator dapat instruksi yang sama di waktu yang sama.':
     'Control work areas from the control room, every operator gets the same instruction at the same time.',
-  'Produksi OB': 'OB production',
+  'Operator mengantuk': 'Drowsy operator',
+  'Dashcam DT-205 mendeteksi operator mengantuk (mata menutup). Worker membuat alert Fatigue operator Kritis.':
+    'The DT-205 dashcam detects a drowsy operator (eyes closing). The worker raises a critical Operator fatigue alert.',
+  'Dashcam memantau mata operator, control room tahu sebelum terjadi insiden.':
+    'The dashcam watches the operator eyes, so the control room knows before an incident happens.',
+  'Dashcam mendeteksi operator mengantuk (mata menutup). Hubungi operator lewat radio, minta berhenti di tempat aman dan istirahat.':
+    'The dashcam detected a drowsy operator (eyes closing). Call the operator on the radio and ask them to stop somewhere safe and rest.',
+  'Dashcam mendeteksi tanda lelah (sering menguap). Hubungi operator dan pantau, jadwalkan istirahat kalau berulang.':
+    'The dashcam detected signs of fatigue (frequent yawning). Contact the operator and monitor, schedule a break if it repeats.',
   // tingkat overspeed
   Ringan: 'Minor',
   Sedang: 'Moderate',
   Berat: 'Severe',
   // material, shift, kanal, catatan seed
   Batubara: 'Coal',
+  Overburden: 'Overburden',
   'Shift Siang': 'Day Shift',
   'Shift Malam': 'Night Shift',
   'Semua unit': 'All units',
@@ -1288,6 +2094,12 @@ export const EN_DATA: Record<string, string> = {
   'Ditindaklanjuti tim safety.': 'Followed up by the safety team.',
   'Ditugaskan ke LV-02 Mekanik': 'Assigned to LV-02 Mechanic',
   'Sudah dibina': 'Coached',
+  // tugas tetap unit support (kartu Arahan penugasan)
+  'Perawatan jalan': 'Road maintenance',
+  'Dozing disposal timur': 'East disposal dozing',
+  'Dozing disposal barat': 'West disposal dozing',
+  'Penyiraman debu': 'Dust suppression',
+  'Isi BBM lapangan': 'Field refuelling',
 }
 
 const num = (s: string) => s.replace(/\./g, '').replace(',', '.')
@@ -1300,6 +2112,15 @@ const P2H_LABELS: string[] = P2H_SECTIONS.flatMap((s) => s.items.map((i) => i.la
 export const EN_PATTERNS: [RegExp, PatternTo][] = [
   [/^(.+) idle lebih dari (\d+) menit$/, '$1 idle for more than $2 minutes'],
   [/^Sensor BBM (.+) janggal$/, 'Fuel sensor $1 looks abnormal'],
+  [/^Fatigue operator (\S+)$/, 'Operator fatigue $1'],
+  [
+    /^(\S+): operator belum fit \((.+)\)$/,
+    (_, u, r) =>
+      `${u}: operator not fit (${(r as string)
+        .split(', ')
+        .map((x) => EN[x] ?? x)
+        .join(', ')})`,
+  ],
   [/^HM akhir (.+) belum diisi$/, 'End hour meter for $1 not filled'],
   [/^Overspeed (.+): (\d+) km\/jam di batas (\d+)$/, 'Overspeed $1: $2 km/h at limit $3'],
   [
@@ -1330,6 +2151,11 @@ export const EN_PATTERNS: [RegExp, PatternTo][] = [
     (_, who, note) => `Assigned to ${(who as string).replace('Mekanik', 'Mechanic')}${note ?? ''}`,
   ],
   [/^Mekanik (.+) ditugaskan$/, 'Mechanic $1 assigned'],
+  // broadcast BC03 (SCN-09) dengan jam terisi
+  [
+    /^Peledakan jam (\d{1,2})[.:](\d{2})\. Kosongkan Pit Utara radius 500 m\.$/,
+    'Blasting at $1:$2. Clear Pit Utara within a 500 m radius.',
+  ],
   // keterangan breakdown dari P2H tidak lolos: poin diterjemahkan, alasan ketikan operator tetap
   [
     /^P2H tidak lolos \((\d+) poin\): (.+)$/,

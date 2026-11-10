@@ -1,4 +1,4 @@
-import type { UnitLive } from '@fms/shared'
+import type { TabletAssignment, UnitLive } from '@fms/shared'
 import type { OrderLite } from '@/lib/orders'
 
 export type TabletMessage = {
@@ -74,8 +74,12 @@ export type TabletState = {
     destName: string | null
     geom: { type: 'LineString'; coordinates: [number, number][] }
   } | null
+  /** isi kartu Arahan penugasan (fleet truk, fleet alat muat, tugas support, atau belum ada) */
+  assignment: TabletAssignment
   /** P2H sesi ini sudah diisi, dan HM terakhir unit sebagai petunjuk isi HM awal */
   p2h: { done: boolean; lastHm: number | null }
+  /** form bugar selamat sesi ini sudah dikirim */
+  fitCheck: { done: boolean }
   /** fleet id ke kode excavator */
   loaders: Record<string, string>
 }

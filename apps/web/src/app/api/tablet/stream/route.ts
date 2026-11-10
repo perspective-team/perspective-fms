@@ -1,5 +1,6 @@
 import { KEYS, type UiEvent } from '@fms/shared'
 import { toErrorResponse } from '@/server/http'
+import { sessionActive } from '@/server/modules/tablet/tablet.repository'
 import { requireTablet, touchTablet } from '@/server/modules/tablet/tablet.service'
 import { hub } from '@/server/realtime/hub'
 import { sseResponse } from '@/server/realtime/sse'
@@ -21,7 +22,7 @@ export async function GET(req: Request) {
   } catch (err) {
     return toErrorResponse(err)
   }
-  return sseResponse(req, async (send) => {
+  return sseResponse(req, async (send, _comment, close) => {
     const [snap, clock] = await Promise.all([redis().get(KEYS.liveSnapshot), redis().hgetall(KEYS.simClock)])
     if (snap) send(JSON.stringify({ type: 'snapshot', data: { units: JSON.parse(snap), kpi: null } }))
     if (clock?.simTime) {
@@ -32,9 +33,12 @@ export async function GET(req: Request) {
         }),
       )
     }
-    // tablet yang tetap tersambung dianggap aktif: perbarui tiap menit (requireTablet sudah mencatat saat tersambung)
+    // tablet yang tetap tersambung dianggap aktif: perbarui tiap menit (requireTablet sudah mencatat saat tersambung).
+    // Sesi sudah ditutup (Shift selesai, login lain, timeout): stream ditutup, tablet menyambung ulang lalu dapat 401.
     const seen = setInterval(() => {
-      touchTablet(t.sessionId).catch(() => {})
+      sessionActive(t.sessionId)
+        .then((ok) => (ok ? touchTablet(t.sessionId) : close()))
+        .catch(() => {})
     }, TABLET_SEEN_EVERY_MS)
     const unsubscribe = hub.subscribe((ev: UiEvent, raw, unitId) => {
       if (unitId === t.unitId) send(raw)

@@ -1,6 +1,6 @@
 'use client'
 
-import { fmtTime, fmtTimeSec } from '@fms/domain'
+import { fmtTimeSec } from '@fms/domain'
 import { ChevronRight, CircleAlert, Flag, LogIn, LogOut, MapPin, MessageSquare, Truck, X } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { toast } from 'sonner'
@@ -223,7 +223,7 @@ export function EventFeed({
                     {f.detail ? <span className="truncate text-label text-ink-2">{f.detail}</span> : null}
                   </span>
                   <time className="tabular text-label text-ink-3" dateTime={f.ts}>
-                    {fmtTime(f.ts)}
+                    {fmtTimeSec(f.ts)}
                   </time>
                 </button>
               </li>

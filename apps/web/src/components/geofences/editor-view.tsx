@@ -11,7 +11,8 @@ import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 import { ApiError, api } from '@/lib/api'
 import { tr } from '@/lib/i18n'
-import { useFleets, useGeofences, useSiteMeta, useUnitsMaster } from '@/lib/queries'
+import { useMaterials } from '@/lib/materials'
+import { useGeofences, useSiteMeta, useUnitsMaster } from '@/lib/queries'
 import { cn } from '@/lib/utils'
 import { type Draft, draftFromFeature, toPolygon } from './draw'
 import { EditorMap, type Tool } from './editor-map'
@@ -51,7 +52,6 @@ export function EditorView() {
   const qc = useQueryClient()
   const meta = useSiteMeta()
   const gfq = useGeofences()
-  const fleets = useFleets()
   const units = useUnitsMaster()
   const [tab, setTab] = useState<Tab>('geofence')
   const [tool, setTool] = useState<Tool>('select')
@@ -65,11 +65,14 @@ export function EditorView() {
 
   const features = useMemo(() => (gfq.data?.features ?? []) as Feature<Geometry, GfProps>[], [gfq.data])
   const selected = features.find((f) => f.properties.id === selectedId) ?? null
+  const materialList = useMaterials().data?.materials
+  // material aktif urut sort, plus nilai geofence ini kalau materialnya sudah nonaktif (supaya tidak hilang diam-diam)
   const materials = useMemo(() => {
-    const m = new Map<string, string>()
-    for (const f of fleets.data ?? []) m.set(f.materialCode, f.materialName)
-    return [...m].map(([code, name]) => ({ code, name }))
-  }, [fleets.data])
+    const list = [...(materialList ?? [])].sort((a, b) => a.sort - b.sort || a.code.localeCompare(b.code))
+    return list
+      .filter((m) => m.isActive || m.code === form.materialCode)
+      .map((m) => ({ code: m.code, name: m.isActive ? m.name : tr('{0} (nonaktif)', m.name) }))
+  }, [materialList, form.materialCode])
   const loaders = useMemo(
     () => (units.data ?? []).filter((u) => u.cls === 'excavator').map((u) => u.id),
     [units.data],
@@ -435,6 +438,11 @@ export function EditorView() {
             isNew={mode.kind === 'new'}
             id={mode.kind === 'edit' ? mode.id : null}
             canDelete={mode.kind === 'edit' && selected?.properties.source === 'editor'}
+            savedNode={
+              mode.kind === 'edit' && selected?.properties.type === form.type
+                ? { nodeId: selected.properties.nodeId ?? null }
+                : null
+            }
             form={form}
             onChange={setForm}
             draft={draft}

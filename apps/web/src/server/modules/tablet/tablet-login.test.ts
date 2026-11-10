@@ -17,6 +17,7 @@ vi.mock('@/server/redis', () => ({ redis: () => redisMock }))
 
 const published: Record<string, unknown>[] = []
 const simSent: SimCommand[] = []
+const uiEvents: { type: string; data: Record<string, unknown> }[] = []
 vi.mock('@/server/ops', () => ({
   publishOps: vi.fn(async (ev: Record<string, unknown>) => {
     published.push(ev)
@@ -24,8 +25,11 @@ vi.mock('@/server/ops', () => ({
   sendSim: vi.fn(async (c: SimCommand) => {
     simSent.push(c)
   }),
-  publishUi: vi.fn(async () => {}),
+  publishUi: vi.fn(async (ev: { type: string; data: Record<string, unknown> }) => {
+    uiEvents.push(ev)
+  }),
 }))
+const operatorChanged = () => uiEvents.filter((e) => e.type === 'operator_changed').map((e) => e.data)
 
 const tx = { marker: 'tx' }
 vi.mock('@/server/db', () => ({
@@ -37,7 +41,8 @@ const cookie: { unitId?: string; operatorId?: string; sessionId?: number; save: 
 }
 vi.mock('@/server/auth/session', () => ({ tabletSession: async () => cookie }))
 
-vi.mock('bcryptjs', () => ({ default: { compare: async () => true } }))
+let pinOk = true
+vi.mock('bcryptjs', () => ({ default: { compare: async () => pinOk } }))
 
 const openBreakdown = vi.fn<(unitId: string) => Promise<number | null>>(async () => null)
 vi.mock('@/server/modules/breakdowns/breakdowns.repository', async (orig) => ({
@@ -46,15 +51,23 @@ vi.mock('@/server/modules/breakdowns/breakdowns.repository', async (orig) => ({
 }))
 
 const operator = { id: 'OPR-1', name: 'Budi', pinHash: 'x', crew: 'A' as 'A' | 'B', isActive: true }
+const calls: string[] = []
+const lockLogin = vi.fn(async (_sql: unknown, _unitId: string, _operatorId: string) => {
+  calls.push('lock')
+})
 const openSession = vi.fn(async (_p: unknown, _sql?: unknown) => 77)
 const roster = vi.fn(async (_unitId: string, _crews: readonly string[]) => [])
 vi.mock('./tablet.repository', async (orig) => ({
   ...(await orig<object>()),
   unitHasTablet: async () => true,
   operatorForLogin: async () => operator,
+  lockLogin: (sql: unknown, unitId: string, operatorId: string) => lockLogin(sql, unitId, operatorId),
   openSession: (p: unknown, sql?: unknown) => openSession(p, sql),
   roster: (unitId: string, crews: readonly string[]) => roster(unitId, crews),
+  crewOperatorsElsewhere: (unitId: string, crews: readonly string[]) => elsewhere(unitId, crews),
 }))
+const others = [{ id: 'OPR-7', name: 'Cici', unitId: 'DT-105' }]
+const elsewhere = vi.fn(async (_unitId: string, _crews: readonly string[]) => others)
 
 const stale: OpenSessionRow[] = []
 const closeSessionWithSummary = vi.fn(async (_sql: unknown, _p: unknown) => ({
@@ -63,7 +76,10 @@ const closeSessionWithSummary = vi.fn(async (_sql: unknown, _p: unknown) => ({
 }))
 vi.mock('@fms/db', async (orig) => ({
   ...(await orig<object>()),
-  openSessions: async () => stale,
+  openSessions: async () => {
+    calls.push('openSessions')
+    return stale
+  },
   closeSessionWithSummary: (sql: unknown, p: unknown) => closeSessionWithSummary(sql, p),
 }))
 
@@ -80,6 +96,7 @@ const session = (over: Partial<OpenSessionRow>): OpenSessionRow => ({
   shiftCode: 'DS',
   loginAt: new Date('2026-11-07T00:00:00.000Z'),
   hmLogin: 100,
+  source: 'tablet',
   ...over,
 })
 
@@ -88,12 +105,17 @@ const holds = () => published.filter((e) => e.type === 'operator_session' && e.h
 
 beforeEach(() => {
   simTime = NOON
+  pinOk = true
   published.length = 0
   simSent.length = 0
+  uiEvents.length = 0
   stale.length = 0
+  calls.length = 0
+  lockLogin.mockClear()
   operator.crew = 'A'
   openSession.mockClear()
   roster.mockClear()
+  elsewhere.mockClear()
   closeSessionWithSummary.mockClear()
   closeSessionWithSummary.mockResolvedValue({ closed: true, summary: {} as never })
   openBreakdown.mockReset()
@@ -101,6 +123,12 @@ beforeEach(() => {
 })
 
 describe('login: sesi lama', () => {
+  it('unit dan operator dikunci di transaksi sebelum sesi terbuka dibaca (login bersamaan antre)', async () => {
+    await login('DT-101', 'OPR-1', '1234')
+    expect(lockLogin).toHaveBeenCalledWith(tx, 'DT-101', 'OPR-1')
+    expect(calls).toEqual(['lock', 'openSessions'])
+  })
+
   it('di unit yang sama: ditutup replaced, unit tidak ditahan', async () => {
     stale.push(session({ id: 5, unitId: 'DT-101', operatorId: 'OPR-9' }))
     await login('DT-101', 'OPR-1', '1234')
@@ -114,11 +142,27 @@ describe('login: sesi lama', () => {
       at: new Date(NOON),
     })
     expect(holds()).toEqual([])
-    expect(statusSets()).toEqual([])
+    // login = Standby S04 "Ganti shift & P2H", truk ditahan selama operator mengisi P2H
+    expect(statusSets()).toMatchObject([
+      { unitId: 'DT-101', status: 'standby', reasonCode: 'S04', source: 'tablet' },
+    ])
     // sesi baru dibuka di transaksi yang sama, lalu unit dipegang tablet
     expect(openSession).toHaveBeenCalledTimes(1)
     expect(openSession.mock.calls[0]?.[1]).toBe(tx)
-    expect(published).toMatchObject([{ type: 'operator_session', unitId: 'DT-101', operatorId: 'OPR-1' }])
+    expect(published).toMatchObject([
+      { type: 'operator_session', unitId: 'DT-101', operatorId: 'OPR-1' },
+      { type: 'status_set', unitId: 'DT-101', status: 'standby', reasonCode: 'S04' },
+    ])
+    expect(simSent).toEqual([
+      { cmd: 'tablet', unitId: 'DT-101', attached: true },
+      { cmd: 'set_status', unitId: 'DT-101', status: 'standby', reasonCode: 'S04' },
+    ])
+  })
+
+  it('unit yang dipegang sedang breakdown: status tidak diubah', async () => {
+    openBreakdown.mockImplementation(async (unitId) => (unitId === 'DT-101' ? 5 : null))
+    await login('DT-101', 'OPR-1', '1234')
+    expect(statusSets()).toEqual([])
     expect(simSent).toEqual([{ cmd: 'tablet', unitId: 'DT-101', attached: true }])
   })
 
@@ -128,6 +172,7 @@ describe('login: sesi lama', () => {
     expect(closeSessionWithSummary).toHaveBeenCalledTimes(1)
     expect(statusSets()).toMatchObject([
       { unitId: 'DT-102', status: 'standby', reasonCode: 'S07', source: 'tablet' },
+      { unitId: 'DT-101', status: 'standby', reasonCode: 'S04', source: 'tablet' },
     ])
     expect(holds()).toMatchObject([{ unitId: 'DT-102', operatorId: null, sessionId: null }])
     expect(simSent).toContainEqual({ cmd: 'tablet', unitId: 'DT-102', attached: false, hold: true })
@@ -150,15 +195,68 @@ describe('login: sesi lama', () => {
     await login('DT-101', 'OPR-1', '1234')
     expect(closeSessionWithSummary).toHaveBeenCalledTimes(1)
     expect(holds()).toEqual([])
-    expect(statusSets()).toEqual([])
+    expect(statusSets()).toMatchObject([{ unitId: 'DT-101', status: 'standby', reasonCode: 'S04' }])
+  })
+
+  it('sesi sim di unit lain: ditutup replaced, unit tidak ditahan, worker diberi tahu tanpa hold', async () => {
+    stale.push(session({ id: 8, unitId: 'DT-102', source: 'sim' }))
+    await login('DT-101', 'OPR-1', '1234')
+    expect(closeSessionWithSummary).toHaveBeenCalledTimes(1)
+    expect(closeSessionWithSummary.mock.calls[0]?.[1]).toMatchObject({
+      reason: 'replaced',
+      session: { id: 8 },
+    })
+    expect(holds()).toEqual([])
+    expect(statusSets().map((e) => e.unitId)).toEqual(['DT-101'])
+    expect(simSent).not.toContainEqual(expect.objectContaining({ cmd: 'tablet', unitId: 'DT-102' }))
+    const release = published.find((e) => e.type === 'operator_session' && e.unitId === 'DT-102')
+    expect(release).toMatchObject({ operatorId: null, sessionId: null })
+    expect(release).not.toHaveProperty('hold')
+    expect(operatorChanged()).toMatchObject([
+      { unitId: 'DT-102', operatorId: null, operatorName: null, sessionId: null },
+      { unitId: 'DT-101', operatorId: 'OPR-1', operatorName: 'Budi', sessionId: 77 },
+    ])
+  })
+
+  it('sesi sim di unit ini: ditutup replaced, operator_changed unit ini berisi operator baru', async () => {
+    stale.push(session({ id: 9, unitId: 'DT-101', operatorId: 'OPR-9', source: 'sim' }))
+    await login('DT-101', 'OPR-1', '1234')
+    expect(closeSessionWithSummary).toHaveBeenCalledTimes(1)
+    expect(holds()).toEqual([])
+    expect(operatorChanged()).toMatchObject([{ unitId: 'DT-101', operatorId: 'OPR-1', sessionId: 77 }])
+  })
+
+  it('tablet di unit lain: operator_changed null untuk unit yang ditahan', async () => {
+    stale.push(session({ id: 6, unitId: 'DT-102' }))
+    await login('DT-101', 'OPR-1', '1234')
+    expect(operatorChanged()).toMatchObject([
+      { unitId: 'DT-102', operatorId: null },
+      { unitId: 'DT-101', operatorId: 'OPR-1' },
+    ])
   })
 
   it('unit lama sedang breakdown: status tidak diubah, tetap ditahan', async () => {
     stale.push(session({ id: 6, unitId: 'DT-102' }))
-    openBreakdown.mockResolvedValue(3)
+    openBreakdown.mockImplementation(async (unitId) => (unitId === 'DT-102' ? 3 : null))
     await login('DT-101', 'OPR-1', '1234')
-    expect(statusSets()).toEqual([])
+    expect(statusSets()).toMatchObject([{ unitId: 'DT-101', reasonCode: 'S04' }])
     expect(holds().map((e) => e.unitId)).toEqual(['DT-102'])
+  })
+})
+
+describe('login: PIN salah', () => {
+  const tryLogin = (unitId: string, operatorId: string) =>
+    login(unitId, operatorId, '0000').then(
+      () => 'ok',
+      (e: { code: string; status: number }) => `${e.status} ${e.code}`,
+    )
+
+  it('PIN salah berkali-kali tidak pernah mengunci: PIN benar sesudahnya tetap masuk', async () => {
+    pinOk = false
+    for (let i = 0; i < 25; i++) expect(await tryLogin('DT-101', 'OPR-1')).toBe('401 INVALID_PIN')
+    expect(openSession).not.toHaveBeenCalled()
+    pinOk = true
+    expect(await tryLogin('DT-101', 'OPR-1')).toBe('ok')
   })
 })
 
@@ -186,14 +284,17 @@ describe('login: shift sesi mengikuti crew operator', () => {
 
 describe('rosterFor', () => {
   it('di luar jendela login lebih awal: hanya crew shift sekarang', async () => {
-    await rosterFor('DT-101')
+    const r = await rosterFor('DT-101')
     expect(roster).toHaveBeenCalledWith('DT-101', ['A'])
+    expect(elsewhere).toHaveBeenCalledWith('DT-101', ['A'])
+    expect(r.others).toBe(others)
   })
 
   it('17.50: dua crew bisa memilih nama', async () => {
     simTime = EARLY
     const r = await rosterFor('DT-101')
     expect(roster).toHaveBeenCalledWith('DT-101', ['A', 'B'])
+    expect(elsewhere).toHaveBeenCalledWith('DT-101', ['A', 'B'])
     expect(r.crew).toBe('A')
   })
 })

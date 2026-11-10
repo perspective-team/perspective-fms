@@ -10,7 +10,11 @@ export async function save(tx: Tx, key: 'rules' | 'targets', value: unknown, act
   await saveSetting(tx, key, value, actor)
 }
 
-/** Ganti target shift berjalan dan shift ke depan (riwayat tidak diubah). */
+/**
+ * Ganti target shift berjalan dan shift ke depan (riwayat tidak diubah).
+ * Perbandingan leksikal `shift_code >= 'DS'` aman untuk jadwal shift berversi: di `shift_date` yang sama
+ * DS selalu mulai sebelum NS (aturan `order` dan `date` di packages/domain/src/shift-plan.ts).
+ */
 export async function updateTargetsFrom(
   tx: Tx,
   shiftDate: string,
@@ -22,7 +26,18 @@ export async function updateTargetsFrom(
       UPDATE shift_target SET target = ${target}
       WHERE material_code = ${materialCode}
         AND (shift_date > ${shiftDate} OR (shift_date = ${shiftDate} AND shift_code >= ${shiftCode}))`
+    // material baru belum punya baris shift berjalan; target 0 tidak pernah membuat baris baru
+    if (target > 0)
+      await tx`
+        INSERT INTO shift_target (shift_date, shift_code, material_code, target)
+        VALUES (${shiftDate}, ${shiftCode}, ${materialCode}, ${target}) ON CONFLICT DO NOTHING`
   }
+}
+
+/** Kode semua material (aktif maupun nonaktif), urut sort lalu kode. */
+export async function materialCodes(): Promise<string[]> {
+  const rows = await db()<{ code: string }[]>`SELECT code FROM material ORDER BY sort, code`
+  return rows.map((r) => r.code)
 }
 
 export async function lastUpdate() {

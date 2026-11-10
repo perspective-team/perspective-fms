@@ -1,40 +1,13 @@
 import 'server-only'
-import { type EdgeRef, type Path, RoadGraph } from '@fms/domain'
+import type { EdgeRef, Path } from '@fms/domain'
 import { tr } from '@/lib/i18n'
 import { db } from '../../db'
 import { AppError, Errors } from '../../http'
 import { publishUi } from '../../ops'
 import { createOrder } from '../dispatch/dispatch.service'
+import { roadGraph as graph } from './road-graph'
 import * as repo from './routes.repository'
 import type { RouteStops } from './routes.schema'
-
-// jaringan jalan tidak diubah saat app jalan, jadi graf cukup dibangun sekali per proses
-let graphP: Promise<RoadGraph> | null = null
-function graph(): Promise<RoadGraph> {
-  graphP ??= repo.roadData().then(([segs, nodes]) => {
-    const g = new RoadGraph(
-      segs.map((s) => ({
-        id: s.id,
-        road: s.roadCode,
-        road_name: s.roadName,
-        from_node: s.fromNode,
-        to_node: s.toNode,
-        kind: s.kind,
-        length_m: s.lengthM,
-        speed_limit_kmh: s.speedLimitKmh,
-        grade_pct: s.gradePct,
-        two_way: s.twoWay,
-        coordinates: s.geometry.coordinates as [number, number][],
-      })),
-      nodes.map((n) => ({ id: n.id, kind: n.kind, name: n.name, coordinates: n.geometry.coordinates })),
-    )
-    return g
-  })
-  graphP.catch(() => {
-    graphP = null
-  })
-  return graphP
-}
 
 /** Perkiraan waktu tempuh: 70% batas speed tiap ruas (truk bermuatan jarang di batas). */
 function etaMin(p: Path): number {

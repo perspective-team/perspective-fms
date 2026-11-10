@@ -1,6 +1,6 @@
 'use client'
 
-import { fmtDateTime, fmtNumber } from '@fms/domain'
+import { fmtDateTime, fmtNumber, unitLabel } from '@fms/domain'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { RotateCcw } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -11,7 +11,9 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { ApiError, api } from '@/lib/api'
 import { localized, tr } from '@/lib/i18n'
+import { useMaterials } from '@/lib/materials'
 import { cn } from '@/lib/utils'
+import { useSettingsTab } from './settings-tabs'
 
 type Rules = {
   overspeed: { tolerance_kmh: number; min_duration_s: number }
@@ -80,7 +82,7 @@ const SECTIONS: { title: string; description: string; fields: Field[] }[] = loca
         ],
       },
       {
-        title: 'BBM',
+        title: 'Fuel',
         description: 'Ambang selisih untuk deteksi pemakaian dan pengisian yang janggal.',
         fields: [
           {
@@ -95,7 +97,7 @@ const SECTIONS: { title: string; description: string; fields: Field[] }[] = loca
           {
             group: 'fuel',
             key: 'refuel_reconciliation_pct',
-            label: 'Selisih isi BBM',
+            label: 'Selisih refueling',
             help: 'Catatan fuelman beda dari flow meter lebih dari ini jadi alert.',
             unit: '%',
             min: 1,
@@ -122,15 +124,6 @@ const SECTIONS: { title: string; description: string; fields: Field[] }[] = loca
   ),
 )
 
-const TARGET_LABEL: Record<string, { label: string; unit: string }> = localized(
-  localized(
-    localized({
-      OB: { label: 'Overburden', unit: 'BCM' },
-      COAL: { label: 'Batubara', unit: 'ton' },
-    }),
-  ),
-)
-
 type Form = { rules: Record<string, Record<string, string>>; targets: Record<string, string> }
 
 function toForm(s: { rules: Rules; targets: Record<string, number> }): Form {
@@ -145,9 +138,16 @@ function num(v: string | undefined) {
   return v === undefined || v.trim() === '' ? Number.NaN : Number(v.replace(',', '.'))
 }
 
-export function SettingsView() {
+export function SettingsView({ nav }: { nav?: React.ReactNode }) {
   const qc = useQueryClient()
+  // satu form untuk dua tab: isian tab lain tetap tersimpan saat pindah tab, tombol Simpan menyimpan semuanya
+  const tab = useSettingsTab()
   const q = useQuery({ queryKey: ['settings'], queryFn: () => api<Settings>('/api/settings') })
+  const mq = useMaterials()
+  // baris target = material aktif urut sort; material nonaktif yang punya override tetap ikut terkirim apa adanya
+  const targetRows = (mq.data?.materials ?? [])
+    .filter((m) => m.isActive)
+    .sort((a, b) => a.sort - b.sort || a.code.localeCompare(b.code))
   const [form, setForm] = useState<Form | null>(null)
 
   useEffect(() => {
@@ -199,7 +199,7 @@ export function SettingsView() {
       <PageHeader
         title={tr('Pengaturan')}
         description={tr(
-          'Aturan site untuk overspeed, idle, BBM, offline, dan target produksi. Perubahan langsung dipakai worker tanpa restart.',
+          'Aturan site untuk overspeed, idle, fuel, offline, dan target produksi. Perubahan langsung dipakai worker tanpa restart.',
         )}
         actions={
           d && form ? (
@@ -224,13 +224,20 @@ export function SettingsView() {
           ) : null
         }
       />
-      {q.isPending ? (
+      {nav}
+      {q.isPending || mq.isPending ? (
         <LoadingRows rows={8} />
-      ) : q.isError ? (
-        <ErrorState message={q.error.message} onRetry={() => q.refetch()} />
+      ) : q.isError || mq.isError ? (
+        <ErrorState
+          message={q.error?.message ?? mq.error?.message ?? tr('Pengaturan gagal dimuat')}
+          onRetry={() => {
+            void q.refetch()
+            void mq.refetch()
+          }}
+        />
       ) : form && d ? (
         <div className="flex flex-col gap-4">
-          {SECTIONS.map((s) => (
+          {(tab === 'rules' ? SECTIONS : []).map((s) => (
             <section
               key={s.title}
               className="rounded-control border border-line bg-surface-1"
@@ -269,6 +276,7 @@ export function SettingsView() {
             </section>
           ))}
           <section
+            hidden={tab !== 'targets'}
             className="rounded-control border border-line bg-surface-1"
             aria-label={tr('Target produksi')}
           >
@@ -281,19 +289,20 @@ export function SettingsView() {
               </p>
             </header>
             <div className="divide-y divide-line-subtle">
-              {Object.keys(d.defaults.targets).map((k) => {
-                const meta = TARGET_LABEL[k] ?? { label: k, unit: '' }
+              {targetRows.map((m) => {
+                const k = m.code
+                const unit = unitLabel(m.unit)
                 const def = d.defaults.targets[k] ?? 0
-                const val = form.targets[k] ?? ''
+                const val = form.targets[k] ?? '0'
                 return (
                   <NumberRow
                     key={k}
                     id={`targets.${k}`}
-                    label={meta.label}
-                    help={tr('Target per shift dalam {0}.', meta.unit)}
-                    unit={meta.unit}
+                    label={m.name}
+                    help={tr('Target per shift dalam {0}.', unit)}
+                    unit={unit}
                     value={val}
-                    defaultText={`Default ${fmtNumber(def)} ${meta.unit}`}
+                    defaultText={`Default ${fmtNumber(def)} ${unit}`}
                     changed={num(val) !== def}
                     error={errors[`targets.${k}`]}
                     wide
@@ -302,6 +311,13 @@ export function SettingsView() {
                 )
               })}
             </div>
+            {targetRows.length === 0 ? (
+              <p className="px-5 py-4 text-dense text-ink-2">
+                {tr(
+                  'Belum ada material aktif. Tambahkan atau aktifkan material di Master Data, tab Material.',
+                )}
+              </p>
+            ) : null}
           </section>
           {d.updatedAt ? (
             <p className="text-label text-ink-3">

@@ -1,10 +1,12 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import {
+  fmtClock,
   fmtDate,
   fmtDistance,
   fmtDuration,
   fmtHmInput,
   fmtKm,
+  fmtList,
   fmtMinutes,
   fmtNumber,
   fmtPct,
@@ -12,6 +14,8 @@ import {
   fmtRatio,
   fmtSpeed,
   fmtTime,
+  fmtWeekday,
+  fmtWeekdayDate,
   parseHm,
   setLocaleResolver,
 } from './format'
@@ -83,5 +87,35 @@ describe('format mode Inggris', () => {
     expect(fmtDuration(390)).toBe('6 min 30 sec')
     expect(fmtTime('2026-11-05T02:42:00Z')).toBe('10:42')
     expect(fmtDate('2026-11-05T02:42:00Z')).toBe('5 Nov 2026')
+  })
+
+  it('daftar ikut bahasa aktif', () => {
+    setLocaleResolver(() => 'en')
+    expect(fmtList(['Fuel', 'Cameras', 'Playback'])).toBe('Fuel, Cameras, and Playback')
+  })
+})
+
+describe('hari, jam shift', () => {
+  afterEach(() => setLocaleResolver(() => 'id'))
+
+  it('id', () => {
+    expect(fmtWeekdayDate('2026-11-07T02:00:00Z')).toBe('Sabtu 7 Nov')
+    expect(fmtWeekday('2026-11-07T23:00:00Z')).toBe('Minggu')
+    expect(fmtClock('07:30')).toBe('07.30')
+  })
+
+  it('en', () => {
+    setLocaleResolver(() => 'en')
+    expect(fmtWeekdayDate('2026-11-07T02:00:00Z')).toBe('Saturday 7 Nov')
+    expect(fmtWeekday('2026-11-07T23:00:00Z')).toBe('Sunday')
+    expect(fmtClock('07:30')).toBe('07:30')
+  })
+})
+
+describe('fmtList', () => {
+  it('gabung daftar dengan dan', () => {
+    expect(fmtList(['BBM'])).toBe('BBM')
+    expect(fmtList(['BBM', 'Kamera'])).toBe('BBM dan Kamera')
+    expect(fmtList(['BBM', 'Kamera', 'Playback'])).toBe('BBM, Kamera, dan Playback')
   })
 })

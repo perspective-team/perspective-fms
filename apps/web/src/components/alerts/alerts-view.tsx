@@ -1,6 +1,6 @@
 'use client'
 
-import { fmtDateTime, fmtDuration, fmtNumber, fmtTime } from '@fms/domain'
+import { fmtDateTimeSec, fmtDuration, fmtNumber, fmtTimeSec } from '@fms/domain'
 import type { AlertLite, AlertType } from '@fms/shared'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Bell, CheckCheck, MapPin, MessageSquarePlus, UserPlus } from 'lucide-react'
@@ -8,7 +8,9 @@ import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
+import { ReplacementSheet } from '@/components/dispatch/replacement-sheet'
 import { PageBody, PageHeader } from '@/components/shell/page-header'
+import { matchesQuery, SearchInput } from '@/components/shell/search-input'
 import { EmptyState, ErrorState, LoadingRows } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
@@ -16,18 +18,21 @@ import { ApiError, api } from '@/lib/api'
 import { localized, tr } from '@/lib/i18n'
 import { useLive } from '@/lib/live/store'
 import { cn } from '@/lib/utils'
+import { SEV } from './severity'
 
 export const ALERT_TYPE_LABEL: Record<AlertType, string> = localized(
   localized(
     localized({
       breakdown: 'Breakdown',
       overspeed: 'Overspeed',
-      fuel_anomaly: 'Anomali BBM',
+      fuel_anomaly: 'Anomali Fuel',
       geofence_violation: 'Area terlarang',
       idle: 'Idle',
       offline: 'Sinyal hilang',
       dispatch_suggestion: 'Saran dispatch',
       hm_missing: 'HM akhir belum diisi',
+      fatigue: 'Fatigue operator',
+      fit_to_work: 'Operator belum fit',
       system: 'Sistem',
     }),
   ),
@@ -42,16 +47,6 @@ const STATUS_LABEL: Record<AlertLite['status'], string> = localized(
       resolved: 'Selesai',
       dismissed: 'Diabaikan',
     }),
-  ),
-)
-
-const SEV = localized(
-  localized(
-    localized({
-      critical: { label: 'Kritis', dot: 'bg-st-breakdown' },
-      warning: { label: 'Peringatan', dot: 'bg-sev-serious' },
-      info: { label: 'Info', dot: 'bg-st-standby' },
-    } as const),
   ),
 )
 
@@ -100,6 +95,7 @@ export function AlertsView() {
   const [filter, setFilter] = useState<(typeof FILTERS)[number]['key']>('open')
   const [type, setType] = useState<AlertType | 'all'>('all')
   const [hours, setHours] = useState(24)
+  const [q, setQ] = useState('')
   const openId = params.get('id') ? Number(params.get('id')) : null
   const liveAlerts = useLive((s) => s.alerts)
 
@@ -121,6 +117,10 @@ export function AlertsView() {
   useEffect(() => {
     void qc.invalidateQueries({ queryKey: ['alerts'] })
   }, [liveAlerts, qc])
+
+  const items = (list.data?.items ?? []).filter((a) =>
+    matchesQuery(q, a.unitId, a.title, a.locationLabel, ALERT_TYPE_LABEL[a.type]),
+  )
 
   const select = (id: number | null) => router.replace(id ? `/alerts?id=${id}` : '/alerts', { scroll: false })
 
@@ -188,6 +188,12 @@ export function AlertsView() {
             <option value={720}>{tr('30 hari')}</option>
           </select>
         </label>
+        <SearchInput
+          value={q}
+          onChange={setQ}
+          placeholder={tr('Cari unit, kejadian, atau lokasi')}
+          className="ml-auto"
+        />
       </div>
 
       {list.isPending ? (
@@ -201,6 +207,12 @@ export function AlertsView() {
           description={tr(
             'Breakdown dari tablet, overspeed, anomali BBM, dan pelanggaran zona akan muncul di sini begitu terjadi.',
           )}
+        />
+      ) : items.length === 0 ? (
+        <EmptyState
+          icon={Bell}
+          title={tr('Tidak ada yang cocok dengan "{0}"', q.trim())}
+          description={tr('Coba kata lain atau hapus pencarian.')}
         />
       ) : (
         <div className="overflow-hidden rounded-control border border-line">
@@ -216,7 +228,7 @@ export function AlertsView() {
               </tr>
             </thead>
             <tbody className="divide-y divide-line-subtle">
-              {list.data.items.map((a) => (
+              {items.map((a) => (
                 <tr
                   key={a.id}
                   tabIndex={0}
@@ -228,7 +240,7 @@ export function AlertsView() {
                   )}
                 >
                   <td className="tabular px-3 py-2 whitespace-nowrap text-ink-2">
-                    {fmtDateTime(a.createdAt)}
+                    {fmtDateTimeSec(a.createdAt)}
                   </td>
                   <td className="px-3 py-2">
                     <span className="inline-flex items-center gap-1.5 text-ink">
@@ -256,6 +268,7 @@ function AlertDrawer({ id, onClose }: { id: number | null; onClose: () => void }
   const qc = useQueryClient()
   const [note, setNote] = useState('')
   const [assignee, setAssignee] = useState(ASSIGNEES[0] as string)
+  const [replaceFor, setReplaceFor] = useState<string | null>(null)
   const detail = useQuery({
     queryKey: ['alert', id],
     queryFn: () => api<Detail>(`/api/alerts/${id}`),
@@ -322,7 +335,7 @@ function AlertDrawer({ id, onClose }: { id: number | null; onClose: () => void }
                 </div>
                 <div>
                   <dt className="text-label text-ink-2">{tr('Waktu')}</dt>
-                  <dd className="tabular text-ink">{fmtDateTime(d.createdAt)}</dd>
+                  <dd className="tabular text-ink">{fmtDateTimeSec(d.createdAt)}</dd>
                 </div>
                 <div className="col-span-2">
                   <dt className="text-label text-ink-2">{tr('Lokasi')}</dt>
@@ -373,6 +386,11 @@ function AlertDrawer({ id, onClose }: { id: number | null; onClose: () => void }
                     >
                       {tr('Selesaikan')}
                     </Button>
+                    {d.type === 'breakdown' && d.unitId ? (
+                      <Button size="sm" variant="outline" onClick={() => setReplaceFor(d.unitId)}>
+                        {tr('Cari pengganti')}
+                      </Button>
+                    ) : null}
                   </div>
                   <div className="flex gap-2">
                     <select
@@ -430,7 +448,7 @@ function AlertDrawer({ id, onClose }: { id: number | null; onClose: () => void }
                         <span className="text-ink-3"> {tr('oleh {0}', x.actor ?? 'sistem')}</span>
                       </p>
                       {x.note ? <p className="text-dense text-ink-2">{x.note}</p> : null}
-                      <time className="tabular text-label text-ink-3">{fmtTime(x.ts)}</time>
+                      <time className="tabular text-label text-ink-3">{fmtTimeSec(x.ts)}</time>
                     </li>
                   ))}
                 </ol>
@@ -439,6 +457,7 @@ function AlertDrawer({ id, onClose }: { id: number | null; onClose: () => void }
           </>
         )}
       </SheetContent>
+      <ReplacementSheet unitId={replaceFor} onClose={() => setReplaceFor(null)} />
     </Sheet>
   )
 }

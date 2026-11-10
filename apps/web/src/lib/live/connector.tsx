@@ -3,7 +3,9 @@
 import { fmtNumber } from '@fms/domain'
 import type { UiEvent, UnitLive } from '@fms/shared'
 import { useQueryClient } from '@tanstack/react-query'
+import { useRouter } from 'next/navigation'
 import { useEffect } from 'react'
+import { toast } from 'sonner'
 import { localizeData, tr } from '@/lib/i18n'
 import { useLive, useUnits } from './store'
 
@@ -14,6 +16,7 @@ type ServerEvent =
 /** Tersambung ke `/api/stream` (SSE) dan menyalurkan event ke store. Reconnect dengan backoff. */
 export function LiveConnector() {
   const qc = useQueryClient()
+  const router = useRouter()
   useEffect(() => {
     let es: EventSource | null = null
     let retry = 0
@@ -54,7 +57,7 @@ export function LiveConnector() {
             kind: 'cycle',
             unitId: d.unitId,
             title: tr('{0} selesai ritase ke-{1}', d.unitId, d.rit),
-            detail: `${fmtNumber(d.payload, 1)} ${d.material === 'COAL' ? 'ton' : 'BCM'}`,
+            detail: `${fmtNumber(d.payload, 1)} ${s.kpi?.production[d.material]?.unit ?? ''}`.trim(),
           })
           return
         }
@@ -109,14 +112,45 @@ export function LiveConnector() {
         case 'breakdown_updated':
           window.dispatchEvent(new CustomEvent('fms:breakdown', { detail: ev.data }))
           return
+        case 'operator_changed':
+          useUnits.getState().setOperator(ev.data)
+          window.dispatchEvent(new CustomEvent('fms:operator', { detail: ev.data }))
+          return
+        case 'shift_ended':
+          toast.info(tr('{0} shift selesai, {1}', ev.data.unitId, ev.data.operatorName))
+          return
         case 'order':
         case 'order_updated':
         case 'suggestion':
           window.dispatchEvent(new CustomEvent('fms:dispatch', { detail: ev }))
           return
         case 'site_changed': {
-          const keys = { geofence: ['geofences'], route: ['routes'], rules: ['settings'] }
-          void qc.invalidateQueries({ queryKey: keys[ev.data.kind] })
+          if (ev.data.kind === 'access') {
+            void qc.invalidateQueries({ queryKey: ['access'] })
+            void qc.invalidateQueries({ queryKey: ['access-history'] })
+            // layout (rail, AccessWatcher) dirender ulang dengan hak akses terbaru
+            router.refresh()
+            return
+          }
+          const keys = {
+            geofence: [['geofences'], ['fleet-setting']],
+            route: [['routes']],
+            fleets: [['fleets'], ['fleet-setting'], ['dispatch'], ['breakdowns'], ['replacements']],
+            rules: [['settings']],
+            shifts: [['shift-schedule'], ['shifts']],
+            // tanpa ['settings']: isian Pengaturan yang belum disimpan tidak hilang
+            materials: [
+              ['materials'],
+              ['fleets'],
+              ['overview'],
+              ['production'],
+              ['fuel'],
+              ['dispatch'],
+              ['master'],
+              ['fleet-setting'],
+            ],
+          }
+          for (const queryKey of keys[ev.data.kind]) void qc.invalidateQueries({ queryKey })
           return
         }
         default:
@@ -163,6 +197,6 @@ export function LiveConnector() {
       if (timer) clearTimeout(timer)
       es?.close()
     }
-  }, [qc])
+  }, [qc, router])
   return null
 }

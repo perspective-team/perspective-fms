@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { setLocaleResolver } from '@fms/domain'
+import { SHIFT_PLAN_MESSAGES, setLocaleResolver } from '@fms/domain'
+import { ACCESS_CATALOG, MATERIAL_MSG, ROLE_NAMES } from '@fms/shared'
 import { afterEach, describe, expect, it } from 'vitest'
 import { P2H_SECTIONS } from '../p2h'
 import { EN, EN_DATA } from './en'
@@ -42,6 +43,8 @@ describe('kamus', () => {
     expect(translate('en', 'Kembali|nav')).toBe('Back')
     expect(translate('en', 'Kembali')).toBe('Returning')
     expect(translate('id', 'Teks|baru')).toBe('Teks')
+    expect(translate('en', '{0} rit|one', 1)).toBe('1 trip')
+    expect(translate('id', '{0} rit|one', 1)).toBe('1 rit')
   })
 
   it('localized membaca bahasa saat diakses, bukan saat dimuat', () => {
@@ -103,6 +106,19 @@ describe('kamus', () => {
       .flatMap((s) => [s.title, s.summary, s.talking_point])
       .filter((t): t is string => typeof t === 'string' && !(t in EN_DATA))
     expect(missing).toEqual([])
+  })
+
+  it('katalog hak akses dan nama role punya terjemahan', () => {
+    const texts = [...ACCESS_CATALOG.flatMap((c) => [c.label, c.description]), ...Object.values(ROLE_NAMES)]
+    expect(texts.filter((t) => !(t in EN))).toEqual([])
+  })
+
+  it('pesan rencana jam shift ada di kamus', () => {
+    expect(Object.values(SHIFT_PLAN_MESSAGES).filter((m) => !(m in EN))).toEqual([])
+  })
+
+  it('pesan validasi material ada di kamus', () => {
+    expect(Object.values(MATERIAL_MSG).filter((m) => !(m in EN))).toEqual([])
   })
 
   it('semua kunci kamus tanpa dash terlarang dan placeholder cocok', () => {

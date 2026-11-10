@@ -1,12 +1,14 @@
 'use client'
 
-import { fmtDuration, fmtTime } from '@fms/domain'
+import { fmtDuration, fmtTime, fmtTimeSec, TZ_LABEL } from '@fms/domain'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { MapPin, Plus, Truck, Wrench } from 'lucide-react'
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
+import { ReplacementSheet } from '@/components/dispatch/replacement-sheet'
 import { PageBody, PageHeader } from '@/components/shell/page-header'
+import { matchesQuery, SearchInput } from '@/components/shell/search-input'
 import { ErrorState, LoadingRows } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
 import {
@@ -18,8 +20,10 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { ApiError, api } from '@/lib/api'
+import { etaFromClock, etaParts } from '@/lib/breakdown-eta'
 import { localized, tr } from '@/lib/i18n'
 import { siteNow, useLive, useUnits, useUnitsField } from '@/lib/live/store'
+import { useFleets } from '@/lib/queries'
 import { cn } from '@/lib/utils'
 import { BreakdownStats } from './breakdown-stats'
 
@@ -43,6 +47,11 @@ type Breakdown = {
   mechanicArrivedAt: string | null
   resolvedAt: string | null
   assignedTo: string | null
+  unitClass: string
+  replacementUnitId: string | null
+  returnFleetId: string | null
+  readyEtaAt: string | null
+  readyEtaByName: string | null
 }
 
 type Board = { items: Breakdown[]; categories: { code: string; name: string }[]; now: string }
@@ -87,6 +96,35 @@ export function BreakdownBoard() {
     refetchInterval: 30_000,
   })
   const [reportOpen, setReportOpen] = useState(false)
+  const [replaceFor, setReplaceFor] = useState<string | null>(null)
+  const [etaFor, setEtaFor] = useState<Breakdown | null>(null)
+  const fleets = useFleets()
+
+  const sendBack = useMutation({
+    // truk: perintah pindah fleet biasa; excavator: alat muat fleet dikembalikan langsung
+    mutationFn: (v: { unitId: string; fleetId: string; breakdownId: number; loader: boolean }) =>
+      v.loader
+        ? api('/api/dispatch/replace/return', { method: 'POST', json: { breakdownId: v.breakdownId } })
+        : api('/api/dispatch/orders', {
+            method: 'POST',
+            json: { unitId: v.unitId, kind: 'assign_fleet', fleetId: v.fleetId },
+          }),
+    onSuccess: (_d, v) => {
+      toast.success(
+        v.loader
+          ? tr(
+              '{0} kembali jadi alat muat {1}',
+              v.unitId,
+              fleets.data?.find((f) => f.id === v.fleetId)?.name ?? v.fleetId,
+            )
+          : tr('Perintah terkirim ke {0}', v.unitId),
+      )
+      for (const k of ['breakdowns', 'dispatch', 'fleets', 'fleet-setting'])
+        void qc.invalidateQueries({ queryKey: [k] })
+    },
+    onError: (e) =>
+      toast.error(e instanceof ApiError ? e.message : tr('Perintah belum terkirim. Coba lagi.')),
+  })
 
   useEffect(() => {
     const on = () => void qc.invalidateQueries({ queryKey: ['breakdowns'] })
@@ -107,13 +145,23 @@ export function BreakdownBoard() {
             ? tr('Breakdown selesai, unit kembali beroperasi')
             : a === 'start_repair'
               ? tr('Perbaikan dimulai')
-              : tr('Laporan diterima'),
+              : a === 'set_eta'
+                ? tr('Estimasi ready disimpan')
+                : tr('Laporan diterima'),
       )
+      if (a === 'set_eta') setEtaFor(null)
     },
     onError: (e) => toast.error(e instanceof ApiError ? e.message : tr('Gagal memperbarui. Coba lagi.')),
   })
 
   const now = siteNow().getTime()
+  const [q, setQ] = useState('')
+  const [cat, setCat] = useState('all')
+  const shown = (board.data?.items ?? []).filter(
+    (b) =>
+      (cat === 'all' || b.categoryCode === cat) &&
+      matchesQuery(q, b.unitId, b.unitModel, b.categoryName, b.locationLabel, b.operatorName, b.assignedTo),
+  )
 
   return (
     <PageBody className="max-w-none">
@@ -133,47 +181,100 @@ export function BreakdownBoard() {
       ) : board.isError ? (
         <ErrorState message={board.error.message} onRetry={() => void board.refetch()} />
       ) : (
-        <div className="grid grid-cols-5 gap-3">
-          {COLUMNS.map((col) => {
-            const items = board.data.items.filter((b) => b.status === col.status)
-            return (
-              <section
-                key={col.status}
-                aria-label={col.title}
-                className="flex min-h-[420px] flex-col rounded-control border border-line bg-surface-1"
+        <>
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="flex items-center gap-2 text-dense text-ink-2">
+              {tr('Kategori')}
+              <select
+                value={cat}
+                onChange={(e) => setCat(e.target.value)}
+                className="h-8 rounded-control border border-line bg-surface-2 px-2 text-dense text-ink"
               >
-                <header className="flex items-baseline justify-between gap-2 border-b border-line px-3 py-2.5">
-                  <h2 className="text-ui font-semibold text-ink">{col.title}</h2>
-                  <span className="tabular text-dense text-ink-2">{items.length}</span>
-                </header>
-                <div className="flex flex-1 flex-col gap-2 p-2">
-                  {items.length === 0 ? (
-                    <p className="px-1 py-2 text-label text-ink-3">
-                      {col.status === 'reported'
-                        ? tr('Belum ada breakdown baru. Laporan dari tablet operator akan muncul di sini.')
-                        : col.hint}
-                    </p>
-                  ) : (
-                    items.map((b) => (
-                      <Card
-                        key={b.id}
-                        b={b}
-                        now={now}
-                        busy={update.isPending}
-                        onAction={(body) => update.mutate({ id: b.id, body })}
-                      />
-                    ))
-                  )}
-                </div>
-              </section>
-            )
-          })}
-        </div>
+                <option value="all">{tr('Semua kategori')}</option>
+                {board.data.categories.map((c) => (
+                  <option key={c.code} value={c.code}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <SearchInput
+              value={q}
+              onChange={setQ}
+              placeholder={tr('Cari unit, lokasi, operator, atau mekanik')}
+              className="ml-auto"
+            />
+          </div>
+          <div className="grid grid-cols-5 gap-3">
+            {COLUMNS.map((col) => {
+              const items = shown.filter((b) => b.status === col.status)
+              const filtered = q.trim() !== '' || cat !== 'all'
+              return (
+                <section
+                  key={col.status}
+                  aria-label={col.title}
+                  className="flex min-h-[420px] flex-col rounded-control border border-line bg-surface-1"
+                >
+                  <header className="flex items-baseline justify-between gap-2 border-b border-line px-3 py-2.5">
+                    <h2 className="text-ui font-semibold text-ink">{col.title}</h2>
+                    <span className="tabular text-dense text-ink-2">{items.length}</span>
+                  </header>
+                  <div className="flex flex-1 flex-col gap-2 p-2">
+                    {items.length === 0 ? (
+                      <p className="px-1 py-2 text-label text-ink-3">
+                        {filtered
+                          ? tr('Tidak ada yang cocok dengan filter.')
+                          : col.status === 'reported'
+                            ? tr(
+                                'Belum ada breakdown baru. Laporan dari tablet operator akan muncul di sini.',
+                              )
+                            : col.hint}
+                      </p>
+                    ) : (
+                      items.map((b) => (
+                        <Card
+                          key={b.id}
+                          b={b}
+                          now={now}
+                          busy={update.isPending}
+                          onAction={(body) => update.mutate({ id: b.id, body })}
+                          onReplace={() => setReplaceFor(b.unitId)}
+                          onEta={() => setEtaFor(b)}
+                          returnFleet={
+                            b.status === 'resolved' && b.returnFleetId
+                              ? (fleets.data?.find((f) => f.id === b.returnFleetId && f.isActive) ?? null)
+                              : null
+                          }
+                          onReturn={(fleetId) =>
+                            sendBack.mutate({
+                              unitId: b.unitId,
+                              fleetId,
+                              breakdownId: b.id,
+                              loader: b.unitClass === 'excavator',
+                            })
+                          }
+                          returning={sendBack.isPending}
+                        />
+                      ))
+                    )}
+                  </div>
+                </section>
+              )
+            })}
+          </div>
+        </>
       )}
       <ReportDialog
         open={reportOpen}
         onOpenChange={setReportOpen}
         categories={board.data?.categories ?? []}
+      />
+      <ReplacementSheet unitId={replaceFor} onClose={() => setReplaceFor(null)} />
+      <EtaDialog
+        b={etaFor}
+        busy={update.isPending}
+        onClose={() => setEtaFor(null)}
+        onSave={(etaAt) => etaFor && update.mutate({ id: etaFor.id, body: { action: 'set_eta', etaAt } })}
       />
       <BreakdownStats />
     </PageBody>
@@ -185,12 +286,26 @@ function Card({
   now,
   busy,
   onAction,
+  onReplace,
+  onEta,
+  returnFleet,
+  onReturn,
+  returning,
 }: {
   b: Breakdown
   now: number
   busy: boolean
   onAction: (body: Record<string, unknown>) => void
+  onReplace: () => void
+  onEta: () => void
+  returnFleet: { id: string; name: string } | null
+  onReturn: (fleetId: string) => void
+  returning: boolean
 }) {
+  const canReplace =
+    b.status !== 'resolved' &&
+    !b.replacementUnitId &&
+    (b.unitClass === 'dump_truck' || b.unitClass === 'excavator')
   const end = b.resolvedAt ? new Date(b.resolvedAt).getTime() : now
   const dur = (end - new Date(b.reportedAt).getTime()) / 1000
   const mechanic = useUnits((s) => (b.assignedTo ? s.units[b.assignedTo] : undefined))
@@ -225,7 +340,7 @@ function Card({
         {b.locationLabel ?? tr('Lokasi belum diketahui')}
       </p>
       <p className="text-label text-ink-3">
-        {SOURCE[b.source] ?? b.source} {fmtTime(b.reportedAt)}
+        {SOURCE[b.source] ?? b.source} {fmtTimeSec(b.reportedAt)}
         {b.operatorName ? `, ${b.operatorName}` : ''}
       </p>
       {b.description ? <p className="whitespace-pre-line text-dense text-ink-2">"{b.description}"</p> : null}
@@ -237,9 +352,28 @@ function Card({
             : ''}
         </p>
       ) : null}
-      {b.mttrMin && b.status !== 'resolved' ? (
-        <p className="text-label text-ink-3">
-          {tr('Perkiraan perbaikan {0} sampai {1} mnt', b.mttrMin[0], b.mttrMin[1])}
+      {b.status !== 'resolved' ? (
+        <p className="flex flex-wrap items-baseline gap-x-2 text-label">
+          {b.readyEtaAt ? (
+            <span className="text-ink">
+              {b.readyEtaByName
+                ? tr('Estimasi ready {0} (diubah {1})', etaText(b.readyEtaAt, now), b.readyEtaByName)
+                : tr('Estimasi ready {0}', etaText(b.readyEtaAt, now))}
+            </span>
+          ) : b.mttrMin ? (
+            <span className="text-ink-3">
+              {tr('Perkiraan perbaikan {0} sampai {1} mnt', b.mttrMin[0], b.mttrMin[1])}
+            </span>
+          ) : null}
+          {b.status !== 'reported' ? (
+            <button
+              type="button"
+              onClick={onEta}
+              className="text-ink-2 underline underline-offset-2 hover:text-ink"
+            >
+              {b.readyEtaAt ? tr('Ubah estimasi') : tr('Isi estimasi ready')}
+            </button>
+          ) : null}
         </p>
       ) : null}
       <div className="mt-1 flex flex-wrap gap-1.5">
@@ -284,8 +418,108 @@ function Card({
             {tr('Selesaikan')}
           </Button>
         ) : null}
+        {canReplace ? (
+          <Button size="sm" variant="outline" onClick={onReplace}>
+            {tr('Cari pengganti')}
+          </Button>
+        ) : null}
+        {returnFleet ? (
+          <Button
+            size="sm"
+            variant="secondary"
+            className="h-auto min-h-8 max-w-full whitespace-normal py-1 text-left"
+            disabled={returning}
+            onClick={() => onReturn(returnFleet.id)}
+          >
+            {tr('Kembalikan {0} ke {1}', b.unitId, returnFleet.name)}
+          </Button>
+        ) : null}
       </div>
+      {b.replacementUnitId ? (
+        <p className="text-label text-ink-2">{tr('Diganti {0}', b.replacementUnitId)}</p>
+      ) : null}
     </article>
+  )
+}
+
+/** "14.30", "besok 06.00", atau "12 Nov 06.00" (WITA) */
+function etaText(eta: string, now: number): string {
+  const p = etaParts(eta, new Date(now))
+  return p.day === 'tomorrow' ? tr('besok {0}', p.text) : p.text
+}
+
+const ETA_QUICK_MIN = [30, 60, 120, 240]
+
+/** Isi / ubah estimasi unit ready: jam (WITA, jam yang sudah lewat = besok) atau durasi dari sekarang. */
+function EtaDialog({
+  b,
+  busy,
+  onClose,
+  onSave,
+}: {
+  b: Breakdown | null
+  busy: boolean
+  onClose: () => void
+  onSave: (etaAt: string) => void
+}) {
+  const [clock, setClock] = useState('')
+  useEffect(() => {
+    if (b) setClock(b.readyEtaAt ? fmtTime(b.readyEtaAt).replace('.', ':') : '')
+  }, [b])
+  const now = siteNow()
+  const eta = etaFromClock(clock, now)
+  return (
+    <Dialog open={b !== null} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="border-line bg-surface-2">
+        <DialogHeader>
+          <DialogTitle>{tr('Estimasi unit ready {0}', b?.unitId ?? '')}</DialogTitle>
+          <DialogDescription>
+            {tr('Isi setelah dapat info dari mekanik. Jam yang sudah lewat hari ini dianggap besok.')}
+          </DialogDescription>
+        </DialogHeader>
+        <div className="grid gap-3">
+          <label className="grid gap-1 text-dense text-ink-2">
+            {tr('Jam ready ({0})', TZ_LABEL)}
+            <input
+              type="time"
+              value={clock}
+              onChange={(e) => setClock(e.target.value)}
+              className="tabular h-9 rounded-control border border-line bg-surface-1 px-2 text-ui text-ink"
+            />
+          </label>
+          <div className="flex flex-wrap items-center gap-1.5 text-dense text-ink-2">
+            <span>{tr('Atau dari sekarang')}</span>
+            {ETA_QUICK_MIN.map((m) => (
+              <Button
+                key={m}
+                size="sm"
+                variant="outline"
+                onClick={() => setClock(fmtTime(new Date(now.getTime() + m * 60_000)).replace('.', ':'))}
+              >
+                {m < 60 ? tr('{0} mnt', m) : tr('{0} jam', m / 60)}
+              </Button>
+            ))}
+          </div>
+          <p aria-live="polite" className="text-dense text-ink">
+            {eta
+              ? tr(
+                  'Unit ready {0}, {1} lagi',
+                  etaText(eta.toISOString(), now.getTime()),
+                  fmtDuration((eta.getTime() - now.getTime()) / 1000),
+                )
+              : tr('Pilih jam ready dulu.')}
+          </p>
+        </div>
+        <DialogFooter>
+          <Button variant="ghost" onClick={onClose}>
+            {tr('Batal')}
+          </Button>
+          <Button disabled={!eta || busy} onClick={() => eta && onSave(eta.toISOString())}>
+            {tr('Simpan estimasi')}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   )
 }
 

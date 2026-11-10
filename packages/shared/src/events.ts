@@ -79,6 +79,14 @@ export const opsEventSchema = z.discriminatedUnion('type', [
     /** true = sesi ditutup tapi unit ditahan tanpa operator (menunggu operator berikutnya) */
     hold: z.boolean().optional(),
   }),
+  /** operator simulasi login/logout (data yang di dunia nyata diinput manusia); worker menulis sesi `source = 'sim'` */
+  z.object({
+    ...base,
+    type: z.literal('sim_operator_session'),
+    unitId: z.string(),
+    operatorId: z.string(),
+    action: z.enum(['login', 'logout']),
+  }),
   /** HM akhir sesi sebelumnya terisi (dari P2H operator berikutnya), worker menutup alert hm_missing */
   z.object({
     ...base,
@@ -86,6 +94,10 @@ export const opsEventSchema = z.discriminatedUnion('type', [
     unitId: z.string(),
     sessionId: z.number().int(),
   }),
+  /** jadwal shift disimpan/dibatalkan, worker memuat ulang dari DB lalu menulis `KEYS.shiftSchedule` */
+  z.object({ ...base, type: z.literal('shift_schedule_changed') }),
+  /** material ditambah/diubah/dihapus di Master Data, worker memuat ulang material + payload per model */
+  z.object({ ...base, type: z.literal('materials_changed'), code: z.string() }),
 ])
 
 export type OpsEvent = z.infer<typeof opsEventSchema>
@@ -150,6 +162,10 @@ export const simCommandSchema = z.discriminatedUnion('cmd', [
   }),
   /** sinyal unit hilang N detik, data ditahan lalu dikirim belakangan (SCN-08) */
   z.object({ cmd: z.literal('offline'), unitId: z.string(), seconds: z.number().int().min(5).max(3600) }),
+  /** jadwal shift berubah: sinyal saja, isinya dibaca dari `KEYS.shiftSchedule` */
+  z.object({ cmd: z.literal('shift_schedule') }),
+  /** fleet berubah (Setting fleet / pengganti): simulator memuat ulang fleet dari database */
+  z.object({ cmd: z.literal('fleets_changed') }),
 ])
 
 export type SimCommand = z.infer<typeof simCommandSchema>

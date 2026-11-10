@@ -4,7 +4,7 @@ import { Wordmark } from '@/components/brand/logo'
 import { LanguageSwitch } from '@/components/shell/language-switch'
 import { localized, tr } from '@/lib/i18n'
 import { homeFor } from '@/lib/nav'
-import { roleAccess } from '@/server/auth/access'
+import { getRoleAccess } from '@/server/auth/access'
 import { currentUser } from '@/server/auth/session'
 import { env } from '@/server/env'
 import { applyRequestLocale, pageTitle } from '@/server/i18n'
@@ -16,7 +16,8 @@ export const dynamic = 'force-dynamic'
 export default async function LoginPage({ searchParams }: PageProps<'/login'>) {
   await applyRequestLocale()
   const user = await currentUser()
-  if (user) redirect(homeFor(roleAccess(), user.role))
+  const home = user ? homeFor(await getRoleAccess(), user.role) : null
+  if (home) redirect(home)
 
   const sp = await searchParams
   const next =
@@ -54,7 +55,11 @@ export default async function LoginPage({ searchParams }: PageProps<'/login'>) {
         <LoginForm
           next={next}
           quickUsers={
-            demo ? users.users.map((u) => ({ username: u.username, name: u.name, title: u.title })) : []
+            demo
+              ? users.users
+                  .filter((u) => u.quick_login !== false)
+                  .map((u) => ({ username: u.username, name: u.name, title: u.title }))
+              : []
           }
           demoPassword={demo ? users.password_demo : null}
         />

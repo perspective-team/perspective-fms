@@ -7,7 +7,12 @@ import { loadSiteConfig } from '@fms/shared/config'
 import { masterFiles, siteFiles } from '@fms/shared/master'
 import bcrypt from 'bcryptjs'
 import type { Db } from '../client'
+import { rebuildRouteGeom } from '../repo/fleets'
+import { insertInitialShiftSchedule } from '../repo/shift-schedule'
 import { geomFromGeoJson } from '../sql-helpers'
+import { seedRoles } from './access'
+import { materialRowsFromProfile, payloadRowsFromModels } from './material-rows'
+import { selectSeedUsers } from './user'
 
 type GeoFeature = {
   geometry: { type: string; coordinates: unknown }
@@ -60,12 +65,17 @@ export const ALL_TABLES = [
   'road_node',
   'breakdown_category',
   'delay_code',
+  'quick_message',
   'unit_roster',
   'operator',
   'unit',
+  'model_payload',
   'equipment_model',
   'material',
+  'shift_schedule',
   'app_user',
+  'role_access',
+  'role',
 ] as const
 
 export async function truncateAll(sql: Db): Promise<void> {
@@ -76,16 +86,33 @@ export async function seedMaster(sql: Db, opts: { historyDays: number }): Promis
   const cfg = loadSiteConfig()
   const counts: Record<string, number> = {}
 
-  // --- app_user
+  // --- role + role_access (sebelum app_user: app_user.role FK ke role)
   const users = masterFiles.users()
+  Object.assign(counts, await seedRoles(sql, users))
+
+  // --- jadwal shift: versi awal saja (DS 06:00, NS 18:00); histori seed dihitung dengan versi ini
+  await insertInitialShiftSchedule(sql)
+  counts.shift_schedule = 1
+
+  // --- app_user (akun dengan password_env cuma dibuat kalau env-nya terisi)
   const pw = await hashOnce(users.password_demo)
-  const userRows = users.users.map((u) => ({
-    id: u.username,
-    fullName: u.name,
-    role: u.role,
-    title: u.title,
-    passwordHash: pw,
-  }))
+  const picked = selectSeedUsers(users.users, process.env)
+  for (const s of picked.skipped) {
+    console.info(
+      `Akun ${s.username} dilewati: ${s.reason}. Isi lalu make seed lagi, atau pakai make user-add.`,
+    )
+  }
+  const userRows = []
+  for (const { user: u, password } of picked.create) {
+    userRows.push({
+      id: u.username,
+      fullName: u.name,
+      role: u.role,
+      title: u.title,
+      // password sendiri di-hash terpisah, tidak masuk cache password demo
+      passwordHash: password === null ? pw : await bcrypt.hash(password, 10),
+    })
+  }
   await sql`INSERT INTO app_user ${sql(userRows)}`
   counts.app_user = userRows.length
 
@@ -93,12 +120,7 @@ export async function seedMaster(sql: Db, opts: { historyDays: number }): Promis
   const profile = masterFiles.commodityProfiles()[cfg.commodity_profile]
   if (!profile)
     throw new Error(`Profil komoditas "${cfg.commodity_profile}" tidak ada di commodity-profiles.json`)
-  const materials = profile.materials.map((m) => ({
-    code: m.code,
-    name: m.name,
-    unit: m.unit,
-    densityTPerBcm: m.density_t_per_bcm ?? null,
-  }))
+  const materials = materialRowsFromProfile(profile)
   await sql`INSERT INTO material ${sql(materials)}`
   counts.material = materials.length
 
@@ -115,6 +137,14 @@ export async function seedMaster(sql: Db, opts: { historyDays: number }): Promis
     })),
   )}`
   counts.equipment_model = models.length
+
+  // --- model_payload (payload nominal truk per material)
+  const payloads = payloadRowsFromModels(
+    models,
+    materials.map((m) => m.code),
+  )
+  if (payloads.length > 0) await sql`INSERT INTO model_payload ${sql(payloads)}`
+  counts.model_payload = payloads.length
 
   // --- unit
   const units = masterFiles.units()
@@ -163,6 +193,11 @@ export async function seedMaster(sql: Db, opts: { historyDays: number }): Promis
   const codes = masterFiles.delayCodes()
   await sql`INSERT INTO delay_code ${sql(codes)}`
   counts.delay_code = codes.length
+  const quick = Object.entries(masterFiles.quickMessages()).flatMap(([kind, list]) =>
+    list.map((q, i) => ({ code: q.code, kind, text: q.text, sort: i + 1 })),
+  )
+  await sql`INSERT INTO quick_message ${sql(quick)}`
+  counts.quick_message = quick.length
   const cats = masterFiles.breakdownCategories()
   for (const c of cats) {
     await sql`
@@ -237,20 +272,8 @@ export async function seedMaster(sql: Db, opts: { historyDays: number }): Promis
       lengthM: r.length_m,
     })),
   )}`
-  await sql`
-    UPDATE route r SET geom = sub.g FROM (
-      SELECT r2.id,
-             ST_LineMerge(ST_Collect(
-               CASE WHEN e->>'dir' = 'forward' THEN s.geom ELSE ST_Reverse(s.geom) END
-               ORDER BY ord)) AS g
-      FROM route r2,
-           jsonb_array_elements(r2.edges) WITH ORDINALITY AS x(e, ord)
-           JOIN road_segment s ON s.id = x.e->>'edge'
-      GROUP BY r2.id
-    ) sub WHERE sub.id = r.id`
-  const [broken] = await sql<{ n: number }[]>`
-    SELECT count(*)::int AS n FROM route WHERE geom IS NULL OR GeometryType(geom) <> 'LINESTRING'`
-  if (broken && broken.n > 0) throw new Error(`${broken.n} rute gagal dibangun jadi LineString utuh`)
+  const broken = await rebuildRouteGeom(sql)
+  if (broken > 0) throw new Error(`${broken} rute gagal dibangun jadi LineString utuh`)
   counts.route = routes.length
 
   // --- camera

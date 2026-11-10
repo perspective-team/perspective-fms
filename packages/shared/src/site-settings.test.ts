@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { loadSiteConfig } from './config'
-import { applySettings, assignRulesInPlace, mergeRules, ruleOverridesSchema } from './site-settings'
+import {
+  applySettings,
+  assignRulesInPlace,
+  mergeRules,
+  ruleOverridesSchema,
+  targetOverridesSchema,
+} from './site-settings'
 
 const cfg = loadSiteConfig()
 
@@ -26,6 +32,12 @@ describe('site settings', () => {
     assignRulesInPlace(live, mergeRules(live, { overspeed: { tolerance_kmh: 7 } }))
     expect(live.overspeed).toBe(ref)
     expect(ref.tolerance_kmh).toBe(7)
+  })
+
+  it('kunci target ikut regex kode material', () => {
+    expect(targetOverridesSchema.safeParse({ LIM_2: 10 }).success).toBe(true)
+    expect(targetOverridesSchema.safeParse({ '1AB': 10 }).success).toBe(false)
+    expect(targetOverridesSchema.safeParse({ ob: 1 }).success).toBe(false)
   })
 
   it('validasi menolak nilai di luar batas', () => {

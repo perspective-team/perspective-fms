@@ -3,7 +3,7 @@
  * dan event yang di dunia nyata diinput manusia ke `evt:ops`. Mematuhi perintah `cmd:sim`.
  * Saat start: lanjut dari snapshot (kalau ada) atau warm-up dari awal shift sampai jam sekarang.
  */
-import { shiftAt } from '@fms/domain'
+import { INITIAL_SCHEDULE, shiftAtIn } from '@fms/domain'
 import { CHANNELS, KEYS, type SimCommand, simCommandSchema } from '@fms/shared'
 import { loadRootEnv } from '@fms/shared/config'
 import { createRedis } from '@fms/shared/redis'
@@ -11,7 +11,9 @@ import { installShutdown } from '@fms/shared/runtime'
 import pino from 'pino'
 import { loadConfig } from './config'
 import { SimEngine } from './engine'
+import { createFleetSource, loadInitialFleetData } from './fleet-source'
 import { Publisher } from './publisher'
+import { readSimSchedule } from './schedule'
 import { loadWorld } from './world'
 
 loadRootEnv()
@@ -30,6 +32,7 @@ async function main() {
   let loopTimer: NodeJS.Timeout | null = null
   let engine: SimEngine | null = null
   const pub = new Publisher(redis)
+  const fleetSource = createFleetSource({ databaseUrl: cfg.DATABASE_URL, log })
 
   const saveSnapshot = async () => {
     if (engine) await redis.set(KEYS.simState, engine.snapshot())
@@ -37,6 +40,7 @@ async function main() {
 
   installShutdown(log, [
     { name: 'redis', close: () => redis.quit() },
+    { name: 'db', close: () => fleetSource.close() },
     { name: 'snapshot', close: () => saveSnapshot() },
     { name: 'subscriber', close: () => sub.quit() },
     {
@@ -54,7 +58,7 @@ async function main() {
     return
   }
 
-  const world = loadWorld()
+  const world = loadWorld(await loadInitialFleetData(fleetSource, log))
   await pub.ensureGroups()
 
   // --- tentukan titik mulai
@@ -71,28 +75,8 @@ async function main() {
     ops: (e: Parameters<Publisher['op']>[0]) => pub.op(e),
   }
 
-  const saved = fixedStart ? null : await redis.get(KEYS.simState)
-  if (saved) {
-    try {
-      const probe = new SimEngine(world, sink, opts, targetNow())
-      probe.restore(saved)
-      if (targetNow() - probe.simTime < 6 * 3_600_000) {
-        engine = probe
-        log.info({ simTime: new Date(probe.simTime).toISOString() }, 'lanjut dari snapshot')
-      }
-    } catch (err) {
-      log.warn({ err }, 'snapshot tidak bisa dipakai, mulai baru')
-    }
-  }
-  if (!engine) {
-    const start = shiftAt(new Date(targetNow())).start.getTime()
-    engine = new SimEngine(world, sink, opts, start)
-    log.info({ from: new Date(start).toISOString() }, 'mulai baru dari awal shift')
-  }
-  engine.speed = cfg.SIM_SPEED
-  const eng = engine
-
-  // --- perintah dari control room (diterapkan di awal tick berikutnya)
+  // --- perintah dari control room (diterapkan di awal tick live berikutnya). Subscribe sebelum membaca
+  // jadwal shift supaya `shift_schedule` yang datang selama start tidak hilang (cuma membaca ulang key).
   await sub.subscribe(CHANNELS.simCommand)
   sub.on('message', (_ch, raw) => {
     try {
@@ -103,6 +87,36 @@ async function main() {
       log.warn({ raw }, 'perintah simulator bukan JSON')
     }
   })
+
+  // jadwal shift dari salinan Redis (ditulis worker saat start; bisa start bersamaan, jadi ditunggu)
+  const fromRedis = await readSimSchedule(redis, { waitMs: 15_000, pollMs: 500 })
+  log.info(
+    { source: fromRedis ? 'redis' : 'bawaan', versions: (fromRedis ?? INITIAL_SCHEDULE).length },
+    'jadwal shift',
+  )
+
+  const saved = fixedStart ? null : await redis.get(KEYS.simState)
+  if (saved) {
+    try {
+      const probe = new SimEngine(world, sink, opts, targetNow())
+      probe.restore(saved)
+      if (fromRedis) probe.setSchedule(fromRedis)
+      if (targetNow() - probe.simTime < 6 * 3_600_000) {
+        engine = probe
+        log.info({ simTime: new Date(probe.simTime).toISOString() }, 'lanjut dari snapshot')
+      }
+    } catch (err) {
+      log.warn({ err }, 'snapshot tidak bisa dipakai, mulai baru')
+    }
+  }
+  if (!engine) {
+    const schedule = fromRedis ?? INITIAL_SCHEDULE
+    const start = shiftAtIn(schedule, new Date(targetNow())).start.getTime()
+    engine = new SimEngine(world, sink, opts, start, schedule)
+    log.info({ from: new Date(start).toISOString() }, 'mulai baru dari awal shift')
+  }
+  engine.speed = cfg.SIM_SPEED
+  const eng = engine
 
   // --- warm-up: fast-forward sampai jam target, dengan backpressure ke worker
   const warmTarget = targetNow()
@@ -140,6 +154,24 @@ async function main() {
     try {
       for (const c of commands.splice(0)) {
         log.info({ cmd: c.cmd }, 'perintah diterima')
+        if (c.cmd === 'shift_schedule') {
+          const s = await readSimSchedule(redis, { waitMs: 0, pollMs: 0 })
+          if (s) eng.setSchedule(s)
+          log.info(
+            { source: s ? 'redis' : 'tidak ada', versions: s?.length ?? null },
+            'jadwal shift dimuat ulang',
+          )
+          continue
+        }
+        if (c.cmd === 'fleets_changed' || c.cmd === 'reset') {
+          // fleet di database berubah (Setting fleet, pengganti, Demo reset): muat ulang sebelum perintah berikutnya
+          const d = await fleetSource.load()
+          if (d) {
+            eng.applyFleetData(d)
+            log.info({ source: fleetSource.kind, fleets: d.fleets.length }, 'fleet dimuat ulang')
+          } else log.error({}, 'fleet gagal dimuat ulang, data lama dipakai')
+          if (c.cmd === 'fleets_changed') continue
+        }
         if (c.cmd === 'reset') await redis.del(KEYS.simState)
         eng.command(c)
       }

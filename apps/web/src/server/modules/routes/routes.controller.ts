@@ -10,18 +10,18 @@ export async function listController() {
 }
 
 export async function previewController(req: Request) {
-  await requireAccess('dispatch')
+  await requireAccess('geofences')
   return ok(await service.preview(await parseJson(req, routeStopsSchema)))
 }
 
 export async function createController(req: Request) {
-  const user = await requireAccess('dispatch')
+  const user = await requireAccess('geofences')
   const body = await parseJson(req, createRouteSchema)
   return ok(await service.create(body.name, body.stops, user.userId), 201)
 }
 
 export async function removeController(rawId: string) {
-  const user = await requireAccess('dispatch')
+  const user = await requireAccess('geofences')
   return ok(await service.remove(routeIdSchema.parse(rawId), user.userId))
 }
 

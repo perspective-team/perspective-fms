@@ -310,13 +310,18 @@ USERS = [
     {"username": "manager", "name": "Hendra Wijaya", "role": "manager", "title": "Site Manager"},
     {"username": "maintenance", "name": "Yoga Pradana", "role": "maintenance", "title": "Planner Maintenance"},
     {"username": "admin", "name": "Admin Sistem", "role": "admin", "title": "Administrator"},
+    # tidak tampil di Masuk cepat; seed cuma membuatnya kalau DEVELOPER_PASSWORD diisi di .env
+    {"username": "developer", "name": "Developer", "role": "developer", "title": "Developer sistem", "quick_login": False, "password_env": "DEVELOPER_PASSWORD"},
 ]
+# Default hak akses per role (sama dengan migration 20261108010000_role_access.sql), kunci urut katalog
+# packages/shared/src/access.ts. Developer full access, tidak punya daftar kunci.
 ROLE_ACCESS = {
-    "dispatcher": ["live", "overview", "dispatch", "alerts", "chat", "production", "fuel", "safety", "maintenance", "playback", "cameras", "reports", "master"],
-    "safety": ["live", "safety", "alerts", "cameras", "playback", "reports", "chat"],
-    "manager": ["overview", "live", "production", "fuel", "safety", "maintenance", "reports", "master"],
-    "maintenance": ["maintenance", "alerts", "live", "fuel", "reports", "master"],
-    "admin": ["*"],
+    "dispatcher": {"home": "live", "keys": ["live", "overview", "alerts", "cameras", "dispatch", "chat", "geofences", "maintenance", "production", "fuel", "safety", "playback", "reports", "master"]},
+    "safety": {"home": "live", "keys": ["live", "alerts", "cameras", "chat", "safety", "playback", "reports"]},
+    "manager": {"home": "overview", "keys": ["live", "overview", "maintenance", "production", "fuel", "safety", "reports", "master"]},
+    "maintenance": {"home": "maintenance", "keys": ["live", "alerts", "maintenance", "fuel", "reports", "master"]},
+    "admin": {"home": "live", "keys": ["live", "overview", "alerts", "cameras", "dispatch", "chat", "geofences", "maintenance", "production", "fuel", "safety", "playback", "reports", "master", "settings"]},
+    "developer": {"full_access": True, "home": "live"},
 }
 
 # ---------------------------------------------------------------------------

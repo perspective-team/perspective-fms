@@ -1,8 +1,9 @@
 'use client'
 
-import { fmtDateShort, fmtDateTime, fmtNumber } from '@fms/domain'
+import { fmtDateShort, fmtDateTime, fmtNumber, unitLabel } from '@fms/domain'
+import type { MaterialColor } from '@fms/shared'
 import { useQuery } from '@tanstack/react-query'
-import { useCallback, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { Chart } from '@/components/charts/chart'
 import { PageBody, PageHeader } from '@/components/shell/page-header'
 import { PeriodFilter, type PeriodPreset } from '@/components/shell/period-filter'
@@ -10,6 +11,7 @@ import { EmptyState, ErrorState, LoadingRows } from '@/components/states/states'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { api } from '@/lib/api'
 import { localized, tr } from '@/lib/i18n'
+import { chartColor, materialOf, useMaterials } from '@/lib/materials'
 import type { ThemeColors } from '@/lib/theme-colors'
 
 type Unit = {
@@ -84,7 +86,6 @@ const SOURCE: Record<string, string> = localized(
   ),
 )
 const mnt = (s: number | null | undefined) => (s == null ? '-' : fmtNumber(s / 60, 1))
-const unitOf = (m: string) => (m === 'COAL' ? 'ton' : 'BCM')
 
 export function ProductionView() {
   const [period, setPeriod] = useState<PeriodPreset>('today')
@@ -95,21 +96,45 @@ export function ProductionView() {
   })
   const d = q.data
 
+  const mq = useMaterials()
+  const materials = mq.data?.materials ?? []
+  // satu grafik per material yang punya data, urut sort material; kode tak dikenal di akhir
+  const dailyMats = useMemo(() => {
+    const codes = [...new Set((d?.daily ?? []).map((r) => r.materialCode))]
+    return codes
+      .map((code) => {
+        const m = materialOf(materials, code)
+        return {
+          code,
+          name: m?.name ?? code,
+          unit: m ? unitLabel(m.unit) : '',
+          color: m?.color ?? ('chart-1' as MaterialColor),
+          sort: m?.sort ?? Number.POSITIVE_INFINITY,
+        }
+      })
+      .sort((a, b) => a.sort - b.sort || a.code.localeCompare(b.code))
+  }, [d, materials])
+  const unitOf = (code: string) => {
+    const m = materialOf(materials, code)
+    return m ? unitLabel(m.unit) : ''
+  }
+
   const buildDaily = useCallback(
-    (material: 'OB' | 'COAL') => (c: ThemeColors) => {
-      const rows = (d?.daily ?? []).filter((r) => r.materialCode === material)
+    (mat: (typeof dailyMats)[number]) => (c: ThemeColors) => {
+      const rows = (d?.daily ?? []).filter((r) => r.materialCode === mat.code)
+      const name = mat.unit ? `${mat.name} (${mat.unit})` : mat.name
       return {
-        tooltip: { trigger: 'axis', valueFormatter: (v: number) => `${fmtNumber(v)} ${unitOf(material)}` },
-        legend: { data: [material === 'OB' ? 'OB (BCM)' : tr('Batubara (ton)'), 'Target'] },
+        tooltip: { trigger: 'axis', valueFormatter: (v: number) => `${fmtNumber(v)} ${mat.unit}`.trim() },
+        legend: { data: [name, 'Target'] },
         xAxis: { type: 'category', data: rows.map((r) => fmtDateShort(`${r.day}T00:00:00+08:00`)) },
         yAxis: { type: 'value' },
         series: [
           {
-            name: material === 'OB' ? 'OB (BCM)' : tr('Batubara (ton)'),
+            name,
             type: 'bar',
             data: rows.map((r) => Math.round(r.volume)),
             barMaxWidth: 18,
-            itemStyle: { color: material === 'OB' ? c['chart-1'] : c['chart-2'] },
+            itemStyle: { color: chartColor(c, mat.color) },
           },
           {
             name: 'Target',
@@ -151,41 +176,41 @@ export function ProductionView() {
         )}
         actions={<PeriodFilter value={period} onChange={setPeriod} />}
       />
-      {q.isPending ? (
+      {q.isPending || mq.isPending ? (
         <LoadingRows rows={10} />
-      ) : q.isError || !d ? (
+      ) : q.isError || mq.isError || !d ? (
         <ErrorState
-          message={q.error?.message ?? tr('Data produksi gagal dimuat')}
-          onRetry={() => void q.refetch()}
+          message={q.error?.message ?? mq.error?.message ?? tr('Data produksi gagal dimuat')}
+          onRetry={() => {
+            void q.refetch()
+            void mq.refetch()
+          }}
         />
       ) : (
         <>
-          <div className="grid gap-4 xl:grid-cols-2">
-            <section className="rounded-control border border-line bg-surface-1 p-4">
-              <Chart
-                title={tr('OB harian 30 hari vs target')}
-                build={buildDaily('OB')}
-                table={{
-                  columns: [tr('Tanggal'), 'Volume', 'Target'],
-                  rows: d.daily
-                    .filter((r) => r.materialCode === 'OB')
-                    .map((r) => [r.day, fmtNumber(r.volume), fmtNumber(r.target)]),
-                }}
-              />
-            </section>
-            <section className="rounded-control border border-line bg-surface-1 p-4">
-              <Chart
-                title={tr('Batubara harian 30 hari vs target')}
-                build={buildDaily('COAL')}
-                table={{
-                  columns: [tr('Tanggal'), 'Volume', 'Target'],
-                  rows: d.daily
-                    .filter((r) => r.materialCode === 'COAL')
-                    .map((r) => [r.day, fmtNumber(r.volume), fmtNumber(r.target)]),
-                }}
-              />
-            </section>
-          </div>
+          {dailyMats.length === 0 ? (
+            <EmptyState
+              title={tr('Belum ada produksi 30 hari terakhir')}
+              description={tr('Grafik harian muncul begitu ada ritase yang tercatat.')}
+            />
+          ) : (
+            <div className="grid gap-4 xl:grid-cols-2">
+              {dailyMats.map((m) => (
+                <section key={m.code} className="rounded-control border border-line bg-surface-1 p-4">
+                  <Chart
+                    title={tr('{0} harian 30 hari vs target', m.name)}
+                    build={buildDaily(m)}
+                    table={{
+                      columns: [tr('Tanggal'), 'Volume', 'Target'],
+                      rows: d.daily
+                        .filter((r) => r.materialCode === m.code)
+                        .map((r) => [r.day, fmtNumber(r.volume), fmtNumber(r.target)]),
+                    }}
+                  />
+                </section>
+              ))}
+            </div>
+          )}
 
           <section className="rounded-control border border-line bg-surface-1">
             <header className="flex items-baseline justify-between border-b border-line px-4 py-3">

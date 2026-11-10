@@ -1,22 +1,15 @@
 /**
  * Shift & waktu site (WITA). Simpan UTC, tampilkan WITA.
  * Shift malam punya shift_date = tanggal saat shift dimulai. Lihat docs/03-domain-mining.md bagian 2.
+ *
+ * Jadwal shift berversi (docs/superpowers/specs/2026-11-07-jam-shift-design.md): daftar versi urut
+ * `effectiveFrom`. Perpindahan versi lewat satu shift transisi `[transitionStart, effectiveFrom)` yang
+ * kodenya = kode shift versi lama yang mulai di `transitionStart`. DS berakhir saat NS mulai dan
+ * sebaliknya, jadi tidak ada celah atau tumpang tindih.
  */
 import { TZDate } from '@date-fns/tz'
-import type { ShiftCode } from '@fms/shared'
+import type { ShiftCode, ShiftScheduleVersionWire, ShiftScheduleWire } from '@fms/shared'
 import { SITE_TZ } from './format'
-
-export type ShiftWindow = {
-  code: ShiftCode
-  start: string
-  end: string
-  name: string
-}
-
-export const DEFAULT_SHIFTS: readonly ShiftWindow[] = [
-  { code: 'DS', name: 'Shift Siang', start: '06:00', end: '18:00' },
-  { code: 'NS', name: 'Shift Malam', start: '18:00', end: '06:00' },
-]
 
 export type ShiftInfo = {
   code: ShiftCode
@@ -26,6 +19,55 @@ export type ShiftInfo = {
   start: Date
   end: Date
 }
+
+export type ShiftScheduleVersion = {
+  /** mulai berlaku (batas pertama jadwal ini); versi awal = `SCHEDULE_ORIGIN` */
+  effectiveFrom: Date
+  /** mulai shift transisi (jam lama); versi awal = null */
+  transitionStart: Date | null
+  /** jam WITA `HH:MM` */
+  dsStart: string
+  nsStart: string
+  dsIshomaStart: string
+  nsIshomaStart: string
+}
+
+/** Urut `effectiveFrom` naik; elemen pertama `effectiveFrom = SCHEDULE_ORIGIN`, `transitionStart = null`. */
+export type ShiftSchedule = readonly ShiftScheduleVersion[]
+
+/** Awal waktu (Date terkecil). Di DB `'-infinity'`, di wire `null`. */
+export const SCHEDULE_ORIGIN = new Date(-8.64e15)
+
+export const INITIAL_SCHEDULE: ShiftSchedule = Object.freeze([
+  Object.freeze({
+    effectiveFrom: SCHEDULE_ORIGIN,
+    transitionStart: null,
+    dsStart: '06:00',
+    nsStart: '18:00',
+    dsIshomaStart: '11:30',
+    nsIshomaStart: '23:30',
+  }),
+]) as ShiftSchedule
+
+export const SHIFT_NAMES: Record<ShiftCode, string> = { DS: 'Shift Siang', NS: 'Shift Malam' }
+
+// ---------------------------------------------------------------- penahan jadwal per proses
+
+type ScheduleHolder = typeof globalThis & { __fmsShiftSchedule?: ShiftSchedule }
+
+/**
+ * Pasang jadwal aktif proses ini (web per request, worker/simulator saat berubah, browser dari API).
+ * Disimpan di `globalThis` karena Next bisa memuat modul lebih dari sekali.
+ */
+export function setShiftSchedule(s: ShiftSchedule): void {
+  ;(globalThis as ScheduleHolder).__fmsShiftSchedule = s
+}
+
+export function currentShiftSchedule(): ShiftSchedule {
+  return (globalThis as ScheduleHolder).__fmsShiftSchedule ?? INITIAL_SCHEDULE
+}
+
+// ---------------------------------------------------------------- helper waktu
 
 function parseHm(hm: string): [number, number] {
   const [h, m] = hm.split(':').map(Number)
@@ -39,79 +81,24 @@ function ymd(d: TZDate): string {
   return `${y}-${m}-${day}`
 }
 
-function durationMs(s: ShiftWindow): number {
-  const [sh, sm] = parseHm(s.start)
-  const [eh, em] = parseHm(s.end)
-  let min = eh * 60 + em - (sh * 60 + sm)
-  if (min <= 0) min += 24 * 60
-  return min * 60_000
+/** Instan untuk tanggal WITA `date` (YYYY-MM-DD) jam `hhmm`, `dayOffset` hari setelahnya. */
+function atLocal(date: string, hhmm: string, dayOffset = 0): Date {
+  const [y, mo, d] = date.split('-').map(Number)
+  const [h, m] = parseHm(hhmm)
+  return new Date(new TZDate(y ?? 1970, (mo ?? 1) - 1, (d ?? 1) + dayOffset, h, m, 0, SITE_TZ).getTime())
 }
 
-/** Shift yang sedang berjalan pada instan `at`. */
-export function shiftAt(
-  at: Date,
-  shifts: readonly ShiftWindow[] = DEFAULT_SHIFTS,
-  tz: string = SITE_TZ,
-): ShiftInfo {
-  const local = new TZDate(at.getTime(), tz)
-  let best: { s: ShiftWindow; start: TZDate } | null = null
-  for (const s of shifts) {
-    const [h, m] = parseHm(s.start)
-    for (const dayOffset of [0, -1]) {
-      const start = new TZDate(
-        local.getFullYear(),
-        local.getMonth(),
-        local.getDate() + dayOffset,
-        h,
-        m,
-        0,
-        tz,
-      )
-      if (start.getTime() <= at.getTime() && (!best || start.getTime() > best.start.getTime())) {
-        best = { s, start }
-      }
-    }
-  }
-  if (!best) throw new Error('Definisi shift tidak lengkap')
-  return {
-    code: best.s.code,
-    name: best.s.name,
-    shiftDate: ymd(best.start),
-    start: new Date(best.start.getTime()),
-    end: new Date(best.start.getTime() + durationMs(best.s)),
-  }
+/** `YYYY-MM-DD` + `days` hari kalender. */
+export function plusDays(date: string, days: number): string {
+  const [y, mo, d] = date.split('-').map(Number)
+  const t = new Date(Date.UTC(y ?? 1970, (mo ?? 1) - 1, (d ?? 1) + days))
+  return t.toISOString().slice(0, 10)
 }
 
-/** Shift berdasarkan tanggal + kode (mis. untuk laporan). */
-export function shiftByDate(
-  shiftDate: string,
-  code: ShiftCode,
-  shifts: readonly ShiftWindow[] = DEFAULT_SHIFTS,
-  tz: string = SITE_TZ,
-): ShiftInfo {
-  const s = shifts.find((x) => x.code === code)
-  if (!s) throw new Error(`Shift ${code} tidak dikenal`)
-  const [y, mo, d] = shiftDate.split('-').map(Number)
-  const [h, m] = parseHm(s.start)
-  const start = new TZDate(y ?? 1970, (mo ?? 1) - 1, d ?? 1, h, m, 0, tz)
-  return {
-    code: s.code,
-    name: s.name,
-    shiftDate,
-    start: new Date(start.getTime()),
-    end: new Date(start.getTime() + durationMs(s)),
-  }
-}
-
-/** Shift sebelumnya dari shift yang diberikan. */
-export function previousShift(info: ShiftInfo, shifts: readonly ShiftWindow[] = DEFAULT_SHIFTS): ShiftInfo {
-  return shiftAt(new Date(info.start.getTime() - 1), shifts)
-}
-
-/** Progres shift 0..1 pada instan `at`. */
-export function shiftProgress(info: ShiftInfo, at: Date): number {
-  const total = info.end.getTime() - info.start.getTime()
-  return Math.min(1, Math.max(0, (at.getTime() - info.start.getTime()) / total))
+/** Menit sejak 00:00 WITA (0..1439). */
+export function siteMinuteOfDay(at: Date): number {
+  const l = new TZDate(at.getTime(), SITE_TZ)
+  return l.getHours() * 60 + l.getMinutes()
 }
 
 /** Tanggal kalender WITA (YYYY-MM-DD) untuk sebuah instan. */
@@ -123,4 +110,215 @@ export function siteDate(at: Date, tz: string = SITE_TZ): string {
 export function startOfSiteDay(at: Date, tz: string = SITE_TZ): Date {
   const l = new TZDate(at.getTime(), tz)
   return new Date(new TZDate(l.getFullYear(), l.getMonth(), l.getDate(), 0, 0, 0, tz).getTime())
+}
+
+function startOf(v: ShiftScheduleVersion, code: ShiftCode): string {
+  return code === 'DS' ? v.dsStart : v.nsStart
+}
+
+function info(code: ShiftCode, start: Date, end: Date): ShiftInfo {
+  return {
+    code,
+    name: SHIFT_NAMES[code],
+    shiftDate: siteDate(start),
+    start: new Date(start.getTime()),
+    end: new Date(end.getTime()),
+  }
+}
+
+/** Indeks versi terakhir dengan `effectiveFrom <= at`. */
+function versionIndexAt(schedule: ShiftSchedule, at: Date): number {
+  let i = 0
+  for (let k = 1; k < schedule.length; k++) {
+    if ((schedule[k] as ShiftScheduleVersion).effectiveFrom.getTime() <= at.getTime()) i = k
+    else break
+  }
+  return i
+}
+
+/** Shift biasa satu versi (tanpa melihat versi lain). */
+function regularShiftAt(v: ShiftScheduleVersion, at: Date): ShiftInfo {
+  const today = siteDate(at)
+  let best: { code: ShiftCode; date: string; start: Date } | null = null
+  for (const code of ['DS', 'NS'] as const) {
+    for (const off of [0, -1]) {
+      const date = plusDays(today, off)
+      const start = atLocal(date, startOf(v, code))
+      if (start.getTime() <= at.getTime() && (!best || start.getTime() > best.start.getTime())) {
+        best = { code, date, start }
+      }
+    }
+  }
+  if (!best) throw new Error('Definisi shift tidak lengkap')
+  const end = best.code === 'DS' ? atLocal(best.date, v.nsStart) : atLocal(best.date, v.dsStart, 1)
+  return info(best.code, best.start, end)
+}
+
+// ---------------------------------------------------------------- jadwal berversi
+
+/** Shift yang berjalan pada instan `at` menurut `schedule`. */
+export function shiftAtIn(schedule: ShiftSchedule, at: Date): ShiftInfo {
+  const i = versionIndexAt(schedule, at)
+  const v = schedule[i] as ShiftScheduleVersion
+  const next = schedule[i + 1]
+  if (next?.transitionStart && at.getTime() >= next.transitionStart.getTime()) {
+    const t = next.transitionStart
+    return info(regularShiftAt(v, t).code, t, next.effectiveFrom)
+  }
+  return regularShiftAt(v, at)
+}
+
+/** Shift berdasarkan tanggal + kode (mis. untuk laporan). */
+export function shiftByDateIn(schedule: ShiftSchedule, shiftDate: string, code: ShiftCode): ShiftInfo {
+  for (let k = schedule.length - 1; k >= 0; k--) {
+    const s = atLocal(shiftDate, startOf(schedule[k] as ShiftScheduleVersion, code))
+    const x = shiftAtIn(schedule, s)
+    if (x.code === code && x.shiftDate === shiftDate && x.start.getTime() === s.getTime()) return x
+  }
+  throw new Error(`Shift ${code} ${shiftDate} tidak ada di jadwal`)
+}
+
+/** Shift sebelumnya dari shift yang diberikan. */
+export function previousShiftIn(schedule: ShiftSchedule, s: ShiftInfo): ShiftInfo {
+  return shiftAtIn(schedule, new Date(s.start.getTime() - 1))
+}
+
+/** Hari produksi = mulai DS sampai mulai DS berikutnya (23/24/25 jam). */
+export function productionDayIn(schedule: ShiftSchedule, date: string): { start: Date; end: Date } {
+  return { start: shiftByDateIn(schedule, date, 'DS').start, end: shiftByDateIn(schedule, date, 'NS').end }
+}
+
+/** Hari produksi yang beririsan `[from, to)`, urut. */
+export function productionDaysBetween(
+  schedule: ShiftSchedule,
+  from: Date,
+  to: Date,
+): { date: string; start: Date; end: Date }[] {
+  const out: { date: string; start: Date; end: Date }[] = []
+  if (to.getTime() <= from.getTime()) return out
+  let date = shiftAtIn(schedule, from).shiftDate
+  for (;;) {
+    const day = productionDayIn(schedule, date)
+    if (day.start.getTime() >= to.getTime()) break
+    if (day.end.getTime() > from.getTime()) out.push({ date, ...day })
+    date = plusDays(date, 1)
+  }
+  return out
+}
+
+/** Shift yang beririsan `[from, to)`, urut. */
+export function shiftsBetween(schedule: ShiftSchedule, from: Date, to: Date): ShiftInfo[] {
+  const out: ShiftInfo[] = []
+  if (to.getTime() <= from.getTime()) return out
+  let x = shiftAtIn(schedule, from)
+  while (x.start.getTime() < to.getTime()) {
+    out.push(x)
+    x = shiftAtIn(schedule, x.end)
+  }
+  return out
+}
+
+/**
+ * `active` = versi yang berlaku di `now`; `inTransition` = versi berikutnya kalau shift transisinya
+ * sedang berjalan; `scheduled` = versi terakhir kalau shift transisinya belum mulai.
+ */
+export function scheduleStatus(
+  schedule: ShiftSchedule,
+  now: Date,
+): {
+  active: ShiftScheduleVersion
+  inTransition: ShiftScheduleVersion | null
+  scheduled: ShiftScheduleVersion | null
+} {
+  const i = versionIndexAt(schedule, now)
+  const next = schedule[i + 1]
+  const last = schedule[schedule.length - 1] as ShiftScheduleVersion
+  return {
+    active: schedule[i] as ShiftScheduleVersion,
+    inTransition: next?.transitionStart && next.transitionStart.getTime() <= now.getTime() ? next : null,
+    scheduled: last.transitionStart && last.transitionStart.getTime() > now.getTime() ? last : null,
+  }
+}
+
+/** Versi yang berlaku di `at` jadi versi awal + versi sesudahnya (buang histori yang tak dipakai lagi). */
+export function trimSchedule(schedule: ShiftSchedule, at: Date): ShiftSchedule {
+  const i = versionIndexAt(schedule, at)
+  const v = schedule[i] as ShiftScheduleVersion
+  return [{ ...v, effectiveFrom: SCHEDULE_ORIGIN, transitionStart: null }, ...schedule.slice(i + 1)]
+}
+
+/**
+ * Jendela ISHOMA shift ini (lebar `windowMin` menit, dipotong di akhir shift). Shift transisi memakai
+ * jam ISHOMA versi lama. null kalau ISHOMA mulai di/sesudah akhir shift.
+ */
+export function ishomaWindowFor(
+  schedule: ShiftSchedule,
+  shift: ShiftInfo,
+  windowMin: number,
+): { start: Date; end: Date } | null {
+  const v = schedule[versionIndexAt(schedule, shift.start)] as ShiftScheduleVersion
+  const hhmm = shift.code === 'DS' ? v.dsIshomaStart : v.nsIshomaStart
+  let start = atLocal(shift.shiftDate, hhmm)
+  if (start.getTime() < shift.start.getTime()) start = atLocal(shift.shiftDate, hhmm, 1)
+  if (start.getTime() >= shift.end.getTime()) return null
+  const end = Math.min(start.getTime() + windowMin * 60_000, shift.end.getTime())
+  return { start, end: new Date(end) }
+}
+
+// ---------------------------------------------------------------- wire
+
+export function versionFromWire(v: ShiftScheduleVersionWire): ShiftScheduleVersion {
+  return {
+    effectiveFrom: v.effectiveFrom ? new Date(v.effectiveFrom) : SCHEDULE_ORIGIN,
+    transitionStart: v.transitionStart ? new Date(v.transitionStart) : null,
+    dsStart: v.dsStart,
+    nsStart: v.nsStart,
+    dsIshomaStart: v.dsIshomaStart,
+    nsIshomaStart: v.nsIshomaStart,
+  }
+}
+
+export function versionToWire(v: ShiftScheduleVersion): ShiftScheduleVersionWire {
+  const origin = v.effectiveFrom.getTime() === SCHEDULE_ORIGIN.getTime()
+  return {
+    effectiveFrom: origin ? null : v.effectiveFrom.toISOString(),
+    transitionStart: origin || !v.transitionStart ? null : v.transitionStart.toISOString(),
+    dsStart: v.dsStart,
+    nsStart: v.nsStart,
+    dsIshomaStart: v.dsIshomaStart,
+    nsIshomaStart: v.nsIshomaStart,
+  }
+}
+
+/** Dari wire (diurutkan); daftar kosong = versi awal. */
+export function scheduleFromWire(w: readonly ShiftScheduleVersionWire[]): ShiftSchedule {
+  if (w.length === 0) return INITIAL_SCHEDULE
+  return w.map(versionFromWire).sort((a, b) => a.effectiveFrom.getTime() - b.effectiveFrom.getTime())
+}
+
+export function scheduleToWire(s: ShiftSchedule): ShiftScheduleWire {
+  return s.map(versionToWire)
+}
+
+// ---------------------------------------------------------------- API lama (jadwal aktif proses)
+
+/** Shift yang sedang berjalan pada instan `at` (jadwal aktif proses). */
+export function shiftAt(at: Date): ShiftInfo {
+  return shiftAtIn(currentShiftSchedule(), at)
+}
+
+/** Shift berdasarkan tanggal + kode (jadwal aktif proses). */
+export function shiftByDate(shiftDate: string, code: ShiftCode): ShiftInfo {
+  return shiftByDateIn(currentShiftSchedule(), shiftDate, code)
+}
+
+/** Shift sebelumnya dari shift yang diberikan (jadwal aktif proses). */
+export function previousShift(s: ShiftInfo): ShiftInfo {
+  return previousShiftIn(currentShiftSchedule(), s)
+}
+
+/** Progres shift 0..1 pada instan `at`. */
+export function shiftProgress(s: ShiftInfo, at: Date): number {
+  const total = s.end.getTime() - s.start.getTime()
+  return Math.min(1, Math.max(0, (at.getTime() - s.start.getTime()) / total))
 }

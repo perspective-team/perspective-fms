@@ -1,0 +1,44 @@
+# Pertanyaan untuk Abel
+
+Catatan keputusan yang menunggu atau sudah dijawab Abel. Pertanyaan baru ditulis di bagian "Terbuka" bersama asumsi yang dipakai sambil menunggu, supaya kerja tidak berhenti.
+
+## Terbuka
+
+Dari jawaban 8 Nov nomor 2 dan 3 (spec `docs/superpowers/specs/2026-11-08-breakdown-replacement-design.md`):
+
+- Keputusan sementara: truk **Breakdown** dan **Maintenance** tidak dihitung di MF, antri, produksi perkiraan, dan saran dispatch; truk Offline tetap dihitung (sinyal hilang biasanya truk masih kerja, mis. SCN-08). Truknya tetap tampil di kolom fleet dengan penanda Breakdown dan catatan "MF tanpa DT-204 (breakdown)" di bawah MF. (bisa diubah)
+- Keputusan sementara: fleet yang excavatornya Breakdown/Maintenance tidak ikut saran dispatch (tidak dikirimi truk dan tidak jadi asal saran). (bisa diubah)
+- Keputusan sementara: SCN-05 dijalankan saat DT-204 masih rusak (SCN-01 belum selesai) sekarang menyarankan cuma DT-209; kalau DT-204 sudah selesai diperbaiki tetap DT-208 + DT-209. (bisa diubah)
+- Keputusan sementara: excavator pengganti harus bisa memuat **semua** model truk di fleet itu. Urutan: excavator bebas dulu, lalu dari fleet lain (yang truknya paling sedikit dulu). (bisa diubah)
+- Keputusan sementara: mengambil excavator dari fleet lain menonaktifkan fleet itu dan truknya dapat perintah pindah ke tanpa fleet (operator tetap menekan Terima di tablet). Kembalikan tidak mengaktifkan fleet itu lagi; dispatcher mengaktifkan dari papan Dispatch. (bisa diubah)
+- Keputusan sementara: selama diganti, waktu muat dan cycle time fleet dihitung ulang dari excavator pengganti (rute tetap); Kembalikan memulihkan angka lama persis. Area muat milik excavator pengganti dilepas sementara supaya ritase tidak salah area. (bisa diubah)
+- Feedback poin 1 (kotak cari "Operator lain crew ini"): di stack 3400 pencarian mengembalikan hasil (mis. "ahmad" ketemu Ahmad Fauzi, DT-306), jadi bug tidak tereproduksi. Dugaan: hasil muncul di bawah kotak cari, di tablet tertutup keyboard layar / di bawah lipatan. Sekarang hasil digulir ke tampilan otomatis. Catatan: yang dicari cuma operator **crew shift ini** di unit lain; operator crew lain tidak muncul. Mohon cek lagi di tablet, dan kalau masih kosong tulis nama yang diketik + jam tesnya. (bisa diubah)
+- Feedback poin 24 (Kembalikan EX-02): tidak tereproduksi. Penggantian Breakdown #271 (tes Abel 13.15 WITA) masih terbuka dan tidak ada percobaan Kembalikan yang berhasil di audit; malam ini tombol "Kembalikan EX-02 ke Fleet EX-02" di kartu itu langsung berhasil (200), alur lengkap dari tablet juga. Dugaan: dev server basi saat tes (lihat skill restart-dev). Kalau terulang, tolong catat: tombol tidak tampil, atau tampil tapi muncul toast error (isi pesannya), dan dari layar mana (papan Breakdown atau Dispatch).
+- Keputusan sementara: excavator pengganti "dipindah" simulator langsung ke titik muat (tanpa animasi jalan, sama dengan Setting fleet); excavator rusak digeser sedikit ke samping supaya ikonnya tidak menumpuk. (bisa diubah)
+
+Dari feedback 8 Nov malam (docs/13) dan PDF review teman Abel (Grup D):
+
+- **Form bugar selamat (Grup D-1), operator jawab berisiko** (mis. "Siap bekerja? Tidak", atau tidur kurang dari 6 jam): pilihannya (a) tablet tetap boleh Mulai kerja, control room dapat alert "DT-103: operator belum fit" dan pengawas yang memutuskan; atau (b) tablet terkunci sampai pengawas mengizinkan dari control room. Keputusan sementara: (a), karena keputusan berhenti kerja biasanya di pengawas lapangan. (bisa diubah)
+- **Badge Breakdown di sidebar** menghitung semua breakdown yang belum Selesai (bukan cuma yang baru Dilaporkan). (bisa diubah)
+- **Shift lewat waktu**: tombol Shift selesai tetap kuning + "Lewat n mnt" (tidak merah, karena merah khusus breakdown). (bisa diubah)
+- **Broadcast hijau** cuma untuk pesan cepat "Kondisi aman" (BC06); kalimat yang sama diketik manual tetap kuning. (bisa diubah)
+- **Durasi kerja di hover Peta Live** dihitung dari jam login operator; setelah halaman dimuat ulang jatuh ke awal shift sampai ada login baru. (bisa diubah)
+- **Kartu truk Dispatch tinggi tetap 88 px**: kartu tanpa lencana punya baris kosong kecil di bawah. (bisa diubah)
+- **Laporan per fleet (D-18..21), Plan per jam**: Keputusan sementara: Plan = produktivitas per jam dari angka perencanaan Setting fleet (`calibration.productivity_per_hour`, mis. F1 601 BCM/jam, F3 209 ton/jam), sama untuk semua jam shift. Belum ada plan per jam yang diisi manual. (bisa diubah)
+- **Laporan per fleet, kolom jam untuk periode lebih dari satu shift** (Hari ini, 7 hari, MTD): Keputusan sementara: kolom jam ikut shift terakhir di periode (malam ini = 18-19 sampai 05-06), angka = rata-rata jam itu di semua shift kode sama di periode; Produksi dan Problem productivity tetap total periode. Jam yang belum selesai "-". (bisa diubah)
+- **Problem productivity per fleet**: Keputusan sementara: alasan Standby/Delay dengan jam terbanyak di unit fleet itu (truk ikut fleet tempat ritasenya paling banyak). Di data demo hampir selalu "Antri muat"; breakdown tidak dihitung di kolom ini (masuk pareto Ringkasan). (bisa diubah)
+- **Ritase per jam per fleet di Ringkasan untuk 7 hari/MTD**: Keputusan sementara: rata-rata per jam dinding per hari (06.00 sampai 05.00), bukan garis waktu panjang. (bisa diubah)
+
+## Sudah dijawab
+
+### 8 Nov 2026 malam (Grup D)
+
+- Istilah Inggris (Fuel, Loading, Hauling, Area Front, Area Disposal, Reconcile Refueling Unit, Hour Meter (HM)) dipakai juga di mode Bahasa Indonesia.
+- Kolom produktivitas per jam di laporan ikut shift yang dipilih (siang 06-07 sampai 17-18, malam 18-19 sampai 05-06).
+
+### 8 Nov 2026 (dijawab sebelum tidur)
+
+1. **Satu fleet beberapa titik muat/buang?** Untuk saat ini satu titik dulu.
+2. **Truk breakdown di MF dan saran dispatch?** Harus dikeluarkan dari hitungan atau diberi penanda, supaya dispatcher tahu truk sedang breakdown dan bisa mencari pengganti atau substitusinya.
+3. **Cari pengganti untuk excavator rusak?** Ya, sekalian ditangani untuk excavator.
+4. **Demo Panel boleh dipakai dispatcher?** Boleh.
