@@ -15,13 +15,17 @@ export type FleetBoardRow = {
   dumpName: string | null
   haulKm: number | null
   calibration: Record<string, number | string | null>
+  loaderCrewAName: string | null
+  loaderCrewBName: string | null
 }
 
 export async function fleets(): Promise<FleetBoardRow[]> {
   return db()<FleetBoardRow[]>`
     SELECT f.id, f.name, f.loader_unit_id, u.model_id AS loader_model, f.material_code, m.name AS material_name,
            m.unit AS material_unit, f.is_active, lg.name AS load_name, dg.name AS dump_name,
-           round((r.length_m / 1000)::numeric, 2) AS haul_km, f.calibration
+           round((r.length_m / 1000)::numeric, 2) AS haul_km, f.calibration,
+           (SELECT o.full_name FROM unit_roster ur JOIN operator o ON o.id = ur.operator_id WHERE ur.unit_id = f.loader_unit_id AND ur.crew = 'A') AS loader_crew_a_name,
+           (SELECT o.full_name FROM unit_roster ur JOIN operator o ON o.id = ur.operator_id WHERE ur.unit_id = f.loader_unit_id AND ur.crew = 'B') AS loader_crew_b_name
     FROM fleet f
     JOIN unit u ON u.id = f.loader_unit_id
     JOIN material m ON m.code = f.material_code

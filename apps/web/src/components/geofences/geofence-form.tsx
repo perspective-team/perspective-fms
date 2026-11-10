@@ -159,7 +159,7 @@ export function GeofenceForm(p: Props) {
         {p.editingShape || p.isNew ? (
           <p className="text-label text-ink-3">
             {tr(
-              'Geser titik untuk memindah, klik titik kecil di tengah sisi untuk menambah, klik kanan titik untuk menghapus.',
+              'Geser titik untuk memindah, seret bagian dalam untuk menggeser seluruh area, klik titik kecil di tengah sisi untuk menambah, klik kanan titik untuk menghapus.',
             )}
           </p>
         ) : null}

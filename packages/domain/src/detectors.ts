@@ -350,14 +350,15 @@ export class CycleTracker {
     return out
   }
 
+  // manuver (spotting) sengaja dihitung loading/dumping, permintaan demo 8 Nov; 'spotting' cuma ada di data lama
   private computeActivity(s: CycleSample, stopped: boolean): CycleActivity {
     if (this.inLoad && !this.loaded && this.arrivalConfirmed) {
       if (this.loadStartAt !== null && s.atLoader) return 'loading'
-      return stopped ? 'queue_load' : 'spotting'
+      return stopped ? 'queue_load' : 'loading'
     }
     if (this.inDump) {
       if (this.dumpStartAt !== null && s.atDumpPoint) return 'dumping'
-      return stopped ? 'queue_dump' : 'spotting'
+      return stopped ? 'queue_dump' : 'dumping'
     }
     if (this.loaded) return 'hauling'
     return this.openCycle ? 'returning' : 'travel'

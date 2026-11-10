@@ -36,12 +36,12 @@ export const STATUS_ORDER: UnitStatus[] = [
 export const ACTIVITY_LABEL: Record<UnitActivity, string> = localized(
   localized(
     localized({
-      loading: 'Muat',
-      hauling: 'Angkut',
-      dumping: 'Buang',
-      returning: 'Kembali',
-      queue_load: 'Antri muat',
-      queue_dump: 'Antri buang',
+      loading: 'Loading',
+      hauling: 'Travel load',
+      dumping: 'Dumping',
+      returning: 'Travel empty',
+      queue_load: 'Queue loading',
+      queue_dump: 'Queue dump',
       spotting: 'Manuver',
       travel: 'Jalan',
       idle: 'Diam',

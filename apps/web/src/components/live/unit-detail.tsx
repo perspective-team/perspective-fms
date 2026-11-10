@@ -9,6 +9,7 @@ import { siteNow, useLive, useUnits } from '@/lib/live/store'
 import { type DelayCode, type UnitMaster, useOperators, useUnitStats } from '@/lib/queries'
 import { ACTIVITY_LABEL, CLASS_LABEL } from '@/lib/status'
 import { cn } from '@/lib/utils'
+import { LoadBadge } from './load-badge'
 import { StatusBadge } from './status-badge'
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
@@ -81,11 +82,7 @@ export function UnitDetail({
                   {ACTIVITY_LABEL[u.act]}
                 </span>
               ) : null}
-              {u.ld ? (
-                <span className="rounded-sign border border-line px-1.5 py-0.5 text-label text-ink-2">
-                  {tr('Bermuatan')}
-                </span>
-              ) : null}
+              {u.cls === 'dump_truck' ? <LoadBadge loaded={u.ld} /> : null}
             </div>
 
             <div className="grid grid-cols-2 gap-3">

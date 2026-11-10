@@ -55,14 +55,14 @@ Di mode terang, warna delay (`#FAB219`) dan aksen kontrasnya rendah: penanda waj
 
 | Tipe       | Gaya                                                                 |
 | ---------- | -------------------------------------------------------------------- |
-| loading    | outline 1,5 px `#3987E5`, isi 12%                                    |
-| dumping    | outline 1,5 px `#9085E9`, isi 12%                                    |
+| loading    | outline 1,5 px `--gf-loading` merah `#E5484D`, isi 12%               |
+| dumping    | outline 1,5 px `--gf-dumping` kuning `#F0C419`, isi 12%              |
 | checkpoint | garis gerbang `--ink` putus-putus                                    |
 | speed_zone | outline putus-putus `--accent`, tanpa isi, rambu angka di tengah     |
 | restricted | outline putus-putus `--st-breakdown` + arsir diagonal 45 derajat 15% |
 | facility   | outline `--ink-2` tipis                                              |
 
-Biru/ungu untuk area tidak bentrok dengan status unit karena beda bentuk (area besar transparan vs penanda titik).
+Warna ikut permintaan klien (demo 8 Nov 2026): Front loading merah, Destination/dumping kuning; nanti Processor ungu dan waypoint jalan biru. Tidak bentrok dengan status unit karena beda bentuk (area besar transparan vs penanda titik), dan restricted tetap beda karena arsir + garis putus-putus.
 
 ### 2.4 Grafik
 
@@ -290,7 +290,7 @@ Basis komponen dari shadcn/ui, tapi gaya disesuaikan token di atas (jangan biark
 - Default Indonesia. Tombol ID/EN (`components/shell/language-switch.tsx`) ada di bar atas, halaman login, layar pairing tablet, dan Menu tablet. Pilihan disimpan di cookie `fms_lang` selama satu tahun, per perangkat.
 - Teks Indonesia di kode jadi kunci: `tr('Perintah terkirim ke {0}', id)`. Terjemahannya di `apps/web/src/lib/i18n/en.ts`. Tanpa library. Teks baru wajib masuk kamus; `i18n.test.ts` gagal kalau ada `tr()` yang kuncinya tidak ada.
 - Konstanta tingkat modul (peta label, daftar opsi) dibungkus `localized(...)`, jangan panggil `tr()` saat modul dimuat.
-- Kata Indonesia yang artinya beda (homonim) pakai kunci berkonteks: akhiran `|konteks` tidak tampil di bahasa Indonesia, Inggrisnya dari kunci lengkap. Contoh `tr('Kembali|nav')` untuk tombol kembali ("Back"), terpisah dari `tr('Kembali')` fase trip ("Returning").
+- Kata Indonesia yang artinya beda (homonim) pakai kunci berkonteks: akhiran `|konteks` tidak tampil di bahasa Indonesia, Inggrisnya dari kunci lengkap. Contoh `tr('Kembali|nav')` untuk tombol kembali ("Back"), terpisah dari `tr('Kembali')` biasa.
 - Teks dari data (alert worker, label lokasi, kategori, kode delay, pesan cepat, skenario demo) diterjemahkan di pintu masuk klien lewat `localizeData` memakai `EN_DATA` dan `EN_PATTERNS`. Teks bebas operator tidak diterjemahkan.
 - Mode Inggris memakai istilah berikut. Tetap: Breakdown, Standby, Delay, Dispatch, Fleet, Payload, Fuel ratio, Overspeed, Idle, P2H, ISHOMA, KM, BCM, OB, MF, PA/MA/UA/EU. Diterjemahkan: Ritase jadi Trips, BBM jadi Fuel, Armada jadi Fleet. Nama tempat tetap (Pit Utara, Area Muat EX-01).
 - Angka mode Inggris: `12,500 BCM`, `0.78 L/BCM`, `KM 5.0`, `32 km/h`, `6.5 min`, jam `10:42`, tanggal `5 Nov 2026`, tetap WITA.

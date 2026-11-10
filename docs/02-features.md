@@ -33,7 +33,7 @@ Isi:
 - Layer yang bisa dinyalakan/matikan: geofence (per tipe), jalan + batas speed, KM, kontur, jenjang pit, kamera, jejak 10 menit terakhir.
 - **Panel Armada (kiri)**: daftar unit dikelompokkan per fleet (header fleet: excavator, jumlah truk, MF, antri), lalu grup "Support" dan "Tanpa assignment". Filter status, cari unit. Klik unit = peta terbang ke unit + buka detail.
 - **Panel Detail Unit (kanan)**: kode + model, operator & crew, status + alasan, aktivitas sekarang, speed vs batas, lokasi berlabel (contoh "HR-01 KM 3,2"), payload, BBM (fuel rate sekarang, total shift), ritase shift ini + target, cycle time rata-rata, HM, snapshot dashcam, tombol cepat: Chat, Kirim perintah, Playback, Ikuti unit.
-- **Feed kejadian** (kanan, kalau tidak ada unit dipilih): kejadian terbaru (ritase selesai, masuk/keluar zona, overspeed, breakdown, pesan). Bisa diciutkan supaya peta lebih luas; selama diciutkan (dan tidak ada unit dipilih), ritase, zona, dan perubahan status muncul sebagai toast di kanan atas: ada jam kejadian sampai detik, garis warna di kiri + ikon sesuai isi (hijau ritase, biru area muat, ungu area buang, merah zona terlarang, oranye zona speed, abu-abu lainnya; ikon masuk/keluar untuk zona, warna sama dipakai ikon di daftar feed), tampil 5 detik, toast berdekatan disusun ke bawah tanpa saling menimpa, klik kartunya membuka unit, tombol X menutup.
+- **Feed kejadian** (kanan, kalau tidak ada unit dipilih): kejadian terbaru (ritase selesai, masuk/keluar zona, overspeed, breakdown, pesan). Bisa diciutkan supaya peta lebih luas; selama diciutkan (dan tidak ada unit dipilih), ritase, zona, dan perubahan status muncul sebagai toast di kanan atas: ada jam kejadian sampai detik, garis warna di kiri + ikon sesuai isi (hijau ritase, merah area muat, kuning area buang, merah zona terlarang (beda ikon dan teks dari area muat), oranye zona speed, abu-abu lainnya; ikon masuk/keluar untuk zona, warna sama dipakai ikon di daftar feed), tampil 5 detik, toast berdekatan disusun ke bawah tanpa saling menimpa, klik kartunya membuka unit, tombol X menutup.
 - **Hover unit**: kartu info singkat tanpa klik (kode, fleet, status, aktivitas, speed/batas, payload, lokasi).
 - **Unit bertumpuk**: klik di titik yang berisi beberapa unit membuka daftar "N unit di titik ini" untuk memilih salah satu (Esc atau geser peta menutup).
 - Tombol zoom & kompas ikut pindah ke tepi kanan saat panel kanan disembunyikan.
@@ -52,7 +52,7 @@ Isi:
 
 ### A4. Dispatch [W] (bagian Controlling, ini pembeda utama)
 
-- **Papan dispatch** bergaya "papan magnet": satu kolom per fleet aktif (header: excavator, material, tujuan buang, jarak, MF gauge, rata-rata antri), isinya kartu truk (kode, operator, status, ritase shift ini). Kolom terakhir "Tanpa assignment" (standby/parkir).
+- **Papan dispatch** bergaya "papan magnet": satu kolom per fleet aktif (header: label Front loading, excavator, operator excavator, material, dumping point, jarak, produksi shift + ritase, MF gauge, rata-rata antri), isinya label "Hauler (n)" dan kartu truk (kode, operator, status + fase siklus, ritase shift ini, perkiraan produksi, penanda Bermuatan/Kosong). Kolom terakhir "Tanpa assignment" (standby/parkir).
 - **Pindah truk**: drag kartu ke kolom lain, muncul dialog konfirmasi (fleet tujuan, rute baru, perkiraan efek ke MF & produksi), lalu "Kirim perintah". Tablet operator langsung dapat perintah.
 - **Saran dispatch**: kartu saran di atas papan (contoh: "Pindahkan DT-208 & DT-209 dari EX-02 ke EX-04. Antri EX-02 turun dari 6,8 ke 1,1 mnt per rit. Produksi naik ~99 BCM/jam."). Tombol "Setujui" (kirim perintah ke semua truk terkait) dan "Abaikan". Riwayat saran tersimpan.
 - **Aktifkan / nonaktifkan fleet** (contoh: aktifkan EX-05, pilih truk dari kolom tanpa assignment).
@@ -62,7 +62,7 @@ Isi:
 
 ### A5. Rute & Geofence (editor) [S]
 
-- Daftar geofence per tipe + toggle aktif. Gambar polygon/lingkaran baru di peta, edit titik, set tipe, nama, batas speed, material, excavator terkait.
+- Daftar geofence per tipe + toggle aktif. Gambar polygon/lingkaran baru di peta, edit titik, seret bagian dalam polygon untuk menggeser seluruh area, set tipe, nama, batas speed, material, excavator terkait.
 - Geofence bawaan peta cuma bisa dinonaktifkan. Geofence buatan editor bisa dihapus selama belum punya riwayat.
 - Rute: pilih titik asal & tujuan di jaringan jalan, sistem cari rute tercepat, bisa tambah waypoint (hanya titik jaringan jalan). Simpan, lalu kirim ke unit/fleet: tiap unit dapat perintah `follow_route`, jalan lewat rute, lalu standby di tujuan sampai Lanjut kerja. Setelah operator menekan Terima, tablet menampilkan garis rute itu dan tujuannya (menggantikan rute fleet) sampai ada perintah lain yang diterima atau sudah lewat 12 jam. Rute yang sudah dikirim tidak bisa dihapus.
 - Kriteria: geofence baru langsung dipakai worker (ritase/overspeed/zona) tanpa restart.
@@ -110,7 +110,7 @@ Isi:
 
 ### A11. Breakdown & Maintenance [W]
 
-- Papan breakdown aktif: dilaporkan, diterima, mekanik berangkat, dalam perbaikan, selesai (kolom). Kartu: unit, kategori, lokasi, durasi berjalan.
+- Papan breakdown aktif: dilaporkan, diterima, mekanik berangkat, dalam perbaikan, selesai (kolom). Kartu: unit, kategori, lokasi + koordinat lat/lon, durasi berjalan.
 - Tugaskan mekanik (pilih tim / LV-02). LV-02 di simulator jalan ke lokasi.
 - Statistik: MTTR, MTBF, PA per unit, kategori kerusakan terbanyak (30 hari).
 - Kriteria: skenario SCN-01 bisa dijalankan sampai "selesai" dan durasi BD masuk hitungan PA.

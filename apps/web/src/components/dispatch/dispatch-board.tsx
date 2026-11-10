@@ -6,6 +6,7 @@ import { ArrowRight, Lightbulb, MoreVertical, Power } from 'lucide-react'
 import { useSearchParams } from 'next/navigation'
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
+import { LoadBadge } from '@/components/live/load-badge'
 import { PageBody, PageHeader } from '@/components/shell/page-header'
 import { ErrorState, LoadingRows } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
@@ -46,6 +47,8 @@ type Fleet = {
   dumpName: string | null
   haulKm: number | null
   calibration: { load_min: number; cycle_time_min_no_queue: number; truck_model: string }
+  loaderCrewAName: string | null
+  loaderCrewBName: string | null
 }
 type Truck = {
   id: string
@@ -262,6 +265,7 @@ export function DispatchBoard() {
               )}
             >
               <header className="flex flex-col gap-1 border-b border-line p-3">
+                <span className="text-label text-ink-3">{tr('Front loading')}</span>
                 <div className="flex items-baseline justify-between gap-2">
                   <h2 className="stretch-condensed text-section font-semibold text-ink">
                     {f.loaderUnitId}{' '}
@@ -274,14 +278,27 @@ export function DispatchBoard() {
                     </span>
                   ) : null}
                 </div>
+                <span className="truncate text-label text-ink-2">
+                  {(crew === 'A' ? f.loaderCrewAName : f.loaderCrewBName) ?? '-'}
+                </span>
                 <p className="text-label text-ink-2">
                   {tr(
-                    '{0}, ke {1}{2}',
+                    '{0}, dumping point {1}{2}',
                     f.materialName,
                     f.dumpName ?? '-',
                     f.haulKm ? `, ${fmtNumber(f.haulKm, 1)} km` : '',
                   )}
                 </p>
+                {f.isActive ? (
+                  <p className="tabular text-label text-ink-2">
+                    {tr(
+                      'Produksi shift {0} {1}, {2} rit',
+                      fmtNumber(measured?.volume ?? 0),
+                      f.materialUnit,
+                      measured?.ritase ?? 0,
+                    )}
+                  </p>
+                ) : null}
                 {f.isActive ? (
                   <div className="flex items-end gap-3">
                     <MatchFactorGauge value={fig.mf} />
@@ -322,10 +339,14 @@ export function DispatchBoard() {
                 )}
               </header>
               <div className="flex min-h-[200px] flex-1 flex-col gap-1.5 p-2">
+                {trucks.length ? (
+                  <span className="px-1 text-label text-ink-3">{tr('Hauler ({0})', trucks.length)}</span>
+                ) : null}
                 {trucks.map((t) => (
                   <TruckCard
                     key={t.id}
                     t={t}
+                    unit={f.materialUnit}
                     crew={crew}
                     order={pendingBy.get(t.id)}
                     highlighted={focus === t.id}
@@ -403,12 +424,15 @@ export function DispatchBoard() {
 
 function TruckCard({
   t,
+  unit,
   crew,
   order,
   highlighted,
   onCommand,
 }: {
   t: Truck
+  /** satuan material fleet, null kalau truk tanpa assignment */
+  unit?: string
   crew: 'A' | 'B'
   order: OrderLite | undefined
   highlighted: boolean
@@ -418,7 +442,11 @@ function TruckCard({
   const st = useUnits((s) => s.units[t.id]?.st) ?? 'offline'
   const act = useUnits((s) => s.units[t.id]?.act)
   const rit = useUnits((s) => s.units[t.id]?.rit)
+  const loaded = useUnits((s) => s.units[t.id]?.ld) ?? false
   const operator = crew === 'A' ? t.crewAName : t.crewBName
+  // shortcut: produksi = rit x muatan nominal model, ganti ke volume ritase asli kalau sudah dikirim per unit
+  const payload = PAYLOAD[t.modelId]
+  const prod = unit && payload ? (rit ?? 0) * payload : null
   return (
     <article
       draggable
@@ -435,9 +463,15 @@ function TruckCard({
       <div className="flex min-w-0 flex-1 flex-col px-2.5 py-1.5">
         <div className="flex items-baseline justify-between gap-2">
           <span className="stretch-condensed text-section font-bold text-ink">{t.id}</span>
-          <span className="tabular text-label text-ink-2">{tr('{0} rit', rit ?? 0)}</span>
+          <span className="tabular text-label text-ink-2">
+            {tr('{0} rit', rit ?? 0)}
+            {prod ? `, ±${fmtNumber(prod)} ${unit}` : ''}
+          </span>
         </div>
-        <span className="truncate text-label text-ink-2">{operator ?? '-'}</span>
+        <div className="flex items-center justify-between gap-2">
+          <span className="truncate text-label text-ink-2">{operator ?? '-'}</span>
+          <LoadBadge loaded={loaded} />
+        </div>
         <span className="truncate text-label text-ink-3">
           {STATUS_LABEL[st]}
           {act && (st === 'operating' || st === 'delay') ? `, ${ACTIVITY_LABEL[act]}` : ''}

@@ -380,7 +380,8 @@ function makeIcon(kind: IconKind, status: UnitStatus, loaded: boolean, colors: T
   const sprite = sprites[kind]
   if (sprite) {
     if (status !== 'offline') statusDisc(c, statusFill(colors, status))
-    drawSprite(c, sprite, kind.startsWith('dump_truck') && loaded, colors.ink)
+    // pile selalu gelap (material), bukan warna teks: di tema gelap ink = terang dan pile jadi tidak kelihatan
+    drawSprite(c, sprite, kind.startsWith('dump_truck') && loaded, colors['sign-ink'])
   } else {
     DRAW[kind](c, loaded, statusFill(colors, status), colors.ink)
   }
