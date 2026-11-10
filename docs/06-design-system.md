@@ -72,7 +72,7 @@ Ikuti aturan dataviz (hasil validasi palet di repo ini):
 - Seri per material: warna dari kolom `material.color` (kunci palet kategori, bukan hex bebas), dipilih di tab Material. Palet kategori berurutan `chart-1` sampai `chart-6`: biru, oranye, hijau tosca, kuning, merah muda, ungu (gelap `#3987E5 #D95926 #199E70 #C98500 #D55181 #9085E9`, terang `#2A78D6 #EB6834 #1BAF7A #EDA100 #E87BA4 #6250D6`). OB = `chart-1`, Batubara = `chart-2` (sama dengan tampilan lama). Lolos validator dataviz (pita lightness, chroma, beda buta warna antar warna bersebelahan, beda normal) di surface gelap `#23211d` dan terang `#f8f9f6`; di terang `chart-3/4/5` kontrasnya di bawah 3:1, jadi grafik material wajib legenda + tampilan tabel (sudah semua). Hijau slot palet referensi sengaja dilewati karena mirip `--st-operating`.
 - Progress bar dan swatch material pakai kelas statis `MATERIAL_BG` (`bg-chart-1` dst.) dari `apps/web/src/lib/materials.ts`; warna ECharts lewat `chartColor(theme, color)`. Warna material tidak dipakai untuk teks.
 - Model waktu (operasi, delay, standby, breakdown): pakai warna status + legenda + label.
-- Komponen cycle time (urut fase): fase antri pakai `--st-delay`, fase produktif pakai satu rampa biru (muat paling gelap, kembali paling terang).
+- Komponen cycle time (urut fase): fase antri pakai `--st-delay`, fase produktif pakai satu rampa biru (Loading paling gelap, Travel empty paling terang).
 - Garis target: `--ink-2` putus-putus 1,5 px dengan label "Target".
 - Tidak boleh dual axis. Gridline hairline `--line-subtle`, label sumbu `--ink-3` 12 px.
 - Garis 2 px, ujung batang dibulatkan 4 px di sisi data, celah 2 px antar segmen tumpuk.

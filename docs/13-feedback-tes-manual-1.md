@@ -85,7 +85,7 @@ Teks/istilah:
 - [x] D-10. MF di bawah 1: "Excavator nunggu" jadi "Gantung (kurang truk)".
 - [x] D-14. "Rekonsiliasi isi ulang" jadi "Reconcile Refueling Unit".
 - [x] D-15. "Jam mesin" jadi "Hour Meter (HM)" (halaman Fuel + Excel).
-- [ ] D-8. Tahap cycle time/status: Antri muat jadi Queueing at Loading Point, Muat jadi Loading, Angkut jadi Hauling, Antri buang jadi Queueing at Dumping Point, Buang jadi Dumping, Kembali jadi Returning to front. Excavator: Loading.
+- [ ] D-8. Tahap cycle time/status: Antri muat jadi Queueing at Loading Point, Muat jadi Loading, Angkut jadi Hauling, Antri buang jadi Queueing at Dumping Point, Buang jadi Dumping, Kembali jadi Returning to front. Excavator: Loading. (Diubah lagi sesudah demo 8 Nov: Queue loading, Loading, Travel load, Queue dump, Dumping, Travel empty.)
 - [ ] D-11/12. "Area Muat" jadi "Area Front", "Area Dumping/buang" jadi "Area Disposal" (nama geofence di data + semua label).
 
 Fitur:
