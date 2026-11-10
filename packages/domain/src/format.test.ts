@@ -3,6 +3,7 @@ import {
   fmtDate,
   fmtDistance,
   fmtDuration,
+  fmtHmInput,
   fmtKm,
   fmtMinutes,
   fmtNumber,
@@ -11,6 +12,7 @@ import {
   fmtRatio,
   fmtSpeed,
   fmtTime,
+  parseHm,
   setLocaleResolver,
 } from './format'
 
@@ -47,6 +49,19 @@ describe('format id-ID', () => {
     const d = new Date('2026-11-05T02:42:00Z') // 10.42 WITA
     expect(fmtTime(d)).toBe('10.42')
     expect(fmtDate(d)).toBe('5 Nov 2026')
+  })
+
+  it('HM ketikan: desimal koma, maksimal 1 angka di belakang koma', () => {
+    expect(parseHm('12345,6')).toBe(12345.6)
+    expect(parseHm(' 8 ')).toBe(8)
+    expect(parseHm('12345.6')).toBeNull()
+    expect(parseHm('12.345,6')).toBeNull()
+    expect(parseHm('12345,67')).toBeNull()
+    expect(parseHm('12345,')).toBeNull()
+    expect(parseHm('-5')).toBeNull()
+    expect(parseHm('')).toBeNull()
+    expect(fmtHmInput(15780.2)).toBe('15780,2')
+    expect(fmtHmInput(100)).toBe('100,0')
   })
 
   it('tidak pernah menghasilkan em dash atau en dash', () => {

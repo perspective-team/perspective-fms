@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { setLocaleResolver } from '@fms/domain'
 import { afterEach, describe, expect, it } from 'vitest'
+import { P2H_SECTIONS } from '../p2h'
 import { EN, EN_DATA } from './en'
 import {
   localeFromCookieHeader,
@@ -36,6 +37,13 @@ describe('kamus', () => {
     expect(translate('en', 'Teks baru')).toBe('Teks baru')
   })
 
+  it('kunci berkonteks: Indonesia tanpa akhiran, Inggris beda dari homonimnya', () => {
+    expect(translate('id', 'Kembali|nav')).toBe('Kembali')
+    expect(translate('en', 'Kembali|nav')).toBe('Back')
+    expect(translate('en', 'Kembali')).toBe('Returning')
+    expect(translate('id', 'Teks|baru')).toBe('Teks')
+  })
+
   it('localized membaca bahasa saat diakses, bukan saat dimuat', () => {
     const map = localized({ a: 'Simpan', nested: [{ label: 'Batal', key: 'x' }] })
     expect(map.a).toBe('Simpan')
@@ -55,7 +63,30 @@ describe('kamus', () => {
     expect(translateData('Selisih BBM DT-106: 18,8%')).toBe('Fuel difference DT-106: 18.8%')
     expect(translateData('Ban pecah / bocor')).toBe(EN_DATA['Ban pecah / bocor'])
     expect(translateData('Pit Utara')).toBe('Pit Utara')
+    expect(
+      translateData('P2H tidak lolos (1 poin): Tidak ada kebocoran angin saat mesin hidup (rusak)'),
+    ).toBe('P2H failed (1 item): No air leaks with the engine running (rusak)')
+    expect(
+      translateData(
+        'P2H tidak lolos (2 poin): Drain compressor tank (tangki udara) (macet); Fungsi AC (tidak dingin)',
+      ),
+    ).toBe(
+      `P2H failed (2 items): ${EN['Drain compressor tank (tangki udara)']} (macet); ${EN['Fungsi AC']} (tidak dingin)`,
+    )
     expect(translateData('tolong cek ban')).toBe('tolong cek ban')
+  })
+
+  it('keterangan P2H tidak lolos tidak pernah mencetak "undefined", semua label punya terjemahan', () => {
+    for (const s of P2H_SECTIONS)
+      for (const i of s.items) {
+        const out = translateData(`P2H tidak lolos (1 poin): ${i.label} (rusak)`)
+        expect(out).not.toContain('undefined')
+        expect(out).toBe(`P2H failed (1 item): ${EN[i.label]} (rusak)`)
+      }
+    // bagian yang bukan label P2H (ketikan operator) dibiarkan apa adanya
+    expect(translateData('P2H tidak lolos (1 poin): Poin baru tanpa terjemahan (rusak)')).toBe(
+      'P2H failed (1 item): Poin baru tanpa terjemahan (rusak)',
+    )
   })
 
   it('localizeData menelusuri payload hanya di mode Inggris', () => {

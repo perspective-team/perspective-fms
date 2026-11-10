@@ -66,3 +66,186 @@ describe('simulator + interpreter', () => {
     expect(b.units.get('DT-201')?.pos.x).toBeCloseTo(a.units.get('DT-201')?.pos.x ?? 0, 6)
   })
 })
+
+describe('simulator: unit ditahan (held) setelah shift selesai', () => {
+  const opts = { seed: 5, emitIntervalS: 2, randomEvents: false, randomWeather: false }
+
+  function setup() {
+    const world = loadWorld()
+    const end = shiftByDate('2026-11-05', 'DS').end.getTime()
+    const ops: OpsEvent[] = []
+    const engine = new SimEngine(
+      world,
+      { telemetry: () => {}, ops: (e) => ops.push(e) },
+      opts,
+      end - 60 * 60_000,
+    )
+    // lewati serah terima awal (standby S04 30 menit), unit sudah jalan; sisa 25 menit sebelum ganti shift
+    engine.advance(35 * 60)
+    return { engine, ops }
+  }
+
+  it('unit held berhenti di standby S07, tidak diambil operator tiruan saat ganti shift', () => {
+    const { engine, ops } = setup()
+    ops.length = 0
+    engine.setTablet('DT-101', false, true)
+    const u = engine.units.get('DT-101')
+    expect(u?.held).toBe(true)
+    expect(u?.tablet).toBe(false)
+    expect(u?.status).toBe('standby')
+    expect(u?.reason).toBe('S07')
+    expect(u?.v).toBe(0)
+    const { x, y } = u?.pos ?? { x: 0, y: 0 }
+    // lewati pergantian shift 18:00
+    engine.advance(30 * 60)
+    expect(u?.pos.x).toBe(x)
+    expect(u?.pos.y).toBe(y)
+    expect(u?.status).toBe('standby')
+    expect(u?.reason).toBe('S07')
+    expect(u?.phase).toBe('standby')
+    const mine = ops.filter((e) => 'unitId' in e && e.unitId === 'DT-101')
+    expect(mine.filter((e) => e.type === 'status_set')).toHaveLength(0)
+    // unit lain tetap serah terima shift (S04), jadi pergantian shift memang terjadi
+    expect(ops.some((e) => e.type === 'status_set' && e.unitId !== 'DT-101' && e.reasonCode === 'S04')).toBe(
+      true,
+    )
+    // tablet login lagi: held dilepas
+    engine.setTablet('DT-101', true)
+    expect(u?.held).toBe(false)
+    expect(u?.tablet).toBe(true)
+  })
+
+  it('unit yang sedang breakdown tetap breakdown saat held', () => {
+    const { engine } = setup()
+    engine.command({ cmd: 'breakdown', unitId: 'DT-102', categoryCode: 'B01' })
+    engine.setTablet('DT-102', false, true)
+    const u = engine.units.get('DT-102')
+    expect(u?.held).toBe(true)
+    expect(u?.phase).toBe('breakdown')
+    expect(u?.status).toBe('breakdown')
+  })
+
+  it('unit held yang breakdown: setelah diperbaiki tetap Standby S07, tidak jalan tanpa operator', () => {
+    const { engine, ops } = setup()
+    engine.command({ cmd: 'breakdown', unitId: 'DT-102', categoryCode: 'B01' })
+    engine.setTablet('DT-102', false, true)
+    const u = engine.units.get('DT-102')
+    ops.length = 0
+    engine.repair(u as NonNullable<typeof u>)
+    expect(u?.phase).toBe('standby')
+    expect(u?.status).toBe('standby')
+    expect(u?.reason).toBe('S07')
+    expect(u?.held).toBe(true)
+    expect(
+      ops.filter(
+        (e) =>
+          e.type === 'status_set' &&
+          e.unitId === 'DT-102' &&
+          e.status === 'standby' &&
+          e.reasonCode === 'S07',
+      ),
+    ).toHaveLength(1)
+    expect(
+      ops.some((e) => e.type === 'status_set' && e.unitId === 'DT-102' && e.status === 'operating'),
+    ).toBe(false)
+    const { x, y } = u?.pos ?? { x: 0, y: 0 }
+    engine.advance(10 * 60)
+    expect(u?.phase).toBe('standby')
+    expect(u?.status).toBe('standby')
+    expect(u?.pos.x).toBe(x)
+    expect(u?.pos.y).toBe(y)
+  })
+
+  it('unit tanpa held yang breakdown: repair tetap kembali bekerja', () => {
+    const { engine } = setup()
+    engine.command({ cmd: 'breakdown', unitId: 'DT-104', categoryCode: 'B01' })
+    const u = engine.units.get('DT-104')
+    engine.repair(u as NonNullable<typeof u>)
+    expect(u?.status).toBe('operating')
+    expect(u?.phase).not.toBe('breakdown')
+    expect(u?.phase).not.toBe('standby')
+  })
+
+  it('detach tanpa hold tidak menahan unit (perilaku lama)', () => {
+    const { engine } = setup()
+    engine.setTablet('DT-103', true)
+    engine.setTablet('DT-103', false)
+    expect(engine.units.get('DT-103')?.held).toBe(false)
+    expect(engine.units.get('DT-103')?.tablet).toBe(false)
+  })
+
+  it('order untuk unit held tidak di-ack otomatis', () => {
+    const { engine, ops } = setup()
+    engine.setTablet('DT-101', false, true)
+    ops.length = 0
+    engine.command({ cmd: 'order', unitId: 'DT-101', orderId: 1, kind: 'resume', execute: false })
+    engine.advance(30)
+    expect(ops.filter((e) => e.type === 'order_acked')).toHaveLength(0)
+    expect(engine.units.get('DT-101')?.phase).toBe('standby')
+  })
+
+  it('reset() melepas semua unit held', () => {
+    const { engine } = setup()
+    engine.setTablet('DT-101', false, true)
+    engine.setTablet('DT-102', false, true)
+    engine.reset()
+    for (const id of ['DT-101', 'DT-102']) expect(engine.units.get(id)?.held).toBe(false)
+    expect(engine.units.get('DT-101')?.phase).not.toBe('standby')
+  })
+
+  it('snapshot menyimpan held, snapshot lama tanpa held dibaca sebagai false', () => {
+    const { engine } = setup()
+    engine.setTablet('DT-101', false, true)
+    const snap = engine.snapshot()
+    const { engine: other } = setup()
+    other.restore(snap)
+    expect(other.units.get('DT-101')?.held).toBe(true)
+    expect(other.units.get('DT-102')?.held).toBe(false)
+
+    const old = JSON.parse(snap)
+    for (const u of old.units) u.held = undefined
+    const { engine: third } = setup()
+    third.restore(JSON.stringify(old))
+    expect(third.units.get('DT-101')?.held).toBe(false)
+  })
+
+  /** Jalankan sampai ada truk yang mengantri muat (queue_load), lalu tahan truk itu. */
+  function holdQueuingTruck() {
+    const world = loadWorld()
+    const start = shiftByDate('2026-11-05', 'DS').start.getTime()
+    const engine = new SimEngine(world, { telemetry: () => {}, ops: () => {} }, opts, start)
+    let id: string | null = null
+    for (let i = 0; i < 720 && !id; i++) {
+      engine.advance(10)
+      for (const u of engine.units.values()) if (u.phase === 'queue_load') id = u.id
+    }
+    expect(id).not.toBeNull()
+    const unitId = id as string
+    engine.setTablet(unitId, false, true)
+    engine.advance(60)
+    const u = engine.units.get(unitId)
+    expect(u?.phase).toBe('standby')
+    return { engine, unitId }
+  }
+
+  function reachedLoading(engine: SimEngine, unitId: string) {
+    const u = engine.units.get(unitId)
+    for (let i = 0; i < 180; i++) {
+      engine.advance(10)
+      if (u && ['spot', 'loading', 'haul'].includes(u.phase)) return true
+    }
+    return false
+  }
+
+  it('truk yang ditahan saat antri muat tetap masuk antrian setelah dilanjutkan (set_status operating)', () => {
+    const { engine, unitId } = holdQueuingTruck()
+    engine.command({ cmd: 'set_status', unitId, status: 'operating', reasonCode: null })
+    expect(reachedLoading(engine, unitId)).toBe(true)
+  })
+
+  it('truk yang ditahan saat antri muat tetap masuk antrian setelah reset()', () => {
+    const { engine, unitId } = holdQueuingTruck()
+    engine.reset()
+    expect(reachedLoading(engine, unitId)).toBe(true)
+  })
+})

@@ -5,7 +5,7 @@
 ### H-1
 
 - `make reset` lalu `make up` di MacBook. Pastikan Peta Live jalan, 38 unit bergerak, Ringkasan & Laporan terisi histori.
-- Tablet: buka `http://IP-LAPTOP:3200/tablet` (alamat muncul dari `make lan-ip`), pasang ke **DT-204**, login operator crew A, P2H, lalu tekan tombol **Layar penuh** (Fullscreen API, jalan walau tanpa HTTPS). Fitur PWA install & wake lock butuh HTTPS, jadi untuk demo LAN tidak dipakai.
+- Tablet: buka `http://IP-LAPTOP:3200/tablet` (alamat muncul dari `make lan-ip`), pasang ke **DT-204**, login operator crew A, P2H (Semua aman, HM awal sudah terisi dari HM terakhir unit, ganti kalau HM meter beda, Mulai kerja), lalu tekan tombol **Layar penuh** (Fullscreen API, jalan walau tanpa HTTPS). Fitur PWA install & wake lock butuh HTTPS, jadi untuk demo LAN tidak dipakai.
 - Set layar tablet tidak mati otomatis minimal 30 menit, brightness tinggi, suara nyala.
 - Kalau audiens berbahasa Inggris: tekan tombol EN di bar atas control room dan di Menu tablet.
 - Coba semua skenario sekali, lalu **Reset ke kondisi awal** di Demo Panel.
@@ -42,6 +42,8 @@ Urutannya ngikutin bahasa Mas Yosa: Monitoring, Controlling, Reporting.
 | 10    | Ringkasan & Laporan                                 | Produksi vs target, PA/UA, fuel ratio, export Excel                         | "Laporan harian jadi otomatis, tinggal export."                                                             |
 | 11    | Penutup                                             | Arsitektur adapter (gambar di 04-architecture)                              | "Demo ini pakai data simulasi. Di site Bapak, simulatornya diganti GPS, kamera, dan sensor yang sudah ada." |
 
+Opsional (tablet DT-204, 1 menit, kalau audiens tanya soal absen dan data operator): tekan **Shift selesai**, lihat ringkasan shift (durasi kerja, ritase, produksi, lama per status), isi HM akhir (harus di atas HM awal), tekan Selesai shift. Unit jadi Standby "Tidak ada operator" sampai operator berikutnya login lagi. Notifikasi yang masuk ke tablet (pesan, breakdown, ritase, zona) tampil sebagai toast besar di atas tengah.
+
 Setelah demo: Demo Panel, Reset ke kondisi awal.
 
 ## 3. Daftar screenshot (buat company profile & portofolio)
@@ -64,6 +66,8 @@ Ambil otomatis dengan `make capture` (Playwright). Butuh app jalan (`make dev` a
 | `12-tablet-breakdown.png`    | 1280 x 800  | terang | pilih kategori breakdown                         |
 | `13-tablet-overspeed.png`    | 1280 x 800  | terang | peringatan overspeed                             |
 | `14-chat.png`                | 1920 x 1080 | gelap  | percakapan + broadcast                           |
+| `15-tablet-shift-end.png`    | 1280 x 800  | terang | tablet lembar Shift selesai dengan HM akhir      |
+| `16-tablet-toast.png`        | 1280 x 800  | terang | tablet toast pesan dari dispatcher               |
 
 Untuk mockup company profile: screenshot laptop bisa ditaruh di frame laptop, tablet di frame tablet (frame dibuat terpisah, jangan pakai mockup bermerek dagang).
 

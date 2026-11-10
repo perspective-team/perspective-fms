@@ -1,0 +1,98 @@
+# Gap flowchart v2 (tablet + dispatcher)
+
+Audit 6 Nov 2026 terhadap FigJam "FMS user flow" v2. Alur operator: absen, P2H (selesai), ready, arahan penugasan, kerja, Shift selesai, konfirmasi, HM akhir. Alur dispatcher: master fleet, setting fleet, dispatcher config, pop up notif ke tablet. Nama file dan fungsi di bawah per working tree 6 Nov.
+
+## 1. Absen
+
+Ada:
+
+- Login tablet (pilih nama + PIN) adalah satu-satunya catatan hadir: baris `operator_session` (unit, operator, shift, `login_at`, `hm_login` dari P2H, `logout_at`, `end_reason`, `summary`). Lihat `tablet.service.ts` (login) dan `tablet.repository.ts`.
+- Crew tetap: DS = crew A, NS = crew B (`site.json`). `unit_roster` = operator default per unit per crew. Worker memakai operator sesi, kalau tidak ada pakai operator roster.
+
+Belum ada:
+
+- Layar control room hadir / belum hadir / telat per shift dan crew, dan laporan absen.
+- Cek crew saat login: roster sudah menyaring crew (dua crew di 60 menit sebelum shift berikutnya), tapi login tidak menolak operator crew lain yang dipaksa lewat API. Login kedua menutup sesi lain sebagai `replaced` (sejak 7 Nov), tapi tanpa pemberitahuan ke operator lama.
+- Login tidak sampai live ke control room: `operatorId` cuma ada di snapshot SSE, event `units` per detik tidak membawanya. Kriteria B1 baru kelihatan setelah muat ulang.
+- Kode S07 "Tidak ada operator" sekarang dipakai untuk unit yang ditahan setelah Shift selesai, timeout, atau operator pindah unit (sejak 7 Nov).
+
+Catatan: simulator dan seed tidak membuat `operator_session`, jadi di demo hampir semua unit akan tampil "belum hadir" kalau simulator tidak ikut membuat sesi.
+
+## 2. Database material
+
+Ada:
+
+- Tabel `material` (OB Overburden BCM, COAL Batubara TON dari profil `coal` di `commodity-profiles.json`).
+- FK material di `geofence`, `fleet` (wajib), `cycle` (tiap ritase membawa material), target per material, laporan produksi per material.
+
+Belum ada:
+
+- API, CRUD, dan tab Master untuk material.
+- Material di perintah dispatch dan di tablet.
+- OB/COAL ditulis mati di layar laporan (`production-view`, `overview-view`, `fuel-view`, `reports.controller`), dispatch (`dispatch.service`, `worker/dispatch`), dan live (`unit-detail`, `connector`).
+
+Catatan: material baru tidak butuh migration selama satuannya BCM/TON/WMT, tapi layar yang menulis mati OB/COAL harus dibereskan dulu, dan payload truk per material perlu diisi.
+
+## 3. Penugasan dispatcher ke operator
+
+Ada:
+
+- Fleet = 1 alat muat + 1 material + 1 titik muat + 1 titik buang + rute haul/return + kalibrasi, diisi dari `fleets.json` lewat seed.
+- Di runtime dispatcher cuma bisa aktifkan fleet dan pindah truk antar fleet (drag di papan dispatch = order `assign_fleet`).
+- Order lain: Standby S06, Lanjut kerja, isi BBM, ke workshop, `follow_route` (dari editor rute). `go_to` ada API tanpa tombol.
+- Order sampai tablet lewat SSE `ui:unit:{id}`: kartu perintah + bunyi, Terima = ack. Saran dispatch dari worker tiap 60 detik.
+
+Sesuai flow? Sebagian. Master fleet (seed), dispatcher config (drag truk), dan pop up notif (kartu perintah) sudah ada. Yang belum:
+
+- "Setting fleet" di layar: pilih excavator, DT, titik muat, titik buang, material.
+- Penugasan dengan beberapa titik muat/buang.
+- Penugasan untuk excavator dan unit support.
+- Cek ritase benar terjadi di titik yang ditugaskan (sekarang alat muat dan material diambil dari geofence yang dilewati truk).
+
+Catatan: simulator membaca fleet dari `fleets.json`, bukan dari DB (`world.ts`, `engine.ts`). Jenis order atau kolom baru = migration (CHECK `dispatch_order.kind`) + `ORDER_KINDS` + skema `cmd:sim`. Skenario SCN-05/06 dan langkah demo 7 bergantung pada `assign_fleet`.
+
+## 4. Arahan penugasan di tablet
+
+Ada:
+
+- Panel kanan "Menuju" (titik muat atau buang tergantung muatan, atau tujuan `follow_route`), jarak + ETA, Ritase x / target kalibrasi.
+- Kartu perintah hilang setelah Terima.
+- State tablet sudah membawa `loaderUnitId`, `materialCode`, `loadName`, `dumpName`, tapi alat muat dan material tidak ditampilkan.
+
+Belum ada:
+
+- Langkah atau status ready (sekarang "Mulai kerja" di P2H langsung membuat unit Operasi).
+- Panel "Arahan penugasan" yang tetap tampil: alat muat, muat ke buang, material, target, dari siapa dan jam berapa.
+- Excavator bertablet selalu "Menunggu perintah" karena tidak punya `fleet_assignment`.
+
+Catatan: status `ready` baru = migration (CHECK `unit_state_log.status`) + mengubah model waktu. Alternatif murah: Standby S06 "Menunggu perintah" sampai perintah pertama diterima. `e2e/i18n.spec.ts` dan `scripts/capture.mjs` melewati login dan P2H, jadi ikut diubah.
+
+## 5. Shift selesai + HM akhir (selesai 7 Nov 2026)
+
+Selesai di branch `feat/tablet-p2h-breakdown`. Rancangan: `docs/superpowers/specs/2026-11-07-shift-selesai-toast-design.md`. Ringkas:
+
+- Tombol Shift selesai di bar atas layar utama (merah + "Lewat n mnt" kalau lewat jam shift), lembar ringkasan + input HM akhir (cek di bawah HM awal, peringatan selisih besar + konfirmasi kedua), layar sukses. Menu > Keluar dihapus. Endpoint `GET /api/tablet/shift-summary` dan `POST /api/tablet/shift-end`.
+- Sesi ditutup dengan `end_reason` (`shift_end`, `replaced`, `timeout`, `logout`), `summary` dibekukan, `hm_logout_source` (`operator` atau `next_operator`). Migration `20261107000000_shift_end.sql` (kolom baru + alert `hm_missing`).
+- Operator lupa tutup: ditutup saat operator berikutnya login (`replaced`, HM akhir dari P2H berikutnya), atau oleh worker (`timeout`, shift selesai + 2 jam dan tablet sepi 30 menit) dengan alert "HM akhir belum diisi".
+- Bug atribusi beres: setelah sesi ditutup unit ditahan tanpa operator (Standby S07), simulator menahan unit, worker tidak mencatat atas operator lama.
+- Toast tablet untuk semua notifikasi (bagian "Permintaan Abel 7 Nov" di bawah).
+
+Sisa dari bagian ini: tidak ada. HM sensor sengaja tidak dipakai (hm_login hanya dari P2H).
+
+## Usulan urutan (satu per satu)
+
+1. Selesai 7 Nov: Shift selesai + konfirmasi + HM akhir + tutup sesi otomatis (lihat bagian 5).
+2. Arahan penugasan di tablet + ready, pakai data yang sudah ada.
+3. Material: tampil di penugasan + tab Master material, buang OB/COAL yang ditulis mati.
+4. Absen: layar hadir / belum hadir di control room + sesi dari simulator.
+5. Setting fleet oleh dispatcher. Paling besar karena simulator harus membaca fleet dari DB.
+
+## Pertanyaan untuk Abel
+
+- Ready: status baru, atau cukup Standby "Menunggu perintah" sampai perintah pertama diterima? Jawab Abel 7 Nov: cukup Standby S06.
+- Satu penugasan perlu bisa beberapa titik muat/buang untuk demo? Belum dijawab.
+- Setting fleet harus bisa diubah dispatcher di layar (simulator ikut diubah), atau cukup ditampilkan? Jawab Abel 7 Nov: bisa diubah, contoh kasus unit breakdown lalu dispatcher pilih pengganti yang standby.
+
+Permintaan Abel 7 Nov untuk Shift selesai: tombol langsung di layar utama tablet (bukan di Menu), HM akhir diisi manual dulu, catat durasi jam kerja dan data shift lain, semua notifikasi yang masuk ke tablet tampil sebagai toast besar. Dikerjakan satu fitur per langkah. Shift selesai dan toast tablet selesai 7 Nov.
+
+Catatan repo: proyek sedang dibangun ulang di `be-fms` / `fe-fms` (`docs/10-migration-plan.md`). Perubahan skema yang dibuat di repo demo ini harus ikut dicatat untuk repo baru.

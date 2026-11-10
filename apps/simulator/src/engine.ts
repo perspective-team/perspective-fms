@@ -87,6 +87,8 @@ export type SimUnit = {
   buffer: TelemetryV1[]
   /** unit dipegang tablet asli: simulator tidak mengambil aksi operator */
   tablet: boolean
+  /** shift operator selesai / sesi habis: unit parkir S07, operator tiruan tidak mengambil alih */
+  held: boolean
   /** patroli: daftar node tujuan & indeks */
   waypoints: string[]
   wpIndex: number
@@ -253,6 +255,7 @@ export class SimEngine {
         offlineUntil: 0,
         buffer: [],
         tablet: false,
+        held: false,
         waypoints: [],
         wpIndex: 0,
         homeNode: m.initial.node,
@@ -437,6 +440,7 @@ export class SimEngine {
       this.idleEventsShift.clear()
       const crew = this.crew(t)
       for (const u of this.units.values()) {
+        if (u.held) continue // tidak ada operator: jangan diganti operator roster
         const m = this.world.units.find((x) => x.id === u.id)
         u.operatorId = m?.operators[crew] ?? null
         const prof = u.operatorId ? this.world.operators.get(u.operatorId)?.sim_profile : undefined
@@ -457,7 +461,7 @@ export class SimEngine {
     const startMin = (sh ?? 0) * 60 + (sm ?? 0)
     const rel = (minutes - startMin + 1440) % 1440
     for (const u of this.units.values()) {
-      if (u.behavior === 'parked' || u.phase === 'breakdown' || u.phase === 'parked') continue
+      if (u.held || u.behavior === 'parked' || u.phase === 'breakdown' || u.phase === 'parked') continue
       const groupStart = u.ishomaGroup * ish.duration_min
       const inWindow = rel >= groupStart && rel < groupStart + ish.duration_min
       if (inWindow && u.phase !== 'ishoma' && !u.ishomaPending && rel - groupStart < 2) u.ishomaPending = true
@@ -486,7 +490,7 @@ export class SimEngine {
     this.weather = c
     const rain = c.startsWith('hujan')
     for (const u of this.units.values()) {
-      if (u.phase === 'parked' || u.phase === 'breakdown') continue
+      if (u.held || u.phase === 'parked' || u.phase === 'breakdown') continue
       if (rain && u.phase !== 'standby') {
         this.interrupt(u, 'standby', Number.POSITIVE_INFINITY)
         this.setOpStatus(u, 'standby', 'S01')
@@ -611,7 +615,7 @@ export class SimEngine {
         return
       case 'breakdown':
         this.halt(u, dt)
-        if (u.autoRepairAt > 0 && t >= u.autoRepairAt && !u.tablet) {
+        if (u.autoRepairAt > 0 && t >= u.autoRepairAt && !u.tablet && !u.held) {
           u.autoRepairAt = 0
           this.sink.ops({
             type: 'breakdown_updated',
@@ -671,7 +675,7 @@ export class SimEngine {
 
   private maybeRandomEvent(u: SimUnit) {
     const t = this.simTime
-    if (u.tablet || (u.behavior !== 'truck' && u.behavior !== 'loader')) return
+    if (u.tablet || u.held || (u.behavior !== 'truck' && u.behavior !== 'loader')) return
     if (u.status !== 'operating' && u.status !== 'delay') return
     const mtbf = this.model(u).mtbf_h ?? 150
     if (t - this.lastRandomBreakdown > 30 * MIN && u.rng.chance(1 / (mtbf * 3600))) {
@@ -723,6 +727,13 @@ export class SimEngine {
     if (u.phase !== 'breakdown') return
     u.autoRepairAt = 0
     u.status = 'breakdown'
+    if (u.held) {
+      // unit ditinggal operator saat rusak: setelah diperbaiki tetap parkir Standby S07, bukan jalan tanpa operator
+      u.v = 0
+      this.interrupt(u, 'standby', Number.POSITIVE_INFINITY)
+      this.setOpStatus(u, 'standby', 'S07')
+      return
+    }
     this.setOpStatus(u, 'operating', null)
     this.resumeWork(u)
   }
@@ -802,6 +813,8 @@ export class SimEngine {
         }
         const ex = this.units.get(f.loaderId) as (SimUnit & { cleanUntil?: number }) | undefined
         const loaderUp = ex?.phase === 'work' && (ex.cleanUntil ?? 0) <= this.simTime
+        // antrian bisa terhapus (ditahan, breakdown lalu diperbaiki): masuk lagi ke ekor antrian
+        if (!f.queue.includes(u.id)) f.queue.push(u.id)
         const waiting = f.queue.filter((x) => x !== f.loading)
         const k = waiting.indexOf(u.id)
         if (k === 0 && f.loading === null && loaderUp) {
@@ -1308,7 +1321,7 @@ export class SimEngine {
         this.reset()
         return
       case 'tablet':
-        this.setTablet(c.unitId, c.attached)
+        this.setTablet(c.unitId, c.attached, c.hold)
         return
       case 'run_scenario':
         this.runScenario(c.scenarioId)
@@ -1330,7 +1343,7 @@ export class SimEngine {
       case 'order': {
         if (!unit) return
         if (c.execute) this.executeOrder(unit, c)
-        else if (!unit.tablet) {
+        else if (!unit.tablet && !unit.held) {
           // operator tiruan membaca kartu perintah lalu menekan "Terima"
           this.pendingOrders.push({ at: this.simTime + unit.rng.range(4, 10) * 1000, cmd: c })
         }
@@ -1549,7 +1562,7 @@ export class SimEngine {
     this.pendingOrders = this.pendingOrders.filter((p) => p.at > t)
     for (const { cmd } of due) {
       const u = this.units.get(cmd.unitId)
-      if (!u) continue
+      if (!u || u.held) continue
       this.sink.ops({
         type: 'order_acked',
         ts: new Date(t).toISOString(),
@@ -1623,6 +1636,7 @@ export class SimEngine {
       const m = this.world.units.find((x) => x.id === u.id)
       if (!m) continue
       u.offlineUntil = 0
+      u.held = false
       if (u.phase === 'breakdown') this.repair(u)
       if (u.cls === 'dump_truck') {
         const target = m.fleet_id
@@ -1652,9 +1666,29 @@ export class SimEngine {
     if (u) u.offlineUntil = this.simTime + seconds * 1000
   }
 
-  setTablet(unitId: string, attached: boolean) {
+  /**
+   * Tablet terpasang/dilepas. `hold` (hanya saat dilepas): shift operator selesai atau sesi habis,
+   * unit diparkir standby S07 dan tidak diambil operator tiruan sampai tablet login lagi atau reset.
+   * Status S07 tidak dikirim sebagai `status_set`: web/worker yang mencatatnya.
+   */
+  setTablet(unitId: string, attached: boolean, hold = false) {
     const u = this.units.get(unitId)
-    if (u) u.tablet = attached
+    if (!u) return
+    u.tablet = attached
+    if (attached) {
+      u.held = false
+      return
+    }
+    if (!hold) return
+    u.held = true
+    this.pendingOrders = this.pendingOrders.filter((p) => p.cmd.unitId !== u.id)
+    // sudah breakdown atau parkir di tempat: cukup ditahan, status dan fasenya tidak diubah
+    if (u.phase === 'breakdown' || u.phase === 'parked') return
+    this.leaveQueues(u)
+    u.v = 0
+    this.interrupt(u, 'standby', Number.POSITIVE_INFINITY)
+    u.status = 'standby'
+    u.reason = 'S07'
   }
 
   // ------------------------------------------------------------- snapshot
@@ -1701,6 +1735,7 @@ export class SimEngine {
         path: fixPath(raw.path),
         phaseUntil: raw.phaseUntil ?? Number.POSITIVE_INFINITY,
         moodUntil: raw.moodUntil ?? 0,
+        held: raw.held ?? false,
       })
     }
     for (const f of s.fleets as { id: string; active: boolean; queue: string[]; loading: string | null }[]) {

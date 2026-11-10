@@ -76,6 +76,15 @@ export const opsEventSchema = z.discriminatedUnion('type', [
     unitId: z.string(),
     operatorId: z.string().nullable(),
     sessionId: z.number().int().nullable(),
+    /** true = sesi ditutup tapi unit ditahan tanpa operator (menunggu operator berikutnya) */
+    hold: z.boolean().optional(),
+  }),
+  /** HM akhir sesi sebelumnya terisi (dari P2H operator berikutnya), worker menutup alert hm_missing */
+  z.object({
+    ...base,
+    type: z.literal('session_hm_filled'),
+    unitId: z.string(),
+    sessionId: z.number().int(),
   }),
 ])
 
@@ -132,7 +141,13 @@ export const simCommandSchema = z.discriminatedUnion('cmd', [
   /** fleet diaktifkan / dinonaktifkan (excavator mulai kerja / standby) */
   z.object({ cmd: z.literal('fleet_active'), fleetId: z.string(), active: z.boolean() }),
   /** unit dipegang tablet asli (operator tiruan berhenti mengambil aksi) */
-  z.object({ cmd: z.literal('tablet'), unitId: z.string(), attached: z.boolean() }),
+  z.object({
+    cmd: z.literal('tablet'),
+    unitId: z.string(),
+    attached: z.boolean(),
+    /** true = tablet lepas tapi unit ditahan tanpa operator (tidak diambil alih operator tiruan) */
+    hold: z.boolean().optional(),
+  }),
   /** sinyal unit hilang N detik, data ditahan lalu dikirim belakangan (SCN-08) */
   z.object({ cmd: z.literal('offline'), unitId: z.string(), seconds: z.number().int().min(5).max(3600) }),
 ])

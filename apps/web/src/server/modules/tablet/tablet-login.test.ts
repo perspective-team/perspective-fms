@@ -1,0 +1,199 @@
+// Tes alur login tablet: sesi lama ditutup 'replaced', unit lain ditahan, shift sesi mengikuti crew operator,
+// roster membuka dua crew di jendela login lebih awal. DB, Redis, ops, dan cookie sesi di-mock; yang diuji
+// adalah urutan keputusan di service.
+import type { OpenSessionRow } from '@fms/db'
+import type { SimCommand } from '@fms/shared'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+vi.mock('server-only', () => ({}))
+
+let simTime: string | null = null
+const redisMock = {
+  set: vi.fn(async () => 'OK'),
+  get: vi.fn(async () => null),
+  hget: vi.fn(async () => simTime),
+}
+vi.mock('@/server/redis', () => ({ redis: () => redisMock }))
+
+const published: Record<string, unknown>[] = []
+const simSent: SimCommand[] = []
+vi.mock('@/server/ops', () => ({
+  publishOps: vi.fn(async (ev: Record<string, unknown>) => {
+    published.push(ev)
+  }),
+  sendSim: vi.fn(async (c: SimCommand) => {
+    simSent.push(c)
+  }),
+  publishUi: vi.fn(async () => {}),
+}))
+
+const tx = { marker: 'tx' }
+vi.mock('@/server/db', () => ({
+  db: () => ({ begin: async (fn: (t: unknown) => unknown) => fn(tx) }),
+}))
+
+const cookie: { unitId?: string; operatorId?: string; sessionId?: number; save: () => Promise<void> } = {
+  save: async () => {},
+}
+vi.mock('@/server/auth/session', () => ({ tabletSession: async () => cookie }))
+
+vi.mock('bcryptjs', () => ({ default: { compare: async () => true } }))
+
+const openBreakdown = vi.fn<(unitId: string) => Promise<number | null>>(async () => null)
+vi.mock('@/server/modules/breakdowns/breakdowns.repository', async (orig) => ({
+  ...(await orig<object>()),
+  openBreakdownForUnit: (unitId: string) => openBreakdown(unitId),
+}))
+
+const operator = { id: 'OPR-1', name: 'Budi', pinHash: 'x', crew: 'A' as 'A' | 'B', isActive: true }
+const openSession = vi.fn(async (_p: unknown, _sql?: unknown) => 77)
+const roster = vi.fn(async (_unitId: string, _crews: readonly string[]) => [])
+vi.mock('./tablet.repository', async (orig) => ({
+  ...(await orig<object>()),
+  unitHasTablet: async () => true,
+  operatorForLogin: async () => operator,
+  openSession: (p: unknown, sql?: unknown) => openSession(p, sql),
+  roster: (unitId: string, crews: readonly string[]) => roster(unitId, crews),
+}))
+
+const stale: OpenSessionRow[] = []
+const closeSessionWithSummary = vi.fn(async (_sql: unknown, _p: unknown) => ({
+  closed: true,
+  summary: {} as never,
+}))
+vi.mock('@fms/db', async (orig) => ({
+  ...(await orig<object>()),
+  openSessions: async () => stale,
+  closeSessionWithSummary: (sql: unknown, p: unknown) => closeSessionWithSummary(sql, p),
+}))
+
+const { login, rosterFor } = await import('./tablet.service')
+
+const NOON = '2026-11-07T04:00:00.000Z' // 12.00 WITA, shift siang
+const EARLY = '2026-11-07T09:50:00.000Z' // 17.50 WITA, 10 menit sebelum shift malam
+
+const session = (over: Partial<OpenSessionRow>): OpenSessionRow => ({
+  id: 1,
+  unitId: 'DT-101',
+  operatorId: 'OPR-1',
+  shiftDate: '2026-11-07',
+  shiftCode: 'DS',
+  loginAt: new Date('2026-11-07T00:00:00.000Z'),
+  hmLogin: 100,
+  ...over,
+})
+
+const statusSets = () => published.filter((e) => e.type === 'status_set')
+const holds = () => published.filter((e) => e.type === 'operator_session' && e.hold === true)
+
+beforeEach(() => {
+  simTime = NOON
+  published.length = 0
+  simSent.length = 0
+  stale.length = 0
+  operator.crew = 'A'
+  openSession.mockClear()
+  roster.mockClear()
+  closeSessionWithSummary.mockClear()
+  closeSessionWithSummary.mockResolvedValue({ closed: true, summary: {} as never })
+  openBreakdown.mockReset()
+  openBreakdown.mockResolvedValue(null)
+})
+
+describe('login: sesi lama', () => {
+  it('di unit yang sama: ditutup replaced, unit tidak ditahan', async () => {
+    stale.push(session({ id: 5, unitId: 'DT-101', operatorId: 'OPR-9' }))
+    await login('DT-101', 'OPR-1', '1234')
+    expect(closeSessionWithSummary).toHaveBeenCalledTimes(1)
+    expect(closeSessionWithSummary.mock.calls[0]?.[0]).toBe(tx)
+    expect(closeSessionWithSummary.mock.calls[0]?.[1]).toMatchObject({
+      reason: 'replaced',
+      hm: null,
+      hmSource: null,
+      session: { id: 5 },
+      at: new Date(NOON),
+    })
+    expect(holds()).toEqual([])
+    expect(statusSets()).toEqual([])
+    // sesi baru dibuka di transaksi yang sama, lalu unit dipegang tablet
+    expect(openSession).toHaveBeenCalledTimes(1)
+    expect(openSession.mock.calls[0]?.[1]).toBe(tx)
+    expect(published).toMatchObject([{ type: 'operator_session', unitId: 'DT-101', operatorId: 'OPR-1' }])
+    expect(simSent).toEqual([{ cmd: 'tablet', unitId: 'DT-101', attached: true }])
+  })
+
+  it('di unit lain: ditutup replaced, unit lama Standby S07 dan ditahan', async () => {
+    stale.push(session({ id: 6, unitId: 'DT-102' }))
+    await login('DT-101', 'OPR-1', '1234')
+    expect(closeSessionWithSummary).toHaveBeenCalledTimes(1)
+    expect(statusSets()).toMatchObject([
+      { unitId: 'DT-102', status: 'standby', reasonCode: 'S07', source: 'tablet' },
+    ])
+    expect(holds()).toMatchObject([{ unitId: 'DT-102', operatorId: null, sessionId: null }])
+    expect(simSent).toContainEqual({ cmd: 'tablet', unitId: 'DT-102', attached: false, hold: true })
+    expect(simSent).toContainEqual({ cmd: 'tablet', unitId: 'DT-101', attached: true })
+  })
+
+  it('sesi lain di unit ini dan sesi operator di unit lain: hanya unit lain yang ditahan', async () => {
+    stale.push(
+      session({ id: 5, unitId: 'DT-101', operatorId: 'OPR-9' }),
+      session({ id: 6, unitId: 'DT-102' }),
+    )
+    await login('DT-101', 'OPR-1', '1234')
+    expect(closeSessionWithSummary).toHaveBeenCalledTimes(2)
+    expect(holds().map((e) => e.unitId)).toEqual(['DT-102'])
+  })
+
+  it('closed false (sudah ditutup pihak lain): tidak ada hold', async () => {
+    stale.push(session({ id: 6, unitId: 'DT-102' }))
+    closeSessionWithSummary.mockResolvedValue({ closed: false, summary: {} as never })
+    await login('DT-101', 'OPR-1', '1234')
+    expect(closeSessionWithSummary).toHaveBeenCalledTimes(1)
+    expect(holds()).toEqual([])
+    expect(statusSets()).toEqual([])
+  })
+
+  it('unit lama sedang breakdown: status tidak diubah, tetap ditahan', async () => {
+    stale.push(session({ id: 6, unitId: 'DT-102' }))
+    openBreakdown.mockResolvedValue(3)
+    await login('DT-101', 'OPR-1', '1234')
+    expect(statusSets()).toEqual([])
+    expect(holds().map((e) => e.unitId)).toEqual(['DT-102'])
+  })
+})
+
+describe('login: shift sesi mengikuti crew operator', () => {
+  it('17.50 operator crew malam (B): sesi shift malam', async () => {
+    simTime = EARLY
+    operator.crew = 'B'
+    await login('DT-101', 'OPR-1', '1234')
+    expect(openSession.mock.calls[0]?.[0]).toMatchObject({ shiftCode: 'NS', shiftDate: '2026-11-07' })
+  })
+
+  it('17.50 operator crew siang (A): tetap sesi shift siang', async () => {
+    simTime = EARLY
+    operator.crew = 'A'
+    await login('DT-101', 'OPR-1', '1234')
+    expect(openSession.mock.calls[0]?.[0]).toMatchObject({ shiftCode: 'DS', shiftDate: '2026-11-07' })
+  })
+
+  it('12.00 crew mana pun: shift sekarang', async () => {
+    operator.crew = 'B'
+    await login('DT-101', 'OPR-1', '1234')
+    expect(openSession.mock.calls[0]?.[0]).toMatchObject({ shiftCode: 'DS' })
+  })
+})
+
+describe('rosterFor', () => {
+  it('di luar jendela login lebih awal: hanya crew shift sekarang', async () => {
+    await rosterFor('DT-101')
+    expect(roster).toHaveBeenCalledWith('DT-101', ['A'])
+  })
+
+  it('17.50: dua crew bisa memilih nama', async () => {
+    simTime = EARLY
+    const r = await rosterFor('DT-101')
+    expect(roster).toHaveBeenCalledWith('DT-101', ['A', 'B'])
+    expect(r.crew).toBe('A')
+  })
+})

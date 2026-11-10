@@ -31,4 +31,10 @@ export const KEYS = {
   simState: 'sim:state',
   /** posisi terakhir per unit yang diproses worker (dedupe & restart) */
   workerState: 'worker:state',
+  /**
+   * Terakhir tablet sesi ini aktif, JSON `{ "wall": epoch ms jam dinding, "sim": epoch ms jam site/simulasi }`
+   * (TTL 86400 detik). `wall` untuk cek tablet sepi (worker timeout), `sim` untuk memotong jendela kerja sesi
+   * yang waktunya (login_at/logout_at) memakai jam simulasi. Nilai lama berupa angka polos dianggap tidak ada.
+   */
+  tabletSeen: (sessionId: number) => `tablet:seen:${sessionId}`,
 } as const

@@ -228,7 +228,7 @@ function Card({
         {SOURCE[b.source] ?? b.source} {fmtTime(b.reportedAt)}
         {b.operatorName ? `, ${b.operatorName}` : ''}
       </p>
-      {b.description ? <p className="text-dense text-ink-2">"{b.description}"</p> : null}
+      {b.description ? <p className="whitespace-pre-line text-dense text-ink-2">"{b.description}"</p> : null}
       {b.assignedTo ? (
         <p className="flex items-center gap-1.5 text-label text-ink-2">
           <Truck className="size-3.5" aria-hidden /> {b.assignedTo}

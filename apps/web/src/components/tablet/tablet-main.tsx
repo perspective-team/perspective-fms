@@ -1,16 +1,18 @@
 'use client'
 
-import { fmtDistance, fmtNumber, fmtTime } from '@fms/domain'
+import { fmtDistance, fmtNumber, fmtTime, shiftOverdue, shiftReminderDue } from '@fms/domain'
 import { lineSlice, point, length as turfLength } from '@turf/turf'
 import type { FeatureCollection } from 'geojson'
 import {
+  Check,
+  ChevronLeft,
   CircleStop,
   Cog,
   Disc,
   Droplets,
   Grip,
-  LogOut,
   Maximize,
+  Menu as MenuIcon,
   MessageSquare,
   Moon,
   Navigation,
@@ -28,13 +30,17 @@ import { LanguageSwitch } from '@/components/shell/language-switch'
 import { Button } from '@/components/ui/button'
 import { ApiError, api } from '@/lib/api'
 import { localized, tr } from '@/lib/i18n'
-import { siteNow } from '@/lib/live/store'
+import { siteNow, useLive } from '@/lib/live/store'
 import { orderText } from '@/lib/orders'
 import { play } from '@/lib/sound'
-import { ACTIVITY_LABEL, STATUS_LABEL } from '@/lib/status'
+import { ACTIVITY_LABEL, STATUS_DOT, STATUS_LABEL } from '@/lib/status'
 import { cn } from '@/lib/utils'
+import { LAYER } from './layers'
+import { ShiftEndButton, type ShiftEndResult, ShiftEndSheet } from './shift-end'
 import { useTablet } from './store'
 import { TabletMap } from './tablet-map'
+import { TabletToaster } from './tablet-toaster'
+import { useTabletToasts } from './toasts'
 import type { TabletState } from './types'
 
 const CAT_ICON: Record<string, typeof Disc> = {
@@ -49,7 +55,7 @@ const CAT_ICON: Record<string, typeof Disc> = {
   wrench: Wrench,
 }
 
-const BD_STEPS: { key: string; label: string }[] = localized(
+export const BD_STEPS: { key: string; label: string }[] = localized(
   localized(
     localized([
       { key: 'reported', label: 'Terkirim' },
@@ -61,7 +67,25 @@ const BD_STEPS: { key: string; label: string }[] = localized(
   ),
 )
 
-const STANDBY_CODES = ['S01', 'S02', 'S03', 'S05', 'S06', 'S08', 'S09', 'S10']
+const STANDBY_CODES = ['S01', 'S11', 'S12', 'S13']
+const DELAY_CODES = ['D03', 'D04', 'D05', 'D06']
+
+/** Idle = problem produktivitas (lembar remarks site). Disimpan sebagai status delay dengan kode F/R/P. */
+const IDLE_GROUPS = [
+  { prefix: 'F', label: 'Front', short: 'F' },
+  { prefix: 'R', label: 'Road', short: 'R' },
+  { prefix: 'P', label: 'Disposal', short: 'D' },
+] as const
+type IdleGroup = (typeof IDLE_GROUPS)[number]
+
+/** Kode tampil seperti lembar site: F01 jadi F1, P03 jadi D3. */
+function idleLabel(code: string) {
+  const g = IDLE_GROUPS.find((x) => x.prefix === code[0])
+  return g ? `${g.short}${Number(code.slice(1))}` : code
+}
+
+/** Breakdown kategori "Lainnya": operator wajib tulis kerusakannya. */
+const BD_OTHER = 'B09'
 
 function useClock() {
   const [, set] = useState(0)
@@ -72,22 +96,65 @@ function useClock() {
   return siteNow()
 }
 
+const REMINDED_KEY = 'fms.tablet.reminded'
+
+/** Sesi yang sudah diingatkan di tab ini (sessionStorage). Penyimpanan tidak tersedia: anggap belum. */
+function readReminded(): string[] {
+  try {
+    const v = JSON.parse(sessionStorage.getItem(REMINDED_KEY) ?? '[]') as unknown
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []
+  } catch {
+    return []
+  }
+}
+function markReminded(key: string) {
+  try {
+    sessionStorage.setItem(REMINDED_KEY, JSON.stringify([...readReminded(), key].slice(-20)))
+  } catch {
+    // penyimpanan tidak tersedia: pengingat bisa muncul lagi setelah halaman dimuat ulang
+  }
+}
+
+/** Toast pengingat SHIFT_REMINDER_MIN sebelum jam selesai shift, sekali per sesi (unit + jam login). */
+function useShiftReminder({ sessionKey, endsAt, now }: { sessionKey: string; endsAt: string; now: Date }) {
+  // tunggu jam site dari server: sebelum itu `siteNow()` masih jam perangkat (bisa beda jauh kalau jam simulasi dipercepat)
+  const clockReady = useLive((s) => s.clock !== null)
+  const due = clockReady && shiftReminderDue(new Date(endsAt), now)
+  const nowRef = useRef(now)
+  nowRef.current = now
+  useEffect(() => {
+    if (!due || readReminded().includes(sessionKey)) return
+    markReminded(sessionKey)
+    const left = Math.ceil((new Date(endsAt).getTime() - nowRef.current.getTime()) / 60_000)
+    useTabletToasts.getState().push({
+      id: `shift-reminder-${sessionKey}`,
+      kind: 'shift_reminder',
+      title: left > 0 ? tr('Shift selesai {0} mnt lagi', left) : tr('Jam shift sudah selesai'),
+      body: tr('Tekan Shift selesai lalu isi HM akhir sebelum turun dari unit.'),
+      at: Date.now(),
+      detail: { endsAt: fmtTime(endsAt) },
+    })
+    play('message')
+  }, [due, sessionKey, endsAt])
+}
+
 export function TabletMain({
   state,
   meta,
   geofences,
   theme,
   onToggleTheme,
-  onLogout,
   refresh,
+  onShiftDone,
 }: {
   state: TabletState
   meta: SiteMetaLite
   geofences: FeatureCollection | null
   theme: 'light' | 'dark'
   onToggleTheme: () => void
-  onLogout: () => void
   refresh: () => void
+  /** shift ditutup (atau sesi ternyata sudah tertutup: `null`) */
+  onShiftDone: (r: ShiftEndResult) => void
 }) {
   const unitId = state.unit?.id ?? ''
   const me = useTablet((s) => s.me)
@@ -98,7 +165,12 @@ export function TabletMain({
   const breakdown = useTablet((s) => s.breakdown)
   const connected = useTablet((s) => s.connected)
   const now = useClock()
+  const broadcast = usePendingBroadcast()
   const [courseUp, setCourseUp] = useState(true)
+  const [shiftEndOpen, setShiftEndOpen] = useState(false)
+  const endsAt = state.shift.endsAt
+  const late = shiftOverdue(new Date(endsAt), now)
+  useShiftReminder({ sessionKey: `${unitId}:${state.session.loginAt}`, endsAt, now })
 
   const loaded = me?.ld ?? false
   // perintah ikuti rute dari control room lebih diutamakan daripada rute fleet
@@ -153,11 +225,14 @@ export function TabletMain({
       {over ? (
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-0 z-40 ring-[10px] ring-st-breakdown ring-inset"
+          className={cn(
+            'pointer-events-none absolute inset-0 ring-[10px] ring-st-breakdown ring-inset',
+            LAYER.overspeed,
+          )}
         />
       ) : null}
       {/* bar atas */}
-      <header className="flex h-14 shrink-0 items-center gap-4 border-b border-line bg-surface-1 px-4 max-md:gap-3 max-md:px-3">
+      <header className="relative flex h-14 shrink-0 items-center gap-4 border-b border-line bg-surface-1 px-4 max-md:gap-2 max-md:px-3">
         <span className="stretch-condensed text-kpi font-semibold text-ink">{unitId}</span>
         <span className="text-section text-ink max-md:hidden">{state.operator?.name}</span>
         <span className="text-section text-ink-2 max-md:hidden">{state.shift.name}</span>
@@ -169,13 +244,18 @@ export function TabletMain({
           />
           <span className="max-md:sr-only">{connected ? tr('Sinyal ok') : tr('Sinyal putus')}</span>
         </span>
+        <ShiftEndButton endsAt={endsAt} now={now} onClick={() => setShiftEndOpen(true)} />
         <button
           type="button"
           onClick={() => setOverlay('menu')}
-          className="flex h-11 items-center gap-2 rounded-control border border-line px-4 text-section text-ink"
+          aria-label="Menu"
+          className="flex h-11 shrink-0 items-center gap-2 rounded-control border border-line px-4 text-section text-ink max-md:px-3"
         >
-          Menu
+          <MenuIcon className="size-5 md:hidden" aria-hidden />
+          <span className="max-md:hidden">Menu</span>
         </button>
+        {/* sudah lewat jam shift: pita merah tipis di bawah bar atas, operator tetap bisa kerja */}
+        {late ? <span aria-hidden className="absolute inset-x-0 -bottom-px h-1 bg-st-breakdown" /> : null}
       </header>
 
       <div className="grid min-h-0 flex-1 grid-cols-[1fr_380px] max-md:grid-cols-1 max-md:grid-rows-[minmax(0,1fr)_auto]">
@@ -197,7 +277,6 @@ export function TabletMain({
             <Navigation className={cn('size-5', !courseUp && 'text-accent-text')} aria-hidden />
             {courseUp ? tr('Ikut arah') : tr('Utara di atas')}
           </button>
-          <Banners />
           <OrderCard loaders={state.loaders} onAccepted={refresh} />
         </div>
 
@@ -262,8 +341,27 @@ export function TabletMain({
 
       {/* bar bawah */}
       <footer className="grid h-24 shrink-0 grid-cols-3 gap-3 border-t border-line bg-surface-1 p-3 max-md:h-20 max-md:gap-2 max-md:p-2 [&>button]:max-md:gap-1.5 [&>button]:max-md:px-2 [&>button]:max-md:text-ui [&>button]:max-md:whitespace-normal">
-        <Button variant="secondary" size="touch" className="h-full" onClick={() => setOverlay('status')}>
-          Status: {me ? STATUS_LABEL[me.st] : '-'}
+        {/* nama ikut lembar site "Problem productivity"; status sekarang tetap kelihatan di baris kedua */}
+        <Button
+          variant="secondary"
+          size="touch"
+          className="relative h-full flex-col gap-0.5 overflow-hidden leading-tight"
+          onClick={() => setOverlay('status')}
+        >
+          {/* warna status sama dengan peta control room; garis kiri + titik, tombol tidak diisi penuh
+              supaya tidak tertukar dengan tombol merah Lapor breakdown */}
+          {me ? (
+            <span aria-hidden className={cn('absolute inset-y-0 left-0 w-1.5', STATUS_DOT[me.st])} />
+          ) : null}
+          <span>{tr('Problem productivity')}</span>
+          {/* HP: label dua baris + status satu baris saja ("Sekarang:" dibuang) supaya muat di tinggi bar */}
+          <span className="flex items-center gap-1.5 text-dense font-normal text-ink-2">
+            {me ? (
+              <span aria-hidden className={cn('size-2.5 shrink-0 rounded-full', STATUS_DOT[me.st])} />
+            ) : null}
+            <span className="max-md:hidden">{tr('Sekarang: {0}', me ? STATUS_LABEL[me.st] : '-')}</span>
+            <span className="md:hidden">{me ? STATUS_LABEL[me.st] : '-'}</span>
+          </span>
         </Button>
         <Button variant="destructive" size="touch" className="h-full" onClick={() => setOverlay('breakdown')}>
           <Wrench />{' '}
@@ -277,7 +375,7 @@ export function TabletMain({
         >
           <MessageSquare /> Chat
           {unread > 0 ? (
-            <span className="tabular absolute top-2 right-3 min-w-7 rounded-full bg-accent px-2 text-section font-semibold text-accent-ink">
+            <span className="tabular absolute top-2 right-3 min-w-7 rounded-full bg-accent px-2 text-section font-semibold text-accent-ink max-md:top-1 max-md:right-1 max-md:min-w-5 max-md:px-1.5 max-md:text-dense max-md:leading-5">
               {unread}
             </span>
           ) : null}
@@ -289,13 +387,39 @@ export function TabletMain({
         <BreakdownSheet state={state} onClose={() => setOverlay(null)} refresh={refresh} />
       ) : null}
       {overlay === 'chat' ? <ChatSheet state={state} onClose={() => setOverlay(null)} /> : null}
+      <TabletToaster
+        banner={
+          broadcast.pending ? (
+            <BroadcastBanner
+              body={broadcast.pending.body}
+              onAck={() => broadcast.acknowledge(broadcast.pending?.id ?? 0)}
+            />
+          ) : null
+        }
+        onAction={(a) => {
+          if (a === 'shift_end') setShiftEndOpen(true)
+          else setOverlay(a)
+        }}
+      />
+      {shiftEndOpen ? (
+        <ShiftEndSheet
+          info={{
+            unitId,
+            operatorName: state.operator?.name ?? null,
+            inBreakdown: !!breakdown && breakdown.status !== 'resolved',
+          }}
+          onClose={() => setShiftEndOpen(false)}
+          onDone={onShiftDone}
+        />
+      ) : null}
       {overlay === 'menu' ? (
         <Sheet title="Menu" onClose={() => setOverlay(null)}>
           <LanguageSwitch
             className="mb-3 w-full justify-center"
             itemClassName="min-h-16 flex-1 text-section"
           />
-          <div className="grid grid-cols-3 gap-3 max-md:grid-cols-1">
+          {/* tidak ada tombol Keluar: satu-satunya jalan keluar operator adalah Shift selesai */}
+          <div className="grid grid-cols-2 gap-3 max-md:grid-cols-1">
             <Button variant="secondary" size="touch" onClick={onToggleTheme}>
               {theme === 'dark' ? <Sun /> : <Moon />} {theme === 'dark' ? tr('Tema siang') : tr('Tema malam')}
             </Button>
@@ -305,9 +429,6 @@ export function TabletMain({
               onClick={() => void document.documentElement.requestFullscreen?.().catch(() => {})}
             >
               <Maximize /> {tr('Layar penuh')}
-            </Button>
-            <Button variant="secondary" size="touch" onClick={onLogout}>
-              <LogOut /> {tr('Keluar')}
             </Button>
           </div>
         </Sheet>
@@ -330,7 +451,7 @@ function Sheet({
       role="dialog"
       aria-modal="true"
       aria-label={title}
-      className="fixed inset-0 z-40 flex flex-col bg-bg p-6 max-md:p-4"
+      className={cn('fixed inset-0 flex flex-col bg-bg p-6 max-md:p-4', LAYER.sheet)}
     >
       <div className="mb-5 flex items-center justify-between gap-3 max-md:mb-4">
         <h2 className="text-title font-semibold text-ink">{title}</h2>
@@ -357,9 +478,43 @@ function StatusSheet({ state, onClose }: { state: TabletState; onClose: () => vo
       setBusy(false)
     }
   }
+  const [group, setGroup] = useState<IdleGroup | null>(null)
   const codes = state.delayCodes
+  const pick = (list: string[]) =>
+    list.map((k) => codes.find((c) => c.code === k)).filter((c) => c !== undefined)
+  const groupCodes = (g: IdleGroup) => codes.filter((c) => c.code.startsWith(g.prefix))
+
+  if (group) {
+    return (
+      <Sheet title={tr('Idle: {0}', group.label)} onClose={onClose}>
+        <div className="flex flex-col gap-4">
+          <Button variant="secondary" size="touch" className="self-start" onClick={() => setGroup(null)}>
+            <ChevronLeft /> {tr('Kembali|nav')}
+          </Button>
+          <p className="text-section text-ink-2">{tr('Pilih masalah yang bikin unit idle.')}</p>
+          <div className="grid grid-cols-3 gap-3 max-md:grid-cols-1">
+            {groupCodes(group).map((c) => (
+              <button
+                key={c.code}
+                type="button"
+                disabled={busy}
+                onClick={() => void set('delay', c.code, `${idleLabel(c.code)} ${c.name}`)}
+                className="flex h-20 items-center gap-4 rounded-control border border-line bg-surface-1 px-4 text-left text-section font-semibold text-ink active:bg-surface-3 disabled:opacity-50"
+              >
+                <span className="tabular flex size-12 shrink-0 items-center justify-center rounded-control bg-st-delay/15 text-section font-bold text-st-delay">
+                  {idleLabel(c.code)}
+                </span>
+                {c.name}
+              </button>
+            ))}
+          </div>
+        </div>
+      </Sheet>
+    )
+  }
+
   return (
-    <Sheet title={tr('Ganti status')} onClose={onClose}>
+    <Sheet title={tr('Problem productivity')} onClose={onClose}>
       <div className="flex flex-col gap-6">
         <Button
           size="touch"
@@ -367,45 +522,204 @@ function StatusSheet({ state, onClose }: { state: TabletState; onClose: () => vo
           disabled={busy}
           onClick={() => void set('operating', null, tr('Operasi'))}
         >
-          {tr('Operasi')}
+          {tr('Lanjut operasi')}
         </Button>
         <section>
           <h3 className="mb-3 text-section font-semibold text-ink-2">Standby</h3>
           <div className="grid grid-cols-4 gap-3 max-md:grid-cols-2">
-            {codes
-              .filter((c) => STANDBY_CODES.includes(c.code))
-              .map((c) => (
-                <Button
-                  key={c.code}
-                  variant="secondary"
-                  size="touch"
-                  className="h-20 whitespace-normal"
-                  disabled={busy}
-                  onClick={() => void set('standby', c.code, c.name)}
-                >
-                  {c.name}
-                </Button>
-              ))}
+            {pick(STANDBY_CODES).map((c) => (
+              <Button
+                key={c.code}
+                variant="secondary"
+                size="touch"
+                className="h-20 whitespace-normal"
+                disabled={busy}
+                onClick={() => void set('standby', c.code, c.name)}
+              >
+                {c.name}
+              </Button>
+            ))}
           </div>
         </section>
         <section>
           <h3 className="mb-3 text-section font-semibold text-ink-2">Delay</h3>
           <div className="grid grid-cols-4 gap-3 max-md:grid-cols-2">
-            {codes
-              .filter((c) => ['D03', 'D04', 'D05', 'D06'].includes(c.code))
-              .map((c) => (
-                <Button
-                  key={c.code}
-                  variant="secondary"
-                  size="touch"
-                  className="h-20 whitespace-normal"
-                  disabled={busy}
-                  onClick={() => void set('delay', c.code, c.name)}
-                >
-                  {c.name}
-                </Button>
-              ))}
+            {pick(DELAY_CODES).map((c) => (
+              <Button
+                key={c.code}
+                variant="secondary"
+                size="touch"
+                className="h-20 whitespace-normal"
+                disabled={busy}
+                onClick={() => void set('delay', c.code, c.name)}
+              >
+                {c.name}
+              </Button>
+            ))}
           </div>
+        </section>
+        <section>
+          <h3 className="mb-3 text-section font-semibold text-ink-2">Idle</h3>
+          <div className="grid grid-cols-3 gap-3 max-md:grid-cols-1">
+            {IDLE_GROUPS.map((g) => (
+              <button
+                key={g.prefix}
+                type="button"
+                disabled={busy}
+                onClick={() => setGroup(g)}
+                className="flex h-24 items-center gap-4 rounded-control border border-st-delay/60 bg-st-delay/10 px-5 text-left active:bg-st-delay/20 disabled:opacity-50 max-md:h-20"
+              >
+                <span className="stretch-condensed flex size-14 shrink-0 items-center justify-center rounded-control bg-st-delay text-kpi font-bold text-bg max-md:size-12 max-md:text-title">
+                  {g.short}
+                </span>
+                <span className="flex flex-col">
+                  <span className="text-title font-semibold text-ink">{g.label}</span>
+                  <span className="text-dense text-ink-2">{tr('{0} masalah', groupCodes(g).length)}</span>
+                </span>
+              </button>
+            ))}
+          </div>
+        </section>
+      </div>
+    </Sheet>
+  )
+}
+
+/** Baris keterangan breakdown. Rincian P2H tidak lolos dipecah jadi daftar poin. */
+function DescriptionLines({ text }: { text: string }) {
+  return (
+    <div className="flex flex-col gap-3">
+      {text.split('\n').map((line, i) => {
+        const p2h = line.match(/^P2H tidak lolos \((\d+) poin\): (.*)$/)
+        if (!p2h) {
+          return (
+            // biome-ignore lint/suspicious/noArrayIndexKey: baris keterangan statis, urutan tetap
+            <p key={i} className="text-section text-ink">
+              {line}
+            </p>
+          )
+        }
+        return (
+          // biome-ignore lint/suspicious/noArrayIndexKey: baris keterangan statis, urutan tetap
+          <div key={i} className="flex flex-col gap-2">
+            <p className="text-dense font-semibold text-st-breakdown">
+              {tr('P2H tidak lolos, {0} poin', p2h[1] ?? '')}
+            </p>
+            <ul className="flex flex-col gap-1.5">
+              {(p2h[2] ?? '').split('; ').map((item) => (
+                <li key={item} className="flex items-start gap-2 text-section text-ink">
+                  <X className="mt-0.5 size-5 shrink-0 text-st-breakdown" />
+                  {item}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+/** Breakdown yang sedang berjalan: ringkasan di kiri, progres penanganan di kanan (HP: bertumpuk). */
+function ActiveBreakdown({
+  b,
+  onClose,
+}: {
+  b: NonNullable<ReturnType<typeof useTablet.getState>['breakdown']>
+  onClose: () => void
+}) {
+  const idx = BD_STEPS.findIndex((s) => s.key === b.status)
+  return (
+    <Sheet title={tr('Status breakdown')} onClose={onClose}>
+      {/* lg: dua kartu setinggi layar, langkah progres merenggang rata supaya tidak ada ruang kosong */}
+      <div className="grid gap-5 lg:min-h-full lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] max-md:gap-3">
+        <section className="flex flex-col gap-5 rounded-control border border-st-breakdown/60 bg-st-breakdown/10 p-6 max-md:gap-4 max-md:p-4">
+          <div className="flex items-center gap-4">
+            <span className="flex size-14 shrink-0 items-center justify-center rounded-control bg-st-breakdown text-bg">
+              <Wrench className="size-7" />
+            </span>
+            <div className="flex flex-col">
+              <span className="text-dense font-semibold text-st-breakdown">{tr('Unit breakdown')}</span>
+              <span className="text-kpi font-semibold text-ink max-md:text-title">{b.categoryName}</span>
+            </div>
+          </div>
+
+          <dl className="grid grid-cols-3 gap-4 border-y border-line py-4 max-md:grid-cols-1 max-md:gap-2">
+            <div className="flex flex-col gap-0.5">
+              <dt className="text-dense text-ink-2">{tr('Lokasi')}</dt>
+              <dd className="text-section text-ink">{b.locationLabel ?? '-'}</dd>
+            </div>
+            <div className="flex flex-col gap-0.5">
+              <dt className="text-dense text-ink-2">{tr('Dilaporkan')}</dt>
+              <dd className="tabular text-section text-ink">{fmtTime(b.reportedAt)}</dd>
+            </div>
+            <div className="flex flex-col gap-0.5">
+              <dt className="text-dense text-ink-2">{tr('Mekanik')}</dt>
+              <dd className="text-section text-ink">{b.assignedTo ?? tr('Belum ditugaskan')}</dd>
+            </div>
+          </dl>
+
+          {b.description ? <DescriptionLines text={b.description} /> : null}
+
+          <div className="mt-auto flex items-center justify-between gap-4 rounded-control bg-surface-1 px-4 py-3 max-md:flex-col max-md:items-stretch">
+            <p className="text-section text-ink-2">
+              {tr('Unit belum bisa dipakai sampai control room menyelesaikan perbaikan.')}
+            </p>
+            <Button
+              variant="secondary"
+              size="touch"
+              className="shrink-0"
+              onClick={() => useTablet.setState({ overlay: 'chat' })}
+            >
+              <MessageSquare /> {tr('Chat dispatcher')}
+            </Button>
+          </div>
+        </section>
+
+        <section className="flex flex-col gap-4 rounded-control border border-line bg-surface-1 p-6 max-md:p-4">
+          <h3 className="text-section font-semibold text-ink-2">{tr('Progres penanganan')}</h3>
+          <ol className="flex flex-col lg:flex-1">
+            {BD_STEPS.map((s, i) => {
+              const done = i < idx
+              const current = i === idx
+              const last = i === BD_STEPS.length - 1
+              return (
+                <li key={s.key} className={cn('flex gap-4', last ? '' : 'lg:flex-1')}>
+                  <div className="flex flex-col items-center">
+                    <span
+                      className={cn(
+                        'flex size-10 shrink-0 items-center justify-center rounded-full border-2 text-section font-semibold',
+                        done
+                          ? 'border-st-operating bg-st-operating text-bg'
+                          : current
+                            ? 'border-accent bg-accent text-accent-ink'
+                            : 'border-line text-ink-3',
+                      )}
+                    >
+                      {done ? <Check className="size-5" /> : i + 1}
+                    </span>
+                    {last ? null : (
+                      <span className={cn('min-h-6 w-0.5 flex-1', done ? 'bg-st-operating' : 'bg-line')} />
+                    )}
+                  </div>
+                  <div className={cn('flex flex-col pt-2', last ? '' : 'pb-5')}>
+                    <span
+                      className={cn(
+                        'text-section',
+                        done || current ? 'font-semibold text-ink' : 'text-ink-3',
+                      )}
+                    >
+                      {s.label}
+                    </span>
+                    {current ? <span className="text-dense text-accent">{tr('Tahap sekarang')}</span> : null}
+                    {s.key === 'mechanic_dispatched' && b.assignedTo && (done || current) ? (
+                      <span className="text-dense text-ink-2">{b.assignedTo}</span>
+                    ) : null}
+                  </div>
+                </li>
+              )
+            })}
+          </ol>
         </section>
       </div>
     </Sheet>
@@ -424,38 +738,99 @@ function BreakdownSheet({
   const breakdown = useTablet((s) => s.breakdown)
   const me = useTablet((s) => s.me)
   const [busy, setBusy] = useState(false)
+  const [other, setOther] = useState(false)
+  const [note, setNote] = useState('')
   const active = breakdown && breakdown.status !== 'resolved' ? breakdown : null
 
-  if (active) {
-    const idx = BD_STEPS.findIndex((s) => s.key === active.status)
+  if (active) return <ActiveBreakdown b={active} onClose={onClose} />
+
+  const send = async (categoryCode: string, text?: string) => {
+    setBusy(true)
+    try {
+      await api('/api/tablet/breakdown', { method: 'POST', json: { categoryCode, note: text } })
+      toast.success(tr('Laporan breakdown terkirim ke control room'))
+      refresh()
+    } catch (e) {
+      toast.error(e instanceof ApiError ? e.message : tr('Laporan belum terkirim, coba lagi'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  if (other) {
+    const text = note.trim()
     return (
-      <Sheet title={`Breakdown: ${active.categoryName}`} onClose={onClose}>
-        <p className="mb-6 text-section text-ink-2">{active.locationLabel}</p>
-        <ol className="flex flex-col gap-4">
-          {BD_STEPS.map((s, i) => (
-            <li key={s.key} className="flex items-center gap-4">
-              <span
-                className={cn(
-                  'flex size-10 items-center justify-center rounded-full border-2 text-section font-semibold',
-                  i <= idx ? 'border-st-operating bg-st-operating text-bg' : 'border-line text-ink-3',
-                )}
-              >
-                {i + 1}
+      <Sheet title={tr('Lapor breakdown: lainnya')} onClose={onClose}>
+        {/* penuh lebar dan tinggi: ringkasan di atas, kotak teks mengisi sisa layar, tombol di bawah */}
+        <form
+          className="flex h-full min-h-112 w-full flex-col gap-4"
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (text.length >= 3) void send(BD_OTHER, text)
+          }}
+        >
+          <div className="flex items-center gap-4 rounded-control border border-st-breakdown/60 bg-st-breakdown/10 px-5 py-4 max-md:px-4 max-md:py-3">
+            <span className="flex size-12 shrink-0 items-center justify-center rounded-control bg-st-breakdown text-bg">
+              <Wrench className="size-6" />
+            </span>
+            <div className="flex min-w-0 flex-col">
+              <span className="text-section font-semibold text-ink">{tr('Kerusakan lainnya')}</span>
+              <span className="text-dense text-ink-2">
+                {me?.loc
+                  ? tr('Lokasi {0} terkirim otomatis ke control room.', me.loc)
+                  : tr('Lokasi terkirim otomatis ke control room.')}
               </span>
-              <span
-                className={cn(
-                  'text-title max-md:text-section',
-                  i <= idx ? 'font-semibold text-ink' : 'text-ink-3',
-                )}
-              >
-                {s.label}
+            </div>
+          </div>
+
+          <div className="flex min-h-0 flex-1 flex-col gap-2">
+            <label htmlFor="bd-note" className="text-section font-semibold text-ink">
+              {tr('Tulis kerusakannya')}
+              <span className="ml-0.5 text-st-breakdown" aria-hidden>
+                *
               </span>
-              {i === 2 && active.assignedTo && i <= idx ? (
-                <span className="text-section text-ink-2">{active.assignedTo}</span>
-              ) : null}
-            </li>
-          ))}
-        </ol>
+            </label>
+            <textarea
+              id="bd-note"
+              // biome-ignore lint/a11y/noAutofocus: operator baru memilih Lainnya, langsung mengetik
+              autoFocus
+              required
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              maxLength={500}
+              placeholder={tr('Contoh: AC mati, kaca depan retak, bunyi aneh di gardan')}
+              aria-describedby="bd-note-hint"
+              className="min-h-40 w-full flex-1 resize-none rounded-control border-2 border-line bg-surface-1 p-5 text-section text-ink placeholder:text-ink-3 focus:border-accent focus:outline-none"
+            />
+            <div id="bd-note-hint" className="flex items-center justify-between gap-4 text-dense">
+              <span className={text.length >= 3 ? 'text-ink-3' : 'text-ink-2'}>
+                {tr('Minimal 3 huruf. Tulis bagian yang rusak dan gejalanya.')}
+              </span>
+              <span className="tabular shrink-0 text-ink-3">{note.length} / 500</span>
+            </div>
+          </div>
+
+          <div className="flex gap-3 border-t border-line pt-4 max-md:gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              size="touch"
+              className="h-20 px-8 max-md:h-16 max-md:px-4"
+              onClick={() => setOther(false)}
+            >
+              <ChevronLeft /> {tr('Kembali|nav')}
+            </Button>
+            <Button
+              type="submit"
+              variant="destructive"
+              size="touch"
+              className="h-20 min-w-0 flex-1 text-title max-md:h-16 max-md:text-section"
+              disabled={busy || text.length < 3}
+            >
+              <Wrench /> {tr('Kirim laporan')}
+            </Button>
+          </div>
+        </form>
       </Sheet>
     )
   }
@@ -476,18 +851,7 @@ function BreakdownSheet({
               key={c.code}
               type="button"
               disabled={busy}
-              onClick={async () => {
-                setBusy(true)
-                try {
-                  await api('/api/tablet/breakdown', { method: 'POST', json: { categoryCode: c.code } })
-                  toast.success(tr('Laporan breakdown terkirim ke control room'))
-                  refresh()
-                } catch (e) {
-                  toast.error(e instanceof ApiError ? e.message : tr('Laporan belum terkirim, coba lagi'))
-                } finally {
-                  setBusy(false)
-                }
-              }}
+              onClick={() => (c.code === BD_OTHER ? setOther(true) : void send(c.code))}
               className="flex h-32 flex-col items-center justify-center gap-3 rounded-control px-2 text-center max-md:h-28 border border-line bg-surface-1 text-section font-semibold text-ink active:bg-surface-3 disabled:opacity-50"
             >
               <Icon className="size-10 text-st-breakdown" aria-hidden />
@@ -612,7 +976,10 @@ function OrderCard({ loaders, onAccepted }: { loaders: Record<string, string>; o
     <div
       role="alertdialog"
       aria-label={tr('Perintah dari control room')}
-      className="absolute inset-x-6 bottom-6 z-30 flex items-center gap-5 rounded-float border-2 border-accent bg-surface-1 p-5 shadow-float max-md:inset-x-3 max-md:bottom-3 max-md:flex-col max-md:items-stretch max-md:gap-3 max-md:p-4"
+      className={cn(
+        'absolute inset-x-6 bottom-6 flex items-center gap-5 rounded-float border-2 border-accent bg-surface-1 p-5 shadow-float max-md:inset-x-3 max-md:bottom-3 max-md:flex-col max-md:items-stretch max-md:gap-3 max-md:p-4',
+        LAYER.orderCard,
+      )}
     >
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="text-dense font-medium text-accent-text">{tr('Perintah dari control room')}</span>
@@ -629,8 +996,8 @@ function OrderCard({ loaders, onAccepted }: { loaders: Record<string, string>; o
           setBusy(true)
           try {
             await api(`/api/tablet/orders/${o.id}/ack`, { method: 'POST' })
+            // konfirmasi "Perintah diterima" datang sebagai toast tablet lewat SSE
             useTablet.setState((s) => ({ orders: s.orders.filter((x) => x.id !== o.id) }))
-            toast.success(tr('Perintah diterima'))
             onAccepted()
           } catch (e) {
             toast.error(e instanceof ApiError ? e.message : tr('Belum terkirim, coba lagi'))
@@ -645,10 +1012,9 @@ function OrderCard({ loaders, onAccepted }: { loaders: Record<string, string>; o
   )
 }
 
-/** Banner broadcast (sampai "Mengerti") dan banner zona (beberapa detik). */
-function Banners() {
+/** Broadcast terbaru yang belum dijawab "Mengerti" (id yang sudah dijawab disimpan, 50 terakhir). */
+function usePendingBroadcast() {
   const broadcasts = useTablet((s) => s.broadcasts)
-  const zone = useTablet((s) => s.zone)
   const [dismissed, setDismissed] = useState<number[]>(() => {
     try {
       return JSON.parse(localStorage.getItem('fms.tablet.dismissed') ?? '[]') as number[]
@@ -657,56 +1023,30 @@ function Banners() {
     }
   })
   const pending = broadcasts.filter((b) => !dismissed.includes(b.id)).slice(-1)[0]
-  const [zoneVisible, setZoneVisible] = useState(false)
-  useEffect(() => {
-    if (!zone) return
-    setZoneVisible(true)
-    const t = setTimeout(() => setZoneVisible(false), 6000)
-    return () => clearTimeout(t)
-  }, [zone])
-  const zones = useTablet((s) => s.zones)
-  const zoneInfo = zone ? zones[zone.id] : null
+  const acknowledge = (id: number) => {
+    const next = [...dismissed, id]
+    setDismissed(next)
+    try {
+      localStorage.setItem('fms.tablet.dismissed', JSON.stringify(next.slice(-50)))
+    } catch {
+      // penyimpanan tidak tersedia, cukup di memori
+    }
+  }
+  return { pending, acknowledge }
+}
 
+/** Banner broadcast (tetap sampai "Mengerti"). Dirender di baris pertama kolom toast: tidak pernah tertutup toast. */
+function BroadcastBanner({ body, onAck }: { body: string; onAck: () => void }) {
   return (
-    <div className="pointer-events-none absolute inset-x-3 top-16 flex flex-col gap-2">
-      {pending ? (
-        <div
-          role="alert"
-          className="pointer-events-auto flex items-center gap-4 rounded-float border border-accent bg-surface-1 p-4 shadow-float max-md:flex-wrap max-md:gap-3 max-md:p-3"
-        >
-          <TriangleAlert className="size-8 shrink-0 text-accent-text" aria-hidden />
-          <p className="flex-1 text-section font-semibold text-ink">{pending.body}</p>
-          <Button
-            size="touch"
-            onClick={() => {
-              const next = [...dismissed, pending.id]
-              setDismissed(next)
-              try {
-                localStorage.setItem('fms.tablet.dismissed', JSON.stringify(next.slice(-50)))
-              } catch {
-                // penyimpanan tidak tersedia, cukup di memori
-              }
-            }}
-          >
-            {tr('Mengerti')}
-          </Button>
-        </div>
-      ) : null}
-      {zoneVisible && zoneInfo ? (
-        <div
-          role="status"
-          className={cn(
-            'self-start rounded-float border px-5 py-3 text-section font-semibold shadow-float',
-            zoneInfo.type === 'restricted'
-              ? 'border-st-breakdown bg-st-breakdown text-ink'
-              : 'border-st-delay bg-surface-1 text-ink',
-          )}
-        >
-          {zoneInfo.type === 'restricted' ? tr('Area terlarang: ') : tr('Masuk ')}
-          {zoneInfo.name}
-          {zoneInfo.limit ? tr(', batas {0} km/jam', zoneInfo.limit) : ''}
-        </div>
-      ) : null}
+    <div
+      role="alert"
+      className="pointer-events-auto flex items-center gap-4 rounded-float border border-accent bg-surface-1 p-4 shadow-float max-md:flex-wrap max-md:gap-3 max-md:p-3"
+    >
+      <TriangleAlert className="size-8 shrink-0 text-accent-text" aria-hidden />
+      <p className="flex-1 text-section font-semibold text-ink">{body}</p>
+      <Button size="touch" onClick={onAck}>
+        {tr('Mengerti')}
+      </Button>
     </div>
   )
 }

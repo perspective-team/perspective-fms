@@ -99,7 +99,7 @@ Worker harus tahan terhadap data telat dan data numpuk (device offline lalu kiri
 
 ### 4.2 Event operasional (`evt:ops`, stream ke worker)
 
-Dikirim web saat ada aksi manusia: `status_set` (dari tablet/dispatcher), `breakdown_reported`, `breakdown_updated`, `order_created`, `order_acked`, `fleet_assigned`, `geofence_changed`, `rules_changed`, `demo_reset`, `refuel_recorded`, `weather_changed`, `suggestion_evaluate`, `fleet_changed`, `operator_session`. Skema Zod di `packages/shared/src/events.ts`.
+Dikirim web saat ada aksi manusia: `status_set` (dari tablet/dispatcher), `breakdown_reported`, `breakdown_updated`, `order_created`, `order_acked`, `fleet_assigned`, `geofence_changed`, `rules_changed`, `demo_reset`, `refuel_recorded`, `weather_changed`, `suggestion_evaluate`, `fleet_changed`, `operator_session` (`operatorId` null + `hold` = unit ditahan tanpa operator, worker berhenti mencatat operator roster sampai login baru atau `demo_reset`), `session_hm_filled` (HM akhir susulan terisi, worker menutup alert `hm_missing`). Skema Zod di `packages/shared/src/events.ts`. Tanda "tanpa operator" ikut snapshot `worker:state`. Selain event itu, worker tiap 60 detik (setelah mengejar data) menutup sesi tablet yang ditinggal (`end_reason timeout`: shift selesai + 2 jam dan tablet sepi 30 menit jam dinding, `KEYS.tabletSeen`), lalu menahan unit (Standby S07 kecuali breakdown, `cmd:sim tablet hold`) dan membuat alert `hm_missing` (info, dispatcher).
 
 ### 4.3 Perintah ke simulator (`cmd:sim`, pub/sub)
 
@@ -125,19 +125,20 @@ Kunci singkat di `units` (st = status, act = aktivitas, ld = bermuatan, fl = fle
 
 ## 5. Redis
 
-| Kunci / channel  | Jenis                  | Isi                                                                                               |
-| ---------------- | ---------------------- | ------------------------------------------------------------------------------------------------- |
-| `tlm:raw`        | stream (MAXLEN ~ 200k) | telemetri mentah                                                                                  |
-| `evt:ops`        | stream                 | event operasional                                                                                 |
-| `cmd:sim`        | pub/sub                | perintah ke simulator                                                                             |
-| `ui:events`      | pub/sub                | event ke semua klien control room                                                                 |
-| `ui:unit:{id}`   | pub/sub                | event khusus tablet unit tertentu                                                                 |
-| `live:unit:{id}` | hash                   | status live per unit (posisi, speed, status, aktivitas, zona, fleet, payload, fuel rate, last_ts) |
-| `live:snapshot`  | string JSON            | snapshot semua unit (buat initial load)                                                           |
-| `live:kpi:shift` | string JSON            | KPI shift berjalan                                                                                |
-| `sim:clock`      | hash                   | `simTime`, `speed`, `paused`                                                                      |
-| `sim:state`      | string JSON            | snapshot simulator supaya restart melanjutkan, bukan mulai ulang                                  |
-| `worker:state`   | string JSON            | posisi terakhir per unit yang diproses worker (dedupe & restart)                                  |
+| Kunci / channel           | Jenis                  | Isi                                                                                                                                                                                                                                                                                  |
+| ------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `tlm:raw`                 | stream (MAXLEN ~ 200k) | telemetri mentah                                                                                                                                                                                                                                                                     |
+| `evt:ops`                 | stream                 | event operasional                                                                                                                                                                                                                                                                    |
+| `cmd:sim`                 | pub/sub                | perintah ke simulator                                                                                                                                                                                                                                                                |
+| `ui:events`               | pub/sub                | event ke semua klien control room                                                                                                                                                                                                                                                    |
+| `ui:unit:{id}`            | pub/sub                | event khusus tablet unit tertentu                                                                                                                                                                                                                                                    |
+| `live:unit:{id}`          | hash                   | status live per unit (posisi, speed, status, aktivitas, zona, fleet, payload, fuel rate, last_ts)                                                                                                                                                                                    |
+| `live:snapshot`           | string JSON            | snapshot semua unit (buat initial load)                                                                                                                                                                                                                                              |
+| `live:kpi:shift`          | string JSON            | KPI shift berjalan                                                                                                                                                                                                                                                                   |
+| `sim:clock`               | hash                   | `simTime`, `speed`, `paused`                                                                                                                                                                                                                                                         |
+| `sim:state`               | string JSON            | snapshot simulator supaya restart melanjutkan, bukan mulai ulang                                                                                                                                                                                                                     |
+| `worker:state`            | string JSON            | posisi terakhir per unit yang diproses worker (dedupe & restart)                                                                                                                                                                                                                     |
+| `tablet:seen:{sessionId}` | string JSON            | tablet sesi itu terakhir aktif: `{ wall, sim }` (jam dinding + jam simulasi), TTL 86400 s. Diperbarui tiap request tablet dan tiap 60 detik selama SSE tersambung. `wall` dipakai worker untuk cek tablet sepi, `sim` untuk memotong jendela kerja sesi. Nama dari `KEYS.tabletSeen` |
 
 ## 6. API (Next.js route handler)
 
@@ -155,7 +156,7 @@ Daftar endpoint (boleh ditambah, jangan diubah tanpa catatan di PROGRESS.md):
 Auth      POST /api/auth/login | POST /api/auth/logout | GET /api/auth/me
 Health    GET  /api/health                      (status db & redis, 503 kalau salah satu mati)
 Stream    GET  /api/stream                      (SSE control room, difilter per role)
-          GET  /api/tablet/stream               (SSE tablet, unit dari session)
+          GET  /api/tablet/stream               (SSE tablet, unit dari session; memperbarui `tablet:seen` tiap 60 detik)
 Site      GET  /api/site/geofences | GET /api/site/routes   (file peta statis di /map/*, cache 1 hari)
           POST /api/site/geofences | PATCH/DELETE /api/site/geofences/:id   (editor A5; hapus cuma buatan editor tanpa riwayat)
           POST /api/site/routes/preview | POST /api/site/routes | DELETE /api/site/routes/:id
@@ -165,6 +166,9 @@ Dispatch  GET  /api/fleets | POST /api/fleets/:id/(activate|deactivate)
           GET  /api/dispatch/board | GET /api/dispatch/preview | GET/POST /api/dispatch/orders
           POST /api/dispatch/suggestions/:id/(approve|reject)
 Alert     GET  /api/alerts | GET /api/alerts/:id | POST /api/alerts/:id/(ack|assign|note|resolve)
+          (ack/assign/resolve untuk alert breakdown menjalankan breakdowns.update acknowledge / dispatch / resolve,
+           jadi papan, tablet, mekanik simulator, dan status unit ikut maju; breakdown yang sudah lewat tahap itu:
+           cuma alert yang diperbarui)
 Chat      GET  /api/conversations | GET/POST /api/conversations/:id/messages | POST /api/conversations/:id/read
           POST /api/broadcast
 Breakdown GET/POST /api/breakdowns | PATCH /api/breakdowns/:id | GET /api/breakdowns/:id/suggestion | GET /api/breakdowns/stats
@@ -177,8 +181,29 @@ Master    GET  /api/master/(overview|operators|delay-codes|quick-messages)
 Settings  GET/PUT /api/settings    (aturan overspeed/idle/BBM/offline + target per shift, akses `settings`, publish rules_changed)
 Tablet    GET  /api/tablet/units | GET /api/tablet/roster | POST /api/tablet/login | POST /api/tablet/logout
           GET  /api/tablet/state | GET /api/tablet/geofences
+          (POST /api/tablet/login body `{ unitId, operatorId, pin }`: shift sesi = shift sekarang atau shift berikutnya
+           (login <= 60 mnt sebelum) yang crew-nya cocok dengan operator; sesi terbuka milik operator itu dan unit itu
+           ditutup `end_reason replaced` dengan ringkasan; kalau operator pindah dari unit lain, unit lama ditahan
+           (Standby S07, tanpa operator); `hm_login` kosong sampai P2H; roster menampilkan dua crew di jendela 60 mnt itu)
           POST /api/tablet/(status|breakdown|p2h|messages) | POST /api/tablet/messages/read | POST /api/tablet/orders/:id/ack
+          (POST /api/tablet/status body `{ status, reasonCode }`, reasonCode `/^[SDMFRP]\d{2}$/`, Idle = status delay kode F/R/P;
+           POST /api/tablet/breakdown body `{ categoryCode, note? }`, B09 Lainnya wajib note minimal 3 karakter)
           (pairing unit disimpan di localStorage tablet; state memuat `orderRoute`: rute follow_route yang berlaku, atau null)
+          (POST /api/tablet/p2h body `{ items, reasons, hm }`: items = 39 kunci a01..a24 + b01..b15 dari `apps/web/src/lib/p2h.ts`,
+           true aman / false X; reasons = alasan per kunci X, wajib untuk tiap X; ada X = breakdowns.create B09
+           (breakdown terbuka dipakai ulang: keterangan ditambah + status_set breakdown + cmd:sim breakdown; respon `{ ok, failed, breakdownId }`), tanpa X = status operating;
+           hm = HM awal ketikan operator, ditolak kalau di bawah HM terakhir unit (terbesar dari hm_login/hm_logout sesi
+           sebelumnya), disimpan ke `operator_session.hm_login` + `p2h.hm`; state memuat `p2h: { done, lastHm }`;
+           P2H juga mengisi `hm_logout` sesi sebelumnya di unit itu yang `replaced`/`timeout` dan HM akhirnya kosong
+           (`hm_logout_source next_operator`), publish `session_hm_filled`)
+          GET  /api/tablet/shift-summary -> `{ summary, loginAt, endsAt, hmStart, prevHm }` (ringkasan sesi sampai sekarang, sesi tidak ditutup)
+          POST /api/tablet/shift-end body `{ hm, confirmLargeGap? }` -> `{ summary }` (Shift selesai: tutup sesi `end_reason shift_end`,
+           `hm_logout_source operator`, lalu urutan publish: `operator_session` null `hold`, `cmd:sim` tahan unit, baru `status_set` Standby S07 (kecuali breakdown)
+           supaya baris S07 di worker tanpa operator, cookie dihapus;
+           400 `HM_BELOW_START` kalau hm di bawah HM awal sesi (kalau kosong: HM terakhir unit), 400 `HM_LARGE_GAP` kalau selisih HM jauh di atas
+           jam kerja dan belum `confirmLargeGap` (cuma dicek kalau HM awal sesi ada, artinya P2H sudah; tanpa P2H cuma batas bawah);
+           sesi sudah tertutup = 401 `TABLET_LOGIN_REQUIRED`)
+          (POST /api/tablet/logout = logout teknis: sesi ditutup `end_reason logout` tanpa HM akhir, unit ditahan seperti Shift selesai)
 Demo      GET  /api/demo/scenarios | POST /api/demo/scenarios/:id/run | POST /api/demo/(speed|weather|reset)
 ```
 
@@ -247,5 +272,5 @@ Jaringan site tambang sering putus (blank spot di pit): device wajib buffer data
 - `packages/domain`: unit test wajib untuk semua rumus (PA/MA/UA/EU, MF, saran dispatch, fuel ratio, deviasi BBM, tingkat overspeed, label lokasi, kalkulasi shift WITA) dan detektor (ritase, overspeed, idle) pakai urutan telemetri sintetis.
 - Worker: test integrasi kecil (urutan pesan mentah masuk, cek ritase/overspeed tercatat benar).
 - E2E (Playwright): login, Peta Live tampil dengan unit bergerak, jalankan SCN-01 lalu pop-up breakdown muncul, setujui saran dispatch SCN-05, ganti bahasa ID/EN.
-- E2E: `pnpm e2e` (`e2e/smoke.spec.ts` 6 test + `e2e/i18n.spec.ts` 5 test, total 11). App harus sudah jalan (`make dev` atau `make up`).
+- E2E: `pnpm e2e` (`e2e/smoke.spec.ts` 6 test + `e2e/i18n.spec.ts` 5 test + `e2e/shift-end.spec.ts` 2 test x 2 ukuran layar = 4, total 15). App harus sudah jalan (`make dev` atau `make up`).
 - Capture: `pnpm capture` (lihat 08-demo-script). Dokumen PDF internal: `pnpm docs:pdf`.

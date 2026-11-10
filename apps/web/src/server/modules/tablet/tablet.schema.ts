@@ -1,5 +1,6 @@
 import { UNIT_STATUSES } from '@fms/shared'
 import { z } from 'zod'
+import { P2H_ITEM_KEYS } from '@/lib/p2h'
 
 const unitId = z.string().regex(/^[A-Z]{2}-\d{2,3}$/, 'Kode unit tidak valid')
 
@@ -9,11 +10,21 @@ export const loginSchema = z.object({
   pin: z.string().regex(/^\d{4,6}$/, 'PIN berupa 4 sampai 6 angka'),
 })
 
-export const P2H_ITEMS = ['ban', 'rem', 'lampu', 'oli', 'apar', 'sabuk', 'klakson', 'kaca'] as const
-
 export const p2hSchema = z.object({
-  items: z.record(z.enum(P2H_ITEMS), z.boolean()),
+  /** semua poin formulir A dan B wajib dijawab: true = aman, false = tidak aman (X) */
+  items: z.record(z.enum(P2H_ITEM_KEYS), z.boolean()),
+  /** alasan per poin X, wajib untuk setiap poin false (dicek di service) */
+  reasons: z.partialRecord(z.enum(P2H_ITEM_KEYS), z.string().trim().max(200)).default({}),
+  /** horse meter awal (jam) yang dibaca operator dari HM meter unit */
+  hm: z.number({ error: 'Isi horse meter awal dulu' }).nonnegative().max(999_999.9),
   note: z.string().trim().max(300).optional(),
+})
+
+export const shiftEndSchema = z.object({
+  /** horse meter akhir (jam) yang dibaca operator dari HM meter unit */
+  hm: z.number({ error: 'Isi horse meter akhir dulu' }).nonnegative().max(999_999.9),
+  /** operator sudah melihat peringatan selisih HM besar dan tetap mau menutup sesi */
+  confirmLargeGap: z.boolean().default(false),
 })
 
 export const statusSchema = z.object({
@@ -22,7 +33,7 @@ export const statusSchema = z.object({
     .refine((s) => s !== 'offline' && s !== 'breakdown', 'Status ini tidak bisa dipilih dari tablet'),
   reasonCode: z
     .string()
-    .regex(/^[SDM]\d{2}$/)
+    .regex(/^[SDMFRP]\d{2}$/)
     .nullable(),
 })
 

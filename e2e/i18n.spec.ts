@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { expect, type Page, test } from '@playwright/test'
+import { waitTabletMain } from './tablet-helpers'
 
 // Dua bahasa (docs/06-design-system.md bagian 9): default Indonesia, tombol tersimpan, semua layar & server ikut.
 const { password_demo: PASSWORD } = JSON.parse(
@@ -28,6 +29,18 @@ const PAGES = [
 // Kata Indonesia yang tidak mungkin muncul di mode Inggris, kecuali nama tempat (Pit Utara dkk).
 const INDONESIAN =
   /\b(yang|dan|dari|untuk|Belum|Tidak|Simpan|Pilih|Kirim|Hapus|Semua|Gagal|Memuat|Tutup|Cari|Selesai|Terima|Laporan|Ringkasan|Pengaturan|Peta|Batubara|Ritase|Lokasi|Waktu|jam|mnt|dtk|hari|Buang|Antri|Bahasa)\b/
+
+// Nama orang tidak diterjemahkan (mis. "Erwin Batubara" memuat kata Batubara), jadi dibuang sebelum dicek.
+const PEOPLE = new Set(
+  Object.values(
+    JSON.parse(readFileSync(resolve(import.meta.dirname, '../data/master/operators.json'), 'utf8')) as Record<
+      string,
+      { name: string }[]
+    >,
+  )
+    .flat()
+    .map((p) => p.name),
+)
 
 async function loginEnglish(page: Page) {
   await page.context().addCookies([{ name: 'fms_lang', value: 'en', url: 'http://localhost:3200' }])
@@ -78,7 +91,8 @@ test('semua layar control room berbahasa Inggris', async ({ page }) => {
     // biome-ignore lint/performance/useDomNodeTextContent: butuh teks yang benar-benar tampil, per baris
     const lines = (await page.locator('body').innerText()).split('\n')
     for (const raw of lines) {
-      const l = raw.replace(/\b(Area Dumping \w+( \d)?|Area Muat \S+|Lereng Rawan Longsor \w+ \w+)/g, '')
+      let l = raw.replace(/\b(Area Dumping \w+( \d)?|Area Muat \S+|Lereng Rawan Longsor \w+ \w+)/g, '')
+      for (const name of PEOPLE) if (l.includes(name)) l = l.replaceAll(name, '')
       if (INDONESIAN.test(l)) problems.push(`${path}: ${l.slice(0, 120)}`)
     }
   }
@@ -93,31 +107,66 @@ test('Excel laporan berbahasa Inggris', async ({ page }) => {
   expect(name).toMatch(/daily-production-report/)
 })
 
-test('tablet berbahasa Inggris dari pairing sampai layar utama', async ({ page }) => {
+test('tablet berbahasa Inggris dari pairing sampai layar utama dan End shift', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
   await page.context().addCookies([{ name: 'fms_lang', value: 'en', url: 'http://localhost:3200' }])
-  await page.goto('/tablet')
-  await expect(page.getByText('Pair tablet with unit')).toBeVisible()
-  await page.screenshot({ path: 'output/e2e/i18n/tablet-pair.png' })
-  await page.getByRole('button', { name: /DT-305/ }).click()
-  await expect(page.getByText('Who is operating this unit?')).toBeVisible()
-  await page.screenshot({ path: 'output/e2e/i18n/tablet-login.png' })
-  await page
-    .locator('button[aria-pressed]')
-    .filter({ hasText: /operator/i })
-    .first()
-    .click()
-  for (const d of '1234') await page.getByRole('button', { name: d, exact: true }).click()
-  await expect(page.getByRole('button', { name: 'All safe' })).toBeVisible()
-  await page.screenshot({ path: 'output/e2e/i18n/tablet-p2h.png' })
-  await page.getByRole('button', { name: 'All safe' }).click()
-  await page.getByRole('button', { name: 'Start work' }).click()
-  await page.getByRole('button', { name: 'Menu' }).click()
-  await page.waitForTimeout(800)
-  await page.screenshot({ path: 'output/e2e/i18n/tablet-menu.png' })
-  await expect(page.getByRole('group', { name: 'Language' })).toBeVisible()
-  // biome-ignore lint/performance/useDomNodeTextContent: butuh teks yang benar-benar tampil, per baris
-  const text = await page.locator('body').innerText()
-  expect(text.split('\n').filter((l) => INDONESIAN.test(l))).toEqual([])
-  await page.getByRole('button', { name: 'Log out' }).click()
+  const noIndonesian = async () => {
+    // biome-ignore lint/performance/useDomNodeTextContent: butuh teks yang benar-benar tampil, per baris
+    const text = await page.locator('body').innerText()
+    expect(text.split('\n').filter((l) => INDONESIAN.test(l))).toEqual([])
+  }
+  try {
+    await page.goto('/tablet')
+    await expect(page.getByText('Pair tablet with unit')).toBeVisible()
+    await page.screenshot({ path: 'output/e2e/i18n/tablet-pair.png' })
+    await page.getByRole('button', { name: /DT-305/ }).click()
+    await expect(page.getByText('Who is operating this unit?')).toBeVisible()
+    await page.screenshot({ path: 'output/e2e/i18n/tablet-login.png' })
+    await page
+      .locator('button[aria-pressed]')
+      .filter({ hasText: /operator/i })
+      .first()
+      .click()
+    for (const d of '1234') await page.getByRole('button', { name: d, exact: true }).click()
+    await expect(page.getByRole('button', { name: 'All safe' })).toBeVisible()
+    await page.screenshot({ path: 'output/e2e/i18n/tablet-p2h.png' })
+    await page.getByRole('button', { name: 'All safe' }).click()
+    // HM awal wajib dan tidak boleh di bawah HM terakhir unit: pakai petunjuk dari state tablet
+    const lastHm = await page.evaluate(async () => {
+      const r = await fetch('/api/tablet/state')
+      return r.ok ? ((await r.json()).data?.p2h?.lastHm ?? 0) : 0
+    })
+    const start = Math.ceil(lastHm)
+    await page.locator('#p2h-hm').fill(String(start))
+    await page.getByRole('button', { name: 'Start work', exact: true }).click()
+    // satu-satunya jalan keluar operator adalah End of shift (Menu tidak punya Log out)
+    await waitTabletMain(page, 'End of shift')
+    const endBtn = page.getByRole('button', { name: /^End of shift/ })
+    await page.getByRole('button', { name: 'Menu', exact: true }).click()
+    await page.waitForTimeout(800)
+    await page.screenshot({ path: 'output/e2e/i18n/tablet-menu.png' })
+    await expect(page.getByRole('group', { name: 'Language' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Log out' })).toHaveCount(0)
+    await noIndonesian()
+    await page.getByRole('dialog', { name: 'Menu' }).getByRole('button', { name: 'Close' }).click()
+
+    await endBtn.click()
+    const hm = page.locator('#shift-end-hm')
+    await expect(hm).toBeVisible({ timeout: 15_000 })
+    await page.waitForTimeout(500)
+    await page.screenshot({ path: 'output/e2e/i18n/tablet-shift-end.png' })
+    await noIndonesian()
+    await hm.fill(String(start + 1))
+    await page.getByRole('button', { name: 'End shift', exact: true }).click()
+    await expect(page.getByText(/^Thank you, .*Standby\.$/)).toBeVisible({ timeout: 15_000 })
+    await page.screenshot({ path: 'output/e2e/i18n/tablet-shift-done.png' })
+    await noIndonesian()
+    await page.getByRole('button', { name: 'Done', exact: true }).click()
+    await expect(page.getByText('Who is operating this unit?')).toBeVisible()
+  } finally {
+    await page
+      .context()
+      .request.post('/api/tablet/logout')
+      .catch(() => {})
+  }
 })

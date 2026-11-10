@@ -33,6 +33,9 @@ export type Role = (typeof ROLES)[number]
 export const SHIFT_CODES = ['DS', 'NS'] as const
 export type ShiftCode = (typeof SHIFT_CODES)[number]
 
+export const SESSION_END_REASONS = ['shift_end', 'replaced', 'timeout', 'logout'] as const
+export type SessionEndReason = (typeof SESSION_END_REASONS)[number]
+
 export const ALERT_TYPES = [
   'breakdown',
   'overspeed',
@@ -41,6 +44,7 @@ export const ALERT_TYPES = [
   'idle',
   'offline',
   'dispatch_suggestion',
+  'hm_missing',
   'system',
 ] as const
 export type AlertType = (typeof ALERT_TYPES)[number]

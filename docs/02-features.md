@@ -80,6 +80,7 @@ Isi:
 - Tabel alert dengan filter (tipe, tingkat, status, unit, periode). Default: yang masih terbuka, terbaru di atas.
 - Detail alert (drawer): ringkasan, peta mini titik kejadian, data pendukung (contoh overspeed: grafik speed vs batas; breakdown: kategori + foto; BBM: angka isi vs terbakar), timeline aktivitas, tombol aksi: Terima, Tugaskan (mekanik/safety), Tambah catatan, Selesaikan.
 - Waktu respon dihitung (dibuat sampai diterima, dibuat sampai selesai).
+- Alert breakdown: Terima, Tugaskan, dan Selesaikan di Alert Center dijalankan lewat alur breakdown (`alerts.service` memanggil `breakdowns.update`), jadi papan Breakdown, tablet operator, mekanik simulator, dan status unit ikut maju; sebaliknya aksi di papan Breakdown juga memajukan alert. Kalau breakdown sudah lewat tahap itu, cuma alert yang diperbarui. Selesaikan ditutup worker (asinkron), status alert di respon bisa masih yang lama sesaat.
 - Kriteria: alert breakdown dari tablet muncul di control room < 2 detik dengan lokasi berlabel.
 
 ### A8. Produksi & Ritase [W]
@@ -151,27 +152,28 @@ Target layar: tablet 10 inci landscape (1280 x 800), plus HP posisi berdiri (dic
 ### B1. Pasang unit & login operator [W]
 
 - Pertama kali: pilih unit (daftar unit, demo bebas pilih), tersimpan di perangkat.
-- Login: pilih nama dari roster crew yang sedang shift + PIN (demo 1234). Tombol besar.
-- P2H ringkas [S]: 6 sampai 8 item checklist (ban, rem, lampu, oli, APAR, sabuk pengaman, klakson, kaca) centang semua lalu "Mulai kerja".
+- Login: pilih nama dari roster crew yang sedang shift + PIN (demo 1234). Tombol besar. Mulai 60 menit sebelum shift berikutnya (`EARLY_LOGIN_MIN`) roster menampilkan dua crew, dan sesi dihitung ke shift yang crew-nya cocok dengan operator (shift sekarang atau shift berikutnya). Login menutup sesi terbuka milik operator itu dan milik unit itu dengan alasan `replaced` (ringkasan sesi lama dihitung). Kalau operator pindah dari unit lain, unit lama ditahan: Standby S07 "Tidak ada operator", tanpa operator, simulator tidak mengambil alih.
+- P2H [S]: formulir P2H site 2 bagian, A pemeriksaan di luar kabin (24 poin, mesin mati) dan B di dalam kabin (15 poin, mesin menyala), daftar di `apps/web/src/lib/p2h.ts`. Tiap poin dijawab centang (aman) atau X (tidak aman); poin X wajib diberi alasan (maks 200 karakter, disimpan di `p2h.reasons`). "Semua aman" / "Sisanya aman" cuma mengisi poin yang belum dijawab. Lalu isi **horse meter awal (jam)** dari HM meter unit, baru "Mulai kerja". Format HM satu standar di semua bahasa: tanpa pemisah ribuan, desimal koma, maks 1 angka di belakang koma (`12345,6`); titik yang diketik otomatis jadi koma. Kalau ada poin X, unit **tidak boleh mulai kerja**: tombol jadi "Kirim P2H dan lapor breakdown", P2H tetap tersimpan, server membuat breakdown kategori B09 Lainnya dengan keterangan "P2H tidak lolos (n poin): poin (alasan); ..." lewat jalur yang sama dengan Lapor breakdown (status unit Breakdown, alert ke control room, unit tampil rusak di papan dispatch, dispatcher memindah truk pengganti sendiri). Kalau unit sudah punya breakdown terbuka, tidak dibuat yang baru: rincian P2H ditambahkan ke keterangan breakdown itu dan status Breakdown ditegaskan ulang (`breakdowns.ensureForUnit`). Selama breakdown terbuka, worker mengabaikan perubahan status lain (`status_set`), jadi status cuma lepas dari Breakdown setelah control room menyelesaikan breakdown. Tablet langsung membuka lembar status breakdown (dua kolom di tablet: ringkasan kategori, lokasi, jam lapor, mekanik, rincian poin P2H yang X, tombol Chat dispatcher; kanan progres penanganan 5 tahap; HP bertumpuk); unit baru bisa kerja setelah control room menyelesaikan breakdown. Bar bawah P2H: yang masih kurang ditulis di baris atas tombol, teks tombol pendek dan boleh turun baris di HP. HM awal tidak boleh lebih kecil dari HM terakhir unit (sesi sebelumnya): HM terakhir tampil di kotak besar di samping input (dua kotak sama tinggi), input HM awal terisi otomatis dengan HM terakhir unit (operator tinggal ganti kalau HM meter beda; tap input memilih semua angka), dan kalau angka yang diketik lebih kecil, input langsung merah + peringatan (live, tanpa menunggu kirim) dan tombol terkunci; kalau benar, tampil "Naik n jam dari HM terakhir". Judul bagian A, B, dan HM awal diberi bintang merah (wajib). HM awal disimpan ke `operator_session.hm_login` dan ke `p2h.hm`. Tidak ada HM sensor: `hm_login` kosong saat login dan cuma terisi dari P2H. HM awal ini juga jadi HM akhir sesi sebelumnya di unit itu kalau sesi tersebut ditutup tanpa HM akhir (`replaced` atau `timeout`, sumber `next_operator`), dan alert "HM akhir belum diisi" untuk sesi itu selesai otomatis. Batas bawah HM awal = HM terbesar dari sesi lain unit itu. Halaman dimuat ulang sebelum P2H selesai: tablet balik ke layar P2H.
 - Kriteria: login tercatat di `operator_session`, nama operator langsung muncul di control room.
 
 ### B2. Layar utama [W]
 
 - **Peta navigasi (kiri ~65%)**: mode ikut arah (course-up) default, bisa north-up. Posisi unit di tengah agak ke bawah, garis rute tugas sekarang menonjol, titik tujuan, unit lain di sekitar (abu-abu), zona speed & area terlarang.
 - **Panel kanan**: rambu batas speed (lingkaran merah seperti rambu jalan), speed sekarang besar, kartu tujuan ("Menuju: Dumping Barat 1", jarak, perkiraan waktu), counter ritase shift (aktual / target), status sekarang.
-- **Bar bawah**: tombol Status, Lapor Breakdown (merah), Chat (badge pesan baru).
+- **Bar bawah**: tombol Problem productivity (status sekarang di baris kedua, dengan titik + garis kiri warna status yang sama dengan peta: hijau Operasi, kuning Delay/Idle, abu Standby, merah Breakdown; tombol tidak diisi penuh supaya tidak tertukar dengan tombol merah Lapor breakdown), Lapor Breakdown (merah), Chat (badge pesan baru).
 - Kriteria: semua teks penting terbaca dari jarak 60 cm, target sentuh minimal 64 px.
 
 ### B3. Status & alasan [W]
 
-- Ganti status: Operasi, Standby (pilih alasan: hujan, ISHOMA, P2H, nunggu perintah, visibilitas rendah, dll), Delay manual (isi BBM). Pilihan pakai tombol besar, bukan dropdown.
+- Problem productivity (tombol bar bawah, dulu "Status: ...", baris kedua "Sekarang: <status>"; nama ikut lembar site, usulan Wisnu): Lanjut operasi, Standby (Hujan S01, Demo S11, Istirahat S12, Sholat S13), Delay (Isi BBM, Perbaikan jalan, Menunggu dozer di disposal, Cek unit ringan), dan **Idle** (problem produktivitas, ikut lembar remarks site): pilih Front, Road, atau Disposal, lalu pilih masalahnya (Front F1 sampai F9, Road R1 sampai R5, Disposal D1 sampai D6). Idle disimpan sebagai status `delay` dengan kode `F01..F09`, `R01..R05`, `P01..P06` (huruf P di DB supaya tidak bentrok dengan kode delay D, di layar tampil D1 dst). Istirahat dan Sholat tidak masuk grafik standby per alasan, sama seperti ISHOMA. Pilihan pakai tombol besar, bukan dropdown.
 - Status langsung tercermin di control room dan dicatat di `unit_state_log` dengan `source = tablet`.
 
 ### B4. Lapor breakdown [W] (pengganti WhatsApp)
 
 - 2 tap: tombol "Lapor Breakdown", pilih kategori (ikon besar: ban, mesin, hidrolik, listrik, rem, kecelakaan, lainnya), opsional catatan suara/teks [B] dan foto [B], kirim.
+- Kategori Lainnya (B09) membuka layar penuh: ringkasan merah (lokasi otomatis), kotak teks "Tulis kerusakannya" selebar layar (wajib, 3 sampai 500 karakter, dicek juga di server), isinya jadi keterangan breakdown.
 - Lokasi GPS & label KM otomatis terlampir.
-- Setelah kirim: layar status laporan (Terkirim, Diterima control room, Mekanik berangkat, Dalam perbaikan) yang update sendiri.
+- Setelah kirim: lembar "Status breakdown" yang update sendiri. Dua kolom di tablet (kiri ringkasan: kategori, lokasi, jam lapor, mekanik, rincian P2H kalau ada, tombol Chat dispatcher; kanan progres 5 tahap: Terkirim, Diterima control room, Mekanik berangkat, Dalam perbaikan, Selesai, dengan penanda "Tahap sekarang"), bertumpuk di HP.
 - Kriteria: laporan muncul sebagai pop-up di control room < 2 detik.
 
 ### B5. Chat [W]
@@ -188,8 +190,8 @@ Target layar: tablet 10 inci landscape (1280 x 800), plus HP posisi berdiri (dic
 ### B7. Peringatan [W]
 
 - Overspeed: bingkai layar merah + angka speed berkedip pelan + bunyi bip sampai speed turun.
-- Masuk area terlarang / zona speed baru: banner kuning dengan nama zona + batasnya.
-- Mendekati area muat/buang: info "Masuk Area Muat EX-02, batas 10 km/jam".
+- Masuk area terlarang: toast Zona (ikon `TriangleAlert`, garis merah) dengan nama zona. Zona speed baru: toast Zona dengan nama zona + batasnya.
+- Mendekati area muat/buang: toast "Mendekati area muat/buang", contoh "Masuk Area Muat EX-02, batas 10 km/jam".
 
 ### B8. Mode siang/malam [S]
 
@@ -198,6 +200,21 @@ Target layar: tablet 10 inci landscape (1280 x 800), plus HP posisi berdiri (dic
 ### B9. Mode tanpa sinyal [B]
 
 - Kalau koneksi putus: banner "Offline, data disimpan di tablet", antrian aksi dikirim ulang saat online.
+
+### B10. Shift selesai + HM akhir [W]
+
+- Tombol "Shift selesai" di bar atas layar utama (ikon + teks, ukuran sentuh, 1280 dan 393 px). Satu-satunya jalan keluar operator: Menu > Keluar sudah dihapus.
+- Lewat jam selesai shift milik sesi: tombol jadi merah dengan baris kedua "Lewat n mnt", plus pita merah tipis di bar atas. Operator tetap bisa kerja. 15 menit sebelum jam selesai muncul toast pengingat (sekali per sesi).
+- Tekan tombol: lembar layar penuh. Ringkasan baca saja (operator, unit, shift, jam mulai, durasi kerja, HM awal, ritase, produksi, lama per status), input **HM akhir** wajib (kosong, format sama dengan HM awal), kotak HM awal di sampingnya. HM akhir di bawah HM awal: input merah dan tombol terkunci. Selisih HM lebih besar dari jam kerja + 1: peringatan kuning dan operator harus menekan konfirmasi kedua (server menolak tanpa `confirmLargeGap`). Tanpa HM awal (P2H belum), batas bawah memakai HM terakhir unit dan cek selisih besar tidak jalan.
+- Pesan HM di bawah batas: kalau sesi punya HM awal, "lebih kecil dari HM awal"; kalau belum (batas bawah = HM terakhir unit), "lebih kecil dari HM terakhir unit" (server dan layar sama).
+- Sukses: layar "Shift selesai" berisi ringkasan final ("Unit X sekarang Standby", atau "tetap Breakdown sampai diperbaiki" kalau unit sedang breakdown), lalu tablet kembali ke layar login unit itu. Sesi ditutup dengan `end_reason shift_end`, ringkasan dibekukan di `operator_session.summary`, unit Standby S07 (kecuali breakdown), simulator menahan unit. Operator dilepas dari unit lebih dulu (event `operator_session` hold), baru status Standby S07, supaya masa parkir tidak tercatat atas nama operator itu.
+- Operator lupa menekan Shift selesai: sesi ditutup saat operator berikutnya login di unit itu (`replaced`, HM akhir dari HM awal P2H operator berikutnya). Kalau tidak ada yang login: sesi ditutup otomatis (`timeout`) setelah jam selesai shift + 2 jam DAN tablet tidak aktif 30 menit (jam dinding), unit ditahan Standby S07, dan dispatcher dapat alert "HM akhir {unit} belum diisi" (`hm_missing`, info). Operator yang lembur dengan tablet menyala tidak ikut ditutup.
+- Unit ditahan sampai operator berikutnya login atau Demo Panel reset.
+
+### B11. Toast tablet [W]
+
+- Semua notifikasi masuk ke tablet tampil sebagai toast besar di atas tengah: pesan chat, tahap breakdown, perintah diterima, status perintah, ritase, zona, pengingat shift. Ditekan membuka modal detail (tidak pindah halaman). Detail tampilan: `docs/06-design-system.md` (Toast tablet).
+- Bukan toast: kartu perintah baru (nempel sampai Terima), broadcast (banner sampai Mengerti), bingkai overspeed. Semua yang harus diakui selalu di atas toast.
 
 ---
 

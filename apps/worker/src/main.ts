@@ -25,6 +25,7 @@ import { loadContext } from './context'
 import { Dispatch } from './dispatch'
 import { computeKpi } from './kpi'
 import { Processor, type ProcessorState } from './processor'
+import { closeTimedOutSessions } from './sessions'
 import { DbWriter } from './writer'
 
 loadRootEnv()
@@ -87,7 +88,7 @@ async function main() {
 
   await ensureGroups(redis)
   const ctx = await loadContext(sql)
-  const proc = new Processor(ctx, sql, redis, writer, { saveIntervalS: cfg.TELEMETRY_SAVE_INTERVAL_S })
+  const proc = new Processor(ctx, sql, redis, writer, { saveIntervalS: cfg.TELEMETRY_SAVE_INTERVAL_S, log })
   const savedRaw = await redis.get(KEYS.workerState)
   let saved: ProcessorState | null = null
   try {
@@ -152,6 +153,21 @@ async function main() {
       if (!proc.live) return
       void simNow().then((n) => proc.checkOffline(n))
     }, 5000),
+  )
+
+  // --- 60 detik: tutup sesi tablet yang ditinggal (shift selesai + 2 jam, tablet sepi 30 menit)
+  timers.push(
+    setInterval(() => {
+      if (!proc.live) return
+      void (async () => {
+        const now = new Date(await simNow())
+        const closed = await closeTimedOutSessions({ sql, redis, simNow: now, wallNowMs: Date.now() })
+        if (closed.length === 0) return
+        await proc.onSessionsTimedOut(closed, now)
+        void writer.flush()
+        log.info({ sessions: closed.map((c) => c.session.id) }, 'sesi tablet ditutup (timeout)')
+      })().catch((err) => log.error({ err }, 'tutup sesi timeout gagal'))
+    }, 60_000),
   )
 
   // --- 10 detik: evaluasi saran dispatch (diproses tiap 60 detik waktu site)

@@ -10,6 +10,7 @@ import { updateAlertStatus } from '../alerts/alerts.repository'
 import { siteNow } from '../units/units.controller'
 import {
   alertIdForBreakdown,
+  appendDescription,
   type BreakdownDto,
   categories,
   categoryExists,
@@ -77,6 +78,34 @@ export async function create(
   })
   await sendSim({ cmd: 'breakdown', unitId: input.unitId, categoryCode: input.categoryCode })
   return (await getBreakdown(id)) as BreakdownDto
+}
+
+/**
+ * Pastikan unit breakdown dengan keterangan `note`. Belum ada breakdown terbuka: buat baru (sama dengan
+ * `create`). Sudah ada: keterangan ditambahkan ke breakdown itu dan status breakdown ditegaskan ulang ke
+ * worker & simulator (status unit bisa sempat tertimpa, mis. simulator memulihkan state lama).
+ */
+export async function ensureForUnit(
+  input: CreateBreakdownInput & { note: string },
+  actor: string,
+  source: 'dispatcher' | 'tablet',
+  operatorId: string | null,
+): Promise<number> {
+  const open = await openBreakdownForUnit(input.unitId)
+  if (!open) return (await create(input, actor, source, operatorId)).id
+  await appendDescription(open, input.note)
+  const at = await siteNow()
+  await publishOps({
+    type: 'status_set',
+    ts: at.toISOString(),
+    actor,
+    unitId: input.unitId,
+    status: 'breakdown',
+    reasonCode: null,
+    source: source === 'dispatcher' ? 'dispatcher' : 'tablet',
+  })
+  await sendSim({ cmd: 'breakdown', unitId: input.unitId, categoryCode: input.categoryCode })
+  return open
 }
 
 const STAGE_ORDER: BreakdownDto['status'][] = [

@@ -36,7 +36,7 @@ Ringkasan jaringan jalan:
 | `operators.json` | 76 operator (crew A/B + cadangan) + 4 staff (pengawas & mekanik). `sim_profile` khusus simulator |
 | `users.json` | akun control room demo (password `demo1234`) + akses menu per role |
 | `fleets.json` | 5 fleet + `calibration` (cycle time, MF, produksi, fuel ratio perkiraan dari rute asli) |
-| `delay-codes.json`, `breakdown-categories.json` | kode standby/delay & kategori breakdown (MTTR) |
+| `delay-codes.json`, `breakdown-categories.json` | kode standby/delay (termasuk kode Idle F/R/P "Problem productivity", disimpan sebagai `delay`) & kategori breakdown (MTTR) |
 | `quick-messages.json` | pesan cepat operator, dispatcher, broadcast |
 | `demo-scenarios.json` | 9 skenario Demo Panel + angka yang diharapkan |
 

@@ -83,7 +83,7 @@ export async function standbyByReason(from: Date, to: Date) {
   return db()<{ reasonCode: string; name: string; hours: number }[]>`
     SELECT s.reason_code, d.name, (sum(s.seconds) / 3600)::float8 AS hours
     FROM (${src}) s JOIN delay_code d ON d.code = s.reason_code
-    WHERE s.status = 'standby' AND s.reason_code NOT IN ('S03', 'S04')
+    WHERE s.status = 'standby' AND s.reason_code NOT IN ('S03', 'S04', 'S12', 'S13')
     GROUP BY 1, 2 ORDER BY hours DESC`
 }
 

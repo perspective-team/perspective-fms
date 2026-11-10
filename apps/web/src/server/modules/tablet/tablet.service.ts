@@ -1,10 +1,39 @@
 import 'server-only'
-import { shiftAt } from '@fms/domain'
-import { KEYS, type UnitLive, type UnitStatus } from '@fms/shared'
+import {
+  closeSessionWithSummary,
+  type Db,
+  fillMissingHmEnd,
+  type OpenSessionRow,
+  openSessions,
+  sessionSummary,
+  unitKind,
+} from '@fms/db'
+import {
+  type Crew,
+  checkHmEnd,
+  crewOfShift,
+  fmtHmInput,
+  fmtNumber,
+  inEarlyLoginWindow,
+  sessionShiftFor,
+  shiftAt,
+  shiftByDate,
+  workWindowEnd,
+} from '@fms/domain'
+import {
+  KEYS,
+  parseTabletSeen,
+  type SessionEndReason,
+  type SessionSummary,
+  type UnitLive,
+  type UnitStatus,
+} from '@fms/shared'
 import { masterFiles } from '@fms/shared/master'
 import bcrypt from 'bcryptjs'
 import { tr } from '@/lib/i18n'
+import { P2H_SECTIONS } from '@/lib/p2h'
 import { type TabletSession, tabletSession } from '../../auth/session'
+import { db } from '../../db'
 import { AppError, Errors } from '../../http'
 import { publishOps, sendSim } from '../../ops'
 import { redis } from '../../redis'
@@ -15,35 +44,77 @@ import * as chat from '../chat/chat.service'
 import { siteNow } from '../units/units.controller'
 import {
   activeOrderRoute,
-  closeSession,
   delayCodesForTablet,
   openSession,
   operatorForLogin,
+  p2hInfo,
   reasonCategory,
   roster,
   saveP2h,
   sessionActive,
+  sessionInfo,
   tabletContext,
   tabletUnits,
   unitHasTablet,
 } from './tablet.repository'
+import { holdUnit, publishTabletStatus } from './tablet-hold'
 
 async function live(unitId: string): Promise<UnitLive | null> {
   const raw = await redis().get(KEYS.liveUnit(unitId))
   return raw ? (JSON.parse(raw) as UnitLive) : null
 }
 
+/**
+ * Catat tablet sesi ini masih aktif: jam dinding (`wall`, untuk cek tablet sepi) dan jam site/simulasi (`sim`,
+ * sebanding dengan login_at/logout_at sesi, untuk memotong jendela kerja). Lihat `KEYS.tabletSeen`.
+ */
+export async function touchTablet(sessionId: number): Promise<void> {
+  const value = JSON.stringify({ wall: Date.now(), sim: (await siteNow()).getTime() })
+  await redis().set(KEYS.tabletSeen(sessionId), value, 'EX', 86400)
+}
+
+/**
+ * Terakhir tablet sesi ini aktif: `wallMs` (epoch ms jam dinding) dan `sim` (jam site). Null kalau belum pernah
+ * tercatat, rusak, atau masih format lama (angka polos tanpa jam simulasi, dianggap tidak ada).
+ */
+export async function lastSeen(sessionId: number): Promise<{ wallMs: number; sim: Date } | null> {
+  return parseTabletSeen(await redis().get(KEYS.tabletSeen(sessionId)))
+}
+
+function loginRequired(): AppError {
+  return new AppError(
+    401,
+    'TABLET_LOGIN_REQUIRED',
+    tr('Operator belum masuk di tablet ini. Pilih nama dan masukkan PIN.'),
+  )
+}
+
 /** Sesi tablet yang valid (cookie + baris operator_session masih terbuka). */
 export async function requireTablet(): Promise<TabletSession> {
   const s = await tabletSession()
   if (!s.unitId || !s.operatorId || !s.sessionId || !(await sessionActive(s.sessionId))) {
-    throw new AppError(
-      401,
-      'TABLET_LOGIN_REQUIRED',
-      tr('Operator belum masuk di tablet ini. Pilih nama dan masukkan PIN.'),
-    )
+    throw loginRequired()
   }
+  await touchTablet(s.sessionId)
   return { unitId: s.unitId, operatorId: s.operatorId, sessionId: s.sessionId }
+}
+
+/**
+ * Tutup satu sesi dengan ringkasan. Jendela kerja memakai tablet terakhir aktif dari Redis (lihat
+ * `closeSessionWithSummary`). `sql` bisa koneksi transaksi.
+ */
+export async function closeWithSummary(
+  p: {
+    session: OpenSessionRow
+    at: Date
+    reason: SessionEndReason
+    hm: number | null
+    hmSource: 'operator' | null
+  },
+  sql: Db = db(),
+): Promise<{ closed: boolean; summary: SessionSummary }> {
+  const seen = await lastSeen(p.session.id)
+  return closeSessionWithSummary(sql, { ...p, lastSeenAt: seen?.sim ?? null })
 }
 
 export async function units() {
@@ -54,8 +125,10 @@ export async function rosterFor(unitId: string) {
   if (!(await unitHasTablet(unitId))) throw Errors.notFound(tr('Tablet unit {0}', unitId))
   const now = await siteNow()
   const shift = shiftAt(now)
-  const crew = shift.code === 'DS' ? 'A' : 'B'
-  return { shiftName: shift.name, crew, operators: await roster(unitId, crew) }
+  const crew = crewOfShift(shift.code)
+  // 60 menit sebelum shift berikutnya operator crew berikutnya sudah boleh login (sesinya dihitung shift itu)
+  const crews: Crew[] = inEarlyLoginWindow(now) ? ['A', 'B'] : [crew]
+  return { shiftName: shift.name, crew, operators: await roster(unitId, crews) }
 }
 
 export async function login(unitId: string, operatorId: string, pin: string) {
@@ -66,16 +139,29 @@ export async function login(unitId: string, operatorId: string, pin: string) {
     throw new AppError(401, 'INVALID_PIN', tr('PIN salah. Coba lagi, atau hubungi pengawas kalau lupa PIN.'))
   }
   const at = await siteNow()
-  const shift = shiftAt(at)
-  const u = await live(unitId)
-  const sessionId = await openSession({
-    unitId,
-    operatorId,
-    shiftDate: shift.shiftDate,
-    shiftCode: shift.code,
-    at,
-    hm: u?.hm ?? null,
+  const shift = sessionShiftFor({ at, operatorCrew: op.crew })
+  // satu sesi aktif per unit dan per operator: sesi lama ditutup "replaced" dengan ringkasan, lalu sesi baru dibuka
+  const { sessionId, replaced } = await db().begin(async (tx) => {
+    const sql = tx as unknown as Db
+    const stale = await openSessions(sql, { unitId, operatorId })
+    const closed: OpenSessionRow[] = []
+    for (const old of stale) {
+      const r = await closeWithSummary(
+        { session: old, at, reason: 'replaced', hm: null, hmSource: null },
+        sql,
+      )
+      if (r.closed) closed.push(old)
+    }
+    const id = await openSession(
+      { unitId, operatorId, shiftDate: shift.shiftDate, shiftCode: shift.code, at },
+      sql,
+    )
+    return { sessionId: id, replaced: closed }
   })
+  await touchTablet(sessionId)
+  // operator pindah dari unit lain: unit lama ditahan seperti Shift selesai (di unit yang sama, login baru yang memegang)
+  const otherUnits = new Set(replaced.map((r) => r.unitId).filter((id) => id !== unitId))
+  for (const other of otherUnits) await holdUnit({ unitId: other, actor: operatorId, at })
   const s = await tabletSession()
   s.unitId = unitId
   s.operatorId = operatorId
@@ -94,33 +180,188 @@ export async function login(unitId: string, operatorId: string, pin: string) {
   return { unitId, operator: { id: op.id, name: op.name }, sessionId }
 }
 
+/** Logout teknis (bukan Shift selesai): sesi ditutup 'logout' tanpa HM akhir, unit ditahan seperti Shift selesai. */
 export async function logout() {
   const s = await tabletSession()
   if (s.sessionId && s.unitId) {
-    const at = await siteNow()
-    const u = await live(s.unitId)
-    await closeSession(s.sessionId, at, u?.hm ?? null)
-    await publishOps({
-      type: 'operator_session',
-      ts: at.toISOString(),
-      actor: s.operatorId ?? 'tablet',
-      unitId: s.unitId,
-      operatorId: null,
-      sessionId: null,
-    })
-    await sendSim({ cmd: 'tablet', unitId: s.unitId, attached: false })
+    const row = (await openSessions(db(), { unitId: s.unitId })).find((r) => r.id === s.sessionId)
+    if (row) {
+      const at = await siteNow()
+      const r = await closeWithSummary({ session: row, at, reason: 'logout', hm: null, hmSource: null })
+      if (r.closed) await holdUnit({ unitId: row.unitId, actor: s.operatorId ?? 'tablet', at })
+    }
   }
   s.destroy()
   return { loggedOut: true }
 }
 
-export async function p2h(t: TabletSession, items: Record<string, boolean>, note?: string) {
+/** Sesi tablet ini yang masih terbuka di DB. Sudah tertutup (mis. ditutup login lain): 401 seperti `requireTablet`. */
+async function openSessionOf(t: TabletSession): Promise<OpenSessionRow> {
+  const row = (await openSessions(db(), { unitId: t.unitId })).find((r) => r.id === t.sessionId)
+  if (!row) throw loginRequired()
+  return row
+}
+
+/** Ringkasan sesi sampai sekarang untuk modal Shift selesai (sesi belum ditutup). */
+export async function shiftSummary(t: TabletSession) {
+  const row = await openSessionOf(t)
+  const now = await siteNow()
+  const [summary, { prevHm }] = await Promise.all([
+    sessionSummary(db(), {
+      unitId: row.unitId,
+      from: row.loginAt,
+      to: now,
+      hmStart: row.hmLogin,
+      hmEnd: null,
+    }),
+    p2hInfo(t.sessionId, t.unitId),
+  ])
+  // shift milik sesi (bukan shift sekarang): operator yang lembur lewat jam ganti shift tetap melihat shift-nya sendiri
+  const shift = shiftByDate(row.shiftDate, row.shiftCode)
+  return {
+    summary,
+    loginAt: row.loginAt.toISOString(),
+    endsAt: shift.end.toISOString(),
+    shiftCode: shift.code,
+    shiftName: shift.name,
+    shiftDate: shift.shiftDate,
+    hmStart: row.hmLogin,
+    prevHm,
+  }
+}
+
+/**
+ * Shift selesai: validasi HM akhir (sesi tetap terbuka kalau ditolak), tutup sesi dengan ringkasan, tahan unit
+ * (Standby S07 kecuali breakdown), lalu hancurkan cookie. Sesi yang sudah tertutup (ketuk dua kali): 401.
+ */
+export async function shiftEnd(t: TabletSession, hm: number, confirmLargeGap: boolean) {
+  const row = await openSessionOf(t)
+  const at = await siteNow()
+  // jam kerja sama dengan ringkasan: login sampai jam tutup (shift_end memakai jam tutup apa adanya)
+  const end = workWindowEnd({ reason: 'shift_end', logoutAt: at, lastSeenAt: null })
+  const workSeconds = Math.max(0, Math.round((end.getTime() - row.loginAt.getTime()) / 1000))
+  // batas bawah: HM awal sesi ini, kalau belum ada HM terakhir unit dari sesi lain. Cek selisih besar butuh HM awal
+  const prevHm = row.hmLogin === null ? (await p2hInfo(t.sessionId, t.unitId)).prevHm : null
+  const check = checkHmEnd({ hmEnd: hm, hmStart: row.hmLogin ?? prevHm, workSeconds })
+  if (!check.ok) {
+    throw new AppError(
+      400,
+      'HM_BELOW_START',
+      row.hmLogin !== null
+        ? tr(
+            'HM akhir {0} lebih kecil dari HM awal ({1}). Cek lagi angka di HM meter.',
+            fmtHmInput(hm),
+            fmtHmInput(check.min),
+          )
+        : tr(
+            'HM akhir {0} lebih kecil dari HM terakhir unit ({1}). Cek lagi angka di HM meter.',
+            fmtHmInput(hm),
+            fmtHmInput(check.min),
+          ),
+    )
+  }
+  if (row.hmLogin !== null && check.largeGap && !confirmLargeGap) {
+    throw new AppError(
+      400,
+      'HM_LARGE_GAP',
+      tr(
+        'Selisih HM {0} jam, padahal kerja {1} jam. Cek lagi HM meter, lalu konfirmasi.',
+        fmtNumber(check.gapHours, 1),
+        fmtNumber(workSeconds / 3600, 1),
+      ),
+    )
+  }
+  const { closed, summary } = await closeWithSummary({
+    session: row,
+    at,
+    reason: 'shift_end',
+    hm,
+    hmSource: 'operator',
+  })
+  // ditutup pihak lain di antara cek dan tutup: sama seperti sesi yang sudah tertutup
+  if (!closed) throw loginRequired()
+  await holdUnit({ unitId: row.unitId, actor: t.operatorId, at })
+  ;(await tabletSession()).destroy()
+  return { summary }
+}
+
+export async function p2h(
+  t: TabletSession,
+  items: Record<string, boolean>,
+  reasons: Partial<Record<string, string>>,
+  hm: number,
+  note?: string,
+) {
   const failed = Object.entries(items)
     .filter(([, ok]) => !ok)
     .map(([k]) => k)
-  await saveP2h(t.sessionId, { items, note: note ?? null, at: (await siteNow()).toISOString(), failed })
-  if (failed.length === 0) await setStatus(t, 'operating', null)
-  return { ok: failed.length === 0, failed }
+  const noReason = failed.filter((k) => !reasons[k])
+  if (noReason.length > 0) {
+    throw Errors.badRequest(
+      tr('{0} poin ditandai X tanpa alasan. Tulis alasan tiap poin X dulu.', String(noReason.length)),
+    )
+  }
+  const { prevHm } = await p2hInfo(t.sessionId, t.unitId)
+  if (prevHm != null && hm < prevHm) {
+    throw Errors.badRequest(
+      tr(
+        'HM awal {0} lebih kecil dari HM terakhir unit ini ({1}). Cek lagi angka di HM meter.',
+        fmtHmInput(hm),
+        fmtHmInput(prevHm),
+      ),
+    )
+  }
+  // alasan cuma disimpan untuk poin X
+  const failedReasons = Object.fromEntries(failed.map((k) => [k, reasons[k]]))
+  await saveP2h(
+    t.sessionId,
+    {
+      items,
+      reasons: failedReasons,
+      hm,
+      note: note ?? null,
+      at: (await siteNow()).toISOString(),
+      failed,
+    },
+    hm,
+  )
+  // HM awal operator ini juga jadi HM akhir sesi sebelumnya di unit ini kalau sesi itu lupa ditutup
+  const filledId = await fillMissingHmEnd(db(), { unitId: t.unitId, currentSessionId: t.sessionId, hm })
+  if (filledId !== null) {
+    await publishOps({
+      type: 'session_hm_filled',
+      ts: (await siteNow()).toISOString(),
+      actor: t.operatorId,
+      unitId: t.unitId,
+      sessionId: filledId,
+    })
+  }
+  if (failed.length === 0) {
+    await setStatus(t, 'operating', null)
+    return { ok: true, failed, breakdownId: null }
+  }
+  // Ada poin X: unit tidak boleh mulai kerja. P2H tetap tersimpan, lalu unit dilaporkan breakdown lewat
+  // jalur yang sama dengan tombol Lapor breakdown (status unit, alert control room, papan dispatch).
+  // Breakdown yang masih terbuka dipakai ulang, rincian P2H ditambahkan ke keterangannya.
+  const breakdownId = await breakdowns.ensureForUnit(
+    { unitId: t.unitId, categoryCode: P2H_BREAKDOWN_CATEGORY, note: p2hBreakdownNote(failed, reasons) },
+    t.operatorId,
+    'tablet',
+    t.operatorId,
+  )
+  return { ok: false, failed, breakdownId }
+}
+
+/** Kategori breakdown untuk P2H tidak lolos: "Lainnya", rincian poin ada di keterangan. */
+const P2H_BREAKDOWN_CATEGORY = 'B09'
+
+/** "P2H tidak lolos (2 poin): Level oli engine (oli kurang); Fungsi AC (tidak dingin)" */
+function p2hBreakdownNote(failed: string[], reasons: Partial<Record<string, string>>): string {
+  const label = new Map<string, string>(
+    P2H_SECTIONS.flatMap((s) => s.items.map((i) => [i.key, i.label] as [string, string])),
+  )
+  const parts = failed.map((k) => `${label.get(k) ?? k} (${reasons[k] ?? ''})`)
+  return `P2H tidak lolos (${failed.length} poin): ${parts.join('; ')}`.slice(0, 1000)
 }
 
 export async function setStatus(t: TabletSession, status: UnitStatus, reasonCode: string | null) {
@@ -138,21 +379,24 @@ export async function setStatus(t: TabletSession, status: UnitStatus, reasonCode
       tr('Unit masih breakdown. Status kembali ke Operasi setelah control room menyelesaikan perbaikan.'),
     )
   }
-  const at = await siteNow()
-  await publishOps({
-    type: 'status_set',
-    ts: at.toISOString(),
-    actor: t.operatorId,
+  await publishTabletStatus({
     unitId: t.unitId,
+    actor: t.operatorId,
+    at: await siteNow(),
     status,
     reasonCode,
-    source: 'tablet',
   })
-  await sendSim({ cmd: 'set_status', unitId: t.unitId, status, reasonCode })
   return { status, reasonCode }
 }
 
 export async function reportBreakdown(t: TabletSession, categoryCode: string, note?: string) {
+  if (categoryCode === P2H_BREAKDOWN_CATEGORY && (note ?? '').length < 3) {
+    throw new AppError(
+      400,
+      'NOTE_REQUIRED',
+      tr('Tulis kerusakannya dulu untuk breakdown Lainnya, minimal 3 huruf.'),
+    )
+  }
   return breakdowns.create({ unitId: t.unitId, categoryCode, note }, t.operatorId, 'tablet', t.operatorId)
 }
 
@@ -174,16 +418,21 @@ export async function state(t: TabletSession) {
   const now = await siteNow()
   const shift = shiftAt(now)
   const { openOrdersForUnit } = await import('../dispatch/dispatch.repository')
-  const [ctx, u, codes, messages, broadcastAll, openBd, orders, orderRoute] = await Promise.all([
-    tabletContext(t.unitId, t.operatorId),
-    live(t.unitId),
-    delayCodesForTablet(),
-    listMessages(`unit:${t.unitId}`, 50),
-    listMessages('broadcast:all', 5),
-    openBreakdownForUnit(t.unitId),
-    openOrdersForUnit(t.unitId),
-    activeOrderRoute(t.unitId),
-  ])
+  const [ctx, u, codes, messages, broadcastAll, openBd, orders, orderRoute, p2hState, sess, kind] =
+    await Promise.all([
+      tabletContext(t.unitId, t.operatorId),
+      live(t.unitId),
+      delayCodesForTablet(),
+      listMessages(`unit:${t.unitId}`, 50),
+      listMessages('broadcast:all', 5),
+      openBreakdownForUnit(t.unitId),
+      openOrdersForUnit(t.unitId),
+      activeOrderRoute(t.unitId),
+      p2hInfo(t.sessionId, t.unitId),
+      sessionInfo(t.sessionId),
+      unitKind(db(), t.unitId),
+    ])
+  const sessionShiftEnd = sess ? shiftByDate(sess.shiftDate, sess.shiftCode).end : shift.end
   const fleetBroadcast = ctx.fleet ? await listMessages(`broadcast:${ctx.fleet.id}`, 5) : []
   const quick = masterFiles.quickMessages()
   const cats = masterFiles.breakdownCategories().map((c) => ({ code: c.code, name: c.name, icon: c.icon }))
@@ -195,6 +444,13 @@ export async function state(t: TabletSession) {
       name: shift.name,
       date: shift.shiftDate,
       theme: site.shifts.find((s) => s.code === shift.code)?.tablet_theme ?? 'dark',
+      /** jam selesai shift milik sesi ini (bukan shift sekarang): dasar pengingat dan tombol Shift selesai */
+      endsAt: sessionShiftEnd.toISOString(),
+    },
+    session: {
+      loginAt: (sess?.loginAt ?? now).toISOString(),
+      hmStart: sess?.hmLogin ?? null,
+      unitKind: kind,
     },
     unit: ctx.unit,
     operator: ctx.operator,
@@ -211,6 +467,8 @@ export async function state(t: TabletSession) {
     rules: { chatBlockOverKmh: site.rules.chat.block_free_text_over_kmh },
     orders,
     orderRoute,
+    /** belum P2H: tablet balik ke layar P2H. `lastHm` cuma petunjuk angka HM buat operator. */
+    p2h: { done: p2hState.done, lastHm: p2hState.prevHm ?? u?.hm ?? null },
     loaders: Object.fromEntries(
       (await import('../dispatch/dispatch.repository').then((m) => m.fleets())).map((f) => [
         f.id,

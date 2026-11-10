@@ -149,7 +149,7 @@ try {
   await api(cr, '/api/demo/speed', { paused: false })
 
   // ---------------------------------------------------------------- tablet
-  if (['10', '11', '12', '13'].some(want)) {
+  if (['10', '11', '12', '13', '15', '16'].some(want)) {
     const tctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 })
     await tctx.addInitScript(() => {
       const t = sessionStorage.getItem('capture.theme') ?? 'light'
@@ -165,7 +165,14 @@ try {
         .click()
       for (const d of PIN) await t.getByRole('button', { name: d, exact: true }).click()
       await t.getByRole('button', { name: 'Semua aman' }).click()
-      await t.getByRole('button', { name: 'Mulai kerja' }).click()
+      // HM awal: pakai HM terakhir unit (dibulatkan ke atas) supaya lolos cek "HM tidak boleh mundur"
+      const lastHm = await t.evaluate(async () => {
+        const r = await fetch('/api/tablet/state')
+        return r.ok ? ((await r.json()).data?.p2h?.lastHm ?? 0) : 0
+      })
+      const hmStart = Math.ceil(lastHm)
+      await t.locator('#p2h-hm').fill(String(hmStart))
+      await t.getByRole('button', { name: 'Mulai kerja', exact: true }).click()
       await settle(t, 6000)
       // broadcast lama (misal dari skenario hujan) ditutup supaya layar utama bersih
       const dismiss = async () => {
@@ -204,6 +211,27 @@ try {
         await dismiss()
         await sleep(800)
         await shot(t, '13', 'tablet-overspeed')
+      })
+
+      // toast pesan dispatcher (atas tengah) lewat jalur chat asli
+      await step('16', async () => {
+        await sleep(6000) // toast overspeed dari langkah 13 hilang dulu
+        await api(cr, `/api/conversations/unit:${TABLET_UNIT}/messages`, {
+          body: 'Hujan mulai turun di Pit Utara, kurangi kecepatan di jalan angkut.',
+        })
+        await t.getByRole('status').filter({ hasText: 'Hujan mulai turun' }).waitFor({ timeout: 10_000 })
+        await sleep(600)
+        await shot(t, '16', 'tablet-toast')
+        await t.getByRole('status').getByRole('button', { name: 'Tutup' }).first().click()
+      })
+
+      // lembar Shift selesai dengan HM akhir terisi (tidak dikirim: tombol Kembali)
+      await step('15', async () => {
+        await t.getByRole('button', { name: /^Shift selesai/ }).click()
+        await t.locator('#shift-end-hm').fill(String(hmStart))
+        await sleep(800)
+        await shot(t, '15', 'tablet-shift-end')
+        await t.getByRole('button', { name: 'Kembali' }).click()
       })
     } finally {
       await tctx.request.post(`${BASE}/api/tablet/logout`).catch(() => {})

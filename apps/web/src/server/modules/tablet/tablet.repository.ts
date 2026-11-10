@@ -1,4 +1,7 @@
 import 'server-only'
+import { type Db, unitMaxHm } from '@fms/db'
+import type { Crew } from '@fms/domain'
+import type { ShiftCode } from '@fms/shared'
 import { db } from '../../db'
 
 export async function tabletUnits() {
@@ -17,13 +20,13 @@ export async function unitHasTablet(id: string): Promise<boolean> {
   return !!r
 }
 
-/** Operator crew yang sedang shift: roster unit dulu, lalu cadangan crew yang sama. */
-export async function roster(unitId: string, crew: 'A' | 'B') {
+/** Operator crew yang boleh login (satu crew, atau dua crew di jendela login lebih awal): roster unit dulu, lalu cadangan. */
+export async function roster(unitId: string, crews: readonly Crew[]) {
   return db()<{ id: string; name: string; isRoster: boolean }[]>`
     SELECT o.id, o.full_name AS name, (r.operator_id IS NOT NULL) AS is_roster
     FROM operator o
     LEFT JOIN unit_roster r ON r.operator_id = o.id AND r.unit_id = ${unitId}
-    WHERE o.is_active AND o.crew = ${crew} AND (r.operator_id IS NOT NULL OR o.role = 'operator_spare')
+    WHERE o.is_active AND o.crew IN ${db()(crews)} AND (r.operator_id IS NOT NULL OR o.role = 'operator_spare')
     ORDER BY is_roster DESC, o.full_name`
 }
 
@@ -35,28 +38,26 @@ export async function operatorForLogin(id: string) {
   return r ?? null
 }
 
-export async function openSession(p: {
-  unitId: string
-  operatorId: string
-  shiftDate: string
-  shiftCode: string
-  at: Date
-  hm: number | null
-}) {
-  return db().begin(async (tx) => {
-    const sql = tx as unknown as ReturnType<typeof db>
-    // satu sesi aktif per unit dan per operator
-    await sql`UPDATE operator_session SET logout_at = ${p.at}
-              WHERE logout_at IS NULL AND (unit_id = ${p.unitId} OR operator_id = ${p.operatorId})`
-    const [row] = await sql<{ id: number }[]>`
-      INSERT INTO operator_session (unit_id, operator_id, shift_date, shift_code, login_at, hm_login)
-      VALUES (${p.unitId}, ${p.operatorId}, ${p.shiftDate}, ${p.shiftCode}, ${p.at}, ${p.hm}) RETURNING id`
-    return row?.id ?? 0
-  })
+/**
+ * Buka sesi baru. Sesi lama unit/operator yang sama harus sudah ditutup service (dengan ringkasan) sebelum ini.
+ * `hm_login` kosong: diisi P2H (tidak ada sensor HM).
+ */
+export async function openSession(
+  p: { unitId: string; operatorId: string; shiftDate: string; shiftCode: string; at: Date },
+  sql: Db = db(),
+) {
+  const [row] = await sql<{ id: number }[]>`
+    INSERT INTO operator_session (unit_id, operator_id, shift_date, shift_code, login_at)
+    VALUES (${p.unitId}, ${p.operatorId}, ${p.shiftDate}, ${p.shiftCode}, ${p.at}) RETURNING id`
+  return row?.id ?? 0
 }
 
-export async function closeSession(id: number, at: Date, hm: number | null) {
-  await db()`UPDATE operator_session SET logout_at = ${at}, hm_logout = ${hm} WHERE id = ${id} AND logout_at IS NULL`
+/** Data sesi untuk layar tablet: shift pemilik sesi, jam login, HM awal. */
+export async function sessionInfo(id: number) {
+  const [r] = await db()<
+    { shiftDate: string; shiftCode: ShiftCode; loginAt: Date; hmLogin: number | null }[]
+  >`SELECT shift_date, shift_code, login_at, hm_login FROM operator_session WHERE id = ${id}`
+  return r ?? null
 }
 
 export async function sessionActive(id: number): Promise<boolean> {
@@ -66,8 +67,20 @@ export async function sessionActive(id: number): Promise<boolean> {
   return !!r
 }
 
-export async function saveP2h(id: number, p2h: unknown) {
-  await db()`UPDATE operator_session SET p2h = ${db().json(p2h as never)} WHERE id = ${id}`
+/** Simpan P2H. HM awal ketikan operator menggantikan HM sensor yang dicatat saat login. */
+export async function saveP2h(id: number, p2h: unknown, hm: number) {
+  await db()`UPDATE operator_session SET p2h = ${db().json(p2h as never)}, hm_login = ${hm} WHERE id = ${id}`
+}
+
+/**
+ * Sudah P2H di sesi ini, dan HM terakhir unit dari sesi lain. HM tidak pernah turun, jadi ambil yang
+ * terbesar dari HM awal dan HM akhir semua sesi lain (sesi tanpa HM tidak menyembunyikan sesi lama).
+ */
+export async function p2hInfo(sessionId: number, unitId: string) {
+  const sql = db()
+  const [cur] = await sql<{ done: boolean }[]>`
+    SELECT p2h IS NOT NULL AS done FROM operator_session WHERE id = ${sessionId}`
+  return { done: cur?.done ?? false, prevHm: await unitMaxHm(sql, { unitId, excludeSessionId: sessionId }) }
 }
 
 export async function tabletContext(unitId: string, operatorId: string) {

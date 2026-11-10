@@ -1,12 +1,14 @@
 import { KEYS, type UiEvent } from '@fms/shared'
 import { toErrorResponse } from '@/server/http'
-import { requireTablet } from '@/server/modules/tablet/tablet.service'
+import { requireTablet, touchTablet } from '@/server/modules/tablet/tablet.service'
 import { hub } from '@/server/realtime/hub'
 import { sseResponse } from '@/server/realtime/sse'
 import { redis } from '@/server/redis'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
+
+const TABLET_SEEN_EVERY_MS = 60_000
 
 /**
  * SSE tablet: event khusus unit (`ui:unit:{id}`: pesan, perintah, breakdown, alert unit) + posisi semua unit
@@ -30,9 +32,17 @@ export async function GET(req: Request) {
         }),
       )
     }
-    return hub.subscribe((ev: UiEvent, raw, unitId) => {
+    // tablet yang tetap tersambung dianggap aktif: perbarui tiap menit (requireTablet sudah mencatat saat tersambung)
+    const seen = setInterval(() => {
+      touchTablet(t.sessionId).catch(() => {})
+    }, TABLET_SEEN_EVERY_MS)
+    const unsubscribe = hub.subscribe((ev: UiEvent, raw, unitId) => {
       if (unitId === t.unitId) send(raw)
       else if (unitId === null && (ev.type === 'units' || ev.type === 'clock')) send(raw)
     })
+    return () => {
+      clearInterval(seen)
+      unsubscribe()
+    }
   })
 }

@@ -1,3 +1,5 @@
+import { P2H_SECTIONS } from '../p2h'
+
 /**
  * Kamus Inggris. Kunci = teks Indonesia persis seperti di kode, `{0}` diisi argumen `tr()`.
  * Istilah lapangan & alasan pilihan kata: docs/06-design-system.md bagian 9.
@@ -79,6 +81,7 @@ export const EN: Record<string, string> = {
   'Area terlarang': 'Restricted area',
   'Sinyal hilang': 'Signal lost',
   'Saran dispatch': 'Dispatch suggestion',
+  'HM akhir belum diisi': 'End hour meter missing',
   Baru: 'New',
   Diterima: 'Acknowledged',
   Ditangani: 'In progress',
@@ -365,6 +368,8 @@ export const EN: Record<string, string> = {
   Fasilitas: 'Facility',
   Angkut: 'Hauling',
   Kembali: 'Returning',
+  /** tombol kembali ke layar sebelumnya (bukan fase trip) */
+  'Kembali|nav': 'Back',
   Buatan: 'Custom',
   'Klik titik asal di peta': 'Click the origin point on the map',
   'Klik titik tujuan di peta': 'Click the destination point on the map',
@@ -723,6 +728,105 @@ export const EN: Record<string, string> = {
   'Semua aman': 'All safe',
   'P2H gagal disimpan, coba lagi': 'P2H failed to save, try again',
   'Mulai kerja': 'Start work',
+  '{0} poin belum dijawab.': '{0} items not answered.',
+  'Tulis alasan {0} poin X.': 'Write the reason for {0} X items.',
+  'Isi HM awal dulu.': 'Enter the start HM first.',
+  'Ada {0} poin X: unit tidak boleh mulai kerja. P2H tetap dikirim dan unit masuk breakdown supaya dispatcher bisa cari pengganti.':
+    '{0} items marked X: the unit may not start work. The P2H is still sent and the unit goes to breakdown so the dispatcher can find a replacement.',
+  'Semua aman, siap mulai kerja.': 'All safe, ready to start work.',
+  'Kirim P2H dan lapor breakdown': 'Send P2H and report breakdown',
+  'P2H tidak lolos, {0} poin': 'P2H failed, {0} items',
+  'Unit breakdown': 'Unit breakdown',
+  'Belum ditugaskan': 'Not assigned yet',
+  'Unit belum bisa dipakai sampai control room menyelesaikan perbaikan.':
+    'The unit cannot be used until the control room finishes the repair.',
+  'Chat dispatcher': 'Chat dispatcher',
+  'Progres penanganan': 'Repair progress',
+  'Tahap sekarang': 'Current step',
+  'Cek unit sebelum jalan. Pilih centang kalau aman, X kalau tidak aman dan tulis alasannya. Lalu isi HM awal.':
+    'Check the unit before driving. Tick if safe, X if not safe and write the reason. Then enter the start HM.',
+  'Sisanya aman': 'Rest is safe',
+  Aman: 'Safe',
+  'Tidak aman': 'Not safe',
+  'Alasan tidak aman: {0}': 'Reason not safe: {0}',
+  'Alasan tidak aman, contoh: hose bocor di sisi kiri': 'Reason, e.g. hose leaking on the left side',
+  '{0} poin ditandai X tanpa alasan. Tulis alasan tiap poin X dulu.':
+    '{0} items marked X without a reason. Write a reason for every X item first.',
+  'Horse meter awal (jam)': 'Start hour meter (hours)',
+  'Angka di HM meter, contoh 12345,6': 'Reading on the HM gauge, e.g. 12345,6 (decimal comma)',
+  'Desimal pakai koma, maksimal 1 angka di belakang koma, contoh 12345,6':
+    'Use a decimal comma with at most 1 decimal digit, e.g. 12345,6',
+  'HM terakhir tercatat {0} jam': 'Last recorded HM {0} h',
+  'HM terakhir tercatat': 'Last recorded HM',
+  'HM awal harus sama atau lebih besar dari angka ini.': 'Start HM must be equal to or above this number.',
+  'Belum ada catatan HM untuk unit ini.': 'No HM recorded for this unit yet.',
+  'HM sekarang di HM meter unit': 'Current reading on the unit HM gauge',
+  'Contoh 12345,6': 'E.g. 12345,6 (decimal comma)',
+  'HM {0} lebih kecil dari HM terakhir {1}. Cek lagi angka di HM meter.':
+    'HM {0} is below the last HM {1}. Check the HM gauge again.',
+  'Naik {0} jam dari HM terakhir.': 'Up {0} h from the last HM.',
+  'HM awal lebih kecil dari HM terakhir.': 'Start HM is below the last HM.',
+  wajib: 'required',
+  'Baca angka di HM meter unit.': 'Read the number on the unit HM gauge.',
+  'HM awal {0} lebih kecil dari HM terakhir unit ini ({1}). Cek lagi angka di HM meter.':
+    'Start HM {0} is lower than the last HM of this unit ({1}). Check the HM gauge again.',
+  'HM akhir {0} lebih kecil dari HM awal ({1}). Cek lagi angka di HM meter.':
+    'End HM {0} is lower than the start HM ({1}). Check the HM gauge again.',
+  'HM akhir {0} lebih kecil dari HM terakhir unit ({1}). Cek lagi angka di HM meter.':
+    'End HM {0} is lower than the last HM of this unit ({1}). Check the HM gauge again.',
+  'Selisih HM {0} jam, padahal kerja {1} jam. Cek lagi HM meter, lalu konfirmasi.':
+    'HM difference is {0} h, but the shift ran {1} h. Check the HM gauge again, then confirm.',
+  'Pemeriksaan di luar kabin': 'Outside cabin check',
+  'Keliling unit, mesin mati': 'Walk around, engine off',
+  'Pemeriksaan di dalam kabin': 'Inside cabin check',
+  'Mesin menyala': 'Engine running',
+  'Level oli engine': 'Engine oil level',
+  'Level air radiator': 'Radiator coolant level',
+  'Level minyak kopling': 'Clutch fluid level',
+  'Level oli hidrolik': 'Hydraulic oil level',
+  'Drain compressor tank (tangki udara)': 'Drain compressor tank (air tank)',
+  'Drain water separator': 'Drain water separator',
+  'Level oli power steering': 'Power steering oil level',
+  'Kebersihan alat': 'Unit cleanliness',
+  'Tidak ada keluhan dari operasi sebelumnya': 'No complaints from the previous operation',
+  'Kondisi radiator dan baut mounting kabin': 'Radiator and cabin mounting bolts condition',
+  'Kondisi kabin (kaca spion, kaca depan, wiper, tangga, bumper)':
+    'Cabin condition (mirrors, windscreen, wiper, ladder, bumper)',
+  'Kondisi lampu kerja depan dan belakang': 'Front and rear work lights condition',
+  'Shock absorber, tie rod, king pin, dan baut lainnya':
+    'Shock absorbers, tie rods, king pins, and other bolts',
+  'Kondisi cylinder dump, baut bracket cylinder dump, dan hose hydraulic':
+    'Dump cylinder, dump cylinder bracket bolts, and hydraulic hoses condition',
+  'Baut mounting transmisi, mounting engine, propeller shaft, dan differential':
+    'Transmission mounting, engine mounting, propeller shaft, and differential bolts',
+  'Kondisi ban dan baut roda': 'Tires and wheel bolts condition',
+  'Kondisi trunnion, cover bearing hub, dan final drive':
+    'Trunnion, hub bearing cover, and final drive condition',
+  'Kondisi dump, pin dump, tail gate, dan rantai lock tail gate':
+    'Dump body, dump pins, tail gate, and tail gate lock chain condition',
+  'Kondisi spring depan dan belakang, center pin, U-bolt, bracket spring, dan baut':
+    'Front and rear springs, center pin, U-bolts, spring brackets, and bolts condition',
+  'Kondisi fuel tank dan clamp pengikat': 'Fuel tank and mounting clamps condition',
+  'Kondisi air cleaner dan pre-cleaner': 'Air cleaner and pre-cleaner condition',
+  'Tidak ada kebocoran oli, fuel, dan air radiator': 'No oil, fuel, or coolant leaks',
+  'Chamber brake, hose angin, dan tidak ada kebocoran angin': 'Brake chambers, air hoses, and no air leaks',
+  'Center pin dan baut bracket': 'Center pin and bracket bolts',
+  'Fungsi indikator dan kondisi monitor panel': 'Indicators and monitor panel working',
+  'Fungsi brake, parking brake, dan auxiliary brake': 'Brake, parking brake, and auxiliary brake working',
+  'Fungsi steering': 'Steering working',
+  'Fungsi seat belt': 'Seat belt working',
+  'Fungsi lampu kerja depan dan belakang': 'Front and rear work lights working',
+  'Fungsi mirror (spion)': 'Mirrors working',
+  'Fungsi wiper dan washer': 'Wiper and washer working',
+  'Fungsi klakson': 'Horn working',
+  'Fungsi hydraulic dump': 'Hydraulic dump working',
+  'Fungsi transmisi': 'Transmission working',
+  'Fungsi AC': 'Air conditioning working',
+  'Kebersihan ruang kabin': 'Cabin cleanliness',
+  'Tidak ada keluhan saat pengetesan unit': 'No complaints during the unit test',
+  'Tidak ada kebocoran oli, air radiator, dan fuel saat mesin hidup':
+    'No oil, coolant, or fuel leaks with the engine running',
+  'Tidak ada kebocoran angin saat mesin hidup': 'No air leaks with the engine running',
   'Diterima control room': 'Acknowledged by control room',
   'Sinyal ok': 'Signal OK',
   'Sinyal putus': 'Signal lost',
@@ -737,11 +841,32 @@ export const EN: Record<string, string> = {
   'Tema malam': 'Night theme',
   'Layar penuh': 'Full screen',
   'Status belum terkirim': 'Status not sent',
-  'Ganti status': 'Change status',
+  'Problem productivity': 'Productivity problem',
+  'Sekarang: {0}': 'Now: {0}',
+  'Lanjut operasi': 'Resume operation',
   'Pilih jenis kerusakan. Lokasi {0}terkirim otomatis ke control room.':
     'Select the failure type. Location {0}is sent to the control room automatically.',
   'Laporan breakdown terkirim ke control room': 'Breakdown report sent to the control room',
   'Laporan belum terkirim, coba lagi': 'Report not sent, try again',
+  'Lapor breakdown: lainnya': 'Report breakdown: other',
+  'Tulis kerusakannya': 'Describe the damage',
+  'Contoh: AC mati, kaca depan retak, bunyi aneh di gardan':
+    'Example: AC dead, cracked windshield, odd noise in the differential',
+  'Kirim laporan': 'Send report',
+  'Kerusakan lainnya': 'Other damage',
+  'Lokasi {0} terkirim otomatis ke control room.': 'Location {0} is sent to the control room automatically.',
+  'Lokasi terkirim otomatis ke control room.': 'Location is sent to the control room automatically.',
+  'Minimal 3 huruf. Tulis bagian yang rusak dan gejalanya.':
+    'At least 3 characters. Name the broken part and the symptom.',
+  'Terisi dari HM terakhir, ganti sesuai angka di HM meter.':
+    'Prefilled with the last HM, change it to match the HM gauge.',
+  'Sama dengan HM terakhir. Ganti kalau angka di HM meter berbeda.':
+    'Same as the last HM. Change it if the HM gauge shows a different number.',
+  'Tulis kerusakannya dulu untuk breakdown Lainnya, minimal 3 huruf.':
+    'Describe the damage first for an Other breakdown, at least 3 characters.',
+  'Idle: {0}': 'Idle: {0}',
+  'Pilih masalah yang bikin unit idle.': 'Pick the problem that keeps the unit idle.',
+  '{0} masalah': '{0} problems',
   'Pesan belum terkirim': 'Message not sent',
   'Chat control room': 'Control room chat',
   'Belum ada pesan. Pakai pesan cepat di kanan.': 'No messages yet. Use the quick messages on the right.',
@@ -755,9 +880,27 @@ export const EN: Record<string, string> = {
   'Perintah diterima': 'Order accepted',
   'Belum terkirim, coba lagi': 'Not sent, try again',
   Mengerti: 'Understood',
-  'Area terlarang: ': 'Restricted area: ',
-  'Masuk ': 'Entering ',
-  ', batas {0} km/jam': ', limit {0} km/h',
+
+  // tablet: toast notifikasi + modal detail
+  Pesan: 'Message',
+  Zona: 'Zone',
+  'Breakdown: {0}': 'Breakdown: {0}',
+  'Area terlarang: {0}': 'Restricted area: {0}',
+  'Area muat: {0}': 'Loading area: {0}',
+  'Area buang: {0}': 'Dumping area: {0}',
+  'Zona batas speed: {0}': 'Speed limit zone: {0}',
+  'Zona batas speed': 'Speed limit zone',
+  'Perintah selesai': 'Order completed',
+  'Perintah dibatalkan': 'Order cancelled',
+  'Ritase ke-{0} tercatat': 'Trip {0} recorded',
+  Pengirim: 'Sender',
+  Kerusakan: 'Fault',
+  Langkah: 'Step',
+  'Jenis area': 'Area type',
+  'Shift selesai pukul': 'Shift ends at',
+  'Buka Chat': 'Open Chat',
+  'Buka Status breakdown': 'Open Breakdown status',
+  'Shift selesai': 'End of shift',
 
   // lib: status, perintah, event
   'Koneksi ke server putus. Cek jaringan lalu coba lagi.':
@@ -942,6 +1085,56 @@ export const EN: Record<string, string> = {
   'Pilih alasan standby atau delay dulu.': 'Select a standby or delay reason first.',
   'Unit masih breakdown. Status kembali ke Operasi setelah control room menyelesaikan perbaikan.':
     'The unit is still in breakdown. Status returns to Operating after the control room completes the repair.',
+  // Shift selesai di tablet
+  'Lewat {0} mnt': '{0} min over',
+  Operator: 'Operator',
+  Unit: 'Unit',
+  Shift: 'Shift',
+  'Lama per status': 'Time per status',
+  'Belum ada catatan status di shift ini.': 'No status records in this shift yet.',
+  'Ringkasan shift': 'Shift summary',
+  'Jam mulai': 'Start time',
+  'Durasi kerja': 'Work duration',
+  'Ritase dimuat': 'Trips loaded',
+  'Belum ada': 'None yet',
+  'HM awal': 'Start HM',
+  'HM akhir': 'End HM',
+  'Selisih HM': 'HM difference',
+  'Memuat ringkasan shift': 'Loading shift summary',
+  'Naik {0} jam dari HM awal.': 'Up {0} h from the start HM.',
+  'Shift belum bisa ditutup, coba lagi': 'The shift could not be closed, try again',
+  'Isi HM akhir dulu.': 'Fill in the end HM first.',
+  'HM akhir lebih kecil dari HM awal.': 'End HM is lower than the start HM.',
+  'HM akhir lebih kecil dari HM terakhir unit.': 'End HM is lower than the last HM of this unit.',
+  'Setelah shift selesai, unit tetap Breakdown dan tablet kembali ke layar masuk.':
+    'After the shift ends, the unit stays in Breakdown and the tablet returns to the login screen.',
+  'Angka HM sudah dicek? Tekan sekali lagi untuk menutup shift.':
+    'Checked the HM reading? Press once more to close the shift.',
+  'Setelah shift selesai, unit jadi Standby dan tablet kembali ke layar masuk.':
+    'After the shift ends, the unit goes to Standby and the tablet returns to the login screen.',
+  'Cek ringkasan shift, lalu isi HM akhir dari HM meter unit.':
+    'Check the shift summary, then enter the end HM from the unit hour meter.',
+  'Ringkasan shift belum bisa dimuat': 'The shift summary could not be loaded',
+  'HM akhir (jam)': 'End hour meter (hours)',
+  'HM awal shift ini': 'Start HM of this shift',
+  'HM akhir harus sama atau lebih besar dari angka ini.':
+    'End HM must be equal to or greater than this number.',
+  'Ketik angka yang tertulis di HM meter sekarang.': 'Type the number shown on the hour meter now.',
+  'Menutup shift': 'Closing shift',
+  'Ya, HM sudah benar': 'Yes, the HM is correct',
+  'Selesai shift': 'End shift',
+  'Terima kasih, {0}. Unit {1} sekarang Standby.': 'Thank you, {0}. Unit {1} is now on Standby.',
+  'Unit {0} sekarang Standby.': 'Unit {0} is now on Standby.',
+  'Terima kasih, {0}. Unit {1} tetap Breakdown sampai diperbaiki.':
+    'Thank you, {0}. Unit {1} stays in Breakdown until it is repaired.',
+  'Unit {0} tetap Breakdown sampai diperbaiki.': 'Unit {0} stays in Breakdown until it is repaired.',
+  'Operator berikutnya masuk dengan nama dan PIN sendiri.':
+    'The next operator logs in with their own name and PIN.',
+  'Sesi sudah ditutup.': 'The session is already closed.',
+  'Shift selesai {0} mnt lagi': 'Shift ends in {0} min',
+  'Jam shift sudah selesai': 'The shift has ended',
+  'Tekan Shift selesai lalu isi HM akhir sebelum turun dari unit.':
+    'Press End of shift and enter the end HM before leaving the unit.',
 }
 
 /** Teks yang disimpan sebagai data (master, seed, worker). Dipakai `translateData`, cocok penuh saja. */
@@ -975,6 +1168,28 @@ export const EN_DATA: Record<string, string> = {
   'Cek unit ringan': 'Minor unit check',
   'Pindah front': 'Moving front',
   'Servis berkala (PM)': 'Scheduled service (PM)',
+  Demo: 'Protest',
+  Istirahat: 'Rest',
+  Sholat: 'Prayer',
+  'Front bergelombang': 'Bumpy front',
+  'Front licin': 'Slippery front',
+  'Front sempit': 'Narrow front',
+  'Front melorong': 'Sunken front',
+  'Tinggi jenjang tidak standar': 'Non-standard bench height',
+  'Front lunak': 'Soft front',
+  'Front crowded': 'Crowded front',
+  'Front berair': 'Wet front',
+  'Front miring': 'Sloped front',
+  'Jalan bergelombang': 'Bumpy road',
+  'Jalan sempit': 'Narrow road',
+  'Jalan berdebu/berkabut': 'Dusty/foggy road',
+  'Jalan crowded': 'Crowded road',
+  'Disposal bergelombang': 'Bumpy disposal',
+  'Disposal licin': 'Slippery disposal',
+  'Disposal sempit': 'Narrow disposal',
+  'Disposal lunak': 'Soft disposal',
+  'Disposal crowded': 'Crowded disposal',
+  'Disposal berair': 'Wet disposal',
   // pesan cepat
   'Siap, laksanakan': 'Copy, will do',
   'Antri lama di loading': 'Long queue at loading',
@@ -1079,10 +1294,13 @@ const num = (s: string) => s.replace(/\./g, '').replace(',', '.')
 
 type PatternTo = string | ((...m: string[]) => string)
 
+const P2H_LABELS: string[] = P2H_SECTIONS.flatMap((s) => s.items.map((i) => i.label))
+
 /** Pola teks buatan worker/seed/lokasi yang berisi angka atau kode. Harus cocok seluruh teks. */
 export const EN_PATTERNS: [RegExp, PatternTo][] = [
   [/^(.+) idle lebih dari (\d+) menit$/, '$1 idle for more than $2 minutes'],
   [/^Sensor BBM (.+) janggal$/, 'Fuel sensor $1 looks abnormal'],
+  [/^HM akhir (.+) belum diisi$/, 'End hour meter for $1 not filled'],
   [/^Overspeed (.+): (\d+) km\/jam di batas (\d+)$/, 'Overspeed $1: $2 km/h at limit $3'],
   [
     /^Tingkat (ringan|sedang|berat), (\d+) detik di atas batas\.$/,
@@ -1112,6 +1330,18 @@ export const EN_PATTERNS: [RegExp, PatternTo][] = [
     (_, who, note) => `Assigned to ${(who as string).replace('Mekanik', 'Mechanic')}${note ?? ''}`,
   ],
   [/^Mekanik (.+) ditugaskan$/, 'Mechanic $1 assigned'],
+  // keterangan breakdown dari P2H tidak lolos: poin diterjemahkan, alasan ketikan operator tetap
+  [
+    /^P2H tidak lolos \((\d+) poin\): (.+)$/,
+    (_, n, body) =>
+      `P2H failed (${n} ${n === '1' ? 'item' : 'items'}): ${(body as string)
+        .split('; ')
+        .map((part) => {
+          const item = P2H_LABELS.find((l) => part.startsWith(`${l} (`))
+          return item ? (EN[item] ?? item) + part.slice(item.length) : part
+        })
+        .join('; ')}`,
+  ],
   // label lokasi dari describeLocation
   [
     /^(\S+) KM ([\d.,]+)(?: \(dekat (.+)\))?$/,

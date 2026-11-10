@@ -4,6 +4,7 @@ import { sendMessageSchema } from '../chat/chat.schema'
 import {
   loginSchema,
   p2hSchema,
+  shiftEndSchema,
   statusSchema,
   tabletBreakdownSchema,
   tabletUnitIdSchema,
@@ -35,7 +36,17 @@ export async function stateController() {
 export async function p2hController(req: Request) {
   const t = await service.requireTablet()
   const b = await parseJson(req, p2hSchema)
-  return ok(await service.p2h(t, b.items, b.note))
+  return ok(await service.p2h(t, b.items, b.reasons, b.hm, b.note))
+}
+
+export async function shiftSummaryController() {
+  return ok(await service.shiftSummary(await service.requireTablet()))
+}
+
+export async function shiftEndController(req: Request) {
+  const t = await service.requireTablet()
+  const b = await parseJson(req, shiftEndSchema)
+  return ok(await service.shiftEnd(t, b.hm, b.confirmLargeGap))
 }
 
 export async function statusController(req: Request) {

@@ -40,7 +40,7 @@ make up-prod
 make seed-prod
 ```
 
-`make seed-prod` me-restart worker, simulator, dan web sendiri sesudah seed. Perintah ini mengganti seluruh isi database, jadi hanya untuk pemasangan pertama atau reset.
+`make seed-prod` me-restart worker, simulator, dan web sendiri sesudah seed. Perintah ini mengganti seluruh isi database, jadi hanya untuk pemasangan pertama atau reset. Kalau update menambah kode di `data/master/delay-codes.json` (mis. kode standby S11 sampai S13 dan kode Idle F/R/P di 6 Nov), server yang sudah jalan butuh `make seed-prod` atau insert baris kode itu manual ke tabel `delay_code`; tanpa itu tombol Problem productivity di tablet gagal untuk kode baru.
 
 Web jalan di port 3200 (ganti lewat `WEB_DOCKER_PORT` di `.env` kalau bentrok; `WEB_PORT` cuma dipakai `make dev`). Buka port itu di firewall. Postgres dan Redis hanya terbuka di `127.0.0.1`. Aplikasi belum memakai HTTPS.
 

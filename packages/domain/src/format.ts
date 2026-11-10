@@ -62,6 +62,21 @@ export function fmtNumber(n: number | null | undefined, decimals = 0): string {
   return isNum(n) ? nf(decimals, decimals).format(n) : EMPTY
 }
 
+/**
+ * Standar ketik HM (horse meter) di semua bahasa: angka tanpa pemisah ribuan, desimal pakai koma,
+ * maksimal 1 angka di belakang koma (`12345,6`). Selain itu null.
+ */
+export function parseHm(s: string): number | null {
+  const t = s.replace(/\s+/g, '')
+  if (!/^\d+(,\d)?$/.test(t)) return null
+  return Number(t.replace(',', '.'))
+}
+
+/** HM dalam format ketik yang sama dengan `parseHm`: 15780.2 jadi `15780,2`. */
+export function fmtHmInput(n: number): string {
+  return n.toFixed(1).replace('.', ',')
+}
+
 /** Angka dengan satuan: `12.500 BCM`, `1.120 ton`, `52 L/jam`. */
 export function fmtQty(n: number | null | undefined, unit: string, decimals = 0): string {
   return isNum(n) ? `${fmtNumber(n, decimals)} ${localUnit(unit)}` : EMPTY

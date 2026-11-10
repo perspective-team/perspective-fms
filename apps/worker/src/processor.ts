@@ -2,7 +2,7 @@
  * Prosesor worker: telemetri mentah + event ops jadi data turunan (status jam kerja, zona, ritase,
  * overspeed, idle, BBM, offline, breakdown, isi ulang) dan event UI. Semua penulisan DB lewat DbWriter.
  */
-import type { Db } from '@fms/db'
+import type { Db, OpenSessionRow } from '@fms/db'
 import {
   insertAlert,
   insertBreakdown,
@@ -19,10 +19,13 @@ import {
   type OverspeedEvent,
   refuelDeviationPct,
   shiftAt,
+  shiftByDate,
 } from '@fms/domain'
 import type {
   AlertLite,
   OpsEvent,
+  SessionSummary,
+  SimCommand,
   TelemetryV1,
   UiEvent,
   UnitActivity,
@@ -33,9 +36,10 @@ import type {
 import { CHANNELS } from '@fms/shared'
 import type { Redis } from '@fms/shared/redis'
 import { type Ctx, reloadGeofences, reloadRules } from './context'
+import { applySessionEvent, NO_OPERATOR_REASON } from './sessions'
 import type { DbWriter } from './writer'
 
-type LiveUnit = {
+export type LiveUnit = {
   id: string
   lon: number
   lat: number
@@ -75,6 +79,8 @@ type LiveUnit = {
   opSince: number
   /** operator yang login di tablet (menimpa roster default) */
   sessionOperatorId?: string | null
+  /** unit ditahan tanpa operator (sesi ditutup): `operatorFor` null sampai login baru atau demo reset */
+  noOperator?: boolean
 }
 
 export type ProcessorState = {
@@ -101,7 +107,7 @@ export class Processor {
     private readonly sql: Db,
     private readonly redis: Redis,
     private readonly writer: DbWriter,
-    private readonly opts: { saveIntervalS: number },
+    private readonly opts: { saveIntervalS: number; log?: { error: (obj: object, msg: string) => void } },
   ) {}
 
   // ---------------------------------------------------------------- state
@@ -180,6 +186,7 @@ export class Processor {
 
   private operatorFor(id: string, ts: number): string | null {
     const live = this.units.get(id)
+    if (live?.noOperator) return null
     if (live?.sessionOperatorId) return live.sessionOperatorId
     const info = this.ctx.units.get(id)
     if (!info) return null
@@ -565,18 +572,8 @@ export class Processor {
     const ts = Date.parse(e.ts)
     if (ts > this.now) this.now = ts
     switch (e.type) {
-      case 'status_set': {
-        const u = this.units.get(e.unitId)
-        if (!u) return
-        if (e.status === 'operating' && u.opStatus !== 'operating') u.opSince = ts
-        u.opStatus = e.status
-        u.opReason = e.reasonCode
-        u.opSource = e.source
-        const eff = this.effective(u, { status: 'operating', reason: null })
-        // aktivitas dipertahankan; status 'operating' akan dihitung ulang dari telemetri berikutnya
-        this.transition(u, ts, eff.status, eff.reason, u.activity, e.source)
-        return
-      }
+      case 'status_set':
+        return this.setOpStatus(e, ts)
       case 'breakdown_reported':
         return this.onBreakdown(e, ts)
       case 'breakdown_updated': {
@@ -635,15 +632,24 @@ export class Processor {
         this.dispatch?.evaluate(ts)
         return
       case 'demo_reset':
+        for (const u of this.units.values()) u.noOperator = false
         await this.writer.flush()
         await this.dispatch?.resetFromDb()
         await reloadGeofences(this.sql, this.ctx)
         return
       case 'operator_session': {
         const u = this.units.get(e.unitId)
-        if (u) u.sessionOperatorId = e.operatorId
+        if (u) applySessionEvent(u, { operatorId: e.operatorId, hold: e.hold })
         return
       }
+      case 'session_hm_filled':
+        // HM akhir sesi itu sudah terisi: alert "HM akhir belum diisi" selesai
+        this.writer.enqueue('hm-filled', async (sql) => {
+          this.publishAlertUpdates(
+            await resolveAlertsByRef(sql, 'operator_session', e.sessionId, new Date(ts), e.actor),
+          )
+        })
+        return
       case 'weather_changed':
         this.writer.enqueue('weather', async (sql) => {
           await sql`UPDATE weather_log SET ended_at = ${new Date(ts)} WHERE ended_at IS NULL`
@@ -659,6 +665,74 @@ export class Processor {
       default:
         return
     }
+  }
+
+  /** Status dasar unit dari operator/dispatcher/tablet (jalur `status_set`). Selama breakdown, status lain diabaikan. */
+  private setOpStatus(
+    e: { unitId: string; status: UnitStatus; reasonCode: string | null; source: LiveUnit['opSource'] },
+    ts: number,
+  ) {
+    const u = this.units.get(e.unitId)
+    if (!u) return
+    // breakdown hanya selesai lewat breakdown_updated resolved (control room). Status lain yang datang
+    // selama breakdown terbuka (mis. operator tiruan simulator yang memulihkan state lama) diabaikan.
+    if (u.opStatus === 'breakdown' && e.status !== 'breakdown') return
+    if (e.status === 'operating' && u.opStatus !== 'operating') u.opSince = ts
+    u.opStatus = e.status
+    u.opReason = e.reasonCode
+    u.opSource = e.source
+    const eff = this.effective(u, { status: 'operating', reason: null })
+    // aktivitas dipertahankan; status 'operating' akan dihitung ulang dari telemetri berikutnya
+    this.transition(u, ts, eff.status, eff.reason, u.activity, e.source)
+  }
+
+  /**
+   * Sesi yang baru ditutup otomatis (timeout): unit ditahan tanpa operator, Standby S07 (kecuali breakdown),
+   * simulator diminta menahan unit, dan dispatcher diberi tahu HM akhirnya belum diisi.
+   */
+  async onSessionsTimedOut(
+    list: Array<{ session: OpenSessionRow; summary: SessionSummary }>,
+    at: Date = new Date(this.now || Date.now()),
+  ) {
+    for (const { session } of list) {
+      // satu sesi gagal tidak boleh membuat sesi lain tidak ditahan dan tidak diberi alert
+      try {
+        await this.handleTimedOutSession(session, at)
+      } catch (err) {
+        const log = this.opts.log ?? console
+        log.error({ err, sessionId: session.id, unitId: session.unitId }, 'gagal memproses sesi timeout')
+      }
+    }
+  }
+
+  private async handleTimedOutSession(session: OpenSessionRow, at: Date) {
+    const u = this.units.get(session.unitId)
+    if (u) {
+      // tanda tanpa operator dulu, supaya interval Standby berikut tidak dicatat atas nama operator lama
+      applySessionEvent(u, { operatorId: null, hold: true })
+      this.setOpStatus(
+        { unitId: u.id, status: 'standby', reasonCode: NO_OPERATOR_REASON, source: 'tablet' },
+        at.getTime(),
+      )
+      await this.redis.publish(
+        CHANNELS.simCommand,
+        JSON.stringify({ cmd: 'tablet', unitId: u.id, attached: false, hold: true } satisfies SimCommand),
+      )
+    }
+    const [op] = await this.sql<{ fullName: string }[]>`
+      SELECT full_name FROM operator WHERE id = ${session.operatorId}`
+    const shift = shiftByDate(session.shiftDate, session.shiftCode)
+    this.alert({
+      type: 'hm_missing',
+      severity: 'info',
+      unitId: session.unitId,
+      refTable: 'operator_session',
+      refId: session.id,
+      title: `HM akhir ${session.unitId} belum diisi`,
+      message: `${op?.fullName ?? session.operatorId}, ${shift.name} ${session.shiftDate}`,
+      targetRoles: ['dispatcher'],
+      createdAt: at,
+    })
   }
 
   private onBreakdown(e: Extract<OpsEvent, { type: 'breakdown_reported' }>, ts: number) {

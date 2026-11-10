@@ -198,7 +198,7 @@ Kartu truk mirip tag magnet di papan dispatch fisik: kode unit besar, strip warn
 
 ```
 +-------------------------------------------------------------------+
-| DT-204  Agus S.   Shift Siang  10.42    GPS ok  Sinyal ok    [=]  |
+| DT-204  Agus S.   Siang  10.42  GPS ok  [ Shift selesai ]    [=]  |
 +------------------------------------------+------------------------+
 |                                          |     ( 40 )   rambu     |
 |                                          |      32 km/jam         |
@@ -208,14 +208,41 @@ Kartu truk mirip tag magnet di papan dispatch fisik: kode unit besar, strip warn
 |                                          +------------------------+
 |                                          | Ritase  14 / 22        |
 +------------------------------------------+------------------------+
-| [ Status: Operasi ]     [ Lapor Breakdown ]     [ Chat  (2) ]      |
+| [ Problem productivity ]  [ Lapor Breakdown ]  [ Chat  (2) ]       |
 +-------------------------------------------------------------------+
 ```
 
 - Target sentuh minimal 64 px, jarak antar tombol minimal 12 px.
+- Tombol Shift selesai (ikon `LogOut` + teks, `components/tablet/shift-end.tsx`) ada di bar atas dekat nama operator, gaya secondary. Lewat jam selesai shift milik sesi: merah (`--st-breakdown`) dengan baris kedua "Lewat n mnt" dan pita merah tipis di bar atas. Menu tidak punya tombol Keluar.
+- Tombol Problem productivity punya baris kedua `Sekarang: <status>` dengan titik + garis kiri warna status (`STATUS_DOT` di `lib/status.ts`, token `--st-*` yang sama dengan peta). Tombol tidak diisi penuh supaya tidak tertukar dengan tombol merah Lapor breakdown.
 - Tema siang (terang kontras tinggi) dan malam (gelap redup, teks `#D8D1C3` biar tidak silau).
 
 Susunan HP (lebar < 768 px, varian `max-md:` Tailwind, layout tablet tidak berubah): peta di atas, panel speed + tujuan + ritase/status di bawahnya, bar bawah 3 tombol tetap. Layar pilih unit 2 kolom, login dan keypad PIN bertumpuk atas-bawah, P2H 1 kolom, sheet (status, breakdown, chat, menu) 1 sampai 2 kolom dan latarnya padat (tanpa transparan). Dicek di 390 x 844, 393 x 852, 430 x 932.
+
+#### Toast tablet
+
+Semua notifikasi yang masuk ke tablet tampil sebagai toast besar (`components/tablet/tablet-toaster.tsx`, store `toasts.ts`). Ini komponen terpisah dari toast control room (`alert-toaster`) karena ukuran dan perilakunya beda.
+
+- Posisi atas tengah, di atas semua lembar. Lebar maksimal 640 px dari `md` ke atas, di HP `inset-x-4`. Judul `text-title`, label jenis `text-dense`, baris badan `text-section`. Tanpa `backdrop-blur`, warna hanya token.
+- Hilang sendiri setelah 6 detik (`TOAST_MS`), bisa ditutup dengan X, maksimal 3 bertumpuk (`TOAST_MAX`), yang baru di atas dan yang paling lama dibuang. Tidak menambah bunyi: bunyi tetap dari `play()` yang sudah ada.
+- Ditekan: modal detail di atas layar utama (tidak pindah halaman) dengan isi per jenis dan tombol aksi. Toast yang hilang tidak menutup modal yang sedang terbuka.
+- Setiap jenis punya ikon + label + warna token (garis kiri dan kotak ikon), tidak pernah warna saja:
+
+| Jenis                                | Ikon             | Token            | Tombol di modal                                       |
+| ------------------------------------ | ---------------- | ---------------- | ----------------------------------------------------- |
+| Pesan (chat dispatcher)              | `MessageSquare`  | `--accent`       | Buka Chat                                             |
+| Breakdown (tahap berubah)            | `Wrench`         | `--st-breakdown` | Buka Status breakdown (tidak ada kalau sudah selesai) |
+| Perintah diterima                    | `ClipboardCheck` | `--st-operating` | tidak ada                                             |
+| Status perintah (selesai/dibatalkan) | `ClipboardList`  | `--st-standby`   | tidak ada                                             |
+| Ritase tercatat                      | `Repeat`         | `--chart-1`      | tidak ada                                             |
+| Zona (area muat, buang, speed zone)  | `MapPin`         | `--st-delay`     | tidak ada                                             |
+| Zona terlarang                       | `TriangleAlert`  | `--st-breakdown` | tidak ada                                             |
+| Pengingat shift selesai              | `AlarmClock`     | `--sev-serious`  | Shift selesai                                         |
+
+- Bukan toast: kartu perintah baru (tetap kartu sampai Terima), broadcast (tetap banner sampai Mengerti), overspeed (bingkai merah + bunyi). Pesan chat saat lembar Chat terbuka juga tidak dibuat toast. Laporan breakdown yang baru dikirim operator sendiri tidak dibuat toast (sudah ada konfirmasi kirim).
+- Banner zona lama sudah dihapus, diganti toast Zona supaya tidak dobel.
+- Yang harus diakui selalu menang atas toast. Urutan lapisan ada di `components/tablet/layers.ts` (satu tempat): lembar `z-40`, modal toast `z-50`, kolom atas `z-60`, kartu perintah `z-70`, bingkai overspeed `z-80` (di atas modal toast juga).
+- Banner broadcast dirender di baris pertama kolom toast (kolom atas yang sama), jadi toast otomatis mulai di bawahnya dan tidak pernah menutup tombol Mengerti. Kartu perintah ada di atas toast. Di HP, saat ada banner dan/atau kartu perintah, toast tertua disembunyikan (1 per penghalang, sisa minimal 1) supaya tidak ada toast yang tertutup; toast itu tetap hilang sendiri setelah 6 detik.
 
 ## 6. Peta: spesifikasi layer (urutan bawah ke atas)
 
@@ -263,6 +290,7 @@ Basis komponen dari shadcn/ui, tapi gaya disesuaikan token di atas (jangan biark
 - Default Indonesia. Tombol ID/EN (`components/shell/language-switch.tsx`) ada di bar atas, halaman login, layar pairing tablet, dan Menu tablet. Pilihan disimpan di cookie `fms_lang` selama satu tahun, per perangkat.
 - Teks Indonesia di kode jadi kunci: `tr('Perintah terkirim ke {0}', id)`. Terjemahannya di `apps/web/src/lib/i18n/en.ts`. Tanpa library. Teks baru wajib masuk kamus; `i18n.test.ts` gagal kalau ada `tr()` yang kuncinya tidak ada.
 - Konstanta tingkat modul (peta label, daftar opsi) dibungkus `localized(...)`, jangan panggil `tr()` saat modul dimuat.
+- Kata Indonesia yang artinya beda (homonim) pakai kunci berkonteks: akhiran `|konteks` tidak tampil di bahasa Indonesia, Inggrisnya dari kunci lengkap. Contoh `tr('Kembali|nav')` untuk tombol kembali ("Back"), terpisah dari `tr('Kembali')` fase trip ("Returning").
 - Teks dari data (alert worker, label lokasi, kategori, kode delay, pesan cepat, skenario demo) diterjemahkan di pintu masuk klien lewat `localizeData` memakai `EN_DATA` dan `EN_PATTERNS`. Teks bebas operator tidak diterjemahkan.
 - Mode Inggris memakai istilah berikut. Tetap: Breakdown, Standby, Delay, Dispatch, Fleet, Payload, Fuel ratio, Overspeed, Idle, P2H, ISHOMA, KM, BCM, OB, MF, PA/MA/UA/EU. Diterjemahkan: Ritase jadi Trips, BBM jadi Fuel, Armada jadi Fleet. Nama tempat tetap (Pit Utara, Area Muat EX-01).
 - Angka mode Inggris: `12,500 BCM`, `0.78 L/BCM`, `KM 5.0`, `32 km/h`, `6.5 min`, jam `10:42`, tanggal `5 Nov 2026`, tetap WITA.
