@@ -78,6 +78,8 @@ Hasil tes tangan Abel atas `docs/12-tes-manual-flow-v2.md`. Nomor = nomor poin A
 
 ## Grup D: review PDF teman Abel (061126_Review FMS.pdf)
 
+Status terbaru Grup D dan feedback meeting 8 Nov: `docs/14-feedback-meeting-8-nov.md`.
+
 Keputusan: istilah Inggris dipakai juga di mode Indonesia; kolom per jam laporan ikut shift terpilih; bugar selamat berisiko tetap boleh kerja + alert ke control room (sementara, lihat questions.md).
 
 Teks/istilah:
@@ -85,7 +87,7 @@ Teks/istilah:
 - [x] D-10. MF di bawah 1: "Excavator nunggu" jadi "Gantung (kurang truk)".
 - [x] D-14. "Rekonsiliasi isi ulang" jadi "Reconcile Refueling Unit".
 - [x] D-15. "Jam mesin" jadi "Hour Meter (HM)" (halaman Fuel + Excel).
-- [ ] D-8. Tahap cycle time/status: Antri muat jadi Queueing at Loading Point, Muat jadi Loading, Angkut jadi Hauling, Antri buang jadi Queueing at Dumping Point, Buang jadi Dumping, Kembali jadi Returning to front. Excavator: Loading. (Diubah lagi sesudah demo 8 Nov: Queue loading, Loading, Travel load, Queue dump, Dumping, Travel empty.)
+- [x] D-8. Tahap cycle time/status: Antri muat jadi Queueing at Loading Point, Muat jadi Loading, Angkut jadi Hauling, Antri buang jadi Queueing at Dumping Point, Buang jadi Dumping, Kembali jadi Returning to front. Excavator: Loading. (Diubah lagi sesudah demo 8 Nov: Queue loading, Loading, Travel load, Queue dump, Dumping, Travel empty. Selesai di PR #4.)
 - [ ] D-11/12. "Area Muat" jadi "Area Front", "Area Dumping/buang" jadi "Area Disposal" (nama geofence di data + semua label).
 
 Fitur:
