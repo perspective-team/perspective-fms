@@ -6,7 +6,8 @@
   "sideEffects": false,
   "exports": {
     ".": "./src/index.ts",
-    "./location": "./src/location.ts"
+    "./location": "./src/location.ts",
+    "./pit": "./src/pit.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json"

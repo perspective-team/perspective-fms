@@ -97,7 +97,7 @@ Fitur:
 - [x] D-5. Ringkasan: klik kartu PA/MA/UA/EU membuka detail per unit, diurut dari yang paling jelek.
 - [x] D-6. Ringkasan: "5 kendala teratas" jadi diagram pareto (batang jam + garis kumulatif %).
 - [x] D-7. Ringkasan: Ritase per fleet per jam (nilai realistis, maks sekitar 25).
-- [ ] D-9. Dispatch: lokasi front excavator (mis. "Pit Utara") di header kolom.
+- [x] D-9. Dispatch: lokasi front excavator (mis. "Pit Utara") di header kolom.
 - [ ] D-13. Breakdown: dispatcher bisa edit estimasi unit ready (jam) setelah info mekanik. Kode + unit test selesai 8 Nov malam, cek di app live menunggu.
 - [ ] D-16. Alert fatigue dari dashcam (contoh dari simulator).
 - [ ] D-17. Safety: bagian event fatigue per operator.

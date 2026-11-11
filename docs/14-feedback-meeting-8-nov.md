@@ -20,7 +20,7 @@ Sudah: D-2 Fuel, D-4 fuel consumption, D-5 drill-down PA/MA/UA/EU, D-6 pareto, D
 - [ ] D-1. Form bugar selamat. Kode sudah di main, belum dites di app yang jalan.
 - [ ] D-13. Dispatcher ubah estimasi unit ready. Kode sudah di main, belum dites di app yang jalan.
 - [ ] D-3. Dispatcher input cuaca Hujan/Cerah dengan jam mulai/selesai; jam hujan per shift dipakai di UA, EWH, produktivitas. **Sebagian:** rumus di `packages/domain/src/weather.ts` (belum diekspor), tabel `weather_log` ada; API dan tombol topbar masih diparkir di worktree `perspective-fms-next/.superpowers/parked-weather/`.
-- [ ] D-9. Lokasi front (mis. "Front Pit Utara") di header kolom Dispatch. **Sebagian:** tempatnya di UI ada (`pitName`) dan `packages/domain/src/pit.ts` ada, tapi server tidak pernah mengisi, jadi tidak pernah tampil.
+- [x] D-9. Lokasi front (mis. "Front Pit Utara") di header kolom Dispatch. **Selesai 11 Nov malam:** `board()` mengisi `pitName` dari pit yang memuat titik tengah area muat (F1 sampai F3 Pit Utara, F4 dan F5 Pit Selatan). Catatan awal: tempatnya di UI ada (`pitName`) dan `packages/domain/src/pit.ts` ada, tapi server tidak pernah mengisi, jadi tidak pernah tampil.
 - [ ] D-11/12. "Area Muat" jadi "Area Front", "Area Dumping/buang" jadi "Area Disposal": nama di `data/site/geofences.geojson` + label di tablet, Rute & Geofence, Master Data, Setting fleet.
 - [ ] D-16. Alert fatigue dari dashcam (contoh dari simulator). **Sebagian:** tipe alert + migration ada; deteksi di worker dan skenario simulator belum, label alert masih WIP belum commit di worktree.
 - [ ] D-17. Safety: bagian fatigue per operator. **Sebagian:** bagiannya ada, kosong sampai D-16 jalan.

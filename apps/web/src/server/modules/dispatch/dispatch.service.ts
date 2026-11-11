@@ -1,7 +1,9 @@
 import 'server-only'
 import { loadModelPayloads, openTruckSessions } from '@fms/db'
 import { assignmentAcknowledged, fleetFigures, nominalPayload, statusOnAck } from '@fms/domain'
+import { type PitArea, pitAt } from '@fms/domain/pit'
 import { KEYS, type OrderKind, type UnitLive } from '@fms/shared'
+import { readJsonFile } from '@fms/shared/config'
 import { tr } from '@/lib/i18n'
 import type { OrderLite } from '@/lib/orders'
 import type { TabletSession } from '../../auth/session'
@@ -36,6 +38,16 @@ async function liveUnits(): Promise<Record<string, UnitLive>> {
   return Object.fromEntries(list.map((u) => [u.id, u]))
 }
 
+/** Polygon pit dari peta site (layer `pit` di `site-layout.geojson`); file di-cache `readJsonFile`. */
+function pits(): PitArea[] {
+  const fc = readJsonFile<{
+    features: { properties: { layer?: string; name?: string }; geometry: PitArea['geometry'] }[]
+  }>('data/site/site-layout.geojson')
+  return fc.features
+    .filter((f) => f.properties.layer === 'pit' && f.properties.name)
+    .map((f) => ({ name: f.properties.name as string, geometry: f.geometry }))
+}
+
 export async function board() {
   const now = await siteNow()
   const [f, t, orders, open, sessions] = await Promise.all([
@@ -60,7 +72,12 @@ export async function board() {
         : null,
     }
   })
-  return { now: now.toISOString(), fleets: f, trucks: withSession, orders, suggestions: open }
+  const pitList = pits()
+  const withPit = f.map((x) => ({
+    ...x,
+    pitName: x.loadLon != null && x.loadLat != null ? pitAt(x.loadLon, x.loadLat, pitList) : null,
+  }))
+  return { now: now.toISOString(), fleets: withPit, trucks: withSession, orders, suggestions: open }
 }
 
 /** Perkiraan efek pindah truk (angka perencanaan dari kalibrasi fleet). */
