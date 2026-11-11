@@ -215,21 +215,23 @@ export async function fuelHourlyUnit(unitId: string, from: Date, to: Date) {
     WHERE unit_id = ${unitId} AND hour_start >= ${from} AND hour_start < ${to} ORDER BY hour_start`
 }
 
-export async function refuels(from: Date, to: Date) {
+export async function refuels(from: Date, to: Date, unitId?: string) {
   return db()<
     {
       id: number
       unitId: string
       ts: Date
       liters: number
+      hm: number | null
       consumedSincePrevL: number | null
       deviationPct: number | null
       source: string
       fuelman: string | null
     }[]
   >`
-    SELECT id, unit_id, ts, liters, consumed_since_prev_l, deviation_pct, source, fuelman FROM refuel_event
-    WHERE ts >= ${from} AND ts < ${to} ORDER BY ts DESC LIMIT 500`
+    SELECT id, unit_id, ts, liters, hm, consumed_since_prev_l, deviation_pct, source, fuelman FROM refuel_event
+    WHERE ts >= ${from} AND ts < ${to} AND (${unitId ?? null}::text IS NULL OR unit_id = ${unitId ?? null})
+    ORDER BY ts DESC LIMIT 500`
 }
 
 export type UnitCycleRow = {

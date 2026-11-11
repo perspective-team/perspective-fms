@@ -179,6 +179,8 @@ Site      GET  /api/site/geofences | GET /api/site/routes   (file peta statis di
 Unit      GET  /api/units | /api/units/:id | /api/units/:id/track?hours= (maks 24, mundur dari jam site)
           GET  /api/units/:id/history?days=&offset= (1..30, default 7 hari kalender WITA s.d. jam site; offset 1 = berhenti di akhir kemarin: status per hari,
                total jam per status, kejadian non-operasi >= 5 mnt, breakdown + HM, ritase per hari, operator)
+          GET  /api/units/summary (ringkasan shift berjalan per unit, butuh `units`)
+          GET  /api/units/:id/(performance|fuel)?period=shift|today|yesterday|7d|30d (hari produksi; butuh `units` dan kunci tab: production / fuel)
 Dispatch  GET  /api/fleets | POST /api/fleets/:id/(activate|deactivate)
           (activate: 409 `FLEET_LOADER_IN_USE` kalau excavator/area muat dipakai fleet aktif lain)
           GET  /api/fleets/setting | POST /api/fleets/preview | POST /api/fleets | PATCH/DELETE /api/fleets/:id

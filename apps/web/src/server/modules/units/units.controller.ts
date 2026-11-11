@@ -1,12 +1,13 @@
 import 'server-only'
 import { canAccess } from '@fms/domain'
-import { KEYS } from '@fms/shared'
+import { type AccessKey, KEYS } from '@fms/shared'
 import { z } from 'zod'
 import { getRoleAccess } from '../../auth/access'
 import { requireAccess } from '../../auth/guard'
-import { ok } from '../../http'
+import { Errors, ok } from '../../http'
 import { redis } from '../../redis'
-import { resolveUnitPeriod } from './unit-period'
+import { resolveUnitPeriod, type UnitRange, unitPeriodQuery } from './unit-period'
+import { unitFuel, unitPerformance } from './unit-tabs.service'
 import { getUnitShiftStats, getUnits, unitsShiftSummary } from './units.service'
 
 const idSchema = z.string().regex(/^[A-Z]{2}-\d{2,3}$/, 'Kode unit tidak valid')
@@ -42,6 +43,35 @@ export async function summaryController() {
   const { from, to, label } = resolveUnitPeriod('shift', await siteNow())
   const rows = await unitsShiftSummary({ from, to }, can)
   return ok({ period: { label, from: from.toISOString(), to: to.toISOString() }, rows })
+}
+
+type Tab = 'performance' | 'fuel' | 'safety' | 'maintenance'
+const TAB_KEY = {
+  performance: 'production',
+  fuel: 'fuel',
+  safety: 'safety',
+  maintenance: 'maintenance',
+} as const satisfies Record<Tab, AccessKey>
+
+/** Isi tab per unit + periode. Cabang tab baru = satu entri di sini. */
+const TAB_LOADERS: Partial<Record<Tab, (id: string, r: UnitRange) => Promise<unknown>>> = {
+  performance: unitPerformance,
+  fuel: unitFuel,
+}
+
+/** GET /api/units/:id/<tab>?period=: butuh kunci `units` dan kunci tab. */
+export function tabController(tab: Tab) {
+  return async (req: Request, rawId: string) => {
+    await requireAccess('units')
+    await requireAccess(TAB_KEY[tab])
+    const id = idSchema.parse(rawId)
+    const { period } = unitPeriodQuery.parse({
+      period: new URL(req.url).searchParams.get('period') ?? undefined,
+    })
+    const load = TAB_LOADERS[tab]
+    if (!load) throw Errors.notFound(tab)
+    return ok(await load(id, resolveUnitPeriod(period, await siteNow())))
+  }
 }
 
 /** GET /api/units/:id/history?days=N&offset=M (1..30 hari kalender site, default 7; offset hari mundur, Kemarin = 1). */
