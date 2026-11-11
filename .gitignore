@@ -36,3 +36,5 @@ apps/web/next-env.d.ts
 
 # hasil tes vitest lokal
 .vitest/
+
+.superpowers/

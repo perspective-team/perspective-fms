@@ -48,3 +48,15 @@ Abel minta: dipahami lengkap dulu, proper, best practice, mudah dipakai, semua i
 3. Jalan custom + waypoint STA + rambu online + notifikasi tablet.
 4. Machine trail di Site Editor.
 5. Pemandu arah tablet (pakai jalan + waypoint dari langkah 3).
+
+## E. Jawaban Abel (12 Nov, 02:00, sebelum tidur)
+
+- U-3 (daftar unit + detail): rancangan `docs/superpowers/specs/2026-11-12-daftar-unit-detail-design.md`. Tiap tab detail ikut izin menu aslinya. Selesai = commit lokal, push nunggu Abel tes.
+- Site Monitoring = halaman Rute & Geofence mode lihat (peta site + geofence + rute + rambu, tanpa edit, tanpa unit live). Semua edit pindah ke Site Editor.
+- Geofence 2 kotak: **berpasangan, ganti area lama.** Tiap area kerja (ungu processor / merah front) punya kotak kuning destination. Area lama dimigrasi jadi area kerja + kotak kuning dari jalan masuk. Status (antri, loading/dumping, travel) dihitung dari 2 kotak, 1 putaran = 1 rit.
+- Machine trail: garis 24 jam (pilihan 1 / 8 / 24 jam), semua hauler, saring fleet, makin sering dilewati makin tebal.
+- STA: dari awal tiap ruas jalan, otomatis tiap 50 m (STA 0+050), dispatcher bisa tambah STA manual.
+- Rambu online: import **DXF** (file CAD), jenis = set standar tambang (batas speed, tanjakan, turunan, tikungan tajam, simpang, stop, area kerja alat, debu/jarak pandang, larangan menyalip) + teks bebas. Notif tablet 200 m sebelum rambu (toast + bunyi), rambu batas speed mengganti angka batas di tablet.
+- Pemandu arah tablet: teks + suara (Web Speech browser, Bahasa Indonesia), pengumuman 300 m, 100 m, sekarang.
+- Urutan malam ini: kode U-3, lalu **rancangan** (belum kode) Site Monitoring/Site Editor, lalu rancangan hak akses CRUD.
+- Hak akses CRUD baru: per menu per role bisa lihat / tambah / ubah / hapus (menggantikan centang menu saja di `/access`).
