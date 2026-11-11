@@ -1,12 +1,22 @@
 import 'server-only'
-import { computeTimeModel, fuelRateLph, fuelRatio, shiftAt, type TimeModel } from '@fms/domain'
+import {
+  computeTimeModel,
+  fuelRateLph,
+  fuelRatio,
+  shiftAt,
+  type TimeModel,
+  type UnitReliability,
+  unitReliability,
+} from '@fms/domain'
 import type { MaterialUnit } from '@fms/shared'
+import type { P2hState } from '@/lib/attendance'
 import type { UnitPeriod } from '@/lib/units'
 import { Errors } from '../../http'
-import { fuelHourlyUnit, refuels } from '../reports/reports.repository'
-import { stateTotals } from './history.repository'
+import { p2hState } from '../attendance/attendance.rows'
+import { fatigueEvents, fuelHourlyUnit, overspeeds, refuels } from '../reports/reports.repository'
+import { type BreakdownHistoryRow, breakdownHistory, stateTotals } from './history.repository'
 import type { UnitRange } from './unit-period'
-import { unitDaily, unitProduction } from './unit-tabs.repository'
+import { sessionsForUnit, unitDaily, unitProduction } from './unit-tabs.repository'
 import { unitClass } from './units.repository'
 
 export type PeriodOut = { key: UnitPeriod; label: string; from: string; to: string }
@@ -76,6 +86,113 @@ export async function unitPerformance(id: string, r: UnitRange): Promise<UnitPer
           returnS: prod.returnS,
         },
     daily,
+  }
+}
+
+export type UnitSafety = {
+  period: PeriodOut
+  overspeeds: {
+    id: number
+    startedAt: string
+    locationLabel: string | null
+    maxSpeedKmh: number
+    speedLimitKmh: number
+    severity: 'minor' | 'major' | 'critical'
+    operatorName: string | null
+  }[]
+  fatigue: {
+    id: number
+    createdAt: string
+    severity: 'warning' | 'critical'
+    locationLabel: string | null
+    operatorName: string | null
+    status: string
+  }[]
+  sessions: {
+    id: number
+    loginAt: string
+    logoutAt: string | null
+    operatorName: string
+    p2h: P2hState
+    p2hFailed: string[]
+    fitRisks: string[] | null
+  }[]
+}
+
+export async function unitSafety(id: string, r: UnitRange): Promise<UnitSafety> {
+  await loaderOf(id)
+  const [over, fat, sess] = await Promise.all([
+    overspeeds(r.from, r.to, id),
+    fatigueEvents(r.from, r.to, id),
+    sessionsForUnit(id, r.from, r.to),
+  ])
+  return {
+    period: periodOut(r),
+    overspeeds: over.map((o) => ({
+      id: o.id,
+      startedAt: o.startedAt.toISOString(),
+      locationLabel: o.locationLabel,
+      maxSpeedKmh: o.maxSpeedKmh,
+      speedLimitKmh: o.speedLimitKmh,
+      severity: o.severity,
+      operatorName: o.operatorName,
+    })),
+    fatigue: fat.map((f) => ({
+      id: f.id,
+      createdAt: f.createdAt.toISOString(),
+      severity: f.severity,
+      locationLabel: f.locationLabel,
+      operatorName: f.operatorName,
+      status: f.status,
+    })),
+    sessions: sess.map((s) => ({
+      id: s.id,
+      loginAt: s.loginAt.toISOString(),
+      logoutAt: s.logoutAt?.toISOString() ?? null,
+      operatorName: s.operatorName,
+      p2h: p2hState(s.p2h),
+      p2hFailed: s.p2h?.failed ?? [],
+      fitRisks: s.fitRisks,
+    })),
+  }
+}
+
+export type UnitMaintenance = {
+  period: PeriodOut
+  reliability: UnitReliability
+  breakdowns: (Omit<BreakdownHistoryRow, 'reportedAt' | 'resolvedAt'> & {
+    reportedAt: string
+    resolvedAt: string | null
+    seconds: number
+  })[]
+}
+
+export async function unitMaintenance(id: string, r: UnitRange): Promise<UnitMaintenance> {
+  await loaderOf(id)
+  const [rows, totals] = await Promise.all([
+    breakdownHistory(id, r.from, r.to),
+    stateTotals(id, r.from, r.to),
+  ])
+  // MTBF: detik kerja = operating + delay (keputusan spec); hanya breakdown yang dilaporkan di periode.
+  const workS = totals
+    .filter((t) => t.status === 'operating' || t.status === 'delay')
+    .reduce((a, t) => a + t.seconds, 0)
+  const inPeriod = rows.filter((b) => b.reportedAt >= r.from)
+  return {
+    period: periodOut(r),
+    reliability: unitReliability(
+      workS,
+      inPeriod.map((b) => ({
+        reportedAt: b.reportedAt.getTime(),
+        resolvedAt: b.resolvedAt?.getTime() ?? null,
+      })),
+    ),
+    breakdowns: rows.map((b) => ({
+      ...b,
+      reportedAt: b.reportedAt.toISOString(),
+      resolvedAt: b.resolvedAt?.toISOString() ?? null,
+      seconds: Math.round(((b.resolvedAt ?? r.to).getTime() - b.reportedAt.getTime()) / 1000),
+    })),
   }
 }
 

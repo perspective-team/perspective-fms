@@ -342,12 +342,14 @@ export type OverspeedRow = {
   handledBy: string | null
 }
 
-export async function overspeeds(from: Date, to: Date) {
+export async function overspeeds(from: Date, to: Date, unitId?: string) {
   return db()<OverspeedRow[]>`
     SELECT e.id, e.unit_id, e.operator_id, o.full_name AS operator_name, e.started_at, e.duration_s, e.max_speed_kmh, e.speed_limit_kmh,
            e.severity, e.location_label, ST_X(e.geom) AS lon, ST_Y(e.geom) AS lat, e.status, e.notes, e.handled_by
     FROM overspeed_event e LEFT JOIN operator o ON o.id = e.operator_id
-    WHERE e.started_at >= ${from} AND e.started_at < ${to} ORDER BY e.started_at DESC LIMIT 500`
+    WHERE e.started_at >= ${from} AND e.started_at < ${to}
+      AND (${unitId ?? null}::text IS NULL OR e.unit_id = ${unitId ?? null})
+    ORDER BY e.started_at DESC LIMIT 500`
 }
 
 export async function operatorSafety(from: Date, to: Date) {
@@ -393,7 +395,7 @@ export async function zoneViolations(from: Date, to: Date) {
 }
 
 /** Fatigue dari dashcam = alert type fatigue; operator dari payload yang ditulis worker. Tindak lanjut lewat Alert Center. */
-export async function fatigueEvents(from: Date, to: Date) {
+export async function fatigueEvents(from: Date, to: Date, unitId?: string) {
   return db()<
     {
       id: number
@@ -407,7 +409,9 @@ export async function fatigueEvents(from: Date, to: Date) {
   >`
     SELECT a.id, a.unit_id, o.full_name AS operator_name, a.severity, a.location_label, a.created_at, a.status
     FROM alert a LEFT JOIN operator o ON o.id = a.payload->>'operatorId'
-    WHERE a.type = 'fatigue' AND a.created_at >= ${from} AND a.created_at < ${to} ORDER BY a.created_at DESC LIMIT 200`
+    WHERE a.type = 'fatigue' AND a.created_at >= ${from} AND a.created_at < ${to}
+      AND (${unitId ?? null}::text IS NULL OR a.unit_id = ${unitId ?? null})
+    ORDER BY a.created_at DESC LIMIT 200`
 }
 
 export async function breakdownStats(from: Date, to: Date) {

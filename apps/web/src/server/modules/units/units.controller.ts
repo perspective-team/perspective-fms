@@ -7,7 +7,7 @@ import { requireAccess } from '../../auth/guard'
 import { Errors, ok } from '../../http'
 import { redis } from '../../redis'
 import { resolveUnitPeriod, type UnitRange, unitPeriodQuery } from './unit-period'
-import { unitFuel, unitPerformance } from './unit-tabs.service'
+import { unitFuel, unitMaintenance, unitPerformance, unitSafety } from './unit-tabs.service'
 import { getUnitShiftStats, getUnits, unitsShiftSummary } from './units.service'
 
 const idSchema = z.string().regex(/^[A-Z]{2}-\d{2,3}$/, 'Kode unit tidak valid')
@@ -57,6 +57,8 @@ const TAB_KEY = {
 const TAB_LOADERS: Partial<Record<Tab, (id: string, r: UnitRange) => Promise<unknown>>> = {
   performance: unitPerformance,
   fuel: unitFuel,
+  safety: unitSafety,
+  maintenance: unitMaintenance,
 }
 
 /** GET /api/units/:id/<tab>?period=: butuh kunci `units` dan kunci tab. */

@@ -1,6 +1,7 @@
 import 'server-only'
 import type { MaterialUnit } from '@fms/shared'
 import { db } from '../../db'
+import type { RawP2h } from '../attendance/attendance.rows'
 
 export type UnitProduction = {
   ritase: number
@@ -34,6 +35,27 @@ export async function unitProduction(
       AND c.dump_end_at >= ${from} AND c.dump_end_at < ${to} AND c.status <> 'suspect'`
   if (!r) throw new Error('agregat produksi kosong')
   return r
+}
+
+/** Sesi operator di unit yang beririsan dengan [from, to), terbaru dulu. */
+export async function sessionsForUnit(unitId: string, from: Date, to: Date) {
+  return db()<
+    {
+      id: number
+      loginAt: Date
+      logoutAt: Date | null
+      operatorName: string
+      p2h: RawP2h
+      fitRisks: string[] | null
+    }[]
+  >`
+    SELECT s.id, s.login_at, s.logout_at, o.full_name AS operator_name, s.p2h, fc.risks AS fit_risks
+    FROM operator_session s
+    JOIN operator o ON o.id = s.operator_id
+    LEFT JOIN fit_check fc ON fc.session_id = s.id
+    WHERE s.unit_id = ${unitId} AND s.login_at < ${to} AND coalesce(s.logout_at, ${to}) > ${from}
+    ORDER BY s.login_at DESC
+    LIMIT 100`
 }
 
 /** Ritase dan volume per hari produksi. */

@@ -1,4 +1,4 @@
-// Tes endpoint tab Kinerja dan Fuel per unit. DB lokal lewat withRollback, data di tahun 2020 supaya tidak
+// Tes endpoint tab Kinerja, Fuel, Keselamatan, dan Perawatan per unit. DB lokal lewat withRollback, data di tahun 2020 supaya tidak
 // bercampur data simulator.
 import type { Db } from '@fms/db'
 import { dbReady, withRollback } from '@fms/db/test-db'
@@ -14,7 +14,7 @@ vi.mock('@/server/db', () => ({
   },
 }))
 
-const { unitFuel, unitPerformance } = await import('./unit-tabs.service')
+const { unitFuel, unitMaintenance, unitPerformance, unitSafety } = await import('./unit-tabs.service')
 
 const ready = await dbReady()
 const skip = !ready && Boolean(process.env.CI)
@@ -137,6 +137,66 @@ describe.skipIf(skip)('tab Kinerja dan Fuel unit (DB sungguhan)', () => {
       const h = await unitFuel('DT-101', { ...R, key: 'today' })
       expect(h.bucket).toBe('hour')
       expect(h.series).toHaveLength(2)
+    })
+  })
+
+  async function seedSafety(sql: Db) {
+    await seed(sql)
+    const geom = sql`ST_SetSRID(ST_MakePoint(117.5, 0.5), 4326)`
+    for (const u of ['DT-101', 'DT-102']) {
+      await sql`INSERT INTO overspeed_event (unit_id, operator_id, started_at, max_speed_kmh, speed_limit_kmh, severity, geom)
+        VALUES (${u}, 'OPR-1001', ${at('2020-03-01T02:00:00Z')}, 45, 40, 'minor', ${geom})`
+    }
+    await sql`INSERT INTO alert (type, severity, unit_id, title, created_at, payload)
+      VALUES ('fatigue', 'warning', 'DT-101', 'x', ${at('2020-03-01T03:00:00Z')}, '{"operatorId":"OPR-1001"}')`
+    const [a] = await sql<{ id: number }[]>`
+      INSERT INTO operator_session (unit_id, operator_id, shift_date, shift_code, login_at, logout_at, p2h)
+      VALUES ('DT-101', 'OPR-1001', '2020-03-01', 'DS', ${at('2020-03-01T00:30:00Z')}, ${at('2020-03-01T10:00:00Z')},
+              '{"failed":["lampu"]}') RETURNING id`
+    await sql`INSERT INTO operator_session (unit_id, operator_id, shift_date, shift_code, login_at)
+      VALUES ('DT-101', 'OPR-1001', '2020-03-01', 'DS', ${at('2020-03-01T10:00:00Z')})`
+    await sql`INSERT INTO fit_check (session_id, operator_id, unit_id, slept_6h, on_medication, has_problem, ready, risks, submitted_at)
+      VALUES (${a?.id ?? 0}, 'OPR-1001', 'DT-101', false, false, false, true, '{slept_6h}', ${at('2020-03-01T00:40:00Z')})`
+    const [c] = await sql<{ code: string }[]>`SELECT code FROM breakdown_category LIMIT 1`
+    const bd = (reported: string, resolved: string | null) => sql`
+      INSERT INTO breakdown (unit_id, category_code, source, reported_at, resolved_at, hm_at_report, hm_at_resolve, engine_seconds)
+      VALUES ('DT-101', ${c?.code ?? ''}, 'dispatcher', ${at(reported)}, ${resolved ? at(resolved) : null},
+              ${resolved ? 1234.5 : null}, ${resolved ? 1236.0 : null}, ${resolved ? 900 : null})`
+    await bd('2020-03-01T08:00:00Z', '2020-03-01T09:30:00Z')
+    await bd('2020-02-29T20:00:00Z', null)
+  }
+
+  it('keselamatan cuma unit ini', async () => {
+    await withRollback(async (sql) => {
+      current = sql
+      await seedSafety(sql)
+      const s = await unitSafety('DT-101', R)
+      expect(s.overspeeds).toHaveLength(1)
+      expect(s.overspeeds[0]).toMatchObject({ maxSpeedKmh: 45, speedLimitKmh: 40, severity: 'minor' })
+      expect(s.fatigue).toHaveLength(1)
+      expect(s.sessions).toHaveLength(2)
+      expect(s.sessions[1]).toMatchObject({ p2h: 'fail', p2hFailed: ['lampu'], fitRisks: ['slept_6h'] })
+      expect(s.sessions[0]).toMatchObject({ p2h: 'none', p2hFailed: [], fitRisks: null, logoutAt: null })
+    })
+  })
+
+  it('perawatan: HMBD dan MTBF/MTTR', async () => {
+    await withRollback(async (sql) => {
+      current = sql
+      await seedSafety(sql)
+      const m = await unitMaintenance('DT-101', R)
+      expect(m.breakdowns).toHaveLength(2)
+      expect(m.breakdowns[0]).toMatchObject({ hmAtReport: 1234.5, engineSeconds: 900, seconds: 5400 })
+      expect(m.reliability).toEqual({ count: 1, mtbfH: 5, mttrH: 1.5 })
+    })
+  })
+
+  it('perawatan tanpa breakdown', async () => {
+    await withRollback(async (sql) => {
+      current = sql
+      const m = await unitMaintenance('LV-01', R)
+      expect(m.reliability).toEqual({ count: 0, mtbfH: null, mttrH: null })
+      expect(m.breakdowns).toEqual([])
     })
   })
 
