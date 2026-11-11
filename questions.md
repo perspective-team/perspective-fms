@@ -4,6 +4,13 @@ Catatan keputusan yang menunggu atau sudah dijawab Abel. Pertanyaan baru ditulis
 
 ## Terbuka
 
+Dari rancangan hak akses CRUD (`docs/superpowers/specs/2026-11-12-hak-akses-crud-design.md`, 12 Nov). Default dipakai sampai Abel jawab:
+
+1. Default role diubah sekarang (Manajemen/Maintenance cuma lihat di Master Data, Safety cuma lihat di Breakdown)? Default: tidak diubah, semua tetap boleh seperti sekarang.
+2. Ack alert dan approve dispatch cukup dihitung "Ubah", atau mau kolom ke-5 "Aksi"? Default: "Ubah".
+3. Tombol yang tidak boleh dipakai disembunyikan atau tampil abu-abu? Default: disembunyikan.
+4. Demo Panel butuh "Ubah" di Dispatch, atau semua yang login boleh? Default: "Ubah" di Dispatch.
+
 Dari jawaban 8 Nov nomor 2 dan 3 (spec `docs/superpowers/specs/2026-11-08-breakdown-replacement-design.md`):
 
 - Keputusan sementara: truk **Breakdown** dan **Maintenance** tidak dihitung di MF, antri, produksi perkiraan, dan saran dispatch; truk Offline tetap dihitung (sinyal hilang biasanya truk masih kerja, mis. SCN-08). Truknya tetap tampil di kolom fleet dengan penanda Breakdown dan catatan "MF tanpa DT-204 (breakdown)" di bawah MF. (bisa diubah)
