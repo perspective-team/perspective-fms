@@ -633,7 +633,7 @@ Seed comes from `SIM_SEED` (default 42). Documented speed: a 12 h shift runs in 
 
 ### 6.1 `packages/domain`
 
-2,058 lines in 13 source files; 8 test files / 52 tests / 609 lines. Exports: `.` (index re-exports 11 modules) and subpath `./location`. Pure functions with no IO.
+2,058 lines in 13 source files; 8 test files / 52 tests / 609 lines. Exports: `.` (index re-exports 11 modules) and subpaths `./location` and `./pit`. Pure functions with no IO.
 
 Dependencies: @fms/shared, date-fns 4.4.0, @date-fns/tz 1.5.0, @turf/turf 7.4.0. Overall about 51 functions, 7 classes, 13 constants, about 48 types.
 
@@ -649,6 +649,7 @@ Exports by file:
 - `geo.ts`: LocalProjection, SITE_ORIGIN, dist, headingDeg, pointInRing, distToSegment, bboxOf, inBBox.
 - `graph.ts`: RoadGraph (Dijkstra, routeVia, buildPath), pointAt, nextCorner.
 - `location.ts` (subpath): createLocator, MAIN_ROAD (labels like "HR-01 KM 3,2").
+- `pit.ts` (subpath): pitAt(lon, lat, pits), PitArea (pit name containing a point, null outside every pit; used by the Dispatch board header).
 - `format.ts`: global locale resolver (setLocaleResolver, currentLocale), LOCALE, SITE_TZ, TZ_LABEL, EMPTY, localUnit, and 13 fmt* functions.
 
 ### 6.2 `packages/shared`
