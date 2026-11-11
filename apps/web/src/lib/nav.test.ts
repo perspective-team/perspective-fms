@@ -1,7 +1,7 @@
 import { ACCESS_CATALOG, type AccessMap, accessMapFromSeed } from '@fms/shared'
 import { masterFiles } from '@fms/shared/master'
 import { describe, expect, it } from 'vitest'
-import { homeFor, MENU, menuFor, PAGE_KEYS, safeNextPath } from './nav'
+import { homeFor, MENU, menuFor, menuForPath, PAGE_KEYS, safeNextPath } from './nav'
 
 const MAP: AccessMap = accessMapFromSeed(masterFiles.users().role_access)
 
@@ -56,6 +56,7 @@ describe('menuFor', () => {
   it('urut katalog per role', () => {
     expect(menuFor(MAP, 'safety').map((m) => m.key)).toEqual([
       'live',
+      'units',
       'alerts',
       'attendance',
       'cameras',
@@ -71,6 +72,12 @@ describe('menuFor', () => {
   })
 })
 
+describe('menuForPath', () => {
+  it('halaman detail unit ikut menu Unit', () => {
+    expect(menuForPath('/units/DT-103')?.key).toBe('units')
+  })
+})
+
 describe('MENU', () => {
   it('label dan grup sama dengan katalog', () => {
     for (const m of MENU) {
@@ -81,12 +88,7 @@ describe('MENU', () => {
   })
 
   it('semua kunci katalog punya halaman, termasuk Jam shift', () => {
-    // TODO(Task 8): 'units' belum punya halaman, hapus filter ini saat entri NAV Unit ditambah.
-    expect([...PAGE_KEYS].sort()).toEqual(
-      ACCESS_CATALOG.map((c) => c.key)
-        .filter((k) => k !== 'units')
-        .sort(),
-    )
+    expect([...PAGE_KEYS].sort()).toEqual(ACCESS_CATALOG.map((c) => c.key).sort())
     expect(MENU.find((m) => m.key === 'shifts')?.href).toBe('/shifts')
   })
 

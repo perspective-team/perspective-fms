@@ -19,20 +19,21 @@ Hindari gaya template: kartu bulat seragam di mana-mana, label kecil ALL CAPS di
 
 Mode gelap = default control room. Mode terang = laporan/cetak dan tablet shift siang.
 
-| Token           | Nama            | Gelap     | Terang    | Dipakai untuk                          |
-| --------------- | --------------- | --------- | --------- | -------------------------------------- |
-| `--bg`          | Coal / Mylar    | `#1B1A17` | `#EEF0EC` | latar aplikasi                         |
-| `--surface-1`   | Shale           | `#23211D` | `#F8F9F6` | panel                                  |
-| `--surface-2`   | Slate           | `#2C2925` | `#FFFFFF` | panel naik, hover baris                |
-| `--surface-3`   | Ridge           | `#36322D` | `#E4E7E1` | elemen terpilih, tombol sekunder       |
-| `--line`        | Seam            | `#3A362F` | `#CDD3CB` | border 1 px                            |
-| `--line-subtle` |                 | `#2E2B26` | `#DEE2DC` | gridline grafik, pemisah tabel         |
-| `--ink`         | Bone / Graphite | `#EDE6D8` | `#1D1F1C` | teks utama                             |
-| `--ink-2`       | Dust            | `#B4AB9B` | `#4D544D` | teks sekunder, label                   |
-| `--ink-3`       | Silt            | `#847B6D` | `#6B726A` | teks tersier (>= 14 px, tidak penting) |
-| `--accent`      | Haul            | `#F2B705` | `#F2B705` | tombol utama, fokus, brand             |
-| `--accent-ink`  |                 | `#1D1B17` | `#1D1B17` | teks di atas aksen                     |
-| `--accent-text` |                 | `#F2B705` | `#8A6400` | link/teks aksen                        |
+| Token           | Nama            | Gelap      | Terang     | Dipakai untuk                                |
+| --------------- | --------------- | ---------- | ---------- | -------------------------------------------- |
+| `--bg`          | Coal / Mylar    | `#1B1A17`  | `#EEF0EC`  | latar aplikasi                               |
+| `--surface-1`   | Shale           | `#23211D`  | `#F8F9F6`  | panel                                        |
+| `--surface-2`   | Slate           | `#2C2925`  | `#FFFFFF`  | panel naik, hover baris                      |
+| `--surface-3`   | Ridge           | `#36322D`  | `#E4E7E1`  | elemen terpilih, tombol sekunder             |
+| `--line`        | Seam            | `#3A362F`  | `#CDD3CB`  | border 1 px                                  |
+| `--line-subtle` |                 | `#2E2B26`  | `#DEE2DC`  | gridline grafik, pemisah tabel               |
+| `--row-alt`     |                 | `--ink` 4% | `--ink` 3% | belang tipis baris tabel (`even:bg-row-alt`) |
+| `--ink`         | Bone / Graphite | `#EDE6D8`  | `#1D1F1C`  | teks utama                                   |
+| `--ink-2`       | Dust            | `#B4AB9B`  | `#4D544D`  | teks sekunder, label                         |
+| `--ink-3`       | Silt            | `#847B6D`  | `#6B726A`  | teks tersier (>= 14 px, tidak penting)       |
+| `--accent`      | Haul            | `#F2B705`  | `#F2B705`  | tombol utama, fokus, brand                   |
+| `--accent-ink`  |                 | `#1D1B17`  | `#1D1B17`  | teks di atas aksen                           |
+| `--accent-text` |                 | `#F2B705`  | `#8A6400`  | link/teks aksen                              |
 
 Kontras sudah dicek: `--ink` 12,9:1, `--ink-2` 7,1:1, `--ink-3` 3,9:1 di surface gelap; `--ink-2` terang 7,4:1, `--ink-3` terang 4,7:1; teks gelap di atas aksen 9,5:1. Kuning aksen di latar terang cuma 1,7:1, jadi di mode terang aksen hanya dipakai sebagai isi tombol (teks gelap di atasnya), bukan teks.
 
@@ -329,6 +330,12 @@ Pola layar Kehadiran (`components/attendance/`):
 - Tabel dalam wadah `overflow-x-auto bg-surface-1`, kolom Operator (nama + NIK) lengket kiri dengan latar buram yang sama, baris bisa diklik dan Enter (laci rincian pola `AlertDrawer`).
 - Operator di detail unit dan kartu Dispatch: nama operator yang login; kalau tidak ada, nama roster + teks kecil "terjadwal" (`text-ink-3`).
 - Tablet, kotak cari "Operator lain crew ini": input 56 px dengan ikon Search, hasil berupa tombol bergaya sama dengan roster (nama + "Terjadwal di {unit}", `aria-pressed`, tinggi 80 px), satu nama satu baris lebar penuh.
+
+Pola layar daftar Unit (`components/units/`):
+
+- Tabel lega: baris 48 px (`h-12`), padding sel 16 px (`px-4`), belang `even:bg-row-alt`, hover `bg-surface-2`, kepala `sticky top-0`. Header = tombol urut dengan `aria-sort`; urutan baris beku (cuma dihitung ulang saat header diklik atau saringan berubah), isi sel ikut live.
+- Baris = link ke `/units/{id}` (link di kode unit diregangkan menutupi baris lewat `after:absolute after:inset-0`), jadi Enter dan buka tab baru jalan.
+- Kotak hitungan Operasi, Delay, Standby, Breakdown = tombol `aria-pressed` (titik status + label + angka `text-kpi`); Maintenance ikut Breakdown, Offline tidak masuk kotak. Operator = yang sedang login saja, "-" kalau tidak ada (beda dengan detail unit dan Dispatch).
 
 Basis komponen dari shadcn/ui, tapi gaya disesuaikan token di atas (jangan biarkan tampilan default shadcn).
 

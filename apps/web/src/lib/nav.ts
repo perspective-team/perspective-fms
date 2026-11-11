@@ -25,6 +25,7 @@ export type MenuItem = {
 /** Halaman per kunci. Kunci tanpa entri tidak tampil di rail. */
 const NAV: Partial<Record<AccessKey, { href: Route; short: string }>> = {
   live: { href: '/live', short: 'Peta' },
+  units: { href: '/units', short: 'Unit' },
   overview: { href: '/overview', short: 'Ringkasan' },
   alerts: { href: '/alerts', short: 'Alert' },
   attendance: { href: '/attendance', short: 'Hadir' },

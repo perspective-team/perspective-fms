@@ -2041,6 +2041,21 @@ export const EN: Record<string, string> = {
   Rit: 'Trips',
   HM: 'HM',
   'Fuel shift (L)': 'Shift fuel (L)',
+  'Fuel shift': 'Shift fuel',
+  Excavator: 'Excavator',
+  Support: 'Support',
+  'Semua unit site dengan status live, operator yang login, dan angka shift berjalan. Klik baris untuk rincian.':
+    'All site units with live status, logged-in operator, and current shift figures. Click a row for details.',
+  'Cari kode unit atau operator': 'Search unit code or operator',
+  'Jumlah unit per status': 'Units per status',
+  'Jenis unit': 'Unit type',
+  'Semua fleet': 'All fleets',
+  'Tidak ada unit yang cocok': 'No matching units',
+  'Kata cari dan saringan tidak cocok dengan unit mana pun.': 'The search and filters do not match any unit.',
+  'Hapus saringan': 'Clear filters',
+  'Daftar unit belum bisa dimuat': 'Unit list could not be loaded',
+  'Belum ada unit': 'No units yet',
+  'Unit ditambahkan di Master data.': 'Units are added in Master data.',
 }
 
 /** Teks yang disimpan sebagai data (master, seed, worker). Dipakai `translateData`, cocok penuh saja. */

@@ -12,6 +12,8 @@
   --line: #3a362f;
   --line-subtle: #2e2b26;
   --ink: #ede6d8;
+  /* belang tipis baris tabel (zebra) */
+  --row-alt: color-mix(in srgb, var(--ink) 4%, transparent);
   --ink-2: #b4ab9b;
   --ink-3: #847b6d;
   --accent: #f2b705;
@@ -55,6 +57,7 @@
   --line: #cdd3cb;
   --line-subtle: #dee2dc;
   --ink: #1d1f1c;
+  --row-alt: color-mix(in srgb, var(--ink) 3%, transparent);
   --ink-2: #4d544d;
   --ink-3: #6b726a;
   --accent: #f2b705;
