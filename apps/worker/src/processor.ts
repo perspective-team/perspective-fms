@@ -1042,7 +1042,8 @@ export class Processor {
     }
   }
 
-  liteUnits(): UnitLite[] {
+  /** `shiftKey` = `shiftDate:code` shift berjalan; rit shift lain dikirim 0. */
+  liteUnits(shiftKey: string): UnitLite[] {
     const out: UnitLite[] = []
     for (const u of this.units.values()) {
       if (u.lastTs === 0) continue
@@ -1061,6 +1062,7 @@ export class Processor {
         loc: this.locationLabel(u),
         lim: u.limit,
         ovs: u.ovs,
+        rit: u.ritShiftKey === shiftKey ? u.rit : 0,
       })
     }
     return out
@@ -1078,7 +1080,7 @@ export class Processor {
   }
 
   liveUnits(shiftKey: string): UnitLive[] {
-    return this.liteUnits().map((l) => {
+    return this.liteUnits(shiftKey).map((l) => {
       const u = this.units.get(l.id) as LiveUnit
       const info = this.ctx.units.get(l.id)
       return {
@@ -1097,7 +1099,6 @@ export class Processor {
         zones: u.zones,
         since: new Date(u.since).toISOString(),
         ts: new Date(u.lastTs).toISOString(),
-        rit: u.ritShiftKey === shiftKey ? u.rit : 0,
       }
     })
   }

@@ -24,6 +24,8 @@ export type UnitLite = {
   lim?: number | null
   /** sedang overspeed (event) */
   ovs?: boolean
+  /** ritase valid shift berjalan (ikut tiap detik supaya kartu Dispatch naik live) */
+  rit: number
 }
 
 export type ClockEvent = {
@@ -55,8 +57,6 @@ export type UnitLive = UnitLite & {
   since: string
   /** waktu sampel terakhir (ISO) */
   ts: string
-  /** ritase shift berjalan */
-  rit: number
 }
 
 export type FleetLive = {

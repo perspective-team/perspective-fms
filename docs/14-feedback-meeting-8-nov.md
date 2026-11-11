@@ -9,7 +9,7 @@ Tanda: `[x]` sudah ada di main dan dicek di kode. `[ ]` belum, atau baru sebagia
 Isi PR sesuai notes: fase siklus, warna zona, kartu Dispatch, penanda muatan, geser polygon, lat/lon breakdown. Temuan waktu review:
 
 - [ ] PR4-1. Tes geser polygon pakai mouse (Rute & Geofence, klik zona, Ubah bentuk, seret bagian dalam). Belum pernah dites.
-- [ ] PR4-2. Bug rit per truk di kartu Dispatch. Angkanya cuma diisi dari snapshot SSE waktu halaman dibuka (`app/api/stream/route.ts`); update per detik dari worker (`liteUnits()`) tidak membawa `rit`. Jadi kalau halaman dibuka sebelum simulator selesai warm-up, rit per truk tetap 0 dan tidak naik tiap ritase baru, padahal total fleet (dari KPI) benar. Perkiraan produksi per truk ikut beku karena dihitung dari rit.
+- [x] PR4-2. Bug rit per truk di kartu Dispatch. **Selesai 11 Nov:** `liteUnits(shiftKey)` sekarang bawa `rit` tiap detik, jadi rit dan perkiraan produksi per truk naik live. Catatan awal: Angkanya cuma diisi dari snapshot SSE waktu halaman dibuka (`app/api/stream/route.ts`); update per detik dari worker (`liteUnits()`) tidak membawa `rit`. Jadi kalau halaman dibuka sebelum simulator selesai warm-up, rit per truk tetap 0 dan tidak naik tiap ritase baru, padahal total fleet (dari KPI) benar. Perkiraan produksi per truk ikut beku karena dihitung dari rit.
 - [ ] PR4-3. Warna zona bentrok: front merah sama dengan area terlarang (kolam) dan status Breakdown; area buang kuning sama dengan zona speed dan status Delay. Bedanya cuma garis putus-putus/arsir. Putuskan bareng warna baru di G-4.
 - [ ] PR4-4. Label "Loading"/"Dumping" muncul selama truk bergerak di dalam area, termasuk saat merayap di antrian, jadi label bolak-balik Dumping dan Queue dump. Angka cycle time di laporan aman (dihitung dari jam tiba, mulai, selesai). Beres sendiri kalau G-3 jadi.
 
@@ -51,7 +51,7 @@ Sudah: P2H + HM awal, bugar selamat, Arahan penugasan, Shift selesai + HM akhir,
 
 ## 5. Dispatch dan Setting fleet
 
-- [x] F-1. Papan Dispatch: Front loading, operator excavator, produksi shift, Hauler (n), perkiraan produksi per truk, Bermuatan/Kosong (PR #4). Rit per truk masih bug (PR4-2).
+- [x] F-1. Papan Dispatch: Front loading, operator excavator, produksi shift, Hauler (n), perkiraan produksi per truk, Bermuatan/Kosong (PR #4). Rit per truk beres di PR4-2.
 - [ ] F-2. Setting fleet. Kartu sudah (11 Nov): 3 per baris, Operator (crew shift), Front loading, Dumping point, Material, Jarak angkut, Produksi shift live; baris Rute dihapus. Sisa: label "Alat muat"/"Truk" di kartu dan "Alat muat"/"Titik buang"/"Truk"/"Rute" di dialog belum jadi Front loading/Dumping point/Hauler; muatan truk belum ada di kartu.
 - [ ] F-3. Sudah (11 Nov): fleet lama terkunci ke excavatornya, truk dua daftar "Truk tersedia" dan "Di fleet ini" (klik baris untuk memindah, tanpa centang). Sisa: judul belum "Hauler ...", dan "Truk tersedia" masih memuat truk cocok milik fleet lain ("pindah dari").
 - [ ] F-4. Template import fleet pakai Excel (unduh template, isi, upload). Belum ada import Excel sama sekali di app.

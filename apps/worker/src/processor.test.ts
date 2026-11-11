@@ -185,11 +185,21 @@ describe('Processor.liteUnits', () => {
       liveUnit('DT-101', { status: 'standby', reason: 'S06', opStatus: 'standby', opReason: 'S06' }),
       liveUnit('DT-102', { status: 'operating', reason: null }),
     ])
-    const lite = p.liteUnits()
+    const lite = p.liteUnits('2026-11-11:DS')
     const a = lite.find((u) => u.id === 'DT-101')
     const b = lite.find((u) => u.id === 'DT-102')
     expect(a?.rs).toBe('S06')
     expect(b?.rs).toBeNull()
     expect(b && 'rs' in b).toBe(true)
+  })
+
+  it('mengirim rit shift berjalan, 0 kalau rit milik shift lain', () => {
+    const p = makeProcessor([
+      liveUnit('DT-101', { rit: 4, ritShiftKey: '2026-11-11:DS' }),
+      liveUnit('DT-102', { rit: 7, ritShiftKey: '2026-11-10:NS' }),
+    ])
+    const lite = p.liteUnits('2026-11-11:DS')
+    expect(lite.find((u) => u.id === 'DT-101')?.rit).toBe(4)
+    expect(lite.find((u) => u.id === 'DT-102')?.rit).toBe(0)
   })
 })
