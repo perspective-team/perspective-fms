@@ -1,10 +1,13 @@
 import 'server-only'
+import { canAccess } from '@fms/domain'
 import { KEYS } from '@fms/shared'
 import { z } from 'zod'
+import { getRoleAccess } from '../../auth/access'
 import { requireAccess } from '../../auth/guard'
 import { ok } from '../../http'
 import { redis } from '../../redis'
-import { getUnitShiftStats, getUnits } from './units.service'
+import { resolveUnitPeriod } from './unit-period'
+import { getUnitShiftStats, getUnits, unitsShiftSummary } from './units.service'
 
 const idSchema = z.string().regex(/^[A-Z]{2}-\d{2,3}$/, 'Kode unit tidak valid')
 
@@ -26,6 +29,19 @@ export async function unitStatsController(rawId: string) {
   await requireAccess()
   const id = idSchema.parse(rawId)
   return ok(await getUnitShiftStats(id, await siteNow()))
+}
+
+/** GET /api/units/summary: ringkasan shift berjalan per unit. Produksi dan fuel dikosongkan di server tanpa haknya. */
+export async function summaryController() {
+  const user = await requireAccess('units')
+  const access = await getRoleAccess()
+  const can = {
+    production: canAccess(access, user.role, 'production'),
+    fuel: canAccess(access, user.role, 'fuel'),
+  }
+  const { from, to, label } = resolveUnitPeriod('shift', await siteNow())
+  const rows = await unitsShiftSummary({ from, to }, can)
+  return ok({ period: { label, from: from.toISOString(), to: to.toISOString() }, rows })
 }
 
 /** GET /api/units/:id/history?days=N&offset=M (1..30 hari kalender site, default 7; offset hari mundur, Kemarin = 1). */

@@ -19,6 +19,7 @@ export type UnitMaster = {
   hasTablet: boolean
   hasDashcam: boolean
   payloadSource: string | null
+  ratedPayloadT: number | null
   crewAId: string | null
   crewAName: string | null
   crewBId: string | null
@@ -47,6 +48,8 @@ export type UnitStats = {
   avgQueueS: number | null
   fuelUsedL: number
   overspeed: number
+  hmLast: number | null
+  loginAt: string | null
 }
 
 const STATIC = { staleTime: Number.POSITIVE_INFINITY, gcTime: Number.POSITIVE_INFINITY }

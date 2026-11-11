@@ -14,6 +14,7 @@ export type UnitRow = {
   hasTablet: boolean
   hasDashcam: boolean
   payloadSource: string | null
+  ratedPayloadT: number | null
   crewAId: string | null
   crewAName: string | null
   crewBId: string | null
@@ -27,6 +28,7 @@ export async function listUnits(): Promise<UnitRow[]> {
            (u.devices->>'tablet') IS NOT NULL AS has_tablet,
            (u.devices->>'dashcam') IS NOT NULL AS has_dashcam,
            m.specs->>'payload_source' AS payload_source,
+           (m.specs->>'rated_payload_t')::float8 AS rated_payload_t,
            ra.operator_id AS crew_a_id, oa.full_name AS crew_a_name,
            rb.operator_id AS crew_b_id, ob.full_name AS crew_b_name
     FROM unit u
@@ -81,6 +83,32 @@ export async function unitShiftStats(
 export async function unitExists(id: string): Promise<boolean> {
   const [r] = await db()<{ id: string }[]>`SELECT id FROM unit WHERE id = ${id}`
   return !!r
+}
+
+/** Kelas unit (dump_truck, excavator, ...), null kalau unit tidak ada. */
+export async function unitClass(id: string): Promise<string | null> {
+  const [r] = await db()<{ cls: string }[]>`SELECT class AS cls FROM unit WHERE id = ${id}`
+  return r?.cls ?? null
+}
+
+/** HM terakhir tiap unit aktif: HM telemetri terakhir yang terisi, kalau tidak ada `hm_start`. */
+export async function lastHmByUnit(unitId?: string): Promise<{ unitId: string; hm: number }[]> {
+  return db()<{ unitId: string; hm: number }[]>`
+    SELECT u.id AS unit_id, coalesce(t.hm, u.hm_start)::float8 AS hm
+    FROM unit u
+    LEFT JOIN LATERAL (
+      SELECT hm FROM telemetry WHERE unit_id = u.id AND hm IS NOT NULL ORDER BY ts DESC LIMIT 1
+    ) t ON true
+    WHERE u.is_active AND (${unitId ?? null}::text IS NULL OR u.id = ${unitId ?? null})
+    ORDER BY u.id`
+}
+
+/** Jam login sesi operator yang masih terbuka (terbaru) di unit ini. */
+export async function openLoginAt(unitId: string): Promise<Date | null> {
+  const [r] = await db()<{ loginAt: Date }[]>`
+    SELECT login_at FROM operator_session WHERE unit_id = ${unitId} AND logout_at IS NULL
+    ORDER BY login_at DESC LIMIT 1`
+  return r?.loginAt ?? null
 }
 
 export type TrackPoint = { t: number; lon: number; lat: number; spd: number; hdg: number | null }
