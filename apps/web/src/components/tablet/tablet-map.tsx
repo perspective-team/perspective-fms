@@ -25,7 +25,7 @@ export function iconKindFor(id: string): string {
 // 20 fps: cukup halus di kabin, lebih ringan untuk tablet kelas menengah
 const FRAME_MS = 1000 / 20
 /** lama kamera meluncur saat pindah ke unit lain atau kembali ke unit sendiri */
-const GLIDE_MS = 700
+const GLIDE_MS = 900
 
 const KEEP_LAYERS = new Set([
   'background',
@@ -166,20 +166,21 @@ export function TabletMap({ meta, theme, unitId, geofences, route, courseUp, sel
         let drawnCam = ''
         let cam = { lon: 0, lat: 0, bearing: -1 }
         // pindah unit (pencet unit lain / Kembali ke unit saya): kamera meluncur, bukan lompat
-        let glide: { lon: number; lat: number; start: number } | null = null
+        let glide: { lon: number; lat: number; bearing: number; start: number } | null = null
         const frame = (now: number) => {
           raf = requestAnimationFrame(frame)
-          if (now - last < FRAME_MS) return
+          const camId = selectedRef.current ?? unitId
+          if (camId !== drawnCam && drawnCam && cam.bearing >= 0)
+            glide = { lon: cam.lon, lat: cam.lat, bearing: cam.bearing, start: now }
+          const gliding = glide != null && now - glide.start < GLIDE_MS
+          if (!gliding) glide = null
+          // saat meluncur gambar tiap frame layar (60 fps) supaya tidak patah, selain itu 20 fps
+          if (!gliding && now - last < FRAME_MS) return
           last = now
           const { units, version } = useUnits.getState()
-          const camId = selectedRef.current ?? unitId
           const target0 = courseRef.current ? (displayPos(camId, now)?.hdg ?? 0) : 0
           const turning = Math.abs(((target0 - bearing + 540) % 360) - 180) > 0.5
           // unit diam & kamera sudah di tempat: tidak ada yang perlu digambar ulang
-          if (camId !== drawnCam && drawnCam && cam.bearing >= 0)
-            glide = { lon: cam.lon, lat: cam.lat, start: now }
-          const gliding = glide != null && now - glide.start < GLIDE_MS
-          if (!gliding) glide = null
           if (!anyTrackMoving(now) && version === drawnVersion && !turning && camId === drawnCam && !gliding)
             return
           drawnVersion = version
@@ -208,14 +209,18 @@ export function TabletMap({ meta, theme, unitId, geofences, route, courseUp, sel
             })
             if (picked) {
               const target = courseRef.current ? p.hdg : 0
-              const d = ((target - bearing + 540) % 360) - 180
-              bearing = (bearing + d * 0.15 + 360) % 360
               let { lon, lat } = p
               if (glide) {
+                // posisi dan arah putar meluncur bersama dengan kurva yang sama
                 const t = (now - glide.start) / GLIDE_MS
-                const k = 1 - (1 - t) ** 3 // ease-out
+                const k = t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2 // ease-in-out
                 lon = glide.lon + (p.lon - glide.lon) * k
                 lat = glide.lat + (p.lat - glide.lat) * k
+                const d = ((target - glide.bearing + 540) % 360) - 180
+                bearing = (glide.bearing + d * k + 360) % 360
+              } else {
+                const d = ((target - bearing + 540) % 360) - 180
+                bearing = (bearing + d * 0.15 + 360) % 360
               }
               const moved = lon !== cam.lon || lat !== cam.lat || Math.abs(bearing - cam.bearing) > 0.05
               if (moved) {

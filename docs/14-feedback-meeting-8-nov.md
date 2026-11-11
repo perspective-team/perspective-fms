@@ -86,7 +86,7 @@ Sudah: P2H + HM awal, bugar selamat, Arahan penugasan, Shift selesai + HM akhir,
 - [ ] U-3. Menu baru daftar semua unit + halaman detail per unit + riwayatnya (belum ada; yang ada sekarang: panel Armada di Peta Live, Master Data > Unit, dan dialog Riwayat). Butuh rancangan dulu. Detail: `docs/15-site-editor-meeting-12-nov.md`.
 - [x] U-4. Riwayat unit: baris kartu mengisi penuh, lebih detail (berapa kali per status, ritase per jam operasi, jumlah breakdown, operator login), filter Hari ini dan Kemarin.
 - [ ] U-5. Tablet jadi pemandu arah ala Google Maps ("100 m lagi belok kiri", realtime). Butuh rancangan dulu (graf jalan + simpul simpang sudah ada di `data/site/`). Bagian dari Site Editor (jalan custom, waypoint STA, rambu online): `docs/15-site-editor-meeting-12-nov.md`.
-- [x] U-2b. Pindah kamera antar unit di peta tablet meluncur halus 0,7 detik (sebelumnya lompat).
+- [x] U-2b. Pindah kamera antar unit di peta tablet meluncur halus 0,9 detik (sebelumnya lompat). 12 Nov: masih patah, sekarang digambar tiap frame layar selama meluncur dan arah putar ikut kurva yang sama.
 
 ## 8. Perlu keputusan Abel / Mas Yosa
 
