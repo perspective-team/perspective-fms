@@ -17,6 +17,7 @@ import { Button } from '@/components/ui/button'
 import { ApiError, api } from '@/lib/api'
 import { localized, tr } from '@/lib/i18n'
 import { useSiteMeta } from '@/lib/queries'
+import { ALERT_STATUS, FATIGUE_LEVEL } from '@/lib/status'
 import { cn } from '@/lib/utils'
 
 type Ev = {
@@ -67,21 +68,6 @@ type Safety = {
   }[]
   counts: { minor: number; major: number; critical: number }
 }
-
-const FATIGUE_LEVEL: Record<'warning' | 'critical', string> = localized(
-  localized(localized({ warning: 'Tanda lelah', critical: 'Mengantuk' })),
-)
-const ALERT_STATUS: Record<AlertLite['status'], string> = localized(
-  localized(
-    localized({
-      open: 'Baru',
-      acknowledged: 'Diterima',
-      in_progress: 'Ditangani',
-      resolved: 'Selesai',
-      dismissed: 'Diabaikan',
-    }),
-  ),
-)
 
 const STATUS: Record<string, string> = localized(
   localized(

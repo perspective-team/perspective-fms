@@ -1,4 +1,4 @@
-import type { UnitActivity, UnitStatus } from '@fms/shared'
+import type { AlertLite, UnitActivity, UnitStatus } from '@fms/shared'
 import { localized } from '@/lib/i18n'
 
 export const STATUS_LABEL: Record<UnitStatus, string> = localized(
@@ -53,6 +53,33 @@ export const ACTIVITY_LABEL: Record<UnitActivity, string> = localized(
       idle: 'Diam',
       working: 'Bekerja',
       parked: 'Parkir',
+    }),
+  ),
+)
+
+/** Status laporan breakdown (tabel breakdown, riwayat unit). */
+export const BREAKDOWN_STATUS: Record<string, string> = localized({
+  reported: 'Dilaporkan',
+  acknowledged: 'Diterima',
+  mechanic_dispatched: 'Mekanik berangkat',
+  in_repair: 'Dalam perbaikan',
+  resolved: 'Selesai',
+})
+
+/** Tingkat alert kelelahan operator. */
+export const FATIGUE_LEVEL: Record<'warning' | 'critical', string> = localized(
+  localized(localized({ warning: 'Tanda lelah', critical: 'Mengantuk' })),
+)
+
+/** Status penanganan alert. */
+export const ALERT_STATUS: Record<AlertLite['status'], string> = localized(
+  localized(
+    localized({
+      open: 'Baru',
+      acknowledged: 'Diterima',
+      in_progress: 'Ditangani',
+      resolved: 'Selesai',
+      dismissed: 'Diabaikan',
     }),
   ),
 )

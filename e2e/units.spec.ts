@@ -117,6 +117,21 @@ test('tab kinerja dan fuel tampil tanpa error', async ({ page }) => {
   await expect(page.getByText('Antri muat')).toHaveCount(0)
 })
 
+test('tab keselamatan dan perawatan tampil tanpa error', async ({ page }) => {
+  await login(page, 'dispatcher')
+  const panel = page.getByRole('tabpanel')
+  await page.goto('/units/DT-103?tab=keselamatan&period=30d')
+  await expect(panel.getByText('Overspeed', { exact: true })).toBeVisible({ timeout: 30_000 })
+  await expect(panel.getByRole('alert')).toHaveCount(0)
+
+  await page.getByRole('tab', { name: 'Perawatan' }).click()
+  await expect(panel.getByText('MTBF', { exact: true })).toBeVisible({ timeout: 30_000 })
+  await expect(
+    panel.getByRole('columnheader', { name: 'HMBD' }).or(panel.getByText('Belum ada breakdown')).first(),
+  ).toBeVisible()
+  await expect(panel.getByRole('alert')).toHaveCount(0)
+})
+
 test('kolom ikut hak akses', async ({ page }) => {
   await openUnits(page, 'maintenance')
   await expect(page.getByRole('columnheader', { name: 'Fuel shift' })).toBeVisible()

@@ -17,9 +17,9 @@ import { useState } from 'react'
 import { EmptyState, ErrorState, LoadingRows } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
-import { localized, tr } from '@/lib/i18n'
+import { tr } from '@/lib/i18n'
 import { reasonText, type UnitHistory, useUnitHistory } from '@/lib/queries'
-import { STATUS_DOT, STATUS_LABEL, STATUS_ORDER } from '@/lib/status'
+import { BREAKDOWN_STATUS, STATUS_DOT, STATUS_LABEL, STATUS_ORDER } from '@/lib/status'
 import { cn } from '@/lib/utils'
 import { StatusBadge } from './status-badge'
 
@@ -34,14 +34,6 @@ const RANGES = [
 type Range = (typeof RANGES)[number]
 const DAY_MS = 86_400_000
 const EVENTS_PREVIEW = 20
-
-const BREAKDOWN_STATUS: Record<string, string> = localized({
-  reported: 'Dilaporkan',
-  acknowledged: 'Diterima',
-  mechanic_dispatched: 'Mekanik berangkat',
-  in_repair: 'Dalam perbaikan',
-  resolved: 'Selesai',
-})
 
 const hours = (s: number) => fmtQty(s / 3600, tr('jam'), 1)
 
