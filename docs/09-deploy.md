@@ -67,6 +67,8 @@ Setting fleet (8 Nov 2026): migration `20261108070000_fleet_setting.sql` menamba
 
 Cari pengganti excavator (8 Nov 2026): migration `20261108080000_loader_replacement.sql` membuat tabel baru `loader_replacement` (masih kosong) + 2 index unik parsial (satu penggantian terbuka per breakdown dan per fleet). Tidak ada seed dan tidak menyentuh data lama, jadi cukup `make up-prod`. Demo reset menutup penggantian yang masih terbuka.
 
+Menu Unit (12 Nov 2026): migration `20261112000000_units_access.sql` memberi kunci `units` ke dispatcher, safety, manager, maintenance, admin. Tidak perlu seed. Cache hak akses web dikunci versi Redis, jadi kalau menu belum muncul setelah `make up-prod`, naikkan versinya: `docker compose exec redis redis-cli INCR access:version`.
+
 ## Akun developer
 
 Menu Hak akses cuma bisa dibuka role `developer`. Akunnya tidak punya password bawaan di repo dan tidak muncul di Masuk cepat. Buat atau ganti password-nya di server (password diketik tanpa tampil, tidak tersimpan di history shell):

@@ -20,7 +20,7 @@ Abel minta: dipahami lengkap dulu, proper, best practice, mudah dipakai, semua i
    - Status yang dimaksud: Queuing, Loading, Queuing Dumping, Dumping, Travel Empty, Travel Load, dll. Front loading: logika traversal, dibuat 1 cycle, **1 cycle = 1 rit**.
    - Warna: **Ungu = Processor**, **Kuning = Destination**, **Biru = Waypoint jalan**, **Merah = Front**.
 7. **Pemandu arah tablet ala Google Maps** (U-5): "100 m lagi belok kiri", realtime. Berhubungan dengan waypoint jalan + rute custom di atas.
-8. **Menu daftar semua unit + halaman detail per unit + riwayatnya** (U-3): supaya data detail tiap unit gampang dibaca dan dilacak.
+8. **Menu daftar semua unit + halaman detail per unit + riwayatnya** (U-3): supaya data detail tiap unit gampang dibaca dan dilacak. Selesai 12 Nov (`/units`, `/units/[id]`, `docs/02-features.md` A2b), commit lokal, menunggu tes Abel.
 
 ## B. Yang sudah ada di kode (titik awal, cek ulang saat merancang)
 
@@ -28,7 +28,7 @@ Abel minta: dipahami lengkap dulu, proper, best practice, mudah dipakai, semua i
 - Graf jalan + simpul + rute fleet dari `data/site/` (road-nodes, routes), rute fleet dihitung otomatis (Setting fleet).
 - Deteksi siklus di worker: `packages/domain/src/detectors.ts` (masuk/keluar area front/disposal, antri, muat, buang, ritase) dan `interpreter.ts` (aktivitas: Loading, Hauling, Queue dump, Travel empty, dst).
 - Rambu: zona speed (geofence) + `road-sign` di peta; toast tablet "Mendekati area ...".
-- Riwayat unit: dialog di Peta Live (`components/live/unit-history.tsx`, `GET /api/units/:id/history`). Master Data > Unit (data statis). Panel Armada di Peta Live (live).
+- Riwayat unit: tab Riwayat di detail unit (`components/units/tab-history.tsx`, `GET /api/units/:id/history`). Menu Unit (`/units`, `/units/[id]`, sejak U-3): daftar live + detail per unit. Master Data > Unit (data statis). Panel Armada di Peta Live (live).
 - Playback (jejak per unit, 24 jam) bisa jadi bahan machine trail.
 
 ## C. Pertanyaan yang harus dijawab saat brainstorming
@@ -51,7 +51,7 @@ Abel minta: dipahami lengkap dulu, proper, best practice, mudah dipakai, semua i
 
 ## E. Jawaban Abel (12 Nov, 02:00, sebelum tidur)
 
-- U-3 (daftar unit + detail): rancangan `docs/superpowers/specs/2026-11-12-daftar-unit-detail-design.md`. Tiap tab detail ikut izin menu aslinya. Selesai = commit lokal, push nunggu Abel tes.
+- U-3 (daftar unit + detail): rancangan `docs/superpowers/specs/2026-11-12-daftar-unit-detail-design.md`. Tiap tab detail ikut izin menu aslinya. Selesai = commit lokal, push nunggu Abel tes. Status: kode selesai 12 Nov (commit lokal di `feat/demo-feedback-w2`), menunggu tes manual Abel.
 - Site Monitoring = halaman Rute & Geofence mode lihat (peta site + geofence + rute + rambu, tanpa edit, tanpa unit live). Semua edit pindah ke Site Editor.
 - Geofence 2 kotak: **berpasangan, ganti area lama.** Tiap area kerja (ungu processor / merah front) punya kotak kuning destination. Area lama dimigrasi jadi area kerja + kotak kuning dari jalan masuk. Status (antri, loading/dumping, travel) dihitung dari 2 kotak, 1 putaran = 1 rit.
 - Machine trail: garis 24 jam (pilihan 1 / 8 / 24 jam), semua hauler, saring fleet, makin sering dilewati makin tebal.

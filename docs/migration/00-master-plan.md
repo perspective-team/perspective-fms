@@ -10,6 +10,8 @@
 
 **Spec:** perilaku yang harus sama ada di repo lama: `perspective-fms/docs/01-brief.md` sampai `09-deploy.md` (terutama `02-features.md`, `03-domain-mining.md`, `04-architecture.md`, `06-design-system.md`, `07-simulator.md`). Inventaris kode lama: `docs/migration/inventory-backend.md` dan `docs/migration/inventory-frontend.md`. Aturan kode baru: `docs/CODING-STANDARD.md` di repo hasil generate.
 
+**Catatan 12 Nov 2026:** halaman Unit (`/units`, `/units/[id]`), kunci akses `units`, dan API `/api/units/summary|export|:id/performance|fuel|safety|maintenance` dibuat sesudah inventaris 4 Nov, jadi belum ada di dua inventaris itu (hanya ada catatan di bagian atasnya). Rinciannya di `02-features.md` bagian A2b dan `04-architecture.md`; perlu ikut dimigrasi ke `be-fms` dan `fe-fms` (P6 modul units, P7 halaman).
+
 Status: rencana dibuat 4 Nov 2026 malam atas permintaan Abel ("langsung BE & FE dari tahap 0 sampai selesai"). Ini menggantikan urutan lama di `docs/10-migration-plan.md` (yang menunggu template dulu dan mulai setelah pitching). Repo `perspective-fms` tetap jadi demo pitching Januari 2027 dan tidak diubah, selain folder `docs/migration/` ini.
 
 ---

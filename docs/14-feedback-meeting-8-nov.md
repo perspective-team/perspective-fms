@@ -83,8 +83,8 @@ Sudah: P2H + HM awal, bugar selamat, Arahan penugasan, Shift selesai + HM akhir,
 - [x] U-1. Laporan Event kembali satu kolom, Breakdown di bawah Idle.
 - [x] U-2. Pencet unit lain di peta tablet: kartu info + kamera ikut unit itu + tombol Kembali ke unit saya (kartu, bukan modal, supaya peta tetap kelihatan).
 - [x] U-2.1. Chip "Sekarang: Operasi" di tombol Laporan Event dihapus.
-- [ ] U-3. Menu baru daftar semua unit + halaman detail per unit + riwayatnya (belum ada; yang ada sekarang: panel Armada di Peta Live, Master Data > Unit, dan dialog Riwayat). Butuh rancangan dulu. Detail: `docs/15-site-editor-meeting-12-nov.md`.
-- [x] U-4. Riwayat unit: baris kartu mengisi penuh, lebih detail (berapa kali per status, ritase per jam operasi, jumlah breakdown, operator login), filter Hari ini dan Kemarin.
+- [x] U-3. Menu baru daftar semua unit + halaman detail per unit + riwayatnya: `/units` dan `/units/[id]` (12 Nov, kunci akses `units`, tab Kinerja / Fuel / Keselamatan / Perawatan / Riwayat ikut hak menu asli). Rancangan `docs/superpowers/specs/2026-11-12-daftar-unit-detail-design.md`, fitur di `docs/02-features.md` A2b. Commit lokal di branch `feat/demo-feedback-w2`, belum di-push; menunggu tes manual Abel (`docs/12-tes-manual-flow-v2.md`). Detail lain: `docs/15-site-editor-meeting-12-nov.md`.
+- [x] U-4. Riwayat unit (sekarang tab Riwayat di detail unit): baris kartu mengisi penuh, lebih detail (berapa kali per status, ritase per jam operasi, jumlah breakdown, operator login), filter Hari ini dan Kemarin.
 - [ ] U-5. Tablet jadi pemandu arah ala Google Maps ("100 m lagi belok kiri", realtime). Butuh rancangan dulu (graf jalan + simpul simpang sudah ada di `data/site/`). Bagian dari Site Editor (jalan custom, waypoint STA, rambu online): `docs/15-site-editor-meeting-12-nov.md`.
 - [x] U-2b. Pindah kamera antar unit di peta tablet meluncur halus 0,9 detik (sebelumnya lompat). 12 Nov: masih patah, sekarang digambar tiap frame layar selama meluncur dan arah putar ikut kurva yang sama.
 

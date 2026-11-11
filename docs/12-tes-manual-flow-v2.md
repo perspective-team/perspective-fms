@@ -20,7 +20,7 @@ Checklist buat dicoba tangan sebelum merge. Semua fitur ini sudah lulus tes otom
 - [ ] Laporan Event (tombol merah, tanpa chip "Sekarang: ..."): satu kolom, "Status sekarang: ..." di atas, Breakdown paling bawah setelah Idle, alasan 4 per baris di tablet mendatar, tombol status aktif bercentang; ganti ke Delay/Standby/Idle, lalu Lanjut operasi. Kotak cari (mis. "licin"), urutan: yang disematkan dulu lalu paling sering dipakai unit itu 7 hari, ada Standby due to Ready (S14).
 - [ ] Laporan Event > Breakdown: tulis kerusakan tanpa pilih kategori, kirim; papan Breakdown menandai "Belum dikategorikan", pilih kategori di kartu. Selesaikan: tablet tampil "Perbaikan selesai", login + P2H + Bugar selamat lagi, unit Standby due to Ready sampai login. Kartu menampilkan HM lapor dan mesin hidup.
 - [ ] Truk di tablet: blok BERMUATAN (kuning) / KOSONG (abu) terbaca jelas dari jarak 1 m.
-- [ ] Peta Live > klik unit > Riwayat: Hari ini, Kemarin, 7, 14, 30 hari (Kemarin = satu hari penuh kemarin), baris kartu mengisi penuh (jam, % dan berapa kali per status), bar status per hari, kejadian, breakdown, operator.
+- [ ] Menu Unit > klik unit > tab Riwayat: Shift ini, Hari ini, Kemarin, 7 hari, 30 hari (Kemarin = satu hari penuh kemarin), baris kartu mengisi penuh (jam, % dan berapa kali per status), bar status per hari, kejadian, breakdown, operator.
 - [ ] Peta tablet: pencet unit lain, ikon berwarna status, kamera ikut unit itu, kartu info muncul tanpa nama operator; Kembali ke unit saya mengembalikan kamera ke unit sendiri.
 - [ ] Jam bar atas, jam chat, dan jam kejadian (alert, breakdown, feed) tampil sampai detik.
 - [ ] Chat saat unit diam: kotak Tulis pesan mengisi sisa kolom kanan, Enter kirim, Shift+Enter baris baru.
@@ -45,6 +45,13 @@ Checklist buat dicoba tangan sebelum merge. Semua fitur ini sudah lulus tes otom
 - [ ] Material ketiga dengan target di Pengaturan > Target produksi: strip KPI Live tetap rapi di 1280 px, Ringkasan menampilkan kartunya.
 - [ ] Jam shift (`/shifts`, developer): ubah jam, pratinjau, simpan. Pita ISHOMA shift malam benar setelah lewat tengah malam.
 - [ ] Hak akses (developer): beri/cabut menu untuk satu role, berlaku tanpa muat ulang di tab role itu. Role tanpa akses Chat tidak menerima pesan chat.
+- [ ] Menu Unit (`/units`): 4 kotak hitungan (klik menyaring, klik lagi melepas; Maintenance ikut Breakdown), cari kode atau nama operator, chip Hauler / Excavator / Support, pilihan fleet. Baris lega dengan belang tipis, tidak berdempet, hover terang, kepala tabel tetap saat digulir.
+- [ ] Menu Unit, urutan beku: klik header Rit lalu tunggu status unit berubah, baris tidak loncat, cuma isi sel yang berubah. Ganti saringan atau klik header lagi = urutan dihitung ulang.
+- [ ] Menu Unit > Export Excel: isi file sama dengan tabel (urutan dan saringan). Login `manager` atau role tanpa Produksi / Fuel: kolom itu hilang di tabel dan di Excel.
+- [ ] Detail unit (klik DT-103): kolom kiri live (status, operator + jam login, speed, fuel), peta mini; klik peta mini membuka Peta Live dengan DT-103 terpilih dan diikuti (`/live?unit=DT-103`). Tombol Kembali browser normal, `/units/XX-999` = halaman tidak ditemukan dengan link balik.
+- [ ] Detail unit, tiap tab (Kinerja, Fuel, Keselamatan, Perawatan, Riwayat) dengan tiap periode: tidak ada angka aneh, tab kosong menampilkan pesan, Perawatan menampilkan HMBD + MTBF + MTTR ("Belum ada breakdown" kalau kosong).
+- [ ] Hak akses menu Unit: `safety` cuma melihat tab yang kuncinya dimiliki (cabut Fuel di Hak akses, tab Fuel hilang tanpa muat ulang). Peta Live punya tombol "Buka detail" cuma untuk role yang boleh Unit.
+- [ ] Tablet, kamera peta mengikuti unit: pindah mulus sekitar 0,9 detik tanpa tersendat.
 - [ ] Mode EN (tombol bahasa): tidak ada teks Indonesia tersisa di layar baru.
 - [ ] Demo Panel: reset mengembalikan fleet bawaan, skenario SCN-05/06/09 tetap jalan.
 

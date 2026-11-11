@@ -2,6 +2,8 @@
 
 Made by a read-only scan on 2026-11-04 for the fe-fms migration. The full inventory follows the summary.
 
+Added since the scan (12 Nov 2026, Unit list and detail): pages `/units` and `/units/[id]` (`components/units/`, tabs Kinerja, Fuel, Keselamatan, Perawatan, Riwayat; Riwayat moved from `components/live/unit-history.tsx`, so the history dialog on `/live` is gone and the unit panel has a "Buka detail" button), `/live?unit=ID` selects and follows a unit, token `--row-alt` (zebra rows). The tables and counts below are not updated. Spec: `docs/superpowers/specs/2026-11-12-daftar-unit-detail-design.md`.
+
 ## Summary
 
 Repo root: `/Users/nexiomacbookpro/Desktop/Tools/Perspective/perspective-fms` (commit bd0f05a).

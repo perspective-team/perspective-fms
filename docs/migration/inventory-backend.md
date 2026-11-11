@@ -2,6 +2,8 @@
 
 Made by a read-only scan on 2026-11-04 for the be-fms migration. The full inventory follows the summary.
 
+Added since the scan (12 Nov 2026, Unit list and detail): access key `units` (migration `20261112000000_units_access.sql`), and in the `units` module `GET /api/units/summary`, `GET /api/units/export?ids=`, and `GET /api/units/:id/(performance|fuel|safety|maintenance)?period=`. The tab endpoints need `units` plus the tab key (`production`, `fuel`, `safety`, `maintenance`); `GET /api/units/:id` also returns `hmLast` and `loginAt`. Per-unit MTBF/MTTR lives in `packages/domain/src/unit-reliability.ts`. The counts above are not updated. Spec: `docs/superpowers/specs/2026-11-12-daftar-unit-detail-design.md`.
+
 SUMMARY (key numbers)
 - Routes: 62 route files, 69 method handlers. By module: alerts 3, auth 3, breakdowns 4, chat 5, demo 5, dispatch 6, geofences 4, master 4, reports 9, routes 5, settings 2, site 1, tablet 13, units 3 plus /api/stream 1, plus /api/health 1 (inline, no module).
 - SSE: 2 streams (/api/stream, /api/tablet/stream). Every frame is `data:` JSON with a `type` field. There are no `event:` names and no ids. `retry: 3000`, `: ping` heartbeat every 15 s, 64 KiB high-water mark, client dropped at 1 MiB backlog, snapshot from Redis on connect. 13 UiEvent types plus an SSE-only `snapshot`.
