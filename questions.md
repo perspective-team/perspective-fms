@@ -4,6 +4,13 @@ Catatan keputusan yang menunggu atau sudah dijawab Abel. Pertanyaan baru ditulis
 
 ## Terbuka
 
+Dari rancangan Site Editor (`docs/superpowers/specs/2026-11-12-site-editor-design.md`, 12 Nov). Belum dikodekan, jadi belum ada asumsi yang jalan:
+
+1. Rambu batas speed sekaligus jadi batas resmi overspeed? Saran: ya, satu sumber dengan angka di tablet.
+2. Boleh tambah dependency `dxf-parser` untuk import DXF? Koordinat DXF dari klien pakai UTM 50S (EPSG:32750)?
+3. Truk yang menunggu di dalam area front dihitung Loading (aturan 2 kotak)? Efek: waktu muat di laporan naik, waktu antri turun.
+4. STA mulai dari tiap ruas antar simpang (E01, E02, ...) atau dari awal satu jalan utuh (HR-01)?
+
 Dari rancangan hak akses CRUD (`docs/superpowers/specs/2026-11-12-hak-akses-crud-design.md`, 12 Nov). Default dipakai sampai Abel jawab:
 
 1. Default role diubah sekarang (Manajemen/Maintenance cuma lihat di Master Data, Safety cuma lihat di Breakdown)? Default: tidak diubah, semua tetap boleh seperti sekarang.
