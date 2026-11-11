@@ -1999,16 +1999,14 @@ export const EN: Record<string, string> = {
     '{0} is a built-in site fleet and cannot be deleted. Deactivate it if it is not used.',
   '{0} sudah punya riwayat ritase, perintah, atau penugasan. Nonaktifkan saja.':
     '{0} already has trips, orders, or assignments on record. Deactivate it instead.',
-  // riwayat unit (dialog di panel detail unit)
-  'Riwayat {0}': '{0} history',
+  // riwayat unit (tab Riwayat di halaman detail unit) dan tombol di panel Peta Live
+  'Buka detail': 'Open details',
   '{0} sampai {1} WITA': '{0} to {1} WITA',
-  'Rentang hari': 'Day range',
   Kemarin: 'Yesterday',
   'Kemarin, {0}': 'Yesterday, {0}',
   Kinerja: 'Performance',
   Keselamatan: 'Safety',
   Perawatan: 'Maintenance',
-  '14 hari': '14 days',
   '{0} dari total, {1} kali': '{0} of total, {1} times',
   '{0} per hari, {1} per jam operasi': '{0} per day, {1} per operating hour',
   '{0} per jam operasi': '{0} per operating hour',

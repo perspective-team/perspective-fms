@@ -132,6 +132,43 @@ test('tab keselamatan dan perawatan tampil tanpa error', async ({ page }) => {
   await expect(panel.getByRole('alert')).toHaveCount(0)
 })
 
+test('peta live: Buka detail', async ({ page }) => {
+  await login(page, 'dispatcher')
+  await page.goto('/live')
+  await page
+    .getByRole('region', { name: 'Armada' })
+    .getByRole('button', { name: /DT-103/ })
+    .click()
+  const detail = page.getByRole('region', { name: 'Detail DT-103' })
+  await expect(detail.getByRole('button', { name: 'Riwayat' })).toHaveCount(0)
+  await detail.getByRole('link', { name: 'Buka detail' }).click()
+  await expect(page).toHaveURL(/\/units\/DT-103$/)
+})
+
+test('tab riwayat: Kemarin', async ({ page }) => {
+  await login(page, 'dispatcher')
+  await page.goto('/units/DT-103?tab=riwayat')
+  const panel = page.getByRole('tabpanel')
+  await expect(panel.getByText('Status per hari')).toBeVisible({ timeout: 30_000 })
+
+  const kemarin = page.waitForResponse((r) => r.url().includes('/history?days=1&offset=1') && r.ok())
+  await page.getByRole('button', { name: 'Kemarin', exact: true }).click()
+  await kemarin
+  await expect(panel.getByText(/per jam operasi/)).toBeVisible()
+
+  // kartu terakhir di baris pertama menempel ke tepi kanan grid (tidak ada ruang kosong)
+  const gap = await panel
+    .locator('div.grid')
+    .first()
+    .evaluate((g) => {
+      const box = g.getBoundingClientRect()
+      const cards = [...g.children].map((c) => c.getBoundingClientRect())
+      const firstRow = cards.filter((c) => Math.abs(c.top - (cards[0]?.top ?? 0)) < 2)
+      return box.right - Math.max(...firstRow.map((c) => c.right))
+    })
+  expect(gap).toBeLessThan(2)
+})
+
 test('kolom ikut hak akses', async ({ page }) => {
   await openUnits(page, 'maintenance')
   await expect(page.getByRole('columnheader', { name: 'Fuel shift' })).toBeVisible()

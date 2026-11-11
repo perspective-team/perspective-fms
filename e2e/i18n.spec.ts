@@ -8,6 +8,8 @@ import { submitFitCheck, waitTabletMain } from './tablet-helpers'
 
 const PAGES = [
   '/live',
+  '/units',
+  '/units/DT-103',
   '/overview',
   '/dispatch',
   '/dispatch?tab=setting',

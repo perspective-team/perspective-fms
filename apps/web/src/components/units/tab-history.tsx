@@ -12,81 +12,57 @@ import {
   fmtWeekday,
 } from '@fms/domain'
 import type { UnitStatus } from '@fms/shared'
-import { CalendarClock, Wrench } from 'lucide-react'
+import { CalendarClock, History, Wrench } from 'lucide-react'
+import Link from 'next/link'
 import { useState } from 'react'
+import { StatusBadge } from '@/components/live/status-badge'
 import { EmptyState, ErrorState, LoadingRows } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { tr } from '@/lib/i18n'
 import { reasonText, type UnitHistory, useUnitHistory } from '@/lib/queries'
 import { BREAKDOWN_STATUS, STATUS_DOT, STATUS_LABEL, STATUS_ORDER } from '@/lib/status'
+import { HISTORY_RANGE, type UnitPeriod } from '@/lib/units'
 import { cn } from '@/lib/utils'
-import { StatusBadge } from './status-badge'
 
-/** Rentang: Hari ini dan Kemarin = 1 hari (Kemarin mundur 1 hari), sisanya N hari sampai sekarang. */
-const RANGES = [
-  { key: 'today', label: 'Hari ini', days: 1, offset: 0 },
-  { key: 'yesterday', label: 'Kemarin', days: 1, offset: 1 },
-  { key: '7', label: '7 hari', days: 7, offset: 0 },
-  { key: '14', label: '14 hari', days: 14, offset: 0 },
-  { key: '30', label: '30 hari', days: 30, offset: 0 },
-] as const
-type Range = (typeof RANGES)[number]
 const DAY_MS = 86_400_000
 const EVENTS_PREVIEW = 20
 
 const hours = (s: number) => fmtQty(s / 3600, tr('jam'), 1)
 
-/** Tombol + dialog riwayat unit (status per hari, kejadian, breakdown, operator). */
-export function UnitHistoryButton({ unitId }: { unitId: string }) {
-  const [open, setOpen] = useState(false)
-  const [range, setRange] = useState<Range>(RANGES[2])
-  const { days } = range
-  const q = useUnitHistory(unitId, days, open, range.offset)
+/** Isi tab Riwayat: status per hari, kejadian, breakdown, operator (hari kalender, rentang dari periode halaman). */
+export function TabHistory({
+  unitId,
+  period,
+  canPlayback,
+}: {
+  unitId: string
+  period: UnitPeriod
+  canPlayback: boolean
+}) {
+  const { days, offset } = HISTORY_RANGE[period]
+  const q = useUnitHistory(unitId, days, true, offset)
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button variant="secondary" size="sm" className="shrink-0">
-          <CalendarClock /> {tr('Riwayat')}
-        </Button>
-      </DialogTrigger>
-      <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-5xl">
-        <header className="flex flex-wrap items-end gap-x-4 gap-y-2 border-b border-line py-3 pr-12 pl-4 sm:pr-14 sm:pl-6">
-          <div className="flex min-w-0 flex-col gap-0.5">
-            <DialogTitle className="text-title font-semibold text-ink">
-              {tr('Riwayat {0}', unitId)}
-            </DialogTitle>
-            <DialogDescription className="text-dense text-ink-2">
-              {q.data
-                ? tr('{0} sampai {1} WITA', fmtDateTime(q.data.from), fmtDateTime(q.data.to))
-                : tr(range.label)}
-            </DialogDescription>
-          </div>
-          <fieldset className="ml-auto flex gap-1" aria-label={tr('Rentang hari')}>
-            {RANGES.map((r) => (
-              <Button
-                key={r.key}
-                size="sm"
-                variant={r.key === range.key ? 'default' : 'ghost'}
-                aria-pressed={r.key === range.key}
-                onClick={() => setRange(r)}
-              >
-                {tr(r.label)}
-              </Button>
-            ))}
-          </fieldset>
-        </header>
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6">
-          {q.isPending ? (
-            <LoadingRows rows={8} />
-          ) : q.isError ? (
-            <ErrorState message={q.error.message} onRetry={() => q.refetch()} />
-          ) : (
-            <HistoryBody h={q.data} days={days} />
-          )}
-        </div>
-      </DialogContent>
-    </Dialog>
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <p className="text-dense text-ink-2">
+          {q.data ? tr('{0} sampai {1} WITA', fmtDateTime(q.data.from), fmtDateTime(q.data.to)) : ' '}
+        </p>
+        {canPlayback ? (
+          <Button variant="secondary" size="sm" className="ml-auto" asChild>
+            <Link href={`/playback?unit=${unitId}`}>
+              <History /> Playback
+            </Link>
+          </Button>
+        ) : null}
+      </div>
+      {q.isPending ? (
+        <LoadingRows rows={8} />
+      ) : q.isError ? (
+        <ErrorState message={q.error.message} onRetry={() => q.refetch()} />
+      ) : (
+        <HistoryBody h={q.data} days={days} />
+      )}
+    </div>
   )
 }
 

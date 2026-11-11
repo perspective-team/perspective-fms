@@ -14,7 +14,6 @@ import { ACTIVITY_LABEL, CLASS_LABEL } from '@/lib/status'
 import { cn } from '@/lib/utils'
 import { LoadBadge } from './load-badge'
 import { StatusBadge } from './status-badge'
-import { UnitHistoryButton } from './unit-history'
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -29,11 +28,12 @@ export function UnitDetail({
   unitId,
   master,
   delayCodes,
+  canUnits,
 }: {
   unitId: string
   master: UnitMaster | undefined
   delayCodes: DelayCode[]
-  /** boleh membuka halaman detail unit (tombol Buka detail, Task 12) */
+  /** boleh membuka halaman detail unit (tombol Buka detail) */
   canUnits: boolean
 }) {
   const u = useUnits((s) => s.units[unitId])
@@ -67,9 +67,13 @@ export function UnitDetail({
               : tr('Memuat data unit')}
           </p>
         </div>
-        <div className="ml-auto">
-          <UnitHistoryButton unitId={unitId} />
-        </div>
+        {canUnits ? (
+          <Button variant="secondary" size="sm" className="ml-auto shrink-0" asChild>
+            <Link href={`/units/${unitId}`}>{tr('Buka detail')}</Link>
+          </Button>
+        ) : (
+          <span className="ml-auto" />
+        )}
         <button
           type="button"
           onClick={() => select(null)}
