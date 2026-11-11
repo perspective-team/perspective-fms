@@ -1,0 +1,50 @@
+# 15. Site Monitoring, Site Editor, daftar unit, pemandu arah (feedback 12 Nov)
+
+Sumber: chat Abel 12 Nov dini hari + FigJam "FMS user flow" (3 tangkapan layar hasil meeting). Belum dirancang. Item U-3 dan U-5 di `docs/14-feedback-meeting-8-nov.md` bagian 7b menunjuk ke sini.
+
+Abel minta: dipahami lengkap dulu, proper, best practice, mudah dipakai, semua informasi jelas dan mudah dibaca.
+
+## A. Hasil meeting (disalin dari FigJam, apa adanya)
+
+1. **Dua halaman terpisah.** "Rute & Geofence" diganti jadi **Site Monitoring**, ditambah halaman baru **Site Editor**.
+   - Site Monitoring: lihat site (tidak untuk edit berat).
+   - Site Editor: tidak menampilkan DT (dump truck live), tapi menampilkan **machine trail** (garis yang ditinggalkan DT) supaya dispatcher tahu titik loading point dan processor sebenarnya.
+2. **Jalan / track custom**: "jalan di mapnya bikin sendiri".
+3. **Waypoint jalan** (selain polygon geofence): bisa tambah STA10, STA100, STA150, dll. Catatan FigJam: "mau juga perjalan per berapa kilo, 50 meter, sta +01 ... +100".
+4. **Rambu online di waypoint jalan**: "tambahin setting rambu dan bisa import via dsf, notifnya masuk ke tablet", "yang masukin dispatcher".
+5. **Geofence bisa digeser, dibesarkan, dikecilkan**, bentuk custom sesuai bentuk pabrik/area; polygon yang sudah dibuat bisa digeser utuh (memudahkan dispatcher saat edit).
+6. **Konfirmasi geofence 2 kali (2 kotak)** supaya ketahuan dumping dll, dan status unit berubah otomatis sesuai fungsi polygon:
+   - Catatan FigJam (layar site monitoring, lingkaran Area Muat EX-01): "config geofence, bisa digeser dan dikecil dan lebarin, atau dibuat 2 kali pembacaan, titik biru pertama point of interest, ketika bikin penugasan exa-01 - dumping timur 2 akan mengarahkan ke titik ini, satu lagi konfirmasi 2 kotak, waypoint".
+   - Catatan FigJam (layar editor, kotak kuning "destination" di jalan + lingkaran ungu "dumping processor"): "waypoint (warna biru), mau tau udah dumping atau belum, ketika masuk kotak warna kuning ganti status jadi queuing to dump, pas masuk di ungu ganti status jadi dumping, ketika udah ke dump otomatis jadi 1 rute, ketika balik lagi ke kuning ganti jadi travel empty".
+   - "Kalo casenya front loading, logicnya dibalik", lalu "ganti warna jadi merah" (front = merah).
+   - Status yang dimaksud: Queuing, Loading, Queuing Dumping, Dumping, Travel Empty, Travel Load, dll. Front loading: logika traversal, dibuat 1 cycle, **1 cycle = 1 rit**.
+   - Warna: **Ungu = Processor**, **Kuning = Destination**, **Biru = Waypoint jalan**, **Merah = Front**.
+7. **Pemandu arah tablet ala Google Maps** (U-5): "100 m lagi belok kiri", realtime. Berhubungan dengan waypoint jalan + rute custom di atas.
+8. **Menu daftar semua unit + halaman detail per unit + riwayatnya** (U-3): supaya data detail tiap unit gampang dibaca dan dilacak.
+
+## B. Yang sudah ada di kode (titik awal, cek ulang saat merancang)
+
+- Editor geofence `/geofences` (Rute & Geofence): polygon + lingkaran, geser titik, tipe (area front/disposal, checkpoint, zona speed, terlarang, fasilitas), material, excavator terkait, simpul jalan otomatis (`fillGeofenceNode`). Tab Rute.
+- Graf jalan + simpul + rute fleet dari `data/site/` (road-nodes, routes), rute fleet dihitung otomatis (Setting fleet).
+- Deteksi siklus di worker: `packages/domain/src/detectors.ts` (masuk/keluar area front/disposal, antri, muat, buang, ritase) dan `interpreter.ts` (aktivitas: Loading, Hauling, Queue dump, Travel empty, dst).
+- Rambu: zona speed (geofence) + `road-sign` di peta; toast tablet "Mendekati area ...".
+- Riwayat unit: dialog di Peta Live (`components/live/unit-history.tsx`, `GET /api/units/:id/history`). Master Data > Unit (data statis). Panel Armada di Peta Live (live).
+- Playback (jejak per unit, 24 jam) bisa jadi bahan machine trail.
+
+## C. Pertanyaan yang harus dijawab saat brainstorming
+
+- Site Monitoring: isinya apa saja dibanding Peta Live (yang sudah melihat semua unit)?
+- Machine trail di Site Editor: berapa lama ke belakang, semua unit atau per fleet/material, heatmap atau garis?
+- "Konfirmasi 2 kotak": apakah = geofence antrian (kuning, destination) + geofence kerja (ungu processor / merah front) berpasangan, menggantikan satu polygon per area sekarang? Migrasi data area lama?
+- STA: jarak STA dihitung dari mana (awal rute fleet, atau per ruas jalan), satuan tampil (STA 0+100)?
+- Rambu online: daftar jenis rambu, "import via dsf" itu format file apa (DXF?), notifikasi tablet kapan (jarak berapa sebelum rambu)?
+- Pemandu arah: suara atau teks saja, jarak pengumuman (mis. 300 m, 100 m, sekarang), belokan dihitung dari graf jalan.
+- Daftar unit: kolom apa, filter apa, isi halaman detail (status live, riwayat, ritase, BBM, HM, breakdown, operator, P2H, alert).
+
+## D. Urutan kerja yang disarankan (per sesi)
+
+1. U-3 daftar unit + halaman detail (berdiri sendiri, data sudah ada).
+2. Site Editor dasar: pisah halaman, geser/skala polygon utuh, warna per fungsi, geofence berpasangan (destination + processor/front) dan status otomatis per cycle.
+3. Jalan custom + waypoint STA + rambu online + notifikasi tablet.
+4. Machine trail di Site Editor.
+5. Pemandu arah tablet (pakai jalan + waypoint dari langkah 3).

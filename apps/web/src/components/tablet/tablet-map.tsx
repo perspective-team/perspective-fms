@@ -24,6 +24,8 @@ export function iconKindFor(id: string): string {
 
 // 20 fps: cukup halus di kabin, lebih ringan untuk tablet kelas menengah
 const FRAME_MS = 1000 / 20
+/** lama kamera meluncur saat pindah ke unit lain atau kembali ke unit sendiri */
+const GLIDE_MS = 700
 
 const KEEP_LAYERS = new Set([
   'background',
@@ -162,8 +164,9 @@ export function TabletMap({ meta, theme, unitId, geofences, route, courseUp, sel
         let bearing = 0
         let drawnVersion = -1
         let drawnCam = ''
-
         let cam = { lon: 0, lat: 0, bearing: -1 }
+        // pindah unit (pencet unit lain / Kembali ke unit saya): kamera meluncur, bukan lompat
+        let glide: { lon: number; lat: number; start: number } | null = null
         const frame = (now: number) => {
           raf = requestAnimationFrame(frame)
           if (now - last < FRAME_MS) return
@@ -173,7 +176,12 @@ export function TabletMap({ meta, theme, unitId, geofences, route, courseUp, sel
           const target0 = courseRef.current ? (displayPos(camId, now)?.hdg ?? 0) : 0
           const turning = Math.abs(((target0 - bearing + 540) % 360) - 180) > 0.5
           // unit diam & kamera sudah di tempat: tidak ada yang perlu digambar ulang
-          if (!anyTrackMoving(now) && version === drawnVersion && !turning && camId === drawnCam) return
+          if (camId !== drawnCam && drawnCam && cam.bearing >= 0)
+            glide = { lon: cam.lon, lat: cam.lat, start: now }
+          const gliding = glide != null && now - glide.start < GLIDE_MS
+          if (!gliding) glide = null
+          if (!anyTrackMoving(now) && version === drawnVersion && !turning && camId === drawnCam && !gliding)
+            return
           drawnVersion = version
           drawnCam = camId
           const feats: Feature[] = []
@@ -202,11 +210,18 @@ export function TabletMap({ meta, theme, unitId, geofences, route, courseUp, sel
               const target = courseRef.current ? p.hdg : 0
               const d = ((target - bearing + 540) % 360) - 180
               bearing = (bearing + d * 0.15 + 360) % 360
-              const moved = p.lon !== cam.lon || p.lat !== cam.lat || Math.abs(bearing - cam.bearing) > 0.05
+              let { lon, lat } = p
+              if (glide) {
+                const t = (now - glide.start) / GLIDE_MS
+                const k = 1 - (1 - t) ** 3 // ease-out
+                lon = glide.lon + (p.lon - glide.lon) * k
+                lat = glide.lat + (p.lat - glide.lat) * k
+              }
+              const moved = lon !== cam.lon || lat !== cam.lat || Math.abs(bearing - cam.bearing) > 0.05
               if (moved) {
-                cam = { lon: p.lon, lat: p.lat, bearing }
+                cam = { lon, lat, bearing }
                 m.jumpTo({
-                  center: [p.lon, p.lat],
+                  center: [lon, lat],
                   bearing,
                   padding: { top: m.getContainer().clientHeight * 0.35, bottom: 0, left: 0, right: 0 },
                 })
