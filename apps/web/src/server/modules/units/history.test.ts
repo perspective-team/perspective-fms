@@ -69,6 +69,22 @@ describe.skipIf(skip)('riwayat unit (DB sungguhan)', () => {
     })
   })
 
+  it('Kemarin (days 1, offset 1) berhenti di akhir kemarin dan menghitung kali per status', async () => {
+    await withRollback(async (sql) => {
+      current = sql
+      const log = (status: string, from: string, to: string) => sql`
+        INSERT INTO unit_state_log (unit_id, status, started_at, ended_at, shift_date, shift_code)
+        VALUES ('DT-101', ${status}, ${at(from)}, ${at(to)}, '2020-03-01', 'DS')`
+      await log('delay', '2020-03-01T01:00:00Z', '2020-03-01T01:10:00Z')
+      await log('delay', '2020-03-01T02:00:00Z', '2020-03-01T02:10:00Z')
+      await log('delay', '2020-03-01T17:00:00Z', '2020-03-01T17:10:00Z') // 2 Mar WITA, di luar Kemarin
+      const h = await getUnitHistory('DT-101', 1, NOW, 1)
+      expect([h.from, h.to]).toEqual(['2020-02-29T16:00:00.000Z', '2020-03-01T16:00:00.000Z'])
+      expect(h.days.map((d) => d.date)).toEqual(['2020-03-01'])
+      expect(h.totals).toEqual([{ status: 'delay', seconds: 1200, times: 2 }])
+    })
+  })
+
   it('unit tidak dikenal = 404', async () => {
     await withRollback(async (sql) => {
       current = sql

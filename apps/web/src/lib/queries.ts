@@ -116,10 +116,10 @@ export function useUnitStats(id: string | null) {
 export type { UnitHistory }
 
 /** Riwayat unit `days` hari kalender site terakhir (dialog Riwayat di panel detail unit). */
-export function useUnitHistory(id: string, days: number, enabled: boolean) {
+export function useUnitHistory(id: string, days: number, enabled: boolean, offset = 0) {
   return useQuery({
-    queryKey: ['unit-history', id, days],
-    queryFn: () => api<UnitHistory>(`/api/units/${id}/history?days=${days}`),
+    queryKey: ['unit-history', id, days, offset],
+    queryFn: () => api<UnitHistory>(`/api/units/${id}/history?days=${days}&offset=${offset}`),
     enabled,
     staleTime: 60_000,
   })

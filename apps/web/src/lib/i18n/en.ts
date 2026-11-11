@@ -663,6 +663,11 @@ export const EN: Record<string, string> = {
   'CT belum ada': 'No CT yet',
   'Status sejak': 'Status since',
   Kosong: 'Empty',
+  // kartu unit lain di peta tablet
+  Muatan: 'Load',
+  'Info {0}': '{0} info',
+  'Jarak dari saya': 'Distance from me',
+  'Kembali ke unit saya': 'Back to my unit',
   'L/jam': 'L/h',
   'Fuel shift ini': 'Fuel this shift',
   'Overspeed shift': 'Shift overspeed',
@@ -1178,7 +1183,6 @@ export const EN: Record<string, string> = {
   'Layar penuh': 'Full screen',
   'Status belum terkirim': 'Status not sent',
   'Problem productivity': 'Productivity problem',
-  'Sekarang: {0}': 'Now: {0}',
   'Status sekarang: {0}': 'Current status: {0}',
   'Lanjut operasi': 'Resume operation',
   'Pilih jenis kerusakan. Lokasi {0}terkirim otomatis ke control room.':
@@ -1996,14 +2000,18 @@ export const EN: Record<string, string> = {
   // riwayat unit (dialog di panel detail unit)
   'Riwayat {0}': '{0} history',
   '{0} sampai {1} WITA': '{0} to {1} WITA',
-  '{0} hari terakhir': 'Last {0} days',
   'Rentang hari': 'Day range',
-  '{0} hari': '{0} days',
-  '{0} per hari': '{0} per day',
+  Kemarin: 'Yesterday',
+  '14 hari': '14 days',
+  '{0} dari total, {1} kali': '{0} of total, {1} times',
+  '{0} per hari, {1} per jam operasi': '{0} per day, {1} per operating hour',
+  '{0} per jam operasi': '{0} per operating hour',
+  '{0} kali': '{0} times',
+  '{0} operator login': '{0} operators logged in',
   'Status per hari': 'Status per day',
   'Belum ada log status': 'No status log yet',
-  'Unit ini belum mengirim perubahan status dalam {0} hari terakhir.':
-    'This unit has not sent any status change in the last {0} days.',
+  'Unit ini belum mengirim perubahan status dalam rentang ini.':
+    'This unit has not sent any status change in this range.',
   'Kejadian non-operasi': 'Non-operating events',
   'Tidak ada login operator di tablet dalam rentang ini.':
     'No operator logged in on the tablet in this range.',
@@ -2017,7 +2025,7 @@ export const EN: Record<string, string> = {
   berjalan: 'ongoing',
   'Tampilkan lebih sedikit': 'Show less',
   'Tampilkan semua ({0})': 'Show all ({0})',
-  'Tidak ada breakdown dalam {0} hari terakhir.': 'No breakdown in the last {0} days.',
+  'Tidak ada breakdown dalam rentang ini.': 'No breakdown in this range.',
   'HM lapor': 'HM at report',
   'HM selesai': 'HM at resolve',
   'Mesin hidup': 'Engine on',

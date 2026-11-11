@@ -28,7 +28,7 @@ export async function unitStatsController(rawId: string) {
   return ok(await getUnitShiftStats(id, await siteNow()))
 }
 
-/** GET /api/units/:id/history?days=N (1..30 hari kalender site, default 7). */
+/** GET /api/units/:id/history?days=N&offset=M (1..30 hari kalender site, default 7; offset hari mundur, Kemarin = 1). */
 export async function historyController(req: Request, rawId: string) {
   await requireAccess('live')
   const id = idSchema.parse(rawId)
@@ -39,8 +39,16 @@ export async function historyController(req: Request, rawId: string) {
     .max(30)
     .default(7)
     .parse(new URL(req.url).searchParams.get('days') ?? undefined)
+  // offset: hari mundur (Kemarin = 1)
+  const offset = z.coerce
+    .number()
+    .int()
+    .min(0)
+    .max(30)
+    .default(0)
+    .parse(new URL(req.url).searchParams.get('offset') ?? undefined)
   const { getUnitHistory } = await import('./history.service')
-  return ok(await getUnitHistory(id, days, await siteNow()))
+  return ok(await getUnitHistory(id, days, await siteNow(), offset))
 }
 
 /** GET /api/units/:id/track?hours=N (maks 24 jam ke belakang dari jam site). */

@@ -428,7 +428,7 @@ It reuses `useUnits` and `useLive` from `lib/live/store.ts`, and copies the own 
 **`TabletMap`:**
 - `requestAnimationFrame` at 20 fps. A frame is skipped when no track is moving, `version` is unchanged and the camera is not turning.
 - The camera follows the own unit, either course-up (bearing eased 15 % per frame) or north-up, with 35 % top padding.
-- Other units are drawn grey (the `standby` icon). The own unit is larger and shows its status color.
+- Other units are drawn grey (the `standby` icon). The own unit is larger and shows its status color. Tapping another unit colors its icon by status, the camera follows that unit, and a card (`other-unit-card.tsx`) shows code, fleet, status, activity, speed, load, location and distance (no operator name); "Kembali ke unit saya" returns to the own unit.
 - The icon kind comes from the unit ID prefix (`iconKindFor`), not from master data.
 - `units` maxzoom is 15 and `pixelRatio` is capped at 1.5.
 - The route and its end point get `setData` when the prop changes.
@@ -475,7 +475,7 @@ Files: `app/tablet/page.tsx` (19 lines), `components/tablet/tablet-app.tsx` (309
   - ritase vs target;
   - status, activity and location.
 - Footer buttons:
-  - **Laporan Event sheet** (11 Nov, `EventReportSheet` + `event-report.ts`; footer = red Laporan Event + Chat): `POST /api/tablet/status {status, reasonCode}` for Standby S01, S11, S12, S13, S14, Delay D03 to D06, Idle F/R/P; search box; order = `pinned` first, then `uses` (unit, last 7 days) from state. Breakdown box = free text only, `POST /api/tablet/breakdown {categoryCode: 'B09', note}`; while a breakdown is open the sheet shows progress steps.
+  - **Laporan Event sheet** (11 Nov, `EventReportSheet` + `event-report.ts`; footer = red Laporan Event + Chat, no 'Sekarang: <status>' chip since 12 Nov; single column, Breakdown box last): `POST /api/tablet/status {status, reasonCode}` for Standby S01, S11, S12, S13, S14, Delay D03 to D06, Idle F/R/P; search box; order = `pinned` first, then `uses` (unit, last 7 days) from state. Breakdown box = free text only, `POST /api/tablet/breakdown {categoryCode: 'B09', note}`; while a breakdown is open the sheet shows progress steps.
   - Truck destination block doubles as a big BERMUATAN/KOSONG indicator. Stage `repaired` in `tablet-app.tsx`: "Perbaikan selesai" screen after the control room resolves the breakdown (session closed `repaired`), then login + P2H again.
   - **Chat sheet:** messages and quick messages; free text is blocked above `rules.chatBlockOverKmh`; `POST /api/tablet/messages` and `POST /api/tablet/messages/read`.
   - **Menu sheet:** language, day/night theme, fullscreen, logout (`POST /api/tablet/logout`).

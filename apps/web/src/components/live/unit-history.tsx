@@ -23,7 +23,15 @@ import { STATUS_DOT, STATUS_LABEL, STATUS_ORDER } from '@/lib/status'
 import { cn } from '@/lib/utils'
 import { StatusBadge } from './status-badge'
 
-const DAY_OPTIONS = [7, 14, 30] as const
+/** Rentang: Hari ini dan Kemarin = 1 hari (Kemarin mundur 1 hari), sisanya N hari sampai sekarang. */
+const RANGES = [
+  { key: 'today', label: 'Hari ini', days: 1, offset: 0 },
+  { key: 'yesterday', label: 'Kemarin', days: 1, offset: 1 },
+  { key: '7', label: '7 hari', days: 7, offset: 0 },
+  { key: '14', label: '14 hari', days: 14, offset: 0 },
+  { key: '30', label: '30 hari', days: 30, offset: 0 },
+] as const
+type Range = (typeof RANGES)[number]
 const DAY_MS = 86_400_000
 const EVENTS_PREVIEW = 20
 
@@ -40,8 +48,9 @@ const hours = (s: number) => fmtQty(s / 3600, tr('jam'), 1)
 /** Tombol + dialog riwayat unit (status per hari, kejadian, breakdown, operator). */
 export function UnitHistoryButton({ unitId }: { unitId: string }) {
   const [open, setOpen] = useState(false)
-  const [days, setDays] = useState<number>(7)
-  const q = useUnitHistory(unitId, days, open)
+  const [range, setRange] = useState<Range>(RANGES[2])
+  const { days } = range
+  const q = useUnitHistory(unitId, days, open, range.offset)
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
@@ -58,19 +67,19 @@ export function UnitHistoryButton({ unitId }: { unitId: string }) {
             <DialogDescription className="text-dense text-ink-2">
               {q.data
                 ? tr('{0} sampai {1} WITA', fmtDateTime(q.data.from), fmtDateTime(q.data.to))
-                : tr('{0} hari terakhir', days)}
+                : tr(range.label)}
             </DialogDescription>
           </div>
           <fieldset className="ml-auto flex gap-1" aria-label={tr('Rentang hari')}>
-            {DAY_OPTIONS.map((d) => (
+            {RANGES.map((r) => (
               <Button
-                key={d}
+                key={r.key}
                 size="sm"
-                variant={d === days ? 'default' : 'ghost'}
-                aria-pressed={d === days}
-                onClick={() => setDays(d)}
+                variant={r.key === range.key ? 'default' : 'ghost'}
+                aria-pressed={r.key === range.key}
+                onClick={() => setRange(r)}
               >
-                {tr('{0} hari', d)}
+                {tr(r.label)}
               </Button>
             ))}
           </fieldset>
@@ -101,18 +110,23 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 function HistoryBody({ h, days }: { h: UnitHistory; days: number }) {
   const total = h.totals.reduce((a, t) => a + t.seconds, 0)
   const ritase = h.days.reduce((a, d) => a + d.ritase, 0)
-  const byStatus = new Map(h.totals.map((t) => [t.status, t.seconds]))
+  const byStatus = new Map(h.totals.map((t) => [t.status, t]))
   const present = STATUS_ORDER.filter((s) => byStatus.has(s))
+  const opHours = (byStatus.get('operating')?.seconds ?? 0) / 3600
   return (
     <div className="flex flex-col gap-6">
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+      {/* auto-fit: kartu selalu mengisi penuh satu baris, berapa pun jumlah status yang ada */}
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] gap-2">
         {present.map((s) => {
-          const sec = byStatus.get(s) ?? 0
+          const t = byStatus.get(s)
+          const sec = t?.seconds ?? 0
           return (
             <div key={s} className="rounded-control border border-line p-3">
               <StatusBadge status={s} className="text-label text-ink-2" />
               <p className="stretch-condensed tabular text-section font-semibold text-ink">{hours(sec)}</p>
-              <p className="tabular text-label text-ink-3">{fmtPct(total ? sec / total : 0)}</p>
+              <p className="tabular text-label text-ink-3">
+                {tr('{0} dari total, {1} kali', fmtPct(total ? sec / total : 0), fmtNumber(t?.times ?? 0))}
+              </p>
             </div>
           )
         })}
@@ -120,7 +134,22 @@ function HistoryBody({ h, days }: { h: UnitHistory; days: number }) {
           <p className="text-label text-ink-2">{tr('Ritase')}</p>
           <p className="stretch-condensed tabular text-section font-semibold text-ink">{fmtNumber(ritase)}</p>
           <p className="tabular text-label text-ink-3">
-            {tr('{0} per hari', fmtNumber(ritase / Math.max(1, days), 1))}
+            {days > 1
+              ? tr(
+                  '{0} per hari, {1} per jam operasi',
+                  fmtNumber(ritase / days, 1),
+                  fmtNumber(opHours ? ritase / opHours : 0, 1),
+                )
+              : tr('{0} per jam operasi', fmtNumber(opHours ? ritase / opHours : 0, 1))}
+          </p>
+        </div>
+        <div className="rounded-control border border-line p-3">
+          <p className="text-label text-ink-2">{tr('Breakdown')}</p>
+          <p className="stretch-condensed tabular text-section font-semibold text-ink">
+            {tr('{0} kali', fmtNumber(h.breakdowns.length))}
+          </p>
+          <p className="tabular text-label text-ink-3">
+            {tr('{0} operator login', fmtNumber(h.operators.length))}
           </p>
         </div>
       </div>
@@ -130,7 +159,7 @@ function HistoryBody({ h, days }: { h: UnitHistory; days: number }) {
           <EmptyState
             icon={CalendarClock}
             title={tr('Belum ada log status')}
-            description={tr('Unit ini belum mengirim perubahan status dalam {0} hari terakhir.', days)}
+            description={tr('Unit ini belum mengirim perubahan status dalam rentang ini.')}
           />
         ) : (
           <Timeline h={h} present={present} />
@@ -142,7 +171,7 @@ function HistoryBody({ h, days }: { h: UnitHistory; days: number }) {
       </Section>
 
       <Section title="Breakdown">
-        <BreakdownList items={h.breakdowns} days={days} />
+        <BreakdownList items={h.breakdowns} />
       </Section>
 
       <Section title="Operator">
@@ -314,9 +343,9 @@ function EventList({ events }: { events: UnitHistory['events'] }) {
   )
 }
 
-function BreakdownList({ items, days }: { items: UnitHistory['breakdowns']; days: number }) {
+function BreakdownList({ items }: { items: UnitHistory['breakdowns'] }) {
   if (items.length === 0)
-    return <p className="text-dense text-ink-2">{tr('Tidak ada breakdown dalam {0} hari terakhir.', days)}</p>
+    return <p className="text-dense text-ink-2">{tr('Tidak ada breakdown dalam rentang ini.')}</p>
   const hm = (n: number | null) => (n != null ? fmtNumber(n, 1) : '-')
   return (
     <ul className="grid gap-2 lg:grid-cols-2">

@@ -52,14 +52,21 @@ type Props = {
   geofences: FeatureCollection | null
   route: LineString | null
   courseUp: boolean
+  /** unit lain yang dipencet operator: kamera ikut unit itu, null = unit sendiri */
+  selectedId: string | null
+  onSelect: (id: string | null) => void
 }
 
 /** Peta navigasi tablet. Kamera mengikuti unit sendiri (course-up atau north-up), update 30x/detik. */
-export function TabletMap({ meta, theme, unitId, geofences, route, courseUp }: Props) {
+export function TabletMap({ meta, theme, unitId, geofences, route, courseUp, selectedId, onSelect }: Props) {
   const ref = useRef<HTMLDivElement>(null)
   const mapRef = useRef<MlMap | null>(null)
   const courseRef = useRef(courseUp)
   courseRef.current = courseUp
+  const selectedRef = useRef(selectedId)
+  selectedRef.current = selectedId
+  const onSelectRef = useRef(onSelect)
+  onSelectRef.current = onSelect
   const [ready, setReady] = useState(false)
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: peta dibuat ulang hanya saat tema/unit berganti
@@ -137,37 +144,61 @@ export function TabletMap({ meta, theme, unitId, geofences, route, courseUp }: P
       map.on('load', () => {
         const m = map as MlMap
         setReady(true)
+        // pencet unit lain: kotak 24 px di sekitar jari supaya ikon kecil tetap gampang kena
+        m.on('click', (e) => {
+          const r = 24
+          const hit = m
+            .queryRenderedFeatures(
+              [
+                [e.point.x - r, e.point.y - r],
+                [e.point.x + r, e.point.y + r],
+              ],
+              { layers: ['units'] },
+            )
+            .find((f) => f.properties?.id && f.properties.id !== unitId)
+          if (hit) onSelectRef.current(String(hit.properties.id))
+        })
         let last = 0
         let bearing = 0
         let drawnVersion = -1
+        let drawnCam = ''
+
         let cam = { lon: 0, lat: 0, bearing: -1 }
         const frame = (now: number) => {
           raf = requestAnimationFrame(frame)
           if (now - last < FRAME_MS) return
           last = now
           const { units, version } = useUnits.getState()
-          const target0 = courseRef.current ? (displayPos(unitId, now)?.hdg ?? 0) : 0
+          const camId = selectedRef.current ?? unitId
+          const target0 = courseRef.current ? (displayPos(camId, now)?.hdg ?? 0) : 0
           const turning = Math.abs(((target0 - bearing + 540) % 360) - 180) > 0.5
           // unit diam & kamera sudah di tempat: tidak ada yang perlu digambar ulang
-          if (!anyTrackMoving(now) && version === drawnVersion && !turning) return
+          if (!anyTrackMoving(now) && version === drawnVersion && !turning && camId === drawnCam) return
           drawnVersion = version
+          drawnCam = camId
           const feats: Feature[] = []
           for (const u of Object.values(units)) {
             const p = displayPos(u.id, now)
             if (!p) continue
             const me = u.id === unitId
+            const picked = u.id === camId
             const kind = iconKindFor(u.id)
             feats.push({
               type: 'Feature',
               geometry: { type: 'Point', coordinates: [p.lon, p.lat] },
               properties: {
-                me,
+                id: u.id,
+                me: me || picked,
                 hdg: p.hdg,
-                // unit lain abu-abu, unit sendiri berwarna status
-                icon: iconId(kind, me ? u.st : 'standby', kind.startsWith('dump_truck') ? u.ld : true),
+                // unit lain abu-abu, unit sendiri dan unit yang dipencet berwarna status
+                icon: iconId(
+                  kind,
+                  me || picked ? u.st : 'standby',
+                  kind.startsWith('dump_truck') ? u.ld : true,
+                ),
               },
             })
-            if (me) {
+            if (picked) {
               const target = courseRef.current ? p.hdg : 0
               const d = ((target - bearing + 540) % 360) - 180
               bearing = (bearing + d * 0.15 + 360) % 360

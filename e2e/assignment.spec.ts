@@ -64,10 +64,8 @@ for (const vp of VIEWPORTS) {
         await expect(card).toContainText(s.assignment.load.name)
         await expect(card).toContainText(s.assignment.dump.name)
         await expect(page.getByRole('complementary').getByText('Standby: Menunggu perintah')).toBeVisible()
-        // tombol Laporan Event menulis status lengkap: "Sekarang: Standby: Menunggu perintah"
-        await expect(page.getByRole('button', { name: /^Laporan Event/ })).toContainText(
-          'Standby: Menunggu perintah',
-        )
+        // tombol Laporan Event tidak lagi menulis status (feedback 12 Nov), status cukup di panel kanan
+        await expect(page.getByRole('button', { name: 'Laporan Event', exact: true })).toBeVisible()
         // kartu ada di panel kanan (HP: di bawah peta), bukan menutupi peta; 1280x800 muat tanpa gulir
         await expect(
           page.getByRole('complementary').getByRole('region', { name: 'Arahan penugasan' }),

@@ -17,13 +17,16 @@ const BAR_MIN_MS = 5 * 60_000
 const EVENT_MIN_S = 5 * 60
 const EVENT_LIMIT = 150
 
-/** Riwayat unit `days` hari kalender site terakhir, hari ini sampai jam site `now`. */
-export async function getUnitHistory(id: string, days: number, now: Date) {
+/**
+ * Riwayat unit `days` hari kalender site. `offset` 0 = sampai jam site `now` (Hari ini, 7 hari, ...);
+ * `offset` n = berhenti di akhir hari n hari lalu (Kemarin = days 1, offset 1).
+ */
+export async function getUnitHistory(id: string, days: number, now: Date, offset = 0) {
   if (!(await unitExists(id))) throw Errors.notFound(`Unit ${id}`)
-  const today = startOfSiteDay(now).getTime()
+  const today = startOfSiteDay(now).getTime() - offset * DAY_MS
   const dayStarts = Array.from({ length: days }, (_, i) => today - (days - 1 - i) * DAY_MS)
   const from = new Date(dayStarts[0] ?? today)
-  const to = now
+  const to = offset > 0 ? new Date(today + DAY_MS) : now
 
   const [islands, totals, breakdowns, ritase, operators] = await Promise.all([
     stateIslands(id, from, to),

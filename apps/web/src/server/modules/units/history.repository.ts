@@ -44,8 +44,8 @@ export async function stateIslands(unitId: string, from: Date, to: Date): Promis
 
 /** Total detik per status dalam jendela (angka persis, bukan dari timeline yang diratakan). */
 export async function stateTotals(unitId: string, from: Date, to: Date) {
-  return db()<{ status: UnitStatus; seconds: number }[]>`
-    SELECT status,
+  return db()<{ status: UnitStatus; seconds: number; times: number }[]>`
+    SELECT status, count(*)::int AS times,
            sum(extract(epoch FROM least(coalesce(ended_at, ${to}), ${to}) - greatest(started_at, ${from})))::float8 AS seconds
     FROM unit_state_log
     WHERE unit_id = ${unitId} AND started_at < ${to} AND coalesce(ended_at, ${to}) > ${from}

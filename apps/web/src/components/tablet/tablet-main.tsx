@@ -48,6 +48,7 @@ import {
   selectableReasons,
 } from './event-report'
 import { LAYER } from './layers'
+import { OtherUnitCard } from './other-unit-card'
 import { ShiftEndButton, ShiftEndConfirm, type ShiftEndResult, ShiftEndSheet } from './shift-end'
 import { useTablet } from './store'
 import { TabletMap } from './tablet-map'
@@ -187,6 +188,8 @@ export function TabletMain({
   const now = useClock()
   const broadcast = usePendingBroadcast()
   const [courseUp, setCourseUp] = useState(true)
+  /** unit lain yang dipencet di peta (kartu info + kamera ikut unit itu) */
+  const [picked, setPicked] = useState<string | null>(null)
   // Shift selesai: modal konfirmasi dulu, baru lembar HM akhir
   const [shiftEnd, setShiftEnd] = useState<'confirm' | 'form' | null>(null)
   const endsAt = state.shift.endsAt
@@ -307,6 +310,8 @@ export function TabletMain({
             geofences={geofences}
             route={route}
             courseUp={courseUp}
+            selectedId={picked}
+            onSelect={setPicked}
           />
           <button
             type="button"
@@ -317,6 +322,14 @@ export function TabletMain({
             {courseUp ? tr('Ikut arah') : tr('Utara di atas')}
           </button>
           <OrderCard loaders={state.loaders} onAccepted={refresh} />
+          {picked ? (
+            <OtherUnitCard
+              id={picked}
+              myId={unitId}
+              delayCodes={state.delayCodes}
+              onBack={() => setPicked(null)}
+            />
+          ) : null}
         </div>
 
         {/* panel kanan */}
@@ -459,25 +472,16 @@ export function TabletMain({
 
       {/* bar bawah */}
       <footer className="grid h-24 shrink-0 grid-cols-[2fr_1fr] gap-3 border-t border-line bg-surface-1 p-3 max-md:h-20 max-md:gap-2 max-md:p-2 [&>button]:max-md:gap-1.5 [&>button]:max-md:px-2 [&>button]:max-md:text-ui [&>button]:max-md:whitespace-normal">
-        {/* Laporan Event (docs/14 T-1): satu tombol merah untuk Breakdown + Standby/Delay/Idle. Status sekarang di
-            baris kedua dalam chip terang supaya titik status tetap kelihatan di atas merah */}
+        {/* Laporan Event (docs/14 T-1): satu tombol merah untuk Breakdown + Standby/Delay/Idle. Status sekarang
+            cukup di panel kanan (feedback 12 Nov: chip "Sekarang: ..." dihapus) */}
         <Button
           variant="destructive"
           size="touch"
-          className="h-full min-w-0 flex-col gap-1 leading-tight"
+          className="h-full min-w-0 text-title max-md:text-section"
           onClick={() => setOverlay(activeBd ? 'breakdown' : 'status')}
         >
-          <span className="flex items-center gap-2 text-title max-md:text-section">
-            <Wrench className="size-6 max-md:size-5" aria-hidden />
-            {activeBd ? tr('Status breakdown') : tr('Laporan Event')}
-          </span>
-          <span className="flex max-w-full min-w-0 items-center gap-1.5 rounded-sign bg-bg/90 px-2 py-0.5 text-dense font-normal text-ink">
-            {me ? (
-              <span aria-hidden className={cn('size-2.5 shrink-0 rounded-full', STATUS_DOT[me.st])} />
-            ) : null}
-            <span className="truncate max-md:hidden">{tr('Sekarang: {0}', statusText)}</span>
-            <span className="truncate md:hidden">{statusText}</span>
-          </span>
+          <Wrench className="size-6 max-md:size-5" aria-hidden />
+          {activeBd ? tr('Status breakdown') : tr('Laporan Event')}
         </Button>
         <Button
           variant="secondary"
@@ -863,8 +867,8 @@ function EventReportSheet({
   return (
     <Sheet title={tr('Laporan Event')} onClose={onClose}>
       {/* p-1.5: cincin tombol aktif (ring + offset 5 px) tidak terpotong tepi gulir.
-          lg (tablet mendatar): kiri status + Lanjut operasi + Breakdown, kanan cari + daftar alasan. */}
-      <div className="grid gap-6 p-1.5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] max-md:gap-5">
+          Satu kolom seperti lembar lama (feedback 12 Nov): status, Lanjut operasi, cari, alasan, Idle, Breakdown. */}
+      <div className="flex flex-col gap-6 p-1.5 max-md:gap-5">
         <div className="flex flex-col gap-4">
           <CurrentStatus text={statusText} />
           <Button
@@ -877,7 +881,6 @@ function EventReportSheet({
             {isActive('operating', null) ? <Check /> : null}
             {tr('Lanjut operasi')}
           </Button>
-          <BreakdownReport refresh={refresh} />
         </div>
         <div className="flex min-w-0 flex-col gap-6 max-md:gap-5">
           <div className="relative">
@@ -914,7 +917,7 @@ function EventReportSheet({
                   {tr('Tidak ada yang cocok. Coba kata lain, atau tulis di Breakdown kalau unit rusak.')}
                 </p>
               ) : (
-                <div className="grid grid-cols-2 gap-3 max-md:grid-cols-1">
+                <div className="grid grid-cols-4 gap-3 max-lg:grid-cols-2 max-md:grid-cols-1">
                   {found.map((c) => (
                     <ReasonButton
                       key={c.code}
@@ -938,7 +941,7 @@ function EventReportSheet({
               ).map((sec) => (
                 <section key={sec.status}>
                   <h3 className="mb-3 text-section font-semibold text-ink-2">{sec.title}</h3>
-                  <div className="grid grid-cols-2 gap-3 max-md:grid-cols-1">
+                  <div className="grid grid-cols-4 gap-3 max-lg:grid-cols-2 max-md:grid-cols-1">
                     {pick([...sec.list]).map((c) => (
                       <ReasonButton
                         key={c.code}
@@ -960,6 +963,7 @@ function EventReportSheet({
               />
             </>
           )}
+          <BreakdownReport refresh={refresh} />
         </div>
       </div>
     </Sheet>
