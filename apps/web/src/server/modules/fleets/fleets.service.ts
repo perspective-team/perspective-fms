@@ -346,6 +346,8 @@ export async function fleetSetting(): Promise<FleetSetting> {
     dumpGeofenceId: f.dumpGeofenceId,
     dumpName: f.dumpName,
     haulKm: f.haulKm,
+    loaderCrewAName: f.loaderCrewAName,
+    loaderCrewBName: f.loaderCrewBName,
     truckIds: f.truckIds,
     calibration: f.calibration,
     mfPlan: f.isActive

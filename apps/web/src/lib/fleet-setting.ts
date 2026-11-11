@@ -23,6 +23,8 @@ export type FleetCard = {
   dumpGeofenceId: string | null
   dumpName: string | null
   haulKm: number | null
+  loaderCrewAName: string | null
+  loaderCrewBName: string | null
   truckIds: string[]
   calibration: FleetCalibration
   mfPlan: number

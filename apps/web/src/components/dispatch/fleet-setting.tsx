@@ -1,6 +1,6 @@
 'use client'
 
-import { classifyMatchFactor, fmtNumber } from '@fms/domain'
+import { classifyMatchFactor, fmtNumber, shiftAt } from '@fms/domain'
 import { useQuery } from '@tanstack/react-query'
 import { Pencil, Plus, Power, Truck } from 'lucide-react'
 import { useState } from 'react'
@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
 import type { FleetCard, FleetSetting as FleetSettingData } from '@/lib/fleet-setting'
 import { tr } from '@/lib/i18n'
+import { siteNow, useLive } from '@/lib/live/store'
 import { cn } from '@/lib/utils'
 import { FleetEditor } from './fleet-editor'
 
@@ -71,7 +72,7 @@ export function FleetSetting() {
           }
         />
       ) : (
-        <div className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(300px,1fr))]">
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {q.data.fleets.map((f) => (
             <FleetCardView key={f.id} f={f} onEdit={() => setEditing(f.id)} />
           ))}
@@ -83,6 +84,9 @@ export function FleetSetting() {
 }
 
 function FleetCardView({ f, onEdit }: { f: FleetCard; onEdit: () => void }) {
+  // produksi shift berjalan dari KPI live worker (SSE): ritase x payload truk per material
+  const measured = useLive((s) => s.kpi?.fleets?.find((k) => k.id === f.id))
+  const operator = shiftAt(siteNow()).code === 'DS' ? f.loaderCrewAName : f.loaderCrewBName
   return (
     <article
       aria-label={f.name}
@@ -111,14 +115,24 @@ function FleetCardView({ f, onEdit }: { f: FleetCard; onEdit: () => void }) {
         <dd className="text-ink">
           {f.loaderUnitId} <span className="text-ink-2">{f.loaderModel}</span>
         </dd>
+        <dt className="text-ink-3">{tr('Operator')}</dt>
+        <dd className="text-ink">{operator ?? '-'}</dd>
+        <dt className="text-ink-3">{tr('Front loading')}</dt>
+        <dd className="text-ink">{f.loadName ?? '-'}</dd>
+        <dt className="text-ink-3">{tr('Dumping point')}</dt>
+        <dd className="text-ink">{f.dumpName ?? '-'}</dd>
         <dt className="text-ink-3">Material</dt>
         <dd className="text-ink">{f.materialName}</dd>
-        <dt className="text-ink-3">{tr('Rute')}</dt>
-        <dd className="text-ink">{tr('{0} ke {1}', f.loadName ?? '-', f.dumpName ?? '-')}</dd>
         <dt className="text-ink-3">{tr('Jarak angkut')}</dt>
         <dd className="tabular text-ink">{f.haulKm != null ? `${fmtNumber(f.haulKm, 2)} km` : '-'}</dd>
         <dt className="text-ink-3">{tr('Truk')}</dt>
         <dd className="tabular text-ink">{tr('{0} truk', f.truckIds.length)}</dd>
+        <dt className="text-ink-3">{tr('Produksi shift')}</dt>
+        <dd className="tabular text-ink">
+          {f.isActive
+            ? tr('{0} {1}, {2} rit', fmtNumber(measured?.volume ?? 0), f.materialUnit, measured?.ritase ?? 0)
+            : '-'}
+        </dd>
       </dl>
       <div className="flex items-end justify-between gap-3 border-t border-line-subtle pt-3">
         <div className="flex flex-col">
