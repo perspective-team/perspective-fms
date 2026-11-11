@@ -45,6 +45,7 @@
       "home": "live",
       "keys": [
         "live",
+        "units",
         "overview",
         "alerts",
         "attendance",
@@ -65,6 +66,7 @@
       "home": "live",
       "keys": [
         "live",
+        "units",
         "alerts",
         "attendance",
         "cameras",
@@ -78,6 +80,7 @@
       "home": "overview",
       "keys": [
         "live",
+        "units",
         "overview",
         "attendance",
         "maintenance",
@@ -92,6 +95,7 @@
       "home": "maintenance",
       "keys": [
         "live",
+        "units",
         "alerts",
         "maintenance",
         "fuel",
@@ -103,6 +107,7 @@
       "home": "live",
       "keys": [
         "live",
+        "units",
         "overview",
         "alerts",
         "attendance",

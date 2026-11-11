@@ -11,6 +11,7 @@ export type AccessGroup = (typeof ACCESS_GROUPS)[number]
 
 export const ACCESS_KEYS = [
   'live',
+  'units',
   'overview',
   'alerts',
   'attendance',
@@ -47,6 +48,13 @@ export const ACCESS_CATALOG: readonly AccessCatalogItem[] = [
     group: 'monitoring',
     label: 'Peta Live',
     description: 'Posisi dan status semua unit secara langsung',
+    lockedTo: null,
+  },
+  {
+    key: 'units',
+    group: 'monitoring',
+    label: 'Unit',
+    description: 'Daftar semua unit, kondisi live, dan detail per unit',
     lockedTo: null,
   },
   {

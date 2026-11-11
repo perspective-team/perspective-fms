@@ -75,6 +75,8 @@ export const EN: Record<string, string> = {
   'Jam shift': 'Shift hours',
   'Hak akses': 'Access rights',
   'Posisi dan status semua unit secara langsung': 'Live position and status of every unit',
+  'Daftar semua unit, kondisi live, dan detail per unit':
+    'All units, their live condition, and per unit details',
   'KPI shift, produksi, dan ketersediaan alat': 'Shift KPIs, production, and equipment availability',
   'Daftar alert, terima, tugaskan, dan selesaikan': 'Alert list: acknowledge, assign, and resolve',
   'CCTV tambang dan dashcam unit': 'Mine CCTV and unit dashcams',

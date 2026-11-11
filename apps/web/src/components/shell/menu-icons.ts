@@ -17,6 +17,7 @@ import {
   Route as RouteIcon,
   Settings,
   ShieldAlert,
+  Truck,
   UserCheck,
   Wrench,
 } from 'lucide-react'
@@ -24,6 +25,7 @@ import {
 /** Ikon per kunci hak akses. Dipakai rail dan tabel Hak akses. */
 export const MENU_ICONS: Record<AccessKey, LucideIcon> = {
   live: MapIcon,
+  units: Truck,
   overview: Gauge,
   alerts: Bell,
   attendance: UserCheck,

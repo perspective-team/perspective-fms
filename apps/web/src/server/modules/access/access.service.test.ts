@@ -34,7 +34,17 @@ const service = await import('./access.service')
 const ready = await dbReady()
 const skip = !ready && Boolean(process.env.CI)
 
-const SAFETY = ['live', 'alerts', 'attendance', 'cameras', 'chat', 'safety', 'playback', 'reports'] as const
+const SAFETY = [
+  'live',
+  'units',
+  'alerts',
+  'attendance',
+  'cameras',
+  'chat',
+  'safety',
+  'playback',
+  'reports',
+] as const
 
 async function open<T>(fn: (sql: Db) => Promise<T>): Promise<T> {
   return withRollback(async (sql) => {
