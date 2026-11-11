@@ -750,6 +750,7 @@ export async function seedHistory(
     [breakdowns] as never,
   )
   counts.breakdown = breakdowns.length
+  await backfillHistoryHm(sql)
 
   await sql.unsafe(
     `INSERT INTO overspeed_event (unit_id, operator_id, started_at, ended_at, duration_s, max_speed_kmh, avg_speed_kmh, speed_limit_kmh,
@@ -793,6 +794,47 @@ export async function seedHistory(
   }
   counts.weather_log = weather.length
   return counts
+}
+
+/**
+ * Isi HM breakdown (lapor, selesai, detik mesin) dan HM isi BBM histori yang masih kosong.
+ * HM di waktu x = HM jangkar (HM telemetri pertama unit, kalau belum ada `unit.hm_start`)
+ * dikurangi jam mesin `fuel_hourly` dari x sampai jangkar. Cuma kolom NULL sebelum jangkar
+ * yang diisi, jadi aman diulang dan tidak menimpa HM dari worker.
+ */
+export async function backfillHistoryHm(sql: Db): Promise<{ breakdown: number; refuel: number }> {
+  const anchor = sql`
+    SELECT u.id, coalesce(t.ts, 'infinity') AS t0, coalesce(t.hm, u.hm_start) AS hm0
+    FROM unit u
+    LEFT JOIN LATERAL (
+      SELECT ts, hm FROM telemetry WHERE unit_id = u.id AND hm IS NOT NULL ORDER BY ts LIMIT 1
+    ) t ON true`
+  const bd = await sql`
+    WITH a AS (${anchor}),
+    x AS (
+      SELECT b.id,
+        round(a.hm0 - coalesce((SELECT sum(engine_s) FROM fuel_hourly f
+          WHERE f.unit_id = b.unit_id AND f.hour_start >= b.reported_at AND f.hour_start < a.t0), 0) / 3600.0, 1) AS hm_rep,
+        CASE WHEN b.resolved_at < a.t0 THEN round(a.hm0 - coalesce((SELECT sum(engine_s) FROM fuel_hourly f
+          WHERE f.unit_id = b.unit_id AND f.hour_start >= b.resolved_at AND f.hour_start < a.t0), 0) / 3600.0, 1) END AS hm_res,
+        CASE WHEN b.resolved_at IS NOT NULL THEN (SELECT coalesce(sum(engine_s), 0) FROM fuel_hourly f
+          WHERE f.unit_id = b.unit_id AND f.hour_start >= b.reported_at AND f.hour_start < b.resolved_at) END AS eng
+      FROM breakdown b JOIN a ON a.id = b.unit_id
+      WHERE b.reported_at < a.t0
+        AND (b.hm_at_report IS NULL OR (b.hm_at_resolve IS NULL AND b.resolved_at < a.t0)
+             OR (b.engine_seconds IS NULL AND b.resolved_at IS NOT NULL))
+    )
+    UPDATE breakdown b SET
+      hm_at_report = coalesce(b.hm_at_report, x.hm_rep),
+      hm_at_resolve = coalesce(b.hm_at_resolve, x.hm_res),
+      engine_seconds = coalesce(b.engine_seconds, x.eng)
+    FROM x WHERE x.id = b.id`
+  const rf = await sql`
+    WITH a AS (${anchor})
+    UPDATE refuel_event r SET hm = round(a.hm0 - coalesce((SELECT sum(engine_s) FROM fuel_hourly f
+      WHERE f.unit_id = r.unit_id AND f.hour_start >= r.ts AND f.hour_start < a.t0), 0) / 3600.0, 1)
+    FROM a WHERE a.id = r.unit_id AND r.hm IS NULL AND r.ts < a.t0`
+  return { breakdown: bd.count, refuel: rf.count }
 }
 
 type SimCycle = {

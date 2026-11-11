@@ -5,6 +5,7 @@ import type { SessionSummary, ShiftCode } from '@fms/shared'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { sessionSummary } from '../repo/sessions'
 import { dbReady, withRollback } from '../test-db'
+import { backfillHistoryHm } from './history'
 
 const ready = await dbReady()
 const skip = !ready && Boolean(process.env.CI)
@@ -107,6 +108,35 @@ describe.skipIf(skip)('seed histori: sesi operator simulasi', () => {
           expect(p.qty).toBeCloseTo(q?.qty ?? 0, 2)
         }
       }
+    })
+  })
+})
+
+describe.skipIf(skip)('seed histori: HM breakdown dan isi BBM', () => {
+  it('breakdown histori tanpa HM dapat HM dari jam mesin, di bawah HM jangkar', async () => {
+    if (!ready) throw new Error('DB belum siap. Jalankan `make infra && make seed`, lalu ulangi tes ini.')
+    await withRollback(async (sql) => {
+      const [f] = await sql<{ hourStart: Date }[]>`
+        SELECT min(hour_start) AS hour_start FROM fuel_hourly WHERE unit_id = 'DT-103' AND engine_s > 0`
+      if (!f?.hourStart) throw new Error('fuel_hourly DT-103 kosong. Jalankan make seed ulang.')
+      const [cat] = await sql<{ code: string }[]>`SELECT code FROM breakdown_category LIMIT 1`
+      const [b] = await sql<{ id: number }[]>`
+        INSERT INTO breakdown (unit_id, category_code, source, status, reported_at, resolved_at)
+        VALUES ('DT-103', ${cat?.code ?? ''}, 'backfill', 'resolved', ${f.hourStart},
+          ${new Date(f.hourStart.getTime() + 2 * 3_600_000)})
+        RETURNING id`
+      await backfillHistoryHm(sql)
+      const [row] = await sql<
+        { hmAtReport: string | null; hmAtResolve: string | null; engineSeconds: number | null }[]
+      >`SELECT hm_at_report, hm_at_resolve, engine_seconds FROM breakdown WHERE id = ${b?.id ?? 0}`
+      const [a] = await sql<{ hm0: string }[]>`
+        SELECT coalesce((SELECT hm FROM telemetry WHERE unit_id = u.id AND hm IS NOT NULL ORDER BY ts LIMIT 1),
+          u.hm_start) AS hm0
+        FROM unit u WHERE id = 'DT-103'`
+      expect(row?.hmAtReport).not.toBeNull()
+      expect(Number(row?.hmAtReport)).toBeLessThan(Number(a?.hm0))
+      expect(Number(row?.hmAtResolve)).toBeGreaterThanOrEqual(Number(row?.hmAtReport))
+      expect(row?.engineSeconds).toBeGreaterThan(0)
     })
   })
 })
