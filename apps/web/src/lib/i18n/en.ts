@@ -2100,7 +2100,7 @@ export const EN: Record<string, string> = {
   'Sesi login': 'Login sessions',
   'Belum ada sesi login di periode ini.': 'No login sessions in this period.',
   'Data perawatan gagal dimuat': 'Maintenance data failed to load',
-  'Belum ada breakdown': 'No breakdowns yet',
+  'Belum ada breakdown baru di periode ini': 'No new breakdowns in this period',
   'Rata-rata jam kerja antar breakdown': 'Average work hours between breakdowns',
   'Rata-rata lama perbaikan': 'Average repair time',
   'Jumlah breakdown': 'Breakdown count',
@@ -2108,6 +2108,9 @@ export const EN: Record<string, string> = {
   'Lama|durasi': 'Duration',
   'HM saat breakdown dilaporkan': 'HM when the breakdown was reported',
   'Jam mesin saat perbaikan': 'Engine hours during repair',
+  'Fuel rate': 'Fuel rate',
+  Volume: 'Volume',
+  Fuelman: 'Fuelman',
 }
 
 /** Teks yang disimpan sebagai data (master, seed, worker). Dipakai `translateData`, cocok penuh saja. */

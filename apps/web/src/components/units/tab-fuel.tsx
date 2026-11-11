@@ -103,7 +103,7 @@ export function TabFuel({ unitId, period }: { unitId: string; period: UnitPeriod
                   <th className={`${TH} text-right`}>{tr('Liter')}</th>
                   <th className={`${TH} text-right`}>HM</th>
                   <th className={TH}>{tr('Sumber')}</th>
-                  <th className={TH}>Fuelman</th>
+                  <th className={TH}>{tr('Fuelman')}</th>
                 </tr>
               </thead>
               <tbody>

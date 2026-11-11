@@ -32,7 +32,20 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 }
 
 /** Kolom kiri halaman detail: identitas + keadaan unit sekarang, selalu live (tidak ikut periode). */
-export function UnitLiveColumn({ unitId, canPlayback }: { unitId: string; canPlayback: boolean }) {
+const GRID_COLS = ['', 'grid-cols-1', 'grid-cols-2', 'grid-cols-3']
+
+export function UnitLiveColumn({
+  unitId,
+  canChat,
+  canDispatch,
+  canPlayback,
+}: {
+  unitId: string
+  canChat: boolean
+  canDispatch: boolean
+  canPlayback: boolean
+}) {
+  const buttons = [canChat, canDispatch, canPlayback].filter(Boolean).length
   const u = useUnits((s) => s.units[unitId])
   const master = useUnitsMaster().data?.find((m) => m.id === unitId)
   const fleets = useFleets()
@@ -94,7 +107,7 @@ export function UnitLiveColumn({ unitId, canPlayback }: { unitId: string; canPla
                   ? `${fmtTimeSec(u.since)} (${fmtDuration((siteNow().getTime() - new Date(u.since).getTime()) / 1000)})`
                   : '-'}
               </Row>
-              <Row label="Speed">
+              <Row label={tr('Speed')}>
                 <span className={cn(over && 'text-sev-serious')}>{fmtQty(u.spd, tr('km/jam'))}</span>{' '}
                 <span className="text-ink-3">
                   {u.limit != null ? tr('Batas {0} km/jam', u.limit) : tr('Di luar jalan')}
@@ -102,7 +115,7 @@ export function UnitLiveColumn({ unitId, canPlayback }: { unitId: string; canPla
               </Row>
             </>
           ) : null}
-          <Row label="Operator">
+          <Row label={tr('Operator')}>
             {operator.name ?? '-'}{' '}
             {operator.name && !operator.scheduled && loginAt ? (
               <span className="text-ink-3">{tr('login {0}', fmtTime(loginAt))}</span>
@@ -110,9 +123,9 @@ export function UnitLiveColumn({ unitId, canPlayback }: { unitId: string; canPla
               <span className="text-label text-ink-3">{tr('terjadwal')}</span>
             ) : null}
           </Row>
-          <Row label="Fleet">{fleet?.name ?? '-'}</Row>
+          <Row label={tr('Fleet')}>{fleet?.name ?? '-'}</Row>
           {fleet && fleet.loaderUnitId !== unitId ? (
-            <Row label="Excavator">
+            <Row label={tr('Excavator')}>
               <Link
                 href={`/units/${fleet.loaderUnitId}`}
                 className="underline decoration-line underline-offset-2 hover:decoration-ink"
@@ -121,7 +134,7 @@ export function UnitLiveColumn({ unitId, canPlayback }: { unitId: string; canPla
               </Link>
             </Row>
           ) : null}
-          <Row label="Fuel rate">{u?.fuelLph != null ? fmtQty(u.fuelLph, tr('L/jam'), 1) : '-'}</Row>
+          <Row label={tr('Fuel rate')}>{u?.fuelLph != null ? fmtQty(u.fuelLph, tr('L/jam'), 1) : '-'}</Row>
           <Row label="HM">{hm != null ? fmtNumber(hm, 1) : '-'}</Row>
           {master?.ratedPayloadT != null ? (
             <Row label={tr('Payload nominal')}>{fmtQty(master.ratedPayloadT, 't')}</Row>
@@ -131,27 +144,31 @@ export function UnitLiveColumn({ unitId, canPlayback }: { unitId: string; canPla
         <UnitMiniMap unitId={unitId} />
       </div>
 
-      <footer
-        className={cn('grid gap-2 border-t border-line p-3', canPlayback ? 'grid-cols-3' : 'grid-cols-2')}
-      >
-        <Button variant="secondary" size="sm" asChild>
-          <Link href={`/chat?unit=${unitId}`}>
-            <MessageSquare /> Chat
-          </Link>
-        </Button>
-        <Button variant="secondary" size="sm" asChild>
-          <Link href={`/dispatch?unit=${unitId}`}>
-            <Send /> Dispatch
-          </Link>
-        </Button>
-        {canPlayback ? (
-          <Button variant="secondary" size="sm" asChild>
-            <Link href={`/playback?unit=${unitId}`}>
-              <History /> Playback
-            </Link>
-          </Button>
-        ) : null}
-      </footer>
+      {buttons > 0 ? (
+        <footer className={cn('grid gap-2 border-t border-line p-3', GRID_COLS[buttons])}>
+          {canChat ? (
+            <Button variant="secondary" size="sm" asChild>
+              <Link href={`/chat?unit=${unitId}`}>
+                <MessageSquare /> {tr('Chat')}
+              </Link>
+            </Button>
+          ) : null}
+          {canDispatch ? (
+            <Button variant="secondary" size="sm" asChild>
+              <Link href={`/dispatch?unit=${unitId}`}>
+                <Send /> {tr('Dispatch')}
+              </Link>
+            </Button>
+          ) : null}
+          {canPlayback ? (
+            <Button variant="secondary" size="sm" asChild>
+              <Link href={`/playback?unit=${unitId}`}>
+                <History /> {tr('Playback')}
+              </Link>
+            </Button>
+          ) : null}
+        </footer>
+      ) : null}
     </section>
   )
 }

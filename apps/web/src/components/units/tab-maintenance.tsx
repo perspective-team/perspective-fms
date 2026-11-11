@@ -27,7 +27,8 @@ export function TabMaintenance({ unitId, period }: { unitId: string; period: Uni
     )
 
   const { count, mtbfH, mttrH } = d.reliability
-  const none = count === 0 ? tr('Belum ada breakdown') : undefined
+  // tabel bisa tetap berisi breakdown terbuka dari sebelum periode, jadi kartu menyebut "baru"
+  const none = count === 0 ? tr('Belum ada breakdown baru di periode ini') : undefined
 
   return (
     <div className="flex flex-col gap-6">
@@ -58,7 +59,7 @@ export function TabMaintenance({ unitId, period }: { unitId: string; period: Uni
             </th>
             <th className={`${TH} text-right`}>{tr('HM selesai')}</th>
             <th className={`${TH} text-right`}>{tr('Jam mesin saat perbaikan')}</th>
-            <th className={TH}>Status</th>
+            <th className={TH}>{tr('Status')}</th>
           </tr>
         </thead>
         <tbody>

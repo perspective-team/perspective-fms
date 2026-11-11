@@ -38,7 +38,12 @@ export function UnitDetailView({ unitId, keys }: { unitId: string; keys: AccessK
       </Link>
 
       <div className="grid items-start gap-6 lg:grid-cols-[360px_minmax(0,1fr)] 2xl:grid-cols-[400px_minmax(0,1fr)]">
-        <UnitLiveColumn unitId={unitId} canPlayback={keys.includes('playback')} />
+        <UnitLiveColumn
+          unitId={unitId}
+          canChat={keys.includes('chat')}
+          canDispatch={keys.includes('dispatch')}
+          canPlayback={keys.includes('playback')}
+        />
 
         {tab === null ? (
           <EmptyState icon={Lock} title={tr('Role ini belum boleh membuka data detail unit')} />

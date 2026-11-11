@@ -50,7 +50,7 @@ export function TabHistory({
         {canPlayback ? (
           <Button variant="secondary" size="sm" className="ml-auto" asChild>
             <Link href={`/playback?unit=${unitId}`}>
-              <History /> Playback
+              <History /> {tr('Playback')}
             </Link>
           </Button>
         ) : null}

@@ -162,7 +162,7 @@ export function TabPerformance({ unitId, period }: { unitId: string; period: Uni
                 title={d.asLoader ? tr('Produksi per hari') : tr('Ritase per hari')}
                 build={buildDaily}
                 table={{
-                  columns: [tr('Tanggal'), d.asLoader ? 'Volume' : tr('Ritase')],
+                  columns: [tr('Tanggal'), d.asLoader ? tr('Volume') : tr('Ritase')],
                   rows: d.daily.map((r) => [dayLabel(r.date), fmtNumber(dailyOf(d, r))]),
                 }}
               />

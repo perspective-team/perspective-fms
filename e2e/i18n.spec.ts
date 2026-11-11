@@ -43,6 +43,13 @@ const PEOPLE = new Set(
     .map((p) => p.name),
 )
 
+// Nama material di label lokasi (mis. "Front A (Batubara)") adalah data master, tidak diterjemahkan.
+const MATERIALS = Object.values(
+  JSON.parse(
+    readFileSync(resolve(import.meta.dirname, '../data/master/commodity-profiles.json'), 'utf8'),
+  ) as Record<string, { materials: { name: string }[] }>,
+).flatMap((p) => p.materials.map((m) => `(${m.name})`))
+
 async function loginEnglish(page: Page) {
   await page.context().addCookies([{ name: 'fms_lang', value: 'en', url: BASE_URL }])
   await page.goto('/login')
@@ -95,7 +102,7 @@ test('semua layar control room berbahasa Inggris', async ({ page }) => {
     const lines = (await page.locator('body').innerText()).split('\n')
     for (const raw of lines) {
       let l = raw.replace(/\b(Area Disposal \w+( \d)?|Area Front \S+|Lereng Rawan Longsor \w+ \w+)/g, '')
-      for (const name of PEOPLE) if (l.includes(name)) l = l.replaceAll(name, '')
+      for (const name of [...PEOPLE, ...MATERIALS]) if (l.includes(name)) l = l.replaceAll(name, '')
       if (INDONESIAN.test(l)) problems.push(`${path}: ${l.slice(0, 120)}`)
     }
   }

@@ -3,7 +3,7 @@ import { shiftAt } from '@fms/domain'
 import type { UnitLive } from '@fms/shared'
 import { loadSiteConfig } from '@fms/shared/config'
 import { z } from 'zod'
-import { tr } from '@/lib/i18n'
+import { tr, trData } from '@/lib/i18n'
 import { reasonText, STATUS_LABEL } from '@/lib/status'
 import { delayCodes, operators } from '../master/master.repository'
 import { buildWorkbook, type Column, FMT } from '../reports/excel'
@@ -99,7 +99,7 @@ export async function exportUnits(
     live: snap.units,
     summary,
     operatorName: new Map(ops.map((o) => [o.id, o.name])),
-    reasonName: new Map(codes.map((c) => [c.code, c.name])),
+    reasonName: new Map(codes.map((c) => [c.code, trData(c.name)])),
     can,
   })
   const file = await buildWorkbook(tr('Daftar unit'), label, loadSiteConfig().site.name, [
