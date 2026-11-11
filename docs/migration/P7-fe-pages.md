@@ -528,7 +528,7 @@ Port `components/geofences/editor-view.tsx` (522; `EditorView` 50-466 -> `editor
 
 - [ ] **Step 5: Tulis e2e**
 
-`e2e/editor.spec.ts` bagian 1 dari tes lama #5: login dispatcher, `/geofences`, canvas peta terlihat, klik "Area Muat EX-01" -> field "Nama" bernilai `Area Muat EX-01`.
+`e2e/editor.spec.ts` bagian 1 dari tes lama #5: login dispatcher, `/geofences`, canvas peta terlihat, klik "Area Front EX-01" -> field "Nama" bernilai `Area Front EX-01`.
 
 - [ ] **Step 6: Jalankan, pastikan lulus** Run: `fnm exec --using=26.12.1 make check` lalu `fnm exec --using=26.12.1 make e2e` Expected: PASS.
 

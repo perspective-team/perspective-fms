@@ -275,7 +275,7 @@ Semua notifikasi yang masuk ke tablet tampil sebagai toast besar (`components/ta
 | Perintah diterima                                                                                      | `ClipboardCheck` | `--st-operating` | tidak ada                                             |
 | Status perintah (selesai/dibatalkan)                                                                   | `ClipboardList`  | `--st-standby`   | tidak ada                                             |
 | Ritase tercatat                                                                                        | `Repeat`         | `--chart-1`      | tidak ada                                             |
-| Zona (area muat, buang, speed zone)                                                                    | `MapPin`         | `--st-delay`     | tidak ada                                             |
+| Zona (area front, disposal, speed zone)                                                                | `MapPin`         | `--st-delay`     | tidak ada                                             |
 | Zona terlarang                                                                                         | `TriangleAlert`  | `--st-breakdown` | tidak ada                                             |
 | Pengingat shift selesai                                                                                | `AlarmClock`     | `--sev-serious`  | Shift selesai                                         |
 | Penugasan baru / selesai                                                                               | `ClipboardList`  | `--accent`       | tidak ada (modal: fleet, alat muat, titik, material)  |
@@ -356,7 +356,7 @@ Basis komponen dari shadcn/ui, tapi gaya disesuaikan token di atas (jangan biark
 - Konstanta tingkat modul (peta label, daftar opsi) dibungkus `localized(...)`, jangan panggil `tr()` saat modul dimuat.
 - Kata Indonesia yang artinya beda (homonim) pakai kunci berkonteks: akhiran `|konteks` tidak tampil di bahasa Indonesia, Inggrisnya dari kunci lengkap. Contoh `tr('Kembali|nav')` untuk tombol kembali ("Back"), terpisah dari `tr('Kembali')` biasa.
 - Teks dari data (alert worker, label lokasi, kategori, kode delay, pesan cepat, skenario demo) diterjemahkan di pintu masuk klien lewat `localizeData` memakai `EN_DATA` dan `EN_PATTERNS`. Teks bebas operator tidak diterjemahkan.
-- Mode Inggris memakai istilah berikut. Tetap: Breakdown, Standby, Delay, Dispatch, Fleet, Payload, Fuel ratio, Overspeed, Idle, P2H, ISHOMA, KM, BCM, OB, MF, PA/MA/UA/EU. Diterjemahkan: Ritase jadi Trips, BBM jadi Fuel, Armada jadi Fleet. Nama tempat tetap (Pit Utara, Area Muat EX-01).
+- Mode Inggris memakai istilah berikut. Tetap: Breakdown, Standby, Delay, Dispatch, Fleet, Payload, Fuel ratio, Overspeed, Idle, P2H, ISHOMA, KM, BCM, OB, MF, PA/MA/UA/EU. Diterjemahkan: Ritase jadi Trips, BBM jadi Fuel, Armada jadi Fleet. Nama tempat tetap (Pit Utara, Area Front EX-01).
 - Angka mode Inggris: `12,500 BCM`, `0.78 L/BCM`, `KM 5.0`, `32 km/h`, `6.5 min`, jam `10:42`, tanggal `5 Nov 2026`, tetap WITA.
 
 ## 10. Aksesibilitas

@@ -42,7 +42,7 @@ describe('describeLocation', () => {
   it('di dalam area muat pakai nama geofence', () => {
     const lp = geo.nodes.find((n) => n.properties.id === 'LP02')
     const [lon, lat] = (lp?.geometry.coordinates ?? [0, 0]) as [number, number]
-    expect(loc.describe(lon, lat).label).toBe('Area Muat EX-02')
+    expect(loc.describe(lon, lat).label).toBe('Area Front EX-02')
   })
 
   it('jalan lain: format "<jalan>, <jarak> dari <node>"', () => {

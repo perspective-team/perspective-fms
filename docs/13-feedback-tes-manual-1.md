@@ -88,7 +88,7 @@ Teks/istilah:
 - [x] D-14. "Rekonsiliasi isi ulang" jadi "Reconcile Refueling Unit".
 - [x] D-15. "Jam mesin" jadi "Hour Meter (HM)" (halaman Fuel + Excel).
 - [x] D-8. Tahap cycle time/status: Antri muat jadi Queueing at Loading Point, Muat jadi Loading, Angkut jadi Hauling, Antri buang jadi Queueing at Dumping Point, Buang jadi Dumping, Kembali jadi Returning to front. Excavator: Loading. (Diubah lagi sesudah demo 8 Nov: Queue loading, Loading, Travel load, Queue dump, Dumping, Travel empty. Selesai di PR #4.)
-- [ ] D-11/12. "Area Muat" jadi "Area Front", "Area Dumping/buang" jadi "Area Disposal" (nama geofence di data + semua label).
+- [x] D-11/12. "Area Muat" jadi "Area Front", "Area Dumping/buang" jadi "Area Disposal" (nama geofence di data + semua label).
 
 Fitur:
 - [ ] D-1. Tablet: form bugar selamat setelah P2H (tidur >= 6 jam, minum obat, ada masalah, siap bekerja; Ya/Tidak). Jawaban berisiko: tetap boleh kerja, alert ke control room. Kode + unit test selesai 8 Nov malam, cek di app live menunggu.

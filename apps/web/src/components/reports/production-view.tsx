@@ -221,7 +221,7 @@ export function ProductionView() {
               <div className="p-4">
                 <EmptyState
                   title={tr('Belum ada ritase di periode ini')}
-                  description={tr('Ritase akan muncul begitu truk selesai buang dan keluar area dumping.')}
+                  description={tr('Ritase akan muncul begitu truk selesai buang dan keluar area disposal.')}
                 />
               </div>
             ) : (
@@ -343,7 +343,7 @@ function UnitCycles({
         <SheetHeader className="border-b border-line p-5">
           <SheetTitle className="text-title text-ink">{tr('Ritase {0}', unitId)}</SheetTitle>
           <SheetDescription className="text-ink-2">
-            {tr('Setiap baris = satu ritase dari geofence muat sampai keluar area buang.')}
+            {tr('Setiap baris = satu ritase dari geofence muat sampai keluar area disposal.')}
           </SheetDescription>
         </SheetHeader>
         <div className="min-h-0 flex-1 overflow-auto">

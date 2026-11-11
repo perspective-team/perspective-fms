@@ -150,9 +150,12 @@ export function fleetIssueText(issue: FleetIssue, names: { loader?: string | nul
         issue.ref ?? '',
       )
     case 'loader_no_load_area':
-      return tr('{0} belum punya area muat aktif. Buat area muat untuk {0} di Rute & Geofence dulu.', loader)
+      return tr(
+        '{0} belum punya area front aktif. Buat area front untuk {0} di Rute & Geofence dulu.',
+        loader,
+      )
     case 'load_area_no_node':
-      return tr('Area muat {0} belum terhubung ke jalan. Perluas area muat di Rute & Geofence.', loader)
+      return tr('Area front {0} belum terhubung ke jalan. Perluas area front di Rute & Geofence.', loader)
     case 'material_required':
       return tr('Pilih material.')
     case 'material_inactive':

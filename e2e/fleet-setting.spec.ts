@@ -79,7 +79,7 @@ test.describe
       await expect(page.getByText('Titik muat ikut posisi EX-05')).toBeVisible()
       await expect(page.getByRole('radio', { name: 'EX-02' })).toBeDisabled()
       await page.getByLabel('Material').selectOption({ label: 'Batubara' })
-      await page.getByRole('radio', { name: 'Area Dumping ROM' }).check()
+      await page.getByRole('radio', { name: 'Area Disposal ROM' }).check()
       const dialog = page.getByRole('dialog')
       await expect(dialog.locator('canvas.maplibregl-canvas')).toBeVisible({ timeout: 20_000 })
       await expect(dialog.getByText('3,59 km')).toBeVisible({ timeout: 20_000 })

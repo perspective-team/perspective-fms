@@ -278,7 +278,7 @@ function mapUnique(e: unknown, name: string, loader: string): never {
       409,
       'FLEET_LOADER_IN_USE',
       tr(
-        '{0} atau area muatnya baru saja dipakai fleet aktif lain. Muat ulang lalu pilih excavator lain.',
+        '{0} atau area front-nya baru saja dipakai fleet aktif lain. Muat ulang lalu pilih excavator lain.',
         loader,
       ),
     )

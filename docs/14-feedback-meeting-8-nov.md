@@ -10,7 +10,7 @@ Isi PR sesuai notes: fase siklus, warna zona, kartu Dispatch, penanda muatan, ge
 
 - [ ] PR4-1. Tes geser polygon pakai mouse (Rute & Geofence, klik zona, Ubah bentuk, seret bagian dalam). Belum pernah dites.
 - [x] PR4-2. Bug rit per truk di kartu Dispatch. **Selesai 11 Nov:** `liteUnits(shiftKey)` sekarang bawa `rit` tiap detik, jadi rit dan perkiraan produksi per truk naik live. Catatan awal: Angkanya cuma diisi dari snapshot SSE waktu halaman dibuka (`app/api/stream/route.ts`); update per detik dari worker (`liteUnits()`) tidak membawa `rit`. Jadi kalau halaman dibuka sebelum simulator selesai warm-up, rit per truk tetap 0 dan tidak naik tiap ritase baru, padahal total fleet (dari KPI) benar. Perkiraan produksi per truk ikut beku karena dihitung dari rit.
-- [ ] PR4-3. Warna zona bentrok: front merah sama dengan area terlarang (kolam) dan status Breakdown; area buang kuning sama dengan zona speed dan status Delay. Bedanya cuma garis putus-putus/arsir. Putuskan bareng warna baru di G-4.
+- [ ] PR4-3. Warna zona bentrok: front merah sama dengan area terlarang (kolam) dan status Breakdown; area disposal kuning sama dengan zona speed dan status Delay. Bedanya cuma garis putus-putus/arsir. Putuskan bareng warna baru di G-4.
 - [ ] PR4-4. Label "Loading"/"Dumping" muncul selama truk bergerak di dalam area, termasuk saat merayap di antrian, jadi label bolak-balik Dumping dan Queue dump. Angka cycle time di laporan aman (dihitung dari jam tiba, mulai, selesai). Beres sendiri kalau G-3 jadi.
 
 ## 2. Sisa PDF Wisnu (Grup D di docs/13)
@@ -21,7 +21,7 @@ Sudah: D-2 Fuel, D-4 fuel consumption, D-5 drill-down PA/MA/UA/EU, D-6 pareto, D
 - [ ] D-13. Dispatcher ubah estimasi unit ready. Kode sudah di main, belum dites di app yang jalan.
 - [ ] D-3. Dispatcher input cuaca Hujan/Cerah dengan jam mulai/selesai; jam hujan per shift dipakai di UA, EWH, produktivitas. **Sebagian:** rumus di `packages/domain/src/weather.ts` (belum diekspor), tabel `weather_log` ada; API dan tombol topbar masih diparkir di worktree `perspective-fms-next/.superpowers/parked-weather/`.
 - [x] D-9. Lokasi front (mis. "Front Pit Utara") di header kolom Dispatch. **Selesai 11 Nov malam:** `board()` mengisi `pitName` dari pit yang memuat titik tengah area muat (F1 sampai F3 Pit Utara, F4 dan F5 Pit Selatan). Catatan awal: tempatnya di UI ada (`pitName`) dan `packages/domain/src/pit.ts` ada, tapi server tidak pernah mengisi, jadi tidak pernah tampil.
-- [ ] D-11/12. "Area Muat" jadi "Area Front", "Area Dumping/buang" jadi "Area Disposal": nama di `data/site/geofences.geojson` + label di tablet, Rute & Geofence, Master Data, Setting fleet.
+- [x] D-11/12. "Area Muat" jadi "Area Front", "Area Dumping/buang" jadi "Area Disposal". **Selesai 12 Nov dini hari:** migration `20261111120000_rename_front_disposal_areas.sql` (UPDATE nama geofence, DB lama tidak perlu seed ulang), `data/site/geofences.geojson`, label tipe "Area front"/"Area disposal" (Rute & Geofence, Master Data, tablet, Setting fleet, laporan) + kamus EN (Front area, Disposal area). "Area Dumping ROM" ikut jadi "Area Disposal ROM" (lihat `questions.md`).
 - [ ] D-16. Alert fatigue dari dashcam (contoh dari simulator). **Sebagian:** tipe alert + migration ada; deteksi di worker dan skenario simulator belum, label alert masih WIP belum commit di worktree.
 - [ ] D-17. Safety: bagian fatigue per operator. **Sebagian:** bagiannya ada, kosong sampai D-16 jalan.
 
@@ -42,7 +42,7 @@ Sudah: P2H + HM awal, bugar selamat, Arahan penugasan, Shift selesai + HM akhir,
 - [x] G-1. Polygon bisa digeser utuh (PR #4, tes mouse di PR4-1).
 - [ ] G-2. Polygon bisa diperbesar/diperkecil utuh. Sekarang cuma geser titik sudut atau radius lingkaran.
 - [ ] G-3. Dua kotak per area (konfirmasi 2x): Destination di luar (antri) + Processor di dalam (titik buang). Masuk destination = Queue dump, masuk processor = Dumping, keluar = Travel empty. Front kebalikannya: Queue loading, Loading, Travel load. 1 siklus = 1 rit. **Sebagian:** logika sekarang satu kotak + "berhenti di titik".
-- [ ] G-4. Warna: ungu processor, kuning destination, biru waypoint jalan, merah front. **Sebagian:** front merah dan area buang kuning sudah (PR #4); area terlarang dan zona speed perlu warna lain (PR4-3, Q-6).
+- [ ] G-4. Warna: ungu processor, kuning destination, biru waypoint jalan, merah front. **Sebagian:** front merah dan area disposal kuning sudah (PR #4); area terlarang dan zona speed perlu warna lain (PR4-3, Q-6).
 - [ ] G-5. Waypoint jalan (biru) selain polygon, dengan STA tiap 50 m (STA 0+050, 0+100, 0+150, ...). Sekarang cuma penanda KM.
 - [ ] G-6. Rambu online di waypoint jalan: dispatcher pasang/ubah rambu, notif masuk tablet, bisa import file "dsf" (dugaan DXF, Q-5).
 - [ ] G-7. Gambar jalan sendiri di peta. Sekarang jaringan jalan dari data seed; editor Rute cuma memilih simpul yang sudah ada.

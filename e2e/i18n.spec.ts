@@ -92,7 +92,7 @@ test('semua layar control room berbahasa Inggris', async ({ page }) => {
     // biome-ignore lint/performance/useDomNodeTextContent: butuh teks yang benar-benar tampil, per baris
     const lines = (await page.locator('body').innerText()).split('\n')
     for (const raw of lines) {
-      let l = raw.replace(/\b(Area Dumping \w+( \d)?|Area Muat \S+|Lereng Rawan Longsor \w+ \w+)/g, '')
+      let l = raw.replace(/\b(Area Disposal \w+( \d)?|Area Front \S+|Lereng Rawan Longsor \w+ \w+)/g, '')
       for (const name of PEOPLE) if (l.includes(name)) l = l.replaceAll(name, '')
       if (INDONESIAN.test(l)) problems.push(`${path}: ${l.slice(0, 120)}`)
     }

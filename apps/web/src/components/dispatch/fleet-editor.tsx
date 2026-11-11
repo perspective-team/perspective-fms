@@ -302,7 +302,7 @@ export function FleetEditor({
                     {card.loaderUnitId} <span className="font-normal text-ink-2">{card.loaderModel}</span>
                   </span>
                   <span className="truncate text-label text-ink-2">
-                    {loader?.loadArea?.name ?? tr('Tanpa area muat')}
+                    {loader?.loadArea?.name ?? tr('Tanpa area front')}
                   </span>
                 </div>
               ) : (
@@ -344,7 +344,7 @@ export function FleetEditor({
                             {l.unitId} <span className="font-normal text-ink-2">{l.modelId}</span>
                           </span>
                           <span className="truncate text-label text-ink-2">
-                            {l.loadArea?.name ?? tr('Tanpa area muat')}
+                            {l.loadArea?.name ?? tr('Tanpa area front')}
                           </span>
                           {reason ? <span className="text-label text-ink-3">{reason}</span> : null}
                         </span>
@@ -388,7 +388,7 @@ export function FleetEditor({
                 <p className="flex items-center gap-1.5 text-label text-ink-2">
                   <Info className="size-3.5 shrink-0" aria-hidden />
                   {tr(
-                    'Material area muat {0} ikut diganti jadi {1} saat disimpan.',
+                    'Material area front {0} ikut diganti jadi {1} saat disimpan.',
                     loader.loadArea.name,
                     material.name,
                   )}
@@ -679,7 +679,7 @@ export function FleetEditor({
                 card?.truckIds.length ?? 0,
               )}
               {areaMaterialChanges && loader?.loadArea && material
-                ? ` ${tr('Material area muat {0} ikut diganti jadi {1} saat disimpan.', loader.loadArea.name, material.name)}`
+                ? ` ${tr('Material area front {0} ikut diganti jadi {1} saat disimpan.', loader.loadArea.name, material.name)}`
                 : ''}
             </DialogDescription>
           </DialogHeader>

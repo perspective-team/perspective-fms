@@ -588,8 +588,8 @@ function LoadIndicator({
         <span className={cn('truncate text-dense', loaded ? 'text-accent-ink' : 'text-ink-2')}>
           {loaded
             ? material
-              ? tr('Membawa {0} ke area buang', material)
-              : tr('Menuju area buang')
+              ? tr('Membawa {0} ke area disposal', material)
+              : tr('Menuju area disposal')
             : tr('Menuju front untuk dimuat')}
         </span>
       </span>

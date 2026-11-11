@@ -25,7 +25,7 @@ async function announce(id: string, actor: string) {
 function checkFields(g: { type?: string; loaderUnitId?: string | null }) {
   if (g.type && g.type !== 'loading' && g.loaderUnitId)
     throw Errors.badRequest(
-      tr('Excavator terkait hanya untuk area muat. Kosongkan excavator atau ganti tipe.'),
+      tr('Excavator terkait hanya untuk area front. Kosongkan excavator atau ganti tipe.'),
     )
 }
 

@@ -68,7 +68,7 @@ const SECTIONS: { title: string; description: string; fields: Field[] }[] = loca
       },
       {
         title: 'Idle',
-        description: 'Mesin hidup tapi unit diam, di luar area muat, buang, dan fasilitas.',
+        description: 'Mesin hidup tapi unit diam, di luar area front, disposal, dan fasilitas.',
         fields: [
           {
             group: 'idle',

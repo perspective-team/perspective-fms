@@ -546,8 +546,8 @@ export const EN: Record<string, string> = {
   Menyimpan: 'Saving',
   Simpan: 'Save',
   Hapus: 'Delete',
-  'Area muat': 'Loading area',
-  'Area buang': 'Dumping area',
+  'Area front': 'Front area',
+  'Area disposal': 'Disposal area',
   'Zona speed': 'Speed zone',
   Fasilitas: 'Facility',
   Angkut: 'Hauling',
@@ -810,8 +810,8 @@ export const EN: Record<string, string> = {
   '{0} alasan cocok': '{0} matching reasons',
   'Tidak ada yang cocok. Coba kata lain, atau tulis di Breakdown kalau unit rusak.':
     'No match. Try another word, or write it under Breakdown if the unit is broken.',
-  'Membawa {0} ke area buang': 'Hauling {0} to the dump area',
-  'Menuju area buang': 'Heading to the dump area',
+  'Membawa {0} ke area disposal': 'Hauling {0} to the disposal area',
+  'Menuju area disposal': 'Heading to the disposal area',
   'Menuju front untuk dimuat': 'Heading to the front to load',
   'Menuju {0}': 'To {0}',
   'Perbaikan {0} selesai': 'Repair of {0} finished',
@@ -921,8 +921,8 @@ export const EN: Record<string, string> = {
   'Data produksi gagal dimuat': 'Production data failed to load',
   'Ritase per unit': 'Trips by unit',
   'Belum ada ritase di periode ini': 'No trips in this period',
-  'Ritase akan muncul begitu truk selesai buang dan keluar area dumping.':
-    'Trips appear once a truck finishes dumping and leaves the dumping area.',
+  'Ritase akan muncul begitu truk selesai buang dan keluar area disposal.':
+    'Trips appear once a truck finishes dumping and leaves the disposal area.',
   'Payload rata-rata': 'Average payload',
   'CT rata-rata (mnt)': 'Average CT (min)',
   'Antri (mnt)': 'Queue (min)',
@@ -935,8 +935,8 @@ export const EN: Record<string, string> = {
     'Excluded from production totals until a supervisor reviews them.',
   'Tidak ada ritase janggal di periode ini.': 'No suspect trips in this period.',
   'Ritase {0}': 'Trips {0}',
-  'Setiap baris = satu ritase dari geofence muat sampai keluar area buang.':
-    'Each row = one trip from the loading geofence until leaving the dumping area.',
+  'Setiap baris = satu ritase dari geofence muat sampai keluar area disposal.':
+    'Each row = one trip from the loading geofence until leaving the disposal area.',
   'Selesai buang': 'Dump finished',
   'Produksi harian': 'Daily production',
   'Fuel & fuel ratio': 'Fuel & fuel ratio',
@@ -998,8 +998,8 @@ export const EN: Record<string, string> = {
   'Durasi minimum': 'Minimum duration',
   'Lebih singkat dari ini tidak dicatat (mis. lonjakan GPS).':
     'Anything shorter is not recorded (e.g. GPS spikes).',
-  'Mesin hidup tapi unit diam, di luar area muat, buang, dan fasilitas.':
-    'Engine on but unit not moving, outside loading, dumping, and facility areas.',
+  'Mesin hidup tapi unit diam, di luar area front, disposal, dan fasilitas.':
+    'Engine on but unit not moving, outside front, disposal, and facility areas.',
   'Ambang idle': 'Idle threshold',
   'Alert idle muncul setelah diam selama ini.': 'The idle alert appears after this long without moving.',
   'Ambang selisih untuk deteksi pemakaian dan pengisian yang janggal.':
@@ -1223,8 +1223,8 @@ export const EN: Record<string, string> = {
   Zona: 'Zone',
   'Breakdown: {0}': 'Breakdown: {0}',
   'Area terlarang: {0}': 'Restricted area: {0}',
-  'Area muat: {0}': 'Loading area: {0}',
-  'Area buang: {0}': 'Dumping area: {0}',
+  'Area front: {0}': 'Front area: {0}',
+  'Area disposal: {0}': 'Disposal area: {0}',
   'Zona batas speed: {0}': 'Speed limit zone: {0}',
   'Zona batas speed': 'Speed limit zone',
   'Perintah selesai': 'Order completed',
@@ -1350,8 +1350,8 @@ export const EN: Record<string, string> = {
   'Tidak ada yang diubah': 'Nothing was changed',
   'Bentuk geofence tidak valid (garisnya saling silang). Geser titik sampai tidak ada yang menyilang.':
     'Invalid geofence shape (its lines cross). Drag points until none cross.',
-  'Excavator terkait hanya untuk area muat. Kosongkan excavator atau ganti tipe.':
-    'A related excavator is for loading areas only. Clear the excavator or change the type.',
+  'Excavator terkait hanya untuk area front. Kosongkan excavator atau ganti tipe.':
+    'A related excavator is for front areas only. Clear the excavator or change the type.',
   'Area ini dipakai fleet aktif {0}. Ubah tipe, excavator, atau status aktifnya lewat Setting fleet.':
     'This area is used by active fleet {0}. Change its type, excavator, or active status in Fleet setting.',
   'Geofence bawaan peta site tidak bisa dihapus. Nonaktifkan saja kalau tidak dipakai.':
@@ -1804,11 +1804,11 @@ export const EN: Record<string, string> = {
   'Kode {0}': 'Code {0}',
   'Nama fleet': 'Fleet name',
   'Pindahkan semua truk dulu': 'Move all trucks out first',
-  'Tanpa area muat': 'No loading area',
+  'Tanpa area front': 'No front area',
   'Titik muat ikut posisi {0}: {1}': 'Loading point follows {0}: {1}',
   'Pilih material': 'Pick a material',
-  'Material area muat {0} ikut diganti jadi {1} saat disimpan.':
-    'The material of loading area {0} changes to {1} when you save.',
+  'Material area front {0} ikut diganti jadi {1} saat disimpan.':
+    'The material of front area {0} changes to {1} when you save.',
   'Belum terhubung ke jalan': 'Not connected to the road',
   'Pilih alat muat, material, dan titik buang untuk melihat rute.':
     'Pick a loader, material, and dump point to see the route.',
@@ -1950,10 +1950,10 @@ export const EN: Record<string, string> = {
   'Pilih alat muat.': 'Pick a loader.',
   '{0} sedang dipakai {1} yang aktif. Nonaktifkan {1} dulu atau pilih excavator lain.':
     '{0} is in use by the active {1}. Deactivate {1} first or pick another excavator.',
-  '{0} belum punya area muat aktif. Buat area muat untuk {0} di Rute & Geofence dulu.':
-    '{0} has no active loading area yet. Create a loading area for {0} in Routes & Geofences first.',
-  'Area muat {0} belum terhubung ke jalan. Perluas area muat di Rute & Geofence.':
-    'The loading area of {0} is not connected to the road yet. Enlarge it in Routes & Geofences.',
+  '{0} belum punya area front aktif. Buat area front untuk {0} di Rute & Geofence dulu.':
+    '{0} has no active front area yet. Create a front area for {0} in Routes & Geofences first.',
+  'Area front {0} belum terhubung ke jalan. Perluas area front di Rute & Geofence.':
+    'The front area of {0} is not connected to the road yet. Enlarge it in Routes & Geofences.',
   'Pilih material.': 'Pick a material.',
   'Material {0} nonaktif. Pilih material yang aktif.': 'Material {0} is inactive. Pick an active material.',
   'Pilih titik buang.': 'Pick a dump point.',
@@ -1983,8 +1983,8 @@ export const EN: Record<string, string> = {
     'The dump point is not connected to the loading point by road. Pick another dump point or enlarge its area.',
   'Belum ada model truk yang bisa dimuat {0} untuk material ini. Isi payload di Master Data.':
     'No truck model that {0} can load has a payload for this material. Set the payload in Master Data.',
-  '{0} atau area muatnya baru saja dipakai fleet aktif lain. Muat ulang lalu pilih excavator lain.':
-    '{0} or its loading area was just taken by another active fleet. Reload, then pick another excavator.',
+  '{0} atau area front-nya baru saja dipakai fleet aktif lain. Muat ulang lalu pilih excavator lain.':
+    '{0} or its front area was just taken by another active fleet. Reload, then pick another excavator.',
   'Rute {0} berubah dan {1} truk menerima perintah baru. Konfirmasi dulu sebelum menyimpan.':
     'The route of {0} changes and {1} trucks get a new order. Confirm before saving.',
   '{0} masih aktif. Nonaktifkan dulu sebelum menghapus.':

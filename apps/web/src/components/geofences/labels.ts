@@ -7,8 +7,8 @@ export type GfType = (typeof GF_TYPES)[number]
 export const GF_TYPE_LABEL: Record<GfType, string> = localized(
   localized(
     localized({
-      loading: 'Area muat',
-      dumping: 'Area buang',
+      loading: 'Area front',
+      dumping: 'Area disposal',
       speed_zone: 'Zona speed',
       restricted: 'Area terlarang',
       checkpoint: 'Checkpoint',

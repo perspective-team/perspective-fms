@@ -3,7 +3,7 @@
 File serah terima antar sesi Claude Code. **Baca ini pertama, update ini terakhir.**
 
 - Fase aktif: **Fase 6**
-- Terakhir diupdate: 11 Nov 2026 (larut), gelombang 2 feedback meeting 8 Nov: tablet + HM breakdown + Riwayat unit, lalu PR4-2, F-2, D-9 di `feat/demo-feedback-w2` (commit lokal, belum push). Sisa gelombang 2: D-11/12
+- Terakhir diupdate: 11 Nov 2026 (larut), gelombang 2 feedback meeting 8 Nov: tablet + HM breakdown + Riwayat unit, lalu PR4-2, F-2, D-9 dan D-11/12 (Area Front/Disposal) di `feat/demo-feedback-w2` (commit lokal, belum push). Gelombang 2 selesai, nunggu tes manual Abel lalu push + PR
 
 Prioritas fitur ada di `docs/02-features.md` ([W] wajib, [S] sebaiknya, [B] bonus). Satu sesi idealnya menyelesaikan satu fase atau sebagian besar fase. Jangan pindah fase sebelum kriteria selesai fase sekarang tercentang, kecuali Abel minta.
 

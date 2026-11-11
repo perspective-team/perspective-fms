@@ -799,7 +799,7 @@ Run: `fnm exec --using=26.12.1 pnpm exec vitest run apps/web/src/components/live
 
 - [ ] **Step 5: Cek di browser**
 
-Resep langkah 4, `/live`: feed terisi kejadian dengan ikon dan warna; ciutkan feed -> toast muncul di kanan atas di bawah pil "Kejadian terbaru", garis warna sesuai jenis (hijau ritase, merah area muat, kuning area buang, merah terlarang, oranye zona speed, abu-abu lain), jam sampai detik, hilang setelah 5 detik, tersusun tanpa menimpa, X menutup, klik membuka unit; pilih unit -> toast berhenti; strip KPI berubah tiap sekitar 10 detik tanpa lompatan layout (`tabular-nums`).
+Resep langkah 4, `/live`: feed terisi kejadian dengan ikon dan warna; ciutkan feed -> toast muncul di kanan atas di bawah pil "Kejadian terbaru", garis warna sesuai jenis (hijau ritase, merah area front, kuning area disposal, merah terlarang, oranye zona speed, abu-abu lain), jam sampai detik, hilang setelah 5 detik, tersusun tanpa menimpa, X menutup, klik membuka unit; pilih unit -> toast berhenti; strip KPI berubah tiap sekitar 10 detik tanpa lompatan layout (`tabular-nums`).
 
 - [ ] **Step 6: Commit**
 
@@ -1029,7 +1029,7 @@ it("drops an acknowledged order and refetches", ...)             // order_update
 it("refetches on breakdown updates", ...)                        // breakdown_updated -> ["refetch"]
 it("counts own valid cycles", ...)                               // cycle { unitId: "DT-305", rit: 4, status: "valid" } -> rit 4; status "suspect" -> tetap
 it("banners own zone entries and warns in restricted areas", () => {
-  const s = { ...base, zones: { "GF-RZ-1": { name: "Area peledakan", type: "restricted", limit: null }, "GF-LD-1": { name: "Area Muat EX-01", type: "loading", limit: 10 } } };
+  const s = { ...base, zones: { "GF-RZ-1": { name: "Area peledakan", type: "restricted", limit: null }, "GF-LD-1": { name: "Area Front EX-01", type: "loading", limit: 10 } } };
   const r = applyTabletEvent(s, ev("zone", { unitId: "DT-305", geofenceId: "GF-RZ-1", kind: "enter", ts: TS }), CTX);
   expect(r.state.zone).toEqual({ id: "GF-RZ-1", seq: 1 });
   expect(r.effects).toEqual(["sound:warning"]);

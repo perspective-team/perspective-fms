@@ -266,7 +266,7 @@ Aturan (`site.json > rules.overspeed`):
 Setiap kejadian (breakdown, overspeed, alert) wajib punya label lokasi yang manusiawi:
 - Di HR-01: linear referencing ke garis HR-01, contoh "HR-01 KM 5,0 (dekat Mulut Pit Utara Barat)".
 - Di jalan lain: "HR-02, 600 m dari Simpang Tengah".
-- Di dalam geofence: pakai nama geofence, contoh "Area Muat EX-02".
+- Di dalam geofence: pakai nama geofence, contoh "Area Front EX-02".
 - Fallback: nama node terdekat + jarak.
 
 Fungsi ini satu (`createLocator(geo).describe()`, `packages/domain/src/location.ts`) di `packages/domain`, dipakai worker, web, dan tablet.

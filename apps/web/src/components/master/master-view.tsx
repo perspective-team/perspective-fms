@@ -78,8 +78,8 @@ type CrudTab = 'units' | 'operators' | 'codes' | 'quick'
 const GF_TYPE: Record<string, string> = localized(
   localized(
     localized({
-      loading: 'Area muat',
-      dumping: 'Area buang',
+      loading: 'Area front',
+      dumping: 'Area disposal',
       checkpoint: 'Checkpoint',
       speed_zone: 'Zona speed',
       restricted: 'Terlarang',
