@@ -2035,6 +2035,12 @@ export const EN: Record<string, string> = {
   'HM lapor': 'HM at report',
   'HM selesai': 'HM at resolve',
   'Mesin hidup': 'Engine on',
+  'Daftar unit': 'Unit list',
+  Model: 'Model',
+  Fleet: 'Fleet',
+  Rit: 'Trips',
+  HM: 'HM',
+  'Fuel shift (L)': 'Shift fuel (L)',
 }
 
 /** Teks yang disimpan sebagai data (master, seed, worker). Dipakai `translateData`, cocok penuh saja. */

@@ -14,6 +14,12 @@ export const STATUS_LABEL: Record<UnitStatus, string> = localized(
   ),
 )
 
+/** Teks alasan untuk lencana status: "S06 Menunggu perintah", cuma kode kalau namanya belum ada. Di sini (bukan queries.ts) supaya server boleh impor. */
+export function reasonText(code: string | null | undefined, name: string | null): string | null {
+  if (!code) return null
+  return name ? `${code} ${name}` : code
+}
+
 /** Kelas warna token per status (selalu dipakai bersama label/ikon, bukan warna saja). */
 export const STATUS_DOT: Record<UnitStatus, string> = {
   operating: 'bg-st-operating',

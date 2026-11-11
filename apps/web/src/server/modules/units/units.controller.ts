@@ -1,6 +1,7 @@
 import 'server-only'
 import { canAccess } from '@fms/domain'
-import { type AccessKey, KEYS } from '@fms/shared'
+import { type AccessKey, KEYS, type Role } from '@fms/shared'
+import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { getRoleAccess } from '../../auth/access'
 import { requireAccess } from '../../auth/guard'
@@ -9,8 +10,13 @@ import { redis } from '../../redis'
 import { resolveUnitPeriod, type UnitRange, unitPeriodQuery } from './unit-period'
 import { unitFuel, unitMaintenance, unitPerformance, unitSafety } from './unit-tabs.service'
 import { getUnitShiftStats, getUnits, unitsShiftSummary } from './units.service'
+import { exportIdsSchema, exportUnits, idSchema } from './units-export'
 
-const idSchema = z.string().regex(/^[A-Z]{2}-\d{2,3}$/, 'Kode unit tidak valid')
+/** Hak lihat kolom Produksi dan Fuel untuk role pemanggil. */
+async function columnAccess(role: Role) {
+  const access = await getRoleAccess()
+  return { production: canAccess(access, role, 'production'), fuel: canAccess(access, role, 'fuel') }
+}
 
 /** Jam site sekarang: jam simulasi kalau ada, kalau tidak jam server. */
 export async function siteNow(): Promise<Date> {
@@ -35,14 +41,23 @@ export async function unitStatsController(rawId: string) {
 /** GET /api/units/summary: ringkasan shift berjalan per unit. Produksi dan fuel dikosongkan di server tanpa haknya. */
 export async function summaryController() {
   const user = await requireAccess('units')
-  const access = await getRoleAccess()
-  const can = {
-    production: canAccess(access, user.role, 'production'),
-    fuel: canAccess(access, user.role, 'fuel'),
-  }
   const { from, to, label } = resolveUnitPeriod('shift', await siteNow())
-  const rows = await unitsShiftSummary({ from, to }, can)
+  const rows = await unitsShiftSummary({ from, to }, await columnAccess(user.role))
   return ok({ period: { label, from: from.toISOString(), to: to.toISOString() }, rows })
+}
+
+/** GET /api/units/export?ids=DT-101,DT-102: Excel sesuai urutan tabel. Kolom Produksi dan Fuel ikut hak role. */
+export async function exportController(req: Request) {
+  const user = await requireAccess('units')
+  const ids = exportIdsSchema.parse(new URL(req.url).searchParams.get('ids') ?? '')
+  const { file, filename } = await exportUnits(ids, await siteNow(), await columnAccess(user.role))
+  return new NextResponse(new Uint8Array(file), {
+    headers: {
+      'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      'Content-Disposition': `attachment; filename="${filename}"`,
+      'Cache-Control': 'no-store',
+    },
+  })
 }
 
 type Tab = 'performance' | 'fuel' | 'safety' | 'maintenance'
