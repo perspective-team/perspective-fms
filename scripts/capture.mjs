@@ -215,7 +215,7 @@ try {
       await step('10', () => shot(t, '10', 'tablet-day'))
 
       await step('12', async () => {
-        await t.getByRole('button', { name: /Lapor breakdown/ }).click()
+        await t.getByRole('button', { name: /^Laporan Event/ }).click()
         await sleep(1200)
         await shot(t, '12', 'tablet-breakdown')
         await t.getByRole('button', { name: 'Tutup' }).click()

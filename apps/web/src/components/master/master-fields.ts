@@ -33,7 +33,13 @@ export type OperatorRow = {
   simper: { number: string; permits: string[]; expiry: string } | null
   isActive: boolean
 }
-export type DelayCodeRow = { code: string; category: string; name: string; isActive: boolean }
+export type DelayCodeRow = {
+  code: string
+  category: string
+  name: string
+  pinned: boolean
+  isActive: boolean
+}
 export type QuickMessageRow = { code: string; kind: string; text: string; sort: number; isActive: boolean }
 export type ModelRow = { id: string; cls: string; brand: string; model: string }
 
@@ -207,9 +213,25 @@ export const delayCodeConfig = {
       options: ['standby', 'delay', 'maintenance'].map((c) => ({ value: c, label: categoryLabel(c) })),
     },
     { key: 'name', label: tr('Nama'), type: 'text', required: true, maxLength: 60 },
+    {
+      key: 'pinned',
+      label: tr('Paling atas di tablet'),
+      type: 'boolean',
+      required: true,
+      options: [
+        { value: 'true', label: tr('Ya, selalu di atas') },
+        { value: 'false', label: tr('Tidak, urut paling sering dipakai') },
+      ],
+      hint: tr('Alasan yang disematkan tampil paling atas di lembar Laporan Event tablet.'),
+    },
   ],
-  values: (c: DelayCodeRow): FormValues => ({ code: c.code, category: c.category, name: c.name }),
-  empty: { category: 'standby' } as FormValues,
+  values: (c: DelayCodeRow): FormValues => ({
+    code: c.code,
+    category: c.category,
+    name: c.name,
+    pinned: String(c.pinned),
+  }),
+  empty: { category: 'standby', pinned: 'false' } as FormValues,
 }
 
 export const quickMessageConfig = {

@@ -29,13 +29,13 @@ Sudah: D-2 Fuel, D-4 fuel consumption, D-5 drill-down PA/MA/UA/EU, D-6 pareto, D
 
 Sudah: P2H + HM awal, bugar selamat, Arahan penugasan, Shift selesai + HM akhir, Idle Front/Road/Disposal, riwayat jam masuk/pulang + HM di Kehadiran, chat (operator melihat "Control room", control room melihat nama operator).
 
-- [ ] T-1. Tombol merah "Lapor breakdown" jadi "Laporan Event".
-- [ ] T-2. Problem productivity bisa dicari (kotak cari alasan).
-- [ ] T-3. Breakdown masuk daftar Problem productivity tanpa sub-kategori (FigJam: "gausah dikategoriin").
-- [ ] T-4. Standby: tambah "Standby due to Ready". Sekarang cuma S06 Menunggu perintah.
-- [ ] T-5. Setelah breakdown selesai, tablet balik ke layar utama dan operator isi P2H lagi. Sekarang tidak ditanya lagi (lihat Asumsi D-1 di PROGRESS.md).
-- [ ] T-6. HMBD: operator isi HM saat lapor breakdown, disimpan di data breakdown (dipakai work order mekanik, C-5).
-- [ ] T-7. "Muatan control di operator". Maksudnya belum jelas, lihat Q-1.
+- [x] T-1. Tombol merah "Lapor breakdown" jadi "Laporan Event" (11 Nov: satu lembar berisi Lanjut operasi, Breakdown, Standby, Delay, Idle).
+- [x] T-2. Problem productivity bisa dicari (11 Nov: kotak cari; urutan disematkan dulu lalu paling sering dipakai unit itu 7 hari terakhir; sematkan di Master Data > Kode delay).
+- [x] T-3. Breakdown masuk daftar Problem productivity tanpa sub-kategori (11 Nov: tulis kerusakan, tersimpan B09; kategori dipilih di papan Breakdown).
+- [x] T-4. Standby: tambah "Standby due to Ready" (11 Nov: kode S14, juga status otomatis unit setelah perbaikan selesai sampai operator login).
+- [x] T-5. Setelah breakdown selesai, operator isi P2H lagi (11 Nov: sesi tablet ditutup `repaired`, layar "Perbaikan selesai", login + P2H dari awal).
+- [x] T-6. HMBD (11 Nov: otomatis, bukan diisi operator: HM saat lapor, HM saat selesai, dan jam mesin hidup selama breakdown; tampil di papan Breakdown dan Riwayat unit).
+- [x] T-7. "Muatan control di operator" (11 Nov: blok Menuju di tablet jadi penanda besar BERMUATAN (kuning) / KOSONG (abu, ikon garis putus) dengan tulisan).
 
 ## 4. Geofence, jalan, rambu
 
@@ -65,7 +65,7 @@ Sudah: P2H + HM awal, bugar selamat, Arahan penugasan, Shift selesai + HM akhir,
 - [ ] C-2. Event penting "masuk area buang tapi keluar masih bermuatan". **Sebagian:** ritase suspect `load_without_dump` / `dump_without_load` sudah dicatat di data ritase, belum jadi event/alert.
 - [ ] C-3. Laporan bisa diedit: export Excel, edit, import lagi.
 - [x] C-4. Lat/lon di kartu Breakdown & Maintenance (PR #4).
-- [ ] C-5. Alur mekanik (FigJam): base control planner + executor, work order/tiket (tanggal, HMBD, keterangan, lat/lon), tiket open, proses perbaikan, notif ready. **Sebagian:** papan Breakdown 5 tahap, role Maintenance, ETA ready (D-13), lat/lon.
+- [ ] C-5. Alur mekanik (FigJam): base control planner + executor, work order/tiket (tanggal, HMBD, keterangan, lat/lon), tiket open, proses perbaikan, notif ready. **Sebagian:** papan Breakdown 5 tahap, role Maintenance, ETA ready (D-13), lat/lon; 11 Nov: kategori breakdown bisa diubah di papan, HM breakdown otomatis, Riwayat unit (tombol Riwayat di detail unit Peta Live).
 - [ ] C-6. EWH tampil di Ringkasan. Menunggu D-3.
 - [ ] C-7. "Tindakan perbaikan" dari pareto masalah (FigJam lajur Analytics). Belum ada.
 - [ ] C-8. VNC/remote tablet. Keputusan dulu (Q-7).
@@ -79,6 +79,8 @@ Sudah: P2H + HM awal, bugar selamat, Arahan penugasan, Shift selesai + HM akhir,
 - Lajur OOS di FigJam (management, realtime data, decision, revenue) = di luar scope.
 
 ## 8. Perlu keputusan Abel / Mas Yosa
+
+Q-1 sampai Q-4 dijawab 11 Nov (lihat `questions.md > Sudah dijawab > 11 Nov 2026`).
 
 - Q-1. "Muatan control di operator" maksudnya apa? Usul: tombol Bermuatan/Kosong di tablet buat truk tanpa sensor payload.
 - Q-2. "Laporan Event" dan "Problem productivity" jadi satu lembar atau tetap dua tombol? Usul: satu lembar "Laporan Event" berisi Breakdown, Standby, Delay, Idle, dengan kotak cari.

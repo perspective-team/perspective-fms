@@ -14,6 +14,7 @@ import { ACTIVITY_LABEL, CLASS_LABEL } from '@/lib/status'
 import { cn } from '@/lib/utils'
 import { LoadBadge } from './load-badge'
 import { StatusBadge } from './status-badge'
+import { UnitHistoryButton } from './unit-history'
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -64,11 +65,14 @@ export function UnitDetail({
               : tr('Memuat data unit')}
           </p>
         </div>
+        <div className="ml-auto">
+          <UnitHistoryButton unitId={unitId} />
+        </div>
         <button
           type="button"
           onClick={() => select(null)}
           aria-label={tr('Tutup detail unit')}
-          className="ml-auto flex size-8 shrink-0 items-center justify-center rounded-control text-ink-2 hover:bg-surface-2 hover:text-ink"
+          className="flex size-8 shrink-0 items-center justify-center rounded-control text-ink-2 hover:bg-surface-2 hover:text-ink"
         >
           <X className="size-4" />
         </button>

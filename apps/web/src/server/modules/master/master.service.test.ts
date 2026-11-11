@@ -146,10 +146,14 @@ describe.skipIf(skip)('master service', () => {
   it('kode delay: tambah, nonaktif tidak tampil di tablet, bawaan tidak bisa dihapus, yang terpakai 409', async () => {
     await open(async (sql) => {
       await service.createDelayCode(
-        { code: 'S99', category: 'standby', name: 'Tes C2b', isActive: true },
+        { code: 'S99', category: 'standby', name: 'Tes C2b', pinned: false, isActive: true },
         ACTOR,
       )
-      await service.updateDelayCode('S99', { category: 'standby', name: 'Tes C2b', isActive: false }, ACTOR)
+      await service.updateDelayCode(
+        'S99',
+        { category: 'standby', name: 'Tes C2b', pinned: false, isActive: false },
+        ACTOR,
+      )
       const active = await sql`SELECT 1 FROM delay_code WHERE code = 'S99' AND is_active`
       expect(active.length).toBe(0)
       expect(await fail(service.removeDelayCode('S01', ACTOR))).toMatchObject({ code: 'MASTER_BUILT_IN' })

@@ -475,8 +475,8 @@ Files: `app/tablet/page.tsx` (19 lines), `components/tablet/tablet-app.tsx` (309
   - ritase vs target;
   - status, activity and location.
 - Footer buttons:
-  - **Status sheet:** `POST /api/tablet/status {status, reasonCode}`. Standby codes S01, S02, S03, S05, S06, S08, S09, S10 and delay codes D03 to D06 are hard-coded.
-  - **Breakdown sheet:** categories come from the state; reports with `POST /api/tablet/breakdown {categoryCode}`; shows progress steps while a breakdown is open.
+  - **Laporan Event sheet** (11 Nov, `EventReportSheet` + `event-report.ts`; footer = red Laporan Event + Chat): `POST /api/tablet/status {status, reasonCode}` for Standby S01, S11, S12, S13, S14, Delay D03 to D06, Idle F/R/P; search box; order = `pinned` first, then `uses` (unit, last 7 days) from state. Breakdown box = free text only, `POST /api/tablet/breakdown {categoryCode: 'B09', note}`; while a breakdown is open the sheet shows progress steps.
+  - Truck destination block doubles as a big BERMUATAN/KOSONG indicator. Stage `repaired` in `tablet-app.tsx`: "Perbaikan selesai" screen after the control room resolves the breakdown (session closed `repaired`), then login + P2H again.
   - **Chat sheet:** messages and quick messages; free text is blocked above `rules.chatBlockOverKmh`; `POST /api/tablet/messages` and `POST /api/tablet/messages/read`.
   - **Menu sheet:** language, day/night theme, fullscreen, logout (`POST /api/tablet/logout`).
 - Overspeed shows a red inset ring and beeps every 600 ms.

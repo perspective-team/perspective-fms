@@ -79,8 +79,8 @@ for (const vp of VIEWPORTS) {
         const endBtn = page.getByRole('button', { name: /^Shift selesai/ })
         await expect(endBtn).toBeVisible()
         await noHorizontalOverflow(page)
-        // R15: label tombol footer "Problem productivity" tidak terpotong di HP
-        await buttonContentInside(page.getByRole('button', { name: /Problem productivity/ }), 'tombol footer')
+        // R15: label tombol footer "Laporan Event" tidak terpotong di HP
+        await buttonContentInside(page.getByRole('button', { name: /^Laporan Event/ }), 'tombol footer')
         await shot('01-main')
         await page.getByRole('button', { name: 'Menu', exact: true }).click()
         const menu = page.getByRole('dialog', { name: 'Menu' })

@@ -16,6 +16,7 @@ import {
 } from '@fms/db'
 import {
   type CycleRecord,
+  engineSecondsBetween,
   fmtSpeed,
   type Interpretation,
   OVERSPEED_LABEL,
@@ -98,6 +99,8 @@ export type LiveUnit = {
   noOperator?: boolean
   /** operator simulasi yang sedang login (sesi sim terbuka); atribusi tetap roster */
   simOperatorId?: string | null
+  /** detik mesin hidup selama breakdown terbuka (ditulis ke breakdown.engine_seconds saat selesai) */
+  bdEngineS?: number
 }
 
 export type ProcessorState = {
@@ -350,6 +353,7 @@ export class Processor {
     u.loaded = r.loaded
     if (t.fuelInLph != null && t.fuelOutLph != null) u.fuelLph = Math.max(0, t.fuelInLph - t.fuelOutLph)
     if (t.fuelTotalL != null) u.fuelTotal = t.fuelTotalL
+    if (u.opStatus === 'breakdown') this.addBreakdownEngine(u, engineSecondsBetween(u.lastTs, ts, t.ignition))
     u.lastTs = ts
 
     this.splitAtShift(u, ts)
@@ -665,10 +669,15 @@ export class Processor {
           })
           return
         }
+        const engine = {
+          hm: u.hm,
+          engineSeconds: u.bdEngineS != null ? Math.round(u.bdEngineS) : null,
+        }
+        u.bdEngineS = undefined
         this.writer.enqueue('breakdown-resolve', async (sql) => {
           const id = e.breakdownId ?? (await latestOpenBreakdownId(sql, e.unitId))
           if (!id) return
-          await resolveBreakdown(sql, id, new Date(ts))
+          await resolveBreakdown(sql, id, new Date(ts), engine)
           this.publishAlertUpdates(await resolveAlertsByRef(sql, 'breakdown', id, new Date(ts), e.actor))
           this.publish(
             { type: 'breakdown_updated', data: { id, unitId: e.unitId, status: 'resolved' } },
@@ -904,6 +913,19 @@ export class Processor {
     })
   }
 
+  /** Tambah detik mesin hidup breakdown; tiap genap 1 menit ditulis ke breakdown terbuka supaya papan bisa menampilkan. */
+  private addBreakdownEngine(u: LiveUnit, s: number) {
+    if (s <= 0) return
+    const before = u.bdEngineS ?? 0
+    u.bdEngineS = before + s
+    if (Math.floor(u.bdEngineS / 60) === Math.floor(before / 60)) return
+    const secs = Math.round(u.bdEngineS)
+    this.writer.enqueue('breakdown-engine', async (sql) => {
+      await sql`UPDATE breakdown SET engine_seconds = ${secs}
+                WHERE unit_id = ${u.id} AND status <> 'resolved'`
+    })
+  }
+
   private onBreakdown(e: Extract<OpsEvent, { type: 'breakdown_reported' }>, ts: number) {
     const u = this.units.get(e.unitId)
     if (!u) return
@@ -914,6 +936,8 @@ export class Processor {
     u.opStatus = 'breakdown'
     u.opReason = null
     u.opSource = 'tablet'
+    u.bdEngineS = 0
+    const hm = u.hm
     this.transition(u, ts, 'breakdown', null, u.activity, 'tablet')
     this.writer.enqueue('breakdown', async (sql) => {
       const [cat] = await sql<{ name: string; safetyAlert: boolean }[]>`
@@ -930,6 +954,7 @@ export class Processor {
           lon,
           lat,
           reportedAt: new Date(ts),
+          hm,
         }))
       const roles = ['dispatcher', 'maintenance', ...(cat?.safetyAlert ? ['safety'] : [])]
       const a = await insertAlert(sql, {

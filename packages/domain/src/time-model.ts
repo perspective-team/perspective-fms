@@ -57,6 +57,16 @@ export function sumStatusSeconds(list: readonly StatusSeconds[]): StatusSeconds 
   return out
 }
 
+/**
+ * Detik mesin hidup di antara dua sampel telemetri (cara yang sama dengan interpreter: ignition sampel baru berlaku
+ * untuk selang sebelumnya). Selang lebih dari `maxGapS` (data putus) atau data telat/duplikat tidak dihitung.
+ */
+export function engineSecondsBetween(prevTs: number, ts: number, ignition: boolean, maxGapS = 30): number {
+  if (!ignition || prevTs <= 0) return 0
+  const gapS = (ts - prevTs) / 1000
+  return gapS > 0 && gapS <= maxGapS ? gapS : 0
+}
+
 /** Kelompok model waktu untuk sebuah status. */
 export function timeBucket(status: UnitStatus): 'W' | 'S' | 'R' | 'X' {
   switch (status) {

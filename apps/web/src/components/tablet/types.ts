@@ -58,7 +58,8 @@ export type TabletState = {
     calibration: { ritase_per_truck_per_shift?: number }
   } | null
   live: UnitLive | null
-  delayCodes: { code: string; category: string; name: string }[]
+  /** `pinned` selalu paling atas, `uses` = jumlah dipakai unit ini 7 hari terakhir */
+  delayCodes: { code: string; category: string; name: string; pinned: boolean; uses: number }[]
   quickMessages: { code: string; text: string }[]
   breakdownCategories: { code: string; name: string; icon: string }[]
   messages: TabletMessage[]

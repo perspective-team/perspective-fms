@@ -1,6 +1,6 @@
 'use client'
 
-import { fmtDuration, fmtTime, fmtTimeSec, TZ_LABEL } from '@fms/domain'
+import { fmtDuration, fmtNumber, fmtTime, fmtTimeSec, TZ_LABEL } from '@fms/domain'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { MapPin, Plus, Truck, Wrench } from 'lucide-react'
 import Link from 'next/link'
@@ -54,9 +54,14 @@ type Breakdown = {
   returnFleetId: string | null
   readyEtaAt: string | null
   readyEtaByName: string | null
+  hmAtReport: number | null
+  engineSeconds: number | null
 }
 
 type Board = { items: Breakdown[]; categories: { code: string; name: string }[]; now: string }
+
+/** kategori Lainnya: dipakai laporan tablet yang belum dikategorikan */
+const UNCATEGORIZED = 'B09'
 
 const COLUMNS: { status: Status; title: string; hint: string }[] = localized(
   localized(
@@ -149,7 +154,9 @@ export function BreakdownBoard() {
               ? tr('Perbaikan dimulai')
               : a === 'set_eta'
                 ? tr('Estimasi ready disimpan')
-                : tr('Laporan diterima'),
+                : a === 'set_category'
+                  ? tr('Kategori breakdown disimpan')
+                  : tr('Laporan diterima'),
       )
       if (a === 'set_eta') setEtaFor(null)
     },
@@ -256,6 +263,7 @@ export function BreakdownBoard() {
                             })
                           }
                           returning={sendBack.isPending}
+                          categories={board.data.categories}
                         />
                       ))
                     )}
@@ -293,8 +301,10 @@ function Card({
   returnFleet,
   onReturn,
   returning,
+  categories,
 }: {
   b: Breakdown
+  categories: Board['categories']
   now: number
   busy: boolean
   onAction: (body: Record<string, unknown>) => void
@@ -312,6 +322,8 @@ function Card({
   const dur = (end - new Date(b.reportedAt).getTime()) / 1000
   const mechanic = useUnits((s) => (b.assignedTo ? s.units[b.assignedTo] : undefined))
   const [assignee, setAssignee] = useState('LV-02')
+  // laporan tablet masuk tanpa kategori (B09 Lainnya): mekanik/dispatcher memilih kategori aslinya
+  const uncategorized = b.categoryCode === UNCATEGORIZED
   return (
     <article
       className={cn(
@@ -334,9 +346,40 @@ function Card({
           {fmtDuration(dur)}
         </span>
       </div>
-      <p className="flex items-center gap-1.5 text-dense text-ink">
-        <Wrench className="size-4 text-st-breakdown" aria-hidden /> {b.categoryName}
-      </p>
+      <div className="flex flex-col gap-0.5">
+        <span className="flex items-center gap-1.5">
+          <Wrench className="size-4 shrink-0 text-st-breakdown" aria-hidden />
+          <select
+            aria-label={tr('Kategori')}
+            value={b.categoryCode}
+            disabled={busy}
+            onChange={(e) => onAction({ action: 'set_category', categoryCode: e.target.value })}
+            className={cn(
+              'h-8 min-w-0 flex-1 rounded-control border bg-surface-1 px-1.5 text-dense text-ink',
+              uncategorized ? 'border-accent' : 'border-line',
+            )}
+          >
+            {categories.map((c) => (
+              <option key={c.code} value={c.code}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+        </span>
+        {uncategorized ? (
+          <span className="pl-5.5 text-label text-accent-text">
+            {tr('Belum dikategorikan, pilih kategori setelah cek mekanik')}
+          </span>
+        ) : null}
+      </div>
+      {b.hmAtReport != null || b.engineSeconds != null ? (
+        <p className="tabular flex flex-wrap gap-x-2 text-label text-ink-2">
+          {b.hmAtReport != null ? <span>{tr('HM lapor {0}', fmtNumber(b.hmAtReport, 1))}</span> : null}
+          {b.engineSeconds != null && (b.status === 'in_repair' || b.status === 'resolved') ? (
+            <span>{tr('Mesin hidup saat breakdown {0}', fmtDuration(b.engineSeconds))}</span>
+          ) : null}
+        </p>
+      ) : null}
       <p className="flex items-start gap-1.5 text-dense text-ink-2">
         <MapPin className="mt-0.5 size-4 shrink-0 text-ink-3" aria-hidden />{' '}
         <span className="flex flex-col">

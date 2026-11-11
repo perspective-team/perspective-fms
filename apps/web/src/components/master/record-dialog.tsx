@@ -168,7 +168,7 @@ function Body({
                   </span>
                 ) : null}
               </label>
-              {f.type === 'select' ? (
+              {f.type === 'select' || f.type === 'boolean' ? (
                 <select {...common} value={value} onChange={(e) => set(e.target.value)} className={selectCls}>
                   <option value="">{tr('Pilih')}</option>
                   {f.options?.map((o) => (

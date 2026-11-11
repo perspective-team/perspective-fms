@@ -28,6 +28,21 @@ export async function unitStatsController(rawId: string) {
   return ok(await getUnitShiftStats(id, await siteNow()))
 }
 
+/** GET /api/units/:id/history?days=N (1..30 hari kalender site, default 7). */
+export async function historyController(req: Request, rawId: string) {
+  await requireAccess('live')
+  const id = idSchema.parse(rawId)
+  const days = z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(30)
+    .default(7)
+    .parse(new URL(req.url).searchParams.get('days') ?? undefined)
+  const { getUnitHistory } = await import('./history.service')
+  return ok(await getUnitHistory(id, days, await siteNow()))
+}
+
 /** GET /api/units/:id/track?hours=N (maks 24 jam ke belakang dari jam site). */
 export async function trackController(req: Request, rawId: string) {
   await requireAccess('playback', 'live')

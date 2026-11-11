@@ -7,9 +7,9 @@ import {
   type EdgeRef,
   INITIAL_SCHEDULE,
   ishomaWindowFor,
-  NO_OPERATOR_REASON,
   type Path,
   pointAt,
+  READY_NO_OPERATOR_REASON,
   READY_REASON,
   type ShiftSchedule,
   scheduleFromWire,
@@ -121,6 +121,8 @@ export type SimUnit = {
   patrolKmh: [number, number]
   /** breakdown acak yang diperbaiki otomatis (operator tiruan) */
   autoRepairAt: number
+  /** mekanik mulai bekerja (ms, 0 = belum): mesin dihidupkan berkala untuk tes */
+  repairSince: number
   /** titik kerja (excavator/dozer) */
   anchor: XY | null
   /** operator sesi simulasi yang dianggap terbuka (sudah dikirim login, belum logout) */
@@ -146,6 +148,14 @@ type FleetRt = {
 type DumpRt = { node: string; capacity: number; occupants: string[]; queue: string[] }
 
 const MIN = 60_000
+
+/**
+ * Mesin unit breakdown saat mekanik bekerja: dibongkar dulu 8 menit, lalu tiap 12 menit mesin dihidupkan 4 menit
+ * untuk tes (HM ikut naik). `since` 0 = mekanik belum bekerja, mesin mati.
+ */
+export function repairTestRun(t: number, since: number): boolean {
+  return since > 0 && t >= since && (t - since) % (12 * MIN) >= 8 * MIN
+}
 
 /**
  * Alias runtime fleet lama (`F1~prev`): truk yang sedang bermuatan saat jalur fleet berubah
@@ -505,6 +515,7 @@ export class SimEngine {
         homeNode: m.initial.node,
         patrolKmh: [15, 25],
         autoRepairAt: 0,
+        repairSince: 0,
         anchor: null,
         simSession: null,
         simLoginAt: null,
@@ -901,6 +912,7 @@ export class SimEngine {
         return
       case 'breakdown':
         this.halt(u, dt)
+        u.ignition = repairTestRun(t, u.repairSince)
         if (u.autoRepairAt > 0 && t >= u.autoRepairAt && !u.tablet && !u.held) {
           u.autoRepairAt = 0
           this.sink.ops({
@@ -995,6 +1007,8 @@ export class SimEngine {
     this.interrupt(u, 'breakdown', Number.POSITIVE_INFINITY)
     u.ignition = false
     u.status = 'breakdown'
+    // perbaikan otomatis tanpa LV: anggap mekanik mulai bekerja 20 menit setelah lapor (sama dengan buffer autoRepairAt)
+    u.repairSince = u.autoRepairAt > 0 ? this.simTime + 20 * MIN : 0
     const [lon, lat] = this.world.proj.toLonLat(u.pos.x, u.pos.y)
     this.sink.ops({
       type: 'breakdown_reported',
@@ -1012,6 +1026,8 @@ export class SimEngine {
   repair(u: SimUnit) {
     if (u.phase !== 'breakdown') return
     u.autoRepairAt = 0
+    u.repairSince = 0
+    u.ignition = false
     u.status = 'breakdown'
     if (u.tablet) {
       // operator asli: setelah perbaikan menunggu Mulai kerja (Standby S06), worker mencatat statusnya
@@ -1021,12 +1037,13 @@ export class SimEngine {
       return
     }
     if (u.held) {
-      // unit ditinggal operator saat rusak: setelah diperbaiki tetap parkir Standby S07, bukan jalan tanpa operator.
-      // Status S07 dicatat worker (statusAfterRepair), simulator tidak mengirim status_set.
+      // unit tanpa operator (sesi tablet ditutup saat perbaikan selesai, atau ditinggal operator saat rusak): tetap
+      // parkir Standby due to Ready (S14) sampai operator login, bukan jalan tanpa operator.
+      // Status S14 dicatat worker (statusAfterRepair), simulator tidak mengirim status_set.
       u.v = 0
       this.interrupt(u, 'standby', Number.POSITIVE_INFINITY)
       u.status = 'standby'
-      u.reason = NO_OPERATOR_REASON
+      u.reason = READY_NO_OPERATOR_REASON
       return
     }
     this.setOpStatus(u, 'operating', null)
@@ -1412,14 +1429,15 @@ export class SimEngine {
       const x = u as SimUnit & { onArrive?: string; breakdownTarget?: number | null }
       if (x.breakdownTarget) {
         // mekanik tiba di lokasi: lapor mulai perbaikan (di dunia nyata dari tablet/radio mekanik)
+        const target = [...this.units.values()].find(
+          (t) => t.phase === 'breakdown' && Math.hypot(t.pos.x - u.pos.x, t.pos.y - u.pos.y) < 80,
+        )
+        if (target) target.repairSince = this.simTime
         this.sink.ops({
           type: 'breakdown_updated',
           ts: new Date(this.simTime).toISOString(),
           actor: 'sim_mechanic',
-          unitId:
-            [...this.units.values()].find(
-              (t) => t.phase === 'breakdown' && Math.hypot(t.pos.x - u.pos.x, t.pos.y - u.pos.y) < 80,
-            )?.id ?? u.id,
+          unitId: target?.id ?? u.id,
           breakdownId: x.breakdownTarget,
           status: 'in_repair',
         })
@@ -1633,6 +1651,7 @@ export class SimEngine {
           this.interrupt(unit, 'breakdown', Number.POSITIVE_INFINITY)
           unit.ignition = false
           unit.status = 'breakdown'
+          unit.repairSince = 0
         }
         return
       case 'repair':
@@ -2087,6 +2106,7 @@ export class SimEngine {
         phaseUntil: raw.phaseUntil ?? Number.POSITIVE_INFINITY,
         moodUntil: raw.moodUntil ?? 0,
         held: raw.held ?? false,
+        repairSince: raw.repairSince ?? 0,
         simSession: raw.simSession ?? null,
         simLoginAt: raw.simLoginAt ?? null,
       })

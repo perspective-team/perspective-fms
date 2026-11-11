@@ -183,10 +183,23 @@ export async function tabletContext(unitId: string, operatorId: string) {
   return { unit: unit ?? null, operator: op ?? null, fleet: fleet ?? null }
 }
 
-export async function delayCodesForTablet() {
-  return db()<
-    { code: string; category: string; name: string }[]
-  >`SELECT code, category, name FROM delay_code WHERE is_active ORDER BY code`
+/**
+ * Kode aktif untuk lembar Laporan Event, dengan `uses` = berapa kali alasan itu tercatat di unit ini sejak `since`
+ * (dasar urutan "paling sering dipakai"; `pinned` selalu di atas).
+ * shortcut: menghitung baris unit_state_log, interval yang terpotong ganti aktivitas/shift terhitung lebih dari
+ * sekali; cukup untuk urutan, ganti ke hitung episode kalau angkanya mau ditampilkan.
+ */
+export async function delayCodesForTablet(unitId: string, since: Date) {
+  return db()<{ code: string; category: string; name: string; pinned: boolean; uses: number }[]>`
+    SELECT d.code, d.category, d.name, d.pinned, coalesce(u.n, 0)::int AS uses
+    FROM delay_code d
+    LEFT JOIN (
+      SELECT reason_code, count(*) AS n FROM unit_state_log
+      WHERE unit_id = ${unitId} AND started_at >= ${since} AND reason_code IS NOT NULL
+      GROUP BY reason_code
+    ) u ON u.reason_code = d.code
+    WHERE d.is_active
+    ORDER BY d.code`
 }
 
 export async function reasonCategory(code: string): Promise<string | null> {

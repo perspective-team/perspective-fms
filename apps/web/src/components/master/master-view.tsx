@@ -2,7 +2,7 @@
 
 import { fmtDate, fmtNumber } from '@fms/domain'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Pencil, Plus, Trash2 } from 'lucide-react'
+import { Pencil, Pin, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { PageBody, PageHeader } from '@/components/shell/page-header'
@@ -468,7 +468,17 @@ export function MasterView() {
                     <tr key={c.code} className={rowCls(c.isActive)}>
                       <td className="tabular px-4 py-1.5 font-semibold text-ink">{c.code}</td>
                       <td className="px-4 py-1.5 text-ink-2">{categoryLabel(c.category)}</td>
-                      <td className="px-4 py-1.5 text-ink">{c.name}</td>
+                      <td className="px-4 py-1.5 text-ink">
+                        <span className="flex items-center gap-2">
+                          {c.name}
+                          {c.pinned ? (
+                            <span className="inline-flex items-center gap-1 rounded-sign bg-accent/15 px-1.5 text-label text-accent-text">
+                              <Pin className="size-3" aria-hidden />
+                              {tr('Paling atas')}
+                            </span>
+                          ) : null}
+                        </span>
+                      </td>
                       {status(c.isActive)}
                       {actions('codes', c.code, c.code, delayCodeConfig.values(c), c.isActive)}
                     </tr>

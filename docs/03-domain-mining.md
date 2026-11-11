@@ -69,7 +69,7 @@ Semua angka menit dan jam ada di `packages/domain/src/session.ts` (jangan hardco
 - **Selisih HM besar**: kalau (HM akhir - HM awal) lebih dari jam kerja + 1 jam (`HM_GAP_TOLERANCE_H`), operator harus konfirmasi dua kali. Cek ini cuma jalan kalau HM awal sesi ada.
 - **Timeout**: sesi yang tidak ditutup operator ditutup otomatis oleh worker kalau jam simulasi sudah lewat jam selesai shift + 2 jam (`SESSION_TIMEOUT_AFTER_SHIFT_MIN`) DAN tablet tidak aktif 30 menit jam dinding (`TABLET_IDLE_MIN`). Operator yang lembur dengan tablet menyala tidak ditutup paksa.
 - **Rentang kerja sesi** (`workSeconds`, lama per status, ritase): `login_at` sampai `logout_at` untuk Shift selesai. Untuk `replaced`, `timeout`, `logout`: dipotong di terakhir tablet aktif (jam simulasi) supaya sesi yang lupa ditutup tidak dapat jam kerja tambahan.
-- **Sumber sesi**: `tablet` (login operator asli) atau `sim` (operator simulasi, ditulis worker, tanpa HM, P2H lolos). Semua cek "unit dipegang operator tablet" (timeout, lencana Siap/Belum diterima, breakdown selesai ke S06, batas bawah HM) cuma memakai sesi `tablet`. Pengecualian yang disengaja: nama operator alat muat di kartu Arahan penugasan (`packages/db/src/repo/assignments.ts`) diambil dari sesi terbuka apa pun termasuk `sim`, karena yang penting buat operator truk cuma siapa yang sedang memegang alat muat.
+- **Sumber sesi**: `tablet` (login operator asli) atau `sim` (operator simulasi, ditulis worker, tanpa HM, P2H lolos). Semua cek "unit dipegang operator tablet" (timeout, lencana Siap/Belum diterima, sesi yang ditutup `repaired` saat breakdown selesai, batas bawah HM) cuma memakai sesi `tablet`. Pengecualian yang disengaja: nama operator alat muat di kartu Arahan penugasan (`packages/db/src/repo/assignments.ts`) diambil dari sesi terbuka apa pun termasuk `sim`, karena yang penting buat operator truk cuma siapa yang sedang memegang alat muat.
 
 ### Kehadiran operator
 
@@ -130,22 +130,24 @@ Rumus di `packages/domain/src/report.ts`:
 
 Unit yang dipegang operator tablet tidak pernah jalan atau ganti status sendiri; statusnya mengikuti langkah operator dan perintah yang diterima (aturan murni di `packages/domain/src/assignment.ts`):
 
-| Langkah                                                            | Status                                              |
-| ------------------------------------------------------------------ | --------------------------------------------------- |
-| Login tablet                                                       | Standby S04 "Ganti shift & P2H", truk berhenti      |
-| P2H lolos                                                          | Standby S06 "Menunggu perintah" (siap)              |
-| Form Bugar selamat (setelah P2H lolos)                             | tetap Standby S06; jawaban berisiko = alert saja    |
-| P2H ada X                                                          | Breakdown (B09 Lainnya)                             |
-| Mulai kerja di kartu Arahan penugasan                              | Operasi                                             |
-| Terima pindah fleet (ke fleet), ikuti rute, ke titik, lanjut kerja | Operasi                                             |
-| Terima standby                                                     | Standby kode perintah (default S06)                 |
-| Terima pindah ke tanpa fleet, ke workshop, isi BBM                 | tidak berubah                                       |
-| Tiba di tujuan ke titik / ikuti rute (<= 30 m dan <= 5 km/jam)     | Standby S06, perintah selesai (sumber `auto`)       |
-| Breakdown selesai, ada sesi tablet                                 | Standby S06, tekan Mulai kerja lagi tanpa P2H ulang |
-| Breakdown selesai, unit ditahan tanpa operator                     | Standby S07 "Tidak ada operator"                    |
-| Breakdown selesai, unit tanpa tablet                               | Operasi                                             |
+| Langkah                                                            | Status                                                                                               |
+| ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| Login tablet                                                       | Standby S04 "Ganti shift & P2H", truk berhenti                                                       |
+| P2H lolos                                                          | Standby S06 "Menunggu perintah" (siap)                                                               |
+| Form Bugar selamat (setelah P2H lolos)                             | tetap Standby S06; jawaban berisiko = alert saja                                                     |
+| P2H ada X                                                          | Breakdown (B09 Lainnya)                                                                              |
+| Mulai kerja di kartu Arahan penugasan                              | Operasi                                                                                              |
+| Terima pindah fleet (ke fleet), ikuti rute, ke titik, lanjut kerja | Operasi                                                                                              |
+| Terima standby                                                     | Standby kode perintah (default S06)                                                                  |
+| Terima pindah ke tanpa fleet, ke workshop, isi BBM                 | tidak berubah                                                                                        |
+| Tiba di tujuan ke titik / ikuti rute (<= 30 m dan <= 5 km/jam)     | Standby S06, perintah selesai (sumber `auto`)                                                        |
+| Breakdown selesai, ada sesi tablet                                 | sesi ditutup `repaired`, Standby S14 "Standby due to Ready"; operator login + P2H dari awal (11 Nov) |
+| Breakdown selesai, unit ditahan tanpa operator                     | Standby S14 "Standby due to Ready" (unit siap, menunggu operator)                                    |
+| Breakdown selesai, unit tanpa tablet                               | Operasi                                                                                              |
 
-Waktu S04 dan S06 tetap dihitung standby (memang waktu menunggu). Penugasan dihitung "diterima" per sesi operator: jam terima tidak lebih awal dari login sesi itu.
+**HM breakdown** (otomatis, 11 Nov): `hm_at_report` = HM telemetri saat lapor, `hm_at_resolve` = HM saat selesai, `engine_seconds` = detik mesin hidup selama breakdown terbuka (selang telemetri berturut dengan ignition hidup, selang lebih dari 30 detik atau data telat dianggap 0, `engineSecondsBetween` di `packages/domain/src/time-model.ts`).
+
+Waktu S04, S06, dan S14 tetap dihitung standby (memang waktu menunggu). Penugasan dihitung "diterima" per sesi operator: jam terima tidak lebih awal dari login sesi itu.
 
 ## 4. Ritase dan cycle time (tanpa checker)
 

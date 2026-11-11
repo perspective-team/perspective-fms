@@ -64,8 +64,8 @@ export async function equipmentModels() {
 }
 
 export async function delayCodesDetail() {
-  return db()<(DelayCodeRow & { isActive: boolean })[]>`
-    SELECT code, category, name, is_active FROM delay_code ORDER BY code`
+  return db()<(DelayCodeRow & { pinned: boolean; isActive: boolean })[]>`
+    SELECT code, category, name, pinned, is_active FROM delay_code ORDER BY code`
 }
 
 export type QuickMessageRow = { code: string; kind: string; text: string; sort: number; isActive: boolean }
@@ -189,12 +189,13 @@ export async function deleteOperator(tx: Sql, id: string): Promise<boolean> {
 
 export async function insertDelayCode(tx: Sql, c: DelayCodeCreateInput): Promise<void> {
   await tx`
-    INSERT INTO delay_code (code, category, name, is_active) VALUES (${c.code}, ${c.category}, ${c.name}, ${c.isActive})`
+    INSERT INTO delay_code (code, category, name, pinned, is_active)
+    VALUES (${c.code}, ${c.category}, ${c.name}, ${c.pinned}, ${c.isActive})`
 }
 
 export async function updateDelayCode(tx: Sql, code: string, c: DelayCodeUpdateInput): Promise<boolean> {
   const rows = await tx`
-    UPDATE delay_code SET category = ${c.category}, name = ${c.name}, is_active = ${c.isActive}
+    UPDATE delay_code SET category = ${c.category}, name = ${c.name}, pinned = ${c.pinned}, is_active = ${c.isActive}
     WHERE code = ${code} RETURNING code`
   return rows.length > 0
 }

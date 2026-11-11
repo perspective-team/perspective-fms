@@ -115,7 +115,7 @@ function headline(a: TabletAssignment): string {
 /**
  * Kartu penugasan di panel kanan (HP: di bawah peta), satu komponen untuk dua tahap:
  * - `start` ada: Arahan penugasan setelah P2H lolos (unit Standby S04/S06), dengan baris "Dari" dan tombol
- *   Lapor kendala (membuka Problem productivity) + Mulai kerja (tidak ada kalau belum ada penugasan). Peta bebas.
+ *   Lapor kendala (membuka lembar Laporan Event) + Mulai kerja (tidak ada kalau belum ada penugasan). Peta bebas.
  * - tanpa `start`: Penugasan aktif setelah Mulai kerja; "Dari" dibuang, HP menyembunyikan Material dan Target.
  */
 export function AssignmentPanel({

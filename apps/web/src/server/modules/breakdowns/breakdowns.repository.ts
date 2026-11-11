@@ -31,6 +31,10 @@ export type BreakdownDto = {
   /** estimasi unit ready dari dispatcher (menggantikan perkiraan MTTR kategori), dan nama yang terakhir mengubah */
   readyEtaAt: string | null
   readyEtaByName: string | null
+  /** HM saat dilaporkan & saat selesai (telemetri), detik mesin hidup selama breakdown (dihitung worker saat selesai) */
+  hmAtReport: number | null
+  hmAtResolve: number | null
+  engineSeconds: number | null
 }
 
 type Row = Omit<
@@ -76,6 +80,7 @@ const SELECT = `
          b.description, b.source, b.status, b.location_label, ST_X(b.geom) AS lon, ST_Y(b.geom) AS lat,
          b.reported_at, b.acknowledged_at, b.mechanic_dispatched_at, b.mechanic_arrived_at, b.resolved_at, b.assigned_to,
          u.class AS unit_class,
+         b.hm_at_report::float8 AS hm_at_report, b.hm_at_resolve::float8 AS hm_at_resolve, b.engine_seconds,
          b.ready_eta_at, (SELECT au.full_name FROM app_user au WHERE au.id = b.ready_eta_by) AS ready_eta_by_name,
          coalesce(
            (SELECT o.unit_id FROM dispatch_order o
@@ -166,6 +171,10 @@ export async function setReadyEta(id: number, eta: Date, actor: string, at: Date
     await tx`INSERT INTO audit_log (ts, actor, action, entity, entity_id, data)
              VALUES (${at}, ${actor}, 'breakdown.eta', 'breakdown', ${String(id)}, ${tx.json(data)})`
   })
+}
+
+export async function setCategoryCode(id: number, code: string): Promise<void> {
+  await db()`UPDATE breakdown SET category_code = ${code} WHERE id = ${id}`
 }
 
 export async function categories() {

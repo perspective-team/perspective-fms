@@ -100,6 +100,8 @@ export type OperatorUpdateInput = z.infer<typeof operatorUpdateSchema>
 const delayFields = {
   category: z.enum(DELAY_CATEGORIES, { error: MASTER_MSG.category }),
   name: z.string().trim().min(2, MASTER_MSG.name).max(60, MASTER_MSG.tooLong),
+  /** tampil paling atas di lembar Laporan Event tablet */
+  pinned: z.boolean().default(false),
   isActive: z.boolean(),
 }
 export const delayCodeUpdateSchema = z.object(delayFields)

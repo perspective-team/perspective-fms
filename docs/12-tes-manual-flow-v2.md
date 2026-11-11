@@ -17,7 +17,10 @@ Checklist buat dicoba tangan sebelum merge. Semua fitur ini sudah lulus tes otom
 - [ ] P2H dengan satu X + alasan: tidak bisa mulai kerja, unit jadi breakdown (tanpa form Bugar selamat).
 - [ ] Bugar selamat dengan jawaban berisiko (mis. tidur 6 jam: Tidak): tablet tetap lanjut ke penugasan, control room dapat alert peringatan "DT-xxx: operator belum fit (tidur kurang dari 6 jam)", laci Kehadiran operator itu menampilkan risikonya.
 - [ ] Papan Breakdown: setelah Terima laporan, "Isi estimasi ready", pilih jam (atau 1 jam): kartu jadi "Estimasi ready 14.30 (diubah nama)" dan ikut berubah di tab control room lain tanpa muat ulang. Jam yang sudah lewat hari ini = besok.
-- [ ] Problem productivity: "Status sekarang: ..." di atas dan tombol status aktif bercentang; ganti ke Delay/Standby, lalu Lanjut operasi.
+- [ ] Laporan Event (tombol merah): "Status sekarang: ..." di atas dan tombol status aktif bercentang; ganti ke Delay/Standby/Idle, lalu Lanjut operasi. Kotak cari (mis. "licin"), urutan: yang disematkan dulu lalu paling sering dipakai unit itu 7 hari, ada Standby due to Ready (S14).
+- [ ] Laporan Event > Breakdown: tulis kerusakan tanpa pilih kategori, kirim; papan Breakdown menandai "Belum dikategorikan", pilih kategori di kartu. Selesaikan: tablet tampil "Perbaikan selesai", login + P2H + Bugar selamat lagi, unit Standby due to Ready sampai login. Kartu menampilkan HM lapor dan mesin hidup.
+- [ ] Truk di tablet: blok BERMUATAN (kuning) / KOSONG (abu) terbaca jelas dari jarak 1 m.
+- [ ] Peta Live > klik unit > Riwayat: 7/14/30 hari, bar status per hari, kejadian, breakdown, operator.
 - [ ] Jam bar atas, jam chat, dan jam kejadian (alert, breakdown, feed) tampil sampai detik.
 - [ ] Chat saat unit diam: kotak Tulis pesan mengisi sisa kolom kanan, Enter kirim, Shift+Enter baris baru.
 - [ ] Shift selesai: modal konfirmasi dulu, isi HM akhir, konfirmasi kalau selisih besar, layar ringkasan (nama material, bukan kode).
@@ -36,7 +39,7 @@ Checklist buat dicoba tangan sebelum merge. Semua fitur ini sudah lulus tes otom
 - [ ] Lapor breakdown EX-02 (papan Breakdown): kolom EX-02 di Dispatch "Alat muat breakdown", MF 0, tombol Cari pengganti di header. Panel: EX-05 di Excavator bebas, EX-03/EX-04 di Dari fleet lain dengan peringatan fleet asal berhenti, EX-01 tidak bisa dipakai.
 - [ ] Tugaskan EX-05: kolom berjudul EX-05 status Operasi, di Peta Live EX-05 pindah ke Area Muat EX-02 dan memuat, EX-02 bergeser ke samping. Selesaikan breakdown EX-02, tekan "Kembalikan EX-02 ke Fleet EX-02": EX-02 memuat lagi, EX-05 kembali ke areanya dan Standby. Coba juga pengganti dari fleet lain (EX-04): Fleet EX-04 nonaktif dan truknya menerima perintah ke tanpa fleet.
 - [ ] Master Data > Material: tambah material (kode huruf kecil jadi besar), payload per model, nonaktifkan, hapus. OB terkunci dengan gembok + alasan.
-- [ ] Master Data > Unit, Operator, Kode delay, Pesan cepat: tambah, ubah, hapus lewat modal (isian * wajib). Data bawaan (mis. DT-101) ditolak dengan pesan jelas lalu ditawari Nonaktifkan. Kode delay nonaktif hilang dari Problem productivity tablet, pesan cepat nonaktif hilang dari tablet dan Komunikasi. Kotak cari di Alert Center, Breakdown, Master Data, Komunikasi.
+- [ ] Master Data > Unit, Operator, Kode delay, Pesan cepat: tambah, ubah, hapus lewat modal (isian * wajib). Data bawaan (mis. DT-101) ditolak dengan pesan jelas lalu ditawari Nonaktifkan. Kode delay nonaktif hilang dari lembar Laporan Event tablet, "Paling atas di tablet" = Ya membuat kode itu tampil paling atas, pesan cepat nonaktif hilang dari tablet dan Komunikasi. Kotak cari di Alert Center, Breakdown, Master Data, Komunikasi.
 - [ ] Pengaturan pakai tab: Aturan alert, Target produksi (`/settings?tab=targets`), Jam shift, Hak akses (dua terakhir developer saja; menu kiri cuma Pengaturan).
 - [ ] Material ketiga dengan target di Pengaturan > Target produksi: strip KPI Live tetap rapi di 1280 px, Ringkasan menampilkan kartunya.
 - [ ] Jam shift (`/shifts`, developer): ubah jam, pratinjau, simpan. Pita ISHOMA shift malam benar setelah lewat tengah malam.

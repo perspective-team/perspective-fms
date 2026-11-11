@@ -7,7 +7,7 @@ import {
 } from '@fms/domain'
 import type { FleetWorldData, OpsEvent, SimFleetDef, TelemetryV1, UnitStatus } from '@fms/shared'
 import { describe, expect, it } from 'vitest'
-import { SimEngine } from './engine'
+import { repairTestRun, SimEngine } from './engine'
 import { fleetWorldFromFiles } from './fleet-files'
 import { interpreterFromWorld } from './interpreter-factory'
 import { loadWorld } from './world'
@@ -128,7 +128,7 @@ describe('simulator: unit ditahan (held) setelah shift selesai', () => {
     expect(u?.status).toBe('breakdown')
   })
 
-  it('unit held yang breakdown: setelah diperbaiki tetap Standby S07, tidak jalan tanpa operator', () => {
+  it('unit held yang breakdown: setelah diperbaiki Standby due to Ready (S14), tidak jalan tanpa operator', () => {
     const { engine, ops } = setup()
     engine.command({ cmd: 'breakdown', unitId: 'DT-102', categoryCode: 'B01' })
     engine.setTablet('DT-102', false, true)
@@ -137,9 +137,9 @@ describe('simulator: unit ditahan (held) setelah shift selesai', () => {
     engine.repair(u as NonNullable<typeof u>)
     expect(u?.phase).toBe('standby')
     expect(u?.status).toBe('standby')
-    expect(u?.reason).toBe('S07')
+    expect(u?.reason).toBe('S14')
     expect(u?.held).toBe(true)
-    // S07 setelah perbaikan dicatat worker (statusAfterRepair), simulator tidak mengirim status_set
+    // S14 setelah perbaikan dicatat worker (statusAfterRepair), simulator tidak mengirim status_set
     expect(ops.filter((e) => e.type === 'status_set' && e.unitId === 'DT-102')).toHaveLength(0)
     expect(
       ops.some((e) => e.type === 'status_set' && e.unitId === 'DT-102' && e.status === 'operating'),
@@ -800,4 +800,49 @@ describe('simulator: fleet dari data yang disuntikkan', () => {
     expect(b.units.get('DT-201')?.pos.x).toBeCloseTo(a.units.get('DT-201')?.pos.x ?? 0, 6)
     expect(b.units.get('DT-201')?.pos.y).toBeCloseTo(a.units.get('DT-201')?.pos.y ?? 0, 6)
   })
+})
+
+describe('simulator: mesin dihidupkan mekanik saat perbaikan', () => {
+  it('repairTestRun: mati sebelum mekanik bekerja, lalu nyala 4 dari tiap 12 menit', () => {
+    const m = 60_000
+    expect(repairTestRun(10 * m, 0)).toBe(false)
+    expect(repairTestRun(5 * m, 10 * m)).toBe(false)
+    expect(repairTestRun(17 * m, 10 * m)).toBe(false)
+    expect(repairTestRun(19 * m, 10 * m)).toBe(true)
+    expect(repairTestRun(23 * m, 10 * m)).toBe(false)
+  })
+
+  it('HM hanya naik setelah LV mekanik tiba (in_repair), mesin mati lagi setelah repair', () => {
+    const world = loadWorld()
+    const ops: OpsEvent[] = []
+    const tlm: TelemetryV1[] = []
+    const engine = new SimEngine(
+      world,
+      { telemetry: (m) => tlm.push(m), ops: (e) => ops.push(e) },
+      { seed: 5, emitIntervalS: 2, randomEvents: false, randomWeather: false },
+      shiftByDate('2026-11-05', 'DS').start.getTime() + 35 * 60_000,
+    )
+    engine.advance(5 * 60)
+    engine.command({ cmd: 'breakdown', unitId: 'DT-104', categoryCode: 'B01' })
+    const u = engine.units.get('DT-104') as NonNullable<ReturnType<typeof engine.units.get>>
+    engine.advance(60)
+    const hm0 = u.hm
+    const [lon, lat] = world.proj.toLonLat(u.pos.x, u.pos.y)
+    engine.command({ cmd: 'go_to', unitId: 'LV-02', lon, lat, breakdownId: 1, onArrive: 'standby' })
+    let arrived = false
+    for (let i = 0; i < 60 && !arrived; i++) {
+      engine.advance(60)
+      arrived = ops.some((e) => e.type === 'breakdown_updated' && e.status === 'in_repair')
+    }
+    expect(arrived).toBe(true)
+    expect(u.hm).toBeCloseTo(hm0, 6) // menunggu mekanik: mesin mati
+    engine.advance(30 * 60)
+    // 30 menit kerja mekanik: mesin nyala sekitar 8 menit (2 kali tes)
+    expect((u.hm - hm0) * 60).toBeGreaterThan(5)
+    expect((u.hm - hm0) * 60).toBeLessThan(13)
+    const mine = tlm.filter((m) => m.unitId === 'DT-104')
+    expect(mine.some((m) => m.ignition)).toBe(true)
+    engine.repair(u)
+    expect(u.repairSince).toBe(0)
+  }, 60_000)
 })

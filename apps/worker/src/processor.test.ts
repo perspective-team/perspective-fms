@@ -100,7 +100,7 @@ const resolved = (unitId: string, n: number) =>
   }) as const
 
 describe('Processor: breakdown selesai', () => {
-  it('unit bertablet jadi Standby S06, unit tanpa sesi Operasi, unit ditahan Standby S07', async () => {
+  it('unit bertablet jadi Standby S06, unit tanpa sesi Operasi, unit ditahan (sesi ditutup saat perbaikan selesai) Standby S14', async () => {
     const p = makeProcessor([
       liveUnit('DT-101', { opStatus: 'breakdown', status: 'breakdown', sessionOperatorId: 'OPR-1001' }),
       liveUnit('DT-102', { opStatus: 'breakdown', status: 'breakdown' }),
@@ -111,7 +111,7 @@ describe('Processor: breakdown selesai', () => {
     await p.handleOps(resolved('DT-103', 3))
     expect(p.units.get('DT-101')).toMatchObject({ opStatus: 'standby', opReason: 'S06', status: 'standby' })
     expect(p.units.get('DT-102')).toMatchObject({ opStatus: 'operating', opReason: null })
-    expect(p.units.get('DT-103')).toMatchObject({ opStatus: 'standby', opReason: 'S07', reason: 'S07' })
+    expect(p.units.get('DT-103')).toMatchObject({ opStatus: 'standby', opReason: 'S14', reason: 'S14' })
   })
 })
 

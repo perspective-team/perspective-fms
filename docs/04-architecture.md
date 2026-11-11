@@ -177,6 +177,8 @@ Site      GET  /api/site/geofences | GET /api/site/routes   (file peta statis di
           POST /api/site/routes/preview | POST /api/site/routes | DELETE /api/site/routes/:id
           POST /api/site/routes/:id/send   ({unitIds} atau {fleetId}, jadi dispatch_order follow_route per unit)
 Unit      GET  /api/units | /api/units/:id | /api/units/:id/track?hours= (maks 24, mundur dari jam site)
+          GET  /api/units/:id/history?days= (1..30, default 7 hari kalender WITA s.d. jam site: status per hari,
+               total jam per status, kejadian non-operasi >= 5 mnt, breakdown + HM, ritase per hari, operator)
 Dispatch  GET  /api/fleets | POST /api/fleets/:id/(activate|deactivate)
           (activate: 409 `FLEET_LOADER_IN_USE` kalau excavator/area muat dipakai fleet aktif lain)
           GET  /api/fleets/setting | POST /api/fleets/preview | POST /api/fleets | PATCH/DELETE /api/fleets/:id
@@ -212,7 +214,14 @@ Breakdown GET/POST /api/breakdowns | PATCH /api/breakdowns/:id | GET /api/breakd
            diganti, untuk saran Kembalikan), plus `readyEtaAt` + `readyEtaByName` (estimasi unit ready).
            PATCH `{ action: 'set_eta', etaAt }` (ISO, harus setelah sekarang, maks 7 hari; akses `maintenance`/`dispatch`):
            status tidak berubah, `audit_log` `breakdown.eta` `{ from, to }`, UI `breakdown_updated { id, unitId, kind: 'eta' }`
-           tanpa `status` (papan lain refetch, tablet tidak memunculkan kabar tahap))
+           tanpa `status` (papan lain refetch, tablet tidak memunculkan kabar tahap).
+           PATCH `{ action: 'set_category', categoryCode }` (B01..B09, boleh juga setelah selesai): kategori asli dipilih
+           mekanik/dispatcher karena tablet selalu mengirim B09 + tulisan operator; UI `breakdown_updated { kind: 'category' }`.
+           `BreakdownDto` juga membawa `hmAtReport`, `hmAtResolve`, `engineSeconds` (HM breakdown otomatis: web mengisi HM
+           saat lapor dari live, worker menjumlah detik mesin hidup tiap menit dan menulis HM akhir saat selesai).
+           `resolve` memanggil `endSessionsAfterRepair` dulu: sesi tablet unit ditutup `repaired`, `operator_session` null
+           `hold`, `cmd:sim tablet { attached: false, hold: true }`; baru `breakdown_updated resolved`, worker memberi
+           Standby S14 "Standby due to Ready", tablet menampilkan layar Perbaikan selesai lalu login + P2H lagi)
 Produksi  GET  /api/production | /api/production/cycles
 BBM       GET  /api/fuel | /api/fuel/units/:id/hourly
 Safety    GET  /api/safety | PATCH /api/safety/overspeed/:id
@@ -221,6 +230,8 @@ Master    GET  /api/master/(overview|operators|delay-codes|quick-messages)
           POST /api/master/(units|operators|delay-codes|quick-messages)
           PATCH/DELETE /api/master/(units|operators)/:id, /api/master/(delay-codes|quick-messages)/:code
           (akses `master`, body PATCH = record utuh tanpa kunci; hapus data bawaan atau yang punya riwayat = 409)
+          (kode delay punya `pinned`: selalu paling atas di lembar Laporan Event tablet; `GET /api/tablet/state`
+           mengirim `delayCodes` dengan `pinned` + `uses` = jumlah dipakai unit itu 7 hari terakhir)
           (geofence aktif/batas speed lewat PATCH /api/site/geofences/:id)
 Material  GET /api/materials | POST /api/materials | PATCH/DELETE /api/materials/:code
           (GET login apa pun: `{ materials, truckModels }`, tiap material dengan payload per model + pemakaian;

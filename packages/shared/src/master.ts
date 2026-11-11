@@ -144,6 +144,8 @@ export const delayCodeSchema = z.object({
   code: z.string(),
   category: z.enum(['standby', 'delay', 'maintenance']),
   name: z.string(),
+  /** selalu paling atas di lembar Laporan Event tablet */
+  pinned: z.boolean().default(false),
 })
 export type DelayCode = z.infer<typeof delayCodeSchema>
 

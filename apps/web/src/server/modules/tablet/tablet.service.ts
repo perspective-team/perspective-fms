@@ -226,6 +226,39 @@ export async function login(unitId: string, operatorId: string, pin: string) {
   return { unitId, operator: { id: op.id, name: op.name }, sessionId }
 }
 
+/**
+ * Perbaikan selesai: sesi tablet unit ini ditutup 'repaired' supaya operator login lagi dan isi P2H dari awal
+ * (keputusan 11 Nov, docs/14 T-5). Unit ditahan tanpa operator; statusnya (Standby due to Ready, S14) ditentukan
+ * worker saat memproses `breakdown_updated` resolved, jadi fungsi ini wajib dipanggil SEBELUM event itu dikirim.
+ * HM akhir sesi kosong: diisi dari HM awal login berikutnya (sama seperti sesi timeout).
+ */
+export async function endSessionsAfterRepair(p: {
+  unitId: string
+  at: Date
+  actor: string
+}): Promise<boolean> {
+  const rows = (await openSessions(db(), { unitId: p.unitId })).filter((r) => r.source === 'tablet')
+  let closed = false
+  for (const row of rows) {
+    const r = await closeWithSummary({ session: row, at: p.at, reason: 'repaired', hm: null, hmSource: null })
+    closed ||= r.closed
+  }
+  if (!closed) return false
+  await publishOps({
+    type: 'operator_session',
+    ts: p.at.toISOString(),
+    actor: p.actor,
+    unitId: p.unitId,
+    operatorId: null,
+    sessionId: null,
+    hold: true,
+  })
+  await sendSim({ cmd: 'tablet', unitId: p.unitId, attached: false, hold: true })
+  await notifyAssignmentChanged(p.unitId)
+  await notifyOperatorChanged({ unitId: p.unitId, at: p.at })
+  return true
+}
+
 /** Logout teknis (bukan Shift selesai): sesi ditutup 'logout' tanpa HM akhir, unit ditahan seperti Shift selesai. */
 export async function logout() {
   const s = await tabletSession()
@@ -576,7 +609,8 @@ export async function state(t: TabletSession) {
   ] = await Promise.all([
     tabletContext(t.unitId, t.operatorId),
     live(t.unitId),
-    delayCodesForTablet(),
+    // urutan "paling sering dipakai": unit ini, 7 hari terakhir (keputusan 11 Nov)
+    delayCodesForTablet(t.unitId, new Date(now.getTime() - 7 * 86_400_000)),
     listMessages(`unit:${t.unitId}`, 50),
     listMessages('broadcast:all', 5),
     openBreakdownForUnit(t.unitId),

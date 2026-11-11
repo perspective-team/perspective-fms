@@ -31,6 +31,23 @@ Dari feedback 8 Nov malam (docs/13) dan PDF review teman Abel (Grup D):
 
 ## Sudah dijawab
 
+### 11 Nov 2026 (feedback meeting 8 Nov, docs/14)
+
+1. **Breakdown di tablet tanpa kategori (T-3, Q-3)**: operator cuma menulis kerusakannya, tersimpan sebagai B09 Lainnya; mekanik/dispatcher memilih kategori asli di papan Breakdown (pareto per kategori tetap jalan).
+2. **Status setelah perbaikan**: pakai Standby yang ada, tidak ada status baru. Kode baru S14 "Standby due to Ready" (T-4, Q-4: kode baru di samping S06, bukan pengganti).
+3. **Setelah perbaikan (T-5)**: sesi tablet ditutup, operator login lagi dan isi P2H dari awal. Unit Standby due to Ready sampai login.
+4. **HM breakdown (T-6)**: otomatis dari telemetri (HM saat lapor, HM saat selesai, detik mesin hidup selama breakdown), operator tidak mengisi.
+5. **Urutan alasan di Laporan Event (T-2)**: paling sering dipakai unit itu 7 hari terakhir, plus properti "Paling atas di tablet" (Master Data > Kode delay) untuk yang selalu di atas.
+6. **Riwayat unit**: timeline status per hari + daftar breakdown, default 7 hari, versi lengkap (14/30 hari, kejadian non-operasi, operator, ritase per hari).
+7. **Laporan Event + Problem productivity (Q-2)**: satu lembar, dibuka dari tombol merah "Laporan Event".
+8. **Muatan (T-7, Q-1)**: penanda Bermuatan/Kosong di tablet dibuat jelas dan bertulisan.
+
+Keputusan sementara (bisa diubah):
+
+- S01 Hujan disematkan bawaan (data/master/delay-codes.json) supaya fitur Paling atas kelihatan di demo.
+- Unit ditinggal operator (Shift selesai) yang breakdown-nya selesai juga jadi S14, bukan S07: unitnya siap, cuma menunggu operator.
+- Tombol footer tablet tinggal dua: Laporan Event (merah, status sekarang di baris kedua) dan Chat.
+
 ### 8 Nov 2026 malam (Grup D)
 
 - Istilah Inggris (Fuel, Loading, Hauling, Area Front, Area Disposal, Reconcile Refueling Unit, Hour Meter (HM)) dipakai juga di mode Bahasa Indonesia.

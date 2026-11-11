@@ -3,6 +3,7 @@
 import { useQuery } from '@tanstack/react-query'
 import type { FeatureCollection } from 'geojson'
 import type { SiteMetaLite } from '@/components/map/style'
+import type { UnitHistory } from '@/server/modules/units/history.service'
 import { api } from './api'
 
 export type UnitMaster = {
@@ -109,6 +110,18 @@ export function useUnitStats(id: string | null) {
     queryFn: () => api<UnitStats>(`/api/units/${id}`),
     enabled: !!id,
     refetchInterval: 15_000,
+  })
+}
+
+export type { UnitHistory }
+
+/** Riwayat unit `days` hari kalender site terakhir (dialog Riwayat di panel detail unit). */
+export function useUnitHistory(id: string, days: number, enabled: boolean) {
+  return useQuery({
+    queryKey: ['unit-history', id, days],
+    queryFn: () => api<UnitHistory>(`/api/units/${id}/history?days=${days}`),
+    enabled,
+    staleTime: 60_000,
   })
 }
 

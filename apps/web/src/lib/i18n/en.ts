@@ -270,6 +270,12 @@ export const EN: Record<string, string> = {
   'Lokasi belum diketahui': 'Location unknown',
   ', {0} km/jam, {1}': ', {0} km/h, {1}',
   'Perkiraan perbaikan {0} sampai {1} mnt': 'Estimated repair {0} to {1} min',
+  // kategori dipilih belakangan & HM breakdown
+  'Kategori breakdown disimpan': 'Breakdown category saved',
+  'Belum dikategorikan, pilih kategori setelah cek mekanik':
+    'Not categorized yet, pick a category after the mechanic checks',
+  'HM lapor {0}': 'HM at report {0}',
+  'Mesin hidup saat breakdown {0}': 'Engine on during breakdown {0}',
   // estimasi unit ready (D-13)
   'Estimasi ready harus setelah jam sekarang. Pilih jam lain.':
     'Estimated ready time must be later than now. Pick another time.',
@@ -784,6 +790,42 @@ export const EN: Record<string, string> = {
   'Operator {0}': 'Operator {0}',
   'Kode delay {0}': 'Delay code {0}',
   'Pesan cepat {0}': 'Quick message {0}',
+  // Laporan Event tablet, penanda muatan, sesi ditutup setelah perbaikan (feedback 8 Nov, docs/14)
+  'Laporan Event': 'Event report',
+  'Idle {0}': 'Idle {0}',
+  Disematkan: 'Pinned',
+  'Unit rusak? Tulis kerusakannya. Lokasi {0} terkirim otomatis.':
+    'Unit broken? Describe the damage. Location {0} is sent automatically.',
+  'Unit rusak? Tulis kerusakannya. Lokasi terkirim otomatis.':
+    'Unit broken? Describe the damage. Location is sent automatically.',
+  'Contoh: ban kanan belakang bocor, rem bunyi, AC mati':
+    'Example: rear right tire leaking, brakes squeal, AC dead',
+  'Minimal 3 huruf. Mekanik yang menentukan kategorinya.':
+    'At least 3 letters. The mechanic sets the category.',
+  'Kirim laporan breakdown': 'Send breakdown report',
+  'Cari: hujan, licin, BBM': 'Search: rain, slippery, fuel',
+  'Cari masalah': 'Search problems',
+  '{0} alasan cocok': '{0} matching reasons',
+  'Tidak ada yang cocok. Coba kata lain, atau tulis di Breakdown kalau unit rusak.':
+    'No match. Try another word, or write it under Breakdown if the unit is broken.',
+  'Membawa {0} ke area buang': 'Hauling {0} to the dump area',
+  'Menuju area buang': 'Heading to the dump area',
+  'Menuju front untuk dimuat': 'Heading to the front to load',
+  'Menuju {0}': 'To {0}',
+  'Perbaikan {0} selesai': 'Repair of {0} finished',
+  'Unit siap dipakai lagi. Sesi sebelumnya sudah ditutup.':
+    'The unit is ready again. The previous session has been closed.',
+  'Login dengan nama dan PIN': 'Log in with your name and PIN',
+  'Isi P2H lagi': 'Fill in P2H again',
+  'Mulai kerja dari kartu penugasan': 'Start work from the assignment card',
+  'Login lagi': 'Log in again',
+  'Keluar setelah perbaikan {0}': 'Logged out after repair {0}',
+  'Paling atas di tablet': 'Top of the tablet list',
+  'Ya, selalu di atas': 'Yes, always on top',
+  'Tidak, urut paling sering dipakai': 'No, sort by most used',
+  'Alasan yang disematkan tampil paling atas di lembar Laporan Event tablet.':
+    'Pinned reasons appear at the top of the tablet Event report sheet.',
+  'Paling atas': 'Pinned',
 
   // playback
   'Putar ulang pergerakan unit. Warna jejak makin pekat makin cepat. Titik: oranye overspeed, merah breakdown, hijau ritase selesai.':
@@ -1949,6 +1991,34 @@ export const EN: Record<string, string> = {
     '{0} is a built-in site fleet and cannot be deleted. Deactivate it if it is not used.',
   '{0} sudah punya riwayat ritase, perintah, atau penugasan. Nonaktifkan saja.':
     '{0} already has trips, orders, or assignments on record. Deactivate it instead.',
+  // riwayat unit (dialog di panel detail unit)
+  'Riwayat {0}': '{0} history',
+  '{0} sampai {1} WITA': '{0} to {1} WITA',
+  '{0} hari terakhir': 'Last {0} days',
+  'Rentang hari': 'Day range',
+  '{0} hari': '{0} days',
+  '{0} per hari': '{0} per day',
+  'Status per hari': 'Status per day',
+  'Belum ada log status': 'No status log yet',
+  'Unit ini belum mengirim perubahan status dalam {0} hari terakhir.':
+    'This unit has not sent any status change in the last {0} days.',
+  'Kejadian non-operasi': 'Non-operating events',
+  'Tidak ada login operator di tablet dalam rentang ini.':
+    'No operator logged in on the tablet in this range.',
+  'Lama login': 'Logged in',
+  'Login terakhir': 'Last login',
+  'Potongan di bawah 5 menit digabung ke status sekitarnya. Total jam di atas dihitung persis.':
+    'Pieces under 5 minutes are merged into the surrounding status. The hour totals above are exact.',
+  'Tidak ada delay, standby, atau breakdown 5 menit ke atas.':
+    'No delay, standby, or breakdown of 5 minutes or more.',
+  Mulai: 'Start',
+  berjalan: 'ongoing',
+  'Tampilkan lebih sedikit': 'Show less',
+  'Tampilkan semua ({0})': 'Show all ({0})',
+  'Tidak ada breakdown dalam {0} hari terakhir.': 'No breakdown in the last {0} days.',
+  'HM lapor': 'HM at report',
+  'HM selesai': 'HM at resolve',
+  'Mesin hidup': 'Engine on',
 }
 
 /** Teks yang disimpan sebagai data (master, seed, worker). Dipakai `translateData`, cocok penuh saja. */
@@ -1971,6 +2041,7 @@ export const EN_DATA: Record<string, string> = {
   'Safety talk': 'Safety talk',
   'Menunggu perintah': 'Waiting for orders',
   'Tidak ada operator': 'No operator',
+  'Standby due to Ready': 'Standby due to Ready',
   'Peledakan (blasting)': 'Blasting',
   'Visibilitas rendah (kabut/debu)': 'Low visibility (fog/dust)',
   'Alat muat tidak tersedia': 'Loader unavailable',
