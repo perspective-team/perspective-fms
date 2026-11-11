@@ -4,20 +4,22 @@ import { Suspense } from 'react'
 import { LoadingRows } from '@/components/states/states'
 import { UnitDetailView } from '@/components/units/unit-detail-view'
 import { currentKeys } from '@/server/auth/access'
-import { unitExists } from '@/server/modules/units/units.repository'
+import { pageTitle } from '@/server/i18n'
+import { unitActive } from '@/server/modules/units/units.repository'
 
 const UNIT_ID = /^[A-Z]{2}-\d{2,3}$/
 
 type Props = { params: Promise<{ id: string }> }
 
-// kode unit tidak diterjemahkan, jadi judulnya langsung kode itu (bukan lewat pageTitle)
+// kode unit tidak diterjemahkan, jadi judulnya langsung kode itu; kode tidak valid pakai judul 404
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  return { title: (await params).id }
+  const { id } = await params
+  return UNIT_ID.test(id) ? { title: id } : pageTitle('Unit tidak ditemukan')()
 }
 
 export default async function UnitDetailPage({ params }: Props) {
   const { id } = await params
-  if (!UNIT_ID.test(id) || !(await unitExists(id))) notFound()
+  if (!UNIT_ID.test(id) || !(await unitActive(id))) notFound()
   const keys = await currentKeys()
   return (
     <Suspense

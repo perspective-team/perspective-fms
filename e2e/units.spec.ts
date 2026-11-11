@@ -87,6 +87,7 @@ test('unit tidak ada', async ({ page }) => {
     await expect(page.getByText('Unit tidak ditemukan')).toBeVisible()
     await expect(page.getByRole('link', { name: 'Kembali ke daftar unit' })).toHaveAttribute('href', '/units')
   }
+  await expect(page).toHaveTitle(/^Unit tidak ditemukan/)
 })
 
 test('tab ikut hak akses', async ({ page }) => {

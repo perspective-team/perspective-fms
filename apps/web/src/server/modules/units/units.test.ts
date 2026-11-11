@@ -13,6 +13,7 @@ vi.mock('@/server/db', () => ({
 }))
 
 const { getUnitShiftStats, unitsShiftSummary } = await import('./units.service')
+const { unitActive } = await import('./units.repository')
 
 const ready = await dbReady()
 const skip = !ready && Boolean(process.env.CI)
@@ -61,6 +62,16 @@ describe.skipIf(skip)('ringkasan unit (DB sungguhan)', () => {
         materialUnit: null,
         fuelUsedL: null,
       })
+    })
+  })
+
+  it('unit aktif: nonaktif dan tidak ada = false', async () => {
+    await withRollback(async (sql) => {
+      current = sql
+      expect(await unitActive('DT-101')).toBe(true)
+      expect(await unitActive('DT-999')).toBe(false)
+      await sql`UPDATE unit SET is_active = false WHERE id = 'DT-101'`
+      expect(await unitActive('DT-101')).toBe(false)
     })
   })
 

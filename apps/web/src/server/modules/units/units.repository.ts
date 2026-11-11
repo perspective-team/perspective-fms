@@ -85,6 +85,12 @@ export async function unitExists(id: string): Promise<boolean> {
   return !!r
 }
 
+/** Unit ada dan masih aktif (halaman detail: unit nonaktif = 404). */
+export async function unitActive(id: string): Promise<boolean> {
+  const [r] = await db()<{ id: string }[]>`SELECT id FROM unit WHERE id = ${id} AND is_active`
+  return !!r
+}
+
 /** Kelas unit (dump_truck, excavator, ...), null kalau unit tidak ada. */
 export async function unitClass(id: string): Promise<string | null> {
   const [r] = await db()<{ cls: string }[]>`SELECT class AS cls FROM unit WHERE id = ${id}`
