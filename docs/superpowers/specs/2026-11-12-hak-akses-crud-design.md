@@ -49,19 +49,19 @@ Aksi yang bukan CRUD murni dimasukkan ke salah satu dari empat, **tanpa kolom "a
 
 Katalog `ACCESS_CATALOG` dapat field baru `actions` (aksi yang ada di menu itu). Sel layar Akses cuma menampilkan kotak untuk aksi ini; sisanya tanda "-". [Claude]
 
-| Kunci | Aksi | Dasar (endpoint yang ada) |
-| --- | --- | --- |
-| `live`, `overview`, `attendance`, `cameras`, `production`, `fuel`, `playback`, `reports`, `units` | lihat | tidak ada endpoint ubah |
-| `alerts` | lihat, ubah | aksi alert |
-| `dispatch` | lihat, tambah, ubah, hapus | perintah, fleet, pengganti loader, saran, demo |
-| `chat` | lihat, tambah | kirim pesan, broadcast |
-| `geofences` | lihat, tambah, ubah, hapus | geofence dan rute |
-| `maintenance` | lihat, tambah, ubah | lapor dan tahap breakdown |
-| `safety` | lihat, ubah | status overspeed |
-| `master` | lihat, tambah, ubah, hapus | unit, operator, kode delay, pesan cepat, material, geofence |
-| `settings` | lihat, ubah | simpan pengaturan |
-| `shifts` | lihat, ubah | simpan jadwal, batalkan jadwal |
-| `access` | lihat, ubah | simpan hak akses (terkunci ke developer) |
+| Kunci                                                                                             | Aksi                       | Dasar (endpoint yang ada)                                   |
+| ------------------------------------------------------------------------------------------------- | -------------------------- | ----------------------------------------------------------- |
+| `live`, `overview`, `attendance`, `cameras`, `production`, `fuel`, `playback`, `reports`, `units` | lihat                      | tidak ada endpoint ubah                                     |
+| `alerts`                                                                                          | lihat, ubah                | aksi alert                                                  |
+| `dispatch`                                                                                        | lihat, tambah, ubah, hapus | perintah, fleet, pengganti loader, saran, demo              |
+| `chat`                                                                                            | lihat, tambah              | kirim pesan, broadcast                                      |
+| `geofences`                                                                                       | lihat, tambah, ubah, hapus | geofence dan rute                                           |
+| `maintenance`                                                                                     | lihat, tambah, ubah        | lapor dan tahap breakdown                                   |
+| `safety`                                                                                          | lihat, ubah                | status overspeed                                            |
+| `master`                                                                                          | lihat, tambah, ubah, hapus | unit, operator, kode delay, pesan cepat, material, geofence |
+| `settings`                                                                                        | lihat, ubah                | simpan pengaturan                                           |
+| `shifts`                                                                                          | lihat, ubah                | simpan jadwal, batalkan jadwal                              |
+| `access`                                                                                          | lihat, ubah                | simpan hak akses (terkunci ke developer)                    |
 
 Kunci baru nanti wajib mengisi `actions` (tes katalog memastikan tiap kunci punya `view`).
 
@@ -69,35 +69,35 @@ Kunci baru nanti wajib mengisi `actions` (tes katalog memastikan tiap kunci puny
 
 Aturan "salah satu kunci" yang sekarang dipertahankan: endpoint boleh dipakai kalau role punya aksi itu di **salah satu** kunci yang tercantum. Endpoint GET tetap `requireAccess(...)` (= lihat).
 
-| Endpoint | Sekarang | Jadi |
-| --- | --- | --- |
-| `POST /api/dispatch/orders` | `dispatch` | tambah `dispatch` |
-| `POST /api/dispatch/suggestions/:id/:decision` | `dispatch` | ubah `dispatch` |
-| `POST /api/dispatch/replace`, `/replace/return` | `dispatch` | ubah `dispatch` |
-| `POST /api/fleets` | `dispatch` | tambah `dispatch` |
-| `PATCH /api/fleets/:id`, `POST /api/fleets/:id/activate\|deactivate` | `dispatch` | ubah `dispatch` |
-| `DELETE /api/fleets/:id` | `dispatch` | hapus `dispatch` |
-| `POST /api/fleets/preview` | `dispatch` | lihat `dispatch` |
-| `POST /api/site/routes/:id/send` | `dispatch` | tambah `dispatch` |
-| `POST /api/demo/*` (run, speed, weather, reset) | `dispatch` | ubah `dispatch` |
-| `POST /api/alerts/:id/ack\|assign\|note\|resolve\|dismiss` | `alerts`, `safety`, `maintenance` | ubah di salah satu dari tiga |
-| `POST /api/conversations/:id/messages`, `POST /api/broadcast` | `chat` | tambah `chat` |
-| `POST /api/conversations/:id/read` | `chat` | lihat `chat` |
-| `POST /api/site/geofences` | `geofences`, `master` | tambah di salah satu |
-| `PATCH /api/site/geofences/:id` | `geofences`, `master` | ubah di salah satu |
-| `DELETE /api/site/geofences/:id` | `geofences`, `master` | hapus di salah satu |
-| `POST /api/site/routes` / `DELETE /api/site/routes/:id` | `geofences` | tambah / hapus `geofences` |
-| `POST /api/site/routes/preview` | `geofences` | lihat `geofences` |
-| `POST /api/breakdowns` | `maintenance`, `dispatch` | tambah di salah satu |
-| `PATCH /api/breakdowns/:id` (acknowledge, dispatch, start_repair, resolve, set_eta) | `maintenance`, `dispatch` | ubah di salah satu |
-| `PATCH /api/safety/overspeed/:id` | `safety` | ubah `safety` |
-| `POST /api/master/{units,operators,delay-codes,quick-messages}`, `POST /api/materials` | `master` | tambah `master` |
-| `PATCH` yang sama + `/:id` atau `/:code` | `master` | ubah `master` |
-| `DELETE` yang sama | `master` | hapus `master` |
-| `PUT /api/settings` | `settings` | ubah `settings` |
-| `POST /api/shifts`, `DELETE /api/shifts/scheduled` | `shifts` | ubah `shifts` |
-| `POST /api/shifts/preview` | `shifts` | lihat `shifts` |
-| `PUT /api/access` | `access` | ubah `access` |
+| Endpoint                                                                               | Sekarang                          | Jadi                         |
+| -------------------------------------------------------------------------------------- | --------------------------------- | ---------------------------- |
+| `POST /api/dispatch/orders`                                                            | `dispatch`                        | tambah `dispatch`            |
+| `POST /api/dispatch/suggestions/:id/:decision`                                         | `dispatch`                        | ubah `dispatch`              |
+| `POST /api/dispatch/replace`, `/replace/return`                                        | `dispatch`                        | ubah `dispatch`              |
+| `POST /api/fleets`                                                                     | `dispatch`                        | tambah `dispatch`            |
+| `PATCH /api/fleets/:id`, `POST /api/fleets/:id/activate\|deactivate`                   | `dispatch`                        | ubah `dispatch`              |
+| `DELETE /api/fleets/:id`                                                               | `dispatch`                        | hapus `dispatch`             |
+| `POST /api/fleets/preview`                                                             | `dispatch`                        | lihat `dispatch`             |
+| `POST /api/site/routes/:id/send`                                                       | `dispatch`                        | tambah `dispatch`            |
+| `POST /api/demo/*` (run, speed, weather, reset)                                        | `dispatch`                        | ubah `dispatch`              |
+| `POST /api/alerts/:id/ack\|assign\|note\|resolve\|dismiss`                             | `alerts`, `safety`, `maintenance` | ubah di salah satu dari tiga |
+| `POST /api/conversations/:id/messages`, `POST /api/broadcast`                          | `chat`                            | tambah `chat`                |
+| `POST /api/conversations/:id/read`                                                     | `chat`                            | lihat `chat`                 |
+| `POST /api/site/geofences`                                                             | `geofences`, `master`             | tambah di salah satu         |
+| `PATCH /api/site/geofences/:id`                                                        | `geofences`, `master`             | ubah di salah satu           |
+| `DELETE /api/site/geofences/:id`                                                       | `geofences`, `master`             | hapus di salah satu          |
+| `POST /api/site/routes` / `DELETE /api/site/routes/:id`                                | `geofences`                       | tambah / hapus `geofences`   |
+| `POST /api/site/routes/preview`                                                        | `geofences`                       | lihat `geofences`            |
+| `POST /api/breakdowns`                                                                 | `maintenance`, `dispatch`         | tambah di salah satu         |
+| `PATCH /api/breakdowns/:id` (acknowledge, dispatch, start_repair, resolve, set_eta)    | `maintenance`, `dispatch`         | ubah di salah satu           |
+| `PATCH /api/safety/overspeed/:id`                                                      | `safety`                          | ubah `safety`                |
+| `POST /api/master/{units,operators,delay-codes,quick-messages}`, `POST /api/materials` | `master`                          | tambah `master`              |
+| `PATCH` yang sama + `/:id` atau `/:code`                                               | `master`                          | ubah `master`                |
+| `DELETE` yang sama                                                                     | `master`                          | hapus `master`               |
+| `PUT /api/settings`                                                                    | `settings`                        | ubah `settings`              |
+| `POST /api/shifts`, `DELETE /api/shifts/scheduled`                                     | `shifts`                          | ubah `shifts`                |
+| `POST /api/shifts/preview`                                                             | `shifts`                          | lihat `shifts`               |
+| `PUT /api/access`                                                                      | `access`                          | ubah `access`                |
 
 Tidak berubah: `/api/auth/*` (login/logout), `/api/tablet/*` (sesi tablet, bukan role), `GET /api/stream` (filter per role tetap pakai lihat).
 

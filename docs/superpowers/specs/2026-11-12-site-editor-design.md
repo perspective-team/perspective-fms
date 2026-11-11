@@ -75,12 +75,12 @@ Anti tujuan (gagal walau jalan):
 
 ### 5.1 Fungsi dan warna [Abel]
 
-| Fungsi | Tipe DB | Token | Warna | Arti |
-| --- | --- | --- | --- | --- |
-| Front | `loading` | `--gf-loading` (tetap) | merah `#E5484D` | area excavator memuat |
-| Processor | `dumping` | `--gf-dumping` (nilai diganti) | ungu (hue `chart-6`: `#9085E9` gelap, `#6250D6` terang) | disposal, ROM, crusher |
-| Destination | `destination` (baru) | `--gf-destination` (baru) | kuning `#F0C419` (nilai lama `--gf-dumping`) | kotak antri di jalan masuk |
-| Waypoint jalan | bukan geofence | `--gf-waypoint` (baru) | biru `--info` | STA dan titik jalan |
+| Fungsi         | Tipe DB              | Token                          | Warna                                                   | Arti                       |
+| -------------- | -------------------- | ------------------------------ | ------------------------------------------------------- | -------------------------- |
+| Front          | `loading`            | `--gf-loading` (tetap)         | merah `#E5484D`                                         | area excavator memuat      |
+| Processor      | `dumping`            | `--gf-dumping` (nilai diganti) | ungu (hue `chart-6`: `#9085E9` gelap, `#6250D6` terang) | disposal, ROM, crusher     |
+| Destination    | `destination` (baru) | `--gf-destination` (baru)      | kuning `#F0C419` (nilai lama `--gf-dumping`)            | kotak antri di jalan masuk |
+| Waypoint jalan | bukan geofence       | `--gf-waypoint` (baru)         | biru `--info`                                           | STA dan titik jalan        |
 
 - Nama token lama dipertahankan supaya tidak ada rename massal; cuma nilai `--gf-dumping` yang berubah. [Claude]
 - Label tipe: "Area front", "Processor", "Destination". Nama geofence yang ada ("Area Disposal ...") tidak diubah. [Claude]
@@ -99,12 +99,12 @@ Anti tujuan (gagal walau jalan):
 
 Dua kotak per sisi: D = destination (kuning), W = area kerja (merah front / ungu processor).
 
-| Kejadian | Truk kosong, sisi front | Truk bermuatan, sisi processor |
-| --- | --- | --- |
-| masuk D | `queue_load` (Queue loading) | `queue_dump` (Queue dump) |
-| masuk W | `loading` | `dumping` |
-| diam di W >= `min_load_dwell_s` (60 s) / `min_dump_dwell_s` (25 s), lalu keluar W | jadi bermuatan | jadi kosong, **1 rit dicatat** |
-| keluar W lewat D, lalu keluar D | `hauling` (Travel load) | `returning` (Travel empty) |
+| Kejadian                                                                          | Truk kosong, sisi front      | Truk bermuatan, sisi processor |
+| --------------------------------------------------------------------------------- | ---------------------------- | ------------------------------ |
+| masuk D                                                                           | `queue_load` (Queue loading) | `queue_dump` (Queue dump)      |
+| masuk W                                                                           | `loading`                    | `dumping`                      |
+| diam di W >= `min_load_dwell_s` (60 s) / `min_dump_dwell_s` (25 s), lalu keluar W | jadi bermuatan               | jadi kosong, **1 rit dicatat** |
+| keluar W lewat D, lalu keluar D                                                   | `hauling` (Travel load)      | `returning` (Travel empty)     |
 
 - Nilai aktivitas tidak bertambah: `queue_load`, `loading`, `hauling`, `queue_dump`, `dumping`, `returning` sudah ada di `CycleActivity` (`detectors.ts`) dan `unit_state_log.activity`. Status delay D01/D02 dari `autoStatus` di `interpreter.ts` tetap.
 - Waktu siklus: `queue_load_at` = masuk D front, `load_start_at` = masuk W front, `load_end_at` = keluar W front, `dump_arrive_at` = masuk D processor, `dump_start_at` = masuk W processor, `dump_end_at` = keluar W processor, `cycle_end_at` = masuk D front berikutnya (tetap arti "tiba lagi di area muat").
