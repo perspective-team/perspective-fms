@@ -294,7 +294,7 @@ export function FleetEditor({
 
             {/* alat muat */}
             <fieldset className={sectionCls}>
-              <legend className={legendCls}>{tr('Alat muat')}</legend>
+              <legend className={legendCls}>{tr('Front loading')}</legend>
               {/* fleet lama terkunci ke alat muatnya; ganti alat muat = bikin fleet baru */}
               {card ? (
                 <div className="flex flex-col rounded-control border border-line bg-surface-2 p-2.5">
@@ -306,7 +306,7 @@ export function FleetEditor({
                   </span>
                 </div>
               ) : (
-                <div role="radiogroup" aria-label={tr('Alat muat')} className="grid gap-2 sm:grid-cols-2">
+                <div role="radiogroup" aria-label={tr('Front loading')} className="grid gap-2 sm:grid-cols-2">
                   {data.loaders.map((l) => {
                     const reason = loaderReason(l)
                     const selected = draft.loaderUnitId === l.unitId
@@ -399,8 +399,8 @@ export function FleetEditor({
 
             {/* titik buang */}
             <fieldset className={sectionCls}>
-              <legend className={legendCls}>{tr('Titik buang')}</legend>
-              <div role="radiogroup" aria-label={tr('Titik buang')} className="grid gap-2 sm:grid-cols-2">
+              <legend className={legendCls}>{tr('Dumping point')}</legend>
+              <div role="radiogroup" aria-label={tr('Dumping point')} className="grid gap-2 sm:grid-cols-2">
                 {dumps.map((d) => {
                   const selected = draft.dumpGeofenceId === d.id
                   const disabled = !d.nodeId && !selected
@@ -442,7 +442,7 @@ export function FleetEditor({
 
             {/* truk */}
             <fieldset className={sectionCls}>
-              <legend className={legendCls}>{tr('Truk')}</legend>
+              <legend className={legendCls}>{tr('Hauler')}</legend>
               {!loader || !draft.materialCode ? (
                 <p className="text-label text-ink-3">{tr('Pilih alat muat dan material dulu.')}</p>
               ) : (
@@ -451,7 +451,7 @@ export function FleetEditor({
                   <div className="grid gap-3 sm:grid-cols-2">
                     {[
                       {
-                        title: tr('Truk tersedia'),
+                        title: tr('Hauler tersedia'),
                         rows: okTrucks.filter((r) => !draft.truckIds.includes(r.t.unitId)),
                         on: true,
                         empty: tr('Tidak ada truk yang cocok untuk {0}.', loader.unitId),
