@@ -26,7 +26,7 @@ const DEFAULT_LAYERS: Record<LayerGroup, boolean> = {
   trail: true,
 }
 
-export function LiveView() {
+export function LiveView({ initialUnit, canUnits }: { initialUnit: string | null; canUnits: boolean }) {
   const meta = useSiteMeta()
   const units = useUnitsMaster()
   const fleets = useFleets()
@@ -56,6 +56,12 @@ export function LiveView() {
       geofences.data?.features.find((x) => x.properties?.id === id)?.properties?.type as string | undefined,
     [geofences.data],
   )
+
+  // `?unit=ID` (dari peta mini halaman detail): pilih unit itu dan ikuti
+  // biome-ignore lint/correctness/useExhaustiveDependencies: cuma sekali saat halaman dibuka
+  useEffect(() => {
+    if (initialUnit) select(initialUnit, true)
+  }, [])
 
   // pintasan: "/" cari unit, Esc tutup panel
   useEffect(() => {
@@ -150,6 +156,7 @@ export function LiveView() {
             unitId={selected}
             master={units.data?.find((u) => u.id === selected)}
             delayCodes={delayCodes.data ?? []}
+            canUnits={canUnits}
           />
         </aside>
       ) : feedOpen ? (

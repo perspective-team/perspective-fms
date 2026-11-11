@@ -193,6 +193,8 @@ export function SiteMap({
           // loop render maksimal 20 fps; source cuma diganti kalau ada yang berubah di layar
           let last = 0
           let lastPulse = 0
+          /** unit yang sudah di-zoom saat mulai diikuti */
+          let followed: string | null = null
           let drawn = { version: -1, selected: null as string | null, icons: iconRef.current, trailAt: -1 }
           const reduce = prefersReducedMotion()
           const frame = (now: number) => {
@@ -201,6 +203,7 @@ export function SiteMap({
             last = now
             const { units, version } = useUnits.getState()
             const { selectedUnitId, followUnit } = useLive.getState()
+            if (!followUnit) followed = null
             const hasBreakdown = Object.values(units).some((u) => u.st === 'breakdown')
             if (hasBreakdown && !reduce && now - lastPulse >= PULSE_FRAME_MS) {
               lastPulse = now
@@ -243,7 +246,15 @@ export function SiteMap({
                   while (list.length > 0 && now - (list[0]?.t ?? now) > TRAIL_MS) list.shift()
                   trail.set(u.id, list)
                 }
-                if (followUnit) m.jumpTo({ center: [p.lon, p.lat] })
+                if (followUnit) {
+                  // awal mengikuti: zoom masuk sekali, kalau tidak maxBounds menahan kamera di zoom seluruh site
+                  m.jumpTo(
+                    followed === u.id
+                      ? { center: [p.lon, p.lat] }
+                      : { center: [p.lon, p.lat], zoom: Math.max(m.getZoom(), 15.6) },
+                  )
+                  followed = u.id
+                }
               }
             }
             ;(m.getSource('units') as GeoJSONSource | undefined)?.setData({

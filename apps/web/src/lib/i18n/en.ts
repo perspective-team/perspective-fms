@@ -2056,6 +2056,16 @@ export const EN: Record<string, string> = {
   'Daftar unit belum bisa dimuat': 'Unit list could not be loaded',
   'Belum ada unit': 'No units yet',
   'Unit ditambahkan di Master data.': 'Units are added in Master data.',
+  'Unit tidak ditemukan': 'Unit not found',
+  'Kode unit salah atau unit sudah tidak aktif.': 'The unit code is wrong or the unit is no longer active.',
+  'Kembali ke daftar unit': 'Back to unit list',
+  'Role ini belum boleh membuka data detail unit': 'This role may not open unit detail data yet',
+  'Isi tab ini sedang disiapkan.': 'This tab is being prepared.',
+  'Keadaan {0} sekarang': '{0} right now',
+  'login {0}': 'login {0}',
+  'Payload nominal': 'Rated payload',
+  'Buka {0} di Peta Live': 'Open {0} on Live Map',
+  'Posisi unit belum ada': 'No unit position yet',
 }
 
 /** Teks yang disimpan sebagai data (master, seed, worker). Dipakai `translateData`, cocok penuh saja. */

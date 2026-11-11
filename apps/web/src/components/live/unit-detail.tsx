@@ -33,6 +33,8 @@ export function UnitDetail({
   unitId: string
   master: UnitMaster | undefined
   delayCodes: DelayCode[]
+  /** boleh membuka halaman detail unit (tombol Buka detail, Task 12) */
+  canUnits: boolean
 }) {
   const u = useUnits((s) => s.units[unitId])
   const follow = useLive((s) => s.followUnit)

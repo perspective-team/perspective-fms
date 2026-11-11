@@ -61,6 +61,44 @@ test('export', async ({ page }) => {
   expect((await download).suggestedFilename()).toMatch(/^unit-\d{4}-\d{2}-\d{2}-(DS|NS)\.xlsx$/)
 })
 
+test('detail: kolom kiri, tab, peta mini ke Peta Live', async ({ page }) => {
+  await login(page, 'dispatcher')
+  await page.goto('/units/DT-103')
+  await expect(page.getByRole('heading', { name: 'DT-103', level: 1 })).toBeVisible()
+  const tabs = page.getByRole('tab')
+  await expect(tabs).toHaveText(['Kinerja', 'Fuel', 'Keselamatan', 'Perawatan', 'Riwayat'])
+
+  const yesterday = page.getByRole('button', { name: 'Kemarin', exact: true })
+  await yesterday.click()
+  await expect(page).toHaveURL(/period=yesterday/)
+  await expect(yesterday).toHaveAttribute('aria-pressed', 'true')
+
+  const mini = page.getByRole('link', { name: 'Buka DT-103 di Peta Live' })
+  await expect(mini).toHaveAttribute('href', '/live?unit=DT-103')
+  await mini.click()
+  await expect(page.getByRole('region', { name: 'Detail DT-103' })).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByRole('button', { name: 'Mengikuti' })).toHaveAttribute('aria-pressed', 'true')
+})
+
+test('unit tidak ada', async ({ page }) => {
+  await login(page, 'dispatcher')
+  for (const path of ['/units/XX-999', '/units/xx-1']) {
+    await page.goto(path)
+    await expect(page.getByText('Unit tidak ditemukan')).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Kembali ke daftar unit' })).toHaveAttribute('href', '/units')
+  }
+})
+
+test('tab ikut hak akses', async ({ page }) => {
+  await login(page, 'maintenance')
+  await page.goto('/units/DT-103?tab=kinerja')
+  await expect(page.getByRole('tab')).toHaveText(['Fuel', 'Perawatan', 'Riwayat'])
+  await expect(page.getByRole('tab', { name: 'Fuel' })).toHaveAttribute('aria-selected', 'true')
+  expect((await page.request.get('/api/units/DT-103/performance?period=shift')).status()).toBe(403)
+  expect((await page.request.get('/api/units/DT-103/fuel?period=foo')).status()).toBe(400)
+  expect((await page.request.get('/api/units/DT-999/fuel')).status()).toBe(404)
+})
+
 test('kolom ikut hak akses', async ({ page }) => {
   await openUnits(page, 'maintenance')
   await expect(page.getByRole('columnheader', { name: 'Fuel shift' })).toBeVisible()
