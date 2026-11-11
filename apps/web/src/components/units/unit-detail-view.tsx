@@ -10,6 +10,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { tr } from '@/lib/i18n'
 import { allowedTabs, PERIOD_LABEL, pickPeriod, pickTab, TAB_LABEL, UNIT_PERIODS } from '@/lib/units'
 import { cn } from '@/lib/utils'
+import { TabFuel } from './tab-fuel'
+import { TabPerformance } from './tab-performance'
 import { UnitLiveColumn } from './unit-live-column'
 
 /** Halaman detail unit: kolom kiri live, kanan periode + tab. Tab dan periode disimpan di URL. */
@@ -70,7 +72,13 @@ export function UnitDetailView({ unitId, keys }: { unitId: string; keys: AccessK
               {/* Radix cuma memasang isi tab yang aktif, jadi data tab dimuat saat dibuka saja */}
               {tabs.map((t) => (
                 <TabsContent key={t} value={t}>
-                  <EmptyState title={TAB_LABEL[t]} description={tr('Isi tab ini sedang disiapkan.')} />
+                  {t === 'kinerja' ? (
+                    <TabPerformance unitId={unitId} period={period} />
+                  ) : t === 'fuel' ? (
+                    <TabFuel unitId={unitId} period={period} />
+                  ) : (
+                    <EmptyState title={TAB_LABEL[t]} description={tr('Isi tab ini sedang disiapkan.')} />
+                  )}
                 </TabsContent>
               ))}
             </Tabs>

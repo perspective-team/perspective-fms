@@ -100,6 +100,23 @@ test('tab ikut hak akses', async ({ page }) => {
   expect((await page.request.get('/api/units/DT-999/fuel')).status()).toBe(404)
 })
 
+test('tab kinerja dan fuel tampil tanpa error', async ({ page }) => {
+  await login(page, 'dispatcher')
+  const panel = page.getByRole('tabpanel')
+  await page.goto('/units/DT-103?tab=kinerja&period=7d')
+  await expect(panel.getByText('PA', { exact: true })).toBeVisible({ timeout: 30_000 })
+  await expect(panel.getByText('Rit/jam')).toBeVisible()
+  await expect(panel.getByRole('alert')).toHaveCount(0)
+
+  await page.getByRole('tab', { name: 'Fuel' }).click()
+  await expect(panel.getByText('L/jam', { exact: true })).toBeVisible({ timeout: 30_000 })
+  await expect(panel.getByRole('alert')).toHaveCount(0)
+
+  await page.goto('/units/EX-01?tab=kinerja')
+  await expect(panel.getByText('PA', { exact: true })).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByText('Antri muat')).toHaveCount(0)
+})
+
 test('kolom ikut hak akses', async ({ page }) => {
   await openUnits(page, 'maintenance')
   await expect(page.getByRole('columnheader', { name: 'Fuel shift' })).toBeVisible()
