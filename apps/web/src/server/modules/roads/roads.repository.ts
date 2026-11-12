@@ -224,3 +224,92 @@ export async function audit(
   await tx`INSERT INTO audit_log (actor, action, entity, entity_id, data)
            VALUES (${actor}, ${action}, 'road_segment', ${id}, ${tx.json(data as never)})`
 }
+
+// ------------------------------------------------- titik di jalan (STA manual; rambu menyusul di S5)
+
+/** Ruas aktif terdekat <= `maxM` dari titik: posisi tempel di ruas dan jaraknya dari from_node (m). */
+export async function nearestSegment(tx: Tx, lon: number, lat: number, maxM: number) {
+  const [r] = await tx<{ segmentId: string; roadCode: string; offsetM: number; lon: number; lat: number }[]>`
+    WITH p AS (SELECT ST_SetSRID(ST_MakePoint(${lon}, ${lat}), 4326) AS g),
+    s AS (
+      SELECT s.id, s.road_code, s.length_m, s.geom, ST_LineLocatePoint(s.geom, p.g) AS f
+      FROM road_segment s, p
+      WHERE s.is_active AND ST_DWithin(s.geom::geography, p.g::geography, ${maxM})
+      ORDER BY ST_Distance(s.geom::geography, p.g::geography), s.id LIMIT 1
+    )
+    SELECT id AS segment_id, road_code, round((f * length_m)::numeric, 1)::float8 AS offset_m,
+           ST_X(ST_LineInterpolatePoint(geom, f)) AS lon, ST_Y(ST_LineInterpolatePoint(geom, f)) AS lat
+    FROM s`
+  return r ?? null
+}
+
+/** Ruas satu kode jalan (bentuk `StaSegment` domain) untuk chainage. */
+export async function roadChainSegments(tx: Tx, roadCode: string) {
+  return tx<
+    {
+      id: string
+      road: string
+      from_node: string
+      to_node: string
+      coordinates: [number, number][]
+      active: boolean
+    }[]
+  >`
+    SELECT id, road_code AS road, from_node, to_node, is_active AS active,
+           (ST_AsGeoJSON(geom)::jsonb)->'coordinates' AS coordinates
+    FROM road_segment WHERE road_code = ${roadCode}`
+}
+
+export async function insertSta(
+  tx: Tx,
+  p: {
+    id: string
+    segmentId: string
+    offsetM: number
+    label: string
+    lon: number
+    lat: number
+    actor: string
+  },
+) {
+  await tx`
+    INSERT INTO road_point (id, kind, segment_id, offset_m, direction, label, source, created_by, geom)
+    VALUES (${p.id}, 'sta', ${p.segmentId}, ${p.offsetM}, 'both', ${p.label}, 'editor', ${p.actor},
+            ST_SetSRID(ST_MakePoint(${p.lon}, ${p.lat}), 4326))`
+}
+
+export type StaRow = {
+  id: string
+  label: string
+  segmentId: string
+  road: string
+  offsetM: number
+  isActive: boolean
+  lon: number
+  lat: number
+}
+
+export async function listSta(): Promise<StaRow[]> {
+  return db()<StaRow[]>`
+    SELECT p.id, p.label, p.segment_id, s.road_code AS road, p.offset_m, p.is_active,
+           ST_X(p.geom) AS lon, ST_Y(p.geom) AS lat
+    FROM road_point p JOIN road_segment s ON s.id = p.segment_id
+    WHERE p.kind = 'sta' ORDER BY s.road_code, p.id`
+}
+
+export async function staSegment(tx: Tx, id: string): Promise<string | null> {
+  const [r] = await tx<{ segmentId: string }[]>`
+    SELECT segment_id FROM road_point WHERE id = ${id} AND kind = 'sta' FOR UPDATE`
+  return r?.segmentId ?? null
+}
+
+export async function updateSta(tx: Tx, id: string, patch: { label?: string; isActive?: boolean }) {
+  const set: Record<string, unknown> = { updated_at: new Date() }
+  if (patch.label !== undefined) set.label = patch.label
+  if (patch.isActive !== undefined) set.is_active = patch.isActive
+  await tx`UPDATE road_point SET ${tx(set as never)} WHERE id = ${id}`
+}
+
+export async function deleteSta(tx: Tx, id: string) {
+  await tx`DELETE FROM road_point WHERE id = ${id}`
+}

@@ -1,6 +1,6 @@
 import 'server-only'
 import { rebuildRouteGeom } from '@fms/db'
-import { type Snap, snapEndpoint, splitEdgeRefs, splitLineAt, staPoints } from '@fms/domain'
+import { chainOffsetAt, type Snap, snapEndpoint, splitEdgeRefs, splitLineAt, staPoints } from '@fms/domain'
 import { tr } from '@/lib/i18n'
 import { db, type Tx } from '../../db'
 import { AppError, Errors } from '../../http'
@@ -217,17 +217,33 @@ export async function roadsGeo(): Promise<{
   nodes: FC<Pt, Record<string, unknown>>
   sta: FC<Pt, StaProps>
 }> {
-  const [segs, nodes] = await Promise.all([repo.segmentsGeo(), repo.nodes()])
-  const auto = staPoints(
-    segs.map((s) => ({
-      id: s.id,
-      road: s.roadCode,
-      from_node: s.fromNode,
-      to_node: s.toNode,
-      coordinates: s.geometry.coordinates,
-      active: s.isActive,
-    })),
-  )
+  const [segs, nodes, manual] = await Promise.all([repo.segmentsGeo(), repo.nodes(), repo.listSta()])
+  const chain = segs.map((s) => ({
+    id: s.id,
+    road: s.roadCode,
+    from_node: s.fromNode,
+    to_node: s.toNode,
+    coordinates: s.geometry.coordinates,
+    active: s.isActive,
+  }))
+  const auto = staPoints(chain)
+  const segActive = new Map(segs.map((s) => [s.id, s.isActive]))
+  const manualFeatures: Feature<Pt, StaProps>[] = manual
+    .filter((p) => p.isActive && segActive.get(p.segmentId) !== false)
+    .map((p) => ({
+      type: 'Feature',
+      id: p.id,
+      geometry: { type: 'Point', coordinates: [round7(p.lon), round7(p.lat)] },
+      properties: {
+        id: p.id,
+        label: p.label,
+        m: Math.round(chainOffsetAt(chain, p.segmentId, p.offsetM) ?? p.offsetM),
+        m100: false,
+        road: p.road,
+        segment_id: p.segmentId,
+        source: 'manual',
+      },
+    }))
   return {
     segments: {
       type: 'FeatureCollection',
@@ -265,18 +281,23 @@ export async function roadsGeo(): Promise<{
     },
     sta: {
       type: 'FeatureCollection',
-      features: auto.map((p) => ({
-        type: 'Feature',
-        geometry: { type: 'Point', coordinates: [round7(p.lon), round7(p.lat)] },
-        properties: {
-          label: p.label,
-          m: p.m,
-          m100: p.m100,
-          road: p.road,
-          segment_id: p.segmentId,
-          source: 'auto',
-        },
-      })),
+      features: [
+        ...auto.map(
+          (p): Feature<Pt, StaProps> => ({
+            type: 'Feature',
+            geometry: { type: 'Point', coordinates: [round7(p.lon), round7(p.lat)] },
+            properties: {
+              label: p.label,
+              m: p.m,
+              m100: p.m100,
+              road: p.road,
+              segment_id: p.segmentId,
+              source: 'auto',
+            },
+          }),
+        ),
+        ...manualFeatures,
+      ],
     },
   }
 }

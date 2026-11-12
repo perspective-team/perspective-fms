@@ -1387,7 +1387,11 @@ export const EN: Record<string, string> = {
     'This area is used by active fleet {0}. Change its type, excavator, or active status in Fleet setting.',
   'Ruas jalan': 'Road segment',
   'ID ruas tidak valid': 'Invalid segment ID',
-  'Kode jalan 2 sampai 16 huruf/angka/strip, mis. JC-01': 'Road code is 2 to 16 letters, digits or dashes, e.g. JC-01',
+  'ID STA tidak valid': 'Invalid STA ID',
+  'Titik STA lebih dari 30 m dari jalan. Klik lebih dekat ke jalan.':
+    'The STA point is more than 30 m from a road. Click closer to the road.',
+  'Kode jalan 2 sampai 16 huruf/angka/strip, mis. JC-01':
+    'Road code is 2 to 16 letters, digits or dashes, e.g. JC-01',
   'Kode jalan {0} sudah dipakai. Pakai kode lain.': 'Road code {0} is already used. Use another code.',
   'Jalan terlalu pendek (minimal 20 m). Tambah titik lebih jauh.':
     'The road is too short (minimum 20 m). Add a point further away.',
