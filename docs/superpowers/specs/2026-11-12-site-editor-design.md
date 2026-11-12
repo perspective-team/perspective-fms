@@ -168,7 +168,7 @@ Dua kotak per sisi: D = destination (kuning), W = area kerja (merah front / ungu
 ### 7.4 STA [Abel aturan, Claude tampilan]
 
 - STA otomatis **tidak disimpan**: dihitung dari geometri ruas, tiap 50 m dari `from_node`. Helper murni di `packages/domain/src/format.ts`: `formatSta(m)` -> `STA 0+050`, `STA 1+250`; dan `staOffsets(lengthM, 50)`.
-- "Ruas" = satu baris `road_segment` (E01 sampai E21, panjang 187 sampai 1.280 m). Kalau Abel maksud satu nama jalan utuh (HR-01), cukup ganti titik nol. Pertanyaan no. 4.
+- **Dijawab Abel 12 Nov: per jalan utuh.** STA dihitung sepanjang satu jalan (kode jalan, mis. HR-01) dari titik nolnya, menembus simpang, sama dengan patok KM yang ada. Ruas (`road_segment`) cuma potongan penyusunnya.
 - Tampilan (titik biru `--gf-waypoint`): zoom >= 17 semua tiap 50 m, zoom 15,5 sampai 17 cuma kelipatan 100 m, di bawah itu disembunyikan. Patok KM HR-01 yang ada (`km_marker`) tetap.
 - STA manual: `road_point kind = 'sta'`, label bebas (default STA di posisi itu), selalu tampil mulai zoom 15.
 
