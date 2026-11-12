@@ -308,6 +308,53 @@ describe('CycleTracker 2 kotak', () => {
     expect(tr.activity).toBe('queue_load')
   })
 
+  it('berhenti sebentar (memberi jalan) di D fleet lain tidak menutup siklus', () => {
+    const tr = new CycleTracker()
+    const d = driver(tr, 0)
+    fullLoop(d)
+    const from = d.acts.length
+    const other = { ...W_F, id: 'GF-LZ-01', target: false }
+    d.step(6, { loadQueueZone: other, speedKmh: 0, stepM: 0 })
+    d.step(10, { loadQueueZone: other, speedKmh: 20, stepM: 11 })
+    d.step(10, { speedKmh: 25, stepM: 14 })
+    expect(d.outs.some((o) => o.close)).toBe(false)
+    expect(d.acts.slice(from)).not.toContain('queue_load')
+  })
+
+  it('berhenti-jalan di W processor fleet lain tidak mencatat rit di sana', () => {
+    const tr = new CycleTracker()
+    const d = driver(tr, 0)
+    d.step(90, { loadQueueZone: W_F, speedKmh: 0, stepM: 0 })
+    d.step(150, { loadZone: W_F, speedKmh: 0, stepM: 0 })
+    d.step(10, { loadQueueZone: W_F, speedKmh: 15, stepM: 8 })
+    const other = { ...W_P, id: 'GF-DZ-T1', target: false }
+    // jalan tembus di atas disposal fleet lain: 15 x (4 dtk berhenti, 4 dtk jalan) = 60 dtk berhenti total
+    for (let i = 0; i < 15; i++) {
+      d.step(4, { dumpZone: other, speedKmh: 0, stepM: 0 })
+      d.step(4, { dumpZone: other, speedKmh: 10, stepM: 6 })
+    }
+    d.step(100, { speedKmh: 25, stepM: 14 })
+    expect(d.outs.some((o) => o.record)).toBe(false)
+    expect(tr.loaded).toBe(true)
+    d.step(60, { dumpQueueZone: W_P, speedKmh: 0, stepM: 0 })
+    d.step(40, { dumpZone: W_P, speedKmh: 0, stepM: 0 })
+    d.step(4, { speedKmh: 20, stepM: 11 })
+    const recs = d.outs.flatMap((o) => (o.record ? [o.record] : []))
+    expect(recs.map((r) => [r.status, r.dumpGeofenceId])).toEqual([['valid', 'GF-DZ-B1']])
+  })
+
+  it('berhenti lama di W processor fleet lain: buang tetap butuh titik buang', () => {
+    const tr = new CycleTracker()
+    const d = driver(tr, 0)
+    d.step(90, { loadQueueZone: W_F, speedKmh: 0, stepM: 0 })
+    d.step(150, { loadZone: W_F, speedKmh: 0, stepM: 0 })
+    d.step(10, { loadQueueZone: W_F, speedKmh: 15, stepM: 8 })
+    d.step(120, { dumpZone: { ...W_P, id: 'GF-DZ-T1', target: false }, speedKmh: 0, stepM: 0 })
+    d.step(4, { speedKmh: 20, stepM: 11 })
+    expect(d.outs.some((o) => o.record)).toBe(false)
+    expect(tr.loaded).toBe(true)
+  })
+
   it('lewat W front fleet lain tanpa berhenti tidak menutup siklus', () => {
     const tr = new CycleTracker()
     const d = driver(tr, 0)

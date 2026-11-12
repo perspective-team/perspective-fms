@@ -228,6 +228,8 @@ export type CycleClose = {
 export type CycleOutput = { record?: CycleRecord; close?: CycleClose }
 
 const STOP_KMH = 3
+/** Berhenti minimal ini (detik, berturut-turut) di kotak fleet lain baru dihitung antri/muat/buang di sana. */
+const FOREIGN_STOP_S = 20
 
 export class CycleTracker {
   loaded = false
@@ -259,6 +261,9 @@ export class CycleTracker {
   private inLoadW = false
   private dumpPaired = false
   private inDumpW = false
+  /** detik berhenti berturut-turut di kotak fleet lain yang belum dihitung masuk */
+  private foreignLoadStopS = 0
+  private foreignDumpStopS = 0
   activity: CycleActivity = 'travel'
 
   constructor(private readonly rules: CycleRules = DEFAULT_CYCLE_RULES) {}
@@ -368,15 +373,26 @@ export class CycleTracker {
       this.arrivalConfirmed = false
       this.reloadDwellS = 0
     }
-    if (here && !this.inLoad && (this.loaded || here.target !== false || stopped)) {
+    // kotak fleet lain: baru dihitung kalau truk berhenti cukup lama (bukan cuma memberi jalan)
+    this.foreignLoadStopS =
+      here && !this.inLoad && !this.loaded && here.target === false && stopped
+        ? this.foreignLoadStopS + dt
+        : 0
+    if (
+      here &&
+      !this.inLoad &&
+      (this.loaded || here.target !== false || this.foreignLoadStopS >= FOREIGN_STOP_S)
+    ) {
       this.inLoad = here
       this.loadPaired = true
       this.reloadDwellS = 0
       if (!this.loaded) {
         this.loadStartAt = null
         this.loadDwellS = 0
-        this.arrive(s.ts, out)
+        // tiba dihitung sejak mulai berhenti
+        this.arrive(s.ts - this.foreignLoadStopS * 1000, out)
       }
+      this.foreignLoadStopS = 0
     }
     if (!this.inLoad || !w) return
     if (this.loaded) {
@@ -416,16 +432,20 @@ export class CycleTracker {
       this.dumpStartAt = null
       this.dumpDwellS = 0
     }
-    if (here && !this.inDump && (here.target !== false || stopped)) {
+    this.foreignDumpStopS =
+      here && !this.inDump && here.target === false && stopped ? this.foreignDumpStopS + dt : 0
+    if (here && !this.inDump && (here.target !== false || this.foreignDumpStopS >= FOREIGN_STOP_S)) {
       this.inDump = here
       this.dumpPaired = true
-      this.dumpArriveAt = s.ts
+      this.dumpArriveAt = s.ts - this.foreignDumpStopS * 1000
       this.dumpStartAt = null
       this.dumpDwellS = 0
+      this.foreignDumpStopS = 0
     }
     if (!this.inDump || !w) return
     this.inDumpW = true
-    if (!this.loaded && !(s.atDumpPoint && stopped)) return
+    // truk kosong, atau processor fleet lain (jalan tembus): buang tetap butuh titik buang
+    if ((!this.loaded || this.inDump.target === false) && !(s.atDumpPoint && stopped)) return
     if (this.dumpStartAt === null) this.dumpStartAt = s.ts
     if (stopped) this.dumpDwellS += dt
   }

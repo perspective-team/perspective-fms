@@ -175,7 +175,7 @@ Tiap area kerja punya dua kotak: **W** = area kerja (front merah `loading`, Proc
 - Arti waktu: `queue_load_at` = masuk D front, `load_start_at` = masuk W front, `load_end_at` = keluar W front, `dump_arrive_at` = masuk D processor, `dump_start_at` = masuk W processor, `dump_end_at` = keluar W processor, `cycle_end_at` = masuk D front berikutnya.
 - Diam dihitung di mana pun di dalam W (berhenti = < 3 km/jam); tidak perlu dekat excavator atau titik buang. Excavator baru dihitung "loading" kalau truk diam di sampingnya (supaya excavator nganggur tetap terlihat).
 - D front cuma berlaku untuk truk kosong, D processor cuma untuk truk bermuatan.
-- **Fleet lain**: D dan W cuma dihitung kalau area itu target fleet truk (Setting fleet: area front / area buang) **atau** truk berhenti di dalamnya. Truk yang lewat kotak fleet lain tanpa berhenti tetap Travel, siklusnya tidak ditutup.
+- **Fleet lain**: D dan W cuma dihitung kalau area itu target fleet truk (Setting fleet: area front / area buang) **atau** truk berhenti di dalamnya minimal 20 detik berturut-turut (berhenti sebentar memberi jalan tidak dihitung). Truk yang lewat kotak fleet lain tanpa berhenti tetap Travel, siklusnya tidak ditutup. Di Processor fleet lain (jalan tembus), buang tetap butuh titik buang.
 - **Truk menunggu di dalam area front = Loading** (jawaban Abel Q3). Cuma kotak kuning yang dihitung antri. Akibatnya dibanding data lama: `load_s` naik, `queue_load_s` turun.
 - Buang tanpa muat (truk kosong di W processor) dan muat ulang saat bermuatan tetap butuh titik buang / excavator, sama dengan aturan lama.
 - **Cadangan**: area kerja tanpa D (belum ada jalan memotong, atau D/areanya nonaktif) memakai aturan lama di bawah apa adanya.
