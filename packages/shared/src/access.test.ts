@@ -74,6 +74,7 @@ describe('katalog hak akses', () => {
           'dispatch',
           'chat',
           'geofences',
+          'site_editor',
           'maintenance',
           'production',
           'fuel',
@@ -116,7 +117,12 @@ describe('katalog hak akses', () => {
       },
       developer: { fullAccess: true, homeKey: 'live', keys: [] },
     })
-    expect(map.admin.keys).toHaveLength(17)
+    expect(map.admin.keys).toHaveLength(18)
+    expect(ACCESS_CATALOG.find((c) => c.key === 'geofences')?.label).toBe('Site Monitoring')
+    expect(ACCESS_CATALOG.find((c) => c.key === 'site_editor')).toMatchObject({
+      group: 'controlling',
+      label: 'Site Editor',
+    })
   })
 
   it('key versi hak akses', () => {

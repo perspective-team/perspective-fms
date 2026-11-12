@@ -29,6 +29,20 @@ describe('safeNextPath', () => {
   })
 })
 
+describe('menuForPath', () => {
+  it('path site memakai menu paling spesifik', () => {
+    expect(menuForPath('/site')?.key).toBe('geofences')
+    expect(menuForPath('/site/editor')?.key).toBe('site_editor')
+    expect(menuForPath('/site/editor/x')?.key).toBe('site_editor')
+    expect(menuForPath('/sitex')).toBeUndefined()
+    expect(menuForPath('/geofences')).toBeUndefined()
+  })
+  it('dispatcher punya Site Editor, safety tidak', () => {
+    expect(menuFor(MAP, 'dispatcher').map((m) => m.key)).toContain('site_editor')
+    expect(menuFor(MAP, 'safety').map((m) => m.key)).not.toContain('site_editor')
+  })
+})
+
 describe('homeFor', () => {
   it('halaman awal sesuai role', () => {
     expect(homeFor(MAP, 'manager')).toBe('/overview')

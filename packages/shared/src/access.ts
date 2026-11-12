@@ -19,6 +19,7 @@ export const ACCESS_KEYS = [
   'dispatch',
   'chat',
   'geofences',
+  'site_editor',
   'maintenance',
   'production',
   'fuel',
@@ -102,8 +103,15 @@ export const ACCESS_CATALOG: readonly AccessCatalogItem[] = [
   {
     key: 'geofences',
     group: 'controlling',
-    label: 'Rute & Geofence',
-    description: 'Ubah geofence dan buat rute',
+    label: 'Site Monitoring',
+    description: 'Lihat peta site, geofence, jalan, dan rambu',
+    lockedTo: null,
+  },
+  {
+    key: 'site_editor',
+    group: 'controlling',
+    label: 'Site Editor',
+    description: 'Ubah geofence, jalan, STA, rambu, dan rute',
     lockedTo: null,
   },
   {

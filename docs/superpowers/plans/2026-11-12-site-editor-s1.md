@@ -77,7 +77,10 @@ it('dispatcher punya Site Editor, safety tidak', () => {
 `packages/shared/src/access.test.ts`: di ekspektasi peta default, `dispatcher.keys` dan `admin.keys` dapat `'site_editor'` tepat setelah `'geofences'`; `expect(map.admin.keys).toHaveLength(18)`. Tambah:
 ```ts
 expect(ACCESS_CATALOG.find((c) => c.key === 'geofences')?.label).toBe('Site Monitoring')
-expect(ACCESS_CATALOG.find((c) => c.key === 'site_editor')).toMatchObject({ group: 'controlling', label: 'Site Editor' })
+expect(ACCESS_CATALOG.find((c) => c.key === 'site_editor')).toMatchObject({
+  group: 'controlling',
+  label: 'Site Editor',
+})
 ```
 
 - [ ] **Step 2: Jalankan, pastikan gagal**
@@ -104,6 +107,7 @@ ON CONFLICT DO NOTHING;
 UPDATE role SET home_key = 'geofences' WHERE home_key = 'site_editor';
 DELETE FROM role_access WHERE access_key = 'site_editor';
 ```
+
 - `nav.ts`: `geofences: { href: '/site', short: 'Site' }`, `site_editor: { href: '/site/editor', short: 'Editor' }`. `menuForPath`: dari semua yang cocok (`pathname === href || startsWith(href + '/')`) ambil href terpanjang.
 - `menu-icons.ts`: `site_editor: PencilRuler` (lucide-react).
 - Controller: `geofences.controller.ts` create/update/remove `requireAccess('site_editor', 'master')`; `routes.controller.ts` preview/create/remove `requireAccess('site_editor')`. GET tidak diubah, `sendController` tetap `dispatch`.
@@ -185,12 +189,22 @@ Turf `transformScale` tidak dipakai: ia menskala dari centroid dengan faktor tet
 - [ ] **Step 1: Tulis tes yang gagal** (`draw.test.ts`)
 
 ```ts
-const sq: LngLat[] = [[117, -1], [117.001, -1], [117.001, -0.999], [117, -0.999]]
+const sq: LngLat[] = [
+  [117, -1],
+  [117.001, -1],
+  [117.001, -0.999],
+  [117, -0.999],
+]
 it('translateRing menggeser semua titik', () => {
   expect(translateRing(sq, 0.001, 0)[0]).toEqual([117.001, -1])
 })
 it('bboxCorners dan ringCenter', () => {
-  expect(bboxCorners(sq)).toEqual([[117, -1], [117.001, -1], [117.001, -0.999], [117, -0.999]])
+  expect(bboxCorners(sq)).toEqual([
+    [117, -1],
+    [117.001, -1],
+    [117.001, -0.999],
+    [117, -0.999],
+  ])
   expect(ringCenter(sq)).toEqual([117.0005, -0.9995])
 })
 it('scaleRing x2 menggandakan luas 4 kali, titik tengah tetap', () => {

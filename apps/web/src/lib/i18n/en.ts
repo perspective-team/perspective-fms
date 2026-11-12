@@ -83,7 +83,10 @@ export const EN: Record<string, string> = {
   'Papan dispatch, perintah ke unit, dan saran dispatch':
     'Dispatch board, unit orders, and dispatch suggestions',
   'Pesan ke operator dan broadcast': 'Messages to operators and broadcasts',
-  'Ubah geofence dan buat rute': 'Edit geofences and create routes',
+  'Site Monitoring': 'Site Monitoring',
+  'Site Editor': 'Site Editor',
+  'Lihat peta site, geofence, jalan, dan rambu': 'View the site map, geofences, roads, and signs',
+  'Ubah geofence, jalan, STA, rambu, dan rute': 'Edit geofences, roads, STA, signs, and routes',
   'Papan breakdown dan perbaikan unit': 'Breakdown board and unit repairs',
   'Produksi, ritase, dan cycle time': 'Production, trips, and cycle time',
   'Pemakaian BBM, isi BBM, dan anomali': 'Fuel usage, refuelling, and anomalies',
