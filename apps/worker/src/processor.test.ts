@@ -57,7 +57,8 @@ function makeProcessor(units: LiveUnit[], interpretation?: Record<string, unknow
       ]),
     ),
     locator: { describe: () => ({ label: 'HR-01 KM 1,0' }) },
-    interpreter: { process: () => interpretation ?? null },
+    fleets: new Map([['F1', { id: 'F1', loadGeofenceId: 'GF-LZ-01', dumpGeofenceId: 'GF-DZ-T1' }]]),
+    interpreter: { process: vi.fn(() => interpretation ?? null) },
   } as unknown as Ctx
   const writer = { enqueue: vi.fn(), addTelemetry: vi.fn(), addFuel: vi.fn() } as unknown as DbWriter
   const p = new Processor(ctx, {} as Db, {} as Redis, writer, { saveIntervalS: 5 })
@@ -136,6 +137,16 @@ describe('Processor: tiba di tujuan perintah', () => {
       status: 'standby',
       reason: 'S06',
     })
+  })
+
+  it('target fleet (area front + processor) dikirim ke interpreter', () => {
+    const p = makeProcessor([liveUnit('DT-103', {})], interpretation({ x: 5, y: 0 }))
+    p.handleTelemetry({ v: 1, unitId: 'DT-103', ts: new Date(TS + 60_000).toISOString() } as never)
+    const ctx = (p as unknown as { ctx: Ctx }).ctx
+    expect(ctx.interpreter.process).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ targets: { loadGeofenceId: 'GF-LZ-01', dumpGeofenceId: 'GF-DZ-T1' } }),
+    )
   })
 })
 

@@ -108,6 +108,7 @@ function toGeofenceInputs(rows: GeofenceRow[]): GeofenceInput[] {
     loaderUnitId: g.loaderUnitId,
     nodeId: g.nodeId,
     isActive: g.isActive,
+    parentId: g.parentId,
     props: g.props,
     geometry: g.geometry,
   }))

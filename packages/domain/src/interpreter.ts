@@ -59,6 +59,11 @@ export type UnitMeta = {
   fleetId: string | null
   /** status yang diset operator/dispatcher; idle hanya dihitung saat unit seharusnya bekerja */
   opStatus?: UnitStatus
+  /**
+   * Area kerja target fleet truk (dari Setting fleet). Kotak destination / area kerja berpasangan fleet lain
+   * cuma dihitung kalau truk berhenti di dalamnya. Tidak diisi = semua dianggap target.
+   */
+  targets?: { loadGeofenceId: string | null; dumpGeofenceId: string | null }
 }
 
 export type InterpreterRules = {
@@ -70,7 +75,11 @@ export type InterpreterRules = {
 
 export const DEFAULT_INTERPRETER_RULES: InterpreterRules = {
   overspeed: DEFAULT_OVERSPEED_RULES,
-  idle: { min_minutes: 5, max_speed_kmh: 1, excluded_geofence_types: ['loading', 'dumping', 'facility'] },
+  idle: {
+    min_minutes: 5,
+    max_speed_kmh: 1,
+    excluded_geofence_types: ['loading', 'dumping', 'destination', 'facility'],
+  },
   queue: { radius_m: 160, max_speed_kmh: 3 },
   ritase: DEFAULT_CYCLE_RULES,
 }
@@ -238,13 +247,35 @@ export class TelemetryInterpreter {
     if (meta.cls === 'dump_truck') {
       const loadGf = zones.find((z) => z.type === 'loading') ?? null
       const dumpGf = zones.find((z) => z.type === 'dumping') ?? null
+      type Side = 'loadGeofenceId' | 'dumpGeofenceId'
+      const target = (id: string, side: Side) => (meta.targets ? id === meta.targets[side] : undefined)
+      // kotak destination dipetakan ke area kerjanya (kalau lebih dari satu, pilih yang target fleet)
+      const parents = zones.flatMap((z) => {
+        const p = z.type === 'destination' && z.parentId ? this.geofences.get(z.parentId) : undefined
+        return p && this.geofences.destinationOf(p.id)?.id === z.id ? [p] : []
+      })
+      const pick = (type: 'loading' | 'dumping', side: Side) => {
+        const list = parents.filter((p) => p.type === type)
+        return list.find((p) => target(p.id, side)) ?? list[0] ?? null
+      }
+      const dFront = pick('loading', 'loadGeofenceId')
+      const dDump = pick('dumping', 'dumpGeofenceId')
+      const pairedRef = (g: Geofence, side: Side) => ({
+        id: g.id,
+        materialCode: g.materialCode,
+        loaderUnitId: g.loaderUnitId,
+        paired: true,
+        target: target(g.id, side),
+      })
       // area muat = geofence muat, atau berhenti/antri dalam radius antrian dari excavator
+      // (radius cuma untuk area front tanpa kotak destination)
       let loadZone = loadGf
-      if (!loadZone) {
+      if (!loadZone && !dFront) {
         const near = this.nearestLoaderZone(xy)
         const slow = t.speedKmh < this.rules.queue.max_speed_kmh
         if (
           near &&
+          !this.geofences.destinationOf(near.zone.id) &&
           near.distanceM <= this.rules.queue.radius_m &&
           !r.cycle.loaded &&
           (slow || r.inLoadArea)
@@ -253,7 +284,8 @@ export class TelemetryInterpreter {
         }
       }
       r.inLoadArea = loadZone !== null
-      const loaderId = loadZone?.loaderUnitId ?? null
+      const loadPaired = loadZone !== null && this.geofences.destinationOf(loadZone.id) !== undefined
+      const loaderId = (loadZone ?? dFront)?.loaderUnitId ?? null
       const lp = loaderId ? this.loaderPos.get(loaderId) : undefined
       const atLoader = lp ? dist(lp, xy) <= AT_LOADER_M : false
       const dp = dumpGf ? this.dumpPoints.get(dumpGf.id) : undefined
@@ -263,9 +295,17 @@ export class TelemetryInterpreter {
         speedKmh: t.speedKmh,
         stepM,
         loadZone: loadZone
-          ? { id: loadZone.id, materialCode: loadZone.materialCode, loaderUnitId: loaderId }
+          ? loadPaired
+            ? pairedRef(loadZone, 'loadGeofenceId')
+            : { id: loadZone.id, materialCode: loadZone.materialCode, loaderUnitId: loaderId }
           : null,
-        dumpZone: dumpGf ? { id: dumpGf.id, materialCode: dumpGf.materialCode } : null,
+        dumpZone: dumpGf
+          ? this.geofences.destinationOf(dumpGf.id)
+            ? pairedRef(dumpGf, 'dumpGeofenceId')
+            : { id: dumpGf.id, materialCode: dumpGf.materialCode }
+          : null,
+        loadQueueZone: dFront ? pairedRef(dFront, 'loadGeofenceId') : null,
+        dumpQueueZone: dDump ? pairedRef(dDump, 'dumpGeofenceId') : null,
         atLoader,
         atDumpPoint,
         payload: t.payload ?? null,
@@ -284,7 +324,8 @@ export class TelemetryInterpreter {
       loaded = r.cycle.loaded
       // catat truk yang sedang dimuat untuk aktivitas excavator
       for (const set of this.loadingAt.values()) set.delete(t.unitId)
-      if (activity === 'loading' && loaderId) {
+      // area berpasangan: muat dihitung di mana pun di W, tapi excavator baru "loading" kalau truk di sampingnya
+      if (activity === 'loading' && loaderId && (!loadPaired || atLoader)) {
         const set = this.loadingAt.get(loaderId) ?? new Set<string>()
         set.add(t.unitId)
         this.loadingAt.set(loaderId, set)

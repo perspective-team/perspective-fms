@@ -320,11 +320,15 @@ export class Processor {
     const u = this.units.get(t.unitId)
     const info = this.ctx.units.get(t.unitId)
     if (!u || !info) return
+    const fleet = info.fleetId ? this.ctx.fleets.get(info.fleetId) : undefined
     const r = this.ctx.interpreter.process(t, {
       id: t.unitId,
       cls: info.cls,
       fleetId: info.fleetId,
       opStatus: u.opStatus,
+      targets: fleet
+        ? { loadGeofenceId: fleet.loadGeofenceId, dumpGeofenceId: fleet.dumpGeofenceId }
+        : undefined,
     })
     if (!r) return
     const ts = r.ts
@@ -461,7 +465,8 @@ export class Processor {
                   VALUES (${u.id}, ${g.id}, ${new Date(ex.enteredAt)}, ${new Date(ex.exitedAt)},
                           ${Math.round((ex.exitedAt - ex.enteredAt) / 1000)}, ${ex.maxSpeedKmh})`
       })
-      if (g.type !== 'speed_zone') {
+      // kotak destination tidak di-publish (tablet/feed tidak banjir tiap putaran); geofence_event tetap ditulis
+      if (g.type !== 'speed_zone' && g.type !== 'destination') {
         this.publish(
           {
             type: 'zone',
@@ -474,7 +479,7 @@ export class Processor {
     for (const g of r.entered) {
       const facility = (g.props as { facility?: string } | undefined)?.facility
       if (g.type === 'facility' && facility) this.dispatch?.onFacility(u.id, facility, r.ts)
-      if (g.type !== 'speed_zone' && g.type !== 'checkpoint') {
+      if (g.type !== 'speed_zone' && g.type !== 'checkpoint' && g.type !== 'destination') {
         this.publish(
           {
             type: 'zone',

@@ -114,6 +114,7 @@
       "excluded_geofence_types": [
         "loading",
         "dumping",
+        "destination",
         "facility"
       ]
     },
