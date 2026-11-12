@@ -55,14 +55,16 @@ Di mode terang, warna delay (`#FAB219`) dan aksen kontrasnya rendah: penanda waj
 
 ### 2.3 Geofence di peta (area, bukan titik)
 
-| Tipe       | Gaya                                                                 |
-| ---------- | -------------------------------------------------------------------- |
-| loading    | outline 1,5 px `--gf-loading` merah `#E5484D`, isi 12%               |
-| dumping    | outline 1,5 px `--gf-dumping` kuning `#F0C419`, isi 12%              |
-| checkpoint | garis gerbang `--ink` putus-putus                                    |
-| speed_zone | outline putus-putus `--accent`, tanpa isi, rambu angka di tengah     |
-| restricted | outline putus-putus `--st-breakdown` + arsir diagonal 45 derajat 15% |
-| facility   | outline `--ink-2` tipis                                              |
+| Tipe           | Gaya                                                                               |
+| -------------- | ---------------------------------------------------------------------------------- |
+| loading        | outline 1,5 px `--gf-loading` merah `#E5484D`, isi 12%                             |
+| dumping        | processor: outline 1,5 px `--gf-dumping` ungu (nilai `--chart-6`), isi 12%         |
+| destination    | kotak antri: `--gf-destination` kuning `#F0C419`, isi 18%, garis 1,5 px (mulai S2) |
+| waypoint jalan | STA dan titik jalan: `--gf-waypoint` biru (`--info`) (mulai S4)                    |
+| checkpoint     | garis gerbang `--ink` putus-putus                                                  |
+| speed_zone     | outline putus-putus `--accent`, tanpa isi, rambu angka di tengah                   |
+| restricted     | outline putus-putus `--st-breakdown` + arsir diagonal 45 derajat 15%               |
+| facility       | outline `--ink-2` tipis                                                            |
 
 Warna ikut permintaan klien (demo 8 Nov 2026): Front loading merah, Destination/dumping kuning; nanti Processor ungu dan waypoint jalan biru. Tidak bentrok dengan status unit karena beda bentuk (area besar transparan vs penanda titik), dan restricted tetap beda karena arsir + garis putus-putus.
 

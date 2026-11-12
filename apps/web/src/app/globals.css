@@ -46,6 +46,8 @@
   --color-shift-ns: var(--shift-ns);
   --color-gf-loading: var(--gf-loading);
   --color-gf-dumping: var(--gf-dumping);
+  --color-gf-destination: var(--gf-destination);
+  --color-gf-waypoint: var(--gf-waypoint);
 
   --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
 

@@ -27,6 +27,8 @@ export const TOKEN_NAMES = [
   'chart-6',
   'gf-loading',
   'gf-dumping',
+  'gf-destination',
+  'gf-waypoint',
   'road-fill',
   'road-casing',
   'sign-face',
