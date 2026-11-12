@@ -13,7 +13,7 @@ import { Switch } from '@/components/ui/switch'
 import { ApiError, api } from '@/lib/api'
 import { tr } from '@/lib/i18n'
 import { useMaterials } from '@/lib/materials'
-import { type TrailHours, useGeofences, useSiteMeta, useTrail, useUnitsMaster } from '@/lib/queries'
+import { type TrailHours, useGeofences, useRoads, useSiteMeta, useTrail, useUnitsMaster } from '@/lib/queries'
 import { cn } from '@/lib/utils'
 import { type Draft, draftFromFeature, toPolygon } from './draw'
 import { EditorMap, type Tool } from './editor-map'
@@ -66,6 +66,7 @@ export function EditorView({
   const qc = useQueryClient()
   const meta = useSiteMeta()
   const gfq = useGeofences()
+  const roads = useRoads()
   const units = useUnitsMaster()
   const [tab, setTab] = useState<Tab>('geofence')
   const [tool, setTool] = useState<Tool>('select')
@@ -439,6 +440,7 @@ export function EditorView({
             onNodeClick={route.onNodeClick}
             focus={focus}
             trail={trailHours > 0 ? (trail.data?.geojson ?? null) : null}
+            roads={roads.data ?? null}
             className="absolute inset-0"
           />
         ) : meta.isError ? (

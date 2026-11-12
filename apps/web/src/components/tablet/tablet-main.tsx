@@ -163,6 +163,7 @@ export function TabletMain({
   state,
   meta,
   geofences,
+  roads,
   theme,
   onToggleTheme,
   refresh,
@@ -171,6 +172,8 @@ export function TabletMain({
   state: TabletState
   meta: SiteMetaLite
   geofences: FeatureCollection | null
+  /** ruas jalan dari DB (null = file statis di style) */
+  roads: FeatureCollection | null
   theme: 'light' | 'dark'
   onToggleTheme: () => void
   refresh: () => void
@@ -308,6 +311,7 @@ export function TabletMain({
             theme={theme}
             unitId={unitId}
             geofences={geofences}
+            roads={roads}
             route={route}
             courseUp={courseUp}
             selectedId={picked}

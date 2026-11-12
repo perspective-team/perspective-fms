@@ -87,6 +87,12 @@ export function TabletApp() {
     enabled: stage === 'main',
     staleTime: 60_000,
   })
+  const roads = useQuery({
+    queryKey: ['tablet-roads'],
+    queryFn: () => api<{ segments: FeatureCollection }>('/api/tablet/roads'),
+    enabled: stage === 'main',
+    staleTime: 60_000,
+  })
 
   // status awal dari state
   useEffect(() => {
@@ -174,6 +180,7 @@ export function TabletApp() {
 
   // SSE tablet
   const refetch = state.refetch
+  const refetchRoads = roads.refetch
   useEffect(() => {
     if (stage !== 'main' || !unitId) return
     let es: EventSource | null = null
@@ -271,6 +278,8 @@ export function TabletApp() {
         case 'site_changed': {
           // fleet alat muat ini diubah di Setting fleet: ambil ulang kartu penugasan dan rute
           if ((ev.data as { kind?: string }).kind === 'fleets') void refetch()
+          // jalan digambar/dinonaktifkan di Site Editor: peta tablet ambil ulang ruas
+          if ((ev.data as { kind?: string }).kind === 'road') void refetchRoads()
           return
         }
         case 'order': {
@@ -404,7 +413,7 @@ export function TabletApp() {
       es?.close()
       useTabletToasts.getState().clear()
     }
-  }, [stage, unitId, refetch])
+  }, [stage, unitId, refetch, refetchRoads])
 
   // Shift selesai: sesi sudah ditutup server (cookie dihapus), tampilkan ringkasan final lalu ke login
   const shiftDone = useCallback((r: ShiftEndResult) => {
@@ -508,6 +517,7 @@ export function TabletApp() {
       state={state.data}
       meta={meta.data}
       geofences={geofences.data ?? null}
+      roads={roads.data?.segments ?? null}
       theme={theme}
       onToggleTheme={() => {
         const next = theme === 'dark' ? 'light' : 'dark'

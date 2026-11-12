@@ -74,6 +74,17 @@ export function useGeofences() {
   })
 }
 
+export type RoadsGeo = { segments: FeatureCollection; nodes: FeatureCollection; sta: FeatureCollection }
+
+/** Jaringan jalan dari DB (ruas aktif dan nonaktif, simpul, STA). Diambil ulang saat `site_changed` road. */
+export function useRoads() {
+  return useQuery({
+    queryKey: ['roads'],
+    queryFn: () => api<RoadsGeo>('/api/site/roads'),
+    staleTime: 60_000,
+  })
+}
+
 export type TrailHours = 0 | 1 | 8 | 24
 export type Trail = { from: string; to: string; maxN: number; geojson: FeatureCollection }
 

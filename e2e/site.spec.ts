@@ -168,3 +168,51 @@ test('Site Monitoring: kotak destination tampil di peta, tanpa tombol', async ({
     )
     .toBeGreaterThan(0)
 })
+
+type StaMap = {
+  jumpTo: (o: { center: [number, number]; zoom: number }) => void
+  once: (ev: string, fn: () => void) => void
+  isStyleLoaded: () => boolean
+  loaded: () => boolean
+  queryRenderedFeatures: (o: { layers: string[] }) => { properties: { label: string } }[]
+  getZoom: () => number
+}
+
+/** Lompat ke titik + zoom, tunggu peta diam, hitung label STA yang tergambar per layer. */
+async function staAt(page: import('@playwright/test').Page, center: [number, number], zoom: number) {
+  return page.evaluate(
+    async ({ center, zoom }) => {
+      const m = (window as unknown as { __fmsMap: StaMap }).__fmsMap
+      await new Promise<void>((done) => {
+        m.once('idle', () => done())
+        m.jumpTo({ center, zoom })
+      })
+      const labels = (layer: string) =>
+        m.queryRenderedFeatures({ layers: [layer] }).map((f) => f.properties.label)
+      // label (symbol) dihitung dari penempatan; queryRenderedFeatures layer circle mengabaikan minzoom pecahan
+      return { s50: labels('sta-50-label'), s100: labels('sta-100-label'), zoom: m.getZoom() }
+    },
+    { center, zoom },
+  )
+}
+
+test('STA tampil di zoom 17', async ({ page }) => {
+  await login(page, 'dispatcher')
+  // data jalan dari API (STA dihitung server)
+  const roads = page.waitForResponse((r) => r.url().includes('/api/site/roads') && r.ok())
+  await page.goto('/site')
+  await expect(page.locator('canvas.maplibregl-canvas')).toBeVisible()
+  await roads
+  await page.waitForFunction(() => Boolean((window as unknown as { __fmsMap?: unknown }).__fmsMap))
+  // dekat ROM (titik nol HR-01)
+  const rom: [number, number] = [116.8652, -0.6297]
+  // data STA masuk source peta sesudah respons API (setData asinkron): ulangi sampai tergambar
+  await expect.poll(async () => (await staAt(page, rom, 17)).s100, { timeout: 15_000 }).toContain('STA 0+100')
+  const z17 = await staAt(page, rom, 17)
+  expect(z17.s50.length).toBeGreaterThan(0)
+  const z16 = await staAt(page, rom, 16)
+  expect(z16.s50.length).toBe(0)
+  expect(z16.s100.length).toBeGreaterThan(0)
+  const z15 = await staAt(page, rom, 15)
+  expect(z15.s50.length + z15.s100.length, `zoom ${z15.zoom}`).toBe(0)
+})

@@ -658,6 +658,7 @@ export const EN: Record<string, string> = {
   Kontur: 'Contours',
   'Jenjang pit & disposal': 'Pit & disposal benches',
   'Jejak 10 menit unit terpilih': '10-minute trail of selected unit',
+  'STA jalan (zoom dekat)': 'Road STA (close zoom)',
   'Layer peta': 'Map layers',
   Legenda: 'Legend',
   'Warna + lencana = status jam kerja': 'Color + badge = working-hour status',

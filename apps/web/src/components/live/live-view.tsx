@@ -8,7 +8,7 @@ import type { LayerGroup } from '@/components/map/style'
 import { ErrorState, Skeleton } from '@/components/states/states'
 import { tr } from '@/lib/i18n'
 import { useLive } from '@/lib/live/store'
-import { useDelayCodes, useFleets, useGeofences, useSiteMeta, useUnitsMaster } from '@/lib/queries'
+import { useDelayCodes, useFleets, useGeofences, useRoads, useSiteMeta, useUnitsMaster } from '@/lib/queries'
 import { EventFeed, FeedToaster } from './event-feed'
 import { FleetPanel, UnitRow } from './fleet-panel'
 import { KpiStrip } from './kpi-strip'
@@ -24,6 +24,7 @@ const DEFAULT_LAYERS: Record<LayerGroup, boolean> = {
   benches: true,
   cameras: true,
   trail: true,
+  sta: true,
 }
 
 export function LiveView({ initialUnit, canUnits }: { initialUnit: string | null; canUnits: boolean }) {
@@ -31,6 +32,7 @@ export function LiveView({ initialUnit, canUnits }: { initialUnit: string | null
   const units = useUnitsMaster()
   const fleets = useFleets()
   const geofences = useGeofences()
+  const roads = useRoads()
   const delayCodes = useDelayCodes()
   const selected = useLive((s) => s.selectedUnitId)
   const select = useLive((s) => s.select)
@@ -116,6 +118,7 @@ export function LiveView({ initialUnit, canUnits }: { initialUnit: string | null
             left: fleetOpen ? 344 : 24,
           }}
           geofences={geofences.data ?? null}
+          roads={roads.data ?? null}
           iconOf={iconOf}
           layers={layers}
           onStack={setStack}

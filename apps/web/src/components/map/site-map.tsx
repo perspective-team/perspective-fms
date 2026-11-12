@@ -26,6 +26,8 @@ type Props = {
   padding?: { top: number; right: number; bottom: number; left: number }
   theme?: MapTheme
   geofences: FeatureCollection | null
+  /** jalan + STA dari API (sebelum datang: file statis, jadi peta tidak kosong) */
+  roads?: { segments: FeatureCollection; sta?: FeatureCollection } | null
   /** jenis ikon per unit (dari model alat) */
   iconOf: Record<string, string>
   layers: Record<LayerGroup, boolean>
@@ -55,6 +57,7 @@ export function SiteMap({
   theme = 'dark',
   padding,
   geofences,
+  roads,
   iconOf,
   layers,
   onReady,
@@ -302,6 +305,14 @@ export function SiteMap({
     if (!m || !loaded || !geofences) return
     ;(m.getSource('geofences') as GeoJSONSource | undefined)?.setData(geofences)
   }, [geofences, loaded])
+
+  // --- jalan + STA dari API (jalan baru/nonaktif dari Site Editor)
+  useEffect(() => {
+    const m = mapRef.current
+    if (!m || !loaded || !roads) return
+    ;(m.getSource('roads') as GeoJSONSource | undefined)?.setData(roads.segments)
+    if (roads.sta) (m.getSource('sta') as GeoJSONSource | undefined)?.setData(roads.sta)
+  }, [roads, loaded])
 
   // --- visibilitas layer
   useEffect(() => {

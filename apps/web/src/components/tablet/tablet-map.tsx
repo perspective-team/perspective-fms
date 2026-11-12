@@ -52,6 +52,8 @@ type Props = {
   theme: MapTheme
   unitId: string
   geofences: FeatureCollection | null
+  /** ruas jalan dari DB (jalan baru Site Editor); null = file statis */
+  roads?: FeatureCollection | null
   route: LineString | null
   courseUp: boolean
   /** unit lain yang dipencet operator: kamera ikut unit itu, null = unit sendiri */
@@ -60,7 +62,17 @@ type Props = {
 }
 
 /** Peta navigasi tablet. Kamera mengikuti unit sendiri (course-up atau north-up), update 30x/detik. */
-export function TabletMap({ meta, theme, unitId, geofences, route, courseUp, selectedId, onSelect }: Props) {
+export function TabletMap({
+  meta,
+  theme,
+  unitId,
+  geofences,
+  roads,
+  route,
+  courseUp,
+  selectedId,
+  onSelect,
+}: Props) {
   const ref = useRef<HTMLDivElement>(null)
   const mapRef = useRef<MlMap | null>(null)
   const courseRef = useRef(courseUp)
@@ -256,6 +268,7 @@ export function TabletMap({ meta, theme, unitId, geofences, route, courseUp, sel
     if (!m || !ready) return
     const apply = () => {
       if (geofences) (m.getSource('geofences') as GeoJSONSource | undefined)?.setData(geofences)
+      if (roads) (m.getSource('roads') as GeoJSONSource | undefined)?.setData(roads)
       const end = route?.coordinates[route.coordinates.length - 1]
       ;(m.getSource('route') as GeoJSONSource | undefined)?.setData({
         type: 'FeatureCollection',
@@ -276,7 +289,7 @@ export function TabletMap({ meta, theme, unitId, geofences, route, courseUp, sel
       })
     }
     apply()
-  }, [geofences, route, ready])
+  }, [geofences, roads, route, ready])
 
   return <div ref={ref} className="h-full w-full" />
 }

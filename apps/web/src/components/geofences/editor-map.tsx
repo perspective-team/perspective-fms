@@ -8,8 +8,9 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import type { Feature, FeatureCollection, LineString } from 'geojson'
 import type { GeoJSONSource, MapLayerMouseEvent, MapMouseEvent, Map as MlMap } from 'maplibre-gl'
 import { useEffect, useRef, useState } from 'react'
-import { buildStyle, type SiteMetaLite } from '@/components/map/style'
+import { buildStyle, type SiteMetaLite, STA_LAYERS } from '@/components/map/style'
 import { tr } from '@/lib/i18n'
+import type { RoadsGeo } from '@/lib/queries'
 import { readThemeColors } from '@/lib/theme-colors'
 import {
   type Draft,
@@ -38,6 +39,7 @@ const KEEP = new Set([
   'road-name',
   'km-post',
   'place-label',
+  ...STA_LAYERS,
 ])
 
 const EMPTY: FeatureCollection = { type: 'FeatureCollection', features: [] }
@@ -58,6 +60,10 @@ type Props = {
   focus?: { bbox: [number, number, number, number]; key: string } | null
   /** jejak hauler (garis 2 titik dengan `n`), null = mati */
   trail?: FeatureCollection | null
+  /** jalan, simpul, STA dari API (sebelum datang: file statis) */
+  roads?: RoadsGeo | null
+  /** layer STA tampil */
+  showSta?: boolean
   className?: string
 }
 
@@ -112,7 +118,20 @@ function draftFeatures(d: Draft | null, tool: Tool, cursor: LngLat | null): Feat
 }
 
 export function EditorMap(props: Props) {
-  const { meta, geofences, selectedId, draft, tool, route, routeNodes, focus, trail, className } = props
+  const {
+    meta,
+    geofences,
+    selectedId,
+    draft,
+    tool,
+    route,
+    routeNodes,
+    focus,
+    trail,
+    roads,
+    showSta = true,
+    className,
+  } = props
   const ref = useRef<HTMLDivElement>(null)
   const map = useRef<MlMap | null>(null)
   const [ready, setReady] = useState(false)
@@ -175,6 +194,15 @@ export function EditorMap(props: Props) {
       style.layers.splice(
         labelAt < 0 ? style.layers.length : labelAt,
         0,
+        // ruas nonaktif: garis putus abu-abu (peta lain tidak menggambarnya sama sekali)
+        {
+          id: 'ed-road-inactive',
+          type: 'line',
+          source: 'roads',
+          filter: ['==', ['get', 'is_active'], false],
+          layout: { 'line-cap': 'butt', 'line-join': 'round' },
+          paint: { 'line-color': c['ink-3'], 'line-width': 2, 'line-dasharray': [3, 2], 'line-opacity': 0.9 },
+        },
         // casing gelap: jejak terang tetap terbaca di atas isi jalan yang juga terang
         {
           id: 'trail-casing',
@@ -501,6 +529,21 @@ export function EditorMap(props: Props) {
     if (ready && geofences)
       (map.current?.getSource('geofences') as GeoJSONSource | undefined)?.setData(geofences)
   }, [ready, geofences])
+
+  // jalan, simpul, STA dari DB
+  useEffect(() => {
+    const m = map.current
+    if (!ready || !m || !roads) return
+    ;(m.getSource('roads') as GeoJSONSource | undefined)?.setData(roads.segments)
+    ;(m.getSource('nodes') as GeoJSONSource | undefined)?.setData(roads.nodes)
+    ;(m.getSource('sta') as GeoJSONSource | undefined)?.setData(roads.sta)
+  }, [ready, roads])
+
+  useEffect(() => {
+    const m = map.current
+    if (!ready || !m) return
+    for (const id of STA_LAYERS) m.setLayoutProperty(id, 'visibility', showSta ? 'visible' : 'none')
+  }, [ready, showSta])
 
   // jejak hauler (di bawah geofence)
   useEffect(() => {
