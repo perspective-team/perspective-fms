@@ -15,6 +15,8 @@ export type EdgeInput = {
   speed_limit_kmh: number
   grade_pct: number | null
   two_way?: boolean
+  /** false = tetap di `edges` (rute lama masih bisa dibangun) tapi tidak dipakai Dijkstra */
+  active?: boolean
   coordinates: LonLat[]
 }
 
@@ -71,6 +73,7 @@ export class RoadGraph {
       let lengthM = 0
       for (let i = 1; i < pts.length; i++) lengthM += dist(pts[i - 1] as XY, pts[i] as XY)
       this.edges.set(e.id, { ...e, pts, lengthM })
+      if (e.active === false) continue
       const cost = lengthM / Math.max(5, e.speed_limit_kmh)
       this.link(e.from_node, e.to_node, { edge: e.id, dir: 'forward' }, cost)
       if (e.two_way !== false) this.link(e.to_node, e.from_node, { edge: e.id, dir: 'reverse' }, cost)

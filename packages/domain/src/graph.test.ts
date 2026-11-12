@@ -76,6 +76,16 @@ describe('RoadGraph', () => {
     expect(seq[seq.length - 1]).toBe('WS')
   })
 
+  it('ruas nonaktif tetap di edges tapi tidak dipakai Dijkstra', () => {
+    const gi = new RoadGraph(
+      edges.map((e) => (e.id === 'E18' ? { ...e, active: false } : e)),
+      nodes,
+    )
+    expect(gi.edges.has('E18')).toBe(true)
+    expect(gi.shortestEdges('J1', 'WS')?.some((r) => r.edge === 'E18') ?? false).toBe(false)
+    expect(gi.buildPath('x', [{ edge: 'E18', dir: 'forward' }], 'J1', 'WS').lengthM).toBeGreaterThan(0)
+  })
+
   it('routeVia: node tidak dikenal atau kurang dari 2 titik = null', () => {
     expect(g.routeVia(['ROM'])).toBeNull()
     expect(g.routeVia(['ROM', 'TIDAK_ADA'])).toBeNull()
