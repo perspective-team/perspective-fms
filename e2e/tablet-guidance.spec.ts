@@ -36,6 +36,16 @@ test.describe('tablet pemandu arah', () => {
       await mute.click()
       await expect(mute).toHaveAttribute('aria-pressed', 'true')
 
+      // muat ulang dengan sesi tetap: suara terkunci sampai tap pertama, lalu pengumuman yang jatuh tempo menyusul
+      // (tanpa speechSynthesis pengumuman = nada + pemberitahuan "Suara arahan tidak tersedia")
+      const notice = page.getByText('Suara arahan tidak tersedia di perangkat ini.', { exact: false })
+      await page.reload()
+      await expect(card).toBeVisible({ timeout: 20_000 })
+      await page.waitForTimeout(3_000)
+      await expect(notice).toHaveCount(0)
+      await page.getByText('DT-103', { exact: true }).first().click()
+      await expect(notice).toBeVisible({ timeout: 10_000 })
+
       // tangkapan layar tema malam dan siang, tablet 1280 dan HP 393
       await page.setViewportSize({ width: 1280, height: 800 })
       await page.screenshot({ path: 'output/e2e/tablet-guidance/card-1280-a.png' })

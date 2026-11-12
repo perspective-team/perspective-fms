@@ -74,7 +74,8 @@ function stageFor(d: number): CallStage | null {
 }
 
 /**
- * Pengumuman pemandu arah yang jatuh tempo di posisi unit. Satu langkah paling banyak satu panggilan (tahap tertinggi);
+ * Pengumuman pemandu arah yang jatuh tempo di posisi unit: paling banyak satu panggilan per update, langkah terdekat
+ * dulu, tahap tertinggi;
  * tahap itu dan tahap di bawahnya ditandai di `done` (kunci `index:stage`), jadi jitter tidak mengulang.
  */
 export function maneuverCalls(
@@ -82,15 +83,15 @@ export function maneuverCalls(
   unitAtM: number,
   done: Set<string>,
 ): { index: number; stage: CallStage; distM: number }[] {
-  const out: { index: number; stage: CallStage; distM: number }[] = []
-  steps.forEach((s, index) => {
-    const distM = s.atM - unitAtM
+  // satu langkah per update (yang terdekat): langkah berikutnya diumumkan di update sesudahnya, tidak tertelan
+  for (let index = 0; index < steps.length; index++) {
+    const distM = (steps[index] as { atM: number }).atM - unitAtM
     const stage = stageFor(distM)
-    if (!stage || done.has(`${index}:${stage}`)) return
+    if (!stage || done.has(`${index}:${stage}`)) continue
     for (const st of STAGES.slice(0, STAGES.indexOf(stage) + 1)) done.add(`${index}:${st}`)
-    out.push({ index, stage, distM })
-  })
-  return out
+    return [{ index, stage, distM }]
+  }
+  return []
 }
 
 /** Indeks langkah berikutnya di depan unit (sesudah semua lewat: langkah terakhir; tanpa langkah: -1). */

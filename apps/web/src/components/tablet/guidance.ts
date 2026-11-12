@@ -2,10 +2,10 @@
 
 import { alongRoute, type CallStage, fmtNumber, maneuverCalls, nextStep, type RouteStep } from '@fms/domain'
 import type { LineString } from 'geojson'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { toast } from 'sonner'
 import { tr } from '@/lib/i18n'
-import { audioUnlocked, play } from '@/lib/sound'
+import { audioUnlocked, onUnlockChange, play } from '@/lib/sound'
 import { speak } from '@/lib/speech'
 
 /** Lebih dari ini dari garis rute selama OFF_ROUTE_MS sambil jalan = "Di luar rute" (spec Site Editor bagian 9). */
@@ -85,6 +85,7 @@ export function useGuidance({
   const done = useRef(new Set<string>())
   const offSince = useRef<number | null>(null)
   const [offRoute, setOffRoute] = useState(false)
+  const unlocked = useSyncExternalStore(onUnlockChange, audioUnlocked, () => false)
   const key = useRef(routeKey)
   if (key.current !== routeKey) {
     key.current = routeKey
@@ -111,12 +112,13 @@ export function useGuidance({
     }
     offSince.current = null
     setOffRoute(false)
-    const last = maneuverCalls(steps, at.atM, done.current).at(-1)
-    // sebelum tap "Aktifkan suara" browser menolak suara: tetap ditandai supaya tidak menumpuk setelah dibuka
-    if (!last || !audioUnlocked()) return
-    const step = steps[last.index]
-    if (step) announce(stepSpeech(step, last.stage, last.distM, dest))
-  }, [at, moving, steps, dest])
+    // suara masih terkunci (halaman dimuat ulang, belum ada tap): jangan tandai, diumumkan dengan jarak terbaru
+    // begitu tap pertama membuka suara (`unlocked` memicu efek ini lagi)
+    if (!unlocked) return
+    const call = maneuverCalls(steps, at.atM, done.current)[0]
+    const step = call ? steps[call.index] : undefined
+    if (call && step) announce(stepSpeech(step, call.stage, call.distM, dest))
+  }, [at, moving, steps, dest, unlocked])
 
   if (!at) return null
   const off = at.offM > OFF_ROUTE_M

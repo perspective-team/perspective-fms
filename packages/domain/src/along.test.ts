@@ -97,6 +97,23 @@ describe('maneuverCalls', () => {
     expect(maneuverCalls(steps, 395, done)).toEqual([])
   })
 
+  it('dua langkah jatuh tempo bersamaan: yang terdekat dulu, berikutnya di update sesudahnya', () => {
+    const close = [{ atM: 90 }, { atM: 250 }]
+    const done = new Set<string>()
+    expect(maneuverCalls(close, 0, done)).toEqual([{ index: 0, stage: 'near', distM: 90 }])
+    expect(maneuverCalls(close, 0, done)).toEqual([{ index: 1, stage: 'far', distM: 250 }])
+  })
+
+  it('simpang 10 m sebelum tiba: sekarang belok tidak tertelan tiba', () => {
+    const end = [{ atM: 490 }, { atM: 500 }]
+    const done = new Set<string>()
+    const said: string[] = []
+    for (let p = 470; p <= 500; p += 8)
+      for (const c of maneuverCalls(end, p, done)) said.push(`${c.index}:${c.stage}`)
+    expect(said).toContain('0:now')
+    expect(said).toContain('1:now')
+  })
+
   it('jarak dikembalikan', () => {
     expect(maneuverCalls(steps, 150, new Set())).toEqual([{ index: 0, stage: 'far', distM: 250 }])
   })

@@ -40,7 +40,7 @@ import { localized, tr } from '@/lib/i18n'
 import { siteNow, useLive } from '@/lib/live/store'
 import { orderText } from '@/lib/orders'
 import type { SignCollection } from '@/lib/queries'
-import { play } from '@/lib/sound'
+import { audioUnlocked, play, unlock } from '@/lib/sound'
 import { ACTIVITY_LABEL, STATUS_DOT, STATUS_LABEL } from '@/lib/status'
 import { cn } from '@/lib/utils'
 import { AssignmentPanel } from './assignment-card'
@@ -289,6 +289,14 @@ export function TabletMain({
     const t = setInterval(() => overRef.current && play('overspeed'), 600)
     return () => clearInterval(t)
   }, [over])
+
+  // halaman dimuat ulang dengan sesi tetap: suara (bunyi + suara arahan) dibuka lagi oleh tap pertama di mana saja
+  useEffect(() => {
+    if (audioUnlocked()) return
+    const open = () => void unlock()
+    document.addEventListener('pointerdown', open, { once: true })
+    return () => document.removeEventListener('pointerdown', open)
+  }, [])
 
   return (
     <div className="relative flex h-dvh flex-col overflow-hidden">
