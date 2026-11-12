@@ -66,7 +66,7 @@ Di mode terang, warna delay (`#FAB219`) dan aksen kontrasnya rendah: penanda waj
 | restricted     | outline putus-putus `--st-breakdown` + arsir diagonal 45 derajat 15%               |
 | facility       | outline `--ink-2` tipis                                                            |
 
-Warna ikut permintaan klien (demo 8 Nov 2026): Front loading merah, Destination/dumping kuning; nanti Processor ungu dan waypoint jalan biru. Tidak bentrok dengan status unit karena beda bentuk (area besar transparan vs penanda titik), dan restricted tetap beda karena arsir + garis putus-putus.
+Warna ikut permintaan klien (demo 8 Nov 2026): Front loading merah, Processor (dumping) ungu sejak Site Editor S1, Destination kuning (kotak antri, mulai S2), waypoint jalan biru (mulai S4). Tidak bentrok dengan status unit karena beda bentuk (area besar transparan vs penanda titik), dan restricted tetap beda karena arsir + garis putus-putus.
 
 ### 2.4 Grafik
 

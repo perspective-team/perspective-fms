@@ -76,6 +76,11 @@ export function bboxCorners(ring: LngLat[]): LngLat[] {
   ]
 }
 
+/** Posisi pegangan skala: sudut kotak batas didorong 15% keluar, supaya tidak menimpa titik sudut persegi. */
+export function handleCorners(ring: LngLat[]): LngLat[] {
+  return scaleRing(bboxCorners(ring), ringCenter(ring), 1.15)
+}
+
 /** Tengah kotak batas. */
 export function ringCenter(ring: LngLat[]): LngLat {
   const [sw, , ne] = bboxCorners(ring)

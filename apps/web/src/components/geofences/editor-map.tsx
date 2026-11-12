@@ -12,9 +12,9 @@ import { buildStyle, type SiteMetaLite } from '@/components/map/style'
 import { tr } from '@/lib/i18n'
 import { readThemeColors } from '@/lib/theme-colors'
 import {
-  bboxCorners,
   type Draft,
   distanceM,
+  handleCorners,
   insertAt,
   type LngLat,
   midpoints,
@@ -95,7 +95,7 @@ function draftFeatures(d: Draft | null, tool: Tool, cursor: LngLat | null): Feat
     if (tool === 'edit' && d.closed && ring.length >= 3) {
       for (const m of midpoints(ring)) out.push(pt(m.p, { role: 'mid', at: m.at }))
       // kotak batas + 4 pegangan sudut untuk skala dari titik tengah
-      const box = bboxCorners(ring)
+      const box = handleCorners(ring)
       out.push({
         type: 'Feature',
         geometry: { type: 'LineString', coordinates: [...box, box[0] as LngLat] },
@@ -392,9 +392,9 @@ export function EditorMap(props: Props) {
       m.on('mousedown', 'ed-draft-corner', (e: MapLayerMouseEvent) => {
         const d = live.current.draft
         const f = e.features?.[0]
-        if (live.current.tool !== 'edit' || d?.shape !== 'polygon' || !d.closed || !f) return
+        if (live.current.tool !== 'edit' || d?.shape !== 'polygon' || !d.closed || !f || drag.current) return
         e.preventDefault()
-        const start = bboxCorners(d.ring)[Number(f.properties.i ?? 0)] ?? at(e)
+        const start = handleCorners(d.ring)[Number(f.properties.i ?? 0)] ?? at(e)
         drag.current = { role: 'corner', center: ringCenter(d.ring), start, ring: d.ring }
         m.dragPan.disable()
       })
