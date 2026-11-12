@@ -2286,6 +2286,12 @@ export const EN: Record<string, string> = {
   'Batas {0} km/jam dalam {1} m': 'Limit {0} km/h in {1} m',
   'Rambu {0} m: {1}': 'Sign in {0} m: {1}',
   Jarak: 'Distance',
+  'File bukan DXF teks yang bisa dibaca. Simpan ulang dari CAD sebagai DXF ASCII.':
+    'This is not a readable text DXF file. Save it again from CAD as ASCII DXF.',
+  'Tidak ada blok rambu (INSERT) atau titik (POINT) di file ini.':
+    'No sign blocks (INSERT) or points (POINT) in this file.',
+  'File berisi lebih dari 500 rambu/titik. Pecah filenya dulu.':
+    'The file has more than 500 signs/points. Split the file first.',
 }
 
 /** Teks yang disimpan sebagai data (master, seed, worker). Dipakai `translateData`, cocok penuh saja. */
