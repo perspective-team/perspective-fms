@@ -4,6 +4,7 @@ import {
   chainOffsetAt,
   cutOffBy,
   type Snap,
+  signLimit,
   snapEndpoint,
   splitEdgeRefs,
   splitLineAt,
@@ -76,6 +77,7 @@ export async function splitSegment(
   const cutM = await repo.shortenSegment(tx, edgeId, a, nodeId)
   await repo.insertSegment(tx, { ...seg, id: newEdgeId, fromNode: nodeId, coordinates: b, actor })
   await repo.movePoints(tx, edgeId, newEdgeId, cutM)
+  await carrySpeedSigns(tx, edgeId, newEdgeId, cutM, a[a.length - 1] as [number, number], actor)
   const using = await repo.routesUsing(tx, edgeId)
   if (using.length > 0) {
     const g = await buildRoadGraph(tx)
@@ -98,6 +100,46 @@ export async function splitSegment(
   }
   await repo.audit(tx, actor, 'road_split', edgeId, { newEdgeId, nodeId, atM: Math.round(atM * 10) / 10 })
   return { nodeId, newEdgeId }
+}
+
+/**
+ * Rambu batas speed berlaku sampai ujung ruas. Setelah ruas dipecah, batas yang berlaku di titik potong diteruskan
+ * dengan salinan rambu di simpul baru: searah ke potongan baru (offset 0), berlawanan ke potongan lama (offset potong).
+ * Tanpa ini sebagian jalan diam-diam kembali ke batas ruas.
+ */
+async function carrySpeedSigns(
+  tx: Tx,
+  aId: string,
+  bId: string,
+  cutM: number,
+  at: [number, number],
+  actor: string,
+) {
+  const rows = await repo.speedSignsOn(tx, [aId, bId])
+  const onA = rows.filter((s) => s.segmentId === aId)
+  const onB = rows.filter((s) => s.segmentId === bId)
+  const carry = [
+    { from: signLimit(onA, aId, cutM, 'forward'), seg: bId, offsetM: 0, direction: 'forward' as const },
+    { from: signLimit(onB, bId, 0, 'reverse'), seg: aId, offsetM: cutM, direction: 'reverse' as const },
+  ]
+  for (const c of carry) {
+    const src = c.from && rows.find((r) => r.id === c.from?.id)
+    if (!src) continue
+    await repo.insertSign(tx, {
+      id: await repo.nextSignId(tx),
+      segmentId: c.seg,
+      offsetM: c.offsetM,
+      signType: 'speed_limit',
+      speedLimitKmh: src.kmh,
+      label: src.label,
+      direction: c.direction,
+      source: src.source,
+      props: { carried_from: src.id },
+      lon: at[0],
+      lat: at[1],
+      actor,
+    })
+  }
 }
 
 const sameAnchor = (a: Snap, b: Snap) =>

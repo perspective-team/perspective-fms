@@ -2,7 +2,7 @@
 import type { Db } from '@fms/db'
 import { loadSpeedSigns } from '@fms/db'
 import { dbReady, withRollback } from '@fms/db/test-db'
-import { dist, headingDeg } from '@fms/domain'
+import { dist, headingDeg, signLimit } from '@fms/domain'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 vi.mock('server-only', () => ({}))
@@ -199,6 +199,43 @@ describe.skipIf(skip)('rambu jalan', () => {
       const loaded = (await loadSpeedSigns(sql)).find((s) => s.id === r.id)
       expect(loaded?.segmentId).toBe(after?.seg)
       expect(loaded?.kmh).toBe(20)
+    })
+  })
+
+  it('ruas dipecah: batas speed tetap berlaku di potongan lain (searah dan berlawanan)', async () => {
+    await open(async (sql) => {
+      const [flon, flat] = await along(sql, 'E05', 0.2, 3)
+      await signs.createSign(
+        { lon: flon, lat: flat, signType: 'speed_limit', speedLimitKmh: 20, direction: 'forward' },
+        'dispatcher',
+      )
+      const [rlon, rlat] = await along(sql, 'E05', 0.8, 3)
+      await signs.createSign(
+        { lon: rlon, lat: rlat, signType: 'speed_limit', speedLimitKmh: 15, direction: 'reverse' },
+        'dispatcher',
+      )
+      await roads.createRoad(
+        {
+          roadCode: 'JC-01',
+          roadName: 'Jalan Uji',
+          kind: 'access',
+          speedLimitKmh: 20,
+          widthM: 15,
+          twoWay: true,
+          coordinates: [await along(sql, 'E05', 0.5, 150), await along(sql, 'E05', 0.5, 2)],
+        },
+        'dispatcher',
+      )
+      const [piece] = await sql<{ id: string; len: number }[]>`
+        SELECT id, length_m::float8 AS len FROM road_segment
+        WHERE id LIKE 'E-%' AND road_code = (SELECT road_code FROM road_segment WHERE id = 'E05')`
+      const [e05] = await sql<
+        { len: number }[]
+      >`SELECT length_m::float8 AS len FROM road_segment WHERE id = 'E05'`
+      const all = await loadSpeedSigns(sql)
+      // potongan baru (sesudah titik pecah) tetap 20 searah; E05 (sebelum titik pecah) tetap 15 berlawanan
+      expect(signLimit(all, piece?.id ?? '', (piece?.len ?? 0) * 0.5, 'forward')?.kmh).toBe(20)
+      expect(signLimit(all, 'E05', (e05?.len ?? 0) * 0.5, 'reverse')?.kmh).toBe(15)
     })
   })
 })

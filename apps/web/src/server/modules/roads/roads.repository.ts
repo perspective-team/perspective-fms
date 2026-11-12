@@ -352,6 +352,24 @@ export async function listSigns(): Promise<SignRow[]> {
     FROM p ORDER BY road_code, id`
 }
 
+/** Rambu batas speed aktif di ruas tertentu (bentuk `SpeedSign` + label/sumber), untuk meneruskan batas saat ruas dipecah. */
+export async function speedSignsOn(tx: Tx, segmentIds: string[]) {
+  return tx<
+    {
+      id: string
+      segmentId: string
+      offsetM: number
+      direction: SignDirection
+      kmh: number
+      label: string | null
+      source: 'editor' | 'dxf'
+    }[]
+  >`
+    SELECT id, segment_id, offset_m::float8 AS offset_m, direction, speed_limit_kmh::int AS kmh, label, source
+    FROM road_point
+    WHERE kind = 'sign' AND sign_type = 'speed_limit' AND is_active AND segment_id = ANY(${segmentIds})`
+}
+
 export type SignForUpdate = {
   segmentId: string
   signType: string
