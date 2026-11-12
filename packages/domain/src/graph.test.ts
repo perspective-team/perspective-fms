@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { type EdgeInput, type NodeInput, pointAt, RoadGraph } from './graph'
+import { type EdgeInput, edgeAt, type NodeInput, type Path, pointAt, RoadGraph } from './graph'
 
 const dir = fileURLToPath(new URL('../../../data/site/', import.meta.url))
 const read = (f: string) => JSON.parse(readFileSync(dir + f, 'utf8'))
@@ -89,5 +89,38 @@ describe('RoadGraph', () => {
   it('routeVia: node tidak dikenal atau kurang dari 2 titik = null', () => {
     expect(g.routeVia(['ROM'])).toBeNull()
     expect(g.routeVia(['ROM', 'TIDAK_ADA'])).toBeNull()
+  })
+})
+
+describe('edgeAt', () => {
+  const p = g.buildPath(
+    't',
+    [
+      { edge: 'E04', dir: 'forward' },
+      { edge: 'E05', dir: 'reverse' },
+    ],
+    'X',
+    'Y',
+  )
+  const lenE04 = g.edges.get('E04')?.lengthM ?? 0
+  const lenE05 = g.edges.get('E05')?.lengthM ?? 0
+
+  it('edge pertama searah: offset dari from_node', () => {
+    const r = edgeAt(g, p, 10)
+    expect(r?.edgeId).toBe('E04')
+    expect(r?.dir).toBe('forward')
+    expect(r?.offsetM ?? 0).toBeCloseTo(10, 2)
+  })
+
+  it('edge kedua berlawanan: offset dihitung dari from_node edge itu', () => {
+    const r = edgeAt(g, p, lenE04 + 10)
+    expect(r?.edgeId).toBe('E05')
+    expect(r?.dir).toBe('reverse')
+    expect(r?.offsetM ?? 0).toBeCloseTo(lenE05 - 10, 2)
+  })
+
+  it('path tanpa edge = null', () => {
+    const straight: Path = { ...p, edges: [] }
+    expect(edgeAt(g, straight, 5)).toBeNull()
   })
 })

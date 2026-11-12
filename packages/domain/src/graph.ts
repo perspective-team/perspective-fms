@@ -250,6 +250,26 @@ export function pointAt(path: Path, d: number, laneOffsetM = 0): PathPoint {
   return { x, y, headingDeg: headingDeg(a, b), seg: segs[lo] as PathSeg, segIndex: lo }
 }
 
+/** Edge di jarak d sepanjang path, arahnya, dan offset dari from_node edge itu. null kalau path tanpa edge. */
+export function edgeAt(
+  g: RoadGraph,
+  path: Path,
+  d: number,
+): { edgeId: string; dir: 'forward' | 'reverse'; offsetM: number } | null {
+  let start = 0
+  for (let i = 0; i < path.edges.length; i++) {
+    const ref = path.edges[i] as EdgeRef
+    const e = g.edges.get(ref.edge)
+    if (!e) return null
+    if (d <= start + e.lengthM || i === path.edges.length - 1) {
+      const along = Math.max(0, Math.min(e.lengthM, d - start))
+      return { edgeId: e.id, dir: ref.dir, offsetM: ref.dir === 'forward' ? along : e.lengthM - along }
+    }
+    start += e.lengthM
+  }
+  return null
+}
+
 /** Batas speed tikungan terdekat dalam `lookaheadM` di depan posisi d (km/jam) + jaraknya. */
 export function nextCorner(
   path: Path,
