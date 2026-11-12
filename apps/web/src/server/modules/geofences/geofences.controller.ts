@@ -20,6 +20,7 @@ export async function listController() {
         id: g.id,
         name: g.name,
         type: g.type,
+        parentId: g.parentId,
         speedLimitKmh: g.speedLimitKmh,
         materialCode: g.materialCode,
         loaderUnitId: g.loaderUnitId,
@@ -42,6 +43,11 @@ export async function updateController(req: Request, rawId: string) {
   const user = await requireAccess('site_editor', 'master')
   const id = geofenceIdSchema.parse(rawId)
   return ok(await service.update(id, await parseJson(req, updateGeofenceSchema), user.userId))
+}
+
+export async function rebuildController(rawId: string) {
+  const user = await requireAccess('site_editor', 'master')
+  return ok(await service.rebuildDestination(geofenceIdSchema.parse(rawId), user.userId))
 }
 
 export async function removeController(rawId: string) {

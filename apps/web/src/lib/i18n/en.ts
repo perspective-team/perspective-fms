@@ -1376,6 +1376,23 @@ export const EN: Record<string, string> = {
     'Built-in site map geofences cannot be deleted. Deactivate it if unused.',
   'Geofence ini sudah punya riwayat ritase atau keluar-masuk unit. Nonaktifkan saja.':
     'This geofence already has trip or unit entry history. Deactivate it instead.',
+  'Kotak destination wajib punya area kerja': 'A destination box must belong to a work area',
+  'Kotak destination cuma untuk area front atau processor. Pilih area kerja dulu.':
+    'Destination boxes are for front or processor areas only. Pick a work area first.',
+  'Area ini sudah punya kotak destination. Ubah bentuknya atau buat ulang dari jalan masuk.':
+    'This area already has a destination box. Reshape it or rebuild it from the access road.',
+  'Kotak destination habis tertimpa area kerja. Gambar kotak di jalan masuk, di luar area.':
+    'The destination box is fully covered by the work area. Draw it on the access road, outside the area.',
+  'Kotak destination lebih dari 30 m dari area kerjanya. Geser kotak sampai menempel area.':
+    'The destination box is more than 30 m from its work area. Move it until it touches the area.',
+  'Kotak destination menimpa area kerja lain. Perkecil atau geser kotak.':
+    'The destination box overlaps another work area. Shrink or move it.',
+  'Tipe, area kerja, material, dan excavator kotak destination tidak bisa diubah.':
+    'The type, work area, material, and excavator of a destination box cannot be changed.',
+  'Kotak destination ikut area kerjanya, tidak bisa dihapus sendiri. Buat ulang dari jalan masuk atau ubah bentuknya.':
+    'A destination box belongs to its work area and cannot be deleted on its own. Rebuild it from the access road or reshape it.',
+  'Belum ada jalan yang memotong batas area ini. Gambar kotak destination manual.':
+    'No road crosses this area boundary yet. Draw the destination box manually.',
   '{0}, periode {1}': '{0}, period {1}',
   'Hari ini, {0}': 'Today, {0}',
   '7 hari terakhir': 'Last 7 days',

@@ -7,9 +7,10 @@ export const GEOFENCE_TYPES = [
   'speed_zone',
   'restricted',
   'facility',
+  'destination',
 ] as const
 
-/** Prefix ID per tipe, sama dengan seed (`GF-LZ-01`, `GF-RZ-BLAST`, ...). */
+/** Prefix ID per tipe, sama dengan seed (`GF-LZ-01`, `GF-RZ-BLAST`, ...). Destination: `GF-DS-` + ekor parent. */
 export const ID_PREFIX: Record<(typeof GEOFENCE_TYPES)[number], string> = {
   loading: 'GF-LZ',
   dumping: 'GF-DZ',
@@ -17,6 +18,7 @@ export const ID_PREFIX: Record<(typeof GEOFENCE_TYPES)[number], string> = {
   speed_zone: 'GF-SZ',
   restricted: 'GF-RZ',
   facility: 'GF-FC',
+  destination: 'GF-DS',
 }
 
 export const geofenceIdSchema = z.string().regex(/^GF-[A-Z0-9-]+$/, 'ID geofence tidak valid')
@@ -72,14 +74,21 @@ export const createGeofenceSchema = z
     loaderUnitId: fields.loaderUnitId.default(null),
     isActive: fields.isActive.default(true),
     shape: fields.shape.default({ kind: 'polygon' }),
+    /** area kerja pemilik kotak destination (wajib untuk tipe `destination`, kosong untuk tipe lain) */
+    parentId: geofenceIdSchema.nullable().default(null),
   })
   .refine(needsLimit, { message: 'Zona speed wajib punya batas speed', path: ['speedLimitKmh'] })
+  .refine((o) => (o.type === 'destination') === (o.parentId !== null), {
+    message: 'Kotak destination wajib punya area kerja',
+    path: ['parentId'],
+  })
 export type CreateGeofenceInput = z.infer<typeof createGeofenceSchema>
 
 export const updateGeofenceSchema = z
   .object({
     name: fields.name.optional(),
-    type: fields.type.optional(),
+    // tipe destination cuma lewat "Gambar kotak destination" (create dengan parentId)
+    type: fields.type.exclude(['destination']).optional(),
     speedLimitKmh: fields.speedLimitKmh.optional(),
     materialCode: fields.materialCode.optional(),
     loaderUnitId: fields.loaderUnitId.optional(),
