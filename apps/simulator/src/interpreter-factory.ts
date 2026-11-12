@@ -23,5 +23,7 @@ export function interpreterFromWorld(
   for (const g of geofences.all()) {
     if (g.type === 'dumping' && g.nodeId) dumpPoints.set(g.id, world.nodePt(g.nodeId))
   }
-  return new TelemetryInterpreter(world.proj, geofences, roads, dumpPoints)
+  const interp = new TelemetryInterpreter(world.proj, geofences, roads, dumpPoints)
+  interp.setSpeedSigns(world.speedSigns)
+  return interp
 }

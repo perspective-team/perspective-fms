@@ -925,8 +925,11 @@ describe('simulator: mesin dihidupkan mekanik saat perbaikan', () => {
   }, 60_000)
 })
 
-/** Data jalan dari graf file dengan ruas `edgeId` dipecah di tengah jadi `edgeId` + `E-001` (simpul N-001). */
-function splitRoads(world: ReturnType<typeof loadWorld>, edgeId: string): SimRoadData {
+/**
+ * Data jalan dari graf file dengan ruas `edgeId` dipecah di tengah jadi `edgeId` + `E-001` (simpul N-001).
+ * `null` = graf file apa adanya.
+ */
+function splitRoads(world: ReturnType<typeof loadWorld>, edgeId: string | null): SimRoadData {
   const g = world.graph
   const toInput = (e: NonNullable<ReturnType<typeof g.edges.get>>): SimRoadData['edges'][number] => ({
     id: e.id,
@@ -942,6 +945,13 @@ function splitRoads(world: ReturnType<typeof loadWorld>, edgeId: string): SimRoa
     active: true,
     coordinates: e.coordinates.map(([lon, lat]) => [lon, lat] as [number, number]),
   })
+  const nodes = [...g.nodes.values()].map((n) => ({
+    id: n.id,
+    kind: n.kind,
+    name: n.name,
+    coordinates: [n.coordinates[0], n.coordinates[1]] as [number, number],
+  }))
+  if (edgeId === null) return { edges: [...g.edges.values()].map(toInput), nodes }
   const e = g.edges.get(edgeId)
   if (!e) throw new Error(edgeId)
   const [a, b] = splitLineAt(e.coordinates, e.lengthM / 2)
@@ -953,12 +963,7 @@ function splitRoads(world: ReturnType<typeof loadWorld>, edgeId: string): SimRoa
       { ...toInput(e), id: 'E-001', from_node: 'N-001', length_m: half, coordinates: b },
     ],
     nodes: [
-      ...[...g.nodes.values()].map((n) => ({
-        id: n.id,
-        kind: n.kind,
-        name: n.name,
-        coordinates: [n.coordinates[0], n.coordinates[1]] as [number, number],
-      })),
+      ...nodes,
       {
         id: 'N-001',
         kind: 'junction',
@@ -1064,4 +1069,79 @@ describe('simulator: jalan dari Site Editor', () => {
     expect(valid).toBeGreaterThanOrEqual(2)
     expect(maxJump).toBeLessThan(30)
   }, 120_000)
+
+  it('rambu 20 km/jam tanpa banjir overspeed', () => {
+    const files = fleetWorldFromFiles()
+    const f1 = files.fleets.find((f) => f.id === 'F1') as SimFleetDef
+    // ruas haul F1 terpanjang (ruas pertama = ramp lambat, kontrol tidak pernah > 21 km/jam di sana)
+    const fileGraph = loadWorld(files).graph
+    const lenOf = (id: string) => fileGraph.edges.get(id)?.lengthM ?? 0
+    const ref = [...f1.haul.edges].sort((a, b) => lenOf(b.edge) - lenOf(a.edge))[0] as {
+      edge: string
+      dir: 'forward' | 'reverse'
+    }
+    const f1Trucks = new Set(
+      Object.entries(files.assignments)
+        .filter(([, f]) => f === 'F1')
+        .map(([id]) => id),
+    )
+    const run = (withSign: boolean) => {
+      const base = loadWorld(files)
+      const edgeLen = base.graph.edges.get(ref.edge)?.lengthM ?? 0
+      const roads: SimRoadData = {
+        ...splitRoads(base, null),
+        signs: withSign
+          ? [
+              {
+                id: 'RS-T1',
+                segmentId: ref.edge,
+                // rambu di awal ruas searah perjalanan haul: berlaku sepanjang ruas
+                offsetM: ref.dir === 'forward' ? 0 : edgeLen,
+                direction: ref.dir,
+                kmh: 20,
+              },
+            ]
+          : [],
+      }
+      const world = loadWorld({ ...files, roads })
+      const interp = interpreterFromWorld(world)
+      const buf: TelemetryV1[] = []
+      const ops: OpsEvent[] = []
+      const status = new Map<string, UnitStatus>()
+      const engine = new SimEngine(
+        world,
+        { telemetry: (m) => buf.push(m), ops: (e) => ops.push(e) },
+        opts,
+        start,
+      )
+      let signOverspeed = 0
+      let valid = 0
+      const onEdge: number[] = []
+      for (let s = 0; s < 2 * 3600; s += 60) {
+        engine.advance(60)
+        for (const e of ops.splice(0)) if (e.type === 'status_set') status.set(e.unitId, e.status)
+        buf.sort((a, b) => a.ts.localeCompare(b.ts))
+        for (const m of buf.splice(0)) {
+          const unit = engine.units.get(m.unitId)
+          const cls = world.units.find((x) => x.id === m.unitId)?.class ?? 'dump_truck'
+          const r = interp.process(m, { id: m.unitId, cls, fleetId: unit?.fleetId ?? null, opStatus: status.get(m.unitId) })
+          if (!r) continue
+          if (r.overspeed?.zoneRef === 'RS-T1') signOverspeed++
+          if (r.cycle?.status === 'valid' && (unit?.fleetId ?? '').startsWith('F1')) valid++
+          if (f1Trucks.has(m.unitId) && r.roadId === ref.edge && m.speedKmh > 1 && r.loaded)
+            onEdge.push(m.speedKmh)
+        }
+      }
+      return { signOverspeed, valid, onEdge }
+    }
+    const signed = run(true)
+    const control = run(false)
+    expect(signed.signOverspeed).toBeLessThanOrEqual(2)
+    expect(signed.valid).toBeGreaterThanOrEqual(2)
+    expect(signed.onEdge.length).toBeGreaterThan(0)
+    expect(signed.onEdge.some((v) => v <= 21)).toBe(true)
+    expect(control.onEdge.some((v) => v > 21)).toBe(true)
+    // hampir semua sampel bermuatan di ruas itu patuh rambu (toleransi overspeed 3 km/jam)
+    expect(signed.onEdge.filter((v) => v > 24).length / signed.onEdge.length).toBeLessThan(0.05)
+  }, 180_000)
 })

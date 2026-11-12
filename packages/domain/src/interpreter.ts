@@ -206,7 +206,7 @@ export class TelemetryInterpreter {
    * Batas speed jalan terdekat (kalau unit memang di jalan). Rambu batas speed yang sudah dilewati
    * searah perjalanan menggantikan batas ruas; tanpa heading cuma batas ruas.
    */
-  roadLimit(p: XY, headingDeg?: number): { kmh: number; ref: string } | null {
+  roadLimit(p: XY, headingDeg?: number): { kmh: number; ref: string; segmentId: string } | null {
     let best: { seg: RoadSegmentGeo; d: number; i: number } | null = null
     for (const s of this.roads) {
       if (!inBBox(p, s.bbox, s.widthM)) continue
@@ -229,9 +229,9 @@ export class TelemetryInterpreter {
       let diff = Math.abs(headingDeg - pieceHeading(a, b)) % 360
       if (diff > 180) diff = 360 - diff
       const sign = signLimit(signs, best.seg.id, offsetM, diff <= 90 ? 'forward' : 'reverse')
-      if (sign) return { kmh: sign.kmh, ref: sign.id }
+      if (sign) return { kmh: sign.kmh, ref: sign.id, segmentId: best.seg.id }
     }
-    return { kmh: best.seg.speedLimitKmh, ref: best.seg.id }
+    return { kmh: best.seg.speedLimitKmh, ref: best.seg.id, segmentId: best.seg.id }
   }
 
   process(t: TelemetryV1, meta: UnitMeta): Interpretation | null {
@@ -440,7 +440,7 @@ export class TelemetryInterpreter {
       loaded,
       limitKmh,
       limitRef,
-      roadId: road?.ref ?? null,
+      roadId: road?.segmentId ?? null,
       cycle,
       cycleClose,
       overspeed,

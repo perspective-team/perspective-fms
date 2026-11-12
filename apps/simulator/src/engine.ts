@@ -6,6 +6,7 @@
 import {
   chainRoad,
   type EdgeRef,
+  edgeAt,
   INITIAL_SCHEDULE,
   ishomaWindowFor,
   type Path,
@@ -17,6 +18,8 @@ import {
   scheduleToWire,
   shiftAtIn,
   simLoginDelayMs,
+  signLimit,
+  signsBySegment,
   siteMinuteOfDay,
   type XY,
 } from '@fms/domain'
@@ -317,6 +320,7 @@ export class SimEngine {
    */
   applyFleetData(d: FleetWorldData): string[] {
     const dropped = this.world.setFleetData(d)
+    if (d.roads) this.invalidateLimits()
     this.syncFleets()
     return dropped
   }
@@ -849,12 +853,17 @@ export class SimEngine {
     let prof = this.limitCache.get(path.id)
     if (prof) return prof
     prof = []
+    const signs = this.world.speedSigns.length > 0 ? signsBySegment(this.world.speedSigns) : null
     for (let d = 0; d <= path.lengthM + 10; d += 10) {
       let lim = Number.POSITIVE_INFINITY
       for (const off of [0, 5]) {
         const at = pointAt(path, d + off)
         const zone = this.world.geofences.zoneLimit(this.world.geofences.containing({ x: at.x, y: at.y }))
-        lim = Math.min(lim, at.seg.speedLimitKmh, zone?.kmh ?? Number.POSITIVE_INFINITY)
+        // rambu batas speed menggantikan batas ruas (sama dengan interpreter worker)
+        const e = signs ? edgeAt(this.world.graph, path, d + off) : null
+        const list = e ? signs?.get(e.edgeId) : undefined
+        const sign = e && list ? signLimit(list, e.edgeId, e.offsetM, e.dir) : null
+        lim = Math.min(lim, sign?.kmh ?? at.seg.speedLimitKmh, zone?.kmh ?? Number.POSITIVE_INFINITY)
       }
       prof.push(lim)
     }

@@ -166,7 +166,7 @@ describe.skipIf(skip)('reloadRoads', () => {
       const mid = ctx.proj.toXY(116.8564, -0.63585)
       expect(ctx.interpreter.roadLimit(mid)?.ref).not.toBe('E-901')
       await reloadRoads(sql, ctx)
-      expect(ctx.interpreter.roadLimit(mid)).toEqual({ kmh: 17, ref: 'E-901' })
+      expect(ctx.interpreter.roadLimit(mid)).toEqual({ kmh: 17, ref: 'E-901', segmentId: 'E-901' })
       expect(ctx.nodes.has('N-902')).toBe(true)
       expect(ctx.locator.describe(116.8564, -0.63585).segmentId).toBe('E-901')
       await sql`UPDATE road_segment SET is_active = false WHERE id = 'E-901'`
@@ -191,7 +191,7 @@ describe.skipIf(skip)('reloadRoads', () => {
       const heading = headingDeg(a, b)
       expect(ctx.interpreter.roadLimit(a, heading)?.ref).toBe('E02')
       await reloadRoads(sql, ctx)
-      expect(ctx.interpreter.roadLimit(a, heading)).toEqual({ kmh: 12, ref: 'RS-T9' })
+      expect(ctx.interpreter.roadLimit(a, heading)).toEqual({ kmh: 12, ref: 'RS-T9', segmentId: 'E02' })
     })
   })
 })

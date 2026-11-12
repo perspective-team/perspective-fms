@@ -171,10 +171,14 @@ describe('TelemetryInterpreter rambu batas speed', () => {
     const interp = make()
     interp.setSpeedSigns([sign(15)])
     const p = at(0.75)
-    expect(interp.roadLimit(p.xy, p.heading)).toEqual({ kmh: 15, ref: 'RS-T1' })
+    expect(interp.roadLimit(p.xy, p.heading)).toEqual({ kmh: 15, ref: 'RS-T1', segmentId: 'E02' })
     const q = at(0.25)
-    expect(interp.roadLimit(q.xy, q.heading)).toEqual({ kmh: e02.speedLimitKmh, ref: 'E02' })
-    expect(interp.roadLimit(p.xy)).toEqual({ kmh: e02.speedLimitKmh, ref: 'E02' })
+    expect(interp.roadLimit(q.xy, q.heading)).toEqual({ kmh: e02.speedLimitKmh, ref: 'E02', segmentId: 'E02' })
+    expect(interp.roadLimit(p.xy)).toEqual({ kmh: e02.speedLimitKmh, ref: 'E02', segmentId: 'E02' })
+    const [lon, lat] = sp.toLonLat(p.xy.x, p.xy.y)
+    const r = interp.process({ ...tlm('DT-1', 0, 0, 10, 1), lon, lat, headingDeg: p.heading }, truck())
+    expect(r?.limitRef).toBe('RS-T1')
+    expect(r?.roadId).toBe('E02')
   })
 
   it('rambu searah tidak berlaku untuk arah balik', () => {

@@ -12,6 +12,7 @@ import {
   RoadGraph,
   repairEdgeRefs,
   SITE_ORIGIN,
+  type SpeedSign,
   type XY,
 } from '@fms/domain'
 import type { FleetRouteDef, FleetWorldData, SimFleetDef, SimRoadData, SiteConfig } from '@fms/shared'
@@ -47,6 +48,8 @@ export type World = {
   payload(modelId: string, material: string): number
   /** ganti data fleet (rute fleet ditimpa, cache path rute yang berubah dibuang) */
   setFleetData(d: FleetWorldData): string[]
+  /** rambu batas speed aktif (dari `SimRoadData.signs`, baca saja) */
+  speedSigns: SpeedSign[]
   /** ganti graf jalan; rute yang putus disambung (`repairEdgeRefs`), ID rute yang tidak bisa disambung dikembalikan */
   setRoads(r: SimRoadData): string[]
   /** cache path per id */
@@ -155,6 +158,7 @@ export function loadWorld(fleetData: FleetWorldData = fleetWorldFromFiles()): Wo
     assignments: {},
     routes,
     breakdownCategories: masterFiles.breakdownCategories(),
+    speedSigns: [],
     payload(modelId, material) {
       const fromData = payloads[modelId]?.[material]
       if (fromData !== undefined) return fromData
@@ -172,6 +176,7 @@ export function loadWorld(fleetData: FleetWorldData = fleetWorldFromFiles()): Wo
       }
       const before = sig(world.graph)
       world.graph = new RoadGraph(r.edges, r.nodes, proj)
+      world.speedSigns = r.signs ?? []
       const after = sig(world.graph)
       // path tersimpan yang lewat ruas berubah dibuang; Dijkstra (`a>b`) selalu dihitung ulang
       for (const [id, p] of cache) {
