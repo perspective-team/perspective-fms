@@ -524,7 +524,8 @@ export const EN: Record<string, string> = {
   'Klik di peta untuk menambah titik': 'Click the map to add points',
   'Klik lagi untuk menentukan jari-jari': 'Click again to set the radius',
   'Klik titik pusat lingkaran': 'Click the circle center',
-  'Geser titik untuk mengubah bentuk, lalu Simpan': 'Drag points to change the shape, then Save',
+  'Geser titik untuk mengubah bentuk, seret sudut kotak untuk mengubah ukuran, lalu Simpan':
+    'Drag points to reshape, drag a box corner to resize, then Save',
   'Isi nama minimal 3 huruf.': 'Enter a name of at least 3 letters.',
   'Zona speed wajib punya batas speed.': 'A speed zone must have a speed limit.',
   'Batas speed 5 sampai 80 km/jam.': 'Speed limit 5 to 80 km/h.',

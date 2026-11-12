@@ -520,7 +520,8 @@ function MapHint({
   else if (tool === 'circle')
     text =
       draft && !draft.closed ? tr('Klik lagi untuk menentukan jari-jari') : tr('Klik titik pusat lingkaran')
-  else if (tool === 'edit') text = tr('Geser titik untuk mengubah bentuk, lalu Simpan')
+  else if (tool === 'edit')
+    text = tr('Geser titik untuk mengubah bentuk, seret sudut kotak untuk mengubah ukuran, lalu Simpan')
   if (!text) return null
   return (
     <div className="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 rounded-control border border-line bg-surface-1/95 px-3 py-1.5 text-dense text-ink shadow-sm">

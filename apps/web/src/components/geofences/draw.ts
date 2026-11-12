@@ -59,6 +59,46 @@ export function removeAt(ring: LngLat[], i: number): LngLat[] {
   return ring.length <= 3 ? ring : ring.filter((_, j) => j !== i)
 }
 
+export function translateRing(ring: LngLat[], dx: number, dy: number): LngLat[] {
+  return ring.map(([lon, lat]) => round([lon + dx, lat + dy]))
+}
+
+/** 4 sudut kotak batas: SW, SE, NE, NW. */
+export function bboxCorners(ring: LngLat[]): LngLat[] {
+  const xs = ring.map((p) => p[0])
+  const ys = ring.map((p) => p[1])
+  const [w, e, s, n] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
+  return [
+    [w, s],
+    [e, s],
+    [e, n],
+    [w, n],
+  ]
+}
+
+/** Tengah kotak batas. */
+export function ringCenter(ring: LngLat[]): LngLat {
+  const [sw, , ne] = bboxCorners(ring)
+  return round([((sw?.[0] ?? 0) + (ne?.[0] ?? 0)) / 2, ((sw?.[1] ?? 0) + (ne?.[1] ?? 0)) / 2])
+}
+
+/**
+ * Skala seragam dari `center`. Linear di derajat = linear di meter lokal (proyeksi equirectangular),
+ * jadi bentuk tidak gepeng. Faktor minimal 0,05 supaya tidak membalik atau jadi titik.
+ */
+export function scaleRing(ring: LngLat[], center: LngLat, factor: number): LngLat[] {
+  const f = Math.max(0.05, factor)
+  return ring.map(([lon, lat]) =>
+    round([center[0] + (lon - center[0]) * f, center[1] + (lat - center[1]) * f]),
+  )
+}
+
+/** Faktor skala dari seret pegangan: jarak sekarang / jarak awal ke titik tengah. */
+export function scaleFactor(center: LngLat, start: LngLat, now: LngLat): number {
+  const d0 = distanceM(center, start)
+  return d0 === 0 ? 1 : distanceM(center, now) / d0
+}
+
 /** Draft dari geofence tersimpan (lingkaran tetap lingkaran kalau dibuat sebagai lingkaran). */
 export function draftFromFeature(
   geometry: { type: string; coordinates: unknown },

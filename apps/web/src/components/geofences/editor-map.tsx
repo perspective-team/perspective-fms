@@ -11,7 +11,20 @@ import { useEffect, useRef, useState } from 'react'
 import { buildStyle, type SiteMetaLite } from '@/components/map/style'
 import { tr } from '@/lib/i18n'
 import { readThemeColors } from '@/lib/theme-colors'
-import { type Draft, distanceM, insertAt, type LngLat, midpoints, openRing, removeAt } from './draw'
+import {
+  bboxCorners,
+  type Draft,
+  distanceM,
+  insertAt,
+  type LngLat,
+  midpoints,
+  openRing,
+  removeAt,
+  ringCenter,
+  scaleFactor,
+  scaleRing,
+  translateRing,
+} from './draw'
 
 export type Tool = 'select' | 'polygon' | 'circle' | 'edit' | 'route'
 
@@ -79,8 +92,19 @@ function draftFeatures(d: Draft | null, tool: Tool, cursor: LngLat | null): Feat
     ring.forEach((p, i) => {
       out.push(pt(p, { role: 'vertex', i, first: i === 0 }))
     })
-    if (tool === 'edit' && d.closed)
+    if (tool === 'edit' && d.closed && ring.length >= 3) {
       for (const m of midpoints(ring)) out.push(pt(m.p, { role: 'mid', at: m.at }))
+      // kotak batas + 4 pegangan sudut untuk skala dari titik tengah
+      const box = bboxCorners(ring)
+      out.push({
+        type: 'Feature',
+        geometry: { type: 'LineString', coordinates: [...box, box[0] as LngLat] },
+        properties: { role: 'bbox' },
+      })
+      box.forEach((p, i) => {
+        out.push(pt(p, { role: 'corner', i }))
+      })
+    }
   }
   return { type: 'FeatureCollection', features: out }
 }
@@ -97,6 +121,7 @@ export function EditorMap(props: Props) {
   const drag = useRef<
     | { role: 'vertex' | 'center' | 'radius'; i: number }
     | { role: 'body'; from: LngLat; ring: LngLat[] }
+    | { role: 'corner'; center: LngLat; start: LngLat; ring: LngLat[] }
     | null
   >(null)
 
@@ -250,6 +275,25 @@ export function EditorMap(props: Props) {
             'circle-stroke-width': 2,
           },
         },
+        {
+          id: 'ed-draft-bbox',
+          type: 'line',
+          source: 'draft',
+          filter: ['==', ['get', 'role'], 'bbox'],
+          paint: { 'line-color': c['ink-3'], 'line-width': 1, 'line-dasharray': [3, 3] },
+        },
+        {
+          id: 'ed-draft-corner',
+          type: 'circle',
+          source: 'draft',
+          filter: ['==', ['get', 'role'], 'corner'],
+          paint: {
+            'circle-radius': 5,
+            'circle-color': c.ink,
+            'circle-stroke-color': c.bg,
+            'circle-stroke-width': 2,
+          },
+        },
       )
       const m = new Ctor({
         container: ref.current,
@@ -312,7 +356,9 @@ export function EditorMap(props: Props) {
             const [x, y] = at(e)
             const dx = x - g.from[0]
             const dy = y - g.from[1]
-            setDraft({ ...d, ring: g.ring.map(([lon, lat]) => [lon + dx, lat + dy] as LngLat) })
+            setDraft({ ...d, ring: translateRing(g.ring, dx, dy) })
+          } else if (d.shape === 'polygon' && g.role === 'corner') {
+            setDraft({ ...d, ring: scaleRing(g.ring, g.center, scaleFactor(g.center, g.start, at(e))) })
           } else if (d.shape === 'polygon' && g.role === 'vertex') {
             const ring = d.ring.slice()
             ring[g.i] = at(e)
@@ -341,11 +387,24 @@ export function EditorMap(props: Props) {
         drag.current = { role: f.properties.role, i: Number(f.properties.i ?? 0) }
         m.dragPan.disable()
       })
+      m.on('mousedown', 'ed-draft-corner', (e: MapLayerMouseEvent) => {
+        const d = live.current.draft
+        const f = e.features?.[0]
+        if (live.current.tool !== 'edit' || d?.shape !== 'polygon' || !d.closed || !f) return
+        e.preventDefault()
+        const start = bboxCorners(d.ring)[Number(f.properties.i ?? 0)] ?? at(e)
+        drag.current = { role: 'corner', center: ringCenter(d.ring), start, ring: d.ring }
+        m.dragPan.disable()
+      })
       // seret badan polygon = geser utuh (titik sudut dan titik tengah tetap prioritas)
       m.on('mousedown', 'ed-draft-fill', (e: MapLayerMouseEvent) => {
         const d = live.current.draft
         if (live.current.tool !== 'edit' || d?.shape !== 'polygon' || !d.closed || drag.current) return
-        if (m.queryRenderedFeatures(e.point, { layers: ['ed-draft-handle', 'ed-draft-mid'] }).length) return
+        if (
+          m.queryRenderedFeatures(e.point, { layers: ['ed-draft-handle', 'ed-draft-mid', 'ed-draft-corner'] })
+            .length
+        )
+          return
         e.preventDefault()
         drag.current = { role: 'body', from: at(e), ring: d.ring }
         m.dragPan.disable()
@@ -380,7 +439,7 @@ export function EditorMap(props: Props) {
       m.on('mouseleave', 'ed-draft-fill', () => {
         m.getCanvas().style.cursor = ''
       })
-      for (const layer of ['ed-draft-handle', 'ed-draft-mid', 'ed-nodes']) {
+      for (const layer of ['ed-draft-handle', 'ed-draft-mid', 'ed-draft-corner', 'ed-nodes']) {
         m.on('mouseenter', layer, () => {
           m.getCanvas().style.cursor = 'pointer'
         })
