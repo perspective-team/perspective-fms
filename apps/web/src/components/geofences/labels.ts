@@ -1,3 +1,4 @@
+import type { SignType } from '@fms/shared'
 import { Ban, Flag, Gauge, Pickaxe, SquareDashed, Truck, Warehouse } from 'lucide-react'
 import { localized } from '@/lib/i18n'
 
@@ -46,6 +47,20 @@ export const GF_TYPE_DOT: Record<GfType, string> = {
   checkpoint: 'bg-ink-2',
   facility: 'bg-ink-3',
 }
+
+/** Nama jenis rambu (urutan = `SIGN_TYPES`). */
+export const SIGN_LABEL: Record<SignType, string> = localized({
+  speed_limit: 'Batas speed',
+  uphill: 'Tanjakan',
+  downhill: 'Turunan',
+  sharp_curve: 'Tikungan tajam',
+  intersection: 'Simpang',
+  stop: 'Stop',
+  equipment_area: 'Area kerja alat',
+  dust: 'Debu / jarak pandang',
+  no_overtaking: 'Larangan menyalip',
+  text: 'Teks bebas',
+})
 
 export type GfProps = {
   id: string

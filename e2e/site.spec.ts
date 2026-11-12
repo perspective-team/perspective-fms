@@ -333,3 +333,117 @@ test.describe('Site Editor: jalan custom dan STA', () => {
     await expect(page.getByRole('button', { name: /^STA Uji/ })).toHaveCount(0, { timeout: 15_000 })
   })
 })
+
+type SignMap = EdMap & {
+  queryRenderedFeatures: (o: { layers: string[] }) => { properties: { label?: string; id?: string } }[]
+}
+
+/** Label rambu yang tergambar di layer `rp-sign` setelah lompat ke titik + zoom. */
+async function signLabelsAt(page: import('@playwright/test').Page, lonlat: [number, number], zoom: number) {
+  await screenAt(page, lonlat, zoom)
+  return page.evaluate(() =>
+    (window as unknown as { __fmsMap: SignMap }).__fmsMap
+      .queryRenderedFeatures({ layers: ['rp-sign'] })
+      .map((f) => f.properties.label ?? ''),
+  )
+}
+
+/** Titik tengah ruas dari API jalan. */
+async function segmentMid(page: import('@playwright/test').Page, id: string): Promise<[number, number]> {
+  const r = await page.request.get('/api/site/roads')
+  const body = (await r.json()) as {
+    data: {
+      segments: { features: { properties: { id: string }; geometry: { coordinates: [number, number][] } }[] }
+    }
+  }
+  const f = body.data.segments.features.find((x) => x.properties.id === id)
+  if (!f) throw new Error(id)
+  return f.geometry.coordinates[Math.floor(f.geometry.coordinates.length / 2)] as [number, number]
+}
+
+// Rambu: web saja (worker/simulator di stack bersama bisa kode lama, tidak dicek di sini).
+test.describe('Rambu', () => {
+  test.beforeAll(purgeE2eRoads)
+  test.afterAll(purgeE2eRoads)
+
+  // patok KM 1 HR-01 (sama dengan tes STA)
+  const km1: [number, number] = [116.857117, -0.62712]
+
+  test('Rambu tampil di Site Monitoring', async ({ page }) => {
+    await login(page, 'dispatcher')
+    const created = await page.request.post('/api/site/road-signs', {
+      data: { signType: 'sharp_curve', label: 'E2E tikungan', lon: km1[0], lat: km1[1] },
+    })
+    expect(created.status()).toBe(201)
+    const roads = page.waitForResponse((r) => r.url().includes('/api/site/roads') && r.ok())
+    await page.goto('/site')
+    await roads
+    await expect.poll(() => signLabelsAt(page, km1, 17), { timeout: 15_000 }).toContain('E2E tikungan')
+    await page.getByRole('button', { name: 'Rambu tampil' }).click()
+    await expect(page.getByRole('button', { name: 'Rambu disembunyikan' })).toBeVisible()
+    await expect.poll(() => signLabelsAt(page, km1, 17)).toHaveLength(0)
+  })
+
+  test('Rambu batas speed menyembunyikan rambu otomatis ruas', async ({ page }) => {
+    await login(page, 'dispatcher')
+    const mid = await segmentMid(page, 'E02')
+    const created = await page.request.post('/api/site/road-signs', {
+      data: { signType: 'speed_limit', speedLimitKmh: 80, label: 'E2E batas', lon: mid[0], lat: mid[1] },
+    })
+    expect(created.status()).toBe(201)
+    const roads = page.waitForResponse((r) => r.url().includes('/api/site/roads') && r.ok())
+    await page.goto('/site')
+    await roads
+    await page.waitForFunction(() => Boolean((window as unknown as { __fmsMap?: unknown }).__fmsMap))
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          (window as unknown as { __fmsMap: EdMap }).__fmsMap
+            .querySourceFeatures('roads')
+            .some((f) => f.properties.id === 'E02' && f.properties.has_speed_sign === true),
+        ),
+      )
+      .toBe(true)
+  })
+
+  test('Rambu: tambah, ubah, hapus', async ({ page }) => {
+    await login(page, 'dispatcher')
+    const roads = page.waitForResponse((r) => r.url().includes('/api/site/roads') && r.ok())
+    await page.goto('/site/editor')
+    await roads
+    await page.getByRole('tab', { name: 'Rambu & STA' }).click()
+    await page.getByRole('button', { name: 'Tambah rambu' }).click()
+    const p = await screenAt(page, km1, 16)
+    await page.mouse.click(p.x + 5, p.y + 3)
+    await page.getByLabel('Jenis rambu').selectOption({ label: 'Batas speed' })
+    // 75 lalu 65: tetap jauh di atas batas jalan, tidak ada truk live yang jadi overspeed
+    await page.getByLabel('Batas speed (km/jam)').fill('75')
+    await page.getByLabel('Teks', { exact: true }).fill('E2E batas 75')
+    await page.getByRole('button', { name: 'Simpan' }).click()
+    await expect(page.getByText(/disimpan/).first()).toBeVisible()
+    const item = page.getByRole('button', { name: /Batas speed 75/ })
+    await expect(item).toBeVisible()
+    await expect.poll(() => signLabelsAt(page, km1, 17), { timeout: 15_000 }).toContain('E2E batas 75')
+    await item.click()
+    await page.getByLabel('Batas speed (km/jam)').fill('65')
+    await page.getByRole('button', { name: 'Simpan' }).click()
+    await expect(page.getByRole('button', { name: /Batas speed 65/ })).toBeVisible({ timeout: 15_000 })
+    page.once('dialog', (d) => void d.accept())
+    await page.getByRole('button', { name: 'Hapus rambu' }).click()
+    await expect(page.getByRole('button', { name: /Batas speed 65/ })).toHaveCount(0, { timeout: 15_000 })
+  })
+
+  test('Rambu: akses safety ditolak, Site Monitoring tanpa tombol tambah', async ({ page }) => {
+    await login(page, 'safety')
+    expect((await page.request.post('/api/site/road-signs', { data: {} })).status()).toBe(403)
+    expect(
+      (await page.request.patch('/api/site/road-signs/RS-0001', { data: { isActive: false } })).status(),
+    ).toBe(403)
+    await page.context().clearCookies()
+    await login(page, 'dispatcher')
+    await page.goto('/site')
+    await page.getByRole('tab', { name: 'Rambu & STA' }).click()
+    await expect(page.getByText('Rambu', { exact: true }).first()).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Tambah rambu' })).toHaveCount(0)
+  })
+})

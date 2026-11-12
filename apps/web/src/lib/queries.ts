@@ -1,7 +1,8 @@
 'use client'
 
+import type { SignType } from '@fms/shared'
 import { useQuery } from '@tanstack/react-query'
-import type { FeatureCollection } from 'geojson'
+import type { FeatureCollection, Point } from 'geojson'
 import type { SiteMetaLite } from '@/components/map/style'
 import type { UnitHistory } from '@/server/modules/units/history.service'
 import { api } from './api'
@@ -74,7 +75,30 @@ export function useGeofences() {
   })
 }
 
-export type RoadsGeo = { segments: FeatureCollection; nodes: FeatureCollection; sta: FeatureCollection }
+/** Properti fitur rambu (`signs` di `/api/site/roads` dan `/api/tablet/roads`). */
+export type SignProps = {
+  id: string
+  sign_type: SignType
+  speed_limit_kmh: number | null
+  label: string | null
+  direction: 'forward' | 'reverse' | 'both'
+  /** arah lintasan di rambu (derajat kompas), null untuk dua arah */
+  bearing: number | null
+  segment_id: string
+  road: string
+  from_node: string
+  to_node: string
+  source: 'editor' | 'dxf'
+  is_active: boolean
+}
+export type SignCollection = FeatureCollection<Point, SignProps>
+
+export type RoadsGeo = {
+  segments: FeatureCollection
+  nodes: FeatureCollection
+  sta: FeatureCollection
+  signs: SignCollection
+}
 
 /** Jaringan jalan dari DB (ruas aktif dan nonaktif, simpul, STA). Diambil ulang saat `site_changed` road. */
 export function useRoads() {

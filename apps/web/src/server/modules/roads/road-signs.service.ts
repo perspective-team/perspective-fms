@@ -12,7 +12,10 @@ export const SIGN_SNAP_M = 30
 
 /** Aturan per jenis: batas speed butuh angka, teks bebas butuh isi, jenis lain tanpa angka batas. */
 export function checkSign(s: { signType: SignType; speedLimitKmh?: number | null; label?: string | null }) {
-  if (s.signType === 'speed_limit' && (s.speedLimitKmh == null || s.speedLimitKmh < 5 || s.speedLimitKmh > 80))
+  if (
+    s.signType === 'speed_limit' &&
+    (s.speedLimitKmh == null || s.speedLimitKmh < 5 || s.speedLimitKmh > 80)
+  )
     throw new AppError(
       400,
       'SIGN_LIMIT_REQUIRED',

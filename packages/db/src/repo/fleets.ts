@@ -82,7 +82,11 @@ export async function loadFleetWorld(sql: Sql): Promise<FleetWorldData> {
     m[p.materialCode] = p.payload
     payloads[p.modelId] = m
   }
-  const [segs, nodes, signs] = await Promise.all([loadRoadSegments(sql), loadRoadNodes(sql), loadSpeedSigns(sql)])
+  const [segs, nodes, signs] = await Promise.all([
+    loadRoadSegments(sql),
+    loadRoadNodes(sql),
+    loadSpeedSigns(sql),
+  ])
   const roads = {
     edges: segs.map((s) => ({
       id: s.id,

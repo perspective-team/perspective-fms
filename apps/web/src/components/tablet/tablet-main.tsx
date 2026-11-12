@@ -31,6 +31,7 @@ import { ApiError, api } from '@/lib/api'
 import { localized, tr } from '@/lib/i18n'
 import { siteNow, useLive } from '@/lib/live/store'
 import { orderText } from '@/lib/orders'
+import type { SignCollection } from '@/lib/queries'
 import { play } from '@/lib/sound'
 import { ACTIVITY_LABEL, STATUS_DOT, STATUS_LABEL } from '@/lib/status'
 import { cn } from '@/lib/utils'
@@ -50,6 +51,7 @@ import {
 import { LAYER } from './layers'
 import { OtherUnitCard } from './other-unit-card'
 import { ShiftEndButton, ShiftEndConfirm, type ShiftEndResult, ShiftEndSheet } from './shift-end'
+import { useSignAlerts } from './sign-alerts'
 import { useTablet } from './store'
 import { TabletMap } from './tablet-map'
 import { TabletToaster } from './tablet-toaster'
@@ -164,6 +166,7 @@ export function TabletMain({
   meta,
   geofences,
   roads,
+  signs,
   theme,
   onToggleTheme,
   refresh,
@@ -174,6 +177,8 @@ export function TabletMain({
   geofences: FeatureCollection | null
   /** ruas jalan dari DB (null = file statis di style) */
   roads: FeatureCollection | null
+  /** rambu dari Site Editor (toast 200 m sebelum rambu di rute) */
+  signs: SignCollection | null
   theme: 'light' | 'dark'
   onToggleTheme: () => void
   refresh: () => void
@@ -218,6 +223,11 @@ export function TabletMain({
         ? state.fleet.dumpName
         : state.fleet.loadName
       : null
+  // trip baru (muat/kosong berganti, perintah rute baru) = rambu boleh diumumkan lagi
+  const routeKey = orderRoute
+    ? `order-${orderRoute.orderId}`
+    : `${state.fleet?.id ?? 'none'}-${loaded ? 'haul' : 'ret'}`
+  useSignAlerts({ route, routeKey, me: me ?? null, signs })
   const remainingM = useMemo(() => {
     if (!route || !me || route.coordinates.length < 2) return null
     try {
@@ -312,6 +322,7 @@ export function TabletMain({
             unitId={unitId}
             geofences={geofences}
             roads={roads}
+            signs={signs}
             route={route}
             courseUp={courseUp}
             selectedId={picked}

@@ -22,7 +22,10 @@ export function alongRoute(
     const c = coords[i] as [number, number]
     const b: XY = proj.toXY(c[0], c[1])
     const len = dist(a, b)
-    const t = len === 0 ? 0 : Math.max(0, Math.min(1, ((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y)) / (len * len)))
+    const t =
+      len === 0
+        ? 0
+        : Math.max(0, Math.min(1, ((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y)) / (len * len)))
     const q = { x: a.x + t * (b.x - a.x), y: a.y + t * (b.y - a.y) }
     const off = dist(p, q)
     if (!best || off < best.offM) best = { atM: cum + t * len, offM: off, bearingDeg: headingDeg(a, b) }

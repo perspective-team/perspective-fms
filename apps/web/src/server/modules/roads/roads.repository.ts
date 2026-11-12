@@ -370,7 +370,11 @@ const SIGN_COLS = {
   isActive: 'is_active',
 } as const
 
-export async function updateSign(tx: Tx, id: string, patch: Partial<Record<keyof typeof SIGN_COLS, unknown>>) {
+export async function updateSign(
+  tx: Tx,
+  id: string,
+  patch: Partial<Record<keyof typeof SIGN_COLS, unknown>>,
+) {
   const set: Record<string, unknown> = { updated_at: new Date() }
   for (const [k, col] of Object.entries(SIGN_COLS)) {
     const v = patch[k as keyof typeof SIGN_COLS]

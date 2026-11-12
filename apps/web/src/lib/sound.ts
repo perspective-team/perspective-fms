@@ -42,7 +42,7 @@ function tone(freq: number, start: number, dur: number, gain = 0.12, type: Oscil
   osc.stop(t0 + dur + 0.02)
 }
 
-export type SoundKind = 'breakdown' | 'overspeed' | 'message' | 'order' | 'warning'
+export type SoundKind = 'breakdown' | 'overspeed' | 'message' | 'order' | 'warning' | 'sign'
 
 export function play(kind: SoundKind) {
   if (!audioUnlocked()) return
@@ -65,6 +65,11 @@ export function play(kind: SoundKind) {
     case 'order':
       tone(660, 0, 0.12, 0.08)
       tone(880, 0.14, 0.16, 0.08)
+      return
+    case 'sign':
+      // rambu di depan: dua nada naik, lembut (bukan alarm)
+      tone(784, 0, 0.12, 0.1, 'triangle')
+      tone(1046, 0.14, 0.14, 0.1, 'triangle')
       return
   }
 }

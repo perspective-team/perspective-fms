@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Plus, Trash2 } from 'lucide-react'
-import { useState } from 'react'
+import { type ReactNode, useState } from 'react'
 import { EmptyState, ErrorState, LoadingRows } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -106,20 +106,35 @@ export function useStaEditor() {
 
 export type StaEditor = ReturnType<typeof useStaEditor>
 
-export function StaList({ editor: e, readOnly = false }: { editor: StaEditor; readOnly?: boolean }) {
+export function StaList({
+  editor: e,
+  readOnly = false,
+  actions,
+  top,
+}: {
+  editor: StaEditor
+  readOnly?: boolean
+  /** tombol lain di baris Tambah STA (Tambah rambu, Import DXF) */
+  actions?: ReactNode
+  /** isi di atas daftar STA, ikut digulir (daftar rambu) */
+  top?: ReactNode
+}) {
   const q = e.list
   return (
     <>
       {readOnly ? null : (
-        <div className="border-b border-line-subtle p-3">
-          <Button size="sm" className="w-full" onClick={e.startNew}>
+        <div className="flex flex-wrap gap-2 border-b border-line-subtle p-3">
+          {actions}
+          <Button size="sm" className="flex-1" onClick={e.startNew}>
             <Plus />
             {tr('Tambah STA')}
           </Button>
         </div>
       )}
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <p className="px-3 pt-3 text-label text-ink-3">
+        {top}
+        <p className="px-3 pt-3 text-label font-medium text-ink-2">{tr('STA manual')}</p>
+        <p className="px-3 text-label text-ink-3">
           {tr('STA otomatis tiap 50 m per jalan tampil di peta. Di sini STA manual.')}
         </p>
         {q.isPending ? (

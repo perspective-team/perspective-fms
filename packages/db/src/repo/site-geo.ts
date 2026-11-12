@@ -93,7 +93,9 @@ export async function loadRoadNodes(sql: Db | DbTx): Promise<RoadNodeRow[]> {
  */
 export async function loadSpeedSigns(
   sql: Db | DbTx,
-): Promise<{ id: string; segmentId: string; offsetM: number; direction: 'forward' | 'reverse' | 'both'; kmh: number }[]> {
+): Promise<
+  { id: string; segmentId: string; offsetM: number; direction: 'forward' | 'reverse' | 'both'; kmh: number }[]
+> {
   return sql`
     SELECT p.id, p.segment_id, p.offset_m::float8 AS offset_m, p.direction, p.speed_limit_kmh::int AS kmh
     FROM road_point p JOIN road_segment s ON s.id = p.segment_id

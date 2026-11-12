@@ -1124,7 +1124,12 @@ describe('simulator: jalan dari Site Editor', () => {
         for (const m of buf.splice(0)) {
           const unit = engine.units.get(m.unitId)
           const cls = world.units.find((x) => x.id === m.unitId)?.class ?? 'dump_truck'
-          const r = interp.process(m, { id: m.unitId, cls, fleetId: unit?.fleetId ?? null, opStatus: status.get(m.unitId) })
+          const r = interp.process(m, {
+            id: m.unitId,
+            cls,
+            fleetId: unit?.fleetId ?? null,
+            opStatus: status.get(m.unitId),
+          })
           if (!r) continue
           if (r.overspeed?.zoneRef === 'RS-T1') signOverspeed++
           if (r.cycle?.status === 'valid' && (unit?.fleetId ?? '').startsWith('F1')) valid++

@@ -104,10 +104,12 @@ describe.skipIf(skip)('rambu jalan', () => {
   it('aturan: batas tanpa angka, teks tanpa isi, jauh dari jalan', async () => {
     await open(async (sql) => {
       const [lon, lat] = await along(sql, 'E03', 0.5, 4)
-      expect(await fail(signs.createSign({ lon, lat, signType: 'speed_limit' }, 'dispatcher'))).toMatchObject({
-        status: 400,
-        code: 'SIGN_LIMIT_REQUIRED',
-      })
+      expect(await fail(signs.createSign({ lon, lat, signType: 'speed_limit' }, 'dispatcher'))).toMatchObject(
+        {
+          status: 400,
+          code: 'SIGN_LIMIT_REQUIRED',
+        },
+      )
       expect(await fail(signs.createSign({ lon, lat, signType: 'text' }, 'dispatcher'))).toMatchObject({
         status: 400,
         code: 'SIGN_TEXT_REQUIRED',
@@ -154,7 +156,9 @@ describe.skipIf(skip)('rambu jalan', () => {
         code: 'SIGN_LIMIT_REQUIRED',
       })
       await signs.updateSign(r.id, { signType: 'speed_limit', speedLimitKmh: 30 }, 'dispatcher')
-      expect((await roads.roadsGeo()).signs.features.find((f) => f.properties.id === r.id)?.properties).toMatchObject({
+      expect(
+        (await roads.roadsGeo()).signs.features.find((f) => f.properties.id === r.id)?.properties,
+      ).toMatchObject({
         sign_type: 'speed_limit',
         speed_limit_kmh: 30,
       })

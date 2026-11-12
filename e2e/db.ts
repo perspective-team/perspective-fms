@@ -45,7 +45,7 @@ export async function purgeE2eRoads(): Promise<void> {
   const sql = createDb(url, { max: 1, applicationName: 'e2e-cleanup' })
   try {
     await sql.begin(async (tx) => {
-      await tx`DELETE FROM road_point WHERE label LIKE 'STA Uji%'
+      await tx`DELETE FROM road_point WHERE label LIKE 'STA Uji%' OR label LIKE 'E2E%'
         OR segment_id IN (SELECT id FROM road_segment WHERE road_code LIKE ${`${E2E_ROAD_PREFIX}%`})`
       const ends = await tx<{ fromNode: string; toNode: string }[]>`
         DELETE FROM road_segment WHERE road_code LIKE ${`${E2E_ROAD_PREFIX}%`} AND source = 'editor'

@@ -42,6 +42,7 @@ export const LAYER_GROUPS = {
   cameras: ['camera'],
   trail: ['trail'],
   sta: STA_LAYERS,
+  signs: ['rp-sign', 'rp-sign-label'],
 } as const
 export type LayerGroup = keyof typeof LAYER_GROUPS
 
@@ -395,7 +396,8 @@ export function buildStyle(
       id: 'road-sign',
       type: 'symbol',
       source: 'roads',
-      filter: ACTIVE_ROAD,
+      // ruas yang punya rambu batas speed dari Site Editor: rambu otomatis disembunyikan
+      filter: ['all', ACTIVE_ROAD, ['!=', ['get', 'has_speed_sign'], true]] as unknown as FilterSpecification,
       minzoom: 14,
       layout: {
         'symbol-placement': 'line',
@@ -439,6 +441,49 @@ export function buildStyle(
     },
     // STA: titik biru kecil, label kecil menyerong dari jalan; di bawah patok KM supaya patok menang tabrakan label
     ...staLayers(c),
+    // rambu dari Site Editor: batas speed = lingkaran + angka, lainnya ikon per jenis; teks bebas diberi label
+    {
+      id: 'rp-sign',
+      type: 'symbol',
+      source: 'signs',
+      minzoom: 14.5,
+      layout: {
+        'icon-image': [
+          'case',
+          ['==', ['get', 'sign_type'], 'speed_limit'],
+          'sign',
+          ['concat', 'sign-', ['get', 'sign_type']],
+        ],
+        'icon-size': ['interpolate', ['linear'], ['zoom'], 14.5, 0.7, 17, 1],
+        'icon-allow-overlap': true,
+        'text-field': [
+          'case',
+          ['==', ['get', 'sign_type'], 'speed_limit'],
+          ['to-string', ['get', 'speed_limit_kmh']],
+          '',
+        ],
+        'text-font': FONT_MEDIUM,
+        'text-size': ['interpolate', ['linear'], ['zoom'], 14.5, 9, 17, 12.5],
+        'text-allow-overlap': true,
+      },
+      paint: { 'text-color': c['sign-ink'] },
+    },
+    {
+      id: 'rp-sign-label',
+      type: 'symbol',
+      source: 'signs',
+      minzoom: 16,
+      filter: ['==', ['get', 'sign_type'], 'text'],
+      layout: {
+        'text-field': ['coalesce', ['get', 'label'], ''],
+        'text-font': FONT_MEDIUM,
+        'text-size': 10.5,
+        'text-anchor': 'top',
+        'text-offset': [0, 1.4],
+        'text-max-width': 10,
+      },
+      paint: { 'text-color': c.ink, 'text-halo-color': c.bg, 'text-halo-width': 1.4 },
+    },
     // patok KM
     {
       id: 'km-post',
@@ -610,6 +655,7 @@ export function buildStyle(
       roads: { type: 'geojson', data: '/map/road-network.geojson' },
       km: { type: 'geojson', data: '/map/km-markers.geojson' },
       sta: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
+      signs: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
       cameras: { type: 'geojson', data: '/map/cameras.geojson' },
       geofences: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
       trail: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },

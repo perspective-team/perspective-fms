@@ -149,7 +149,8 @@ describe('TelemetryInterpreter rambu batas speed', () => {
   const roads = prepareRoads(sp, segs)
   const e02 = roads.find((r) => r.id === 'E02') as RoadSegmentGeo
   const cum = [0]
-  for (let i = 1; i < e02.pts.length; i++) cum.push((cum[i - 1] as number) + dist(e02.pts[i - 1] as XY, e02.pts[i] as XY))
+  for (let i = 1; i < e02.pts.length; i++)
+    cum.push((cum[i - 1] as number) + dist(e02.pts[i - 1] as XY, e02.pts[i] as XY))
   const lenE02 = cum[cum.length - 1] as number
   /** titik di E02 pada fraksi panjang + heading searah ruas */
   const at = (frac: number) => {
@@ -161,7 +162,13 @@ describe('TelemetryInterpreter rambu batas speed', () => {
     const t = (d - (cum[i - 1] as number)) / ((cum[i] as number) - (cum[i - 1] as number))
     return { xy: { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }, heading: headingDeg(a, b) }
   }
-  const sign = (kmh: number) => ({ id: 'RS-T1', segmentId: 'E02', offsetM: lenE02 * 0.5, direction: 'forward' as const, kmh })
+  const sign = (kmh: number) => ({
+    id: 'RS-T1',
+    segmentId: 'E02',
+    offsetM: lenE02 * 0.5,
+    direction: 'forward' as const,
+    kmh,
+  })
   const make = (geofences: GeofenceInput[] = [], rs = roads) => {
     const it = new TelemetryInterpreter(sp, new GeofenceIndex(sp, geofences), rs, new Map())
     return it
@@ -173,7 +180,11 @@ describe('TelemetryInterpreter rambu batas speed', () => {
     const p = at(0.75)
     expect(interp.roadLimit(p.xy, p.heading)).toEqual({ kmh: 15, ref: 'RS-T1', segmentId: 'E02' })
     const q = at(0.25)
-    expect(interp.roadLimit(q.xy, q.heading)).toEqual({ kmh: e02.speedLimitKmh, ref: 'E02', segmentId: 'E02' })
+    expect(interp.roadLimit(q.xy, q.heading)).toEqual({
+      kmh: e02.speedLimitKmh,
+      ref: 'E02',
+      segmentId: 'E02',
+    })
     expect(interp.roadLimit(p.xy)).toEqual({ kmh: e02.speedLimitKmh, ref: 'E02', segmentId: 'E02' })
     const [lon, lat] = sp.toLonLat(p.xy.x, p.xy.y)
     const r = interp.process({ ...tlm('DT-1', 0, 0, 10, 1), lon, lat, headingDeg: p.heading }, truck())

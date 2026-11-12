@@ -17,7 +17,13 @@ export const createSignSchema = z.object({
 export type CreateSignInput = z.input<typeof createSignSchema>
 
 export const updateSignSchema = z
-  .object({ signType: z.enum(SIGN_TYPES), speedLimitKmh: limit.nullable(), label: label.nullable(), direction, isActive: z.boolean() })
+  .object({
+    signType: z.enum(SIGN_TYPES),
+    speedLimitKmh: limit.nullable(),
+    label: label.nullable(),
+    direction,
+    isActive: z.boolean(),
+  })
   .partial()
   .refine((p) => Object.keys(p).length > 0, 'Tidak ada yang diubah')
 export type UpdateSignInput = z.infer<typeof updateSignSchema>

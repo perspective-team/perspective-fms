@@ -42,6 +42,8 @@ const KEEP_LAYERS = new Set([
   'road-casing',
   'road-fill',
   'road-sign',
+  'rp-sign',
+  'rp-sign-label',
   'zone-sign',
   'km-post',
   'place-label',
@@ -54,6 +56,8 @@ type Props = {
   geofences: FeatureCollection | null
   /** ruas jalan dari DB (jalan baru Site Editor); null = file statis */
   roads?: FeatureCollection | null
+  /** rambu dari Site Editor */
+  signs?: FeatureCollection | null
   route: LineString | null
   courseUp: boolean
   /** unit lain yang dipencet operator: kamera ikut unit itu, null = unit sendiri */
@@ -68,6 +72,7 @@ export function TabletMap({
   unitId,
   geofences,
   roads,
+  signs,
   route,
   courseUp,
   selectedId,
@@ -269,6 +274,7 @@ export function TabletMap({
     const apply = () => {
       if (geofences) (m.getSource('geofences') as GeoJSONSource | undefined)?.setData(geofences)
       if (roads) (m.getSource('roads') as GeoJSONSource | undefined)?.setData(roads)
+      if (signs) (m.getSource('signs') as GeoJSONSource | undefined)?.setData(signs)
       const end = route?.coordinates[route.coordinates.length - 1]
       ;(m.getSource('route') as GeoJSONSource | undefined)?.setData({
         type: 'FeatureCollection',
@@ -289,7 +295,7 @@ export function TabletMap({
       })
     }
     apply()
-  }, [geofences, roads, route, ready])
+  }, [geofences, roads, signs, route, ready])
 
   return <div ref={ref} className="h-full w-full" />
 }

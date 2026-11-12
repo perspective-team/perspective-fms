@@ -21,9 +21,9 @@ import {
   bboxOf,
   dist,
   distToSegment,
-  headingDeg as pieceHeading,
   inBBox,
   type LocalProjection,
+  headingDeg as pieceHeading,
   type XY,
 } from './geo'
 import type { Geofence, GeofenceIndex } from './geofence-index'
@@ -224,7 +224,10 @@ export class TelemetryInterpreter {
       let offsetM = 0
       for (let k = 1; k < best.i; k++) offsetM += dist(pts[k - 1] as XY, pts[k] as XY)
       const len = dist(a, b)
-      const t = len === 0 ? 0 : Math.max(0, Math.min(1, ((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y)) / (len * len)))
+      const t =
+        len === 0
+          ? 0
+          : Math.max(0, Math.min(1, ((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y)) / (len * len)))
       offsetM += t * len
       let diff = Math.abs(headingDeg - pieceHeading(a, b)) % 360
       if (diff > 180) diff = 360 - diff

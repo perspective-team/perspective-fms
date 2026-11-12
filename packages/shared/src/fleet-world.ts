@@ -80,5 +80,11 @@ export type SimRoadData = {
   }[]
   nodes: { id: string; kind: string; name: string; coordinates: [number, number] }[]
   /** rambu batas speed aktif (bentuknya = `SpeedSign[]` di domain) */
-  signs?: { id: string; segmentId: string; offsetM: number; direction: 'forward' | 'reverse' | 'both'; kmh: number }[]
+  signs?: {
+    id: string
+    segmentId: string
+    offsetM: number
+    direction: 'forward' | 'reverse' | 'both'
+    kmh: number
+  }[]
 }

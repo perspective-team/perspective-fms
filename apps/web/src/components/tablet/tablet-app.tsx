@@ -13,6 +13,7 @@ import { ApiError, api } from '@/lib/api'
 import { localizeData, tr } from '@/lib/i18n'
 import { useLive, useUnits } from '@/lib/live/store'
 import { ORDER_STATUS_LABEL, type OrderLite, orderText } from '@/lib/orders'
+import type { SignCollection } from '@/lib/queries'
 import { useSiteMeta } from '@/lib/queries'
 import { play } from '@/lib/sound'
 import { assignmentKey, assignmentToast } from './assignment-view'
@@ -89,7 +90,7 @@ export function TabletApp() {
   })
   const roads = useQuery({
     queryKey: ['tablet-roads'],
-    queryFn: () => api<{ segments: FeatureCollection }>('/api/tablet/roads'),
+    queryFn: () => api<{ segments: FeatureCollection; signs: SignCollection }>('/api/tablet/roads'),
     enabled: stage === 'main',
     staleTime: 60_000,
   })
@@ -518,6 +519,7 @@ export function TabletApp() {
       meta={meta.data}
       geofences={geofences.data ?? null}
       roads={roads.data?.segments ?? null}
+      signs={roads.data?.signs ?? null}
       theme={theme}
       onToggleTheme={() => {
         const next = theme === 'dark' ? 'light' : 'dark'

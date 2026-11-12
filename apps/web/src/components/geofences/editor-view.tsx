@@ -24,6 +24,7 @@ import { SiteLegend } from './legend'
 import { notify } from './notify'
 import { RoadList, RoadPanel, useRoadEditor } from './road-panel'
 import { RouteList, RoutePanel, useRouteEditor } from './route-panel'
+import { SignList, SignPanel, useSignEditor } from './sign-panel'
 import { StaList, StaPanel, useStaEditor } from './sta-panel'
 import { TrailToolbar } from './trail-toolbar'
 
@@ -81,7 +82,9 @@ export function EditorView({
   const route = useRouteEditor()
   const road = useRoadEditor(roads)
   const sta = useStaEditor()
+  const sign = useSignEditor()
   const [showSta, setShowSta] = useState(true)
+  const [showSigns, setShowSigns] = useState(true)
   // jejak hauler cuma di Site Editor (API butuh site_editor)
   const [trailHours, setTrailHours] = useState<TrailHours>(0)
   const [trailFleet, setTrailFleet] = useState('')
@@ -270,6 +273,7 @@ export function EditorView({
     setTool(t === 'route' ? 'route' : 'select')
     road.select(null)
     sta.select(null)
+    sign.select(null)
   }
 
   // alat peta per tab: jalan digambar / titik STA ditaruh, selain itu alat geofence/rute
@@ -279,9 +283,11 @@ export function EditorView({
         ? 'road'
         : 'select'
       : tab === 'sta'
-        ? sta.placing
-          ? 'sta'
-          : 'select'
+        ? sign.placing
+          ? 'sign'
+          : sta.placing
+            ? 'sta'
+            : 'select'
         : tool
 
   // Jalan: Enter selesai menggambar, Esc batal; STA: Esc batal
@@ -293,11 +299,12 @@ export function EditorView({
       if (e.key === 'Escape') {
         if (tab === 'road' && road.drawing) road.cancel()
         if (tab === 'sta' && sta.placing) sta.cancel()
+        if (tab === 'sta' && sign.placing) sign.cancel()
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [tab, readOnly, road, sta])
+  }, [tab, readOnly, road, sta, sign])
 
   // ruas dipilih di daftar: peta zoom ke ruas itu
   const roadSel = road.selected
@@ -464,7 +471,46 @@ export function EditorView({
         ) : tab === 'road' ? (
           <RoadList editor={road} readOnly={readOnly} />
         ) : tab === 'sta' ? (
-          <StaList editor={sta} readOnly={readOnly} />
+          <StaList
+            editor={{
+              ...sta,
+              startNew: () => {
+                sign.select(null)
+                sta.startNew()
+              },
+              select: (id) => {
+                sign.select(null)
+                sta.select(id)
+              },
+            }}
+            readOnly={readOnly}
+            actions={
+              <Button
+                size="sm"
+                variant="secondary"
+                className="flex-1"
+                onClick={() => {
+                  sta.select(null)
+                  sign.startNew()
+                }}
+              >
+                <Plus />
+                {tr('Tambah rambu')}
+              </Button>
+            }
+            top={
+              <SignList
+                editor={{
+                  ...sign,
+                  select: (id) => {
+                    sta.select(null)
+                    sign.select(id)
+                  },
+                }}
+                readOnly={readOnly}
+              />
+            }
+          />
         ) : (
           <RouteList editor={route} readOnly={readOnly} />
         )}
@@ -483,9 +529,18 @@ export function EditorView({
             roadDraft={road.points}
             onRoadPoint={road.addPoint}
             onRoadFinish={road.finish}
-            staPoint={tab === 'sta' ? sta.point : null}
-            onStaPoint={sta.onMapClick}
+            staPoint={tab === 'sta' ? (sign.placing ? sign.point : sta.point) : null}
+            onStaPoint={sign.placing ? sign.onMapClick : sta.onMapClick}
+            onSignClick={
+              tab === 'sta'
+                ? (id) => {
+                    sta.select(null)
+                    sign.select(id)
+                  }
+                : undefined
+            }
             showSta={showSta}
+            showSigns={showSigns}
             onDraftChange={setDraft}
             route={tab === 'route' ? route.line : null}
             routeNodes={tab === 'route' ? route.nodes : []}
@@ -542,23 +597,36 @@ export function EditorView({
             tab={tab}
             tool={tool}
             draft={draft}
-            routeHint={tab === 'road' ? road.hint : tab === 'sta' ? sta.hint : route.hint}
+            routeHint={tab === 'road' ? road.hint : tab === 'sta' ? (sign.hint ?? sta.hint) : route.hint}
           />
         )}
         {/* tombol STA di atas legenda: baris bawah tengah dipakai petunjuk gambar */}
         <div className="absolute bottom-4 left-3 flex flex-col-reverse items-start gap-2">
           <SiteLegend />
-          <Button
-            type="button"
-            size="sm"
-            variant="secondary"
-            aria-pressed={showSta}
-            title={tr('Tampilkan titik STA jalan (mulai zoom 15,5)')}
-            onClick={() => setShowSta((v) => !v)}
-            className={cn(!showSta && 'text-ink-3')}
-          >
-            {showSta ? tr('STA tampil') : tr('STA disembunyikan')}
-          </Button>
+          <div className="flex gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              aria-pressed={showSta}
+              title={tr('Tampilkan titik STA jalan (mulai zoom 15,5)')}
+              onClick={() => setShowSta((v) => !v)}
+              className={cn(!showSta && 'text-ink-3')}
+            >
+              {showSta ? tr('STA tampil') : tr('STA disembunyikan')}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              aria-pressed={showSigns}
+              title={tr('Tampilkan rambu jalan (mulai zoom 14,5)')}
+              onClick={() => setShowSigns((v) => !v)}
+              className={cn(!showSigns && 'text-ink-3')}
+            >
+              {showSigns ? tr('Rambu tampil') : tr('Rambu disembunyikan')}
+            </Button>
+          </div>
         </div>
       </div>
 
@@ -569,7 +637,11 @@ export function EditorView({
         ) : tab === 'road' ? (
           <RoadPanel editor={road} readOnly={readOnly} />
         ) : tab === 'sta' ? (
-          <StaPanel editor={sta} readOnly={readOnly} />
+          sign.placing || sign.selected ? (
+            <SignPanel editor={sign} readOnly={readOnly} />
+          ) : (
+            <StaPanel editor={sta} readOnly={readOnly} />
+          )
         ) : readOnly && selected ? (
           <GeofenceInfo
             props={selected.properties}

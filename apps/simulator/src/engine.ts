@@ -17,9 +17,9 @@ import {
   scheduleFromWire,
   scheduleToWire,
   shiftAtIn,
-  simLoginDelayMs,
   signLimit,
   signsBySegment,
+  simLoginDelayMs,
   siteMinuteOfDay,
   type XY,
 } from '@fms/domain'

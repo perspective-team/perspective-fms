@@ -8,7 +8,12 @@ const s = (id: string, offsetM: number, direction: SpeedSign['direction'], kmh: 
   direction,
   kmh,
 })
-const all = [s('A', 100, 'forward', 20), s('B', 300, 'forward', 40), s('C', 200, 'reverse', 15), s('D', 50, 'both', 25)]
+const all = [
+  s('A', 100, 'forward', 20),
+  s('B', 300, 'forward', 40),
+  s('C', 200, 'reverse', 15),
+  s('D', 50, 'both', 25),
+]
 
 describe('signLimit', () => {
   it('arah maju: rambu terakhir yang sudah dilewati', () => {

@@ -25,6 +25,7 @@ const DEFAULT_LAYERS: Record<LayerGroup, boolean> = {
   cameras: true,
   trail: true,
   sta: true,
+  signs: true,
 }
 
 export function LiveView({ initialUnit, canUnits }: { initialUnit: string | null; canUnits: boolean }) {

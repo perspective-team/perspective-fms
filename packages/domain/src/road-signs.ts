@@ -5,7 +5,13 @@
  */
 export type SignDirection = 'forward' | 'reverse' | 'both'
 
-export type SpeedSign = { id: string; segmentId: string; offsetM: number; direction: SignDirection; kmh: number }
+export type SpeedSign = {
+  id: string
+  segmentId: string
+  offsetM: number
+  direction: SignDirection
+  kmh: number
+}
 
 /** Rambu speed yang berlaku di posisi `offsetM` (dari from_node) ruas `segmentId`, arah `dir`. */
 export function signLimit(

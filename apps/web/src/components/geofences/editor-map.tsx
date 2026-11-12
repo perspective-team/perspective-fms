@@ -9,7 +9,8 @@ import { RoadGraph, type Snap, snapEndpoint } from '@fms/domain'
 import type { Feature, FeatureCollection, LineString, Point } from 'geojson'
 import type { GeoJSONSource, MapLayerMouseEvent, MapMouseEvent, Map as MlMap } from 'maplibre-gl'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { buildStyle, type SiteMetaLite, STA_LAYERS } from '@/components/map/style'
+import { registerImages } from '@/components/map/icons'
+import { buildStyle, LAYER_GROUPS, type SiteMetaLite, STA_LAYERS } from '@/components/map/style'
 import { tr } from '@/lib/i18n'
 import type { RoadsGeo } from '@/lib/queries'
 import { readThemeColors } from '@/lib/theme-colors'
@@ -28,7 +29,7 @@ import {
   translateRing,
 } from './draw'
 
-export type Tool = 'select' | 'polygon' | 'circle' | 'edit' | 'route' | 'road' | 'sta'
+export type Tool = 'select' | 'polygon' | 'circle' | 'edit' | 'route' | 'road' | 'sta' | 'sign'
 
 const KEEP = new Set([
   'background',
@@ -41,6 +42,7 @@ const KEEP = new Set([
   'km-post',
   'place-label',
   ...STA_LAYERS,
+  ...LAYER_GROUPS.signs,
 ])
 
 const EMPTY: FeatureCollection = { type: 'FeatureCollection', features: [] }
@@ -64,6 +66,8 @@ type Props = {
   /** tab Rambu & STA: klik peta = titik STA manual */
   staPoint?: [number, number] | null
   onStaPoint?: (p: [number, number]) => void
+  /** tab Rambu & STA: klik rambu di peta = pilih */
+  onSignClick?: (id: string) => void
   /** ganti nilai untuk zoom ke fitur tertentu */
   focus?: { bbox: [number, number, number, number]; key: string } | null
   /** jejak hauler (garis 2 titik dengan `n`), null = mati */
@@ -72,6 +76,8 @@ type Props = {
   roads?: RoadsGeo | null
   /** layer STA tampil */
   showSta?: boolean
+  /** layer rambu tampil */
+  showSigns?: boolean
   className?: string
 }
 
@@ -196,6 +202,7 @@ export function EditorMap(props: Props) {
     trail,
     roads,
     showSta = true,
+    showSigns = true,
     className,
   } = props
   const ref = useRef<HTMLDivElement>(null)
@@ -488,6 +495,7 @@ export function EditorMap(props: Props) {
         maxZoom: meta.view.max_zoom,
       })
       m.addControl(new NavigationControl({ showCompass: false }), 'bottom-right')
+      registerImages(m, c)
       map.current = m
       // akses debug & e2e (Playwright), pola sama dengan site-map
       ;(window as unknown as { __fmsMap?: MlMap }).__fmsMap = m
@@ -528,9 +536,23 @@ export function EditorMap(props: Props) {
           p.onRoadPoint?.(at(e))
           return
         }
-        if (p.tool === 'sta') {
+        if (p.tool === 'sta' || p.tool === 'sign') {
           p.onStaPoint?.(at(e))
           return
+        }
+        if (p.tool === 'select' && p.onSignClick) {
+          const r = 8
+          const hit = m.queryRenderedFeatures(
+            [
+              [e.point.x - r, e.point.y - r],
+              [e.point.x + r, e.point.y + r],
+            ],
+            { layers: ['rp-sign'] },
+          )[0]
+          if (hit?.properties?.id) {
+            p.onSignClick(String(hit.properties.id))
+            return
+          }
         }
         if (p.tool === 'select') {
           const hit = m.queryRenderedFeatures(e.point, { layers: ['ed-gf-fill'] })
@@ -682,13 +704,15 @@ export function EditorMap(props: Props) {
     ;(m.getSource('roads') as GeoJSONSource | undefined)?.setData(roads.segments)
     ;(m.getSource('nodes') as GeoJSONSource | undefined)?.setData(roads.nodes)
     ;(m.getSource('sta') as GeoJSONSource | undefined)?.setData(roads.sta)
+    if (roads.signs) (m.getSource('signs') as GeoJSONSource | undefined)?.setData(roads.signs)
   }, [ready, roads])
 
   useEffect(() => {
     const m = map.current
     if (!ready || !m) return
     for (const id of STA_LAYERS) m.setLayoutProperty(id, 'visibility', showSta ? 'visible' : 'none')
-  }, [ready, showSta])
+    for (const id of LAYER_GROUPS.signs) m.setLayoutProperty(id, 'visibility', showSigns ? 'visible' : 'none')
+  }, [ready, showSta, showSigns])
 
   // jejak hauler (di bawah geofence)
   useEffect(() => {
@@ -726,7 +750,9 @@ export function EditorMap(props: Props) {
     const m = map.current
     if (!ready || !m) return
     m.getCanvas().style.cursor =
-      tool === 'polygon' || tool === 'circle' || tool === 'road' || tool === 'sta' ? 'crosshair' : ''
+      tool === 'polygon' || tool === 'circle' || tool === 'road' || tool === 'sta' || tool === 'sign'
+        ? 'crosshair'
+        : ''
     const vis = tool === 'route' ? 'visible' : 'none'
     m.setLayoutProperty('ed-nodes', 'visibility', vis)
     m.setLayoutProperty('ed-nodes-label', 'visibility', vis)
