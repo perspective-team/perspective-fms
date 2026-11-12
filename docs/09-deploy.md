@@ -71,6 +71,8 @@ Menu Unit (12 Nov 2026): migration `20261112000000_units_access.sql` memberi kun
 
 Site Editor (12 Nov 2026): migration `20261112010000_site_editor_access.sql` memberi kunci `site_editor` ke dispatcher dan admin, serta ke role lain (termasuk role custom dari menu Hak akses) yang sudah punya `geofences`. Cabut lewat menu Hak akses kalau tidak diinginkan. Tidak perlu seed. Kalau menu Editor belum muncul setelah `make up-prod`, jalankan `docker compose exec redis redis-cli INCR access:version`.
 
+Geofence berpasangan (13 Nov 2026, Site Editor S2): migration `20261113100000_paired_geofence.sql` menambah tipe `destination`, kolom `geofence.parent_id`, fungsi `fms_destination_box`, dan langsung membuat kotak kuning untuk tiap area front/Processor yang dipotong jalan (data seed: 9 kotak). Cukup `make up-prod`, tidak perlu `make seed-prod`. Worker dan simulator ikut image baru dari `up-prod` (aturan 2 kotak, antri di jalan masuk). Ritase sebelum 13 Nov tidak dihitung ulang.
+
 ## Akun developer
 
 Menu Hak akses cuma bisa dibuka role `developer`. Akunnya tidak punya password bawaan di repo dan tidak muncul di Masuk cepat. Buat atau ganti password-nya di server (password diketik tanpa tampil, tidak tersimpan di history shell):

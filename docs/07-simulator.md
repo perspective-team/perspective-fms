@@ -49,6 +49,8 @@ interupsi: STANDBY(alasan) | BREAKDOWN | REFUEL | ISHOMA | OFFLINE (tetap jalan,
 ```
 
 - Muat: antri FIFO di excavator, manuver 30 sampai 40 detik (di UI dihitung Loading), jumlah pass = `passes` model +-1, waktu per pass = `cycle_s` excavator +-10%.
+- Titik tunggu antrian ada di jalan masuk, di luar area kerja, supaya Queue jatuh di kotak kuning destination (S2): antri muat mulai 80 m dari titik muat lalu 17 m per truk (`QUEUE_LOAD_FIRST_M`, area front radius 70 m), antri buang mulai 95 m dari titik buang lalu 30 m per truk (`QUEUE_DUMP_FIRST_M`, disposal radius 85 m, ROM 75 m), gabung antrian buang di 200 m sebelum titik buang (`DUMP_JOIN_M`). Truk yang langsung dilayani tidak berubah.
+- `sim:check -- --paired` memasang kotak destination tiruan (cincin radius area + 80 m di sekitar simpul tiap area kerja, `ringDestinations`) untuk mengecek aturan 2 kotak; tanpa flag tetap aturan lama (geofence file tanpa kotak). Kotak cincin cuma fixture, bukan `fms_destination_box`. Hasil 13 Nov 2026: Rit dan Produksi sama persis di kedua mode; `!` di F1/F2/F4 sudah ada sebelum S2.
 - Payload = nominal x N(1; 0,04), dibatasi 0,90 sampai 1,08. Nominal = `model_payload` model + material fleet dari data fleet (database), cadangan payload model di `equipment-models.json`, lalu payload pertama model, lalu 20 (`world.payload`). Truk dengan `payload_source = plm` mengirim `payload` selama angkut. FMX (timbangan) mengirim payload saat lewat ROM.
 - Buang: kapasitas titik buang 2 truk (disposal) atau 1 (ROM). Durasi `dump_s` +-10%. Manuver di titik buang dihitung Dumping di UI.
 - Isi BBM: kalau level tangki < 25% setelah buang, rute ke Fuel Station (delay D03, 8 sampai 12 menit), lalu lanjut.

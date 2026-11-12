@@ -159,13 +159,37 @@ Fase satu siklus truk:
 Queue loading -> Loading -> Travel load -> Queue dump -> Dumping -> Travel empty -> (Queue loading ...)
 ```
 
-Aturan deteksi (angka di `site.json > rules`):
+### Aturan 2 kotak (berlaku mulai 13 Nov 2026)
+
+Berlaku mulai 13 Nov 2026 (migration `20261113100000_paired_geofence.sql`). Ritase sebelumnya dihitung dengan aturan lama dan tidak dihitung ulang.
+
+Tiap area kerja punya dua kotak: **W** = area kerja (front merah `loading`, Processor ungu `dumping`) dan **D** = kotak kuning `destination` di jalan masuk (ID `GF-DS-` + ekor ID area kerja, dibuat otomatis dari jalan yang memotong batas area).
+
+| Kejadian                                                   | Truk kosong, sisi front      | Truk bermuatan, sisi processor |
+| ---------------------------------------------------------- | ---------------------------- | ------------------------------ |
+| masuk D                                                    | `queue_load` (Queue loading) | `queue_dump` (Queue dump)      |
+| masuk W                                                    | `loading`                    | `dumping`                      |
+| diam di W >= 60 dtk (front) / 25 dtk (processor), keluar W | jadi bermuatan               | jadi kosong, **1 rit dicatat** |
+| keluar W lewat D, lalu keluar D                            | `hauling` (Travel load)      | `returning` (Travel empty)     |
+
+- Arti waktu: `queue_load_at` = masuk D front, `load_start_at` = masuk W front, `load_end_at` = keluar W front, `dump_arrive_at` = masuk D processor, `dump_start_at` = masuk W processor, `dump_end_at` = keluar W processor, `cycle_end_at` = masuk D front berikutnya.
+- Diam dihitung di mana pun di dalam W (berhenti = < 3 km/jam); tidak perlu dekat excavator atau titik buang. Excavator baru dihitung "loading" kalau truk diam di sampingnya (supaya excavator nganggur tetap terlihat).
+- D front cuma berlaku untuk truk kosong, D processor cuma untuk truk bermuatan.
+- **Fleet lain**: D dan W cuma dihitung kalau area itu target fleet truk (Setting fleet: area front / area buang) **atau** truk berhenti di dalamnya. Truk yang lewat kotak fleet lain tanpa berhenti tetap Travel, siklusnya tidak ditutup.
+- **Truk menunggu di dalam area front = Loading** (jawaban Abel Q3). Cuma kotak kuning yang dihitung antri. Akibatnya dibanding data lama: `load_s` naik, `queue_load_s` turun.
+- Buang tanpa muat (truk kosong di W processor) dan muat ulang saat bermuatan tetap butuh titik buang / excavator, sama dengan aturan lama.
+- **Cadangan**: area kerja tanpa D (belum ada jalan memotong, atau D/areanya nonaktif) memakai aturan lama di bawah apa adanya.
+
+### Aturan lama (area tanpa kotak destination, dan ritase sebelum 13 Nov 2026)
+
+Angka di `site.json > rules`:
 
 1. Truk masuk geofence `loading` dan berhenti (speed < 3 km/jam) di radius 160 m dari excavator saat excavator lagi memuat truk lain: **antri muat**.
 2. Truk diam di dalam geofence loading minimal 60 detik dekat excavator: **muat**. Muat selesai saat truk keluar geofence loading.
 3. Setelah muat, truk masuk geofence `dumping` yang materialnya cocok dan diam minimal 25 detik: **buang**. Satu ritase dicatat saat truk keluar geofence dumping.
 4. Siklus ditutup saat truk tiba lagi di geofence loading mana pun (`cycle_end_at`).
-5. Ritase ditandai `suspect` kalau: muat tanpa buang, buang tanpa muat, dwell terlalu singkat, atau siklus > 120 menit. Ritase suspect tidak masuk total produksi, tapi tetap kelihatan di laporan supaya bisa dicek.
+
+Untuk kedua aturan: ritase ditandai `suspect` kalau muat tanpa buang, buang tanpa muat, dwell terlalu singkat, atau siklus > 120 menit. Ritase suspect tidak masuk total produksi, tapi tetap kelihatan di laporan supaya bisa dicek.
 
 Payload per ritase:
 - HD785-7 dan HD465-7R: dari payload meter OEM (Komatsu PLM), `payload_source = plm`.

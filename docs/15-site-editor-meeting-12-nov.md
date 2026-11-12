@@ -44,7 +44,7 @@ Abel minta: dipahami lengkap dulu, proper, best practice, mudah dipakai, semua i
 ## D. Urutan kerja yang disarankan (per sesi)
 
 1. U-3 daftar unit + halaman detail (berdiri sendiri, data sudah ada).
-2. Site Editor dasar: pisah halaman, geser/skala polygon utuh, warna per fungsi, geofence berpasangan (destination + processor/front) dan status otomatis per cycle.
+2. Site Editor dasar: pisah halaman, geser/skala polygon utuh, warna per fungsi, geofence berpasangan (destination + processor/front) dan status otomatis per cycle. Status: S1 selesai (`feat/site-editor-s1`), S2 geofence berpasangan selesai 13 Nov (`feat/site-editor-s2`), menunggu tes manual Abel.
 3. Jalan custom + waypoint STA + rambu online + notifikasi tablet.
 4. Machine trail di Site Editor.
 5. Pemandu arah tablet (pakai jalan + waypoint dari langkah 3).

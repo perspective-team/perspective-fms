@@ -4,7 +4,7 @@ Catatan keputusan yang menunggu atau sudah dijawab Abel. Pertanyaan baru ditulis
 
 ## Terbuka
 
-Dari rancangan Site Editor (`docs/superpowers/specs/2026-11-12-site-editor-design.md`, 12 Nov). Belum dikodekan, jadi belum ada asumsi yang jalan:
+Dari rancangan Site Editor (`docs/superpowers/specs/2026-11-12-site-editor-design.md`, 12 Nov). S1 dan S2 sudah dikodekan; S2 memakai jawaban no. 3 (menunggu di dalam area front = Loading, cuma kotak kuning yang antri). No. 1 dan 4 sudah dijawab tapi belum dikodekan:
 
 1. Rambu batas speed sekaligus jadi batas resmi overspeed? Saran: ya, satu sumber dengan angka di tablet. **Dijawab Abel 12 Nov: ya.**
 2. Boleh tambah dependency `dxf-parser` untuk import DXF? Koordinat DXF dari klien pakai UTM 50S (EPSG:32750)? **Dijawab Abel 12 Nov: boleh `dxf-parser`; pakai UTM 50S sampai ada contoh file klien. Claude bikin file DXF contoh untuk tes di app.**

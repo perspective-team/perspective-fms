@@ -68,6 +68,8 @@ Di mode terang, warna delay (`#FAB219`) dan aksen kontrasnya rendah: penanda waj
 
 Warna ikut permintaan klien (demo 8 Nov 2026): Front loading merah, Processor (dumping) ungu sejak Site Editor S1, Destination kuning (kotak antri, mulai S2), waypoint jalan biru (mulai S4). Tidak bentrok dengan status unit karena beda bentuk (area besar transparan vs penanda titik), dan restricted tetap beda karena arsir + garis putus-putus.
 
+Label tipe di UI: "Area front", "Processor" (tipe `dumping`, juga di tablet "Processor: {nama}" dan Master data), "Destination". Nama geofence lama ("Area Disposal ...") tidak diubah. Di Site Editor kotak destination tampil di grup "Destination" (titik `bg-gf-destination`, ikon `SquareDashed`), isi 18% aktif, ikut tersorot (isi 32%) saat area kerjanya dipilih. Form area kerja punya kartu kecil `border-line-subtle` berisi status kotak + tombol outline "Buat ulang dari jalan masuk" (+ ghost "Gambar kotak destination" kalau belum ada); form kotak destination: select tipe `disabled`, baris "Area kerja: {nama}" dengan ikon `MapPin`, tanpa batas speed, material, excavator, dan Hapus.
+
 ### 2.4 Grafik
 
 Ikuti aturan dataviz (hasil validasi palet di repo ini):

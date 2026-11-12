@@ -97,9 +97,11 @@ Satu tempat untuk semua data satu unit (12 Nov, U-3). Rancangan: `docs/superpowe
 - Daftar geofence per tipe + toggle aktif. Gambar polygon/lingkaran baru di peta, edit titik, seret bagian dalam polygon untuk menggeser seluruh area, seret pegangan di sudut kotak putus-putus untuk mengubah ukuran dari titik tengah (pegangan 15% di luar kotak, jadi titik sudut persegi tetap bisa digeser sendiri), set tipe, nama, batas speed, material, excavator terkait.
 - Geofence bawaan peta cuma bisa dinonaktifkan. Geofence buatan editor bisa dihapus selama belum punya riwayat.
 - Area front/disposal yang dipakai fleet aktif: tipe, excavator, dan status aktif tidak bisa diubah di editor (ditolak dengan petunjuk ke Setting fleet); bentuk dan nama tetap boleh.
-- Area front dan area disposal otomatis disambung ke simpul jalan terdekat saat disimpan (`fillGeofenceNode`: simpul di dalam polygon atau paling jauh 20 m dari tepinya). Form menampilkan "Terhubung ke jalan di {simpul}" atau "Belum terhubung ke jalan. Perluas area sampai mencakup simpul jalan tempat truk berhenti." Area disposal yang belum terhubung tidak bisa dipilih jadi titik buang di Setting fleet.
+- Area front dan Processor otomatis disambung ke simpul jalan terdekat saat disimpan (`fillGeofenceNode`: simpul di dalam polygon atau paling jauh 20 m dari tepinya). Form menampilkan "Terhubung ke jalan di {simpul}" atau "Belum terhubung ke jalan. Perluas area sampai mencakup simpul jalan tempat truk berhenti." Processor yang belum terhubung tidak bisa dipilih jadi titik buang di Setting fleet.
 - Rute: pilih titik asal & tujuan di jaringan jalan, sistem cari rute tercepat, bisa tambah waypoint (hanya titik jaringan jalan). Simpan, lalu kirim ke unit/fleet: tiap unit dapat perintah `follow_route`, jalan lewat rute, lalu standby di tujuan sampai Lanjut kerja. Setelah operator menekan Terima, tablet menampilkan garis rute itu dan tujuannya (menggantikan rute fleet) sampai ada perintah lain yang diterima atau sudah lewat 12 jam. Rute yang sudah dikirim tidak bisa dihapus.
 - Kriteria: geofence baru langsung dipakai worker (ritase/overspeed/zona) tanpa restart.
+- **Kotak destination (S2)**: tiap area front dan Processor punya kotak kuning "Destination <nama area>" di jalan masuk (grup "Destination" di daftar, isi 18%, garis 1,5 px). Dibuat otomatis dari jalan yang memotong batas area (migration, seed, dan saat area kerja baru disimpan). Pilih area kerja = kotaknya ikut tersorot. Form area kerja: "Buat ulang dari jalan masuk" (konfirmasi kalau kotak sudah ada), atau "Belum punya kotak destination" + "Gambar kotak destination". Form kotak: tipe terkunci, baris "Area kerja: <nama>", tanpa material, excavator, batas speed, dan tombol Hapus; bentuk boleh diubah. Simpan kotak: bagian yang menimpa area kerjanya dipotong, ditolak kalau lebih dari 30 m dari area atau menimpa area kerja lain. Area kerja baru tanpa jalan memotong: toast peringatan "Gambar kotak destination manual". Label tipe `dumping` sekarang "Processor".
+- Kriteria S2: status truk otomatis Queue loading (di kotak kuning front) -> Loading -> Travel load -> Queue dump -> Dumping -> Travel empty, 1 putaran = 1 rit (aturan: 03-domain-mining bagian 4).
 
 ### A6. Komunikasi [W]
 
@@ -278,7 +280,7 @@ Target layar: tablet 10 inci landscape (1280 x 800), plus HP posisi berdiri (dic
 
 - Overspeed: bingkai layar merah + angka speed berkedip pelan + bunyi bip sampai speed turun.
 - Masuk area terlarang: toast Zona (ikon `TriangleAlert`, garis merah) dengan nama zona. Zona speed baru: toast Zona dengan nama zona + batasnya.
-- Mendekati area front/disposal: toast "Mendekati area front/disposal", contoh "Masuk Area Front EX-02, batas 10 km/jam".
+- Masuk area front/Processor: toast berjudul "Area front: {nama}" atau "Processor: {nama}" (kotak destination tidak memunculkan toast).
 
 ### B8. Mode siang/malam [S]
 
