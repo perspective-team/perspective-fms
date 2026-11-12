@@ -58,7 +58,9 @@ export type RoadNodeRow = {
 export type GeofenceRow = {
   id: string
   name: string
-  type: 'loading' | 'dumping' | 'checkpoint' | 'speed_zone' | 'restricted' | 'facility'
+  type: 'loading' | 'dumping' | 'checkpoint' | 'speed_zone' | 'restricted' | 'facility' | 'destination'
+  /** Area kerja pemilik kotak destination (cuma diisi untuk tipe `destination`). */
+  parentId: string | null
   speedLimitKmh: number | null
   materialCode: string | null
   loaderUnitId: string | null
@@ -82,7 +84,28 @@ export async function loadRoadNodes(sql: Db): Promise<RoadNodeRow[]> {
 
 export async function loadGeofences(sql: Db): Promise<GeofenceRow[]> {
   return sql<GeofenceRow[]>`
-    SELECT id, name, type, speed_limit_kmh, material_code, loader_unit_id, node_id, is_active, props,
+    SELECT id, name, type, parent_id, speed_limit_kmh, material_code, loader_unit_id, node_id, is_active, props,
            ST_AsGeoJSON(geom, 7)::jsonb AS geometry
     FROM geofence ORDER BY id`
+}
+
+/** ID kotak destination sebuah area kerja: `GF-LZ-01` jadi `GF-DS-LZ-01`. */
+export function destinationIdFor(parentId: string): string {
+  return `GF-DS-${parentId.slice(3)}`
+}
+
+/**
+ * Buat atau ganti bentuk kotak destination area kerja dari `fms_destination_box` (rumus satu-satunya, di SQL).
+ * Kembali null kalau rumus tidak menghasilkan kotak (tidak ada jalan memotong); kotak lama dibiarkan.
+ */
+export async function upsertDestinationBox(sql: Db | DbTx, parentId: string): Promise<string | null> {
+  const id = destinationIdFor(parentId)
+  const rows = await sql<{ id: string }[]>`
+    INSERT INTO geofence (id, name, type, parent_id, is_active, props, geom)
+    SELECT ${id}, 'Destination ' || g.name, 'destination', g.id, true, '{"source":"auto"}', b
+    FROM geofence g, LATERAL fms_destination_box(g.id) b
+    WHERE g.id = ${parentId} AND b IS NOT NULL
+    ON CONFLICT (id) DO UPDATE SET geom = EXCLUDED.geom, is_active = true, updated_at = now()
+    RETURNING id`
+  return rows[0]?.id ?? null
 }

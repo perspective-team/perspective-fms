@@ -93,6 +93,7 @@ const gf = (id: string, type: GeofenceRow['type'], nodeId: string | null): Geofe
   id,
   name: id,
   type,
+  parentId: null,
   speedLimitKmh: null,
   materialCode: null,
   loaderUnitId: null,

@@ -1,7 +1,14 @@
 /** Indeks geofence untuk cek "unit ada di zona mana" dengan cepat (proyeksi meter + bbox). */
 import { type BBox, bboxOf, inBBox, type LocalProjection, pointInRing, type XY } from './geo'
 
-export type GeofenceType = 'loading' | 'dumping' | 'checkpoint' | 'speed_zone' | 'restricted' | 'facility'
+export type GeofenceType =
+  | 'loading'
+  | 'dumping'
+  | 'checkpoint'
+  | 'speed_zone'
+  | 'restricted'
+  | 'facility'
+  | 'destination'
 
 export type GeofenceInput = {
   id: string
