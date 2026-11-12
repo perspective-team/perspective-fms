@@ -1,4 +1,5 @@
 export * from './access'
+export * from './along'
 export * from './assignment'
 export * from './attendance'
 export * from './detectors'
