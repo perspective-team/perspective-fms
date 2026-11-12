@@ -34,3 +34,28 @@ export async function purgeE2eFleets(): Promise<void> {
     await sql.end({ timeout: 5 })
   }
 }
+
+/** Kode jalan buatan tes e2e. `purgeE2eRoads` menghapus jalan berawalan ini + STA uji. */
+export const E2E_ROAD_PREFIX = 'E2E'
+
+/** Hapus jalan editor buatan e2e (ruas, titik di jalan, simpul editor yatim) dan STA manual uji. */
+export async function purgeE2eRoads(): Promise<void> {
+  const url = process.env.DATABASE_URL
+  if (!url) return
+  const sql = createDb(url, { max: 1, applicationName: 'e2e-cleanup' })
+  try {
+    await sql.begin(async (tx) => {
+      await tx`DELETE FROM road_point WHERE label LIKE 'STA Uji%'
+        OR segment_id IN (SELECT id FROM road_segment WHERE road_code LIKE ${`${E2E_ROAD_PREFIX}%`})`
+      const ends = await tx<{ fromNode: string; toNode: string }[]>`
+        DELETE FROM road_segment WHERE road_code LIKE ${`${E2E_ROAD_PREFIX}%`} AND source = 'editor'
+        RETURNING from_node, to_node`
+      const ids = ends.flatMap((e) => [e.fromNode, e.toNode])
+      await tx`DELETE FROM road_node n WHERE n.source = 'editor' AND n.id = ANY(${ids})
+        AND NOT EXISTS (SELECT 1 FROM road_segment s WHERE s.from_node = n.id OR s.to_node = n.id)
+        AND NOT EXISTS (SELECT 1 FROM route r WHERE r.from_node = n.id OR r.to_node = n.id)`
+    })
+  } finally {
+    await sql.end({ timeout: 5 })
+  }
+}

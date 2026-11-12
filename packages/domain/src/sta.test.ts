@@ -72,6 +72,16 @@ describe('staPoints', () => {
     expect(pts.find((p) => p.m === 150)?.m100).toBe(false)
   })
 
+  it('rot: sudut label searah jalan, selalu tegak (-90 sampai 90)', () => {
+    const pts = staPoints(hr01)
+    for (const p of pts) {
+      expect(p.rot).toBeGreaterThanOrEqual(-90)
+      expect(p.rot).toBeLessThan(90)
+    }
+    // E01 dari ROM ke barat laut (lon turun, lat naik): searah jalan = sedikit miring dari horizontal
+    expect(Math.abs(pts[1]?.rot ?? 99)).toBeLessThan(45)
+  })
+
   it('tidak bergeser setelah ruas dipecah', () => {
     const e05 = seg('E05')
     const mid = Math.floor(e05.coordinates.length / 2)

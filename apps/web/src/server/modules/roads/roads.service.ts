@@ -25,6 +25,8 @@ export type StaProps = {
   road: string
   segment_id: string
   source: 'auto' | 'manual'
+  /** sudut label searah jalan (STA otomatis) */
+  rot?: number
   id?: string
 }
 
@@ -292,6 +294,7 @@ export async function roadsGeo(): Promise<{
               m100: p.m100,
               road: p.road,
               segment_id: p.segmentId,
+              rot: p.rot,
               source: 'auto',
             },
           }),

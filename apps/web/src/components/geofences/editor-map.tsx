@@ -5,9 +5,10 @@
  * (tanpa library draw). Draft & alat dibaca lewat ref supaya handler tidak perlu dipasang ulang.
  */
 import 'maplibre-gl/dist/maplibre-gl.css'
-import type { Feature, FeatureCollection, LineString } from 'geojson'
+import { RoadGraph, type Snap, snapEndpoint } from '@fms/domain'
+import type { Feature, FeatureCollection, LineString, Point } from 'geojson'
 import type { GeoJSONSource, MapLayerMouseEvent, MapMouseEvent, Map as MlMap } from 'maplibre-gl'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { buildStyle, type SiteMetaLite, STA_LAYERS } from '@/components/map/style'
 import { tr } from '@/lib/i18n'
 import type { RoadsGeo } from '@/lib/queries'
@@ -27,7 +28,7 @@ import {
   translateRing,
 } from './draw'
 
-export type Tool = 'select' | 'polygon' | 'circle' | 'edit' | 'route'
+export type Tool = 'select' | 'polygon' | 'circle' | 'edit' | 'route' | 'road' | 'sta'
 
 const KEEP = new Set([
   'background',
@@ -56,6 +57,13 @@ type Props = {
   route?: LineString | null
   routeNodes?: string[]
   onNodeClick?: (nodeId: string) => void
+  /** tab Jalan: titik jalan yang sedang digambar, klik tambah titik, klik dua kali selesai */
+  roadDraft?: [number, number][]
+  onRoadPoint?: (p: [number, number]) => void
+  onRoadFinish?: () => void
+  /** tab Rambu & STA: klik peta = titik STA manual */
+  staPoint?: [number, number] | null
+  onStaPoint?: (p: [number, number]) => void
   /** ganti nilai untuk zoom ke fitur tertentu */
   focus?: { bbox: [number, number, number, number]; key: string } | null
   /** jejak hauler (garis 2 titik dengan `n`), null = mati */
@@ -117,6 +125,64 @@ function draftFeatures(d: Draft | null, tool: Tool, cursor: LngLat | null): Feat
   return { type: 'FeatureCollection', features: out }
 }
 
+/** Radius tempel ujung jalan (m), sama dengan server (`snapEndpoint`). */
+const SNAP_M = 25
+
+/** Graf jalan di klien, cuma untuk pratinjau tempel (server yang memutuskan). */
+function graphOf(roads: RoadsGeo | null | undefined): RoadGraph | null {
+  if (!roads) return null
+  type P = Record<string, unknown>
+  return new RoadGraph(
+    (roads.segments.features as Feature<LineString, P>[]).map((f) => ({
+      id: String(f.properties.id),
+      road: String(f.properties.road),
+      road_name: String(f.properties.road_name),
+      from_node: String(f.properties.from_node),
+      to_node: String(f.properties.to_node),
+      kind: String(f.properties.kind),
+      length_m: Number(f.properties.length_m),
+      speed_limit_kmh: Number(f.properties.speed_limit_kmh),
+      grade_pct: null,
+      active: f.properties.is_active !== false,
+      coordinates: f.geometry.coordinates as [number, number][],
+    })),
+    (roads.nodes.features as Feature<Point, P>[]).map((f) => ({
+      id: String(f.properties.id),
+      kind: String(f.properties.kind),
+      name: String(f.properties.name),
+      coordinates: f.geometry.coordinates as [number, number],
+    })),
+  )
+}
+
+/**
+ * Fitur jalan yang digambar: garis (sampai kursor), titik, cincin tempel 25 m di kursor, dan titik tempelnya
+ * kalau ujung akan menempel ke simpul/ruas. Titik STA manual yang dipilih ikut di sini.
+ */
+function roadDraftFeatures(
+  pts: LngLat[],
+  cursorAt: LngLat | null,
+  snap: Snap | null,
+  pxPerM: number,
+  sta: LngLat | null,
+): FeatureCollection {
+  const out: Feature[] = []
+  const line = cursorAt ? [...pts, snap && snap.kind !== 'free' ? snap.lonlat : cursorAt] : pts
+  if (line.length >= 2)
+    out.push({
+      type: 'Feature',
+      geometry: { type: 'LineString', coordinates: line },
+      properties: { role: 'line' },
+    })
+  pts.forEach((p, i) => {
+    out.push(pt(p, { role: 'vertex', first: i === 0 }))
+  })
+  if (cursorAt) out.push(pt(cursorAt, { role: 'ring', r: Math.max(6, SNAP_M * pxPerM) }))
+  if (snap && snap.kind !== 'free') out.push(pt(snap.lonlat, { role: 'snap' }))
+  if (sta) out.push(pt(sta, { role: 'sta' }))
+  return { type: 'FeatureCollection', features: out }
+}
+
 export function EditorMap(props: Props) {
   const {
     meta,
@@ -146,6 +212,23 @@ export function EditorMap(props: Props) {
     | null
   >(null)
 
+  const graph = useRef<RoadGraph | null>(null)
+  graph.current = useMemo(() => graphOf(roads), [roads])
+  const roadCursor = useRef<LngLat | null>(null)
+
+  const redrawRoad = () => {
+    const m = map.current
+    if (!m) return
+    const p = live.current
+    const c = p.tool === 'road' ? roadCursor.current : null
+    const snap = c && graph.current ? snapEndpoint(graph.current, c, SNAP_M) : null
+    // px per meter di lintang site: 2^zoom x 512 px per keliling bumi
+    const pxPerM = (512 * 2 ** m.getZoom()) / (40_075_016.7 * Math.cos((meta.center[1] * Math.PI) / 180))
+    ;(m.getSource('road-draft') as GeoJSONSource | undefined)?.setData(
+      roadDraftFeatures(p.tool === 'road' ? (p.roadDraft ?? []) : [], c, snap, pxPerM, p.staPoint ?? null),
+    )
+  }
+
   const redrawDraft = () => {
     const m = map.current
     if (!m) return
@@ -169,6 +252,7 @@ export function EditorMap(props: Props) {
       style.sources.nodes = { type: 'geojson', data: '/map/road-nodes.geojson', promoteId: 'id' }
       style.sources.route = { type: 'geojson', data: EMPTY }
       style.sources.trail = { type: 'geojson', data: EMPTY }
+      style.sources['road-draft'] = { type: 'geojson', data: EMPTY }
       const typeColor = [
         'match',
         ['get', 'type'],
@@ -359,6 +443,40 @@ export function EditorMap(props: Props) {
             'circle-stroke-width': 2,
           },
         },
+        // jalan yang digambar + cincin tempel 25 m
+        {
+          id: 'ed-road-draft',
+          type: 'line',
+          source: 'road-draft',
+          filter: ['==', ['get', 'role'], 'line'],
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: { 'line-color': c.accent, 'line-width': 3 },
+        },
+        {
+          id: 'ed-road-ring',
+          type: 'circle',
+          source: 'road-draft',
+          filter: ['==', ['get', 'role'], 'ring'],
+          paint: {
+            'circle-radius': ['get', 'r'],
+            'circle-color': 'transparent',
+            'circle-stroke-color': c['ink-2'],
+            'circle-stroke-width': 1,
+            'circle-stroke-opacity': 0.7,
+          },
+        },
+        {
+          id: 'ed-road-vertex',
+          type: 'circle',
+          source: 'road-draft',
+          filter: ['in', ['get', 'role'], ['literal', ['vertex', 'snap', 'sta']]],
+          paint: {
+            'circle-radius': ['match', ['get', 'role'], 'snap', 7, 'sta', 6, 4.5],
+            'circle-color': ['match', ['get', 'role'], 'snap', c.accent, 'sta', c['gf-waypoint'], c.bg],
+            'circle-stroke-color': ['match', ['get', 'role'], 'snap', c.bg, c.accent],
+            'circle-stroke-width': 2,
+          },
+        },
       )
       const m = new Ctor({
         container: ref.current,
@@ -400,6 +518,20 @@ export function EditorMap(props: Props) {
           else setDraft({ ...d, radiusM: Math.max(10, distanceM(d.center, at(e))), closed: true })
           return
         }
+        if (p.tool === 'road') {
+          // klik kedua dari klik dua kali jatuh di titik yang sama: abaikan
+          const last = p.roadDraft?.[p.roadDraft.length - 1]
+          if (last) {
+            const a = m.project(last)
+            if (Math.hypot(a.x - e.point.x, a.y - e.point.y) < 4) return
+          }
+          p.onRoadPoint?.(at(e))
+          return
+        }
+        if (p.tool === 'sta') {
+          p.onStaPoint?.(at(e))
+          return
+        }
         if (p.tool === 'select') {
           const hit = m.queryRenderedFeatures(e.point, { layers: ['ed-gf-fill'] })
           // geofence terkecil di bawah kursor (zona kecil di dalam zona besar tetap bisa dipilih)
@@ -409,6 +541,7 @@ export function EditorMap(props: Props) {
       })
 
       m.on('dblclick', () => {
+        if (live.current.tool === 'road') live.current.onRoadFinish?.()
         const d = live.current.draft
         if (live.current.tool === 'polygon' && d?.shape === 'polygon' && !d.closed && d.ring.length >= 3)
           setDraft({ ...d, closed: true })
@@ -416,6 +549,11 @@ export function EditorMap(props: Props) {
 
       m.on('mousemove', (e: MapMouseEvent) => {
         const p = live.current
+        if (p.tool === 'road') {
+          roadCursor.current = at(e)
+          redrawRoad()
+          return
+        }
         const d = p.draft
         if (drag.current && d) {
           const g = drag.current
@@ -530,6 +668,13 @@ export function EditorMap(props: Props) {
       (map.current?.getSource('geofences') as GeoJSONSource | undefined)?.setData(geofences)
   }, [ready, geofences])
 
+  // jalan yang digambar / titik STA manual
+  // biome-ignore lint/correctness/useExhaustiveDependencies: redrawRoad baca ref
+  useEffect(() => {
+    if (tool !== 'road') roadCursor.current = null
+    if (ready) redrawRoad()
+  }, [ready, tool, props.roadDraft, props.staPoint, roads])
+
   // jalan, simpul, STA dari DB
   useEffect(() => {
     const m = map.current
@@ -580,7 +725,8 @@ export function EditorMap(props: Props) {
   useEffect(() => {
     const m = map.current
     if (!ready || !m) return
-    m.getCanvas().style.cursor = tool === 'polygon' || tool === 'circle' ? 'crosshair' : ''
+    m.getCanvas().style.cursor =
+      tool === 'polygon' || tool === 'circle' || tool === 'road' || tool === 'sta' ? 'crosshair' : ''
     const vis = tool === 'route' ? 'visible' : 'none'
     m.setLayoutProperty('ed-nodes', 'visibility', vis)
     m.setLayoutProperty('ed-nodes-label', 'visibility', vis)

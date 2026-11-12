@@ -22,10 +22,12 @@ import { GeofenceInfo } from './geofence-info'
 import { GF_TYPE_DOT, GF_TYPE_LABEL, GF_TYPES, type GfProps } from './labels'
 import { SiteLegend } from './legend'
 import { notify } from './notify'
+import { RoadList, RoadPanel, useRoadEditor } from './road-panel'
 import { RouteList, RoutePanel, useRouteEditor } from './route-panel'
+import { StaList, StaPanel, useStaEditor } from './sta-panel'
 import { TrailToolbar } from './trail-toolbar'
 
-type Tab = 'geofence' | 'route'
+type Tab = 'geofence' | 'road' | 'sta' | 'route'
 /** `parentId`: sedang menggambar kotak destination untuk area kerja itu */
 type Mode =
   | { kind: 'idle' }
@@ -77,6 +79,9 @@ export function EditorView({
   const [query, setQuery] = useState('')
   const [focus, setFocus] = useState<{ bbox: [number, number, number, number]; key: string } | null>(null)
   const route = useRouteEditor()
+  const road = useRoadEditor(roads)
+  const sta = useStaEditor()
+  const [showSta, setShowSta] = useState(true)
   // jejak hauler cuma di Site Editor (API butuh site_editor)
   const [trailHours, setTrailHours] = useState<TrailHours>(0)
   const [trailFleet, setTrailFleet] = useState('')
@@ -263,7 +268,42 @@ export function EditorView({
     reset()
     setSelectedId(null)
     setTool(t === 'route' ? 'route' : 'select')
+    road.select(null)
+    sta.select(null)
   }
+
+  // alat peta per tab: jalan digambar / titik STA ditaruh, selain itu alat geofence/rute
+  const mapTool: Tool =
+    tab === 'road'
+      ? road.drawing && !road.finished
+        ? 'road'
+        : 'select'
+      : tab === 'sta'
+        ? sta.placing
+          ? 'sta'
+          : 'select'
+        : tool
+
+  // Jalan: Enter selesai menggambar, Esc batal; STA: Esc batal
+  useEffect(() => {
+    if ((tab !== 'road' && tab !== 'sta') || readOnly) return
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.target as HTMLElement).closest('input, select, textarea')) return
+      if (tab === 'road' && e.key === 'Enter') road.finish()
+      if (e.key === 'Escape') {
+        if (tab === 'road' && road.drawing) road.cancel()
+        if (tab === 'sta' && sta.placing) sta.cancel()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [tab, readOnly, road, sta])
+
+  // ruas dipilih di daftar: peta zoom ke ruas itu
+  const roadSel = road.selected
+  useEffect(() => {
+    if (roadSel) zoomTo(roadSel)
+  }, [roadSel, zoomTo])
 
   const editingShape = mode.kind === 'edit' && mode.shape
 
@@ -293,6 +333,8 @@ export function EditorView({
           {(
             [
               ['geofence', 'Geofence'],
+              ['road', tr('Jalan')],
+              ['sta', tr('Rambu & STA')],
               ['route', tr('Rute')],
             ] as const
           ).map(([k, label]) => (
@@ -419,6 +461,10 @@ export function EditorView({
               )}
             </div>
           </>
+        ) : tab === 'road' ? (
+          <RoadList editor={road} readOnly={readOnly} />
+        ) : tab === 'sta' ? (
+          <StaList editor={sta} readOnly={readOnly} />
         ) : (
           <RouteList editor={route} readOnly={readOnly} />
         )}
@@ -432,8 +478,14 @@ export function EditorView({
             geofences={gfq.data ?? null}
             selectedId={selectedId}
             draft={tab === 'geofence' ? draft : null}
-            tool={tool}
-            onSelect={(id) => select(id)}
+            tool={mapTool}
+            onSelect={(id) => tab === 'geofence' && select(id)}
+            roadDraft={road.points}
+            onRoadPoint={road.addPoint}
+            onRoadFinish={road.finish}
+            staPoint={tab === 'sta' ? sta.point : null}
+            onStaPoint={sta.onMapClick}
+            showSta={showSta}
             onDraftChange={setDraft}
             route={tab === 'route' ? route.line : null}
             routeNodes={tab === 'route' ? route.nodes : []}
@@ -485,14 +537,39 @@ export function EditorView({
             className="absolute top-3 right-3"
           />
         )}
-        {readOnly ? null : <MapHint tab={tab} tool={tool} draft={draft} routeHint={route.hint} />}
-        <SiteLegend className="absolute bottom-4 left-3" />
+        {readOnly ? null : (
+          <MapHint
+            tab={tab}
+            tool={tool}
+            draft={draft}
+            routeHint={tab === 'road' ? road.hint : tab === 'sta' ? sta.hint : route.hint}
+          />
+        )}
+        {/* tombol STA di atas legenda: baris bawah tengah dipakai petunjuk gambar */}
+        <div className="absolute bottom-4 left-3 flex flex-col-reverse items-start gap-2">
+          <SiteLegend />
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            aria-pressed={showSta}
+            title={tr('Tampilkan titik STA jalan (mulai zoom 15,5)')}
+            onClick={() => setShowSta((v) => !v)}
+            className={cn(!showSta && 'text-ink-3')}
+          >
+            {showSta ? tr('STA tampil') : tr('STA disembunyikan')}
+          </Button>
+        </div>
       </div>
 
       {/* kanan */}
       <aside className="min-h-0 border-l border-line bg-surface-1">
         {tab === 'route' ? (
           <RoutePanel editor={route} readOnly={readOnly} />
+        ) : tab === 'road' ? (
+          <RoadPanel editor={road} readOnly={readOnly} />
+        ) : tab === 'sta' ? (
+          <StaPanel editor={sta} readOnly={readOnly} />
         ) : readOnly && selected ? (
           <GeofenceInfo
             props={selected.properties}
@@ -629,7 +706,7 @@ function MapHint({
   routeHint: string | null
 }) {
   let text: string | null = null
-  if (tab === 'route') text = routeHint
+  if (tab !== 'geofence') text = routeHint
   else if (tool === 'polygon')
     text =
       draft?.shape === 'polygon' && draft.ring.length >= 3

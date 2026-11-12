@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { purgeE2eRoads } from './db'
 import { login } from './helpers'
 
 // Site Monitoring (baca saja) dan Site Editor (kunci site_editor).
@@ -48,6 +49,21 @@ test('role tanpa site_editor: halaman dialihkan, API ubah ditolak', async ({ pag
   expect(g.status()).toBe(403)
   const d = await page.request.delete('/api/site/geofences/GF-LZ-01')
   expect(d.status()).toBe(403)
+  // jalan & STA: baca boleh (peta dasar), ubah ditolak
+  expect((await page.request.get('/api/site/roads')).status()).toBe(200)
+  expect((await page.request.post('/api/site/roads', { data: {} })).status()).toBe(403)
+  expect((await page.request.patch('/api/site/roads/E01', { data: { isActive: false } })).status()).toBe(403)
+  expect((await page.request.post('/api/site/road-points', { data: {} })).status()).toBe(403)
+})
+
+test('Site Monitoring: tab Jalan dan Rambu & STA tanpa tombol ubah', async ({ page }) => {
+  await login(page, 'dispatcher')
+  await page.goto('/site')
+  await page.getByRole('tab', { name: 'Jalan', exact: true }).click()
+  await expect(page.getByRole('button', { name: /^HR-01/ }).first()).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Jalan baru' })).toHaveCount(0)
+  await page.getByRole('tab', { name: 'Rambu & STA' }).click()
+  await expect(page.getByRole('button', { name: 'Tambah STA' })).toHaveCount(0)
 })
 
 test('editor: seret sudut kotak mengubah ukuran polygon (tanpa simpan)', async ({ page }) => {
@@ -174,7 +190,7 @@ type StaMap = {
   once: (ev: string, fn: () => void) => void
   isStyleLoaded: () => boolean
   loaded: () => boolean
-  queryRenderedFeatures: (o: { layers: string[] }) => { properties: { label: string } }[]
+  queryRenderedFeatures: (o: { layers: string[] }) => { properties: { label: string; road?: string } }[]
   getZoom: () => number
 }
 
@@ -215,4 +231,105 @@ test('STA tampil di zoom 17', async ({ page }) => {
   expect(z16.s100.length).toBeGreaterThan(0)
   const z15 = await staAt(page, rom, 15)
   expect(z15.s50.length + z15.s100.length, `zoom ${z15.zoom}`).toBe(0)
+})
+
+type EdMap = StaMap & {
+  project: (p: [number, number]) => { x: number; y: number }
+  querySourceFeatures: (s: string) => { properties: Record<string, unknown> }[]
+}
+
+/** Lompat ke titik + zoom, tunggu diam, kembali posisi titik itu di layar (px halaman). */
+async function screenAt(page: import('@playwright/test').Page, lonlat: [number, number], zoom: number) {
+  await page.waitForFunction(() => Boolean((window as unknown as { __fmsMap?: unknown }).__fmsMap))
+  const p = await page.evaluate(
+    async ({ lonlat, zoom }) => {
+      const m = (window as unknown as { __fmsMap: EdMap }).__fmsMap
+      await new Promise<void>((done) => {
+        m.once('idle', () => done())
+        m.jumpTo({ center: lonlat, zoom })
+      })
+      return m.project(lonlat)
+    },
+    { lonlat, zoom },
+  )
+  const box = await page.locator('canvas.maplibregl-canvas').boundingBox()
+  if (!box) throw new Error('peta tidak tampil')
+  return { x: box.x + p.x, y: box.y + p.y }
+}
+
+test.describe('Site Editor: jalan custom dan STA', () => {
+  test.beforeAll(purgeE2eRoads)
+  test.afterAll(purgeE2eRoads)
+
+  test('Jalan: gambar jalan menempel ke simpul', async ({ page }) => {
+    await login(page, 'dispatcher')
+    const roads = page.waitForResponse((r) => r.url().includes('/api/site/roads') && r.ok())
+    await page.goto('/site/editor')
+    await roads
+    await page.getByRole('tab', { name: 'Jalan', exact: true }).click()
+    await page.getByRole('button', { name: 'Jalan baru' }).click()
+    // WS (Workshop) lalu dua titik ke selatan, jauh dari jalan lain
+    const ws: [number, number] = [116.856384, -0.633127]
+    const a = await screenAt(page, ws, 16)
+    await page.mouse.click(a.x + 3, a.y)
+    await page.mouse.click(a.x + 20, a.y + 80)
+    await page.mouse.dblclick(a.x + 10, a.y + 140)
+    await page.getByLabel('Kode jalan').fill('E2E-01')
+    await page.getByLabel('Nama jalan').fill('Jalan Uji E2E')
+    await page.getByRole('button', { name: 'Simpan' }).click()
+    await expect(page.getByText(/E2E-01 disimpan/)).toBeVisible()
+    await expect(page.getByRole('button', { name: /^E2E-01/ })).toBeVisible()
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          (window as unknown as { __fmsMap: EdMap }).__fmsMap
+            .querySourceFeatures('roads')
+            .some((f) => f.properties.road === 'E2E-01' && f.properties.from_node === 'WS'),
+        ),
+      )
+      .toBe(true)
+    // panel memilih ruas baru dan peta terbang ke sana: lompat ulang tiap percobaan sampai STA jalan ini tergambar
+    await expect
+      .poll(async () => {
+        await screenAt(page, [116.8563, -0.6339], 17.5)
+        return page.evaluate(() =>
+          (window as unknown as { __fmsMap: EdMap }).__fmsMap
+            .queryRenderedFeatures({ layers: ['sta-50'] })
+            .filter((f) => f.properties.road === 'E2E-01')
+            .map((f) => f.properties.label),
+        )
+      })
+      .toContain('STA 0+050')
+    page.once('dialog', (d) => void d.accept())
+    await page.getByRole('button', { name: 'Hapus jalan' }).click()
+    await expect(page.getByRole('button', { name: /^E2E-01/ })).toHaveCount(0, { timeout: 15_000 })
+  })
+
+  test('Rambu & STA: tambah STA manual', async ({ page }) => {
+    await login(page, 'dispatcher')
+    const roads = page.waitForResponse((r) => r.url().includes('/api/site/roads') && r.ok())
+    await page.goto('/site/editor')
+    await roads
+    await page.getByRole('tab', { name: 'Rambu & STA' }).click()
+    await page.getByRole('button', { name: 'Tambah STA' }).click()
+    // patok KM 1 HR-01
+    const p = await screenAt(page, [116.857117, -0.62712], 16)
+    await page.mouse.click(p.x + 40, p.y + 5)
+    await page.getByLabel('Label STA').fill('STA Uji')
+    await page.getByRole('button', { name: 'Simpan' }).click()
+    await expect(page.getByText(/STA Uji disimpan/)).toBeVisible()
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          (window as unknown as { __fmsMap: EdMap }).__fmsMap
+            .querySourceFeatures('sta')
+            .some((f) => f.properties.source === 'manual' && f.properties.label === 'STA Uji'),
+        ),
+      )
+      .toBe(true)
+    await page.getByRole('button', { name: /^STA Uji/ }).click()
+    page.once('dialog', (d) => void d.accept())
+    await page.getByRole('button', { name: 'Hapus STA' }).click()
+    await expect(page.getByRole('button', { name: /^STA Uji/ })).toHaveCount(0, { timeout: 15_000 })
+  })
 })

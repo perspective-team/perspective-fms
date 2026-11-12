@@ -96,21 +96,22 @@ function staLayers(c: ThemeColors): LayerSpecification[] {
         'text-field': ['get', 'label'],
         'text-font': g.id === 'sta-manual' ? FONT_MEDIUM : FONT,
         'text-size': 10,
-        // menyerong dari titik: tidak menimpa badan jalan, baik jalan mendatar maupun tegak
-        'text-variable-anchor': ['top-left', 'bottom-right', 'top-right', 'bottom-left'],
-        // jarak label ikut lebar jalan di layar (jalan melebar saat zoom masuk)
-        'text-radial-offset': [
+        // label searah jalan, digeser ke luar tepi jalan (jarak ikut lebar jalan di layar, melebar saat zoom masuk)
+        'text-rotation-alignment': 'map',
+        'text-rotate': ['coalesce', ['get', 'rot'], 0],
+        'text-anchor': 'bottom',
+        'text-offset': [
           'interpolate',
           ['exponential', 2],
           ['zoom'],
           15,
-          1.2,
+          ['literal', [0, -0.8]],
           17,
-          3.8,
+          ['literal', [0, -2.4]],
           19,
-          13,
-        ] as unknown as number,
-        'text-padding': 4,
+          ['literal', [0, -8]],
+        ] as unknown as [number, number],
+        'text-padding': 2,
         'text-allow-overlap': false,
       },
       paint: {
