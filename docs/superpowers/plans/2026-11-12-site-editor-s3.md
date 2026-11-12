@@ -28,6 +28,13 @@
 - Simulator restart leaves a time gap: no straight line bridging two far points. SQL `gap <= 30 s`; checked once in psql inside a rolled back transaction (Task 1 step).
 - Turning trail off or switching to `/site` read mode must not keep fetching every 5 minutes: query `enabled` only when hours > 0 and not read only. Test in Task 2 e2e (Mati = no source features).
 
+## Dikerjakan beda dari rencana
+
+- `fleetId` memakai `fleetIdSchema` dari dispatch (`^F\d{1,3}$`), bukan regex baru.
+- Layer jadi dua: `trail-casing` (`--bg`) + `trail` (`--ink-2`), disisipkan sebelum `road-name` (di bawah nama jalan, patok KM, dan geofence), bukan satu layer `ed-trail`.
+- SQL dites di vitest lewat `withRollback` (DB sungguhan), bukan cuma psql.
+- Semua task selesai 12 Nov: commit `7959ae7`, `8126b8b`, `bcfc20f` + perbaikan review.
+
 ---
 
 ### Task 1: Trail endpoint

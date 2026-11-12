@@ -1,7 +1,7 @@
 # Site Monitoring, Site Editor, jalan, rambu, pemandu arah: rancangan
 
 Tanggal: 12 Nov 2026. Sumber: `docs/15-site-editor-meeting-12-nov.md` (bagian A = hasil meeting, bagian E = jawaban Abel, mengikat), kode di branch `feat/demo-feedback-w2`.
-Status: S1 selesai (`feat/site-editor-s1`), S2 geofence berpasangan selesai 13 Nov (`feat/site-editor-s2`, menunggu tes manual Abel); S3 sampai S5 belum. Daftar unit (U-3) dan hak akses CRUD punya rancangan sendiri.
+Status: S1 selesai (`feat/site-editor-s1`), S2 geofence berpasangan selesai 13 Nov (`feat/site-editor-s2`, menunggu tes manual Abel), S3 machine trail selesai 12 Nov (`feat/site-editor-s3`, menunggu tes manual Abel); S4 sampai S6 belum. Daftar unit (U-3) dan hak akses CRUD punya rancangan sendiri.
 
 Tanda: **[Abel]** = diputuskan Abel di `docs/15` bagian E. **[Claude]** = keputusan Claude, boleh dibalik Abel. Sisanya bebas untuk builder.
 

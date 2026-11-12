@@ -185,8 +185,8 @@ Site      GET  /api/site/geofences | GET /api/site/routes   (file peta statis di
           GET  /api/site/trail?hours=1|8|24&fleetId=F1   (jejak hauler S3, mundur dari jam site: telemetri `dump_truck`
            dibulatkan ke grid 0,0001 derajat, titik berurutan per unit dengan jeda <= 30 s dan sel beda jadi ruas, arah
            dinormalkan, digabung di SQL dengan `n`; fleet lewat `fleet_assignment` yang aktif pada `ts`. Balasan
-           `{ from, to, hours, fleetId, maxN, geojson }`, garis 2 titik dengan properti `n`. Jam lain 400; fleet tak dikenal
-           = koleksi kosong. 24 jam penuh (~550 ribu titik) sekitar 11 ribu ruas, 0,7 sampai 1,1 s di DB dev)
+           `{ from, to, hours, fleetId, maxN, geojson }`, garis 2 titik dengan properti `n`. Jam lain atau kosong 400; fleetId
+           bentuk F1..F999 yang tidak ada = koleksi kosong, bentuk lain 400. 24 jam penuh (~550 ribu titik) sekitar 11 ribu ruas, 0,7 sampai 1,1 s di DB dev)
           Akses: GET semua yang login (kecuali trail); POST/PATCH/DELETE geofence butuh `site_editor` atau `master`;
            preview/POST/DELETE rute dan GET trail butuh `site_editor`; send butuh `dispatch`
 Unit      GET  /api/units | /api/units/:id | /api/units/:id/track?hours= (maks 24, mundur dari jam site)
