@@ -176,6 +176,8 @@ Site      GET  /api/site/geofences | GET /api/site/routes   (file peta statis di
            yang mengganti tipe, excavator, atau menonaktifkan: 409 `GEOFENCE_IN_FLEET` (ubah lewat Setting fleet), geometri boleh)
           POST /api/site/routes/preview | POST /api/site/routes | DELETE /api/site/routes/:id
           POST /api/site/routes/:id/send   ({unitIds} atau {fleetId}, jadi dispatch_order follow_route per unit)
+          Akses: GET semua yang login; POST/PATCH/DELETE geofence butuh `site_editor` atau `master`;
+           preview/POST/DELETE rute butuh `site_editor`; send butuh `dispatch`
 Unit      GET  /api/units | /api/units/:id | /api/units/:id/track?hours= (maks 24, mundur dari jam site)
                (`/api/units/:id` juga mengembalikan `hmLast` = HM telemetri terakhir dan `loginAt` = jam login sesi operator terbuka, null kalau tidak ada)
           GET  /api/units/:id/history?days=&offset= (1..30, default 7 hari kalender WITA s.d. jam site; offset 1 = berhenti di akhir kemarin: status per hari,

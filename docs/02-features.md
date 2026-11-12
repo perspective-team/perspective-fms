@@ -13,7 +13,7 @@ Setiap layar punya state: memuat (skeleton, termasuk `app/(app)/loading.tsx` saa
 
 ### A0. Kerangka aplikasi [W]
 
-- **Rail navigasi kiri** (ikon + label, bisa dibuka tutup lewat tombol di bawah rail, pilihan disimpan per browser; default label penuh di layar >= 1600 px). Hover menu menampilkan tooltip nama + isi singkat menu (deskripsi katalog hak akses, ID/EN). Badge merah berangka untuk yang baru, live lewat SSE (tanpa polling): Komunikasi = chat operator belum dibaca, Alert = alert terbuka (angka sama dengan lonceng), Breakdown = breakdown belum selesai. Item (urut katalog `packages/shared/src/access.ts`): Peta Live, Unit (A2b), Ringkasan, Alert, Kehadiran (A7b), Kamera, Dispatch, Komunikasi, Rute & Geofence, Breakdown, Produksi, Fuel, Safety, Playback, Laporan, Master Data, Pengaturan, Jam shift (A18), Hak akses. Jam shift dan Hak akses tidak tampil sebagai baris rail sendiri kalau role boleh membuka Pengaturan: keduanya jadi tab di Pengaturan (tab: Aturan alert `/settings`, Target produksi `/settings?tab=targets`, Jam shift `/shifts`, Hak akses `/access`; tiap tab = link, URL lama tetap jalan, tab tampil sesuai hak akses, rail menandai Pengaturan). Item tampil sesuai hak akses role yang tersimpan di database (tabel `role` + `role_access`, diatur developer di menu Hak akses, A17).
+- **Rail navigasi kiri** (ikon + label, bisa dibuka tutup lewat tombol di bawah rail, pilihan disimpan per browser; default label penuh di layar >= 1600 px). Hover menu menampilkan tooltip nama + isi singkat menu (deskripsi katalog hak akses, ID/EN). Badge merah berangka untuk yang baru, live lewat SSE (tanpa polling): Komunikasi = chat operator belum dibaca, Alert = alert terbuka (angka sama dengan lonceng), Breakdown = breakdown belum selesai. Item (urut katalog `packages/shared/src/access.ts`): Peta Live, Unit (A2b), Ringkasan, Alert, Kehadiran (A7b), Kamera, Dispatch, Komunikasi, Site Monitoring, Site Editor, Breakdown, Produksi, Fuel, Safety, Playback, Laporan, Master Data, Pengaturan, Jam shift (A18), Hak akses. Jam shift dan Hak akses tidak tampil sebagai baris rail sendiri kalau role boleh membuka Pengaturan: keduanya jadi tab di Pengaturan (tab: Aturan alert `/settings`, Target produksi `/settings?tab=targets`, Jam shift `/shifts`, Hak akses `/access`; tiap tab = link, URL lama tetap jalan, tab tampil sesuai hak akses, rail menandai Pengaturan). Item tampil sesuai hak akses role yang tersimpan di database (tabel `role` + `role_access`, diatur developer di menu Hak akses, A17).
 - **Bar atas**: logo Perspective, nama site (dropdown, satu site aja dulu), chip shift (nama shift + progress bar jam shift), jam WITA sampai detik (ikut jam simulasi; semua jam kejadian di control room dan tablet juga sampai detik, `fmtTimeSec`/`fmtDateTimeSec`; jadwal shift, laporan, dan sumbu grafik tetap jam:menit), menu cuaca (kondisi + "sejak HH:MM"; role berhak Dispatch mencatat Hujan/Cerah, jam mulai/selesai masuk `weather_log`; isi menu: jam hujan shift ini, EWH shift ini, daftar hujan shift ini; jam hujan dipakai UA dan produktivitas, lihat 03-domain bagian 3), indikator koneksi live (titik + "Live" / "Terputus, mencoba lagi"), lonceng alert dengan jumlah (diklik: dropdown 5 alert belum selesai terbaru dari 24 jam terakhir, tiap baris membuka detailnya di Alert Center, plus tautan Buka Alert Center), nama + role user.
 - **Tombol bahasa ID/EN** di bar atas, login, dan tablet. Default Indonesia, tersimpan per perangkat (cookie `fms_lang`). Pesan error server, laporan, dan Excel ikut.
 - **Toast alert** pojok kanan bawah buat alert baru sesuai role. Breakdown & overspeed berat: toast tidak hilang sendiri + bunyi (lihat 06-design-system, Suara). Klik toast = buka detail + fokus peta ke lokasi.
@@ -89,9 +89,12 @@ Satu tempat untuk semua data satu unit (12 Nov, U-3). Rancangan: `docs/superpowe
 - **Status perintah**: terkirim, diterima operator, selesai. Perintah yang belum diterima > 60 detik ditandai.
 - Kriteria: dari drag kartu sampai tablet menampilkan perintah < 2 detik. Setelah diterima, unit di simulator benar-benar pindah rute dan ritase berikutnya tercatat di fleet baru.
 
-### A5. Rute & Geofence (editor) [S]
+### A5. Site Monitoring + Site Editor [S]
 
-- Daftar geofence per tipe + toggle aktif. Gambar polygon/lingkaran baru di peta, edit titik, seret bagian dalam polygon untuk menggeser seluruh area, set tipe, nama, batas speed, material, excavator terkait.
+- `/site` Site Monitoring (kunci `geofences`): baca saja. Daftar geofence per tipe, daftar rute, panel info fitur yang diklik, legenda 4 fungsi (Front merah, Processor ungu, Destination kuning, Waypoint jalan biru). Tombol "Buka Site Editor" cuma untuk yang punya `site_editor`. `/geofences` lama dialihkan ke `/site`.
+- `/site/editor` Site Editor (kunci `site_editor`, default dispatcher + admin): semua edit di bawah ini.
+
+- Daftar geofence per tipe + toggle aktif. Gambar polygon/lingkaran baru di peta, edit titik, seret bagian dalam polygon untuk menggeser seluruh area, seret sudut kotak putus-putus untuk mengubah ukuran dari titik tengah, set tipe, nama, batas speed, material, excavator terkait.
 - Geofence bawaan peta cuma bisa dinonaktifkan. Geofence buatan editor bisa dihapus selama belum punya riwayat.
 - Area front/disposal yang dipakai fleet aktif: tipe, excavator, dan status aktif tidak bisa diubah di editor (ditolak dengan petunjuk ke Setting fleet); bentuk dan nama tetap boleh.
 - Area front dan area disposal otomatis disambung ke simpul jalan terdekat saat disimpan (`fillGeofenceNode`: simpul di dalam polygon atau paling jauh 20 m dari tepinya). Form menampilkan "Terhubung ke jalan di {simpul}" atau "Belum terhubung ke jalan. Perluas area sampai mencakup simpul jalan tempat truk berhenti." Area disposal yang belum terhubung tidak bisa dipilih jadi titik buang di Setting fleet.
@@ -328,15 +331,15 @@ Target layar: tablet 10 inci landscape (1280 x 800), plus HP posisi berdiri (dic
 
 ## D. Ringkasan mapping ke kebutuhan Mas Yosa
 
-| Kebutuhan dari meeting                                             | Fitur                                                                               |
-| ------------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
-| Monitoring                                                         | A2 Peta Live, A2b Unit, A3 Ringkasan, A13 Kamera, A12 Playback                      |
-| Controlling (vendor lain kurang)                                   | A4 Dispatch + saran, A5 Rute & Geofence, A6 Broadcast & chat, B6 Perintah di tablet |
-| Reporting                                                          | A8, A9, A10, A11, A14                                                               |
-| Tablet GPS kayak Google Maps, ikutin titik dari back office        | B2, A5 (rute & waypoint)                                                            |
-| Operator kirim pesan ke controller                                 | B5, A6                                                                              |
-| Lapor breakdown tanpa WA, pop-up di control room                   | B4, A7, A11                                                                         |
-| Geofence pengganti checker (hitung ritase)                         | Ritase otomatis (03-domain bagian 4), A8                                            |
-| Data speed (GPS/dashcam), notif overspeed ke safety                | B7, A10, alert role Safety                                                          |
-| Fuel meter tanpa bolong tangki: konsumsi, rate/jam, rasio, deviasi | A9, skenario SCN-03                                                                 |
-| Kamera tambang & GPS existing tinggal connect                      | A13 + arsitektur adapter (04-architecture bagian 8)                                 |
+| Kebutuhan dari meeting                                             | Fitur                                                                                             |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| Monitoring                                                         | A2 Peta Live, A2b Unit, A3 Ringkasan, A13 Kamera, A12 Playback                                    |
+| Controlling (vendor lain kurang)                                   | A4 Dispatch + saran, A5 Site Monitoring + Site Editor, A6 Broadcast & chat, B6 Perintah di tablet |
+| Reporting                                                          | A8, A9, A10, A11, A14                                                                             |
+| Tablet GPS kayak Google Maps, ikutin titik dari back office        | B2, A5 (rute & waypoint)                                                                          |
+| Operator kirim pesan ke controller                                 | B5, A6                                                                                            |
+| Lapor breakdown tanpa WA, pop-up di control room                   | B4, A7, A11                                                                                       |
+| Geofence pengganti checker (hitung ritase)                         | Ritase otomatis (03-domain bagian 4), A8                                                          |
+| Data speed (GPS/dashcam), notif overspeed ke safety                | B7, A10, alert role Safety                                                                        |
+| Fuel meter tanpa bolong tangki: konsumsi, rate/jam, rasio, deviasi | A9, skenario SCN-03                                                                               |
+| Kamera tambang & GPS existing tinggal connect                      | A13 + arsitektur adapter (04-architecture bagian 8)                                               |
