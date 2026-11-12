@@ -48,13 +48,13 @@ type Stage = 'loading' | 'pair' | 'login' | 'p2h' | 'fit' | 'main' | 'done' | 'r
 const ZONE_TITLE: Record<string, (name: string) => string> = {
   restricted: (n) => tr('Area terlarang: {0}', n),
   loading: (n) => tr('Area front: {0}', n),
-  dumping: (n) => tr('Area disposal: {0}', n),
+  dumping: (n) => tr('Processor: {0}', n),
   speed_zone: (n) => tr('Zona batas speed: {0}', n),
 }
 const ZONE_TYPE: Record<string, () => string> = {
   restricted: () => tr('Area terlarang'),
   loading: () => tr('Area front'),
-  dumping: () => tr('Area disposal'),
+  dumping: () => tr('Processor'),
   speed_zone: () => tr('Zona batas speed'),
 }
 

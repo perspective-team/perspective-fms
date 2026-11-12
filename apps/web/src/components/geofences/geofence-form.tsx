@@ -1,7 +1,7 @@
 'use client'
 
 import { fmtNumber } from '@fms/domain'
-import { AlertTriangle, MapPin, PencilLine, Trash2 } from 'lucide-react'
+import { AlertTriangle, MapPin, PencilLine, RefreshCw, SquareDashed, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
@@ -36,6 +36,13 @@ type Props = {
   saving: boolean
   materials: { code: string; name: string }[]
   loaders: string[]
+  /** kotak destination: nama area kerjanya */
+  parentName: string | null
+  /** area kerja tersimpan: sudah punya kotak destination? (null = bukan area kerja tersimpan) */
+  destination: { exists: boolean } | null
+  onRebuildDestination: () => void
+  onDrawDestination: () => void
+  rebuilding: boolean
 }
 
 const fieldCls = 'flex flex-col gap-1.5 text-label text-ink-2'
@@ -59,6 +66,8 @@ export function GeofenceForm(p: Props) {
   const set = <K extends keyof GfForm>(k: K, v: GfForm[K]) => onChange({ ...f, [k]: v })
   const problem = formProblem(f, p.draft)
   const area = p.draft?.closed ? areaM2(p.draft) : 0
+  // kotak destination: tipe, area kerja, material, excavator, dan batas speed terkunci
+  const isDest = f.type === 'destination'
 
   return (
     <form
@@ -70,7 +79,7 @@ export function GeofenceForm(p: Props) {
     >
       <div className="flex flex-col gap-1 border-b border-line-subtle px-4 py-3">
         <h2 className="text-section font-semibold text-ink">
-          {p.isNew ? tr('Geofence baru') : f.name || p.id}
+          {p.isNew ? (isDest ? tr('Kotak destination baru') : tr('Geofence baru')) : f.name || p.id}
         </h2>
         <p className="text-label text-ink-3">
           {p.isNew ? tr('ID dibuat otomatis saat disimpan') : p.id}
@@ -91,28 +100,36 @@ export function GeofenceForm(p: Props) {
         <label className={fieldCls}>
           {tr('Tipe')}
           <select
-            className={selectCls}
+            className={cn(selectCls, 'disabled:opacity-60')}
             value={f.type}
+            disabled={isDest}
             onChange={(e) => set('type', e.target.value as GfType)}
           >
-            {GF_TYPES.map((t) => (
+            {GF_TYPES.filter((t) => t !== 'destination' || isDest).map((t) => (
               <option key={t} value={t}>
                 {GF_TYPE_LABEL[t]}
               </option>
             ))}
           </select>
         </label>
-        <label className={fieldCls} htmlFor="gf-limit">
-          {tr('Batas speed (km/jam){0}', f.type === 'speed_zone' ? '' : tr(', opsional'))}
-          <Input
-            id="gf-limit"
-            inputMode="numeric"
-            value={f.speedLimitKmh}
-            onChange={(e) => set('speedLimitKmh', e.target.value.replace(/\D/g, '').slice(0, 2))}
-            placeholder={f.type === 'speed_zone' ? tr('Contoh 20') : tr('Ikut batas jalan')}
-            className="tabular-nums"
-          />
-        </label>
+        {isDest ? (
+          <p className="flex items-start gap-2 text-label text-ink-2">
+            <MapPin className="mt-px size-3.5 shrink-0" aria-hidden />
+            {tr('Area kerja: {0}', p.parentName ?? '-')}
+          </p>
+        ) : (
+          <label className={fieldCls} htmlFor="gf-limit">
+            {tr('Batas speed (km/jam){0}', f.type === 'speed_zone' ? '' : tr(', opsional'))}
+            <Input
+              id="gf-limit"
+              inputMode="numeric"
+              value={f.speedLimitKmh}
+              onChange={(e) => set('speedLimitKmh', e.target.value.replace(/\D/g, '').slice(0, 2))}
+              placeholder={f.type === 'speed_zone' ? tr('Contoh 20') : tr('Ikut batas jalan')}
+              className="tabular-nums"
+            />
+          </label>
+        )}
         {f.type === 'loading' || f.type === 'dumping' ? (
           <label className={fieldCls}>
             Material
@@ -159,6 +176,32 @@ export function GeofenceForm(p: Props) {
               ))}
             </select>
           </label>
+        ) : null}
+        {p.destination ? (
+          <div className="flex flex-col gap-2 rounded-control border border-line-subtle p-3">
+            <p className="flex items-center gap-2 text-label text-ink-2">
+              <span className="size-2 rounded-full bg-gf-destination" aria-hidden />
+              {p.destination.exists
+                ? tr('Punya kotak destination (antri) di jalan masuk')
+                : tr('Belum punya kotak destination')}
+            </p>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={p.rebuilding}
+              onClick={p.onRebuildDestination}
+            >
+              <RefreshCw />
+              {tr('Buat ulang dari jalan masuk')}
+            </Button>
+            {p.destination.exists ? null : (
+              <Button type="button" variant="ghost" size="sm" onClick={p.onDrawDestination}>
+                <SquareDashed />
+                {tr('Gambar kotak destination')}
+              </Button>
+            )}
+          </div>
         ) : null}
         <div className="flex items-center justify-between gap-3 text-ui text-ink">
           <span>

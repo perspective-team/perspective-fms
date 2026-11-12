@@ -206,10 +206,23 @@ export function buildStyle(
       id: 'gf-fill',
       type: 'fill',
       source: 'geofences',
-      filter: ['all', ['in', ['get', 'type'], ['literal', ['loading', 'dumping']]], ['get', 'isActive']],
+      filter: [
+        'all',
+        ['in', ['get', 'type'], ['literal', ['loading', 'dumping', 'destination']]],
+        ['get', 'isActive'],
+      ],
       paint: {
-        'fill-color': ['match', ['get', 'type'], 'loading', c['gf-loading'], c['gf-dumping']],
-        'fill-opacity': 0.12,
+        'fill-color': [
+          'match',
+          ['get', 'type'],
+          'loading',
+          c['gf-loading'],
+          'destination',
+          c['gf-destination'],
+          c['gf-dumping'],
+        ],
+        // kotak destination (antri) sedikit lebih pekat supaya terbaca di jalan
+        'fill-opacity': ['match', ['get', 'type'], 'destination', 0.18, 0.12],
       },
     },
     {
@@ -225,7 +238,7 @@ export function buildStyle(
       source: 'geofences',
       filter: [
         'all',
-        ['in', ['get', 'type'], ['literal', ['loading', 'dumping', 'facility']]],
+        ['in', ['get', 'type'], ['literal', ['loading', 'dumping', 'destination', 'facility']]],
         ['get', 'isActive'],
       ],
       paint: {
@@ -236,6 +249,8 @@ export function buildStyle(
           c['gf-loading'],
           'dumping',
           c['gf-dumping'],
+          'destination',
+          c['gf-destination'],
           c['ink-2'],
         ],
         'line-width': ['match', ['get', 'type'], 'facility', 0.8, 1.5],

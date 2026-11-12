@@ -79,7 +79,8 @@ const GF_TYPE: Record<string, string> = localized(
   localized(
     localized({
       loading: 'Area front',
-      dumping: 'Area disposal',
+      dumping: 'Processor',
+      destination: 'Destination',
       checkpoint: 'Checkpoint',
       speed_zone: 'Zona speed',
       restricted: 'Terlarang',

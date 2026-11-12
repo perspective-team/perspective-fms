@@ -17,7 +17,7 @@ test('dispatcher: /site mode lihat, tombol ke editor', async ({ page }) => {
   await expect(page.locator('canvas.maplibregl-canvas')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Gambar polygon' })).toHaveCount(0)
   await expect(page.getByRole('switch')).toHaveCount(0)
-  await page.getByRole('button', { name: /Area Front EX-01/ }).click()
+  await page.getByRole('button', { name: /^Area Front EX-01/ }).click()
   await expect(page.getByRole('heading', { name: 'Area Front EX-01' })).toBeVisible()
   await expect(page.getByLabel('Nama')).toHaveCount(0)
   // mode lihat: Esc dan klik peta tidak membuka editor
@@ -53,7 +53,7 @@ test('role tanpa site_editor: halaman dialihkan, API ubah ditolak', async ({ pag
 test('editor: seret sudut kotak mengubah ukuran polygon (tanpa simpan)', async ({ page }) => {
   await login(page, 'dispatcher')
   await page.goto('/site/editor')
-  await page.getByRole('button', { name: /Area Front EX-01/ }).click()
+  await page.getByRole('button', { name: /^Area Front EX-01/ }).click()
   await page.getByRole('button', { name: 'Ubah bentuk' }).click()
   const luas = page.getByText(/luas [\d.,]+ ha/)
   await expect(luas).toBeVisible()
@@ -73,4 +73,59 @@ test('editor: seret sudut kotak mengubah ukuran polygon (tanpa simpan)', async (
   await page.mouse.up()
   await expect(luas).not.toHaveText(before ?? '')
   await page.getByRole('button', { name: 'Batal' }).click()
+})
+
+test('Site Editor: grup Destination dan kotak terkunci', async ({ page }) => {
+  await login(page, 'dispatcher')
+  await page.goto('/site/editor')
+  const group = page.getByRole('region', { name: 'Destination' })
+  await expect(group).toBeVisible()
+  await group.getByRole('button', { name: /^Destination Area Front EX-01/ }).click()
+  await expect(page.getByLabel('Tipe')).toBeDisabled()
+  await expect(page.getByText('Area kerja: Area Front EX-01')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Hapus' })).toHaveCount(0)
+  await expect(page.getByLabel('Material')).toHaveCount(0)
+})
+
+test('Site Editor: area front punya tombol buat ulang, label Processor', async ({ page }) => {
+  await login(page, 'dispatcher')
+  await page.goto('/site/editor')
+  await page.getByRole('button', { name: /^Area Front EX-01/ }).click()
+  await expect(page.getByRole('button', { name: 'Buat ulang dari jalan masuk' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Processor' })).toBeVisible()
+  // opsi destination tidak ada di pilihan tipe geofence lain
+  await expect(page.getByLabel('Tipe').locator('option[value="destination"]')).toHaveCount(0)
+})
+
+test('Site Editor: buat ulang kotak destination dari jalan masuk (konfirmasi)', async ({ page }) => {
+  await login(page, 'dispatcher')
+  await page.goto('/site/editor')
+  await page.getByRole('button', { name: /^Area Front EX-01/ }).click()
+  page.once('dialog', (d) => void d.accept())
+  const res = page.waitForResponse((r) => r.url().endsWith('/api/site/geofences/GF-LZ-01/destination'))
+  await page.getByRole('button', { name: 'Buat ulang dari jalan masuk' }).click()
+  expect((await res).status()).toBe(200)
+  await expect(page.getByText('GF-DS-LZ-01 dibuat ulang dari jalan masuk')).toBeVisible()
+})
+
+test('Site Monitoring: kotak destination tampil di peta, tanpa tombol', async ({ page }) => {
+  await login(page, 'dispatcher')
+  await page.goto('/site')
+  await expect(page.getByRole('region', { name: 'Destination' })).toBeVisible()
+  await page.getByRole('button', { name: /^Area Front EX-01/ }).click()
+  await expect(page.getByRole('button', { name: 'Buat ulang dari jalan masuk' })).toHaveCount(0)
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const m = (
+          window as unknown as {
+            __fmsMap?: { querySourceFeatures: (s: string) => { properties: { type?: string } }[] }
+          }
+        ).__fmsMap
+        return (
+          m?.querySourceFeatures('geofences').filter((f) => f.properties.type === 'destination').length ?? 0
+        )
+      }),
+    )
+    .toBeGreaterThan(0)
 })

@@ -25,7 +25,11 @@ import { notify } from './notify'
 import { RouteList, RoutePanel, useRouteEditor } from './route-panel'
 
 type Tab = 'geofence' | 'route'
-type Mode = { kind: 'idle' } | { kind: 'new' } | { kind: 'edit'; id: string; shape: boolean }
+/** `parentId`: sedang menggambar kotak destination untuk area kerja itu */
+type Mode =
+  | { kind: 'idle' }
+  | { kind: 'new'; parentId?: string }
+  | { kind: 'edit'; id: string; shape: boolean }
 
 const EMPTY_FORM: GfForm = {
   name: '',
@@ -115,13 +119,19 @@ export function EditorView({
     [features, zoomTo],
   )
 
-  const startNew = (shape: 'polygon' | 'circle') => {
+  const startNew = (shape: 'polygon' | 'circle', parent?: GfProps) => {
     setSelectedId(null)
     setDraft(null)
-    setForm(EMPTY_FORM)
-    setMode({ kind: 'new' })
+    setForm(
+      parent ? { ...EMPTY_FORM, name: tr('Destination {0}', parent.name), type: 'destination' } : EMPTY_FORM,
+    )
+    setMode(parent ? { kind: 'new', parentId: parent.id } : { kind: 'new' })
     setTool(shape)
   }
+  const nameOf = (id: string | null | undefined) =>
+    features.find((f) => f.properties.id === id)?.properties.name ?? null
+  const destinationOf = (id: string | null | undefined) =>
+    features.find((f) => f.properties.type === 'destination' && f.properties.parentId === id) ?? null
 
   // bentuk baru selesai digambar: pindah ke alat edit supaya titik bisa langsung dirapikan
   useEffect(() => {
@@ -149,13 +159,22 @@ export function EditorView({
 
   const save = useMutation({
     mutationFn: async () => {
-      const body: Record<string, unknown> = {
-        name: form.name.trim(),
-        type: form.type,
-        speedLimitKmh: form.speedLimitKmh ? Number(form.speedLimitKmh) : null,
-        materialCode: form.type === 'loading' || form.type === 'dumping' ? form.materialCode || null : null,
-        loaderUnitId: form.type === 'loading' ? form.loaderUnitId || null : null,
-        isActive: form.isActive,
+      // kotak destination: cuma nama, status, dan bentuk (tipe dan area kerja terkunci di server)
+      const body: Record<string, unknown> =
+        form.type === 'destination'
+          ? { name: form.name.trim(), isActive: form.isActive }
+          : {
+              name: form.name.trim(),
+              type: form.type,
+              speedLimitKmh: form.speedLimitKmh ? Number(form.speedLimitKmh) : null,
+              materialCode:
+                form.type === 'loading' || form.type === 'dumping' ? form.materialCode || null : null,
+              loaderUnitId: form.type === 'loading' ? form.loaderUnitId || null : null,
+              isActive: form.isActive,
+            }
+      if (mode.kind === 'new' && mode.parentId) {
+        body.type = 'destination'
+        body.parentId = mode.parentId
       }
       if (draft) {
         body.geometry = toPolygon(draft)
@@ -165,13 +184,22 @@ export function EditorView({
             : { kind: 'polygon' }
       }
       if (mode.kind === 'new')
-        return api<{ id: string }>('/api/site/geofences', { method: 'POST', json: body })
+        return api<{ id: string; destinationId?: string | null }>('/api/site/geofences', {
+          method: 'POST',
+          json: body,
+        })
       if (mode.kind === 'edit')
-        return api<{ id: string }>(`/api/site/geofences/${mode.id}`, { method: 'PATCH', json: body })
+        return api<{ id: string; destinationId?: string | null }>(`/api/site/geofences/${mode.id}`, {
+          method: 'PATCH',
+          json: body,
+        })
       throw new Error('Tidak ada yang disimpan')
     },
     onSuccess: async (r) => {
       notify.success(tr('{0} disimpan, langsung dipakai worker', r.id))
+      // area kerja baru tanpa jalan yang memotong: kotak destination harus digambar manual
+      if (r.destinationId === null)
+        notify.warning(tr('Belum ada jalan yang memotong area ini. Gambar kotak destination manual.'))
       await invalidate()
       setSelectedId(r.id)
       setDraft(null)
@@ -190,6 +218,16 @@ export function EditorView({
       if (selectedId === v.id) setForm((f) => ({ ...f, isActive: v.isActive }))
     },
     onError: (e) => notify.error(errMsg(e, tr('Gagal mengubah status geofence'))),
+  })
+
+  const rebuild = useMutation({
+    mutationFn: (id: string) =>
+      api<{ id: string }>(`/api/site/geofences/${id}/destination`, { method: 'POST' }),
+    onSuccess: (r) => {
+      notify.success(tr('{0} dibuat ulang dari jalan masuk', r.id))
+      void invalidate()
+    },
+    onError: (e) => notify.error(errMsg(e, tr('Gagal membuat ulang kotak destination'))),
   })
 
   const remove = useMutation({
@@ -441,6 +479,11 @@ export function EditorView({
           <GeofenceInfo
             props={selected.properties}
             materialName={materialList?.find((m) => m.code === selected.properties.materialCode)?.name}
+            pairName={
+              selected.properties.type === 'destination'
+                ? nameOf(selected.properties.parentId)
+                : (destinationOf(selected.properties.id)?.properties.name ?? null)
+            }
           />
         ) : mode.kind === 'idle' || readOnly ? (
           <div className="p-4">
@@ -470,7 +513,31 @@ export function EditorView({
           <GeofenceForm
             isNew={mode.kind === 'new'}
             id={mode.kind === 'edit' ? mode.id : null}
-            canDelete={mode.kind === 'edit' && selected?.properties.source === 'editor'}
+            canDelete={
+              mode.kind === 'edit' &&
+              selected?.properties.source === 'editor' &&
+              selected.properties.type !== 'destination'
+            }
+            parentName={mode.kind === 'new' ? nameOf(mode.parentId) : nameOf(selected?.properties.parentId)}
+            destination={
+              mode.kind === 'edit' &&
+              selected &&
+              selected.properties.type === form.type &&
+              (form.type === 'loading' || form.type === 'dumping')
+                ? { exists: destinationOf(selected.properties.id) !== null }
+                : null
+            }
+            rebuilding={rebuild.isPending}
+            onRebuildDestination={() => {
+              if (mode.kind !== 'edit') return
+              if (
+                destinationOf(mode.id) &&
+                !window.confirm(tr('Bentuk kotak sekarang diganti hasil jalan masuk. Lanjut?'))
+              )
+                return
+              rebuild.mutate(mode.id)
+            }}
+            onDrawDestination={() => selected && startNew('polygon', selected.properties)}
             savedNode={
               mode.kind === 'edit' && selected?.properties.type === form.type
                 ? { nodeId: selected.properties.nodeId ?? null }

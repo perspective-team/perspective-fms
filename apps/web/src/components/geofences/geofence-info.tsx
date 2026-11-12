@@ -3,11 +3,23 @@ import { cn } from '@/lib/utils'
 import { GF_TYPE_DOT, GF_TYPE_LABEL, type GfProps } from './labels'
 
 /** Panel info geofence untuk Site Monitoring (baca saja). */
-export function GeofenceInfo({ props: p, materialName }: { props: GfProps; materialName?: string }) {
+export function GeofenceInfo({
+  props: p,
+  materialName,
+  pairName,
+}: {
+  props: GfProps
+  materialName?: string
+  /** kotak destination: nama area kerjanya; area kerja: nama kotak destination-nya (null = belum ada) */
+  pairName?: string | null
+}) {
   const rows: [string, string][] = [
     [tr('Tipe'), GF_TYPE_LABEL[p.type]],
     [tr('Status'), p.isActive ? tr('Aktif') : tr('Nonaktif')],
   ]
+  if (p.type === 'destination') rows.push([tr('Area kerja'), pairName ?? p.parentId ?? '-'])
+  if (p.type === 'loading' || p.type === 'dumping')
+    rows.push([tr('Destination'), pairName ?? tr('Belum punya kotak destination')])
   if (p.materialCode) rows.push([tr('Material'), materialName ?? p.materialCode])
   if (p.loaderUnitId) rows.push([tr('Excavator'), p.loaderUnitId])
   if (p.speedLimitKmh) rows.push([tr('Batas speed'), tr('{0} km/jam', p.speedLimitKmh)])

@@ -154,6 +154,8 @@ export function EditorMap(props: Props) {
         c['gf-loading'],
         'dumping',
         c['gf-dumping'],
+        'destination',
+        c['gf-destination'],
         'restricted',
         c['st-breakdown'],
         'speed_zone',
@@ -174,7 +176,7 @@ export function EditorMap(props: Props) {
               ['boolean', ['feature-state', 'selected'], false],
               0.32,
               ['get', 'isActive'],
-              0.1,
+              ['match', ['get', 'type'], 'destination', 0.18, 0.1],
               0.03,
             ],
           },
@@ -466,14 +468,22 @@ export function EditorMap(props: Props) {
   }, [ready, geofences])
 
   // sorot yang dipilih
-  const prevSel = useRef<string | null>(null)
-  // biome-ignore lint/correctness/useExhaustiveDependencies: pasang ulang sorotan setelah data geofence diganti
+  const prevSel = useRef<string[]>([])
   useEffect(() => {
     const m = map.current
     if (!ready || !m) return
-    if (prevSel.current) m.setFeatureState({ source: 'geofences', id: prevSel.current }, { selected: false })
-    if (selectedId) m.setFeatureState({ source: 'geofences', id: selectedId }, { selected: true })
-    prevSel.current = selectedId
+    for (const id of prevSel.current) m.setFeatureState({ source: 'geofences', id }, { selected: false })
+    // pilih area kerja = kotak destination-nya ikut tersorot
+    const ids = selectedId
+      ? [
+          selectedId,
+          ...(geofences?.features ?? [])
+            .filter((f) => f.properties?.parentId === selectedId)
+            .map((f) => String(f.properties?.id)),
+        ]
+      : []
+    for (const id of ids) m.setFeatureState({ source: 'geofences', id }, { selected: true })
+    prevSel.current = ids
   }, [ready, selectedId, geofences])
 
   // draft
