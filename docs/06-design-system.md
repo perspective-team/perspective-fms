@@ -289,7 +289,7 @@ Semua notifikasi yang masuk ke tablet tampil sebagai toast besar (`components/ta
 | Zona terlarang                                                                                         | `TriangleAlert`  | `--st-breakdown` | tidak ada                                             |
 | Pengingat shift selesai                                                                                | `AlarmClock`     | `--sev-serious`  | Shift selesai                                         |
 | Penugasan baru / selesai                                                                               | `ClipboardList`  | `--accent`       | tidak ada (modal: fleet, alat muat, titik, material)  |
-| Rambu ~200 m di depan rute (S5, "Rambu 190 m: Tikungan tajam", nada `play('sign')` 784 lalu 1046 Hz)  | `TriangleAlert`  | `--st-delay`     | tidak ada (modal: rambu, jarak, lokasi jalan)         |
+| Rambu ~200 m di depan rute (S5, "Rambu 190 m: Tikungan tajam", nada `play('sign')` 784 lalu 1046 Hz)   | `TriangleAlert`  | `--st-delay`     | tidak ada (modal: rambu, jarak, lokasi jalan)         |
 
 - Bukan toast: kartu perintah baru (tetap kartu sampai Terima), broadcast (tetap banner sampai Mengerti; kuning dengan `TriangleAlert`, kecuali pesan cepat BC06 "Kondisi aman" yang hijau `--st-operating` dengan `CircleCheck` dan tombol Mengerti hijau), pesan chat saat unit diam (speed dibulatkan 0) dan tidak ada lembar terbuka (modal pesan toast langsung dibuka di tengah, Tutup / Buka Chat), overspeed (bingkai merah + bunyi). Pesan chat saat lembar Chat terbuka juga tidak dibuat toast. Laporan breakdown yang baru dikirim operator sendiri tidak dibuat toast (sudah ada konfirmasi kirim).
 - Banner zona lama sudah dihapus, diganti toast Zona supaya tidak dobel.
