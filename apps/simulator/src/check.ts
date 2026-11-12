@@ -1,14 +1,15 @@
 /**
  * `pnpm --filter @fms/simulator sim:check`: jalankan 1 shift penuh di memori (tanpa Redis),
  * hitung turunan dengan interpreter yang sama dengan worker, bandingkan dengan fleets.json > calibration.
- * Opsi: --shift=DS|NS --date=YYYY-MM-DD --random (aktifkan kejadian acak) --strict (exit 1 kalau di luar +-10%).
+ * Opsi: --shift=DS|NS --date=YYYY-MM-DD --random (aktifkan kejadian acak) --strict (exit 1 kalau di luar +-10%)
+ * --paired (kotak destination tiruan di sekitar tiap area kerja, cek aturan 2 kotak).
  */
-import { shiftByDate } from '@fms/domain'
+import { GeofenceIndex, shiftByDate } from '@fms/domain'
 import type { OpsEvent, TelemetryV1 } from '@fms/shared'
 import { loadRootEnv } from '@fms/shared/config'
 import { SimEngine } from './engine'
 import { interpreterFromWorld } from './interpreter-factory'
-import { loadWorld } from './world'
+import { geofenceInputsFromFiles, loadWorld, ringDestinations } from './world'
 
 loadRootEnv()
 const arg = (k: string) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')[1]
@@ -16,7 +17,15 @@ const flag = (k: string) => process.argv.includes(`--${k}`)
 
 const world = loadWorld()
 const shift = shiftByDate(arg('date') ?? '2026-11-05', (arg('shift') as 'DS' | 'NS') ?? 'DS')
-const interp = interpreterFromWorld(world)
+// --paired: pasang kotak destination tiruan (cincin) supaya jalur 2 kotak ikut dicek
+const inputs = geofenceInputsFromFiles()
+const interp = flag('paired')
+  ? interpreterFromWorld(
+      world,
+      new GeofenceIndex(world.proj, [...inputs, ...ringDestinations(world, inputs)]),
+    )
+  : interpreterFromWorld(world)
+const fleetById = new Map(world.fleets.map((f) => [f.id, f]))
 const unitCls = new Map(world.units.map((u) => [u.id, u.class]))
 
 type FleetAgg = {
@@ -64,11 +73,13 @@ for (let s = 0; s < totalS; s += 60) {
   for (const m of buffer) {
     samples++
     const u = engine.units.get(m.unitId)
+    const f = u?.fleetId ? fleetById.get(u.fleetId) : undefined
     const r = interp.process(m, {
       id: m.unitId,
       cls: unitCls.get(m.unitId) ?? 'dump_truck',
       fleetId: u?.fleetId ?? null,
       opStatus: opStatus.get(m.unitId) ?? 'operating',
+      targets: f ? { loadGeofenceId: f.loadGeofenceId, dumpGeofenceId: f.dumpGeofenceId } : undefined,
     })
     if (!r) continue
     if (r.fuel) fuelByUnit.set(m.unitId, (fuelByUnit.get(m.unitId) ?? 0) + r.fuel.usedL)

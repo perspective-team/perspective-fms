@@ -148,6 +148,12 @@ type FleetRt = {
 type DumpRt = { node: string; capacity: number; occupants: string[]; queue: string[] }
 
 const MIN = 60_000
+/** Truk pertama yang menunggu excavator berhenti di jalan masuk, di luar area front (radius 70 m) = kotak kuning. */
+const QUEUE_LOAD_FIRST_M = 80
+/** Truk pertama yang menunggu slot buang berhenti di luar area disposal (radius 85 m) = kotak kuning. */
+const QUEUE_DUMP_FIRST_M = 95
+/** Gabung antrian buang: lebih jauh dari titik tunggu terjauh (95 + 30 x 3). */
+const DUMP_JOIN_M = 200
 
 /**
  * Mesin unit breakdown saat mekanik bekerja: dibongkar dulu 8 menit, lalu tiap 12 menit mesin dihidupkan 4 menit
@@ -1151,7 +1157,7 @@ export class SimEngine {
           this.move(u, dt, null, 8)
           return
         }
-        u.stopAt = u.path.lengthM - 35 - 17 * Math.max(0, k)
+        u.stopAt = u.path.lengthM - QUEUE_LOAD_FIRST_M - 17 * Math.max(0, k)
         this.move(u, dt, null)
         return
       }
@@ -1183,7 +1189,7 @@ export class SimEngine {
         if (!f || !u.path) return
         const dump = this.dumps.get(f.dumpNode)
         const remain = u.path.lengthM - u.d
-        if (dump && remain < 120 && !dump.queue.includes(u.id) && !dump.occupants.includes(u.id))
+        if (dump && remain < DUMP_JOIN_M && !dump.queue.includes(u.id) && !dump.occupants.includes(u.id))
           dump.queue.push(u.id)
         if (dump && (dump.queue.includes(u.id) || dump.occupants.includes(u.id))) {
           const slot = dump.occupants.indexOf(u.id)
@@ -1195,8 +1201,8 @@ export class SimEngine {
             }
           } else {
             const k = dump.queue.indexOf(u.id)
-            u.stopAt = u.path.lengthM - 40 - 30 * Math.max(0, k)
-            u.phase = remain < 140 ? 'queue_dump' : 'haul'
+            u.stopAt = u.path.lengthM - QUEUE_DUMP_FIRST_M - 30 * Math.max(0, k)
+            u.phase = remain < DUMP_JOIN_M ? 'queue_dump' : 'haul'
             this.move(u, dt, leader)
           }
           return

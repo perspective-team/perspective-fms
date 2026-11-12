@@ -1,4 +1,5 @@
 import {
+  GeofenceIndex,
   INITIAL_SCHEDULE,
   planShiftChange,
   type ShiftSchedule,
@@ -10,7 +11,7 @@ import { describe, expect, it } from 'vitest'
 import { repairTestRun, SimEngine } from './engine'
 import { fleetWorldFromFiles } from './fleet-files'
 import { interpreterFromWorld } from './interpreter-factory'
-import { loadWorld } from './world'
+import { geofenceInputsFromFiles, loadWorld, ringDestinations } from './world'
 
 /**
  * Test integrasi: simulator (data mentah) + interpreter (turunan, sama dengan worker).
@@ -72,6 +73,81 @@ describe('simulator + interpreter', () => {
     expect(b.simTime).toBe(a.simTime)
     expect(b.units.get('DT-201')?.pos.x).toBeCloseTo(a.units.get('DT-201')?.pos.x ?? 0, 6)
   })
+})
+
+describe('simulator + interpreter 2 kotak', () => {
+  it('3 jam: tiap truk 1 putaran = 1 rit, antri jatuh di kotak kuning', () => {
+    const world = loadWorld()
+    const inputs = geofenceInputsFromFiles()
+    const index = new GeofenceIndex(world.proj, [...inputs, ...ringDestinations(world, inputs)])
+    const interp = interpreterFromWorld(world, index)
+    const fleets = new Map(world.fleets.map((f) => [f.id, f]))
+    const shift = shiftByDate('2026-11-05', 'DS')
+    const buf: TelemetryV1[] = []
+    const ops: OpsEvent[] = []
+    const status = new Map<string, UnitStatus>()
+    const engine = new SimEngine(
+      world,
+      { telemetry: (m) => buf.push(m), ops: (e) => ops.push(e) },
+      { seed: 7, emitIntervalS: 2, randomEvents: false, randomWeather: false },
+      shift.start.getTime(),
+    )
+    const cycles = new Map<string, number>()
+    const perTruck = new Map<string, { acts: string[]; valid: number; dumpEnds: number }>()
+    let suspect = 0
+    const queue = { load: 0, dump: 0, outside: 0 }
+    const queueS = { load: 0, dump: 0 }
+    for (let s = 0; s < 3 * 3600; s += 60) {
+      engine.advance(60)
+      for (const e of ops.splice(0)) if (e.type === 'status_set') status.set(e.unitId, e.status)
+      buf.sort((a, b) => a.ts.localeCompare(b.ts))
+      for (const m of buf.splice(0)) {
+        const u = engine.units.get(m.unitId)
+        const cls = world.units.find((x) => x.id === m.unitId)?.class ?? 'dump_truck'
+        const f = u?.fleetId ? fleets.get(u.fleetId) : undefined
+        const r = interp.process(m, {
+          id: m.unitId,
+          cls,
+          fleetId: u?.fleetId ?? null,
+          opStatus: status.get(m.unitId),
+          targets: f ? { loadGeofenceId: f.loadGeofenceId, dumpGeofenceId: f.dumpGeofenceId } : undefined,
+        })
+        if (!r || cls !== 'dump_truck') continue
+        const t = perTruck.get(m.unitId) ?? { acts: [], valid: 0, dumpEnds: 0 }
+        perTruck.set(m.unitId, t)
+        if (t.acts.at(-1) !== r.activity) {
+          if (t.acts.at(-1) === 'dumping' && r.activity === 'returning') t.dumpEnds++
+          t.acts.push(r.activity)
+        }
+        if (r.activity === 'queue_load' || r.activity === 'queue_dump') {
+          queue[r.activity === 'queue_load' ? 'load' : 'dump']++
+          if (!r.zones.some((z) => z.type === 'destination')) queue.outside++
+        }
+        if (!r.cycle) continue
+        if (r.cycle.status === 'valid') {
+          t.valid++
+          queueS.load += r.cycle.queueLoadS ?? 0
+          queueS.dump += r.cycle.queueDumpS ?? 0
+          cycles.set(u?.fleetId ?? '?', (cycles.get(u?.fleetId ?? '?') ?? 0) + 1)
+        } else suspect++
+      }
+    }
+    for (const [id, t] of perTruck) expect({ id, valid: t.valid }).toEqual({ id, valid: t.dumpEnds })
+    expect(suspect).toBe(0)
+    for (const f of ['F1', 'F2', 'F3', 'F4']) expect(cycles.get(f) ?? 0).toBeGreaterThan(8)
+    expect(queue.load).toBeGreaterThan(0)
+    expect(queue.dump).toBeGreaterThan(0)
+    expect(queue.outside).toBe(0)
+    // truk yang menunggu excavator berhenti di kotak kuning: antri muat rata-rata > 2 menit per rit
+    // (sebelum titik tunggu digeser ke jalan masuk cuma ~37 dtk, sisanya terhitung Loading di dalam area)
+    const rit = [...cycles.values()].reduce((a, b) => a + b, 0)
+    expect(queueS.load / rit).toBeGreaterThan(120)
+    // DT-201: loading, hauling, dumping, returning berulang (minimal 2 putaran)
+    const want = ['loading', 'hauling', 'dumping', 'returning']
+    let hit = 0
+    for (const a of perTruck.get('DT-201')?.acts ?? []) if (a === want[hit % 4]) hit++
+    expect(hit).toBeGreaterThanOrEqual(8)
+  }, 60_000)
 })
 
 describe('simulator: unit ditahan (held) setelah shift selesai', () => {

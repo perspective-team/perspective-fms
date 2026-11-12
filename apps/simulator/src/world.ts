@@ -69,6 +69,57 @@ const edgeKey = (r: RouteMaster) => r.edges.map((e) => `${e.edge}:${e.dir}`).joi
 const sameRoute = (a: RouteMaster, b: RouteMaster) =>
   a.from_node === b.from_node && a.to_node === b.to_node && edgeKey(a) === edgeKey(b)
 
+/** Geofence dari `data/site/geofences.geojson` (tanpa kotak destination: itu dibuat DB). */
+export function geofenceInputsFromFiles(): GeofenceInput[] {
+  return (siteFiles.geofences().features as Feature[]).map((f) => {
+    const p = f.properties
+    return {
+      id: p.id as string,
+      name: p.name as string,
+      type: p.type as GeofenceInput['type'],
+      speedLimitKmh: (p.speed_limit_kmh as number) ?? null,
+      materialCode: (p.material as string) ?? null,
+      loaderUnitId: (p.loader_unit_id as string) ?? null,
+      nodeId: (p.node as string) ?? null,
+      isActive: (p.active as boolean) ?? true,
+      props: p,
+      geometry: f.geometry as GeofenceInput['geometry'],
+    }
+  })
+}
+
+/**
+ * Kotak destination tiruan untuk cek jalur berpasangan: cincin 48 titik (luar radius area + 80 m, lubang
+ * radius area) di sekitar simpul tiap area front/processor.
+ * shortcut: fixture tes, bukan fms_destination_box; cincin juga menutup jalan lain di sekitar area.
+ */
+export function ringDestinations(world: World, inputs: GeofenceInput[]): GeofenceInput[] {
+  const circle = (c: XY, r: number) =>
+    Array.from({ length: 49 }, (_, i) => {
+      const a = (2 * Math.PI * (i % 48)) / 48
+      return world.proj.toLonLat(c.x + r * Math.cos(a), c.y + r * Math.sin(a))
+    })
+  return inputs.flatMap((g) => {
+    const r = g.props?.radius_m
+    if ((g.type !== 'loading' && g.type !== 'dumping') || !g.nodeId || typeof r !== 'number') return []
+    const c = world.nodePt(g.nodeId)
+    return [
+      {
+        id: `GF-DS-${g.id.slice(3)}`,
+        name: `Destination ${g.name}`,
+        type: 'destination' as const,
+        parentId: g.id,
+        speedLimitKmh: null,
+        materialCode: null,
+        loaderUnitId: null,
+        nodeId: null,
+        isActive: true,
+        geometry: { type: 'Polygon' as const, coordinates: [circle(c, r + 80), circle(c, r).reverse()] },
+      },
+    ]
+  })
+}
+
 export function loadWorld(fleetData: FleetWorldData = fleetWorldFromFiles()): World {
   const cfg = loadSiteConfig()
   const proj = new LocalProjection(SITE_ORIGIN)
@@ -81,21 +132,7 @@ export function loadWorld(fleetData: FleetWorldData = fleetWorldFromFiles()): Wo
     coordinates: f.geometry.coordinates as [number, number],
   }))
   const graph = new RoadGraph(edges, nodes, proj)
-  const gfInputs: GeofenceInput[] = (siteFiles.geofences().features as Feature[]).map((f) => {
-    const p = f.properties
-    return {
-      id: p.id as string,
-      name: p.name as string,
-      type: p.type as GeofenceInput['type'],
-      speedLimitKmh: (p.speed_limit_kmh as number) ?? null,
-      materialCode: (p.material as string) ?? null,
-      loaderUnitId: (p.loader_unit_id as string) ?? null,
-      nodeId: (p.node as string) ?? null,
-      isActive: (p.active as boolean) ?? true,
-      geometry: f.geometry as GeofenceInput['geometry'],
-    }
-  })
-  const geofences = new GeofenceIndex(proj, gfInputs)
+  const geofences = new GeofenceIndex(proj, geofenceInputsFromFiles())
   const routes = new Map(siteFiles.routes().map((r) => [r.id, r]))
   const ops = masterFiles.operators()
   const models = new Map(masterFiles.equipmentModels().map((m) => [m.id, m]))
