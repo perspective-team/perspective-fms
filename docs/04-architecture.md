@@ -182,8 +182,13 @@ Site      GET  /api/site/geofences | GET /api/site/routes   (file peta statis di
           POST /api/site/geofences/:id/destination   (buat ulang kotak destination dari jalan masuk; 422 `DESTINATION_NO_ROAD`)
           POST /api/site/routes/preview | POST /api/site/routes | DELETE /api/site/routes/:id
           POST /api/site/routes/:id/send   ({unitIds} atau {fleetId}, jadi dispatch_order follow_route per unit)
-          Akses: GET semua yang login; POST/PATCH/DELETE geofence butuh `site_editor` atau `master`;
-           preview/POST/DELETE rute butuh `site_editor`; send butuh `dispatch`
+          GET  /api/site/trail?hours=1|8|24&fleetId=F1   (jejak hauler S3, mundur dari jam site: telemetri `dump_truck`
+           dibulatkan ke grid 0,0001 derajat, titik berurutan per unit dengan jeda <= 30 s dan sel beda jadi ruas, arah
+           dinormalkan, digabung di SQL dengan `n`; fleet lewat `fleet_assignment` yang aktif pada `ts`. Balasan
+           `{ from, to, hours, fleetId, maxN, geojson }`, garis 2 titik dengan properti `n`. Jam lain 400; fleet tak dikenal
+           = koleksi kosong. 24 jam penuh (~550 ribu titik) sekitar 11 ribu ruas, 0,7 sampai 1,1 s di DB dev)
+          Akses: GET semua yang login (kecuali trail); POST/PATCH/DELETE geofence butuh `site_editor` atau `master`;
+           preview/POST/DELETE rute dan GET trail butuh `site_editor`; send butuh `dispatch`
 Unit      GET  /api/units | /api/units/:id | /api/units/:id/track?hours= (maks 24, mundur dari jam site)
                (`/api/units/:id` juga mengembalikan `hmLast` = HM telemetri terakhir dan `loginAt` = jam login sesi operator terbuka, null kalau tidak ada)
           GET  /api/units/:id/history?days=&offset= (1..30, default 7 hari kalender WITA s.d. jam site; offset 1 = berhenti di akhir kemarin: status per hari,
