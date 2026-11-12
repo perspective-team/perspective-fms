@@ -97,6 +97,19 @@ export function fmtKm(km: number | null | undefined): string {
   return isNum(km) ? `KM ${fmtNumber(Math.round(km * 10) / 10, 1)}` : EMPTY
 }
 
+/** Chainage jalan: `STA 1+250` (km + meter, sama di semua bahasa). */
+export function formatSta(m: number): string {
+  const v = Math.max(0, Math.round(m))
+  return `STA ${Math.floor(v / 1000)}+${String(v % 1000).padStart(3, '0')}`
+}
+
+/** Offset STA tiap `step` m dari 0 sampai `lengthM` (termasuk ujung kalau pas). */
+export function staOffsets(lengthM: number, step = 50): number[] {
+  const out: number[] = []
+  for (let m = 0; m <= lengthM + 1e-6; m += step) out.push(m)
+  return out
+}
+
 /** `32 km/jam` */
 export function fmtSpeed(kmh: number | null | undefined): string {
   return fmtQty(isNum(kmh) ? Math.round(kmh) : kmh, 'km/jam')

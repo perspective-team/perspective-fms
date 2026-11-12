@@ -16,9 +16,27 @@ import {
   fmtTime,
   fmtWeekday,
   fmtWeekdayDate,
+  formatSta,
   parseHm,
   setLocaleResolver,
+  staOffsets,
 } from './format'
+
+describe('STA', () => {
+  it('formatSta km+mmm, dibulatkan ke meter, minimal 0', () => {
+    expect(formatSta(0)).toBe('STA 0+000')
+    expect(formatSta(50)).toBe('STA 0+050')
+    expect(formatSta(1250)).toBe('STA 1+250')
+    expect(formatSta(1249.6)).toBe('STA 1+250')
+    expect(formatSta(-3)).toBe('STA 0+000')
+  })
+
+  it('staOffsets tiap 50 m termasuk ujung kalau pas', () => {
+    expect(staOffsets(120)).toEqual([0, 50, 100])
+    expect(staOffsets(100)).toEqual([0, 50, 100])
+    expect(staOffsets(0)).toEqual([0])
+  })
+})
 
 describe('format id-ID', () => {
   it('ribuan titik, desimal koma', () => {
