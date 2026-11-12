@@ -37,6 +37,23 @@ describe('parseDxf', () => {
   })
 })
 
+describe('contoh DXF untuk Abel', () => {
+  it('12 rambu + 2 STA, polyline dilewati, koordinat UTM selatan, teks batas 30 dan 20', () => {
+    const r = parseDxf(fixture('../../../../../../data/site/sample-import.dxf'))
+    expect(r.candidates.filter((c) => c.kind === 'sign')).toHaveLength(12)
+    expect(r.candidates.filter((c) => c.kind === 'sta')).toHaveLength(2)
+    expect(r.skipped).toBe(1)
+    for (const c of r.candidates) {
+      expect(c.x).toBeGreaterThan(400_000)
+      expect(c.x).toBeLessThan(700_000)
+      expect(c.y).toBeGreaterThan(9_900_000)
+      expect(c.y).toBeLessThan(10_000_000)
+    }
+    const speed = r.candidates.filter((c) => c.block === 'RAMBU_BATAS_KECEPATAN').map((c) => c.text)
+    expect(speed.sort()).toEqual(['20', '30'])
+  })
+})
+
 describe('tebak jenis & angka batas', () => {
   it('guessSignType dari nama blok', () => {
     expect(guessSignType('RAMBU_BATAS_KECEPATAN')).toBe('speed_limit')
