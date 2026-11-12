@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { alongRoute, signsOnRoute, signsToAnnounce } from './along'
+import { alongRoute, maneuverCalls, nextStep, signsOnRoute, signsToAnnounce } from './along'
 import { LocalProjection, SITE_ORIGIN } from './geo'
 
 const proj = new LocalProjection(SITE_ORIGIN)
@@ -59,5 +59,56 @@ describe('signsToAnnounce', () => {
   it('batas jendela 200 m', () => {
     expect(signsToAnnounce(route, 199, new Set())).toEqual([])
     expect(signsToAnnounce(route, 200, new Set())).toEqual([{ id: 's400', distM: 200 }])
+  })
+})
+
+describe('maneuverCalls', () => {
+  const steps = [{ atM: 400 }, { atM: 800 }]
+  const walk = (from: number, to: number, by: number, done = new Set<string>()) => {
+    const out: string[] = []
+    for (let p = from; by > 0 ? p <= to : p >= to; p += by)
+      for (const c of maneuverCalls(steps, p, done)) out.push(`${c.index}:${c.stage}`)
+    return out
+  }
+
+  it('jalan 0 sampai 1000 m: far, near, now sekali per langkah', () => {
+    expect(walk(0, 1000, 8)).toEqual(['0:far', '0:near', '0:now', '1:far', '1:near', '1:now'])
+  })
+
+  it('pertama terlihat 110 m: tanpa far', () => {
+    expect(walk(290, 420, 8).slice(0, 2)).toEqual(['0:near', '0:now'])
+  })
+
+  it('pertama terlihat 90 m: near saja lalu now', () => {
+    const done = new Set<string>()
+    expect(maneuverCalls(steps, 310, done).map((c) => c.stage)).toEqual(['near'])
+    expect(maneuverCalls(steps, 380, done).map((c) => c.stage)).toEqual(['now'])
+  })
+
+  it('jitter di 300 m cuma sekali', () => {
+    const done = new Set<string>()
+    const n = [99, 101, 99, 101].flatMap((p) => maneuverCalls(steps, p, done)).length
+    expect(n).toBe(1)
+  })
+
+  it('langkah yang sudah lewat tidak diumumkan lagi', () => {
+    const done = new Set<string>()
+    walk(0, 420, 8, done)
+    expect(maneuverCalls(steps, 395, done)).toEqual([])
+  })
+
+  it('jarak dikembalikan', () => {
+    expect(maneuverCalls(steps, 150, new Set())).toEqual([{ index: 0, stage: 'far', distM: 250 }])
+  })
+})
+
+describe('nextStep', () => {
+  const steps = [{ atM: 400 }, { atM: 800 }]
+  it('langkah pertama di depan, sesudah semua lewat = terakhir', () => {
+    expect(nextStep(steps, 0)).toBe(0)
+    expect(nextStep(steps, 400)).toBe(0)
+    expect(nextStep(steps, 401)).toBe(1)
+    expect(nextStep(steps, 900)).toBe(1)
+    expect(nextStep([], 0)).toBe(-1)
   })
 })

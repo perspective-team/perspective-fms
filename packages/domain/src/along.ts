@@ -59,6 +59,46 @@ export function signsOnRoute(
   return out.sort((x, y) => x.atM - y.atM)
 }
 
+export type CallStage = 'far' | 'near' | 'now'
+
+const STAGES: CallStage[] = ['far', 'near', 'now']
+
+/** Tahap pengumuman untuk jarak d ke manuver (spec Site Editor bagian 9). null = belum/tidak diumumkan. */
+function stageFor(d: number): CallStage | null {
+  if (d < 0) return null
+  if (d <= 25) return 'now'
+  if (d <= 100) return 'near'
+  // far dilewati kalau pertama terlihat sudah < 120 m
+  if (d > 120 && d <= 300) return 'far'
+  return null
+}
+
+/**
+ * Pengumuman pemandu arah yang jatuh tempo di posisi unit. Satu langkah paling banyak satu panggilan (tahap tertinggi);
+ * tahap itu dan tahap di bawahnya ditandai di `done` (kunci `index:stage`), jadi jitter tidak mengulang.
+ */
+export function maneuverCalls(
+  steps: readonly { atM: number }[],
+  unitAtM: number,
+  done: Set<string>,
+): { index: number; stage: CallStage; distM: number }[] {
+  const out: { index: number; stage: CallStage; distM: number }[] = []
+  steps.forEach((s, index) => {
+    const distM = s.atM - unitAtM
+    const stage = stageFor(distM)
+    if (!stage || done.has(`${index}:${stage}`)) return
+    for (const st of STAGES.slice(0, STAGES.indexOf(stage) + 1)) done.add(`${index}:${st}`)
+    out.push({ index, stage, distM })
+  })
+  return out
+}
+
+/** Indeks langkah berikutnya di depan unit (sesudah semua lewat: langkah terakhir; tanpa langkah: -1). */
+export function nextStep(steps: readonly { atM: number }[], unitAtM: number): number {
+  const i = steps.findIndex((s) => s.atM - unitAtM >= 0)
+  return i === -1 ? steps.length - 1 : i
+}
+
 /** Rambu di depan unit dalam `windowM` yang belum diumumkan. */
 export function signsToAnnounce(
   route: readonly { id: string; atM: number }[],

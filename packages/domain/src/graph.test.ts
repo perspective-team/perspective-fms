@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
+import { alongRoute, maneuverCalls } from './along'
 import { LocalProjection, SITE_ORIGIN } from './geo'
 import {
   type EdgeInput,
@@ -247,5 +248,31 @@ describe('routeManeuvers', () => {
       for (let i = 1; i < s.length; i++)
         expect((s[i] as RouteStep).atM).toBeGreaterThan((s[i - 1] as RouteStep).atM)
     }
+  })
+
+  it('perjalanan haul penuh: 300/100/sekarang sekali per simpang', () => {
+    let turns = 0
+    for (const r of routes) {
+      const steps = routeManeuvers(g, r.edges, r.from_node)
+      const path = g.buildPath(r.id, r.edges, r.from_node, r.to_node)
+      const coords = path.pts.map((p) => g.proj.toLonLat(p.x, p.y) as [number, number])
+      const done = new Set<string>()
+      const calls: string[] = []
+      // truk ~30 km/jam, posisi 1 Hz, 3 m dari sumbu jalan
+      for (let d = 0; d <= path.lengthM; d += 8) {
+        const p = pointAt(path, d, 3)
+        const [lon, lat] = g.proj.toLonLat(p.x, p.y)
+        const at = alongRoute(coords, lon, lat)
+        if (at) for (const c of maneuverCalls(steps, at.atM, done)) calls.push(`${c.index}:${c.stage}`)
+      }
+      expect(new Set(calls).size).toBe(calls.length)
+      steps.forEach((s, i) => {
+        const mine = calls.filter((c) => c.startsWith(`${i}:`)).map((c) => c.split(':')[1])
+        if (s.atM >= 300) expect(mine, `${r.id} langkah ${i}`).toEqual(['far', 'near', 'now'])
+        else expect(mine.at(-1), `${r.id} langkah ${i}`).toBe('now')
+      })
+      turns += steps.length - 1
+    }
+    expect(turns).toBeGreaterThan(0)
   })
 })
