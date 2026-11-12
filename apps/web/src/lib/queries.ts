@@ -74,6 +74,20 @@ export function useGeofences() {
   })
 }
 
+export type TrailHours = 0 | 1 | 8 | 24
+export type Trail = { from: string; to: string; maxN: number; geojson: FeatureCollection }
+
+/** Jejak hauler untuk Site Editor. Tidak live: segar 5 menit, tombol Muat ulang memanggil `refetch`. */
+export function useTrail(hours: TrailHours, fleetId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ['site-trail', hours, fleetId],
+    queryFn: () =>
+      api<Trail>(`/api/site/trail?hours=${hours}${fleetId ? `&fleetId=${encodeURIComponent(fleetId)}` : ''}`),
+    staleTime: 300_000,
+    enabled: enabled && hours > 0,
+  })
+}
+
 export function useDelayCodes() {
   return useQuery({
     queryKey: ['delay-codes'],

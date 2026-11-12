@@ -13,7 +13,7 @@ import { Switch } from '@/components/ui/switch'
 import { ApiError, api } from '@/lib/api'
 import { tr } from '@/lib/i18n'
 import { useMaterials } from '@/lib/materials'
-import { useGeofences, useSiteMeta, useUnitsMaster } from '@/lib/queries'
+import { type TrailHours, useGeofences, useSiteMeta, useTrail, useUnitsMaster } from '@/lib/queries'
 import { cn } from '@/lib/utils'
 import { type Draft, draftFromFeature, toPolygon } from './draw'
 import { EditorMap, type Tool } from './editor-map'
@@ -23,6 +23,7 @@ import { GF_TYPE_DOT, GF_TYPE_LABEL, GF_TYPES, type GfProps } from './labels'
 import { SiteLegend } from './legend'
 import { notify } from './notify'
 import { RouteList, RoutePanel, useRouteEditor } from './route-panel'
+import { TrailToolbar } from './trail-toolbar'
 
 type Tab = 'geofence' | 'route'
 /** `parentId`: sedang menggambar kotak destination untuk area kerja itu */
@@ -75,6 +76,10 @@ export function EditorView({
   const [query, setQuery] = useState('')
   const [focus, setFocus] = useState<{ bbox: [number, number, number, number]; key: string } | null>(null)
   const route = useRouteEditor()
+  // jejak hauler cuma di Site Editor (API butuh site_editor)
+  const [trailHours, setTrailHours] = useState<TrailHours>(0)
+  const [trailFleet, setTrailFleet] = useState('')
+  const trail = useTrail(trailHours, trailFleet, !readOnly)
 
   const features = useMemo(() => (gfq.data?.features ?? []) as Feature<Geometry, GfProps>[], [gfq.data])
   const selected = features.find((f) => f.properties.id === selectedId) ?? null
@@ -433,6 +438,7 @@ export function EditorView({
             routeNodes={tab === 'route' ? route.nodes : []}
             onNodeClick={route.onNodeClick}
             focus={focus}
+            trail={trailHours > 0 ? (trail.data?.geojson ?? null) : null}
             className="absolute inset-0"
           />
         ) : meta.isError ? (
@@ -467,6 +473,16 @@ export function EditorView({
             </ToolButton>
           </div>
         ) : null}
+        {readOnly ? null : (
+          <TrailToolbar
+            hours={trailHours}
+            fleetId={trailFleet}
+            onHours={setTrailHours}
+            onFleet={setTrailFleet}
+            query={trail}
+            className="absolute top-3 right-3"
+          />
+        )}
         {readOnly ? null : <MapHint tab={tab} tool={tool} draft={draft} routeHint={route.hint} />}
         <SiteLegend className="absolute bottom-4 left-3" />
       </div>

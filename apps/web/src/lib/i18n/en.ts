@@ -2154,6 +2154,15 @@ export const EN: Record<string, string> = {
   Volume: 'Volume',
   Fuelman: 'Fuelman',
   'Jendela jejak harus 1, 8, atau 24 jam': 'The trail window must be 1, 8, or 24 hours',
+  Jejak: 'Trail',
+  Mati: 'Off',
+  '1 jam': '1 hour',
+  '8 jam': '8 hours',
+  'Fleet jejak': 'Trail fleet',
+  'Memuat jejak': 'Loading trail',
+  'Jejak gagal dimuat.': 'The trail failed to load.',
+  'Belum ada jejak di jendela ini': 'No trail in this window yet',
+  'tipis = jarang dilewati, tebal = sering': 'thin = rarely driven, thick = often',
 }
 
 /** Teks yang disimpan sebagai data (master, seed, worker). Dipakai `translateData`, cocok penuh saja. */

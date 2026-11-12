@@ -56,6 +56,8 @@ type Props = {
   onNodeClick?: (nodeId: string) => void
   /** ganti nilai untuk zoom ke fitur tertentu */
   focus?: { bbox: [number, number, number, number]; key: string } | null
+  /** jejak hauler (garis 2 titik dengan `n`), null = mati */
+  trail?: FeatureCollection | null
   className?: string
 }
 
@@ -110,7 +112,7 @@ function draftFeatures(d: Draft | null, tool: Tool, cursor: LngLat | null): Feat
 }
 
 export function EditorMap(props: Props) {
-  const { meta, geofences, selectedId, draft, tool, route, routeNodes, focus, className } = props
+  const { meta, geofences, selectedId, draft, tool, route, routeNodes, focus, trail, className } = props
   const ref = useRef<HTMLDivElement>(null)
   const map = useRef<MlMap | null>(null)
   const [ready, setReady] = useState(false)
@@ -147,6 +149,7 @@ export function EditorMap(props: Props) {
       style.sources.draft = { type: 'geojson', data: EMPTY }
       style.sources.nodes = { type: 'geojson', data: '/map/road-nodes.geojson', promoteId: 'id' }
       style.sources.route = { type: 'geojson', data: EMPTY }
+      style.sources.trail = { type: 'geojson', data: EMPTY }
       const typeColor = [
         'match',
         ['get', 'type'],
@@ -164,7 +167,33 @@ export function EditorMap(props: Props) {
         c['ink-2'],
         c['ink-3'],
       ] as unknown as string
+      // tebal & pekat ikut ln(n): ruas yang sering dilewati menonjol, ruas jarang tetap terlihat tipis
+      const byLnN = (lo: number, mid: number, hi: number) =>
+        ['interpolate', ['linear'], ['ln', ['get', 'n']], 0, lo, 4, mid, 9, hi] as unknown as number
       style.layers.push(
+        // casing gelap: jejak terang tetap terbaca di atas isi jalan yang juga terang
+        {
+          id: 'trail-casing',
+          type: 'line',
+          source: 'trail',
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: {
+            'line-color': c.bg,
+            'line-width': byLnN(2, 3.4, 6.5),
+            'line-opacity': byLnN(0.35, 0.6, 0.85),
+          },
+        },
+        {
+          id: 'trail',
+          type: 'line',
+          source: 'trail',
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: {
+            'line-color': c['ink-2'],
+            'line-width': byLnN(0.6, 1.8, 4.5),
+            'line-opacity': byLnN(0.2, 0.5, 0.9),
+          },
+        },
         {
           id: 'ed-gf-fill',
           type: 'fill',
@@ -466,6 +495,11 @@ export function EditorMap(props: Props) {
     if (ready && geofences)
       (map.current?.getSource('geofences') as GeoJSONSource | undefined)?.setData(geofences)
   }, [ready, geofences])
+
+  // jejak hauler (di bawah geofence)
+  useEffect(() => {
+    if (ready) (map.current?.getSource('trail') as GeoJSONSource | undefined)?.setData(trail ?? EMPTY)
+  }, [ready, trail])
 
   // sorot yang dipilih
   const prevSel = useRef<string[]>([])

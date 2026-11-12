@@ -108,6 +108,36 @@ test('Site Editor: buat ulang kotak destination dari jalan masuk (konfirmasi)', 
   await expect(page.getByText('GF-DS-LZ-01 dibuat ulang dari jalan masuk')).toBeVisible()
 })
 
+const trailCount = (page: import('@playwright/test').Page) =>
+  page.evaluate(() => {
+    const m = (window as unknown as { __fmsMap?: { querySourceFeatures: (s: string) => unknown[] } }).__fmsMap
+    return m?.querySourceFeatures('trail').length ?? 0
+  })
+
+test('Site Editor: Jejak 24 jam menampilkan jejak hauler, Mati mengosongkan', async ({ page }) => {
+  await login(page, 'dispatcher')
+  await page.goto('/site/editor')
+  const jejak = page.getByLabel('Jejak', { exact: true })
+  await expect(jejak).toHaveValue('0')
+  await jejak.selectOption('24')
+  await expect(page.getByText('tipis = jarang dilewati, tebal = sering')).toBeVisible()
+  await expect.poll(() => trailCount(page)).toBeGreaterThan(0)
+  await page.getByLabel('Fleet jejak').selectOption('F1')
+  await expect(page.getByText('tipis = jarang dilewati, tebal = sering')).toBeVisible()
+  await jejak.selectOption('0')
+  await expect.poll(() => trailCount(page)).toBe(0)
+  // jendela lain ditolak; /site (mode lihat) tanpa toolbar jejak
+  expect((await page.request.get('/api/site/trail?hours=2')).status()).toBe(400)
+  await page.goto('/site')
+  await expect(page.locator('canvas.maplibregl-canvas')).toBeVisible()
+  await expect(page.getByLabel('Jejak', { exact: true })).toHaveCount(0)
+})
+
+test('Jejak: role tanpa site_editor ditolak API', async ({ page }) => {
+  await login(page, 'safety')
+  expect((await page.request.get('/api/site/trail?hours=1')).status()).toBe(403)
+})
+
 test('Site Monitoring: kotak destination tampil di peta, tanpa tombol', async ({ page }) => {
   await login(page, 'dispatcher')
   await page.goto('/site')
