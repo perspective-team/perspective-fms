@@ -313,3 +313,12 @@ export async function updateSta(tx: Tx, id: string, patch: { label?: string; isA
 export async function deleteSta(tx: Tx, id: string) {
   await tx`DELETE FROM road_point WHERE id = ${id}`
 }
+
+/** Simpul yang wajib tetap terjangkau: simpul site + simpul area kerja/fasilitas geofence aktif. */
+export async function keyNodeIds(tx: Tx): Promise<string[]> {
+  const rows = await tx<{ id: string }[]>`
+    SELECT id FROM road_node WHERE source = 'site'
+    UNION SELECT node_id FROM geofence WHERE node_id IS NOT NULL AND is_active
+    ORDER BY 1`
+  return rows.map((r) => r.id)
+}

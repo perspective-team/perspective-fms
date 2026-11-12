@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { dist, LocalProjection, SITE_ORIGIN } from './geo'
 import { type EdgeInput, type EdgeRef, type NodeInput, RoadGraph } from './graph'
-import { repairEdgeRefs, snapEndpoint, splitEdgeRefs, splitLineAt } from './road-edit'
+import { cutOffBy, repairEdgeRefs, snapEndpoint, splitEdgeRefs, splitLineAt } from './road-edit'
 
 const dir = fileURLToPath(new URL('../../../data/site/', import.meta.url))
 const read = (f: string) => JSON.parse(readFileSync(dir + f, 'utf8'))
@@ -146,5 +146,40 @@ describe('repairEdgeRefs', () => {
   it('graf tanpa pecah: input tidak berubah', () => {
     const refs = [f('E04'), f('E05'), f('E06')]
     expect(repairEdgeRefs(g, refs, 'J2', 'PU_WEST')).toEqual(refs)
+  })
+})
+
+describe('cutOffBy', () => {
+  it('ruas buntu satu-satunya ke FS: FS terputus kalau dinonaktifkan atau dijadikan satu arah', () => {
+    const ids = nodes.map((n) => n.id)
+    expect(cutOffBy(g, 'E21', { active: false }, ids)).toEqual(['FS'])
+    expect(cutOffBy(g, 'E21', { two_way: false }, ids)).toContain('FS')
+  })
+
+  it('ruas yang punya jalan pengganti tidak memutus apa pun', () => {
+    // jalan uji WS ke FS: E21 punya pengganti
+    const ws = nodes.find((n) => n.id === 'WS')?.coordinates as [number, number]
+    const fs = nodes.find((n) => n.id === 'FS')?.coordinates as [number, number]
+    const loop = new RoadGraph(
+      [
+        ...edges,
+        {
+          ...(edges.find((e) => e.id === 'E21') as EdgeInput),
+          id: 'E-001',
+          from_node: 'WS',
+          to_node: 'FS',
+          coordinates: [ws, fs],
+        },
+      ],
+      nodes,
+    )
+    expect(
+      cutOffBy(
+        loop,
+        'E21',
+        { active: false },
+        nodes.map((n) => n.id),
+      ),
+    ).toEqual([])
   })
 })

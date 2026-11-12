@@ -1,6 +1,14 @@
 import 'server-only'
 import { rebuildRouteGeom } from '@fms/db'
-import { chainOffsetAt, type Snap, snapEndpoint, splitEdgeRefs, splitLineAt, staPoints } from '@fms/domain'
+import {
+  chainOffsetAt,
+  cutOffBy,
+  type Snap,
+  snapEndpoint,
+  splitEdgeRefs,
+  splitLineAt,
+  staPoints,
+} from '@fms/domain'
 import { tr } from '@/lib/i18n'
 import { db, type Tx } from '../../db'
 import { AppError, Errors } from '../../http'
@@ -181,6 +189,23 @@ export async function updateRoad(id: string, patch: UpdateRoadInput, actor: stri
           409,
           'ROAD_IN_FLEET',
           tr('Ruas {0} dipakai rute fleet aktif {1}. Ubah fleet di Setting fleet dulu.', id, fleet),
+        )
+      // jaringan site berbentuk pohon: ruas satu-satunya jalan ke simpul penting tidak boleh diputus
+      // (simulator dan rute tidak bisa lagi mencapai simpul itu)
+      const change = {
+        ...(patch.isActive === false ? { active: false } : {}),
+        ...(patch.twoWay === false ? { two_way: false } : {}),
+      }
+      const cut = cutOffBy(await buildRoadGraph(tx), id, change, await repo.keyNodeIds(tx))
+      if (cut.length > 0)
+        throw new AppError(
+          409,
+          'ROAD_CUTS_OFF',
+          tr(
+            'Ruas {0} satu-satunya jalan ke {1}. Buat jalan pengganti dulu.',
+            id,
+            cut.slice(0, 3).join(', '),
+          ),
         )
     }
     await repo.updateSegment(tx, id, patch)

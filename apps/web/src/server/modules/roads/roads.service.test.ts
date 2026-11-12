@@ -308,3 +308,33 @@ describe.skipIf(skip)('roads service', () => {
     })
   })
 })
+
+describe.skipIf(skip)('roads service: jangan putuskan jaringan (review akhir)', () => {
+  it('nonaktif atau satu arah ruas buntu satu-satunya ke FS ditolak 409 ROAD_CUTS_OFF', async () => {
+    await open(async () => {
+      expect(await fail(service.updateRoad('E21', { isActive: false }, 'dispatcher'))).toMatchObject({
+        status: 409,
+        code: 'ROAD_CUTS_OFF',
+      })
+      expect(await fail(service.updateRoad('E21', { twoWay: false }, 'dispatcher'))).toMatchObject({
+        status: 409,
+        code: 'ROAD_CUTS_OFF',
+      })
+    })
+  })
+
+  it('demo reset setelah ruas pecahan dinonaktifkan: ruas site aktif lagi, rute F1 utuh', async () => {
+    await open(async (sql) => {
+      await resetSeedFleetState(sql)
+      await splitE05(sql)
+      await sql`UPDATE road_segment SET is_active = false WHERE id = 'E-001'`
+      await demo.reset('dispatcher')
+      const [seg] = await sql<
+        { active: boolean }[]
+      >`SELECT is_active AS active FROM road_segment WHERE id = 'E-001'`
+      expect(seg?.active).toBe(true)
+      const rows = await sql<{ t: string }[]>`SELECT GeometryType(geom) AS t FROM route WHERE fleet_id = 'F1'`
+      for (const r of rows) expect(r.t).toBe('LINESTRING')
+    })
+  })
+})

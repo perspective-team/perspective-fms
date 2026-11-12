@@ -192,7 +192,7 @@ Site      GET  /api/site/geofences | GET /api/site/routes   (file peta statis di
           POST /api/site/roads   ({roadCode, roadName, kind, speedLimitKmh, widthM, twoWay, coordinates}; ujung menempel 25 m:
            simpul, tengah ruas (dipecah, rute ditulis ulang + geom dibangun ulang), atau simpul baru. 409 `ROAD_CODE_EXISTS`,
            400 `ROAD_TOO_SHORT` (< 20 m), 400 `ROAD_SAME_ANCHOR`)
-          PATCH|DELETE /api/site/roads/:id   (ubah nama/jenis/speed/lebar/dua arah/aktif; 409 `ROAD_IN_FLEET` nonaktif/satu arah
+          PATCH|DELETE /api/site/roads/:id   (ubah nama/jenis/speed/lebar/dua arah/aktif; 409 `ROAD_IN_FLEET` / `ROAD_CUTS_OFF` (satu-satunya jalan ke simpul site atau area aktif) nonaktif/satu arah
            ruas fleet aktif. DELETE cuma jalan editor yang belum pernah dipakai rute: 409 `ROAD_SITE`, `ROAD_USED`)
           GET|POST /api/site/road-points | PATCH|DELETE /api/site/road-points/:id   (STA manual; tempel ke ruas aktif <= 30 m,
            400 `STA_NO_ROAD`)

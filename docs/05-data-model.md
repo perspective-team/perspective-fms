@@ -102,7 +102,7 @@ UPDATE route r SET geom = sub.g FROM (
 
 ## 3. Query penting (pola, bukan harus persis)
 
-KM di HR-01 untuk satu titik (linear referencing):
+KM di HR-01 untuk satu titik (linear referencing). Pola untuk data seed: kode memakai rantai ruas lewat simpul (`chainRoad`, `packages/domain/src/sta.ts`), bukan urut ID, karena potongan ruas dari Site Editor bernama `E-001`; di SQL tambahkan `AND is_active`.
 
 ```sql
 WITH hr AS (

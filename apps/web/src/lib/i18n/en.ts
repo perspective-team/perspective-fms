@@ -1459,6 +1459,8 @@ export const EN: Record<string, string> = {
     'Built-in site roads cannot be deleted. Deactivate it if unused.',
   'Ruas ini sudah pernah dipakai rute, jadi disimpan sebagai riwayat. Nonaktifkan saja.':
     'This segment has been used by a route, so it is kept as history. Deactivate it instead.',
+  'Ruas {0} satu-satunya jalan ke {1}. Buat jalan pengganti dulu.':
+    'Segment {0} is the only road to {1}. Build an alternative road first.',
   'Rute ini melewati ruas nonaktif {0}. Aktifkan ruasnya atau buat rute baru.':
     'This route passes inactive segment {0}. Activate the segment or make a new route.',
   'Geofence bawaan peta site tidak bisa dihapus. Nonaktifkan saja kalau tidak dipakai.':

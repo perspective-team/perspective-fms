@@ -3,7 +3,7 @@
  * Lihat docs/superpowers/specs/2026-11-12-site-editor-design.md bagian 7.2.
  */
 import { dist, LocalProjection, type LonLat, SITE_ORIGIN, type XY } from './geo'
-import type { EdgeRef, RoadGraph } from './graph'
+import { type EdgeRef, RoadGraph } from './graph'
 
 export type Snap =
   | { kind: 'node'; nodeId: string; lonlat: [number, number] }
@@ -121,4 +121,24 @@ export function repairEdgeRefs(
     out.push(...bridge)
   }
   return out
+}
+
+/**
+ * Simpul (dari `nodeIds`) yang sekarang tersambung dua arah ke `hub` tapi putus kalau ruas `edgeId` diubah
+ * (`active: false` atau `two_way: false`). Jaringan jalan site berbentuk pohon, jadi banyak ruas satu-satunya jalan.
+ */
+export function cutOffBy(
+  g: RoadGraph,
+  edgeId: string,
+  patch: { active?: boolean; two_way?: boolean },
+  nodeIds: string[],
+  hub = nodeIds.includes('ROM') ? 'ROM' : (nodeIds[0] ?? ''),
+): string[] {
+  const inputs = [...g.edges.values()].map(({ pts: _p, lengthM: _l, ...e }) =>
+    e.id === edgeId ? { ...e, ...patch } : e,
+  )
+  const g2 = new RoadGraph(inputs, [...g.nodes.values()], g.proj)
+  const linked = (gr: RoadGraph, n: string) =>
+    n === hub || (gr.shortestEdges(hub, n) !== null && gr.shortestEdges(n, hub) !== null)
+  return nodeIds.filter((n) => g.nodes.has(n) && linked(g, n) && !linked(g2, n))
 }

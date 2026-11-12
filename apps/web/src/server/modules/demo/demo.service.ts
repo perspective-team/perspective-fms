@@ -11,7 +11,7 @@ import { publishOps, publishUi, sendSim } from '../../ops'
 import { redis } from '../../redis'
 import * as chat from '../chat/chat.service'
 import * as dispatch from '../dispatch/dispatch.service'
-import { buildRoadGraph } from '../routes/road-graph'
+import { buildRoadGraph, resetRoadGraph } from '../routes/road-graph'
 import { siteNow } from '../units/units.controller'
 
 /** Skenario yang dijalankan di simulator (kejadian fisik di unit). */
@@ -176,6 +176,7 @@ export async function reset(actor: string) {
   const openBd = await sql<
     { id: number; unitId: string }[]
   >`SELECT id, unit_id FROM breakdown WHERE status <> 'resolved'`
+  let reopened: string[] = []
   await sql.begin(async (tx) => {
     const q = tx as unknown as typeof sql
     const current = await q<
@@ -188,7 +189,11 @@ export async function reset(actor: string) {
       await q`INSERT INTO fleet_assignment (unit_id, fleet_id, started_at, assigned_by, reason) VALUES (${c.unitId}, ${want}, ${at}, ${actor}, 'Reset demo')`
     }
     // F1 sampai F5 kembali persis seed (rute, kalibrasi, material area muat); fleet buatan dispatcher dinonaktifkan
-    // ruas yang dipecah di Site Editor: daftar edge rute seed disambung lagi lewat potongan barunya
+    // jalan site yang dinonaktifkan di Site Editor aktif lagi (rute seed lewat sana), lalu daftar edge rute seed
+    // disambung lagi lewat potongan ruas yang dipecah
+    const rows = await q<{ id: string }[]>`
+      UPDATE road_segment SET is_active = true, updated_at = now() WHERE source = 'site' AND NOT is_active RETURNING id`
+    reopened = rows.map((r) => r.id)
     const g = await buildRoadGraph(tx)
     const routes = siteFiles.routes().map((r) => {
       const edges = r.fleet === null ? null : repairEdgeRefs(g, r.edges, r.from_node, r.to_node)
@@ -216,6 +221,11 @@ export async function reset(actor: string) {
       breakdownId: b.id,
       status: 'resolved',
     })
+  }
+  if (reopened.length > 0) {
+    resetRoadGraph()
+    await publishOps({ type: 'road_changed', ts: at.toISOString(), actor, segmentIds: reopened })
+    await publishUi({ type: 'site_changed', data: { kind: 'road' } })
   }
   await setWeather('cerah', actor)
   await sendSim({ cmd: 'reset' })

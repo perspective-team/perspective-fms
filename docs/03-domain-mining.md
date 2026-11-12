@@ -5,37 +5,38 @@ Semua rumus yang dipakai lebih dari satu tempat wajib ditulis sekali di `package
 
 ## 1. Istilah (dipakai apa adanya di UI)
 
-| Istilah                  | Arti singkat                                                                                                                  |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
-| Unit                     | Satu alat: dump truck (DT), excavator (EX), dozer (DZ), grader (GR), water truck (WT), fuel truck (FT), light vehicle (LV).   |
-| Fleet                    | Satu excavator (alat muat) + truk-truk yang melayaninya. Contoh: Fleet EX-01.                                                 |
-| Front / loading point    | Lokasi excavator lagi menggali. Truk antri dan dimuat di sini.                                                                |
-| Disposal / dumping point | Tempat buang tanah penutup (OB). Batubara dibuang di ROM Stockpile.                                                           |
-| OB (overburden)          | Tanah/batuan penutup batubara. Satuan BCM.                                                                                    |
-| BCM                      | Bank cubic meter, volume tanah dalam kondisi asli (sebelum digali).                                                           |
-| Ritase (rit)             | Satu siklus truk: muat, angkut, buang, kembali. Satuan "rit".                                                                 |
-| Cycle time (CT)          | Waktu satu ritase, dari tiba di area muat sampai tiba lagi.                                                                   |
-| Antri (queue)            | Truk nunggu giliran dimuat atau buang.                                                                                        |
-| Hang / excavator nunggu  | Excavator nganggur karena truk belum datang.                                                                                  |
-| Match factor (MF)        | Keseimbangan jumlah truk vs kemampuan excavator. 1 = pas.                                                                     |
-| Payload                  | Muatan per rit dalam satuan material (BCM untuk OB, ton batubara). Nominal per model per material, lihat bagian 4.            |
-| Jenis material           | `waste` (tanah penutup, wajib BCM) atau `product` (hasil tambang, TON/WMT). Dasar SR dan fuel ratio utama.                    |
-| HM (hour meter)          | Jam jalan mesin.                                                                                                              |
-| P2H                      | Pemeriksaan dan Perawatan Harian sebelum unit jalan.                                                                          |
-| ISHOMA                   | Istirahat, sholat, makan (waktu standby resmi).                                                                               |
-| Breakdown (BD)           | Unit rusak, tidak bisa kerja.                                                                                                 |
-| Standby                  | Unit siap tapi tidak dipakai (hujan, nunggu perintah, ISHOMA, dll).                                                           |
-| Delay                    | Unit siap dan dipakai tapi tertahan (antri, isi BBM, perbaikan jalan).                                                        |
-| PA, MA, UA, EU           | Indikator ketersediaan & pemakaian alat (rumus di bawah).                                                                     |
-| Fuel rate                | Konsumsi BBM per jam (L/jam).                                                                                                 |
-| Fuel ratio (FR)          | BBM per produksi (L/BCM untuk OB, L/ton untuk batubara). FR utama KPI strip = material waste aktif pertama.                   |
-| Stripping ratio (SR)     | Total material waste (BCM) dibagi total material product (ton), dikelompokkan dari `material.kind`. Demo: OB dibagi batubara. |
-| Geofence                 | Pagar virtual di peta (area muat, buang, zona speed, area terlarang).                                                         |
-| KM                       | Penanda jarak di jalan hauling utama HR-01, KM 0 di ROM. Format UI: "KM 5,2".                                                 |
-| RL                       | Reduced level, elevasi dalam meter. Dipakai di label jenjang pit: "RL 30".                                                    |
-| Dispatcher / controller  | Orang di control room yang ngatur unit.                                                                                       |
-| SIMPER                   | Surat izin mengemudi/mengoperasikan alat di area perusahaan.                                                                  |
-| Crew A / B               | Regu operator. Crew A shift siang, Crew B shift malam (untuk demo).                                                           |
+| Istilah                  | Arti singkat                                                                                                                                                                                                                          |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Unit                     | Satu alat: dump truck (DT), excavator (EX), dozer (DZ), grader (GR), water truck (WT), fuel truck (FT), light vehicle (LV).                                                                                                           |
+| Fleet                    | Satu excavator (alat muat) + truk-truk yang melayaninya. Contoh: Fleet EX-01.                                                                                                                                                         |
+| Front / loading point    | Lokasi excavator lagi menggali. Truk antri dan dimuat di sini.                                                                                                                                                                        |
+| Disposal / dumping point | Tempat buang tanah penutup (OB). Batubara dibuang di ROM Stockpile.                                                                                                                                                                   |
+| OB (overburden)          | Tanah/batuan penutup batubara. Satuan BCM.                                                                                                                                                                                            |
+| BCM                      | Bank cubic meter, volume tanah dalam kondisi asli (sebelum digali).                                                                                                                                                                   |
+| Ritase (rit)             | Satu siklus truk: muat, angkut, buang, kembali. Satuan "rit".                                                                                                                                                                         |
+| Cycle time (CT)          | Waktu satu ritase, dari tiba di area muat sampai tiba lagi.                                                                                                                                                                           |
+| Antri (queue)            | Truk nunggu giliran dimuat atau buang.                                                                                                                                                                                                |
+| Hang / excavator nunggu  | Excavator nganggur karena truk belum datang.                                                                                                                                                                                          |
+| Match factor (MF)        | Keseimbangan jumlah truk vs kemampuan excavator. 1 = pas.                                                                                                                                                                             |
+| Payload                  | Muatan per rit dalam satuan material (BCM untuk OB, ton batubara). Nominal per model per material, lihat bagian 4.                                                                                                                    |
+| Jenis material           | `waste` (tanah penutup, wajib BCM) atau `product` (hasil tambang, TON/WMT). Dasar SR dan fuel ratio utama.                                                                                                                            |
+| HM (hour meter)          | Jam jalan mesin.                                                                                                                                                                                                                      |
+| P2H                      | Pemeriksaan dan Perawatan Harian sebelum unit jalan.                                                                                                                                                                                  |
+| ISHOMA                   | Istirahat, sholat, makan (waktu standby resmi).                                                                                                                                                                                       |
+| Breakdown (BD)           | Unit rusak, tidak bisa kerja.                                                                                                                                                                                                         |
+| Standby                  | Unit siap tapi tidak dipakai (hujan, nunggu perintah, ISHOMA, dll).                                                                                                                                                                   |
+| Delay                    | Unit siap dan dipakai tapi tertahan (antri, isi BBM, perbaikan jalan).                                                                                                                                                                |
+| PA, MA, UA, EU           | Indikator ketersediaan & pemakaian alat (rumus di bawah).                                                                                                                                                                             |
+| Fuel rate                | Konsumsi BBM per jam (L/jam).                                                                                                                                                                                                         |
+| Fuel ratio (FR)          | BBM per produksi (L/BCM untuk OB, L/ton untuk batubara). FR utama KPI strip = material waste aktif pertama.                                                                                                                           |
+| Stripping ratio (SR)     | Total material waste (BCM) dibagi total material product (ton), dikelompokkan dari `material.kind`. Demo: OB dibagi batubara.                                                                                                         |
+| Geofence                 | Pagar virtual di peta (area muat, buang, zona speed, area terlarang).                                                                                                                                                                 |
+| KM                       | Penanda jarak di jalan hauling utama HR-01, KM 0 di ROM. Format UI: "KM 5,2".                                                                                                                                                         |
+| STA                      | Chainage per jalan utuh dari titik nol jalannya (HR-01: ROM), menembus simpang. Format `STA 0+050` (km + meter, sama di semua bahasa). Otomatis tiap 50 m, tidak disimpan (`packages/domain/src/sta.ts`); STA manual di `road_point`. |
+| RL                       | Reduced level, elevasi dalam meter. Dipakai di label jenjang pit: "RL 30".                                                                                                                                                            |
+| Dispatcher / controller  | Orang di control room yang ngatur unit.                                                                                                                                                                                               |
+| SIMPER                   | Surat izin mengemudi/mengoperasikan alat di area perusahaan.                                                                                                                                                                          |
+| Crew A / B               | Regu operator. Crew A shift siang, Crew B shift malam (untuk demo).                                                                                                                                                                   |
 
 ## 2. Shift dan waktu
 
@@ -276,7 +277,7 @@ Angka standar per model ada di `equipment-models.json > fuel` (working_lph, idle
 
 Batas kecepatan diambil dari yang paling ketat di posisi unit:
 1. Geofence `speed_zone`, `loading`, `dumping`, `facility` yang punya `speed_limit_kmh`.
-2. Kalau tidak ada, batas di `road_segment` terdekat (HR 40, jalan lingkar pit 30, ramp disposal 25, ramp pit 20, akses fasilitas 20 sampai 30 km/jam).
+2. Kalau tidak ada, batas di ruas `road_segment` aktif terdekat (ruas nonaktif diabaikan, jalan baru dari Site Editor langsung dipakai tanpa restart; HR 40, jalan lingkar pit 30, ramp disposal 25, ramp pit 20, akses fasilitas 20 sampai 30 km/jam).
 
 Aturan (`site.json > rules.overspeed`):
 - Peringatan di tablet langsung saat speed > batas (tanpa toleransi), supaya operator sempat ngerem.
@@ -288,7 +289,7 @@ Aturan (`site.json > rules.overspeed`):
 ## 8. Label lokasi
 
 Setiap kejadian (breakdown, overspeed, alert) wajib punya label lokasi yang manusiawi:
-- Di HR-01: linear referencing ke garis HR-01, contoh "HR-01 KM 5,0 (dekat Mulut Pit Utara Barat)".
+- Di HR-01: linear referencing ke garis HR-01, contoh "HR-01 KM 5,0 (dekat Mulut Pit Utara Barat)". Garis HR-01 disusun dari rantai ruas lewat simpul (`chainRoad`), jadi tetap benar walau ruas dipecah di Site Editor.
 - Di jalan lain: "HR-02, 600 m dari Simpang Tengah".
 - Di dalam geofence: pakai nama geofence, contoh "Area Front EX-02".
 - Fallback: nama node terdekat + jarak.
