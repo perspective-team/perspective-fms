@@ -1,7 +1,17 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { type EdgeInput, edgeAt, type NodeInput, type Path, pointAt, RoadGraph } from './graph'
+import { LocalProjection, SITE_ORIGIN } from './geo'
+import {
+  type EdgeInput,
+  edgeAt,
+  type NodeInput,
+  type Path,
+  pointAt,
+  RoadGraph,
+  type RouteStep,
+  routeManeuvers,
+} from './graph'
 
 const dir = fileURLToPath(new URL('../../../data/site/', import.meta.url))
 const read = (f: string) => JSON.parse(readFileSync(dir + f, 'utf8'))
@@ -122,5 +132,120 @@ describe('edgeAt', () => {
   it('path tanpa edge = null', () => {
     const straight: Path = { ...p, edges: [] }
     expect(edgeAt(g, straight, 5)).toBeNull()
+  })
+})
+
+describe('routeManeuvers', () => {
+  const proj = new LocalProjection(SITE_ORIGIN)
+  const ll = (x: number, y: number) => proj.toLonLat(x, y) as [number, number]
+  const node = (id: string, x: number, y: number): NodeInput => ({
+    id,
+    kind: 'junction',
+    name: id,
+    coordinates: ll(x, y),
+  })
+  const edge = (
+    id: string,
+    road: string,
+    a: [string, number, number],
+    b: [string, number, number],
+    active = true,
+  ): EdgeInput => ({
+    id,
+    road,
+    road_name: road,
+    from_node: a[0],
+    to_node: b[0],
+    kind: 'haul',
+    length_m: Math.hypot(b[1] - a[1], b[2] - a[2]),
+    speed_limit_kmh: 30,
+    grade_pct: 0,
+    active,
+    coordinates: [ll(a[1], a[2]), ll(b[1], b[2])],
+  })
+  const A: [string, number, number] = ['A', 0, 0]
+  const J: [string, number, number] = ['J', 0, 200]
+  const B: [string, number, number] = ['B', 0, 400]
+  const L: [string, number, number] = ['L', -200, 200]
+  const R: [string, number, number] = ['R', 200, 200]
+  const S: [string, number, number] = ['S', 0, 190]
+  const nodesT = [A, J, B, L, R, S].map(([id, x, y]) => node(id, x, y))
+  const graph = (active = true) =>
+    new RoadGraph(
+      [
+        edge('AJ', 'HR-01', A, J),
+        edge('JB', 'HR-01', J, B),
+        edge('JL', 'HR-02', J, L, active),
+        edge('JR', 'HR-03', J, R, active),
+      ],
+      nodesT,
+    )
+  const f = (e: string) => ({ edge: e, dir: 'forward' as const })
+
+  it('belok kiri', () => {
+    const s = routeManeuvers(graph(), [f('AJ'), f('JL')], 'A')
+    expect(s.map((x) => x.kind)).toEqual(['left', 'arrive'])
+    expect(s[0]?.road).toBe('HR-02')
+    expect(s[0]?.atM).toBeCloseTo(200, 0)
+    expect(s[1]?.atM).toBeCloseTo(400, 0)
+    expect(s[1]?.lon).toBeCloseTo(ll(-200, 200)[0], 6)
+  })
+
+  it('belok kanan', () => {
+    const s = routeManeuvers(graph(), [f('AJ'), f('JR')], 'A')
+    expect(s.map((x) => [x.kind, x.road])).toEqual([
+      ['right', 'HR-03'],
+      ['arrive', 'HR-03'],
+    ])
+  })
+
+  it('lurus jalan sama tidak jadi langkah', () => {
+    expect(routeManeuvers(graph(), [f('AJ'), f('JB')], 'A').map((x) => x.kind)).toEqual(['arrive'])
+  })
+
+  it('lurus ke jalan lain jadi langkah', () => {
+    const g2 = new RoadGraph(
+      [edge('AJ', 'HR-01', A, J), edge('JB', 'HR-09', J, B), edge('JL', 'HR-02', J, L)],
+      nodesT,
+    )
+    expect(routeManeuvers(g2, [f('AJ'), f('JB')], 'A').map((x) => [x.kind, x.road])).toEqual([
+      ['straight', 'HR-09'],
+      ['arrive', 'HR-09'],
+    ])
+  })
+
+  it('simpul 2 ruas bukan simpang', () => {
+    expect(routeManeuvers(graph(false), [f('AJ'), f('JB')], 'A').map((x) => x.kind)).toEqual(['arrive'])
+    const bend = new RoadGraph([edge('AJ', 'HR-01', A, J), edge('JL', 'HR-01', J, L)], nodesT)
+    expect(routeManeuvers(bend, [f('AJ'), f('JL')], 'A').map((x) => x.kind)).toEqual(['arrive'])
+  })
+
+  it('simpang dekat awal rute', () => {
+    const g2 = new RoadGraph(
+      [
+        edge('SJ', 'HR-01', S, J),
+        edge('JB', 'HR-01', J, B),
+        edge('JL', 'HR-02', J, L),
+        edge('JR', 'HR-03', J, R),
+      ],
+      nodesT,
+    )
+    const s = routeManeuvers(g2, [f('SJ'), f('JL')], 'S')
+    expect(s.map((x) => x.kind)).toEqual(['left', 'arrive'])
+    expect(s[0]?.atM).toBeCloseTo(10, 0)
+  })
+
+  it('ruas tidak dikenal', () => {
+    expect(routeManeuvers(graph(), [f('AJ'), f('XX')], 'A')).toEqual([])
+    expect(routeManeuvers(graph(), [], 'A')).toEqual([])
+  })
+
+  it('rute fleet data site: langkah terurut, berakhir tiba', () => {
+    for (const r of routes) {
+      const s = routeManeuvers(g, r.edges, r.from_node)
+      expect(s.at(-1)?.kind).toBe('arrive')
+      for (let i = 1; i < s.length; i++)
+        expect((s[i] as RouteStep).atM).toBeGreaterThan((s[i - 1] as RouteStep).atM)
+    }
   })
 })

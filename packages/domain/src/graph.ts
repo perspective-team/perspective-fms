@@ -270,6 +270,62 @@ export function edgeAt(
   return null
 }
 
+export type ManeuverKind = 'left' | 'right' | 'straight' | 'uturn' | 'arrive'
+
+/** Langkah pemandu arah tablet: `atM` = jarak dari awal rute, `road` = kode jalan sesudah simpang. */
+export type RouteStep = { atM: number; kind: ManeuverKind; road: string; lon: number; lat: number }
+
+/** Arah dibaca dari titik 25 m sebelum dan sesudah simpang (spec Site Editor bagian 9). */
+const PROBE_M = 25
+const STRAIGHT_DEG = 25
+const UTURN_DEG = 150
+
+/**
+ * Belokan sepanjang rute untuk pemandu arah tablet. Simpang = simpul dengan >= 3 ruas aktif; lurus di jalan yang
+ * sama tidak jadi langkah. Selalu diakhiri `arrive`. Ruas tidak dikenal atau rute kosong: `[]`.
+ */
+export function routeManeuvers(g: RoadGraph, edges: EdgeRef[], fromNode: string): RouteStep[] {
+  if (edges.length === 0 || edges.some((r) => !g.edges.has(r.edge))) return []
+  const path = g.buildPath('steps', edges, fromNode, fromNode)
+  const degree = new Map<string, number>()
+  for (const e of g.edges.values()) {
+    if (e.active === false) continue
+    degree.set(e.from_node, (degree.get(e.from_node) ?? 0) + 1)
+    degree.set(e.to_node, (degree.get(e.to_node) ?? 0) + 1)
+  }
+  const out: RouteStep[] = []
+  const push = (atM: number, kind: ManeuverKind, road: string) => {
+    const p = pointAt(path, atM)
+    const [lon, lat] = g.proj.toLonLat(p.x, p.y)
+    out.push({
+      atM: Math.round(atM * 10) / 10,
+      kind,
+      road,
+      lon: Math.round(lon * 1e7) / 1e7,
+      lat: Math.round(lat * 1e7) / 1e7,
+    })
+  }
+  let at = 0
+  for (let i = 0; i < edges.length - 1; i++) {
+    const ref = edges[i] as EdgeRef
+    const e = g.edges.get(ref.edge) as Edge
+    const next = g.edges.get((edges[i + 1] as EdgeRef).edge) as Edge
+    at += e.lengthM
+    const node = ref.dir === 'forward' ? e.to_node : e.from_node
+    if ((degree.get(node) ?? 0) < 3) continue
+    const here = pointAt(path, at)
+    const before = pointAt(path, at - PROBE_M)
+    const after = pointAt(path, at + PROBE_M)
+    const turn = ((headingDeg(here, after) - headingDeg(before, here) + 540) % 360) - 180
+    const abs = Math.abs(turn)
+    if (abs < STRAIGHT_DEG) {
+      if (next.road !== e.road) push(at, 'straight', next.road)
+    } else push(at, abs > UTURN_DEG ? 'uturn' : turn > 0 ? 'right' : 'left', next.road)
+  }
+  push(path.lengthM, 'arrive', (g.edges.get((edges[edges.length - 1] as EdgeRef).edge) as Edge).road)
+  return out
+}
+
 /** Batas speed tikungan terdekat dalam `lookaheadM` di depan posisi d (km/jam) + jaraknya. */
 export function nextCorner(
   path: Path,
