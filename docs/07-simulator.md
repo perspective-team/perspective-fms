@@ -31,7 +31,7 @@ Histori 30 hari tidak dibuat simulator (pakai generator statistik di seed, lihat
 - **Lajur kiri**: geser posisi 6 m ke kiri arah jalan (`site.json > rules.traffic`). Truk isi dan kosong jadi tidak tumpuk.
 - Kecepatan target = minimum dari:
   1. kecepatan model sesuai grade & muatan (`equipment-models.json > speed`, interpolasi linier sampai grade 8%),
-  2. batas jalan x `speed_compliance` operator,
+  2. batas jalan x `speed_compliance` operator; batas jalan = rambu batas speed Site Editor yang berlaku di posisi itu searah perjalanan (S5, `roads.signs` dari `loadFleetWorld`, aturan `signLimit` sama dengan worker), kalau tidak ada batas ruas. Profil batas per path dihitung ulang saat `roads_changed`. Operator melihat rambu 80 m ke depan dan mengerem tepat waktu, jadi rambu 20 km/jam di jalan haul tidak memicu banjir overspeed (tes `rambu 20 km/jam tanpa banjir overspeed`),
   3. batas zona (geofence speed) x `speed_compliance`,
   4. jarak aman: minimal 40 m di belakang unit lain di edge & arah yang sama (antri: 25 m),
   5. perlambatan tikungan (dari sudut belokan polyline) dan sebelum berhenti.

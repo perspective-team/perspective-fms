@@ -277,7 +277,9 @@ Angka standar per model ada di `equipment-models.json > fuel` (working_lph, idle
 
 Batas kecepatan diambil dari yang paling ketat di posisi unit:
 1. Geofence `speed_zone`, `loading`, `dumping`, `facility` yang punya `speed_limit_kmh`.
-2. Kalau tidak ada, batas di ruas `road_segment` aktif terdekat (ruas nonaktif diabaikan, jalan baru dari Site Editor langsung dipakai tanpa restart; HR 40, jalan lingkar pit 30, ramp disposal 25, ramp pit 20, akses fasilitas 20 sampai 30 km/jam).
+2. Kalau tidak ada, batas jalan di ruas `road_segment` aktif terdekat (ruas nonaktif diabaikan, jalan baru dari Site Editor langsung dipakai tanpa restart; HR 40, jalan lingkar pit 30, ramp disposal 25, ramp pit 20, akses fasilitas 20 sampai 30 km/jam).
+
+Batas jalan = **rambu batas speed** (S5, `road_point` jenis `speed_limit`) yang berlaku di posisi itu, kalau tidak ada baru `speed_limit_kmh` ruas. Rambu **menggantikan** batas ruas (rambu 40 di ruas 30 = 40). Rambu berlaku dari titiknya sampai ujung ruas (tidak menyeberang simpang), searah `direction` rambu: `forward` = dari `from_node` ke `to_node`, `reverse` = sebaliknya, `both` = dua arah, masing-masing mulai dari titik rambu. Dua rambu di ruas yang sama: rambu terakhir yang sudah dilewati menang. Arah unit di worker dari `headingDeg` telemetri dibanding arah potongan ruas terdekat (beda <= 90 derajat = searah); tanpa heading cuma batas ruas. Batas akhir tetap yang paling ketat antara batas jalan dan geofence di atas. `limitRef` event overspeed = ID rambu (`RS-0001`) kalau rambu yang dipakai. Rumus: `packages/domain/src/road-signs.ts` (`signLimit`), dipakai worker dan simulator.
 
 Aturan (`site.json > rules.overspeed`):
 - Peringatan di tablet langsung saat speed > batas (tanpa toleransi), supaya operator sempat ngerem.

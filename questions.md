@@ -6,8 +6,8 @@ Catatan keputusan yang menunggu atau sudah dijawab Abel. Pertanyaan baru ditulis
 
 Dari rancangan Site Editor (`docs/superpowers/specs/2026-11-12-site-editor-design.md`, 12 Nov). S1 dan S2 sudah dikodekan; S2 memakai jawaban no. 3 (menunggu di dalam area front = Loading, cuma kotak kuning yang antri). No. 1 dan 4 sudah dijawab tapi belum dikodekan:
 
-1. Rambu batas speed sekaligus jadi batas resmi overspeed? Saran: ya, satu sumber dengan angka di tablet. **Dijawab Abel 12 Nov: ya.**
-2. Boleh tambah dependency `dxf-parser` untuk import DXF? Koordinat DXF dari klien pakai UTM 50S (EPSG:32750)? **Dijawab Abel 12 Nov: boleh `dxf-parser`; pakai UTM 50S sampai ada contoh file klien. Claude bikin file DXF contoh untuk tes di app.**
+1. Rambu batas speed sekaligus jadi batas resmi overspeed? Saran: ya, satu sumber dengan angka di tablet. **Dijawab Abel 12 Nov: ya.** Sudah dikoding di S5 (`feat/site-editor-s5`).
+2. Boleh tambah dependency `dxf-parser` untuk import DXF? Koordinat DXF dari klien pakai UTM 50S (EPSG:32750)? **Dijawab Abel 12 Nov: boleh `dxf-parser`; pakai UTM 50S sampai ada contoh file klien. Claude bikin file DXF contoh untuk tes di app.** Sudah dikoding di S5: contoh `data/site/sample-import.dxf`.
 3. Truk yang menunggu di dalam area front dihitung Loading (aturan 2 kotak)? Efek: waktu muat di laporan naik, waktu antri turun. **Dijawab Abel 12 Nov: ya, ikut catatan FigJam meeting (kuning = antri, merah/ungu = Loading/Dumping).**
 4. STA mulai dari tiap ruas antar simpang (E01, E02, ...) atau dari awal satu jalan utuh (HR-01)? **Dijawab Abel 12 Nov: per jalan utuh (HR-01), STA naik terus dari titik nol jalan, seperti patok KM.**
 

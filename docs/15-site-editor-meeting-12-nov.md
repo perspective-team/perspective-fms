@@ -45,7 +45,7 @@ Abel minta: dipahami lengkap dulu, proper, best practice, mudah dipakai, semua i
 
 1. U-3 daftar unit + halaman detail (berdiri sendiri, data sudah ada).
 2. Site Editor dasar: pisah halaman, geser/skala polygon utuh, warna per fungsi, geofence berpasangan (destination + processor/front) dan status otomatis per cycle. Status: S1 selesai (`feat/site-editor-s1`), S2 geofence berpasangan selesai 13 Nov (`feat/site-editor-s2`), menunggu tes manual Abel.
-3. Jalan custom + waypoint STA + rambu online + notifikasi tablet. Status: S4 (jalan custom + STA otomatis dan manual) selesai 13 Nov (`feat/site-editor-s4`), menunggu tes manual Abel; rambu online + notifikasi tablet (S5) belum.
+3. Jalan custom + waypoint STA + rambu online + notifikasi tablet. Status: S4 (jalan custom + STA otomatis dan manual) selesai 13 Nov (`feat/site-editor-s4`), menunggu tes manual Abel; S5 (rambu online 10 jenis, rambu batas speed jadi batas overspeed resmi, toast + nada tablet 200 m sebelum rambu, import DXF dengan pratinjau) selesai 13 Nov (`feat/site-editor-s5`), menunggu tes manual Abel.
 4. Machine trail di Site Editor. Status: selesai 12 Nov (S3, `feat/site-editor-s3`), menunggu tes manual Abel.
 5. Pemandu arah tablet (pakai jalan + waypoint dari langkah 3).
 

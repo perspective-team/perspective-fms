@@ -75,6 +75,8 @@ Geofence berpasangan (13 Nov 2026, Site Editor S2): migration `20261113100000_pa
 
 Jalan custom + STA (13 Nov 2026, Site Editor S4): migration `20261113110000_custom_roads.sql` menambah kolom `source`, `is_active`, dan audit di `road_node`/`road_segment`, tabel `road_point` (STA manual, nanti rambu), dan mengganti `fms_destination_box` supaya cuma memakai ruas aktif. Cukup `make up-prod` (migration jalan sendiri), tidak perlu seed. Worker dan simulator dari image baru memuat jalan dari DB dan memuat ulang sendiri saat jalan diubah di Site Editor. Perhatian: `make seed` dan `make seed-prod` mengosongkan jalan buatan editor dan STA manual (ruas yang sudah dipecah kembali utuh seperti file site).
 
+Rambu + import DXF (13 Nov 2026, Site Editor S5): tidak ada migration (rambu memakai tabel `road_point` dari S4). Cukup `make up-prod`; image web baru membawa dependency `dxf-parser`. Worker dan simulator dari image baru membaca rambu batas speed dan memuat ulang sendiri saat rambu diubah. Perhatian: `make seed` dan `make seed-prod` juga mengosongkan rambu dan hasil import DXF. Di laptop (`make dev`), worker dan simulator yang sudah jalan sebelum update harus di-restart sekali supaya rambu batas speed dipakai overspeed dan truk simulasi.
+
 ## Akun developer
 
 Menu Hak akses cuma bisa dibuka role `developer`. Akunnya tidak punya password bawaan di repo dan tidak muncul di Masuk cepat. Buat atau ganti password-nya di server (password diketik tanpa tampil, tidak tersimpan di history shell):
