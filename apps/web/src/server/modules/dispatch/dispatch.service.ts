@@ -13,6 +13,7 @@ import { logger } from '../../logger'
 import { publishOps, publishUi, sendSim } from '../../ops'
 import { redis } from '../../redis'
 import { openBreakdownForUnit } from '../breakdowns/breakdowns.repository'
+import { roadGraph } from '../routes/road-graph'
 import { findOne as findRoute } from '../routes/routes.repository'
 import { recordAssignmentAck } from '../tablet/tablet-assignment'
 import { publishTabletStatus } from '../tablet/tablet-hold'
@@ -163,6 +164,16 @@ export async function prepareOrder(
   const route = input.routeId ? await findRoute(input.routeId) : null
   if (input.routeId && (!route?.fromNode || !route.toNode || route.edges.length === 0))
     throw Errors.notFound(tr('Rute'))
+  if (route) {
+    const g = await roadGraph()
+    const off = route.edges.find((e) => g.edges.get(e.edge)?.active === false)
+    if (off)
+      throw new AppError(
+        409,
+        'ROUTE_ROAD_INACTIVE',
+        tr('Rute ini melewati ruas nonaktif {0}. Aktifkan ruasnya atau buat rute baru.', off.edge),
+      )
+  }
 
   const target: Record<string, unknown> = {}
   if (route) {

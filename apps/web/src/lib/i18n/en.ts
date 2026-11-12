@@ -1385,6 +1385,22 @@ export const EN: Record<string, string> = {
     'A related excavator is for front areas only. Clear the excavator or change the type.',
   'Area ini dipakai fleet aktif {0}. Ubah tipe, excavator, atau status aktifnya lewat Setting fleet.':
     'This area is used by active fleet {0}. Change its type, excavator, or active status in Fleet setting.',
+  'Ruas jalan': 'Road segment',
+  'ID ruas tidak valid': 'Invalid segment ID',
+  'Kode jalan 2 sampai 16 huruf/angka/strip, mis. JC-01': 'Road code is 2 to 16 letters, digits or dashes, e.g. JC-01',
+  'Kode jalan {0} sudah dipakai. Pakai kode lain.': 'Road code {0} is already used. Use another code.',
+  'Jalan terlalu pendek (minimal 20 m). Tambah titik lebih jauh.':
+    'The road is too short (minimum 20 m). Add a point further away.',
+  'Kedua ujung jalan menempel ke simpul atau ruas yang sama. Pindahkan salah satu ujung.':
+    'Both road ends snap to the same node or segment. Move one of the ends.',
+  'Ruas {0} dipakai rute fleet aktif {1}. Ubah fleet di Setting fleet dulu.':
+    'Segment {0} is used by the route of active fleet {1}. Change the fleet in Fleet setting first.',
+  'Jalan bawaan site tidak bisa dihapus. Nonaktifkan saja kalau tidak dipakai.':
+    'Built-in site roads cannot be deleted. Deactivate it if unused.',
+  'Ruas ini sudah pernah dipakai rute, jadi disimpan sebagai riwayat. Nonaktifkan saja.':
+    'This segment has been used by a route, so it is kept as history. Deactivate it instead.',
+  'Rute ini melewati ruas nonaktif {0}. Aktifkan ruasnya atau buat rute baru.':
+    'This route passes inactive segment {0}. Activate the segment or make a new route.',
   'Geofence bawaan peta site tidak bisa dihapus. Nonaktifkan saja kalau tidak dipakai.':
     'Built-in site map geofences cannot be deleted. Deactivate it if unused.',
   'Geofence ini sudah punya riwayat ritase atau keluar-masuk unit. Nonaktifkan saja.':
