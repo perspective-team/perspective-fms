@@ -2153,6 +2153,7 @@ export const EN: Record<string, string> = {
   'Fuel rate': 'Fuel rate',
   Volume: 'Volume',
   Fuelman: 'Fuelman',
+  'Jendela jejak harus 1, 8, atau 24 jam': 'The trail window must be 1, 8, or 24 hours',
 }
 
 /** Teks yang disimpan sebagai data (master, seed, worker). Dipakai `translateData`, cocok penuh saja. */
