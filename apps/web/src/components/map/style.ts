@@ -454,7 +454,8 @@ export function buildStyle(
           'sign',
           ['concat', 'sign-', ['get', 'sign_type']],
         ],
-        'icon-size': ['interpolate', ['linear'], ['zoom'], 14.5, 0.7, 17, 1],
+        // sedikit lebih besar dari rambu otomatis: rambu ini dipasang orang, harus terbaca di zoom dekat
+        'icon-size': ['interpolate', ['linear'], ['zoom'], 14.5, 0.75, 17, 1.1, 18.5, 1.35],
         'icon-allow-overlap': true,
         'text-field': [
           'case',
@@ -463,7 +464,7 @@ export function buildStyle(
           '',
         ],
         'text-font': FONT_MEDIUM,
-        'text-size': ['interpolate', ['linear'], ['zoom'], 14.5, 9, 17, 12.5],
+        'text-size': ['interpolate', ['linear'], ['zoom'], 14.5, 9.5, 17, 13.5, 18.5, 16.5],
         'text-allow-overlap': true,
       },
       paint: { 'text-color': c['sign-ink'] },

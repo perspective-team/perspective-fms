@@ -22,6 +22,8 @@ export type PreviewRow = {
   signType: SignType | null
   speedLimitKmh: number | null
   label: string | null
+  /** teks CAD terdekat apa adanya (klien menghitung ulang batas/label saat pemetaan blok diubah) */
+  text: string | null
   lon: number
   lat: number
   segmentId: string | null
@@ -69,6 +71,7 @@ export async function previewDxf(text: string, epsg: number): Promise<Preview> {
         signType,
         speedLimitKmh,
         label: signType === 'speed_limit' ? null : c.text,
+        text: c.text,
         lon: valid ? round7(p.lon) : 0,
         lat: valid ? round7(p.lat) : 0,
         segmentId: near?.segmentId ?? null,

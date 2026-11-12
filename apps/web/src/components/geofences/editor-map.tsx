@@ -78,6 +78,8 @@ type Props = {
   showSta?: boolean
   /** layer rambu tampil */
   showSigns?: boolean
+  /** titik pratinjau import DXF (`n`, `ok`) */
+  dxfPreview?: FeatureCollection | null
   className?: string
 }
 
@@ -203,6 +205,7 @@ export function EditorMap(props: Props) {
     roads,
     showSta = true,
     showSigns = true,
+    dxfPreview,
     className,
   } = props
   const ref = useRef<HTMLDivElement>(null)
@@ -260,6 +263,7 @@ export function EditorMap(props: Props) {
       style.sources.route = { type: 'geojson', data: EMPTY }
       style.sources.trail = { type: 'geojson', data: EMPTY }
       style.sources['road-draft'] = { type: 'geojson', data: EMPTY }
+      style.sources['dxf-preview'] = { type: 'geojson', data: EMPTY }
       const typeColor = [
         'match',
         ['get', 'type'],
@@ -483,6 +487,46 @@ export function EditorMap(props: Props) {
             'circle-stroke-color': ['match', ['get', 'role'], 'snap', c.bg, c.accent],
             'circle-stroke-width': 2,
           },
+        },
+        // pratinjau import DXF: baris oke biru, bermasalah merah dengan cincin (bentuk beda, bukan warna saja)
+        {
+          id: 'dxf-ok',
+          type: 'circle',
+          source: 'dxf-preview',
+          filter: ['==', ['get', 'ok'], true],
+          paint: {
+            // cincin terang membedakan dari titik waypoint (biru tepi gelap)
+            'circle-radius': 7,
+            'circle-color': c.info,
+            'circle-stroke-color': c.ink,
+            'circle-stroke-width': 2.5,
+          },
+        },
+        {
+          id: 'dxf-bad',
+          type: 'circle',
+          source: 'dxf-preview',
+          filter: ['==', ['get', 'ok'], false],
+          paint: {
+            'circle-radius': 9,
+            'circle-color': c.bg,
+            'circle-stroke-color': c['st-breakdown'],
+            'circle-stroke-width': 3,
+          },
+        },
+        {
+          id: 'dxf-label',
+          type: 'symbol',
+          source: 'dxf-preview',
+          layout: {
+            'text-field': ['to-string', ['get', 'n']],
+            'text-font': ['Noto Sans Medium'],
+            'text-size': 11,
+            'text-offset': [0, 1.3],
+            'text-anchor': 'top',
+            'text-allow-overlap': true,
+          },
+          paint: { 'text-color': c.ink, 'text-halo-color': c.bg, 'text-halo-width': 1.5 },
         },
       )
       const m = new Ctor({
@@ -713,6 +757,12 @@ export function EditorMap(props: Props) {
     for (const id of STA_LAYERS) m.setLayoutProperty(id, 'visibility', showSta ? 'visible' : 'none')
     for (const id of LAYER_GROUPS.signs) m.setLayoutProperty(id, 'visibility', showSigns ? 'visible' : 'none')
   }, [ready, showSta, showSigns])
+
+  // pratinjau import DXF (null = kosong)
+  useEffect(() => {
+    if (ready)
+      (map.current?.getSource('dxf-preview') as GeoJSONSource | undefined)?.setData(dxfPreview ?? EMPTY)
+  }, [ready, dxfPreview])
 
   // jejak hauler (di bawah geofence)
   useEffect(() => {

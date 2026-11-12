@@ -3,7 +3,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { bbox } from '@turf/turf'
 import type { Feature, Geometry } from 'geojson'
-import { Circle, Hexagon, MousePointer2, PencilRuler, Plus, Search } from 'lucide-react'
+import { Circle, FileUp, Hexagon, MousePointer2, PencilRuler, Plus, Search } from 'lucide-react'
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { EmptyState, ErrorState, LoadingRows, Skeleton } from '@/components/states/states'
@@ -16,6 +16,7 @@ import { useMaterials } from '@/lib/materials'
 import { type TrailHours, useGeofences, useRoads, useSiteMeta, useTrail, useUnitsMaster } from '@/lib/queries'
 import { cn } from '@/lib/utils'
 import { type Draft, draftFromFeature, toPolygon } from './draw'
+import { DxfImportPanel, useDxfImport } from './dxf-import'
 import { EditorMap, type Tool } from './editor-map'
 import { GeofenceForm, type GfForm } from './geofence-form'
 import { GeofenceInfo } from './geofence-info'
@@ -83,6 +84,18 @@ export function EditorView({
   const road = useRoadEditor(roads)
   const sta = useStaEditor()
   const sign = useSignEditor()
+  const dxf = useDxfImport()
+  // pratinjau DXF datang: peta zoom ke titik-titiknya (kecuali semua di luar site)
+  const dxfData = dxf.preview.data
+  useEffect(() => {
+    if (!dxfData || dxfData.outside || dxfData.rows.length === 0) return
+    const lons = dxfData.rows.map((r) => r.lon)
+    const lats = dxfData.rows.map((r) => r.lat)
+    setFocus({
+      bbox: [Math.min(...lons), Math.min(...lats), Math.max(...lons), Math.max(...lats)],
+      key: `dxf-${Date.now()}`,
+    })
+  }, [dxfData])
   const [showSta, setShowSta] = useState(true)
   const [showSigns, setShowSigns] = useState(true)
   // jejak hauler cuma di Site Editor (API butuh site_editor)
@@ -274,6 +287,7 @@ export function EditorView({
     road.select(null)
     sta.select(null)
     sign.select(null)
+    dxf.close()
   }
 
   // alat peta per tab: jalan digambar / titik STA ditaruh, selain itu alat geofence/rute
@@ -476,27 +490,45 @@ export function EditorView({
               ...sta,
               startNew: () => {
                 sign.select(null)
+                dxf.close()
                 sta.startNew()
               },
               select: (id) => {
                 sign.select(null)
+                dxf.close()
                 sta.select(id)
               },
             }}
             readOnly={readOnly}
             actions={
-              <Button
-                size="sm"
-                variant="secondary"
-                className="flex-1"
-                onClick={() => {
-                  sta.select(null)
-                  sign.startNew()
-                }}
-              >
-                <Plus />
-                {tr('Tambah rambu')}
-              </Button>
+              <>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  className="flex-1"
+                  onClick={() => {
+                    sta.select(null)
+                    dxf.close()
+                    sign.startNew()
+                  }}
+                >
+                  <Plus />
+                  {tr('Tambah rambu')}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  className="flex-1"
+                  onClick={() => {
+                    sta.select(null)
+                    sign.select(null)
+                    dxf.start()
+                  }}
+                >
+                  <FileUp />
+                  {tr('Import DXF')}
+                </Button>
+              </>
             }
             top={
               <SignList
@@ -504,6 +536,7 @@ export function EditorView({
                   ...sign,
                   select: (id) => {
                     sta.select(null)
+                    dxf.close()
                     sign.select(id)
                   },
                 }}
@@ -541,6 +574,7 @@ export function EditorView({
             }
             showSta={showSta}
             showSigns={showSigns}
+            dxfPreview={tab === 'sta' ? dxf.geojson : null}
             onDraftChange={setDraft}
             route={tab === 'route' ? route.line : null}
             routeNodes={tab === 'route' ? route.nodes : []}
@@ -637,7 +671,9 @@ export function EditorView({
         ) : tab === 'road' ? (
           <RoadPanel editor={road} readOnly={readOnly} />
         ) : tab === 'sta' ? (
-          sign.placing || sign.selected ? (
+          dxf.open && !readOnly ? (
+            <DxfImportPanel editor={dxf} />
+          ) : sign.placing || sign.selected ? (
             <SignPanel editor={sign} readOnly={readOnly} />
           ) : (
             <StaPanel editor={sta} readOnly={readOnly} />

@@ -38,6 +38,18 @@ export async function purgeE2eFleets(): Promise<void> {
 /** Kode jalan buatan tes e2e. `purgeE2eRoads` menghapus jalan berawalan ini + STA uji. */
 export const E2E_ROAD_PREFIX = 'E2E'
 
+/** Hapus titik di jalan (rambu/STA) per ID, mis. hasil import DXF tes. */
+export async function purgeRoadPoints(ids: string[]): Promise<void> {
+  const url = process.env.DATABASE_URL
+  if (!url || ids.length === 0) return
+  const sql = createDb(url, { max: 1, applicationName: 'e2e-cleanup' })
+  try {
+    await sql`DELETE FROM road_point WHERE id = ANY(${ids})`
+  } finally {
+    await sql.end({ timeout: 5 })
+  }
+}
+
 /** Hapus jalan editor buatan e2e (ruas, titik di jalan, simpul editor yatim) dan STA manual uji. */
 export async function purgeE2eRoads(): Promise<void> {
   const url = process.env.DATABASE_URL

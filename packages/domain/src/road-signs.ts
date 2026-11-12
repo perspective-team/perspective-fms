@@ -30,6 +30,13 @@ export function signLimit(
   return best
 }
 
+/** Angka batas dari teks rambu (mis. teks di samping blok CAD): bilangan bulat pertama 5 sampai 80. */
+export function limitFromText(text: string | null | undefined): number | null {
+  const m = text?.match(/\d+/)
+  const n = m ? Number(m[0]) : Number.NaN
+  return n >= 5 && n <= 80 ? n : null
+}
+
 /** Kelompokkan rambu per ruas (lookup cepat di loop panas). */
 export function signsBySegment(signs: readonly SpeedSign[]): Map<string, SpeedSign[]> {
   const m = new Map<string, SpeedSign[]>()

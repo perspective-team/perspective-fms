@@ -19,6 +19,7 @@ export const TOKEN_NAMES = [
   'st-breakdown',
   'st-offline',
   'sev-serious',
+  'info',
   'chart-1',
   'chart-2',
   'chart-3',

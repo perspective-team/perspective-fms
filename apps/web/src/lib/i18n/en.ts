@@ -2299,6 +2299,35 @@ export const EN: Record<string, string> = {
   'lebih dari 30 m dari jalan': 'more than 30 m from a road',
   'jenis rambu belum dipilih': 'no sign type chosen',
   'Sistem koordinat tidak didukung': 'Coordinate system not supported',
+  Oke: 'OK',
+  'Lebih dari 30 m dari jalan': 'More than 30 m from a road',
+  'Blok belum dipetakan': 'Block not mapped yet',
+  'Angka batas tidak ditemukan': 'No limit number found',
+  '{0} rambu dan {1} STA diimport (batch {2})': '{0} signs and {1} STA imported (batch {2})',
+  'Gagal mengimport DXF': 'Failed to import the DXF',
+  'Blok rambu (INSERT) dan titik STA (POINT) dari gambar CAD. Garis jalan tidak diimport.':
+    'Sign blocks (INSERT) and STA points (POINT) from a CAD drawing. Road lines are not imported.',
+  'File DXF (maks 5 MB)': 'DXF file (max 5 MB)',
+  'Sistem koordinat': 'Coordinate system',
+  'Membaca file': 'Reading file',
+  Pratinjau: 'Preview',
+  'Gagal membaca DXF': 'Failed to read the DXF',
+  'Belum ada pratinjau': 'No preview yet',
+  'Pilih file lalu tekan Pratinjau. Belum ada yang disimpan sampai Simpan ditekan.':
+    'Choose a file, then press Preview. Nothing is saved until you press Save.',
+  'Koordinat file jauh dari site. Cek sistem koordinat (EPSG) lalu pratinjau ulang.':
+    'The file coordinates are far from the site. Check the coordinate system (EPSG) and preview again.',
+  '{0} baris, {1} entitas lain dilewati': '{0} rows, {1} other entities skipped',
+  'Pemetaan blok': 'Block mapping',
+  'Jenis rambu untuk {0}': 'Sign type for {0}',
+  'Belum dipetakan': 'Not mapped',
+  Lewati: 'Skip',
+  Baris: 'Rows',
+  Dilewati: 'Skipped',
+  'Simpan {0} baris': 'Save {0} rows',
+  'Pilih file': 'Choose file',
+  'Belum ada file': 'No file yet',
+  '{0} buah': '{0} pcs',
 }
 
 /** Teks yang disimpan sebagai data (master, seed, worker). Dipakai `translateData`, cocok penuh saja. */

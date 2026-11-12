@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { purgeE2eRoads } from './db'
+import { purgeE2eRoads, purgeRoadPoints } from './db'
 import { login } from './helpers'
 
 // Site Monitoring (baca saja) dan Site Editor (kunci site_editor).
@@ -445,5 +445,58 @@ test.describe('Rambu', () => {
     await page.getByRole('tab', { name: 'Rambu & STA' }).click()
     await expect(page.getByText('Rambu', { exact: true }).first()).toBeVisible()
     await expect(page.getByRole('button', { name: 'Tambah rambu' })).toHaveCount(0)
+  })
+})
+
+test.describe('Import DXF', () => {
+  let imported: string[] = []
+  test.afterAll(() => purgeRoadPoints(imported))
+
+  test('Import DXF: pratinjau lalu simpan', async ({ page }) => {
+    await login(page, 'dispatcher')
+    const roads = page.waitForResponse((r) => r.url().includes('/api/site/roads') && r.ok())
+    await page.goto('/site/editor')
+    await roads
+    await page.getByRole('tab', { name: 'Rambu & STA' }).click()
+    await page.getByRole('button', { name: 'Import DXF' }).click()
+    await page.getByLabel('File DXF (maks 5 MB)').setInputFiles('data/site/sample-import.dxf')
+    await page.getByRole('button', { name: 'Pratinjau' }).click()
+    const rows = page.getByRole('table', { name: 'Baris' }).locator('tbody tr')
+    await expect(rows).toHaveCount(14)
+    await expect(page.getByText('Lebih dari 30 m dari jalan')).toHaveCount(1)
+    await expect(page.getByText('Blok belum dipetakan')).toHaveCount(1)
+    await expect
+      .poll(() =>
+        // fitur bisa terulang per tile: hitung nomor baris yang unik
+        page.evaluate(
+          () =>
+            new Set(
+              (window as unknown as { __fmsMap: EdMap }).__fmsMap
+                .querySourceFeatures('dxf-preview')
+                .map((f) => f.properties.n),
+            ).size,
+        ),
+      )
+      .toBe(14)
+    await page.screenshot({ path: 'output/e2e/site/dxf-preview.png' })
+    // batas speed dilewati (stack bersama tidak berubah batasnya), logo dilewati
+    await page.getByLabel('Jenis rambu untuk RAMBU_BATAS_KECEPATAN').selectOption('skip')
+    await page.getByLabel('Jenis rambu untuk LOGO_KONTRAKTOR').selectOption('skip')
+    const save = page.getByRole('button', { name: 'Simpan 10 baris' })
+    await expect(save).toBeVisible()
+    const res = page.waitForResponse((r) => r.url().endsWith('/api/site/road-signs/import'))
+    await save.click()
+    const body = (await (await res).json()) as { data: { ids: string[] } }
+    imported = body.data.ids
+    expect(imported).toHaveLength(10)
+    await expect(page.getByText(/8 rambu dan 2 STA diimport/)).toBeVisible()
+    // daftar rambu (dari /api/site/roads) memuat rambu sumber DXF
+    await expect(page.getByText(/, dari DXF$/).first()).toBeVisible({ timeout: 15_000 })
+    const geo = (await (await page.request.get('/api/site/roads')).json()) as {
+      data: { signs: { features: { properties: { id: string; source: string } }[] } }
+    }
+    const dxfSigns = geo.data.signs.features.filter((f) => imported.includes(f.properties.id))
+    expect(dxfSigns).toHaveLength(8)
+    expect(dxfSigns.every((f) => f.properties.source === 'dxf')).toBe(true)
   })
 })

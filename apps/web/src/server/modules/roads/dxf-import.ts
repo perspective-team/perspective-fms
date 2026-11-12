@@ -95,9 +95,5 @@ export function guessSignType(block: string): SignType | null {
   return KEYWORDS.find(([re]) => re.test(b))?.[1] ?? null
 }
 
-/** Angka batas dari teks rambu: bilangan bulat pertama 5 sampai 80. */
-export function limitFromText(text: string | null): number | null {
-  const m = text?.match(/\d+/)
-  const n = m ? Number(m[0]) : Number.NaN
-  return n >= 5 && n <= 80 ? n : null
-}
+/** Dipakai juga di pratinjau klien (pemetaan blok diubah tanpa request baru). */
+export { limitFromText } from '@fms/domain'
