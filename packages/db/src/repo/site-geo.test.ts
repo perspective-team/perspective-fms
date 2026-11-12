@@ -2,7 +2,13 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { Db } from '../client'
 import { dbReady, withRollback } from '../test-db'
-import { destinationIdFor, fillGeofenceNode, upsertDestinationBox } from './site-geo'
+import {
+  destinationIdFor,
+  fillGeofenceNode,
+  loadRoadNodes,
+  loadRoadSegments,
+  upsertDestinationBox,
+} from './site-geo'
 
 const ready = await dbReady()
 const skip = !ready && Boolean(process.env.CI)
@@ -141,3 +147,18 @@ describe.skipIf(skip)('kotak destination', () => {
 })
 
 const BOX_SQL = 'ST_Multi(ST_Buffer(ST_SetSRID(ST_MakePoint(116.81, -0.649), 4326)::geography, 10)::geometry)'
+
+describe.skipIf(skip)('jalan dari DB', () => {
+  it('ruas seed bersumber site dan aktif', async () => {
+    await withRollback(async (sql) => {
+      const rows = await loadRoadSegments(sql)
+      expect(rows.length).toBeGreaterThan(0)
+      for (const r of rows) {
+        expect(r.source).toBe('site')
+        expect(r.isActive).toBe(true)
+      }
+      const nodes = await loadRoadNodes(sql)
+      expect(nodes.every((n) => n.source === 'site')).toBe(true)
+    })
+  })
+})

@@ -58,4 +58,25 @@ export type FleetWorldData = {
   fleets: SimFleetDef[]
   assignments: Record<string, string | null>
   payloads: Record<string, Record<string, number>>
+  /** Jaringan jalan dari DB (termasuk jalan editor). Tidak ada = simulator pakai graf file. */
+  roads?: SimRoadData
+}
+
+/** Ruas + simpul jalan untuk graf simulator (bentuknya = `EdgeInput[]` / `NodeInput[]` di domain). */
+export type SimRoadData = {
+  edges: {
+    id: string
+    road: string
+    road_name: string
+    from_node: string
+    to_node: string
+    kind: string
+    length_m: number
+    speed_limit_kmh: number
+    grade_pct: number | null
+    two_way: boolean
+    active: boolean
+    coordinates: [number, number][]
+  }[]
+  nodes: { id: string; kind: string; name: string; coordinates: [number, number] }[]
 }

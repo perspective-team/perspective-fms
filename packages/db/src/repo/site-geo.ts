@@ -44,6 +44,9 @@ export type RoadSegmentRow = {
   widthM: number | null
   gradePct: number | null
   twoWay: boolean
+  /** 'site' = jalan bawaan (geometri tetap), 'editor' = digambar di Site Editor */
+  source: 'site' | 'editor'
+  isActive: boolean
   geometry: { type: 'LineString'; coordinates: number[][] }
 }
 
@@ -52,6 +55,7 @@ export type RoadNodeRow = {
   kind: string
   name: string
   elevRl: number | null
+  source: 'site' | 'editor'
   geometry: { type: 'Point'; coordinates: [number, number] }
 }
 
@@ -70,16 +74,17 @@ export type GeofenceRow = {
   geometry: { type: 'MultiPolygon'; coordinates: number[][][][] }
 }
 
-export async function loadRoadSegments(sql: Db): Promise<RoadSegmentRow[]> {
+export async function loadRoadSegments(sql: Db | DbTx): Promise<RoadSegmentRow[]> {
   return sql<RoadSegmentRow[]>`
     SELECT id, road_code, road_name, from_node, to_node, kind, length_m, speed_limit_kmh, width_m, grade_pct, two_way,
+           source, is_active,
            ST_AsGeoJSON(geom)::jsonb AS geometry
     FROM road_segment ORDER BY id`
 }
 
-export async function loadRoadNodes(sql: Db): Promise<RoadNodeRow[]> {
+export async function loadRoadNodes(sql: Db | DbTx): Promise<RoadNodeRow[]> {
   return sql<RoadNodeRow[]>`
-    SELECT id, kind, name, elev_rl, ST_AsGeoJSON(geom)::jsonb AS geometry FROM road_node ORDER BY id`
+    SELECT id, kind, name, elev_rl, source, ST_AsGeoJSON(geom)::jsonb AS geometry FROM road_node ORDER BY id`
 }
 
 export async function loadGeofences(sql: Db): Promise<GeofenceRow[]> {

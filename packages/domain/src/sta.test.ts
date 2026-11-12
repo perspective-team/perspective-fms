@@ -22,7 +22,7 @@ const markers = (read('km-markers.geojson').features as F[]).map((f) => ({
 }))
 const proj = new LocalProjection(SITE_ORIGIN)
 const xy = (c: readonly [number, number]): XY => proj.toXY(c[0], c[1])
-const lengthOf = (c: [number, number][]) => {
+const lengthOf = (c: readonly (readonly [number, number])[]) => {
   let m = 0
   for (let i = 1; i < c.length; i++) m += dist(xy(c[i - 1] as [number, number]), xy(c[i] as [number, number]))
   return m

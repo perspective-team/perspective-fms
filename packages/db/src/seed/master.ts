@@ -61,6 +61,7 @@ export const ALL_TABLES = [
   'camera',
   'route',
   'geofence',
+  'road_point',
   'km_marker',
   'road_segment',
   'road_node',

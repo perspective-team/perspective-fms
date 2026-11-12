@@ -10,7 +10,15 @@ vi.mock('@/server/modules/tablet/tablet.service', () => ({
 }))
 vi.mock('@/server/modules/tablet/tablet.repository', () => ({ sessionActive: (id: number) => active(id) }))
 const unsubscribe = vi.fn()
-vi.mock('@/server/realtime/hub', () => ({ hub: { subscribe: () => unsubscribe } }))
+let listener: ((ev: unknown, raw: string, unitId: string | null) => void) | null = null
+vi.mock('@/server/realtime/hub', () => ({
+  hub: {
+    subscribe: (fn: typeof listener) => {
+      listener = fn
+      return unsubscribe
+    },
+  },
+}))
 vi.mock('@/server/redis', () => ({ redis: () => ({ get: async () => null, hgetall: async () => ({}) }) }))
 
 const { GET } = await import('./route')
@@ -50,5 +58,25 @@ describe('SSE tablet', () => {
     expect(await drain(res)).toBe(true)
     expect(touch).not.toHaveBeenCalled()
     expect(unsubscribe).toHaveBeenCalled()
+  })
+})
+
+describe('SSE tablet: broadcast site_changed', () => {
+  it('kind road diteruskan, kind geofence tidak', async () => {
+    active.mockResolvedValue(true)
+    const res = await GET(new Request('http://x/api/tablet/stream'))
+    const reader = res.body?.getReader()
+    if (!reader) throw new Error('tanpa body')
+    await reader.read() // retry
+    await vi.waitFor(() => expect(listener).not.toBeNull())
+    const road = { type: 'site_changed', data: { kind: 'road' } }
+    const geo = { type: 'site_changed', data: { kind: 'geofence' } }
+    listener?.(geo, JSON.stringify(geo), null)
+    listener?.(road, JSON.stringify(road), null)
+    const { value } = await reader.read()
+    const text = new TextDecoder().decode(value)
+    expect(text).toContain('"road"')
+    expect(text).not.toContain('"geofence"')
+    await reader.cancel()
   })
 })

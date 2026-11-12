@@ -135,6 +135,7 @@ export function LiveConnector() {
           const keys = {
             geofence: [['geofences'], ['fleet-setting']],
             route: [['routes']],
+            road: [['roads'], ['routes'], ['fleet-setting']],
             fleets: [['fleets'], ['fleet-setting'], ['dispatch'], ['breakdowns'], ['replacements']],
             rules: [['settings']],
             shifts: [['shift-schedule'], ['shifts']],
