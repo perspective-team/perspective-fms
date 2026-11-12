@@ -59,6 +59,7 @@ describe('tebak jenis & angka batas', () => {
     expect(guessSignType('RAMBU_BATAS_KECEPATAN')).toBe('speed_limit')
     expect(guessSignType('rambu_tikungan')).toBe('sharp_curve')
     expect(guessSignType('RAMBU_STOP')).toBe('stop')
+    expect(guessSignType('RAMBU_DILARANG_MENYALIP')).toBe('no_overtaking')
     expect(guessSignType('LOGO_PT')).toBeNull()
   })
   it('limitFromText: angka pertama 5 sampai 80', () => {

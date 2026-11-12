@@ -85,7 +85,8 @@ const KEYWORDS: [RegExp, SignType][] = [
   [/SIMPANG|INTERSECT/, 'intersection'],
   [/DEBU|DUST/, 'dust'],
   [/ALAT|EQUIP/, 'equipment_area'],
-  [/SALIP|OVERTAK/, 'no_overtaking'],
+  // "menyalip" = me + nyalip
+  [/SALIP|NYALIP|OVERTAK/, 'no_overtaking'],
 ]
 
 /** Tebak jenis rambu dari nama blok CAD (kata kunci). null = belum dipetakan. */

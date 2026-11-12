@@ -229,16 +229,20 @@ export async function audit(
 
 /** Ruas aktif terdekat <= `maxM` dari titik: posisi tempel di ruas dan jaraknya dari from_node (m). */
 export async function nearestSegment(tx: Tx, lon: number, lat: number, maxM: number) {
-  const [r] = await tx<{ segmentId: string; roadCode: string; offsetM: number; lon: number; lat: number }[]>`
+  const [r] = await tx<
+    { segmentId: string; roadCode: string; offsetM: number; lon: number; lat: number; distM: number }[]
+  >`
     WITH p AS (SELECT ST_SetSRID(ST_MakePoint(${lon}, ${lat}), 4326) AS g),
     s AS (
-      SELECT s.id, s.road_code, s.length_m, s.geom, ST_LineLocatePoint(s.geom, p.g) AS f
+      SELECT s.id, s.road_code, s.length_m, s.geom, ST_LineLocatePoint(s.geom, p.g) AS f,
+             ST_Distance(s.geom::geography, p.g::geography) AS d
       FROM road_segment s, p
       WHERE s.is_active AND ST_DWithin(s.geom::geography, p.g::geography, ${maxM})
-      ORDER BY ST_Distance(s.geom::geography, p.g::geography), s.id LIMIT 1
+      ORDER BY d, s.id LIMIT 1
     )
     SELECT id AS segment_id, road_code, round((f * length_m)::numeric, 1)::float8 AS offset_m,
-           ST_X(ST_LineInterpolatePoint(geom, f)) AS lon, ST_Y(ST_LineInterpolatePoint(geom, f)) AS lat
+           ST_X(ST_LineInterpolatePoint(geom, f)) AS lon, ST_Y(ST_LineInterpolatePoint(geom, f)) AS lat,
+           d::float8 AS dist_m
     FROM s`
   return r ?? null
 }
@@ -381,6 +385,28 @@ export async function updateSign(
     if (v !== undefined) set[col] = v
   }
   await tx`UPDATE road_point SET ${tx(set as never)} WHERE id = ${id}`
+}
+
+/** Koordinat gambar CAD (`epsg`, mis. UTM 50S) ke WGS84, satu query untuk semua titik, urutan dijaga. */
+export async function toWgs84(
+  tx: Tx,
+  points: { x: number; y: number }[],
+  epsg: number,
+): Promise<{ lon: number; lat: number }[]> {
+  return tx<{ lon: number; lat: number }[]>`
+    SELECT ST_X(g) AS lon, ST_Y(g) AS lat
+    FROM unnest(${points.map((p) => p.x)}::float8[], ${points.map((p) => p.y)}::float8[]) WITH ORDINALITY AS t(x, y, n),
+         LATERAL ST_Transform(ST_SetSRID(ST_MakePoint(t.x, t.y), ${epsg}::int), 4326) AS g
+    ORDER BY t.n`
+}
+
+/** Pemetaan blok CAD ke jenis rambu dari import DXF sebelumnya (yang terbaru per nama blok). */
+export async function dxfBlockMappings(tx: Tx): Promise<Map<string, string>> {
+  const rows = await tx<{ block: string; signType: string }[]>`
+    SELECT DISTINCT ON (props->>'block') props->>'block' AS block, sign_type
+    FROM road_point WHERE source = 'dxf' AND kind = 'sign' AND props->>'block' IS NOT NULL
+    ORDER BY props->>'block', created_at DESC`
+  return new Map(rows.map((r) => [r.block, r.signType]))
 }
 
 export async function deleteSign(tx: Tx, id: string) {

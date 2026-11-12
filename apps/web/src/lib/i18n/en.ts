@@ -2292,6 +2292,13 @@ export const EN: Record<string, string> = {
     'No sign blocks (INSERT) or points (POINT) in this file.',
   'File berisi lebih dari 500 rambu/titik. Pecah filenya dulu.':
     'The file has more than 500 signs/points. Split the file first.',
+  'Pilih file DXF dulu.': 'Choose a DXF file first.',
+  'File lebih dari 5 MB.': 'The file is larger than 5 MB.',
+  'Baris {0} tidak valid: {1}. Pratinjau ulang lalu simpan.':
+    'Row {0} is not valid: {1}. Preview again, then save.',
+  'lebih dari 30 m dari jalan': 'more than 30 m from a road',
+  'jenis rambu belum dipilih': 'no sign type chosen',
+  'Sistem koordinat tidak didukung': 'Coordinate system not supported',
 }
 
 /** Teks yang disimpan sebagai data (master, seed, worker). Dipakai `translateData`, cocok penuh saja. */
