@@ -2241,6 +2241,14 @@ export const EN: Record<string, string> = {
   'Jejak gagal dimuat.': 'The trail failed to load.',
   'Belum ada jejak di jendela ini': 'No trail in this window yet',
   'tipis = jarang dilewati, tebal = sering': 'thin = rarely driven, thick = often',
+  // Site Editor S5: rambu, toast tablet, import DXF
+  Rambu: 'Road sign',
+  'ID rambu tidak valid': 'Invalid road sign ID',
+  'Rambu lebih dari 30 m dari jalan. Klik lebih dekat ke jalan.':
+    'The road sign is more than 30 m from a road. Click closer to the road.',
+  'Rambu batas speed butuh angka batas (5 sampai 80 km/jam).':
+    'A speed limit sign needs a limit (5 to 80 km/h).',
+  'Rambu teks bebas butuh isi teks.': 'A custom text sign needs its text.',
 }
 
 /** Teks yang disimpan sebagai data (master, seed, worker). Dipakai `translateData`, cocok penuh saja. */

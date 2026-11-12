@@ -5,6 +5,8 @@ import { ok, parseJson } from '../../http'
 import { requireTablet } from '../tablet/tablet.service'
 import { createStaSchema, staIdSchema, updateStaSchema } from './road-points.schema'
 import * as points from './road-points.service'
+import { createSignSchema, signIdSchema, updateSignSchema } from './road-signs.schema'
+import * as signs from './road-signs.service'
 import { createRoadSchema, roadIdSchema, updateRoadSchema } from './roads.schema'
 import * as service from './roads.service'
 
@@ -14,11 +16,11 @@ export async function listController() {
   return NextResponse.json({ data: await service.roadsGeo() }, { headers: { 'Cache-Control': 'no-store' } })
 }
 
-/** Peta tablet: cuma ruas. */
+/** Peta tablet: ruas + rambu (toast rambu di depan rute). */
 export async function tabletListController() {
   await requireTablet()
-  const { segments } = await service.roadsGeo()
-  return NextResponse.json({ data: { segments } }, { headers: { 'Cache-Control': 'no-store' } })
+  const { segments, signs } = await service.roadsGeo()
+  return NextResponse.json({ data: { segments, signs } }, { headers: { 'Cache-Control': 'no-store' } })
 }
 
 export async function createController(req: Request) {
@@ -60,4 +62,23 @@ export async function staUpdateController(req: Request, rawId: string) {
 export async function staRemoveController(rawId: string) {
   const user = await requireAccess('site_editor')
   return ok(await points.removeSta(staIdSchema.parse(rawId), user.userId))
+}
+
+// ------------------------------------------------- rambu
+
+export async function signCreateController(req: Request) {
+  const user = await requireAccess('site_editor')
+  return ok(await signs.createSign(await parseJson(req, createSignSchema), user.userId), 201)
+}
+
+export async function signUpdateController(req: Request, rawId: string) {
+  const user = await requireAccess('site_editor')
+  return ok(
+    await signs.updateSign(signIdSchema.parse(rawId), await parseJson(req, updateSignSchema), user.userId),
+  )
+}
+
+export async function signRemoveController(rawId: string) {
+  const user = await requireAccess('site_editor')
+  return ok(await signs.removeSign(signIdSchema.parse(rawId), user.userId))
 }

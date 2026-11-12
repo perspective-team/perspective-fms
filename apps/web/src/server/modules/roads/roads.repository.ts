@@ -270,12 +270,117 @@ export async function insertSta(
     lon: number
     lat: number
     actor: string
+    source?: 'editor' | 'dxf'
+    props?: Record<string, unknown>
   },
 ) {
   await tx`
-    INSERT INTO road_point (id, kind, segment_id, offset_m, direction, label, source, created_by, geom)
-    VALUES (${p.id}, 'sta', ${p.segmentId}, ${p.offsetM}, 'both', ${p.label}, 'editor', ${p.actor},
+    INSERT INTO road_point (id, kind, segment_id, offset_m, direction, label, source, props, created_by, geom)
+    VALUES (${p.id}, 'sta', ${p.segmentId}, ${p.offsetM}, 'both', ${p.label}, ${p.source ?? 'editor'},
+            ${tx.json((p.props ?? {}) as never)}, ${p.actor}, ST_SetSRID(ST_MakePoint(${p.lon}, ${p.lat}), 4326))`
+}
+
+// ------------------------------------------------- rambu
+
+export const nextSignId = (tx: Tx) => nextId(tx, 'road_point', 'RS', 4)
+
+export type SignDirection = 'forward' | 'reverse' | 'both'
+
+export async function insertSign(
+  tx: Tx,
+  p: {
+    id: string
+    segmentId: string
+    offsetM: number
+    signType: string
+    speedLimitKmh: number | null
+    label: string | null
+    direction: SignDirection
+    source: 'editor' | 'dxf'
+    props: Record<string, unknown>
+    lon: number
+    lat: number
+    actor: string
+  },
+) {
+  await tx`
+    INSERT INTO road_point (id, kind, segment_id, offset_m, direction, sign_type, speed_limit_kmh, label, source, props,
+                            created_by, geom)
+    VALUES (${p.id}, 'sign', ${p.segmentId}, ${p.offsetM}, ${p.direction}, ${p.signType}, ${p.speedLimitKmh},
+            ${p.label}, ${p.source}, ${tx.json(p.props as never)}, ${p.actor},
             ST_SetSRID(ST_MakePoint(${p.lon}, ${p.lat}), 4326))`
+}
+
+export type SignRow = {
+  id: string
+  signType: string
+  speedLimitKmh: number | null
+  label: string | null
+  direction: SignDirection
+  /** arah jalan saat melewati rambu (derajat kompas); null untuk dua arah */
+  bearing: number | null
+  segmentId: string
+  road: string
+  fromNode: string
+  toNode: string
+  source: 'editor' | 'dxf'
+  lon: number
+  lat: number
+}
+
+/** Rambu aktif di ruas aktif, dengan arah lintasan di titik rambu (ruas +-5 m, +180 untuk arah balik). */
+export async function listSigns(): Promise<SignRow[]> {
+  return db()<SignRow[]>`
+    WITH p AS (
+      SELECT p.*, s.road_code, s.from_node, s.to_node, s.geom AS sgeom, s.length_m,
+             ST_LineLocatePoint(s.geom, p.geom) AS f
+      FROM road_point p JOIN road_segment s ON s.id = p.segment_id
+      WHERE p.kind = 'sign' AND p.is_active AND s.is_active
+    )
+    SELECT id, sign_type, speed_limit_kmh::int AS speed_limit_kmh, label, direction, segment_id, road_code AS road,
+           from_node, to_node, source, ST_X(geom) AS lon, ST_Y(geom) AS lat,
+           CASE WHEN direction = 'both' THEN NULL ELSE
+             mod(degrees(ST_Azimuth(
+               ST_LineInterpolatePoint(sgeom, greatest(f - 5 / greatest(length_m, 1), 0))::geography,
+               ST_LineInterpolatePoint(sgeom, least(f + 5 / greatest(length_m, 1), 1))::geography
+             ))::numeric + CASE WHEN direction = 'reverse' THEN 180 ELSE 0 END, 360)::float8
+           END AS bearing
+    FROM p ORDER BY road_code, id`
+}
+
+export type SignForUpdate = {
+  segmentId: string
+  signType: string
+  speedLimitKmh: number | null
+  label: string | null
+}
+
+export async function signForUpdate(tx: Tx, id: string): Promise<SignForUpdate | null> {
+  const [r] = await tx<SignForUpdate[]>`
+    SELECT segment_id, sign_type, speed_limit_kmh::int AS speed_limit_kmh, label
+    FROM road_point WHERE id = ${id} AND kind = 'sign' FOR UPDATE`
+  return r ?? null
+}
+
+const SIGN_COLS = {
+  signType: 'sign_type',
+  speedLimitKmh: 'speed_limit_kmh',
+  label: 'label',
+  direction: 'direction',
+  isActive: 'is_active',
+} as const
+
+export async function updateSign(tx: Tx, id: string, patch: Partial<Record<keyof typeof SIGN_COLS, unknown>>) {
+  const set: Record<string, unknown> = { updated_at: new Date() }
+  for (const [k, col] of Object.entries(SIGN_COLS)) {
+    const v = patch[k as keyof typeof SIGN_COLS]
+    if (v !== undefined) set[col] = v
+  }
+  await tx`UPDATE road_point SET ${tx(set as never)} WHERE id = ${id}`
+}
+
+export async function deleteSign(tx: Tx, id: string) {
+  await tx`DELETE FROM road_point WHERE id = ${id} AND kind = 'sign'`
 }
 
 export type StaRow = {

@@ -9,6 +9,7 @@ import {
   splitLineAt,
   staPoints,
 } from '@fms/domain'
+import type { SignType } from '@fms/shared'
 import { tr } from '@/lib/i18n'
 import { db, type Tx } from '../../db'
 import { AppError, Errors } from '../../http'
@@ -238,13 +239,36 @@ export async function removeRoad(id: string, actor: string): Promise<{ id: strin
   return { id }
 }
 
-/** Ruas, simpul, dan STA (otomatis tiap 50 m per kode jalan) sebagai GeoJSON untuk peta dan editor. */
+export type SignProps = {
+  id: string
+  sign_type: SignType
+  speed_limit_kmh: number | null
+  label: string | null
+  direction: 'forward' | 'reverse' | 'both'
+  /** arah lintasan di rambu (derajat kompas), null untuk dua arah */
+  bearing: number | null
+  segment_id: string
+  road: string
+  from_node: string
+  to_node: string
+  source: 'editor' | 'dxf'
+  is_active: boolean
+}
+
+/** Ruas, simpul, STA (otomatis tiap 50 m per kode jalan), dan rambu sebagai GeoJSON untuk peta dan editor. */
 export async function roadsGeo(): Promise<{
   segments: FC<Line, Record<string, unknown>>
   nodes: FC<Pt, Record<string, unknown>>
   sta: FC<Pt, StaProps>
+  signs: FC<Pt, SignProps>
 }> {
-  const [segs, nodes, manual] = await Promise.all([repo.segmentsGeo(), repo.nodes(), repo.listSta()])
+  const [segs, nodes, manual, signRows] = await Promise.all([
+    repo.segmentsGeo(),
+    repo.nodes(),
+    repo.listSta(),
+    repo.listSigns(),
+  ])
+  const speedSigned = new Set(signRows.filter((s) => s.signType === 'speed_limit').map((s) => s.segmentId))
   const chain = segs.map((s) => ({
     id: s.id,
     road: s.roadCode,
@@ -293,7 +317,7 @@ export async function roadsGeo(): Promise<{
           source: s.source,
           is_active: s.isActive,
           used: s.used,
-          has_speed_sign: false,
+          has_speed_sign: speedSigned.has(s.id),
         },
       })),
     },
@@ -326,6 +350,28 @@ export async function roadsGeo(): Promise<{
         ),
         ...manualFeatures,
       ],
+    },
+    signs: {
+      type: 'FeatureCollection',
+      features: signRows.map((s) => ({
+        type: 'Feature',
+        id: s.id,
+        geometry: { type: 'Point', coordinates: [round7(s.lon), round7(s.lat)] },
+        properties: {
+          id: s.id,
+          sign_type: s.signType as SignType,
+          speed_limit_kmh: s.speedLimitKmh,
+          label: s.label,
+          direction: s.direction,
+          bearing: s.bearing === null ? null : Math.round(s.bearing * 10) / 10,
+          segment_id: s.segmentId,
+          road: s.road,
+          from_node: s.fromNode,
+          to_node: s.toNode,
+          source: s.source,
+          is_active: true,
+        },
+      })),
     },
   }
 }
