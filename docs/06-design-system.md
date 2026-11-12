@@ -274,7 +274,7 @@ Susunan HP (lebar < 768 px, varian `max-md:` Tailwind, layout tablet tidak berub
 Semua notifikasi yang masuk ke tablet tampil sebagai toast besar (`components/tablet/tablet-toaster.tsx`, store `toasts.ts`). Ini komponen terpisah dari toast control room (`alert-toaster`) karena ukuran dan perilakunya beda.
 
 - Posisi atas tengah, di atas semua lembar. Lebar maksimal 640 px dari `md` ke atas, di HP `inset-x-4`. Judul `text-title`, label jenis `text-dense`, baris badan `text-section`. Tanpa `backdrop-blur`, warna hanya token.
-- Hilang sendiri setelah 6 detik (`TOAST_MS`), bisa ditutup dengan X, maksimal 3 bertumpuk (`TOAST_MAX`), yang baru di atas dan yang paling lama dibuang. Tidak menambah bunyi: bunyi tetap dari `play()` yang sudah ada.
+- Hilang sendiri setelah 6 detik (`TOAST_MS`), bisa ditutup dengan X, maksimal 3 bertumpuk (`TOAST_MAX`), yang baru di atas dan yang paling lama dibuang. Tidak menambah bunyi: bunyi tetap dari `play()` yang sudah ada (toast rambu memanggil `play('sign')`).
 - Ditekan: modal detail di atas layar utama (tidak pindah halaman) dengan isi per jenis dan tombol aksi. Toast yang hilang tidak menutup modal yang sedang terbuka.
 - Setiap jenis punya ikon + label + warna token (garis kiri dan kotak ikon), tidak pernah warna saja:
 
@@ -308,7 +308,7 @@ Semua notifikasi yang masuk ke tablet tampil sebagai toast besar (`components/ta
    - STA jalan (S4, di bawah patok KM supaya patok menang tabrakan label): titik `--gf-waypoint` 2,5 px tepi `--bg` + label `STA 0+050` 10 px `--ink-2` halo `--bg`, diputar searah jalan dan digeser ke luar tepi jalan (offset ikut zoom). Kelipatan 100 m (`sta-100`) mulai zoom 15,5, tiap 50 m (`sta-50`) mulai zoom 17, di bawah 15,5 tidak ada. STA manual (`sta-manual`) mulai zoom 15: titik 3,5 px, label Medium `--ink`, tanpa rotasi. Label boleh hilang kalau bertabrakan (jalan, nama jalan, patok KM tetap terbaca). Toggle: Peta Live layer "STA jalan (zoom dekat)", Site Monitoring/Editor tombol "STA tampil" di atas legenda (bukan switch).
    - Rambu Site Editor (S5, source `signs`, layer `rp-sign` mulai zoom 14,5, di atas STA): batas speed = lingkaran `sign` yang sama dengan rambu otomatis + angka `--sign-ink`; stop = segi delapan `--sign-rim` tulisan STOP `--sign-face`; jenis lain = belah ketupat `--st-delay` tepi dan simbol `--sign-ink` (tanjakan ▲, turunan ▼, tikungan ↱, simpang +, area alat EX, debu ≋, larangan menyalip ⇉, teks bebas i), digambar `makeRoadSign` di `components/map/icons.ts` dengan font browser. Ukuran 0,75 di zoom 14,5, 1,1 di 17, 1,35 di 18,5; selalu tampil (`icon-allow-overlap`). Teks bebas punya label di bawah ikon mulai zoom 16 (`rp-sign-label`). Ruas yang punya rambu batas speed tidak lagi menampilkan rambu otomatis `road-sign`. Toggle: Peta Live layer "Rambu jalan (zoom dekat)", Site Monitoring/Editor tombol "Rambu tampil" di sebelah "STA tampil".
    - Pratinjau import DXF (Site Editor, source `dxf-preview`): baris oke = titik `--info` 7 px cincin `--ink` (beda dari waypoint yang bercincin gelap), bermasalah = lingkaran kosong `--bg` cincin `--st-breakdown` 9 px; nomor baris di bawah titik. Peta zoom ke titik pratinjau.
-8. Rambu batas speed (lingkaran putih tepi merah + angka) berulang di sepanjang jalan tiap ~600 m, plus di zona speed.
+8. Rambu batas speed (lingkaran putih tepi merah + angka) berulang di sepanjang jalan tiap ~600 m, plus di zona speed; kecuali di ruas yang punya rambu batas speed Site Editor (S5, diganti `rp-sign`).
 9. Patok KM: kotak kecil `--ink` dengan angka `--bg`, KM bulat lebih besar.
 10. Kamera (ikon kecil), label tempat.
 11. Jejak 10 menit (opsional), rute tugas (di tablet: garis tebal `--accent` dengan casing gelap).
@@ -355,7 +355,7 @@ Basis komponen dari shadcn/ui, tapi gaya disesuaikan token di atas (jangan biark
 
 - Gerak hanya untuk perubahan: toast alert masuk, cincin breakdown berdenyut, kamera peta `flyTo` 600 sampai 900 ms. Angka KPI berubah langsung (tanpa animasi menghitung).
 - Hormati `prefers-reduced-motion`: matikan denyut, kamera pindah instan.
-- Suara via Web Audio (tanpa file): breakdown = dua nada 880/660 Hz x3; overspeed (tablet) = bip 1 kHz tiap 600 ms; pesan & perintah = dua nada lembut; rambu di depan (tablet) = dua nada naik segitiga 784/1046 Hz. Tombol bisu di bar atas. Audio baru aktif setelah interaksi pertama (aturan browser), jadi halaman pertama punya tombol "Aktifkan suara" (berbunyi pendek sekali sebagai tanda aktif, lalu berubah jadi tombol bisu). Muat ulang halaman = klik lagi. Yang berbunyi: alert (breakdown, overspeed, zona terlarang, alert warning) dan pesan operator; toast ritase & zona biasa tidak berbunyi.
+- Suara via Web Audio (tanpa file): breakdown = dua nada 880/660 Hz x3; overspeed (tablet) = bip 1 kHz tiap 600 ms; pesan & perintah = dua nada lembut; rambu di depan (tablet) = dua nada naik segitiga 784/1046 Hz. Tombol bisu di bar atas. Audio baru aktif setelah interaksi pertama (aturan browser), jadi halaman pertama punya tombol "Aktifkan suara" (berbunyi pendek sekali sebagai tanda aktif, lalu berubah jadi tombol bisu). Muat ulang halaman = klik lagi. Yang berbunyi: alert (breakdown, overspeed, zona terlarang, alert warning), pesan operator, dan rambu di depan (toast tablet jenis `sign`); toast ritase & zona biasa tidak berbunyi.
 
 ## 9. Penulisan (copy)
 
