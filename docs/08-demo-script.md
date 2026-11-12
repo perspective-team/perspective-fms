@@ -54,6 +54,8 @@ Opsional (1 menit, kalau audiens tanya soal mengubah fleet): **Dispatch > Settin
 
 Opsional (tablet DT-204, 1 menit, kalau audiens tanya soal data operator): tekan **Shift selesai** (tombol kuning di panel kanan), jawab **Ya, isi HM akhir** di modal konfirmasi, lihat ringkasan shift (durasi kerja, ritase, produksi, lama per status), isi HM akhir (harus di atas HM awal), tekan Selesai shift. Unit jadi Standby "Tidak ada operator" sampai operator berikutnya login lagi atau shift berikutnya mulai (simulator melepas unit). Notifikasi yang masuk ke tablet (pesan, breakdown, ritase, zona) tampil sebagai toast besar di atas tengah.
 
+Opsional (tablet truk F1 yang sedang jalan, 1 menit, kalau audiens tanya soal navigasi): tunjuk kartu **Arahan** di kiri atas peta (panah, jarak, "Belok kiri ke HR-02") dan biarkan tablet bicara "300 meter lagi belok kiri ke HR-02" lalu "Belok kiri sekarang". Pastikan tablet itu login di perangkatnya sendiri (tap login membuka suara, jangan muat ulang halaman sesudahnya) dan volume nyala; audiens Inggris: bahasa EN di Menu tablet, suara ikut Inggris. Kalimat kunci: "Operator baru tidak perlu hafal jalan tambang, tablet yang memandu dari jalan yang digambar dispatcher."
+
 Setelah demo: Demo Panel, Reset ke kondisi awal.
 
 ## 3. Daftar screenshot (buat company profile & portofolio)

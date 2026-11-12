@@ -1,7 +1,7 @@
 # Site Monitoring, Site Editor, jalan, rambu, pemandu arah: rancangan
 
 Tanggal: 12 Nov 2026. Sumber: `docs/15-site-editor-meeting-12-nov.md` (bagian A = hasil meeting, bagian E = jawaban Abel, mengikat), kode di branch `feat/demo-feedback-w2`.
-Status: S1 selesai (`feat/site-editor-s1`), S2 geofence berpasangan selesai 13 Nov (`feat/site-editor-s2`, menunggu tes manual Abel), S3 machine trail selesai 12 Nov (`feat/site-editor-s3`, menunggu tes manual Abel), S4 jalan custom + STA selesai 13 Nov (`feat/site-editor-s4`, menunggu tes manual Abel), S5 rambu online + notifikasi tablet + import DXF selesai 13 Nov (`feat/site-editor-s5`, menunggu tes manual Abel); S6 belum. Daftar unit (U-3) dan hak akses CRUD punya rancangan sendiri.
+Status: S1 selesai (`feat/site-editor-s1`), S2 geofence berpasangan selesai 13 Nov (`feat/site-editor-s2`, menunggu tes manual Abel), S3 machine trail selesai 12 Nov (`feat/site-editor-s3`, menunggu tes manual Abel), S4 jalan custom + STA selesai 13 Nov (`feat/site-editor-s4`, menunggu tes manual Abel), S5 rambu online + notifikasi tablet + import DXF selesai 13 Nov (`feat/site-editor-s5`, menunggu tes manual Abel), S6 pemandu arah tablet selesai 12 Nov (`feat/site-editor-s6`, menunggu tes manual Abel). Daftar unit (U-3) dan hak akses CRUD punya rancangan sendiri.
 
 Tanda: **[Abel]** = diputuskan Abel di `docs/15` bagian E. **[Claude]** = keputusan Claude, boleh dibalik Abel. Sisanya bebas untuk builder.
 
@@ -206,7 +206,7 @@ Dua kotak per sisi: D = destination (kuning), W = area kerja (merah front / ungu
 - Belokan dihitung **server** dari graf: fungsi murni `routeManeuvers(graph, edges, fromNode)` di `packages/domain/src/graph.ts`. Simpang = simpul dengan >= 3 ruas aktif. Arah dari selisih bearing 25 m sebelum dan sesudah simpang: < 25 derajat lurus, 25 sampai 150 kiri/kanan, > 150 putar balik. Plus manuver akhir "tiba di {tujuan}". [Claude]
 - Data ke tablet: `TabletState.fleet` dapat `haulSteps`/`retSteps`, `orderRoute` dapat `steps` (`components/tablet/types.ts`); tiap langkah `{ atM, kind, road, lon, lat }`.
 - Klien: posisi di rute pakai `alongRoute` (bagian 8.3). Pengumuman per manuver per perjalanan: <= 300 m (lewati kalau pertama terlihat sudah < 120 m), <= 100 m, <= 25 m "sekarang". Contoh: "300 meter lagi belok kiri ke HR-02", "Belok kiri sekarang", "Tiba di Area Front EX-01".
-- Tampilan: kartu arahan di atas peta tablet (panah + jarak + nama jalan), angka `tabular-nums`, terlihat terus selama rute aktif.
+- Tampilan: kartu arahan di atas peta tablet (panah + jarak + nama jalan), angka `tabular-nums`, terlihat terus selama rute aktif (kecuali unit diam di luar garis rute, mis. titik muat di dalam front: kartu disembunyikan; keputusan rencana S6).
 - Suara: `speechSynthesis` + `SpeechSynthesisUtterance`, `lang = 'id-ID'` (atau `en-US` kalau bahasa aktif EN), dibuka dengan tap yang sama dengan `unlock()` di `lib/sound.ts`. Tidak ada suara Indonesia di perangkat: teks + nada saja, ditandai sekali di layar. Tombol bisu di tablet, disimpan `localStorage` per perangkat (try/catch, pola `tablet-app.tsx`).
 - Keluar rute (> 40 m dari garis selama 10 s): arahan berhenti, kartu "Di luar rute", tanpa reroute.
 

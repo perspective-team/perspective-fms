@@ -92,7 +92,7 @@
   - `jitter di 300 m cuma sekali`: positions 99, 101, 99 (`d` 301, 299, 301, 299) give one far.
   - `langkah yang sudah lewat tidak diumumkan lagi`: after walking past step 0, moving back 5 m gives no call for it.
   - `nextStep` cases.
-- [ ] **Step 2: failing test** `apps/simulator/src/guidance.test.ts` `perjalanan haul penuh: 300/100/sekarang sekali per simpang`: `loadWorld()`, for each active fleet haul route: `routeManeuvers(world.graph, haul.edges, haul.fromNode)`, path via `world.path(haul.id)`, coords via `world.proj.toLonLat`, walk every 8 m with `pointAt(path, d, 3)` (lane offset), `alongRoute` + `maneuverCalls`; assert every step with `atM >= 300` got exactly `far, near, now`, others got `near, now` or `now`, and no key twice.
+- [ ] **Step 2: failing test** `packages/domain/src/graph.test.ts` (executed there instead of `apps/simulator`, same routes from `data/site/routes.json`) `perjalanan haul penuh: 300/100/sekarang sekali per simpang`: for each route: `routeManeuvers(world.graph, haul.edges, haul.fromNode)`, path via `world.path(haul.id)`, coords via `world.proj.toLonLat`, walk every 8 m with `pointAt(path, d, 3)` (lane offset), `alongRoute` + `maneuverCalls`; assert every step with `atM >= 300` got exactly `far, near, now`, others got `near, now` or `now`, and no key twice.
 - [ ] **Step 3:** implement; run `pnpm --filter @fms/domain test along` and `pnpm --filter @fms/simulator test guidance`, pass.
 - [ ] **Step 4: commit** `feat(domain): maneuver announce helper for tablet guidance`
 

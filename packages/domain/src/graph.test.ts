@@ -250,7 +250,8 @@ describe('routeManeuvers', () => {
     }
   })
 
-  it('perjalanan haul penuh: 300/100/sekarang sekali per simpang', () => {
+  // ~1 s sendirian; batas longgar karena suite penuh jalan paralel
+  it('perjalanan haul penuh: 300/100/sekarang sekali per simpang', { timeout: 30_000 }, () => {
     let turns = 0
     for (const r of routes) {
       const steps = routeManeuvers(g, r.edges, r.from_node)

@@ -305,6 +305,10 @@ Tablet    GET  /api/tablet/units | GET /api/tablet/roster | POST /api/tablet/log
            crew yang sedang shift, atau dua crew di jendela login awal 60 mnt, yang terjadwal di unit aktif lain `{ id, name, unitId }`,
            tanpa NIK karena dipanggil sebelum login)
           GET  /api/tablet/state | GET /api/tablet/geofences | GET /api/tablet/roads (`{ segments, signs }` dari DB, S4 + S5)
+          (S6 pemandu arah: state membawa `fleet.haulSteps`, `fleet.retSteps`, `orderRoute.steps`, tiap langkah
+           `{ atM, kind: left|right|straight|uturn|arrive, road, lon, lat }`, dihitung `routeManeuvers` (`packages/domain/src/graph.ts`)
+           dari `route.edges` + `route.from_node` dan graf jalan cache `roadGraph()`; ruas sudah hilang = `[]`. Ruas mentah tidak dikirim.
+           Tablet menghitung posisi di rute (`alongRoute`) dan pengumuman (`maneuverCalls`) sendiri, suara lewat `lib/speech.ts`)
           (POST /api/tablet/login body `{ unitId, operatorId, pin }`: PIN salah = 401 `INVALID_PIN`, tidak pernah
            mengunci (keputusan Abel 8 Nov); shift sesi = shift sekarang atau shift berikutnya
            (login <= 60 mnt sebelum) yang crew-nya cocok dengan operator; transaksi login mengunci unit lalu operator
