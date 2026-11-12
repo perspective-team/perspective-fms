@@ -72,6 +72,8 @@ Label tipe di UI: "Area front", "Processor" (tipe `dumping`, juga di tablet "Pro
 
 Jejak mesin (Site Editor S3): layer `trail` (garis `--ink-2`) di atas casing `trail-casing` (`--bg`), keduanya di atas isi jalan tapi di bawah nama jalan, patok KM, label tempat, dan geofence. Lebar dan opacity interpolasi linear dari `ln(n)` (titik 0 / 4 / 9: garis 0,6 / 1,8 / 4,5 px, opacity 0,2 / 0,5 / 0,9; casing 2 / 3,4 / 6,5 px). Casing perlu karena isi jalan juga terang, tanpa casing jejak hilang di atas jalan. Toolbar kanan atas peta (`w-80`, `bg-surface-1/95`, tanpa blur): label "Jejak", dua select `h-8`, tombol ikon Muat ulang; baris bawah = status atau legenda dua garis kecil "tipis = jarang dilewati, tebal = sering".
 
+Jalan custom (Site Editor S4): tab "Geofence", "Jalan", "Rambu & STA", "Rute" (tombol `h-8`, aktif `border-accent/60 bg-surface-3`). Garis yang sedang digambar `--accent` 3 px, titik `--bg` tepi `--accent`, cincin tempel 25 m di kursor (`--ink-2` 1 px, radius ikut zoom), titik tempel (simpul/ruas) `--accent` 7 px tepi `--bg`. Titik STA manual yang dipilih `--gf-waypoint`. Petunjuk gambar di tengah bawah peta; tombol STA di atas legenda supaya tidak tertutup petunjuk. Daftar kiri: ruas per jalan (judul = nama jalan + jumlah ruas, baris = kode + ID ruas, panjang, "editor", "nonaktif") + switch aktif. Panel kanan: form (Kode jalan, Nama jalan, Jenis, Batas speed, Lebar, Dua arah, Aktif) atau info baca saja di `/site`; "Hapus jalan" ghost merah cuma untuk jalan editor yang belum dipakai rute.
+
 ### 2.4 Grafik
 
 Ikuti aturan dataviz (hasil validasi palet di repo ini):
@@ -301,7 +303,8 @@ Semua notifikasi yang masuk ke tablet tampil sebagai toast besar (`components/ta
 4. Garis jenjang (`site-layout.geojson` layer `bench_crest` padat, `bench_toe` putus-putus), `dump_crest`/`dump_toe`; label `bench_label` ("RL 30").
 5. Kolam, seam batubara, stockpile, pad, bangunan, conveyor, batas IUP (putus-putus panjang).
 6. Geofence (gaya di 2.3).
-7. Jalan: casing gelap + isi kerikil `#CFC5B3`, lebar ikut zoom dan `width_m`; ramp sedikit lebih gelap.
+7. Jalan: casing gelap + isi kerikil `#CFC5B3`, lebar ikut zoom dan `width_m`; ramp sedikit lebih gelap. Data jalan dari `GET /api/site/roads` (file statis `/map/road-network.geojson` dipakai sampai data datang, jadi peta tidak kosong). Ruas nonaktif (`is_active = false`) tidak digambar di Peta Live, tablet, dan `/site`; di Site Editor tampil garis putus `--ink-3` 2 px (`ed-road-inactive`).
+   - STA jalan (S4, di bawah patok KM supaya patok menang tabrakan label): titik `--gf-waypoint` 2,5 px tepi `--bg` + label `STA 0+050` 10 px `--ink-2` halo `--bg`, diputar searah jalan dan digeser ke luar tepi jalan (offset ikut zoom). Kelipatan 100 m (`sta-100`) mulai zoom 15,5, tiap 50 m (`sta-50`) mulai zoom 17, di bawah 15,5 tidak ada. STA manual (`sta-manual`) mulai zoom 15: titik 3,5 px, label Medium `--ink`, tanpa rotasi. Label boleh hilang kalau bertabrakan (jalan, nama jalan, patok KM tetap terbaca). Toggle: Peta Live layer "STA jalan (zoom dekat)", Site Monitoring/Editor tombol "STA tampil" di atas legenda (bukan switch).
 8. Rambu batas speed (lingkaran putih tepi merah + angka) berulang di sepanjang jalan tiap ~600 m, plus di zona speed.
 9. Patok KM: kotak kecil `--ink` dengan angka `--bg`, KM bulat lebih besar.
 10. Kamera (ikon kecil), label tempat.

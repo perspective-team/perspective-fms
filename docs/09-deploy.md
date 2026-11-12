@@ -73,6 +73,8 @@ Site Editor (12 Nov 2026): migration `20261112010000_site_editor_access.sql` mem
 
 Geofence berpasangan (13 Nov 2026, Site Editor S2): migration `20261113100000_paired_geofence.sql` menambah tipe `destination`, kolom `geofence.parent_id`, fungsi `fms_destination_box`, dan langsung membuat kotak kuning untuk tiap area front/Processor yang dipotong jalan (data seed: 9 kotak). Cukup `make up-prod`, tidak perlu `make seed-prod`. Worker dan simulator ikut image baru dari `up-prod` (aturan 2 kotak, antri di jalan masuk). Ritase sebelum 13 Nov tidak dihitung ulang.
 
+Jalan custom + STA (13 Nov 2026, Site Editor S4): migration `20261113110000_custom_roads.sql` menambah kolom `source`, `is_active`, dan audit di `road_node`/`road_segment`, tabel `road_point` (STA manual, nanti rambu), dan mengganti `fms_destination_box` supaya cuma memakai ruas aktif. Cukup `make up-prod` (migration jalan sendiri), tidak perlu seed. Worker dan simulator dari image baru memuat jalan dari DB dan memuat ulang sendiri saat jalan diubah di Site Editor. Perhatian: `make seed` dan `make seed-prod` mengosongkan jalan buatan editor dan STA manual (ruas yang sudah dipecah kembali utuh seperti file site).
+
 ## Akun developer
 
 Menu Hak akses cuma bisa dibuka role `developer`. Akunnya tidak punya password bawaan di repo dan tidak muncul di Masuk cepat. Buat atau ganti password-nya di server (password diketik tanpa tampil, tidak tersimpan di history shell):
