@@ -306,6 +306,8 @@ export function EditorMap(props: Props) {
       })
       m.addControl(new NavigationControl({ showCompass: false }), 'bottom-right')
       map.current = m
+      // akses debug & e2e (Playwright), pola sama dengan site-map
+      ;(window as unknown as { __fmsMap?: MlMap }).__fmsMap = m
 
       const at = (e: MapMouseEvent): LngLat => [e.lngLat.lng, e.lngLat.lat]
       const setDraft = (d: Draft | null) => live.current.onDraftChange(d)

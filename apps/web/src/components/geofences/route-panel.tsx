@@ -166,16 +166,18 @@ export function useRouteEditor() {
 
 export type RouteEditor = ReturnType<typeof useRouteEditor>
 
-export function RouteList({ editor: e }: { editor: RouteEditor }) {
+export function RouteList({ editor: e, readOnly = false }: { editor: RouteEditor; readOnly?: boolean }) {
   const q = e.routes
   return (
     <>
-      <div className="border-b border-line-subtle p-3">
-        <Button size="sm" className="w-full" onClick={e.startNew}>
-          <Plus />
-          {tr('Rute baru')}
-        </Button>
-      </div>
+      {readOnly ? null : (
+        <div className="border-b border-line-subtle p-3">
+          <Button size="sm" className="w-full" onClick={e.startNew}>
+            <Plus />
+            {tr('Rute baru')}
+          </Button>
+        </div>
+      )}
       <div className="min-h-0 flex-1 overflow-y-auto">
         {q.isPending ? (
           <div className="p-3">
@@ -262,7 +264,7 @@ function StopRow({
   )
 }
 
-export function RoutePanel({ editor: e }: { editor: RouteEditor }) {
+export function RoutePanel({ editor: e, readOnly = false }: { editor: RouteEditor; readOnly?: boolean }) {
   const qc = useQueryClient()
 
   const save = useMutation({
@@ -405,9 +407,11 @@ export function RoutePanel({ editor: e }: { editor: RouteEditor }) {
       <div className="p-4">
         <EmptyState
           title={tr('Pilih rute')}
-          description={tr(
-            'Pilih rute di daftar untuk melihat jalurnya dan mengirim ke unit, atau buat rute baru.',
-          )}
+          description={
+            readOnly
+              ? tr('Pilih rute di daftar untuk melihat jalurnya.')
+              : tr('Pilih rute di daftar untuk melihat jalurnya dan mengirim ke unit, atau buat rute baru.')
+          }
         />
       </div>
     )
@@ -438,9 +442,9 @@ export function RoutePanel({ editor: e }: { editor: RouteEditor }) {
             <dd className="text-ink">{e.nodeName(r.toNode)}</dd>
           </div>
         </dl>
-        <SendForm routeId={r.id} />
+        {readOnly ? null : <SendForm routeId={r.id} />}
       </div>
-      {r.kind === 'custom' && !r.used ? (
+      {!readOnly && r.kind === 'custom' && !r.used ? (
         <div className="border-t border-line-subtle px-4 py-3">
           <Button
             variant="ghost"

@@ -9,7 +9,6 @@ export const EN: Record<string, string> = {
   Kamera: 'Cameras',
   Komunikasi: 'Communication',
   BBM: 'Fuel',
-  'Rute & Geofence': 'Routes & Geofences',
   'Peta Live': 'Live Map',
   Ringkasan: 'Overview',
   'Produksi & Ritase': 'Production & Trips',
@@ -85,6 +84,11 @@ export const EN: Record<string, string> = {
   'Pesan ke operator dan broadcast': 'Messages to operators and broadcasts',
   'Site Monitoring': 'Site Monitoring',
   'Site Editor': 'Site Editor',
+  'Buka Site Editor': 'Open Site Editor',
+  'Peta site, geofence, dan rute. Mode lihat.': 'Site map, geofences, and routes. View only.',
+  'Klik geofence di daftar atau di peta untuk melihat detailnya.':
+    'Click a geofence in the list or on the map to see its details.',
+  'Pilih rute di daftar untuk melihat jalurnya.': 'Pick a route in the list to see its path.',
   Front: 'Front',
   Processor: 'Processor',
   Destination: 'Destination',
@@ -551,8 +555,8 @@ export const EN: Record<string, string> = {
   'Terhubung ke jalan di {0}': 'Connected to the road at {0}',
   'Belum terhubung ke jalan. Perluas area sampai mencakup simpul jalan tempat truk berhenti.':
     'Not connected to the road yet. Enlarge the area until it covers the road node where trucks stop.',
-  'Geser titik untuk memindah, seret bagian dalam untuk menggeser seluruh area, klik titik kecil di tengah sisi untuk menambah, klik kanan titik untuk menghapus.':
-    'Drag points to move them, drag inside to move the whole area, click a small midpoint to add one, right-click a point to delete it.',
+  'Geser titik untuk memindah, seret bagian dalam untuk menggeser seluruh area, seret sudut kotak putus-putus untuk mengubah ukuran, klik titik kecil di tengah sisi untuk menambah, klik kanan titik untuk menghapus.':
+    'Drag points to move them, drag inside to move the whole area, drag a corner of the dashed box to resize, click a small midpoint to add one, right-click a point to delete it.',
   Menyimpan: 'Saving',
   Simpan: 'Save',
   Hapus: 'Delete',
@@ -1964,17 +1968,17 @@ export const EN: Record<string, string> = {
   'Pilih alat muat.': 'Pick a loader.',
   '{0} sedang dipakai {1} yang aktif. Nonaktifkan {1} dulu atau pilih excavator lain.':
     '{0} is in use by the active {1}. Deactivate {1} first or pick another excavator.',
-  '{0} belum punya area front aktif. Buat area front untuk {0} di Rute & Geofence dulu.':
-    '{0} has no active front area yet. Create a front area for {0} in Routes & Geofences first.',
-  'Area front {0} belum terhubung ke jalan. Perluas area front di Rute & Geofence.':
-    'The front area of {0} is not connected to the road yet. Enlarge it in Routes & Geofences.',
+  '{0} belum punya area front aktif. Buat area front untuk {0} di Site Editor dulu.':
+    '{0} has no active front area yet. Create a front area for {0} in Site Editor first.',
+  'Area front {0} belum terhubung ke jalan. Perluas area front di Site Editor.':
+    'The front area of {0} is not connected to the road yet. Enlarge it in Site Editor.',
   'Pilih material.': 'Pick a material.',
   'Material {0} nonaktif. Pilih material yang aktif.': 'Material {0} is inactive. Pick an active material.',
   'Pilih titik buang.': 'Pick a dump point.',
   'Titik buang ini nonaktif. Pilih titik buang lain.':
     'This dump point is inactive. Pick another dump point.',
-  'Titik buang ini belum terhubung ke jalan. Perluas areanya di Rute & Geofence atau pilih titik lain.':
-    'This dump point is not connected to the road yet. Enlarge its area in Routes & Geofences or pick another point.',
+  'Titik buang ini belum terhubung ke jalan. Perluas areanya di Site Editor atau pilih titik lain.':
+    'This dump point is not connected to the road yet. Enlarge its area in Site Editor or pick another point.',
   'Titik buang ini khusus material {0}. Pilih titik buang yang cocok.':
     'This dump point only takes {0}. Pick a matching dump point.',
   'Titik buang sama dengan titik muat. Pilih titik buang lain.':

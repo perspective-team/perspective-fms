@@ -1,0 +1,33 @@
+import { tr } from '@/lib/i18n'
+import { cn } from '@/lib/utils'
+import { GF_TYPE_DOT, GF_TYPE_LABEL, type GfProps } from './labels'
+
+/** Panel info geofence untuk Site Monitoring (baca saja). */
+export function GeofenceInfo({ props: p, materialName }: { props: GfProps; materialName?: string }) {
+  const rows: [string, string][] = [
+    [tr('Tipe'), GF_TYPE_LABEL[p.type]],
+    [tr('Status'), p.isActive ? tr('Aktif') : tr('Nonaktif')],
+  ]
+  if (p.materialCode) rows.push([tr('Material'), materialName ?? p.materialCode])
+  if (p.loaderUnitId) rows.push([tr('Excavator'), p.loaderUnitId])
+  if (p.speedLimitKmh) rows.push([tr('Batas speed'), tr('{0} km/jam', p.speedLimitKmh)])
+  return (
+    <div className="flex h-full flex-col">
+      <div className="border-b border-line-subtle px-4 py-3">
+        <h2 className="flex items-center gap-2 text-section font-semibold text-ink">
+          <span className={cn('size-2.5 rounded-full', GF_TYPE_DOT[p.type])} aria-hidden />
+          {p.name}
+        </h2>
+        <p className="text-label text-ink-3">{p.id}</p>
+      </div>
+      <dl className="flex flex-col gap-2 px-4 py-4 text-dense">
+        {rows.map(([k, v]) => (
+          <div key={k}>
+            <dt className="text-label text-ink-3">{k}</dt>
+            <dd className="text-ink">{v}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  )
+}

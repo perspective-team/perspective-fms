@@ -80,7 +80,7 @@ test('tambah, pakai, nonaktifkan, hapus LIMESTONE', async ({ page }) => {
   expect(created.payloads).toEqual([{ modelId: 'HD785-7', payload: 35.5 }])
 
   // dipakai di pilihan editor geofence dan baris target Pengaturan
-  await page.goto('/geofences')
+  await page.goto('/site/editor')
   await page.getByRole('button', { name: /Area Front EX-01/ }).click()
   const select = page.getByLabel('Material')
   await expect(select.locator('option', { hasText: 'Batu gamping' })).toHaveCount(1)
@@ -92,7 +92,7 @@ test('tambah, pakai, nonaktifkan, hapus LIMESTONE', async ({ page }) => {
   await materialRow(page, 'LIMESTONE').getByRole('switch').click()
   await expect(page.getByText('Material disimpan, langsung dipakai').first()).toBeVisible()
   await expect(materialRow(page, 'LIMESTONE').getByText('Nonaktif')).toBeVisible()
-  await page.goto('/geofences')
+  await page.goto('/site/editor')
   await page.getByRole('button', { name: /Area Front EX-01/ }).click()
   await expect(page.getByLabel('Material').locator('option', { hasText: 'Batu gamping' })).toHaveCount(0)
   await page.goto('/settings?tab=targets')

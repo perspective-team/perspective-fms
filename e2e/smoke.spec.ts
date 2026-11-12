@@ -64,7 +64,7 @@ test('SCN-05 saran dispatch bisa disetujui', async ({ page }) => {
 
 test('editor geofence: daftar, peta, dan form terbuka', async ({ page }) => {
   await login(page)
-  await page.goto('/geofences')
+  await page.goto('/site/editor')
   await expect(page.locator('canvas.maplibregl-canvas')).toBeVisible()
   await page.getByRole('button', { name: /Area Front EX-01/ }).click()
   await expect(page.getByLabel('Nama')).toHaveValue('Area Front EX-01')

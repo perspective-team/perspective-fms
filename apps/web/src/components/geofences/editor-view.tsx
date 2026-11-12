@@ -3,7 +3,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { bbox } from '@turf/turf'
 import type { Feature, Geometry } from 'geojson'
-import { Circle, Hexagon, MousePointer2, Plus, Search } from 'lucide-react'
+import { Circle, Hexagon, MousePointer2, PencilRuler, Plus, Search } from 'lucide-react'
+import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { EmptyState, ErrorState, LoadingRows, Skeleton } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
@@ -17,7 +18,9 @@ import { cn } from '@/lib/utils'
 import { type Draft, draftFromFeature, toPolygon } from './draw'
 import { EditorMap, type Tool } from './editor-map'
 import { GeofenceForm, type GfForm } from './geofence-form'
+import { GeofenceInfo } from './geofence-info'
 import { GF_TYPE_DOT, GF_TYPE_LABEL, GF_TYPES, type GfProps } from './labels'
+import { SiteLegend } from './legend'
 import { notify } from './notify'
 import { RouteList, RoutePanel, useRouteEditor } from './route-panel'
 
@@ -48,7 +51,13 @@ function errMsg(e: unknown, fallback: string) {
   return e instanceof ApiError ? e.message : fallback
 }
 
-export function EditorView() {
+export function EditorView({
+  readOnly = false,
+  canEdit = false,
+}: {
+  readOnly?: boolean
+  canEdit?: boolean
+} = {}) {
   const qc = useQueryClient()
   const meta = useSiteMeta()
   const gfq = useGeofences()
@@ -121,7 +130,7 @@ export function EditorView() {
 
   // keyboard: Esc batal gambar/edit, Enter tutup polygon
   useEffect(() => {
-    if (tab !== 'geofence') return
+    if (tab !== 'geofence' || readOnly) return
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement
       if (t.closest('input, select, textarea')) return
@@ -134,7 +143,7 @@ export function EditorView() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [tab, mode, draft, reset, select])
+  }, [tab, mode, draft, reset, select, readOnly])
 
   const invalidate = () => qc.invalidateQueries({ queryKey: ['geofences'] })
 
@@ -219,11 +228,23 @@ export function EditorView() {
       {/* bar atas */}
       <div className="col-span-3 flex flex-wrap items-center gap-4 border-b border-line px-4 py-3">
         <div>
-          <h1 className="text-title font-semibold text-ink">{tr('Rute & Geofence')}</h1>
+          <h1 className="text-title font-semibold text-ink">
+            {readOnly ? tr('Site Monitoring') : tr('Site Editor')}
+          </h1>
           <p className="text-dense text-ink-2">
-            {tr('Perubahan langsung dipakai worker untuk ritase, overspeed, dan zona.')}
+            {readOnly
+              ? tr('Peta site, geofence, dan rute. Mode lihat.')
+              : tr('Perubahan langsung dipakai worker untuk ritase, overspeed, dan zona.')}
           </p>
         </div>
+        {readOnly && canEdit ? (
+          <Button asChild size="sm" variant="secondary">
+            <Link href="/site/editor">
+              <PencilRuler />
+              {tr('Buka Site Editor')}
+            </Link>
+          </Button>
+        ) : null}
         <div role="tablist" aria-label={tr('Jenis editor')} className="ml-auto flex gap-1">
           {(
             [
@@ -255,7 +276,7 @@ export function EditorView() {
         {tab === 'geofence' ? (
           <>
             <div className="flex flex-col gap-2 border-b border-line-subtle p-3">
-              <div className="flex gap-2">
+              <div className={cn('flex gap-2', readOnly && 'hidden')}>
                 <Button size="sm" className="flex-1" onClick={() => startNew('polygon')}>
                   <Plus />
                   Polygon
@@ -336,13 +357,15 @@ export function EditorView() {
                                 {p.isActive ? '' : tr(', nonaktif')}
                               </span>
                             </button>
-                            <Switch
-                              size="sm"
-                              checked={p.isActive}
-                              disabled={toggle.isPending}
-                              onCheckedChange={(v) => toggle.mutate({ id: p.id, isActive: v })}
-                              aria-label={`${p.isActive ? tr('Nonaktifkan') : tr('Aktifkan')} ${p.name}`}
-                            />
+                            {readOnly ? null : (
+                              <Switch
+                                size="sm"
+                                checked={p.isActive}
+                                disabled={toggle.isPending}
+                                onCheckedChange={(v) => toggle.mutate({ id: p.id, isActive: v })}
+                                aria-label={`${p.isActive ? tr('Nonaktifkan') : tr('Aktifkan')} ${p.name}`}
+                              />
+                            )}
                           </li>
                         )
                       })}
@@ -353,7 +376,7 @@ export function EditorView() {
             </div>
           </>
         ) : (
-          <RouteList editor={route} />
+          <RouteList editor={route} readOnly={readOnly} />
         )}
       </aside>
 
@@ -381,7 +404,7 @@ export function EditorView() {
         ) : (
           <Skeleton className="absolute inset-0 rounded-none" />
         )}
-        {tab === 'geofence' ? (
+        {tab === 'geofence' && !readOnly ? (
           <div className="absolute top-3 left-3 flex items-center gap-1 rounded-control border border-line bg-surface-1/95 p-1 shadow-sm">
             <ToolButton
               active={tool === 'select'}
@@ -406,18 +429,28 @@ export function EditorView() {
             </ToolButton>
           </div>
         ) : null}
-        <MapHint tab={tab} tool={tool} draft={draft} routeHint={route.hint} />
+        {readOnly ? null : <MapHint tab={tab} tool={tool} draft={draft} routeHint={route.hint} />}
+        <SiteLegend className="absolute bottom-4 left-3" />
       </div>
 
       {/* kanan */}
       <aside className="min-h-0 border-l border-line bg-surface-1">
         {tab === 'route' ? (
-          <RoutePanel editor={route} />
-        ) : mode.kind === 'idle' ? (
+          <RoutePanel editor={route} readOnly={readOnly} />
+        ) : readOnly && selected ? (
+          <GeofenceInfo
+            props={selected.properties}
+            materialName={materialList?.find((m) => m.code === selected.properties.materialCode)?.name}
+          />
+        ) : mode.kind === 'idle' || readOnly ? (
           <div className="p-4">
             <EmptyState
               title={tr('Pilih geofence')}
-              description={tr('Klik geofence di daftar atau di peta untuk mengubah, atau gambar yang baru.')}
+              description={
+                readOnly
+                  ? tr('Klik geofence di daftar atau di peta untuk melihat detailnya.')
+                  : tr('Klik geofence di daftar atau di peta untuk mengubah, atau gambar yang baru.')
+              }
             />
           </div>
         ) : mode.kind === 'new' && !draft?.closed ? (
