@@ -148,11 +148,16 @@ export class TelemetryInterpreter {
   constructor(
     private readonly proj: LocalProjection,
     private readonly geofences: GeofenceIndex,
-    private readonly roads: RoadSegmentGeo[],
+    private roads: RoadSegmentGeo[],
     /** titik buang per geofence dumping (dari node) */
     private readonly dumpPoints: Map<string, XY>,
     private rules: InterpreterRules = DEFAULT_INTERPRETER_RULES,
   ) {}
+
+  /** Jalan berubah di Site Editor (worker memuat ulang dari DB). */
+  setRoads(roads: RoadSegmentGeo[]) {
+    this.roads = roads
+  }
 
   setRules(rules: InterpreterRules) {
     this.rules = rules

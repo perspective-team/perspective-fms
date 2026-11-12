@@ -10,10 +10,11 @@ import {
   type NodeInput,
   type Path,
   RoadGraph,
+  repairEdgeRefs,
   SITE_ORIGIN,
   type XY,
 } from '@fms/domain'
-import type { FleetRouteDef, FleetWorldData, SimFleetDef, SiteConfig } from '@fms/shared'
+import type { FleetRouteDef, FleetWorldData, SimFleetDef, SimRoadData, SiteConfig } from '@fms/shared'
 import { loadSiteConfig } from '@fms/shared/config'
 import {
   type BreakdownCategory,
@@ -31,6 +32,7 @@ type Feature = { properties: Record<string, unknown>; geometry: { type: string; 
 export type World = {
   cfg: SiteConfig
   proj: LocalProjection
+  /** graf jalan: file, atau DB (`FleetWorldData.roads`) dan diganti saat `roads_changed` */
   graph: RoadGraph
   geofences: GeofenceIndex
   models: Map<string, EquipmentModel>
@@ -44,7 +46,9 @@ export type World = {
   /** payload model untuk material: data fleet, lalu payload model di file, lalu payload pertama, lalu 20 */
   payload(modelId: string, material: string): number
   /** ganti data fleet (rute fleet ditimpa, cache path rute yang berubah dibuang) */
-  setFleetData(d: FleetWorldData): void
+  setFleetData(d: FleetWorldData): string[]
+  /** ganti graf jalan; rute yang putus disambung (`repairEdgeRefs`), ID rute yang tidak bisa disambung dikembalikan */
+  setRoads(r: SimRoadData): string[]
   /** cache path per id */
   path(id: string): Path
   routePath(from: string, to: string): Path
@@ -157,7 +161,40 @@ export function loadWorld(fleetData: FleetWorldData = fleetWorldFromFiles()): Wo
       const m = models.get(modelId)?.payload ?? {}
       return m[material] ?? Object.values(m)[0] ?? 20
     },
+    setRoads(r) {
+      const sig = (g: RoadGraph) => {
+        const m = new Map<string, string>()
+        for (const e of g.edges.values()) {
+          const { pts: _p, lengthM: _l, ...input } = e
+          m.set(e.id, JSON.stringify(input))
+        }
+        return m
+      }
+      const before = sig(world.graph)
+      world.graph = new RoadGraph(r.edges, r.nodes, proj)
+      const after = sig(world.graph)
+      // path tersimpan yang lewat ruas berubah dibuang; Dijkstra (`a>b`) selalu dihitung ulang
+      for (const [id, p] of cache) {
+        if (id.includes('>') || p.edges.some((e) => before.get(e.edge) !== after.get(e.edge)))
+          cache.delete(id)
+      }
+      // rute yang putus (ruas dipecah) disambung lagi lewat potongan barunya; yang tidak bisa dibuang
+      const dropped: string[] = []
+      for (const [id, rt] of routes) {
+        const edges = repairEdgeRefs(world.graph, rt.edges, rt.from_node, rt.to_node)
+        if (!edges) {
+          routes.delete(id)
+          cache.delete(id)
+          dropped.push(id)
+        } else if (edgeKey({ ...rt, edges }) !== edgeKey(rt)) {
+          routes.set(id, { ...rt, edges })
+          cache.delete(id)
+        }
+      }
+      return dropped
+    },
     setFleetData(d) {
+      const dropped = d.roads ? world.setRoads(d.roads) : []
       const keep = new Set<string>()
       for (const f of d.fleets) {
         for (const [kind, r] of [
@@ -183,15 +220,17 @@ export function loadWorld(fleetData: FleetWorldData = fleetWorldFromFiles()): Wo
       world.fleets = d.fleets
       world.assignments = d.assignments
       payloads = d.payloads
+      // rute fleet yang putus lalu diganti data fleet dari DB tidak dihitung dibuang
+      return dropped.filter((id) => !routes.has(id))
     },
     path(id) {
       let p = cache.get(id)
       if (!p) {
         const r = routes.get(id)
-        if (r) p = graph.buildPath(r.id, r.edges, r.from_node, r.to_node)
+        if (r) p = world.graph.buildPath(r.id, r.edges, r.from_node, r.to_node)
         else {
           const [from, to] = id.split('>')
-          const built = from && to ? graph.route(from, to, id) : null
+          const built = from && to ? world.graph.route(from, to, id) : null
           if (!built) throw new Error(`Rute ${id} tidak bisa dibangun`)
           p = built
         }
@@ -205,7 +244,7 @@ export function loadWorld(fleetData: FleetWorldData = fleetWorldFromFiles()): Wo
       return world.path(`${from}>${to}`)
     },
     nodePt(id) {
-      const n = graph.nodes.get(id)
+      const n = world.graph.nodes.get(id)
       if (!n) throw new Error(`Node ${id} tidak ada`)
       return n.pt
     },

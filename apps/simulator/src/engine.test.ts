@@ -5,8 +5,10 @@ import {
   type ShiftSchedule,
   scheduleToWire,
   shiftByDate,
+  splitEdgeRefs,
+  splitLineAt,
 } from '@fms/domain'
-import type { FleetWorldData, OpsEvent, SimFleetDef, TelemetryV1, UnitStatus } from '@fms/shared'
+import type { FleetWorldData, OpsEvent, SimFleetDef, SimRoadData, TelemetryV1, UnitStatus } from '@fms/shared'
 import { describe, expect, it } from 'vitest'
 import { repairTestRun, SimEngine } from './engine'
 import { fleetWorldFromFiles } from './fleet-files'
@@ -921,4 +923,145 @@ describe('simulator: mesin dihidupkan mekanik saat perbaikan', () => {
     engine.repair(u)
     expect(u.repairSince).toBe(0)
   }, 60_000)
+})
+
+/** Data jalan dari graf file dengan ruas `edgeId` dipecah di tengah jadi `edgeId` + `E-001` (simpul N-001). */
+function splitRoads(world: ReturnType<typeof loadWorld>, edgeId: string): SimRoadData {
+  const g = world.graph
+  const toInput = (e: NonNullable<ReturnType<typeof g.edges.get>>): SimRoadData['edges'][number] => ({
+    id: e.id,
+    road: e.road,
+    road_name: e.road_name,
+    from_node: e.from_node,
+    to_node: e.to_node,
+    kind: e.kind,
+    length_m: e.length_m,
+    speed_limit_kmh: e.speed_limit_kmh,
+    grade_pct: e.grade_pct,
+    two_way: e.two_way !== false,
+    active: true,
+    coordinates: e.coordinates.map(([lon, lat]) => [lon, lat] as [number, number]),
+  })
+  const e = g.edges.get(edgeId)
+  if (!e) throw new Error(edgeId)
+  const [a, b] = splitLineAt(e.coordinates, e.lengthM / 2)
+  const half = Math.round((e.length_m / 2) * 10) / 10
+  return {
+    edges: [
+      ...[...g.edges.values()].filter((x) => x.id !== edgeId).map(toInput),
+      { ...toInput(e), to_node: 'N-001', length_m: half, coordinates: a },
+      { ...toInput(e), id: 'E-001', from_node: 'N-001', length_m: half, coordinates: b },
+    ],
+    nodes: [
+      ...[...g.nodes.values()].map((n) => ({
+        id: n.id,
+        kind: n.kind,
+        name: n.name,
+        coordinates: [n.coordinates[0], n.coordinates[1]] as [number, number],
+      })),
+      {
+        id: 'N-001',
+        kind: 'junction',
+        name: 'Simpang Uji',
+        coordinates: a[a.length - 1] as [number, number],
+      },
+    ],
+  }
+}
+
+describe('simulator: jalan dari Site Editor', () => {
+  const opts = { seed: 7, emitIntervalS: 2, randomEvents: false, randomWeather: false }
+  const start = shiftByDate('2026-11-05', 'DS').start.getTime()
+
+  it('world.setRoads: semua rute file tetap bisa dibangun di graf yang dipecah', () => {
+    const world = loadWorld()
+    const edge = world.fleets.find((f) => f.id === 'F1')?.haul.edges[0]?.edge as string
+    world.setRoads(splitRoads(world, edge))
+    expect(world.graph.edges.has('E-001')).toBe(true)
+    for (const id of world.routes.keys()) expect(() => world.path(id), id).not.toThrow()
+  })
+
+  it('truk simulasi melewati ruas hasil pecah', () => {
+    const files = fleetWorldFromFiles()
+    const world = loadWorld(files)
+    const interp = interpreterFromWorld(world)
+    const buf: TelemetryV1[] = []
+    const ops: OpsEvent[] = []
+    const status = new Map<string, UnitStatus>()
+    const engine = new SimEngine(
+      world,
+      { telemetry: (m) => buf.push(m), ops: (e) => ops.push(e) },
+      opts,
+      start,
+    )
+    const f1 = files.fleets.find((f) => f.id === 'F1') as SimFleetDef
+    const edge = f1.haul.edges[0]?.edge as string
+    const roads = splitRoads(world, edge)
+    const data: FleetWorldData = {
+      ...files,
+      roads,
+      fleets: files.fleets.map((f) =>
+        f.id === 'F1'
+          ? {
+              ...f,
+              haul: { ...f.haul, edges: splitEdgeRefs(f.haul.edges, edge, 'E-001') },
+              ret: { ...f.ret, edges: splitEdgeRefs(f.ret.edges, edge, 'E-001') },
+            }
+          : f,
+      ),
+    }
+    const u = engine.units.get('DT-101') as NonNullable<ReturnType<typeof engine.units.get>>
+    const feed = () => {
+      for (const e of ops.splice(0)) if (e.type === 'status_set') status.set(e.unitId, e.status)
+      buf.sort((a, b) => a.ts.localeCompare(b.ts))
+      const out: TelemetryV1[] = []
+      for (const m of buf.splice(0)) {
+        const unit = engine.units.get(m.unitId)
+        const cls = world.units.find((x) => x.id === m.unitId)?.class ?? 'dump_truck'
+        const r = interp.process(m, {
+          id: m.unitId,
+          cls,
+          fleetId: unit?.fleetId ?? null,
+          opStatus: status.get(m.unitId),
+        })
+        if (r?.cycle?.status === 'valid' && (unit?.fleetId ?? '').startsWith('F1')) valid++
+        out.push(m)
+      }
+      return out
+    }
+    let valid = 0
+    for (let i = 0; i < 4 * 3600 && u.phase !== 'haul'; i++) {
+      engine.advance(1)
+      if (i % 60 === 0) feed()
+    }
+    expect(u.phase).toBe('haul')
+    feed()
+    valid = 0
+    engine.applyFleetData(data)
+    const newEdge = world.graph.edges.get('E-001')
+    if (!newEdge) throw new Error('E-001 tidak ada di graf simulator')
+    const mid = newEdge.pts[Math.floor(newEdge.pts.length / 2)] as { x: number; y: number }
+    const f1Trucks = new Set(
+      Object.entries(files.assignments)
+        .filter(([, f]) => f === 'F1')
+        .map(([id]) => id),
+    )
+    let nearNew = 0
+    let maxJump = 0
+    let last = { ...u.pos }
+    for (let s = 0; s < 2 * 3600; s++) {
+      engine.advance(1)
+      maxJump = Math.max(maxJump, Math.hypot(u.pos.x - last.x, u.pos.y - last.y))
+      last = { ...u.pos }
+      if (s % 60 !== 0) continue
+      for (const m of feed()) {
+        if (!f1Trucks.has(m.unitId)) continue
+        const p = world.proj.toXY(m.lon, m.lat)
+        if (Math.hypot(p.x - mid.x, p.y - mid.y) < 10) nearNew++
+      }
+    }
+    expect(nearNew).toBeGreaterThan(0)
+    expect(valid).toBeGreaterThanOrEqual(2)
+    expect(maxJump).toBeLessThan(30)
+  }, 120_000)
 })

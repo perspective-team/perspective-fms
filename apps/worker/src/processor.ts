@@ -48,6 +48,7 @@ import {
   payloadFor,
   reloadGeofences,
   reloadMaterials,
+  reloadRoads,
   reloadRules,
 } from './context'
 import { resetTargetShift } from './kpi'
@@ -117,6 +118,7 @@ const RELOAD_OPS = new Set<OpsEvent['type']>([
   'materials_changed',
   'fleet_changed',
   'geofence_changed',
+  'road_changed',
   'rules_changed',
   'demo_reset',
   'suggestion_evaluate',
@@ -757,6 +759,9 @@ export class Processor {
           await sql`UPDATE weather_log SET ended_at = ${new Date(ts)} WHERE ended_at IS NULL`
           await sql`INSERT INTO weather_log (started_at, condition) VALUES (${new Date(ts)}, ${e.condition})`
         })
+        return
+      case 'road_changed':
+        await reloadRoads(this.sql, this.ctx)
         return
       case 'geofence_changed':
         await reloadGeofences(this.sql, this.ctx)

@@ -163,14 +163,16 @@ async function main() {
           )
           continue
         }
-        if (c.cmd === 'fleets_changed' || c.cmd === 'reset') {
-          // fleet di database berubah (Setting fleet, pengganti, Demo reset): muat ulang sebelum perintah berikutnya
+        if (c.cmd === 'fleets_changed' || c.cmd === 'roads_changed' || c.cmd === 'reset') {
+          // fleet/jalan di database berubah (Setting fleet, pengganti, Site Editor, Demo reset): muat ulang dulu
           const d = await fleetSource.load()
           if (d) {
-            eng.applyFleetData(d)
+            const dropped = eng.applyFleetData(d)
+            if (dropped.length > 0)
+              log.warn({ routes: dropped }, 'rute tidak tersambung di jaringan jalan baru, dibuang')
             log.info({ source: fleetSource.kind, fleets: d.fleets.length }, 'fleet dimuat ulang')
           } else log.error({}, 'fleet gagal dimuat ulang, data lama dipakai')
-          if (c.cmd === 'fleets_changed') continue
+          if (c.cmd !== 'reset') continue
         }
         if (c.cmd === 'reset') await redis.del(KEYS.simState)
         eng.command(c)

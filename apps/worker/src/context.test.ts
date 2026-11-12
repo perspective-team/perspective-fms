@@ -7,10 +7,12 @@ import { beforeAll, describe, expect, it, vi } from 'vitest'
 import {
   type Ctx,
   defaultMaterialCode,
+  loadContext,
   type MaterialInfo,
   payloadFor,
   rebuildDumpPoints,
   reloadMaterials,
+  reloadRoads,
 } from './context'
 import { Dispatch } from './dispatch'
 import type { DbWriter } from './writer'
@@ -146,5 +148,30 @@ describe.skipIf(skip)('Dispatch.reloadFleets', () => {
     } finally {
       await sql.end()
     }
+  })
+})
+
+describe.skipIf(skip)('reloadRoads', () => {
+  it('ruas editor baru dipakai roadLimit; dinonaktifkan lalu dimuat ulang tidak lagi', async () => {
+    await withRollback(async (sql) => {
+      const ctx = await loadContext(sql)
+      // jalan lurus 300 m di selatan WS, jauh dari jalan site
+      await sql`INSERT INTO road_node (id, kind, name, source, geom) VALUES
+        ('N-901', 'junction', 'Uji A', 'editor', ST_SetSRID(ST_MakePoint(116.8564, -0.6345), 4326)),
+        ('N-902', 'junction', 'Uji B', 'editor', ST_SetSRID(ST_MakePoint(116.8564, -0.6372), 4326))`
+      await sql`INSERT INTO road_segment (id, road_code, road_name, from_node, to_node, kind, length_m, speed_limit_kmh,
+                                          width_m, source, geom)
+        VALUES ('E-901', 'JC-91', 'Jalan Uji', 'N-901', 'N-902', 'access', 300, 17, 15, 'editor',
+                ST_SetSRID(ST_MakeLine(ST_MakePoint(116.8564, -0.6345), ST_MakePoint(116.8564, -0.6372)), 4326))`
+      const mid = ctx.proj.toXY(116.8564, -0.63585)
+      expect(ctx.interpreter.roadLimit(mid)?.ref).not.toBe('E-901')
+      await reloadRoads(sql, ctx)
+      expect(ctx.interpreter.roadLimit(mid)).toEqual({ kmh: 17, ref: 'E-901' })
+      expect(ctx.nodes.has('N-902')).toBe(true)
+      expect(ctx.locator.describe(116.8564, -0.63585).segmentId).toBe('E-901')
+      await sql`UPDATE road_segment SET is_active = false WHERE id = 'E-901'`
+      await reloadRoads(sql, ctx)
+      expect(ctx.interpreter.roadLimit(mid)?.ref).not.toBe('E-901')
+    })
   })
 })

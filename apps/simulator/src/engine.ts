@@ -4,6 +4,7 @@
  * Simulator TIDAK menghitung turunan (ritase, overspeed, status jam kerja). Lihat docs/07-simulator.md.
  */
 import {
+  chainRoad,
   type EdgeRef,
   INITIAL_SCHEDULE,
   ishomaWindowFor,
@@ -310,10 +311,14 @@ export class SimEngine {
     return inactive
   }
 
-  /** Ganti data fleet (dari database) lalu sinkronkan runtime fleet tanpa membuat truk melompat. */
-  applyFleetData(d: FleetWorldData): void {
-    this.world.setFleetData(d)
+  /**
+   * Ganti data fleet (dan jalan, kalau ada) dari database lalu sinkronkan runtime fleet tanpa membuat truk
+   * melompat. Kembali ID rute yang dibuang karena tidak bisa disambung di graf baru.
+   */
+  applyFleetData(d: FleetWorldData): string[] {
+    const dropped = this.world.setFleetData(d)
     this.syncFleets()
+    return dropped
   }
 
   private dropAliasIfUnused(alias: string) {
@@ -1769,7 +1774,8 @@ export class SimEngine {
         const u = this.units.get('DT-103')
         if (!u) return
         this.leaveQueues(u)
-        const p = this.world.graph.buildPath('SCN-02:E08', [{ edge: 'E08', dir: 'reverse' }], 'DT_IN', 'J3')
+        const g = this.world.graph
+        const p = g.buildPath('SCN-02:E08', g.shortestEdges('DT_IN', 'J3') ?? [], 'DT_IN', 'J3')
         u.path = p
         u.d = Math.min(120, p.lengthM / 4)
         u.v = 11
@@ -1894,11 +1900,14 @@ export class SimEngine {
 
   /** Titik di HR-01 pada KM tertentu (KM 0 di ROM). */
   private kmPoint(km: number): [number, number] {
-    const hr = ['E01', 'E02', 'E03', 'E04', 'E05', 'E06', 'E07'].map((e) => ({
-      edge: e,
-      dir: 'forward' as const,
+    // rantai ruas HR-01 dari titik nol lewat simpul (ruas bisa dipecah di Site Editor)
+    const g = this.world.graph
+    const [chain] = chainRoad([...g.edges.values()].filter((e) => e.road === 'HR-01'))
+    const hr = (chain?.items ?? []).map((it) => ({
+      edge: it.id,
+      dir: it.reversed ? ('reverse' as const) : ('forward' as const),
     }))
-    const p = this.world.graph.buildPath('HR-01', hr, 'ROM', 'DB_IN')
+    const p = g.buildPath('HR-01', hr, chain?.startNode ?? 'ROM', 'DB_IN')
     const q = pointAt(p, km * 1000)
     return this.world.proj.toLonLat(q.x, q.y)
   }

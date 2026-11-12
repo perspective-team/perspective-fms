@@ -2,7 +2,7 @@
  * Konteks statis worker dari DB: unit + model, fleet, material, geometri site, aturan.
  * Dimuat saat start dan saat geofence/rules berubah.
  */
-import type { Db, GeofenceRow, MaterialRow } from '@fms/db'
+import type { Db, GeofenceRow, MaterialRow, RoadNodeRow, RoadSegmentRow } from '@fms/db'
 import {
   loadGeofences,
   loadMaterials,
@@ -177,43 +177,91 @@ export async function loadContext(sql: Db): Promise<Ctx> {
   )
 
   const geofences = new GeofenceIndex(proj, toGeofenceInputs(geofenceRows))
-  const roads = prepareRoads(
-    proj,
-    segRows.map((s) => ({
-      id: s.id,
-      road: s.roadCode,
-      speedLimitKmh: s.speedLimitKmh,
-      widthM: s.widthM,
-      coordinates: s.geometry.coordinates,
-    })),
-  )
-  const nodePt = new Map<string, XY>(
-    nodeRows.map((n) => [n.id, proj.toXY(n.geometry.coordinates[0], n.geometry.coordinates[1])]),
-  )
+  const nodePt = new Map<string, XY>()
+  fillNodes(proj, nodePt, nodeRows)
   const dumpPoints = new Map<string, XY>()
   rebuildDumpPoints({ geofenceRows, nodes: nodePt, dumpPoints })
   const rules = rulesFrom(cfg)
-  const interpreter = new TelemetryInterpreter(proj, geofences, roads, dumpPoints, rules)
+  const interpreter = new TelemetryInterpreter(proj, geofences, roadsFor(proj, segRows), dumpPoints, rules)
+  const locator = buildLocator(segRows, nodeRows, geofenceRows)
 
-  const locator = createLocator({
-    segments: segRows.map(
-      (s): Feature<LineString, never> =>
-        ({
-          type: 'Feature',
-          geometry: s.geometry,
-          properties: {
-            id: s.id,
-            road: s.roadCode,
-            road_name: s.roadName,
-            from_node: s.fromNode,
-            to_node: s.toNode,
-            kind: s.kind,
-            length_m: s.lengthM,
-            speed_limit_kmh: s.speedLimitKmh,
-            width_m: s.widthM,
-          } as never,
-        }) as Feature<LineString, never>,
-    ),
+  return {
+    cfg,
+    proj,
+    units,
+    fleets: new Map(fleetRows.map((f) => [f.id, f])),
+    materials: new Map(materialRows.map((m) => [m.code, m])),
+    payloads,
+    geofenceRows,
+    geofences,
+    interpreter,
+    locator,
+    nodes: nodePt,
+    dumpPoints,
+    rules,
+    baseRules,
+    baseTargets,
+  }
+}
+
+/** Batas speed jalan untuk interpreter: cuma ruas aktif. */
+function roadsFor(proj: LocalProjection, segRows: RoadSegmentRow[]) {
+  return prepareRoads(
+    proj,
+    segRows
+      .filter((s) => s.isActive)
+      .map((s) => ({
+        id: s.id,
+        road: s.roadCode,
+        speedLimitKmh: s.speedLimitKmh,
+        widthM: s.widthM,
+        coordinates: s.geometry.coordinates,
+      })),
+  )
+}
+
+/** Isi ulang titik simpul di Map yang sama (dipegang tujuan perintah dan titik buang). */
+function fillNodes(proj: LocalProjection, nodes: Map<string, XY>, nodeRows: RoadNodeRow[]) {
+  nodes.clear()
+  for (const n of nodeRows) nodes.set(n.id, proj.toXY(n.geometry.coordinates[0], n.geometry.coordinates[1]))
+}
+
+/** Jalan berubah di Site Editor (ops `road_changed`): jalan, simpul, locator, titik buang dimuat ulang. */
+export async function reloadRoads(sql: Db, ctx: Ctx): Promise<void> {
+  const [segRows, nodeRows] = await Promise.all([loadRoadSegments(sql), loadRoadNodes(sql)])
+  ctx.interpreter.setRoads(roadsFor(ctx.proj, segRows))
+  ctx.locator = buildLocator(segRows, nodeRows, ctx.geofenceRows)
+  fillNodes(ctx.proj, ctx.nodes, nodeRows)
+  rebuildDumpPoints(ctx)
+}
+
+/** Label lokasi + KM HR-01 dari ruas aktif. */
+export function buildLocator(
+  segRows: RoadSegmentRow[],
+  nodeRows: RoadNodeRow[],
+  geofenceRows: GeofenceRow[],
+) {
+  return createLocator({
+    segments: segRows
+      .filter((s) => s.isActive)
+      .map(
+        (s): Feature<LineString, never> =>
+          ({
+            type: 'Feature',
+            geometry: s.geometry,
+            properties: {
+              id: s.id,
+              road: s.roadCode,
+              road_name: s.roadName,
+              from_node: s.fromNode,
+              to_node: s.toNode,
+              kind: s.kind,
+              length_m: s.lengthM,
+              speed_limit_kmh: s.speedLimitKmh,
+              width_m: s.widthM,
+            } as never,
+          }) as Feature<LineString, never>,
+      ),
     nodes: nodeRows.map(
       (n) =>
         ({
@@ -237,24 +285,6 @@ export async function loadContext(sql: Db): Promise<Ctx> {
         }) as Feature<MultiPolygon, { id: string; type: string; name: string }>,
     ),
   })
-
-  return {
-    cfg,
-    proj,
-    units,
-    fleets: new Map(fleetRows.map((f) => [f.id, f])),
-    materials: new Map(materialRows.map((m) => [m.code, m])),
-    payloads,
-    geofenceRows,
-    geofences,
-    interpreter,
-    locator,
-    nodes: nodePt,
-    dumpPoints,
-    rules,
-    baseRules,
-    baseTargets,
-  }
 }
 
 /**
