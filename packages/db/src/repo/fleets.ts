@@ -6,7 +6,7 @@ import type { FleetCalibration, FleetRouteDef, FleetWorldData, SimFleetDef } fro
 import type { FleetMaster, RouteMaster } from '@fms/shared/master'
 import type { Db, DbTx } from '../client'
 import { loadModelPayloads } from './materials'
-import { loadRoadNodes, loadRoadSegments } from './site-geo'
+import { loadRoadNodes, loadRoadSegments, loadSpeedSigns } from './site-geo'
 
 type Sql = Db | DbTx
 
@@ -82,7 +82,7 @@ export async function loadFleetWorld(sql: Sql): Promise<FleetWorldData> {
     m[p.materialCode] = p.payload
     payloads[p.modelId] = m
   }
-  const [segs, nodes] = await Promise.all([loadRoadSegments(sql), loadRoadNodes(sql)])
+  const [segs, nodes, signs] = await Promise.all([loadRoadSegments(sql), loadRoadNodes(sql), loadSpeedSigns(sql)])
   const roads = {
     edges: segs.map((s) => ({
       id: s.id,
@@ -99,6 +99,7 @@ export async function loadFleetWorld(sql: Sql): Promise<FleetWorldData> {
       coordinates: s.geometry.coordinates as [number, number][],
     })),
     nodes: nodes.map((n) => ({ id: n.id, kind: n.kind, name: n.name, coordinates: n.geometry.coordinates })),
+    signs,
   }
   return { fleets, assignments, payloads, roads }
 }

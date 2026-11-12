@@ -7,6 +7,7 @@ import {
   fillGeofenceNode,
   loadRoadNodes,
   loadRoadSegments,
+  loadSpeedSigns,
   upsertDestinationBox,
 } from './site-geo'
 
@@ -159,6 +160,25 @@ describe.skipIf(skip)('jalan dari DB', () => {
       }
       const nodes = await loadRoadNodes(sql)
       expect(nodes.every((n) => n.source === 'site')).toBe(true)
+    })
+  })
+
+  it('loadSpeedSigns: cuma rambu batas speed aktif di ruas aktif', async () => {
+    await withRollback(async (sql) => {
+      await sql`DELETE FROM road_point WHERE kind = 'sign'`
+      await sql`
+        INSERT INTO road_point (id, kind, segment_id, offset_m, direction, sign_type, speed_limit_kmh, geom)
+        SELECT v.id, 'sign', 'E02', 40, 'both', v.t, v.k, ST_LineInterpolatePoint(s.geom, 0.1)
+        FROM road_segment s, (VALUES ('RS-T1', 'speed_limit', 25), ('RS-T2', 'stop', NULL)) v(id, t, k)
+        WHERE s.id = 'E02'`
+      expect(await loadSpeedSigns(sql)).toEqual([
+        { id: 'RS-T1', segmentId: 'E02', offsetM: 40, direction: 'both', kmh: 25 },
+      ])
+      await sql`UPDATE road_segment SET is_active = false WHERE id = 'E02'`
+      expect(await loadSpeedSigns(sql)).toEqual([])
+      await sql`UPDATE road_segment SET is_active = true WHERE id = 'E02'`
+      await sql`UPDATE road_point SET is_active = false WHERE id = 'RS-T1'`
+      expect(await loadSpeedSigns(sql)).toEqual([])
     })
   })
 })

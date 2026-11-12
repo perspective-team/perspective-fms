@@ -2,7 +2,7 @@
 // rebuildDumpPoints (tanpa DB) + Dispatch.reloadFleets (DB, baca saja).
 import { createDb, type GeofenceRow } from '@fms/db'
 import { dbReady, withRollback } from '@fms/db/test-db'
-import type { XY } from '@fms/domain'
+import { headingDeg, type XY } from '@fms/domain'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import {
   type Ctx,
@@ -172,6 +172,26 @@ describe.skipIf(skip)('reloadRoads', () => {
       await sql`UPDATE road_segment SET is_active = false WHERE id = 'E-901'`
       await reloadRoads(sql, ctx)
       expect(ctx.interpreter.roadLimit(mid)?.ref).not.toBe('E-901')
+    })
+  })
+
+  it('rambu batas speed baru dipakai roadLimit setelah dimuat ulang', async () => {
+    await withRollback(async (sql) => {
+      const ctx = await loadContext(sql)
+      await sql`INSERT INTO road_point (id, kind, segment_id, offset_m, direction, sign_type, speed_limit_kmh, geom)
+        SELECT 'RS-T9', 'sign', 'E02', length_m * 0.5, 'forward', 'speed_limit', 12, ST_LineInterpolatePoint(geom, 0.5)
+        FROM road_segment WHERE id = 'E02'`
+      const [p] = await sql<{ lon: number; lat: number; lon2: number; lat2: number }[]>`
+        SELECT ST_X(ST_LineInterpolatePoint(geom, 0.7)) AS lon, ST_Y(ST_LineInterpolatePoint(geom, 0.7)) AS lat,
+               ST_X(ST_LineInterpolatePoint(geom, 0.71)) AS lon2, ST_Y(ST_LineInterpolatePoint(geom, 0.71)) AS lat2
+        FROM road_segment WHERE id = 'E02'`
+      if (!p) throw new Error('E02 tidak ada')
+      const a = ctx.proj.toXY(p.lon, p.lat)
+      const b = ctx.proj.toXY(p.lon2, p.lat2)
+      const heading = headingDeg(a, b)
+      expect(ctx.interpreter.roadLimit(a, heading)?.ref).toBe('E02')
+      await reloadRoads(sql, ctx)
+      expect(ctx.interpreter.roadLimit(a, heading)).toEqual({ kmh: 12, ref: 'RS-T9' })
     })
   })
 })

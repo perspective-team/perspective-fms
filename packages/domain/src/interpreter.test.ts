@@ -1,8 +1,10 @@
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import type { TelemetryV1 } from '@fms/shared'
 import { describe, expect, it } from 'vitest'
-import { LocalProjection } from './geo'
+import { dist, headingDeg, LocalProjection, SITE_ORIGIN, type XY } from './geo'
 import { GeofenceIndex, type GeofenceInput } from './geofence-index'
-import { TelemetryInterpreter, type UnitMeta } from './interpreter'
+import { prepareRoads, type RoadSegmentGeo, TelemetryInterpreter, type UnitMeta } from './interpreter'
 
 const proj = new LocalProjection([117.02, -0.62])
 const T0 = Date.parse('2026-11-13T00:00:00Z')
@@ -128,5 +130,108 @@ describe('TelemetryInterpreter kotak destination', () => {
     let r = null
     for (let s = 2; s <= 20; s += 2) r = interp.process(tlm('DT-1', 50, -70, 0, s), truck())
     expect(r?.activity).not.toBe('queue_load')
+  })
+})
+
+describe('TelemetryInterpreter rambu batas speed', () => {
+  const sp = new LocalProjection(SITE_ORIGIN)
+  type F = { properties: Record<string, unknown>; geometry: { coordinates: number[][] } }
+  const file = JSON.parse(
+    readFileSync(fileURLToPath(new URL('../../../data/site/road-network.geojson', import.meta.url)), 'utf8'),
+  ) as { features: F[] }
+  const segs = file.features.map((f) => ({
+    id: f.properties.id as string,
+    road: f.properties.road as string,
+    speedLimitKmh: f.properties.speed_limit_kmh as number,
+    widthM: (f.properties.width_m as number | null) ?? null,
+    coordinates: f.geometry.coordinates,
+  }))
+  const roads = prepareRoads(sp, segs)
+  const e02 = roads.find((r) => r.id === 'E02') as RoadSegmentGeo
+  const cum = [0]
+  for (let i = 1; i < e02.pts.length; i++) cum.push((cum[i - 1] as number) + dist(e02.pts[i - 1] as XY, e02.pts[i] as XY))
+  const lenE02 = cum[cum.length - 1] as number
+  /** titik di E02 pada fraksi panjang + heading searah ruas */
+  const at = (frac: number) => {
+    const d = frac * lenE02
+    let i = 1
+    while (i < cum.length - 1 && (cum[i] as number) < d) i++
+    const a = e02.pts[i - 1] as XY
+    const b = e02.pts[i] as XY
+    const t = (d - (cum[i - 1] as number)) / ((cum[i] as number) - (cum[i - 1] as number))
+    return { xy: { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }, heading: headingDeg(a, b) }
+  }
+  const sign = (kmh: number) => ({ id: 'RS-T1', segmentId: 'E02', offsetM: lenE02 * 0.5, direction: 'forward' as const, kmh })
+  const make = (geofences: GeofenceInput[] = [], rs = roads) => {
+    const it = new TelemetryInterpreter(sp, new GeofenceIndex(sp, geofences), rs, new Map())
+    return it
+  }
+
+  it('lewat rambu searah: batas rambu, sebelum rambu: batas ruas', () => {
+    const interp = make()
+    interp.setSpeedSigns([sign(15)])
+    const p = at(0.75)
+    expect(interp.roadLimit(p.xy, p.heading)).toEqual({ kmh: 15, ref: 'RS-T1' })
+    const q = at(0.25)
+    expect(interp.roadLimit(q.xy, q.heading)).toEqual({ kmh: e02.speedLimitKmh, ref: 'E02' })
+    expect(interp.roadLimit(p.xy)).toEqual({ kmh: e02.speedLimitKmh, ref: 'E02' })
+  })
+
+  it('rambu searah tidak berlaku untuk arah balik', () => {
+    const interp = make()
+    interp.setSpeedSigns([sign(15)])
+    const p = at(0.75)
+    expect(interp.roadLimit(p.xy, (p.heading + 180) % 360)?.ref).toBe('E02')
+  })
+
+  it('rambu menggantikan batas ruas (40 di ruas 30 = 40)', () => {
+    const interp = make(
+      [],
+      roads.map((r) => (r.id === 'E02' ? { ...r, speedLimitKmh: 30 } : r)),
+    )
+    interp.setSpeedSigns([sign(40)])
+    const p = at(0.75)
+    expect(interp.roadLimit(p.xy, p.heading)?.kmh).toBe(40)
+  })
+
+  it('zona speed lebih ketat menang, overspeed tercatat dengan ref rambu', () => {
+    const p = at(0.75)
+    const ring = [
+      [-30, -30],
+      [30, -30],
+      [30, 30],
+      [-30, 30],
+      [-30, -30],
+    ].map(([dx, dy]) => sp.toLonLat(p.xy.x + (dx ?? 0), p.xy.y + (dy ?? 0)))
+    const zone: GeofenceInput = {
+      id: 'GF-SZ-T',
+      name: 'zona',
+      type: 'speed_zone',
+      speedLimitKmh: 10,
+      materialCode: null,
+      loaderUnitId: null,
+      nodeId: null,
+      isActive: true,
+      geometry: { type: 'Polygon', coordinates: [ring] },
+    }
+    const withZone = make([zone])
+    withZone.setSpeedSigns([sign(15)])
+    const [lon, lat] = sp.toLonLat(p.xy.x, p.xy.y)
+    const r = withZone.process({ ...tlm('DT-1', 0, 0, 5, 1), lon, lat, headingDeg: p.heading }, truck())
+    expect(r?.limitKmh).toBe(10)
+
+    const interp = make()
+    interp.setSpeedSigns([sign(15)])
+    let ev = null
+    for (let s = 0; s <= 31; s++) {
+      const q = at(0.6 + s * 0.005)
+      const [qlon, qlat] = sp.toLonLat(q.xy.x, q.xy.y)
+      const out = interp.process(
+        { ...tlm('DT-1', 0, 0, s < 31 ? 25 : 5, s), lon: qlon, lat: qlat, headingDeg: q.heading },
+        truck(),
+      )
+      if (out?.overspeed) ev = out.overspeed
+    }
+    expect(ev?.zoneRef).toBe('RS-T1')
   })
 })

@@ -10,6 +10,7 @@ import {
   loadRoadNodes,
   loadRoadSegments,
   loadSettings,
+  loadSpeedSigns,
 } from '@fms/db'
 import {
   DEFAULT_INTERPRETER_RULES,
@@ -133,7 +134,7 @@ export async function loadContext(sql: Db): Promise<Ctx> {
   const baseTargets = { ...site.targets.per_shift }
   applyOverrides(cfg, baseRules, baseTargets, await loadSettings(sql))
   const proj = new LocalProjection(SITE_ORIGIN)
-  const [unitRows, fleetRows, materialRows, payloads, geofenceRows, segRows, nodeRows] = await Promise.all([
+  const [unitRows, fleetRows, materialRows, payloads, geofenceRows, segRows, nodeRows, signs] = await Promise.all([
     sql<
       (Omit<UnitInfo, 'roster' | 'initialStatus' | 'initialReason'> & {
         a: string | null
@@ -154,6 +155,7 @@ export async function loadContext(sql: Db): Promise<Ctx> {
     loadGeofences(sql),
     loadRoadSegments(sql),
     loadRoadNodes(sql),
+    loadSpeedSigns(sql),
   ])
 
   // status awal dari master (units.json > initial) dipakai kalau belum ada riwayat status
@@ -183,6 +185,7 @@ export async function loadContext(sql: Db): Promise<Ctx> {
   rebuildDumpPoints({ geofenceRows, nodes: nodePt, dumpPoints })
   const rules = rulesFrom(cfg)
   const interpreter = new TelemetryInterpreter(proj, geofences, roadsFor(proj, segRows), dumpPoints, rules)
+  interpreter.setSpeedSigns(signs)
   const locator = buildLocator(segRows, nodeRows, geofenceRows)
 
   return {
@@ -228,8 +231,13 @@ function fillNodes(proj: LocalProjection, nodes: Map<string, XY>, nodeRows: Road
 
 /** Jalan berubah di Site Editor (ops `road_changed`): jalan, simpul, locator, titik buang dimuat ulang. */
 export async function reloadRoads(sql: Db, ctx: Ctx): Promise<void> {
-  const [segRows, nodeRows] = await Promise.all([loadRoadSegments(sql), loadRoadNodes(sql)])
+  const [segRows, nodeRows, signs] = await Promise.all([
+    loadRoadSegments(sql),
+    loadRoadNodes(sql),
+    loadSpeedSigns(sql),
+  ])
   ctx.interpreter.setRoads(roadsFor(ctx.proj, segRows))
+  ctx.interpreter.setSpeedSigns(signs)
   ctx.locator = buildLocator(segRows, nodeRows, ctx.geofenceRows)
   fillNodes(ctx.proj, ctx.nodes, nodeRows)
   rebuildDumpPoints(ctx)

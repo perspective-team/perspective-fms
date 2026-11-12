@@ -16,9 +16,19 @@ import {
   OverspeedDetector,
   type OverspeedEvent,
 } from './detectors'
-import { type BBox, bboxOf, dist, distToSegment, inBBox, type LocalProjection, type XY } from './geo'
+import {
+  type BBox,
+  bboxOf,
+  dist,
+  distToSegment,
+  headingDeg as pieceHeading,
+  inBBox,
+  type LocalProjection,
+  type XY,
+} from './geo'
 import type { Geofence, GeofenceIndex } from './geofence-index'
 import { DEFAULT_OVERSPEED_RULES, type OverspeedRules } from './overspeed'
+import { type SpeedSign, signLimit, signsBySegment } from './road-signs'
 
 export type RoadSegmentGeo = {
   id: string
@@ -144,6 +154,7 @@ export class TelemetryInterpreter {
   private readonly loaderPos = new Map<string, XY>()
   /** truk yang sedang dimuat per excavator */
   private readonly loadingAt = new Map<string, Set<string>>()
+  private signs = new Map<string, SpeedSign[]>()
 
   constructor(
     private readonly proj: LocalProjection,
@@ -186,17 +197,40 @@ export class TelemetryInterpreter {
     return this.units.get(unitId)?.lastTs ?? 0
   }
 
-  /** Batas speed jalan terdekat (kalau unit memang di jalan). */
-  roadLimit(p: XY): { kmh: number; ref: string } | null {
-    let best: { seg: RoadSegmentGeo; d: number } | null = null
+  /** Rambu batas speed berubah (worker memuat ulang dari DB bersama jalan). */
+  setSpeedSigns(signs: readonly SpeedSign[]) {
+    this.signs = signsBySegment(signs)
+  }
+
+  /**
+   * Batas speed jalan terdekat (kalau unit memang di jalan). Rambu batas speed yang sudah dilewati
+   * searah perjalanan menggantikan batas ruas; tanpa heading cuma batas ruas.
+   */
+  roadLimit(p: XY, headingDeg?: number): { kmh: number; ref: string } | null {
+    let best: { seg: RoadSegmentGeo; d: number; i: number } | null = null
     for (const s of this.roads) {
       if (!inBBox(p, s.bbox, s.widthM)) continue
       for (let i = 1; i < s.pts.length; i++) {
         const d = distToSegment(p, s.pts[i - 1] as XY, s.pts[i] as XY)
-        if (!best || d < best.d) best = { seg: s, d }
+        if (!best || d < best.d) best = { seg: s, d, i }
       }
     }
     if (!best || best.d > best.seg.widthM / 2 + 15) return null
+    const signs = this.signs.get(best.seg.id)
+    if (signs && headingDeg !== undefined) {
+      const { pts } = best.seg
+      const a = pts[best.i - 1] as XY
+      const b = pts[best.i] as XY
+      let offsetM = 0
+      for (let k = 1; k < best.i; k++) offsetM += dist(pts[k - 1] as XY, pts[k] as XY)
+      const len = dist(a, b)
+      const t = len === 0 ? 0 : Math.max(0, Math.min(1, ((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y)) / (len * len)))
+      offsetM += t * len
+      let diff = Math.abs(headingDeg - pieceHeading(a, b)) % 360
+      if (diff > 180) diff = 360 - diff
+      const sign = signLimit(signs, best.seg.id, offsetM, diff <= 90 ? 'forward' : 'reverse')
+      if (sign) return { kmh: sign.kmh, ref: sign.id }
+    }
     return { kmh: best.seg.speedLimitKmh, ref: best.seg.id }
   }
 
@@ -229,7 +263,7 @@ export class TelemetryInterpreter {
 
     // --- batas speed & overspeed
     const zoneLimit = this.geofences.zoneLimit(zones)
-    const road = this.roadLimit(xy)
+    const road = this.roadLimit(xy, t.headingDeg)
     let limitKmh: number | null = road?.kmh ?? null
     let limitRef: string | null = road?.ref ?? null
     if (zoneLimit && (limitKmh === null || zoneLimit.kmh < limitKmh)) {

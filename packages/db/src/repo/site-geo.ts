@@ -87,6 +87,20 @@ export async function loadRoadNodes(sql: Db | DbTx): Promise<RoadNodeRow[]> {
     SELECT id, kind, name, elev_rl, source, ST_AsGeoJSON(geom)::jsonb AS geometry FROM road_node ORDER BY id`
 }
 
+/**
+ * Rambu batas speed aktif di ruas aktif (worker + simulator).
+ * shortcut: offset_m pakai panjang geography, domain pakai proyeksi lokal (beda < 0,1% di skala site); hitung ulang kalau site jauh lebih besar.
+ */
+export async function loadSpeedSigns(
+  sql: Db | DbTx,
+): Promise<{ id: string; segmentId: string; offsetM: number; direction: 'forward' | 'reverse' | 'both'; kmh: number }[]> {
+  return sql`
+    SELECT p.id, p.segment_id, p.offset_m::float8 AS offset_m, p.direction, p.speed_limit_kmh::int AS kmh
+    FROM road_point p JOIN road_segment s ON s.id = p.segment_id
+    WHERE p.kind = 'sign' AND p.sign_type = 'speed_limit' AND p.is_active AND s.is_active
+    ORDER BY p.id`
+}
+
 export async function loadGeofences(sql: Db): Promise<GeofenceRow[]> {
   return sql<GeofenceRow[]>`
     SELECT id, name, type, parent_id, speed_limit_kmh, material_code, loader_unit_id, node_id, is_active, props,
