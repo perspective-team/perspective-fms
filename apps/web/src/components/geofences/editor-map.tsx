@@ -170,7 +170,11 @@ export function EditorMap(props: Props) {
       // tebal & pekat ikut ln(n): ruas yang sering dilewati menonjol, ruas jarang tetap terlihat tipis
       const byLnN = (lo: number, mid: number, hi: number) =>
         ['interpolate', ['linear'], ['ln', ['get', 'n']], 0, lo, 4, mid, 9, hi] as unknown as number
-      style.layers.push(
+      // di atas isi jalan tapi di bawah nama jalan, patok KM, label, dan geofence (label tidak tertutup)
+      const labelAt = style.layers.findIndex((l) => l.id === 'road-name')
+      style.layers.splice(
+        labelAt < 0 ? style.layers.length : labelAt,
+        0,
         // casing gelap: jejak terang tetap terbaca di atas isi jalan yang juga terang
         {
           id: 'trail-casing',
@@ -194,6 +198,8 @@ export function EditorMap(props: Props) {
             'line-opacity': byLnN(0.2, 0.5, 0.9),
           },
         },
+      )
+      style.layers.push(
         {
           id: 'ed-gf-fill',
           type: 'fill',

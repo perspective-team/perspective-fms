@@ -122,6 +122,15 @@ test('Site Editor: Jejak 24 jam menampilkan jejak hauler, Mati mengosongkan', as
   await jejak.selectOption('24')
   await expect(page.getByText('tipis = jarang dilewati, tebal = sering')).toBeVisible()
   await expect.poll(() => trailCount(page)).toBeGreaterThan(0)
+  // jejak di bawah nama jalan, patok KM, dan geofence (label tidak tertutup)
+  const order = await page.evaluate(() => {
+    const ids = (window as unknown as { __fmsMap: { getStyle: () => { layers: { id: string }[] } } }).__fmsMap
+      .getStyle()
+      .layers.map((l) => l.id)
+    return ['trail', 'road-name', 'km-post', 'ed-gf-fill'].map((id) => ids.indexOf(id))
+  })
+  expect(order[0]).toBeGreaterThanOrEqual(0)
+  expect(order[0]).toBeLessThan(Math.min(...order.slice(1)))
   await page.getByLabel('Fleet jejak').selectOption('F1')
   await expect(page.getByText('tipis = jarang dilewati, tebal = sering')).toBeVisible()
   await jejak.selectOption('0')
