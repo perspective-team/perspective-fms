@@ -2328,6 +2328,20 @@ export const EN: Record<string, string> = {
   'Pilih file': 'Choose file',
   'Belum ada file': 'No file yet',
   '{0} buah': '{0} pcs',
+  // S6 pemandu arah tablet
+  'belok kiri ke {0}': 'turn left onto {0}',
+  'belok kanan ke {0}': 'turn right onto {0}',
+  'lurus ke {0}': 'continue straight onto {0}',
+  'putar balik': 'make a U-turn',
+  'tiba di {0}': 'arrive at {0}',
+  '{0} meter lagi {1}': 'In {0} meters, {1}',
+  'Belok kiri sekarang': 'Turn left now',
+  'Belok kanan sekarang': 'Turn right now',
+  'Lurus terus': 'Continue straight',
+  'Putar balik sekarang': 'Make a U-turn now',
+  'Tiba di {0}': 'Arriving at {0}',
+  'Suara arahan tidak tersedia di perangkat ini. Arahan tampil sebagai teks dan nada.':
+    'Guidance voice is not available on this device. Guidance shows as text and tones.',
 }
 
 /** Teks yang disimpan sebagai data (master, seed, worker). Dipakai `translateData`, cocok penuh saja. */

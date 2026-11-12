@@ -1,5 +1,7 @@
 'use client'
 
+import { primeSpeech } from './speech'
+
 /**
  * Suara alert lewat Web Audio (tanpa file). Browser baru mengizinkan audio setelah interaksi pertama,
  * jadi `unlock()` dipanggil dari klik tombol "Aktifkan suara". Docs: 06-design-system bagian 8.
@@ -14,6 +16,8 @@ export function audioUnlocked(): boolean {
 export async function unlock(): Promise<boolean> {
   try {
     ctx ??= new AudioContext()
+    // tap yang sama membuka suara pemandu arah (Web Speech butuh interaksi pengguna)
+    primeSpeech()
     if (ctx.state !== 'running') await ctx.resume()
     for (const l of listeners) l()
     return ctx.state === 'running'

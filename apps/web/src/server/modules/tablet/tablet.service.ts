@@ -14,10 +14,13 @@ import {
   type Crew,
   checkHmEnd,
   crewOfShift,
+  type EdgeRef,
   fmtHmInput,
   fmtNumber,
   inEarlyLoginWindow,
   READY_REASON,
+  type RouteStep,
+  routeManeuvers,
   SHIFT_CHANGE_REASON,
   sessionShiftFor,
   shiftAt,
@@ -48,6 +51,7 @@ import { listMessages } from '../chat/chat.repository'
 import * as chat from '../chat/chat.service'
 import { quickMessagesByKind } from '../master/master.service'
 import { list as listMaterials } from '../materials/materials.repository'
+import { roadGraph } from '../routes/road-graph'
 import { siteNow } from '../units/units.controller'
 import {
   activeOrderRoute,
@@ -588,6 +592,16 @@ export async function readMessages(t: TabletSession) {
   return chat.read(`unit:${t.unitId}`, 'operator')
 }
 
+/** Langkah pemandu arah rute tersimpan. Graf gagal dimuat atau ruas sudah hilang: `[]` (tablet tanpa kartu arahan). */
+async function stepsFor(edges: EdgeRef[] | null, fromNode: string | null): Promise<RouteStep[]> {
+  if (!edges?.length || !fromNode) return []
+  try {
+    return routeManeuvers(await roadGraph(), edges, fromNode)
+  } catch {
+    return []
+  }
+}
+
 /** Semua yang dibutuhkan layar tablet dalam satu panggilan. */
 export async function state(t: TabletSession) {
   const now = await siteNow()
@@ -622,6 +636,20 @@ export async function state(t: TabletSession) {
     assignmentFor(db(), t.unitId),
   ])
   const sessionShiftEnd = sess ? shiftByDate(sess.shiftDate, sess.shiftCode).end : shift.end
+  let fleet = null
+  if (ctx.fleet) {
+    const { haulEdges, haulFrom, retEdges, retFrom, ...f } = ctx.fleet
+    fleet = {
+      ...f,
+      haulSteps: await stepsFor(haulEdges, haulFrom),
+      retSteps: await stepsFor(retEdges, retFrom),
+    }
+  }
+  let order = null
+  if (orderRoute) {
+    const { edges, fromNode, ...o } = orderRoute
+    order = { ...o, steps: await stepsFor(edges, fromNode) }
+  }
   const fleetBroadcast = ctx.fleet ? await listMessages(`broadcast:${ctx.fleet.id}`, 5) : []
   const quick = await quickMessagesByKind()
   const cats = masterFiles.breakdownCategories().map((c) => ({ code: c.code, name: c.name, icon: c.icon }))
@@ -643,7 +671,7 @@ export async function state(t: TabletSession) {
     },
     unit: ctx.unit,
     operator: ctx.operator,
-    fleet: ctx.fleet,
+    fleet,
     live: u,
     delayCodes: codes,
     quickMessages: quick.operator_to_dispatcher ?? [],
@@ -655,7 +683,7 @@ export async function state(t: TabletSession) {
     breakdown: openBd ? await getBreakdown(openBd) : null,
     rules: { chatBlockOverKmh: site.rules.chat.block_free_text_over_kmh },
     orders,
-    orderRoute,
+    orderRoute: order,
     /** isi kartu Arahan penugasan */
     assignment,
     /** belum P2H: tablet balik ke layar P2H. `lastHm` cuma petunjuk angka HM buat operator. */

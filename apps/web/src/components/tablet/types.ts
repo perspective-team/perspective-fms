@@ -1,3 +1,4 @@
+import type { RouteStep } from '@fms/domain'
 import type { TabletAssignment, UnitLive } from '@fms/shared'
 import type { OrderLite } from '@/lib/orders'
 
@@ -55,6 +56,9 @@ export type TabletState = {
     dumpName: string | null
     haul: { type: 'LineString'; coordinates: [number, number][] } | null
     ret: { type: 'LineString'; coordinates: [number, number][] } | null
+    /** langkah pemandu arah rute haul / kembali (kosong = tanpa kartu arahan) */
+    haulSteps: RouteStep[]
+    retSteps: RouteStep[]
     calibration: { ritase_per_truck_per_shift?: number }
   } | null
   live: UnitLive | null
@@ -74,6 +78,7 @@ export type TabletState = {
     name: string
     destName: string | null
     geom: { type: 'LineString'; coordinates: [number, number][] }
+    steps: RouteStep[]
   } | null
   /** isi kartu Arahan penugasan (fleet truk, fleet alat muat, tugas support, atau belum ada) */
   assignment: TabletAssignment

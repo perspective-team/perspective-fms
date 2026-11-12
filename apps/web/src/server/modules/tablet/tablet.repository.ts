@@ -1,6 +1,6 @@
 import 'server-only'
 import { type Db, unitMaxHm } from '@fms/db'
-import type { Crew } from '@fms/domain'
+import type { Crew, EdgeRef } from '@fms/domain'
 import type { ShiftCode } from '@fms/shared'
 import type { FitAnswers } from '@/lib/fit-check'
 import { db } from '../../db'
@@ -167,11 +167,18 @@ export async function tabletContext(unitId: string, operatorId: string) {
             dumpName: string | null
             haul: unknown
             ret: unknown
+            /** ruas + simpul awal rute: bahan langkah pemandu arah (tidak dikirim ke tablet) */
+            haulEdges: EdgeRef[] | null
+            haulFrom: string | null
+            retEdges: EdgeRef[] | null
+            retFrom: string | null
             calibration: { ritase_per_truck_per_shift?: number }
           }[]
         >`SELECT f.id, f.name, f.loader_unit_id, f.material_code, m.unit AS material_unit,
                  lg.name AS load_name, dg.name AS dump_name,
-                 ST_AsGeoJSON(h.geom)::jsonb AS haul, ST_AsGeoJSON(r.geom)::jsonb AS ret, f.calibration
+                 ST_AsGeoJSON(h.geom)::jsonb AS haul, ST_AsGeoJSON(r.geom)::jsonb AS ret,
+                 h.edges AS haul_edges, h.from_node AS haul_from, r.edges AS ret_edges, r.from_node AS ret_from,
+                 f.calibration
           FROM fleet f JOIN material m ON m.code = f.material_code
           LEFT JOIN geofence lg ON lg.id = f.load_geofence_id
           LEFT JOIN geofence dg ON dg.id = f.dump_geofence_id
@@ -220,9 +227,12 @@ export async function activeOrderRoute(unitId: string) {
       name: string
       destName: string | null
       geom: { type: 'LineString'; coordinates: [number, number][] }
+      edges: EdgeRef[] | null
+      fromNode: string
     }[]
   >`
-    SELECT o.id AS order_id, r.id AS route_id, r.name, n.name AS dest_name, ST_AsGeoJSON(r.geom)::jsonb AS geom
+    SELECT o.id AS order_id, r.id AS route_id, r.name, n.name AS dest_name, ST_AsGeoJSON(r.geom)::jsonb AS geom,
+           r.edges, r.from_node
     FROM (SELECT id, kind, route_id, status, acknowledged_at FROM dispatch_order
           WHERE unit_id = ${unitId} AND acknowledged_at IS NOT NULL
           ORDER BY acknowledged_at DESC, id DESC LIMIT 1) o
