@@ -2340,6 +2340,12 @@ export const EN: Record<string, string> = {
   'Lurus terus': 'Continue straight',
   'Putar balik sekarang': 'Make a U-turn now',
   'Tiba di {0}': 'Arriving at {0}',
+  Arahan: 'Guidance',
+  'Di luar rute': 'Off route',
+  'Arahan berhenti sampai unit kembali ke rute.': 'Guidance paused until the unit is back on the route.',
+  'Suara arahan': 'Guidance voice',
+  'Suara arahan aktif': 'Guidance voice on',
+  'Suara arahan mati': 'Guidance voice off',
   'Suara arahan tidak tersedia di perangkat ini. Arahan tampil sebagai teks dan nada.':
     'Guidance voice is not available on this device. Guidance shows as text and tones.',
 }

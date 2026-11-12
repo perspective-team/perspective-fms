@@ -1,6 +1,14 @@
 'use client'
 
-import { fmtDistance, fmtNumber, fmtTime, fmtTimeSec, shiftOverdue, shiftReminderDue } from '@fms/domain'
+import {
+  fmtDistance,
+  fmtNumber,
+  fmtTime,
+  fmtTimeSec,
+  type RouteStep,
+  shiftOverdue,
+  shiftReminderDue,
+} from '@fms/domain'
 import { lineSlice, point, length as turfLength } from '@turf/turf'
 import type { FeatureCollection } from 'geojson'
 import {
@@ -48,6 +56,8 @@ import {
   searchReasons,
   selectableReasons,
 } from './event-report'
+import { useGuidance } from './guidance'
+import { GuidanceCard } from './guidance-card'
 import { LAYER } from './layers'
 import { OtherUnitCard } from './other-unit-card'
 import { ShiftEndButton, ShiftEndConfirm, type ShiftEndResult, ShiftEndSheet } from './shift-end'
@@ -75,6 +85,9 @@ export const BD_STEPS: { key: string; label: string }[] = localized(
  * operator, mekanik/dispatcher memilih kategori aslinya di papan Breakdown.
  */
 const BD_OTHER = 'B09'
+
+/** referensi tetap: unit tanpa rute arahan (hindari hitung ulang posisi di rute tiap render) */
+const NO_STEPS: RouteStep[] = []
 
 function useClock() {
   const [, set] = useState(0)
@@ -228,6 +241,15 @@ export function TabletMain({
     ? `order-${orderRoute.orderId}`
     : `${state.fleet?.id ?? 'none'}-${loaded ? 'haul' : 'ret'}`
   useSignAlerts({ route, routeKey, me: me ?? null, signs })
+  // pemandu arah: truk di rute fleet, atau unit apa pun dengan perintah ikuti rute (S6)
+  const steps = orderRoute
+    ? orderRoute.steps
+    : isHauler && state.fleet
+      ? loaded
+        ? state.fleet.haulSteps
+        : state.fleet.retSteps
+      : NO_STEPS
+  const guidance = useGuidance({ steps, route, routeKey, me: me ?? null, dest: destination })
   const remainingM = useMemo(() => {
     if (!route || !me || route.coordinates.length < 2) return null
     try {
@@ -328,14 +350,20 @@ export function TabletMain({
             selectedId={picked}
             onSelect={setPicked}
           />
-          <button
-            type="button"
-            onClick={() => setCourseUp(!courseUp)}
-            className="absolute top-3 left-3 flex h-12 items-center gap-2 rounded-control border border-line bg-surface-1/95 px-4 text-dense font-medium text-ink shadow-float"
-          >
-            <Navigation className={cn('size-5', !courseUp && 'text-accent-text')} aria-hidden />
-            {courseUp ? tr('Ikut arah') : tr('Utara di atas')}
-          </button>
+          {/* kartu arahan di atas, tombol Ikut arah di bawahnya (pojok kiri atas peta) */}
+          <div className="pointer-events-none absolute top-3 left-3 flex w-[min(440px,calc(100%-24px))] flex-col items-start gap-2">
+            {guidance ? (
+              <GuidanceCard g={guidance} dest={destination} className="pointer-events-auto w-full" />
+            ) : null}
+            <button
+              type="button"
+              onClick={() => setCourseUp(!courseUp)}
+              className="pointer-events-auto flex h-12 items-center gap-2 rounded-control border border-line bg-surface-1/95 px-4 text-dense font-medium text-ink shadow-float"
+            >
+              <Navigation className={cn('size-5', !courseUp && 'text-accent-text')} aria-hidden />
+              {courseUp ? tr('Ikut arah') : tr('Utara di atas')}
+            </button>
+          </div>
           <OrderCard loaders={state.loaders} onAccepted={refresh} />
           {picked ? (
             <OtherUnitCard
