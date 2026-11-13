@@ -27,6 +27,8 @@ export function iconKindFor(id: string): string {
 const FRAME_MS = 1000 / 20
 /** lama kamera meluncur saat pindah ke unit lain atau kembali ke unit sendiri */
 const GLIDE_MS = 900
+/** satu siklus denyut cincin unit sendiri */
+const PULSE_MS = 1200
 
 const KEEP_LAYERS = new Set([
   'background',
@@ -129,6 +131,20 @@ export function TabletMap({
             'circle-stroke-width': 3,
           },
         },
+        // cincin cahaya berdenyut di bawah unit sendiri (opacity/radius diatur di loop frame, bukan render React)
+        {
+          id: 'me-glow',
+          type: 'circle',
+          source: 'units',
+          filter: ['==', ['get', 'self'], true],
+          paint: {
+            'circle-radius': 26,
+            'circle-color': colors.accent,
+            'circle-opacity': 0.35,
+            'circle-blur': 0.6,
+            'circle-pitch-alignment': 'map',
+          },
+        },
         {
           id: 'units',
           type: 'symbol',
@@ -183,6 +199,8 @@ export function TabletMap({
         // arah tujuan kamera (Ikut arah): ditahan saat diam dan saat heading cuma goyang (camera.ts)
         let target = 0
         let followed = ''
+        // prefers-reduced-motion: cincin unit sendiri diam (nilai awal layer)
+        const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
         let drawnVersion = -1
         let drawnCam = ''
         let cam = { lon: 0, lat: 0, bearing: -1 }
@@ -200,6 +218,12 @@ export function TabletMap({
           // jeda panjang (tab di latar): jangan lompat sekaligus
           const dt = Math.min(250, now - last)
           last = now
+          if (!still) {
+            // denyut ~1,2 s: terang-redup halus, ikut loop 20 fps
+            const k = 0.5 + 0.5 * Math.sin((now / PULSE_MS) * 2 * Math.PI)
+            m.setPaintProperty('me-glow', 'circle-opacity', 0.15 + 0.35 * k)
+            m.setPaintProperty('me-glow', 'circle-radius', 22 + 8 * k)
+          }
           const { units, version } = useUnits.getState()
           const hdg = displayPos(camId, now)?.hdg ?? 0
           if (!courseRef.current) {
@@ -229,6 +253,7 @@ export function TabletMap({
               properties: {
                 id: u.id,
                 me: me || picked,
+                self: me,
                 hdg: p.hdg,
                 // unit lain abu-abu, unit sendiri dan unit yang dipencet berwarna status
                 icon: iconId(
