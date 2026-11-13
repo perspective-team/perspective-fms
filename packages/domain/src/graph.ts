@@ -270,19 +270,74 @@ export function edgeAt(
   return null
 }
 
-export type ManeuverKind = 'left' | 'right' | 'straight' | 'uturn' | 'arrive'
+/** `keep_left`/`keep_right` = ambil cabang paling kiri/kanan di pertigaan Y (cabang). */
+export type ManeuverKind = 'left' | 'right' | 'straight' | 'keep_left' | 'keep_right' | 'uturn' | 'arrive'
 
-/** Langkah pemandu arah tablet: `atM` = jarak dari awal rute, `road` = kode jalan sesudah simpang. */
-export type RouteStep = { atM: number; kind: ManeuverKind; road: string; lon: number; lat: number }
+/**
+ * Langkah pemandu arah tablet: `atM` = jarak dari awal rute, `road` = kode jalan sesudah simpang, `from` = kode jalan
+ * sebelum simpang (jalan yang dilalui unit menuju langkah ini).
+ */
+export type RouteStep = {
+  atM: number
+  kind: ManeuverKind
+  road: string
+  from: string
+  lon: number
+  lat: number
+}
 
 /** Arah dibaca dari titik 25 m sebelum dan sesudah simpang (spec Site Editor bagian 9). */
 const PROBE_M = 25
 const STRAIGHT_DEG = 25
 const UTURN_DEG = 150
+/** Cabang "ke depan" di simpang: belok paling banyak segini dari arah datang. */
+const FORK_DEG = 60
+
+/** Titik `m` meter sepanjang polyline (ujung polyline kalau lebih pendek). */
+function probeAlong(pts: readonly XY[], m: number): XY {
+  let left = m
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1] as XY
+    const b = pts[i] as XY
+    const d = dist(a, b)
+    if (d >= left && d > 0) return { x: a.x + ((b.x - a.x) * left) / d, y: a.y + ((b.y - a.y) * left) / d }
+    left -= d
+  }
+  return pts[pts.length - 1] as XY
+}
+
+/**
+ * Cabang: di simpul ada >= 2 ruas keluar yang mengarah ke depan (<= FORK_DEG dari arah datang) dan ruas pilihan
+ * paling kiri atau paling kanan di antaranya. null kalau bukan cabang atau pilihan di tengah.
+ */
+function forkSide(
+  g: RoadGraph,
+  node: string,
+  at: XY,
+  inHeading: number,
+  inEdge: string,
+  outEdge: string,
+): 'keep_left' | 'keep_right' | null {
+  const exits: { id: string; turn: number }[] = []
+  for (const e of g.edges.values()) {
+    if (e.active === false || e.id === inEdge) continue
+    const pts =
+      e.from_node === node ? e.pts : e.to_node === node && e.two_way !== false ? [...e.pts].reverse() : null
+    if (!pts) continue
+    const turn = ((headingDeg(at, probeAlong(pts, PROBE_M)) - inHeading + 540) % 360) - 180
+    if (Math.abs(turn) <= FORK_DEG) exits.push({ id: e.id, turn })
+  }
+  if (exits.length < 2 || !exits.some((x) => x.id === outEdge)) return null
+  exits.sort((a, b) => a.turn - b.turn)
+  if (exits[0]?.id === outEdge) return 'keep_left'
+  if (exits[exits.length - 1]?.id === outEdge) return 'keep_right'
+  return null
+}
 
 /**
  * Belokan sepanjang rute untuk pemandu arah tablet. Simpang = simpul dengan >= 3 ruas aktif; lurus di jalan yang
- * sama tidak jadi langkah. Selalu diakhiri `arrive`. Ruas tidak dikenal atau rute kosong: `[]`.
+ * sama tidak jadi langkah, kecuali di cabang (ambil kiri/kanan). Selalu diakhiri `arrive`. Ruas tidak dikenal atau
+ * rute kosong: `[]`.
  */
 export function routeManeuvers(g: RoadGraph, edges: EdgeRef[], fromNode: string): RouteStep[] {
   if (edges.length === 0 || edges.some((r) => !g.edges.has(r.edge))) return []
@@ -294,13 +349,14 @@ export function routeManeuvers(g: RoadGraph, edges: EdgeRef[], fromNode: string)
     degree.set(e.to_node, (degree.get(e.to_node) ?? 0) + 1)
   }
   const out: RouteStep[] = []
-  const push = (atM: number, kind: ManeuverKind, road: string) => {
+  const push = (atM: number, kind: ManeuverKind, road: string, from: string) => {
     const p = pointAt(path, atM)
     const [lon, lat] = g.proj.toLonLat(p.x, p.y)
     out.push({
       atM: Math.round(atM * 10) / 10,
       kind,
       road,
+      from,
       lon: Math.round(lon * 1e7) / 1e7,
       lat: Math.round(lat * 1e7) / 1e7,
     })
@@ -316,13 +372,17 @@ export function routeManeuvers(g: RoadGraph, edges: EdgeRef[], fromNode: string)
     const here = pointAt(path, at)
     const before = pointAt(path, at - PROBE_M)
     const after = pointAt(path, at + PROBE_M)
-    const turn = ((headingDeg(here, after) - headingDeg(before, here) + 540) % 360) - 180
+    const inHeading = headingDeg(before, here)
+    const turn = ((headingDeg(here, after) - inHeading + 540) % 360) - 180
     const abs = Math.abs(turn)
-    if (abs < STRAIGHT_DEG) {
-      if (next.road !== e.road) push(at, 'straight', next.road)
-    } else push(at, abs > UTURN_DEG ? 'uturn' : turn > 0 ? 'right' : 'left', next.road)
+    const fork = forkSide(g, node, here, inHeading, e.id, next.id)
+    if (fork) push(at, fork, next.road, e.road)
+    else if (abs < STRAIGHT_DEG) {
+      if (next.road !== e.road) push(at, 'straight', next.road, e.road)
+    } else push(at, abs > UTURN_DEG ? 'uturn' : turn > 0 ? 'right' : 'left', next.road, e.road)
   }
-  push(path.lengthM, 'arrive', (g.edges.get((edges[edges.length - 1] as EdgeRef).edge) as Edge).road)
+  const last = (g.edges.get((edges[edges.length - 1] as EdgeRef).edge) as Edge).road
+  push(path.lengthM, 'arrive', last, last)
   return out
 }
 

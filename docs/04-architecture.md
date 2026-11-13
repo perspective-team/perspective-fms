@@ -330,7 +330,7 @@ Tablet    GET  /api/tablet/units | GET /api/tablet/roster | POST /api/tablet/log
           GET  /api/tablet/photo   (sesi tablet; foto operator sesi ini saja, header sama dengan /api/operators/:id/photo,
            404 kalau belum ada foto, 401 tanpa sesi; state membawa `operator.photoUpdatedAt` untuk `?v=` dan `operator.employeeNo`, `tabletPhotoUrl()`)
           (S6 pemandu arah: state membawa `fleet.haulSteps`, `fleet.retSteps`, `orderRoute.steps`, tiap langkah
-           `{ atM, kind: left|right|straight|uturn|arrive, road, lon, lat }`, dihitung `routeManeuvers` (`packages/domain/src/graph.ts`)
+           `{ atM, kind: left|right|straight|keep_left|keep_right|uturn|arrive, road, from, lon, lat }` (`from` = jalan sebelum simpang), dihitung `routeManeuvers` (`packages/domain/src/graph.ts`)
            dari `route.edges` + `route.from_node` dan graf jalan cache `roadGraph()`; ruas sudah hilang = `[]`. Ruas mentah tidak dikirim.
            Tablet menghitung posisi di rute (`alongRoute`) dan pengumuman (`maneuverCalls`) sendiri, suara lewat `lib/speech.ts`)
           (POST /api/tablet/login body `{ unitId, operatorId, pin }`: PIN salah = 401 `INVALID_PIN`, tidak pernah
