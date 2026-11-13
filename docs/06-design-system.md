@@ -207,7 +207,7 @@ Label peta MapLibre (nama area, jalan) pakai glyph lokal **Noto Sans** Regular/M
 - Bar atas 52 px. Jam bar atas diikuti label zona tampilan (`tzLabel()`: WITA, WIB, atau WIT dari Pengaturan > Umum) `text-label text-ink-2`. Strip KPI 64 px melayang di bawah peta.
 - Panel Armada 320 px, panel kanan 360 px, keduanya melayang di atas peta dan bisa diciutkan.
 - Konten rata kiri. Tabel rata kiri untuk teks, rata kanan untuk angka.
-- Jarak tepi halaman standar (S7): `PageBody` = `flex w-full flex-col gap-6` + `PAGE_GUTTER` (`px-5 py-5`, `components/shell/page-header.tsx`), selebar layar tanpa `max-w-[1600px]` dan tanpa `mx-auto`, jadi jarak dari rail sama di semua halaman dan lebar layar. Fallback memuat `(app)/loading.tsx` memakai gutter yang sama. Halaman formulir boleh menambah `max-w-*` (mis. Pengaturan `max-w-5xl`), tetap rata kiri. Halaman peta penuh (Peta Live, Site, Komunikasi) tidak memakai `PageBody`.
+- Jarak tepi halaman standar (S7): `PageBody` = `flex w-full flex-col gap-6` + `PAGE_GUTTER` (`px-5 py-5`, `components/shell/page-header.tsx`), selebar layar tanpa `max-w-[1600px]` dan tanpa `mx-auto`, jadi jarak dari rail sama di semua halaman dan lebar layar. Fallback memuat `(app)/loading.tsx` memakai gutter yang sama. Pengaturan, Jam shift, dan Hak akses juga selebar layar; tab Pengaturan membagi lebar penuh rata (`flex-1`). Tombol nonaktif: kursor `not-allowed` saat hover (aturan global `button:disabled` di `globals.css`). Halaman peta penuh (Peta Live, Site, Komunikasi) tidak memakai `PageBody`.
 - TV wall 2560 px: perbesar skala root (rem), jangan ubah layout.
 
 ### 5.2 Papan dispatch

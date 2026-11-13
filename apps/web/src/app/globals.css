@@ -89,6 +89,11 @@
     font-stretch: 100%;
     min-height: 100dvh;
   }
+  /* tombol nonaktif: kursor larangan saat hover (semua tombol, termasuk yang bukan komponen Button) */
+  button:disabled,
+  [role="button"][aria-disabled="true"] {
+    cursor: not-allowed;
+  }
   ::selection {
     background: color-mix(in srgb, var(--accent) 40%, transparent);
   }

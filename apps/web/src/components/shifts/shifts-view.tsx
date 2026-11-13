@@ -115,7 +115,7 @@ export function ShiftsView({ nav }: { nav?: React.ReactNode }) {
   const derived = useMemo(() => (q.data ? derive(q.data) : null), [q.data])
 
   return (
-    <PageBody className="max-w-5xl gap-6">
+    <PageBody className="gap-6">
       <PageHeader
         title={tr('Jam shift')}
         description={tr(

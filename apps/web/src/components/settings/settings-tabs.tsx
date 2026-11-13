@@ -54,7 +54,7 @@ export function SettingsTabs({ keys, demo }: { keys: AccessKey[]; demo: boolean 
           : null
   const list = TABS.filter((t) => t.keys.every((k) => keys.includes(k)) && (t.id !== 'demo' || demo))
   return (
-    <nav aria-label={tr('Bagian pengaturan')} className="flex flex-wrap gap-1">
+    <nav aria-label={tr('Bagian pengaturan')} className="flex w-full flex-wrap gap-1">
       {list.map((t) => (
         <Link
           key={t.id}
@@ -62,7 +62,7 @@ export function SettingsTabs({ keys, demo }: { keys: AccessKey[]; demo: boolean 
           aria-current={t.id === current ? 'page' : undefined}
           scroll={false}
           className={cn(
-            'flex h-8 items-center rounded-control border px-3 text-dense',
+            'flex h-9 flex-1 items-center justify-center rounded-control border px-3 text-dense whitespace-nowrap',
             t.id === current
               ? 'border-accent/60 bg-surface-3 text-ink'
               : 'border-line text-ink-2 hover:bg-surface-2',

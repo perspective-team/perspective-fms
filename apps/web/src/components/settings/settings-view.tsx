@@ -217,7 +217,7 @@ export function SettingsView({ nav, demo = false }: { nav?: React.ReactNode; dem
   const isDefault = !!(form && d && JSON.stringify(form) === JSON.stringify(toForm(d.defaults)))
 
   return (
-    <PageBody className="max-w-5xl">
+    <PageBody>
       <PageHeader
         title={tr('Pengaturan')}
         description={tr(
