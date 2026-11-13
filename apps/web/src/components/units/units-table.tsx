@@ -1,16 +1,16 @@
 'use client'
 
-import { fmtNumber, fmtQty } from '@fms/domain'
-import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react'
+import { fmtDuration, fmtNumber, fmtQty } from '@fms/domain'
+import { ArrowDown, ArrowUp, ArrowUpDown, Timer } from 'lucide-react'
 import type { Route } from 'next'
 import Link from 'next/link'
 import { useShallow } from 'zustand/react/shallow'
 import { StatusBadge } from '@/components/live/status-badge'
 import { tr } from '@/lib/i18n'
-import { useUnits } from '@/lib/live/store'
+import { siteNow, stopStarts, useUnits } from '@/lib/live/store'
 import { type FleetMaster, type UnitMaster, useReasonName } from '@/lib/queries'
 import { reasonText } from '@/lib/status'
-import type { SortKey, UnitSort } from '@/lib/units'
+import { type SortKey, type StopReason, stopLabel, stopReason, type UnitSort } from '@/lib/units'
 import type { UnitsSummary } from '@/lib/units-queries'
 import { cn } from '@/lib/utils'
 
@@ -107,6 +107,24 @@ export function UnitsTable({
   )
 }
 
+/** Keterangan unit diam saat operasi di sel status: alasan (kecuali delay, sudah di lencana) + lama diam. */
+function StopNote({ reason, minutes }: { reason: StopReason; minutes: number | null }) {
+  const label = stopLabel(reason)
+  const dur = minutes == null ? null : minutes < 1 ? tr('< 1 mnt') : fmtDuration(minutes * 60)
+  return (
+    <span data-stop={reason} className="ml-2 inline-flex items-center gap-1.5 text-dense text-ink-2">
+      {label ? <span className={cn(reason === 'unknown' && 'text-st-delay')}>{label}</span> : null}
+      {dur ? (
+        <span className="tabular inline-flex items-center gap-1 text-ink-3" title={tr('Lama diam')}>
+          <Timer className="size-3.5" aria-hidden />
+          <span className="sr-only">{tr('Lama diam')}</span>
+          {dur}
+        </span>
+      ) : null}
+    </span>
+  )
+}
+
 function UnitRow({
   id,
   unit,
@@ -136,6 +154,11 @@ function UnitRow({
         hm: u?.hm,
         operatorId: u?.operatorId,
         loggedIn: u?.loggedIn,
+        stop: u ? stopReason(u) : null,
+        // lama diam dalam menit penuh, jadi baris cuma render ulang sekali per menit
+        stopMin: stopStarts.has(id)
+          ? Math.floor((siteNow().getTime() - (stopStarts.get(id) ?? 0)) / 60_000)
+          : null,
       }
     }),
   )
@@ -159,6 +182,7 @@ function UnitRow({
       </th>
       <td className={td}>
         {live.st ? <StatusBadge status={live.st} reason={reasonText(live.rs, reasonName)} /> : '-'}
+        {live.stop ? <StopNote reason={live.stop} minutes={live.stopMin} /> : null}
       </td>
       <td className={cn(td, operator ? '' : 'text-ink-3')}>{operator ?? '-'}</td>
       <td className={cn(td, 'text-ink-2')}>{fleet ? (fleetName.get(fleet) ?? fleet) : '-'}</td>

@@ -43,6 +43,17 @@ test('daftar unit: 38 baris, cari, chip, buka detail', async ({ page }) => {
   await expect(page).toHaveURL(/\/units\/DT-103$/)
 })
 
+test('diam saat operasi: tiap baris punya alasan diam', async ({ page }) => {
+  await openUnits(page)
+  const chip = page.getByRole('button', { name: /^Diam saat operasi/ })
+  await chip.click()
+  await expect(chip).toHaveAttribute('aria-pressed', 'true')
+  await expect(rows(page).first().or(page.getByText('Tidak ada unit yang cocok'))).toBeVisible()
+  await expect(rows(page).filter({ hasNot: page.locator('[data-stop]') })).toHaveCount(0)
+  await chip.click()
+  await expect(rows(page)).toHaveCount(38)
+})
+
 test('urutan beku', async ({ page }) => {
   await openUnits(page)
   const hm = page.getByRole('columnheader', { name: 'HM' })
@@ -67,6 +78,8 @@ test('detail: kolom kiri, tab, peta mini ke Peta Live', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'DT-103', level: 1 })).toBeVisible()
   const tabs = page.getByRole('tab')
   await expect(tabs).toHaveText(['Kinerja', 'Fuel', 'Keselamatan', 'Perawatan', 'Riwayat'])
+  const live = page.getByRole('region', { name: 'Keadaan DT-103 sekarang' })
+  await expect(live.getByText('HMBD', { exact: true })).toBeVisible()
 
   const yesterday = page.getByRole('button', { name: 'Kemarin', exact: true })
   await yesterday.click()

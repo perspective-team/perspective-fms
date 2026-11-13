@@ -2,10 +2,13 @@ import { describe, expect, it } from 'vitest'
 import {
   allowedTabs,
   HISTORY_RANGE,
+  nextStopStart,
   orderUnits,
   pickPeriod,
   pickTab,
   statusBox,
+  stopLabel,
+  stopReason,
   UNIT_TABS,
   type UnitFilters,
   type UnitListRow,
@@ -89,6 +92,64 @@ describe('orderUnits', () => {
 
   it('status ikut STATUS_ORDER', () => {
     expect(ids({}, 'status')).toEqual(['DT-101', 'EX-01', 'DT-102', 'DZ-01'])
+  })
+
+  it('saringan diam saat operasi', () => {
+    const rows = [
+      row({ id: 'DT-1', cls: 'dump_truck', stopped: true }),
+      row({ id: 'DT-2', cls: 'dump_truck' }),
+    ]
+    expect(orderUnits(rows, { ...NONE, stopped: true }, { key: 'id', dir: 'asc' })).toEqual(['DT-1'])
+    expect(orderUnits(rows, NONE, { key: 'id', dir: 'asc' })).toEqual(['DT-1', 'DT-2'])
+  })
+})
+
+describe('stopReason', () => {
+  it('bergerak atau tanpa speed: bukan diam', () => {
+    expect(stopReason({ st: 'operating', spd: 12, act: 'hauling' })).toBeNull()
+    expect(stopReason({ st: 'operating', spd: null, act: 'loading' })).toBeNull()
+  })
+
+  it('Standby, Breakdown, Offline tidak dihitung', () => {
+    expect(stopReason({ st: 'standby', spd: 0, act: 'idle' })).toBeNull()
+    expect(stopReason({ st: 'breakdown', spd: 0, act: null })).toBeNull()
+    expect(stopReason({ st: 'offline', spd: 0, act: null })).toBeNull()
+  })
+
+  it('aktivitas diam jadi alasannya', () => {
+    expect(stopReason({ st: 'operating', spd: 0, act: 'loading' })).toBe('loading')
+    expect(stopReason({ st: 'operating', spd: 0, act: 'queue_load' })).toBe('queue_load')
+    expect(stopReason({ st: 'operating', spd: 0, act: 'dumping' })).toBe('dumping')
+    expect(stopReason({ st: 'operating', spd: 0, act: 'queue_dump' })).toBe('queue_dump')
+  })
+
+  it('delay selalu delay, apa pun aktivitasnya', () => {
+    expect(stopReason({ st: 'delay', spd: 0, act: 'hauling' })).toBe('delay')
+  })
+
+  it('jalan tapi speed 0 atau tanpa aktivitas: tanpa alasan', () => {
+    expect(stopReason({ st: 'operating', spd: 0, act: 'hauling' })).toBe('unknown')
+    expect(stopReason({ st: 'operating', spd: 0, act: 'idle' })).toBe('unknown')
+    expect(stopReason({ st: 'operating', spd: 0, act: null })).toBe('unknown')
+    expect(stopLabel('unknown')).toBe('Diam tanpa alasan')
+    expect(stopLabel('delay')).toBeNull()
+    expect(stopLabel('queue_load')).toBe('Queue loading')
+  })
+})
+
+describe('nextStopStart', () => {
+  const now = Date.parse('2026-11-13T02:00:00Z')
+  it('bergerak: dihapus', () => {
+    expect(nextStopStart(now - 5000, null, now)).toBeUndefined()
+  })
+  it('masih diam: awal tetap walau alasan berganti', () => {
+    expect(nextStopStart(now - 60_000, 'loading', now)).toBe(now - 60_000)
+  })
+  it('data pertama: since untuk alasan pasti diam, now untuk tanpa alasan', () => {
+    expect(nextStopStart(undefined, 'queue_load', now, '2026-11-13T01:50:00Z')).toBe(now - 600_000)
+    expect(nextStopStart(undefined, 'unknown', now, '2026-11-13T01:50:00Z')).toBe(now)
+    expect(nextStopStart(undefined, 'delay', now)).toBe(now)
+    expect(nextStopStart(undefined, 'delay', now, '2026-11-13T03:00:00Z')).toBe(now)
   })
 })
 

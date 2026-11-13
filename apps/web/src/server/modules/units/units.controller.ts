@@ -126,13 +126,18 @@ export async function trackController(req: Request, rawId: string) {
     .parse(new URL(req.url).searchParams.get('hours') ?? undefined)
   const to = await siteNow()
   const from = new Date(to.getTime() - hours * 3_600_000)
-  const { track, trackEvents } = await import('./units.repository')
-  const [points, events] = await Promise.all([track(id, from, to), trackEvents(id, from, to)])
+  const { track, trackActivity, trackEvents } = await import('./units.repository')
+  const [points, events, activity] = await Promise.all([
+    track(id, from, to),
+    trackEvents(id, from, to),
+    trackActivity(id, from, to),
+  ])
   return ok({
     unitId: id,
     from: from.toISOString(),
     to: to.toISOString(),
     points,
     events: events.map((e) => ({ ...e, ts: e.ts.toISOString() })),
+    activity,
   })
 }

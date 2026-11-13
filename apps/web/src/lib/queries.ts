@@ -50,6 +50,8 @@ export type UnitStats = {
   fuelUsedL: number
   overspeed: number
   hmLast: number | null
+  /** HMBD: HM saat breakdown terakhir */
+  hmBreakdown: number | null
   loginAt: string | null
 }
 

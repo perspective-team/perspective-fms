@@ -1,6 +1,6 @@
-import type { AccessKey, UnitStatus } from '@fms/shared'
-import { localized } from '@/lib/i18n'
-import { STATUS_ORDER } from '@/lib/status'
+import type { AccessKey, UnitActivity, UnitStatus } from '@fms/shared'
+import { localized, tr } from '@/lib/i18n'
+import { ACTIVITY_LABEL, STATUS_ORDER } from '@/lib/status'
 
 export const UNIT_PERIODS = ['shift', 'today', 'yesterday', '7d', '30d'] as const
 export type UnitPeriod = (typeof UNIT_PERIODS)[number]
@@ -61,6 +61,58 @@ export function statusBox(st: UnitStatus | null | undefined): StatusBox | null {
   return st === 'maintenance' ? 'breakdown' : st
 }
 
+/** Aktivitas yang memang berarti unit diam (alasan wajar speed 0 saat Operasi). */
+const STATIONARY: readonly UnitActivity[] = [
+  'loading',
+  'queue_load',
+  'dumping',
+  'queue_dump',
+  'spotting',
+  'working',
+  'parked',
+]
+
+/** Alasan unit diam: aktivitas diam, kode delay (status Delay), atau `unknown` (mis. sedang jalan tapi speed 0). */
+export type StopReason = UnitActivity | 'delay' | 'unknown'
+
+/**
+ * Alasan unit diam saat seharusnya bekerja: speed 0 (worker membulatkan ke km/jam) dengan status Operasi atau
+ * Delay. Null kalau unit bergerak, atau statusnya lain (Standby, Breakdown, Offline tidak dihitung).
+ */
+export function stopReason(u: {
+  st?: UnitStatus | null
+  spd?: number | null
+  act?: UnitActivity | null
+}): StopReason | null {
+  if (u.spd == null || u.spd >= 1) return null
+  if (u.st === 'delay') return 'delay'
+  if (u.st !== 'operating') return null
+  return u.act && STATIONARY.includes(u.act) ? u.act : 'unknown'
+}
+
+/** Teks alasan diam untuk tabel. Delay: null, karena lencana status sudah menampilkan kode dan nama delay. */
+export function stopLabel(r: StopReason): string | null {
+  if (r === 'delay') return null
+  return r === 'unknown' ? tr('Diam tanpa alasan') : ACTIVITY_LABEL[r]
+}
+
+/**
+ * Awal unit diam (ms jam site) setelah data baru masuk. Tetap selama unit masih diam walau alasannya berganti
+ * (antri muat lalu muat = satu kali diam). Data pertama: pakai awal status/aktivitas (`since`) kalau alasannya
+ * aktivitas diam atau delay, karena unit pasti diam sejak itu; selain itu mulai dihitung dari `now`.
+ */
+export function nextStopStart(
+  prev: number | undefined,
+  reason: StopReason | null,
+  now: number,
+  since?: string,
+): number | undefined {
+  if (reason === null) return undefined
+  if (prev !== undefined) return prev
+  const s = since && reason !== 'unknown' ? Date.parse(since) : Number.NaN
+  return Number.isNaN(s) ? now : Math.min(s, now)
+}
+
 export type ClassChip = 'all' | 'hauler' | 'excavator' | 'support'
 
 export function classChip(cls: string): Exclude<ClassChip, 'all'> {
@@ -77,9 +129,18 @@ export type UnitListRow = {
   volume: number | null
   hm: number | null
   fuelUsedL: number | null
+  /** diam saat Operasi/Delay (lihat `stopReason`) */
+  stopped?: boolean
 }
 
-export type UnitFilters = { q: string; cls: ClassChip; fleet: string | null; box: StatusBox | null }
+export type UnitFilters = {
+  q: string
+  cls: ClassChip
+  fleet: string | null
+  box: StatusBox | null
+  /** cuma unit yang diam saat operasi */
+  stopped?: boolean
+}
 export type SortKey = 'id' | 'status' | 'operator' | 'fleet' | 'rit' | 'volume' | 'hm' | 'fuel'
 export type UnitSort = { key: SortKey; dir: 'asc' | 'desc' }
 
@@ -117,7 +178,8 @@ export function orderUnits(rows: readonly UnitListRow[], f: UnitFilters, s: Unit
         (!q || r.id.toLowerCase().includes(q) || (r.operatorName ?? '').toLowerCase().includes(q)) &&
         (f.cls === 'all' || classChip(r.cls) === f.cls) &&
         (f.fleet === null || r.fleetId === f.fleet) &&
-        (f.box === null || statusBox(r.status) === f.box),
+        (f.box === null || statusBox(r.status) === f.box) &&
+        (!f.stopped || r.stopped === true),
     )
     .sort((a, b) => {
       const va = sortValue(a, s.key)

@@ -54,6 +54,8 @@ export function PointsMap({
         id: 'points',
         type: 'circle',
         source: 'points',
+        // titik ber-`icon` (ikon unit dari icons.ts) digambar layer simbol di bawah
+        filter: ['!', ['has', 'icon']],
         paint: {
           'circle-radius': ['match', ['get', 'severity'], 'critical', 8, 'major', 6.5, 'unit', 7, 5],
           'circle-color': [
@@ -70,6 +72,19 @@ export function PointsMap({
           'circle-stroke-color': c.bg,
           'circle-stroke-width': 1.5,
           'circle-opacity': 0.9,
+        },
+      })
+      style.layers.push({
+        id: 'points-icon',
+        type: 'symbol',
+        source: 'points',
+        filter: ['has', 'icon'],
+        layout: {
+          'icon-image': ['get', 'icon'],
+          'icon-size': 0.85,
+          'icon-rotate': ['coalesce', ['get', 'hdg'], 0],
+          'icon-rotation-alignment': 'map',
+          'icon-allow-overlap': true,
         },
       })
       const m = new Ctor({

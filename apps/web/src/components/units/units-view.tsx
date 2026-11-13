@@ -1,8 +1,9 @@
 'use client'
 
 import { fmtNumber } from '@fms/domain'
-import { FileSpreadsheet, Search, Truck, X } from 'lucide-react'
+import { CirclePause, FileSpreadsheet, Search, Truck, X } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
+import { useShallow } from 'zustand/react/shallow'
 import { PageBody, PageHeader } from '@/components/shell/page-header'
 import { EmptyState, ErrorState, LoadingRows } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
@@ -16,6 +17,7 @@ import {
   orderUnits,
   type StatusBox,
   statusBox,
+  stopReason,
   type UnitFilters,
   type UnitListRow,
   type UnitSort,
@@ -42,6 +44,14 @@ export function UnitsView({ canProduction, canFuel }: { canProduction: boolean; 
   const summary = useUnitsSummary()
   const st = useUnitsField('st')
   const liveReady = useUnits((s) => Object.keys(s.units).length > 0)
+  // id unit yang diam saat operasi; daftar baru cuma kalau anggotanya berubah, bukan tiap posisi baru
+  const stoppedIds = useUnits(
+    useShallow((s) =>
+      Object.values(s.units)
+        .filter((u) => stopReason(u) !== null)
+        .map((u) => u.id),
+    ),
+  )
   const [filters, setFilters] = useState<UnitFilters>(NO_FILTER)
   const [sort, setSort] = useState<UnitSort>({ key: 'id', dir: 'asc' })
   const [order, setOrder] = useState<string[] | null>(null)
@@ -62,10 +72,13 @@ export function UnitsView({ canProduction, canFuel }: { canProduction: boolean; 
   // perubahan live sesudahnya cuma mengganti isi sel.
   const masterReady = Boolean(master.data)
   const extrasReady = Boolean(summary.data) && Boolean(operators.data)
+  // saringan "Diam saat operasi" aktif: daftar ikut berubah begitu unit mulai/berhenti diam
+  const stoppedKey = filters.stopped ? stoppedIds.join(',') : ''
   // biome-ignore lint/correctness/useExhaustiveDependencies: sengaja tidak ikut tiap perubahan live/summary
   useEffect(() => {
     if (!master.data) return
     const live = useUnits.getState().units
+    const stopped = new Set(stoppedIds)
     const rows: UnitListRow[] = master.data.map((u) => {
       const l = live[u.id]
       const s = byUnit.get(u.id)
@@ -79,14 +92,19 @@ export function UnitsView({ canProduction, canFuel }: { canProduction: boolean; 
         volume: s?.volume ?? null,
         hm: l?.hm ?? s?.hmLast ?? null,
         fuelUsedL: s?.fuelUsedL ?? null,
+        stopped: stopped.has(u.id),
       }
     })
     setOrder(orderUnits(rows, filters, sort))
-  }, [filters, sort, masterReady, liveReady, extrasReady])
+  }, [filters, sort, masterReady, liveReady, extrasReady, stoppedKey])
 
   const set = (patch: Partial<UnitFilters>) => setFilters((f) => ({ ...f, ...patch }))
   const filtered =
-    filters.q.trim() !== '' || filters.cls !== 'all' || filters.fleet !== null || filters.box !== null
+    filters.q.trim() !== '' ||
+    filters.cls !== 'all' ||
+    filters.fleet !== null ||
+    filters.box !== null ||
+    filters.stopped === true
   const shown = order ?? []
   const exportHref = `/api/units/export?ids=${shown.join(',')}`
 
@@ -183,6 +201,24 @@ export function UnitsView({ canProduction, canFuel }: { canProduction: boolean; 
             </button>
           ))}
         </fieldset>
+        <button
+          type="button"
+          aria-pressed={filters.stopped === true}
+          onClick={() => set({ stopped: !filters.stopped })}
+          title={tr('Unit Operasi atau Delay yang speed-nya 0, beserta alasannya')}
+          className={cn(
+            'flex h-9 items-center gap-2 rounded-control border px-3 text-dense',
+            filters.stopped
+              ? 'border-accent/60 bg-surface-3 text-ink'
+              : 'border-line text-ink-2 hover:bg-surface-2',
+          )}
+        >
+          <CirclePause className="size-4" aria-hidden />
+          {tr('Diam saat operasi')}
+          <span data-count className="tabular font-semibold text-ink">
+            {liveReady ? fmtNumber(stoppedIds.length) : '-'}
+          </span>
+        </button>
         <Select
           value={filters.fleet ?? ALL_FLEETS}
           onValueChange={(v) => set({ fleet: v === ALL_FLEETS ? null : v })}
@@ -216,12 +252,14 @@ export function UnitsView({ canProduction, canFuel }: { canProduction: boolean; 
         />
       ) : master.data?.length === 0 ? (
         <EmptyState
+          className="min-h-96"
           icon={Truck}
           title={tr('Belum ada unit')}
           description={tr('Unit ditambahkan di Master data.')}
         />
       ) : shown.length === 0 && filtered ? (
         <EmptyState
+          className="min-h-96"
           icon={Search}
           title={tr('Tidak ada unit yang cocok')}
           description={tr('Kata cari dan saringan tidak cocok dengan unit mana pun.')}
