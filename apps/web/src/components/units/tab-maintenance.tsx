@@ -1,12 +1,12 @@
 'use client'
 
 import { fmtDateTime, fmtDuration, fmtNumber, fmtQty } from '@fms/domain'
+import { Badge } from '@/components/live/status-badge'
 import { ErrorState, LoadingRows } from '@/components/states/states'
 import { tr } from '@/lib/i18n'
-import { BREAKDOWN_STATUS } from '@/lib/status'
+import { BREAKDOWN_STATUS, BREAKDOWN_TONE } from '@/lib/status'
 import type { UnitPeriod } from '@/lib/units'
 import { useUnitTab } from '@/lib/units-queries'
-import { cn } from '@/lib/utils'
 import type { UnitMaintenance } from '@/server/modules/units/unit-tabs.service'
 import { Stat, TableSection, TD, TH } from './tab-parts'
 
@@ -81,14 +81,9 @@ export function TabMaintenance({ unitId, period }: { unitId: string; period: Uni
                 {b.engineSeconds == null ? '-' : fmtDuration(b.engineSeconds)}
               </td>
               <td className={TD}>
-                <span
-                  className={cn(
-                    'rounded-sign border px-1.5 py-0.5 text-label',
-                    b.status === 'resolved' ? 'border-line text-ink-2' : 'border-st-breakdown/60 text-ink',
-                  )}
-                >
+                <Badge tone={BREAKDOWN_TONE[b.status] ?? 'neutral'}>
                   {BREAKDOWN_STATUS[b.status] ?? b.status}
-                </span>
+                </Badge>
               </td>
             </tr>
           ))}

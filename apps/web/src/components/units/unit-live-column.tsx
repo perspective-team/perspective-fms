@@ -5,7 +5,7 @@ import { History, MessageSquare, Send } from 'lucide-react'
 import Link from 'next/link'
 import { useMemo } from 'react'
 import { LoadBadge } from '@/components/live/load-badge'
-import { StatusBadge } from '@/components/live/status-badge'
+import { ActivityBadge, StatusBadge } from '@/components/live/status-badge'
 import { Button } from '@/components/ui/button'
 import { tr } from '@/lib/i18n'
 import { liveOperator } from '@/lib/live/operator'
@@ -18,7 +18,7 @@ import {
   useUnitStats,
   useUnitsMaster,
 } from '@/lib/queries'
-import { ACTIVITY_LABEL, CLASS_LABEL } from '@/lib/status'
+import { CLASS_LABEL } from '@/lib/status'
 import { cn } from '@/lib/utils'
 import { UnitMiniMap } from './unit-mini-map'
 
@@ -67,9 +67,10 @@ export function UnitLiveColumn({
   const over = u?.limit != null && u.spd > u.limit
 
   return (
+    // lg: menempel setinggi layar dan menggulir sendiri. 126px = bar atas 52 + gutter atas 20 + tautan "Daftar unit" 18 + gap 16 + gutter bawah 20.
     <section
       aria-label={tr('Keadaan {0} sekarang', unitId)}
-      className="flex flex-col overflow-hidden rounded-control border border-line bg-surface-1"
+      className="flex flex-col overflow-hidden rounded-control border border-line bg-surface-1 lg:sticky lg:top-[54px] lg:h-[calc(100dvh-126px)]"
     >
       <header className="flex flex-col gap-1 border-b border-line px-4 py-3">
         <h1 className="stretch-condensed text-title font-semibold text-ink">{unitId}</h1>
@@ -82,15 +83,11 @@ export function UnitLiveColumn({
         </p>
       </header>
 
-      <div className="flex flex-1 flex-col gap-4 px-4 py-3">
+      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-3">
         {u ? (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-            <StatusBadge status={u.st} reason={reasonText(u.rs, reasonName)} className="text-ui" />
-            {u.act && (u.st === 'operating' || u.st === 'delay') ? (
-              <span className="rounded-sign border border-line px-1.5 py-0.5 text-label text-ink-2">
-                {ACTIVITY_LABEL[u.act]}
-              </span>
-            ) : null}
+            <StatusBadge status={u.st} reason={reasonText(u.rs, reasonName)} className="text-dense" />
+            {u.act && (u.st === 'operating' || u.st === 'delay') ? <ActivityBadge activity={u.act} /> : null}
             {master?.cls === 'dump_truck' ? <LoadBadge loaded={u.ld} /> : null}
           </div>
         ) : (

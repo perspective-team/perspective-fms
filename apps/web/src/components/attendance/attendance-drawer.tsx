@@ -3,6 +3,7 @@
 import { fmtDuration, fmtNumber, fmtQty, fmtTime, localUnit } from '@fms/domain'
 import type { UnitStatus } from '@fms/shared'
 import { useQuery } from '@tanstack/react-query'
+import { StatusBadge } from '@/components/live/status-badge'
 import { ErrorState, LoadingRows } from '@/components/states/states'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { api } from '@/lib/api'
@@ -17,8 +18,6 @@ import { fitRiskLabel } from '@/lib/fit-check'
 import { tr } from '@/lib/i18n'
 import { materialOf, useMaterials } from '@/lib/materials'
 import { P2H_SECTIONS } from '@/lib/p2h'
-import { STATUS_DOT, STATUS_LABEL } from '@/lib/status'
-import { cn } from '@/lib/utils'
 import { StatusCell } from './attendance-cards'
 
 const P2H_LABEL = new Map<string, string>(P2H_SECTIONS.flatMap((s) => s.items.map((i) => [i.key, i.label])))
@@ -216,9 +215,8 @@ function SessionCard({ s }: { s: AttendanceSessionDetail }) {
           ) : null}
           <ul className="flex flex-wrap gap-x-4 gap-y-1">
             {SUMMARY_STATUSES.filter((st) => (sum.statusSeconds[st] ?? 0) > 0).map((st) => (
-              <li key={st} className="inline-flex items-center gap-1.5 text-ink-2">
-                <span aria-hidden className={cn('size-2 rounded-full', STATUS_DOT[st])} />
-                {STATUS_LABEL[st]}
+              <li key={st} className="inline-flex items-center gap-1.5">
+                <StatusBadge status={st} />
                 <span className="tabular text-ink">{fmtDuration(sum.statusSeconds[st] ?? 0)}</span>
               </li>
             ))}

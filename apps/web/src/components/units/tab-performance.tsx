@@ -129,7 +129,7 @@ export function TabPerformance({ unitId, period }: { unitId: string; period: Uni
           ).map(([st, s]) => (
             <div key={st} className="flex flex-col gap-1">
               <dt>
-                <StatusBadge status={st} className="text-dense text-ink-2" />
+                <StatusBadge status={st} />
               </dt>
               <dd className="tabular text-title font-semibold text-ink">{hours(s)}</dd>
             </div>

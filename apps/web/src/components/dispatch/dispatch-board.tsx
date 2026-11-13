@@ -28,6 +28,7 @@ import { useSearchParams } from 'next/navigation'
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { LoadBadge } from '@/components/live/load-badge'
+import { Badge, StatusBadge } from '@/components/live/status-badge'
 import { ErrorState, LoadingRows } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
 import {
@@ -51,9 +52,9 @@ import { tr } from '@/lib/i18n'
 import { liveOperator } from '@/lib/live/operator'
 import { siteNow, useLive, useUnits, useUnitsField } from '@/lib/live/store'
 import { payloadRowsFrom, useMaterials } from '@/lib/materials'
-import { ORDER_STATUS_LABEL, type OrderLite, orderText } from '@/lib/orders'
+import { ORDER_STATUS_LABEL, ORDER_TONE, type OrderLite, orderText } from '@/lib/orders'
 import { useOperators } from '@/lib/queries'
-import { ACTIVITY_LABEL, STATUS_DOT, STATUS_LABEL } from '@/lib/status'
+import { ACTIVITY_LABEL, STATUS_DOT, STATUS_LABEL, STATUS_TONE } from '@/lib/status'
 import { cn } from '@/lib/utils'
 import { MatchFactorGauge } from './mf-gauge'
 import { OutTrucksNote } from './out-trucks-note'
@@ -301,12 +302,7 @@ export function DispatchBoard() {
                     {f.loaderUnitId}{' '}
                     <span className="text-dense font-normal text-ink-2">{f.loaderModel}</span>
                   </h2>
-                  {loaderSt ? (
-                    <span className="inline-flex items-center gap-1 text-label text-ink-2">
-                      <span aria-hidden className={cn('size-1.5 rounded-full', STATUS_DOT[loaderSt])} />
-                      {STATUS_LABEL[loaderSt]}
-                    </span>
-                  ) : null}
+                  {loaderSt ? <StatusBadge status={loaderSt} className="self-center" /> : null}
                 </div>
                 <span className="truncate text-label text-ink-2">
                   {(crew === 'A' ? f.loaderCrewAName : f.loaderCrewBName) ?? '-'}
@@ -555,19 +551,16 @@ function TruckCard({
           </span>
           <LoadBadge loaded={loaded} />
         </div>
-        {out ? (
-          <span className="flex min-w-0 items-center gap-1 text-label text-st-breakdown">
-            <Wrench className="size-3 shrink-0" aria-hidden />
-            <span className="truncate">
-              {STATUS_LABEL[st]}, {tr('di luar MF')}
-            </span>
-          </span>
-        ) : (
-          <span className="truncate text-label text-ink-3">
+        <span className="flex min-w-0">
+          <Badge tone={STATUS_TONE[st]} icon={out ? Wrench : undefined} className="py-0">
             {STATUS_LABEL[st]}
-            {act && (st === 'operating' || st === 'delay') ? `, ${ACTIVITY_LABEL[act]}` : ''}
-          </span>
-        )}
+            {out
+              ? `, ${tr('di luar MF')}`
+              : act && (st === 'operating' || st === 'delay')
+                ? `, ${ACTIVITY_LABEL[act]}`
+                : ''}
+          </Badge>
+        </span>
         <span className="mt-1 flex h-5 items-center gap-1 overflow-hidden">
           {st === 'breakdown' && t.fleetId && onReplace ? (
             <button
@@ -580,26 +573,19 @@ function TruckCard({
             </button>
           ) : null}
           {order ? (
-            <span
-              className={cn(
-                'truncate text-label',
-                order.status === 'sent' ? 'text-accent-text' : 'text-st-operating',
-              )}
-            >
+            <Badge tone={ORDER_TONE[order.status] ?? 'neutral'} className="min-w-0 shrink py-0">
               {tr('Perintah: {0}', ORDER_STATUS_LABEL[order.status])}
-            </span>
+            </Badge>
           ) : null}
           {badges.includes('ready') ? (
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-sign border border-line px-1.5 text-label text-ink">
-              <CircleCheck className="size-3 shrink-0 text-st-operating" aria-hidden />
+            <Badge tone="operating" icon={CircleCheck} className="py-0">
               {tr('Siap')}
-            </span>
+            </Badge>
           ) : null}
           {badges.includes('unacknowledged') ? (
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-sign border border-accent/60 px-1.5 text-label text-accent-text">
-              <Clock className="size-3 shrink-0" aria-hidden />
+            <Badge tone="delay" icon={Clock} className="py-0">
               {tr('Belum diterima')}
-            </span>
+            </Badge>
           ) : null}
         </span>
       </div>
@@ -672,8 +658,13 @@ function OrdersPanel({ orders, loaderOf }: { orders: OrderLite[]; loaderOf: (id:
                   <td className="tabular px-4 py-2 text-ink-2">{fmtTimeSec(o.createdAt)}</td>
                   <td className="px-4 py-2 font-semibold text-ink">{o.unitId}</td>
                   <td className="px-4 py-2 text-ink">{orderText(o, loaderOf)}</td>
-                  <td className={cn('px-4 py-2', late ? 'font-medium text-st-delay' : 'text-ink-2')}>
-                    {late ? tr('Belum diterima {0}', fmtDuration(age)) : ORDER_STATUS_LABEL[o.status]}
+                  <td className="px-4 py-2">
+                    <Badge
+                      tone={late ? 'delay' : (ORDER_TONE[o.status] ?? 'neutral')}
+                      icon={late ? Clock : undefined}
+                    >
+                      {late ? tr('Belum diterima {0}', fmtDuration(age)) : ORDER_STATUS_LABEL[o.status]}
+                    </Badge>
                   </td>
                   <td className="tabular px-4 py-2 text-right text-ink-2">
                     {resp != null ? fmtDuration(resp) : '-'}

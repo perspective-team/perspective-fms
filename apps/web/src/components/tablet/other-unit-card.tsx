@@ -3,7 +3,7 @@
 import { fmtDistance } from '@fms/domain'
 import { distance, point } from '@turf/turf'
 import { LocateFixed } from 'lucide-react'
-import { StatusBadge } from '@/components/live/status-badge'
+import { StatusDot } from '@/components/live/status-badge'
 import { Button } from '@/components/ui/button'
 import { tr } from '@/lib/i18n'
 import { useUnits } from '@/lib/live/store'
@@ -47,7 +47,7 @@ export function OtherUnitCard({
         <span className="stretch-condensed text-title font-bold text-ink">{u.id}</span>
         {u.fl ? <span className="text-dense text-ink-2">{tr('Fleet {0}', u.fl)}</span> : null}
       </div>
-      <StatusBadge status={u.st} reason={reasonName ?? u.rs ?? undefined} className="text-section" />
+      <StatusDot status={u.st} reason={reasonName ?? u.rs ?? undefined} className="text-section" />
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-section">
         {rows.map(([k, v]) => (
           <div key={k} className="contents">

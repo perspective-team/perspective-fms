@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle, Info } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
+import { StatusBadge } from '@/components/live/status-badge'
 import { ErrorState, LoadingRows } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
 import {
@@ -19,7 +20,6 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import { ApiError, api } from '@/lib/api'
 import type { ReplacementView } from '@/lib/fleet-setting'
 import { localized, tr } from '@/lib/i18n'
-import { STATUS_DOT, STATUS_LABEL } from '@/lib/status'
 import { cn } from '@/lib/utils'
 
 const REASON_LABEL: Record<string, string> = localized({
@@ -343,12 +343,7 @@ function UnitHead({
     <div className="flex flex-wrap items-baseline gap-x-3">
       <span className="text-ui font-semibold text-ink">{unitId}</span>
       <span className="text-label text-ink-2">{modelId}</span>
-      {status ? (
-        <span className="inline-flex items-center gap-1 text-label text-ink-2">
-          <span aria-hidden className={cn('size-1.5 rounded-full', STATUS_DOT[status])} />
-          {STATUS_LABEL[status]}
-        </span>
-      ) : null}
+      {status ? <StatusBadge status={status} className="self-center" /> : null}
     </div>
   )
 }

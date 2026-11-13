@@ -1,6 +1,7 @@
 'use client'
 
 import { fmtDuration, fmtNumber, fmtTime } from '@fms/domain'
+import { Badge } from '@/components/live/status-badge'
 import {
   ATTENDANCE_TAG_LABEL,
   type AttendanceRow,
@@ -9,14 +10,11 @@ import {
   type P2hState,
 } from '@/lib/attendance'
 import { tr } from '@/lib/i18n'
+import type { Tone } from '@/lib/status'
 import { cn } from '@/lib/utils'
 import { StatusCell } from './attendance-cards'
 
-const P2H_CLASS: Record<P2hState, string> = {
-  pass: 'text-ink',
-  fail: 'text-st-breakdown font-semibold',
-  none: 'text-ink-3',
-}
+const P2H_TONE: Record<P2hState, Tone> = { pass: 'operating', fail: 'breakdown', none: 'neutral' }
 
 const num = (v: number | null) => (v === null ? '-' : fmtNumber(v, 1))
 
@@ -121,7 +119,9 @@ export function AttendanceTable({
                 <td className={td}>
                   <StatusCell status={r.status} lateMin={r.lateMin} />
                 </td>
-                <td className={cn(td, 'whitespace-nowrap', P2H_CLASS[r.p2h])}>{P2H_STATE_LABEL[r.p2h]}</td>
+                <td className={td}>
+                  <Badge tone={P2H_TONE[r.p2h]}>{P2H_STATE_LABEL[r.p2h]}</Badge>
+                </td>
                 <td className={cn(td, 'tabular text-right text-ink-2')}>{num(r.hmStart)}</td>
                 <td className={cn(td, 'tabular text-right text-ink')}>
                   {r.lastLogoutAt ? fmtTime(r.lastLogoutAt) : '-'}

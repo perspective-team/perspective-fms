@@ -9,6 +9,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { ReplacementSheet } from '@/components/dispatch/replacement-sheet'
+import { Badge } from '@/components/live/status-badge'
 import { PageBody, PageHeader } from '@/components/shell/page-header'
 import { matchesQuery, SearchInput } from '@/components/shell/search-input'
 import { EmptyState, ErrorState, LoadingRows } from '@/components/states/states'
@@ -17,6 +18,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import { ApiError, api } from '@/lib/api'
 import { localized, tr } from '@/lib/i18n'
 import { useLive } from '@/lib/live/store'
+import { ALERT_STATUS, ALERT_TONE } from '@/lib/status'
 import { cn } from '@/lib/utils'
 import { SEV } from './severity'
 
@@ -34,18 +36,6 @@ export const ALERT_TYPE_LABEL: Record<AlertType, string> = localized(
       fatigue: 'Fatigue operator',
       fit_to_work: 'Operator belum fit',
       system: 'Sistem',
-    }),
-  ),
-)
-
-const STATUS_LABEL: Record<AlertLite['status'], string> = localized(
-  localized(
-    localized({
-      open: 'Baru',
-      acknowledged: 'Diterima',
-      in_progress: 'Ditangani',
-      resolved: 'Selesai',
-      dismissed: 'Diabaikan',
     }),
   ),
 )
@@ -251,7 +241,9 @@ export function AlertsView() {
                   <td className="px-3 py-2 text-ink-2">{ALERT_TYPE_LABEL[a.type]}</td>
                   <td className="px-3 py-2 text-ink">{a.title}</td>
                   <td className="max-w-[260px] truncate px-3 py-2 text-ink-2">{a.locationLabel ?? '-'}</td>
-                  <td className="px-3 py-2 text-ink-2">{STATUS_LABEL[a.status]}</td>
+                  <td className="px-3 py-2">
+                    <Badge tone={ALERT_TONE[a.status]}>{ALERT_STATUS[a.status]}</Badge>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -319,9 +311,9 @@ function AlertDrawer({ id, onClose }: { id: number | null; onClose: () => void }
                 {SEV[d.severity].label}
                 <span className="text-ink-3">/</span>
                 {ALERT_TYPE_LABEL[d.type]}
-                <span className="ml-auto rounded-sign border border-line px-1.5 py-0.5">
-                  {STATUS_LABEL[d.status]}
-                </span>
+                <Badge tone={ALERT_TONE[d.status]} className="ml-auto">
+                  {ALERT_STATUS[d.status]}
+                </Badge>
               </div>
               <SheetTitle className="text-section font-semibold text-ink">{d.title}</SheetTitle>
               <SheetDescription className="text-ui text-ink-2">{d.message}</SheetDescription>

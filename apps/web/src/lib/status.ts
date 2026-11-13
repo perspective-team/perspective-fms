@@ -30,6 +30,42 @@ export const STATUS_DOT: Record<UnitStatus, string> = {
   offline: 'bg-st-offline',
 }
 
+/** Nada warna lencana (`Badge`), cuma dari token status yang ada. */
+export type Tone =
+  | 'operating'
+  | 'delay'
+  | 'standby'
+  | 'breakdown'
+  | 'offline'
+  | 'serious'
+  | 'info'
+  | 'neutral'
+
+export const STATUS_TONE: Record<UnitStatus, Tone> = {
+  operating: 'operating',
+  delay: 'delay',
+  standby: 'standby',
+  breakdown: 'breakdown',
+  maintenance: 'breakdown',
+  offline: 'offline',
+}
+
+export const BREAKDOWN_TONE: Record<string, Tone> = {
+  reported: 'breakdown',
+  acknowledged: 'serious',
+  mechanic_dispatched: 'delay',
+  in_repair: 'delay',
+  resolved: 'operating',
+}
+
+export const ALERT_TONE: Record<AlertLite['status'], Tone> = {
+  open: 'breakdown',
+  acknowledged: 'serious',
+  in_progress: 'delay',
+  resolved: 'operating',
+  dismissed: 'neutral',
+}
+
 export const STATUS_ORDER: UnitStatus[] = [
   'operating',
   'delay',
