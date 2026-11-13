@@ -18,6 +18,8 @@ import { fitRiskLabel } from '@/lib/fit-check'
 import { tr } from '@/lib/i18n'
 import { materialOf, useMaterials } from '@/lib/materials'
 import { P2H_SECTIONS } from '@/lib/p2h'
+import { STATUS_DOT } from '@/lib/status'
+import { cn } from '@/lib/utils'
 import { StatusCell } from './attendance-cards'
 
 const P2H_LABEL = new Map<string, string>(P2H_SECTIONS.flatMap((s) => s.items.map((i) => [i.key, i.label])))
@@ -125,6 +127,10 @@ function Item({ label, children }: { label: string; children: React.ReactNode })
 function SessionCard({ s }: { s: AttendanceSessionDetail }) {
   const materials = useMaterials().data?.materials ?? []
   const sum = s.summary
+  const statusRows = SUMMARY_STATUSES.map((st) => ({ st, sec: sum?.statusSeconds[st] ?? 0 })).filter(
+    (r) => r.sec > 0,
+  )
+  const statusTotal = statusRows.reduce((a, r) => a + r.sec, 0)
   const hmSource =
     s.hmLogoutSource === 'operator'
       ? tr('diketik operator')
@@ -213,11 +219,18 @@ function SessionCard({ s }: { s: AttendanceSessionDetail }) {
               ))}
             </div>
           ) : null}
-          <ul className="flex flex-wrap gap-x-4 gap-y-1">
-            {SUMMARY_STATUSES.filter((st) => (sum.statusSeconds[st] ?? 0) > 0).map((st) => (
-              <li key={st} className="inline-flex items-center gap-1.5">
-                <StatusBadge status={st} />
-                <span className="tabular text-ink">{fmtDuration(sum.statusSeconds[st] ?? 0)}</span>
+          {/* satu baris per status: lencana, batang proporsi sesi, durasi rata kanan */}
+          <ul className="flex flex-col gap-1.5">
+            {statusRows.map(({ st, sec }) => (
+              <li key={st} className="grid grid-cols-[auto_1fr_auto] items-center gap-3">
+                <StatusBadge status={st} fixed />
+                <span aria-hidden className="h-1.5 overflow-hidden rounded-full bg-surface-3">
+                  <span
+                    className={cn('block h-full rounded-full', STATUS_DOT[st])}
+                    style={{ width: `${(sec / statusTotal) * 100}%` }}
+                  />
+                </span>
+                <span className="tabular min-w-16 text-right text-ink">{fmtDuration(sec)}</span>
               </li>
             ))}
           </ul>

@@ -7,14 +7,14 @@ const rows = (page: Page) => page.locator('tbody tr')
 async function openUnits(page: Page, user = 'dispatcher') {
   await login(page, user)
   await page.goto('/units')
-  await expect(rows(page)).toHaveCount(38, { timeout: 30_000 })
+  await expect(rows(page)).toHaveCount(40, { timeout: 30_000 })
 }
 
-test('daftar unit: 38 baris, cari, chip, buka detail', async ({ page }) => {
+test('daftar unit: 40 baris, cari, chip, buka detail', async ({ page }) => {
   await openUnits(page)
   const search = page.getByRole('searchbox', { name: 'Cari kode unit atau operator' })
   await search.fill('DT-10')
-  await expect(rows(page)).toHaveCount(7)
+  await expect(rows(page)).toHaveCount(8)
   await search.fill('')
 
   await page.getByRole('button', { name: 'Excavator', exact: true }).click()
@@ -22,7 +22,7 @@ test('daftar unit: 38 baris, cari, chip, buka detail', async ({ page }) => {
   await page.getByRole('button', { name: 'Support', exact: true }).click()
   await expect(rows(page)).toHaveCount(7)
   await page.getByRole('button', { name: 'Semua', exact: true }).click()
-  await expect(rows(page)).toHaveCount(38)
+  await expect(rows(page)).toHaveCount(40)
 
   const box = page
     .getByRole('group', { name: 'Jumlah unit per status' })
@@ -32,12 +32,12 @@ test('daftar unit: 38 baris, cari, chip, buka detail', async ({ page }) => {
   await expect(box).toHaveAttribute('aria-pressed', 'true')
   await expect(rows(page)).toHaveCount(n)
   await box.click()
-  await expect(rows(page)).toHaveCount(38)
+  await expect(rows(page)).toHaveCount(40)
 
   await search.fill('zzz')
   await expect(page.getByText('Tidak ada unit yang cocok')).toBeVisible()
   await page.getByRole('button', { name: 'Hapus saringan' }).click()
-  await expect(rows(page)).toHaveCount(38)
+  await expect(rows(page)).toHaveCount(40)
 
   await page.getByRole('link', { name: 'DT-103' }).click()
   await expect(page).toHaveURL(/\/units\/DT-103$/)
@@ -51,7 +51,7 @@ test('diam saat operasi: tiap baris punya alasan diam', async ({ page }) => {
   await expect(rows(page).first().or(page.getByText('Tidak ada unit yang cocok'))).toBeVisible()
   await expect(rows(page).filter({ hasNot: page.locator('[data-stop]') })).toHaveCount(0)
   await chip.click()
-  await expect(rows(page)).toHaveCount(38)
+  await expect(rows(page)).toHaveCount(40)
 })
 
 test('urutan beku', async ({ page }) => {
@@ -79,7 +79,7 @@ test('detail: kolom kiri, tab, peta mini ke Peta Live', async ({ page }) => {
   const tabs = page.getByRole('tab')
   await expect(tabs).toHaveText(['Kinerja', 'Fuel', 'Keselamatan', 'Perawatan', 'Riwayat'])
   const live = page.getByRole('region', { name: 'Keadaan DT-103 sekarang' })
-  await expect(live.getByText('HMBD', { exact: true })).toBeVisible()
+  await expect(live.getByText('HM saat breakdown terakhir', { exact: true })).toBeVisible()
 
   const yesterday = page.getByRole('button', { name: 'Kemarin', exact: true })
   await yesterday.click()
@@ -140,7 +140,10 @@ test('tab keselamatan dan perawatan tampil tanpa error', async ({ page }) => {
   await page.getByRole('tab', { name: 'Perawatan' }).click()
   await expect(panel.getByText('MTBF', { exact: true })).toBeVisible({ timeout: 30_000 })
   await expect(
-    panel.getByRole('columnheader', { name: 'HMBD' }).or(panel.getByText('Belum ada breakdown')).first(),
+    panel
+      .getByRole('columnheader', { name: 'HM saat breakdown dilaporkan' })
+      .or(panel.getByText('Belum ada breakdown'))
+      .first(),
   ).toBeVisible()
   await expect(panel.getByRole('alert')).toHaveCount(0)
 })

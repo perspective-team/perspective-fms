@@ -82,10 +82,10 @@ Checklist buat dicoba tangan sebelum merge. Semua fitur ini sudah lulus tes otom
 - [ ] Menu Unit, urutan beku: klik header Rit lalu tunggu status unit berubah, baris tidak loncat, cuma isi sel yang berubah. Ganti saringan atau klik header lagi = urutan dihitung ulang.
 - [ ] Menu Unit > Export Excel: isi file sama dengan tabel (urutan dan saringan). Login `manager` atau role tanpa Produksi / Fuel: kolom itu hilang di tabel dan di Excel.
 - [ ] Detail unit (klik DT-103): kolom kiri live (status, operator + jam login, speed, fuel), peta mini; klik peta mini membuka Peta Live dengan DT-103 terpilih dan diikuti (`/live?unit=DT-103`). Tombol Kembali browser normal, `/units/XX-999` = halaman tidak ditemukan dengan link balik.
-- [ ] Detail unit, tiap tab (Kinerja, Fuel, Keselamatan, Perawatan, Riwayat) dengan tiap periode: tidak ada angka aneh, tab kosong menampilkan pesan, Perawatan menampilkan HMBD + MTBF + MTTR ("Belum ada breakdown" kalau kosong).
+- [ ] Detail unit, tiap tab (Kinerja, Fuel, Keselamatan, Perawatan, Riwayat) dengan tiap periode: tidak ada angka aneh, tab kosong menampilkan pesan, Perawatan menampilkan kolom "HM saat breakdown dilaporkan" + MTBF + MTTR ("Belum ada breakdown" kalau kosong).
 - [ ] Hak akses menu Unit: `safety` cuma melihat tab yang kuncinya dimiliki (cabut Fuel di Hak akses, tab Fuel hilang tanpa muat ulang). Peta Live punya tombol "Buka detail" cuma untuk role yang boleh Unit.
 - [ ] S7 Menu Unit, chip "Diam saat operasi" (dengan angka): menyaring unit Operasi/Delay yang speed-nya 0. Sel Status menambah alasan (mis. "Loading", "Queue loading", atau "Diam tanpa alasan" kuning) + ikon timer dan lama diam ("< 1 mnt", lalu menit). Unit mulai jalan = keluar dari daftar tanpa klik ulang. Saringan tanpa hasil: pesan kosong di tengah area tabel.
-- [ ] S7 Detail unit: peta mini memakai ikon unit asli (jenis, warna status, muatan, arah), baris HMBD di kolom kiri (angka atau "-"), kolom kiri menempel setinggi layar (gulir halaman: kolom kiri diam, cuma kolom kanan yang bergerak; isi kolom kiri menggulir sendiri kalau layar pendek), grafik fase siklus di tab Kinerja selebar penuh.
+- [ ] S7 Detail unit: peta mini memakai ikon unit asli (jenis, warna status, muatan, arah), baris "HM saat breakdown terakhir" di kolom kiri (angka + jam lapor, atau "-"), kolom kiri menempel setinggi layar (gulir halaman: kolom kiri diam, cuma kolom kanan yang bergerak; isi kolom kiri menggulir sendiri kalau layar pendek), grafik fase siklus di tab Kinerja selebar penuh.
 - [ ] S7 Playback: pilih truk 8 jam: pita tipis berwarna di bawah grafik speed (Loading, Antri, Dumping, Jalan, Delay, Lainnya + legenda). Speed turun ke 0 di Loading/Antri cocok dengan warna pitanya; tooltip grafik menyebut aktivitas, baris kontrol menampilkan aktivitas di posisi scrubber.
 - [ ] S7 Safety: kotak cari "Cari operator, unit, atau lokasi", chip tingkat, Tindak lanjut (Belum ditindak / Sudah dibina / Ditutup), Unit, Hapus filter. Tabel event, titik peta, dan header "{n} dari {total} event" ikut berubah; tabel skor operator ikut kotak cari saja. Filter tanpa hasil: pesan kosong + Hapus filter.
 - [ ] S7 Pengaturan > Aturan alert: navigasi kiri Overspeed / Idle / Fuel / Offline, satu bagian tampil. Ubah angka di Idle lalu pindah ke Fuel: tombol Idle bertanda "Diubah"; isi angka salah: "Cek isian" merah. Simpan sekali menyimpan semua bagian.
@@ -98,6 +98,19 @@ Checklist buat dicoba tangan sebelum merge. Semua fitur ini sudah lulus tes otom
 - [ ] Tablet, kamera peta mengikuti unit: pindah mulus sekitar 0,9 detik tanpa tersendat.
 - [ ] Mode EN (tombol bahasa): tidak ada teks Indonesia tersisa di layar baru.
 - [ ] Demo Panel: reset mengembalikan fleet bawaan, skenario SCN-05/06/09 tetap jalan.
+
+## Feedback 14 Nov
+
+Halaman control room lain (jalankan `make seed` dulu supaya truk cadangan DT-108 dan DT-214 ada):
+
+- [ ] Kehadiran, klik operator: "Ringkasan sesi" berupa daftar tegak, satu baris per status (lencana kiri, batang proporsi tipis, durasi rata kanan). Jumlah batang terasa sebanding dengan durasinya.
+- [ ] Lencana status sama lebar dan sejajar di kolom: Unit, Kehadiran (Status dan P2H), Alert, Dispatch (kartu truk dan alat muat), editor fleet (daftar Hauler). Lencana di teks biasa (header detail unit, hover peta) tetap ringkas.
+- [ ] Semua dropdown `<select>` (Alert, Breakdown, Playback, Laporan, Master Data, Site Editor, editor fleet, Komunikasi, Operator): panah berjarak dari tepi kanan sama dengan jarak teks dari tepi kiri, panah terlihat di tema gelap dan terang, teks panjang tidak menabrak panah.
+- [ ] Operator: di samping kotak cari ada filter Crew, Peran, Foto (Ada foto / Belum ada foto) dan urutan Nama A-Z, Nama Z-A, Terakhir diubah. Ganti foto satu operator, pilih "Terakhir diubah": operator itu paling atas, kartunya menulis "Diubah {tanggal}". Filter tanpa hasil: tombol "Hapus pencarian dan filter".
+- [ ] Setting fleet, buka/buat fleet: di bagian Dumping point ada tombol "Tambah disposal area". Klik: Site Editor terbuka di tab baru, langsung mode gambar polygon dengan tipe Dumping. Simpan disposal baru (hubungkan ke road), kembali ke tab fleet: disposal baru muncul di pilihan tanpa muat ulang.
+- [ ] Komunikasi, chat unit truk: isian "Alat muat untuk pesan cepat" berisi alat muat fleet aktif, bawaan = alat muat fleet unit itu (ditandai "fleet unit ini"); template "Setelah dumping, pindah ke ..." ikut berubah. Kanal broadcast: isian "Jam untuk pesan cepat" (kosong = 30 menit dari sekarang). Isian tidak tampil kalau tidak ada template yang memakainya.
+- [ ] Detail unit yang pernah breakdown: baris "HM saat breakdown terakhir" + jam lapor + "Mesin hidup saat breakdown" (kalau tercatat). Tab Perawatan: kolom "HM saat breakdown dilaporkan".
+- [ ] Unit: 40 unit. DT-108 (HD785-7) dan DT-214 (HD465-7R) Standby di parkiran tanpa fleet; DT-107 breakdown, Cari pengganti menawarkan DT-108.
 
 ## Keputusan yang masih menunggu
 

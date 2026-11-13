@@ -116,6 +116,20 @@
   }
 }
 
+/*
+ * <select> native: panah sendiri dengan jarak kanan = jarak kiri teks (0,5rem), sama seperti SearchSelect.
+ * Sengaja di luar @layer supaya menang atas px-* di komponen: padding semua select seragam.
+ */
+select:not([multiple]):not([size]) {
+  appearance: none;
+  background-image: var(--select-chevron);
+  background-repeat: no-repeat;
+  background-position: right 0.5rem center;
+  background-size: 1rem;
+  /* kiri 0,5rem; kanan 0,5rem + panah 1rem + jarak 0,5rem */
+  padding-inline: 0.5rem 2rem;
+}
+
 @utility tabular {
   font-variant-numeric: tabular-nums;
 }

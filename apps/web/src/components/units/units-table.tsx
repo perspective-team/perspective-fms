@@ -181,7 +181,7 @@ function UnitRow({
         {unit ? <span className="ml-2 text-dense text-ink-3">{unit.model}</span> : null}
       </th>
       <td className={td}>
-        {live.st ? <StatusBadge status={live.st} reason={reasonText(live.rs, reasonName)} /> : '-'}
+        {live.st ? <StatusBadge status={live.st} reason={reasonText(live.rs, reasonName)} fixed /> : '-'}
         {live.stop ? <StopNote reason={live.stop} minutes={live.stopMin} /> : null}
       </td>
       <td className={cn(td, operator ? '' : 'text-ink-3')}>{operator ?? '-'}</td>

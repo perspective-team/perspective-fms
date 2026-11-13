@@ -302,7 +302,7 @@ export function DispatchBoard() {
                     {f.loaderUnitId}{' '}
                     <span className="text-dense font-normal text-ink-2">{f.loaderModel}</span>
                   </h2>
-                  {loaderSt ? <StatusBadge status={loaderSt} className="self-center" /> : null}
+                  {loaderSt ? <StatusBadge status={loaderSt} fixed className="self-center" /> : null}
                 </div>
                 <span className="truncate text-label text-ink-2">
                   {(crew === 'A' ? f.loaderCrewAName : f.loaderCrewBName) ?? '-'}
@@ -552,7 +552,7 @@ function TruckCard({
           <LoadBadge loaded={loaded} />
         </div>
         <span className="flex min-w-0">
-          <Badge tone={STATUS_TONE[st]} icon={out ? Wrench : undefined} className="py-0">
+          <Badge tone={STATUS_TONE[st]} icon={out ? Wrench : undefined} fixed className="py-0">
             {STATUS_LABEL[st]}
             {out
               ? `, ${tr('di luar MF')}`

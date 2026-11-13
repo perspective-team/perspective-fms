@@ -1,5 +1,6 @@
 'use client'
 
+import { fmtDateShort } from '@fms/domain'
 import { useQuery } from '@tanstack/react-query'
 import { IdCard, Pencil, Search } from 'lucide-react'
 import { useMemo, useState } from 'react'
@@ -10,26 +11,45 @@ import { EmptyState, ErrorState, LoadingRows } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
 import { tr } from '@/lib/i18n'
+import {
+  filterSortOperators,
+  type OperatorFilter,
+  type OperatorSort,
+  type PhotoFilter,
+} from '@/lib/operator-list'
 import { photoUrl } from '@/lib/operator-photo'
 import { cn } from '@/lib/utils'
 import { OperatorAvatar } from './operator-avatar'
 import { type OperatorCardData, OperatorDialog } from './operator-dialog'
 
 /** Menu Operator: kartu foto, nama, NIK. Ubah foto dan NIK butuh akses Master Data. */
+const NO_FILTER: OperatorFilter = { crew: 'all', role: 'all', photo: 'all' }
+const toolSelect = 'h-8 rounded-control border border-line bg-surface-2 text-dense text-ink'
+
 export function OperatorsView({ canEdit }: { canEdit: boolean }) {
   const [q, setQ] = useState('')
+  const [filter, setFilter] = useState<OperatorFilter>(NO_FILTER)
+  const [sort, setSort] = useState<OperatorSort>('name_asc')
   const [editing, setEditing] = useState<OperatorCardData | null>(null)
   const list = useQuery({
     queryKey: ['operators-page'],
     queryFn: () => api<OperatorCardData[]>('/api/operators'),
   })
+  const crews = useMemo(() => [...new Set((list.data ?? []).map((o) => o.crew))].sort(), [list.data])
+  const roles = useMemo(() => [...new Set((list.data ?? []).map((o) => o.role))].sort(), [list.data])
   const rows = useMemo(
     () =>
-      (list.data ?? []).filter((o) =>
-        matchesQuery(q, o.id, o.name, o.employeeNo, `crew ${o.crew}`, roleLabel(o.role), o.units),
+      filterSortOperators(
+        (list.data ?? []).filter((o) =>
+          matchesQuery(q, o.id, o.name, o.employeeNo, `crew ${o.crew}`, roleLabel(o.role), o.units),
+        ),
+        filter,
+        sort,
       ),
-    [list.data, q],
+    [list.data, q, filter, sort],
   )
+  const set = <K extends keyof OperatorFilter>(k: K, v: OperatorFilter[K]) =>
+    setFilter((f) => ({ ...f, [k]: v }))
 
   return (
     <PageBody>
@@ -40,7 +60,57 @@ export function OperatorsView({ canEdit }: { canEdit: boolean }) {
             ? tr('Foto, nama, dan NIK setiap operator. Klik kartu untuk ganti foto atau NIK.')
             : tr('Foto, nama, dan NIK setiap operator.')
         }
-        actions={<SearchInput value={q} onChange={setQ} placeholder={tr('Cari nama, NIK, atau unit')} />}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <SearchInput value={q} onChange={setQ} placeholder={tr('Cari nama, NIK, atau unit')} />
+            <select
+              aria-label={tr('Filter crew')}
+              value={filter.crew}
+              onChange={(e) => set('crew', e.target.value)}
+              className={toolSelect}
+            >
+              <option value="all">{tr('Semua crew')}</option>
+              {crews.map((c) => (
+                <option key={c} value={c}>
+                  {tr('Crew {0}', c)}
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label={tr('Filter peran')}
+              value={filter.role}
+              onChange={(e) => set('role', e.target.value)}
+              className={toolSelect}
+            >
+              <option value="all">{tr('Semua peran')}</option>
+              {roles.map((r) => (
+                <option key={r} value={r}>
+                  {roleLabel(r)}
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label={tr('Filter foto')}
+              value={filter.photo}
+              onChange={(e) => set('photo', e.target.value as PhotoFilter)}
+              className={toolSelect}
+            >
+              <option value="all">{tr('Semua foto')}</option>
+              <option value="with">{tr('Ada foto')}</option>
+              <option value="without">{tr('Belum ada foto')}</option>
+            </select>
+            <select
+              aria-label={tr('Urutkan')}
+              value={sort}
+              onChange={(e) => setSort(e.target.value as OperatorSort)}
+              className={toolSelect}
+            >
+              <option value="name_asc">{tr('Nama A-Z')}</option>
+              <option value="name_desc">{tr('Nama Z-A')}</option>
+              <option value="updated_desc">{tr('Terakhir diubah')}</option>
+            </select>
+          </div>
+        }
       />
 
       {list.isPending ? (
@@ -61,10 +131,17 @@ export function OperatorsView({ canEdit }: { canEdit: boolean }) {
         <EmptyState
           icon={Search}
           title={tr('Tidak ada operator yang cocok')}
-          description={tr('Kata cari tidak cocok dengan nama, NIK, atau unit operator mana pun.')}
+          description={tr('Pencarian atau filter tidak cocok dengan operator mana pun.')}
           action={
-            <Button variant="secondary" size="sm" onClick={() => setQ('')}>
-              {tr('Hapus pencarian')}
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                setQ('')
+                setFilter(NO_FILTER)
+              }}
+            >
+              {tr('Hapus pencarian dan filter')}
             </Button>
           }
         />
@@ -102,6 +179,11 @@ function Card({ op, onEdit }: { op: OperatorCardData; onEdit?: () => void }) {
           {op.units ? <span className="tabular">{op.units}</span> : null}
           {op.isActive ? null : <span className="text-st-delay">{tr('Nonaktif')}</span>}
         </span>
+        {op.updatedAt ? (
+          <span className="tabular text-label text-ink-3">
+            {tr('Diubah {0}', fmtDateShort(op.updatedAt))}
+          </span>
+        ) : null}
       </div>
       {onEdit ? <Pencil className="size-4 shrink-0 text-ink-3" aria-hidden /> : null}
     </>

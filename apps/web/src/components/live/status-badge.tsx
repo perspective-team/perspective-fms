@@ -41,6 +41,7 @@ export function Badge({
   icon: Icon,
   dot = !Icon && tone !== 'neutral',
   title,
+  fixed = false,
   className,
   children,
 }: {
@@ -48,6 +49,8 @@ export function Badge({
   icon?: LucideIcon
   dot?: boolean
   title?: string
+  /** Lebar minimum sama + isi di tengah, untuk kolom tabel/daftar supaya lencana sejajar. */
+  fixed?: boolean
   className?: string
   children: ReactNode
 }) {
@@ -57,6 +60,7 @@ export function Badge({
       title={title}
       className={cn(
         'inline-flex max-w-full shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2 py-0.5 text-label font-medium text-ink',
+        fixed && 'min-w-28 justify-center',
         t.box,
         className,
       )}
@@ -75,14 +79,16 @@ export function Badge({
 export function StatusBadge({
   status,
   reason,
+  fixed,
   className,
 }: {
   status: UnitStatus
   reason?: string | null
+  fixed?: boolean
   className?: string
 }) {
   return (
-    <Badge tone={STATUS_TONE[status]} className={className}>
+    <Badge tone={STATUS_TONE[status]} fixed={fixed} className={className}>
       {STATUS_LABEL[status]}
       {reason ? <span className="font-normal text-ink-2"> {reason}</span> : null}
     </Badge>

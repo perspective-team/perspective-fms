@@ -242,7 +242,9 @@ export function AlertsView() {
                   <td className="px-3 py-2 text-ink">{a.title}</td>
                   <td className="max-w-[260px] truncate px-3 py-2 text-ink-2">{a.locationLabel ?? '-'}</td>
                   <td className="px-3 py-2">
-                    <Badge tone={ALERT_TONE[a.status]}>{ALERT_STATUS[a.status]}</Badge>
+                    <Badge tone={ALERT_TONE[a.status]} fixed>
+                      {ALERT_STATUS[a.status]}
+                    </Badge>
                   </td>
                 </tr>
               ))}

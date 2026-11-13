@@ -23,9 +23,10 @@ export function nikTaken(e: unknown, nik: string | null): AppError | null {
 
 export async function list() {
   const rows = await repo.list()
-  return rows.map(({ photoUpdatedAt, ...r }) => ({
+  return rows.map(({ photoUpdatedAt, updatedAt, ...r }) => ({
     ...r,
     photoUpdatedAt: photoUpdatedAt?.toISOString() ?? null,
+    updatedAt: updatedAt?.toISOString() ?? null,
   }))
 }
 

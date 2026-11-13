@@ -54,9 +54,7 @@ export function TabMaintenance({ unitId, period }: { unitId: string; period: Uni
             <th className={TH}>{tr('Dilaporkan')}</th>
             <th className={TH}>{tr('Selesai')}</th>
             <th className={`${TH} text-right`}>{tr('Lama|durasi')}</th>
-            <th className={`${TH} text-right`} title={tr('HM saat breakdown dilaporkan')}>
-              HMBD
-            </th>
+            <th className={`${TH} text-right`}>{tr('HM saat breakdown dilaporkan')}</th>
             <th className={`${TH} text-right`}>{tr('HM selesai')}</th>
             <th className={`${TH} text-right`}>{tr('Jam mesin saat perbaikan')}</th>
             <th className={TH}>{tr('Status')}</th>

@@ -1,6 +1,6 @@
 'use client'
 
-import { fmtDuration, fmtNumber, fmtQty, fmtTime, fmtTimeSec, shiftAt } from '@fms/domain'
+import { fmtDateTime, fmtDuration, fmtNumber, fmtQty, fmtTime, fmtTimeSec, shiftAt } from '@fms/domain'
 import { History, MessageSquare, Send } from 'lucide-react'
 import Link from 'next/link'
 import { useMemo } from 'react'
@@ -143,8 +143,25 @@ export function UnitLiveColumn({
           ) : null}
           <Row label={tr('Fuel rate')}>{u?.fuelLph != null ? fmtQty(u.fuelLph, tr('L/jam'), 1) : '-'}</Row>
           <Row label="HM">{hm != null ? fmtNumber(hm, 1) : '-'}</Row>
-          <Row label="HMBD">
-            {stats.data?.hmBreakdown != null ? fmtNumber(stats.data.hmBreakdown, 1) : '-'}
+          {/* HMBD = HM yang dicatat saat breakdown terakhir dilaporkan (snapshot), bukan jam perbaikan */}
+          <Row label={tr('HM saat breakdown terakhir')}>
+            {stats.data?.hmBreakdown != null ? (
+              <>
+                {fmtNumber(stats.data.hmBreakdown, 1)}
+                {stats.data.hmBreakdownAt ? (
+                  <span className="block text-label text-ink-3">
+                    {tr('dilaporkan {0}', fmtDateTime(stats.data.hmBreakdownAt))}
+                  </span>
+                ) : null}
+                {stats.data.hmBreakdownEngineSeconds != null ? (
+                  <span className="block text-label text-ink-3">
+                    {tr('Mesin hidup saat breakdown {0}', fmtDuration(stats.data.hmBreakdownEngineSeconds))}
+                  </span>
+                ) : null}
+              </>
+            ) : (
+              '-'
+            )}
           </Row>
           {master?.ratedPayloadT != null ? (
             <Row label={tr('Payload nominal')}>{fmtQty(master.ratedPayloadT, 't')}</Row>

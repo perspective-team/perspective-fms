@@ -34,10 +34,19 @@ export const STATUS_META: Record<AttendanceStatus, { icon: LucideIcon; text: str
   off_schedule: { icon: UserRoundPlus, text: 'text-st-standby', tone: 'standby' },
 }
 
-export function StatusCell({ status, lateMin }: { status: AttendanceStatus; lateMin: number | null }) {
+export function StatusCell({
+  status,
+  lateMin,
+  fixed,
+}: {
+  status: AttendanceStatus
+  lateMin: number | null
+  fixed?: boolean
+}) {
   const m = STATUS_META[status]
   return (
-    <Badge tone={m.tone} icon={m.icon} className="text-dense">
+    // min-w-40: label kehadiran lebih panjang ("Terlambat 12 mnt") dari status unit
+    <Badge tone={m.tone} icon={m.icon} fixed={fixed} className={fixed ? 'min-w-40 text-dense' : 'text-dense'}>
       {ATTENDANCE_STATUS_LABEL[status]}
       {status === 'late' && lateMin !== null ? (
         <span className="tabular font-semibold"> {lateText(lateMin)}</span>

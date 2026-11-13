@@ -117,10 +117,12 @@ export function AttendanceTable({
                   {r.firstLoginAt ? fmtTime(r.firstLoginAt) : '-'}
                 </td>
                 <td className={td}>
-                  <StatusCell status={r.status} lateMin={r.lateMin} />
+                  <StatusCell status={r.status} lateMin={r.lateMin} fixed />
                 </td>
                 <td className={td}>
-                  <Badge tone={P2H_TONE[r.p2h]}>{P2H_STATE_LABEL[r.p2h]}</Badge>
+                  <Badge tone={P2H_TONE[r.p2h]} fixed>
+                    {P2H_STATE_LABEL[r.p2h]}
+                  </Badge>
                 </td>
                 <td className={cn(td, 'tabular text-right text-ink-2')}>{num(r.hmStart)}</td>
                 <td className={cn(td, 'tabular text-right text-ink')}>
