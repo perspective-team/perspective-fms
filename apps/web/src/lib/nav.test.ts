@@ -73,6 +73,7 @@ describe('menuFor', () => {
       'units',
       'alerts',
       'attendance',
+      'operators',
       'cameras',
       'chat',
       'safety',

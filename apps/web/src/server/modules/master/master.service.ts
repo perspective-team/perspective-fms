@@ -14,6 +14,7 @@ import type {
 } from '@/lib/master-records'
 import { db, type Tx } from '../../db'
 import { AppError, Errors } from '../../http'
+import { nikTaken } from '../operators/operators.service'
 import * as repo from './master.repository'
 
 /**
@@ -125,12 +126,16 @@ export async function removeUnit(id: string, actor: string): Promise<{ id: strin
 // ------------------------------------------------------------ operator ---
 export async function createOperator(input: OperatorCreateInput, actor: string): Promise<{ id: string }> {
   const pinHash = await bcrypt.hash(input.pin, 10)
-  await db().begin(async (tx) => {
-    if (await repo.exists(tx, 'operator', input.id)) throw exists(input.id)
-    await repo.insertOperator(tx, input, pinHash)
-    const { pin: _pin, ...logged } = input
-    await repo.audit(tx, actor, 'operator_create', 'operator', input.id, logged)
-  })
+  await db()
+    .begin(async (tx) => {
+      if (await repo.exists(tx, 'operator', input.id)) throw exists(input.id)
+      await repo.insertOperator(tx, input, pinHash)
+      const { pin: _pin, ...logged } = input
+      await repo.audit(tx, actor, 'operator_create', 'operator', input.id, logged)
+    })
+    .catch((e) => {
+      throw nikTaken(e, input.employeeNo) ?? e
+    })
   return { id: input.id }
 }
 
@@ -140,20 +145,24 @@ export async function updateOperator(
   actor: string,
 ): Promise<{ id: string }> {
   const pinHash = input.pin ? await bcrypt.hash(input.pin, 10) : null
-  await db().begin(async (tx) => {
-    if (!input.isActive) {
-      const s = await repo.openSession(tx, 'operator', id)
-      if (s)
-        throw new AppError(
-          409,
-          'OPERATOR_IN_SESSION',
-          tr('{0} masih login di tablet {1}. Minta operator Shift selesai dulu.', id, s.unitId),
-        )
-    }
-    if (!(await repo.updateOperator(tx, id, input, pinHash))) throw Errors.notFound(tr('Operator {0}', id))
-    const { pin, ...logged } = input
-    await repo.audit(tx, actor, 'operator_update', 'operator', id, { ...logged, pinChanged: !!pin })
-  })
+  await db()
+    .begin(async (tx) => {
+      if (!input.isActive) {
+        const s = await repo.openSession(tx, 'operator', id)
+        if (s)
+          throw new AppError(
+            409,
+            'OPERATOR_IN_SESSION',
+            tr('{0} masih login di tablet {1}. Minta operator Shift selesai dulu.', id, s.unitId),
+          )
+      }
+      if (!(await repo.updateOperator(tx, id, input, pinHash))) throw Errors.notFound(tr('Operator {0}', id))
+      const { pin, ...logged } = input
+      await repo.audit(tx, actor, 'operator_update', 'operator', id, { ...logged, pinChanged: !!pin })
+    })
+    .catch((e) => {
+      throw nikTaken(e, input.employeeNo) ?? e
+    })
   return { id }
 }
 

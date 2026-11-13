@@ -2410,6 +2410,35 @@ export const EN: Record<string, string> = {
   'Titik klik dihaluskan jadi tikungan, ujung tetap di titik yang sama':
     'Clicked points are smoothed into curves, the ends stay where they are',
   Cari: 'Search',
+  // menu Operator
+  'Foto, nama, dan NIK setiap operator': 'Photo, name, and employee no. of every operator',
+  'Foto, nama, dan NIK setiap operator.': 'Photo, name, and employee no. of every operator.',
+  'Foto, nama, dan NIK setiap operator. Klik kartu untuk ganti foto atau NIK.':
+    'Photo, name, and employee no. of every operator. Click a card to change the photo or employee no.',
+  'NIK 4 sampai 30 karakter: huruf, angka, atau tanda hubung. Contoh BKA-192803.':
+    'Employee no. is 4 to 30 characters: letters, digits, or hyphens. Example BKA-192803.',
+  'Foto harus JPG, PNG, atau WebP.': 'Photo must be JPG, PNG, or WebP.',
+  'File foto kosong. Pilih foto lain.': 'The photo file is empty. Pick another photo.',
+  'Foto lebih dari 200 KB. Pilih foto lain atau potong dulu.':
+    'Photo is larger than 200 KB. Pick another photo or crop it first.',
+  'NIK {0} sudah dipakai operator lain. Cek lagi NIK-nya.':
+    'Employee no. {0} is already used by another operator. Check the number again.',
+  'Foto operator {0}': 'Photo of operator {0}',
+  'Foto tidak bisa dibaca. Pilih foto lain.': 'The photo could not be read. Pick another photo.',
+  'Data {0} disimpan': '{0} saved',
+  'Ubah operator {0}': 'Edit operator {0}',
+  'Pilih foto': 'Choose photo',
+  'Ganti foto': 'Change photo',
+  'Hapus foto': 'Remove photo',
+  'JPG, PNG, atau WebP. Foto dipotong persegi dan dikecilkan otomatis.':
+    'JPG, PNG, or WebP. The photo is cropped square and resized automatically.',
+  'Cari nama, NIK, atau unit': 'Search name, employee no., or unit',
+  'Daftar operator belum bisa dimuat': 'Operator list could not be loaded',
+  'Belum ada operator': 'No operators yet',
+  'Tambah operator di Master Data, tab Operator.': 'Add operators in Master Data, Operator tab.',
+  'Kata cari tidak cocok dengan nama, NIK, atau unit operator mana pun.':
+    'The search does not match any operator name, employee no., or unit.',
+  'Daftar operator': 'Operator list',
 }
 
 /** Teks yang disimpan sebagai data (master, seed, worker). Dipakai `translateData`, cocok penuh saja. */
