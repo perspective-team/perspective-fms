@@ -5,6 +5,7 @@ import { Table2 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { chartTheme } from '@/lib/charts/theme'
 import { tr } from '@/lib/i18n'
+import { useTheme } from '@/lib/theme'
 import { readThemeColors, type ThemeColors } from '@/lib/theme-colors'
 import { cn } from '@/lib/utils'
 
@@ -43,6 +44,7 @@ export function Chart({
   const chart = useRef<EChartsType | null>(null)
   const gridTop = useRef(0)
   const [showTable, setShowTable] = useState(false)
+  const theme = useTheme()
   const buildRef = useRef(build)
   buildRef.current = build
   const markerRef = useRef(marker)
@@ -78,6 +80,7 @@ export function Chart({
     [placeMarker],
   )
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: theme cuma pemicu, warna dibaca ulang dari CSS
   useEffect(() => {
     if (showTable || !ref.current) return
     let disposed = false
@@ -100,7 +103,7 @@ export function Chart({
       chart.current?.dispose()
       chart.current = null
     }
-  }, [showTable, apply, placeMarker])
+  }, [showTable, apply, placeMarker, theme])
 
   // data berubah: perbarui opsi tanpa membuat ulang grafik
   useEffect(() => {

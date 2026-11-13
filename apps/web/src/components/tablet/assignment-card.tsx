@@ -138,7 +138,7 @@ export function AssignmentPanel({
       aria-label={label}
       className={cn(
         'flex flex-col gap-2 rounded-control bg-surface-1 p-4 max-md:p-3',
-        pre ? 'border-2 border-accent' : 'border border-line',
+        pre ? 'border-2 border-accent-line' : 'border border-line',
         className,
       )}
     >

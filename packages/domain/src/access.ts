@@ -8,7 +8,7 @@ import {
   type AccessKey,
   type AccessMap,
   type AccessRoleInput,
-  accessLockedTo,
+  accessLockedFor,
   ROLES,
   type Role,
   type RoleChange,
@@ -22,8 +22,7 @@ function byCatalog(keys: Iterable<AccessKey>): AccessKey[] {
 
 /** Kunci terkunci ke role lain selalu false; selain itu full access atau kunci tercantum. */
 export function canAccess(map: AccessMap, role: Role, key: AccessKey): boolean {
-  const locked = accessLockedTo(key)
-  if (locked && locked !== role) return false
+  if (accessLockedFor(key, role)) return false
   const entry = map[role]
   if (!entry) return false
   return entry.fullAccess || entry.keys.includes(key)
@@ -87,10 +86,7 @@ export function validateAccessSave(
       continue
     }
     const keys = byCatalog(r.keys)
-    const locked = keys.find((k) => {
-      const to = accessLockedTo(k)
-      return to !== null && to !== r.id
-    })
+    const locked = keys.find((k) => accessLockedFor(k, r.id))
     if (locked) {
       issues.push({ roleId: r.id, code: 'locked_key', key: locked })
       continue

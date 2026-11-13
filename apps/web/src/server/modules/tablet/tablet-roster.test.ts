@@ -27,8 +27,9 @@ describe.skipIf(skip)('crewOperatorsElsewhere (DB sungguhan)', () => {
       expect(ids).not.toContain('OPR-1025')
       expect(ids).not.toContain('OPR-1073')
       expect(ids).not.toContain('OPR-1037')
-      // dipanggil sebelum login: NIK tidak boleh ikut
-      for (const o of list) expect(Object.keys(o).sort()).toEqual(['id', 'name', 'unitId'])
+      // dipanggil sebelum login: cuma kolom daftar nama (NIK + versi foto sejak feedback 14 Nov), tanpa PIN/sim_profile
+      for (const o of list)
+        expect(Object.keys(o).sort()).toEqual(['employeeNo', 'id', 'name', 'photoUpdatedAt', 'unitId'])
     })
   })
 })

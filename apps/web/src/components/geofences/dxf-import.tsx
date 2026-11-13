@@ -148,7 +148,7 @@ export type DxfImport = ReturnType<typeof useDxfImport>
 
 const fieldCls = 'flex flex-col gap-1.5 text-label text-ink-2'
 const selectCls =
-  'h-9 rounded-control border border-line bg-surface-2 px-2 text-ui text-ink focus-visible:outline-2 focus-visible:outline-accent'
+  'h-9 rounded-control border border-line bg-surface-2 px-2 text-ui text-ink focus-visible:outline-2 focus-visible:outline-accent-line'
 
 export function DxfImportPanel({ editor: e }: { editor: DxfImport }) {
   const p = e.preview.data

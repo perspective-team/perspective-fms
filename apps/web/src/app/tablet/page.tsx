@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next'
 import { DisplayTimeZoneSync } from '@/components/shell/display-tz-sync'
 import { TabletApp } from '@/components/tablet/tablet-app'
+import { ConfirmHost } from '@/components/ui/confirm-dialog'
 import { translate } from '@/lib/i18n'
 import { syncDisplayTimeZone } from '@/server/display-tz'
 import { requestLocale } from '@/server/i18n'
@@ -24,6 +25,7 @@ export default async function TabletPage() {
     <>
       <DisplayTimeZoneSync tz={tz} />
       <TabletApp />
+      <ConfirmHost />
     </>
   )
 }

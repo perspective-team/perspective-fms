@@ -62,6 +62,7 @@ import { useGuidance } from './guidance'
 import { GuidanceCard } from './guidance-card'
 import { LAYER } from './layers'
 import { OtherUnitCard } from './other-unit-card'
+import { LeaveUnitButton } from './setup-screens'
 import { ShiftEndButton, ShiftEndConfirm, type ShiftEndResult, ShiftEndSheet } from './shift-end'
 import { useLimitAlerts, useSignAlerts } from './sign-alerts'
 import { useTablet } from './store'
@@ -186,6 +187,7 @@ export function TabletMain({
   onToggleTheme,
   refresh,
   onShiftDone,
+  onLeave,
 }: {
   state: TabletState
   meta: SiteMetaLite
@@ -199,6 +201,8 @@ export function TabletMain({
   refresh: () => void
   /** shift ditutup (atau sesi ternyata sudah tertutup: `null`) */
   onShiftDone: (r: ShiftEndResult) => void
+  /** keluar dari unit sebelum Mulai kerja (sesi sudah ditutup) */
+  onLeave: () => void
 }) {
   const unitId = state.unit?.id ?? ''
   const me = useTablet((s) => s.me)
@@ -330,12 +334,18 @@ export function TabletMain({
               src={tabletPhotoUrl(state.operator.photoUpdatedAt)}
               className="size-9 text-dense max-md:size-7"
             />
-            <span className="text-section text-ink max-md:sr-only">{state.operator.name}</span>
+            <span className="flex min-w-0 flex-col leading-tight max-md:sr-only">
+              <span className="truncate text-section text-ink">{state.operator.name}</span>
+              <span className="tabular truncate text-label text-ink-3">
+                {tr('NIK')} {state.operator.employeeNo ?? '-'}
+              </span>
+            </span>
           </span>
         ) : null}
         <span className="text-section text-ink-2 max-md:hidden">{state.shift.name}</span>
-        <span className="tabular text-section font-semibold text-ink">{fmtTimeSec(now)}</span>
-        <span className="ml-auto flex items-center gap-2 text-dense text-ink-2">
+        {/* jam di kanan, dekat status koneksi (feedback 14 Nov) */}
+        <span className="tabular ml-auto text-section font-semibold text-ink">{fmtTimeSec(now)}</span>
+        <span className="flex items-center gap-2 text-dense text-ink-2">
           <span
             aria-hidden
             className={cn('size-2.5 rounded-full', connected ? 'bg-st-operating' : 'bg-st-breakdown')}
@@ -408,52 +418,62 @@ export function TabletMain({
 
         {/* panel kanan */}
         <aside className="flex min-h-0 flex-col divide-y divide-line overflow-y-auto border-l border-line bg-surface-1 max-md:grid max-md:grid-cols-2 max-md:divide-y-0 max-md:border-t max-md:border-l-0">
-          {/* pemandu arah paling atas panel (S6 revisi): peta bebas sama sekali */}
-          {guidance && !cardShown ? (
-            <GuidanceCard
-              g={guidance}
-              dest={destination}
-              className="max-md:col-span-2 max-md:border-b max-md:border-b-line"
-            />
-          ) : null}
-          {/* saat Arahan penugasan tampil unit ditahan diam, jadi speed dan Menuju (sama dengan isi kartu) disembunyikan
-              supaya kartu + tombolnya muat di panel kanan (1280x800) dan peta HP tetap kelihatan.
-              Ada arahan: rambu + speed diperkecil supaya blok arahan muat tanpa gulir. */}
-          <div
-            className={cn(
-              'flex items-center gap-5 px-5 max-md:col-span-2 max-md:gap-4 max-md:border-b max-md:border-line max-md:px-4 max-md:py-2',
-              guidance ? 'py-1.5' : 'py-2',
-              cardShown && 'hidden',
-            )}
-          >
+          {/* pemandu arah paling atas panel (S6 revisi), peta bebas sama sekali. Tablet: arahan + kolom rambu/speed
+              sebaris (feedback 14 Nov: dua-duanya lebih besar, tinggi total tetap); HP: arahan lalu speed bertumpuk.
+              Saat Arahan penugasan tampil unit ditahan diam, jadi blok ini (dan Menuju) disembunyikan supaya kartu +
+              tombolnya muat di panel kanan (1280x800) dan peta HP tetap kelihatan. */}
+          <div className={cn('flex max-md:col-span-2 max-md:flex-col', cardShown && 'hidden')}>
+            {guidance ? (
+              <GuidanceCard
+                g={guidance}
+                dest={destination}
+                className="flex-1 max-md:border-b max-md:border-b-line"
+              />
+            ) : null}
             <div
-              role="img"
-              aria-label={limit != null ? tr('Batas {0} km/jam', limit) : tr('Batas tidak diketahui')}
               className={cn(
-                'flex shrink-0 items-center justify-center rounded-full border-sign-rim bg-sign-face',
-                guidance ? 'size-16 border-[6px]' : 'size-24 border-[9px]',
-                'max-md:size-16 max-md:border-[6px]',
+                'flex items-center max-md:gap-4 max-md:border-b max-md:border-line max-md:px-4 max-md:py-2',
+                guidance
+                  ? 'shrink-0 flex-col justify-center gap-1 border-l border-line px-4 py-1.5 max-md:flex-row max-md:justify-start max-md:border-l-0'
+                  : 'flex-1 gap-5 px-5 py-2',
               )}
-              style={{ borderColor: 'var(--sign-rim)', backgroundColor: 'var(--sign-face)' }}
             >
-              <span
-                className="stretch-condensed tabular text-kpi font-bold"
-                style={{ color: 'var(--sign-ink)' }}
-              >
-                {limit ?? '-'}
-              </span>
-            </div>
-            <div className={cn('flex', guidance ? 'items-baseline gap-2' : 'flex-col')}>
-              <span
+              <div
+                role="img"
+                aria-label={limit != null ? tr('Batas {0} km/jam', limit) : tr('Batas tidak diketahui')}
                 className={cn(
-                  'stretch-condensed tabular font-bold',
-                  guidance ? 'text-hero' : 'text-speed max-md:text-hero',
-                  over ? 'animate-pulse text-st-breakdown' : 'text-ink',
+                  'flex shrink-0 items-center justify-center rounded-full border-sign-rim bg-sign-face',
+                  guidance ? 'size-[4.5rem] border-[7px]' : 'size-24 border-[9px]',
+                  'max-md:size-[4.5rem] max-md:border-[7px]',
+                )}
+                style={{ borderColor: 'var(--sign-rim)', backgroundColor: 'var(--sign-face)' }}
+              >
+                <span
+                  className="stretch-condensed tabular text-kpi font-bold"
+                  style={{ color: 'var(--sign-ink)' }}
+                >
+                  {limit ?? '-'}
+                </span>
+              </div>
+              <div
+                className={cn(
+                  'flex',
+                  guidance
+                    ? 'items-baseline gap-1.5'
+                    : 'flex-col max-md:flex-row max-md:items-baseline max-md:gap-2',
                 )}
               >
-                {me ? Math.round(me.spd) : '-'}
-              </span>
-              <span className="text-section text-ink-2">{tr('km/jam')}</span>
+                <span
+                  className={cn(
+                    'stretch-condensed tabular font-bold',
+                    guidance ? 'text-hero leading-none' : 'text-speed max-md:text-hero',
+                    over ? 'animate-pulse text-st-breakdown' : 'text-ink',
+                  )}
+                >
+                  {me ? Math.round(me.spd) : '-'}
+                </span>
+                <span className="text-section font-medium text-ink-2">{tr('km/jam')}</span>
+              </div>
             </div>
           </div>
           {destination && !broken ? (
@@ -631,7 +651,6 @@ export function TabletMain({
             className="mb-3 w-full justify-center"
             itemClassName="min-h-16 flex-1 text-section"
           />
-          {/* tidak ada tombol Keluar: satu-satunya jalan keluar operator adalah Shift selesai */}
           <div className="grid grid-cols-2 gap-3 max-md:grid-cols-1">
             <Button variant="secondary" size="touch" onClick={onToggleTheme}>
               {theme === 'dark' ? <Sun /> : <Moon />} {theme === 'dark' ? tr('Tema siang') : tr('Tema malam')}
@@ -643,6 +662,27 @@ export function TabletMain({
             >
               <Maximize /> {tr('Layar penuh')}
             </Button>
+          </div>
+          {/* keluar: sebelum Mulai kerja cukup logout; sesudahnya wajib lewat Shift selesai (HM akhir + ringkasan) */}
+          <div className="mt-3 flex flex-col gap-2 border-t border-line pt-3">
+            {cardShown ? (
+              <LeaveUnitButton onLeft={onLeave} className="w-full" />
+            ) : (
+              <>
+                <ShiftEndButton
+                  endsAt={endsAt}
+                  now={now}
+                  onClick={() => {
+                    setOverlay(null)
+                    setShiftEnd('confirm')
+                  }}
+                  className="w-full"
+                />
+                <p className="text-dense text-ink-2">
+                  {tr('Kerja sudah dimulai: keluar dari unit lewat Shift selesai.')}
+                </p>
+              </>
+            )}
           </div>
         </Sheet>
       ) : null}
@@ -889,6 +929,8 @@ function BreakdownReport({ refresh }: { refresh: () => void }) {
         {tr('Tulis kerusakannya')}
       </label>
       <textarea
+        // biome-ignore lint/a11y/noAutofocus: operator baru menekan Lapor breakdown, langsung menulis kerusakannya
+        autoFocus
         id="bd-note"
         value={note}
         onChange={(e) => setNote(e.target.value)}
@@ -897,7 +939,7 @@ function BreakdownReport({ refresh }: { refresh: () => void }) {
         placeholder={tr('Contoh: ban kanan belakang bocor, rem bunyi, AC mati')}
         aria-describedby="bd-note-hint"
         aria-required
-        className="min-h-28 w-full resize-none rounded-control border-2 border-line bg-surface-1 p-4 text-section text-ink placeholder:text-ink-3 focus:border-accent focus:outline-none"
+        className="min-h-28 w-full resize-none rounded-control border-2 border-line bg-surface-1 p-4 text-section text-ink placeholder:text-ink-3 focus:border-accent-line focus:outline-none"
       />
       <div id="bd-note-hint" className="flex items-center justify-between gap-4 text-dense">
         <span className="text-ink-2">{tr('Minimal 3 huruf. Mekanik yang menentukan kategorinya.')}</span>
@@ -960,6 +1002,27 @@ function EventReportSheet({
       IDLE_GROUPS.some((g) => g.prefix === c.code[0]) ? `${idleLabel(c.code)} ${c.name}` : c.name,
     )
   const found = q.trim() ? searchReasons(codes, q) : null
+  // Lapor breakdown dibuka dari tombol merah di atas (feedback 14 Nov: dulu di paling bawah, harus digulir)
+  const [bdForm, setBdForm] = useState(false)
+
+  if (bdForm) {
+    return (
+      <Sheet title={tr('Lapor breakdown')} onClose={onClose}>
+        <div className="flex flex-col gap-4 p-1.5">
+          <Button
+            key="back"
+            variant="secondary"
+            size="touch"
+            className="self-start"
+            onClick={() => setBdForm(false)}
+          >
+            <ChevronLeft /> {tr('Kembali|nav')}
+          </Button>
+          <BreakdownReport refresh={refresh} />
+        </div>
+      </Sheet>
+    )
+  }
 
   if (group) {
     return (
@@ -996,20 +1059,32 @@ function EventReportSheet({
   return (
     <Sheet title={tr('Laporan Event')} onClose={onClose}>
       {/* p-1.5: cincin tombol aktif (ring + offset 5 px) tidak terpotong tepi gulir.
-          Satu kolom seperti lembar lama (feedback 12 Nov): status, Lanjut operasi, cari, alasan, Idle, Breakdown. */}
+          Satu kolom (feedback 12 Nov): status, Lanjut operasi + Lapor breakdown sebaris (feedback 14 Nov: breakdown
+          kelihatan tanpa gulir), cari, alasan Standby/Delay, Idle. */}
       <div className="flex flex-col gap-6 p-1.5 max-md:gap-5">
         <div className="flex flex-col gap-4">
           <CurrentStatus text={statusText} />
-          <Button
-            size="touch"
-            className={cn('h-20 text-title', isActive('operating', null) && ACTIVE_RING)}
-            disabled={busy}
-            aria-pressed={isActive('operating', null)}
-            onClick={() => void set('operating', null, tr('Operasi'))}
-          >
-            {isActive('operating', null) ? <Check /> : null}
-            {tr('Lanjut operasi')}
-          </Button>
+          <div className="grid grid-cols-2 gap-3 max-md:grid-cols-1">
+            <Button
+              size="touch"
+              className={cn('h-20 text-title', isActive('operating', null) && ACTIVE_RING)}
+              disabled={busy}
+              aria-pressed={isActive('operating', null)}
+              onClick={() => void set('operating', null, tr('Operasi'))}
+            >
+              {isActive('operating', null) ? <Check /> : null}
+              {tr('Lanjut operasi')}
+            </Button>
+            <Button
+              variant="destructive"
+              size="touch"
+              className="h-20 text-title"
+              disabled={busy}
+              onClick={() => setBdForm(true)}
+            >
+              <Wrench aria-hidden /> {tr('Lapor breakdown')}
+            </Button>
+          </div>
         </div>
         <div className="flex min-w-0 flex-col gap-6 max-md:gap-5">
           <div className="relative">
@@ -1023,7 +1098,7 @@ function EventReportSheet({
               onChange={(e) => setQ(e.target.value)}
               placeholder={tr('Cari: hujan, licin, BBM')}
               aria-label={tr('Cari masalah')}
-              className="h-16 w-full rounded-control border-2 border-line bg-surface-1 pr-16 pl-13 text-section text-ink placeholder:text-ink-3 focus:border-accent focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+              className="h-16 w-full rounded-control border-2 border-line bg-surface-1 pr-16 pl-13 text-section text-ink placeholder:text-ink-3 focus:border-accent-line focus:outline-none [&::-webkit-search-cancel-button]:hidden"
             />
             {q ? (
               <button
@@ -1043,7 +1118,7 @@ function EventReportSheet({
               </h3>
               {found.length === 0 ? (
                 <p className="rounded-control border border-line bg-surface-1 px-4 py-5 text-section text-ink-2">
-                  {tr('Tidak ada yang cocok. Coba kata lain, atau tulis di Breakdown kalau unit rusak.')}
+                  {tr('Tidak ada yang cocok. Coba kata lain, atau tekan Lapor breakdown kalau unit rusak.')}
                 </p>
               ) : (
                 <div className="grid grid-cols-4 gap-3 max-lg:grid-cols-2 max-md:grid-cols-1">
@@ -1092,7 +1167,6 @@ function EventReportSheet({
               />
             </>
           )}
-          <BreakdownReport refresh={refresh} />
         </div>
       </div>
     </Sheet>
@@ -1192,8 +1266,8 @@ function ActiveBreakdown({
   const idx = BD_STEPS.findIndex((s) => s.key === b.status)
   return (
     <Sheet title={tr('Status breakdown')} onClose={onClose}>
-      {/* lg: dua kartu setinggi layar, langkah progres merenggang rata supaya tidak ada ruang kosong */}
-      <div className="grid gap-5 lg:min-h-full lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] max-md:gap-3">
+      {/* lg: dua kartu setinggi isinya (feedback 14 Nov: kartu kiri setinggi layar menyisakan ruang kosong besar) */}
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] max-md:gap-3">
         <section className="flex flex-col gap-5 rounded-control border border-st-breakdown/60 bg-st-breakdown/10 p-6 max-md:gap-4 max-md:p-4">
           <div className="flex items-center gap-4">
             <span className="flex size-14 shrink-0 items-center justify-center rounded-control bg-st-breakdown text-bg">
@@ -1222,7 +1296,7 @@ function ActiveBreakdown({
 
           {b.description ? <DescriptionLines text={b.description} /> : null}
 
-          <div className="mt-auto flex items-center justify-between gap-4 rounded-control bg-surface-1 px-4 py-3 max-md:flex-col max-md:items-stretch">
+          <div className="flex items-center justify-between gap-4 rounded-control bg-surface-1 px-4 py-3 max-md:flex-col max-md:items-stretch">
             <p className="text-section text-ink-2">
               {tr('Unit belum bisa dipakai sampai control room menyelesaikan perbaikan.')}
             </p>
@@ -1239,13 +1313,13 @@ function ActiveBreakdown({
 
         <section className="flex flex-col gap-4 rounded-control border border-line bg-surface-1 p-6 max-md:p-4">
           <h3 className="text-section font-semibold text-ink-2">{tr('Progres penanganan')}</h3>
-          <ol className="flex flex-col lg:flex-1">
+          <ol className="flex flex-col">
             {BD_STEPS.map((s, i) => {
               const done = i < idx
               const current = i === idx
               const last = i === BD_STEPS.length - 1
               return (
-                <li key={s.key} className={cn('flex gap-4', last ? '' : 'lg:flex-1')}>
+                <li key={s.key} className="flex gap-4">
                   <div className="flex flex-col items-center">
                     <span
                       className={cn(
@@ -1253,7 +1327,7 @@ function ActiveBreakdown({
                         done
                           ? 'border-st-operating bg-st-operating text-bg'
                           : current
-                            ? 'border-accent bg-accent text-accent-ink'
+                            ? 'border-accent-line bg-accent text-accent-ink'
                             : 'border-line text-ink-3',
                       )}
                     >
@@ -1409,7 +1483,7 @@ function ChatSheet({ state, onClose }: { state: TabletState; onClose: () => void
                 aria-label={tr('Tulis pesan')}
                 placeholder={tr('Tulis pesan')}
                 maxLength={500}
-                className="h-16 min-w-0 flex-1 resize-none rounded-control border border-line bg-surface-2 px-4 py-4 text-section text-ink placeholder:text-ink-3 focus:border-accent focus:outline-none md:h-auto md:min-h-32"
+                className="h-16 min-w-0 flex-1 resize-none rounded-control border border-line bg-surface-2 px-4 py-4 text-section text-ink placeholder:text-ink-3 focus:border-accent-line focus:outline-none md:h-auto md:min-h-32"
               />
               <Button type="submit" size="touch" className="md:h-16" disabled={!text.trim()}>
                 {tr('Kirim')}
@@ -1433,7 +1507,7 @@ function OrderCard({ loaders, onAccepted }: { loaders: Record<string, string>; o
       role="alertdialog"
       aria-label={tr('Perintah dari control room')}
       className={cn(
-        'absolute inset-x-6 bottom-6 flex items-center gap-5 rounded-float border-2 border-accent bg-surface-1 p-5 shadow-float max-md:inset-x-3 max-md:bottom-3 max-md:flex-col max-md:items-stretch max-md:gap-3 max-md:p-4',
+        'absolute inset-x-6 bottom-6 flex items-center gap-5 rounded-float border-2 border-accent-line bg-surface-1 p-5 shadow-float max-md:inset-x-3 max-md:bottom-3 max-md:flex-col max-md:items-stretch max-md:gap-3 max-md:p-4',
         LAYER.orderCard,
       )}
     >
@@ -1505,7 +1579,7 @@ function BroadcastBanner({ body, allClear, onAck }: { body: string; allClear: bo
       role="alert"
       className={cn(
         'pointer-events-auto flex items-center gap-4 rounded-float border-2 bg-surface-1 p-4 shadow-float max-md:flex-wrap max-md:gap-3 max-md:p-3',
-        allClear ? 'border-st-operating' : 'border-accent',
+        allClear ? 'border-st-operating' : 'border-accent-line',
       )}
     >
       <Icon

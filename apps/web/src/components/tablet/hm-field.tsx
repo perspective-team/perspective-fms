@@ -80,7 +80,7 @@ export function HmField({
                 ? 'border-st-delay bg-st-delay/10'
                 : hm !== null
                   ? 'border-st-operating bg-surface-1'
-                  : 'border-line bg-surface-1 focus-within:border-accent',
+                  : 'border-line bg-surface-1 focus-within:border-accent-line',
           )}
         >
           <span className="text-dense text-ink-2">{label}</span>

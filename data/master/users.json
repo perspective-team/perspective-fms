@@ -128,7 +128,9 @@
         "playback",
         "reports",
         "master",
-        "settings"
+        "settings",
+        "shifts",
+        "access"
       ]
     },
     "developer": {

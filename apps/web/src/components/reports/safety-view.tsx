@@ -191,7 +191,7 @@ export function SafetyView() {
                   className={cn(
                     'inline-flex h-8 items-center gap-1.5 rounded-control border px-3 text-dense',
                     sev === s
-                      ? 'border-accent/60 bg-surface-3 text-ink'
+                      ? 'border-accent-line/60 bg-surface-3 text-ink'
                       : 'border-line text-ink-2 hover:bg-surface-2',
                   )}
                 >

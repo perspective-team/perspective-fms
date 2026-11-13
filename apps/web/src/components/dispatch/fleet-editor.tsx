@@ -325,7 +325,7 @@ export function FleetEditor({
                         key={l.unitId}
                         className={cn(
                           'flex cursor-pointer items-start gap-2 rounded-control border p-2.5',
-                          selected ? 'border-accent bg-surface-3' : 'border-line bg-surface-2',
+                          selected ? 'border-accent-line bg-surface-3' : 'border-line bg-surface-2',
                           reason && !selected && 'cursor-not-allowed opacity-60',
                         )}
                       >
@@ -380,7 +380,7 @@ export function FleetEditor({
               <select
                 aria-label="Material"
                 aria-required
-                className="h-9 max-w-xs rounded-control border border-line bg-surface-2 px-2 text-ui text-ink focus-visible:outline-2 focus-visible:outline-accent"
+                className="h-9 max-w-xs rounded-control border border-line bg-surface-2 px-2 text-ui text-ink focus-visible:outline-2 focus-visible:outline-accent-line"
                 value={draft.materialCode ?? ''}
                 onChange={(e) => {
                   setMaterialTouched(true)
@@ -429,7 +429,7 @@ export function FleetEditor({
                       key={d.id}
                       className={cn(
                         'flex cursor-pointer items-start gap-2 rounded-control border p-2.5',
-                        selected ? 'border-accent bg-surface-3' : 'border-line bg-surface-2',
+                        selected ? 'border-accent-line bg-surface-3' : 'border-line bg-surface-2',
                         disabled && 'cursor-not-allowed opacity-60',
                       )}
                     >
@@ -498,7 +498,7 @@ export function FleetEditor({
                                   aria-label={
                                     col.on ? tr('Tambah {0}', t.unitId) : tr('Keluarkan {0}', t.unitId)
                                   }
-                                  className="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-surface-3 focus-visible:outline-2 focus-visible:outline-accent"
+                                  className="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-surface-3 focus-visible:outline-2 focus-visible:outline-accent-line"
                                 >
                                   <span className="flex min-w-0 flex-1 flex-col">
                                     <span className="flex items-baseline gap-2">

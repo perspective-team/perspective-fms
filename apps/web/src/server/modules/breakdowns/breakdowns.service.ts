@@ -18,6 +18,7 @@ import {
   listBoard,
   openBreakdownForUnit,
   setCategoryCode,
+  setHmManual,
   setReadyEta,
   setStatus,
 } from './breakdowns.repository'
@@ -123,6 +124,7 @@ export async function update(id: number, input: UpdateBreakdownInput, actor: str
   const b = await getBreakdown(id)
   if (!b) throw Errors.notFound('Breakdown')
   if (input.action === 'set_category') return setCategory(b, input.categoryCode)
+  if (input.action === 'set_hm') return setHm(b, input.hmAtReport, input.hmAtResolve, actor)
   if (b.status === 'resolved') throw Errors.conflict(tr('Breakdown ini sudah selesai.'))
   const at = await siteNow()
   if (input.action === 'set_eta') return setEta(b, new Date(input.etaAt), actor, at)
@@ -134,8 +136,23 @@ export async function update(id: number, input: UpdateBreakdownInput, actor: str
         : input.action === 'start_repair'
           ? 'in_repair'
           : 'resolved'
+  if (input.action === 'dispatch' && b.status === 'in_repair') {
+    throw Errors.conflict(
+      tr(
+        '{0} sudah mulai memperbaiki {1}. Mekanik tidak bisa diganti selama perbaikan berjalan.',
+        b.assignedTo ?? tr('Mekanik'),
+        b.unitId,
+      ),
+    )
+  }
   if (STAGE_ORDER.indexOf(next) < STAGE_ORDER.indexOf(b.status)) {
     throw Errors.conflict(tr('Tahap ini sudah lewat. Muat ulang papan untuk melihat status terbaru.'))
+  }
+  // ganti mekanik selagi masih di jalan (sebelum perbaikan mulai)
+  const reassignFrom =
+    input.action === 'dispatch' && b.status === 'mechanic_dispatched' ? b.assignedTo : undefined
+  if (input.action === 'dispatch' && reassignFrom === input.assignee) {
+    throw Errors.conflict(tr('{0} sudah ditugaskan ke breakdown ini. Pilih mekanik lain.', input.assignee))
   }
 
   if (next === 'resolved') {
@@ -171,11 +188,20 @@ export async function update(id: number, input: UpdateBreakdownInput, actor: str
         onArrive: 'standby',
       })
     }
+    // mekanik lama yang diganti kembali ke workshop
+    if (reassignFrom && /^LV-\d{2}$/.test(reassignFrom)) {
+      await sendSim({ cmd: 'go_to', unitId: reassignFrom, nodeId: 'WS', onArrive: 'standby' })
+    }
     await publishUi({ type: 'breakdown_updated', data: { id, unitId: b.unitId, status: next } }, b.unitId)
     // alert breakdown ikut maju: diterima / ditangani
     const alertId = await alertIdForBreakdown(id)
     if (alertId) {
-      const note = input.action === 'dispatch' ? `Mekanik ${input.assignee} ditugaskan` : null
+      const note =
+        input.action !== 'dispatch'
+          ? null
+          : reassignFrom
+            ? `Mekanik diganti dari ${reassignFrom} ke ${input.assignee}`
+            : `Mekanik ${input.assignee} ditugaskan`
       const updated = await updateAlertStatus(
         alertId,
         input.action === 'acknowledge' ? 'acknowledged' : 'in_progress',
@@ -222,6 +248,28 @@ export async function setCategory(b: BreakdownDto, categoryCode: string) {
     b.unitId,
   )
   return { id: b.id, status: b.status, categoryCode }
+}
+
+/**
+ * HM lapor/selesai diisi atau dikoreksi manual (unit yang HM-nya belum otomatis). Boleh setelah selesai; HM selesai
+ * cuma bisa diisi kalau breakdown sudah selesai (sebelum itu worker yang mengisi dari telemetri).
+ */
+export async function setHm(
+  b: BreakdownDto,
+  report: number | null,
+  resolve: number | null | undefined,
+  actor: string,
+) {
+  if (resolve != null && b.status !== 'resolved') {
+    throw Errors.badRequest(tr('HM selesai bisa diisi setelah breakdown diselesaikan.'))
+  }
+  const end = resolve === undefined ? b.hmAtResolve : resolve
+  if (report != null && end != null && end < report) {
+    throw Errors.badRequest(tr('HM selesai tidak boleh lebih kecil dari HM lapor. Periksa lagi angkanya.'))
+  }
+  await setHmManual(b.id, { report, resolve }, actor, await siteNow())
+  await publishUi({ type: 'breakdown_updated', data: { id: b.id, unitId: b.unitId, kind: 'hm' } }, b.unitId)
+  return { id: b.id, status: b.status, hmAtReport: report, hmAtResolve: end, hmSource: 'manual' as const }
 }
 
 /** Saran otomatis penugasan mekanik: LV mekanik terdekat (dipakai papan & SCN-01). */

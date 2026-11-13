@@ -1,5 +1,5 @@
 /**
- * Mesin simulasi: emulator GPS + flow meter + payload meter di 38 unit, plus operator tiruan.
+ * Mesin simulasi: emulator GPS + flow meter + payload meter di 40 unit, plus operator tiruan.
  * Murni tanpa IO: keluaran lewat `Sink` (telemetri mentah & event yang di dunia nyata diinput manusia).
  * Simulator TIDAK menghitung turunan (ritase, overspeed, status jam kerja). Lihat docs/07-simulator.md.
  */
@@ -606,7 +606,7 @@ export class SimEngine {
       u.resume = 'patrol'
       return
     }
-    // parked: DT-305/306 di PARK, LV-02 di Workshop
+    // parked: truk cadangan (DT-108, DT-214, DT-305, DT-306) di PARK, LV-02 di Workshop
     u.phase = 'parked'
     u.ignition = false
     u.lane = 0

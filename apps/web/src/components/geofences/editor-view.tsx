@@ -3,7 +3,18 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { bbox } from '@turf/turf'
 import type { Feature, Geometry } from 'geojson'
-import { Circle, FileUp, Hexagon, MousePointer2, PencilRuler, Plus, Search } from 'lucide-react'
+import {
+  Circle,
+  FileUp,
+  Hexagon,
+  MousePointer2,
+  PencilRuler,
+  Plus,
+  Route as RouteIcon,
+  Search,
+  Signpost,
+  Spline,
+} from 'lucide-react'
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { EmptyState, ErrorState, LoadingRows, Skeleton } from '@/components/states/states'
@@ -23,7 +34,7 @@ import { EditorMap, type Tool } from './editor-map'
 import { GeofenceForm, type GfForm } from './geofence-form'
 import { GeofenceInfo } from './geofence-info'
 import { GF_TYPE_DOT, GF_TYPE_LABEL, GF_TYPES, type GfProps } from './labels'
-import { SiteLegend } from './legend'
+import { ListGroup, useCollapsed } from './list-group'
 import { MapLayers } from './map-layers'
 import { notify } from './notify'
 import { RoadDrawBar, RoadList, RoadPanel, useRoadEditor } from './road-panel'
@@ -110,6 +121,16 @@ export function EditorView({
 
   const features = useMemo(() => (gfq.data?.features ?? []) as Feature<Geometry, GfProps>[], [gfq.data])
   const selected = features.find((f) => f.properties.id === selectedId) ?? null
+  const gfGroups = useCollapsed('geofence', selected?.properties.type)
+  // legenda cuma memuat tipe geofence yang benar-benar ada di peta
+  const gfTypes = useMemo(
+    () => GF_TYPES.filter((t) => features.some((f) => f.properties.type === t)),
+    [features],
+  )
+  const inactiveRoads = useMemo(
+    () => (roads.data?.segments.features ?? []).some((f) => f.properties?.is_active === false),
+    [roads.data],
+  )
   const materialList = useMaterials().data?.materials
   // material aktif urut sort, plus nilai geofence ini kalau materialnya sudah nonaktif (supaya tidak hilang diam-diam)
   const materials = useMemo(() => {
@@ -392,32 +413,39 @@ export function EditorView({
             </Link>
           </Button>
         ) : null}
-        {/* tab garis bawah, sama dengan detail unit: garis aksen menempel di batas header */}
+      </div>
+
+      {/* kiri: tab di atas kolom yang isinya diaturnya (daftar kiri + panel kanan) */}
+      <aside className="flex min-h-0 flex-col border-r border-line bg-surface-1">
         <Tabs
           value={tab}
           onValueChange={(v) => switchTab(v as Tab)}
           activationMode="manual"
-          className="ml-auto self-end"
+          className="border-b border-line-subtle p-2"
         >
-          <TabsList variant="line" aria-label={tr('Jenis editor')} className="h-10 justify-start">
+          <TabsList
+            aria-label={tr('Jenis editor')}
+            className="grid h-auto w-full grid-cols-[repeat(4,auto)] justify-stretch gap-0.5"
+          >
             {(
               [
-                ['geofence', 'Geofence'],
-                ['road', tr('Road')],
-                ['sta', tr('Rambu & STA')],
-                ['route', tr('Rute')],
+                ['geofence', 'Geofence', Hexagon],
+                ['road', tr('Road'), Spline],
+                ['sta', tr('Rambu & STA'), Signpost],
+                ['route', tr('Rute'), RouteIcon],
               ] as const
-            ).map(([k, label]) => (
-              <TabsTrigger key={k} value={k} className="flex-none px-3 text-ui">
-                {label}
+            ).map(([k, label, Icon]) => (
+              <TabsTrigger
+                key={k}
+                value={k}
+                className="h-auto min-w-0 flex-col gap-0.5 px-1 py-1.5 text-label data-[state=active]:bg-surface-3"
+              >
+                <Icon aria-hidden />
+                <span className="max-w-full truncate">{label}</span>
               </TabsTrigger>
             ))}
           </TabsList>
         </Tabs>
-      </div>
-
-      {/* kiri */}
-      <aside className="flex min-h-0 flex-col border-r border-line bg-surface-1">
         {tab === 'geofence' ? (
           <>
             <div className="flex flex-col gap-2 border-b border-line-subtle p-3">
@@ -465,57 +493,60 @@ export function EditorView({
                 </div>
               ) : (
                 groups.map((g) => (
-                  <section key={g.type} aria-label={GF_TYPE_LABEL[g.type]}>
-                    <h2 className="sticky top-0 z-10 flex items-center gap-2 bg-surface-1 px-3 pt-3 pb-1 text-label font-medium text-ink-3">
-                      <span className={cn('size-2 rounded-full', GF_TYPE_DOT[g.type])} aria-hidden />
-                      {GF_TYPE_LABEL[g.type]}
-                      <span className="tabular-nums">{g.items.length}</span>
-                    </h2>
-                    <ul>
-                      {g.items.map((f) => {
-                        const p = f.properties
-                        return (
-                          <li
-                            key={p.id}
-                            className={cn(
-                              'flex items-center gap-2 px-3 py-1.5',
-                              selectedId === p.id ? 'bg-surface-3' : 'hover:bg-surface-2',
-                            )}
+                  <ListGroup
+                    key={g.type}
+                    label={GF_TYPE_LABEL[g.type]}
+                    count={g.items.length}
+                    open={gfGroups.isOpen(g.type)}
+                    forceOpen={query.trim() !== ''}
+                    onToggle={() => gfGroups.toggle(g.type)}
+                    marker={
+                      <span className={cn('size-2 shrink-0 rounded-full', GF_TYPE_DOT[g.type])} aria-hidden />
+                    }
+                  >
+                    {g.items.map((f) => {
+                      const p = f.properties
+                      return (
+                        <li
+                          key={p.id}
+                          className={cn(
+                            'flex items-center gap-2 px-3 py-1.5',
+                            selectedId === p.id ? 'bg-surface-3' : 'hover:bg-surface-2',
+                          )}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => select(p.id, true)}
+                            className="min-w-0 flex-1 text-left"
+                            aria-current={selectedId === p.id}
                           >
-                            <button
-                              type="button"
-                              onClick={() => select(p.id, true)}
-                              className="min-w-0 flex-1 text-left"
-                              aria-current={selectedId === p.id}
+                            <span
+                              className={cn(
+                                'block truncate text-dense',
+                                p.isActive ? 'text-ink' : 'text-ink-3',
+                              )}
                             >
-                              <span
-                                className={cn(
-                                  'block truncate text-dense',
-                                  p.isActive ? 'text-ink' : 'text-ink-3',
-                                )}
-                              >
-                                {p.name}
-                              </span>
-                              <span className="block truncate text-label text-ink-3">
-                                {p.id}
-                                {p.speedLimitKmh ? tr(', {0} km/jam', p.speedLimitKmh) : ''}
-                                {p.isActive ? '' : tr(', nonaktif')}
-                              </span>
-                            </button>
-                            {readOnly ? null : (
-                              <Switch
-                                size="sm"
-                                checked={p.isActive}
-                                disabled={toggle.isPending}
-                                onCheckedChange={(v) => toggle.mutate({ id: p.id, isActive: v })}
-                                aria-label={`${p.isActive ? tr('Nonaktifkan') : tr('Aktifkan')} ${p.name}`}
-                              />
-                            )}
-                          </li>
-                        )
-                      })}
-                    </ul>
-                  </section>
+                              {p.name}
+                            </span>
+                            <span className="block truncate text-label text-ink-3">
+                              {p.id}
+                              {p.speedLimitKmh ? tr(', {0} km/jam', p.speedLimitKmh) : ''}
+                              {p.isActive ? '' : tr(', nonaktif')}
+                            </span>
+                          </button>
+                          {readOnly ? null : (
+                            <Switch
+                              size="sm"
+                              checked={p.isActive}
+                              disabled={toggle.isPending}
+                              onCheckedChange={(v) => toggle.mutate({ id: p.id, isActive: v })}
+                              aria-label={`${p.isActive ? tr('Nonaktifkan') : tr('Aktifkan')} ${p.name}`}
+                            />
+                          )}
+                        </li>
+                      )
+                    })}
+                  </ListGroup>
                 ))
               )}
             </div>
@@ -589,82 +620,16 @@ export function EditorView({
         )}
       </aside>
 
-      {/* peta */}
-      <div className="relative min-h-0">
-        {meta.data ? (
-          <EditorMap
-            meta={meta.data}
-            geofences={gfq.data ?? null}
-            selectedId={selectedId}
-            draft={tab === 'geofence' ? draft : null}
-            tool={mapTool}
-            onSelect={(id) => tab === 'geofence' && select(id)}
-            roadDraft={tab === 'road' ? road.points : undefined}
-            roadSmooth={road.smooth}
-            onRoadPoint={road.addPoint}
-            onRoadFinish={road.finish}
-            staPoint={tab === 'sta' ? (sign.placing ? sign.point : sta.point) : null}
-            onStaPoint={sign.placing ? sign.onMapClick : sta.onMapClick}
-            onSignClick={
-              tab === 'sta'
-                ? (id) => {
-                    sta.select(null)
-                    sign.select(id)
-                  }
-                : undefined
-            }
-            highlight={highlight}
-            onRoadClick={pickRoadOnMap}
-            roadFirst={tab !== 'geofence'}
-            showSta={showSta}
-            showSigns={showSigns}
-            dxfPreview={tab === 'sta' ? dxf.geojson : null}
-            onDraftChange={setDraft}
-            route={tab === 'route' ? route.line : null}
-            routeNodes={tab === 'route' ? route.nodes : []}
-            onNodeClick={route.onNodeClick}
-            focus={focus}
-            trail={trailHours > 0 ? (trail.data?.geojson ?? null) : null}
-            roads={roads.data ?? null}
-            className="absolute inset-0"
-          />
-        ) : meta.isError ? (
-          <div className="p-4">
-            <ErrorState message={meta.error.message} />
-          </div>
-        ) : (
-          <Skeleton className="absolute inset-0 rounded-none" />
-        )}
-        {tab === 'geofence' && !readOnly ? (
-          <div className="absolute top-3 left-3 flex items-center gap-1 rounded-control border border-line bg-surface-1/95 p-1 shadow-sm">
-            <ToolButton
-              active={tool === 'select'}
-              label={tr('Pilih')}
-              onClick={() => mode.kind !== 'new' && setTool('select')}
-            >
-              <MousePointer2 />
-            </ToolButton>
-            <ToolButton
-              active={tool === 'polygon'}
-              label={tr('Gambar polygon')}
-              onClick={() => startNew('polygon')}
-            >
-              <Hexagon />
-            </ToolButton>
-            <ToolButton
-              active={tool === 'circle'}
-              label={tr('Gambar lingkaran')}
-              onClick={() => startNew('circle')}
-            >
-              <Circle />
-            </ToolButton>
-          </div>
-        ) : null}
+      {/* peta: lapisan & legenda menempel di kiri peta (tidak menutupi peta), peta menyesuaikan lebar sendiri */}
+      <div className="flex min-h-0 min-w-0">
         <MapLayers
           showSta={showSta}
           onSta={setShowSta}
           showSigns={showSigns}
           onSigns={setShowSigns}
+          gfTypes={gfTypes}
+          inactiveRoads={inactiveRoads}
+          showRoute={tab === 'route' && route.line != null}
           trail={
             readOnly
               ? undefined
@@ -676,21 +641,89 @@ export function EditorView({
                   query: trail,
                 }
           }
-          className="absolute top-3 right-3"
         />
-        {tab === 'road' && !readOnly ? (
-          <RoadDrawBar editor={road} className="absolute top-3 left-3 max-w-[calc(100%-23rem)]" />
-        ) : null}
-        {readOnly ? null : (
-          <MapHint
-            tab={tab}
-            tool={tool}
-            draft={draft}
-            routeHint={tab === 'road' ? null : tab === 'sta' ? (sign.hint ?? sta.hint) : route.hint}
-          />
-        )}
-        {/* legenda kiri bawah: baris bawah tengah dipakai petunjuk gambar */}
-        <SiteLegend className="absolute bottom-4 left-3" />
+        <div className="relative min-h-0 min-w-0 flex-1">
+          {meta.data ? (
+            <EditorMap
+              meta={meta.data}
+              geofences={gfq.data ?? null}
+              selectedId={selectedId}
+              draft={tab === 'geofence' ? draft : null}
+              tool={mapTool}
+              onSelect={(id) => tab === 'geofence' && select(id)}
+              roadDraft={tab === 'road' ? road.points : undefined}
+              roadSmooth={road.smooth}
+              onRoadPoint={road.addPoint}
+              onRoadFinish={road.finish}
+              staPoint={tab === 'sta' ? (sign.placing ? sign.point : sta.point) : null}
+              onStaPoint={sign.placing ? sign.onMapClick : sta.onMapClick}
+              onSignClick={
+                tab === 'sta'
+                  ? (id) => {
+                      sta.select(null)
+                      sign.select(id)
+                    }
+                  : undefined
+              }
+              highlight={highlight}
+              onRoadClick={pickRoadOnMap}
+              roadFirst={tab !== 'geofence'}
+              showSta={showSta}
+              showSigns={showSigns}
+              dxfPreview={tab === 'sta' ? dxf.geojson : null}
+              onDraftChange={setDraft}
+              route={tab === 'route' ? route.line : null}
+              routeNodes={tab === 'route' ? route.nodes : []}
+              onNodeClick={route.onNodeClick}
+              focus={focus}
+              trail={trailHours > 0 ? (trail.data?.geojson ?? null) : null}
+              roads={roads.data ?? null}
+              className="absolute inset-0"
+            />
+          ) : meta.isError ? (
+            <div className="p-4">
+              <ErrorState message={meta.error.message} />
+            </div>
+          ) : (
+            <Skeleton className="absolute inset-0 rounded-none" />
+          )}
+          {tab === 'geofence' && !readOnly ? (
+            <div className="absolute top-3 left-3 flex items-center gap-1 rounded-control border border-line bg-surface-1/95 p-1 shadow-sm">
+              <ToolButton
+                active={tool === 'select'}
+                label={tr('Pilih')}
+                onClick={() => mode.kind !== 'new' && setTool('select')}
+              >
+                <MousePointer2 />
+              </ToolButton>
+              <ToolButton
+                active={tool === 'polygon'}
+                label={tr('Gambar polygon')}
+                onClick={() => startNew('polygon')}
+              >
+                <Hexagon />
+              </ToolButton>
+              <ToolButton
+                active={tool === 'circle'}
+                label={tr('Gambar lingkaran')}
+                onClick={() => startNew('circle')}
+              >
+                <Circle />
+              </ToolButton>
+            </div>
+          ) : null}
+          {tab === 'road' && !readOnly ? (
+            <RoadDrawBar editor={road} className="absolute top-3 left-3 max-w-[calc(100%-1.5rem)]" />
+          ) : null}
+          {readOnly ? null : (
+            <MapHint
+              tab={tab}
+              tool={tool}
+              draft={draft}
+              routeHint={tab === 'road' ? null : tab === 'sta' ? (sign.hint ?? sta.hint) : route.hint}
+            />
+          )}
+        </div>
       </div>
 
       {/* kanan */}

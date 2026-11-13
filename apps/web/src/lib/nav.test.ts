@@ -81,7 +81,7 @@ describe('menuFor', () => {
       'reports',
     ])
     const admin = menuFor(MAP, 'admin').map((m) => m.key)
-    expect(admin).not.toContain('access')
+    expect(admin).toContain('access')
     expect(admin).toContain('settings')
     expect(menuFor(MAP, 'dispatcher').map((m) => m.key)).toContain('geofences')
   })
@@ -109,11 +109,11 @@ describe('MENU', () => {
 
   it('menu Jam shift default cuma developer', () => {
     expect(menuFor(MAP, 'developer').map((m) => m.key)).toContain('shifts')
-    expect(menuFor(MAP, 'admin').map((m) => m.key)).not.toContain('shifts')
+    expect(menuFor(MAP, 'admin').map((m) => m.key)).toContain('shifts')
   })
 
   it('menu Hak akses cuma untuk developer', () => {
     expect(menuFor(MAP, 'developer').map((m) => m.key)).toContain('access')
-    expect(menuFor(MAP, 'admin').map((m) => m.key)).not.toContain('access')
+    expect(menuFor(MAP, 'admin').map((m) => m.key)).toContain('access')
   })
 })

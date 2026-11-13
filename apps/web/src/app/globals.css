@@ -29,6 +29,8 @@
   --color-accent: var(--accent);
   --color-accent-ink: var(--accent-ink);
   --color-accent-text: var(--accent-text);
+  --color-accent-line: var(--accent-line);
+  --color-scrim: var(--scrim);
   --color-st-operating: var(--st-operating);
   --color-st-delay: var(--st-delay);
   --color-st-standby: var(--st-standby);
@@ -48,6 +50,12 @@
   --color-gf-dumping: var(--gf-dumping);
   --color-gf-destination: var(--gf-destination);
   --color-gf-waypoint: var(--gf-waypoint);
+  --color-road-fill: var(--road-fill);
+  --color-road-casing: var(--road-casing);
+  --color-sign-face: var(--sign-face);
+  --color-sign-rim: var(--sign-rim);
+  --color-map-select: var(--map-select);
+  --color-map-select-casing: var(--map-select-casing);
 
   --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
 
@@ -103,7 +111,7 @@
     border-color: var(--line);
   }
   :focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--accent-line);
     outline-offset: 2px;
   }
   * {
@@ -114,6 +122,20 @@
   [role="button"]:not(:disabled) {
     cursor: pointer;
   }
+}
+
+/*
+ * <select> native: panah sendiri dengan jarak kanan = jarak kiri teks (0,5rem), sama seperti SearchSelect.
+ * Sengaja di luar @layer supaya menang atas px-* di komponen: padding semua select seragam.
+ */
+select:not([multiple]):not([size]) {
+  appearance: none;
+  background-image: var(--select-chevron);
+  background-repeat: no-repeat;
+  background-position: right 0.5rem center;
+  background-size: 1rem;
+  /* kiri 0,5rem; kanan 0,5rem + panah 1rem + jarak 0,5rem */
+  padding-inline: 0.5rem 2rem;
 }
 
 @utility tabular {

@@ -8,6 +8,7 @@ import { ApiError, api } from '@/lib/api'
 import { FIT_QUESTIONS, type FitAnswers, type FitKey, fitRisks } from '@/lib/fit-check'
 import { localized, tr } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
+import { LeaveUnitButton } from './setup-screens'
 
 const QUESTIONS = localized(FIT_QUESTIONS)
 
@@ -15,7 +16,16 @@ const QUESTIONS = localized(FIT_QUESTIONS)
  * Langkah 4: form bugar selamat setelah P2H lolos, sebelum kartu Arahan penugasan. Semua pertanyaan wajib, plus
  * pernyataan jujur. Jawaban berisiko tetap boleh lanjut kerja: control room dapat alert dan pengawas memutuskan.
  */
-export function FitCheckScreen({ name, onDone }: { name: string; onDone: () => void | Promise<void> }) {
+export function FitCheckScreen({
+  name,
+  onDone,
+  onLeave,
+}: {
+  name: string
+  onDone: () => void | Promise<void>
+  /** sudah keluar dari unit (sesi ditutup) */
+  onLeave: () => void
+}) {
   const [answers, setAnswers] = useState<Partial<FitAnswers>>({})
   const [honest, setHonest] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -46,11 +56,14 @@ export function FitCheckScreen({ name, onDone }: { name: string; onDone: () => v
   return (
     <main className="flex min-h-dvh flex-col">
       <div className="flex flex-col gap-6 p-8 max-md:gap-4 max-md:p-4">
-        <div className="flex flex-col gap-1">
-          <h1 className="text-title font-semibold text-ink">{tr('Selamat datang, {0}', name)}</h1>
-          <p className="text-section text-ink-2">
-            {tr('Bugar selamat: jawab semua pertanyaan sebelum mulai kerja.')}
-          </p>
+        <div className="flex items-start gap-4 max-md:flex-col max-md:gap-3">
+          <div className="flex flex-1 flex-col gap-1">
+            <h1 className="text-title font-semibold text-ink">{tr('Selamat datang, {0}', name)}</h1>
+            <p className="text-section text-ink-2">
+              {tr('Bugar selamat: jawab semua pertanyaan sebelum mulai kerja.')}
+            </p>
+          </div>
+          <LeaveUnitButton onLeft={onLeave} className="shrink-0" />
         </div>
         <ul className="flex flex-col gap-3">
           {QUESTIONS.map((q) => {
@@ -82,7 +95,7 @@ export function FitCheckScreen({ name, onDone }: { name: string; onDone: () => v
                           on
                             ? opt === q.riskyWhen
                               ? 'border-st-delay bg-st-delay text-bg'
-                              : 'border-accent bg-accent text-bg'
+                              : 'border-accent-line bg-accent text-bg'
                             : 'border-line text-ink-2 hover:bg-surface-2',
                         )}
                       >

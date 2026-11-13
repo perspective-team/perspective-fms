@@ -23,7 +23,7 @@ import { type FieldDef, type FormValues, toBody, validate } from './record-form'
 
 const labelCls = 'text-label font-medium text-ink-2'
 const selectCls =
-  'h-9 rounded-control border border-line bg-surface-2 px-3 text-ui text-ink outline-none focus-visible:border-accent focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent aria-invalid:border-st-breakdown'
+  'h-9 rounded-control border border-line bg-surface-2 px-3 text-ui text-ink outline-none focus-visible:border-accent-line focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent-line aria-invalid:border-st-breakdown'
 
 export type RecordDialogState = {
   /** null = tambah */

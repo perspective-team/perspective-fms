@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from 'react'
 import { buildStyle } from '@/components/map/style'
 import { tr } from '@/lib/i18n'
 import { useSiteMeta } from '@/lib/queries'
+import { useTheme } from '@/lib/theme'
 import { readThemeColors } from '@/lib/theme-colors'
 
 const KEEP = new Set([
@@ -55,8 +56,9 @@ export function FleetRouteMap({
   const ref = useRef<HTMLDivElement>(null)
   const map = useRef<MlMap | null>(null)
   const [ready, setReady] = useState(false)
+  const theme = useTheme()
 
-  // peta dibuat sekali saat data peta siap
+  // peta dibuat ulang saat data peta siap atau tema berganti
   useEffect(() => {
     if (!ref.current || !meta.data) return
     const m0 = meta.data
@@ -65,7 +67,7 @@ export function FleetRouteMap({
     void import('maplibre-gl').then(({ Map: Ctor }) => {
       if (disposed || !ref.current) return
       const c = readThemeColors()
-      const style = buildStyle(m0, c, 'dark', false)
+      const style = buildStyle(m0, c, theme, false)
       style.layers = style.layers.filter((l) => KEEP.has(l.id))
       style.sources.haul = { type: 'geojson', data: EMPTY }
       style.sources.ret = { type: 'geojson', data: EMPTY }
@@ -122,7 +124,7 @@ export function FleetRouteMap({
       map.current = null
       setReady(false)
     }
-  }, [meta.data])
+  }, [meta.data, theme])
 
   useEffect(() => {
     const m = map.current

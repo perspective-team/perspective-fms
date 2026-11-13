@@ -31,10 +31,27 @@ test('dispatcher: /site mode lihat, tombol ke editor', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Gambar polygon' })).toHaveCount(0)
   // sakelar aktif geofence tidak ada; grup lapisan peta cuma STA dan Rambu (jejak khusus editor)
   await expect(page.getByRole('switch', { name: /^(Aktifkan|Nonaktifkan) / })).toHaveCount(0)
+  // lapisan & legenda menempel di kiri peta: tersembunyi dulu (strip tegak), dibuka lewat strip itu
+  await page.getByRole('button', { name: 'Lapisan & legenda' }).click()
   const layers = page.getByRole('group', { name: 'Lapisan peta' })
   await expect(layers.getByRole('switch')).toHaveCount(2)
-  await expect(layers.getByRole('switch', { name: 'STA' })).toBeChecked()
+  await expect(layers.getByRole('switch', { name: 'Patok STA' })).toBeChecked()
   await expect(layers.getByRole('switch', { name: 'Jejak' })).toHaveCount(0)
+  // legenda cuma memuat yang tergambar: Waypoint road lama tidak ada lagi
+  await expect(page.getByText('Waypoint road')).toHaveCount(0)
+  // panel di samping peta, bukan di atasnya: peta mulai di tepi kanan panel
+  const panelBox = await page.getByRole('complementary', { name: 'Lapisan & legenda' }).boundingBox()
+  const mapBox = await page.locator('canvas.maplibregl-canvas').boundingBox()
+  expect(mapBox?.x ?? 0).toBeGreaterThanOrEqual((panelBox?.x ?? 0) + (panelBox?.width ?? 0) - 1)
+  await page.getByRole('button', { name: 'Sembunyikan lapisan & legenda' }).click()
+  await expect(layers).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Lapisan & legenda' })).toBeVisible()
+  // tab ada di atas kolom kiri, daftar geofence per grup bisa dilipat
+  await expect(page.locator('aside').first().getByRole('tab', { name: 'Geofence' })).toBeVisible()
+  const front = page.getByRole('region', { name: 'Area front' })
+  await front.getByRole('button', { name: /^Area front/ }).click()
+  await expect(page.getByRole('button', { name: /^Area Front EX-01/ })).toBeHidden()
+  await front.getByRole('button', { name: /^Area front/ }).click()
   await page.getByRole('button', { name: /^Area Front EX-01/ }).click()
   await expect(page.getByRole('heading', { name: 'Area Front EX-01' })).toBeVisible()
   await expect(page.getByLabel('Nama')).toHaveCount(0)
@@ -164,6 +181,7 @@ const trailCount = (page: import('@playwright/test').Page) =>
 test('Site Editor: Jejak 24 jam menampilkan jejak hauler, sakelar off mengosongkan', async ({ page }) => {
   await login(page, 'dispatcher')
   await page.goto('/site/editor')
+  await page.getByRole('button', { name: 'Lapisan & legenda' }).click()
   const jejak = page.getByRole('switch', { name: 'Jejak' })
   await expect(jejak).not.toBeChecked()
   await expect(page.getByLabel('Periode jejak')).toHaveCount(0)
@@ -501,6 +519,7 @@ test.describe('Rambu', () => {
     await page.goto('/site')
     await roads
     await expect.poll(() => signLabelsAt(page, km1, 17), { timeout: 15_000 }).toContain('E2E tikungan')
+    await page.getByRole('button', { name: 'Lapisan & legenda' }).click()
     const rambu = page.getByRole('switch', { name: 'Rambu' })
     await expect(rambu).toBeChecked()
     await rambu.click()

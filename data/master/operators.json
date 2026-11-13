@@ -1597,6 +1597,98 @@
       }
     },
     {
+      "id": "OPR-1077",
+      "name": "Hendra Kurniawan",
+      "employee_no": "BKA-271408",
+      "crew": "A",
+      "role": "operator",
+      "primary_model": "HD785-7",
+      "simper": {
+        "number": "SMP-25-708",
+        "permits": [
+          "HD785",
+          "HD465"
+        ],
+        "expiry": "2027-09-21"
+      },
+      "experience_years": 7,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "tertib",
+        "speed_compliance": 0.91,
+        "reaction_s": 5.2
+      }
+    },
+    {
+      "id": "OPR-1078",
+      "name": "Yusuf Ramadhan",
+      "employee_no": "BKA-271409",
+      "crew": "B",
+      "role": "operator",
+      "primary_model": "HD785-7",
+      "simper": {
+        "number": "SMP-24-118",
+        "permits": [
+          "HD785",
+          "HD465"
+        ],
+        "expiry": "2027-06-30"
+      },
+      "experience_years": 5,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "normal",
+        "speed_compliance": 0.98,
+        "reaction_s": 5.6
+      }
+    },
+    {
+      "id": "OPR-1079",
+      "name": "Rizal Fauzi",
+      "employee_no": "BKA-271410",
+      "crew": "A",
+      "role": "operator",
+      "primary_model": "HD465-7R",
+      "simper": {
+        "number": "SMP-25-214",
+        "permits": [
+          "HD465",
+          "DT-onroad"
+        ],
+        "expiry": "2027-12-12"
+      },
+      "experience_years": 4,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "normal",
+        "speed_compliance": 0.97,
+        "reaction_s": 5.4
+      }
+    },
+    {
+      "id": "OPR-1080",
+      "name": "Dimas Prasetya",
+      "employee_no": "BKA-271411",
+      "crew": "B",
+      "role": "operator",
+      "primary_model": "HD465-7R",
+      "simper": {
+        "number": "SMP-24-552",
+        "permits": [
+          "HD465",
+          "DT-onroad"
+        ],
+        "expiry": "2027-08-18"
+      },
+      "experience_years": 6,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "tertib",
+        "speed_compliance": 0.93,
+        "reaction_s": 5.0
+      }
+    },
+    {
       "id": "OPR-1071",
       "name": "Bambang Sulistyo",
       "employee_no": "BKA-221319",
@@ -1727,6 +1819,96 @@
         "expiry": "2027-07-11"
       },
       "experience_years": 6,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "normal",
+        "speed_compliance": 0.98,
+        "reaction_s": 5.0
+      }
+    },
+    {
+      "id": "OPR-1081",
+      "name": "Teddy Gunadi",
+      "employee_no": "BKA-271412",
+      "crew": "A",
+      "role": "operator_spare",
+      "primary_model": "HD785-7",
+      "simper": {
+        "number": "SMP-24-731",
+        "permits": [
+          "HD785",
+          "HD465"
+        ],
+        "expiry": "2027-10-19"
+      },
+      "experience_years": 5,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "normal",
+        "speed_compliance": 0.98,
+        "reaction_s": 5.0
+      }
+    },
+    {
+      "id": "OPR-1082",
+      "name": "Rudi Harsono",
+      "employee_no": "BKA-271413",
+      "crew": "A",
+      "role": "operator_spare",
+      "primary_model": "FMX440-8x4",
+      "simper": {
+        "number": "SMP-25-402",
+        "permits": [
+          "DT-onroad"
+        ],
+        "expiry": "2027-09-02"
+      },
+      "experience_years": 3,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "normal",
+        "speed_compliance": 0.98,
+        "reaction_s": 5.0
+      }
+    },
+    {
+      "id": "OPR-1083",
+      "name": "Agung Wibisono",
+      "employee_no": "BKA-271414",
+      "crew": "B",
+      "role": "operator_spare",
+      "primary_model": "HD785-7",
+      "simper": {
+        "number": "SMP-23-815",
+        "permits": [
+          "HD785",
+          "HD465"
+        ],
+        "expiry": "2027-12-05"
+      },
+      "experience_years": 7,
+      "pin_demo": "1234",
+      "sim_profile": {
+        "driving_style": "normal",
+        "speed_compliance": 0.98,
+        "reaction_s": 5.0
+      }
+    },
+    {
+      "id": "OPR-1084",
+      "name": "Samsul Bahri",
+      "employee_no": "BKA-271415",
+      "crew": "B",
+      "role": "operator_spare",
+      "primary_model": "FMX440-8x4",
+      "simper": {
+        "number": "SMP-24-269",
+        "permits": [
+          "DT-onroad"
+        ],
+        "expiry": "2027-07-24"
+      },
+      "experience_years": 4,
       "pin_demo": "1234",
       "sim_profile": {
         "driving_style": "normal",

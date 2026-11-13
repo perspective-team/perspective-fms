@@ -2,7 +2,7 @@
 
 Fleet Management System tambang untuk pitching ke Mas Yosa (Januari 2027) dan portofolio Abel.
 Dua layar yang nyambung real-time: **Control Room** (web, laptop/TV) dan **Tablet Operator** (`/tablet`),
-ditambah **simulator** 38 unit di site fiktif "Site Bukit Arang" (tambang batubara, Kaltim).
+ditambah **simulator** 40 unit di site fiktif "Site Bukit Arang" (tambang batubara, Kaltim).
 Target: terlihat dan bekerja seperti produk asli. Bedanya cuma sumber data (simulator, nanti alat asli).
 
 Repo: `github.com/perspective-team/perspective-fms` (private). Cara jalanin singkat: `README.md`.

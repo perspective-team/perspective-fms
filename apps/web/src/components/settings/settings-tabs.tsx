@@ -64,7 +64,7 @@ export function SettingsTabs({ keys, demo }: { keys: AccessKey[]; demo: boolean 
           className={cn(
             'flex h-9 flex-1 items-center justify-center rounded-control border px-3 text-dense whitespace-nowrap',
             t.id === current
-              ? 'border-accent/60 bg-surface-3 text-ink'
+              ? 'border-accent-line/60 bg-surface-3 text-ink'
               : 'border-line text-ink-2 hover:bg-surface-2',
           )}
         >

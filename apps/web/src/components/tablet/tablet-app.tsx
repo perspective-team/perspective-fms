@@ -15,6 +15,7 @@ import { ORDER_STATUS_LABEL, type OrderLite, orderText } from '@/lib/orders'
 import type { SignCollection } from '@/lib/queries'
 import { useSiteMeta } from '@/lib/queries'
 import { play } from '@/lib/sound'
+import { storedTheme } from '@/lib/theme'
 import { assignmentKey, assignmentToast } from './assignment-view'
 import { FitCheckScreen } from './fit-check-screen'
 import { LoginScreen, P2hScreen, PairScreen } from './setup-screens'
@@ -174,7 +175,7 @@ export function TabletApp() {
     el.dataset.theme = theme
     el.dataset.surface = 'tablet'
     return () => {
-      el.dataset.theme = 'dark'
+      el.dataset.theme = storedTheme()
       delete el.dataset.surface
     }
   }, [theme])
@@ -265,6 +266,8 @@ export function TabletApp() {
           const step = BD_STEPS[idx]
           if (!step) return
           const category = useTablet.getState().breakdown?.categoryName
+          // tiap tahap baru dari control room berbunyi: operator sering tidak melihat layar saat menunggu
+          play('order')
           useTabletToasts.getState().push({
             id: `breakdown-${d.id ?? 0}-${d.status}`,
             kind: 'breakdown',
@@ -442,6 +445,11 @@ export function TabletApp() {
       setStage('login')
     }
   }, [])
+  // Keluar dari unit sebelum Mulai kerja: sesi sudah ditutup server, kembali ke pilih nama
+  const leftUnit = useCallback(() => {
+    useTablet.setState({ overlay: null, me: null, breakdown: null })
+    setStage('login')
+  }, [])
 
   if (stage === 'done' && done) {
     return (
@@ -498,6 +506,7 @@ export function TabletApp() {
           // P2H lolos: form bugar selamat dulu, baru kartu Arahan penugasan
           setStage(breakdown ? 'main' : 'fit')
         }}
+        onLeave={leftUnit}
       />
     )
   }
@@ -510,6 +519,7 @@ export function TabletApp() {
           await state.refetch()
           setStage('main')
         }}
+        onLeave={leftUnit}
       />
     )
   }
@@ -538,6 +548,7 @@ export function TabletApp() {
       }}
       refresh={() => void state.refetch()}
       onShiftDone={shiftDone}
+      onLeave={leftUnit}
     />
   )
 }

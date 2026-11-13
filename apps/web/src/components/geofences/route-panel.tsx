@@ -244,7 +244,7 @@ function StopRow({
     <div
       className={cn(
         'flex items-center gap-2 rounded-control border px-3 py-2',
-        active ? 'border-accent/60 bg-surface-3' : 'border-line',
+        active ? 'border-accent-line/60 bg-surface-3' : 'border-line',
       )}
     >
       <button type="button" onClick={onPick} className="min-w-0 flex-1 text-left">
@@ -536,7 +536,7 @@ function SendForm({ routeId }: { routeId: string }) {
             className={cn(
               'h-8 flex-1 rounded-control border px-3 text-dense',
               target === k
-                ? 'border-accent/60 bg-surface-3 text-ink'
+                ? 'border-accent-line/60 bg-surface-3 text-ink'
                 : 'border-line text-ink-2 hover:bg-surface-2',
             )}
           >
@@ -556,7 +556,9 @@ function SendForm({ routeId }: { routeId: string }) {
                 onClick={() => setUnitIds(on ? unitIds.filter((x) => x !== id) : [...unitIds, id])}
                 className={cn(
                   'h-8 rounded-control border text-label tabular-nums',
-                  on ? 'border-accent bg-accent/15 text-ink' : 'border-line text-ink-2 hover:bg-surface-2',
+                  on
+                    ? 'border-accent-line bg-accent/15 text-ink'
+                    : 'border-line text-ink-2 hover:bg-surface-2',
                 )}
               >
                 {id}

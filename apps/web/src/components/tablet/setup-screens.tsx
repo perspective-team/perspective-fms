@@ -2,15 +2,19 @@
 
 import { fmtHmInput, parseHm } from '@fms/domain'
 import { useQuery } from '@tanstack/react-query'
-import { Check, Delete, Search, X } from 'lucide-react'
+import { Check, Delete, LogOut, Search, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { toast } from 'sonner'
 import { Wordmark } from '@/components/brand/logo'
+import { OperatorAvatar } from '@/components/operators/operator-avatar'
 import { LanguageSwitch } from '@/components/shell/language-switch'
 import { ErrorState, Skeleton } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
+import { confirm } from '@/components/ui/confirm-dialog'
 import { RequiredMark } from '@/components/ui/label'
 import { ApiError, api } from '@/lib/api'
 import { localized, tr } from '@/lib/i18n'
+import { rosterPhotoUrl } from '@/lib/operator-photo'
 import { searchOperators } from '@/lib/operator-search'
 import { P2H_ITEM_KEYS, P2H_SECTIONS } from '@/lib/p2h'
 import { unlock } from '@/lib/sound'
@@ -20,6 +24,34 @@ import { HmField } from './hm-field'
 /** Tanda wajib diisi: bintang merah, dibacakan "wajib" oleh pembaca layar. */
 function Required() {
   return <RequiredMark srLabel={tr('wajib')} />
+}
+
+/**
+ * Keluar dari unit sebelum Mulai kerja (salah pilih nama, ganti operator): konfirmasi lalu POST /api/tablet/logout.
+ * Setelah kerja dimulai tombol ini tidak ada, keluar lewat Shift selesai (HM akhir + ringkasan).
+ */
+export function LeaveUnitButton({ onLeft, className }: { onLeft: () => void; className?: string }) {
+  const leave = async () => {
+    const ok = await confirm({
+      title: tr('Keluar dari unit?'),
+      message: tr(
+        'Sesi login ditutup dan isian yang belum dikirim hilang. Unit ditahan sampai operator login lagi.',
+      ),
+      confirmLabel: tr('Keluar dari unit'),
+      destructive: true,
+      onConfirm: () =>
+        api('/api/tablet/logout', { method: 'POST' }).catch((e: unknown) => {
+          toast.error(e instanceof ApiError ? e.message : tr('Gagal keluar. Cek sinyal lalu coba lagi.'))
+          throw e
+        }),
+    })
+    if (ok) onLeft()
+  }
+  return (
+    <Button variant="secondary" size="touch" className={className} onClick={() => void leave()}>
+      <LogOut aria-hidden /> {tr('Keluar dari unit')}
+    </Button>
+  )
 }
 
 /** Langkah 1: pasangkan tablet ke unit (disimpan di perangkat). */
@@ -66,21 +98,24 @@ export function PairScreen({ onPair }: { onPair: (unitId: string) => void }) {
   )
 }
 
+type RosterOperator = { id: string; name: string; employeeNo: string | null; photoUpdatedAt: string | null }
 type Roster = {
   shiftName: string
   crew: string
-  operators: { id: string; name: string; isRoster: boolean }[]
+  operators: (RosterOperator & { isRoster: boolean })[]
   /** operator crew yang sama yang terjadwal di unit lain (kotak cari) */
-  others: { id: string; name: string; unitId: string }[]
+  others: (RosterOperator & { unitId: string })[]
 }
 
 function OperatorButton({
-  name,
+  unitId,
+  op,
   sub,
   selected,
   onPick,
 }: {
-  name: string
+  unitId: string
+  op: RosterOperator
   sub: string
   selected: boolean
   onPick: () => void
@@ -91,12 +126,24 @@ function OperatorButton({
       aria-pressed={selected}
       onClick={onPick}
       className={cn(
-        'flex h-20 w-full flex-col items-start justify-center rounded-control border px-5 text-left max-md:px-3',
-        selected ? 'border-accent bg-surface-3' : 'border-line bg-surface-1 hover:bg-surface-2',
+        'flex h-20 w-full items-center gap-4 rounded-control border px-5 text-left max-md:gap-3 max-md:px-3',
+        selected ? 'border-accent-line bg-surface-3' : 'border-line bg-surface-1 hover:bg-surface-2',
       )}
     >
-      <span className="text-section font-semibold text-ink">{name}</span>
-      <span className="text-dense text-ink-2">{sub}</span>
+      <OperatorAvatar
+        name={op.name}
+        src={rosterPhotoUrl(unitId, op.id, op.photoUpdatedAt)}
+        className="size-14 text-ui"
+      />
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="truncate text-section font-semibold text-ink">{op.name}</span>
+        <span className="truncate text-dense text-ink-2">
+          <span className="tabular">
+            {tr('NIK')} {op.employeeNo ?? '-'}
+          </span>
+          , {sub}
+        </span>
+      </span>
     </button>
   )
 }
@@ -191,7 +238,8 @@ export function LoginScreen({
               {roster.data.operators.map((o) => (
                 <li key={o.id}>
                   <OperatorButton
-                    name={o.name}
+                    unitId={unitId}
+                    op={o}
                     sub={o.isRoster ? tr('Operator unit ini') : tr('Operator cadangan')}
                     selected={opId === o.id}
                     onPick={() => pick(o.id, o.name)}
@@ -227,7 +275,8 @@ export function LoginScreen({
                   {found.map((o) => (
                     <li key={o.id}>
                       <OperatorButton
-                        name={o.name}
+                        unitId={unitId}
+                        op={o}
                         sub={tr('Terjadwal di {0}', o.unitId)}
                         selected={opId === o.id}
                         onPick={() => pick(o.id, o.name)}
@@ -258,7 +307,7 @@ export function LoginScreen({
               key={i}
               className={cn(
                 'size-5 rounded-full border-2',
-                i < pin.length ? 'border-accent bg-accent' : 'border-line',
+                i < pin.length ? 'border-accent-line bg-accent' : 'border-line',
               )}
             />
           ))}
@@ -327,6 +376,7 @@ export function P2hScreen({
   lastHm,
   liveHm,
   onDone,
+  onLeave,
 }: {
   unitId: string
   lastHm: number | null
@@ -334,6 +384,8 @@ export function P2hScreen({
   liveHm: number | null
   /** `breakdown`: ada poin X, unit sudah dilaporkan breakdown */
   onDone: (r: { breakdown: boolean }) => void | Promise<void>
+  /** sudah keluar dari unit (sesi ditutup) */
+  onLeave: () => void
 }) {
   const [answers, setAnswers] = useState<Record<string, boolean>>({})
   const [reasons, setReasons] = useState<Record<string, string>>({})
@@ -384,13 +436,16 @@ export function P2hScreen({
   return (
     <main className="flex min-h-dvh flex-col">
       <div className="flex flex-col gap-6 p-8 max-md:gap-4 max-md:p-4">
-        <div className="flex flex-col gap-1">
-          <h1 className="text-title font-semibold text-ink">P2H {unitId}</h1>
-          <p className="text-section text-ink-2">
-            {tr(
-              'Cek unit sebelum jalan. Pilih centang kalau aman, X kalau tidak aman dan tulis alasannya. Lalu isi HM awal.',
-            )}
-          </p>
+        <div className="flex items-start gap-4 max-md:flex-col max-md:gap-3">
+          <div className="flex flex-1 flex-col gap-1">
+            <h1 className="text-title font-semibold text-ink">P2H {unitId}</h1>
+            <p className="text-section text-ink-2">
+              {tr(
+                'Cek unit sebelum jalan. Pilih centang kalau aman, X kalau tidak aman dan tulis alasannya. Lalu isi HM awal.',
+              )}
+            </p>
+          </div>
+          <LeaveUnitButton onLeft={onLeave} className="shrink-0" />
         </div>
 
         {P2H.map((s) => {

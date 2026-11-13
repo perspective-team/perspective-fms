@@ -50,11 +50,12 @@ export const STATUS_TONE: Record<UnitStatus, Tone> = {
   offline: 'offline',
 }
 
+/** Warna tahap breakdown: merah, oranye, kuning, biru, hijau (lencana kolom, kartu, dan tab unit). */
 export const BREAKDOWN_TONE: Record<string, Tone> = {
   reported: 'breakdown',
   acknowledged: 'serious',
   mechanic_dispatched: 'delay',
-  in_repair: 'delay',
+  in_repair: 'info',
   resolved: 'operating',
 }
 

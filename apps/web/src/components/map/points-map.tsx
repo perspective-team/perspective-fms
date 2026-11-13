@@ -5,6 +5,7 @@ import type { FeatureCollection } from 'geojson'
 import type { GeoJSONSource, Map as MlMap } from 'maplibre-gl'
 import { useEffect, useRef, useState } from 'react'
 import { tr } from '@/lib/i18n'
+import { useTheme } from '@/lib/theme'
 import { readThemeColors } from '@/lib/theme-colors'
 import { registerImages } from './icons'
 import { buildStyle, type SiteMetaLite } from './style'
@@ -39,15 +40,16 @@ export function PointsMap({
   const ref = useRef<HTMLDivElement>(null)
   const map = useRef<MlMap | null>(null)
   const [ready, setReady] = useState(false)
+  const theme = useTheme()
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: peta dibuat sekali per halaman
+  // biome-ignore lint/correctness/useExhaustiveDependencies: peta dibuat sekali per halaman (dan saat tema berganti)
   useEffect(() => {
     if (!ref.current) return
     let disposed = false
     void import('maplibre-gl').then(({ Map: Ctor }) => {
       if (disposed || !ref.current) return
       const c = readThemeColors()
-      const style = buildStyle(meta, c, 'dark', false)
+      const style = buildStyle(meta, c, theme, false)
       style.layers = style.layers.filter((l) => KEEP.has(l.id))
       style.sources.points = { type: 'geojson', data: { type: 'FeatureCollection', features: [] } }
       style.layers.push({
@@ -103,8 +105,9 @@ export function PointsMap({
       disposed = true
       map.current?.remove()
       map.current = null
+      setReady(false)
     }
-  }, [])
+  }, [theme])
 
   useEffect(() => {
     if (ready) (map.current?.getSource('points') as GeoJSONSource | undefined)?.setData(points)

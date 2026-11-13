@@ -215,7 +215,8 @@ Site      GET  /api/site/geofences | GET /api/site/routes   (file peta statis di
            preview/POST/DELETE rute, GET trail, dan POST/PATCH/DELETE jalan + STA + rambu + import DXF butuh `site_editor`; send butuh `dispatch`
 Unit      GET  /api/units | /api/units/:id | /api/units/:id/track?hours= (maks 24, mundur dari jam site)
                (`/api/units/:id` juga mengembalikan `hmLast` = HM telemetri terakhir, `hmBreakdown` = HM saat breakdown terakhir dilaporkan
-               (`breakdown.hm_at_report`, null kalau belum pernah), dan `loginAt` = jam login sesi operator terbuka, null kalau tidak ada)
+               (`breakdown.hm_at_report`, null kalau belum pernah) + `hmBreakdownAt` (jam lapor) + `hmBreakdownEngineSeconds`
+               (`breakdown.engine_seconds`, null kalau belum tercatat), dan `loginAt` = jam login sesi operator terbuka, null kalau tidak ada)
                (`/track` mengembalikan `points`, `events`, dan `activity` [{from,to,st,act,rs,rsName}] = rentang `unit_state_log` dipotong ke
                jendela, ms epoch, untuk pita aktivitas Playback)
           GET  /api/units/:id/history?days=&offset= (1..30, default 7 hari kalender WITA s.d. jam site; offset 1 = berhenti di akhir kemarin: status per hari,
@@ -250,19 +251,28 @@ Dispatch  GET  /api/fleets | POST /api/fleets/:id/(activate|deactivate)
 Alert     GET  /api/alerts | GET /api/alerts/:id | POST /api/alerts/:id/(ack|assign|note|resolve)
           (ack/assign/resolve untuk alert breakdown menjalankan breakdowns.update acknowledge / dispatch / resolve,
            jadi papan, tablet, mekanik simulator, dan status unit ikut maju; breakdown yang sudah lewat tahap itu:
-           cuma alert yang diperbarui)
+           cuma alert yang diperbarui. Assign alert breakdown cuma menerima `MECHANIC_ASSIGNEES` (lainnya 400); 409
+           kalau breakdown masih `reported`, sudah `resolved`, atau `in_repair`; saat `mechanic_dispatched` = ganti
+           mekanik (LV lama `go_to` WS, catatan "Mekanik diganti dari X ke Y"). GET /api/alerts/:id membawa
+           `breakdown { status, assignedTo } | null`)
 Chat      GET  /api/conversations | GET/POST /api/conversations/:id/messages | POST /api/conversations/:id/read
           POST /api/broadcast
 Breakdown GET/POST /api/breakdowns | PATCH /api/breakdowns/:id | GET /api/breakdowns/:id/suggestion | GET /api/breakdowns/stats
           (`BreakdownDto` membawa `unitClass`, `replacementUnitId` (truk/excavator pengganti dari Cari pengganti) dan
            `returnFleetId` (fleet truk sebelum dikeluarkan karena breakdown, atau fleet excavator yang masih
            diganti, untuk saran Kembalikan), plus `readyEtaAt` + `readyEtaByName` (estimasi unit ready).
+           PATCH `{ action: 'dispatch', assignee }`: 409 saat `in_repair` (mekanik tidak bisa diganti selama perbaikan)
+           dan 409 kalau mekanik sama; saat `mechanic_dispatched` = ganti mekanik (`assigned_to` diganti, LV lama
+           `go_to` WS), waktu respon tetap dari penugasan pertama.
            PATCH `{ action: 'set_eta', etaAt }` (ISO, harus setelah sekarang, maks 7 hari; akses `maintenance`/`dispatch`):
            status tidak berubah, `audit_log` `breakdown.eta` `{ from, to }`, UI `breakdown_updated { id, unitId, kind: 'eta' }`
            tanpa `status` (papan lain refetch, tablet tidak memunculkan kabar tahap).
            PATCH `{ action: 'set_category', categoryCode }` (B01..B09, boleh juga setelah selesai): kategori asli dipilih
            mekanik/dispatcher karena tablet selalu mengirim B09 + tulisan operator; UI `breakdown_updated { kind: 'category' }`.
-           `BreakdownDto` juga membawa `hmAtReport`, `hmAtResolve`, `engineSeconds` (HM breakdown otomatis: web mengisi HM
+           PATCH `{ action: 'set_hm', hmAtReport, hmAtResolve? }` (angka atau null, boleh setelah selesai): HM diisi/dikoreksi
+           manual, `hm_source = 'manual'`, `audit_log` `breakdown.hm` `{ from, to }`; `hmAtResolve` sebelum selesai atau
+           HM selesai < HM lapor = 400; UI `breakdown_updated { kind: 'hm' }`.
+           `BreakdownDto` juga membawa `hmAtReport`, `hmAtResolve`, `engineSeconds`, `hmSource` (HM breakdown otomatis: web mengisi HM
            saat lapor dari live, worker menjumlah detik mesin hidup tiap menit dan menulis HM akhir saat selesai).
            `resolve` memanggil `endSessionsAfterRepair` dulu: sesi tablet unit ditutup `repaired`, `operator_session` null
            `hold`, `cmd:sim tablet { attached: false, hold: true }`; baru `breakdown_updated resolved`, worker memberi
@@ -271,6 +281,11 @@ Produksi  GET  /api/production | /api/production/cycles
 BBM       GET  /api/fuel | /api/fuel/units/:id/hourly
 Safety    GET  /api/safety | PATCH /api/safety/overspeed/:id
 Laporan   GET  /api/reports/overview | GET /api/reports/:type?from&to&format=json|xlsx
+          (overview: `timeModel.EWH` dan `unitModels[].EWH` dalam detik, `constraints[].key` = kunci kendala)
+Tindakan  GET  /api/corrective-actions | POST /api/corrective-actions | PATCH /api/corrective-actions/:id
+          (akses `overview`; POST `{ problemKey, period, from?, to?, title, description?, pic, dueDate }`, baseline dihitung
+           server dari periode itu, kunci tidak dikenal = 400; PATCH sebagian `{ title, description, pic, dueDate, status }`,
+           status `done` mengisi `doneAt` sekali, status lain mengosongkannya; respon membawa `improvement`)
 Master    GET  /api/master/(overview|operators|delay-codes|quick-messages)
           POST /api/master/(units|operators|delay-codes|quick-messages)
           PATCH/DELETE /api/master/(units|operators)/:id, /api/master/(delay-codes|quick-messages)/:code
@@ -289,7 +304,7 @@ Settings  GET/PUT /api/settings    (aturan overspeed/idle/BBM/offline + target p
           (PUT body `{ rules, targets, display? }`, `display = { timezone: 'Asia/Jakarta' | 'Asia/Makassar' | 'Asia/Jayapura' }`
            = zona waktu tampilan WIB/WITA/WIT; tidak dikirim = tidak diubah, WITA disimpan sebagai `{}`. GET `defaults`/`effective`
            membawa `timezone`. Zona berubah: UI `site_changed timezone` + cache `server/display-tz.ts` dibuang)
-Access    GET/PUT /api/access | GET /api/access/history   (akses `access`, khusus developer)
+Access    GET/PUT /api/access | GET /api/access/history   (akses `access`, admin + developer)
           (GET -> `{ roles: [{ id, name, fullAccess, homeKey, userCount, keys }], catalog, version, updatedAt, updatedBy }`;
            PUT body `{ version, roles: [{ id, keys, homeKey }] }` -> data terbaru; 409 `ACCESS_STALE` kalau version bukan versi
            terakhir, 400 `ACCESS_INVALID` dengan pesan per role; version = id baris `audit_log` `access_update` terakhir (0 = bawaan);
@@ -307,7 +322,8 @@ Kehadiran GET  /api/attendance?date=YYYY-MM-DD&shift=DS|NS   (akses `attendance`
            sekarang `summaryLive`; 404 kalau tidak terjadwal dan tanpa sesi)
           GET  /api/attendance/export?date=YYYY-MM-DD    (Excel: sheet Shift Siang + Shift Malam, judul/nama file ikut bahasa)
 Operator  GET  /api/operators   (akses `operators` atau `master`; `[{ id, name, employeeNo, crew, role, title, isActive, units,
-           photoUpdatedAt }]`, tanpa sim_profile, PIN, dan isi foto)
+           photoUpdatedAt, updatedAt }]`, tanpa sim_profile, PIN, dan isi foto; `updatedAt` = terbaru dari
+           `photo_updated_at` dan `audit_log` entity `operator`, null kalau belum pernah diubah)
           PATCH /api/operators/:id   (akses `master`; body `{ name, employeeNo }`; NIK dipakai operator lain 409 `NIK_TAKEN`)
           GET  /api/operators/:id/photo   (login apa pun; gambar mentah, `Cache-Control: private, max-age=86400`, klien memakai
            `?v=<photoUpdatedAt>` supaya ganti foto langsung terlihat; 404 kalau belum ada foto)
@@ -315,14 +331,17 @@ Operator  GET  /api/operators   (akses `operators` atau `master`; `[{ id, name, 
            selain itu 400; browser sudah memotong persegi 256 px JPEG lewat canvas) | DELETE = hapus foto
           (modul `server/modules/operators`; `GET /api/master/operators` ikut mengirim `photoUpdatedAt` untuk avatar di detail unit)
 Tablet    GET  /api/tablet/units | GET /api/tablet/roster | POST /api/tablet/login | POST /api/tablet/logout
-          (roster -> `{ shiftName, crew, operators, others }`; `others` = operator (role `operator` saja, tanpa cadangan)
-           crew yang sedang shift, atau dua crew di jendela login awal 60 mnt, yang terjadwal di unit aktif lain `{ id, name, unitId }`,
-           tanpa NIK karena dipanggil sebelum login)
+          (roster -> `{ shiftName, crew, operators, others }`; tiap operator `{ id, name, employeeNo, photoUpdatedAt, isRoster }`;
+           `others` = operator (role `operator` saja, tanpa cadangan) crew yang sedang shift, atau dua crew di jendela login awal
+           60 mnt, yang terjadwal di unit aktif lain `{ id, name, employeeNo, photoUpdatedAt, unitId }`. NIK dan foto ikut dikirim
+           sebelum login supaya operator yakin memilih nama sendiri; tanpa sim_profile dan PIN)
           GET  /api/tablet/state | GET /api/tablet/geofences | GET /api/tablet/roads (`{ segments, signs }` dari DB, S4 + S5)
+          GET  /api/tablet/operators/:id/photo?unit=  (tanpa sesi, layar pilih nama: cuma operator yang tampil di
+                                   daftar unit itu, 404 selain itu; header sama dengan /api/tablet/photo)
           GET  /api/tablet/photo   (sesi tablet; foto operator sesi ini saja, header sama dengan /api/operators/:id/photo,
-           404 kalau belum ada foto, 401 tanpa sesi; state membawa `operator.photoUpdatedAt` untuk `?v=`, `tabletPhotoUrl()`)
+           404 kalau belum ada foto, 401 tanpa sesi; state membawa `operator.photoUpdatedAt` untuk `?v=` dan `operator.employeeNo`, `tabletPhotoUrl()`)
           (S6 pemandu arah: state membawa `fleet.haulSteps`, `fleet.retSteps`, `orderRoute.steps`, tiap langkah
-           `{ atM, kind: left|right|straight|uturn|arrive, road, lon, lat }`, dihitung `routeManeuvers` (`packages/domain/src/graph.ts`)
+           `{ atM, kind: left|right|straight|keep_left|keep_right|uturn|arrive, road, from, lon, lat }` (`from` = jalan sebelum simpang), dihitung `routeManeuvers` (`packages/domain/src/graph.ts`)
            dari `route.edges` + `route.from_node` dan graf jalan cache `roadGraph()`; ruas sudah hilang = `[]`. Ruas mentah tidak dikirim.
            Tablet menghitung posisi di rute (`alongRoute`) dan pengumuman (`maneuverCalls`) sendiri, suara lewat `lib/speech.ts`)
           (POST /api/tablet/login body `{ unitId, operatorId, pin }`: PIN salah = 401 `INVALID_PIN`, tidak pernah
@@ -382,10 +401,10 @@ Endpoint demo cuma aktif kalau `DEMO_PANEL_ENABLED=true`.
 - Control room: cookie `fms_session` (iron-session) berisi `{ userId, role }`. `src/proxy.ts` (Next 16, pengganti middleware) melindungi semua halaman kecuali `/login` dan `/tablet*`.
 - Akses per role disimpan di database: tabel `role` (6 role tetap, `full_access`, `home_key`) + `role_access` (kunci per role). Katalog kunci, grup, label, dan kunci terkunci di `packages/shared/src/access.ts`; aturan murni (`canAccess`, `nextHomeKey`, `validateAccessSave`, `diffAccess`) di `packages/domain/src/access.ts`. Disaring di 3 tempat: menu (`menuFor`), proxy halaman, controller API (`requireAccess`). Tidak ada lagi `'*'`.
 - Cache: `getRoleAccess()` (`server/auth/access.ts`) menyimpan map per proses dan tiap request membaca `access:version` di Redis (batas 300 ms); versi berubah = muat ulang dari DB. Redis mati atau lambat: dimuat ulang paling lama tiap 30 detik, dan saat Redis hidup lagi dimuat ulang sekali.
-- Role `developer`: `full_access`, semua kunci lolos termasuk kunci yang ditambah nanti. Kunci `access` terkunci untuk developer (role lain tidak bisa diberi, mencegah naik akses sendiri). Admin: semua kunci kecuali `access` dan `shifts`. Developer dan admin melihat semua alert (`seesAllAlerts`).
+- Role `developer`: `full_access`, semua kunci lolos termasuk kunci yang ditambah nanti. Kunci `access` terkunci untuk admin + developer (`accessLockedFor`; role lain tidak bisa diberi, mencegah naik akses sendiri). Admin: semua kunci termasuk `access` dan `shifts` (sejak 14 Nov). Developer dan admin melihat semua alert (`seesAllAlerts`).
 - Halaman awal per role = `role.home_key`; kalau menu itu tidak boleh dibuka, menu pertama yang boleh (`homeFor`). Role tanpa satu pun halaman: proxy menjawab 403 teks, tanpa redirect (cegah redirect berulang). Halaman yang tidak boleh dibuka dialihkan ke halaman awal dengan `?denied=<kunci>`; `AccessWatcher` di layout menampilkan toast lalu membuang parameternya.
 - Menambah kunci baru: entri katalog di `packages/shared/src/access.ts`, `NAV` di `apps/web/src/lib/nav.ts` (kalau punya halaman), ikon di `components/shell/menu-icons.ts`, terjemahan label + deskripsi di `lib/i18n/en.ts`, `INSERT INTO role_access` di blok `access-defaults` migration baru, dan `data/master/users.json > role_access` (tes membandingkan seed dengan default migration).
-- Jadwal shift (menu Jam shift, kunci `shifts`, default developer saja). Sumber kebenaran tabel `shift_schedule`; aturan di `packages/domain/src/shift.ts` + `shift-plan.ts`. Tiap proses memasang jadwalnya lewat `setShiftSchedule` (penahan per proses di `globalThis`), jadi `shiftAt`/`shiftByDate`/`previousShift` lama ikut tanpa diubah. Distribusi:
+- Jadwal shift (menu Jam shift, kunci `shifts`, default developer + admin). Sumber kebenaran tabel `shift_schedule`; aturan di `packages/domain/src/shift.ts` + `shift-plan.ts`. Tiap proses memasang jadwalnya lewat `setShiftSchedule` (penahan per proses di `globalThis`), jadi `shiftAt`/`shiftByDate`/`previousShift` lama ikut tanpa diubah. Distribusi:
   - Web: `syncShiftSchedule()` (`server/shift-schedule.ts`) di `handle()` dan di layout `(app)`: cache per proses + `shift:schedule:version` di Redis (batas 300 ms; Redis mati = muat ulang paling lama tiap 30 detik; DB gagal = jadwal lama tetap dipakai). Simpan/batal (`modules/shifts`): kunci advisory, tulis DB + `audit_log`, lalu berurutan `INCR shift:schedule:version`, `SET shift:schedule`, ops `shift_schedule_changed`, `cmd:sim shift_schedule`, UI `site_changed shifts` (tiap langkah sesudah commit dibatasi 1 detik, gagal cuma dicatat).
   - Worker: `loadScheduleIntoProcess` saat start (sebelum `shiftAt` pertama; menulis `shift:schedule` dan mengirim `cmd:sim shift_schedule` supaya simulator yang sudah jalan ikut, karena Redis tanpa persistence) dan saat `shift_schedule_changed`.
   - Simulator: jadwal shift tidak dibaca dari DB. Saat start menunggu `shift:schedule` sampai 15 detik (worker bisa start bersamaan), kosong = versi awal; saat `cmd:sim shift_schedule` membaca ulang. Jadwal ikut snapshot `sim:state`.
@@ -437,7 +456,7 @@ Jaringan site tambang sering putus (blank spot di pit): device wajib buffer data
 
 ## 11. Anggaran performa
 
-- Peta live: 38 unit, loop render maksimal 20 fps (peta tablet juga, `pixelRatio` maks 1,5). Source GeoJSON hanya di-`setData` saat unit bergerak, data unit berubah, atau pilihan berubah; jejak hanya saat ada titik baru. Interpolasi posisi di klien, durasinya ikut jeda antar posisi baru (1,05 sampai 2,5 detik). Cincin breakdown dianimasikan lewat `setPaintProperty` layer `unit-pulse` (15 fps).
+- Peta live: 40 unit, loop render maksimal 20 fps (peta tablet juga, `pixelRatio` maks 1,5). Source GeoJSON hanya di-`setData` saat unit bergerak, data unit berubah, atau pilihan berubah; jejak hanya saat ada titik baru. Interpolasi posisi di klien, durasinya ikut jeda antar posisi baru (1,05 sampai 2,5 detik). Cincin breakdown dianimasikan lewat `setPaintProperty` layer `unit-pulse` (15 fps).
 - Tiap `setData` unit, MapLibre memotong ulang data per petak dan membuat atlas ikon per petak (diunggah ke GPU). Karena itu source `units` pakai `maxzoom` 12 (site cuma 1 sampai 2 petak, ketelitian ~1,2 m; tablet 15 karena kamera menempel unit) dan ikon unit digambar 1,5x, bukan 2x.
 - Gambar peta (`components/map/icons.ts`) dibuat saat layer memintanya (`styleimagemissing`) dan disimpan per tema selama sesi, jadi membuka peta tidak menggambar ~80 ikon sekaligus. File `/map/*` di-cache browser 1 hari dan dikirim terkompres.
 - Store live (`lib/live/store.ts`): `applyLite` memakai ulang objek unit yang datanya sama dan tidak mengganti state kalau tidak ada yang berubah. Daftar & papan langganan field yang ditampilkan saja (`useUnitsField('st')`, selector per field di baris/kartu), bukan seluruh `s.units`, supaya posisi baru tiap detik tidak membuat panel render ulang.
@@ -453,6 +472,6 @@ Jaringan site tambang sering putus (blank spot di pit): device wajib buffer data
 
 - `packages/domain`: unit test wajib untuk semua rumus (PA/MA/UA/EU, MF, saran dispatch, fuel ratio, deviasi BBM, tingkat overspeed, label lokasi, kalkulasi shift WITA) dan detektor (ritase, overspeed, idle) pakai urutan telemetri sintetis.
 - Worker: test integrasi kecil (urutan pesan mentah masuk, cek ritase/overspeed tercatat benar).
-- E2E (Playwright): login, Peta Live tampil dengan unit bergerak, jalankan SCN-01 lalu pop-up breakdown muncul, setujui saran dispatch SCN-05, ganti bahasa ID/EN, Shift selesai + toast tablet, beri dan cabut akses menu di Hak akses (developer), ubah jam shift di Jam shift, arahan penugasan tablet (kartu Arahan penugasan, Mulai kerja, lencana Siap dan Belum diterima di papan Dispatch), layar Kehadiran (kartu, saring, laci, Excel) + login tablet lewat "Operator lain crew ini" yang langsung jadi Pindah unit, tambah dan hapus material di Master Data, Setting fleet (buat fleet baru dengan EX-05, Cari pengganti untuk DT-204, reset demo mengembalikan fleet bawaan, SCN-05/06/09 tetap jalan; fleet "Fleet E2E ..." buatan tes dihapus langsung dari DB di `afterAll` lewat `e2e/db.ts`), unit breakdown (penanda truk breakdown di papan Dispatch dan MF tanpa truk itu, Cari pengganti excavator lalu Kembalikan).
+- E2E (Playwright): login, Peta Live tampil dengan unit bergerak, jalankan SCN-01 lalu pop-up breakdown muncul, setujui saran dispatch SCN-05, ganti bahasa ID/EN, Shift selesai + toast tablet, beri dan cabut akses menu di Hak akses (developer; admin juga bisa membuka Hak akses dan Jam shift), ubah jam shift di Jam shift, arahan penugasan tablet (kartu Arahan penugasan, Mulai kerja, lencana Siap dan Belum diterima di papan Dispatch), layar Kehadiran (kartu, saring, laci, Excel) + login tablet lewat "Operator lain crew ini" yang langsung jadi Pindah unit, tambah dan hapus material di Master Data, Setting fleet (buat fleet baru dengan EX-05, Cari pengganti untuk DT-204, reset demo mengembalikan fleet bawaan, SCN-05/06/09 tetap jalan; fleet "Fleet E2E ..." buatan tes dihapus langsung dari DB di `afterAll` lewat `e2e/db.ts`), unit breakdown (penanda truk breakdown di papan Dispatch dan MF tanpa truk itu, Cari pengganti excavator lalu Kembalikan).
 - E2E: `pnpm e2e` (`e2e/smoke.spec.ts` 7 test + `e2e/i18n.spec.ts` 6 test + `e2e/shift-end.spec.ts` 2 test x 2 ukuran layar = 4 + `e2e/access.spec.ts` 9 test + `e2e/shifts.spec.ts` 2 test + `e2e/assignment.spec.ts` 3 test x 2 ukuran layar = 6 + `e2e/attendance.spec.ts` 3 test + `e2e/material.spec.ts` 4 test + `e2e/material-shots.spec.ts` 1 test (tangkapan layar material, tanpa ubah data) + `e2e/fleet-setting.spec.ts` 4 test + `e2e/breakdown-replacement.spec.ts` 3 test + `e2e/event-report.spec.ts` 1 test x 2 ukuran layar = 2 + `e2e/units.spec.ts` 12 test (daftar Unit, detail, tab per hak akses, Buka detail di Peta Live, tab Riwayat; menggantikan `unit-history.spec.ts`) + `e2e/operators.spec.ts` 3 test (daftar Operator, unggah foto, NIK unik, bar atas tablet dengan foto operator sesi, safety lihat saja) + `e2e/site.spec.ts` 21 test + `e2e/playback.spec.ts` 1 test + `e2e/tablet-guidance.spec.ts` 1 test + `e2e/tablet-signs.spec.ts` 1 test, total 90; `e2e/i18n.spec.ts` ikut menelusuri `/attendance` di mode Inggris; helper login dan pemuat `.env` di `e2e/helpers.ts`, helper tablet (`pairAndLogin`, `submitP2h`, `tabletState`, `waitLive`) di `e2e/tablet-helpers.ts`, variabel `BASE_URL`, `DEVELOPER_PASSWORD`; tanpa `DEVELOPER_PASSWORD` tes developer dilewati). App harus sudah jalan (`make dev` atau `make up`).
 - Capture: `pnpm capture` (lihat 08-demo-script). Dokumen PDF internal: `pnpm docs:pdf`.

@@ -562,15 +562,15 @@ describe('simulator: sesi operator simulasi', () => {
   it('pergantian shift: logout lama tepat di batas, login crew B dalam 2 sampai 28 menit', () => {
     const { engine, ops, tabletUnits } = setup()
     engine.advance(60) // login awal saat engine mulai di tengah shift
-    expect(sessions(ops).filter((e) => e.action === 'login')).toHaveLength(36)
+    expect(sessions(ops).filter((e) => e.action === 'login')).toHaveLength(38)
     ops.length = 0
     engine.advance(3600)
     const s = sessions(ops)
     const logouts = s.filter((e) => e.action === 'logout')
     const logins = s.filter((e) => e.action === 'login')
-    expect(tabletUnits).toHaveLength(36)
-    expect(logouts).toHaveLength(36)
-    expect(logins).toHaveLength(36)
+    expect(tabletUnits).toHaveLength(38)
+    expect(logouts).toHaveLength(38)
+    expect(logins).toHaveLength(38)
     for (const u of tabletUnits) {
       const out = logouts.find((e) => e.unitId === u.id)
       expect(out).toMatchObject({ ts: CHANGE, operatorId: u.operators.A, actor: 'sim_operator' })
@@ -648,7 +648,7 @@ describe('simulator: sesi operator simulasi', () => {
     b.engine.restore(JSON.stringify(old))
     b.engine.advance(5)
     const logins = sessions(b.ops).filter((e) => e.action === 'login')
-    expect(logins).toHaveLength(35)
+    expect(logins).toHaveLength(37)
     expect(logins.some((e) => e.unitId === 'DT-305')).toBe(false)
   })
 
