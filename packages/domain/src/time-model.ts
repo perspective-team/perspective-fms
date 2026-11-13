@@ -1,6 +1,7 @@
 /**
  * Model waktu unit: PA, MA, UA, EU. Lihat docs/03-domain-mining.md bagian 3.
  * W = operating + delay, S = standby, R = breakdown + maintenance, T = W + S + R. Offline tidak dihitung.
+ * EWH (Effective Working Hours) = jam operating saja (W tanpa delay), dasar produktivitas per jam.
  */
 import type { UnitStatus } from '@fms/shared'
 
@@ -14,6 +15,8 @@ export type TimeModel = {
   T: number
   delay: number
   offline: number
+  /** detik kerja efektif (EWH) = operating, tanpa delay, standby, perbaikan */
+  EWH: number
   /** fraksi 0..1, null kalau penyebut 0 */
   PA: number | null
   MA: number | null
@@ -39,6 +42,7 @@ export function computeTimeModel(s: StatusSeconds): TimeModel {
     T,
     delay,
     offline: s.offline ?? 0,
+    EWH: operating,
     PA: ratio(W + S, T),
     MA: ratio(W, W + R),
     UA: ratio(W, W + S),

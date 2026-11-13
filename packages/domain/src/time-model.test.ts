@@ -28,6 +28,7 @@ describe('model waktu PA/MA/UA/EU', () => {
     expect(tm.MA).toBeCloseTo(8 / 9)
     expect(tm.UA).toBeCloseTo(8 / 10)
     expect(tm.EU).toBeCloseTo(8 / 11)
+    expect(tm.EWH).toBe(7 * h) // operating saja, delay tidak dihitung
   })
 
   it('offline tidak dihitung', () => {
