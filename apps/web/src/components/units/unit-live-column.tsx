@@ -82,7 +82,7 @@ export function UnitLiveColumn({
         </p>
       </header>
 
-      <div className="flex flex-col gap-4 px-4 py-3">
+      <div className="flex flex-1 flex-col gap-4 px-4 py-3">
         {u ? (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
             <StatusBadge status={u.st} reason={reasonText(u.rs, reasonName)} className="text-ui" />
@@ -136,6 +136,9 @@ export function UnitLiveColumn({
           ) : null}
           <Row label={tr('Fuel rate')}>{u?.fuelLph != null ? fmtQty(u.fuelLph, tr('L/jam'), 1) : '-'}</Row>
           <Row label="HM">{hm != null ? fmtNumber(hm, 1) : '-'}</Row>
+          <Row label="HMBD">
+            {stats.data?.hmBreakdown != null ? fmtNumber(stats.data.hmBreakdown, 1) : '-'}
+          </Row>
           {master?.ratedPayloadT != null ? (
             <Row label={tr('Payload nominal')}>{fmtQty(master.ratedPayloadT, 't')}</Row>
           ) : null}

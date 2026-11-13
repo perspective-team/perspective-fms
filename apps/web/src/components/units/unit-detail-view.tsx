@@ -37,7 +37,8 @@ export function UnitDetailView({ unitId, keys }: { unitId: string; keys: AccessK
         <ChevronLeft className="size-4" aria-hidden /> {tr('Daftar unit')}
       </Link>
 
-      <div className="grid items-start gap-6 lg:grid-cols-[360px_minmax(0,1fr)] 2xl:grid-cols-[400px_minmax(0,1fr)]">
+      {/* tanpa items-start: kartu kiri ikut setinggi kolom kanan, kedua kolom berakhir sejajar */}
+      <div className="grid gap-6 lg:grid-cols-[360px_minmax(0,1fr)] 2xl:grid-cols-[400px_minmax(0,1fr)]">
         <UnitLiveColumn
           unitId={unitId}
           canChat={keys.includes('chat')}

@@ -109,6 +109,15 @@ export async function lastHmByUnit(unitId?: string): Promise<{ unitId: string; h
     ORDER BY u.id`
 }
 
+/** HMBD: HM saat breakdown terakhir unit ini dilaporkan, null kalau belum pernah tercatat. */
+export async function lastBreakdownHm(unitId: string): Promise<number | null> {
+  const [r] = await db()<{ hm: number }[]>`
+    SELECT hm_at_report::float8 AS hm FROM breakdown
+    WHERE unit_id = ${unitId} AND hm_at_report IS NOT NULL
+    ORDER BY reported_at DESC LIMIT 1`
+  return r?.hm ?? null
+}
+
 /** Jam login sesi operator yang masih terbuka (terbaru) di unit ini. */
 export async function openLoginAt(unitId: string): Promise<Date | null> {
   const [r] = await db()<{ loginAt: Date }[]>`
@@ -127,6 +136,45 @@ export async function track(unitId: string, from: Date, to: Date): Promise<Track
     SELECT ts, ST_X(geom) AS lon, ST_Y(geom) AS lat, speed_kmh, heading_deg FROM telemetry
     WHERE unit_id = ${unitId} AND ts >= ${from} AND ts < ${to} ORDER BY ts LIMIT 20000`
   return rows.map((r) => ({ t: r.ts.getTime(), lon: r.lon, lat: r.lat, spd: r.speedKmh, hdg: r.headingDeg }))
+}
+
+export type ActivitySpanRow = {
+  from: number
+  to: number
+  st: string
+  act: string | null
+  rs: string | null
+  rsName: string | null
+}
+
+/** Rentang status + aktivitas (unit_state_log) dipotong ke jendela, untuk pita aktivitas playback. */
+export async function trackActivity(unitId: string, from: Date, to: Date): Promise<ActivitySpanRow[]> {
+  const rows = await db()<
+    {
+      a: Date
+      b: Date
+      status: string
+      activity: string | null
+      reasonCode: string | null
+      reasonName: string | null
+    }[]
+  >`
+    SELECT greatest(l.started_at, ${from}) AS a, least(coalesce(l.ended_at, ${to}), ${to}) AS b,
+           l.status, l.activity, l.reason_code, d.name AS reason_name
+    FROM unit_state_log l
+    LEFT JOIN delay_code d ON d.code = l.reason_code
+    WHERE l.unit_id = ${unitId} AND l.started_at < ${to} AND coalesce(l.ended_at, ${to}) > ${from}
+    ORDER BY l.started_at LIMIT 20000`
+  return rows
+    .filter((r) => r.b > r.a)
+    .map((r) => ({
+      from: r.a.getTime(),
+      to: r.b.getTime(),
+      st: r.status,
+      act: r.activity,
+      rs: r.reasonCode,
+      rsName: r.reasonName,
+    }))
 }
 
 export async function trackEvents(unitId: string, from: Date, to: Date) {

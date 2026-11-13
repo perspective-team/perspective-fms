@@ -3,7 +3,14 @@ import { shiftAt } from '@fms/domain'
 import type { MaterialUnit } from '@fms/shared'
 import { Errors } from '../../http'
 import { cyclesByUnit, excavatorProductivity, fuelByUnit, materials } from '../reports/reports.repository'
-import { lastHmByUnit, listUnits, openLoginAt, unitExists, unitShiftStats } from './units.repository'
+import {
+  lastBreakdownHm,
+  lastHmByUnit,
+  listUnits,
+  openLoginAt,
+  unitExists,
+  unitShiftStats,
+} from './units.repository'
 
 export async function getUnits() {
   return listUnits()
@@ -13,16 +20,18 @@ export async function getUnits() {
 export async function getUnitShiftStats(id: string, now: Date) {
   if (!(await unitExists(id))) throw Errors.notFound(`Unit ${id}`)
   const s = shiftAt(now)
-  const [stats, hm, login] = await Promise.all([
+  const [stats, hm, login, hmBreakdown] = await Promise.all([
     unitShiftStats(id, s.shiftDate, s.code, s.start, s.end),
     lastHmByUnit(id),
     openLoginAt(id),
+    lastBreakdownHm(id),
   ])
   return {
     shiftDate: s.shiftDate,
     shiftCode: s.code,
     ...stats,
     hmLast: hm[0]?.hm ?? null,
+    hmBreakdown,
     loginAt: login?.toISOString() ?? null,
   }
 }

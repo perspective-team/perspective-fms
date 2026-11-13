@@ -145,7 +145,7 @@ export function TabPerformance({ unitId, period }: { unitId: string; period: Uni
       ) : (
         <div className="grid gap-4 xl:grid-cols-2">
           {d.phases ? (
-            <Panel>
+            <Panel className="xl:col-span-2">
               <Chart
                 title={tr('Waktu per fase siklus (menit)')}
                 build={buildPhases}
