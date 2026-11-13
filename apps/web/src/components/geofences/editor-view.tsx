@@ -350,6 +350,18 @@ export function EditorView({
     if (g) zoomTo(g)
   }
 
+  // fitur terpilih di tab aktif, diberi sorotan berdenyut di peta
+  const routeSel = route.selected
+  const signSelId = sign.selectedId
+  const staSel = sta.selected
+  const highlight = useMemo((): Feature | Geometry | null => {
+    if (tab === 'geofence') return selected
+    if (tab === 'road') return roadSel
+    if (tab === 'route') return routeSel?.geometry ?? null
+    if (signSelId) return roads.data?.signs.features.find((f) => f.properties?.id === signSelId) ?? null
+    return staSel ? { type: 'Point', coordinates: [staSel.lon, staSel.lat] } : null
+  }, [tab, selected, roadSel, routeSel, signSelId, staSel, roads.data])
+
   const editingShape = mode.kind === 'edit' && mode.shape
 
   return (
@@ -594,6 +606,7 @@ export function EditorView({
                   }
                 : undefined
             }
+            highlight={highlight}
             onRoadClick={pickRoadOnMap}
             roadFirst={tab !== 'geofence'}
             showSta={showSta}

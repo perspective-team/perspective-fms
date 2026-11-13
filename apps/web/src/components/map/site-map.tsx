@@ -12,6 +12,7 @@ import { tr } from '@/lib/i18n'
 import { anyTrackMoving, displayPos, useLive, useUnits } from '@/lib/live/store'
 import { readThemeColors } from '@/lib/theme-colors'
 import { iconId, registerImages } from './icons'
+import { pulseLevel } from './pulse'
 import { buildStyle, LAYER_GROUPS, type LayerGroup, type MapTheme, type SiteMetaLite } from './style'
 
 export type MapApi = {
@@ -213,6 +214,12 @@ export function SiteMap({
               const pulse = (now % 1400) / 1400
               m.setPaintProperty('unit-pulse', 'circle-radius', 14 + 12 * pulse)
               m.setPaintProperty('unit-pulse', 'circle-stroke-opacity', 1 - pulse)
+            }
+            // unit terpilih: halo berdenyut terang-redup supaya mudah ketemu (statis kalau reduced motion)
+            if (selectedUnitId && !reduce) {
+              const t = pulseLevel(now)
+              m.setPaintProperty('unit-selected', 'circle-opacity', 0.08 + 0.3 * t)
+              m.setPaintProperty('unit-selected', 'circle-stroke-opacity', 0.45 + 0.55 * t)
             }
             const changed =
               anyTrackMoving(now) ||

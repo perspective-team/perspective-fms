@@ -321,6 +321,17 @@ test('Site Editor: klik item daftar menerbangkan peta ke item itu', async ({ pag
   const before = await center()
   await page.locator('aside').first().locator('li button').first().click()
   await expect.poll(center).not.toEqual(before)
+  // rute terpilih diberi sorotan berdenyut (source `sel`)
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          (
+            window as unknown as { __fmsMap: { querySourceFeatures: (s: string) => unknown[] } }
+          ).__fmsMap.querySourceFeatures('sel').length,
+      ),
+    )
+    .toBeGreaterThan(0)
 })
 
 test.describe('Site Editor: jalan custom dan STA', () => {

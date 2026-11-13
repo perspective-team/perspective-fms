@@ -6,10 +6,11 @@
  */
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { RoadGraph, type Snap, snapEndpoint } from '@fms/domain'
-import type { Feature, FeatureCollection, LineString, Point } from 'geojson'
+import type { Feature, FeatureCollection, Geometry, LineString, Point } from 'geojson'
 import type { GeoJSONSource, MapLayerMouseEvent, MapMouseEvent, Map as MlMap } from 'maplibre-gl'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { registerImages } from '@/components/map/icons'
+import { startPulse } from '@/components/map/pulse'
 import { buildStyle, LAYER_GROUPS, type SiteMetaLite, STA_LAYERS } from '@/components/map/style'
 import { tr } from '@/lib/i18n'
 import type { RoadsGeo } from '@/lib/queries'
@@ -84,6 +85,8 @@ type Props = {
   showSigns?: boolean
   /** titik pratinjau import DXF (`n`, `ok`) */
   dxfPreview?: FeatureCollection | null
+  /** fitur terpilih yang diberi sorotan berdenyut, null = tidak ada */
+  highlight?: Feature | Geometry | null
   className?: string
 }
 
@@ -210,6 +213,7 @@ export function EditorMap(props: Props) {
     showSta = true,
     showSigns = true,
     dxfPreview,
+    highlight,
     className,
   } = props
   const ref = useRef<HTMLDivElement>(null)
@@ -266,6 +270,7 @@ export function EditorMap(props: Props) {
       style.sources.nodes = { type: 'geojson', data: '/map/road-nodes.geojson', promoteId: 'id' }
       style.sources.route = { type: 'geojson', data: EMPTY }
       style.sources.trail = { type: 'geojson', data: EMPTY }
+      style.sources.sel = { type: 'geojson', data: EMPTY }
       style.sources['road-draft'] = { type: 'geojson', data: EMPTY }
       style.sources['dxf-preview'] = { type: 'geojson', data: EMPTY }
       const typeColor = [
@@ -352,6 +357,29 @@ export function EditorMap(props: Props) {
             'line-width': ['case', ['boolean', ['feature-state', 'selected'], false], 2.5, 1.2],
             'line-opacity': ['case', ['get', 'isActive'], 0.9, 0.4],
             'line-dasharray': ['case', ['get', 'isActive'], ['literal', [1, 0]], ['literal', [2, 2]]],
+          },
+        },
+        // sorotan fitur terpilih (geofence, ruas, rute, rambu, STA): opasitas berdenyut lewat startPulse
+        {
+          id: 'sel-glow',
+          type: 'line',
+          source: 'sel',
+          filter: ['!=', ['geometry-type'], 'Point'],
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: { 'line-color': c.accent, 'line-width': 9, 'line-blur': 4, 'line-opacity': 0.9 },
+        },
+        {
+          id: 'sel-glow-pt',
+          type: 'circle',
+          source: 'sel',
+          filter: ['==', ['geometry-type'], 'Point'],
+          paint: {
+            'circle-radius': 16,
+            'circle-color': c.accent,
+            'circle-opacity': 0.3,
+            'circle-stroke-color': c.accent,
+            'circle-stroke-width': 3,
+            'circle-stroke-opacity': 1,
           },
         },
         {
@@ -787,6 +815,25 @@ export function EditorMap(props: Props) {
   useEffect(() => {
     if (ready) (map.current?.getSource('trail') as GeoJSONSource | undefined)?.setData(trail ?? EMPTY)
   }, [ready, trail])
+
+  // sorotan berdenyut fitur terpilih; animasi cuma jalan selama ada yang dipilih
+  useEffect(() => {
+    const m = map.current
+    if (!ready || !m) return
+    ;(m.getSource('sel') as GeoJSONSource | undefined)?.setData(
+      !highlight
+        ? EMPTY
+        : highlight.type === 'Feature'
+          ? highlight
+          : { type: 'Feature', geometry: highlight, properties: {} },
+    )
+    if (!highlight) return
+    return startPulse(m, [
+      { layer: 'sel-glow', prop: 'line-opacity', lo: 0.2, hi: 0.9 },
+      { layer: 'sel-glow-pt', prop: 'circle-opacity', lo: 0.05, hi: 0.3 },
+      { layer: 'sel-glow-pt', prop: 'circle-stroke-opacity', lo: 0.3, hi: 1 },
+    ])
+  }, [ready, highlight])
 
   // sorot yang dipilih
   const prevSel = useRef<string[]>([])
