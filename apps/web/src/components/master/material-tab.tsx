@@ -204,7 +204,7 @@ export function MaterialTab({ search = '' }: { search?: string }) {
                       <td className="px-4 py-2">
                         <div className="flex items-center justify-end gap-1">
                           <Button
-                            variant="ghost"
+                            variant="edit"
                             size="sm"
                             onClick={() => {
                               setEditing(m)
@@ -215,7 +215,7 @@ export function MaterialTab({ search = '' }: { search?: string }) {
                             {tr('Ubah')}
                           </Button>
                           {locks.deletable ? (
-                            <Button variant="ghost" size="sm" onClick={() => setDeleting(m)}>
+                            <Button variant="danger" size="sm" onClick={() => setDeleting(m)}>
                               <Trash2 aria-hidden />
                               {tr('Hapus')}
                             </Button>
