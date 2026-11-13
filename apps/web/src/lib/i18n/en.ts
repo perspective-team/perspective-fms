@@ -1033,6 +1033,9 @@ export const EN: Record<string, string> = {
     'Change the keyword or clear the filter to see other events.',
 
   // pengaturan
+  'Bagian aturan alert': 'Alert rule sections',
+  'Cek isian': 'Check input',
+  Diubah: 'Changed',
   'Kapan unit dianggap melanggar batas speed jalan atau zona.':
     'When a unit counts as breaking a road or zone speed limit.',
   Toleransi: 'Tolerance',

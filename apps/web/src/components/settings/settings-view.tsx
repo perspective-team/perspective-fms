@@ -149,6 +149,7 @@ export function SettingsView({ nav }: { nav?: React.ReactNode }) {
     .filter((m) => m.isActive)
     .sort((a, b) => a.sort - b.sort || a.code.localeCompare(b.code))
   const [form, setForm] = useState<Form | null>(null)
+  const [section, setSection] = useState(0)
 
   useEffect(() => {
     if (q.data) setForm(toForm(q.data.effective))
@@ -195,7 +196,7 @@ export function SettingsView({ nav }: { nav?: React.ReactNode }) {
   const isDefault = !!(form && d && JSON.stringify(form) === JSON.stringify(toForm(d.defaults)))
 
   return (
-    <PageBody className="max-w-4xl">
+    <PageBody className="max-w-5xl">
       <PageHeader
         title={tr('Pengaturan')}
         description={tr(
@@ -237,44 +238,81 @@ export function SettingsView({ nav }: { nav?: React.ReactNode }) {
         />
       ) : form && d ? (
         <div className="flex flex-col gap-4">
-          {(tab === 'rules' ? SECTIONS : []).map((s) => (
-            <section
-              key={s.title}
-              className="rounded-control border border-line bg-surface-1"
-              aria-label={s.title}
-            >
-              <header className="border-b border-line-subtle px-5 py-3">
-                <h2 className="text-section font-semibold text-ink">{s.title}</h2>
-                <p className="text-dense text-ink-2">{s.description}</p>
-              </header>
-              <div className="divide-y divide-line-subtle">
-                {s.fields.map((f) => {
-                  const id = `${f.group}.${f.key}`
-                  const def = (d.defaults.rules[f.group] as Record<string, number>)[f.key] ?? 0
-                  const val = form.rules[f.group]?.[f.key] ?? ''
+          {tab === 'rules' ? (
+            <div className="grid items-start gap-4 md:grid-cols-[200px_1fr]">
+              {/* satu bagian tampil sekaligus; isian bagian lain tetap di form yang sama */}
+              <nav aria-label={tr('Bagian aturan alert')} className="flex gap-1 md:flex-col">
+                {SECTIONS.map((s, i) => {
+                  const keys = s.fields.map((f) => `${f.group}.${f.key}`)
+                  const invalid = keys.some((k) => errors[k])
+                  const edited = s.fields.some(
+                    (f) =>
+                      form.rules[f.group]?.[f.key] !==
+                      String((d.effective.rules[f.group] as Record<string, number>)[f.key]),
+                  )
                   return (
-                    <NumberRow
-                      key={id}
-                      id={id}
-                      label={f.label}
-                      help={f.help}
-                      unit={f.unit}
-                      value={val}
-                      defaultText={`Default ${fmtNumber(def)} ${f.unit}`}
-                      changed={num(val) !== def}
-                      error={errors[id]}
-                      onChange={(v) =>
-                        setForm({
-                          ...form,
-                          rules: { ...form.rules, [f.group]: { ...form.rules[f.group], [f.key]: v } },
-                        })
-                      }
-                    />
+                    <button
+                      key={s.fields[0]?.group}
+                      type="button"
+                      aria-pressed={section === i}
+                      onClick={() => setSection(i)}
+                      className={cn(
+                        'flex h-8 items-center justify-between gap-2 rounded-control border px-3 text-left text-dense',
+                        section === i
+                          ? 'border-accent/60 bg-surface-3 text-ink'
+                          : 'border-line text-ink-2 hover:bg-surface-2',
+                      )}
+                    >
+                      {s.title}
+                      {invalid ? (
+                        <span className="text-label text-st-breakdown">{tr('Cek isian')}</span>
+                      ) : edited ? (
+                        <span className="text-label text-accent-text">{tr('Diubah')}</span>
+                      ) : null}
+                    </button>
                   )
                 })}
-              </div>
-            </section>
-          ))}
+              </nav>
+              {SECTIONS.filter((_, i) => i === section).map((s) => (
+                <section
+                  key={s.fields[0]?.group}
+                  className="rounded-control border border-line bg-surface-1"
+                  aria-label={s.title}
+                >
+                  <header className="border-b border-line-subtle px-5 py-3">
+                    <h2 className="text-section font-semibold text-ink">{s.title}</h2>
+                    <p className="text-dense text-ink-2">{s.description}</p>
+                  </header>
+                  <div className="divide-y divide-line-subtle">
+                    {s.fields.map((f) => {
+                      const id = `${f.group}.${f.key}`
+                      const def = (d.defaults.rules[f.group] as Record<string, number>)[f.key] ?? 0
+                      const val = form.rules[f.group]?.[f.key] ?? ''
+                      return (
+                        <NumberRow
+                          key={id}
+                          id={id}
+                          label={f.label}
+                          help={f.help}
+                          unit={f.unit}
+                          value={val}
+                          defaultText={`Default ${fmtNumber(def)} ${f.unit}`}
+                          changed={num(val) !== def}
+                          error={errors[id]}
+                          onChange={(v) =>
+                            setForm({
+                              ...form,
+                              rules: { ...form.rules, [f.group]: { ...form.rules[f.group], [f.key]: v } },
+                            })
+                          }
+                        />
+                      )
+                    })}
+                  </div>
+                </section>
+              ))}
+            </div>
+          ) : null}
           <section
             hidden={tab !== 'targets'}
             className="rounded-control border border-line bg-surface-1"
