@@ -353,6 +353,12 @@ export function TabletApp() {
           return
         }
         case 'zone':
+          if (
+            ev.data.kind === 'exit' &&
+            ev.data.unitId === unitId &&
+            useTablet.getState().restricted?.id === ev.data.geofenceId
+          )
+            useTablet.setState({ restricted: null })
           if (ev.data.kind === 'enter' && ev.data.unitId === unitId) {
             const z = useTablet.getState().zones[ev.data.geofenceId]
             const title = z ? ZONE_TITLE[z.type] : undefined
@@ -370,7 +376,10 @@ export function TabletApp() {
                   ...(z.type === 'restricted' ? { restricted: 1 } : {}),
                 },
               })
-              if (z.type === 'restricted') play('warning')
+              if (z.type === 'restricted') {
+                play('warning')
+                useTablet.setState({ restricted: { id: ev.data.geofenceId, name: z.name } })
+              }
             }
           }
           return

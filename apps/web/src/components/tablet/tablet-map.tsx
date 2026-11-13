@@ -8,6 +8,7 @@ import { iconId, registerImages } from '@/components/map/icons'
 import { buildStyle, type MapTheme, type SiteMetaLite } from '@/components/map/style'
 import { anyTrackMoving, displayPos, useUnits } from '@/lib/live/store'
 import { readThemeColors } from '@/lib/theme-colors'
+import { angleDelta, easeBearing, followTarget } from './camera'
 
 /** Jenis ikon dari kode unit (konvensi kode armada site). */
 export function iconKindFor(id: string): string {
@@ -26,6 +27,8 @@ export function iconKindFor(id: string): string {
 const FRAME_MS = 1000 / 20
 /** lama kamera meluncur saat pindah ke unit lain atau kembali ke unit sendiri */
 const GLIDE_MS = 900
+/** satu siklus denyut cincin unit sendiri */
+const PULSE_MS = 1200
 
 const KEEP_LAYERS = new Set([
   'background',
@@ -128,6 +131,20 @@ export function TabletMap({
             'circle-stroke-width': 3,
           },
         },
+        // cincin cahaya berdenyut di bawah unit sendiri (opacity/radius diatur di loop frame, bukan render React)
+        {
+          id: 'me-glow',
+          type: 'circle',
+          source: 'units',
+          filter: ['==', ['get', 'self'], true],
+          paint: {
+            'circle-radius': 26,
+            'circle-color': colors.accent,
+            'circle-opacity': 0.35,
+            'circle-blur': 0.6,
+            'circle-pitch-alignment': 'map',
+          },
+        },
         {
           id: 'units',
           type: 'symbol',
@@ -179,6 +196,11 @@ export function TabletMap({
         })
         let last = 0
         let bearing = 0
+        // arah tujuan kamera (Ikut arah): ditahan saat diam dan saat heading cuma goyang (camera.ts)
+        let target = 0
+        let followed = ''
+        // prefers-reduced-motion: cincin unit sendiri diam (nilai awal layer)
+        const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
         let drawnVersion = -1
         let drawnCam = ''
         let cam = { lon: 0, lat: 0, bearing: -1 }
@@ -193,10 +215,26 @@ export function TabletMap({
           if (!gliding) glide = null
           // saat meluncur gambar tiap frame layar (60 fps) supaya tidak patah, selain itu 20 fps
           if (!gliding && now - last < FRAME_MS) return
+          // jeda panjang (tab di latar): jangan lompat sekaligus
+          const dt = Math.min(250, now - last)
           last = now
+          if (!still) {
+            // denyut ~1,2 s: terang-redup halus, ikut loop 20 fps
+            const k = 0.5 + 0.5 * Math.sin((now / PULSE_MS) * 2 * Math.PI)
+            m.setPaintProperty('me-glow', 'circle-opacity', 0.15 + 0.35 * k)
+            m.setPaintProperty('me-glow', 'circle-radius', 22 + 8 * k)
+          }
           const { units, version } = useUnits.getState()
-          const target0 = courseRef.current ? (displayPos(camId, now)?.hdg ?? 0) : 0
-          const turning = Math.abs(((target0 - bearing + 540) % 360) - 180) > 0.5
+          const hdg = displayPos(camId, now)?.hdg ?? 0
+          if (!courseRef.current) {
+            target = 0
+            followed = ''
+          } else if (followed !== camId) {
+            // baru masuk Ikut arah atau pindah unit: langsung ambil arah unit itu
+            target = hdg
+            followed = camId
+          } else target = followTarget(target, hdg, units[camId]?.spd ?? 0)
+          const turning = Math.abs(angleDelta(bearing, target)) > 0.5
           // unit diam & kamera sudah di tempat: tidak ada yang perlu digambar ulang
           if (!anyTrackMoving(now) && version === drawnVersion && !turning && camId === drawnCam && !gliding)
             return
@@ -215,6 +253,7 @@ export function TabletMap({
               properties: {
                 id: u.id,
                 me: me || picked,
+                self: me,
                 hdg: p.hdg,
                 // unit lain abu-abu, unit sendiri dan unit yang dipencet berwarna status
                 icon: iconId(
@@ -225,7 +264,6 @@ export function TabletMap({
               },
             })
             if (picked) {
-              const target = courseRef.current ? p.hdg : 0
               let { lon, lat } = p
               if (glide) {
                 // posisi dan arah putar meluncur bersama dengan kurva yang sama
@@ -233,12 +271,8 @@ export function TabletMap({
                 const k = t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2 // ease-in-out
                 lon = glide.lon + (p.lon - glide.lon) * k
                 lat = glide.lat + (p.lat - glide.lat) * k
-                const d = ((target - glide.bearing + 540) % 360) - 180
-                bearing = (glide.bearing + d * k + 360) % 360
-              } else {
-                const d = ((target - bearing + 540) % 360) - 180
-                bearing = (bearing + d * 0.15 + 360) % 360
-              }
+                bearing = (glide.bearing + angleDelta(glide.bearing, target) * k + 360) % 360
+              } else bearing = easeBearing(bearing, target, dt)
               const moved = lon !== cam.lon || lat !== cam.lat || Math.abs(bearing - cam.bearing) > 0.05
               if (moved) {
                 cam = { lon, lat, bearing }

@@ -22,10 +22,21 @@ test.describe('tablet pemandu arah', () => {
       expect(s.fleet?.retSteps.at(-1).kind).toBe('arrive')
       expect(s.fleet?.haulEdges, 'ruas mentah tidak dikirim').toBeUndefined()
 
-      const card = page.getByRole('status', { name: 'Arahan' })
+      // sebelum Mulai kerja unit ditahan diam dan panel kanan berisi kartu Arahan penugasan: arahan baru tampil sesudahnya
+      await page.setViewportSize({ width: 1280, height: 800 })
+      await page.getByRole('button', { name: 'Mulai kerja', exact: true }).click()
+
+      // arahan di panel kanan (bukan di atas peta), panel tetap muat tanpa gulir di 1280x800
+      const panel = page.getByRole('complementary')
+      const card = panel.getByRole('status', { name: 'Arahan' })
       await expect(card).toBeVisible({ timeout: 20_000 })
       await expect(card).toContainText(/Belok kiri|Belok kanan|Lurus|Putar balik|Tiba di/)
       await expect(card).toContainText(/\d+ m|\d+(,\d+)? km/)
+      const fit = await panel.evaluate((el) => ({ sh: el.scrollHeight, ch: el.clientHeight }))
+      expect(fit.sh, 'panel kanan perlu digulir').toBeLessThanOrEqual(fit.ch)
+      await expect(panel.getByRole('button', { name: /^Shift selesai/ })).toBeInViewport()
+      await expect(panel.getByRole('region', { name: 'Penugasan aktif' })).toBeInViewport()
+      await expect(page.getByRole('button', { name: /Ikut arah|Utara di atas/ })).toBeVisible()
       await page.screenshot({ path: 'output/e2e/tablet-guidance/card-1280.png' })
 
       const mute = card.getByRole('button', { name: 'Suara arahan' })

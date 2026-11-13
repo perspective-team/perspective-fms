@@ -1,42 +1,73 @@
-import type { RouteStep } from '@fms/domain'
+import type { ManeuverCall, RouteStep } from '@fms/domain'
 import { afterEach, describe, expect, it } from 'vitest'
 import { setActiveLocale } from '@/lib/i18n'
-import { stepAction, stepSpeech } from './guidance'
+import { callSpeech, nextStepLine, stepAction } from './guidance'
 
-const step = (kind: RouteStep['kind'], road = 'HR-02'): RouteStep => ({
-  atM: 400,
+const step = (kind: RouteStep['kind'], road = 'HR-02', atM = 400): RouteStep => ({
+  atM,
   kind,
   road,
   lon: 0,
   lat: 0,
 })
 const DEST = 'Area Front EX-01'
+const call = (stage: ManeuverCall['stage'], distM: number, chain: number | null = null): ManeuverCall => ({
+  index: 0,
+  stage,
+  distM,
+  chain,
+})
+const say = (s: RouteStep, stage: ManeuverCall['stage'], distM: number, dest: string | null = DEST) =>
+  callSpeech([s], call(stage, distM), dest)
 
 afterEach(() => setActiveLocale('id'))
 
-describe('stepSpeech', () => {
-  it('300 m lagi belok kiri', () => {
-    expect(stepSpeech(step('left'), 'far', 297, DEST)).toBe('300 meter lagi belok kiri ke HR-02')
+describe('callSpeech', () => {
+  it('dalam 300 m / 100 m, jarak dibulatkan 50 m', () => {
+    expect(say(step('right'), 'far', 297)).toBe('Dalam 300 meter belok kanan ke HR-02')
+    expect(say(step('right'), 'near', 96)).toBe('Dalam 100 meter belok kanan ke HR-02')
+    expect(say(step('left'), 'far', 236)).toBe('Dalam 250 meter belok kiri ke HR-02')
   })
-  it('100 m lagi belok kanan', () => {
-    expect(stepSpeech(step('right'), 'near', 96, DEST)).toBe('100 meter lagi belok kanan ke HR-02')
-  })
-  it('sekarang', () => {
-    expect(stepSpeech(step('left'), 'now', 20, DEST)).toBe('Belok kiri sekarang')
-    expect(stepSpeech(step('uturn'), 'now', 20, DEST)).toBe('Putar balik sekarang')
-    expect(stepSpeech(step('straight'), 'now', 20, DEST)).toBe('Lurus terus')
+  it('sekarang dengan nama jalan', () => {
+    expect(say(step('right'), 'now', 20)).toBe('Belok kanan sekarang ke HR-02')
+    expect(say(step('left'), 'now', 20)).toBe('Belok kiri sekarang ke HR-02')
+    expect(say(step('uturn'), 'now', 20)).toBe('Putar balik sekarang')
+    expect(say(step('straight', 'HR-03'), 'now', 20)).toBe('Lurus terus ke HR-03')
   })
   it('tiba', () => {
-    expect(stepSpeech(step('arrive'), 'now', 10, DEST)).toBe('Tiba di Area Front EX-01')
-    expect(stepSpeech(step('arrive'), 'far', 300, DEST)).toBe('300 meter lagi tiba di Area Front EX-01')
+    expect(say(step('arrive'), 'now', 10)).toBe('Tiba di Area Front EX-01')
+    expect(say(step('arrive'), 'far', 300)).toBe('Dalam 300 meter tiba di Area Front EX-01')
   })
   it('tujuan tidak diketahui: pakai kode jalan', () => {
-    expect(stepSpeech(step('arrive', 'HR-05'), 'now', 10, null)).toBe('Tiba di HR-05')
+    expect(say(step('arrive', 'HR-05'), 'now', 10, null)).toBe('Tiba di HR-05')
+  })
+  it('lurus terus sesudah belok, dibulatkan 50 m', () => {
+    expect(say(step('left'), 'straight', 212)).toBe('Lurus terus 200 meter')
+  })
+  it('manuver rapat digabung satu kalimat', () => {
+    const steps = [step('right'), step('left', 'HR-04', 460)]
+    expect(callSpeech(steps, call('now', 20, 1), DEST)).toBe('Belok kanan sekarang ke HR-02, lalu belok kiri')
+    expect(callSpeech(steps, call('far', 300, 1), DEST)).toBe(
+      'Dalam 300 meter belok kanan ke HR-02, lalu belok kiri',
+    )
   })
   it('bahasa EN', () => {
     setActiveLocale('en')
-    expect(stepSpeech(step('left'), 'far', 300, DEST)).toBe('In 300 meters, turn left onto HR-02')
-    expect(stepSpeech(step('left'), 'now', 20, DEST)).toBe('Turn left now')
+    expect(say(step('right'), 'far', 300)).toBe('In 300 meters, turn right onto HR-02')
+    expect(say(step('left'), 'now', 20)).toBe('Turn left now onto HR-02')
+    expect(say(step('left'), 'straight', 200)).toBe('Continue straight for 200 meters')
+    const steps = [step('right'), step('left', 'HR-04', 460)]
+    expect(callSpeech(steps, call('now', 20, 1), DEST)).toBe('Turn right now onto HR-02, then turn left')
+  })
+})
+
+describe('nextStepLine', () => {
+  it('jarak antar langkah + aksi langkah berikutnya', () => {
+    const steps = [step('right'), step('left', 'HR-04', 450), step('arrive', 'HR-04', 900)]
+    expect(nextStepLine(steps, 0, DEST)).toBe('Lalu lurus 50 m, belok kiri')
+    expect(nextStepLine(steps, 2, DEST)).toBeNull()
+    setActiveLocale('en')
+    expect(nextStepLine(steps, 0, DEST)).toBe('Then 50 m straight, turn left')
   })
 })
 
