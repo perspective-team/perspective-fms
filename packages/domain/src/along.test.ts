@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { alongRoute, maneuverCalls, nextStep, signsOnRoute, signsToAnnounce } from './along'
+import {
+  alongRoute,
+  limitDrops,
+  maneuverCalls,
+  nextStep,
+  sampleRoute,
+  signsOnRoute,
+  signsToAnnounce,
+} from './along'
 import { LocalProjection, SITE_ORIGIN } from './geo'
 
 const proj = new LocalProjection(SITE_ORIGIN)
@@ -23,6 +31,46 @@ describe('alongRoute', () => {
 
   it('kurang dari 2 titik = null', () => {
     expect(alongRoute([at(0)], 0, 0)).toBeNull()
+  })
+})
+
+describe('sampleRoute', () => {
+  it('titik tiap 10 m sepanjang garis, arah potongan ikut', () => {
+    const s = sampleRoute(line, 10)
+    // 1000 m: titik 0 sampai 990 (+ 1000 kalau panjang hasil proyeksi tepat 1000)
+    expect(s.length).toBeGreaterThanOrEqual(100)
+    expect(s[45]?.atM).toBe(450)
+    const back = alongRoute(line, s[45]?.lon ?? 0, s[45]?.lat ?? 0)
+    expect(back?.atM ?? 0).toBeCloseTo(450, 0)
+    expect(Math.abs((s[45]?.bearingDeg ?? 0) - 90)).toBeLessThan(1)
+  })
+})
+
+describe('limitDrops', () => {
+  const prof = (...parts: [number | null, number][]) => {
+    const out: { atM: number; limit: number | null }[] = []
+    let at = 0
+    for (const [limit, lenM] of parts)
+      for (let d = 0; d < lenM; d += 10) {
+        out.push({ atM: at, limit })
+        at += 10
+      }
+    return out
+  }
+  it('batas turun diumumkan di titik awalnya, naik tidak', () => {
+    expect(limitDrops(prof([40, 300], [20, 200], [40, 300], [30, 100]))).toEqual([
+      { atM: 300, limit: 20 },
+      { atM: 800, limit: 30 },
+    ])
+  })
+  it('batas pertama bukan penurunan', () => {
+    expect(limitDrops(prof([20, 100], [40, 100]))).toEqual([])
+  })
+  it('kedip pendek di simpang diabaikan', () => {
+    expect(limitDrops(prof([40, 300], [20, 10], [40, 300]))).toEqual([])
+  })
+  it('celah tanpa data dilewati, dibanding batas terakhir yang diketahui', () => {
+    expect(limitDrops(prof([40, 200], [null, 50], [30, 200]))).toEqual([{ atM: 250, limit: 30 }])
   })
 })
 
@@ -72,15 +120,7 @@ describe('maneuverCalls', () => {
   }
 
   it('jalan 0 sampai 1000 m: far, near, now sekali per langkah, lurus terus sesudah belok', () => {
-    expect(walk(0, 1000, 8)).toEqual([
-      '0:far',
-      '0:near',
-      '0:now',
-      '1:straight',
-      '1:far',
-      '1:near',
-      '1:now',
-    ])
+    expect(walk(0, 1000, 8)).toEqual(['0:far', '0:near', '0:now', '1:straight', '1:far', '1:near', '1:now'])
   })
 
   it('lurus terus: jarak ke langkah berikutnya, sekali, menggantikan 300 m kalau sudah dekat', () => {
@@ -111,7 +151,7 @@ describe('maneuverCalls', () => {
     const done = new Set<string>()
     const calls = []
     for (let p = 0; p <= 456; p += 8) calls.push(...maneuverCalls(s, p, done))
-    expect(calls.map((c) => `${c.index}:${c.stage}:${c.then}`)).toEqual([
+    expect(calls.map((c) => `${c.index}:${c.stage}:${c.chain}`)).toEqual([
       '0:far:1',
       '0:near:1',
       '0:now:1',
@@ -144,7 +184,7 @@ describe('maneuverCalls', () => {
   it('langkah berikutnya menunggu langkah sekarang dilewati', () => {
     const close = [{ atM: 90 }, { atM: 250 }]
     const done = new Set<string>()
-    expect(maneuverCalls(close, 0, done)).toEqual([{ index: 0, stage: 'near', distM: 90, then: null }])
+    expect(maneuverCalls(close, 0, done)).toEqual([{ index: 0, stage: 'near', distM: 90, chain: null }])
     expect(maneuverCalls(close, 0, done)).toEqual([])
     expect(maneuverCalls(close, 70, done).map((c) => `${c.index}:${c.stage}`)).toEqual(['0:now'])
     expect(maneuverCalls(close, 95, done).map((c) => `${c.index}:${c.stage}`)).toEqual(['1:straight'])
@@ -161,7 +201,9 @@ describe('maneuverCalls', () => {
   })
 
   it('jarak dikembalikan', () => {
-    expect(maneuverCalls(steps, 150, new Set())).toEqual([{ index: 0, stage: 'far', distM: 250, then: null }])
+    expect(maneuverCalls(steps, 150, new Set())).toEqual([
+      { index: 0, stage: 'far', distM: 250, chain: null },
+    ])
   })
 })
 

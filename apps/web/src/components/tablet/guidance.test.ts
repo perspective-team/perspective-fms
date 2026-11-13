@@ -11,11 +11,11 @@ const step = (kind: RouteStep['kind'], road = 'HR-02', atM = 400): RouteStep => 
   lat: 0,
 })
 const DEST = 'Area Front EX-01'
-const call = (stage: ManeuverCall['stage'], distM: number, then: number | null = null): ManeuverCall => ({
+const call = (stage: ManeuverCall['stage'], distM: number, chain: number | null = null): ManeuverCall => ({
   index: 0,
   stage,
   distM,
-  then,
+  chain,
 })
 const say = (s: RouteStep, stage: ManeuverCall['stage'], distM: number, dest: string | null = DEST) =>
   callSpeech([s], call(stage, distM), dest)

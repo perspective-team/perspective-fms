@@ -61,7 +61,7 @@ import { GuidanceCard } from './guidance-card'
 import { LAYER } from './layers'
 import { OtherUnitCard } from './other-unit-card'
 import { ShiftEndButton, ShiftEndConfirm, type ShiftEndResult, ShiftEndSheet } from './shift-end'
-import { useSignAlerts } from './sign-alerts'
+import { useLimitAlerts, useSignAlerts } from './sign-alerts'
 import { useTablet } from './store'
 import { TabletMap } from './tablet-map'
 import { TabletToaster } from './tablet-toaster'
@@ -241,6 +241,7 @@ export function TabletMain({
     ? `order-${orderRoute.orderId}`
     : `${state.fleet?.id ?? 'none'}-${loaded ? 'haul' : 'ret'}`
   useSignAlerts({ route, routeKey, me: me ?? null, signs })
+  useLimitAlerts({ route, routeKey, me: me ?? null, roads, geofences })
   // pemandu arah: truk di rute fleet, atau unit apa pun dengan perintah ikuti rute (S6)
   const steps = orderRoute
     ? orderRoute.steps
@@ -269,6 +270,7 @@ export function TabletMain({
   const unread = messages.filter((m) => m.senderKind === 'dispatcher' && !m.readAt).length
   const limit = me?.lim ?? null
   const over = me != null && limit != null && me.spd > limit
+  const restricted = useTablet((s) => s.restricted)
   const pendingOrders = useTablet((s) => s.orders.length)
   const start = useStartWork({ st: me?.st, refresh })
   const cardShown = showAssignmentCard({
@@ -300,8 +302,9 @@ export function TabletMain({
 
   return (
     <div className="relative flex h-dvh flex-col overflow-hidden">
-      {/* bingkai merah overspeed di atas semua isi (ring inset biasa tertutup background anak) */}
-      {over ? (
+      {/* bingkai merah pelanggaran (overspeed, area terlarang) di atas semua isi (ring inset biasa tertutup
+          background anak); penjelasannya di banner atas peta */}
+      {over || restricted ? (
         <div
           aria-hidden
           className={cn(
@@ -343,7 +346,7 @@ export function TabletMain({
         {late ? <span aria-hidden className="absolute inset-x-0 -bottom-px h-1 bg-st-breakdown" /> : null}
       </header>
 
-      <div className="grid min-h-0 flex-1 grid-cols-[1fr_440px] max-md:grid-cols-1 max-md:grid-rows-[minmax(0,1fr)_auto]">
+      <div className="grid min-h-0 flex-1 grid-cols-[1fr_480px] max-md:grid-cols-1 max-md:grid-rows-[minmax(0,1fr)_auto]">
         {/* peta navigasi */}
         <div className="relative min-h-0">
           <TabletMap
@@ -358,10 +361,14 @@ export function TabletMain({
             selectedId={picked}
             onSelect={setPicked}
           />
-          {/* kartu arahan di atas, tombol Ikut arah di bawahnya (pojok kiri atas peta) */}
-          <div className="pointer-events-none absolute top-3 left-3 flex w-[min(440px,calc(100%-24px))] flex-col items-start gap-2">
-            {guidance ? (
-              <GuidanceCard g={guidance} dest={destination} className="pointer-events-auto w-full" />
+          {/* banner pelanggaran di atas (unit sendiri digambar di bawah tengah peta, jadi tidak tertutup), tombol
+              Ikut arah di bawahnya (pojok kiri atas peta). Kartu arahan ada di panel kanan. */}
+          <div className="pointer-events-none absolute inset-x-3 top-3 flex flex-col items-start gap-2">
+            {over || restricted ? (
+              <ViolationBanner
+                overspeed={over && me && limit != null ? { spd: Math.round(me.spd), limit } : null}
+                zone={restricted?.name ?? null}
+              />
             ) : null}
             <button
               type="button"
@@ -385,8 +392,17 @@ export function TabletMain({
 
         {/* panel kanan */}
         <aside className="flex min-h-0 flex-col divide-y divide-line overflow-y-auto border-l border-line bg-surface-1 max-md:grid max-md:grid-cols-2 max-md:divide-y-0 max-md:border-t max-md:border-l-0">
+          {/* pemandu arah paling atas panel (S6 revisi): peta bebas sama sekali */}
+          {guidance && !cardShown ? (
+            <GuidanceCard
+              g={guidance}
+              dest={destination}
+              className="max-md:col-span-2 max-md:border-b max-md:border-line"
+            />
+          ) : null}
           {/* saat Arahan penugasan tampil unit ditahan diam, jadi speed dan Menuju (sama dengan isi kartu) disembunyikan
-              supaya kartu + tombolnya muat di panel kanan (1280x800) dan peta HP tetap kelihatan */}
+              supaya kartu + tombolnya muat di panel kanan (1280x800) dan peta HP tetap kelihatan.
+              Ada arahan: rambu + speed diperkecil supaya blok arahan muat tanpa gulir. */}
           <div
             className={cn(
               'flex items-center gap-5 px-5 py-2 max-md:col-span-2 max-md:gap-4 max-md:border-b max-md:border-line max-md:px-4 max-md:py-2',
@@ -396,7 +412,11 @@ export function TabletMain({
             <div
               role="img"
               aria-label={limit != null ? tr('Batas {0} km/jam', limit) : tr('Batas tidak diketahui')}
-              className="flex size-24 shrink-0 items-center justify-center rounded-full border-[9px] border-sign-rim bg-sign-face max-md:size-16 max-md:border-[6px]"
+              className={cn(
+                'flex shrink-0 items-center justify-center rounded-full border-sign-rim bg-sign-face',
+                guidance ? 'size-20 border-[8px]' : 'size-24 border-[9px]',
+                'max-md:size-16 max-md:border-[6px]',
+              )}
               style={{ borderColor: 'var(--sign-rim)', backgroundColor: 'var(--sign-face)' }}
             >
               <span
@@ -406,10 +426,11 @@ export function TabletMain({
                 {limit ?? '-'}
               </span>
             </div>
-            <div className="flex flex-col">
+            <div className={cn('flex', guidance ? 'items-baseline gap-2' : 'flex-col')}>
               <span
                 className={cn(
-                  'stretch-condensed tabular text-speed font-bold max-md:text-hero',
+                  'stretch-condensed tabular font-bold',
+                  guidance ? 'text-hero' : 'text-speed max-md:text-hero',
                   over ? 'animate-pulse text-st-breakdown' : 'text-ink',
                 )}
               >
@@ -608,6 +629,45 @@ export function TabletMain({
           </div>
         </Sheet>
       ) : null}
+    </div>
+  )
+}
+
+/**
+ * Banner pelanggaran di atas peta, tampil selama bingkai merah tampil: overspeed (batas dari rambu/zona/ruas) dan/atau
+ * area terlarang yang sedang dimasuki. Tidak bisa dipencet (peta di bawahnya tetap bisa disentuh).
+ */
+function ViolationBanner({
+  overspeed,
+  zone,
+}: {
+  overspeed: { spd: number; limit: number } | null
+  zone: string | null
+}) {
+  return (
+    <div
+      role="alert"
+      aria-label={tr('Pelanggaran')}
+      className="flex w-full max-w-[560px] items-center gap-3 rounded-float border-2 border-st-breakdown bg-surface-1 p-3 shadow-float max-md:p-2"
+    >
+      <span
+        aria-hidden
+        className="flex size-11 shrink-0 items-center justify-center rounded-control bg-st-breakdown text-bg max-md:size-9"
+      >
+        <TriangleAlert className="size-6 max-md:size-5" />
+      </span>
+      <div className="flex min-w-0 flex-col">
+        {overspeed ? (
+          <span className="tabular text-title font-semibold text-ink max-md:text-section">
+            {tr('Overspeed {0} / {1} km/jam', overspeed.spd, overspeed.limit)}
+          </span>
+        ) : null}
+        {zone ? (
+          <span className="text-title font-semibold text-ink max-md:text-section">
+            {tr('Masuk zona terlarang: {0}', zone)}
+          </span>
+        ) : null}
+      </div>
     </div>
   )
 }

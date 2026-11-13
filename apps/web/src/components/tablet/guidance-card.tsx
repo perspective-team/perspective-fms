@@ -26,8 +26,9 @@ const ICON: Record<ManeuverKind, LucideIcon> = {
 }
 
 /**
- * Kartu pemandu arah di atas peta tablet (S6): panah + jarak + aksi, atau "Di luar rute". Tombol suara di kanan
- * (bisu disimpan per perangkat). Docs: 06-design-system bagian tablet.
+ * Blok pemandu arah di atas panel kanan tablet (HP: baris pertama di bawah peta), jadi peta tidak tertutup sama
+ * sekali: panah + jarak + aksi, baris langkah berikutnya, atau "Di luar rute". Tombol suara di kanan (bisu disimpan
+ * per perangkat). Docs: 06-design-system bagian tablet.
  */
 export function GuidanceCard({
   g,
@@ -47,34 +48,37 @@ export function GuidanceCard({
       aria-live="polite"
       aria-label={tr('Arahan')}
       className={cn(
-        'flex items-center gap-4 rounded-float border bg-surface-1 p-3 shadow-float',
-        off ? 'border-st-delay' : 'border-line',
+        'flex items-center gap-3 px-5 py-2.5 max-md:px-4 max-md:py-2',
+        off && 'bg-st-delay/10',
         className,
       )}
     >
       <span
         aria-hidden
         className={cn(
-          'flex size-14 shrink-0 items-center justify-center rounded-control max-md:size-12',
+          'flex size-12 shrink-0 items-center justify-center rounded-control max-md:size-10',
           off ? 'bg-st-delay text-bg' : 'bg-accent text-accent-ink',
         )}
       >
-        <Icon className="size-8 max-md:size-7" strokeWidth={2.5} />
+        <Icon className="size-7 max-md:size-6" strokeWidth={2.5} />
       </span>
       <div className="flex min-w-0 flex-1 flex-col">
         {off ? (
           <>
-            <span className="text-title font-semibold text-ink">{tr('Di luar rute')}</span>
+            <span className="text-section font-semibold text-ink">{tr('Di luar rute')}</span>
             <span className="text-dense text-ink-2">
               {tr('Arahan berhenti sampai unit kembali ke rute.')}
             </span>
           </>
         ) : (
           <>
-            <span className="stretch-condensed tabular text-kpi leading-none font-bold text-ink max-md:text-title">
-              {fmtDistance(g.distM)}
+            <span className="flex min-w-0 items-baseline gap-2">
+              <span className="stretch-condensed tabular shrink-0 text-kpi leading-none font-bold text-ink">
+                {fmtDistance(g.distM)}
+              </span>
+              <span className="truncate text-section font-semibold text-ink">{stepAction(g.step, dest)}</span>
             </span>
-            <span className="truncate text-section font-semibold text-ink">{stepAction(g.step, dest)}</span>
+            {g.nextLine ? <span className="truncate text-dense text-ink-2">{g.nextLine}</span> : null}
           </>
         )}
       </div>

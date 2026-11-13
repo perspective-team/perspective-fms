@@ -85,8 +85,10 @@ export function callSpeech(steps: readonly RouteStep[], call: ManeuverCall, dest
   if (!step) return ''
   if (call.stage === 'straight') return tr('Lurus terus {0} meter', spokenM(call.distM))
   const main =
-    call.stage === 'now' ? nowSpeech(step, dest) : tr('Dalam {0} meter {1}', spokenM(call.distM), action(step, dest))
-  const next = call.then != null ? steps[call.then] : undefined
+    call.stage === 'now'
+      ? nowSpeech(step, dest)
+      : tr('Dalam {0} meter {1}', spokenM(call.distM), action(step, dest))
+  const next = call.chain != null ? steps[call.chain] : undefined
   return next ? tr('{0}, lalu {1}', main, shortAction(next, dest)) : main
 }
 
@@ -109,8 +111,10 @@ function announce(text: string) {
   toast.info(tr('Suara arahan tidak tersedia di perangkat ini. Arahan tampil sebagai teks dan nada.'))
 }
 
-/** `then` = baris langkah berikutnya ("Lalu lurus 50 m, belok kiri"), null kalau langkah ini yang terakhir. */
-export type Guidance = { kind: 'step'; step: RouteStep; distM: number; then: string | null } | { kind: 'off' }
+/** `nextLine` = baris langkah berikutnya ("Lalu lurus 50 m, belok kiri"), null kalau langkah ini yang terakhir. */
+export type Guidance =
+  | { kind: 'step'; step: RouteStep; distM: number; nextLine: string | null }
+  | { kind: 'off' }
 
 /**
  * Kartu + suara pemandu arah. Tiap manuver diumumkan sekali per trip (300 m, 100 m, sekarang, lalu "Lurus terus"
@@ -175,6 +179,6 @@ export function useGuidance({
   const i = nextStep(steps, at.atM)
   const step = steps[i]
   return step
-    ? { kind: 'step', step, distM: Math.max(0, step.atM - at.atM), then: nextStepLine(steps, i, dest) }
+    ? { kind: 'step', step, distM: Math.max(0, step.atM - at.atM), nextLine: nextStepLine(steps, i, dest) }
     : null
 }

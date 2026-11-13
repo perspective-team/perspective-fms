@@ -14,6 +14,8 @@ type TabletLive = {
   breakdown: TabletBreakdown | null
   /** nama, jenis & batas geofence (untuk toast zona) */
   zones: Record<string, { name: string; type: string; limit: number | null }>
+  /** area terlarang yang sedang dimasuki unit ini (dari event zona masuk/keluar), untuk banner pelanggaran */
+  restricted: { id: string; name: string } | null
   /** perintah dispatch yang belum diterima */
   orders: OrderLite[]
   /** overlay aktif */
@@ -29,6 +31,7 @@ export const useTablet = create<TabletLive>((set) => ({
   broadcasts: [],
   breakdown: null,
   zones: {},
+  restricted: null,
   orders: [],
   overlay: null,
   setOverlay: (overlay) => set({ overlay }),
