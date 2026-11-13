@@ -819,6 +819,7 @@ function BreakdownReport({ refresh }: { refresh: () => void }) {
         rows={3}
         placeholder={tr('Contoh: ban kanan belakang bocor, rem bunyi, AC mati')}
         aria-describedby="bd-note-hint"
+        aria-required
         className="min-h-28 w-full resize-none rounded-control border-2 border-line bg-surface-1 p-4 text-section text-ink placeholder:text-ink-3 focus:border-accent focus:outline-none"
       />
       <div id="bd-note-hint" className="flex items-center justify-between gap-4 text-dense">

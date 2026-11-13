@@ -20,6 +20,7 @@ export function SearchSelect<V extends string>({
   className,
   disabled,
   'aria-label': ariaLabel,
+  'aria-required': ariaRequired,
 }: {
   value: V
   options: SearchOption<V>[]
@@ -28,6 +29,7 @@ export function SearchSelect<V extends string>({
   className?: string
   disabled?: boolean
   'aria-label'?: string
+  'aria-required'?: boolean
 }) {
   const [open, setOpen] = useState(false)
   const [q, setQ] = useState('')
@@ -66,6 +68,7 @@ export function SearchSelect<V extends string>({
           aria-expanded={open}
           aria-controls={listId}
           aria-label={ariaLabel}
+          aria-required={ariaRequired}
           disabled={disabled}
           className={cn(
             'flex h-9 w-full items-center gap-2 rounded-control border border-line bg-surface-2 px-2 text-left text-ui text-ink focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50',

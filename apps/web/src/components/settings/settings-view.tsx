@@ -11,6 +11,7 @@ import { PageBody, PageHeader } from '@/components/shell/page-header'
 import { ErrorState, LoadingRows } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { LabelText } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { ApiError, api } from '@/lib/api'
 import { localized, tr } from '@/lib/i18n'
@@ -386,7 +387,7 @@ export function SettingsView({ nav, demo = false }: { nav?: React.ReactNode; dem
               <div className="flex flex-wrap items-center gap-4 px-5 py-3">
                 <div className="min-w-0 flex-1">
                   <label htmlFor="display.timezone" className="text-ui font-medium text-ink">
-                    {tr('Zona waktu')}
+                    <LabelText required>{tr('Zona waktu')}</LabelText>
                   </label>
                   <p className="text-dense text-ink-2">
                     {tr(
@@ -398,6 +399,7 @@ export function SettingsView({ nav, demo = false }: { nav?: React.ReactNode; dem
                 <Select value={form.timezone} onValueChange={(v) => setForm({ ...form, timezone: v })}>
                   <SelectTrigger
                     id="display.timezone"
+                    aria-required
                     className="h-9 min-w-64 rounded-control bg-surface-2 text-dense text-ink"
                   >
                     <SelectValue />
@@ -465,7 +467,7 @@ function NumberRow(p: {
     <div className="flex flex-wrap items-center gap-4 px-5 py-3">
       <div className="min-w-0 flex-1">
         <label htmlFor={p.id} className="text-ui font-medium text-ink">
-          {p.label}
+          <LabelText required>{p.label}</LabelText>
         </label>
         <p className="text-dense text-ink-2">{p.help}</p>
       </div>
@@ -474,6 +476,7 @@ function NumberRow(p: {
           <Input
             id={p.id}
             inputMode="decimal"
+            aria-required
             value={p.value}
             aria-invalid={!!p.error}
             aria-describedby={`${p.id}-hint`}

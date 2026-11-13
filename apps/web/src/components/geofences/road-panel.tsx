@@ -9,6 +9,7 @@ import { EmptyState, ErrorState, LoadingRows } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
 import { confirm } from '@/components/ui/confirm-dialog'
 import { Input } from '@/components/ui/input'
+import { LabelText } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { ApiError, api } from '@/lib/api'
 import { localized, tr } from '@/lib/i18n'
@@ -461,9 +462,10 @@ export function RoadPanel({ editor: e, readOnly = false }: { editor: RoadEditor;
       </div>
       <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-4 py-4">
         <label className={fieldCls} htmlFor="road-code">
-          {tr('Kode jalan')}
+          <LabelText required={isNew}>{tr('Kode jalan')}</LabelText>
           <Input
             id="road-code"
+            aria-required={isNew}
             value={f.roadCode}
             disabled={!isNew}
             onChange={(ev) => set('roadCode', ev.target.value.toUpperCase())}
@@ -471,16 +473,17 @@ export function RoadPanel({ editor: e, readOnly = false }: { editor: RoadEditor;
           />
         </label>
         <label className={fieldCls} htmlFor="road-name">
-          {tr('Nama jalan')}
+          <LabelText required>{tr('Nama jalan')}</LabelText>
           <Input
             id="road-name"
+            aria-required
             value={f.roadName}
             onChange={(ev) => set('roadName', ev.target.value)}
             maxLength={60}
           />
         </label>
         <label className={fieldCls}>
-          {tr('Jenis')}
+          <LabelText required>{tr('Jenis')}</LabelText>
           <select
             className={selectCls}
             value={f.kind}
@@ -495,9 +498,10 @@ export function RoadPanel({ editor: e, readOnly = false }: { editor: RoadEditor;
         </label>
         <div className="grid grid-cols-2 gap-3">
           <label className={fieldCls} htmlFor="road-limit">
-            {tr('Batas speed (km/jam)')}
+            <LabelText required>{tr('Batas speed (km/jam)')}</LabelText>
             <Input
               id="road-limit"
+              aria-required
               inputMode="numeric"
               value={f.speedLimitKmh}
               onChange={(ev) => set('speedLimitKmh', ev.target.value.replace(/\D/g, '').slice(0, 2))}
@@ -505,9 +509,10 @@ export function RoadPanel({ editor: e, readOnly = false }: { editor: RoadEditor;
             />
           </label>
           <label className={fieldCls} htmlFor="road-width">
-            {tr('Lebar (m)')}
+            <LabelText required>{tr('Lebar (m)')}</LabelText>
             <Input
               id="road-width"
+              aria-required
               inputMode="numeric"
               value={f.widthM}
               onChange={(ev) => set('widthM', ev.target.value.replace(/\D/g, '').slice(0, 2))}

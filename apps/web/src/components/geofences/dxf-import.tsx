@@ -8,6 +8,7 @@ import { CircleAlert, CircleCheck, FileUp } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { EmptyState, ErrorState } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
+import { LabelText } from '@/components/ui/label'
 import { ApiError, api } from '@/lib/api'
 import { tr } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
@@ -162,7 +163,7 @@ export function DxfImportPanel({ editor: e }: { editor: DxfImport }) {
       </div>
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-4">
         <label className={fieldCls}>
-          {tr('File DXF (maks 5 MB)')}
+          <LabelText required>{tr('File DXF (maks 5 MB)')}</LabelText>
           <span className="flex items-center gap-3">
             <span className="inline-flex h-9 shrink-0 cursor-pointer items-center rounded-control border border-line bg-surface-2 px-3 text-ui text-ink hover:bg-surface-3">
               {tr('Pilih file')}
@@ -174,13 +175,19 @@ export function DxfImportPanel({ editor: e }: { editor: DxfImport }) {
           <input
             type="file"
             accept=".dxf"
+            required
             className="sr-only"
             onChange={(ev) => e.setFile(ev.target.files?.[0] ?? null)}
           />
         </label>
         <label className={fieldCls}>
-          {tr('Sistem koordinat')}
-          <select className={selectCls} value={e.epsg} onChange={(ev) => e.setEpsg(Number(ev.target.value))}>
+          <LabelText required>{tr('Sistem koordinat')}</LabelText>
+          <select
+            aria-required
+            className={selectCls}
+            value={e.epsg}
+            onChange={(ev) => e.setEpsg(Number(ev.target.value))}
+          >
             {EPSG_OPTIONS.map((o) => (
               <option key={o.code} value={o.code}>
                 {o.label}

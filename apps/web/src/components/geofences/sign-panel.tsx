@@ -11,6 +11,7 @@ import { ErrorState, LoadingRows } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
 import { confirm } from '@/components/ui/confirm-dialog'
 import { Input } from '@/components/ui/input'
+import { LabelText } from '@/components/ui/label'
 import { type SearchOption, SearchSelect } from '@/components/ui/search-select'
 import { ApiError, api } from '@/lib/api'
 import { tr } from '@/lib/i18n'
@@ -318,9 +319,10 @@ export function SignPanel({ editor: e, readOnly = false }: { editor: SignEditor;
       </div>
       <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-4 py-4">
         <div className={fieldCls}>
-          {tr('Jenis rambu')}
+          <LabelText required>{tr('Jenis rambu')}</LabelText>
           <SearchSelect
             aria-label={tr('Jenis rambu')}
+            aria-required
             value={f.signType}
             options={signOptions()}
             onChange={(v) => e.set('signType', v)}
@@ -328,9 +330,10 @@ export function SignPanel({ editor: e, readOnly = false }: { editor: SignEditor;
         </div>
         {f.signType === 'speed_limit' ? (
           <label className={fieldCls} htmlFor="sign-limit">
-            {tr('Batas speed (km/jam)')}
+            <LabelText required>{tr('Batas speed (km/jam)')}</LabelText>
             <Input
               id="sign-limit"
+              aria-required
               inputMode="numeric"
               value={f.speedLimitKmh}
               onChange={(ev) => e.set('speedLimitKmh', ev.target.value.replace(/\D/g, '').slice(0, 2))}
@@ -339,9 +342,10 @@ export function SignPanel({ editor: e, readOnly = false }: { editor: SignEditor;
           </label>
         ) : null}
         <label className={fieldCls} htmlFor="sign-label">
-          {tr('Teks')}
+          <LabelText required={f.signType === 'text'}>{tr('Teks')}</LabelText>
           <Input
             id="sign-label"
+            aria-required={f.signType === 'text'}
             value={f.label}
             onChange={(ev) => e.set('label', ev.target.value)}
             maxLength={40}
@@ -349,8 +353,9 @@ export function SignPanel({ editor: e, readOnly = false }: { editor: SignEditor;
           />
         </label>
         <label className={fieldCls}>
-          {tr('Arah')}
+          <LabelText required>{tr('Arah')}</LabelText>
           <select
+            aria-required
             className={selectCls}
             value={f.direction}
             onChange={(ev) => e.set('direction', ev.target.value as Direction)}
