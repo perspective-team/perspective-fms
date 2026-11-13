@@ -1645,7 +1645,8 @@ export class SimEngine {
         return
       }
       case 'go_to':
-        if (!unit) return
+        // unit rusak tidak bisa jalan: cuma `repair` yang mengakhiri breakdown
+        if (!unit || unit.phase === 'breakdown') return
         if (c.lon !== undefined && c.lat !== undefined)
           this.goToPoint(unit, c.lon, c.lat, c.breakdownId ?? null)
         else if (c.nodeId)
@@ -1656,7 +1657,7 @@ export class SimEngine {
           )
         return
       case 'set_status': {
-        if (!unit) return
+        if (!unit || unit.phase === 'breakdown') return
         unit.status = c.status
         unit.reason = c.reasonCode
         if (c.status === 'standby' || c.status === 'maintenance')
@@ -1941,6 +1942,8 @@ export class SimEngine {
 
   /** Jalankan perintah yang sudah diterima operator. */
   private executeOrder(u: SimUnit, c: Extract<SimCommand, { cmd: 'order' }>) {
+    // perintah lama yang diterima saat unit rusak tidak boleh menggerakkan unit (assign_fleet cuma pembukuan)
+    if (u.phase === 'breakdown' && c.kind !== 'assign_fleet') return
     switch (c.kind) {
       case 'assign_fleet':
         this.command({ cmd: 'assign_fleet', unitId: u.id, fleetId: c.fleetId ?? null })

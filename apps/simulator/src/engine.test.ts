@@ -473,6 +473,27 @@ describe('simulator: unit bertablet tidak bergerak atau ganti status sendiri', (
     expect(moved(u.pos, p0)).toBeLessThan(1)
   })
 
+  it('breakdown: perintah lama, go_to, dan set_status tidak menggerakkan unit sampai repair', () => {
+    const { engine } = setup(DS.start.getTime())
+    const u = unit(engine, 'DT-103')
+    attach(engine, 'DT-103', 'operating', null)
+    engine.advance(60)
+    engine.command({ cmd: 'breakdown', unitId: 'DT-103', categoryCode: 'B01' })
+    engine.advance(30)
+    const p0 = { ...u.pos }
+    const order = { cmd: 'order', unitId: 'DT-103', orderId: 9, execute: true } as const
+    engine.command({ ...order, kind: 'go_to', nodeId: 'PARK' })
+    engine.command({ ...order, kind: 'refuel' })
+    engine.command({ ...order, kind: 'standby', reasonCode: 'S06' })
+    engine.command({ ...order, kind: 'resume' })
+    engine.command({ cmd: 'go_to', unitId: 'DT-103', nodeId: 'WS', onArrive: 'standby' })
+    engine.command({ cmd: 'set_status', unitId: 'DT-103', status: 'operating', reasonCode: null })
+    engine.advance(300)
+    expect(u.phase).toBe('breakdown')
+    expect(u.status).toBe('breakdown')
+    expect(moved(u.pos, p0)).toBeLessThan(1)
+  })
+
   it('tiba di tujuan go_to lalu Mulai kerja: truk kembali ke alat muat fleet-nya', () => {
     const { engine } = setup(DS.start.getTime())
     const u = unit(engine, 'DT-103')
