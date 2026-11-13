@@ -12,6 +12,7 @@ import {
   scheduleFromWire,
   shiftAtIn,
   shiftsBetween,
+  tzLabel,
   versionFromWire,
 } from '@fms/domain'
 import type { ShiftCode } from '@fms/shared'
@@ -403,7 +404,9 @@ function EditSection({
       setBlurred({})
       onSaved(next)
       const t = new Date(body.expectTransitionStart)
-      toast.success(tr('Jadwal shift disimpan, berlaku mulai {0} {1}', fmtWeekdayDate(t), fmtTime(t)))
+      toast.success(
+        tr('Jadwal shift disimpan, berlaku mulai {0} {1}', fmtWeekdayDate(t), `${fmtTime(t)} ${tzLabel()}`),
+      )
     },
     onError: (e) => {
       setConfirmOpen(false)
