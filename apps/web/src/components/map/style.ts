@@ -20,11 +20,13 @@ export type SiteMetaLite = {
 
 export type MapTheme = 'dark' | 'light'
 
-/** Titik STA (chainage) per jalan: titik + label, kelipatan 100 m dari zoom 15,5, tiap 50 m dari zoom 17. */
+/** Titik STA (chainage) per jalan: titik + label, kelipatan 500 m dari zoom 15, 100 m dari zoom 16, 50 m dari zoom 17. */
 export const STA_LAYERS = [
+  'sta-500',
   'sta-100',
   'sta-50',
   'sta-manual',
+  'sta-500-label',
   'sta-100-label',
   'sta-50-label',
   'sta-manual-label',
@@ -65,12 +67,15 @@ function roadWidth(extra: number) {
 }
 
 const AUTO_STA = ['==', ['get', 'source'], 'auto']
+const M500 = ['==', ['%', ['get', 'm'], 500], 0]
 
-/** Layer STA: otomatis (kelipatan 100 m mulai zoom 15,5, sisanya mulai 17) dan manual (mulai zoom 15). */
+/** Layer STA: otomatis makin rapat saat zoom masuk (500 m dari 15, 100 m dari 16, 50 m dari 17), manual mulai 15. */
 function staLayers(c: ThemeColors): LayerSpecification[] {
+  // layer atas ditempatkan dulu saat label bertabrakan: manual menang, lalu 500, 100, 50 m
   const groups: { id: string; minzoom: number; filter: unknown }[] = [
-    { id: 'sta-100', minzoom: 15.5, filter: ['all', AUTO_STA, ['get', 'm100']] },
     { id: 'sta-50', minzoom: 17, filter: ['all', AUTO_STA, ['!', ['get', 'm100']]] },
+    { id: 'sta-100', minzoom: 16, filter: ['all', AUTO_STA, ['get', 'm100'], ['!', M500]] },
+    { id: 'sta-500', minzoom: 15, filter: ['all', AUTO_STA, M500] },
     { id: 'sta-manual', minzoom: 15, filter: ['==', ['get', 'source'], 'manual'] },
   ]
   return groups.flatMap((g): LayerSpecification[] => [
@@ -490,17 +495,17 @@ export function buildStyle(
       id: 'km-post',
       type: 'symbol',
       source: 'km',
-      minzoom: 13.8,
+      minzoom: 13,
       layout: {
         'icon-image': ['case', ['get', 'major'], 'km-major', 'km'],
-        'icon-size': ['interpolate', ['linear'], ['zoom'], 13.8, 0.75, 17, 1],
+        'icon-size': ['interpolate', ['linear'], ['zoom'], 13, 0.75, 17, 1],
         'text-field': ['get', 'label'],
         'text-font': FONT_MEDIUM,
         'text-size': [
           'interpolate',
           ['linear'],
           ['zoom'],
-          13.8,
+          13,
           ['case', ['get', 'major'], 9, 8],
           17,
           ['case', ['get', 'major'], 12, 10.5],
