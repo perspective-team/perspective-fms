@@ -45,7 +45,7 @@ Sudah: P2H + HM awal, bugar selamat, Arahan penugasan, Shift selesai + HM akhir,
 - [ ] G-4. Warna: ungu processor, kuning destination, biru waypoint jalan, merah front. **Sebagian:** front merah dan area disposal kuning sudah (PR #4); area terlarang dan zona speed perlu warna lain (PR4-3, Q-6).
 - [ ] G-5. Waypoint jalan (biru) selain polygon, dengan STA tiap 50 m (STA 0+050, 0+100, 0+150, ...). **Sebagian:** STA otomatis tiap 50 m + STA manual sudah ada (Site Editor S4, menunggu tes manual Abel); rambu: lihat G-6.
 - [ ] G-6. Rambu online di waypoint jalan: dispatcher pasang/ubah rambu, notif masuk tablet, bisa import file "dsf" (dugaan DXF, Q-5). **Kode selesai 13 Nov (Site Editor S5: tab Rambu & STA + Import DXF, toast tablet 200 m sebelum rambu), menunggu tes manual Abel.**
-- [ ] G-7. Gambar jalan sendiri di peta. Kode selesai 13 Nov (Site Editor S4, tab Jalan), menunggu tes manual Abel.
+- [ ] G-7. Gambar jalan sendiri di peta. Kode selesai 13 Nov (Site Editor S4, tab Road), menunggu tes manual Abel.
 - [ ] G-8. Dua halaman terpisah: Site monitoring (live, ada DT) dan Site editor (tanpa DT, ada jejak truk buat menentukan titik muat dan processor). Jejak sekarang cuma di Peta Live (10 menit unit terpilih) dan Playback.
 - [ ] G-9. Titik tujuan penugasan (titik biru di FigJam, mis. EX-01 ke Dumping Timur 2 diarahkan ke titik ini) bisa dipilih/digeser manual. **Sebagian:** simpul berhenti sekarang diisi otomatis server.
 
