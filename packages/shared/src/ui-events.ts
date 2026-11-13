@@ -160,7 +160,16 @@ export type UiEvent =
   | {
       type: 'site_changed'
       data: {
-        kind: 'geofence' | 'route' | 'rules' | 'access' | 'shifts' | 'materials' | 'fleets' | 'road'
+        kind:
+          | 'geofence'
+          | 'route'
+          | 'rules'
+          | 'access'
+          | 'shifts'
+          | 'materials'
+          | 'fleets'
+          | 'road'
+          | 'timezone'
         id?: string
       }
     }

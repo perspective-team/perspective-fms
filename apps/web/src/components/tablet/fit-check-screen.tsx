@@ -3,6 +3,7 @@
 import { AlertTriangle } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { LabelText, RequiredMark } from '@/components/ui/label'
 import { ApiError, api } from '@/lib/api'
 import { FIT_QUESTIONS, type FitAnswers, type FitKey, fitRisks } from '@/lib/fit-check'
 import { localized, tr } from '@/lib/i18n'
@@ -65,10 +66,7 @@ export function FitCheckScreen({ name, onDone }: { name: string; onDone: () => v
               >
                 <span id={`fit-${q.key}`} className="flex-1 text-section text-ink">
                   {q.label}
-                  <span className="ml-0.5 text-st-breakdown">
-                    <span aria-hidden>*</span>
-                    <span className="sr-only"> {tr('wajib')}</span>
-                  </span>
+                  <RequiredMark srLabel={tr('wajib')} />
                 </span>
                 <fieldset aria-labelledby={`fit-${q.key}`} className="grid shrink-0 grid-cols-2 gap-2">
                   {[true, false].map((opt) => {
@@ -101,15 +99,12 @@ export function FitCheckScreen({ name, onDone }: { name: string; onDone: () => v
           <input
             type="checkbox"
             checked={honest}
+            aria-required
             onChange={(e) => setHonest(e.target.checked)}
             className="size-7 shrink-0 accent-accent"
           />
           <span className="text-section text-ink">
-            {tr('Saya menjawab dengan jujur')}
-            <span className="ml-0.5 text-st-breakdown">
-              <span aria-hidden>*</span>
-              <span className="sr-only"> {tr('wajib')}</span>
-            </span>
+            <LabelText required>{tr('Saya menjawab dengan jujur')}</LabelText>
           </span>
         </label>
       </div>

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import {
+  displayTimeZone,
   fmtClock,
   fmtDate,
   fmtDistance,
@@ -14,12 +15,16 @@ import {
   fmtRatio,
   fmtSpeed,
   fmtTime,
+  fmtTimeSec,
   fmtWeekday,
   fmtWeekdayDate,
   formatSta,
   parseHm,
+  SITE_TZ,
+  setDisplayTimeZone,
   setLocaleResolver,
   staOffsets,
+  tzLabel,
 } from './format'
 
 describe('STA', () => {
@@ -71,6 +76,31 @@ describe('format id-ID', () => {
     const d = new Date('2026-11-05T02:42:00Z') // 10.42 WITA
     expect(fmtTime(d)).toBe('10.42')
     expect(fmtDate(d)).toBe('5 Nov 2026')
+  })
+
+  describe('zona waktu tampilan', () => {
+    afterEach(() => setDisplayTimeZone(SITE_TZ))
+    const d = new Date('2026-11-05T16:30:00Z') // 6 Nov 00.30 WITA
+
+    it.each([
+      ['Asia/Jakarta', 'WIB', '23.30', '5 Nov 2026', 'Kamis'],
+      ['Asia/Makassar', 'WITA', '00.30', '6 Nov 2026', 'Jumat'],
+      ['Asia/Jayapura', 'WIT', '01.30', '6 Nov 2026', 'Jumat'],
+    ])('%s: jam, tanggal, hari, label', (tz, label, time, date, day) => {
+      setDisplayTimeZone(tz)
+      expect(displayTimeZone()).toBe(tz)
+      expect(tzLabel()).toBe(label)
+      expect(fmtTime(d)).toBe(time)
+      expect(fmtTimeSec(d)).toBe(`${time}.00`)
+      expect(fmtDate(d)).toBe(date)
+      expect(fmtWeekday(d)).toBe(day)
+    })
+
+    it('zona tidak dikenal kembali ke WITA', () => {
+      setDisplayTimeZone('Europe/London')
+      expect(displayTimeZone()).toBe(SITE_TZ)
+      expect(tzLabel()).toBe('WITA')
+    })
   })
 
   it('HM ketikan: desimal koma, maksimal 1 angka di belakang koma', () => {

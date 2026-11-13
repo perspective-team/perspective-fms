@@ -1,14 +1,18 @@
 'use client'
 
-import { fmtDateTime, fmtNumber, unitLabel } from '@fms/domain'
+import { fmtDateTime, fmtNumber, SITE_TZ, tzLabel, unitLabel } from '@fms/domain'
+import { DISPLAY_TIME_ZONES, type DisplayTimeZone } from '@fms/shared'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { RotateCcw } from 'lucide-react'
+import { Presentation, RotateCcw } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
+import { useDemoPanel } from '@/components/demo/demo-panel'
 import { PageBody, PageHeader } from '@/components/shell/page-header'
 import { ErrorState, LoadingRows } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { LabelText } from '@/components/ui/label'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { ApiError, api } from '@/lib/api'
 import { localized, tr } from '@/lib/i18n'
 import { useMaterials } from '@/lib/materials'
@@ -21,9 +25,10 @@ type Rules = {
   fuel: { standard_deviation_pct: number; refuel_reconciliation_pct: number }
   offline: { timeout_s: number }
 }
+type Values = { rules: Rules; targets: Record<string, number>; timezone: string }
 type Settings = {
-  defaults: { rules: Rules; targets: Record<string, number> }
-  effective: { rules: Rules; targets: Record<string, number> }
+  defaults: Values
+  effective: Values
   updatedAt: string | null
   updatedBy: string | null
 }
@@ -124,24 +129,39 @@ const SECTIONS: { title: string; description: string; fields: Field[] }[] = loca
   ),
 )
 
-type Form = { rules: Record<string, Record<string, string>>; targets: Record<string, string> }
+type Form = {
+  rules: Record<string, Record<string, string>>
+  targets: Record<string, string>
+  timezone: string
+}
 
-function toForm(s: { rules: Rules; targets: Record<string, number> }): Form {
+function toForm(s: Values): Form {
   const rules: Form['rules'] = {}
   for (const [g, o] of Object.entries(s.rules)) {
     rules[g] = Object.fromEntries(Object.entries(o).map(([k, v]) => [k, String(v)]))
   }
-  return { rules, targets: Object.fromEntries(Object.entries(s.targets).map(([k, v]) => [k, String(v)])) }
+  return {
+    rules,
+    targets: Object.fromEntries(Object.entries(s.targets).map(([k, v]) => [k, String(v)])),
+    timezone: s.timezone,
+  }
 }
+
+const TZ_NAMES: Record<DisplayTimeZone, string> = localized({
+  'Asia/Jakarta': 'Waktu Indonesia Barat',
+  'Asia/Makassar': 'Waktu Indonesia Tengah',
+  'Asia/Jayapura': 'Waktu Indonesia Timur',
+})
 
 function num(v: string | undefined) {
   return v === undefined || v.trim() === '' ? Number.NaN : Number(v.replace(',', '.'))
 }
 
-export function SettingsView({ nav }: { nav?: React.ReactNode }) {
+export function SettingsView({ nav, demo = false }: { nav?: React.ReactNode; demo?: boolean }) {
   const qc = useQueryClient()
   // satu form untuk dua tab: isian tab lain tetap tersimpan saat pindah tab, tombol Simpan menyimpan semuanya
   const tab = useSettingsTab()
+  const setDemoOpen = useDemoPanel((s) => s.setOpen)
   const q = useQuery({ queryKey: ['settings'], queryFn: () => api<Settings>('/api/settings') })
   const mq = useMaterials()
   // baris target = material aktif urut sort; material nonaktif yang punya override tetap ikut terkirim apa adanya
@@ -182,6 +202,7 @@ export function SettingsView({ nav }: { nav?: React.ReactNode }) {
             ]),
           ),
           targets: Object.fromEntries(Object.entries(f.targets).map(([k, v]) => [k, num(v)])),
+          display: { timezone: f.timezone },
         },
       }),
     onSuccess: (d) => {
@@ -200,7 +221,7 @@ export function SettingsView({ nav }: { nav?: React.ReactNode }) {
       <PageHeader
         title={tr('Pengaturan')}
         description={tr(
-          'Aturan site untuk overspeed, idle, fuel, offline, dan target produksi. Perubahan langsung dipakai worker tanpa restart.',
+          'Aturan site untuk overspeed, idle, fuel, offline, target produksi, dan zona waktu. Perubahan langsung dipakai tanpa restart.',
         )}
         actions={
           d && form ? (
@@ -357,6 +378,62 @@ export function SettingsView({ nav }: { nav?: React.ReactNode }) {
               </p>
             ) : null}
           </section>
+          {tab === 'general' ? (
+            <section className="rounded-control border border-line bg-surface-1" aria-label={tr('Umum')}>
+              <header className="border-b border-line-subtle px-5 py-3">
+                <h2 className="text-section font-semibold text-ink">{tr('Umum')}</h2>
+                <p className="text-dense text-ink-2">{tr('Tampilan jam di control room dan tablet.')}</p>
+              </header>
+              <div className="flex flex-wrap items-center gap-4 px-5 py-3">
+                <div className="min-w-0 flex-1">
+                  <label htmlFor="display.timezone" className="text-ui font-medium text-ink">
+                    <LabelText required>{tr('Zona waktu')}</LabelText>
+                  </label>
+                  <p className="text-dense text-ink-2">
+                    {tr(
+                      'Semua jam dan tanggal tampil di zona ini. Jam shift tetap mengikuti waktu site ({0}).',
+                      tzLabel(SITE_TZ),
+                    )}
+                  </p>
+                </div>
+                <Select value={form.timezone} onValueChange={(v) => setForm({ ...form, timezone: v })}>
+                  <SelectTrigger
+                    id="display.timezone"
+                    aria-required
+                    className="h-9 min-w-64 rounded-control bg-surface-2 text-dense text-ink"
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="border-line">
+                    {DISPLAY_TIME_ZONES.map((z) => (
+                      <SelectItem key={z} value={z} className="text-dense">
+                        {tzLabel(z)} ({TZ_NAMES[z]})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </section>
+          ) : null}
+          {tab === 'demo' && demo ? (
+            <section className="rounded-control border border-line bg-surface-1" aria-label="Demo">
+              <header className="border-b border-line-subtle px-5 py-3">
+                <h2 className="text-section font-semibold text-ink">Demo Panel</h2>
+                <p className="text-dense text-ink-2">
+                  {tr('Skenario demo, kecepatan simulasi, cuaca, dan reset ke kondisi awal.')}
+                </p>
+              </header>
+              <div className="flex flex-wrap items-center gap-4 px-5 py-3">
+                <Button size="sm" onClick={() => setDemoOpen(true)}>
+                  <Presentation />
+                  {tr('Buka Demo Panel')}
+                </Button>
+                <p className="text-dense text-ink-2">
+                  {tr('Shortcut keyboard: {0} dari halaman mana pun.', 'Ctrl+Shift+D')}
+                </p>
+              </div>
+            </section>
+          ) : null}
           {d.updatedAt ? (
             <p className="text-label text-ink-3">
               {tr(
@@ -390,7 +467,7 @@ function NumberRow(p: {
     <div className="flex flex-wrap items-center gap-4 px-5 py-3">
       <div className="min-w-0 flex-1">
         <label htmlFor={p.id} className="text-ui font-medium text-ink">
-          {p.label}
+          <LabelText required>{p.label}</LabelText>
         </label>
         <p className="text-dense text-ink-2">{p.help}</p>
       </div>
@@ -399,6 +476,7 @@ function NumberRow(p: {
           <Input
             id={p.id}
             inputMode="decimal"
+            aria-required
             value={p.value}
             aria-invalid={!!p.error}
             aria-describedby={`${p.id}-hint`}

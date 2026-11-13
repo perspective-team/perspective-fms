@@ -9,6 +9,7 @@ import { EmptyState, ErrorState, LoadingRows } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
 import { confirm } from '@/components/ui/confirm-dialog'
 import { Input } from '@/components/ui/input'
+import { LabelText } from '@/components/ui/label'
 import { ApiError, api } from '@/lib/api'
 import { localized, tr } from '@/lib/i18n'
 import { useFleets, useUnitsMaster } from '@/lib/queries'
@@ -230,12 +231,14 @@ function StopRow({
   active,
   onPick,
   onClear,
+  required,
 }: {
   label: string
   value: string
   active: boolean
   onPick: () => void
   onClear?: () => void
+  required?: boolean
 }) {
   return (
     <div
@@ -245,7 +248,9 @@ function StopRow({
       )}
     >
       <button type="button" onClick={onPick} className="min-w-0 flex-1 text-left">
-        <span className="block text-label text-ink-3">{label}</span>
+        <span className="block text-label text-ink-3">
+          <LabelText required={required}>{label}</LabelText>
+        </span>
         <span className={cn('block truncate text-dense', value ? 'text-ink' : 'text-ink-3')}>
           {value || (active ? tr('Klik titik di peta') : tr('Belum dipilih'))}
         </span>
@@ -317,9 +322,10 @@ export function RoutePanel({ editor: e, readOnly = false }: { editor: RouteEdito
         </div>
         <div className="flex flex-1 flex-col gap-3 overflow-y-auto px-4 py-4">
           <label className="flex flex-col gap-1.5 text-label text-ink-2" htmlFor="route-name">
-            {tr('Nama')}
+            <LabelText required>{tr('Nama')}</LabelText>
             <Input
               id="route-name"
+              aria-required
               value={e.name}
               onChange={(ev) => e.setName(ev.target.value)}
               maxLength={80}
@@ -331,6 +337,7 @@ export function RoutePanel({ editor: e, readOnly = false }: { editor: RouteEdito
             value={e.nodeName(e.stops.from)}
             active={e.pick === 'from'}
             onPick={() => e.setPick('from')}
+            required
           />
           {e.stops.via.map((id, i) => (
             <StopRow
@@ -347,6 +354,7 @@ export function RoutePanel({ editor: e, readOnly = false }: { editor: RouteEdito
             value={e.nodeName(e.stops.to)}
             active={e.pick === 'to'}
             onPick={() => e.setPick('to')}
+            required
           />
           {e.stops.from && e.stops.to ? (
             <Button

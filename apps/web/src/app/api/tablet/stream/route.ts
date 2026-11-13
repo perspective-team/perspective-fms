@@ -43,8 +43,13 @@ export async function GET(req: Request) {
     const unsubscribe = hub.subscribe((ev: UiEvent, raw, unitId) => {
       if (unitId === t.unitId) send(raw)
       else if (unitId === null && (ev.type === 'units' || ev.type === 'clock')) send(raw)
-      // jalan berubah di Site Editor: peta tablet ambil ulang /api/tablet/roads
-      else if (unitId === null && ev.type === 'site_changed' && ev.data.kind === 'road') send(raw)
+      // jalan berubah di Site Editor: peta tablet ambil ulang /api/tablet/roads; zona waktu: jam dirender ulang
+      else if (
+        unitId === null &&
+        ev.type === 'site_changed' &&
+        (ev.data.kind === 'road' || ev.data.kind === 'timezone')
+      )
+        send(raw)
     })
     return () => {
       clearInterval(seen)

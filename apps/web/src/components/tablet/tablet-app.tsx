@@ -5,6 +5,7 @@ import type { TabletAssignment, UiEvent, UnitLive } from '@fms/shared'
 import { useQuery } from '@tanstack/react-query'
 import type { FeatureCollection } from 'geojson'
 import { Wrench } from 'lucide-react'
+import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { ErrorState, Skeleton } from '@/components/states/states'
@@ -66,6 +67,7 @@ export function TabletApp() {
   const [themeOverride, setThemeOverride] = useState<'light' | 'dark' | null>(null)
   const [done, setDone] = useState<NonNullable<ShiftEndResult> | null>(null)
   const meta = useSiteMeta()
+  const router = useRouter()
   // status terakhir tiap perintah yang pernah dilihat, untuk membedakan "diterima" dari "selesai"
   const orderCache = useRef(new Map<number, OrderLite>())
 
@@ -281,6 +283,8 @@ export function TabletApp() {
           if ((ev.data as { kind?: string }).kind === 'fleets') void refetch()
           // jalan digambar/dinonaktifkan di Site Editor: peta tablet ambil ulang ruas
           if ((ev.data as { kind?: string }).kind === 'road') void refetchRoads()
+          // zona waktu diganti di Pengaturan: halaman server memasang zona baru, jam dirender ulang
+          if ((ev.data as { kind?: string }).kind === 'timezone') router.refresh()
           return
         }
         case 'order': {
@@ -423,7 +427,7 @@ export function TabletApp() {
       es?.close()
       useTabletToasts.getState().clear()
     }
-  }, [stage, unitId, refetch, refetchRoads])
+  }, [stage, unitId, refetch, refetchRoads, router])
 
   // Shift selesai: sesi sudah ditutup server (cookie dihapus), tampilkan ringkasan final lalu ke login
   const shiftDone = useCallback((r: ShiftEndResult) => {

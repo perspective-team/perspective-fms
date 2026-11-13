@@ -27,6 +27,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { LabelText } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { ApiError, api } from '@/lib/api'
 import {
@@ -263,9 +264,10 @@ export function FleetEditor({
                 className="flex min-w-[240px] flex-1 flex-col gap-1.5 text-label text-ink-2"
                 htmlFor="fleet-name"
               >
-                {tr('Nama fleet')}
+                <LabelText required>{tr('Nama fleet')}</LabelText>
                 <Input
                   id="fleet-name"
+                  aria-required
                   value={draft.name}
                   maxLength={60}
                   onChange={(e) => set('name', e.target.value)}
@@ -294,7 +296,9 @@ export function FleetEditor({
 
             {/* alat muat */}
             <fieldset className={sectionCls}>
-              <legend className={legendCls}>{tr('Front loading')}</legend>
+              <legend className={legendCls}>
+                <LabelText required={!card}>{tr('Front loading')}</LabelText>
+              </legend>
               {/* fleet lama terkunci ke alat muatnya; ganti alat muat = bikin fleet baru */}
               {card ? (
                 <div className="flex flex-col rounded-control border border-line bg-surface-2 p-2.5">
@@ -306,7 +310,12 @@ export function FleetEditor({
                   </span>
                 </div>
               ) : (
-                <div role="radiogroup" aria-label={tr('Front loading')} className="grid gap-2 sm:grid-cols-2">
+                <div
+                  role="radiogroup"
+                  aria-label={tr('Front loading')}
+                  aria-required
+                  className="grid gap-2 sm:grid-cols-2"
+                >
                   {data.loaders.map((l) => {
                     const reason = loaderReason(l)
                     const selected = draft.loaderUnitId === l.unitId
@@ -364,9 +373,12 @@ export function FleetEditor({
 
             {/* material */}
             <fieldset className={sectionCls}>
-              <legend className={legendCls}>Material</legend>
+              <legend className={legendCls}>
+                <LabelText required>Material</LabelText>
+              </legend>
               <select
                 aria-label="Material"
+                aria-required
                 className="h-9 max-w-xs rounded-control border border-line bg-surface-2 px-2 text-ui text-ink focus-visible:outline-2 focus-visible:outline-accent"
                 value={draft.materialCode ?? ''}
                 onChange={(e) => {
@@ -399,8 +411,15 @@ export function FleetEditor({
 
             {/* titik buang */}
             <fieldset className={sectionCls}>
-              <legend className={legendCls}>{tr('Dumping point')}</legend>
-              <div role="radiogroup" aria-label={tr('Dumping point')} className="grid gap-2 sm:grid-cols-2">
+              <legend className={legendCls}>
+                <LabelText required>{tr('Dumping point')}</LabelText>
+              </legend>
+              <div
+                role="radiogroup"
+                aria-label={tr('Dumping point')}
+                aria-required
+                className="grid gap-2 sm:grid-cols-2"
+              >
                 {dumps.map((d) => {
                   const selected = draft.dumpGeofenceId === d.id
                   const disabled = !d.nodeId && !selected

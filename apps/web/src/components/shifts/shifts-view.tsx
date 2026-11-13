@@ -451,6 +451,7 @@ function EditSection({
             key={f}
             id={`shift-${f}`}
             label={tr(FIELD_LABEL[f])}
+            required
             value={form[f]}
             onChange={(v) => setForm((cur) => ({ ...cur, [f]: v }))}
             onBlur={() => setBlurred((cur) => ({ ...cur, [f]: true }))}

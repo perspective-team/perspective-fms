@@ -39,8 +39,14 @@ export const targetOverridesSchema = z.record(
 )
 export type TargetOverrides = z.infer<typeof targetOverridesSchema>
 
-export type SiteSettings = { rules: RuleOverrides; targets: TargetOverrides }
-export const EMPTY_SETTINGS: SiteSettings = { rules: {}, targets: {} }
+/** Zona waktu tampilan yang boleh dipilih (WIB, WITA, WIT). Jam shift tetap waktu site. */
+export const DISPLAY_TIME_ZONES = ['Asia/Jakarta', 'Asia/Makassar', 'Asia/Jayapura'] as const
+export type DisplayTimeZone = (typeof DISPLAY_TIME_ZONES)[number]
+export const displaySettingsSchema = z.object({ timezone: z.enum(DISPLAY_TIME_ZONES) }).partial()
+export type DisplaySettings = z.infer<typeof displaySettingsSchema>
+
+export type SiteSettings = { rules: RuleOverrides; targets: TargetOverrides; display: DisplaySettings }
+export const EMPTY_SETTINGS: SiteSettings = { rules: {}, targets: {}, display: {} }
 
 /** Aturan efektif = default site.json + override. Tidak mengubah `base`. */
 export function mergeRules(base: SiteRules, o: RuleOverrides): SiteRules {

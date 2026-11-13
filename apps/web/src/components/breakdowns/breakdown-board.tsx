@@ -1,6 +1,6 @@
 'use client'
 
-import { fmtDuration, fmtNumber, fmtTime, fmtTimeSec, TZ_LABEL } from '@fms/domain'
+import { fmtDuration, fmtNumber, fmtTime, fmtTimeSec, tzLabel } from '@fms/domain'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { MapPin, Plus, Truck, Wrench } from 'lucide-react'
 import Link from 'next/link'
@@ -19,6 +19,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { LabelText } from '@/components/ui/label'
 import { ApiError, api } from '@/lib/api'
 import { etaFromClock, etaParts } from '@/lib/breakdown-eta'
 import { localized, tr } from '@/lib/i18n'
@@ -502,7 +503,7 @@ function etaText(eta: string, now: number): string {
 
 const ETA_QUICK_MIN = [30, 60, 120, 240]
 
-/** Isi / ubah estimasi unit ready: jam (WITA, jam yang sudah lewat = besok) atau durasi dari sekarang. */
+/** Isi / ubah estimasi unit ready: jam (zona tampilan, jam yang sudah lewat = besok) atau durasi dari sekarang. */
 function EtaDialog({
   b,
   busy,
@@ -531,9 +532,10 @@ function EtaDialog({
         </DialogHeader>
         <div className="grid gap-3">
           <label className="grid gap-1 text-dense text-ink-2">
-            {tr('Jam ready ({0})', TZ_LABEL)}
+            <LabelText required>{tr('Jam ready ({0})', tzLabel())}</LabelText>
             <input
               type="time"
+              required
               value={clock}
               onChange={(e) => setClock(e.target.value)}
               className="tabular h-9 rounded-control border border-line bg-surface-1 px-2 text-ui text-ink"
@@ -615,8 +617,9 @@ function ReportDialog({
         </DialogHeader>
         <div className="grid gap-3">
           <label className="grid gap-1 text-dense text-ink-2">
-            Unit
+            <LabelText required>Unit</LabelText>
             <select
+              aria-required
               value={unitId}
               onChange={(e) => setUnitId(e.target.value)}
               className="h-9 rounded-control border border-line bg-surface-1 px-2 text-ui text-ink"
@@ -628,8 +631,9 @@ function ReportDialog({
             </select>
           </label>
           <label className="grid gap-1 text-dense text-ink-2">
-            {tr('Kategori')}
+            <LabelText required>{tr('Kategori')}</LabelText>
             <select
+              aria-required
               value={cat}
               onChange={(e) => setCat(e.target.value)}
               className="h-9 rounded-control border border-line bg-surface-1 px-2 text-ui text-ink"

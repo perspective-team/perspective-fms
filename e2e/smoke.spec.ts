@@ -83,3 +83,15 @@ test('pengaturan tampil dengan nilai default', async ({ page }) => {
     .click()
   await expect(page.getByLabel('Ambang idle')).toHaveValue('5')
 })
+
+test('pengaturan: zona waktu default WITA, tab Demo membuka Demo Panel', async ({ page }) => {
+  await login(page, 'admin')
+  await page.goto('/settings?tab=general')
+  await expect(page.getByLabel('Zona waktu')).toContainText('WITA')
+  const tabs = page.getByRole('navigation', { name: 'Bagian pengaturan' })
+  // tab Demo cuma ada kalau DEMO_PANEL_ENABLED (mode pitching)
+  test.skip((await tabs.getByRole('link', { name: 'Demo' }).count()) === 0, 'Demo Panel tidak aktif')
+  await tabs.getByRole('link', { name: 'Demo' }).click()
+  await page.getByRole('button', { name: 'Buka Demo Panel' }).click()
+  await expect(page.getByRole('complementary', { name: 'Demo Panel' })).toBeVisible()
+})

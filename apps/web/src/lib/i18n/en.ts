@@ -1063,8 +1063,20 @@ export const EN: Record<string, string> = {
   'Isi angka 0 sampai 1.000.000': 'Enter a number from 0 to 1,000,000',
   'Pengaturan disimpan, langsung dipakai worker': 'Settings saved, in use by the worker right away',
   'Gagal menyimpan pengaturan': 'Failed to save settings',
-  'Aturan site untuk overspeed, idle, fuel, offline, dan target produksi. Perubahan langsung dipakai worker tanpa restart.':
-    'Site rules for overspeed, idle, fuel, offline, and production targets. Changes are used by the worker right away, with no restart.',
+  'Aturan site untuk overspeed, idle, fuel, offline, target produksi, dan zona waktu. Perubahan langsung dipakai tanpa restart.':
+    'Site rules for overspeed, idle, fuel, offline, production targets, and time zone. Changes apply right away, with no restart.',
+  Umum: 'General',
+  'Tampilan jam di control room dan tablet.': 'How times are shown in the control room and on tablets.',
+  'Zona waktu': 'Time zone',
+  'Semua jam dan tanggal tampil di zona ini. Jam shift tetap mengikuti waktu site ({0}).':
+    'All times and dates are shown in this zone. Shift hours still follow site time ({0}).',
+  'Waktu Indonesia Barat': 'Western Indonesia Time',
+  'Waktu Indonesia Tengah': 'Central Indonesia Time',
+  'Waktu Indonesia Timur': 'Eastern Indonesia Time',
+  'Skenario demo, kecepatan simulasi, cuaca, dan reset ke kondisi awal.':
+    'Demo scenarios, simulation speed, weather, and reset to the initial state.',
+  'Buka Demo Panel': 'Open Demo Panel',
+  'Shortcut keyboard: {0} dari halaman mana pun.': 'Keyboard shortcut: {0} from any page.',
   'Kembalikan default': 'Restore default',
   'Target produksi': 'Production target',
   'Aturan alert': 'Alert rules',
@@ -2126,7 +2138,6 @@ export const EN: Record<string, string> = {
     '{0} already has trips, orders, or assignments on record. Deactivate it instead.',
   // riwayat unit (tab Riwayat di halaman detail unit) dan tombol di panel Peta Live
   'Buka detail': 'Open details',
-  '{0} sampai {1} WITA': '{0} to {1} WITA',
   Kemarin: 'Yesterday',
   'Kemarin, {0}': 'Yesterday, {0}',
   Kinerja: 'Performance',

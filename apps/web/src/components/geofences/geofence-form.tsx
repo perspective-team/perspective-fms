@@ -4,6 +4,7 @@ import { fmtNumber } from '@fms/domain'
 import { AlertTriangle, MapPin, PencilLine, RefreshCw, SquareDashed, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { LabelText } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { tr } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
@@ -88,9 +89,10 @@ export function GeofenceForm(p: Props) {
       </div>
       <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-4 py-4">
         <label className={fieldCls} htmlFor="gf-name">
-          {tr('Nama')}
+          <LabelText required>{tr('Nama')}</LabelText>
           <Input
             id="gf-name"
+            aria-required
             value={f.name}
             onChange={(e) => set('name', e.target.value)}
             maxLength={80}
@@ -98,8 +100,9 @@ export function GeofenceForm(p: Props) {
           />
         </label>
         <label className={fieldCls}>
-          {tr('Tipe')}
+          <LabelText required>{tr('Tipe')}</LabelText>
           <select
+            aria-required
             className={cn(selectCls, 'disabled:opacity-60')}
             value={f.type}
             disabled={isDest}
@@ -119,9 +122,12 @@ export function GeofenceForm(p: Props) {
           </p>
         ) : (
           <label className={fieldCls} htmlFor="gf-limit">
-            {tr('Batas speed (km/jam){0}', f.type === 'speed_zone' ? '' : tr(', opsional'))}
+            <LabelText required={f.type === 'speed_zone'}>
+              {tr('Batas speed (km/jam){0}', f.type === 'speed_zone' ? '' : tr(', opsional'))}
+            </LabelText>
             <Input
               id="gf-limit"
+              aria-required={f.type === 'speed_zone'}
               inputMode="numeric"
               value={f.speedLimitKmh}
               onChange={(e) => set('speedLimitKmh', e.target.value.replace(/\D/g, '').slice(0, 2))}

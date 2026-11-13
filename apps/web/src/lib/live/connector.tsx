@@ -132,6 +132,11 @@ export function LiveConnector() {
             router.refresh()
             return
           }
+          if (ev.data.kind === 'timezone') {
+            // layout server memasang zona baru (DisplayTimeZoneSync), semua jam dirender ulang
+            router.refresh()
+            return
+          }
           const keys = {
             geofence: [['geofences'], ['fleet-setting']],
             route: [['routes']],

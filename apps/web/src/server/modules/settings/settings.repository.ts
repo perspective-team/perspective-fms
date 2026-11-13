@@ -6,7 +6,7 @@ export async function load() {
   return loadSettings(db())
 }
 
-export async function save(tx: Tx, key: 'rules' | 'targets', value: unknown, actor: string) {
+export async function save(tx: Tx, key: 'rules' | 'targets' | 'display', value: unknown, actor: string) {
   await saveSetting(tx, key, value, actor)
 }
 

@@ -1,6 +1,6 @@
 'use client'
 
-import { fmtTimeSec } from '@fms/domain'
+import { fmtTimeSec, tzLabel } from '@fms/domain'
 import { Cctv, VideoOff } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { tr } from '@/lib/i18n'
@@ -15,7 +15,11 @@ function Clock() {
     const t = setInterval(() => tick((n) => n + 1), 1000)
     return () => clearInterval(t)
   }, [])
-  return <span className="tabular">{fmtTimeSec(siteNow())} WITA</span>
+  return (
+    <span className="tabular">
+      {fmtTimeSec(siteNow())} {tzLabel()}
+    </span>
+  )
 }
 
 /** Grid kamera. Video lokal diputar berulang tanpa suara; tanpa video tampil placeholder yang jelas. */
