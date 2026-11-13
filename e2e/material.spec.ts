@@ -68,7 +68,7 @@ test('tambah, pakai, nonaktifkan, hapus LIMESTONE', async ({ page }) => {
   await expect(dialog.getByLabel('Kode')).toHaveValue('LIMESTONE')
   await dialog.getByLabel('Nama').fill('Batu gamping')
   await dialog.getByRole('radio', { name: /Product/ }).check()
-  await dialog.getByLabel('Satuan', { exact: true }).selectOption('TON')
+  await dialog.getByRole('combobox', { name: 'Satuan' }).selectOption('TON')
   await dialog.getByLabel('Komatsu HD785-7').fill('35,5')
   await dialog.getByRole('button', { name: 'Simpan', exact: true }).click()
   await expect(page.getByText('Material disimpan, langsung dipakai').first()).toBeVisible()
@@ -120,7 +120,7 @@ test('OB terkunci dan tidak bisa dihapus', async ({ page }) => {
   const dialog = page.getByRole('dialog')
   await expect(dialog.getByRole('radio', { name: /Waste/ })).toBeDisabled()
   await expect(dialog.getByRole('radio', { name: /Product/ })).toBeDisabled()
-  await expect(dialog.getByLabel('Satuan', { exact: true })).toBeDisabled()
+  await expect(dialog.getByRole('combobox', { name: 'Satuan' })).toBeDisabled()
   await expect(dialog.getByText(/Sudah ada .* ritase/)).toBeVisible()
   await page.keyboard.press('Escape')
 
