@@ -31,7 +31,7 @@ export function checkSign(s: { signType: SignType; speedLimitKmh?: number | null
 }
 
 export const signNoRoad = () =>
-  new AppError(400, 'SIGN_NO_ROAD', tr('Rambu lebih dari 30 m dari jalan. Klik lebih dekat ke jalan.'))
+  new AppError(400, 'SIGN_NO_ROAD', tr('Rambu lebih dari 30 m dari road. Klik lebih dekat ke road.'))
 
 export async function createSign(
   input: CreateSignInput,

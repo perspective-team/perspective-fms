@@ -4,7 +4,8 @@ import { circle, distance, kinks, polygon } from '@turf/turf'
 export type LngLat = [number, number]
 
 export type Draft =
-  | { shape: 'polygon'; ring: LngLat[]; closed: boolean }
+  /** `others`: polygon lain dari MultiPolygon (mis. kotak destination di tiap jalan masuk), ikut disimpan */
+  | { shape: 'polygon'; ring: LngLat[]; closed: boolean; others?: LngLat[][] }
   | { shape: 'circle'; center: LngLat; radiusM: number; closed: boolean }
 
 export const CIRCLE_STEPS = 48
@@ -28,19 +29,41 @@ export function openRing(d: Draft): LngLat[] {
   return d.shape === 'circle' ? circleRing(d.center, d.radiusM) : d.ring
 }
 
-/** Polygon GeoJSON tertutup, siap dikirim ke API. null kalau titik kurang dari 3. */
-export function toPolygon(d: Draft): { type: 'Polygon'; coordinates: [LngLat[]] } | null {
-  const ring = openRing(d).map(round)
+const closeRing = (open: LngLat[]): LngLat[] | null => {
+  const ring = open.map(round)
   const first = ring[0]
-  if (ring.length < 3 || !first) return null
-  return { type: 'Polygon', coordinates: [[...ring, first]] }
+  return ring.length < 3 || !first ? null : [...ring, first]
 }
 
-/** Garis polygon saling silang? (ditolak server juga, ini supaya peringatan muncul lebih awal) */
+/**
+ * Polygon GeoJSON tertutup, siap dikirim ke API. null kalau titik kurang dari 3.
+ * Draft dengan `others` jadi MultiPolygon (ring aktif dulu), supaya polygon lain tidak hilang saat disimpan.
+ */
+export function toPolygon(
+  d: Draft,
+): { type: 'Polygon'; coordinates: [LngLat[]] } | { type: 'MultiPolygon'; coordinates: LngLat[][][] } | null {
+  const ring = closeRing(openRing(d))
+  if (!ring) return null
+  const others = d.shape === 'polygon' ? (d.others ?? []) : []
+  if (!others.length) return { type: 'Polygon', coordinates: [ring] }
+  const rest = others.map(closeRing).filter((r): r is LngLat[] => r !== null)
+  return { type: 'MultiPolygon', coordinates: [[ring], ...rest.map((r) => [r])] }
+}
+
+/** Ring aktif ditukar dengan polygon lain ke-`k` (klik polygon lain di alat ubah bentuk). */
+export function swapRing(d: Draft, k: number): Draft {
+  const next = d.shape === 'polygon' ? d.others?.[k] : undefined
+  if (d.shape !== 'polygon' || !next) return d
+  const others = (d.others ?? []).slice()
+  others[k] = d.ring
+  return { ...d, ring: next, others }
+}
+
+/** Garis polygon aktif saling silang? (ditolak server juga, ini supaya peringatan muncul lebih awal) */
 export function selfIntersects(d: Draft): boolean {
-  const p = toPolygon(d)
-  if (!p || d.shape === 'circle') return false
-  return kinks(polygon(p.coordinates)).features.length > 0
+  const ring = d.shape === 'polygon' ? closeRing(d.ring) : null
+  if (!ring) return false
+  return kinks(polygon([ring])).features.length > 0
 }
 
 /** Titik tengah tiap sisi, untuk menyisipkan titik baru. */
@@ -111,15 +134,18 @@ export function draftFromFeature(
 ): Draft | null {
   if (shape?.kind === 'circle' && shape.center && shape.radiusM)
     return { shape: 'circle', center: shape.center, radiusM: shape.radiusM, closed: true }
-  const rings =
+  const polys =
     geometry.type === 'MultiPolygon'
-      ? ((geometry.coordinates as LngLat[][][])[0] ?? [])
+      ? (geometry.coordinates as LngLat[][][])
       : geometry.type === 'Polygon'
-        ? (geometry.coordinates as LngLat[][])
+        ? [geometry.coordinates as LngLat[][]]
         : []
-  const outer = rings[0]
-  if (!outer || outer.length < 4) return null
-  return { shape: 'polygon', ring: outer.slice(0, -1), closed: true }
+  // cuma ring luar tiap polygon (lubang tidak dipakai di site ini)
+  const outers = polys.map((p) => p[0]).filter((r): r is LngLat[] => !!r && r.length >= 4)
+  const [outer, ...rest] = outers
+  if (!outer) return null
+  const draft: Draft = { shape: 'polygon', ring: outer.slice(0, -1), closed: true }
+  return rest.length ? { ...draft, others: rest.map((r) => r.slice(0, -1)) } : draft
 }
 
 /** Batas titik garis jalan di API (`createRoadSchema`). */
@@ -158,7 +184,10 @@ export function smoothLine(pts: LngLat[], max = ROAD_MAX_POINTS): LngLat[] {
 /** Luas kira-kira (m2) untuk ringkasan di form. */
 export function areaM2(d: Draft): number {
   if (d.shape === 'circle') return Math.PI * d.radiusM * d.radiusM
-  const ring = d.ring
+  return [d.ring, ...(d.others ?? [])].reduce((s, r) => s + ringAreaM2(r), 0)
+}
+
+function ringAreaM2(ring: LngLat[]): number {
   if (ring.length < 3) return 0
   const lat0 = ((ring[0]?.[1] ?? 0) * Math.PI) / 180
   const kx = 111_320 * Math.cos(lat0)

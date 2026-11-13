@@ -49,14 +49,14 @@ export function MapLayers({
       <LayerSwitch
         id="layer-sta"
         label="STA"
-        hint={tr('Titik STA jalan, mulai zoom 15')}
+        hint={tr('Titik STA road, mulai zoom 15')}
         checked={showSta}
         onChange={onSta}
       />
       <LayerSwitch
         id="layer-signs"
         label={tr('Rambu')}
-        hint={tr('Rambu jalan, mulai zoom 14,5')}
+        hint={tr('Rambu road, mulai zoom 14,5')}
         checked={showSigns}
         onChange={onSigns}
       />

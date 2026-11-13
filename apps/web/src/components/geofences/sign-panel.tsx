@@ -150,7 +150,7 @@ export function useSignEditor() {
   })
 
   const hint =
-    placing && !point ? tr('Klik di jalan untuk menaruh rambu. Titik menempel ke jalan dalam 30 m.') : null
+    placing && !point ? tr('Klik di road untuk menaruh rambu. Titik menempel ke road dalam 30 m.') : null
   return {
     roads,
     signs,
@@ -287,7 +287,7 @@ export function SignPanel({ editor: e, readOnly = false }: { editor: SignEditor;
           ) : null}
           {s.label ? <Info term={tr('Teks')} value={s.label} /> : null}
           <Info term={tr('Arah')} value={directionText(s.direction, e.ends, e.nodeName)} />
-          <Info term={tr('Lokasi jalan')} value={`${s.road} ${s.segment_id}`} />
+          <Info term={tr('Lokasi road')} value={`${s.road} ${s.segment_id}`} />
           <Info term={tr('Sumber')} value={s.source === 'dxf' ? tr('Import DXF') : tr('Site Editor')} />
         </dl>
       </div>
@@ -312,7 +312,7 @@ export function SignPanel({ editor: e, readOnly = false }: { editor: SignEditor;
         <p className="text-label text-ink-3">
           {isNew
             ? e.point
-              ? tr('Titik menempel ke jalan terdekat (maks 30 m) saat disimpan')
+              ? tr('Titik menempel ke road terdekat (maks 30 m) saat disimpan')
               : e.hint
             : `${s?.id}, ${s?.road} ${s?.segment_id}`}
         </p>

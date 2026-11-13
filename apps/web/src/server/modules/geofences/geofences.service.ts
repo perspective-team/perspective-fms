@@ -58,7 +58,7 @@ async function fitDestination(tx: Tx, geometry: unknown, parentId: string) {
     throw new AppError(
       400,
       'DESTINATION_EMPTY',
-      tr('Kotak destination habis tertimpa area kerja. Gambar kotak di jalan masuk, di luar area.'),
+      tr('Kotak destination habis tertimpa area kerja. Gambar kotak di road masuk, di luar area.'),
     )
   if (fit.overlaps)
     throw new AppError(
@@ -91,7 +91,7 @@ export async function create(
         throw new AppError(
           409,
           'DESTINATION_EXISTS',
-          tr('Area ini sudah punya kotak destination. Ubah bentuknya atau buat ulang dari jalan masuk.'),
+          tr('Area ini sudah punya kotak destination. Ubah bentuknya atau buat ulang dari road masuk.'),
         )
       const geometry = await fitDestination(tx, input.geometry, parentId)
       const id = destinationIdFor(parentId)
@@ -130,7 +130,7 @@ export async function rebuildDestination(parentId: string, actor: string) {
       throw new AppError(
         422,
         'DESTINATION_NO_ROAD',
-        tr('Belum ada jalan yang memotong batas area ini. Gambar kotak destination manual.'),
+        tr('Belum ada road yang memotong batas area ini. Gambar kotak destination manual.'),
       )
     await repo.audit(tx, actor, 'geofence_destination_rebuild', id, { parentId })
     return id
@@ -201,7 +201,7 @@ export async function remove(id: string, actor: string) {
         409,
         'DESTINATION_DELETE',
         tr(
-          'Kotak destination ikut area kerjanya, tidak bisa dihapus sendiri. Buat ulang dari jalan masuk atau ubah bentuknya.',
+          'Kotak destination ikut area kerjanya, tidak bisa dihapus sendiri. Buat ulang dari road masuk atau ubah bentuknya.',
         ),
       )
     if (cur.props.source !== 'editor')

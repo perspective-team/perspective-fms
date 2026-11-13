@@ -92,7 +92,7 @@ export const EN: Record<string, string> = {
   Front: 'Front',
   Processor: 'Processor',
   Destination: 'Destination',
-  'Waypoint jalan': 'Road waypoint',
+  'Waypoint road': 'Road waypoint',
   'Lihat peta site, geofence, jalan, dan rambu': 'View the site map, geofences, roads, and signs',
   'Ubah geofence, jalan, STA, rambu, dan rute': 'Edit geofences, roads, STA, signs, and routes',
   'Papan breakdown dan perbaikan unit': 'Breakdown board and unit repairs',
@@ -544,7 +544,7 @@ export const EN: Record<string, string> = {
   ', opsional': ', optional',
   'Batas speed (km/jam){0}': 'Speed limit (km/h){0}',
   'Contoh 20': 'For example 20',
-  'Ikut batas jalan': 'Follow road limit',
+  'Ikut batas road': 'Follow road limit',
   'Tidak ditentukan': 'Not specified',
   'Excavator terkait': 'Related excavator',
   'Tidak ada': 'None',
@@ -552,8 +552,8 @@ export const EN: Record<string, string> = {
   'Nonaktif = tidak dipakai worker': 'Inactive = not used by the worker',
   'Geser titik di peta': 'Drag points on the map',
   'Ubah bentuk': 'Edit shape',
-  'Terhubung ke jalan di {0}': 'Connected to the road at {0}',
-  'Belum terhubung ke jalan. Perluas area sampai mencakup simpul jalan tempat truk berhenti.':
+  'Terhubung ke road di {0}': 'Connected to the road at {0}',
+  'Belum terhubung ke road. Perluas area sampai mencakup simpul road tempat truk berhenti.':
     'Not connected to the road yet. Enlarge the area until it covers the road node where trucks stop.',
   'Geser titik untuk memindah, seret bagian dalam untuk menggeser seluruh area, seret sudut kotak putus-putus untuk mengubah ukuran, klik titik kecil di tengah sisi untuk menambah, klik kanan titik untuk menghapus.':
     'Drag points to move them, drag inside to move the whole area, drag a corner of the dashed box to resize, click a small midpoint to add one, right-click a point to delete it.',
@@ -565,14 +565,14 @@ export const EN: Record<string, string> = {
   'Area kerja': 'Work area',
   'Area kerja: {0}': 'Work area: {0}',
   'Belum punya kotak destination': 'No destination box yet',
-  'Punya kotak destination (antri) di jalan masuk': 'Has a destination (queue) box on the access road',
-  'Buat ulang dari jalan masuk': 'Rebuild from access road',
+  'Punya kotak destination (antri) di road masuk': 'Has a destination (queue) box on the access road',
+  'Buat ulang dari road masuk': 'Rebuild from access road',
   'Gambar kotak destination': 'Draw destination box',
   'Kotak destination baru': 'New destination box',
   'Destination {0}': 'Destination {0}',
-  '{0} dibuat ulang dari jalan masuk': '{0} rebuilt from the access road',
+  '{0} dibuat ulang dari road masuk': '{0} rebuilt from the access road',
   'Gagal membuat ulang kotak destination': 'Could not rebuild the destination box',
-  'Belum ada jalan yang memotong area ini. Gambar kotak destination manual.':
+  'Belum ada road yang memotong area ini. Gambar kotak destination manual.':
     'No road crosses this area yet. Draw the destination box manually.',
   Fasilitas: 'Facility',
   Angkut: 'Hauling',
@@ -585,7 +585,7 @@ export const EN: Record<string, string> = {
   'Klik titik lain untuk menambah waypoint': 'Click another point to add a waypoint',
   'Rute baru': 'New route',
   'Belum ada rute': 'No routes yet',
-  'Buat rute baru dari titik di jaringan jalan.': 'Create a new route from points on the road network.',
+  'Buat rute baru dari titik di jaringan road.': 'Create a new route from points on the road network.',
   'Klik titik di peta': 'Click a point on the map',
   'Belum dipilih': 'Not selected',
   'Hapus {0}': 'Delete {0}',
@@ -596,7 +596,7 @@ export const EN: Record<string, string> = {
   'Isi nama rute minimal 3 huruf.': 'Enter a route name of at least 3 letters.',
   'Pilih titik asal dan tujuan di peta.': 'Select the origin and destination points on the map.',
   'Rute tidak bisa dihitung': 'Route could not be calculated',
-  'Sistem mencari jalan tercepat lewat jaringan jalan.':
+  'Sistem mencari jalur tercepat lewat jaringan road.':
     'The system finds the fastest path through the road network.',
   'Contoh: Pit Utara ke Workshop lewat J2': 'Example: Pit Utara to Workshop via J2',
   Asal: 'Origin',
@@ -1408,41 +1408,44 @@ export const EN: Record<string, string> = {
   '{0} disimpan, langsung dipakai worker dan simulator':
     '{0} saved, used by the worker and simulator right away',
   'Ruas {0} dipecah di titik sambungan': 'Segment {0} was split at the junction point',
-  'Gagal menyimpan jalan': 'Failed to save the road',
-  'Gagal menghapus jalan': 'Failed to delete the road',
-  'Klik untuk menambah titik jalan. Ujung menempel ke simpul atau ruas dalam 25 m. Klik dua kali atau Enter untuk selesai.':
+  'Gagal menyimpan road': 'Failed to save the road',
+  'Gagal menghapus road': 'Failed to delete the road',
+  'Klik untuk menambah titik road. Ujung menempel ke simpul atau ruas dalam 25 m. Klik dua kali atau Enter untuk selesai.':
     'Click to add road points. Ends snap to a node or segment within 25 m. Double click or Enter to finish.',
-  'Jalan baru': 'New road',
-  'Belum ada jalan': 'No roads yet',
-  'Gambar jalan baru dengan tombol di atas.': 'Draw a new road with the button above.',
+  Road: 'Roads',
+  'Road baru': 'New road',
+  'Belum ada road': 'No roads yet',
+  'Gambar road baru dengan tombol di atas.': 'Draw a new road with the button above.',
   ', editor': ', editor',
-  'Isi nama jalan.': 'Fill in the road name.',
-  'Lebar jalan 4 sampai 60 m.': 'Road width is 4 to 60 m.',
-  'Gambar jalan': 'Draw road',
+  'Isi nama road.': 'Fill in the road name.',
+  'Lebar road 4 sampai 60 m.': 'Road width is 4 to 60 m.',
+  'Gambar road': 'Draw road',
   '{0} titik': '{0} points',
-  'Pilih jalan': 'Pick a road',
+  'Pilih road': 'Pick a road',
   'Klik ruas di daftar untuk melihat detailnya.': 'Click a segment in the list to see its details.',
-  'Klik ruas di daftar untuk mengubah, atau gambar jalan baru.':
+  'Klik ruas di daftar untuk mengubah, atau gambar road baru.':
     'Click a segment in the list to edit it, or draw a new road.',
-  'Kode jalan': 'Road code',
+  'Kode road': 'Road code',
+  'Nama road': 'Road name',
+  'Lokasi road': 'Road',
   Editor: 'Editor',
   Site: 'Site',
-  '{0} titik, ujung menempel ke jalan saat disimpan': '{0} points, ends snap to roads when saved',
+  '{0} titik, ujung menempel ke road saat disimpan': '{0} points, ends snap to roads when saved',
   'Lebar (m)': 'Width (m)',
   'Dua arah': 'Two way',
   'Nonaktif = tidak dipakai rute dan simulator': 'Inactive = not used by routes and the simulator',
-  'Hapus jalan': 'Delete road',
+  'Hapus road': 'Delete road',
   'Gagal menyimpan STA': 'Failed to save the STA',
   'Gagal menghapus STA': 'Failed to delete the STA',
-  'Klik di jalan untuk menaruh STA manual': 'Click on a road to place a manual STA',
+  'Klik di road untuk menaruh STA manual': 'Click on a road to place a manual STA',
   'Tambah STA': 'Add STA',
-  'STA otomatis tiap 50 m per jalan tampil di peta. Di sini STA manual.':
+  'STA otomatis tiap 50 m per road tampil di peta. Di sini STA manual.':
     'Automatic STA every 50 m per road shows on the map. Manual STA are listed here.',
   'Belum ada STA manual': 'No manual STA yet',
   'STA manual dibuat di Site Editor.': 'Manual STA are made in the Site Editor.',
   'Belum ada STA manual. Tambah dengan tombol di atas.': 'No manual STA yet. Add one with the button above.',
   'STA manual baru': 'New manual STA',
-  'Titik menempel ke jalan terdekat (maks 30 m) saat disimpan':
+  'Titik menempel ke road terdekat (maks 30 m) saat disimpan':
     'The point snaps to the nearest road (max 30 m) when saved',
   'Label STA': 'STA label',
   'Kosong = STA di posisi itu': 'Empty = STA at that position',
@@ -1455,22 +1458,22 @@ export const EN: Record<string, string> = {
   'Ramp disposal': 'Dump ramp',
   'ID ruas tidak valid': 'Invalid segment ID',
   'ID STA tidak valid': 'Invalid STA ID',
-  'Titik STA lebih dari 30 m dari jalan. Klik lebih dekat ke jalan.':
+  'Titik STA lebih dari 30 m dari road. Klik lebih dekat ke road.':
     'The STA point is more than 30 m from a road. Click closer to the road.',
-  'Kode jalan 2 sampai 16 huruf/angka/strip, mis. JC-01':
+  'Kode road 2 sampai 16 huruf/angka/strip, mis. JC-01':
     'Road code is 2 to 16 letters, digits or dashes, e.g. JC-01',
-  'Kode jalan {0} sudah dipakai. Pakai kode lain.': 'Road code {0} is already used. Use another code.',
-  'Jalan terlalu pendek (minimal 20 m). Tambah titik lebih jauh.':
+  'Kode road {0} sudah dipakai. Pakai kode lain.': 'Road code {0} is already used. Use another code.',
+  'Road terlalu pendek (minimal 20 m). Tambah titik lebih jauh.':
     'The road is too short (minimum 20 m). Add a point further away.',
-  'Kedua ujung jalan menempel ke simpul atau ruas yang sama. Pindahkan salah satu ujung.':
+  'Kedua ujung road menempel ke simpul atau ruas yang sama. Pindahkan salah satu ujung.':
     'Both road ends snap to the same node or segment. Move one of the ends.',
   'Ruas {0} dipakai rute fleet aktif {1}. Ubah fleet di Setting fleet dulu.':
     'Segment {0} is used by the route of active fleet {1}. Change the fleet in Fleet setting first.',
-  'Jalan bawaan site tidak bisa dihapus. Nonaktifkan saja kalau tidak dipakai.':
+  'Road bawaan site tidak bisa dihapus. Nonaktifkan saja kalau tidak dipakai.':
     'Built-in site roads cannot be deleted. Deactivate it if unused.',
   'Ruas ini sudah pernah dipakai rute, jadi disimpan sebagai riwayat. Nonaktifkan saja.':
     'This segment has been used by a route, so it is kept as history. Deactivate it instead.',
-  'Ruas {0} satu-satunya jalan ke {1}. Buat jalan pengganti dulu.':
+  'Ruas {0} satu-satunya road ke {1}. Buat road pengganti dulu.':
     'Segment {0} is the only road to {1}. Build an alternative road first.',
   'Rute ini melewati ruas nonaktif {0}. Aktifkan ruasnya atau buat rute baru.':
     'This route passes inactive segment {0}. Activate the segment or make a new route.',
@@ -1481,9 +1484,9 @@ export const EN: Record<string, string> = {
   'Kotak destination wajib punya area kerja': 'A destination box must belong to a work area',
   'Kotak destination cuma untuk area front atau processor. Pilih area kerja dulu.':
     'Destination boxes are for front or processor areas only. Pick a work area first.',
-  'Area ini sudah punya kotak destination. Ubah bentuknya atau buat ulang dari jalan masuk.':
+  'Area ini sudah punya kotak destination. Ubah bentuknya atau buat ulang dari road masuk.':
     'This area already has a destination box. Reshape it or rebuild it from the access road.',
-  'Kotak destination habis tertimpa area kerja. Gambar kotak di jalan masuk, di luar area.':
+  'Kotak destination habis tertimpa area kerja. Gambar kotak di road masuk, di luar area.':
     'The destination box is fully covered by the work area. Draw it on the access road, outside the area.',
   'Kotak destination lebih dari 30 m dari area kerjanya. Geser kotak sampai menempel area.':
     'The destination box is more than 30 m from its work area. Move it until it touches the area.',
@@ -1491,9 +1494,9 @@ export const EN: Record<string, string> = {
     'The destination box overlaps another work area. Shrink or move it.',
   'Tipe, area kerja, material, dan excavator kotak destination tidak bisa diubah.':
     'The type, work area, material, and excavator of a destination box cannot be changed.',
-  'Kotak destination ikut area kerjanya, tidak bisa dihapus sendiri. Buat ulang dari jalan masuk atau ubah bentuknya.':
+  'Kotak destination ikut area kerjanya, tidak bisa dihapus sendiri. Buat ulang dari road masuk atau ubah bentuknya.':
     'A destination box belongs to its work area and cannot be deleted on its own. Rebuild it from the access road or reshape it.',
-  'Belum ada jalan yang memotong batas area ini. Gambar kotak destination manual.':
+  'Belum ada road yang memotong batas area ini. Gambar kotak destination manual.':
     'No road crosses this area boundary yet. Draw the destination box manually.',
   '{0}, periode {1}': '{0}, period {1}',
   'Hari ini, {0}': 'Today, {0}',
@@ -2253,8 +2256,8 @@ export const EN: Record<string, string> = {
   Jejak: 'Trail',
   'Periode jejak': 'Trail period',
   'Lapisan peta': 'Map layers',
-  'Titik STA jalan, mulai zoom 15': 'Road STA points, from zoom 15',
-  'Rambu jalan, mulai zoom 14,5': 'Road signs, from zoom 14.5',
+  'Titik STA road, mulai zoom 15': 'Road STA points, from zoom 15',
+  'Rambu road, mulai zoom 14,5': 'Road signs, from zoom 14.5',
   'Jejak hauler, tebal = sering dilewati': 'Hauler trail, thick = often driven',
   '1 jam': '1 hour',
   '8 jam': '8 hours',
@@ -2266,7 +2269,7 @@ export const EN: Record<string, string> = {
   // Site Editor S5: rambu, toast tablet, import DXF
   Rambu: 'Road sign',
   'ID rambu tidak valid': 'Invalid road sign ID',
-  'Rambu lebih dari 30 m dari jalan. Klik lebih dekat ke jalan.':
+  'Rambu lebih dari 30 m dari road. Klik lebih dekat ke road.':
     'The road sign is more than 30 m from a road. Click closer to the road.',
   'Rambu batas speed butuh angka batas (5 sampai 80 km/jam).':
     'A speed limit sign needs a limit (5 to 80 km/h).',
@@ -2275,7 +2278,7 @@ export const EN: Record<string, string> = {
   '{0} disimpan, langsung dipakai worker dan tablet': '{0} saved, used by the worker and tablets right away',
   'Gagal menyimpan rambu': 'Failed to save the road sign',
   'Gagal menghapus rambu': 'Failed to delete the road sign',
-  'Klik di jalan untuk menaruh rambu. Titik menempel ke jalan dalam 30 m.':
+  'Klik di road untuk menaruh rambu. Titik menempel ke road dalam 30 m.':
     'Click on a road to place the sign. The point snaps to a road within 30 m.',
   'Belum ada rambu. Rambu dibuat di Site Editor.': 'No road signs yet. Signs are made in the Site Editor.',
   'Belum ada rambu. Tambah dengan tombol di atas.': 'No road signs yet. Add one with the button above.',
@@ -2315,16 +2318,16 @@ export const EN: Record<string, string> = {
   'File lebih dari 5 MB.': 'The file is larger than 5 MB.',
   'Baris {0} tidak valid: {1}. Pratinjau ulang lalu simpan.':
     'Row {0} is not valid: {1}. Preview again, then save.',
-  'lebih dari 30 m dari jalan': 'more than 30 m from a road',
+  'lebih dari 30 m dari road': 'more than 30 m from a road',
   'jenis rambu belum dipilih': 'no sign type chosen',
   'Sistem koordinat tidak didukung': 'Coordinate system not supported',
   Oke: 'OK',
-  'Lebih dari 30 m dari jalan': 'More than 30 m from a road',
+  'Lebih dari 30 m dari road': 'More than 30 m from a road',
   'Blok belum dipetakan': 'Block not mapped yet',
   'Angka batas tidak ditemukan': 'No limit number found',
   '{0} rambu dan {1} STA diimport (batch {2})': '{0} signs and {1} STA imported (batch {2})',
   'Gagal mengimport DXF': 'Failed to import the DXF',
-  'Blok rambu (INSERT) dan titik STA (POINT) dari gambar CAD. Garis jalan tidak diimport.':
+  'Blok rambu (INSERT) dan titik STA (POINT) dari gambar CAD. Garis road tidak diimport.':
     'Sign blocks (INSERT) and STA points (POINT) from a CAD drawing. Road lines are not imported.',
   'File DXF (maks 5 MB)': 'DXF file (max 5 MB)',
   'Sistem koordinat': 'Coordinate system',
@@ -2380,7 +2383,7 @@ export const EN: Record<string, string> = {
   // dialog konfirmasi Site Editor
   'Ya, lanjut': 'Yes, continue',
   'Hapus ruas {0}?': 'Delete segment {0}?',
-  'Ruas {0} di jalan {1} hilang dari peta, rute, dan simulator. Tindakan ini tidak bisa dibatalkan.':
+  'Ruas {0} di road {1} hilang dari peta, rute, dan simulator. Tindakan ini tidak bisa dibatalkan.':
     'Segment {0} on road {1} will be removed from the map, routes, and simulator. This cannot be undone.',
   'Hapus STA {0}?': 'Delete STA {0}?',
   'STA manual di {0} {1} hilang dari peta dan tablet. Tindakan ini tidak bisa dibatalkan.':
@@ -2392,7 +2395,7 @@ export const EN: Record<string, string> = {
   'Rute {0} tidak bisa dikirim ke tablet lagi. Tindakan ini tidak bisa dibatalkan.':
     'Route {0} can no longer be sent to tablets. This cannot be undone.',
   'Buat ulang kotak destination?': 'Rebuild the destination box?',
-  'Bentuk kotak destination {0} sekarang diganti hasil jalan masuk. Tindakan ini tidak bisa dibatalkan.':
+  'Bentuk kotak destination {0} sekarang diganti hasil road masuk. Tindakan ini tidak bisa dibatalkan.':
     'The destination box shape of {0} will be replaced by the access road result. This cannot be undone.',
   'Buat ulang': 'Rebuild',
   'Hapus geofence {0}?': 'Delete geofence {0}?',

@@ -21,7 +21,7 @@ export async function createSta(
       throw new AppError(
         400,
         'STA_NO_ROAD',
-        tr('Titik STA lebih dari 30 m dari jalan. Klik lebih dekat ke jalan.'),
+        tr('Titik STA lebih dari 30 m dari road. Klik lebih dekat ke road.'),
       )
     const m = chainOffsetAt(await repo.roadChainSegments(tx, at.roadCode), at.segmentId, at.offsetM)
     const label = input.label ?? formatSta(m ?? at.offsetM)

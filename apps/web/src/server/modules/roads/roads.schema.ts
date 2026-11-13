@@ -12,7 +12,7 @@ export const createRoadSchema = z.object({
     .trim()
     .transform((s) => s.toUpperCase())
     .pipe(
-      z.string().regex(/^[A-Z0-9][A-Z0-9-]{1,15}$/, 'Kode jalan 2 sampai 16 huruf/angka/strip, mis. JC-01'),
+      z.string().regex(/^[A-Z0-9][A-Z0-9-]{1,15}$/, 'Kode road 2 sampai 16 huruf/angka/strip, mis. JC-01'),
     ),
   roadName: z.string().trim().min(1).max(60),
   kind: z.enum(ROAD_KINDS).default('access'),

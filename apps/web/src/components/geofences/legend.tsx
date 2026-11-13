@@ -7,7 +7,7 @@ export function SiteLegend({ className }: { className?: string }) {
     ['bg-gf-loading', tr('Front')],
     ['bg-gf-dumping', tr('Processor')],
     ['bg-gf-destination', tr('Destination')],
-    ['bg-gf-waypoint', tr('Waypoint jalan')],
+    ['bg-gf-waypoint', tr('Waypoint road')],
   ]
   return (
     <div className={cn('rounded-control border border-line bg-surface-1 px-3 py-2', className)}>

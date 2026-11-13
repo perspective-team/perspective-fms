@@ -165,7 +165,7 @@ export function useRoadEditor(roads: UseQueryResult<RoadsGeo>) {
       setSelectedId(r.id)
       setForm({ ...f, roadCode: r.roadCode, isActive: true })
     },
-    onError: (e) => notify.error(errMsg(e, tr('Gagal menyimpan jalan'))),
+    onError: (e) => notify.error(errMsg(e, tr('Gagal menyimpan road'))),
   })
 
   const update = useMutation({
@@ -175,7 +175,7 @@ export function useRoadEditor(roads: UseQueryResult<RoadsGeo>) {
       notify.success(tr('{0} disimpan, langsung dipakai worker dan simulator', v.id))
       await invalidate()
     },
-    onError: (e) => notify.error(errMsg(e, tr('Gagal menyimpan jalan'))),
+    onError: (e) => notify.error(errMsg(e, tr('Gagal menyimpan road'))),
   })
 
   const remove = useMutation({
@@ -185,14 +185,14 @@ export function useRoadEditor(roads: UseQueryResult<RoadsGeo>) {
       await invalidate()
       select(null)
     },
-    onError: (e) => notify.error(errMsg(e, tr('Gagal menghapus jalan'))),
+    onError: (e) => notify.error(errMsg(e, tr('Gagal menghapus road'))),
   })
 
   const hint = drawing
     ? finished
       ? null
       : tr(
-          'Klik untuk menambah titik jalan. Ujung menempel ke simpul atau ruas dalam 25 m. Klik dua kali atau Enter untuk selesai.',
+          'Klik untuk menambah titik road. Ujung menempel ke simpul atau ruas dalam 25 m. Klik dua kali atau Enter untuk selesai.',
         )
     : null
 
@@ -235,7 +235,7 @@ export function RoadList({ editor: e, readOnly = false }: { editor: RoadEditor; 
         <div className="border-b border-line-subtle p-3">
           <Button size="sm" className="w-full" onClick={e.startNew}>
             <Plus />
-            {tr('Jalan baru')}
+            {tr('Road baru')}
           </Button>
         </div>
       )}
@@ -251,8 +251,8 @@ export function RoadList({ editor: e, readOnly = false }: { editor: RoadEditor; 
         ) : groups.length === 0 ? (
           <div className="p-3">
             <EmptyState
-              title={tr('Belum ada jalan')}
-              description={tr('Gambar jalan baru dengan tombol di atas.')}
+              title={tr('Belum ada road')}
+              description={tr('Gambar road baru dengan tombol di atas.')}
             />
           </div>
         ) : (
@@ -362,12 +362,12 @@ const selectCls =
 
 function problemOf(f: RoadForm, isNew: boolean): string | null {
   if (isNew && !/^[A-Za-z0-9][A-Za-z0-9-]{1,15}$/.test(f.roadCode.trim()))
-    return tr('Kode jalan 2 sampai 16 huruf/angka/strip, mis. JC-01')
-  if (f.roadName.trim().length < 1) return tr('Isi nama jalan.')
+    return tr('Kode road 2 sampai 16 huruf/angka/strip, mis. JC-01')
+  if (f.roadName.trim().length < 1) return tr('Isi nama road.')
   const lim = Number(f.speedLimitKmh)
   if (!Number.isInteger(lim) || lim < 5 || lim > 80) return tr('Batas speed 5 sampai 80 km/jam.')
   const w = Number(f.widthM)
-  if (!Number.isInteger(w) || w < 4 || w > 60) return tr('Lebar jalan 4 sampai 60 m.')
+  if (!Number.isInteger(w) || w < 4 || w > 60) return tr('Lebar road 4 sampai 60 m.')
   return null
 }
 
@@ -375,7 +375,7 @@ export function RoadPanel({ editor: e, readOnly = false }: { editor: RoadEditor;
   if (e.drawing && !e.finished)
     return (
       <div className="p-4">
-        <EmptyState title={tr('Gambar jalan')} description={e.hint ?? ''} />
+        <EmptyState title={tr('Gambar road')} description={e.hint ?? ''} />
         <p className="mt-3 text-label text-ink-3 tabular-nums">{tr('{0} titik', e.points.length)}</p>
         <Button variant="ghost" size="sm" className="mt-2" onClick={e.cancel}>
           {tr('Batal')}
@@ -387,19 +387,19 @@ export function RoadPanel({ editor: e, readOnly = false }: { editor: RoadEditor;
     return (
       <div className="p-4">
         <EmptyState
-          title={tr('Pilih jalan')}
+          title={tr('Pilih road')}
           description={
             readOnly
               ? tr('Klik ruas di daftar untuk melihat detailnya.')
-              : tr('Klik ruas di daftar untuk mengubah, atau gambar jalan baru.')
+              : tr('Klik ruas di daftar untuk mengubah, atau gambar road baru.')
           }
         />
       </div>
     )
   if (readOnly && s) {
     const rows: [string, string][] = [
-      [tr('Kode jalan'), s.road],
-      [tr('Nama jalan'), s.road_name],
+      [tr('Kode road'), s.road],
+      [tr('Nama road'), s.road_name],
       [tr('Jenis'), KIND_LABEL[s.kind] ?? s.kind],
       [tr('Panjang'), fmtDistance(s.length_m)],
       [tr('Batas speed'), tr('{0} km/jam', s.speed_limit_kmh)],
@@ -452,17 +452,17 @@ export function RoadPanel({ editor: e, readOnly = false }: { editor: RoadEditor;
     >
       <div className="flex flex-col gap-1 border-b border-line-subtle px-4 py-3">
         <h2 className="text-section font-semibold text-ink">
-          {isNew ? tr('Jalan baru') : f.roadName || s?.id}
+          {isNew ? tr('Road baru') : f.roadName || s?.id}
         </h2>
         <p className="text-label text-ink-3 tabular-nums">
           {isNew
-            ? tr('{0} titik, ujung menempel ke jalan saat disimpan', e.points.length)
+            ? tr('{0} titik, ujung menempel ke road saat disimpan', e.points.length)
             : `${s?.id}, ${fmtDistance(s?.length_m)}, ${s?.source === 'editor' ? tr('Editor') : tr('Site')}`}
         </p>
       </div>
       <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-4 py-4">
         <label className={fieldCls} htmlFor="road-code">
-          <LabelText required={isNew}>{tr('Kode jalan')}</LabelText>
+          <LabelText required={isNew}>{tr('Kode road')}</LabelText>
           <Input
             id="road-code"
             aria-required={isNew}
@@ -473,7 +473,7 @@ export function RoadPanel({ editor: e, readOnly = false }: { editor: RoadEditor;
           />
         </label>
         <label className={fieldCls} htmlFor="road-name">
-          <LabelText required>{tr('Nama jalan')}</LabelText>
+          <LabelText required>{tr('Nama road')}</LabelText>
           <Input
             id="road-name"
             aria-required
@@ -574,18 +574,18 @@ export function RoadPanel({ editor: e, readOnly = false }: { editor: RoadEditor;
                 void confirm({
                   title: tr('Hapus ruas {0}?', s.id),
                   message: tr(
-                    'Ruas {0} di jalan {1} hilang dari peta, rute, dan simulator. Tindakan ini tidak bisa dibatalkan.',
+                    'Ruas {0} di road {1} hilang dari peta, rute, dan simulator. Tindakan ini tidak bisa dibatalkan.',
                     s.id,
                     s.road_name,
                   ),
-                  confirmLabel: tr('Hapus jalan'),
+                  confirmLabel: tr('Hapus road'),
                   destructive: true,
                   onConfirm: () => e.remove.mutateAsync(s.id),
                 })
               }
             >
               <Trash2 />
-              {tr('Hapus jalan')}
+              {tr('Hapus road')}
             </Button>
           ) : null}
         </div>

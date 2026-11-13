@@ -122,7 +122,7 @@ export async function importDxf(
           tr('Baris {0} tidak valid: {1}. Pratinjau ulang lalu simpan.', i + 1, why),
         )
       const at = await repo.nearestSegment(tx, it.lon, it.lat, SIGN_SNAP_M)
-      if (!at) throw invalid(tr('lebih dari 30 m dari jalan'))
+      if (!at) throw invalid(tr('lebih dari 30 m dari road'))
       const props = { batch, block: it.block }
       if (it.kind === 'sign') {
         if (!it.signType) throw invalid(tr('jenis rambu belum dipilih'))

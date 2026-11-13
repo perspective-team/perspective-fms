@@ -232,7 +232,7 @@ export function EditorView({
       notify.success(tr('{0} disimpan, langsung dipakai worker', r.id))
       // area kerja baru tanpa jalan yang memotong: kotak destination harus digambar manual
       if (r.destinationId === null)
-        notify.warning(tr('Belum ada jalan yang memotong area ini. Gambar kotak destination manual.'))
+        notify.warning(tr('Belum ada road yang memotong area ini. Gambar kotak destination manual.'))
       await invalidate()
       setSelectedId(r.id)
       setDraft(null)
@@ -257,7 +257,7 @@ export function EditorView({
     mutationFn: (id: string) =>
       api<{ id: string }>(`/api/site/geofences/${id}/destination`, { method: 'POST' }),
     onSuccess: (r) => {
-      notify.success(tr('{0} dibuat ulang dari jalan masuk', r.id))
+      notify.success(tr('{0} dibuat ulang dari road masuk', r.id))
       void invalidate()
     },
     onError: (e) => notify.error(errMsg(e, tr('Gagal membuat ulang kotak destination'))),
@@ -403,7 +403,7 @@ export function EditorView({
             {(
               [
                 ['geofence', 'Geofence'],
-                ['road', tr('Jalan')],
+                ['road', tr('Road')],
                 ['sta', tr('Rambu & STA')],
                 ['route', tr('Rute')],
               ] as const
@@ -767,7 +767,7 @@ export function EditorView({
               void confirm({
                 title: tr('Buat ulang kotak destination?'),
                 message: tr(
-                  'Bentuk kotak destination {0} sekarang diganti hasil jalan masuk. Tindakan ini tidak bisa dibatalkan.',
+                  'Bentuk kotak destination {0} sekarang diganti hasil road masuk. Tindakan ini tidak bisa dibatalkan.',
                   nameOf(id) ?? id,
                 ),
                 confirmLabel: tr('Buat ulang'),
