@@ -4,6 +4,19 @@ Catatan keputusan yang menunggu atau sudah dijawab Abel. Pertanyaan baru ditulis
 
 ## Terbuka
 
+Dari feedback 14 Nov (branch `feat/feedback-14-nov`, tes manual docs/12 bagian "Feedback 14 Nov"):
+
+1. **HM breakdown (16.4)**: sekarang semua otomatis dari telemetri: HMBD = HM saat breakdown dilaporkan, HM selesai = HM saat breakdown ditutup, selisihnya = jam mesin hidup selama perbaikan ("Mesin hidup saat breakdown"). **Abel 14 Nov: siapkan juga opsi catat manual karena belum semua unit otomatis.** Rencana: mekanik/dispatcher bisa isi atau koreksi HM lapor dan HM selesai di kartu Breakdown (sumber ditandai "manual"), nilai otomatis tetap jadi isian awal. (dikerjakan sesi berikutnya)
+2. **Hak akses dan Jam shift untuk admin (0)**: dulu cuma Developer (keputusan 7 Nov). **Abel 14 Nov: admin juga boleh.** (dikerjakan sesi berikutnya lewat migration baru)
+3. **Fleet: tambah disposal area (11)**: **Abel 14 Nov: maksudnya cuma info disposal area, sudah ada di kartu fleet.** Tombol "Tambah disposal area" di editor fleet dibatalkan. (dikerjakan sesi berikutnya)
+4. **Ganti mekanik saat "Mekanik berangkat"**: waktu respon tetap dihitung dari penugasan pertama. Keputusan sementara: tidak di-reset. (bisa diubah)
+5. **Pengganti NIK di layar pilih operator tablet**: NIK + foto seluruh crew ikut dikirim sebelum login (supaya operator yakin memilih namanya). Aman untuk demo; untuk site asli mungkin perlu dibatasi. (bisa diubah)
+6. **Belok di cabang (keep left/right)**: rute R-F3-RETURN sekarang punya 3 arahan "Ambil kanan/kiri" di HR-01. Mohon dengar sekali di perjalanan asli, terasa pas atau terlalu sering? (bisa diubah)
+7. **Panel Lapisan & legenda di Site Editor**: default tersembunyi (strip tegak di tepi kiri peta), karena kalau terbuka peta di layar 1280 jadi sempit. Warna sorotan terpilih cyan. (bisa diubah)
+8. **Akses Tindakan perbaikan (Ringkasan)**: pakai hak akses Ringkasan untuk lihat dan tulis, tidak ada kunci baru. (bisa diubah)
+9. **Satu fleet lebih dari satu disposal**: belum dibangun, satu fleet tetap satu dumping point. Perlu? (menunggu)
+10. **Cari rute baru otomatis saat salah jalan**: belum ada (tablet cuma memperingatkan dan menunjukkan jarak ke rute). Saran: dikerjakan setelah demo. (menunggu)
+
 Dari rancangan Site Editor (`docs/superpowers/specs/2026-11-12-site-editor-design.md`, 12 Nov). S1 dan S2 sudah dikodekan; S2 memakai jawaban no. 3 (menunggu di dalam area front = Loading, cuma kotak kuning yang antri). No. 1 dan 4 sudah dijawab tapi belum dikodekan:
 
 1. Rambu batas speed sekaligus jadi batas resmi overspeed? Saran: ya, satu sumber dengan angka di tablet. **Dijawab Abel 12 Nov: ya.** Sudah dikoding di S5 (`feat/site-editor-s5`).

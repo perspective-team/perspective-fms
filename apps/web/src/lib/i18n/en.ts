@@ -2595,7 +2595,6 @@ export const EN: Record<string, string> = {
   'Semua foto': 'Any photo',
   'Ada foto': 'Has photo',
   'Belum ada foto': 'No photo yet',
-  Urutkan: 'Sort',
   'Nama A-Z': 'Name A-Z',
   'Nama Z-A': 'Name Z-A',
   'Terakhir diubah': 'Last updated',
