@@ -17,7 +17,12 @@ test('dispatcher: /site mode lihat, tombol ke editor', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Site Monitoring' })).toBeVisible()
   await expect(page.locator('canvas.maplibregl-canvas')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Gambar polygon' })).toHaveCount(0)
-  await expect(page.getByRole('switch')).toHaveCount(0)
+  // sakelar aktif geofence tidak ada; grup lapisan peta cuma STA dan Rambu (jejak khusus editor)
+  await expect(page.getByRole('switch', { name: /^(Aktifkan|Nonaktifkan) / })).toHaveCount(0)
+  const layers = page.getByRole('group', { name: 'Lapisan peta' })
+  await expect(layers.getByRole('switch')).toHaveCount(2)
+  await expect(layers.getByRole('switch', { name: 'STA' })).toBeChecked()
+  await expect(layers.getByRole('switch', { name: 'Jejak' })).toHaveCount(0)
   await page.getByRole('button', { name: /^Area Front EX-01/ }).click()
   await expect(page.getByRole('heading', { name: 'Area Front EX-01' })).toBeVisible()
   await expect(page.getByLabel('Nama')).toHaveCount(0)
@@ -130,13 +135,16 @@ const trailCount = (page: import('@playwright/test').Page) =>
     return m?.querySourceFeatures('trail').length ?? 0
   })
 
-test('Site Editor: Jejak 24 jam menampilkan jejak hauler, Mati mengosongkan', async ({ page }) => {
+test('Site Editor: Jejak 24 jam menampilkan jejak hauler, sakelar off mengosongkan', async ({ page }) => {
   await login(page, 'dispatcher')
   await page.goto('/site/editor')
-  const jejak = page.getByLabel('Jejak', { exact: true })
-  await expect(jejak).toHaveValue('0')
-  await jejak.selectOption('24')
-  await expect(page.getByText('tipis = jarang dilewati, tebal = sering')).toBeVisible()
+  const jejak = page.getByRole('switch', { name: 'Jejak' })
+  await expect(jejak).not.toBeChecked()
+  await expect(page.getByLabel('Periode jejak')).toHaveCount(0)
+  await jejak.click()
+  await expect(page.getByLabel('Periode jejak')).toHaveValue('8')
+  await page.getByLabel('Periode jejak').selectOption('24')
+  await expect(page.getByText('kuning tipis = jarang dilewati, tebal = sering')).toBeVisible()
   await expect.poll(() => trailCount(page)).toBeGreaterThan(0)
   // jejak di bawah nama jalan, patok KM, dan geofence (label tidak tertutup)
   const order = await page.evaluate(() => {
@@ -148,14 +156,19 @@ test('Site Editor: Jejak 24 jam menampilkan jejak hauler, Mati mengosongkan', as
   expect(order[0]).toBeGreaterThanOrEqual(0)
   expect(order[0]).toBeLessThan(Math.min(...order.slice(1)))
   await page.getByLabel('Fleet jejak').selectOption('F1')
-  await expect(page.getByText('tipis = jarang dilewati, tebal = sering')).toBeVisible()
-  await jejak.selectOption('0')
+  await expect(page.getByText('kuning tipis = jarang dilewati, tebal = sering')).toBeVisible()
+  await jejak.click()
+  await expect(jejak).not.toBeChecked()
   await expect.poll(() => trailCount(page)).toBe(0)
-  // jendela lain ditolak; /site (mode lihat) tanpa toolbar jejak
+  // on lagi: periode terakhir (24 jam) diingat
+  await jejak.click()
+  await expect(page.getByLabel('Periode jejak')).toHaveValue('24')
+  await jejak.click()
+  // jendela lain ditolak; /site (mode lihat) tanpa sakelar jejak
   expect((await page.request.get('/api/site/trail?hours=2')).status()).toBe(400)
   await page.goto('/site')
   await expect(page.locator('canvas.maplibregl-canvas')).toBeVisible()
-  await expect(page.getByLabel('Jejak', { exact: true })).toHaveCount(0)
+  await expect(page.getByRole('switch', { name: 'Jejak' })).toHaveCount(0)
 })
 
 test('Jejak: role tanpa site_editor ditolak API', async ({ page }) => {
@@ -206,13 +219,18 @@ async function staAt(page: import('@playwright/test').Page, center: [number, num
       const labels = (layer: string) =>
         m.queryRenderedFeatures({ layers: [layer] }).map((f) => f.properties.label)
       // label (symbol) dihitung dari penempatan; queryRenderedFeatures layer circle mengabaikan minzoom pecahan
-      return { s50: labels('sta-50-label'), s100: labels('sta-100-label'), zoom: m.getZoom() }
+      return {
+        s50: labels('sta-50-label'),
+        s100: labels('sta-100-label'),
+        s500: labels('sta-500-label'),
+        zoom: m.getZoom(),
+      }
     },
     { center, zoom },
   )
 }
 
-test('STA tampil di zoom 17', async ({ page }) => {
+test('STA makin rapat saat zoom masuk: 500 m di 15, 100 m di 16, 50 m di 17', async ({ page }) => {
   await login(page, 'dispatcher')
   // data jalan dari API (STA dihitung server)
   const roads = page.waitForResponse((r) => r.url().includes('/api/site/roads') && r.ok())
@@ -229,8 +247,24 @@ test('STA tampil di zoom 17', async ({ page }) => {
   const z16 = await staAt(page, rom, 16)
   expect(z16.s50.length).toBe(0)
   expect(z16.s100.length).toBeGreaterThan(0)
+  // kelipatan 500 m ada di layer sendiri, tidak dobel di layer 100 m
+  expect(z16.s100.every((l) => !/\+(000|500)$/.test(l))).toBe(true)
   const z15 = await staAt(page, rom, 15)
   expect(z15.s50.length + z15.s100.length, `zoom ${z15.zoom}`).toBe(0)
+  expect(z15.s500.length, `zoom ${z15.zoom}`).toBeGreaterThan(0)
+  // patok KM tetap tampil saat zoom jauh (mulai 13)
+  const km13 = await page.evaluate(
+    async ({ center }) => {
+      const m = (window as unknown as { __fmsMap: StaMap }).__fmsMap
+      await new Promise<void>((done) => {
+        m.once('idle', () => done())
+        m.jumpTo({ center, zoom: 13.2 })
+      })
+      return m.queryRenderedFeatures({ layers: ['km-post'] }).length
+    },
+    { center: rom },
+  )
+  expect(km13).toBeGreaterThan(0)
 })
 
 type EdMap = StaMap & {
@@ -256,6 +290,38 @@ async function screenAt(page: import('@playwright/test').Page, lonlat: [number, 
   if (!box) throw new Error('peta tidak tampil')
   return { x: box.x + p.x, y: box.y + p.y }
 }
+
+test('Site Editor: klik garis jalan di peta pindah ke tab Jalan dan memilih ruas', async ({ page }) => {
+  await login(page, 'dispatcher')
+  const roads = page.waitForResponse((r) => r.url().includes('/api/site/roads') && r.ok())
+  await page.goto('/site/editor')
+  await roads
+  // tab Rute memakai alat node; dari tab Rambu & STA jalan menang atas geofence
+  await page.getByRole('tab', { name: 'Rambu & STA' }).click()
+  const p = await screenAt(page, await segmentMid(page, 'E01'), 17)
+  await page.mouse.click(p.x, p.y)
+  await expect(page.getByRole('tab', { name: 'Jalan', exact: true })).toHaveAttribute('aria-selected', 'true')
+  await expect(page.locator('aside button[aria-current="true"]')).toHaveCount(1)
+})
+
+test('Site Editor: klik item daftar menerbangkan peta ke item itu', async ({ page }) => {
+  await login(page, 'dispatcher')
+  const roads = page.waitForResponse((r) => r.url().includes('/api/site/roads') && r.ok())
+  await page.goto('/site/editor')
+  await roads
+  await page.waitForFunction(() => Boolean((window as unknown as { __fmsMap?: unknown }).__fmsMap))
+  const center = () =>
+    page.evaluate(() => {
+      const c = (
+        window as unknown as { __fmsMap: { getCenter: () => { lng: number; lat: number } } }
+      ).__fmsMap.getCenter()
+      return [c.lng, c.lat]
+    })
+  await page.getByRole('tab', { name: 'Rute' }).click()
+  const before = await center()
+  await page.locator('aside').first().locator('li button').first().click()
+  await expect.poll(center).not.toEqual(before)
+})
 
 test.describe('Site Editor: jalan custom dan STA', () => {
   test.beforeAll(purgeE2eRoads)
@@ -379,8 +445,10 @@ test.describe('Rambu', () => {
     await page.goto('/site')
     await roads
     await expect.poll(() => signLabelsAt(page, km1, 17), { timeout: 15_000 }).toContain('E2E tikungan')
-    await page.getByRole('button', { name: 'Rambu tampil' }).click()
-    await expect(page.getByRole('button', { name: 'Rambu disembunyikan' })).toBeVisible()
+    const rambu = page.getByRole('switch', { name: 'Rambu' })
+    await expect(rambu).toBeChecked()
+    await rambu.click()
+    await expect(rambu).not.toBeChecked()
     await expect.poll(() => signLabelsAt(page, km1, 17)).toHaveLength(0)
   })
 

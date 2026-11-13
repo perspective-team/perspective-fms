@@ -68,6 +68,10 @@ type Props = {
   onStaPoint?: (p: [number, number]) => void
   /** tab Rambu & STA: klik rambu di peta = pilih */
   onSignClick?: (id: string) => void
+  /** klik garis jalan (alat pilih) = id ruas */
+  onRoadClick?: (segmentId: string) => void
+  /** jalan menang atas geofence saat klik (di luar tab Geofence) */
+  roadFirst?: boolean
   /** ganti nilai untuk zoom ke fitur tertentu */
   focus?: { bbox: [number, number, number, number]; key: string } | null
   /** jejak hauler (garis 2 titik dengan `n`), null = mati */
@@ -298,7 +302,7 @@ export function EditorMap(props: Props) {
           layout: { 'line-cap': 'butt', 'line-join': 'round' },
           paint: { 'line-color': c['ink-3'], 'line-width': 2, 'line-dasharray': [3, 2], 'line-opacity': 0.9 },
         },
-        // casing gelap: jejak terang tetap terbaca di atas isi jalan yang juga terang
+        // casing gelap: jejak kuning tetap terbaca di atas isi jalan yang putih/abu-abu
         {
           id: 'trail-casing',
           type: 'line',
@@ -316,9 +320,9 @@ export function EditorMap(props: Props) {
           source: 'trail',
           layout: { 'line-cap': 'round', 'line-join': 'round' },
           paint: {
-            'line-color': c['ink-2'],
+            'line-color': c.accent,
             'line-width': byLnN(0.6, 1.8, 4.5),
-            'line-opacity': byLnN(0.2, 0.5, 0.9),
+            'line-opacity': byLnN(0.35, 0.65, 0.95),
           },
         },
       )
@@ -602,6 +606,21 @@ export function EditorMap(props: Props) {
           const hit = m.queryRenderedFeatures(e.point, { layers: ['ed-gf-fill'] })
           // geofence terkecil di bawah kursor (zona kecil di dalam zona besar tetap bisa dipilih)
           const id = hit.length ? String(hit[hit.length - 1]?.properties?.id ?? '') : ''
+          // klik garis jalan = buka detail ruas; di tab Geofence, geofence di bawah kursor tetap menang
+          if (p.onRoadClick && (!id || p.roadFirst)) {
+            const r = 6
+            const road = m.queryRenderedFeatures(
+              [
+                [e.point.x - r, e.point.y - r],
+                [e.point.x + r, e.point.y + r],
+              ],
+              { layers: ['road-fill', 'ed-road-inactive'] },
+            )[0]
+            if (road?.properties?.id) {
+              p.onRoadClick(String(road.properties.id))
+              return
+            }
+          }
           p.onSelect(id || null)
         }
       })
@@ -830,7 +849,12 @@ export function EditorMap(props: Props) {
 
   // zoom ke fitur
   useEffect(() => {
-    if (ready && focus) map.current?.fitBounds(focus.bbox, { padding: 80, maxZoom: 16.5, duration: 600 })
+    const m = map.current
+    if (!ready || !m || !focus) return
+    const [w, s, e, n] = focus.bbox
+    // titik (rambu, STA): terbang ke titiknya, zoom cukup dekat supaya label STA 50 m terbaca
+    if (w === e && s === n) m.flyTo({ center: [w, s], zoom: Math.max(m.getZoom(), 17), duration: 600 })
+    else m.fitBounds(focus.bbox, { padding: 80, maxZoom: 16.5, duration: 600 })
   }, [ready, focus])
 
   // MapLibre memasang position: relative di kontainernya, jadi posisi diatur di pembungkus

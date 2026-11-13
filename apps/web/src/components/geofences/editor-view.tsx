@@ -5,11 +5,12 @@ import { bbox } from '@turf/turf'
 import type { Feature, Geometry } from 'geojson'
 import { Circle, FileUp, Hexagon, MousePointer2, PencilRuler, Plus, Search } from 'lucide-react'
 import Link from 'next/link'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { EmptyState, ErrorState, LoadingRows, Skeleton } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ApiError, api } from '@/lib/api'
 import { tr } from '@/lib/i18n'
 import { useMaterials } from '@/lib/materials'
@@ -22,12 +23,12 @@ import { GeofenceForm, type GfForm } from './geofence-form'
 import { GeofenceInfo } from './geofence-info'
 import { GF_TYPE_DOT, GF_TYPE_LABEL, GF_TYPES, type GfProps } from './labels'
 import { SiteLegend } from './legend'
+import { MapLayers } from './map-layers'
 import { notify } from './notify'
 import { RoadList, RoadPanel, useRoadEditor } from './road-panel'
 import { RouteList, RoutePanel, useRouteEditor } from './route-panel'
 import { SignList, SignPanel, useSignEditor } from './sign-panel'
 import { StaList, StaPanel, useStaEditor } from './sta-panel'
-import { TrailToolbar } from './trail-toolbar'
 
 type Tab = 'geofence' | 'road' | 'sta' | 'route'
 /** `parentId`: sedang menggambar kotak destination untuk area kerja itu */
@@ -118,9 +119,10 @@ export function EditorView({
     [units.data],
   )
 
-  const zoomTo = useCallback((f: Feature) => {
-    const b = bbox(f) as [number, number, number, number]
-    setFocus({ bbox: b, key: `${f.properties?.id}-${Date.now()}` })
+  // garis/polygon: fitBounds, titik: flyTo (EditorMap memilih dari bentuk bbox)
+  const zoomTo = useCallback((g: Feature | Geometry) => {
+    const b = bbox(g) as [number, number, number, number]
+    setFocus({ bbox: b, key: `zoom-${Date.now()}` })
   }, [])
 
   const reset = useCallback(() => {
@@ -320,19 +322,41 @@ export function EditorView({
     return () => window.removeEventListener('keydown', onKey)
   }, [tab, readOnly, road, sta, sign])
 
-  // ruas dipilih di daftar: peta zoom ke ruas itu
+  // ruas dipilih di daftar: peta zoom ke ruas itu (dipilih dari klik peta: peta tidak digeser)
   const roadSel = road.selected
+  const roadFromMap = useRef(false)
   useEffect(() => {
-    if (roadSel) zoomTo(roadSel)
+    if (roadSel && !roadFromMap.current) zoomTo(roadSel)
+    roadFromMap.current = false
   }, [roadSel, zoomTo])
+  const pickRoadOnMap = (id: string) => {
+    // ruas yang sama tidak memicu efek di atas, jadi tanda hanya dipasang kalau pilihan berubah
+    roadFromMap.current = id !== road.selectedId
+    if (tab !== 'road') switchTab('road')
+    road.select(id)
+  }
+  // daftar rambu, STA, dan rute: pilih lalu terbang ke item itu
+  const zoomToSign = (id: string | null) => {
+    const f = roads.data?.signs.features.find((x) => x.properties?.id === id)
+    if (f) zoomTo(f)
+  }
+  const zoomToSta = (id: string | null) => {
+    const s = sta.list.data?.find((x) => x.id === id)
+    if (s) zoomTo({ type: 'Point', coordinates: [s.lon, s.lat] })
+  }
+  const selectRoute = (id: string) => {
+    route.select(id)
+    const g = route.routes.data?.find((r) => r.id === id)?.geometry
+    if (g) zoomTo(g)
+  }
 
   const editingShape = mode.kind === 'edit' && mode.shape
 
   return (
     <div className="absolute inset-0 grid grid-cols-[300px_minmax(0,1fr)_340px] grid-rows-[auto_minmax(0,1fr)] bg-bg">
       {/* bar atas */}
-      <div className="col-span-3 flex flex-wrap items-center gap-4 border-b border-line px-4 py-3">
-        <div>
+      <div className="col-span-3 flex flex-wrap items-end gap-x-4 border-b border-line px-4 pt-3">
+        <div className="pb-3">
           <h1 className="text-title font-semibold text-ink">
             {readOnly ? tr('Site Monitoring') : tr('Site Editor')}
           </h1>
@@ -343,39 +367,35 @@ export function EditorView({
           </p>
         </div>
         {readOnly && canEdit ? (
-          <Button asChild size="sm" variant="secondary">
+          <Button asChild size="sm" variant="secondary" className="mb-3 self-center">
             <Link href="/site/editor">
               <PencilRuler />
               {tr('Buka Site Editor')}
             </Link>
           </Button>
         ) : null}
-        <div role="tablist" aria-label={tr('Jenis editor')} className="ml-auto flex gap-1">
-          {(
-            [
-              ['geofence', 'Geofence'],
-              ['road', tr('Jalan')],
-              ['sta', tr('Rambu & STA')],
-              ['route', tr('Rute')],
-            ] as const
-          ).map(([k, label]) => (
-            <button
-              key={k}
-              type="button"
-              role="tab"
-              aria-selected={tab === k}
-              onClick={() => switchTab(k)}
-              className={cn(
-                'h-8 rounded-control border px-3 text-dense',
-                tab === k
-                  ? 'border-accent/60 bg-surface-3 text-ink'
-                  : 'border-line text-ink-2 hover:bg-surface-2',
-              )}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        {/* tab garis bawah, sama dengan detail unit: garis aksen menempel di batas header */}
+        <Tabs
+          value={tab}
+          onValueChange={(v) => switchTab(v as Tab)}
+          activationMode="manual"
+          className="ml-auto self-end"
+        >
+          <TabsList variant="line" aria-label={tr('Jenis editor')} className="h-10 justify-start">
+            {(
+              [
+                ['geofence', 'Geofence'],
+                ['road', tr('Jalan')],
+                ['sta', tr('Rambu & STA')],
+                ['route', tr('Rute')],
+              ] as const
+            ).map(([k, label]) => (
+              <TabsTrigger key={k} value={k} className="flex-none px-3 text-ui">
+                {label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
       </div>
 
       {/* kiri */}
@@ -497,6 +517,7 @@ export function EditorView({
                 sign.select(null)
                 dxf.close()
                 sta.select(id)
+                zoomToSta(id)
               },
             }}
             readOnly={readOnly}
@@ -538,6 +559,7 @@ export function EditorView({
                     sta.select(null)
                     dxf.close()
                     sign.select(id)
+                    zoomToSign(id)
                   },
                 }}
                 readOnly={readOnly}
@@ -545,7 +567,7 @@ export function EditorView({
             }
           />
         ) : (
-          <RouteList editor={route} readOnly={readOnly} />
+          <RouteList editor={{ ...route, select: selectRoute }} readOnly={readOnly} />
         )}
       </aside>
 
@@ -572,6 +594,8 @@ export function EditorView({
                   }
                 : undefined
             }
+            onRoadClick={pickRoadOnMap}
+            roadFirst={tab !== 'geofence'}
             showSta={showSta}
             showSigns={showSigns}
             dxfPreview={tab === 'sta' ? dxf.geojson : null}
@@ -616,16 +640,24 @@ export function EditorView({
             </ToolButton>
           </div>
         ) : null}
-        {readOnly ? null : (
-          <TrailToolbar
-            hours={trailHours}
-            fleetId={trailFleet}
-            onHours={setTrailHours}
-            onFleet={setTrailFleet}
-            query={trail}
-            className="absolute top-3 right-3"
-          />
-        )}
+        <MapLayers
+          showSta={showSta}
+          onSta={setShowSta}
+          showSigns={showSigns}
+          onSigns={setShowSigns}
+          trail={
+            readOnly
+              ? undefined
+              : {
+                  hours: trailHours,
+                  fleetId: trailFleet,
+                  onHours: setTrailHours,
+                  onFleet: setTrailFleet,
+                  query: trail,
+                }
+          }
+          className="absolute top-3 right-3"
+        />
         {readOnly ? null : (
           <MapHint
             tab={tab}
@@ -634,34 +666,8 @@ export function EditorView({
             routeHint={tab === 'road' ? road.hint : tab === 'sta' ? (sign.hint ?? sta.hint) : route.hint}
           />
         )}
-        {/* tombol STA di atas legenda: baris bawah tengah dipakai petunjuk gambar */}
-        <div className="absolute bottom-4 left-3 flex flex-col-reverse items-start gap-2">
-          <SiteLegend />
-          <div className="flex gap-2">
-            <Button
-              type="button"
-              size="sm"
-              variant="secondary"
-              aria-pressed={showSta}
-              title={tr('Tampilkan titik STA jalan (mulai zoom 15,5)')}
-              onClick={() => setShowSta((v) => !v)}
-              className={cn(!showSta && 'text-ink-3')}
-            >
-              {showSta ? tr('STA tampil') : tr('STA disembunyikan')}
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="secondary"
-              aria-pressed={showSigns}
-              title={tr('Tampilkan rambu jalan (mulai zoom 14,5)')}
-              onClick={() => setShowSigns((v) => !v)}
-              className={cn(!showSigns && 'text-ink-3')}
-            >
-              {showSigns ? tr('Rambu tampil') : tr('Rambu disembunyikan')}
-            </Button>
-          </div>
-        </div>
+        {/* legenda kiri bawah: baris bawah tengah dipakai petunjuk gambar */}
+        <SiteLegend className="absolute bottom-4 left-3" />
       </div>
 
       {/* kanan */}
