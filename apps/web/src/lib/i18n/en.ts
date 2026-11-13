@@ -132,7 +132,8 @@ export const EN: Record<string, string> = {
   'Halaman awal {0}': 'Home page {0}',
   '{0} untuk {1}': '{0} for {1}',
   'Developer selalu punya semua akses': 'Developers always have full access',
-  'Khusus admin dan developer, tidak bisa diberikan ke role lain': 'Admin and developer only, cannot be given to other roles',
+  'Khusus admin dan developer, tidak bisa diberikan ke role lain':
+    'Admin and developer only, cannot be given to other roles',
   diizinkan: 'allowed',
   'tidak diizinkan': 'not allowed',
   diubah: 'changed',
@@ -294,7 +295,8 @@ export const EN: Record<string, string> = {
   'HM breakdown {0}': 'Breakdown HM {0}',
   'Isi atau koreksi kalau HM otomatis kosong atau salah. Disimpan sebagai HM manual.':
     'Enter or correct when the automatic HM is empty or wrong. Saved as manual HM.',
-  'HM selesai bisa diisi setelah breakdown diselesaikan.': 'Finish HM can be entered after the breakdown is resolved.',
+  'HM selesai bisa diisi setelah breakdown diselesaikan.':
+    'Finish HM can be entered after the breakdown is resolved.',
   'Simpan HM': 'Save HM',
   'HM selesai tidak boleh lebih kecil dari HM lapor. Periksa lagi angkanya.':
     'Finish HM cannot be lower than report HM. Check the numbers again.',
@@ -2613,9 +2615,6 @@ export const EN: Record<string, string> = {
   'Terakhir diubah': 'Last updated',
   'Diubah {0}': 'Updated {0}',
   // feedback 14 Nov: misc control room
-  'Tambah disposal area': 'Add disposal area',
-  'Gambar di Site Editor (tab baru), daftar ini ikut diperbarui saat kembali.':
-    'Draw it in the Site Editor (new tab), this list refreshes when you come back.',
   'HM saat breakdown terakhir': 'HM at last breakdown',
   'dilaporkan {0}': 'reported {0}',
 }

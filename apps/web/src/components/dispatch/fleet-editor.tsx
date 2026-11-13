@@ -456,16 +456,6 @@ export function FleetEditor({
                   )
                 })}
               </div>
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <Button asChild variant="secondary" size="sm">
-                  <a href="/site/editor?new=dumping" target="_blank" rel="noopener">
-                    <Plus /> {tr('Tambah disposal area')}
-                  </a>
-                </Button>
-                <span className="text-label text-ink-3">
-                  {tr('Gambar di Site Editor (tab baru), daftar ini ikut diperbarui saat kembali.')}
-                </span>
-              </div>
               {issueOf('dump') ? <FieldError>{text(issueOf('dump'))}</FieldError> : null}
               {routeError ? <FieldError>{routeError}</FieldError> : null}
             </fieldset>

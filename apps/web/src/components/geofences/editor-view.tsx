@@ -182,13 +182,6 @@ export function EditorView({
     setMode(parent ? { kind: 'new', parentId: parent.id } : { kind: 'new' })
     setTool(shape)
   }
-  // `?new=dumping` (dari Fleet setup): langsung mulai gambar disposal area baru
-  // biome-ignore lint/correctness/useExhaustiveDependencies: cuma sekali saat halaman dibuka
-  useEffect(() => {
-    if (readOnly || new URLSearchParams(window.location.search).get('new') !== 'dumping') return
-    startNew('polygon')
-    setForm({ ...EMPTY_FORM, type: 'dumping' })
-  }, [])
   const nameOf = (id: string | null | undefined) =>
     features.find((f) => f.properties.id === id)?.properties.name ?? null
   const destinationOf = (id: string | null | undefined) =>

@@ -41,8 +41,6 @@ export function FleetSetting() {
   const q = useQuery({
     queryKey: ['fleet-setting'],
     queryFn: () => api<FleetSettingData>('/api/fleets/setting'),
-    // disposal area baru digambar di tab Site Editor; kembali ke tab ini langsung terlihat
-    refetchOnWindowFocus: true,
   })
   const [editing, setEditing] = useState<string | null>(null)
 
