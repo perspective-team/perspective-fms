@@ -222,7 +222,7 @@ function SessionCard({ s }: { s: AttendanceSessionDetail }) {
           {/* satu baris per status: lencana, batang proporsi sesi, durasi rata kanan */}
           <ul className="flex flex-col gap-1.5">
             {statusRows.map(({ st, sec }) => (
-              <li key={st} className="grid grid-cols-[auto_1fr_auto] items-center gap-3">
+              <li key={st} className="grid grid-cols-[auto_1fr_6rem] items-center gap-3">
                 <StatusBadge status={st} fixed />
                 <span aria-hidden className="h-1.5 overflow-hidden rounded-full bg-surface-3">
                   <span
@@ -230,7 +230,7 @@ function SessionCard({ s }: { s: AttendanceSessionDetail }) {
                     style={{ width: `${(sec / statusTotal) * 100}%` }}
                   />
                 </span>
-                <span className="tabular min-w-16 text-right text-ink">{fmtDuration(sec)}</span>
+                <span className="tabular text-right text-ink">{fmtDuration(sec)}</span>
               </li>
             ))}
           </ul>

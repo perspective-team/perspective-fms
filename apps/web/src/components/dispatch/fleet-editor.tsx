@@ -524,7 +524,7 @@ export function FleetEditor({
                                       <span className="text-label text-sev-serious">{reason}</span>
                                     ) : null}
                                   </span>
-                                  {st ? <StatusBadge status={st} fixed /> : null}
+                                  {st ? <StatusBadge status={st} /> : null}
                                   {col.on ? (
                                     <Plus className="size-4 shrink-0 text-ink-2" aria-hidden />
                                   ) : (
