@@ -190,12 +190,12 @@ export function MasterView() {
   ) => (
     <td className="px-4 py-1.5">
       <div className="flex items-center justify-end gap-1">
-        <Button variant="ghost" size="sm" onClick={() => openEdit(t, key, values, isActive)}>
+        <Button variant="edit" size="sm" onClick={() => openEdit(t, key, values, isActive)}>
           <Pencil aria-hidden />
           {tr('Ubah')}
         </Button>
         <Button
-          variant="ghost"
+          variant="danger"
           size="sm"
           onClick={() => setDeleting({ tab: t, key, label, isActive, values })}
         >

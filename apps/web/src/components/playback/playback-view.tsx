@@ -235,7 +235,7 @@ export function PlaybackView() {
   const trucks = useMemo(() => (units.data ?? []).map((u) => u.id), [units.data])
 
   return (
-    <PageBody className="max-w-none">
+    <PageBody>
       <PageHeader
         title="Playback"
         description={tr(

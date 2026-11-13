@@ -63,7 +63,7 @@ export function ReportsView({ siteName }: { siteName: string }) {
   })
 
   return (
-    <PageBody className="print:max-w-none print:p-0">
+    <PageBody className="print:p-0">
       <div className="print:hidden">
         <PageHeader
           title={tr('Laporan')}
@@ -112,24 +112,24 @@ export function ReportsView({ siteName }: { siteName: string }) {
       ) : q.isError ? (
         <ErrorState message={q.error.message} onRetry={() => void q.refetch()} />
       ) : (
-        <article className="flex flex-col gap-6">
+        <article className="flex flex-col gap-6 font-medium">
           {/* kop laporan (tampil di cetak) */}
           <header className="flex items-center justify-between border-b border-line pb-3">
             <div className="flex items-center gap-3">
               <PerspectiveMark className="size-7 text-accent-text print:text-ink" />
               <div className="flex flex-col">
-                <span className="stretch-wide text-section font-semibold text-ink">Perspective</span>
+                <span className="stretch-wide text-section font-bold text-ink">Perspective</span>
                 <span className="text-label text-ink-2">{siteName}</span>
               </div>
             </div>
             <div className="flex flex-col items-end">
-              <h2 className="text-title font-semibold text-ink">{q.data.title}</h2>
+              <h2 className="text-title font-bold text-ink">{q.data.title}</h2>
               <span className="text-dense text-ink-2">{tr('Periode {0}', q.data.periodLabel)}</span>
             </div>
           </header>
           {q.data.sheets.map((s) => (
             <section key={s.name} className="break-inside-avoid-page">
-              <h3 className="mb-2 text-section font-semibold text-ink">{s.name}</h3>
+              <h3 className="mb-2 text-section font-bold text-ink">{s.name}</h3>
               {s.note ? <p className="-mt-1 mb-2 text-label text-ink-2">{s.note}</p> : null}
               {s.rows.length === 0 ? (
                 <EmptyState
@@ -139,13 +139,13 @@ export function ReportsView({ siteName }: { siteName: string }) {
               ) : (
                 <div className="overflow-auto rounded-control border border-line print:overflow-visible">
                   <table className="w-full text-dense">
-                    <thead className="bg-surface-1 text-label text-ink-2">
+                    <thead className="bg-surface-1 text-label text-ink">
                       <tr className="border-b border-line">
                         {s.columns.map((c) => (
                           <th
                             key={c.key}
                             className={cn(
-                              'px-3 py-2 font-medium',
+                              'px-3 py-2 font-semibold',
                               c.numFmt && c.numFmt !== 'dd mmm yyyy hh:mm' ? 'text-right' : 'text-left',
                             )}
                           >
@@ -168,9 +168,9 @@ export function ReportsView({ siteName }: { siteName: string }) {
                                   'tabular px-3 py-1.5',
                                   c.numFmt && c.numFmt !== 'dd mmm yyyy hh:mm'
                                     ? 'text-right text-ink'
-                                    : 'text-left text-ink-2',
-                                  ok === true && 'font-semibold text-st-operating',
-                                  ok === false && 'font-semibold text-st-breakdown',
+                                    : 'text-left text-ink',
+                                  ok === true && 'font-bold text-st-operating',
+                                  ok === false && 'font-bold text-st-breakdown',
                                 )}
                               >
                                 {cell(r[c.key], c.numFmt)}

@@ -76,5 +76,10 @@ test('pengaturan tampil dengan nilai default', async ({ page }) => {
   await login(page, 'admin')
   await page.goto('/settings')
   await expect(page.getByLabel('Toleransi')).toHaveValue('3')
+  // satu bagian aturan tampil sekaligus: pindah ke Idle, isian Overspeed tetap di form
+  await page
+    .getByRole('navigation', { name: 'Bagian aturan alert' })
+    .getByRole('button', { name: 'Idle' })
+    .click()
   await expect(page.getByLabel('Ambang idle')).toHaveValue('5')
 })

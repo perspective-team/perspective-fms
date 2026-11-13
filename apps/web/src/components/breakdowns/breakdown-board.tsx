@@ -173,7 +173,7 @@ export function BreakdownBoard() {
   )
 
   return (
-    <PageBody className="max-w-none">
+    <PageBody>
       <PageHeader
         title="Breakdown & Maintenance"
         description={tr(

@@ -22,11 +22,16 @@ export function PageHeader({
   )
 }
 
-/** Wadah halaman standar (bukan halaman peta penuh). */
+/**
+ * Jarak tepi halaman control room: satu aturan untuk semua halaman (juga fallback memuat).
+ * Rata kiri tanpa mx-auto, jadi jarak dari rail sama di setiap halaman dan lebar layar.
+ */
+export const PAGE_GUTTER = 'px-5 py-5'
+
+/**
+ * Wadah halaman standar (bukan halaman peta penuh seperti Peta Live, Site, Komunikasi).
+ * Isi selebar layar; halaman formulir boleh membatasi lebar dengan max-w-*, tetap rata kiri.
+ */
 export function PageBody({ children, className }: { children: React.ReactNode; className?: string }) {
-  return (
-    <div className={cn('mx-auto flex w-full max-w-[1600px] flex-col gap-6 px-6 py-6', className)}>
-      {children}
-    </div>
-  )
+  return <div className={cn('flex w-full flex-col gap-6', PAGE_GUTTER, className)}>{children}</div>
 }

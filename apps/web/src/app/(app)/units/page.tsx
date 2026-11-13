@@ -1,4 +1,5 @@
 import { Suspense } from 'react'
+import { PageBody } from '@/components/shell/page-header'
 import { LoadingRows } from '@/components/states/states'
 import { UnitsView } from '@/components/units/units-view'
 import { currentKeys } from '@/server/auth/access'
@@ -11,9 +12,9 @@ export default async function UnitsPage() {
   return (
     <Suspense
       fallback={
-        <div className="p-6">
+        <PageBody>
           <LoadingRows rows={8} />
-        </div>
+        </PageBody>
       }
     >
       <UnitsView canProduction={keys.includes('production')} canFuel={keys.includes('fuel')} />

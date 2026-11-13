@@ -1019,8 +1019,21 @@ export const EN: Record<string, string> = {
   'Masuk area terlarang': 'Restricted-area entries',
   'Tidak ada unit yang masuk area terlarang di periode ini.':
     'No units entered a restricted area in this period.',
+  'Belum ditindak': 'Not followed up',
+  'Semua tingkat': 'All severities',
+  'Cari operator, unit, atau lokasi': 'Search operator, unit, or location',
+  '{0} dari {1} event, {2}': '{0} of {1} events, {2}',
+  'Belum ada overspeed di periode ini': 'No overspeed in this period yet',
+  'Event overspeed dari GPS dan dashcam akan muncul di sini begitu terjadi.':
+    'Overspeed events from GPS and dashcam will appear here as soon as they happen.',
+  'Tidak ada event yang cocok dengan filter': 'No events match the filter',
+  'Ubah kata kunci atau hapus filter untuk melihat event lain.':
+    'Change the keyword or clear the filter to see other events.',
 
   // pengaturan
+  'Bagian aturan alert': 'Alert rule sections',
+  'Cek isian': 'Check input',
+  Diubah: 'Changed',
   'Kapan unit dianggap melanggar batas speed jalan atau zona.':
     'When a unit counts as breaking a road or zone speed limit.',
   Toleransi: 'Tolerance',
