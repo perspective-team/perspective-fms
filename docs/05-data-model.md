@@ -1,6 +1,6 @@
 # 05. Model data
 
-Skema lengkap: semua file di `infra/db/migrations/` (`20261101000000_init.sql`, `20261102000000_unit_state_daily.sql`, `20261103000000_site_setting.sql`, `20261107000000_shift_end.sql`, `20261108000000_delay_codes_idle.sql` yang cuma menambah kode standby dan Idle tablet ke `delay_code` untuk server yang sudah jalan, migration fitur berikutnya `20261108*`, termasuk `20261108040000_material_master.sql` untuk master material dan `model_payload`, dan `20261108090000_master_crud.sql` untuk `delay_code.is_active` + tabel `quick_message`). Init sudah dites di PostGIS 3.4: migrate naik, turun, naik lagi aman; semua data `data/` sudah dicoba masuk tanpa error FK.
+Skema lengkap: semua file di `infra/db/migrations/` (`20261101000000_init.sql`, `20261102000000_unit_state_daily.sql`, `20261103000000_site_setting.sql`, `20261107000000_shift_end.sql`, `20261108000000_delay_codes_idle.sql` yang cuma menambah kode standby dan Idle tablet ke `delay_code` untuk server yang sudah jalan, migration fitur berikutnya `20261108*`, termasuk `20261108040000_material_master.sql` untuk master material dan `model_payload`, dan `20261108090000_master_crud.sql` untuk `delay_code.is_active` + tabel `quick_message`; `20261113130000_site_setting_display.sql` melebarkan CHECK `site_setting.key` untuk key `display`). Init sudah dites di PostGIS 3.4: migrate naik, turun, naik lagi aman; semua data `data/` sudah dicoba masuk tanpa error FK.
 
 ## 1. Kelompok tabel
 
@@ -61,7 +61,7 @@ Konvensi:
   - Stripping ratio dihitung dari `kind`: total waste dibagi total product (`stripRatio`), bukan dari kode OB/COAL.
   - Seed mengosongkan `model_payload` bersama tabel master lain (`ALL_TABLES` di `packages/db/src/seed/master.ts`) lalu mengisinya ulang dari `equipment-models.json` (3 baris di data demo: HD785-7 OB 40, HD465-7R OB 24, FMX440-8x4 COAL 30).
   - Tambah, ubah, hapus material tercatat di `audit_log` (`material_create`, `material_update`, `material_delete`).
-- `site_setting` (key `rules`, `targets`) menimpa sebagian `site.json` dari halaman Pengaturan. Kosong = default. `make seed` mengosongkannya. Worker mengisi `shift_target` untuk shift baru dari target efektif (hanya material aktif dengan target > 0, lewat `shiftTargetsToEnsure`).
+- `site_setting` (key `rules`, `targets`, `display`) menimpa sebagian `site.json` dari halaman Pengaturan. `display` = `{ timezone: 'Asia/Jakarta' | 'Asia/Makassar' | 'Asia/Jayapura' }` (zona waktu tampilan WIB/WITA/WIT dari Pengaturan > Umum, `{}` atau tidak ada = WITA; key ini ditambah migration `20261113130000_site_setting_display.sql`, server lama perlu `make migrate`). Nilai rusak diabaikan saat dibaca. Kosong = default. `make seed` mengosongkannya. Worker mengisi `shift_target` untuk shift baru dari target efektif (hanya material aktif dengan target > 0, lewat `shiftTargetsToEnsure`).
 
 ## 2. Pemetaan file data ke tabel (seed)
 

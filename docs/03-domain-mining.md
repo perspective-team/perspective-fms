@@ -40,7 +40,7 @@ Semua rumus yang dipakai lebih dari satu tempat wajib ditulis sekali di `package
 
 ## 2. Shift dan waktu
 
-- Zona waktu site: **WITA (Asia/Makassar, UTC+8)**. Simpan semua waktu di DB dalam UTC (timestamptz), tampilkan dalam WITA dengan label "WITA".
+- Zona waktu site: **WITA (Asia/Makassar, UTC+8)**. Simpan semua waktu di DB dalam UTC (timestamptz). Jam shift, tanggal shift, hari kalender laporan, dan Riwayat unit selalu dihitung dalam WITA. Tampilan jam dan tanggal memakai zona waktu tampilan site (default WITA, bisa WIB atau WIT di Pengaturan > Umum) dengan labelnya ("WITA", "WIB", "WIT"); ganti zona tampilan tidak menggeser shift.
 - Jadwal awal: Shift Siang (DS) 06:00 sampai 18:00, Shift Malam (NS) 18:00 sampai 06:00. Jam ini bisa diubah developer di layar Jam shift (lihat "Jadwal shift berversi" di bawah).
 - `shift_date` untuk shift malam = tanggal saat shift dimulai. Contoh: shift malam yang mulai 5 Nov 18:00 dan selesai 6 Nov 06:00 punya shift_date 5 Nov.
 - Jadwal tetap di tiap shift (lihat `data/master/site.json`): serah terima 20 menit, P2H 15 menit, safety talk 10 menit, ISHOMA 60 menit bergilir 2 grup (jendela 120 menit, versi awal mulai 11:30 siang dan 23:30 malam). Jam mulai ISHOMA ikut versi jadwal; lebar jendela dan jumlah grup tetap dari `site.json`. Target jam efektif 9,5 jam per shift.

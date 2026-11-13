@@ -204,7 +204,7 @@ Label peta MapLibre (nama area, jalan) pakai glyph lokal **Noto Sans** Regular/M
 ```
 
 - Rail kiri 72 px (ikon + label pendek) atau 200 px (label penuh). Default 200 px di layar >= 1600 px; tombol Ciutkan/Lebarkan di bawah rail, pilihan disimpan di `localStorage` (`fms.rail`). Tooltip kanan tiap menu: nama tebal + deskripsi katalog hak akses (`MenuItem.description`), di rail sempit maupun lebar. Badge angka (`bg-st-breakdown`, gaya sama dengan lonceng, `99+`, plus teks `sr-only` "baru"): pojok kanan atas ikon di rail sempit, ujung kanan baris di rail lebar. Sumber angka di `useRailBadges` (`components/shell/rail.tsx`): `openAlerts` store live, query `['conversations','badge']` dan `['breakdowns','badge']` yang dimuat ulang saat event SSE `fms:message` / `fms:breakdown` (kunci anak sendiri supaya cache rail tidak masuk ke halaman yang sedang hydrate).
-- Bar atas 52 px. Strip KPI 64 px melayang di bawah peta.
+- Bar atas 52 px. Jam bar atas diikuti label zona tampilan (`tzLabel()`: WITA, WIB, atau WIT dari Pengaturan > Umum) `text-label text-ink-2`. Strip KPI 64 px melayang di bawah peta.
 - Panel Armada 320 px, panel kanan 360 px, keduanya melayang di atas peta dan bisa diciutkan.
 - Konten rata kiri. Tabel rata kiri untuk teks, rata kanan untuk angka.
 - Jarak tepi halaman standar (S7): `PageBody` = `flex w-full flex-col gap-6` + `PAGE_GUTTER` (`px-5 py-5`, `components/shell/page-header.tsx`), selebar layar tanpa `max-w-[1600px]` dan tanpa `mx-auto`, jadi jarak dari rail sama di semua halaman dan lebar layar. Fallback memuat `(app)/loading.tsx` memakai gutter yang sama. Halaman formulir boleh menambah `max-w-*` (mis. Pengaturan `max-w-5xl`), tetap rata kiri. Halaman peta penuh (Peta Live, Site, Komunikasi) tidak memakai `PageBody`.
@@ -333,6 +333,7 @@ Komponen bersama yang sudah ada: `StatusBadge` (titik + label), `MatchFactorGaug
 - `PageBody` + `PAGE_GUTTER` (`components/shell/page-header.tsx`): wadah halaman standar `px-5 py-5`, rata kiri, selebar layar (bagian 5.1).
 - `ConfirmDialog` (`components/ui/confirm-dialog.tsx`): panggil `confirm({ title, message, confirmLabel, destructive, onConfirm })` (Promise `true`/`false`), `<ConfirmHost />` dipasang sekali di `(app)/layout.tsx`. `role="alertdialog"`, `bg-surface-2 sm:max-w-md`, versi `destructive` = ikon `TriangleAlert` di lingkaran `bg-st-breakdown/15` + tombol `destructive`. `onConfirm` ditunggu sambil tombol memuat (`Loader2`); gagal = dialog tetap terbuka. Pengganti `window.confirm` (jangan pakai `window.confirm` lagi).
 - `SearchSelect` (`components/ui/search-select.tsx`): pengganti `<select>` saat opsi banyak atau perlu ikon; `Popover` dengan kolom cari di atas daftar, opsi `{ value, label, icon? }`, panah atas/bawah, Enter pilih, Esc tutup.
+- Isian wajib (`components/ui/label.tsx`): `<Label required>` untuk label shadcn, `<LabelText required>` di dalam `<label>` yang membungkus input, `<RequiredMark srLabel>` untuk judul kelompok tanpa satu input (mis. bagian P2H). Tanda = bintang `*` `ml-0.5 text-st-breakdown` `aria-hidden`; input-nya wajib `aria-required` (pemanggil yang memasang). Bintang cuma untuk isian yang memang ditolak validasi kalau kosong. Jangan tulis bintang manual.
 - `MapLayers` (`components/geofences/map-layers.tsx`): kotak "Lapisan peta" berisi sakelar layer (bagian 2.3, Jejak mesin).
 - `Tabs` + `TabsList variant="line"`: tab garis bawah aksen, dipakai detail unit dan Site Editor.
 - `Button` varian `edit` (`border-info/50 text-info hover:bg-info/10`, aksi Ubah di baris tabel) dan `danger` (`border-st-breakdown/50 text-st-breakdown hover:bg-st-breakdown/10`, aksi Hapus di baris tabel; konfirmasinya tetap `destructive` penuh). Dipakai Master Data.
@@ -399,7 +400,7 @@ Basis komponen dari shadcn/ui, tapi gaya disesuaikan token di atas (jangan biark
 - Kata Indonesia yang artinya beda (homonim) pakai kunci berkonteks: akhiran `|konteks` tidak tampil di bahasa Indonesia, Inggrisnya dari kunci lengkap. Contoh `tr('Kembali|nav')` untuk tombol kembali ("Back"), terpisah dari `tr('Kembali')` biasa.
 - Teks dari data (alert worker, label lokasi, kategori, kode delay, pesan cepat, skenario demo) diterjemahkan di pintu masuk klien lewat `localizeData` memakai `EN_DATA` dan `EN_PATTERNS`. Teks bebas operator tidak diterjemahkan.
 - Mode Inggris memakai istilah berikut. Tetap: Breakdown, Standby, Delay, Dispatch, Fleet, Payload, Fuel ratio, Overspeed, Idle, P2H, ISHOMA, KM, BCM, OB, MF, PA/MA/UA/EU. Diterjemahkan: Ritase jadi Trips, BBM jadi Fuel, Armada jadi Fleet. Nama tempat tetap (Pit Utara, Area Front EX-01).
-- Angka mode Inggris: `12,500 BCM`, `0.78 L/BCM`, `KM 5.0`, `32 km/h`, `6.5 min`, jam `10:42`, tanggal `5 Nov 2026`, tetap WITA.
+- Angka mode Inggris: `12,500 BCM`, `0.78 L/BCM`, `KM 5.0`, `32 km/h`, `6.5 min`, jam `10:42`, tanggal `5 Nov 2026`, zona sama dengan mode Indonesia (zona tampilan site, default WITA).
 
 ## 10. Aksesibilitas
 
