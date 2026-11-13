@@ -79,4 +79,18 @@ describe('SSE tablet: broadcast site_changed', () => {
     expect(text).not.toContain('"geofence"')
     await reader.cancel()
   })
+
+  it('kind timezone diteruskan (jam tablet ikut zona baru)', async () => {
+    active.mockResolvedValue(true)
+    const res = await GET(new Request('http://x/api/tablet/stream'))
+    const reader = res.body?.getReader()
+    if (!reader) throw new Error('tanpa body')
+    await reader.read() // retry
+    await vi.waitFor(() => expect(listener).not.toBeNull())
+    const tz = { type: 'site_changed', data: { kind: 'timezone' } }
+    listener?.(tz, JSON.stringify(tz), null)
+    const { value } = await reader.read()
+    expect(new TextDecoder().decode(value)).toContain('"timezone"')
+    await reader.cancel()
+  })
 })

@@ -1,6 +1,6 @@
 'use client'
 
-import { fmtDuration, fmtNumber, fmtTime, fmtTimeSec, TZ_LABEL } from '@fms/domain'
+import { fmtDuration, fmtNumber, fmtTime, fmtTimeSec, tzLabel } from '@fms/domain'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { MapPin, Plus, Truck, Wrench } from 'lucide-react'
 import Link from 'next/link'
@@ -531,7 +531,7 @@ function EtaDialog({
         </DialogHeader>
         <div className="grid gap-3">
           <label className="grid gap-1 text-dense text-ink-2">
-            {tr('Jam ready ({0})', TZ_LABEL)}
+            {tr('Jam ready ({0})', tzLabel())}
             <input
               type="time"
               value={clock}

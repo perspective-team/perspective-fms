@@ -10,6 +10,7 @@ import {
   fmtQty,
   fmtTime,
   fmtWeekday,
+  tzLabel,
 } from '@fms/domain'
 import type { UnitStatus } from '@fms/shared'
 import { CalendarClock, History, Wrench } from 'lucide-react'
@@ -45,7 +46,9 @@ export function TabHistory({
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <p className="text-dense text-ink-2">
-          {q.data ? tr('{0} sampai {1} WITA', fmtDateTime(q.data.from), fmtDateTime(q.data.to)) : ' '}
+          {q.data
+            ? tr('{0} sampai {1} {2}', fmtDateTime(q.data.from), fmtDateTime(q.data.to), tzLabel())
+            : ' '}
         </p>
         {canPlayback ? (
           <Button variant="secondary" size="sm" className="ml-auto" asChild>
