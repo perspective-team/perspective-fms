@@ -266,7 +266,7 @@ Breakdown GET/POST /api/breakdowns | PATCH /api/breakdowns/:id | GET /api/breakd
            saat lapor dari live, worker menjumlah detik mesin hidup tiap menit dan menulis HM akhir saat selesai).
            `resolve` memanggil `endSessionsAfterRepair` dulu: sesi tablet unit ditutup `repaired`, `operator_session` null
            `hold`, `cmd:sim tablet { attached: false, hold: true }`; baru `breakdown_updated resolved`, worker memberi
-           Standby S14 "Standby due to Ready", tablet menampilkan layar Perbaikan selesai lalu login + P2H lagi)
+           Standby S14 "Standby due to Ready", tablet logout otomatis ke layar login dengan toast, lalu login + P2H lagi)
 Produksi  GET  /api/production | /api/production/cycles
 BBM       GET  /api/fuel | /api/fuel/units/:id/hourly
 Safety    GET  /api/safety | PATCH /api/safety/overspeed/:id

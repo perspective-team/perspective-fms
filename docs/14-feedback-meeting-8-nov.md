@@ -33,7 +33,7 @@ Sudah: P2H + HM awal, bugar selamat, Arahan penugasan, Shift selesai + HM akhir,
 - [x] T-2. Problem productivity bisa dicari (11 Nov: kotak cari; urutan disematkan dulu lalu paling sering dipakai unit itu 7 hari terakhir; sematkan di Master Data > Kode delay).
 - [x] T-3. Breakdown masuk daftar Problem productivity tanpa sub-kategori (11 Nov: tulis kerusakan, tersimpan B09; kategori dipilih di papan Breakdown).
 - [x] T-4. Standby: tambah "Standby due to Ready" (11 Nov: kode S14, juga status otomatis unit setelah perbaikan selesai sampai operator login).
-- [x] T-5. Setelah breakdown selesai, operator isi P2H lagi (11 Nov: sesi tablet ditutup `repaired`, layar "Perbaikan selesai", login + P2H dari awal).
+- [x] T-5. Setelah breakdown selesai, operator isi P2H lagi (11 Nov: sesi tablet ditutup `repaired`, 13 Nov layar perantara dihapus, tablet langsung logout ke login dengan toast, lalu login + P2H dari awal).
 - [x] T-6. HMBD (11 Nov: otomatis, bukan diisi operator: HM saat lapor, HM saat selesai, dan jam mesin hidup selama breakdown; tampil di papan Breakdown dan Riwayat unit).
 - [x] T-7. "Muatan control di operator" (11 Nov: blok Menuju di tablet jadi penanda besar BERMUATAN (kuning) / KOSONG (abu, ikon garis putus) dengan tulisan).
 
