@@ -63,6 +63,22 @@ export type CallStage = 'far' | 'near' | 'now'
 
 const STAGES: CallStage[] = ['far', 'near', 'now']
 
+/** Dua manuver lebih rapat dari ini digabung satu kalimat ("..., lalu belok kiri"). */
+export const CHAIN_GAP_M = 100
+/** Sesudah belok, manuver berikutnya lebih jauh dari ini: "Lurus terus X meter" sekali. */
+export const STRAIGHT_AFTER_M = 150
+
+/**
+ * Satu pengumuman pemandu arah. `stage: 'straight'` = "Lurus terus `distM` meter" menuju langkah `index`.
+ * `then` = indeks langkah yang disebut di kalimat yang sama (lebih rapat dari CHAIN_GAP_M), null kalau tidak ada.
+ */
+export type ManeuverCall = {
+  index: number
+  stage: CallStage | 'straight'
+  distM: number
+  then: number | null
+}
+
 /** Tahap pengumuman untuk jarak d ke manuver (spec Site Editor bagian 9). null = belum/tidak diumumkan. */
 function stageFor(d: number): CallStage | null {
   if (d < 0) return null
@@ -77,19 +93,40 @@ function stageFor(d: number): CallStage | null {
  * Pengumuman pemandu arah yang jatuh tempo di posisi unit: paling banyak satu panggilan per update, langkah terdekat
  * dulu, tahap tertinggi;
  * tahap itu dan tahap di bawahnya ditandai di `done` (kunci `index:stage`), jadi jitter tidak mengulang.
+ * Langkah yang rapat (< CHAIN_GAP_M) di belakang langkah lain sudah disebut lewat `then`, jadi cuma dapat "sekarang".
+ * Sesudah "sekarang" sebuah langkah dilewati dan langkah berikutnya > STRAIGHT_AFTER_M: satu "Lurus terus" (yang
+ * sekaligus menggantikan "300 meter" langkah itu, supaya tidak dua kalimat berturut-turut).
  */
 export function maneuverCalls(
   steps: readonly { atM: number }[],
   unitAtM: number,
   done: Set<string>,
-): { index: number; stage: CallStage; distM: number }[] {
+): ManeuverCall[] {
+  const at = (i: number) => (steps[i] as { atM: number }).atM
+  const chained = (i: number) => i > 0 && at(i) - at(i - 1) < CHAIN_GAP_M
+  const then = (i: number) => (i + 1 < steps.length && chained(i + 1) ? i + 1 : null)
   // satu langkah per update (yang terdekat): langkah berikutnya diumumkan di update sesudahnya, tidak tertelan
   for (let index = 0; index < steps.length; index++) {
-    const distM = (steps[index] as { atM: number }).atM - unitAtM
+    const distM = at(index) - unitAtM
+    if (
+      index > 0 &&
+      distM > STRAIGHT_AFTER_M &&
+      unitAtM > at(index - 1) &&
+      done.has(`${index - 1}:now`) &&
+      !done.has(`${index}:straight`)
+    ) {
+      done.add(`${index}:straight`)
+      if (distM <= 300) done.add(`${index}:far`)
+      return [{ index, stage: 'straight', distM, then: null }]
+    }
     const stage = stageFor(distM)
     if (!stage || done.has(`${index}:${stage}`)) continue
+    // 300/100 m langkah berikutnya baru sesudah langkah sebelumnya dilewati (tidak menyela "Belok ... sekarang")
+    if (stage !== 'now' && index > 0 && unitAtM < at(index - 1)) continue
     for (const st of STAGES.slice(0, STAGES.indexOf(stage) + 1)) done.add(`${index}:${st}`)
-    return [{ index, stage, distM }]
+    // sudah disebut di kalimat langkah sebelumnya ("..., lalu belok kiri"): tunggu "sekarang"
+    if (stage !== 'now' && chained(index)) continue
+    return [{ index, stage, distM, then: then(index) }]
   }
   return []
 }

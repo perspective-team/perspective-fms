@@ -1,6 +1,14 @@
 'use client'
 
-import { alongRoute, type CallStage, fmtNumber, maneuverCalls, nextStep, type RouteStep } from '@fms/domain'
+import {
+  alongRoute,
+  fmtDistance,
+  fmtNumber,
+  type ManeuverCall,
+  maneuverCalls,
+  nextStep,
+  type RouteStep,
+} from '@fms/domain'
 import type { LineString } from 'geojson'
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { toast } from 'sonner'
@@ -34,22 +42,60 @@ export function stepAction(step: RouteStep, dest: string | null): string {
   return s.charAt(0).toUpperCase() + s.slice(1)
 }
 
-/** Kalimat yang diucapkan: "300 meter lagi belok kiri ke HR-02", "Belok kiri sekarang". Jarak dibulatkan 10 m. */
-export function stepSpeech(step: RouteStep, stage: CallStage, distM: number, dest: string | null): string {
-  if (stage !== 'now')
-    return tr('{0} meter lagi {1}', fmtNumber(Math.round(distM / 10) * 10), action(step, dest))
+/** Aksi singkat tanpa nama jalan, untuk "..., lalu belok kiri" dan baris langkah berikutnya di kartu. */
+function shortAction(step: RouteStep, dest: string | null): string {
   switch (step.kind) {
     case 'left':
-      return tr('Belok kiri sekarang')
+      return tr('belok kiri')
     case 'right':
-      return tr('Belok kanan sekarang')
+      return tr('belok kanan')
     case 'straight':
-      return tr('Lurus terus')
+      return tr('lurus')
+    case 'uturn':
+      return tr('putar balik')
+    case 'arrive':
+      return tr('tiba di {0}', dest ?? step.road)
+  }
+}
+
+/** Jarak ucapan dibulatkan 50 m ("Dalam 300 meter"), paling kecil 50. */
+const spokenM = (m: number) => fmtNumber(Math.max(50, Math.round(m / 50) * 50))
+
+function nowSpeech(step: RouteStep, dest: string | null): string {
+  switch (step.kind) {
+    case 'left':
+      return tr('Belok kiri sekarang ke {0}', step.road)
+    case 'right':
+      return tr('Belok kanan sekarang ke {0}', step.road)
+    case 'straight':
+      return tr('Lurus terus ke {0}', step.road)
     case 'uturn':
       return tr('Putar balik sekarang')
     case 'arrive':
       return tr('Tiba di {0}', dest ?? step.road)
   }
+}
+
+/**
+ * Kalimat yang diucapkan untuk satu `ManeuverCall`: "Dalam 300 meter belok kanan ke HR-02", "Belok kanan sekarang
+ * ke HR-02", "Lurus terus 200 meter"; manuver rapat digabung "..., lalu belok kiri".
+ */
+export function callSpeech(steps: readonly RouteStep[], call: ManeuverCall, dest: string | null): string {
+  const step = steps[call.index]
+  if (!step) return ''
+  if (call.stage === 'straight') return tr('Lurus terus {0} meter', spokenM(call.distM))
+  const main =
+    call.stage === 'now' ? nowSpeech(step, dest) : tr('Dalam {0} meter {1}', spokenM(call.distM), action(step, dest))
+  const next = call.then != null ? steps[call.then] : undefined
+  return next ? tr('{0}, lalu {1}', main, shortAction(next, dest)) : main
+}
+
+/** Baris di bawah aksi utama kartu: "Lalu lurus 50 m, belok kiri" (langkah sesudah langkah sekarang). */
+export function nextStepLine(steps: readonly RouteStep[], index: number, dest: string | null): string | null {
+  const cur = steps[index]
+  const next = steps[index + 1]
+  if (!cur || !next) return null
+  return tr('Lalu lurus {0}, {1}', fmtDistance(next.atM - cur.atM), shortAction(next, dest))
 }
 
 let noticeShown = false
@@ -63,10 +109,12 @@ function announce(text: string) {
   toast.info(tr('Suara arahan tidak tersedia di perangkat ini. Arahan tampil sebagai teks dan nada.'))
 }
 
-export type Guidance = { kind: 'step'; step: RouteStep; distM: number } | { kind: 'off' }
+/** `then` = baris langkah berikutnya ("Lalu lurus 50 m, belok kiri"), null kalau langkah ini yang terakhir. */
+export type Guidance = { kind: 'step'; step: RouteStep; distM: number; then: string | null } | { kind: 'off' }
 
 /**
- * Kartu + suara pemandu arah. Tiap manuver diumumkan sekali per trip (300 m, 100 m, sekarang); daftar yang sudah
+ * Kartu + suara pemandu arah. Tiap manuver diumumkan sekali per trip (300 m, 100 m, sekarang, lalu "Lurus terus"
+ * sesudah belok); daftar yang sudah
  * diumumkan dikosongkan saat `routeKey` berganti (pola `useSignAlerts`). null = kartu disembunyikan.
  */
 export function useGuidance({
@@ -116,8 +164,7 @@ export function useGuidance({
     // begitu tap pertama membuka suara (`unlocked` memicu efek ini lagi)
     if (!unlocked) return
     const call = maneuverCalls(steps, at.atM, done.current)[0]
-    const step = call ? steps[call.index] : undefined
-    if (call && step) announce(stepSpeech(step, call.stage, call.distM, dest))
+    if (call) announce(callSpeech(steps, call, dest))
   }, [at, moving, steps, dest, unlocked])
 
   if (!at) return null
@@ -125,6 +172,9 @@ export function useGuidance({
   // berdiri di luar garis (titik muat di dalam front, parkir): kartu disembunyikan, bukan "Di luar rute"
   if (off && !moving) return null
   if (off && offRoute) return { kind: 'off' }
-  const step = steps[nextStep(steps, at.atM)]
-  return step ? { kind: 'step', step, distM: Math.max(0, step.atM - at.atM) } : null
+  const i = nextStep(steps, at.atM)
+  const step = steps[i]
+  return step
+    ? { kind: 'step', step, distM: Math.max(0, step.atM - at.atM), then: nextStepLine(steps, i, dest) }
+    : null
 }

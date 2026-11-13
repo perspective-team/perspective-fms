@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { alongRoute, maneuverCalls } from './along'
+import { alongRoute, CHAIN_GAP_M, maneuverCalls } from './along'
 import { LocalProjection, SITE_ORIGIN } from './geo'
 import {
   type EdgeInput,
@@ -268,9 +268,15 @@ describe('routeManeuvers', () => {
       }
       expect(new Set(calls).size).toBe(calls.length)
       steps.forEach((s, i) => {
-        const mine = calls.filter((c) => c.startsWith(`${i}:`)).map((c) => c.split(':')[1])
-        if (s.atM >= 300) expect(mine, `${r.id} langkah ${i}`).toEqual(['far', 'near', 'now'])
-        else expect(mine.at(-1), `${r.id} langkah ${i}`).toBe('now')
+        const all = calls.filter((c) => c.startsWith(`${i}:`)).map((c) => c.split(':')[1])
+        const mine = all.filter((st) => st !== 'straight')
+        const prev = steps[i - 1]
+        const label = `${r.id} langkah ${i}`
+        // rapat di belakang langkah lain: sudah disebut lewat "lalu ...", cuma "sekarang"
+        if (prev && s.atM - prev.atM < CHAIN_GAP_M) expect(mine, label).toEqual(['now'])
+        else if (s.atM >= 300 && !all.includes('straight'))
+          expect(mine, label).toEqual(['far', 'near', 'now'])
+        else expect(mine.at(-1), label).toBe('now')
       })
       turns += steps.length - 1
     }

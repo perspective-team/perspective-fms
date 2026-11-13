@@ -71,8 +71,52 @@ describe('maneuverCalls', () => {
     return out
   }
 
-  it('jalan 0 sampai 1000 m: far, near, now sekali per langkah', () => {
-    expect(walk(0, 1000, 8)).toEqual(['0:far', '0:near', '0:now', '1:far', '1:near', '1:now'])
+  it('jalan 0 sampai 1000 m: far, near, now sekali per langkah, lurus terus sesudah belok', () => {
+    expect(walk(0, 1000, 8)).toEqual([
+      '0:far',
+      '0:near',
+      '0:now',
+      '1:straight',
+      '1:far',
+      '1:near',
+      '1:now',
+    ])
+  })
+
+  it('lurus terus: jarak ke langkah berikutnya, sekali, menggantikan 300 m kalau sudah dekat', () => {
+    const s = [{ atM: 100 }, { atM: 350 }]
+    const done = new Set<string>()
+    const calls = []
+    for (let p = 80; p <= 360; p += 8) calls.push(...maneuverCalls(s, p, done))
+    expect(calls.map((c) => `${c.index}:${c.stage}`)).toEqual(['0:now', '1:straight', '1:near', '1:now'])
+    expect(calls[1]?.distM).toBeCloseTo(246, 0)
+  })
+
+  it('langkah berikutnya <= 150 m sesudah belok: tanpa lurus terus', () => {
+    const s = [{ atM: 100 }, { atM: 240 }]
+    const done = new Set<string>()
+    const said: string[] = []
+    for (let p = 80; p <= 250; p += 8)
+      for (const c of maneuverCalls(s, p, done)) said.push(`${c.index}:${c.stage}`)
+    expect(said).not.toContain('1:straight')
+    expect(said).toContain('1:now')
+  })
+
+  it('belum pernah "sekarang" (mulai di tengah rute): tanpa lurus terus', () => {
+    expect(maneuverCalls(steps, 420, new Set()).map((c) => c.stage)).not.toContain('straight')
+  })
+
+  it('dua manuver < 100 m: satu kalimat, langkah kedua cuma sekarang', () => {
+    const s = [{ atM: 400 }, { atM: 460 }, { atM: 900 }]
+    const done = new Set<string>()
+    const calls = []
+    for (let p = 0; p <= 456; p += 8) calls.push(...maneuverCalls(s, p, done))
+    expect(calls.map((c) => `${c.index}:${c.stage}:${c.then}`)).toEqual([
+      '0:far:1',
+      '0:near:1',
+      '0:now:1',
+      '1:now:null',
+    ])
   })
 
   it('pertama terlihat 110 m: tanpa far', () => {
@@ -97,11 +141,13 @@ describe('maneuverCalls', () => {
     expect(maneuverCalls(steps, 395, done)).toEqual([])
   })
 
-  it('dua langkah jatuh tempo bersamaan: yang terdekat dulu, berikutnya di update sesudahnya', () => {
+  it('langkah berikutnya menunggu langkah sekarang dilewati', () => {
     const close = [{ atM: 90 }, { atM: 250 }]
     const done = new Set<string>()
-    expect(maneuverCalls(close, 0, done)).toEqual([{ index: 0, stage: 'near', distM: 90 }])
-    expect(maneuverCalls(close, 0, done)).toEqual([{ index: 1, stage: 'far', distM: 250 }])
+    expect(maneuverCalls(close, 0, done)).toEqual([{ index: 0, stage: 'near', distM: 90, then: null }])
+    expect(maneuverCalls(close, 0, done)).toEqual([])
+    expect(maneuverCalls(close, 70, done).map((c) => `${c.index}:${c.stage}`)).toEqual(['0:now'])
+    expect(maneuverCalls(close, 95, done).map((c) => `${c.index}:${c.stage}`)).toEqual(['1:straight'])
   })
 
   it('simpang 10 m sebelum tiba: sekarang belok tidak tertelan tiba', () => {
@@ -115,7 +161,7 @@ describe('maneuverCalls', () => {
   })
 
   it('jarak dikembalikan', () => {
-    expect(maneuverCalls(steps, 150, new Set())).toEqual([{ index: 0, stage: 'far', distM: 250 }])
+    expect(maneuverCalls(steps, 150, new Set())).toEqual([{ index: 0, stage: 'far', distM: 250, then: null }])
   })
 })
 
