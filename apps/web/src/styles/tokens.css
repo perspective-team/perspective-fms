@@ -51,6 +51,8 @@
   --map-select-casing: #ffffff;
   --shadow-float: 0 8px 24px rgb(0 0 0 / 0.45);
   --status-outline: transparent;
+  /* panah <select> native, warna = --ink-3 (data URI tidak bisa membaca var) */
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23847b6d' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
 }
 
 :root[data-theme="light"] {
@@ -87,6 +89,7 @@
   --shadow-float: 0 6px 18px rgb(29 31 28 / 0.18);
   /* warna delay & aksen kontras rendah di terang: penanda pakai outline gelap */
   --status-outline: #1d1f1c;
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%236b726a' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
 }
 
 /* Tablet shift malam: teks diredupkan supaya tidak silau di kabin */

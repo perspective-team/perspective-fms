@@ -5,7 +5,7 @@ Panduan masuk repo **Perspective FMS** (demo). Repo: `github.com/perspective-tea
 - **Spesifikasi lengkap** di `docs/` (fitur + kriteria selesai, rumus tambang, arsitektur, data model, design system, simulator, naskah demo).
 - **Aturan buat Claude Code** di `CLAUDE.md` dan **checklist per fase** di `PROGRESS.md`.
 - **Peta site tambang custom** di `data/site/` (terrain, pit berjenjang, disposal, jalan hauling + KM, geofence, rute). Liat `data/site/preview.jpg`.
-- **Master data** di `data/master/` (38 unit, 76 operator, fleet, kode delay, pesan cepat, skenario demo). Angkanya udah dikalibrasi dari jarak rute asli di peta.
+- **Master data** di `data/master/` (40 unit, 84 operator, fleet, kode delay, pesan cepat, skenario demo). Angkanya udah dikalibrasi dari jarak rute asli di peta.
 - **Skema database** di `infra/db/migrations/` (udah dites di PostGIS 3.4, semua data udah dicoba masuk).
 - **Docker + Makefile**, logo mark di `assets/brand/`, dan **prompt siap paste** di `prompts/`.
 

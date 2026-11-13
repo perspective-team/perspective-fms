@@ -42,8 +42,6 @@ type Message = {
 
 type Quick = Record<string, { code: string; text: string }[]>
 
-const LOADERS = ['EX-01', 'EX-02', 'EX-03', 'EX-04', 'EX-05']
-
 type Tab = 'latest' | 'unit' | 'broadcast'
 const TABS: { key: Tab; label: string }[] = localized(
   localized(
@@ -236,8 +234,21 @@ function Thread({
   const unit = useUnits((s) => (unitId ? s.units[unitId] : undefined))
   const fleets = useFleets()
   const [text, setText] = useState('')
-  const [loader, setLoader] = useState('EX-04')
+  const [pickedLoader, setLoader] = useState<string | null>(null)
   const [jam, setJam] = useState('')
+  // pilihan {loader} = alat muat fleet aktif; bawaan = alat muat fleet unit yang diajak chat
+  const ownLoader = fleets.data?.find((f) => f.id === unit?.fl)?.loaderUnitId ?? null
+  const loaderOptions = useMemo(
+    () =>
+      [
+        ...new Set([
+          ...(fleets.data ?? []).filter((f) => f.isActive).map((f) => f.loaderUnitId),
+          ...(ownLoader ? [ownLoader] : []),
+        ]),
+      ].sort(),
+    [fleets.data, ownLoader],
+  )
+  const loader = pickedLoader ?? ownLoader ?? loaderOptions[0] ?? null
   const endRef = useRef<HTMLDivElement>(null)
 
   const messages = useQuery({
@@ -277,11 +288,13 @@ function Thread({
   })
 
   const vars = {
-    loader,
+    loader: loader ?? tr('alat muat'),
     lokasi: unit?.loc ?? tr('lokasi unit'),
     jam: jam || fmtTime(new Date(siteNow().getTime() + 30 * 60_000)),
   }
   const templates = isBroadcast ? (quick?.broadcast ?? []) : (quick?.dispatcher_to_operator ?? [])
+  const usesLoader = templates.some((t) => t.text.includes('{loader}'))
+  const usesJam = templates.some((t) => t.text.includes('{jam}'))
 
   return (
     <section aria-label={tr('Percakapan {0}', conv?.title ?? id)} className="flex min-h-0 flex-col bg-bg">
@@ -371,30 +384,37 @@ function Thread({
           ))}
         </div>
         <div className="flex flex-wrap items-center gap-3 text-label text-ink-2">
-          {!isBroadcast ? (
+          {usesLoader && loader ? (
             <label className="flex items-center gap-1.5">
-              {tr('Isian {loader}')}
+              {tr('Alat muat untuk pesan cepat')}
               <select
                 value={loader}
                 onChange={(e) => setLoader(e.target.value)}
-                className="h-7 rounded-control border border-line bg-surface-2 px-1.5 text-ink"
+                className="h-7 rounded-control border border-line bg-surface-2 text-ink"
               >
-                {LOADERS.map((l) => (
-                  <option key={l}>{l}</option>
+                {loaderOptions.map((l) => (
+                  <option key={l} value={l}>
+                    {l === ownLoader ? tr('{0} (fleet unit ini)', l) : l}
+                  </option>
                 ))}
               </select>
             </label>
-          ) : (
+          ) : null}
+          {usesJam ? (
             <label className="flex items-center gap-1.5">
-              {tr('Isian {jam}')}
+              {tr('Jam untuk pesan cepat')}
               <input
                 value={jam}
                 onChange={(e) => setJam(e.target.value)}
                 placeholder={vars.jam}
+                aria-describedby="chat-jam-hint"
                 className="h-7 w-20 rounded-control border border-line bg-surface-2 px-1.5 text-ink"
               />
+              <span id="chat-jam-hint" className="text-ink-3">
+                {tr('kosong = 30 menit dari sekarang')}
+              </span>
             </label>
-          )}
+          ) : null}
           {isBroadcast && fleets.data ? <span>{tr('Sasaran: {0}', conv?.title)}</span> : null}
         </div>
         <form

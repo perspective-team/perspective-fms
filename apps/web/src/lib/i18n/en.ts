@@ -388,8 +388,11 @@ export const EN: Record<string, string> = {
     'No messages with {0} yet. Send a quick message below.',
   Dibaca: 'Read',
   Terkirim: 'Sent',
-  'Isian {loader}': 'Field {loader}',
-  'Isian {jam}': 'Field {jam}',
+  'Alat muat untuk pesan cepat': 'Loader for quick messages',
+  '{0} (fleet unit ini)': '{0} (this unit fleet)',
+  'Jam untuk pesan cepat': 'Time for quick messages',
+  'kosong = 30 menit dari sekarang': 'empty = 30 minutes from now',
+  'alat muat': 'loader',
   'Sasaran: {0}': 'Target: {0}',
   'Tulis broadcast': 'Write a broadcast',
   'Tulis pesan ke {0}': 'Write a message to {0}',
@@ -2464,8 +2467,9 @@ export const EN: Record<string, string> = {
   'Daftar operator belum bisa dimuat': 'Operator list could not be loaded',
   'Belum ada operator': 'No operators yet',
   'Tambah operator di Master Data, tab Operator.': 'Add operators in Master Data, Operator tab.',
-  'Kata cari tidak cocok dengan nama, NIK, atau unit operator mana pun.':
-    'The search does not match any operator name, employee no., or unit.',
+  'Pencarian atau filter tidak cocok dengan operator mana pun.':
+    'The search or filters do not match any operator.',
+  'Hapus pencarian dan filter': 'Clear search and filters',
   'Daftar operator': 'Operator list',
 
   // Ringkasan: EWH dan tindakan perbaikan
@@ -2531,6 +2535,25 @@ export const EN: Record<string, string> = {
   'PIC minimal 2 huruf': 'PIC needs at least 2 characters',
   'PIC maksimal 80 huruf': 'PIC can have at most 80 characters',
   'Tanggal jatuh tempo tidak valid': 'The due date is not valid',
+  'Filter crew': 'Crew filter',
+  'Semua crew': 'All crews',
+  'Filter peran': 'Role filter',
+  'Semua peran': 'All roles',
+  'Filter foto': 'Photo filter',
+  'Semua foto': 'Any photo',
+  'Ada foto': 'Has photo',
+  'Belum ada foto': 'No photo yet',
+  Urutkan: 'Sort',
+  'Nama A-Z': 'Name A-Z',
+  'Nama Z-A': 'Name Z-A',
+  'Terakhir diubah': 'Last updated',
+  'Diubah {0}': 'Updated {0}',
+  // feedback 14 Nov: misc control room
+  'Tambah disposal area': 'Add disposal area',
+  'Gambar di Site Editor (tab baru), daftar ini ikut diperbarui saat kembali.':
+    'Draw it in the Site Editor (new tab), this list refreshes when you come back.',
+  'HM saat breakdown terakhir': 'HM at last breakdown',
+  'dilaporkan {0}': 'reported {0}',
 }
 
 /** Teks yang disimpan sebagai data (master, seed, worker). Dipakai `translateData`, cocok penuh saja. */

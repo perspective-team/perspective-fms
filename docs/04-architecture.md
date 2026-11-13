@@ -215,7 +215,8 @@ Site      GET  /api/site/geofences | GET /api/site/routes   (file peta statis di
            preview/POST/DELETE rute, GET trail, dan POST/PATCH/DELETE jalan + STA + rambu + import DXF butuh `site_editor`; send butuh `dispatch`
 Unit      GET  /api/units | /api/units/:id | /api/units/:id/track?hours= (maks 24, mundur dari jam site)
                (`/api/units/:id` juga mengembalikan `hmLast` = HM telemetri terakhir, `hmBreakdown` = HM saat breakdown terakhir dilaporkan
-               (`breakdown.hm_at_report`, null kalau belum pernah), dan `loginAt` = jam login sesi operator terbuka, null kalau tidak ada)
+               (`breakdown.hm_at_report`, null kalau belum pernah) + `hmBreakdownAt` (jam lapor) + `hmBreakdownEngineSeconds`
+               (`breakdown.engine_seconds`, null kalau belum tercatat), dan `loginAt` = jam login sesi operator terbuka, null kalau tidak ada)
                (`/track` mengembalikan `points`, `events`, dan `activity` [{from,to,st,act,rs,rsName}] = rentang `unit_state_log` dipotong ke
                jendela, ms epoch, untuk pita aktivitas Playback)
           GET  /api/units/:id/history?days=&offset= (1..30, default 7 hari kalender WITA s.d. jam site; offset 1 = berhenti di akhir kemarin: status per hari,
@@ -312,7 +313,8 @@ Kehadiran GET  /api/attendance?date=YYYY-MM-DD&shift=DS|NS   (akses `attendance`
            sekarang `summaryLive`; 404 kalau tidak terjadwal dan tanpa sesi)
           GET  /api/attendance/export?date=YYYY-MM-DD    (Excel: sheet Shift Siang + Shift Malam, judul/nama file ikut bahasa)
 Operator  GET  /api/operators   (akses `operators` atau `master`; `[{ id, name, employeeNo, crew, role, title, isActive, units,
-           photoUpdatedAt }]`, tanpa sim_profile, PIN, dan isi foto)
+           photoUpdatedAt, updatedAt }]`, tanpa sim_profile, PIN, dan isi foto; `updatedAt` = terbaru dari
+           `photo_updated_at` dan `audit_log` entity `operator`, null kalau belum pernah diubah)
           PATCH /api/operators/:id   (akses `master`; body `{ name, employeeNo }`; NIK dipakai operator lain 409 `NIK_TAKEN`)
           GET  /api/operators/:id/photo   (login apa pun; gambar mentah, `Cache-Control: private, max-age=86400`, klien memakai
            `?v=<photoUpdatedAt>` supaya ganti foto langsung terlihat; 404 kalau belum ada foto)
@@ -445,7 +447,7 @@ Jaringan site tambang sering putus (blank spot di pit): device wajib buffer data
 
 ## 11. Anggaran performa
 
-- Peta live: 38 unit, loop render maksimal 20 fps (peta tablet juga, `pixelRatio` maks 1,5). Source GeoJSON hanya di-`setData` saat unit bergerak, data unit berubah, atau pilihan berubah; jejak hanya saat ada titik baru. Interpolasi posisi di klien, durasinya ikut jeda antar posisi baru (1,05 sampai 2,5 detik). Cincin breakdown dianimasikan lewat `setPaintProperty` layer `unit-pulse` (15 fps).
+- Peta live: 40 unit, loop render maksimal 20 fps (peta tablet juga, `pixelRatio` maks 1,5). Source GeoJSON hanya di-`setData` saat unit bergerak, data unit berubah, atau pilihan berubah; jejak hanya saat ada titik baru. Interpolasi posisi di klien, durasinya ikut jeda antar posisi baru (1,05 sampai 2,5 detik). Cincin breakdown dianimasikan lewat `setPaintProperty` layer `unit-pulse` (15 fps).
 - Tiap `setData` unit, MapLibre memotong ulang data per petak dan membuat atlas ikon per petak (diunggah ke GPU). Karena itu source `units` pakai `maxzoom` 12 (site cuma 1 sampai 2 petak, ketelitian ~1,2 m; tablet 15 karena kamera menempel unit) dan ikon unit digambar 1,5x, bukan 2x.
 - Gambar peta (`components/map/icons.ts`) dibuat saat layer memintanya (`styleimagemissing`) dan disimpan per tema selama sesi, jadi membuka peta tidak menggambar ~80 ikon sekaligus. File `/map/*` di-cache browser 1 hari dan dikirim terkompres.
 - Store live (`lib/live/store.ts`): `applyLite` memakai ulang objek unit yang datanya sama dan tidak mengganti state kalau tidak ada yang berubah. Daftar & papan langganan field yang ditampilkan saja (`useUnitsField('st')`, selector per field di baris/kartu), bukan seluruh `s.units`, supaya posisi baru tiap detik tidak membuat panel render ulang.

@@ -50,8 +50,12 @@ export type UnitStats = {
   fuelUsedL: number
   overspeed: number
   hmLast: number | null
-  /** HMBD: HM saat breakdown terakhir */
+  /** HMBD: HM saat breakdown terakhir dilaporkan (snapshot, bukan jam perbaikan) */
   hmBreakdown: number | null
+  /** jam laporan breakdown terakhir itu */
+  hmBreakdownAt: string | null
+  /** detik mesin hidup selama breakdown itu (null kalau belum tercatat / masih terbuka) */
+  hmBreakdownEngineSeconds: number | null
   loginAt: string | null
 }
 

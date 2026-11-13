@@ -13,6 +13,8 @@ export type OperatorCard = {
   /** unit roster (default per crew), dipisah koma */
   units: string | null
   photoUpdatedAt: Date | null
+  /** perubahan terakhir: foto atau data (audit_log), null kalau belum pernah diubah sejak seed */
+  updatedAt: Date | null
 }
 
 /** Daftar menu Operator. Tanpa sim_profile, PIN, dan isi foto (cuma waktu ubah foto untuk cache). */
@@ -21,7 +23,10 @@ export async function list(): Promise<OperatorCard[]> {
     SELECT o.id, o.full_name AS name, o.employee_no, o.crew, o.role, o.title, o.is_active,
            (SELECT string_agg(r.unit_id, ', ' ORDER BY r.unit_id) FROM unit_roster r
              WHERE r.operator_id = o.id) AS units,
-           o.photo_updated_at
+           o.photo_updated_at,
+           greatest(o.photo_updated_at,
+             (SELECT max(a.ts) FROM audit_log a WHERE a.entity = 'operator' AND a.entity_id = o.id)
+           ) AS updated_at
     FROM operator o
     ORDER BY o.is_active DESC, o.crew, o.id`
 }

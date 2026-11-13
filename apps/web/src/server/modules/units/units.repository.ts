@@ -109,13 +109,18 @@ export async function lastHmByUnit(unitId?: string): Promise<{ unitId: string; h
     ORDER BY u.id`
 }
 
-/** HMBD: HM saat breakdown terakhir unit ini dilaporkan, null kalau belum pernah tercatat. */
-export async function lastBreakdownHm(unitId: string): Promise<number | null> {
-  const [r] = await db()<{ hm: number }[]>`
-    SELECT hm_at_report::float8 AS hm FROM breakdown
+/**
+ * HMBD: HM saat breakdown terakhir unit ini dilaporkan (snapshot, bukan jam perbaikan),
+ * plus jam laporannya dan jam mesin hidup selama breakdown itu. Null kalau belum pernah tercatat.
+ */
+export async function lastBreakdownHm(
+  unitId: string,
+): Promise<{ hm: number; reportedAt: Date; engineSeconds: number | null } | null> {
+  const [r] = await db()<{ hm: number; reportedAt: Date; engineSeconds: number | null }[]>`
+    SELECT hm_at_report::float8 AS hm, reported_at, engine_seconds FROM breakdown
     WHERE unit_id = ${unitId} AND hm_at_report IS NOT NULL
     ORDER BY reported_at DESC LIMIT 1`
-  return r?.hm ?? null
+  return r ?? null
 }
 
 /** Jam login sesi operator yang masih terbuka (terbaru) di unit ini. */

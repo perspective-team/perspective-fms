@@ -32,6 +32,8 @@ export type OperatorCardData = {
   isActive: boolean
   units: string | null
   photoUpdatedAt: string | null
+  /** perubahan terakhir foto atau data, null kalau belum pernah diubah */
+  updatedAt: string | null
 }
 
 const labelCls = 'text-label font-medium text-ink-2'

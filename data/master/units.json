@@ -176,6 +176,31 @@
       }
     },
     {
+      "id": "DT-108",
+      "class": "dump_truck",
+      "model_id": "HD785-7",
+      "year": 2019,
+      "hm_start": 21876.4,
+      "fleet_id": null,
+      "role": null,
+      "initial": {
+        "node": "PARK",
+        "status": "standby",
+        "reason_code": "S06"
+      },
+      "devices": {
+        "gps_imei": "862714093358108",
+        "fuel_flow_meter": "FFM-DT108",
+        "dashcam": "DCM-DT108",
+        "tablet": "TAB-DT108",
+        "payload_source": "plm"
+      },
+      "operators": {
+        "A": "OPR-1077",
+        "B": "OPR-1078"
+      }
+    },
+    {
       "id": "DT-201",
       "class": "dump_truck",
       "model_id": "HD465-7R",
@@ -498,6 +523,31 @@
       "operators": {
         "A": "OPR-1020",
         "B": "OPR-1056"
+      }
+    },
+    {
+      "id": "DT-214",
+      "class": "dump_truck",
+      "model_id": "HD465-7R",
+      "year": 2021,
+      "hm_start": 11942.8,
+      "fleet_id": null,
+      "role": null,
+      "initial": {
+        "node": "PARK",
+        "status": "standby",
+        "reason_code": "S06"
+      },
+      "devices": {
+        "gps_imei": "867309215546214",
+        "fuel_flow_meter": "FFM-DT214",
+        "dashcam": "DCM-DT214",
+        "tablet": "TAB-DT214",
+        "payload_source": "plm"
+      },
+      "operators": {
+        "A": "OPR-1079",
+        "B": "OPR-1080"
       }
     },
     {

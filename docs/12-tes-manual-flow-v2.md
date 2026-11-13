@@ -76,7 +76,6 @@ Checklist buat dicoba tangan sebelum merge. Semua fitur ini sudah lulus tes otom
 - [ ] S6 Bisu: tombol speaker di blok arahan di panel kanan mematikan suara (ikon coret), muat ulang halaman tetap bisu; nyalakan lagi. Perangkat tanpa suara Indonesia (cek di HP Android tanpa paket suara ID): muncul sekali "Suara arahan tidak tersedia di perangkat ini..." dan tiap pengumuman jadi nada pendek.
 - [ ] S6 Di luar rute: lewat Demo Panel atau dispatch, buat truk keluar jalur lebih dari 40 m sambil jalan (mis. perintah ikuti rute lain lalu biarkan truk di rute lama): setelah sekitar 10 detik blok arahan di panel kanan jadi kuning "Keluar dari rute" (detail suara: bagian Feedback 14 Nov). Truk diam di titik muat dalam front: blok tidak tampil (bukan "Keluar dari rute").
 - [ ] S7 Lapisan peta dan navigasi (`/site/editor`): "Lapisan & legenda" kiri bawah berisi sakelar Patok STA, Rambu, Jejak. Klik ruas, rambu, STA, atau rute di daftar kiri: peta terbang ke item itu dan item diberi sorotan cyan berdenyut. Klik garis jalan di peta dari tab Rambu & STA atau Rute: pindah ke tab Road dengan ruas itu terbuka, peta tidak bergeser; di tab Geofence, klik di dalam geofence tetap memilih geofence. `/site` juga punya sorotan berdenyut. Peta Live: halo unit terpilih berdenyut.
->>>>>>> feat/feedback-14-nov-site-ui
 - [ ] S7 Gambar jalan: tab Road, "Road baru": bar petunjuk di kiri atas peta ("Klik untuk tambah titik.", jumlah "{n} titik", sakelar "Lengkung halus", Batal / Selesai). Klik 4 titik zig-zag: garis jadi tikungan halus, ujung tetap di titik klik (tempel ke simpul tidak bergeser). Matikan Lengkung halus: garis kembali patah. Selesai: garis tetap tampil sampai Simpan atau Batal. Enter saat fokus di sakelar tidak menyelesaikan gambar.
 - [ ] S7 Dialog konfirmasi: hapus ruas jalan, STA, rambu, rute, geofence, dan "Buat ulang dari road masuk" membuka dialog bertema (bukan pop-up browser) dengan kalimat akibat + "Tindakan ini tidak bisa dibatalkan."; tombol hapus merah memuat sampai selesai, Batal/Esc menutup tanpa mengubah apa-apa. Jenis rambu dipilih dari daftar dengan kolom cari dan ikon rambu.
 - [ ] S7 Banner pelanggaran tablet: buat truk overspeed (atau kirim truk ke titik di dalam zona terlarang lewat perintah Ke titik): bingkai merah + banner di kiri atas peta "Overspeed 45 / 40 km/jam" atau "Masuk zona terlarang: {nama}"; keluar zona / speed turun = banner hilang. Peta di bawah banner tetap bisa disentuh.
@@ -94,10 +93,10 @@ Checklist buat dicoba tangan sebelum merge. Semua fitur ini sudah lulus tes otom
 - [ ] Menu Unit, urutan beku: klik header Rit lalu tunggu status unit berubah, baris tidak loncat, cuma isi sel yang berubah. Ganti saringan atau klik header lagi = urutan dihitung ulang.
 - [ ] Menu Unit > Export Excel: isi file sama dengan tabel (urutan dan saringan). Login `manager` atau role tanpa Produksi / Fuel: kolom itu hilang di tabel dan di Excel.
 - [ ] Detail unit (klik DT-103): kolom kiri live (status, operator + jam login, speed, fuel), peta mini; klik peta mini membuka Peta Live dengan DT-103 terpilih dan diikuti (`/live?unit=DT-103`). Tombol Kembali browser normal, `/units/XX-999` = halaman tidak ditemukan dengan link balik.
-- [ ] Detail unit, tiap tab (Kinerja, Fuel, Keselamatan, Perawatan, Riwayat) dengan tiap periode: tidak ada angka aneh, tab kosong menampilkan pesan, Perawatan menampilkan HMBD + MTBF + MTTR ("Belum ada breakdown" kalau kosong).
+- [ ] Detail unit, tiap tab (Kinerja, Fuel, Keselamatan, Perawatan, Riwayat) dengan tiap periode: tidak ada angka aneh, tab kosong menampilkan pesan, Perawatan menampilkan kolom "HM saat breakdown dilaporkan" + MTBF + MTTR ("Belum ada breakdown" kalau kosong).
 - [ ] Hak akses menu Unit: `safety` cuma melihat tab yang kuncinya dimiliki (cabut Fuel di Hak akses, tab Fuel hilang tanpa muat ulang). Peta Live punya tombol "Buka detail" cuma untuk role yang boleh Unit.
 - [ ] S7 Menu Unit, chip "Diam saat operasi" (dengan angka): menyaring unit Operasi/Delay yang speed-nya 0. Sel Status menambah alasan (mis. "Loading", "Queue loading", atau "Diam tanpa alasan" kuning) + ikon timer dan lama diam ("< 1 mnt", lalu menit). Unit mulai jalan = keluar dari daftar tanpa klik ulang. Saringan tanpa hasil: pesan kosong di tengah area tabel.
-- [ ] S7 Detail unit: peta mini memakai ikon unit asli (jenis, warna status, muatan, arah), baris HMBD di kolom kiri (angka atau "-"), kolom kiri menempel setinggi layar (gulir halaman: kolom kiri diam, cuma kolom kanan yang bergerak; isi kolom kiri menggulir sendiri kalau layar pendek), grafik fase siklus di tab Kinerja selebar penuh.
+- [ ] S7 Detail unit: peta mini memakai ikon unit asli (jenis, warna status, muatan, arah), baris "HM saat breakdown terakhir" di kolom kiri (angka + jam lapor, atau "-"), kolom kiri menempel setinggi layar (gulir halaman: kolom kiri diam, cuma kolom kanan yang bergerak; isi kolom kiri menggulir sendiri kalau layar pendek), grafik fase siklus di tab Kinerja selebar penuh.
 - [ ] S7 Playback: pilih truk 8 jam: pita tipis berwarna di bawah grafik speed (Loading, Antri, Dumping, Jalan, Delay, Lainnya + legenda). Speed turun ke 0 di Loading/Antri cocok dengan warna pitanya; tooltip grafik menyebut aktivitas, baris kontrol menampilkan aktivitas di posisi scrubber.
 - [ ] S7 Safety: kotak cari "Cari operator, unit, atau lokasi", chip tingkat, Tindak lanjut (Belum ditindak / Sudah dibina / Ditutup), Unit, Hapus filter. Tabel event, titik peta, dan header "{n} dari {total} event" ikut berubah; tabel skor operator ikut kotak cari saja. Filter tanpa hasil: pesan kosong + Hapus filter.
 - [ ] S7 Pengaturan > Aturan alert: navigasi kiri Overspeed / Idle / Fuel / Offline, satu bagian tampil. Ubah angka di Idle lalu pindah ke Fuel: tombol Idle bertanda "Diubah"; isi angka salah: "Cek isian" merah. Simpan sekali menyimpan semua bagian.
@@ -111,7 +110,6 @@ Checklist buat dicoba tangan sebelum merge. Semua fitur ini sudah lulus tes otom
 - [ ] Mode EN (tombol bahasa): tidak ada teks Indonesia tersisa di layar baru.
 - [ ] Demo Panel: reset mengembalikan fleet bawaan, skenario SCN-05/06/09 tetap jalan.
 
-<<<<<<< HEAD
 ## Feedback 14 Nov: Analytics (EWH, tindakan perbaikan)
 
 Jalankan `make migrate` dulu (tabel `corrective_action`).
@@ -136,6 +134,20 @@ Jalankan `make migrate` dulu (tabel `corrective_action`).
 - [ ] Grup daftar bisa dilipat: klik judul "Area front" (chevron berputar, jumlah tetap tampil), muat ulang halaman: grup itu tetap tertutup. Ketik nama di Cari: grup yang cocok terbuka sendiri. Klik geofence di peta yang grupnya tertutup: grup itu terbuka. Sama untuk tab Road (per kode road) dan rambu di tab Rambu & STA.
 - [ ] Lapisan & legenda: kanan atas peta kosong. Kiri bawah ada tombol "Lapisan & legenda"; klik: panel berisi sakelar Patok STA (titik biru), Rambu, Jejak (Site Editor saja), lalu legenda tipe geofence yang ada, Road, Road nonaktif (kalau ada), Terpilih. Tidak ada lagi "Waypoint road". Tab Rute dengan rute terpilih: baris Rute muncul. Tombol Kecilkan menutup; muat ulang halaman: posisi buka/tutup diingat. Panel tidak menutup alat gambar (kiri atas) dan tombol zoom (kanan bawah).
 - [ ] Sorotan terpilih: tab Road, pilih ruas yang lewat dekat kotak destination kuning: garis cyan bertepi putih + pendar berdenyut terlihat jelas di citra satelit dan di samping kuning. Pilih geofence, rambu, dan STA: sorotan cyan yang sama. Sistem dengan kurangi gerak: sorotan tetap tampil, tanpa denyut.
+
+## Feedback 14 Nov: control room lain
+
+Halaman control room lain (jalankan `make seed` dulu supaya truk cadangan DT-108 dan DT-214 ada):
+
+- [ ] Kehadiran, klik operator: "Ringkasan sesi" berupa daftar tegak, satu baris per status (lencana kiri, batang proporsi tipis, durasi rata kanan). Jumlah batang terasa sebanding dengan durasinya.
+- [ ] Lencana status sama lebar dan sejajar di kolom: Unit, Kehadiran (Status dan P2H), Alert, Dispatch (kartu truk dan alat muat). Lencana di teks biasa (header detail unit, hover peta) tetap ringkas.
+- [ ] Semua dropdown `<select>` (Alert, Breakdown, Playback, Laporan, Master Data, Site Editor, editor fleet, Komunikasi, Operator): panah berjarak dari tepi kanan sama dengan jarak teks dari tepi kiri, panah terlihat di tema gelap dan terang, teks panjang tidak menabrak panah.
+- [ ] Operator: di samping kotak cari ada filter Crew, Peran, Foto (Ada foto / Belum ada foto) dan urutan Nama A-Z, Nama Z-A, Terakhir diubah. Ganti foto satu operator, pilih "Terakhir diubah": operator itu paling atas, kartunya menulis "Diubah {tanggal}". Filter tanpa hasil: tombol "Hapus pencarian dan filter".
+- [ ] Setting fleet, buka/buat fleet: di bagian Dumping point ada tombol "Tambah disposal area". Klik: Site Editor terbuka di tab baru, langsung mode gambar polygon dengan tipe Dumping. Simpan disposal baru (hubungkan ke road), kembali ke tab fleet: disposal baru muncul di pilihan tanpa muat ulang.
+- [ ] Komunikasi, chat unit truk: isian "Alat muat untuk pesan cepat" berisi alat muat fleet aktif, bawaan = alat muat fleet unit itu (ditandai "fleet unit ini"); template "Setelah dumping, pindah ke ..." ikut berubah. Kanal broadcast: isian "Jam untuk pesan cepat" (kosong = 30 menit dari sekarang). Isian tidak tampil kalau tidak ada template yang memakainya.
+- [ ] Detail unit yang pernah breakdown: baris "HM saat breakdown terakhir" + jam lapor + "Mesin hidup saat breakdown" (kalau tercatat). Tab Perawatan: kolom "HM saat breakdown dilaporkan".
+- [ ] Unit: 40 unit. DT-108 (HD785-7) dan DT-214 (HD465-7R) Standby di parkiran tanpa fleet; DT-107 breakdown, Cari pengganti menawarkan DT-108.
+- [ ] Tablet, login unit mana pun: di bawah roster ada "Operator cadangan" 4 orang crew shift itu (crew A: Edi Wahyono, Firman Syah, Teddy Gunadi, Rudi Harsono; crew B: Gilang Permana, Junaidi, Agung Wibisono, Samsul Bahri), dan kotak "Operator lain crew ini" memberi hasil saat diketik.
 
 ## Keputusan yang masih menunggu
 

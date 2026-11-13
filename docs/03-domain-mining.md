@@ -76,7 +76,7 @@ Semua angka menit dan jam ada di `packages/domain/src/session.ts` (jangan hardco
 
 Aturan murni di `packages/domain/src/attendance.ts` (dipakai layar, Excel, simulator, seed).
 
-- **Terjadwal** = operator roster (`unit_roster`) crew shift itu (DS crew A, NS crew B) di unit aktif yang punya tablet, operator aktif: 36 per shift (LV-01/LV-02 tanpa tablet tidak ikut).
+- **Terjadwal** = operator roster (`unit_roster`) crew shift itu (DS crew A, NS crew B) di unit aktif yang punya tablet, operator aktif: 38 per shift (LV-01/LV-02 tanpa tablet tidak ikut).
 - **Tepat waktu**: login pertama paling lambat jam mulai shift + 15 menit (`LATE_GRACE_MIN`). Login sebelum shift (jendela 60 menit `EARLY_LOGIN_MIN`) masuk shift itu dan tepat waktu.
 - **Terlambat**: login pertama lewat batas, menit dibulatkan ke atas (06.15.01 jadi "+16 mnt").
 - **Belum hadir** (shift masih berjalan) / **Tidak hadir** (shift sudah selesai): terjadwal tanpa login.
