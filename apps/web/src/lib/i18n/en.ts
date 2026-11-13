@@ -335,6 +335,59 @@ export const EN: Record<string, string> = {
   'belum siap bekerja': 'not ready to work',
   'Terima laporan': 'Acknowledge report',
   Mekanik: 'Mechanic',
+  // feedback 14 Nov: papan Breakdown, Alert Center
+  Urutkan: 'Sort',
+  'Terbaru dulu': 'Newest first',
+  'Terlama dulu': 'Oldest first',
+  'Tingkat tertinggi': 'Highest severity',
+  '{0} dari {1} alert': '{0} of {1} alerts',
+  '{0} alert': '{0} alerts',
+  'Chat ke tablet {0}': 'Chat with {0} tablet',
+  'Ditugaskan ke {0}': 'Assigned to {0}',
+  'Mekanik saat ini': 'Current mechanic',
+  'Ganti mekanik': 'Change mechanic',
+  'Tugaskan mekanik': 'Assign mechanic',
+  'Terima laporan dulu, lalu tugaskan mekanik.': 'Acknowledge the report first, then assign a mechanic.',
+  'Mekanik sedang memperbaiki. Mekanik tidak diganti selama perbaikan berjalan.':
+    'The mechanic is repairing. The mechanic is not changed while the repair is in progress.',
+  'Selesaikan breakdown {0}?': 'Resolve breakdown {0}?',
+  'Unit kembali beroperasi dan operator diminta login ulang lalu P2H.':
+    'The unit returns to operation and the operator is asked to log in again and do the P2H.',
+  'HM selesai diambil otomatis dari HM live unit (sekarang {0}).':
+    "HM at resolve is taken automatically from the unit's live HM (now {0}).",
+  'HM selesai diambil otomatis dari HM live unit saat diselesaikan.':
+    "HM at resolve is taken automatically from the unit's live HM when resolved.",
+  'Cari di kolom {0}': 'Search in {0} column',
+  'Urutan: terlama dulu': 'Order: oldest first',
+  'Urutan: terbaru dulu': 'Order: newest first',
+  'Cari di kolom ini': 'Search this column',
+  'Tutup pencarian': 'Close search',
+  'Lama breakdown sejauh ini': 'Breakdown time so far',
+  'Total lama breakdown': 'Total breakdown time',
+  'Pakai saran kategori {0}': 'Use suggested category {0}',
+  'Saran dari teks laporan operator, klik untuk memakai':
+    "Suggested from the operator's report text, click to use",
+  'Saran: {0}': 'Suggested: {0}',
+  'Lihat di Peta Live': 'View on Live Map',
+  Lapor: 'Reported',
+  '{0} km/jam, {1}': '{0} km/h, {1}',
+  Ready: 'Ready',
+  'diubah {0}': 'changed by {0}',
+  'Perkiraan {0} sampai {1} mnt': 'Estimated {0} to {1} min',
+  Ganti: 'Change',
+  'Batal ganti mekanik': 'Cancel mechanic change',
+  'Alasan tiap unit ada di daftar di bawah.': 'The reason for each unit is in the list below.',
+  'Buka Setting fleet': 'Open Fleet setting',
+  'Breakdown ini sudah selesai. Mekanik tidak perlu ditugaskan.':
+    'This breakdown is already resolved. No mechanic needs to be assigned.',
+  'Alert breakdown hanya bisa ditugaskan ke mekanik. Pilih mekanik dari daftar.':
+    'Breakdown alerts can only be assigned to a mechanic. Pick a mechanic from the list.',
+  'Terima laporan breakdown dulu, lalu tugaskan mekanik.':
+    'Acknowledge the breakdown report first, then assign a mechanic.',
+  '{0} sudah mulai memperbaiki {1}. Mekanik tidak bisa diganti selama perbaikan berjalan.':
+    '{0} has started repairing {1}. The mechanic cannot be changed while the repair is in progress.',
+  '{0} sudah ditugaskan ke breakdown ini. Pilih mekanik lain.':
+    '{0} is already assigned to this breakdown. Pick another mechanic.',
   'Tim Workshop': 'Workshop team',
   'Mulai perbaikan': 'Start repair',
   'Breakdown {0} dicatat': 'Breakdown {0} recorded',
@@ -2775,6 +2828,7 @@ export const EN_PATTERNS: [RegExp, PatternTo][] = [
     (_, who, note) => `Assigned to ${(who as string).replace('Mekanik', 'Mechanic')}${note ?? ''}`,
   ],
   [/^Mekanik (.+) ditugaskan$/, 'Mechanic $1 assigned'],
+  [/^Mekanik diganti dari (.+) ke (.+)$/, 'Mechanic changed from $1 to $2'],
   // broadcast BC03 (SCN-09) dengan jam terisi
   [
     /^Peledakan jam (\d{1,2})[.:](\d{2})\. Kosongkan Pit Utara radius 500 m\.$/,

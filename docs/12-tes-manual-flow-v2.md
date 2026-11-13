@@ -149,6 +149,20 @@ Halaman control room lain (jalankan `make seed` dulu supaya truk cadangan DT-108
 - [ ] Unit: 40 unit. DT-108 (HD785-7) dan DT-214 (HD465-7R) Standby di parkiran tanpa fleet; DT-107 breakdown, Cari pengganti menawarkan DT-108.
 - [ ] Tablet, login unit mana pun: di bawah roster ada "Operator cadangan" 4 orang crew shift itu (crew A: Edi Wahyono, Firman Syah, Teddy Gunadi, Rudi Harsono; crew B: Gilang Permana, Junaidi, Agung Wibisono, Samsul Bahri), dan kotak "Operator lain crew ini" memberi hasil saat diketik.
 
+## Feedback 14 Nov: Breakdown dan Alert Center
+
+- [ ] Breakdown kategori: dari tablet kirim breakdown "rem blong di turunan". Kartu Dilaporkan: "Belum dikategorikan" + chip "Saran: Rem"; klik chip, kategori jadi Rem dan chip hilang. Teks tanpa kata kunci (mis. "unit tidak mau jalan"): tidak ada chip.
+- [ ] Kartu Breakdown: header unit + model + lencana lama breakdown; baris berlabel (Lokasi, Lapor, HM lapor, Mekanik, Ready); tombol aksi sama tinggi di footer dan membungkus rapi di layar 1280 (5 kolom) dan 1024 (3 kolom).
+- [ ] Warna tahap: lencana kolom dan garis kartu Dilaporkan merah, Diterima oranye, Mekanik berangkat kuning, Dalam perbaikan biru, Selesai hijau.
+- [ ] Kolom Breakdown: ikon cari membuka kotak cari kolom itu (Esc menutup dan menghapus), tombol urut mengganti terbaru dulu / terlama dulu. Filter kategori dan cari atas tetap berlaku.
+- [ ] Klik lokasi di kartu aktif: Peta Live terbuka dan mengikuti unit itu di titik breakdown.
+- [ ] Selesaikan: dialog konfirmasi menyebut HM selesai diambil otomatis dari HM live unit (angka sekarang). Kartu Selesai menampilkan HM selesai.
+- [ ] Ganti mekanik: Tugaskan LV-02, lalu di kolom Mekanik berangkat klik "Ganti mekanik", pilih Tim Workshop, Ganti. Kartu dan drawer alert menampilkan Tim Workshop, timeline alert "Mekanik diganti dari LV-02 ke Tim Workshop", LV-02 kembali ke workshop di peta. Setelah Mulai perbaikan, Ganti mekanik hilang.
+- [ ] Drawer alert breakdown: Dilaporkan = "Terima laporan dulu, lalu tugaskan mekanik.", Diterima = pilihan LV-02 Mekanik / Tim Workshop saja (tanpa Tim Safety/Fuelman) + Tugaskan mekanik, Dalam perbaikan = "Mekanik sedang memperbaiki...". Alert overspeed: pilihan Tim Safety, Pengawas LV-01, Fuelman.
+- [ ] Drawer alert: lencana status (mis. Ditangani) tidak menabrak tombol X di lebar 1280 dan HP; sama di drawer Kehadiran, Riwayat hak akses, Cari pengganti, Ritase.
+- [ ] Alert Center: kolom Unit + tombol chat membuka Komunikasi di percakapan unit itu; Urutkan Terbaru dulu / Terlama dulu / Tingkat tertinggi; cari "DT-1" menampilkan "{n} dari {total} alert".
+- [ ] Cari pengganti tanpa kandidat: kotak alasan, daftar "Tidak bisa dipakai" langsung terbuka, tombol "Buka Setting fleet" ke Dispatch > Setting fleet.
+
 ## Keputusan yang masih menunggu
 
 Lihat `PROGRESS.md > Pertanyaan untuk Abel`.

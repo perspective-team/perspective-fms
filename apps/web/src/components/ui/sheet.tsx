@@ -59,6 +59,8 @@ function SheetContent({
             'inset-x-0 top-0 h-auto border-b data-[state=closed]:slide-out-to-top data-[state=open]:slide-in-from-top',
           side === 'bottom' &&
             'inset-x-0 bottom-0 h-auto border-t data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom',
+          // ruang untuk tombol tutup (X) di pojok kanan atas: isi header (lencana status dll.) tidak menabraknya
+          showCloseButton && '[&>[data-slot=sheet-header]]:pr-12',
           className,
         )}
         {...props}
