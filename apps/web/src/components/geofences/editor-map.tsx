@@ -26,6 +26,7 @@ import {
   ringCenter,
   scaleFactor,
   scaleRing,
+  smoothLine,
   translateRing,
 } from './draw'
 
@@ -61,6 +62,8 @@ type Props = {
   onNodeClick?: (nodeId: string) => void
   /** tab Jalan: titik jalan yang sedang digambar, klik tambah titik, klik dua kali selesai */
   roadDraft?: [number, number][]
+  /** garis jalan dihaluskan (Catmull-Rom) di pratinjau, sama dengan yang disimpan */
+  roadSmooth?: boolean
   onRoadPoint?: (p: [number, number]) => void
   onRoadFinish?: () => void
   /** tab Rambu & STA: klik peta = titik STA manual */
@@ -173,13 +176,14 @@ function roadDraftFeatures(
   snap: Snap | null,
   pxPerM: number,
   sta: LngLat | null,
+  smooth: boolean,
 ): FeatureCollection {
   const out: Feature[] = []
   const line = cursorAt ? [...pts, snap && snap.kind !== 'free' ? snap.lonlat : cursorAt] : pts
   if (line.length >= 2)
     out.push({
       type: 'Feature',
-      geometry: { type: 'LineString', coordinates: line },
+      geometry: { type: 'LineString', coordinates: smooth ? smoothLine(line) : line },
       properties: { role: 'line' },
     })
   pts.forEach((p, i) => {
@@ -234,8 +238,9 @@ export function EditorMap(props: Props) {
     const snap = c && graph.current ? snapEndpoint(graph.current, c, SNAP_M) : null
     // px per meter di lintang site: 2^zoom x 512 px per keliling bumi
     const pxPerM = (512 * 2 ** m.getZoom()) / (40_075_016.7 * Math.cos((meta.center[1] * Math.PI) / 180))
+    // titik jalan tetap tampil setelah selesai digambar (form diisi), kursor cuma saat menggambar
     ;(m.getSource('road-draft') as GeoJSONSource | undefined)?.setData(
-      roadDraftFeatures(p.tool === 'road' ? (p.roadDraft ?? []) : [], c, snap, pxPerM, p.staPoint ?? null),
+      roadDraftFeatures(p.roadDraft ?? [], c, snap, pxPerM, p.staPoint ?? null, p.roadSmooth ?? false),
     )
   }
 
@@ -739,7 +744,7 @@ export function EditorMap(props: Props) {
   useEffect(() => {
     if (tool !== 'road') roadCursor.current = null
     if (ready) redrawRoad()
-  }, [ready, tool, props.roadDraft, props.staPoint, roads])
+  }, [ready, tool, props.roadDraft, props.roadSmooth, props.staPoint, roads])
 
   // jalan, simpul, STA dari DB
   useEffect(() => {

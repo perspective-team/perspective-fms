@@ -6,12 +6,16 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import type { Feature, LineString } from 'geojson'
 import { Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
+import { signIconUrl } from '@/components/map/icons'
 import { ErrorState, LoadingRows } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
+import { confirm } from '@/components/ui/confirm-dialog'
 import { Input } from '@/components/ui/input'
+import { type SearchOption, SearchSelect } from '@/components/ui/search-select'
 import { ApiError, api } from '@/lib/api'
 import { tr } from '@/lib/i18n'
 import { type SignProps, useRoads } from '@/lib/queries'
+import { readThemeColors } from '@/lib/theme-colors'
 import { cn } from '@/lib/utils'
 import { SIGN_LABEL } from './labels'
 import { notify } from './notify'
@@ -236,6 +240,23 @@ const fieldCls = 'flex flex-col gap-1.5 text-label text-ink-2'
 const selectCls =
   'h-9 rounded-control border border-line bg-surface-2 px-2 text-ui text-ink focus-visible:outline-2 focus-visible:outline-accent'
 
+// ikon digambar sekali per sesi, sama dengan ikon rambu di peta (warna rambu tidak ikut tema)
+let signIcons: Record<string, string> | null = null
+
+/** Opsi jenis rambu: ikon peta + nama. */
+function signOptions(): SearchOption<SignType>[] {
+  if (!signIcons) {
+    const c = readThemeColors()
+    signIcons = Object.fromEntries(SIGN_TYPES.map((t) => [t, signIconUrl(t, c)]))
+  }
+  const icons = signIcons
+  return SIGN_TYPES.map((t) => ({
+    value: t,
+    label: SIGN_LABEL[t],
+    icon: <img src={icons[t]} alt="" aria-hidden width={20} height={20} className="size-5 shrink-0" />,
+  }))
+}
+
 const DIRECTION_LABEL = { both: 'Dua arah', forward: 'Searah ruas', reverse: 'Berlawanan' } as const
 
 function directionText(
@@ -296,20 +317,15 @@ export function SignPanel({ editor: e, readOnly = false }: { editor: SignEditor;
         </p>
       </div>
       <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-4 py-4">
-        <label className={fieldCls}>
+        <div className={fieldCls}>
           {tr('Jenis rambu')}
-          <select
-            className={selectCls}
+          <SearchSelect
+            aria-label={tr('Jenis rambu')}
             value={f.signType}
-            onChange={(ev) => e.set('signType', ev.target.value as SignType)}
-          >
-            {SIGN_TYPES.map((t) => (
-              <option key={t} value={t}>
-                {SIGN_LABEL[t]}
-              </option>
-            ))}
-          </select>
-        </label>
+            options={signOptions()}
+            onChange={(v) => e.set('signType', v)}
+          />
+        </div>
         {f.signType === 'speed_limit' ? (
           <label className={fieldCls} htmlFor="sign-limit">
             {tr('Batas speed (km/jam)')}
@@ -362,10 +378,19 @@ export function SignPanel({ editor: e, readOnly = false }: { editor: SignEditor;
             size="sm"
             className="ml-auto text-st-breakdown hover:text-st-breakdown"
             disabled={e.remove.isPending}
-            onClick={() => {
-              if (window.confirm(tr('Hapus {0}? Tindakan ini tidak bisa dibatalkan.', signText(s))))
-                e.remove.mutate(s.id)
-            }}
+            onClick={() =>
+              void confirm({
+                title: tr('Hapus rambu {0}?', signText(s)),
+                message: tr(
+                  'Rambu {0} di {1} hilang dari peta dan tablet. Tindakan ini tidak bisa dibatalkan.',
+                  s.id,
+                  s.road,
+                ),
+                confirmLabel: tr('Hapus rambu'),
+                destructive: true,
+                onConfirm: () => e.remove.mutateAsync(s.id),
+              })
+            }
           >
             <Trash2 />
             {tr('Hapus rambu')}
