@@ -376,14 +376,31 @@ export function EditorMap(props: Props) {
             'line-dasharray': ['case', ['get', 'isActive'], ['literal', [1, 0]], ['literal', [2, 2]]],
           },
         },
-        // sorotan fitur terpilih (geofence, ruas, rute, rambu, STA): opasitas berdenyut lewat startPulse
+        // sorotan fitur terpilih (geofence, ruas, rute, rambu, STA): garis cyan tetap di atas tepi putih
+        // (terbaca di citra satelit dan di samping zona kuning), plus pendar cyan yang berdenyut lewat startPulse
         {
           id: 'sel-glow',
           type: 'line',
           source: 'sel',
           filter: ['!=', ['geometry-type'], 'Point'],
           layout: { 'line-cap': 'round', 'line-join': 'round' },
-          paint: { 'line-color': c.accent, 'line-width': 9, 'line-blur': 4, 'line-opacity': 0.9 },
+          paint: { 'line-color': c['map-select'], 'line-width': 18, 'line-blur': 8, 'line-opacity': 0.7 },
+        },
+        {
+          id: 'sel-casing',
+          type: 'line',
+          source: 'sel',
+          filter: ['!=', ['geometry-type'], 'Point'],
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: { 'line-color': c['map-select-casing'], 'line-width': 7 },
+        },
+        {
+          id: 'sel-line',
+          type: 'line',
+          source: 'sel',
+          filter: ['!=', ['geometry-type'], 'Point'],
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: { 'line-color': c['map-select'], 'line-width': 3.5 },
         },
         {
           id: 'sel-glow-pt',
@@ -391,12 +408,34 @@ export function EditorMap(props: Props) {
           source: 'sel',
           filter: ['==', ['geometry-type'], 'Point'],
           paint: {
-            'circle-radius': 16,
-            'circle-color': c.accent,
-            'circle-opacity': 0.3,
-            'circle-stroke-color': c.accent,
+            'circle-radius': 20,
+            'circle-color': c['map-select'],
+            'circle-blur': 0.6,
+            'circle-opacity': 0.5,
+          },
+        },
+        {
+          id: 'sel-pt',
+          type: 'circle',
+          source: 'sel',
+          filter: ['==', ['geometry-type'], 'Point'],
+          paint: {
+            'circle-radius': 13,
+            'circle-color': 'transparent',
+            'circle-stroke-color': c['map-select'],
             'circle-stroke-width': 3,
-            'circle-stroke-opacity': 1,
+          },
+        },
+        {
+          id: 'sel-pt-casing',
+          type: 'circle',
+          source: 'sel',
+          filter: ['==', ['geometry-type'], 'Point'],
+          paint: {
+            'circle-radius': 16,
+            'circle-color': 'transparent',
+            'circle-stroke-color': c['map-select-casing'],
+            'circle-stroke-width': 1.5,
           },
         },
         {
@@ -877,9 +916,8 @@ export function EditorMap(props: Props) {
     )
     if (!highlight) return
     return startPulse(m, [
-      { layer: 'sel-glow', prop: 'line-opacity', lo: 0.2, hi: 0.9 },
-      { layer: 'sel-glow-pt', prop: 'circle-opacity', lo: 0.05, hi: 0.3 },
-      { layer: 'sel-glow-pt', prop: 'circle-stroke-opacity', lo: 0.3, hi: 1 },
+      { layer: 'sel-glow', prop: 'line-opacity', lo: 0.15, hi: 0.75 },
+      { layer: 'sel-glow-pt', prop: 'circle-opacity', lo: 0.1, hi: 0.55 },
     ])
   }, [ready, highlight])
 

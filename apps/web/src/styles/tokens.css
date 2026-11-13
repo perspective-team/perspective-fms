@@ -46,6 +46,9 @@
   --sign-face: #ffffff;
   --sign-rim: #d03b3b;
   --sign-ink: #1d1f1c;
+  /* sorotan fitur terpilih di peta Site: cyan + tepi putih, beda dari zona kuning, citra satelit, dan STA biru */
+  --map-select: #22d3ee;
+  --map-select-casing: #ffffff;
   --shadow-float: 0 8px 24px rgb(0 0 0 / 0.45);
   --status-outline: transparent;
 }
