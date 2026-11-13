@@ -670,7 +670,11 @@ export async function state(t: TabletSession) {
       unitKind: kind,
     },
     unit: ctx.unit,
-    operator: ctx.operator,
+    operator: ctx.operator && {
+      ...ctx.operator,
+      /** kunci cache `?v=` untuk GET /api/tablet/photo, null = belum ada foto */
+      photoUpdatedAt: ctx.operator.photoUpdatedAt?.toISOString() ?? null,
+    },
     fleet,
     live: u,
     delayCodes: codes,

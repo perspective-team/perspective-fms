@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test'
-import { login } from './helpers'
+import { BASE_URL, login, PASSWORD } from './helpers'
+import { releaseTablet, startTabletShift, tabletState, waitTabletMain } from './tablet-helpers'
 
 // Menu Operator: kartu foto + nama + NIK, ubah foto/NIK (hak Master Data), foto disimpan di DB.
 // Foto OPR-1001 dihapus di akhir tes (data seed tanpa foto). Screenshot ke output/screenshots/e2e-operators-*.png.
@@ -82,6 +83,58 @@ test.describe('operator', () => {
     const del = await page.request.delete(`/api/operators/${OP}/photo`)
     expect(del.ok()).toBeTruthy()
     expect((await page.request.get(`/api/operators/${OP}/photo`)).status()).toBe(404)
+  })
+
+  test('bar atas tablet: inisial tanpa foto, foto operator sesi ini', async ({ page, playwright }) => {
+    test.setTimeout(180_000)
+    const dispatcher = await playwright.request.newContext({ baseURL: BASE_URL })
+    let opId: string | null = null
+    try {
+      expect(
+        (
+          await dispatcher.post('/api/auth/login', { data: { username: 'dispatcher', password: PASSWORD } })
+        ).ok(),
+      ).toBeTruthy()
+      await startTabletShift(page, 'DT-106')
+      await waitTabletMain(page, 'Shift selesai')
+      const op = (await tabletState(page)).operator as {
+        id: string
+        name: string
+        photoUpdatedAt: string | null
+      }
+      // foto asli operator ini tidak boleh tertimpa tes
+      test.skip(op.photoUpdatedAt !== null, `${op.id} sudah punya foto`)
+      opId = op.id
+      // tanpa foto: inisial, tanpa gambar, endpoint 404
+      const head = page.getByTestId('tablet-operator')
+      await expect(head).toContainText(op.name)
+      await expect(head.locator('img')).toHaveCount(0)
+      expect((await page.request.get('/api/tablet/photo')).status()).toBe(404)
+
+      const put = await dispatcher.put(`/api/operators/${op.id}/photo`, {
+        data: PNG,
+        headers: { 'Content-Type': 'image/png' },
+      })
+      expect(put.ok()).toBeTruthy()
+      const s = await tabletState(page)
+      expect(s.operator.photoUpdatedAt).toBeTruthy()
+      expect(Object.keys(s.operator)).not.toContain('simProfile')
+      const img = await page.request.get(
+        `/api/tablet/photo?v=${encodeURIComponent(s.operator.photoUpdatedAt)}`,
+      )
+      expect(img.headers()['content-type']).toBe('image/png')
+      await page.reload()
+      await waitTabletMain(page, 'Shift selesai')
+      await expect(head.locator('img')).toBeVisible()
+      await page.screenshot({ path: 'output/screenshots/e2e-operators-tablet-header.png' })
+      // tanpa sesi tablet: ditolak
+      await releaseTablet(page)
+      expect((await page.request.get('/api/tablet/photo')).status()).toBe(401)
+    } finally {
+      if (opId) await dispatcher.delete(`/api/operators/${opId}/photo`)
+      await releaseTablet(page)
+      await dispatcher.dispose()
+    }
   })
 
   test('role tanpa Master Data: lihat saja, ubah ditolak', async ({ page }) => {

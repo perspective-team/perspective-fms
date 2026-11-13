@@ -23,7 +23,11 @@ export async function updateController(req: Request, raw: string) {
 /** GET /api/operators/:id/photo: gambar. URL memakai `?v=<photoUpdatedAt>`, jadi aman di-cache lama. */
 export async function photoController(raw: string) {
   await requireAccess()
-  const p = await service.photo(key(raw))
+  return photoResponse(await service.photo(key(raw)))
+}
+
+/** Respon gambar foto operator, dipakai juga GET /api/tablet/photo. */
+export function photoResponse(p: Awaited<ReturnType<typeof service.photo>>) {
   return new NextResponse(new Uint8Array(p.photo), {
     headers: {
       'Content-Type': p.photoMime,

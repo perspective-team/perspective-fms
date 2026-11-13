@@ -1,6 +1,8 @@
 import 'server-only'
 import { ok, parseJson } from '../../http'
 import { sendMessageSchema } from '../chat/chat.schema'
+import { photoResponse } from '../operators/operators.controller'
+import * as operators from '../operators/operators.service'
 import {
   fitCheckSchema,
   loginSchema,
@@ -32,6 +34,12 @@ export async function logoutController() {
 
 export async function stateController() {
   return ok(await service.state(await service.requireTablet()))
+}
+
+/** GET /api/tablet/photo: foto operator sesi tablet ini saja (404 kalau belum ada), URL memakai `?v=`. */
+export async function photoController() {
+  const t = await service.requireTablet()
+  return photoResponse(await operators.photo(t.operatorId))
 }
 
 export async function p2hController(req: Request) {
