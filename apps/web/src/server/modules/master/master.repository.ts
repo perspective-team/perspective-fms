@@ -19,8 +19,18 @@ export async function delayCodes(): Promise<DelayCodeRow[]> {
 
 /** Daftar operator tanpa data sensitif (sim_profile & PIN tidak pernah keluar). */
 export async function operators() {
-  return db()<{ id: string; name: string; crew: string; role: string; title: string | null }[]>`
-    SELECT id, full_name AS name, crew, role, title FROM operator WHERE is_active ORDER BY id`
+  return db()<
+    {
+      id: string
+      name: string
+      crew: string
+      role: string
+      title: string | null
+      photoUpdatedAt: Date | null
+    }[]
+  >`
+    SELECT id, full_name AS name, crew, role, title, photo_updated_at
+    FROM operator WHERE is_active ORDER BY id`
 }
 
 export async function unitsDetail() {

@@ -175,6 +175,7 @@ test.describe
         units: 'Unit',
         alerts: 'Alert Center',
         attendance: 'Kehadiran',
+        operators: 'Operator',
         cameras: 'Kamera',
         chat: 'Komunikasi',
         safety: 'Safety',

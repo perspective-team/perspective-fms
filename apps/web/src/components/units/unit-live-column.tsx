@@ -6,10 +6,12 @@ import Link from 'next/link'
 import { useMemo } from 'react'
 import { LoadBadge } from '@/components/live/load-badge'
 import { StatusBadge } from '@/components/live/status-badge'
+import { OperatorAvatar } from '@/components/operators/operator-avatar'
 import { Button } from '@/components/ui/button'
 import { tr } from '@/lib/i18n'
 import { liveOperator } from '@/lib/live/operator'
 import { siteNow, useUnits } from '@/lib/live/store'
+import { photoUrl } from '@/lib/operator-photo'
 import {
   reasonText,
   useFleets,
@@ -60,6 +62,7 @@ export function UnitLiveColumn({
     names,
     rosterName: crew === 'A' ? master?.crewAName : master?.crewBName,
   })
+  const loggedOp = u?.loggedIn ? operators.data?.find((o) => o.id === u.operatorId) : undefined
   const loginAt = u?.loginAt ?? stats.data?.loginAt
   const fleetId = u ? u.fl : (master?.fleetId ?? null)
   const fleet = fleets.data?.find((f) => f.id === fleetId)
@@ -116,6 +119,13 @@ export function UnitLiveColumn({
             </>
           ) : null}
           <Row label={tr('Operator')}>
+            {loggedOp ? (
+              <OperatorAvatar
+                name={loggedOp.name}
+                src={photoUrl(loggedOp.id, loggedOp.photoUpdatedAt)}
+                className="mr-1.5 size-6 align-middle text-label"
+              />
+            ) : null}
             {operator.name ?? '-'}{' '}
             {operator.name && !operator.scheduled && loginAt ? (
               <span className="text-ink-3">{tr('login {0}', fmtTime(loginAt))}</span>

@@ -175,7 +175,15 @@ export function useUnitHistory(id: string, days: number, enabled: boolean, offse
   })
 }
 
-export type OperatorLite = { id: string; name: string; crew: string; role: string; title: string | null }
+export type OperatorLite = {
+  id: string
+  name: string
+  crew: string
+  role: string
+  title: string | null
+  /** ISO, null = belum ada foto (tampil inisial) */
+  photoUpdatedAt: string | null
+}
 
 export function useOperators() {
   return useQuery({

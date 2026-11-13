@@ -70,6 +70,7 @@ describe('katalog hak akses', () => {
           'overview',
           'alerts',
           'attendance',
+          'operators',
           'cameras',
           'dispatch',
           'chat',
@@ -87,7 +88,18 @@ describe('katalog hak akses', () => {
       safety: {
         fullAccess: false,
         homeKey: 'live',
-        keys: ['live', 'units', 'alerts', 'attendance', 'cameras', 'chat', 'safety', 'playback', 'reports'],
+        keys: [
+          'live',
+          'units',
+          'alerts',
+          'attendance',
+          'operators',
+          'cameras',
+          'chat',
+          'safety',
+          'playback',
+          'reports',
+        ],
       },
       manager: {
         fullAccess: false,
@@ -97,6 +109,7 @@ describe('katalog hak akses', () => {
           'units',
           'overview',
           'attendance',
+          'operators',
           'maintenance',
           'production',
           'fuel',
@@ -117,7 +130,7 @@ describe('katalog hak akses', () => {
       },
       developer: { fullAccess: true, homeKey: 'live', keys: [] },
     })
-    expect(map.admin.keys).toHaveLength(18)
+    expect(map.admin.keys).toHaveLength(19)
     expect(ACCESS_CATALOG.find((c) => c.key === 'geofences')?.label).toBe('Site Monitoring')
     expect(ACCESS_CATALOG.find((c) => c.key === 'site_editor')).toMatchObject({
       group: 'controlling',

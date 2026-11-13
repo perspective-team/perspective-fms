@@ -15,6 +15,7 @@ export const ACCESS_KEYS = [
   'overview',
   'alerts',
   'attendance',
+  'operators',
   'cameras',
   'dispatch',
   'chat',
@@ -77,6 +78,13 @@ export const ACCESS_CATALOG: readonly AccessCatalogItem[] = [
     group: 'monitoring',
     label: 'Kehadiran',
     description: 'Hadir, terlambat, dan belum hadir operator per shift',
+    lockedTo: null,
+  },
+  {
+    key: 'operators',
+    group: 'monitoring',
+    label: 'Operator',
+    description: 'Foto, nama, dan NIK setiap operator',
     lockedTo: null,
   },
   {
