@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { Suspense } from 'react'
+import { PageBody } from '@/components/shell/page-header'
 import { LoadingRows } from '@/components/states/states'
 import { UnitDetailView } from '@/components/units/unit-detail-view'
 import { currentKeys } from '@/server/auth/access'
@@ -24,9 +25,9 @@ export default async function UnitDetailPage({ params }: Props) {
   return (
     <Suspense
       fallback={
-        <div className="p-6">
+        <PageBody>
           <LoadingRows rows={8} />
-        </div>
+        </PageBody>
       }
     >
       <UnitDetailView unitId={id} keys={keys} />

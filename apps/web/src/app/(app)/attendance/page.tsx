@@ -1,5 +1,6 @@
 import { Suspense } from 'react'
 import { AttendanceView } from '@/components/attendance/attendance-view'
+import { PageBody } from '@/components/shell/page-header'
 import { LoadingRows } from '@/components/states/states'
 import { pageTitle } from '@/server/i18n'
 
@@ -9,9 +10,9 @@ export default function AttendancePage() {
   return (
     <Suspense
       fallback={
-        <div className="p-6">
+        <PageBody>
           <LoadingRows rows={8} />
-        </div>
+        </PageBody>
       }
     >
       <AttendanceView />

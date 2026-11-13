@@ -29,7 +29,7 @@ export function DispatchView() {
   ]
 
   return (
-    <PageBody className="max-w-none gap-4">
+    <PageBody className="gap-4">
       <PageHeader
         title="Dispatch"
         description={
