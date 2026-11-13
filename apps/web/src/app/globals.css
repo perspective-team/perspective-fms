@@ -48,6 +48,12 @@
   --color-gf-dumping: var(--gf-dumping);
   --color-gf-destination: var(--gf-destination);
   --color-gf-waypoint: var(--gf-waypoint);
+  --color-road-fill: var(--road-fill);
+  --color-road-casing: var(--road-casing);
+  --color-sign-face: var(--sign-face);
+  --color-sign-rim: var(--sign-rim);
+  --color-map-select: var(--map-select);
+  --color-map-select-casing: var(--map-select-casing);
 
   --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
 
