@@ -215,6 +215,39 @@ describe('routeManeuvers', () => {
     ])
   })
 
+  it('cabang Y: ambil kiri / kanan, juga saat kode jalan tetap', () => {
+    // cabang kiri ~30 derajat, cabang kanan ~30 derajat
+    const FL: [string, number, number] = ['FL', -100, 373]
+    const FR: [string, number, number] = ['FR', 100, 373]
+    const nodesY = [...nodesT, node('FL', -100, 373), node('FR', 100, 373)]
+    const y2 = new RoadGraph(
+      [edge('AJ', 'HR-01', A, J), edge('JB', 'HR-01', J, B), edge('JFL', 'HR-02', J, FL)],
+      nodesY,
+    )
+    expect(routeManeuvers(y2, [f('AJ'), f('JFL')], 'A').map((x) => [x.kind, x.road, x.from])).toEqual([
+      ['keep_left', 'HR-02', 'HR-01'],
+      ['arrive', 'HR-02', 'HR-02'],
+    ])
+    expect(routeManeuvers(y2, [f('AJ'), f('JB')], 'A').map((x) => [x.kind, x.road, x.from])).toEqual([
+      ['keep_right', 'HR-01', 'HR-01'],
+      ['arrive', 'HR-01', 'HR-01'],
+    ])
+    // tiga cabang ke depan: yang tengah bukan "ambil", jalan sama = tanpa langkah
+    const y3 = new RoadGraph(
+      [
+        edge('AJ', 'HR-01', A, J),
+        edge('JB', 'HR-01', J, B),
+        edge('JFL', 'HR-02', J, FL),
+        edge('JFR', 'HR-03', J, FR),
+      ],
+      nodesY,
+    )
+    expect(routeManeuvers(y3, [f('AJ'), f('JB')], 'A').map((x) => x.kind)).toEqual(['arrive'])
+    expect(routeManeuvers(y3, [f('AJ'), f('JFR')], 'A').map((x) => x.kind)).toEqual(['keep_right', 'arrive'])
+    // simpang + biasa (kiri/kanan 90 derajat) tetap bukan cabang
+    expect(routeManeuvers(graph(), [f('AJ'), f('JB')], 'A').map((x) => x.kind)).toEqual(['arrive'])
+  })
+
   it('simpul 2 ruas bukan simpang', () => {
     expect(routeManeuvers(graph(false), [f('AJ'), f('JB')], 'A').map((x) => x.kind)).toEqual(['arrive'])
     const bend = new RoadGraph([edge('AJ', 'HR-01', A, J), edge('JL', 'HR-01', J, L)], nodesT)
