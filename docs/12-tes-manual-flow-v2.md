@@ -163,6 +163,14 @@ Halaman control room lain (jalankan `make seed` dulu supaya truk cadangan DT-108
 - [ ] Alert Center: kolom Unit + tombol chat membuka Komunikasi di percakapan unit itu; Urutkan Terbaru dulu / Terlama dulu / Tingkat tertinggi; cari "DT-1" menampilkan "{n} dari {total} alert".
 - [ ] Cari pengganti tanpa kandidat: kotak alasan, daftar "Tidak bisa dipakai" langsung terbuka, tombol "Buka Setting fleet" ke Dispatch > Setting fleet.
 
+## Feedback 14 Nov: Dispatch board
+
+- [ ] Dispatch > Papan, header kolom: klik lokasi "Front Pit Utara" (ikon pin): Peta Live terbuka dengan excavator itu terpilih dan diikuti (`/live?unit=EX-01`). Arahkan kursor: tooltip "Buka EX-01 di Peta Live".
+- [ ] Header kolom berisi daftar berlabel: Material, Dumping point, Jarak angkut ("3,3 km"), Produksi shift ("3.202 BCM, 80 rit"); label abu, nilai tebal biasa. MF gauge di bawahnya dipisah garis tipis.
+- [ ] Kartu truk tiga baris tetap: kode + "14 rit, ±560 BCM", nama operator (tooltip nama lengkap kalau terpotong), lalu chip muatan + status. Chip "Bermuatan" (ikon kotak centang, garis kuning tipis) dan "Kosong" (ikon kotak terbuka, garis abu) ukurannya sama, tidak ada lagi blok kuning penuh.
+- [ ] Truk breakdown: "Cari pengganti", "Perintah: ..." dan "Belum diterima" tampil utuh, turun ke baris kedua kalau tidak muat (tidak ada lagi "Bel...").
+- [ ] Lebar 1280, 1440, 1920: kolom 256 px, kolom Tanpa assignment 236 px, papan menggulir mendatar kalau kolom tidak muat; halaman tidak ikut menggulir mendatar.
+
 ## Keputusan yang masih menunggu
 
 Lihat `PROGRESS.md > Pertanyaan untuk Abel`.
