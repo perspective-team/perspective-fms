@@ -104,6 +104,7 @@ Rumus (W = operating + delay, S = standby, R = breakdown + maintenance, T = W + 
 - **MA** (Mechanical Availability) = W / (W + R)
 - **UA** (Use of Availability) = W / (W + S)
 - **EU** (Effective Utilization) = W / T
+- **EWH** (Effective Working Hours) per unit = jam `operating` saja (W tanpa delay; standby dan perbaikan memang di luar W). EWH fleet/site = jumlah EWH unit produksi (dump truck + excavator). Dasar produktivitas per jam. Field `EWH` (detik) di `computeTimeModel`. Tampil di kartu Ringkasan (total + rata-rata per unit, rincian per unit) dan tab Kinerja detail unit.
 
 Target demo: PA 90%, MA 88%, UA 80%, EU 72%. Tampilkan juga "Delay" terpisah karena antrian adalah hal yang paling bisa diperbaiki lewat dispatch.
 
@@ -113,10 +114,10 @@ Dispatcher mencatat cuaca lewat tombol cuaca di topbar (Hujan/Cerah). Tiap perub
 
 - **Standby hujan** (`S_hujan`) = detik standby unit produksi yang jatuh di dalam jam hujan.
 - **UA** = W / (W + S - S_hujan). Hujan di luar kendali operasi, jadi standby saat hujan tidak menurunkan UA. PA, MA, EU tidak berubah.
-- **EWH** (Effective Working Hours) fleet = jam shift berjalan dikurangi jam hujan.
+- **Jam kerja tanpa hujan** fleet (`effectiveWorkingHours` di `weather.ts`, dulu ditulis "EWH") = jam shift berjalan dikurangi jam hujan. Bukan EWH model waktu di atas; belum diekspor, menunggu fitur cuaca (D-3).
 - **Produktivitas fleet** (BCM/jam atau ton/jam) = produksi fleet shift ini / EWH (minimal 0,1 jam).
 
-Dipakai di KPI shift berjalan yang dihitung worker (UA di strip KPI Peta Live, `prodPerHour` per fleet). Jam hujan dan EWH shift ini tampil di menu cuaca topbar. Laporan histori belum memakai koreksi hujan.
+Dipakai di KPI shift berjalan yang dihitung worker (UA di strip KPI Peta Live, `prodPerHour` per fleet). Jam hujan dan jam kerja tanpa hujan shift ini tampil di menu cuaca topbar. Laporan histori belum memakai koreksi hujan.
 
 ### Pareto kendala dan produktivitas per jam (Ringkasan, Laporan)
 
@@ -125,6 +126,8 @@ Rumus di `packages/domain/src/report.ts`:
 - **Pareto kendala** = jam unit per kategori: breakdown per kategori (dipotong di batas periode) + Standby/Delay per alasan (`delay_code`), tanpa S03, S04, S12, S13 (ISHOMA, ganti shift & P2H, istirahat, sholat). Antri muat/buang sudah tercatat worker sebagai Delay beralasan, jadi tidak dihitung lagi dari cycle. Urut terbesar, maks 8 batang (sisanya "Kendala lain"), garis = persen kumulatif dari total.
 - **Plan per jam fleet** = `fleet.calibration.productivity_per_hour` (angka perencanaan Setting fleet, sudah memasukkan JOB_EFF 0,83).
 - **Actual per jam ke-i shift** = volume ritase fleet yang dump di jam ke-i shift / jumlah shift (kode sama, mulai di periode) yang jam ke-i-nya sudah selesai. Jam yang sedang berjalan tidak dihitung. Kolom jam ikut shift terakhir di periode.
+- **Kunci kendala** tiap batang pareto: `bd:<kode kategori breakdown>` atau `dc:<kode delay>` ("Kendala lain" tanpa kunci). Dipakai tindakan perbaikan.
+- **Peningkatan** tindakan perbaikan (`improvement` di `report.ts`): baseline = jam kendala di periode Ringkasan saat tindakan dibuat (`baseline_hours` dalam `baseline_window_h` jam). Sesudah = jam kendala yang sama dari tindakan dibuat sampai sekarang (atau sampai ditandai selesai). Dibandingkan per 24 jam karena panjang jendelanya beda: `sebelum = baseline / jendela x 24`, `sesudah = jam sesudah / jendela sesudah x 24`, delta = (sesudah - sebelum) / sebelum. Turun = membaik. Jendela sesudah di bawah 1 jam = belum ada angka.
 - **Problem productivity fleet** = alasan Standby/Delay dengan jam terbanyak di unit fleet itu (truk ikut fleet tempat ritasenya paling banyak di periode, excavator ikut `fleet.loader_unit_id`).
 
 ### Urutan status operator tablet

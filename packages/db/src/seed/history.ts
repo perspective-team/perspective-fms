@@ -793,6 +793,59 @@ export async function seedHistory(
     )
   }
   counts.weather_log = weather.length
+
+  // 3 contoh tindakan perbaikan (Ringkasan > Pareto kendala): baseline angka contoh, jendela 7 hari.
+  // day(n) = n hari sebelum shift berjalan (negatif = ke depan): dikerjakan, selesai, terbuka lewat tempo
+  const day = (n: number) => new Date(cutoff - n * 86_400_000)
+  const actions = [
+    {
+      key: 'dc:D01',
+      label: 'Antri muat',
+      title: 'Tambah excavator cadangan di front OB',
+      pic: 'Hendra (Supervisor Pit)',
+      created: 9,
+      done: null,
+      due: -3,
+      baseline: 46.5,
+    },
+    {
+      key: 'bd:B01',
+      label: 'Ban pecah / bocor',
+      title: 'Grading ulang jalan hauling KM 3 sampai KM 5',
+      pic: 'Agus (Road maintenance)',
+      created: 12,
+      done: 4,
+      due: 6,
+      baseline: 18,
+    },
+    {
+      key: 'dc:F02',
+      label: 'Front licin',
+      title: 'Siapkan material sirtu untuk front saat hujan',
+      pic: 'Rudi (Pit control)',
+      created: 3,
+      done: null,
+      due: 1,
+      baseline: 9.5,
+    },
+  ]
+  await sql`INSERT INTO corrective_action ${sql(
+    actions.map((a) => ({
+      problemKey: a.key,
+      problemLabel: a.label,
+      title: a.title,
+      pic: a.pic,
+      dueDate: siteDate(day(a.due)),
+      status: a.done == null ? (a.created > 5 ? 'in_progress' : 'open') : 'done',
+      baselineHours: a.baseline,
+      baselineWindowH: 168,
+      createdBy: 'manager',
+      createdAt: day(a.created),
+      updatedAt: day(a.done ?? a.created),
+      doneAt: a.done == null ? null : day(a.done),
+    })),
+  )}`
+  counts.corrective_action = actions.length
   return counts
 }
 

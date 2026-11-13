@@ -2446,6 +2446,70 @@ export const EN: Record<string, string> = {
   'Kata cari tidak cocok dengan nama, NIK, atau unit operator mana pun.':
     'The search does not match any operator name, employee no., or unit.',
   'Daftar operator': 'Operator list',
+
+  // Ringkasan: EWH dan tindakan perbaikan
+  'Klik untuk lihat per unit.': 'Click to see per unit.',
+  'EWH (jam operasi tanpa delay, standby, perbaikan) per unit produksi, dari yang paling rendah.':
+    'EWH (operating hours without delay, standby, repair) per production unit, lowest first.',
+  'Rata-rata {0} jam per unit': 'Average {0} h per unit',
+  'PA (Physical Availability): jam siap pakai (kerja + standby) dibagi total jam.':
+    'PA (Physical Availability): ready hours (working + standby) divided by total hours.',
+  'MA (Mechanical Availability): jam kerja dibagi jam kerja + jam perbaikan.':
+    'MA (Mechanical Availability): working hours divided by working + repair hours.',
+  'UA (Use of Availability): jam kerja dibagi jam siap pakai.':
+    'UA (Use of Availability): working hours divided by ready hours.',
+  'EU (Effective Utilization): jam kerja dibagi total jam.':
+    'EU (Effective Utilization): working hours divided by total hours.',
+  'EWH (Effective Working Hours): jam operasi unit produksi, tanpa delay, standby, dan perbaikan. Dasar produktivitas per jam.':
+    'EWH (Effective Working Hours): operating hours of production units, without delay, standby, and repair. Basis of productivity per hour.',
+  'Jam kerja efektif (operasi)': 'Effective working hours (operating)',
+  'Sebelum {0} jam/hari': 'Before {0} h/day',
+  'Sesudah {0} jam/hari': 'After {0} h/day',
+  'Sesudah: belum cukup data (minimal 1 jam)': 'After: not enough data yet (at least 1 hour)',
+  'tidak berubah': 'unchanged',
+  membaik: 'improved',
+  memburuk: 'worse',
+  'Tindakan per kendala': 'Actions per problem',
+  '{0} tindakan belum selesai untuk {1}': '{0} open actions for {1}',
+  '{0} tindakan': '{0} actions',
+  'Tambah tindakan': 'Add action',
+  'Tambah tindakan untuk {0}': 'Add action for {0}',
+  'Tindakan ditandai selesai': 'Action marked done',
+  'Tindakan gagal disimpan. Coba lagi.': 'The action could not be saved. Try again.',
+  'Tindakan perbaikan': 'Corrective actions',
+  'Peningkatan = jam kendala per 24 jam sebelum tindakan dibuat dibanding sesudahnya. Turun berarti membaik.':
+    'Improvement = problem hours per 24 hours before the action was created versus after. Lower means better.',
+  'Kendala: {0}': 'Problem: {0}',
+  'Tindakan perbaikan gagal dimuat': 'Corrective actions could not be loaded',
+  'Belum ada tindakan perbaikan': 'No corrective actions yet',
+  'Pilih kendala di Pareto kendala lalu tekan tombol tambah untuk mencatat tindakannya.':
+    'Pick a problem in the Problem pareto, then press the add button to record its action.',
+  Tindakan: 'Action',
+  'Jatuh tempo': 'Due date',
+  Peningkatan: 'Improvement',
+  'Lewat tempo': 'Overdue',
+  Dikerjakan: 'In progress',
+  'Tindakan disimpan': 'Action saved',
+  'Tindakan dicatat': 'Action recorded',
+  'Ubah tindakan perbaikan': 'Edit corrective action',
+  'Tambah tindakan perbaikan': 'Add corrective action',
+  'Kendala: {0}. Baseline {1} jam saat dibuat.': 'Problem: {0}. Baseline {1} h when created.',
+  'Kendala: {0}. Baseline {1} jam ({2}) disimpan untuk melihat peningkatan nanti.':
+    'Problem: {0}. Baseline {1} h ({2}) is saved to show the improvement later.',
+  'Judul tindakan': 'Action title',
+  'Contoh: tambah excavator cadangan di front utara': 'Example: add a spare excavator at the north front',
+  Deskripsi: 'Description',
+  'Nama penanggung jawab': 'Name of the person in charge',
+  'Tindakan perbaikan #{0}': 'Corrective action #{0}',
+  'Kendala tidak dikenal. Muat ulang Ringkasan lalu pilih kendala dari pareto.':
+    'Unknown problem. Reload Overview, then pick a problem from the pareto.',
+  'Kendala tidak dikenal': 'Unknown problem',
+  'Judul minimal 3 huruf': 'Title needs at least 3 characters',
+  'Judul maksimal 120 huruf': 'Title can have at most 120 characters',
+  'Deskripsi maksimal 1000 huruf': 'Description can have at most 1000 characters',
+  'PIC minimal 2 huruf': 'PIC needs at least 2 characters',
+  'PIC maksimal 80 huruf': 'PIC can have at most 80 characters',
+  'Tanggal jatuh tempo tidak valid': 'The due date is not valid',
 }
 
 /** Teks yang disimpan sebagai data (master, seed, worker). Dipakai `translateData`, cocok penuh saja. */

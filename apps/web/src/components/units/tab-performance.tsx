@@ -109,11 +109,12 @@ export function TabPerformance({ unitId, period }: { unitId: string; period: Uni
         <Stat label={tr('Waktu siklus rata-rata')} value={fmtDuration(d.avgCycleS)} />
       </div>
 
-      <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
         <Stat label="PA" value={fmtPct(d.model.PA, 1)} sub={tr('Ketersediaan fisik')} />
         <Stat label="MA" value={fmtPct(d.model.MA, 1)} sub={tr('Ketersediaan mekanis')} />
         <Stat label="UA" value={fmtPct(d.model.UA, 1)} sub={tr('Utilisasi')} />
         <Stat label="EU" value={fmtPct(d.model.EU, 1)} sub={tr('Utilisasi efektif')} />
+        <Stat label="EWH" value={hours(d.model.EWH)} sub={tr('Jam kerja efektif (operasi)')} />
       </div>
 
       <Panel>

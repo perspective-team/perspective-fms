@@ -125,4 +125,28 @@ describe.skipIf(skip)('reports service per material', () => {
       expect(['BCM', 'TON']).toContain(f.materialUnit)
     }
   })
+
+  it('pareto: tiap batang punya kunci, jam per kunci sama dengan batangnya, EWH = jam operasi', async () => {
+    const repo = await import('./reports.repository')
+    const r = await open(async (sql) => {
+      const [d] = await sql<
+        { d: string }[]
+      >`SELECT max(shift_date)::text AS d FROM cycle WHERE source = 'backfill'`
+      const p = periodOf(d?.d ?? DAY)
+      const o = await service.overview(p)
+      const keyed = o.constraints.filter((c) => c.key)
+      const hours = await Promise.all(keyed.map((c) => repo.problemHours(c.key as string, p.from, p.to)))
+      const names = await Promise.all(keyed.map((c) => repo.problemName(c.key as string)))
+      return { o, keyed, hours, names, ishoma: await repo.problemName('dc:S03') }
+    })
+    expect(r.keyed.length).toBeGreaterThan(0)
+    r.keyed.forEach((c, i) => {
+      expect(c.key).toMatch(/^(dc|bd):[A-Z0-9]+$/)
+      expect(r.hours[i]).toBeCloseTo(c.hours, 6)
+      expect(r.names[i]).toBeTruthy()
+    })
+    expect(r.ishoma).toBeNull() // ISHOMA bukan kendala
+    const sumEwh = r.o.unitModels.reduce((a, u) => a + u.EWH, 0)
+    expect(r.o.timeModel.EWH).toBeCloseTo(sumEwh, 3)
+  })
 })

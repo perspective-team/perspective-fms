@@ -121,8 +121,12 @@ export async function overview(p: Period) {
   // tercatat worker sebagai delay beralasan, jadi tidak dihitung lagi dari cycle)
   const constraints = pareto(
     [
-      ...bd.map((b) => ({ label: tr('Breakdown: {0}', trData(b.category)), hours: b.hours })),
-      ...loss.map((s) => ({ label: trData(s.name), hours: s.hours })),
+      ...bd.map((b) => ({
+        label: tr('Breakdown: {0}', trData(b.category)),
+        key: `bd:${b.code}`,
+        hours: b.hours,
+      })),
+      ...loss.map((s) => ({ label: trData(s.name), key: `dc:${s.reasonCode}`, hours: s.hours })),
     ],
     8,
     tr('Kendala lain'),
@@ -163,6 +167,7 @@ export async function overview(p: Period) {
         MA: u.model.MA,
         UA: u.model.UA,
         EU: u.model.EU,
+        EWH: u.model.EWH,
       })),
     fuel: {
       totalL: fuelUnits.reduce((a, u) => a + u.usedL, 0),

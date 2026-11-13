@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { hourSlotLabels, pareto, perHourSlots } from './report'
+import { hourSlotLabels, improvement, pareto, perHourSlots } from './report'
 
 describe('pareto', () => {
   it('urut jam terbesar, kumulatif sampai 100%', () => {
@@ -29,11 +29,51 @@ describe('pareto', () => {
       'Lainnya',
     )
     expect(p).toEqual([
-      { label: 'a', hours: 5, cumPct: 5 / 12 },
-      { label: 'b', hours: 4, cumPct: 9 / 12 },
-      { label: 'Lainnya', hours: 3, cumPct: 1 },
+      { label: 'a', key: null, hours: 5, cumPct: 5 / 12 },
+      { label: 'b', key: null, hours: 4, cumPct: 9 / 12 },
+      { label: 'Lainnya', key: null, hours: 3, cumPct: 1 },
     ])
     expect(pareto([], 5, 'x')).toEqual([])
+  })
+
+  it('kunci masalah ikut, batang gabungan tanpa kunci', () => {
+    const p = pareto(
+      [
+        { label: 'a', key: 'dc:D01', hours: 5 },
+        { label: 'b', key: 'bd:B01', hours: 4 },
+        { label: 'c', key: 'dc:S06', hours: 1 },
+      ],
+      2,
+      'Lainnya',
+    )
+    expect(p.map((x) => x.key)).toEqual(['dc:D01', null])
+  })
+})
+
+describe('peningkatan tindakan perbaikan', () => {
+  it('dibandingkan per 24 jam, turun = membaik', () => {
+    // sebelum: 6 jam dalam 12 jam = 12 jam/hari; sesudah: 4 jam dalam 24 jam = 4 jam/hari
+    const r = improvement(6, 12, 4, 24)
+    expect(r.beforePerDay).toBe(12)
+    expect(r.afterPerDay).toBe(4)
+    expect(r.deltaPct).toBeCloseTo(-2 / 3)
+    expect(r.better).toBe(true)
+  })
+
+  it('naik = memburuk, sama = netral', () => {
+    expect(improvement(1, 24, 2, 24).better).toBe(false)
+    expect(improvement(1, 24, 1, 24).better).toBeNull()
+  })
+
+  it('jendela sesudah kurang dari 1 jam belum ada angka; baseline 0 tanpa persen', () => {
+    expect(improvement(5, 24, 0, 0.5)).toEqual({
+      beforePerDay: 5,
+      afterPerDay: null,
+      deltaPct: null,
+      better: null,
+    })
+    expect(improvement(0, 24, 2, 24).deltaPct).toBeNull()
+    expect(improvement(0, 24, 2, 24).better).toBe(false)
   })
 })
 

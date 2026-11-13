@@ -20,13 +20,20 @@ import { PeriodFilter, type PeriodPreset } from '@/components/shell/period-filte
 import { EmptyState, ErrorState, LoadingRows } from '@/components/states/states'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { api } from '@/lib/api'
-import { tr } from '@/lib/i18n'
+import { localized, tr } from '@/lib/i18n'
 import { chartColor, MATERIAL_BG } from '@/lib/materials'
 import { CLASS_LABEL } from '@/lib/status'
 import type { ThemeColors } from '@/lib/theme-colors'
 import { cn } from '@/lib/utils'
+import {
+  ActionDialog,
+  type ActionDialogState,
+  ActionsSection,
+  ParetoActions,
+  useCorrectiveActions,
+} from './corrective-actions'
 
-type TM = { PA: number | null; MA: number | null; UA: number | null; EU: number | null }
+type TM = { PA: number | null; MA: number | null; UA: number | null; EU: number | null; EWH: number }
 type Overview = {
   period: { label: string; from: string; to: string; preset: string }
   production: {
@@ -61,7 +68,7 @@ type Overview = {
     totalS: number
   }[]
   fleetHourly: { hour: string; fleetId: string; ritase: number }[]
-  constraints: { label: string; hours: number; cumPct: number }[]
+  constraints: { label: string; key: string | null; hours: number; cumPct: number }[]
   unitModels: ({ unitId: string; cls: string } & TM)[]
   fuel: { totalL: number; units: { unitId: string; cls: string; usedL: number }[] }
 }
@@ -117,6 +124,15 @@ function DetailDialog({ detail, onClose }: { detail: Detail | null; onClose: () 
   )
 }
 
+/** Definisi singkat kartu model waktu (03-domain bagian 3). */
+const MODEL_HINT = localized({
+  PA: 'PA (Physical Availability): jam siap pakai (kerja + standby) dibagi total jam.',
+  MA: 'MA (Mechanical Availability): jam kerja dibagi jam kerja + jam perbaikan.',
+  UA: 'UA (Use of Availability): jam kerja dibagi jam siap pakai.',
+  EU: 'EU (Effective Utilization): jam kerja dibagi total jam.',
+  EWH: 'EWH (Effective Working Hours): jam operasi unit produksi, tanpa delay, standby, dan perbaikan. Dasar produktivitas per jam.',
+})
+
 const seriesName = (m: Overview['production'][number]) => `${m.name} (${unitLabel(m.unit)})`
 /** Baris produksi dari API sudah urut sort material, jadi posisi = urutan. */
 const wasteOf = (rows: Overview['production']) =>
@@ -158,12 +174,15 @@ function Kpi({
   value,
   sub,
   good,
+  hint,
   onOpen,
 }: {
   label: string
   value: string
   sub: string
   good: boolean | null
+  /** definisi singkat, tampil sebagai tooltip */
+  hint?: string
   /** ada = kartu bisa diklik untuk rincian per unit */
   onOpen?: () => void
 }) {
@@ -189,13 +208,15 @@ function Kpi({
     <button
       type="button"
       onClick={onOpen}
-      title={tr('Lihat per unit')}
+      title={hint ? `${hint} ${tr('Klik untuk lihat per unit.')}` : tr('Lihat per unit')}
       className={cn(cls, 'hover:border-accent/60 hover:bg-surface-2')}
     >
       {body}
     </button>
   ) : (
-    <section className={cls}>{body}</section>
+    <section className={cls} title={hint}>
+      {body}
+    </section>
   )
 }
 
@@ -427,6 +448,31 @@ export function OverviewView() {
   )
 
   const [detail, setDetail] = useState<Detail | null>(null)
+  const actions = useCorrectiveActions()
+  const [actionDialog, setActionDialog] = useState<ActionDialogState | null>(null)
+  const [actionFilter, setActionFilter] = useState<string | null>(null)
+  const showActions = (key: string) => {
+    setActionFilter(key)
+    document.getElementById('tindakan')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+  const openEwh = () => {
+    if (!d) return
+    setDetail({
+      title: 'EWH',
+      description: tr(
+        'EWH (jam operasi tanpa delay, standby, perbaikan) per unit produksi, dari yang paling rendah.',
+      ),
+      rows: d.unitModels
+        .filter((u) => u.EWH > 0 || u.PA != null)
+        .sort((a, b) => a.EWH - b.EWH)
+        .map((u) => ({
+          unitId: u.unitId,
+          cls: u.cls,
+          value: fmtQty(u.EWH / 3600, tr('jam'), 1),
+          bad: false,
+        })),
+    })
+  }
   const openModel = (k: 'PA' | 'MA' | 'UA' | 'EU') => {
     if (!d) return
     const target = d.availabilityTarget[k] / 100
@@ -583,12 +629,25 @@ export function OverviewView() {
                 good={
                   d.timeModel[k] != null ? (d.timeModel[k] as number) * 100 >= d.availabilityTarget[k] : null
                 }
+                hint={MODEL_HINT[k]}
                 onOpen={() => openModel(k)}
               />
             ))}
+            <Kpi
+              label="EWH"
+              value={fmtQty(d.timeModel.EWH / 3600, tr('jam'))}
+              sub={tr(
+                'Rata-rata {0} jam per unit',
+                fmtNumber(d.timeModel.EWH / 3600 / Math.max(1, d.unitModels.length), 1),
+              )}
+              good={null}
+              hint={MODEL_HINT.EWH}
+              onOpen={openEwh}
+            />
           </div>
           <DetailDialog detail={detail} onClose={() => setDetail(null)} />
-          <div className="grid gap-4 xl:grid-cols-[2fr_1fr]">
+          <ActionDialog state={actionDialog} onClose={() => setActionDialog(null)} />
+          <div className="grid items-start gap-4 xl:grid-cols-[2fr_1fr]">
             <section className="rounded-control border border-line bg-surface-1 p-4">
               <Chart
                 title={series.daily ? tr('Produksi per hari') : tr('Produksi per jam')}
@@ -615,6 +674,20 @@ export function OverviewView() {
                   }}
                 />
               )}
+              <ParetoActions
+                rows={d.constraints}
+                actions={actions.data}
+                onShow={showActions}
+                onAdd={(row) =>
+                  row.key &&
+                  setActionDialog({
+                    mode: 'create',
+                    row: { ...row, key: row.key },
+                    period: d.period.preset,
+                    periodLabel: d.period.label,
+                  })
+                }
+              />
               {waste ? (
                 <p className="mt-auto text-label text-ink-3">
                   {tr(
@@ -627,6 +700,11 @@ export function OverviewView() {
               ) : null}
             </section>
           </div>
+          <ActionsSection
+            filterKey={actionFilter}
+            onClearFilter={() => setActionFilter(null)}
+            onEdit={(action) => setActionDialog({ mode: 'edit', action })}
+          />
           <div className="grid gap-4 xl:grid-cols-2">
             <section className="rounded-control border border-line bg-surface-1 p-4">
               <Chart

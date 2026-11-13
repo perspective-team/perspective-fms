@@ -14,6 +14,7 @@ Skema lengkap: semua file di `infra/db/migrations/` (`20261101000000_init.sql`, 
 | Kejadian            | `breakdown`, `alert`, `alert_activity`                                                                                                             | web, worker                 |
 | Komunikasi          | `conversation`, `message`                                                                                                                          | web                         |
 | Lain                | `weather_log`, `audit_log`, `site_setting`, `shift_schedule`                                                                                       | web, worker, simulator      |
+| Analitik            | `corrective_action`                                                                                                                                | web (Ringkasan)             |
 
 Konvensi:
 - ID master pakai kode yang dibaca manusia (`DT-101`, `GF-LZ-01`, `F1`). ID kejadian pakai `bigint identity`.
@@ -62,6 +63,7 @@ Konvensi:
   - Stripping ratio dihitung dari `kind`: total waste dibagi total product (`stripRatio`), bukan dari kode OB/COAL.
   - Seed mengosongkan `model_payload` bersama tabel master lain (`ALL_TABLES` di `packages/db/src/seed/master.ts`) lalu mengisinya ulang dari `equipment-models.json` (3 baris di data demo: HD785-7 OB 40, HD465-7R OB 24, FMX440-8x4 COAL 30).
   - Tambah, ubah, hapus material tercatat di `audit_log` (`material_create`, `material_update`, `material_delete`).
+- Tindakan perbaikan (migration `20261114100000_corrective_action.sql`): tabel `corrective_action` (`id`, `problem_key` CHECK `^(dc|bd):[A-Z0-9]{2,8}$`, `problem_label` nama kendala saat dibuat, `title` 3..120, `description` maks 1000, `pic` teks 2..80, `due_date date`, `status` `open`/`in_progress`/`done`, `baseline_hours` + `baseline_window_h` numeric, `created_by -> app_user`, `created_at`, `updated_at`, `done_at`; CHECK `done_at` terisi tepat saat `done`), index `problem_key`. Waktu ditulis jam site (bisa jam simulasi). Akses lewat kunci `overview` yang sudah ada, jadi tidak ada baris `role_access` baru. Ikut `ALL_TABLES` (dikosongkan `make seed`); seed histori mengisi 3 contoh.
 - `site_setting` (key `rules`, `targets`, `display`) menimpa sebagian `site.json` dari halaman Pengaturan. `display` = `{ timezone: 'Asia/Jakarta' | 'Asia/Makassar' | 'Asia/Jayapura' }` (zona waktu tampilan WIB/WITA/WIT dari Pengaturan > Umum, `{}` atau tidak ada = WITA; key ini ditambah migration `20261113130000_site_setting_display.sql`, server lama perlu `make migrate`). Nilai rusak diabaikan saat dibaca. Kosong = default. `make seed` mengosongkannya. Worker mengisi `shift_target` untuk shift baru dari target efektif (hanya material aktif dengan target > 0, lewat `shiftTargetsToEnsure`).
 
 ## 2. Pemetaan file data ke tabel (seed)

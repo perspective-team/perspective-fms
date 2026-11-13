@@ -271,6 +271,11 @@ Produksi  GET  /api/production | /api/production/cycles
 BBM       GET  /api/fuel | /api/fuel/units/:id/hourly
 Safety    GET  /api/safety | PATCH /api/safety/overspeed/:id
 Laporan   GET  /api/reports/overview | GET /api/reports/:type?from&to&format=json|xlsx
+          (overview: `timeModel.EWH` dan `unitModels[].EWH` dalam detik, `constraints[].key` = kunci kendala)
+Tindakan  GET  /api/corrective-actions | POST /api/corrective-actions | PATCH /api/corrective-actions/:id
+          (akses `overview`; POST `{ problemKey, period, from?, to?, title, description?, pic, dueDate }`, baseline dihitung
+           server dari periode itu, kunci tidak dikenal = 400; PATCH sebagian `{ title, description, pic, dueDate, status }`,
+           status `done` mengisi `doneAt` sekali, status lain mengosongkannya; respon membawa `improvement`)
 Master    GET  /api/master/(overview|operators|delay-codes|quick-messages)
           POST /api/master/(units|operators|delay-codes|quick-messages)
           PATCH/DELETE /api/master/(units|operators)/:id, /api/master/(delay-codes|quick-messages)/:code
