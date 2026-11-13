@@ -104,13 +104,14 @@ Checklist buat dicoba tangan sebelum merge. Semua fitur ini sudah lulus tes otom
 Halaman control room lain (jalankan `make seed` dulu supaya truk cadangan DT-108 dan DT-214 ada):
 
 - [ ] Kehadiran, klik operator: "Ringkasan sesi" berupa daftar tegak, satu baris per status (lencana kiri, batang proporsi tipis, durasi rata kanan). Jumlah batang terasa sebanding dengan durasinya.
-- [ ] Lencana status sama lebar dan sejajar di kolom: Unit, Kehadiran (Status dan P2H), Alert, Dispatch (kartu truk dan alat muat), editor fleet (daftar Hauler). Lencana di teks biasa (header detail unit, hover peta) tetap ringkas.
+- [ ] Lencana status sama lebar dan sejajar di kolom: Unit, Kehadiran (Status dan P2H), Alert, Dispatch (kartu truk dan alat muat). Lencana di teks biasa (header detail unit, hover peta) tetap ringkas.
 - [ ] Semua dropdown `<select>` (Alert, Breakdown, Playback, Laporan, Master Data, Site Editor, editor fleet, Komunikasi, Operator): panah berjarak dari tepi kanan sama dengan jarak teks dari tepi kiri, panah terlihat di tema gelap dan terang, teks panjang tidak menabrak panah.
 - [ ] Operator: di samping kotak cari ada filter Crew, Peran, Foto (Ada foto / Belum ada foto) dan urutan Nama A-Z, Nama Z-A, Terakhir diubah. Ganti foto satu operator, pilih "Terakhir diubah": operator itu paling atas, kartunya menulis "Diubah {tanggal}". Filter tanpa hasil: tombol "Hapus pencarian dan filter".
 - [ ] Setting fleet, buka/buat fleet: di bagian Dumping point ada tombol "Tambah disposal area". Klik: Site Editor terbuka di tab baru, langsung mode gambar polygon dengan tipe Dumping. Simpan disposal baru (hubungkan ke road), kembali ke tab fleet: disposal baru muncul di pilihan tanpa muat ulang.
 - [ ] Komunikasi, chat unit truk: isian "Alat muat untuk pesan cepat" berisi alat muat fleet aktif, bawaan = alat muat fleet unit itu (ditandai "fleet unit ini"); template "Setelah dumping, pindah ke ..." ikut berubah. Kanal broadcast: isian "Jam untuk pesan cepat" (kosong = 30 menit dari sekarang). Isian tidak tampil kalau tidak ada template yang memakainya.
 - [ ] Detail unit yang pernah breakdown: baris "HM saat breakdown terakhir" + jam lapor + "Mesin hidup saat breakdown" (kalau tercatat). Tab Perawatan: kolom "HM saat breakdown dilaporkan".
 - [ ] Unit: 40 unit. DT-108 (HD785-7) dan DT-214 (HD465-7R) Standby di parkiran tanpa fleet; DT-107 breakdown, Cari pengganti menawarkan DT-108.
+- [ ] Tablet, login unit mana pun: di bawah roster ada "Operator cadangan" 4 orang crew shift itu (crew A: Edi Wahyono, Firman Syah, Teddy Gunadi, Rudi Harsono; crew B: Gilang Permana, Junaidi, Agung Wibisono, Samsul Bahri), dan kotak "Operator lain crew ini" memberi hasil saat diketik.
 
 ## Keputusan yang masih menunggu
 
