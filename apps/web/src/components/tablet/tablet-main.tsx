@@ -33,11 +33,13 @@ import {
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import type { SiteMetaLite } from '@/components/map/style'
+import { OperatorAvatar } from '@/components/operators/operator-avatar'
 import { LanguageSwitch } from '@/components/shell/language-switch'
 import { Button } from '@/components/ui/button'
 import { ApiError, api } from '@/lib/api'
 import { localized, tr } from '@/lib/i18n'
 import { siteNow, useLive } from '@/lib/live/store'
+import { tabletPhotoUrl } from '@/lib/operator-photo'
 import { orderText } from '@/lib/orders'
 import type { SignCollection } from '@/lib/queries'
 import { audioUnlocked, play, unlock } from '@/lib/sound'
@@ -320,7 +322,17 @@ export function TabletMain({
       {/* bar atas */}
       <header className="relative flex h-14 shrink-0 items-center gap-4 border-b border-line bg-surface-1 px-4 max-md:gap-2 max-md:px-3">
         <span className="stretch-condensed text-kpi font-semibold text-ink">{unitId}</span>
-        <span className="text-section text-ink max-md:hidden">{state.operator?.name}</span>
+        {state.operator ? (
+          <span className="flex min-w-0 items-center gap-2" data-testid="tablet-operator">
+            {/* foto dekoratif: namanya tetap dibaca pembaca layar (di HP cuma disembunyikan secara visual) */}
+            <OperatorAvatar
+              name={state.operator.name}
+              src={tabletPhotoUrl(state.operator.photoUpdatedAt)}
+              className="size-9 text-dense max-md:size-7"
+            />
+            <span className="text-section text-ink max-md:sr-only">{state.operator.name}</span>
+          </span>
+        ) : null}
         <span className="text-section text-ink-2 max-md:hidden">{state.shift.name}</span>
         <span className="tabular text-section font-semibold text-ink">{fmtTimeSec(now)}</span>
         <span className="ml-auto flex items-center gap-2 text-dense text-ink-2">

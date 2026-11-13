@@ -39,6 +39,7 @@ const SAFETY = [
   'units',
   'alerts',
   'attendance',
+  'operators',
   'cameras',
   'chat',
   'safety',

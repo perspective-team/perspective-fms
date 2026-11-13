@@ -19,6 +19,11 @@ export function photoUrl(id: string, photoUpdatedAt: string | null): string | nu
     : null
 }
 
+/** URL foto operator sesi tablet ini (sesi tablet, bukan login control room). null = belum ada foto. */
+export function tabletPhotoUrl(photoUpdatedAt: string | null): string | null {
+  return photoUpdatedAt ? `/api/tablet/photo?v=${encodeURIComponent(photoUpdatedAt)}` : null
+}
+
 /**
  * Kecilkan foto di browser: potong tengah jadi persegi, 256 px, JPEG. Hasilnya sekitar 20 sampai 40 KB,
  * jauh di bawah batas 200 KB, jadi server tidak butuh library gambar.
