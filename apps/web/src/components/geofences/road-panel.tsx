@@ -16,6 +16,7 @@ import { localized, tr } from '@/lib/i18n'
 import type { RoadsGeo } from '@/lib/queries'
 import { cn } from '@/lib/utils'
 import { smoothLine } from './draw'
+import { ListGroup, useCollapsed } from './list-group'
 import { notify } from './notify'
 
 export type RoadKind = 'haul' | 'rim' | 'ramp' | 'dump_ramp' | 'access'
@@ -229,6 +230,7 @@ export function RoadList({ editor: e, readOnly = false }: { editor: RoadEditor; 
     for (const s of e.segments) by.set(s.properties.road, [...(by.get(s.properties.road) ?? []), s])
     return [...by.entries()].sort(([a], [b]) => a.localeCompare(b))
   }, [e.segments])
+  const open = useCollapsed('road', e.selected?.properties.road)
   return (
     <>
       {readOnly ? null : (
@@ -257,53 +259,53 @@ export function RoadList({ editor: e, readOnly = false }: { editor: RoadEditor; 
           </div>
         ) : (
           groups.map(([code, segs]) => (
-            <section key={code} aria-label={code}>
-              <h2 className="sticky top-0 z-10 flex items-center gap-2 bg-surface-1 px-3 pt-3 pb-1 text-label font-medium text-ink-3">
-                <span className="truncate">{segs[0]?.properties.road_name}</span>
-                <span className="tabular-nums">{segs.length}</span>
-              </h2>
-              <ul>
-                {segs.map((s) => {
-                  const p = s.properties
-                  return (
-                    <li
-                      key={p.id}
-                      className={cn(
-                        'flex items-center gap-2 px-3 py-1.5',
-                        e.selectedId === p.id ? 'bg-surface-3' : 'hover:bg-surface-2',
-                      )}
+            <ListGroup
+              key={code}
+              label={segs[0]?.properties.road_name || code}
+              count={segs.length}
+              open={open.isOpen(code)}
+              onToggle={() => open.toggle(code)}
+            >
+              {segs.map((s) => {
+                const p = s.properties
+                return (
+                  <li
+                    key={p.id}
+                    className={cn(
+                      'flex items-center gap-2 px-3 py-1.5',
+                      e.selectedId === p.id ? 'bg-surface-3' : 'hover:bg-surface-2',
+                    )}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => e.select(p.id)}
+                      className="min-w-0 flex-1 text-left"
+                      aria-current={e.selectedId === p.id}
                     >
-                      <button
-                        type="button"
-                        onClick={() => e.select(p.id)}
-                        className="min-w-0 flex-1 text-left"
-                        aria-current={e.selectedId === p.id}
+                      <span
+                        className={cn('block truncate text-dense', p.is_active ? 'text-ink' : 'text-ink-3')}
                       >
-                        <span
-                          className={cn('block truncate text-dense', p.is_active ? 'text-ink' : 'text-ink-3')}
-                        >
-                          {p.road} {p.id}
-                        </span>
-                        <span className="block truncate text-label text-ink-3 tabular-nums">
-                          {fmtDistance(p.length_m)}
-                          {p.source === 'editor' ? tr(', editor') : ''}
-                          {p.is_active ? '' : tr(', nonaktif')}
-                        </span>
-                      </button>
-                      {readOnly ? null : (
-                        <Switch
-                          size="sm"
-                          checked={p.is_active}
-                          disabled={e.update.isPending}
-                          onCheckedChange={(v) => e.update.mutate({ id: p.id, patch: { isActive: v } })}
-                          aria-label={`${p.is_active ? tr('Nonaktifkan') : tr('Aktifkan')} ${p.id}`}
-                        />
-                      )}
-                    </li>
-                  )
-                })}
-              </ul>
-            </section>
+                        {p.road} {p.id}
+                      </span>
+                      <span className="block truncate text-label text-ink-3 tabular-nums">
+                        {fmtDistance(p.length_m)}
+                        {p.source === 'editor' ? tr(', editor') : ''}
+                        {p.is_active ? '' : tr(', nonaktif')}
+                      </span>
+                    </button>
+                    {readOnly ? null : (
+                      <Switch
+                        size="sm"
+                        checked={p.is_active}
+                        disabled={e.update.isPending}
+                        onCheckedChange={(v) => e.update.mutate({ id: p.id, patch: { isActive: v } })}
+                        aria-label={`${p.is_active ? tr('Nonaktifkan') : tr('Aktifkan')} ${p.id}`}
+                      />
+                    )}
+                  </li>
+                )
+              })}
+            </ListGroup>
           ))
         )}
       </div>

@@ -19,6 +19,7 @@ import { type SignProps, useRoads } from '@/lib/queries'
 import { readThemeColors } from '@/lib/theme-colors'
 import { cn } from '@/lib/utils'
 import { SIGN_LABEL } from './labels'
+import { ListGroup, useCollapsed } from './list-group'
 import { notify } from './notify'
 
 type Direction = SignProps['direction']
@@ -186,6 +187,7 @@ export function SignList({ editor: e, readOnly = false }: { editor: SignEditor; 
     }
     return [...m.entries()].sort(([a], [b]) => a.localeCompare(b))
   }, [e.signs])
+  const open = useCollapsed('sign', e.selected?.road)
   return (
     <div className="border-b border-line-subtle">
       <p className="px-3 pt-3 text-label font-medium text-ink-2">{tr('Rambu')}</p>
@@ -204,34 +206,34 @@ export function SignList({ editor: e, readOnly = false }: { editor: SignEditor; 
             : tr('Belum ada rambu. Tambah dengan tombol di atas.')}
         </p>
       ) : (
-        <ul className="py-1">
+        <div className="pb-1">
           {groups.map(([road, list]) => (
-            <li key={road}>
-              <p className="px-3 pt-1.5 text-label text-ink-3">{road}</p>
-              <ul>
-                {list.map((s) => (
-                  <li
-                    key={s.id}
-                    className={cn(e.selectedId === s.id ? 'bg-surface-3' : 'hover:bg-surface-2')}
+            <ListGroup
+              key={road}
+              label={road}
+              count={list.length}
+              open={open.isOpen(road)}
+              onToggle={() => open.toggle(road)}
+            >
+              {list.map((s) => (
+                <li key={s.id} className={cn(e.selectedId === s.id ? 'bg-surface-3' : 'hover:bg-surface-2')}>
+                  <button
+                    type="button"
+                    onClick={() => e.select(s.id)}
+                    className="w-full px-3 py-1.5 text-left"
+                    aria-current={e.selectedId === s.id}
                   >
-                    <button
-                      type="button"
-                      onClick={() => e.select(s.id)}
-                      className="w-full px-3 py-1.5 text-left"
-                      aria-current={e.selectedId === s.id}
-                    >
-                      <span className="block truncate text-dense text-ink tabular-nums">{signText(s)}</span>
-                      <span className="block truncate text-label text-ink-3">
-                        {s.id} {s.segment_id}
-                        {s.source === 'dxf' ? tr(', dari DXF') : ''}
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </li>
+                    <span className="block truncate text-dense text-ink tabular-nums">{signText(s)}</span>
+                    <span className="block truncate text-label text-ink-3">
+                      {s.id} {s.segment_id}
+                      {s.source === 'dxf' ? tr(', dari DXF') : ''}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ListGroup>
           ))}
-        </ul>
+        </div>
       )}
     </div>
   )
