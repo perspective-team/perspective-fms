@@ -11,6 +11,15 @@ type MapLike = {
   ) => { geometry: { coordinates: [number, number] }; properties: { role?: string } }[]
 }
 
+/** Dialog konfirmasi aplikasi (pengganti window.confirm): cek judul, klik tombol konfirmasi, tunggu tertutup. */
+async function confirmDialog(page: import('@playwright/test').Page, title: string | RegExp, button: string) {
+  const dialog = page.getByRole('alertdialog', { name: title })
+  await expect(dialog).toBeVisible()
+  await expect(dialog).toContainText('Tindakan ini tidak bisa dibatalkan.')
+  await dialog.getByRole('button', { name: button, exact: true }).click()
+  await expect(dialog).toBeHidden({ timeout: 15_000 })
+}
+
 test('dispatcher: /site mode lihat, tombol ke editor', async ({ page }) => {
   await login(page, 'dispatcher')
   await page.goto('/site')
@@ -122,9 +131,9 @@ test('Site Editor: buat ulang kotak destination dari jalan masuk (konfirmasi)', 
   await login(page, 'dispatcher')
   await page.goto('/site/editor')
   await page.getByRole('button', { name: /^Area Front EX-01/ }).click()
-  page.once('dialog', (d) => void d.accept())
   const res = page.waitForResponse((r) => r.url().endsWith('/api/site/geofences/GF-LZ-01/destination'))
   await page.getByRole('button', { name: 'Buat ulang dari jalan masuk' }).click()
+  await confirmDialog(page, 'Buat ulang kotak destination?', 'Buat ulang')
   expect((await res).status()).toBe(200)
   await expect(page.getByText('GF-DS-LZ-01 dibuat ulang dari jalan masuk')).toBeVisible()
 })
@@ -350,7 +359,19 @@ test.describe('Site Editor: jalan custom dan STA', () => {
     const a = await screenAt(page, ws, 16)
     await page.mouse.click(a.x + 3, a.y)
     await page.mouse.click(a.x + 20, a.y + 80)
+    await expect(page.getByText('Enter atau klik dua kali untuk selesai. Esc batal.')).toBeVisible()
+    await expect(page.getByText('2 titik', { exact: true })).toBeVisible()
     await page.mouse.dblclick(a.x + 10, a.y + 140)
+    // garis yang digambar tetap tampil selama form diisi
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          (window as unknown as { __fmsMap: EdMap }).__fmsMap
+            .querySourceFeatures('road-draft')
+            .some((f) => f.properties.role === 'line'),
+        ),
+      )
+      .toBe(true)
     await page.getByLabel('Kode jalan').fill('E2E-01')
     await page.getByLabel('Nama jalan').fill('Jalan Uji E2E')
     await page.getByRole('button', { name: 'Simpan' }).click()
@@ -377,8 +398,8 @@ test.describe('Site Editor: jalan custom dan STA', () => {
         )
       })
       .toContain('STA 0+050')
-    page.once('dialog', (d) => void d.accept())
     await page.getByRole('button', { name: 'Hapus jalan' }).click()
+    await confirmDialog(page, /^Hapus ruas /, 'Hapus jalan')
     await expect(page.getByRole('button', { name: /^E2E-01/ })).toHaveCount(0, { timeout: 15_000 })
   })
 
@@ -405,8 +426,8 @@ test.describe('Site Editor: jalan custom dan STA', () => {
       )
       .toBe(true)
     await page.getByRole('button', { name: /^STA Uji/ }).click()
-    page.once('dialog', (d) => void d.accept())
     await page.getByRole('button', { name: 'Hapus STA' }).click()
+    await confirmDialog(page, 'Hapus STA STA Uji?', 'Hapus STA')
     await expect(page.getByRole('button', { name: /^STA Uji/ })).toHaveCount(0, { timeout: 15_000 })
   })
 })
@@ -494,7 +515,11 @@ test.describe('Rambu', () => {
     await page.getByRole('button', { name: 'Tambah rambu' }).click()
     const p = await screenAt(page, km1, 16)
     await page.mouse.click(p.x + 5, p.y + 3)
-    await page.getByLabel('Jenis rambu').selectOption({ label: 'Batas speed' })
+    // pilihan bercari: ketik lalu pilih opsi (ikon + nama)
+    await page.getByRole('combobox', { name: 'Jenis rambu' }).click()
+    await page.getByRole('textbox', { name: 'Cari' }).fill('batas')
+    await page.getByRole('option', { name: 'Batas speed' }).click()
+    await expect(page.getByRole('combobox', { name: 'Jenis rambu' })).toContainText('Batas speed')
     // 75 lalu 65: tetap jauh di atas batas jalan, tidak ada truk live yang jadi overspeed
     await page.getByLabel('Batas speed (km/jam)').fill('75')
     await page.getByLabel('Teks', { exact: true }).fill('E2E batas 75')
@@ -507,8 +532,8 @@ test.describe('Rambu', () => {
     await page.getByLabel('Batas speed (km/jam)').fill('65')
     await page.getByRole('button', { name: 'Simpan' }).click()
     await expect(page.getByRole('button', { name: /Batas speed 65/ })).toBeVisible({ timeout: 15_000 })
-    page.once('dialog', (d) => void d.accept())
     await page.getByRole('button', { name: 'Hapus rambu' }).click()
+    await confirmDialog(page, /^Hapus rambu Batas speed 65/, 'Hapus rambu')
     await expect(page.getByRole('button', { name: /Batas speed 65/ })).toHaveCount(0, { timeout: 15_000 })
   })
 

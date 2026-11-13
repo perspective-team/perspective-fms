@@ -122,6 +122,39 @@ export function draftFromFeature(
   return { shape: 'polygon', ring: outer.slice(0, -1), closed: true }
 }
 
+/** Batas titik garis jalan di API (`createRoadSchema`). */
+export const ROAD_MAX_POINTS = 200
+
+/**
+ * Garis halus (Catmull-Rom) yang lewat semua titik klik. Ujung awal & akhir tetap persis titik asalnya
+ * (titik tempel ke simpul tidak bergeser). Tiap bentang dipecah maks 8, total tidak lebih dari `max`.
+ */
+export function smoothLine(pts: LngLat[], max = ROAD_MAX_POINTS): LngLat[] {
+  if (pts.length < 3) return pts
+  const k = Math.max(1, Math.min(8, Math.floor((max - 1) / (pts.length - 1))))
+  const out: LngLat[] = [pts[0] as LngLat]
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p1 = pts[i] as LngLat
+    const p2 = pts[i + 1] as LngLat
+    const p0 = pts[i - 1] ?? p1
+    const p3 = pts[i + 2] ?? p2
+    for (let s = 1; s < k; s++) {
+      const t = s / k
+      const t2 = t * t
+      const t3 = t2 * t
+      const at = (j: 0 | 1) =>
+        0.5 *
+        (2 * p1[j] +
+          (p2[j] - p0[j]) * t +
+          (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * t2 +
+          (3 * p1[j] - p0[j] - 3 * p2[j] + p3[j]) * t3)
+      out.push(round([at(0), at(1)]))
+    }
+    out.push(p2)
+  }
+  return out
+}
+
 /** Luas kira-kira (m2) untuk ringkasan di form. */
 export function areaM2(d: Draft): number {
   if (d.shape === 'circle') return Math.PI * d.radiusM * d.radiusM

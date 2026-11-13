@@ -3,16 +3,18 @@
 import { fmtDistance } from '@fms/domain'
 import { type UseQueryResult, useMutation, useQueryClient } from '@tanstack/react-query'
 import type { Feature, LineString } from 'geojson'
-import { Plus, Trash2 } from 'lucide-react'
+import { PencilLine, Plus, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { EmptyState, ErrorState, LoadingRows } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
+import { confirm } from '@/components/ui/confirm-dialog'
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 import { ApiError, api } from '@/lib/api'
 import { localized, tr } from '@/lib/i18n'
 import type { RoadsGeo } from '@/lib/queries'
 import { cn } from '@/lib/utils'
+import { smoothLine } from './draw'
 import { notify } from './notify'
 
 export type RoadKind = 'haul' | 'rim' | 'ramp' | 'dump_ramp' | 'access'
@@ -87,6 +89,9 @@ export function useRoadEditor(roads: UseQueryResult<RoadsGeo>) {
   const [points, setPoints] = useState<LngLat[]>([])
   const [finished, setFinished] = useState(false)
   const [form, setForm] = useState<RoadForm | null>(null)
+  // lengkung halus: titik klik dihaluskan jadi kurva, ini yang tampil dan disimpan
+  const [smooth, setSmooth] = useState(true)
+  const line = useMemo(() => (smooth ? smoothLine(points) : points), [smooth, points])
   const selected = segments.find((s) => s.properties.id === selectedId) ?? null
 
   const invalidate = async () => {
@@ -144,7 +149,7 @@ export function useRoadEditor(roads: UseQueryResult<RoadsGeo>) {
           speedLimitKmh: Number(f.speedLimitKmh),
           widthM: Number(f.widthM),
           twoWay: f.twoWay,
-          coordinates: points,
+          coordinates: line,
         },
       }),
     onSuccess: async (r, f) => {
@@ -198,6 +203,8 @@ export function useRoadEditor(roads: UseQueryResult<RoadsGeo>) {
     drawing,
     finished,
     points,
+    smooth,
+    setSmooth,
     form,
     setForm,
     startNew,
@@ -300,6 +307,51 @@ export function RoadList({ editor: e, readOnly = false }: { editor: RoadEditor; 
         )}
       </div>
     </>
+  )
+}
+
+/** Bar petunjuk di atas peta selama menggambar jalan: langkah, jumlah titik, lengkung halus, selesai/batal. */
+export function RoadDrawBar({ editor: e, className }: { editor: RoadEditor; className?: string }) {
+  if (!e.drawing || e.finished) return null
+  const n = e.points.length
+  return (
+    <div
+      className={cn(
+        'flex flex-wrap items-center gap-x-4 gap-y-2 rounded-control border border-accent/60 bg-surface-1 px-3 py-2 shadow-lg',
+        className,
+      )}
+    >
+      <p className="flex min-w-0 items-center gap-2 text-ui text-ink">
+        <PencilLine className="size-4 shrink-0 text-accent-text" aria-hidden />
+        <span>
+          <span className="font-semibold">{tr('Klik untuk tambah titik.')}</span>{' '}
+          {tr('Enter atau klik dua kali untuk selesai. Esc batal.')}
+        </span>
+      </p>
+      <span
+        aria-live="polite"
+        className="rounded-control bg-surface-3 px-2 py-0.5 text-dense font-semibold text-ink tabular-nums"
+      >
+        {tr('{0} titik', n)}
+      </span>
+      <div className="flex items-center gap-2 text-dense text-ink-2">
+        <Switch
+          size="sm"
+          checked={e.smooth}
+          onCheckedChange={e.setSmooth}
+          aria-label={tr('Lengkung halus')}
+        />
+        <span aria-hidden>{tr('Lengkung halus')}</span>
+      </div>
+      <div className="ml-auto flex gap-1.5">
+        <Button size="sm" variant="ghost" onClick={e.cancel}>
+          {tr('Batal')}
+        </Button>
+        <Button size="sm" disabled={n < 2} onClick={e.finish}>
+          {tr('Selesai')}
+        </Button>
+      </div>
+    </div>
   )
 }
 
@@ -467,7 +519,17 @@ export function RoadPanel({ editor: e, readOnly = false }: { editor: RoadEditor;
           {tr('Dua arah')}
           <Switch checked={f.twoWay} onCheckedChange={(v) => set('twoWay', v)} aria-label={tr('Dua arah')} />
         </div>
-        {isNew ? null : (
+        {isNew ? (
+          <div className="flex items-center justify-between gap-3 text-ui text-ink">
+            <span>
+              {tr('Lengkung halus')}
+              <span className="block text-label text-ink-3">
+                {tr('Titik klik dihaluskan jadi tikungan, ujung tetap di titik yang sama')}
+              </span>
+            </span>
+            <Switch checked={e.smooth} onCheckedChange={e.setSmooth} aria-label={tr('Lengkung halus')} />
+          </div>
+        ) : (
           <div className="flex items-center justify-between gap-3 text-ui text-ink">
             <span>
               {tr('Aktif')}
@@ -503,10 +565,19 @@ export function RoadPanel({ editor: e, readOnly = false }: { editor: RoadEditor;
               size="sm"
               className="ml-auto text-st-breakdown hover:text-st-breakdown"
               disabled={e.remove.isPending}
-              onClick={() => {
-                if (window.confirm(tr('Hapus jalan {0}? Tindakan ini tidak bisa dibatalkan.', s.road)))
-                  e.remove.mutate(s.id)
-              }}
+              onClick={() =>
+                void confirm({
+                  title: tr('Hapus ruas {0}?', s.id),
+                  message: tr(
+                    'Ruas {0} di jalan {1} hilang dari peta, rute, dan simulator. Tindakan ini tidak bisa dibatalkan.',
+                    s.id,
+                    s.road_name,
+                  ),
+                  confirmLabel: tr('Hapus jalan'),
+                  destructive: true,
+                  onConfirm: () => e.remove.mutateAsync(s.id),
+                })
+              }
             >
               <Trash2 />
               {tr('Hapus jalan')}

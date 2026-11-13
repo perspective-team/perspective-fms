@@ -8,6 +8,7 @@ import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { EmptyState, ErrorState, LoadingRows, Skeleton } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
+import { confirm } from '@/components/ui/confirm-dialog'
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -25,7 +26,7 @@ import { GF_TYPE_DOT, GF_TYPE_LABEL, GF_TYPES, type GfProps } from './labels'
 import { SiteLegend } from './legend'
 import { MapLayers } from './map-layers'
 import { notify } from './notify'
-import { RoadList, RoadPanel, useRoadEditor } from './road-panel'
+import { RoadDrawBar, RoadList, RoadPanel, useRoadEditor } from './road-panel'
 import { RouteList, RoutePanel, useRouteEditor } from './route-panel'
 import { SignList, SignPanel, useSignEditor } from './sign-panel'
 import { StaList, StaPanel, useStaEditor } from './sta-panel'
@@ -56,6 +57,9 @@ function formFrom(p: GfProps): GfForm {
     isActive: p.isActive,
   }
 }
+
+/** shortcut peta diabaikan saat mengetik atau saat dialog (konfirmasi) terbuka */
+const TYPING = 'input, select, textarea, [role="dialog"], [role="alertdialog"]'
 
 function errMsg(e: unknown, fallback: string) {
   return e instanceof ApiError ? e.message : fallback
@@ -172,7 +176,7 @@ export function EditorView({
     if (tab !== 'geofence' || readOnly) return
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement
-      if (t.closest('input, select, textarea')) return
+      if (t.closest(TYPING)) return
       if (e.key === 'Escape' && mode.kind !== 'idle') {
         if (mode.kind === 'new') reset()
         else select(null)
@@ -310,8 +314,10 @@ export function EditorView({
   useEffect(() => {
     if ((tab !== 'road' && tab !== 'sta') || readOnly) return
     const onKey = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement).closest('input, select, textarea')) return
-      if (tab === 'road' && e.key === 'Enter') road.finish()
+      if ((e.target as HTMLElement).closest(TYPING)) return
+      // Enter di tombol (mis. sakelar Lengkung halus) milik tombol itu, bukan selesai menggambar
+      if (tab === 'road' && e.key === 'Enter' && !(e.target as HTMLElement).closest('button, a'))
+        road.finish()
       if (e.key === 'Escape') {
         if (tab === 'road' && road.drawing) road.cancel()
         if (tab === 'sta' && sta.placing) sta.cancel()
@@ -593,7 +599,8 @@ export function EditorView({
             draft={tab === 'geofence' ? draft : null}
             tool={mapTool}
             onSelect={(id) => tab === 'geofence' && select(id)}
-            roadDraft={road.points}
+            roadDraft={tab === 'road' ? road.points : undefined}
+            roadSmooth={road.smooth}
             onRoadPoint={road.addPoint}
             onRoadFinish={road.finish}
             staPoint={tab === 'sta' ? (sign.placing ? sign.point : sta.point) : null}
@@ -671,12 +678,15 @@ export function EditorView({
           }
           className="absolute top-3 right-3"
         />
+        {tab === 'road' && !readOnly ? (
+          <RoadDrawBar editor={road} className="absolute top-3 left-3 max-w-[calc(100%-23rem)]" />
+        ) : null}
         {readOnly ? null : (
           <MapHint
             tab={tab}
             tool={tool}
             draft={draft}
-            routeHint={tab === 'road' ? road.hint : tab === 'sta' ? (sign.hint ?? sta.hint) : route.hint}
+            routeHint={tab === 'road' ? null : tab === 'sta' ? (sign.hint ?? sta.hint) : route.hint}
           />
         )}
         {/* legenda kiri bawah: baris bawah tengah dipakai petunjuk gambar */}
@@ -752,12 +762,17 @@ export function EditorView({
             rebuilding={rebuild.isPending}
             onRebuildDestination={() => {
               if (mode.kind !== 'edit') return
-              if (
-                destinationOf(mode.id) &&
-                !window.confirm(tr('Bentuk kotak sekarang diganti hasil jalan masuk. Lanjut?'))
-              )
-                return
-              rebuild.mutate(mode.id)
+              const id = mode.id
+              if (!destinationOf(id)) return rebuild.mutate(id)
+              void confirm({
+                title: tr('Buat ulang kotak destination?'),
+                message: tr(
+                  'Bentuk kotak destination {0} sekarang diganti hasil jalan masuk. Tindakan ini tidak bisa dibatalkan.',
+                  nameOf(id) ?? id,
+                ),
+                confirmLabel: tr('Buat ulang'),
+                onConfirm: () => rebuild.mutateAsync(id),
+              })
             }}
             onDrawDestination={() => selected && startNew('polygon', selected.properties)}
             savedNode={
@@ -778,11 +793,18 @@ export function EditorView({
             onSave={() => save.mutate()}
             onCancel={() => (mode.kind === 'new' ? reset() : select(mode.kind === 'edit' ? mode.id : null))}
             onDelete={() => {
-              if (
-                mode.kind === 'edit' &&
-                window.confirm(`Hapus ${mode.id}? Tindakan ini tidak bisa dibatalkan.`)
-              )
-                remove.mutate(mode.id)
+              if (mode.kind !== 'edit') return
+              const id = mode.id
+              void confirm({
+                title: tr('Hapus geofence {0}?', nameOf(id) ?? id),
+                message: tr(
+                  'Geofence {0} hilang dari peta dan tidak dipakai worker lagi. Tindakan ini tidak bisa dibatalkan.',
+                  id,
+                ),
+                confirmLabel: tr('Hapus geofence'),
+                destructive: true,
+                onConfirm: () => remove.mutateAsync(id),
+              })
             }}
             saving={save.isPending}
             materials={materials}

@@ -572,8 +572,6 @@ export const EN: Record<string, string> = {
   'Destination {0}': 'Destination {0}',
   '{0} dibuat ulang dari jalan masuk': '{0} rebuilt from the access road',
   'Gagal membuat ulang kotak destination': 'Could not rebuild the destination box',
-  'Bentuk kotak sekarang diganti hasil jalan masuk. Lanjut?':
-    'The current box shape will be replaced by the access road result. Continue?',
   'Belum ada jalan yang memotong area ini. Gambar kotak destination manual.':
     'No road crosses this area yet. Draw the destination box manually.',
   Fasilitas: 'Facility',
@@ -1415,7 +1413,6 @@ export const EN: Record<string, string> = {
   'Lebar (m)': 'Width (m)',
   'Dua arah': 'Two way',
   'Nonaktif = tidak dipakai rute dan simulator': 'Inactive = not used by routes and the simulator',
-  'Hapus jalan {0}? Tindakan ini tidak bisa dibatalkan.': 'Delete road {0}? This cannot be undone.',
   'Hapus jalan': 'Delete road',
   'Gagal menyimpan STA': 'Failed to save the STA',
   'Gagal menghapus STA': 'Failed to delete the STA',
@@ -1433,7 +1430,6 @@ export const EN: Record<string, string> = {
   'Kosong = STA di posisi itu': 'Empty = STA at that position',
   'Pilih STA': 'Pick an STA',
   'Klik STA manual di daftar untuk melihat detailnya.': 'Click a manual STA in the list to see its details.',
-  'Hapus {0}? Tindakan ini tidak bisa dibatalkan.': 'Delete {0}? This cannot be undone.',
   'Hapus STA': 'Delete STA',
   Haul: 'Haul',
   Rim: 'Rim',
@@ -2346,6 +2342,36 @@ export const EN: Record<string, string> = {
   'Suara arahan mati': 'Guidance voice off',
   'Suara arahan tidak tersedia di perangkat ini. Arahan tampil sebagai teks dan nada.':
     'Guidance voice is not available on this device. Guidance shows as text and tones.',
+  // dialog konfirmasi Site Editor
+  'Ya, lanjut': 'Yes, continue',
+  'Hapus ruas {0}?': 'Delete segment {0}?',
+  'Ruas {0} di jalan {1} hilang dari peta, rute, dan simulator. Tindakan ini tidak bisa dibatalkan.':
+    'Segment {0} on road {1} will be removed from the map, routes, and simulator. This cannot be undone.',
+  'Hapus STA {0}?': 'Delete STA {0}?',
+  'STA manual di {0} {1} hilang dari peta dan tablet. Tindakan ini tidak bisa dibatalkan.':
+    'The manual STA on {0} {1} will be removed from the map and tablets. This cannot be undone.',
+  'Hapus rambu {0}?': 'Delete sign {0}?',
+  'Rambu {0} di {1} hilang dari peta dan tablet. Tindakan ini tidak bisa dibatalkan.':
+    'Sign {0} on {1} will be removed from the map and tablets. This cannot be undone.',
+  'Hapus rute {0}?': 'Delete route {0}?',
+  'Rute {0} tidak bisa dikirim ke tablet lagi. Tindakan ini tidak bisa dibatalkan.':
+    'Route {0} can no longer be sent to tablets. This cannot be undone.',
+  'Buat ulang kotak destination?': 'Rebuild the destination box?',
+  'Bentuk kotak destination {0} sekarang diganti hasil jalan masuk. Tindakan ini tidak bisa dibatalkan.':
+    'The destination box shape of {0} will be replaced by the access road result. This cannot be undone.',
+  'Buat ulang': 'Rebuild',
+  'Hapus geofence {0}?': 'Delete geofence {0}?',
+  'Geofence {0} hilang dari peta dan tidak dipakai worker lagi. Tindakan ini tidak bisa dibatalkan.':
+    'Geofence {0} will be removed from the map and no longer used by the worker. This cannot be undone.',
+  'Hapus geofence': 'Delete geofence',
+  // gambar jalan
+  'Klik untuk tambah titik.': 'Click to add a point.',
+  'Enter atau klik dua kali untuk selesai. Esc batal.':
+    'Press Enter or double-click to finish. Esc to cancel.',
+  'Lengkung halus': 'Smooth curve',
+  'Titik klik dihaluskan jadi tikungan, ujung tetap di titik yang sama':
+    'Clicked points are smoothed into curves, the ends stay where they are',
+  Cari: 'Search',
 }
 
 /** Teks yang disimpan sebagai data (master, seed, worker). Dipakai `translateData`, cocok penuh saja. */

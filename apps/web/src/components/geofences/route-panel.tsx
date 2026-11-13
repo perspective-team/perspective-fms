@@ -7,6 +7,7 @@ import { Plus, Send, Trash2, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { EmptyState, ErrorState, LoadingRows } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
+import { confirm } from '@/components/ui/confirm-dialog'
 import { Input } from '@/components/ui/input'
 import { ApiError, api } from '@/lib/api'
 import { localized, tr } from '@/lib/i18n'
@@ -450,7 +451,19 @@ export function RoutePanel({ editor: e, readOnly = false }: { editor: RouteEdito
             variant="ghost"
             size="sm"
             className="text-st-breakdown hover:text-st-breakdown"
-            onClick={() => window.confirm(`Hapus rute ${r.id}?`) && remove.mutate(r.id)}
+            disabled={remove.isPending}
+            onClick={() =>
+              void confirm({
+                title: tr('Hapus rute {0}?', r.name),
+                message: tr(
+                  'Rute {0} tidak bisa dikirim ke tablet lagi. Tindakan ini tidak bisa dibatalkan.',
+                  r.id,
+                ),
+                confirmLabel: tr('Hapus rute'),
+                destructive: true,
+                onConfirm: () => remove.mutateAsync(r.id),
+              })
+            }
           >
             <Trash2 />
             {tr('Hapus rute')}

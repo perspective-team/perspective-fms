@@ -5,6 +5,7 @@ import { Plus, Trash2 } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 import { EmptyState, ErrorState, LoadingRows } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
+import { confirm } from '@/components/ui/confirm-dialog'
 import { Input } from '@/components/ui/input'
 import { ApiError, api } from '@/lib/api'
 import { tr } from '@/lib/i18n'
@@ -253,10 +254,19 @@ export function StaPanel({ editor: e, readOnly = false }: { editor: StaEditor; r
             size="sm"
             className="text-st-breakdown hover:text-st-breakdown"
             disabled={e.remove.isPending}
-            onClick={() => {
-              if (window.confirm(tr('Hapus {0}? Tindakan ini tidak bisa dibatalkan.', s.label)))
-                e.remove.mutate(s.id)
-            }}
+            onClick={() =>
+              void confirm({
+                title: tr('Hapus STA {0}?', s.label),
+                message: tr(
+                  'STA manual di {0} {1} hilang dari peta dan tablet. Tindakan ini tidak bisa dibatalkan.',
+                  s.road,
+                  s.segmentId,
+                ),
+                confirmLabel: tr('Hapus STA'),
+                destructive: true,
+                onConfirm: () => e.remove.mutateAsync(s.id),
+              })
+            }
           >
             <Trash2 />
             {tr('Hapus STA')}
