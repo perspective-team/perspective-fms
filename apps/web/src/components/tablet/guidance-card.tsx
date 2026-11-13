@@ -49,8 +49,9 @@ export function GuidanceCard({
       aria-label={tr('Arahan')}
       className={cn(
         // rapat: panel kanan 1280x800 harus muat tanpa gulir (e2e tablet-guidance)
-        'flex items-center gap-3 px-5 py-1.5 max-md:px-4 max-md:py-2',
-        off && 'bg-st-delay/10',
+        // latar + garis kiri sendiri supaya blok Arahan tidak menyatu dengan blok rambu + speed di bawahnya
+        'flex items-center gap-3 border-l-4 py-1.5 pr-5 pl-4 max-md:py-2 max-md:pr-4 max-md:pl-3',
+        off ? 'border-st-delay bg-st-delay/10' : 'border-accent bg-accent/10',
         className,
       )}
     >

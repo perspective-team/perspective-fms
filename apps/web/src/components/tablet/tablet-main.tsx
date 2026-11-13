@@ -242,14 +242,18 @@ export function TabletMain({
     : `${state.fleet?.id ?? 'none'}-${loaded ? 'haul' : 'ret'}`
   useSignAlerts({ route, routeKey, me: me ?? null, signs })
   useLimitAlerts({ route, routeKey, me: me ?? null, roads, geofences })
+  // unit rusak tidak dipandu (kartu arah, suara, dan blok Menuju disembunyikan)
+  const broken = me?.st === 'breakdown' || activeBd !== null
   // pemandu arah: truk di rute fleet, atau unit apa pun dengan perintah ikuti rute (S6)
-  const steps = orderRoute
-    ? orderRoute.steps
-    : isHauler && state.fleet
-      ? loaded
-        ? state.fleet.haulSteps
-        : state.fleet.retSteps
-      : NO_STEPS
+  const steps = broken
+    ? NO_STEPS
+    : orderRoute
+      ? orderRoute.steps
+      : isHauler && state.fleet
+        ? loaded
+          ? state.fleet.haulSteps
+          : state.fleet.retSteps
+        : NO_STEPS
   const guidance = useGuidance({ steps, route, routeKey, me: me ?? null, dest: destination })
   const remainingM = useMemo(() => {
     if (!route || !me || route.coordinates.length < 2) return null
@@ -346,7 +350,7 @@ export function TabletMain({
         {late ? <span aria-hidden className="absolute inset-x-0 -bottom-px h-1 bg-st-breakdown" /> : null}
       </header>
 
-      <div className="grid min-h-0 flex-1 grid-cols-[1fr_480px] max-md:grid-cols-1 max-md:grid-rows-[minmax(0,1fr)_auto]">
+      <div className="grid min-h-0 flex-1 grid-cols-[1fr_560px] max-md:grid-cols-1 max-md:grid-rows-[minmax(0,1fr)_auto]">
         {/* peta navigasi */}
         <div className="relative min-h-0">
           <TabletMap
@@ -397,7 +401,7 @@ export function TabletMain({
             <GuidanceCard
               g={guidance}
               dest={destination}
-              className="max-md:col-span-2 max-md:border-b max-md:border-line"
+              className="max-md:col-span-2 max-md:border-b max-md:border-b-line"
             />
           ) : null}
           {/* saat Arahan penugasan tampil unit ditahan diam, jadi speed dan Menuju (sama dengan isi kartu) disembunyikan
@@ -440,7 +444,7 @@ export function TabletMain({
               <span className="text-section text-ink-2">{tr('km/jam')}</span>
             </div>
           </div>
-          {destination ? (
+          {destination && !broken ? (
             <div
               className={cn(
                 'flex items-center gap-4 px-5 py-3 max-md:col-span-2 max-md:gap-3 max-md:border-b max-md:border-line max-md:px-4 max-md:py-2',
@@ -488,7 +492,7 @@ export function TabletMain({
                 </span>
               </div>
             </div>
-          ) : isHauler && me ? (
+          ) : isHauler && me && !broken ? (
             <LoadIndicator
               loaded={loaded}
               material={state.assignment.material?.name ?? null}
