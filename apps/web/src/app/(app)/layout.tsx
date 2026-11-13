@@ -9,6 +9,7 @@ import { AccessWatcher } from '@/components/shell/access-watcher'
 import { Rail } from '@/components/shell/rail'
 import { ShiftScheduleSync } from '@/components/shell/shift-schedule-sync'
 import { TopBar } from '@/components/shell/topbar'
+import { ConfirmHost } from '@/components/ui/confirm-dialog'
 import { LiveConnector } from '@/lib/live/connector'
 import { homeFor, menuFor } from '@/lib/nav'
 import { getRoleAccess } from '@/server/auth/access'
@@ -40,6 +41,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         />
       </Suspense>
       <AlertToaster />
+      <ConfirmHost />
       {env().DEMO_PANEL_ENABLED ? (
         <>
           <DemoPanel />
