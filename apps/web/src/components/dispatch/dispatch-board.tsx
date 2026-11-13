@@ -24,6 +24,7 @@ import {
   Search,
   Wrench,
 } from 'lucide-react'
+import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
@@ -290,7 +291,7 @@ export function DispatchBoard() {
               onDragLeave={() => setDragOver(null)}
               onDrop={f.isActive ? drop(f.id) : undefined}
               className={cn(
-                'flex w-[236px] shrink-0 flex-col rounded-control border bg-surface-1',
+                'flex w-[256px] shrink-0 flex-col rounded-control border bg-surface-1',
                 dragOver === f.id ? 'border-accent' : 'border-line',
                 !f.isActive && 'opacity-80',
               )}
@@ -304,35 +305,46 @@ export function DispatchBoard() {
                   </h2>
                   {loaderSt ? <StatusBadge status={loaderSt} className="self-center" /> : null}
                 </div>
-                <span className="truncate text-label text-ink-2">
+                <span
+                  className="truncate text-label text-ink-2"
+                  title={(crew === 'A' ? f.loaderCrewAName : f.loaderCrewBName) ?? undefined}
+                >
                   {(crew === 'A' ? f.loaderCrewAName : f.loaderCrewBName) ?? '-'}
                 </span>
                 {f.pitName ? (
-                  <p className="inline-flex items-center gap-1 text-label font-medium text-ink">
-                    <MapPin className="size-3.5 text-ink-2" aria-hidden />
+                  <Link
+                    href={`/live?unit=${f.loaderUnitId}`}
+                    aria-label={tr('Buka {0} di Peta Live', f.loaderUnitId)}
+                    title={tr('Buka {0} di Peta Live', f.loaderUnitId)}
+                    className="inline-flex items-center gap-1 self-start rounded-sign text-label font-medium text-ink underline-offset-2 hover:text-accent-text hover:underline focus-visible:outline-2 focus-visible:outline-accent"
+                  >
+                    <MapPin className="size-3.5 shrink-0 text-ink-2" aria-hidden />
                     {tr('Front {0}', f.pitName)}
-                  </p>
+                  </Link>
                 ) : null}
-                <p className="text-label text-ink-2">
-                  {tr(
-                    '{0}, dumping point {1}{2}',
-                    f.materialName,
-                    f.dumpName ?? '-',
-                    f.haulKm ? `, ${fmtNumber(f.haulKm, 1)} km` : '',
-                  )}
-                </p>
+                <dl className="mt-1 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-0.5 text-label">
+                  <dt className="text-ink-3">{tr('Material')}</dt>
+                  <dd className="text-ink">{f.materialName}</dd>
+                  <dt className="text-ink-3">{tr('Dumping point')}</dt>
+                  <dd className="text-ink">{f.dumpName ?? '-'}</dd>
+                  <dt className="text-ink-3">{tr('Jarak angkut')}</dt>
+                  <dd className="tabular text-ink">{f.haulKm ? `${fmtNumber(f.haulKm, 1)} km` : '-'}</dd>
+                  {f.isActive ? (
+                    <>
+                      <dt className="text-ink-3">{tr('Produksi shift')}</dt>
+                      <dd className="tabular text-ink">
+                        {tr(
+                          '{0} {1}, {2} rit',
+                          fmtNumber(measured?.volume ?? 0),
+                          f.materialUnit,
+                          measured?.ritase ?? 0,
+                        )}
+                      </dd>
+                    </>
+                  ) : null}
+                </dl>
                 {f.isActive ? (
-                  <p className="tabular text-label text-ink-2">
-                    {tr(
-                      'Produksi shift {0} {1}, {2} rit',
-                      fmtNumber(measured?.volume ?? 0),
-                      f.materialUnit,
-                      measured?.ritase ?? 0,
-                    )}
-                  </p>
-                ) : null}
-                {f.isActive ? (
-                  <div className="flex items-end gap-3">
+                  <div className="mt-1 flex items-end gap-3 border-t border-line-subtle pt-2">
                     <MatchFactorGauge value={fig.mf} />
                     <div className="flex flex-col pb-1">
                       <span
@@ -434,7 +446,7 @@ export function DispatchBoard() {
           onDragLeave={() => setDragOver(null)}
           onDrop={drop(null)}
           className={cn(
-            'flex w-[212px] shrink-0 flex-col rounded-control border border-dashed bg-surface-1',
+            'flex w-[236px] shrink-0 flex-col rounded-control border border-dashed bg-surface-1',
             dragOver === 'none' ? 'border-accent' : 'border-line',
           )}
         >
@@ -520,6 +532,14 @@ function TruckCard({
   const loaded = useUnits((s) => s.units[t.id]?.ld) ?? false
   // shortcut: produksi = rit x muatan nominal model, ganti ke volume ritase asli kalau sudah dikirim per unit
   const prod = unit && payload ? (rit ?? 0) * payload : null
+  const replaceable = st === 'breakdown' && !!t.fleetId && !!onReplace
+  const statusText = `${STATUS_LABEL[st]}${
+    out
+      ? `, ${tr('di luar MF')}`
+      : act && (st === 'operating' || st === 'delay')
+        ? `, ${ACTIVITY_LABEL[act]}`
+        : ''
+  }`
   return (
     <article
       draggable
@@ -533,61 +553,70 @@ function TruckCard({
       )}
     >
       <span aria-hidden className={cn('w-1.5 shrink-0', STATUS_DOT[st])} />
-      {/* tinggi kartu tetap: 3 baris teks + 1 baris lencana/aksi (kosong kalau tidak ada), semua satu baris */}
-      <div className="flex min-w-0 flex-1 flex-col px-2.5 py-1">
+      {/* baris tetap: unit + rit/produksi, operator, muatan + status; baris aksi cuma kalau ada isinya dan boleh turun ke baris kedua */}
+      <div className="flex min-w-0 flex-1 flex-col gap-1 px-2.5 py-1.5">
         <div className="flex items-baseline justify-between gap-2">
           <span className="stretch-condensed text-section font-bold text-ink">{t.id}</span>
-          <span className="tabular text-label text-ink-2">
+          <span className="tabular truncate text-label text-ink-2">
             {tr(rit === 1 ? '{0} rit|one' : '{0} rit', rit ?? 0)}
             {prod ? `, ±${fmtNumber(prod)} ${unit}` : ''}
           </span>
         </div>
-        <div className="flex items-center justify-between gap-2">
-          <span className="truncate text-label text-ink-2" title={operator.name ?? undefined}>
-            {operator.name ?? '-'}
-            {operator.scheduled && operator.name ? (
-              <span className="text-ink-3"> {tr('terjadwal')}</span>
-            ) : null}
-          </span>
+        <span
+          className="truncate text-label text-ink-2"
+          title={
+            operator.name ? `${operator.name}${operator.scheduled ? ` ${tr('terjadwal')}` : ''}` : undefined
+          }
+        >
+          {operator.name ?? '-'}
+          {operator.scheduled && operator.name ? (
+            <span className="text-ink-3"> {tr('terjadwal')}</span>
+          ) : null}
+        </span>
+        <span className="flex min-w-0 flex-wrap items-center gap-1">
           <LoadBadge loaded={loaded} />
-        </div>
-        <span className="flex min-w-0">
-          <Badge tone={STATUS_TONE[st]} icon={out ? Wrench : undefined} className="py-0">
-            {STATUS_LABEL[st]}
-            {out
-              ? `, ${tr('di luar MF')}`
-              : act && (st === 'operating' || st === 'delay')
-                ? `, ${ACTIVITY_LABEL[act]}`
-                : ''}
+          <Badge
+            tone={STATUS_TONE[st]}
+            icon={out ? Wrench : undefined}
+            className="min-w-0 py-0"
+            title={statusText}
+          >
+            {statusText}
           </Badge>
         </span>
-        <span className="mt-1 flex h-5 items-center gap-1 overflow-hidden">
-          {st === 'breakdown' && t.fleetId && onReplace ? (
-            <button
-              type="button"
-              onClick={onReplace}
-              className="inline-flex h-5 shrink-0 items-center gap-1 rounded-sign border border-st-breakdown/60 px-1.5 text-label text-ink hover:bg-surface-3"
-            >
-              <Search className="size-3 shrink-0" aria-hidden />
-              {tr('Cari pengganti')}
-            </button>
-          ) : null}
-          {order ? (
-            <Badge tone={ORDER_TONE[order.status] ?? 'neutral'} className="min-w-0 shrink py-0">
-              {tr('Perintah: {0}', ORDER_STATUS_LABEL[order.status])}
-            </Badge>
-          ) : null}
-          {badges.includes('ready') ? (
-            <Badge tone="operating" icon={CircleCheck} className="py-0">
-              {tr('Siap')}
-            </Badge>
-          ) : null}
-          {badges.includes('unacknowledged') ? (
-            <Badge tone="delay" icon={Clock} className="py-0">
-              {tr('Belum diterima')}
-            </Badge>
-          ) : null}
-        </span>
+        {replaceable || order || badges.length ? (
+          <span className="flex flex-wrap items-center gap-1">
+            {replaceable ? (
+              <button
+                type="button"
+                onClick={onReplace}
+                className="inline-flex h-5 shrink-0 items-center gap-1 whitespace-nowrap rounded-sign border border-st-breakdown/60 px-1.5 text-label text-ink hover:bg-surface-3"
+              >
+                <Search className="size-3 shrink-0" aria-hidden />
+                {tr('Cari pengganti')}
+              </button>
+            ) : null}
+            {order ? (
+              <Badge
+                tone={ORDER_TONE[order.status] ?? 'neutral'}
+                className="min-w-0 py-0"
+                title={tr('Perintah: {0}', ORDER_STATUS_LABEL[order.status])}
+              >
+                {tr('Perintah: {0}', ORDER_STATUS_LABEL[order.status])}
+              </Badge>
+            ) : null}
+            {badges.includes('ready') ? (
+              <Badge tone="operating" icon={CircleCheck} className="py-0">
+                {tr('Siap')}
+              </Badge>
+            ) : null}
+            {badges.includes('unacknowledged') ? (
+              <Badge tone="delay" icon={Clock} className="py-0">
+                {tr('Belum diterima')}
+              </Badge>
+            ) : null}
+          </span>
+        ) : null}
       </div>
       <DropdownMenu>
         <DropdownMenuTrigger

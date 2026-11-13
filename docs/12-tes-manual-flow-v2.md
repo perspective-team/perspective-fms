@@ -76,7 +76,6 @@ Checklist buat dicoba tangan sebelum merge. Semua fitur ini sudah lulus tes otom
 - [ ] S6 Bisu: tombol speaker di blok arahan di panel kanan mematikan suara (ikon coret), muat ulang halaman tetap bisu; nyalakan lagi. Perangkat tanpa suara Indonesia (cek di HP Android tanpa paket suara ID): muncul sekali "Suara arahan tidak tersedia di perangkat ini..." dan tiap pengumuman jadi nada pendek.
 - [ ] S6 Di luar rute: lewat Demo Panel atau dispatch, buat truk keluar jalur lebih dari 40 m sambil jalan (mis. perintah ikuti rute lain lalu biarkan truk di rute lama): setelah sekitar 10 detik blok arahan di panel kanan jadi kuning "Keluar dari rute" (detail suara: bagian Feedback 14 Nov). Truk diam di titik muat dalam front: blok tidak tampil (bukan "Keluar dari rute").
 - [ ] S7 Lapisan peta dan navigasi (`/site/editor`): "Lapisan & legenda" kiri bawah berisi sakelar Patok STA, Rambu, Jejak. Klik ruas, rambu, STA, atau rute di daftar kiri: peta terbang ke item itu dan item diberi sorotan cyan berdenyut. Klik garis jalan di peta dari tab Rambu & STA atau Rute: pindah ke tab Road dengan ruas itu terbuka, peta tidak bergeser; di tab Geofence, klik di dalam geofence tetap memilih geofence. `/site` juga punya sorotan berdenyut. Peta Live: halo unit terpilih berdenyut.
->>>>>>> feat/feedback-14-nov-site-ui
 - [ ] S7 Gambar jalan: tab Road, "Road baru": bar petunjuk di kiri atas peta ("Klik untuk tambah titik.", jumlah "{n} titik", sakelar "Lengkung halus", Batal / Selesai). Klik 4 titik zig-zag: garis jadi tikungan halus, ujung tetap di titik klik (tempel ke simpul tidak bergeser). Matikan Lengkung halus: garis kembali patah. Selesai: garis tetap tampil sampai Simpan atau Batal. Enter saat fokus di sakelar tidak menyelesaikan gambar.
 - [ ] S7 Dialog konfirmasi: hapus ruas jalan, STA, rambu, rute, geofence, dan "Buat ulang dari road masuk" membuka dialog bertema (bukan pop-up browser) dengan kalimat akibat + "Tindakan ini tidak bisa dibatalkan."; tombol hapus merah memuat sampai selesai, Batal/Esc menutup tanpa mengubah apa-apa. Jenis rambu dipilih dari daftar dengan kolom cari dan ikon rambu.
 - [ ] S7 Banner pelanggaran tablet: buat truk overspeed (atau kirim truk ke titik di dalam zona terlarang lewat perintah Ke titik): bingkai merah + banner di kiri atas peta "Overspeed 45 / 40 km/jam" atau "Masuk zona terlarang: {nama}"; keluar zona / speed turun = banner hilang. Peta di bawah banner tetap bisa disentuh.
@@ -111,7 +110,6 @@ Checklist buat dicoba tangan sebelum merge. Semua fitur ini sudah lulus tes otom
 - [ ] Mode EN (tombol bahasa): tidak ada teks Indonesia tersisa di layar baru.
 - [ ] Demo Panel: reset mengembalikan fleet bawaan, skenario SCN-05/06/09 tetap jalan.
 
-<<<<<<< HEAD
 ## Feedback 14 Nov: Analytics (EWH, tindakan perbaikan)
 
 Jalankan `make migrate` dulu (tabel `corrective_action`).
@@ -136,6 +134,14 @@ Jalankan `make migrate` dulu (tabel `corrective_action`).
 - [ ] Grup daftar bisa dilipat: klik judul "Area front" (chevron berputar, jumlah tetap tampil), muat ulang halaman: grup itu tetap tertutup. Ketik nama di Cari: grup yang cocok terbuka sendiri. Klik geofence di peta yang grupnya tertutup: grup itu terbuka. Sama untuk tab Road (per kode road) dan rambu di tab Rambu & STA.
 - [ ] Lapisan & legenda: kanan atas peta kosong. Kiri bawah ada tombol "Lapisan & legenda"; klik: panel berisi sakelar Patok STA (titik biru), Rambu, Jejak (Site Editor saja), lalu legenda tipe geofence yang ada, Road, Road nonaktif (kalau ada), Terpilih. Tidak ada lagi "Waypoint road". Tab Rute dengan rute terpilih: baris Rute muncul. Tombol Kecilkan menutup; muat ulang halaman: posisi buka/tutup diingat. Panel tidak menutup alat gambar (kiri atas) dan tombol zoom (kanan bawah).
 - [ ] Sorotan terpilih: tab Road, pilih ruas yang lewat dekat kotak destination kuning: garis cyan bertepi putih + pendar berdenyut terlihat jelas di citra satelit dan di samping kuning. Pilih geofence, rambu, dan STA: sorotan cyan yang sama. Sistem dengan kurangi gerak: sorotan tetap tampil, tanpa denyut.
+
+## Feedback 14 Nov: Dispatch board
+
+- [ ] Dispatch > Papan, header kolom: klik lokasi "Front Pit Utara" (ikon pin): Peta Live terbuka dengan excavator itu terpilih dan diikuti (`/live?unit=EX-01`). Arahkan kursor: tooltip "Buka EX-01 di Peta Live".
+- [ ] Header kolom berisi daftar berlabel: Material, Dumping point, Jarak angkut ("3,3 km"), Produksi shift ("3.202 BCM, 80 rit"); label abu, nilai tebal biasa. MF gauge di bawahnya dipisah garis tipis.
+- [ ] Kartu truk tiga baris tetap: kode + "14 rit, ±560 BCM", nama operator (tooltip nama lengkap kalau terpotong), lalu chip muatan + status. Chip "Bermuatan" (ikon kotak centang, garis kuning tipis) dan "Kosong" (ikon kotak terbuka, garis abu) ukurannya sama, tidak ada lagi blok kuning penuh.
+- [ ] Truk breakdown: "Cari pengganti", "Perintah: ..." dan "Belum diterima" tampil utuh, turun ke baris kedua kalau tidak muat (tidak ada lagi "Bel...").
+- [ ] Lebar 1280, 1440, 1920: kolom 256 px, kolom Tanpa assignment 236 px, papan menggulir mendatar kalau kolom tidak muat; halaman tidak ikut menggulir mendatar.
 
 ## Keputusan yang masih menunggu
 

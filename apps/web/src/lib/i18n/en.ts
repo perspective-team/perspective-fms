@@ -431,8 +431,6 @@ export const EN: Record<string, string> = {
   'MF {0} {1} jadi {2}, MF {3} {4} jadi {5}. Sekitar +{6} {7} per shift.':
     'MF {0} {1} to {2}, MF {3} {4} to {5}. About +{6} {7} per shift.',
   Abaikan: 'Dismiss',
-  '{0}, dumping point {1}{2}': '{0}, dumping point {1}{2}',
-  'Produksi shift {0} {1}, {2} rit': 'Shift production {0} {1}, {2} trips',
   'Front loading': 'Front loading',
   'Dumping point': 'Dumping point',
   'Produksi shift': 'Shift production',
