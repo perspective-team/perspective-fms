@@ -91,7 +91,8 @@ Checklist buat dicoba tangan sebelum merge. Semua fitur ini sudah lulus tes otom
 - [ ] S7 Tab Demo: login `admin` (role bawaan yang punya Pengaturan + Dispatch; dispatcher tidak punya menu Pengaturan), Pengaturan > Demo, "Buka Demo Panel" membuka panel; `Ctrl+Shift+D` tetap membuka/menutup dari halaman mana pun. Cabut Dispatch dari admin di Hak akses (developer): tab Demo hilang.
 - [ ] S7 Bintang wajib: isian wajib bertanda bintang merah di login, dialog Master Data dan Material, Pengaturan, editor fleet, breakdown, form geofence/jalan/rambu/rute/import DXF, Jam shift, tablet P2H, HM akhir, Bugar selamat. Isian tanpa bintang boleh dikosongkan dan tetap tersimpan.
 - [ ] S7 Master Data: tombol Ubah garis biru dan Hapus garis merah di semua tab (termasuk Material).
-- [ ] S7 Jarak tepi halaman: Unit, Ringkasan, Alert, Kehadiran, Dispatch, Breakdown, Laporan, Master Data, Pengaturan, Playback: jarak dari rail dan atas sama di semua halaman, isi rata kiri dan selebar layar (tidak ada tengah dengan pinggir kosong di layar lebar). Laporan: teks pratinjau lebih tebal dan terbaca.
+- [ ] S7 Jarak tepi halaman: Unit, Ringkasan, Alert, Kehadiran, Dispatch, Breakdown, Laporan, Master Data, Pengaturan, Playback: jarak dari rail dan atas sama di semua halaman, isi rata kiri dan selebar layar (tidak ada tengah dengan pinggir kosong di layar lebar). Laporan: teks pratinjau lebih tebal dan terbaca. Pengaturan dan Jam shift selebar layar, tab Pengaturan membagi lebar penuh rata.
+- [ ] S7 Tombol nonaktif: arahkan kursor ke tombol nonaktif (mis. Simpan di Pengaturan sebelum ada perubahan): kursor berbentuk larangan, tombol tetap redup dan tidak bisa diklik.
 - [ ] Tablet, kamera peta mengikuti unit: pindah mulus sekitar 0,9 detik tanpa tersendat.
 - [ ] Mode EN (tombol bahasa): tidak ada teks Indonesia tersisa di layar baru.
 - [ ] Demo Panel: reset mengembalikan fleet bawaan, skenario SCN-05/06/09 tetap jalan.
