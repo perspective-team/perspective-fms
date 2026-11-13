@@ -68,7 +68,9 @@ export function Chart({
 
   const apply = useCallback(
     (inst: EChartsType, opt: EChartsCoreOption, notMerge: boolean) => {
-      const top = (opt.grid as { top?: unknown } | undefined)?.top
+      // marker ikut grid pertama (sumbu X indeks 0) kalau grafik punya beberapa grid
+      const grid = Array.isArray(opt.grid) ? opt.grid[0] : opt.grid
+      const top = (grid as { top?: unknown } | undefined)?.top
       gridTop.current = typeof top === 'number' ? top : 0
       inst.setOption(opt, { notMerge })
       placeMarker()

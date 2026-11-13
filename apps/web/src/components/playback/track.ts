@@ -1,6 +1,65 @@
+import type { UnitActivity, UnitStatus } from '@fms/shared'
 import type { Feature } from 'geojson'
+import { ACTIVITY_LABEL, reasonText, STATUS_LABEL } from '@/lib/status'
 
 export type TrackPoint = { t: number; lon: number; lat: number; spd: number; hdg: number | null }
+
+/** Rentang status + aktivitas unit dari unit_state_log (ms), urut waktu. */
+export type ActivitySpan = {
+  from: number
+  to: number
+  st: UnitStatus
+  act: UnitActivity | null
+  rs: string | null
+  rsName: string | null
+}
+
+/** Kelompok warna pita aktivitas di bawah grafik speed playback. */
+export const BANDS = ['loading', 'queue', 'dumping', 'travel', 'delay', 'other'] as const
+export type Band = (typeof BANDS)[number]
+
+/** Kelompok pita: delay menang atas aktivitas; Operasi dipecah per aktivitas; status lain (Standby, Breakdown, ...) = other. */
+export function activityBand(st: UnitStatus, act: UnitActivity | null): Band {
+  if (st === 'delay') return 'delay'
+  if (st !== 'operating') return 'other'
+  switch (act) {
+    case 'loading':
+      return 'loading'
+    case 'dumping':
+      return 'dumping'
+    case 'queue_load':
+    case 'queue_dump':
+      return 'queue'
+    case 'hauling':
+    case 'returning':
+    case 'travel':
+    case 'spotting':
+      return 'travel'
+    default:
+      return 'other'
+  }
+}
+
+/** Teks aktivitas untuk tooltip: "Delay S06 Menunggu perintah", "Queue loading", atau nama status. */
+export function activityText(s: ActivitySpan): string {
+  if (s.st === 'delay') return [STATUS_LABEL.delay, reasonText(s.rs, s.rsName)].filter(Boolean).join(' ')
+  if (s.st === 'operating' && s.act) return ACTIVITY_LABEL[s.act]
+  return STATUS_LABEL[s.st]
+}
+
+/** Rentang yang memuat waktu `t` (rentang urut waktu, cari biner), undefined kalau di celah tanpa log. */
+export function spanAt(spans: ActivitySpan[], t: number): ActivitySpan | undefined {
+  let lo = 0
+  let hi = spans.length - 1
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1
+    const s = spans[mid] as ActivitySpan
+    if (t < s.from) hi = mid - 1
+    else if (t >= s.to) lo = mid + 1
+    else return s
+  }
+  return undefined
+}
 
 /** Skala speed sekuensial (lambat terang, cepat pekat) dalam bucket supaya terbaca. */
 export function speedBucket(spd: number) {
