@@ -4,12 +4,10 @@ import { fmtTimeSec } from '@fms/domain'
 import type { TabletAssignment, UiEvent, UnitLive } from '@fms/shared'
 import { useQuery } from '@tanstack/react-query'
 import type { FeatureCollection } from 'geojson'
-import { Wrench } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { ErrorState, Skeleton } from '@/components/states/states'
-import { Button } from '@/components/ui/button'
 import { ApiError, api } from '@/lib/api'
 import { localizeData, tr } from '@/lib/i18n'
 import { useLive, useUnits } from '@/lib/live/store'
@@ -45,7 +43,7 @@ function writeLocal(key: string, v: string | null) {
   }
 }
 
-type Stage = 'loading' | 'pair' | 'login' | 'p2h' | 'fit' | 'main' | 'done' | 'repaired'
+type Stage = 'loading' | 'pair' | 'login' | 'p2h' | 'fit' | 'main' | 'done'
 
 const ZONE_TITLE: Record<string, (name: string) => string> = {
   restricted: (n) => tr('Area terlarang: {0}', n),
@@ -254,10 +252,13 @@ export function TabletApp() {
           // 'reported' = laporan operator sendiri (sudah ada konfirmasi kirim), bukan kabar baru
           if (d.unitId !== unitId || !d.status || d.status === 'reported') return
           if (d.status === 'resolved') {
-            // sesi tablet sudah ditutup server (perbaikan selesai): operator login lagi + P2H dari awal
+            // perbaikan selesai: langsung logout (hapus cookie sesi) ke layar login, operator login + P2H dari awal
             useTablet.setState({ overlay: null, me: null, breakdown: null })
             play('message')
-            setStage('repaired')
+            void api('/api/tablet/logout', { method: 'POST' }).finally(() => {
+              setStage('login')
+              toast.success(tr('Perbaikan {0} selesai. Silakan login lagi.', unitId))
+            })
             return
           }
           const idx = BD_STEPS.findIndex((s) => s.key === d.status)
@@ -455,10 +456,6 @@ export function TabletApp() {
     )
   }
 
-  if (stage === 'repaired' && unitId) {
-    return <RepairedScreen unitId={unitId} onContinue={() => setStage('login')} />
-  }
-
   if (stage === 'pair' || !unitId) {
     return (
       <PairScreen
@@ -542,50 +539,5 @@ export function TabletApp() {
       refresh={() => void state.refetch()}
       onShiftDone={shiftDone}
     />
-  )
-}
-
-/**
- * Perbaikan selesai (docs/14 T-5): server sudah menutup sesi tablet. Operator mulai dari awal: login, P2H, bugar
- * selamat, lalu Mulai kerja. Unit Standby due to Ready sampai itu.
- */
-function RepairedScreen({ unitId, onContinue }: { unitId: string; onContinue: () => void }) {
-  return (
-    <main className="flex min-h-dvh items-center justify-center p-8 max-md:p-4">
-      <div
-        role="alertdialog"
-        aria-labelledby="repaired-title"
-        className="flex w-full max-w-2xl flex-col gap-6 rounded-float border-2 border-st-operating bg-surface-1 p-8 shadow-float max-md:gap-4 max-md:p-5"
-      >
-        <div className="flex items-center gap-5 max-md:gap-4">
-          <span className="flex size-16 shrink-0 items-center justify-center rounded-full bg-st-operating text-bg max-md:size-14">
-            <Wrench className="size-8 max-md:size-7" aria-hidden />
-          </span>
-          <div className="flex min-w-0 flex-col gap-1">
-            <h1 id="repaired-title" className="text-title font-semibold text-ink">
-              {tr('Perbaikan {0} selesai', unitId)}
-            </h1>
-            <p className="text-section text-ink-2">
-              {tr('Unit siap dipakai lagi. Sesi sebelumnya sudah ditutup.')}
-            </p>
-          </div>
-        </div>
-        <ol className="flex flex-col gap-3 rounded-control border border-line bg-bg p-5 max-md:p-4">
-          {[tr('Login dengan nama dan PIN'), tr('Isi P2H lagi'), tr('Mulai kerja dari kartu penugasan')].map(
-            (step, i) => (
-              <li key={step} className="flex items-center gap-3 text-section text-ink">
-                <span className="tabular flex size-9 shrink-0 items-center justify-center rounded-full border-2 border-accent font-semibold text-accent-text">
-                  {i + 1}
-                </span>
-                {step}
-              </li>
-            ),
-          )}
-        </ol>
-        <Button size="touch" className="h-16 text-title" onClick={onContinue}>
-          {tr('Login lagi')}
-        </Button>
-      </div>
-    </main>
   )
 }

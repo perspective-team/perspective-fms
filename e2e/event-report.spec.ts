@@ -80,18 +80,15 @@ for (const vp of VIEWPORTS) {
         const bd = (await tabletState(page)).breakdown
         expect(bd).toMatchObject({ categoryName: 'Lainnya', description: 'Tes e2e: rem bunyi' })
 
-        // perbaikan selesai dari control room: tablet keluar, operator login lagi + P2H
+        // perbaikan selesai dari control room: tablet langsung logout ke layar login (tanpa layar perantara)
         expect(
           (await dispatcher.patch(`/api/breakdowns/${bd.id}`, { data: { action: 'resolve' } })).ok(),
         ).toBeTruthy()
-        await expect(page.getByRole('alertdialog', { name: `Perbaikan ${unit} selesai` })).toBeVisible({
-          timeout: 30_000,
-        })
+        await expect(page.getByText('Siapa yang mengoperasikan unit ini?')).toBeVisible({ timeout: 30_000 })
+        await expect(page.getByText(`Perbaikan ${unit} selesai. Silakan login lagi.`)).toBeVisible()
         await noHorizontalOverflow(page)
         await shot(page, unit, '5-selesai', vp.name)
         expect((await page.context().request.get('/api/tablet/state')).status()).toBe(401)
-        await page.getByRole('button', { name: 'Login lagi' }).click()
-        await expect(page.getByText('Siapa yang mengoperasikan unit ini?')).toBeVisible()
       } finally {
         await releaseTablet(page)
         await dispatcher.dispose()
