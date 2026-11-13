@@ -8,6 +8,7 @@ import {
   ringCenter,
   scaleFactor,
   scaleRing,
+  smoothLine,
   translateRing,
 } from './draw'
 
@@ -52,6 +53,45 @@ describe('skala dan geser polygon', () => {
     }
     expect(h[0]?.[0]).toBeLessThan(117)
     expect(h[2]?.[1]).toBeGreaterThan(-0.999)
+  })
+
+  it('smoothLine: ujung persis, lewat titik klik, jumlah titik wajar', () => {
+    const pts: LngLat[] = [
+      [116.85, -0.62],
+      [116.851, -0.619],
+      [116.853, -0.6195],
+      [116.854, -0.618],
+    ]
+    const s = smoothLine(pts)
+    expect(s[0]).toBe(pts[0])
+    expect(s[s.length - 1]).toBe(pts[3])
+    expect(s).toHaveLength(3 * 8 + 1)
+    // titik klik tengah tetap dilewati
+    expect(s[8]).toEqual(pts[1])
+    expect(s[16]).toEqual(pts[2])
+    // tidak melenceng jauh: semua titik dalam kotak batas + 30 m
+    const [sw, , ne] = bboxCorners(pts) as [LngLat, LngLat, LngLat]
+    for (const p of s) {
+      expect(p[0]).toBeGreaterThan(sw[0] - 0.0003)
+      expect(p[0]).toBeLessThan(ne[0] + 0.0003)
+    }
+  })
+
+  it('smoothLine: 2 titik tetap lurus, banyak titik tidak lewat batas API', () => {
+    const two: LngLat[] = [
+      [116.85, -0.62],
+      [116.86, -0.61],
+    ]
+    expect(smoothLine(two)).toEqual(two)
+    const many = Array.from(
+      { length: 60 },
+      (_, i) => [116.82 + i * 0.001, -0.62 + (i % 2) * 0.0005] as LngLat,
+    )
+    const s = smoothLine(many)
+    expect(s.length).toBeLessThanOrEqual(200)
+    expect(s.length).toBeGreaterThan(many.length)
+    expect(s[0]).toBe(many[0])
+    expect(s[s.length - 1]).toBe(many[59])
   })
 
   it('scaleFactor dari jarak ke titik tengah', () => {
