@@ -606,7 +606,7 @@ export class SimEngine {
       u.resume = 'patrol'
       return
     }
-    // parked: DT-305/306 di PARK, LV-02 di Workshop
+    // parked: truk cadangan (DT-108, DT-214, DT-305, DT-306) di PARK, LV-02 di Workshop
     u.phase = 'parked'
     u.ignition = false
     u.lane = 0
