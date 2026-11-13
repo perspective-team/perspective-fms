@@ -1,6 +1,6 @@
 'use client'
 
-import { Layers, Minimize2, RefreshCw } from 'lucide-react'
+import { Layers, PanelLeftClose, RefreshCw } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
@@ -43,8 +43,8 @@ const SWATCH_TRAIL = (
 )
 
 /**
- * Lapisan & legenda peta Site Editor dan `/site` (kiri bawah, jauh dari alat gambar dan zoom).
- * Tertutup = satu tombol; terbuka = sakelar lapisan (STA, rambu, jejak hauler di Site Editor) dengan
+ * Lapisan & legenda peta Site Editor dan `/site`: panel menempel di kiri peta (tidak menutupi peta).
+ * Tersembunyi = strip tegak tipis; terbuka = sakelar lapisan (STA, rambu, jejak hauler di Site Editor) dengan
  * contoh warnanya, lalu legenda yang cuma memuat yang memang tergambar. Buka/tutup diingat per browser.
  */
 export function MapLayers({
@@ -72,31 +72,32 @@ export function MapLayers({
   className?: string
 }) {
   const [open, setOpen] = useStored('fms:site-map-panel', false)
+  // tersembunyi: strip tipis tegak di tepi kiri peta, peta dapat hampir seluruh lebar
   if (!open)
     return (
-      <div className={className}>
-        <Button
+      <div className={cn('flex w-9 shrink-0 border-r border-line bg-surface-1', className)}>
+        <button
           type="button"
-          size="sm"
-          variant="secondary"
           aria-expanded={false}
+          aria-label={tr('Lapisan & legenda')}
+          title={tr('Tampilkan lapisan & legenda')}
           onClick={() => setOpen(true)}
-          className="shadow-float"
+          className="flex w-full flex-col items-center gap-2 py-3 text-label font-medium text-ink-2 hover:bg-surface-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
         >
-          <Layers />
-          {tr('Lapisan & legenda')}
-        </Button>
+          <Layers className="size-4 shrink-0" aria-hidden />
+          <span aria-hidden className="[writing-mode:vertical-rl]">
+            {tr('Lapisan & legenda')}
+          </span>
+        </button>
       </div>
     )
   return (
-    <div
+    <aside
       id="site-map-panel"
-      className={cn(
-        'flex w-64 flex-col rounded-control border border-line bg-surface-1 shadow-float',
-        className,
-      )}
+      aria-label={tr('Lapisan & legenda')}
+      className={cn('flex w-60 shrink-0 flex-col border-r border-line bg-surface-1', className)}
     >
-      <div className="flex items-center gap-2 border-b border-line-subtle py-1 pr-1 pl-3">
+      <div className="flex items-center gap-2 border-b border-line-subtle py-1.5 pr-1 pl-3">
         <Layers className="size-4 text-ink-2" aria-hidden />
         <p className="flex-1 text-label font-semibold text-ink-2">{tr('Lapisan & legenda')}</p>
         <Button
@@ -105,11 +106,11 @@ export function MapLayers({
           variant="ghost"
           aria-expanded
           aria-controls="site-map-panel"
-          aria-label={tr('Kecilkan lapisan & legenda')}
-          title={tr('Kecilkan')}
+          aria-label={tr('Sembunyikan lapisan & legenda')}
+          title={tr('Sembunyikan')}
           onClick={() => setOpen(false)}
         >
-          <Minimize2 />
+          <PanelLeftClose />
         </Button>
       </div>
       <div className="min-h-0 overflow-y-auto p-2">
@@ -168,7 +169,7 @@ export function MapLayers({
           </li>
         </ul>
       </div>
-    </div>
+    </aside>
   )
 }
 

@@ -31,7 +31,7 @@ test('dispatcher: /site mode lihat, tombol ke editor', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Gambar polygon' })).toHaveCount(0)
   // sakelar aktif geofence tidak ada; grup lapisan peta cuma STA dan Rambu (jejak khusus editor)
   await expect(page.getByRole('switch', { name: /^(Aktifkan|Nonaktifkan) / })).toHaveCount(0)
-  // lapisan & legenda kiri bawah: tertutup dulu (tidak menutup peta), dibuka lewat tombol
+  // lapisan & legenda menempel di kiri peta: tersembunyi dulu (strip tegak), dibuka lewat strip itu
   await page.getByRole('button', { name: 'Lapisan & legenda' }).click()
   const layers = page.getByRole('group', { name: 'Lapisan peta' })
   await expect(layers.getByRole('switch')).toHaveCount(2)
@@ -39,8 +39,13 @@ test('dispatcher: /site mode lihat, tombol ke editor', async ({ page }) => {
   await expect(layers.getByRole('switch', { name: 'Jejak' })).toHaveCount(0)
   // legenda cuma memuat yang tergambar: Waypoint road lama tidak ada lagi
   await expect(page.getByText('Waypoint road')).toHaveCount(0)
-  await page.getByRole('button', { name: 'Kecilkan lapisan & legenda' }).click()
+  // panel di samping peta, bukan di atasnya: peta mulai di tepi kanan panel
+  const panelBox = await page.getByRole('complementary', { name: 'Lapisan & legenda' }).boundingBox()
+  const mapBox = await page.locator('canvas.maplibregl-canvas').boundingBox()
+  expect(mapBox?.x ?? 0).toBeGreaterThanOrEqual((panelBox?.x ?? 0) + (panelBox?.width ?? 0) - 1)
+  await page.getByRole('button', { name: 'Sembunyikan lapisan & legenda' }).click()
   await expect(layers).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Lapisan & legenda' })).toBeVisible()
   // tab ada di atas kolom kiri, daftar geofence per grup bisa dilipat
   await expect(page.locator('aside').first().getByRole('tab', { name: 'Geofence' })).toBeVisible()
   const front = page.getByRole('region', { name: 'Area front' })

@@ -620,110 +620,109 @@ export function EditorView({
         )}
       </aside>
 
-      {/* peta */}
-      <div className="relative min-h-0">
-        {meta.data ? (
-          <EditorMap
-            meta={meta.data}
-            geofences={gfq.data ?? null}
-            selectedId={selectedId}
-            draft={tab === 'geofence' ? draft : null}
-            tool={mapTool}
-            onSelect={(id) => tab === 'geofence' && select(id)}
-            roadDraft={tab === 'road' ? road.points : undefined}
-            roadSmooth={road.smooth}
-            onRoadPoint={road.addPoint}
-            onRoadFinish={road.finish}
-            staPoint={tab === 'sta' ? (sign.placing ? sign.point : sta.point) : null}
-            onStaPoint={sign.placing ? sign.onMapClick : sta.onMapClick}
-            onSignClick={
-              tab === 'sta'
-                ? (id) => {
-                    sta.select(null)
-                    sign.select(id)
-                  }
-                : undefined
-            }
-            highlight={highlight}
-            onRoadClick={pickRoadOnMap}
-            roadFirst={tab !== 'geofence'}
-            showSta={showSta}
-            showSigns={showSigns}
-            dxfPreview={tab === 'sta' ? dxf.geojson : null}
-            onDraftChange={setDraft}
-            route={tab === 'route' ? route.line : null}
-            routeNodes={tab === 'route' ? route.nodes : []}
-            onNodeClick={route.onNodeClick}
-            focus={focus}
-            trail={trailHours > 0 ? (trail.data?.geojson ?? null) : null}
-            roads={roads.data ?? null}
-            className="absolute inset-0"
-          />
-        ) : meta.isError ? (
-          <div className="p-4">
-            <ErrorState message={meta.error.message} />
-          </div>
-        ) : (
-          <Skeleton className="absolute inset-0 rounded-none" />
-        )}
-        {tab === 'geofence' && !readOnly ? (
-          <div className="absolute top-3 left-3 flex items-center gap-1 rounded-control border border-line bg-surface-1/95 p-1 shadow-sm">
-            <ToolButton
-              active={tool === 'select'}
-              label={tr('Pilih')}
-              onClick={() => mode.kind !== 'new' && setTool('select')}
-            >
-              <MousePointer2 />
-            </ToolButton>
-            <ToolButton
-              active={tool === 'polygon'}
-              label={tr('Gambar polygon')}
-              onClick={() => startNew('polygon')}
-            >
-              <Hexagon />
-            </ToolButton>
-            <ToolButton
-              active={tool === 'circle'}
-              label={tr('Gambar lingkaran')}
-              onClick={() => startNew('circle')}
-            >
-              <Circle />
-            </ToolButton>
-          </div>
-        ) : null}
-        {tab === 'road' && !readOnly ? (
-          <RoadDrawBar editor={road} className="absolute top-3 left-3 max-w-[calc(100%-1.5rem)]" />
-        ) : null}
-        {readOnly ? null : (
-          <MapHint
-            tab={tab}
-            tool={tool}
-            draft={draft}
-            routeHint={tab === 'road' ? null : tab === 'sta' ? (sign.hint ?? sta.hint) : route.hint}
-          />
-        )}
-        {/* kiri bawah: alat gambar di kiri atas, zoom di kanan bawah; atas dibatasi supaya panel tidak menutup alat */}
-        <div className="pointer-events-none absolute top-24 bottom-4 left-3 flex flex-col justify-end *:pointer-events-auto *:min-h-0">
-          <MapLayers
-            showSta={showSta}
-            onSta={setShowSta}
-            showSigns={showSigns}
-            onSigns={setShowSigns}
-            gfTypes={gfTypes}
-            inactiveRoads={inactiveRoads}
-            showRoute={tab === 'route' && route.line != null}
-            trail={
-              readOnly
-                ? undefined
-                : {
-                    hours: trailHours,
-                    fleetId: trailFleet,
-                    onHours: setTrailHours,
-                    onFleet: setTrailFleet,
-                    query: trail,
-                  }
-            }
-          />
+      {/* peta: lapisan & legenda menempel di kiri peta (tidak menutupi peta), peta menyesuaikan lebar sendiri */}
+      <div className="flex min-h-0 min-w-0">
+        <MapLayers
+          showSta={showSta}
+          onSta={setShowSta}
+          showSigns={showSigns}
+          onSigns={setShowSigns}
+          gfTypes={gfTypes}
+          inactiveRoads={inactiveRoads}
+          showRoute={tab === 'route' && route.line != null}
+          trail={
+            readOnly
+              ? undefined
+              : {
+                  hours: trailHours,
+                  fleetId: trailFleet,
+                  onHours: setTrailHours,
+                  onFleet: setTrailFleet,
+                  query: trail,
+                }
+          }
+        />
+        <div className="relative min-h-0 min-w-0 flex-1">
+          {meta.data ? (
+            <EditorMap
+              meta={meta.data}
+              geofences={gfq.data ?? null}
+              selectedId={selectedId}
+              draft={tab === 'geofence' ? draft : null}
+              tool={mapTool}
+              onSelect={(id) => tab === 'geofence' && select(id)}
+              roadDraft={tab === 'road' ? road.points : undefined}
+              roadSmooth={road.smooth}
+              onRoadPoint={road.addPoint}
+              onRoadFinish={road.finish}
+              staPoint={tab === 'sta' ? (sign.placing ? sign.point : sta.point) : null}
+              onStaPoint={sign.placing ? sign.onMapClick : sta.onMapClick}
+              onSignClick={
+                tab === 'sta'
+                  ? (id) => {
+                      sta.select(null)
+                      sign.select(id)
+                    }
+                  : undefined
+              }
+              highlight={highlight}
+              onRoadClick={pickRoadOnMap}
+              roadFirst={tab !== 'geofence'}
+              showSta={showSta}
+              showSigns={showSigns}
+              dxfPreview={tab === 'sta' ? dxf.geojson : null}
+              onDraftChange={setDraft}
+              route={tab === 'route' ? route.line : null}
+              routeNodes={tab === 'route' ? route.nodes : []}
+              onNodeClick={route.onNodeClick}
+              focus={focus}
+              trail={trailHours > 0 ? (trail.data?.geojson ?? null) : null}
+              roads={roads.data ?? null}
+              className="absolute inset-0"
+            />
+          ) : meta.isError ? (
+            <div className="p-4">
+              <ErrorState message={meta.error.message} />
+            </div>
+          ) : (
+            <Skeleton className="absolute inset-0 rounded-none" />
+          )}
+          {tab === 'geofence' && !readOnly ? (
+            <div className="absolute top-3 left-3 flex items-center gap-1 rounded-control border border-line bg-surface-1/95 p-1 shadow-sm">
+              <ToolButton
+                active={tool === 'select'}
+                label={tr('Pilih')}
+                onClick={() => mode.kind !== 'new' && setTool('select')}
+              >
+                <MousePointer2 />
+              </ToolButton>
+              <ToolButton
+                active={tool === 'polygon'}
+                label={tr('Gambar polygon')}
+                onClick={() => startNew('polygon')}
+              >
+                <Hexagon />
+              </ToolButton>
+              <ToolButton
+                active={tool === 'circle'}
+                label={tr('Gambar lingkaran')}
+                onClick={() => startNew('circle')}
+              >
+                <Circle />
+              </ToolButton>
+            </div>
+          ) : null}
+          {tab === 'road' && !readOnly ? (
+            <RoadDrawBar editor={road} className="absolute top-3 left-3 max-w-[calc(100%-1.5rem)]" />
+          ) : null}
+          {readOnly ? null : (
+            <MapHint
+              tab={tab}
+              tool={tool}
+              draft={draft}
+              routeHint={tab === 'road' ? null : tab === 'sta' ? (sign.hint ?? sta.hint) : route.hint}
+            />
+          )}
         </div>
       </div>
 
