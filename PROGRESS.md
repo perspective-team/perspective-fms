@@ -68,7 +68,7 @@ Prioritas fitur ada di `docs/02-features.md` ([W] wajib, [S] sebaiknya, [B] bonu
 - [ ] Akses tablet via LAN (`make lan-ip`), web bind `0.0.0.0`. Sebagian: dicoba di HP asli lewat hotspot (2 Nov, lapor breakdown & chat jalan), tablet fisik belum.
 - [x] Tur otomatis `?tour=1` (C2) dan mode capture `?capture=1` (C3).
 - [x] `make capture`: semua screenshot di `docs/08-demo-script.md` bagian 3 tersimpan di `output/screenshots/`.
-- [x] Smoke test E2E Playwright (`pnpm e2e`, 89 test per 13 Nov, termasuk dua bahasa, Shift selesai, toast tablet, Hak akses, Jam shift, Arahan penugasan, Material, Kehadiran, Operator, dan Setting fleet + Cari pengganti).
+- [x] Smoke test E2E Playwright (`pnpm e2e`, 90 test per 13 Nov, termasuk dua bahasa, Shift selesai, toast tablet, Hak akses, Jam shift, Arahan penugasan, Material, Kehadiran, Operator, dan Setting fleet + Cari pengganti).
 - **Selesai kalau**: dari repo bersih, `make demo` + `make seed` cukup buat pitching, screenshot lengkap.
 
 ---
