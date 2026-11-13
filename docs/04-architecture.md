@@ -315,14 +315,15 @@ Operator  GET  /api/operators   (akses `operators` atau `master`; `[{ id, name, 
            selain itu 400; browser sudah memotong persegi 256 px JPEG lewat canvas) | DELETE = hapus foto
           (modul `server/modules/operators`; `GET /api/master/operators` ikut mengirim `photoUpdatedAt` untuk avatar di detail unit)
 Tablet    GET  /api/tablet/units | GET /api/tablet/roster | POST /api/tablet/login | POST /api/tablet/logout
-          (roster -> `{ shiftName, crew, operators, others }`; `others` = operator (role `operator` saja, tanpa cadangan)
-           crew yang sedang shift, atau dua crew di jendela login awal 60 mnt, yang terjadwal di unit aktif lain `{ id, name, unitId }`,
-           tanpa NIK karena dipanggil sebelum login)
+          (roster -> `{ shiftName, crew, operators, others }`; tiap operator `{ id, name, employeeNo, photoUpdatedAt, isRoster }`;
+           `others` = operator (role `operator` saja, tanpa cadangan) crew yang sedang shift, atau dua crew di jendela login awal
+           60 mnt, yang terjadwal di unit aktif lain `{ id, name, employeeNo, photoUpdatedAt, unitId }`. NIK dan foto ikut dikirim
+           sebelum login supaya operator yakin memilih nama sendiri; tanpa sim_profile dan PIN)
           GET  /api/tablet/state | GET /api/tablet/geofences | GET /api/tablet/roads (`{ segments, signs }` dari DB, S4 + S5)
           GET  /api/tablet/operators/:id/photo?unit=  (tanpa sesi, layar pilih nama: cuma operator yang tampil di
                                    daftar unit itu, 404 selain itu; header sama dengan /api/tablet/photo)
           GET  /api/tablet/photo   (sesi tablet; foto operator sesi ini saja, header sama dengan /api/operators/:id/photo,
-           404 kalau belum ada foto, 401 tanpa sesi; state membawa `operator.photoUpdatedAt` untuk `?v=`, `tabletPhotoUrl()`)
+           404 kalau belum ada foto, 401 tanpa sesi; state membawa `operator.photoUpdatedAt` untuk `?v=` dan `operator.employeeNo`, `tabletPhotoUrl()`)
           (S6 pemandu arah: state membawa `fleet.haulSteps`, `fleet.retSteps`, `orderRoute.steps`, tiap langkah
            `{ atM, kind: left|right|straight|uturn|arrive, road, lon, lat }`, dihitung `routeManeuvers` (`packages/domain/src/graph.ts`)
            dari `route.edges` + `route.from_node` dan graf jalan cache `roadGraph()`; ruas sudah hilang = `[]`. Ruas mentah tidak dikirim.
