@@ -48,7 +48,8 @@ export function GuidanceCard({
       aria-live="polite"
       aria-label={tr('Arahan')}
       className={cn(
-        'flex items-center gap-3 px-5 py-2.5 max-md:px-4 max-md:py-2',
+        // rapat: panel kanan 1280x800 harus muat tanpa gulir (e2e tablet-guidance)
+        'flex items-center gap-3 px-5 py-1.5 max-md:px-4 max-md:py-2',
         off && 'bg-st-delay/10',
         className,
       )}
@@ -56,7 +57,7 @@ export function GuidanceCard({
       <span
         aria-hidden
         className={cn(
-          'flex size-12 shrink-0 items-center justify-center rounded-control max-md:size-10',
+          'flex size-11 shrink-0 items-center justify-center rounded-control max-md:size-10',
           off ? 'bg-st-delay text-bg' : 'bg-accent text-accent-ink',
         )}
       >
@@ -88,7 +89,7 @@ export function GuidanceCard({
         aria-pressed={!muted}
         title={muted ? tr('Suara arahan mati') : tr('Suara arahan aktif')}
         onClick={() => setMuted(!muted)}
-        className="flex size-12 shrink-0 items-center justify-center rounded-control border border-line text-ink active:bg-surface-3"
+        className="flex size-11 shrink-0 items-center justify-center rounded-control border border-line text-ink active:bg-surface-3"
       >
         {muted ? (
           <VolumeX className="size-6 text-ink-3" aria-hidden />

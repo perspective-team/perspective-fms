@@ -405,7 +405,8 @@ export function TabletMain({
               Ada arahan: rambu + speed diperkecil supaya blok arahan muat tanpa gulir. */}
           <div
             className={cn(
-              'flex items-center gap-5 px-5 py-2 max-md:col-span-2 max-md:gap-4 max-md:border-b max-md:border-line max-md:px-4 max-md:py-2',
+              'flex items-center gap-5 px-5 max-md:col-span-2 max-md:gap-4 max-md:border-b max-md:border-line max-md:px-4 max-md:py-2',
+              guidance ? 'py-1.5' : 'py-2',
               cardShown && 'hidden',
             )}
           >
@@ -414,7 +415,7 @@ export function TabletMain({
               aria-label={limit != null ? tr('Batas {0} km/jam', limit) : tr('Batas tidak diketahui')}
               className={cn(
                 'flex shrink-0 items-center justify-center rounded-full border-sign-rim bg-sign-face',
-                guidance ? 'size-20 border-[8px]' : 'size-24 border-[9px]',
+                guidance ? 'size-16 border-[6px]' : 'size-24 border-[9px]',
                 'max-md:size-16 max-md:border-[6px]',
               )}
               style={{ borderColor: 'var(--sign-rim)', backgroundColor: 'var(--sign-face)' }}

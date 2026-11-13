@@ -4,6 +4,9 @@ import { login } from './helpers'
 
 // Site Monitoring (baca saja) dan Site Editor (kunci site_editor).
 
+// sorotan berdenyut membuat peta tidak pernah 'idle'; kurangi gerak = sorotan statis, helper bisa tunggu idle
+test.use({ reducedMotion: 'reduce' })
+
 type MapLike = {
   project: (p: [number, number]) => { x: number; y: number }
   querySourceFeatures: (
@@ -88,13 +91,27 @@ test('editor: seret sudut kotak mengubah ukuran polygon (tanpa simpan)', async (
   const luas = page.getByText(/luas [\d.,]+ ha/)
   await expect(luas).toBeVisible()
   const before = await luas.textContent()
-  await page.waitForTimeout(800) // tunggu animasi zoom ke geofence selesai
-  const corner = await page.evaluate(() => {
-    const m = (window as unknown as { __fmsMap: MapLike }).__fmsMap
-    const f = m.querySourceFeatures('draft').find((x) => x.properties.role === 'corner')
-    return f ? m.project(f.geometry.coordinates) : null
-  })
-  expect(corner).not.toBeNull()
+  // tunggu animasi zoom ke geofence selesai (peta diam) sampai sudut kotak tergambar
+  const cornerAt = () =>
+    page.evaluate(
+      () =>
+        new Promise<{ x: number; y: number } | null>((done) => {
+          const m = (
+            window as unknown as {
+              __fmsMap: MapLike & { once: (e: string, f: () => void) => void; isMoving: () => boolean }
+            }
+          ).__fmsMap
+          if (!m) return done(null)
+          const read = () => {
+            const f = m.querySourceFeatures('draft').find((x) => x.properties.role === 'corner')
+            done(f ? m.project(f.geometry.coordinates) : null)
+          }
+          if (m.isMoving()) m.once('idle', read)
+          else read()
+        }),
+    )
+  await expect.poll(cornerAt, { timeout: 10_000 }).not.toBeNull()
+  const corner = await cornerAt()
   const box = await page.locator('canvas.maplibregl-canvas').boundingBox()
   if (!corner || !box) return
   await page.mouse.move(box.x + corner.x, box.y + corner.y)
@@ -191,17 +208,23 @@ test('Site Monitoring: kotak destination tampil di peta, tanpa tombol', async ({
   await expect(page.getByRole('region', { name: 'Destination' })).toBeVisible()
   await page.getByRole('button', { name: /^Area Front EX-01/ }).click()
   await expect(page.getByRole('button', { name: 'Buat ulang dari jalan masuk' })).toHaveCount(0)
+  // baca data sumber, bukan tile: querySourceFeatures kosong selama tile belum termuat (flaky)
   await expect
     .poll(() =>
       page.evaluate(() => {
         const m = (
           window as unknown as {
-            __fmsMap?: { querySourceFeatures: (s: string) => { properties: { type?: string } }[] }
+            __fmsMap?: {
+              getSource: (
+                s: string,
+              ) =>
+                | { serialize: () => { data?: { features?: { properties: { type?: string } }[] } } }
+                | undefined
+            }
           }
         ).__fmsMap
-        return (
-          m?.querySourceFeatures('geofences').filter((f) => f.properties.type === 'destination').length ?? 0
-        )
+        const data = m?.getSource('geofences')?.serialize().data
+        return data?.features?.filter((f) => f.properties.type === 'destination').length ?? 0
       }),
     )
     .toBeGreaterThan(0)
@@ -360,7 +383,8 @@ test.describe('Site Editor: jalan custom dan STA', () => {
     await page.mouse.click(a.x + 3, a.y)
     await page.mouse.click(a.x + 20, a.y + 80)
     await expect(page.getByText('Enter atau klik dua kali untuk selesai. Esc batal.')).toBeVisible()
-    await expect(page.getByText('2 titik', { exact: true })).toBeVisible()
+    // jumlah titik tampil di bar petunjuk peta dan di panel
+    await expect(page.getByText('2 titik', { exact: true }).first()).toBeVisible()
     await page.mouse.dblclick(a.x + 10, a.y + 140)
     // garis yang digambar tetap tampil selama form diisi
     await expect
