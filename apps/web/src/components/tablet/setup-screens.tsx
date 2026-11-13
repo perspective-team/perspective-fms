@@ -127,7 +127,7 @@ function OperatorButton({
       onClick={onPick}
       className={cn(
         'flex h-20 w-full items-center gap-4 rounded-control border px-5 text-left max-md:gap-3 max-md:px-3',
-        selected ? 'border-accent bg-surface-3' : 'border-line bg-surface-1 hover:bg-surface-2',
+        selected ? 'border-accent-line bg-surface-3' : 'border-line bg-surface-1 hover:bg-surface-2',
       )}
     >
       <OperatorAvatar
@@ -307,7 +307,7 @@ export function LoginScreen({
               key={i}
               className={cn(
                 'size-5 rounded-full border-2',
-                i < pin.length ? 'border-accent bg-accent' : 'border-line',
+                i < pin.length ? 'border-accent-line bg-accent' : 'border-line',
               )}
             />
           ))}

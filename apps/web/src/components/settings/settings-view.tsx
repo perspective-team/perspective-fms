@@ -280,7 +280,7 @@ export function SettingsView({ nav, demo = false }: { nav?: React.ReactNode; dem
                       className={cn(
                         'flex h-8 items-center justify-between gap-2 rounded-control border px-3 text-left text-dense',
                         section === i
-                          ? 'border-accent/60 bg-surface-3 text-ink'
+                          ? 'border-accent-line/60 bg-surface-3 text-ink'
                           : 'border-line text-ink-2 hover:bg-surface-2',
                       )}
                     >

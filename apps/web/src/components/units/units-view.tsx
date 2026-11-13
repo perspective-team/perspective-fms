@@ -142,7 +142,7 @@ export function UnitsView({ canProduction, canFuel }: { canProduction: boolean; 
               onClick={() => set({ box: on ? null : b })}
               className={cn(
                 'flex items-center justify-between gap-3 rounded-control border px-4 py-3 text-left transition-colors',
-                on ? 'border-accent bg-surface-3' : 'border-line bg-surface-1 hover:bg-surface-2',
+                on ? 'border-accent-line bg-surface-3' : 'border-line bg-surface-1 hover:bg-surface-2',
               )}
             >
               <StatusBadge status={b} className="text-dense" />
@@ -190,7 +190,7 @@ export function UnitsView({ canProduction, canFuel }: { canProduction: boolean; 
               className={cn(
                 'h-9 rounded-control border px-3 text-dense',
                 filters.cls === c
-                  ? 'border-accent/60 bg-surface-3 text-ink'
+                  ? 'border-accent-line/60 bg-surface-3 text-ink'
                   : 'border-line text-ink-2 hover:bg-surface-2',
               )}
             >
@@ -206,7 +206,7 @@ export function UnitsView({ canProduction, canFuel }: { canProduction: boolean; 
           className={cn(
             'flex h-9 items-center gap-2 rounded-control border px-3 text-dense',
             filters.stopped
-              ? 'border-accent/60 bg-surface-3 text-ink'
+              ? 'border-accent-line/60 bg-surface-3 text-ink'
               : 'border-line text-ink-2 hover:bg-surface-2',
           )}
         >

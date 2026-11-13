@@ -77,7 +77,7 @@ export function DemoPanel() {
     <aside
       data-capture-hide
       aria-label="Demo Panel"
-      className="fixed right-4 bottom-4 z-50 flex max-h-[80dvh] w-[380px] flex-col overflow-hidden rounded-float border border-accent/60 bg-surface-1 shadow-float"
+      className="fixed right-4 bottom-4 z-50 flex max-h-[80dvh] w-[380px] flex-col overflow-hidden rounded-float border border-accent-line/60 bg-surface-1 shadow-float"
     >
       <header className="flex items-center justify-between border-b border-line px-4 py-3">
         <div>
@@ -113,7 +113,7 @@ export function DemoPanel() {
               className={cn(
                 'h-8 min-w-10 rounded-control border px-2 text-dense',
                 clock?.speed === s
-                  ? 'border-accent bg-surface-3 text-ink'
+                  ? 'border-accent-line bg-surface-3 text-ink'
                   : 'border-line text-ink-2 hover:bg-surface-2',
               )}
             >

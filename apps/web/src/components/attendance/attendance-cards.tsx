@@ -118,7 +118,7 @@ export function AttendanceCards({
             onClick={() => onToggle(c.key)}
             className={cn(
               'flex flex-col items-start gap-1 rounded-control border p-3 text-left transition-colors',
-              on ? 'border-accent bg-surface-3' : 'border-line bg-surface-1 hover:bg-surface-2',
+              on ? 'border-accent-line bg-surface-3' : 'border-line bg-surface-1 hover:bg-surface-2',
             )}
           >
             <span className="flex items-center gap-1.5 text-dense text-ink-2">
@@ -150,7 +150,7 @@ export function AttendanceCardsSkeleton() {
 export function FilterChip({ filter, onClear }: { filter: AttendanceFilter; onClear: () => void }) {
   const label = ATTENDANCE_FILTER_LABEL[filter]
   return (
-    <span className="inline-flex h-7 items-center gap-1 self-start rounded-sign border border-accent/60 bg-surface-3 pr-1 pl-2.5 text-dense text-ink">
+    <span className="inline-flex h-7 items-center gap-1 self-start rounded-sign border border-accent-line/60 bg-surface-3 pr-1 pl-2.5 text-dense text-ink">
       {tr('Filter: {0}', label)}
       <button
         type="button"

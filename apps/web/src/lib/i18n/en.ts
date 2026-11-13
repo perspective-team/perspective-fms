@@ -287,6 +287,8 @@ export const EN: Record<string, string> = {
   // kategori dipilih belakangan & HM breakdown
   'Kategori breakdown disimpan': 'Breakdown category saved',
   'HM breakdown disimpan': 'Breakdown HM saved',
+  'Pakai tema terang': 'Use light theme',
+  'Pakai tema gelap': 'Use dark theme',
   manual: 'manual',
   'Ubah HM': 'Edit HM',
   'Isi HM': 'Enter HM',

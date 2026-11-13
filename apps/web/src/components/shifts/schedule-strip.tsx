@@ -82,7 +82,7 @@ export function ScheduleStrip({
                   className={cn(
                     'absolute inset-y-0 flex flex-col justify-center overflow-hidden px-2',
                     SEGMENT_CLASS[s.code],
-                    isTransition && 'z-10 outline-2 -outline-offset-2 outline-accent',
+                    isTransition && 'z-10 outline-2 -outline-offset-2 outline-accent-line',
                   )}
                   style={{ left: `${left}%`, width: `${width}%` }}
                 >

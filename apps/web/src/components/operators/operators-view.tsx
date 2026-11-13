@@ -196,7 +196,7 @@ function Card({ op, onEdit }: { op: OperatorCardData; onEdit?: () => void }) {
     <button
       type="button"
       onClick={onEdit}
-      className={cn(cls, 'hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent')}
+      className={cn(cls, 'hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent-line')}
     >
       {body}
     </button>

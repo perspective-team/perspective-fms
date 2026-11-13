@@ -320,7 +320,7 @@ export function RoadDrawBar({ editor: e, className }: { editor: RoadEditor; clas
   return (
     <div
       className={cn(
-        'flex flex-wrap items-center gap-x-4 gap-y-2 rounded-control border border-accent/60 bg-surface-1 px-3 py-2 shadow-lg',
+        'flex flex-wrap items-center gap-x-4 gap-y-2 rounded-control border border-accent-line/60 bg-surface-1 px-3 py-2 shadow-lg',
         className,
       )}
     >
@@ -360,7 +360,7 @@ export function RoadDrawBar({ editor: e, className }: { editor: RoadEditor; clas
 
 const fieldCls = 'flex flex-col gap-1.5 text-label text-ink-2'
 const selectCls =
-  'h-9 rounded-control border border-line bg-surface-2 px-2 text-ui text-ink focus-visible:outline-2 focus-visible:outline-accent'
+  'h-9 rounded-control border border-line bg-surface-2 px-2 text-ui text-ink focus-visible:outline-2 focus-visible:outline-accent-line'
 
 function problemOf(f: RoadForm, isNew: boolean): string | null {
   if (isNew && !/^[A-Za-z0-9][A-Za-z0-9-]{1,15}$/.test(f.roadCode.trim()))

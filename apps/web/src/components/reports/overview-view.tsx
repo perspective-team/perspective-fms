@@ -209,7 +209,7 @@ function Kpi({
       type="button"
       onClick={onOpen}
       title={hint ? `${hint} ${tr('Klik untuk lihat per unit.')}` : tr('Lihat per unit')}
-      className={cn(cls, 'hover:border-accent/60 hover:bg-surface-2')}
+      className={cn(cls, 'hover:border-accent-line/60 hover:bg-surface-2')}
     >
       {body}
     </button>

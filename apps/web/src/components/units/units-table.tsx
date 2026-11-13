@@ -72,7 +72,7 @@ export function UnitsTable({
                     type="button"
                     onClick={() => onSort(c.key)}
                     className={cn(
-                      'inline-flex items-center gap-1.5 rounded-sign hover:text-ink focus-visible:outline-2 focus-visible:outline-accent',
+                      'inline-flex items-center gap-1.5 rounded-sign hover:text-ink focus-visible:outline-2 focus-visible:outline-accent-line',
                       c.num && 'flex w-full justify-end',
                       active && 'text-ink',
                     )}
@@ -174,7 +174,7 @@ function UnitRow({
       <th scope="row" className={cn(CELL, 'text-left font-normal')}>
         <Link
           href={`/units/${id}` as Route}
-          className="font-semibold text-ink outline-none after:absolute after:inset-0 after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-accent focus-visible:after:ring-inset"
+          className="font-semibold text-ink outline-none after:absolute after:inset-0 after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-accent-line focus-visible:after:ring-inset"
         >
           {id}
         </Link>

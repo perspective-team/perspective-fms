@@ -17,6 +17,7 @@ import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
 import { localized, tr } from '@/lib/i18n'
 import { useSiteMeta, useUnitsMaster } from '@/lib/queries'
+import { useTheme } from '@/lib/theme'
 import { readThemeColors, type ThemeColors, type TokenName } from '@/lib/theme-colors'
 import { cn } from '@/lib/utils'
 import {
@@ -101,6 +102,7 @@ export function PlaybackView() {
   const ref = useRef<HTMLDivElement>(null)
   const map = useRef<MlMap | null>(null)
   const [ready, setReady] = useState(false)
+  const theme = useTheme()
 
   // peta
   useEffect(() => {
@@ -109,7 +111,7 @@ export function PlaybackView() {
     void import('maplibre-gl').then(({ Map: Ctor }) => {
       if (disposed || !ref.current || !meta.data) return
       const c = readThemeColors()
-      const style = buildStyle(meta.data, c, 'dark', false)
+      const style = buildStyle(meta.data, c, theme, false)
       style.layers = style.layers.filter((l) => KEEP.has(l.id))
       style.sources.track = { type: 'geojson', data: { type: 'FeatureCollection', features: [] } }
       style.sources.cursor = { type: 'geojson', data: { type: 'FeatureCollection', features: [] } }
@@ -176,7 +178,7 @@ export function PlaybackView() {
       map.current = null
       setReady(false)
     }
-  }, [meta.data])
+  }, [meta.data, theme])
 
   // jejak & kejadian
   const iconKind = units.data?.find((u) => u.id === unitId)?.icon ?? 'dump_truck_mid'
@@ -359,7 +361,7 @@ export function PlaybackView() {
               className={cn(
                 'h-8 rounded-control border px-3 text-dense',
                 hours === h
-                  ? 'border-accent/60 bg-surface-3 text-ink'
+                  ? 'border-accent-line/60 bg-surface-3 text-ink'
                   : 'border-line text-ink-2 hover:bg-surface-2',
               )}
             >
@@ -408,7 +410,7 @@ export function PlaybackView() {
               onClick={() => setRate(r)}
               className={cn(
                 'h-8 min-w-10 rounded-control border px-2 text-dense',
-                rate === r ? 'border-accent bg-surface-3 text-ink' : 'border-line text-ink-2',
+                rate === r ? 'border-accent-line bg-surface-3 text-ink' : 'border-line text-ink-2',
               )}
             >
               x{r}

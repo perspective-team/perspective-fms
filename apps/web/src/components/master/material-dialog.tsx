@@ -250,8 +250,10 @@ function MaterialFormBody({
                 <label
                   key={o.kind}
                   className={cn(
-                    'flex cursor-pointer items-start gap-3 rounded-control border p-3 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent',
-                    checked ? 'border-accent/60 bg-surface-3' : 'border-line bg-surface-1 hover:bg-surface-3',
+                    'flex cursor-pointer items-start gap-3 rounded-control border p-3 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent-line',
+                    checked
+                      ? 'border-accent-line/60 bg-surface-3'
+                      : 'border-line bg-surface-1 hover:bg-surface-3',
                     locked && 'cursor-not-allowed opacity-60',
                   )}
                 >
@@ -288,7 +290,7 @@ function MaterialFormBody({
             onChange={(e) => set('unit', e.target.value as MaterialForm['unit'])}
             aria-invalid={!!show('unit')}
             aria-describedby={`${locked ? ids.lock : ''} ${ids.unit}-err`.trim()}
-            className="h-9 rounded-control border border-line bg-surface-2 px-3 text-ui text-ink outline-none focus-visible:border-accent focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-st-breakdown"
+            className="h-9 rounded-control border border-line bg-surface-2 px-3 text-ui text-ink outline-none focus-visible:border-accent-line focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent-line disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-st-breakdown"
           >
             {UNITS_BY_KIND[form.kind].map((u) => (
               <option key={u} value={u}>
@@ -344,9 +346,9 @@ function MaterialFormBody({
                   aria-checked={checked}
                   onClick={() => set('color', c)}
                   className={cn(
-                    'flex h-9 items-center gap-2 rounded-control border px-2.5 text-left text-dense outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
+                    'flex h-9 items-center gap-2 rounded-control border px-2.5 text-left text-dense outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-line',
                     checked
-                      ? 'border-accent/60 bg-surface-3 text-ink'
+                      ? 'border-accent-line/60 bg-surface-3 text-ink'
                       : 'border-line bg-surface-1 text-ink-2 hover:bg-surface-3',
                   )}
                 >

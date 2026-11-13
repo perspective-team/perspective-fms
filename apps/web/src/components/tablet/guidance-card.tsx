@@ -56,7 +56,7 @@ export function GuidanceCard({
         // tinggi blok arahan + kolom speed di sebelahnya = tinggi dua blok lama: panel kanan 1280x800 tetap muat
         // tanpa gulir (e2e tablet-guidance)
         'flex min-w-0 flex-col gap-1 border-l-[6px] py-1.5 pr-3 pl-4 max-md:pl-3',
-        off ? 'border-st-delay bg-st-delay/15' : 'border-accent bg-accent/15',
+        off ? 'border-st-delay bg-st-delay/15' : 'border-accent-line bg-accent/15',
         className,
       )}
     >

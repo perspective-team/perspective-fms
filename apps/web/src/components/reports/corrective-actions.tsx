@@ -286,7 +286,7 @@ export function ActionsSection({
 
 const labelCls = 'text-label font-medium text-ink-2'
 const fieldCls =
-  'rounded-control border border-line bg-surface-2 px-3 text-ui text-ink outline-none focus-visible:border-accent focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent'
+  'rounded-control border border-line bg-surface-2 px-3 text-ui text-ink outline-none focus-visible:border-accent-line focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent-line'
 
 export type ActionDialogState =
   | { mode: 'create'; row: ParetoRow & { key: string }; period: string; periodLabel: string }

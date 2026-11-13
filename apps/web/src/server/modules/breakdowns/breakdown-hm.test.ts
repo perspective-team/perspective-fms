@@ -53,11 +53,21 @@ describe.skipIf(skip)('HM breakdown manual (DB sungguhan)', () => {
       expect((await getBreakdown(id))?.hmSource).toBe('auto')
       await update(id, { action: 'set_hm', hmAtReport: 15780.2 }, 'dispatcher')
       const b = await getBreakdown(id)
-      expect(b).toMatchObject({ hmAtReport: 15780.2, hmAtResolve: null, hmSource: 'manual', status: 'in_repair' })
+      expect(b).toMatchObject({
+        hmAtReport: 15780.2,
+        hmAtResolve: null,
+        hmSource: 'manual',
+        status: 'in_repair',
+      })
       const audit = await sql<{ data: unknown }[]>`
         SELECT data FROM audit_log WHERE action = 'breakdown.hm' AND entity_id = ${String(id)}`
       expect(audit).toEqual([
-        { data: { from: { hmAtReport: null, hmAtResolve: null }, to: { hmAtReport: 15780.2, hmAtResolve: null } } },
+        {
+          data: {
+            from: { hmAtReport: null, hmAtResolve: null },
+            to: { hmAtReport: 15780.2, hmAtResolve: null },
+          },
+        },
       ])
       expect(publishUi).toHaveBeenCalledWith(
         { type: 'breakdown_updated', data: { id, unitId: 'DT-103', kind: 'hm' } },
@@ -70,7 +80,11 @@ describe.skipIf(skip)('HM breakdown manual (DB sungguhan)', () => {
     await withRollback(async (sql) => {
       const id = await seed(sql, 'resolved', 100, 101.5)
       await update(id, { action: 'set_hm', hmAtReport: 100.2, hmAtResolve: 102 }, 'dispatcher')
-      expect(await getBreakdown(id)).toMatchObject({ hmAtReport: 100.2, hmAtResolve: 102, hmSource: 'manual' })
+      expect(await getBreakdown(id)).toMatchObject({
+        hmAtReport: 100.2,
+        hmAtResolve: 102,
+        hmSource: 'manual',
+      })
       await expect(
         update(id, { action: 'set_hm', hmAtReport: 103, hmAtResolve: 102 }, 'dispatcher'),
       ).rejects.toMatchObject({ status: 400 })

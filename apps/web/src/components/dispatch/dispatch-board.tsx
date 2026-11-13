@@ -228,7 +228,7 @@ export function DispatchBoard() {
         <section
           key={s.id}
           aria-label={tr('Saran dispatch')}
-          className="flex flex-wrap items-center gap-4 rounded-control border border-accent/60 bg-surface-1 px-4 py-3"
+          className="flex flex-wrap items-center gap-4 rounded-control border border-accent-line/60 bg-surface-1 px-4 py-3"
         >
           <Lightbulb className="size-5 shrink-0 text-accent-text" aria-hidden />
           <div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -292,7 +292,7 @@ export function DispatchBoard() {
               onDrop={f.isActive ? drop(f.id) : undefined}
               className={cn(
                 'flex w-[256px] shrink-0 flex-col rounded-control border bg-surface-1',
-                dragOver === f.id ? 'border-accent' : 'border-line',
+                dragOver === f.id ? 'border-accent-line' : 'border-line',
                 !f.isActive && 'opacity-80',
               )}
             >
@@ -316,7 +316,7 @@ export function DispatchBoard() {
                     href={`/live?unit=${f.loaderUnitId}`}
                     aria-label={tr('Buka {0} di Peta Live', f.loaderUnitId)}
                     title={tr('Buka {0} di Peta Live', f.loaderUnitId)}
-                    className="inline-flex items-center gap-1 self-start rounded-sign text-label font-medium text-ink underline-offset-2 hover:text-accent-text hover:underline focus-visible:outline-2 focus-visible:outline-accent"
+                    className="inline-flex items-center gap-1 self-start rounded-sign text-label font-medium text-ink underline-offset-2 hover:text-accent-text hover:underline focus-visible:outline-2 focus-visible:outline-accent-line"
                   >
                     <MapPin className="size-3.5 shrink-0 text-ink-2" aria-hidden />
                     {tr('Front {0}', f.pitName)}
@@ -447,7 +447,7 @@ export function DispatchBoard() {
           onDrop={drop(null)}
           className={cn(
             'flex w-[236px] shrink-0 flex-col rounded-control border border-dashed bg-surface-1',
-            dragOver === 'none' ? 'border-accent' : 'border-line',
+            dragOver === 'none' ? 'border-accent-line' : 'border-line',
           )}
         >
           <header className="border-b border-line p-3">
@@ -549,7 +549,7 @@ function TruckCard({
       }}
       className={cn(
         'group relative flex cursor-grab items-stretch overflow-hidden rounded-control border bg-surface-2 active:cursor-grabbing',
-        highlighted ? 'border-accent' : out ? 'border-st-breakdown/60' : 'border-line',
+        highlighted ? 'border-accent-line' : out ? 'border-st-breakdown/60' : 'border-line',
       )}
     >
       <span aria-hidden className={cn('w-1.5 shrink-0', STATUS_DOT[st])} />

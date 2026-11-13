@@ -89,8 +89,8 @@ export function TimeField({
           <div
             className={cn(
               'flex h-10 items-stretch rounded-control border bg-surface-2 transition-colors',
-              'focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent',
-              error ? 'border-st-breakdown' : 'border-line focus-within:border-accent',
+              'focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent-line',
+              error ? 'border-st-breakdown' : 'border-line focus-within:border-accent-line',
             )}
           >
             <input

@@ -71,7 +71,7 @@ export function SearchSelect<V extends string>({
           aria-required={ariaRequired}
           disabled={disabled}
           className={cn(
-            'flex h-9 w-full items-center gap-2 rounded-control border border-line bg-surface-2 px-2 text-left text-ui text-ink focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50',
+            'flex h-9 w-full items-center gap-2 rounded-control border border-line bg-surface-2 px-2 text-left text-ui text-ink focus-visible:outline-2 focus-visible:outline-accent-line disabled:opacity-50',
             className,
           )}
         >

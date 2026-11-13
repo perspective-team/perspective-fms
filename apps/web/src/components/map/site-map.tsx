@@ -10,6 +10,7 @@ import type { GeoJSONSource, Map as MlMap } from 'maplibre-gl'
 import { useEffect, useRef, useState } from 'react'
 import { tr } from '@/lib/i18n'
 import { anyTrackMoving, displayPos, useLive, useUnits } from '@/lib/live/store'
+import { useTheme } from '@/lib/theme'
 import { readThemeColors } from '@/lib/theme-colors'
 import { iconId, registerImages } from './icons'
 import { pulseLevel } from './pulse'
@@ -55,7 +56,7 @@ function prefersReducedMotion() {
 
 export function SiteMap({
   meta,
-  theme = 'dark',
+  theme: themeProp,
   padding,
   geofences,
   roads,
@@ -66,6 +67,9 @@ export function SiteMap({
   onHover,
   className,
 }: Props) {
+  // tablet memberi tema sendiri (shift); control room ikut tombol tema
+  const appTheme = useTheme()
+  const theme = themeProp ?? appTheme
   const ref = useRef<HTMLElement>(null)
   const mapRef = useRef<MlMap | null>(null)
   const iconRef = useRef(iconOf)

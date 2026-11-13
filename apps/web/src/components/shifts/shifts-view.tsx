@@ -280,7 +280,7 @@ function PendingCard({
   return (
     <section
       aria-label={label}
-      className="flex flex-col gap-3 rounded-control border border-accent/60 bg-surface-1 p-5"
+      className="flex flex-col gap-3 rounded-control border border-accent-line/60 bg-surface-1 p-5"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-center gap-2">

@@ -96,7 +96,7 @@ Satu tempat untuk semua data satu unit (12 Nov, U-3). Rancangan: `docs/superpowe
 
 ### A5. Site Monitoring + Site Editor [S]
 
-- `/site` Site Monitoring (kunci `geofences`): baca saja. Daftar geofence per tipe, daftar rute, panel info fitur yang diklik, legenda 4 fungsi (Front merah, Processor ungu, Destination kuning, Waypoint jalan biru). Tombol "Buka Site Editor" cuma untuk yang punya `site_editor`. `/geofences` lama dialihkan ke `/site`.
+- `/site` Site Monitoring (kunci `geofences`): baca saja. Daftar geofence per tipe, daftar rute, panel info fitur yang diklik, panel "Lapisan & legenda" menempel di tepi kiri peta (default tersembunyi; sakelar Patok STA dan Rambu, plus legenda tipe geofence yang tergambar, Road, dan Terpilih). Tombol "Buka Site Editor" cuma untuk yang punya `site_editor`. `/geofences` lama dialihkan ke `/site`.
 - `/site/editor` Site Editor (kunci `site_editor`, default dispatcher + admin): semua edit di bawah ini.
 
 - Daftar geofence per tipe + toggle aktif. Gambar polygon/lingkaran baru di peta, edit titik, seret bagian dalam polygon untuk menggeser seluruh area, seret pegangan di sudut kotak putus-putus untuk mengubah ukuran dari titik tengah (pegangan 15% di luar kotak, jadi titik sudut persegi tetap bisa digeser sendiri), set tipe, nama, batas speed, material, excavator terkait.

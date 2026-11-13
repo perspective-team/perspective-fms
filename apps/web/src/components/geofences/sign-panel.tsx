@@ -241,7 +241,7 @@ export function SignList({ editor: e, readOnly = false }: { editor: SignEditor; 
 
 const fieldCls = 'flex flex-col gap-1.5 text-label text-ink-2'
 const selectCls =
-  'h-9 rounded-control border border-line bg-surface-2 px-2 text-ui text-ink focus-visible:outline-2 focus-visible:outline-accent'
+  'h-9 rounded-control border border-line bg-surface-2 px-2 text-ui text-ink focus-visible:outline-2 focus-visible:outline-accent-line'
 
 // ikon digambar sekali per sesi, sama dengan ikon rambu di peta (warna rambu tidak ikut tema)
 let signIcons: Record<string, string> | null = null

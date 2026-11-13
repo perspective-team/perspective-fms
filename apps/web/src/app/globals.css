@@ -29,6 +29,8 @@
   --color-accent: var(--accent);
   --color-accent-ink: var(--accent-ink);
   --color-accent-text: var(--accent-text);
+  --color-accent-line: var(--accent-line);
+  --color-scrim: var(--scrim);
   --color-st-operating: var(--st-operating);
   --color-st-delay: var(--st-delay);
   --color-st-standby: var(--st-standby);
@@ -109,7 +111,7 @@
     border-color: var(--line);
   }
   :focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--accent-line);
     outline-offset: 2px;
   }
   * {

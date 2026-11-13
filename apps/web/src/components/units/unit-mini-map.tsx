@@ -64,7 +64,7 @@ export function UnitMiniMap({ unitId }: { unitId: string }) {
     <Link
       href={`/live?unit=${unitId}`}
       aria-label={tr('Buka {0} di Peta Live', unitId)}
-      className="relative block aspect-video shrink-0 overflow-hidden rounded-control border border-line bg-surface-2 hover:border-accent/60 focus-visible:outline-2 focus-visible:outline-accent"
+      className="relative block aspect-video shrink-0 overflow-hidden rounded-control border border-line bg-surface-2 hover:border-accent-line/60 focus-visible:outline-2 focus-visible:outline-accent-line"
     >
       {!meta.data ? (
         <Skeleton className="absolute inset-0 rounded-none" />

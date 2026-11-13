@@ -5,11 +5,11 @@ import {
   fmtDuration,
   fmtHmInput,
   fmtNumber,
-  parseHm,
   fmtTime,
   fmtTimeSec,
   MECHANIC_ASSIGNEES,
   mechanicAssignMode,
+  parseHm,
   suggestBreakdownCategory,
   tzLabel,
 } from '@fms/domain'
@@ -549,7 +549,7 @@ function Card({
               onChange={(e) => onAction({ action: 'set_category', categoryCode: e.target.value })}
               className={cn(
                 'h-8 min-w-[7rem] flex-1 rounded-control border bg-surface-1 px-1.5 text-dense text-ink',
-                uncategorized ? 'border-accent' : 'border-line',
+                uncategorized ? 'border-accent-line' : 'border-line',
               )}
             >
               {categories.map((c) => (
@@ -565,7 +565,7 @@ function Card({
                 onClick={() => onAction({ action: 'set_category', categoryCode: suggested })}
                 aria-label={tr('Pakai saran kategori {0}', suggestedName)}
                 title={tr('Saran dari teks laporan operator, klik untuk memakai')}
-                className="inline-flex h-8 max-w-full items-center gap-1 rounded-control border border-accent/60 bg-accent/10 px-2 text-label text-ink hover:bg-accent/20"
+                className="inline-flex h-8 max-w-full items-center gap-1 rounded-control border border-accent-line/60 bg-accent/10 px-2 text-label text-ink hover:bg-accent/20"
               >
                 <Sparkles className="size-3.5 shrink-0 text-accent-text" aria-hidden />
                 <span className="truncate">{tr('Saran: {0}', suggestedName)}</span>
@@ -614,7 +614,9 @@ function Card({
           </Row>
           <Row icon={Gauge} label={tr('HM lapor')}>
             <span className="flex flex-wrap items-baseline gap-x-2">
-              <span className="tabular">{b.hmAtReport != null ? fmtNumber(b.hmAtReport, 1) : tr('Belum ada')}</span>
+              <span className="tabular">
+                {b.hmAtReport != null ? fmtNumber(b.hmAtReport, 1) : tr('Belum ada')}
+              </span>
               {b.hmSource === 'manual' ? <span className="text-label text-ink-3">{tr('manual')}</span> : null}
               <button
                 type="button"
@@ -924,7 +926,9 @@ function HmDialog({
               />
             </label>
           ) : (
-            <p className="text-dense text-ink-3">{tr('HM selesai bisa diisi setelah breakdown diselesaikan.')}</p>
+            <p className="text-dense text-ink-3">
+              {tr('HM selesai bisa diisi setelah breakdown diselesaikan.')}
+            </p>
           )}
           {err ? (
             <p role="alert" className="text-dense text-st-breakdown">

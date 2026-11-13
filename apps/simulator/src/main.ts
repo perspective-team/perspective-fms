@@ -1,5 +1,5 @@
 /**
- * @fms/simulator: emulator alat di 38 unit. Mengirim telemetri mentah ke `tlm:raw`, jam simulasi,
+ * @fms/simulator: emulator alat di 40 unit. Mengirim telemetri mentah ke `tlm:raw`, jam simulasi,
  * dan event yang di dunia nyata diinput manusia ke `evt:ops`. Mematuhi perintah `cmd:sim`.
  * Saat start: lanjut dari snapshot (kalau ada) atau warm-up dari awal shift sampai jam sekarang.
  */

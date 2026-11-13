@@ -20,6 +20,7 @@ import { useEffect, useState } from 'react'
 import { SEV } from '@/components/alerts/severity'
 import { Wordmark } from '@/components/brand/logo'
 import { LanguageSwitch } from '@/components/shell/language-switch'
+import { ThemeSwitch } from '@/components/shell/theme-switch'
 import { Skeleton } from '@/components/states/states'
 import {
   DropdownMenu,
@@ -226,12 +227,13 @@ export function TopBar({ user, siteName }: { user: { name: string; role: Role };
             type="button"
             // bunyi pendek sebagai tanda suara sudah aktif
             onClick={() => void unlock().then((ok) => ok && play('message'))}
-            className="flex h-8 items-center gap-1.5 rounded-control border border-accent/50 px-2.5 text-dense text-ink hover:bg-surface-2"
+            className="flex h-8 items-center gap-1.5 rounded-control border border-accent-line/50 px-2.5 text-dense text-ink hover:bg-surface-2"
           >
             <Volume2 className="size-4 text-accent-text" aria-hidden /> {tr('Aktifkan suara')}
           </button>
         )}
         <AlertBell openAlerts={openAlerts} />
+        <ThemeSwitch />
         <LanguageSwitch className="hidden md:inline-flex" />
         <DropdownMenu>
           <DropdownMenuTrigger className="ml-1 flex h-9 items-center gap-2 rounded-control px-2 text-ui text-ink hover:bg-surface-2">

@@ -82,7 +82,7 @@ export function MapLayers({
           aria-label={tr('Lapisan & legenda')}
           title={tr('Tampilkan lapisan & legenda')}
           onClick={() => setOpen(true)}
-          className="flex w-full flex-col items-center gap-2 py-3 text-label font-medium text-ink-2 hover:bg-surface-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
+          className="flex w-full flex-col items-center gap-2 py-3 text-label font-medium text-ink-2 hover:bg-surface-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-accent-line"
         >
           <Layers className="size-4 shrink-0" aria-hidden />
           <span aria-hidden className="[writing-mode:vertical-rl]">

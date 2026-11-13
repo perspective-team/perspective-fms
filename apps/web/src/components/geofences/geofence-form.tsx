@@ -48,7 +48,7 @@ type Props = {
 
 const fieldCls = 'flex flex-col gap-1.5 text-label text-ink-2'
 const selectCls =
-  'h-9 rounded-control border border-line bg-surface-2 px-2 text-ui text-ink focus-visible:outline-2 focus-visible:outline-accent'
+  'h-9 rounded-control border border-line bg-surface-2 px-2 text-ui text-ink focus-visible:outline-2 focus-visible:outline-accent-line'
 
 export function formProblem(f: GfForm, draft: Draft | null): string | null {
   if (f.name.trim().length < 3) return tr('Isi nama minimal 3 huruf.')

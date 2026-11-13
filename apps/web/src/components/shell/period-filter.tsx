@@ -38,7 +38,7 @@ export function PeriodFilter({
           className={cn(
             'h-8 rounded-control border px-3 text-dense',
             value === o.key
-              ? 'border-accent/60 bg-surface-3 text-ink'
+              ? 'border-accent-line/60 bg-surface-3 text-ink'
               : 'border-line text-ink-2 hover:bg-surface-2',
           )}
         >

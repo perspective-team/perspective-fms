@@ -95,7 +95,7 @@ export function FitCheckScreen({
                           on
                             ? opt === q.riskyWhen
                               ? 'border-st-delay bg-st-delay text-bg'
-                              : 'border-accent bg-accent text-bg'
+                              : 'border-accent-line bg-accent text-bg'
                             : 'border-line text-ink-2 hover:bg-surface-2',
                         )}
                       >

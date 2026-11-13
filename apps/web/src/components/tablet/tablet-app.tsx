@@ -15,6 +15,7 @@ import { ORDER_STATUS_LABEL, type OrderLite, orderText } from '@/lib/orders'
 import type { SignCollection } from '@/lib/queries'
 import { useSiteMeta } from '@/lib/queries'
 import { play } from '@/lib/sound'
+import { storedTheme } from '@/lib/theme'
 import { assignmentKey, assignmentToast } from './assignment-view'
 import { FitCheckScreen } from './fit-check-screen'
 import { LoginScreen, P2hScreen, PairScreen } from './setup-screens'
@@ -174,7 +175,7 @@ export function TabletApp() {
     el.dataset.theme = theme
     el.dataset.surface = 'tablet'
     return () => {
-      el.dataset.theme = 'dark'
+      el.dataset.theme = storedTheme()
       delete el.dataset.surface
     }
   }, [theme])

@@ -14,6 +14,7 @@ import { startPulse } from '@/components/map/pulse'
 import { buildStyle, LAYER_GROUPS, type SiteMetaLite, STA_LAYERS } from '@/components/map/style'
 import { tr } from '@/lib/i18n'
 import type { RoadsGeo } from '@/lib/queries'
+import { useTheme } from '@/lib/theme'
 import { readThemeColors } from '@/lib/theme-colors'
 import {
   type Draft,
@@ -273,14 +274,15 @@ export function EditorMap(props: Props) {
     )
   }
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: peta dibuat sekali per halaman, handler baca ref
+  const theme = useTheme()
+  // biome-ignore lint/correctness/useExhaustiveDependencies: peta dibuat sekali per halaman (dan saat tema berganti), handler baca ref
   useEffect(() => {
     if (!ref.current) return
     let disposed = false
     void import('maplibre-gl').then(({ Map: Ctor, NavigationControl }) => {
       if (disposed || !ref.current) return
       const c = readThemeColors()
-      const style = buildStyle(meta, c, 'dark', false)
+      const style = buildStyle(meta, c, theme, false)
       style.layers = style.layers.filter((l) => KEEP.has(l.id))
       style.sources.geofences = { type: 'geojson', data: EMPTY, promoteId: 'id' }
       style.sources.draft = { type: 'geojson', data: EMPTY }
@@ -859,8 +861,9 @@ export function EditorMap(props: Props) {
       disposed = true
       map.current?.remove()
       map.current = null
+      setReady(false)
     }
-  }, [])
+  }, [theme])
 
   // geofence
   useEffect(() => {

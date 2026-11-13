@@ -79,6 +79,8 @@ Jalan custom + STA (13 Nov 2026, Site Editor S4): migration `20261113110000_cust
 
 Rambu + import DXF (13 Nov 2026, Site Editor S5): tidak ada migration (rambu memakai tabel `road_point` dari S4). Cukup `make up-prod`; image web baru membawa dependency `dxf-parser`. Worker dan simulator dari image baru membaca rambu batas speed dan memuat ulang sendiri saat rambu diubah. Perhatian: `make seed` dan `make seed-prod` juga mengosongkan rambu dan hasil import DXF. Di laptop (`make dev`), worker dan simulator yang sudah jalan sebelum update harus di-restart sekali supaya rambu batas speed dipakai overspeed dan truk simulasi.
 
+Feedback 14 Nov 2026: migration `20261114100000_corrective_action.sql` (Tindakan perbaikan), `20261114120000_admin_access_shifts.sql` (admin dapat Hak akses + Jam shift), dan `20261114130000_breakdown_hm_source.sql` (HM breakdown manual). Cukup `make up-prod`. Truk cadangan DT-108 + DT-214 dan 8 operator cadangan (40 unit, 84 operator) baru masuk setelah `make seed-prod` (isi DB diganti). Tema terang control room tidak butuh langkah server (pilihan disimpan di browser).
+
 ## Akun developer
 
 Menu Hak akses cuma bisa dibuka role `admin` dan `developer` (admin sejak 14 Nov; kunci ini tidak bisa diberikan ke role lain). Akunnya tidak punya password bawaan di repo dan tidak muncul di Masuk cepat. Buat atau ganti password-nya di server (password diketik tanpa tampil, tidak tersimpan di history shell):

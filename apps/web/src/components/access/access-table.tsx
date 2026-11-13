@@ -222,7 +222,7 @@ function AccessCell({
               aria-disabled="true"
               data-locked="true"
               aria-label={`${name}: ${checked ? tr('diizinkan') : tr('tidak diizinkan')}. ${lockedReason}`}
-              className="inline-flex h-8 cursor-not-allowed items-center gap-1.5 rounded-control px-1.5 text-ink-3 outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              className="inline-flex h-8 cursor-not-allowed items-center gap-1.5 rounded-control px-1.5 text-ink-3 outline-none focus-visible:ring-2 focus-visible:ring-accent-line"
             >
               <span
                 aria-hidden
@@ -241,11 +241,11 @@ function AccessCell({
           onCheckedChange={() => onToggle(role, accessKey)}
           aria-label={name}
           aria-describedby={described}
-          className="group/cb grid size-8 place-items-center rounded-control outline-none hover:bg-surface-3 focus-visible:ring-2 focus-visible:ring-accent"
+          className="group/cb grid size-8 place-items-center rounded-control outline-none hover:bg-surface-3 focus-visible:ring-2 focus-visible:ring-accent-line"
         >
           <span
             aria-hidden
-            className="grid size-5 place-items-center rounded-[4px] border-[1.5px] border-ink-3 bg-surface-1 text-accent-ink transition-colors group-hover/cb:border-ink-2 group-data-[state=checked]/cb:border-accent group-data-[state=checked]/cb:bg-accent"
+            className="grid size-5 place-items-center rounded-[4px] border-[1.5px] border-ink-3 bg-surface-1 text-accent-ink transition-colors group-hover/cb:border-ink-2 group-data-[state=checked]/cb:border-accent-line group-data-[state=checked]/cb:bg-accent"
           >
             <CheckboxPrimitive.Indicator>
               <CheckIcon className="size-3.5" strokeWidth={3} />

@@ -116,7 +116,7 @@ export function FleetPanel({
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder={tr('Cari unit, contoh DT-204')}
-            className="h-8 w-full rounded-control border border-line bg-surface-2 pr-2 pl-8 text-dense text-ink placeholder:text-ink-3 focus-visible:outline-2 focus-visible:outline-accent"
+            className="h-8 w-full rounded-control border border-line bg-surface-2 pr-2 pl-8 text-dense text-ink placeholder:text-ink-3 focus-visible:outline-2 focus-visible:outline-accent-line"
           />
         </label>
         <fieldset className="flex flex-wrap gap-1">
@@ -133,7 +133,7 @@ export function FleetPanel({
                 className={cn(
                   'inline-flex h-7 items-center gap-1.5 rounded-control border px-2 text-label',
                   status === s
-                    ? 'border-accent/60 bg-surface-3 text-ink'
+                    ? 'border-accent-line/60 bg-surface-3 text-ink'
                     : 'border-line text-ink-2 hover:bg-surface-2',
                 )}
               >

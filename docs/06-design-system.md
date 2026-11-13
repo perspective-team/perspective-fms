@@ -17,7 +17,7 @@ Hindari gaya template: kartu bulat seragam di mana-mana, label kecil ALL CAPS di
 
 ### 2.1 Token UI
 
-Mode gelap = default control room. Mode terang = laporan/cetak dan tablet shift siang.
+Mode gelap = default control room. Mode terang = laporan/cetak dan tablet shift siang. Control room juga punya tema terang sendiri lewat tombol tema di top bar (bagian 2.6); kolom "Terang" di bawah adalah tablet siang/cetak.
 
 | Token           | Nama            | Gelap      | Terang     | Dipakai untuk                                |
 | --------------- | --------------- | ---------- | ---------- | -------------------------------------------- |
@@ -161,6 +161,19 @@ Ikuti aturan dataviz (hasil validasi palet di repo ini):
 ```
 
 Komponen tidak boleh pakai hex langsung. Daftarkan token ke Tailwind v4 lewat `@theme` supaya bisa pakai kelas seperti `bg-surface-1 text-ink-2`.
+
+### 2.6 Control room tema terang (14 Nov 2026)
+
+Gelap tetap default. Tombol tema (ikon matahari/bulan) di top bar, sebelah pilihan bahasa, mengganti `data-theme` di `<html>`; pilihan diingat per browser (`localStorage` `fms:theme`, `apps/web/src/lib/theme.ts`) dan dipasang lewat skrip kecil di `<head>` sebelum render supaya tidak berkedip. `/tablet` dilewati (tema tablet tetap dari shift) dan kembali ke pilihan control room saat tablet ditutup.
+
+- Token: blok `:root[data-theme="light"]:not([data-surface])` di `tokens.css`. Tablet siang (`data-surface="tablet"`) tetap memakai blok `light` lama; cetak tetap blok `@media print`.
+- Arah: kertas abu hangat (`--bg #e6e4df`, `--surface-1 #f1efea`, `--surface-2 #faf9f6` untuk kartu & dialog, `--surface-3 #dcd8d0` untuk hover/terpilih), bukan putih silau, supaya nyaman dilihat lama di ruang kontrol yang terang.
+- Kontras (WCAG AA, dicek per token): `--ink` 13,6:1, `--ink-2` 7,6:1, `--ink-3` 5,2:1 di `--bg`. Warna status dibuat lebih tua dari versi gelap (`--st-operating #136b31`, `--st-delay #8c5200`, `--st-breakdown #a8211b`, `--st-standby #69645a`, `--sev-serious #a13d15`, `--info #1a56a5`) supaya sebagai teks >= 4,5:1 di bg dan surface, dan teks `text-bg` di atas isian status juga >= 4,5:1. `--accent-text #6e4f00`.
+- Kuning aksen tetap `#f2b705` sebagai isi tombol utama (teks gelap 9,5:1). Garis aksen (border terpilih, cincin fokus) pakai token baru `--accent-line` (kelas `border-accent-line`, `ring-accent-line`, `outline-accent-line`): di gelap = `--accent`, di terang `#946800` (>= 3:1). Jangan pakai `border-accent` untuk penanda terpilih.
+- Grafik: `chart-1..6` terang `#1d6fd1 #c9531f #13865c #9a6600 #c03d72 #5a49c9`, semua >= 3:1 di surface. Tema ECharts membaca token, dan `Chart` dibuat ulang saat tema berganti (`useTheme`).
+- Peta: basemap terang (`basemap-light.webp`) dan warna layer dari token; semua peta control room (Peta Live, Site, Site Editor, Playback, peta rute fleet, peta titik) dibuat ulang saat tema berganti. Sorotan terpilih `--map-select #0891b2`.
+- Tirai dialog/sheet pakai token `--scrim` (gelap `rgb(0 0 0 / .5)`, terang `rgb(28 27 24 / .35)`).
+- State: hover = `surface-3` atau `surface-2`, terpilih = `bg-accent/10..15` + `border-accent-line`, fokus = outline 2 px `--accent-line`, nonaktif = opasitas 50%. Semua sama di dua tema karena lewat token.
 
 ## 3. Tipografi
 

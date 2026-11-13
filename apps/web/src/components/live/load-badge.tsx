@@ -12,7 +12,7 @@ export function LoadBadge({ loaded, className }: { loaded: boolean; className?: 
     <span
       className={cn(
         'inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-sign border px-1.5 py-px text-label font-medium',
-        loaded ? 'border-accent/70 text-ink' : 'border-line text-ink-2',
+        loaded ? 'border-accent-line/70 text-ink' : 'border-line text-ink-2',
         className,
       )}
     >

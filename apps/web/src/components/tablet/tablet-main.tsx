@@ -939,7 +939,7 @@ function BreakdownReport({ refresh }: { refresh: () => void }) {
         placeholder={tr('Contoh: ban kanan belakang bocor, rem bunyi, AC mati')}
         aria-describedby="bd-note-hint"
         aria-required
-        className="min-h-28 w-full resize-none rounded-control border-2 border-line bg-surface-1 p-4 text-section text-ink placeholder:text-ink-3 focus:border-accent focus:outline-none"
+        className="min-h-28 w-full resize-none rounded-control border-2 border-line bg-surface-1 p-4 text-section text-ink placeholder:text-ink-3 focus:border-accent-line focus:outline-none"
       />
       <div id="bd-note-hint" className="flex items-center justify-between gap-4 text-dense">
         <span className="text-ink-2">{tr('Minimal 3 huruf. Mekanik yang menentukan kategorinya.')}</span>
@@ -1098,7 +1098,7 @@ function EventReportSheet({
               onChange={(e) => setQ(e.target.value)}
               placeholder={tr('Cari: hujan, licin, BBM')}
               aria-label={tr('Cari masalah')}
-              className="h-16 w-full rounded-control border-2 border-line bg-surface-1 pr-16 pl-13 text-section text-ink placeholder:text-ink-3 focus:border-accent focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+              className="h-16 w-full rounded-control border-2 border-line bg-surface-1 pr-16 pl-13 text-section text-ink placeholder:text-ink-3 focus:border-accent-line focus:outline-none [&::-webkit-search-cancel-button]:hidden"
             />
             {q ? (
               <button
@@ -1327,7 +1327,7 @@ function ActiveBreakdown({
                         done
                           ? 'border-st-operating bg-st-operating text-bg'
                           : current
-                            ? 'border-accent bg-accent text-accent-ink'
+                            ? 'border-accent-line bg-accent text-accent-ink'
                             : 'border-line text-ink-3',
                       )}
                     >
@@ -1483,7 +1483,7 @@ function ChatSheet({ state, onClose }: { state: TabletState; onClose: () => void
                 aria-label={tr('Tulis pesan')}
                 placeholder={tr('Tulis pesan')}
                 maxLength={500}
-                className="h-16 min-w-0 flex-1 resize-none rounded-control border border-line bg-surface-2 px-4 py-4 text-section text-ink placeholder:text-ink-3 focus:border-accent focus:outline-none md:h-auto md:min-h-32"
+                className="h-16 min-w-0 flex-1 resize-none rounded-control border border-line bg-surface-2 px-4 py-4 text-section text-ink placeholder:text-ink-3 focus:border-accent-line focus:outline-none md:h-auto md:min-h-32"
               />
               <Button type="submit" size="touch" className="md:h-16" disabled={!text.trim()}>
                 {tr('Kirim')}
@@ -1507,7 +1507,7 @@ function OrderCard({ loaders, onAccepted }: { loaders: Record<string, string>; o
       role="alertdialog"
       aria-label={tr('Perintah dari control room')}
       className={cn(
-        'absolute inset-x-6 bottom-6 flex items-center gap-5 rounded-float border-2 border-accent bg-surface-1 p-5 shadow-float max-md:inset-x-3 max-md:bottom-3 max-md:flex-col max-md:items-stretch max-md:gap-3 max-md:p-4',
+        'absolute inset-x-6 bottom-6 flex items-center gap-5 rounded-float border-2 border-accent-line bg-surface-1 p-5 shadow-float max-md:inset-x-3 max-md:bottom-3 max-md:flex-col max-md:items-stretch max-md:gap-3 max-md:p-4',
         LAYER.orderCard,
       )}
     >
@@ -1579,7 +1579,7 @@ function BroadcastBanner({ body, allClear, onAck }: { body: string; allClear: bo
       role="alert"
       className={cn(
         'pointer-events-auto flex items-center gap-4 rounded-float border-2 bg-surface-1 p-4 shadow-float max-md:flex-wrap max-md:gap-3 max-md:p-3',
-        allClear ? 'border-st-operating' : 'border-accent',
+        allClear ? 'border-st-operating' : 'border-accent-line',
       )}
     >
       <Icon
