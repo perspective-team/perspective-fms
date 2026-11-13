@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import {
   ACCESS_CATALOG,
   ACCESS_KEYS,
+  accessLockedFor,
   accessLockedTo,
   accessMapFromSeed,
   ROLE_NAMES,
@@ -30,8 +31,10 @@ describe('katalog hak akses', () => {
     expect(new Set(keys).size).toBe(keys.length)
   })
 
-  it('access terkunci ke developer, kunci lain bebas', () => {
-    expect(accessLockedTo('access')).toBe('developer')
+  it('access terkunci ke admin + developer, kunci lain bebas', () => {
+    expect(accessLockedTo('access')).toEqual(['admin', 'developer'])
+    expect(accessLockedFor('access', 'admin')).toBe(false)
+    expect(accessLockedFor('access', 'dispatcher')).toBe(true)
     for (const k of ACCESS_KEYS) if (k !== 'access') expect(accessLockedTo(k)).toBeNull()
     expect(ACCESS_CATALOG.find((c) => c.key === 'shifts')?.group).toBe('system')
   })
@@ -126,11 +129,11 @@ describe('katalog hak akses', () => {
       admin: {
         fullAccess: false,
         homeKey: 'live',
-        keys: ACCESS_KEYS.filter((k) => k !== 'shifts' && k !== 'access'),
+        keys: [...ACCESS_KEYS],
       },
       developer: { fullAccess: true, homeKey: 'live', keys: [] },
     })
-    expect(map.admin.keys).toHaveLength(19)
+    expect(map.admin.keys).toHaveLength(21)
     expect(ACCESS_CATALOG.find((c) => c.key === 'geofences')?.label).toBe('Site Monitoring')
     expect(ACCESS_CATALOG.find((c) => c.key === 'site_editor')).toMatchObject({
       group: 'controlling',

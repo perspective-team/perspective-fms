@@ -80,7 +80,7 @@ describe('draft hak akses', () => {
   it('kolom developer dan Hak akses admin tidak bisa diubah', () => {
     const d1: Draft = toggleKey(D, EMPTY_DRAFT, 'safety', 'fuel')
     expect(toggleKey(D, d1, 'developer', 'fuel')).toBe(d1)
-    expect(toggleKey(D, d1, 'admin', 'access')).toBe(d1)
+    expect(toggleKey(D, d1, 'safety', 'access')).toBe(d1)
     expect(setHome(D, d1, 'developer', 'alerts')).toBe(d1)
     expect(effectiveRole(D, d1, 'developer').fullAccess).toBe(true)
   })

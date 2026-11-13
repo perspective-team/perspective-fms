@@ -55,9 +55,9 @@ make up-prod
 
 `make up-prod` menjalankan migration, jadi kode master baru yang wajib ada (contoh kode standby dan Idle tablet 6 Nov 2026, migration `20261108000000_delay_codes_idle.sql`) ikut masuk tanpa menghapus data. Jangan pakai `make seed-prod` untuk update biasa karena mengganti seluruh isi database.
 
-Hak akses (7 Nov 2026): migration `20261108010000_role_access.sql` membuat tabel `role` + `role_access` dan mengisi hak akses bawaan semua role tanpa seed ulang. Admin tidak lagi `*`: admin dapat semua menu kecuali Hak akses dan Jam shift. Akun developer tidak ikut migration, buat sekali lewat bagian Akun developer di bawah.
+Hak akses (7 Nov 2026): migration `20261108010000_role_access.sql` membuat tabel `role` + `role_access` dan mengisi hak akses bawaan semua role tanpa seed ulang. Admin tidak lagi `*`: admin dapat semua menu kecuali Hak akses dan Jam shift (sejak 14 Nov, migration `20261114120000_admin_access_shifts.sql`, admin juga dapat keduanya). Akun developer tidak ikut migration, buat sekali lewat bagian Akun developer di bawah.
 
-Jam shift (7 Nov 2026): migration `20261108020000_shift_schedule.sql` membuat tabel `shift_schedule` dan mengisi versi awal (DS 06:00, NS 18:00, ISHOMA 11:30 / 23:30) tanpa seed ulang, jadi data lama tetap dihitung dengan jam lama. Menu Jam shift default cuma developer. Worker menulis ulang `shift:schedule` di Redis saat start, jadi Redis restart tidak menghilangkan jadwal.
+Jam shift (7 Nov 2026): migration `20261108020000_shift_schedule.sql` membuat tabel `shift_schedule` dan mengisi versi awal (DS 06:00, NS 18:00, ISHOMA 11:30 / 23:30) tanpa seed ulang, jadi data lama tetap dihitung dengan jam lama. Menu Jam shift default developer dan admin (admin sejak 14 Nov). Worker menulis ulang `shift:schedule` di Redis saat start, jadi Redis restart tidak menghilangkan jadwal.
 
 Master material (7 Nov 2026): migration `20261108040000_material_master.sql` menambah kolom material (jenis waste/product, aktif, urutan, warna, jejak ubah), lalu membuat tabel `model_payload` dan mengisinya dari payload lama di `equipment_model.specs`. Data lama ikut terisi, jadi tidak perlu `make seed-prod`.
 
@@ -81,7 +81,7 @@ Rambu + import DXF (13 Nov 2026, Site Editor S5): tidak ada migration (rambu mem
 
 ## Akun developer
 
-Menu Hak akses cuma bisa dibuka role `developer`. Akunnya tidak punya password bawaan di repo dan tidak muncul di Masuk cepat. Buat atau ganti password-nya di server (password diketik tanpa tampil, tidak tersimpan di history shell):
+Menu Hak akses cuma bisa dibuka role `admin` dan `developer` (admin sejak 14 Nov; kunci ini tidak bisa diberikan ke role lain). Akunnya tidak punya password bawaan di repo dan tidak muncul di Masuk cepat. Buat atau ganti password-nya di server (password diketik tanpa tampil, tidak tersimpan di history shell):
 
 ```bash
 read -rs FMS_NEW_PASSWORD; export FMS_NEW_PASSWORD

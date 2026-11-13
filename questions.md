@@ -7,7 +7,7 @@ Catatan keputusan yang menunggu atau sudah dijawab Abel. Pertanyaan baru ditulis
 Dari feedback 14 Nov (branch `feat/feedback-14-nov`, tes manual docs/12 bagian "Feedback 14 Nov"):
 
 1. **HM breakdown (16.4)**: sekarang semua otomatis dari telemetri: HMBD = HM saat breakdown dilaporkan, HM selesai = HM saat breakdown ditutup, selisihnya = jam mesin hidup selama perbaikan ("Mesin hidup saat breakdown"). **Abel 14 Nov: siapkan juga opsi catat manual karena belum semua unit otomatis.** Rencana: mekanik/dispatcher bisa isi atau koreksi HM lapor dan HM selesai di kartu Breakdown (sumber ditandai "manual"), nilai otomatis tetap jadi isian awal. (dikerjakan sesi berikutnya)
-2. **Hak akses dan Jam shift untuk admin (0)**: dulu cuma Developer (keputusan 7 Nov). **Abel 14 Nov: admin juga boleh.** (dikerjakan sesi berikutnya lewat migration baru)
+2. **Hak akses dan Jam shift untuk admin (0)**: dulu cuma Developer (keputusan 7 Nov). **Abel 14 Nov: admin juga boleh.** Sudah dikerjakan: migration `20261114120000_admin_access_shifts.sql`, kunci `access` terkunci ke admin + developer (role lain tetap tidak bisa diberi).
 3. **Fleet: tambah disposal area (11)**: **Abel 14 Nov: maksudnya cuma info disposal area, sudah ada di kartu fleet.** Tombol "Tambah disposal area" di editor fleet dibatalkan. (dikerjakan sesi berikutnya)
 4. **Ganti mekanik saat "Mekanik berangkat"**: waktu respon tetap dihitung dari penugasan pertama. Keputusan sementara: tidak di-reset. (bisa diubah)
 5. **Pengganti NIK di layar pilih operator tablet**: NIK + foto seluruh crew ikut dikirim sebelum login (supaya operator yakin memilih namanya). Aman untuk demo; untuk site asli mungkin perlu dibatasi. (bisa diubah)

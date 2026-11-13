@@ -58,7 +58,7 @@ On first start the simulator fast-forwards from the start of the current shift. 
 | Guided tour (for video) | <http://localhost:3200/live?tour=1>                                                   |                                                     |
 | Health check            | <http://localhost:3200/api/health>                                                    | `status` should be `ok`                             |
 
-The `developer` account (full access, the only role that can open "Hak akses" to change which menus each role sees) is not in quick login and has no demo password. Locally, set `DEVELOPER_PASSWORD` in `.env` before `make seed`, or use `make user-add`. On a server, see `docs/09-deploy.md` (Akun developer).
+The `developer` account (full access; together with `admin` the only roles that can open "Hak akses" to change which menus each role sees) is not in quick login and has no demo password. Locally, set `DEVELOPER_PASSWORD` in `.env` before `make seed`, or use `make user-add`. On a server, see `docs/09-deploy.md` (Akun developer).
 
 ## Commands
 
