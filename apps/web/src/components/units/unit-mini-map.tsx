@@ -1,34 +1,41 @@
 'use client'
 
+import type { UnitStatus } from '@fms/shared'
 import type { FeatureCollection } from 'geojson'
 import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
+import { iconId } from '@/components/map/icons'
 import { PointsMap } from '@/components/map/points-map'
 import { Skeleton } from '@/components/states/states'
 import { tr } from '@/lib/i18n'
-import { useUnits } from '@/lib/live/store'
-import { useSiteMeta } from '@/lib/queries'
+import { type UnitState, useUnits } from '@/lib/live/store'
+import { useSiteMeta, useUnitsMaster } from '@/lib/queries'
 
-type Pos = { lat: number; lon: number }
+type View = { lat: number; lon: number; hdg: number; st: UnitStatus; ld: boolean }
 
 /** ~4 m di sekitar khatulistiwa (site di Kaltim) */
 const MIN_DEG = 0.00004
 
-const posOf = (u: { lat: number; lon: number } | undefined): Pos | undefined =>
-  u ? { lat: u.lat, lon: u.lon } : undefined
+const near = (a: View, b: UnitState) => Math.abs(a.lat - b.lat) < MIN_DEG && Math.abs(a.lon - b.lon) < MIN_DEG
 
-const near = (a: Pos, b: Pos) => Math.abs(a.lat - b.lat) < MIN_DEG && Math.abs(a.lon - b.lon) < MIN_DEG
-
-/** Peta kecil posisi satu unit. Cuma render ulang kalau lat/lon unit berubah (unit diam = tidak ada render). */
+/**
+ * Peta kecil posisi satu unit dengan ikon yang sama seperti Peta Live (jenis alat + status + muatan).
+ * Cuma render ulang kalau unit bergeser lebih dari ~4 m atau status/muatannya berubah (unit diam = tidak ada render).
+ */
 export function UnitMiniMap({ unitId }: { unitId: string }) {
   const meta = useSiteMeta()
-  const [pos, setPos] = useState<Pos | undefined>()
-  // langganan posisi saja; geser di bawah ~4 m (noise GPS unit diam) diabaikan supaya peta tidak render ulang.
+  const kind = useUnitsMaster().data?.find((m) => m.id === unitId)?.icon ?? 'light_vehicle'
+  const [view, setView] = useState<View | undefined>()
+  // geser di bawah ~4 m (noise GPS unit diam) diabaikan, heading ikut diperbarui hanya saat bergeser.
   // Posisi awal dibaca di effect (bukan useState) supaya HTML server dan klien sama saat hidrasi.
   useEffect(() => {
-    const apply = (u: Pos | undefined) => {
-      const next = posOf(u)
-      if (next) setPos((p) => (p && near(p, next) ? p : next))
+    const apply = (u: UnitState | undefined) => {
+      if (!u) return
+      setView((v) =>
+        v && near(v, u) && v.st === u.st && v.ld === u.ld
+          ? v
+          : { lat: u.lat, lon: u.lon, hdg: v && near(v, u) ? v.hdg : u.hdg, st: u.st, ld: u.ld },
+      )
     }
     apply(useUnits.getState().units[unitId])
     return useUnits.subscribe((s) => apply(s.units[unitId]))
@@ -36,18 +43,22 @@ export function UnitMiniMap({ unitId }: { unitId: string }) {
   const points = useMemo<FeatureCollection>(
     () => ({
       type: 'FeatureCollection',
-      features: pos
+      features: view
         ? [
             {
               type: 'Feature',
-              geometry: { type: 'Point', coordinates: [pos.lon, pos.lat] },
-              properties: { severity: 'unit' },
+              geometry: { type: 'Point', coordinates: [view.lon, view.lat] },
+              properties: {
+                icon: iconId(kind, view.st, kind.startsWith('dump_truck') ? view.ld : true),
+                hdg: view.hdg,
+              },
             },
           ]
         : [],
     }),
-    [pos],
+    [view, kind],
   )
+  const focus = useMemo(() => (view ? { lat: view.lat, lon: view.lon } : undefined), [view])
 
   return (
     <Link
@@ -58,9 +69,9 @@ export function UnitMiniMap({ unitId }: { unitId: string }) {
       {!meta.data ? (
         <Skeleton className="absolute inset-0 rounded-none" />
       ) : (
-        <PointsMap meta={meta.data} points={points} focus={pos} interactive={false} className="size-full" />
+        <PointsMap meta={meta.data} points={points} focus={focus} interactive={false} className="size-full" />
       )}
-      {!pos ? (
+      {!view ? (
         <span className="absolute inset-x-0 bottom-0 bg-surface-1 px-3 py-2 text-dense text-ink-2">
           {tr('Posisi unit belum ada')}
         </span>
