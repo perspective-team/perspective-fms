@@ -408,52 +408,62 @@ export function TabletMain({
 
         {/* panel kanan */}
         <aside className="flex min-h-0 flex-col divide-y divide-line overflow-y-auto border-l border-line bg-surface-1 max-md:grid max-md:grid-cols-2 max-md:divide-y-0 max-md:border-t max-md:border-l-0">
-          {/* pemandu arah paling atas panel (S6 revisi): peta bebas sama sekali */}
-          {guidance && !cardShown ? (
-            <GuidanceCard
-              g={guidance}
-              dest={destination}
-              className="max-md:col-span-2 max-md:border-b max-md:border-b-line"
-            />
-          ) : null}
-          {/* saat Arahan penugasan tampil unit ditahan diam, jadi speed dan Menuju (sama dengan isi kartu) disembunyikan
-              supaya kartu + tombolnya muat di panel kanan (1280x800) dan peta HP tetap kelihatan.
-              Ada arahan: rambu + speed diperkecil supaya blok arahan muat tanpa gulir. */}
-          <div
-            className={cn(
-              'flex items-center gap-5 px-5 max-md:col-span-2 max-md:gap-4 max-md:border-b max-md:border-line max-md:px-4 max-md:py-2',
-              guidance ? 'py-1.5' : 'py-2',
-              cardShown && 'hidden',
-            )}
-          >
+          {/* pemandu arah paling atas panel (S6 revisi), peta bebas sama sekali. Tablet: arahan + kolom rambu/speed
+              sebaris (feedback 14 Nov: dua-duanya lebih besar, tinggi total tetap); HP: arahan lalu speed bertumpuk.
+              Saat Arahan penugasan tampil unit ditahan diam, jadi blok ini (dan Menuju) disembunyikan supaya kartu +
+              tombolnya muat di panel kanan (1280x800) dan peta HP tetap kelihatan. */}
+          <div className={cn('flex max-md:col-span-2 max-md:flex-col', cardShown && 'hidden')}>
+            {guidance ? (
+              <GuidanceCard
+                g={guidance}
+                dest={destination}
+                className="flex-1 max-md:border-b max-md:border-b-line"
+              />
+            ) : null}
             <div
-              role="img"
-              aria-label={limit != null ? tr('Batas {0} km/jam', limit) : tr('Batas tidak diketahui')}
               className={cn(
-                'flex shrink-0 items-center justify-center rounded-full border-sign-rim bg-sign-face',
-                guidance ? 'size-16 border-[6px]' : 'size-24 border-[9px]',
-                'max-md:size-16 max-md:border-[6px]',
+                'flex items-center max-md:gap-4 max-md:border-b max-md:border-line max-md:px-4 max-md:py-2',
+                guidance
+                  ? 'shrink-0 flex-col justify-center gap-1 border-l border-line px-4 py-1.5 max-md:flex-row max-md:justify-start max-md:border-l-0'
+                  : 'flex-1 gap-5 px-5 py-2',
               )}
-              style={{ borderColor: 'var(--sign-rim)', backgroundColor: 'var(--sign-face)' }}
             >
-              <span
-                className="stretch-condensed tabular text-kpi font-bold"
-                style={{ color: 'var(--sign-ink)' }}
-              >
-                {limit ?? '-'}
-              </span>
-            </div>
-            <div className={cn('flex', guidance ? 'items-baseline gap-2' : 'flex-col')}>
-              <span
+              <div
+                role="img"
+                aria-label={limit != null ? tr('Batas {0} km/jam', limit) : tr('Batas tidak diketahui')}
                 className={cn(
-                  'stretch-condensed tabular font-bold',
-                  guidance ? 'text-hero' : 'text-speed max-md:text-hero',
-                  over ? 'animate-pulse text-st-breakdown' : 'text-ink',
+                  'flex shrink-0 items-center justify-center rounded-full border-sign-rim bg-sign-face',
+                  guidance ? 'size-[4.5rem] border-[7px]' : 'size-24 border-[9px]',
+                  'max-md:size-[4.5rem] max-md:border-[7px]',
+                )}
+                style={{ borderColor: 'var(--sign-rim)', backgroundColor: 'var(--sign-face)' }}
+              >
+                <span
+                  className="stretch-condensed tabular text-kpi font-bold"
+                  style={{ color: 'var(--sign-ink)' }}
+                >
+                  {limit ?? '-'}
+                </span>
+              </div>
+              <div
+                className={cn(
+                  'flex',
+                  guidance
+                    ? 'items-baseline gap-1.5'
+                    : 'flex-col max-md:flex-row max-md:items-baseline max-md:gap-2',
                 )}
               >
-                {me ? Math.round(me.spd) : '-'}
-              </span>
-              <span className="text-section text-ink-2">{tr('km/jam')}</span>
+                <span
+                  className={cn(
+                    'stretch-condensed tabular font-bold',
+                    guidance ? 'text-hero leading-none' : 'text-speed max-md:text-hero',
+                    over ? 'animate-pulse text-st-breakdown' : 'text-ink',
+                  )}
+                >
+                  {me ? Math.round(me.spd) : '-'}
+                </span>
+                <span className="text-section font-medium text-ink-2">{tr('km/jam')}</span>
+              </div>
             </div>
           </div>
           {destination && !broken ? (
