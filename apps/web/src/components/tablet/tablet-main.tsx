@@ -324,7 +324,7 @@ export function TabletMain({
             aria-hidden
             className={cn('size-2.5 rounded-full', connected ? 'bg-st-operating' : 'bg-st-breakdown')}
           />
-          <span className="max-md:sr-only">{connected ? tr('Sinyal ok') : tr('Sinyal putus')}</span>
+          <span className="max-md:sr-only">{connected ? tr('Connected') : tr('Terputus')}</span>
         </span>
         {/* HP: Shift selesai tetap di bar atas; tablet: di panel kanan bersama penugasan */}
         <ShiftEndButton
