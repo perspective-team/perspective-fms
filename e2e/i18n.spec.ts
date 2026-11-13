@@ -88,6 +88,12 @@ test('semua layar control room berbahasa Inggris', async ({ page }) => {
   await loginEnglish(page)
   await page.goto('/cameras')
   await expect(page.getByRole('heading', { name: 'Unit dashcams' })).toBeVisible()
+  // judul & keterangan Tindakan perbaikan diketik orang (data), tidak diterjemahkan
+  const actions = (await (await page.request.get('/api/corrective-actions')).json()).data as {
+    title: string
+    description: string | null
+  }[]
+  const userText = actions.flatMap((a) => [a.title, a.description ?? '']).filter(Boolean)
   const problems: string[] = []
   page.on('console', (m) => {
     if (m.type() === 'error' && /hydrat/i.test(m.text()))
@@ -103,7 +109,7 @@ test('semua layar control room berbahasa Inggris', async ({ page }) => {
     const lines = (await page.locator('body').innerText()).split('\n')
     for (const raw of lines) {
       let l = raw.replace(/\b(Area Disposal \w+( \d)?|Area Front \S+|Lereng Rawan Longsor \w+ \w+)/g, '')
-      for (const name of [...PEOPLE, ...MATERIALS]) if (l.includes(name)) l = l.replaceAll(name, '')
+      for (const name of [...PEOPLE, ...MATERIALS, ...userText]) if (l.includes(name)) l = l.replaceAll(name, '')
       if (INDONESIAN.test(l)) problems.push(`${path}: ${l.slice(0, 120)}`)
     }
   }

@@ -139,8 +139,9 @@ describe.skipIf(skip)('hak akses (DB sungguhan)', () => {
         status: 400,
         code: 'ACCESS_INVALID',
       })
-      const admin = (await service.get()).roles.find((r) => r.id === 'admin')?.keys ?? []
-      expect(await save([{ id: 'admin', keys: [...admin, 'access'], homeKey: 'live' }])).toMatchObject({
+      // kunci `access` cuma untuk admin + developer
+      const safety = (await service.get()).roles.find((r) => r.id === 'safety')?.keys ?? []
+      expect(await save([{ id: 'safety', keys: [...safety, 'access'], homeKey: 'live' }])).toMatchObject({
         status: 400,
         code: 'ACCESS_INVALID',
       })
