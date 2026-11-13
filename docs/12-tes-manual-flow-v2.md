@@ -99,6 +99,17 @@ Checklist buat dicoba tangan sebelum merge. Semua fitur ini sudah lulus tes otom
 - [ ] Mode EN (tombol bahasa): tidak ada teks Indonesia tersisa di layar baru.
 - [ ] Demo Panel: reset mengembalikan fleet bawaan, skenario SCN-05/06/09 tetap jalan.
 
+## Feedback 14 Nov: Analytics (EWH, tindakan perbaikan)
+
+Jalankan `make migrate` dulu (tabel `corrective_action`).
+
+- [ ] Ringkasan: kartu EWH ada di baris KPI (jam + "Rata-rata x jam per unit"). Arahkan kursor ke PA/MA/UA/EU/EWH: muncul definisinya. Klik EWH: dialog jam per unit dari yang paling rendah. Detail unit > Kinerja: kotak EWH sama dengan jam Operasi di "Jam per status".
+- [ ] Ringkasan > Pareto kendala: di bawah grafik ada daftar kendala (tanpa "Kendala lain") dengan jam, "0 tindakan" (mati), dan tombol tambah. Tambah untuk kendala teratas: dialog menyebut kendala + baseline jam + periode, jatuh tempo terisi +7 hari, Simpan mati sampai Judul (min 3) dan PIC (min 2) terisi. Simpan: toast, baris "1 tindakan" aktif, bagian Tindakan perbaikan berisi baris baru (Terbuka, Peningkatan "belum cukup data").
+- [ ] Klik "1 tindakan": halaman menggulir ke Tindakan perbaikan, tersaring ke kendala itu, chip "Kendala: ..." melepas saringan.
+- [ ] Ubah: ganti status ke Dikerjakan lalu Selesai (badge ikon + warna berubah, tombol Selesai hilang). Jatuh tempo kemarin + belum selesai: tanggal merah + "Lewat tempo". Tombol Selesai di baris = status Selesai tanpa dialog.
+- [ ] Peningkatan: sesudah 1 jam lebih (jam simulasi), kolom menampilkan "Sebelum x jam/hari" dan "Sesudah y jam/hari (+/-z%)": hijau ikon turun kalau turun, merah ikon naik kalau naik.
+- [ ] Tanpa koneksi API (matikan server sebentar): bagian Tindakan perbaikan menampilkan pesan gagal + Coba lagi. Layar 1280, 1920, dan tablet 1024: tabel tindakan menggulir ke samping, tidak memotong halaman. Mode EN: semua teks baru berbahasa Inggris.
+
 ## Keputusan yang masih menunggu
 
 Lihat `PROGRESS.md > Pertanyaan untuk Abel`.

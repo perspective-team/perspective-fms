@@ -36,6 +36,7 @@ async function hashOnce(plain: string): Promise<string> {
 
 /** Semua tabel (anak dulu) untuk dikosongkan sebelum seed ulang. */
 export const ALL_TABLES = [
+  'corrective_action',
   'site_setting',
   'audit_log',
   'weather_log',

@@ -121,12 +121,42 @@ export async function lossByFleet(from: Date, to: Date) {
 
 /** Jam breakdown per kategori, dipotong di batas periode. */
 export async function breakdownHoursByCategory(from: Date, to: Date) {
-  return db()<{ category: string; hours: number }[]>`
-    SELECT c.name AS category,
+  return db()<{ code: string; category: string; hours: number }[]>`
+    SELECT c.code, c.name AS category,
            (sum(EXTRACT(EPOCH FROM (LEAST(coalesce(b.resolved_at, ${to}::timestamptz), ${to}::timestamptz) - GREATEST(b.reported_at, ${from}::timestamptz)))) / 3600)::float8 AS hours
     FROM breakdown b JOIN breakdown_category c ON c.code = b.category_code
     WHERE b.reported_at < ${to} AND coalesce(b.resolved_at, ${to}::timestamptz) > ${from}
-    GROUP BY 1 ORDER BY hours DESC`
+    GROUP BY 1, 2 ORDER BY hours DESC`
+}
+
+/**
+ * Jam satu kendala pareto di [from, to): `dc:<kode>` = jam Standby/Delay alasan itu, `bd:<kode>` = jam breakdown
+ * kategori itu (dipotong di batas periode). Sama dengan angka batangnya di Ringkasan.
+ */
+export async function problemHours(key: string, from: Date, to: Date): Promise<number> {
+  const [kind, code] = key.split(':')
+  if (kind === 'bd') {
+    const [row] = await db()<{ hours: number }[]>`
+      SELECT coalesce(sum(EXTRACT(EPOCH FROM (LEAST(coalesce(resolved_at, ${to}::timestamptz), ${to}::timestamptz) - GREATEST(reported_at, ${from}::timestamptz)))) / 3600, 0)::float8 AS hours
+      FROM breakdown WHERE category_code = ${code ?? ''} AND reported_at < ${to} AND coalesce(resolved_at, ${to}::timestamptz) > ${from}`
+    return row?.hours ?? 0
+  }
+  const src = (await stateSeconds(db(), from, to)).query
+  const [row] = await db()<{ hours: number }[]>`
+    SELECT coalesce(sum(s.seconds) / 3600, 0)::float8 AS hours FROM (${src}) s
+    WHERE s.status IN ('standby', 'delay') AND s.reason_code = ${code ?? ''}`
+  return row?.hours ?? 0
+}
+
+/** Nama kendala untuk kunci pareto (nama delay_code / breakdown_category), null kalau kodenya tidak ada. */
+export async function problemName(key: string): Promise<string | null> {
+  const [kind, code] = key.split(':')
+  const [row] =
+    kind === 'bd'
+      ? await db()<{ name: string }[]>`SELECT name FROM breakdown_category WHERE code = ${code ?? ''}`
+      : await db()<{ name: string }[]>`
+          SELECT name FROM delay_code WHERE code = ${code ?? ''} AND code <> ALL(${NOT_A_PROBLEM}::text[])`
+  return row?.name ?? null
 }
 
 /** Ritase per jam per fleet. */

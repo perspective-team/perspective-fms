@@ -66,8 +66,8 @@ Sudah: P2H + HM awal, bugar selamat, Arahan penugasan, Shift selesai + HM akhir,
 - [ ] C-3. Laporan bisa diedit: export Excel, edit, import lagi.
 - [x] C-4. Lat/lon di kartu Breakdown & Maintenance (PR #4).
 - [ ] C-5. Alur mekanik (FigJam): base control planner + executor, work order/tiket (tanggal, HMBD, keterangan, lat/lon), tiket open, proses perbaikan, notif ready. **Sebagian:** papan Breakdown 5 tahap, role Maintenance, ETA ready (D-13), lat/lon; 11 Nov: kategori breakdown bisa diubah di papan, HM breakdown otomatis, Riwayat unit (tombol Riwayat di detail unit Peta Live).
-- [ ] C-6. EWH tampil di Ringkasan. Menunggu D-3.
-- [ ] C-7. "Tindakan perbaikan" dari pareto masalah (FigJam lajur Analytics). Belum ada.
+- [x] C-6. EWH tampil di Ringkasan (14 Nov): EWH = jam operasi unit produksi (03-domain bagian 3), kartu + rincian per unit + tab Kinerja unit. Tidak menunggu D-3 lagi; koreksi hujan tetap bagian D-3.
+- [x] C-7. "Tindakan perbaikan" dari pareto masalah (FigJam lajur Analytics), 14 Nov: tambah dari baris pareto Ringkasan, PIC, jatuh tempo, status, peningkatan sebelum vs sesudah.
 - [ ] C-8. VNC/remote tablet. Keputusan dulu (Q-7).
 
 ## 7. Pitching dan bisnis (bukan kode)
