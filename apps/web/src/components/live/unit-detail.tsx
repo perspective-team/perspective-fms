@@ -10,10 +10,10 @@ import { liveOperator } from '@/lib/live/operator'
 import { siteNow, useLive, useUnits } from '@/lib/live/store'
 import { usePayloadUnit } from '@/lib/materials'
 import { type DelayCode, reasonText, type UnitMaster, useOperators, useUnitStats } from '@/lib/queries'
-import { ACTIVITY_LABEL, CLASS_LABEL } from '@/lib/status'
+import { CLASS_LABEL } from '@/lib/status'
 import { cn } from '@/lib/utils'
 import { LoadBadge } from './load-badge'
-import { StatusBadge } from './status-badge'
+import { ActivityBadge, StatusBadge } from './status-badge'
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -92,11 +92,9 @@ export function UnitDetail({
         ) : (
           <div className="flex flex-col gap-4">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <StatusBadge status={u.st} reason={reasonText(u.rs, reasonName)} className="text-ui" />
+              <StatusBadge status={u.st} reason={reasonText(u.rs, reasonName)} className="text-dense" />
               {u.act && (u.st === 'operating' || u.st === 'delay') ? (
-                <span className="rounded-sign border border-line px-1.5 py-0.5 text-label text-ink-2">
-                  {ACTIVITY_LABEL[u.act]}
-                </span>
+                <ActivityBadge activity={u.act} />
               ) : null}
               {u.cls === 'dump_truck' ? <LoadBadge loaded={u.ld} /> : null}
             </div>

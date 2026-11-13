@@ -9,6 +9,7 @@ import Link from 'next/link'
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { SEV } from '@/components/alerts/severity'
+import { Badge } from '@/components/live/status-badge'
 import { PointsMap } from '@/components/map/points-map'
 import { PageBody, PageHeader } from '@/components/shell/page-header'
 import { PeriodFilter, type PeriodPreset } from '@/components/shell/period-filter'
@@ -18,7 +19,7 @@ import { Button } from '@/components/ui/button'
 import { ApiError, api } from '@/lib/api'
 import { localized, tr } from '@/lib/i18n'
 import { useSiteMeta } from '@/lib/queries'
-import { ALERT_STATUS, FATIGUE_LEVEL } from '@/lib/status'
+import { ALERT_STATUS, ALERT_TONE, FATIGUE_LEVEL } from '@/lib/status'
 import { cn } from '@/lib/utils'
 
 type Ev = {
@@ -472,11 +473,8 @@ export function SafetyView() {
                           </span>
                         </td>
                         <td className="px-4 py-2">
-                          <Link
-                            href={`/alerts?id=${f.id}`}
-                            className="text-ink underline-offset-2 hover:underline"
-                          >
-                            {ALERT_STATUS[f.status]}
+                          <Link href={`/alerts?id=${f.id}`} className="underline-offset-2 hover:underline">
+                            <Badge tone={ALERT_TONE[f.status]}>{ALERT_STATUS[f.status]}</Badge>
                           </Link>
                         </td>
                       </tr>

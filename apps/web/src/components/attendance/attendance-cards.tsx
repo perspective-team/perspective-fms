@@ -12,6 +12,7 @@ import {
   Users,
   X,
 } from 'lucide-react'
+import { Badge } from '@/components/live/status-badge'
 import { Skeleton } from '@/components/states/states'
 import {
   ATTENDANCE_FILTER_LABEL,
@@ -21,28 +22,27 @@ import {
   lateText,
 } from '@/lib/attendance'
 import { tr } from '@/lib/i18n'
+import type { Tone } from '@/lib/status'
 import { cn } from '@/lib/utils'
 
 /** Ikon + warna token per status kehadiran (selalu bersama teks, bukan warna saja). */
-export const STATUS_META: Record<AttendanceStatus, { icon: LucideIcon; text: string }> = {
-  on_time: { icon: CircleCheck, text: 'text-st-operating' },
-  late: { icon: Clock, text: 'text-st-delay' },
-  not_yet: { icon: CircleDashed, text: 'text-ink-2' },
-  absent: { icon: CircleX, text: 'text-st-breakdown' },
-  off_schedule: { icon: UserRoundPlus, text: 'text-st-standby' },
+export const STATUS_META: Record<AttendanceStatus, { icon: LucideIcon; text: string; tone: Tone }> = {
+  on_time: { icon: CircleCheck, text: 'text-st-operating', tone: 'operating' },
+  late: { icon: Clock, text: 'text-st-delay', tone: 'delay' },
+  not_yet: { icon: CircleDashed, text: 'text-ink-2', tone: 'neutral' },
+  absent: { icon: CircleX, text: 'text-st-breakdown', tone: 'breakdown' },
+  off_schedule: { icon: UserRoundPlus, text: 'text-st-standby', tone: 'standby' },
 }
 
 export function StatusCell({ status, lateMin }: { status: AttendanceStatus; lateMin: number | null }) {
   const m = STATUS_META[status]
-  const Icon = m.icon
   return (
-    <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-ink">
-      <Icon className={cn('size-4 shrink-0', m.text)} aria-hidden />
+    <Badge tone={m.tone} icon={m.icon} className="text-dense">
       {ATTENDANCE_STATUS_LABEL[status]}
       {status === 'late' && lateMin !== null ? (
-        <span className={cn('tabular font-semibold', m.text)}>{lateText(lateMin)}</span>
+        <span className="tabular font-semibold"> {lateText(lateMin)}</span>
       ) : null}
-    </span>
+    </Badge>
   )
 }
 

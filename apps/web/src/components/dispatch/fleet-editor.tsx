@@ -16,6 +16,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { AlertTriangle, Info, MapPin, Plus, Trash2, X } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
+import { StatusBadge } from '@/components/live/status-badge'
 import { Skeleton } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
 import {
@@ -39,7 +40,7 @@ import {
 } from '@/lib/fleet-setting'
 import { tr } from '@/lib/i18n'
 import { useUnitsField } from '@/lib/live/store'
-import { STATUS_DOT, STATUS_LABEL } from '@/lib/status'
+import { STATUS_LABEL } from '@/lib/status'
 import { cn } from '@/lib/utils'
 import { FleetRouteMap } from './fleet-route-map'
 import { MF_BAND_LABEL, MF_BAND_TEXT } from './fleet-setting'
@@ -513,15 +514,7 @@ export function FleetEditor({
                                       <span className="text-label text-sev-serious">{reason}</span>
                                     ) : null}
                                   </span>
-                                  {st ? (
-                                    <span className="inline-flex shrink-0 items-center gap-1 text-label text-ink-2">
-                                      <span
-                                        aria-hidden
-                                        className={cn('size-1.5 rounded-full', STATUS_DOT[st])}
-                                      />
-                                      {STATUS_LABEL[st]}
-                                    </span>
-                                  ) : null}
+                                  {st ? <StatusBadge status={st} /> : null}
                                   {col.on ? (
                                     <Plus className="size-4 shrink-0 text-ink-2" aria-hidden />
                                   ) : (

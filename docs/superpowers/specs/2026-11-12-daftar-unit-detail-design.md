@@ -55,7 +55,7 @@ URL sendiri, bisa dibagikan, tombol Back normal. Tab dan periode disimpan di que
 - Identitas: kode, merek + model, tahun, kelas/peran, payload nominal, **HM total** (live `UnitLive.hm`; kalau unit belum kirim telemetri, HM terakhir dari DB), **HMBD** (S7: HM saat breakdown terakhir dilaporkan, `hmBreakdown` dari `GET /api/units/:id`, "-" kalau belum pernah).
 - Sekarang: status + alasan + sejak kapan, aktivitas siklus, Bermuatan/Kosong (pakai `load-badge`), speed / batas, operator + jam login, fleet + excavator pasangan, fuel L/jam sekarang.
 - **Peta mini** posisi unit (diam di unit, tanpa interaksi berat) dengan ikon unit asli yang sama dengan Peta Live (S7: jenis alat + status + muatan + arah; render ulang cuma kalau bergeser > ~4 m atau status/muatan berubah). Klik = buka Peta Live dengan unit itu terpilih dan diikuti: Peta Live mulai membaca `?unit=ID` lalu `useLive.select(id, true)`. [Claude]
-- Kolom kiri setinggi penuh (S7): kartu kiri ikut setinggi kolom kanan, kedua kolom berakhir sejajar. Di tab Kinerja grafik waktu per fase siklus selebar penuh (`xl:col-span-2`).
+- Kolom kiri setinggi layar (menggantikan S7 "setinggi kolom kanan"): kartu kiri `sticky` setinggi viewport dan menggulir sendiri, cuma kolom kanan yang ikut gulir halaman. Di tab Kinerja grafik waktu per fase siklus selebar penuh (`xl:col-span-2`).
 - Tombol: Chat, Dispatch, Playback (link yang sudah ada di `unit-detail.tsx`).
 
 ### 4b. Pilihan periode [Claude]

@@ -1,11 +1,12 @@
 'use client'
 
 import { fmtDateTime, fmtNumber, OVERSPEED_LABEL } from '@fms/domain'
+import { Badge } from '@/components/live/status-badge'
 import { ErrorState, LoadingRows } from '@/components/states/states'
 import { fitRiskLabel } from '@/lib/fit-check'
 import { tr } from '@/lib/i18n'
 import { P2H_SECTIONS } from '@/lib/p2h'
-import { ALERT_STATUS, FATIGUE_LEVEL } from '@/lib/status'
+import { ALERT_STATUS, ALERT_TONE, FATIGUE_LEVEL } from '@/lib/status'
 import type { UnitPeriod } from '@/lib/units'
 import { useUnitTab } from '@/lib/units-queries'
 import { cn } from '@/lib/utils'
@@ -106,8 +107,10 @@ export function TabSafety({ unitId, period }: { unitId: string; period: UnitPeri
                 <Level dot={FATIGUE_DOT[f.severity]} label={FATIGUE_LEVEL[f.severity]} />
               </td>
               <td className={`${TD} text-ink-2`}>{dash(f.operatorName)}</td>
-              <td className={`${TD} text-ink-2`}>
-                {ALERT_STATUS[f.status as keyof typeof ALERT_STATUS] ?? f.status}
+              <td className={TD}>
+                <Badge tone={ALERT_TONE[f.status as keyof typeof ALERT_TONE] ?? 'neutral'}>
+                  {ALERT_STATUS[f.status as keyof typeof ALERT_STATUS] ?? f.status}
+                </Badge>
               </td>
             </tr>
           ))}
@@ -147,11 +150,11 @@ export function TabSafety({ unitId, period }: { unitId: string; period: UnitPeri
 }
 
 function P2hCell({ state, failed }: { state: UnitSafety['sessions'][number]['p2h']; failed: string[] }) {
-  if (state === 'none') return <span className="text-ink-3">{tr('Belum')}</span>
-  if (state === 'pass') return <span className="text-ink">{tr('Lolos')}</span>
+  if (state === 'none') return <Badge tone="neutral">{tr('Belum')}</Badge>
+  if (state === 'pass') return <Badge tone="operating">{tr('Lolos')}</Badge>
   return (
-    <div className="flex flex-col gap-1">
-      <span className="font-semibold text-st-breakdown">{tr('Tidak lolos')}</span>
+    <div className="flex flex-col items-start gap-1">
+      <Badge tone="breakdown">{tr('Tidak lolos')}</Badge>
       {failed.length > 0 ? (
         <ul className="flex flex-col gap-0.5 text-ink-2">
           {failed.map((k) => (
@@ -164,8 +167,8 @@ function P2hCell({ state, failed }: { state: UnitSafety['sessions'][number]['p2h
 }
 
 function FitCell({ risks }: { risks: string[] | null }) {
-  if (risks === null) return <span className="text-ink-3">{tr('Belum')}</span>
-  if (risks.length === 0) return <span className="text-ink">{tr('Fit')}</span>
+  if (risks === null) return <Badge tone="neutral">{tr('Belum')}</Badge>
+  if (risks.length === 0) return <Badge tone="operating">{tr('Fit')}</Badge>
   return (
     <ul className="flex flex-col gap-0.5">
       {risks.map((k) => (

@@ -4,6 +4,7 @@ import { fmtNumber } from '@fms/domain'
 import { CirclePause, FileSpreadsheet, Search, Truck, X } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
+import { StatusBadge } from '@/components/live/status-badge'
 import { PageBody, PageHeader } from '@/components/shell/page-header'
 import { EmptyState, ErrorState, LoadingRows } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
@@ -11,7 +12,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { localized, tr } from '@/lib/i18n'
 import { useUnits, useUnitsField } from '@/lib/live/store'
 import { useFleets, useOperators, useUnitsMaster } from '@/lib/queries'
-import { STATUS_DOT, STATUS_LABEL } from '@/lib/status'
 import {
   type ClassChip,
   orderUnits,
@@ -145,10 +145,7 @@ export function UnitsView({ canProduction, canFuel }: { canProduction: boolean; 
                 on ? 'border-accent bg-surface-3' : 'border-line bg-surface-1 hover:bg-surface-2',
               )}
             >
-              <span className="flex items-center gap-2 text-ui text-ink-2">
-                <span aria-hidden className={cn('size-2.5 rounded-full', STATUS_DOT[b])} />
-                {STATUS_LABEL[b]}
-              </span>
+              <StatusBadge status={b} className="text-dense" />
               <span data-count className="stretch-condensed tabular text-kpi font-semibold text-ink">
                 {master.data ? fmtNumber(counts[b]) : '-'}
               </span>

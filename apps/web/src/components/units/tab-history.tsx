@@ -16,12 +16,12 @@ import type { UnitStatus } from '@fms/shared'
 import { CalendarClock, History, Wrench } from 'lucide-react'
 import Link from 'next/link'
 import { useState } from 'react'
-import { StatusBadge } from '@/components/live/status-badge'
+import { Badge, StatusBadge, StatusDot } from '@/components/live/status-badge'
 import { EmptyState, ErrorState, LoadingRows } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
 import { tr } from '@/lib/i18n'
 import { reasonText, type UnitHistory, useUnitHistory } from '@/lib/queries'
-import { BREAKDOWN_STATUS, STATUS_DOT, STATUS_LABEL, STATUS_ORDER } from '@/lib/status'
+import { BREAKDOWN_STATUS, BREAKDOWN_TONE, STATUS_DOT, STATUS_LABEL, STATUS_ORDER } from '@/lib/status'
 import { HISTORY_RANGE, type UnitPeriod } from '@/lib/units'
 import { cn } from '@/lib/utils'
 
@@ -93,7 +93,7 @@ function HistoryBody({ h, days }: { h: UnitHistory; days: number }) {
           const sec = t?.seconds ?? 0
           return (
             <div key={s} className="rounded-control border border-line p-3">
-              <StatusBadge status={s} className="text-label text-ink-2" />
+              <StatusBadge status={s} />
               <p className="stretch-condensed tabular text-section font-semibold text-ink">{hours(sec)}</p>
               <p className="tabular text-label text-ink-3">
                 {tr('{0} dari total, {1} kali', fmtPct(total ? sec / total : 0), fmtNumber(t?.times ?? 0))}
@@ -189,7 +189,7 @@ function Timeline({ h, present }: { h: UnitHistory; present: UnitStatus[] }) {
       <ul className="mb-1 flex flex-wrap gap-x-4 gap-y-1">
         {present.map((s) => (
           <li key={s}>
-            <StatusBadge status={s} className="text-label text-ink-2" />
+            <StatusDot status={s} className="text-label text-ink-2" />
           </li>
         ))}
         <li className="inline-flex items-center gap-1.5 text-label text-ink-2">
@@ -325,14 +325,9 @@ function BreakdownList({ items }: { items: UnitHistory['breakdowns'] }) {
           <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
             <Wrench className="size-4 shrink-0 self-center text-st-breakdown" aria-hidden />
             <span className="text-ui font-semibold text-ink">{b.categoryName}</span>
-            <span
-              className={cn(
-                'rounded-sign border px-1.5 py-0.5 text-label',
-                b.status === 'resolved' ? 'border-line text-ink-2' : 'border-st-breakdown/60 text-ink',
-              )}
-            >
+            <Badge tone={BREAKDOWN_TONE[b.status] ?? 'neutral'} className="self-center">
               {BREAKDOWN_STATUS[b.status] ?? b.status}
-            </span>
+            </Badge>
             <span className="tabular ml-auto text-dense text-ink">
               {fmtDuration(b.seconds)}
               {b.resolvedAt ? null : <span className="ml-1 text-label text-ink-3">{tr('berjalan')}</span>}

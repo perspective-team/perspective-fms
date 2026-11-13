@@ -7,6 +7,7 @@ import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { ReplacementSheet } from '@/components/dispatch/replacement-sheet'
+import { Badge } from '@/components/live/status-badge'
 import { PageBody, PageHeader } from '@/components/shell/page-header'
 import { matchesQuery, SearchInput } from '@/components/shell/search-input'
 import { ErrorState, LoadingRows } from '@/components/states/states'
@@ -25,6 +26,7 @@ import { etaFromClock, etaParts } from '@/lib/breakdown-eta'
 import { localized, tr } from '@/lib/i18n'
 import { siteNow, useLive, useUnits, useUnitsField } from '@/lib/live/store'
 import { useFleets } from '@/lib/queries'
+import { BREAKDOWN_TONE } from '@/lib/status'
 import { cn } from '@/lib/utils'
 import { BreakdownStats } from './breakdown-stats'
 
@@ -225,8 +227,15 @@ export function BreakdownBoard() {
                   aria-label={col.title}
                   className="flex min-h-[420px] flex-col rounded-control border border-line bg-surface-1"
                 >
-                  <header className="flex items-baseline justify-between gap-2 border-b border-line px-3 py-2.5">
-                    <h2 className="text-ui font-semibold text-ink">{col.title}</h2>
+                  <header className="flex items-center justify-between gap-2 border-b border-line px-3 py-2.5">
+                    <h2 className="min-w-0">
+                      <Badge
+                        tone={BREAKDOWN_TONE[col.status] ?? 'neutral'}
+                        className="text-dense font-semibold"
+                      >
+                        {col.title}
+                      </Badge>
+                    </h2>
                     <span className="tabular text-dense text-ink-2">{items.length}</span>
                   </header>
                   <div className="flex flex-1 flex-col gap-2 p-2">
