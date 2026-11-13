@@ -156,7 +156,7 @@ export async function createRoad(
       throw new AppError(
         409,
         'ROAD_CODE_EXISTS',
-        tr('Kode jalan {0} sudah dipakai. Pakai kode lain.', input.roadCode),
+        tr('Kode road {0} sudah dipakai. Pakai kode lain.', input.roadCode),
       )
     const g = await buildRoadGraph(tx)
     const coords = input.coordinates.map(([lon, lat]) => [lon, lat] as [number, number])
@@ -166,7 +166,7 @@ export async function createRoad(
       throw new AppError(
         400,
         'ROAD_SAME_ANCHOR',
-        tr('Kedua ujung jalan menempel ke simpul atau ruas yang sama. Pindahkan salah satu ujung.'),
+        tr('Kedua ujung road menempel ke simpul atau ruas yang sama. Pindahkan salah satu ujung.'),
       )
     coords[0] = start.lonlat
     coords[coords.length - 1] = end.lonlat
@@ -174,7 +174,7 @@ export async function createRoad(
       throw new AppError(
         400,
         'ROAD_TOO_SHORT',
-        tr('Jalan terlalu pendek (minimal 20 m). Tambah titik lebih jauh.'),
+        tr('Road terlalu pendek (minimal 20 m). Tambah titik lebih jauh.'),
       )
     const split: string[] = []
     // ujung jalan jadi simpul: simpul yang ada, simpul baru di tengah ruas (ruas dipecah), atau simpul ujung baru
@@ -244,11 +244,7 @@ export async function updateRoad(id: string, patch: UpdateRoadInput, actor: stri
         throw new AppError(
           409,
           'ROAD_CUTS_OFF',
-          tr(
-            'Ruas {0} satu-satunya jalan ke {1}. Buat jalan pengganti dulu.',
-            id,
-            cut.slice(0, 3).join(', '),
-          ),
+          tr('Ruas {0} satu-satunya road ke {1}. Buat road pengganti dulu.', id, cut.slice(0, 3).join(', ')),
         )
     }
     await repo.updateSegment(tx, id, patch)
@@ -266,7 +262,7 @@ export async function removeRoad(id: string, actor: string): Promise<{ id: strin
       throw new AppError(
         409,
         'ROAD_SITE',
-        tr('Jalan bawaan site tidak bisa dihapus. Nonaktifkan saja kalau tidak dipakai.'),
+        tr('Road bawaan site tidak bisa dihapus. Nonaktifkan saja kalau tidak dipakai.'),
       )
     if (await repo.usedByRoute(tx, id))
       throw new AppError(

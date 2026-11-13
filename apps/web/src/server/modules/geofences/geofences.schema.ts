@@ -28,21 +28,30 @@ const lon = z.number().min(116.81).max(116.89)
 const lat = z.number().min(-0.65).max(-0.59)
 const position = z.tuple([lon, lat])
 
-/** Polygon satu ring, tertutup (titik pertama = terakhir). 4 sampai 200 titik. */
-export const polygonSchema = z
-  .object({
-    type: z.literal('Polygon'),
-    coordinates: z.tuple([z.array(position).min(4).max(201)]),
-  })
+const ringSchema = z
+  .array(position)
+  .min(4)
+  .max(201)
   .refine(
-    (p) => {
-      const ring = p.coordinates[0]
+    (ring) => {
       const a = ring[0]
       const b = ring[ring.length - 1]
       return a !== undefined && b !== undefined && a[0] === b[0] && a[1] === b[1]
     },
     { message: 'Polygon belum tertutup. Tutup bentuk dengan klik titik pertama' },
   )
+
+/** Polygon satu ring, tertutup (titik pertama = terakhir). 4 sampai 200 titik. */
+export const polygonSchema = z.object({ type: z.literal('Polygon'), coordinates: z.tuple([ringSchema]) })
+
+/** Beberapa polygon satu ring (kotak destination di tiap jalan masuk area). */
+const multiPolygonSchema = z.object({
+  type: z.literal('MultiPolygon'),
+  coordinates: z
+    .array(z.tuple([ringSchema]))
+    .min(1)
+    .max(8),
+})
 
 const shapeSchema = z.union([
   z.object({ kind: z.literal('polygon') }),
@@ -59,7 +68,7 @@ const fields = {
     .regex(/^EX-\d{2}$/, 'Excavator tidak valid')
     .nullable(),
   isActive: z.boolean(),
-  geometry: polygonSchema,
+  geometry: z.union([polygonSchema, multiPolygonSchema]),
   shape: shapeSchema,
 }
 

@@ -131,7 +131,7 @@ export function GeofenceForm(p: Props) {
               inputMode="numeric"
               value={f.speedLimitKmh}
               onChange={(e) => set('speedLimitKmh', e.target.value.replace(/\D/g, '').slice(0, 2))}
-              placeholder={f.type === 'speed_zone' ? tr('Contoh 20') : tr('Ikut batas jalan')}
+              placeholder={f.type === 'speed_zone' ? tr('Contoh 20') : tr('Ikut batas road')}
               className="tabular-nums"
             />
           </label>
@@ -157,14 +157,12 @@ export function GeofenceForm(p: Props) {
           p.savedNode.nodeId ? (
             <p className="flex items-start gap-2 text-label text-ink-3">
               <MapPin className="mt-px size-3.5 shrink-0" aria-hidden />
-              {tr('Terhubung ke jalan di {0}', p.savedNode.nodeId)}
+              {tr('Terhubung ke road di {0}', p.savedNode.nodeId)}
             </p>
           ) : (
             <p className="flex items-start gap-2 text-label text-sev-serious" role="status">
               <AlertTriangle className="mt-px size-3.5 shrink-0" aria-hidden />
-              {tr(
-                'Belum terhubung ke jalan. Perluas area sampai mencakup simpul jalan tempat truk berhenti.',
-              )}
+              {tr('Belum terhubung ke road. Perluas area sampai mencakup simpul road tempat truk berhenti.')}
             </p>
           )
         ) : null}
@@ -188,7 +186,7 @@ export function GeofenceForm(p: Props) {
             <p className="flex items-center gap-2 text-label text-ink-2">
               <span className="size-2 rounded-full bg-gf-destination" aria-hidden />
               {p.destination.exists
-                ? tr('Punya kotak destination (antri) di jalan masuk')
+                ? tr('Punya kotak destination (antri) di road masuk')
                 : tr('Belum punya kotak destination')}
             </p>
             <Button
@@ -199,7 +197,7 @@ export function GeofenceForm(p: Props) {
               onClick={p.onRebuildDestination}
             >
               <RefreshCw />
-              {tr('Buat ulang dari jalan masuk')}
+              {tr('Buat ulang dari road masuk')}
             </Button>
             {p.destination.exists ? null : (
               <Button type="button" variant="ghost" size="sm" onClick={p.onDrawDestination}>

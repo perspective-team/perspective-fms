@@ -2,13 +2,17 @@ import { describe, expect, it } from 'vitest'
 import {
   areaM2,
   bboxCorners,
+  type Draft,
   distanceM,
+  draftFromFeature,
   handleCorners,
   type LngLat,
   ringCenter,
   scaleFactor,
   scaleRing,
   smoothLine,
+  swapRing,
+  toPolygon,
   translateRing,
 } from './draw'
 
@@ -97,5 +101,31 @@ describe('skala dan geser polygon', () => {
   it('scaleFactor dari jarak ke titik tengah', () => {
     expect(scaleFactor([117, -1], [117.001, -1], [117.002, -1])).toBeCloseTo(2, 3)
     expect(scaleFactor([117, -1], [117, -1], [117.002, -1])).toBe(1)
+  })
+})
+
+describe('MultiPolygon (kotak destination di dua jalan masuk)', () => {
+  const sq2 = translateRing(sq, 0.002, 0)
+  const close = (r: LngLat[]) => [...r, r[0] as LngLat]
+  const multi = { type: 'MultiPolygon', coordinates: [[close(sq)], [close(sq2)]] }
+
+  it('draft memuat semua polygon, simpan tetap MultiPolygon utuh', () => {
+    const d = draftFromFeature(multi, undefined)
+    expect(d).toEqual({ shape: 'polygon', ring: sq, closed: true, others: [sq2] })
+    expect(toPolygon(d as Draft)).toEqual(multi)
+    expect(areaM2(d as Draft)).toBeCloseTo(2 * area(sq), 3)
+  })
+
+  it('swapRing menukar ring aktif, polygon lain tidak hilang', () => {
+    const d = draftFromFeature(multi, undefined) as Draft
+    const s = swapRing(d, 0)
+    expect(s).toEqual({ shape: 'polygon', ring: sq2, closed: true, others: [sq] })
+    expect(swapRing(d, 5)).toBe(d)
+  })
+
+  it('Polygon biasa tetap Polygon', () => {
+    const d = draftFromFeature({ type: 'Polygon', coordinates: [close(sq)] }, undefined) as Draft
+    expect(d).toEqual({ shape: 'polygon', ring: sq, closed: true })
+    expect(toPolygon(d)?.type).toBe('Polygon')
   })
 })

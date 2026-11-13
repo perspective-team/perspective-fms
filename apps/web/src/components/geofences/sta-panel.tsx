@@ -86,7 +86,7 @@ export function useStaEditor() {
     onError: (e) => notify.error(errMsg(e, tr('Gagal menghapus STA'))),
   })
 
-  const hint = placing && !point ? tr('Klik di jalan untuk menaruh STA manual') : null
+  const hint = placing && !point ? tr('Klik di road untuk menaruh STA manual') : null
   return {
     list,
     placing,
@@ -136,7 +136,7 @@ export function StaList({
         {top}
         <p className="px-3 pt-3 text-label font-medium text-ink-2">{tr('STA manual')}</p>
         <p className="px-3 text-label text-ink-3">
-          {tr('STA otomatis tiap 50 m per jalan tampil di peta. Di sini STA manual.')}
+          {tr('STA otomatis tiap 50 m per road tampil di peta. Di sini STA manual.')}
         </p>
         {q.isPending ? (
           <div className="p-3">
@@ -197,7 +197,7 @@ export function StaPanel({ editor: e, readOnly = false }: { editor: StaEditor; r
         <div className="border-b border-line-subtle px-4 py-3">
           <h2 className="text-section font-semibold text-ink">{tr('STA manual baru')}</h2>
           <p className="text-label text-ink-3">
-            {e.point ? tr('Titik menempel ke jalan terdekat (maks 30 m) saat disimpan') : e.hint}
+            {e.point ? tr('Titik menempel ke road terdekat (maks 30 m) saat disimpan') : e.hint}
           </p>
         </div>
         <div className="flex flex-1 flex-col gap-4 px-4 py-4">
@@ -240,7 +240,7 @@ export function StaPanel({ editor: e, readOnly = false }: { editor: StaEditor; r
       </div>
       <dl className="flex flex-col gap-2 px-4 py-4 text-dense">
         <div>
-          <dt className="text-label text-ink-3">{tr('Jalan')}</dt>
+          <dt className="text-label text-ink-3">{tr('Road')}</dt>
           <dd className="text-ink">
             {s.road} {s.segmentId}
           </dd>

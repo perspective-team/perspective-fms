@@ -28,6 +28,7 @@ import {
   scaleFactor,
   scaleRing,
   smoothLine,
+  swapRing,
   translateRing,
 } from './draw'
 
@@ -103,6 +104,17 @@ function draftFeatures(d: Draft | null, tool: Tool, cursor: LngLat | null): Feat
   const ring = openRing(d)
   const out: Feature[] = []
   const first = ring[0]
+  // polygon lain MultiPolygon: tampil redup, klik/seret di alat ubah bentuk = jadi ring aktif
+  if (d.shape === 'polygon')
+    d.others?.forEach((o, k) => {
+      const o0 = o[0]
+      if (o0)
+        out.push({
+          type: 'Feature',
+          geometry: { type: 'Polygon', coordinates: [[...o, o0]] },
+          properties: { role: 'other', k },
+        })
+    })
   if (d.closed && ring.length >= 3 && first) {
     out.push({
       type: 'Feature',
@@ -441,11 +453,27 @@ export function EditorMap(props: Props) {
           paint: { 'fill-color': c.accent, 'fill-opacity': 0.18 },
         },
         {
+          id: 'ed-draft-other',
+          type: 'fill',
+          source: 'draft',
+          filter: ['==', ['get', 'role'], 'other'],
+          paint: { 'fill-color': c.accent, 'fill-opacity': 0.08 },
+        },
+        {
           id: 'ed-draft-line',
           type: 'line',
           source: 'draft',
-          filter: ['in', ['get', 'role'], ['literal', ['fill', 'line']]],
-          paint: { 'line-color': c.accent, 'line-width': 2 },
+          filter: ['in', ['get', 'role'], ['literal', ['fill', 'line', 'other']]],
+          paint: {
+            'line-color': c.accent,
+            'line-width': 2,
+            'line-dasharray': [
+              'case',
+              ['==', ['get', 'role'], 'other'],
+              ['literal', [2, 2]],
+              ['literal', [1, 0]],
+            ],
+          },
         },
         {
           id: 'ed-draft-mid',
@@ -730,6 +758,21 @@ export function EditorMap(props: Props) {
           return
         e.preventDefault()
         drag.current = { role: 'body', from: at(e), ring: d.ring }
+        m.dragPan.disable()
+      })
+      // polygon lain (MultiPolygon): jadi ring aktif lalu langsung bisa diseret
+      m.on('mousedown', 'ed-draft-other', (e: MapLayerMouseEvent) => {
+        const d = live.current.draft
+        const f = e.features?.[0]
+        if (live.current.tool !== 'edit' || d?.shape !== 'polygon' || !f || drag.current) return
+        if (m.queryRenderedFeatures(e.point, { layers: ['ed-draft-fill'] }).length) return
+        const next = swapRing(d, Number(f.properties.k ?? 0))
+        if (next === d || next.shape !== 'polygon') return
+        e.preventDefault()
+        setDraft(next)
+        // mousemove pertama bisa datang sebelum render ulang: pakai draft baru, bukan yang lama
+        live.current = { ...live.current, draft: next }
+        drag.current = { role: 'body', from: at(e), ring: next.ring }
         m.dragPan.disable()
       })
       m.on('mouseup', () => {
