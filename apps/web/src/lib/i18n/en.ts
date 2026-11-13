@@ -839,8 +839,15 @@ export const EN: Record<string, string> = {
   'Cari: hujan, licin, BBM': 'Search: rain, slippery, fuel',
   'Cari masalah': 'Search problems',
   '{0} alasan cocok': '{0} matching reasons',
-  'Tidak ada yang cocok. Coba kata lain, atau tulis di Breakdown kalau unit rusak.':
-    'No match. Try another word, or write it under Breakdown if the unit is broken.',
+  'Tidak ada yang cocok. Coba kata lain, atau tekan Lapor breakdown kalau unit rusak.':
+    'No match. Try another word, or tap Report breakdown if the unit is broken.',
+  'Keluar dari unit': 'Leave unit',
+  'Keluar dari unit?': 'Leave this unit?',
+  'Sesi login ditutup dan isian yang belum dikirim hilang. Unit ditahan sampai operator login lagi.':
+    'Your login session ends and anything not yet sent is lost. The unit is held until an operator logs in again.',
+  'Gagal keluar. Cek sinyal lalu coba lagi.': 'Could not leave. Check the signal and try again.',
+  'Kerja sudah dimulai: keluar dari unit lewat Shift selesai.':
+    'Work has started: leave the unit through End of shift.',
   'Membawa {0} ke area disposal': 'Hauling {0} to the disposal area',
   'Menuju area disposal': 'Heading to the disposal area',
   'Menuju front untuk dimuat': 'Heading to the front to load',

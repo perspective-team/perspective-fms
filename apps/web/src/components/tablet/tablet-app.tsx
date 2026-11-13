@@ -265,6 +265,8 @@ export function TabletApp() {
           const step = BD_STEPS[idx]
           if (!step) return
           const category = useTablet.getState().breakdown?.categoryName
+          // tiap tahap baru dari control room berbunyi: operator sering tidak melihat layar saat menunggu
+          play('order')
           useTabletToasts.getState().push({
             id: `breakdown-${d.id ?? 0}-${d.status}`,
             kind: 'breakdown',
@@ -442,6 +444,11 @@ export function TabletApp() {
       setStage('login')
     }
   }, [])
+  // Keluar dari unit sebelum Mulai kerja: sesi sudah ditutup server, kembali ke pilih nama
+  const leftUnit = useCallback(() => {
+    useTablet.setState({ overlay: null, me: null, breakdown: null })
+    setStage('login')
+  }, [])
 
   if (stage === 'done' && done) {
     return (
@@ -498,6 +505,7 @@ export function TabletApp() {
           // P2H lolos: form bugar selamat dulu, baru kartu Arahan penugasan
           setStage(breakdown ? 'main' : 'fit')
         }}
+        onLeave={leftUnit}
       />
     )
   }
@@ -510,6 +518,7 @@ export function TabletApp() {
           await state.refetch()
           setStage('main')
         }}
+        onLeave={leftUnit}
       />
     )
   }
@@ -538,6 +547,7 @@ export function TabletApp() {
       }}
       refresh={() => void state.refetch()}
       onShiftDone={shiftDone}
+      onLeave={leftUnit}
     />
   )
 }

@@ -319,6 +319,8 @@ Tablet    GET  /api/tablet/units | GET /api/tablet/roster | POST /api/tablet/log
            crew yang sedang shift, atau dua crew di jendela login awal 60 mnt, yang terjadwal di unit aktif lain `{ id, name, unitId }`,
            tanpa NIK karena dipanggil sebelum login)
           GET  /api/tablet/state | GET /api/tablet/geofences | GET /api/tablet/roads (`{ segments, signs }` dari DB, S4 + S5)
+          GET  /api/tablet/operators/:id/photo?unit=  (tanpa sesi, layar pilih nama: cuma operator yang tampil di
+                                   daftar unit itu, 404 selain itu; header sama dengan /api/tablet/photo)
           GET  /api/tablet/photo   (sesi tablet; foto operator sesi ini saja, header sama dengan /api/operators/:id/photo,
            404 kalau belum ada foto, 401 tanpa sesi; state membawa `operator.photoUpdatedAt` untuk `?v=`, `tabletPhotoUrl()`)
           (S6 pemandu arah: state membawa `fleet.haulSteps`, `fleet.retSteps`, `orderRoute.steps`, tiap langkah

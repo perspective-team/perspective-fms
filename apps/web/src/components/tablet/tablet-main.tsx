@@ -62,6 +62,7 @@ import { useGuidance } from './guidance'
 import { GuidanceCard } from './guidance-card'
 import { LAYER } from './layers'
 import { OtherUnitCard } from './other-unit-card'
+import { LeaveUnitButton } from './setup-screens'
 import { ShiftEndButton, ShiftEndConfirm, type ShiftEndResult, ShiftEndSheet } from './shift-end'
 import { useLimitAlerts, useSignAlerts } from './sign-alerts'
 import { useTablet } from './store'
@@ -186,6 +187,7 @@ export function TabletMain({
   onToggleTheme,
   refresh,
   onShiftDone,
+  onLeave,
 }: {
   state: TabletState
   meta: SiteMetaLite
@@ -199,6 +201,8 @@ export function TabletMain({
   refresh: () => void
   /** shift ditutup (atau sesi ternyata sudah tertutup: `null`) */
   onShiftDone: (r: ShiftEndResult) => void
+  /** keluar dari unit sebelum Mulai kerja (sesi sudah ditutup) */
+  onLeave: () => void
 }) {
   const unitId = state.unit?.id ?? ''
   const me = useTablet((s) => s.me)
@@ -330,12 +334,18 @@ export function TabletMain({
               src={tabletPhotoUrl(state.operator.photoUpdatedAt)}
               className="size-9 text-dense max-md:size-7"
             />
-            <span className="text-section text-ink max-md:sr-only">{state.operator.name}</span>
+            <span className="flex min-w-0 flex-col leading-tight max-md:sr-only">
+              <span className="truncate text-section text-ink">{state.operator.name}</span>
+              <span className="tabular truncate text-label text-ink-3">
+                {tr('NIK')} {state.operator.employeeNo ?? '-'}
+              </span>
+            </span>
           </span>
         ) : null}
         <span className="text-section text-ink-2 max-md:hidden">{state.shift.name}</span>
-        <span className="tabular text-section font-semibold text-ink">{fmtTimeSec(now)}</span>
-        <span className="ml-auto flex items-center gap-2 text-dense text-ink-2">
+        {/* jam di kanan, dekat status koneksi (feedback 14 Nov) */}
+        <span className="tabular ml-auto text-section font-semibold text-ink">{fmtTimeSec(now)}</span>
+        <span className="flex items-center gap-2 text-dense text-ink-2">
           <span
             aria-hidden
             className={cn('size-2.5 rounded-full', connected ? 'bg-st-operating' : 'bg-st-breakdown')}
@@ -631,7 +641,6 @@ export function TabletMain({
             className="mb-3 w-full justify-center"
             itemClassName="min-h-16 flex-1 text-section"
           />
-          {/* tidak ada tombol Keluar: satu-satunya jalan keluar operator adalah Shift selesai */}
           <div className="grid grid-cols-2 gap-3 max-md:grid-cols-1">
             <Button variant="secondary" size="touch" onClick={onToggleTheme}>
               {theme === 'dark' ? <Sun /> : <Moon />} {theme === 'dark' ? tr('Tema siang') : tr('Tema malam')}
@@ -643,6 +652,27 @@ export function TabletMain({
             >
               <Maximize /> {tr('Layar penuh')}
             </Button>
+          </div>
+          {/* keluar: sebelum Mulai kerja cukup logout; sesudahnya wajib lewat Shift selesai (HM akhir + ringkasan) */}
+          <div className="mt-3 flex flex-col gap-2 border-t border-line pt-3">
+            {cardShown ? (
+              <LeaveUnitButton onLeft={onLeave} className="w-full" />
+            ) : (
+              <>
+                <ShiftEndButton
+                  endsAt={endsAt}
+                  now={now}
+                  onClick={() => {
+                    setOverlay(null)
+                    setShiftEnd('confirm')
+                  }}
+                  className="w-full"
+                />
+                <p className="text-dense text-ink-2">
+                  {tr('Kerja sudah dimulai: keluar dari unit lewat Shift selesai.')}
+                </p>
+              </>
+            )}
           </div>
         </Sheet>
       ) : null}
@@ -889,6 +919,8 @@ function BreakdownReport({ refresh }: { refresh: () => void }) {
         {tr('Tulis kerusakannya')}
       </label>
       <textarea
+        // biome-ignore lint/a11y/noAutofocus: operator baru menekan Lapor breakdown, langsung menulis kerusakannya
+        autoFocus
         id="bd-note"
         value={note}
         onChange={(e) => setNote(e.target.value)}
@@ -960,6 +992,27 @@ function EventReportSheet({
       IDLE_GROUPS.some((g) => g.prefix === c.code[0]) ? `${idleLabel(c.code)} ${c.name}` : c.name,
     )
   const found = q.trim() ? searchReasons(codes, q) : null
+  // Lapor breakdown dibuka dari tombol merah di atas (feedback 14 Nov: dulu di paling bawah, harus digulir)
+  const [bdForm, setBdForm] = useState(false)
+
+  if (bdForm) {
+    return (
+      <Sheet title={tr('Lapor breakdown')} onClose={onClose}>
+        <div className="flex flex-col gap-4 p-1.5">
+          <Button
+            key="back"
+            variant="secondary"
+            size="touch"
+            className="self-start"
+            onClick={() => setBdForm(false)}
+          >
+            <ChevronLeft /> {tr('Kembali|nav')}
+          </Button>
+          <BreakdownReport refresh={refresh} />
+        </div>
+      </Sheet>
+    )
+  }
 
   if (group) {
     return (
@@ -996,20 +1049,32 @@ function EventReportSheet({
   return (
     <Sheet title={tr('Laporan Event')} onClose={onClose}>
       {/* p-1.5: cincin tombol aktif (ring + offset 5 px) tidak terpotong tepi gulir.
-          Satu kolom seperti lembar lama (feedback 12 Nov): status, Lanjut operasi, cari, alasan, Idle, Breakdown. */}
+          Satu kolom (feedback 12 Nov): status, Lanjut operasi + Lapor breakdown sebaris (feedback 14 Nov: breakdown
+          kelihatan tanpa gulir), cari, alasan Standby/Delay, Idle. */}
       <div className="flex flex-col gap-6 p-1.5 max-md:gap-5">
         <div className="flex flex-col gap-4">
           <CurrentStatus text={statusText} />
-          <Button
-            size="touch"
-            className={cn('h-20 text-title', isActive('operating', null) && ACTIVE_RING)}
-            disabled={busy}
-            aria-pressed={isActive('operating', null)}
-            onClick={() => void set('operating', null, tr('Operasi'))}
-          >
-            {isActive('operating', null) ? <Check /> : null}
-            {tr('Lanjut operasi')}
-          </Button>
+          <div className="grid grid-cols-2 gap-3 max-md:grid-cols-1">
+            <Button
+              size="touch"
+              className={cn('h-20 text-title', isActive('operating', null) && ACTIVE_RING)}
+              disabled={busy}
+              aria-pressed={isActive('operating', null)}
+              onClick={() => void set('operating', null, tr('Operasi'))}
+            >
+              {isActive('operating', null) ? <Check /> : null}
+              {tr('Lanjut operasi')}
+            </Button>
+            <Button
+              variant="destructive"
+              size="touch"
+              className="h-20 text-title"
+              disabled={busy}
+              onClick={() => setBdForm(true)}
+            >
+              <Wrench aria-hidden /> {tr('Lapor breakdown')}
+            </Button>
+          </div>
         </div>
         <div className="flex min-w-0 flex-col gap-6 max-md:gap-5">
           <div className="relative">
@@ -1043,7 +1108,7 @@ function EventReportSheet({
               </h3>
               {found.length === 0 ? (
                 <p className="rounded-control border border-line bg-surface-1 px-4 py-5 text-section text-ink-2">
-                  {tr('Tidak ada yang cocok. Coba kata lain, atau tulis di Breakdown kalau unit rusak.')}
+                  {tr('Tidak ada yang cocok. Coba kata lain, atau tekan Lapor breakdown kalau unit rusak.')}
                 </p>
               ) : (
                 <div className="grid grid-cols-4 gap-3 max-lg:grid-cols-2 max-md:grid-cols-1">
@@ -1092,7 +1157,6 @@ function EventReportSheet({
               />
             </>
           )}
-          <BreakdownReport refresh={refresh} />
         </div>
       </div>
     </Sheet>
@@ -1192,8 +1256,8 @@ function ActiveBreakdown({
   const idx = BD_STEPS.findIndex((s) => s.key === b.status)
   return (
     <Sheet title={tr('Status breakdown')} onClose={onClose}>
-      {/* lg: dua kartu setinggi layar, langkah progres merenggang rata supaya tidak ada ruang kosong */}
-      <div className="grid gap-5 lg:min-h-full lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] max-md:gap-3">
+      {/* lg: dua kartu setinggi isinya (feedback 14 Nov: kartu kiri setinggi layar menyisakan ruang kosong besar) */}
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] max-md:gap-3">
         <section className="flex flex-col gap-5 rounded-control border border-st-breakdown/60 bg-st-breakdown/10 p-6 max-md:gap-4 max-md:p-4">
           <div className="flex items-center gap-4">
             <span className="flex size-14 shrink-0 items-center justify-center rounded-control bg-st-breakdown text-bg">
@@ -1222,7 +1286,7 @@ function ActiveBreakdown({
 
           {b.description ? <DescriptionLines text={b.description} /> : null}
 
-          <div className="mt-auto flex items-center justify-between gap-4 rounded-control bg-surface-1 px-4 py-3 max-md:flex-col max-md:items-stretch">
+          <div className="flex items-center justify-between gap-4 rounded-control bg-surface-1 px-4 py-3 max-md:flex-col max-md:items-stretch">
             <p className="text-section text-ink-2">
               {tr('Unit belum bisa dipakai sampai control room menyelesaikan perbaikan.')}
             </p>
@@ -1239,13 +1303,13 @@ function ActiveBreakdown({
 
         <section className="flex flex-col gap-4 rounded-control border border-line bg-surface-1 p-6 max-md:p-4">
           <h3 className="text-section font-semibold text-ink-2">{tr('Progres penanganan')}</h3>
-          <ol className="flex flex-col lg:flex-1">
+          <ol className="flex flex-col">
             {BD_STEPS.map((s, i) => {
               const done = i < idx
               const current = i === idx
               const last = i === BD_STEPS.length - 1
               return (
-                <li key={s.key} className={cn('flex gap-4', last ? '' : 'lg:flex-1')}>
+                <li key={s.key} className="flex gap-4">
                   <div className="flex flex-col items-center">
                     <span
                       className={cn(

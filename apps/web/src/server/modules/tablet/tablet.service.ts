@@ -51,6 +51,7 @@ import { listMessages } from '../chat/chat.repository'
 import * as chat from '../chat/chat.service'
 import { quickMessagesByKind } from '../master/master.service'
 import { list as listMaterials } from '../materials/materials.repository'
+import { photo as operatorPhoto } from '../operators/operators.service'
 import { roadGraph } from '../routes/road-graph'
 import { siteNow } from '../units/units.controller'
 import {
@@ -149,6 +150,17 @@ export async function rosterFor(unitId: string) {
     crewOperatorsElsewhere(unitId, crews),
   ])
   return { shiftName: shift.name, crew, operators, others }
+}
+
+/**
+ * Foto untuk daftar nama layar login (belum ada sesi): cuma operator yang tampil di daftar unit ini,
+ * jadi tablet tidak bisa mengambil foto operator lain di site.
+ */
+export async function rosterPhoto(unitId: string, operatorId: string) {
+  const r = await rosterFor(unitId)
+  if (![...r.operators, ...r.others].some((o) => o.id === operatorId))
+    throw Errors.notFound(tr('Foto operator {0}', operatorId))
+  return operatorPhoto(operatorId)
 }
 
 // PIN salah tidak pernah mengunci login (keputusan Abel 8 Nov): operator di lapangan tidak boleh tertahan di luar unit

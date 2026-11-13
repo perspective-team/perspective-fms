@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { operatorProfileSchema, operatorUpdateSchema, PHOTO_MAX_BYTES, photoProblem } from './master-records'
-import { initials, photoUrl, tabletPhotoUrl } from './operator-photo'
+import { initials, photoUrl, rosterPhotoUrl, tabletPhotoUrl } from './operator-photo'
 
 describe('NIK operator', () => {
   const parse = (employeeNo: string | null) =>
@@ -66,6 +66,10 @@ describe('foto operator', () => {
     expect(tabletPhotoUrl(null)).toBeNull()
     expect(tabletPhotoUrl('2026-11-13T01:00:00.000Z')).toBe(
       '/api/tablet/photo?v=2026-11-13T01%3A00%3A00.000Z',
+    )
+    expect(rosterPhotoUrl('DT-101', 'OPR-1001', null)).toBeNull()
+    expect(rosterPhotoUrl('DT-101', 'OPR-1001', '2026-11-13T01:00:00.000Z')).toBe(
+      '/api/tablet/operators/OPR-1001/photo?unit=DT-101&v=2026-11-13T01%3A00%3A00.000Z',
     )
   })
 })

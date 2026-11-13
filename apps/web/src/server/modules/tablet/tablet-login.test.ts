@@ -83,7 +83,10 @@ vi.mock('@fms/db', async (orig) => ({
   closeSessionWithSummary: (sql: unknown, p: unknown) => closeSessionWithSummary(sql, p),
 }))
 
-const { login, rosterFor } = await import('./tablet.service')
+const photo = vi.fn(async (id: string) => ({ id }))
+vi.mock('../operators/operators.service', () => ({ photo: (id: string) => photo(id) }))
+
+const { login, rosterFor, rosterPhoto } = await import('./tablet.service')
 
 const NOON = '2026-11-07T04:00:00.000Z' // 12.00 WITA, shift siang
 const EARLY = '2026-11-07T09:50:00.000Z' // 17.50 WITA, 10 menit sebelum shift malam
@@ -296,5 +299,17 @@ describe('rosterFor', () => {
     expect(roster).toHaveBeenCalledWith('DT-101', ['A', 'B'])
     expect(elsewhere).toHaveBeenCalledWith('DT-101', ['A', 'B'])
     expect(r.crew).toBe('A')
+  })
+})
+
+describe('rosterPhoto', () => {
+  it('foto operator yang tampil di daftar unit ini (termasuk hasil cari crew lain unit)', async () => {
+    await expect(rosterPhoto('DT-101', 'OPR-7')).resolves.toEqual({ id: 'OPR-7' })
+  })
+
+  it('operator di luar daftar unit: 404, foto tidak dibaca', async () => {
+    photo.mockClear()
+    await expect(rosterPhoto('DT-101', 'OPR-9')).rejects.toMatchObject({ status: 404 })
+    expect(photo).not.toHaveBeenCalled()
   })
 })

@@ -75,7 +75,8 @@ for (const vp of VIEWPORTS) {
         await waitTabletMain(page, 'Shift selesai')
         await page.waitForTimeout(1500)
 
-        // tombol terlihat tanpa buka Menu (tablet: panel kanan, HP: bar atas); Menu tidak punya Keluar
+        // tombol terlihat tanpa buka Menu (tablet: panel kanan, HP: bar atas). Menu sebelum Mulai kerja punya
+        // "Keluar dari unit" (feedback 14 Nov); setelah kerja dimulai cuma Shift selesai
         const endBtn = page.getByRole('button', { name: /^Shift selesai/ })
         await expect(endBtn).toBeVisible()
         await noHorizontalOverflow(page)
@@ -85,8 +86,7 @@ for (const vp of VIEWPORTS) {
         await page.getByRole('button', { name: 'Menu', exact: true }).click()
         const menu = page.getByRole('dialog', { name: 'Menu' })
         await expect(menu).toBeVisible()
-        await expect(menu.getByRole('button', { name: /Keluar/ })).toHaveCount(0)
-        await expect(menu.getByText('Keluar')).toHaveCount(0)
+        await expect(menu.getByRole('button', { name: 'Keluar dari unit' })).toBeVisible()
         await layerFits(menu, 'Menu')
         await shot('02-menu')
         await menu.getByRole('button', { name: 'Tutup' }).click()

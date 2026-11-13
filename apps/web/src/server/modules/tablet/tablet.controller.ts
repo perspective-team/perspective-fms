@@ -23,6 +23,16 @@ export async function rosterController(req: Request) {
   return ok(await service.rosterFor(unitId))
 }
 
+/**
+ * GET /api/tablet/operators/:id/photo?unit=DT-101&v=<photoUpdatedAt>: foto di daftar nama layar login, sebelum ada
+ * sesi. Cuma operator yang tampil di daftar unit itu (404 selain itu).
+ */
+export async function rosterPhotoController(req: Request, rawId: string) {
+  const unitId = tabletUnitIdSchema.parse(new URL(req.url).searchParams.get('unit'))
+  const operatorId = loginSchema.shape.operatorId.parse(rawId)
+  return photoResponse(await service.rosterPhoto(unitId, operatorId))
+}
+
 export async function loginController(req: Request) {
   const b = await parseJson(req, loginSchema)
   return ok(await service.login(b.unitId, b.operatorId, b.pin))

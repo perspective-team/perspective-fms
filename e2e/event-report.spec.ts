@@ -51,7 +51,8 @@ for (const vp of VIEWPORTS) {
         // tombol merah Laporan Event membuka satu lembar: Breakdown + Standby/Delay/Idle
         await page.getByRole('button', { name: /^Laporan Event/ }).click()
         const sheet = page.getByRole('dialog', { name: 'Laporan Event' })
-        await expect(sheet.getByRole('heading', { name: 'Breakdown' })).toBeVisible()
+        // Lapor breakdown sebaris dengan Lanjut operasi: kelihatan tanpa gulir (feedback 14 Nov)
+        await expect(sheet.getByRole('button', { name: 'Lapor breakdown' })).toBeInViewport()
         await expect(sheet.getByRole('button', { name: /Standby due to Ready/ })).toBeVisible()
         // S01 Hujan disematkan: tombol pertama di bagian Standby
         await expect(sheet.getByRole('button', { name: /Hujan/ }).first()).toContainText('Disematkan')
@@ -71,9 +72,11 @@ for (const vp of VIEWPORTS) {
 
         // breakdown tanpa kategori: tulis kerusakannya saja, tersimpan sebagai B09
         await page.getByRole('button', { name: /^Laporan Event/ }).click()
-        const send = sheet.getByRole('button', { name: 'Kirim laporan breakdown' })
+        await sheet.getByRole('button', { name: 'Lapor breakdown' }).click()
+        const bdSheet = page.getByRole('dialog', { name: 'Lapor breakdown' })
+        const send = bdSheet.getByRole('button', { name: 'Kirim laporan breakdown' })
         await expect(send).toBeDisabled()
-        await sheet.getByPlaceholder(/ban kanan belakang/).fill('Tes e2e: rem bunyi')
+        await bdSheet.getByPlaceholder(/ban kanan belakang/).fill('Tes e2e: rem bunyi')
         await send.click()
         await expect(page.getByRole('dialog', { name: 'Status breakdown' })).toBeVisible({ timeout: 45_000 })
         await shot(page, unit, '4-breakdown', vp.name)

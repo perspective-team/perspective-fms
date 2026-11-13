@@ -17,8 +17,8 @@ Checklist buat dicoba tangan sebelum merge. Semua fitur ini sudah lulus tes otom
 - [ ] P2H dengan satu X + alasan: tidak bisa mulai kerja, unit jadi breakdown (tanpa form Bugar selamat).
 - [ ] Bugar selamat dengan jawaban berisiko (mis. tidur 6 jam: Tidak): tablet tetap lanjut ke penugasan, control room dapat alert peringatan "DT-xxx: operator belum fit (tidur kurang dari 6 jam)", laci Kehadiran operator itu menampilkan risikonya.
 - [ ] Papan Breakdown: setelah Terima laporan, "Isi estimasi ready", pilih jam (atau 1 jam): kartu jadi "Estimasi ready 14.30 (diubah nama)" dan ikut berubah di tab control room lain tanpa muat ulang. Jam yang sudah lewat hari ini = besok.
-- [ ] Laporan Event (tombol merah, tanpa chip "Sekarang: ..."): satu kolom, "Status sekarang: ..." di atas, Breakdown paling bawah setelah Idle, alasan 4 per baris di tablet mendatar, tombol status aktif bercentang; ganti ke Delay/Standby/Idle, lalu Lanjut operasi. Kotak cari (mis. "licin"), urutan: yang disematkan dulu lalu paling sering dipakai unit itu 7 hari, ada Standby due to Ready (S14).
-- [ ] Laporan Event > Breakdown: tulis kerusakan tanpa pilih kategori, kirim; papan Breakdown menandai "Belum dikategorikan", pilih kategori di kartu. Selesaikan: tablet langsung balik ke layar login (toast "Perbaikan ... selesai. Silakan login lagi."), muat ulang halaman tetap di login, login + P2H + Bugar selamat lagi, unit Standby due to Ready sampai login. Kartu menampilkan HM lapor dan mesin hidup.
+- [ ] Laporan Event (tombol merah, tanpa chip "Sekarang: ..."): satu kolom, "Status sekarang: ..." di atas, Lanjut operasi dan Lapor breakdown sebaris, alasan 4 per baris di tablet mendatar, tombol status aktif bercentang; ganti ke Delay/Standby/Idle, lalu Lanjut operasi. Kotak cari (mis. "licin"), urutan: yang disematkan dulu lalu paling sering dipakai unit itu 7 hari, ada Standby due to Ready (S14).
+- [ ] Laporan Event > Lapor breakdown: tulis kerusakan tanpa pilih kategori, kirim; papan Breakdown menandai "Belum dikategorikan", pilih kategori di kartu. Selesaikan: tablet langsung balik ke layar login (toast "Perbaikan ... selesai. Silakan login lagi."), muat ulang halaman tetap di login, login + P2H + Bugar selamat lagi, unit Standby due to Ready sampai login. Kartu menampilkan HM lapor dan mesin hidup.
 - [ ] Truk di tablet: blok BERMUATAN (kuning) / KOSONG (abu) terbaca jelas dari jarak 1 m.
 - [ ] Menu Unit > klik unit > tab Riwayat: Shift ini, Hari ini, Kemarin, 7 hari, 30 hari (Kemarin = satu hari penuh kemarin), baris kartu mengisi penuh (jam, % dan berapa kali per status), bar status per hari, kejadian, breakdown, operator.
 - [ ] Peta tablet: pencet unit lain, ikon berwarna status, kamera ikut unit itu, kartu info muncul tanpa nama operator; Kembali ke unit saya mengembalikan kamera ke unit sendiri.
@@ -26,6 +26,17 @@ Checklist buat dicoba tangan sebelum merge. Semua fitur ini sudah lulus tes otom
 - [ ] Chat saat unit diam: kotak Tulis pesan mengisi sisa kolom kanan, Enter kirim, Shift+Enter baris baru.
 - [ ] Shift selesai: modal konfirmasi dulu, isi HM akhir, konfirmasi kalau selisih besar, layar ringkasan (nama material, bukan kode).
 - [ ] Pesan dispatcher saat truk diam: modal pesan di tengah (Tutup / Buka Chat), Buka Chat membuka layar Chat. Saat truk jalan: toast, ketuk buka modal, X menutup. Cek juga di 393 px (HP).
+
+## Feedback 14 Nov
+
+### Tablet: layar selain pemandu arah
+
+- [ ] Layar pilih nama: tiap operator (roster, cadangan, dan hasil cari "Operator lain crew ini") punya foto bulat (inisial kalau belum ada foto) dan "NIK ...". Foto yang baru diganti di menu Operator ikut berganti setelah muat ulang.
+- [ ] Bar atas tablet: NIK kecil abu di bawah nama operator; jam ada di kanan, tepat sebelum "Connected".
+- [ ] Keluar dari unit di layar P2H dan Bugar selamat: modal konfirmasi (Batal tetap di layar), Keluar dari unit kembali ke layar pilih nama; Kehadiran mencatat Keluar dan unit ditahan.
+- [ ] Kartu Arahan penugasan (sebelum Mulai kerja): Menu punya "Keluar dari unit". Setelah Mulai kerja Menu cuma punya Shift selesai + catatan "Kerja sudah dimulai: keluar dari unit lewat Shift selesai."
+- [ ] Laporan Event di tablet 1024 x 768: Lapor breakdown (merah) kelihatan tanpa gulir di samping Lanjut operasi; ditekan membuka lembar Lapor breakdown (Kembali, kotak tulis langsung aktif).
+- [ ] Breakdown dari tablet, lalu control room Terima, Kirim mekanik, Mulai perbaikan: tiap tahap tablet berbunyi + toast. Lembar Status breakdown tidak menyisakan ruang kosong besar di kartu kiri.
 
 ## Control room
 

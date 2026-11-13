@@ -45,7 +45,14 @@ export type TabletState = {
     fleetId: string | null
     payload: Record<string, number> | null
   } | null
-  operator: { id: string; name: string; crew: string; photoUpdatedAt: string | null } | null
+  operator: {
+    id: string
+    name: string
+    /** NIK, null = belum diisi di Master Data */
+    employeeNo: string | null
+    crew: string
+    photoUpdatedAt: string | null
+  } | null
   fleet: {
     id: string
     name: string

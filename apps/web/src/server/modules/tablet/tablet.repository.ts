@@ -32,8 +32,10 @@ export async function unitHasTablet(id: string): Promise<boolean> {
 
 /** Operator crew yang boleh login (satu crew, atau dua crew di jendela login lebih awal): roster unit dulu, lalu cadangan. */
 export async function roster(unitId: string, crews: readonly Crew[]) {
-  return db()<{ id: string; name: string; isRoster: boolean }[]>`
-    SELECT o.id, o.full_name AS name, (r.operator_id IS NOT NULL) AS is_roster
+  return db()<
+    { id: string; name: string; employeeNo: string | null; photoUpdatedAt: Date | null; isRoster: boolean }[]
+  >`
+    SELECT o.id, o.full_name AS name, o.employee_no, o.photo_updated_at, (r.operator_id IS NOT NULL) AS is_roster
     FROM operator o
     LEFT JOIN unit_roster r ON r.operator_id = o.id AND r.unit_id = ${unitId}
     WHERE o.is_active AND o.crew IN ${db()(crews)} AND (r.operator_id IS NOT NULL OR o.role = 'operator_spare')
@@ -42,11 +44,14 @@ export async function roster(unitId: string, crews: readonly Crew[]) {
 
 /**
  * Operator crew ini yang terjadwal di unit aktif lain (kotak cari "Operator lain crew ini"), urut nama.
- * Dipanggil sebelum login (tanpa sesi), jadi cuma nama dan unit: NIK tidak dikirim.
+ * Dipanggil sebelum login (tanpa sesi): NIK ikut dikirim supaya operator yakin memilih nama sendiri
+ * (feedback 14 Nov), foto lewat GET /api/tablet/operators/:id/photo.
  */
 export async function crewOperatorsElsewhere(unitId: string, crews: readonly Crew[]) {
-  return db()<{ id: string; name: string; unitId: string }[]>`
-    SELECT o.id, o.full_name AS name, r.unit_id
+  return db()<
+    { id: string; name: string; employeeNo: string | null; photoUpdatedAt: Date | null; unitId: string }[]
+  >`
+    SELECT o.id, o.full_name AS name, o.employee_no, o.photo_updated_at, r.unit_id
     FROM unit_roster r
     JOIN unit u ON u.id = r.unit_id
     JOIN operator o ON o.id = r.operator_id
@@ -152,8 +157,10 @@ export async function tabletContext(unitId: string, operatorId: string) {
             WHERE mp.model_id = m.id) AS payload,
            (SELECT fa.fleet_id FROM fleet_assignment fa WHERE fa.unit_id = u.id AND fa.ended_at IS NULL LIMIT 1) AS fleet_id
     FROM unit u JOIN equipment_model m ON m.id = u.model_id WHERE u.id = ${unitId}`
-  const [op] = await sql<{ id: string; name: string; crew: string; photoUpdatedAt: Date | null }[]>`
-    SELECT id, full_name AS name, crew, photo_updated_at FROM operator WHERE id = ${operatorId}`
+  const [op] = await sql<
+    { id: string; name: string; employeeNo: string | null; crew: string; photoUpdatedAt: Date | null }[]
+  >`
+    SELECT id, full_name AS name, employee_no, crew, photo_updated_at FROM operator WHERE id = ${operatorId}`
   const fleet = unit?.fleetId
     ? (
         await sql<
