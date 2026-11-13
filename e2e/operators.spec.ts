@@ -1,0 +1,95 @@
+import { expect, type Page, test } from '@playwright/test'
+import { login } from './helpers'
+
+// Menu Operator: kartu foto + nama + NIK, ubah foto/NIK (hak Master Data), foto disimpan di DB.
+// Foto OPR-1001 dihapus di akhir tes (data seed tanpa foto). Screenshot ke output/screenshots/e2e-operators-*.png.
+const OP = 'OPR-1001'
+const shot = (page: Page, name: string) =>
+  page.screenshot({ path: `output/screenshots/e2e-operators-${name}.png` })
+
+// PNG 1x1 piksel
+const PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+  'base64',
+)
+
+type Card = { id: string; name: string; employeeNo: string | null; photoUpdatedAt: string | null }
+
+test.describe('operator', () => {
+  test.use({ viewport: { width: 1280, height: 800 } })
+
+  test('daftar, unggah foto, NIK unik, kembalikan', async ({ page }) => {
+    await login(page, 'dispatcher')
+    const list = await page.request.get('/api/operators')
+    expect(list.ok()).toBeTruthy()
+    const rows = (await list.json()).data as Card[]
+    expect(rows.length).toBeGreaterThan(0)
+    for (const r of rows) {
+      expect(Object.keys(r)).not.toContain('simProfile')
+      expect(Object.keys(r)).not.toContain('pinHash')
+      expect(Object.keys(r)).not.toContain('photo')
+    }
+    const before = rows.find((r) => r.id === OP) as Card
+    const other = rows.find((r) => r.id !== OP && r.employeeNo) as Card
+
+    await page.goto('/operators')
+    await expect(page.getByRole('heading', { name: 'Operator', level: 1 })).toBeVisible()
+    await expect(page.getByRole('list', { name: 'Daftar operator' }).getByRole('listitem')).toHaveCount(
+      rows.length,
+    )
+    await shot(page, 'page-1280')
+
+    // foto: jenis salah ditolak, PNG kecil diterima lalu bisa diambil sebagai gambar
+    const bad = await page.request.put(`/api/operators/${OP}/photo`, {
+      data: 'bukan gambar',
+      headers: { 'Content-Type': 'text/plain' },
+    })
+    expect(bad.status()).toBe(400)
+    const put = await page.request.put(`/api/operators/${OP}/photo`, {
+      data: PNG,
+      headers: { 'Content-Type': 'image/png' },
+    })
+    expect(put.ok()).toBeTruthy()
+    const { photoUpdatedAt } = (await put.json()).data as { photoUpdatedAt: string }
+    const img = await page.request.get(`/api/operators/${OP}/photo?v=${encodeURIComponent(photoUpdatedAt)}`)
+    expect(img.headers()['content-type']).toBe('image/png')
+    expect((await img.body()).length).toBe(PNG.length)
+
+    // NIK: format salah 400, NIK operator lain 409
+    const invalid = await page.request.patch(`/api/operators/${OP}`, {
+      data: { name: before.name, employeeNo: 'BKA 1' },
+    })
+    expect(invalid.status()).toBe(400)
+    const taken = await page.request.patch(`/api/operators/${OP}`, {
+      data: { name: before.name, employeeNo: other.employeeNo },
+    })
+    expect(taken.status()).toBe(409)
+
+    // dialog terbuka dari kartu, isian nama bertanda wajib
+    await page.reload()
+    await page
+      .getByRole('button', { name: new RegExp(before.name) })
+      .first()
+      .click()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog.getByRole('heading', { name: `Ubah operator ${OP}` })).toBeVisible()
+    await expect(dialog.getByLabel('Nama')).toHaveValue(before.name)
+    await expect(dialog.getByRole('button', { name: 'Hapus foto' })).toBeVisible()
+    await shot(page, 'dialog')
+    await dialog.getByRole('button', { name: 'Batal' }).click()
+
+    // kembalikan
+    const del = await page.request.delete(`/api/operators/${OP}/photo`)
+    expect(del.ok()).toBeTruthy()
+    expect((await page.request.get(`/api/operators/${OP}/photo`)).status()).toBe(404)
+  })
+
+  test('role tanpa Master Data: lihat saja, ubah ditolak', async ({ page }) => {
+    await login(page, 'safety')
+    await page.goto('/operators')
+    await expect(page.getByRole('heading', { name: 'Operator', level: 1 })).toBeVisible()
+    await expect(page.getByRole('list', { name: 'Daftar operator' }).getByRole('button')).toHaveCount(0)
+    const res = await page.request.patch(`/api/operators/${OP}`, { data: { name: 'X Y', employeeNo: null } })
+    expect(res.status()).toBe(403)
+  })
+})

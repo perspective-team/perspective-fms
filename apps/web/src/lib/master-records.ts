@@ -31,9 +31,17 @@ export const MASTER_MSG = {
   kind: 'Pilih arah pesan.',
   text: 'Isi pesan minimal 2 huruf.',
   sort: 'Urutan 0 sampai 999.',
+  nik: 'NIK 4 sampai 30 karakter: huruf, angka, atau tanda hubung. Contoh BKA-192803.',
 } as const
 
 const optText = (max: number) => z.string().trim().max(max, MASTER_MSG.tooLong).nullable()
+/** NIK (Nomor Induk Karyawan) = kolom `employee_no`, unik. Kosong = null. */
+const nik = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .regex(/^[A-Z0-9-]{4,30}$/, MASTER_MSG.nik)
+  .nullable()
 const num = () => z.number({ error: MASTER_MSG.number })
 
 // ---------------------------------------------------------------- unit ---
@@ -62,7 +70,7 @@ export type UnitUpdateInput = z.infer<typeof unitUpdateSchema>
 // ------------------------------------------------------------ operator ---
 const operatorFields = {
   name: z.string().trim().min(2, MASTER_MSG.name).max(80, MASTER_MSG.tooLong),
-  employeeNo: optText(30),
+  employeeNo: nik,
   crew: z.enum(['A', 'B'], { error: MASTER_MSG.crew }),
   role: z.enum(OPERATOR_ROLES, { error: MASTER_MSG.role }),
   title: optText(60),
@@ -95,11 +103,29 @@ export const operatorUpdateSchema = z
   .refine(simperComplete, { path: ['simperExpiry'], message: MASTER_MSG.simperExpiry })
 export type OperatorCreateInput = z.infer<typeof operatorCreateSchema>
 export type OperatorUpdateInput = z.infer<typeof operatorUpdateSchema>
+/** Menu Operator: ubah nama dan NIK saja (data lain tetap lewat Master Data). */
+export const operatorProfileSchema = z.object({ name: operatorFields.name, employeeNo: nik })
+export type OperatorProfileInput = z.infer<typeof operatorProfileSchema>
+
+/** Foto operator: browser mengecilkan dulu jadi JPEG persegi, server cuma cek jenis dan ukuran. */
+export const PHOTO_MIMES = ['image/jpeg', 'image/png', 'image/webp'] as const
+export const PHOTO_MAX_BYTES = 200 * 1024
+export const PHOTO_SIZE_PX = 256
+
+/** Pesan error foto (null = boleh). Sama di browser dan server. */
+export function photoProblem(mime: string, bytes: number): string | null {
+  if (!(PHOTO_MIMES as readonly string[]).includes(mime)) return 'Foto harus JPG, PNG, atau WebP.'
+  if (bytes <= 0) return 'File foto kosong. Pilih foto lain.'
+  if (bytes > PHOTO_MAX_BYTES) return 'Foto lebih dari 200 KB. Pilih foto lain atau potong dulu.'
+  return null
+}
 
 // ---------------------------------------------------------- kode delay ---
 const delayFields = {
   category: z.enum(DELAY_CATEGORIES, { error: MASTER_MSG.category }),
   name: z.string().trim().min(2, MASTER_MSG.name).max(60, MASTER_MSG.tooLong),
+  /** tampil paling atas di lembar Laporan Event tablet */
+  pinned: z.boolean().default(false),
   isActive: z.boolean(),
 }
 export const delayCodeUpdateSchema = z.object(delayFields)

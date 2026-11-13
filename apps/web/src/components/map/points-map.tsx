@@ -26,10 +26,15 @@ export function PointsMap({
   meta,
   points,
   className,
+  focus,
+  interactive = true,
 }: {
   meta: SiteMetaLite
   points: FeatureCollection
   className?: string
+  /** pusatkan peta di titik ini (zoom 15) tiap kali berubah */
+  focus?: { lon: number; lat: number }
+  interactive?: boolean
 }) {
   const ref = useRef<HTMLDivElement>(null)
   const map = useRef<MlMap | null>(null)
@@ -49,8 +54,10 @@ export function PointsMap({
         id: 'points',
         type: 'circle',
         source: 'points',
+        // titik ber-`icon` (ikon unit dari icons.ts) digambar layer simbol di bawah
+        filter: ['!', ['has', 'icon']],
         paint: {
-          'circle-radius': ['match', ['get', 'severity'], 'critical', 8, 'major', 6.5, 5],
+          'circle-radius': ['match', ['get', 'severity'], 'critical', 8, 'major', 6.5, 'unit', 7, 5],
           'circle-color': [
             'match',
             ['get', 'severity'],
@@ -58,6 +65,8 @@ export function PointsMap({
             c['st-breakdown'],
             'major',
             c['sev-serious'],
+            'unit',
+            c.accent,
             c['st-delay'],
           ],
           'circle-stroke-color': c.bg,
@@ -65,10 +74,24 @@ export function PointsMap({
           'circle-opacity': 0.9,
         },
       })
+      style.layers.push({
+        id: 'points-icon',
+        type: 'symbol',
+        source: 'points',
+        filter: ['has', 'icon'],
+        layout: {
+          'icon-image': ['get', 'icon'],
+          'icon-size': 0.85,
+          'icon-rotate': ['coalesce', ['get', 'hdg'], 0],
+          'icon-rotation-alignment': 'map',
+          'icon-allow-overlap': true,
+        },
+      })
       const m = new Ctor({
         container: ref.current,
         style,
         attributionControl: false,
+        interactive,
         bounds: [meta.bounds[0], meta.bounds[1], meta.bounds[2], meta.bounds[3]],
         fitBoundsOptions: { padding: 20 },
       })
@@ -86,6 +109,12 @@ export function PointsMap({
   useEffect(() => {
     if (ready) (map.current?.getSource('points') as GeoJSONSource | undefined)?.setData(points)
   }, [points, ready])
+
+  const fLon = focus?.lon
+  const fLat = focus?.lat
+  useEffect(() => {
+    if (ready && fLon != null && fLat != null) map.current?.jumpTo({ center: [fLon, fLat], zoom: 15 })
+  }, [fLon, fLat, ready])
 
   return <div ref={ref} className={className} role="img" aria-label={tr('Peta titik kejadian')} />
 }

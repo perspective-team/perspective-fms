@@ -15,6 +15,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { RequiredMark } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { ApiError, api } from '@/lib/api'
 import { tr } from '@/lib/i18n'
@@ -162,13 +163,9 @@ function Body({
             <div key={f.key} className="flex flex-col gap-1.5">
               <label htmlFor={id} className={labelCls}>
                 {f.label}
-                {f.required && !locked ? (
-                  <span className="ml-0.5 text-st-breakdown" aria-hidden>
-                    *
-                  </span>
-                ) : null}
+                {f.required && !locked ? <RequiredMark /> : null}
               </label>
-              {f.type === 'select' ? (
+              {f.type === 'select' || f.type === 'boolean' ? (
                 <select {...common} value={value} onChange={(e) => set(e.target.value)} className={selectCls}>
                   <option value="">{tr('Pilih')}</option>
                   {f.options?.map((o) => (

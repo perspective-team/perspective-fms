@@ -14,10 +14,13 @@ import {
   type Crew,
   checkHmEnd,
   crewOfShift,
+  type EdgeRef,
   fmtHmInput,
   fmtNumber,
   inEarlyLoginWindow,
   READY_REASON,
+  type RouteStep,
+  routeManeuvers,
   SHIFT_CHANGE_REASON,
   sessionShiftFor,
   shiftAt,
@@ -48,6 +51,7 @@ import { listMessages } from '../chat/chat.repository'
 import * as chat from '../chat/chat.service'
 import { quickMessagesByKind } from '../master/master.service'
 import { list as listMaterials } from '../materials/materials.repository'
+import { roadGraph } from '../routes/road-graph'
 import { siteNow } from '../units/units.controller'
 import {
   activeOrderRoute,
@@ -224,6 +228,39 @@ export async function login(unitId: string, operatorId: string, pin: string) {
   await notifyAssignmentChanged(unitId)
   await notifyOperatorChanged({ unitId, at, operatorId, operatorName: op.name, sessionId })
   return { unitId, operator: { id: op.id, name: op.name }, sessionId }
+}
+
+/**
+ * Perbaikan selesai: sesi tablet unit ini ditutup 'repaired' supaya operator login lagi dan isi P2H dari awal
+ * (keputusan 11 Nov, docs/14 T-5). Unit ditahan tanpa operator; statusnya (Standby due to Ready, S14) ditentukan
+ * worker saat memproses `breakdown_updated` resolved, jadi fungsi ini wajib dipanggil SEBELUM event itu dikirim.
+ * HM akhir sesi kosong: diisi dari HM awal login berikutnya (sama seperti sesi timeout).
+ */
+export async function endSessionsAfterRepair(p: {
+  unitId: string
+  at: Date
+  actor: string
+}): Promise<boolean> {
+  const rows = (await openSessions(db(), { unitId: p.unitId })).filter((r) => r.source === 'tablet')
+  let closed = false
+  for (const row of rows) {
+    const r = await closeWithSummary({ session: row, at: p.at, reason: 'repaired', hm: null, hmSource: null })
+    closed ||= r.closed
+  }
+  if (!closed) return false
+  await publishOps({
+    type: 'operator_session',
+    ts: p.at.toISOString(),
+    actor: p.actor,
+    unitId: p.unitId,
+    operatorId: null,
+    sessionId: null,
+    hold: true,
+  })
+  await sendSim({ cmd: 'tablet', unitId: p.unitId, attached: false, hold: true })
+  await notifyAssignmentChanged(p.unitId)
+  await notifyOperatorChanged({ unitId: p.unitId, at: p.at })
+  return true
 }
 
 /** Logout teknis (bukan Shift selesai): sesi ditutup 'logout' tanpa HM akhir, unit ditahan seperti Shift selesai. */
@@ -555,6 +592,16 @@ export async function readMessages(t: TabletSession) {
   return chat.read(`unit:${t.unitId}`, 'operator')
 }
 
+/** Langkah pemandu arah rute tersimpan. Graf gagal dimuat atau ruas sudah hilang: `[]` (tablet tanpa kartu arahan). */
+async function stepsFor(edges: EdgeRef[] | null, fromNode: string | null): Promise<RouteStep[]> {
+  if (!edges?.length || !fromNode) return []
+  try {
+    return routeManeuvers(await roadGraph(), edges, fromNode)
+  } catch {
+    return []
+  }
+}
+
 /** Semua yang dibutuhkan layar tablet dalam satu panggilan. */
 export async function state(t: TabletSession) {
   const now = await siteNow()
@@ -576,7 +623,8 @@ export async function state(t: TabletSession) {
   ] = await Promise.all([
     tabletContext(t.unitId, t.operatorId),
     live(t.unitId),
-    delayCodesForTablet(),
+    // urutan "paling sering dipakai": unit ini, 7 hari terakhir (keputusan 11 Nov)
+    delayCodesForTablet(t.unitId, new Date(now.getTime() - 7 * 86_400_000)),
     listMessages(`unit:${t.unitId}`, 50),
     listMessages('broadcast:all', 5),
     openBreakdownForUnit(t.unitId),
@@ -588,6 +636,20 @@ export async function state(t: TabletSession) {
     assignmentFor(db(), t.unitId),
   ])
   const sessionShiftEnd = sess ? shiftByDate(sess.shiftDate, sess.shiftCode).end : shift.end
+  let fleet = null
+  if (ctx.fleet) {
+    const { haulEdges, haulFrom, retEdges, retFrom, ...f } = ctx.fleet
+    fleet = {
+      ...f,
+      haulSteps: await stepsFor(haulEdges, haulFrom),
+      retSteps: await stepsFor(retEdges, retFrom),
+    }
+  }
+  let order = null
+  if (orderRoute) {
+    const { edges, fromNode, ...o } = orderRoute
+    order = { ...o, steps: await stepsFor(edges, fromNode) }
+  }
   const fleetBroadcast = ctx.fleet ? await listMessages(`broadcast:${ctx.fleet.id}`, 5) : []
   const quick = await quickMessagesByKind()
   const cats = masterFiles.breakdownCategories().map((c) => ({ code: c.code, name: c.name, icon: c.icon }))
@@ -609,7 +671,7 @@ export async function state(t: TabletSession) {
     },
     unit: ctx.unit,
     operator: ctx.operator,
-    fleet: ctx.fleet,
+    fleet,
     live: u,
     delayCodes: codes,
     quickMessages: quick.operator_to_dispatcher ?? [],
@@ -621,7 +683,7 @@ export async function state(t: TabletSession) {
     breakdown: openBd ? await getBreakdown(openBd) : null,
     rules: { chatBlockOverKmh: site.rules.chat.block_free_text_over_kmh },
     orders,
-    orderRoute,
+    orderRoute: order,
     /** isi kartu Arahan penugasan */
     assignment,
     /** belum P2H: tablet balik ke layar P2H. `lastHm` cuma petunjuk angka HM buat operator. */

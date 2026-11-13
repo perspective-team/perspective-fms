@@ -140,6 +140,16 @@ const toGeo = (r: RouteBetween): RouteGeo => ({
   geometry: { type: 'LineString', coordinates: r.coordinates },
 })
 
+/** Rute tersimpan lewat ruas yang sudah dinonaktifkan di Site Editor: dianggap rute berubah, dihitung ulang. */
+async function usesInactiveRoad(routeIds: (string | null)[]): Promise<boolean> {
+  const ids = routeIds.filter((x): x is string => Boolean(x))
+  if (ids.length === 0) return false
+  const g = await roadGraph()
+  return (await repo.storedRoutes(ids)).some((r) =>
+    r.edges.some((e) => g.edges.get(e.edge)?.active === false),
+  )
+}
+
 const baseFromCalibration = (c: FleetCalibration): FleetCycleBase => ({
   passes: c.passes_per_truck,
   loadMin: c.load_min,
@@ -163,7 +173,8 @@ async function computePlan(
     !existing ||
     existing.loaderUnitId !== p.loaderUnitId ||
     existing.loadGeofenceId !== loader.areaId ||
-    existing.dumpGeofenceId !== p.dumpGeofenceId
+    existing.dumpGeofenceId !== p.dumpGeofenceId ||
+    (await usesInactiveRoad([existing.haulRouteId, existing.returnRouteId]))
 
   const models = p.truckIds
     .map((id) => d.trucks.find((t) => t.unitId === id)?.modelId)
@@ -278,7 +289,7 @@ function mapUnique(e: unknown, name: string, loader: string): never {
       409,
       'FLEET_LOADER_IN_USE',
       tr(
-        '{0} atau area muatnya baru saja dipakai fleet aktif lain. Muat ulang lalu pilih excavator lain.',
+        '{0} atau area front-nya baru saja dipakai fleet aktif lain. Muat ulang lalu pilih excavator lain.',
         loader,
       ),
     )
@@ -346,6 +357,8 @@ export async function fleetSetting(): Promise<FleetSetting> {
     dumpGeofenceId: f.dumpGeofenceId,
     dumpName: f.dumpName,
     haulKm: f.haulKm,
+    loaderCrewAName: f.loaderCrewAName,
+    loaderCrewBName: f.loaderCrewBName,
     truckIds: f.truckIds,
     calibration: f.calibration,
     mfPlan: f.isActive
@@ -497,7 +510,10 @@ export async function updateFleet(
   const areaId = loader.areaId as string
   const dumpId = draft.dumpGeofenceId as string
   const routeChanged =
-    draft.loaderUnitId !== cur.loaderUnitId || areaId !== cur.loadGeofenceId || dumpId !== cur.dumpGeofenceId
+    draft.loaderUnitId !== cur.loaderUnitId ||
+    areaId !== cur.loadGeofenceId ||
+    dumpId !== cur.dumpGeofenceId ||
+    (await usesInactiveRoad([cur.haulRouteId, cur.returnRouteId]))
   if (routeChanged && cur.isActive && cur.truckIds.length > 0 && !patch.confirmRouteChange)
     throw new AppError(
       409,

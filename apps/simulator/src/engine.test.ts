@@ -1,16 +1,19 @@
 import {
+  GeofenceIndex,
   INITIAL_SCHEDULE,
   planShiftChange,
   type ShiftSchedule,
   scheduleToWire,
   shiftByDate,
+  splitEdgeRefs,
+  splitLineAt,
 } from '@fms/domain'
-import type { FleetWorldData, OpsEvent, SimFleetDef, TelemetryV1, UnitStatus } from '@fms/shared'
+import type { FleetWorldData, OpsEvent, SimFleetDef, SimRoadData, TelemetryV1, UnitStatus } from '@fms/shared'
 import { describe, expect, it } from 'vitest'
-import { SimEngine } from './engine'
+import { repairTestRun, SimEngine } from './engine'
 import { fleetWorldFromFiles } from './fleet-files'
 import { interpreterFromWorld } from './interpreter-factory'
-import { loadWorld } from './world'
+import { geofenceInputsFromFiles, loadWorld, ringDestinations } from './world'
 
 /**
  * Test integrasi: simulator (data mentah) + interpreter (turunan, sama dengan worker).
@@ -74,6 +77,81 @@ describe('simulator + interpreter', () => {
   })
 })
 
+describe('simulator + interpreter 2 kotak', () => {
+  it('3 jam: tiap truk 1 putaran = 1 rit, antri jatuh di kotak kuning', () => {
+    const world = loadWorld()
+    const inputs = geofenceInputsFromFiles()
+    const index = new GeofenceIndex(world.proj, [...inputs, ...ringDestinations(world, inputs)])
+    const interp = interpreterFromWorld(world, index)
+    const fleets = new Map(world.fleets.map((f) => [f.id, f]))
+    const shift = shiftByDate('2026-11-05', 'DS')
+    const buf: TelemetryV1[] = []
+    const ops: OpsEvent[] = []
+    const status = new Map<string, UnitStatus>()
+    const engine = new SimEngine(
+      world,
+      { telemetry: (m) => buf.push(m), ops: (e) => ops.push(e) },
+      { seed: 7, emitIntervalS: 2, randomEvents: false, randomWeather: false },
+      shift.start.getTime(),
+    )
+    const cycles = new Map<string, number>()
+    const perTruck = new Map<string, { acts: string[]; valid: number; dumpEnds: number }>()
+    let suspect = 0
+    const queue = { load: 0, dump: 0, outside: 0 }
+    const queueS = { load: 0, dump: 0 }
+    for (let s = 0; s < 3 * 3600; s += 60) {
+      engine.advance(60)
+      for (const e of ops.splice(0)) if (e.type === 'status_set') status.set(e.unitId, e.status)
+      buf.sort((a, b) => a.ts.localeCompare(b.ts))
+      for (const m of buf.splice(0)) {
+        const u = engine.units.get(m.unitId)
+        const cls = world.units.find((x) => x.id === m.unitId)?.class ?? 'dump_truck'
+        const f = u?.fleetId ? fleets.get(u.fleetId) : undefined
+        const r = interp.process(m, {
+          id: m.unitId,
+          cls,
+          fleetId: u?.fleetId ?? null,
+          opStatus: status.get(m.unitId),
+          targets: f ? { loadGeofenceId: f.loadGeofenceId, dumpGeofenceId: f.dumpGeofenceId } : undefined,
+        })
+        if (!r || cls !== 'dump_truck') continue
+        const t = perTruck.get(m.unitId) ?? { acts: [], valid: 0, dumpEnds: 0 }
+        perTruck.set(m.unitId, t)
+        if (t.acts.at(-1) !== r.activity) {
+          if (t.acts.at(-1) === 'dumping' && r.activity === 'returning') t.dumpEnds++
+          t.acts.push(r.activity)
+        }
+        if (r.activity === 'queue_load' || r.activity === 'queue_dump') {
+          queue[r.activity === 'queue_load' ? 'load' : 'dump']++
+          if (!r.zones.some((z) => z.type === 'destination')) queue.outside++
+        }
+        if (!r.cycle) continue
+        if (r.cycle.status === 'valid') {
+          t.valid++
+          queueS.load += r.cycle.queueLoadS ?? 0
+          queueS.dump += r.cycle.queueDumpS ?? 0
+          cycles.set(u?.fleetId ?? '?', (cycles.get(u?.fleetId ?? '?') ?? 0) + 1)
+        } else suspect++
+      }
+    }
+    for (const [id, t] of perTruck) expect({ id, valid: t.valid }).toEqual({ id, valid: t.dumpEnds })
+    expect(suspect).toBe(0)
+    for (const f of ['F1', 'F2', 'F3', 'F4']) expect(cycles.get(f) ?? 0).toBeGreaterThan(8)
+    expect(queue.load).toBeGreaterThan(0)
+    expect(queue.dump).toBeGreaterThan(0)
+    expect(queue.outside).toBe(0)
+    // truk yang menunggu excavator berhenti di kotak kuning: antri muat rata-rata > 2 menit per rit
+    // (sebelum titik tunggu digeser ke jalan masuk cuma ~37 dtk, sisanya terhitung Loading di dalam area)
+    const rit = [...cycles.values()].reduce((a, b) => a + b, 0)
+    expect(queueS.load / rit).toBeGreaterThan(120)
+    // DT-201: loading, hauling, dumping, returning berulang (minimal 2 putaran)
+    const want = ['loading', 'hauling', 'dumping', 'returning']
+    let hit = 0
+    for (const a of perTruck.get('DT-201')?.acts ?? []) if (a === want[hit % 4]) hit++
+    expect(hit).toBeGreaterThanOrEqual(8)
+  }, 60_000)
+})
+
 describe('simulator: unit ditahan (held) setelah shift selesai', () => {
   const opts = { seed: 5, emitIntervalS: 2, randomEvents: false, randomWeather: false }
 
@@ -128,7 +206,7 @@ describe('simulator: unit ditahan (held) setelah shift selesai', () => {
     expect(u?.status).toBe('breakdown')
   })
 
-  it('unit held yang breakdown: setelah diperbaiki tetap Standby S07, tidak jalan tanpa operator', () => {
+  it('unit held yang breakdown: setelah diperbaiki Standby due to Ready (S14), tidak jalan tanpa operator', () => {
     const { engine, ops } = setup()
     engine.command({ cmd: 'breakdown', unitId: 'DT-102', categoryCode: 'B01' })
     engine.setTablet('DT-102', false, true)
@@ -137,9 +215,9 @@ describe('simulator: unit ditahan (held) setelah shift selesai', () => {
     engine.repair(u as NonNullable<typeof u>)
     expect(u?.phase).toBe('standby')
     expect(u?.status).toBe('standby')
-    expect(u?.reason).toBe('S07')
+    expect(u?.reason).toBe('S14')
     expect(u?.held).toBe(true)
-    // S07 setelah perbaikan dicatat worker (statusAfterRepair), simulator tidak mengirim status_set
+    // S14 setelah perbaikan dicatat worker (statusAfterRepair), simulator tidak mengirim status_set
     expect(ops.filter((e) => e.type === 'status_set' && e.unitId === 'DT-102')).toHaveLength(0)
     expect(
       ops.some((e) => e.type === 'status_set' && e.unitId === 'DT-102' && e.status === 'operating'),
@@ -392,6 +470,27 @@ describe('simulator: unit bertablet tidak bergerak atau ganti status sendiri', (
     expect(u.reason).toBe('S06')
     const p0 = { ...u.pos }
     engine.advance(300)
+    expect(moved(u.pos, p0)).toBeLessThan(1)
+  })
+
+  it('breakdown: perintah lama, go_to, dan set_status tidak menggerakkan unit sampai repair', () => {
+    const { engine } = setup(DS.start.getTime())
+    const u = unit(engine, 'DT-103')
+    attach(engine, 'DT-103', 'operating', null)
+    engine.advance(60)
+    engine.command({ cmd: 'breakdown', unitId: 'DT-103', categoryCode: 'B01' })
+    engine.advance(30)
+    const p0 = { ...u.pos }
+    const order = { cmd: 'order', unitId: 'DT-103', orderId: 9, execute: true } as const
+    engine.command({ ...order, kind: 'go_to', nodeId: 'PARK' })
+    engine.command({ ...order, kind: 'refuel' })
+    engine.command({ ...order, kind: 'standby', reasonCode: 'S06' })
+    engine.command({ ...order, kind: 'resume' })
+    engine.command({ cmd: 'go_to', unitId: 'DT-103', nodeId: 'WS', onArrive: 'standby' })
+    engine.command({ cmd: 'set_status', unitId: 'DT-103', status: 'operating', reasonCode: null })
+    engine.advance(300)
+    expect(u.phase).toBe('breakdown')
+    expect(u.status).toBe('breakdown')
     expect(moved(u.pos, p0)).toBeLessThan(1)
   })
 
@@ -800,4 +899,275 @@ describe('simulator: fleet dari data yang disuntikkan', () => {
     expect(b.units.get('DT-201')?.pos.x).toBeCloseTo(a.units.get('DT-201')?.pos.x ?? 0, 6)
     expect(b.units.get('DT-201')?.pos.y).toBeCloseTo(a.units.get('DT-201')?.pos.y ?? 0, 6)
   })
+})
+
+describe('simulator: mesin dihidupkan mekanik saat perbaikan', () => {
+  it('repairTestRun: mati sebelum mekanik bekerja, lalu nyala 4 dari tiap 12 menit', () => {
+    const m = 60_000
+    expect(repairTestRun(10 * m, 0)).toBe(false)
+    expect(repairTestRun(5 * m, 10 * m)).toBe(false)
+    expect(repairTestRun(17 * m, 10 * m)).toBe(false)
+    expect(repairTestRun(19 * m, 10 * m)).toBe(true)
+    expect(repairTestRun(23 * m, 10 * m)).toBe(false)
+  })
+
+  it('HM hanya naik setelah LV mekanik tiba (in_repair), mesin mati lagi setelah repair', () => {
+    const world = loadWorld()
+    const ops: OpsEvent[] = []
+    const tlm: TelemetryV1[] = []
+    const engine = new SimEngine(
+      world,
+      { telemetry: (m) => tlm.push(m), ops: (e) => ops.push(e) },
+      { seed: 5, emitIntervalS: 2, randomEvents: false, randomWeather: false },
+      shiftByDate('2026-11-05', 'DS').start.getTime() + 35 * 60_000,
+    )
+    engine.advance(5 * 60)
+    engine.command({ cmd: 'breakdown', unitId: 'DT-104', categoryCode: 'B01' })
+    const u = engine.units.get('DT-104') as NonNullable<ReturnType<typeof engine.units.get>>
+    engine.advance(60)
+    const hm0 = u.hm
+    const [lon, lat] = world.proj.toLonLat(u.pos.x, u.pos.y)
+    engine.command({ cmd: 'go_to', unitId: 'LV-02', lon, lat, breakdownId: 1, onArrive: 'standby' })
+    let arrived = false
+    for (let i = 0; i < 60 && !arrived; i++) {
+      engine.advance(60)
+      arrived = ops.some((e) => e.type === 'breakdown_updated' && e.status === 'in_repair')
+    }
+    expect(arrived).toBe(true)
+    expect(u.hm).toBeCloseTo(hm0, 6) // menunggu mekanik: mesin mati
+    engine.advance(30 * 60)
+    // 30 menit kerja mekanik: mesin nyala sekitar 8 menit (2 kali tes)
+    expect((u.hm - hm0) * 60).toBeGreaterThan(5)
+    expect((u.hm - hm0) * 60).toBeLessThan(13)
+    const mine = tlm.filter((m) => m.unitId === 'DT-104')
+    expect(mine.some((m) => m.ignition)).toBe(true)
+    engine.repair(u)
+    expect(u.repairSince).toBe(0)
+  }, 60_000)
+})
+
+/**
+ * Data jalan dari graf file dengan ruas `edgeId` dipecah di tengah jadi `edgeId` + `E-001` (simpul N-001).
+ * `null` = graf file apa adanya.
+ */
+function splitRoads(world: ReturnType<typeof loadWorld>, edgeId: string | null): SimRoadData {
+  const g = world.graph
+  const toInput = (e: NonNullable<ReturnType<typeof g.edges.get>>): SimRoadData['edges'][number] => ({
+    id: e.id,
+    road: e.road,
+    road_name: e.road_name,
+    from_node: e.from_node,
+    to_node: e.to_node,
+    kind: e.kind,
+    length_m: e.length_m,
+    speed_limit_kmh: e.speed_limit_kmh,
+    grade_pct: e.grade_pct,
+    two_way: e.two_way !== false,
+    active: true,
+    coordinates: e.coordinates.map(([lon, lat]) => [lon, lat] as [number, number]),
+  })
+  const nodes = [...g.nodes.values()].map((n) => ({
+    id: n.id,
+    kind: n.kind,
+    name: n.name,
+    coordinates: [n.coordinates[0], n.coordinates[1]] as [number, number],
+  }))
+  if (edgeId === null) return { edges: [...g.edges.values()].map(toInput), nodes }
+  const e = g.edges.get(edgeId)
+  if (!e) throw new Error(edgeId)
+  const [a, b] = splitLineAt(e.coordinates, e.lengthM / 2)
+  const half = Math.round((e.length_m / 2) * 10) / 10
+  return {
+    edges: [
+      ...[...g.edges.values()].filter((x) => x.id !== edgeId).map(toInput),
+      { ...toInput(e), to_node: 'N-001', length_m: half, coordinates: a },
+      { ...toInput(e), id: 'E-001', from_node: 'N-001', length_m: half, coordinates: b },
+    ],
+    nodes: [
+      ...nodes,
+      {
+        id: 'N-001',
+        kind: 'junction',
+        name: 'Simpang Uji',
+        coordinates: a[a.length - 1] as [number, number],
+      },
+    ],
+  }
+}
+
+describe('simulator: jalan dari Site Editor', () => {
+  const opts = { seed: 7, emitIntervalS: 2, randomEvents: false, randomWeather: false }
+  const start = shiftByDate('2026-11-05', 'DS').start.getTime()
+
+  it('world.setRoads: semua rute file tetap bisa dibangun di graf yang dipecah', () => {
+    const world = loadWorld()
+    const edge = world.fleets.find((f) => f.id === 'F1')?.haul.edges[0]?.edge as string
+    world.setRoads(splitRoads(world, edge))
+    expect(world.graph.edges.has('E-001')).toBe(true)
+    for (const id of world.routes.keys()) expect(() => world.path(id), id).not.toThrow()
+  })
+
+  it('truk simulasi melewati ruas hasil pecah', () => {
+    const files = fleetWorldFromFiles()
+    const world = loadWorld(files)
+    const interp = interpreterFromWorld(world)
+    const buf: TelemetryV1[] = []
+    const ops: OpsEvent[] = []
+    const status = new Map<string, UnitStatus>()
+    const engine = new SimEngine(
+      world,
+      { telemetry: (m) => buf.push(m), ops: (e) => ops.push(e) },
+      opts,
+      start,
+    )
+    const f1 = files.fleets.find((f) => f.id === 'F1') as SimFleetDef
+    const edge = f1.haul.edges[0]?.edge as string
+    const roads = splitRoads(world, edge)
+    const data: FleetWorldData = {
+      ...files,
+      roads,
+      fleets: files.fleets.map((f) =>
+        f.id === 'F1'
+          ? {
+              ...f,
+              haul: { ...f.haul, edges: splitEdgeRefs(f.haul.edges, edge, 'E-001') },
+              ret: { ...f.ret, edges: splitEdgeRefs(f.ret.edges, edge, 'E-001') },
+            }
+          : f,
+      ),
+    }
+    const u = engine.units.get('DT-101') as NonNullable<ReturnType<typeof engine.units.get>>
+    const feed = () => {
+      for (const e of ops.splice(0)) if (e.type === 'status_set') status.set(e.unitId, e.status)
+      buf.sort((a, b) => a.ts.localeCompare(b.ts))
+      const out: TelemetryV1[] = []
+      for (const m of buf.splice(0)) {
+        const unit = engine.units.get(m.unitId)
+        const cls = world.units.find((x) => x.id === m.unitId)?.class ?? 'dump_truck'
+        const r = interp.process(m, {
+          id: m.unitId,
+          cls,
+          fleetId: unit?.fleetId ?? null,
+          opStatus: status.get(m.unitId),
+        })
+        if (r?.cycle?.status === 'valid' && (unit?.fleetId ?? '').startsWith('F1')) valid++
+        out.push(m)
+      }
+      return out
+    }
+    let valid = 0
+    for (let i = 0; i < 4 * 3600 && u.phase !== 'haul'; i++) {
+      engine.advance(1)
+      if (i % 60 === 0) feed()
+    }
+    expect(u.phase).toBe('haul')
+    feed()
+    valid = 0
+    engine.applyFleetData(data)
+    const newEdge = world.graph.edges.get('E-001')
+    if (!newEdge) throw new Error('E-001 tidak ada di graf simulator')
+    const mid = newEdge.pts[Math.floor(newEdge.pts.length / 2)] as { x: number; y: number }
+    const f1Trucks = new Set(
+      Object.entries(files.assignments)
+        .filter(([, f]) => f === 'F1')
+        .map(([id]) => id),
+    )
+    let nearNew = 0
+    let maxJump = 0
+    let last = { ...u.pos }
+    for (let s = 0; s < 2 * 3600; s++) {
+      engine.advance(1)
+      maxJump = Math.max(maxJump, Math.hypot(u.pos.x - last.x, u.pos.y - last.y))
+      last = { ...u.pos }
+      if (s % 60 !== 0) continue
+      for (const m of feed()) {
+        if (!f1Trucks.has(m.unitId)) continue
+        const p = world.proj.toXY(m.lon, m.lat)
+        if (Math.hypot(p.x - mid.x, p.y - mid.y) < 10) nearNew++
+      }
+    }
+    expect(nearNew).toBeGreaterThan(0)
+    expect(valid).toBeGreaterThanOrEqual(2)
+    expect(maxJump).toBeLessThan(30)
+  }, 120_000)
+
+  it('rambu 20 km/jam tanpa banjir overspeed', () => {
+    const files = fleetWorldFromFiles()
+    const f1 = files.fleets.find((f) => f.id === 'F1') as SimFleetDef
+    // ruas haul F1 terpanjang (ruas pertama = ramp lambat, kontrol tidak pernah > 21 km/jam di sana)
+    const fileGraph = loadWorld(files).graph
+    const lenOf = (id: string) => fileGraph.edges.get(id)?.lengthM ?? 0
+    const ref = [...f1.haul.edges].sort((a, b) => lenOf(b.edge) - lenOf(a.edge))[0] as {
+      edge: string
+      dir: 'forward' | 'reverse'
+    }
+    const f1Trucks = new Set(
+      Object.entries(files.assignments)
+        .filter(([, f]) => f === 'F1')
+        .map(([id]) => id),
+    )
+    const run = (withSign: boolean) => {
+      const base = loadWorld(files)
+      const edgeLen = base.graph.edges.get(ref.edge)?.lengthM ?? 0
+      const roads: SimRoadData = {
+        ...splitRoads(base, null),
+        signs: withSign
+          ? [
+              {
+                id: 'RS-T1',
+                segmentId: ref.edge,
+                // rambu di awal ruas searah perjalanan haul: berlaku sepanjang ruas
+                offsetM: ref.dir === 'forward' ? 0 : edgeLen,
+                direction: ref.dir,
+                kmh: 20,
+              },
+            ]
+          : [],
+      }
+      const world = loadWorld({ ...files, roads })
+      const interp = interpreterFromWorld(world)
+      const buf: TelemetryV1[] = []
+      const ops: OpsEvent[] = []
+      const status = new Map<string, UnitStatus>()
+      const engine = new SimEngine(
+        world,
+        { telemetry: (m) => buf.push(m), ops: (e) => ops.push(e) },
+        opts,
+        start,
+      )
+      let signOverspeed = 0
+      let valid = 0
+      const onEdge: number[] = []
+      for (let s = 0; s < 2 * 3600; s += 60) {
+        engine.advance(60)
+        for (const e of ops.splice(0)) if (e.type === 'status_set') status.set(e.unitId, e.status)
+        buf.sort((a, b) => a.ts.localeCompare(b.ts))
+        for (const m of buf.splice(0)) {
+          const unit = engine.units.get(m.unitId)
+          const cls = world.units.find((x) => x.id === m.unitId)?.class ?? 'dump_truck'
+          const r = interp.process(m, {
+            id: m.unitId,
+            cls,
+            fleetId: unit?.fleetId ?? null,
+            opStatus: status.get(m.unitId),
+          })
+          if (!r) continue
+          if (r.overspeed?.zoneRef === 'RS-T1') signOverspeed++
+          if (r.cycle?.status === 'valid' && (unit?.fleetId ?? '').startsWith('F1')) valid++
+          if (f1Trucks.has(m.unitId) && r.roadId === ref.edge && m.speedKmh > 1 && r.loaded)
+            onEdge.push(m.speedKmh)
+        }
+      }
+      return { signOverspeed, valid, onEdge }
+    }
+    const signed = run(true)
+    const control = run(false)
+    expect(signed.signOverspeed).toBeLessThanOrEqual(2)
+    expect(signed.valid).toBeGreaterThanOrEqual(2)
+    expect(signed.onEdge.length).toBeGreaterThan(0)
+    expect(signed.onEdge.some((v) => v <= 21)).toBe(true)
+    expect(control.onEdge.some((v) => v > 21)).toBe(true)
+    // hampir semua sampel bermuatan di ruas itu patuh rambu (toleransi overspeed 3 km/jam)
+    expect(signed.onEdge.filter((v) => v > 24).length / signed.onEdge.length).toBeLessThan(0.05)
+  }, 180_000)
 })

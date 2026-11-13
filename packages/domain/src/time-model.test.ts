@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { computeTimeModel, sumStatusSeconds, timeBucket } from './time-model'
+import { computeTimeModel, engineSecondsBetween, sumStatusSeconds, timeBucket } from './time-model'
+
+describe('engineSecondsBetween', () => {
+  it('hanya menghitung selang dengan mesin hidup, tanpa data putus/telat', () => {
+    expect(engineSecondsBetween(1_000, 6_000, true)).toBe(5)
+    expect(engineSecondsBetween(1_000, 6_000, false)).toBe(0)
+    expect(engineSecondsBetween(0, 6_000, true)).toBe(0) // belum ada sampel sebelumnya
+    expect(engineSecondsBetween(6_000, 6_000, true)).toBe(0) // duplikat
+    expect(engineSecondsBetween(6_000, 1_000, true)).toBe(0) // telat
+    expect(engineSecondsBetween(1_000, 32_000, true)).toBe(0) // putus > 30 detik
+  })
+})
 
 describe('model waktu PA/MA/UA/EU', () => {
   it('rumus sesuai 03-domain bagian 3', () => {

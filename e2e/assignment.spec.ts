@@ -64,10 +64,8 @@ for (const vp of VIEWPORTS) {
         await expect(card).toContainText(s.assignment.load.name)
         await expect(card).toContainText(s.assignment.dump.name)
         await expect(page.getByRole('complementary').getByText('Standby: Menunggu perintah')).toBeVisible()
-        // tombol Problem productivity menulis status lengkap: "Sekarang: Standby: Menunggu perintah"
-        await expect(page.getByRole('button', { name: /Problem productivity/ })).toContainText(
-          'Standby: Menunggu perintah',
-        )
+        // tombol Laporan Event tidak lagi menulis status (feedback 12 Nov), status cukup di panel kanan
+        await expect(page.getByRole('button', { name: 'Laporan Event', exact: true })).toBeVisible()
         // kartu ada di panel kanan (HP: di bawah peta), bukan menutupi peta; 1280x800 muat tanpa gulir
         await expect(
           page.getByRole('complementary').getByRole('region', { name: 'Arahan penugasan' }),
@@ -149,14 +147,14 @@ for (const vp of VIEWPORTS) {
         await page.waitForTimeout(1000)
         await shot(page, unit, 'card', vp.name)
 
-        // Problem productivity: status sekarang di atas, tombol status aktif ditandai (aria-pressed + centang)
+        // Laporan Event: status sekarang di atas, tombol status aktif ditandai (aria-pressed + centang)
         await card.getByRole('button', { name: 'Lapor kendala' }).click()
         await expect(page.getByText('Status sekarang: Standby: Menunggu perintah')).toBeVisible()
-        await page.getByRole('button', { name: 'Isi BBM', exact: true }).click()
+        await page.getByRole('button', { name: /^D03 Isi BBM/ }).click()
         await waitLive(page, 'delay', 'D03')
-        await page.getByRole('button', { name: /Problem productivity/ }).click()
+        await page.getByRole('button', { name: /^Laporan Event/ }).click()
         await expect(page.getByText('Status sekarang: Delay: Isi BBM')).toBeVisible()
-        await expect(page.getByRole('button', { name: 'Isi BBM', exact: true })).toHaveAttribute(
+        await expect(page.getByRole('button', { name: /^D03 Isi BBM/ })).toHaveAttribute(
           'aria-pressed',
           'true',
         )

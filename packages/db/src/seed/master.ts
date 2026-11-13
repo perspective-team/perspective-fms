@@ -9,6 +9,7 @@ import bcrypt from 'bcryptjs'
 import type { Db } from '../client'
 import { rebuildRouteGeom } from '../repo/fleets'
 import { insertInitialShiftSchedule } from '../repo/shift-schedule'
+import { upsertDestinationBox } from '../repo/site-geo'
 import { geomFromGeoJson } from '../sql-helpers'
 import { seedRoles } from './access'
 import { materialRowsFromProfile, payloadRowsFromModels } from './material-rows'
@@ -60,6 +61,7 @@ export const ALL_TABLES = [
   'camera',
   'route',
   'geofence',
+  'road_point',
   'km_marker',
   'road_segment',
   'road_node',
@@ -256,6 +258,13 @@ export async function seedMaster(sql: Db, opts: { historyDays: number }): Promis
               ST_Multi(${geomFromGeoJson(sql, f.geometry)}))`
   }
   counts.geofence = gfs.length
+  // Migration jalan saat tabel masih kosong, jadi kotak destination dibuat di sini (rumus tetap di SQL).
+  counts.destination = 0
+  for (const f of gfs) {
+    const p = f.properties
+    if (p.type !== 'loading' && p.type !== 'dumping') continue
+    if (await upsertDestinationBox(sql, p.id as string)) counts.destination++
+  }
 
   // --- route (FK fleet deferrable, fleet diisi sesudahnya dalam transaksi yang sama)
   const routes = siteFiles.routes()

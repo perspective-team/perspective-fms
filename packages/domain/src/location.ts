@@ -12,6 +12,7 @@ import {
 } from '@turf/turf'
 import type { Feature, LineString, MultiPolygon, Point, Polygon, Position } from 'geojson'
 import { fmtDistance, fmtKm } from './format'
+import { chainRoad } from './sta'
 
 export type RoadSegmentProps = {
   id: string
@@ -74,13 +75,23 @@ export type Locator = {
 }
 
 function buildMainRoad(segments: Feature<LineString, RoadSegmentProps>[]): Feature<LineString> {
-  const parts = segments
-    .filter((s) => s.properties.road === MAIN_ROAD)
-    .sort((a, b) => a.properties.id.localeCompare(b.properties.id))
+  const parts = segments.filter((s) => s.properties.road === MAIN_ROAD)
   if (parts.length === 0) throw new Error(`Jalan ${MAIN_ROAD} tidak ada di data jalan`)
+  const byId = new Map(parts.map((s) => [s.properties.id, s]))
+  // urut dari titik nol lewat simpul (bukan urut ID: potongan ruas dari Site Editor bernama E-001)
+  const [chain] = chainRoad(
+    parts.map((s) => ({
+      id: s.properties.id,
+      road: s.properties.road,
+      from_node: s.properties.from_node,
+      to_node: s.properties.to_node,
+      coordinates: s.geometry.coordinates as [number, number][],
+    })),
+  )
   const coords: Position[] = []
-  for (const p of parts) {
-    const c = p.geometry.coordinates
+  for (const it of chain?.items ?? []) {
+    const raw = byId.get(it.id)?.geometry.coordinates ?? []
+    const c = it.reversed ? [...raw].reverse() : raw
     coords.push(...(coords.length === 0 ? c : c.slice(1)))
   }
   return lineString(coords)

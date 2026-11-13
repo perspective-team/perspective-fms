@@ -1,5 +1,4 @@
 import 'server-only'
-import { loadRoadNodes, loadRoadSegments } from '@fms/db'
 import type { EdgeRef } from '@fms/domain'
 import { db, type Tx } from '../../db'
 
@@ -35,11 +34,6 @@ export async function findOne(id: string) {
            created_at, false AS used
     FROM route WHERE id = ${id}`
   return rows[0] ?? null
-}
-
-export async function roadData() {
-  const sql = db()
-  return Promise.all([loadRoadSegments(sql), loadRoadNodes(sql)])
 }
 
 export async function nextId(tx: Tx): Promise<string> {

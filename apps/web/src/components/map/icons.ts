@@ -447,8 +447,11 @@ function makeBadge(status: UnitStatus, colors: ThemeColors): ImageData {
   return c.getImageData(0, 0, cv.width, cv.height)
 }
 
+const pixels = (cv: HTMLCanvasElement): ImageData =>
+  (cv.getContext('2d') as CanvasRenderingContext2D).getImageData(0, 0, cv.width, cv.height)
+
 /** Rambu batas speed: lingkaran putih tepi merah (angka diisi layer teks). */
-function makeSign(colors: ThemeColors): ImageData {
+function makeSign(colors: ThemeColors): HTMLCanvasElement {
   const scale = 2
   const S = 26
   const cv = document.createElement('canvas')
@@ -466,7 +469,65 @@ function makeSign(colors: ThemeColors): ImageData {
   c.lineWidth = 3
   c.strokeStyle = colors['sign-rim']
   c.stroke()
-  return c.getImageData(0, 0, cv.width, cv.height)
+  return cv
+}
+
+/** Simbol rambu peringatan per jenis (teks canvas, font browser: tidak butuh glyph peta). */
+const SIGN_GLYPH: Record<string, string> = {
+  uphill: '▲',
+  downhill: '▼',
+  sharp_curve: '↱',
+  intersection: '+',
+  equipment_area: 'EX',
+  dust: '≋',
+  no_overtaking: '⇉',
+  text: 'i',
+}
+
+/** Rambu jalan selain batas speed: stop = segi delapan merah, lainnya = belah ketupat kuning tepi gelap. */
+function makeRoadSign(colors: ThemeColors, type: string): HTMLCanvasElement {
+  const scale = 2
+  const S = 26
+  const cv = document.createElement('canvas')
+  cv.width = S * scale
+  cv.height = S * scale
+  const c = cv.getContext('2d') as CanvasRenderingContext2D
+  c.scale(scale, scale)
+  const m = S / 2
+  c.beginPath()
+  if (type === 'stop') {
+    for (let i = 0; i < 8; i++) {
+      const a = Math.PI / 8 + (i * Math.PI) / 4
+      c.lineTo(m + (m - 1.5) * Math.cos(a), m + (m - 1.5) * Math.sin(a))
+    }
+  } else {
+    c.moveTo(m, 1.5)
+    c.lineTo(S - 1.5, m)
+    c.lineTo(m, S - 1.5)
+    c.lineTo(1.5, m)
+  }
+  c.closePath()
+  c.fillStyle = type === 'stop' ? colors['sign-rim'] : colors['st-delay']
+  c.shadowColor = 'rgba(0,0,0,0.5)'
+  c.shadowBlur = 2
+  c.fill()
+  c.shadowBlur = 0
+  c.lineWidth = 1.5
+  c.strokeStyle = type === 'stop' ? colors['sign-face'] : colors['sign-ink']
+  c.stroke()
+  const glyph = type === 'stop' ? 'STOP' : (SIGN_GLYPH[type] ?? '!')
+  c.fillStyle = type === 'stop' ? colors['sign-face'] : colors['sign-ink']
+  c.textAlign = 'center'
+  c.textBaseline = 'middle'
+  const size = type === 'stop' ? 6.5 : glyph.length > 1 ? 7.5 : 11
+  c.font = `700 ${size}px system-ui, sans-serif`
+  c.fillText(glyph, m, m + 0.5)
+  return cv
+}
+
+/** Ikon rambu yang sama persis dengan di peta, sebagai data URL untuk UI (pilihan jenis rambu). */
+export function signIconUrl(type: string, colors: ThemeColors): string {
+  return (type === 'speed_limit' ? makeSign(colors) : makeRoadSign(colors, type)).toDataURL()
 }
 
 /** Patok KM: kotak gelap kecil (angka diisi layer teks). */
@@ -554,7 +615,9 @@ for (const kind of ICON_KINDS) {
   }
 }
 for (const st of STATUSES) MAKERS.set(`badge-${st}`, (c) => ({ data: makeBadge(st, c), pixelRatio: 2 }))
-MAKERS.set('sign', (c) => ({ data: makeSign(c), pixelRatio: 2 }))
+MAKERS.set('sign', (c) => ({ data: pixels(makeSign(c)), pixelRatio: 2 }))
+for (const t of [...Object.keys(SIGN_GLYPH), 'stop'])
+  MAKERS.set(`sign-${t}`, (c) => ({ data: pixels(makeRoadSign(c, t)), pixelRatio: 2 }))
 MAKERS.set('km', (c) => ({ data: makeKmPost(c, false), pixelRatio: 2 }))
 MAKERS.set('km-major', (c) => ({ data: makeKmPost(c, true), pixelRatio: 2 }))
 MAKERS.set('hatch', (c) => ({ data: makeHatch(c), pixelRatio: 1 }))

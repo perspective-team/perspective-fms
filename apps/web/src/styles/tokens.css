@@ -12,6 +12,8 @@
   --line: #3a362f;
   --line-subtle: #2e2b26;
   --ink: #ede6d8;
+  /* belang tipis baris tabel (zebra) */
+  --row-alt: color-mix(in srgb, var(--ink) 4%, transparent);
   --ink-2: #b4ab9b;
   --ink-3: #847b6d;
   --accent: #f2b705;
@@ -36,7 +38,9 @@
   --shift-ds: #d95926;
   --shift-ns: #3987e5;
   --gf-loading: #e5484d;
-  --gf-dumping: #f0c419;
+  --gf-dumping: var(--chart-6);
+  --gf-destination: #f0c419;
+  --gf-waypoint: var(--info);
   --road-fill: #cfc5b3;
   --road-casing: #14130f;
   --sign-face: #ffffff;
@@ -55,6 +59,7 @@
   --line: #cdd3cb;
   --line-subtle: #dee2dc;
   --ink: #1d1f1c;
+  --row-alt: color-mix(in srgb, var(--ink) 3%, transparent);
   --ink-2: #4d544d;
   --ink-3: #6b726a;
   --accent: #f2b705;
@@ -71,7 +76,9 @@
   --shift-ds: #eb6834;
   --shift-ns: #2a78d6;
   --gf-loading: #cf3a3f;
-  --gf-dumping: #b8920a;
+  --gf-dumping: var(--chart-6);
+  --gf-destination: #b8920a;
+  --gf-waypoint: var(--info);
   --road-fill: #d9cfbd;
   --road-casing: #8f8676;
   --shadow-float: 0 6px 18px rgb(29 31 28 / 0.18);

@@ -1,12 +1,13 @@
 'use client'
 
-import { fmtDuration, fmtTime, fmtTimeSec, TZ_LABEL } from '@fms/domain'
+import { fmtDuration, fmtNumber, fmtTime, fmtTimeSec, tzLabel } from '@fms/domain'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { MapPin, Plus, Truck, Wrench } from 'lucide-react'
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { ReplacementSheet } from '@/components/dispatch/replacement-sheet'
+import { Badge } from '@/components/live/status-badge'
 import { PageBody, PageHeader } from '@/components/shell/page-header'
 import { matchesQuery, SearchInput } from '@/components/shell/search-input'
 import { ErrorState, LoadingRows } from '@/components/states/states'
@@ -19,11 +20,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { LabelText } from '@/components/ui/label'
 import { ApiError, api } from '@/lib/api'
 import { etaFromClock, etaParts } from '@/lib/breakdown-eta'
 import { localized, tr } from '@/lib/i18n'
 import { siteNow, useLive, useUnits, useUnitsField } from '@/lib/live/store'
 import { useFleets } from '@/lib/queries'
+import { BREAKDOWN_TONE } from '@/lib/status'
 import { cn } from '@/lib/utils'
 import { BreakdownStats } from './breakdown-stats'
 
@@ -54,9 +57,14 @@ type Breakdown = {
   returnFleetId: string | null
   readyEtaAt: string | null
   readyEtaByName: string | null
+  hmAtReport: number | null
+  engineSeconds: number | null
 }
 
 type Board = { items: Breakdown[]; categories: { code: string; name: string }[]; now: string }
+
+/** kategori Lainnya: dipakai laporan tablet yang belum dikategorikan */
+const UNCATEGORIZED = 'B09'
 
 const COLUMNS: { status: Status; title: string; hint: string }[] = localized(
   localized(
@@ -149,7 +157,9 @@ export function BreakdownBoard() {
               ? tr('Perbaikan dimulai')
               : a === 'set_eta'
                 ? tr('Estimasi ready disimpan')
-                : tr('Laporan diterima'),
+                : a === 'set_category'
+                  ? tr('Kategori breakdown disimpan')
+                  : tr('Laporan diterima'),
       )
       if (a === 'set_eta') setEtaFor(null)
     },
@@ -166,7 +176,7 @@ export function BreakdownBoard() {
   )
 
   return (
-    <PageBody className="max-w-none">
+    <PageBody>
       <PageHeader
         title="Breakdown & Maintenance"
         description={tr(
@@ -217,8 +227,15 @@ export function BreakdownBoard() {
                   aria-label={col.title}
                   className="flex min-h-[420px] flex-col rounded-control border border-line bg-surface-1"
                 >
-                  <header className="flex items-baseline justify-between gap-2 border-b border-line px-3 py-2.5">
-                    <h2 className="text-ui font-semibold text-ink">{col.title}</h2>
+                  <header className="flex items-center justify-between gap-2 border-b border-line px-3 py-2.5">
+                    <h2 className="min-w-0">
+                      <Badge
+                        tone={BREAKDOWN_TONE[col.status] ?? 'neutral'}
+                        className="text-dense font-semibold"
+                      >
+                        {col.title}
+                      </Badge>
+                    </h2>
                     <span className="tabular text-dense text-ink-2">{items.length}</span>
                   </header>
                   <div className="flex flex-1 flex-col gap-2 p-2">
@@ -256,6 +273,7 @@ export function BreakdownBoard() {
                             })
                           }
                           returning={sendBack.isPending}
+                          categories={board.data.categories}
                         />
                       ))
                     )}
@@ -293,8 +311,10 @@ function Card({
   returnFleet,
   onReturn,
   returning,
+  categories,
 }: {
   b: Breakdown
+  categories: Board['categories']
   now: number
   busy: boolean
   onAction: (body: Record<string, unknown>) => void
@@ -312,6 +332,8 @@ function Card({
   const dur = (end - new Date(b.reportedAt).getTime()) / 1000
   const mechanic = useUnits((s) => (b.assignedTo ? s.units[b.assignedTo] : undefined))
   const [assignee, setAssignee] = useState('LV-02')
+  // laporan tablet masuk tanpa kategori (B09 Lainnya): mekanik/dispatcher memilih kategori aslinya
+  const uncategorized = b.categoryCode === UNCATEGORIZED
   return (
     <article
       className={cn(
@@ -334,9 +356,40 @@ function Card({
           {fmtDuration(dur)}
         </span>
       </div>
-      <p className="flex items-center gap-1.5 text-dense text-ink">
-        <Wrench className="size-4 text-st-breakdown" aria-hidden /> {b.categoryName}
-      </p>
+      <div className="flex flex-col gap-0.5">
+        <span className="flex items-center gap-1.5">
+          <Wrench className="size-4 shrink-0 text-st-breakdown" aria-hidden />
+          <select
+            aria-label={tr('Kategori')}
+            value={b.categoryCode}
+            disabled={busy}
+            onChange={(e) => onAction({ action: 'set_category', categoryCode: e.target.value })}
+            className={cn(
+              'h-8 min-w-0 flex-1 rounded-control border bg-surface-1 px-1.5 text-dense text-ink',
+              uncategorized ? 'border-accent' : 'border-line',
+            )}
+          >
+            {categories.map((c) => (
+              <option key={c.code} value={c.code}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+        </span>
+        {uncategorized ? (
+          <span className="pl-5.5 text-label text-accent-text">
+            {tr('Belum dikategorikan, pilih kategori setelah cek mekanik')}
+          </span>
+        ) : null}
+      </div>
+      {b.hmAtReport != null || b.engineSeconds != null ? (
+        <p className="tabular flex flex-wrap gap-x-2 text-label text-ink-2">
+          {b.hmAtReport != null ? <span>{tr('HM lapor {0}', fmtNumber(b.hmAtReport, 1))}</span> : null}
+          {b.engineSeconds != null && (b.status === 'in_repair' || b.status === 'resolved') ? (
+            <span>{tr('Mesin hidup saat breakdown {0}', fmtDuration(b.engineSeconds))}</span>
+          ) : null}
+        </p>
+      ) : null}
       <p className="flex items-start gap-1.5 text-dense text-ink-2">
         <MapPin className="mt-0.5 size-4 shrink-0 text-ink-3" aria-hidden />{' '}
         <span className="flex flex-col">
@@ -459,7 +512,7 @@ function etaText(eta: string, now: number): string {
 
 const ETA_QUICK_MIN = [30, 60, 120, 240]
 
-/** Isi / ubah estimasi unit ready: jam (WITA, jam yang sudah lewat = besok) atau durasi dari sekarang. */
+/** Isi / ubah estimasi unit ready: jam (zona tampilan, jam yang sudah lewat = besok) atau durasi dari sekarang. */
 function EtaDialog({
   b,
   busy,
@@ -488,9 +541,10 @@ function EtaDialog({
         </DialogHeader>
         <div className="grid gap-3">
           <label className="grid gap-1 text-dense text-ink-2">
-            {tr('Jam ready ({0})', TZ_LABEL)}
+            <LabelText required>{tr('Jam ready ({0})', tzLabel())}</LabelText>
             <input
               type="time"
+              required
               value={clock}
               onChange={(e) => setClock(e.target.value)}
               className="tabular h-9 rounded-control border border-line bg-surface-1 px-2 text-ui text-ink"
@@ -572,8 +626,9 @@ function ReportDialog({
         </DialogHeader>
         <div className="grid gap-3">
           <label className="grid gap-1 text-dense text-ink-2">
-            Unit
+            <LabelText required>Unit</LabelText>
             <select
+              aria-required
               value={unitId}
               onChange={(e) => setUnitId(e.target.value)}
               className="h-9 rounded-control border border-line bg-surface-1 px-2 text-ui text-ink"
@@ -585,8 +640,9 @@ function ReportDialog({
             </select>
           </label>
           <label className="grid gap-1 text-dense text-ink-2">
-            {tr('Kategori')}
+            <LabelText required>{tr('Kategori')}</LabelText>
             <select
+              aria-required
               value={cat}
               onChange={(e) => setCat(e.target.value)}
               className="h-9 rounded-control border border-line bg-surface-1 px-2 text-ui text-ink"

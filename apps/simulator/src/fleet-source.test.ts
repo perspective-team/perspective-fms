@@ -64,6 +64,22 @@ describe.skipIf(skip)('sumber fleet simulator', () => {
     })
   })
 
+  it('sumber database ikut membawa jalan (graf simulator dari DB)', async () => {
+    const src = createFleetSource({
+      databaseUrl: process.env.DATABASE_URL ?? 'postgres://fms:fms_dev_pw@localhost:5433/fms',
+      log,
+    })
+    try {
+      const d = await src.load()
+      expect(d?.roads?.edges.length ?? 0).toBeGreaterThanOrEqual(21)
+      expect(d?.roads?.nodes.some((n) => n.id === 'ROM')).toBe(true)
+      const world = loadWorld(d ?? undefined)
+      for (const id of world.routes.keys()) expect(() => world.path(id), id).not.toThrow()
+    } finally {
+      await src.close()
+    }
+  })
+
   it('tanpa DATABASE_URL: sumber file', async () => {
     const src = createFleetSource({ databaseUrl: undefined, log })
     expect(src.kind).toBe('files')

@@ -146,9 +146,9 @@ async function main() {
     setInterval(() => {
       if (!proc.live) return
       const shift = shiftAt(new Date(proc.now || Date.now()))
-      const lite = proc.liteUnits()
-      const ev: UiEvent = { type: 'units', data: lite }
-      const live = proc.liveUnits(`${shift.shiftDate}:${shift.code}`)
+      const shiftKey = `${shift.shiftDate}:${shift.code}`
+      const ev: UiEvent = { type: 'units', data: proc.liteUnits(shiftKey) }
+      const live = proc.liveUnits(shiftKey)
       const p = redis
         .pipeline()
         .publish(CHANNELS.uiEvents, JSON.stringify(ev))

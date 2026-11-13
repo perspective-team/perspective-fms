@@ -4,6 +4,7 @@ import { fmtTimeSec } from '@fms/domain'
 import type { TabletAssignment, UiEvent, UnitLive } from '@fms/shared'
 import { useQuery } from '@tanstack/react-query'
 import type { FeatureCollection } from 'geojson'
+import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { ErrorState, Skeleton } from '@/components/states/states'
@@ -11,6 +12,7 @@ import { ApiError, api } from '@/lib/api'
 import { localizeData, tr } from '@/lib/i18n'
 import { useLive, useUnits } from '@/lib/live/store'
 import { ORDER_STATUS_LABEL, type OrderLite, orderText } from '@/lib/orders'
+import type { SignCollection } from '@/lib/queries'
 import { useSiteMeta } from '@/lib/queries'
 import { play } from '@/lib/sound'
 import { assignmentKey, assignmentToast } from './assignment-view'
@@ -45,14 +47,14 @@ type Stage = 'loading' | 'pair' | 'login' | 'p2h' | 'fit' | 'main' | 'done'
 
 const ZONE_TITLE: Record<string, (name: string) => string> = {
   restricted: (n) => tr('Area terlarang: {0}', n),
-  loading: (n) => tr('Area muat: {0}', n),
-  dumping: (n) => tr('Area buang: {0}', n),
+  loading: (n) => tr('Area front: {0}', n),
+  dumping: (n) => tr('Processor: {0}', n),
   speed_zone: (n) => tr('Zona batas speed: {0}', n),
 }
 const ZONE_TYPE: Record<string, () => string> = {
   restricted: () => tr('Area terlarang'),
-  loading: () => tr('Area muat'),
-  dumping: () => tr('Area buang'),
+  loading: () => tr('Area front'),
+  dumping: () => tr('Processor'),
   speed_zone: () => tr('Zona batas speed'),
 }
 
@@ -63,6 +65,7 @@ export function TabletApp() {
   const [themeOverride, setThemeOverride] = useState<'light' | 'dark' | null>(null)
   const [done, setDone] = useState<NonNullable<ShiftEndResult> | null>(null)
   const meta = useSiteMeta()
+  const router = useRouter()
   // status terakhir tiap perintah yang pernah dilihat, untuk membedakan "diterima" dari "selesai"
   const orderCache = useRef(new Map<number, OrderLite>())
 
@@ -82,6 +85,12 @@ export function TabletApp() {
   const geofences = useQuery({
     queryKey: ['tablet-geofences'],
     queryFn: () => api<FeatureCollection>('/api/tablet/geofences'),
+    enabled: stage === 'main',
+    staleTime: 60_000,
+  })
+  const roads = useQuery({
+    queryKey: ['tablet-roads'],
+    queryFn: () => api<{ segments: FeatureCollection; signs: SignCollection }>('/api/tablet/roads'),
     enabled: stage === 'main',
     staleTime: 60_000,
   })
@@ -172,6 +181,7 @@ export function TabletApp() {
 
   // SSE tablet
   const refetch = state.refetch
+  const refetchRoads = roads.refetch
   useEffect(() => {
     if (stage !== 'main' || !unitId) return
     let es: EventSource | null = null
@@ -241,6 +251,16 @@ export function TabletApp() {
           const d = ev.data as { id?: number; unitId?: string; status?: string }
           // 'reported' = laporan operator sendiri (sudah ada konfirmasi kirim), bukan kabar baru
           if (d.unitId !== unitId || !d.status || d.status === 'reported') return
+          if (d.status === 'resolved') {
+            // perbaikan selesai: langsung logout (hapus cookie sesi) ke layar login, operator login + P2H dari awal
+            useTablet.setState({ overlay: null, me: null, breakdown: null })
+            play('message')
+            void api('/api/tablet/logout', { method: 'POST' }).finally(() => {
+              setStage('login')
+              toast.success(tr('Perbaikan {0} selesai. Silakan login lagi.', unitId))
+            })
+            return
+          }
           const idx = BD_STEPS.findIndex((s) => s.key === d.status)
           const step = BD_STEPS[idx]
           if (!step) return
@@ -262,6 +282,10 @@ export function TabletApp() {
         case 'site_changed': {
           // fleet alat muat ini diubah di Setting fleet: ambil ulang kartu penugasan dan rute
           if ((ev.data as { kind?: string }).kind === 'fleets') void refetch()
+          // jalan digambar/dinonaktifkan di Site Editor: peta tablet ambil ulang ruas
+          if ((ev.data as { kind?: string }).kind === 'road') void refetchRoads()
+          // zona waktu diganti di Pengaturan: halaman server memasang zona baru, jam dirender ulang
+          if ((ev.data as { kind?: string }).kind === 'timezone') router.refresh()
           return
         }
         case 'order': {
@@ -334,6 +358,12 @@ export function TabletApp() {
           return
         }
         case 'zone':
+          if (
+            ev.data.kind === 'exit' &&
+            ev.data.unitId === unitId &&
+            useTablet.getState().restricted?.id === ev.data.geofenceId
+          )
+            useTablet.setState({ restricted: null })
           if (ev.data.kind === 'enter' && ev.data.unitId === unitId) {
             const z = useTablet.getState().zones[ev.data.geofenceId]
             const title = z ? ZONE_TITLE[z.type] : undefined
@@ -351,7 +381,10 @@ export function TabletApp() {
                   ...(z.type === 'restricted' ? { restricted: 1 } : {}),
                 },
               })
-              if (z.type === 'restricted') play('warning')
+              if (z.type === 'restricted') {
+                play('warning')
+                useTablet.setState({ restricted: { id: ev.data.geofenceId, name: z.name } })
+              }
             }
           }
           return
@@ -395,7 +428,7 @@ export function TabletApp() {
       es?.close()
       useTabletToasts.getState().clear()
     }
-  }, [stage, unitId, refetch])
+  }, [stage, unitId, refetch, refetchRoads, router])
 
   // Shift selesai: sesi sudah ditutup server (cookie dihapus), tampilkan ringkasan final lalu ke login
   const shiftDone = useCallback((r: ShiftEndResult) => {
@@ -495,6 +528,8 @@ export function TabletApp() {
       state={state.data}
       meta={meta.data}
       geofences={geofences.data ?? null}
+      roads={roads.data?.segments ?? null}
+      signs={roads.data?.signs ?? null}
       theme={theme}
       onToggleTheme={() => {
         const next = theme === 'dark' ? 'light' : 'dark'

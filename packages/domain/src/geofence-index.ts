@@ -1,7 +1,14 @@
 /** Indeks geofence untuk cek "unit ada di zona mana" dengan cepat (proyeksi meter + bbox). */
 import { type BBox, bboxOf, inBBox, type LocalProjection, pointInRing, type XY } from './geo'
 
-export type GeofenceType = 'loading' | 'dumping' | 'checkpoint' | 'speed_zone' | 'restricted' | 'facility'
+export type GeofenceType =
+  | 'loading'
+  | 'dumping'
+  | 'checkpoint'
+  | 'speed_zone'
+  | 'restricted'
+  | 'facility'
+  | 'destination'
 
 export type GeofenceInput = {
   id: string
@@ -12,6 +19,8 @@ export type GeofenceInput = {
   loaderUnitId: string | null
   nodeId: string | null
   isActive: boolean
+  /** Area kerja pemilik kotak `destination`. */
+  parentId?: string | null
   props?: Record<string, unknown>
   /** Polygon atau MultiPolygon GeoJSON (lon/lat) */
   geometry:
@@ -26,6 +35,8 @@ const LIMIT_TYPES = new Set<GeofenceType>(['speed_zone', 'loading', 'dumping', '
 
 export class GeofenceIndex {
   private list: Geofence[] = []
+  /** parentId -> kotak destination aktif yang parent-nya juga aktif */
+  private dest = new Map<string, Geofence>()
 
   constructor(
     private readonly proj: LocalProjection,
@@ -43,6 +54,17 @@ export class GeofenceIndex {
       const { geometry: _g, ...rest } = g
       return { ...rest, polys, bbox: bboxOf(polys.flat(2)) }
     })
+    const active = new Set(this.list.filter((g) => g.isActive).map((g) => g.id))
+    this.dest = new Map(
+      this.list
+        .filter((g) => g.type === 'destination' && g.isActive && g.parentId && active.has(g.parentId))
+        .map((g) => [g.parentId as string, g]),
+    )
+  }
+
+  /** Kotak destination area kerja (cuma kalau kotak dan area kerjanya aktif). */
+  destinationOf(parentId: string): Geofence | undefined {
+    return this.dest.get(parentId)
   }
 
   all(): readonly Geofence[] {

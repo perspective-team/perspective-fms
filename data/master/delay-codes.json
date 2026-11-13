@@ -3,7 +3,8 @@
     {
       "code": "S01",
       "category": "standby",
-      "name": "Hujan"
+      "name": "Hujan",
+      "pinned": true
     },
     {
       "code": "S02",
@@ -64,6 +65,11 @@
       "code": "S13",
       "category": "standby",
       "name": "Sholat"
+    },
+    {
+      "code": "S14",
+      "category": "standby",
+      "name": "Standby due to Ready"
     },
     {
       "code": "D01",

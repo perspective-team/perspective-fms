@@ -4,6 +4,20 @@ Catatan keputusan yang menunggu atau sudah dijawab Abel. Pertanyaan baru ditulis
 
 ## Terbuka
 
+Dari rancangan Site Editor (`docs/superpowers/specs/2026-11-12-site-editor-design.md`, 12 Nov). S1 dan S2 sudah dikodekan; S2 memakai jawaban no. 3 (menunggu di dalam area front = Loading, cuma kotak kuning yang antri). No. 1 dan 4 sudah dijawab tapi belum dikodekan:
+
+1. Rambu batas speed sekaligus jadi batas resmi overspeed? Saran: ya, satu sumber dengan angka di tablet. **Dijawab Abel 12 Nov: ya.** Sudah dikoding di S5 (`feat/site-editor-s5`).
+2. Boleh tambah dependency `dxf-parser` untuk import DXF? Koordinat DXF dari klien pakai UTM 50S (EPSG:32750)? **Dijawab Abel 12 Nov: boleh `dxf-parser`; pakai UTM 50S sampai ada contoh file klien. Claude bikin file DXF contoh untuk tes di app.** Sudah dikoding di S5: contoh `data/site/sample-import.dxf`.
+3. Truk yang menunggu di dalam area front dihitung Loading (aturan 2 kotak)? Efek: waktu muat di laporan naik, waktu antri turun. **Dijawab Abel 12 Nov: ya, ikut catatan FigJam meeting (kuning = antri, merah/ungu = Loading/Dumping).**
+4. STA mulai dari tiap ruas antar simpang (E01, E02, ...) atau dari awal satu jalan utuh (HR-01)? **Dijawab Abel 12 Nov: per jalan utuh (HR-01), STA naik terus dari titik nol jalan, seperti patok KM.**
+
+Dari rancangan hak akses CRUD (`docs/superpowers/specs/2026-11-12-hak-akses-crud-design.md`, 12 Nov). Default dipakai sampai Abel jawab: **Dijawab Abel 12 Nov: pakai semua default.**
+
+1. Default role diubah sekarang (Manajemen/Maintenance cuma lihat di Master Data, Safety cuma lihat di Breakdown)? Default: tidak diubah, semua tetap boleh seperti sekarang.
+2. Ack alert dan approve dispatch cukup dihitung "Ubah", atau mau kolom ke-5 "Aksi"? Default: "Ubah".
+3. Tombol yang tidak boleh dipakai disembunyikan atau tampil abu-abu? Default: disembunyikan.
+4. Demo Panel butuh "Ubah" di Dispatch, atau semua yang login boleh? Default: "Ubah" di Dispatch.
+
 Dari jawaban 8 Nov nomor 2 dan 3 (spec `docs/superpowers/specs/2026-11-08-breakdown-replacement-design.md`):
 
 - Keputusan sementara: truk **Breakdown** dan **Maintenance** tidak dihitung di MF, antri, produksi perkiraan, dan saran dispatch; truk Offline tetap dihitung (sinyal hilang biasanya truk masih kerja, mis. SCN-08). Truknya tetap tampil di kolom fleet dengan penanda Breakdown dan catatan "MF tanpa DT-204 (breakdown)" di bawah MF. (bisa diubah)
@@ -27,9 +41,27 @@ Dari feedback 8 Nov malam (docs/13) dan PDF review teman Abel (Grup D):
 - **Laporan per fleet (D-18..21), Plan per jam**: Keputusan sementara: Plan = produktivitas per jam dari angka perencanaan Setting fleet (`calibration.productivity_per_hour`, mis. F1 601 BCM/jam, F3 209 ton/jam), sama untuk semua jam shift. Belum ada plan per jam yang diisi manual. (bisa diubah)
 - **Laporan per fleet, kolom jam untuk periode lebih dari satu shift** (Hari ini, 7 hari, MTD): Keputusan sementara: kolom jam ikut shift terakhir di periode (malam ini = 18-19 sampai 05-06), angka = rata-rata jam itu di semua shift kode sama di periode; Produksi dan Problem productivity tetap total periode. Jam yang belum selesai "-". (bisa diubah)
 - **Problem productivity per fleet**: Keputusan sementara: alasan Standby/Delay dengan jam terbanyak di unit fleet itu (truk ikut fleet tempat ritasenya paling banyak). Di data demo hampir selalu "Antri muat"; breakdown tidak dihitung di kolom ini (masuk pareto Ringkasan). (bisa diubah)
+- **D-11/12, nama ROM**: Keputusan sementara: semua "Area Dumping" jadi "Area Disposal", termasuk "Area Disposal ROM". Di lapangan ROM biasanya stockpile batubara, bukan disposal OB; kalau klien mau beda, ganti jadi mis. "ROM Stockpile" lewat Rute & Geofence. (bisa diubah)
 - **Ritase per jam per fleet di Ringkasan untuk 7 hari/MTD**: Keputusan sementara: rata-rata per jam dinding per hari (06.00 sampai 05.00), bukan garis waktu panjang. (bisa diubah)
 
 ## Sudah dijawab
+
+### 11 Nov 2026 (feedback meeting 8 Nov, docs/14)
+
+1. **Breakdown di tablet tanpa kategori (T-3, Q-3)**: operator cuma menulis kerusakannya, tersimpan sebagai B09 Lainnya; mekanik/dispatcher memilih kategori asli di papan Breakdown (pareto per kategori tetap jalan).
+2. **Status setelah perbaikan**: pakai Standby yang ada, tidak ada status baru. Kode baru S14 "Standby due to Ready" (T-4, Q-4: kode baru di samping S06, bukan pengganti).
+3. **Setelah perbaikan (T-5)**: sesi tablet ditutup, operator login lagi dan isi P2H dari awal. Unit Standby due to Ready sampai login.
+4. **HM breakdown (T-6)**: otomatis dari telemetri (HM saat lapor, HM saat selesai, detik mesin hidup selama breakdown), operator tidak mengisi.
+5. **Urutan alasan di Laporan Event (T-2)**: paling sering dipakai unit itu 7 hari terakhir, plus properti "Paling atas di tablet" (Master Data > Kode delay) untuk yang selalu di atas.
+6. **Riwayat unit**: timeline status per hari + daftar breakdown, default 7 hari, versi lengkap (14/30 hari, kejadian non-operasi, operator, ritase per hari).
+7. **Laporan Event + Problem productivity (Q-2)**: satu lembar, dibuka dari tombol merah "Laporan Event".
+8. **Muatan (T-7, Q-1)**: penanda Bermuatan/Kosong di tablet dibuat jelas dan bertulisan.
+
+Keputusan sementara (bisa diubah):
+
+- S01 Hujan disematkan bawaan (data/master/delay-codes.json) supaya fitur Paling atas kelihatan di demo.
+- Unit ditinggal operator (Shift selesai) yang breakdown-nya selesai juga jadi S14, bukan S07: unitnya siap, cuma menunggu operator.
+- Tombol footer tablet tinggal dua: Laporan Event (merah, status sekarang di baris kedua) dan Chat.
 
 ### 8 Nov 2026 malam (Grup D)
 

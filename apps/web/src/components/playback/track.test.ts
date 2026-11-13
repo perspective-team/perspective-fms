@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { nearestPoint, type TrackPoint, trackLines } from './track'
+import {
+  type ActivitySpan,
+  activityBand,
+  activityText,
+  nearestPoint,
+  spanAt,
+  type TrackPoint,
+  trackLines,
+} from './track'
 
 const pt = (t: number, lon: number, spd: number): TrackPoint => ({ t: t * 1000, lon, lat: -1, spd, hdg: 0 })
 
@@ -51,5 +59,47 @@ describe('nearestPoint', () => {
     expect(nearestPoint(pts, -50_000)?.lon).toBe(1)
     expect(nearestPoint(pts, 99_000)?.lon).toBe(3)
     expect(nearestPoint([], 0)).toBeUndefined()
+  })
+})
+
+const span = (from: number, to: number, s: Partial<ActivitySpan> = {}): ActivitySpan => ({
+  from,
+  to,
+  st: 'operating',
+  act: null,
+  rs: null,
+  rsName: null,
+  ...s,
+})
+
+describe('pita aktivitas', () => {
+  it('activityBand: delay menang, aktivitas Operasi dikelompokkan, status lain other', () => {
+    expect(activityBand('delay', 'hauling')).toBe('delay')
+    expect(activityBand('operating', 'loading')).toBe('loading')
+    expect(activityBand('operating', 'queue_load')).toBe('queue')
+    expect(activityBand('operating', 'queue_dump')).toBe('queue')
+    expect(activityBand('operating', 'dumping')).toBe('dumping')
+    expect(activityBand('operating', 'returning')).toBe('travel')
+    expect(activityBand('operating', 'idle')).toBe('other')
+    expect(activityBand('standby', null)).toBe('other')
+  })
+
+  it('activityText', () => {
+    expect(activityText(span(0, 1, { st: 'delay', rs: 'S06', rsName: 'Menunggu perintah' }))).toBe(
+      'Delay S06 Menunggu perintah',
+    )
+    expect(activityText(span(0, 1, { st: 'delay' }))).toBe('Delay')
+    expect(activityText(span(0, 1, { act: 'queue_load' }))).toBe('Queue loading')
+    expect(activityText(span(0, 1, { st: 'standby' }))).toBe('Standby')
+  })
+
+  it('spanAt: rentang yang memuat waktu, celah = undefined', () => {
+    const spans = [span(0, 10), span(10, 20, { act: 'loading' }), span(30, 40)]
+    expect(spanAt(spans, 0)?.from).toBe(0)
+    expect(spanAt(spans, 10)?.act).toBe('loading')
+    expect(spanAt(spans, 25)).toBeUndefined()
+    expect(spanAt(spans, 39)?.from).toBe(30)
+    expect(spanAt(spans, 40)).toBeUndefined()
+    expect(spanAt([], 5)).toBeUndefined()
   })
 })

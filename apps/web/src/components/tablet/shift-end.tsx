@@ -17,6 +17,7 @@ import { Check, ChevronLeft, LogOut, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { ErrorState, Skeleton } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
+import { RequiredMark } from '@/components/ui/label'
 import { ApiError, api } from '@/lib/api'
 import { tr } from '@/lib/i18n'
 import { siteNow } from '@/lib/live/store'
@@ -449,10 +450,7 @@ export function ShiftEndSheet({
             <section aria-labelledby="shift-end-hm-title" className="flex flex-col gap-3">
               <h2 id="shift-end-hm-title" className="text-section font-semibold text-ink">
                 {tr('HM akhir (jam)')}
-                <span className="ml-0.5 text-st-breakdown">
-                  <span aria-hidden>*</span>
-                  <span className="sr-only"> {tr('wajib')}</span>
-                </span>
+                <RequiredMark srLabel={tr('wajib')} />
               </h2>
               <HmField
                 id="shift-end-hm"

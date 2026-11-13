@@ -3,26 +3,40 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { bbox } from '@turf/turf'
 import type { Feature, Geometry } from 'geojson'
-import { Circle, Hexagon, MousePointer2, Plus, Search } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Circle, FileUp, Hexagon, MousePointer2, PencilRuler, Plus, Search } from 'lucide-react'
+import Link from 'next/link'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { EmptyState, ErrorState, LoadingRows, Skeleton } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
+import { confirm } from '@/components/ui/confirm-dialog'
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ApiError, api } from '@/lib/api'
 import { tr } from '@/lib/i18n'
 import { useMaterials } from '@/lib/materials'
-import { useGeofences, useSiteMeta, useUnitsMaster } from '@/lib/queries'
+import { type TrailHours, useGeofences, useRoads, useSiteMeta, useTrail, useUnitsMaster } from '@/lib/queries'
 import { cn } from '@/lib/utils'
 import { type Draft, draftFromFeature, toPolygon } from './draw'
+import { DxfImportPanel, useDxfImport } from './dxf-import'
 import { EditorMap, type Tool } from './editor-map'
 import { GeofenceForm, type GfForm } from './geofence-form'
+import { GeofenceInfo } from './geofence-info'
 import { GF_TYPE_DOT, GF_TYPE_LABEL, GF_TYPES, type GfProps } from './labels'
+import { SiteLegend } from './legend'
+import { MapLayers } from './map-layers'
 import { notify } from './notify'
+import { RoadDrawBar, RoadList, RoadPanel, useRoadEditor } from './road-panel'
 import { RouteList, RoutePanel, useRouteEditor } from './route-panel'
+import { SignList, SignPanel, useSignEditor } from './sign-panel'
+import { StaList, StaPanel, useStaEditor } from './sta-panel'
 
-type Tab = 'geofence' | 'route'
-type Mode = { kind: 'idle' } | { kind: 'new' } | { kind: 'edit'; id: string; shape: boolean }
+type Tab = 'geofence' | 'road' | 'sta' | 'route'
+/** `parentId`: sedang menggambar kotak destination untuk area kerja itu */
+type Mode =
+  | { kind: 'idle' }
+  | { kind: 'new'; parentId?: string }
+  | { kind: 'edit'; id: string; shape: boolean }
 
 const EMPTY_FORM: GfForm = {
   name: '',
@@ -44,14 +58,24 @@ function formFrom(p: GfProps): GfForm {
   }
 }
 
+/** shortcut peta diabaikan saat mengetik atau saat dialog (konfirmasi) terbuka */
+const TYPING = 'input, select, textarea, [role="dialog"], [role="alertdialog"]'
+
 function errMsg(e: unknown, fallback: string) {
   return e instanceof ApiError ? e.message : fallback
 }
 
-export function EditorView() {
+export function EditorView({
+  readOnly = false,
+  canEdit = false,
+}: {
+  readOnly?: boolean
+  canEdit?: boolean
+} = {}) {
   const qc = useQueryClient()
   const meta = useSiteMeta()
   const gfq = useGeofences()
+  const roads = useRoads()
   const units = useUnitsMaster()
   const [tab, setTab] = useState<Tab>('geofence')
   const [tool, setTool] = useState<Tool>('select')
@@ -62,6 +86,27 @@ export function EditorView() {
   const [query, setQuery] = useState('')
   const [focus, setFocus] = useState<{ bbox: [number, number, number, number]; key: string } | null>(null)
   const route = useRouteEditor()
+  const road = useRoadEditor(roads)
+  const sta = useStaEditor()
+  const sign = useSignEditor()
+  const dxf = useDxfImport()
+  // pratinjau DXF datang: peta zoom ke titik-titiknya (kecuali semua di luar site)
+  const dxfData = dxf.preview.data
+  useEffect(() => {
+    if (!dxfData || dxfData.outside || dxfData.rows.length === 0) return
+    const lons = dxfData.rows.map((r) => r.lon)
+    const lats = dxfData.rows.map((r) => r.lat)
+    setFocus({
+      bbox: [Math.min(...lons), Math.min(...lats), Math.max(...lons), Math.max(...lats)],
+      key: `dxf-${Date.now()}`,
+    })
+  }, [dxfData])
+  const [showSta, setShowSta] = useState(true)
+  const [showSigns, setShowSigns] = useState(true)
+  // jejak hauler cuma di Site Editor (API butuh site_editor)
+  const [trailHours, setTrailHours] = useState<TrailHours>(0)
+  const [trailFleet, setTrailFleet] = useState('')
+  const trail = useTrail(trailHours, trailFleet, !readOnly)
 
   const features = useMemo(() => (gfq.data?.features ?? []) as Feature<Geometry, GfProps>[], [gfq.data])
   const selected = features.find((f) => f.properties.id === selectedId) ?? null
@@ -78,9 +123,10 @@ export function EditorView() {
     [units.data],
   )
 
-  const zoomTo = useCallback((f: Feature) => {
-    const b = bbox(f) as [number, number, number, number]
-    setFocus({ bbox: b, key: `${f.properties?.id}-${Date.now()}` })
+  // garis/polygon: fitBounds, titik: flyTo (EditorMap memilih dari bentuk bbox)
+  const zoomTo = useCallback((g: Feature | Geometry) => {
+    const b = bbox(g) as [number, number, number, number]
+    setFocus({ bbox: b, key: `zoom-${Date.now()}` })
   }, [])
 
   const reset = useCallback(() => {
@@ -106,13 +152,19 @@ export function EditorView() {
     [features, zoomTo],
   )
 
-  const startNew = (shape: 'polygon' | 'circle') => {
+  const startNew = (shape: 'polygon' | 'circle', parent?: GfProps) => {
     setSelectedId(null)
     setDraft(null)
-    setForm(EMPTY_FORM)
-    setMode({ kind: 'new' })
+    setForm(
+      parent ? { ...EMPTY_FORM, name: tr('Destination {0}', parent.name), type: 'destination' } : EMPTY_FORM,
+    )
+    setMode(parent ? { kind: 'new', parentId: parent.id } : { kind: 'new' })
     setTool(shape)
   }
+  const nameOf = (id: string | null | undefined) =>
+    features.find((f) => f.properties.id === id)?.properties.name ?? null
+  const destinationOf = (id: string | null | undefined) =>
+    features.find((f) => f.properties.type === 'destination' && f.properties.parentId === id) ?? null
 
   // bentuk baru selesai digambar: pindah ke alat edit supaya titik bisa langsung dirapikan
   useEffect(() => {
@@ -121,10 +173,10 @@ export function EditorView() {
 
   // keyboard: Esc batal gambar/edit, Enter tutup polygon
   useEffect(() => {
-    if (tab !== 'geofence') return
+    if (tab !== 'geofence' || readOnly) return
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement
-      if (t.closest('input, select, textarea')) return
+      if (t.closest(TYPING)) return
       if (e.key === 'Escape' && mode.kind !== 'idle') {
         if (mode.kind === 'new') reset()
         else select(null)
@@ -134,19 +186,28 @@ export function EditorView() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [tab, mode, draft, reset, select])
+  }, [tab, mode, draft, reset, select, readOnly])
 
   const invalidate = () => qc.invalidateQueries({ queryKey: ['geofences'] })
 
   const save = useMutation({
     mutationFn: async () => {
-      const body: Record<string, unknown> = {
-        name: form.name.trim(),
-        type: form.type,
-        speedLimitKmh: form.speedLimitKmh ? Number(form.speedLimitKmh) : null,
-        materialCode: form.type === 'loading' || form.type === 'dumping' ? form.materialCode || null : null,
-        loaderUnitId: form.type === 'loading' ? form.loaderUnitId || null : null,
-        isActive: form.isActive,
+      // kotak destination: cuma nama, status, dan bentuk (tipe dan area kerja terkunci di server)
+      const body: Record<string, unknown> =
+        form.type === 'destination'
+          ? { name: form.name.trim(), isActive: form.isActive }
+          : {
+              name: form.name.trim(),
+              type: form.type,
+              speedLimitKmh: form.speedLimitKmh ? Number(form.speedLimitKmh) : null,
+              materialCode:
+                form.type === 'loading' || form.type === 'dumping' ? form.materialCode || null : null,
+              loaderUnitId: form.type === 'loading' ? form.loaderUnitId || null : null,
+              isActive: form.isActive,
+            }
+      if (mode.kind === 'new' && mode.parentId) {
+        body.type = 'destination'
+        body.parentId = mode.parentId
       }
       if (draft) {
         body.geometry = toPolygon(draft)
@@ -156,13 +217,22 @@ export function EditorView() {
             : { kind: 'polygon' }
       }
       if (mode.kind === 'new')
-        return api<{ id: string }>('/api/site/geofences', { method: 'POST', json: body })
+        return api<{ id: string; destinationId?: string | null }>('/api/site/geofences', {
+          method: 'POST',
+          json: body,
+        })
       if (mode.kind === 'edit')
-        return api<{ id: string }>(`/api/site/geofences/${mode.id}`, { method: 'PATCH', json: body })
+        return api<{ id: string; destinationId?: string | null }>(`/api/site/geofences/${mode.id}`, {
+          method: 'PATCH',
+          json: body,
+        })
       throw new Error('Tidak ada yang disimpan')
     },
     onSuccess: async (r) => {
       notify.success(tr('{0} disimpan, langsung dipakai worker', r.id))
+      // area kerja baru tanpa jalan yang memotong: kotak destination harus digambar manual
+      if (r.destinationId === null)
+        notify.warning(tr('Belum ada road yang memotong area ini. Gambar kotak destination manual.'))
       await invalidate()
       setSelectedId(r.id)
       setDraft(null)
@@ -181,6 +251,16 @@ export function EditorView() {
       if (selectedId === v.id) setForm((f) => ({ ...f, isActive: v.isActive }))
     },
     onError: (e) => notify.error(errMsg(e, tr('Gagal mengubah status geofence'))),
+  })
+
+  const rebuild = useMutation({
+    mutationFn: (id: string) =>
+      api<{ id: string }>(`/api/site/geofences/${id}/destination`, { method: 'POST' }),
+    onSuccess: (r) => {
+      notify.success(tr('{0} dibuat ulang dari road masuk', r.id))
+      void invalidate()
+    },
+    onError: (e) => notify.error(errMsg(e, tr('Gagal membuat ulang kotak destination'))),
   })
 
   const remove = useMutation({
@@ -210,44 +290,130 @@ export function EditorView() {
     reset()
     setSelectedId(null)
     setTool(t === 'route' ? 'route' : 'select')
+    road.select(null)
+    sta.select(null)
+    sign.select(null)
+    dxf.close()
   }
+
+  // alat peta per tab: jalan digambar / titik STA ditaruh, selain itu alat geofence/rute
+  const mapTool: Tool =
+    tab === 'road'
+      ? road.drawing && !road.finished
+        ? 'road'
+        : 'select'
+      : tab === 'sta'
+        ? sign.placing
+          ? 'sign'
+          : sta.placing
+            ? 'sta'
+            : 'select'
+        : tool
+
+  // Jalan: Enter selesai menggambar, Esc batal; STA: Esc batal
+  useEffect(() => {
+    if ((tab !== 'road' && tab !== 'sta') || readOnly) return
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.target as HTMLElement).closest(TYPING)) return
+      // Enter di tombol (mis. sakelar Lengkung halus) milik tombol itu, bukan selesai menggambar
+      if (tab === 'road' && e.key === 'Enter' && !(e.target as HTMLElement).closest('button, a'))
+        road.finish()
+      if (e.key === 'Escape') {
+        if (tab === 'road' && road.drawing) road.cancel()
+        if (tab === 'sta' && sta.placing) sta.cancel()
+        if (tab === 'sta' && sign.placing) sign.cancel()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [tab, readOnly, road, sta, sign])
+
+  // ruas dipilih di daftar: peta zoom ke ruas itu (dipilih dari klik peta: peta tidak digeser)
+  const roadSel = road.selected
+  const roadFromMap = useRef(false)
+  useEffect(() => {
+    if (roadSel && !roadFromMap.current) zoomTo(roadSel)
+    roadFromMap.current = false
+  }, [roadSel, zoomTo])
+  const pickRoadOnMap = (id: string) => {
+    // ruas yang sama tidak memicu efek di atas, jadi tanda hanya dipasang kalau pilihan berubah
+    roadFromMap.current = id !== road.selectedId
+    if (tab !== 'road') switchTab('road')
+    road.select(id)
+  }
+  // daftar rambu, STA, dan rute: pilih lalu terbang ke item itu
+  const zoomToSign = (id: string | null) => {
+    const f = roads.data?.signs.features.find((x) => x.properties?.id === id)
+    if (f) zoomTo(f)
+  }
+  const zoomToSta = (id: string | null) => {
+    const s = sta.list.data?.find((x) => x.id === id)
+    if (s) zoomTo({ type: 'Point', coordinates: [s.lon, s.lat] })
+  }
+  const selectRoute = (id: string) => {
+    route.select(id)
+    const g = route.routes.data?.find((r) => r.id === id)?.geometry
+    if (g) zoomTo(g)
+  }
+
+  // fitur terpilih di tab aktif, diberi sorotan berdenyut di peta
+  const routeSel = route.selected
+  const signSelId = sign.selectedId
+  const staSel = sta.selected
+  const highlight = useMemo((): Feature | Geometry | null => {
+    if (tab === 'geofence') return selected
+    if (tab === 'road') return roadSel
+    if (tab === 'route') return routeSel?.geometry ?? null
+    if (signSelId) return roads.data?.signs.features.find((f) => f.properties?.id === signSelId) ?? null
+    return staSel ? { type: 'Point', coordinates: [staSel.lon, staSel.lat] } : null
+  }, [tab, selected, roadSel, routeSel, signSelId, staSel, roads.data])
 
   const editingShape = mode.kind === 'edit' && mode.shape
 
   return (
     <div className="absolute inset-0 grid grid-cols-[300px_minmax(0,1fr)_340px] grid-rows-[auto_minmax(0,1fr)] bg-bg">
       {/* bar atas */}
-      <div className="col-span-3 flex flex-wrap items-center gap-4 border-b border-line px-4 py-3">
-        <div>
-          <h1 className="text-title font-semibold text-ink">{tr('Rute & Geofence')}</h1>
+      <div className="col-span-3 flex flex-wrap items-end gap-x-4 border-b border-line px-4 pt-3">
+        <div className="pb-3">
+          <h1 className="text-title font-semibold text-ink">
+            {readOnly ? tr('Site Monitoring') : tr('Site Editor')}
+          </h1>
           <p className="text-dense text-ink-2">
-            {tr('Perubahan langsung dipakai worker untuk ritase, overspeed, dan zona.')}
+            {readOnly
+              ? tr('Peta site, geofence, dan rute. Mode lihat.')
+              : tr('Perubahan langsung dipakai worker untuk ritase, overspeed, dan zona.')}
           </p>
         </div>
-        <div role="tablist" aria-label={tr('Jenis editor')} className="ml-auto flex gap-1">
-          {(
-            [
-              ['geofence', 'Geofence'],
-              ['route', tr('Rute')],
-            ] as const
-          ).map(([k, label]) => (
-            <button
-              key={k}
-              type="button"
-              role="tab"
-              aria-selected={tab === k}
-              onClick={() => switchTab(k)}
-              className={cn(
-                'h-8 rounded-control border px-3 text-dense',
-                tab === k
-                  ? 'border-accent/60 bg-surface-3 text-ink'
-                  : 'border-line text-ink-2 hover:bg-surface-2',
-              )}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        {readOnly && canEdit ? (
+          <Button asChild size="sm" variant="secondary" className="mb-3 self-center">
+            <Link href="/site/editor">
+              <PencilRuler />
+              {tr('Buka Site Editor')}
+            </Link>
+          </Button>
+        ) : null}
+        {/* tab garis bawah, sama dengan detail unit: garis aksen menempel di batas header */}
+        <Tabs
+          value={tab}
+          onValueChange={(v) => switchTab(v as Tab)}
+          activationMode="manual"
+          className="ml-auto self-end"
+        >
+          <TabsList variant="line" aria-label={tr('Jenis editor')} className="h-10 justify-start">
+            {(
+              [
+                ['geofence', 'Geofence'],
+                ['road', tr('Road')],
+                ['sta', tr('Rambu & STA')],
+                ['route', tr('Rute')],
+              ] as const
+            ).map(([k, label]) => (
+              <TabsTrigger key={k} value={k} className="flex-none px-3 text-ui">
+                {label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
       </div>
 
       {/* kiri */}
@@ -255,7 +421,7 @@ export function EditorView() {
         {tab === 'geofence' ? (
           <>
             <div className="flex flex-col gap-2 border-b border-line-subtle p-3">
-              <div className="flex gap-2">
+              <div className={cn('flex gap-2', readOnly && 'hidden')}>
                 <Button size="sm" className="flex-1" onClick={() => startNew('polygon')}>
                   <Plus />
                   Polygon
@@ -336,13 +502,15 @@ export function EditorView() {
                                 {p.isActive ? '' : tr(', nonaktif')}
                               </span>
                             </button>
-                            <Switch
-                              size="sm"
-                              checked={p.isActive}
-                              disabled={toggle.isPending}
-                              onCheckedChange={(v) => toggle.mutate({ id: p.id, isActive: v })}
-                              aria-label={`${p.isActive ? tr('Nonaktifkan') : tr('Aktifkan')} ${p.name}`}
-                            />
+                            {readOnly ? null : (
+                              <Switch
+                                size="sm"
+                                checked={p.isActive}
+                                disabled={toggle.isPending}
+                                onCheckedChange={(v) => toggle.mutate({ id: p.id, isActive: v })}
+                                aria-label={`${p.isActive ? tr('Nonaktifkan') : tr('Aktifkan')} ${p.name}`}
+                              />
+                            )}
                           </li>
                         )
                       })}
@@ -352,8 +520,72 @@ export function EditorView() {
               )}
             </div>
           </>
+        ) : tab === 'road' ? (
+          <RoadList editor={road} readOnly={readOnly} />
+        ) : tab === 'sta' ? (
+          <StaList
+            editor={{
+              ...sta,
+              startNew: () => {
+                sign.select(null)
+                dxf.close()
+                sta.startNew()
+              },
+              select: (id) => {
+                sign.select(null)
+                dxf.close()
+                sta.select(id)
+                zoomToSta(id)
+              },
+            }}
+            readOnly={readOnly}
+            actions={
+              <>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  className="flex-1"
+                  onClick={() => {
+                    sta.select(null)
+                    dxf.close()
+                    sign.startNew()
+                  }}
+                >
+                  <Plus />
+                  {tr('Tambah rambu')}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  className="flex-1"
+                  onClick={() => {
+                    sta.select(null)
+                    sign.select(null)
+                    dxf.start()
+                  }}
+                >
+                  <FileUp />
+                  {tr('Import DXF')}
+                </Button>
+              </>
+            }
+            top={
+              <SignList
+                editor={{
+                  ...sign,
+                  select: (id) => {
+                    sta.select(null)
+                    dxf.close()
+                    sign.select(id)
+                    zoomToSign(id)
+                  },
+                }}
+                readOnly={readOnly}
+              />
+            }
+          />
         ) : (
-          <RouteList editor={route} />
+          <RouteList editor={{ ...route, select: selectRoute }} readOnly={readOnly} />
         )}
       </aside>
 
@@ -365,13 +597,35 @@ export function EditorView() {
             geofences={gfq.data ?? null}
             selectedId={selectedId}
             draft={tab === 'geofence' ? draft : null}
-            tool={tool}
-            onSelect={(id) => select(id)}
+            tool={mapTool}
+            onSelect={(id) => tab === 'geofence' && select(id)}
+            roadDraft={tab === 'road' ? road.points : undefined}
+            roadSmooth={road.smooth}
+            onRoadPoint={road.addPoint}
+            onRoadFinish={road.finish}
+            staPoint={tab === 'sta' ? (sign.placing ? sign.point : sta.point) : null}
+            onStaPoint={sign.placing ? sign.onMapClick : sta.onMapClick}
+            onSignClick={
+              tab === 'sta'
+                ? (id) => {
+                    sta.select(null)
+                    sign.select(id)
+                  }
+                : undefined
+            }
+            highlight={highlight}
+            onRoadClick={pickRoadOnMap}
+            roadFirst={tab !== 'geofence'}
+            showSta={showSta}
+            showSigns={showSigns}
+            dxfPreview={tab === 'sta' ? dxf.geojson : null}
             onDraftChange={setDraft}
             route={tab === 'route' ? route.line : null}
             routeNodes={tab === 'route' ? route.nodes : []}
             onNodeClick={route.onNodeClick}
             focus={focus}
+            trail={trailHours > 0 ? (trail.data?.geojson ?? null) : null}
+            roads={roads.data ?? null}
             className="absolute inset-0"
           />
         ) : meta.isError ? (
@@ -381,7 +635,7 @@ export function EditorView() {
         ) : (
           <Skeleton className="absolute inset-0 rounded-none" />
         )}
-        {tab === 'geofence' ? (
+        {tab === 'geofence' && !readOnly ? (
           <div className="absolute top-3 left-3 flex items-center gap-1 rounded-control border border-line bg-surface-1/95 p-1 shadow-sm">
             <ToolButton
               active={tool === 'select'}
@@ -406,18 +660,72 @@ export function EditorView() {
             </ToolButton>
           </div>
         ) : null}
-        <MapHint tab={tab} tool={tool} draft={draft} routeHint={route.hint} />
+        <MapLayers
+          showSta={showSta}
+          onSta={setShowSta}
+          showSigns={showSigns}
+          onSigns={setShowSigns}
+          trail={
+            readOnly
+              ? undefined
+              : {
+                  hours: trailHours,
+                  fleetId: trailFleet,
+                  onHours: setTrailHours,
+                  onFleet: setTrailFleet,
+                  query: trail,
+                }
+          }
+          className="absolute top-3 right-3"
+        />
+        {tab === 'road' && !readOnly ? (
+          <RoadDrawBar editor={road} className="absolute top-3 left-3 max-w-[calc(100%-23rem)]" />
+        ) : null}
+        {readOnly ? null : (
+          <MapHint
+            tab={tab}
+            tool={tool}
+            draft={draft}
+            routeHint={tab === 'road' ? null : tab === 'sta' ? (sign.hint ?? sta.hint) : route.hint}
+          />
+        )}
+        {/* legenda kiri bawah: baris bawah tengah dipakai petunjuk gambar */}
+        <SiteLegend className="absolute bottom-4 left-3" />
       </div>
 
       {/* kanan */}
       <aside className="min-h-0 border-l border-line bg-surface-1">
         {tab === 'route' ? (
-          <RoutePanel editor={route} />
-        ) : mode.kind === 'idle' ? (
+          <RoutePanel editor={route} readOnly={readOnly} />
+        ) : tab === 'road' ? (
+          <RoadPanel editor={road} readOnly={readOnly} />
+        ) : tab === 'sta' ? (
+          dxf.open && !readOnly ? (
+            <DxfImportPanel editor={dxf} />
+          ) : sign.placing || sign.selected ? (
+            <SignPanel editor={sign} readOnly={readOnly} />
+          ) : (
+            <StaPanel editor={sta} readOnly={readOnly} />
+          )
+        ) : readOnly && selected ? (
+          <GeofenceInfo
+            props={selected.properties}
+            materialName={materialList?.find((m) => m.code === selected.properties.materialCode)?.name}
+            pairName={
+              selected.properties.type === 'destination'
+                ? nameOf(selected.properties.parentId)
+                : (destinationOf(selected.properties.id)?.properties.name ?? null)
+            }
+          />
+        ) : mode.kind === 'idle' || readOnly ? (
           <div className="p-4">
             <EmptyState
               title={tr('Pilih geofence')}
-              description={tr('Klik geofence di daftar atau di peta untuk mengubah, atau gambar yang baru.')}
+              description={
+                readOnly
+                  ? tr('Klik geofence di daftar atau di peta untuk melihat detailnya.')
+                  : tr('Klik geofence di daftar atau di peta untuk mengubah, atau gambar yang baru.')
+              }
             />
           </div>
         ) : mode.kind === 'new' && !draft?.closed ? (
@@ -437,7 +745,36 @@ export function EditorView() {
           <GeofenceForm
             isNew={mode.kind === 'new'}
             id={mode.kind === 'edit' ? mode.id : null}
-            canDelete={mode.kind === 'edit' && selected?.properties.source === 'editor'}
+            canDelete={
+              mode.kind === 'edit' &&
+              selected?.properties.source === 'editor' &&
+              selected.properties.type !== 'destination'
+            }
+            parentName={mode.kind === 'new' ? nameOf(mode.parentId) : nameOf(selected?.properties.parentId)}
+            destination={
+              mode.kind === 'edit' &&
+              selected &&
+              selected.properties.type === form.type &&
+              (form.type === 'loading' || form.type === 'dumping')
+                ? { exists: destinationOf(selected.properties.id) !== null }
+                : null
+            }
+            rebuilding={rebuild.isPending}
+            onRebuildDestination={() => {
+              if (mode.kind !== 'edit') return
+              const id = mode.id
+              if (!destinationOf(id)) return rebuild.mutate(id)
+              void confirm({
+                title: tr('Buat ulang kotak destination?'),
+                message: tr(
+                  'Bentuk kotak destination {0} sekarang diganti hasil road masuk. Tindakan ini tidak bisa dibatalkan.',
+                  nameOf(id) ?? id,
+                ),
+                confirmLabel: tr('Buat ulang'),
+                onConfirm: () => rebuild.mutateAsync(id),
+              })
+            }}
+            onDrawDestination={() => selected && startNew('polygon', selected.properties)}
             savedNode={
               mode.kind === 'edit' && selected?.properties.type === form.type
                 ? { nodeId: selected.properties.nodeId ?? null }
@@ -456,11 +793,18 @@ export function EditorView() {
             onSave={() => save.mutate()}
             onCancel={() => (mode.kind === 'new' ? reset() : select(mode.kind === 'edit' ? mode.id : null))}
             onDelete={() => {
-              if (
-                mode.kind === 'edit' &&
-                window.confirm(`Hapus ${mode.id}? Tindakan ini tidak bisa dibatalkan.`)
-              )
-                remove.mutate(mode.id)
+              if (mode.kind !== 'edit') return
+              const id = mode.id
+              void confirm({
+                title: tr('Hapus geofence {0}?', nameOf(id) ?? id),
+                message: tr(
+                  'Geofence {0} hilang dari peta dan tidak dipakai worker lagi. Tindakan ini tidak bisa dibatalkan.',
+                  id,
+                ),
+                confirmLabel: tr('Hapus geofence'),
+                destructive: true,
+                onConfirm: () => remove.mutateAsync(id),
+              })
             }}
             saving={save.isPending}
             materials={materials}
@@ -511,7 +855,7 @@ function MapHint({
   routeHint: string | null
 }) {
   let text: string | null = null
-  if (tab === 'route') text = routeHint
+  if (tab !== 'geofence') text = routeHint
   else if (tool === 'polygon')
     text =
       draft?.shape === 'polygon' && draft.ring.length >= 3
@@ -520,7 +864,8 @@ function MapHint({
   else if (tool === 'circle')
     text =
       draft && !draft.closed ? tr('Klik lagi untuk menentukan jari-jari') : tr('Klik titik pusat lingkaran')
-  else if (tool === 'edit') text = tr('Geser titik untuk mengubah bentuk, lalu Simpan')
+  else if (tool === 'edit')
+    text = tr('Geser titik untuk mengubah bentuk, seret sudut kotak untuk mengubah ukuran, lalu Simpan')
   if (!text) return null
   return (
     <div className="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 rounded-control border border-line bg-surface-1/95 px-3 py-1.5 text-dense text-ink shadow-sm">

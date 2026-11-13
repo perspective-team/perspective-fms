@@ -11,13 +11,16 @@ export type AccessGroup = (typeof ACCESS_GROUPS)[number]
 
 export const ACCESS_KEYS = [
   'live',
+  'units',
   'overview',
   'alerts',
   'attendance',
+  'operators',
   'cameras',
   'dispatch',
   'chat',
   'geofences',
+  'site_editor',
   'maintenance',
   'production',
   'fuel',
@@ -50,6 +53,13 @@ export const ACCESS_CATALOG: readonly AccessCatalogItem[] = [
     lockedTo: null,
   },
   {
+    key: 'units',
+    group: 'monitoring',
+    label: 'Unit',
+    description: 'Daftar semua unit, kondisi live, dan detail per unit',
+    lockedTo: null,
+  },
+  {
     key: 'overview',
     group: 'monitoring',
     label: 'Ringkasan',
@@ -68,6 +78,13 @@ export const ACCESS_CATALOG: readonly AccessCatalogItem[] = [
     group: 'monitoring',
     label: 'Kehadiran',
     description: 'Hadir, terlambat, dan belum hadir operator per shift',
+    lockedTo: null,
+  },
+  {
+    key: 'operators',
+    group: 'monitoring',
+    label: 'Operator',
+    description: 'Foto, nama, dan NIK setiap operator',
     lockedTo: null,
   },
   {
@@ -94,8 +111,15 @@ export const ACCESS_CATALOG: readonly AccessCatalogItem[] = [
   {
     key: 'geofences',
     group: 'controlling',
-    label: 'Rute & Geofence',
-    description: 'Ubah geofence dan buat rute',
+    label: 'Site Monitoring',
+    description: 'Lihat peta site, geofence, jalan, dan rambu',
+    lockedTo: null,
+  },
+  {
+    key: 'site_editor',
+    group: 'controlling',
+    label: 'Site Editor',
+    description: 'Ubah geofence, jalan, STA, rambu, dan rute',
     lockedTo: null,
   },
   {

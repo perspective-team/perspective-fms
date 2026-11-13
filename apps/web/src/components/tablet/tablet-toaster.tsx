@@ -81,6 +81,8 @@ function metaFor(t: Pick<TabletToast, 'kind' | 'detail'>): Meta {
         stripe: 'bg-accent',
         chip: 'bg-accent text-accent-ink',
       }
+    case 'sign':
+      return { icon: TriangleAlert, label: tr('Rambu'), stripe: 'bg-st-delay', chip: 'bg-st-delay text-bg' }
   }
 }
 
@@ -103,6 +105,9 @@ const DETAIL_LABEL: Record<string, () => string> = {
   material: () => tr('Material'),
   task: () => tr('Tugas'),
   note: () => tr('Catatan'),
+  sign: () => tr('Rambu'),
+  distance: () => tr('Jarak'),
+  road: () => tr('Lokasi jalan'),
 }
 
 function actionFor(t: TabletToast): { action: ToastAction; label: string; icon: LucideIcon } | null {

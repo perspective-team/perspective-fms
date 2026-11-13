@@ -1,14 +1,24 @@
-import { Ban, Flag, Gauge, Pickaxe, Truck, Warehouse } from 'lucide-react'
+import type { SignType } from '@fms/shared'
+import { Ban, Flag, Gauge, Pickaxe, SquareDashed, Truck, Warehouse } from 'lucide-react'
 import { localized } from '@/lib/i18n'
 
-export const GF_TYPES = ['loading', 'dumping', 'speed_zone', 'restricted', 'checkpoint', 'facility'] as const
+export const GF_TYPES = [
+  'loading',
+  'dumping',
+  'destination',
+  'speed_zone',
+  'restricted',
+  'checkpoint',
+  'facility',
+] as const
 export type GfType = (typeof GF_TYPES)[number]
 
 export const GF_TYPE_LABEL: Record<GfType, string> = localized(
   localized(
     localized({
-      loading: 'Area muat',
-      dumping: 'Area buang',
+      loading: 'Area front',
+      dumping: 'Processor',
+      destination: 'Destination',
       speed_zone: 'Zona speed',
       restricted: 'Area terlarang',
       checkpoint: 'Checkpoint',
@@ -20,6 +30,7 @@ export const GF_TYPE_LABEL: Record<GfType, string> = localized(
 export const GF_TYPE_ICON = {
   loading: Pickaxe,
   dumping: Truck,
+  destination: SquareDashed,
   speed_zone: Gauge,
   restricted: Ban,
   checkpoint: Flag,
@@ -30,16 +41,33 @@ export const GF_TYPE_ICON = {
 export const GF_TYPE_DOT: Record<GfType, string> = {
   loading: 'bg-gf-loading',
   dumping: 'bg-gf-dumping',
+  destination: 'bg-gf-destination',
   speed_zone: 'bg-accent',
   restricted: 'bg-st-breakdown',
   checkpoint: 'bg-ink-2',
   facility: 'bg-ink-3',
 }
 
+/** Nama jenis rambu (urutan = `SIGN_TYPES`). */
+export const SIGN_LABEL: Record<SignType, string> = localized({
+  speed_limit: 'Batas speed',
+  uphill: 'Tanjakan',
+  downhill: 'Turunan',
+  sharp_curve: 'Tikungan tajam',
+  intersection: 'Simpang',
+  stop: 'Stop',
+  equipment_area: 'Area kerja alat',
+  dust: 'Debu / jarak pandang',
+  no_overtaking: 'Larangan menyalip',
+  text: 'Teks bebas',
+})
+
 export type GfProps = {
   id: string
   name: string
   type: GfType
+  /** area kerja pemilik kotak destination (null untuk tipe lain) */
+  parentId: string | null
   speedLimitKmh: number | null
   materialCode: string | null
   loaderUnitId: string | null

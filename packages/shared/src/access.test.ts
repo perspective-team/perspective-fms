@@ -66,13 +66,16 @@ describe('katalog hak akses', () => {
         homeKey: 'live',
         keys: [
           'live',
+          'units',
           'overview',
           'alerts',
           'attendance',
+          'operators',
           'cameras',
           'dispatch',
           'chat',
           'geofences',
+          'site_editor',
           'maintenance',
           'production',
           'fuel',
@@ -85,15 +88,28 @@ describe('katalog hak akses', () => {
       safety: {
         fullAccess: false,
         homeKey: 'live',
-        keys: ['live', 'alerts', 'attendance', 'cameras', 'chat', 'safety', 'playback', 'reports'],
+        keys: [
+          'live',
+          'units',
+          'alerts',
+          'attendance',
+          'operators',
+          'cameras',
+          'chat',
+          'safety',
+          'playback',
+          'reports',
+        ],
       },
       manager: {
         fullAccess: false,
         homeKey: 'overview',
         keys: [
           'live',
+          'units',
           'overview',
           'attendance',
+          'operators',
           'maintenance',
           'production',
           'fuel',
@@ -105,7 +121,7 @@ describe('katalog hak akses', () => {
       maintenance: {
         fullAccess: false,
         homeKey: 'maintenance',
-        keys: ['live', 'alerts', 'maintenance', 'fuel', 'reports', 'master'],
+        keys: ['live', 'units', 'alerts', 'maintenance', 'fuel', 'reports', 'master'],
       },
       admin: {
         fullAccess: false,
@@ -114,7 +130,12 @@ describe('katalog hak akses', () => {
       },
       developer: { fullAccess: true, homeKey: 'live', keys: [] },
     })
-    expect(map.admin.keys).toHaveLength(16)
+    expect(map.admin.keys).toHaveLength(19)
+    expect(ACCESS_CATALOG.find((c) => c.key === 'geofences')?.label).toBe('Site Monitoring')
+    expect(ACCESS_CATALOG.find((c) => c.key === 'site_editor')).toMatchObject({
+      group: 'controlling',
+      label: 'Site Editor',
+    })
   })
 
   it('key versi hak akses', () => {

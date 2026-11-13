@@ -23,6 +23,8 @@ export type FleetCard = {
   dumpGeofenceId: string | null
   dumpName: string | null
   haulKm: number | null
+  loaderCrewAName: string | null
+  loaderCrewBName: string | null
   truckIds: string[]
   calibration: FleetCalibration
   mfPlan: number
@@ -148,9 +150,9 @@ export function fleetIssueText(issue: FleetIssue, names: { loader?: string | nul
         issue.ref ?? '',
       )
     case 'loader_no_load_area':
-      return tr('{0} belum punya area muat aktif. Buat area muat untuk {0} di Rute & Geofence dulu.', loader)
+      return tr('{0} belum punya area front aktif. Buat area front untuk {0} di Site Editor dulu.', loader)
     case 'load_area_no_node':
-      return tr('Area muat {0} belum terhubung ke jalan. Perluas area muat di Rute & Geofence.', loader)
+      return tr('Area front {0} belum terhubung ke jalan. Perluas area front di Site Editor.', loader)
     case 'material_required':
       return tr('Pilih material.')
     case 'material_inactive':
@@ -161,7 +163,7 @@ export function fleetIssueText(issue: FleetIssue, names: { loader?: string | nul
       return tr('Titik buang ini nonaktif. Pilih titik buang lain.')
     case 'dump_no_node':
       return tr(
-        'Titik buang ini belum terhubung ke jalan. Perluas areanya di Rute & Geofence atau pilih titik lain.',
+        'Titik buang ini belum terhubung ke jalan. Perluas areanya di Site Editor atau pilih titik lain.',
       )
     case 'dump_material_mismatch':
       return tr('Titik buang ini khusus material {0}. Pilih titik buang yang cocok.', issue.ref ?? '')

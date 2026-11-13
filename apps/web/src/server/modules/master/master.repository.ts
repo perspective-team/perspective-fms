@@ -19,8 +19,18 @@ export async function delayCodes(): Promise<DelayCodeRow[]> {
 
 /** Daftar operator tanpa data sensitif (sim_profile & PIN tidak pernah keluar). */
 export async function operators() {
-  return db()<{ id: string; name: string; crew: string; role: string; title: string | null }[]>`
-    SELECT id, full_name AS name, crew, role, title FROM operator WHERE is_active ORDER BY id`
+  return db()<
+    {
+      id: string
+      name: string
+      crew: string
+      role: string
+      title: string | null
+      photoUpdatedAt: Date | null
+    }[]
+  >`
+    SELECT id, full_name AS name, crew, role, title, photo_updated_at
+    FROM operator WHERE is_active ORDER BY id`
 }
 
 export async function unitsDetail() {
@@ -64,8 +74,8 @@ export async function equipmentModels() {
 }
 
 export async function delayCodesDetail() {
-  return db()<(DelayCodeRow & { isActive: boolean })[]>`
-    SELECT code, category, name, is_active FROM delay_code ORDER BY code`
+  return db()<(DelayCodeRow & { pinned: boolean; isActive: boolean })[]>`
+    SELECT code, category, name, pinned, is_active FROM delay_code ORDER BY code`
 }
 
 export type QuickMessageRow = { code: string; kind: string; text: string; sort: number; isActive: boolean }
@@ -189,12 +199,13 @@ export async function deleteOperator(tx: Sql, id: string): Promise<boolean> {
 
 export async function insertDelayCode(tx: Sql, c: DelayCodeCreateInput): Promise<void> {
   await tx`
-    INSERT INTO delay_code (code, category, name, is_active) VALUES (${c.code}, ${c.category}, ${c.name}, ${c.isActive})`
+    INSERT INTO delay_code (code, category, name, pinned, is_active)
+    VALUES (${c.code}, ${c.category}, ${c.name}, ${c.pinned}, ${c.isActive})`
 }
 
 export async function updateDelayCode(tx: Sql, code: string, c: DelayCodeUpdateInput): Promise<boolean> {
   const rows = await tx`
-    UPDATE delay_code SET category = ${c.category}, name = ${c.name}, is_active = ${c.isActive}
+    UPDATE delay_code SET category = ${c.category}, name = ${c.name}, pinned = ${c.pinned}, is_active = ${c.isActive}
     WHERE code = ${code} RETURNING code`
   return rows.length > 0
 }

@@ -16,7 +16,7 @@ Semua data demo **fiktif** tapi dibuat masuk akal untuk tambang batubara open pi
 | `road-network.geojson` | 21 segmen jalan (E01 sampai E21): `road`, `kind`, `length_m`, `speed_limit_kmh`, `width_m`, `grade_pct` |
 | `routes.json` | 37 rute siap pakai: haul & return tiap fleet, plus rute dari tiap titik muat/buang ke Fuel Station, Workshop, Parkir |
 | `km-markers.geojson` | patok KM HR-01 tiap 0,5 km (KM 0 di ROM). KM 5,0 tepat di jalur Fleet EX-02 (buat skenario ban pecah) |
-| `geofences.geojson` | 31 geofence: area muat (5), area buang (4), checkpoint (6), zona speed (5), area terlarang (7: zona peledakan yang default nonaktif, lereng rawan longsor, 3 kolam pengendapan, 2 sump pit), fasilitas (4) |
+| `geofences.geojson` | 31 geofence: area front (5), area disposal (4), checkpoint (6), zona speed (5), area terlarang (7: zona peledakan yang default nonaktif, lereng rawan longsor, 3 kolam pengendapan, 2 sump pit), fasilitas (4) |
 | `cameras.geojson` | 6 CCTV tetap |
 | `glyphs/` | glyph PBF Noto Sans untuk label MapLibre (OFL) |
 

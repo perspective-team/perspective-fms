@@ -57,7 +57,8 @@ function makeProcessor(units: LiveUnit[], interpretation?: Record<string, unknow
       ]),
     ),
     locator: { describe: () => ({ label: 'HR-01 KM 1,0' }) },
-    interpreter: { process: () => interpretation ?? null },
+    fleets: new Map([['F1', { id: 'F1', loadGeofenceId: 'GF-LZ-01', dumpGeofenceId: 'GF-DZ-T1' }]]),
+    interpreter: { process: vi.fn(() => interpretation ?? null) },
   } as unknown as Ctx
   const writer = { enqueue: vi.fn(), addTelemetry: vi.fn(), addFuel: vi.fn() } as unknown as DbWriter
   const p = new Processor(ctx, {} as Db, {} as Redis, writer, { saveIntervalS: 5 })
@@ -100,7 +101,7 @@ const resolved = (unitId: string, n: number) =>
   }) as const
 
 describe('Processor: breakdown selesai', () => {
-  it('unit bertablet jadi Standby S06, unit tanpa sesi Operasi, unit ditahan Standby S07', async () => {
+  it('unit bertablet jadi Standby S06, unit tanpa sesi Operasi, unit ditahan (sesi ditutup saat perbaikan selesai) Standby S14', async () => {
     const p = makeProcessor([
       liveUnit('DT-101', { opStatus: 'breakdown', status: 'breakdown', sessionOperatorId: 'OPR-1001' }),
       liveUnit('DT-102', { opStatus: 'breakdown', status: 'breakdown' }),
@@ -111,7 +112,7 @@ describe('Processor: breakdown selesai', () => {
     await p.handleOps(resolved('DT-103', 3))
     expect(p.units.get('DT-101')).toMatchObject({ opStatus: 'standby', opReason: 'S06', status: 'standby' })
     expect(p.units.get('DT-102')).toMatchObject({ opStatus: 'operating', opReason: null })
-    expect(p.units.get('DT-103')).toMatchObject({ opStatus: 'standby', opReason: 'S07', reason: 'S07' })
+    expect(p.units.get('DT-103')).toMatchObject({ opStatus: 'standby', opReason: 'S14', reason: 'S14' })
   })
 })
 
@@ -136,6 +137,16 @@ describe('Processor: tiba di tujuan perintah', () => {
       status: 'standby',
       reason: 'S06',
     })
+  })
+
+  it('target fleet (area front + processor) dikirim ke interpreter', () => {
+    const p = makeProcessor([liveUnit('DT-103', {})], interpretation({ x: 5, y: 0 }))
+    p.handleTelemetry({ v: 1, unitId: 'DT-103', ts: new Date(TS + 60_000).toISOString() } as never)
+    const ctx = (p as unknown as { ctx: Ctx }).ctx
+    expect(ctx.interpreter.process).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ targets: { loadGeofenceId: 'GF-LZ-01', dumpGeofenceId: 'GF-DZ-T1' } }),
+    )
   })
 })
 
@@ -185,11 +196,21 @@ describe('Processor.liteUnits', () => {
       liveUnit('DT-101', { status: 'standby', reason: 'S06', opStatus: 'standby', opReason: 'S06' }),
       liveUnit('DT-102', { status: 'operating', reason: null }),
     ])
-    const lite = p.liteUnits()
+    const lite = p.liteUnits('2026-11-11:DS')
     const a = lite.find((u) => u.id === 'DT-101')
     const b = lite.find((u) => u.id === 'DT-102')
     expect(a?.rs).toBe('S06')
     expect(b?.rs).toBeNull()
     expect(b && 'rs' in b).toBe(true)
+  })
+
+  it('mengirim rit shift berjalan, 0 kalau rit milik shift lain', () => {
+    const p = makeProcessor([
+      liveUnit('DT-101', { rit: 4, ritShiftKey: '2026-11-11:DS' }),
+      liveUnit('DT-102', { rit: 7, ritShiftKey: '2026-11-10:NS' }),
+    ])
+    const lite = p.liteUnits('2026-11-11:DS')
+    expect(lite.find((u) => u.id === 'DT-101')?.rit).toBe(4)
+    expect(lite.find((u) => u.id === 'DT-102')?.rit).toBe(0)
   })
 })

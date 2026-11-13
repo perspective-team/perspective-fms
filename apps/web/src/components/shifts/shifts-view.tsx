@@ -12,6 +12,7 @@ import {
   scheduleFromWire,
   shiftAtIn,
   shiftsBetween,
+  tzLabel,
   versionFromWire,
 } from '@fms/domain'
 import type { ShiftCode } from '@fms/shared'
@@ -114,7 +115,7 @@ export function ShiftsView({ nav }: { nav?: React.ReactNode }) {
   const derived = useMemo(() => (q.data ? derive(q.data) : null), [q.data])
 
   return (
-    <PageBody className="max-w-5xl gap-6">
+    <PageBody className="gap-6">
       <PageHeader
         title={tr('Jam shift')}
         description={tr(
@@ -403,7 +404,9 @@ function EditSection({
       setBlurred({})
       onSaved(next)
       const t = new Date(body.expectTransitionStart)
-      toast.success(tr('Jadwal shift disimpan, berlaku mulai {0} {1}', fmtWeekdayDate(t), fmtTime(t)))
+      toast.success(
+        tr('Jadwal shift disimpan, berlaku mulai {0} {1}', fmtWeekdayDate(t), `${fmtTime(t)} ${tzLabel()}`),
+      )
     },
     onError: (e) => {
       setConfirmOpen(false)
@@ -451,6 +454,7 @@ function EditSection({
             key={f}
             id={`shift-${f}`}
             label={tr(FIELD_LABEL[f])}
+            required
             value={form[f]}
             onChange={(v) => setForm((cur) => ({ ...cur, [f]: v }))}
             onBlur={() => setBlurred((cur) => ({ ...cur, [f]: true }))}

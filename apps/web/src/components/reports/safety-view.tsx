@@ -4,19 +4,22 @@ import { fmtDateTime, fmtNumber, OVERSPEED_LABEL } from '@fms/domain'
 import type { AlertLite } from '@fms/shared'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { FeatureCollection } from 'geojson'
-import { EyeOff } from 'lucide-react'
+import { EyeOff, Gauge, SearchX } from 'lucide-react'
 import Link from 'next/link'
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { SEV } from '@/components/alerts/severity'
+import { Badge } from '@/components/live/status-badge'
 import { PointsMap } from '@/components/map/points-map'
 import { PageBody, PageHeader } from '@/components/shell/page-header'
 import { PeriodFilter, type PeriodPreset } from '@/components/shell/period-filter'
-import { ErrorState, LoadingRows, Skeleton } from '@/components/states/states'
+import { matchesQuery, SearchInput } from '@/components/shell/search-input'
+import { EmptyState, ErrorState, LoadingRows, Skeleton } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
 import { ApiError, api } from '@/lib/api'
 import { localized, tr } from '@/lib/i18n'
 import { useSiteMeta } from '@/lib/queries'
+import { ALERT_STATUS, ALERT_TONE, FATIGUE_LEVEL } from '@/lib/status'
 import { cn } from '@/lib/utils'
 
 type Ev = {
@@ -68,21 +71,6 @@ type Safety = {
   counts: { minor: number; major: number; critical: number }
 }
 
-const FATIGUE_LEVEL: Record<'warning' | 'critical', string> = localized(
-  localized(localized({ warning: 'Tanda lelah', critical: 'Mengantuk' })),
-)
-const ALERT_STATUS: Record<AlertLite['status'], string> = localized(
-  localized(
-    localized({
-      open: 'Baru',
-      acknowledged: 'Diterima',
-      in_progress: 'Ditangani',
-      resolved: 'Selesai',
-      dismissed: 'Diabaikan',
-    }),
-  ),
-)
-
 const STATUS: Record<string, string> = localized(
   localized(
     localized({
@@ -94,11 +82,23 @@ const STATUS: Record<string, string> = localized(
   ),
 )
 const SEV_DOT = { minor: 'bg-st-delay', major: 'bg-sev-serious', critical: 'bg-st-breakdown' } as const
+const SEVERITIES = ['minor', 'major', 'critical'] as const
+// tindak lanjut: new & acknowledged sama-sama belum ditindak (tombol bina/tutup masih tampil)
+const FOLLOW_UP = [
+  { key: 'open', label: () => tr('Belum ditindak'), statuses: ['new', 'acknowledged'] },
+  { key: 'coached', label: () => tr('Sudah dibina'), statuses: ['coached'] },
+  { key: 'closed', label: () => tr('Ditutup'), statuses: ['closed'] },
+]
+const SELECT = 'h-8 rounded-control border border-line bg-surface-2 px-2 text-dense text-ink'
 
 export function SafetyView() {
   const qc = useQueryClient()
   const [period, setPeriod] = useState<PeriodPreset>('7d')
   const [note, setNote] = useState<Record<number, string>>({})
+  const [search, setSearch] = useState('')
+  const [sev, setSev] = useState<Ev['severity'] | 'all'>('all')
+  const [follow, setFollow] = useState<string>('all')
+  const [unit, setUnit] = useState('all')
   const meta = useSiteMeta()
   const q = useQuery({
     queryKey: ['safety', period],
@@ -120,16 +120,45 @@ export function SafetyView() {
     },
     onError: (e) => toast.error(e instanceof ApiError ? e.message : tr('Gagal menyimpan')),
   })
+  const units = useMemo(() => [...new Set((d?.events ?? []).map((e) => e.unitId))].sort(), [d])
+  const followStatuses = FOLLOW_UP.find((f) => f.key === follow)?.statuses
+  const events = useMemo(
+    () =>
+      (d?.events ?? []).filter(
+        (e) =>
+          (sev === 'all' || e.severity === sev) &&
+          (!followStatuses || followStatuses.includes(e.status)) &&
+          (unit === 'all' || e.unitId === unit) &&
+          matchesQuery(search, e.operatorName, e.unitId, e.locationLabel),
+      ),
+    [d, sev, followStatuses, unit, search],
+  )
+  // skor operator ikut kotak cari: cocok lewat nama/crew, atau lewat unit/lokasi event miliknya
+  const operators = useMemo(() => {
+    const hay = new Map<string, string>()
+    for (const e of d?.events ?? []) {
+      if (e.operatorName)
+        hay.set(e.operatorName, `${hay.get(e.operatorName) ?? ''} ${e.unitId} ${e.locationLabel ?? ''}`)
+    }
+    return (d?.operators ?? []).filter((o) => matchesQuery(search, o.name, `Crew ${o.crew}`, hay.get(o.name)))
+  }, [d, search])
+  const filtered = search.trim() !== '' || sev !== 'all' || follow !== 'all' || unit !== 'all'
+  const clearFilters = () => {
+    setSearch('')
+    setSev('all')
+    setFollow('all')
+    setUnit('all')
+  }
   const points = useMemo<FeatureCollection>(
     () => ({
       type: 'FeatureCollection',
-      features: (d?.events ?? []).map((e) => ({
+      features: events.map((e) => ({
         type: 'Feature',
         geometry: { type: 'Point', coordinates: [e.lon, e.lat] },
         properties: { severity: e.severity },
       })),
     }),
-    [d],
+    [events],
   )
 
   return (
@@ -150,6 +179,68 @@ export function SafetyView() {
         />
       ) : (
         <>
+          <div className="flex flex-wrap items-center gap-2">
+            <fieldset className="flex gap-1">
+              <legend className="sr-only">{tr('Tingkat')}</legend>
+              {(['all', ...SEVERITIES] as const).map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  aria-pressed={sev === s}
+                  onClick={() => setSev(s)}
+                  className={cn(
+                    'inline-flex h-8 items-center gap-1.5 rounded-control border px-3 text-dense',
+                    sev === s
+                      ? 'border-accent/60 bg-surface-3 text-ink'
+                      : 'border-line text-ink-2 hover:bg-surface-2',
+                  )}
+                >
+                  {s === 'all' ? (
+                    tr('Semua tingkat')
+                  ) : (
+                    <>
+                      <span aria-hidden className={cn('size-2 rounded-full', SEV_DOT[s])} />
+                      {OVERSPEED_LABEL[s]}
+                    </>
+                  )}
+                </button>
+              ))}
+            </fieldset>
+            <label className="flex items-center gap-2 text-dense text-ink-2">
+              {tr('Tindak lanjut')}
+              <select value={follow} onChange={(e) => setFollow(e.target.value)} className={SELECT}>
+                <option value="all">{tr('Semua')}</option>
+                {FOLLOW_UP.map((f) => (
+                  <option key={f.key} value={f.key}>
+                    {f.label()}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="flex items-center gap-2 text-dense text-ink-2">
+              Unit
+              <select value={unit} onChange={(e) => setUnit(e.target.value)} className={SELECT}>
+                <option value="all">{tr('Semua unit')}</option>
+                {units.map((u) => (
+                  <option key={u} value={u}>
+                    {u}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {filtered ? (
+              <Button size="sm" variant="ghost" onClick={clearFilters}>
+                {tr('Hapus filter')}
+              </Button>
+            ) : null}
+            <SearchInput
+              value={search}
+              onChange={setSearch}
+              placeholder={tr('Cari operator, unit, atau lokasi')}
+              className="ml-auto"
+            />
+          </div>
+
           <div className="grid gap-4 xl:grid-cols-[1fr_1fr]">
             <section className="flex flex-col gap-3 rounded-control border border-line bg-surface-1 p-4">
               <div className="flex items-baseline justify-between">
@@ -195,7 +286,14 @@ export function SafetyView() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-line-subtle">
-                    {d.operators.slice(0, 30).map((o) => (
+                    {operators.length === 0 ? (
+                      <tr>
+                        <td colSpan={6} className="px-4 py-3 text-ink-2">
+                          {tr('Tidak ada operator yang cocok')}
+                        </td>
+                      </tr>
+                    ) : null}
+                    {operators.slice(0, 30).map((o) => (
                       <tr key={o.operatorId}>
                         <td className="px-4 py-1.5 text-ink">
                           {o.name} <span className="text-ink-3">Crew {o.crew}</span>
@@ -226,83 +324,112 @@ export function SafetyView() {
             <header className="flex items-baseline justify-between border-b border-line px-4 py-3">
               <h2 className="text-section font-semibold text-ink">{tr('Event overspeed')}</h2>
               <span className="text-label text-ink-2">
-                {tr('{0} event, {1}', d.events.length, d.period.label)}
+                {filtered
+                  ? tr('{0} dari {1} event, {2}', events.length, d.events.length, d.period.label)
+                  : tr('{0} event, {1}', d.events.length, d.period.label)}
               </span>
             </header>
-            <div className="max-h-[560px] overflow-auto">
-              <table className="w-full text-dense">
-                <thead className="sticky top-0 bg-surface-1 text-label text-ink-2">
-                  <tr className="border-b border-line">
-                    <th className="px-4 py-2 text-left font-medium">{tr('Waktu')}</th>
-                    <th className="px-4 py-2 text-left font-medium">Unit</th>
-                    <th className="px-4 py-2 text-left font-medium">Operator</th>
-                    <th className="px-4 py-2 text-left font-medium">{tr('Lokasi')}</th>
-                    <th className="px-4 py-2 text-right font-medium">{tr('Speed / batas')}</th>
-                    <th className="px-4 py-2 text-right font-medium">{tr('Durasi')}</th>
-                    <th className="px-4 py-2 text-left font-medium">{tr('Tingkat')}</th>
-                    <th className="px-4 py-2 text-left font-medium">{tr('Tindak lanjut')}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-line-subtle">
-                  {d.events.map((e) => (
-                    <tr key={e.id} className="align-top">
-                      <td className="tabular px-4 py-2 text-ink-2">{fmtDateTime(e.startedAt)}</td>
-                      <td className="px-4 py-2 font-semibold text-ink">{e.unitId}</td>
-                      <td className="px-4 py-2 text-ink-2">{e.operatorName ?? '-'}</td>
-                      <td className="max-w-[240px] px-4 py-2 text-ink-2">{e.locationLabel}</td>
-                      <td className="tabular px-4 py-2 text-right">
-                        <span className="font-semibold text-sev-serious">{fmtNumber(e.maxSpeedKmh)}</span>
-                        <span className="text-ink-3"> {tr('/ {0} km/jam', e.speedLimitKmh)}</span>
-                      </td>
-                      <td className="tabular px-4 py-2 text-right text-ink-2">
-                        {tr('{0} dtk', e.durationS ?? '-')}
-                      </td>
-                      <td className="px-4 py-2">
-                        <span className="inline-flex items-center gap-1.5 text-ink">
-                          <span aria-hidden className={cn('size-2 rounded-full', SEV_DOT[e.severity])} />
-                          {OVERSPEED_LABEL[e.severity]}
-                        </span>
-                      </td>
-                      <td className="px-4 py-2">
-                        {e.status === 'new' || e.status === 'acknowledged' ? (
-                          <div className="flex flex-col gap-1.5">
-                            <input
-                              value={note[e.id] ?? ''}
-                              onChange={(x) => setNote((n) => ({ ...n, [e.id]: x.target.value }))}
-                              placeholder={tr('Catatan pembinaan')}
-                              aria-label={tr('Catatan untuk {0}', e.unitId)}
-                              className="h-7 w-48 rounded-control border border-line bg-surface-2 px-2 text-label text-ink"
-                            />
-                            <div className="flex gap-1">
-                              <Button
-                                size="sm"
-                                disabled={act.isPending}
-                                onClick={() => act.mutate({ id: e.id, status: 'coached', notes: note[e.id] })}
-                              >
-                                {tr('Sudah dibina')}
-                              </Button>
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                disabled={act.isPending}
-                                onClick={() => act.mutate({ id: e.id, status: 'closed', notes: note[e.id] })}
-                              >
-                                {tr('Tutup')}
-                              </Button>
-                            </div>
-                          </div>
-                        ) : (
-                          <span className="text-ink-2">
-                            {STATUS[e.status]}
-                            {e.notes ? <span className="block text-label text-ink-3">{e.notes}</span> : null}
-                          </span>
-                        )}
-                      </td>
+            {d.events.length === 0 ? (
+              <EmptyState
+                icon={Gauge}
+                className="m-4"
+                title={tr('Belum ada overspeed di periode ini')}
+                description={tr('Event overspeed dari GPS dan dashcam akan muncul di sini begitu terjadi.')}
+              />
+            ) : events.length === 0 ? (
+              <EmptyState
+                icon={SearchX}
+                className="m-4"
+                title={tr('Tidak ada event yang cocok dengan filter')}
+                description={tr('Ubah kata kunci atau hapus filter untuk melihat event lain.')}
+                action={
+                  <Button size="sm" variant="secondary" onClick={clearFilters}>
+                    {tr('Hapus filter')}
+                  </Button>
+                }
+              />
+            ) : (
+              <div className="max-h-[560px] overflow-auto">
+                <table className="w-full text-dense">
+                  <thead className="sticky top-0 bg-surface-1 text-label text-ink-2">
+                    <tr className="border-b border-line">
+                      <th className="px-4 py-2 text-left font-medium">{tr('Waktu')}</th>
+                      <th className="px-4 py-2 text-left font-medium">Unit</th>
+                      <th className="px-4 py-2 text-left font-medium">Operator</th>
+                      <th className="px-4 py-2 text-left font-medium">{tr('Lokasi')}</th>
+                      <th className="px-4 py-2 text-right font-medium">{tr('Speed / batas')}</th>
+                      <th className="px-4 py-2 text-right font-medium">{tr('Durasi')}</th>
+                      <th className="px-4 py-2 text-left font-medium">{tr('Tingkat')}</th>
+                      <th className="px-4 py-2 text-left font-medium">{tr('Tindak lanjut')}</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody className="divide-y divide-line-subtle">
+                    {events.map((e) => (
+                      <tr key={e.id} className="align-top">
+                        <td className="tabular px-4 py-2 text-ink-2">{fmtDateTime(e.startedAt)}</td>
+                        <td className="px-4 py-2 font-semibold text-ink">{e.unitId}</td>
+                        <td className="px-4 py-2 text-ink-2">{e.operatorName ?? '-'}</td>
+                        <td className="max-w-[240px] px-4 py-2 text-ink-2">{e.locationLabel}</td>
+                        <td className="tabular px-4 py-2 text-right">
+                          <span className="font-semibold text-sev-serious">{fmtNumber(e.maxSpeedKmh)}</span>
+                          <span className="text-ink-3"> {tr('/ {0} km/jam', e.speedLimitKmh)}</span>
+                        </td>
+                        <td className="tabular px-4 py-2 text-right text-ink-2">
+                          {tr('{0} dtk', e.durationS ?? '-')}
+                        </td>
+                        <td className="px-4 py-2">
+                          <span className="inline-flex items-center gap-1.5 text-ink">
+                            <span aria-hidden className={cn('size-2 rounded-full', SEV_DOT[e.severity])} />
+                            {OVERSPEED_LABEL[e.severity]}
+                          </span>
+                        </td>
+                        <td className="px-4 py-2">
+                          {e.status === 'new' || e.status === 'acknowledged' ? (
+                            <div className="flex flex-col gap-1.5">
+                              <input
+                                value={note[e.id] ?? ''}
+                                onChange={(x) => setNote((n) => ({ ...n, [e.id]: x.target.value }))}
+                                placeholder={tr('Catatan pembinaan')}
+                                aria-label={tr('Catatan untuk {0}', e.unitId)}
+                                className="h-7 w-48 rounded-control border border-line bg-surface-2 px-2 text-label text-ink"
+                              />
+                              <div className="flex gap-1">
+                                <Button
+                                  size="sm"
+                                  disabled={act.isPending}
+                                  onClick={() =>
+                                    act.mutate({ id: e.id, status: 'coached', notes: note[e.id] })
+                                  }
+                                >
+                                  {tr('Sudah dibina')}
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  disabled={act.isPending}
+                                  onClick={() =>
+                                    act.mutate({ id: e.id, status: 'closed', notes: note[e.id] })
+                                  }
+                                >
+                                  {tr('Tutup')}
+                                </Button>
+                              </div>
+                            </div>
+                          ) : (
+                            <span className="text-ink-2">
+                              {STATUS[e.status]}
+                              {e.notes ? (
+                                <span className="block text-label text-ink-3">{e.notes}</span>
+                              ) : null}
+                            </span>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </section>
 
           <section className="rounded-control border border-line bg-surface-1">
@@ -346,11 +473,8 @@ export function SafetyView() {
                           </span>
                         </td>
                         <td className="px-4 py-2">
-                          <Link
-                            href={`/alerts?id=${f.id}`}
-                            className="text-ink underline-offset-2 hover:underline"
-                          >
-                            {ALERT_STATUS[f.status]}
+                          <Link href={`/alerts?id=${f.id}`} className="underline-offset-2 hover:underline">
+                            <Badge tone={ALERT_TONE[f.status]}>{ALERT_STATUS[f.status]}</Badge>
                           </Link>
                         </td>
                       </tr>

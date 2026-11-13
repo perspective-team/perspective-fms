@@ -154,7 +154,15 @@ export const DEFAULT_CYCLE_RULES: CycleRules = {
   max_cycle_min: 120,
 }
 
-export type ZoneRef = { id: string; materialCode: string | null; loaderUnitId?: string | null }
+export type ZoneRef = {
+  id: string
+  materialCode: string | null
+  loaderUnitId?: string | null
+  /** area kerja punya kotak destination: siklus pakai aturan 2 kotak */
+  paired?: boolean
+  /** area ini target fleet truk saat ini (false = fleet lain, cuma dihitung kalau truk berhenti) */
+  target?: boolean
+}
 
 export type CycleSample = {
   ts: number
@@ -163,6 +171,10 @@ export type CycleSample = {
   stepM: number
   loadZone: ZoneRef | null
   dumpZone: ZoneRef | null
+  /** truk di kotak destination area front: ZoneRef area front-nya */
+  loadQueueZone?: ZoneRef | null
+  /** truk di kotak destination processor: ZoneRef processor-nya */
+  dumpQueueZone?: ZoneRef | null
   /** truk berhenti di samping excavator (giliran dimuat) */
   atLoader: boolean
   /** truk di titik buang */
@@ -216,6 +228,8 @@ export type CycleClose = {
 export type CycleOutput = { record?: CycleRecord; close?: CycleClose }
 
 const STOP_KMH = 3
+/** Berhenti minimal ini (detik, berturut-turut) di kotak fleet lain baru dihitung antri/muat/buang di sana. */
+const FOREIGN_STOP_S = 20
 
 export class CycleTracker {
   loaded = false
@@ -240,6 +254,16 @@ export class CycleTracker {
   private offDutyS = 0
   /** ritase terakhir yang menunggu ditutup saat tiba lagi di area muat */
   private openCycle: { dumpEndAt: number; queueLoadAt: number | null } | null = null
+  // Aturan 2 kotak. Nilai awal di sini supaya restore() snapshot lama (tanpa field ini) tetap aman.
+  /** `inLoad` diisi jalur berpasangan (D atau W front) */
+  private loadPaired = false
+  /** truk di dalam W front (bukan cuma di D) */
+  private inLoadW = false
+  private dumpPaired = false
+  private inDumpW = false
+  /** detik berhenti berturut-turut di kotak fleet lain yang belum dihitung masuk */
+  private foreignLoadStopS = 0
+  private foreignDumpStopS = 0
   activity: CycleActivity = 'travel'
 
   constructor(private readonly rules: CycleRules = DEFAULT_CYCLE_RULES) {}
@@ -254,6 +278,180 @@ export class CycleTracker {
     else this.distEmpty += s.stepM
     if (this.loaded && s.payload != null) this.maxPayload = Math.max(this.maxPayload ?? 0, s.payload)
 
+    if (this.loadPaired || s.loadQueueZone || s.loadZone?.paired) this.updatePairedLoad(s, stopped, dt, out)
+    else this.updateLoad(s, stopped, dt, out)
+    if (this.dumpPaired || s.dumpQueueZone || s.dumpZone?.paired) this.updatePairedDump(s, stopped, dt, out)
+    else this.updateDump(s, stopped, dt, out)
+
+    this.activity = this.computeActivity(s, stopped)
+    return out
+  }
+
+  /** Tiba di area muat: tutup siklus sebelumnya, mulai hitung antri. */
+  private arrive(at: number, out: CycleOutput) {
+    this.arrivalConfirmed = true
+    if (this.openCycle) {
+      const totalStart = this.openCycle.queueLoadAt ?? this.openCycle.dumpEndAt
+      out.close = {
+        dumpEndAt: this.openCycle.dumpEndAt,
+        cycleEndAt: at,
+        returnS: Math.round((at - this.openCycle.dumpEndAt) / 1000),
+        totalS: Math.round((at - totalStart) / 1000),
+        distanceEmptyM: Math.round(this.distEmpty),
+      }
+      this.openCycle = null
+    }
+    this.queueLoadAt = at
+    this.offDutyS = 0
+    this.distEmpty = 0
+  }
+
+  /** Bermuatan tapi dimuat lagi (berhenti di samping excavator): ritase sebelumnya "muat tanpa buang". */
+  private reload(s: CycleSample, dt: number, out: CycleOutput) {
+    this.reloadDwellS += dt
+    if (this.reloadDwellS >= this.rules.min_load_dwell_s) {
+      out.record = this.buildRecord(s.ts, 'suspect', 'load_without_dump')
+      this.resetLoaded()
+      this.openCycle = null
+      this.arrivalConfirmed = true
+      this.queueLoadAt = s.ts - this.reloadDwellS * 1000
+      this.loadStartAt = this.queueLoadAt
+      this.loadDwellS = this.reloadDwellS
+      return true
+    }
+    return false
+  }
+
+  /** Buang selesai (dwell cukup, keluar area): rekam ritase, truk jadi kosong. */
+  private finishDump(s: CycleSample, out: CycleOutput) {
+    if (this.loaded) {
+      const tooLong =
+        this.queueLoadAt !== null &&
+        s.ts - this.queueLoadAt - this.offDutyS * 1000 > this.rules.max_cycle_min * 60_000
+      out.record = this.buildRecord(s.ts, tooLong ? 'suspect' : 'valid', tooLong ? 'cycle_too_long' : null)
+      this.openCycle = { dumpEndAt: s.ts, queueLoadAt: this.queueLoadAt }
+    } else {
+      out.record = this.buildRecord(s.ts, 'suspect', 'dump_without_load')
+      this.openCycle = null
+    }
+    this.resetLoaded()
+    this.distEmpty = 0
+  }
+
+  /**
+   * Sisi front, aturan 2 kotak (D = kotak destination, W = area front). Masuk D atau W = tiba (kalau area
+   * target fleet atau truk berhenti), di D = antri, di W = muat, dwell diam di mana pun di W, keluar W
+   * dengan dwell cukup = bermuatan. D diabaikan saat bermuatan; muat ulang tetap butuh `atLoader`.
+   */
+  private updatePairedLoad(s: CycleSample, stopped: boolean, dt: number, out: CycleOutput) {
+    // snapshot lama: `inLoad` dari jalur lama berarti truk sudah di dalam W
+    if (this.inLoad && !this.loadPaired) {
+      this.loadPaired = true
+      this.inLoadW = !this.loaded
+    }
+    const w = s.loadZone?.paired ? s.loadZone : null
+    if (this.inLoadW && !w) {
+      if (!this.loaded && this.loadStartAt !== null && this.loadDwellS >= this.rules.min_load_dwell_s) {
+        this.loaded = true
+        this.loadEndAt = s.ts
+        this.loadZone = this.inLoad
+        this.distLoaded = 0
+        this.maxPayload = s.payload ?? null
+      } else {
+        this.loadStartAt = null
+        this.loadDwellS = 0
+      }
+      this.inLoadW = false
+    }
+    const here = this.loaded ? w : (w ?? s.loadQueueZone ?? null)
+    if (this.inLoad && (!here || here.id !== this.inLoad.id)) {
+      // keluar D dan W tanpa hasil: tiba dibatalkan
+      if (!this.loaded) this.queueLoadAt = null
+      this.inLoad = null
+      this.loadPaired = false
+      this.inLoadW = false
+      this.arrivalConfirmed = false
+      this.reloadDwellS = 0
+    }
+    // kotak fleet lain: baru dihitung kalau truk berhenti cukup lama (bukan cuma memberi jalan)
+    this.foreignLoadStopS =
+      here && !this.inLoad && !this.loaded && here.target === false && stopped
+        ? this.foreignLoadStopS + dt
+        : 0
+    if (
+      here &&
+      !this.inLoad &&
+      (this.loaded || here.target !== false || this.foreignLoadStopS >= FOREIGN_STOP_S)
+    ) {
+      this.inLoad = here
+      this.loadPaired = true
+      this.reloadDwellS = 0
+      if (!this.loaded) {
+        this.loadStartAt = null
+        this.loadDwellS = 0
+        // tiba dihitung sejak mulai berhenti
+        this.arrive(s.ts - this.foreignLoadStopS * 1000, out)
+      }
+      this.foreignLoadStopS = 0
+    }
+    if (!this.inLoad || !w) return
+    if (this.loaded) {
+      if (s.atLoader && stopped && this.reload(s, dt, out)) this.inLoadW = true
+      return
+    }
+    this.inLoadW = true
+    if (this.loadStartAt === null) this.loadStartAt = s.ts
+    if (stopped) this.loadDwellS += dt
+  }
+
+  /**
+   * Sisi processor, aturan 2 kotak. Bermuatan: masuk D atau W = tiba, di D = antri buang, di W = buang, diam
+   * di mana pun di W; keluar W dengan dwell cukup = 1 rit. Kosong: D diabaikan, buang tanpa muat tetap butuh
+   * `atDumpPoint` supaya truk kosong yang tertahan di disposal tidak jadi suspect palsu.
+   */
+  private updatePairedDump(s: CycleSample, stopped: boolean, dt: number, out: CycleOutput) {
+    if (this.inDump && !this.dumpPaired) {
+      this.dumpPaired = true
+      this.inDumpW = true
+    }
+    const w = s.dumpZone?.paired ? s.dumpZone : null
+    if (this.inDumpW && !w) {
+      if (this.dumpDwellS >= this.rules.min_dump_dwell_s) this.finishDump(s, out)
+      else {
+        this.dumpStartAt = null
+        this.dumpDwellS = 0
+      }
+      this.inDumpW = false
+    }
+    const here = w ?? (this.loaded ? (s.dumpQueueZone ?? null) : null)
+    if (this.inDump && (!here || here.id !== this.inDump.id)) {
+      this.inDump = null
+      this.dumpPaired = false
+      this.inDumpW = false
+      this.dumpArriveAt = null
+      this.dumpStartAt = null
+      this.dumpDwellS = 0
+    }
+    this.foreignDumpStopS =
+      here && !this.inDump && here.target === false && stopped ? this.foreignDumpStopS + dt : 0
+    if (here && !this.inDump && (here.target !== false || this.foreignDumpStopS >= FOREIGN_STOP_S)) {
+      this.inDump = here
+      this.dumpPaired = true
+      this.dumpArriveAt = s.ts - this.foreignDumpStopS * 1000
+      this.dumpStartAt = null
+      this.dumpDwellS = 0
+      this.foreignDumpStopS = 0
+    }
+    if (!this.inDump || !w) return
+    this.inDumpW = true
+    // truk kosong, atau processor fleet lain (jalan tembus): buang tetap butuh titik buang
+    if ((!this.loaded || this.inDump.target === false) && !(s.atDumpPoint && stopped)) return
+    if (this.dumpStartAt === null) this.dumpStartAt = s.ts
+    if (stopped) this.dumpDwellS += dt
+  }
+
+  /** Jalur lama (area front tanpa kotak destination). */
+  private updateLoad(s: CycleSample, stopped: boolean, dt: number, out: CycleOutput) {
     // --- masuk / keluar area muat
     // Truk yang cuma lewat (tidak berhenti) di area muat fleet lain tidak dihitung tiba.
     if (s.loadZone && !this.inLoad) {
@@ -278,80 +476,39 @@ export class CycleTracker {
     }
 
     if (this.inLoad && !this.loaded) {
-      if (!this.arrivalConfirmed && (stopped || s.atLoader) && this.arrivalAt !== null) {
-        // tiba di area muat: tutup siklus sebelumnya, mulai hitung antri
-        this.arrivalConfirmed = true
-        if (this.openCycle) {
-          const totalStart = this.openCycle.queueLoadAt ?? this.openCycle.dumpEndAt
-          out.close = {
-            dumpEndAt: this.openCycle.dumpEndAt,
-            cycleEndAt: this.arrivalAt,
-            returnS: Math.round((this.arrivalAt - this.openCycle.dumpEndAt) / 1000),
-            totalS: Math.round((this.arrivalAt - totalStart) / 1000),
-            distanceEmptyM: Math.round(this.distEmpty),
-          }
-          this.openCycle = null
-        }
-        this.queueLoadAt = this.arrivalAt
-        this.offDutyS = 0
-        this.distEmpty = 0
-      }
+      // tiba di area muat: tutup siklus sebelumnya, mulai hitung antri
+      if (!this.arrivalConfirmed && (stopped || s.atLoader) && this.arrivalAt !== null)
+        this.arrive(this.arrivalAt, out)
       if (s.atLoader && stopped) {
         if (this.loadStartAt === null) this.loadStartAt = s.ts
         this.loadDwellS += dt
       }
     } else if (this.inLoad && this.loaded && s.atLoader && stopped) {
-      // bermuatan tapi dimuat lagi: ritase sebelumnya "muat tanpa buang"
-      this.reloadDwellS += dt
-      if (this.reloadDwellS >= this.rules.min_load_dwell_s) {
-        out.record = this.buildRecord(s.ts, 'suspect', 'load_without_dump')
-        this.resetLoaded()
-        this.openCycle = null
-        this.arrivalConfirmed = true
-        this.queueLoadAt = s.ts - this.reloadDwellS * 1000
-        this.loadStartAt = this.queueLoadAt
-        this.loadDwellS = this.reloadDwellS
-      }
+      this.reload(s, dt, out)
     }
+  }
 
-    // --- masuk / keluar area buang
+  /** Jalur lama (processor tanpa kotak destination). */
+  private updateDump(s: CycleSample, stopped: boolean, dt: number, out: CycleOutput) {
     if (s.dumpZone && !this.inDump) {
       this.inDump = s.dumpZone
       this.dumpArriveAt = s.ts
       this.dumpStartAt = null
       this.dumpDwellS = 0
     } else if (!s.dumpZone && this.inDump) {
-      if (this.dumpDwellS >= this.rules.min_dump_dwell_s) {
-        if (this.loaded) {
-          const tooLong =
-            this.queueLoadAt !== null &&
-            s.ts - this.queueLoadAt - this.offDutyS * 1000 > this.rules.max_cycle_min * 60_000
-          out.record = this.buildRecord(
-            s.ts,
-            tooLong ? 'suspect' : 'valid',
-            tooLong ? 'cycle_too_long' : null,
-          )
-          this.openCycle = { dumpEndAt: s.ts, queueLoadAt: this.queueLoadAt }
-        } else {
-          out.record = this.buildRecord(s.ts, 'suspect', 'dump_without_load')
-          this.openCycle = null
-        }
-        this.resetLoaded()
-        this.distEmpty = 0
-      }
+      if (this.dumpDwellS >= this.rules.min_dump_dwell_s) this.finishDump(s, out)
       this.inDump = null
     }
     if (this.inDump && s.atDumpPoint && stopped) {
       if (this.dumpStartAt === null) this.dumpStartAt = s.ts
       this.dumpDwellS += dt
     }
-
-    this.activity = this.computeActivity(s, stopped)
-    return out
   }
 
   // manuver (spotting) sengaja dihitung loading/dumping, permintaan demo 8 Nov; 'spotting' cuma ada di data lama
   private computeActivity(s: CycleSample, stopped: boolean): CycleActivity {
+    if (this.loadPaired && this.inLoad && !this.loaded) return this.inLoadW ? 'loading' : 'queue_load'
+    if (this.dumpPaired && this.inDump) return this.inDumpW ? 'dumping' : 'queue_dump'
     if (this.inLoad && !this.loaded && this.arrivalConfirmed) {
       if (this.loadStartAt !== null && s.atLoader) return 'loading'
       return stopped ? 'queue_load' : 'loading'

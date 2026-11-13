@@ -16,6 +16,11 @@ export const updateBreakdownSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('resolve'), note: z.string().trim().max(500).optional() }),
   /** estimasi unit ready dari dispatcher setelah info mekanik (bukan tahap, status tidak berubah) */
   z.object({ action: z.literal('set_eta'), etaAt: z.iso.datetime({ offset: true }) }),
+  /** kategori dipilih/dikoreksi dispatcher atau mekanik (laporan tablet masuk sebagai B09 Lainnya), boleh setelah selesai */
+  z.object({
+    action: z.literal('set_category'),
+    categoryCode: z.string().regex(/^B\d{2}$/, 'Kategori breakdown tidak valid'),
+  }),
 ])
 export type UpdateBreakdownInput = z.infer<typeof updateBreakdownSchema>
 

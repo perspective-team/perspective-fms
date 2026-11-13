@@ -64,10 +64,10 @@ test('SCN-05 saran dispatch bisa disetujui', async ({ page }) => {
 
 test('editor geofence: daftar, peta, dan form terbuka', async ({ page }) => {
   await login(page)
-  await page.goto('/geofences')
+  await page.goto('/site/editor')
   await expect(page.locator('canvas.maplibregl-canvas')).toBeVisible()
-  await page.getByRole('button', { name: /Area Muat EX-01/ }).click()
-  await expect(page.getByLabel('Nama')).toHaveValue('Area Muat EX-01')
+  await page.getByRole('button', { name: /^Area Front EX-01/ }).click()
+  await expect(page.getByLabel('Nama')).toHaveValue('Area Front EX-01')
   await page.getByRole('tab', { name: 'Rute' }).click()
   await expect(page.getByRole('button', { name: 'Rute baru' })).toBeVisible()
 })
@@ -76,5 +76,22 @@ test('pengaturan tampil dengan nilai default', async ({ page }) => {
   await login(page, 'admin')
   await page.goto('/settings')
   await expect(page.getByLabel('Toleransi')).toHaveValue('3')
+  // satu bagian aturan tampil sekaligus: pindah ke Idle, isian Overspeed tetap di form
+  await page
+    .getByRole('navigation', { name: 'Bagian aturan alert' })
+    .getByRole('button', { name: 'Idle' })
+    .click()
   await expect(page.getByLabel('Ambang idle')).toHaveValue('5')
+})
+
+test('pengaturan: zona waktu default WITA, tab Demo membuka Demo Panel', async ({ page }) => {
+  await login(page, 'admin')
+  await page.goto('/settings?tab=general')
+  await expect(page.getByLabel('Zona waktu')).toContainText('WITA')
+  const tabs = page.getByRole('navigation', { name: 'Bagian pengaturan' })
+  // tab Demo cuma ada kalau DEMO_PANEL_ENABLED (mode pitching)
+  test.skip((await tabs.getByRole('link', { name: 'Demo' }).count()) === 0, 'Demo Panel tidak aktif')
+  await tabs.getByRole('link', { name: 'Demo' }).click()
+  await page.getByRole('button', { name: 'Buka Demo Panel' }).click()
+  await expect(page.getByRole('complementary', { name: 'Demo Panel' })).toBeVisible()
 })

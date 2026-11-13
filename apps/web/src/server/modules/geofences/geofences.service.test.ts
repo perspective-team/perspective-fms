@@ -1,5 +1,5 @@
 // Geofence dengan kode material yang tidak ada ditolak 400 (bukan 500 dari FK).
-import type { Db } from '@fms/db'
+import { type Db, destinationIdFor } from '@fms/db'
 import { dbReady, withRollback } from '@fms/db/test-db'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 
@@ -16,6 +16,7 @@ vi.mock('@/server/ops', () => ({
 
 const { bindTx } = await import('@/server/test-db-mock')
 const service = await import('./geofences.service')
+const { createGeofenceSchema, updateGeofenceSchema } = await import('./geofences.schema')
 
 const ready = await dbReady()
 const skip = !ready && Boolean(process.env.CI)
@@ -71,6 +72,7 @@ describe.skipIf(skip)('geofences service material', () => {
             isActive: true,
             geometry: SQUARE as never,
             shape: { kind: 'polygon' },
+            parentId: null,
           },
           'admin',
         ),
@@ -108,5 +110,181 @@ describe.skipIf(skip)('geofences service material', () => {
         id: f.load,
       })
     })
+  })
+})
+
+/** GeoJSON Polygon dari ekspresi SQL geometri (4326). */
+async function geo(sql: Db, expr: string) {
+  const [r] = await sql.unsafe<{ g: { type: 'Polygon'; coordinates: [[number, number][]] } }[]>(
+    `SELECT ST_AsGeoJSON(ST_GeometryN(ST_Multi(${expr}), 1), 7)::jsonb AS g`,
+  )
+  if (!r) throw new Error('geometri kosong')
+  return r.g
+}
+
+/** Kotak `half` m di sekitar titik pertama batas area `id`, digeser `dx` derajat bujur. */
+const boxAtEdge = (id: string, half: number, dx = 0) =>
+  `ST_Envelope(ST_Buffer(ST_Translate(ST_PointN(ST_ExteriorRing(ST_GeometryN((SELECT geom FROM geofence WHERE id = '${id}'), 1)), 1), ${dx}, 0)::geography, ${half})::geometry)`
+
+const FAR_W = `ST_Buffer(ST_SetSRID(ST_MakePoint(116.81, -0.649), 4326)::geography, 30)::geometry`
+
+const front = (geometry: unknown) => ({
+  name: 'Area front uji',
+  type: 'loading' as const,
+  parentId: null,
+  speedLimitKmh: null,
+  materialCode: null,
+  loaderUnitId: null,
+  isActive: true,
+  geometry: geometry as never,
+  shape: { kind: 'polygon' as const },
+})
+
+async function destOf(sql: Db, parentId: string) {
+  const [r] = await sql<{ id: string; isActive: boolean }[]>`
+    SELECT id, is_active FROM geofence WHERE type = 'destination' AND parent_id = ${parentId}`
+  return r ?? null
+}
+
+describe.skipIf(skip)('kotak destination', () => {
+  beforeAll(() => {
+    if (!ready) throw new Error('DB lokal belum siap: jalankan `make infra && make seed` dulu')
+  })
+
+  it('buat area front baru di jalan masuk: destination dibuat otomatis', async () => {
+    await open(async (sql) => {
+      const g = await geo(
+        sql,
+        `(SELECT ST_Buffer(geom::geography, 60)::geometry FROM road_node WHERE id = 'LP05')`,
+      )
+      const r = await service.create(front(g), 'admin')
+      expect(r.destinationId).toBe(destinationIdFor(r.id))
+      expect((await destOf(sql, r.id))?.id).toBe(r.destinationId)
+    })
+  })
+
+  it('buat area kerja jauh dari jalan: destinationId null', async () => {
+    await open(async (sql) => {
+      const r = await service.create(front(await geo(sql, FAR_W)), 'admin')
+      expect(r.destinationId).toBeNull()
+    })
+  })
+
+  it('simpan D yang menimpa W: bagian dalam dipotong', async () => {
+    await open(async (sql) => {
+      const g = await geo(sql, boxAtEdge('GF-LZ-01', 30))
+      await service.update('GF-DS-LZ-01', { geometry: g as never }, 'admin')
+      const [r] = await sql<{ inside: number }[]>`
+        SELECT ST_Area(ST_Intersection(d.geom, w.geom)::geography) AS inside
+        FROM geofence d, geofence w WHERE d.id = 'GF-DS-LZ-01' AND w.id = 'GF-LZ-01'`
+      expect(r?.inside).toBeLessThan(1)
+    })
+  })
+
+  it('D lebih dari 30 m dari W ditolak', async () => {
+    await open(async (sql) => {
+      const g = await geo(sql, boxAtEdge('GF-LZ-01', 30, 0.001))
+      const e = await fail(service.update('GF-DS-LZ-01', { geometry: g as never }, 'admin'))
+      expect(e).toMatchObject({ status: 400, code: 'DESTINATION_TOO_FAR' })
+    })
+  })
+
+  it('D menimpa area kerja lain ditolak', async () => {
+    await open(async (sql) => {
+      const g = await geo(sql, boxAtEdge('GF-LZ-02', 30))
+      const e = await fail(service.update('GF-DS-LZ-01', { geometry: g as never }, 'admin'))
+      expect(e).toMatchObject({ status: 400, code: 'DESTINATION_OVERLAP' })
+    })
+  })
+
+  it('tipe D tidak bisa diubah', async () => {
+    await open(async () => {
+      const e = await fail(service.update('GF-DS-LZ-01', { materialCode: 'OB' }, 'admin'))
+      expect(e).toMatchObject({ status: 400, code: 'DESTINATION_LOCKED' })
+      expect(updateGeofenceSchema.safeParse({ type: 'destination' }).success).toBe(false)
+    })
+  })
+
+  it('hapus D sendiri 409', async () => {
+    await open(async () => {
+      expect(await fail(service.remove('GF-DS-LZ-01', 'admin'))).toMatchObject({
+        status: 409,
+        code: 'DESTINATION_DELETE',
+      })
+    })
+  })
+
+  it('hapus area kerja editor yang D-nya punya geofence_event 409, bukan 500', async () => {
+    await open(async (sql) => {
+      const g = await geo(
+        sql,
+        `(SELECT ST_Buffer(geom::geography, 60)::geometry FROM road_node WHERE id = 'LP05')`,
+      )
+      const r = await service.create(front(g), 'admin')
+      await sql`INSERT INTO geofence_event (unit_id, geofence_id, entered_at)
+                SELECT id, ${r.destinationId as string}, now() FROM unit LIMIT 1`
+      expect(await fail(service.remove(r.id, 'admin'))).toMatchObject({ status: 409 })
+    })
+  })
+
+  it('buat ulang dari jalan masuk mengganti geom D', async () => {
+    await open(async (sql) => {
+      await sql.unsafe(
+        `UPDATE geofence SET geom = ST_Multi(${boxAtEdge('GF-LZ-01', 20)}) WHERE id = 'GF-DS-LZ-01'`,
+      )
+      expect(await service.rebuildDestination('GF-LZ-01', 'admin')).toEqual({ id: 'GF-DS-LZ-01' })
+      const [r] = await sql<{ same: boolean }[]>`
+        SELECT ST_Equals(geom, fms_destination_box('GF-LZ-01')) AS same FROM geofence WHERE id = 'GF-DS-LZ-01'`
+      expect(r?.same).toBe(true)
+    })
+  })
+
+  it('buat ulang tanpa jalan 422', async () => {
+    await open(async (sql) => {
+      await sql.unsafe(
+        `INSERT INTO geofence (id, name, type, geom) VALUES ('GF-LZ-JAUH', 'Jauh', 'loading', ST_Multi(${FAR_W}))`,
+      )
+      expect(await fail(service.rebuildDestination('GF-LZ-JAUH', 'admin'))).toMatchObject({
+        status: 422,
+        code: 'DESTINATION_NO_ROAD',
+      })
+    })
+  })
+
+  it('ganti tipe W ke restricted: D dinonaktifkan', async () => {
+    await open(async (sql) => {
+      const g = await geo(
+        sql,
+        `(SELECT ST_Buffer(geom::geography, 60)::geometry FROM road_node WHERE id = 'LP05')`,
+      )
+      const r = await service.create(front(g), 'admin')
+      await service.update(r.id, { type: 'restricted' }, 'admin')
+      expect((await destOf(sql, r.id))?.isActive).toBe(false)
+    })
+  })
+
+  it('gambar D manual untuk area tanpa D', async () => {
+    await open(async (sql) => {
+      await sql.unsafe(
+        `INSERT INTO geofence (id, name, type, geom) VALUES ('GF-LZ-JAUH', 'Jauh', 'loading', ST_Multi(${FAR_W}))`,
+      )
+      const g = await geo(sql, boxAtEdge('GF-LZ-JAUH', 20))
+      const input = {
+        ...front(g),
+        name: 'Destination Jauh',
+        type: 'destination' as const,
+        parentId: 'GF-LZ-JAUH',
+      }
+      expect(await service.create(input, 'admin')).toMatchObject({ id: 'GF-DS-LZ-JAUH' })
+      expect(await fail(service.create(input, 'admin'))).toMatchObject({
+        status: 409,
+        code: 'DESTINATION_EXISTS',
+      })
+    })
+  })
+
+  it('kotak destination wajib punya area kerja, dan sebaliknya', () => {
+    expect(createGeofenceSchema.safeParse({ ...front(SQUARE), type: 'destination' }).success).toBe(false)
+    expect(createGeofenceSchema.safeParse({ ...front(SQUARE), parentId: 'GF-LZ-01' }).success).toBe(false)
   })
 })

@@ -5,41 +5,42 @@ Semua rumus yang dipakai lebih dari satu tempat wajib ditulis sekali di `package
 
 ## 1. Istilah (dipakai apa adanya di UI)
 
-| Istilah                  | Arti singkat                                                                                                                  |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
-| Unit                     | Satu alat: dump truck (DT), excavator (EX), dozer (DZ), grader (GR), water truck (WT), fuel truck (FT), light vehicle (LV).   |
-| Fleet                    | Satu excavator (alat muat) + truk-truk yang melayaninya. Contoh: Fleet EX-01.                                                 |
-| Front / loading point    | Lokasi excavator lagi menggali. Truk antri dan dimuat di sini.                                                                |
-| Disposal / dumping point | Tempat buang tanah penutup (OB). Batubara dibuang di ROM Stockpile.                                                           |
-| OB (overburden)          | Tanah/batuan penutup batubara. Satuan BCM.                                                                                    |
-| BCM                      | Bank cubic meter, volume tanah dalam kondisi asli (sebelum digali).                                                           |
-| Ritase (rit)             | Satu siklus truk: muat, angkut, buang, kembali. Satuan "rit".                                                                 |
-| Cycle time (CT)          | Waktu satu ritase, dari tiba di area muat sampai tiba lagi.                                                                   |
-| Antri (queue)            | Truk nunggu giliran dimuat atau buang.                                                                                        |
-| Hang / excavator nunggu  | Excavator nganggur karena truk belum datang.                                                                                  |
-| Match factor (MF)        | Keseimbangan jumlah truk vs kemampuan excavator. 1 = pas.                                                                     |
-| Payload                  | Muatan per rit dalam satuan material (BCM untuk OB, ton batubara). Nominal per model per material, lihat bagian 4.            |
-| Jenis material           | `waste` (tanah penutup, wajib BCM) atau `product` (hasil tambang, TON/WMT). Dasar SR dan fuel ratio utama.                    |
-| HM (hour meter)          | Jam jalan mesin.                                                                                                              |
-| P2H                      | Pemeriksaan dan Perawatan Harian sebelum unit jalan.                                                                          |
-| ISHOMA                   | Istirahat, sholat, makan (waktu standby resmi).                                                                               |
-| Breakdown (BD)           | Unit rusak, tidak bisa kerja.                                                                                                 |
-| Standby                  | Unit siap tapi tidak dipakai (hujan, nunggu perintah, ISHOMA, dll).                                                           |
-| Delay                    | Unit siap dan dipakai tapi tertahan (antri, isi BBM, perbaikan jalan).                                                        |
-| PA, MA, UA, EU           | Indikator ketersediaan & pemakaian alat (rumus di bawah).                                                                     |
-| Fuel rate                | Konsumsi BBM per jam (L/jam).                                                                                                 |
-| Fuel ratio (FR)          | BBM per produksi (L/BCM untuk OB, L/ton untuk batubara). FR utama KPI strip = material waste aktif pertama.                   |
-| Stripping ratio (SR)     | Total material waste (BCM) dibagi total material product (ton), dikelompokkan dari `material.kind`. Demo: OB dibagi batubara. |
-| Geofence                 | Pagar virtual di peta (area muat, buang, zona speed, area terlarang).                                                         |
-| KM                       | Penanda jarak di jalan hauling utama HR-01, KM 0 di ROM. Format UI: "KM 5,2".                                                 |
-| RL                       | Reduced level, elevasi dalam meter. Dipakai di label jenjang pit: "RL 30".                                                    |
-| Dispatcher / controller  | Orang di control room yang ngatur unit.                                                                                       |
-| SIMPER                   | Surat izin mengemudi/mengoperasikan alat di area perusahaan.                                                                  |
-| Crew A / B               | Regu operator. Crew A shift siang, Crew B shift malam (untuk demo).                                                           |
+| Istilah                  | Arti singkat                                                                                                                                                                                                                          |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Unit                     | Satu alat: dump truck (DT), excavator (EX), dozer (DZ), grader (GR), water truck (WT), fuel truck (FT), light vehicle (LV).                                                                                                           |
+| Fleet                    | Satu excavator (alat muat) + truk-truk yang melayaninya. Contoh: Fleet EX-01.                                                                                                                                                         |
+| Front / loading point    | Lokasi excavator lagi menggali. Truk antri dan dimuat di sini.                                                                                                                                                                        |
+| Disposal / dumping point | Tempat buang tanah penutup (OB). Batubara dibuang di ROM Stockpile.                                                                                                                                                                   |
+| OB (overburden)          | Tanah/batuan penutup batubara. Satuan BCM.                                                                                                                                                                                            |
+| BCM                      | Bank cubic meter, volume tanah dalam kondisi asli (sebelum digali).                                                                                                                                                                   |
+| Ritase (rit)             | Satu siklus truk: muat, angkut, buang, kembali. Satuan "rit".                                                                                                                                                                         |
+| Cycle time (CT)          | Waktu satu ritase, dari tiba di area muat sampai tiba lagi.                                                                                                                                                                           |
+| Antri (queue)            | Truk nunggu giliran dimuat atau buang.                                                                                                                                                                                                |
+| Hang / excavator nunggu  | Excavator nganggur karena truk belum datang.                                                                                                                                                                                          |
+| Match factor (MF)        | Keseimbangan jumlah truk vs kemampuan excavator. 1 = pas.                                                                                                                                                                             |
+| Payload                  | Muatan per rit dalam satuan material (BCM untuk OB, ton batubara). Nominal per model per material, lihat bagian 4.                                                                                                                    |
+| Jenis material           | `waste` (tanah penutup, wajib BCM) atau `product` (hasil tambang, TON/WMT). Dasar SR dan fuel ratio utama.                                                                                                                            |
+| HM (hour meter)          | Jam jalan mesin.                                                                                                                                                                                                                      |
+| P2H                      | Pemeriksaan dan Perawatan Harian sebelum unit jalan.                                                                                                                                                                                  |
+| ISHOMA                   | Istirahat, sholat, makan (waktu standby resmi).                                                                                                                                                                                       |
+| Breakdown (BD)           | Unit rusak, tidak bisa kerja.                                                                                                                                                                                                         |
+| Standby                  | Unit siap tapi tidak dipakai (hujan, nunggu perintah, ISHOMA, dll).                                                                                                                                                                   |
+| Delay                    | Unit siap dan dipakai tapi tertahan (antri, isi BBM, perbaikan jalan).                                                                                                                                                                |
+| PA, MA, UA, EU           | Indikator ketersediaan & pemakaian alat (rumus di bawah).                                                                                                                                                                             |
+| Fuel rate                | Konsumsi BBM per jam (L/jam).                                                                                                                                                                                                         |
+| Fuel ratio (FR)          | BBM per produksi (L/BCM untuk OB, L/ton untuk batubara). FR utama KPI strip = material waste aktif pertama.                                                                                                                           |
+| Stripping ratio (SR)     | Total material waste (BCM) dibagi total material product (ton), dikelompokkan dari `material.kind`. Demo: OB dibagi batubara.                                                                                                         |
+| Geofence                 | Pagar virtual di peta (area muat, buang, zona speed, area terlarang).                                                                                                                                                                 |
+| KM                       | Penanda jarak di jalan hauling utama HR-01, KM 0 di ROM. Format UI: "KM 5,2".                                                                                                                                                         |
+| STA                      | Chainage per jalan utuh dari titik nol jalannya (HR-01: ROM), menembus simpang. Format `STA 0+050` (km + meter, sama di semua bahasa). Otomatis tiap 50 m, tidak disimpan (`packages/domain/src/sta.ts`); STA manual di `road_point`. |
+| RL                       | Reduced level, elevasi dalam meter. Dipakai di label jenjang pit: "RL 30".                                                                                                                                                            |
+| Dispatcher / controller  | Orang di control room yang ngatur unit.                                                                                                                                                                                               |
+| SIMPER                   | Surat izin mengemudi/mengoperasikan alat di area perusahaan.                                                                                                                                                                          |
+| Crew A / B               | Regu operator. Crew A shift siang, Crew B shift malam (untuk demo).                                                                                                                                                                   |
 
 ## 2. Shift dan waktu
 
-- Zona waktu site: **WITA (Asia/Makassar, UTC+8)**. Simpan semua waktu di DB dalam UTC (timestamptz), tampilkan dalam WITA dengan label "WITA".
+- Zona waktu site: **WITA (Asia/Makassar, UTC+8)**. Simpan semua waktu di DB dalam UTC (timestamptz). Jam shift, tanggal shift, hari kalender laporan, dan Riwayat unit selalu dihitung dalam WITA. Tampilan jam dan tanggal memakai zona waktu tampilan site (default WITA, bisa WIB atau WIT di Pengaturan > Umum) dengan labelnya ("WITA", "WIB", "WIT"); ganti zona tampilan tidak menggeser shift.
 - Jadwal awal: Shift Siang (DS) 06:00 sampai 18:00, Shift Malam (NS) 18:00 sampai 06:00. Jam ini bisa diubah developer di layar Jam shift (lihat "Jadwal shift berversi" di bawah).
 - `shift_date` untuk shift malam = tanggal saat shift dimulai. Contoh: shift malam yang mulai 5 Nov 18:00 dan selesai 6 Nov 06:00 punya shift_date 5 Nov.
 - Jadwal tetap di tiap shift (lihat `data/master/site.json`): serah terima 20 menit, P2H 15 menit, safety talk 10 menit, ISHOMA 60 menit bergilir 2 grup (jendela 120 menit, versi awal mulai 11:30 siang dan 23:30 malam). Jam mulai ISHOMA ikut versi jadwal; lebar jendela dan jumlah grup tetap dari `site.json`. Target jam efektif 9,5 jam per shift.
@@ -69,7 +70,7 @@ Semua angka menit dan jam ada di `packages/domain/src/session.ts` (jangan hardco
 - **Selisih HM besar**: kalau (HM akhir - HM awal) lebih dari jam kerja + 1 jam (`HM_GAP_TOLERANCE_H`), operator harus konfirmasi dua kali. Cek ini cuma jalan kalau HM awal sesi ada.
 - **Timeout**: sesi yang tidak ditutup operator ditutup otomatis oleh worker kalau jam simulasi sudah lewat jam selesai shift + 2 jam (`SESSION_TIMEOUT_AFTER_SHIFT_MIN`) DAN tablet tidak aktif 30 menit jam dinding (`TABLET_IDLE_MIN`). Operator yang lembur dengan tablet menyala tidak ditutup paksa.
 - **Rentang kerja sesi** (`workSeconds`, lama per status, ritase): `login_at` sampai `logout_at` untuk Shift selesai. Untuk `replaced`, `timeout`, `logout`: dipotong di terakhir tablet aktif (jam simulasi) supaya sesi yang lupa ditutup tidak dapat jam kerja tambahan.
-- **Sumber sesi**: `tablet` (login operator asli) atau `sim` (operator simulasi, ditulis worker, tanpa HM, P2H lolos). Semua cek "unit dipegang operator tablet" (timeout, lencana Siap/Belum diterima, breakdown selesai ke S06, batas bawah HM) cuma memakai sesi `tablet`. Pengecualian yang disengaja: nama operator alat muat di kartu Arahan penugasan (`packages/db/src/repo/assignments.ts`) diambil dari sesi terbuka apa pun termasuk `sim`, karena yang penting buat operator truk cuma siapa yang sedang memegang alat muat.
+- **Sumber sesi**: `tablet` (login operator asli) atau `sim` (operator simulasi, ditulis worker, tanpa HM, P2H lolos). Semua cek "unit dipegang operator tablet" (timeout, lencana Siap/Belum diterima, sesi yang ditutup `repaired` saat breakdown selesai, batas bawah HM) cuma memakai sesi `tablet`. Pengecualian yang disengaja: nama operator alat muat di kartu Arahan penugasan (`packages/db/src/repo/assignments.ts`) diambil dari sesi terbuka apa pun termasuk `sim`, karena yang penting buat operator truk cuma siapa yang sedang memegang alat muat.
 
 ### Kehadiran operator
 
@@ -130,22 +131,24 @@ Rumus di `packages/domain/src/report.ts`:
 
 Unit yang dipegang operator tablet tidak pernah jalan atau ganti status sendiri; statusnya mengikuti langkah operator dan perintah yang diterima (aturan murni di `packages/domain/src/assignment.ts`):
 
-| Langkah                                                            | Status                                              |
-| ------------------------------------------------------------------ | --------------------------------------------------- |
-| Login tablet                                                       | Standby S04 "Ganti shift & P2H", truk berhenti      |
-| P2H lolos                                                          | Standby S06 "Menunggu perintah" (siap)              |
-| Form Bugar selamat (setelah P2H lolos)                             | tetap Standby S06; jawaban berisiko = alert saja    |
-| P2H ada X                                                          | Breakdown (B09 Lainnya)                             |
-| Mulai kerja di kartu Arahan penugasan                              | Operasi                                             |
-| Terima pindah fleet (ke fleet), ikuti rute, ke titik, lanjut kerja | Operasi                                             |
-| Terima standby                                                     | Standby kode perintah (default S06)                 |
-| Terima pindah ke tanpa fleet, ke workshop, isi BBM                 | tidak berubah                                       |
-| Tiba di tujuan ke titik / ikuti rute (<= 30 m dan <= 5 km/jam)     | Standby S06, perintah selesai (sumber `auto`)       |
-| Breakdown selesai, ada sesi tablet                                 | Standby S06, tekan Mulai kerja lagi tanpa P2H ulang |
-| Breakdown selesai, unit ditahan tanpa operator                     | Standby S07 "Tidak ada operator"                    |
-| Breakdown selesai, unit tanpa tablet                               | Operasi                                             |
+| Langkah                                                            | Status                                                                                               |
+| ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| Login tablet                                                       | Standby S04 "Ganti shift & P2H", truk berhenti                                                       |
+| P2H lolos                                                          | Standby S06 "Menunggu perintah" (siap)                                                               |
+| Form Bugar selamat (setelah P2H lolos)                             | tetap Standby S06; jawaban berisiko = alert saja                                                     |
+| P2H ada X                                                          | Breakdown (B09 Lainnya)                                                                              |
+| Mulai kerja di kartu Arahan penugasan                              | Operasi                                                                                              |
+| Terima pindah fleet (ke fleet), ikuti rute, ke titik, lanjut kerja | Operasi                                                                                              |
+| Terima standby                                                     | Standby kode perintah (default S06)                                                                  |
+| Terima pindah ke tanpa fleet, ke workshop, isi BBM                 | tidak berubah                                                                                        |
+| Tiba di tujuan ke titik / ikuti rute (<= 30 m dan <= 5 km/jam)     | Standby S06, perintah selesai (sumber `auto`)                                                        |
+| Breakdown selesai, ada sesi tablet                                 | sesi ditutup `repaired`, Standby S14 "Standby due to Ready"; operator login + P2H dari awal (11 Nov) |
+| Breakdown selesai, unit ditahan tanpa operator                     | Standby S14 "Standby due to Ready" (unit siap, menunggu operator)                                    |
+| Breakdown selesai, unit tanpa tablet                               | Operasi                                                                                              |
 
-Waktu S04 dan S06 tetap dihitung standby (memang waktu menunggu). Penugasan dihitung "diterima" per sesi operator: jam terima tidak lebih awal dari login sesi itu.
+**HM breakdown** (otomatis, 11 Nov): `hm_at_report` = HM telemetri saat lapor, `hm_at_resolve` = HM saat selesai, `engine_seconds` = detik mesin hidup selama breakdown terbuka (selang telemetri berturut dengan ignition hidup, selang lebih dari 30 detik atau data telat dianggap 0, `engineSecondsBetween` di `packages/domain/src/time-model.ts`).
+
+Waktu S04, S06, dan S14 tetap dihitung standby (memang waktu menunggu). Penugasan dihitung "diterima" per sesi operator: jam terima tidak lebih awal dari login sesi itu.
 
 ## 4. Ritase dan cycle time (tanpa checker)
 
@@ -157,13 +160,37 @@ Fase satu siklus truk:
 Queue loading -> Loading -> Travel load -> Queue dump -> Dumping -> Travel empty -> (Queue loading ...)
 ```
 
-Aturan deteksi (angka di `site.json > rules`):
+### Aturan 2 kotak (berlaku mulai 13 Nov 2026)
+
+Berlaku mulai 13 Nov 2026 (migration `20261113100000_paired_geofence.sql`). Ritase sebelumnya dihitung dengan aturan lama dan tidak dihitung ulang.
+
+Tiap area kerja punya dua kotak: **W** = area kerja (front merah `loading`, Processor ungu `dumping`) dan **D** = kotak kuning `destination` di jalan masuk (ID `GF-DS-` + ekor ID area kerja, dibuat otomatis dari jalan yang memotong batas area).
+
+| Kejadian                                                   | Truk kosong, sisi front      | Truk bermuatan, sisi processor |
+| ---------------------------------------------------------- | ---------------------------- | ------------------------------ |
+| masuk D                                                    | `queue_load` (Queue loading) | `queue_dump` (Queue dump)      |
+| masuk W                                                    | `loading`                    | `dumping`                      |
+| diam di W >= 60 dtk (front) / 25 dtk (processor), keluar W | jadi bermuatan               | jadi kosong, **1 rit dicatat** |
+| keluar W lewat D, lalu keluar D                            | `hauling` (Travel load)      | `returning` (Travel empty)     |
+
+- Arti waktu: `queue_load_at` = masuk D front, `load_start_at` = masuk W front, `load_end_at` = keluar W front, `dump_arrive_at` = masuk D processor, `dump_start_at` = masuk W processor, `dump_end_at` = keluar W processor, `cycle_end_at` = masuk D front berikutnya.
+- Diam dihitung di mana pun di dalam W (berhenti = < 3 km/jam); tidak perlu dekat excavator atau titik buang. Excavator baru dihitung "loading" kalau truk diam di sampingnya (supaya excavator nganggur tetap terlihat).
+- D front cuma berlaku untuk truk kosong, D processor cuma untuk truk bermuatan.
+- **Fleet lain**: D dan W cuma dihitung kalau area itu target fleet truk (Setting fleet: area front / area buang) **atau** truk berhenti di dalamnya minimal 20 detik berturut-turut (berhenti sebentar memberi jalan tidak dihitung). Truk yang lewat kotak fleet lain tanpa berhenti tetap Travel, siklusnya tidak ditutup. Di Processor fleet lain (jalan tembus), buang tetap butuh titik buang.
+- **Truk menunggu di dalam area front = Loading** (jawaban Abel Q3). Cuma kotak kuning yang dihitung antri. Akibatnya dibanding data lama: `load_s` naik, `queue_load_s` turun.
+- Buang tanpa muat (truk kosong di W processor) dan muat ulang saat bermuatan tetap butuh titik buang / excavator, sama dengan aturan lama.
+- **Cadangan**: area kerja tanpa D (belum ada jalan memotong, atau D/areanya nonaktif) memakai aturan lama di bawah apa adanya.
+
+### Aturan lama (area tanpa kotak destination, dan ritase sebelum 13 Nov 2026)
+
+Angka di `site.json > rules`:
 
 1. Truk masuk geofence `loading` dan berhenti (speed < 3 km/jam) di radius 160 m dari excavator saat excavator lagi memuat truk lain: **antri muat**.
 2. Truk diam di dalam geofence loading minimal 60 detik dekat excavator: **muat**. Muat selesai saat truk keluar geofence loading.
 3. Setelah muat, truk masuk geofence `dumping` yang materialnya cocok dan diam minimal 25 detik: **buang**. Satu ritase dicatat saat truk keluar geofence dumping.
 4. Siklus ditutup saat truk tiba lagi di geofence loading mana pun (`cycle_end_at`).
-5. Ritase ditandai `suspect` kalau: muat tanpa buang, buang tanpa muat, dwell terlalu singkat, atau siklus > 120 menit. Ritase suspect tidak masuk total produksi, tapi tetap kelihatan di laporan supaya bisa dicek.
+
+Untuk kedua aturan: ritase ditandai `suspect` kalau muat tanpa buang, buang tanpa muat, dwell terlalu singkat, atau siklus > 120 menit. Ritase suspect tidak masuk total produksi, tapi tetap kelihatan di laporan supaya bisa dicek.
 
 Payload per ritase:
 - HD785-7 dan HD465-7R: dari payload meter OEM (Komatsu PLM), `payload_source = plm`.
@@ -250,7 +277,9 @@ Angka standar per model ada di `equipment-models.json > fuel` (working_lph, idle
 
 Batas kecepatan diambil dari yang paling ketat di posisi unit:
 1. Geofence `speed_zone`, `loading`, `dumping`, `facility` yang punya `speed_limit_kmh`.
-2. Kalau tidak ada, batas di `road_segment` terdekat (HR 40, jalan lingkar pit 30, ramp disposal 25, ramp pit 20, akses fasilitas 20 sampai 30 km/jam).
+2. Kalau tidak ada, batas jalan di ruas `road_segment` aktif terdekat (ruas nonaktif diabaikan, jalan baru dari Site Editor langsung dipakai tanpa restart; HR 40, jalan lingkar pit 30, ramp disposal 25, ramp pit 20, akses fasilitas 20 sampai 30 km/jam).
+
+Batas jalan = **rambu batas speed** (S5, `road_point` jenis `speed_limit`) yang berlaku di posisi itu, kalau tidak ada baru `speed_limit_kmh` ruas. Rambu **menggantikan** batas ruas (rambu 40 di ruas 30 = 40). Rambu berlaku dari titiknya sampai ujung ruas (tidak menyeberang simpang), searah `direction` rambu: `forward` = dari `from_node` ke `to_node`, `reverse` = sebaliknya, `both` = dua arah, masing-masing mulai dari titik rambu. Dua rambu di ruas yang sama: rambu terakhir yang sudah dilewati menang. Arah unit di worker dari `headingDeg` telemetri dibanding arah potongan ruas terdekat (beda <= 90 derajat = searah); tanpa heading cuma batas ruas. Batas akhir tetap yang paling ketat antara batas jalan dan geofence di atas. `limitRef` event overspeed = ID rambu (`RS-0001`) kalau rambu yang dipakai. Rumus: `packages/domain/src/road-signs.ts` (`signLimit`), dipakai worker dan simulator.
 
 Aturan (`site.json > rules.overspeed`):
 - Peringatan di tablet langsung saat speed > batas (tanpa toleransi), supaya operator sempat ngerem.
@@ -262,9 +291,9 @@ Aturan (`site.json > rules.overspeed`):
 ## 8. Label lokasi
 
 Setiap kejadian (breakdown, overspeed, alert) wajib punya label lokasi yang manusiawi:
-- Di HR-01: linear referencing ke garis HR-01, contoh "HR-01 KM 5,0 (dekat Mulut Pit Utara Barat)".
+- Di HR-01: linear referencing ke garis HR-01, contoh "HR-01 KM 5,0 (dekat Mulut Pit Utara Barat)". Garis HR-01 disusun dari rantai ruas lewat simpul (`chainRoad`), jadi tetap benar walau ruas dipecah di Site Editor.
 - Di jalan lain: "HR-02, 600 m dari Simpang Tengah".
-- Di dalam geofence: pakai nama geofence, contoh "Area Muat EX-02".
+- Di dalam geofence: pakai nama geofence, contoh "Area Front EX-02".
 - Fallback: nama node terdekat + jarak.
 
 Fungsi ini satu (`createLocator(geo).describe()`, `packages/domain/src/location.ts`) di `packages/domain`, dipakai worker, web, dan tablet.

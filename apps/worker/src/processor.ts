@@ -16,6 +16,7 @@ import {
 } from '@fms/db'
 import {
   type CycleRecord,
+  engineSecondsBetween,
   fmtSpeed,
   type Interpretation,
   OVERSPEED_LABEL,
@@ -47,6 +48,7 @@ import {
   payloadFor,
   reloadGeofences,
   reloadMaterials,
+  reloadRoads,
   reloadRules,
 } from './context'
 import { resetTargetShift } from './kpi'
@@ -98,6 +100,8 @@ export type LiveUnit = {
   noOperator?: boolean
   /** operator simulasi yang sedang login (sesi sim terbuka); atribusi tetap roster */
   simOperatorId?: string | null
+  /** detik mesin hidup selama breakdown terbuka (ditulis ke breakdown.engine_seconds saat selesai) */
+  bdEngineS?: number
 }
 
 export type ProcessorState = {
@@ -114,6 +118,7 @@ const RELOAD_OPS = new Set<OpsEvent['type']>([
   'materials_changed',
   'fleet_changed',
   'geofence_changed',
+  'road_changed',
   'rules_changed',
   'demo_reset',
   'suggestion_evaluate',
@@ -317,11 +322,15 @@ export class Processor {
     const u = this.units.get(t.unitId)
     const info = this.ctx.units.get(t.unitId)
     if (!u || !info) return
+    const fleet = info.fleetId ? this.ctx.fleets.get(info.fleetId) : undefined
     const r = this.ctx.interpreter.process(t, {
       id: t.unitId,
       cls: info.cls,
       fleetId: info.fleetId,
       opStatus: u.opStatus,
+      targets: fleet
+        ? { loadGeofenceId: fleet.loadGeofenceId, dumpGeofenceId: fleet.dumpGeofenceId }
+        : undefined,
     })
     if (!r) return
     const ts = r.ts
@@ -350,6 +359,7 @@ export class Processor {
     u.loaded = r.loaded
     if (t.fuelInLph != null && t.fuelOutLph != null) u.fuelLph = Math.max(0, t.fuelInLph - t.fuelOutLph)
     if (t.fuelTotalL != null) u.fuelTotal = t.fuelTotalL
+    if (u.opStatus === 'breakdown') this.addBreakdownEngine(u, engineSecondsBetween(u.lastTs, ts, t.ignition))
     u.lastTs = ts
 
     this.splitAtShift(u, ts)
@@ -457,7 +467,8 @@ export class Processor {
                   VALUES (${u.id}, ${g.id}, ${new Date(ex.enteredAt)}, ${new Date(ex.exitedAt)},
                           ${Math.round((ex.exitedAt - ex.enteredAt) / 1000)}, ${ex.maxSpeedKmh})`
       })
-      if (g.type !== 'speed_zone') {
+      // kotak destination tidak di-publish (tablet/feed tidak banjir tiap putaran); geofence_event tetap ditulis
+      if (g.type !== 'speed_zone' && g.type !== 'destination') {
         this.publish(
           {
             type: 'zone',
@@ -470,7 +481,7 @@ export class Processor {
     for (const g of r.entered) {
       const facility = (g.props as { facility?: string } | undefined)?.facility
       if (g.type === 'facility' && facility) this.dispatch?.onFacility(u.id, facility, r.ts)
-      if (g.type !== 'speed_zone' && g.type !== 'checkpoint') {
+      if (g.type !== 'speed_zone' && g.type !== 'checkpoint' && g.type !== 'destination') {
         this.publish(
           {
             type: 'zone',
@@ -665,10 +676,15 @@ export class Processor {
           })
           return
         }
+        const engine = {
+          hm: u.hm,
+          engineSeconds: u.bdEngineS != null ? Math.round(u.bdEngineS) : null,
+        }
+        u.bdEngineS = undefined
         this.writer.enqueue('breakdown-resolve', async (sql) => {
           const id = e.breakdownId ?? (await latestOpenBreakdownId(sql, e.unitId))
           if (!id) return
-          await resolveBreakdown(sql, id, new Date(ts))
+          await resolveBreakdown(sql, id, new Date(ts), engine)
           this.publishAlertUpdates(await resolveAlertsByRef(sql, 'breakdown', id, new Date(ts), e.actor))
           this.publish(
             { type: 'breakdown_updated', data: { id, unitId: e.unitId, status: 'resolved' } },
@@ -743,6 +759,9 @@ export class Processor {
           await sql`UPDATE weather_log SET ended_at = ${new Date(ts)} WHERE ended_at IS NULL`
           await sql`INSERT INTO weather_log (started_at, condition) VALUES (${new Date(ts)}, ${e.condition})`
         })
+        return
+      case 'road_changed':
+        await reloadRoads(this.sql, this.ctx)
         return
       case 'geofence_changed':
         await reloadGeofences(this.sql, this.ctx)
@@ -904,6 +923,19 @@ export class Processor {
     })
   }
 
+  /** Tambah detik mesin hidup breakdown; tiap genap 1 menit ditulis ke breakdown terbuka supaya papan bisa menampilkan. */
+  private addBreakdownEngine(u: LiveUnit, s: number) {
+    if (s <= 0) return
+    const before = u.bdEngineS ?? 0
+    u.bdEngineS = before + s
+    if (Math.floor(u.bdEngineS / 60) === Math.floor(before / 60)) return
+    const secs = Math.round(u.bdEngineS)
+    this.writer.enqueue('breakdown-engine', async (sql) => {
+      await sql`UPDATE breakdown SET engine_seconds = ${secs}
+                WHERE unit_id = ${u.id} AND status <> 'resolved'`
+    })
+  }
+
   private onBreakdown(e: Extract<OpsEvent, { type: 'breakdown_reported' }>, ts: number) {
     const u = this.units.get(e.unitId)
     if (!u) return
@@ -914,6 +946,8 @@ export class Processor {
     u.opStatus = 'breakdown'
     u.opReason = null
     u.opSource = 'tablet'
+    u.bdEngineS = 0
+    const hm = u.hm
     this.transition(u, ts, 'breakdown', null, u.activity, 'tablet')
     this.writer.enqueue('breakdown', async (sql) => {
       const [cat] = await sql<{ name: string; safetyAlert: boolean }[]>`
@@ -930,6 +964,7 @@ export class Processor {
           lon,
           lat,
           reportedAt: new Date(ts),
+          hm,
         }))
       const roles = ['dispatcher', 'maintenance', ...(cat?.safetyAlert ? ['safety'] : [])]
       const a = await insertAlert(sql, {
@@ -1017,7 +1052,8 @@ export class Processor {
     }
   }
 
-  liteUnits(): UnitLite[] {
+  /** `shiftKey` = `shiftDate:code` shift berjalan; rit shift lain dikirim 0. */
+  liteUnits(shiftKey: string): UnitLite[] {
     const out: UnitLite[] = []
     for (const u of this.units.values()) {
       if (u.lastTs === 0) continue
@@ -1036,6 +1072,7 @@ export class Processor {
         loc: this.locationLabel(u),
         lim: u.limit,
         ovs: u.ovs,
+        rit: u.ritShiftKey === shiftKey ? u.rit : 0,
       })
     }
     return out
@@ -1053,7 +1090,7 @@ export class Processor {
   }
 
   liveUnits(shiftKey: string): UnitLive[] {
-    return this.liteUnits().map((l) => {
+    return this.liteUnits(shiftKey).map((l) => {
       const u = this.units.get(l.id) as LiveUnit
       const info = this.ctx.units.get(l.id)
       return {
@@ -1072,7 +1109,6 @@ export class Processor {
         zones: u.zones,
         since: new Date(u.since).toISOString(),
         ts: new Date(u.lastTs).toISOString(),
-        rit: u.ritShiftKey === shiftKey ? u.rit : 0,
       }
     })
   }

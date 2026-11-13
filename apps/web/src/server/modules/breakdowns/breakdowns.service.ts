@@ -17,6 +17,7 @@ import {
   getBreakdown,
   listBoard,
   openBreakdownForUnit,
+  setCategoryCode,
   setReadyEta,
   setStatus,
 } from './breakdowns.repository'
@@ -25,11 +26,11 @@ import type { CreateBreakdownInput, UpdateBreakdownInput } from './breakdowns.sc
 /** Posisi & label lokasi terakhir unit dari snapshot live (worker sudah menghitung labelnya). */
 export async function livePosition(
   unitId: string,
-): Promise<{ lon: number; lat: number; loc: string | null } | null> {
+): Promise<{ lon: number; lat: number; loc: string | null; hm: number | null } | null> {
   const raw = await redis().get(KEYS.liveUnit(unitId))
   if (!raw) return null
   const u = JSON.parse(raw) as UnitLive
-  return { lon: u.lon, lat: u.lat, loc: u.loc ?? null }
+  return { lon: u.lon, lat: u.lat, loc: u.loc ?? null, hm: u.hm ?? null }
 }
 
 export async function board() {
@@ -64,6 +65,7 @@ export async function create(
     lon: pos?.lon ?? null,
     lat: pos?.lat ?? null,
     reportedAt: at,
+    hm: pos?.hm ?? null,
   })
   // worker membuat alert & mengubah status unit; simulator membuat unit berhenti
   await publishOps({
@@ -120,6 +122,7 @@ const STAGE_ORDER: BreakdownDto['status'][] = [
 export async function update(id: number, input: UpdateBreakdownInput, actor: string) {
   const b = await getBreakdown(id)
   if (!b) throw Errors.notFound('Breakdown')
+  if (input.action === 'set_category') return setCategory(b, input.categoryCode)
   if (b.status === 'resolved') throw Errors.conflict(tr('Breakdown ini sudah selesai.'))
   const at = await siteNow()
   if (input.action === 'set_eta') return setEta(b, new Date(input.etaAt), actor, at)
@@ -136,6 +139,10 @@ export async function update(id: number, input: UpdateBreakdownInput, actor: str
   }
 
   if (next === 'resolved') {
+    // operator bertablet login lagi + P2H setelah perbaikan; harus sebelum event resolved (worker baca status sesi).
+    // import dinamis: tablet.service sudah mengimpor modul ini
+    const { endSessionsAfterRepair } = await import('../tablet/tablet.service')
+    await endSessionsAfterRepair({ unitId: b.unitId, at, actor })
     // worker menutup breakdown + alert dan mengembalikan status unit; simulator unit jalan lagi
     await publishOps({
       type: 'breakdown_updated',
@@ -201,6 +208,20 @@ export async function setEta(b: BreakdownDto, eta: Date, actor: string, at: Date
   await setReadyEta(b.id, eta, actor, at)
   await publishUi({ type: 'breakdown_updated', data: { id: b.id, unitId: b.unitId, kind: 'eta' } }, b.unitId)
   return { id: b.id, status: b.status, readyEtaAt: eta.toISOString() }
+}
+
+/**
+ * Kategori breakdown dipilih belakangan oleh dispatcher/mekanik (laporan tablet tanpa kategori masuk sebagai B09),
+ * boleh dikoreksi setelah selesai supaya pareto per kategori benar. Event tanpa `status`: tablet tidak memunculkan kabar.
+ */
+export async function setCategory(b: BreakdownDto, categoryCode: string) {
+  if (!(await categoryExists(categoryCode))) throw Errors.badRequest(tr('Kategori breakdown tidak dikenal.'))
+  await setCategoryCode(b.id, categoryCode)
+  await publishUi(
+    { type: 'breakdown_updated', data: { id: b.id, unitId: b.unitId, kind: 'category' } },
+    b.unitId,
+  )
+  return { id: b.id, status: b.status, categoryCode }
 }
 
 /** Saran otomatis penugasan mekanik: LV mekanik terdekat (dipakai papan & SCN-01). */

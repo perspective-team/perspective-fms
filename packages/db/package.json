@@ -10,6 +10,7 @@
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
     "seed": "tsx src/seed/run.ts",
+    "backfill:hm": "tsx src/seed/backfill-hm.ts",
     "seed:master": "tsx src/seed/run.ts --only=master",
     "user": "tsx src/seed/run.ts user"
   },

@@ -1,8 +1,10 @@
 'use client'
 
+import type { SignType } from '@fms/shared'
 import { useQuery } from '@tanstack/react-query'
-import type { FeatureCollection } from 'geojson'
+import type { FeatureCollection, Point } from 'geojson'
 import type { SiteMetaLite } from '@/components/map/style'
+import type { UnitHistory } from '@/server/modules/units/history.service'
 import { api } from './api'
 
 export type UnitMaster = {
@@ -18,6 +20,7 @@ export type UnitMaster = {
   hasTablet: boolean
   hasDashcam: boolean
   payloadSource: string | null
+  ratedPayloadT: number | null
   crewAId: string | null
   crewAName: string | null
   crewBId: string | null
@@ -46,6 +49,10 @@ export type UnitStats = {
   avgQueueS: number | null
   fuelUsedL: number
   overspeed: number
+  hmLast: number | null
+  /** HMBD: HM saat breakdown terakhir */
+  hmBreakdown: number | null
+  loginAt: string | null
 }
 
 const STATIC = { staleTime: Number.POSITIVE_INFINITY, gcTime: Number.POSITIVE_INFINITY }
@@ -70,6 +77,54 @@ export function useGeofences() {
   })
 }
 
+/** Properti fitur rambu (`signs` di `/api/site/roads` dan `/api/tablet/roads`). */
+export type SignProps = {
+  id: string
+  sign_type: SignType
+  speed_limit_kmh: number | null
+  label: string | null
+  direction: 'forward' | 'reverse' | 'both'
+  /** arah lintasan di rambu (derajat kompas), null untuk dua arah */
+  bearing: number | null
+  segment_id: string
+  road: string
+  from_node: string
+  to_node: string
+  source: 'editor' | 'dxf'
+  is_active: boolean
+}
+export type SignCollection = FeatureCollection<Point, SignProps>
+
+export type RoadsGeo = {
+  segments: FeatureCollection
+  nodes: FeatureCollection
+  sta: FeatureCollection
+  signs: SignCollection
+}
+
+/** Jaringan jalan dari DB (ruas aktif dan nonaktif, simpul, STA). Diambil ulang saat `site_changed` road. */
+export function useRoads() {
+  return useQuery({
+    queryKey: ['roads'],
+    queryFn: () => api<RoadsGeo>('/api/site/roads'),
+    staleTime: 60_000,
+  })
+}
+
+export type TrailHours = 0 | 1 | 8 | 24
+export type Trail = { from: string; to: string; maxN: number; geojson: FeatureCollection }
+
+/** Jejak hauler untuk Site Editor. Tidak live: segar 5 menit, tombol Muat ulang memanggil `refetch`. */
+export function useTrail(hours: TrailHours, fleetId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ['site-trail', hours, fleetId],
+    queryFn: () =>
+      api<Trail>(`/api/site/trail?hours=${hours}${fleetId ? `&fleetId=${encodeURIComponent(fleetId)}` : ''}`),
+    staleTime: 300_000,
+    enabled: enabled && hours > 0,
+  })
+}
+
 export function useDelayCodes() {
   return useQuery({
     queryKey: ['delay-codes'],
@@ -85,11 +140,7 @@ export function useReasonName(code: string | null | undefined): string | null {
   return data?.find((d) => d.code === code)?.name ?? null
 }
 
-/** Teks alasan untuk lencana status: "S06 Menunggu perintah", cuma kode kalau namanya belum ada. */
-export function reasonText(code: string | null | undefined, name: string | null): string | null {
-  if (!code) return null
-  return name ? `${code} ${name}` : code
-}
+export { reasonText } from './status'
 
 export function useSiteMeta() {
   return useQuery({
@@ -112,7 +163,27 @@ export function useUnitStats(id: string | null) {
   })
 }
 
-export type OperatorLite = { id: string; name: string; crew: string; role: string; title: string | null }
+export type { UnitHistory }
+
+/** Riwayat unit `days` hari kalender site terakhir (dialog Riwayat di panel detail unit). */
+export function useUnitHistory(id: string, days: number, enabled: boolean, offset = 0) {
+  return useQuery({
+    queryKey: ['unit-history', id, days, offset],
+    queryFn: () => api<UnitHistory>(`/api/units/${id}/history?days=${days}&offset=${offset}`),
+    enabled,
+    staleTime: 60_000,
+  })
+}
+
+export type OperatorLite = {
+  id: string
+  name: string
+  crew: string
+  role: string
+  title: string | null
+  /** ISO, null = belum ada foto (tampil inisial) */
+  photoUpdatedAt: string | null
+}
 
 export function useOperators() {
   return useQuery({

@@ -8,6 +8,7 @@ import { Wordmark } from '@/components/brand/logo'
 import { LanguageSwitch } from '@/components/shell/language-switch'
 import { ErrorState, Skeleton } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
+import { RequiredMark } from '@/components/ui/label'
 import { ApiError, api } from '@/lib/api'
 import { localized, tr } from '@/lib/i18n'
 import { searchOperators } from '@/lib/operator-search'
@@ -18,12 +19,7 @@ import { HmField } from './hm-field'
 
 /** Tanda wajib diisi: bintang merah, dibacakan "wajib" oleh pembaca layar. */
 function Required() {
-  return (
-    <span className="ml-0.5 text-st-breakdown">
-      <span aria-hidden>*</span>
-      <span className="sr-only"> {tr('wajib')}</span>
-    </span>
-  )
+  return <RequiredMark srLabel={tr('wajib')} />
 }
 
 /** Langkah 1: pasangkan tablet ke unit (disimpan di perangkat). */
@@ -473,6 +469,7 @@ export function P2hScreen({
                           onChange={(e) => setReasons((r) => ({ ...r, [i.key]: e.target.value }))}
                           aria-label={tr('Alasan tidak aman: {0}', i.label)}
                           aria-invalid={reasonMissing}
+                          aria-required
                           placeholder={tr('Alasan tidak aman, contoh: hose bocor di sisi kiri')}
                           className="h-12 w-full scroll-mb-32 rounded-control border border-st-breakdown/60 bg-surface-1 px-4 text-section text-ink placeholder:text-ink-3 focus:border-st-breakdown focus:outline-none"
                         />

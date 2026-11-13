@@ -16,9 +16,19 @@ import {
   OverspeedDetector,
   type OverspeedEvent,
 } from './detectors'
-import { type BBox, bboxOf, dist, distToSegment, inBBox, type LocalProjection, type XY } from './geo'
+import {
+  type BBox,
+  bboxOf,
+  dist,
+  distToSegment,
+  inBBox,
+  type LocalProjection,
+  headingDeg as pieceHeading,
+  type XY,
+} from './geo'
 import type { Geofence, GeofenceIndex } from './geofence-index'
 import { DEFAULT_OVERSPEED_RULES, type OverspeedRules } from './overspeed'
+import { type SpeedSign, signLimit, signsBySegment } from './road-signs'
 
 export type RoadSegmentGeo = {
   id: string
@@ -59,6 +69,11 @@ export type UnitMeta = {
   fleetId: string | null
   /** status yang diset operator/dispatcher; idle hanya dihitung saat unit seharusnya bekerja */
   opStatus?: UnitStatus
+  /**
+   * Area kerja target fleet truk (dari Setting fleet). Kotak destination / area kerja berpasangan fleet lain
+   * cuma dihitung kalau truk berhenti di dalamnya. Tidak diisi = semua dianggap target.
+   */
+  targets?: { loadGeofenceId: string | null; dumpGeofenceId: string | null }
 }
 
 export type InterpreterRules = {
@@ -70,7 +85,11 @@ export type InterpreterRules = {
 
 export const DEFAULT_INTERPRETER_RULES: InterpreterRules = {
   overspeed: DEFAULT_OVERSPEED_RULES,
-  idle: { min_minutes: 5, max_speed_kmh: 1, excluded_geofence_types: ['loading', 'dumping', 'facility'] },
+  idle: {
+    min_minutes: 5,
+    max_speed_kmh: 1,
+    excluded_geofence_types: ['loading', 'dumping', 'destination', 'facility'],
+  },
   queue: { radius_m: 160, max_speed_kmh: 3 },
   ritase: DEFAULT_CYCLE_RULES,
 }
@@ -135,15 +154,21 @@ export class TelemetryInterpreter {
   private readonly loaderPos = new Map<string, XY>()
   /** truk yang sedang dimuat per excavator */
   private readonly loadingAt = new Map<string, Set<string>>()
+  private signs = new Map<string, SpeedSign[]>()
 
   constructor(
     private readonly proj: LocalProjection,
     private readonly geofences: GeofenceIndex,
-    private readonly roads: RoadSegmentGeo[],
+    private roads: RoadSegmentGeo[],
     /** titik buang per geofence dumping (dari node) */
     private readonly dumpPoints: Map<string, XY>,
     private rules: InterpreterRules = DEFAULT_INTERPRETER_RULES,
   ) {}
+
+  /** Jalan berubah di Site Editor (worker memuat ulang dari DB). */
+  setRoads(roads: RoadSegmentGeo[]) {
+    this.roads = roads
+  }
 
   setRules(rules: InterpreterRules) {
     this.rules = rules
@@ -172,18 +197,44 @@ export class TelemetryInterpreter {
     return this.units.get(unitId)?.lastTs ?? 0
   }
 
-  /** Batas speed jalan terdekat (kalau unit memang di jalan). */
-  roadLimit(p: XY): { kmh: number; ref: string } | null {
-    let best: { seg: RoadSegmentGeo; d: number } | null = null
+  /** Rambu batas speed berubah (worker memuat ulang dari DB bersama jalan). */
+  setSpeedSigns(signs: readonly SpeedSign[]) {
+    this.signs = signsBySegment(signs)
+  }
+
+  /**
+   * Batas speed jalan terdekat (kalau unit memang di jalan). Rambu batas speed yang sudah dilewati
+   * searah perjalanan menggantikan batas ruas; tanpa heading cuma batas ruas.
+   */
+  roadLimit(p: XY, headingDeg?: number): { kmh: number; ref: string; segmentId: string } | null {
+    let best: { seg: RoadSegmentGeo; d: number; i: number } | null = null
     for (const s of this.roads) {
       if (!inBBox(p, s.bbox, s.widthM)) continue
       for (let i = 1; i < s.pts.length; i++) {
         const d = distToSegment(p, s.pts[i - 1] as XY, s.pts[i] as XY)
-        if (!best || d < best.d) best = { seg: s, d }
+        if (!best || d < best.d) best = { seg: s, d, i }
       }
     }
     if (!best || best.d > best.seg.widthM / 2 + 15) return null
-    return { kmh: best.seg.speedLimitKmh, ref: best.seg.id }
+    const signs = this.signs.get(best.seg.id)
+    if (signs && headingDeg !== undefined) {
+      const { pts } = best.seg
+      const a = pts[best.i - 1] as XY
+      const b = pts[best.i] as XY
+      let offsetM = 0
+      for (let k = 1; k < best.i; k++) offsetM += dist(pts[k - 1] as XY, pts[k] as XY)
+      const len = dist(a, b)
+      const t =
+        len === 0
+          ? 0
+          : Math.max(0, Math.min(1, ((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y)) / (len * len)))
+      offsetM += t * len
+      let diff = Math.abs(headingDeg - pieceHeading(a, b)) % 360
+      if (diff > 180) diff = 360 - diff
+      const sign = signLimit(signs, best.seg.id, offsetM, diff <= 90 ? 'forward' : 'reverse')
+      if (sign) return { kmh: sign.kmh, ref: sign.id, segmentId: best.seg.id }
+    }
+    return { kmh: best.seg.speedLimitKmh, ref: best.seg.id, segmentId: best.seg.id }
   }
 
   process(t: TelemetryV1, meta: UnitMeta): Interpretation | null {
@@ -215,7 +266,7 @@ export class TelemetryInterpreter {
 
     // --- batas speed & overspeed
     const zoneLimit = this.geofences.zoneLimit(zones)
-    const road = this.roadLimit(xy)
+    const road = this.roadLimit(xy, t.headingDeg)
     let limitKmh: number | null = road?.kmh ?? null
     let limitRef: string | null = road?.ref ?? null
     if (zoneLimit && (limitKmh === null || zoneLimit.kmh < limitKmh)) {
@@ -238,13 +289,35 @@ export class TelemetryInterpreter {
     if (meta.cls === 'dump_truck') {
       const loadGf = zones.find((z) => z.type === 'loading') ?? null
       const dumpGf = zones.find((z) => z.type === 'dumping') ?? null
+      type Side = 'loadGeofenceId' | 'dumpGeofenceId'
+      const target = (id: string, side: Side) => (meta.targets ? id === meta.targets[side] : undefined)
+      // kotak destination dipetakan ke area kerjanya (kalau lebih dari satu, pilih yang target fleet)
+      const parents = zones.flatMap((z) => {
+        const p = z.type === 'destination' && z.parentId ? this.geofences.get(z.parentId) : undefined
+        return p && this.geofences.destinationOf(p.id)?.id === z.id ? [p] : []
+      })
+      const pick = (type: 'loading' | 'dumping', side: Side) => {
+        const list = parents.filter((p) => p.type === type)
+        return list.find((p) => target(p.id, side)) ?? list[0] ?? null
+      }
+      const dFront = pick('loading', 'loadGeofenceId')
+      const dDump = pick('dumping', 'dumpGeofenceId')
+      const pairedRef = (g: Geofence, side: Side) => ({
+        id: g.id,
+        materialCode: g.materialCode,
+        loaderUnitId: g.loaderUnitId,
+        paired: true,
+        target: target(g.id, side),
+      })
       // area muat = geofence muat, atau berhenti/antri dalam radius antrian dari excavator
+      // (radius cuma untuk area front tanpa kotak destination)
       let loadZone = loadGf
-      if (!loadZone) {
+      if (!loadZone && !dFront) {
         const near = this.nearestLoaderZone(xy)
         const slow = t.speedKmh < this.rules.queue.max_speed_kmh
         if (
           near &&
+          !this.geofences.destinationOf(near.zone.id) &&
           near.distanceM <= this.rules.queue.radius_m &&
           !r.cycle.loaded &&
           (slow || r.inLoadArea)
@@ -253,7 +326,8 @@ export class TelemetryInterpreter {
         }
       }
       r.inLoadArea = loadZone !== null
-      const loaderId = loadZone?.loaderUnitId ?? null
+      const loadPaired = loadZone !== null && this.geofences.destinationOf(loadZone.id) !== undefined
+      const loaderId = (loadZone ?? dFront)?.loaderUnitId ?? null
       const lp = loaderId ? this.loaderPos.get(loaderId) : undefined
       const atLoader = lp ? dist(lp, xy) <= AT_LOADER_M : false
       const dp = dumpGf ? this.dumpPoints.get(dumpGf.id) : undefined
@@ -263,9 +337,17 @@ export class TelemetryInterpreter {
         speedKmh: t.speedKmh,
         stepM,
         loadZone: loadZone
-          ? { id: loadZone.id, materialCode: loadZone.materialCode, loaderUnitId: loaderId }
+          ? loadPaired
+            ? pairedRef(loadZone, 'loadGeofenceId')
+            : { id: loadZone.id, materialCode: loadZone.materialCode, loaderUnitId: loaderId }
           : null,
-        dumpZone: dumpGf ? { id: dumpGf.id, materialCode: dumpGf.materialCode } : null,
+        dumpZone: dumpGf
+          ? this.geofences.destinationOf(dumpGf.id)
+            ? pairedRef(dumpGf, 'dumpGeofenceId')
+            : { id: dumpGf.id, materialCode: dumpGf.materialCode }
+          : null,
+        loadQueueZone: dFront ? pairedRef(dFront, 'loadGeofenceId') : null,
+        dumpQueueZone: dDump ? pairedRef(dDump, 'dumpGeofenceId') : null,
         atLoader,
         atDumpPoint,
         payload: t.payload ?? null,
@@ -284,7 +366,8 @@ export class TelemetryInterpreter {
       loaded = r.cycle.loaded
       // catat truk yang sedang dimuat untuk aktivitas excavator
       for (const set of this.loadingAt.values()) set.delete(t.unitId)
-      if (activity === 'loading' && loaderId) {
+      // area berpasangan: muat dihitung di mana pun di W, tapi excavator baru "loading" kalau truk di sampingnya
+      if (activity === 'loading' && loaderId && (!loadPaired || atLoader)) {
         const set = this.loadingAt.get(loaderId) ?? new Set<string>()
         set.add(t.unitId)
         this.loadingAt.set(loaderId, set)
@@ -360,7 +443,7 @@ export class TelemetryInterpreter {
       loaded,
       limitKmh,
       limitRef,
-      roadId: road?.ref ?? null,
+      roadId: road?.segmentId ?? null,
       cycle,
       cycleClose,
       overspeed,

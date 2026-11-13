@@ -15,6 +15,8 @@ export type EdgeInput = {
   speed_limit_kmh: number
   grade_pct: number | null
   two_way?: boolean
+  /** false = tetap di `edges` (rute lama masih bisa dibangun) tapi tidak dipakai Dijkstra */
+  active?: boolean
   coordinates: LonLat[]
 }
 
@@ -71,6 +73,7 @@ export class RoadGraph {
       let lengthM = 0
       for (let i = 1; i < pts.length; i++) lengthM += dist(pts[i - 1] as XY, pts[i] as XY)
       this.edges.set(e.id, { ...e, pts, lengthM })
+      if (e.active === false) continue
       const cost = lengthM / Math.max(5, e.speed_limit_kmh)
       this.link(e.from_node, e.to_node, { edge: e.id, dir: 'forward' }, cost)
       if (e.two_way !== false) this.link(e.to_node, e.from_node, { edge: e.id, dir: 'reverse' }, cost)
@@ -245,6 +248,82 @@ export function pointAt(path: Path, d: number, laneOffsetM = 0): PathPoint {
     y += ny * laneOffsetM
   }
   return { x, y, headingDeg: headingDeg(a, b), seg: segs[lo] as PathSeg, segIndex: lo }
+}
+
+/** Edge di jarak d sepanjang path, arahnya, dan offset dari from_node edge itu. null kalau path tanpa edge. */
+export function edgeAt(
+  g: RoadGraph,
+  path: Path,
+  d: number,
+): { edgeId: string; dir: 'forward' | 'reverse'; offsetM: number } | null {
+  let start = 0
+  for (let i = 0; i < path.edges.length; i++) {
+    const ref = path.edges[i] as EdgeRef
+    const e = g.edges.get(ref.edge)
+    if (!e) return null
+    if (d <= start + e.lengthM || i === path.edges.length - 1) {
+      const along = Math.max(0, Math.min(e.lengthM, d - start))
+      return { edgeId: e.id, dir: ref.dir, offsetM: ref.dir === 'forward' ? along : e.lengthM - along }
+    }
+    start += e.lengthM
+  }
+  return null
+}
+
+export type ManeuverKind = 'left' | 'right' | 'straight' | 'uturn' | 'arrive'
+
+/** Langkah pemandu arah tablet: `atM` = jarak dari awal rute, `road` = kode jalan sesudah simpang. */
+export type RouteStep = { atM: number; kind: ManeuverKind; road: string; lon: number; lat: number }
+
+/** Arah dibaca dari titik 25 m sebelum dan sesudah simpang (spec Site Editor bagian 9). */
+const PROBE_M = 25
+const STRAIGHT_DEG = 25
+const UTURN_DEG = 150
+
+/**
+ * Belokan sepanjang rute untuk pemandu arah tablet. Simpang = simpul dengan >= 3 ruas aktif; lurus di jalan yang
+ * sama tidak jadi langkah. Selalu diakhiri `arrive`. Ruas tidak dikenal atau rute kosong: `[]`.
+ */
+export function routeManeuvers(g: RoadGraph, edges: EdgeRef[], fromNode: string): RouteStep[] {
+  if (edges.length === 0 || edges.some((r) => !g.edges.has(r.edge))) return []
+  const path = g.buildPath('steps', edges, fromNode, fromNode)
+  const degree = new Map<string, number>()
+  for (const e of g.edges.values()) {
+    if (e.active === false) continue
+    degree.set(e.from_node, (degree.get(e.from_node) ?? 0) + 1)
+    degree.set(e.to_node, (degree.get(e.to_node) ?? 0) + 1)
+  }
+  const out: RouteStep[] = []
+  const push = (atM: number, kind: ManeuverKind, road: string) => {
+    const p = pointAt(path, atM)
+    const [lon, lat] = g.proj.toLonLat(p.x, p.y)
+    out.push({
+      atM: Math.round(atM * 10) / 10,
+      kind,
+      road,
+      lon: Math.round(lon * 1e7) / 1e7,
+      lat: Math.round(lat * 1e7) / 1e7,
+    })
+  }
+  let at = 0
+  for (let i = 0; i < edges.length - 1; i++) {
+    const ref = edges[i] as EdgeRef
+    const e = g.edges.get(ref.edge) as Edge
+    const next = g.edges.get((edges[i + 1] as EdgeRef).edge) as Edge
+    at += e.lengthM
+    const node = ref.dir === 'forward' ? e.to_node : e.from_node
+    if ((degree.get(node) ?? 0) < 3) continue
+    const here = pointAt(path, at)
+    const before = pointAt(path, at - PROBE_M)
+    const after = pointAt(path, at + PROBE_M)
+    const turn = ((headingDeg(here, after) - headingDeg(before, here) + 540) % 360) - 180
+    const abs = Math.abs(turn)
+    if (abs < STRAIGHT_DEG) {
+      if (next.road !== e.road) push(at, 'straight', next.road)
+    } else push(at, abs > UTURN_DEG ? 'uturn' : turn > 0 ? 'right' : 'left', next.road)
+  }
+  push(path.lengthM, 'arrive', (g.edges.get((edges[edges.length - 1] as EdgeRef).edge) as Edge).road)
+  return out
 }
 
 /** Batas speed tikungan terdekat dalam `lookaheadM` di depan posisi d (km/jam) + jaraknya. */

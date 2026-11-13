@@ -19,8 +19,29 @@ export function currentLocale(): Locale {
 export const LOCALE = 'id-ID'
 const NUMBER_LOCALE: Record<Locale, string> = { id: LOCALE, en: 'en-US' }
 const DATE_LOCALE: Record<Locale, string> = { id: LOCALE, en: 'en-GB' }
+/** Zona waktu operasi site: jam shift, tanggal shift, dan hari kalender laporan selalu pakai ini. */
 export const SITE_TZ = 'Asia/Makassar'
-export const TZ_LABEL = 'WITA'
+const TZ_LABELS: Record<string, string> = {
+  'Asia/Jakarta': 'WIB',
+  'Asia/Makassar': 'WITA',
+  'Asia/Jayapura': 'WIT',
+}
+
+let displayTz = SITE_TZ
+
+/** Zona waktu tampilan dari Pengaturan (WIB/WITA/WIT). Cuma mengubah format jam & tanggal, bukan shift. */
+export function setDisplayTimeZone(tz: string): void {
+  displayTz = tz in TZ_LABELS ? tz : SITE_TZ
+}
+
+export function displayTimeZone(): string {
+  return displayTz
+}
+
+/** Label zona: `WITA`, `WIB`, `WIT`. Default zona tampilan aktif. */
+export function tzLabel(tz: string = displayTz): string {
+  return TZ_LABELS[tz] ?? tz
+}
 
 const numberFormatters = new Map<string, Intl.NumberFormat>()
 
@@ -97,6 +118,19 @@ export function fmtKm(km: number | null | undefined): string {
   return isNum(km) ? `KM ${fmtNumber(Math.round(km * 10) / 10, 1)}` : EMPTY
 }
 
+/** Chainage jalan: `STA 1+250` (km + meter, sama di semua bahasa). */
+export function formatSta(m: number): string {
+  const v = Math.max(0, Math.round(m))
+  return `STA ${Math.floor(v / 1000)}+${String(v % 1000).padStart(3, '0')}`
+}
+
+/** Offset STA tiap `step` m dari 0 sampai `lengthM` (termasuk ujung kalau pas). */
+export function staOffsets(lengthM: number, step = 50): number[] {
+  const out: number[] = []
+  for (let m = 0; m <= lengthM + 1e-6; m += step) out.push(m)
+  return out
+}
+
 /** `32 km/jam` */
 export function fmtSpeed(kmh: number | null | undefined): string {
   return fmtQty(isNum(kmh) ? Math.round(kmh) : kmh, 'km/jam')
@@ -128,21 +162,21 @@ export function fmtDuration(seconds: number | null | undefined): string {
 }
 
 const DATE_OPTIONS = {
-  time: { timeZone: SITE_TZ, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' },
-  timeSec: { timeZone: SITE_TZ, hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' },
-  date: { timeZone: SITE_TZ, day: 'numeric', month: 'short', year: 'numeric' },
-  dateShort: { timeZone: SITE_TZ, day: 'numeric', month: 'short' },
-  weekday: { timeZone: SITE_TZ, weekday: 'long' },
+  time: { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' },
+  timeSec: { hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' },
+  date: { day: 'numeric', month: 'short', year: 'numeric' },
+  dateShort: { day: 'numeric', month: 'short' },
+  weekday: { weekday: 'long' },
 } satisfies Record<string, Intl.DateTimeFormatOptions>
 
 const dateFormatters = new Map<string, Intl.DateTimeFormat>()
 
 function df(kind: keyof typeof DATE_OPTIONS): Intl.DateTimeFormat {
   const locale = currentLocale()
-  const key = `${locale}:${kind}`
+  const key = `${locale}:${displayTz}:${kind}`
   let f = dateFormatters.get(key)
   if (!f) {
-    f = new Intl.DateTimeFormat(DATE_LOCALE[locale], DATE_OPTIONS[kind])
+    f = new Intl.DateTimeFormat(DATE_LOCALE[locale], { ...DATE_OPTIONS[kind], timeZone: displayTz })
     dateFormatters.set(key, f)
   }
   return f
@@ -152,12 +186,12 @@ function toDate(d: Date | string | number): Date {
   return d instanceof Date ? d : new Date(d)
 }
 
-/** Jam WITA: `10.42` */
+/** Jam di zona tampilan: `10.42` */
 export function fmtTime(d: Date | string | number): string {
   return df('time').format(toDate(d))
 }
 
-/** Jam WITA dengan detik: `10.42.07` */
+/** Jam zona tampilan dengan detik: `10.42.07` */
 export function fmtTimeSec(d: Date | string | number): string {
   return df('timeSec').format(toDate(d))
 }
@@ -172,7 +206,7 @@ export function fmtDateShort(d: Date | string | number): string {
   return df('dateShort').format(toDate(d))
 }
 
-/** Nama hari WITA: `Minggu` / `Sunday` */
+/** Nama hari (zona tampilan): `Minggu` / `Sunday` */
 export function fmtWeekday(d: Date | string | number): string {
   return df('weekday').format(toDate(d))
 }

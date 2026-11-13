@@ -12,6 +12,7 @@ import { Processor, type ProcessorState } from './processor'
 vi.mock('./context', async (orig) => ({
   ...(await orig<typeof import('./context')>()),
   reloadGeofences: vi.fn(),
+  reloadRoads: vi.fn(),
 }))
 
 import { applySessionEvent, closeTimedOutSessions, loggedInOperator, NO_OPERATOR_REASON } from './sessions'

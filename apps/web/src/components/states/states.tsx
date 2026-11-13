@@ -4,7 +4,10 @@ import { Button } from '@/components/ui/button'
 import { tr } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
-/** State kosong: kalimat ajakan, bukan sekadar "tidak ada data". */
+/**
+ * State kosong: kalimat ajakan, bukan sekadar "tidak ada data". Isi di tengah (mendatar dan tegak) dan mengisi
+ * sisa ruang induk flex; `className` bisa menambah tinggi minimum supaya area kosong terasa (mis. pengganti tabel).
+ */
 export function EmptyState({
   icon: Icon,
   title,
@@ -21,12 +24,12 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        'flex flex-col items-start gap-3 rounded-control border border-dashed border-line p-6',
+        'flex flex-1 flex-col items-center justify-center gap-3 rounded-control border border-dashed border-line p-6 text-center',
         className,
       )}
     >
       {Icon ? <Icon className="size-6 text-ink-3" aria-hidden /> : null}
-      <div className="flex flex-col gap-1">
+      <div className="flex flex-col items-center gap-1">
         <p className="text-section font-semibold text-ink">{title}</p>
         {description ? <p className="max-w-prose text-ui text-ink-2">{description}</p> : null}
       </div>

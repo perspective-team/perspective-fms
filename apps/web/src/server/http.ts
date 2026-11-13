@@ -3,6 +3,7 @@ import { currentLocale } from '@fms/domain'
 import { NextResponse } from 'next/server'
 import { ZodError, z } from 'zod'
 import { tr } from '@/lib/i18n'
+import { syncDisplayTimeZone } from './display-tz'
 import { requestLocale, runWithLocale } from './i18n'
 import { logger } from './logger'
 import { syncShiftSchedule } from './shift-schedule'
@@ -71,14 +72,14 @@ export function toErrorResponse(err: unknown): NextResponse {
 }
 
 /**
- * Bungkus handler route: semua error jadi respon JSON yang rapi. Jadwal shift proses disinkronkan dulu
- * (`shiftAt`/`shiftByDate` di handler memakai jadwal terbaru).
+ * Bungkus handler route: semua error jadi respon JSON yang rapi. Jadwal shift dan zona waktu tampilan proses
+ * disinkronkan dulu (`shiftAt`/`shiftByDate` dan `fmtTime` di handler memakai nilai terbaru).
  */
 export function handle<A extends unknown[]>(fn: (...args: A) => Promise<NextResponse>) {
   return async (...args: A): Promise<NextResponse> => {
     return runWithLocale(await requestLocale(), async () => {
       try {
-        await syncShiftSchedule()
+        await Promise.all([syncShiftSchedule(), syncDisplayTimeZone()])
         return await fn(...args)
       } catch (err) {
         return toErrorResponse(err)

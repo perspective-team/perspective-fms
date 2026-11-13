@@ -1,7 +1,7 @@
 import { ACCESS_CATALOG, type AccessMap, accessMapFromSeed } from '@fms/shared'
 import { masterFiles } from '@fms/shared/master'
 import { describe, expect, it } from 'vitest'
-import { homeFor, MENU, menuFor, PAGE_KEYS, safeNextPath } from './nav'
+import { homeFor, MENU, menuFor, menuForPath, PAGE_KEYS, safeNextPath } from './nav'
 
 const MAP: AccessMap = accessMapFromSeed(masterFiles.users().role_access)
 
@@ -26,6 +26,20 @@ describe('safeNextPath', () => {
     ]) {
       expect(safeNextPath(bad)).toBeNull()
     }
+  })
+})
+
+describe('menuForPath', () => {
+  it('path site memakai menu paling spesifik', () => {
+    expect(menuForPath('/site')?.key).toBe('geofences')
+    expect(menuForPath('/site/editor')?.key).toBe('site_editor')
+    expect(menuForPath('/site/editor/x')?.key).toBe('site_editor')
+    expect(menuForPath('/sitex')).toBeUndefined()
+    expect(menuForPath('/geofences')).toBeUndefined()
+  })
+  it('dispatcher punya Site Editor, safety tidak', () => {
+    expect(menuFor(MAP, 'dispatcher').map((m) => m.key)).toContain('site_editor')
+    expect(menuFor(MAP, 'safety').map((m) => m.key)).not.toContain('site_editor')
   })
 })
 
@@ -56,8 +70,10 @@ describe('menuFor', () => {
   it('urut katalog per role', () => {
     expect(menuFor(MAP, 'safety').map((m) => m.key)).toEqual([
       'live',
+      'units',
       'alerts',
       'attendance',
+      'operators',
       'cameras',
       'chat',
       'safety',
@@ -68,6 +84,12 @@ describe('menuFor', () => {
     expect(admin).not.toContain('access')
     expect(admin).toContain('settings')
     expect(menuFor(MAP, 'dispatcher').map((m) => m.key)).toContain('geofences')
+  })
+})
+
+describe('menuForPath', () => {
+  it('halaman detail unit ikut menu Unit', () => {
+    expect(menuForPath('/units/DT-103')?.key).toBe('units')
   })
 })
 

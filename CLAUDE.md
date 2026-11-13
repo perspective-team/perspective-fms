@@ -6,7 +6,7 @@ ditambah **simulator** 38 unit di site fiktif "Site Bukit Arang" (tambang batuba
 Target: terlihat dan bekerja seperti produk asli. Bedanya cuma sumber data (simulator, nanti alat asli).
 
 Repo: `github.com/perspective-team/perspective-fms` (private). Cara jalanin singkat: `README.md`.
-Status: Fase 0 sampai 5 selesai, Fase 6 hampir selesai (lihat `PROGRESS.md`). Setelah pitching, proyek pindah ke repo `fe-fms` dan `be-fms` (`docs/10-migration-plan.md`).
+Status: Fase 0 sampai 5 selesai, Fase 6 hampir selesai (lihat `PROGRESS.md`). Sejak 4 Nov 2026 proyek dibangun ulang di repo `be-fms` dan `fe-fms` (`docs/migration/00-master-plan.md`); repo ini tetap demo pitching sampai repo baru bisa semuanya.
 
 ## Wajib dibaca sebelum kerja
 
@@ -22,7 +22,7 @@ Status: Fase 0 sampai 5 selesai, Fase 6 hampir selesai (lihat `PROGRESS.md`). Se
    - `docs/07-simulator.md` perilaku simulator & skenario demo
    - `docs/08-demo-script.md` alur demo, screenshot, video
    - `docs/09-deploy.md` deploy ke server lewat image GHCR
-   - `docs/10-migration-plan.md` rencana pindah ke repo baru dari project-template (setelah pitching)
+   - `docs/10-migration-plan.md` dan `docs/migration/` rencana pindah ke repo baru `be-fms` + `fe-fms` dari project-template
 3. Data siap pakai: `data/site/` (peta, GeoJSON, rute, glyph), `data/master/` (unit, operator, fleet, aturan), `infra/db/migrations/` (skema SQL sudah dites).
 
 Kalau dokumen bertentangan atau ada yang ambigu: pilih yang paling masuk akal, catat asumsinya di `PROGRESS.md > Asumsi`, lanjut kerja. Tanya Abel hanya kalau keputusannya mahal dibalik.
@@ -54,7 +54,7 @@ packages/db     client postgres, helper SQL, seed (master, peta, histori)
 - SQL pakai tagged template `postgres`, selalu parameterized. Agregasi berat dikerjakan di SQL, rumus bisnis di `packages/domain`.
 - Perubahan skema = file migration baru (`make migrate-new name=...`). **Jangan edit migration yang sudah ada.**
 - Respon API: `{ data }` atau `{ error: { code, message } }` dengan HTTP status yang benar. Pesan error ditulis Bahasa Indonesia lewat `tr()`, jelas, ada saran tindakan, dan terjemahannya masuk kamus `lib/i18n/en.ts`.
-- Waktu disimpan UTC (`timestamptz`), ditampilkan WITA. Pakai helper shift/waktu di `packages/domain`.
+- Waktu disimpan UTC (`timestamptz`), ditampilkan di zona waktu tampilan site (default WITA, bisa WIB/WIT di Pengaturan > Umum); logika shift tetap WITA. Pakai helper shift/waktu di `packages/domain` (`fmtTime`, `tzLabel()`, jangan tulis "WITA" manual).
 
 ## Aturan data & realtime
 

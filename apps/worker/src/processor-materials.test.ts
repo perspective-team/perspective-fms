@@ -4,7 +4,7 @@ import type { Db } from '@fms/db'
 import type { OpsEvent } from '@fms/shared'
 import type { Redis } from '@fms/shared/redis'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { type Ctx, reloadMaterials, reloadRules } from './context'
+import { type Ctx, reloadMaterials, reloadRoads, reloadRules } from './context'
 import type { Dispatch } from './dispatch'
 import { resetTargetShift } from './kpi'
 import { Processor } from './processor'
@@ -15,6 +15,7 @@ vi.mock('./context', async (orig) => ({
   reloadMaterials: vi.fn(async () => {}),
   reloadRules: vi.fn(async () => {}),
   reloadGeofences: vi.fn(async () => {}),
+  reloadRoads: vi.fn(async () => {}),
 }))
 vi.mock('./kpi', () => ({ resetTargetShift: vi.fn() }))
 
@@ -97,5 +98,18 @@ describe('Processor dedupe event ops (ts sama saat jam dijeda)', () => {
     await p.handleOps({ ...base, operatorId: null, sessionId: 4, hold: true })
     await p.handleOps({ ...base, operatorId: 'OPR-1001', sessionId: 5 })
     expect(u.sessionOperatorId).toBe('OPR-1001')
+  })
+})
+
+describe('Processor road_changed', () => {
+  it('jalan berubah di Site Editor: jalan + locator dimuat ulang, dua kali kalau dua event', async () => {
+    const sqlFake = {} as Db
+    const ctx = {} as Ctx
+    const p = new Processor(ctx, sqlFake, {} as Redis, {} as DbWriter, { saveIntervalS: 5 })
+    const ev: OpsEvent = { type: 'road_changed', ts: TS, actor: 'dispatcher', segmentIds: ['E-001'] }
+    await p.handleOps(ev)
+    await p.handleOps(ev)
+    expect(reloadRoads).toHaveBeenCalledTimes(2)
+    expect(reloadRoads).toHaveBeenCalledWith(sqlFake, ctx)
   })
 })

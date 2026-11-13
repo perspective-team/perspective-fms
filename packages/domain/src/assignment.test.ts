@@ -65,14 +65,14 @@ describe('statusOnAck', () => {
 })
 
 describe('statusAfterRepair', () => {
-  it('unit bertablet jadi siap, unit ditahan tetap tanpa operator', () => {
+  it('unit bertablet jadi siap, unit ditahan jadi Standby due to Ready', () => {
     expect(statusAfterRepair({ tabletSession: true, noOperator: false })).toEqual({
       status: 'standby',
       reasonCode: 'S06',
     })
     expect(statusAfterRepair({ tabletSession: false, noOperator: true })).toEqual({
       status: 'standby',
-      reasonCode: 'S07',
+      reasonCode: 'S14',
     })
     expect(statusAfterRepair({ tabletSession: false, noOperator: false })).toEqual({
       status: 'operating',

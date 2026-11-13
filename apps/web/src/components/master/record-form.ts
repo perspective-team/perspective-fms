@@ -4,7 +4,8 @@ import type { z } from 'zod'
 export type FieldDef = {
   key: string
   label: string
-  type: 'text' | 'number' | 'select' | 'date' | 'pin'
+  /** boolean: pilihan Ya/Tidak (nilai form 'true'/'false', dikirim sebagai boolean) */
+  type: 'text' | 'number' | 'select' | 'date' | 'pin' | 'boolean'
   required?: boolean
   options?: { value: string; label: string }[]
   hint?: string
@@ -31,7 +32,8 @@ export function toBody(
   for (const f of fields) {
     if (f.isKey && mode === 'edit') continue
     const raw = (values[f.key] ?? '').trim()
-    if (f.type === 'number') body[f.key] = raw === '' ? null : Number(raw.replace(',', '.'))
+    if (f.type === 'boolean') body[f.key] = raw === 'true'
+    else if (f.type === 'number') body[f.key] = raw === '' ? null : Number(raw.replace(',', '.'))
     else if (f.type === 'pin') body[f.key] = raw === '' && mode === 'edit' ? null : raw
     else if (raw === '') body[f.key] = f.required ? (f.type === 'select' ? undefined : '') : null
     else body[f.key] = f.upper ? raw.toUpperCase() : raw

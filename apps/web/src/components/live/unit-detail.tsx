@@ -10,10 +10,10 @@ import { liveOperator } from '@/lib/live/operator'
 import { siteNow, useLive, useUnits } from '@/lib/live/store'
 import { usePayloadUnit } from '@/lib/materials'
 import { type DelayCode, reasonText, type UnitMaster, useOperators, useUnitStats } from '@/lib/queries'
-import { ACTIVITY_LABEL, CLASS_LABEL } from '@/lib/status'
+import { CLASS_LABEL } from '@/lib/status'
 import { cn } from '@/lib/utils'
 import { LoadBadge } from './load-badge'
-import { StatusBadge } from './status-badge'
+import { ActivityBadge, StatusBadge } from './status-badge'
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -28,10 +28,13 @@ export function UnitDetail({
   unitId,
   master,
   delayCodes,
+  canUnits,
 }: {
   unitId: string
   master: UnitMaster | undefined
   delayCodes: DelayCode[]
+  /** boleh membuka halaman detail unit (tombol Buka detail) */
+  canUnits: boolean
 }) {
   const u = useUnits((s) => s.units[unitId])
   const follow = useLive((s) => s.followUnit)
@@ -64,11 +67,18 @@ export function UnitDetail({
               : tr('Memuat data unit')}
           </p>
         </div>
+        {canUnits ? (
+          <Button variant="secondary" size="sm" className="ml-auto shrink-0" asChild>
+            <Link href={`/units/${unitId}`}>{tr('Buka detail')}</Link>
+          </Button>
+        ) : (
+          <span className="ml-auto" />
+        )}
         <button
           type="button"
           onClick={() => select(null)}
           aria-label={tr('Tutup detail unit')}
-          className="ml-auto flex size-8 shrink-0 items-center justify-center rounded-control text-ink-2 hover:bg-surface-2 hover:text-ink"
+          className="flex size-8 shrink-0 items-center justify-center rounded-control text-ink-2 hover:bg-surface-2 hover:text-ink"
         >
           <X className="size-4" />
         </button>
@@ -82,11 +92,9 @@ export function UnitDetail({
         ) : (
           <div className="flex flex-col gap-4">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <StatusBadge status={u.st} reason={reasonText(u.rs, reasonName)} className="text-ui" />
+              <StatusBadge status={u.st} reason={reasonText(u.rs, reasonName)} className="text-dense" />
               {u.act && (u.st === 'operating' || u.st === 'delay') ? (
-                <span className="rounded-sign border border-line px-1.5 py-0.5 text-label text-ink-2">
-                  {ACTIVITY_LABEL[u.act]}
-                </span>
+                <ActivityBadge activity={u.act} />
               ) : null}
               {u.cls === 'dump_truck' ? <LoadBadge loaded={u.ld} /> : null}
             </div>

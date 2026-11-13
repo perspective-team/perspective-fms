@@ -172,8 +172,10 @@ test.describe
       const safety = original.roles.find((r) => r.id === 'safety')
       const labels: Record<string, string> = {
         live: 'Peta Live',
+        units: 'Unit',
         alerts: 'Alert Center',
         attendance: 'Kehadiran',
+        operators: 'Operator',
         cameras: 'Kamera',
         chat: 'Komunikasi',
         safety: 'Safety',

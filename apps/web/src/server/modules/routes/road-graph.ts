@@ -1,35 +1,45 @@
 import 'server-only'
+import { loadRoadNodes, loadRoadSegments } from '@fms/db'
 import { type EdgeRef, RoadGraph } from '@fms/domain'
-import { roadData } from './routes.repository'
+import { db, type Tx } from '../../db'
 
-// jaringan jalan tidak diubah saat app jalan, jadi graf cukup dibangun sekali per proses
+/** Graf jalan dari DB (semua ruas; ruas nonaktif tetap di `edges` tapi tidak dipakai Dijkstra). */
+export async function buildRoadGraph(sql: ReturnType<typeof db> | Tx): Promise<RoadGraph> {
+  const [segs, nodes] = await Promise.all([loadRoadSegments(sql), loadRoadNodes(sql)])
+  return new RoadGraph(
+    segs.map((s) => ({
+      id: s.id,
+      road: s.roadCode,
+      road_name: s.roadName,
+      from_node: s.fromNode,
+      to_node: s.toNode,
+      kind: s.kind,
+      length_m: s.lengthM,
+      speed_limit_kmh: s.speedLimitKmh,
+      grade_pct: s.gradePct,
+      two_way: s.twoWay,
+      active: s.isActive,
+      coordinates: s.geometry.coordinates as [number, number][],
+    })),
+    nodes.map((n) => ({ id: n.id, kind: n.kind, name: n.name, coordinates: n.geometry.coordinates })),
+  )
+}
+
+// cache per proses; Site Editor memanggil resetRoadGraph() setiap jalan berubah
 let graphP: Promise<RoadGraph> | null = null
 
-/** Graf jalan dari DB (cache per proses). Dipakai rute custom, Setting fleet, dan Cari pengganti. */
+/** Graf jalan dari DB (cache per proses). Dipakai rute custom, Setting fleet, dispatch, dan Cari pengganti. */
 export function roadGraph(): Promise<RoadGraph> {
-  graphP ??= roadData().then(
-    ([segs, nodes]) =>
-      new RoadGraph(
-        segs.map((s) => ({
-          id: s.id,
-          road: s.roadCode,
-          road_name: s.roadName,
-          from_node: s.fromNode,
-          to_node: s.toNode,
-          kind: s.kind,
-          length_m: s.lengthM,
-          speed_limit_kmh: s.speedLimitKmh,
-          grade_pct: s.gradePct,
-          two_way: s.twoWay,
-          coordinates: s.geometry.coordinates as [number, number][],
-        })),
-        nodes.map((n) => ({ id: n.id, kind: n.kind, name: n.name, coordinates: n.geometry.coordinates })),
-      ),
-  )
+  graphP ??= buildRoadGraph(db())
   graphP.catch(() => {
     graphP = null
   })
   return graphP
+}
+
+/** Jalan berubah: graf dibangun ulang saat dipakai berikutnya. */
+export function resetRoadGraph(): void {
+  graphP = null
 }
 
 export type RouteBetween = {
