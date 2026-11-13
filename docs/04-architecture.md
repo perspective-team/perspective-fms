@@ -214,7 +214,10 @@ Site      GET  /api/site/geofences | GET /api/site/routes   (file peta statis di
           Akses: GET semua yang login (kecuali trail); POST/PATCH/DELETE geofence butuh `site_editor` atau `master`;
            preview/POST/DELETE rute, GET trail, dan POST/PATCH/DELETE jalan + STA + rambu + import DXF butuh `site_editor`; send butuh `dispatch`
 Unit      GET  /api/units | /api/units/:id | /api/units/:id/track?hours= (maks 24, mundur dari jam site)
-               (`/api/units/:id` juga mengembalikan `hmLast` = HM telemetri terakhir dan `loginAt` = jam login sesi operator terbuka, null kalau tidak ada)
+               (`/api/units/:id` juga mengembalikan `hmLast` = HM telemetri terakhir, `hmBreakdown` = HM saat breakdown terakhir dilaporkan
+               (`breakdown.hm_at_report`, null kalau belum pernah), dan `loginAt` = jam login sesi operator terbuka, null kalau tidak ada)
+               (`/track` mengembalikan `points`, `events`, dan `activity` [{from,to,st,act,rs,rsName}] = rentang `unit_state_log` dipotong ke
+               jendela, ms epoch, untuk pita aktivitas Playback)
           GET  /api/units/:id/history?days=&offset= (1..30, default 7 hari kalender WITA s.d. jam site; offset 1 = berhenti di akhir kemarin: status per hari,
                total jam per status, kejadian non-operasi >= 5 mnt, breakdown + HM, ritase per hari, operator)
           GET  /api/units/summary (ringkasan shift berjalan per unit, butuh `units`)

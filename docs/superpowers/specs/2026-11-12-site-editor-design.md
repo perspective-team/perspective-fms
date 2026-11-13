@@ -1,7 +1,7 @@
 # Site Monitoring, Site Editor, jalan, rambu, pemandu arah: rancangan
 
 Tanggal: 12 Nov 2026. Sumber: `docs/15-site-editor-meeting-12-nov.md` (bagian A = hasil meeting, bagian E = jawaban Abel, mengikat), kode di branch `feat/demo-feedback-w2`.
-Status: S1 selesai (`feat/site-editor-s1`), S2 geofence berpasangan selesai 13 Nov (`feat/site-editor-s2`, menunggu tes manual Abel), S3 machine trail selesai 12 Nov (`feat/site-editor-s3`, menunggu tes manual Abel), S4 jalan custom + STA selesai 13 Nov (`feat/site-editor-s4`, menunggu tes manual Abel), S5 rambu online + notifikasi tablet + import DXF selesai 13 Nov (`feat/site-editor-s5`, menunggu tes manual Abel), S6 pemandu arah tablet selesai 12 Nov (`feat/site-editor-s6`, menunggu tes manual Abel). Daftar unit (U-3) dan hak akses CRUD punya rancangan sendiri.
+Status: S1 selesai (`feat/site-editor-s1`), S2 geofence berpasangan selesai 13 Nov (`feat/site-editor-s2`, menunggu tes manual Abel), S3 machine trail selesai 12 Nov (`feat/site-editor-s3`, menunggu tes manual Abel), S4 jalan custom + STA selesai 13 Nov (`feat/site-editor-s4`, menunggu tes manual Abel), S5 rambu online + notifikasi tablet + import DXF selesai 13 Nov (`feat/site-editor-s5`, menunggu tes manual Abel), S6 pemandu arah tablet selesai 12 Nov (`feat/site-editor-s6`, menunggu tes manual Abel), S7 polish (kotak Lapisan peta, jejak kuning, STA 500/100/50 m, lengkung halus, dialog konfirmasi, blok arahan di panel kanan + kalimat baru, toast batas speed turun) selesai 13 Nov (`feat/site-editor-s7`, menunggu tes manual Abel). Daftar unit (U-3) dan hak akses CRUD punya rancangan sendiri.
 
 Tanda: **[Abel]** = diputuskan Abel di `docs/15` bagian E. **[Claude]** = keputusan Claude, boleh dibalik Abel. Sisanya bebas untuk builder.
 
@@ -61,7 +61,7 @@ Anti tujuan (gagal walau jalan):
 ### 4.2 Site Editor `/site/editor`
 
 - Pakai kerangka `EditorView` (`components/geofences/editor-view.tsx`: grid 300 px / peta / 340 px) dan `EditorMap` (`editor-map.tsx`), dipindah ke `components/site/`. Tab: **Geofence**, **Jalan**, **Rambu & STA**, **Rute** (rute custom pindah dari halaman lama). [Claude]
-- Tidak menampilkan unit live. Toolbar peta kanan atas: **Jejak** (Mati / 1 jam / 8 jam / 24 jam) + pilihan fleet. [Abel]
+- Tidak menampilkan unit live. Kotak "Lapisan peta" kanan atas (S7): sakelar STA, Rambu, dan **Jejak**; Jejak on menampilkan periode (1 jam / 8 jam / 24 jam, default 8) + pilihan fleet. [Abel, bentuk sakelar S7]
 - Teks atas tetap jujur: "Perubahan langsung dipakai worker untuk ritase, overspeed, dan zona."
 
 ### 4.3 Kunci akses [Claude]
@@ -140,7 +140,7 @@ Dua kotak per sisi: D = destination (kuning), W = area kerja (merah front / ungu
 - Endpoint `GET /api/site/trail?hours=1|8|24&fleetId=F1` (akses `site_editor`), modul `server/modules/site/`.
 - SQL (agregasi di DB, bukan di browser): titik `telemetry` unit `class = 'dump_truck'` dalam jendela waktu, dibulatkan ke grid 0,0001 derajat (sekitar 11 m di lintang site), pasangan titik berurutan per unit (`LAG`, jeda <= 30 s, sel berbeda) jadi ruas pendek, arah dinormalkan, `GROUP BY` ruas, hitung `n`. Saring fleet lewat `fleet_assignment` yang aktif pada `ts`. Pakai PK `(unit_id, ts)` + BRIN `ts` yang ada. [Claude]
 - Respon GeoJSON garis dengan `n`; target < 15.000 fitur untuk 24 jam (cek di `make seed`, kalau lewat perbesar grid).
-- Layer `trail` di bawah geofence: `line-width` dan `line-opacity` interpolasi dari `ln(n)`, warna token `--ink-2`, legenda "tipis = jarang dilewati, tebal = sering". Tidak live: TanStack Query `staleTime` 5 menit + tombol Muat ulang.
+- Layer `trail` di bawah geofence: `line-width` dan `line-opacity` interpolasi dari `ln(n)`, warna token `--accent` kuning (S7, dulu `--ink-2`), legenda "kuning tipis = jarang dilewati, tebal = sering". Tidak live: TanStack Query `staleTime` 5 menit + tombol Muat ulang.
 - Pola endpoint jejak per unit yang ada: `track()` di `server/modules/units/units.repository.ts`.
 
 ## 7. Jalan custom dan STA
@@ -169,7 +169,7 @@ Dua kotak per sisi: D = destination (kuning), W = area kerja (merah front / ungu
 
 - STA otomatis **tidak disimpan**: dihitung dari geometri ruas, tiap 50 m dari `from_node`. Helper murni di `packages/domain/src/format.ts`: `formatSta(m)` -> `STA 0+050`, `STA 1+250`; dan `staOffsets(lengthM, 50)`.
 - **Dijawab Abel 12 Nov: per jalan utuh.** STA dihitung sepanjang satu jalan (kode jalan, mis. HR-01) dari titik nolnya, menembus simpang, sama dengan patok KM yang ada. Ruas (`road_segment`) cuma potongan penyusunnya.
-- Tampilan (titik biru `--gf-waypoint`): zoom >= 17 semua tiap 50 m, zoom 15,5 sampai 17 cuma kelipatan 100 m, di bawah itu disembunyikan. Patok KM HR-01 yang ada (`km_marker`) tetap.
+- Tampilan (titik biru `--gf-waypoint`, diubah S7): zoom >= 17 semua tiap 50 m, zoom 16 sampai 17 kelipatan 100 m, zoom 15 sampai 16 kelipatan 500 m, di bawah 15 disembunyikan. Patok KM HR-01 yang ada (`km_marker`) tetap.
 - STA manual: `road_point kind = 'sta'`, label bebas (default STA di posisi itu), selalu tampil mulai zoom 15.
 
 ## 8. Rambu online
@@ -205,10 +205,10 @@ Dua kotak per sisi: D = destination (kuning), W = area kerja (merah front / ungu
 
 - Belokan dihitung **server** dari graf: fungsi murni `routeManeuvers(graph, edges, fromNode)` di `packages/domain/src/graph.ts`. Simpang = simpul dengan >= 3 ruas aktif. Arah dari selisih bearing 25 m sebelum dan sesudah simpang: < 25 derajat lurus, 25 sampai 150 kiri/kanan, > 150 putar balik. Plus manuver akhir "tiba di {tujuan}". [Claude]
 - Data ke tablet: `TabletState.fleet` dapat `haulSteps`/`retSteps`, `orderRoute` dapat `steps` (`components/tablet/types.ts`); tiap langkah `{ atM, kind, road, lon, lat }`.
-- Klien: posisi di rute pakai `alongRoute` (bagian 8.3). Pengumuman per manuver per perjalanan: <= 300 m (lewati kalau pertama terlihat sudah < 120 m), <= 100 m, <= 25 m "sekarang". Contoh: "300 meter lagi belok kiri ke HR-02", "Belok kiri sekarang", "Tiba di Area Front EX-01".
-- Tampilan: kartu arahan di atas peta tablet (panah + jarak + nama jalan), angka `tabular-nums`, terlihat terus selama rute aktif (kecuali unit diam di luar garis rute, mis. titik muat di dalam front: kartu disembunyikan; keputusan rencana S6).
+- Klien: posisi di rute pakai `alongRoute` (bagian 8.3). Pengumuman per manuver per perjalanan: <= 300 m (lewati kalau pertama terlihat sudah < 120 m), <= 100 m, <= 25 m "sekarang". Contoh (kalimat S7): "Dalam 300 meter belok kiri ke HR-02", "Dalam 100 meter ...", "Belok kiri sekarang ke HR-02", "Tiba di Area Front EX-01"; jarak dibulatkan 50 m. Sesudah belok, kalau manuver berikutnya > 150 m: sekali "Lurus terus N meter" (menggantikan "Dalam 300 meter" kalau manuver itu sudah dalam 300 m). Dua manuver < 100 m digabung: "Belok kanan sekarang ke HR-02, lalu belok kiri".
+- Tampilan (dipindah S7): blok arahan paling atas di panel kanan tablet (HP: baris pertama di bawah peta), jadi peta tidak tertutup. Panah + jarak + aksi, baris kedua langkah berikutnya ("Lalu lurus 50 m, belok kiri"), angka `tabular-nums`, terlihat terus selama rute aktif (kecuali unit diam di luar garis rute, mis. titik muat di dalam front: blok disembunyikan; keputusan rencana S6) dan disembunyikan selama kartu Arahan penugasan tampil. Kiri atas peta tinggal banner pelanggaran dan tombol Ikut arah.
 - Suara: `speechSynthesis` + `SpeechSynthesisUtterance`, `lang = 'id-ID'` (atau `en-US` kalau bahasa aktif EN), dibuka dengan tap yang sama dengan `unlock()` di `lib/sound.ts`. Tidak ada suara Indonesia di perangkat: teks + nada saja, ditandai sekali di layar. Tombol bisu di tablet, disimpan `localStorage` per perangkat (try/catch, pola `tablet-app.tsx`).
-- Keluar rute (> 40 m dari garis selama 10 s): arahan berhenti, kartu "Di luar rute", tanpa reroute.
+- Keluar rute (> 40 m dari garis selama 10 s): arahan berhenti, blok "Di luar rute", tanpa reroute.
 
 ## 10. Dampak simulator
 
