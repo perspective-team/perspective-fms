@@ -3,7 +3,9 @@
 import {
   BREAKDOWN_UNCATEGORIZED,
   fmtDuration,
+  fmtHmInput,
   fmtNumber,
+  parseHm,
   fmtTime,
   fmtTimeSec,
   MECHANIC_ASSIGNEES,
@@ -87,6 +89,7 @@ type Breakdown = {
   readyEtaByName: string | null
   hmAtReport: number | null
   hmAtResolve: number | null
+  hmSource: 'auto' | 'manual'
   engineSeconds: number | null
 }
 
@@ -157,6 +160,7 @@ export function BreakdownBoard() {
   const [reportOpen, setReportOpen] = useState(false)
   const [replaceFor, setReplaceFor] = useState<string | null>(null)
   const [etaFor, setEtaFor] = useState<Breakdown | null>(null)
+  const [hmFor, setHmFor] = useState<Breakdown | null>(null)
   const fleets = useFleets()
 
   const sendBack = useMutation({
@@ -208,9 +212,12 @@ export function BreakdownBoard() {
                 ? tr('Estimasi ready disimpan')
                 : a === 'set_category'
                   ? tr('Kategori breakdown disimpan')
-                  : tr('Laporan diterima'),
+                  : a === 'set_hm'
+                    ? tr('HM breakdown disimpan')
+                    : tr('Laporan diterima'),
       )
       if (a === 'set_eta') setEtaFor(null)
+      if (a === 'set_hm') setHmFor(null)
     },
     onError: (e) => toast.error(e instanceof ApiError ? e.message : tr('Gagal memperbarui. Coba lagi.')),
   })
@@ -298,6 +305,7 @@ export function BreakdownBoard() {
                     onResolve={() => resolve(b)}
                     onReplace={() => setReplaceFor(b.unitId)}
                     onEta={() => setEtaFor(b)}
+                    onHm={() => setHmFor(b)}
                     returnFleet={
                       b.status === 'resolved' && b.returnFleetId
                         ? (fleets.data?.find((f) => f.id === b.returnFleetId && f.isActive) ?? null)
@@ -331,6 +339,12 @@ export function BreakdownBoard() {
         busy={update.isPending}
         onClose={() => setEtaFor(null)}
         onSave={(etaAt) => etaFor && update.mutate({ id: etaFor.id, body: { action: 'set_eta', etaAt } })}
+      />
+      <HmDialog
+        b={hmFor}
+        busy={update.isPending}
+        onClose={() => setHmFor(null)}
+        onSave={(body) => hmFor && update.mutate({ id: hmFor.id, body: { action: 'set_hm', ...body } })}
       />
       <BreakdownStats />
     </PageBody>
@@ -459,6 +473,7 @@ function Card({
   onResolve,
   onReplace,
   onEta,
+  onHm,
   returnFleet,
   onReturn,
   returning,
@@ -472,6 +487,7 @@ function Card({
   onResolve: () => void
   onReplace: () => void
   onEta: () => void
+  onHm: () => void
   returnFleet: { id: string; name: string } | null
   onReturn: (fleetId: string) => void
   returning: boolean
@@ -596,14 +612,25 @@ function Card({
             </span>
             {b.operatorName ? <span className="block text-label text-ink-2">{b.operatorName}</span> : null}
           </Row>
-          {b.hmAtReport != null ? (
-            <Row icon={Gauge} label={tr('HM lapor')}>
-              <span className="tabular">{fmtNumber(b.hmAtReport, 1)}</span>
-            </Row>
-          ) : null}
-          {b.status === 'resolved' && b.hmAtResolve != null ? (
+          <Row icon={Gauge} label={tr('HM lapor')}>
+            <span className="flex flex-wrap items-baseline gap-x-2">
+              <span className="tabular">{b.hmAtReport != null ? fmtNumber(b.hmAtReport, 1) : tr('Belum ada')}</span>
+              {b.hmSource === 'manual' ? <span className="text-label text-ink-3">{tr('manual')}</span> : null}
+              <button
+                type="button"
+                onClick={onHm}
+                disabled={busy}
+                className="text-label text-ink-2 underline underline-offset-2 hover:text-ink"
+              >
+                {b.hmAtReport != null ? tr('Ubah HM') : tr('Isi HM')}
+              </button>
+            </span>
+          </Row>
+          {b.status === 'resolved' ? (
             <Row icon={Gauge} label={tr('HM selesai')}>
-              <span className="tabular">{fmtNumber(b.hmAtResolve, 1)}</span>
+              <span className="tabular">
+                {b.hmAtResolve != null ? fmtNumber(b.hmAtResolve, 1) : tr('Belum ada')}
+              </span>
             </Row>
           ) : null}
           {b.engineSeconds != null && (b.status === 'in_repair' || b.status === 'resolved') ? (
@@ -827,6 +854,93 @@ function EtaDialog({
           </Button>
           <Button disabled={!eta || busy} onClick={() => eta && onSave(eta.toISOString())}>
             {tr('Simpan estimasi')}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+/** HM lapor (dan HM selesai kalau sudah selesai) diisi/dikoreksi manual; nilai otomatis jadi isian awal. */
+function HmDialog({
+  b,
+  busy,
+  onClose,
+  onSave,
+}: {
+  b: Breakdown | null
+  busy: boolean
+  onClose: () => void
+  onSave: (body: { hmAtReport: number | null; hmAtResolve?: number | null }) => void
+}) {
+  const [report, setReport] = useState('')
+  const [resolve, setResolve] = useState('')
+  useEffect(() => {
+    if (!b) return
+    setReport(b.hmAtReport != null ? fmtHmInput(b.hmAtReport) : '')
+    setResolve(b.hmAtResolve != null ? fmtHmInput(b.hmAtResolve) : '')
+  }, [b])
+  const done = b?.status === 'resolved'
+  const r = report.trim() === '' ? null : parseHm(report)
+  const e = resolve.trim() === '' ? null : parseHm(resolve)
+  const badFormat = (report.trim() !== '' && r === null) || (done && resolve.trim() !== '' && e === null)
+  const lower = done && r != null && e != null && e < r
+  const err = badFormat
+    ? tr('Format HM salah. Contoh: 15780,2')
+    : lower
+      ? tr('HM selesai tidak boleh lebih kecil dari HM lapor.')
+      : null
+  return (
+    <Dialog open={b !== null} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="border-line bg-surface-2">
+        <DialogHeader>
+          <DialogTitle>{tr('HM breakdown {0}', b?.unitId ?? '')}</DialogTitle>
+          <DialogDescription>
+            {tr('Isi atau koreksi kalau HM otomatis kosong atau salah. Disimpan sebagai HM manual.')}
+          </DialogDescription>
+        </DialogHeader>
+        <div className="grid gap-3">
+          <label className="grid gap-1 text-dense text-ink-2">
+            <LabelText>{tr('HM lapor')}</LabelText>
+            <input
+              inputMode="decimal"
+              value={report}
+              onChange={(ev) => setReport(ev.target.value)}
+              placeholder="15780,2"
+              aria-invalid={badFormat || lower || undefined}
+              className="tabular h-9 rounded-control border border-line bg-surface-1 px-2 text-ui text-ink"
+            />
+          </label>
+          {done ? (
+            <label className="grid gap-1 text-dense text-ink-2">
+              <LabelText>{tr('HM selesai')}</LabelText>
+              <input
+                inputMode="decimal"
+                value={resolve}
+                onChange={(ev) => setResolve(ev.target.value)}
+                placeholder="15784,0"
+                aria-invalid={badFormat || lower || undefined}
+                className="tabular h-9 rounded-control border border-line bg-surface-1 px-2 text-ui text-ink"
+              />
+            </label>
+          ) : (
+            <p className="text-dense text-ink-3">{tr('HM selesai bisa diisi setelah breakdown diselesaikan.')}</p>
+          )}
+          {err ? (
+            <p role="alert" className="text-dense text-st-breakdown">
+              {err}
+            </p>
+          ) : null}
+        </div>
+        <DialogFooter>
+          <Button variant="ghost" onClick={onClose}>
+            {tr('Batal')}
+          </Button>
+          <Button
+            disabled={busy || err !== null}
+            onClick={() => onSave(done ? { hmAtReport: r, hmAtResolve: e } : { hmAtReport: r })}
+          >
+            {tr('Simpan HM')}
           </Button>
         </DialogFooter>
       </DialogContent>

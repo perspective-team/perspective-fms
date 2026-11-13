@@ -285,6 +285,19 @@ export const EN: Record<string, string> = {
   'Perkiraan perbaikan {0} sampai {1} mnt': 'Estimated repair {0} to {1} min',
   // kategori dipilih belakangan & HM breakdown
   'Kategori breakdown disimpan': 'Breakdown category saved',
+  'HM breakdown disimpan': 'Breakdown HM saved',
+  manual: 'manual',
+  'Ubah HM': 'Edit HM',
+  'Isi HM': 'Enter HM',
+  'Format HM salah. Contoh: 15780,2': 'Invalid HM format. Example: 15780,2',
+  'HM selesai tidak boleh lebih kecil dari HM lapor.': 'Finish HM cannot be lower than report HM.',
+  'HM breakdown {0}': 'Breakdown HM {0}',
+  'Isi atau koreksi kalau HM otomatis kosong atau salah. Disimpan sebagai HM manual.':
+    'Enter or correct when the automatic HM is empty or wrong. Saved as manual HM.',
+  'HM selesai bisa diisi setelah breakdown diselesaikan.': 'Finish HM can be entered after the breakdown is resolved.',
+  'Simpan HM': 'Save HM',
+  'HM selesai tidak boleh lebih kecil dari HM lapor. Periksa lagi angkanya.':
+    'Finish HM cannot be lower than report HM. Check the numbers again.',
   'Belum dikategorikan, pilih kategori setelah cek mekanik':
     'Not categorized yet, pick a category after the mechanic checks',
   'HM lapor {0}': 'HM at report {0}',

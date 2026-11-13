@@ -263,7 +263,10 @@ Breakdown GET/POST /api/breakdowns | PATCH /api/breakdowns/:id | GET /api/breakd
            tanpa `status` (papan lain refetch, tablet tidak memunculkan kabar tahap).
            PATCH `{ action: 'set_category', categoryCode }` (B01..B09, boleh juga setelah selesai): kategori asli dipilih
            mekanik/dispatcher karena tablet selalu mengirim B09 + tulisan operator; UI `breakdown_updated { kind: 'category' }`.
-           `BreakdownDto` juga membawa `hmAtReport`, `hmAtResolve`, `engineSeconds` (HM breakdown otomatis: web mengisi HM
+           PATCH `{ action: 'set_hm', hmAtReport, hmAtResolve? }` (angka atau null, boleh setelah selesai): HM diisi/dikoreksi
+           manual, `hm_source = 'manual'`, `audit_log` `breakdown.hm` `{ from, to }`; `hmAtResolve` sebelum selesai atau
+           HM selesai < HM lapor = 400; UI `breakdown_updated { kind: 'hm' }`.
+           `BreakdownDto` juga membawa `hmAtReport`, `hmAtResolve`, `engineSeconds`, `hmSource` (HM breakdown otomatis: web mengisi HM
            saat lapor dari live, worker menjumlah detik mesin hidup tiap menit dan menulis HM akhir saat selesai).
            `resolve` memanggil `endSessionsAfterRepair` dulu: sesi tablet unit ditutup `repaired`, `operator_session` null
            `hold`, `cmd:sim tablet { attached: false, hold: true }`; baru `breakdown_updated resolved`, worker memberi

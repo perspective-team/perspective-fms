@@ -18,6 +18,7 @@ import {
   listBoard,
   openBreakdownForUnit,
   setCategoryCode,
+  setHmManual,
   setReadyEta,
   setStatus,
 } from './breakdowns.repository'
@@ -123,6 +124,7 @@ export async function update(id: number, input: UpdateBreakdownInput, actor: str
   const b = await getBreakdown(id)
   if (!b) throw Errors.notFound('Breakdown')
   if (input.action === 'set_category') return setCategory(b, input.categoryCode)
+  if (input.action === 'set_hm') return setHm(b, input.hmAtReport, input.hmAtResolve, actor)
   if (b.status === 'resolved') throw Errors.conflict(tr('Breakdown ini sudah selesai.'))
   const at = await siteNow()
   if (input.action === 'set_eta') return setEta(b, new Date(input.etaAt), actor, at)
@@ -246,6 +248,28 @@ export async function setCategory(b: BreakdownDto, categoryCode: string) {
     b.unitId,
   )
   return { id: b.id, status: b.status, categoryCode }
+}
+
+/**
+ * HM lapor/selesai diisi atau dikoreksi manual (unit yang HM-nya belum otomatis). Boleh setelah selesai; HM selesai
+ * cuma bisa diisi kalau breakdown sudah selesai (sebelum itu worker yang mengisi dari telemetri).
+ */
+export async function setHm(
+  b: BreakdownDto,
+  report: number | null,
+  resolve: number | null | undefined,
+  actor: string,
+) {
+  if (resolve != null && b.status !== 'resolved') {
+    throw Errors.badRequest(tr('HM selesai bisa diisi setelah breakdown diselesaikan.'))
+  }
+  const end = resolve === undefined ? b.hmAtResolve : resolve
+  if (report != null && end != null && end < report) {
+    throw Errors.badRequest(tr('HM selesai tidak boleh lebih kecil dari HM lapor. Periksa lagi angkanya.'))
+  }
+  await setHmManual(b.id, { report, resolve }, actor, await siteNow())
+  await publishUi({ type: 'breakdown_updated', data: { id: b.id, unitId: b.unitId, kind: 'hm' } }, b.unitId)
+  return { id: b.id, status: b.status, hmAtReport: report, hmAtResolve: end, hmSource: 'manual' as const }
 }
 
 /** Saran otomatis penugasan mekanik: LV mekanik terdekat (dipakai papan & SCN-01). */

@@ -35,6 +35,8 @@ export type BreakdownDto = {
   hmAtReport: number | null
   hmAtResolve: number | null
   engineSeconds: number | null
+  /** 'manual' kalau HM pernah diisi/dikoreksi orang di kartu Breakdown */
+  hmSource: 'auto' | 'manual'
 }
 
 type Row = Omit<
@@ -80,7 +82,7 @@ const SELECT = `
          b.description, b.source, b.status, b.location_label, ST_X(b.geom) AS lon, ST_Y(b.geom) AS lat,
          b.reported_at, b.acknowledged_at, b.mechanic_dispatched_at, b.mechanic_arrived_at, b.resolved_at, b.assigned_to,
          u.class AS unit_class,
-         b.hm_at_report::float8 AS hm_at_report, b.hm_at_resolve::float8 AS hm_at_resolve, b.engine_seconds,
+         b.hm_at_report::float8 AS hm_at_report, b.hm_at_resolve::float8 AS hm_at_resolve, b.engine_seconds, b.hm_source,
          b.ready_eta_at, (SELECT au.full_name FROM app_user au WHERE au.id = b.ready_eta_by) AS ready_eta_by_name,
          coalesce(
            (SELECT o.unit_id FROM dispatch_order o
@@ -170,6 +172,27 @@ export async function setReadyEta(id: number, eta: Date, actor: string, at: Date
     const data = { from: old?.readyEtaAt?.toISOString() ?? null, to: eta.toISOString() }
     await tx`INSERT INTO audit_log (ts, actor, action, entity, entity_id, data)
              VALUES (${at}, ${actor}, 'breakdown.eta', 'breakdown', ${String(id)}, ${tx.json(data)})`
+  })
+}
+
+/** HM manual: simpan nilai baru, tandai sumber manual, catat nilai lama + baru di audit_log (satu transaksi). */
+export async function setHmManual(
+  id: number,
+  hm: { report: number | null; resolve: number | null | undefined },
+  actor: string,
+  at: Date,
+): Promise<void> {
+  await db().begin(async (tx) => {
+    const [old] = await tx<{ hmAtReport: number | null; hmAtResolve: number | null }[]>`
+      SELECT hm_at_report::float8 AS hm_at_report, hm_at_resolve::float8 AS hm_at_resolve
+      FROM breakdown WHERE id = ${id} FOR UPDATE`
+    const resolve = hm.resolve === undefined ? (old?.hmAtResolve ?? null) : hm.resolve
+    await tx`
+      UPDATE breakdown SET hm_at_report = ${hm.report}, hm_at_resolve = ${resolve}, hm_source = 'manual'
+      WHERE id = ${id}`
+    const data = { from: old ?? null, to: { hmAtReport: hm.report, hmAtResolve: resolve } }
+    await tx`INSERT INTO audit_log (ts, actor, action, entity, entity_id, data)
+             VALUES (${at}, ${actor}, 'breakdown.hm', 'breakdown', ${String(id)}, ${tx.json(data)})`
   })
 }
 
