@@ -1,5 +1,6 @@
 // Tes Processor tanpa DB: ctx, sql, redis, dan writer di-stub.
 import type { Db } from '@fms/db'
+import { shiftAt } from '@fms/domain'
 import type { Redis } from '@fms/shared/redis'
 import { describe, expect, it, vi } from 'vitest'
 import type { Ctx } from './context'
@@ -187,6 +188,33 @@ describe('Processor: ritase truk yang dipindah fleet di tengah siklus', () => {
       end,
     )
     expect(onCycle).toHaveBeenCalledWith('DT-101', 'F1', end)
+  })
+})
+
+describe('Processor: jam data mundur', () => {
+  it('sampel lebih tua dari interval terbuka (shift sebelumnya) tidak memotong shift ke belakang', () => {
+    const since = TS + 12 * 3_600_000 // interval terbuka di shift berikutnya ("masa depan")
+    const s = shiftAt(new Date(since))
+    const u = liveUnit('DT-101', { since, hasOpenLog: true, logShiftKey: `${s.shiftDate}:${s.code}` })
+    const p = makeProcessor([u])
+    for (let i = 0; i < 5; i++) {
+      // biome-ignore lint/suspicious/noExplicitAny: akses method private untuk tes
+      ;(p as any).splitAtShift(u, TS + i * 1000)
+    }
+    const w = (p as unknown as { writer: DbWriter }).writer
+    expect(w.enqueue).not.toHaveBeenCalled()
+    expect(u).toMatchObject({ since, logShiftKey: `${s.shiftDate}:${s.code}`, status: 'operating' })
+  })
+
+  it('sampel yang benar-benar melewati batas shift tetap memotong', () => {
+    const s = shiftAt(new Date(TS))
+    const u = liveUnit('DT-101', { hasOpenLog: true, logShiftKey: `${s.shiftDate}:${s.code}` })
+    const p = makeProcessor([u])
+    // biome-ignore lint/suspicious/noExplicitAny: akses method private untuk tes
+    ;(p as any).splitAtShift(u, s.end.getTime() + 1000)
+    const w = (p as unknown as { writer: DbWriter }).writer
+    expect(w.enqueue).toHaveBeenCalledTimes(1)
+    expect(u.since).toBe(s.end.getTime())
   })
 })
 

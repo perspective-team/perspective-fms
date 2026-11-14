@@ -22,6 +22,7 @@ Histori 30 hari tidak dibuat simulator (pakai generator statistik di seed, lihat
 - Langkah fisika 1 detik waktu simulasi. Di x10, satu tick nyata = 10 langkah.
 - Telemetri dikirim tiap `SIM_EMIT_INTERVAL_S` detik simulasi per unit (default 2). Di x10 berarti 5 pesan per unit per detik nyata (sekitar 190 pesan/detik total), masih ringan. Worker menyimpan telemetri ke DB per unit tiap `TELEMETRY_SAVE_INTERVAL_S` detik (default 5) dan membaca stream sebagai consumer `WORKER_CONSUMER` (default `worker-1`).
 - `SIM_START_TIME` kosong = mulai dari jam sekarang (WITA). Diisi = jam dimulai dari situ (buat capture).
+- Jam site tidak pernah mundur: saat start, `simTime` terakhir di `sim:clock` jadi batas bawah (jam mulai = yang paling akhir dari jam sekarang/`SIM_START_TIME` dan jam itu). Warm-up tetap dari awal shift, tapi telemetri dan event ops yang lebih tua dari batas itu tidak dikirim lagi. `make seed` menghapus `sim:clock`, jadi `SIM_START_TIME` lama berlaku lagi setelah seed. Worker membuang telemetri yang lebih dari 15 menit di depan jam site (jam alat ngaco) dan tidak pernah memotong shift ke belakang.
 - Jeda (`pause`) menghentikan jam, semua unit diam, UI menampilkan "Simulasi dijeda".
 
 ## 3. Jalan di jaringan jalan

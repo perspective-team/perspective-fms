@@ -305,7 +305,8 @@ export class Processor {
   /** Potong interval di batas shift walau status tidak berubah. */
   private splitAtShift(u: LiveUnit, ts: number) {
     if (!u.hasOpenLog) return
-    const s = shiftAt(new Date(ts))
+    // sampel lebih tua dari interval yang terbuka (jam mundur): jangan pernah potong shift ke belakang
+    const s = shiftAt(new Date(Math.max(ts, u.since)))
     const key = `${s.shiftDate}:${s.code}`
     if (u.logShiftKey && key !== u.logShiftKey) {
       const boundary = s.start.getTime()

@@ -34,6 +34,7 @@ const cfg = loadConfig()
 const log = pino({ name: 'worker', level: cfg.LOG_LEVEL })
 
 const BATCH = 2000
+const FUTURE_TOLERANCE_MS = 15 * 60_000
 
 type Entry =
   | { stream: string; id: string; ts: number; kind: 'tlm'; data: TelemetryV1 }
@@ -139,6 +140,12 @@ async function main() {
     const t = await redis.hget(KEYS.simClock, 'simTime')
     const v = t ? Date.parse(t) : Number.NaN
     return Number.isFinite(v) ? Math.max(v, proc.now) : proc.now || Date.now()
+  }
+  // jam site tanpa proc.now (yang bisa ikut terdorong sampel masa depan): jam simulasi atau jam dinding
+  const siteClock = async (): Promise<number> => {
+    const t = await redis.hget(KEYS.simClock, 'simTime')
+    const v = t ? Date.parse(t) : Number.NaN
+    return Math.max(Number.isFinite(v) ? v : 0, Date.now())
   }
 
   // --- 1 detik: posisi unit ke UI + snapshot live
@@ -264,7 +271,15 @@ async function main() {
         readId = '>'
         continue
       }
-      const { entries, bad } = parseEntries(res)
+      const parsed = parseEntries(res)
+      const { bad } = parsed
+      // jam alat ngaco: telemetri > 15 menit di depan jam site dibuang (di-ACK sebagai rusak)
+      const limit = (await siteClock()) + FUTURE_TOLERANCE_MS
+      const entries = parsed.entries.filter((e) => {
+        if (e.kind !== 'tlm' || e.ts <= limit) return true
+        bad.push(e)
+        return false
+      })
       // hanya publikasi event per kejadian kalau sudah mengejar (bukan saat memproses buffer warm-up)
       const wasLive = proc.live
       proc.live = readId === '>' && total < BATCH / 2
