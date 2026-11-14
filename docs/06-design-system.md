@@ -172,6 +172,7 @@ Gelap tetap default. Tombol tema (ikon matahari/bulan) di top bar, sebelah pilih
 - Kuning aksen tetap `#f2b705` sebagai isi tombol utama (teks gelap 9,5:1). Garis aksen (border terpilih, cincin fokus) pakai token baru `--accent-line` (kelas `border-accent-line`, `ring-accent-line`, `outline-accent-line`): di gelap = `--accent`, di terang `#946800` (>= 3:1). Jangan pakai `border-accent` untuk penanda terpilih.
 - Grafik: `chart-1..6` terang `#1d6fd1 #c9531f #13865c #9a6600 #c03d72 #5a49c9`, semua >= 3:1 di surface. Tema ECharts membaca token, dan `Chart` dibuat ulang saat tema berganti (`useTheme`).
 - Peta: basemap terang (`basemap-light.webp`) dan warna layer dari token; semua peta control room (Peta Live, Site, Site Editor, Playback, peta rute fleet, peta titik) dibuat ulang saat tema berganti. Sorotan terpilih `--map-select #0891b2`.
+- Badge angka notifikasi (rail, lonceng) pakai `bg-badge text-badge-ink`: gelap = `--st-breakdown` + `--ink` (sama seperti dulu), terang `#d92d20` + putih (4,8:1).
 - Tirai dialog/sheet pakai token `--scrim` (gelap `rgb(0 0 0 / .5)`, terang `rgb(28 27 24 / .35)`).
 - State: hover = `surface-3` atau `surface-2`, terpilih = `bg-accent/10..15` + `border-accent-line`, fokus = outline 2 px `--accent-line`, nonaktif = opasitas 50%. Semua sama di dua tema karena lewat token.
 

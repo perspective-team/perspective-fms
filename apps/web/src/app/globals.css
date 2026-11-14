@@ -31,6 +31,8 @@
   --color-accent-text: var(--accent-text);
   --color-accent-line: var(--accent-line);
   --color-scrim: var(--scrim);
+  --color-badge: var(--badge);
+  --color-badge-ink: var(--badge-ink);
   --color-st-operating: var(--st-operating);
   --color-st-delay: var(--st-delay);
   --color-st-standby: var(--st-standby);

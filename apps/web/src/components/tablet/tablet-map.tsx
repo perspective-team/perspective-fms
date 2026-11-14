@@ -160,7 +160,10 @@ export function TabletMap({
           },
         },
       ]
-      style.layers.push(...routeLayers)
+      // jalur yang diambil tepat di atas jalan, di bawah rambu, KM, dan label supaya semuanya tetap terbaca
+      const routeAt = style.layers.findIndex((l) => l.id === 'road-fill') + 1
+      style.layers.splice(routeAt, 0, ...routeLayers.slice(0, 3))
+      style.layers.push(...routeLayers.slice(3))
       map = new MlMapCtor({
         container: ref.current,
         style,
