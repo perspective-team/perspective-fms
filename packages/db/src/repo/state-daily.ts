@@ -26,8 +26,10 @@ export async function refreshStateDaily(
     schedule,
     shiftAtIn(schedule, new Date(now.getTime() - GRACE_MS)).shiftDate,
   ).start
+  // min(started_at) tanpa index yang cocok = scan seluruh log: cuma dihitung saat ringkasan masih kosong (#29)
   const [r] = await sql<{ last: Date | null; first: Date | null }[]>`
-    SELECT (SELECT max(day_start) FROM unit_state_daily) AS last, (SELECT min(started_at) FROM unit_state_log) AS first`
+    SELECT d.last, CASE WHEN d.last IS NULL THEN (SELECT min(started_at) FROM unit_state_log) ELSE d.last END AS first
+    FROM (SELECT max(day_start) AS last FROM unit_state_daily) d`
   if (!r?.first) return 0
   const startDate = r.last
     ? plusDays(shiftAtIn(schedule, r.last).shiftDate, 1)
