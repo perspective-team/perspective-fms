@@ -12,9 +12,12 @@ import type {
   UnitCreateInput,
   UnitUpdateInput,
 } from '@/lib/master-records'
+import { afterCommit } from '../../after-commit'
 import { db, type Tx } from '../../db'
 import { AppError, Errors } from '../../http'
+import { publishOps } from '../../ops'
 import { nikTaken } from '../operators/operators.service'
+import { siteNow } from '../units/units.controller'
 import * as repo from './master.repository'
 
 /**
@@ -78,6 +81,13 @@ async function checkVersion(tx: Tx, table: 'unit' | 'operator', id: string, expe
 }
 
 // ---------------------------------------------------------------- unit ---
+/** Worker memuat ulang daftar unit: unit baru terlacak dari sampel pertama, ganti model langsung berlaku. */
+async function announceUnit(unitId: string, actor: string): Promise<void> {
+  await afterCommit('kabar unit', async () =>
+    publishOps({ type: 'units_changed', ts: (await siteNow()).toISOString(), actor, unitId }),
+  )
+}
+
 async function unitClass(tx: Tx, modelId: string): Promise<string> {
   const cls = await repo.modelClass(tx, modelId)
   if (!cls)
@@ -112,6 +122,7 @@ export async function createUnit(input: UnitCreateInput, actor: string): Promise
     await repo.insertUnit(tx, input, await unitClass(tx, input.modelId))
     await repo.audit(tx, actor, 'unit_create', 'unit', input.id, { ...input })
   })
+  await announceUnit(input.id, actor)
   return { id: input.id }
 }
 
@@ -123,6 +134,7 @@ export async function updateUnit(id: string, input: UnitUpdateInput, actor: stri
       throw Errors.notFound(tr('Unit {0}', id))
     await repo.audit(tx, actor, 'unit_update', 'unit', id, { ...input })
   })
+  await announceUnit(id, actor)
   return { id }
 }
 
@@ -133,6 +145,7 @@ export async function removeUnit(id: string, actor: string): Promise<{ id: strin
     if (ok) await repo.audit(tx, actor, 'unit_delete', 'unit', id, {})
     return ok
   })
+  await announceUnit(id, actor)
   return { id }
 }
 

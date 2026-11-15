@@ -98,6 +98,8 @@ export const opsEventSchema = z.discriminatedUnion('type', [
   z.object({ ...base, type: z.literal('shift_schedule_changed') }),
   /** material ditambah/diubah/dihapus di Master Data, worker memuat ulang material + payload per model */
   z.object({ ...base, type: z.literal('materials_changed'), code: z.string() }),
+  /** unit ditambah/diubah/dihapus di Master Data, worker memuat ulang daftar unit (unit baru langsung terlacak) */
+  z.object({ ...base, type: z.literal('units_changed'), unitId: z.string() }),
   /** jalan digambar/dipecah/diubah di Site Editor, worker memuat ulang jalan + locator dari DB */
   z.object({ ...base, type: z.literal('road_changed'), segmentIds: z.array(z.string()) }),
 ])

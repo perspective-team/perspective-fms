@@ -6,6 +6,13 @@ import { beforeAll, describe, expect, it, vi } from 'vitest'
 
 vi.mock('server-only', () => ({}))
 vi.mock('@/server/db', () => import('@/server/test-db-mock'))
+vi.mock('@/server/redis', () => ({ redis: () => ({ status: 'ready', hget: async () => null }) }))
+const ops: { type: string; unitId?: string }[] = []
+vi.mock('@/server/ops', () => ({
+  publishOps: vi.fn(async (e: { type: string; unitId?: string }) => {
+    ops.push(e)
+  }),
+}))
 
 const { bindTx } = await import('@/server/test-db-mock')
 const service = await import('./master.service')
@@ -87,6 +94,8 @@ describe.skipIf(skip)('master service', () => {
       const audit = await sql<{ action: string }[]>`
         SELECT action FROM audit_log WHERE entity = 'unit' AND entity_id = 'DT-990' AND ts = now() ORDER BY id`
       expect(audit.map((a) => a.action)).toEqual(['unit_create', 'unit_update', 'unit_delete'])
+      // worker dikabari tiap simpan (#24)
+      expect(ops.filter((e) => e.type === 'units_changed' && e.unitId === 'DT-990')).toHaveLength(3)
     })
   })
 
