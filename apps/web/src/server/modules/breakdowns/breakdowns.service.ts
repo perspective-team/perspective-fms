@@ -176,10 +176,18 @@ export async function update(id: number, input: UpdateBreakdownInput, actor: str
       await sendSim({ cmd: 'go_to', unitId: b.assignedTo, nodeId: 'WS', onArrive: 'standby' })
     }
   } else {
-    await setStatus(id, next, at, {
-      assignedTo: input.action === 'dispatch' ? input.assignee : undefined,
-      acknowledgedBy: actor,
-    })
+    const written = await setStatus(
+      id,
+      next,
+      at,
+      { assignedTo: input.action === 'dispatch' ? input.assignee : undefined, acknowledgedBy: actor },
+      { status: b.status, assignedTo: b.assignedTo },
+    )
+    // yang pertama menang: yang kalah dapat 409 sebelum ada perintah ke simulator (dua LV jalan, tahap mundur)
+    if (!written)
+      throw Errors.conflict(
+        tr('Breakdown ini baru saja diubah. Muat ulang papan untuk melihat status terbaru.'),
+      )
     if (input.action === 'dispatch' && /^LV-\d{2}$/.test(input.assignee) && b.lon != null && b.lat != null) {
       await sendSim({
         cmd: 'go_to',

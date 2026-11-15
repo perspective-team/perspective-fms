@@ -60,12 +60,20 @@ export async function act(id: number, kind: Act, input: AlertAction, userId: str
     const done = await breakdownAction(existing.refId, kind, input, userId)
     if (done) return detail(id, role)
   }
+  // kirim ulang (respons hilang, ketuk dua kali) = jawaban sama, resolved_by tidak ditimpa
+  if (
+    (kind === 'resolve' && existing.status === 'resolved') ||
+    (kind === 'dismiss' && existing.status === 'dismissed')
+  )
+    return existing
   const note =
     kind === 'assign'
       ? `Ditugaskan ke ${input.assignee}${input.note ? `: ${input.note}` : ''}`
       : (input.note ?? null)
   const updated = await updateAlertStatus(id, NEXT[kind], ACTION_LABEL[kind], userId, await siteNow(), note)
-  if (!updated) throw Errors.notFound('Alert')
+  // diselesaikan orang lain sejak dibaca (alert ada, `detail` di atas sudah memastikan)
+  if (!updated)
+    throw Errors.conflict(tr('Alert ini sudah selesai. Buka alert lain atau tambahkan catatan saja.'))
   const ev: UiEvent = { type: 'alert_updated', data: updated }
   await redis().publish(CHANNELS.uiEvents, JSON.stringify(ev))
   return detail(id, role)

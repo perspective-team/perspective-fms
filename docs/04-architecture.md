@@ -254,7 +254,7 @@ Alert     GET  /api/alerts | GET /api/alerts/:id | POST /api/alerts/:id/(ack|ass
            cuma alert yang diperbarui. Assign alert breakdown cuma menerima `MECHANIC_ASSIGNEES` (lainnya 400); 409
            kalau breakdown masih `reported`, sudah `resolved`, atau `in_repair`; saat `mechanic_dispatched` = ganti
            mekanik (LV lama `go_to` WS, catatan "Mekanik diganti dari X ke Y"). GET /api/alerts/:id membawa
-           `breakdown { status, assignedTo } | null`)
+           `breakdown { status, assignedTo } | null`. Aksi alert cuma memajukan alert yang masih terbuka; resolve/dismiss ulang = jawaban sama 200, aksi ke alert yang sudah selesai = 409)
 Chat      GET  /api/conversations | GET/POST /api/conversations/:id/messages | POST /api/conversations/:id/read
           POST /api/broadcast
           (POST pesan/broadcast, juga /api/tablet/messages, menerima `clientId` opsional: kirim ulang dengan id sama
@@ -263,7 +263,7 @@ Breakdown GET/POST /api/breakdowns | PATCH /api/breakdowns/:id | GET /api/breakd
           (`BreakdownDto` membawa `unitClass`, `replacementUnitId` (truk/excavator pengganti dari Cari pengganti) dan
            `returnFleetId` (fleet truk sebelum dikeluarkan karena breakdown, atau fleet excavator yang masih
            diganti, untuk saran Kembalikan), plus `readyEtaAt` + `readyEtaByName` (estimasi unit ready).
-           PATCH `{ action: 'dispatch', assignee }`: 409 saat `in_repair` (mekanik tidak bisa diganti selama perbaikan)
+           PATCH `{ action: 'dispatch', assignee }`: 409 saat `in_repair` (mekanik tidak bisa diganti selama perbaikan); tahap ditulis bersyarat (status + mekanik masih sama dengan yang dibaca), kalau tidak 409 "baru saja diubah" sebelum ada perintah ke simulator
            dan 409 kalau mekanik sama; saat `mechanic_dispatched` = ganti mekanik (`assigned_to` diganti, LV lama
            `go_to` WS), waktu respon tetap dari penugasan pertama.
            PATCH `{ action: 'set_eta', etaAt }` (ISO, harus setelah sekarang, maks 7 hari; akses `maintenance`/`dispatch`):

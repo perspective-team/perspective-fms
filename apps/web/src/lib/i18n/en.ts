@@ -1442,6 +1442,8 @@ export const EN: Record<string, string> = {
   'Breakdown ini sudah selesai.': 'This breakdown is already resolved.',
   'Tahap ini sudah lewat. Muat ulang papan untuk melihat status terbaru.':
     'This step has passed. Reload the board to see the latest status.',
+  'Breakdown ini baru saja diubah. Muat ulang papan untuk melihat status terbaru.':
+    'This breakdown was just changed. Reload the board to see the latest status.',
   'Percakapan tidak dikenal': 'Unknown conversation',
   'Pesan masih kosong': 'The message is empty',
   'Pesan terlalu panjang, maksimal 500 karakter': 'Message too long, maximum 500 characters',
