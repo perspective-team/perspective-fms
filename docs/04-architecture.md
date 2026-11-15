@@ -96,7 +96,7 @@ export type TelemetryV1 = {
 }
 ```
 
-Worker harus tahan terhadap data telat dan data numpuk (device offline lalu kirim buffer): selalu pakai `ts` dari pesan, urutkan per unit, abaikan duplikat (`unitId + ts`).
+Worker harus tahan terhadap data telat dan data numpuk (device offline lalu kirim buffer): selalu pakai `ts` dari pesan, urutkan per unit, abaikan duplikat (`unitId + ts`). Sampel `gpsFix: 'none'` memakai posisi terakhir unit (posisinya sering 0,0), sensor lain (ignition, BBM, HM, payload) tetap dihitung.
 
 ### 4.2 Event operasional (`evt:ops`, stream ke worker)
 

@@ -353,10 +353,12 @@ export class Processor {
 
   // ----------------------------------------------------------- telemetri
 
-  handleTelemetry(t: TelemetryV1) {
-    const u = this.units.get(t.unitId)
-    const info = this.ctx.units.get(t.unitId)
+  handleTelemetry(raw: TelemetryV1) {
+    const u = this.units.get(raw.unitId)
+    const info = this.ctx.units.get(raw.unitId)
     if (!u || !info) return
+    // tanpa fix GPS posisi tidak bisa dipercaya (sering 0,0): pakai posisi terakhir, sensor lain tetap dihitung (#25)
+    const t = raw.gpsFix === 'none' && u.lastTs > 0 ? { ...raw, lon: u.lon, lat: u.lat } : raw
     const fleet = info.fleetId ? this.ctx.fleets.get(info.fleetId) : undefined
     const r = this.ctx.interpreter.process(t, {
       id: t.unitId,

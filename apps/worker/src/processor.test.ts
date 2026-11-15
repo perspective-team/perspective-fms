@@ -140,6 +140,28 @@ describe('Processor: tiba di tujuan perintah', () => {
     })
   })
 
+  it('GPS tanpa fix: posisi terakhir dipakai, sensor lain tetap masuk (#25)', () => {
+    const p = makeProcessor([liveUnit('DT-103', {})], interpretation({ x: 5, y: 0 }))
+    p.handleTelemetry({
+      v: 1,
+      unitId: 'DT-103',
+      ts: new Date(TS + 60_000).toISOString(),
+      lon: 0,
+      lat: 0,
+      gpsFix: 'none',
+      speedKmh: 0,
+      headingDeg: 0,
+      ignition: false,
+      hm: 1234,
+    } as never)
+    const ctx = (p as unknown as { ctx: Ctx }).ctx
+    expect(ctx.interpreter.process).toHaveBeenCalledWith(
+      expect.objectContaining({ lon: 116.85, lat: -0.62, ignition: false }),
+      expect.anything(),
+    )
+    expect(p.units.get('DT-103')).toMatchObject({ lon: 116.85, lat: -0.62, hm: 1234, ign: false })
+  })
+
   it('target fleet (area front + processor) dikirim ke interpreter', () => {
     const p = makeProcessor([liveUnit('DT-103', {})], interpretation({ x: 5, y: 0 }))
     p.handleTelemetry({ v: 1, unitId: 'DT-103', ts: new Date(TS + 60_000).toISOString() } as never)
