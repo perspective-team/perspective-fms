@@ -486,6 +486,7 @@ export function DispatchBoard() {
         fleet={activate}
         unassigned={trucksIn(null)}
         onClose={() => setActivate(null)}
+        busy={fleetAction.isPending}
         onConfirm={(ids) =>
           activate && fleetAction.mutate({ id: activate.id, action: 'activate', unitIds: ids })
         }
@@ -851,20 +852,22 @@ function ActivateDialog({
   unassigned,
   onClose,
   onConfirm,
+  busy,
 }: {
   fleet: Fleet | null
   unassigned: Truck[]
   onClose: () => void
   onConfirm: (ids: string[]) => void
+  busy: boolean
 }) {
   const [picked, setPicked] = useState<string[]>([])
-  useEffect(
-    () =>
-      setPicked(
-        unassigned.filter((t) => fleet && t.modelId === fleet.calibration.truck_model).map((t) => t.id),
-      ),
-    [fleet, unassigned],
-  )
+  // pilihan awal cuma saat dialog dibuka: `unassigned` array baru tiap papan render (KPI 10 detik, status unit),
+  // jadi bergantung ke array itu = centang yang dihapus dispatcher balik sendiri
+  // biome-ignore lint/correctness/useExhaustiveDependencies: lihat komentar di atas
+  useEffect(() => {
+    if (fleet)
+      setPicked(unassigned.filter((t) => t.modelId === fleet.calibration.truck_model).map((t) => t.id))
+  }, [fleet?.id])
   return (
     <Dialog open={!!fleet} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="border-line bg-surface-2">
@@ -906,7 +909,11 @@ function ActivateDialog({
           <Button variant="ghost" onClick={onClose}>
             {tr('Batal')}
           </Button>
-          <Button onClick={() => onConfirm(picked)}>
+          <Button
+            disabled={busy}
+            // truk yang sudah dapat fleet lain sejak dialog dibuka tidak ikut dikirim
+            onClick={() => onConfirm(picked.filter((id) => unassigned.some((t) => t.id === id)))}
+          >
             <Power /> {tr('Aktifkan fleet')}
           </Button>
         </DialogFooter>
