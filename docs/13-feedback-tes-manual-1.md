@@ -25,7 +25,7 @@ Hasil tes tangan Abel atas `docs/12-tes-manual-flow-v2.md`. Nomor = nomor poin A
 ## Grup B: tablet
 
 - [x] 1b. Daftar operator di layar pilih operator: satu nama satu baris, lebar penuh (roster dan hasil cari).
-- [x] 2. PIN salah tidak mengunci lagi (hapus batas 5x/5 menit). Server, kunci Redis `tablet:pinfail`, tes, dan docs dihapus; dicek 7x salah tetap 401, lalu PIN benar masuk.
+- [x] 2. PIN salah tidak mengunci lagi (hapus batas 5x/5 menit). Server, kunci Redis `tablet:pinfail`, tes, dan docs dihapus; dicek 7x salah tetap 401, lalu PIN benar masuk. (Diganti 15 Nov, audit #4: 5x salah per operator lalu jeda 30 detik, 429 `PIN_COOLDOWN`, kunci `tablet:pin_fail:<operator>`; lihat docs/02 dan docs/12.)
 - [x] 3. Broadcast "Kondisi aman" tampil hijau tanpa ikon peringatan kuning (dikenali dari pesan cepat BC06; teks bebas tetap kuning).
 - [x] 4. Kartu Arahan penugasan: Mulai kerja hijau, Lapor kendala kuning.
 - [x] 5. Setelah Mulai kerja, arahan penugasan tetap tampil di panel kanan di bawah Status.

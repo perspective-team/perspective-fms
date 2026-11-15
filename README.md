@@ -38,8 +38,8 @@ Because the simulator never writes derived data, connecting real hardware later 
 
 ```bash
 pnpm install
-make up      # pitch mode: everything in Docker as a production build (creates .env, runs migrations)
-make seed    # first time only: master data, site map, 30 days of history (about 30 seconds)
+make up      # pitch mode: everything in Docker as a production build (creates .env with a random SESSION_SECRET, runs migrations; the web refuses the example secret)
+make seed    # first time only: master data, site map, 30 days of history plus chat, dispatch orders and alerts (about 30 seconds)
 ```
 
 `make seed` restarts the running app containers by itself. Data already there? `make up` is enough. Stop with `make down`.
