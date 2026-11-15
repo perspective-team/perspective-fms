@@ -12,9 +12,12 @@ import type {
   UnitCreateInput,
   UnitUpdateInput,
 } from '@/lib/master-records'
+import { afterCommit } from '../../after-commit'
 import { db, type Tx } from '../../db'
 import { AppError, Errors } from '../../http'
+import { publishOps } from '../../ops'
 import { nikTaken } from '../operators/operators.service'
+import { siteNow } from '../units/units.controller'
 import * as repo from './master.repository'
 
 /**
@@ -65,7 +68,26 @@ async function safeDelete(what: string, fn: (tx: Tx) => Promise<boolean>): Promi
   }
 }
 
+/** Kunci baris lalu cek versi: form dibuka sebelum admin lain menyimpan = 409, bukan menimpa diam-diam. */
+async function checkVersion(tx: Tx, table: 'unit' | 'operator', id: string, expect: string | undefined) {
+  if (!expect) return
+  const cur = await repo.lockVersion(tx, table, id)
+  if (cur && cur.getTime() !== new Date(expect).getTime())
+    throw new AppError(
+      409,
+      'MASTER_STALE',
+      tr('Data {0} baru diubah pengguna lain. Muat ulang lalu ulangi perubahan.', id),
+    )
+}
+
 // ---------------------------------------------------------------- unit ---
+/** Worker memuat ulang daftar unit: unit baru terlacak dari sampel pertama, ganti model langsung berlaku. */
+async function announceUnit(unitId: string, actor: string): Promise<void> {
+  await afterCommit('kabar unit', async () =>
+    publishOps({ type: 'units_changed', ts: (await siteNow()).toISOString(), actor, unitId }),
+  )
+}
+
 async function unitClass(tx: Tx, modelId: string): Promise<string> {
   const cls = await repo.modelClass(tx, modelId)
   if (!cls)
@@ -100,16 +122,19 @@ export async function createUnit(input: UnitCreateInput, actor: string): Promise
     await repo.insertUnit(tx, input, await unitClass(tx, input.modelId))
     await repo.audit(tx, actor, 'unit_create', 'unit', input.id, { ...input })
   })
+  await announceUnit(input.id, actor)
   return { id: input.id }
 }
 
 export async function updateUnit(id: string, input: UnitUpdateInput, actor: string): Promise<{ id: string }> {
   await db().begin(async (tx) => {
+    await checkVersion(tx, 'unit', id, input.expectUpdatedAt)
     if (!input.isActive) await checkUnitDeactivate(tx, id)
     if (!(await repo.updateUnit(tx, id, input, await unitClass(tx, input.modelId))))
       throw Errors.notFound(tr('Unit {0}', id))
     await repo.audit(tx, actor, 'unit_update', 'unit', id, { ...input })
   })
+  await announceUnit(id, actor)
   return { id }
 }
 
@@ -120,6 +145,7 @@ export async function removeUnit(id: string, actor: string): Promise<{ id: strin
     if (ok) await repo.audit(tx, actor, 'unit_delete', 'unit', id, {})
     return ok
   })
+  await announceUnit(id, actor)
   return { id }
 }
 
@@ -147,6 +173,7 @@ export async function updateOperator(
   const pinHash = input.pin ? await bcrypt.hash(input.pin, 10) : null
   await db()
     .begin(async (tx) => {
+      await checkVersion(tx, 'operator', id, input.expectUpdatedAt)
       if (!input.isActive) {
         const s = await repo.openSession(tx, 'operator', id)
         if (s)

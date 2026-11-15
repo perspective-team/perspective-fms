@@ -91,6 +91,25 @@ describe.skipIf(skip)('geofences service material', () => {
     })
   })
 
+  it('form basi (updatedAt beda) 409 GEOFENCE_STALE, versi cocok tersimpan (#21)', async () => {
+    await open(async (sql) => {
+      const [g] = await sql<{ id: string; updatedAt: Date }[]>`
+        SELECT id, updated_at FROM geofence WHERE type = 'restricted' ORDER BY id LIMIT 1`
+      if (!g) throw new Error('seed tanpa geofence restricted')
+      const stale = new Date(g.updatedAt.getTime() - 60_000).toISOString()
+      const e = await fail(service.update(g.id, { isActive: false, expectUpdatedAt: stale }, 'admin'))
+      expect(e).toMatchObject({ status: 409, code: 'GEOFENCE_STALE' })
+      const r = await service.update(
+        g.id,
+        { name: 'Zona uji versi', expectUpdatedAt: g.updatedAt.toISOString() },
+        'admin',
+      )
+      expect(r.id).toBe(g.id)
+      expect(typeof r.updatedAt).toBe('string')
+      expect(() => updateGeofenceSchema.parse({ expectUpdatedAt: stale })).toThrow()
+    })
+  })
+
   it('area muat/buang fleet aktif: ganti tipe, excavator, atau nonaktifkan 409, geometri boleh', async () => {
     await open(async (sql) => {
       const [f] = await sql<{ load: string; dump: string; name: string }[]>`
@@ -106,7 +125,7 @@ describe.skipIf(skip)('geofences service material', () => {
         code: 'GEOFENCE_IN_FLEET',
       })
       // nama dan batas speed tetap boleh
-      await expect(service.update(f.load, { name: 'Area muat uji' }, 'admin')).resolves.toEqual({
+      await expect(service.update(f.load, { name: 'Area muat uji' }, 'admin')).resolves.toMatchObject({
         id: f.load,
       })
     })

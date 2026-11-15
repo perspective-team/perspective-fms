@@ -72,6 +72,8 @@ export type GeofenceRow = {
   isActive: boolean
   props: Record<string, unknown>
   geometry: { type: 'MultiPolygon'; coordinates: number[][][][] }
+  /** versi baris: form edit mengirimnya balik, beda = 409 (tidak menimpa admin lain) */
+  updatedAt: Date
 }
 
 export async function loadRoadSegments(sql: Db | DbTx): Promise<RoadSegmentRow[]> {
@@ -114,7 +116,7 @@ export async function loadSpeedSigns(
 
 export async function loadGeofences(sql: Db): Promise<GeofenceRow[]> {
   return sql<GeofenceRow[]>`
-    SELECT id, name, type, parent_id, speed_limit_kmh, material_code, loader_unit_id, node_id, is_active, props,
+    SELECT id, name, type, parent_id, speed_limit_kmh, material_code, loader_unit_id, node_id, is_active, props, updated_at,
            ST_AsGeoJSON(geom, 7)::jsonb AS geometry
     FROM geofence ORDER BY id`
 }

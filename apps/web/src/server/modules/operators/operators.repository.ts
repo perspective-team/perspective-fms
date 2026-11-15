@@ -39,7 +39,7 @@ export async function photo(id: string) {
 
 export async function updateProfile(tx: Tx, id: string, p: OperatorProfileInput): Promise<boolean> {
   const rows = await tx`
-    UPDATE operator SET full_name = ${p.name}, employee_no = ${p.employeeNo}
+    UPDATE operator SET full_name = ${p.name}, employee_no = ${p.employeeNo}, updated_at = now()
     WHERE id = ${id} RETURNING id`
   return rows.length > 0
 }

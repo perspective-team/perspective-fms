@@ -94,6 +94,8 @@ export function EditorView({
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [draft, setDraft] = useState<Draft | null>(null)
   const [form, setForm] = useState<GfForm>(EMPTY_FORM)
+  // versi geofence saat form dibuka: dikirim saat simpan, server menolak 409 kalau admin lain sudah mengubahnya
+  const [version, setVersion] = useState<string | null>(null)
   const [query, setQuery] = useState('')
   const [focus, setFocus] = useState<{ bbox: [number, number, number, number]; key: string } | null>(null)
   const route = useRouteEditor()
@@ -168,6 +170,7 @@ export function EditorView({
       }
       setMode({ kind: 'edit', id: f.properties.id, shape: false })
       setForm(formFrom(f.properties))
+      setVersion(f.properties.updatedAt ?? null)
       if (zoom) zoomTo(f)
     },
     [features, zoomTo],
@@ -238,15 +241,17 @@ export function EditorView({
             : { kind: 'polygon' }
       }
       if (mode.kind === 'new')
-        return api<{ id: string; destinationId?: string | null }>('/api/site/geofences', {
+        return api<{ id: string; destinationId?: string | null; updatedAt?: string }>('/api/site/geofences', {
           method: 'POST',
           json: body,
         })
-      if (mode.kind === 'edit')
-        return api<{ id: string; destinationId?: string | null }>(`/api/site/geofences/${mode.id}`, {
-          method: 'PATCH',
-          json: body,
-        })
+      if (mode.kind === 'edit') {
+        if (version) body.expectUpdatedAt = version
+        return api<{ id: string; destinationId?: string | null; updatedAt?: string }>(
+          `/api/site/geofences/${mode.id}`,
+          { method: 'PATCH', json: body },
+        )
+      }
       throw new Error('Tidak ada yang disimpan')
     },
     onSuccess: async (r) => {
@@ -255,6 +260,7 @@ export function EditorView({
       if (r.destinationId === null)
         notify.warning(tr('Belum ada road yang memotong area ini. Gambar kotak destination manual.'))
       await invalidate()
+      setVersion(r.updatedAt ?? null)
       setSelectedId(r.id)
       setDraft(null)
       setTool('select')
@@ -265,11 +271,17 @@ export function EditorView({
 
   const toggle = useMutation({
     mutationFn: (v: { id: string; isActive: boolean }) =>
-      api(`/api/site/geofences/${v.id}`, { method: 'PATCH', json: { isActive: v.isActive } }),
-    onSuccess: (_r, v) => {
+      api<{ updatedAt?: string }>(`/api/site/geofences/${v.id}`, {
+        method: 'PATCH',
+        json: { isActive: v.isActive },
+      }),
+    onSuccess: (r, v) => {
       notify.success(`${v.id} ${v.isActive ? 'diaktifkan' : 'dinonaktifkan'}`)
       void invalidate()
-      if (selectedId === v.id) setForm((f) => ({ ...f, isActive: v.isActive }))
+      if (selectedId === v.id) {
+        setForm((f) => ({ ...f, isActive: v.isActive }))
+        setVersion(r.updatedAt ?? null)
+      }
     },
     onError: (e) => notify.error(errMsg(e, tr('Gagal mengubah status geofence'))),
   })

@@ -7,8 +7,9 @@ export async function list() {
   return loadGeofences(db())
 }
 
-export async function findOne(id: string) {
-  const [r] = await db()<
+/** Baris yang akan diubah/dihapus, dikunci sampai transaksi selesai (cek versi tanpa balapan). */
+export async function findForUpdate(tx: Tx, id: string) {
+  const [r] = await tx<
     {
       id: string
       type: string
@@ -16,8 +17,9 @@ export async function findOne(id: string) {
       loaderUnitId: string | null
       isActive: boolean
       parentId: string | null
+      updatedAt: Date
     }[]
-  >`SELECT id, type, props, loader_unit_id, is_active, parent_id FROM geofence WHERE id = ${id}`
+  >`SELECT id, type, props, loader_unit_id, is_active, parent_id, updated_at FROM geofence WHERE id = ${id} FOR UPDATE`
   return r ?? null
 }
 
@@ -122,7 +124,7 @@ export async function update(
   props: Record<string, unknown> | null,
 ) {
   const keep = (v: unknown) => v === undefined
-  const [r] = await tx<{ id: string }[]>`
+  const [r] = await tx<{ id: string; updatedAt: Date }[]>`
     UPDATE geofence SET
       name = coalesce(${p.name ?? null}, name),
       type = coalesce(${p.type ?? null}, type),
@@ -134,7 +136,7 @@ export async function update(
       geom = CASE WHEN ${keep(p.geometry)} THEN geom
              ELSE ST_Multi(ST_SetSRID(ST_GeomFromGeoJSON(${JSON.stringify(p.geometry ?? null)}), 4326)) END,
       updated_at = now()
-    WHERE id = ${id} RETURNING id`
+    WHERE id = ${id} RETURNING id, updated_at`
   return r ?? null
 }
 

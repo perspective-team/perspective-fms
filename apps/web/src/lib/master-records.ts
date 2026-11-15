@@ -55,7 +55,9 @@ const unitFields = {
   tablet: optText(40),
   isActive: z.boolean(),
 }
-export const unitUpdateSchema = z.object(unitFields)
+/** `updatedAt` saat form dibuka: beda dengan di DB = 409 (perubahan admin lain tidak tertimpa diam-diam). */
+const expectUpdatedAt = z.iso.datetime({ offset: true }).optional()
+export const unitUpdateSchema = z.object({ ...unitFields, expectUpdatedAt })
 export const unitCreateSchema = z.object({
   id: z
     .string()
@@ -99,7 +101,7 @@ export const operatorCreateSchema = z
   .refine(simperComplete, { path: ['simperExpiry'], message: MASTER_MSG.simperExpiry })
 /** `pin` null = PIN lama tetap. */
 export const operatorUpdateSchema = z
-  .object({ ...operatorFields, pin: pin.nullable() })
+  .object({ ...operatorFields, pin: pin.nullable(), expectUpdatedAt })
   .refine(simperComplete, { path: ['simperExpiry'], message: MASTER_MSG.simperExpiry })
 export type OperatorCreateInput = z.infer<typeof operatorCreateSchema>
 export type OperatorUpdateInput = z.infer<typeof operatorUpdateSchema>

@@ -12,6 +12,7 @@ import {
 } from '@fms/domain'
 import type { SignType } from '@fms/shared'
 import { tr } from '@/lib/i18n'
+import { afterCommit } from '../../after-commit'
 import { db, type Tx } from '../../db'
 import { AppError, Errors } from '../../http'
 import { publishOps, publishUi, sendSim } from '../../ops'
@@ -46,9 +47,11 @@ export type StaProps = {
  */
 export async function announce(segmentIds: string[], actor: string) {
   resetRoadGraph()
-  await publishOps({ type: 'road_changed', ts: (await siteNow()).toISOString(), actor, segmentIds })
-  await publishUi({ type: 'site_changed', data: { kind: 'road' } })
-  await sendSim({ cmd: 'roads_changed' })
+  await afterCommit('kabar jalan', async () => {
+    await publishOps({ type: 'road_changed', ts: (await siteNow()).toISOString(), actor, segmentIds })
+    await publishUi({ type: 'site_changed', data: { kind: 'road' } })
+    await sendSim({ cmd: 'roads_changed' })
+  })
 }
 
 /**

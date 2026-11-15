@@ -50,6 +50,8 @@ import {
   reloadMaterials,
   reloadRoads,
   reloadRules,
+  reloadUnits,
+  type UnitInfo,
 } from './context'
 import { resetTargetShift } from './kpi'
 import { applySessionEvent, loggedInOperator, NO_OPERATOR_REASON } from './sessions'
@@ -104,6 +106,17 @@ export type LiveUnit = {
   bdEngineS?: number
 }
 
+type OpenLog = {
+  unitId: string
+  status: UnitStatus
+  reasonCode: string | null
+  activity: UnitActivity | null
+  startedAt: Date
+  shiftDate: string
+  shiftCode: string
+  source: string
+}
+
 export type ProcessorState = {
   units: LiveUnit[]
   interpreter: Record<string, unknown>
@@ -116,6 +129,7 @@ const SEEN_OPS_MAX = 5000
 const RELOAD_OPS = new Set<OpsEvent['type']>([
   'shift_schedule_changed',
   'materials_changed',
+  'units_changed',
   'fleet_changed',
   'geofence_changed',
   'road_changed',
@@ -145,61 +159,11 @@ export class Processor {
   // ---------------------------------------------------------------- state
 
   async init(saved: ProcessorState | null) {
-    const open = await this.sql<
-      {
-        unitId: string
-        status: UnitStatus
-        reasonCode: string | null
-        activity: UnitActivity | null
-        startedAt: Date
-        shiftDate: string
-        shiftCode: string
-        source: string
-      }[]
-    >`SELECT unit_id, status, reason_code, activity, started_at, shift_date, shift_code, source
-      FROM unit_state_log WHERE ended_at IS NULL`
-    const openBy = new Map(open.map((o) => [o.unitId, o]))
+    const openBy = await this.openLogs()
     const savedBy = new Map((saved?.units ?? []).map((u) => [u.id, u]))
     for (const info of this.ctx.units.values()) {
       const o = openBy.get(info.id)
-      const s = savedBy.get(info.id)
-      const base: LiveUnit = s ?? {
-        id: info.id,
-        lon: 0,
-        lat: 0,
-        spd: 0,
-        hdg: 0,
-        ign: false,
-        payload: null,
-        fuelLph: null,
-        fuelTotal: null,
-        hm: null,
-        activity: o?.activity ?? null,
-        loaded: false,
-        zones: [],
-        limit: null,
-        ovs: false,
-        opStatus: (o && o.status !== 'offline' && o.status !== 'delay'
-          ? o.status
-          : info.initialStatus) as UnitStatus,
-        opReason: o && o.status !== 'offline' && o.status !== 'delay' ? o.reasonCode : info.initialReason,
-        opSource: 'auto',
-        status: (o?.status ?? info.initialStatus) as UnitStatus,
-        reason: o?.reasonCode ?? info.initialReason,
-        since: o?.startedAt.getTime() ?? 0,
-        lastTs: 0,
-        lastSavedTs: 0,
-        offline: o?.status === 'offline',
-        logShiftKey: o ? `${o.shiftDate}:${o.shiftCode}` : '',
-        hasOpenLog: !!o,
-        rit: 0,
-        ritShiftKey: '',
-        idleAlertAt: 0,
-        tamperAlertAt: 0,
-        totalAtLastRefuel: null,
-        lastCycleId: null,
-        opSince: o?.startedAt.getTime() ?? 0,
-      }
+      const base: LiveUnit = savedBy.get(info.id) ?? this.freshUnit(info, o)
       base.hasOpenLog = !!o
       this.units.set(info.id, base)
     }
@@ -214,6 +178,70 @@ export class Processor {
     if (saved?.interpreter) this.ctx.interpreter.restore(saved.interpreter)
     this.seenOps = new Set(saved?.seenOps ?? [])
     this.now = Math.max(0, ...[...this.units.values()].map((u) => u.lastTs))
+  }
+
+  /** Interval status yang masih terbuka per unit. */
+  private async openLogs() {
+    const open = await this.sql<OpenLog[]>`
+      SELECT unit_id, status, reason_code, activity, started_at, shift_date, shift_code, source
+      FROM unit_state_log WHERE ended_at IS NULL`
+    return new Map(open.map((o) => [o.unitId, o]))
+  }
+
+  /** Unit di Master Data berubah: daftar unit dimuat ulang, unit baru langsung punya state (#24). */
+  private async reloadUnits() {
+    await reloadUnits(this.sql, this.ctx)
+    const added = [...this.ctx.units.values()].filter((info) => !this.units.has(info.id))
+    if (added.length === 0) return
+    const openBy = await this.openLogs()
+    for (const info of added) {
+      const o = openBy.get(info.id)
+      const u = this.freshUnit(info, o)
+      u.hasOpenLog = !!o
+      u.simOperatorId = null
+      this.units.set(info.id, u)
+    }
+  }
+
+  /** State awal unit tanpa snapshot: dari interval status terbuka di DB, kalau tidak dari status awal master. */
+  private freshUnit(info: UnitInfo, o: OpenLog | undefined): LiveUnit {
+    return {
+      id: info.id,
+      lon: 0,
+      lat: 0,
+      spd: 0,
+      hdg: 0,
+      ign: false,
+      payload: null,
+      fuelLph: null,
+      fuelTotal: null,
+      hm: null,
+      activity: o?.activity ?? null,
+      loaded: false,
+      zones: [],
+      limit: null,
+      ovs: false,
+      opStatus: (o && o.status !== 'offline' && o.status !== 'delay'
+        ? o.status
+        : info.initialStatus) as UnitStatus,
+      opReason: o && o.status !== 'offline' && o.status !== 'delay' ? o.reasonCode : info.initialReason,
+      opSource: 'auto',
+      status: (o?.status ?? info.initialStatus) as UnitStatus,
+      reason: o?.reasonCode ?? info.initialReason,
+      since: o?.startedAt.getTime() ?? 0,
+      lastTs: 0,
+      lastSavedTs: 0,
+      offline: o?.status === 'offline',
+      logShiftKey: o ? `${o.shiftDate}:${o.shiftCode}` : '',
+      hasOpenLog: !!o,
+      rit: 0,
+      ritShiftKey: '',
+      idleAlertAt: 0,
+      tamperAlertAt: 0,
+      totalAtLastRefuel: null,
+      lastCycleId: null,
+      opSince: o?.startedAt.getTime() ?? 0,
+    }
   }
 
   snapshot(): ProcessorState {
@@ -325,10 +353,12 @@ export class Processor {
 
   // ----------------------------------------------------------- telemetri
 
-  handleTelemetry(t: TelemetryV1) {
-    const u = this.units.get(t.unitId)
-    const info = this.ctx.units.get(t.unitId)
+  handleTelemetry(raw: TelemetryV1) {
+    const u = this.units.get(raw.unitId)
+    const info = this.ctx.units.get(raw.unitId)
     if (!u || !info) return
+    // tanpa fix GPS posisi tidak bisa dipercaya (sering 0,0): pakai posisi terakhir, sensor lain tetap dihitung (#25)
+    const t = raw.gpsFix === 'none' && u.lastTs > 0 ? { ...raw, lon: u.lon, lat: u.lat } : raw
     const fleet = info.fleetId ? this.ctx.fleets.get(info.fleetId) : undefined
     const r = this.ctx.interpreter.process(t, {
       id: t.unitId,
@@ -782,6 +812,9 @@ export class Processor {
         await reloadRules(this.sql, this.ctx)
         resetTargetShift()
         return
+      case 'units_changed':
+        await this.reloadUnits()
+        return
       case 'materials_changed':
         await reloadMaterials(this.sql, this.ctx)
         // material baru/aktif tengah shift: target shift berjalan perlu diisi (insert ON CONFLICT DO NOTHING)
@@ -1076,8 +1109,9 @@ export class Processor {
       const info = this.ctx.units.get(u.id)
       out.push({
         id: u.id,
-        lat: u.lat,
-        lon: u.lon,
+        // 6 desimal = sekitar 0,1 m, cukup untuk peta; payload SSE per unit lebih kecil (#26)
+        lat: Math.round(u.lat * 1e6) / 1e6,
+        lon: Math.round(u.lon * 1e6) / 1e6,
         spd: Math.round(u.spd),
         hdg: Math.round(u.hdg),
         st: u.status,

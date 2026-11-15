@@ -45,6 +45,7 @@ import { db } from '../../db'
 import { AppError, Errors } from '../../http'
 import { publishOps, publishUi, sendSim } from '../../ops'
 import { redis } from '../../redis'
+import { readyRedis } from '../../redis-ready'
 import { getBreakdown, openBreakdownForUnit } from '../breakdowns/breakdowns.repository'
 import * as breakdowns from '../breakdowns/breakdowns.service'
 import { listMessages } from '../chat/chat.repository'
@@ -182,27 +183,24 @@ const pinCooldown = (seconds: number) =>
 export async function login(unitId: string, operatorId: string, pin: string) {
   if (!(await unitHasTablet(unitId))) throw Errors.notFound(tr('Tablet unit {0}', unitId))
   const failKey = KEYS.tabletPinFails(operatorId)
-  const fails = Number(
-    await redis()
-      .get(failKey)
-      .catch(() => 0),
-  )
-  if (fails >= PIN_MAX_FAILS) {
-    const ttl = await redis()
-      .ttl(failKey)
-      .catch(() => PIN_COOLDOWN_S)
+  const r = readyRedis()
+  const fails = r ? Number(await r.get(failKey).catch(() => 0)) : 0
+  if (r && fails >= PIN_MAX_FAILS) {
+    const ttl = await r.ttl(failKey).catch(() => PIN_COOLDOWN_S)
     throw pinCooldown(ttl > 0 ? ttl : PIN_COOLDOWN_S)
   }
   const op = await operatorForLogin(operatorId)
   const valid = op?.pinHash ? await bcrypt.compare(pin, op.pinHash) : false
   if (!op?.isActive || !valid) {
-    const n = await redis()
-      .multi()
-      .incr(failKey)
-      .expire(failKey, PIN_COOLDOWN_S)
-      .exec()
-      .then((r) => Number(r?.[0]?.[1] ?? 0))
-      .catch(() => 0)
+    const n = r
+      ? await r
+          .multi()
+          .incr(failKey)
+          .expire(failKey, PIN_COOLDOWN_S)
+          .exec()
+          .then((res) => Number(res?.[0]?.[1] ?? 0))
+          .catch(() => 0)
+      : 0
     if (n >= PIN_MAX_FAILS) throw pinCooldown(PIN_COOLDOWN_S)
     throw new AppError(
       401,
@@ -212,9 +210,7 @@ export async function login(unitId: string, operatorId: string, pin: string) {
         : tr('PIN salah. Coba lagi, atau hubungi pengawas kalau lupa PIN.'),
     )
   }
-  await redis()
-    .del(failKey)
-    .catch(() => {})
+  await r?.del(failKey).catch(() => {})
   const at = await siteNow()
   const shift = sessionShiftFor({ at, operatorCrew: op.crew })
   // satu sesi aktif per unit dan per operator: sesi lama ditutup "replaced" dengan ringkasan, lalu sesi baru dibuka

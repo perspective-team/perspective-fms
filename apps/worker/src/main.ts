@@ -2,7 +2,7 @@
  * @fms/worker: konsumsi `tlm:raw` + `evt:ops` (consumer group, at-least-once), hitung turunan,
  * tulis DB, simpan status live di Redis, publikasikan event UI. Lihat docs/04-architecture.md.
  */
-import { closeDb, closeEndedSimSessions, getDb, refreshStateDaily } from '@fms/db'
+import { closeDb, closeEndedSimSessions, getDb, refreshStateDaily, refreshTrailHourly } from '@fms/db'
 import { shiftAt } from '@fms/domain'
 import { CHANNELS, CONSUMER_GROUPS, KEYS, STREAM_MAXLEN, STREAMS, type UiEvent } from '@fms/shared'
 import { loadRootEnv } from '@fms/shared/config'
@@ -87,11 +87,12 @@ async function main() {
     },
   ])
 
-  // jam simulasi (sumber "sekarang" untuk offline & KPI)
+  // "sekarang" untuk offline, timeout sesi, KPI: jam simulasi kalau ada, kalau tidak (alat asli) jam dinding.
+  // Bukan ts telemetri terakhir saja: gateway mati = jam site tetap jalan, jadi unit tetap bisa jadi offline (#23).
+  // Sampel dari jam alat yang salah lebih dari 15 menit di depan dibuang di batch (FUTURE_TOLERANCE_MS).
   const simNow = async (): Promise<number> => {
-    const t = await redis.hget(KEYS.simClock, 'simTime')
-    const v = t ? Date.parse(t) : Number.NaN
-    return Number.isFinite(v) ? Math.max(v, proc.now) : proc.now || Date.now()
+    const t = Date.parse((await redis.hget(KEYS.simClock, 'simTime')) ?? '')
+    return Math.max(Number.isFinite(t) ? t : Date.now(), proc.now)
   }
   // jam site tanpa proc.now (yang bisa ikut terdorong sampel masa depan): jam simulasi atau jam dinding
   const siteClock = async (): Promise<number> => {
@@ -180,6 +181,7 @@ async function main() {
   void retention().catch((err) => log.error({ err }, 'retensi gagal'))
 
   // --- 5 menit: ringkasan status per hari produksi yang sudah tutup (laporan 7/30 hari baca dari sini)
+  // + rollup jejak hauler per jam (halaman jejak 24 jam baca dari sini, #27)
   let rolling = false
   const rollup = async () => {
     // backlog belum habis: hari yang "sudah tutup" menurut jam simulasi belum lengkap di unit_state_log.
@@ -187,8 +189,10 @@ async function main() {
     if (!proc.live || !proc.now || rolling) return
     rolling = true // dua DELETE + INSERT bersamaan bisa tabrakan di unique index
     try {
-      const days = await refreshStateDaily(sql, new Date(proc.now))
+      const now = new Date(proc.now)
+      const days = await refreshStateDaily(sql, now)
       log.debug({ days }, 'ringkasan status harian')
+      await refreshTrailHourly(sql, now)
     } finally {
       rolling = false
     }

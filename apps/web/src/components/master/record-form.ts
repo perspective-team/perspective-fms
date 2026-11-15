@@ -38,6 +38,8 @@ export function toBody(
     else if (raw === '') body[f.key] = f.required ? (f.type === 'select' ? undefined : '') : null
     else body[f.key] = f.upper ? raw.toUpperCase() : raw
   }
+  // versi baris saat form dibuka (Unit, Operator): server menolak 409 kalau sudah diubah admin lain
+  if (mode === 'edit' && values.expectUpdatedAt) body.expectUpdatedAt = values.expectUpdatedAt
   return body
 }
 

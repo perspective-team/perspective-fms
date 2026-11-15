@@ -6,7 +6,7 @@ import { z } from 'zod'
 import { getRoleAccess } from '../../auth/access'
 import { requireAccess } from '../../auth/guard'
 import { Errors, ok } from '../../http'
-import { redis } from '../../redis'
+import { readyRedis } from '../../redis-ready'
 import { resolveUnitPeriod, type UnitRange, unitPeriodQuery } from './unit-period'
 import { unitFuel, unitMaintenance, unitPerformance, unitSafety } from './unit-tabs.service'
 import { getUnitShiftStats, getUnits, unitsShiftSummary } from './units.service'
@@ -20,9 +20,8 @@ async function columnAccess(role: Role) {
 
 /** Jam site sekarang: jam simulasi kalau ada, kalau tidak jam server. */
 export async function siteNow(): Promise<Date> {
-  const t = await redis()
-    .hget(KEYS.simClock, 'simTime')
-    .catch(() => null)
+  const r = readyRedis()
+  const t = r ? await r.hget(KEYS.simClock, 'simTime').catch(() => null) : null
   const d = t ? new Date(t) : new Date()
   return Number.isNaN(d.getTime()) ? new Date() : d
 }

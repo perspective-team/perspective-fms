@@ -22,6 +22,8 @@ export type UnitRow = {
   devices: Record<string, string | null>
   fleetId: string | null
   isActive: boolean
+  /** versi baris (ISO), dikirim balik saat simpan sebagai `expectUpdatedAt` */
+  updatedAt: string
 }
 export type OperatorRow = {
   id: string
@@ -32,6 +34,7 @@ export type OperatorRow = {
   title: string | null
   simper: { number: string; permits: string[]; expiry: string } | null
   isActive: boolean
+  updatedAt: string
 }
 export type DelayCodeRow = {
   code: string
@@ -111,6 +114,7 @@ export const unitConfig = {
     fuelFlowMeter: s(u.devices.fuel_flow_meter),
     dashcam: s(u.devices.dashcam),
     tablet: s(u.devices.tablet),
+    expectUpdatedAt: u.updatedAt,
   }),
   empty: { id: '', modelId: '', year: '', hmStart: '0' } as FormValues,
 }
@@ -185,6 +189,7 @@ export const operatorConfig = {
     simperExpiry: s(o.simper?.expiry),
     simperPermits: o.simper?.permits.join(', ') ?? '',
     pin: '',
+    expectUpdatedAt: o.updatedAt,
   }),
   empty: { crew: 'A', role: 'operator' } as FormValues,
 }
