@@ -288,7 +288,7 @@ Breakdown GET/POST /api/breakdowns | PATCH /api/breakdowns/:id | GET /api/breakd
 Produksi  GET  /api/production | /api/production/cycles
 BBM       GET  /api/fuel | /api/fuel/units/:id/hourly
 Safety    GET  /api/safety | PATCH /api/safety/overspeed/:id
-Laporan   GET  /api/reports/overview | GET /api/reports/:type?from&to&format=json|xlsx
+Laporan   GET  /api/reports/overview | GET /api/reports/:type?from&to&format=json|xlsx; `period=custom` maksimal 92 hari produksi (`limitCustomRange` di `reports/period.ts`), `to` tanpa `from`, rentang terbalik, atau lebih dari 92 hari = 400
           (overview: `timeModel.EWH` dan `unitModels[].EWH` dalam detik, `constraints[].key` = kunci kendala)
 Tindakan  GET  /api/corrective-actions | POST /api/corrective-actions | PATCH /api/corrective-actions/:id
           (akses `overview`; POST `{ problemKey, period, from?, to?, title, description?, pic, dueDate }`, baseline dihitung
@@ -407,7 +407,7 @@ Endpoint demo cuma aktif kalau `DEMO_PANEL_ENABLED=true`.
 
 ## 7. Auth, role, sesi
 
-- Control room: cookie `fms_session` (iron-session) berisi `{ userId, role }`. `src/proxy.ts` (Next 16, pengganti middleware) melindungi semua halaman kecuali `/login` dan `/tablet*`.
+- Control room: cookie `fms_session` (iron-session) berisi `{ userId, role, name }`, tapi `currentUser()` (`server/auth/session.ts`) cuma memakai `userId` dan membaca role, nama, dan `is_active` dari DB tiap request (role diubah atau user dinonaktifkan = berlaku langsung). Web menolak start kalau `SESSION_SECRET` masih nilai contoh. `src/proxy.ts` (Next 16, pengganti middleware) melindungi semua halaman kecuali `/login` dan `/tablet*`.
 - Akses per role disimpan di database: tabel `role` (6 role tetap, `full_access`, `home_key`) + `role_access` (kunci per role). Katalog kunci, grup, label, dan kunci terkunci di `packages/shared/src/access.ts`; aturan murni (`canAccess`, `nextHomeKey`, `validateAccessSave`, `diffAccess`) di `packages/domain/src/access.ts`. Disaring di 3 tempat: menu (`menuFor`), proxy halaman, controller API (`requireAccess`). Tidak ada lagi `'*'`.
 - Cache: `getRoleAccess()` (`server/auth/access.ts`) menyimpan map per proses dan tiap request membaca `access:version` di Redis (batas 300 ms); versi berubah = muat ulang dari DB. Redis mati atau lambat: dimuat ulang paling lama tiap 30 detik, dan saat Redis hidup lagi dimuat ulang sekali.
 - Redis mati di web: perintah ioredis antri selamanya (`maxRetriesPerRequest: null`), jadi perintah yang punya fallback cek dulu lewat `readyRedis()` (`server/redis-ready.ts`): jam site (`siteNow`) pakai jam server, rate limit login dan batas PIN tablet dilewati (dicatat di log). Kabar sesudah commit (geofence, jalan, rute, pengaturan) lewat `afterCommit()` (`server/after-commit.ts`): ditunggu paling lama 1 detik lalu cukup dicatat, respon tetap 2xx; yang masih antri terkirim begitu Redis tersambung lagi.

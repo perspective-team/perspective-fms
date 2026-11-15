@@ -83,7 +83,7 @@ Rambu + import DXF (13 Nov 2026, Site Editor S5): tidak ada migration (rambu mem
 
 Feedback 14 Nov 2026: migration `20261114100000_corrective_action.sql` (Tindakan perbaikan), `20261114120000_admin_access_shifts.sql` (admin dapat Hak akses + Jam shift), dan `20261114130000_breakdown_hm_source.sql` (HM breakdown manual). Cukup `make up-prod`. Truk cadangan DT-108 + DT-214 dan 8 operator cadangan (40 unit, 84 operator) baru masuk setelah `make seed-prod` (isi DB diganti). Tema terang control room tidak butuh langkah server (pilihan disimpan di browser).
 
-Audit Tahap 1 dan 2 (15 Nov 2026): migration `20261115000000_worker_idempotency.sql` (kunci unik tabel turunan worker, baris kembar lama dibuang), `20261115010000_breakdown_one_open.sql` (satu breakdown terbuka per unit; breakdown kembar lama yang lebih tua otomatis ditutup `resolved`, `breakdown_open_idx` diganti) dan `20261115020000_message_client_id.sql` (kolom `message.client_id`). Cukup `make up-prod`.
+Audit Tahap 1 dan 2 (15 Nov 2026): migration `20261115000000_worker_idempotency.sql` (kunci unik tabel turunan worker, baris kembar lama dibuang), `20261115010000_breakdown_one_open.sql` (satu breakdown terbuka per unit; breakdown kembar lama yang lebih tua otomatis ditutup `resolved`, `breakdown_open_idx` diganti) dan `20261115020000_message_client_id.sql` (kolom `message.client_id`). Cukup `make up-prod`. Audit Tahap 3 dan 4: `20261115200000_state_daily_rebuild.sql` (mengosongkan `unit_state_daily` sekali, worker mengisi ulang dalam beberapa menit), `20261115300000_master_updated_at.sql`, `20261115300100_trail_hourly.sql` (terisi sendiri oleh worker) dan `20261115400000_audit_indexes.sql` (10 index baru; membuang `unit_state_log_shift_idx`, `alert_roles_gin`, `overspeed_event_geom_gix`; di tabel besar CREATE INDEX mengunci tulis sebentar). Redis sekarang memakai AOF + volume `redis_data`; container Redis dibuat ulang sekali saat update, dan `make db-reset` (`down -v`) ikut menghapus volume itu.
 
 ## Akun developer
 
@@ -103,7 +103,7 @@ Argumen salah atau kurang membuat perintah berhenti dengan cara pakai, database 
 | -------------- | ------------------------------------------ |
 | `make ps`      | status container                           |
 | `make logs`    | log semua service, Ctrl+C untuk keluar     |
-| `make down`    | matikan semua, data DB tetap aman          |
+| `make down`    | matikan semua, data DB dan stream Redis tetap aman (volume) |
 | `make up-prod` | nyalakan lagi atau update ke image terbaru |
 
 ## Balik ke versi lama
