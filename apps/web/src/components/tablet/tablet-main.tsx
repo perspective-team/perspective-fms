@@ -896,9 +896,9 @@ function BreakdownReport({ refresh }: { refresh: () => void }) {
       // overlay tetap terbuka: lembar berganti jadi Status breakdown begitu breakdown masuk state
       useTablet.setState({ overlay: 'breakdown' })
       refresh()
+      // tetap terkunci sampai lembar berganti: tap kedua dulu kirim POST lagi dan dapat 409 "masih punya breakdown"
     } catch (e) {
       toast.error(e instanceof ApiError ? e.message : tr('Laporan belum terkirim, coba lagi'))
-    } finally {
       setBusy(false)
     }
   }
