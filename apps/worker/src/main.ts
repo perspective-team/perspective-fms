@@ -87,11 +87,12 @@ async function main() {
     },
   ])
 
-  // jam simulasi (sumber "sekarang" untuk offline & KPI)
+  // "sekarang" untuk offline, timeout sesi, KPI: jam simulasi kalau ada, kalau tidak (alat asli) jam dinding.
+  // Bukan ts telemetri terakhir saja: gateway mati = jam site tetap jalan, jadi unit tetap bisa jadi offline (#23).
+  // Sampel dari jam alat yang salah lebih dari 15 menit di depan dibuang di batch (FUTURE_TOLERANCE_MS).
   const simNow = async (): Promise<number> => {
-    const t = await redis.hget(KEYS.simClock, 'simTime')
-    const v = t ? Date.parse(t) : Number.NaN
-    return Number.isFinite(v) ? Math.max(v, proc.now) : proc.now || Date.now()
+    const t = Date.parse((await redis.hget(KEYS.simClock, 'simTime')) ?? '')
+    return Math.max(Number.isFinite(t) ? t : Date.now(), proc.now)
   }
   // jam site tanpa proc.now (yang bisa ikut terdorong sampel masa depan): jam simulasi atau jam dinding
   const siteClock = async (): Promise<number> => {

@@ -54,6 +54,8 @@ async function main() {
   ])
 
   if (!cfg.SIM_ENABLED) {
+    // jam simulasi lama jangan tertinggal: worker dan web lalu memakai jam dinding (alat asli)
+    await redis.del(KEYS.simClock)
     log.info({}, 'SIM_ENABLED=false: simulator tidak berjalan (data dari alat asli)')
     return
   }

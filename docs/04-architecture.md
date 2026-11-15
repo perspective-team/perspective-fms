@@ -438,8 +438,8 @@ Jaringan site tambang sering putus (blank spot di pit): device wajib buffer data
 
 - Simulator pemilik jam. Tiap tick tulis `sim:clock` dan publish `clock`.
 - Web punya helper `siteNow()` di server (`server/modules/units/units.controller.ts`) yang baca `sim:clock`. UI pakai waktu dari event `clock`, bukan `Date.now()` browser.
-- Worker selalu pakai `ts` dari telemetri.
-- Mode produksi nanti: jam = jam dinding (flag `SIM_ENABLED=false`).
+- Worker pakai `ts` dari telemetri untuk turunan. "Sekarang" worker (cek offline, timeout sesi, KPI, saran dispatch) = jam simulasi kalau `sim:clock` ada, kalau tidak jam dinding, tidak pernah lebih awal dari `ts` terakhir yang diproses. Jadi tanpa simulator, gateway mati tetap membuat unit offline.
+- Mode produksi: jam = jam dinding (flag `SIM_ENABLED=false`). Simulator yang start dengan flag itu menghapus `sim:clock`, supaya jam simulasi lama tidak tertinggal.
 - Fleet simulator dari database, baca saja: `apps/simulator/src/fleet-source.ts` membuka pool `@fms/db` dengan `readOnly` (`default_transaction_read_only`, tulis apa pun ditolak 25006) dan memakai `loadFleetWorld` (fleet + rute haul/return + `node_id` geofence + assignment terbuka dump truck + `model_payload` + ruas dan simpul jalan `roads`, termasuk ruas nonaktif yang tetap ada di graf tapi tidak dipakai Dijkstra, plus `roads.signs` rambu batas speed aktif untuk profil speed pengemudi simulasi). Saat start dicoba 10 x 3 detik; `DATABASE_URL` kosong atau DB tetap mati = fleet dari file seed (`fleetWorldFromFiles`, sama dengan tes dan `sim-check`). `cmd:sim fleets_changed`, `roads_changed`, dan `reset` memuat ulang (graf jalan dari DB menggantikan graf file; rute yang putus karena ruas dipecah disambung `repairEdgeRefs`, yang tidak bisa disambung dibuang dengan log peringatan; truk yang sedang di jalan memakai path lama sampai tujuan) sebelum perintah berikutnya; gagal = data lama dipakai. Simulator tetap tidak pernah menulis DB.
 
 ## 10. Docker
