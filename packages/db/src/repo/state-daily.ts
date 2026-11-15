@@ -16,7 +16,11 @@ import type { Db } from '../client'
 /** hari baru diringkas 1 jam setelah tutup, supaya data telat sempat masuk */
 const GRACE_MS = 3_600_000
 
-/** Isi ringkasan untuk semua hari produksi yang sudah tutup dan belum ada. Aman diulang. Hasil: jumlah hari baru. */
+/**
+ * Isi ringkasan untuk semua hari produksi yang sudah tutup dan belum ada, dan hitung ulang 2 hari tutup
+ * terakhir (data telat, backlog stream setelah worker restart). Aman diulang. Hasil: jumlah hari yang ditulis.
+ * `sql` harus koneksi root (pakai `begin`); di tes bungkus dengan `asRootDb`.
+ */
 export async function refreshStateDaily(
   sql: Db,
   now: Date,
@@ -30,25 +34,27 @@ export async function refreshStateDaily(
     SELECT (SELECT max(day_start) FROM unit_state_daily) AS last, (SELECT min(started_at) FROM unit_state_log) AS first`
   if (!r?.first) return 0
   const startDate = r.last
-    ? plusDays(shiftAtIn(schedule, r.last).shiftDate, 1)
+    ? plusDays(shiftAtIn(schedule, r.last).shiftDate, -1)
     : shiftAtIn(schedule, r.first).shiftDate
   const start = productionDayIn(schedule, startDate).start
   const days = productionDaysBetween(schedule, start, until)
   if (days.length === 0) return 0
   const starts = days.map((d) => d.start.toISOString())
   const ends = days.map((d) => d.end.toISOString())
-  // tiap interval dipecah ke hari produksi yang dilaluinya
-  await sql`
-    INSERT INTO unit_state_daily (day_start, unit_id, status, reason_code, operator_id, seconds)
-    SELECT d.day_start, l.unit_id, l.status, l.reason_code, l.operator_id,
-           sum(EXTRACT(EPOCH FROM (LEAST(coalesce(l.ended_at, d.day_end), d.day_end)
-                                   - GREATEST(l.started_at, d.day_start))))::float8
-    FROM unit_state_log l
-    JOIN unnest(${starts}::timestamptz[], ${ends}::timestamptz[]) AS d(day_start, day_end)
-      ON l.started_at < d.day_end AND (l.ended_at IS NULL OR l.ended_at > d.day_start)
-    WHERE l.started_at < ${until} AND (l.ended_at IS NULL OR l.ended_at > ${start})
-    GROUP BY 1, 2, 3, 4, 5
-    ON CONFLICT DO NOTHING`
+  await sql.begin(async (tx) => {
+    await tx`DELETE FROM unit_state_daily WHERE day_start >= ${start} AND day_start < ${until}`
+    // tiap interval dipecah ke hari produksi yang dilaluinya
+    await tx`
+      INSERT INTO unit_state_daily (day_start, unit_id, status, reason_code, operator_id, seconds)
+      SELECT d.day_start, l.unit_id, l.status, l.reason_code, l.operator_id,
+             sum(EXTRACT(EPOCH FROM (LEAST(coalesce(l.ended_at, d.day_end), d.day_end)
+                                     - GREATEST(l.started_at, d.day_start))))::float8
+      FROM unit_state_log l
+      JOIN unnest(${starts}::timestamptz[], ${ends}::timestamptz[]) AS d(day_start, day_end)
+        ON l.started_at < d.day_end AND (l.ended_at IS NULL OR l.ended_at > d.day_start)
+      WHERE l.started_at < ${until} AND (l.ended_at IS NULL OR l.ended_at > ${start})
+      GROUP BY 1, 2, 3, 4, 5`
+  })
   return days.length
 }
 

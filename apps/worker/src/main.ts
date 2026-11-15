@@ -180,11 +180,19 @@ async function main() {
   void retention().catch((err) => log.error({ err }, 'retensi gagal'))
 
   // --- 5 menit: ringkasan status per hari produksi yang sudah tutup (laporan 7/30 hari baca dari sini)
+  let rolling = false
   const rollup = async () => {
-    const days = await refreshStateDaily(sql, new Date(await simNow()))
-    if (days > 0) log.info({ days }, 'ringkasan status harian')
+    // backlog belum habis: hari yang "sudah tutup" menurut jam simulasi belum lengkap di unit_state_log.
+    // proc.now = data yang sudah diproses, jadi hari baru diringkas setelah datanya benar-benar masuk.
+    if (!proc.live || !proc.now || rolling) return
+    rolling = true // dua DELETE + INSERT bersamaan bisa tabrakan di unique index
+    try {
+      const days = await refreshStateDaily(sql, new Date(proc.now))
+      log.debug({ days }, 'ringkasan status harian')
+    } finally {
+      rolling = false
+    }
   }
-  void rollup().catch((err) => log.error({ err }, 'ringkasan status gagal'))
   timers.push(
     setInterval(() => void rollup().catch((err) => log.error({ err }, 'ringkasan status gagal')), 300_000),
   )
@@ -251,6 +259,7 @@ async function main() {
       if (proc.live && !wasLive) {
         log.debug({}, 'worker sudah mengejar data, mode live')
         void kpiTick()
+        void rollup().catch((err) => log.error({ err }, 'ringkasan status gagal'))
       }
       for (const e of entries) {
         if (e.kind === 'tlm') proc.handleTelemetry(e.data)
