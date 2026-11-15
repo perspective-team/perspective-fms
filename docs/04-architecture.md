@@ -206,7 +206,9 @@ Site      GET  /api/site/geofences | GET /api/site/routes   (file peta statis di
            baca DXF di server dengan `dxf-parser`, UTM ke WGS84 lewat PostGIS `ST_Transform`, balas `{ rows, blocks, skipped, outside }`;
            400 `DXF_INVALID`, `DXF_EMPTY`, `DXF_TOO_MANY` (> 500). Tidak menulis)
           POST /api/site/road-signs/import   ({ items } 1..500; dicek ulang + tempel ulang 30 m, satu transaksi, batch
-           `DXF-yyyyMMddHHmmss` WITA di `props.batch`; satu baris salah = 400 `DXF_ROW_INVALID`, tidak ada yang tersimpan)
+           `DXF-yyyyMMddHHmmss` WITA di `props.batch`; satu baris salah = 400 `DXF_ROW_INVALID`, tidak ada yang tersimpan).
+           Rambu/STA aktif sejenis (jenis rambu sama) di ruas yang sama dalam 1 m dipakai ulang, bukan dibuat kembar
+           (`samePointAt`, juga untuk POST rambu dan STA manual): import ulang dan retry jadi no-op
            Setiap ubah jalan/STA/rambu: ops `road_changed`, UI `site_changed road`, `cmd:sim roads_changed`, lalu `resetRoadGraph()`
            (cache graf web `roadGraph()` dibangun ulang dari DB saat dipakai berikutnya). Dispatch menolak `follow_route` yang
            lewat ruas nonaktif (409 `ROUTE_ROAD_INACTIVE`); Setting fleet menghitung ulang rute tersimpan yang lewat ruas nonaktif;

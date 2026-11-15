@@ -132,6 +132,12 @@ export async function importDxf(
         } catch (e) {
           throw invalid(e instanceof Error ? e.message : String(e))
         }
+        // import ulang file yang sama: rambu yang sudah ada dipakai, bukan dibuat kembar
+        const same = await repo.samePointAt(tx, { ...at, kind: 'sign', signType: rule.signType })
+        if (same) {
+          ids.push(same.id)
+          continue
+        }
         const id = await repo.nextSignId(tx)
         await repo.insertSign(tx, {
           id,
@@ -147,6 +153,11 @@ export async function importDxf(
         })
         ids.push(id)
       } else {
+        const same = await repo.samePointAt(tx, { ...at, kind: 'sta', signType: null })
+        if (same) {
+          ids.push(same.id)
+          continue
+        }
         const m = chainOffsetAt(await repo.roadChainSegments(tx, at.roadCode), at.segmentId, at.offsetM)
         const id = await repo.nextStaId(tx)
         await repo.insertSta(tx, {
