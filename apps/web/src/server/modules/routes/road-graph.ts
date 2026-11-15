@@ -1,5 +1,5 @@
 import 'server-only'
-import { loadRoadNodes, loadRoadSegments } from '@fms/db'
+import { loadRoadNodes, loadRoadSegments, roadNetworkKey } from '@fms/db'
 import { type EdgeRef, RoadGraph } from '@fms/domain'
 import { db, type Tx } from '../../db'
 
@@ -25,21 +25,30 @@ export async function buildRoadGraph(sql: ReturnType<typeof db> | Tx): Promise<R
   )
 }
 
-// cache per proses; Site Editor memanggil resetRoadGraph() setiap jalan berubah
-let graphP: Promise<RoadGraph> | null = null
+/** Instance web lain juga mengubah jalan (#36): sidik jari tabel jalan dicek paling lama tiap 5 detik. */
+const CHECK_MS = 5_000
+// cache per proses; Site Editor di proses ini memanggil resetRoadGraph() supaya langsung, tanpa tunggu 5 detik
+let cache: { key: string; at: number; graph: Promise<RoadGraph> } | null = null
 
 /** Graf jalan dari DB (cache per proses). Dipakai rute custom, Setting fleet, dispatch, dan Cari pengganti. */
-export function roadGraph(): Promise<RoadGraph> {
-  graphP ??= buildRoadGraph(db())
-  graphP.catch(() => {
-    graphP = null
+export async function roadGraph(): Promise<RoadGraph> {
+  if (cache && Date.now() - cache.at < CHECK_MS) return cache.graph
+  const key = await roadNetworkKey(db())
+  if (cache?.key === key) {
+    cache.at = Date.now()
+    return cache.graph
+  }
+  const graph = buildRoadGraph(db())
+  cache = { key, at: Date.now(), graph }
+  graph.catch(() => {
+    if (cache?.graph === graph) cache = null
   })
-  return graphP
+  return graph
 }
 
 /** Jalan berubah: graf dibangun ulang saat dipakai berikutnya. */
 export function resetRoadGraph(): void {
-  graphP = null
+  cache = null
 }
 
 export type RouteBetween = {

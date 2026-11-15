@@ -210,7 +210,8 @@ Site      GET  /api/site/geofences | GET /api/site/routes   (file peta statis di
            Rambu/STA aktif sejenis (jenis rambu sama) di ruas yang sama dalam 1 m dipakai ulang, bukan dibuat kembar
            (`samePointAt`, juga untuk POST rambu dan STA manual): import ulang dan retry jadi no-op
            Setiap ubah jalan/STA/rambu: ops `road_changed`, UI `site_changed road`, `cmd:sim roads_changed`, lalu `resetRoadGraph()`
-           (cache graf web `roadGraph()` dibangun ulang dari DB saat dipakai berikutnya). Dispatch menolak `follow_route` yang
+           (cache graf web `roadGraph()` dibangun ulang dari DB saat dipakai berikutnya; instance web lain ketahuan lewat sidik jari
+           tabel jalan `roadNetworkKey` yang dicek paling lama tiap 5 detik). Dispatch menolak `follow_route` yang
            lewat ruas nonaktif (409 `ROUTE_ROAD_INACTIVE`); Setting fleet menghitung ulang rute tersimpan yang lewat ruas nonaktif;
            Demo reset menyambung rute fleet seed lewat potongan ruas (`repairEdgeRefs`).
           Akses: GET semua yang login (kecuali trail); POST/PATCH/DELETE geofence butuh `site_editor` atau `master`;

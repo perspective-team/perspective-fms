@@ -87,6 +87,15 @@ export async function loadRoadNodes(sql: Db | DbTx): Promise<RoadNodeRow[]> {
     SELECT id, kind, name, elev_rl, source, ST_AsGeoJSON(geom)::jsonb AS geometry FROM road_node ORDER BY id`
 }
 
+/** Sidik jari jaringan jalan (jumlah baris + updated_at terbaru ruas dan simpul): berubah tiap jalan diedit. */
+export async function roadNetworkKey(sql: Db | DbTx): Promise<string> {
+  const [r] = await sql<{ k: string }[]>`
+    SELECT concat_ws('|', s.n, s.t, n.n, n.t) AS k
+    FROM (SELECT count(*) AS n, max(updated_at) AS t FROM road_segment) s,
+         (SELECT count(*) AS n, max(updated_at) AS t FROM road_node) n`
+  return r?.k ?? ''
+}
+
 /**
  * Rambu batas speed aktif di ruas aktif (worker + simulator).
  * shortcut: offset_m pakai panjang geography, domain pakai proyeksi lokal (beda < 0,1% di skala site); hitung ulang kalau site jauh lebih besar.
