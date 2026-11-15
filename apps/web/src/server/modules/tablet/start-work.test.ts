@@ -296,9 +296,12 @@ describe.skipIf(skip)('start-work (DB sungguhan)', () => {
       const [o] = await sql<{ id: number }[]>`
         INSERT INTO dispatch_order (unit_id, kind, route_id, status, acknowledged_at)
         VALUES ('DT-103', 'follow_route', 'R-F1-HAUL', 'in_progress', now() + interval '1 minute') RETURNING id`
-      expect((await activeOrderRoute('DT-103'))?.routeId).toBe('R-F1-HAUL')
+      const now = new Date(Date.now() + 120_000)
+      expect((await activeOrderRoute('DT-103', now))?.routeId).toBe('R-F1-HAUL')
+      // jam site 28 jam di depan jam DB: perintah itu sudah lewat 12 jam
+      expect(await activeOrderRoute('DT-103', new Date(now.getTime() + 28 * 3_600_000))).toBeNull()
       await sql`UPDATE dispatch_order SET status = 'completed' WHERE id = ${o?.id ?? 0}`
-      expect(await activeOrderRoute('DT-103')).toBeNull()
+      expect(await activeOrderRoute('DT-103', now)).toBeNull()
     })
   })
 })
