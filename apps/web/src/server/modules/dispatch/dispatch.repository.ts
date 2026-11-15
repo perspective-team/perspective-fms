@@ -96,6 +96,9 @@ export async function getOrder(id: number) {
   return r ? toOrder(r) : null
 }
 
+/** Kunci advisory per unit untuk membuat perintah (cek + batalkan + simpan dalam satu antrean). */
+export const orderLockKey = (unitId: string) => `order:${unitId}`
+
 export async function insertOrder(
   o: {
     unitId: string
@@ -108,8 +111,12 @@ export async function insertOrder(
     at: Date
     suggestionId: number | null
   },
-  sql: Db | Tx = db(),
-) {
+  sql?: Db | Tx,
+): Promise<{ order: ReturnType<typeof toOrder>; replaced: number[] }> {
+  if (!sql) return db().begin((tx) => insertOrder(o, tx))
+  // satu perintah 'sent' per unit: dua dispatcher bersamaan (juga di 2+ instance web) antre di kunci unit ini.
+  // Kunci yang sama dipakai Cari pengganti (`lockPendingAssign`), dan bisa diambil ulang di transaksi yang sama.
+  await sql`SELECT 1 FROM (SELECT pg_advisory_xact_lock(hashtext(${orderLockKey(o.unitId)}))) AS l`
   // perintah lama untuk unit yang sama & belum diterima dibatalkan (perintah terakhir yang berlaku);
   // id-nya dikembalikan supaya pembatalan diumumkan ke tablet dan papan
   const replaced = await sql<{ id: number }[]>`
