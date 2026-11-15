@@ -38,8 +38,11 @@ services:
   redis:
     image: redis:7-alpine
     restart: unless-stopped
-    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    # AOF tiap detik: Redis restart cuma kehilangan maks 1 detik terakhir (stream yang belum diproses worker aman)
+    command: ["redis-server", "--save", "", "--appendonly", "yes", "--appendfsync", "everysec"]
     mem_limit: 512m
+    volumes:
+      - redis_data:/data
     ports:
       - "127.0.0.1:${REDIS_PORT:-6380}:6379"
     healthcheck:
@@ -119,3 +122,4 @@ services:
 
 volumes:
   db_data:
+  redis_data:

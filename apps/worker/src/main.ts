@@ -4,7 +4,7 @@
  */
 import { closeDb, closeEndedSimSessions, getDb, refreshStateDaily } from '@fms/db'
 import { shiftAt } from '@fms/domain'
-import { CHANNELS, CONSUMER_GROUPS, KEYS, STREAMS, type UiEvent } from '@fms/shared'
+import { CHANNELS, CONSUMER_GROUPS, KEYS, STREAM_MAXLEN, STREAMS, type UiEvent } from '@fms/shared'
 import { loadRootEnv } from '@fms/shared/config'
 import { createRedis } from '@fms/shared/redis'
 import { installShutdown } from '@fms/shared/runtime'
@@ -267,6 +267,12 @@ async function main() {
           m.xack(stream, CONSUMER_GROUPS.worker, ...ids.slice(i, i + 1000))
       }
       await m.exec()
+      // stream dipangkas worker sampai id terakhir batch ini yang sudah di-ACK (#32): entri belum diproses tidak
+      // pernah dibuang, MAXLEN produsen cuma jaring pengaman. Balasan XREADGROUP urut id, semua di bawahnya sudah di-ACK.
+      for (const [stream, msgs] of res ?? []) {
+        const last = msgs.at(-1)?.[0]
+        if (last) await redis.xtrim(stream, 'MINID', '~', last)
+      }
       if (bad.length > 0) log.warn({ count: bad.length }, 'pesan tidak valid dilewati')
       processed += entries.length
       if (Date.now() - lastLog > 15_000) {
@@ -275,6 +281,13 @@ async function main() {
           [...writer.stats].map(([k, v]) => [k, `${v.n}/${Math.round(v.ms)}ms`]),
         )
         writer.stats.clear()
+        // sisa stream = entri belum diproses (sudah dipangkas sampai ACK); dekat MAXLEN = data mulai terbuang
+        const lag = await redis.xlen(STREAMS.telemetryRaw)
+        if (lag > STREAM_MAXLEN.telemetryRaw / 2)
+          log.warn(
+            { lag, maxlen: STREAM_MAXLEN.telemetryRaw },
+            'worker ketinggalan jauh, telemetri lama bisa terbuang',
+          )
         log.info(
           { processed, simTime: proc.now ? new Date(proc.now).toISOString() : null, live: proc.live, jobs },
           'progres',
