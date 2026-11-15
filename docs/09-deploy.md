@@ -99,12 +99,12 @@ Argumen salah atau kurang membuat perintah berhenti dengan cara pakai, database 
 
 ## Perintah harian
 
-| Perintah       | Fungsi                                     |
-| -------------- | ------------------------------------------ |
-| `make ps`      | status container                           |
-| `make logs`    | log semua service, Ctrl+C untuk keluar     |
+| Perintah       | Fungsi                                                      |
+| -------------- | ----------------------------------------------------------- |
+| `make ps`      | status container                                            |
+| `make logs`    | log semua service, Ctrl+C untuk keluar                      |
 | `make down`    | matikan semua, data DB dan stream Redis tetap aman (volume) |
-| `make up-prod` | nyalakan lagi atau update ke image terbaru |
+| `make up-prod` | nyalakan lagi atau update ke image terbaru                  |
 
 ## Balik ke versi lama
 
