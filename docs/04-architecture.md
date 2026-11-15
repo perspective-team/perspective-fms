@@ -172,7 +172,7 @@ Stream    GET  /api/stream                      (SSE control room, difilter per 
            `tablet:seen`, tidak = stream ditutup; posisi `units`: unit sendiri + unit dalam 500 m tiap detik, semua
            unit tiap 5 detik, koordinat 6 desimal)
 Site      GET  /api/site/geofences | GET /api/site/routes   (file peta statis di /map/*, cache 1 hari;
-           properti geofence membawa `nodeId` = titik jalan terdekat, null kalau belum terhubung ke jalan)
+           properti geofence membawa `nodeId` = titik jalan terdekat, null kalau belum terhubung ke jalan, dan `updatedAt`; PATCH menerima `expectUpdatedAt` (beda = 409 `GEOFENCE_STALE`) dan membalas `{ id, updatedAt }`)
           POST /api/site/geofences | PATCH/DELETE /api/site/geofences/:id   (editor A5; hapus cuma buatan editor tanpa riwayat;
            POST/PATCH dengan materialCode yang tidak ada di master: 400 `MATERIAL_UNKNOWN`; PATCH area muat/buang fleet aktif
            yang mengganti tipe, excavator, atau menonaktifkan: 409 `GEOFENCE_IN_FLEET` (ubah lewat Setting fleet), geometri boleh;
@@ -292,7 +292,7 @@ Tindakan  GET  /api/corrective-actions | POST /api/corrective-actions | PATCH /a
 Master    GET  /api/master/(overview|operators|delay-codes|quick-messages)
           POST /api/master/(units|operators|delay-codes|quick-messages)
           PATCH/DELETE /api/master/(units|operators)/:id, /api/master/(delay-codes|quick-messages)/:code
-          (akses `master`, body PATCH = record utuh tanpa kunci; hapus data bawaan atau yang punya riwayat = 409)
+          (akses `master`, body PATCH = record utuh tanpa kunci, `expectUpdatedAt` opsional untuk unit/operator: beda dengan `updated_at` = 409 `MASTER_STALE`; hapus data bawaan atau yang punya riwayat = 409)
           (kode delay punya `pinned`: selalu paling atas di lembar Laporan Event tablet; `GET /api/tablet/state`
            mengirim `delayCodes` dengan `pinned` + `uses` = jumlah dipakai unit itu 7 hari terakhir)
           (geofence aktif/batas speed lewat PATCH /api/site/geofences/:id)
