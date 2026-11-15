@@ -12,7 +12,7 @@ Checklist buat dicoba tangan sebelum merge. Semua fitur ini sudah lulus tes otom
 ## Tablet operator
 
 - [ ] Pasang unit (mis. DT-103), pilih operator, PIN. Kotak cari "Operator lain crew ini" menemukan operator unit lain.
-- [ ] PIN salah berkali-kali: pesan "PIN salah" jelas, tidak pernah terkunci, PIN benar langsung masuk.
+- [ ] PIN salah berkali-kali: toast "PIN salah, sisa N kali" dari salah pertama, salah ke-5 jeda 30 detik dengan sisa detik, sesudah jeda PIN benar langsung masuk.
 - [ ] P2H: semua aman + HM awal, lalu form Bugar selamat ("Selamat datang, nama", 4 pertanyaan Ya/Tidak + centang jujur, tombol Kirim terkunci sampai lengkap), lalu kartu Arahan penugasan (muat, buang, material) tampil di panel kanan (peta bebas), tombol Lapor kendala dan Mulai kerja.
 - [ ] P2H dengan satu X + alasan: tidak bisa mulai kerja, unit jadi breakdown (tanpa form Bugar selamat).
 - [ ] Bugar selamat dengan jawaban berisiko (mis. tidur 6 jam: Tidak): tablet tetap lanjut ke penugasan, control room dapat alert peringatan "DT-xxx: operator belum fit (tidur kurang dari 6 jam)", laci Kehadiran operator itu menampilkan risikonya.

@@ -8,10 +8,29 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 vi.mock('server-only', () => ({}))
 
 let simTime: string | null = null
+// counter PIN salah di memori (tablet:pin_fail:<id>), TTL diabaikan kecuali nilai ttl()
+const store = new Map<string, number>()
 const redisMock = {
   set: vi.fn(async () => 'OK'),
-  get: vi.fn(async () => null),
+  get: vi.fn(async (k: string) => (store.has(k) ? String(store.get(k)) : null)),
   hget: vi.fn(async () => simTime),
+  ttl: vi.fn(async () => 12),
+  del: vi.fn(async (k: string) => Number(store.delete(k))),
+  multi: () => {
+    let key = ''
+    const m = {
+      incr: (k: string) => {
+        key = k
+        return m
+      },
+      expire: () => m,
+      exec: async () => {
+        store.set(key, (store.get(key) ?? 0) + 1)
+        return [[null, store.get(key)]]
+      },
+    }
+    return m
+  },
 }
 vi.mock('@/server/redis', () => ({ redis: () => redisMock }))
 
@@ -109,6 +128,7 @@ const holds = () => published.filter((e) => e.type === 'operator_session' && e.h
 beforeEach(() => {
   simTime = NOON
   pinOk = true
+  store.clear()
   published.length = 0
   simSent.length = 0
   uiEvents.length = 0
@@ -254,12 +274,29 @@ describe('login: PIN salah', () => {
       (e: { code: string; status: number }) => `${e.status} ${e.code}`,
     )
 
-  it('PIN salah berkali-kali tidak pernah mengunci: PIN benar sesudahnya tetap masuk', async () => {
+  const tryMsg = () => login('DT-101', 'OPR-1', '0000').catch((e: Error) => e.message)
+
+  it('salah 1 sampai 4: 401 dengan sisa percobaan, salah ke-5: jeda 30 detik', async () => {
     pinOk = false
-    for (let i = 0; i < 25; i++) expect(await tryLogin('DT-101', 'OPR-1')).toBe('401 INVALID_PIN')
+    expect(await tryMsg()).toBe('PIN salah, sisa 4 kali.')
+    for (let i = 0; i < 2; i++) await tryLogin('DT-101', 'OPR-1')
+    expect(await tryMsg()).toBe('PIN salah, sisa 1 kali.')
+    expect(await tryLogin('DT-101', 'OPR-1')).toBe('429 PIN_COOLDOWN')
+    expect(store.get('tablet:pin_fail:OPR-1')).toBe(5)
+  })
+
+  it('selama jeda PIN benar pun ditolak tanpa bcrypt, pesan menyebut sisa detik; operator lain tidak kena', async () => {
+    store.set('tablet:pin_fail:OPR-1', 5)
+    expect(await tryMsg()).toBe('PIN salah 5 kali. Tunggu 12 detik lalu coba lagi, atau hubungi pengawas.')
+    expect(await tryLogin('DT-101', 'OPR-1')).toBe('429 PIN_COOLDOWN')
     expect(openSession).not.toHaveBeenCalled()
-    pinOk = true
+    expect(await tryLogin('DT-101', 'OPR-2')).toBe('ok')
+  })
+
+  it('PIN benar menghapus counter; jeda habis (key kedaluwarsa) bisa masuk lagi', async () => {
+    store.set('tablet:pin_fail:OPR-1', 3)
     expect(await tryLogin('DT-101', 'OPR-1')).toBe('ok')
+    expect(store.has('tablet:pin_fail:OPR-1')).toBe(false)
   })
 })
 

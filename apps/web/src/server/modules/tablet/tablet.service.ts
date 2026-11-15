@@ -163,14 +163,58 @@ export async function rosterPhoto(unitId: string, operatorId: string) {
   return operatorPhoto(operatorId)
 }
 
-// PIN salah tidak pernah mengunci login (keputusan Abel 8 Nov): operator di lapangan tidak boleh tertahan di luar unit
+export const PIN_MAX_FAILS = 5
+export const PIN_COOLDOWN_S = 30
+
+const pinCooldown = (seconds: number) =>
+  new AppError(
+    429,
+    'PIN_COOLDOWN',
+    tr(
+      'PIN salah {0} kali. Tunggu {1} detik lalu coba lagi, atau hubungi pengawas.',
+      String(PIN_MAX_FAILS),
+      String(seconds),
+    ),
+  )
+
+// PIN salah tidak mengunci permanen (keputusan Abel 8 Nov, operator tidak boleh tertahan lama di luar unit), tapi
+// 5x salah per operator = jeda 30 detik supaya PIN 4 digit tidak bisa ditebak otomatis. Redis mati = tanpa batas.
 export async function login(unitId: string, operatorId: string, pin: string) {
   if (!(await unitHasTablet(unitId))) throw Errors.notFound(tr('Tablet unit {0}', unitId))
+  const failKey = KEYS.tabletPinFails(operatorId)
+  const fails = Number(
+    await redis()
+      .get(failKey)
+      .catch(() => 0),
+  )
+  if (fails >= PIN_MAX_FAILS) {
+    const ttl = await redis()
+      .ttl(failKey)
+      .catch(() => PIN_COOLDOWN_S)
+    throw pinCooldown(ttl > 0 ? ttl : PIN_COOLDOWN_S)
+  }
   const op = await operatorForLogin(operatorId)
   const valid = op?.pinHash ? await bcrypt.compare(pin, op.pinHash) : false
   if (!op?.isActive || !valid) {
-    throw new AppError(401, 'INVALID_PIN', tr('PIN salah. Coba lagi, atau hubungi pengawas kalau lupa PIN.'))
+    const n = await redis()
+      .multi()
+      .incr(failKey)
+      .expire(failKey, PIN_COOLDOWN_S)
+      .exec()
+      .then((r) => Number(r?.[0]?.[1] ?? 0))
+      .catch(() => 0)
+    if (n >= PIN_MAX_FAILS) throw pinCooldown(PIN_COOLDOWN_S)
+    throw new AppError(
+      401,
+      'INVALID_PIN',
+      n > 0
+        ? tr('PIN salah, sisa {0} kali.', String(PIN_MAX_FAILS - n))
+        : tr('PIN salah. Coba lagi, atau hubungi pengawas kalau lupa PIN.'),
+    )
   }
+  await redis()
+    .del(failKey)
+    .catch(() => {})
   const at = await siteNow()
   const shift = sessionShiftFor({ at, operatorCrew: op.crew })
   // satu sesi aktif per unit dan per operator: sesi lama ditutup "replaced" dengan ringkasan, lalu sesi baru dibuka

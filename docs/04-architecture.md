@@ -344,8 +344,9 @@ Tablet    GET  /api/tablet/units | GET /api/tablet/roster | POST /api/tablet/log
            `{ atM, kind: left|right|straight|keep_left|keep_right|uturn|arrive, road, from, lon, lat }` (`from` = jalan sebelum simpang), dihitung `routeManeuvers` (`packages/domain/src/graph.ts`)
            dari `route.edges` + `route.from_node` dan graf jalan cache `roadGraph()`; ruas sudah hilang = `[]`. Ruas mentah tidak dikirim.
            Tablet menghitung posisi di rute (`alongRoute`) dan pengumuman (`maneuverCalls`) sendiri, suara lewat `lib/speech.ts`)
-          (POST /api/tablet/login body `{ unitId, operatorId, pin }`: PIN salah = 401 `INVALID_PIN`, tidak pernah
-           mengunci (keputusan Abel 8 Nov); shift sesi = shift sekarang atau shift berikutnya
+          (POST /api/tablet/login body `{ unitId, operatorId, pin }`: PIN salah = 401 `INVALID_PIN` "sisa N kali",
+           salah ke-5 per operator = 429 `PIN_COOLDOWN` jeda 30 detik (`KEYS.tabletPinFails`, bukan kunci permanen,
+           Redis mati = tanpa batas, keputusan Abel 15 Nov); shift sesi = shift sekarang atau shift berikutnya
            (login <= 60 mnt sebelum) yang crew-nya cocok dengan operator; transaksi login mengunci unit lalu operator
            (`pg_advisory_xact_lock`) supaya login bersamaan tidak membuka dua sesi; sesi terbuka milik operator itu dan unit itu
            ditutup `end_reason replaced` dengan ringkasan; kalau operator pindah dari unit lain, unit lama ditahan
