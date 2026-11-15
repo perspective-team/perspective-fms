@@ -189,12 +189,6 @@ export function BreakdownBoard() {
       toast.error(e instanceof ApiError ? e.message : tr('Perintah belum terkirim. Coba lagi.')),
   })
 
-  useEffect(() => {
-    const on = () => void qc.invalidateQueries({ queryKey: ['breakdowns'] })
-    window.addEventListener('fms:breakdown', on)
-    return () => window.removeEventListener('fms:breakdown', on)
-  }, [qc])
-
   const update = useMutation({
     mutationFn: (v: { id: number; body: Record<string, unknown> }) =>
       api(`/api/breakdowns/${v.id}`, { method: 'PATCH', json: v.body }),

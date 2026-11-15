@@ -79,7 +79,6 @@ export function ChatView() {
   useEffect(() => {
     const on = (e: Event) => {
       const d = (e as CustomEvent<Message & { kind?: string; ids?: number[]; readAt?: string }>).detail
-      void qc.invalidateQueries({ queryKey: ['conversations'] })
       const conv = d.conversationId
       if (d.kind === 'read') {
         qc.setQueryData<Message[]>(['messages', conv], (old) =>

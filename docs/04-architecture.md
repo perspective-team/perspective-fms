@@ -465,6 +465,7 @@ Jaringan site tambang sering putus (blank spot di pit): device wajib buffer data
 - ECharts didaftarkan sekali di `apps/web/src/lib/charts/echarts-setup.ts` (import bernama, dimuat dinamis oleh `chart.tsx`), jadi jenis grafik yang tidak dipakai tidak ikut terbundel.
 - Bagian grafik yang bergerak cepat (garis waktu Playback) pakai prop `marker` di `Chart`: elemen di atas canvas, bukan opsi ECharts, supaya data tidak diproses & digambar ulang tiap frame.
 - SSE: klien yang tertinggal lebih dari 1 MB antrian (tablet sinyal jelek, tab tidur) diputus server (`server/realtime/sse.ts`, `MAX_BACKLOG`) supaya memori web tidak membengkak; EventSource menyambung ulang dan dapat snapshot baru. SSE `units` < 8 KB per detik. Reconnect otomatis dengan backoff, tampilkan status koneksi.
+- Event SSE yang memicu muat ulang daftar (dispatch, chat, breakdown, alert) lewat `useEventRefetch`/`createDebouncer` (`lib/live/event-refetch.ts`): paling banyak 1 request per detik per query. Invalidasi chat dan breakdown cukup di Rail (prefix kunci).
 - API dashboard p95 < 300 ms di lokal (pakai index yang ada, agregasi di SQL). Laporan 7/30 hari membaca ringkasan `unit_state_daily` + data hari berjalan (05-data-model bagian 3), worker menjalankan `ANALYZE` tiap jam supaya rencana query tetap benar setelah DB restart.
 - Retensi `telemetry` sesuai `TELEMETRY_RETENTION_DAYS` (default 3 hari), dibersihkan worker tiap jam.
 - Tablet harus enak di tablet Android kelas menengah: hindari animasi berat, basemap pakai versi 2048 px.
