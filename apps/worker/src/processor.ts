@@ -291,14 +291,20 @@ export class Processor {
     const hadOpen = u.hasOpenLog
     u.hasOpenLog = true
     const unitId = u.id
+    // tutup + buka dalam satu transaksi. Idempoten (replay setelah crash, #5): yang ditutup cuma interval yang mulai
+    // sebelum `at`; interval di detik yang sama (dua perubahan sekaligus, atau replay) ditimpa, bukan baris kembar.
     this.writer.enqueue('state', async (sql) => {
-      if (hadOpen) {
-        await sql`UPDATE unit_state_log SET ended_at = greatest(started_at, ${new Date(at)})
-                  WHERE unit_id = ${unitId} AND ended_at IS NULL`
-      }
-      await sql`
-        INSERT INTO unit_state_log (unit_id, status, activity, reason_code, started_at, source, operator_id, shift_date, shift_code)
-        VALUES (${unitId}, ${status}, ${activity}, ${reason}, ${new Date(at)}, ${source}, ${opId}, ${shift.shiftDate}, ${shift.code})`
+      await sql.begin(async (tx) => {
+        if (hadOpen) {
+          await tx`UPDATE unit_state_log SET ended_at = ${new Date(at)}
+                   WHERE unit_id = ${unitId} AND ended_at IS NULL AND started_at < ${new Date(at)}`
+        }
+        await tx`
+          INSERT INTO unit_state_log (unit_id, status, activity, reason_code, started_at, source, operator_id, shift_date, shift_code)
+          VALUES (${unitId}, ${status}, ${activity}, ${reason}, ${new Date(at)}, ${source}, ${opId}, ${shift.shiftDate}, ${shift.code})
+          ON CONFLICT (unit_id, started_at) DO UPDATE SET status = EXCLUDED.status, activity = EXCLUDED.activity,
+            reason_code = EXCLUDED.reason_code, source = EXCLUDED.source, operator_id = EXCLUDED.operator_id`
+      })
     })
   }
 
@@ -466,7 +472,8 @@ export class Processor {
       this.writer.enqueue('geofence-event', async (sql) => {
         await sql`INSERT INTO geofence_event (unit_id, geofence_id, entered_at, exited_at, dwell_s, max_speed_kmh)
                   VALUES (${u.id}, ${g.id}, ${new Date(ex.enteredAt)}, ${new Date(ex.exitedAt)},
-                          ${Math.round((ex.exitedAt - ex.enteredAt) / 1000)}, ${ex.maxSpeedKmh})`
+                          ${Math.round((ex.exitedAt - ex.enteredAt) / 1000)}, ${ex.maxSpeedKmh})
+                  ON CONFLICT (unit_id, geofence_id, entered_at) DO NOTHING`
       })
       // kotak destination tidak di-publish (tablet/feed tidak banjir tiap putaran); geofence_event tetap ditulis
       if (g.type !== 'speed_zone' && g.type !== 'destination') {
@@ -550,7 +557,9 @@ export class Processor {
                 ${d(c.dumpArriveAt)}, ${d(c.dumpStartAt)}, ${new Date(c.dumpEndAt)}, ${c.queueLoadS}, ${c.loadS}, ${c.haulS},
                 ${c.queueDumpS}, ${c.dumpS}, ${Math.round(payload * 100) / 100}, ${source}, ${c.distanceLoadedM},
                 ${c.status}, ${c.suspectReason}, 'geofence')
+        ON CONFLICT (unit_id, dump_end_at) DO NOTHING
         RETURNING id`
+      if (!row) return // replay batch: ritase ini sudah tercatat (#5)
       if (c.status === 'valid' && row) u.lastCycleId = row.id
       else if (c.status !== 'valid') u.lastCycleId = null
       this.publish(
@@ -585,7 +594,9 @@ export class Processor {
                 ${ev.avgSpeedKmh}, ${ev.speedLimitKmh}, ${ev.severity}, ${ev.zoneRef}, ${loc.label},
                 ST_SetSRID(ST_MakePoint(${ev.peak.lon}, ${ev.peak.lat}), 4326),
                 ${path ? sql`ST_GeomFromText(${path}, 4326)` : sql`NULL`})
+        ON CONFLICT (unit_id, started_at) DO NOTHING
         RETURNING id`
+      if (!row) return // replay batch: event + alert sudah ada (#5)
       const a = await insertAlert(sql, {
         type: 'overspeed',
         severity: ev.severity === 'critical' ? 'critical' : 'warning',
@@ -1004,7 +1015,9 @@ export class Processor {
         INSERT INTO refuel_event (unit_id, ts, liters, source, hm, fuelman, geom, consumed_since_prev_l, deviation_pct)
         VALUES (${u.id}, ${new Date(ts)}, ${e.liters}, ${e.source}, ${e.hm}, ${e.fuelman}, ${geom},
                 ${consumed != null ? Math.round(consumed * 10) / 10 : null}, ${dev != null ? Math.round(dev * 100) / 100 : null})
+        ON CONFLICT (unit_id, ts) DO NOTHING
         RETURNING id`
+      if (!row) return // replay batch: isi BBM + alert sudah ada (#5)
       if (dev != null && Math.abs(dev) > threshold) {
         const a = await insertAlert(sql, {
           type: 'fuel_anomaly',

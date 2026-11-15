@@ -72,14 +72,10 @@ async function main() {
   await proc.loadRitase(s0.shiftDate, s0.code)
   log.info({ units: proc.units.size, restored: !!saved }, 'worker siap')
 
-  const saveState = async () => {
-    await redis.set(KEYS.workerState, JSON.stringify(proc.snapshot()))
-  }
-
   installShutdown(log, [
     { name: 'db', close: () => closeDb() },
     { name: 'redis', close: () => redis.quit() },
-    { name: 'state', close: () => saveState() },
+    // state tidak disimpan saat berhenti: checkpoint cuma di batas batch bersama XACK (#5)
     { name: 'writer', close: () => writer.flush(true) },
     { name: 'reader', close: () => blocker.disconnect() },
     {
@@ -141,7 +137,8 @@ async function main() {
         const closed = await closeTimedOutSessions({ sql, redis, simNow: now, wallNowMs: Date.now() })
         if (closed.length === 0) return
         await proc.onSessionsTimedOut(closed, now)
-        void writer.flush()
+        // gagal (DB putus) tidak apa-apa: job tetap di antrian, ikut flush batch berikutnya
+        void writer.flush().catch(() => {})
         log.info({ sessions: closed.map((c) => c.session.id) }, 'sesi tablet ditutup (timeout)')
       })().catch((err) => log.error({ err }, 'tutup sesi timeout gagal'))
     }, 60_000),
@@ -172,13 +169,6 @@ async function main() {
   }
   timers.push(setInterval(() => void kpiTick(), 10_000))
 
-  // --- 30 detik: simpan state + flush BBM
-  timers.push(
-    setInterval(() => {
-      void writer.flush(true).then(() => saveState())
-    }, 30_000),
-  )
-
   // --- 1 jam: retensi telemetri + ANALYZE. Statistik planner hilang kalau DB mati tidak bersih,
   // dan autoanalyze baru jalan lagi setelah banyak perubahan; tanpa ini query laporan 30 hari 2-3x lebih lambat.
   const retention = async () => {
@@ -201,6 +191,25 @@ async function main() {
   timers.push(
     setInterval(() => void retention().catch((err) => log.error({ err }, 'retensi gagal')), 3_600_000),
   )
+
+  // flush dengan backoff 1, 2, 4 ... maks 30 detik. Tanpa process.exit: `make dev` tidak me-restart worker.
+  const flushWithRetry = async () => {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        await writer.flush(true)
+        if (attempt > 0) log.info({ attempt }, 'DB tersambung lagi, tulis tertunda selesai')
+        return
+      } catch (err) {
+        if (!running) throw err
+        const ms = Math.min(30_000, 1000 * 2 ** attempt)
+        log.error(
+          { err, attempt, retryMs: ms, backlog: writer.backlog },
+          'DB tidak bisa ditulis, dicoba lagi',
+        )
+        await new Promise((r) => setTimeout(r, ms))
+      }
+    }
+  }
 
   // --- loop konsumsi stream
   let readId = '0' // pesan tertunda (belum di-ACK) dulu, lalu yang baru
@@ -247,13 +256,17 @@ async function main() {
         if (e.kind === 'tlm') proc.handleTelemetry(e.data)
         else await proc.handleOps(e.data)
       }
-      await writer.flush()
+      // semua turunan + BBM batch ini tersimpan dulu (DB putus = ditunggu, bukan dibuang), baru checkpoint:
+      // state worker + posisi stream dalam satu MULTI supaya restart lanjut dari titik yang sama persis
+      await flushWithRetry()
       const ack = new Map<string, string[]>()
       for (const e of [...entries, ...bad]) ack.set(e.stream, [...(ack.get(e.stream) ?? []), e.id])
+      const m = redis.multi().set(KEYS.workerState, JSON.stringify(proc.snapshot()))
       for (const [stream, ids] of ack) {
         for (let i = 0; i < ids.length; i += 1000)
-          await redis.xack(stream, CONSUMER_GROUPS.worker, ...ids.slice(i, i + 1000))
+          m.xack(stream, CONSUMER_GROUPS.worker, ...ids.slice(i, i + 1000))
       }
+      await m.exec()
       if (bad.length > 0) log.warn({ count: bad.length }, 'pesan tidak valid dilewati')
       processed += entries.length
       if (Date.now() - lastLog > 15_000) {
