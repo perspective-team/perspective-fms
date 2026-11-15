@@ -225,7 +225,8 @@ export function OverviewView() {
   const q = useQuery({
     queryKey: ['overview', period],
     queryFn: () => api<Overview>(`/api/reports/overview?period=${period}`),
-    refetchInterval: 30_000,
+    // periode panjang berubah pelan dan mahal (13 query agregat): refresh 5 menit, shift/hari ini tetap 30 detik
+    refetchInterval: period === 'shift' || period === 'today' ? 30_000 : 300_000,
   })
   const d = q.data
 
