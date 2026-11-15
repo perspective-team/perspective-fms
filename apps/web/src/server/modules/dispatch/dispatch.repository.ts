@@ -142,13 +142,20 @@ export async function suggestions(status: string[]) {
   return rows.map((r) => ({ ...r, createdAt: r.createdAt.toISOString() }))
 }
 
+/** Saran yang masih terbuka (belum disetujui/diabaikan/kedaluwarsa). */
+export async function openSuggestion(id: number) {
+  const [r] = await db()<{ id: number; unitIds: string[]; toFleetId: string }[]>`
+    SELECT id, unit_ids, to_fleet_id FROM dispatch_suggestion WHERE id = ${id} AND status = 'open'`
+  return r ?? null
+}
+
 export async function decideSuggestion(
   id: number,
   status: 'approved' | 'rejected',
   userId: string,
   at: Date,
+  sql: Db | Tx = db(),
 ) {
-  const sql = db()
   const [r] = await sql<{ id: number; unitIds: string[]; toFleetId: string }[]>`
     UPDATE dispatch_suggestion SET status = ${status}, decided_by = ${userId}, decided_at = ${at}
     WHERE id = ${id} AND status = 'open' RETURNING id, unit_ids, to_fleet_id`

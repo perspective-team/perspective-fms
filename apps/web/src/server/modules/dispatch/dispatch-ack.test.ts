@@ -7,7 +7,7 @@ vi.mock('server-only', () => ({}))
 
 const SIM_TIME = '2026-11-07T02:00:00.000Z'
 const redisMock = {
-  get: vi.fn(async () => null),
+  get: vi.fn<() => Promise<string | null>>(async () => null),
   hget: vi.fn(async () => SIM_TIME),
 }
 vi.mock('@/server/redis', () => ({ redis: () => redisMock }))
@@ -27,7 +27,10 @@ vi.mock('@/server/ops', () => ({
   }),
 }))
 
-vi.mock('@/server/db', () => ({ db: () => ({ marker: 'db' }) }))
+const tx = { marker: 'tx' }
+vi.mock('@/server/db', () => ({
+  db: () => ({ marker: 'db', begin: async (fn: (t: unknown) => unknown) => fn(tx) }),
+}))
 
 type Order = {
   id: number
@@ -38,6 +41,9 @@ type Order = {
   target: Record<string, unknown> | null
 }
 let order: Order | null = null
+let suggestion: { id: number; unitIds: string[]; toFleetId: string } | null = null
+const decideSuggestion = vi.fn(async (..._a: unknown[]): Promise<unknown> => suggestion)
+const insertOrderMock = vi.fn(async (..._a: unknown[]) => ({ order: { id: 1 }, replaced: [] as number[] }))
 const setFleetActive = vi.fn(async (_id: string, _active: boolean, _p: unknown) => {})
 const fleetsMock = vi.fn(async () => [
   { id: 'F5', name: 'Fleet EX-05', loaderUnitId: 'EX-05', isActive: false },
@@ -57,8 +63,9 @@ vi.mock('./dispatch.repository', () => ({
   recentOrders: async () => [],
   suggestions: async () => [],
   openOrdersForUnit: async () => [],
-  decideSuggestion: async () => null,
-  insertOrder: async () => ({ order: {}, replaced: [] }),
+  openSuggestion: async () => suggestion,
+  decideSuggestion: (...a: unknown[]) => decideSuggestion(...a),
+  insertOrder: (...a: unknown[]) => insertOrderMock(...a),
 }))
 vi.mock('@/server/modules/routes/routes.repository', () => ({ findOne: async () => null }))
 
@@ -88,7 +95,9 @@ vi.mock('@fms/db', async (orig) => ({
   openTruckSessions: (sql: unknown) => openTruckSessions(sql),
 }))
 
-const { ackFromTablet, setFleet, board, announceOrder } = await import('./dispatch.service')
+const { ackFromTablet, setFleet, board, announceOrder, approveSuggestion } = await import(
+  './dispatch.service'
+)
 
 const T = { unitId: 'DT-103', operatorId: 'OPR-1001', sessionId: 42 }
 
@@ -107,6 +116,10 @@ beforeEach(() => {
   openBreakdown.mockResolvedValue(null)
   recordAssignmentAck.mockClear()
   setFleetActive.mockClear()
+  decideSuggestion.mockClear()
+  insertOrderMock.mockClear()
+  redisMock.get.mockResolvedValue(null)
+  suggestion = null
 })
 
 describe('ackFromTablet: status saat Terima', () => {
@@ -197,6 +210,47 @@ describe('announceOrder', () => {
       { type: 'order', data: order },
     ])
     expect(uiSent.every((u) => u.unitId === 'DT-103')).toBe(true)
+  })
+})
+
+describe('approveSuggestion: semua atau tidak sama sekali', () => {
+  const live = (st103: string) =>
+    redisMock.get.mockResolvedValue(
+      JSON.stringify([
+        { id: 'DT-102', st: 'operating' },
+        { id: 'DT-103', st: st103 },
+      ]),
+    )
+  const fleetF2 = [{ id: 'F2', name: 'Fleet F2', loaderUnitId: 'EX-02', isActive: true }]
+
+  it('satu truk ditolak (breakdown): saran tidak diputuskan, tidak ada perintah', async () => {
+    suggestion = { id: 3, unitIds: ['DT-102', 'DT-103'], toFleetId: 'F2' }
+    live('breakdown')
+    fleetsMock.mockResolvedValue(fleetF2 as never)
+    await expect(approveSuggestion(3, 'dispatcher')).rejects.toMatchObject({ status: 409 })
+    expect(decideSuggestion).not.toHaveBeenCalled()
+    expect(insertOrderMock).not.toHaveBeenCalled()
+    expect(uiSent).toEqual([])
+  })
+
+  it('semua lolos: keputusan + perintah di transaksi yang sama, diumumkan sesudahnya', async () => {
+    suggestion = { id: 3, unitIds: ['DT-102', 'DT-103'], toFleetId: 'F2' }
+    live('operating')
+    fleetsMock.mockResolvedValue(fleetF2 as never)
+    const r = await approveSuggestion(3, 'dispatcher')
+    expect(r.orders).toHaveLength(2)
+    expect(decideSuggestion.mock.calls[0]?.[4]).toBe(tx)
+    expect(insertOrderMock.mock.calls.map((c) => c[1])).toEqual([tx, tx])
+    expect(uiSent.map((u) => (u.ev as { type: string }).type)).toEqual(['order', 'order', 'suggestion'])
+  })
+
+  it('diputuskan orang lain di antara cek dan transaksi: 409, tidak ada perintah', async () => {
+    suggestion = { id: 3, unitIds: ['DT-102'], toFleetId: 'F2' }
+    live('operating')
+    fleetsMock.mockResolvedValue(fleetF2 as never)
+    decideSuggestion.mockResolvedValueOnce(null)
+    await expect(approveSuggestion(3, 'dispatcher')).rejects.toMatchObject({ status: 409 })
+    expect(insertOrderMock).not.toHaveBeenCalled()
   })
 })
 

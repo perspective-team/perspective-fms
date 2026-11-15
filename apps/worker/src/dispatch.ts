@@ -244,7 +244,10 @@ export class Dispatch {
       // saran lama yang sudah tidak relevan: kedaluwarsa
       for (const o of open) {
         if (o.id === same?.id) continue
-        await sql`UPDATE dispatch_suggestion SET status = 'expired', decided_at = ${new Date(now)} WHERE id = ${o.id}`
+        // cuma yang masih open: dispatcher bisa menyetujui di antara SELECT dan UPDATE ini
+        const [x] = await sql`UPDATE dispatch_suggestion SET status = 'expired', decided_at = ${new Date(now)}
+                              WHERE id = ${o.id} AND status = 'open' RETURNING id`
+        if (!x) continue
         await sql`UPDATE alert SET status = 'dismissed', resolved_at = ${new Date(now)}
                   WHERE ref_table = 'dispatch_suggestion' AND ref_id = ${o.id} AND status IN ('open', 'acknowledged')`
         this.publish({ type: 'suggestion', data: { id: o.id, status: 'expired' } })

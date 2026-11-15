@@ -166,13 +166,17 @@ export function DispatchBoard() {
   })
   const fleetAction = useMutation({
     mutationFn: (v: { id: string; action: 'activate' | 'deactivate'; unitIds?: string[] }) =>
-      api(`/api/fleets/${v.id}/${v.action}`, { method: 'POST', json: { unitIds: v.unitIds ?? [] } }),
-    onSuccess: (_d, v) => {
+      api<{ skipped?: { unitId: string; reason: string }[] }>(`/api/fleets/${v.id}/${v.action}`, {
+        method: 'POST',
+        json: { unitIds: v.unitIds ?? [] },
+      }),
+    onSuccess: (d, v) => {
       toast.success(
         v.action === 'activate'
           ? tr('Fleet diaktifkan, perintah terkirim ke truk')
           : tr('Fleet dinonaktifkan'),
       )
+      for (const s of d.skipped ?? []) toast.warning(tr('{0} belum dipindah: {1}', s.unitId, s.reason))
       setActivate(null)
       void qc.invalidateQueries({ queryKey: ['dispatch'] })
     },
