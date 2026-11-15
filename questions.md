@@ -4,6 +4,11 @@ Catatan keputusan yang menunggu atau sudah dijawab Abel. Pertanyaan baru ditulis
 
 ## Terbuka
 
+Dari perbaikan audit Tahap 1 (15 Nov, `fix/audit-tahap-1`):
+
+- **PIN tablet (#4)**: saat jeda 30 detik keypad tetap bisa ditekan, server menjawab pesan sisa detik tanpa cek PIN (tanpa hitung mundur di layar). Asumsi: cukup untuk demo; hitung mundur di layar bisa ditambah kalau perlu.
+- **Alert saat replay worker (#5)**: kunci unik dipasang di unit_state_log, cycle, geofence_event, overspeed_event, refuel_event. Tabel `alert` sendiri belum unik; alert overspeed/BBM tidak dobel karena ikut dilewati kalau event-nya sudah ada, tapi alert idle/offline/zona bisa dobel kalau worker crash di tengah batch. Asumsi: jarang, diterima untuk demo.
+
 Dari feedback 14 Nov (branch `feat/feedback-14-nov`, tes manual docs/12 bagian "Feedback 14 Nov"):
 
 1. **HM breakdown (16.4)**: sekarang semua otomatis dari telemetri: HMBD = HM saat breakdown dilaporkan, HM selesai = HM saat breakdown ditutup, selisihnya = jam mesin hidup selama perbaikan ("Mesin hidup saat breakdown"). **Abel 14 Nov: siapkan juga opsi catat manual karena belum semua unit otomatis.** Sudah dikerjakan: tombol "Isi HM"/"Ubah HM" di kartu Breakdown, nilai otomatis jadi isian awal, sumber ditandai "manual" (migration `20261114130000_breakdown_hm_source.sql`). Asumsi: HM selesai baru bisa diisi setelah breakdown selesai (sebelumnya worker yang mengisi dari telemetri). (bisa diubah)
