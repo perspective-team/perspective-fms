@@ -396,12 +396,19 @@ export function TabletApp() {
       }
     }
     let retry = 0
+    let opened = false
     const connect = () => {
       if (stopped) return
       es = new EventSource('/api/tablet/stream')
       es.onopen = () => {
         retry = 0
         useTablet.setState({ connected: true })
+        // sambung ulang: server tidak memutar ulang pesan/perintah/breakdown selama putus
+        if (opened) {
+          void refetch()
+          void refetchRoads()
+        }
+        opened = true
       }
       es.onmessage = (m) => {
         try {
