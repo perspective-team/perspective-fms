@@ -88,12 +88,16 @@ export function TabletApp() {
     queryFn: () => api<FeatureCollection>('/api/tablet/geofences'),
     enabled: stage === 'main',
     staleTime: 60_000,
+    // gagal (sinyal putus saat masuk layar utama): coba lagi tiap 30 detik, tanpa ini zona/batas speed kosong seharian
+    refetchInterval: (q) => (q.state.status === 'error' ? 30_000 : false),
   })
   const roads = useQuery({
     queryKey: ['tablet-roads'],
     queryFn: () => api<{ segments: FeatureCollection; signs: SignCollection }>('/api/tablet/roads'),
     enabled: stage === 'main',
     staleTime: 60_000,
+    // gagal (sinyal putus saat masuk layar utama): coba lagi tiap 30 detik, tanpa ini zona/batas speed kosong seharian
+    refetchInterval: (q) => (q.state.status === 'error' ? 30_000 : false),
   })
 
   // status awal dari state
@@ -532,10 +536,17 @@ export function TabletApp() {
     )
   }
   if (stage === 'loading' || !state.data || !meta.data) {
-    if (state.isError && !(state.error instanceof ApiError && state.error.status === 401)) {
+    const stateFailed = state.isError && !(state.error instanceof ApiError && state.error.status === 401)
+    if (stateFailed || meta.isError) {
       return (
         <div className="p-8">
-          <ErrorState message={state.error.message} onRetry={() => void state.refetch()} />
+          <ErrorState
+            message={(stateFailed ? state.error : meta.error)?.message ?? ''}
+            onRetry={() => {
+              void state.refetch()
+              void meta.refetch()
+            }}
+          />
         </div>
       )
     }

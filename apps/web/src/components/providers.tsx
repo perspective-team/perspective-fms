@@ -5,7 +5,7 @@ import { CircleCheck, Info, OctagonAlert, TriangleAlert } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Toaster } from 'sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
-import { ApiError } from '@/lib/api'
+import { shouldRetry } from '@/lib/api'
 import { type Locale, setActiveLocale } from '@/lib/i18n'
 
 const CAPTURE_KEY = 'fms.capture'
@@ -39,7 +39,7 @@ export function Providers({ children, locale }: { children: React.ReactNode; loc
           queries: {
             staleTime: 15_000,
             refetchOnWindowFocus: false,
-            retry: (count, err) => !(err instanceof ApiError && err.status < 500) && count < 2,
+            retry: shouldRetry,
           },
         },
       }),
