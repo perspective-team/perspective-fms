@@ -37,6 +37,7 @@ import { OperatorAvatar } from '@/components/operators/operator-avatar'
 import { LanguageSwitch } from '@/components/shell/language-switch'
 import { Button } from '@/components/ui/button'
 import { ApiError, api } from '@/lib/api'
+import { useDraftId } from '@/lib/client-id'
 import { localized, tr } from '@/lib/i18n'
 import { siteNow, useLive } from '@/lib/live/store'
 import { tabletPhotoUrl } from '@/lib/operator-photo'
@@ -1401,12 +1402,21 @@ function ChatSheet({ state, onClose }: { state: TabletState; onClose: () => void
     }
   }, [messages.length])
 
+  const [sending, setSending] = useState(false)
+  const draft = useDraftId()
+  // terkunci selama kirim (ketuk dua kali di kabin yang getar); kirim ulang isi yang sama memakai id yang sama
   const send = async (body: string, quickCode: string | null) => {
+    if (sending) return
+    setSending(true)
     try {
-      await api('/api/tablet/messages', { method: 'POST', json: { body, quickCode } })
+      const clientId = draft.idFor(`${quickCode ?? ''}|${body}`)
+      await api('/api/tablet/messages', { method: 'POST', json: { body, quickCode, clientId } })
+      draft.sent()
       setText('')
     } catch (e) {
       toast.error(e instanceof ApiError ? e.message : tr('Pesan belum terkirim'))
+    } finally {
+      setSending(false)
     }
   }
 
@@ -1451,6 +1461,7 @@ function ChatSheet({ state, onClose }: { state: TabletState; onClose: () => void
                 variant="secondary"
                 size="touch"
                 className="h-16 justify-start whitespace-normal text-left"
+                disabled={sending}
                 onClick={() => void send(q.text, q.code)}
               >
                 {q.text}
@@ -1485,7 +1496,7 @@ function ChatSheet({ state, onClose }: { state: TabletState; onClose: () => void
                 maxLength={500}
                 className="h-16 min-w-0 flex-1 resize-none rounded-control border border-line bg-surface-2 px-4 py-4 text-section text-ink placeholder:text-ink-3 focus:border-accent-line focus:outline-none md:h-auto md:min-h-32"
               />
-              <Button type="submit" size="touch" className="md:h-16" disabled={!text.trim()}>
+              <Button type="submit" size="touch" className="md:h-16" disabled={!text.trim() || sending}>
                 {tr('Kirim')}
               </Button>
             </form>

@@ -39,7 +39,7 @@ export async function sendFromDispatcher(conversationId: string, input: SendMess
     throw Errors.badRequest(tr('Untuk semua unit atau satu fleet, pakai Broadcast.'))
   if (!(await conversationExists(conversationId))) throw Errors.notFound(tr('Percakapan'))
   const unitId = conversationId.slice(5)
-  const m = await insertMessage(db(), {
+  const { message: m, created } = await insertMessage(db(), {
     conversationId,
     senderKind: 'dispatcher',
     senderUserId: userId,
@@ -48,8 +48,9 @@ export async function sendFromDispatcher(conversationId: string, input: SendMess
     body: input.body,
     quickCode: input.quickCode ?? null,
     at: await siteNow(),
+    clientId: input.clientId ?? null,
   })
-  await publishMessage(m, [unitId])
+  if (created) await publishMessage(m, [unitId])
   return m
 }
 
@@ -57,7 +58,7 @@ export async function sendFromDispatcher(conversationId: string, input: SendMess
 export async function sendFromOperator(unitId: string, operatorId: string, input: SendMessageInput) {
   const conversationId = `unit:${unitId}`
   if (!(await conversationExists(conversationId))) throw Errors.notFound(tr('Percakapan unit'))
-  const m = await insertMessage(db(), {
+  const { message: m, created } = await insertMessage(db(), {
     conversationId,
     senderKind: 'operator',
     senderUserId: null,
@@ -66,8 +67,9 @@ export async function sendFromOperator(unitId: string, operatorId: string, input
     body: input.body,
     quickCode: input.quickCode ?? null,
     at: await siteNow(),
+    clientId: input.clientId ?? null,
   })
-  await publishMessage(m, [unitId])
+  if (created) await publishMessage(m, [unitId])
   return m
 }
 
@@ -75,7 +77,7 @@ export async function broadcast(input: BroadcastInput, userId: string) {
   const conversationId = `broadcast:${input.target}`
   if (!(await conversationExists(conversationId))) throw Errors.notFound(tr('Kanal broadcast'))
   const targets = await broadcastTargets(input.target)
-  const m = await insertMessage(db(), {
+  const { message: m, created } = await insertMessage(db(), {
     conversationId,
     senderKind: 'dispatcher',
     senderUserId: userId,
@@ -84,8 +86,9 @@ export async function broadcast(input: BroadcastInput, userId: string) {
     body: input.body,
     quickCode: input.quickCode ?? null,
     at: await siteNow(),
+    clientId: input.clientId ?? null,
   })
-  await publishMessage(m, targets)
+  if (created) await publishMessage(m, targets)
   return { message: m, recipients: targets.length }
 }
 

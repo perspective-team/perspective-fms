@@ -257,6 +257,8 @@ Alert     GET  /api/alerts | GET /api/alerts/:id | POST /api/alerts/:id/(ack|ass
            `breakdown { status, assignedTo } | null`)
 Chat      GET  /api/conversations | GET/POST /api/conversations/:id/messages | POST /api/conversations/:id/read
           POST /api/broadcast
+          (POST pesan/broadcast, juga /api/tablet/messages, menerima `clientId` opsional: kirim ulang dengan id sama
+           mengembalikan pesan yang sama tanpa publish lagi)
 Breakdown GET/POST /api/breakdowns | PATCH /api/breakdowns/:id | GET /api/breakdowns/:id/suggestion | GET /api/breakdowns/stats
           (`BreakdownDto` membawa `unitClass`, `replacementUnitId` (truk/excavator pengganti dari Cari pengganti) dan
            `returnFleetId` (fleet truk sebelum dikeluarkan karena breakdown, atau fleet excavator yang masih

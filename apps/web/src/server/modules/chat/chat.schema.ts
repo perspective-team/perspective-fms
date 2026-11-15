@@ -18,6 +18,11 @@ export const sendMessageSchema = z.object({
     .regex(/^[A-Z]{1,2}\d{2}$/)
     .nullable()
     .optional(),
+  /** kunci idempoten dari klien: kirim ulang dengan id sama = pesan yang sama, tidak dipublish lagi */
+  clientId: z
+    .string()
+    .regex(/^[\w-]{8,64}$/)
+    .optional(),
 })
 export type SendMessageInput = z.infer<typeof sendMessageSchema>
 

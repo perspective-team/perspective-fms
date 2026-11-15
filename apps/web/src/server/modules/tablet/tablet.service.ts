@@ -643,13 +643,18 @@ export async function reportBreakdown(t: TabletSession, categoryCode: string, no
   return breakdowns.create({ unitId: t.unitId, categoryCode, note }, t.operatorId, 'tablet', t.operatorId)
 }
 
-export async function sendMessage(t: TabletSession, body: string, quickCode: string | null) {
+export async function sendMessage(
+  t: TabletSession,
+  body: string,
+  quickCode: string | null,
+  clientId?: string,
+) {
   const u = await live(t.unitId)
   const site = (await import('@fms/shared/config')).loadSiteConfig()
   if (!quickCode && u && u.spd > site.rules.chat.block_free_text_over_kmh) {
     throw Errors.conflict(tr('Ketik pesan saat unit berhenti. Saat jalan pakai tombol pesan cepat.'))
   }
-  return chat.sendFromOperator(t.unitId, t.operatorId, { body, quickCode })
+  return chat.sendFromOperator(t.unitId, t.operatorId, { body, quickCode, clientId })
 }
 
 export async function readMessages(t: TabletSession) {

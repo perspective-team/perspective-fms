@@ -10,6 +10,7 @@ import { SearchInput } from '@/components/shell/search-input'
 import { EmptyState, ErrorState, LoadingRows, Skeleton } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
 import { ApiError, api } from '@/lib/api'
+import { useDraftId } from '@/lib/client-id'
 import { localized, tr } from '@/lib/i18n'
 import { siteNow, useUnits } from '@/lib/live/store'
 import { useFleets } from '@/lib/queries'
@@ -269,12 +270,17 @@ function Thread({
     endRef.current?.scrollIntoView({ block: 'end' })
   }, [messages.data?.length])
 
+  const draft = useDraftId()
   const send = useMutation({
-    mutationFn: (v: { body: string; quickCode: string | null }) =>
-      isBroadcast
-        ? api('/api/broadcast', { method: 'POST', json: { ...v, target: id.slice(10) } })
-        : api(`/api/conversations/${encodeURIComponent(id)}/messages`, { method: 'POST', json: v }),
+    mutationFn: (v: { body: string; quickCode: string | null }) => {
+      // kirim ulang setelah respons hilang: id sama, server tidak menggandakan pesan/broadcast
+      const json = { ...v, clientId: draft.idFor(`${id}|${v.quickCode ?? ''}|${v.body}`) }
+      return isBroadcast
+        ? api('/api/broadcast', { method: 'POST', json: { ...json, target: id.slice(10) } })
+        : api(`/api/conversations/${encodeURIComponent(id)}/messages`, { method: 'POST', json })
+    },
     onSuccess: () => {
+      draft.sent()
       setText('')
       void qc.invalidateQueries({ queryKey: ['messages', id] })
       void qc.invalidateQueries({ queryKey: ['conversations'] })
