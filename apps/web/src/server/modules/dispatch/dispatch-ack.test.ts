@@ -58,7 +58,7 @@ vi.mock('./dispatch.repository', () => ({
   suggestions: async () => [],
   openOrdersForUnit: async () => [],
   decideSuggestion: async () => null,
-  insertOrder: async () => ({}),
+  insertOrder: async () => ({ order: {}, replaced: [] }),
 }))
 vi.mock('@/server/modules/routes/routes.repository', () => ({ findOne: async () => null }))
 
@@ -88,7 +88,7 @@ vi.mock('@fms/db', async (orig) => ({
   openTruckSessions: (sql: unknown) => openTruckSessions(sql),
 }))
 
-const { ackFromTablet, setFleet, board } = await import('./dispatch.service')
+const { ackFromTablet, setFleet, board, announceOrder } = await import('./dispatch.service')
 
 const T = { unitId: 'DT-103', operatorId: 'OPR-1001', sessionId: 42 }
 
@@ -176,6 +176,27 @@ describe('setFleet', () => {
       ev: { type: 'order_updated', data: { kind: 'fleet', fleetId: 'F5', active: true } },
       unitId: 'EX-05',
     })
+  })
+})
+
+describe('announceOrder', () => {
+  it('perintah lama yang diganti diumumkan batal ke tablet sebelum perintah baru', async () => {
+    const order = { id: 9, unitId: 'DT-103', kind: 'go_to_workshop', status: 'sent' }
+    const at = new Date(SIM_TIME)
+    await announceOrder(
+      { order, replaced: [5] } as never,
+      {
+        input: { unitId: 'DT-103', kind: 'go_to_workshop' },
+        at,
+        route: null,
+        row: { createdBy: 'dispatcher' },
+      } as never,
+    )
+    expect(uiSent.map((u) => u.ev)).toEqual([
+      { type: 'order_updated', data: { id: 5, unitId: 'DT-103', status: 'cancelled' } },
+      { type: 'order', data: order },
+    ])
+    expect(uiSent.every((u) => u.unitId === 'DT-103')).toBe(true)
   })
 })
 

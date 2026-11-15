@@ -295,7 +295,8 @@ export function TabletApp() {
           const o = ev.data as unknown as OrderLite
           if (o.unitId !== unitId || o.status !== 'sent') return
           orderCache.current.set(o.id, o)
-          useTablet.setState((s) => ({ orders: [...s.orders.filter((x) => x.id !== o.id), o] }))
+          // server cuma punya satu perintah 'sent' per unit: perintah baru menggantikan yang lama
+          useTablet.setState({ orders: [o] })
           play('order')
           return
         }

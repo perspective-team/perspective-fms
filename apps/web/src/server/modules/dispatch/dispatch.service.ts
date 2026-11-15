@@ -5,7 +5,6 @@ import { type PitArea, pitAt } from '@fms/domain/pit'
 import { KEYS, type OrderKind, type UnitLive } from '@fms/shared'
 import { readJsonFile } from '@fms/shared/config'
 import { tr } from '@/lib/i18n'
-import type { OrderLite } from '@/lib/orders'
 import type { TabletSession } from '../../auth/session'
 import { db } from '../../db'
 import { AppError, Errors } from '../../http'
@@ -24,6 +23,7 @@ import {
   fleets,
   fleetTruckCount,
   getOrder,
+  type InsertedOrder,
   insertOrder,
   openOrdersForUnit,
   recentOrders,
@@ -208,9 +208,15 @@ export async function prepareOrder(
 }
 
 /** Sesudah perintah tersimpan: worker (ops), papan + tablet (UI), dan simulator (operator tiruan). */
-export async function announceOrder(order: OrderLite, p: PreparedOrder): Promise<void> {
+export async function announceOrder({ order, replaced }: InsertedOrder, p: PreparedOrder): Promise<void> {
   const { input, at, route } = p
   const actor = p.row.createdBy
+  // perintah lama yang diganti: tablet membuang kartunya (Terima di kartu basi selalu 409)
+  for (const id of replaced)
+    await publishUi(
+      { type: 'order_updated', data: { id, unitId: input.unitId, status: 'cancelled' } },
+      input.unitId,
+    )
   await publishOps({
     type: 'order_created',
     ts: at.toISOString(),
@@ -237,9 +243,9 @@ export async function announceOrder(order: OrderLite, p: PreparedOrder): Promise
 
 export async function createOrder(input: CreateOrderInput, actor: string, opts: CreateOrderOpts = {}) {
   const p = await prepareOrder(input, actor, opts)
-  const order = await insertOrder(p.row)
-  await announceOrder(order, p)
-  return order
+  const inserted = await insertOrder(p.row)
+  await announceOrder(inserted, p)
+  return inserted.order
 }
 
 export async function approveSuggestion(id: number, actor: string) {

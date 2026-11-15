@@ -110,15 +110,19 @@ export async function insertOrder(
   },
   sql: Db | Tx = db(),
 ) {
-  // perintah lama untuk unit yang sama & belum diterima dibatalkan (perintah terakhir yang berlaku)
-  await sql`UPDATE dispatch_order SET status = 'cancelled' WHERE unit_id = ${o.unitId} AND status = 'sent'`
+  // perintah lama untuk unit yang sama & belum diterima dibatalkan (perintah terakhir yang berlaku);
+  // id-nya dikembalikan supaya pembatalan diumumkan ke tablet dan papan
+  const replaced = await sql<{ id: number }[]>`
+    UPDATE dispatch_order SET status = 'cancelled' WHERE unit_id = ${o.unitId} AND status = 'sent' RETURNING id`
   const [r] = await sql<OrderRow[]>`
     INSERT INTO dispatch_order (unit_id, kind, fleet_id, route_id, target, note, status, created_by, created_at, suggestion_id)
     VALUES (${o.unitId}, ${o.kind}, ${o.fleetId}, ${o.routeId ?? null}, ${sql.json(o.target as never)}, ${o.note}, 'sent', ${o.createdBy}, ${o.at}, ${o.suggestionId})
     RETURNING ${sql.unsafe(ORDER_COLS)}`
   if (!r) throw new Error('Perintah gagal disimpan')
-  return toOrder(r)
+  return { order: toOrder(r), replaced: replaced.map((x) => x.id) }
 }
+
+export type InsertedOrder = Awaited<ReturnType<typeof insertOrder>>
 
 export type SuggestionRow = {
   id: number

@@ -1500,7 +1500,8 @@ function ChatSheet({ state, onClose }: { state: TabletState; onClose: () => void
 function OrderCard({ loaders, onAccepted }: { loaders: Record<string, string>; onAccepted: () => void }) {
   const orders = useTablet((s) => s.orders)
   const [busy, setBusy] = useState(false)
-  const o = orders[0]
+  // perintah terbaru yang berlaku (perintah lama untuk unit yang sama sudah dibatalkan server)
+  const o = orders.at(-1)
   if (!o) return null
   return (
     <div
@@ -1530,7 +1531,12 @@ function OrderCard({ loaders, onAccepted }: { loaders: Record<string, string>; o
             useTablet.setState((s) => ({ orders: s.orders.filter((x) => x.id !== o.id) }))
             onAccepted()
           } catch (e) {
-            toast.error(e instanceof ApiError ? e.message : tr('Belum terkirim, coba lagi'))
+            if (e instanceof ApiError && e.status === 409) {
+              // dibatalkan / diganti / sudah diterima: buang kartu basi, ambil ulang perintah yang berlaku
+              useTablet.setState((s) => ({ orders: s.orders.filter((x) => x.id !== o.id) }))
+              toast.info(e.message)
+              onAccepted()
+            } else toast.error(e instanceof ApiError ? e.message : tr('Belum terkirim, coba lagi'))
           } finally {
             setBusy(false)
           }
