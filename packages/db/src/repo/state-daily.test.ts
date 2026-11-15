@@ -77,6 +77,26 @@ describe.skipIf(skip)('unit_state_daily per hari produksi dari jadwal', () => {
     expect(r.rawOnly).toBe(3600)
   })
 
+  it('interval mentah (dipecah per index, #28) sama persis dengan rumus lama di data seed', async () => {
+    const r = await withRollback(async (sql) => {
+      // sepotong data seed: interval tertutup, yang melewati batas, dan yang masih terbuka
+      const [b] = await sql<{ hi: Date }[]>`SELECT max(started_at) AS hi FROM unit_state_log`
+      if (!b?.hi) return null
+      const hi = new Date(b.hi.getTime() - 3_600_000)
+      const lo = new Date(hi.getTime() - 6 * 3_600_000)
+      const src = (await stateSeconds(sql, lo, hi, INITIAL_SCHEDULE)).query
+      const [n] = await sql<{ s: number; c: number }[]>`
+        SELECT round(sum(seconds)::numeric, 3)::float8 AS s, count(*)::int AS c FROM (${src}) x`
+      const [o] = await sql<{ s: number; c: number }[]>`
+        SELECT round(sum(EXTRACT(EPOCH FROM (LEAST(coalesce(ended_at, ${hi}), ${hi}) - GREATEST(started_at, ${lo}))))::numeric, 3)::float8 AS s,
+               count(*)::int AS c
+        FROM unit_state_log WHERE started_at < ${hi} AND (ended_at IS NULL OR ended_at > ${lo})`
+      return { n, o }
+    })
+    if (!r) return
+    expect(r.n).toEqual(r.o)
+  })
+
   it('jadwal awal tetap 24 jam', async () => {
     const r = await withRollback(async (sql) => {
       await setup(sql)

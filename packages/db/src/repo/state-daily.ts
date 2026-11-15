@@ -65,10 +65,20 @@ export async function stateSeconds(
   to: Date,
   schedule: ShiftSchedule = currentShiftSchedule(),
 ) {
+  // `ended_at > lo` saja cocok ke hampir seluruh tabel (seq scan, #28). Interval satu unit tidak tumpang tindih,
+  // jadi dipecah: yang berakhir di dalam jendela (index ended_at) + cuma interval terakhir sebelum `hi` per unit
+  // (index unit_id, started_at) kalau masih terbuka atau melewati `hi`.
   const raw = (lo: Date, hi: Date) => sql`
     SELECT unit_id, status, reason_code, operator_id,
-           EXTRACT(EPOCH FROM (LEAST(coalesce(ended_at, ${hi}::timestamptz), ${hi}::timestamptz) - GREATEST(started_at, ${lo}::timestamptz)))::float8 AS seconds
-    FROM unit_state_log WHERE started_at < ${hi} AND (ended_at IS NULL OR ended_at > ${lo})`
+           EXTRACT(EPOCH FROM (ended_at - GREATEST(started_at, ${lo}::timestamptz)))::float8 AS seconds
+    FROM unit_state_log WHERE ended_at > ${lo} AND ended_at <= ${hi}
+    UNION ALL
+    SELECT l.unit_id, l.status, l.reason_code, l.operator_id,
+           EXTRACT(EPOCH FROM (${hi}::timestamptz - GREATEST(l.started_at, ${lo}::timestamptz)))::float8
+    FROM unit u CROSS JOIN LATERAL (
+      SELECT unit_id, status, reason_code, operator_id, started_at, ended_at FROM unit_state_log
+      WHERE unit_id = u.id AND started_at < ${hi} ORDER BY started_at DESC LIMIT 1) l
+    WHERE l.ended_at IS NULL OR l.ended_at > ${hi}`
   const full = productionDaysBetween(schedule, from, to).filter(
     (d) => d.start.getTime() >= from.getTime() && d.end.getTime() <= to.getTime(),
   )
