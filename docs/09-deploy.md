@@ -83,6 +83,8 @@ Rambu + import DXF (13 Nov 2026, Site Editor S5): tidak ada migration (rambu mem
 
 Feedback 14 Nov 2026: migration `20261114100000_corrective_action.sql` (Tindakan perbaikan), `20261114120000_admin_access_shifts.sql` (admin dapat Hak akses + Jam shift), dan `20261114130000_breakdown_hm_source.sql` (HM breakdown manual). Cukup `make up-prod`. Truk cadangan DT-108 + DT-214 dan 8 operator cadangan (40 unit, 84 operator) baru masuk setelah `make seed-prod` (isi DB diganti). Tema terang control room tidak butuh langkah server (pilihan disimpan di browser).
 
+Audit Tahap 1 dan 2 (15 Nov 2026): migration `20261115000000_worker_idempotency.sql` (kunci unik tabel turunan worker, baris kembar lama dibuang), `20261115010000_breakdown_one_open.sql` (satu breakdown terbuka per unit; breakdown kembar lama yang lebih tua otomatis ditutup `resolved`, `breakdown_open_idx` diganti) dan `20261115020000_message_client_id.sql` (kolom `message.client_id`). Cukup `make up-prod`.
+
 ## Akun developer
 
 Menu Hak akses cuma bisa dibuka role `admin` dan `developer` (admin sejak 14 Nov; kunci ini tidak bisa diberikan ke role lain). Akunnya tidak punya password bawaan di repo dan tidak muncul di Masuk cepat. Buat atau ganti password-nya di server (password diketik tanpa tampil, tidak tersimpan di history shell):
