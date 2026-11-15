@@ -1,6 +1,6 @@
 import { INITIAL_SCHEDULE, planShiftChange, type ShiftSchedule, setShiftSchedule } from '@fms/domain'
 import { afterEach, describe, expect, it } from 'vitest'
-import { resolvePeriod } from './period'
+import { periodQuery, resolvePeriod } from './period'
 
 // Fixture sama dengan packages/domain/src/shift-fixtures.ts (tidak diekspor paket).
 const NOW_DS = new Date('2026-11-07T02:00:00.000Z')
@@ -88,5 +88,16 @@ describe('resolvePeriod dengan jadwal berversi', () => {
     )
     expect(iso(p.from)).toBe('2026-11-02T22:00:00.000Z')
     expect(iso(p.to)).toBe('2026-11-04T22:00:00.000Z')
+  })
+
+  it('custom maksimal 92 hari, tidak terbalik, to butuh from', () => {
+    const ok = (from?: string, to?: string) => periodQuery.safeParse({ period: 'custom', from, to }).success
+    expect(ok('2026-08-15', '2026-11-14')).toBe(true) // 92 hari
+    expect(ok('2026-08-14', '2026-11-14')).toBe(false)
+    expect(ok('1901-01-01', '2026-11-14')).toBe(false)
+    expect(ok('2026-11-14', '2026-11-13')).toBe(false)
+    expect(ok(undefined, '2026-11-14')).toBe(false)
+    expect(ok('2026-11-14')).toBe(true)
+    expect(periodQuery.safeParse({ period: '7d', from: '1901-01-01', to: '2026-11-14' }).success).toBe(true)
   })
 })

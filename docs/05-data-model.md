@@ -144,8 +144,10 @@ menyimpan detik per unit, status, alasan, dan operator untuk tiap hari produksi 
 berikutnya menurut `shift_schedule`, versi awal 06.00 sampai 06.00 WITA; di hari transisi 23 atau 25 jam). Batas tiap hari
 dihitung di domain (`productionDaysBetween`) lalu dikirim ke SQL sebagai daftar `[start, end)`.
 `stateSeconds()` di `packages/db/src/repo/state-daily.ts` menggabungkan ringkasan itu dengan interval mentah hari berjalan
-(hasilnya sama persis dengan query di atas). Ringkasan diisi `refreshStateDaily()`: oleh seed, dan worker tiap 5 menit untuk
-hari yang tutup lebih dari 1 jam lalu. Tabel ini boleh dikosongkan, nanti diisi ulang otomatis.
+(hasilnya sama persis dengan query di atas). Ringkasan diisi `refreshStateDaily()`: oleh seed, dan worker tiap 5 menit (dan
+saat backlog stream habis) untuk hari yang tutup lebih dari 1 jam lalu menurut data yang sudah diproses (`proc.now`). Tiap
+run menghitung ulang 2 hari tutup terakhir (DELETE + INSERT satu transaksi), jadi data telat atau backlog setelah worker
+restart ikut masuk. Tabel ini boleh dikosongkan, nanti diisi ulang otomatis.
 
 Produksi per jam shift berjalan:
 

@@ -505,7 +505,7 @@ All of these are `setInterval` in main.ts. There is no cron and no pg-boss. Inte
 | suggestion evaluate | 10 s (acts every 60 s sim time)   | `dispatch.evaluate`                                                                                                 |
 | KPI                 | 10 s (also when live mode starts) | `computeKpi`, then SET live:kpi:shift + PUBLISH `kpi`                                                               |
 | flush + state       | 30 s                              | `writer.flush(true)` + SET worker:state                                                                             |
-| state-daily rollup  | 5 min (also at start)             | `refreshStateDaily` -> unit_state_daily (closed production days, 1 h grace)                                         |
+| state-daily rollup  | 5 min (also when caught up)       | `refreshStateDaily` -> unit_state_daily (closed production days, 1 h grace, last 2 re-done)                         |
 | retention + ANALYZE | 1 h (also at start)               | `DELETE FROM telemetry WHERE ts < simNow - TELEMETRY_RETENTION_DAYS`, then `ANALYZE`                                |
 
 ### 4.4 Size and tests

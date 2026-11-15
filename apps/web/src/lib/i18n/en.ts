@@ -1050,6 +1050,8 @@ export const EN: Record<string, string> = {
   'Cetak / Simpan PDF': 'Print / Save PDF',
   'Jenis laporan': 'Report type',
   'Periode {0}': 'Period {0}',
+  'Periode custom maksimal 92 hari, tanggal akhir tidak boleh sebelum tanggal awal':
+    'Custom period is at most 92 days, and the end date cannot be before the start date',
   'Tidak ada data': 'No data',
   'Belum ada data untuk bagian ini di periode terpilih.': 'No data for this section in the selected period.',
 

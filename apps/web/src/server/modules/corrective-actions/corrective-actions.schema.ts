@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { periodQuery } from '../reports/period'
+import { limitCustomRange, periodFields } from '../reports/period'
 
 export const ACTION_STATUSES = ['open', 'in_progress', 'done'] as const
 export type ActionStatus = (typeof ACTION_STATUSES)[number]
@@ -13,13 +13,15 @@ const pic = z.string().trim().min(2, 'PIC minimal 2 huruf').max(80, 'PIC maksima
 const dueDate = z.iso.date('Tanggal jatuh tempo tidak valid')
 
 /** Buat tindakan: periode Ringkasan yang sedang dilihat jadi dasar baseline (dihitung di server). */
-export const actionCreateSchema = periodQuery.extend({
-  problemKey,
-  title,
-  description: description.optional(),
-  pic,
-  dueDate,
-})
+export const actionCreateSchema = limitCustomRange(
+  periodFields.extend({
+    problemKey,
+    title,
+    description: description.optional(),
+    pic,
+    dueDate,
+  }),
+)
 export type ActionCreateInput = z.infer<typeof actionCreateSchema>
 
 export const actionPatchSchema = z

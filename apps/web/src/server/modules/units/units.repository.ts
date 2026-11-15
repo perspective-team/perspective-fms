@@ -169,6 +169,7 @@ export async function trackActivity(unitId: string, from: Date, to: Date): Promi
     FROM unit_state_log l
     LEFT JOIN delay_code d ON d.code = l.reason_code
     WHERE l.unit_id = ${unitId} AND l.started_at < ${to} AND coalesce(l.ended_at, ${to}) > ${from}
+      AND coalesce(l.ended_at, ${to}) > l.started_at -- interval 0 detik jangan menghabiskan LIMIT
     ORDER BY l.started_at LIMIT 20000`
   return rows
     .filter((r) => r.b > r.a)
