@@ -13,14 +13,16 @@ Server: Ubuntu 24.04 dengan Docker dan plugin Compose. Semua perintah dijalankan
 sudo apt install -y make
 git clone git@github.com:perspective-team/perspective-fms.git
 cd perspective-fms
-cp .env.example .env
+make .env
 ```
+
+`make .env` menyalin `.env.example` dan langsung mengisi `SESSION_SECRET` acak. Web menolak start kalau `SESSION_SECRET` masih nilai contoh.
 
 Ubah di `.env` sebelum lanjut:
 
 | Key                  | Isi                                                                                                      |
 | -------------------- | -------------------------------------------------------------------------------------------------------- |
-| `SESSION_SECRET`     | hasil `openssl rand -hex 32`                                                                             |
+| `SESSION_SECRET`     | sudah acak dari `make .env`; kalau isi manual, hasil `openssl rand -hex 32`                              |
 | `POSTGRES_PASSWORD`  | password baru. Kalau DB sudah pernah dibuat di server ini, pakai password lama atau DB tidak bisa dibuka |
 | `DEMO_PANEL_ENABLED` | `false` kalau Demo Panel tidak boleh terbuka                                                             |
 | `TRUST_PROXY`        | `true` hanya kalau web di belakang reverse proxy sendiri (baca `X-Forwarded-For`)                        |

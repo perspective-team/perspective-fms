@@ -13,7 +13,8 @@ help: ## Daftar perintah
 	@grep -hE '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[1m%-15s\033[0m %s\n", $$1, $$2}'
 
 .env:
-	@cp .env.example .env && echo ".env dibuat dari .env.example"
+	@cp .env.example .env && sed -i.bak "s/^SESSION_SECRET=.*/SESSION_SECRET=$$(openssl rand -hex 32)/" .env && rm -f .env.bak \
+		&& echo ".env dibuat dari .env.example (SESSION_SECRET acak)"
 
 # ------------------------------------------------------------ jalanin app ---
 # Pola sama dengan repo lain: `up` = semua nyala di Docker (build lokal), akhiran `-prod` = buat server.
