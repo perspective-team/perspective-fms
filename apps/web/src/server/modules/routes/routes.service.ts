@@ -1,6 +1,7 @@
 import 'server-only'
 import type { EdgeRef, Path } from '@fms/domain'
 import { tr } from '@/lib/i18n'
+import { afterCommit } from '../../after-commit'
 import { db } from '../../db'
 import { AppError, Errors } from '../../http'
 import { publishUi } from '../../ops'
@@ -74,7 +75,7 @@ export async function create(name: string, stops: RouteStops, actor: string) {
     await repo.audit(tx, actor, 'route_create', id, { name, ...stops })
     return id
   })
-  await publishUi({ type: 'site_changed', data: { kind: 'route', id } })
+  await afterCommit('kabar rute', () => publishUi({ type: 'site_changed', data: { kind: 'route', id } }))
   return { id, ...r }
 }
 
@@ -88,7 +89,7 @@ export async function remove(id: string, actor: string) {
     await repo.remove(tx, id)
     await repo.audit(tx, actor, 'route_delete', id, {})
   })
-  await publishUi({ type: 'site_changed', data: { kind: 'route', id } })
+  await afterCommit('kabar rute', () => publishUi({ type: 'site_changed', data: { kind: 'route', id } }))
   return { id }
 }
 

@@ -1,6 +1,7 @@
 import 'server-only'
 import { type Db, destinationIdFor, fillGeofenceNode, upsertDestinationBox } from '@fms/db'
 import { localized, tr } from '@/lib/i18n'
+import { afterCommit } from '../../after-commit'
 import { db, type Tx } from '../../db'
 import { AppError, Errors } from '../../http'
 import { publishOps, publishUi } from '../../ops'
@@ -18,8 +19,10 @@ const INVALID = localized(
 
 /** Beri tahu worker (muat ulang tanpa restart) dan semua layar (ambil ulang geofence). */
 async function announce(id: string, actor: string) {
-  await publishOps({ type: 'geofence_changed', ts: (await siteNow()).toISOString(), actor, geofenceId: id })
-  await publishUi({ type: 'site_changed', data: { kind: 'geofence', id } })
+  await afterCommit('kabar geofence', async () => {
+    await publishOps({ type: 'geofence_changed', ts: (await siteNow()).toISOString(), actor, geofenceId: id })
+    await publishUi({ type: 'site_changed', data: { kind: 'geofence', id } })
+  })
 }
 
 function checkFields(g: { type?: string; loaderUnitId?: string | null }) {
