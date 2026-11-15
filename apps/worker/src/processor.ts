@@ -1107,8 +1107,9 @@ export class Processor {
       const info = this.ctx.units.get(u.id)
       out.push({
         id: u.id,
-        lat: u.lat,
-        lon: u.lon,
+        // 6 desimal = sekitar 0,1 m, cukup untuk peta; payload SSE per unit lebih kecil (#26)
+        lat: Math.round(u.lat * 1e6) / 1e6,
+        lon: Math.round(u.lon * 1e6) / 1e6,
         spd: Math.round(u.spd),
         hdg: Math.round(u.hdg),
         st: u.status,

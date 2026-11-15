@@ -4,6 +4,7 @@ import { sessionActive } from '@/server/modules/tablet/tablet.repository'
 import { requireTablet, touchTablet } from '@/server/modules/tablet/tablet.service'
 import { hub } from '@/server/realtime/hub'
 import { sseResponse } from '@/server/realtime/sse'
+import { tabletUnits } from '@/server/realtime/tablet-units'
 import { redis } from '@/server/redis'
 
 export const dynamic = 'force-dynamic'
@@ -12,8 +13,9 @@ export const runtime = 'nodejs'
 const TABLET_SEEN_EVERY_MS = 60_000
 
 /**
- * SSE tablet: event khusus unit (`ui:unit:{id}`: pesan, perintah, breakdown, alert unit) + posisi semua unit
- * (unit lain abu-abu di peta) + jam. Broadcast diteruskan worker/web ke kanal unit sasaran.
+ * SSE tablet: event khusus unit (`ui:unit:{id}`: pesan, perintah, breakdown, alert unit) + posisi unit
+ * (unit sendiri dan sekitar 500 m tiap detik, semua unit tiap 5 detik; unit lain abu-abu di peta) + jam.
+ * Broadcast diteruskan worker/web ke kanal unit sasaran.
  */
 export async function GET(req: Request) {
   let t: Awaited<ReturnType<typeof requireTablet>>
@@ -40,9 +42,16 @@ export async function GET(req: Request) {
         .then((ok) => (ok ? touchTablet(t.sessionId) : close()))
         .catch(() => {})
     }, TABLET_SEEN_EVERY_MS)
+    // posisi: unit sendiri dan unit dalam 500 m tiap detik, unit lain tiap 5 detik (hemat data LTE, #26)
+    let unitsTick = 0
     const unsubscribe = hub.subscribe((ev: UiEvent, raw, unitId) => {
       if (unitId === t.unitId) send(raw)
-      else if (unitId === null && (ev.type === 'units' || ev.type === 'clock')) send(raw)
+      else if (unitId === null && ev.type === 'units') {
+        const tick = unitsTick++
+        const data = tabletUnits(ev.data, t.unitId, tick)
+        if (data === ev.data) send(raw)
+        else if (data && data.length > 0) send(JSON.stringify({ type: 'units', data }))
+      } else if (unitId === null && ev.type === 'clock') send(raw)
       // jalan berubah di Site Editor: peta tablet ambil ulang /api/tablet/roads; zona waktu: jam dirender ulang
       else if (
         unitId === null &&

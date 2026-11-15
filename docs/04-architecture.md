@@ -169,7 +169,8 @@ Stream    GET  /api/stream                      (SSE control room, difilter per 
            (termasuk tanda baca) butuh `chat`, `order`/`order_updated`/`suggestion` butuh `dispatch`, `operator_changed`
            dan `shift_ended` butuh `live`, `attendance`, atau `dispatch`; hak akses dibaca saat terhubung dan ulang tiap `site_changed access`)
           GET  /api/tablet/stream               (SSE tablet, unit dari session; tiap 60 detik cek sesi masih terbuka: ya = memperbarui
-           `tablet:seen`, tidak = stream ditutup)
+           `tablet:seen`, tidak = stream ditutup; posisi `units`: unit sendiri + unit dalam 500 m tiap detik, semua
+           unit tiap 5 detik, koordinat 6 desimal)
 Site      GET  /api/site/geofences | GET /api/site/routes   (file peta statis di /map/*, cache 1 hari;
            properti geofence membawa `nodeId` = titik jalan terdekat, null kalau belum terhubung ke jalan)
           POST /api/site/geofences | PATCH/DELETE /api/site/geofences/:id   (editor A5; hapus cuma buatan editor tanpa riwayat;
