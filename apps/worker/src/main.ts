@@ -4,18 +4,7 @@
  */
 import { closeDb, closeEndedSimSessions, getDb, refreshStateDaily } from '@fms/db'
 import { shiftAt } from '@fms/domain'
-import {
-  CHANNELS,
-  CONSUMER_GROUPS,
-  KEYS,
-  type OpsEvent,
-  opsEventSchema,
-  STREAM_DATA_FIELD,
-  STREAMS,
-  type TelemetryV1,
-  telemetryV1Schema,
-  type UiEvent,
-} from '@fms/shared'
+import { CHANNELS, CONSUMER_GROUPS, KEYS, STREAMS, type UiEvent } from '@fms/shared'
 import { loadRootEnv } from '@fms/shared/config'
 import { createRedis } from '@fms/shared/redis'
 import { installShutdown } from '@fms/shared/runtime'
@@ -23,6 +12,7 @@ import pino from 'pino'
 import { loadConfig } from './config'
 import { loadContext } from './context'
 import { Dispatch } from './dispatch'
+import { parseEntries, type StreamReply } from './entries'
 import { computeKpi } from './kpi'
 import { Processor, type ProcessorState } from './processor'
 import { closeTimedOutSessions } from './sessions'
@@ -36,10 +26,6 @@ const log = pino({ name: 'worker', level: cfg.LOG_LEVEL })
 const BATCH = 2000
 const FUTURE_TOLERANCE_MS = 15 * 60_000
 
-type Entry =
-  | { stream: string; id: string; ts: number; kind: 'tlm'; data: TelemetryV1 }
-  | { stream: string; id: string; ts: number; kind: 'ops'; data: OpsEvent }
-
 async function ensureGroups(redis: ReturnType<typeof createRedis>) {
   for (const stream of [STREAMS.telemetryRaw, STREAMS.ops]) {
     try {
@@ -48,36 +34,6 @@ async function ensureGroups(redis: ReturnType<typeof createRedis>) {
       if (!String(err).includes('BUSYGROUP')) throw err
     }
   }
-}
-
-function parseEntries(res: [string, [string, string[]][]][] | null): {
-  entries: Entry[]
-  bad: { stream: string; id: string }[]
-} {
-  const entries: Entry[] = []
-  const bad: { stream: string; id: string }[] = []
-  for (const [stream, msgs] of res ?? []) {
-    for (const [id, fields] of msgs) {
-      const raw = fields[fields.indexOf(STREAM_DATA_FIELD) + 1]
-      try {
-        const json = JSON.parse(raw ?? 'null')
-        if (stream === STREAMS.telemetryRaw) {
-          const p = telemetryV1Schema.safeParse(json)
-          if (p.success) entries.push({ stream, id, ts: Date.parse(p.data.ts), kind: 'tlm', data: p.data })
-          else bad.push({ stream, id })
-        } else {
-          const p = opsEventSchema.safeParse(json)
-          if (p.success) entries.push({ stream, id, ts: Date.parse(p.data.ts), kind: 'ops', data: p.data })
-          else bad.push({ stream, id })
-        }
-      } catch {
-        bad.push({ stream, id })
-      }
-    }
-  }
-  // urut waktu; event ops lebih dulu kalau waktunya sama (status operator berlaku sebelum sampel)
-  entries.sort((a, b) => a.ts - b.ts || (a.kind === b.kind ? 0 : a.kind === 'ops' ? -1 : 1))
-  return { entries, bad }
 }
 
 async function main() {
@@ -265,7 +221,7 @@ async function main() {
         STREAMS.ops,
         readId,
         readId,
-      )) as [string, [string, string[]][]][] | null
+      )) as StreamReply
       const total = (res ?? []).reduce((n, [, m]) => n + m.length, 0)
       if (readId === '0' && total === 0) {
         readId = '>'
