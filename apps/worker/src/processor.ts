@@ -978,6 +978,8 @@ export class Processor {
           reportedAt: new Date(ts),
           hm,
         }))
+      // unit sudah punya breakdown terbuka: breakdown itu sudah punya alert
+      if (id === null) return
       const roles = ['dispatcher', 'maintenance', ...(cat?.safetyAlert ? ['safety'] : [])]
       const a = await insertAlert(sql, {
         type: 'breakdown',
