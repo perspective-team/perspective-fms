@@ -103,6 +103,7 @@ const gf = (id: string, type: GeofenceRow['type'], nodeId: string | null): Geofe
   isActive: true,
   props: {},
   geometry: { type: 'MultiPolygon', coordinates: [] },
+  updatedAt: new Date(0),
 })
 
 describe('rebuildDumpPoints', () => {

@@ -65,6 +65,18 @@ async function safeDelete(what: string, fn: (tx: Tx) => Promise<boolean>): Promi
   }
 }
 
+/** Kunci baris lalu cek versi: form dibuka sebelum admin lain menyimpan = 409, bukan menimpa diam-diam. */
+async function checkVersion(tx: Tx, table: 'unit' | 'operator', id: string, expect: string | undefined) {
+  if (!expect) return
+  const cur = await repo.lockVersion(tx, table, id)
+  if (cur && cur.getTime() !== new Date(expect).getTime())
+    throw new AppError(
+      409,
+      'MASTER_STALE',
+      tr('Data {0} baru diubah pengguna lain. Muat ulang lalu ulangi perubahan.', id),
+    )
+}
+
 // ---------------------------------------------------------------- unit ---
 async function unitClass(tx: Tx, modelId: string): Promise<string> {
   const cls = await repo.modelClass(tx, modelId)
@@ -105,6 +117,7 @@ export async function createUnit(input: UnitCreateInput, actor: string): Promise
 
 export async function updateUnit(id: string, input: UnitUpdateInput, actor: string): Promise<{ id: string }> {
   await db().begin(async (tx) => {
+    await checkVersion(tx, 'unit', id, input.expectUpdatedAt)
     if (!input.isActive) await checkUnitDeactivate(tx, id)
     if (!(await repo.updateUnit(tx, id, input, await unitClass(tx, input.modelId))))
       throw Errors.notFound(tr('Unit {0}', id))
@@ -147,6 +160,7 @@ export async function updateOperator(
   const pinHash = input.pin ? await bcrypt.hash(input.pin, 10) : null
   await db()
     .begin(async (tx) => {
+      await checkVersion(tx, 'operator', id, input.expectUpdatedAt)
       if (!input.isActive) {
         const s = await repo.openSession(tx, 'operator', id)
         if (s)

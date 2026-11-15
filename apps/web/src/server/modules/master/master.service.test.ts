@@ -90,6 +90,27 @@ describe.skipIf(skip)('master service', () => {
     })
   })
 
+  it('unit dan operator: form basi (updatedAt beda) 409 MASTER_STALE, versi cocok tersimpan (#21)', async () => {
+    await open(async (sql) => {
+      const [u] = await sql<{ updatedAt: Date }[]>`SELECT updated_at FROM unit WHERE id = 'DT-101'`
+      const [o] = await sql<{ updatedAt: Date }[]>`SELECT updated_at FROM operator WHERE id = 'OPR-1001'`
+      if (!u || !o) throw new Error('seed tanpa DT-101 / OPR-1001')
+      const stale = new Date(u.updatedAt.getTime() - 60_000).toISOString()
+      const { id: _id, tablet: _t, ...rest } = UNIT
+      const unit = { ...rest, tablet: null, modelId: 'HD785-7' }
+      expect(
+        await fail(service.updateUnit('DT-101', { ...unit, expectUpdatedAt: stale }, ACTOR)),
+      ).toMatchObject({ status: 409, code: 'MASTER_STALE' })
+      await service.updateUnit('DT-101', { ...unit, expectUpdatedAt: u.updatedAt.toISOString() }, ACTOR)
+      const { id: _oid, ...op } = OPERATOR
+      expect(
+        await fail(service.updateOperator('OPR-1001', { ...op, pin: null, expectUpdatedAt: stale }, ACTOR)),
+      ).toMatchObject({ status: 409, code: 'MASTER_STALE' })
+      // tanpa versi (klien lama): tetap bisa simpan
+      await service.updateOperator('OPR-1001', { ...op, pin: null }, ACTOR)
+    })
+  })
+
   it('unit: model tidak dikenal 400, unit bawaan tidak bisa dihapus, alat muat fleet aktif tidak bisa nonaktif', async () => {
     await open(async () => {
       expect(await fail(service.createUnit({ ...UNIT, modelId: 'NOPE' }, ACTOR))).toMatchObject({

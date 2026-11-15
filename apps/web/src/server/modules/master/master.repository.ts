@@ -44,9 +44,10 @@ export async function unitsDetail() {
       devices: Record<string, string | null>
       fleetId: string | null
       isActive: boolean
+      updatedAt: Date
     }[]
   >`
-    SELECT u.id, u.class AS cls, u.model_id, u.year, u.hm_start, u.devices, fa.fleet_id, u.is_active
+    SELECT u.id, u.class AS cls, u.model_id, u.year, u.hm_start, u.devices, fa.fleet_id, u.is_active, u.updated_at
     FROM unit u LEFT JOIN fleet_assignment fa ON fa.unit_id = u.id AND fa.ended_at IS NULL ORDER BY u.id`
 }
 
@@ -62,9 +63,10 @@ export async function operatorsDetail() {
       title: string | null
       simper: { number: string; permits: string[]; expiry: string } | null
       isActive: boolean
+      updatedAt: Date
     }[]
   >`
-    SELECT id, full_name AS name, employee_no, crew, role, title, simper, is_active
+    SELECT id, full_name AS name, employee_no, crew, role, title, simper, is_active, updated_at
     FROM operator ORDER BY crew, id`
 }
 
@@ -104,6 +106,12 @@ export async function exists(
   return rows.length > 0
 }
 
+/** Versi baris unit/operator, dikunci sampai transaksi selesai. null = tidak ada. */
+export async function lockVersion(tx: Sql, table: 'unit' | 'operator', id: string): Promise<Date | null> {
+  const [r] = await tx<{ updatedAt: Date }[]>`SELECT updated_at FROM ${tx(table)} WHERE id = ${id} FOR UPDATE`
+  return r?.updatedAt ?? null
+}
+
 function devicesOf(u: UnitUpdateInput) {
   return {
     gps_imei: u.gpsImei || null,
@@ -129,7 +137,7 @@ export async function insertUnit(tx: Sql, u: UnitCreateInput, cls: string): Prom
 export async function updateUnit(tx: Sql, id: string, u: UnitUpdateInput, cls: string): Promise<boolean> {
   const rows = await tx`
     UPDATE unit SET model_id = ${u.modelId}, class = ${cls}, year = ${u.year}, hm_start = ${u.hmStart},
-      devices = devices || ${tx.json(devicesOf(u))}::jsonb, is_active = ${u.isActive}
+      devices = devices || ${tx.json(devicesOf(u))}::jsonb, is_active = ${u.isActive}, updated_at = now()
     WHERE id = ${id} RETURNING id`
   if (rows.length > 0 && u.tablet)
     await tx`
@@ -188,7 +196,7 @@ export async function updateOperator(
   const rows = await tx`
     UPDATE operator SET full_name = ${o.name}, employee_no = ${o.employeeNo || null}, crew = ${o.crew},
       role = ${o.role}, title = ${o.title || null}, simper = ${simper ? tx.json(simper) : null},
-      pin_hash = COALESCE(${pinHash}, pin_hash), is_active = ${o.isActive}
+      pin_hash = COALESCE(${pinHash}, pin_hash), is_active = ${o.isActive}, updated_at = now()
     WHERE id = ${id} RETURNING id`
   return rows.length > 0
 }

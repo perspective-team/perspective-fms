@@ -121,6 +121,10 @@ export const EN: Record<string, string> = {
   'Hak akses baru saja diubah {0}. Muat ulang untuk melihat versi terbaru.':
     'Access rights were just changed by {0}. Reload to see the latest version.',
   'pengguna lain': 'another user',
+  'Geofence ini baru diubah pengguna lain. Muat ulang lalu ulangi perubahan.':
+    'This geofence was just changed by another user. Reload, then redo your change.',
+  'Data {0} baru diubah pengguna lain. Muat ulang lalu ulangi perubahan.':
+    '{0} was just changed by another user. Reload, then redo your change.',
 
   // layar Hak akses (components/access)
   Akses: 'Access',
