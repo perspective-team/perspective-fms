@@ -186,7 +186,9 @@ Site      GET  /api/site/geofences | GET /api/site/routes   (file peta statis di
           POST /api/site/routes/:id/send   ({unitIds} atau {fleetId}, jadi dispatch_order follow_route per unit)
           GET  /api/site/trail?hours=1|8|24&fleetId=F1   (jejak hauler S3, mundur dari jam site: telemetri `dump_truck`
            dibulatkan ke grid 0,0001 derajat, titik berurutan per unit dengan jeda <= 30 s dan sel beda jadi ruas, arah
-           dinormalkan, digabung di SQL dengan `n`; fleet lewat `fleet_assignment` yang aktif pada `ts`. Balasan
+           dinormalkan, digabung di SQL dengan `n`; fleet lewat `fleet_assignment` yang aktif pada titik kedua. Jam
+           penuh dibaca dari rollup `trail_hourly` (worker `refreshTrailHourly` tiap 5 menit, jam yang tutup 5 menit
+           lalu, 26 jam terakhir), pinggir jendela dari telemetri mentah (`packages/db/src/repo/trail.ts`). Balasan
            `{ from, to, hours, fleetId, maxN, geojson }`, garis 2 titik dengan properti `n`. Jam lain atau kosong 400; fleetId
            bentuk F1..F999 yang tidak ada = koleksi kosong, bentuk lain 400. 24 jam penuh (~550 ribu titik) sekitar 11 ribu ruas, 0,7 sampai 1,1 s di DB dev)
           GET  /api/site/roads   (S4: `{ segments, nodes, sta, signs }` GeoJSON dari DB, ruas aktif + nonaktif dengan `source`,

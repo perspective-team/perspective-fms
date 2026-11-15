@@ -2,7 +2,7 @@
  * @fms/worker: konsumsi `tlm:raw` + `evt:ops` (consumer group, at-least-once), hitung turunan,
  * tulis DB, simpan status live di Redis, publikasikan event UI. Lihat docs/04-architecture.md.
  */
-import { closeDb, closeEndedSimSessions, getDb, refreshStateDaily } from '@fms/db'
+import { closeDb, closeEndedSimSessions, getDb, refreshStateDaily, refreshTrailHourly } from '@fms/db'
 import { shiftAt } from '@fms/domain'
 import { CHANNELS, CONSUMER_GROUPS, KEYS, STREAMS, type UiEvent } from '@fms/shared'
 import { loadRootEnv } from '@fms/shared/config'
@@ -181,9 +181,12 @@ async function main() {
   void retention().catch((err) => log.error({ err }, 'retensi gagal'))
 
   // --- 5 menit: ringkasan status per hari produksi yang sudah tutup (laporan 7/30 hari baca dari sini)
+  // + rollup jejak hauler per jam (halaman jejak 24 jam baca dari sini, #27)
   const rollup = async () => {
-    const days = await refreshStateDaily(sql, new Date(await simNow()))
+    const now = new Date(await simNow())
+    const days = await refreshStateDaily(sql, now)
     if (days > 0) log.info({ days }, 'ringkasan status harian')
+    await refreshTrailHourly(sql, now)
   }
   void rollup().catch((err) => log.error({ err }, 'ringkasan status gagal'))
   timers.push(
