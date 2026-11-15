@@ -421,6 +421,9 @@ export function DispatchBoard() {
                     order={pendingBy.get(t.id)}
                     highlighted={focus === t.id}
                     onCommand={(body) => order.mutate({ unitId: t.id, ...body })}
+                    busy={
+                      order.isPending && (order.variables as { unitId?: string } | undefined)?.unitId === t.id
+                    }
                     onReplace={() => setReplaceFor(t.id)}
                   />
                 ))}
@@ -431,6 +434,7 @@ export function DispatchBoard() {
               {f.isActive && trucks.length === 0 ? (
                 <button
                   type="button"
+                  disabled={fleetAction.isPending}
                   onClick={() => fleetAction.mutate({ id: f.id, action: 'deactivate' })}
                   className="m-2 text-left text-label text-ink-3 hover:text-ink"
                 >
@@ -468,6 +472,9 @@ export function DispatchBoard() {
                 order={pendingBy.get(t.id)}
                 highlighted={focus === t.id}
                 onCommand={(body) => order.mutate({ unitId: t.id, ...body })}
+                busy={
+                  order.isPending && (order.variables as { unitId?: string } | undefined)?.unitId === t.id
+                }
               />
             ))}
           </div>
@@ -506,6 +513,7 @@ function TruckCard({
   highlighted,
   onCommand,
   onReplace,
+  busy,
 }: {
   t: Truck
   /** satuan material fleet, null kalau truk tanpa assignment */
@@ -518,6 +526,8 @@ function TruckCard({
   highlighted: boolean
   onCommand: (body: Record<string, unknown>) => void
   onReplace?: () => void
+  /** perintah ke truk ini masih dikirim: menu dikunci supaya tidak terkirim dobel */
+  busy: boolean
 }) {
   // field yang ditampilkan saja, supaya kartu tidak render ulang tiap posisi baru
   const st = useUnits((s) => s.units[t.id]?.st) ?? 'offline'
@@ -627,6 +637,7 @@ function TruckCard({
       <DropdownMenu>
         <DropdownMenuTrigger
           aria-label={tr('Perintah untuk {0}', t.id)}
+          disabled={busy}
           className="flex w-8 items-center justify-center text-ink-3 hover:bg-surface-3 hover:text-ink"
         >
           <MoreVertical className="size-4" />
