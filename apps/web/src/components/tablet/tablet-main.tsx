@@ -92,13 +92,18 @@ const BD_OTHER = 'B09'
 /** referensi tetap: unit tanpa rute arahan (hindari hitung ulang posisi di rute tiap render) */
 const NO_STEPS: RouteStep[] = []
 
-function useClock() {
+function useClock(ms = 1000) {
   const [, set] = useState(0)
   useEffect(() => {
-    const t = setInterval(() => set((n) => n + 1), 1000)
+    const t = setInterval(() => set((n) => n + 1), ms)
     return () => clearInterval(t)
-  }, [])
+  }, [ms])
   return siteNow()
+}
+
+/** Jam bar atas: cuma elemen ini yang render tiap detik, bukan seluruh layar tablet (#38). */
+function TabletClock() {
+  return <span className="tabular ml-auto text-section font-semibold text-ink">{fmtTimeSec(useClock())}</span>
 }
 
 const REMINDED_KEY = 'fms.tablet.reminded'
@@ -212,7 +217,8 @@ export function TabletMain({
   const messages = useTablet((s) => s.messages)
   const breakdown = useTablet((s) => s.breakdown)
   const connected = useTablet((s) => s.connected)
-  const now = useClock()
+  // jam shift, pengingat, "Lewat n mnt" cukup per 30 detik; jam detik ada di TabletClock
+  const now = useClock(30_000)
   const broadcast = usePendingBroadcast()
   const [courseUp, setCourseUp] = useState(true)
   /** unit lain yang dipencet di peta (kartu info + kamera ikut unit itu) */
@@ -344,7 +350,7 @@ export function TabletMain({
         ) : null}
         <span className="text-section text-ink-2 max-md:hidden">{state.shift.name}</span>
         {/* jam di kanan, dekat status koneksi (feedback 14 Nov) */}
-        <span className="tabular ml-auto text-section font-semibold text-ink">{fmtTimeSec(now)}</span>
+        <TabletClock />
         <span className="flex items-center gap-2 text-dense text-ink-2">
           <span
             aria-hidden
@@ -1382,9 +1388,9 @@ function EventSheet({
 
 function ChatSheet({ state, onClose }: { state: TabletState; onClose: () => void }) {
   const messages = useTablet((s) => s.messages)
-  const me = useTablet((s) => s.me)
+  // boolean saja: posisi/kecepatan berubah tiap detik, daftar pesan cuma render ulang saat status berhenti/jalan berubah
+  const moving = useTablet((s) => (s.me?.spd ?? 0) > state.rules.chatBlockOverKmh)
   const [text, setText] = useState('')
-  const moving = (me?.spd ?? 0) > state.rules.chatBlockOverKmh
   const end = useRef<HTMLDivElement>(null)
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: tandai dibaca saat panel dibuka / pesan baru
