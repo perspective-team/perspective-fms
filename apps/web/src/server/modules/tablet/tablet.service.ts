@@ -451,9 +451,15 @@ export async function p2h(
       tr('{0} poin ditandai X tanpa alasan. Tulis alasan tiap poin X dulu.', String(noReason.length)),
     )
   }
+  // sekali per sesi: kirim ulang (respons hilang di LTE, ketuk dua kali) dapat jawaban yang sama tanpa efek
+  // samping; menyimpan ulang akan menimpa HM awal dan menghentikan truk ke Siap
+  const replay = async () => {
+    const { failed: saved } = await p2hInfo(t.sessionId, t.unitId)
+    const breakdownId = saved.length > 0 ? await openBreakdownForUnit(t.unitId) : null
+    return { ok: saved.length === 0, failed: saved, breakdownId }
+  }
   const { done, prevHm } = await p2hInfo(t.sessionId, t.unitId)
-  // sekali per sesi: kirim ulang (mis. saat sudah Operasi) akan menimpa HM awal dan menghentikan truk ke Siap
-  if (done) throw new AppError(409, 'P2H_DONE', tr('P2H sesi ini sudah dikirim.'))
+  if (done) return replay()
   if (prevHm != null && hm < prevHm) {
     throw Errors.badRequest(
       tr(
@@ -465,7 +471,7 @@ export async function p2h(
   }
   // alasan cuma disimpan untuk poin X
   const failedReasons = Object.fromEntries(failed.map((k) => [k, reasons[k]]))
-  await saveP2h(
+  const saved = await saveP2h(
     t.sessionId,
     {
       items,
@@ -477,6 +483,8 @@ export async function p2h(
     },
     hm,
   )
+  // request lain di sesi yang sama menang duluan: efek sampingnya sudah jalan di sana
+  if (!saved) return replay()
   // HM awal operator ini juga jadi HM akhir sesi sebelumnya di unit ini kalau sesi itu lupa ditutup
   const filledId = await fillMissingHmEnd(db(), { unitId: t.unitId, currentSessionId: t.sessionId, hm })
   if (filledId !== null) {

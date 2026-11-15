@@ -257,12 +257,39 @@ describe.skipIf(skip)('start-work (DB sungguhan)', () => {
     })
   })
 
-  it('P2H dikirim ulang setelah sudah ada: 409 P2H_DONE, truk tidak dihentikan', async () => {
+  it('P2H dikirim ulang setelah sudah ada: jawaban sama, HM dan status tidak berubah', async () => {
     await withRollback(async (sql) => {
       const t = await seed(sql)
       setLive('DT-103', 'operating', null)
-      await expect(p2h(t, { a: true }, {}, 999999)).rejects.toMatchObject({ status: 409, code: 'P2H_DONE' })
+      expect(await p2h(t, { a: true }, {}, 999999)).toEqual({ ok: true, failed: [], breakdownId: null })
       expect(statusSets()).toEqual([])
+      const [row] = await sql<
+        { hm: number | null }[]
+      >`SELECT hm_login AS hm FROM operator_session WHERE id = ${t.sessionId}`
+      expect(row?.hm).not.toBe(999999)
+    })
+  })
+
+  it('P2H tidak lolos dikirim ulang: breakdown yang sama, tidak dibuat lagi', async () => {
+    await withRollback(async (sql) => {
+      const t = await seed(sql, { p2h: { failed: ['oil'] } })
+      openBreakdown.mockResolvedValue(4)
+      expect(await p2h(t, { oil: false }, { oil: 'bocor' }, 999999)).toEqual({
+        ok: false,
+        failed: ['oil'],
+        breakdownId: 4,
+      })
+      expect(statusSets()).toEqual([])
+    })
+  })
+
+  it('P2H dua kali bersamaan: cuma satu yang menyimpan dan mengubah status', async () => {
+    await withRollback(async (sql) => {
+      const t = await seed(sql, { p2h: null })
+      const [a, b] = await Promise.all([p2h(t, { a: true }, {}, 999999), p2h(t, { a: true }, {}, 999999)])
+      expect(a).toEqual({ ok: true, failed: [], breakdownId: null })
+      expect(b).toEqual(a)
+      expect(statusSets()).toHaveLength(1)
     })
   })
 

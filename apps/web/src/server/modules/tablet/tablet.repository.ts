@@ -97,9 +97,15 @@ export async function sessionActive(id: number): Promise<boolean> {
   return !!r
 }
 
-/** Simpan P2H. HM awal ketikan operator menggantikan HM sensor yang dicatat saat login. */
-export async function saveP2h(id: number, p2h: unknown, hm: number) {
-  await db()`UPDATE operator_session SET p2h = ${db().json(p2h as never)}, hm_login = ${hm} WHERE id = ${id}`
+/**
+ * Simpan P2H. HM awal ketikan operator menggantikan HM sensor yang dicatat saat login.
+ * false = sesi ini sudah P2H (kirim ulang / ketuk dua kali): cuma satu request yang menang.
+ */
+export async function saveP2h(id: number, p2h: unknown, hm: number): Promise<boolean> {
+  const rows = await db()`
+    UPDATE operator_session SET p2h = ${db().json(p2h as never)}, hm_login = ${hm}
+    WHERE id = ${id} AND p2h IS NULL RETURNING id`
+  return rows.length > 0
 }
 
 /**
@@ -108,9 +114,14 @@ export async function saveP2h(id: number, p2h: unknown, hm: number) {
  */
 export async function p2hInfo(sessionId: number, unitId: string) {
   const sql = db()
-  const [cur] = await sql<{ done: boolean }[]>`
-    SELECT p2h IS NOT NULL AS done FROM operator_session WHERE id = ${sessionId}`
-  return { done: cur?.done ?? false, prevHm: await unitMaxHm(sql, { unitId, excludeSessionId: sessionId }) }
+  const [cur] = await sql<{ done: boolean; failed: string[] }[]>`
+    SELECT p2h IS NOT NULL AS done, coalesce(p2h->'failed', '[]'::jsonb) AS failed
+    FROM operator_session WHERE id = ${sessionId}`
+  return {
+    done: cur?.done ?? false,
+    failed: cur?.failed ?? [],
+    prevHm: await unitMaxHm(sql, { unitId, excludeSessionId: sessionId }),
+  }
 }
 
 /** Sudah isi form bugar selamat di sesi ini. */

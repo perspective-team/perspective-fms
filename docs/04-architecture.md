@@ -372,7 +372,7 @@ Tablet    GET  /api/tablet/units | GET /api/tablet/roster | POST /api/tablet/log
            `{ kind: fleet|loader|support|none, fleetId, fleetName, loader: { unitId, operatorName }, load, dump, material, target:
            { ritase } | { production, unit }, trucks?, task?, assignedBy, assignedAt, acknowledgedAt }` dari `assignmentFor`)
           (POST /api/tablet/p2h body `{ items, reasons, hm }`: items = 39 kunci a01..a24 + b01..b15 dari `apps/web/src/lib/p2h.ts`,
-           true aman / false X; reasons = alasan per kunci X, wajib untuk tiap X; sekali per sesi (sudah dikirim: 409 `P2H_DONE`); ada X = breakdowns.create B09
+           true aman / false X; reasons = alasan per kunci X, wajib untuk tiap X; sekali per sesi (kirim ulang atau dua request bersamaan: `UPDATE ... AND p2h IS NULL`, yang kalah dapat jawaban sama 200 tanpa efek samping); ada X = breakdowns.create B09
            (breakdown terbuka dipakai ulang: keterangan ditambah + status_set breakdown + cmd:sim breakdown; respon `{ ok, failed, breakdownId }`), tanpa X = Standby S06 "Menunggu perintah" (siap; tablet lanjut ke form Bugar selamat (fit-check), kerja dimulai dari start-work);
            hm = HM awal ketikan operator, ditolak kalau di bawah HM terakhir unit (terbesar dari hm_login/hm_logout sesi
            sebelumnya), disimpan ke `operator_session.hm_login` + `p2h.hm`; state memuat `p2h: { done, lastHm }`;

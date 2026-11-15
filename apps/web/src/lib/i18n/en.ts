@@ -1772,7 +1772,6 @@ export const EN: Record<string, string> = {
   Bawaan: 'Default',
   // Mulai kerja dari kartu Arahan penugasan
   'Kirim P2H dulu sebelum mulai kerja.': 'Send the P2H before starting work.',
-  'P2H sesi ini sudah dikirim.': 'The P2H for this session was already sent.',
   'Unit masih breakdown. Mulai kerja setelah control room menyelesaikan perbaikan.':
     'The unit is still broken down. Start work after the control room completes the repair.',
   'Unit sudah Operasi.': 'The unit is already operating.',
