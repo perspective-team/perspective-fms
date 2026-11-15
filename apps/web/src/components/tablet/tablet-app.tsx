@@ -302,6 +302,9 @@ export function TabletApp() {
           // server cuma punya satu perintah 'sent' per unit: perintah baru menggantikan yang lama
           useTablet.setState({ orders: [o] })
           play('order')
+          // state yang sedang dimuat (mis. sesudah Terima) bisa lebih tua dari perintah ini dan menimpanya:
+          // ambil ulang, TanStack membatalkan request lama jadi respons terbaru yang menang
+          void refetch()
           return
         }
         case 'order_updated': {
