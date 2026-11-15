@@ -42,6 +42,9 @@ export async function createSign(
     await repo.lockIds(tx)
     const at = await repo.nearestSegment(tx, input.lon, input.lat, SIGN_SNAP_M)
     if (!at) throw signNoRoad()
+    // klik/retry dua kali di titik yang sama: rambu yang sudah ada dipakai
+    const same = await repo.samePointAt(tx, { ...at, kind: 'sign', signType: rule.signType })
+    if (same) return { id: same.id, segmentId: at.segmentId, offsetM: at.offsetM, fresh: false }
     const id = await repo.nextSignId(tx)
     await repo.insertSign(tx, {
       id,
@@ -56,10 +59,10 @@ export async function createSign(
       actor,
     })
     await repo.audit(tx, actor, 'road_sign_create', at.segmentId, { id, signType: rule.signType })
-    return { id, segmentId: at.segmentId, offsetM: at.offsetM }
+    return { id, segmentId: at.segmentId, offsetM: at.offsetM, fresh: true }
   })
-  await announce([out.segmentId], actor)
-  return out
+  if (out.fresh) await announce([out.segmentId], actor)
+  return { id: out.id, segmentId: out.segmentId, offsetM: out.offsetM }
 }
 
 export async function updateSign(id: string, patch: UpdateSignInput, actor: string): Promise<{ id: string }> {

@@ -7,9 +7,13 @@ export const STREAMS = {
   ops: 'evt:ops',
 } as const
 
+/**
+ * Jaring pengaman produsen saja: worker memangkas stream sampai id yang sudah di-ACK (XTRIM MINID).
+ * Telemetri sekitar 320 byte per entri, 500k sekitar 160 MB (Redis 512 MB), sekitar 28 menit worker mati di 300 unit.
+ */
 export const STREAM_MAXLEN = {
-  telemetryRaw: 200_000,
-  ops: 50_000,
+  telemetryRaw: 500_000,
+  ops: 200_000,
 } as const
 
 export const CONSUMER_GROUPS = {

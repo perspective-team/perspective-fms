@@ -50,6 +50,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { ApiError, api } from '@/lib/api'
 import { tr } from '@/lib/i18n'
+import { useEventRefetch } from '@/lib/live/event-refetch'
 import { liveOperator } from '@/lib/live/operator'
 import { siteNow, useLive, useUnits, useUnitsField } from '@/lib/live/store'
 import { payloadRowsFrom, useMaterials } from '@/lib/materials'
@@ -131,11 +132,8 @@ export function DispatchBoard() {
   const [replaceFor, setReplaceFor] = useState<string | null>(null)
   const focus = params.get('unit')
 
-  useEffect(() => {
-    const on = () => void qc.invalidateQueries({ queryKey: ['dispatch'] })
-    window.addEventListener('fms:dispatch', on)
-    return () => window.removeEventListener('fms:dispatch', on)
-  }, [qc])
+  // ledakan event (aktivasi fleet 8 truk) jadi paling banyak 1 request per detik
+  useEventRefetch('fms:dispatch', () => void qc.invalidateQueries({ queryKey: ['dispatch'] }))
 
   const order = useMutation({
     mutationFn: (body: Record<string, unknown>) =>

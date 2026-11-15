@@ -429,13 +429,19 @@ export function TabletApp() {
         useTablet.setState({ connected: false })
         if (es?.readyState === EventSource.CLOSED) {
           es.close()
-          const res = await fetch('/api/tablet/state').catch(() => null)
-          if (res?.status === 401) {
+          // satu request: cek sesi sekaligus segarkan state (dulu body dibuang)
+          const r = await refetch()
+          if (stopped) return
+          if (r.error instanceof ApiError && r.error.status === 401) {
             setStage('login')
             return
           }
           retry++
-          timer = setTimeout(connect, Math.min(15_000, 1000 * 2 ** Math.min(retry, 4)))
+          // jitter plus minus 50%: tablet tidak menyambung serentak setelah server restart (#39)
+          timer = setTimeout(
+            connect,
+            Math.min(15_000, 1000 * 2 ** Math.min(retry, 4)) * (0.5 + Math.random()),
+          )
         }
       }
     }
