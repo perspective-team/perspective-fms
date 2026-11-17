@@ -91,22 +91,7 @@ export async function create(input: ActionCreateInput, userId: string, now: Date
 }
 
 export async function update(id: number, patch: ActionPatchInput, now: Date) {
-  const cur = await repo.find(id)
-  if (!cur) throw notFound(id)
-  const status = patch.status ?? cur.status
-  await repo.update(
-    id,
-    {
-      title: patch.title ?? cur.title,
-      description: patch.description === undefined ? cur.description : patch.description || null,
-      pic: patch.pic ?? cur.pic,
-      dueDate: patch.dueDate ?? cur.dueDate,
-      status,
-      // selesai: jam selesai tercatat sekali; dibuka lagi: dikosongkan
-      doneAt: status === 'done' ? (cur.doneAt ?? now) : null,
-    },
-    now,
-  )
+  if (!(await repo.update(id, patch, now))) throw notFound(id)
   const row = await repo.find(id)
   if (!row) throw notFound(id)
   return toDto(row, now)

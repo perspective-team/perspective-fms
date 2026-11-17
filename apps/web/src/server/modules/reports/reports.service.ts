@@ -18,6 +18,9 @@ import {
 import type { MaterialUnit, ShiftCode } from '@fms/shared'
 import { loadSiteConfig } from '@fms/shared/config'
 import { tr, trData } from '@/lib/i18n'
+import { db } from '../../db'
+import { Errors } from '../../http'
+import { publishUi } from '../../ops'
 import { effectiveConfig } from '../settings/settings.service'
 import { type Period, resolvePeriod } from './period'
 import * as repo from './reports.repository'
@@ -346,4 +349,21 @@ export async function breakdownStats(p: Period) {
       }))
       .sort((a, b) => (a.pa ?? 1) - (b.pa ?? 1)),
   }
+}
+
+/** Tim safety menandai overspeed: event, alert, dan jejak aktivitas tersimpan bareng atau tidak sama sekali (#44). */
+export async function updateOverspeed(
+  id: number,
+  b: { status: 'acknowledged' | 'coached' | 'closed'; notes?: string },
+  userId: string,
+  at: Date,
+) {
+  const alert = await db().begin(async (tx) => {
+    const row = await repo.updateOverspeed(tx, id, { status: b.status, notes: b.notes ?? null, userId, at })
+    if (!row) throw Errors.notFound(tr('Event overspeed'))
+    if (b.status === 'acknowledged') return null
+    const note = b.notes ?? (b.status === 'coached' ? 'Sudah dibina' : null)
+    return repo.resolveOverspeedAlert(tx, id, { note, userId, at })
+  })
+  if (alert) await publishUi({ type: 'alert_updated', data: { id: alert.id, status: 'resolved' } as never })
 }

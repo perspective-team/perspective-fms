@@ -5,9 +5,7 @@ import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { localized, tr, trData } from '@/lib/i18n'
 import { requireAccess } from '../../auth/guard'
-import { db } from '../../db'
-import { Errors, ok, parseJson } from '../../http'
-import { publishUi } from '../../ops'
+import { ok, parseJson } from '../../http'
 import { siteNow } from '../units/units.controller'
 import { buildWorkbook, FMT, type SheetSpec } from './excel'
 import { periodQuery, resolvePeriod } from './period'
@@ -66,21 +64,7 @@ export async function overspeedUpdateController(req: Request, rawId: string) {
   const user = await requireAccess('safety')
   const id = z.coerce.number().int().positive().parse(rawId)
   const b = await parseJson(req, overspeedUpdate)
-  const at = await siteNow()
-  const sql = db()
-  const [row] = await sql<{ id: number; unitId: string }[]>`
-    UPDATE overspeed_event SET status = ${b.status}, notes = coalesce(${b.notes ?? null}, notes), handled_by = ${user.userId}, handled_at = ${at}
-    WHERE id = ${id} RETURNING id, unit_id`
-  if (!row) throw Errors.notFound(tr('Event overspeed'))
-  if (b.status !== 'acknowledged') {
-    const [a] = await sql<{ id: number }[]>`
-      UPDATE alert SET status = 'resolved', resolved_at = ${at}, resolved_by = ${user.userId}
-      WHERE ref_table = 'overspeed_event' AND ref_id = ${id} AND status IN ('open', 'acknowledged', 'in_progress') RETURNING id`
-    if (a) {
-      await sql`INSERT INTO alert_activity (alert_id, ts, actor, action, note) VALUES (${a.id}, ${at}, ${user.userId}, 'resolved', ${b.notes ?? (b.status === 'coached' ? 'Sudah dibina' : null)})`
-      await publishUi({ type: 'alert_updated', data: { id: a.id, status: 'resolved' } as never })
-    }
-  }
+  await service.updateOverspeed(id, b, user.userId, await siteNow())
   return ok({ id, status: b.status })
 }
 

@@ -2,7 +2,7 @@ import 'server-only'
 import { loadMaterials, stateSeconds } from '@fms/db'
 import type { StatusSeconds } from '@fms/domain'
 import type { ShiftCode } from '@fms/shared'
-import { db } from '../../db'
+import { db, type Tx } from '../../db'
 
 /**
  * Satu sumber query untuk Ringkasan, halaman analitik, dan Laporan/Export. Semua di [from, to).
@@ -477,4 +477,29 @@ export async function breakdownStats(from: Date, to: Date) {
       FROM breakdown WHERE reported_at >= ${from} AND reported_at < ${to}`,
   ])
   return { categories: cats, summary: mttr[0] ?? { count: 0, mttrMin: null, responseMin: null } }
+}
+
+/** Tandai overspeed; status selain 'acknowledged' ikut menutup alert-nya. Dipanggil di dalam transaksi (#44). */
+export async function updateOverspeed(
+  tx: Tx,
+  id: number,
+  p: { status: string; notes: string | null; userId: string; at: Date },
+) {
+  const [row] = await tx<{ id: number }[]>`
+    UPDATE overspeed_event SET status = ${p.status}, notes = coalesce(${p.notes}, notes), handled_by = ${p.userId}, handled_at = ${p.at}
+    WHERE id = ${id} RETURNING id`
+  return row ?? null
+}
+
+export async function resolveOverspeedAlert(
+  tx: Tx,
+  id: number,
+  p: { note: string | null; userId: string; at: Date },
+) {
+  const [a] = await tx<{ id: number }[]>`
+    UPDATE alert SET status = 'resolved', resolved_at = ${p.at}, resolved_by = ${p.userId}
+    WHERE ref_table = 'overspeed_event' AND ref_id = ${id} AND status IN ('open', 'acknowledged', 'in_progress') RETURNING id`
+  if (a)
+    await tx`INSERT INTO alert_activity (alert_id, ts, actor, action, note) VALUES (${a.id}, ${p.at}, ${p.userId}, 'resolved', ${p.note})`
+  return a ?? null
 }

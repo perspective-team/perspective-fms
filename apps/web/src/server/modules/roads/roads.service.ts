@@ -226,6 +226,9 @@ export async function createRoad(
 
 export async function updateRoad(id: string, patch: UpdateRoadInput, actor: string): Promise<{ id: string }> {
   await db().begin(async (tx) => {
+    // tutup/satu arah dicek terhadap seluruh graf: serialkan dengan perubahan jalan lain (#46),
+    // urutan kunci sama dengan createRoad (lockIds dulu, baru baris ruas)
+    if (patch.isActive === false || patch.twoWay === false) await repo.lockIds(tx)
     const cur = await repo.segmentForUpdate(tx, id)
     if (!cur) throw Errors.notFound(tr('Ruas jalan'))
     if (patch.isActive === false || patch.twoWay === false) {

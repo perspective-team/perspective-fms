@@ -125,6 +125,35 @@ export type ProcessorState = {
 }
 
 const SEEN_OPS_MAX = 5000
+
+/**
+ * Pembeda isi event untuk kunci dedupe. ts dari jam sim (detik bulat, tetap saat dijeda), jadi dua event
+ * beda di detik yang sama (mis. cuaca hujan lalu cerah) jangan dianggap kembar (#49).
+ */
+export function opsDedupeExtra(e: OpsEvent): string {
+  switch (e.type) {
+    case 'status_set':
+      return `${e.status}:${e.reasonCode}`
+    case 'breakdown_updated':
+      return e.status
+    case 'sim_operator_session':
+      return `${e.action}:${e.operatorId}`
+    case 'operator_session':
+      return `${e.operatorId}:${e.hold ?? false}:${e.sessionId}`
+    case 'order_acked':
+      return String(e.orderId)
+    case 'weather_changed':
+      return e.condition
+    case 'fleet_assigned':
+      return String(e.fleetId)
+    case 'fleet_changed':
+      return `${e.fleetId}:${e.active}`
+    case 'session_hm_filled':
+      return String(e.sessionId)
+    default:
+      return ''
+  }
+}
 /** event muat ulang / evaluasi: idempoten, tidak lewat dedupe */
 const RELOAD_OPS = new Set<OpsEvent['type']>([
   'shift_schedule_changed',
@@ -657,19 +686,7 @@ export class Processor {
   private alreadySeen(e: OpsEvent): boolean {
     const unit = 'unitId' in e ? e.unitId : ''
     // ts dari jam sim (detik bulat, tetap saat dijeda): pembeda isi event wajib masuk key
-    const extra =
-      e.type === 'status_set'
-        ? `${e.status}:${e.reasonCode}`
-        : e.type === 'breakdown_updated'
-          ? e.status
-          : e.type === 'sim_operator_session'
-            ? `${e.action}:${e.operatorId}`
-            : e.type === 'operator_session'
-              ? `${e.operatorId}:${e.hold ?? false}:${e.sessionId}`
-              : e.type === 'order_acked'
-                ? String(e.orderId)
-                : ''
-    const key = `${e.type}|${unit}|${e.ts}|${extra}`
+    const key = `${e.type}|${unit}|${e.ts}|${opsDedupeExtra(e)}`
     if (this.seenOps.has(key)) return true
     this.seenOps.add(key)
     if (this.seenOps.size > SEEN_OPS_MAX) {
@@ -939,7 +956,8 @@ export class Processor {
 
   private async handleTimedOutSession(session: OpenSessionRow, at: Date) {
     const u = this.units.get(session.unitId)
-    if (u) {
+    // login baru yang masuk sejak sesi ini ditutup jangan ditimpa "tanpa operator" (#48)
+    if (u && (!u.sessionOperatorId || u.sessionOperatorId === session.operatorId)) {
       // tanda tanpa operator dulu, supaya interval Standby berikut tidak dicatat atas nama operator lama
       applySessionEvent(u, { operatorId: null, hold: true })
       this.operatorChanged(u.id, at.toISOString())

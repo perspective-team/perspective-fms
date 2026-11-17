@@ -55,8 +55,8 @@ const skip = !ready && Boolean(process.env.CI)
 const NOW_DS = '2026-11-07T02:00:00.000Z'
 const INPUT_A = { dsStart: '07:00', nsStart: '19:00', dsIshomaStart: '12:30', nsIshomaStart: '00:30' }
 const INPUT_B = { dsStart: '05:00', nsStart: '17:00', dsIshomaStart: '10:30', nsIshomaStart: '22:30' }
-const SAVE_A = { ...INPUT_A, expectTransitionStart: '2026-11-07T10:00:00.000Z' }
-const SAVE_B = { ...INPUT_B, expectTransitionStart: '2026-11-07T10:00:00.000Z' }
+const SAVE_A = { ...INPUT_A, expectTransitionStart: '2026-11-07T10:00:00.000Z', expectScheduledId: null }
+const SAVE_B = { ...INPUT_B, expectTransitionStart: '2026-11-07T10:00:00.000Z', expectScheduledId: null }
 
 async function open<T>(fn: (sql: Db) => Promise<T>): Promise<T> {
   return withRollback(async (sql) => {
@@ -154,14 +154,29 @@ describe.skipIf(skip)('jam shift (DB sungguhan)', () => {
 
   it('simpan lagi menggantikan yang terjadwal', async () => {
     await open(async (sql) => {
-      await service.save(SAVE_A, 'admin')
-      await service.save(SAVE_B, 'admin')
+      const a = await service.save(SAVE_A, 'admin')
+      const scheduledId = a.versions.find((v) => v.status === 'scheduled')?.id ?? null
+      await service.save({ ...SAVE_B, expectScheduledId: scheduledId }, 'admin')
       const rows = await sql<{ dsStart: string; cancelledAt: Date | null; cancelledBy: string | null }[]>`
         SELECT to_char(ds_start, 'HH24:MI') AS ds_start, cancelled_at, cancelled_by
         FROM shift_schedule WHERE effective_from <> '-infinity' ORDER BY id`
       expect(rows[0]).toMatchObject({ dsStart: '07:00', cancelledBy: 'admin' })
       expect(rows[0]?.cancelledAt?.toISOString()).toBe(NOW_DS)
       expect(rows[1]).toMatchObject({ dsStart: '05:00', cancelledAt: null })
+      expect(await pendingCount(sql)).toBe(1)
+    })
+  })
+
+  it('jadwal terjadwal admin lain yang belum dilihat: 409, jadwal itu tetap (#45)', async () => {
+    await open(async (sql) => {
+      await service.save(SAVE_A, 'admin')
+      const before = await rowCount(sql)
+      // B membuka pratinjau sebelum A simpan, jadi B tidak melihat jadwal terjadwal
+      expect(await fail(service.save(SAVE_B, 'admin'))).toMatchObject({
+        status: 409,
+        code: 'SHIFT_PLAN_STALE',
+      })
+      expect(await rowCount(sql)).toBe(before)
       expect(await pendingCount(sql)).toBe(1)
     })
   })
@@ -201,7 +216,9 @@ describe.skipIf(skip)('jam shift (DB sungguhan)', () => {
       expect(expectTransitionStart).toBe('2026-11-07T22:00:00.000Z')
       simTime = '2026-11-07T22:30:00.000Z' // Min 06.30, DS berjalan: transisi baru 19 jam
       const before = await rowCount(sql)
-      expect(await fail(service.save({ ...input, expectTransitionStart }, 'admin'))).toMatchObject({
+      expect(
+        await fail(service.save({ ...input, expectTransitionStart, expectScheduledId: null }, 'admin')),
+      ).toMatchObject({
         status: 409,
         code: 'SHIFT_PLAN_STALE',
       })

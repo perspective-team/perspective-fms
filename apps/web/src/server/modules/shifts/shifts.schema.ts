@@ -11,9 +11,13 @@ export const shiftChangeSchema = z.object({
 
 export type ShiftChangeBody = z.infer<typeof shiftChangeSchema>
 
-/** `expectTransitionStart` = mulai shift transisi di pratinjau; beda dengan hitungan saat simpan = 409. */
+/**
+ * `expectTransitionStart` = mulai shift transisi di pratinjau; beda dengan hitungan saat simpan = 409.
+ * `expectScheduledId` = id perubahan terjadwal yang dilihat user (null = tidak ada); beda = 409 (#45).
+ */
 export const saveShiftChangeSchema = shiftChangeSchema.extend({
   expectTransitionStart: z.iso.datetime({ offset: true }),
+  expectScheduledId: z.number().int().positive().nullable(),
 })
 
 export type SaveShiftChangeInput = z.infer<typeof saveShiftChangeSchema>

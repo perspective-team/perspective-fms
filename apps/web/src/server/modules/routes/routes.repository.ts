@@ -37,6 +37,8 @@ export async function findOne(id: string) {
 }
 
 export async function nextId(tx: Tx): Promise<string> {
+  // dua simpan barengan jangan dapat nomor sama: kunci sampai transaksi selesai (#43)
+  await tx`SELECT pg_advisory_xact_lock(hashtext('route_id'))`
   const [r] = await tx<{ n: number }[]>`
     SELECT coalesce(max(substring(id FROM '^R-C-(\\d+)$')::int), 0) + 1 AS n FROM route WHERE id ~ '^R-C-\\d+$'`
   return `R-C-${String(r?.n ?? 1).padStart(2, '0')}`
