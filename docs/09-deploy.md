@@ -85,6 +85,14 @@ Feedback 14 Nov 2026: migration `20261114100000_corrective_action.sql` (Tindakan
 
 Audit Tahap 1 dan 2 (15 Nov 2026): migration `20261115000000_worker_idempotency.sql` (kunci unik tabel turunan worker, baris kembar lama dibuang), `20261115010000_breakdown_one_open.sql` (satu breakdown terbuka per unit; breakdown kembar lama yang lebih tua otomatis ditutup `resolved`, `breakdown_open_idx` diganti) dan `20261115020000_message_client_id.sql` (kolom `message.client_id`). Cukup `make up-prod`. Audit Tahap 3 dan 4: `20261115200000_state_daily_rebuild.sql` (mengosongkan `unit_state_daily` sekali, worker mengisi ulang dalam beberapa menit), `20261115300000_master_updated_at.sql`, `20261115300100_trail_hourly.sql` (terisi sendiri oleh worker) dan `20261115400000_audit_indexes.sql` (10 index baru; membuang `unit_state_log_shift_idx`, `alert_roles_gin`, `overspeed_event_geom_gix`; di tabel besar CREATE INDEX mengunci tulis sebentar). Redis sekarang memakai AOF + volume `redis_data`; container Redis dibuat ulang sekali saat update, dan `make db-reset` (`down -v`) ikut menghapus volume itu.
 
+Langkah server untuk update audit (sekali, setelah `dev` masuk `main` dan `Build images` hijau):
+
+1. Backup DB dulu, karena migration membuang baris kembar dan menutup breakdown dobel:
+   `docker compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' > backup-audit.sql`
+2. Cek `SESSION_SECRET` di `.env`. Kalau masih nilai contoh atau kosong, ganti dengan hasil `openssl rand -hex 32`. Sejak audit, web menolak start dengan nilai contoh. Semua orang perlu login ulang setelah secret diganti.
+3. `git pull` lalu `make up-prod` (migration jalan sendiri, Redis dibuat ulang dengan volume baru, web dan worker naik bersamaan).
+4. Cek: `make ps` semua `running`/`healthy`, buka web port 3200, login, dan Live map bergerak.
+
 ## Akun developer
 
 Menu Hak akses cuma bisa dibuka role `admin` dan `developer` (admin sejak 14 Nov; kunci ini tidak bisa diberikan ke role lain). Akunnya tidak punya password bawaan di repo dan tidak muncul di Masuk cepat. Buat atau ganti password-nya di server (password diketik tanpa tampil, tidak tersimpan di history shell):
