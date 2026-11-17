@@ -48,7 +48,9 @@ describe.skipIf(skip)('trail_hourly', () => {
       // jam 00.00 sampai 02.00 sudah tutup pada 02.10
       const n = await refreshTrailHourly(sql, at(4200))
       expect(n).toBeGreaterThan(0)
-      const hours = await sql<{ h: Date }[]>`SELECT DISTINCT hour_start AS h FROM trail_hourly ORDER BY 1`
+      // cuma jam tes (2020): DB lokal bisa sudah berisi rollup worker live
+      const hours = await sql<{ h: Date }[]>`
+        SELECT DISTINCT hour_start AS h FROM trail_hourly WHERE hour_start < ${at(7200)} ORDER BY 1`
       expect(hours.map((r) => r.h.getTime())).toEqual([H1 - 3_600_000, H1])
       expect(await trailSegments(sql, from, to, null)).toEqual(raw)
       expect(await trailSegments(sql, from, to, 'F1')).toEqual(rawF1)
