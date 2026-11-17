@@ -16,6 +16,14 @@ Dari perbaikan audit Tahap 2 (15 Nov, `fix/audit-tahap-1`):
 - **Lapor breakdown (#50)**: tombol Kirim tetap terkunci sesudah sukses sampai lembar berganti. Kalau ambil ulang state gagal (sinyal putus), tombol tetap terkunci sampai lembar ditutup dan dibuka lagi. Asumsi: lebih baik daripada POST kedua + 409.
 - **Index unik perintah (#19)**: kunci advisory per unit dipasang, index unik `dispatch_order (unit_id) WHERE status = 'sent'` (opsional di audit) tidak dipasang. Asumsi: kunci sudah cukup; index bisa menyusul sesudah pitch.
 
+Dari perbaikan audit Tahap 3 dan 4 (15 Nov, `fix/audit-tahap-1`):
+
+- **Edit bentrok (#21)**: cek versi (`expectUpdatedAt`) cuma untuk simpan form penuh (form Site Editor, dialog Master Data unit/operator). Ubah satu isian (sakelar geofence, batas speed langsung di tabel) tetap tanpa cek. Kode delay dan pesan cepat tidak diberi versi. Perlu juga? Asumsi: tidak. (menunggu)
+- **Redis sekarang menyimpan data ke disk (#32)**: `make down` lalu `make up` tidak lagi mulai simulator dari nol, tapi lanjut dari kondisi terakhir. Mau mulai bersih: `make seed` atau Reset di Demo Panel. Server perlu `make up-prod` sekali supaya volume `redis_data` dibuat. (bisa diubah)
+- **Batas antrian telemetri (#32)**: maks 500 ribu entri (bukan 2 juta saran audit) karena memori Redis cuma 512 MB. Cukup untuk sekitar 28 menit worker mati di 300 unit. Peringatan = log worker saja. (bisa diubah)
+- **Ringkasan harian dihitung ulang (#12)**: tiap run cuma 2 hari produksi terakhir. Kalau worker mati lebih dari 2 hari, hari sebelumnya tetap seperti diringkas; kosongkan `unit_state_daily` untuk isi ulang penuh. (bisa diubah)
+- **Periode custom (#22)**: batas 92 hari cuma di API; layar laporan belum punya pemilih tanggal custom. (bisa diubah)
+
 Dari feedback 14 Nov (branch `feat/feedback-14-nov`, tes manual docs/12 bagian "Feedback 14 Nov"):
 
 1. **HM breakdown (16.4)**: sekarang semua otomatis dari telemetri: HMBD = HM saat breakdown dilaporkan, HM selesai = HM saat breakdown ditutup, selisihnya = jam mesin hidup selama perbaikan ("Mesin hidup saat breakdown"). **Abel 14 Nov: siapkan juga opsi catat manual karena belum semua unit otomatis.** Sudah dikerjakan: tombol "Isi HM"/"Ubah HM" di kartu Breakdown, nilai otomatis jadi isian awal, sumber ditandai "manual" (migration `20261114130000_breakdown_hm_source.sql`). Asumsi: HM selesai baru bisa diisi setelah breakdown selesai (sebelumnya worker yang mengisi dari telemetri). (bisa diubah)
