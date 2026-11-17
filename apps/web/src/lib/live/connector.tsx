@@ -22,6 +22,7 @@ export function LiveConnector() {
     let retry = 0
     let timer: ReturnType<typeof setTimeout> | null = null
     let stopped = false
+    let opened = false
     const live = useLive.getState()
 
     const handle = (ev: ServerEvent) => {
@@ -171,6 +172,10 @@ export function LiveConnector() {
       es.onopen = () => {
         retry = 0
         useLive.getState().setConnection('live')
+        // sambung ulang: server tidak memutar ulang alert/chat/perintah selama putus, ambil ulang data.
+        // tanpa ['settings']: isian Pengaturan yang belum disimpan tidak hilang
+        if (opened) void qc.invalidateQueries({ predicate: (q) => q.queryKey[0] !== 'settings' })
+        opened = true
       }
       es.onmessage = (m) => {
         try {

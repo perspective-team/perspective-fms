@@ -4,6 +4,26 @@ Catatan keputusan yang menunggu atau sudah dijawab Abel. Pertanyaan baru ditulis
 
 ## Terbuka
 
+Dari perbaikan audit Tahap 1 (15 Nov, `fix/audit-tahap-1`):
+
+- **PIN tablet (#4)**: saat jeda 30 detik keypad tetap bisa ditekan, server menjawab pesan sisa detik tanpa cek PIN (tanpa hitung mundur di layar). Asumsi: cukup untuk demo; hitung mundur di layar bisa ditambah kalau perlu.
+- **Alert saat replay worker (#5)**: kunci unik dipasang di unit_state_log, cycle, geofence_event, overspeed_event, refuel_event. Tabel `alert` sendiri belum unik; alert overspeed/BBM tidak dobel karena ikut dilewati kalau event-nya sudah ada, tapi alert idle/offline/zona bisa dobel kalau worker crash di tengah batch. Asumsi: jarang, diterima untuk demo.
+
+Dari perbaikan audit Tahap 2 (15 Nov, `fix/audit-tahap-1`):
+
+- **Perintah diganti (#8)**: perintah lama yang diganti perintah baru diumumkan "dibatalkan", jadi tablet sempat menampilkan toast "Perintah dibatalkan" tepat sebelum kartu perintah baru muncul. Asumsi: jujur dan cukup jelas untuk operator; toast bisa disembunyikan khusus untuk penggantian kalau terasa ramai.
+- **Pesan cepat kirim ulang (#17)**: id pesan dipakai ulang selama isi sama dan belum sukses. Kalau operator memang sengaja kirim pesan cepat yang sama dua kali dan yang pertama gagal tanpa respons, yang kedua dianggap kirim ulang (satu pesan). Asumsi: itu yang diinginkan.
+- **Lapor breakdown (#50)**: tombol Kirim tetap terkunci sesudah sukses sampai lembar berganti. Kalau ambil ulang state gagal (sinyal putus), tombol tetap terkunci sampai lembar ditutup dan dibuka lagi. Asumsi: lebih baik daripada POST kedua + 409.
+- **Index unik perintah (#19)**: kunci advisory per unit dipasang, index unik `dispatch_order (unit_id) WHERE status = 'sent'` (opsional di audit) tidak dipasang. Asumsi: kunci sudah cukup; index bisa menyusul sesudah pitch.
+
+Dari perbaikan audit Tahap 3 dan 4 (15 Nov, `fix/audit-tahap-1`):
+
+- **Edit bentrok (#21)**: cek versi (`expectUpdatedAt`) cuma untuk simpan form penuh (form Site Editor, dialog Master Data unit/operator). Ubah satu isian (sakelar geofence, batas speed langsung di tabel) tetap tanpa cek. Kode delay dan pesan cepat tidak diberi versi. Perlu juga? Asumsi: tidak. (menunggu)
+- **Redis sekarang menyimpan data ke disk (#32)**: `make down` lalu `make up` tidak lagi mulai simulator dari nol, tapi lanjut dari kondisi terakhir. Mau mulai bersih: `make seed` atau Reset di Demo Panel. Server perlu `make up-prod` sekali supaya volume `redis_data` dibuat. (bisa diubah)
+- **Batas antrian telemetri (#32)**: maks 500 ribu entri (bukan 2 juta saran audit) karena memori Redis cuma 512 MB. Cukup untuk sekitar 28 menit worker mati di 300 unit. Peringatan = log worker saja. (bisa diubah)
+- **Ringkasan harian dihitung ulang (#12)**: tiap run cuma 2 hari produksi terakhir. Kalau worker mati lebih dari 2 hari, hari sebelumnya tetap seperti diringkas; kosongkan `unit_state_daily` untuk isi ulang penuh. (bisa diubah)
+- **Periode custom (#22)**: batas 92 hari cuma di API; layar laporan belum punya pemilih tanggal custom. (bisa diubah)
+
 Dari feedback 14 Nov (branch `feat/feedback-14-nov`, tes manual docs/12 bagian "Feedback 14 Nov"):
 
 1. **HM breakdown (16.4)**: sekarang semua otomatis dari telemetri: HMBD = HM saat breakdown dilaporkan, HM selesai = HM saat breakdown ditutup, selisihnya = jam mesin hidup selama perbaikan ("Mesin hidup saat breakdown"). **Abel 14 Nov: siapkan juga opsi catat manual karena belum semua unit otomatis.** Sudah dikerjakan: tombol "Isi HM"/"Ubah HM" di kartu Breakdown, nilai otomatis jadi isian awal, sumber ditandai "manual" (migration `20261114130000_breakdown_hm_source.sql`). Asumsi: HM selesai baru bisa diisi setelah breakdown selesai (sebelumnya worker yang mengisi dari telemetri). (bisa diubah)

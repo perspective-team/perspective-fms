@@ -25,6 +25,7 @@ import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { ApiError, api } from '@/lib/api'
 import { localized, tr } from '@/lib/i18n'
+import { createDebouncer } from '@/lib/live/event-refetch'
 import { useLive } from '@/lib/live/store'
 import { ALERT_STATUS, ALERT_TONE } from '@/lib/status'
 import { cn } from '@/lib/utils'
@@ -132,11 +133,14 @@ export function AlertsView() {
     queryFn: () => api<{ items: AlertLite[]; open: number }>(`/api/alerts?${qs}`),
   })
 
-  // alert baru / berubah dari SSE: muat ulang daftar
+  // alert baru / berubah dari SSE: muat ulang daftar, ledakan event jadi paling banyak 1 request per detik
+  const reload = useMemo(
+    () => createDebouncer(() => void qc.invalidateQueries({ queryKey: ['alerts'] }), 1000),
+    [qc],
+  )
+  useEffect(() => () => reload.cancel(), [reload])
   // biome-ignore lint/correctness/useExhaustiveDependencies: dipicu perubahan alert live
-  useEffect(() => {
-    void qc.invalidateQueries({ queryKey: ['alerts'] })
-  }, [liveAlerts, qc])
+  useEffect(() => reload.trigger(), [liveAlerts, reload])
 
   const items = (list.data?.items ?? [])
     .filter((a) => matchesQuery(q, a.unitId, a.title, a.locationLabel, ALERT_TYPE_LABEL[a.type]))

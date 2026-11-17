@@ -191,7 +191,10 @@ export function LoginScreen({
       await api('/api/tablet/login', { method: 'POST', json: { unitId, operatorId: opId, pin: p } })
       onLogin()
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : tr('Gagal masuk. Coba lagi.'))
+      const msg = e instanceof ApiError ? e.message : tr('Gagal masuk. Coba lagi.')
+      setError(msg)
+      // sisa percobaan / jeda 30 detik juga sebagai toast supaya langsung terlihat
+      if (e instanceof ApiError && (e.code === 'INVALID_PIN' || e.code === 'PIN_COOLDOWN')) toast.error(msg)
       setPin('')
     } finally {
       setBusy(false)

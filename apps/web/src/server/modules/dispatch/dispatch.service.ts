@@ -5,7 +5,6 @@ import { type PitArea, pitAt } from '@fms/domain/pit'
 import { KEYS, type OrderKind, type UnitLive } from '@fms/shared'
 import { readJsonFile } from '@fms/shared/config'
 import { tr } from '@/lib/i18n'
-import type { OrderLite } from '@/lib/orders'
 import type { TabletSession } from '../../auth/session'
 import { db } from '../../db'
 import { AppError, Errors } from '../../http'
@@ -24,8 +23,10 @@ import {
   fleets,
   fleetTruckCount,
   getOrder,
+  type InsertedOrder,
   insertOrder,
   openOrdersForUnit,
+  openSuggestion,
   recentOrders,
   setFleetActive,
   suggestions,
@@ -208,9 +209,15 @@ export async function prepareOrder(
 }
 
 /** Sesudah perintah tersimpan: worker (ops), papan + tablet (UI), dan simulator (operator tiruan). */
-export async function announceOrder(order: OrderLite, p: PreparedOrder): Promise<void> {
+export async function announceOrder({ order, replaced }: InsertedOrder, p: PreparedOrder): Promise<void> {
   const { input, at, route } = p
   const actor = p.row.createdBy
+  // perintah lama yang diganti: tablet membuang kartunya (Terima di kartu basi selalu 409)
+  for (const id of replaced)
+    await publishUi(
+      { type: 'order_updated', data: { id, unitId: input.unitId, status: 'cancelled' } },
+      input.unitId,
+    )
   await publishOps({
     type: 'order_created',
     ts: at.toISOString(),
@@ -237,23 +244,33 @@ export async function announceOrder(order: OrderLite, p: PreparedOrder): Promise
 
 export async function createOrder(input: CreateOrderInput, actor: string, opts: CreateOrderOpts = {}) {
   const p = await prepareOrder(input, actor, opts)
-  const order = await insertOrder(p.row)
-  await announceOrder(order, p)
-  return order
+  const inserted = await insertOrder(p.row)
+  await announceOrder(inserted, p)
+  return inserted.order
 }
 
+/**
+ * Setujui saran: semua atau tidak sama sekali. Semua truk dicek dulu (breakdown, fleet nonaktif, sudah di fleet
+ * itu: 409 tanpa mengubah apa pun), baru keputusan + perintah dalam satu transaksi, diumumkan sesudah commit.
+ */
 export async function approveSuggestion(id: number, actor: string) {
-  const at = await siteNow()
-  const s = await decideSuggestion(id, 'approved', actor, at)
-  if (!s) throw Errors.conflict(tr('Saran ini sudah diputuskan atau kedaluwarsa.'))
-  const orders = []
-  for (const unitId of s.unitIds) {
-    orders.push(
-      await createOrder({ unitId, kind: 'assign_fleet', fleetId: s.toFleetId }, actor, { suggestionId: id }),
+  const stale = () => Errors.conflict(tr('Saran ini sudah diputuskan atau kedaluwarsa.'))
+  const s = await openSuggestion(id)
+  if (!s) throw stale()
+  const preps: PreparedOrder[] = []
+  for (const unitId of s.unitIds)
+    preps.push(
+      await prepareOrder({ unitId, kind: 'assign_fleet', fleetId: s.toFleetId }, actor, { suggestionId: id }),
     )
-  }
+  const inserted = await db().begin(async (tx) => {
+    if (!(await decideSuggestion(id, 'approved', actor, await siteNow(), tx))) throw stale()
+    const out: InsertedOrder[] = []
+    for (const p of preps) out.push(await insertOrder(p.row, tx))
+    return out
+  })
+  for (const [i, o] of inserted.entries()) await announceOrder(o, preps[i] as PreparedOrder)
   await publishUi({ type: 'suggestion', data: { id, status: 'approved' } })
-  return { id, status: 'approved', orders }
+  return { id, status: 'approved', orders: inserted.map((o) => o.order) }
 }
 
 export async function rejectSuggestion(id: number, actor: string) {
@@ -297,12 +314,26 @@ export async function setFleet(id: string, active: boolean, actor: string, unitI
   }
   await publishOps({ type: 'fleet_changed', ts: at.toISOString(), actor, fleetId: id, active })
   await sendSim({ cmd: 'fleet_active', fleetId: id, active })
+  // fleet sudah aktif: truk yang ditolak (breakdown, dll.) dilewati dengan alasannya, truk lain tetap dapat perintah
   const orders = []
-  for (const unitId of unitIds)
-    orders.push(await createOrder({ unitId, kind: 'assign_fleet', fleetId: id }, actor))
+  const skipped: { unitId: string; reason: string }[] = []
+  for (const unitId of unitIds) {
+    try {
+      orders.push(await createOrder({ unitId, kind: 'assign_fleet', fleetId: id }, actor))
+    } catch (e) {
+      if (!(e instanceof AppError)) logger.error({ err: e, unitId }, 'perintah aktivasi fleet gagal')
+      skipped.push({
+        unitId,
+        reason:
+          e instanceof AppError
+            ? e.message
+            : tr('Perintah ke {0} gagal dikirim. Kirim ulang dari papan Dispatch.', unitId),
+      })
+    }
+  }
   // global (papan) + kanal tablet alat muat fleet ini (kartu Arahan penugasan ambil ulang)
   await publishUi({ type: 'order_updated', data: { kind: 'fleet', fleetId: id, active } }, f.loaderUnitId)
-  return { id, active, orders }
+  return { id, active, orders, skipped }
 }
 
 /**

@@ -88,12 +88,16 @@ export function TabletApp() {
     queryFn: () => api<FeatureCollection>('/api/tablet/geofences'),
     enabled: stage === 'main',
     staleTime: 60_000,
+    // gagal (sinyal putus saat masuk layar utama): coba lagi tiap 30 detik, tanpa ini zona/batas speed kosong seharian
+    refetchInterval: (q) => (q.state.status === 'error' ? 30_000 : false),
   })
   const roads = useQuery({
     queryKey: ['tablet-roads'],
     queryFn: () => api<{ segments: FeatureCollection; signs: SignCollection }>('/api/tablet/roads'),
     enabled: stage === 'main',
     staleTime: 60_000,
+    // gagal (sinyal putus saat masuk layar utama): coba lagi tiap 30 detik, tanpa ini zona/batas speed kosong seharian
+    refetchInterval: (q) => (q.state.status === 'error' ? 30_000 : false),
   })
 
   // status awal dari state
@@ -295,8 +299,12 @@ export function TabletApp() {
           const o = ev.data as unknown as OrderLite
           if (o.unitId !== unitId || o.status !== 'sent') return
           orderCache.current.set(o.id, o)
-          useTablet.setState((s) => ({ orders: [...s.orders.filter((x) => x.id !== o.id), o] }))
+          // server cuma punya satu perintah 'sent' per unit: perintah baru menggantikan yang lama
+          useTablet.setState({ orders: [o] })
           play('order')
+          // state yang sedang dimuat (mis. sesudah Terima) bisa lebih tua dari perintah ini dan menimpanya:
+          // ambil ulang, TanStack membatalkan request lama jadi respons terbaru yang menang
+          void refetch()
           return
         }
         case 'order_updated': {
@@ -396,12 +404,19 @@ export function TabletApp() {
       }
     }
     let retry = 0
+    let opened = false
     const connect = () => {
       if (stopped) return
       es = new EventSource('/api/tablet/stream')
       es.onopen = () => {
         retry = 0
         useTablet.setState({ connected: true })
+        // sambung ulang: server tidak memutar ulang pesan/perintah/breakdown selama putus
+        if (opened) {
+          void refetch()
+          void refetchRoads()
+        }
+        opened = true
       }
       es.onmessage = (m) => {
         try {
@@ -414,13 +429,19 @@ export function TabletApp() {
         useTablet.setState({ connected: false })
         if (es?.readyState === EventSource.CLOSED) {
           es.close()
-          const res = await fetch('/api/tablet/state').catch(() => null)
-          if (res?.status === 401) {
+          // satu request: cek sesi sekaligus segarkan state (dulu body dibuang)
+          const r = await refetch()
+          if (stopped) return
+          if (r.error instanceof ApiError && r.error.status === 401) {
             setStage('login')
             return
           }
           retry++
-          timer = setTimeout(connect, Math.min(15_000, 1000 * 2 ** Math.min(retry, 4)))
+          // jitter plus minus 50%: tablet tidak menyambung serentak setelah server restart (#39)
+          timer = setTimeout(
+            connect,
+            Math.min(15_000, 1000 * 2 ** Math.min(retry, 4)) * (0.5 + Math.random()),
+          )
         }
       }
     }
@@ -524,10 +545,17 @@ export function TabletApp() {
     )
   }
   if (stage === 'loading' || !state.data || !meta.data) {
-    if (state.isError && !(state.error instanceof ApiError && state.error.status === 401)) {
+    const stateFailed = state.isError && !(state.error instanceof ApiError && state.error.status === 401)
+    if (stateFailed || meta.isError) {
       return (
         <div className="p-8">
-          <ErrorState message={state.error.message} onRetry={() => void state.refetch()} />
+          <ErrorState
+            message={(stateFailed ? state.error : meta.error)?.message ?? ''}
+            onRetry={() => {
+              void state.refetch()
+              void meta.refetch()
+            }}
+          />
         </div>
       )
     }

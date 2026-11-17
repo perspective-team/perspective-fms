@@ -50,6 +50,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { ApiError, api } from '@/lib/api'
 import { tr } from '@/lib/i18n'
+import { useEventRefetch } from '@/lib/live/event-refetch'
 import { liveOperator } from '@/lib/live/operator'
 import { siteNow, useLive, useUnits, useUnitsField } from '@/lib/live/store'
 import { payloadRowsFrom, useMaterials } from '@/lib/materials'
@@ -131,11 +132,8 @@ export function DispatchBoard() {
   const [replaceFor, setReplaceFor] = useState<string | null>(null)
   const focus = params.get('unit')
 
-  useEffect(() => {
-    const on = () => void qc.invalidateQueries({ queryKey: ['dispatch'] })
-    window.addEventListener('fms:dispatch', on)
-    return () => window.removeEventListener('fms:dispatch', on)
-  }, [qc])
+  // ledakan event (aktivasi fleet 8 truk) jadi paling banyak 1 request per detik
+  useEventRefetch('fms:dispatch', () => void qc.invalidateQueries({ queryKey: ['dispatch'] }))
 
   const order = useMutation({
     mutationFn: (body: Record<string, unknown>) =>
@@ -166,13 +164,17 @@ export function DispatchBoard() {
   })
   const fleetAction = useMutation({
     mutationFn: (v: { id: string; action: 'activate' | 'deactivate'; unitIds?: string[] }) =>
-      api(`/api/fleets/${v.id}/${v.action}`, { method: 'POST', json: { unitIds: v.unitIds ?? [] } }),
-    onSuccess: (_d, v) => {
+      api<{ skipped?: { unitId: string; reason: string }[] }>(`/api/fleets/${v.id}/${v.action}`, {
+        method: 'POST',
+        json: { unitIds: v.unitIds ?? [] },
+      }),
+    onSuccess: (d, v) => {
       toast.success(
         v.action === 'activate'
           ? tr('Fleet diaktifkan, perintah terkirim ke truk')
           : tr('Fleet dinonaktifkan'),
       )
+      for (const s of d.skipped ?? []) toast.warning(tr('{0} belum dipindah: {1}', s.unitId, s.reason))
       setActivate(null)
       void qc.invalidateQueries({ queryKey: ['dispatch'] })
     },
@@ -417,6 +419,9 @@ export function DispatchBoard() {
                     order={pendingBy.get(t.id)}
                     highlighted={focus === t.id}
                     onCommand={(body) => order.mutate({ unitId: t.id, ...body })}
+                    busy={
+                      order.isPending && (order.variables as { unitId?: string } | undefined)?.unitId === t.id
+                    }
                     onReplace={() => setReplaceFor(t.id)}
                   />
                 ))}
@@ -427,6 +432,7 @@ export function DispatchBoard() {
               {f.isActive && trucks.length === 0 ? (
                 <button
                   type="button"
+                  disabled={fleetAction.isPending}
                   onClick={() => fleetAction.mutate({ id: f.id, action: 'deactivate' })}
                   className="m-2 text-left text-label text-ink-3 hover:text-ink"
                 >
@@ -464,6 +470,9 @@ export function DispatchBoard() {
                 order={pendingBy.get(t.id)}
                 highlighted={focus === t.id}
                 onCommand={(body) => order.mutate({ unitId: t.id, ...body })}
+                busy={
+                  order.isPending && (order.variables as { unitId?: string } | undefined)?.unitId === t.id
+                }
               />
             ))}
           </div>
@@ -482,6 +491,7 @@ export function DispatchBoard() {
         fleet={activate}
         unassigned={trucksIn(null)}
         onClose={() => setActivate(null)}
+        busy={fleetAction.isPending}
         onConfirm={(ids) =>
           activate && fleetAction.mutate({ id: activate.id, action: 'activate', unitIds: ids })
         }
@@ -501,6 +511,7 @@ function TruckCard({
   highlighted,
   onCommand,
   onReplace,
+  busy,
 }: {
   t: Truck
   /** satuan material fleet, null kalau truk tanpa assignment */
@@ -513,6 +524,8 @@ function TruckCard({
   highlighted: boolean
   onCommand: (body: Record<string, unknown>) => void
   onReplace?: () => void
+  /** perintah ke truk ini masih dikirim: menu dikunci supaya tidak terkirim dobel */
+  busy: boolean
 }) {
   // field yang ditampilkan saja, supaya kartu tidak render ulang tiap posisi baru
   const st = useUnits((s) => s.units[t.id]?.st) ?? 'offline'
@@ -622,6 +635,7 @@ function TruckCard({
       <DropdownMenu>
         <DropdownMenuTrigger
           aria-label={tr('Perintah untuk {0}', t.id)}
+          disabled={busy}
           className="flex w-8 items-center justify-center text-ink-3 hover:bg-surface-3 hover:text-ink"
         >
           <MoreVertical className="size-4" />
@@ -847,20 +861,22 @@ function ActivateDialog({
   unassigned,
   onClose,
   onConfirm,
+  busy,
 }: {
   fleet: Fleet | null
   unassigned: Truck[]
   onClose: () => void
   onConfirm: (ids: string[]) => void
+  busy: boolean
 }) {
   const [picked, setPicked] = useState<string[]>([])
-  useEffect(
-    () =>
-      setPicked(
-        unassigned.filter((t) => fleet && t.modelId === fleet.calibration.truck_model).map((t) => t.id),
-      ),
-    [fleet, unassigned],
-  )
+  // pilihan awal cuma saat dialog dibuka: `unassigned` array baru tiap papan render (KPI 10 detik, status unit),
+  // jadi bergantung ke array itu = centang yang dihapus dispatcher balik sendiri
+  // biome-ignore lint/correctness/useExhaustiveDependencies: lihat komentar di atas
+  useEffect(() => {
+    if (fleet)
+      setPicked(unassigned.filter((t) => t.modelId === fleet.calibration.truck_model).map((t) => t.id))
+  }, [fleet?.id])
   return (
     <Dialog open={!!fleet} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="border-line bg-surface-2">
@@ -902,7 +918,11 @@ function ActivateDialog({
           <Button variant="ghost" onClick={onClose}>
             {tr('Batal')}
           </Button>
-          <Button onClick={() => onConfirm(picked)}>
+          <Button
+            disabled={busy}
+            // truk yang sudah dapat fleet lain sejak dialog dibuka tidak ikut dikirim
+            onClick={() => onConfirm(picked.filter((id) => unassigned.some((t) => t.id === id)))}
+          >
             <Power /> {tr('Aktifkan fleet')}
           </Button>
         </DialogFooter>

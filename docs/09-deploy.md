@@ -13,14 +13,16 @@ Server: Ubuntu 24.04 dengan Docker dan plugin Compose. Semua perintah dijalankan
 sudo apt install -y make
 git clone git@github.com:perspective-team/perspective-fms.git
 cd perspective-fms
-cp .env.example .env
+make .env
 ```
+
+`make .env` menyalin `.env.example` dan langsung mengisi `SESSION_SECRET` acak. Web menolak start kalau `SESSION_SECRET` masih nilai contoh.
 
 Ubah di `.env` sebelum lanjut:
 
 | Key                  | Isi                                                                                                      |
 | -------------------- | -------------------------------------------------------------------------------------------------------- |
-| `SESSION_SECRET`     | hasil `openssl rand -hex 32`                                                                             |
+| `SESSION_SECRET`     | sudah acak dari `make .env`; kalau isi manual, hasil `openssl rand -hex 32`                              |
 | `POSTGRES_PASSWORD`  | password baru. Kalau DB sudah pernah dibuat di server ini, pakai password lama atau DB tidak bisa dibuka |
 | `DEMO_PANEL_ENABLED` | `false` kalau Demo Panel tidak boleh terbuka                                                             |
 | `TRUST_PROXY`        | `true` hanya kalau web di belakang reverse proxy sendiri (baca `X-Forwarded-For`)                        |
@@ -81,6 +83,16 @@ Rambu + import DXF (13 Nov 2026, Site Editor S5): tidak ada migration (rambu mem
 
 Feedback 14 Nov 2026: migration `20261114100000_corrective_action.sql` (Tindakan perbaikan), `20261114120000_admin_access_shifts.sql` (admin dapat Hak akses + Jam shift), dan `20261114130000_breakdown_hm_source.sql` (HM breakdown manual). Cukup `make up-prod`. Truk cadangan DT-108 + DT-214 dan 8 operator cadangan (40 unit, 84 operator) baru masuk setelah `make seed-prod` (isi DB diganti). Tema terang control room tidak butuh langkah server (pilihan disimpan di browser).
 
+Audit Tahap 1 dan 2 (15 Nov 2026): migration `20261115000000_worker_idempotency.sql` (kunci unik tabel turunan worker, baris kembar lama dibuang), `20261115010000_breakdown_one_open.sql` (satu breakdown terbuka per unit; breakdown kembar lama yang lebih tua otomatis ditutup `resolved`, `breakdown_open_idx` diganti) dan `20261115020000_message_client_id.sql` (kolom `message.client_id`). Cukup `make up-prod`. Audit Tahap 3 dan 4: `20261115200000_state_daily_rebuild.sql` (mengosongkan `unit_state_daily` sekali, worker mengisi ulang dalam beberapa menit), `20261115300000_master_updated_at.sql`, `20261115300100_trail_hourly.sql` (terisi sendiri oleh worker) dan `20261115400000_audit_indexes.sql` (10 index baru; membuang `unit_state_log_shift_idx`, `alert_roles_gin`, `overspeed_event_geom_gix`; di tabel besar CREATE INDEX mengunci tulis sebentar). Redis sekarang memakai AOF + volume `redis_data`; container Redis dibuat ulang sekali saat update, dan `make db-reset` (`down -v`) ikut menghapus volume itu.
+
+Langkah server untuk update audit (sekali, setelah `dev` masuk `main` dan `Build images` hijau):
+
+1. Backup DB dulu, karena migration membuang baris kembar dan menutup breakdown dobel:
+   `docker compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' > backup-audit.sql`
+2. Cek `SESSION_SECRET` di `.env`. Kalau masih nilai contoh atau kosong, ganti dengan hasil `openssl rand -hex 32`. Sejak audit, web menolak start dengan nilai contoh. Semua orang perlu login ulang setelah secret diganti.
+3. `git pull` lalu `make up-prod` (migration jalan sendiri, Redis dibuat ulang dengan volume baru, web dan worker naik bersamaan).
+4. Cek: `make ps` semua `running`/`healthy`, buka web port 3200, login, dan Live map bergerak.
+
 ## Akun developer
 
 Menu Hak akses cuma bisa dibuka role `admin` dan `developer` (admin sejak 14 Nov; kunci ini tidak bisa diberikan ke role lain). Akunnya tidak punya password bawaan di repo dan tidak muncul di Masuk cepat. Buat atau ganti password-nya di server (password diketik tanpa tampil, tidak tersimpan di history shell):
@@ -95,12 +107,12 @@ Argumen salah atau kurang membuat perintah berhenti dengan cara pakai, database 
 
 ## Perintah harian
 
-| Perintah       | Fungsi                                     |
-| -------------- | ------------------------------------------ |
-| `make ps`      | status container                           |
-| `make logs`    | log semua service, Ctrl+C untuk keluar     |
-| `make down`    | matikan semua, data DB tetap aman          |
-| `make up-prod` | nyalakan lagi atau update ke image terbaru |
+| Perintah       | Fungsi                                                      |
+| -------------- | ----------------------------------------------------------- |
+| `make ps`      | status container                                            |
+| `make logs`    | log semua service, Ctrl+C untuk keluar                      |
+| `make down`    | matikan semua, data DB dan stream Redis tetap aman (volume) |
+| `make up-prod` | nyalakan lagi atau update ke image terbaru                  |
 
 ## Balik ke versi lama
 

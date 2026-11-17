@@ -104,6 +104,8 @@ export const updateGeofenceSchema = z
     isActive: fields.isActive.optional(),
     geometry: fields.geometry.optional(),
     shape: fields.shape.optional(),
+    /** `updatedAt` saat form dibuka: beda dengan di DB = 409 (perubahan admin lain tidak tertimpa diam-diam) */
+    expectUpdatedAt: z.iso.datetime({ offset: true }).optional(),
   })
-  .refine((o) => Object.keys(o).length > 0, { message: 'Tidak ada yang diubah' })
+  .refine((o) => Object.keys(o).some((k) => k !== 'expectUpdatedAt'), { message: 'Tidak ada yang diubah' })
 export type UpdateGeofenceInput = z.infer<typeof updateGeofenceSchema>

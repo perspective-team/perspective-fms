@@ -15,7 +15,8 @@ export type NewBreakdown = {
   hm?: number | null
 }
 
-export async function insertBreakdown(sql: Db, b: NewBreakdown): Promise<number> {
+/** null = unit sudah punya breakdown terbuka (index unik `breakdown_one_open`, request bersamaan yang kalah). */
+export async function insertBreakdown(sql: Db, b: NewBreakdown): Promise<number | null> {
   const geom =
     b.lon != null && b.lat != null ? sql`ST_SetSRID(ST_MakePoint(${b.lon}, ${b.lat}), 4326)` : sql`NULL`
   const [row] = await sql<{ id: number }[]>`
@@ -23,9 +24,9 @@ export async function insertBreakdown(sql: Db, b: NewBreakdown): Promise<number>
                            hm_at_report)
     VALUES (${b.unitId}, ${b.operatorId}, ${b.categoryCode}, ${b.description}, ${b.source}, ${b.locationLabel},
             ${geom}, ${b.reportedAt}, ${b.hm ?? null})
+    ON CONFLICT (unit_id) WHERE status <> 'resolved' DO NOTHING
     RETURNING id`
-  if (!row) throw new Error('Gagal menyimpan breakdown')
-  return row.id
+  return row?.id ?? null
 }
 
 export async function latestOpenBreakdownId(sql: Db, unitId: string): Promise<number | null> {

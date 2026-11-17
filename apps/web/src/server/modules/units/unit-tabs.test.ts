@@ -158,9 +158,11 @@ describe.skipIf(skip)('tab Kinerja dan Fuel unit (DB sungguhan)', () => {
     await sql`INSERT INTO fit_check (session_id, operator_id, unit_id, slept_6h, on_medication, has_problem, ready, risks, submitted_at)
       VALUES (${a?.id ?? 0}, 'OPR-1001', 'DT-101', false, false, false, true, '{slept_6h}', ${at('2020-03-01T00:40:00Z')})`
     const [c] = await sql<{ code: string }[]>`SELECT code FROM breakdown_category LIMIT 1`
+    // satu breakdown terbuka per unit (index breakdown_one_open): breakdown terbuka DT-101 dari seed ditutup dulu
+    await sql`UPDATE breakdown SET status = 'resolved', resolved_at = reported_at WHERE unit_id = 'DT-101' AND status <> 'resolved'`
     const bd = (reported: string, resolved: string | null) => sql`
-      INSERT INTO breakdown (unit_id, category_code, source, reported_at, resolved_at, hm_at_report, hm_at_resolve, engine_seconds)
-      VALUES ('DT-101', ${c?.code ?? ''}, 'dispatcher', ${at(reported)}, ${resolved ? at(resolved) : null},
+      INSERT INTO breakdown (unit_id, category_code, source, status, reported_at, resolved_at, hm_at_report, hm_at_resolve, engine_seconds)
+      VALUES ('DT-101', ${c?.code ?? ''}, 'dispatcher', ${resolved ? 'resolved' : 'reported'}, ${at(reported)}, ${resolved ? at(resolved) : null},
               ${resolved ? 1234.5 : null}, ${resolved ? 1236.0 : null}, ${resolved ? 900 : null})`
     await bd('2020-03-01T08:00:00Z', '2020-03-01T09:30:00Z')
     await bd('2020-02-29T20:00:00Z', null)

@@ -315,7 +315,7 @@ export async function replace(input: ReplaceInput, actor: string): Promise<Repla
     { target: { replaces: input.brokenUnitId, breakdownId: view.breakdownId, label: view.fleet.name } },
   )
   const at = p.at
-  const order = await db().begin(async (tx) => {
+  const inserted = await db().begin(async (tx) => {
     if (await repo.lockPendingAssign(tx, input.replacementUnitId))
       throw new AppError(
         409,
@@ -347,7 +347,7 @@ export async function replace(input: ReplaceInput, actor: string): Promise<Repla
     fleetId: null,
   })
   await sendSim({ cmd: 'assign_fleet', unitId: input.brokenUnitId, fleetId: null })
-  await announceOrder(order, p)
+  await announceOrder(inserted, p)
   await publishUi({ type: 'site_changed', data: { kind: 'fleets', id: view.fleet.id } })
-  return { kind: 'truck', order, breakdownId: view.breakdownId }
+  return { kind: 'truck', order: inserted.order, breakdownId: view.breakdownId }
 }

@@ -21,6 +21,18 @@ describe('sseResponse', () => {
     while (!done) done = (await reader?.read())?.done ?? true
   })
 
+  it('klien putus saat setup masih jalan: langganan yang dipasang sesudahnya tetap dilepas (#37)', async () => {
+    const cleanup = vi.fn()
+    let finish: () => void = () => {}
+    const res = sseResponse(
+      new Request('http://x'),
+      () => new Promise<() => void>((r) => (finish = () => r(cleanup))),
+    )
+    await res.body?.cancel()
+    finish()
+    await vi.waitFor(() => expect(cleanup).toHaveBeenCalledTimes(1))
+  })
+
   it('klien yang membaca tidak diputus', async () => {
     const cleanup = vi.fn()
     const ref: { send?: (d: string) => void } = {}

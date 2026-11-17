@@ -7,6 +7,15 @@ import type { Logger } from 'pino'
 
 type Job = { name: string; run: (sql: Db) => Promise<void> }
 
+/**
+ * Error sementara (koneksi putus, DB restart, deadlock, serialisasi, server penuh): jangan ditelan, pekerjaan
+ * disimpan untuk dicoba lagi dan batch tidak di-ACK. Error data (22xxx, 23xxx, dll) dicatat lalu dilewati.
+ */
+export const isTransient = (err: unknown) =>
+  /^(08|40001|40P01|53|57P)|^CONN|^ECONN|^ETIMEDOUT|^EPIPE|^ENOTFOUND|^EAI_AGAIN/.test(
+    String((err as { code?: unknown })?.code ?? ''),
+  )
+
 type TelemetryRow = {
   unitId: string
   ts: Date
@@ -68,14 +77,14 @@ export class DbWriter {
 
   /** Jalankan semua pekerjaan tertunda secara berurutan (tidak tumpang tindih). */
   flush(force = false): Promise<void> {
-    this.chain = this.chain.then(() => this.doFlush(force))
+    // flush sebelumnya gagal (error sementara) tidak boleh mengunci antrian: yang berikutnya tetap jalan
+    this.chain = this.chain.catch(() => {}).then(() => this.doFlush(force))
     return this.chain
   }
 
   private async doFlush(force: boolean) {
-    const jobs = this.jobs
-    this.jobs = []
-    for (const j of jobs) {
+    while (this.jobs.length > 0) {
+      const j = this.jobs[0] as Job
       const t0 = performance.now()
       try {
         await j.run(this.sql)
@@ -84,14 +93,15 @@ export class DbWriter {
         st.ms += performance.now() - t0
         this.stats.set(j.name, st)
       } catch (err) {
+        // urutan per unit dijaga: job yang gagal sementara tetap di depan antrian
+        if (isTransient(err)) throw err
         this.log.error({ err, job: j.name }, 'gagal menulis DB')
       }
+      this.jobs.shift()
     }
     if (this.telemetry.length > 0) {
-      const rows = this.telemetry
-      this.telemetry = []
-      for (let i = 0; i < rows.length; i += 2000) {
-        const part = rows.slice(i, i + 2000)
+      while (this.telemetry.length > 0) {
+        const part = this.telemetry.slice(0, 2000)
         try {
           await this.sql`
             INSERT INTO telemetry (unit_id, ts, geom, speed_kmh, heading_deg, ignition, fuel_in_lph, fuel_out_lph,
@@ -117,14 +127,15 @@ export class DbWriter {
                      ignition boolean, fuel_in_lph real, fuel_out_lph real, fuel_total_l float8, payload real, hm numeric)
             ON CONFLICT (unit_id, ts) DO NOTHING`
         } catch (err) {
+          if (isTransient(err)) throw err
           this.log.error({ err, rows: part.length }, 'gagal menyimpan telemetri')
         }
+        this.telemetry.splice(0, part.length)
       }
     }
     if (this.fuel.size > 0 && (force || Date.now() - this.lastFuelFlush > 10_000)) {
-      this.lastFuelFlush = Date.now()
       const entries = [...this.fuel.entries()]
-      this.fuel.clear()
+      this.fuel = new Map()
       const rows = entries.map(([key, d]) => {
         const [unitId, hour] = key.split('|')
         return {
@@ -157,7 +168,16 @@ export class DbWriter {
             idle_fuel_l = fuel_hourly.idle_fuel_l + EXCLUDED.idle_fuel_l,
             working_s = fuel_hourly.working_s + EXCLUDED.working_s,
             distance_m = fuel_hourly.distance_m + EXCLUDED.distance_m`
+        this.lastFuelFlush = Date.now()
       } catch (err) {
+        if (isTransient(err)) {
+          // belum tersimpan: kembalikan ke antrian (digabung dengan yang masuk selama menunggu)
+          for (const [k, d] of entries) {
+            const [unitId, hour] = k.split('|')
+            this.addFuel(unitId ?? '', Number(hour), d)
+          }
+          throw err
+        }
         this.log.error({ err }, 'gagal menyimpan BBM per jam')
       }
     }

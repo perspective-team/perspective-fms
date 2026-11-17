@@ -37,6 +37,7 @@ import { OperatorAvatar } from '@/components/operators/operator-avatar'
 import { LanguageSwitch } from '@/components/shell/language-switch'
 import { Button } from '@/components/ui/button'
 import { ApiError, api } from '@/lib/api'
+import { useDraftId } from '@/lib/client-id'
 import { localized, tr } from '@/lib/i18n'
 import { siteNow, useLive } from '@/lib/live/store'
 import { tabletPhotoUrl } from '@/lib/operator-photo'
@@ -92,13 +93,18 @@ const BD_OTHER = 'B09'
 /** referensi tetap: unit tanpa rute arahan (hindari hitung ulang posisi di rute tiap render) */
 const NO_STEPS: RouteStep[] = []
 
-function useClock() {
+function useClock(ms = 1000) {
   const [, set] = useState(0)
   useEffect(() => {
-    const t = setInterval(() => set((n) => n + 1), 1000)
+    const t = setInterval(() => set((n) => n + 1), ms)
     return () => clearInterval(t)
-  }, [])
+  }, [ms])
   return siteNow()
+}
+
+/** Jam bar atas: cuma elemen ini yang render tiap detik, bukan seluruh layar tablet (#38). */
+function TabletClock() {
+  return <span className="tabular ml-auto text-section font-semibold text-ink">{fmtTimeSec(useClock())}</span>
 }
 
 const REMINDED_KEY = 'fms.tablet.reminded'
@@ -212,7 +218,8 @@ export function TabletMain({
   const messages = useTablet((s) => s.messages)
   const breakdown = useTablet((s) => s.breakdown)
   const connected = useTablet((s) => s.connected)
-  const now = useClock()
+  // jam shift, pengingat, "Lewat n mnt" cukup per 30 detik; jam detik ada di TabletClock
+  const now = useClock(30_000)
   const broadcast = usePendingBroadcast()
   const [courseUp, setCourseUp] = useState(true)
   /** unit lain yang dipencet di peta (kartu info + kamera ikut unit itu) */
@@ -344,7 +351,7 @@ export function TabletMain({
         ) : null}
         <span className="text-section text-ink-2 max-md:hidden">{state.shift.name}</span>
         {/* jam di kanan, dekat status koneksi (feedback 14 Nov) */}
-        <span className="tabular ml-auto text-section font-semibold text-ink">{fmtTimeSec(now)}</span>
+        <TabletClock />
         <span className="flex items-center gap-2 text-dense text-ink-2">
           <span
             aria-hidden
@@ -895,9 +902,9 @@ function BreakdownReport({ refresh }: { refresh: () => void }) {
       // overlay tetap terbuka: lembar berganti jadi Status breakdown begitu breakdown masuk state
       useTablet.setState({ overlay: 'breakdown' })
       refresh()
+      // tetap terkunci sampai lembar berganti: tap kedua dulu kirim POST lagi dan dapat 409 "masih punya breakdown"
     } catch (e) {
       toast.error(e instanceof ApiError ? e.message : tr('Laporan belum terkirim, coba lagi'))
-    } finally {
       setBusy(false)
     }
   }
@@ -1382,9 +1389,9 @@ function EventSheet({
 
 function ChatSheet({ state, onClose }: { state: TabletState; onClose: () => void }) {
   const messages = useTablet((s) => s.messages)
-  const me = useTablet((s) => s.me)
+  // boolean saja: posisi/kecepatan berubah tiap detik, daftar pesan cuma render ulang saat status berhenti/jalan berubah
+  const moving = useTablet((s) => (s.me?.spd ?? 0) > state.rules.chatBlockOverKmh)
   const [text, setText] = useState('')
-  const moving = (me?.spd ?? 0) > state.rules.chatBlockOverKmh
   const end = useRef<HTMLDivElement>(null)
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: tandai dibaca saat panel dibuka / pesan baru
@@ -1401,12 +1408,21 @@ function ChatSheet({ state, onClose }: { state: TabletState; onClose: () => void
     }
   }, [messages.length])
 
+  const [sending, setSending] = useState(false)
+  const draft = useDraftId()
+  // terkunci selama kirim (ketuk dua kali di kabin yang getar); kirim ulang isi yang sama memakai id yang sama
   const send = async (body: string, quickCode: string | null) => {
+    if (sending) return
+    setSending(true)
     try {
-      await api('/api/tablet/messages', { method: 'POST', json: { body, quickCode } })
+      const clientId = draft.idFor(`${quickCode ?? ''}|${body}`)
+      await api('/api/tablet/messages', { method: 'POST', json: { body, quickCode, clientId } })
+      draft.sent()
       setText('')
     } catch (e) {
       toast.error(e instanceof ApiError ? e.message : tr('Pesan belum terkirim'))
+    } finally {
+      setSending(false)
     }
   }
 
@@ -1451,6 +1467,7 @@ function ChatSheet({ state, onClose }: { state: TabletState; onClose: () => void
                 variant="secondary"
                 size="touch"
                 className="h-16 justify-start whitespace-normal text-left"
+                disabled={sending}
                 onClick={() => void send(q.text, q.code)}
               >
                 {q.text}
@@ -1485,7 +1502,7 @@ function ChatSheet({ state, onClose }: { state: TabletState; onClose: () => void
                 maxLength={500}
                 className="h-16 min-w-0 flex-1 resize-none rounded-control border border-line bg-surface-2 px-4 py-4 text-section text-ink placeholder:text-ink-3 focus:border-accent-line focus:outline-none md:h-auto md:min-h-32"
               />
-              <Button type="submit" size="touch" className="md:h-16" disabled={!text.trim()}>
+              <Button type="submit" size="touch" className="md:h-16" disabled={!text.trim() || sending}>
                 {tr('Kirim')}
               </Button>
             </form>
@@ -1500,7 +1517,8 @@ function ChatSheet({ state, onClose }: { state: TabletState; onClose: () => void
 function OrderCard({ loaders, onAccepted }: { loaders: Record<string, string>; onAccepted: () => void }) {
   const orders = useTablet((s) => s.orders)
   const [busy, setBusy] = useState(false)
-  const o = orders[0]
+  // perintah terbaru yang berlaku (perintah lama untuk unit yang sama sudah dibatalkan server)
+  const o = orders.at(-1)
   if (!o) return null
   return (
     <div
@@ -1530,7 +1548,12 @@ function OrderCard({ loaders, onAccepted }: { loaders: Record<string, string>; o
             useTablet.setState((s) => ({ orders: s.orders.filter((x) => x.id !== o.id) }))
             onAccepted()
           } catch (e) {
-            toast.error(e instanceof ApiError ? e.message : tr('Belum terkirim, coba lagi'))
+            if (e instanceof ApiError && e.status === 409) {
+              // dibatalkan / diganti / sudah diterima: buang kartu basi, ambil ulang perintah yang berlaku
+              useTablet.setState((s) => ({ orders: s.orders.filter((x) => x.id !== o.id) }))
+              toast.info(e.message)
+              onAccepted()
+            } else toast.error(e instanceof ApiError ? e.message : tr('Belum terkirim, coba lagi'))
           } finally {
             setBusy(false)
           }

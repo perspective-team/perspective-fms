@@ -54,6 +54,8 @@ async function main() {
   ])
 
   if (!cfg.SIM_ENABLED) {
+    // jam simulasi lama jangan tertinggal: worker dan web lalu memakai jam dinding (alat asli)
+    await redis.del(KEYS.simClock)
     log.info({}, 'SIM_ENABLED=false: simulator tidak berjalan (data dari alat asli)')
     return
   }
@@ -63,16 +65,29 @@ async function main() {
 
   // --- tentukan titik mulai
   const fixedStart = cfg.SIM_START_TIME ? Date.parse(cfg.SIM_START_TIME) : null
-  const targetNow = () => fixedStart ?? Date.now()
+  // jam site tidak pernah mundur: jam terakhir yang sudah dikirim (hash sim:clock, dihapus `make seed`) jadi batas bawah
+  const lastSent = Date.parse((await redis.hget(KEYS.simClock, 'simTime')) ?? '')
+  const floor = Number.isFinite(lastSent) ? lastSent : 0
+  const targetNow = () => Math.max(fixedStart ?? Date.now(), floor)
+  if (fixedStart && fixedStart < floor)
+    log.warn(
+      { simTime: new Date(floor).toISOString() },
+      'SIM_START_TIME lebih awal dari jam terakhir, dipakai jam terakhir',
+    )
   const opts = {
     seed: cfg.SIM_SEED,
     emitIntervalS: cfg.SIM_EMIT_INTERVAL_S,
     randomEvents: cfg.SIM_RANDOM_EVENTS,
     randomWeather: cfg.SIM_RANDOM_WEATHER,
   }
+  // warm-up dari awal shift tetap jalan, tapi data yang lebih tua dari jam terakhir tidak dikirim lagi
   const sink = {
-    telemetry: (m: Parameters<Publisher['telemetry']>[0]) => pub.telemetry(m),
-    ops: (e: Parameters<Publisher['op']>[0]) => pub.op(e),
+    telemetry: (m: Parameters<Publisher['telemetry']>[0]) => {
+      if (Date.parse(m.ts) >= floor) pub.telemetry(m)
+    },
+    ops: (e: Parameters<Publisher['op']>[0]) => {
+      if (Date.parse(e.ts) >= floor) pub.op(e)
+    },
   }
 
   // --- perintah dari control room (diterapkan di awal tick live berikutnya). Subscribe sebelum membaca
@@ -129,7 +144,7 @@ async function main() {
       eng.advance(step)
       await pub.flush()
       if (++chunks % 10 === 0) {
-        await pub.clock(eng.simTime, eng.speed, false, eng.weather)
+        if (eng.simTime >= floor) await pub.clock(eng.simTime, eng.speed, false, eng.weather)
         await saveSnapshot()
         let lag = await pub.lag()
         while (running && lag > MAX_LAG) {

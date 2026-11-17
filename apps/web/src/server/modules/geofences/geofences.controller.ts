@@ -28,6 +28,7 @@ export async function listController() {
         isActive: g.isActive,
         source: g.props.source === 'editor' ? 'editor' : 'site',
         shape: g.props.shape ?? { kind: 'polygon' },
+        updatedAt: g.updatedAt.toISOString(),
       },
     })),
   }

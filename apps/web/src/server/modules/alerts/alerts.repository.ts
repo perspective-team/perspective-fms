@@ -85,22 +85,25 @@ export async function updateAlertStatus(
 ): Promise<AlertLite | null> {
   return db().begin(async (tx) => {
     const sql = tx as unknown as ReturnType<typeof db>
+    // cuma alert yang masih terbuka yang boleh maju: assign/ack telat tidak membuka lagi alert yang sudah selesai,
+    // resolve ulang tidak menimpa resolved_by. null = alert tidak ada atau sudah selesai.
+    const OPEN_STATUSES = sql(['open', 'acknowledged', 'in_progress'])
     let row: Row | undefined
     if (next === 'acknowledged') {
       ;[row] = await sql<Row[]>`
         UPDATE alert SET status = CASE WHEN status = 'open' THEN 'acknowledged' ELSE status END,
                acknowledged_at = coalesce(acknowledged_at, ${at}), acknowledged_by = coalesce(acknowledged_by, ${actor})
-        WHERE id = ${id} RETURNING ${sql.unsafe(ALERT_COLUMNS)}`
+        WHERE id = ${id} AND status IN ${OPEN_STATUSES} RETURNING ${sql.unsafe(ALERT_COLUMNS)}`
     } else if (next === 'in_progress') {
       ;[row] = await sql<Row[]>`
         UPDATE alert SET status = 'in_progress', acknowledged_at = coalesce(acknowledged_at, ${at}),
                acknowledged_by = coalesce(acknowledged_by, ${actor})
-        WHERE id = ${id} RETURNING ${sql.unsafe(ALERT_COLUMNS)}`
+        WHERE id = ${id} AND status IN ${OPEN_STATUSES} RETURNING ${sql.unsafe(ALERT_COLUMNS)}`
     } else if (next === 'resolved' || next === 'dismissed') {
       ;[row] = await sql<Row[]>`
         UPDATE alert SET status = ${next}, resolved_at = ${at}, resolved_by = ${actor},
                acknowledged_at = coalesce(acknowledged_at, ${at}), acknowledged_by = coalesce(acknowledged_by, ${actor})
-        WHERE id = ${id} RETURNING ${sql.unsafe(ALERT_COLUMNS)}`
+        WHERE id = ${id} AND status IN ${OPEN_STATUSES} RETURNING ${sql.unsafe(ALERT_COLUMNS)}`
     } else {
       ;[row] = await sql<Row[]>`SELECT ${sql.unsafe(ALERT_COLUMNS)} FROM alert WHERE id = ${id}`
     }

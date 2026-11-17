@@ -101,8 +101,25 @@ export async function lossByReason(from: Date, to: Date) {
 }
 
 /**
+ * Excavator -> satu fleet per periode: fleet yang paling banyak dia muat, kalau tidak memuat apa pun fleet aktifnya.
+ * Bukan `fleet.loader_unit_id` langsung: setelah ganti excavator, fleet donor (nonaktif) masih menunjuk excavator
+ * yang sama, jadi BBM dan jamnya terhitung di dua fleet dan excavator yang rusak hilang.
+ */
+function loaderFleet(from: Date, to: Date) {
+  return db()`
+    SELECT DISTINCT ON (unit_id) unit_id, fleet_id FROM (
+      SELECT loader_unit_id AS unit_id, fleet_id, count(*) AS n FROM cycle
+      WHERE dump_end_at >= ${from} AND dump_end_at < ${to} AND status <> 'suspect'
+        AND loader_unit_id IS NOT NULL AND fleet_id IS NOT NULL
+      GROUP BY 1, 2
+      UNION ALL SELECT loader_unit_id, id, 0 FROM fleet WHERE is_active
+    ) x
+    ORDER BY unit_id, n DESC, fleet_id`
+}
+
+/**
  * Jam Standby/Delay per alasan per fleet. Truk ikut fleet tempat ritasenya paling banyak di periode,
- * excavator ikut fleet yang dimuatnya (`fleet.loader_unit_id`).
+ * excavator lewat `loaderFleet` (aturan yang sama).
  */
 export async function lossByFleet(from: Date, to: Date) {
   const src = (await stateSeconds(db(), from, to)).query
@@ -111,7 +128,7 @@ export async function lossByFleet(from: Date, to: Date) {
       (SELECT DISTINCT ON (unit_id) unit_id, fleet_id FROM cycle
        WHERE dump_end_at >= ${from} AND dump_end_at < ${to} AND status <> 'suspect' AND fleet_id IS NOT NULL
        GROUP BY unit_id, fleet_id ORDER BY unit_id, count(*) DESC)
-      UNION SELECT loader_unit_id, id FROM fleet
+      UNION (${loaderFleet(from, to)})
     )
     SELECT uf.fleet_id, d.name, (sum(s.seconds) / 3600)::float8 AS hours
     FROM (${src}) s JOIN uf USING (unit_id) JOIN delay_code d ON d.code = s.reason_code
@@ -231,9 +248,10 @@ export async function fuelByFleet(from: Date, to: Date) {
       SELECT fa.fleet_id, sum(fh.fuel_used_l) AS liter FROM fuel_hourly fh
       JOIN fleet_assignment fa ON fa.unit_id = fh.unit_id AND fh.hour_start >= fa.started_at AND fh.hour_start < coalesce(fa.ended_at, 'infinity')
       WHERE fh.hour_start >= ${from} AND fh.hour_start < ${to} AND fa.fleet_id IS NOT NULL GROUP BY fa.fleet_id
+    ), lf AS (${loaderFleet(from, to)}
     ), loader AS (
-      SELECT f.id AS fleet_id, sum(fh.fuel_used_l) AS liter FROM fleet f JOIN fuel_hourly fh ON fh.unit_id = f.loader_unit_id
-      WHERE fh.hour_start >= ${from} AND fh.hour_start < ${to} GROUP BY f.id
+      SELECT lf.fleet_id, sum(fh.fuel_used_l) AS liter FROM lf JOIN fuel_hourly fh ON fh.unit_id = lf.unit_id
+      WHERE fh.hour_start >= ${from} AND fh.hour_start < ${to} GROUP BY lf.fleet_id
     )
     SELECT p.fleet_id, p.material_code, p.volume, coalesce(t.liter, 0) + coalesce(l.liter, 0) AS liter
     FROM prod p LEFT JOIN truck t USING (fleet_id) LEFT JOIN loader l USING (fleet_id) ORDER BY p.fleet_id`

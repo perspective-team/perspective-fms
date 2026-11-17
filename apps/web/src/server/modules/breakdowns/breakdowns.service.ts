@@ -49,11 +49,11 @@ export async function create(
 ) {
   if (!(await categoryExists(input.categoryCode)))
     throw Errors.badRequest(tr('Kategori breakdown tidak dikenal.'))
-  if (await openBreakdownForUnit(input.unitId)) {
-    throw Errors.conflict(
+  const stillOpen = () =>
+    Errors.conflict(
       tr('{0} masih punya breakdown yang belum selesai. Perbarui laporan yang ada.', input.unitId),
     )
-  }
+  if (await openBreakdownForUnit(input.unitId)) throw stillOpen()
   const pos = await livePosition(input.unitId)
   const at = await siteNow()
   const id = await insertBreakdown(db(), {
@@ -68,6 +68,8 @@ export async function create(
     reportedAt: at,
     hm: pos?.hm ?? null,
   })
+  // laporan lain untuk unit ini masuk di antara cek dan simpan
+  if (id === null) throw stillOpen()
   // worker membuat alert & mengubah status unit; simulator membuat unit berhenti
   await publishOps({
     type: 'breakdown_reported',
@@ -174,10 +176,18 @@ export async function update(id: number, input: UpdateBreakdownInput, actor: str
       await sendSim({ cmd: 'go_to', unitId: b.assignedTo, nodeId: 'WS', onArrive: 'standby' })
     }
   } else {
-    await setStatus(id, next, at, {
-      assignedTo: input.action === 'dispatch' ? input.assignee : undefined,
-      acknowledgedBy: actor,
-    })
+    const written = await setStatus(
+      id,
+      next,
+      at,
+      { assignedTo: input.action === 'dispatch' ? input.assignee : undefined, acknowledgedBy: actor },
+      { status: b.status, assignedTo: b.assignedTo },
+    )
+    // yang pertama menang: yang kalah dapat 409 sebelum ada perintah ke simulator (dua LV jalan, tahap mundur)
+    if (!written)
+      throw Errors.conflict(
+        tr('Breakdown ini baru saja diubah. Muat ulang papan untuk melihat status terbaru.'),
+      )
     if (input.action === 'dispatch' && /^LV-\d{2}$/.test(input.assignee) && b.lon != null && b.lat != null) {
       await sendSim({
         cmd: 'go_to',

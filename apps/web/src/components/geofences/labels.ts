@@ -76,4 +76,6 @@ export type GfProps = {
   isActive: boolean
   source: 'editor' | 'site'
   shape: { kind: 'polygon' } | { kind: 'circle'; center: [number, number]; radiusM: number }
+  /** versi baris (ISO) dari /api/site/geofences, dikirim balik saat simpan sebagai `expectUpdatedAt` */
+  updatedAt?: string
 }

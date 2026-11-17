@@ -97,9 +97,15 @@ export async function sessionActive(id: number): Promise<boolean> {
   return !!r
 }
 
-/** Simpan P2H. HM awal ketikan operator menggantikan HM sensor yang dicatat saat login. */
-export async function saveP2h(id: number, p2h: unknown, hm: number) {
-  await db()`UPDATE operator_session SET p2h = ${db().json(p2h as never)}, hm_login = ${hm} WHERE id = ${id}`
+/**
+ * Simpan P2H. HM awal ketikan operator menggantikan HM sensor yang dicatat saat login.
+ * false = sesi ini sudah P2H (kirim ulang / ketuk dua kali): cuma satu request yang menang.
+ */
+export async function saveP2h(id: number, p2h: unknown, hm: number): Promise<boolean> {
+  const rows = await db()`
+    UPDATE operator_session SET p2h = ${db().json(p2h as never)}, hm_login = ${hm}
+    WHERE id = ${id} AND p2h IS NULL RETURNING id`
+  return rows.length > 0
 }
 
 /**
@@ -108,9 +114,14 @@ export async function saveP2h(id: number, p2h: unknown, hm: number) {
  */
 export async function p2hInfo(sessionId: number, unitId: string) {
   const sql = db()
-  const [cur] = await sql<{ done: boolean }[]>`
-    SELECT p2h IS NOT NULL AS done FROM operator_session WHERE id = ${sessionId}`
-  return { done: cur?.done ?? false, prevHm: await unitMaxHm(sql, { unitId, excludeSessionId: sessionId }) }
+  const [cur] = await sql<{ done: boolean; failed: string[] }[]>`
+    SELECT p2h IS NOT NULL AS done, coalesce(p2h->'failed', '[]'::jsonb) AS failed
+    FROM operator_session WHERE id = ${sessionId}`
+  return {
+    done: cur?.done ?? false,
+    failed: cur?.failed ?? [],
+    prevHm: await unitMaxHm(sql, { unitId, excludeSessionId: sessionId }),
+  }
 }
 
 /** Sudah isi form bugar selamat di sesi ini. */
@@ -203,13 +214,14 @@ export async function tabletContext(unitId: string, operatorId: string) {
  * shortcut: menghitung baris unit_state_log, interval yang terpotong ganti aktivitas/shift terhitung lebih dari
  * sekali; cukup untuk urutan, ganti ke hitung episode kalau angkanya mau ditampilkan.
  */
-export async function delayCodesForTablet(unitId: string, since: Date) {
+export async function delayCodesForTablet(unitId: string, since: Date, until: Date) {
   return db()<{ code: string; category: string; name: string; pinned: boolean; uses: number }[]>`
     SELECT d.code, d.category, d.name, d.pinned, coalesce(u.n, 0)::int AS uses
     FROM delay_code d
     LEFT JOIN (
       SELECT reason_code, count(*) AS n FROM unit_state_log
-      WHERE unit_id = ${unitId} AND started_at >= ${since} AND reason_code IS NOT NULL
+      WHERE unit_id = ${unitId} AND started_at >= ${since} AND started_at < ${until} AND reason_code IS NOT NULL
+        AND (ended_at IS NULL OR ended_at > started_at) -- interval 0 detik bukan pemakaian
       GROUP BY reason_code
     ) u ON u.reason_code = d.code
     WHERE d.is_active
@@ -225,8 +237,9 @@ export async function reasonCategory(code: string): Promise<string | null> {
  * Rute dari perintah `follow_route` yang sedang berlaku: perintah terakhir yang sudah diterima unit
  * adalah `follow_route` (belum diganti perintah lain, mis. Lanjut kerja), belum selesai (selesai saat unit tiba,
  * jadi rute lama tidak menimpa rute fleet setelah Mulai kerja), dan diterima dalam 12 jam terakhir.
+ * `now` = jam site (`siteNow()`), sama dengan jam `acknowledged_at` ditulis; bukan now() DB.
  */
-export async function activeOrderRoute(unitId: string) {
+export async function activeOrderRoute(unitId: string, now: Date) {
   const [r] = await db()<
     {
       orderId: number
@@ -245,6 +258,6 @@ export async function activeOrderRoute(unitId: string) {
           ORDER BY acknowledged_at DESC, id DESC LIMIT 1) o
     JOIN route r ON r.id = o.route_id
     LEFT JOIN road_node n ON n.id = r.to_node
-    WHERE o.kind = 'follow_route' AND o.status IN ('acknowledged', 'in_progress') AND r.geom IS NOT NULL AND o.acknowledged_at > now() - interval '12 hours'`
+    WHERE o.kind = 'follow_route' AND o.status IN ('acknowledged', 'in_progress') AND r.geom IS NOT NULL AND o.acknowledged_at > ${now}::timestamptz - interval '12 hours'`
   return r ?? null
 }

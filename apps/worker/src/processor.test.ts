@@ -1,5 +1,6 @@
 // Tes Processor tanpa DB: ctx, sql, redis, dan writer di-stub.
 import type { Db } from '@fms/db'
+import { shiftAt } from '@fms/domain'
 import type { Redis } from '@fms/shared/redis'
 import { describe, expect, it, vi } from 'vitest'
 import type { Ctx } from './context'
@@ -139,6 +140,28 @@ describe('Processor: tiba di tujuan perintah', () => {
     })
   })
 
+  it('GPS tanpa fix: posisi terakhir dipakai, sensor lain tetap masuk (#25)', () => {
+    const p = makeProcessor([liveUnit('DT-103', {})], interpretation({ x: 5, y: 0 }))
+    p.handleTelemetry({
+      v: 1,
+      unitId: 'DT-103',
+      ts: new Date(TS + 60_000).toISOString(),
+      lon: 0,
+      lat: 0,
+      gpsFix: 'none',
+      speedKmh: 0,
+      headingDeg: 0,
+      ignition: false,
+      hm: 1234,
+    } as never)
+    const ctx = (p as unknown as { ctx: Ctx }).ctx
+    expect(ctx.interpreter.process).toHaveBeenCalledWith(
+      expect.objectContaining({ lon: 116.85, lat: -0.62, ignition: false }),
+      expect.anything(),
+    )
+    expect(p.units.get('DT-103')).toMatchObject({ lon: 116.85, lat: -0.62, hm: 1234, ign: false })
+  })
+
   it('target fleet (area front + processor) dikirim ke interpreter', () => {
     const p = makeProcessor([liveUnit('DT-103', {})], interpretation({ x: 5, y: 0 }))
     p.handleTelemetry({ v: 1, unitId: 'DT-103', ts: new Date(TS + 60_000).toISOString() } as never)
@@ -187,6 +210,33 @@ describe('Processor: ritase truk yang dipindah fleet di tengah siklus', () => {
       end,
     )
     expect(onCycle).toHaveBeenCalledWith('DT-101', 'F1', end)
+  })
+})
+
+describe('Processor: jam data mundur', () => {
+  it('sampel lebih tua dari interval terbuka (shift sebelumnya) tidak memotong shift ke belakang', () => {
+    const since = TS + 12 * 3_600_000 // interval terbuka di shift berikutnya ("masa depan")
+    const s = shiftAt(new Date(since))
+    const u = liveUnit('DT-101', { since, hasOpenLog: true, logShiftKey: `${s.shiftDate}:${s.code}` })
+    const p = makeProcessor([u])
+    for (let i = 0; i < 5; i++) {
+      // biome-ignore lint/suspicious/noExplicitAny: akses method private untuk tes
+      ;(p as any).splitAtShift(u, TS + i * 1000)
+    }
+    const w = (p as unknown as { writer: DbWriter }).writer
+    expect(w.enqueue).not.toHaveBeenCalled()
+    expect(u).toMatchObject({ since, logShiftKey: `${s.shiftDate}:${s.code}`, status: 'operating' })
+  })
+
+  it('sampel yang benar-benar melewati batas shift tetap memotong', () => {
+    const s = shiftAt(new Date(TS))
+    const u = liveUnit('DT-101', { hasOpenLog: true, logShiftKey: `${s.shiftDate}:${s.code}` })
+    const p = makeProcessor([u])
+    // biome-ignore lint/suspicious/noExplicitAny: akses method private untuk tes
+    ;(p as any).splitAtShift(u, s.end.getTime() + 1000)
+    const w = (p as unknown as { writer: DbWriter }).writer
+    expect(w.enqueue).toHaveBeenCalledTimes(1)
+    expect(u.since).toBe(s.end.getTime())
   })
 })
 

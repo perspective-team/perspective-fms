@@ -45,6 +45,7 @@ import { db } from '../../db'
 import { AppError, Errors } from '../../http'
 import { publishOps, publishUi, sendSim } from '../../ops'
 import { redis } from '../../redis'
+import { readyRedis } from '../../redis-ready'
 import { getBreakdown, openBreakdownForUnit } from '../breakdowns/breakdowns.repository'
 import * as breakdowns from '../breakdowns/breakdowns.service'
 import { listMessages } from '../chat/chat.repository'
@@ -163,14 +164,53 @@ export async function rosterPhoto(unitId: string, operatorId: string) {
   return operatorPhoto(operatorId)
 }
 
-// PIN salah tidak pernah mengunci login (keputusan Abel 8 Nov): operator di lapangan tidak boleh tertahan di luar unit
+export const PIN_MAX_FAILS = 5
+export const PIN_COOLDOWN_S = 30
+
+const pinCooldown = (seconds: number) =>
+  new AppError(
+    429,
+    'PIN_COOLDOWN',
+    tr(
+      'PIN salah {0} kali. Tunggu {1} detik lalu coba lagi, atau hubungi pengawas.',
+      String(PIN_MAX_FAILS),
+      String(seconds),
+    ),
+  )
+
+// PIN salah tidak mengunci permanen (keputusan Abel 8 Nov, operator tidak boleh tertahan lama di luar unit), tapi
+// 5x salah per operator = jeda 30 detik supaya PIN 4 digit tidak bisa ditebak otomatis. Redis mati = tanpa batas.
 export async function login(unitId: string, operatorId: string, pin: string) {
   if (!(await unitHasTablet(unitId))) throw Errors.notFound(tr('Tablet unit {0}', unitId))
+  const failKey = KEYS.tabletPinFails(operatorId)
+  const r = readyRedis()
+  const fails = r ? Number(await r.get(failKey).catch(() => 0)) : 0
+  if (r && fails >= PIN_MAX_FAILS) {
+    const ttl = await r.ttl(failKey).catch(() => PIN_COOLDOWN_S)
+    throw pinCooldown(ttl > 0 ? ttl : PIN_COOLDOWN_S)
+  }
   const op = await operatorForLogin(operatorId)
   const valid = op?.pinHash ? await bcrypt.compare(pin, op.pinHash) : false
   if (!op?.isActive || !valid) {
-    throw new AppError(401, 'INVALID_PIN', tr('PIN salah. Coba lagi, atau hubungi pengawas kalau lupa PIN.'))
+    const n = r
+      ? await r
+          .multi()
+          .incr(failKey)
+          .expire(failKey, PIN_COOLDOWN_S)
+          .exec()
+          .then((res) => Number(res?.[0]?.[1] ?? 0))
+          .catch(() => 0)
+      : 0
+    if (n >= PIN_MAX_FAILS) throw pinCooldown(PIN_COOLDOWN_S)
+    throw new AppError(
+      401,
+      'INVALID_PIN',
+      n > 0
+        ? tr('PIN salah, sisa {0} kali.', String(PIN_MAX_FAILS - n))
+        : tr('PIN salah. Coba lagi, atau hubungi pengawas kalau lupa PIN.'),
+    )
   }
+  await r?.del(failKey).catch(() => {})
   const at = await siteNow()
   const shift = sessionShiftFor({ at, operatorCrew: op.crew })
   // satu sesi aktif per unit dan per operator: sesi lama ditutup "replaced" dengan ringkasan, lalu sesi baru dibuka
@@ -407,9 +447,15 @@ export async function p2h(
       tr('{0} poin ditandai X tanpa alasan. Tulis alasan tiap poin X dulu.', String(noReason.length)),
     )
   }
+  // sekali per sesi: kirim ulang (respons hilang di LTE, ketuk dua kali) dapat jawaban yang sama tanpa efek
+  // samping; menyimpan ulang akan menimpa HM awal dan menghentikan truk ke Siap
+  const replay = async () => {
+    const { failed: saved } = await p2hInfo(t.sessionId, t.unitId)
+    const breakdownId = saved.length > 0 ? await openBreakdownForUnit(t.unitId) : null
+    return { ok: saved.length === 0, failed: saved, breakdownId }
+  }
   const { done, prevHm } = await p2hInfo(t.sessionId, t.unitId)
-  // sekali per sesi: kirim ulang (mis. saat sudah Operasi) akan menimpa HM awal dan menghentikan truk ke Siap
-  if (done) throw new AppError(409, 'P2H_DONE', tr('P2H sesi ini sudah dikirim.'))
+  if (done) return replay()
   if (prevHm != null && hm < prevHm) {
     throw Errors.badRequest(
       tr(
@@ -421,7 +467,7 @@ export async function p2h(
   }
   // alasan cuma disimpan untuk poin X
   const failedReasons = Object.fromEntries(failed.map((k) => [k, reasons[k]]))
-  await saveP2h(
+  const saved = await saveP2h(
     t.sessionId,
     {
       items,
@@ -433,6 +479,8 @@ export async function p2h(
     },
     hm,
   )
+  // request lain di sesi yang sama menang duluan: efek sampingnya sudah jalan di sana
+  if (!saved) return replay()
   // HM awal operator ini juga jadi HM akhir sesi sebelumnya di unit ini kalau sesi itu lupa ditutup
   const filledId = await fillMissingHmEnd(db(), { unitId: t.unitId, currentSessionId: t.sessionId, hm })
   if (filledId !== null) {
@@ -591,13 +639,18 @@ export async function reportBreakdown(t: TabletSession, categoryCode: string, no
   return breakdowns.create({ unitId: t.unitId, categoryCode, note }, t.operatorId, 'tablet', t.operatorId)
 }
 
-export async function sendMessage(t: TabletSession, body: string, quickCode: string | null) {
+export async function sendMessage(
+  t: TabletSession,
+  body: string,
+  quickCode: string | null,
+  clientId?: string,
+) {
   const u = await live(t.unitId)
   const site = (await import('@fms/shared/config')).loadSiteConfig()
   if (!quickCode && u && u.spd > site.rules.chat.block_free_text_over_kmh) {
     throw Errors.conflict(tr('Ketik pesan saat unit berhenti. Saat jalan pakai tombol pesan cepat.'))
   }
-  return chat.sendFromOperator(t.unitId, t.operatorId, { body, quickCode })
+  return chat.sendFromOperator(t.unitId, t.operatorId, { body, quickCode, clientId })
 }
 
 export async function readMessages(t: TabletSession) {
@@ -636,12 +689,12 @@ export async function state(t: TabletSession) {
     tabletContext(t.unitId, t.operatorId),
     live(t.unitId),
     // urutan "paling sering dipakai": unit ini, 7 hari terakhir (keputusan 11 Nov)
-    delayCodesForTablet(t.unitId, new Date(now.getTime() - 7 * 86_400_000)),
+    delayCodesForTablet(t.unitId, new Date(now.getTime() - 7 * 86_400_000), now),
     listMessages(`unit:${t.unitId}`, 50),
     listMessages('broadcast:all', 5),
     openBreakdownForUnit(t.unitId),
     openOrdersForUnit(t.unitId),
-    activeOrderRoute(t.unitId),
+    activeOrderRoute(t.unitId, now),
     p2hInfo(t.sessionId, t.unitId),
     sessionInfo(t.sessionId),
     unitKind(db(), t.unitId),

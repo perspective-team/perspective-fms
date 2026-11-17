@@ -1,6 +1,7 @@
 import 'server-only'
 import type { FleetCalibration } from '@fms/shared'
 import { db, type Tx } from '../../db'
+import { orderLockKey } from '../dispatch/dispatch.repository'
 import type { ModelSpecs } from '../fleets/fleets.repository'
 
 export async function unitInfo(id: string): Promise<{ id: string; cls: string; modelId: string } | null> {
@@ -88,7 +89,8 @@ export async function truckRows(): Promise<TruckRow[]> {
 
 /** Kunci unit pengganti sampai transaksi selesai, lalu cek lagi perintah pindah fleet yang belum diterima. */
 export async function lockPendingAssign(tx: Tx, unitId: string): Promise<boolean> {
-  await tx`SELECT 1 FROM (SELECT pg_advisory_xact_lock(hashtext(${`replace:${unitId}`}))) AS l`
+  // kunci yang sama dengan insertOrder: perintah biasa ke unit ini menunggu sampai penggantian selesai
+  await tx`SELECT 1 FROM (SELECT pg_advisory_xact_lock(hashtext(${orderLockKey(unitId)}))) AS l`
   const rows = await tx`
     SELECT 1 FROM dispatch_order WHERE unit_id = ${unitId} AND kind = 'assign_fleet' AND status = 'sent' LIMIT 1`
   return rows.length > 0

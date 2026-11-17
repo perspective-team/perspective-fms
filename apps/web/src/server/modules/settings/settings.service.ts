@@ -3,6 +3,7 @@ import { SITE_TZ, shiftAt } from '@fms/domain'
 import { applySettings, type SiteConfig } from '@fms/shared'
 import { loadSiteConfig } from '@fms/shared/config'
 import { tr } from '@/lib/i18n'
+import { afterCommit } from '../../after-commit'
 import { db } from '../../db'
 import { invalidateDisplayTimeZone } from '../../display-tz'
 import { AppError } from '../../http'
@@ -98,9 +99,11 @@ export async function save(input: SaveSettingsInput, actor: string) {
   })
   cache = null
   invalidateDisplayTimeZone()
-  await publishOps({ type: 'rules_changed', ts: now.toISOString(), actor })
-  await publishUi({ type: 'site_changed', data: { kind: 'rules' } })
-  // semua layar (control room + tablet) render ulang jam dengan zona baru
-  if (timezone !== prevTz) await publishUi({ type: 'site_changed', data: { kind: 'timezone' } })
+  await afterCommit('kabar pengaturan', async () => {
+    await publishOps({ type: 'rules_changed', ts: now.toISOString(), actor })
+    await publishUi({ type: 'site_changed', data: { kind: 'rules' } })
+    // semua layar (control room + tablet) render ulang jam dengan zona baru
+    if (timezone !== prevTz) await publishUi({ type: 'site_changed', data: { kind: 'timezone' } })
+  })
   return get()
 }

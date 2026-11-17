@@ -101,6 +101,18 @@ describe.skipIf(skip)('rambu jalan', () => {
     })
   })
 
+  it('klik dua kali di titik yang sama: rambu yang sudah ada dipakai, jenis lain tetap dibuat (#35)', async () => {
+    await open(async (sql) => {
+      const [lon, lat] = await along(sql, 'E03', 0.5, 8)
+      const a = await signs.createSign({ lon, lat, signType: 'sharp_curve' }, 'dispatcher')
+      const b = await signs.createSign({ lon, lat, signType: 'sharp_curve' }, 'dispatcher')
+      const c = await signs.createSign({ lon, lat, signType: 'stop' }, 'dispatcher')
+      expect(b.id).toBe(a.id)
+      expect(c.id).not.toBe(a.id)
+      expect(ops.publishOps).toHaveBeenCalledTimes(2)
+    })
+  })
+
   it('aturan: batas tanpa angka, teks tanpa isi, jauh dari jalan', async () => {
     await open(async (sql) => {
       const [lon, lat] = await along(sql, 'E03', 0.5, 4)

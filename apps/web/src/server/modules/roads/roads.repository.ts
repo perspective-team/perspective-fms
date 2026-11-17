@@ -284,6 +284,22 @@ export async function insertSta(
             ${tx.json((p.props ?? {}) as never)}, ${p.actor}, ST_SetSRID(ST_MakePoint(${p.lon}, ${p.lat}), 4326))`
 }
 
+/**
+ * Kunci alami titik di jalan: titik aktif sejenis (dan jenis rambu sama) di ruas yang sama dalam 1 m.
+ * Dipanggil di bawah `lockIds`, jadi tanpa race. Import ulang DXF dan retry jadi no-op (#35).
+ */
+export async function samePointAt(
+  tx: Tx,
+  p: { segmentId: string; offsetM: number; kind: 'sign' | 'sta'; signType: string | null },
+): Promise<{ id: string; label: string | null } | null> {
+  const [r] = await tx<{ id: string; label: string | null }[]>`
+    SELECT id, label FROM road_point
+    WHERE segment_id = ${p.segmentId} AND kind = ${p.kind} AND is_active
+      AND sign_type IS NOT DISTINCT FROM ${p.signType}::text AND abs(offset_m - ${p.offsetM}) <= 1
+    ORDER BY abs(offset_m - ${p.offsetM}), id LIMIT 1`
+  return r ?? null
+}
+
 // ------------------------------------------------- rambu
 
 export const nextSignId = (tx: Tx) => nextId(tx, 'road_point', 'RS', 4)

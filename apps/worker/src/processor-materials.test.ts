@@ -4,7 +4,7 @@ import type { Db } from '@fms/db'
 import type { OpsEvent } from '@fms/shared'
 import type { Redis } from '@fms/shared/redis'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { type Ctx, reloadMaterials, reloadRoads, reloadRules } from './context'
+import { type Ctx, reloadMaterials, reloadRoads, reloadRules, reloadUnits } from './context'
 import type { Dispatch } from './dispatch'
 import { resetTargetShift } from './kpi'
 import { Processor } from './processor'
@@ -16,6 +16,7 @@ vi.mock('./context', async (orig) => ({
   reloadRules: vi.fn(async () => {}),
   reloadGeofences: vi.fn(async () => {}),
   reloadRoads: vi.fn(async () => {}),
+  reloadUnits: vi.fn(async () => {}),
 }))
 vi.mock('./kpi', () => ({ resetTargetShift: vi.fn() }))
 
@@ -98,6 +99,33 @@ describe('Processor dedupe event ops (ts sama saat jam dijeda)', () => {
     await p.handleOps({ ...base, operatorId: null, sessionId: 4, hold: true })
     await p.handleOps({ ...base, operatorId: 'OPR-1001', sessionId: 5 })
     expect(u.sessionOperatorId).toBe('OPR-1001')
+  })
+})
+
+describe('Processor units_changed (#24)', () => {
+  it('unit baru di Master Data langsung punya state, unit lama tidak direset', async () => {
+    const info = (id: string) => ({
+      id,
+      cls: 'dump_truck',
+      modelId: 'HD785-7',
+      specs: {},
+      fleetId: null,
+      roster: { A: null, B: null },
+      initialStatus: 'standby',
+      initialReason: null,
+    })
+    const ctx = { units: new Map([['DT-101', info('DT-101')]]) } as unknown as Ctx
+    vi.mocked(reloadUnits).mockImplementationOnce(async (_sql, c) => {
+      c.units.set('DT-141', info('DT-141') as never)
+    })
+    const sqlFake = (async () => []) as unknown as Db
+    const p = new Processor(ctx, sqlFake, {} as Redis, {} as DbWriter, { saveIntervalS: 5 })
+    const old = { id: 'DT-101', lastTs: 123 }
+    p.units.set('DT-101', old as unknown as Parameters<typeof p.units.set>[1])
+    await p.handleOps({ type: 'units_changed', ts: TS, actor: 'admin', unitId: 'DT-141' })
+    expect(reloadUnits).toHaveBeenCalledWith(sqlFake, ctx)
+    expect(p.units.get('DT-101')).toBe(old)
+    expect(p.units.get('DT-141')).toMatchObject({ id: 'DT-141', status: 'standby', lastTs: 0 })
   })
 })
 

@@ -10,6 +10,7 @@ import { loadRootEnv } from '@fms/shared/config'
 import { createRedis } from '@fms/shared/redis'
 import { closeDb, getDb } from '../client'
 import { refreshStateDaily } from '../repo/state-daily'
+import { seedActivity } from './activity'
 import { parseSeedCommand } from './args'
 import { seedHistory } from './history'
 import { seedMaster, truncateAll } from './master'
@@ -54,9 +55,11 @@ async function main() {
 
   if (only !== 'master') {
     const t1 = performance.now()
-    const h = await sql.begin((tx) =>
-      seedHistory(tx as never, { days: historyDays, seed: Number(process.env.SIM_SEED ?? 42) }),
-    )
+    const seed = Number(process.env.SIM_SEED ?? 42)
+    const h = await sql.begin(async (tx) => ({
+      ...(await seedHistory(tx as never, { days: historyDays, seed })),
+      ...(await seedActivity(tx as never, { days: historyDays, seed })),
+    }))
     console.info(
       `Histori ${historyDays} hari (${((performance.now() - t1) / 1000).toFixed(1)} dtk):`,
       Object.entries(h)

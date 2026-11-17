@@ -2,20 +2,9 @@
  * @fms/worker: konsumsi `tlm:raw` + `evt:ops` (consumer group, at-least-once), hitung turunan,
  * tulis DB, simpan status live di Redis, publikasikan event UI. Lihat docs/04-architecture.md.
  */
-import { closeDb, closeEndedSimSessions, getDb, refreshStateDaily } from '@fms/db'
+import { closeDb, closeEndedSimSessions, getDb, refreshStateDaily, refreshTrailHourly } from '@fms/db'
 import { shiftAt } from '@fms/domain'
-import {
-  CHANNELS,
-  CONSUMER_GROUPS,
-  KEYS,
-  type OpsEvent,
-  opsEventSchema,
-  STREAM_DATA_FIELD,
-  STREAMS,
-  type TelemetryV1,
-  telemetryV1Schema,
-  type UiEvent,
-} from '@fms/shared'
+import { CHANNELS, CONSUMER_GROUPS, KEYS, STREAM_MAXLEN, STREAMS, type UiEvent } from '@fms/shared'
 import { loadRootEnv } from '@fms/shared/config'
 import { createRedis } from '@fms/shared/redis'
 import { installShutdown } from '@fms/shared/runtime'
@@ -23,6 +12,7 @@ import pino from 'pino'
 import { loadConfig } from './config'
 import { loadContext } from './context'
 import { Dispatch } from './dispatch'
+import { parseEntries, type StreamReply } from './entries'
 import { computeKpi } from './kpi'
 import { Processor, type ProcessorState } from './processor'
 import { closeTimedOutSessions } from './sessions'
@@ -34,10 +24,7 @@ const cfg = loadConfig()
 const log = pino({ name: 'worker', level: cfg.LOG_LEVEL })
 
 const BATCH = 2000
-
-type Entry =
-  | { stream: string; id: string; ts: number; kind: 'tlm'; data: TelemetryV1 }
-  | { stream: string; id: string; ts: number; kind: 'ops'; data: OpsEvent }
+const FUTURE_TOLERANCE_MS = 15 * 60_000
 
 async function ensureGroups(redis: ReturnType<typeof createRedis>) {
   for (const stream of [STREAMS.telemetryRaw, STREAMS.ops]) {
@@ -47,36 +34,6 @@ async function ensureGroups(redis: ReturnType<typeof createRedis>) {
       if (!String(err).includes('BUSYGROUP')) throw err
     }
   }
-}
-
-function parseEntries(res: [string, [string, string[]][]][] | null): {
-  entries: Entry[]
-  bad: { stream: string; id: string }[]
-} {
-  const entries: Entry[] = []
-  const bad: { stream: string; id: string }[] = []
-  for (const [stream, msgs] of res ?? []) {
-    for (const [id, fields] of msgs) {
-      const raw = fields[fields.indexOf(STREAM_DATA_FIELD) + 1]
-      try {
-        const json = JSON.parse(raw ?? 'null')
-        if (stream === STREAMS.telemetryRaw) {
-          const p = telemetryV1Schema.safeParse(json)
-          if (p.success) entries.push({ stream, id, ts: Date.parse(p.data.ts), kind: 'tlm', data: p.data })
-          else bad.push({ stream, id })
-        } else {
-          const p = opsEventSchema.safeParse(json)
-          if (p.success) entries.push({ stream, id, ts: Date.parse(p.data.ts), kind: 'ops', data: p.data })
-          else bad.push({ stream, id })
-        }
-      } catch {
-        bad.push({ stream, id })
-      }
-    }
-  }
-  // urut waktu; event ops lebih dulu kalau waktunya sama (status operator berlaku sebelum sampel)
-  entries.sort((a, b) => a.ts - b.ts || (a.kind === b.kind ? 0 : a.kind === 'ops' ? -1 : 1))
-  return { entries, bad }
 }
 
 async function main() {
@@ -115,14 +72,10 @@ async function main() {
   await proc.loadRitase(s0.shiftDate, s0.code)
   log.info({ units: proc.units.size, restored: !!saved }, 'worker siap')
 
-  const saveState = async () => {
-    await redis.set(KEYS.workerState, JSON.stringify(proc.snapshot()))
-  }
-
   installShutdown(log, [
     { name: 'db', close: () => closeDb() },
     { name: 'redis', close: () => redis.quit() },
-    { name: 'state', close: () => saveState() },
+    // state tidak disimpan saat berhenti: checkpoint cuma di batas batch bersama XACK (#5)
     { name: 'writer', close: () => writer.flush(true) },
     { name: 'reader', close: () => blocker.disconnect() },
     {
@@ -134,11 +87,18 @@ async function main() {
     },
   ])
 
-  // jam simulasi (sumber "sekarang" untuk offline & KPI)
+  // "sekarang" untuk offline, timeout sesi, KPI: jam simulasi kalau ada, kalau tidak (alat asli) jam dinding.
+  // Bukan ts telemetri terakhir saja: gateway mati = jam site tetap jalan, jadi unit tetap bisa jadi offline (#23).
+  // Sampel dari jam alat yang salah lebih dari 15 menit di depan dibuang di batch (FUTURE_TOLERANCE_MS).
   const simNow = async (): Promise<number> => {
+    const t = Date.parse((await redis.hget(KEYS.simClock, 'simTime')) ?? '')
+    return Math.max(Number.isFinite(t) ? t : Date.now(), proc.now)
+  }
+  // jam site tanpa proc.now (yang bisa ikut terdorong sampel masa depan): jam simulasi atau jam dinding
+  const siteClock = async (): Promise<number> => {
     const t = await redis.hget(KEYS.simClock, 'simTime')
     const v = t ? Date.parse(t) : Number.NaN
-    return Number.isFinite(v) ? Math.max(v, proc.now) : proc.now || Date.now()
+    return Math.max(Number.isFinite(v) ? v : 0, Date.now())
   }
 
   // --- 1 detik: posisi unit ke UI + snapshot live
@@ -178,7 +138,8 @@ async function main() {
         const closed = await closeTimedOutSessions({ sql, redis, simNow: now, wallNowMs: Date.now() })
         if (closed.length === 0) return
         await proc.onSessionsTimedOut(closed, now)
-        void writer.flush()
+        // gagal (DB putus) tidak apa-apa: job tetap di antrian, ikut flush batch berikutnya
+        void writer.flush().catch(() => {})
         log.info({ sessions: closed.map((c) => c.session.id) }, 'sesi tablet ditutup (timeout)')
       })().catch((err) => log.error({ err }, 'tutup sesi timeout gagal'))
     }, 60_000),
@@ -209,13 +170,6 @@ async function main() {
   }
   timers.push(setInterval(() => void kpiTick(), 10_000))
 
-  // --- 30 detik: simpan state + flush BBM
-  timers.push(
-    setInterval(() => {
-      void writer.flush(true).then(() => saveState())
-    }, 30_000),
-  )
-
   // --- 1 jam: retensi telemetri + ANALYZE. Statistik planner hilang kalau DB mati tidak bersih,
   // dan autoanalyze baru jalan lagi setelah banyak perubahan; tanpa ini query laporan 30 hari 2-3x lebih lambat.
   const retention = async () => {
@@ -227,17 +181,47 @@ async function main() {
   void retention().catch((err) => log.error({ err }, 'retensi gagal'))
 
   // --- 5 menit: ringkasan status per hari produksi yang sudah tutup (laporan 7/30 hari baca dari sini)
+  // + rollup jejak hauler per jam (halaman jejak 24 jam baca dari sini, #27)
+  let rolling = false
   const rollup = async () => {
-    const days = await refreshStateDaily(sql, new Date(await simNow()))
-    if (days > 0) log.info({ days }, 'ringkasan status harian')
+    // backlog belum habis: hari yang "sudah tutup" menurut jam simulasi belum lengkap di unit_state_log.
+    // proc.now = data yang sudah diproses, jadi hari baru diringkas setelah datanya benar-benar masuk.
+    if (!proc.live || !proc.now || rolling) return
+    rolling = true // dua DELETE + INSERT bersamaan bisa tabrakan di unique index
+    try {
+      const now = new Date(proc.now)
+      const days = await refreshStateDaily(sql, now)
+      log.debug({ days }, 'ringkasan status harian')
+      await refreshTrailHourly(sql, now)
+    } finally {
+      rolling = false
+    }
   }
-  void rollup().catch((err) => log.error({ err }, 'ringkasan status gagal'))
   timers.push(
     setInterval(() => void rollup().catch((err) => log.error({ err }, 'ringkasan status gagal')), 300_000),
   )
   timers.push(
     setInterval(() => void retention().catch((err) => log.error({ err }, 'retensi gagal')), 3_600_000),
   )
+
+  // flush dengan backoff 1, 2, 4 ... maks 30 detik. Tanpa process.exit: `make dev` tidak me-restart worker.
+  const flushWithRetry = async () => {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        await writer.flush(true)
+        if (attempt > 0) log.info({ attempt }, 'DB tersambung lagi, tulis tertunda selesai')
+        return
+      } catch (err) {
+        if (!running) throw err
+        const ms = Math.min(30_000, 1000 * 2 ** attempt)
+        log.error(
+          { err, attempt, retryMs: ms, backlog: writer.backlog },
+          'DB tidak bisa ditulis, dicoba lagi',
+        )
+        await new Promise((r) => setTimeout(r, ms))
+      }
+    }
+  }
 
   // --- loop konsumsi stream
   let readId = '0' // pesan tertunda (belum di-ACK) dulu, lalu yang baru
@@ -258,30 +242,49 @@ async function main() {
         STREAMS.ops,
         readId,
         readId,
-      )) as [string, [string, string[]][]][] | null
+      )) as StreamReply
       const total = (res ?? []).reduce((n, [, m]) => n + m.length, 0)
       if (readId === '0' && total === 0) {
         readId = '>'
         continue
       }
-      const { entries, bad } = parseEntries(res)
+      const parsed = parseEntries(res)
+      const { bad } = parsed
+      // jam alat ngaco: telemetri > 15 menit di depan jam site dibuang (di-ACK sebagai rusak)
+      const limit = (await siteClock()) + FUTURE_TOLERANCE_MS
+      const entries = parsed.entries.filter((e) => {
+        if (e.kind !== 'tlm' || e.ts <= limit) return true
+        bad.push(e)
+        return false
+      })
       // hanya publikasi event per kejadian kalau sudah mengejar (bukan saat memproses buffer warm-up)
       const wasLive = proc.live
       proc.live = readId === '>' && total < BATCH / 2
       if (proc.live && !wasLive) {
         log.debug({}, 'worker sudah mengejar data, mode live')
         void kpiTick()
+        void rollup().catch((err) => log.error({ err }, 'ringkasan status gagal'))
       }
       for (const e of entries) {
         if (e.kind === 'tlm') proc.handleTelemetry(e.data)
         else await proc.handleOps(e.data)
       }
-      await writer.flush()
+      // semua turunan + BBM batch ini tersimpan dulu (DB putus = ditunggu, bukan dibuang), baru checkpoint:
+      // state worker + posisi stream dalam satu MULTI supaya restart lanjut dari titik yang sama persis
+      await flushWithRetry()
       const ack = new Map<string, string[]>()
       for (const e of [...entries, ...bad]) ack.set(e.stream, [...(ack.get(e.stream) ?? []), e.id])
+      const m = redis.multi().set(KEYS.workerState, JSON.stringify(proc.snapshot()))
       for (const [stream, ids] of ack) {
         for (let i = 0; i < ids.length; i += 1000)
-          await redis.xack(stream, CONSUMER_GROUPS.worker, ...ids.slice(i, i + 1000))
+          m.xack(stream, CONSUMER_GROUPS.worker, ...ids.slice(i, i + 1000))
+      }
+      await m.exec()
+      // stream dipangkas worker sampai id terakhir batch ini yang sudah di-ACK (#32): entri belum diproses tidak
+      // pernah dibuang, MAXLEN produsen cuma jaring pengaman. Balasan XREADGROUP urut id, semua di bawahnya sudah di-ACK.
+      for (const [stream, msgs] of res ?? []) {
+        const last = msgs.at(-1)?.[0]
+        if (last) await redis.xtrim(stream, 'MINID', '~', last)
       }
       if (bad.length > 0) log.warn({ count: bad.length }, 'pesan tidak valid dilewati')
       processed += entries.length
@@ -291,6 +294,13 @@ async function main() {
           [...writer.stats].map(([k, v]) => [k, `${v.n}/${Math.round(v.ms)}ms`]),
         )
         writer.stats.clear()
+        // sisa stream = entri belum diproses (sudah dipangkas sampai ACK); dekat MAXLEN = data mulai terbuang
+        const lag = await redis.xlen(STREAMS.telemetryRaw)
+        if (lag > STREAM_MAXLEN.telemetryRaw / 2)
+          log.warn(
+            { lag, maxlen: STREAM_MAXLEN.telemetryRaw },
+            'worker ketinggalan jauh, telemetri lama bisa terbuang',
+          )
         log.info(
           { processed, simTime: proc.now ? new Date(proc.now).toISOString() : null, live: proc.live, jobs },
           'progres',

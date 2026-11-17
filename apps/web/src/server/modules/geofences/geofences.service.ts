@@ -1,6 +1,7 @@
 import 'server-only'
 import { type Db, destinationIdFor, fillGeofenceNode, upsertDestinationBox } from '@fms/db'
 import { localized, tr } from '@/lib/i18n'
+import { afterCommit } from '../../after-commit'
 import { db, type Tx } from '../../db'
 import { AppError, Errors } from '../../http'
 import { publishOps, publishUi } from '../../ops'
@@ -18,8 +19,10 @@ const INVALID = localized(
 
 /** Beri tahu worker (muat ulang tanpa restart) dan semua layar (ambil ulang geofence). */
 async function announce(id: string, actor: string) {
-  await publishOps({ type: 'geofence_changed', ts: (await siteNow()).toISOString(), actor, geofenceId: id })
-  await publishUi({ type: 'site_changed', data: { kind: 'geofence', id } })
+  await afterCommit('kabar geofence', async () => {
+    await publishOps({ type: 'geofence_changed', ts: (await siteNow()).toISOString(), actor, geofenceId: id })
+    await publishUi({ type: 'site_changed', data: { kind: 'geofence', id } })
+  })
 }
 
 function checkFields(g: { type?: string; loaderUnitId?: string | null }) {
@@ -139,10 +142,19 @@ export async function rebuildDestination(parentId: string, actor: string) {
   return { id }
 }
 
-export async function update(id: string, patch: UpdateGeofenceInput, actor: string) {
-  await db().begin(async (tx) => {
-    const cur = await repo.findOne(id)
+export async function update(id: string, input: UpdateGeofenceInput, actor: string) {
+  const { expectUpdatedAt, ...rest } = input
+  let patch: Omit<UpdateGeofenceInput, 'expectUpdatedAt'> = rest
+  const updatedAt = await db().begin(async (tx) => {
+    const cur = await repo.findForUpdate(tx, id)
     if (!cur) throw Errors.notFound('Geofence')
+    // form dibuka sebelum admin lain menyimpan: tolak, jangan timpa (mis. zona blasting jadi nonaktif lagi)
+    if (expectUpdatedAt && cur.updatedAt.getTime() !== new Date(expectUpdatedAt).getTime())
+      throw new AppError(
+        409,
+        'GEOFENCE_STALE',
+        tr('Geofence ini baru diubah pengguna lain. Muat ulang lalu ulangi perubahan.'),
+      )
     if (patch.geometry && !(await repo.isValidPolygon(tx, patch.geometry))) throw Errors.badRequest(INVALID)
     if (cur.type === 'destination') {
       if (patch.type !== undefined || patch.materialCode !== undefined || patch.loaderUnitId !== undefined)
@@ -180,21 +192,23 @@ export async function update(id: string, patch: UpdateGeofenceInput, actor: stri
     const props =
       patch.geometry || patch.shape ? { ...cur.props, shape: patch.shape ?? { kind: 'polygon' } } : null
     const { shape: _s, ...fields } = patch
-    await repo.update(tx, id, fields, props)
+    const row = await repo.update(tx, id, fields, props)
     if (patch.geometry || (patch.type && patch.type !== cur.type))
       await fillGeofenceNode(tx as unknown as Db, id)
     // area kerja jadi tipe lain: kotak destination-nya nonaktif; bentuk berubah: kotak dipotong ulang
     if (WORK.has(cur.type) && !WORK.has(type)) await repo.deactivateDestination(tx, id)
     else if (WORK.has(cur.type) && patch.geometry) await repo.reclipDestination(tx, id)
     await repo.audit(tx, actor, 'geofence_update', id, { fields: Object.keys(patch) })
+    return row?.updatedAt ?? cur.updatedAt
   })
   await announce(id, actor)
-  return { id }
+  // versi baru: form yang tetap terbuka mengirimnya di simpan berikutnya
+  return { id, updatedAt: updatedAt.toISOString() }
 }
 
 export async function remove(id: string, actor: string) {
   await db().begin(async (tx) => {
-    const cur = await repo.findOne(id)
+    const cur = await repo.findForUpdate(tx, id)
     if (!cur) throw Errors.notFound('Geofence')
     if (cur.type === 'destination')
       throw new AppError(

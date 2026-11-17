@@ -143,10 +143,12 @@ export async function setStatus(
   id: number,
   status: BreakdownDto['status'],
   at: Date,
-  fields: { assignedTo?: string; acknowledgedBy?: string } = {},
-): Promise<void> {
+  fields: { assignedTo?: string; acknowledgedBy?: string },
+  /** status + mekanik yang dibaca pemanggil: berubah sejak itu (orang lain, layar basi) = false, tidak ditulis */
+  expect: { status: BreakdownDto['status']; assignedTo: string | null },
+): Promise<boolean> {
   const sql = db()
-  await sql`
+  const rows = await sql`
     UPDATE breakdown SET
       status = ${status},
       acknowledged_at = coalesce(acknowledged_at, ${at}),
@@ -157,7 +159,9 @@ export async function setStatus(
                             THEN coalesce(mechanic_arrived_at, ${at}) ELSE mechanic_arrived_at END,
       resolved_at = CASE WHEN ${status} = 'resolved' THEN ${at} ELSE resolved_at END,
       assigned_to = coalesce(${fields.assignedTo ?? null}, assigned_to)
-    WHERE id = ${id}`
+    WHERE id = ${id} AND status = ${expect.status} AND assigned_to IS NOT DISTINCT FROM ${expect.assignedTo}
+    RETURNING id`
+  return rows.length > 0
 }
 
 /** Simpan estimasi unit ready + catat di audit_log (nilai lama dan baru) dalam satu transaksi. */

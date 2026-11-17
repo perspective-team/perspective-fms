@@ -1,7 +1,16 @@
 import 'server-only'
-import { currentLocale } from '@fms/domain'
+import { TZDate } from '@date-fns/tz'
+import { currentLocale, displayTimeZone } from '@fms/domain'
 import ExcelJS from 'exceljs'
 import { tr, translateData } from '@/lib/i18n'
+
+/** ExcelJS menyimpan Date sebagai jam UTC: geser ke jam dinding zona tampilan (sama dengan layar). */
+export function wallClock(d: Date): Date {
+  const z = new TZDate(d.getTime(), displayTimeZone())
+  return new Date(
+    Date.UTC(z.getFullYear(), z.getMonth(), z.getDate(), z.getHours(), z.getMinutes(), z.getSeconds()),
+  )
+}
 
 /** `planKey`: angka >= nilai kolom itu di baris yang sama hijau, di bawahnya merah. */
 export type Column = { header: string; key: string; width?: number; numFmt?: string; planKey?: string }
@@ -51,7 +60,7 @@ export async function buildWorkbook(
         const cell = row.getCell(ci + 1)
         const v = r[c.key]
         const text = typeof v === 'string' && currentLocale() === 'en' ? translateData(v) : v
-        cell.value = text instanceof Date ? text : ((text as ExcelJS.CellValue) ?? null)
+        cell.value = text instanceof Date ? wallClock(text) : ((text as ExcelJS.CellValue) ?? null)
         if (c.numFmt) cell.numFmt = c.numFmt
         const ok = meetsPlan(r, c)
         // hijau/merah sama dengan token --st-operating / --st-breakdown

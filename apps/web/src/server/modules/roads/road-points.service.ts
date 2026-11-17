@@ -23,6 +23,16 @@ export async function createSta(
         'STA_NO_ROAD',
         tr('Titik STA lebih dari 30 m dari road. Klik lebih dekat ke road.'),
       )
+    // klik/retry dua kali di titik yang sama: STA yang sudah ada dipakai
+    const same = await repo.samePointAt(tx, { ...at, kind: 'sta', signType: null })
+    if (same)
+      return {
+        id: same.id,
+        segmentId: at.segmentId,
+        offsetM: at.offsetM,
+        label: same.label ?? '',
+        fresh: false,
+      }
     const m = chainOffsetAt(await repo.roadChainSegments(tx, at.roadCode), at.segmentId, at.offsetM)
     const label = input.label ?? formatSta(m ?? at.offsetM)
     const id = await repo.nextStaId(tx)
@@ -36,10 +46,10 @@ export async function createSta(
       actor,
     })
     await repo.audit(tx, actor, 'road_sta_create', at.segmentId, { id, label })
-    return { id, segmentId: at.segmentId, offsetM: at.offsetM, label }
+    return { id, segmentId: at.segmentId, offsetM: at.offsetM, label, fresh: true }
   })
-  await announce([out.segmentId], actor)
-  return out
+  if (out.fresh) await announce([out.segmentId], actor)
+  return { id: out.id, segmentId: out.segmentId, offsetM: out.offsetM, label: out.label }
 }
 
 export async function updateSta(id: string, patch: UpdateStaInput, actor: string): Promise<{ id: string }> {

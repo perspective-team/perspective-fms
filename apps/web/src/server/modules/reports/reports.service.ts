@@ -19,7 +19,7 @@ import type { MaterialUnit, ShiftCode } from '@fms/shared'
 import { loadSiteConfig } from '@fms/shared/config'
 import { tr, trData } from '@/lib/i18n'
 import { effectiveConfig } from '../settings/settings.service'
-import type { Period } from './period'
+import { type Period, resolvePeriod } from './period'
 import * as repo from './reports.repository'
 
 const CLASS_ORDER = [
@@ -225,7 +225,9 @@ export async function fleetHourlyReport(p: Period, schedule: ShiftSchedule = cur
 
 export async function production(p: Period) {
   const now = p.to
-  const from30 = new Date(now.getTime() - 30 * 86_400_000)
+  // 30 hari produksi utuh (sama dengan preset 30d), bukan now - 30x24 jam yang memotong hari pertama.
+  // now - 1 ms: `to` custom jatuh tepat di awal hari berikutnya, hari itu belum termasuk
+  const from30 = resolvePeriod({ period: '30d' }, new Date(now.getTime() - 1)).from
   const [units, fleets, daily, excavators, sus] = await Promise.all([
     repo.cyclesByUnit(p.from, p.to),
     repo.cycleByFleet(p.from, p.to),

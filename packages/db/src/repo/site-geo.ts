@@ -72,6 +72,8 @@ export type GeofenceRow = {
   isActive: boolean
   props: Record<string, unknown>
   geometry: { type: 'MultiPolygon'; coordinates: number[][][][] }
+  /** versi baris: form edit mengirimnya balik, beda = 409 (tidak menimpa admin lain) */
+  updatedAt: Date
 }
 
 export async function loadRoadSegments(sql: Db | DbTx): Promise<RoadSegmentRow[]> {
@@ -85,6 +87,15 @@ export async function loadRoadSegments(sql: Db | DbTx): Promise<RoadSegmentRow[]
 export async function loadRoadNodes(sql: Db | DbTx): Promise<RoadNodeRow[]> {
   return sql<RoadNodeRow[]>`
     SELECT id, kind, name, elev_rl, source, ST_AsGeoJSON(geom)::jsonb AS geometry FROM road_node ORDER BY id`
+}
+
+/** Sidik jari jaringan jalan (jumlah baris + updated_at terbaru ruas dan simpul): berubah tiap jalan diedit. */
+export async function roadNetworkKey(sql: Db | DbTx): Promise<string> {
+  const [r] = await sql<{ k: string }[]>`
+    SELECT concat_ws('|', s.n, s.t, n.n, n.t) AS k
+    FROM (SELECT count(*) AS n, max(updated_at) AS t FROM road_segment) s,
+         (SELECT count(*) AS n, max(updated_at) AS t FROM road_node) n`
+  return r?.k ?? ''
 }
 
 /**
@@ -105,7 +116,7 @@ export async function loadSpeedSigns(
 
 export async function loadGeofences(sql: Db): Promise<GeofenceRow[]> {
   return sql<GeofenceRow[]>`
-    SELECT id, name, type, parent_id, speed_limit_kmh, material_code, loader_unit_id, node_id, is_active, props,
+    SELECT id, name, type, parent_id, speed_limit_kmh, material_code, loader_unit_id, node_id, is_active, props, updated_at,
            ST_AsGeoJSON(geom, 7)::jsonb AS geometry
     FROM geofence ORDER BY id`
 }

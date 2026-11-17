@@ -93,7 +93,7 @@ export async function breakdownController(req: Request) {
 export async function messageController(req: Request) {
   const t = await service.requireTablet()
   const b = await parseJson(req, sendMessageSchema)
-  return ok(await service.sendMessage(t, b.body, b.quickCode ?? null), 201)
+  return ok(await service.sendMessage(t, b.body, b.quickCode ?? null, b.clientId), 201)
 }
 
 export async function readController() {

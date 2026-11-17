@@ -121,6 +121,17 @@ describe.skipIf(skip)('import DXF', () => {
     })
   })
 
+  it('import ulang file yang sama: tidak ada titik kembar, ID lama dipakai (#35)', async () => {
+    await open(async (sql) => {
+      const items = okItems((await dxf.previewDxf(sample, 32750)).rows)
+      const first = await dxf.importDxf({ items }, 'dispatcher')
+      const again = await dxf.importDxf({ items }, 'dispatcher')
+      expect(again.ids).toEqual(first.ids)
+      const [n] = await sql<{ n: number }[]>`SELECT count(*)::int AS n FROM road_point WHERE source = 'dxf'`
+      expect(n?.n).toBe(12)
+    })
+  })
+
   it('ingat pemetaan blok: LOGO_KONTRAKTOR yang pernah diimport sebagai area kerja alat', async () => {
     await open(async () => {
       const p = await dxf.previewDxf(sample, 32750)

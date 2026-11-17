@@ -4,6 +4,7 @@ import { getIronSession, type SessionOptions } from 'iron-session'
 import { cookies } from 'next/headers'
 import { env } from '../env'
 import { Errors } from '../http'
+import { findUserById } from '../modules/auth/auth.repository'
 
 export type ControlSession = { userId: string; role: Role; name: string }
 export type TabletSession = { unitId: string; operatorId: string; sessionId: number }
@@ -42,11 +43,12 @@ export async function tabletSession() {
   return getIronSession<Partial<TabletSession>>(await cookies(), tabletSessionOptions())
 }
 
-/** Sesi control room yang valid, atau null. */
+/** Sesi control room yang valid, atau null. Role dan status aktif selalu dari DB, cookie cuma dipercaya untuk userId. */
 export async function currentUser(): Promise<ControlSession | null> {
   const s = await controlSession()
-  if (!s.userId || !s.role || !s.name) return null
-  return { userId: s.userId, role: s.role, name: s.name }
+  if (!s.userId) return null
+  const u = await findUserById(s.userId)
+  return u?.isActive ? { userId: u.id, role: u.role, name: u.fullName } : null
 }
 
 /** Wajib login (untuk controller API). */

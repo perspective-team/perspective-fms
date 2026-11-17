@@ -96,6 +96,9 @@ export async function getOrder(id: number) {
   return r ? toOrder(r) : null
 }
 
+/** Kunci advisory per unit untuk membuat perintah (cek + batalkan + simpan dalam satu antrean). */
+export const orderLockKey = (unitId: string) => `order:${unitId}`
+
 export async function insertOrder(
   o: {
     unitId: string
@@ -108,17 +111,25 @@ export async function insertOrder(
     at: Date
     suggestionId: number | null
   },
-  sql: Db | Tx = db(),
-) {
-  // perintah lama untuk unit yang sama & belum diterima dibatalkan (perintah terakhir yang berlaku)
-  await sql`UPDATE dispatch_order SET status = 'cancelled' WHERE unit_id = ${o.unitId} AND status = 'sent'`
+  sql?: Db | Tx,
+): Promise<{ order: ReturnType<typeof toOrder>; replaced: number[] }> {
+  if (!sql) return db().begin((tx) => insertOrder(o, tx))
+  // satu perintah 'sent' per unit: dua dispatcher bersamaan (juga di 2+ instance web) antre di kunci unit ini.
+  // Kunci yang sama dipakai Cari pengganti (`lockPendingAssign`), dan bisa diambil ulang di transaksi yang sama.
+  await sql`SELECT 1 FROM (SELECT pg_advisory_xact_lock(hashtext(${orderLockKey(o.unitId)}))) AS l`
+  // perintah lama untuk unit yang sama & belum diterima dibatalkan (perintah terakhir yang berlaku);
+  // id-nya dikembalikan supaya pembatalan diumumkan ke tablet dan papan
+  const replaced = await sql<{ id: number }[]>`
+    UPDATE dispatch_order SET status = 'cancelled' WHERE unit_id = ${o.unitId} AND status = 'sent' RETURNING id`
   const [r] = await sql<OrderRow[]>`
     INSERT INTO dispatch_order (unit_id, kind, fleet_id, route_id, target, note, status, created_by, created_at, suggestion_id)
     VALUES (${o.unitId}, ${o.kind}, ${o.fleetId}, ${o.routeId ?? null}, ${sql.json(o.target as never)}, ${o.note}, 'sent', ${o.createdBy}, ${o.at}, ${o.suggestionId})
     RETURNING ${sql.unsafe(ORDER_COLS)}`
   if (!r) throw new Error('Perintah gagal disimpan')
-  return toOrder(r)
+  return { order: toOrder(r), replaced: replaced.map((x) => x.id) }
 }
+
+export type InsertedOrder = Awaited<ReturnType<typeof insertOrder>>
 
 export type SuggestionRow = {
   id: number
@@ -138,13 +149,20 @@ export async function suggestions(status: string[]) {
   return rows.map((r) => ({ ...r, createdAt: r.createdAt.toISOString() }))
 }
 
+/** Saran yang masih terbuka (belum disetujui/diabaikan/kedaluwarsa). */
+export async function openSuggestion(id: number) {
+  const [r] = await db()<{ id: number; unitIds: string[]; toFleetId: string }[]>`
+    SELECT id, unit_ids, to_fleet_id FROM dispatch_suggestion WHERE id = ${id} AND status = 'open'`
+  return r ?? null
+}
+
 export async function decideSuggestion(
   id: number,
   status: 'approved' | 'rejected',
   userId: string,
   at: Date,
+  sql: Db | Tx = db(),
 ) {
-  const sql = db()
   const [r] = await sql<{ id: number; unitIds: string[]; toFleetId: string }[]>`
     UPDATE dispatch_suggestion SET status = ${status}, decided_by = ${userId}, decided_at = ${at}
     WHERE id = ${id} AND status = 'open' RETURNING id, unit_ids, to_fleet_id`

@@ -6,7 +6,7 @@ import { releaseTablet, startTabletShift, tabletState, waitTabletMain } from './
 
 test.describe('tablet pemandu arah', () => {
   test('kartu arahan + bisu tanpa speechSynthesis', async ({ page }) => {
-    test.setTimeout(180_000)
+    test.setTimeout(300_000)
     const errors: string[] = []
     page.on('pageerror', (e) => errors.push(e.message))
     await page.addInitScript(() => {
@@ -30,7 +30,9 @@ test.describe('tablet pemandu arah', () => {
       const panel = page.getByRole('complementary')
       const card = panel.getByRole('status', { name: 'Arahan' })
       await expect(card).toBeVisible({ timeout: 20_000 })
-      await expect(card).toContainText(/Belok kiri|Belok kanan|Lurus|Putar balik|Tiba di/)
+      await expect(card).toContainText(
+        /Belok kiri|Belok kanan|Ambil kiri|Ambil kanan|Lurus|Putar balik|Tiba di/,
+      )
       await expect(card).toContainText(/\d+ m|\d+(,\d+)? km/)
       const fit = await panel.evaluate((el) => ({ sh: el.scrollHeight, ch: el.clientHeight }))
       expect(fit.sh, 'panel kanan perlu digulir').toBeLessThanOrEqual(fit.ch)
@@ -55,7 +57,9 @@ test.describe('tablet pemandu arah', () => {
       await page.waitForTimeout(3_000)
       await expect(notice).toHaveCount(0)
       await page.getByText('DT-103', { exact: true }).first().click()
-      await expect(notice).toBeVisible({ timeout: 10_000 })
+      // pengumuman pertama baru jatuh tempo 300 m sebelum manuver; truk bisa masih ratusan meter jauhnya
+      // shortcut: tergantung posisi truk live, ganti dengan posisi tetap kalau masih flaky
+      await expect(notice).toBeVisible({ timeout: 90_000 })
 
       // tangkapan layar tema malam dan siang, tablet 1280 dan HP 393
       await page.setViewportSize({ width: 1280, height: 800 })

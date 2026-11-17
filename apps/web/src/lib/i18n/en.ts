@@ -121,6 +121,10 @@ export const EN: Record<string, string> = {
   'Hak akses baru saja diubah {0}. Muat ulang untuk melihat versi terbaru.':
     'Access rights were just changed by {0}. Reload to see the latest version.',
   'pengguna lain': 'another user',
+  'Geofence ini baru diubah pengguna lain. Muat ulang lalu ulangi perubahan.':
+    'This geofence was just changed by another user. Reload, then redo your change.',
+  'Data {0} baru diubah pengguna lain. Muat ulang lalu ulangi perubahan.':
+    '{0} was just changed by another user. Reload, then redo your change.',
 
   // layar Hak akses (components/access)
   Akses: 'Access',
@@ -1050,6 +1054,8 @@ export const EN: Record<string, string> = {
   'Cetak / Simpan PDF': 'Print / Save PDF',
   'Jenis laporan': 'Report type',
   'Periode {0}': 'Period {0}',
+  'Periode custom maksimal 92 hari, tanggal akhir tidak boleh sebelum tanggal awal':
+    'Custom period is at most 92 days, and the end date cannot be before the start date',
   'Tidak ada data': 'No data',
   'Belum ada data untuk bagian ini di periode terpilih.': 'No data for this section in the selected period.',
 
@@ -1442,6 +1448,8 @@ export const EN: Record<string, string> = {
   'Breakdown ini sudah selesai.': 'This breakdown is already resolved.',
   'Tahap ini sudah lewat. Muat ulang papan untuk melihat status terbaru.':
     'This step has passed. Reload the board to see the latest status.',
+  'Breakdown ini baru saja diubah. Muat ulang papan untuk melihat status terbaru.':
+    'This breakdown was just changed. Reload the board to see the latest status.',
   'Percakapan tidak dikenal': 'Unknown conversation',
   'Pesan masih kosong': 'The message is empty',
   'Pesan terlalu panjang, maksimal 500 karakter': 'Message too long, maximum 500 characters',
@@ -1632,6 +1640,9 @@ export const EN: Record<string, string> = {
   'Tablet unit {0}': 'Tablet of unit {0}',
   'PIN salah. Coba lagi, atau hubungi pengawas kalau lupa PIN.':
     'Wrong PIN. Try again, or contact a supervisor if you forgot it.',
+  'PIN salah, sisa {0} kali.': 'Wrong PIN, {0} tries left.',
+  'PIN salah {0} kali. Tunggu {1} detik lalu coba lagi, atau hubungi pengawas.':
+    'Wrong PIN {0} times. Wait {1} seconds and try again, or contact a supervisor.',
   'Alasan tidak dikenal.': 'Unknown reason.',
   'Alasan tidak cocok dengan status yang dipilih.': 'The reason does not match the selected status.',
   'Pilih alasan standby atau delay dulu.': 'Select a standby or delay reason first.',
@@ -1769,7 +1780,6 @@ export const EN: Record<string, string> = {
   Bawaan: 'Default',
   // Mulai kerja dari kartu Arahan penugasan
   'Kirim P2H dulu sebelum mulai kerja.': 'Send the P2H before starting work.',
-  'P2H sesi ini sudah dikirim.': 'The P2H for this session was already sent.',
   'Unit masih breakdown. Mulai kerja setelah control room menyelesaikan perbaikan.':
     'The unit is still broken down. Start work after the control room completes the repair.',
   'Unit sudah Operasi.': 'The unit is already operating.',
