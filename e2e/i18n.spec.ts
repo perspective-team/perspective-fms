@@ -93,7 +93,14 @@ test('semua layar control room berbahasa Inggris', async ({ page }) => {
     title: string
     description: string | null
   }[]
-  const userText = actions.flatMap((a) => [a.title, a.description ?? '']).filter(Boolean)
+  // isi chat juga teks bebas yang tampil apa adanya (seed demo punya balasan dispatcher berbahasa Indonesia)
+  const convs = (await (await page.request.get('/api/conversations')).json()).data as {
+    lastBody: string | null
+  }[]
+  const userText = [
+    ...actions.flatMap((a) => [a.title, a.description ?? '']),
+    ...convs.map((c) => c.lastBody ?? ''),
+  ].filter(Boolean)
   const problems: string[] = []
   page.on('console', (m) => {
     if (m.type() === 'error' && /hydrat/i.test(m.text()))
@@ -134,6 +141,8 @@ test('tablet: pesan PIN salah berbahasa Inggris (393 px)', async ({ page }) => {
   await page.getByRole('button', { name: /DZ-02/ }).click()
   await page.locator('button[aria-pressed]').first().click()
   for (let i = 0; i < 2; i++) {
+    // di 393 px toast selebar layar menutupi tombol 0, dan kursor di atasnya menahan timer toast
+    if (i > 0) await page.getByRole('button', { name: 'Close toast' }).first().click()
     const res = page.waitForResponse((r) => r.url().endsWith('/api/tablet/login'))
     for (const d of '0000') await page.getByRole('button', { name: d, exact: true }).click()
     expect((await res).status()).toBe(401)
