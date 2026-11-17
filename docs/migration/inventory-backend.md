@@ -199,7 +199,7 @@ reports (`modules/reports/`, 1,078 lines: controller 374, repository 338, servic
 - GET `/api/fuel` | fuelController | fuel/reports (all).
 - GET `/api/fuel/units/:id/hourly` | fuelHourlyController | fuel/reports | inline id regex.
 - GET `/api/safety` | safetyController | safety/reports (all).
-- PATCH `/api/safety/overspeed/:id` | overspeedUpdateController | safety (dispatcher, safety, manager, admin) | inline `overspeedUpdate` {status acknowledged|coached|closed, notes?} | SQL inline in the controller: UPDATE overspeed_event, UPDATE alert + INSERT alert_activity; PUBLISH `alert_updated` with a partial payload (see 12.8).
+- PATCH `/api/safety/overspeed/:id` | overspeedUpdateController | safety (dispatcher, safety, manager, admin) | inline `overspeedUpdate` {status acknowledged|coached|closed, notes?} | `reports.service.updateOverspeed`: UPDATE overspeed_event, UPDATE alert + INSERT alert_activity in one transaction (audit #44); PUBLISH after commit `alert_updated` with a partial payload (see 12.8).
 - GET `/api/breakdowns/stats` | breakdownStatsController | maintenance/reports (all).
 - Reads: cycle, shift_target, fuel_hourly, refuel_event, overspeed_event, alert, breakdown, breakdown_category, unit, operator, fleet, fleet_assignment, equipment_model, delay_code, plus unit_state_daily and unit_state_log via `stateSeconds` (`packages/db`).
 

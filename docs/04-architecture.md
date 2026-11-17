@@ -321,8 +321,9 @@ Shift     GET  /api/site/shift-schedule   (login apa pun: `{ versions }` = versi
           GET  /api/shifts | POST /api/shifts/preview | POST /api/shifts | DELETE /api/shifts/scheduled   (akses `shifts`)
           (GET -> `{ now, ishomaWindowMin, ishoma: { durationMin, groups }, versions }` terbaru dulu, status per versi
            active|transition|scheduled|past|cancelled; preview body 4 jam `HH:MM` -> `{ ok: true, version, transition, replacesScheduled }`
-           atau `{ ok: false, code, field, message }`; POST body 4 jam + `expectTransitionStart` -> overview terbaru, 400 `SHIFT_INVALID`,
-           409 `SHIFT_PLAN_STALE` kalau shift sudah berganti sejak pratinjau; DELETE 409 `SHIFT_NOTHING_SCHEDULED` atau
+           atau `{ ok: false, code, field, message }`; POST body 4 jam + `expectTransitionStart` + `expectScheduledId` (id jadwal terjadwal yang dilihat, atau null)
+           -> overview terbaru, 400 `SHIFT_INVALID`, 409 `SHIFT_PLAN_STALE` kalau shift sudah berganti sejak pratinjau atau
+           ada jadwal terjadwal baru dari pengguna lain; DELETE 409 `SHIFT_NOTHING_SCHEDULED` atau
            `SHIFT_TRANSITION_STARTED`. Simpan/batal tercatat di `audit_log` `shift_schedule_update`/`shift_schedule_cancel`)
 Kehadiran GET  /api/attendance?date=YYYY-MM-DD&shift=DS|NS   (akses `attendance`; tanpa keduanya = shift berjalan, cuma salah
            satu atau tanggal rusak 400 VALIDATION; -> `{ shift, now, summary, rows }`, baris dihitung `attendanceStatus`)
