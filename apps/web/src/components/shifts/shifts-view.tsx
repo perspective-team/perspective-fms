@@ -395,8 +395,9 @@ function EditSection({
   const generalError = serverError && serverError.field === null ? serverError.message : null
 
   const save = useMutation({
-    mutationFn: (body: ShiftChangeInput & { expectTransitionStart: string }) =>
-      api<ShiftsOverview>('/api/shifts', { method: 'POST', json: body }),
+    mutationFn: (
+      body: ShiftChangeInput & { expectTransitionStart: string; expectScheduledId: number | null },
+    ) => api<ShiftsOverview>('/api/shifts', { method: 'POST', json: body }),
     onSuccess: (next, body) => {
       setConfirmOpen(false)
       // form kembali ke jam berlaku; perubahan baru tampil di kartu Terjadwal
@@ -555,7 +556,11 @@ function EditSection({
               onClick={() =>
                 plan &&
                 normalized &&
-                save.mutate({ ...normalized, expectTransitionStart: plan.transition.start })
+                save.mutate({
+                  ...normalized,
+                  expectTransitionStart: plan.transition.start,
+                  expectScheduledId: hasPending ? (derived.pending?.id ?? null) : null,
+                })
               }
             >
               {save.isPending ? tr('Menyimpan') : tr('Simpan jadwal')}

@@ -346,16 +346,23 @@ function AlertDrawer({ id, onClose }: { id: number | null; onClose: () => void }
   const [note, setNote] = useState('')
   const [assignee, setAssignee] = useState('')
   const [replaceFor, setReplaceFor] = useState<string | null>(null)
+  // isian milik alert yang sedang dibuka: pindah alert = mulai kosong (#51)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reset dipicu pergantian id
+  useEffect(() => {
+    setNote('')
+    setAssignee('')
+  }, [id])
   const detail = useQuery({
     queryKey: ['alert', id],
     queryFn: () => api<Detail>(`/api/alerts/${id}`),
     enabled: id !== null,
   })
   const act = useMutation({
-    mutationFn: (v: { action: string; body?: Record<string, unknown> }) =>
-      api<Detail>(`/api/alerts/${id}/${v.action}`, { method: 'POST', json: v.body ?? {} }),
+    // id ikut di variabel: aksi yang masih jalan saat drawer pindah tetap menulis ke alert asalnya (#51)
+    mutationFn: (v: { id: number; action: string; body?: Record<string, unknown> }) =>
+      api<Detail>(`/api/alerts/${v.id}/${v.action}`, { method: 'POST', json: v.body ?? {} }),
     onSuccess: (d, v) => {
-      qc.setQueryData(['alert', id], d)
+      qc.setQueryData(['alert', v.id], d)
       void qc.invalidateQueries({ queryKey: ['alerts'] })
       if (d.breakdown) void qc.invalidateQueries({ queryKey: ['breakdowns'] })
       if (v.action === 'note') setNote('')
@@ -466,7 +473,7 @@ function AlertDrawer({ id, onClose }: { id: number | null; onClose: () => void }
                     {d.status === 'open' ? (
                       <Button
                         size="sm"
-                        onClick={() => act.mutate({ action: 'ack' })}
+                        onClick={() => act.mutate({ id: d.id, action: 'ack' })}
                         disabled={act.isPending}
                       >
                         <CheckCheck /> {tr('Terima')}
@@ -475,7 +482,7 @@ function AlertDrawer({ id, onClose }: { id: number | null; onClose: () => void }
                     <Button
                       size="sm"
                       variant="secondary"
-                      onClick={() => act.mutate({ action: 'resolve' })}
+                      onClick={() => act.mutate({ id: d.id, action: 'resolve' })}
                       disabled={act.isPending}
                     >
                       {tr('Selesaikan')}
@@ -509,7 +516,7 @@ function AlertDrawer({ id, onClose }: { id: number | null; onClose: () => void }
                       <Button
                         size="sm"
                         variant="secondary"
-                        onClick={() => act.mutate({ action: 'assign', body: { assignee: pick } })}
+                        onClick={() => act.mutate({ id: d.id, action: 'assign', body: { assignee: pick } })}
                         disabled={act.isPending || !pick}
                       >
                         <UserPlus />{' '}
@@ -536,7 +543,7 @@ function AlertDrawer({ id, onClose }: { id: number | null; onClose: () => void }
                 className="flex gap-2"
                 onSubmit={(e) => {
                   e.preventDefault()
-                  if (note.trim()) act.mutate({ action: 'note', body: { note } })
+                  if (note.trim()) act.mutate({ id: d.id, action: 'note', body: { note } })
                 }}
               >
                 <input

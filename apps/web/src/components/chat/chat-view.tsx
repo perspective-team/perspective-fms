@@ -4,7 +4,7 @@ import { fmtDateShort, fmtTime, fmtTimeSec } from '@fms/domain'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, CheckCheck, Megaphone, MessageSquare, Send } from 'lucide-react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { SearchInput } from '@/components/shell/search-input'
 import { EmptyState, ErrorState, LoadingRows, Skeleton } from '@/components/states/states'
@@ -219,6 +219,57 @@ export function ChatView() {
   )
 }
 
+/** memo: header thread ikut update posisi unit tiap tick, daftar pesan tidak perlu ikut render ulang (#52) */
+const MessageList = memo(function MessageList({
+  list,
+  isBroadcast,
+}: {
+  list: Message[]
+  isBroadcast: boolean
+}) {
+  return (
+    <ol className="flex flex-col gap-2">
+      {list.map((m, i) => {
+        const mine = m.senderKind === 'dispatcher'
+        const prev = list[i - 1]
+        const newDay = !prev || fmtDateShort(prev.createdAt) !== fmtDateShort(m.createdAt)
+        return (
+          <li key={m.id} className="flex flex-col">
+            {newDay ? (
+              <p className="my-2 self-center text-label text-ink-3">{fmtDateShort(m.createdAt)}</p>
+            ) : null}
+            <div
+              className={cn(
+                'max-w-[70%] rounded-float border px-3 py-2',
+                mine ? 'self-end border-line bg-surface-3' : 'self-start border-line bg-surface-1',
+              )}
+            >
+              <p className="text-label text-ink-2">
+                {mine ? (m.senderName ?? 'Control room') : (m.senderName ?? m.senderUnitId)}
+              </p>
+              <p className="text-ui text-ink">{m.body}</p>
+              <p className="mt-0.5 flex items-center justify-end gap-1 text-label text-ink-3">
+                <time className="tabular">{fmtTimeSec(m.createdAt)}</time>
+                {mine && !isBroadcast ? (
+                  m.readAt ? (
+                    <span className="inline-flex items-center gap-0.5 text-st-operating">
+                      <CheckCheck className="size-3.5" aria-hidden /> {tr('Dibaca')}
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-0.5">
+                      <Check className="size-3.5" aria-hidden /> {tr('Terkirim')}
+                    </span>
+                  )
+                ) : null}
+              </p>
+            </div>
+          </li>
+        )
+      })}
+    </ol>
+  )
+})
+
 function Thread({
   id,
   quick,
@@ -330,45 +381,7 @@ function Thread({
               : tr('Belum ada pesan dengan {0}. Kirim pesan cepat di bawah.', unitId)}
           </p>
         ) : (
-          <ol className="flex flex-col gap-2">
-            {messages.data.map((m, i) => {
-              const mine = m.senderKind === 'dispatcher'
-              const prev = messages.data[i - 1]
-              const newDay = !prev || fmtDateShort(prev.createdAt) !== fmtDateShort(m.createdAt)
-              return (
-                <li key={m.id} className="flex flex-col">
-                  {newDay ? (
-                    <p className="my-2 self-center text-label text-ink-3">{fmtDateShort(m.createdAt)}</p>
-                  ) : null}
-                  <div
-                    className={cn(
-                      'max-w-[70%] rounded-float border px-3 py-2',
-                      mine ? 'self-end border-line bg-surface-3' : 'self-start border-line bg-surface-1',
-                    )}
-                  >
-                    <p className="text-label text-ink-2">
-                      {mine ? (m.senderName ?? 'Control room') : (m.senderName ?? m.senderUnitId)}
-                    </p>
-                    <p className="text-ui text-ink">{m.body}</p>
-                    <p className="mt-0.5 flex items-center justify-end gap-1 text-label text-ink-3">
-                      <time className="tabular">{fmtTimeSec(m.createdAt)}</time>
-                      {mine && !isBroadcast ? (
-                        m.readAt ? (
-                          <span className="inline-flex items-center gap-0.5 text-st-operating">
-                            <CheckCheck className="size-3.5" aria-hidden /> {tr('Dibaca')}
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-0.5">
-                            <Check className="size-3.5" aria-hidden /> {tr('Terkirim')}
-                          </span>
-                        )
-                      ) : null}
-                    </p>
-                  </div>
-                </li>
-              )
-            })}
-          </ol>
+          <MessageList list={messages.data} isBroadcast={isBroadcast} />
         )}
         <div ref={endRef} />
       </div>

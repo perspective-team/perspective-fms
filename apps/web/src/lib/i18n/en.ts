@@ -1711,6 +1711,8 @@ export const EN: Record<string, string> = {
   'Geser jam shift maksimal 6 jam sekali ubah.': 'Move shift times by at most 6 hours per change.',
   'Shift transisi jadi pindah tanggal. Geser jam lebih sedikit.':
     'The transition shift would move to another date. Shift the times by less.',
+  'Ada perubahan jadwal baru dari pengguna lain. Muat ulang lalu cek pratinjau lagi.':
+    'Another user has saved a new schedule change. Reload, then check the preview again.',
   'Shift sudah berganti sejak pratinjau dibuat. Cek pratinjau baru, lalu simpan lagi.':
     'The shift has changed since the preview was made. Check the new preview, then save again.',
   'Shift transisi sudah mulai, perubahan tidak bisa dibatalkan lagi. Simpan jadwal baru kalau perlu.':

@@ -86,6 +86,8 @@ export async function activeFleetUsing(tx: Tx, id: string): Promise<string | nul
 
 /** Nomor urut berikutnya untuk prefix (GF-RZ-01, GF-RZ-02, ...). ID non-angka dari seed diabaikan. */
 export async function nextId(tx: Tx, prefix: string): Promise<string> {
+  // dua simpan barengan jangan dapat nomor sama: kunci sampai transaksi selesai (#43)
+  await tx`SELECT pg_advisory_xact_lock(hashtext('geofence_id'))`
   const [r] = await tx<{ n: number }[]>`
     SELECT coalesce(max(substring(id FROM ${`^${prefix}-(\\d+)$`})::int), 0) + 1 AS n
     FROM geofence WHERE id ~ ${`^${prefix}-\\d+$`}`

@@ -30,9 +30,14 @@ vi.mock('./corrective-actions.repository', () => ({
     } as ActionRow)
     return id
   },
+  // tiruan UPDATE di repository: cuma kolom yang dikirim, done_at diisi sekali / dikosongkan saat dibuka lagi
   update: async (id: number, a: Partial<ActionRow>, at: Date) => {
     const cur = rows.get(id)
-    if (cur) rows.set(id, { ...cur, ...a, updatedAt: at })
+    if (!cur) return false
+    const status = a.status ?? cur.status
+    const doneAt = status === 'done' ? (cur.doneAt ?? at) : null
+    rows.set(id, { ...cur, ...a, status, doneAt, updatedAt: at })
+    return true
   },
 }))
 

@@ -63,13 +63,25 @@ export async function insert(a: {
   return row.id
 }
 
+/**
+ * Ubah cuma kolom yang dikirim, satu statement: edit field beda dari dua orang tidak saling nimpa (#47).
+ * `description` undefined = tetap, '' = dikosongkan. Selesai: jam selesai tercatat sekali; dibuka lagi: dikosongkan.
+ */
 export async function update(
   id: number,
-  a: Pick<ActionRow, 'title' | 'description' | 'pic' | 'dueDate' | 'status' | 'doneAt'>,
+  p: Partial<Pick<ActionRow, 'title' | 'pic' | 'dueDate' | 'status'>> & { description?: string },
   at: Date,
-): Promise<void> {
-  await db()`
-    UPDATE corrective_action SET title = ${a.title}, description = ${a.description}, pic = ${a.pic},
-      due_date = ${a.dueDate}, status = ${a.status}, done_at = ${a.doneAt}, updated_at = ${at}
-    WHERE id = ${id}`
+): Promise<boolean> {
+  const rows = await db()`
+    UPDATE corrective_action SET
+      title = coalesce(${p.title ?? null}, title),
+      description = CASE WHEN ${p.description !== undefined} THEN ${p.description || null} ELSE description END,
+      pic = coalesce(${p.pic ?? null}, pic),
+      due_date = coalesce(${p.dueDate ?? null}::date, due_date),
+      status = coalesce(${p.status ?? null}, status),
+      done_at = CASE WHEN coalesce(${p.status ?? null}, status) = 'done' THEN coalesce(done_at, ${at}) ELSE NULL END,
+      updated_at = ${at}
+    WHERE id = ${id}
+    RETURNING id`
+  return rows.length > 0
 }
