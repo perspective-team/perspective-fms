@@ -8,6 +8,7 @@ import { iconId, registerImages } from '@/components/map/icons'
 import { buildStyle, type MapTheme, type SiteMetaLite } from '@/components/map/style'
 import { anyTrackMoving, displayPos, useUnits } from '@/lib/live/store'
 import { readThemeColors } from '@/lib/theme-colors'
+import { angleDelta, easeBearing, followTarget } from './camera'
 
 /** Jenis ikon dari kode unit (konvensi kode armada site). */
 export function iconKindFor(id: string): string {
@@ -24,6 +25,10 @@ export function iconKindFor(id: string): string {
 
 // 20 fps: cukup halus di kabin, lebih ringan untuk tablet kelas menengah
 const FRAME_MS = 1000 / 20
+/** lama kamera meluncur saat pindah ke unit lain atau kembali ke unit sendiri */
+const GLIDE_MS = 900
+/** satu siklus denyut cincin unit sendiri */
+const PULSE_MS = 1200
 
 const KEEP_LAYERS = new Set([
   'background',
@@ -40,6 +45,8 @@ const KEEP_LAYERS = new Set([
   'road-casing',
   'road-fill',
   'road-sign',
+  'rp-sign',
+  'rp-sign-label',
   'zone-sign',
   'km-post',
   'place-label',
@@ -50,16 +57,38 @@ type Props = {
   theme: MapTheme
   unitId: string
   geofences: FeatureCollection | null
+  /** ruas jalan dari DB (jalan baru Site Editor); null = file statis */
+  roads?: FeatureCollection | null
+  /** rambu dari Site Editor */
+  signs?: FeatureCollection | null
   route: LineString | null
   courseUp: boolean
+  /** unit lain yang dipencet operator: kamera ikut unit itu, null = unit sendiri */
+  selectedId: string | null
+  onSelect: (id: string | null) => void
 }
 
 /** Peta navigasi tablet. Kamera mengikuti unit sendiri (course-up atau north-up), update 30x/detik. */
-export function TabletMap({ meta, theme, unitId, geofences, route, courseUp }: Props) {
+export function TabletMap({
+  meta,
+  theme,
+  unitId,
+  geofences,
+  roads,
+  signs,
+  route,
+  courseUp,
+  selectedId,
+  onSelect,
+}: Props) {
   const ref = useRef<HTMLDivElement>(null)
   const mapRef = useRef<MlMap | null>(null)
   const courseRef = useRef(courseUp)
   courseRef.current = courseUp
+  const selectedRef = useRef(selectedId)
+  selectedRef.current = selectedId
+  const onSelectRef = useRef(onSelect)
+  onSelectRef.current = onSelect
   const [ready, setReady] = useState(false)
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: peta dibuat ulang hanya saat tema/unit berganti
@@ -102,6 +131,20 @@ export function TabletMap({ meta, theme, unitId, geofences, route, courseUp }: P
             'circle-stroke-width': 3,
           },
         },
+        // cincin cahaya berdenyut di bawah unit sendiri (opacity/radius diatur di loop frame, bukan render React)
+        {
+          id: 'me-glow',
+          type: 'circle',
+          source: 'units',
+          filter: ['==', ['get', 'self'], true],
+          paint: {
+            'circle-radius': 26,
+            'circle-color': colors.accent,
+            'circle-opacity': 0.35,
+            'circle-blur': 0.6,
+            'circle-pitch-alignment': 'map',
+          },
+        },
         {
           id: 'units',
           type: 'symbol',
@@ -117,7 +160,10 @@ export function TabletMap({ meta, theme, unitId, geofences, route, courseUp }: P
           },
         },
       ]
-      style.layers.push(...routeLayers)
+      // jalur yang diambil tepat di atas jalan, di bawah rambu, KM, dan label supaya semuanya tetap terbaca
+      const routeAt = style.layers.findIndex((l) => l.id === 'road-fill') + 1
+      style.layers.splice(routeAt, 0, ...routeLayers.slice(0, 3))
+      style.layers.push(...routeLayers.slice(3))
       map = new MlMapCtor({
         container: ref.current,
         style,
@@ -137,45 +183,104 @@ export function TabletMap({ meta, theme, unitId, geofences, route, courseUp }: P
       map.on('load', () => {
         const m = map as MlMap
         setReady(true)
+        // pencet unit lain: kotak 24 px di sekitar jari supaya ikon kecil tetap gampang kena
+        m.on('click', (e) => {
+          const r = 24
+          const hit = m
+            .queryRenderedFeatures(
+              [
+                [e.point.x - r, e.point.y - r],
+                [e.point.x + r, e.point.y + r],
+              ],
+              { layers: ['units'] },
+            )
+            .find((f) => f.properties?.id && f.properties.id !== unitId)
+          if (hit) onSelectRef.current(String(hit.properties.id))
+        })
         let last = 0
         let bearing = 0
+        // arah tujuan kamera (Ikut arah): ditahan saat diam dan saat heading cuma goyang (camera.ts)
+        let target = 0
+        let followed = ''
+        // prefers-reduced-motion: cincin unit sendiri diam (nilai awal layer)
+        const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
         let drawnVersion = -1
+        let drawnCam = ''
         let cam = { lon: 0, lat: 0, bearing: -1 }
+        // pindah unit (pencet unit lain / Kembali ke unit saya): kamera meluncur, bukan lompat
+        let glide: { lon: number; lat: number; bearing: number; start: number } | null = null
         const frame = (now: number) => {
           raf = requestAnimationFrame(frame)
-          if (now - last < FRAME_MS) return
+          const camId = selectedRef.current ?? unitId
+          if (camId !== drawnCam && drawnCam && cam.bearing >= 0)
+            glide = { lon: cam.lon, lat: cam.lat, bearing: cam.bearing, start: now }
+          const gliding = glide != null && now - glide.start < GLIDE_MS
+          if (!gliding) glide = null
+          // saat meluncur gambar tiap frame layar (60 fps) supaya tidak patah, selain itu 20 fps
+          if (!gliding && now - last < FRAME_MS) return
+          // jeda panjang (tab di latar): jangan lompat sekaligus
+          const dt = Math.min(250, now - last)
           last = now
+          if (!still) {
+            // denyut ~1,2 s: terang-redup halus, ikut loop 20 fps
+            const k = 0.5 + 0.5 * Math.sin((now / PULSE_MS) * 2 * Math.PI)
+            m.setPaintProperty('me-glow', 'circle-opacity', 0.15 + 0.35 * k)
+            m.setPaintProperty('me-glow', 'circle-radius', 22 + 8 * k)
+          }
           const { units, version } = useUnits.getState()
-          const target0 = courseRef.current ? (displayPos(unitId, now)?.hdg ?? 0) : 0
-          const turning = Math.abs(((target0 - bearing + 540) % 360) - 180) > 0.5
+          const hdg = displayPos(camId, now)?.hdg ?? 0
+          if (!courseRef.current) {
+            target = 0
+            followed = ''
+          } else if (followed !== camId) {
+            // baru masuk Ikut arah atau pindah unit: langsung ambil arah unit itu
+            target = hdg
+            followed = camId
+          } else target = followTarget(target, hdg, units[camId]?.spd ?? 0)
+          const turning = Math.abs(angleDelta(bearing, target)) > 0.5
           // unit diam & kamera sudah di tempat: tidak ada yang perlu digambar ulang
-          if (!anyTrackMoving(now) && version === drawnVersion && !turning) return
+          if (!anyTrackMoving(now) && version === drawnVersion && !turning && camId === drawnCam && !gliding)
+            return
           drawnVersion = version
+          drawnCam = camId
           const feats: Feature[] = []
           for (const u of Object.values(units)) {
             const p = displayPos(u.id, now)
             if (!p) continue
             const me = u.id === unitId
+            const picked = u.id === camId
             const kind = iconKindFor(u.id)
             feats.push({
               type: 'Feature',
               geometry: { type: 'Point', coordinates: [p.lon, p.lat] },
               properties: {
-                me,
+                id: u.id,
+                me: me || picked,
+                self: me,
                 hdg: p.hdg,
-                // unit lain abu-abu, unit sendiri berwarna status
-                icon: iconId(kind, me ? u.st : 'standby', kind.startsWith('dump_truck') ? u.ld : true),
+                // unit lain abu-abu, unit sendiri dan unit yang dipencet berwarna status
+                icon: iconId(
+                  kind,
+                  me || picked ? u.st : 'standby',
+                  kind.startsWith('dump_truck') ? u.ld : true,
+                ),
               },
             })
-            if (me) {
-              const target = courseRef.current ? p.hdg : 0
-              const d = ((target - bearing + 540) % 360) - 180
-              bearing = (bearing + d * 0.15 + 360) % 360
-              const moved = p.lon !== cam.lon || p.lat !== cam.lat || Math.abs(bearing - cam.bearing) > 0.05
+            if (picked) {
+              let { lon, lat } = p
+              if (glide) {
+                // posisi dan arah putar meluncur bersama dengan kurva yang sama
+                const t = (now - glide.start) / GLIDE_MS
+                const k = t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2 // ease-in-out
+                lon = glide.lon + (p.lon - glide.lon) * k
+                lat = glide.lat + (p.lat - glide.lat) * k
+                bearing = (glide.bearing + angleDelta(glide.bearing, target) * k + 360) % 360
+              } else bearing = easeBearing(bearing, target, dt)
+              const moved = lon !== cam.lon || lat !== cam.lat || Math.abs(bearing - cam.bearing) > 0.05
               if (moved) {
-                cam = { lon: p.lon, lat: p.lat, bearing }
+                cam = { lon, lat, bearing }
                 m.jumpTo({
-                  center: [p.lon, p.lat],
+                  center: [lon, lat],
                   bearing,
                   padding: { top: m.getContainer().clientHeight * 0.35, bottom: 0, left: 0, right: 0 },
                 })
@@ -205,6 +310,8 @@ export function TabletMap({ meta, theme, unitId, geofences, route, courseUp }: P
     if (!m || !ready) return
     const apply = () => {
       if (geofences) (m.getSource('geofences') as GeoJSONSource | undefined)?.setData(geofences)
+      if (roads) (m.getSource('roads') as GeoJSONSource | undefined)?.setData(roads)
+      if (signs) (m.getSource('signs') as GeoJSONSource | undefined)?.setData(signs)
       const end = route?.coordinates[route.coordinates.length - 1]
       ;(m.getSource('route') as GeoJSONSource | undefined)?.setData({
         type: 'FeatureCollection',
@@ -225,7 +332,7 @@ export function TabletMap({ meta, theme, unitId, geofences, route, courseUp }: P
       })
     }
     apply()
-  }, [geofences, route, ready])
+  }, [geofences, roads, signs, route, ready])
 
   return <div ref={ref} className="h-full w-full" />
 }

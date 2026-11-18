@@ -11,6 +11,8 @@ export const SHIFT_CHANGE_REASON = 'S04'
 export const READY_REASON = 'S06'
 /** Standby "Tidak ada operator": unit ditinggal operator. */
 export const NO_OPERATOR_REASON = 'S07'
+/** Standby "Standby due to Ready": unit siap (perbaikan selesai) tapi belum ada operator yang login lagi. */
+export const READY_NO_OPERATOR_REASON = 'S14'
 /** Unit dianggap tiba di tujuan perintah kalau sedekat ini (meter) ... */
 export const ARRIVAL_RADIUS_M = 30
 /** ... dan sepelan ini (km/jam). */
@@ -68,10 +70,14 @@ export function statusOnAck(
   }
 }
 
-/** Status setelah breakdown selesai: unit bertablet menunggu Mulai kerja, unit ditahan tetap tanpa operator. */
+/**
+ * Status setelah breakdown selesai. Sesi tablet ditutup web saat perbaikan selesai (operator login lagi + P2H),
+ * jadi unit bertablet sampai di sini sebagai unit ditahan: Standby due to Ready (S14) sampai operator login.
+ * Sesi tablet yang masih terbuka (jalur lama): menunggu Mulai kerja. Unit simulasi: langsung Operasi.
+ */
 export function statusAfterRepair(p: { tabletSession: boolean; noOperator: boolean }): StatusPair {
   if (p.tabletSession) return { status: 'standby', reasonCode: READY_REASON }
-  if (p.noOperator) return { status: 'standby', reasonCode: NO_OPERATOR_REASON }
+  if (p.noOperator) return { status: 'standby', reasonCode: READY_NO_OPERATOR_REASON }
   return { status: 'operating', reasonCode: null }
 }
 

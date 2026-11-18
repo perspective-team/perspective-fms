@@ -4,7 +4,7 @@
  * Style MapLibre untuk peta site (docs/06-design-system.md bagian 6), urutan layer bawah ke atas.
  * Semua warna dari token tema. Data peta lokal (/map/*), tanpa tile provider.
  */
-import type { LayerSpecification, StyleSpecification } from 'maplibre-gl'
+import type { FilterSpecification, LayerSpecification, StyleSpecification } from 'maplibre-gl'
 import type { ThemeColors } from '@/lib/theme-colors'
 
 export type SiteMetaLite = {
@@ -20,6 +20,21 @@ export type SiteMetaLite = {
 
 export type MapTheme = 'dark' | 'light'
 
+/** Titik STA (chainage) per jalan: titik + label, kelipatan 500 m dari zoom 15, 100 m dari zoom 16, 50 m dari zoom 17. */
+export const STA_LAYERS = [
+  'sta-500',
+  'sta-100',
+  'sta-50',
+  'sta-manual',
+  'sta-500-label',
+  'sta-100-label',
+  'sta-50-label',
+  'sta-manual-label',
+] as const
+
+/** Ruas yang dinonaktifkan di Site Editor tidak digambar (file statis tanpa properti = aktif). */
+const ACTIVE_ROAD = ['!=', ['get', 'is_active'], false] as unknown as FilterSpecification
+
 export const LAYER_GROUPS = {
   contours: ['contour', 'contour-index', 'contour-label'],
   benches: ['bench-crest', 'bench-toe', 'dump-crest', 'dump-toe', 'bench-label'],
@@ -28,6 +43,8 @@ export const LAYER_GROUPS = {
   km: ['km-post', 'km-text'],
   cameras: ['camera'],
   trail: ['trail'],
+  sta: STA_LAYERS,
+  signs: ['rp-sign', 'rp-sign-label'],
 } as const
 export type LayerGroup = keyof typeof LAYER_GROUPS
 
@@ -47,6 +64,69 @@ function roadWidth(extra: number) {
     19,
     ['+', ['*', ['coalesce', ['get', 'width_m'], 20], 3.6], extra],
   ] as unknown as number
+}
+
+const AUTO_STA = ['==', ['get', 'source'], 'auto']
+const M500 = ['==', ['%', ['get', 'm'], 500], 0]
+
+/** Layer STA: otomatis makin rapat saat zoom masuk (500 m dari 15, 100 m dari 16, 50 m dari 17), manual mulai 15. */
+function staLayers(c: ThemeColors): LayerSpecification[] {
+  // layer atas ditempatkan dulu saat label bertabrakan: manual menang, lalu 500, 100, 50 m
+  const groups: { id: string; minzoom: number; filter: unknown }[] = [
+    { id: 'sta-50', minzoom: 17, filter: ['all', AUTO_STA, ['!', ['get', 'm100']]] },
+    { id: 'sta-100', minzoom: 16, filter: ['all', AUTO_STA, ['get', 'm100'], ['!', M500]] },
+    { id: 'sta-500', minzoom: 15, filter: ['all', AUTO_STA, M500] },
+    { id: 'sta-manual', minzoom: 15, filter: ['==', ['get', 'source'], 'manual'] },
+  ]
+  return groups.flatMap((g): LayerSpecification[] => [
+    {
+      id: g.id,
+      type: 'circle',
+      source: 'sta',
+      minzoom: g.minzoom,
+      filter: g.filter as FilterSpecification,
+      paint: {
+        'circle-radius': g.id === 'sta-manual' ? 3.5 : 2.5,
+        'circle-color': c['gf-waypoint'],
+        'circle-stroke-color': c.bg,
+        'circle-stroke-width': 1,
+      },
+    },
+    {
+      id: `${g.id}-label`,
+      type: 'symbol',
+      source: 'sta',
+      minzoom: g.minzoom,
+      filter: g.filter as FilterSpecification,
+      layout: {
+        'text-field': ['get', 'label'],
+        'text-font': g.id === 'sta-manual' ? FONT_MEDIUM : FONT,
+        'text-size': 10,
+        // label searah jalan, digeser ke luar tepi jalan (jarak ikut lebar jalan di layar, melebar saat zoom masuk)
+        'text-rotation-alignment': 'map',
+        'text-rotate': ['coalesce', ['get', 'rot'], 0],
+        'text-anchor': 'bottom',
+        'text-offset': [
+          'interpolate',
+          ['exponential', 2],
+          ['zoom'],
+          15,
+          ['literal', [0, -0.8]],
+          17,
+          ['literal', [0, -2.4]],
+          19,
+          ['literal', [0, -8]],
+        ] as unknown as [number, number],
+        'text-padding': 2,
+        'text-allow-overlap': false,
+      },
+      paint: {
+        'text-color': g.id === 'sta-manual' ? c.ink : c['ink-2'],
+        'text-halo-color': c.bg,
+        'text-halo-width': 1.4,
+      },
+    },
+  ])
 }
 
 export function buildStyle(
@@ -206,10 +286,23 @@ export function buildStyle(
       id: 'gf-fill',
       type: 'fill',
       source: 'geofences',
-      filter: ['all', ['in', ['get', 'type'], ['literal', ['loading', 'dumping']]], ['get', 'isActive']],
+      filter: [
+        'all',
+        ['in', ['get', 'type'], ['literal', ['loading', 'dumping', 'destination']]],
+        ['get', 'isActive'],
+      ],
       paint: {
-        'fill-color': ['match', ['get', 'type'], 'loading', c['gf-loading'], c['gf-dumping']],
-        'fill-opacity': 0.12,
+        'fill-color': [
+          'match',
+          ['get', 'type'],
+          'loading',
+          c['gf-loading'],
+          'destination',
+          c['gf-destination'],
+          c['gf-dumping'],
+        ],
+        // kotak destination (antri) sedikit lebih pekat supaya terbaca di jalan
+        'fill-opacity': ['match', ['get', 'type'], 'destination', 0.18, 0.12],
       },
     },
     {
@@ -225,7 +318,7 @@ export function buildStyle(
       source: 'geofences',
       filter: [
         'all',
-        ['in', ['get', 'type'], ['literal', ['loading', 'dumping', 'facility']]],
+        ['in', ['get', 'type'], ['literal', ['loading', 'dumping', 'destination', 'facility']]],
         ['get', 'isActive'],
       ],
       paint: {
@@ -236,6 +329,8 @@ export function buildStyle(
           c['gf-loading'],
           'dumping',
           c['gf-dumping'],
+          'destination',
+          c['gf-destination'],
           c['ink-2'],
         ],
         'line-width': ['match', ['get', 'type'], 'facility', 0.8, 1.5],
@@ -270,6 +365,7 @@ export function buildStyle(
       id: 'road-casing',
       type: 'line',
       source: 'roads',
+      filter: ACTIVE_ROAD,
       layout: { 'line-cap': 'round', 'line-join': 'round' },
       paint: { 'line-color': c['road-casing'], 'line-width': roadWidth(2.5), 'line-opacity': 0.85 },
     },
@@ -277,6 +373,7 @@ export function buildStyle(
       id: 'road-fill',
       type: 'line',
       source: 'roads',
+      filter: ACTIVE_ROAD,
       layout: { 'line-cap': 'round', 'line-join': 'round' },
       paint: {
         'line-color': c['road-fill'],
@@ -288,6 +385,7 @@ export function buildStyle(
       id: 'road-name',
       type: 'symbol',
       source: 'roads',
+      filter: ACTIVE_ROAD,
       minzoom: 15.2,
       layout: {
         'symbol-placement': 'line',
@@ -303,6 +401,8 @@ export function buildStyle(
       id: 'road-sign',
       type: 'symbol',
       source: 'roads',
+      // ruas yang punya rambu batas speed dari Site Editor: rambu otomatis disembunyikan
+      filter: ['all', ACTIVE_ROAD, ['!=', ['get', 'has_speed_sign'], true]] as unknown as FilterSpecification,
       minzoom: 14,
       layout: {
         'symbol-placement': 'line',
@@ -344,22 +444,68 @@ export function buildStyle(
       },
       paint: { 'text-color': c['sign-ink'] },
     },
+    // STA: titik biru kecil, label kecil menyerong dari jalan; di bawah patok KM supaya patok menang tabrakan label
+    ...staLayers(c),
+    // rambu dari Site Editor: batas speed = lingkaran + angka, lainnya ikon per jenis; teks bebas diberi label
+    {
+      id: 'rp-sign',
+      type: 'symbol',
+      source: 'signs',
+      minzoom: 14.5,
+      layout: {
+        'icon-image': [
+          'case',
+          ['==', ['get', 'sign_type'], 'speed_limit'],
+          'sign',
+          ['concat', 'sign-', ['get', 'sign_type']],
+        ],
+        // sedikit lebih besar dari rambu otomatis: rambu ini dipasang orang, harus terbaca di zoom dekat
+        'icon-size': ['interpolate', ['linear'], ['zoom'], 14.5, 0.75, 17, 1.1, 18.5, 1.35],
+        'icon-allow-overlap': true,
+        'text-field': [
+          'case',
+          ['==', ['get', 'sign_type'], 'speed_limit'],
+          ['to-string', ['get', 'speed_limit_kmh']],
+          '',
+        ],
+        'text-font': FONT_MEDIUM,
+        'text-size': ['interpolate', ['linear'], ['zoom'], 14.5, 9.5, 17, 13.5, 18.5, 16.5],
+        'text-allow-overlap': true,
+      },
+      paint: { 'text-color': c['sign-ink'] },
+    },
+    {
+      id: 'rp-sign-label',
+      type: 'symbol',
+      source: 'signs',
+      minzoom: 16,
+      filter: ['==', ['get', 'sign_type'], 'text'],
+      layout: {
+        'text-field': ['coalesce', ['get', 'label'], ''],
+        'text-font': FONT_MEDIUM,
+        'text-size': 10.5,
+        'text-anchor': 'top',
+        'text-offset': [0, 1.4],
+        'text-max-width': 10,
+      },
+      paint: { 'text-color': c.ink, 'text-halo-color': c.bg, 'text-halo-width': 1.4 },
+    },
     // patok KM
     {
       id: 'km-post',
       type: 'symbol',
       source: 'km',
-      minzoom: 13.8,
+      minzoom: 13,
       layout: {
         'icon-image': ['case', ['get', 'major'], 'km-major', 'km'],
-        'icon-size': ['interpolate', ['linear'], ['zoom'], 13.8, 0.75, 17, 1],
+        'icon-size': ['interpolate', ['linear'], ['zoom'], 13, 0.75, 17, 1],
         'text-field': ['get', 'label'],
         'text-font': FONT_MEDIUM,
         'text-size': [
           'interpolate',
           ['linear'],
           ['zoom'],
-          13.8,
+          13,
           ['case', ['get', 'major'], 9, 8],
           17,
           ['case', ['get', 'major'], 12, 10.5],
@@ -514,6 +660,8 @@ export function buildStyle(
       layout: { type: 'geojson', data: '/map/site-layout.geojson' },
       roads: { type: 'geojson', data: '/map/road-network.geojson' },
       km: { type: 'geojson', data: '/map/km-markers.geojson' },
+      sta: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
+      signs: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
       cameras: { type: 'geojson', data: '/map/cameras.geojson' },
       geofences: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
       trail: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },

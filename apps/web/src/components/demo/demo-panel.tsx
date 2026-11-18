@@ -4,6 +4,7 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { CloudRain, Pause, Play, RotateCcw, Sun, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
+import { create } from 'zustand'
 import { Button } from '@/components/ui/button'
 import { ApiError, api } from '@/lib/api'
 import { tr } from '@/lib/i18n'
@@ -14,9 +15,16 @@ type Scenario = { id: string; title: string; kind: string; summary?: string; tal
 
 const SPEEDS = [1, 2, 5, 10]
 
+/** Buka/tutup Demo Panel: dipakai shortcut Ctrl+Shift+D dan tombol di Pengaturan > Demo. */
+export const useDemoPanel = create<{ open: boolean; setOpen: (open: boolean) => void }>((set) => ({
+  open: false,
+  setOpen: (open) => set({ open }),
+}))
+
 /** Panel demo (Ctrl+Shift+D): skenario, kecepatan simulasi, cuaca, reset. Hanya kalau DEMO_PANEL_ENABLED. */
 export function DemoPanel() {
-  const [open, setOpen] = useState(false)
+  const open = useDemoPanel((s) => s.open)
+  const setOpen = useDemoPanel((s) => s.setOpen)
   const [running, setRunning] = useState<Record<string, number>>({})
   const clock = useLive((s) => s.clock)
   const weather = useLive((s) => s.weather)
@@ -31,12 +39,12 @@ export function DemoPanel() {
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'd') {
         e.preventDefault()
-        setOpen((o) => !o)
+        setOpen(!useDemoPanel.getState().open)
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [])
+  }, [setOpen])
 
   const err = (e: unknown) => toast.error(e instanceof ApiError ? e.message : tr('Perintah demo gagal'))
   const run = useMutation({
@@ -69,7 +77,7 @@ export function DemoPanel() {
     <aside
       data-capture-hide
       aria-label="Demo Panel"
-      className="fixed right-4 bottom-4 z-50 flex max-h-[80dvh] w-[380px] flex-col overflow-hidden rounded-float border border-accent/60 bg-surface-1 shadow-float"
+      className="fixed right-4 bottom-4 z-50 flex max-h-[80dvh] w-[380px] flex-col overflow-hidden rounded-float border border-accent-line/60 bg-surface-1 shadow-float"
     >
       <header className="flex items-center justify-between border-b border-line px-4 py-3">
         <div>
@@ -105,7 +113,7 @@ export function DemoPanel() {
               className={cn(
                 'h-8 min-w-10 rounded-control border px-2 text-dense',
                 clock?.speed === s
-                  ? 'border-accent bg-surface-3 text-ink'
+                  ? 'border-accent-line bg-surface-3 text-ink'
                   : 'border-line text-ink-2 hover:bg-surface-2',
               )}
             >

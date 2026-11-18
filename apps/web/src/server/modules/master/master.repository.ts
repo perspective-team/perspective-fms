@@ -19,8 +19,18 @@ export async function delayCodes(): Promise<DelayCodeRow[]> {
 
 /** Daftar operator tanpa data sensitif (sim_profile & PIN tidak pernah keluar). */
 export async function operators() {
-  return db()<{ id: string; name: string; crew: string; role: string; title: string | null }[]>`
-    SELECT id, full_name AS name, crew, role, title FROM operator WHERE is_active ORDER BY id`
+  return db()<
+    {
+      id: string
+      name: string
+      crew: string
+      role: string
+      title: string | null
+      photoUpdatedAt: Date | null
+    }[]
+  >`
+    SELECT id, full_name AS name, crew, role, title, photo_updated_at
+    FROM operator WHERE is_active ORDER BY id`
 }
 
 export async function unitsDetail() {
@@ -34,9 +44,10 @@ export async function unitsDetail() {
       devices: Record<string, string | null>
       fleetId: string | null
       isActive: boolean
+      updatedAt: Date
     }[]
   >`
-    SELECT u.id, u.class AS cls, u.model_id, u.year, u.hm_start, u.devices, fa.fleet_id, u.is_active
+    SELECT u.id, u.class AS cls, u.model_id, u.year, u.hm_start, u.devices, fa.fleet_id, u.is_active, u.updated_at
     FROM unit u LEFT JOIN fleet_assignment fa ON fa.unit_id = u.id AND fa.ended_at IS NULL ORDER BY u.id`
 }
 
@@ -52,9 +63,10 @@ export async function operatorsDetail() {
       title: string | null
       simper: { number: string; permits: string[]; expiry: string } | null
       isActive: boolean
+      updatedAt: Date
     }[]
   >`
-    SELECT id, full_name AS name, employee_no, crew, role, title, simper, is_active
+    SELECT id, full_name AS name, employee_no, crew, role, title, simper, is_active, updated_at
     FROM operator ORDER BY crew, id`
 }
 
@@ -64,8 +76,8 @@ export async function equipmentModels() {
 }
 
 export async function delayCodesDetail() {
-  return db()<(DelayCodeRow & { isActive: boolean })[]>`
-    SELECT code, category, name, is_active FROM delay_code ORDER BY code`
+  return db()<(DelayCodeRow & { pinned: boolean; isActive: boolean })[]>`
+    SELECT code, category, name, pinned, is_active FROM delay_code ORDER BY code`
 }
 
 export type QuickMessageRow = { code: string; kind: string; text: string; sort: number; isActive: boolean }
@@ -94,6 +106,12 @@ export async function exists(
   return rows.length > 0
 }
 
+/** Versi baris unit/operator, dikunci sampai transaksi selesai. null = tidak ada. */
+export async function lockVersion(tx: Sql, table: 'unit' | 'operator', id: string): Promise<Date | null> {
+  const [r] = await tx<{ updatedAt: Date }[]>`SELECT updated_at FROM ${tx(table)} WHERE id = ${id} FOR UPDATE`
+  return r?.updatedAt ?? null
+}
+
 function devicesOf(u: UnitUpdateInput) {
   return {
     gps_imei: u.gpsImei || null,
@@ -119,7 +137,7 @@ export async function insertUnit(tx: Sql, u: UnitCreateInput, cls: string): Prom
 export async function updateUnit(tx: Sql, id: string, u: UnitUpdateInput, cls: string): Promise<boolean> {
   const rows = await tx`
     UPDATE unit SET model_id = ${u.modelId}, class = ${cls}, year = ${u.year}, hm_start = ${u.hmStart},
-      devices = devices || ${tx.json(devicesOf(u))}::jsonb, is_active = ${u.isActive}
+      devices = devices || ${tx.json(devicesOf(u))}::jsonb, is_active = ${u.isActive}, updated_at = now()
     WHERE id = ${id} RETURNING id`
   if (rows.length > 0 && u.tablet)
     await tx`
@@ -178,7 +196,7 @@ export async function updateOperator(
   const rows = await tx`
     UPDATE operator SET full_name = ${o.name}, employee_no = ${o.employeeNo || null}, crew = ${o.crew},
       role = ${o.role}, title = ${o.title || null}, simper = ${simper ? tx.json(simper) : null},
-      pin_hash = COALESCE(${pinHash}, pin_hash), is_active = ${o.isActive}
+      pin_hash = COALESCE(${pinHash}, pin_hash), is_active = ${o.isActive}, updated_at = now()
     WHERE id = ${id} RETURNING id`
   return rows.length > 0
 }
@@ -189,12 +207,13 @@ export async function deleteOperator(tx: Sql, id: string): Promise<boolean> {
 
 export async function insertDelayCode(tx: Sql, c: DelayCodeCreateInput): Promise<void> {
   await tx`
-    INSERT INTO delay_code (code, category, name, is_active) VALUES (${c.code}, ${c.category}, ${c.name}, ${c.isActive})`
+    INSERT INTO delay_code (code, category, name, pinned, is_active)
+    VALUES (${c.code}, ${c.category}, ${c.name}, ${c.pinned}, ${c.isActive})`
 }
 
 export async function updateDelayCode(tx: Sql, code: string, c: DelayCodeUpdateInput): Promise<boolean> {
   const rows = await tx`
-    UPDATE delay_code SET category = ${c.category}, name = ${c.name}, is_active = ${c.isActive}
+    UPDATE delay_code SET category = ${c.category}, name = ${c.name}, pinned = ${c.pinned}, is_active = ${c.isActive}
     WHERE code = ${code} RETURNING code`
   return rows.length > 0
 }

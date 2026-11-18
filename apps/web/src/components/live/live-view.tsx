@@ -8,7 +8,7 @@ import type { LayerGroup } from '@/components/map/style'
 import { ErrorState, Skeleton } from '@/components/states/states'
 import { tr } from '@/lib/i18n'
 import { useLive } from '@/lib/live/store'
-import { useDelayCodes, useFleets, useGeofences, useSiteMeta, useUnitsMaster } from '@/lib/queries'
+import { useDelayCodes, useFleets, useGeofences, useRoads, useSiteMeta, useUnitsMaster } from '@/lib/queries'
 import { EventFeed, FeedToaster } from './event-feed'
 import { FleetPanel, UnitRow } from './fleet-panel'
 import { KpiStrip } from './kpi-strip'
@@ -24,13 +24,16 @@ const DEFAULT_LAYERS: Record<LayerGroup, boolean> = {
   benches: true,
   cameras: true,
   trail: true,
+  sta: true,
+  signs: true,
 }
 
-export function LiveView() {
+export function LiveView({ initialUnit, canUnits }: { initialUnit: string | null; canUnits: boolean }) {
   const meta = useSiteMeta()
   const units = useUnitsMaster()
   const fleets = useFleets()
   const geofences = useGeofences()
+  const roads = useRoads()
   const delayCodes = useDelayCodes()
   const selected = useLive((s) => s.selectedUnitId)
   const select = useLive((s) => s.select)
@@ -56,6 +59,12 @@ export function LiveView() {
       geofences.data?.features.find((x) => x.properties?.id === id)?.properties?.type as string | undefined,
     [geofences.data],
   )
+
+  // `?unit=ID` (dari peta mini halaman detail): pilih unit itu dan ikuti
+  // biome-ignore lint/correctness/useExhaustiveDependencies: cuma sekali saat halaman dibuka
+  useEffect(() => {
+    if (initialUnit) select(initialUnit, true)
+  }, [])
 
   // pintasan: "/" cari unit, Esc tutup panel
   useEffect(() => {
@@ -110,6 +119,7 @@ export function LiveView() {
             left: fleetOpen ? 344 : 24,
           }}
           geofences={geofences.data ?? null}
+          roads={roads.data ?? null}
           iconOf={iconOf}
           layers={layers}
           onStack={setStack}
@@ -150,6 +160,7 @@ export function LiveView() {
             unitId={selected}
             master={units.data?.find((u) => u.id === selected)}
             delayCodes={delayCodes.data ?? []}
+            canUnits={canUnits}
           />
         </aside>
       ) : feedOpen ? (

@@ -3,6 +3,7 @@
 import { fmtClock } from '@fms/domain'
 import { CircleAlert, Clock } from 'lucide-react'
 import { type KeyboardEvent, useEffect, useRef, useState } from 'react'
+import { LabelText } from '@/components/ui/label'
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { tr } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
@@ -20,6 +21,7 @@ export function TimeField({
   error,
   hint,
   onBlur,
+  required,
 }: {
   id: string
   label: string
@@ -28,6 +30,7 @@ export function TimeField({
   error?: string | null
   hint?: string | null
   onBlur?: () => void
+  required?: boolean
 }) {
   const [open, setOpen] = useState(false)
   const normalized = normalizeClock(value)
@@ -79,15 +82,15 @@ export function TimeField({
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
       <label htmlFor={id} className="text-label font-medium text-ink-2">
-        {label}
+        <LabelText required={required}>{label}</LabelText>
       </label>
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverAnchor asChild>
           <div
             className={cn(
               'flex h-10 items-stretch rounded-control border bg-surface-2 transition-colors',
-              'focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent',
-              error ? 'border-st-breakdown' : 'border-line focus-within:border-accent',
+              'focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent-line',
+              error ? 'border-st-breakdown' : 'border-line focus-within:border-accent-line',
             )}
           >
             <input
@@ -99,6 +102,7 @@ export function TimeField({
               maxLength={5}
               value={value}
               aria-invalid={error ? true : undefined}
+              aria-required={required}
               aria-describedby={message ? msgId : undefined}
               onChange={(e) => onChange(e.target.value)}
               onBlur={() => {

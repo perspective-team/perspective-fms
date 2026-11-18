@@ -13,12 +13,12 @@ import {
 } from '@fms/domain'
 import type { MaterialUnit } from '@fms/shared'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { AlertTriangle, Info, MapPin, Trash2 } from 'lucide-react'
+import { AlertTriangle, Info, MapPin, Plus, Trash2, X } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
+import { StatusBadge } from '@/components/live/status-badge'
 import { Skeleton } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
 import {
   Dialog,
   DialogContent,
@@ -28,6 +28,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { LabelText } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { ApiError, api } from '@/lib/api'
 import {
@@ -39,7 +40,7 @@ import {
 } from '@/lib/fleet-setting'
 import { tr } from '@/lib/i18n'
 import { useUnitsField } from '@/lib/live/store'
-import { STATUS_DOT, STATUS_LABEL } from '@/lib/status'
+import { STATUS_LABEL } from '@/lib/status'
 import { cn } from '@/lib/utils'
 import { FleetRouteMap } from './fleet-route-map'
 import { MF_BAND_LABEL, MF_BAND_TEXT } from './fleet-setting'
@@ -264,9 +265,10 @@ export function FleetEditor({
                 className="flex min-w-[240px] flex-1 flex-col gap-1.5 text-label text-ink-2"
                 htmlFor="fleet-name"
               >
-                {tr('Nama fleet')}
+                <LabelText required>{tr('Nama fleet')}</LabelText>
                 <Input
                   id="fleet-name"
+                  aria-required
                   value={draft.name}
                   maxLength={60}
                   onChange={(e) => set('name', e.target.value)}
@@ -295,53 +297,72 @@ export function FleetEditor({
 
             {/* alat muat */}
             <fieldset className={sectionCls}>
-              <legend className={legendCls}>{tr('Alat muat')}</legend>
-              <div role="radiogroup" aria-label={tr('Alat muat')} className="grid gap-2 sm:grid-cols-2">
-                {data.loaders.map((l) => {
-                  const reason = loaderReason(l)
-                  const selected = draft.loaderUnitId === l.unitId
-                  return (
-                    <label
-                      key={l.unitId}
-                      className={cn(
-                        'flex cursor-pointer items-start gap-2 rounded-control border p-2.5',
-                        selected ? 'border-accent bg-surface-3' : 'border-line bg-surface-2',
-                        reason && !selected && 'cursor-not-allowed opacity-60',
-                      )}
-                    >
-                      <input
-                        type="radio"
-                        name="fleet-loader"
-                        value={l.unitId}
-                        checked={selected}
-                        disabled={!!reason && !selected}
-                        aria-label={l.unitId}
-                        onChange={() => {
-                          setDraft((d) => ({
-                            ...d,
-                            loaderUnitId: l.unitId,
-                            materialCode: materialTouched
-                              ? d.materialCode
-                              : (l.loadArea?.materialCode ??
-                                data.materials.find((m) => m.isActive)?.code ??
-                                null),
-                          }))
-                        }}
-                        className="mt-1 accent-accent"
-                      />
-                      <span className="flex min-w-0 flex-col">
-                        <span className="text-ui font-semibold text-ink">
-                          {l.unitId} <span className="font-normal text-ink-2">{l.modelId}</span>
+              <legend className={legendCls}>
+                <LabelText required={!card}>{tr('Front loading')}</LabelText>
+              </legend>
+              {/* fleet lama terkunci ke alat muatnya; ganti alat muat = bikin fleet baru */}
+              {card ? (
+                <div className="flex flex-col rounded-control border border-line bg-surface-2 p-2.5">
+                  <span className="text-ui font-semibold text-ink">
+                    {card.loaderUnitId} <span className="font-normal text-ink-2">{card.loaderModel}</span>
+                  </span>
+                  <span className="truncate text-label text-ink-2">
+                    {loader?.loadArea?.name ?? tr('Tanpa area front')}
+                  </span>
+                </div>
+              ) : (
+                <div
+                  role="radiogroup"
+                  aria-label={tr('Front loading')}
+                  aria-required
+                  className="grid gap-2 sm:grid-cols-2"
+                >
+                  {data.loaders.map((l) => {
+                    const reason = loaderReason(l)
+                    const selected = draft.loaderUnitId === l.unitId
+                    return (
+                      <label
+                        key={l.unitId}
+                        className={cn(
+                          'flex cursor-pointer items-start gap-2 rounded-control border p-2.5',
+                          selected ? 'border-accent-line bg-surface-3' : 'border-line bg-surface-2',
+                          reason && !selected && 'cursor-not-allowed opacity-60',
+                        )}
+                      >
+                        <input
+                          type="radio"
+                          name="fleet-loader"
+                          value={l.unitId}
+                          checked={selected}
+                          disabled={!!reason && !selected}
+                          aria-label={l.unitId}
+                          onChange={() => {
+                            setDraft((d) => ({
+                              ...d,
+                              loaderUnitId: l.unitId,
+                              materialCode: materialTouched
+                                ? d.materialCode
+                                : (l.loadArea?.materialCode ??
+                                  data.materials.find((m) => m.isActive)?.code ??
+                                  null),
+                            }))
+                          }}
+                          className="mt-1 accent-accent"
+                        />
+                        <span className="flex min-w-0 flex-col">
+                          <span className="text-ui font-semibold text-ink">
+                            {l.unitId} <span className="font-normal text-ink-2">{l.modelId}</span>
+                          </span>
+                          <span className="truncate text-label text-ink-2">
+                            {l.loadArea?.name ?? tr('Tanpa area front')}
+                          </span>
+                          {reason ? <span className="text-label text-ink-3">{reason}</span> : null}
                         </span>
-                        <span className="truncate text-label text-ink-2">
-                          {l.loadArea?.name ?? tr('Tanpa area muat')}
-                        </span>
-                        {reason ? <span className="text-label text-ink-3">{reason}</span> : null}
-                      </span>
-                    </label>
-                  )
-                })}
-              </div>
+                      </label>
+                    )
+                  })}
+                </div>
+              )}
               {loader?.loadArea ? (
                 <p className="flex items-center gap-1.5 text-label text-ink-2">
                   <MapPin className="size-3.5 shrink-0" aria-hidden />
@@ -353,10 +374,13 @@ export function FleetEditor({
 
             {/* material */}
             <fieldset className={sectionCls}>
-              <legend className={legendCls}>Material</legend>
+              <legend className={legendCls}>
+                <LabelText required>Material</LabelText>
+              </legend>
               <select
                 aria-label="Material"
-                className="h-9 max-w-xs rounded-control border border-line bg-surface-2 px-2 text-ui text-ink focus-visible:outline-2 focus-visible:outline-accent"
+                aria-required
+                className="h-9 max-w-xs rounded-control border border-line bg-surface-2 px-2 text-ui text-ink focus-visible:outline-2 focus-visible:outline-accent-line"
                 value={draft.materialCode ?? ''}
                 onChange={(e) => {
                   setMaterialTouched(true)
@@ -377,7 +401,7 @@ export function FleetEditor({
                 <p className="flex items-center gap-1.5 text-label text-ink-2">
                   <Info className="size-3.5 shrink-0" aria-hidden />
                   {tr(
-                    'Material area muat {0} ikut diganti jadi {1} saat disimpan.',
+                    'Material area front {0} ikut diganti jadi {1} saat disimpan.',
                     loader.loadArea.name,
                     material.name,
                   )}
@@ -388,8 +412,15 @@ export function FleetEditor({
 
             {/* titik buang */}
             <fieldset className={sectionCls}>
-              <legend className={legendCls}>{tr('Titik buang')}</legend>
-              <div role="radiogroup" aria-label={tr('Titik buang')} className="grid gap-2 sm:grid-cols-2">
+              <legend className={legendCls}>
+                <LabelText required>{tr('Dumping point')}</LabelText>
+              </legend>
+              <div
+                role="radiogroup"
+                aria-label={tr('Dumping point')}
+                aria-required
+                className="grid gap-2 sm:grid-cols-2"
+              >
                 {dumps.map((d) => {
                   const selected = draft.dumpGeofenceId === d.id
                   const disabled = !d.nodeId && !selected
@@ -398,7 +429,7 @@ export function FleetEditor({
                       key={d.id}
                       className={cn(
                         'flex cursor-pointer items-start gap-2 rounded-control border p-2.5',
-                        selected ? 'border-accent bg-surface-3' : 'border-line bg-surface-2',
+                        selected ? 'border-accent-line bg-surface-3' : 'border-line bg-surface-2',
                         disabled && 'cursor-not-allowed opacity-60',
                       )}
                     >
@@ -431,52 +462,75 @@ export function FleetEditor({
 
             {/* truk */}
             <fieldset className={sectionCls}>
-              <legend className={legendCls}>{tr('Truk')}</legend>
+              <legend className={legendCls}>{tr('Hauler')}</legend>
               {!loader || !draft.materialCode ? (
                 <p className="text-label text-ink-3">{tr('Pilih alat muat dan material dulu.')}</p>
               ) : (
                 <>
-                  <ul className="flex flex-col divide-y divide-line-subtle rounded-control border border-line">
-                    {okTrucks.map(({ t, st, reason }) => {
-                      const checked = draft.truckIds.includes(t.unitId)
-                      const moving = checked && t.fleetId && t.fleetId !== card?.id
-                      return (
-                        <li key={t.unitId} className="flex items-center gap-3 px-3 py-2">
-                          <Checkbox
-                            checked={checked}
-                            onCheckedChange={(v) => toggleTruck(t.unitId, v === true)}
-                            aria-label={t.unitId}
-                            id={`fleet-truck-${t.unitId}`}
-                          />
-                          <label
-                            htmlFor={`fleet-truck-${t.unitId}`}
-                            className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3"
-                          >
-                            <span className="text-ui font-semibold text-ink">{t.unitId}</span>
-                            <span className="text-label text-ink-2">{t.modelId}</span>
-                            <span className="text-label text-ink-2">{t.fleetName ?? tr('Tanpa fleet')}</span>
-                            {moving ? (
-                              <span className="text-label text-accent-text">
-                                {tr('pindah dari {0}', t.fleetName ?? '')}
-                              </span>
-                            ) : null}
-                            {reason ? <span className="text-label text-sev-serious">{reason}</span> : null}
-                          </label>
-                          {st ? (
-                            <span className="inline-flex shrink-0 items-center gap-1 text-label text-ink-2">
-                              <span aria-hidden className={cn('size-1.5 rounded-full', STATUS_DOT[st])} />
-                              {STATUS_LABEL[st]}
-                            </span>
+                  {/* kiri: truk yang bisa ditambah, kanan: truk di fleet ini; klik baris untuk memindah */}
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {[
+                      {
+                        title: tr('Hauler tersedia'),
+                        rows: okTrucks.filter((r) => !draft.truckIds.includes(r.t.unitId)),
+                        on: true,
+                        empty: tr('Tidak ada truk yang cocok untuk {0}.', loader.unitId),
+                      },
+                      {
+                        title: tr('Di fleet ini'),
+                        rows: okTrucks.filter((r) => draft.truckIds.includes(r.t.unitId)),
+                        on: false,
+                        empty: tr('Klik truk di kiri untuk menambah.'),
+                      },
+                    ].map((col) => (
+                      <div key={col.title} className="flex min-w-0 flex-col gap-1.5">
+                        <span className="text-label text-ink-2">
+                          {col.title} ({col.rows.length})
+                        </span>
+                        <ul className="flex max-h-72 flex-col divide-y divide-line-subtle overflow-y-auto rounded-control border border-line">
+                          {col.rows.map(({ t, st, reason }) => {
+                            const moving = !col.on && t.fleetId && t.fleetId !== card?.id
+                            return (
+                              <li key={t.unitId}>
+                                <button
+                                  type="button"
+                                  onClick={() => toggleTruck(t.unitId, col.on)}
+                                  aria-label={
+                                    col.on ? tr('Tambah {0}', t.unitId) : tr('Keluarkan {0}', t.unitId)
+                                  }
+                                  className="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-surface-3 focus-visible:outline-2 focus-visible:outline-accent-line"
+                                >
+                                  <span className="flex min-w-0 flex-1 flex-col">
+                                    <span className="flex items-baseline gap-2">
+                                      <span className="text-ui font-semibold text-ink">{t.unitId}</span>
+                                      <span className="text-label text-ink-2">{t.modelId}</span>
+                                    </span>
+                                    <span className="truncate text-label text-ink-2">
+                                      {moving
+                                        ? tr('pindah dari {0}', t.fleetName ?? '')
+                                        : (t.fleetName ?? tr('Tanpa fleet'))}
+                                    </span>
+                                    {reason ? (
+                                      <span className="text-label text-sev-serious">{reason}</span>
+                                    ) : null}
+                                  </span>
+                                  {st ? <StatusBadge status={st} /> : null}
+                                  {col.on ? (
+                                    <Plus className="size-4 shrink-0 text-ink-2" aria-hidden />
+                                  ) : (
+                                    <X className="size-4 shrink-0 text-ink-2" aria-hidden />
+                                  )}
+                                </button>
+                              </li>
+                            )
+                          })}
+                          {col.rows.length === 0 ? (
+                            <li className="px-3 py-2 text-label text-ink-3">{col.empty}</li>
                           ) : null}
-                        </li>
-                      )
-                    })}
-                    {okTrucks.length === 0 ? (
-                      <li className="px-3 py-2 text-label text-ink-3">
-                        {tr('Tidak ada truk yang cocok untuk {0}.', loader.unitId)}
-                      </li>
-                    ) : null}
-                  </ul>
+                        </ul>
+                      </div>
+                    ))}
+                  </div>
                   {badTrucks.length > 0 ? (
                     <details className="text-label text-ink-2">
                       <summary className="cursor-pointer text-ink-2">
@@ -637,7 +691,7 @@ export function FleetEditor({
                 card?.truckIds.length ?? 0,
               )}
               {areaMaterialChanges && loader?.loadArea && material
-                ? ` ${tr('Material area muat {0} ikut diganti jadi {1} saat disimpan.', loader.loadArea.name, material.name)}`
+                ? ` ${tr('Material area front {0} ikut diganti jadi {1} saat disimpan.', loader.loadArea.name, material.name)}`
                 : ''}
             </DialogDescription>
           </DialogHeader>

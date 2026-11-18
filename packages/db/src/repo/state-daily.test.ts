@@ -3,7 +3,7 @@
 import { INITIAL_SCHEDULE, planShiftChange, type ShiftSchedule } from '@fms/domain'
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { Db } from '../client'
-import { dbReady, withRollback } from '../test-db'
+import { asRootDb, dbReady, withRollback } from '../test-db'
 import { refreshStateDaily, stateSeconds } from './state-daily'
 
 const ready = await dbReady()
@@ -49,12 +49,13 @@ describe.skipIf(skip)('unit_state_daily per hari produksi dari jadwal', () => {
   it('hari transisi 25 jam: batas lama sebelum, batas baru sesudah', async () => {
     const r = await withRollback(async (sql) => {
       await setup(sql)
-      const days = await refreshStateDaily(sql, NOW, SA)
-      const again = await refreshStateDaily(sql, NOW, SA)
+      const days = await refreshStateDaily(asRootDb(sql), NOW, SA)
+      const again = await refreshStateDaily(asRootDb(sql), NOW, SA)
       return { days, again, rows: await dailyRows(sql) }
     })
     expect(r.days).toBe(3)
-    expect(r.again).toBe(0)
+    // 2 hari tutup terakhir selalu dihitung ulang
+    expect(r.again).toBe(2)
     expect(r.rows).toEqual([
       ['2026-11-05T22:00:00.000Z', 3600],
       ['2026-11-06T22:00:00.000Z', 90000],
@@ -65,7 +66,7 @@ describe.skipIf(skip)('unit_state_daily per hari produksi dari jadwal', () => {
   it('stateSeconds memakai ringkasan + interval mentah', async () => {
     const r = await withRollback(async (sql) => {
       await setup(sql)
-      await refreshStateDaily(sql, NOW, SA)
+      await refreshStateDaily(asRootDb(sql), NOW, SA)
       return {
         twoDays: await sumSeconds(sql, '2026-11-06T22:00:00Z', '2026-11-08T23:00:00Z', SA),
         partial: await sumSeconds(sql, '2026-11-07T23:00:00Z', '2026-11-09T02:00:00Z', SA),
@@ -77,10 +78,30 @@ describe.skipIf(skip)('unit_state_daily per hari produksi dari jadwal', () => {
     expect(r.rawOnly).toBe(3600)
   })
 
+  it('interval mentah (dipecah per index, #28) sama persis dengan rumus lama di data seed', async () => {
+    const r = await withRollback(async (sql) => {
+      // sepotong data seed: interval tertutup, yang melewati batas, dan yang masih terbuka
+      const [b] = await sql<{ hi: Date }[]>`SELECT max(started_at) AS hi FROM unit_state_log`
+      if (!b?.hi) return null
+      const hi = new Date(b.hi.getTime() - 3_600_000)
+      const lo = new Date(hi.getTime() - 6 * 3_600_000)
+      const src = (await stateSeconds(sql, lo, hi, INITIAL_SCHEDULE)).query
+      const [n] = await sql<{ s: number; c: number }[]>`
+        SELECT round(sum(seconds)::numeric, 3)::float8 AS s, count(*)::int AS c FROM (${src}) x`
+      const [o] = await sql<{ s: number; c: number }[]>`
+        SELECT round(sum(EXTRACT(EPOCH FROM (LEAST(coalesce(ended_at, ${hi}), ${hi}) - GREATEST(started_at, ${lo}))))::numeric, 3)::float8 AS s,
+               count(*)::int AS c
+        FROM unit_state_log WHERE started_at < ${hi} AND (ended_at IS NULL OR ended_at > ${lo})`
+      return { n, o }
+    })
+    if (!r) return
+    expect(r.n).toEqual(r.o)
+  })
+
   it('jadwal awal tetap 24 jam', async () => {
     const r = await withRollback(async (sql) => {
       await setup(sql)
-      const days = await refreshStateDaily(sql, NOW, INITIAL_SCHEDULE)
+      const days = await refreshStateDaily(asRootDb(sql), NOW, INITIAL_SCHEDULE)
       return { days, rows: await dailyRows(sql) }
     })
     expect(r.days).toBe(3)
@@ -89,5 +110,22 @@ describe.skipIf(skip)('unit_state_daily per hari produksi dari jadwal', () => {
       ['2026-11-06T22:00:00.000Z', 86400],
       ['2026-11-07T22:00:00.000Z', 86400],
     ])
+  })
+
+  it('data telat di hari yang sudah diringkas ikut masuk saat refresh berikutnya', async () => {
+    const r = await withRollback(async (sql) => {
+      await setup(sql)
+      await refreshStateDaily(asRootDb(sql), NOW, INITIAL_SCHEDULE)
+      // interval DT-102 baru masuk (backlog worker) untuk hari 7 Nov 22:00Z yang sudah diringkas
+      await sql`
+        INSERT INTO unit_state_log (unit_id, status, started_at, ended_at, shift_date, shift_code)
+        VALUES ('DT-102', 'standby', '2026-11-08T10:00:00Z', '2026-11-08T11:00:00Z', '2026-11-08', 'DS')`
+      await refreshStateDaily(asRootDb(sql), NOW, INITIAL_SCHEDULE)
+      const [late] = await sql<{ s: number }[]>`
+        SELECT sum(seconds)::float8 AS s FROM unit_state_daily WHERE unit_id = 'DT-102'`
+      return { late: late?.s, rows: await dailyRows(sql) }
+    })
+    expect(r.late).toBe(3600)
+    expect(r.rows).toHaveLength(3)
   })
 })

@@ -22,6 +22,7 @@ export function LiveConnector() {
     let retry = 0
     let timer: ReturnType<typeof setTimeout> | null = null
     let stopped = false
+    let opened = false
     const live = useLive.getState()
 
     const handle = (ev: ServerEvent) => {
@@ -132,9 +133,15 @@ export function LiveConnector() {
             router.refresh()
             return
           }
+          if (ev.data.kind === 'timezone') {
+            // layout server memasang zona baru (DisplayTimeZoneSync), semua jam dirender ulang
+            router.refresh()
+            return
+          }
           const keys = {
             geofence: [['geofences'], ['fleet-setting']],
             route: [['routes']],
+            road: [['roads'], ['routes'], ['fleet-setting']],
             fleets: [['fleets'], ['fleet-setting'], ['dispatch'], ['breakdowns'], ['replacements']],
             rules: [['settings']],
             shifts: [['shift-schedule'], ['shifts']],
@@ -165,6 +172,10 @@ export function LiveConnector() {
       es.onopen = () => {
         retry = 0
         useLive.getState().setConnection('live')
+        // sambung ulang: server tidak memutar ulang alert/chat/perintah selama putus, ambil ulang data.
+        // tanpa ['settings']: isian Pengaturan yang belum disimpan tidak hilang
+        if (opened) void qc.invalidateQueries({ predicate: (q) => q.queryKey[0] !== 'settings' })
+        opened = true
       }
       es.onmessage = (m) => {
         try {

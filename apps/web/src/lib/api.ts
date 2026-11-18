@@ -10,6 +10,15 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * Aturan retry TanStack Query: putus jaringan (status 0) dan 5xx dicoba lagi (maks 2x);
+ * 4xx asli (sesi, validasi, konflik) tidak, karena hasilnya akan sama.
+ */
+export function shouldRetry(count: number, err: unknown): boolean {
+  const clientError = err instanceof ApiError && err.status >= 400 && err.status < 500
+  return !clientError && count < 2
+}
+
 export async function api<T>(path: string, init: RequestInit & { json?: unknown } = {}): Promise<T> {
   const { json, headers, ...rest } = init
   let res: Response

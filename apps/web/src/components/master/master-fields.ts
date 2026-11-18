@@ -22,6 +22,8 @@ export type UnitRow = {
   devices: Record<string, string | null>
   fleetId: string | null
   isActive: boolean
+  /** versi baris (ISO), dikirim balik saat simpan sebagai `expectUpdatedAt` */
+  updatedAt: string
 }
 export type OperatorRow = {
   id: string
@@ -32,8 +34,15 @@ export type OperatorRow = {
   title: string | null
   simper: { number: string; permits: string[]; expiry: string } | null
   isActive: boolean
+  updatedAt: string
 }
-export type DelayCodeRow = { code: string; category: string; name: string; isActive: boolean }
+export type DelayCodeRow = {
+  code: string
+  category: string
+  name: string
+  pinned: boolean
+  isActive: boolean
+}
 export type QuickMessageRow = { code: string; kind: string; text: string; sort: number; isActive: boolean }
 export type ModelRow = { id: string; cls: string; brand: string; model: string }
 
@@ -105,6 +114,7 @@ export const unitConfig = {
     fuelFlowMeter: s(u.devices.fuel_flow_meter),
     dashcam: s(u.devices.dashcam),
     tablet: s(u.devices.tablet),
+    expectUpdatedAt: u.updatedAt,
   }),
   empty: { id: '', modelId: '', year: '', hmStart: '0' } as FormValues,
 }
@@ -179,6 +189,7 @@ export const operatorConfig = {
     simperExpiry: s(o.simper?.expiry),
     simperPermits: o.simper?.permits.join(', ') ?? '',
     pin: '',
+    expectUpdatedAt: o.updatedAt,
   }),
   empty: { crew: 'A', role: 'operator' } as FormValues,
 }
@@ -207,9 +218,25 @@ export const delayCodeConfig = {
       options: ['standby', 'delay', 'maintenance'].map((c) => ({ value: c, label: categoryLabel(c) })),
     },
     { key: 'name', label: tr('Nama'), type: 'text', required: true, maxLength: 60 },
+    {
+      key: 'pinned',
+      label: tr('Paling atas di tablet'),
+      type: 'boolean',
+      required: true,
+      options: [
+        { value: 'true', label: tr('Ya, selalu di atas') },
+        { value: 'false', label: tr('Tidak, urut paling sering dipakai') },
+      ],
+      hint: tr('Alasan yang disematkan tampil paling atas di lembar Laporan Event tablet.'),
+    },
   ],
-  values: (c: DelayCodeRow): FormValues => ({ code: c.code, category: c.category, name: c.name }),
-  empty: { category: 'standby' } as FormValues,
+  values: (c: DelayCodeRow): FormValues => ({
+    code: c.code,
+    category: c.category,
+    name: c.name,
+    pinned: String(c.pinned),
+  }),
+  empty: { category: 'standby', pinned: 'false' } as FormValues,
 }
 
 export const quickMessageConfig = {

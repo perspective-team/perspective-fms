@@ -1,11 +1,20 @@
 import 'server-only'
 import { z } from 'zod'
 
+/** Nilai contoh di .env.example: siapa pun yang pernah lihat repo bisa memalsukan cookie dengan ini. */
+export const EXAMPLE_SESSION_SECRET = 'ganti-dengan-string-acak-minimal-32-karakter'
+
 const schema = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
   DATABASE_URL: z.string().min(1, 'DATABASE_URL wajib diisi'),
   REDIS_URL: z.string().min(1, 'REDIS_URL wajib diisi'),
-  SESSION_SECRET: z.string().min(32, 'SESSION_SECRET minimal 32 karakter'),
+  SESSION_SECRET: z
+    .string()
+    .min(32, 'SESSION_SECRET minimal 32 karakter')
+    .refine(
+      (s) => s !== EXAMPLE_SESSION_SECRET,
+      'SESSION_SECRET masih contoh. Isi hasil: openssl rand -hex 32',
+    ),
   COOKIE_SECURE: z
     .enum(['true', 'false'])
     .default('false')

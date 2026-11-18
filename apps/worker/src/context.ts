@@ -2,7 +2,7 @@
  * Konteks statis worker dari DB: unit + model, fleet, material, geometri site, aturan.
  * Dimuat saat start dan saat geofence/rules berubah.
  */
-import type { Db, GeofenceRow, MaterialRow } from '@fms/db'
+import type { Db, GeofenceRow, MaterialRow, RoadNodeRow, RoadSegmentRow } from '@fms/db'
 import {
   loadGeofences,
   loadMaterials,
@@ -10,6 +10,7 @@ import {
   loadRoadNodes,
   loadRoadSegments,
   loadSettings,
+  loadSpeedSigns,
 } from '@fms/db'
 import {
   DEFAULT_INTERPRETER_RULES,
@@ -108,6 +109,7 @@ function toGeofenceInputs(rows: GeofenceRow[]): GeofenceInput[] {
     loaderUnitId: g.loaderUnitId,
     nodeId: g.nodeId,
     isActive: g.isActive,
+    parentId: g.parentId,
     props: g.props,
     geometry: g.geometry,
   }))
@@ -132,35 +134,64 @@ export async function loadContext(sql: Db): Promise<Ctx> {
   const baseTargets = { ...site.targets.per_shift }
   applyOverrides(cfg, baseRules, baseTargets, await loadSettings(sql))
   const proj = new LocalProjection(SITE_ORIGIN)
-  const [unitRows, fleetRows, materialRows, payloads, geofenceRows, segRows, nodeRows] = await Promise.all([
-    sql<
-      (Omit<UnitInfo, 'roster' | 'initialStatus' | 'initialReason'> & {
-        a: string | null
-        b: string | null
-      })[]
-    >`
-      SELECT u.id, u.class AS cls, u.model_id, m.specs,
-             (SELECT fa.fleet_id FROM fleet_assignment fa WHERE fa.unit_id = u.id AND fa.ended_at IS NULL LIMIT 1) AS fleet_id,
-             (SELECT operator_id FROM unit_roster r WHERE r.unit_id = u.id AND r.crew = 'A') AS a,
-             (SELECT operator_id FROM unit_roster r WHERE r.unit_id = u.id AND r.crew = 'B') AS b
-      FROM unit u JOIN equipment_model m ON m.id = u.model_id
-      WHERE u.is_active ORDER BY u.id`,
-    sql<FleetInfo[]>`
+  const [units, fleetRows, materialRows, payloads, geofenceRows, segRows, nodeRows, signs] =
+    await Promise.all([
+      loadUnits(sql),
+      sql<FleetInfo[]>`
       SELECT id, name, loader_unit_id, material_code, is_active, load_geofence_id, dump_geofence_id, calibration
       FROM fleet ORDER BY id`,
-    loadMaterials(sql),
-    loadModelPayloads(sql),
-    loadGeofences(sql),
-    loadRoadSegments(sql),
-    loadRoadNodes(sql),
-  ])
+      loadMaterials(sql),
+      loadModelPayloads(sql),
+      loadGeofences(sql),
+      loadRoadSegments(sql),
+      loadRoadNodes(sql),
+      loadSpeedSigns(sql),
+    ])
 
-  // status awal dari master (units.json > initial) dipakai kalau belum ada riwayat status
+  const geofences = new GeofenceIndex(proj, toGeofenceInputs(geofenceRows))
+  const nodePt = new Map<string, XY>()
+  fillNodes(proj, nodePt, nodeRows)
+  const dumpPoints = new Map<string, XY>()
+  rebuildDumpPoints({ geofenceRows, nodes: nodePt, dumpPoints })
+  const rules = rulesFrom(cfg)
+  const interpreter = new TelemetryInterpreter(proj, geofences, roadsFor(proj, segRows), dumpPoints, rules)
+  interpreter.setSpeedSigns(signs)
+  const locator = buildLocator(segRows, nodeRows, geofenceRows)
+
+  return {
+    cfg,
+    proj,
+    units,
+    fleets: new Map(fleetRows.map((f) => [f.id, f])),
+    materials: new Map(materialRows.map((m) => [m.code, m])),
+    payloads,
+    geofenceRows,
+    geofences,
+    interpreter,
+    locator,
+    nodes: nodePt,
+    dumpPoints,
+    rules,
+    baseRules,
+    baseTargets,
+  }
+}
+
+/** Unit aktif + model + fleet + roster. Status awal dari master (units.json > initial) kalau belum ada riwayat. */
+async function loadUnits(sql: Db): Promise<Map<string, UnitInfo>> {
+  const rows = await sql<
+    (Omit<UnitInfo, 'roster' | 'initialStatus' | 'initialReason'> & { a: string | null; b: string | null })[]
+  >`
+    SELECT u.id, u.class AS cls, u.model_id, m.specs,
+           (SELECT fa.fleet_id FROM fleet_assignment fa WHERE fa.unit_id = u.id AND fa.ended_at IS NULL LIMIT 1) AS fleet_id,
+           (SELECT operator_id FROM unit_roster r WHERE r.unit_id = u.id AND r.crew = 'A') AS a,
+           (SELECT operator_id FROM unit_roster r WHERE r.unit_id = u.id AND r.crew = 'B') AS b
+    FROM unit u JOIN equipment_model m ON m.id = u.model_id
+    WHERE u.is_active ORDER BY u.id`
   const { masterFiles } = await import('@fms/shared/master')
   const initial = new Map(masterFiles.units().map((u) => [u.id, u.initial]))
-
-  const units = new Map<string, UnitInfo>(
-    unitRows.map((u) => [
+  return new Map(
+    rows.map((u) => [
       u.id,
       {
         id: u.id,
@@ -174,45 +205,81 @@ export async function loadContext(sql: Db): Promise<Ctx> {
       },
     ]),
   )
+}
 
-  const geofences = new GeofenceIndex(proj, toGeofenceInputs(geofenceRows))
-  const roads = prepareRoads(
+/**
+ * Unit berubah di Master Data (ops `units_changed`): isi ulang Map yang sama (dipegang dispatch dll.).
+ * Unit dihapus/nonaktif hilang dari Map, jadi telemetrinya diabaikan seperti saat start.
+ */
+export async function reloadUnits(sql: Db, ctx: Pick<Ctx, 'units'>): Promise<void> {
+  const fresh = await loadUnits(sql)
+  ctx.units.clear()
+  for (const [id, info] of fresh) ctx.units.set(id, info)
+}
+
+/** Batas speed jalan untuk interpreter: cuma ruas aktif. */
+function roadsFor(proj: LocalProjection, segRows: RoadSegmentRow[]) {
+  return prepareRoads(
     proj,
-    segRows.map((s) => ({
-      id: s.id,
-      road: s.roadCode,
-      speedLimitKmh: s.speedLimitKmh,
-      widthM: s.widthM,
-      coordinates: s.geometry.coordinates,
-    })),
+    segRows
+      .filter((s) => s.isActive)
+      .map((s) => ({
+        id: s.id,
+        road: s.roadCode,
+        speedLimitKmh: s.speedLimitKmh,
+        widthM: s.widthM,
+        coordinates: s.geometry.coordinates,
+      })),
   )
-  const nodePt = new Map<string, XY>(
-    nodeRows.map((n) => [n.id, proj.toXY(n.geometry.coordinates[0], n.geometry.coordinates[1])]),
-  )
-  const dumpPoints = new Map<string, XY>()
-  rebuildDumpPoints({ geofenceRows, nodes: nodePt, dumpPoints })
-  const rules = rulesFrom(cfg)
-  const interpreter = new TelemetryInterpreter(proj, geofences, roads, dumpPoints, rules)
+}
 
-  const locator = createLocator({
-    segments: segRows.map(
-      (s): Feature<LineString, never> =>
-        ({
-          type: 'Feature',
-          geometry: s.geometry,
-          properties: {
-            id: s.id,
-            road: s.roadCode,
-            road_name: s.roadName,
-            from_node: s.fromNode,
-            to_node: s.toNode,
-            kind: s.kind,
-            length_m: s.lengthM,
-            speed_limit_kmh: s.speedLimitKmh,
-            width_m: s.widthM,
-          } as never,
-        }) as Feature<LineString, never>,
-    ),
+/** Isi ulang titik simpul di Map yang sama (dipegang tujuan perintah dan titik buang). */
+function fillNodes(proj: LocalProjection, nodes: Map<string, XY>, nodeRows: RoadNodeRow[]) {
+  nodes.clear()
+  for (const n of nodeRows) nodes.set(n.id, proj.toXY(n.geometry.coordinates[0], n.geometry.coordinates[1]))
+}
+
+/** Jalan berubah di Site Editor (ops `road_changed`): jalan, simpul, locator, titik buang dimuat ulang. */
+export async function reloadRoads(sql: Db, ctx: Ctx): Promise<void> {
+  const [segRows, nodeRows, signs] = await Promise.all([
+    loadRoadSegments(sql),
+    loadRoadNodes(sql),
+    loadSpeedSigns(sql),
+  ])
+  ctx.interpreter.setRoads(roadsFor(ctx.proj, segRows))
+  ctx.interpreter.setSpeedSigns(signs)
+  ctx.locator = buildLocator(segRows, nodeRows, ctx.geofenceRows)
+  fillNodes(ctx.proj, ctx.nodes, nodeRows)
+  rebuildDumpPoints(ctx)
+}
+
+/** Label lokasi + KM HR-01 dari ruas aktif. */
+export function buildLocator(
+  segRows: RoadSegmentRow[],
+  nodeRows: RoadNodeRow[],
+  geofenceRows: GeofenceRow[],
+) {
+  return createLocator({
+    segments: segRows
+      .filter((s) => s.isActive)
+      .map(
+        (s): Feature<LineString, never> =>
+          ({
+            type: 'Feature',
+            geometry: s.geometry,
+            properties: {
+              id: s.id,
+              road: s.roadCode,
+              road_name: s.roadName,
+              from_node: s.fromNode,
+              to_node: s.toNode,
+              kind: s.kind,
+              length_m: s.lengthM,
+              speed_limit_kmh: s.speedLimitKmh,
+              width_m: s.widthM,
+            } as never,
+          }) as Feature<LineString, never>,
+      ),
     nodes: nodeRows.map(
       (n) =>
         ({
@@ -236,24 +303,6 @@ export async function loadContext(sql: Db): Promise<Ctx> {
         }) as Feature<MultiPolygon, { id: string; type: string; name: string }>,
     ),
   })
-
-  return {
-    cfg,
-    proj,
-    units,
-    fleets: new Map(fleetRows.map((f) => [f.id, f])),
-    materials: new Map(materialRows.map((m) => [m.code, m])),
-    payloads,
-    geofenceRows,
-    geofences,
-    interpreter,
-    locator,
-    nodes: nodePt,
-    dumpPoints,
-    rules,
-    baseRules,
-    baseTargets,
-  }
 }
 
 /**

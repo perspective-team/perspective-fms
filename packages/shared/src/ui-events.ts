@@ -24,6 +24,8 @@ export type UnitLite = {
   lim?: number | null
   /** sedang overspeed (event) */
   ovs?: boolean
+  /** ritase valid shift berjalan (ikut tiap detik supaya kartu Dispatch naik live) */
+  rit: number
 }
 
 export type ClockEvent = {
@@ -55,8 +57,6 @@ export type UnitLive = UnitLite & {
   since: string
   /** waktu sampel terakhir (ISO) */
   ts: string
-  /** ritase shift berjalan */
-  rit: number
 }
 
 export type FleetLive = {
@@ -160,7 +160,16 @@ export type UiEvent =
   | {
       type: 'site_changed'
       data: {
-        kind: 'geofence' | 'route' | 'rules' | 'access' | 'shifts' | 'materials' | 'fleets'
+        kind:
+          | 'geofence'
+          | 'route'
+          | 'rules'
+          | 'access'
+          | 'shifts'
+          | 'materials'
+          | 'fleets'
+          | 'road'
+          | 'timezone'
         id?: string
       }
     }

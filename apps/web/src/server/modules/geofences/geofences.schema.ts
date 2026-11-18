@@ -7,9 +7,10 @@ export const GEOFENCE_TYPES = [
   'speed_zone',
   'restricted',
   'facility',
+  'destination',
 ] as const
 
-/** Prefix ID per tipe, sama dengan seed (`GF-LZ-01`, `GF-RZ-BLAST`, ...). */
+/** Prefix ID per tipe, sama dengan seed (`GF-LZ-01`, `GF-RZ-BLAST`, ...). Destination: `GF-DS-` + ekor parent. */
 export const ID_PREFIX: Record<(typeof GEOFENCE_TYPES)[number], string> = {
   loading: 'GF-LZ',
   dumping: 'GF-DZ',
@@ -17,6 +18,7 @@ export const ID_PREFIX: Record<(typeof GEOFENCE_TYPES)[number], string> = {
   speed_zone: 'GF-SZ',
   restricted: 'GF-RZ',
   facility: 'GF-FC',
+  destination: 'GF-DS',
 }
 
 export const geofenceIdSchema = z.string().regex(/^GF-[A-Z0-9-]+$/, 'ID geofence tidak valid')
@@ -26,21 +28,30 @@ const lon = z.number().min(116.81).max(116.89)
 const lat = z.number().min(-0.65).max(-0.59)
 const position = z.tuple([lon, lat])
 
-/** Polygon satu ring, tertutup (titik pertama = terakhir). 4 sampai 200 titik. */
-export const polygonSchema = z
-  .object({
-    type: z.literal('Polygon'),
-    coordinates: z.tuple([z.array(position).min(4).max(201)]),
-  })
+const ringSchema = z
+  .array(position)
+  .min(4)
+  .max(201)
   .refine(
-    (p) => {
-      const ring = p.coordinates[0]
+    (ring) => {
       const a = ring[0]
       const b = ring[ring.length - 1]
       return a !== undefined && b !== undefined && a[0] === b[0] && a[1] === b[1]
     },
     { message: 'Polygon belum tertutup. Tutup bentuk dengan klik titik pertama' },
   )
+
+/** Polygon satu ring, tertutup (titik pertama = terakhir). 4 sampai 200 titik. */
+export const polygonSchema = z.object({ type: z.literal('Polygon'), coordinates: z.tuple([ringSchema]) })
+
+/** Beberapa polygon satu ring (kotak destination di tiap jalan masuk area). */
+const multiPolygonSchema = z.object({
+  type: z.literal('MultiPolygon'),
+  coordinates: z
+    .array(z.tuple([ringSchema]))
+    .min(1)
+    .max(8),
+})
 
 const shapeSchema = z.union([
   z.object({ kind: z.literal('polygon') }),
@@ -57,7 +68,7 @@ const fields = {
     .regex(/^EX-\d{2}$/, 'Excavator tidak valid')
     .nullable(),
   isActive: z.boolean(),
-  geometry: polygonSchema,
+  geometry: z.union([polygonSchema, multiPolygonSchema]),
   shape: shapeSchema,
 }
 
@@ -72,20 +83,29 @@ export const createGeofenceSchema = z
     loaderUnitId: fields.loaderUnitId.default(null),
     isActive: fields.isActive.default(true),
     shape: fields.shape.default({ kind: 'polygon' }),
+    /** area kerja pemilik kotak destination (wajib untuk tipe `destination`, kosong untuk tipe lain) */
+    parentId: geofenceIdSchema.nullable().default(null),
   })
   .refine(needsLimit, { message: 'Zona speed wajib punya batas speed', path: ['speedLimitKmh'] })
+  .refine((o) => (o.type === 'destination') === (o.parentId !== null), {
+    message: 'Kotak destination wajib punya area kerja',
+    path: ['parentId'],
+  })
 export type CreateGeofenceInput = z.infer<typeof createGeofenceSchema>
 
 export const updateGeofenceSchema = z
   .object({
     name: fields.name.optional(),
-    type: fields.type.optional(),
+    // tipe destination cuma lewat "Gambar kotak destination" (create dengan parentId)
+    type: fields.type.exclude(['destination']).optional(),
     speedLimitKmh: fields.speedLimitKmh.optional(),
     materialCode: fields.materialCode.optional(),
     loaderUnitId: fields.loaderUnitId.optional(),
     isActive: fields.isActive.optional(),
     geometry: fields.geometry.optional(),
     shape: fields.shape.optional(),
+    /** `updatedAt` saat form dibuka: beda dengan di DB = 409 (perubahan admin lain tidak tertimpa diam-diam) */
+    expectUpdatedAt: z.iso.datetime({ offset: true }).optional(),
   })
-  .refine((o) => Object.keys(o).length > 0, { message: 'Tidak ada yang diubah' })
+  .refine((o) => Object.keys(o).some((k) => k !== 'expectUpdatedAt'), { message: 'Tidak ada yang diubah' })
 export type UpdateGeofenceInput = z.infer<typeof updateGeofenceSchema>

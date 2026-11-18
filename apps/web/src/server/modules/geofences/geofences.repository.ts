@@ -7,17 +7,73 @@ export async function list() {
   return loadGeofences(db())
 }
 
-export async function findOne(id: string) {
-  const [r] = await db()<
+/** Baris yang akan diubah/dihapus, dikunci sampai transaksi selesai (cek versi tanpa balapan). */
+export async function findForUpdate(tx: Tx, id: string) {
+  const [r] = await tx<
     {
       id: string
       type: string
       props: Record<string, unknown>
       loaderUnitId: string | null
       isActive: boolean
+      parentId: string | null
+      updatedAt: Date
     }[]
-  >`SELECT id, type, props, loader_unit_id, is_active FROM geofence WHERE id = ${id}`
+  >`SELECT id, type, props, loader_unit_id, is_active, parent_id, updated_at FROM geofence WHERE id = ${id} FOR UPDATE`
   return r ?? null
+}
+
+/** Area kerja calon pemilik kotak destination. */
+export async function parentOf(tx: Tx, id: string) {
+  const [r] = await tx<{ id: string; type: string; name: string }[]>`
+    SELECT id, type, name FROM geofence WHERE id = ${id}`
+  return r ?? null
+}
+
+export async function hasDestination(tx: Tx, parentId: string): Promise<boolean> {
+  const rows = await tx`SELECT 1 FROM geofence WHERE type = 'destination' AND parent_id = ${parentId}`
+  return rows.length > 0
+}
+
+/**
+ * Kotak destination digambar user: bagian yang menimpa area kerjanya dipotong. Hasil potongan (null kalau
+ * habis), jaraknya ke area kerja (m), dan apakah menimpa area kerja aktif lain (> 1 m2).
+ */
+export async function fitDestination(
+  tx: Tx,
+  geometry: unknown,
+  parentId: string,
+): Promise<{ geometry: object | null; gapM: number; overlaps: boolean }> {
+  const [r] = await tx<{ geometry: object | null; gapM: number | null; overlaps: boolean }[]>`
+    WITH c AS (
+      SELECT ST_Multi(ST_CollectionExtract(ST_Difference(
+               ST_SetSRID(ST_GeomFromGeoJSON(${JSON.stringify(geometry)}), 4326), p.geom), 3)) AS g, p.geom AS w
+      FROM geofence p WHERE p.id = ${parentId}
+    )
+    SELECT CASE WHEN ST_IsEmpty(g) THEN NULL ELSE ST_AsGeoJSON(g, 7)::jsonb END AS geometry,
+           ST_Distance(g::geography, w::geography) AS gap_m,
+           EXISTS (SELECT 1 FROM geofence o
+                   WHERE o.type IN ('loading', 'dumping') AND o.is_active AND o.id <> ${parentId}
+                     AND ST_Intersects(o.geom, c.g) AND ST_Area(ST_Intersection(o.geom, c.g)::geography) > 1) AS overlaps
+    FROM c`
+  return { geometry: r?.geometry ?? null, gapM: r?.gapM ?? 0, overlaps: r?.overlaps === true }
+}
+
+/** Area kerja berubah bentuk: kotak destination-nya dipotong ulang dengan bentuk baru (kalau masih tersisa). */
+export async function reclipDestination(tx: Tx, parentId: string) {
+  await tx`
+    UPDATE geofence d SET geom = ST_Multi(ST_CollectionExtract(ST_Difference(d.geom, w.geom), 3)), updated_at = now()
+    FROM geofence w
+    WHERE w.id = ${parentId} AND d.parent_id = w.id AND d.type = 'destination'
+      AND NOT ST_IsEmpty(ST_CollectionExtract(ST_Difference(d.geom, w.geom), 3))`
+}
+
+/** Area kerja jadi tipe lain: kotak destination dinonaktifkan (tidak dihapus, riwayat keluar-masuk tetap). */
+export async function deactivateDestination(tx: Tx, parentId: string): Promise<string | null> {
+  const [r] = await tx<{ id: string }[]>`
+    UPDATE geofence SET is_active = false, updated_at = now()
+    WHERE type = 'destination' AND parent_id = ${parentId} RETURNING id`
+  return r?.id ?? null
 }
 
 /** Nama fleet aktif yang memakai geofence ini sebagai area muat atau buang, null kalau tidak ada. */
@@ -30,6 +86,8 @@ export async function activeFleetUsing(tx: Tx, id: string): Promise<string | nul
 
 /** Nomor urut berikutnya untuk prefix (GF-RZ-01, GF-RZ-02, ...). ID non-angka dari seed diabaikan. */
 export async function nextId(tx: Tx, prefix: string): Promise<string> {
+  // dua simpan barengan jangan dapat nomor sama: kunci sampai transaksi selesai (#43)
+  await tx`SELECT pg_advisory_xact_lock(hashtext('geofence_id'))`
   const [r] = await tx<{ n: number }[]>`
     SELECT coalesce(max(substring(id FROM ${`^${prefix}-(\\d+)$`})::int), 0) + 1 AS n
     FROM geofence WHERE id ~ ${`^${prefix}-\\d+$`}`
@@ -56,8 +114,8 @@ export async function insert(
   actor: string,
 ) {
   await tx`
-    INSERT INTO geofence (id, name, type, speed_limit_kmh, material_code, loader_unit_id, is_active, props, geom, created_by)
-    VALUES (${id}, ${g.name}, ${g.type}, ${g.speedLimitKmh}, ${g.materialCode}, ${g.loaderUnitId}, ${g.isActive},
+    INSERT INTO geofence (id, name, type, parent_id, speed_limit_kmh, material_code, loader_unit_id, is_active, props, geom, created_by)
+    VALUES (${id}, ${g.name}, ${g.type}, ${g.parentId}, ${g.speedLimitKmh}, ${g.materialCode}, ${g.loaderUnitId}, ${g.isActive},
             ${tx.json(props as never)}, ST_Multi(ST_SetSRID(ST_GeomFromGeoJSON(${JSON.stringify(g.geometry)}), 4326)), ${actor})`
 }
 
@@ -68,7 +126,7 @@ export async function update(
   props: Record<string, unknown> | null,
 ) {
   const keep = (v: unknown) => v === undefined
-  const [r] = await tx<{ id: string }[]>`
+  const [r] = await tx<{ id: string; updatedAt: Date }[]>`
     UPDATE geofence SET
       name = coalesce(${p.name ?? null}, name),
       type = coalesce(${p.type ?? null}, type),
@@ -80,14 +138,19 @@ export async function update(
       geom = CASE WHEN ${keep(p.geometry)} THEN geom
              ELSE ST_Multi(ST_SetSRID(ST_GeomFromGeoJSON(${JSON.stringify(p.geometry ?? null)}), 4326)) END,
       updated_at = now()
-    WHERE id = ${id} RETURNING id`
+    WHERE id = ${id} RETURNING id, updated_at`
   return r ?? null
 }
 
-/** Sudah dipakai data operasional? Kalau ya, geofence tidak boleh dihapus (cuma dinonaktifkan). */
-export async function isReferenced(tx: Tx, id: string): Promise<boolean> {
+/** Sudah dipakai data operasional? Kalau ya, geofence tidak boleh dihapus (cuma dinonaktifkan). */ export async function isReferenced(
+  tx: Tx,
+  id: string,
+): Promise<boolean> {
   const [r] = await tx<{ used: boolean }[]>`
     SELECT EXISTS (SELECT 1 FROM geofence_event WHERE geofence_id = ${id})
+        -- kotak destination ikut terhapus (CASCADE), tapi riwayatnya tidak: cek juga
+        OR EXISTS (SELECT 1 FROM geofence_event e JOIN geofence d ON d.id = e.geofence_id
+                   WHERE d.parent_id = ${id} AND d.type = 'destination')
         OR EXISTS (SELECT 1 FROM cycle WHERE load_geofence_id = ${id} OR dump_geofence_id = ${id})
         OR EXISTS (SELECT 1 FROM fleet WHERE load_geofence_id = ${id} OR dump_geofence_id = ${id}) AS used`
   return r?.used === true

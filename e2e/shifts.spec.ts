@@ -135,7 +135,8 @@ test('role lain tidak melihat Jam shift dan API 403', async ({ page }) => {
   expect((await page.request.delete('/api/shifts/scheduled')).status()).toBe(403)
   expect((await page.request.get('/api/site/shift-schedule')).status()).toBe(200)
 
+  // admin boleh Jam shift sejak 14 Nov
   const admin = await apiAs('admin', PASSWORD)
-  expect((await admin.get('/api/shifts')).status()).toBe(403)
+  expect((await admin.get('/api/shifts')).status()).toBe(200)
   await admin.dispose()
 })

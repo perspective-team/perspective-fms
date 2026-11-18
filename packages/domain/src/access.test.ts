@@ -35,7 +35,7 @@ const MAP: AccessMap = accessMapFromSeed({
     keys: ['live', 'overview', 'maintenance', 'production', 'fuel', 'safety', 'reports', 'master'],
   },
   maintenance: { home: 'maintenance', keys: ['live', 'alerts', 'maintenance', 'fuel', 'reports', 'master'] },
-  admin: { home: 'live', keys: ACCESS_KEYS.filter((k) => k !== 'shifts' && k !== 'access') },
+  admin: { home: 'live', keys: [...ACCESS_KEYS] },
   developer: { full_access: true, home: 'live' },
 })
 
@@ -61,9 +61,14 @@ describe('canAccess', () => {
     expect(canAccess(MAP, 'safety', 'fuel')).toBe(false)
   })
 
-  it('kunci terkunci ke developer tetap ditolak walau tercantum', () => {
-    const fake: AccessMap = { ...MAP, admin: { ...MAP.admin, keys: [...MAP.admin.keys, 'access'] } }
-    expect(canAccess(fake, 'admin', 'access')).toBe(false)
+  it('admin boleh Hak akses dan Jam shift', () => {
+    expect(canAccess(MAP, 'admin', 'access')).toBe(true)
+    expect(canAccess(MAP, 'admin', 'shifts')).toBe(true)
+  })
+
+  it('kunci terkunci ke admin + developer tetap ditolak untuk role lain walau tercantum', () => {
+    const fake: AccessMap = { ...MAP, safety: { ...MAP.safety, keys: [...MAP.safety.keys, 'access'] } }
+    expect(canAccess(fake, 'safety', 'access')).toBe(false)
   })
 })
 
@@ -117,10 +122,10 @@ describe('validateAccessSave', () => {
   it('kunci terkunci', () => {
     const r = validateAccessSave(
       MAP,
-      [{ id: 'admin', keys: [...MAP.admin.keys, 'access'], homeKey: 'live' }],
+      [{ id: 'safety', keys: [...SAFETY_KEYS, 'access'], homeKey: 'live' }],
       PAGE,
     )
-    expect(r).toEqual({ ok: false, issues: [{ roleId: 'admin', code: 'locked_key', key: 'access' }] })
+    expect(r).toEqual({ ok: false, issues: [{ roleId: 'safety', code: 'locked_key', key: 'access' }] })
   })
 
   it('role full access tidak bisa diubah', () => {

@@ -14,10 +14,13 @@ import {
   type Crew,
   checkHmEnd,
   crewOfShift,
+  type EdgeRef,
   fmtHmInput,
   fmtNumber,
   inEarlyLoginWindow,
   READY_REASON,
+  type RouteStep,
+  routeManeuvers,
   SHIFT_CHANGE_REASON,
   sessionShiftFor,
   shiftAt,
@@ -42,12 +45,15 @@ import { db } from '../../db'
 import { AppError, Errors } from '../../http'
 import { publishOps, publishUi, sendSim } from '../../ops'
 import { redis } from '../../redis'
+import { readyRedis } from '../../redis-ready'
 import { getBreakdown, openBreakdownForUnit } from '../breakdowns/breakdowns.repository'
 import * as breakdowns from '../breakdowns/breakdowns.service'
 import { listMessages } from '../chat/chat.repository'
 import * as chat from '../chat/chat.service'
 import { quickMessagesByKind } from '../master/master.service'
 import { list as listMaterials } from '../materials/materials.repository'
+import { photo as operatorPhoto } from '../operators/operators.service'
+import { roadGraph } from '../routes/road-graph'
 import { siteNow } from '../units/units.controller'
 import {
   activeOrderRoute,
@@ -147,14 +153,64 @@ export async function rosterFor(unitId: string) {
   return { shiftName: shift.name, crew, operators, others }
 }
 
-// PIN salah tidak pernah mengunci login (keputusan Abel 8 Nov): operator di lapangan tidak boleh tertahan di luar unit
+/**
+ * Foto untuk daftar nama layar login (belum ada sesi): cuma operator yang tampil di daftar unit ini,
+ * jadi tablet tidak bisa mengambil foto operator lain di site.
+ */
+export async function rosterPhoto(unitId: string, operatorId: string) {
+  const r = await rosterFor(unitId)
+  if (![...r.operators, ...r.others].some((o) => o.id === operatorId))
+    throw Errors.notFound(tr('Foto operator {0}', operatorId))
+  return operatorPhoto(operatorId)
+}
+
+export const PIN_MAX_FAILS = 5
+export const PIN_COOLDOWN_S = 30
+
+const pinCooldown = (seconds: number) =>
+  new AppError(
+    429,
+    'PIN_COOLDOWN',
+    tr(
+      'PIN salah {0} kali. Tunggu {1} detik lalu coba lagi, atau hubungi pengawas.',
+      String(PIN_MAX_FAILS),
+      String(seconds),
+    ),
+  )
+
+// PIN salah tidak mengunci permanen (keputusan Abel 8 Nov, operator tidak boleh tertahan lama di luar unit), tapi
+// 5x salah per operator = jeda 30 detik supaya PIN 4 digit tidak bisa ditebak otomatis. Redis mati = tanpa batas.
 export async function login(unitId: string, operatorId: string, pin: string) {
   if (!(await unitHasTablet(unitId))) throw Errors.notFound(tr('Tablet unit {0}', unitId))
+  const failKey = KEYS.tabletPinFails(operatorId)
+  const r = readyRedis()
+  const fails = r ? Number(await r.get(failKey).catch(() => 0)) : 0
+  if (r && fails >= PIN_MAX_FAILS) {
+    const ttl = await r.ttl(failKey).catch(() => PIN_COOLDOWN_S)
+    throw pinCooldown(ttl > 0 ? ttl : PIN_COOLDOWN_S)
+  }
   const op = await operatorForLogin(operatorId)
   const valid = op?.pinHash ? await bcrypt.compare(pin, op.pinHash) : false
   if (!op?.isActive || !valid) {
-    throw new AppError(401, 'INVALID_PIN', tr('PIN salah. Coba lagi, atau hubungi pengawas kalau lupa PIN.'))
+    const n = r
+      ? await r
+          .multi()
+          .incr(failKey)
+          .expire(failKey, PIN_COOLDOWN_S)
+          .exec()
+          .then((res) => Number(res?.[0]?.[1] ?? 0))
+          .catch(() => 0)
+      : 0
+    if (n >= PIN_MAX_FAILS) throw pinCooldown(PIN_COOLDOWN_S)
+    throw new AppError(
+      401,
+      'INVALID_PIN',
+      n > 0
+        ? tr('PIN salah, sisa {0} kali.', String(PIN_MAX_FAILS - n))
+        : tr('PIN salah. Coba lagi, atau hubungi pengawas kalau lupa PIN.'),
+    )
   }
+  await r?.del(failKey).catch(() => {})
   const at = await siteNow()
   const shift = sessionShiftFor({ at, operatorCrew: op.crew })
   // satu sesi aktif per unit dan per operator: sesi lama ditutup "replaced" dengan ringkasan, lalu sesi baru dibuka
@@ -224,6 +280,39 @@ export async function login(unitId: string, operatorId: string, pin: string) {
   await notifyAssignmentChanged(unitId)
   await notifyOperatorChanged({ unitId, at, operatorId, operatorName: op.name, sessionId })
   return { unitId, operator: { id: op.id, name: op.name }, sessionId }
+}
+
+/**
+ * Perbaikan selesai: sesi tablet unit ini ditutup 'repaired' supaya operator login lagi dan isi P2H dari awal
+ * (keputusan 11 Nov, docs/14 T-5). Unit ditahan tanpa operator; statusnya (Standby due to Ready, S14) ditentukan
+ * worker saat memproses `breakdown_updated` resolved, jadi fungsi ini wajib dipanggil SEBELUM event itu dikirim.
+ * HM akhir sesi kosong: diisi dari HM awal login berikutnya (sama seperti sesi timeout).
+ */
+export async function endSessionsAfterRepair(p: {
+  unitId: string
+  at: Date
+  actor: string
+}): Promise<boolean> {
+  const rows = (await openSessions(db(), { unitId: p.unitId })).filter((r) => r.source === 'tablet')
+  let closed = false
+  for (const row of rows) {
+    const r = await closeWithSummary({ session: row, at: p.at, reason: 'repaired', hm: null, hmSource: null })
+    closed ||= r.closed
+  }
+  if (!closed) return false
+  await publishOps({
+    type: 'operator_session',
+    ts: p.at.toISOString(),
+    actor: p.actor,
+    unitId: p.unitId,
+    operatorId: null,
+    sessionId: null,
+    hold: true,
+  })
+  await sendSim({ cmd: 'tablet', unitId: p.unitId, attached: false, hold: true })
+  await notifyAssignmentChanged(p.unitId)
+  await notifyOperatorChanged({ unitId: p.unitId, at: p.at })
+  return true
 }
 
 /** Logout teknis (bukan Shift selesai): sesi ditutup 'logout' tanpa HM akhir, unit ditahan seperti Shift selesai. */
@@ -358,9 +447,15 @@ export async function p2h(
       tr('{0} poin ditandai X tanpa alasan. Tulis alasan tiap poin X dulu.', String(noReason.length)),
     )
   }
+  // sekali per sesi: kirim ulang (respons hilang di LTE, ketuk dua kali) dapat jawaban yang sama tanpa efek
+  // samping; menyimpan ulang akan menimpa HM awal dan menghentikan truk ke Siap
+  const replay = async () => {
+    const { failed: saved } = await p2hInfo(t.sessionId, t.unitId)
+    const breakdownId = saved.length > 0 ? await openBreakdownForUnit(t.unitId) : null
+    return { ok: saved.length === 0, failed: saved, breakdownId }
+  }
   const { done, prevHm } = await p2hInfo(t.sessionId, t.unitId)
-  // sekali per sesi: kirim ulang (mis. saat sudah Operasi) akan menimpa HM awal dan menghentikan truk ke Siap
-  if (done) throw new AppError(409, 'P2H_DONE', tr('P2H sesi ini sudah dikirim.'))
+  if (done) return replay()
   if (prevHm != null && hm < prevHm) {
     throw Errors.badRequest(
       tr(
@@ -372,7 +467,7 @@ export async function p2h(
   }
   // alasan cuma disimpan untuk poin X
   const failedReasons = Object.fromEntries(failed.map((k) => [k, reasons[k]]))
-  await saveP2h(
+  const saved = await saveP2h(
     t.sessionId,
     {
       items,
@@ -384,6 +479,8 @@ export async function p2h(
     },
     hm,
   )
+  // request lain di sesi yang sama menang duluan: efek sampingnya sudah jalan di sana
+  if (!saved) return replay()
   // HM awal operator ini juga jadi HM akhir sesi sebelumnya di unit ini kalau sesi itu lupa ditutup
   const filledId = await fillMissingHmEnd(db(), { unitId: t.unitId, currentSessionId: t.sessionId, hm })
   if (filledId !== null) {
@@ -542,17 +639,32 @@ export async function reportBreakdown(t: TabletSession, categoryCode: string, no
   return breakdowns.create({ unitId: t.unitId, categoryCode, note }, t.operatorId, 'tablet', t.operatorId)
 }
 
-export async function sendMessage(t: TabletSession, body: string, quickCode: string | null) {
+export async function sendMessage(
+  t: TabletSession,
+  body: string,
+  quickCode: string | null,
+  clientId?: string,
+) {
   const u = await live(t.unitId)
   const site = (await import('@fms/shared/config')).loadSiteConfig()
   if (!quickCode && u && u.spd > site.rules.chat.block_free_text_over_kmh) {
     throw Errors.conflict(tr('Ketik pesan saat unit berhenti. Saat jalan pakai tombol pesan cepat.'))
   }
-  return chat.sendFromOperator(t.unitId, t.operatorId, { body, quickCode })
+  return chat.sendFromOperator(t.unitId, t.operatorId, { body, quickCode, clientId })
 }
 
 export async function readMessages(t: TabletSession) {
   return chat.read(`unit:${t.unitId}`, 'operator')
+}
+
+/** Langkah pemandu arah rute tersimpan. Graf gagal dimuat atau ruas sudah hilang: `[]` (tablet tanpa kartu arahan). */
+async function stepsFor(edges: EdgeRef[] | null, fromNode: string | null): Promise<RouteStep[]> {
+  if (!edges?.length || !fromNode) return []
+  try {
+    return routeManeuvers(await roadGraph(), edges, fromNode)
+  } catch {
+    return []
+  }
 }
 
 /** Semua yang dibutuhkan layar tablet dalam satu panggilan. */
@@ -576,18 +688,33 @@ export async function state(t: TabletSession) {
   ] = await Promise.all([
     tabletContext(t.unitId, t.operatorId),
     live(t.unitId),
-    delayCodesForTablet(),
+    // urutan "paling sering dipakai": unit ini, 7 hari terakhir (keputusan 11 Nov)
+    delayCodesForTablet(t.unitId, new Date(now.getTime() - 7 * 86_400_000), now),
     listMessages(`unit:${t.unitId}`, 50),
     listMessages('broadcast:all', 5),
     openBreakdownForUnit(t.unitId),
     openOrdersForUnit(t.unitId),
-    activeOrderRoute(t.unitId),
+    activeOrderRoute(t.unitId, now),
     p2hInfo(t.sessionId, t.unitId),
     sessionInfo(t.sessionId),
     unitKind(db(), t.unitId),
     assignmentFor(db(), t.unitId),
   ])
   const sessionShiftEnd = sess ? shiftByDate(sess.shiftDate, sess.shiftCode).end : shift.end
+  let fleet = null
+  if (ctx.fleet) {
+    const { haulEdges, haulFrom, retEdges, retFrom, ...f } = ctx.fleet
+    fleet = {
+      ...f,
+      haulSteps: await stepsFor(haulEdges, haulFrom),
+      retSteps: await stepsFor(retEdges, retFrom),
+    }
+  }
+  let order = null
+  if (orderRoute) {
+    const { edges, fromNode, ...o } = orderRoute
+    order = { ...o, steps: await stepsFor(edges, fromNode) }
+  }
   const fleetBroadcast = ctx.fleet ? await listMessages(`broadcast:${ctx.fleet.id}`, 5) : []
   const quick = await quickMessagesByKind()
   const cats = masterFiles.breakdownCategories().map((c) => ({ code: c.code, name: c.name, icon: c.icon }))
@@ -608,8 +735,12 @@ export async function state(t: TabletSession) {
       unitKind: kind,
     },
     unit: ctx.unit,
-    operator: ctx.operator,
-    fleet: ctx.fleet,
+    operator: ctx.operator && {
+      ...ctx.operator,
+      /** kunci cache `?v=` untuk GET /api/tablet/photo, null = belum ada foto */
+      photoUpdatedAt: ctx.operator.photoUpdatedAt?.toISOString() ?? null,
+    },
+    fleet,
     live: u,
     delayCodes: codes,
     quickMessages: quick.operator_to_dispatcher ?? [],
@@ -621,7 +752,7 @@ export async function state(t: TabletSession) {
     breakdown: openBd ? await getBreakdown(openBd) : null,
     rules: { chatBlockOverKmh: site.rules.chat.block_free_text_over_kmh },
     orders,
-    orderRoute,
+    orderRoute: order,
     /** isi kartu Arahan penugasan */
     assignment,
     /** belum P2H: tablet balik ke layar P2H. `lastHm` cuma petunjuk angka HM buat operator. */

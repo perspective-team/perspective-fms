@@ -1,9 +1,11 @@
 import 'server-only'
-import { shiftAt } from '@fms/domain'
+import { SITE_TZ, shiftAt } from '@fms/domain'
 import { applySettings, type SiteConfig } from '@fms/shared'
 import { loadSiteConfig } from '@fms/shared/config'
 import { tr } from '@/lib/i18n'
+import { afterCommit } from '../../after-commit'
 import { db } from '../../db'
+import { invalidateDisplayTimeZone } from '../../display-tz'
 import { AppError } from '../../http'
 import { publishOps, publishUi } from '../../ops'
 import { siteNow } from '../units/units.controller'
@@ -46,8 +48,12 @@ export async function get() {
   })
   const eff = applySettings(base, overrides)
   return {
-    defaults: { rules: pick(base.rules), targets: defaults },
-    effective: { rules: pick(eff.rules), targets: { ...defaults, ...overrides.targets } },
+    defaults: { rules: pick(base.rules), targets: defaults, timezone: SITE_TZ },
+    effective: {
+      rules: pick(eff.rules),
+      targets: { ...defaults, ...overrides.targets },
+      timezone: overrides.display.timezone ?? SITE_TZ,
+    },
     overrides,
     updatedAt: last.updatedAt?.toISOString() ?? null,
     updatedBy: last.updatedBy,
@@ -81,14 +87,23 @@ export async function save(input: SaveSettingsInput, actor: string) {
   const now = await siteNow()
   const shift = shiftAt(now)
   const perShift = { ...defaults, ...(targets as Record<string, number>) }
+  // zona waktu tampilan: tidak dikirim = tidak diubah; default (WITA) disimpan kosong
+  const prevTz = (await repo.load()).display.timezone ?? SITE_TZ
+  const timezone = input.display?.timezone ?? prevTz
   await db().begin(async (tx) => {
     await repo.save(tx, 'rules', rules, actor)
     await repo.save(tx, 'targets', targets, actor)
+    if (input.display) await repo.save(tx, 'display', timezone === SITE_TZ ? {} : { timezone }, actor)
     await repo.updateTargetsFrom(tx, shift.shiftDate, shift.code, perShift)
-    await repo.audit(tx, actor, { rules, targets })
+    await repo.audit(tx, actor, input.display ? { rules, targets, timezone } : { rules, targets })
   })
   cache = null
-  await publishOps({ type: 'rules_changed', ts: now.toISOString(), actor })
-  await publishUi({ type: 'site_changed', data: { kind: 'rules' } })
+  invalidateDisplayTimeZone()
+  await afterCommit('kabar pengaturan', async () => {
+    await publishOps({ type: 'rules_changed', ts: now.toISOString(), actor })
+    await publishUi({ type: 'site_changed', data: { kind: 'rules' } })
+    // semua layar (control room + tablet) render ulang jam dengan zona baru
+    if (timezone !== prevTz) await publishUi({ type: 'site_changed', data: { kind: 'timezone' } })
+  })
   return get()
 }

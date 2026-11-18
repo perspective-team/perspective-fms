@@ -5,10 +5,11 @@ import type { FleetLive, UnitStatus } from '@fms/shared'
 import { ChevronLeft, Search } from 'lucide-react'
 import { memo, useMemo, useState } from 'react'
 import { OutTrucksNote } from '@/components/dispatch/out-trucks-note'
+import { Badge } from '@/components/live/status-badge'
 import { localized, tr } from '@/lib/i18n'
 import { useLive, useUnits, useUnitsField } from '@/lib/live/store'
 import { type FleetMaster, type UnitMaster, useReasonName } from '@/lib/queries'
-import { ACTIVITY_LABEL, STATUS_DOT, STATUS_LABEL, STATUS_ORDER } from '@/lib/status'
+import { ACTIVITY_LABEL, STATUS_DOT, STATUS_LABEL, STATUS_ORDER, STATUS_TONE } from '@/lib/status'
 import { cn } from '@/lib/utils'
 
 type Group = { key: string; title: string; subtitle?: string; fleet?: FleetLive; unitIds: string[] }
@@ -115,7 +116,7 @@ export function FleetPanel({
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder={tr('Cari unit, contoh DT-204')}
-            className="h-8 w-full rounded-control border border-line bg-surface-2 pr-2 pl-8 text-dense text-ink placeholder:text-ink-3 focus-visible:outline-2 focus-visible:outline-accent"
+            className="h-8 w-full rounded-control border border-line bg-surface-2 pr-2 pl-8 text-dense text-ink placeholder:text-ink-3 focus-visible:outline-2 focus-visible:outline-accent-line"
           />
         </label>
         <fieldset className="flex flex-wrap gap-1">
@@ -132,7 +133,7 @@ export function FleetPanel({
                 className={cn(
                   'inline-flex h-7 items-center gap-1.5 rounded-control border px-2 text-label',
                   status === s
-                    ? 'border-accent/60 bg-surface-3 text-ink'
+                    ? 'border-accent-line/60 bg-surface-3 text-ink'
                     : 'border-line text-ink-2 hover:bg-surface-2',
                 )}
               >
@@ -217,27 +218,21 @@ export const UnitRow = memo(function UnitRow({
         onClick={() => onSelect(id)}
         aria-current={selected ? 'true' : undefined}
         className={cn(
-          'grid w-full grid-cols-[14px_64px_1fr_auto] items-center gap-2 px-3 py-1.5 text-left hover:bg-surface-2',
+          'grid w-full grid-cols-[64px_minmax(0,1fr)_auto] items-center gap-2 px-3 py-1.5 text-left hover:bg-surface-2',
           selected && 'bg-surface-3',
         )}
       >
-        <span
-          aria-hidden
-          className={cn(
-            'size-2 rounded-full',
-            st ? STATUS_DOT[st] : 'bg-st-offline',
-            st === 'offline' && 'opacity-60',
-          )}
-        />
         <span className="stretch-dense text-dense font-semibold text-ink">{id}</span>
-        <span className="truncate text-dense text-ink-2">
-          {st
-            ? showActivity
-              ? ACTIVITY_LABEL[showActivity]
-              : withReason && reasonName
-                ? `${STATUS_LABEL[st]}, ${reasonName}`
-                : STATUS_LABEL[st]
-            : tr('Belum ada data')}
+        <span className="min-w-0">
+          <Badge tone={st ? STATUS_TONE[st] : 'offline'}>
+            {st
+              ? showActivity
+                ? ACTIVITY_LABEL[showActivity]
+                : withReason && reasonName
+                  ? `${STATUS_LABEL[st]}, ${reasonName}`
+                  : STATUS_LABEL[st]
+              : tr('Belum ada data')}
+          </Badge>
         </span>
         <span className="tabular text-right text-dense text-ink-2">
           {spd && spd > 0 ? tr('{0} km/jam', spd) : ''}

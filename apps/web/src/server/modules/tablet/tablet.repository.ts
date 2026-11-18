@@ -1,6 +1,6 @@
 import 'server-only'
 import { type Db, unitMaxHm } from '@fms/db'
-import type { Crew } from '@fms/domain'
+import type { Crew, EdgeRef } from '@fms/domain'
 import type { ShiftCode } from '@fms/shared'
 import type { FitAnswers } from '@/lib/fit-check'
 import { db } from '../../db'
@@ -32,8 +32,10 @@ export async function unitHasTablet(id: string): Promise<boolean> {
 
 /** Operator crew yang boleh login (satu crew, atau dua crew di jendela login lebih awal): roster unit dulu, lalu cadangan. */
 export async function roster(unitId: string, crews: readonly Crew[]) {
-  return db()<{ id: string; name: string; isRoster: boolean }[]>`
-    SELECT o.id, o.full_name AS name, (r.operator_id IS NOT NULL) AS is_roster
+  return db()<
+    { id: string; name: string; employeeNo: string | null; photoUpdatedAt: Date | null; isRoster: boolean }[]
+  >`
+    SELECT o.id, o.full_name AS name, o.employee_no, o.photo_updated_at, (r.operator_id IS NOT NULL) AS is_roster
     FROM operator o
     LEFT JOIN unit_roster r ON r.operator_id = o.id AND r.unit_id = ${unitId}
     WHERE o.is_active AND o.crew IN ${db()(crews)} AND (r.operator_id IS NOT NULL OR o.role = 'operator_spare')
@@ -42,11 +44,14 @@ export async function roster(unitId: string, crews: readonly Crew[]) {
 
 /**
  * Operator crew ini yang terjadwal di unit aktif lain (kotak cari "Operator lain crew ini"), urut nama.
- * Dipanggil sebelum login (tanpa sesi), jadi cuma nama dan unit: NIK tidak dikirim.
+ * Dipanggil sebelum login (tanpa sesi): NIK ikut dikirim supaya operator yakin memilih nama sendiri
+ * (feedback 14 Nov), foto lewat GET /api/tablet/operators/:id/photo.
  */
 export async function crewOperatorsElsewhere(unitId: string, crews: readonly Crew[]) {
-  return db()<{ id: string; name: string; unitId: string }[]>`
-    SELECT o.id, o.full_name AS name, r.unit_id
+  return db()<
+    { id: string; name: string; employeeNo: string | null; photoUpdatedAt: Date | null; unitId: string }[]
+  >`
+    SELECT o.id, o.full_name AS name, o.employee_no, o.photo_updated_at, r.unit_id
     FROM unit_roster r
     JOIN unit u ON u.id = r.unit_id
     JOIN operator o ON o.id = r.operator_id
@@ -92,9 +97,15 @@ export async function sessionActive(id: number): Promise<boolean> {
   return !!r
 }
 
-/** Simpan P2H. HM awal ketikan operator menggantikan HM sensor yang dicatat saat login. */
-export async function saveP2h(id: number, p2h: unknown, hm: number) {
-  await db()`UPDATE operator_session SET p2h = ${db().json(p2h as never)}, hm_login = ${hm} WHERE id = ${id}`
+/**
+ * Simpan P2H. HM awal ketikan operator menggantikan HM sensor yang dicatat saat login.
+ * false = sesi ini sudah P2H (kirim ulang / ketuk dua kali): cuma satu request yang menang.
+ */
+export async function saveP2h(id: number, p2h: unknown, hm: number): Promise<boolean> {
+  const rows = await db()`
+    UPDATE operator_session SET p2h = ${db().json(p2h as never)}, hm_login = ${hm}
+    WHERE id = ${id} AND p2h IS NULL RETURNING id`
+  return rows.length > 0
 }
 
 /**
@@ -103,9 +114,14 @@ export async function saveP2h(id: number, p2h: unknown, hm: number) {
  */
 export async function p2hInfo(sessionId: number, unitId: string) {
   const sql = db()
-  const [cur] = await sql<{ done: boolean }[]>`
-    SELECT p2h IS NOT NULL AS done FROM operator_session WHERE id = ${sessionId}`
-  return { done: cur?.done ?? false, prevHm: await unitMaxHm(sql, { unitId, excludeSessionId: sessionId }) }
+  const [cur] = await sql<{ done: boolean; failed: string[] }[]>`
+    SELECT p2h IS NOT NULL AS done, coalesce(p2h->'failed', '[]'::jsonb) AS failed
+    FROM operator_session WHERE id = ${sessionId}`
+  return {
+    done: cur?.done ?? false,
+    failed: cur?.failed ?? [],
+    prevHm: await unitMaxHm(sql, { unitId, excludeSessionId: sessionId }),
+  }
 }
 
 /** Sudah isi form bugar selamat di sesi ini. */
@@ -152,8 +168,10 @@ export async function tabletContext(unitId: string, operatorId: string) {
             WHERE mp.model_id = m.id) AS payload,
            (SELECT fa.fleet_id FROM fleet_assignment fa WHERE fa.unit_id = u.id AND fa.ended_at IS NULL LIMIT 1) AS fleet_id
     FROM unit u JOIN equipment_model m ON m.id = u.model_id WHERE u.id = ${unitId}`
-  const [op] = await sql<{ id: string; name: string; crew: string }[]>`
-    SELECT id, full_name AS name, crew FROM operator WHERE id = ${operatorId}`
+  const [op] = await sql<
+    { id: string; name: string; employeeNo: string | null; crew: string; photoUpdatedAt: Date | null }[]
+  >`
+    SELECT id, full_name AS name, employee_no, crew, photo_updated_at FROM operator WHERE id = ${operatorId}`
   const fleet = unit?.fleetId
     ? (
         await sql<
@@ -167,11 +185,18 @@ export async function tabletContext(unitId: string, operatorId: string) {
             dumpName: string | null
             haul: unknown
             ret: unknown
+            /** ruas + simpul awal rute: bahan langkah pemandu arah (tidak dikirim ke tablet) */
+            haulEdges: EdgeRef[] | null
+            haulFrom: string | null
+            retEdges: EdgeRef[] | null
+            retFrom: string | null
             calibration: { ritase_per_truck_per_shift?: number }
           }[]
         >`SELECT f.id, f.name, f.loader_unit_id, f.material_code, m.unit AS material_unit,
                  lg.name AS load_name, dg.name AS dump_name,
-                 ST_AsGeoJSON(h.geom)::jsonb AS haul, ST_AsGeoJSON(r.geom)::jsonb AS ret, f.calibration
+                 ST_AsGeoJSON(h.geom)::jsonb AS haul, ST_AsGeoJSON(r.geom)::jsonb AS ret,
+                 h.edges AS haul_edges, h.from_node AS haul_from, r.edges AS ret_edges, r.from_node AS ret_from,
+                 f.calibration
           FROM fleet f JOIN material m ON m.code = f.material_code
           LEFT JOIN geofence lg ON lg.id = f.load_geofence_id
           LEFT JOIN geofence dg ON dg.id = f.dump_geofence_id
@@ -183,10 +208,24 @@ export async function tabletContext(unitId: string, operatorId: string) {
   return { unit: unit ?? null, operator: op ?? null, fleet: fleet ?? null }
 }
 
-export async function delayCodesForTablet() {
-  return db()<
-    { code: string; category: string; name: string }[]
-  >`SELECT code, category, name FROM delay_code WHERE is_active ORDER BY code`
+/**
+ * Kode aktif untuk lembar Laporan Event, dengan `uses` = berapa kali alasan itu tercatat di unit ini sejak `since`
+ * (dasar urutan "paling sering dipakai"; `pinned` selalu di atas).
+ * shortcut: menghitung baris unit_state_log, interval yang terpotong ganti aktivitas/shift terhitung lebih dari
+ * sekali; cukup untuk urutan, ganti ke hitung episode kalau angkanya mau ditampilkan.
+ */
+export async function delayCodesForTablet(unitId: string, since: Date, until: Date) {
+  return db()<{ code: string; category: string; name: string; pinned: boolean; uses: number }[]>`
+    SELECT d.code, d.category, d.name, d.pinned, coalesce(u.n, 0)::int AS uses
+    FROM delay_code d
+    LEFT JOIN (
+      SELECT reason_code, count(*) AS n FROM unit_state_log
+      WHERE unit_id = ${unitId} AND started_at >= ${since} AND started_at < ${until} AND reason_code IS NOT NULL
+        AND (ended_at IS NULL OR ended_at > started_at) -- interval 0 detik bukan pemakaian
+      GROUP BY reason_code
+    ) u ON u.reason_code = d.code
+    WHERE d.is_active
+    ORDER BY d.code`
 }
 
 export async function reasonCategory(code: string): Promise<string | null> {
@@ -198,8 +237,9 @@ export async function reasonCategory(code: string): Promise<string | null> {
  * Rute dari perintah `follow_route` yang sedang berlaku: perintah terakhir yang sudah diterima unit
  * adalah `follow_route` (belum diganti perintah lain, mis. Lanjut kerja), belum selesai (selesai saat unit tiba,
  * jadi rute lama tidak menimpa rute fleet setelah Mulai kerja), dan diterima dalam 12 jam terakhir.
+ * `now` = jam site (`siteNow()`), sama dengan jam `acknowledged_at` ditulis; bukan now() DB.
  */
-export async function activeOrderRoute(unitId: string) {
+export async function activeOrderRoute(unitId: string, now: Date) {
   const [r] = await db()<
     {
       orderId: number
@@ -207,14 +247,17 @@ export async function activeOrderRoute(unitId: string) {
       name: string
       destName: string | null
       geom: { type: 'LineString'; coordinates: [number, number][] }
+      edges: EdgeRef[] | null
+      fromNode: string
     }[]
   >`
-    SELECT o.id AS order_id, r.id AS route_id, r.name, n.name AS dest_name, ST_AsGeoJSON(r.geom)::jsonb AS geom
+    SELECT o.id AS order_id, r.id AS route_id, r.name, n.name AS dest_name, ST_AsGeoJSON(r.geom)::jsonb AS geom,
+           r.edges, r.from_node
     FROM (SELECT id, kind, route_id, status, acknowledged_at FROM dispatch_order
           WHERE unit_id = ${unitId} AND acknowledged_at IS NOT NULL
           ORDER BY acknowledged_at DESC, id DESC LIMIT 1) o
     JOIN route r ON r.id = o.route_id
     LEFT JOIN road_node n ON n.id = r.to_node
-    WHERE o.kind = 'follow_route' AND o.status IN ('acknowledged', 'in_progress') AND r.geom IS NOT NULL AND o.acknowledged_at > now() - interval '12 hours'`
+    WHERE o.kind = 'follow_route' AND o.status IN ('acknowledged', 'in_progress') AND r.geom IS NOT NULL AND o.acknowledged_at > ${now}::timestamptz - interval '12 hours'`
   return r ?? null
 }

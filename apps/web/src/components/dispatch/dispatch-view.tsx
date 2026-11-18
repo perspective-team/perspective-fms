@@ -29,7 +29,7 @@ export function DispatchView() {
   ]
 
   return (
-    <PageBody className="max-w-none gap-4">
+    <PageBody className="gap-4">
       <PageHeader
         title="Dispatch"
         description={
@@ -51,7 +51,7 @@ export function DispatchView() {
             className={cn(
               'h-8 rounded-control border px-3 text-dense',
               tab === t.key
-                ? 'border-accent/60 bg-surface-3 text-ink'
+                ? 'border-accent-line/60 bg-surface-3 text-ink'
                 : 'border-line text-ink-2 hover:bg-surface-2',
             )}
           >

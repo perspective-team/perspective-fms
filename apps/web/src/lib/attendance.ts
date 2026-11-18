@@ -33,7 +33,7 @@ export type AttendanceSummary = {
 
 export type AttendanceNote =
   | { kind: 'working' }
-  | { kind: 'shift_end' | 'logout' | 'timeout'; at: string }
+  | { kind: 'shift_end' | 'logout' | 'timeout' | 'repaired'; at: string }
   | { kind: 'replaced'; at: string; byName: string | null; toUnitId: string | null }
 
 export type P2hState = 'pass' | 'fail' | 'none'
@@ -137,6 +137,8 @@ export function noteText(note: AttendanceNote | null): string {
       return tr('Keluar {0}', fmtTime(note.at))
     case 'timeout':
       return tr('Ditutup otomatis')
+    case 'repaired':
+      return tr('Keluar setelah perbaikan {0}', fmtTime(note.at))
     case 'replaced':
       if (note.byName) return tr('Diganti {0} {1}', note.byName, fmtTime(note.at))
       if (note.toUnitId) return tr('Pindah ke {0} {1}', note.toUnitId, fmtTime(note.at))

@@ -15,11 +15,22 @@ import { PageBody, PageHeader } from '@/components/shell/page-header'
 import { EmptyState, ErrorState, Skeleton } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
-import { tr } from '@/lib/i18n'
+import { localized, tr } from '@/lib/i18n'
 import { useSiteMeta, useUnitsMaster } from '@/lib/queries'
-import { readThemeColors } from '@/lib/theme-colors'
+import { useTheme } from '@/lib/theme'
+import { readThemeColors, type ThemeColors, type TokenName } from '@/lib/theme-colors'
 import { cn } from '@/lib/utils'
-import { nearestPoint, type TrackPoint, trackLines } from './track'
+import {
+  type ActivitySpan,
+  activityBand,
+  activityText,
+  BANDS,
+  type Band,
+  nearestPoint,
+  spanAt,
+  type TrackPoint,
+  trackLines,
+} from './track'
 
 type Track = {
   unitId: string
@@ -27,7 +38,37 @@ type Track = {
   to: string
   points: TrackPoint[]
   events: { ts: string; kind: string; label: string }[]
+  activity: ActivitySpan[]
 }
+
+/** Warna pita aktivitas per kelompok (token). */
+const BAND_COLOR: Record<Band, TokenName> = {
+  loading: 'gf-loading',
+  queue: 'chart-5',
+  dumping: 'gf-dumping',
+  travel: 'chart-3',
+  delay: 'st-delay',
+  other: 'st-standby',
+}
+const BAND_BG: Record<Band, string> = {
+  loading: 'bg-gf-loading',
+  queue: 'bg-chart-5',
+  dumping: 'bg-gf-dumping',
+  travel: 'bg-chart-3',
+  delay: 'bg-st-delay',
+  other: 'bg-st-standby',
+}
+const BAND_LABEL: Record<Band, string> = localized({
+  loading: 'Loading',
+  queue: 'Antri',
+  dumping: 'Dumping',
+  travel: 'Jalan',
+  delay: 'Delay',
+  other: 'Lainnya',
+})
+
+const escapeHtml = (s: string) =>
+  s.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch] ?? ch)
 
 const KEEP = new Set([
   'background',
@@ -61,6 +102,7 @@ export function PlaybackView() {
   const ref = useRef<HTMLDivElement>(null)
   const map = useRef<MlMap | null>(null)
   const [ready, setReady] = useState(false)
+  const theme = useTheme()
 
   // peta
   useEffect(() => {
@@ -69,7 +111,7 @@ export function PlaybackView() {
     void import('maplibre-gl').then(({ Map: Ctor }) => {
       if (disposed || !ref.current || !meta.data) return
       const c = readThemeColors()
-      const style = buildStyle(meta.data, c, 'dark', false)
+      const style = buildStyle(meta.data, c, theme, false)
       style.layers = style.layers.filter((l) => KEEP.has(l.id))
       style.sources.track = { type: 'geojson', data: { type: 'FeatureCollection', features: [] } }
       style.sources.cursor = { type: 'geojson', data: { type: 'FeatureCollection', features: [] } }
@@ -136,7 +178,7 @@ export function PlaybackView() {
       map.current = null
       setReady(false)
     }
-  }, [meta.data])
+  }, [meta.data, theme])
 
   // jejak & kejadian
   const iconKind = units.data?.find((u) => u.id === unitId)?.icon ?? 'dump_truck_mid'
@@ -208,34 +250,87 @@ export function PlaybackView() {
     return () => cancelAnimationFrame(raf)
   }, [playing, rate, pts])
 
-  // grafik dibangun sekali per jejak; saat diputar cuma marker garis waktu yang digeser
+  // aktivitas per titik jejak: menjelaskan kenapa speed turun ke 0 (muat, antri, buang, delay)
+  const spans = useMemo(() => q.data?.activity ?? [], [q.data])
+  const bands = useMemo(
+    () =>
+      pts.map((p) => {
+        const s = spanAt(spans, p.t)
+        return s ? activityBand(s.st, s.act) : null
+      }),
+    [pts, spans],
+  )
+
+  // grafik dibangun sekali per jejak; saat diputar cuma marker garis waktu yang digeser.
+  // Dua grid berbagi sumbu waktu: atas garis speed, bawah pita aktivitas tipis (batang per titik, warna per kelompok).
   const buildSpeed = useCallback(
-    () => ({
-      tooltip: { trigger: 'axis', valueFormatter: (v: number) => tr('{0} km/jam', fmtNumber(v)) },
-      grid: { left: 8, right: 16, top: 32, bottom: 8, containLabel: true },
-      xAxis: {
-        type: 'category',
-        data: pts.map((p) => fmtTimeSec(p.t)),
-        axisLabel: { interval: Math.max(1, Math.floor(pts.length / 8)) },
-      },
-      yAxis: { type: 'value', name: tr('km/jam') },
-      series: [
-        {
-          name: 'Speed',
-          type: 'line',
-          data: pts.map((p) => Math.round(p.spd)),
-          areaStyle: { opacity: 0.08 },
+    (c: ThemeColors) => {
+      const labels = pts.map((p) => fmtTimeSec(p.t))
+      const interval = Math.max(1, Math.floor(pts.length / 8))
+      return {
+        tooltip: {
+          trigger: 'axis',
+          formatter: (ps: { dataIndex: number }[]) => {
+            const p = pts[ps[0]?.dataIndex ?? -1]
+            if (!p) return ''
+            const s = spanAt(spans, p.t)
+            return [
+              fmtTimeSec(p.t),
+              tr('{0} km/jam', fmtNumber(p.spd)),
+              s ? activityText(s) : tr('Aktivitas belum tercatat'),
+            ]
+              .map(escapeHtml)
+              .join('<br/>')
+          },
         },
-      ],
-    }),
-    [pts],
+        axisPointer: { link: [{ xAxisIndex: 'all' }] },
+        grid: [
+          { left: 44, right: 16, top: 32, bottom: 44 },
+          { left: 44, right: 16, bottom: 24, height: 10 },
+        ],
+        xAxis: [
+          { type: 'category', data: labels, axisLabel: { show: false }, axisTick: { show: false } },
+          {
+            type: 'category',
+            gridIndex: 1,
+            data: labels,
+            axisLabel: { interval },
+            axisLine: { show: false },
+            axisTick: { show: false },
+          },
+        ],
+        yAxis: [
+          { type: 'value', name: tr('km/jam') },
+          { type: 'value', gridIndex: 1, max: 1, show: false },
+        ],
+        series: [
+          {
+            name: 'Speed',
+            type: 'line',
+            data: pts.map((p) => Math.round(p.spd)),
+            areaStyle: { opacity: 0.08 },
+          },
+          {
+            name: tr('Aktivitas'),
+            type: 'bar',
+            xAxisIndex: 1,
+            yAxisIndex: 1,
+            barWidth: '100%',
+            barCategoryGap: 0,
+            data: bands.map((b) => (b ? { value: 1, itemStyle: { color: c[BAND_COLOR[b]] } } : 0)),
+          },
+        ],
+      }
+    },
+    [pts, spans, bands],
   )
   const curIdx = cur ? Math.min(idx, pts.length - 1) : -1
+  const curSpan = cur ? spanAt(spans, cur.t) : undefined
 
   const trucks = useMemo(() => (units.data ?? []).map((u) => u.id), [units.data])
 
   return (
-    <PageBody className="max-w-none">
+    <PageBody>
       <PageHeader
         title="Playback"
         description={tr(
@@ -266,7 +361,7 @@ export function PlaybackView() {
               className={cn(
                 'h-8 rounded-control border px-3 text-dense',
                 hours === h
-                  ? 'border-accent/60 bg-surface-3 text-ink'
+                  ? 'border-accent-line/60 bg-surface-3 text-ink'
                   : 'border-line text-ink-2 hover:bg-surface-2',
               )}
             >
@@ -315,15 +410,16 @@ export function PlaybackView() {
               onClick={() => setRate(r)}
               className={cn(
                 'h-8 min-w-10 rounded-control border px-2 text-dense',
-                rate === r ? 'border-accent bg-surface-3 text-ink' : 'border-line text-ink-2',
+                rate === r ? 'border-accent-line bg-surface-3 text-ink' : 'border-line text-ink-2',
               )}
             >
               x{r}
             </button>
           ))}
-          <span className="tabular ml-auto text-section font-semibold text-ink">
-            {cur ? fmtTimeSec(cur.t) : '-'}
+          <span data-activity className="ml-auto text-ui text-ink-2">
+            {curSpan ? activityText(curSpan) : ''}
           </span>
+          <span className="tabular text-section font-semibold text-ink">{cur ? fmtTimeSec(cur.t) : '-'}</span>
           <span className="tabular w-28 text-right text-section text-ink-2">
             {cur ? tr('{0} km/jam', fmtNumber(cur.spd)) : ''}
           </span>
@@ -341,7 +437,19 @@ export function PlaybackView() {
           className="w-full accent-[var(--accent)]"
           disabled={pts.length === 0}
         />
-        {pts.length > 0 ? <Chart title="Speed" build={buildSpeed} marker={curIdx} height={180} /> : null}
+        {pts.length > 0 ? (
+          <>
+            <Chart title="Speed" build={buildSpeed} marker={curIdx} height={210} />
+            <ul aria-label={tr('Legenda pita aktivitas')} className="flex flex-wrap gap-x-4 gap-y-1.5">
+              {BANDS.map((b) => (
+                <li key={b} className="flex items-center gap-1.5 text-label text-ink-2">
+                  <span aria-hidden className={cn('h-2.5 w-4 rounded-sign', BAND_BG[b])} />
+                  {BAND_LABEL[b]}
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : null}
       </section>
     </PageBody>
   )

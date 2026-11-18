@@ -7,7 +7,9 @@ import { Plus, Send, Trash2, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { EmptyState, ErrorState, LoadingRows } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
+import { confirm } from '@/components/ui/confirm-dialog'
 import { Input } from '@/components/ui/input'
+import { LabelText } from '@/components/ui/label'
 import { ApiError, api } from '@/lib/api'
 import { localized, tr } from '@/lib/i18n'
 import { useFleets, useUnitsMaster } from '@/lib/queries'
@@ -53,7 +55,7 @@ function useNodeNames() {
     queryKey: ['road-nodes'],
     queryFn: async () => {
       const res = await fetch('/map/road-nodes.geojson')
-      if (!res.ok) throw new Error('Titik jalan tidak bisa dimuat')
+      if (!res.ok) throw new Error('Titik road tidak bisa dimuat')
       const fc = (await res.json()) as { features: { properties: { id: string; name: string } }[] }
       return Object.fromEntries(fc.features.map((f) => [f.properties.id, f.properties.name])) as Record<
         string,
@@ -166,16 +168,18 @@ export function useRouteEditor() {
 
 export type RouteEditor = ReturnType<typeof useRouteEditor>
 
-export function RouteList({ editor: e }: { editor: RouteEditor }) {
+export function RouteList({ editor: e, readOnly = false }: { editor: RouteEditor; readOnly?: boolean }) {
   const q = e.routes
   return (
     <>
-      <div className="border-b border-line-subtle p-3">
-        <Button size="sm" className="w-full" onClick={e.startNew}>
-          <Plus />
-          {tr('Rute baru')}
-        </Button>
-      </div>
+      {readOnly ? null : (
+        <div className="border-b border-line-subtle p-3">
+          <Button size="sm" className="w-full" onClick={e.startNew}>
+            <Plus />
+            {tr('Rute baru')}
+          </Button>
+        </div>
+      )}
       <div className="min-h-0 flex-1 overflow-y-auto">
         {q.isPending ? (
           <div className="p-3">
@@ -189,7 +193,7 @@ export function RouteList({ editor: e }: { editor: RouteEditor }) {
           <div className="p-3">
             <EmptyState
               title={tr('Belum ada rute')}
-              description={tr('Buat rute baru dari titik di jaringan jalan.')}
+              description={tr('Buat rute baru dari titik di jaringan road.')}
             />
           </div>
         ) : (
@@ -227,22 +231,26 @@ function StopRow({
   active,
   onPick,
   onClear,
+  required,
 }: {
   label: string
   value: string
   active: boolean
   onPick: () => void
   onClear?: () => void
+  required?: boolean
 }) {
   return (
     <div
       className={cn(
         'flex items-center gap-2 rounded-control border px-3 py-2',
-        active ? 'border-accent/60 bg-surface-3' : 'border-line',
+        active ? 'border-accent-line/60 bg-surface-3' : 'border-line',
       )}
     >
       <button type="button" onClick={onPick} className="min-w-0 flex-1 text-left">
-        <span className="block text-label text-ink-3">{label}</span>
+        <span className="block text-label text-ink-3">
+          <LabelText required={required}>{label}</LabelText>
+        </span>
         <span className={cn('block truncate text-dense', value ? 'text-ink' : 'text-ink-3')}>
           {value || (active ? tr('Klik titik di peta') : tr('Belum dipilih'))}
         </span>
@@ -262,7 +270,7 @@ function StopRow({
   )
 }
 
-export function RoutePanel({ editor: e }: { editor: RouteEditor }) {
+export function RoutePanel({ editor: e, readOnly = false }: { editor: RouteEditor; readOnly?: boolean }) {
   const qc = useQueryClient()
 
   const save = useMutation({
@@ -310,13 +318,14 @@ export function RoutePanel({ editor: e }: { editor: RouteEditor }) {
       >
         <div className="border-b border-line-subtle px-4 py-3">
           <h2 className="text-section font-semibold text-ink">{tr('Rute baru')}</h2>
-          <p className="text-label text-ink-3">{tr('Sistem mencari jalan tercepat lewat jaringan jalan.')}</p>
+          <p className="text-label text-ink-3">{tr('Sistem mencari jalur tercepat lewat jaringan road.')}</p>
         </div>
         <div className="flex flex-1 flex-col gap-3 overflow-y-auto px-4 py-4">
           <label className="flex flex-col gap-1.5 text-label text-ink-2" htmlFor="route-name">
-            {tr('Nama')}
+            <LabelText required>{tr('Nama')}</LabelText>
             <Input
               id="route-name"
+              aria-required
               value={e.name}
               onChange={(ev) => e.setName(ev.target.value)}
               maxLength={80}
@@ -328,6 +337,7 @@ export function RoutePanel({ editor: e }: { editor: RouteEditor }) {
             value={e.nodeName(e.stops.from)}
             active={e.pick === 'from'}
             onPick={() => e.setPick('from')}
+            required
           />
           {e.stops.via.map((id, i) => (
             <StopRow
@@ -344,6 +354,7 @@ export function RoutePanel({ editor: e }: { editor: RouteEditor }) {
             value={e.nodeName(e.stops.to)}
             active={e.pick === 'to'}
             onPick={() => e.setPick('to')}
+            required
           />
           {e.stops.from && e.stops.to ? (
             <Button
@@ -405,9 +416,11 @@ export function RoutePanel({ editor: e }: { editor: RouteEditor }) {
       <div className="p-4">
         <EmptyState
           title={tr('Pilih rute')}
-          description={tr(
-            'Pilih rute di daftar untuk melihat jalurnya dan mengirim ke unit, atau buat rute baru.',
-          )}
+          description={
+            readOnly
+              ? tr('Pilih rute di daftar untuk melihat jalurnya.')
+              : tr('Pilih rute di daftar untuk melihat jalurnya dan mengirim ke unit, atau buat rute baru.')
+          }
         />
       </div>
     )
@@ -438,15 +451,27 @@ export function RoutePanel({ editor: e }: { editor: RouteEditor }) {
             <dd className="text-ink">{e.nodeName(r.toNode)}</dd>
           </div>
         </dl>
-        <SendForm routeId={r.id} />
+        {readOnly ? null : <SendForm routeId={r.id} />}
       </div>
-      {r.kind === 'custom' && !r.used ? (
+      {!readOnly && r.kind === 'custom' && !r.used ? (
         <div className="border-t border-line-subtle px-4 py-3">
           <Button
             variant="ghost"
             size="sm"
             className="text-st-breakdown hover:text-st-breakdown"
-            onClick={() => window.confirm(`Hapus rute ${r.id}?`) && remove.mutate(r.id)}
+            disabled={remove.isPending}
+            onClick={() =>
+              void confirm({
+                title: tr('Hapus rute {0}?', r.name),
+                message: tr(
+                  'Rute {0} tidak bisa dikirim ke tablet lagi. Tindakan ini tidak bisa dibatalkan.',
+                  r.id,
+                ),
+                confirmLabel: tr('Hapus rute'),
+                destructive: true,
+                onConfirm: () => remove.mutateAsync(r.id),
+              })
+            }
           >
             <Trash2 />
             {tr('Hapus rute')}
@@ -511,7 +536,7 @@ function SendForm({ routeId }: { routeId: string }) {
             className={cn(
               'h-8 flex-1 rounded-control border px-3 text-dense',
               target === k
-                ? 'border-accent/60 bg-surface-3 text-ink'
+                ? 'border-accent-line/60 bg-surface-3 text-ink'
                 : 'border-line text-ink-2 hover:bg-surface-2',
             )}
           >
@@ -531,7 +556,9 @@ function SendForm({ routeId }: { routeId: string }) {
                 onClick={() => setUnitIds(on ? unitIds.filter((x) => x !== id) : [...unitIds, id])}
                 className={cn(
                   'h-8 rounded-control border text-label tabular-nums',
-                  on ? 'border-accent bg-accent/15 text-ink' : 'border-line text-ink-2 hover:bg-surface-2',
+                  on
+                    ? 'border-accent-line bg-accent/15 text-ink'
+                    : 'border-line text-ink-2 hover:bg-surface-2',
                 )}
               >
                 {id}

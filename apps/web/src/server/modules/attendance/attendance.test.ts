@@ -97,7 +97,7 @@ describe.skipIf(skip)('kehadiran (DB sungguhan)', () => {
     await withRollback(async (sql) => {
       await seedMix(sql)
       const n = await scheduledCount(sql, 'A')
-      expect(n).toBe(36)
+      expect(n).toBe(38) // 40 unit seed: 38 ber-tablet (DT-108 + DT-214 cadangan ikut)
       const v = await attendance({ date: DAY, shift: 'DS' })
       expect(v.shift).toMatchObject({ code: 'DS', date: DAY, crew: 'A' })
       expect(v.summary).toEqual({

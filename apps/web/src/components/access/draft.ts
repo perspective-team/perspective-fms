@@ -10,7 +10,7 @@ import {
   type AccessKey,
   type AccessMap,
   type AccessRoleInput,
-  accessLockedTo,
+  accessLockedFor,
   ROLES,
   type Role,
   type RoleChange,
@@ -86,8 +86,7 @@ export function pruneDraft(d: AccessData, draft: Draft): Draft {
 function editable(d: AccessData, role: Role, key?: AccessKey): boolean {
   if (serverRole(d, role).fullAccess) return false
   if (!key) return true
-  const locked = accessLockedTo(key)
-  return locked === null || locked === role
+  return !accessLockedFor(key, role)
 }
 
 export function toggleKey(d: AccessData, draft: Draft, role: Role, key: AccessKey): Draft {

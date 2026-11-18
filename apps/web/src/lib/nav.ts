@@ -25,13 +25,16 @@ export type MenuItem = {
 /** Halaman per kunci. Kunci tanpa entri tidak tampil di rail. */
 const NAV: Partial<Record<AccessKey, { href: Route; short: string }>> = {
   live: { href: '/live', short: 'Peta' },
+  units: { href: '/units', short: 'Unit' },
   overview: { href: '/overview', short: 'Ringkasan' },
   alerts: { href: '/alerts', short: 'Alert' },
   attendance: { href: '/attendance', short: 'Hadir' },
+  operators: { href: '/operators', short: 'Operator' },
   cameras: { href: '/cameras', short: 'Kamera' },
   dispatch: { href: '/dispatch', short: 'Dispatch' },
   chat: { href: '/chat', short: 'Chat' },
-  geofences: { href: '/geofences', short: 'Rute' },
+  geofences: { href: '/site', short: 'Site' },
+  site_editor: { href: '/site/editor', short: 'Editor' },
   maintenance: { href: '/maintenance', short: 'Breakdown' },
   production: { href: '/production', short: 'Produksi' },
   fuel: { href: '/fuel', short: 'Fuel' },
@@ -94,9 +97,16 @@ export function homeFor(access: AccessMap, role: Role): Route | null {
   return menuFor(access, role)[0]?.href ?? null
 }
 
-/** Menu yang cocok untuk sebuah path (mis. /live/abc -> live). */
+/** Menu yang cocok untuk sebuah path (mis. /live/abc -> live). Href terpanjang menang (/site/editor bukan /site). */
 export function menuForPath(pathname: string): MenuItem | undefined {
-  return MENU.find((m) => pathname === m.href || pathname.startsWith(`${m.href}/`))
+  let best: MenuItem | undefined
+  for (const m of MENU)
+    if (
+      (pathname === m.href || pathname.startsWith(`${m.href}/`)) &&
+      m.href.length > (best?.href.length ?? 0)
+    )
+      best = m
+  return best
 }
 
 /**

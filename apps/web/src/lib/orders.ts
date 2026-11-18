@@ -1,4 +1,5 @@
 import { localized, tr } from '@/lib/i18n'
+import type { Tone } from '@/lib/status'
 /** Teks perintah dispatch untuk kartu di tablet & papan dispatch. */
 export type OrderLite = {
   id: number
@@ -34,6 +35,15 @@ export const ORDER_STATUS_LABEL: Record<string, string> = localized(
     }),
   ),
 )
+
+export const ORDER_TONE: Record<string, Tone> = {
+  sent: 'info',
+  acknowledged: 'operating',
+  in_progress: 'operating',
+  completed: 'neutral',
+  cancelled: 'neutral',
+  expired: 'serious',
+}
 
 export function orderText(
   o: Pick<OrderLite, 'kind' | 'fleetId' | 'note' | 'target'>,

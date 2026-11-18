@@ -21,7 +21,7 @@ describe('site settings', () => {
   })
 
   it('applySettings menimpa target per shift', () => {
-    const c = applySettings(cfg, { rules: {}, targets: { OB: 13000 } })
+    const c = applySettings(cfg, { rules: {}, targets: { OB: 13000 }, display: {} })
     expect(c.targets.per_shift.OB).toBe(13000)
     expect(c.targets.per_shift.COAL).toBe(cfg.targets.per_shift.COAL)
   })

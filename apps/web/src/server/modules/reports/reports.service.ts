@@ -18,8 +18,11 @@ import {
 import type { MaterialUnit, ShiftCode } from '@fms/shared'
 import { loadSiteConfig } from '@fms/shared/config'
 import { tr, trData } from '@/lib/i18n'
+import { db } from '../../db'
+import { Errors } from '../../http'
+import { publishUi } from '../../ops'
 import { effectiveConfig } from '../settings/settings.service'
-import type { Period } from './period'
+import { type Period, resolvePeriod } from './period'
 import * as repo from './reports.repository'
 
 const CLASS_ORDER = [
@@ -121,8 +124,12 @@ export async function overview(p: Period) {
   // tercatat worker sebagai delay beralasan, jadi tidak dihitung lagi dari cycle)
   const constraints = pareto(
     [
-      ...bd.map((b) => ({ label: tr('Breakdown: {0}', trData(b.category)), hours: b.hours })),
-      ...loss.map((s) => ({ label: trData(s.name), hours: s.hours })),
+      ...bd.map((b) => ({
+        label: tr('Breakdown: {0}', trData(b.category)),
+        key: `bd:${b.code}`,
+        hours: b.hours,
+      })),
+      ...loss.map((s) => ({ label: trData(s.name), key: `dc:${s.reasonCode}`, hours: s.hours })),
     ],
     8,
     tr('Kendala lain'),
@@ -163,6 +170,7 @@ export async function overview(p: Period) {
         MA: u.model.MA,
         UA: u.model.UA,
         EU: u.model.EU,
+        EWH: u.model.EWH,
       })),
     fuel: {
       totalL: fuelUnits.reduce((a, u) => a + u.usedL, 0),
@@ -220,7 +228,9 @@ export async function fleetHourlyReport(p: Period, schedule: ShiftSchedule = cur
 
 export async function production(p: Period) {
   const now = p.to
-  const from30 = new Date(now.getTime() - 30 * 86_400_000)
+  // 30 hari produksi utuh (sama dengan preset 30d), bukan now - 30x24 jam yang memotong hari pertama.
+  // now - 1 ms: `to` custom jatuh tepat di awal hari berikutnya, hari itu belum termasuk
+  const from30 = resolvePeriod({ period: '30d' }, new Date(now.getTime() - 1)).from
   const [units, fleets, daily, excavators, sus] = await Promise.all([
     repo.cyclesByUnit(p.from, p.to),
     repo.cycleByFleet(p.from, p.to),
@@ -339,4 +349,21 @@ export async function breakdownStats(p: Period) {
       }))
       .sort((a, b) => (a.pa ?? 1) - (b.pa ?? 1)),
   }
+}
+
+/** Tim safety menandai overspeed: event, alert, dan jejak aktivitas tersimpan bareng atau tidak sama sekali (#44). */
+export async function updateOverspeed(
+  id: number,
+  b: { status: 'acknowledged' | 'coached' | 'closed'; notes?: string },
+  userId: string,
+  at: Date,
+) {
+  const alert = await db().begin(async (tx) => {
+    const row = await repo.updateOverspeed(tx, id, { status: b.status, notes: b.notes ?? null, userId, at })
+    if (!row) throw Errors.notFound(tr('Event overspeed'))
+    if (b.status === 'acknowledged') return null
+    const note = b.notes ?? (b.status === 'coached' ? 'Sudah dibina' : null)
+    return repo.resolveOverspeedAlert(tx, id, { note, userId, at })
+  })
+  if (alert) await publishUi({ type: 'alert_updated', data: { id: alert.id, status: 'resolved' } as never })
 }

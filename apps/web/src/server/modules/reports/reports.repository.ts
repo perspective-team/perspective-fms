@@ -2,7 +2,7 @@ import 'server-only'
 import { loadMaterials, stateSeconds } from '@fms/db'
 import type { StatusSeconds } from '@fms/domain'
 import type { ShiftCode } from '@fms/shared'
-import { db } from '../../db'
+import { db, type Tx } from '../../db'
 
 /**
  * Satu sumber query untuk Ringkasan, halaman analitik, dan Laporan/Export. Semua di [from, to).
@@ -101,8 +101,25 @@ export async function lossByReason(from: Date, to: Date) {
 }
 
 /**
+ * Excavator -> satu fleet per periode: fleet yang paling banyak dia muat, kalau tidak memuat apa pun fleet aktifnya.
+ * Bukan `fleet.loader_unit_id` langsung: setelah ganti excavator, fleet donor (nonaktif) masih menunjuk excavator
+ * yang sama, jadi BBM dan jamnya terhitung di dua fleet dan excavator yang rusak hilang.
+ */
+function loaderFleet(from: Date, to: Date) {
+  return db()`
+    SELECT DISTINCT ON (unit_id) unit_id, fleet_id FROM (
+      SELECT loader_unit_id AS unit_id, fleet_id, count(*) AS n FROM cycle
+      WHERE dump_end_at >= ${from} AND dump_end_at < ${to} AND status <> 'suspect'
+        AND loader_unit_id IS NOT NULL AND fleet_id IS NOT NULL
+      GROUP BY 1, 2
+      UNION ALL SELECT loader_unit_id, id, 0 FROM fleet WHERE is_active
+    ) x
+    ORDER BY unit_id, n DESC, fleet_id`
+}
+
+/**
  * Jam Standby/Delay per alasan per fleet. Truk ikut fleet tempat ritasenya paling banyak di periode,
- * excavator ikut fleet yang dimuatnya (`fleet.loader_unit_id`).
+ * excavator lewat `loaderFleet` (aturan yang sama).
  */
 export async function lossByFleet(from: Date, to: Date) {
   const src = (await stateSeconds(db(), from, to)).query
@@ -111,7 +128,7 @@ export async function lossByFleet(from: Date, to: Date) {
       (SELECT DISTINCT ON (unit_id) unit_id, fleet_id FROM cycle
        WHERE dump_end_at >= ${from} AND dump_end_at < ${to} AND status <> 'suspect' AND fleet_id IS NOT NULL
        GROUP BY unit_id, fleet_id ORDER BY unit_id, count(*) DESC)
-      UNION SELECT loader_unit_id, id FROM fleet
+      UNION (${loaderFleet(from, to)})
     )
     SELECT uf.fleet_id, d.name, (sum(s.seconds) / 3600)::float8 AS hours
     FROM (${src}) s JOIN uf USING (unit_id) JOIN delay_code d ON d.code = s.reason_code
@@ -121,12 +138,42 @@ export async function lossByFleet(from: Date, to: Date) {
 
 /** Jam breakdown per kategori, dipotong di batas periode. */
 export async function breakdownHoursByCategory(from: Date, to: Date) {
-  return db()<{ category: string; hours: number }[]>`
-    SELECT c.name AS category,
+  return db()<{ code: string; category: string; hours: number }[]>`
+    SELECT c.code, c.name AS category,
            (sum(EXTRACT(EPOCH FROM (LEAST(coalesce(b.resolved_at, ${to}::timestamptz), ${to}::timestamptz) - GREATEST(b.reported_at, ${from}::timestamptz)))) / 3600)::float8 AS hours
     FROM breakdown b JOIN breakdown_category c ON c.code = b.category_code
     WHERE b.reported_at < ${to} AND coalesce(b.resolved_at, ${to}::timestamptz) > ${from}
-    GROUP BY 1 ORDER BY hours DESC`
+    GROUP BY 1, 2 ORDER BY hours DESC`
+}
+
+/**
+ * Jam satu kendala pareto di [from, to): `dc:<kode>` = jam Standby/Delay alasan itu, `bd:<kode>` = jam breakdown
+ * kategori itu (dipotong di batas periode). Sama dengan angka batangnya di Ringkasan.
+ */
+export async function problemHours(key: string, from: Date, to: Date): Promise<number> {
+  const [kind, code] = key.split(':')
+  if (kind === 'bd') {
+    const [row] = await db()<{ hours: number }[]>`
+      SELECT coalesce(sum(EXTRACT(EPOCH FROM (LEAST(coalesce(resolved_at, ${to}::timestamptz), ${to}::timestamptz) - GREATEST(reported_at, ${from}::timestamptz)))) / 3600, 0)::float8 AS hours
+      FROM breakdown WHERE category_code = ${code ?? ''} AND reported_at < ${to} AND coalesce(resolved_at, ${to}::timestamptz) > ${from}`
+    return row?.hours ?? 0
+  }
+  const src = (await stateSeconds(db(), from, to)).query
+  const [row] = await db()<{ hours: number }[]>`
+    SELECT coalesce(sum(s.seconds) / 3600, 0)::float8 AS hours FROM (${src}) s
+    WHERE s.status IN ('standby', 'delay') AND s.reason_code = ${code ?? ''}`
+  return row?.hours ?? 0
+}
+
+/** Nama kendala untuk kunci pareto (nama delay_code / breakdown_category), null kalau kodenya tidak ada. */
+export async function problemName(key: string): Promise<string | null> {
+  const [kind, code] = key.split(':')
+  const [row] =
+    kind === 'bd'
+      ? await db()<{ name: string }[]>`SELECT name FROM breakdown_category WHERE code = ${code ?? ''}`
+      : await db()<{ name: string }[]>`
+          SELECT name FROM delay_code WHERE code = ${code ?? ''} AND code <> ALL(${NOT_A_PROBLEM}::text[])`
+  return row?.name ?? null
 }
 
 /** Ritase per jam per fleet. */
@@ -201,9 +248,10 @@ export async function fuelByFleet(from: Date, to: Date) {
       SELECT fa.fleet_id, sum(fh.fuel_used_l) AS liter FROM fuel_hourly fh
       JOIN fleet_assignment fa ON fa.unit_id = fh.unit_id AND fh.hour_start >= fa.started_at AND fh.hour_start < coalesce(fa.ended_at, 'infinity')
       WHERE fh.hour_start >= ${from} AND fh.hour_start < ${to} AND fa.fleet_id IS NOT NULL GROUP BY fa.fleet_id
+    ), lf AS (${loaderFleet(from, to)}
     ), loader AS (
-      SELECT f.id AS fleet_id, sum(fh.fuel_used_l) AS liter FROM fleet f JOIN fuel_hourly fh ON fh.unit_id = f.loader_unit_id
-      WHERE fh.hour_start >= ${from} AND fh.hour_start < ${to} GROUP BY f.id
+      SELECT lf.fleet_id, sum(fh.fuel_used_l) AS liter FROM lf JOIN fuel_hourly fh ON fh.unit_id = lf.unit_id
+      WHERE fh.hour_start >= ${from} AND fh.hour_start < ${to} GROUP BY lf.fleet_id
     )
     SELECT p.fleet_id, p.material_code, p.volume, coalesce(t.liter, 0) + coalesce(l.liter, 0) AS liter
     FROM prod p LEFT JOIN truck t USING (fleet_id) LEFT JOIN loader l USING (fleet_id) ORDER BY p.fleet_id`
@@ -215,21 +263,23 @@ export async function fuelHourlyUnit(unitId: string, from: Date, to: Date) {
     WHERE unit_id = ${unitId} AND hour_start >= ${from} AND hour_start < ${to} ORDER BY hour_start`
 }
 
-export async function refuels(from: Date, to: Date) {
+export async function refuels(from: Date, to: Date, unitId?: string) {
   return db()<
     {
       id: number
       unitId: string
       ts: Date
       liters: number
+      hm: number | null
       consumedSincePrevL: number | null
       deviationPct: number | null
       source: string
       fuelman: string | null
     }[]
   >`
-    SELECT id, unit_id, ts, liters, consumed_since_prev_l, deviation_pct, source, fuelman FROM refuel_event
-    WHERE ts >= ${from} AND ts < ${to} ORDER BY ts DESC LIMIT 500`
+    SELECT id, unit_id, ts, liters, hm, consumed_since_prev_l, deviation_pct, source, fuelman FROM refuel_event
+    WHERE ts >= ${from} AND ts < ${to} AND (${unitId ?? null}::text IS NULL OR unit_id = ${unitId ?? null})
+    ORDER BY ts DESC LIMIT 500`
 }
 
 export type UnitCycleRow = {
@@ -340,12 +390,14 @@ export type OverspeedRow = {
   handledBy: string | null
 }
 
-export async function overspeeds(from: Date, to: Date) {
+export async function overspeeds(from: Date, to: Date, unitId?: string) {
   return db()<OverspeedRow[]>`
     SELECT e.id, e.unit_id, e.operator_id, o.full_name AS operator_name, e.started_at, e.duration_s, e.max_speed_kmh, e.speed_limit_kmh,
            e.severity, e.location_label, ST_X(e.geom) AS lon, ST_Y(e.geom) AS lat, e.status, e.notes, e.handled_by
     FROM overspeed_event e LEFT JOIN operator o ON o.id = e.operator_id
-    WHERE e.started_at >= ${from} AND e.started_at < ${to} ORDER BY e.started_at DESC LIMIT 500`
+    WHERE e.started_at >= ${from} AND e.started_at < ${to}
+      AND (${unitId ?? null}::text IS NULL OR e.unit_id = ${unitId ?? null})
+    ORDER BY e.started_at DESC LIMIT 500`
 }
 
 export async function operatorSafety(from: Date, to: Date) {
@@ -391,7 +443,7 @@ export async function zoneViolations(from: Date, to: Date) {
 }
 
 /** Fatigue dari dashcam = alert type fatigue; operator dari payload yang ditulis worker. Tindak lanjut lewat Alert Center. */
-export async function fatigueEvents(from: Date, to: Date) {
+export async function fatigueEvents(from: Date, to: Date, unitId?: string) {
   return db()<
     {
       id: number
@@ -405,7 +457,9 @@ export async function fatigueEvents(from: Date, to: Date) {
   >`
     SELECT a.id, a.unit_id, o.full_name AS operator_name, a.severity, a.location_label, a.created_at, a.status
     FROM alert a LEFT JOIN operator o ON o.id = a.payload->>'operatorId'
-    WHERE a.type = 'fatigue' AND a.created_at >= ${from} AND a.created_at < ${to} ORDER BY a.created_at DESC LIMIT 200`
+    WHERE a.type = 'fatigue' AND a.created_at >= ${from} AND a.created_at < ${to}
+      AND (${unitId ?? null}::text IS NULL OR a.unit_id = ${unitId ?? null})
+    ORDER BY a.created_at DESC LIMIT 200`
 }
 
 export async function breakdownStats(from: Date, to: Date) {
@@ -423,4 +477,29 @@ export async function breakdownStats(from: Date, to: Date) {
       FROM breakdown WHERE reported_at >= ${from} AND reported_at < ${to}`,
   ])
   return { categories: cats, summary: mttr[0] ?? { count: 0, mttrMin: null, responseMin: null } }
+}
+
+/** Tandai overspeed; status selain 'acknowledged' ikut menutup alert-nya. Dipanggil di dalam transaksi (#44). */
+export async function updateOverspeed(
+  tx: Tx,
+  id: number,
+  p: { status: string; notes: string | null; userId: string; at: Date },
+) {
+  const [row] = await tx<{ id: number }[]>`
+    UPDATE overspeed_event SET status = ${p.status}, notes = coalesce(${p.notes}, notes), handled_by = ${p.userId}, handled_at = ${p.at}
+    WHERE id = ${id} RETURNING id`
+  return row ?? null
+}
+
+export async function resolveOverspeedAlert(
+  tx: Tx,
+  id: number,
+  p: { note: string | null; userId: string; at: Date },
+) {
+  const [a] = await tx<{ id: number }[]>`
+    UPDATE alert SET status = 'resolved', resolved_at = ${p.at}, resolved_by = ${p.userId}
+    WHERE ref_table = 'overspeed_event' AND ref_id = ${id} AND status IN ('open', 'acknowledged', 'in_progress') RETURNING id`
+  if (a)
+    await tx`INSERT INTO alert_activity (alert_id, ts, actor, action, note) VALUES (${a.id}, ${p.at}, ${p.userId}, 'resolved', ${p.note})`
+  return a ?? null
 }

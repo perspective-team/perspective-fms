@@ -13,14 +13,16 @@ Server: Ubuntu 24.04 dengan Docker dan plugin Compose. Semua perintah dijalankan
 sudo apt install -y make
 git clone git@github.com:perspective-team/perspective-fms.git
 cd perspective-fms
-cp .env.example .env
+make .env
 ```
+
+`make .env` menyalin `.env.example` dan langsung mengisi `SESSION_SECRET` acak. Web menolak start kalau `SESSION_SECRET` masih nilai contoh.
 
 Ubah di `.env` sebelum lanjut:
 
 | Key                  | Isi                                                                                                      |
 | -------------------- | -------------------------------------------------------------------------------------------------------- |
-| `SESSION_SECRET`     | hasil `openssl rand -hex 32`                                                                             |
+| `SESSION_SECRET`     | sudah acak dari `make .env`; kalau isi manual, hasil `openssl rand -hex 32`                              |
 | `POSTGRES_PASSWORD`  | password baru. Kalau DB sudah pernah dibuat di server ini, pakai password lama atau DB tidak bisa dibuka |
 | `DEMO_PANEL_ENABLED` | `false` kalau Demo Panel tidak boleh terbuka                                                             |
 | `TRUST_PROXY`        | `true` hanya kalau web di belakang reverse proxy sendiri (baca `X-Forwarded-For`)                        |
@@ -55,21 +57,46 @@ make up-prod
 
 `make up-prod` menjalankan migration, jadi kode master baru yang wajib ada (contoh kode standby dan Idle tablet 6 Nov 2026, migration `20261108000000_delay_codes_idle.sql`) ikut masuk tanpa menghapus data. Jangan pakai `make seed-prod` untuk update biasa karena mengganti seluruh isi database.
 
-Hak akses (7 Nov 2026): migration `20261108010000_role_access.sql` membuat tabel `role` + `role_access` dan mengisi hak akses bawaan semua role tanpa seed ulang. Admin tidak lagi `*`: admin dapat semua menu kecuali Hak akses dan Jam shift. Akun developer tidak ikut migration, buat sekali lewat bagian Akun developer di bawah.
+Hak akses (7 Nov 2026): migration `20261108010000_role_access.sql` membuat tabel `role` + `role_access` dan mengisi hak akses bawaan semua role tanpa seed ulang. Admin tidak lagi `*`: admin dapat semua menu kecuali Hak akses dan Jam shift (sejak 14 Nov, migration `20261114120000_admin_access_shifts.sql`, admin juga dapat keduanya). Akun developer tidak ikut migration, buat sekali lewat bagian Akun developer di bawah.
 
-Jam shift (7 Nov 2026): migration `20261108020000_shift_schedule.sql` membuat tabel `shift_schedule` dan mengisi versi awal (DS 06:00, NS 18:00, ISHOMA 11:30 / 23:30) tanpa seed ulang, jadi data lama tetap dihitung dengan jam lama. Menu Jam shift default cuma developer. Worker menulis ulang `shift:schedule` di Redis saat start, jadi Redis restart tidak menghilangkan jadwal.
+Jam shift (7 Nov 2026): migration `20261108020000_shift_schedule.sql` membuat tabel `shift_schedule` dan mengisi versi awal (DS 06:00, NS 18:00, ISHOMA 11:30 / 23:30) tanpa seed ulang, jadi data lama tetap dihitung dengan jam lama. Menu Jam shift default developer dan admin (admin sejak 14 Nov). Worker menulis ulang `shift:schedule` di Redis saat start, jadi Redis restart tidak menghilangkan jadwal.
 
 Master material (7 Nov 2026): migration `20261108040000_material_master.sql` menambah kolom material (jenis waste/product, aktif, urutan, warna, jejak ubah), lalu membuat tabel `model_payload` dan mengisinya dari payload lama di `equipment_model.specs`. Data lama ikut terisi, jadi tidak perlu `make seed-prod`.
 
 Kehadiran (8 Nov 2026): migration `20261108050000_attendance.sql` menambah kolom `operator_session.source` (`tablet` atau `sim`) + index per shift, dan `20261108060000_attendance_access.sql` memberi menu Kehadiran ke dispatcher, safety, manager, dan admin. Tidak perlu seed ulang: sesi operator simulasi mulai tercatat sejak worker baru jalan. Riwayat kehadiran hari-hari sebelumnya baru ada setelah `make seed-prod` (yang mengganti seluruh isi database).
 
+Operator (13 Nov 2026): migration `20261113140000_operator_photo.sql` menambah `operator.photo`, `photo_mime`, `photo_updated_at`, index unik NIK (`employee_no`), dan memberi menu Operator ke dispatcher, safety, manager, dan admin. Foto tidak ikut seed: `make seed-prod` mengganti seluruh isi database, jadi foto yang sudah diunggah hilang.
+
 Setting fleet (8 Nov 2026): migration `20261108070000_fleet_setting.sql` menambah `fleet.created_at`, `created_by`, `updated_by`, index unik nama fleet (tanpa beda huruf besar/kecil), satu alat muat dan satu area muat per fleet aktif, serta `fleet_assignment.breakdown_id` (tautan pengganti breakdown). Tidak perlu seed. Migration gagal kalau database server sudah punya dua fleet dengan nama sama, atau dua fleet aktif dengan excavator atau area muat yang sama: rapikan dulu fleet itu, lalu ulangi `make up-prod`. Simulator sekarang membaca fleet dari database (koneksi baca saja, tidak pernah menulis), jalan sesudah `db` sehat, dan kalau database tetap tidak bisa dihubungi sekitar 30 detik dia pakai file seed.
 
 Cari pengganti excavator (8 Nov 2026): migration `20261108080000_loader_replacement.sql` membuat tabel baru `loader_replacement` (masih kosong) + 2 index unik parsial (satu penggantian terbuka per breakdown dan per fleet). Tidak ada seed dan tidak menyentuh data lama, jadi cukup `make up-prod`. Demo reset menutup penggantian yang masih terbuka.
 
+Menu Unit (12 Nov 2026): migration `20261112000000_units_access.sql` memberi kunci `units` ke dispatcher, safety, manager, maintenance, admin. Tidak perlu seed. Cache hak akses web dikunci versi Redis, jadi kalau menu belum muncul setelah `make up-prod`, naikkan versinya: `docker compose exec redis redis-cli INCR access:version`.
+
+Site Editor (12 Nov 2026): migration `20261112010000_site_editor_access.sql` memberi kunci `site_editor` ke dispatcher dan admin, serta ke role lain (termasuk role custom dari menu Hak akses) yang sudah punya `geofences`. Cabut lewat menu Hak akses kalau tidak diinginkan. Tidak perlu seed. Kalau menu Editor belum muncul setelah `make up-prod`, jalankan `docker compose exec redis redis-cli INCR access:version`.
+
+Geofence berpasangan (13 Nov 2026, Site Editor S2): migration `20261113100000_paired_geofence.sql` menambah tipe `destination`, kolom `geofence.parent_id`, fungsi `fms_destination_box`, dan langsung membuat kotak kuning untuk tiap area front/Processor yang dipotong jalan (data seed: 9 kotak). Cukup `make up-prod`, tidak perlu `make seed-prod`. Worker dan simulator ikut image baru dari `up-prod` (aturan 2 kotak, antri di jalan masuk). Ritase sebelum 13 Nov tidak dihitung ulang.
+
+Jalan custom + STA (13 Nov 2026, Site Editor S4): migration `20261113110000_custom_roads.sql` menambah kolom `source`, `is_active`, dan audit di `road_node`/`road_segment`, tabel `road_point` (STA manual dan rambu S5), dan mengganti `fms_destination_box` supaya cuma memakai ruas aktif. Cukup `make up-prod` (migration jalan sendiri), tidak perlu seed. Worker dan simulator dari image baru memuat jalan dari DB dan memuat ulang sendiri saat jalan diubah di Site Editor. Perhatian: `make seed` dan `make seed-prod` mengosongkan jalan buatan editor dan STA manual (ruas yang sudah dipecah kembali utuh seperti file site).
+
+Rambu + import DXF (13 Nov 2026, Site Editor S5): tidak ada migration (rambu memakai tabel `road_point` dari S4). Cukup `make up-prod`; image web baru membawa dependency `dxf-parser`. Worker dan simulator dari image baru membaca rambu batas speed dan memuat ulang sendiri saat rambu diubah. Perhatian: `make seed` dan `make seed-prod` juga mengosongkan rambu dan hasil import DXF. Di laptop (`make dev`), worker dan simulator yang sudah jalan sebelum update harus di-restart sekali supaya rambu batas speed dipakai overspeed dan truk simulasi.
+
+Feedback 14 Nov 2026: migration `20261114100000_corrective_action.sql` (Tindakan perbaikan), `20261114120000_admin_access_shifts.sql` (admin dapat Hak akses + Jam shift), dan `20261114130000_breakdown_hm_source.sql` (HM breakdown manual). Cukup `make up-prod`. Truk cadangan DT-108 + DT-214 dan 8 operator cadangan (40 unit, 84 operator) baru masuk setelah `make seed-prod` (isi DB diganti). Tema terang control room tidak butuh langkah server (pilihan disimpan di browser).
+
+Audit Tahap 1 dan 2 (15 Nov 2026): migration `20261115000000_worker_idempotency.sql` (kunci unik tabel turunan worker, baris kembar lama dibuang), `20261115010000_breakdown_one_open.sql` (satu breakdown terbuka per unit; breakdown kembar lama yang lebih tua otomatis ditutup `resolved`, `breakdown_open_idx` diganti) dan `20261115020000_message_client_id.sql` (kolom `message.client_id`). Cukup `make up-prod`. Audit Tahap 3 dan 4: `20261115200000_state_daily_rebuild.sql` (mengosongkan `unit_state_daily` sekali, worker mengisi ulang dalam beberapa menit), `20261115300000_master_updated_at.sql`, `20261115300100_trail_hourly.sql` (terisi sendiri oleh worker) dan `20261115400000_audit_indexes.sql` (10 index baru; membuang `unit_state_log_shift_idx`, `alert_roles_gin`, `overspeed_event_geom_gix`; di tabel besar CREATE INDEX mengunci tulis sebentar). Redis sekarang memakai AOF + volume `redis_data`; container Redis dibuat ulang sekali saat update, dan `make db-reset` (`down -v`) ikut menghapus volume itu. Audit bonus (17 Nov, PR #11): tanpa migration dan tanpa setelan baru, ikut naik di langkah yang sama.
+
+Langkah server untuk update audit (sekali, setelah `dev` masuk `main` dan `Build images` hijau):
+
+1. Backup DB dulu, karena migration membuang baris kembar dan menutup breakdown dobel:
+   `docker compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' > backup-audit.sql`
+2. Cek `SESSION_SECRET` di `.env`. Kalau masih nilai contoh atau kosong, ganti dengan hasil `openssl rand -hex 32`. Sejak audit, web menolak start dengan nilai contoh. Semua orang perlu login ulang setelah secret diganti.
+3. `git pull` lalu `make up-prod` (migration jalan sendiri, Redis dibuat ulang dengan volume baru, web dan worker naik bersamaan).
+4. Cek: `make ps` semua `running`/`healthy`, buka web port 3200, login, dan Live map bergerak.
+5. Kalau ada yang masih buka halaman Jam shift dari versi lama, minta muat ulang halaman sebelum simpan jadwal (server sekarang minta data tambahan saat simpan).
+
 ## Akun developer
 
-Menu Hak akses cuma bisa dibuka role `developer`. Akunnya tidak punya password bawaan di repo dan tidak muncul di Masuk cepat. Buat atau ganti password-nya di server (password diketik tanpa tampil, tidak tersimpan di history shell):
+Menu Hak akses cuma bisa dibuka role `admin` dan `developer` (admin sejak 14 Nov; kunci ini tidak bisa diberikan ke role lain). Akunnya tidak punya password bawaan di repo dan tidak muncul di Masuk cepat. Buat atau ganti password-nya di server (password diketik tanpa tampil, tidak tersimpan di history shell):
 
 ```bash
 read -rs FMS_NEW_PASSWORD; export FMS_NEW_PASSWORD
@@ -81,12 +108,12 @@ Argumen salah atau kurang membuat perintah berhenti dengan cara pakai, database 
 
 ## Perintah harian
 
-| Perintah       | Fungsi                                     |
-| -------------- | ------------------------------------------ |
-| `make ps`      | status container                           |
-| `make logs`    | log semua service, Ctrl+C untuk keluar     |
-| `make down`    | matikan semua, data DB tetap aman          |
-| `make up-prod` | nyalakan lagi atau update ke image terbaru |
+| Perintah       | Fungsi                                                      |
+| -------------- | ----------------------------------------------------------- |
+| `make ps`      | status container                                            |
+| `make logs`    | log semua service, Ctrl+C untuk keluar                      |
+| `make down`    | matikan semua, data DB dan stream Redis tetap aman (volume) |
+| `make up-prod` | nyalakan lagi atau update ke image terbaru                  |
 
 ## Balik ke versi lama
 

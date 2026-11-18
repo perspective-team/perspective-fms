@@ -8,11 +8,14 @@ import { submitFitCheck, waitTabletMain } from './tablet-helpers'
 
 const PAGES = [
   '/live',
+  '/units',
+  '/units/DT-103',
   '/overview',
   '/dispatch',
   '/dispatch?tab=setting',
   '/shifts',
-  '/geofences',
+  '/site',
+  '/site/editor',
   '/alerts',
   '/attendance',
   '/chat',
@@ -40,6 +43,13 @@ const PEOPLE = new Set(
     .flat()
     .map((p) => p.name),
 )
+
+// Nama material di label lokasi (mis. "Front A (Batubara)") adalah data master, tidak diterjemahkan.
+const MATERIALS = Object.values(
+  JSON.parse(
+    readFileSync(resolve(import.meta.dirname, '../data/master/commodity-profiles.json'), 'utf8'),
+  ) as Record<string, { materials: { name: string }[] }>,
+).flatMap((p) => p.materials.map((m) => `(${m.name})`))
 
 async function loginEnglish(page: Page) {
   await page.context().addCookies([{ name: 'fms_lang', value: 'en', url: BASE_URL }])
@@ -78,6 +88,19 @@ test('semua layar control room berbahasa Inggris', async ({ page }) => {
   await loginEnglish(page)
   await page.goto('/cameras')
   await expect(page.getByRole('heading', { name: 'Unit dashcams' })).toBeVisible()
+  // judul & keterangan Tindakan perbaikan diketik orang (data), tidak diterjemahkan
+  const actions = (await (await page.request.get('/api/corrective-actions')).json()).data as {
+    title: string
+    description: string | null
+  }[]
+  // isi chat juga teks bebas yang tampil apa adanya (seed demo punya balasan dispatcher berbahasa Indonesia)
+  const convs = (await (await page.request.get('/api/conversations')).json()).data as {
+    lastBody: string | null
+  }[]
+  const userText = [
+    ...actions.flatMap((a) => [a.title, a.description ?? '']),
+    ...convs.map((c) => c.lastBody ?? ''),
+  ].filter(Boolean)
   const problems: string[] = []
   page.on('console', (m) => {
     if (m.type() === 'error' && /hydrat/i.test(m.text()))
@@ -92,8 +115,9 @@ test('semua layar control room berbahasa Inggris', async ({ page }) => {
     // biome-ignore lint/performance/useDomNodeTextContent: butuh teks yang benar-benar tampil, per baris
     const lines = (await page.locator('body').innerText()).split('\n')
     for (const raw of lines) {
-      let l = raw.replace(/\b(Area Dumping \w+( \d)?|Area Muat \S+|Lereng Rawan Longsor \w+ \w+)/g, '')
-      for (const name of PEOPLE) if (l.includes(name)) l = l.replaceAll(name, '')
+      let l = raw.replace(/\b(Area Disposal \w+( \d)?|Area Front \S+|Lereng Rawan Longsor \w+ \w+)/g, '')
+      for (const name of [...PEOPLE, ...MATERIALS, ...userText])
+        if (l.includes(name)) l = l.replaceAll(name, '')
       if (INDONESIAN.test(l)) problems.push(`${path}: ${l.slice(0, 120)}`)
     }
   }
@@ -108,7 +132,7 @@ test('Excel laporan berbahasa Inggris', async ({ page }) => {
   expect(name).toMatch(/daily-production-report/)
 })
 
-// PIN salah tidak pernah mengunci: 6 kali salah tetap 401 dengan pesan yang sama
+// PIN salah: sisa percobaan dihitung mundur (5x salah = jeda 30 detik; di sini cuma 2x supaya operator tidak tertahan)
 test('tablet: pesan PIN salah berbahasa Inggris (393 px)', async ({ page }) => {
   await page.setViewportSize({ width: 393, height: 852 })
   await page.context().addCookies([{ name: 'fms_lang', value: 'en', url: BASE_URL }])
@@ -116,14 +140,14 @@ test('tablet: pesan PIN salah berbahasa Inggris (393 px)', async ({ page }) => {
   await expect(page.getByText('Pair tablet with unit')).toBeVisible({ timeout: 60_000 })
   await page.getByRole('button', { name: /DZ-02/ }).click()
   await page.locator('button[aria-pressed]').first().click()
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 2; i++) {
+    // di 393 px toast selebar layar menutupi tombol 0, dan kursor di atasnya menahan timer toast
+    if (i > 0) await page.getByRole('button', { name: 'Close toast' }).first().click()
     const res = page.waitForResponse((r) => r.url().endsWith('/api/tablet/login'))
     for (const d of '0000') await page.getByRole('button', { name: d, exact: true }).click()
     expect((await res).status()).toBe(401)
   }
-  await expect(
-    page.getByText('Wrong PIN. Try again, or contact a supervisor if you forgot it.'),
-  ).toBeVisible()
+  await expect(page.getByText(/Wrong PIN, \d tries left\./).first()).toBeVisible()
   await page.screenshot({ path: 'output/e2e/i18n/tablet-pin-wrong-393.png' })
   // biome-ignore lint/performance/useDomNodeTextContent: butuh teks yang benar-benar tampil, per baris
   const text = await page.locator('body').innerText()

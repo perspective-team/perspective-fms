@@ -1,14 +1,23 @@
 'use client'
 
-import { fmtDateTimeSec, fmtDuration, fmtNumber, fmtTimeSec } from '@fms/domain'
+import {
+  type BreakdownStage,
+  fmtDateTimeSec,
+  fmtDuration,
+  fmtNumber,
+  fmtTimeSec,
+  MECHANIC_ASSIGNEES,
+  mechanicAssignMode,
+} from '@fms/domain'
 import type { AlertLite, AlertType } from '@fms/shared'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Bell, CheckCheck, MapPin, MessageSquarePlus, UserPlus } from 'lucide-react'
+import { Bell, CheckCheck, MapPin, MessageSquare, MessageSquarePlus, UserPlus } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { ReplacementSheet } from '@/components/dispatch/replacement-sheet'
+import { Badge } from '@/components/live/status-badge'
 import { PageBody, PageHeader } from '@/components/shell/page-header'
 import { matchesQuery, SearchInput } from '@/components/shell/search-input'
 import { EmptyState, ErrorState, LoadingRows } from '@/components/states/states'
@@ -16,7 +25,9 @@ import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { ApiError, api } from '@/lib/api'
 import { localized, tr } from '@/lib/i18n'
+import { createDebouncer } from '@/lib/live/event-refetch'
 import { useLive } from '@/lib/live/store'
+import { ALERT_STATUS, ALERT_TONE } from '@/lib/status'
 import { cn } from '@/lib/utils'
 import { SEV } from './severity'
 
@@ -38,18 +49,6 @@ export const ALERT_TYPE_LABEL: Record<AlertType, string> = localized(
   ),
 )
 
-const STATUS_LABEL: Record<AlertLite['status'], string> = localized(
-  localized(
-    localized({
-      open: 'Baru',
-      acknowledged: 'Diterima',
-      in_progress: 'Ditangani',
-      resolved: 'Selesai',
-      dismissed: 'Diabaikan',
-    }),
-  ),
-)
-
 type Detail = AlertLite & {
   refTable: string | null
   refId: number | null
@@ -59,6 +58,8 @@ type Detail = AlertLite & {
   resolvedAt: string | null
   resolvedBy: string | null
   activity: { id: number; ts: string; actor: string | null; action: string; note: string | null }[]
+  /** alert breakdown: tahap & mekanik breakdown saat ini */
+  breakdown: { status: BreakdownStage; assignedTo: string | null } | null
 }
 
 const FILTERS = localized(
@@ -84,9 +85,28 @@ const ACTION_TEXT: Record<string, string> = localized(
   ),
 )
 
-const ASSIGNEES = localized(
-  localized(localized(['LV-02 Mekanik', 'Tim Safety', 'Pengawas LV-01', 'Fuelman'])),
+/** Penugasan alert selain breakdown. Alert breakdown memakai MECHANIC_ASSIGNEES (sama dengan papan Breakdown). */
+const OTHER_ASSIGNEES = localized(localized(localized(['Tim Safety', 'Pengawas LV-01', 'Fuelman'])))
+
+const SORTS = localized(
+  localized(
+    localized([
+      { key: 'newest', label: 'Terbaru dulu' },
+      { key: 'oldest', label: 'Terlama dulu' },
+      { key: 'severity', label: 'Tingkat tertinggi' },
+    ] as const),
+  ),
 )
+type Sort = (typeof SORTS)[number]['key']
+
+const SEV_RANK: Record<AlertLite['severity'], number> = { critical: 0, warning: 1, info: 2 }
+
+const time = (a: AlertLite) => new Date(a.createdAt).getTime()
+const SORT_FN: Record<Sort, (a: AlertLite, b: AlertLite) => number> = {
+  newest: (a, b) => time(b) - time(a),
+  oldest: (a, b) => time(a) - time(b),
+  severity: (a, b) => SEV_RANK[a.severity] - SEV_RANK[b.severity] || time(b) - time(a),
+}
 
 export function AlertsView() {
   const router = useRouter()
@@ -96,6 +116,7 @@ export function AlertsView() {
   const [type, setType] = useState<AlertType | 'all'>('all')
   const [hours, setHours] = useState(24)
   const [q, setQ] = useState('')
+  const [sort, setSort] = useState<Sort>('newest')
   const openId = params.get('id') ? Number(params.get('id')) : null
   const liveAlerts = useLive((s) => s.alerts)
 
@@ -112,15 +133,18 @@ export function AlertsView() {
     queryFn: () => api<{ items: AlertLite[]; open: number }>(`/api/alerts?${qs}`),
   })
 
-  // alert baru / berubah dari SSE: muat ulang daftar
-  // biome-ignore lint/correctness/useExhaustiveDependencies: dipicu perubahan alert live
-  useEffect(() => {
-    void qc.invalidateQueries({ queryKey: ['alerts'] })
-  }, [liveAlerts, qc])
-
-  const items = (list.data?.items ?? []).filter((a) =>
-    matchesQuery(q, a.unitId, a.title, a.locationLabel, ALERT_TYPE_LABEL[a.type]),
+  // alert baru / berubah dari SSE: muat ulang daftar, ledakan event jadi paling banyak 1 request per detik
+  const reload = useMemo(
+    () => createDebouncer(() => void qc.invalidateQueries({ queryKey: ['alerts'] }), 1000),
+    [qc],
   )
+  useEffect(() => () => reload.cancel(), [reload])
+  // biome-ignore lint/correctness/useExhaustiveDependencies: dipicu perubahan alert live
+  useEffect(() => reload.trigger(), [liveAlerts, reload])
+
+  const items = (list.data?.items ?? [])
+    .filter((a) => matchesQuery(q, a.unitId, a.title, a.locationLabel, ALERT_TYPE_LABEL[a.type]))
+    .sort(SORT_FN[sort])
 
   const select = (id: number | null) => router.replace(id ? `/alerts?id=${id}` : '/alerts', { scroll: false })
 
@@ -152,7 +176,7 @@ export function AlertsView() {
               className={cn(
                 'h-8 rounded-control border px-3 text-dense',
                 filter === f.key
-                  ? 'border-accent/60 bg-surface-3 text-ink'
+                  ? 'border-accent-line/60 bg-surface-3 text-ink'
                   : 'border-line text-ink-2 hover:bg-surface-2',
               )}
             >
@@ -188,12 +212,33 @@ export function AlertsView() {
             <option value={720}>{tr('30 hari')}</option>
           </select>
         </label>
+        <label className="flex items-center gap-2 text-dense text-ink-2">
+          {tr('Urutkan')}
+          <select
+            value={sort}
+            onChange={(e) => setSort(e.target.value as Sort)}
+            className="h-8 rounded-control border border-line bg-surface-2 px-2 text-dense text-ink"
+          >
+            {SORTS.map((s) => (
+              <option key={s.key} value={s.key}>
+                {s.label}
+              </option>
+            ))}
+          </select>
+        </label>
         <SearchInput
           value={q}
           onChange={setQ}
           placeholder={tr('Cari unit, kejadian, atau lokasi')}
           className="ml-auto"
         />
+        {list.data && list.data.items.length > 0 ? (
+          <p aria-live="polite" className="tabular w-full text-label text-ink-3">
+            {q.trim()
+              ? tr('{0} dari {1} alert', fmtNumber(items.length), fmtNumber(list.data.items.length))
+              : tr('{0} alert', fmtNumber(items.length))}
+          </p>
+        ) : null}
       </div>
 
       {list.isPending ? (
@@ -215,12 +260,13 @@ export function AlertsView() {
           description={tr('Coba kata lain atau hapus pencarian.')}
         />
       ) : (
-        <div className="overflow-hidden rounded-control border border-line">
+        <div className="overflow-x-auto rounded-control border border-line">
           <table className="w-full text-dense">
             <thead className="sticky top-0 bg-surface-1 text-left text-label text-ink-2">
               <tr className="border-b border-line">
                 <th className="px-3 py-2 font-medium">{tr('Waktu')}</th>
                 <th className="px-3 py-2 font-medium">{tr('Tingkat')}</th>
+                <th className="px-3 py-2 font-medium">Unit</th>
                 <th className="px-3 py-2 font-medium">{tr('Tipe')}</th>
                 <th className="px-3 py-2 font-medium">{tr('Kejadian')}</th>
                 <th className="px-3 py-2 font-medium">{tr('Lokasi')}</th>
@@ -248,10 +294,24 @@ export function AlertsView() {
                       {SEV[a.severity].label}
                     </span>
                   </td>
+                  <td className="px-3 py-1.5 whitespace-nowrap">
+                    {a.unitId ? (
+                      <span className="inline-flex items-center gap-1">
+                        <span className="font-semibold text-ink">{a.unitId}</span>
+                        <ChatLink unitId={a.unitId} />
+                      </span>
+                    ) : (
+                      <span className="text-ink-3">-</span>
+                    )}
+                  </td>
                   <td className="px-3 py-2 text-ink-2">{ALERT_TYPE_LABEL[a.type]}</td>
                   <td className="px-3 py-2 text-ink">{a.title}</td>
                   <td className="max-w-[260px] truncate px-3 py-2 text-ink-2">{a.locationLabel ?? '-'}</td>
-                  <td className="px-3 py-2 text-ink-2">{STATUS_LABEL[a.status]}</td>
+                  <td className="px-3 py-2">
+                    <Badge tone={ALERT_TONE[a.status]} fixed>
+                      {ALERT_STATUS[a.status]}
+                    </Badge>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -264,29 +324,56 @@ export function AlertsView() {
   )
 }
 
+/** Pintasan chat ke tablet unit (halaman Chat, percakapan unit). Klik tidak membuka detail baris. */
+function ChatLink({ unitId }: { unitId: string }) {
+  return (
+    <Button asChild size="icon-sm" variant="ghost" className="size-7">
+      <Link
+        href={`/chat?c=unit:${unitId}`}
+        aria-label={tr('Chat ke tablet {0}', unitId)}
+        title={tr('Chat ke tablet {0}', unitId)}
+        onClick={(e) => e.stopPropagation()}
+        onKeyDown={(e) => e.stopPropagation()}
+      >
+        <MessageSquare />
+      </Link>
+    </Button>
+  )
+}
+
 function AlertDrawer({ id, onClose }: { id: number | null; onClose: () => void }) {
   const qc = useQueryClient()
   const [note, setNote] = useState('')
-  const [assignee, setAssignee] = useState(ASSIGNEES[0] as string)
+  const [assignee, setAssignee] = useState('')
   const [replaceFor, setReplaceFor] = useState<string | null>(null)
+  // isian milik alert yang sedang dibuka: pindah alert = mulai kosong (#51)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reset dipicu pergantian id
+  useEffect(() => {
+    setNote('')
+    setAssignee('')
+  }, [id])
   const detail = useQuery({
     queryKey: ['alert', id],
     queryFn: () => api<Detail>(`/api/alerts/${id}`),
     enabled: id !== null,
   })
   const act = useMutation({
-    mutationFn: (v: { action: string; body?: Record<string, unknown> }) =>
-      api<Detail>(`/api/alerts/${id}/${v.action}`, { method: 'POST', json: v.body ?? {} }),
+    // id ikut di variabel: aksi yang masih jalan saat drawer pindah tetap menulis ke alert asalnya (#51)
+    mutationFn: (v: { id: number; action: string; body?: Record<string, unknown> }) =>
+      api<Detail>(`/api/alerts/${v.id}/${v.action}`, { method: 'POST', json: v.body ?? {} }),
     onSuccess: (d, v) => {
-      qc.setQueryData(['alert', id], d)
+      qc.setQueryData(['alert', v.id], d)
       void qc.invalidateQueries({ queryKey: ['alerts'] })
+      if (d.breakdown) void qc.invalidateQueries({ queryKey: ['breakdowns'] })
       if (v.action === 'note') setNote('')
       toast.success(
         v.action === 'resolve'
           ? tr('Alert diselesaikan')
           : v.action === 'ack'
             ? tr('Alert diterima')
-            : tr('Tersimpan'),
+            : v.action === 'assign'
+              ? tr('Ditugaskan ke {0}', String(v.body?.assignee ?? ''))
+              : tr('Tersimpan'),
       )
     },
     onError: (e) => toast.error(e instanceof ApiError ? e.message : tr('Aksi gagal, coba lagi')),
@@ -299,6 +386,17 @@ function AlertDrawer({ id, onClose }: { id: number | null; onClose: () => void }
   const resolveS = d?.resolvedAt
     ? (new Date(d.resolvedAt).getTime() - new Date(d.createdAt).getTime()) / 1000
     : null
+  // alert breakdown: aturan tahap & daftar mekanik yang sama dengan papan Breakdown
+  const bd = d?.breakdown ?? null
+  const assignMode = bd ? mechanicAssignMode(bd.status) : null
+  const options = bd
+    ? MECHANIC_ASSIGNEES.filter((a) => a.id !== bd.assignedTo).map((a) => ({
+        value: a.id,
+        label: tr(a.label),
+      }))
+    : OTHER_ASSIGNEES.map((a) => ({ value: a, label: a }))
+  const pick = options.some((o) => o.value === assignee) ? assignee : (options[0]?.value ?? '')
+  const canAssign = !bd || assignMode !== null
 
   return (
     <Sheet open={id !== null} onOpenChange={(o) => !o && onClose()}>
@@ -314,14 +412,14 @@ function AlertDrawer({ id, onClose }: { id: number | null; onClose: () => void }
         ) : (
           <>
             <SheetHeader className="gap-2 border-b border-line p-5">
-              <div className="flex items-center gap-2 text-label text-ink-2">
+              <div className="flex flex-wrap items-center gap-2 text-label text-ink-2">
                 <span aria-hidden className={cn('size-2 rounded-full', SEV[d.severity].dot)} />
                 {SEV[d.severity].label}
                 <span className="text-ink-3">/</span>
                 {ALERT_TYPE_LABEL[d.type]}
-                <span className="ml-auto rounded-sign border border-line px-1.5 py-0.5">
-                  {STATUS_LABEL[d.status]}
-                </span>
+                <Badge tone={ALERT_TONE[d.status]} className="ml-auto">
+                  {ALERT_STATUS[d.status]}
+                </Badge>
               </div>
               <SheetTitle className="text-section font-semibold text-ink">{d.title}</SheetTitle>
               <SheetDescription className="text-ui text-ink-2">{d.message}</SheetDescription>
@@ -331,7 +429,10 @@ function AlertDrawer({ id, onClose }: { id: number | null; onClose: () => void }
               <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-dense">
                 <div>
                   <dt className="text-label text-ink-2">Unit</dt>
-                  <dd className="font-semibold text-ink">{d.unitId ?? '-'}</dd>
+                  <dd className="flex items-center gap-1 font-semibold text-ink">
+                    {d.unitId ?? '-'}
+                    {d.unitId ? <ChatLink unitId={d.unitId} /> : null}
+                  </dd>
                 </div>
                 <div>
                   <dt className="text-label text-ink-2">{tr('Waktu')}</dt>
@@ -345,7 +446,7 @@ function AlertDrawer({ id, onClose }: { id: number | null; onClose: () => void }
                     {d.unitId ? (
                       <Link
                         className="ml-auto text-accent-text hover:underline"
-                        href="/live"
+                        href={`/live?unit=${d.unitId}`}
                         onClick={() => useLive.getState().select(d.unitId)}
                       >
                         {tr('Lihat di peta')}
@@ -372,7 +473,7 @@ function AlertDrawer({ id, onClose }: { id: number | null; onClose: () => void }
                     {d.status === 'open' ? (
                       <Button
                         size="sm"
-                        onClick={() => act.mutate({ action: 'ack' })}
+                        onClick={() => act.mutate({ id: d.id, action: 'ack' })}
                         disabled={act.isPending}
                       >
                         <CheckCheck /> {tr('Terima')}
@@ -381,7 +482,7 @@ function AlertDrawer({ id, onClose }: { id: number | null; onClose: () => void }
                     <Button
                       size="sm"
                       variant="secondary"
-                      onClick={() => act.mutate({ action: 'resolve' })}
+                      onClick={() => act.mutate({ id: d.id, action: 'resolve' })}
                       disabled={act.isPending}
                     >
                       {tr('Selesaikan')}
@@ -392,26 +493,49 @@ function AlertDrawer({ id, onClose }: { id: number | null; onClose: () => void }
                       </Button>
                     ) : null}
                   </div>
-                  <div className="flex gap-2">
-                    <select
-                      aria-label={tr('Tugaskan ke')}
-                      value={assignee}
-                      onChange={(e) => setAssignee(e.target.value)}
-                      className="h-8 flex-1 rounded-control border border-line bg-surface-2 px-2 text-dense text-ink"
-                    >
-                      {ASSIGNEES.map((a) => (
-                        <option key={a}>{a}</option>
-                      ))}
-                    </select>
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      onClick={() => act.mutate({ action: 'assign', body: { assignee } })}
-                      disabled={act.isPending}
-                    >
-                      <UserPlus /> {tr('Tugaskan')}
-                    </Button>
-                  </div>
+                  {bd?.assignedTo ? (
+                    <p className="text-dense text-ink-2">
+                      {tr('Mekanik saat ini')}:{' '}
+                      <span className="font-semibold text-ink">{bd.assignedTo}</span>
+                    </p>
+                  ) : null}
+                  {canAssign ? (
+                    <div className="flex gap-2">
+                      <select
+                        aria-label={bd ? tr('Mekanik') : tr('Tugaskan ke')}
+                        value={pick}
+                        onChange={(e) => setAssignee(e.target.value)}
+                        className="h-8 min-w-0 flex-1 rounded-control border border-line bg-surface-2 px-2 text-dense text-ink"
+                      >
+                        {options.map((o) => (
+                          <option key={o.value} value={o.value}>
+                            {o.label}
+                          </option>
+                        ))}
+                      </select>
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => act.mutate({ id: d.id, action: 'assign', body: { assignee: pick } })}
+                        disabled={act.isPending || !pick}
+                      >
+                        <UserPlus />{' '}
+                        {assignMode === 'reassign'
+                          ? tr('Ganti mekanik')
+                          : bd
+                            ? tr('Tugaskan mekanik')
+                            : tr('Tugaskan')}
+                      </Button>
+                    </div>
+                  ) : bd?.status === 'reported' ? (
+                    <p className="text-label text-ink-3">
+                      {tr('Terima laporan dulu, lalu tugaskan mekanik.')}
+                    </p>
+                  ) : bd?.status === 'in_repair' ? (
+                    <p className="text-label text-ink-3">
+                      {tr('Mekanik sedang memperbaiki. Mekanik tidak diganti selama perbaikan berjalan.')}
+                    </p>
+                  ) : null}
                 </div>
               ) : null}
 
@@ -419,7 +543,7 @@ function AlertDrawer({ id, onClose }: { id: number | null; onClose: () => void }
                 className="flex gap-2"
                 onSubmit={(e) => {
                   e.preventDefault()
-                  if (note.trim()) act.mutate({ action: 'note', body: { note } })
+                  if (note.trim()) act.mutate({ id: d.id, action: 'note', body: { note } })
                 }}
               >
                 <input

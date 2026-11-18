@@ -34,7 +34,18 @@ const service = await import('./access.service')
 const ready = await dbReady()
 const skip = !ready && Boolean(process.env.CI)
 
-const SAFETY = ['live', 'alerts', 'attendance', 'cameras', 'chat', 'safety', 'playback', 'reports'] as const
+const SAFETY = [
+  'live',
+  'units',
+  'alerts',
+  'attendance',
+  'operators',
+  'cameras',
+  'chat',
+  'safety',
+  'playback',
+  'reports',
+] as const
 
 async function open<T>(fn: (sql: Db) => Promise<T>): Promise<T> {
   return withRollback(async (sql) => {
@@ -128,8 +139,9 @@ describe.skipIf(skip)('hak akses (DB sungguhan)', () => {
         status: 400,
         code: 'ACCESS_INVALID',
       })
-      const admin = (await service.get()).roles.find((r) => r.id === 'admin')?.keys ?? []
-      expect(await save([{ id: 'admin', keys: [...admin, 'access'], homeKey: 'live' }])).toMatchObject({
+      // kunci `access` cuma untuk admin + developer
+      const safety = (await service.get()).roles.find((r) => r.id === 'safety')?.keys ?? []
+      expect(await save([{ id: 'safety', keys: [...safety, 'access'], homeKey: 'live' }])).toMatchObject({
         status: 400,
         code: 'ACCESS_INVALID',
       })

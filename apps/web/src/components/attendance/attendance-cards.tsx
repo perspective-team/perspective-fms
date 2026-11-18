@@ -12,6 +12,7 @@ import {
   Users,
   X,
 } from 'lucide-react'
+import { Badge } from '@/components/live/status-badge'
 import { Skeleton } from '@/components/states/states'
 import {
   ATTENDANCE_FILTER_LABEL,
@@ -21,28 +22,36 @@ import {
   lateText,
 } from '@/lib/attendance'
 import { tr } from '@/lib/i18n'
+import type { Tone } from '@/lib/status'
 import { cn } from '@/lib/utils'
 
 /** Ikon + warna token per status kehadiran (selalu bersama teks, bukan warna saja). */
-export const STATUS_META: Record<AttendanceStatus, { icon: LucideIcon; text: string }> = {
-  on_time: { icon: CircleCheck, text: 'text-st-operating' },
-  late: { icon: Clock, text: 'text-st-delay' },
-  not_yet: { icon: CircleDashed, text: 'text-ink-2' },
-  absent: { icon: CircleX, text: 'text-st-breakdown' },
-  off_schedule: { icon: UserRoundPlus, text: 'text-st-standby' },
+export const STATUS_META: Record<AttendanceStatus, { icon: LucideIcon; text: string; tone: Tone }> = {
+  on_time: { icon: CircleCheck, text: 'text-st-operating', tone: 'operating' },
+  late: { icon: Clock, text: 'text-st-delay', tone: 'delay' },
+  not_yet: { icon: CircleDashed, text: 'text-ink-2', tone: 'neutral' },
+  absent: { icon: CircleX, text: 'text-st-breakdown', tone: 'breakdown' },
+  off_schedule: { icon: UserRoundPlus, text: 'text-st-standby', tone: 'standby' },
 }
 
-export function StatusCell({ status, lateMin }: { status: AttendanceStatus; lateMin: number | null }) {
+export function StatusCell({
+  status,
+  lateMin,
+  fixed,
+}: {
+  status: AttendanceStatus
+  lateMin: number | null
+  fixed?: boolean
+}) {
   const m = STATUS_META[status]
-  const Icon = m.icon
   return (
-    <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-ink">
-      <Icon className={cn('size-4 shrink-0', m.text)} aria-hidden />
+    // min-w-40: label kehadiran lebih panjang ("Terlambat 12 mnt") dari status unit
+    <Badge tone={m.tone} icon={m.icon} fixed={fixed} className={fixed ? 'min-w-40 text-dense' : 'text-dense'}>
       {ATTENDANCE_STATUS_LABEL[status]}
       {status === 'late' && lateMin !== null ? (
-        <span className={cn('tabular font-semibold', m.text)}>{lateText(lateMin)}</span>
+        <span className="tabular font-semibold"> {lateText(lateMin)}</span>
       ) : null}
-    </span>
+    </Badge>
   )
 }
 
@@ -109,7 +118,7 @@ export function AttendanceCards({
             onClick={() => onToggle(c.key)}
             className={cn(
               'flex flex-col items-start gap-1 rounded-control border p-3 text-left transition-colors',
-              on ? 'border-accent bg-surface-3' : 'border-line bg-surface-1 hover:bg-surface-2',
+              on ? 'border-accent-line bg-surface-3' : 'border-line bg-surface-1 hover:bg-surface-2',
             )}
           >
             <span className="flex items-center gap-1.5 text-dense text-ink-2">
@@ -141,7 +150,7 @@ export function AttendanceCardsSkeleton() {
 export function FilterChip({ filter, onClear }: { filter: AttendanceFilter; onClear: () => void }) {
   const label = ATTENDANCE_FILTER_LABEL[filter]
   return (
-    <span className="inline-flex h-7 items-center gap-1 self-start rounded-sign border border-accent/60 bg-surface-3 pr-1 pl-2.5 text-dense text-ink">
+    <span className="inline-flex h-7 items-center gap-1 self-start rounded-sign border border-accent-line/60 bg-surface-3 pr-1 pl-2.5 text-dense text-ink">
       {tr('Filter: {0}', label)}
       <button
         type="button"

@@ -21,6 +21,8 @@ export type FleetRow = {
   calibration: FleetCalibration
   truckIds: string[]
   used: boolean
+  loaderCrewAName: string | null
+  loaderCrewBName: string | null
   updatedAt: Date
   updatedByName: string | null
 }
@@ -40,6 +42,8 @@ export async function fleetRows(): Promise<FleetRow[]> {
                           OR o.route_id IN (f.haul_route_id, f.return_route_id))
              OR EXISTS (SELECT 1 FROM dispatch_suggestion s WHERE s.from_fleet_id = f.id OR s.to_fleet_id = f.id)
              OR EXISTS (SELECT 1 FROM message ms WHERE ms.conversation_id = 'broadcast:' || f.id)) AS used,
+           (SELECT o.full_name FROM unit_roster ur JOIN operator o ON o.id = ur.operator_id WHERE ur.unit_id = f.loader_unit_id AND ur.crew = 'A') AS loader_crew_a_name,
+           (SELECT o.full_name FROM unit_roster ur JOIN operator o ON o.id = ur.operator_id WHERE ur.unit_id = f.loader_unit_id AND ur.crew = 'B') AS loader_crew_b_name,
            f.updated_at, au.full_name AS updated_by_name
     FROM fleet f
     JOIN unit u ON u.id = f.loader_unit_id

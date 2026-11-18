@@ -11,6 +11,7 @@ import type {
 } from '@fms/shared'
 import { create } from 'zustand'
 import { useShallow } from 'zustand/react/shallow'
+import { nextStopStart, stopReason } from '@/lib/units'
 
 export type ConnectionState = 'connecting' | 'live' | 'reconnecting' | 'offline'
 
@@ -176,15 +177,27 @@ function updateTrack(u: UnitLite) {
   })
 }
 
+/** Awal unit diam saat Operasi/Delay (ms jam site), di luar React seperti `tracks`. Lihat `nextStopStart`. */
+export const stopStarts = new Map<string, number>()
+
+/** `since` cuma dipakai dari snapshot: di update ringkas nilainya sudah basi (tidak ikut dikirim). */
+function updateStop(u: UnitLite, since?: string) {
+  const at = nextStopStart(stopStarts.get(u.id), stopReason(u), siteNow().getTime(), since)
+  if (at === undefined) stopStarts.delete(u.id)
+  else stopStarts.set(u.id, at)
+}
+
 export const useUnits = create<UnitsState>((set) => ({
   units: {},
   version: 0,
   applySnapshot: (list) => {
     tracks.clear()
+    stopStarts.clear()
     const units: Record<string, UnitState> = {}
     for (const u of list) {
       units[u.id] = u
       updateTrack(u)
+      updateStop(u, u.since)
     }
     set((s) => ({ units, version: s.version + 1 }))
   },
@@ -195,6 +208,7 @@ export const useUnits = create<UnitsState>((set) => ({
       let units: Record<string, UnitState> | null = null
       for (const u of list) {
         updateTrack(u)
+        updateStop(u)
         const prev = s.units[u.id]
         if (prev && sameLite(prev, u)) continue
         units ??= { ...s.units }

@@ -7,9 +7,13 @@ export const STREAMS = {
   ops: 'evt:ops',
 } as const
 
+/**
+ * Jaring pengaman produsen saja: worker memangkas stream sampai id yang sudah di-ACK (XTRIM MINID).
+ * Telemetri sekitar 320 byte per entri, 500k sekitar 160 MB (Redis 512 MB), sekitar 28 menit worker mati di 300 unit.
+ */
 export const STREAM_MAXLEN = {
-  telemetryRaw: 200_000,
-  ops: 50_000,
+  telemetryRaw: 500_000,
+  ops: 200_000,
 } as const
 
 export const CONSUMER_GROUPS = {
@@ -37,6 +41,8 @@ export const KEYS = {
    * yang waktunya (login_at/logout_at) memakai jam simulasi. Nilai lama berupa angka polos dianggap tidak ada.
    */
   tabletSeen: (sessionId: number) => `tablet:seen:${sessionId}`,
+  /** jumlah PIN tablet salah per operator (TTL = jeda 30 detik, dihapus saat PIN benar) */
+  tabletPinFails: (operatorId: string) => `tablet:pin_fail:${operatorId}`,
   /** counter versi hak akses (`INCR` tiap simpan); web memuat ulang cache hak akses kalau berubah */
   accessVersion: 'access:version',
   /**

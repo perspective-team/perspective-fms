@@ -1,6 +1,7 @@
 import 'server-only'
-import { type Db, fillGeofenceNode } from '@fms/db'
+import { type Db, destinationIdFor, fillGeofenceNode, upsertDestinationBox } from '@fms/db'
 import { localized, tr } from '@/lib/i18n'
+import { afterCommit } from '../../after-commit'
 import { db, type Tx } from '../../db'
 import { AppError, Errors } from '../../http'
 import { publishOps, publishUi } from '../../ops'
@@ -18,14 +19,16 @@ const INVALID = localized(
 
 /** Beri tahu worker (muat ulang tanpa restart) dan semua layar (ambil ulang geofence). */
 async function announce(id: string, actor: string) {
-  await publishOps({ type: 'geofence_changed', ts: (await siteNow()).toISOString(), actor, geofenceId: id })
-  await publishUi({ type: 'site_changed', data: { kind: 'geofence', id } })
+  await afterCommit('kabar geofence', async () => {
+    await publishOps({ type: 'geofence_changed', ts: (await siteNow()).toISOString(), actor, geofenceId: id })
+    await publishUi({ type: 'site_changed', data: { kind: 'geofence', id } })
+  })
 }
 
 function checkFields(g: { type?: string; loaderUnitId?: string | null }) {
   if (g.type && g.type !== 'loading' && g.loaderUnitId)
     throw Errors.badRequest(
-      tr('Excavator terkait hanya untuk area muat. Kosongkan excavator atau ganti tipe.'),
+      tr('Excavator terkait hanya untuk area front. Kosongkan excavator atau ganti tipe.'),
     )
 }
 
@@ -39,26 +42,133 @@ async function checkMaterial(tx: Tx, code: string | null | undefined) {
     )
 }
 
-export async function create(input: CreateGeofenceInput, actor: string) {
+/** Area kerja yang boleh punya kotak destination: front dan processor. */
+const WORK = new Set(['loading', 'dumping'])
+/** Jarak maksimal kotak destination dari area kerjanya (m). */
+const DESTINATION_MAX_GAP_M = 30
+
+const destinationParentError = () =>
+  new AppError(
+    400,
+    'DESTINATION_PARENT',
+    tr('Kotak destination cuma untuk area front atau processor. Pilih area kerja dulu.'),
+  )
+
+/** Potong bagian kotak destination yang menimpa area kerjanya, tolak kalau habis, jauh, atau menimpa area lain. */
+async function fitDestination(tx: Tx, geometry: unknown, parentId: string) {
+  const fit = await repo.fitDestination(tx, geometry, parentId)
+  if (!fit.geometry)
+    throw new AppError(
+      400,
+      'DESTINATION_EMPTY',
+      tr('Kotak destination habis tertimpa area kerja. Gambar kotak di road masuk, di luar area.'),
+    )
+  if (fit.overlaps)
+    throw new AppError(
+      400,
+      'DESTINATION_OVERLAP',
+      tr('Kotak destination menimpa area kerja lain. Perkecil atau geser kotak.'),
+    )
+  if (fit.gapM > DESTINATION_MAX_GAP_M)
+    throw new AppError(
+      400,
+      'DESTINATION_TOO_FAR',
+      tr('Kotak destination lebih dari 30 m dari area kerjanya. Geser kotak sampai menempel area.'),
+    )
+  return fit.geometry
+}
+
+export async function create(
+  input: CreateGeofenceInput,
+  actor: string,
+): Promise<{ id: string; destinationId?: string | null }> {
   checkFields(input)
-  const id = await db().begin(async (tx) => {
+  const out = await db().begin(async (tx) => {
     await checkMaterial(tx, input.materialCode)
     if (!(await repo.isValidPolygon(tx, input.geometry))) throw Errors.badRequest(INVALID)
+    if (input.type === 'destination') {
+      const parentId = input.parentId as string
+      const parent = await repo.parentOf(tx, parentId)
+      if (!parent || !WORK.has(parent.type)) throw destinationParentError()
+      if (await repo.hasDestination(tx, parentId))
+        throw new AppError(
+          409,
+          'DESTINATION_EXISTS',
+          tr('Area ini sudah punya kotak destination. Ubah bentuknya atau buat ulang dari road masuk.'),
+        )
+      const geometry = await fitDestination(tx, input.geometry, parentId)
+      const id = destinationIdFor(parentId)
+      const fields = { speedLimitKmh: null, materialCode: null, loaderUnitId: null }
+      await repo.insert(
+        tx,
+        id,
+        { ...input, ...fields, geometry: geometry as never },
+        { source: 'editor' },
+        actor,
+      )
+      await repo.audit(tx, actor, 'geofence_create', id, { name: input.name, type: input.type, parentId })
+      return { id }
+    }
     const id = await repo.nextId(tx, ID_PREFIX[input.type])
     await repo.insert(tx, id, input, { source: 'editor', shape: input.shape }, actor)
     // area muat/buang: simpul jalan terdekat, supaya worker bisa mencatat muat/buang di area baru
     await fillGeofenceNode(tx as unknown as Db, id)
     await repo.audit(tx, actor, 'geofence_create', id, { name: input.name, type: input.type })
+    // area kerja baru langsung dapat kotak destination dari jalan masuk (null = tidak ada jalan memotong)
+    if (!WORK.has(input.type)) return { id }
+    return { id, destinationId: await upsertDestinationBox(tx as unknown as Db, id) }
+  })
+  await announce(out.id, actor)
+  return out
+}
+
+/** Tombol "Buat ulang dari jalan masuk": kotak destination area kerja dihitung ulang dari jalan. */
+export async function rebuildDestination(parentId: string, actor: string) {
+  const id = await db().begin(async (tx) => {
+    const parent = await repo.parentOf(tx, parentId)
+    if (!parent) throw Errors.notFound('Geofence')
+    if (!WORK.has(parent.type)) throw destinationParentError()
+    const id = await upsertDestinationBox(tx as unknown as Db, parentId)
+    if (!id)
+      throw new AppError(
+        422,
+        'DESTINATION_NO_ROAD',
+        tr('Belum ada road yang memotong batas area ini. Gambar kotak destination manual.'),
+      )
+    await repo.audit(tx, actor, 'geofence_destination_rebuild', id, { parentId })
     return id
   })
   await announce(id, actor)
   return { id }
 }
 
-export async function update(id: string, patch: UpdateGeofenceInput, actor: string) {
-  await db().begin(async (tx) => {
-    const cur = await repo.findOne(id)
+export async function update(id: string, input: UpdateGeofenceInput, actor: string) {
+  const { expectUpdatedAt, ...rest } = input
+  let patch: Omit<UpdateGeofenceInput, 'expectUpdatedAt'> = rest
+  const updatedAt = await db().begin(async (tx) => {
+    const cur = await repo.findForUpdate(tx, id)
     if (!cur) throw Errors.notFound('Geofence')
+    // form dibuka sebelum admin lain menyimpan: tolak, jangan timpa (mis. zona blasting jadi nonaktif lagi)
+    if (expectUpdatedAt && cur.updatedAt.getTime() !== new Date(expectUpdatedAt).getTime())
+      throw new AppError(
+        409,
+        'GEOFENCE_STALE',
+        tr('Geofence ini baru diubah pengguna lain. Muat ulang lalu ulangi perubahan.'),
+      )
+    if (patch.geometry && !(await repo.isValidPolygon(tx, patch.geometry))) throw Errors.badRequest(INVALID)
+    if (cur.type === 'destination') {
+      if (patch.type !== undefined || patch.materialCode !== undefined || patch.loaderUnitId !== undefined)
+        throw new AppError(
+          400,
+          'DESTINATION_LOCKED',
+          tr('Tipe, area kerja, material, dan excavator kotak destination tidak bisa diubah.'),
+        )
+      if (patch.geometry)
+        patch = {
+          ...patch,
+          geometry: (await fitDestination(tx, patch.geometry, cur.parentId as string)) as never,
+        }
+    }
     // area fleet aktif: tipe, excavator, dan status aktif diatur dari Setting fleet (geometri boleh, simpul ikut digeser)
     const changesFleetFields =
       (patch.type !== undefined && patch.type !== cur.type) ||
@@ -79,23 +189,35 @@ export async function update(id: string, patch: UpdateGeofenceInput, actor: stri
     // ganti tipe dari area muat: excavator terkait ikut dilepas
     if (type !== 'loading' && patch.loaderUnitId === undefined) patch = { ...patch, loaderUnitId: null }
     await checkMaterial(tx, patch.materialCode)
-    if (patch.geometry && !(await repo.isValidPolygon(tx, patch.geometry))) throw Errors.badRequest(INVALID)
     const props =
       patch.geometry || patch.shape ? { ...cur.props, shape: patch.shape ?? { kind: 'polygon' } } : null
     const { shape: _s, ...fields } = patch
-    await repo.update(tx, id, fields, props)
+    const row = await repo.update(tx, id, fields, props)
     if (patch.geometry || (patch.type && patch.type !== cur.type))
       await fillGeofenceNode(tx as unknown as Db, id)
+    // area kerja jadi tipe lain: kotak destination-nya nonaktif; bentuk berubah: kotak dipotong ulang
+    if (WORK.has(cur.type) && !WORK.has(type)) await repo.deactivateDestination(tx, id)
+    else if (WORK.has(cur.type) && patch.geometry) await repo.reclipDestination(tx, id)
     await repo.audit(tx, actor, 'geofence_update', id, { fields: Object.keys(patch) })
+    return row?.updatedAt ?? cur.updatedAt
   })
   await announce(id, actor)
-  return { id }
+  // versi baru: form yang tetap terbuka mengirimnya di simpan berikutnya
+  return { id, updatedAt: updatedAt.toISOString() }
 }
 
 export async function remove(id: string, actor: string) {
   await db().begin(async (tx) => {
-    const cur = await repo.findOne(id)
+    const cur = await repo.findForUpdate(tx, id)
     if (!cur) throw Errors.notFound('Geofence')
+    if (cur.type === 'destination')
+      throw new AppError(
+        409,
+        'DESTINATION_DELETE',
+        tr(
+          'Kotak destination ikut area kerjanya, tidak bisa dihapus sendiri. Buat ulang dari road masuk atau ubah bentuknya.',
+        ),
+      )
     if (cur.props.source !== 'editor')
       throw Errors.conflict(
         tr('Geofence bawaan peta site tidak bisa dihapus. Nonaktifkan saja kalau tidak dipakai.'),

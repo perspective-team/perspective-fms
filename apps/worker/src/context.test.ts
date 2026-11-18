@@ -2,15 +2,17 @@
 // rebuildDumpPoints (tanpa DB) + Dispatch.reloadFleets (DB, baca saja).
 import { createDb, type GeofenceRow } from '@fms/db'
 import { dbReady, withRollback } from '@fms/db/test-db'
-import type { XY } from '@fms/domain'
+import { headingDeg, type XY } from '@fms/domain'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import {
   type Ctx,
   defaultMaterialCode,
+  loadContext,
   type MaterialInfo,
   payloadFor,
   rebuildDumpPoints,
   reloadMaterials,
+  reloadRoads,
 } from './context'
 import { Dispatch } from './dispatch'
 import type { DbWriter } from './writer'
@@ -93,6 +95,7 @@ const gf = (id: string, type: GeofenceRow['type'], nodeId: string | null): Geofe
   id,
   name: id,
   type,
+  parentId: null,
   speedLimitKmh: null,
   materialCode: null,
   loaderUnitId: null,
@@ -100,6 +103,7 @@ const gf = (id: string, type: GeofenceRow['type'], nodeId: string | null): Geofe
   isActive: true,
   props: {},
   geometry: { type: 'MultiPolygon', coordinates: [] },
+  updatedAt: new Date(0),
 })
 
 describe('rebuildDumpPoints', () => {
@@ -145,5 +149,50 @@ describe.skipIf(skip)('Dispatch.reloadFleets', () => {
     } finally {
       await sql.end()
     }
+  })
+})
+
+describe.skipIf(skip)('reloadRoads', () => {
+  it('ruas editor baru dipakai roadLimit; dinonaktifkan lalu dimuat ulang tidak lagi', async () => {
+    await withRollback(async (sql) => {
+      const ctx = await loadContext(sql)
+      // jalan lurus 300 m di selatan WS, jauh dari jalan site
+      await sql`INSERT INTO road_node (id, kind, name, source, geom) VALUES
+        ('N-901', 'junction', 'Uji A', 'editor', ST_SetSRID(ST_MakePoint(116.8564, -0.6345), 4326)),
+        ('N-902', 'junction', 'Uji B', 'editor', ST_SetSRID(ST_MakePoint(116.8564, -0.6372), 4326))`
+      await sql`INSERT INTO road_segment (id, road_code, road_name, from_node, to_node, kind, length_m, speed_limit_kmh,
+                                          width_m, source, geom)
+        VALUES ('E-901', 'JC-91', 'Jalan Uji', 'N-901', 'N-902', 'access', 300, 17, 15, 'editor',
+                ST_SetSRID(ST_MakeLine(ST_MakePoint(116.8564, -0.6345), ST_MakePoint(116.8564, -0.6372)), 4326))`
+      const mid = ctx.proj.toXY(116.8564, -0.63585)
+      expect(ctx.interpreter.roadLimit(mid)?.ref).not.toBe('E-901')
+      await reloadRoads(sql, ctx)
+      expect(ctx.interpreter.roadLimit(mid)).toEqual({ kmh: 17, ref: 'E-901', segmentId: 'E-901' })
+      expect(ctx.nodes.has('N-902')).toBe(true)
+      expect(ctx.locator.describe(116.8564, -0.63585).segmentId).toBe('E-901')
+      await sql`UPDATE road_segment SET is_active = false WHERE id = 'E-901'`
+      await reloadRoads(sql, ctx)
+      expect(ctx.interpreter.roadLimit(mid)?.ref).not.toBe('E-901')
+    })
+  })
+
+  it('rambu batas speed baru dipakai roadLimit setelah dimuat ulang', async () => {
+    await withRollback(async (sql) => {
+      const ctx = await loadContext(sql)
+      await sql`INSERT INTO road_point (id, kind, segment_id, offset_m, direction, sign_type, speed_limit_kmh, geom)
+        SELECT 'RS-T9', 'sign', 'E02', length_m * 0.5, 'forward', 'speed_limit', 12, ST_LineInterpolatePoint(geom, 0.5)
+        FROM road_segment WHERE id = 'E02'`
+      const [p] = await sql<{ lon: number; lat: number; lon2: number; lat2: number }[]>`
+        SELECT ST_X(ST_LineInterpolatePoint(geom, 0.7)) AS lon, ST_Y(ST_LineInterpolatePoint(geom, 0.7)) AS lat,
+               ST_X(ST_LineInterpolatePoint(geom, 0.71)) AS lon2, ST_Y(ST_LineInterpolatePoint(geom, 0.71)) AS lat2
+        FROM road_segment WHERE id = 'E02'`
+      if (!p) throw new Error('E02 tidak ada')
+      const a = ctx.proj.toXY(p.lon, p.lat)
+      const b = ctx.proj.toXY(p.lon2, p.lat2)
+      const heading = headingDeg(a, b)
+      expect(ctx.interpreter.roadLimit(a, heading)?.ref).toBe('E02')
+      await reloadRoads(sql, ctx)
+      expect(ctx.interpreter.roadLimit(a, heading)).toEqual({ kmh: 12, ref: 'RS-T9', segmentId: 'E02' })
+    })
   })
 })

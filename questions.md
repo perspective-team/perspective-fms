@@ -4,6 +4,53 @@ Catatan keputusan yang menunggu atau sudah dijawab Abel. Pertanyaan baru ditulis
 
 ## Terbuka
 
+Dari perbaikan audit Tahap 1 (15 Nov, `fix/audit-tahap-1`):
+
+- **PIN tablet (#4)**: saat jeda 30 detik keypad tetap bisa ditekan, server menjawab pesan sisa detik tanpa cek PIN (tanpa hitung mundur di layar). Asumsi: cukup untuk demo; hitung mundur di layar bisa ditambah kalau perlu.
+- **Alert saat replay worker (#5)**: kunci unik dipasang di unit_state_log, cycle, geofence_event, overspeed_event, refuel_event. Tabel `alert` sendiri belum unik; alert overspeed/BBM tidak dobel karena ikut dilewati kalau event-nya sudah ada, tapi alert idle/offline/zona bisa dobel kalau worker crash di tengah batch. Asumsi: jarang, diterima untuk demo.
+
+Dari perbaikan audit Tahap 2 (15 Nov, `fix/audit-tahap-1`):
+
+- **Perintah diganti (#8)**: perintah lama yang diganti perintah baru diumumkan "dibatalkan", jadi tablet sempat menampilkan toast "Perintah dibatalkan" tepat sebelum kartu perintah baru muncul. Asumsi: jujur dan cukup jelas untuk operator; toast bisa disembunyikan khusus untuk penggantian kalau terasa ramai.
+- **Pesan cepat kirim ulang (#17)**: id pesan dipakai ulang selama isi sama dan belum sukses. Kalau operator memang sengaja kirim pesan cepat yang sama dua kali dan yang pertama gagal tanpa respons, yang kedua dianggap kirim ulang (satu pesan). Asumsi: itu yang diinginkan.
+- **Lapor breakdown (#50)**: tombol Kirim tetap terkunci sesudah sukses sampai lembar berganti. Kalau ambil ulang state gagal (sinyal putus), tombol tetap terkunci sampai lembar ditutup dan dibuka lagi. Asumsi: lebih baik daripada POST kedua + 409.
+- **Index unik perintah (#19)**: kunci advisory per unit dipasang, index unik `dispatch_order (unit_id) WHERE status = 'sent'` (opsional di audit) tidak dipasang. Asumsi: kunci sudah cukup; index bisa menyusul sesudah pitch.
+
+Dari perbaikan audit Tahap 3 dan 4 (15 Nov, `fix/audit-tahap-1`):
+
+- **Edit bentrok (#21)**: cek versi (`expectUpdatedAt`) cuma untuk simpan form penuh (form Site Editor, dialog Master Data unit/operator). Ubah satu isian (sakelar geofence, batas speed langsung di tabel) tetap tanpa cek. Kode delay dan pesan cepat tidak diberi versi. Perlu juga? Asumsi: tidak. (menunggu)
+- **Redis sekarang menyimpan data ke disk (#32)**: `make down` lalu `make up` tidak lagi mulai simulator dari nol, tapi lanjut dari kondisi terakhir. Mau mulai bersih: `make seed` atau Reset di Demo Panel. Server perlu `make up-prod` sekali supaya volume `redis_data` dibuat. (bisa diubah)
+- **Batas antrian telemetri (#32)**: maks 500 ribu entri (bukan 2 juta saran audit) karena memori Redis cuma 512 MB. Cukup untuk sekitar 28 menit worker mati di 300 unit. Peringatan = log worker saja. (bisa diubah)
+- **Ringkasan harian dihitung ulang (#12)**: tiap run cuma 2 hari produksi terakhir. Kalau worker mati lebih dari 2 hari, hari sebelumnya tetap seperti diringkas; kosongkan `unit_state_daily` untuk isi ulang penuh. (bisa diubah)
+- **Periode custom (#22)**: batas 92 hari cuma di API; layar laporan belum punya pemilih tanggal custom. (bisa diubah)
+
+Dari feedback 14 Nov (branch `feat/feedback-14-nov`, tes manual docs/12 bagian "Feedback 14 Nov"):
+
+1. **HM breakdown (16.4)**: sekarang semua otomatis dari telemetri: HMBD = HM saat breakdown dilaporkan, HM selesai = HM saat breakdown ditutup, selisihnya = jam mesin hidup selama perbaikan ("Mesin hidup saat breakdown"). **Abel 14 Nov: siapkan juga opsi catat manual karena belum semua unit otomatis.** Sudah dikerjakan: tombol "Isi HM"/"Ubah HM" di kartu Breakdown, nilai otomatis jadi isian awal, sumber ditandai "manual" (migration `20261114130000_breakdown_hm_source.sql`). Asumsi: HM selesai baru bisa diisi setelah breakdown selesai (sebelumnya worker yang mengisi dari telemetri). (bisa diubah)
+2. **Hak akses dan Jam shift untuk admin (0)**: dulu cuma Developer (keputusan 7 Nov). **Abel 14 Nov: admin juga boleh.** Sudah dikerjakan: migration `20261114120000_admin_access_shifts.sql`, kunci `access` terkunci ke admin + developer (role lain tetap tidak bisa diberi).
+3. **Fleet: tambah disposal area (11)**: **Abel 14 Nov: maksudnya cuma info disposal area, sudah ada di kartu fleet.** Tombol "Tambah disposal area" di editor fleet sudah dibatalkan (tombol, `/site/editor?new=dumping`, dan muat ulang saat tab fokus dihapus).
+4. **Ganti mekanik saat "Mekanik berangkat"**: waktu respon tetap dihitung dari penugasan pertama. Keputusan sementara: tidak di-reset. (bisa diubah)
+5. **Pengganti NIK di layar pilih operator tablet**: NIK + foto seluruh crew ikut dikirim sebelum login (supaya operator yakin memilih namanya). Aman untuk demo; untuk site asli mungkin perlu dibatasi. (bisa diubah)
+6. **Belok di cabang (keep left/right)**: rute R-F3-RETURN sekarang punya 3 arahan "Ambil kanan/kiri" di HR-01. Mohon dengar sekali di perjalanan asli, terasa pas atau terlalu sering? (bisa diubah)
+7. **Panel Lapisan & legenda di Site Editor**: default tersembunyi (strip tegak di tepi kiri peta), karena kalau terbuka peta di layar 1280 jadi sempit. Warna sorotan terpilih cyan. (bisa diubah)
+8. **Akses Tindakan perbaikan (Ringkasan)**: pakai hak akses Ringkasan untuk lihat dan tulis, tidak ada kunci baru. (bisa diubah)
+9. **Satu fleet lebih dari satu disposal**: belum dibangun, satu fleet tetap satu dumping point. Perlu? (menunggu)
+10. **Cari rute baru otomatis saat salah jalan**: belum ada (tablet cuma memperingatkan dan menunjukkan jarak ke rute). Saran: dikerjakan setelah demo. (menunggu)
+
+Dari rancangan Site Editor (`docs/superpowers/specs/2026-11-12-site-editor-design.md`, 12 Nov). S1 dan S2 sudah dikodekan; S2 memakai jawaban no. 3 (menunggu di dalam area front = Loading, cuma kotak kuning yang antri). No. 1 dan 4 sudah dijawab tapi belum dikodekan:
+
+1. Rambu batas speed sekaligus jadi batas resmi overspeed? Saran: ya, satu sumber dengan angka di tablet. **Dijawab Abel 12 Nov: ya.** Sudah dikoding di S5 (`feat/site-editor-s5`).
+2. Boleh tambah dependency `dxf-parser` untuk import DXF? Koordinat DXF dari klien pakai UTM 50S (EPSG:32750)? **Dijawab Abel 12 Nov: boleh `dxf-parser`; pakai UTM 50S sampai ada contoh file klien. Claude bikin file DXF contoh untuk tes di app.** Sudah dikoding di S5: contoh `data/site/sample-import.dxf`.
+3. Truk yang menunggu di dalam area front dihitung Loading (aturan 2 kotak)? Efek: waktu muat di laporan naik, waktu antri turun. **Dijawab Abel 12 Nov: ya, ikut catatan FigJam meeting (kuning = antri, merah/ungu = Loading/Dumping).**
+4. STA mulai dari tiap ruas antar simpang (E01, E02, ...) atau dari awal satu jalan utuh (HR-01)? **Dijawab Abel 12 Nov: per jalan utuh (HR-01), STA naik terus dari titik nol jalan, seperti patok KM.**
+
+Dari rancangan hak akses CRUD (`docs/superpowers/specs/2026-11-12-hak-akses-crud-design.md`, 12 Nov). Default dipakai sampai Abel jawab: **Dijawab Abel 12 Nov: pakai semua default.**
+
+1. Default role diubah sekarang (Manajemen/Maintenance cuma lihat di Master Data, Safety cuma lihat di Breakdown)? Default: tidak diubah, semua tetap boleh seperti sekarang.
+2. Ack alert dan approve dispatch cukup dihitung "Ubah", atau mau kolom ke-5 "Aksi"? Default: "Ubah".
+3. Tombol yang tidak boleh dipakai disembunyikan atau tampil abu-abu? Default: disembunyikan.
+4. Demo Panel butuh "Ubah" di Dispatch, atau semua yang login boleh? Default: "Ubah" di Dispatch.
+
 Dari jawaban 8 Nov nomor 2 dan 3 (spec `docs/superpowers/specs/2026-11-08-breakdown-replacement-design.md`):
 
 - Keputusan sementara: truk **Breakdown** dan **Maintenance** tidak dihitung di MF, antri, produksi perkiraan, dan saran dispatch; truk Offline tetap dihitung (sinyal hilang biasanya truk masih kerja, mis. SCN-08). Truknya tetap tampil di kolom fleet dengan penanda Breakdown dan catatan "MF tanpa DT-204 (breakdown)" di bawah MF. (bisa diubah)
@@ -27,9 +74,27 @@ Dari feedback 8 Nov malam (docs/13) dan PDF review teman Abel (Grup D):
 - **Laporan per fleet (D-18..21), Plan per jam**: Keputusan sementara: Plan = produktivitas per jam dari angka perencanaan Setting fleet (`calibration.productivity_per_hour`, mis. F1 601 BCM/jam, F3 209 ton/jam), sama untuk semua jam shift. Belum ada plan per jam yang diisi manual. (bisa diubah)
 - **Laporan per fleet, kolom jam untuk periode lebih dari satu shift** (Hari ini, 7 hari, MTD): Keputusan sementara: kolom jam ikut shift terakhir di periode (malam ini = 18-19 sampai 05-06), angka = rata-rata jam itu di semua shift kode sama di periode; Produksi dan Problem productivity tetap total periode. Jam yang belum selesai "-". (bisa diubah)
 - **Problem productivity per fleet**: Keputusan sementara: alasan Standby/Delay dengan jam terbanyak di unit fleet itu (truk ikut fleet tempat ritasenya paling banyak). Di data demo hampir selalu "Antri muat"; breakdown tidak dihitung di kolom ini (masuk pareto Ringkasan). (bisa diubah)
+- **D-11/12, nama ROM**: Keputusan sementara: semua "Area Dumping" jadi "Area Disposal", termasuk "Area Disposal ROM". Di lapangan ROM biasanya stockpile batubara, bukan disposal OB; kalau klien mau beda, ganti jadi mis. "ROM Stockpile" lewat Rute & Geofence. (bisa diubah)
 - **Ritase per jam per fleet di Ringkasan untuk 7 hari/MTD**: Keputusan sementara: rata-rata per jam dinding per hari (06.00 sampai 05.00), bukan garis waktu panjang. (bisa diubah)
 
 ## Sudah dijawab
+
+### 11 Nov 2026 (feedback meeting 8 Nov, docs/14)
+
+1. **Breakdown di tablet tanpa kategori (T-3, Q-3)**: operator cuma menulis kerusakannya, tersimpan sebagai B09 Lainnya; mekanik/dispatcher memilih kategori asli di papan Breakdown (pareto per kategori tetap jalan).
+2. **Status setelah perbaikan**: pakai Standby yang ada, tidak ada status baru. Kode baru S14 "Standby due to Ready" (T-4, Q-4: kode baru di samping S06, bukan pengganti).
+3. **Setelah perbaikan (T-5)**: sesi tablet ditutup, operator login lagi dan isi P2H dari awal. Unit Standby due to Ready sampai login.
+4. **HM breakdown (T-6)**: otomatis dari telemetri (HM saat lapor, HM saat selesai, detik mesin hidup selama breakdown), operator tidak mengisi.
+5. **Urutan alasan di Laporan Event (T-2)**: paling sering dipakai unit itu 7 hari terakhir, plus properti "Paling atas di tablet" (Master Data > Kode delay) untuk yang selalu di atas.
+6. **Riwayat unit**: timeline status per hari + daftar breakdown, default 7 hari, versi lengkap (14/30 hari, kejadian non-operasi, operator, ritase per hari).
+7. **Laporan Event + Problem productivity (Q-2)**: satu lembar, dibuka dari tombol merah "Laporan Event".
+8. **Muatan (T-7, Q-1)**: penanda Bermuatan/Kosong di tablet dibuat jelas dan bertulisan.
+
+Keputusan sementara (bisa diubah):
+
+- S01 Hujan disematkan bawaan (data/master/delay-codes.json) supaya fitur Paling atas kelihatan di demo.
+- Unit ditinggal operator (Shift selesai) yang breakdown-nya selesai juga jadi S14, bukan S07: unitnya siap, cuma menunggu operator.
+- Tombol footer tablet tinggal dua: Laporan Event (merah, status sekarang di baris kedua) dan Chat.
 
 ### 8 Nov 2026 malam (Grup D)
 

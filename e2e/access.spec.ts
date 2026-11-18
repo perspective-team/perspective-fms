@@ -1,7 +1,7 @@
 import { type Browser, type BrowserContext, expect, type Page, test } from '@playwright/test'
 import { BASE_URL, DEVELOPER_PASSWORD, INDONESIAN, login } from './helpers'
 
-// Role developer + menu Hak akses (docs/superpowers/specs/2026-11-07-hak-akses-developer-design.md).
+// Role developer + menu Hak akses (docs/superpowers/specs/2026-11-07-hak-akses-developer-design.md; admin ikut sejak 14 Nov).
 const SHOTS = 'output/screenshots'
 
 type Role = { id: string; fullAccess: boolean; homeKey: string; keys: string[] }
@@ -33,12 +33,14 @@ test.describe('tanpa akun developer', () => {
     expect(res.status()).toBe(403)
   })
 
-  test('admin tanpa menu Hak akses, PUT ditolak', async ({ page }) => {
+  // Abel 14 Nov: admin boleh membuka Hak akses dan Jam shift
+  test('admin bisa membuka Hak akses dan Jam shift', async ({ page }) => {
     await login(page, 'admin')
-    await expect(page.getByRole('navigation', { name: 'Menu utama' })).toBeVisible()
-    await expect(page.locator('nav a[href="/access"]')).toHaveCount(0)
-    const res = await page.request.put('/api/access', { data: { version: 0, roles: [] } })
-    expect(res.status()).toBe(403)
+    await page.goto('/access')
+    await expect(page).toHaveURL(/\/access/)
+    await expect(page.getByRole('checkbox', { name: 'Fuel untuk Safety' })).toBeVisible({ timeout: 60_000 })
+    expect((await page.request.get('/api/access')).status()).toBe(200)
+    expect((await page.request.get('/api/shifts')).status()).toBe(200)
   })
 })
 
@@ -172,8 +174,10 @@ test.describe
       const safety = original.roles.find((r) => r.id === 'safety')
       const labels: Record<string, string> = {
         live: 'Peta Live',
+        units: 'Unit',
         alerts: 'Alert Center',
         attendance: 'Kehadiran',
+        operators: 'Operator',
         cameras: 'Kamera',
         chat: 'Komunikasi',
         safety: 'Safety',

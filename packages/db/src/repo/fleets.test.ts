@@ -126,6 +126,34 @@ describe.skipIf(skip)('repo fleet', () => {
     })
   })
 
+  it('loadFleetWorld ikut memuat jalan untuk graf simulator', async () => {
+    await withRollback(async (sql) => {
+      await prepare(sql)
+      const w = await loadFleetWorld(sql)
+      expect(w.roads?.edges.length).toBe(21)
+      expect(w.roads?.edges.find((e) => e.id === 'E01')?.active).toBe(true)
+      expect(w.roads?.nodes.find((n) => n.id === 'ROM')?.coordinates).toHaveLength(2)
+      const ids = new Set(w.roads?.edges.map((e) => e.id))
+      for (const f of w.fleets)
+        for (const r of [...f.haul.edges, ...f.ret.edges]) expect(ids.has(r.edge), r.edge).toBe(true)
+    })
+  })
+
+  it('loadFleetWorld ikut memuat rambu batas speed', async () => {
+    await withRollback(async (sql) => {
+      await prepare(sql)
+      await sql`DELETE FROM road_point WHERE kind = 'sign'`
+      expect((await loadFleetWorld(sql)).roads?.signs).toEqual([])
+      await sql`
+        INSERT INTO road_point (id, kind, segment_id, offset_m, direction, sign_type, speed_limit_kmh, geom)
+        SELECT 'RS-T1', 'sign', 'E02', 50, 'forward', 'speed_limit', 25, ST_LineInterpolatePoint(geom, 0.1)
+        FROM road_segment WHERE id = 'E02'`
+      expect((await loadFleetWorld(sql)).roads?.signs).toEqual([
+        { id: 'RS-T1', segmentId: 'E02', offsetM: 50, direction: 'forward', kmh: 25 },
+      ])
+    })
+  })
+
   it('fleet baru F6: kode, rute, percakapan, dimuat simulator', async () => {
     await withRollback(async (sql) => {
       await prepare(sql)

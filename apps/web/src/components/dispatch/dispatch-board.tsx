@@ -24,10 +24,12 @@ import {
   Search,
   Wrench,
 } from 'lucide-react'
+import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { LoadBadge } from '@/components/live/load-badge'
+import { Badge, StatusBadge } from '@/components/live/status-badge'
 import { ErrorState, LoadingRows } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
 import {
@@ -48,12 +50,13 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { ApiError, api } from '@/lib/api'
 import { tr } from '@/lib/i18n'
+import { useEventRefetch } from '@/lib/live/event-refetch'
 import { liveOperator } from '@/lib/live/operator'
 import { siteNow, useLive, useUnits, useUnitsField } from '@/lib/live/store'
 import { payloadRowsFrom, useMaterials } from '@/lib/materials'
-import { ORDER_STATUS_LABEL, type OrderLite, orderText } from '@/lib/orders'
+import { ORDER_STATUS_LABEL, ORDER_TONE, type OrderLite, orderText } from '@/lib/orders'
 import { useOperators } from '@/lib/queries'
-import { ACTIVITY_LABEL, STATUS_DOT, STATUS_LABEL } from '@/lib/status'
+import { ACTIVITY_LABEL, STATUS_DOT, STATUS_LABEL, STATUS_TONE } from '@/lib/status'
 import { cn } from '@/lib/utils'
 import { MatchFactorGauge } from './mf-gauge'
 import { OutTrucksNote } from './out-trucks-note'
@@ -129,11 +132,8 @@ export function DispatchBoard() {
   const [replaceFor, setReplaceFor] = useState<string | null>(null)
   const focus = params.get('unit')
 
-  useEffect(() => {
-    const on = () => void qc.invalidateQueries({ queryKey: ['dispatch'] })
-    window.addEventListener('fms:dispatch', on)
-    return () => window.removeEventListener('fms:dispatch', on)
-  }, [qc])
+  // ledakan event (aktivasi fleet 8 truk) jadi paling banyak 1 request per detik
+  useEventRefetch('fms:dispatch', () => void qc.invalidateQueries({ queryKey: ['dispatch'] }))
 
   const order = useMutation({
     mutationFn: (body: Record<string, unknown>) =>
@@ -164,13 +164,17 @@ export function DispatchBoard() {
   })
   const fleetAction = useMutation({
     mutationFn: (v: { id: string; action: 'activate' | 'deactivate'; unitIds?: string[] }) =>
-      api(`/api/fleets/${v.id}/${v.action}`, { method: 'POST', json: { unitIds: v.unitIds ?? [] } }),
-    onSuccess: (_d, v) => {
+      api<{ skipped?: { unitId: string; reason: string }[] }>(`/api/fleets/${v.id}/${v.action}`, {
+        method: 'POST',
+        json: { unitIds: v.unitIds ?? [] },
+      }),
+    onSuccess: (d, v) => {
       toast.success(
         v.action === 'activate'
           ? tr('Fleet diaktifkan, perintah terkirim ke truk')
           : tr('Fleet dinonaktifkan'),
       )
+      for (const s of d.skipped ?? []) toast.warning(tr('{0} belum dipindah: {1}', s.unitId, s.reason))
       setActivate(null)
       void qc.invalidateQueries({ queryKey: ['dispatch'] })
     },
@@ -226,7 +230,7 @@ export function DispatchBoard() {
         <section
           key={s.id}
           aria-label={tr('Saran dispatch')}
-          className="flex flex-wrap items-center gap-4 rounded-control border border-accent/60 bg-surface-1 px-4 py-3"
+          className="flex flex-wrap items-center gap-4 rounded-control border border-accent-line/60 bg-surface-1 px-4 py-3"
         >
           <Lightbulb className="size-5 shrink-0 text-accent-text" aria-hidden />
           <div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -289,8 +293,8 @@ export function DispatchBoard() {
               onDragLeave={() => setDragOver(null)}
               onDrop={f.isActive ? drop(f.id) : undefined}
               className={cn(
-                'flex w-[236px] shrink-0 flex-col rounded-control border bg-surface-1',
-                dragOver === f.id ? 'border-accent' : 'border-line',
+                'flex w-[256px] shrink-0 flex-col rounded-control border bg-surface-1',
+                dragOver === f.id ? 'border-accent-line' : 'border-line',
                 !f.isActive && 'opacity-80',
               )}
             >
@@ -301,42 +305,48 @@ export function DispatchBoard() {
                     {f.loaderUnitId}{' '}
                     <span className="text-dense font-normal text-ink-2">{f.loaderModel}</span>
                   </h2>
-                  {loaderSt ? (
-                    <span className="inline-flex items-center gap-1 text-label text-ink-2">
-                      <span aria-hidden className={cn('size-1.5 rounded-full', STATUS_DOT[loaderSt])} />
-                      {STATUS_LABEL[loaderSt]}
-                    </span>
-                  ) : null}
+                  {loaderSt ? <StatusBadge status={loaderSt} fixed className="self-center" /> : null}
                 </div>
-                <span className="truncate text-label text-ink-2">
+                <span
+                  className="truncate text-label text-ink-2"
+                  title={(crew === 'A' ? f.loaderCrewAName : f.loaderCrewBName) ?? undefined}
+                >
                   {(crew === 'A' ? f.loaderCrewAName : f.loaderCrewBName) ?? '-'}
                 </span>
                 {f.pitName ? (
-                  <p className="inline-flex items-center gap-1 text-label font-medium text-ink">
-                    <MapPin className="size-3.5 text-ink-2" aria-hidden />
+                  <Link
+                    href={`/live?unit=${f.loaderUnitId}`}
+                    aria-label={tr('Buka {0} di Peta Live', f.loaderUnitId)}
+                    title={tr('Buka {0} di Peta Live', f.loaderUnitId)}
+                    className="inline-flex items-center gap-1 self-start rounded-sign text-label font-medium text-ink underline-offset-2 hover:text-accent-text hover:underline focus-visible:outline-2 focus-visible:outline-accent-line"
+                  >
+                    <MapPin className="size-3.5 shrink-0 text-ink-2" aria-hidden />
                     {tr('Front {0}', f.pitName)}
-                  </p>
+                  </Link>
                 ) : null}
-                <p className="text-label text-ink-2">
-                  {tr(
-                    '{0}, dumping point {1}{2}',
-                    f.materialName,
-                    f.dumpName ?? '-',
-                    f.haulKm ? `, ${fmtNumber(f.haulKm, 1)} km` : '',
-                  )}
-                </p>
+                <dl className="mt-1 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-0.5 text-label">
+                  <dt className="text-ink-3">{tr('Material')}</dt>
+                  <dd className="text-ink">{f.materialName}</dd>
+                  <dt className="text-ink-3">{tr('Dumping point')}</dt>
+                  <dd className="text-ink">{f.dumpName ?? '-'}</dd>
+                  <dt className="text-ink-3">{tr('Jarak angkut')}</dt>
+                  <dd className="tabular text-ink">{f.haulKm ? `${fmtNumber(f.haulKm, 1)} km` : '-'}</dd>
+                  {f.isActive ? (
+                    <>
+                      <dt className="text-ink-3">{tr('Produksi shift')}</dt>
+                      <dd className="tabular text-ink">
+                        {tr(
+                          '{0} {1}, {2} rit',
+                          fmtNumber(measured?.volume ?? 0),
+                          f.materialUnit,
+                          measured?.ritase ?? 0,
+                        )}
+                      </dd>
+                    </>
+                  ) : null}
+                </dl>
                 {f.isActive ? (
-                  <p className="tabular text-label text-ink-2">
-                    {tr(
-                      'Produksi shift {0} {1}, {2} rit',
-                      fmtNumber(measured?.volume ?? 0),
-                      f.materialUnit,
-                      measured?.ritase ?? 0,
-                    )}
-                  </p>
-                ) : null}
-                {f.isActive ? (
-                  <div className="flex items-end gap-3">
+                  <div className="mt-1 flex items-end gap-3 border-t border-line-subtle pt-2">
                     <MatchFactorGauge value={fig.mf} />
                     <div className="flex flex-col pb-1">
                       <span
@@ -409,6 +419,9 @@ export function DispatchBoard() {
                     order={pendingBy.get(t.id)}
                     highlighted={focus === t.id}
                     onCommand={(body) => order.mutate({ unitId: t.id, ...body })}
+                    busy={
+                      order.isPending && (order.variables as { unitId?: string } | undefined)?.unitId === t.id
+                    }
                     onReplace={() => setReplaceFor(t.id)}
                   />
                 ))}
@@ -419,6 +432,7 @@ export function DispatchBoard() {
               {f.isActive && trucks.length === 0 ? (
                 <button
                   type="button"
+                  disabled={fleetAction.isPending}
                   onClick={() => fleetAction.mutate({ id: f.id, action: 'deactivate' })}
                   className="m-2 text-left text-label text-ink-3 hover:text-ink"
                 >
@@ -438,8 +452,8 @@ export function DispatchBoard() {
           onDragLeave={() => setDragOver(null)}
           onDrop={drop(null)}
           className={cn(
-            'flex w-[212px] shrink-0 flex-col rounded-control border border-dashed bg-surface-1',
-            dragOver === 'none' ? 'border-accent' : 'border-line',
+            'flex w-[236px] shrink-0 flex-col rounded-control border border-dashed bg-surface-1',
+            dragOver === 'none' ? 'border-accent-line' : 'border-line',
           )}
         >
           <header className="border-b border-line p-3">
@@ -456,6 +470,9 @@ export function DispatchBoard() {
                 order={pendingBy.get(t.id)}
                 highlighted={focus === t.id}
                 onCommand={(body) => order.mutate({ unitId: t.id, ...body })}
+                busy={
+                  order.isPending && (order.variables as { unitId?: string } | undefined)?.unitId === t.id
+                }
               />
             ))}
           </div>
@@ -474,6 +491,7 @@ export function DispatchBoard() {
         fleet={activate}
         unassigned={trucksIn(null)}
         onClose={() => setActivate(null)}
+        busy={fleetAction.isPending}
         onConfirm={(ids) =>
           activate && fleetAction.mutate({ id: activate.id, action: 'activate', unitIds: ids })
         }
@@ -493,6 +511,7 @@ function TruckCard({
   highlighted,
   onCommand,
   onReplace,
+  busy,
 }: {
   t: Truck
   /** satuan material fleet, null kalau truk tanpa assignment */
@@ -505,6 +524,8 @@ function TruckCard({
   highlighted: boolean
   onCommand: (body: Record<string, unknown>) => void
   onReplace?: () => void
+  /** perintah ke truk ini masih dikirim: menu dikunci supaya tidak terkirim dobel */
+  busy: boolean
 }) {
   // field yang ditampilkan saja, supaya kartu tidak render ulang tiap posisi baru
   const st = useUnits((s) => s.units[t.id]?.st) ?? 'offline'
@@ -524,6 +545,14 @@ function TruckCard({
   const loaded = useUnits((s) => s.units[t.id]?.ld) ?? false
   // shortcut: produksi = rit x muatan nominal model, ganti ke volume ritase asli kalau sudah dikirim per unit
   const prod = unit && payload ? (rit ?? 0) * payload : null
+  const replaceable = st === 'breakdown' && !!t.fleetId && !!onReplace
+  const statusText = `${STATUS_LABEL[st]}${
+    out
+      ? `, ${tr('di luar MF')}`
+      : act && (st === 'operating' || st === 'delay')
+        ? `, ${ACTIVITY_LABEL[act]}`
+        : ''
+  }`
   return (
     <article
       draggable
@@ -533,79 +562,80 @@ function TruckCard({
       }}
       className={cn(
         'group relative flex cursor-grab items-stretch overflow-hidden rounded-control border bg-surface-2 active:cursor-grabbing',
-        highlighted ? 'border-accent' : out ? 'border-st-breakdown/60' : 'border-line',
+        highlighted ? 'border-accent-line' : out ? 'border-st-breakdown/60' : 'border-line',
       )}
     >
       <span aria-hidden className={cn('w-1.5 shrink-0', STATUS_DOT[st])} />
-      {/* tinggi kartu tetap: 3 baris teks + 1 baris lencana/aksi (kosong kalau tidak ada), semua satu baris */}
-      <div className="flex min-w-0 flex-1 flex-col px-2.5 py-1">
+      {/* baris tetap: unit + rit/produksi, operator, muatan + status; baris aksi cuma kalau ada isinya dan boleh turun ke baris kedua */}
+      <div className="flex min-w-0 flex-1 flex-col gap-1 px-2.5 py-1.5">
         <div className="flex items-baseline justify-between gap-2">
           <span className="stretch-condensed text-section font-bold text-ink">{t.id}</span>
-          <span className="tabular text-label text-ink-2">
+          <span className="tabular truncate text-label text-ink-2">
             {tr(rit === 1 ? '{0} rit|one' : '{0} rit', rit ?? 0)}
             {prod ? `, ±${fmtNumber(prod)} ${unit}` : ''}
           </span>
         </div>
-        <div className="flex items-center justify-between gap-2">
-          <span className="truncate text-label text-ink-2" title={operator.name ?? undefined}>
-            {operator.name ?? '-'}
-            {operator.scheduled && operator.name ? (
-              <span className="text-ink-3"> {tr('terjadwal')}</span>
-            ) : null}
-          </span>
-          <LoadBadge loaded={loaded} />
-        </div>
-        {out ? (
-          <span className="flex min-w-0 items-center gap-1 text-label text-st-breakdown">
-            <Wrench className="size-3 shrink-0" aria-hidden />
-            <span className="truncate">
-              {STATUS_LABEL[st]}, {tr('di luar MF')}
-            </span>
-          </span>
-        ) : (
-          <span className="truncate text-label text-ink-3">
-            {STATUS_LABEL[st]}
-            {act && (st === 'operating' || st === 'delay') ? `, ${ACTIVITY_LABEL[act]}` : ''}
-          </span>
-        )}
-        <span className="mt-1 flex h-5 items-center gap-1 overflow-hidden">
-          {st === 'breakdown' && t.fleetId && onReplace ? (
-            <button
-              type="button"
-              onClick={onReplace}
-              className="inline-flex h-5 shrink-0 items-center gap-1 rounded-sign border border-st-breakdown/60 px-1.5 text-label text-ink hover:bg-surface-3"
-            >
-              <Search className="size-3 shrink-0" aria-hidden />
-              {tr('Cari pengganti')}
-            </button>
-          ) : null}
-          {order ? (
-            <span
-              className={cn(
-                'truncate text-label',
-                order.status === 'sent' ? 'text-accent-text' : 'text-st-operating',
-              )}
-            >
-              {tr('Perintah: {0}', ORDER_STATUS_LABEL[order.status])}
-            </span>
-          ) : null}
-          {badges.includes('ready') ? (
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-sign border border-line px-1.5 text-label text-ink">
-              <CircleCheck className="size-3 shrink-0 text-st-operating" aria-hidden />
-              {tr('Siap')}
-            </span>
-          ) : null}
-          {badges.includes('unacknowledged') ? (
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-sign border border-accent/60 px-1.5 text-label text-accent-text">
-              <Clock className="size-3 shrink-0" aria-hidden />
-              {tr('Belum diterima')}
-            </span>
+        <span
+          className="truncate text-label text-ink-2"
+          title={
+            operator.name ? `${operator.name}${operator.scheduled ? ` ${tr('terjadwal')}` : ''}` : undefined
+          }
+        >
+          {operator.name ?? '-'}
+          {operator.scheduled && operator.name ? (
+            <span className="text-ink-3"> {tr('terjadwal')}</span>
           ) : null}
         </span>
+        <span className="flex min-w-0 flex-wrap items-center gap-1">
+          <LoadBadge loaded={loaded} />
+          <Badge
+            tone={STATUS_TONE[st]}
+            icon={out ? Wrench : undefined}
+            fixed
+            className="min-w-0 py-0"
+            title={statusText}
+          >
+            {statusText}
+          </Badge>
+        </span>
+        {replaceable || order || badges.length ? (
+          <span className="flex flex-wrap items-center gap-1">
+            {replaceable ? (
+              <button
+                type="button"
+                onClick={onReplace}
+                className="inline-flex h-5 shrink-0 items-center gap-1 whitespace-nowrap rounded-sign border border-st-breakdown/60 px-1.5 text-label text-ink hover:bg-surface-3"
+              >
+                <Search className="size-3 shrink-0" aria-hidden />
+                {tr('Cari pengganti')}
+              </button>
+            ) : null}
+            {order ? (
+              <Badge
+                tone={ORDER_TONE[order.status] ?? 'neutral'}
+                className="min-w-0 py-0"
+                title={tr('Perintah: {0}', ORDER_STATUS_LABEL[order.status])}
+              >
+                {tr('Perintah: {0}', ORDER_STATUS_LABEL[order.status])}
+              </Badge>
+            ) : null}
+            {badges.includes('ready') ? (
+              <Badge tone="operating" icon={CircleCheck} className="py-0">
+                {tr('Siap')}
+              </Badge>
+            ) : null}
+            {badges.includes('unacknowledged') ? (
+              <Badge tone="delay" icon={Clock} className="py-0">
+                {tr('Belum diterima')}
+              </Badge>
+            ) : null}
+          </span>
+        ) : null}
       </div>
       <DropdownMenu>
         <DropdownMenuTrigger
           aria-label={tr('Perintah untuk {0}', t.id)}
+          disabled={busy}
           className="flex w-8 items-center justify-center text-ink-3 hover:bg-surface-3 hover:text-ink"
         >
           <MoreVertical className="size-4" />
@@ -672,8 +702,13 @@ function OrdersPanel({ orders, loaderOf }: { orders: OrderLite[]; loaderOf: (id:
                   <td className="tabular px-4 py-2 text-ink-2">{fmtTimeSec(o.createdAt)}</td>
                   <td className="px-4 py-2 font-semibold text-ink">{o.unitId}</td>
                   <td className="px-4 py-2 text-ink">{orderText(o, loaderOf)}</td>
-                  <td className={cn('px-4 py-2', late ? 'font-medium text-st-delay' : 'text-ink-2')}>
-                    {late ? tr('Belum diterima {0}', fmtDuration(age)) : ORDER_STATUS_LABEL[o.status]}
+                  <td className="px-4 py-2">
+                    <Badge
+                      tone={late ? 'delay' : (ORDER_TONE[o.status] ?? 'neutral')}
+                      icon={late ? Clock : undefined}
+                    >
+                      {late ? tr('Belum diterima {0}', fmtDuration(age)) : ORDER_STATUS_LABEL[o.status]}
+                    </Badge>
                   </td>
                   <td className="tabular px-4 py-2 text-right text-ink-2">
                     {resp != null ? fmtDuration(resp) : '-'}
@@ -826,20 +861,22 @@ function ActivateDialog({
   unassigned,
   onClose,
   onConfirm,
+  busy,
 }: {
   fleet: Fleet | null
   unassigned: Truck[]
   onClose: () => void
   onConfirm: (ids: string[]) => void
+  busy: boolean
 }) {
   const [picked, setPicked] = useState<string[]>([])
-  useEffect(
-    () =>
-      setPicked(
-        unassigned.filter((t) => fleet && t.modelId === fleet.calibration.truck_model).map((t) => t.id),
-      ),
-    [fleet, unassigned],
-  )
+  // pilihan awal cuma saat dialog dibuka: `unassigned` array baru tiap papan render (KPI 10 detik, status unit),
+  // jadi bergantung ke array itu = centang yang dihapus dispatcher balik sendiri
+  // biome-ignore lint/correctness/useExhaustiveDependencies: lihat komentar di atas
+  useEffect(() => {
+    if (fleet)
+      setPicked(unassigned.filter((t) => t.modelId === fleet.calibration.truck_model).map((t) => t.id))
+  }, [fleet?.id])
   return (
     <Dialog open={!!fleet} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="border-line bg-surface-2">
@@ -881,7 +918,11 @@ function ActivateDialog({
           <Button variant="ghost" onClick={onClose}>
             {tr('Batal')}
           </Button>
-          <Button onClick={() => onConfirm(picked)}>
+          <Button
+            disabled={busy}
+            // truk yang sudah dapat fleet lain sejak dialog dibuka tidak ikut dikirim
+            onClick={() => onConfirm(picked.filter((id) => unassigned.some((t) => t.id === id)))}
+          >
             <Power /> {tr('Aktifkan fleet')}
           </Button>
         </DialogFooter>

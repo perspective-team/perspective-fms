@@ -3,7 +3,7 @@ import bcrypt from 'bcryptjs'
 import { tr } from '@/lib/i18n'
 import { AppError } from '../../http'
 import { logger } from '../../logger'
-import { redis } from '../../redis'
+import { readyRedis } from '../../redis-ready'
 import { findUserById, insertAudit, type UserRow } from './auth.repository'
 import type { LoginInput } from './auth.schema'
 
@@ -14,8 +14,12 @@ const MAX_PER_USER = 20
 
 /** Batasi percobaan login. Kalau Redis bermasalah, login tetap jalan (dicatat). */
 async function checkRateLimit(key: string, max: number): Promise<void> {
+  const r = readyRedis()
+  if (!r) {
+    logger.warn('rate limit login dilewati: redis tidak siap')
+    return
+  }
   try {
-    const r = redis()
     const n = await r.incr(key)
     if (n === 1) await r.expire(key, WINDOW_S)
     if (n > max) {
@@ -33,7 +37,7 @@ async function checkRateLimit(key: string, max: number): Promise<void> {
 
 async function clearRateLimit(key: string) {
   try {
-    await redis().del(key)
+    await readyRedis()?.del(key)
   } catch {
     // tidak kritis
   }

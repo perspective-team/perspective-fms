@@ -1,9 +1,6 @@
-import { EditorView } from '@/components/geofences/editor-view'
-import { localized } from '@/lib/i18n'
-import { pageTitle } from '@/server/i18n'
+import { redirect } from 'next/navigation'
 
-export const generateMetadata = localized(localized(pageTitle('Rute & Geofence')))
-
+// halaman lama "Rute & Geofence": bookmark lama tetap jalan
 export default function GeofencesPage() {
-  return <EditorView />
+  redirect('/site')
 }

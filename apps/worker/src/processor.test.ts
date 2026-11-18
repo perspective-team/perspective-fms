@@ -1,5 +1,6 @@
 // Tes Processor tanpa DB: ctx, sql, redis, dan writer di-stub.
 import type { Db } from '@fms/db'
+import { shiftAt } from '@fms/domain'
 import type { Redis } from '@fms/shared/redis'
 import { describe, expect, it, vi } from 'vitest'
 import type { Ctx } from './context'
@@ -57,7 +58,8 @@ function makeProcessor(units: LiveUnit[], interpretation?: Record<string, unknow
       ]),
     ),
     locator: { describe: () => ({ label: 'HR-01 KM 1,0' }) },
-    interpreter: { process: () => interpretation ?? null },
+    fleets: new Map([['F1', { id: 'F1', loadGeofenceId: 'GF-LZ-01', dumpGeofenceId: 'GF-DZ-T1' }]]),
+    interpreter: { process: vi.fn(() => interpretation ?? null) },
   } as unknown as Ctx
   const writer = { enqueue: vi.fn(), addTelemetry: vi.fn(), addFuel: vi.fn() } as unknown as DbWriter
   const p = new Processor(ctx, {} as Db, {} as Redis, writer, { saveIntervalS: 5 })
@@ -100,7 +102,7 @@ const resolved = (unitId: string, n: number) =>
   }) as const
 
 describe('Processor: breakdown selesai', () => {
-  it('unit bertablet jadi Standby S06, unit tanpa sesi Operasi, unit ditahan Standby S07', async () => {
+  it('unit bertablet jadi Standby S06, unit tanpa sesi Operasi, unit ditahan (sesi ditutup saat perbaikan selesai) Standby S14', async () => {
     const p = makeProcessor([
       liveUnit('DT-101', { opStatus: 'breakdown', status: 'breakdown', sessionOperatorId: 'OPR-1001' }),
       liveUnit('DT-102', { opStatus: 'breakdown', status: 'breakdown' }),
@@ -111,7 +113,7 @@ describe('Processor: breakdown selesai', () => {
     await p.handleOps(resolved('DT-103', 3))
     expect(p.units.get('DT-101')).toMatchObject({ opStatus: 'standby', opReason: 'S06', status: 'standby' })
     expect(p.units.get('DT-102')).toMatchObject({ opStatus: 'operating', opReason: null })
-    expect(p.units.get('DT-103')).toMatchObject({ opStatus: 'standby', opReason: 'S07', reason: 'S07' })
+    expect(p.units.get('DT-103')).toMatchObject({ opStatus: 'standby', opReason: 'S14', reason: 'S14' })
   })
 })
 
@@ -136,6 +138,38 @@ describe('Processor: tiba di tujuan perintah', () => {
       status: 'standby',
       reason: 'S06',
     })
+  })
+
+  it('GPS tanpa fix: posisi terakhir dipakai, sensor lain tetap masuk (#25)', () => {
+    const p = makeProcessor([liveUnit('DT-103', {})], interpretation({ x: 5, y: 0 }))
+    p.handleTelemetry({
+      v: 1,
+      unitId: 'DT-103',
+      ts: new Date(TS + 60_000).toISOString(),
+      lon: 0,
+      lat: 0,
+      gpsFix: 'none',
+      speedKmh: 0,
+      headingDeg: 0,
+      ignition: false,
+      hm: 1234,
+    } as never)
+    const ctx = (p as unknown as { ctx: Ctx }).ctx
+    expect(ctx.interpreter.process).toHaveBeenCalledWith(
+      expect.objectContaining({ lon: 116.85, lat: -0.62, ignition: false }),
+      expect.anything(),
+    )
+    expect(p.units.get('DT-103')).toMatchObject({ lon: 116.85, lat: -0.62, hm: 1234, ign: false })
+  })
+
+  it('target fleet (area front + processor) dikirim ke interpreter', () => {
+    const p = makeProcessor([liveUnit('DT-103', {})], interpretation({ x: 5, y: 0 }))
+    p.handleTelemetry({ v: 1, unitId: 'DT-103', ts: new Date(TS + 60_000).toISOString() } as never)
+    const ctx = (p as unknown as { ctx: Ctx }).ctx
+    expect(ctx.interpreter.process).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ targets: { loadGeofenceId: 'GF-LZ-01', dumpGeofenceId: 'GF-DZ-T1' } }),
+    )
   })
 })
 
@@ -179,17 +213,54 @@ describe('Processor: ritase truk yang dipindah fleet di tengah siklus', () => {
   })
 })
 
+describe('Processor: jam data mundur', () => {
+  it('sampel lebih tua dari interval terbuka (shift sebelumnya) tidak memotong shift ke belakang', () => {
+    const since = TS + 12 * 3_600_000 // interval terbuka di shift berikutnya ("masa depan")
+    const s = shiftAt(new Date(since))
+    const u = liveUnit('DT-101', { since, hasOpenLog: true, logShiftKey: `${s.shiftDate}:${s.code}` })
+    const p = makeProcessor([u])
+    for (let i = 0; i < 5; i++) {
+      // biome-ignore lint/suspicious/noExplicitAny: akses method private untuk tes
+      ;(p as any).splitAtShift(u, TS + i * 1000)
+    }
+    const w = (p as unknown as { writer: DbWriter }).writer
+    expect(w.enqueue).not.toHaveBeenCalled()
+    expect(u).toMatchObject({ since, logShiftKey: `${s.shiftDate}:${s.code}`, status: 'operating' })
+  })
+
+  it('sampel yang benar-benar melewati batas shift tetap memotong', () => {
+    const s = shiftAt(new Date(TS))
+    const u = liveUnit('DT-101', { hasOpenLog: true, logShiftKey: `${s.shiftDate}:${s.code}` })
+    const p = makeProcessor([u])
+    // biome-ignore lint/suspicious/noExplicitAny: akses method private untuk tes
+    ;(p as any).splitAtShift(u, s.end.getTime() + 1000)
+    const w = (p as unknown as { writer: DbWriter }).writer
+    expect(w.enqueue).toHaveBeenCalledTimes(1)
+    expect(u.since).toBe(s.end.getTime())
+  })
+})
+
 describe('Processor.liteUnits', () => {
   it('mengirim alasan status (rs), null kalau tidak ada', () => {
     const p = makeProcessor([
       liveUnit('DT-101', { status: 'standby', reason: 'S06', opStatus: 'standby', opReason: 'S06' }),
       liveUnit('DT-102', { status: 'operating', reason: null }),
     ])
-    const lite = p.liteUnits()
+    const lite = p.liteUnits('2026-11-11:DS')
     const a = lite.find((u) => u.id === 'DT-101')
     const b = lite.find((u) => u.id === 'DT-102')
     expect(a?.rs).toBe('S06')
     expect(b?.rs).toBeNull()
     expect(b && 'rs' in b).toBe(true)
+  })
+
+  it('mengirim rit shift berjalan, 0 kalau rit milik shift lain', () => {
+    const p = makeProcessor([
+      liveUnit('DT-101', { rit: 4, ritShiftKey: '2026-11-11:DS' }),
+      liveUnit('DT-102', { rit: 7, ritShiftKey: '2026-11-10:NS' }),
+    ])
+    const lite = p.liteUnits('2026-11-11:DS')
+    expect(lite.find((u) => u.id === 'DT-101')?.rit).toBe(4)
+    expect(lite.find((u) => u.id === 'DT-102')?.rit).toBe(0)
   })
 })

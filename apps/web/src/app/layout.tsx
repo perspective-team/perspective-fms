@@ -3,6 +3,7 @@ import { Archivo } from 'next/font/google'
 import { Providers } from '@/components/providers'
 import './globals.css'
 import { localized } from '@/lib/i18n'
+import { THEME_BOOT_SCRIPT } from '@/lib/theme'
 import { applyRequestLocale } from '@/server/i18n'
 
 // Archivo variable: sumbu berat + lebar (wdth 62 sampai 125) untuk hierarki tipografi.
@@ -30,6 +31,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const locale = await applyRequestLocale()
   return (
     <html lang={locale} data-theme="dark" className={archivo.variable} suppressHydrationWarning>
+      <head>
+        {/* biome-ignore lint/security/noDangerouslySetInnerHtml: skrip statis kecil, tema terang sebelum render */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+      </head>
       <body>
         <Providers locale={locale}>{children}</Providers>
       </body>

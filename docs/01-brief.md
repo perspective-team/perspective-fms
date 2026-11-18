@@ -31,7 +31,7 @@ Brand: **Perspective**. Site di demo fiktif: **Site Bukit Arang** (tambang batub
 
 | Kebutuhan                | Bukti di demo                                                                                |
 | ------------------------ | -------------------------------------------------------------------------------------------- |
-| Monitoring               | Peta live 38 unit dengan status, KPI shift, detail unit, kamera, playback                    |
+| Monitoring               | Peta live 40 unit dengan status, KPI shift, detail unit, kamera, playback                    |
 | Controlling              | Papan dispatch + saran otomatis, perintah ke tablet, rute & geofence, broadcast, chat 2 arah |
 | Reporting                | Produksi & ritase, BBM & fuel ratio, safety/overspeed, breakdown & PA, export Excel/PDF      |
 | Tablet                   | Navigasi rute, speed & batas, lapor breakdown 2 tap, chat, perintah, peringatan              |

@@ -1,20 +1,24 @@
 /**
- * Mesin simulasi: emulator GPS + flow meter + payload meter di 38 unit, plus operator tiruan.
+ * Mesin simulasi: emulator GPS + flow meter + payload meter di 40 unit, plus operator tiruan.
  * Murni tanpa IO: keluaran lewat `Sink` (telemetri mentah & event yang di dunia nyata diinput manusia).
  * Simulator TIDAK menghitung turunan (ritase, overspeed, status jam kerja). Lihat docs/07-simulator.md.
  */
 import {
+  chainRoad,
   type EdgeRef,
+  edgeAt,
   INITIAL_SCHEDULE,
   ishomaWindowFor,
-  NO_OPERATOR_REASON,
   type Path,
   pointAt,
+  READY_NO_OPERATOR_REASON,
   READY_REASON,
   type ShiftSchedule,
   scheduleFromWire,
   scheduleToWire,
   shiftAtIn,
+  signLimit,
+  signsBySegment,
   simLoginDelayMs,
   siteMinuteOfDay,
   type XY,
@@ -121,6 +125,8 @@ export type SimUnit = {
   patrolKmh: [number, number]
   /** breakdown acak yang diperbaiki otomatis (operator tiruan) */
   autoRepairAt: number
+  /** mekanik mulai bekerja (ms, 0 = belum): mesin dihidupkan berkala untuk tes */
+  repairSince: number
   /** titik kerja (excavator/dozer) */
   anchor: XY | null
   /** operator sesi simulasi yang dianggap terbuka (sudah dikirim login, belum logout) */
@@ -146,6 +152,20 @@ type FleetRt = {
 type DumpRt = { node: string; capacity: number; occupants: string[]; queue: string[] }
 
 const MIN = 60_000
+/** Truk pertama yang menunggu excavator berhenti di jalan masuk, di luar area front (radius 70 m) = kotak kuning. */
+const QUEUE_LOAD_FIRST_M = 80
+/** Truk pertama yang menunggu slot buang berhenti di luar area disposal (radius 85 m) = kotak kuning. */
+const QUEUE_DUMP_FIRST_M = 95
+/** Gabung antrian buang: lebih jauh dari titik tunggu terjauh (95 + 30 x 3). */
+const DUMP_JOIN_M = 200
+
+/**
+ * Mesin unit breakdown saat mekanik bekerja: dibongkar dulu 8 menit, lalu tiap 12 menit mesin dihidupkan 4 menit
+ * untuk tes (HM ikut naik). `since` 0 = mekanik belum bekerja, mesin mati.
+ */
+export function repairTestRun(t: number, since: number): boolean {
+  return since > 0 && t >= since && (t - since) % (12 * MIN) >= 8 * MIN
+}
 
 /**
  * Alias runtime fleet lama (`F1~prev`): truk yang sedang bermuatan saat jalur fleet berubah
@@ -294,10 +314,15 @@ export class SimEngine {
     return inactive
   }
 
-  /** Ganti data fleet (dari database) lalu sinkronkan runtime fleet tanpa membuat truk melompat. */
-  applyFleetData(d: FleetWorldData): void {
-    this.world.setFleetData(d)
+  /**
+   * Ganti data fleet (dan jalan, kalau ada) dari database lalu sinkronkan runtime fleet tanpa membuat truk
+   * melompat. Kembali ID rute yang dibuang karena tidak bisa disambung di graf baru.
+   */
+  applyFleetData(d: FleetWorldData): string[] {
+    const dropped = this.world.setFleetData(d)
+    if (d.roads) this.invalidateLimits()
     this.syncFleets()
+    return dropped
   }
 
   private dropAliasIfUnused(alias: string) {
@@ -505,6 +530,7 @@ export class SimEngine {
         homeNode: m.initial.node,
         patrolKmh: [15, 25],
         autoRepairAt: 0,
+        repairSince: 0,
         anchor: null,
         simSession: null,
         simLoginAt: null,
@@ -580,7 +606,7 @@ export class SimEngine {
       u.resume = 'patrol'
       return
     }
-    // parked: DT-305/306 di PARK, LV-02 di Workshop
+    // parked: truk cadangan (DT-108, DT-214, DT-305, DT-306) di PARK, LV-02 di Workshop
     u.phase = 'parked'
     u.ignition = false
     u.lane = 0
@@ -827,12 +853,17 @@ export class SimEngine {
     let prof = this.limitCache.get(path.id)
     if (prof) return prof
     prof = []
+    const signs = this.world.speedSigns.length > 0 ? signsBySegment(this.world.speedSigns) : null
     for (let d = 0; d <= path.lengthM + 10; d += 10) {
       let lim = Number.POSITIVE_INFINITY
       for (const off of [0, 5]) {
         const at = pointAt(path, d + off)
         const zone = this.world.geofences.zoneLimit(this.world.geofences.containing({ x: at.x, y: at.y }))
-        lim = Math.min(lim, at.seg.speedLimitKmh, zone?.kmh ?? Number.POSITIVE_INFINITY)
+        // rambu batas speed menggantikan batas ruas (sama dengan interpreter worker)
+        const e = signs ? edgeAt(this.world.graph, path, d + off) : null
+        const list = e ? signs?.get(e.edgeId) : undefined
+        const sign = e && list ? signLimit(list, e.edgeId, e.offsetM, e.dir) : null
+        lim = Math.min(lim, sign?.kmh ?? at.seg.speedLimitKmh, zone?.kmh ?? Number.POSITIVE_INFINITY)
       }
       prof.push(lim)
     }
@@ -901,6 +932,7 @@ export class SimEngine {
         return
       case 'breakdown':
         this.halt(u, dt)
+        u.ignition = repairTestRun(t, u.repairSince)
         if (u.autoRepairAt > 0 && t >= u.autoRepairAt && !u.tablet && !u.held) {
           u.autoRepairAt = 0
           this.sink.ops({
@@ -995,6 +1027,8 @@ export class SimEngine {
     this.interrupt(u, 'breakdown', Number.POSITIVE_INFINITY)
     u.ignition = false
     u.status = 'breakdown'
+    // perbaikan otomatis tanpa LV: anggap mekanik mulai bekerja 20 menit setelah lapor (sama dengan buffer autoRepairAt)
+    u.repairSince = u.autoRepairAt > 0 ? this.simTime + 20 * MIN : 0
     const [lon, lat] = this.world.proj.toLonLat(u.pos.x, u.pos.y)
     this.sink.ops({
       type: 'breakdown_reported',
@@ -1012,6 +1046,8 @@ export class SimEngine {
   repair(u: SimUnit) {
     if (u.phase !== 'breakdown') return
     u.autoRepairAt = 0
+    u.repairSince = 0
+    u.ignition = false
     u.status = 'breakdown'
     if (u.tablet) {
       // operator asli: setelah perbaikan menunggu Mulai kerja (Standby S06), worker mencatat statusnya
@@ -1021,12 +1057,13 @@ export class SimEngine {
       return
     }
     if (u.held) {
-      // unit ditinggal operator saat rusak: setelah diperbaiki tetap parkir Standby S07, bukan jalan tanpa operator.
-      // Status S07 dicatat worker (statusAfterRepair), simulator tidak mengirim status_set.
+      // unit tanpa operator (sesi tablet ditutup saat perbaikan selesai, atau ditinggal operator saat rusak): tetap
+      // parkir Standby due to Ready (S14) sampai operator login, bukan jalan tanpa operator.
+      // Status S14 dicatat worker (statusAfterRepair), simulator tidak mengirim status_set.
       u.v = 0
       this.interrupt(u, 'standby', Number.POSITIVE_INFINITY)
       u.status = 'standby'
-      u.reason = NO_OPERATOR_REASON
+      u.reason = READY_NO_OPERATOR_REASON
       return
     }
     this.setOpStatus(u, 'operating', null)
@@ -1134,7 +1171,7 @@ export class SimEngine {
           this.move(u, dt, null, 8)
           return
         }
-        u.stopAt = u.path.lengthM - 35 - 17 * Math.max(0, k)
+        u.stopAt = u.path.lengthM - QUEUE_LOAD_FIRST_M - 17 * Math.max(0, k)
         this.move(u, dt, null)
         return
       }
@@ -1166,7 +1203,7 @@ export class SimEngine {
         if (!f || !u.path) return
         const dump = this.dumps.get(f.dumpNode)
         const remain = u.path.lengthM - u.d
-        if (dump && remain < 120 && !dump.queue.includes(u.id) && !dump.occupants.includes(u.id))
+        if (dump && remain < DUMP_JOIN_M && !dump.queue.includes(u.id) && !dump.occupants.includes(u.id))
           dump.queue.push(u.id)
         if (dump && (dump.queue.includes(u.id) || dump.occupants.includes(u.id))) {
           const slot = dump.occupants.indexOf(u.id)
@@ -1178,8 +1215,8 @@ export class SimEngine {
             }
           } else {
             const k = dump.queue.indexOf(u.id)
-            u.stopAt = u.path.lengthM - 40 - 30 * Math.max(0, k)
-            u.phase = remain < 140 ? 'queue_dump' : 'haul'
+            u.stopAt = u.path.lengthM - QUEUE_DUMP_FIRST_M - 30 * Math.max(0, k)
+            u.phase = remain < DUMP_JOIN_M ? 'queue_dump' : 'haul'
             this.move(u, dt, leader)
           }
           return
@@ -1412,14 +1449,15 @@ export class SimEngine {
       const x = u as SimUnit & { onArrive?: string; breakdownTarget?: number | null }
       if (x.breakdownTarget) {
         // mekanik tiba di lokasi: lapor mulai perbaikan (di dunia nyata dari tablet/radio mekanik)
+        const target = [...this.units.values()].find(
+          (t) => t.phase === 'breakdown' && Math.hypot(t.pos.x - u.pos.x, t.pos.y - u.pos.y) < 80,
+        )
+        if (target) target.repairSince = this.simTime
         this.sink.ops({
           type: 'breakdown_updated',
           ts: new Date(this.simTime).toISOString(),
           actor: 'sim_mechanic',
-          unitId:
-            [...this.units.values()].find(
-              (t) => t.phase === 'breakdown' && Math.hypot(t.pos.x - u.pos.x, t.pos.y - u.pos.y) < 80,
-            )?.id ?? u.id,
+          unitId: target?.id ?? u.id,
           breakdownId: x.breakdownTarget,
           status: 'in_repair',
         })
@@ -1607,7 +1645,8 @@ export class SimEngine {
         return
       }
       case 'go_to':
-        if (!unit) return
+        // unit rusak tidak bisa jalan: cuma `repair` yang mengakhiri breakdown
+        if (!unit || unit.phase === 'breakdown') return
         if (c.lon !== undefined && c.lat !== undefined)
           this.goToPoint(unit, c.lon, c.lat, c.breakdownId ?? null)
         else if (c.nodeId)
@@ -1618,7 +1657,7 @@ export class SimEngine {
           )
         return
       case 'set_status': {
-        if (!unit) return
+        if (!unit || unit.phase === 'breakdown') return
         unit.status = c.status
         unit.reason = c.reasonCode
         if (c.status === 'standby' || c.status === 'maintenance')
@@ -1633,6 +1672,7 @@ export class SimEngine {
           this.interrupt(unit, 'breakdown', Number.POSITIVE_INFINITY)
           unit.ignition = false
           unit.status = 'breakdown'
+          unit.repairSince = 0
         }
         return
       case 'repair':
@@ -1744,7 +1784,8 @@ export class SimEngine {
         const u = this.units.get('DT-103')
         if (!u) return
         this.leaveQueues(u)
-        const p = this.world.graph.buildPath('SCN-02:E08', [{ edge: 'E08', dir: 'reverse' }], 'DT_IN', 'J3')
+        const g = this.world.graph
+        const p = g.buildPath('SCN-02:E08', g.shortestEdges('DT_IN', 'J3') ?? [], 'DT_IN', 'J3')
         u.path = p
         u.d = Math.min(120, p.lengthM / 4)
         u.v = 11
@@ -1869,11 +1910,14 @@ export class SimEngine {
 
   /** Titik di HR-01 pada KM tertentu (KM 0 di ROM). */
   private kmPoint(km: number): [number, number] {
-    const hr = ['E01', 'E02', 'E03', 'E04', 'E05', 'E06', 'E07'].map((e) => ({
-      edge: e,
-      dir: 'forward' as const,
+    // rantai ruas HR-01 dari titik nol lewat simpul (ruas bisa dipecah di Site Editor)
+    const g = this.world.graph
+    const [chain] = chainRoad([...g.edges.values()].filter((e) => e.road === 'HR-01'))
+    const hr = (chain?.items ?? []).map((it) => ({
+      edge: it.id,
+      dir: it.reversed ? ('reverse' as const) : ('forward' as const),
     }))
-    const p = this.world.graph.buildPath('HR-01', hr, 'ROM', 'DB_IN')
+    const p = g.buildPath('HR-01', hr, chain?.startNode ?? 'ROM', 'DB_IN')
     const q = pointAt(p, km * 1000)
     return this.world.proj.toLonLat(q.x, q.y)
   }
@@ -1898,6 +1942,8 @@ export class SimEngine {
 
   /** Jalankan perintah yang sudah diterima operator. */
   private executeOrder(u: SimUnit, c: Extract<SimCommand, { cmd: 'order' }>) {
+    // perintah lama yang diterima saat unit rusak tidak boleh menggerakkan unit (assign_fleet cuma pembukuan)
+    if (u.phase === 'breakdown' && c.kind !== 'assign_fleet') return
     switch (c.kind) {
       case 'assign_fleet':
         this.command({ cmd: 'assign_fleet', unitId: u.id, fleetId: c.fleetId ?? null })
@@ -2087,6 +2133,7 @@ export class SimEngine {
         phaseUntil: raw.phaseUntil ?? Number.POSITIVE_INFINITY,
         moodUntil: raw.moodUntil ?? 0,
         held: raw.held ?? false,
+        repairSince: raw.repairSince ?? 0,
         simSession: raw.simSession ?? null,
         simLoginAt: raw.simLoginAt ?? null,
       })

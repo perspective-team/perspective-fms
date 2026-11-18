@@ -11,18 +11,22 @@ export type NewBreakdown = {
   lon: number | null
   lat: number | null
   reportedAt: Date
+  /** HM dari telemetri live saat dilaporkan */
+  hm?: number | null
 }
 
-export async function insertBreakdown(sql: Db, b: NewBreakdown): Promise<number> {
+/** null = unit sudah punya breakdown terbuka (index unik `breakdown_one_open`, request bersamaan yang kalah). */
+export async function insertBreakdown(sql: Db, b: NewBreakdown): Promise<number | null> {
   const geom =
     b.lon != null && b.lat != null ? sql`ST_SetSRID(ST_MakePoint(${b.lon}, ${b.lat}), 4326)` : sql`NULL`
   const [row] = await sql<{ id: number }[]>`
-    INSERT INTO breakdown (unit_id, operator_id, category_code, description, source, location_label, geom, reported_at)
+    INSERT INTO breakdown (unit_id, operator_id, category_code, description, source, location_label, geom, reported_at,
+                           hm_at_report)
     VALUES (${b.unitId}, ${b.operatorId}, ${b.categoryCode}, ${b.description}, ${b.source}, ${b.locationLabel},
-            ${geom}, ${b.reportedAt})
+            ${geom}, ${b.reportedAt}, ${b.hm ?? null})
+    ON CONFLICT (unit_id) WHERE status <> 'resolved' DO NOTHING
     RETURNING id`
-  if (!row) throw new Error('Gagal menyimpan breakdown')
-  return row.id
+  return row?.id ?? null
 }
 
 export async function latestOpenBreakdownId(sql: Db, unitId: string): Promise<number | null> {
@@ -31,10 +35,17 @@ export async function latestOpenBreakdownId(sql: Db, unitId: string): Promise<nu
   return row?.id ?? null
 }
 
-export async function resolveBreakdown(sql: Db, id: number, at: Date): Promise<void> {
+export async function resolveBreakdown(
+  sql: Db,
+  id: number,
+  at: Date,
+  engine: { hm: number | null; engineSeconds: number | null } = { hm: null, engineSeconds: null },
+): Promise<void> {
   await sql`
     UPDATE breakdown SET status = 'resolved', resolved_at = ${at},
            acknowledged_at = coalesce(acknowledged_at, ${at}),
-           mechanic_arrived_at = coalesce(mechanic_arrived_at, ${at})
+           mechanic_arrived_at = coalesce(mechanic_arrived_at, ${at}),
+           hm_at_resolve = coalesce(${engine.hm}, hm_at_resolve),
+           engine_seconds = coalesce(${engine.engineSeconds}, engine_seconds)
     WHERE id = ${id} AND status <> 'resolved'`
 }

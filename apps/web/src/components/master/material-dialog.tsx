@@ -24,6 +24,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { LabelText } from '@/components/ui/label'
 import { ApiError, api } from '@/lib/api'
 import { tr } from '@/lib/i18n'
 import { lockReason } from '@/lib/material-text'
@@ -193,10 +194,11 @@ function MaterialFormBody({
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-1.5">
           <label htmlFor={ids.code} className={labelCls}>
-            {tr('Kode')}
+            <LabelText required={mode === 'create'}>{tr('Kode')}</LabelText>
           </label>
           <Input
             id={ids.code}
+            aria-required={mode === 'create'}
             value={form.code}
             maxLength={10}
             autoComplete="off"
@@ -219,10 +221,11 @@ function MaterialFormBody({
 
         <div className="flex flex-col gap-1.5">
           <label htmlFor={ids.name} className={labelCls}>
-            {tr('Nama')}
+            <LabelText required>{tr('Nama')}</LabelText>
           </label>
           <Input
             id={ids.name}
+            aria-required
             value={form.name}
             maxLength={60}
             onChange={(e) => set('name', e.target.value)}
@@ -237,7 +240,9 @@ function MaterialFormBody({
           className="flex flex-col gap-1.5 sm:col-span-2"
           aria-describedby={locked ? ids.lock : undefined}
         >
-          <legend className={cn(labelCls, 'mb-1.5')}>{tr('Jenis')}</legend>
+          <legend className={cn(labelCls, 'mb-1.5')}>
+            <LabelText required>{tr('Jenis')}</LabelText>
+          </legend>
           <div className="grid gap-2 sm:grid-cols-2">
             {KIND_OPTIONS.map((o) => {
               const checked = form.kind === o.kind
@@ -245,8 +250,10 @@ function MaterialFormBody({
                 <label
                   key={o.kind}
                   className={cn(
-                    'flex cursor-pointer items-start gap-3 rounded-control border p-3 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent',
-                    checked ? 'border-accent/60 bg-surface-3' : 'border-line bg-surface-1 hover:bg-surface-3',
+                    'flex cursor-pointer items-start gap-3 rounded-control border p-3 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent-line',
+                    checked
+                      ? 'border-accent-line/60 bg-surface-3'
+                      : 'border-line bg-surface-1 hover:bg-surface-3',
                     locked && 'cursor-not-allowed opacity-60',
                   )}
                 >
@@ -273,16 +280,17 @@ function MaterialFormBody({
 
         <div className="flex flex-col gap-1.5">
           <label htmlFor={ids.unit} className={labelCls}>
-            {tr('Satuan')}
+            <LabelText required>{tr('Satuan')}</LabelText>
           </label>
           <select
             id={ids.unit}
+            aria-required
             value={form.unit}
             disabled={locked}
             onChange={(e) => set('unit', e.target.value as MaterialForm['unit'])}
             aria-invalid={!!show('unit')}
             aria-describedby={`${locked ? ids.lock : ''} ${ids.unit}-err`.trim()}
-            className="h-9 rounded-control border border-line bg-surface-2 px-3 text-ui text-ink outline-none focus-visible:border-accent focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-st-breakdown"
+            className="h-9 rounded-control border border-line bg-surface-2 px-3 text-ui text-ink outline-none focus-visible:border-accent-line focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent-line disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-st-breakdown"
           >
             {UNITS_BY_KIND[form.kind].map((u) => (
               <option key={u} value={u}>
@@ -318,7 +326,9 @@ function MaterialFormBody({
         ) : null}
 
         <fieldset className="flex flex-col gap-1.5 sm:col-span-2">
-          <legend className={cn(labelCls, 'mb-1.5')}>{tr('Warna grafik')}</legend>
+          <legend className={cn(labelCls, 'mb-1.5')}>
+            <LabelText required>{tr('Warna grafik')}</LabelText>
+          </legend>
           <div
             role="radiogroup"
             aria-label={tr('Warna grafik')}
@@ -336,9 +346,9 @@ function MaterialFormBody({
                   aria-checked={checked}
                   onClick={() => set('color', c)}
                   className={cn(
-                    'flex h-9 items-center gap-2 rounded-control border px-2.5 text-left text-dense outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
+                    'flex h-9 items-center gap-2 rounded-control border px-2.5 text-left text-dense outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-line',
                     checked
-                      ? 'border-accent/60 bg-surface-3 text-ink'
+                      ? 'border-accent-line/60 bg-surface-3 text-ink'
                       : 'border-line bg-surface-1 text-ink-2 hover:bg-surface-3',
                   )}
                 >
@@ -356,10 +366,11 @@ function MaterialFormBody({
 
         <div className="flex flex-col gap-1.5">
           <label htmlFor={ids.sort} className={labelCls}>
-            {tr('Urutan')}
+            <LabelText required>{tr('Urutan')}</LabelText>
           </label>
           <Input
             id={ids.sort}
+            aria-required
             value={form.sort}
             inputMode="numeric"
             onChange={(e) => set('sort', e.target.value)}

@@ -1,6 +1,6 @@
 'use client'
 
-import { ACCESS_GROUPS, type AccessData, type AccessKey, accessLockedTo, type Role } from '@fms/shared'
+import { ACCESS_GROUPS, type AccessData, type AccessKey, accessLockedFor, type Role } from '@fms/shared'
 import { CheckIcon, CircleAlert, Lock } from 'lucide-react'
 import { Checkbox as CheckboxPrimitive } from 'radix-ui'
 import { MENU_ICONS } from '@/components/shell/menu-icons'
@@ -197,11 +197,10 @@ function AccessCell({
 }) {
   const eff = effectiveRole(data, draft, role)
   const name = tr('{0} untuk {1}', label, roleLabel(role))
-  const lockedTo = accessLockedTo(accessKey)
   const lockedReason = eff.fullAccess
     ? tr('Developer selalu punya semua akses')
-    : lockedTo && lockedTo !== role
-      ? tr('Khusus developer, tidak bisa diberikan ke role lain')
+    : accessLockedFor(accessKey, role)
+      ? tr('Khusus admin dan developer, tidak bisa diberikan ke role lain')
       : null
   const checked = eff.fullAccess || eff.keys.includes(accessKey)
   const changedId = `access-changed-${role}-${accessKey}`
@@ -223,7 +222,7 @@ function AccessCell({
               aria-disabled="true"
               data-locked="true"
               aria-label={`${name}: ${checked ? tr('diizinkan') : tr('tidak diizinkan')}. ${lockedReason}`}
-              className="inline-flex h-8 cursor-not-allowed items-center gap-1.5 rounded-control px-1.5 text-ink-3 outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              className="inline-flex h-8 cursor-not-allowed items-center gap-1.5 rounded-control px-1.5 text-ink-3 outline-none focus-visible:ring-2 focus-visible:ring-accent-line"
             >
               <span
                 aria-hidden
@@ -242,11 +241,11 @@ function AccessCell({
           onCheckedChange={() => onToggle(role, accessKey)}
           aria-label={name}
           aria-describedby={described}
-          className="group/cb grid size-8 place-items-center rounded-control outline-none hover:bg-surface-3 focus-visible:ring-2 focus-visible:ring-accent"
+          className="group/cb grid size-8 place-items-center rounded-control outline-none hover:bg-surface-3 focus-visible:ring-2 focus-visible:ring-accent-line"
         >
           <span
             aria-hidden
-            className="grid size-5 place-items-center rounded-[4px] border-[1.5px] border-ink-3 bg-surface-1 text-accent-ink transition-colors group-hover/cb:border-ink-2 group-data-[state=checked]/cb:border-accent group-data-[state=checked]/cb:bg-accent"
+            className="grid size-5 place-items-center rounded-[4px] border-[1.5px] border-ink-3 bg-surface-1 text-accent-ink transition-colors group-hover/cb:border-ink-2 group-data-[state=checked]/cb:border-accent-line group-data-[state=checked]/cb:bg-accent"
           >
             <CheckboxPrimitive.Indicator>
               <CheckIcon className="size-3.5" strokeWidth={3} />

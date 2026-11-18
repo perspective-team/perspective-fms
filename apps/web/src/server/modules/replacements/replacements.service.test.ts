@@ -58,7 +58,7 @@ async function setup(sql: Db) {
   await resetSeedFleetState(sql)
   // breakdown lain DT-204 dari histori seed tidak boleh ikut
   await sql`UPDATE breakdown SET status = 'resolved', resolved_at = ${NOW} WHERE unit_id = 'DT-204' AND status <> 'resolved'`
-  return insertBreakdown(sql, {
+  const id = await insertBreakdown(sql, {
     unitId: 'DT-204',
     operatorId: null,
     categoryCode: 'B01',
@@ -69,6 +69,8 @@ async function setup(sql: Db) {
     lat: null,
     reportedAt: new Date(NOW),
   })
+  if (id === null) throw new Error('breakdown test tidak tersimpan')
+  return id
 }
 
 describe.skipIf(skip)('Cari pengganti (DB sungguhan)', () => {
@@ -84,9 +86,11 @@ describe.skipIf(skip)('Cari pengganti (DB sungguhan)', () => {
       expect(v.fleet.id).toBe('F2')
       expect(v.plan.context.mfWithout).toBeCloseTo(1.198, 3)
       expect(v.plan.context.enough).toBe(true)
-      expect(v.plan.candidates[0]?.group).toBe('other_fleet')
-      expect(v.plan.candidates[0]?.source?.fleetId).toBe('F1')
-      expect(v.plan.candidates[0]?.etaMin).not.toBeNull()
+      // truk cadangan standby (seed 40 unit) didahulukan, lalu truk dari fleet lain
+      expect(v.plan.candidates[0]?.group).toBe('standby')
+      const other = v.plan.candidates.find((c) => c.group === 'other_fleet')
+      expect(other?.source?.fleetId).toBe('F1')
+      expect(other?.etaMin).not.toBeNull()
       expect(v.plan.unavailable).toContainEqual({
         unitId: 'DT-305',
         modelId: 'FMX440-8x4',
@@ -184,7 +188,7 @@ describe.skipIf(skip)('Cari pengganti excavator (DB sungguhan)', () => {
     live = liveSnapshotJson({ 'EX-02': { st: 'breakdown' } })
     await resetSeedFleetState(sql)
     await sql`UPDATE breakdown SET status = 'resolved', resolved_at = ${NOW} WHERE unit_id = 'EX-02' AND status <> 'resolved'`
-    return insertBreakdown(sql, {
+    const id = await insertBreakdown(sql, {
       unitId: 'EX-02',
       operatorId: null,
       categoryCode: 'B01',
@@ -195,6 +199,8 @@ describe.skipIf(skip)('Cari pengganti excavator (DB sungguhan)', () => {
       lat: null,
       reportedAt: new Date(NOW),
     })
+    if (id === null) throw new Error('breakdown test tidak tersimpan')
+    return id
   }
 
   const fleet = async (sql: Db, id: string) => {

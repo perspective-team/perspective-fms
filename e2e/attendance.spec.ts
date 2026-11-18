@@ -104,7 +104,9 @@ test.describe('kehadiran', () => {
       const roster = await tablet.request.get(`/api/tablet/roster?unit=${UNIT}`)
       expect(roster.ok()).toBeTruthy()
       const others = (await roster.json()).data.others as { id: string; name: string; unitId: string }[]
-      for (const o of others) expect(Object.keys(o)).not.toContain('employeeNo')
+      // feedback 14 Nov: layar pilih operator memakai foto + NIK, jadi NIK ikut sebelum login (questions.md no. 5);
+      // data simulator tetap tidak keluar
+      for (const o of others) expect(Object.keys(o)).not.toContain('simProfile')
       // 60 menit sebelum ganti shift roster juga memuat crew shift berikutnya; login mereka dihitung shift itu,
       // jadi tidak muncul di Kehadiran shift sekarang. Pilih operator yang ada di tabel Kehadiran yang dibuka.
       const att = await page.request.get('/api/attendance')

@@ -19,6 +19,7 @@ export const TOKEN_NAMES = [
   'st-breakdown',
   'st-offline',
   'sev-serious',
+  'info',
   'chart-1',
   'chart-2',
   'chart-3',
@@ -27,11 +28,15 @@ export const TOKEN_NAMES = [
   'chart-6',
   'gf-loading',
   'gf-dumping',
+  'gf-destination',
+  'gf-waypoint',
   'road-fill',
   'road-casing',
   'sign-face',
   'sign-rim',
   'sign-ink',
+  'map-select',
+  'map-select-casing',
   'status-outline',
 ] as const
 

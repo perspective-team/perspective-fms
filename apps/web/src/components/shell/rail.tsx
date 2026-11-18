@@ -9,6 +9,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { api } from '@/lib/api'
 import { tr } from '@/lib/i18n'
+import { useEventRefetch } from '@/lib/live/event-refetch'
 import { useLive } from '@/lib/live/store'
 import { GROUP_LABEL, type MenuItem, menuForPath } from '@/lib/nav'
 import { cn } from '@/lib/utils'
@@ -35,16 +36,9 @@ function useRailBadges(keys: Set<AccessKey>): Partial<Record<AccessKey, number>>
     queryFn: () => api<{ items: { status: string }[] }>('/api/breakdowns'),
     enabled: keys.has('maintenance'),
   })
-  useEffect(() => {
-    const onMsg = () => void qc.invalidateQueries({ queryKey: ['conversations'] })
-    const onBd = () => void qc.invalidateQueries({ queryKey: ['breakdowns'] })
-    window.addEventListener('fms:message', onMsg)
-    window.addEventListener('fms:breakdown', onBd)
-    return () => {
-      window.removeEventListener('fms:message', onMsg)
-      window.removeEventListener('fms:breakdown', onBd)
-    }
-  }, [qc])
+  // prefix juga mencakup daftar Komunikasi dan papan Breakdown, jadi halaman itu tidak invalidasi sendiri
+  useEventRefetch('fms:message', () => void qc.invalidateQueries({ queryKey: ['conversations'] }))
+  useEventRefetch('fms:breakdown', () => void qc.invalidateQueries({ queryKey: ['breakdowns'] }))
   return {
     alerts: openAlerts,
     chat: convs.data?.reduce((n, c) => n + (c.kind === 'unit' ? c.unread : 0), 0),
@@ -139,7 +133,7 @@ export function Rail({ items: all }: { items: MenuItem[] }) {
                     </span>
                     <span className="hidden text-ui rail-wide:inline">{item.label}</span>
                     {badge > 0 ? (
-                      <span className="tabular absolute top-1 right-1 min-w-4 rounded-full bg-st-breakdown px-1 text-center text-[11px] leading-4 font-semibold text-ink rail-wide:static rail-wide:ml-auto">
+                      <span className="tabular absolute top-1 right-1 min-w-4 rounded-full bg-badge px-1 text-center text-[11px] leading-4 font-semibold text-badge-ink rail-wide:static rail-wide:ml-auto">
                         {badge > 99 ? '99+' : badge}
                         <span className="sr-only"> {tr('baru')}</span>
                       </span>

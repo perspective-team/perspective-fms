@@ -1,63 +1,76 @@
 'use client'
 
-import { fmtDistance, fmtNumber, fmtTime, fmtTimeSec, shiftOverdue, shiftReminderDue } from '@fms/domain'
+import {
+  fmtDistance,
+  fmtNumber,
+  fmtTime,
+  fmtTimeSec,
+  type RouteStep,
+  shiftOverdue,
+  shiftReminderDue,
+} from '@fms/domain'
 import { lineSlice, point, length as turfLength } from '@turf/turf'
 import type { FeatureCollection } from 'geojson'
 import {
   Check,
   ChevronLeft,
   CircleCheck,
-  CircleStop,
-  Cog,
-  Disc,
-  Droplets,
-  Grip,
   Maximize,
   Menu as MenuIcon,
   MessageSquare,
   Moon,
   Navigation,
+  PackageCheck,
+  PackageOpen,
+  Pin,
   Repeat,
-  Settings2,
+  Search,
   Sun,
   TriangleAlert,
   Wrench,
   X,
-  Zap,
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import type { SiteMetaLite } from '@/components/map/style'
+import { OperatorAvatar } from '@/components/operators/operator-avatar'
 import { LanguageSwitch } from '@/components/shell/language-switch'
 import { Button } from '@/components/ui/button'
 import { ApiError, api } from '@/lib/api'
+import { useDraftId } from '@/lib/client-id'
 import { localized, tr } from '@/lib/i18n'
 import { siteNow, useLive } from '@/lib/live/store'
+import { tabletPhotoUrl } from '@/lib/operator-photo'
 import { orderText } from '@/lib/orders'
-import { play } from '@/lib/sound'
+import type { SignCollection } from '@/lib/queries'
+import { audioUnlocked, play, unlock } from '@/lib/sound'
 import { ACTIVITY_LABEL, STATUS_DOT, STATUS_LABEL } from '@/lib/status'
 import { cn } from '@/lib/utils'
 import { AssignmentPanel } from './assignment-card'
 import { showAssignmentCard } from './assignment-view'
+import {
+  DELAY_CODES,
+  IDLE_GROUPS,
+  type IdleGroup,
+  idleLabel,
+  type ReasonOption,
+  reasonStatus,
+  STANDBY_CODES,
+  searchReasons,
+  selectableReasons,
+} from './event-report'
+import { useGuidance } from './guidance'
+import { GuidanceCard } from './guidance-card'
 import { LAYER } from './layers'
+import { OtherUnitCard } from './other-unit-card'
+import { LeaveUnitButton } from './setup-screens'
 import { ShiftEndButton, ShiftEndConfirm, type ShiftEndResult, ShiftEndSheet } from './shift-end'
+import { useLimitAlerts, useSignAlerts } from './sign-alerts'
 import { useTablet } from './store'
 import { TabletMap } from './tablet-map'
 import { TabletToaster } from './tablet-toaster'
 import { useTabletToasts } from './toasts'
 import type { TabletState } from './types'
-
-const CAT_ICON: Record<string, typeof Disc> = {
-  tire: Disc,
-  engine: Cog,
-  hydraulic: Droplets,
-  electric: Zap,
-  gear: Settings2,
-  brake: CircleStop,
-  track: Grip,
-  incident: TriangleAlert,
-  wrench: Wrench,
-}
 
 export const BD_STEPS: { key: string; label: string }[] = localized(
   localized(
@@ -71,33 +84,27 @@ export const BD_STEPS: { key: string; label: string }[] = localized(
   ),
 )
 
-const STANDBY_CODES = ['S01', 'S11', 'S12', 'S13']
-const DELAY_CODES = ['D03', 'D04', 'D05', 'D06']
-
-/** Idle = problem produktivitas (lembar remarks site). Disimpan sebagai status delay dengan kode F/R/P. */
-const IDLE_GROUPS = [
-  { prefix: 'F', label: 'Front', short: 'F' },
-  { prefix: 'R', label: 'Road', short: 'R' },
-  { prefix: 'P', label: 'Disposal', short: 'D' },
-] as const
-type IdleGroup = (typeof IDLE_GROUPS)[number]
-
-/** Kode tampil seperti lembar site: F01 jadi F1, P03 jadi D3. */
-function idleLabel(code: string) {
-  const g = IDLE_GROUPS.find((x) => x.prefix === code[0])
-  return g ? `${g.short}${Number(code.slice(1))}` : code
-}
-
-/** Breakdown kategori "Lainnya": operator wajib tulis kerusakannya. */
+/**
+ * Breakdown dari tablet tanpa kategori (keputusan 11 Nov, docs/14 T-3): disimpan sebagai "Lainnya" dengan tulisan
+ * operator, mekanik/dispatcher memilih kategori aslinya di papan Breakdown.
+ */
 const BD_OTHER = 'B09'
 
-function useClock() {
+/** referensi tetap: unit tanpa rute arahan (hindari hitung ulang posisi di rute tiap render) */
+const NO_STEPS: RouteStep[] = []
+
+function useClock(ms = 1000) {
   const [, set] = useState(0)
   useEffect(() => {
-    const t = setInterval(() => set((n) => n + 1), 1000)
+    const t = setInterval(() => set((n) => n + 1), ms)
     return () => clearInterval(t)
-  }, [])
+  }, [ms])
   return siteNow()
+}
+
+/** Jam bar atas: cuma elemen ini yang render tiap detik, bukan seluruh layar tablet (#38). */
+function TabletClock() {
+  return <span className="tabular ml-auto text-section font-semibold text-ink">{fmtTimeSec(useClock())}</span>
 }
 
 const REMINDED_KEY = 'fms.tablet.reminded'
@@ -180,19 +187,28 @@ export function TabletMain({
   state,
   meta,
   geofences,
+  roads,
+  signs,
   theme,
   onToggleTheme,
   refresh,
   onShiftDone,
+  onLeave,
 }: {
   state: TabletState
   meta: SiteMetaLite
   geofences: FeatureCollection | null
+  /** ruas jalan dari DB (null = file statis di style) */
+  roads: FeatureCollection | null
+  /** rambu dari Site Editor (toast 200 m sebelum rambu di rute) */
+  signs: SignCollection | null
   theme: 'light' | 'dark'
   onToggleTheme: () => void
   refresh: () => void
   /** shift ditutup (atau sesi ternyata sudah tertutup: `null`) */
   onShiftDone: (r: ShiftEndResult) => void
+  /** keluar dari unit sebelum Mulai kerja (sesi sudah ditutup) */
+  onLeave: () => void
 }) {
   const unitId = state.unit?.id ?? ''
   const me = useTablet((s) => s.me)
@@ -202,9 +218,12 @@ export function TabletMain({
   const messages = useTablet((s) => s.messages)
   const breakdown = useTablet((s) => s.breakdown)
   const connected = useTablet((s) => s.connected)
-  const now = useClock()
+  // jam shift, pengingat, "Lewat n mnt" cukup per 30 detik; jam detik ada di TabletClock
+  const now = useClock(30_000)
   const broadcast = usePendingBroadcast()
   const [courseUp, setCourseUp] = useState(true)
+  /** unit lain yang dipencet di peta (kartu info + kamera ikut unit itu) */
+  const [picked, setPicked] = useState<string | null>(null)
   // Shift selesai: modal konfirmasi dulu, baru lembar HM akhir
   const [shiftEnd, setShiftEnd] = useState<'confirm' | 'form' | null>(null)
   const endsAt = state.shift.endsAt
@@ -212,6 +231,8 @@ export function TabletMain({
   useShiftReminder({ sessionKey: `${unitId}:${state.session.loginAt}`, endsAt, now })
 
   const loaded = me?.ld ?? false
+  const activeBd = breakdown && breakdown.status !== 'resolved' ? breakdown : null
+  const isHauler = state.session.unitKind === 'hauler'
   // perintah ikuti rute dari control room lebih diutamakan daripada rute fleet
   const orderRoute = state.orderRoute
   const route = orderRoute
@@ -228,6 +249,25 @@ export function TabletMain({
         ? state.fleet.dumpName
         : state.fleet.loadName
       : null
+  // trip baru (muat/kosong berganti, perintah rute baru) = rambu boleh diumumkan lagi
+  const routeKey = orderRoute
+    ? `order-${orderRoute.orderId}`
+    : `${state.fleet?.id ?? 'none'}-${loaded ? 'haul' : 'ret'}`
+  useSignAlerts({ route, routeKey, me: me ?? null, signs })
+  useLimitAlerts({ route, routeKey, me: me ?? null, roads, geofences })
+  // unit rusak tidak dipandu (kartu arah, suara, dan blok Menuju disembunyikan)
+  const broken = me?.st === 'breakdown' || activeBd !== null
+  // pemandu arah: truk di rute fleet, atau unit apa pun dengan perintah ikuti rute (S6)
+  const steps = broken
+    ? NO_STEPS
+    : orderRoute
+      ? orderRoute.steps
+      : isHauler && state.fleet
+        ? loaded
+          ? state.fleet.haulSteps
+          : state.fleet.retSteps
+        : NO_STEPS
+  const guidance = useGuidance({ steps, route, routeKey, me: me ?? null, dest: destination })
   const remainingM = useMemo(() => {
     if (!route || !me || route.coordinates.length < 2) return null
     try {
@@ -247,6 +287,7 @@ export function TabletMain({
   const unread = messages.filter((m) => m.senderKind === 'dispatcher' && !m.readAt).length
   const limit = me?.lim ?? null
   const over = me != null && limit != null && me.spd > limit
+  const restricted = useTablet((s) => s.restricted)
   const pendingOrders = useTablet((s) => s.orders.length)
   const start = useStartWork({ st: me?.st, refresh })
   const cardShown = showAssignmentCard({
@@ -268,10 +309,19 @@ export function TabletMain({
     return () => clearInterval(t)
   }, [over])
 
+  // halaman dimuat ulang dengan sesi tetap: suara (bunyi + suara arahan) dibuka lagi oleh tap pertama di mana saja
+  useEffect(() => {
+    if (audioUnlocked()) return
+    const open = () => void unlock()
+    document.addEventListener('pointerdown', open, { once: true })
+    return () => document.removeEventListener('pointerdown', open)
+  }, [])
+
   return (
     <div className="relative flex h-dvh flex-col overflow-hidden">
-      {/* bingkai merah overspeed di atas semua isi (ring inset biasa tertutup background anak) */}
-      {over ? (
+      {/* bingkai merah pelanggaran (overspeed, area terlarang) di atas semua isi (ring inset biasa tertutup
+          background anak); penjelasannya di banner atas peta */}
+      {over || restricted ? (
         <div
           aria-hidden
           className={cn(
@@ -283,15 +333,31 @@ export function TabletMain({
       {/* bar atas */}
       <header className="relative flex h-14 shrink-0 items-center gap-4 border-b border-line bg-surface-1 px-4 max-md:gap-2 max-md:px-3">
         <span className="stretch-condensed text-kpi font-semibold text-ink">{unitId}</span>
-        <span className="text-section text-ink max-md:hidden">{state.operator?.name}</span>
+        {state.operator ? (
+          <span className="flex min-w-0 items-center gap-2" data-testid="tablet-operator">
+            {/* foto dekoratif: namanya tetap dibaca pembaca layar (di HP cuma disembunyikan secara visual) */}
+            <OperatorAvatar
+              name={state.operator.name}
+              src={tabletPhotoUrl(state.operator.photoUpdatedAt)}
+              className="size-9 text-dense max-md:size-7"
+            />
+            <span className="flex min-w-0 flex-col leading-tight max-md:sr-only">
+              <span className="truncate text-section text-ink">{state.operator.name}</span>
+              <span className="tabular truncate text-label text-ink-3">
+                {tr('NIK')} {state.operator.employeeNo ?? '-'}
+              </span>
+            </span>
+          </span>
+        ) : null}
         <span className="text-section text-ink-2 max-md:hidden">{state.shift.name}</span>
-        <span className="tabular text-section font-semibold text-ink">{fmtTimeSec(now)}</span>
-        <span className="ml-auto flex items-center gap-2 text-dense text-ink-2">
+        {/* jam di kanan, dekat status koneksi (feedback 14 Nov) */}
+        <TabletClock />
+        <span className="flex items-center gap-2 text-dense text-ink-2">
           <span
             aria-hidden
             className={cn('size-2.5 rounded-full', connected ? 'bg-st-operating' : 'bg-st-breakdown')}
           />
-          <span className="max-md:sr-only">{connected ? tr('Sinyal ok') : tr('Sinyal putus')}</span>
+          <span className="max-md:sr-only">{connected ? tr('Connected') : tr('Terputus')}</span>
         </span>
         {/* HP: Shift selesai tetap di bar atas; tablet: di panel kanan bersama penugasan */}
         <ShiftEndButton
@@ -313,7 +379,7 @@ export function TabletMain({
         {late ? <span aria-hidden className="absolute inset-x-0 -bottom-px h-1 bg-st-breakdown" /> : null}
       </header>
 
-      <div className="grid min-h-0 flex-1 grid-cols-[1fr_440px] max-md:grid-cols-1 max-md:grid-rows-[minmax(0,1fr)_auto]">
+      <div className="grid min-h-0 flex-1 grid-cols-[1fr_560px] max-md:grid-cols-1 max-md:grid-rows-[minmax(0,1fr)_auto]">
         {/* peta navigasi */}
         <div className="relative min-h-0">
           <TabletMap
@@ -321,78 +387,156 @@ export function TabletMain({
             theme={theme}
             unitId={unitId}
             geofences={geofences}
+            roads={roads}
+            signs={signs}
             route={route}
             courseUp={courseUp}
+            selectedId={picked}
+            onSelect={setPicked}
           />
-          <button
-            type="button"
-            onClick={() => setCourseUp(!courseUp)}
-            className="absolute top-3 left-3 flex h-12 items-center gap-2 rounded-control border border-line bg-surface-1/95 px-4 text-dense font-medium text-ink shadow-float"
-          >
-            <Navigation className={cn('size-5', !courseUp && 'text-accent-text')} aria-hidden />
-            {courseUp ? tr('Ikut arah') : tr('Utara di atas')}
-          </button>
+          {/* banner pelanggaran di atas (unit sendiri digambar di bawah tengah peta, jadi tidak tertutup), tombol
+              Ikut arah di bawahnya (pojok kiri atas peta). Kartu arahan ada di panel kanan. */}
+          <div className="pointer-events-none absolute inset-x-3 top-3 flex flex-col items-start gap-2">
+            {over || restricted ? (
+              <ViolationBanner
+                overspeed={over && me && limit != null ? { spd: Math.round(me.spd), limit } : null}
+                zone={restricted?.name ?? null}
+              />
+            ) : null}
+            <button
+              type="button"
+              onClick={() => setCourseUp(!courseUp)}
+              className="pointer-events-auto flex h-12 items-center gap-2 rounded-control border border-line bg-surface-1/95 px-4 text-dense font-medium text-ink shadow-float"
+            >
+              <Navigation className={cn('size-5', !courseUp && 'text-accent-text')} aria-hidden />
+              {courseUp ? tr('Ikut arah') : tr('Utara di atas')}
+            </button>
+          </div>
           <OrderCard loaders={state.loaders} onAccepted={refresh} />
+          {picked ? (
+            <OtherUnitCard
+              id={picked}
+              myId={unitId}
+              delayCodes={state.delayCodes}
+              onBack={() => setPicked(null)}
+            />
+          ) : null}
         </div>
 
         {/* panel kanan */}
         <aside className="flex min-h-0 flex-col divide-y divide-line overflow-y-auto border-l border-line bg-surface-1 max-md:grid max-md:grid-cols-2 max-md:divide-y-0 max-md:border-t max-md:border-l-0">
-          {/* saat Arahan penugasan tampil unit ditahan diam, jadi speed dan Menuju (sama dengan isi kartu) disembunyikan
-              supaya kartu + tombolnya muat di panel kanan (1280x800) dan peta HP tetap kelihatan */}
-          <div
-            className={cn(
-              'flex items-center gap-5 px-5 py-2 max-md:col-span-2 max-md:gap-4 max-md:border-b max-md:border-line max-md:px-4 max-md:py-2',
-              cardShown && 'hidden',
-            )}
-          >
-            <div
-              role="img"
-              aria-label={limit != null ? tr('Batas {0} km/jam', limit) : tr('Batas tidak diketahui')}
-              className="flex size-24 shrink-0 items-center justify-center rounded-full border-[9px] border-sign-rim bg-sign-face max-md:size-16 max-md:border-[6px]"
-              style={{ borderColor: 'var(--sign-rim)', backgroundColor: 'var(--sign-face)' }}
-            >
-              <span
-                className="stretch-condensed tabular text-kpi font-bold"
-                style={{ color: 'var(--sign-ink)' }}
-              >
-                {limit ?? '-'}
-              </span>
-            </div>
-            <div className="flex flex-col">
-              <span
-                className={cn(
-                  'stretch-condensed tabular text-speed font-bold max-md:text-hero',
-                  over ? 'animate-pulse text-st-breakdown' : 'text-ink',
-                )}
-              >
-                {me ? Math.round(me.spd) : '-'}
-              </span>
-              <span className="text-section text-ink-2">{tr('km/jam')}</span>
-            </div>
-          </div>
-          {destination ? (
+          {/* pemandu arah paling atas panel (S6 revisi), peta bebas sama sekali. Tablet: arahan + kolom rambu/speed
+              sebaris (feedback 14 Nov: dua-duanya lebih besar, tinggi total tetap); HP: arahan lalu speed bertumpuk.
+              Saat Arahan penugasan tampil unit ditahan diam, jadi blok ini (dan Menuju) disembunyikan supaya kartu +
+              tombolnya muat di panel kanan (1280x800) dan peta HP tetap kelihatan. */}
+          <div className={cn('flex max-md:col-span-2 max-md:flex-col', cardShown && 'hidden')}>
+            {guidance ? (
+              <GuidanceCard
+                g={guidance}
+                dest={destination}
+                className="flex-1 max-md:border-b max-md:border-b-line"
+              />
+            ) : null}
             <div
               className={cn(
-                'flex flex-col px-5 py-3 max-md:col-span-2 max-md:border-b max-md:border-line max-md:px-4 max-md:py-2',
-                cardShown && 'hidden',
+                'flex items-center max-md:gap-4 max-md:border-b max-md:border-line max-md:px-4 max-md:py-2',
+                guidance
+                  ? 'shrink-0 flex-col justify-center gap-1 border-l border-line px-4 py-1.5 max-md:flex-row max-md:justify-start max-md:border-l-0'
+                  : 'flex-1 gap-5 px-5 py-2',
               )}
             >
-              {/* jarak + ETA sebaris dengan label supaya panel kanan muat penugasan + Shift selesai */}
-              <span className="flex items-center gap-1.5 text-dense text-ink-2">
-                <Navigation className="size-4 shrink-0" aria-hidden />
-                {tr('Menuju')}
-                {remainingM != null ? (
-                  <span className="tabular ml-auto text-section">
-                    {tr(
-                      '{0}, {1} mnt',
-                      fmtDistance(remainingM),
-                      fmtNumber(Math.max(1, Math.round(etaMin ?? 0))),
-                    )}
-                  </span>
-                ) : null}
-              </span>
-              <span className="text-title font-semibold text-ink">{destination}</span>
+              <div
+                role="img"
+                aria-label={limit != null ? tr('Batas {0} km/jam', limit) : tr('Batas tidak diketahui')}
+                className={cn(
+                  'flex shrink-0 items-center justify-center rounded-full border-sign-rim bg-sign-face',
+                  guidance ? 'size-[4.5rem] border-[7px]' : 'size-24 border-[9px]',
+                  'max-md:size-[4.5rem] max-md:border-[7px]',
+                )}
+                style={{ borderColor: 'var(--sign-rim)', backgroundColor: 'var(--sign-face)' }}
+              >
+                <span
+                  className="stretch-condensed tabular text-kpi font-bold"
+                  style={{ color: 'var(--sign-ink)' }}
+                >
+                  {limit ?? '-'}
+                </span>
+              </div>
+              <div
+                className={cn(
+                  'flex',
+                  guidance
+                    ? 'items-baseline gap-1.5'
+                    : 'flex-col max-md:flex-row max-md:items-baseline max-md:gap-2',
+                )}
+              >
+                <span
+                  className={cn(
+                    'stretch-condensed tabular font-bold',
+                    guidance ? 'text-hero leading-none' : 'text-speed max-md:text-hero',
+                    over ? 'animate-pulse text-st-breakdown' : 'text-ink',
+                  )}
+                >
+                  {me ? Math.round(me.spd) : '-'}
+                </span>
+                <span className="text-section font-medium text-ink-2">{tr('km/jam')}</span>
+              </div>
             </div>
+          </div>
+          {destination && !broken ? (
+            <div
+              className={cn(
+                'flex items-center gap-4 px-5 py-3 max-md:col-span-2 max-md:gap-3 max-md:border-b max-md:border-line max-md:px-4 max-md:py-2',
+                cardShown && 'hidden',
+                // truk: blok Menuju sekaligus penanda muatan (docs/14 T-7), tinggi tetap sama supaya panel muat
+                isHauler && me && (loaded ? 'bg-accent text-accent-ink' : 'bg-surface-2'),
+              )}
+            >
+              {isHauler && me ? <LoadIcon loaded={loaded} /> : null}
+              <div className="flex min-w-0 flex-1 flex-col">
+                {/* jarak + ETA sebaris dengan label supaya panel kanan muat penugasan + Shift selesai */}
+                <span
+                  className={cn('flex items-center gap-1.5 text-dense', isHauler && me ? '' : 'text-ink-2')}
+                >
+                  {isHauler && me ? (
+                    <span
+                      role="status"
+                      className="text-title leading-tight font-bold tracking-wide uppercase"
+                    >
+                      {loaded ? tr('Bermuatan') : tr('Kosong')}
+                    </span>
+                  ) : (
+                    <>
+                      <Navigation className="size-4 shrink-0" aria-hidden />
+                      {tr('Menuju')}
+                    </>
+                  )}
+                  {remainingM != null ? (
+                    <span className="tabular ml-auto text-section">
+                      {tr(
+                        '{0}, {1} mnt',
+                        fmtDistance(remainingM),
+                        fmtNumber(Math.max(1, Math.round(etaMin ?? 0))),
+                      )}
+                    </span>
+                  ) : null}
+                </span>
+                <span
+                  className={cn(
+                    'truncate text-title font-semibold',
+                    isHauler && me ? (loaded ? 'text-accent-ink' : 'text-ink') : 'text-ink',
+                  )}
+                >
+                  {isHauler && me ? tr('Menuju {0}', destination) : destination}
+                </span>
+              </div>
+            </div>
+          ) : isHauler && me && !broken ? (
+            <LoadIndicator
+              loaded={loaded}
+              material={state.assignment.material?.name ?? null}
+              className={cn('max-md:col-span-2', cardShown && 'hidden')}
+            />
           ) : null}
           {/* Ritase dan Status berdampingan supaya penugasan + Shift selesai muat di bawahnya */}
           <div className="grid grid-cols-[auto_1fr] divide-x divide-line max-md:col-span-2">
@@ -443,32 +587,17 @@ export function TabletMain({
       </div>
 
       {/* bar bawah */}
-      <footer className="grid h-24 shrink-0 grid-cols-3 gap-3 border-t border-line bg-surface-1 p-3 max-md:h-20 max-md:gap-2 max-md:p-2 [&>button]:max-md:gap-1.5 [&>button]:max-md:px-2 [&>button]:max-md:text-ui [&>button]:max-md:whitespace-normal">
-        {/* nama ikut lembar site "Problem productivity"; status sekarang tetap kelihatan di baris kedua */}
+      <footer className="grid h-24 shrink-0 grid-cols-[2fr_1fr] gap-3 border-t border-line bg-surface-1 p-3 max-md:h-20 max-md:gap-2 max-md:p-2 [&>button]:max-md:gap-1.5 [&>button]:max-md:px-2 [&>button]:max-md:text-ui [&>button]:max-md:whitespace-normal">
+        {/* Laporan Event (docs/14 T-1): satu tombol merah untuk Breakdown + Standby/Delay/Idle. Status sekarang
+            cukup di panel kanan (feedback 12 Nov: chip "Sekarang: ..." dihapus) */}
         <Button
-          variant="secondary"
+          variant="destructive"
           size="touch"
-          className="relative h-full flex-col gap-0.5 overflow-hidden leading-tight"
-          onClick={() => setOverlay('status')}
+          className="h-full min-w-0 text-title max-md:text-section"
+          onClick={() => setOverlay(activeBd ? 'breakdown' : 'status')}
         >
-          {/* warna status sama dengan peta control room; garis kiri + titik, tombol tidak diisi penuh
-              supaya tidak tertukar dengan tombol merah Lapor breakdown */}
-          {me ? (
-            <span aria-hidden className={cn('absolute inset-y-0 left-0 w-1.5', STATUS_DOT[me.st])} />
-          ) : null}
-          <span>{tr('Problem productivity')}</span>
-          {/* "Sekarang: Delay: Isi BBM" (sama dengan panel Status); HP: tanpa "Sekarang:", satu baris terpotong */}
-          <span className="flex max-w-full min-w-0 items-center gap-1.5 text-dense font-normal text-ink-2">
-            {me ? (
-              <span aria-hidden className={cn('size-2.5 shrink-0 rounded-full', STATUS_DOT[me.st])} />
-            ) : null}
-            <span className="truncate max-md:hidden">{tr('Sekarang: {0}', statusText)}</span>
-            <span className="truncate md:hidden">{statusText}</span>
-          </span>
-        </Button>
-        <Button variant="destructive" size="touch" className="h-full" onClick={() => setOverlay('breakdown')}>
-          <Wrench />{' '}
-          {breakdown && breakdown.status !== 'resolved' ? tr('Status breakdown') : tr('Lapor breakdown')}
+          <Wrench className="size-6 max-md:size-5" aria-hidden />
+          {activeBd ? tr('Status breakdown') : tr('Laporan Event')}
         </Button>
         <Button
           variant="secondary"
@@ -485,11 +614,13 @@ export function TabletMain({
         </Button>
       </footer>
 
-      {overlay === 'status' ? (
-        <StatusSheet state={state} statusText={statusText} onClose={() => setOverlay(null)} />
-      ) : null}
-      {overlay === 'breakdown' ? (
-        <BreakdownSheet state={state} onClose={() => setOverlay(null)} refresh={refresh} />
+      {overlay === 'status' || overlay === 'breakdown' ? (
+        <EventSheet
+          state={state}
+          statusText={statusText}
+          onClose={() => setOverlay(null)}
+          refresh={refresh}
+        />
       ) : null}
       {overlay === 'chat' ? <ChatSheet state={state} onClose={() => setOverlay(null)} /> : null}
       <TabletToaster
@@ -527,7 +658,6 @@ export function TabletMain({
             className="mb-3 w-full justify-center"
             itemClassName="min-h-16 flex-1 text-section"
           />
-          {/* tidak ada tombol Keluar: satu-satunya jalan keluar operator adalah Shift selesai */}
           <div className="grid grid-cols-2 gap-3 max-md:grid-cols-1">
             <Button variant="secondary" size="touch" onClick={onToggleTheme}>
               {theme === 'dark' ? <Sun /> : <Moon />} {theme === 'dark' ? tr('Tema siang') : tr('Tema malam')}
@@ -540,9 +670,125 @@ export function TabletMain({
               <Maximize /> {tr('Layar penuh')}
             </Button>
           </div>
+          {/* keluar: sebelum Mulai kerja cukup logout; sesudahnya wajib lewat Shift selesai (HM akhir + ringkasan) */}
+          <div className="mt-3 flex flex-col gap-2 border-t border-line pt-3">
+            {cardShown ? (
+              <LeaveUnitButton onLeft={onLeave} className="w-full" />
+            ) : (
+              <>
+                <ShiftEndButton
+                  endsAt={endsAt}
+                  now={now}
+                  onClick={() => {
+                    setOverlay(null)
+                    setShiftEnd('confirm')
+                  }}
+                  className="w-full"
+                />
+                <p className="text-dense text-ink-2">
+                  {tr('Kerja sudah dimulai: keluar dari unit lewat Shift selesai.')}
+                </p>
+              </>
+            )}
+          </div>
         </Sheet>
       ) : null}
     </div>
+  )
+}
+
+/**
+ * Banner pelanggaran di atas peta, tampil selama bingkai merah tampil: overspeed (batas dari rambu/zona/ruas) dan/atau
+ * area terlarang yang sedang dimasuki. Tidak bisa dipencet (peta di bawahnya tetap bisa disentuh).
+ */
+function ViolationBanner({
+  overspeed,
+  zone,
+}: {
+  overspeed: { spd: number; limit: number } | null
+  zone: string | null
+}) {
+  return (
+    <div
+      role="alert"
+      aria-label={tr('Pelanggaran')}
+      className="flex w-full max-w-[560px] items-center gap-3 rounded-float border-2 border-st-breakdown bg-surface-1 p-3 shadow-float max-md:p-2"
+    >
+      <span
+        aria-hidden
+        className="flex size-11 shrink-0 items-center justify-center rounded-control bg-st-breakdown text-bg max-md:size-9"
+      >
+        <TriangleAlert className="size-6 max-md:size-5" />
+      </span>
+      <div className="flex min-w-0 flex-col">
+        {overspeed ? (
+          <span className="tabular text-title font-semibold text-ink max-md:text-section">
+            {tr('Overspeed {0} / {1} km/jam', overspeed.spd, overspeed.limit)}
+          </span>
+        ) : null}
+        {zone ? (
+          <span className="text-title font-semibold text-ink max-md:text-section">
+            {tr('Masuk zona terlarang: {0}', zone)}
+          </span>
+        ) : null}
+      </div>
+    </div>
+  )
+}
+
+/**
+ * Penanda muatan truk (docs/14 T-7): blok penuh lebar dengan ikon + tulisan besar, bukan warna saja.
+ * Bermuatan = kuning aksen penuh, Kosong = abu-abu bergaris. Sumbernya `ld` dari worker (geofence muat/buang).
+ */
+function LoadIndicator({
+  loaded,
+  material,
+  className,
+}: {
+  loaded: boolean
+  material: string | null
+  className?: string
+}) {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className={cn(
+        'flex items-center gap-4 px-5 py-3 max-md:gap-3 max-md:px-4 max-md:py-2',
+        loaded ? 'bg-accent text-accent-ink' : 'bg-surface-2 text-ink',
+        className,
+      )}
+    >
+      <LoadIcon loaded={loaded} />
+      <span className="flex min-w-0 flex-col">
+        <span className="stretch-condensed text-kpi leading-none font-bold tracking-wide uppercase max-md:text-title">
+          {loaded ? tr('Bermuatan') : tr('Kosong')}
+        </span>
+        <span className={cn('truncate text-dense', loaded ? 'text-accent-ink' : 'text-ink-2')}>
+          {loaded
+            ? material
+              ? tr('Membawa {0} ke area disposal', material)
+              : tr('Menuju area disposal')
+            : tr('Menuju front untuk dimuat')}
+        </span>
+      </span>
+    </div>
+  )
+}
+
+/** Kotak ikon muatan: terisi gelap saat bermuatan, garis putus-putus saat kosong (bentuk beda, bukan warna saja). */
+function LoadIcon({ loaded }: { loaded: boolean }) {
+  const Icon = loaded ? PackageCheck : PackageOpen
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        'flex size-12 shrink-0 items-center justify-center rounded-control border-2 max-md:size-10',
+        loaded ? 'border-accent-ink bg-accent-ink text-accent' : 'border-dashed border-ink-2 text-ink-2',
+      )}
+    >
+      <Icon className="size-7 max-md:size-6" />
+    </span>
   )
 }
 
@@ -587,14 +833,153 @@ function CurrentStatus({ text }: { text: string }) {
   )
 }
 
-function StatusSheet({
+/** Satu tombol alasan: kode kecil + nama, pin kalau disematkan, cincin + centang kalau sedang berlaku. */
+function ReasonButton({
+  c,
+  active,
+  busy,
+  onPick,
+  showKind,
+}: {
+  c: ReasonOption
+  active: boolean
+  busy: boolean
+  onPick: () => void
+  /** hasil cari: tampilkan jenisnya (Standby / Delay / Idle Front ...) */
+  showKind?: boolean
+}) {
+  const idle = IDLE_GROUPS.find((g) => g.prefix === c.code[0])
+  const standby = c.category === 'standby'
+  const kind = idle ? tr('Idle {0}', idle.label) : standby ? 'Standby' : 'Delay'
+  return (
+    <button
+      type="button"
+      disabled={busy}
+      aria-pressed={active}
+      onClick={onPick}
+      className={cn(
+        'flex min-h-20 items-center gap-3 rounded-control border border-line bg-surface-1 px-4 py-2 text-left active:bg-surface-3 disabled:opacity-50',
+        active && ACTIVE_RING,
+      )}
+    >
+      <span
+        className={cn(
+          'tabular flex size-12 shrink-0 items-center justify-center rounded-control text-section font-bold',
+          standby ? 'bg-st-standby/15 text-st-standby' : 'bg-st-delay/15 text-st-delay',
+        )}
+      >
+        {idle ? idleLabel(c.code) : c.code}
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="text-section font-semibold break-words text-ink">{c.name}</span>
+        {showKind || c.pinned ? (
+          <span className="flex items-center gap-1 text-dense text-ink-2">
+            {c.pinned ? <Pin className="size-3.5 shrink-0 text-accent-text" aria-hidden /> : null}
+            {[showKind ? kind : null, c.pinned ? tr('Disematkan') : null].filter(Boolean).join(', ')}
+          </span>
+        ) : null}
+      </span>
+      {active ? <Check className="size-6 shrink-0 text-accent-text" aria-hidden /> : null}
+    </button>
+  )
+}
+
+/**
+ * Laporan breakdown di lembar Laporan Event: operator cukup menulis kerusakannya (tanpa pilih kategori), lokasi
+ * terkirim otomatis. Kategori dipilih mekanik/dispatcher di papan Breakdown.
+ */
+function BreakdownReport({ refresh }: { refresh: () => void }) {
+  const loc = useTablet((s) => s.me?.loc)
+  const [note, setNote] = useState('')
+  const [busy, setBusy] = useState(false)
+  const text = note.trim()
+  const ok = text.length >= 3
+  const send = async () => {
+    setBusy(true)
+    try {
+      await api('/api/tablet/breakdown', { method: 'POST', json: { categoryCode: BD_OTHER, note: text } })
+      toast.success(tr('Laporan breakdown terkirim ke control room'))
+      // overlay tetap terbuka: lembar berganti jadi Status breakdown begitu breakdown masuk state
+      useTablet.setState({ overlay: 'breakdown' })
+      refresh()
+      // tetap terkunci sampai lembar berganti: tap kedua dulu kirim POST lagi dan dapat 409 "masih punya breakdown"
+    } catch (e) {
+      toast.error(e instanceof ApiError ? e.message : tr('Laporan belum terkirim, coba lagi'))
+      setBusy(false)
+    }
+  }
+  return (
+    <form
+      aria-labelledby="bd-title"
+      className="flex flex-col gap-3 rounded-control border-2 border-st-breakdown/70 bg-st-breakdown/10 p-4"
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (ok) void send()
+      }}
+    >
+      <div className="flex items-center gap-3">
+        <span className="flex size-12 shrink-0 items-center justify-center rounded-control bg-st-breakdown text-bg">
+          <Wrench className="size-6" aria-hidden />
+        </span>
+        <div className="flex min-w-0 flex-col">
+          <h3 id="bd-title" className="text-title font-semibold text-ink">
+            Breakdown
+          </h3>
+          <span className="text-dense text-ink-2">
+            {loc
+              ? tr('Unit rusak? Tulis kerusakannya. Lokasi {0} terkirim otomatis.', loc)
+              : tr('Unit rusak? Tulis kerusakannya. Lokasi terkirim otomatis.')}
+          </span>
+        </div>
+      </div>
+      <label htmlFor="bd-note" className="sr-only">
+        {tr('Tulis kerusakannya')}
+      </label>
+      <textarea
+        // biome-ignore lint/a11y/noAutofocus: operator baru menekan Lapor breakdown, langsung menulis kerusakannya
+        autoFocus
+        id="bd-note"
+        value={note}
+        onChange={(e) => setNote(e.target.value)}
+        maxLength={500}
+        rows={3}
+        placeholder={tr('Contoh: ban kanan belakang bocor, rem bunyi, AC mati')}
+        aria-describedby="bd-note-hint"
+        aria-required
+        className="min-h-28 w-full resize-none rounded-control border-2 border-line bg-surface-1 p-4 text-section text-ink placeholder:text-ink-3 focus:border-accent-line focus:outline-none"
+      />
+      <div id="bd-note-hint" className="flex items-center justify-between gap-4 text-dense">
+        <span className="text-ink-2">{tr('Minimal 3 huruf. Mekanik yang menentukan kategorinya.')}</span>
+        <span className="tabular shrink-0 text-ink-3">{note.length} / 500</span>
+      </div>
+      <Button
+        type="submit"
+        variant="destructive"
+        size="touch"
+        className="h-16 text-title max-md:text-section"
+        disabled={busy || !ok}
+      >
+        <Wrench /> {tr('Kirim laporan breakdown')}
+      </Button>
+    </form>
+  )
+}
+
+/**
+ * Lembar Laporan Event (docs/14 T-1..T-3): Lanjut operasi, laporan Breakdown, dan problem productivity (Standby,
+ * Delay, Idle) dengan kotak cari. Urutan alasan: disematkan (Master Data) dulu, lalu paling sering dipakai unit ini
+ * 7 hari terakhir.
+ */
+function EventReportSheet({
   state,
   statusText,
   onClose,
+  refresh,
 }: {
   state: TabletState
   statusText: string
   onClose: () => void
+  refresh: () => void
 }) {
   const st = useTablet((s) => s.me?.st)
   const rs = useTablet((s) => s.me?.rs)
@@ -613,10 +998,38 @@ function StatusSheet({
     }
   }
   const [group, setGroup] = useState<IdleGroup | null>(null)
-  const codes = state.delayCodes
-  const pick = (list: string[]) =>
-    list.map((k) => codes.find((c) => c.code === k)).filter((c) => c !== undefined)
+  const [q, setQ] = useState('')
+  const codes = useMemo(() => selectableReasons(state.delayCodes), [state.delayCodes])
+  const pick = (list: string[]) => codes.filter((c) => list.includes(c.code))
   const groupCodes = (g: IdleGroup) => codes.filter((c) => c.code.startsWith(g.prefix))
+  const choose = (c: ReasonOption) =>
+    void set(
+      reasonStatus(c),
+      c.code,
+      IDLE_GROUPS.some((g) => g.prefix === c.code[0]) ? `${idleLabel(c.code)} ${c.name}` : c.name,
+    )
+  const found = q.trim() ? searchReasons(codes, q) : null
+  // Lapor breakdown dibuka dari tombol merah di atas (feedback 14 Nov: dulu di paling bawah, harus digulir)
+  const [bdForm, setBdForm] = useState(false)
+
+  if (bdForm) {
+    return (
+      <Sheet title={tr('Lapor breakdown')} onClose={onClose}>
+        <div className="flex flex-col gap-4 p-1.5">
+          <Button
+            key="back"
+            variant="secondary"
+            size="touch"
+            className="self-start"
+            onClick={() => setBdForm(false)}
+          >
+            <ChevronLeft /> {tr('Kembali|nav')}
+          </Button>
+          <BreakdownReport refresh={refresh} />
+        </div>
+      </Sheet>
+    )
+  }
 
   if (group) {
     return (
@@ -635,28 +1048,15 @@ function StatusSheet({
           <CurrentStatus text={statusText} />
           <p className="text-section text-ink-2">{tr('Pilih masalah yang bikin unit idle.')}</p>
           <div className="grid grid-cols-3 gap-3 max-md:grid-cols-1">
-            {groupCodes(group).map((c) => {
-              const active = isActive('delay', c.code)
-              return (
-                <button
-                  key={c.code}
-                  type="button"
-                  disabled={busy}
-                  aria-pressed={active}
-                  onClick={() => void set('delay', c.code, `${idleLabel(c.code)} ${c.name}`)}
-                  className={cn(
-                    'flex h-20 items-center gap-4 rounded-control border border-line bg-surface-1 px-4 text-left text-section font-semibold text-ink active:bg-surface-3 disabled:opacity-50',
-                    active && ACTIVE_RING,
-                  )}
-                >
-                  <span className="tabular flex size-12 shrink-0 items-center justify-center rounded-control bg-st-delay/15 text-section font-bold text-st-delay">
-                    {idleLabel(c.code)}
-                  </span>
-                  {c.name}
-                  {active ? <Check className="ml-auto size-6 shrink-0 text-accent-text" aria-hidden /> : null}
-                </button>
-              )
-            })}
+            {groupCodes(group).map((c) => (
+              <ReasonButton
+                key={c.code}
+                c={c}
+                busy={busy}
+                active={isActive('delay', c.code)}
+                onPick={() => choose(c)}
+              />
+            ))}
           </div>
         </div>
       </Sheet>
@@ -664,81 +1064,166 @@ function StatusSheet({
   }
 
   return (
-    <Sheet title={tr('Problem productivity')} onClose={onClose}>
-      {/* p-1.5: cincin tombol aktif (ring + offset 5 px) tidak terpotong tepi gulir */}
-      <div className="flex flex-col gap-6 p-1.5">
-        <CurrentStatus text={statusText} />
-        <Button
-          size="touch"
-          className={cn('h-20 text-title', isActive('operating', null) && ACTIVE_RING)}
-          disabled={busy}
-          aria-pressed={isActive('operating', null)}
-          onClick={() => void set('operating', null, tr('Operasi'))}
-        >
-          {isActive('operating', null) ? <Check /> : null}
-          {tr('Lanjut operasi')}
-        </Button>
-        {(
-          [
-            { title: 'Standby', status: 'standby', list: STANDBY_CODES },
-            { title: 'Delay', status: 'delay', list: DELAY_CODES },
-          ] as const
-        ).map((sec) => (
-          <section key={sec.status}>
-            <h3 className="mb-3 text-section font-semibold text-ink-2">{sec.title}</h3>
-            <div className="grid grid-cols-4 gap-3 max-md:grid-cols-2">
-              {pick([...sec.list]).map((c) => {
-                const active = isActive(sec.status, c.code)
-                return (
-                  <Button
-                    key={c.code}
-                    variant="secondary"
-                    size="touch"
-                    className={cn('h-20 whitespace-normal', active && ACTIVE_RING)}
-                    disabled={busy}
-                    aria-pressed={active}
-                    onClick={() => void set(sec.status, c.code, c.name)}
-                  >
-                    {active ? <Check className="text-accent-text" /> : null}
-                    {c.name}
-                  </Button>
-                )
-              })}
-            </div>
-          </section>
-        ))}
-        <section>
-          <h3 className="mb-3 text-section font-semibold text-ink-2">Idle</h3>
-          <div className="grid grid-cols-3 gap-3 max-md:grid-cols-1">
-            {IDLE_GROUPS.map((g) => {
-              const active = st === 'delay' && rs?.[0] === g.prefix
-              return (
-                <button
-                  key={g.prefix}
-                  type="button"
-                  disabled={busy}
-                  aria-pressed={active}
-                  onClick={() => setGroup(g)}
-                  className={cn(
-                    'flex h-24 items-center gap-4 rounded-control border border-st-delay/60 bg-st-delay/10 px-5 text-left active:bg-st-delay/20 disabled:opacity-50 max-md:h-20',
-                    active && ACTIVE_RING,
-                  )}
-                >
-                  <span className="stretch-condensed flex size-14 shrink-0 items-center justify-center rounded-control bg-st-delay text-kpi font-bold text-bg max-md:size-12 max-md:text-title">
-                    {g.short}
-                  </span>
-                  <span className="flex flex-col">
-                    <span className="text-title font-semibold text-ink">{g.label}</span>
-                    <span className="text-dense text-ink-2">{tr('{0} masalah', groupCodes(g).length)}</span>
-                  </span>
-                  {active ? <Check className="ml-auto size-6 shrink-0 text-accent-text" aria-hidden /> : null}
-                </button>
-              )
-            })}
+    <Sheet title={tr('Laporan Event')} onClose={onClose}>
+      {/* p-1.5: cincin tombol aktif (ring + offset 5 px) tidak terpotong tepi gulir.
+          Satu kolom (feedback 12 Nov): status, Lanjut operasi + Lapor breakdown sebaris (feedback 14 Nov: breakdown
+          kelihatan tanpa gulir), cari, alasan Standby/Delay, Idle. */}
+      <div className="flex flex-col gap-6 p-1.5 max-md:gap-5">
+        <div className="flex flex-col gap-4">
+          <CurrentStatus text={statusText} />
+          <div className="grid grid-cols-2 gap-3 max-md:grid-cols-1">
+            <Button
+              size="touch"
+              className={cn('h-20 text-title', isActive('operating', null) && ACTIVE_RING)}
+              disabled={busy}
+              aria-pressed={isActive('operating', null)}
+              onClick={() => void set('operating', null, tr('Operasi'))}
+            >
+              {isActive('operating', null) ? <Check /> : null}
+              {tr('Lanjut operasi')}
+            </Button>
+            <Button
+              variant="destructive"
+              size="touch"
+              className="h-20 text-title"
+              disabled={busy}
+              onClick={() => setBdForm(true)}
+            >
+              <Wrench aria-hidden /> {tr('Lapor breakdown')}
+            </Button>
           </div>
-        </section>
+        </div>
+        <div className="flex min-w-0 flex-col gap-6 max-md:gap-5">
+          <div className="relative">
+            <Search
+              className="pointer-events-none absolute top-1/2 left-4 size-6 -translate-y-1/2 text-ink-3"
+              aria-hidden
+            />
+            <input
+              type="search"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder={tr('Cari: hujan, licin, BBM')}
+              aria-label={tr('Cari masalah')}
+              className="h-16 w-full rounded-control border-2 border-line bg-surface-1 pr-16 pl-13 text-section text-ink placeholder:text-ink-3 focus:border-accent-line focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+            />
+            {q ? (
+              <button
+                type="button"
+                onClick={() => setQ('')}
+                aria-label={tr('Hapus pencarian')}
+                className="absolute top-1/2 right-2 flex size-12 -translate-y-1/2 items-center justify-center rounded-control text-ink-2 active:bg-surface-3"
+              >
+                <X className="size-6" aria-hidden />
+              </button>
+            ) : null}
+          </div>
+          {found ? (
+            <section aria-label={tr('Hasil cari')}>
+              <h3 className="mb-3 text-section font-semibold text-ink-2">
+                {tr('{0} alasan cocok', found.length)}
+              </h3>
+              {found.length === 0 ? (
+                <p className="rounded-control border border-line bg-surface-1 px-4 py-5 text-section text-ink-2">
+                  {tr('Tidak ada yang cocok. Coba kata lain, atau tekan Lapor breakdown kalau unit rusak.')}
+                </p>
+              ) : (
+                <div className="grid grid-cols-4 gap-3 max-lg:grid-cols-2 max-md:grid-cols-1">
+                  {found.map((c) => (
+                    <ReasonButton
+                      key={c.code}
+                      c={c}
+                      busy={busy}
+                      showKind
+                      active={isActive(reasonStatus(c), c.code)}
+                      onPick={() => choose(c)}
+                    />
+                  ))}
+                </div>
+              )}
+            </section>
+          ) : (
+            <>
+              {(
+                [
+                  { title: 'Standby', status: 'standby', list: STANDBY_CODES },
+                  { title: 'Delay', status: 'delay', list: DELAY_CODES },
+                ] as const
+              ).map((sec) => (
+                <section key={sec.status}>
+                  <h3 className="mb-3 text-section font-semibold text-ink-2">{sec.title}</h3>
+                  <div className="grid grid-cols-4 gap-3 max-lg:grid-cols-2 max-md:grid-cols-1">
+                    {pick([...sec.list]).map((c) => (
+                      <ReasonButton
+                        key={c.code}
+                        c={c}
+                        busy={busy}
+                        active={isActive(sec.status, c.code)}
+                        onPick={() => choose(c)}
+                      />
+                    ))}
+                  </div>
+                </section>
+              ))}
+              <IdleSection
+                groups={IDLE_GROUPS}
+                count={(g) => groupCodes(g).length}
+                active={(g) => st === 'delay' && rs?.[0] === g.prefix}
+                busy={busy}
+                onOpen={setGroup}
+              />
+            </>
+          )}
+        </div>
       </div>
     </Sheet>
+  )
+}
+
+function IdleSection({
+  groups,
+  count,
+  active: isGroupActive,
+  busy,
+  onOpen,
+}: {
+  groups: readonly IdleGroup[]
+  count: (g: IdleGroup) => number
+  active: (g: IdleGroup) => boolean
+  busy: boolean
+  onOpen: (g: IdleGroup) => void
+}) {
+  return (
+    <section>
+      <h3 className="mb-3 text-section font-semibold text-ink-2">Idle</h3>
+      <div className="grid grid-cols-3 gap-3 max-md:grid-cols-1">
+        {groups.map((g) => {
+          const active = isGroupActive(g)
+          return (
+            <button
+              key={g.prefix}
+              type="button"
+              disabled={busy}
+              aria-pressed={active}
+              onClick={() => onOpen(g)}
+              className={cn(
+                'flex h-24 items-center gap-4 rounded-control border border-st-delay/60 bg-st-delay/10 px-4 text-left active:bg-st-delay/20 disabled:opacity-50 max-md:h-20',
+                active && ACTIVE_RING,
+              )}
+            >
+              <span className="stretch-condensed flex size-14 shrink-0 items-center justify-center rounded-control bg-st-delay text-kpi font-bold text-bg max-md:size-12 max-md:text-title">
+                {g.short}
+              </span>
+              <span className="flex min-w-0 flex-col">
+                <span className="text-title font-semibold text-ink">{g.label}</span>
+                <span className="text-dense text-ink-2">{tr('{0} masalah', count(g))}</span>
+              </span>
+              {active ? <Check className="ml-auto size-6 shrink-0 text-accent-text" aria-hidden /> : null}
+            </button>
+          )
+        })}
+      </div>
+    </section>
   )
 }
 
@@ -788,8 +1273,8 @@ function ActiveBreakdown({
   const idx = BD_STEPS.findIndex((s) => s.key === b.status)
   return (
     <Sheet title={tr('Status breakdown')} onClose={onClose}>
-      {/* lg: dua kartu setinggi layar, langkah progres merenggang rata supaya tidak ada ruang kosong */}
-      <div className="grid gap-5 lg:min-h-full lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] max-md:gap-3">
+      {/* lg: dua kartu setinggi isinya (feedback 14 Nov: kartu kiri setinggi layar menyisakan ruang kosong besar) */}
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] max-md:gap-3">
         <section className="flex flex-col gap-5 rounded-control border border-st-breakdown/60 bg-st-breakdown/10 p-6 max-md:gap-4 max-md:p-4">
           <div className="flex items-center gap-4">
             <span className="flex size-14 shrink-0 items-center justify-center rounded-control bg-st-breakdown text-bg">
@@ -818,7 +1303,7 @@ function ActiveBreakdown({
 
           {b.description ? <DescriptionLines text={b.description} /> : null}
 
-          <div className="mt-auto flex items-center justify-between gap-4 rounded-control bg-surface-1 px-4 py-3 max-md:flex-col max-md:items-stretch">
+          <div className="flex items-center justify-between gap-4 rounded-control bg-surface-1 px-4 py-3 max-md:flex-col max-md:items-stretch">
             <p className="text-section text-ink-2">
               {tr('Unit belum bisa dipakai sampai control room menyelesaikan perbaikan.')}
             </p>
@@ -835,13 +1320,13 @@ function ActiveBreakdown({
 
         <section className="flex flex-col gap-4 rounded-control border border-line bg-surface-1 p-6 max-md:p-4">
           <h3 className="text-section font-semibold text-ink-2">{tr('Progres penanganan')}</h3>
-          <ol className="flex flex-col lg:flex-1">
+          <ol className="flex flex-col">
             {BD_STEPS.map((s, i) => {
               const done = i < idx
               const current = i === idx
               const last = i === BD_STEPS.length - 1
               return (
-                <li key={s.key} className={cn('flex gap-4', last ? '' : 'lg:flex-1')}>
+                <li key={s.key} className="flex gap-4">
                   <div className="flex flex-col items-center">
                     <span
                       className={cn(
@@ -849,7 +1334,7 @@ function ActiveBreakdown({
                         done
                           ? 'border-st-operating bg-st-operating text-bg'
                           : current
-                            ? 'border-accent bg-accent text-accent-ink'
+                            ? 'border-accent-line bg-accent text-accent-ink'
                             : 'border-line text-ink-3',
                       )}
                     >
@@ -883,149 +1368,30 @@ function ActiveBreakdown({
   )
 }
 
-function BreakdownSheet({
+/** Overlay status/breakdown: breakdown masih terbuka = Status breakdown, selain itu lembar Laporan Event. */
+function EventSheet({
   state,
+  statusText,
   onClose,
   refresh,
 }: {
   state: TabletState
+  statusText: string
   onClose: () => void
   refresh: () => void
 }) {
   const breakdown = useTablet((s) => s.breakdown)
-  const me = useTablet((s) => s.me)
-  const [busy, setBusy] = useState(false)
-  const [other, setOther] = useState(false)
-  const [note, setNote] = useState('')
   const active = breakdown && breakdown.status !== 'resolved' ? breakdown : null
-
   if (active) return <ActiveBreakdown b={active} onClose={onClose} />
-
-  const send = async (categoryCode: string, text?: string) => {
-    setBusy(true)
-    try {
-      await api('/api/tablet/breakdown', { method: 'POST', json: { categoryCode, note: text } })
-      toast.success(tr('Laporan breakdown terkirim ke control room'))
-      refresh()
-    } catch (e) {
-      toast.error(e instanceof ApiError ? e.message : tr('Laporan belum terkirim, coba lagi'))
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  if (other) {
-    const text = note.trim()
-    return (
-      <Sheet title={tr('Lapor breakdown: lainnya')} onClose={onClose}>
-        {/* penuh lebar dan tinggi: ringkasan di atas, kotak teks mengisi sisa layar, tombol di bawah */}
-        <form
-          className="flex h-full min-h-112 w-full flex-col gap-4"
-          onSubmit={(e) => {
-            e.preventDefault()
-            if (text.length >= 3) void send(BD_OTHER, text)
-          }}
-        >
-          <div className="flex items-center gap-4 rounded-control border border-st-breakdown/60 bg-st-breakdown/10 px-5 py-4 max-md:px-4 max-md:py-3">
-            <span className="flex size-12 shrink-0 items-center justify-center rounded-control bg-st-breakdown text-bg">
-              <Wrench className="size-6" />
-            </span>
-            <div className="flex min-w-0 flex-col">
-              <span className="text-section font-semibold text-ink">{tr('Kerusakan lainnya')}</span>
-              <span className="text-dense text-ink-2">
-                {me?.loc
-                  ? tr('Lokasi {0} terkirim otomatis ke control room.', me.loc)
-                  : tr('Lokasi terkirim otomatis ke control room.')}
-              </span>
-            </div>
-          </div>
-
-          <div className="flex min-h-0 flex-1 flex-col gap-2">
-            <label htmlFor="bd-note" className="text-section font-semibold text-ink">
-              {tr('Tulis kerusakannya')}
-              <span className="ml-0.5 text-st-breakdown" aria-hidden>
-                *
-              </span>
-            </label>
-            <textarea
-              id="bd-note"
-              // biome-ignore lint/a11y/noAutofocus: operator baru memilih Lainnya, langsung mengetik
-              autoFocus
-              required
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              maxLength={500}
-              placeholder={tr('Contoh: AC mati, kaca depan retak, bunyi aneh di gardan')}
-              aria-describedby="bd-note-hint"
-              className="min-h-40 w-full flex-1 resize-none rounded-control border-2 border-line bg-surface-1 p-5 text-section text-ink placeholder:text-ink-3 focus:border-accent focus:outline-none"
-            />
-            <div id="bd-note-hint" className="flex items-center justify-between gap-4 text-dense">
-              <span className={text.length >= 3 ? 'text-ink-3' : 'text-ink-2'}>
-                {tr('Minimal 3 huruf. Tulis bagian yang rusak dan gejalanya.')}
-              </span>
-              <span className="tabular shrink-0 text-ink-3">{note.length} / 500</span>
-            </div>
-          </div>
-
-          <div className="flex gap-3 border-t border-line pt-4 max-md:gap-2">
-            <Button
-              type="button"
-              variant="secondary"
-              size="touch"
-              className="h-20 px-8 max-md:h-16 max-md:px-4"
-              onClick={() => setOther(false)}
-            >
-              <ChevronLeft /> {tr('Kembali|nav')}
-            </Button>
-            <Button
-              type="submit"
-              variant="destructive"
-              size="touch"
-              className="h-20 min-w-0 flex-1 text-title max-md:h-16 max-md:text-section"
-              disabled={busy || text.length < 3}
-            >
-              <Wrench /> {tr('Kirim laporan')}
-            </Button>
-          </div>
-        </form>
-      </Sheet>
-    )
-  }
-
-  return (
-    <Sheet title={tr('Lapor breakdown')} onClose={onClose}>
-      <p className="mb-4 text-section text-ink-2">
-        {tr(
-          'Pilih jenis kerusakan. Lokasi {0}terkirim otomatis ke control room.',
-          me?.loc ? `(${me.loc}) ` : '',
-        )}
-      </p>
-      <div className="grid grid-cols-3 gap-3 max-md:grid-cols-2">
-        {state.breakdownCategories.map((c) => {
-          const Icon = CAT_ICON[c.icon] ?? Wrench
-          return (
-            <button
-              key={c.code}
-              type="button"
-              disabled={busy}
-              onClick={() => (c.code === BD_OTHER ? setOther(true) : void send(c.code))}
-              className="flex h-32 flex-col items-center justify-center gap-3 rounded-control px-2 text-center max-md:h-28 border border-line bg-surface-1 text-section font-semibold text-ink active:bg-surface-3 disabled:opacity-50"
-            >
-              <Icon className="size-10 text-st-breakdown" aria-hidden />
-              {c.name}
-            </button>
-          )
-        })}
-      </div>
-    </Sheet>
-  )
+  // belum ada breakdown terbuka (mis. baru terkirim, state belum masuk): lembar Laporan Event
+  return <EventReportSheet state={state} statusText={statusText} onClose={onClose} refresh={refresh} />
 }
 
 function ChatSheet({ state, onClose }: { state: TabletState; onClose: () => void }) {
   const messages = useTablet((s) => s.messages)
-  const me = useTablet((s) => s.me)
+  // boolean saja: posisi/kecepatan berubah tiap detik, daftar pesan cuma render ulang saat status berhenti/jalan berubah
+  const moving = useTablet((s) => (s.me?.spd ?? 0) > state.rules.chatBlockOverKmh)
   const [text, setText] = useState('')
-  const moving = (me?.spd ?? 0) > state.rules.chatBlockOverKmh
   const end = useRef<HTMLDivElement>(null)
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: tandai dibaca saat panel dibuka / pesan baru
@@ -1042,12 +1408,21 @@ function ChatSheet({ state, onClose }: { state: TabletState; onClose: () => void
     }
   }, [messages.length])
 
+  const [sending, setSending] = useState(false)
+  const draft = useDraftId()
+  // terkunci selama kirim (ketuk dua kali di kabin yang getar); kirim ulang isi yang sama memakai id yang sama
   const send = async (body: string, quickCode: string | null) => {
+    if (sending) return
+    setSending(true)
     try {
-      await api('/api/tablet/messages', { method: 'POST', json: { body, quickCode } })
+      const clientId = draft.idFor(`${quickCode ?? ''}|${body}`)
+      await api('/api/tablet/messages', { method: 'POST', json: { body, quickCode, clientId } })
+      draft.sent()
       setText('')
     } catch (e) {
       toast.error(e instanceof ApiError ? e.message : tr('Pesan belum terkirim'))
+    } finally {
+      setSending(false)
     }
   }
 
@@ -1092,6 +1467,7 @@ function ChatSheet({ state, onClose }: { state: TabletState; onClose: () => void
                 variant="secondary"
                 size="touch"
                 className="h-16 justify-start whitespace-normal text-left"
+                disabled={sending}
                 onClick={() => void send(q.text, q.code)}
               >
                 {q.text}
@@ -1124,9 +1500,9 @@ function ChatSheet({ state, onClose }: { state: TabletState; onClose: () => void
                 aria-label={tr('Tulis pesan')}
                 placeholder={tr('Tulis pesan')}
                 maxLength={500}
-                className="h-16 min-w-0 flex-1 resize-none rounded-control border border-line bg-surface-2 px-4 py-4 text-section text-ink placeholder:text-ink-3 focus:border-accent focus:outline-none md:h-auto md:min-h-32"
+                className="h-16 min-w-0 flex-1 resize-none rounded-control border border-line bg-surface-2 px-4 py-4 text-section text-ink placeholder:text-ink-3 focus:border-accent-line focus:outline-none md:h-auto md:min-h-32"
               />
-              <Button type="submit" size="touch" className="md:h-16" disabled={!text.trim()}>
+              <Button type="submit" size="touch" className="md:h-16" disabled={!text.trim() || sending}>
                 {tr('Kirim')}
               </Button>
             </form>
@@ -1141,14 +1517,15 @@ function ChatSheet({ state, onClose }: { state: TabletState; onClose: () => void
 function OrderCard({ loaders, onAccepted }: { loaders: Record<string, string>; onAccepted: () => void }) {
   const orders = useTablet((s) => s.orders)
   const [busy, setBusy] = useState(false)
-  const o = orders[0]
+  // perintah terbaru yang berlaku (perintah lama untuk unit yang sama sudah dibatalkan server)
+  const o = orders.at(-1)
   if (!o) return null
   return (
     <div
       role="alertdialog"
       aria-label={tr('Perintah dari control room')}
       className={cn(
-        'absolute inset-x-6 bottom-6 flex items-center gap-5 rounded-float border-2 border-accent bg-surface-1 p-5 shadow-float max-md:inset-x-3 max-md:bottom-3 max-md:flex-col max-md:items-stretch max-md:gap-3 max-md:p-4',
+        'absolute inset-x-6 bottom-6 flex items-center gap-5 rounded-float border-2 border-accent-line bg-surface-1 p-5 shadow-float max-md:inset-x-3 max-md:bottom-3 max-md:flex-col max-md:items-stretch max-md:gap-3 max-md:p-4',
         LAYER.orderCard,
       )}
     >
@@ -1171,7 +1548,12 @@ function OrderCard({ loaders, onAccepted }: { loaders: Record<string, string>; o
             useTablet.setState((s) => ({ orders: s.orders.filter((x) => x.id !== o.id) }))
             onAccepted()
           } catch (e) {
-            toast.error(e instanceof ApiError ? e.message : tr('Belum terkirim, coba lagi'))
+            if (e instanceof ApiError && e.status === 409) {
+              // dibatalkan / diganti / sudah diterima: buang kartu basi, ambil ulang perintah yang berlaku
+              useTablet.setState((s) => ({ orders: s.orders.filter((x) => x.id !== o.id) }))
+              toast.info(e.message)
+              onAccepted()
+            } else toast.error(e instanceof ApiError ? e.message : tr('Belum terkirim, coba lagi'))
           } finally {
             setBusy(false)
           }
@@ -1220,7 +1602,7 @@ function BroadcastBanner({ body, allClear, onAck }: { body: string; allClear: bo
       role="alert"
       className={cn(
         'pointer-events-auto flex items-center gap-4 rounded-float border-2 bg-surface-1 p-4 shadow-float max-md:flex-wrap max-md:gap-3 max-md:p-3',
-        allClear ? 'border-st-operating' : 'border-accent',
+        allClear ? 'border-st-operating' : 'border-accent-line',
       )}
     >
       <Icon

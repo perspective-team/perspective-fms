@@ -1,6 +1,8 @@
 import 'server-only'
 import { loadAccessMap } from '@fms/db'
-import { type AccessMap, KEYS, type Role } from '@fms/shared'
+import { canAccess } from '@fms/domain'
+import { ACCESS_KEYS, type AccessKey, type AccessMap, KEYS, type Role } from '@fms/shared'
+import { currentUser } from '@/server/auth/session'
 import { db } from '@/server/db'
 import { logger } from '@/server/logger'
 import { redis } from '@/server/redis'
@@ -70,6 +72,14 @@ export async function getRoleAccess(): Promise<AccessMap> {
   })()
   g.__fmsAccessLoading = loading
   return loading
+}
+
+/** Kunci hak akses user yang sedang login, `[]` kalau belum login. */
+export async function currentKeys(): Promise<AccessKey[]> {
+  const user = await currentUser()
+  if (!user) return []
+  const access = await getRoleAccess()
+  return ACCESS_KEYS.filter((k) => canAccess(access, user.role, k))
 }
 
 /** Buang cache hak akses proses ini (dipanggil setelah simpan). */

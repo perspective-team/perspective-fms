@@ -1,35 +1,54 @@
 import 'server-only'
+import { loadRoadNodes, loadRoadSegments, roadNetworkKey } from '@fms/db'
 import { type EdgeRef, RoadGraph } from '@fms/domain'
-import { roadData } from './routes.repository'
+import { db, type Tx } from '../../db'
 
-// jaringan jalan tidak diubah saat app jalan, jadi graf cukup dibangun sekali per proses
-let graphP: Promise<RoadGraph> | null = null
-
-/** Graf jalan dari DB (cache per proses). Dipakai rute custom, Setting fleet, dan Cari pengganti. */
-export function roadGraph(): Promise<RoadGraph> {
-  graphP ??= roadData().then(
-    ([segs, nodes]) =>
-      new RoadGraph(
-        segs.map((s) => ({
-          id: s.id,
-          road: s.roadCode,
-          road_name: s.roadName,
-          from_node: s.fromNode,
-          to_node: s.toNode,
-          kind: s.kind,
-          length_m: s.lengthM,
-          speed_limit_kmh: s.speedLimitKmh,
-          grade_pct: s.gradePct,
-          two_way: s.twoWay,
-          coordinates: s.geometry.coordinates as [number, number][],
-        })),
-        nodes.map((n) => ({ id: n.id, kind: n.kind, name: n.name, coordinates: n.geometry.coordinates })),
-      ),
+/** Graf jalan dari DB (semua ruas; ruas nonaktif tetap di `edges` tapi tidak dipakai Dijkstra). */
+export async function buildRoadGraph(sql: ReturnType<typeof db> | Tx): Promise<RoadGraph> {
+  const [segs, nodes] = await Promise.all([loadRoadSegments(sql), loadRoadNodes(sql)])
+  return new RoadGraph(
+    segs.map((s) => ({
+      id: s.id,
+      road: s.roadCode,
+      road_name: s.roadName,
+      from_node: s.fromNode,
+      to_node: s.toNode,
+      kind: s.kind,
+      length_m: s.lengthM,
+      speed_limit_kmh: s.speedLimitKmh,
+      grade_pct: s.gradePct,
+      two_way: s.twoWay,
+      active: s.isActive,
+      coordinates: s.geometry.coordinates as [number, number][],
+    })),
+    nodes.map((n) => ({ id: n.id, kind: n.kind, name: n.name, coordinates: n.geometry.coordinates })),
   )
-  graphP.catch(() => {
-    graphP = null
+}
+
+/** Instance web lain juga mengubah jalan (#36): sidik jari tabel jalan dicek paling lama tiap 5 detik. */
+const CHECK_MS = 5_000
+// cache per proses; Site Editor di proses ini memanggil resetRoadGraph() supaya langsung, tanpa tunggu 5 detik
+let cache: { key: string; at: number; graph: Promise<RoadGraph> } | null = null
+
+/** Graf jalan dari DB (cache per proses). Dipakai rute custom, Setting fleet, dispatch, dan Cari pengganti. */
+export async function roadGraph(): Promise<RoadGraph> {
+  if (cache && Date.now() - cache.at < CHECK_MS) return cache.graph
+  const key = await roadNetworkKey(db())
+  if (cache?.key === key) {
+    cache.at = Date.now()
+    return cache.graph
+  }
+  const graph = buildRoadGraph(db())
+  cache = { key, at: Date.now(), graph }
+  graph.catch(() => {
+    if (cache?.graph === graph) cache = null
   })
-  return graphP
+  return graph
+}
+
+/** Jalan berubah: graf dibangun ulang saat dipakai berikutnya. */
+export function resetRoadGraph(): void {
+  cache = null
 }
 
 export type RouteBetween = {

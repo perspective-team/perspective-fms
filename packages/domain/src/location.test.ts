@@ -42,7 +42,7 @@ describe('describeLocation', () => {
   it('di dalam area muat pakai nama geofence', () => {
     const lp = geo.nodes.find((n) => n.properties.id === 'LP02')
     const [lon, lat] = (lp?.geometry.coordinates ?? [0, 0]) as [number, number]
-    expect(loc.describe(lon, lat).label).toBe('Area Muat EX-02')
+    expect(loc.describe(lon, lat).label).toBe('Area Front EX-02')
   })
 
   it('jalan lain: format "<jalan>, <jarak> dari <node>"', () => {
@@ -58,5 +58,27 @@ describe('describeLocation', () => {
     const info = loc.describe(116.8205, -0.6395)
     expect(info.roadCode).toBeNull()
     expect(info.label).toMatch(/dari /)
+  })
+})
+
+describe('HR-01 setelah ruas dipecah di Site Editor', () => {
+  it('ID ruas baru (E-001) tidak mengacak urutan: panjang dan KM tetap', () => {
+    type Seg = SiteGeo['segments'][number]
+    const e05 = geo.segments.find((s) => s.properties.id === 'E05') as Seg
+    const c = e05.geometry.coordinates
+    const mid = Math.floor(c.length / 2)
+    const a: Seg = {
+      ...e05,
+      properties: { ...e05.properties, to_node: 'N-001' },
+      geometry: { ...e05.geometry, coordinates: c.slice(0, mid + 1) },
+    }
+    const b: Seg = {
+      ...e05,
+      properties: { ...e05.properties, id: 'E-001', from_node: 'N-001' },
+      geometry: { ...e05.geometry, coordinates: c.slice(mid) },
+    }
+    const split = createLocator({ ...geo, segments: [...geo.segments.filter((s) => s !== e05), a, b] })
+    expect(split.mainRoadLengthM).toBeCloseTo(loc.mainRoadLengthM, 0)
+    expect(split.pointAtKm(3)).toEqual(loc.pointAtKm(3))
   })
 })

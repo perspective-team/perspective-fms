@@ -11,13 +11,16 @@ export type AccessGroup = (typeof ACCESS_GROUPS)[number]
 
 export const ACCESS_KEYS = [
   'live',
+  'units',
   'overview',
   'alerts',
   'attendance',
+  'operators',
   'cameras',
   'dispatch',
   'chat',
   'geofences',
+  'site_editor',
   'maintenance',
   'production',
   'fuel',
@@ -37,8 +40,8 @@ export type AccessCatalogItem = {
   /** label menu (Bahasa Indonesia, diterjemahkan lewat kamus EN di web) */
   label: string
   description: string
-  /** kunci yang cuma boleh dimiliki satu role, tidak bisa diberikan ke role lain */
-  lockedTo: Role | null
+  /** kunci yang cuma boleh dimiliki role tertentu, tidak bisa diberikan ke role lain */
+  lockedTo: readonly Role[] | null
 }
 
 export const ACCESS_CATALOG: readonly AccessCatalogItem[] = [
@@ -47,6 +50,13 @@ export const ACCESS_CATALOG: readonly AccessCatalogItem[] = [
     group: 'monitoring',
     label: 'Peta Live',
     description: 'Posisi dan status semua unit secara langsung',
+    lockedTo: null,
+  },
+  {
+    key: 'units',
+    group: 'monitoring',
+    label: 'Unit',
+    description: 'Daftar semua unit, kondisi live, dan detail per unit',
     lockedTo: null,
   },
   {
@@ -68,6 +78,13 @@ export const ACCESS_CATALOG: readonly AccessCatalogItem[] = [
     group: 'monitoring',
     label: 'Kehadiran',
     description: 'Hadir, terlambat, dan belum hadir operator per shift',
+    lockedTo: null,
+  },
+  {
+    key: 'operators',
+    group: 'monitoring',
+    label: 'Operator',
+    description: 'Foto, nama, dan NIK setiap operator',
     lockedTo: null,
   },
   {
@@ -94,8 +111,15 @@ export const ACCESS_CATALOG: readonly AccessCatalogItem[] = [
   {
     key: 'geofences',
     group: 'controlling',
-    label: 'Rute & Geofence',
-    description: 'Ubah geofence dan buat rute',
+    label: 'Site Monitoring',
+    description: 'Lihat peta site, geofence, jalan, dan rambu',
+    lockedTo: null,
+  },
+  {
+    key: 'site_editor',
+    group: 'controlling',
+    label: 'Site Editor',
+    description: 'Ubah geofence, jalan, STA, rambu, dan rute',
     lockedTo: null,
   },
   {
@@ -166,14 +190,20 @@ export const ACCESS_CATALOG: readonly AccessCatalogItem[] = [
     group: 'system',
     label: 'Hak akses',
     description: 'Menu yang boleh dibuka tiap role',
-    lockedTo: 'developer',
+    lockedTo: ['admin', 'developer'],
   },
 ]
 
 const LOCKED = new Map(ACCESS_CATALOG.map((c) => [c.key, c.lockedTo]))
 
-export function accessLockedTo(key: AccessKey): Role | null {
+export function accessLockedTo(key: AccessKey): readonly Role[] | null {
   return LOCKED.get(key) ?? null
+}
+
+/** true kalau kunci terkunci dan role ini tidak termasuk yang boleh memilikinya. */
+export function accessLockedFor(key: AccessKey, role: Role): boolean {
+  const to = LOCKED.get(key)
+  return !!to && !to.includes(role)
 }
 
 /** Nama role (kolom `role.name`, diterjemahkan lewat kamus EN di web). */

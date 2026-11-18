@@ -1,4 +1,4 @@
-import type { UnitActivity, UnitStatus } from '@fms/shared'
+import type { AlertLite, UnitActivity, UnitStatus } from '@fms/shared'
 import { localized } from '@/lib/i18n'
 
 export const STATUS_LABEL: Record<UnitStatus, string> = localized(
@@ -14,6 +14,12 @@ export const STATUS_LABEL: Record<UnitStatus, string> = localized(
   ),
 )
 
+/** Teks alasan untuk lencana status: "S06 Menunggu perintah", cuma kode kalau namanya belum ada. Di sini (bukan queries.ts) supaya server boleh impor. */
+export function reasonText(code: string | null | undefined, name: string | null): string | null {
+  if (!code) return null
+  return name ? `${code} ${name}` : code
+}
+
 /** Kelas warna token per status (selalu dipakai bersama label/ikon, bukan warna saja). */
 export const STATUS_DOT: Record<UnitStatus, string> = {
   operating: 'bg-st-operating',
@@ -22,6 +28,43 @@ export const STATUS_DOT: Record<UnitStatus, string> = {
   breakdown: 'bg-st-breakdown',
   maintenance: 'bg-st-breakdown',
   offline: 'bg-st-offline',
+}
+
+/** Nada warna lencana (`Badge`), cuma dari token status yang ada. */
+export type Tone =
+  | 'operating'
+  | 'delay'
+  | 'standby'
+  | 'breakdown'
+  | 'offline'
+  | 'serious'
+  | 'info'
+  | 'neutral'
+
+export const STATUS_TONE: Record<UnitStatus, Tone> = {
+  operating: 'operating',
+  delay: 'delay',
+  standby: 'standby',
+  breakdown: 'breakdown',
+  maintenance: 'breakdown',
+  offline: 'offline',
+}
+
+/** Warna tahap breakdown: merah, oranye, kuning, biru, hijau (lencana kolom, kartu, dan tab unit). */
+export const BREAKDOWN_TONE: Record<string, Tone> = {
+  reported: 'breakdown',
+  acknowledged: 'serious',
+  mechanic_dispatched: 'delay',
+  in_repair: 'info',
+  resolved: 'operating',
+}
+
+export const ALERT_TONE: Record<AlertLite['status'], Tone> = {
+  open: 'breakdown',
+  acknowledged: 'serious',
+  in_progress: 'delay',
+  resolved: 'operating',
+  dismissed: 'neutral',
 }
 
 export const STATUS_ORDER: UnitStatus[] = [
@@ -47,6 +90,33 @@ export const ACTIVITY_LABEL: Record<UnitActivity, string> = localized(
       idle: 'Diam',
       working: 'Bekerja',
       parked: 'Parkir',
+    }),
+  ),
+)
+
+/** Status laporan breakdown (tabel breakdown, riwayat unit). */
+export const BREAKDOWN_STATUS: Record<string, string> = localized({
+  reported: 'Dilaporkan',
+  acknowledged: 'Diterima',
+  mechanic_dispatched: 'Mekanik berangkat',
+  in_repair: 'Dalam perbaikan',
+  resolved: 'Selesai',
+})
+
+/** Tingkat alert kelelahan operator. */
+export const FATIGUE_LEVEL: Record<'warning' | 'critical', string> = localized(
+  localized(localized({ warning: 'Tanda lelah', critical: 'Mengantuk' })),
+)
+
+/** Status penanganan alert. */
+export const ALERT_STATUS: Record<AlertLite['status'], string> = localized(
+  localized(
+    localized({
+      open: 'Baru',
+      acknowledged: 'Diterima',
+      in_progress: 'Ditangani',
+      resolved: 'Selesai',
+      dismissed: 'Diabaikan',
     }),
   ),
 )

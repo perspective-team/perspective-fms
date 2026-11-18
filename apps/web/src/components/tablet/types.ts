@@ -1,3 +1,4 @@
+import type { RouteStep } from '@fms/domain'
 import type { TabletAssignment, UnitLive } from '@fms/shared'
 import type { OrderLite } from '@/lib/orders'
 
@@ -44,7 +45,14 @@ export type TabletState = {
     fleetId: string | null
     payload: Record<string, number> | null
   } | null
-  operator: { id: string; name: string; crew: string } | null
+  operator: {
+    id: string
+    name: string
+    /** NIK, null = belum diisi di Master Data */
+    employeeNo: string | null
+    crew: string
+    photoUpdatedAt: string | null
+  } | null
   fleet: {
     id: string
     name: string
@@ -55,10 +63,14 @@ export type TabletState = {
     dumpName: string | null
     haul: { type: 'LineString'; coordinates: [number, number][] } | null
     ret: { type: 'LineString'; coordinates: [number, number][] } | null
+    /** langkah pemandu arah rute haul / kembali (kosong = tanpa kartu arahan) */
+    haulSteps: RouteStep[]
+    retSteps: RouteStep[]
     calibration: { ritase_per_truck_per_shift?: number }
   } | null
   live: UnitLive | null
-  delayCodes: { code: string; category: string; name: string }[]
+  /** `pinned` selalu paling atas, `uses` = jumlah dipakai unit ini 7 hari terakhir */
+  delayCodes: { code: string; category: string; name: string; pinned: boolean; uses: number }[]
   quickMessages: { code: string; text: string }[]
   breakdownCategories: { code: string; name: string; icon: string }[]
   messages: TabletMessage[]
@@ -73,6 +85,7 @@ export type TabletState = {
     name: string
     destName: string | null
     geom: { type: 'LineString'; coordinates: [number, number][] }
+    steps: RouteStep[]
   } | null
   /** isi kartu Arahan penugasan (fleet truk, fleet alat muat, tugas support, atau belum ada) */
   assignment: TabletAssignment

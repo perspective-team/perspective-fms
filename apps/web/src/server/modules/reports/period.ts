@@ -14,11 +14,32 @@ import { tr, trData } from '@/lib/i18n'
 export const PERIOD_PRESETS = ['shift', 'today', '7d', '30d', 'mtd', 'custom'] as const
 export type PeriodPreset = (typeof PERIOD_PRESETS)[number]
 
-export const periodQuery = z.object({
+/** Rentang custom maksimal. Lebih panjang = ribuan shift dihitung sinkron di JS dan proses web macet untuk semua. */
+export const MAX_CUSTOM_DAYS = 92
+
+export const periodFields = z.object({
   period: z.enum(PERIOD_PRESETS).default('today'),
   from: z.iso.date().optional(),
   to: z.iso.date().optional(),
 })
+
+/** Custom: `to` butuh `from`, tidak terbalik, maksimal MAX_CUSTOM_DAYS hari produksi. */
+export function limitCustomRange<T extends z.ZodType<z.infer<typeof periodFields>>>(schema: T) {
+  return schema.refine(
+    (q) => {
+      if (q.period !== 'custom' || !q.to) return true
+      if (!q.from) return false
+      const days = (Date.parse(q.to) - Date.parse(q.from)) / 86_400_000
+      return days >= 0 && days < MAX_CUSTOM_DAYS
+    },
+    {
+      message: 'Periode custom maksimal 92 hari, tanggal akhir tidak boleh sebelum tanggal awal',
+      path: ['to'],
+    },
+  )
+}
+
+export const periodQuery = limitCustomRange(periodFields)
 
 export type Period = { preset: PeriodPreset; from: Date; to: Date; label: string }
 

@@ -4,12 +4,13 @@ import { fmtDateShort, fmtTime, fmtTimeSec } from '@fms/domain'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, CheckCheck, Megaphone, MessageSquare, Send } from 'lucide-react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { SearchInput } from '@/components/shell/search-input'
 import { EmptyState, ErrorState, LoadingRows, Skeleton } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
 import { ApiError, api } from '@/lib/api'
+import { useDraftId } from '@/lib/client-id'
 import { localized, tr } from '@/lib/i18n'
 import { siteNow, useUnits } from '@/lib/live/store'
 import { useFleets } from '@/lib/queries'
@@ -41,8 +42,6 @@ type Message = {
 }
 
 type Quick = Record<string, { code: string; text: string }[]>
-
-const LOADERS = ['EX-01', 'EX-02', 'EX-03', 'EX-04', 'EX-05']
 
 type Tab = 'latest' | 'unit' | 'broadcast'
 const TABS: { key: Tab; label: string }[] = localized(
@@ -81,7 +80,6 @@ export function ChatView() {
   useEffect(() => {
     const on = (e: Event) => {
       const d = (e as CustomEvent<Message & { kind?: string; ids?: number[]; readAt?: string }>).detail
-      void qc.invalidateQueries({ queryKey: ['conversations'] })
       const conv = d.conversationId
       if (d.kind === 'read') {
         qc.setQueryData<Message[]>(['messages', conv], (old) =>
@@ -136,7 +134,7 @@ export function ChatView() {
                 className={cn(
                   'h-8 flex-1 rounded-control border px-3 text-dense',
                   tab === t.key
-                    ? 'border-accent/60 bg-surface-3 text-ink'
+                    ? 'border-accent-line/60 bg-surface-3 text-ink'
                     : 'border-line text-ink-2 hover:bg-surface-2',
                 )}
               >
@@ -221,6 +219,57 @@ export function ChatView() {
   )
 }
 
+/** memo: header thread ikut update posisi unit tiap tick, daftar pesan tidak perlu ikut render ulang (#52) */
+const MessageList = memo(function MessageList({
+  list,
+  isBroadcast,
+}: {
+  list: Message[]
+  isBroadcast: boolean
+}) {
+  return (
+    <ol className="flex flex-col gap-2">
+      {list.map((m, i) => {
+        const mine = m.senderKind === 'dispatcher'
+        const prev = list[i - 1]
+        const newDay = !prev || fmtDateShort(prev.createdAt) !== fmtDateShort(m.createdAt)
+        return (
+          <li key={m.id} className="flex flex-col">
+            {newDay ? (
+              <p className="my-2 self-center text-label text-ink-3">{fmtDateShort(m.createdAt)}</p>
+            ) : null}
+            <div
+              className={cn(
+                'max-w-[70%] rounded-float border px-3 py-2',
+                mine ? 'self-end border-line bg-surface-3' : 'self-start border-line bg-surface-1',
+              )}
+            >
+              <p className="text-label text-ink-2">
+                {mine ? (m.senderName ?? 'Control room') : (m.senderName ?? m.senderUnitId)}
+              </p>
+              <p className="text-ui text-ink">{m.body}</p>
+              <p className="mt-0.5 flex items-center justify-end gap-1 text-label text-ink-3">
+                <time className="tabular">{fmtTimeSec(m.createdAt)}</time>
+                {mine && !isBroadcast ? (
+                  m.readAt ? (
+                    <span className="inline-flex items-center gap-0.5 text-st-operating">
+                      <CheckCheck className="size-3.5" aria-hidden /> {tr('Dibaca')}
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-0.5">
+                      <Check className="size-3.5" aria-hidden /> {tr('Terkirim')}
+                    </span>
+                  )
+                ) : null}
+              </p>
+            </div>
+          </li>
+        )
+      })}
+    </ol>
+  )
+})
+
 function Thread({
   id,
   quick,
@@ -236,8 +285,21 @@ function Thread({
   const unit = useUnits((s) => (unitId ? s.units[unitId] : undefined))
   const fleets = useFleets()
   const [text, setText] = useState('')
-  const [loader, setLoader] = useState('EX-04')
+  const [pickedLoader, setLoader] = useState<string | null>(null)
   const [jam, setJam] = useState('')
+  // pilihan {loader} = alat muat fleet aktif; bawaan = alat muat fleet unit yang diajak chat
+  const ownLoader = fleets.data?.find((f) => f.id === unit?.fl)?.loaderUnitId ?? null
+  const loaderOptions = useMemo(
+    () =>
+      [
+        ...new Set([
+          ...(fleets.data ?? []).filter((f) => f.isActive).map((f) => f.loaderUnitId),
+          ...(ownLoader ? [ownLoader] : []),
+        ]),
+      ].sort(),
+    [fleets.data, ownLoader],
+  )
+  const loader = pickedLoader ?? ownLoader ?? loaderOptions[0] ?? null
   const endRef = useRef<HTMLDivElement>(null)
 
   const messages = useQuery({
@@ -258,12 +320,17 @@ function Thread({
     endRef.current?.scrollIntoView({ block: 'end' })
   }, [messages.data?.length])
 
+  const draft = useDraftId()
   const send = useMutation({
-    mutationFn: (v: { body: string; quickCode: string | null }) =>
-      isBroadcast
-        ? api('/api/broadcast', { method: 'POST', json: { ...v, target: id.slice(10) } })
-        : api(`/api/conversations/${encodeURIComponent(id)}/messages`, { method: 'POST', json: v }),
+    mutationFn: (v: { body: string; quickCode: string | null }) => {
+      // kirim ulang setelah respons hilang: id sama, server tidak menggandakan pesan/broadcast
+      const json = { ...v, clientId: draft.idFor(`${id}|${v.quickCode ?? ''}|${v.body}`) }
+      return isBroadcast
+        ? api('/api/broadcast', { method: 'POST', json: { ...json, target: id.slice(10) } })
+        : api(`/api/conversations/${encodeURIComponent(id)}/messages`, { method: 'POST', json })
+    },
     onSuccess: () => {
+      draft.sent()
       setText('')
       void qc.invalidateQueries({ queryKey: ['messages', id] })
       void qc.invalidateQueries({ queryKey: ['conversations'] })
@@ -277,11 +344,13 @@ function Thread({
   })
 
   const vars = {
-    loader,
+    loader: loader ?? tr('alat muat'),
     lokasi: unit?.loc ?? tr('lokasi unit'),
     jam: jam || fmtTime(new Date(siteNow().getTime() + 30 * 60_000)),
   }
   const templates = isBroadcast ? (quick?.broadcast ?? []) : (quick?.dispatcher_to_operator ?? [])
+  const usesLoader = templates.some((t) => t.text.includes('{loader}'))
+  const usesJam = templates.some((t) => t.text.includes('{jam}'))
 
   return (
     <section aria-label={tr('Percakapan {0}', conv?.title ?? id)} className="flex min-h-0 flex-col bg-bg">
@@ -312,45 +381,7 @@ function Thread({
               : tr('Belum ada pesan dengan {0}. Kirim pesan cepat di bawah.', unitId)}
           </p>
         ) : (
-          <ol className="flex flex-col gap-2">
-            {messages.data.map((m, i) => {
-              const mine = m.senderKind === 'dispatcher'
-              const prev = messages.data[i - 1]
-              const newDay = !prev || fmtDateShort(prev.createdAt) !== fmtDateShort(m.createdAt)
-              return (
-                <li key={m.id} className="flex flex-col">
-                  {newDay ? (
-                    <p className="my-2 self-center text-label text-ink-3">{fmtDateShort(m.createdAt)}</p>
-                  ) : null}
-                  <div
-                    className={cn(
-                      'max-w-[70%] rounded-float border px-3 py-2',
-                      mine ? 'self-end border-line bg-surface-3' : 'self-start border-line bg-surface-1',
-                    )}
-                  >
-                    <p className="text-label text-ink-2">
-                      {mine ? (m.senderName ?? 'Control room') : (m.senderName ?? m.senderUnitId)}
-                    </p>
-                    <p className="text-ui text-ink">{m.body}</p>
-                    <p className="mt-0.5 flex items-center justify-end gap-1 text-label text-ink-3">
-                      <time className="tabular">{fmtTimeSec(m.createdAt)}</time>
-                      {mine && !isBroadcast ? (
-                        m.readAt ? (
-                          <span className="inline-flex items-center gap-0.5 text-st-operating">
-                            <CheckCheck className="size-3.5" aria-hidden /> {tr('Dibaca')}
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-0.5">
-                            <Check className="size-3.5" aria-hidden /> {tr('Terkirim')}
-                          </span>
-                        )
-                      ) : null}
-                    </p>
-                  </div>
-                </li>
-              )
-            })}
-          </ol>
+          <MessageList list={messages.data} isBroadcast={isBroadcast} />
         )}
         <div ref={endRef} />
       </div>
@@ -371,30 +402,37 @@ function Thread({
           ))}
         </div>
         <div className="flex flex-wrap items-center gap-3 text-label text-ink-2">
-          {!isBroadcast ? (
+          {usesLoader && loader ? (
             <label className="flex items-center gap-1.5">
-              {tr('Isian {loader}')}
+              {tr('Alat muat untuk pesan cepat')}
               <select
                 value={loader}
                 onChange={(e) => setLoader(e.target.value)}
-                className="h-7 rounded-control border border-line bg-surface-2 px-1.5 text-ink"
+                className="h-7 rounded-control border border-line bg-surface-2 text-ink"
               >
-                {LOADERS.map((l) => (
-                  <option key={l}>{l}</option>
+                {loaderOptions.map((l) => (
+                  <option key={l} value={l}>
+                    {l === ownLoader ? tr('{0} (fleet unit ini)', l) : l}
+                  </option>
                 ))}
               </select>
             </label>
-          ) : (
+          ) : null}
+          {usesJam ? (
             <label className="flex items-center gap-1.5">
-              {tr('Isian {jam}')}
+              {tr('Jam untuk pesan cepat')}
               <input
                 value={jam}
                 onChange={(e) => setJam(e.target.value)}
                 placeholder={vars.jam}
+                aria-describedby="chat-jam-hint"
                 className="h-7 w-20 rounded-control border border-line bg-surface-2 px-1.5 text-ink"
               />
+              <span id="chat-jam-hint" className="text-ink-3">
+                {tr('kosong = 30 menit dari sekarang')}
+              </span>
             </label>
-          )}
+          ) : null}
           {isBroadcast && fleets.data ? <span>{tr('Sasaran: {0}', conv?.title)}</span> : null}
         </div>
         <form

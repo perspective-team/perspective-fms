@@ -10,8 +10,10 @@ import type { GeoJSONSource, Map as MlMap } from 'maplibre-gl'
 import { useEffect, useRef, useState } from 'react'
 import { tr } from '@/lib/i18n'
 import { anyTrackMoving, displayPos, useLive, useUnits } from '@/lib/live/store'
+import { useTheme } from '@/lib/theme'
 import { readThemeColors } from '@/lib/theme-colors'
 import { iconId, registerImages } from './icons'
+import { pulseLevel } from './pulse'
 import { buildStyle, LAYER_GROUPS, type LayerGroup, type MapTheme, type SiteMetaLite } from './style'
 
 export type MapApi = {
@@ -26,6 +28,8 @@ type Props = {
   padding?: { top: number; right: number; bottom: number; left: number }
   theme?: MapTheme
   geofences: FeatureCollection | null
+  /** jalan + STA dari API (sebelum datang: file statis, jadi peta tidak kosong) */
+  roads?: { segments: FeatureCollection; sta?: FeatureCollection; signs?: FeatureCollection } | null
   /** jenis ikon per unit (dari model alat) */
   iconOf: Record<string, string>
   layers: Record<LayerGroup, boolean>
@@ -52,9 +56,10 @@ function prefersReducedMotion() {
 
 export function SiteMap({
   meta,
-  theme = 'dark',
+  theme: themeProp,
   padding,
   geofences,
+  roads,
   iconOf,
   layers,
   onReady,
@@ -62,6 +67,9 @@ export function SiteMap({
   onHover,
   className,
 }: Props) {
+  // tablet memberi tema sendiri (shift); control room ikut tombol tema
+  const appTheme = useTheme()
+  const theme = themeProp ?? appTheme
   const ref = useRef<HTMLElement>(null)
   const mapRef = useRef<MlMap | null>(null)
   const iconRef = useRef(iconOf)
@@ -193,6 +201,8 @@ export function SiteMap({
           // loop render maksimal 20 fps; source cuma diganti kalau ada yang berubah di layar
           let last = 0
           let lastPulse = 0
+          /** unit yang sudah di-zoom saat mulai diikuti */
+          let followed: string | null = null
           let drawn = { version: -1, selected: null as string | null, icons: iconRef.current, trailAt: -1 }
           const reduce = prefersReducedMotion()
           const frame = (now: number) => {
@@ -201,12 +211,19 @@ export function SiteMap({
             last = now
             const { units, version } = useUnits.getState()
             const { selectedUnitId, followUnit } = useLive.getState()
+            if (!followUnit) followed = null
             const hasBreakdown = Object.values(units).some((u) => u.st === 'breakdown')
             if (hasBreakdown && !reduce && now - lastPulse >= PULSE_FRAME_MS) {
               lastPulse = now
               const pulse = (now % 1400) / 1400
               m.setPaintProperty('unit-pulse', 'circle-radius', 14 + 12 * pulse)
               m.setPaintProperty('unit-pulse', 'circle-stroke-opacity', 1 - pulse)
+            }
+            // unit terpilih: halo berdenyut terang-redup supaya mudah ketemu (statis kalau reduced motion)
+            if (selectedUnitId && !reduce) {
+              const t = pulseLevel(now)
+              m.setPaintProperty('unit-selected', 'circle-opacity', 0.08 + 0.3 * t)
+              m.setPaintProperty('unit-selected', 'circle-stroke-opacity', 0.45 + 0.55 * t)
             }
             const changed =
               anyTrackMoving(now) ||
@@ -243,7 +260,15 @@ export function SiteMap({
                   while (list.length > 0 && now - (list[0]?.t ?? now) > TRAIL_MS) list.shift()
                   trail.set(u.id, list)
                 }
-                if (followUnit) m.jumpTo({ center: [p.lon, p.lat] })
+                if (followUnit) {
+                  // awal mengikuti: zoom masuk sekali, kalau tidak maxBounds menahan kamera di zoom seluruh site
+                  m.jumpTo(
+                    followed === u.id
+                      ? { center: [p.lon, p.lat] }
+                      : { center: [p.lon, p.lat], zoom: Math.max(m.getZoom(), 15.6) },
+                  )
+                  followed = u.id
+                }
               }
             }
             ;(m.getSource('units') as GeoJSONSource | undefined)?.setData({
@@ -291,6 +316,15 @@ export function SiteMap({
     if (!m || !loaded || !geofences) return
     ;(m.getSource('geofences') as GeoJSONSource | undefined)?.setData(geofences)
   }, [geofences, loaded])
+
+  // --- jalan + STA dari API (jalan baru/nonaktif dari Site Editor)
+  useEffect(() => {
+    const m = mapRef.current
+    if (!m || !loaded || !roads) return
+    ;(m.getSource('roads') as GeoJSONSource | undefined)?.setData(roads.segments)
+    if (roads.sta) (m.getSource('sta') as GeoJSONSource | undefined)?.setData(roads.sta)
+    if (roads.signs) (m.getSource('signs') as GeoJSONSource | undefined)?.setData(roads.signs)
+  }, [roads, loaded])
 
   // --- visibilitas layer
   useEffect(() => {

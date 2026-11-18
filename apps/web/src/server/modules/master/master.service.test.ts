@@ -6,6 +6,13 @@ import { beforeAll, describe, expect, it, vi } from 'vitest'
 
 vi.mock('server-only', () => ({}))
 vi.mock('@/server/db', () => import('@/server/test-db-mock'))
+vi.mock('@/server/redis', () => ({ redis: () => ({ status: 'ready', hget: async () => null }) }))
+const ops: { type: string; unitId?: string }[] = []
+vi.mock('@/server/ops', () => ({
+  publishOps: vi.fn(async (e: { type: string; unitId?: string }) => {
+    ops.push(e)
+  }),
+}))
 
 const { bindTx } = await import('@/server/test-db-mock')
 const service = await import('./master.service')
@@ -87,6 +94,29 @@ describe.skipIf(skip)('master service', () => {
       const audit = await sql<{ action: string }[]>`
         SELECT action FROM audit_log WHERE entity = 'unit' AND entity_id = 'DT-990' AND ts = now() ORDER BY id`
       expect(audit.map((a) => a.action)).toEqual(['unit_create', 'unit_update', 'unit_delete'])
+      // worker dikabari tiap simpan (#24)
+      expect(ops.filter((e) => e.type === 'units_changed' && e.unitId === 'DT-990')).toHaveLength(3)
+    })
+  })
+
+  it('unit dan operator: form basi (updatedAt beda) 409 MASTER_STALE, versi cocok tersimpan (#21)', async () => {
+    await open(async (sql) => {
+      const [u] = await sql<{ updatedAt: Date }[]>`SELECT updated_at FROM unit WHERE id = 'DT-101'`
+      const [o] = await sql<{ updatedAt: Date }[]>`SELECT updated_at FROM operator WHERE id = 'OPR-1001'`
+      if (!u || !o) throw new Error('seed tanpa DT-101 / OPR-1001')
+      const stale = new Date(u.updatedAt.getTime() - 60_000).toISOString()
+      const { id: _id, tablet: _t, ...rest } = UNIT
+      const unit = { ...rest, tablet: null, modelId: 'HD785-7' }
+      expect(
+        await fail(service.updateUnit('DT-101', { ...unit, expectUpdatedAt: stale }, ACTOR)),
+      ).toMatchObject({ status: 409, code: 'MASTER_STALE' })
+      await service.updateUnit('DT-101', { ...unit, expectUpdatedAt: u.updatedAt.toISOString() }, ACTOR)
+      const { id: _oid, ...op } = OPERATOR
+      expect(
+        await fail(service.updateOperator('OPR-1001', { ...op, pin: null, expectUpdatedAt: stale }, ACTOR)),
+      ).toMatchObject({ status: 409, code: 'MASTER_STALE' })
+      // tanpa versi (klien lama): tetap bisa simpan
+      await service.updateOperator('OPR-1001', { ...op, pin: null }, ACTOR)
     })
   })
 
@@ -146,10 +176,14 @@ describe.skipIf(skip)('master service', () => {
   it('kode delay: tambah, nonaktif tidak tampil di tablet, bawaan tidak bisa dihapus, yang terpakai 409', async () => {
     await open(async (sql) => {
       await service.createDelayCode(
-        { code: 'S99', category: 'standby', name: 'Tes C2b', isActive: true },
+        { code: 'S99', category: 'standby', name: 'Tes C2b', pinned: false, isActive: true },
         ACTOR,
       )
-      await service.updateDelayCode('S99', { category: 'standby', name: 'Tes C2b', isActive: false }, ACTOR)
+      await service.updateDelayCode(
+        'S99',
+        { category: 'standby', name: 'Tes C2b', pinned: false, isActive: false },
+        ACTOR,
+      )
       const active = await sql`SELECT 1 FROM delay_code WHERE code = 'S99' AND is_active`
       expect(active.length).toBe(0)
       expect(await fail(service.removeDelayCode('S01', ACTOR))).toMatchObject({ code: 'MASTER_BUILT_IN' })

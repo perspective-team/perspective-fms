@@ -1,5 +1,7 @@
 # Rancangan: Role developer + menu Hak akses
 
+> Catatan 14 Nov 2026: Abel memutuskan admin juga boleh membuka Hak akses dan Jam shift. Kunci `access` sekarang terkunci ke admin + developer (`lockedTo: ['admin', 'developer']`), migration `20261114120000_admin_access_shifts.sql`. Bagian di bawah yang menyebut "khusus developer" adalah rancangan awal.
+
 Tanggal: 7 Nov 2026. Branch: `feat/flow-v2-next`. Dibuat malam hari saat Abel tidur dengan izin "eksekusi sisanya semua, proper, best practice, user friendly". Semua keputusan yang bukan dari Abel ditandai (keputusan Claude) dan dirangkum di akhir supaya mudah dicek.
 
 ## Kenapa

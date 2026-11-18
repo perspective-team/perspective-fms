@@ -14,7 +14,7 @@ import { simP2h, unitKindOf } from '../repo/sessions'
 
 // ------------------------------------------------------------------- PRNG
 
-class Rng {
+export class Rng {
   constructor(private s: number) {}
   next() {
     this.s = (this.s + 0x6d2b79f5) >>> 0
@@ -39,6 +39,31 @@ class Rng {
   pick<T>(xs: readonly T[]): T {
     return xs[Math.floor(this.next() * xs.length)] as T
   }
+  /** pilih sesuai bobot (bobot 0 tidak pernah terpilih) */
+  weighted<T>(xs: readonly T[], w: (x: T) => number): T {
+    let r = this.next() * xs.reduce((a, x) => a + w(x), 0)
+    for (const x of xs) {
+      r -= w(x)
+      if (r < 0) return x
+    }
+    return xs.at(-1) as T
+  }
+}
+
+/** Contoh keterangan operator per kategori breakdown (sebagian breakdown histori diisi, seperti laporan tablet). */
+const BD_NOTES: Record<string, string[]> = {
+  B01: ['Ban belakang kiri bocor, kena batu tajam', 'Ban depan kanan kempes', 'Ban pecah di tanjakan'],
+  B02: [
+    'Mesin overheat, indikator suhu merah',
+    'Mesin mati mendadak, tidak bisa distarter',
+    'Asap hitam tebal dari knalpot',
+  ],
+  B03: ['Selang hidrolik bocor di dump body', 'Dump body tidak mau naik penuh', 'Oli hidrolik rembes'],
+  B04: ['Lampu kerja mati semua', 'Aki lemah, susah distarter', 'Panel indikator error'],
+  B05: ['Gigi susah masuk', 'Transmisi bunyi kasar saat pindah gigi'],
+  B06: ['Rem kurang pakem di turunan', 'Angin rem bocor'],
+  B08: ['Senggolan ringan dengan LV di simpang, tidak ada korban'],
+  B09: ['AC kabin mati', 'Wiper rusak, visibilitas terganggu', 'Kaca spion pecah'],
 }
 
 const MIN = 60_000
@@ -154,18 +179,22 @@ export async function seedHistory(
     // efisiensi shift: pencapaian 85 sampai 105% target
     const eff = rng.range(0.9, 1.06)
 
-    // hujan sore (shift siang) 35% hari
+    // hujan sore (shift siang) 35% hari, hujan malam 15%; hujan lebat lebih lama (produksi harian tidak rata)
     let rain: [number, number] | null = null
-    if (shift.code === 'DS' && rng.chance(0.35)) {
-      const rs = shiftStart + rng.range(7.5, 9.5) * H // 13.30 sampai 15.30
-      rain = [rs, rs + rng.range(1, 2) * H]
+    if (rng.chance(shift.code === 'DS' ? 0.35 : 0.15)) {
+      const heavy = rng.chance(0.4)
+      const rs = shiftStart + (shift.code === 'DS' ? rng.range(7.5, 9.5) : rng.range(1, 8)) * H // siang 13.30 sampai 15.30
+      rain = [rs, rs + (heavy ? rng.range(2, 4) : rng.range(0.75, 1.75)) * H]
       weather.push({
         started_at: new Date(rain[0]).toISOString(),
         ended_at: new Date(rain[1]).toISOString(),
-        condition: rng.chance(0.4) ? 'hujan_lebat' : 'hujan_ringan',
-        rainfall_mm: Math.round(rng.range(4, 28) * 10) / 10,
+        condition: heavy ? 'hujan_lebat' : 'hujan_ringan',
+        rainfall_mm: Math.round((heavy ? rng.range(15, 45) : rng.range(3, 12)) * 10) / 10,
       })
     }
+    // tindakan perbaikan contoh (bawah): sejak dibuat, antri muat berkurang dan ban bocor makin jarang
+    const afterQueueFix = shiftStart >= cutoff - 9 * 86_400_000
+    const afterRoadFix = shiftStart >= cutoff - 12 * 86_400_000
     // ISHOMA grup
     const ish = ishoma.find((x) => x.shift === shift.code)
     const ishStart = (() => {
@@ -185,7 +214,10 @@ export async function seedHistory(
 
     for (const f of fleets) {
       const cal = f.calibration
-      const queueEst = ((cal as { queue_min_per_cycle_est?: number }).queue_min_per_cycle_est ?? 0) * MIN
+      const queueEst =
+        ((cal as { queue_min_per_cycle_est?: number }).queue_min_per_cycle_est ?? 0) *
+        MIN *
+        (afterQueueFix ? 0.7 : 1)
       const loader = unitById.get(f.loader_id)
       const material = f.material
       f.initial_trucks.forEach((tid, idx) => {
@@ -202,7 +234,10 @@ export async function seedHistory(
         if (rain) breaks.push([rain[0], rain[1], 'standby', 'S01'])
         let bdInfo: { start: number; end: number; cat: (typeof cats)[number] } | null = null
         if (bdTrucks.has(tid)) {
-          const cat = rng.pick(cats.filter((c) => c.weight_truck > 0))
+          const cat = rng.weighted(
+            cats,
+            (c) => c.weight_truck * (afterRoadFix && c.code === 'B01' ? 0.35 : 1),
+          )
           const start = shiftStart + rng.range(1.5, 9) * H
           const dur = rng.range(cat.mttr_min[0], cat.mttr_min[1]) * MIN + rng.range(15, 35) * MIN
           bdInfo = { start, end: Math.min(sEnd, start + dur), cat }
@@ -395,7 +430,8 @@ export async function seedHistory(
             unit_id: tid,
             operator_id: opId,
             category_code: bdInfo.cat.code,
-            description: null,
+            description:
+              BD_NOTES[bdInfo.cat.code] && rng.chance(0.7) ? rng.pick(BD_NOTES[bdInfo.cat.code] ?? []) : null,
             source: 'backfill',
             status: 'resolved',
             location_label: loc,
@@ -750,6 +786,7 @@ export async function seedHistory(
     [breakdowns] as never,
   )
   counts.breakdown = breakdowns.length
+  await backfillHistoryHm(sql)
 
   await sql.unsafe(
     `INSERT INTO overspeed_event (unit_id, operator_id, started_at, ended_at, duration_s, max_speed_kmh, avg_speed_kmh, speed_limit_kmh,
@@ -792,7 +829,117 @@ export async function seedHistory(
     )
   }
   counts.weather_log = weather.length
+
+  // 3 contoh tindakan perbaikan (Ringkasan > Pareto kendala): baseline angka contoh, jendela 7 hari.
+  // day(n) = n hari sebelum shift berjalan (negatif = ke depan): dikerjakan, selesai, terbuka lewat tempo
+  const day = (n: number) => new Date(cutoff - n * 86_400_000)
+  const actions = [
+    {
+      key: 'dc:D01',
+      label: 'Antri muat',
+      title: 'Tambah excavator cadangan di front OB',
+      pic: 'Hendra (Supervisor Pit)',
+      created: 9,
+      done: null,
+      due: -3,
+      baseline: 46.5,
+    },
+    {
+      key: 'bd:B01',
+      label: 'Ban pecah / bocor',
+      title: 'Grading ulang jalan hauling KM 3 sampai KM 5',
+      pic: 'Agus (Road maintenance)',
+      created: 12,
+      done: 4,
+      due: 6,
+      baseline: 18,
+    },
+    {
+      key: 'dc:D02',
+      label: 'Antri buang',
+      title: 'Tambah dozer perata di Disposal Barat jam sibuk',
+      pic: 'Rudi (Pit control)',
+      created: 3,
+      done: null,
+      due: 1,
+      baseline: 9.5,
+    },
+  ]
+  // baseline = jam kendala 7 hari sebelum tindakan dibuat, dari histori yang baru ditulis (rumus sama dengan
+  // reports.repository problemHours), supaya Peningkatan di Ringkasan masuk akal
+  const problemHours = async (key: string, from: Date, to: Date) => {
+    const [kind, code] = key.split(':')
+    const [row] =
+      kind === 'bd'
+        ? await sql<{ h: number }[]>`
+            SELECT coalesce(sum(EXTRACT(EPOCH FROM (LEAST(resolved_at, ${to}::timestamptz) - GREATEST(reported_at, ${from}::timestamptz)))) / 3600, 0)::float8 AS h
+            FROM breakdown WHERE category_code = ${code ?? ''} AND reported_at < ${to} AND resolved_at > ${from}`
+        : await sql<{ h: number }[]>`
+            SELECT coalesce(sum(EXTRACT(EPOCH FROM (LEAST(ended_at, ${to}::timestamptz) - GREATEST(started_at, ${from}::timestamptz)))) / 3600, 0)::float8 AS h
+            FROM unit_state_log WHERE reason_code = ${code ?? ''} AND status IN ('standby', 'delay')
+              AND started_at < ${to} AND ended_at > ${from}`
+    return Math.round((row?.h ?? 0) * 10) / 10
+  }
+  for (const a of actions) a.baseline = await problemHours(a.key, day(a.created + 7), day(a.created))
+  await sql`INSERT INTO corrective_action ${sql(
+    actions.map((a) => ({
+      problemKey: a.key,
+      problemLabel: a.label,
+      title: a.title,
+      pic: a.pic,
+      dueDate: siteDate(day(a.due)),
+      status: a.done == null ? (a.created > 5 ? 'in_progress' : 'open') : 'done',
+      baselineHours: a.baseline,
+      baselineWindowH: 168,
+      createdBy: 'manager',
+      createdAt: day(a.created),
+      updatedAt: day(a.done ?? a.created),
+      doneAt: a.done == null ? null : day(a.done),
+    })),
+  )}`
+  counts.corrective_action = actions.length
   return counts
+}
+
+/**
+ * Isi HM breakdown (lapor, selesai, detik mesin) dan HM isi BBM histori yang masih kosong.
+ * HM di waktu x = HM jangkar (HM telemetri pertama unit, kalau belum ada `unit.hm_start`)
+ * dikurangi jam mesin `fuel_hourly` dari x sampai jangkar. Cuma kolom NULL sebelum jangkar
+ * yang diisi, jadi aman diulang dan tidak menimpa HM dari worker.
+ */
+export async function backfillHistoryHm(sql: Db): Promise<{ breakdown: number; refuel: number }> {
+  const anchor = sql`
+    SELECT u.id, coalesce(t.ts, 'infinity') AS t0, coalesce(t.hm, u.hm_start) AS hm0
+    FROM unit u
+    LEFT JOIN LATERAL (
+      SELECT ts, hm FROM telemetry WHERE unit_id = u.id AND hm IS NOT NULL ORDER BY ts LIMIT 1
+    ) t ON true`
+  const bd = await sql`
+    WITH a AS (${anchor}),
+    x AS (
+      SELECT b.id,
+        round(a.hm0 - coalesce((SELECT sum(engine_s) FROM fuel_hourly f
+          WHERE f.unit_id = b.unit_id AND f.hour_start >= b.reported_at AND f.hour_start < a.t0), 0) / 3600.0, 1) AS hm_rep,
+        CASE WHEN b.resolved_at < a.t0 THEN round(a.hm0 - coalesce((SELECT sum(engine_s) FROM fuel_hourly f
+          WHERE f.unit_id = b.unit_id AND f.hour_start >= b.resolved_at AND f.hour_start < a.t0), 0) / 3600.0, 1) END AS hm_res,
+        CASE WHEN b.resolved_at IS NOT NULL THEN (SELECT coalesce(sum(engine_s), 0) FROM fuel_hourly f
+          WHERE f.unit_id = b.unit_id AND f.hour_start >= b.reported_at AND f.hour_start < b.resolved_at) END AS eng
+      FROM breakdown b JOIN a ON a.id = b.unit_id
+      WHERE b.reported_at < a.t0
+        AND (b.hm_at_report IS NULL OR (b.hm_at_resolve IS NULL AND b.resolved_at < a.t0)
+             OR (b.engine_seconds IS NULL AND b.resolved_at IS NOT NULL))
+    )
+    UPDATE breakdown b SET
+      hm_at_report = coalesce(b.hm_at_report, x.hm_rep),
+      hm_at_resolve = coalesce(b.hm_at_resolve, x.hm_res),
+      engine_seconds = coalesce(b.engine_seconds, x.eng)
+    FROM x WHERE x.id = b.id`
+  const rf = await sql`
+    WITH a AS (${anchor})
+    UPDATE refuel_event r SET hm = round(a.hm0 - coalesce((SELECT sum(engine_s) FROM fuel_hourly f
+      WHERE f.unit_id = r.unit_id AND f.hour_start >= r.ts AND f.hour_start < a.t0), 0) / 3600.0, 1)
+    FROM a WHERE a.id = r.unit_id AND r.hm IS NULL AND r.ts < a.t0`
+  return { breakdown: bd.count, refuel: rf.count }
 }
 
 type SimCycle = {

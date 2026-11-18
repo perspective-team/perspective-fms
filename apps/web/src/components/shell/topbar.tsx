@@ -1,6 +1,6 @@
 'use client'
 
-import { fmtTimeSec, shiftAt, shiftProgress, TZ_LABEL } from '@fms/domain'
+import { fmtTimeSec, shiftAt, shiftProgress, tzLabel } from '@fms/domain'
 import type { AlertLite, Role, WeatherCondition } from '@fms/shared'
 import { useQuery } from '@tanstack/react-query'
 import {
@@ -20,6 +20,7 @@ import { useEffect, useState } from 'react'
 import { SEV } from '@/components/alerts/severity'
 import { Wordmark } from '@/components/brand/logo'
 import { LanguageSwitch } from '@/components/shell/language-switch'
+import { ThemeSwitch } from '@/components/shell/theme-switch'
 import { Skeleton } from '@/components/states/states'
 import {
   DropdownMenu,
@@ -93,7 +94,7 @@ function ShiftClock() {
         </div>
       </div>
       <span className="tabular text-section font-semibold text-ink">
-        {fmtTimeSec(now)} <span className="text-label font-medium text-ink-2">{TZ_LABEL}</span>
+        {fmtTimeSec(now)} <span className="text-label font-medium text-ink-2">{tzLabel()}</span>
       </span>
     </div>
   )
@@ -116,7 +117,7 @@ function AlertBell({ openAlerts }: { openAlerts: number }) {
       >
         <Bell className="size-4" />
         {openAlerts > 0 ? (
-          <span className="tabular absolute -top-0.5 -right-0.5 min-w-4 rounded-full bg-st-breakdown px-1 text-center text-[11px] leading-4 font-semibold text-ink">
+          <span className="tabular absolute -top-0.5 -right-0.5 min-w-4 rounded-full bg-badge px-1 text-center text-[11px] leading-4 font-semibold text-badge-ink">
             {openAlerts > 99 ? '99+' : openAlerts}
           </span>
         ) : null}
@@ -226,12 +227,13 @@ export function TopBar({ user, siteName }: { user: { name: string; role: Role };
             type="button"
             // bunyi pendek sebagai tanda suara sudah aktif
             onClick={() => void unlock().then((ok) => ok && play('message'))}
-            className="flex h-8 items-center gap-1.5 rounded-control border border-accent/50 px-2.5 text-dense text-ink hover:bg-surface-2"
+            className="flex h-8 items-center gap-1.5 rounded-control border border-accent-line/50 px-2.5 text-dense text-ink hover:bg-surface-2"
           >
             <Volume2 className="size-4 text-accent-text" aria-hidden /> {tr('Aktifkan suara')}
           </button>
         )}
         <AlertBell openAlerts={openAlerts} />
+        <ThemeSwitch />
         <LanguageSwitch className="hidden md:inline-flex" />
         <DropdownMenu>
           <DropdownMenuTrigger className="ml-1 flex h-9 items-center gap-2 rounded-control px-2 text-ui text-ink hover:bg-surface-2">

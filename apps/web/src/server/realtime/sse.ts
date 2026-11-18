@@ -21,10 +21,11 @@ export function sseResponse(
 ): Response {
   let cleanup: (() => void) | null = null
   let heartbeat: NodeJS.Timeout | null = null
+  // di luar start(): cancel() saat setup (nunggu Redis/snapshot) juga harus melepas langganan yang dipasang sesudahnya
+  let closed = false
   const stream = new ReadableStream<Uint8Array>(
     {
       async start(controller) {
-        let closed = false
         const write = (s: string) => {
           if (closed) return
           try {
@@ -60,6 +61,8 @@ export function sseResponse(
         heartbeat = setInterval(() => write(': ping\n\n'), 15_000)
       },
       cancel() {
+        if (closed) return
+        closed = true
         if (heartbeat) clearInterval(heartbeat)
         cleanup?.()
       },
