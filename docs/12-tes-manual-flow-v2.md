@@ -172,6 +172,10 @@ Halaman control room lain (jalankan `make seed` dulu supaya truk cadangan DT-108
 - [ ] Truk breakdown: "Cari pengganti", "Perintah: ..." dan "Belum diterima" tampil utuh, turun ke baris kedua kalau tidak muat (tidak ada lagi "Bel...").
 - [ ] Lebar 1280, 1440, 1920: kolom 256 px, kolom Tanpa assignment 236 px, papan menggulir mendatar kalau kolom tidak muat; halaman tidak ikut menggulir mendatar.
 
+## Gelombang 5 (20 Nov): data alat dan alert
+
+- [ ] F-7 penanda muatan: Peta Live, pilih truk HD785/HD465 (payload meter PLM, mis. DT-101): ikon dan detail unit bermuatan sejak keluar area front dan kosong lagi tepat setelah buang, sama dengan angka Payload di detail unit (0 = kosong).
+
 ## Keputusan yang masih menunggu
 
 Lihat `PROGRESS.md > Pertanyaan untuk Abel`.

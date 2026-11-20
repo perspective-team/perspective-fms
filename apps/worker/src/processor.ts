@@ -125,6 +125,8 @@ export type ProcessorState = {
 }
 
 const SEEN_OPS_MAX = 5000
+/** Payload terukur minimal (ton/BCM) supaya truk dianggap bermuatan; di bawahnya sisa material / drift sensor. */
+const PAYLOAD_LOADED_MIN = 1
 
 /**
  * Pembeda isi event untuk kunci dedupe. ts dari jam sim (detik bulat, tetap saat dijeda), jadi dua event
@@ -422,7 +424,8 @@ export class Processor {
     u.zones = r.zones.map((z) => z.id)
     u.limit = r.limitKmh
     u.ovs = r.overspeedActive
-    u.loaded = r.loaded
+    // sensor payload (PLM / timbangan) lebih dipercaya dari logika geofence kalau sampel membawanya (F-7)
+    u.loaded = t.payload != null ? t.payload >= PAYLOAD_LOADED_MIN : r.loaded
     if (t.fuelInLph != null && t.fuelOutLph != null) u.fuelLph = Math.max(0, t.fuelInLph - t.fuelOutLph)
     if (t.fuelTotalL != null) u.fuelTotal = t.fuelTotalL
     if (u.opStatus === 'breakdown') this.addBreakdownEngine(u, engineSecondsBetween(u.lastTs, ts, t.ignition))

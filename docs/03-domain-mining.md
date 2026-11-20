@@ -200,6 +200,8 @@ Payload per ritase:
 - Volvo FMX (batubara): dari timbangan ROM, `payload_source = weighbridge`.
 - Kalau tidak ada keduanya: nilai nominal model, `payload_source = nominal`. Nominal diambil dari tabel `model_payload` per model per material; kalau pasangan itu belum diisi, dipakai payload pertama model itu (`nominalPayload` di `packages/domain`), jadi produksi dan MF tidak jadi 0.
 
+Penanda bermuatan live (`ld` di event `units`, ikon truk di peta, F-7): kalau sampel telemetri membawa `payload`, bermuatan = payload >= 1 (di bawahnya dianggap sisa material / drift sensor); kalau tidak ada `payload`, ikut aturan geofence di atas. Ritase dan durasinya tetap dihitung dari geofence.
+
 Durasi yang disimpan per ritase: antri muat, muat, angkut, antri buang, buang, kembali, total (detik).
 
 ## 5. Match factor dan saran dispatch

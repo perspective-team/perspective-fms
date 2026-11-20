@@ -173,6 +173,36 @@ describe('Processor: tiba di tujuan perintah', () => {
   })
 })
 
+describe('Processor: penanda bermuatan (F-7)', () => {
+  const sample = (payload?: number) =>
+    ({
+      v: 1,
+      unitId: 'DT-101',
+      ts: new Date(TS + 60_000).toISOString(),
+      lon: 116.85,
+      lat: -0.62,
+      speedKmh: 20,
+      headingDeg: 0,
+      ignition: true,
+      ...(payload === undefined ? {} : { payload }),
+    }) as never
+
+  it.each([
+    ['payload terisi menimpa geofence kosong', 85.2, false, true],
+    ['payload 0 menimpa geofence bermuatan', 0, true, false],
+    ['sisa material di bawah 1 tetap kosong', 0.4, true, false],
+    ['tanpa payload ikut geofence (bermuatan)', undefined, true, true],
+    ['tanpa payload ikut geofence (kosong)', undefined, false, false],
+  ])('%s', (_name, payload, geofenceLoaded, expected) => {
+    const p = makeProcessor([liveUnit('DT-101', {})], {
+      ...interpretation({ x: 5, y: 0 }),
+      loaded: geofenceLoaded,
+    })
+    p.handleTelemetry(sample(payload))
+    expect(p.units.get('DT-101')?.loaded).toBe(expected)
+  })
+})
+
 describe('Processor: ritase truk yang dipindah fleet di tengah siklus', () => {
   it('siklus di loader F1 dibukukan F1 walau fleet unit sudah F2', () => {
     const p = makeProcessor([liveUnit('DT-101', {})])
