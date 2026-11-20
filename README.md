@@ -2,7 +2,7 @@
 
 A demo Fleet Management System for an open-pit coal mine. It looks and works like a real product. The only difference is the data source: a simulator today, real unit hardware later.
 
-Built for a client pitch (January 2027) and as a portfolio piece. Two-page team summary: [`docs/internal/perspective-fms-ringkasan-tim.pdf`](docs/internal/perspective-fms-ringkasan-tim.pdf) (Indonesian).
+Built for a client pitch (November 2026; PoC January 2027, first go-live Q2 2027) and as a portfolio piece. Two-page team summary: [`docs/internal/perspective-fms-ringkasan-tim.pdf`](docs/internal/perspective-fms-ringkasan-tim.pdf) (Indonesian).
 
 ## What's inside
 
