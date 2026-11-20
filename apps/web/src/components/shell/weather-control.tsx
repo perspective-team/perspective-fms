@@ -105,19 +105,26 @@ export function WeatherControl({ canEdit }: { canEdit: boolean }) {
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label={tr('Cuaca site: {0}', W.label)}
-        className="flex h-9 items-center gap-1.5 rounded-control px-2 text-ui text-ink-2 hover:bg-surface-2 hover:text-ink data-[state=open]:bg-surface-2"
+        className="flex h-9 items-center gap-1.5 rounded-control px-2 text-ui whitespace-nowrap text-ink-2 hover:bg-surface-2 hover:text-ink data-[state=open]:bg-surface-2"
       >
         <W.Icon className="size-4" aria-hidden />
         {W.label}
         {since ? (
-          <span className="tabular hidden text-label text-ink-3 lg:inline">
+          <span className="tabular hidden text-label text-ink-3 2xl:inline">
             {tr('sejak {0}', fmtTime(since))}
           </span>
         ) : null}
         <ChevronDown className="size-4 text-ink-3" aria-hidden />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-72">
-        <DropdownMenuLabel className="text-ui text-ink">{tr('Cuaca site')}</DropdownMenuLabel>
+        <DropdownMenuLabel className="flex items-baseline justify-between gap-2 text-ui text-ink">
+          {tr('Cuaca site')}
+          {since ? (
+            <span className="tabular text-label font-normal text-ink-3">
+              {W.label} {tr('sejak {0}', fmtTime(since))}
+            </span>
+          ) : null}
+        </DropdownMenuLabel>
         {canEdit ? (
           <DropdownMenuRadioGroup value={rain ? 'hujan' : 'cerah'} onValueChange={choose}>
             <DropdownMenuRadioItem value="hujan" disabled={set.isPending}>
