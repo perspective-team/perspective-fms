@@ -110,14 +110,14 @@ Target demo: PA 90%, MA 88%, UA 80%, EU 72%. Tampilkan juga "Delay" terpisah kar
 
 ### Hujan, EWH, dan produktivitas
 
-Dispatcher mencatat cuaca lewat tombol cuaca di topbar (Hujan/Cerah). Tiap perubahan menutup catatan lama dan membuka yang baru di `weather_log` (jam mulai/selesai, waktu site). Jam hujan per shift = irisan catatan `hujan_*` dengan jendela shift; catatan yang belum ditutup dihitung sampai sekarang. Rumus di `packages/domain/src/weather.ts` dan `time-model.ts`:
+Dispatcher (role berhak Dispatch) mencatat cuaca lewat menu cuaca di topbar (Hujan/Cerah, dengan konfirmasi), `POST /api/weather`. Tiap perubahan menutup catatan lama dan membuka yang baru di `weather_log` (jam mulai/selesai, waktu site). Jam hujan per periode = irisan catatan `hujan_*` dengan jendela periode (`rainWindows`, `rainSeconds`); catatan yang belum ditutup dihitung sampai sekarang. Rumus di `packages/domain/src/weather.ts` dan `time-model.ts`, query di `packages/db/src/repo/weather.ts` (`rainTime`):
 
-- **Standby hujan** (`S_hujan`) = detik standby unit produksi yang jatuh di dalam jam hujan.
-- **UA** = W / (W + S - S_hujan). Hujan di luar kendali operasi, jadi standby saat hujan tidak menurunkan UA. PA, MA, EU tidak berubah.
-- **Jam kerja tanpa hujan** fleet (`effectiveWorkingHours` di `weather.ts`, dulu ditulis "EWH") = jam shift berjalan dikurangi jam hujan. Bukan EWH model waktu di atas; belum diekspor, menunggu fitur cuaca (D-3).
-- **Produktivitas fleet** (BCM/jam atau ton/jam) = produksi fleet shift ini / EWH (minimal 0,1 jam).
+- **Standby hujan** (`S_hujan`, field `SRain` di `computeTimeModel(s, rainStandbyS)`) = detik standby unit yang jatuh di dalam jam hujan (status `standby` apa pun alasannya), maksimal S.
+- **UA** = W / (W + S - S_hujan). Hujan di luar kendali operasi, jadi standby saat hujan tidak menurunkan UA. PA, MA, EU, dan EWH model waktu tidak berubah.
+- **Jam kerja tanpa hujan** fleet (`effectiveWorkingHours`) = jam shift berjalan dikurangi jam hujan. Bukan EWH model waktu di atas.
+- **Produktivitas fleet** (BCM/jam atau ton/jam, `prodPerWorkHour`) = produksi fleet shift ini / jam kerja tanpa hujan (minimal 0,1 jam).
 
-Dipakai di KPI shift berjalan yang dihitung worker (UA di strip KPI Peta Live, `prodPerHour` per fleet). Jam hujan dan jam kerja tanpa hujan shift ini tampil di menu cuaca topbar. Laporan histori belum memakai koreksi hujan.
+Dipakai di: KPI shift berjalan yang dihitung worker (UA di strip KPI Peta Live, `prodPerHour` per fleet di papan Dispatch), Ringkasan dan Laporan/export yang memakai data Ringkasan (UA gabungan, per kelas, per unit; kartu UA menulis "hujan X jam" kalau ada hujan di periode), dan tab Kinerja detail unit (UA unit itu). Jam hujan dan jam kerja tanpa hujan shift ini tampil di menu cuaca topbar. Laporan per fleet (Plan vs Actual per jam) belum memakai koreksi hujan.
 
 ### Pareto kendala dan produktivitas per jam (Ringkasan, Laporan)
 

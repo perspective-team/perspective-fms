@@ -54,6 +54,8 @@ type Overview = {
   availabilityTarget: { PA: number; MA: number; UA: number; EU: number }
   timeModel: TM
   timeByClass: { cls: string; seconds: Record<string, number>; model: TM }[]
+  /** jam hujan di periode (detik), standby di jam ini tidak menurunkan UA */
+  rainS: number
   hourly: { hour: string; materialCode: string; volume: number; ritase: number }[]
   fleets: {
     fleetId: string
@@ -128,7 +130,7 @@ function DetailDialog({ detail, onClose }: { detail: Detail | null; onClose: () 
 const MODEL_HINT = localized({
   PA: 'PA (Physical Availability): jam siap pakai (kerja + standby) dibagi total jam.',
   MA: 'MA (Mechanical Availability): jam kerja dibagi jam kerja + jam perbaikan.',
-  UA: 'UA (Use of Availability): jam kerja dibagi jam siap pakai.',
+  UA: 'UA (Use of Availability): jam kerja dibagi jam siap pakai. Standby saat hujan tidak dihitung.',
   EU: 'EU (Effective Utilization): jam kerja dibagi total jam.',
   EWH: 'EWH (Effective Working Hours): jam operasi unit produksi, tanpa delay, standby, dan perbaikan. Dasar produktivitas per jam.',
 })
@@ -626,7 +628,11 @@ export function OverviewView() {
                 key={k}
                 label={k}
                 value={fmtPct(d.timeModel[k])}
-                sub={`Target ${d.availabilityTarget[k]}%`}
+                sub={
+                  k === 'UA' && d.rainS > 0
+                    ? tr('Target {0}%, hujan {1} jam', d.availabilityTarget[k], fmtNumber(d.rainS / 3600, 1))
+                    : `Target ${d.availabilityTarget[k]}%`
+                }
                 good={
                   d.timeModel[k] != null ? (d.timeModel[k] as number) * 100 >= d.availabilityTarget[k] : null
                 }

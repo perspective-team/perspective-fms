@@ -1,4 +1,4 @@
-import { scheduleToWire, trimSchedule } from '@fms/domain'
+import { canAccess, scheduleToWire, trimSchedule } from '@fms/domain'
 import { loadSiteConfig } from '@fms/shared/config'
 import { redirect } from 'next/navigation'
 import { Suspense } from 'react'
@@ -52,7 +52,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </>
       ) : null}
       <ShiftScheduleSync initial={scheduleWire} />
-      <TopBar user={{ name: user.name, role: user.role }} siteName={cfg.site.name} />
+      <TopBar
+        user={{ name: user.name, role: user.role }}
+        siteName={cfg.site.name}
+        canSetWeather={canAccess(access, user.role, 'dispatch')}
+      />
       <div className="flex min-h-0 flex-1 print:block">
         <Rail items={items} />
         <main id="main" className="relative min-w-0 flex-1 overflow-y-auto print:overflow-visible">

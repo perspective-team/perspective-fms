@@ -14,6 +14,7 @@ import type { UnitPeriod } from '@/lib/units'
 import { Errors } from '../../http'
 import { p2hState } from '../attendance/attendance.rows'
 import { fatigueEvents, fuelHourlyUnit, overspeeds, refuels } from '../reports/reports.repository'
+import { rain } from '../weather/weather.repository'
 import { type BreakdownHistoryRow, breakdownHistory, stateTotals } from './history.repository'
 import type { UnitRange } from './unit-period'
 import { sessionsForUnit, unitDaily, unitProduction } from './unit-tabs.repository'
@@ -58,13 +59,15 @@ export type UnitPerformance = {
 
 export async function unitPerformance(id: string, r: UnitRange): Promise<UnitPerformance> {
   const asLoader = await loaderOf(id)
-  const [prod, totals, daily] = await Promise.all([
+  const [prod, totals, daily, wet] = await Promise.all([
     unitProduction(id, r.from, r.to, asLoader),
     stateTotals(id, r.from, r.to),
     r.key === '7d' || r.key === '30d' ? unitDaily(id, r.from, r.to, asLoader) : [],
+    rain(r.from, r.to, id),
   ])
   const sec = Object.fromEntries(totals.map((t) => [t.status, t.seconds]))
-  const m = computeTimeModel(sec)
+  // standby di jam hujan tidak menurunkan UA, sama dengan Ringkasan
+  const m = computeTimeModel(sec, wet.standby[0]?.seconds ?? 0)
   return {
     period: periodOut(r),
     asLoader,

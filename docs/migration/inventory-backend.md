@@ -149,7 +149,9 @@ demo (`modules/demo/`, 245 lines), 5 handlers. Guard: `DEMO_PANEL_ENABLED=true` 
   - SCN-09: UPDATE geofence GF-RZ-BLAST, broadcast BC03, `status_set` S08 for F1/F2 trucks + EX-01/02, then `setTimeout` 240 s.
   - The `later()` delay is scaled by sim speed.
 - POST `/api/demo/speed` | speedController | inline zod {speed? 0.25..60, paused?} | cmd:sim pause/resume/set_speed.
-- POST `/api/demo/weather` | weatherController | inline zod {condition: WEATHER_CONDITIONS} | cmd:sim `weather` + XADD `weather_changed`.
+- POST `/api/demo/weather` | weatherController | inline zod {condition: WEATHER_CONDITIONS} | cmd:sim `weather` + XADD `weather_changed` (via `weather.service.setWeather`, same as POST `/api/weather`).
+- GET `/api/weather` | weather stateController | any control room login | current condition, since, rain seconds this shift, rain list (`weather_log`).
+- POST `/api/weather` | weather setController | access `dispatch`, zod {condition: WEATHER_CONDITIONS} | cmd:sim `weather` + XADD `weather_changed`, returns `{ condition, since }`.
 - POST `/api/demo/reset` | resetController | none | side effects:
   - One transaction updates fleet_assignment, fleet, geofence; cancels dispatch_order; expires dispatch_suggestion; resolves alert.
   - XADD `breakdown_updated` per open breakdown, `weather_changed`, `demo_reset`.

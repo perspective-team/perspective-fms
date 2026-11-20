@@ -41,7 +41,21 @@ export const EN: Record<string, string> = {
   'Catatan cuaca gagal dimuat. Buka lagi menu ini untuk mencoba.':
     'Weather log failed to load. Open this menu again to retry.',
   'Jam hujan shift ini': 'Rain hours this shift',
-  'EWH shift ini': 'EWH this shift',
+  'Jam kerja tanpa hujan': 'Working hours without rain',
+  'Cuaca site: {0}': 'Site weather: {0}',
+  'Catat hujan mulai sekarang?': 'Record rain starting now?',
+  'Catat hujan selesai?': 'Record rain as ended?',
+  'Jam hujan dihitung mulai {0} sampai dicatat Cerah. Selama hujan, standby unit produksi tidak menurunkan UA, dan produktivitas per jam memakai jam kerja tanpa hujan.':
+    'Rain hours count from {0} until Clear is recorded. During rain, standby of production units does not lower UA, and productivity per hour uses working hours without rain.',
+  'Hujan sejak {0} ditutup {1} ({2}). Jam sesudahnya dihitung sebagai jam kerja biasa.':
+    'Rain since {0} closes at {1} ({2}). Hours after that count as normal working hours.',
+  'Hujan ditutup {0}. Jam sesudahnya dihitung sebagai jam kerja biasa.':
+    'Rain closes at {0}. Hours after that count as normal working hours.',
+  'Catat hujan': 'Record rain',
+  'Catat cerah': 'Record clear',
+  'Hujan/Cerah dicatat role yang punya akses Dispatch.':
+    'Rain/Clear is recorded by roles with Dispatch access.',
+  'Target {0}%, hujan {1} jam': 'Target {0}%, rain {1} h',
   'Belum ada hujan tercatat di shift ini.': 'No rain recorded this shift yet.',
   '{0} sampai {1} {2}': '{0} to {1} {2}',
   '{0} sampai sekarang': '{0} until now',
@@ -2568,8 +2582,8 @@ export const EN: Record<string, string> = {
     'PA (Physical Availability): ready hours (working + standby) divided by total hours.',
   'MA (Mechanical Availability): jam kerja dibagi jam kerja + jam perbaikan.':
     'MA (Mechanical Availability): working hours divided by working + repair hours.',
-  'UA (Use of Availability): jam kerja dibagi jam siap pakai.':
-    'UA (Use of Availability): working hours divided by ready hours.',
+  'UA (Use of Availability): jam kerja dibagi jam siap pakai. Standby saat hujan tidak dihitung.':
+    'UA (Use of Availability): working hours divided by ready hours. Standby during rain is not counted.',
   'EU (Effective Utilization): jam kerja dibagi total jam.':
     'EU (Effective Utilization): working hours divided by total hours.',
   'EWH (Effective Working Hours): jam operasi unit produksi, tanpa delay, standby, dan perbaikan. Dasar produktivitas per jam.':

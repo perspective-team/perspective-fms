@@ -1,10 +1,12 @@
 /** KPI shift berjalan + angka live per fleet (match factor, antri). Dihitung tiap 10 detik. */
-import { type Db, ensureShiftTargets } from '@fms/db'
+import { type Db, ensureShiftTargets, rainTime } from '@fms/db'
 import {
   computeTimeModel,
+  effectiveWorkingHours,
   fleetFigures,
   fuelRatio,
   isOutOfService,
+  prodPerWorkHour,
   type StatusSeconds,
   shiftAt,
   shiftTargetsToEnsure,
@@ -40,7 +42,7 @@ export async function computeKpi(sql: Db, ctx: Ctx, proc: Processor, now: number
     )
     targetShift = key
   }
-  const [prod, targets, tm, fuel, ovs, alerts, fleetCycles] = await Promise.all([
+  const [prod, targets, tm, fuel, ovs, alerts, fleetCycles, rain] = await Promise.all([
     sql<{ materialCode: string; n: number; volume: number }[]>`
       SELECT material_code, count(*)::int AS n, coalesce(sum(payload), 0) AS volume FROM cycle
       WHERE shift_date = ${shift.shiftDate} AND shift_code = ${shift.code} AND status <> 'suspect'
@@ -92,6 +94,7 @@ export async function computeKpi(sql: Db, ctx: Ctx, proc: Processor, now: number
       FROM cycle WHERE shift_date = ${shift.shiftDate} AND shift_code = ${shift.code} AND status = 'valid'
         AND fleet_id IS NOT NULL
       GROUP BY fleet_id`,
+    rainTime(sql, shift.start, nowD),
   ])
 
   const production: KpiShift['production'] = {}
@@ -110,7 +113,11 @@ export async function computeKpi(sql: Db, ctx: Ctx, proc: Processor, now: number
   }
   const secs: StatusSeconds = {}
   for (const r of tm) secs[r.status] = r.seconds
-  const model = computeTimeModel(secs)
+  // standby unit produksi di jam hujan tidak menurunkan UA (03-domain bagian 3)
+  const rainStandby = rain.standby
+    .filter((r) => PRODUCTION_CLASSES.includes(r.cls))
+    .reduce((a, r) => a + r.seconds, 0)
+  const model = computeTimeModel(secs, rainStandby)
 
   const units = { operating: 0, delay: 0, standby: 0, breakdown: 0, maintenance: 0, offline: 0 }
   const trucksByFleet = new Map<string, string[]>()
@@ -125,7 +132,8 @@ export async function computeKpi(sql: Db, ctx: Ctx, proc: Processor, now: number
   }
 
   const fleets: FleetLive[] = []
-  const elapsedH = Math.max(0.1, (now - shift.start.getTime()) / 3_600_000)
+  // produktivitas per jam kerja tanpa hujan (jam shift berjalan dikurangi jam hujan)
+  const workH = effectiveWorkingHours((now - shift.start.getTime()) / 1000, rain.rainS)
   for (const f of ctx.fleets.values()) {
     const c = fleetCycles.find((x) => x.fleetId === f.id)
     const trucks = (trucksByFleet.get(f.id) ?? []).sort()
@@ -161,7 +169,7 @@ export async function computeKpi(sql: Db, ctx: Ctx, proc: Processor, now: number
       hangMin: Math.round(fig.hangMin * 10) / 10,
       ritase: c?.n ?? 0,
       volume: Math.round(c?.volume ?? 0),
-      prodPerHour: Math.round((c?.volume ?? 0) / elapsedH),
+      prodPerHour: Math.round(prodPerWorkHour(c?.volume ?? 0, workH)),
     })
   }
 

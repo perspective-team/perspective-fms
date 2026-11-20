@@ -17,6 +17,8 @@ export type TimeModel = {
   offline: number
   /** detik kerja efektif (EWH) = operating, tanpa delay, standby, perbaikan */
   EWH: number
+  /** detik standby yang jatuh di jam hujan (S_hujan), tidak dihitung di penyebut UA */
+  SRain: number
   /** fraksi 0..1, null kalau penyebut 0 */
   PA: number | null
   MA: number | null
@@ -28,13 +30,18 @@ function ratio(a: number, b: number): number | null {
   return b > 0 ? a / b : null
 }
 
-export function computeTimeModel(s: StatusSeconds): TimeModel {
+/**
+ * `rainStandbyS` = detik standby di jam hujan (S_hujan). Hujan di luar kendali operasi, jadi cuma UA yang
+ * memakainya: UA = W / (W + S - S_hujan). PA, MA, EU tidak berubah.
+ */
+export function computeTimeModel(s: StatusSeconds, rainStandbyS = 0): TimeModel {
   const operating = s.operating ?? 0
   const delay = s.delay ?? 0
   const W = operating + delay
   const S = s.standby ?? 0
   const R = (s.breakdown ?? 0) + (s.maintenance ?? 0)
   const T = W + S + R
+  const SRain = Math.min(S, Math.max(0, rainStandbyS))
   return {
     W,
     S,
@@ -43,9 +50,10 @@ export function computeTimeModel(s: StatusSeconds): TimeModel {
     delay,
     offline: s.offline ?? 0,
     EWH: operating,
+    SRain,
     PA: ratio(W + S, T),
     MA: ratio(W, W + R),
-    UA: ratio(W, W + S),
+    UA: ratio(W, W + S - SRain),
     EU: ratio(W, T),
   }
 }
