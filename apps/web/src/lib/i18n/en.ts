@@ -348,6 +348,7 @@ export const EN: Record<string, string> = {
     'Some answers are a risk: the control room and supervisor are notified. You can still continue.',
   'Siap, lanjut ke penugasan.': 'Ready, continue to the assignment.',
   'Operator belum fit': 'Operator not fit',
+  'Keluar area buang bermuatan': 'Left dump area loaded',
   'Bugar selamat': 'Fit to work',
   Fit: 'Fit',
   'tidur kurang dari 6 jam': 'slept less than 6 hours',
@@ -2790,6 +2791,8 @@ export const EN_DATA: Record<string, string> = {
     'Reported from the operator tablet. Assign a mechanic from the Breakdown board.',
   'Unit masuk area terlarang. Hubungi operator dan arahkan keluar dari area.':
     'The unit entered a restricted area. Contact the operator and direct them out of the area.',
+  'Truk masuk area buang lalu keluar sebelum selesai buang. Hubungi operator dan pastikan muatan dibuang di area yang benar.':
+    'The truck entered the dump area and left before it finished dumping. Contact the operator and make sure the load is dumped in the right area.',
   'Sudah dicek dengan fuelman, catatan isi diperbaiki.': 'Checked with the fuelman, refuel record corrected.',
   'Ditindaklanjuti tim safety.': 'Followed up by the safety team.',
   'Ditugaskan ke LV-02 Mekanik': 'Assigned to LV-02 Mechanic',
@@ -2813,6 +2816,7 @@ export const EN_PATTERNS: [RegExp, PatternTo][] = [
   [/^(.+) idle lebih dari (\d+) menit$/, '$1 idle for more than $2 minutes'],
   [/^Sensor BBM (.+) janggal$/, 'Fuel sensor $1 looks abnormal'],
   [/^Fatigue operator (\S+)$/, 'Operator fatigue $1'],
+  [/^(\S+) keluar (.+) masih bermuatan$/, '$1 left $2 still loaded'],
   [
     /^(\S+): operator belum fit \((.+)\)$/,
     (_, u, r) =>

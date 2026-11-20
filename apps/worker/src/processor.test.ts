@@ -1,5 +1,5 @@
 // Tes Processor tanpa DB: ctx, sql, redis, dan writer di-stub.
-import type { Db } from '@fms/db'
+import { type Db, insertAlertOnce } from '@fms/db'
 import { shiftAt } from '@fms/domain'
 import type { Redis } from '@fms/shared/redis'
 import { describe, expect, it, vi } from 'vitest'
@@ -7,6 +7,11 @@ import type { Ctx } from './context'
 import { Dispatch } from './dispatch'
 import { type LiveUnit, Processor } from './processor'
 import type { DbWriter } from './writer'
+
+vi.mock('@fms/db', async (orig) => ({
+  ...(await orig<typeof import('@fms/db')>()),
+  insertAlertOnce: vi.fn(async (_sql: unknown, a: { unitId: string }) => ({ id: 1, ...a })),
+}))
 
 const TS = Date.parse('2026-11-07T02:00:00.000Z')
 
@@ -200,6 +205,47 @@ describe('Processor: penanda bermuatan (F-7)', () => {
     })
     p.handleTelemetry(sample(payload))
     expect(p.units.get('DT-101')?.loaded).toBe(expected)
+  })
+})
+
+describe('Processor: keluar area buang masih bermuatan (C-2)', () => {
+  it('jadi alert dispatcher sekali (insertAlertOnce), event berulang dalam 10 menit diabaikan', async () => {
+    const interp = {
+      ...interpretation({ x: 5, y: 0 }),
+      loaded: true,
+      leftLoaded: { dumpGeofenceId: 'GF-DZ-T1', dumpStartAt: TS + 50_000, exitedAt: TS + 60_000, dwellS: 10 },
+    }
+    const p = makeProcessor([liveUnit('DT-101', { sessionOperatorId: 'OPR-1001' })], interp)
+    const ctx = (p as unknown as { ctx: Ctx }).ctx
+    Object.assign(ctx, { geofences: { get: () => ({ name: 'Disposal Timur' }) } })
+    const w = (p as unknown as { writer: DbWriter }).writer
+    const send = (ts: number) => {
+      Object.assign(interp, { ts, leftLoaded: { ...interp.leftLoaded, exitedAt: ts } })
+      p.handleTelemetry({ v: 1, unitId: 'DT-101', ts: new Date(ts).toISOString() } as never)
+    }
+    const alertJobs = () => vi.mocked(w.enqueue).mock.calls.filter(([name]) => name === 'alert')
+
+    send(TS + 60_000)
+    send(TS + 180_000) // 2 menit kemudian: masih dalam jeda
+    expect(alertJobs()).toHaveLength(1)
+    send(TS + 60_000 + 11 * 60_000)
+    expect(alertJobs()).toHaveLength(2)
+
+    const [, run] = alertJobs()[0] as [string, (sql: Db) => Promise<void>]
+    const insert = vi.mocked(insertAlertOnce)
+    await run({} as Db)
+    expect(insert).toHaveBeenCalledWith(
+      {},
+      expect.objectContaining({
+        type: 'left_dump_loaded',
+        severity: 'warning',
+        unitId: 'DT-101',
+        title: 'DT-101 keluar Disposal Timur masih bermuatan',
+        targetRoles: ['dispatcher'],
+        createdAt: new Date(TS + 60_000),
+        payload: { geofenceId: 'GF-DZ-T1', dwellS: 10, operatorId: 'OPR-1001' },
+      }),
+    )
   })
 })
 

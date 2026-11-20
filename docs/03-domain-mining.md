@@ -195,6 +195,8 @@ Angka di `site.json > rules`:
 
 Untuk kedua aturan: ritase ditandai `suspect` kalau muat tanpa buang, buang tanpa muat, dwell terlalu singkat, atau siklus > 120 menit. Ritase suspect tidak masuk total produksi, tapi tetap kelihatan di laporan supaya bisa dicek.
 
+**Keluar area buang masih bermuatan** (C-2, kedua aturan): truk bermuatan yang sudah mulai buang (W processor target fleet, atau titik buang di processor fleet lain / jalur lama) lalu keluar sebelum dwell buang 25 detik tidak mencatat ritase dan tetap bermuatan. `CycleTracker` mengeluarkan event `leftLoaded` (`{ dumpGeofenceId, dumpStartAt, exitedAt, dwellS }`); worker membuat alert `left_dump_loaded` (warning, dispatcher). Truk kosong dan truk yang cuma lewat processor fleet lain tanpa ke titik buang tidak memicu event. Kalau truk itu kemudian dimuat lagi tanpa buang, ritasenya tetap jadi suspect `load_without_dump`.
+
 Payload per ritase:
 - HD785-7 dan HD465-7R: dari payload meter OEM (Komatsu PLM), `payload_source = plm`.
 - Volvo FMX (batubara): dari timbangan ROM, `payload_source = weighbridge`.

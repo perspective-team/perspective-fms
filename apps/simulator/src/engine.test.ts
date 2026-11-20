@@ -48,6 +48,8 @@ describe('simulator + interpreter', () => {
           fleetId: u?.fleetId ?? null,
           opStatus: status.get(m.unitId),
         })
+        // keluar area buang bermuatan (C-2) juga tidak boleh muncul di simulasi normal
+        if (r?.leftLoaded) suspect++
         if (!r?.cycle) continue
         if (r.cycle.status === 'valid')
           cycles.set(u?.fleetId ?? '?', (cycles.get(u?.fleetId ?? '?') ?? 0) + 1)
@@ -125,6 +127,7 @@ describe('simulator + interpreter 2 kotak', () => {
           queue[r.activity === 'queue_load' ? 'load' : 'dump']++
           if (!r.zones.some((z) => z.type === 'destination')) queue.outside++
         }
+        if (r.leftLoaded) suspect++
         if (!r.cycle) continue
         if (r.cycle.status === 'valid') {
           t.valid++

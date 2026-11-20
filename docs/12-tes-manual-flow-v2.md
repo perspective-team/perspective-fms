@@ -175,6 +175,7 @@ Halaman control room lain (jalankan `make seed` dulu supaya truk cadangan DT-108
 ## Gelombang 5 (20 Nov): data alat dan alert
 
 - [ ] F-7 penanda muatan: Peta Live, pilih truk HD785/HD465 (payload meter PLM, mis. DT-101): ikon dan detail unit bermuatan sejak keluar area front dan kosong lagi tepat setelah buang, sama dengan angka Payload di detail unit (0 = kosong).
+- [ ] C-2 keluar area buang bermuatan: truk bermuatan baru masuk area buang (aktivitas Dumping, belum 25 detik), kirim perintah ke titik peta di luar area. Saat truk keluar: toast peringatan "DT-xxx keluar {area buang} masih bermuatan", baris di Alert Center (tipe Keluar area buang bermuatan) dan feed kejadian Peta Live; tidak ada ritase baru, penanda tetap Bermuatan. Mode EN: "DT-xxx left ... still loaded". Ulangi dalam 10 menit: tidak ada alert kedua.
 
 ## Keputusan yang masih menunggu
 

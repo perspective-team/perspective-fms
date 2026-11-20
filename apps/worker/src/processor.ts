@@ -6,6 +6,7 @@ import type { Db, OpenSessionRow } from '@fms/db'
 import {
   closeSimSession,
   insertAlert,
+  insertAlertOnce,
   insertBreakdown,
   latestOpenBreakdownId,
   openSessions,
@@ -92,6 +93,8 @@ export type LiveUnit = {
   ritShiftKey: string
   idleAlertAt: number
   tamperAlertAt: number
+  /** alert terakhir keluar area buang bermuatan (C-2); opsional supaya snapshot lama tetap aman */
+  leftLoadedAlertAt?: number
   totalAtLastRefuel: number | null
   lastCycleId: number | null
   /** sejak kapan operator/dispatcher menyatakan unit bertugas (operating) */
@@ -127,6 +130,8 @@ export type ProcessorState = {
 const SEEN_OPS_MAX = 5000
 /** Payload terukur minimal (ton/BCM) supaya truk dianggap bermuatan; di bawahnya sisa material / drift sensor. */
 const PAYLOAD_LOADED_MIN = 1
+/** Jeda minimal antar alert sejenis per unit (keluar area buang bermuatan, fatigue). */
+const ALERT_COOLDOWN_MS = 10 * 60_000
 
 /**
  * Pembeda isi event untuk kunci dedupe. ts dari jam sim (detik bulat, tetap saat dijeda), jadi dua event
@@ -302,10 +307,11 @@ export class Processor {
     if (unitId) void this.redis.publish(CHANNELS.uiUnit(unitId), payload)
   }
 
-  private alert(input: Parameters<typeof insertAlert>[1]) {
+  /** `once`: alert tanpa tabel event sendiri, replay batch tidak menggandakan (`insertAlertOnce`). */
+  private alert(input: Parameters<typeof insertAlert>[1], once = false) {
     this.writer.enqueue('alert', async (sql) => {
-      const a = await insertAlert(sql, input)
-      this.publish({ type: 'alert', data: a }, a.unitId ?? undefined)
+      const a = once ? await insertAlertOnce(sql, input) : await insertAlert(sql, input)
+      if (a) this.publish({ type: 'alert', data: a }, a.unitId ?? undefined)
     })
   }
 
@@ -480,6 +486,32 @@ export class Processor {
       })
     }
     if (r.overspeed) this.handleOverspeed(u, r.overspeed)
+    if (r.leftLoaded && r.leftLoaded.exitedAt - (u.leftLoadedAlertAt ?? 0) > ALERT_COOLDOWN_MS) {
+      // keluar-masuk batas area berulang (antri di tepi) cukup satu alert per 10 menit
+      u.leftLoadedAlertAt = r.leftLoaded.exitedAt
+      const g = this.ctx.geofences.get(r.leftLoaded.dumpGeofenceId)
+      this.alert(
+        {
+          type: 'left_dump_loaded',
+          severity: 'warning',
+          unitId: u.id,
+          title: `${u.id} keluar ${g?.name ?? r.leftLoaded.dumpGeofenceId} masih bermuatan`,
+          message:
+            'Truk masuk area buang lalu keluar sebelum selesai buang. Hubungi operator dan pastikan muatan dibuang di area yang benar.',
+          locationLabel: g?.name ?? null,
+          lon: t.lon,
+          lat: t.lat,
+          targetRoles: ['dispatcher'],
+          createdAt: new Date(r.leftLoaded.exitedAt),
+          payload: {
+            geofenceId: r.leftLoaded.dumpGeofenceId,
+            dwellS: r.leftLoaded.dwellS,
+            operatorId: this.operatorFor(u.id, ts),
+          },
+        },
+        true,
+      )
+    }
     // idle hanya berarti kalau unit memang bertugas sejak sebelum idle mulai
     if (
       r.idle?.kind === 'idle_start' &&
