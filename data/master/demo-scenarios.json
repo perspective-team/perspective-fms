@@ -168,6 +168,17 @@
         "duration_s": 240
       },
       "talking_point": "Kontrol area kerja dari control room, semua operator dapat instruksi yang sama di waktu yang sama."
+    },
+    {
+      "id": "SCN-10",
+      "title": "Operator mengantuk",
+      "unit_id": "DT-205",
+      "kind": "fatigue",
+      "summary": "Dashcam DT-205 mendeteksi operator mengantuk (mata menutup). Worker membuat alert Fatigue operator Kritis.",
+      "params": {
+        "dms": "drowsy"
+      },
+      "talking_point": "Dashcam memantau mata operator, control room tahu sebelum terjadi insiden."
     }
   ]
 }

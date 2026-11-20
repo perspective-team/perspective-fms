@@ -95,6 +95,8 @@ export type LiveUnit = {
   tamperAlertAt: number
   /** alert terakhir keluar area buang bermuatan (C-2); opsional supaya snapshot lama tetap aman */
   leftLoadedAlertAt?: number
+  /** alert fatigue terakhir per tingkat dashcam (D-16); mengantuk tidak tertahan oleh tanda lelah sebelumnya */
+  fatigueAlertAt?: Partial<Record<'drowsy' | 'fatigue', number>>
   totalAtLastRefuel: number | null
   lastCycleId: number | null
   /** sejak kapan operator/dispatcher menyatakan unit bertugas (operating) */
@@ -512,6 +514,7 @@ export class Processor {
         true,
       )
     }
+    if (t.dms) this.handleDms(u, t.dms, t.lon, t.lat, ts)
     // idle hanya berarti kalau unit memang bertugas sejak sebelum idle mulai
     if (
       r.idle?.kind === 'idle_start' &&
@@ -558,6 +561,32 @@ export class Processor {
         lat: t.lat,
       })
     }
+  }
+
+  /** Event dashcam (DMS) jadi alert fatigue atas nama operator yang login di unit (Safety > Fatigue operator). */
+  private handleDms(u: LiveUnit, level: 'drowsy' | 'fatigue', lon: number, lat: number, ts: number) {
+    const last = u.fatigueAlertAt?.[level] ?? 0
+    if (ts - last <= ALERT_COOLDOWN_MS) return
+    u.fatigueAlertAt = { ...u.fatigueAlertAt, [level]: ts }
+    const drowsy = level === 'drowsy'
+    this.alert(
+      {
+        type: 'fatigue',
+        severity: drowsy ? 'critical' : 'warning',
+        unitId: u.id,
+        title: `Fatigue operator ${u.id}`,
+        message: drowsy
+          ? 'Dashcam mendeteksi operator mengantuk (mata menutup). Hubungi operator lewat radio, minta berhenti di tempat aman dan istirahat.'
+          : 'Dashcam mendeteksi tanda lelah (sering menguap). Hubungi operator dan pantau, jadwalkan istirahat kalau berulang.',
+        locationLabel: this.ctx.locator.describe(lon, lat).label,
+        lon,
+        lat,
+        targetRoles: ['safety', 'dispatcher'],
+        createdAt: new Date(ts),
+        payload: { level, operatorId: this.operatorFor(u.id, ts) },
+      },
+      true,
+    )
   }
 
   private handleZones(u: LiveUnit, r: Interpretation) {

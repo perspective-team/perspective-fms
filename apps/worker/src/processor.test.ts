@@ -249,6 +249,52 @@ describe('Processor: keluar area buang masih bermuatan (C-2)', () => {
   })
 })
 
+describe('Processor: event dashcam jadi alert fatigue (D-16)', () => {
+  it('drowsy = kritis, fatigue = peringatan, operator login di payload, maks 1 per tingkat per 10 menit', async () => {
+    const interp = interpretation({ x: 5, y: 0 })
+    const p = makeProcessor([liveUnit('DT-205', { sessionOperatorId: 'OPR-1042' })], interp)
+    const w = (p as unknown as { writer: DbWriter }).writer
+    const send = (ts: number, dms?: 'drowsy' | 'fatigue') => {
+      interp.ts = ts
+      p.handleTelemetry({
+        v: 1,
+        unitId: 'DT-205',
+        ts: new Date(ts).toISOString(),
+        lon: 116.85,
+        lat: -0.62,
+        ...(dms ? { dms } : {}),
+      } as never)
+    }
+    const alertJobs = () => vi.mocked(w.enqueue).mock.calls.filter(([name]) => name === 'alert')
+
+    send(TS + 60_000) // tanpa event dashcam
+    expect(alertJobs()).toHaveLength(0)
+    send(TS + 62_000, 'fatigue')
+    send(TS + 64_000, 'fatigue') // masih dalam jeda 10 menit
+    send(TS + 66_000, 'drowsy') // tingkat lain tidak tertahan
+    expect(alertJobs()).toHaveLength(2)
+
+    const insert = vi.mocked(insertAlertOnce)
+    insert.mockClear()
+    for (const [, run] of alertJobs() as [string, (sql: Db) => Promise<void>][]) await run({} as Db)
+    expect(insert.mock.calls.map(([, a]) => a)).toEqual([
+      expect.objectContaining({
+        type: 'fatigue',
+        severity: 'warning',
+        unitId: 'DT-205',
+        title: 'Fatigue operator DT-205',
+        targetRoles: ['safety', 'dispatcher'],
+        createdAt: new Date(TS + 62_000),
+        payload: { level: 'fatigue', operatorId: 'OPR-1042' },
+      }),
+      expect.objectContaining({
+        severity: 'critical',
+        payload: { level: 'drowsy', operatorId: 'OPR-1042' },
+      }),
+    ])
+  })
+})
+
 describe('Processor: ritase truk yang dipindah fleet di tengah siklus', () => {
   it('siklus di loader F1 dibukukan F1 walau fleet unit sudah F2', () => {
     const p = makeProcessor([liveUnit('DT-101', {})])

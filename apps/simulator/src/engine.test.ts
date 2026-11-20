@@ -79,6 +79,44 @@ describe('simulator + interpreter', () => {
   })
 })
 
+describe('simulator: dashcam (DMS)', () => {
+  const world = loadWorld()
+  const start = shiftByDate('2026-11-05', 'DS').start.getTime()
+
+  it('SCN-10: sampel DT-205 berikutnya membawa dms drowsy sekali', () => {
+    const buf: TelemetryV1[] = []
+    const e = new SimEngine(
+      world,
+      { telemetry: (m) => buf.push(m), ops: () => {} },
+      { seed: 7, emitIntervalS: 2, randomEvents: false, randomWeather: false },
+      start,
+    )
+    e.advance(60)
+    expect(buf.some((m) => m.dms)).toBe(false)
+    e.runScenario('SCN-10')
+    e.advance(10)
+    expect(buf.filter((m) => m.dms).map((m) => [m.unitId, m.dms])).toEqual([['DT-205', 'drowsy']])
+  })
+
+  it('acak: jarang, cuma dari unit berdashcam yang berjalan', () => {
+    const buf: TelemetryV1[] = []
+    const e = new SimEngine(
+      world,
+      { telemetry: (m) => buf.push(m), ops: () => {} },
+      { seed: 7, emitIntervalS: 2, randomEvents: true, randomWeather: false },
+      start,
+    )
+    e.advance(6 * 3600)
+    const ev = buf.filter((m) => m.dms)
+    const dashcam = new Set(world.units.filter((u) => u.devices.dashcam !== null).map((u) => u.id))
+    expect(ev.length).toBeLessThan(15)
+    for (const m of ev) {
+      expect(dashcam.has(m.unitId)).toBe(true)
+      expect(m.speedKmh).toBeGreaterThan(0)
+    }
+  }, 60_000)
+})
+
 describe('simulator + interpreter 2 kotak', () => {
   it('3 jam: tiap truk 1 putaran = 1 rit, antri jatuh di kotak kuning', () => {
     const world = loadWorld()

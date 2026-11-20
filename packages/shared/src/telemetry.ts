@@ -18,6 +18,8 @@ export const telemetryV1Schema = z.object({
   fuelTotalL: z.number().min(0).optional(),
   payload: z.number().min(0).optional(),
   hm: z.number().min(0).optional(),
+  /** event AI dashcam (DMS) di sampel ini: mata menutup (`drowsy`) atau tanda lelah, mis. sering menguap (`fatigue`) */
+  dms: z.enum(['drowsy', 'fatigue']).optional(),
 })
 
 export type TelemetryV1 = z.infer<typeof telemetryV1Schema>
