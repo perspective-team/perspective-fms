@@ -2,10 +2,20 @@
 
 import { fmtTimeSec } from '@fms/domain'
 import { ChevronRight, CircleAlert, Flag, LogIn, LogOut, MapPin, MessageSquare, Truck, X } from 'lucide-react'
-import { useEffect, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { toast } from 'sonner'
+import { Badge } from '@/components/live/status-badge'
 import { tr } from '@/lib/i18n'
+import {
+  feedPriority,
+  PRIORITIES,
+  PRIORITY_DOT,
+  PRIORITY_LABEL,
+  PRIORITY_TONE,
+  type Priority,
+} from '@/lib/live/priority'
 import { type FeedItem, useLive } from '@/lib/live/store'
+import { useStored } from '@/lib/use-stored'
 import { cn } from '@/lib/utils'
 
 const KIND_ICON = {
@@ -181,6 +191,16 @@ export function EventFeed({
 }) {
   const feed = useLive((s) => s.feed)
   const select = useLive((s) => s.select)
+  const [stored, setFilter] = useStored<Priority | 'all'>('fms:feed-priority', 'all')
+  const filter = (PRIORITIES as readonly string[]).includes(stored) ? stored : 'all'
+  // prioritas dihitung sekali per perubahan feed, bukan per render baris
+  const rows = useMemo(() => feed.map((f) => ({ f, p: feedPriority(f, geofenceType) })), [feed, geofenceType])
+  const counts = useMemo(() => {
+    const c: Partial<Record<Priority, number>> = {}
+    for (const r of rows) c[r.p] = (c[r.p] ?? 0) + 1
+    return c
+  }, [rows])
+  const visible = filter === 'all' ? rows : rows.filter((r) => r.p === filter)
 
   return (
     <section aria-label={tr('Feed kejadian')} className="flex h-full flex-col overflow-hidden">
@@ -198,15 +218,42 @@ export function EventFeed({
           <ChevronRight className="size-4" />
         </button>
       </header>
+      <fieldset className="flex flex-wrap gap-1 border-b border-line px-4 py-2">
+        <legend className="sr-only">{tr('Filter prioritas')}</legend>
+        {(['all', ...PRIORITIES] as const).map((p) => (
+          <button
+            key={p}
+            type="button"
+            aria-pressed={filter === p}
+            onClick={() => setFilter(p)}
+            className={cn(
+              'inline-flex h-7 items-center gap-1.5 rounded-control border px-2 text-label',
+              filter === p
+                ? 'border-accent-line/60 bg-surface-3 text-ink'
+                : 'border-line text-ink-2 hover:bg-surface-2',
+            )}
+          >
+            {p !== 'all' ? (
+              <span aria-hidden className={cn('size-1.5 rounded-full', PRIORITY_DOT[p])} />
+            ) : null}
+            {p === 'all' ? tr('Semua') : PRIORITY_LABEL[p]}
+            <span className="tabular text-ink-3">{p === 'all' ? rows.length : (counts[p] ?? 0)}</span>
+          </button>
+        ))}
+      </fieldset>
       {feed.length === 0 ? (
         <p className="p-4 text-ui text-ink-2">
           {tr(
             'Belum ada kejadian sejak halaman dibuka. Ritase selesai, alert, dan unit keluar masuk area kerja akan muncul di sini.',
           )}
         </p>
+      ) : visible.length === 0 ? (
+        <p className="p-4 text-ui text-ink-2">
+          {tr('Belum ada kejadian dengan prioritas ini. Pilih Semua untuk melihat semua kejadian.')}
+        </p>
       ) : (
         <ol className="min-h-0 flex-1 divide-y divide-line-subtle overflow-y-auto" aria-live="polite">
-          {feed.map((f: FeedItem) => {
+          {visible.map(({ f, p }) => {
             const Icon = iconOf(f)
             const title =
               f.kind === 'zone' ? f.title.replace(/(GF-[A-Z0-9-]+)/, (m) => geofenceName(m)) : f.title
@@ -222,9 +269,12 @@ export function EventFeed({
                     <span className="text-dense text-ink">{title}</span>
                     {f.detail ? <span className="truncate text-label text-ink-2">{f.detail}</span> : null}
                   </span>
-                  <time className="tabular text-label text-ink-3" dateTime={f.ts}>
-                    {fmtTimeSec(f.ts)}
-                  </time>
+                  <span className="flex flex-col items-end gap-1">
+                    <Badge tone={PRIORITY_TONE[p]}>{PRIORITY_LABEL[p]}</Badge>
+                    <time className="tabular text-label text-ink-3" dateTime={f.ts}>
+                      {fmtTimeSec(f.ts)}
+                    </time>
+                  </span>
                 </button>
               </li>
             )

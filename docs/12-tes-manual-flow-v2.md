@@ -41,6 +41,7 @@ Checklist buat dicoba tangan sebelum merge. Semua fitur ini sudah lulus tes otom
 ## Control room
 
 - [ ] Peta Live: detail unit menampilkan operator login atau operator "terjadwal".
+- [ ] C-1 Kejadian terbaru: tiap baris punya lencana prioritas (Sangat penting merah, Penting oranye, Normal biru, Aman hijau) di atas jam. Alert critical (mis. Demo Panel SCN-01) = Sangat penting, overspeed warning = Penting, pesan operator = Penting, ritase dan keluar masuk area muat/buang = Aman. Chip Semua / Sangat penting / Penting / Normal / Aman (dengan jumlah) menyaring daftar; muat ulang halaman: pilihan chip diingat. Chip tanpa kejadian: pesan kosong "Pilih Semua". Cek tema gelap dan terang, mode EN (Very important, Important, Normal, Safe).
 - [ ] Peta Live, arahkan kursor ke unit: kartu hover menampilkan operator (nama penuh) dan durasi kerja jam:menit:detik yang berdetak. Operator "terjadwal" tanpa durasi.
 - [ ] Peta Live: status terbaca dari cincin warna di bawah truk + lencana (jam pasir Delay, jeda Standby, kunci pas Breakdown), unit terpilih bercincin tebal + halo walau truk bergerombol. Legenda cocok.
 - [ ] Kehadiran (`/attendance`): kartu tepat waktu/telat/absen, filter, laci per operator ikut berubah saat operator login atau keluar, Export Excel.

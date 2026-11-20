@@ -713,6 +713,12 @@ export const EN: Record<string, string> = {
   'Cari unit': 'Search units',
   'Cari unit, contoh DT-204': 'Search units, for example DT-204',
   'Filter status': 'Status filter',
+  'Filter prioritas': 'Priority filter',
+  'Sangat penting': 'Very important',
+  Penting: 'Important',
+  Normal: 'Normal',
+  'Belum ada kejadian dengan prioritas ini. Pilih Semua untuk melihat semua kejadian.':
+    'No events with this priority yet. Choose All to see every event.',
   'Match factor: {0}': 'Match factor: {0}',
   '{0} truk, antri {1} mnt/rit, {2} rit': '{0} trucks, queue {1} min/trip, {2} trips',
   'Fleet tidak aktif': 'Fleet inactive',
