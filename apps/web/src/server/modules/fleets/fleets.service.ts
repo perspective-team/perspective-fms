@@ -23,6 +23,7 @@ import {
   loaderSwapCalibration,
   matchFactor,
   planSteps,
+  type RoadGraph,
   type TruckSpeedSpec,
   toCalibration,
   unitLabel,
@@ -39,7 +40,7 @@ import {
   type RouteGeo,
 } from '@/lib/fleet-setting'
 import { tr } from '@/lib/i18n'
-import { db } from '../../db'
+import { db, type Tx } from '../../db'
 import { AppError, Errors } from '../../http'
 import { logger } from '../../logger'
 import { publishOps, publishUi, sendSim } from '../../ops'
@@ -140,6 +141,10 @@ const toGeo = (r: RouteBetween): RouteGeo => ({
   geometry: { type: 'LineString', coordinates: r.coordinates },
 })
 
+/** Titik henti area muat/buang dipindah di Site Editor sejak rute disimpan: rute dihitung ulang. */
+const stopMoved = (f: repo.FleetRow, loadNode: string | null, dumpNode: string | null) =>
+  f.haulFrom !== loadNode || f.haulTo !== dumpNode
+
 /** Rute tersimpan lewat ruas yang sudah dinonaktifkan di Site Editor: dianggap rute berubah, dihitung ulang. */
 async function usesInactiveRoad(routeIds: (string | null)[]): Promise<boolean> {
   const ids = routeIds.filter((x): x is string => Boolean(x))
@@ -174,6 +179,7 @@ async function computePlan(
     existing.loaderUnitId !== p.loaderUnitId ||
     existing.loadGeofenceId !== loader.areaId ||
     existing.dumpGeofenceId !== p.dumpGeofenceId ||
+    stopMoved(existing, loader.areaNodeId, dump.nodeId) ||
     (await usesInactiveRoad([existing.haulRouteId, existing.returnRouteId]))
 
   const models = p.truckIds
@@ -513,6 +519,7 @@ export async function updateFleet(
     draft.loaderUnitId !== cur.loaderUnitId ||
     areaId !== cur.loadGeofenceId ||
     dumpId !== cur.dumpGeofenceId ||
+    stopMoved(cur, loader.areaNodeId, d.dumps.find((x) => x.id === dumpId)?.nodeId ?? null) ||
     (await usesInactiveRoad([cur.haulRouteId, cur.returnRouteId]))
   if (routeChanged && cur.isActive && cur.truckIds.length > 0 && !patch.confirmRouteChange)
     throw new AppError(
@@ -589,6 +596,59 @@ export async function updateFleet(
       : []),
   ]
   return { id, ...(await moveTrucks(moves, actor)) }
+}
+
+// ------------------------------------------- titik henti area dipindah (Site Editor)
+
+export type AreaFleet = { id: string; name: string; trucks: number; connected: boolean }
+
+/**
+ * Fleet aktif yang memakai area ini, dan apakah titik henti `nodeId` (calon baru) masih tersambung lewat road
+ * ke titik pasangannya (dua arah). Dicek Site Editor di dalam transaksinya sebelum menyimpan titik henti baru;
+ * graf jalan diambil pemanggil sebelum transaksi.
+ */
+export async function activeFleetsAtArea(
+  tx: Tx,
+  g: RoadGraph,
+  geofenceId: string,
+  nodeId: string | null,
+): Promise<AreaFleet[]> {
+  const fleets = (await repo.fleetRows(tx)).filter(
+    (f) => f.isActive && (f.loadGeofenceId === geofenceId || f.dumpGeofenceId === geofenceId),
+  )
+  return fleets.map((f) => {
+    const other = f.loadGeofenceId === geofenceId ? f.dumpNode : f.loadNode
+    const connected =
+      !!nodeId && !!other && !!routeBetween(g, nodeId, other) && !!routeBetween(g, other, nodeId)
+    return { id: f.id, name: f.name, trucks: f.truckIds.length, connected }
+  })
+}
+
+/** Titik henti sudah tersimpan: rute fleet dihitung ulang lewat jalur simpan Setting fleet (rute, kalibrasi, kabar, perintah truk). */
+export async function refreshFleetRoutes(
+  fleetIds: string[],
+  actor: string,
+): Promise<{ updated: string[]; failed: { fleetId: string; reason: string }[] }> {
+  const updated: string[] = []
+  const failed: { fleetId: string; reason: string }[] = []
+  for (const id of fleetIds) {
+    try {
+      const r = await updateFleet(id, { confirmRouteChange: true }, actor)
+      updated.push(id)
+      for (const s of r.skipped) failed.push({ fleetId: id, reason: s.reason })
+    } catch (e) {
+      // titik henti sudah tersimpan: fleet ini dilaporkan, admin menyimpan ulang dari Setting fleet
+      if (!(e instanceof AppError)) logger.error({ err: e, fleetId: id }, 'rute fleet gagal dihitung ulang')
+      failed.push({
+        fleetId: id,
+        reason:
+          e instanceof AppError
+            ? e.message
+            : tr('Rute {0} gagal dihitung ulang. Simpan ulang fleet ini dari Setting fleet.', id),
+      })
+    }
+  }
+  return { updated, failed }
 }
 
 // ------------------------------------------- ganti alat muat (Cari pengganti excavator)

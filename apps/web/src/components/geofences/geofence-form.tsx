@@ -18,6 +18,8 @@ export type GfForm = {
   materialCode: string
   loaderUnitId: string
   isActive: boolean
+  /** titik henti truk pilihan admin ('' = otomatis, simpul terdekat) */
+  stopNode: string
 }
 
 type Props = {
@@ -25,7 +27,9 @@ type Props = {
   id: string | null
   canDelete: boolean
   /** geofence tersimpan dengan tipe sama: simpul jalan hasil server (null = belum terhubung) */
-  savedNode: { nodeId: string | null } | null
+  savedNode: { nodeId: string | null; manual: boolean } | null
+  /** calon titik henti (simpul road di dalam/dekat area tersimpan); null = pilihan disembunyikan (bentuk sedang diubah) */
+  stopOptions: { id: string; name: string; distM: number }[] | null
   form: GfForm
   onChange: (f: GfForm) => void
   draft: Draft | null
@@ -154,7 +158,34 @@ export function GeofenceForm(p: Props) {
           </label>
         ) : null}
         {(f.type === 'loading' || f.type === 'dumping') && p.savedNode ? (
-          p.savedNode.nodeId ? (
+          p.stopOptions && (p.savedNode.nodeId || p.stopOptions.length > 0) ? (
+            <label className={fieldCls}>
+              {tr('Titik henti truk')}
+              <select
+                className={selectCls}
+                value={f.stopNode}
+                onChange={(e) => set('stopNode', e.target.value)}
+              >
+                <option value="">
+                  {p.savedNode.nodeId && !p.savedNode.manual
+                    ? tr('Otomatis ({0})', p.savedNode.nodeId)
+                    : tr('Otomatis (simpul terdekat)')}
+                </option>
+                {p.stopOptions.map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.distM === 0
+                      ? tr('{0} {1}, di dalam area', o.id, o.name)
+                      : tr('{0} {1}, {2} m dari area', o.id, o.name, o.distM)}
+                  </option>
+                ))}
+              </select>
+              <span className="text-ink-3">
+                {tr(
+                  'Truk berhenti di sini untuk muat atau buang. Rute fleet aktif ikut dihitung ulang saat disimpan.',
+                )}
+              </span>
+            </label>
+          ) : p.savedNode.nodeId ? (
             <p className="flex items-start gap-2 text-label text-ink-3">
               <MapPin className="mt-px size-3.5 shrink-0" aria-hidden />
               {tr('Terhubung ke road di {0}', p.savedNode.nodeId)}

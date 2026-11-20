@@ -18,6 +18,12 @@ export type FleetRow = {
   haulRouteId: string | null
   returnRouteId: string | null
   haulKm: number | null
+  /** ujung rute angkut tersimpan (beda dengan titik henti area = rute harus dihitung ulang) */
+  haulFrom: string | null
+  haulTo: string | null
+  /** titik henti area muat/buang sekarang (`geofence.node_id`) */
+  loadNode: string | null
+  dumpNode: string | null
   calibration: FleetCalibration
   truckIds: string[]
   used: boolean
@@ -27,13 +33,14 @@ export type FleetRow = {
   updatedByName: string | null
 }
 
-/** Fleet lengkap untuk kartu Setting fleet + konteks validasi. */
-export async function fleetRows(): Promise<FleetRow[]> {
-  return db()<FleetRow[]>`
+/** Fleet lengkap untuk kartu Setting fleet + konteks validasi. `sql`: transaksi pemanggil (Site Editor). */
+export async function fleetRows(sql: Tx | ReturnType<typeof db> = db()): Promise<FleetRow[]> {
+  return sql<FleetRow[]>`
     SELECT f.id, f.name, f.is_active, f.loader_unit_id, u.model_id AS loader_model, f.material_code,
            m.name AS material_name, m.unit AS material_unit, f.load_geofence_id, lg.name AS load_name,
            f.dump_geofence_id, dg.name AS dump_name, f.haul_route_id, f.return_route_id,
-           round((r.length_m / 1000)::numeric, 2)::float8 AS haul_km, f.calibration,
+           round((r.length_m / 1000)::numeric, 2)::float8 AS haul_km, r.from_node AS haul_from,
+           r.to_node AS haul_to, lg.node_id AS load_node, dg.node_id AS dump_node, f.calibration,
            coalesce((SELECT array_agg(fa.unit_id ORDER BY fa.unit_id) FROM fleet_assignment fa
                      WHERE fa.fleet_id = f.id AND fa.ended_at IS NULL), '{}') AS truck_ids,
            (EXISTS (SELECT 1 FROM cycle c WHERE c.fleet_id = f.id)

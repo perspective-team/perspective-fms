@@ -630,6 +630,27 @@ export const EN: Record<string, string> = {
   'Terhubung ke road di {0}': 'Connected to the road at {0}',
   'Belum terhubung ke road. Perluas area sampai mencakup simpul road tempat truk berhenti.':
     'Not connected to the road yet. Enlarge the area until it covers the road node where trucks stop.',
+  'Titik henti truk': 'Truck stop point',
+  'Otomatis ({0})': 'Automatic ({0})',
+  'Otomatis (simpul terdekat)': 'Automatic (nearest node)',
+  '{0} {1}, di dalam area': '{0} {1}, inside the area',
+  '{0} {1}, {2} m dari area': '{0} {1}, {2} m from the area',
+  'Truk berhenti di sini untuk muat atau buang. Rute fleet aktif ikut dihitung ulang saat disimpan.':
+    'Trucks stop here to load or dump. Routes of active fleets are recalculated when you save.',
+  'Rute fleet {0} dihitung ulang': 'Fleet route {0} recalculated',
+  'Hitung ulang rute fleet?': 'Recalculate fleet routes?',
+  'Titik henti cuma untuk area front atau processor. Ganti tipe area dulu.':
+    'A stop point is only for a front area or processor. Change the area type first.',
+  'Titik {0} tidak ada atau lebih dari 20 m dari area. Pilih titik road di dalam atau dekat area.':
+    'Point {0} does not exist or is more than 20 m from the area. Pick a road point inside or near the area.',
+  'Titik {0} tidak tersambung lewat road ke pasangan fleet aktif {1}. Pilih titik lain.':
+    'Point {0} is not connected by road to the other end of active fleet {1}. Pick another point.',
+  'Area ini dipakai fleet aktif {0} dan harus punya titik henti di road. Perluas area sampai mencakup simpul road.':
+    'This area is used by active fleet {0} and needs a stop point on the road. Enlarge the area until it covers a road node.',
+  'Rute {0} ikut dihitung ulang dan {1} truk menerima perintah baru. Konfirmasi dulu sebelum menyimpan.':
+    'Route {0} will be recalculated and {1} trucks get a new order. Confirm before saving.',
+  'Rute {0} gagal dihitung ulang. Simpan ulang fleet ini dari Setting fleet.':
+    'Route {0} could not be recalculated. Save this fleet again from Fleet setup.',
   'Geser titik untuk memindah, seret bagian dalam untuk menggeser seluruh area, seret sudut kotak putus-putus untuk mengubah ukuran, klik titik kecil di tengah sisi untuk menambah, klik kanan titik untuk menghapus.':
     'Drag points to move them, drag inside to move the whole area, drag a corner of the dashed box to resize, click a small midpoint to add one, right-click a point to delete it.',
   Menyimpan: 'Saving',
