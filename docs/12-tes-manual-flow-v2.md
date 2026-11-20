@@ -27,6 +27,14 @@ Checklist buat dicoba tangan sebelum merge. Semua fitur ini sudah lulus tes otom
 - [ ] Shift selesai: modal konfirmasi dulu, isi HM akhir, konfirmasi kalau selisih besar, layar ringkasan (nama material, bukan kode).
 - [ ] Pesan dispatcher saat truk diam: modal pesan di tengah (Tutup / Buka Chat), Buka Chat membuka layar Chat. Saat truk jalan: toast, ketuk buka modal, X menutup. Cek juga di 393 px (HP).
 
+## Cuaca dari bar atas (D-3)
+
+- [ ] Login `dispatcher`, klik menu cuaca di bar atas, pilih Hujan: muncul konfirmasi "Catat hujan mulai sekarang?" dengan jam mulai. Batal: tidak ada yang berubah. Catat hujan: toast "Hujan mulai dicatat", label jadi "Hujan lebat sejak HH.MM", unit simulasi berhenti (S01).
+- [ ] Buka menu lagi: jam hujan shift ini bertambah, daftar "HH.MM sampai sekarang". Pilih Cerah: konfirmasi menyebut jam mulai, jam tutup, dan durasi. Catat cerah: daftar jadi "HH.MM sampai HH.MM WITA".
+- [ ] Login `safety` atau `manager`: menu cuaca bisa dibuka tapi tanpa pilihan Hujan/Cerah, ada catatan role Dispatch.
+- [ ] Ringkasan periode Shift ini setelah hujan: kartu UA menulis "Target 80%, hujan X jam"; UA tidak turun karena standby saat hujan, PA tetap.
+- [ ] Demo Panel Cuaca Hujan/Cerah dan SCN-04 tetap jalan, dan ikut mengubah menu cuaca bar atas.
+
 ## Feedback 14 Nov
 
 ### Tablet: layar selain pemandu arah

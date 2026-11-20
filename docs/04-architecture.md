@@ -400,8 +400,13 @@ Tablet    GET  /api/tablet/units | GET /api/tablet/roster | POST /api/tablet/log
            jam kerja dan belum `confirmLargeGap` (cuma dicek kalau HM awal sesi ada, artinya P2H sudah; tanpa P2H cuma batas bawah);
            sesi sudah tertutup = 401 `TABLET_LOGIN_REQUIRED`)
           (POST /api/tablet/logout = logout teknis: sesi ditutup `end_reason logout` tanpa HM akhir, unit ditahan seperti Shift selesai)
+Cuaca     GET  /api/weather -> `{ condition, since, shiftStart, now, rainS, rains[] }` (login control room apa pun; cuaca + sejak, jam hujan
+           shift berjalan, daftar hujan shift ini dari `weather_log`)
+          POST /api/weather body `{ condition }` (`WEATHER_CONDITIONS`) -> `{ condition, since }` (akses `dispatch`, 403 untuk role lain;
+           `weather.service.setWeather`: `cmd:sim weather` + `evt:ops weather_changed`, worker menutup/membuka `weather_log`)
 Demo      GET  /api/demo/scenarios | POST /api/demo/scenarios/:id/run | POST /api/demo/(speed|weather|reset)
-          (cuma ada kalau `DEMO_PANEL_ENABLED=true`, selain itu 404; GET login apa pun, POST akses `dispatch`, 403 untuk role lain)
+          (cuma ada kalau `DEMO_PANEL_ENABLED=true`, selain itu 404; GET login apa pun, POST akses `dispatch`, 403 untuk role lain;
+           cuaca demo, SCN-04, dan reset memanggil `weather.service.setWeather` yang sama dengan POST /api/weather)
 ```
 
 Endpoint demo cuma aktif kalau `DEMO_PANEL_ENABLED=true`.
