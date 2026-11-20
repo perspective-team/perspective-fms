@@ -742,7 +742,7 @@ Related: `scripts/capture.mjs` (221 lines) takes Playwright chromium screenshots
 | iron-session             | 9.0.1       | proxy.ts + server                               |
 | lucide-react             | 1.65.0      | yes                                             |
 | maplibre-gl              | 5.24.0      | yes                                             |
-| next                     | 16.4.3      | yes                                             |
+| next                     | 16.4.6      | yes                                             |
 | pino                     | 10.4.0      | server only                                     |
 | radix-ui                 | 1.8.1       | yes                                             |
 | react, react-dom         | 19.3.1      | yes                                             |
@@ -878,7 +878,7 @@ Just under the limit: `reports/fuel-view.tsx` (297). `map/truck-sprites.ts` is o
     - `safeNextPath()`: tested but not used, and the login `next` check is weaker and accepts `/\host`-style paths;
     - the `?denied=` parameter;
     - `GET /api/breakdowns/[id]/suggestion`.
-13. **Very new toolchain.** Next 16.4.3 (`proxy.ts`, generated `PageProps`/`RouteContext` types, typedRoutes), React 19.3, TypeScript 7.0.2, Vitest 5, ECharts 6, Tailwind 4.3. MapLibre is pinned to v5 because v6 broke.
+13. **Very new toolchain.** Next 16.4.6 (`proxy.ts`, generated `PageProps`/`RouteContext` types, typedRoutes), React 19.3, TypeScript 7.0.2, Vitest 5, ECharts 6, Tailwind 4.3. MapLibre is pinned to v5 because v6 broke.
 14. **Performance work that the port should keep:**
     - per-field selectors;
     - `applyLite` reusing unchanged objects;

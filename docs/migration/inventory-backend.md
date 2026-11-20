@@ -893,7 +893,7 @@ Compose's `x-app-env` overrides DATABASE_URL and REDIS_URL (in-network hosts) an
 ### 9.5 Toolchain
 
 - Node >= 24, pnpm 12.15.0, TypeScript 7.0.2, vitest 5.0.5, biome 2.6.4, playwright 1.64.1, esbuild 0.28.2, tsx 4.23.15.
-- Runtime libraries: next 16.4.3, react 19.3.1, iron-session 9.0.1, bcryptjs 3.0.3, ioredis 6.0.0, postgres 4.0.0, pino 10.4.0, zod 4.6.7, exceljs 4.4.0.
+- Runtime libraries: next 16.4.6, react 19.3.1, iron-session 9.0.1, bcryptjs 3.0.3, ioredis 6.0.0, postgres 4.0.0, pino 10.4.0, zod 4.6.7, exceljs 4.4.0.
 
 ## 10. Tests
 

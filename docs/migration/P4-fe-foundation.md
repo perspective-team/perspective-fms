@@ -6,7 +6,7 @@
 
 **Architecture:** Browser cuma bicara ke `fe-fms`; route handler `app/api/[...path]` meneruskan request dan respons apa adanya (stream dua arah, termasuk SSE) ke `BE_API_URL`, jadi cookie `fms_session` tetap first-party. Teks lewat next-intl (`id` default, `en`, locale dari cookie `NEXT_LOCALE`) dengan `messages/*.json` yang dibangun codemod dari kamus lama; teks data dari BE diterjemahkan `createDataLocalizer`. Tugas 1 sampai 9 tidak butuh kontrak `be-fms`; tugas 10 sampai 12 baru mulai setelah baris S1 ada di `be-fms/docs/CONTRACT-LOG.md`.
 
-**Tech Stack:** Next.js 16.4.3 (App Router, `proxy.ts`), React 19.3.1, next-intl 4.14.9, Tailwind 4.3.3, radix-ui 1.8.1 (shadcn), lucide-react 1.65.0, sonner 2.0.8, MapLibre GL 5.24.0 (build CSP), Zustand 5.0.16, TanStack Query 5.105.0, openapi-fetch 0.17.0, openapi-typescript 7.13.0, TypeScript compiler API (codemod), Vitest 5, Playwright 1.64.1.
+**Tech Stack:** Next.js 16.4.6 (App Router, `proxy.ts`), React 19.3.1, next-intl 4.14.9, Tailwind 4.3.3, radix-ui 1.8.1 (shadcn), lucide-react 1.65.0, sonner 2.0.8, MapLibre GL 5.24.0 (build CSP), Zustand 5.0.16, TanStack Query 5.105.0, openapi-fetch 0.17.0, openapi-typescript 7.13.0, TypeScript compiler API (codemod), Vitest 5, Playwright 1.64.1.
 
 **Spec:** `00-master-plan.md` D3, D8, D9, D10, D14, D17, D18, D19, D20, bagian 4.2, 5, 6.2, 7.2, 8.2, 8.3, 10; `inventory-frontend.md` bagian 1 sampai 6; `perspective-fms/docs/06-design-system.md` bagian 2, 3, 4, 6, 9, 10.
 

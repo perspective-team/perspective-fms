@@ -301,7 +301,7 @@ describe.skipIf(skip)('Setting fleet (DB sungguhan)', () => {
       const routes = await sql`SELECT id FROM route WHERE fleet_id = ${ID}`
       expect(routes).toHaveLength(2)
       const [audit] = await sql<{ data: { source: string } }[]>`
-        SELECT data FROM audit_log WHERE action = 'fleet_create' AND entity_id = ${ID}`
+        SELECT data FROM audit_log WHERE action = 'fleet_create' AND entity_id = ${ID} ORDER BY id DESC LIMIT 1`
       expect(audit?.data.source).toBe('excel')
 
       const again = await svc.importFleets([item], actor)
