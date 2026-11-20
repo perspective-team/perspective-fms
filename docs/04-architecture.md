@@ -172,7 +172,13 @@ Stream    GET  /api/stream                      (SSE control room, difilter per 
            `tablet:seen`, tidak = stream ditutup; posisi `units`: unit sendiri + unit dalam 500 m tiap detik, semua
            unit tiap 5 detik, koordinat 6 desimal)
 Site      GET  /api/site/geofences | GET /api/site/routes   (file peta statis di /map/*, cache 1 hari;
-           properti geofence membawa `nodeId` = titik jalan terdekat, null kalau belum terhubung ke jalan, dan `updatedAt`; PATCH menerima `expectUpdatedAt` (beda = 409 `GEOFENCE_STALE`) dan membalas `{ id, updatedAt }`)
+           properti geofence membawa `nodeId` = titik henti truk (simpul jalan), null kalau belum terhubung ke jalan, `nodeManual`
+           (true = dipilih admin), dan `updatedAt`; PATCH menerima `expectUpdatedAt` (beda = 409 `GEOFENCE_STALE`) dan membalas `{ id, updatedAt }`;
+           G-9: PATCH `nodeId` (simpul <= 20 m dari area, null = otomatis) atau bentuk baru yang memindah titik henti area
+           muat/buang fleet aktif: 400 `GEOFENCE_NODE_FAR` / `GEOFENCE_NODE_TYPE`, 422 `GEOFENCE_NODE_NO_ROUTE` (tidak tersambung ke
+           pasangan fleet), 409 `GEOFENCE_ROUTE_CONFIRM` kalau fleet bertruk dan tanpa `confirmRouteChange: true`; sesudah commit
+           rute fleet itu dihitung ulang lewat `updateFleet` (kabar `fleet_changed` + `fleets_changed` + perintah penyegaran) dan
+           balasan membawa `fleets: { updated, failed }`)
           POST /api/site/geofences | PATCH/DELETE /api/site/geofences/:id   (editor A5; hapus cuma buatan editor tanpa riwayat;
            POST/PATCH dengan materialCode yang tidak ada di master: 400 `MATERIAL_UNKNOWN`; PATCH area muat/buang fleet aktif
            yang mengganti tipe, excavator, atau menonaktifkan: 409 `GEOFENCE_IN_FLEET` (ubah lewat Setting fleet), geometri boleh;
@@ -233,6 +239,13 @@ Unit      GET  /api/units | /api/units/:id | /api/units/:id/track?hours= (maks 2
                safety = overspeed, fatigue, sesi operator + P2H + fit check; maintenance = daftar breakdown + MTBF/MTTR unit)
 Dispatch  GET  /api/fleets | POST /api/fleets/:id/(activate|deactivate)
           (activate: 409 `FLEET_LOADER_IN_USE` kalau excavator/area muat dipakai fleet aktif lain)
+          GET  /api/fleets/import/template | POST /api/fleets/import/preview | POST /api/fleets/import   (F-4, akses `dispatch`:
+           template .xlsx (sheet Fleet + Petunjuk berisi kode site); preview multipart `file` (maks 2 MB, maks 50 baris, tidak
+           menulis) -> `{ rows: [{ n, ..., status: new|skip|error, errors }], summary }`, 400 `FLEET_IMPORT_FILE` / 413
+           `FLEET_IMPORT_TOO_BIG`; import `{ items: [{ n, ...draft }] }` dicek ulang dengan aturan Setting fleet yang sama
+           (`validateFleetDraft` + rute), satu baris salah = 400 `FLEET_IMPORT_INVALID` tanpa menulis, semua fleet baru dalam
+           satu transaksi, nama yang sudah ada dilewati -> `{ created, existing, orders, skipped }`; audit `fleet_create`
+           dengan `source: 'excel'`)
           GET  /api/fleets/setting | POST /api/fleets/preview | POST /api/fleets | PATCH/DELETE /api/fleets/:id
           (Setting fleet, akses `dispatch`. POST/PATCH -> `{ id, orders, skipped }` (perintah truk yang gagal karena
            sebab apa pun masuk `skipped` dengan alasan, fleet tetap tersimpan); 400 `FLEET_INVALID` (isu editor

@@ -1,5 +1,5 @@
 import 'server-only'
-import { loadGeofences } from '@fms/db'
+import { loadGeofences, NODE_SNAP_MAX_M } from '@fms/db'
 import { db, type Tx } from '../../db'
 import type { CreateGeofenceInput, UpdateGeofenceInput } from './geofences.schema'
 
@@ -17,10 +17,30 @@ export async function findForUpdate(tx: Tx, id: string) {
       loaderUnitId: string | null
       isActive: boolean
       parentId: string | null
+      nodeId: string | null
       updatedAt: Date
     }[]
-  >`SELECT id, type, props, loader_unit_id, is_active, parent_id, updated_at FROM geofence WHERE id = ${id} FOR UPDATE`
+  >`SELECT id, type, props, loader_unit_id, is_active, parent_id, node_id, updated_at FROM geofence WHERE id = ${id} FOR UPDATE`
   return r ?? null
+}
+
+/**
+ * Titik henti pilihan admin: disimpan (dan ditandai `props.nodeManual`) kalau simpul road itu ada dan di dalam
+ * area atau paling jauh `NODE_SNAP_MAX_M` (aturan sama dengan pilihan otomatis). false = tidak disimpan.
+ */
+export async function pinNode(tx: Tx, id: string, nodeId: string): Promise<boolean> {
+  const rows = await tx`
+    UPDATE geofence g SET node_id = n.id, props = g.props || '{"nodeManual": true}'::jsonb
+    FROM road_node n
+    WHERE g.id = ${id} AND n.id = ${nodeId}
+      AND ST_DWithin(n.geom::geography, g.geom::geography, ${NODE_SNAP_MAX_M})
+    RETURNING g.id`
+  return rows.length > 0
+}
+
+/** Titik henti kembali dipilih otomatis (tanda pilihan admin dibuang). */
+export async function unpinNode(tx: Tx, id: string) {
+  await tx`UPDATE geofence SET props = props - 'nodeManual' WHERE id = ${id}`
 }
 
 /** Area kerja calon pemilik kotak destination. */

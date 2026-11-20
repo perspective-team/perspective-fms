@@ -73,6 +73,8 @@ export type GfProps = {
   loaderUnitId: string | null
   /** simpul jalan tempat truk berhenti (area muat/buang), diisi server */
   nodeId: string | null
+  /** true = titik henti dipilih admin di Site Editor, false = dipilih otomatis (simpul terdekat) */
+  nodeManual?: boolean
   isActive: boolean
   source: 'editor' | 'site'
   shape: { kind: 'polygon' } | { kind: 'circle'; center: [number, number]; radiusM: number }

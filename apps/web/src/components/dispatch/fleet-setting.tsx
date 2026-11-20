@@ -2,7 +2,7 @@
 
 import { classifyMatchFactor, fmtNumber, nominalPayload, shiftAt } from '@fms/domain'
 import { useQuery } from '@tanstack/react-query'
-import { Pencil, Plus, Power, Truck } from 'lucide-react'
+import { FileSpreadsheet, Pencil, Plus, Power, Truck } from 'lucide-react'
 import { useState } from 'react'
 import { EmptyState, ErrorState, LoadingRows } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
@@ -13,6 +13,7 @@ import { siteNow, useLive } from '@/lib/live/store'
 import { payloadRowsFrom, useMaterials } from '@/lib/materials'
 import { cn } from '@/lib/utils'
 import { FleetEditor } from './fleet-editor'
+import { FleetImport } from './fleet-import'
 
 export const MF_BAND_LABEL = (mf: number) => {
   const band = classifyMatchFactor(mf)
@@ -43,6 +44,7 @@ export function FleetSetting() {
     queryFn: () => api<FleetSettingData>('/api/fleets/setting'),
   })
   const [editing, setEditing] = useState<string | null>(null)
+  const [importing, setImporting] = useState(false)
 
   return (
     <div className="flex flex-col gap-4">
@@ -50,10 +52,16 @@ export function FleetSetting() {
         <p className="text-dense text-ink-2">
           {tr('Satu fleet = satu alat muat, satu titik muat, satu titik buang, dan truknya.')}
         </p>
-        <Button onClick={() => setEditing('new')} disabled={!q.data}>
-          <Plus /> {tr('Fleet baru')}
-        </Button>
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={() => setImporting(true)} disabled={!q.data}>
+            <FileSpreadsheet /> {tr('Import Excel')}
+          </Button>
+          <Button onClick={() => setEditing('new')} disabled={!q.data}>
+            <Plus /> {tr('Fleet baru')}
+          </Button>
+        </div>
       </div>
+      <FleetImport open={importing} onClose={() => setImporting(false)} />
       {q.isPending ? (
         <LoadingRows rows={6} />
       ) : q.isError || !q.data ? (
