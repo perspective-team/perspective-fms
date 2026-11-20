@@ -33,6 +33,9 @@ import { type FleetCalibration, KEYS, type MaterialUnit, type UnitLive, type Uni
 import { masterFiles } from '@fms/shared/master'
 import {
   type FleetCard,
+  type FleetImportPreview,
+  type FleetImportResult,
+  type FleetImportRow,
   type FleetPreview,
   type FleetSaveResult,
   type FleetSetting,
@@ -48,8 +51,9 @@ import { redis } from '../../redis'
 import { createOrder, isUniqueViolation } from '../dispatch/dispatch.service'
 import { type RouteBetween, roadGraph, routeBetween } from '../routes/road-graph'
 import { siteNow } from '../units/units.controller'
+import { buildTemplate, type ImportLookups, readFleetSheet, rowToDraft } from './fleet-import'
 import * as repo from './fleets.repository'
-import type { FleetDraftInput, PreviewFleetInput, UpdateFleetInput } from './fleets.schema'
+import type { FleetDraftInput, ImportFleetItem, PreviewFleetInput, UpdateFleetInput } from './fleets.schema'
 
 const CALIBRATION_NOTE = 'Dihitung otomatis dari rute dan batas kecepatan (Setting fleet).'
 
@@ -434,61 +438,228 @@ export async function previewFleet(input: PreviewFleetInput): Promise<FleetPrevi
 
 // ------------------------------------------------------------------ tulis
 
+/** Fleet baru yang sudah lolos validasi: rute + kalibrasi siap ditulis. Dipakai Fleet baru dan import Excel. */
+type CreatePlan = {
+  input: FleetDraftInput
+  plan: Plan
+  areaId: string
+  materialChanged: boolean
+  calibration: FleetCalibration
+}
+
+async function planCreate(d: EditorData, input: FleetDraftInput): Promise<CreatePlan> {
+  const plan = await computePlan(d, input, null)
+  const loader = d.loaders.find((l) => l.unitId === input.loaderUnitId) as repo.LoaderRow
+  return {
+    input,
+    plan,
+    areaId: loader.areaId as string,
+    materialChanged: loader.areaMaterial !== input.materialCode,
+    calibration: toCalibration(plan.base, plan.plan, {
+      truckModel: plan.truckModel,
+      unitLabel: plan.unit,
+      note: CALIBRATION_NOTE,
+    }),
+  }
+}
+
+/** Tulis fleet baru di transaksi pemanggil: kode berikutnya, dua rute, fleet, material area muat, audit. */
+async function insertCreate(
+  tx: Tx,
+  c: CreatePlan,
+  actor: string,
+  at: Date,
+  audit: Record<string, unknown> = {},
+): Promise<string> {
+  const s = tx as unknown as Db
+  const { input } = c
+  const id = await nextFleetId(s)
+  await upsertFleetRoute(
+    s,
+    routeWrite(haulRouteId(id), 'haul', id, input.name, c.plan.haulWrite as RouteBetween),
+    actor,
+  )
+  await upsertFleetRoute(
+    s,
+    routeWrite(returnRouteId(id), 'return', id, input.name, c.plan.retWrite as RouteBetween),
+    actor,
+  )
+  await insertFleet(s, {
+    id,
+    name: input.name,
+    loaderUnitId: input.loaderUnitId,
+    materialCode: input.materialCode,
+    loadGeofenceId: c.areaId,
+    dumpGeofenceId: input.dumpGeofenceId,
+    isActive: input.isActive,
+    calibration: c.calibration,
+    actor,
+    at,
+  })
+  if (c.materialChanged) await repo.setLoadAreaMaterial(tx, c.areaId, input.materialCode, at)
+  await repo.audit(tx, actor, 'fleet_create', id, { ...input, ...audit })
+  return id
+}
+
+/** Sesudah commit: kabari worker/simulator/layar, lalu perintah pindah fleet ke truknya. */
+async function afterCreate(id: string, c: CreatePlan, actor: string, at: Date) {
+  const { input } = c
+  await announce(id, input.isActive, actor, at, [input.loaderUnitId], c.materialChanged ? c.areaId : null)
+  return moveTrucks(
+    input.truckIds.map((unitId) => ({ unitId, fleetId: id })),
+    actor,
+  )
+}
+
 export async function createFleet(input: FleetDraftInput, actor: string): Promise<FleetSaveResult> {
   const d = await loadEditorData()
   const draft: FleetDraft = { ...input }
   validate(draft, d, null)
-  const plan = await computePlan(d, input, null)
-  const loader = d.loaders.find((l) => l.unitId === input.loaderUnitId) as repo.LoaderRow
-  const areaId = loader.areaId as string
-  const materialChanged = loader.areaMaterial !== input.materialCode
+  const c = await planCreate(d, input)
   const at = await siteNow()
-  const calibration = toCalibration(plan.base, plan.plan, {
-    truckModel: plan.truckModel,
-    unitLabel: plan.unit,
-    note: CALIBRATION_NOTE,
-  })
-
   let id: string
   try {
-    id = await db().begin(async (tx) => {
-      const s = tx as unknown as Db
-      const id = await nextFleetId(s)
-      await upsertFleetRoute(
-        s,
-        routeWrite(haulRouteId(id), 'haul', id, input.name, plan.haulWrite as RouteBetween),
-        actor,
-      )
-      await upsertFleetRoute(
-        s,
-        routeWrite(returnRouteId(id), 'return', id, input.name, plan.retWrite as RouteBetween),
-        actor,
-      )
-      await insertFleet(s, {
-        id,
-        name: input.name,
-        loaderUnitId: input.loaderUnitId,
-        materialCode: input.materialCode,
-        loadGeofenceId: areaId,
-        dumpGeofenceId: input.dumpGeofenceId,
-        isActive: input.isActive,
-        calibration,
-        actor,
-        at,
-      })
-      if (materialChanged) await repo.setLoadAreaMaterial(tx, areaId, input.materialCode, at)
-      await repo.audit(tx, actor, 'fleet_create', id, { ...input })
-      return id
-    })
+    id = await db().begin((tx) => insertCreate(tx, c, actor, at))
   } catch (e) {
     mapUnique(e, input.name, input.loaderUnitId)
   }
-  await announce(id, input.isActive, actor, at, [input.loaderUnitId], materialChanged ? areaId : null)
-  const moved = await moveTrucks(
-    input.truckIds.map((unitId) => ({ unitId, fleetId: id })),
-    actor,
+  return { id, ...(await afterCreate(id, c, actor, at)) }
+}
+
+// ------------------------------------------------------- import Excel (F-4)
+
+const normName = (s: string) => s.trim().toLowerCase()
+
+function importLookups(d: EditorData): ImportLookups {
+  return {
+    loaders: d.loaders.map((l) => l.unitId),
+    materials: d.materials.filter((m) => m.isActive).map((m) => ({ code: m.code, name: m.name })),
+    dumps: d.dumps.map((x) => ({ id: x.id, name: x.name, materialCode: x.materialCode })),
+    trucks: d.trucks.map((t) => ({ unitId: t.unitId, modelId: t.modelId })),
+  }
+}
+
+/**
+ * Status tiap baris import, berurutan seperti di file. Nama fleet yang sudah ada = dilewati (import ulang aman).
+ * Baris lain lewat aturan editor yang sama (`validateFleetDraft` + rute `planCreate`); baris yang lolos ikut jadi
+ * konteks baris berikutnya (nama, excavator, area muat, truk tidak boleh dobel di satu file).
+ */
+async function checkImport(
+  d: EditorData,
+  rows: { n: number; draft: FleetDraft; dumpName: string | null; errors: string[] }[],
+): Promise<(FleetImportRow & { create?: CreatePlan })[]> {
+  const ctx = draftContext(d, null)
+  const existing = new Set(d.fleets.map((f) => normName(f.name)))
+  const truckRow = new Map<string, number>()
+  const out: (FleetImportRow & { create?: CreatePlan })[] = []
+  for (const r of rows) {
+    const view = { n: r.n, ...r.draft, dumpName: r.dumpName }
+    if (r.draft.name && existing.has(normName(r.draft.name))) {
+      out.push({ ...view, status: 'skip', errors: [] })
+      continue
+    }
+    const errors = [...r.errors]
+    if (errors.length === 0) {
+      for (const i of validateFleetDraft(r.draft, ctx))
+        errors.push(fleetIssueText(i, { loader: r.draft.loaderUnitId }))
+      for (const t of r.draft.truckIds) {
+        const at = truckRow.get(t)
+        if (at) errors.push(tr('{0} sudah dipakai baris {1}. Satu truk cuma boleh di satu fleet.', t, at))
+      }
+    }
+    let create: CreatePlan | undefined
+    if (errors.length === 0) {
+      try {
+        create = await planCreate(d, r.draft as FleetDraftInput)
+      } catch (e) {
+        if (!(e instanceof AppError)) throw e
+        errors.push(e.message)
+      }
+    }
+    if (create) {
+      ctx.fleets.push({
+        id: `row-${r.n}`,
+        name: r.draft.name,
+        isActive: r.draft.isActive,
+        loaderUnitId: r.draft.loaderUnitId as string,
+        loadGeofenceId: create.areaId,
+      })
+      for (const t of r.draft.truckIds) truckRow.set(t, r.n)
+    }
+    out.push({ ...view, status: create ? 'new' : 'error', errors, create })
+  }
+  return out
+}
+
+/** Template Excel berisi kode excavator, material, titik buang, dan truk site ini. */
+export async function fleetImportTemplate(): Promise<Buffer> {
+  return buildTemplate(importLookups(await loadEditorData()))
+}
+
+/** Pratinjau import: baca file, cek tiap baris. Tidak menulis apa pun. */
+export async function previewFleetImport(file: ArrayBuffer): Promise<FleetImportPreview> {
+  const sheet = await readFleetSheet(file)
+  if ('error' in sheet) throw new AppError(400, 'FLEET_IMPORT_FILE', sheet.error)
+  const d = await loadEditorData()
+  const lookups = importLookups(d)
+  const rows = await checkImport(
+    d,
+    sheet.rows.map((r) => ({ n: r.n, ...rowToDraft(r, lookups) })),
   )
-  return { id, ...moved }
+  return {
+    rows: rows.map(({ create: _c, ...r }) => r),
+    summary: {
+      new: rows.filter((r) => r.status === 'new').length,
+      skip: rows.filter((r) => r.status === 'skip').length,
+      error: rows.filter((r) => r.status === 'error').length,
+    },
+  }
+}
+
+/**
+ * Simpan baris baru hasil pratinjau dalam satu transaksi; dicek ulang dulu, satu baris salah = semua ditolak.
+ * Nama yang sudah ada dilewati, jadi kirim ulang tidak membuat fleet kembar.
+ */
+export async function importFleets(items: ImportFleetItem[], actor: string): Promise<FleetImportResult> {
+  const d = await loadEditorData()
+  const rows = await checkImport(
+    d,
+    items.map(({ n, ...draft }) => ({ n, draft, dumpName: null, errors: [] })),
+  )
+  const bad = rows.find((r) => r.status === 'error')
+  if (bad)
+    throw new AppError(
+      400,
+      'FLEET_IMPORT_INVALID',
+      tr('Baris {0} tidak valid: {1} Pratinjau ulang lalu import.', bad.n, bad.errors[0] ?? ''),
+    )
+  const existing = rows.filter((r) => r.status === 'skip').map((r) => r.name)
+  const todo = rows.flatMap((r) => (r.create ? [r.create] : []))
+  if (todo.length === 0) return { created: [], existing, orders: [], skipped: [] }
+  const at = await siteNow()
+  let ids: string[]
+  try {
+    ids = await db().begin(async (tx) => {
+      const out: string[] = []
+      for (const c of todo) out.push(await insertCreate(tx, c, actor, at, { source: 'excel' }))
+      return out
+    })
+  } catch (e) {
+    mapUnique(e, todo.map((c) => c.input.name).join(', '), todo.map((c) => c.input.loaderUnitId).join(', '))
+  }
+  const orders: FleetSaveResult['orders'] = []
+  const skipped: FleetSaveResult['skipped'] = []
+  for (const [i, c] of todo.entries()) {
+    const moved = await afterCreate(ids[i] as string, c, actor, at)
+    orders.push(...moved.orders)
+    skipped.push(...moved.skipped)
+  }
+  return {
+    created: todo.map((c, i) => ({ id: ids[i] as string, name: c.input.name })),
+    existing,
+    orders,
+    skipped,
+  }
 }
 
 export async function updateFleet(

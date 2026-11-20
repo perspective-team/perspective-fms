@@ -23,4 +23,13 @@ export const previewFleetSchema = fleetDraftSchema
   .extend({ fleetId: fleetIdSchema.optional() })
 export type PreviewFleetInput = z.input<typeof previewFleetSchema>
 
+/** Import Excel: baris pratinjau berstatus baru dikirim balik, `n` = nomor baris di Excel (pesan error). */
+export const importFleetsSchema = z.object({
+  items: z
+    .array(fleetDraftSchema.extend({ n: z.number().int().min(1).max(10_000) }))
+    .min(1, 'Tidak ada fleet untuk diimport.')
+    .max(50, 'Maksimal 50 fleet sekali import.'),
+})
+export type ImportFleetItem = z.infer<typeof importFleetsSchema>['items'][number]
+
 export { fleetIdSchema }

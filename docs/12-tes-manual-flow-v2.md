@@ -175,6 +175,7 @@ Halaman control room lain (jalankan `make seed` dulu supaya truk cadangan DT-108
 ## Feedback 8 Nov: titik henti dan import fleet
 
 - [ ] G-9 Site Editor: klik Area Disposal Timur 1 (grup Processor), form punya "Titik henti truk" berisi "Otomatis (DP_T1)" dan simpul di dalam/dekat area. Ubah bentuk sampai area mencakup simpul lain (mis. DT_IN), Simpan, lalu pilih simpul itu dan Simpan: dialog "Hitung ulang rute fleet?" menyebut Fleet EX-01 dan jumlah truk. Batal = tidak ada yang berubah. Konfirmasi: toast "Rute fleet F1 dihitung ulang", Setting fleet menampilkan jarak angkut baru, truk F1 dapat perintah penyegaran di tablet, truk simulasi berhenti buang di simpul baru. Pilih "Otomatis" lagi: rute kembali ke DP_T1. Simpul yang tidak tersambung road: pesan jelas, tidak tersimpan.
+- [ ] F-4 Dispatch > Setting fleet > Import Excel: Unduh template (sheet Fleet + Petunjuk). Isi tiga baris: fleet baru valid (mis. EX-05, COAL, GF-DZ-ROM, DT-305, DT-306), "Fleet EX-01" (sudah ada), dan satu baris salah (truk DT-999, Aktif "mungkin"). Pratinjau: "1 baru, 1 sudah ada (dilewati), 1 salah", baris salah menyebut isian yang salah. Import 1 fleet: toast, kartu fleet baru muncul, truk dapat perintah. Upload file yang sama lagi: semua "Sudah ada, dilewati", tombol Import mati. File bukan .xlsx atau judul kolom salah: pesan jelas.
 
 ## Keputusan yang masih menunggu
 

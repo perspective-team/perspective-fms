@@ -239,6 +239,13 @@ Unit      GET  /api/units | /api/units/:id | /api/units/:id/track?hours= (maks 2
                safety = overspeed, fatigue, sesi operator + P2H + fit check; maintenance = daftar breakdown + MTBF/MTTR unit)
 Dispatch  GET  /api/fleets | POST /api/fleets/:id/(activate|deactivate)
           (activate: 409 `FLEET_LOADER_IN_USE` kalau excavator/area muat dipakai fleet aktif lain)
+          GET  /api/fleets/import/template | POST /api/fleets/import/preview | POST /api/fleets/import   (F-4, akses `dispatch`:
+           template .xlsx (sheet Fleet + Petunjuk berisi kode site); preview multipart `file` (maks 2 MB, maks 50 baris, tidak
+           menulis) -> `{ rows: [{ n, ..., status: new|skip|error, errors }], summary }`, 400 `FLEET_IMPORT_FILE` / 413
+           `FLEET_IMPORT_TOO_BIG`; import `{ items: [{ n, ...draft }] }` dicek ulang dengan aturan Setting fleet yang sama
+           (`validateFleetDraft` + rute), satu baris salah = 400 `FLEET_IMPORT_INVALID` tanpa menulis, semua fleet baru dalam
+           satu transaksi, nama yang sudah ada dilewati -> `{ created, existing, orders, skipped }`; audit `fleet_create`
+           dengan `source: 'excel'`)
           GET  /api/fleets/setting | POST /api/fleets/preview | POST /api/fleets | PATCH/DELETE /api/fleets/:id
           (Setting fleet, akses `dispatch`. POST/PATCH -> `{ id, orders, skipped }` (perintah truk yang gagal karena
            sebab apa pun masuk `skipped` dengan alasan, fleet tetap tersimpan); 400 `FLEET_INVALID` (isu editor
