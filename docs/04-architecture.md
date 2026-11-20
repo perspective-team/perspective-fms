@@ -93,8 +93,11 @@ export type TelemetryV1 = {
   fuelTotalL?: number // totalizer kumulatif (masuk - balik)
   payload?: number // dari payload meter / timbangan, kalau ada
   hm?: number
+  dms?: 'drowsy' | 'fatigue' // event AI dashcam di sampel ini: mata menutup / tanda lelah (sering menguap)
 }
 ```
+
+`dms` dikirim sekali per kejadian (sampel berikutnya setelah dashcam mendeteksi). Worker membuat alert `fatigue` (`drowsy` kritis, `fatigue` peringatan, safety + dispatcher, `payload.operatorId` = operator yang login di unit, maks 1 per unit per tingkat per 10 menit, `insertAlertOnce`).
 
 Worker harus tahan terhadap data telat dan data numpuk (device offline lalu kirim buffer): selalu pakai `ts` dari pesan, urutkan per unit, abaikan duplikat (`unitId + ts`). Sampel `gpsFix: 'none'` memakai posisi terakhir unit (posisinya sering 0,0), sensor lain (ignition, BBM, HM, payload) tetap dihitung.
 

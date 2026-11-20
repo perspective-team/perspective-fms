@@ -16,7 +16,7 @@ import { siteNow } from '../units/units.controller'
 import { setWeather } from '../weather/weather.service'
 
 /** Skenario yang dijalankan di simulator (kejadian fisik di unit). */
-const SIM_SCENARIOS = new Set(['SCN-01', 'SCN-02', 'SCN-03', 'SCN-07'])
+const SIM_SCENARIOS = new Set(['SCN-01', 'SCN-02', 'SCN-03', 'SCN-07', 'SCN-10'])
 
 async function simSpeed(): Promise<number> {
   const s = await redis().hget(KEYS.simClock, 'speed')

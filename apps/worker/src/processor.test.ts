@@ -1,5 +1,5 @@
 // Tes Processor tanpa DB: ctx, sql, redis, dan writer di-stub.
-import type { Db } from '@fms/db'
+import { type Db, insertAlertOnce } from '@fms/db'
 import { shiftAt } from '@fms/domain'
 import type { Redis } from '@fms/shared/redis'
 import { describe, expect, it, vi } from 'vitest'
@@ -7,6 +7,11 @@ import type { Ctx } from './context'
 import { Dispatch } from './dispatch'
 import { type LiveUnit, Processor } from './processor'
 import type { DbWriter } from './writer'
+
+vi.mock('@fms/db', async (orig) => ({
+  ...(await orig<typeof import('@fms/db')>()),
+  insertAlertOnce: vi.fn(async (_sql: unknown, a: { unitId: string }) => ({ id: 1, ...a })),
+}))
 
 const TS = Date.parse('2026-11-07T02:00:00.000Z')
 
@@ -170,6 +175,123 @@ describe('Processor: tiba di tujuan perintah', () => {
       expect.anything(),
       expect.objectContaining({ targets: { loadGeofenceId: 'GF-LZ-01', dumpGeofenceId: 'GF-DZ-T1' } }),
     )
+  })
+})
+
+describe('Processor: penanda bermuatan (F-7)', () => {
+  const sample = (payload?: number) =>
+    ({
+      v: 1,
+      unitId: 'DT-101',
+      ts: new Date(TS + 60_000).toISOString(),
+      lon: 116.85,
+      lat: -0.62,
+      speedKmh: 20,
+      headingDeg: 0,
+      ignition: true,
+      ...(payload === undefined ? {} : { payload }),
+    }) as never
+
+  it.each([
+    ['payload terisi menimpa geofence kosong', 85.2, false, true],
+    ['payload 0 menimpa geofence bermuatan', 0, true, false],
+    ['sisa material di bawah 1 tetap kosong', 0.4, true, false],
+    ['tanpa payload ikut geofence (bermuatan)', undefined, true, true],
+    ['tanpa payload ikut geofence (kosong)', undefined, false, false],
+  ])('%s', (_name, payload, geofenceLoaded, expected) => {
+    const p = makeProcessor([liveUnit('DT-101', {})], {
+      ...interpretation({ x: 5, y: 0 }),
+      loaded: geofenceLoaded,
+    })
+    p.handleTelemetry(sample(payload))
+    expect(p.units.get('DT-101')?.loaded).toBe(expected)
+  })
+})
+
+describe('Processor: keluar area buang masih bermuatan (C-2)', () => {
+  it('jadi alert dispatcher sekali (insertAlertOnce), event berulang dalam 10 menit diabaikan', async () => {
+    const interp = {
+      ...interpretation({ x: 5, y: 0 }),
+      loaded: true,
+      leftLoaded: { dumpGeofenceId: 'GF-DZ-T1', dumpStartAt: TS + 50_000, exitedAt: TS + 60_000, dwellS: 10 },
+    }
+    const p = makeProcessor([liveUnit('DT-101', { sessionOperatorId: 'OPR-1001' })], interp)
+    const ctx = (p as unknown as { ctx: Ctx }).ctx
+    Object.assign(ctx, { geofences: { get: () => ({ name: 'Disposal Timur' }) } })
+    const w = (p as unknown as { writer: DbWriter }).writer
+    const send = (ts: number) => {
+      Object.assign(interp, { ts, leftLoaded: { ...interp.leftLoaded, exitedAt: ts } })
+      p.handleTelemetry({ v: 1, unitId: 'DT-101', ts: new Date(ts).toISOString() } as never)
+    }
+    const alertJobs = () => vi.mocked(w.enqueue).mock.calls.filter(([name]) => name === 'alert')
+
+    send(TS + 60_000)
+    send(TS + 180_000) // 2 menit kemudian: masih dalam jeda
+    expect(alertJobs()).toHaveLength(1)
+    send(TS + 60_000 + 11 * 60_000)
+    expect(alertJobs()).toHaveLength(2)
+
+    const [, run] = alertJobs()[0] as [string, (sql: Db) => Promise<void>]
+    const insert = vi.mocked(insertAlertOnce)
+    await run({} as Db)
+    expect(insert).toHaveBeenCalledWith(
+      {},
+      expect.objectContaining({
+        type: 'left_dump_loaded',
+        severity: 'warning',
+        unitId: 'DT-101',
+        title: 'DT-101 keluar Disposal Timur masih bermuatan',
+        targetRoles: ['dispatcher'],
+        createdAt: new Date(TS + 60_000),
+        payload: { geofenceId: 'GF-DZ-T1', dwellS: 10, operatorId: 'OPR-1001' },
+      }),
+    )
+  })
+})
+
+describe('Processor: event dashcam jadi alert fatigue (D-16)', () => {
+  it('drowsy = kritis, fatigue = peringatan, operator login di payload, maks 1 per tingkat per 10 menit', async () => {
+    const interp = interpretation({ x: 5, y: 0 })
+    const p = makeProcessor([liveUnit('DT-205', { sessionOperatorId: 'OPR-1042' })], interp)
+    const w = (p as unknown as { writer: DbWriter }).writer
+    const send = (ts: number, dms?: 'drowsy' | 'fatigue') => {
+      interp.ts = ts
+      p.handleTelemetry({
+        v: 1,
+        unitId: 'DT-205',
+        ts: new Date(ts).toISOString(),
+        lon: 116.85,
+        lat: -0.62,
+        ...(dms ? { dms } : {}),
+      } as never)
+    }
+    const alertJobs = () => vi.mocked(w.enqueue).mock.calls.filter(([name]) => name === 'alert')
+
+    send(TS + 60_000) // tanpa event dashcam
+    expect(alertJobs()).toHaveLength(0)
+    send(TS + 62_000, 'fatigue')
+    send(TS + 64_000, 'fatigue') // masih dalam jeda 10 menit
+    send(TS + 66_000, 'drowsy') // tingkat lain tidak tertahan
+    expect(alertJobs()).toHaveLength(2)
+
+    const insert = vi.mocked(insertAlertOnce)
+    insert.mockClear()
+    for (const [, run] of alertJobs() as [string, (sql: Db) => Promise<void>][]) await run({} as Db)
+    expect(insert.mock.calls.map(([, a]) => a)).toEqual([
+      expect.objectContaining({
+        type: 'fatigue',
+        severity: 'warning',
+        unitId: 'DT-205',
+        title: 'Fatigue operator DT-205',
+        targetRoles: ['safety', 'dispatcher'],
+        createdAt: new Date(TS + 62_000),
+        payload: { level: 'fatigue', operatorId: 'OPR-1042' },
+      }),
+      expect.objectContaining({
+        severity: 'critical',
+        payload: { level: 'drowsy', operatorId: 'OPR-1042' },
+      }),
+    ])
   })
 })
 

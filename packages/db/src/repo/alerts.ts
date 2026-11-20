@@ -69,6 +69,16 @@ export async function insertAlert(sql: Db, a: NewAlert): Promise<AlertLite> {
   return toAlertLite(row)
 }
 
+/**
+ * Alert turunan telemetri tanpa tabel event sendiri (fatigue, keluar area buang bermuatan): replay batch setelah
+ * crash (#5) tidak menggandakan, kuncinya tipe + unit + waktu. null = sudah ada. Aman karena antrian writer berurutan.
+ */
+export async function insertAlertOnce(sql: Db, a: NewAlert): Promise<AlertLite | null> {
+  const [dup] = await sql`
+    SELECT 1 FROM alert WHERE type = ${a.type} AND unit_id = ${a.unitId} AND created_at = ${a.createdAt} LIMIT 1`
+  return dup ? null : insertAlert(sql, a)
+}
+
 /** Tutup alert terbuka berdasarkan referensi (mis. breakdown selesai). */
 export async function resolveAlertsByRef(
   sql: Db,

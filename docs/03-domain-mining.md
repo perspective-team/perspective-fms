@@ -195,10 +195,14 @@ Angka di `site.json > rules`:
 
 Untuk kedua aturan: ritase ditandai `suspect` kalau muat tanpa buang, buang tanpa muat, dwell terlalu singkat, atau siklus > 120 menit. Ritase suspect tidak masuk total produksi, tapi tetap kelihatan di laporan supaya bisa dicek.
 
+**Keluar area buang masih bermuatan** (C-2, kedua aturan): truk bermuatan yang sudah mulai buang (W processor target fleet, atau titik buang di processor fleet lain / jalur lama) lalu keluar sebelum dwell buang 25 detik tidak mencatat ritase dan tetap bermuatan. `CycleTracker` mengeluarkan event `leftLoaded` (`{ dumpGeofenceId, dumpStartAt, exitedAt, dwellS }`); worker membuat alert `left_dump_loaded` (warning, dispatcher). Truk kosong dan truk yang cuma lewat processor fleet lain tanpa ke titik buang tidak memicu event. Kalau truk itu kemudian dimuat lagi tanpa buang, ritasenya tetap jadi suspect `load_without_dump`.
+
 Payload per ritase:
 - HD785-7 dan HD465-7R: dari payload meter OEM (Komatsu PLM), `payload_source = plm`.
 - Volvo FMX (batubara): dari timbangan ROM, `payload_source = weighbridge`.
 - Kalau tidak ada keduanya: nilai nominal model, `payload_source = nominal`. Nominal diambil dari tabel `model_payload` per model per material; kalau pasangan itu belum diisi, dipakai payload pertama model itu (`nominalPayload` di `packages/domain`), jadi produksi dan MF tidak jadi 0.
+
+Penanda bermuatan live (`ld` di event `units`, ikon truk di peta, F-7): kalau sampel telemetri membawa `payload`, bermuatan = payload >= 1 (di bawahnya dianggap sisa material / drift sensor); kalau tidak ada `payload`, ikut aturan geofence di atas. Ritase dan durasinya tetap dihitung dari geofence.
 
 Durasi yang disimpan per ritase: antri muat, muat, angkut, antri buang, buang, kembali, total (detik).
 

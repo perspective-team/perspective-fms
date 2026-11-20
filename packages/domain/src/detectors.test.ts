@@ -146,6 +146,27 @@ describe('CycleTracker', () => {
     expect(tr.loaded).toBe(true)
   })
 
+  it('C-2 jalur lama: bermuatan berhenti sebentar di titik buang lalu keluar = event, tetap bermuatan', () => {
+    const tr = new CycleTracker()
+    for (let t = 0; t < 200; t += 2)
+      tr.update({ ...base, ts: s(t), loadZone: LZ, speedKmh: 0, stepM: 0, atLoader: true })
+    tr.update({ ...base, ts: s(200) })
+    // lewat area buang tanpa ke titik buang: bukan event
+    for (let t = 202; t < 220; t += 2) tr.update({ ...base, ts: s(t), dumpZone: DZ })
+    expect(tr.update({ ...base, ts: s(220) }).leftLoaded).toBeUndefined()
+    for (let t = 222; t < 232; t += 2)
+      tr.update({ ...base, ts: s(t), dumpZone: DZ, speedKmh: 0, stepM: 0, atDumpPoint: true })
+    const o = tr.update({ ...base, ts: s(232) })
+    expect(o.leftLoaded).toEqual({
+      dumpGeofenceId: 'GF-DZ-B1',
+      dumpStartAt: s(222),
+      exitedAt: s(232),
+      dwellS: 10,
+    })
+    expect(o.record).toBeUndefined()
+    expect(tr.loaded).toBe(true)
+  })
+
   it('dwell muat terlalu singkat tidak dihitung bermuatan', () => {
     const tr = new CycleTracker()
     for (let t = 0; t < 30; t += 2)
@@ -341,6 +362,41 @@ describe('CycleTracker 2 kotak', () => {
     d.step(4, { speedKmh: 20, stepM: 11 })
     const recs = d.outs.flatMap((o) => (o.record ? [o.record] : []))
     expect(recs.map((r) => [r.status, r.dumpGeofenceId])).toEqual([['valid', 'GF-DZ-B1']])
+  })
+
+  it('C-2: bermuatan keluar W processor sebelum dwell buang cukup = event, tetap bermuatan', () => {
+    const tr = new CycleTracker()
+    const d = driver(tr, 0)
+    d.step(90, { loadQueueZone: W_F, speedKmh: 0, stepM: 0 })
+    d.step(150, { loadZone: W_F, speedKmh: 0, stepM: 0 })
+    d.step(10, { loadQueueZone: W_F, speedKmh: 15, stepM: 8 })
+    d.step(100, { speedKmh: 25, stepM: 14 })
+    const enter = s(d.now())
+    d.step(10, { dumpZone: W_P, speedKmh: 0, stepM: 0 })
+    const exit = s(d.now())
+    d.step(2, { dumpQueueZone: W_P, speedKmh: 15, stepM: 8 })
+    const ev = d.outs.flatMap((o) => (o.leftLoaded ? [o.leftLoaded] : []))
+    expect(ev).toEqual([{ dumpGeofenceId: 'GF-DZ-B1', dumpStartAt: enter, exitedAt: exit, dwellS: 10 }])
+    expect(tr.loaded).toBe(true)
+    expect(d.outs.some((o) => o.record)).toBe(false)
+    // masuk lagi dan buang sampai selesai: 1 rit valid, tanpa event baru
+    d.step(40, { dumpZone: W_P, speedKmh: 0, stepM: 0 })
+    d.step(2, { dumpQueueZone: W_P, speedKmh: 15, stepM: 8 })
+    expect(d.outs.filter((o) => o.leftLoaded)).toHaveLength(1)
+    expect(d.outs.flatMap((o) => (o.record ? [o.record.status] : []))).toEqual(['valid'])
+  })
+
+  it('C-2: truk kosong atau lewat W processor fleet lain tanpa titik buang tidak memicu event', () => {
+    const tr = new CycleTracker()
+    const d = driver(tr, 0)
+    d.step(10, { dumpZone: W_P, speedKmh: 0, stepM: 0 })
+    d.step(2, { speedKmh: 20, stepM: 11 })
+    d.step(90, { loadQueueZone: W_F, speedKmh: 0, stepM: 0 })
+    d.step(150, { loadZone: W_F, speedKmh: 0, stepM: 0 })
+    d.step(10, { loadQueueZone: W_F, speedKmh: 15, stepM: 8 })
+    d.step(10, { dumpZone: { ...W_P, id: 'GF-DZ-T1', target: false }, speedKmh: 0, stepM: 0 })
+    d.step(2, { speedKmh: 20, stepM: 11 })
+    expect(d.outs.some((o) => o.leftLoaded)).toBe(false)
   })
 
   it('berhenti lama di W processor fleet lain: buang tetap butuh titik buang', () => {

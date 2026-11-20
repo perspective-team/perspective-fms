@@ -1,6 +1,6 @@
 # 07. Simulator
 
-Simulator = **emulator alat**. Dia pura-pura jadi GPS tracker + flow meter + payload meter di 40 unit, plus "fuelman" yang mencatat isi ulang. Dia tidak boleh menulis data turunan (ritase, overspeed, status jam kerja, alert). Semua itu tugas worker, supaya nanti tinggal ganti simulator dengan adapter alat asli.
+Simulator = **emulator alat**. Dia pura-pura jadi GPS tracker + flow meter + payload meter + dashcam (event DMS) di 40 unit, plus "fuelman" yang mencatat isi ulang. Dia tidak boleh menulis data turunan (ritase, overspeed, status jam kerja, alert). Semua itu tugas worker, supaya nanti tinggal ganti simulator dengan adapter alat asli.
 
 Yang boleh dikirim simulator:
 - `tlm:raw`: telemetri mentah (format `TelemetryV1`, lihat 04-architecture).
@@ -110,6 +110,7 @@ Level tangki internal mulai acak 40 sampai 95%. Catatan isi ulang = (kapasitas x
 - Breakdown: laju 1/MTBF per jam kerja per unit, kategori sesuai bobot di `breakdown-categories.json`. Dibatasi maksimal 1 breakdown acak per 30 menit waktu simulasi supaya demo tidak kacau. Perbaikan selesai setelah mekanik datang + MTTR acak.
 - Idle: 2 sampai 3 kali per shift di seluruh armada, unit berhenti 6 sampai 10 menit di bahu jalan.
 - Overspeed: alami dari profil operator (bagian 3).
+- Dashcam (DMS): unit yang punya `devices.dashcam`, mesin hidup, berjalan (> 3 m/s), status Operasi/Delay. Peluang per detik 1/(40 x 3600) tanda lelah (`dms: 'fatigue'`) dan 1/(200 x 3600) mengantuk (`dms: 'drowsy'`), jadi beberapa event per shift untuk seluruh site. Event ikut sekali di sampel telemetri berikutnya; RNG terpisah (`Rng.fromKey(seed, 'dms')`) supaya gerak unit dan `sim:check` tidak bergeser. Alert dibuat worker.
 
 ## 9. Perintah & tablet
 
@@ -137,6 +138,7 @@ Setiap skenario dijalankan lewat jalur yang sama dengan aksi asli (API dispatch,
 | SCN-07 Zona rawan longsor | Taruh LV-01 120 m di luar tepi `GF-RZ-WALL` yang paling dekat jalan, jalan lurus masuk 40 m, berhenti 30 detik, keluar. Alert sekitar 30 detik setelah tombol.                                                                       |
 | SCN-08 Sinyal hilang      | DT-302 berhenti kirim 90 detik di Pit Utara, lalu kirim buffer.                                                                                                                                                                      |
 | SCN-09 Peledakan          | Aktifkan `GF-RZ-BLAST`, broadcast BC03, unit di Pit Utara ke mulut pit & standby S08 selama 240 detik, lalu nonaktifkan & lanjut.                                                                                                    |
+| SCN-10 Operator mengantuk | Dashcam DT-205 mengirim `dms: 'drowsy'` di sampel telemetri berikutnya. Worker membuat alert Fatigue operator Kritis (toast tetap + bunyi peringatan) atas nama operator yang login, terisi di Safety > Fatigue operator.            |
 
 **Ganti alat muat (Cari pengganti excavator)**: saat `fleets_changed` membawa fleet dengan excavator lain, excavator baru langsung ditaruh di titik muat fleet itu (tanpa animasi jalan, sama dengan Setting fleet) dan dinyalakan kalau sedang standby; truk antri muat sampai alat muat berstatus kerja. Excavator lama yang masih di titik itu pindah ke titik muat fleet nonaktif miliknya (mis. EX-05 kembali ke Area Front EX-05), kalau tidak ada digeser 40 m ke samping supaya ikon tidak menumpuk. Excavator yang tidak memuat fleet aktif berhenti sendiri (Standby S06).
 
