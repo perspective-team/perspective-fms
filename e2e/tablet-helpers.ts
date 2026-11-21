@@ -131,6 +131,11 @@ export async function waitTabletMain(page: Page, endShiftLabel: string) {
   await expect(page.getByRole('button', { name: new RegExp(`^${endShiftLabel}`) })).toBeVisible({
     timeout: 30_000,
   })
+  await dismissBanners(page)
+}
+
+/** Akui semua banner/pesan "Mengerti" yang sedang tampil (bisa datang kapan saja dari data live). */
+export async function dismissBanners(page: Page) {
   const ack = page.getByRole('button', { name: /^(Mengerti|Understood)$/ }).first()
   for (let i = 0; i < 10 && (await ack.isVisible()); i++) {
     await ack.click().catch(() => {})
