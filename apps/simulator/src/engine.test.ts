@@ -48,6 +48,8 @@ describe('simulator + interpreter', () => {
           fleetId: u?.fleetId ?? null,
           opStatus: status.get(m.unitId),
         })
+        // keluar area buang bermuatan (C-2) juga tidak boleh muncul di simulasi normal
+        if (r?.leftLoaded) suspect++
         if (!r?.cycle) continue
         if (r.cycle.status === 'valid')
           cycles.set(u?.fleetId ?? '?', (cycles.get(u?.fleetId ?? '?') ?? 0) + 1)
@@ -75,6 +77,44 @@ describe('simulator + interpreter', () => {
     expect(b.simTime).toBe(a.simTime)
     expect(b.units.get('DT-201')?.pos.x).toBeCloseTo(a.units.get('DT-201')?.pos.x ?? 0, 6)
   })
+})
+
+describe('simulator: dashcam (DMS)', () => {
+  const world = loadWorld()
+  const start = shiftByDate('2026-11-05', 'DS').start.getTime()
+
+  it('SCN-10: sampel DT-205 berikutnya membawa dms drowsy sekali', () => {
+    const buf: TelemetryV1[] = []
+    const e = new SimEngine(
+      world,
+      { telemetry: (m) => buf.push(m), ops: () => {} },
+      { seed: 7, emitIntervalS: 2, randomEvents: false, randomWeather: false },
+      start,
+    )
+    e.advance(60)
+    expect(buf.some((m) => m.dms)).toBe(false)
+    e.runScenario('SCN-10')
+    e.advance(10)
+    expect(buf.filter((m) => m.dms).map((m) => [m.unitId, m.dms])).toEqual([['DT-205', 'drowsy']])
+  })
+
+  it('acak: jarang, cuma dari unit berdashcam yang berjalan', () => {
+    const buf: TelemetryV1[] = []
+    const e = new SimEngine(
+      world,
+      { telemetry: (m) => buf.push(m), ops: () => {} },
+      { seed: 7, emitIntervalS: 2, randomEvents: true, randomWeather: false },
+      start,
+    )
+    e.advance(6 * 3600)
+    const ev = buf.filter((m) => m.dms)
+    const dashcam = new Set(world.units.filter((u) => u.devices.dashcam !== null).map((u) => u.id))
+    expect(ev.length).toBeLessThan(15)
+    for (const m of ev) {
+      expect(dashcam.has(m.unitId)).toBe(true)
+      expect(m.speedKmh).toBeGreaterThan(0)
+    }
+  }, 60_000)
 })
 
 describe('simulator + interpreter 2 kotak', () => {
@@ -125,6 +165,7 @@ describe('simulator + interpreter 2 kotak', () => {
           queue[r.activity === 'queue_load' ? 'load' : 'dump']++
           if (!r.zones.some((z) => z.type === 'destination')) queue.outside++
         }
+        if (r.leftLoaded) suspect++
         if (!r.cycle) continue
         if (r.cycle.status === 'valid') {
           t.valid++

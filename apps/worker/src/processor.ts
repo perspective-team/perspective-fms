@@ -6,6 +6,7 @@ import type { Db, OpenSessionRow } from '@fms/db'
 import {
   closeSimSession,
   insertAlert,
+  insertAlertOnce,
   insertBreakdown,
   latestOpenBreakdownId,
   openSessions,
@@ -92,6 +93,10 @@ export type LiveUnit = {
   ritShiftKey: string
   idleAlertAt: number
   tamperAlertAt: number
+  /** alert terakhir keluar area buang bermuatan (C-2); opsional supaya snapshot lama tetap aman */
+  leftLoadedAlertAt?: number
+  /** alert fatigue terakhir per tingkat dashcam (D-16); mengantuk tidak tertahan oleh tanda lelah sebelumnya */
+  fatigueAlertAt?: Partial<Record<'drowsy' | 'fatigue', number>>
   totalAtLastRefuel: number | null
   lastCycleId: number | null
   /** sejak kapan operator/dispatcher menyatakan unit bertugas (operating) */
@@ -125,6 +130,10 @@ export type ProcessorState = {
 }
 
 const SEEN_OPS_MAX = 5000
+/** Payload terukur minimal (ton/BCM) supaya truk dianggap bermuatan; di bawahnya sisa material / drift sensor. */
+const PAYLOAD_LOADED_MIN = 1
+/** Jeda minimal antar alert sejenis per unit (keluar area buang bermuatan, fatigue). */
+const ALERT_COOLDOWN_MS = 10 * 60_000
 
 /**
  * Pembeda isi event untuk kunci dedupe. ts dari jam sim (detik bulat, tetap saat dijeda), jadi dua event
@@ -300,10 +309,11 @@ export class Processor {
     if (unitId) void this.redis.publish(CHANNELS.uiUnit(unitId), payload)
   }
 
-  private alert(input: Parameters<typeof insertAlert>[1]) {
+  /** `once`: alert tanpa tabel event sendiri, replay batch tidak menggandakan (`insertAlertOnce`). */
+  private alert(input: Parameters<typeof insertAlert>[1], once = false) {
     this.writer.enqueue('alert', async (sql) => {
-      const a = await insertAlert(sql, input)
-      this.publish({ type: 'alert', data: a }, a.unitId ?? undefined)
+      const a = once ? await insertAlertOnce(sql, input) : await insertAlert(sql, input)
+      if (a) this.publish({ type: 'alert', data: a }, a.unitId ?? undefined)
     })
   }
 
@@ -422,7 +432,8 @@ export class Processor {
     u.zones = r.zones.map((z) => z.id)
     u.limit = r.limitKmh
     u.ovs = r.overspeedActive
-    u.loaded = r.loaded
+    // sensor payload (PLM / timbangan) lebih dipercaya dari logika geofence kalau sampel membawanya (F-7)
+    u.loaded = t.payload != null ? t.payload >= PAYLOAD_LOADED_MIN : r.loaded
     if (t.fuelInLph != null && t.fuelOutLph != null) u.fuelLph = Math.max(0, t.fuelInLph - t.fuelOutLph)
     if (t.fuelTotalL != null) u.fuelTotal = t.fuelTotalL
     if (u.opStatus === 'breakdown') this.addBreakdownEngine(u, engineSecondsBetween(u.lastTs, ts, t.ignition))
@@ -477,6 +488,33 @@ export class Processor {
       })
     }
     if (r.overspeed) this.handleOverspeed(u, r.overspeed)
+    if (r.leftLoaded && r.leftLoaded.exitedAt - (u.leftLoadedAlertAt ?? 0) > ALERT_COOLDOWN_MS) {
+      // keluar-masuk batas area berulang (antri di tepi) cukup satu alert per 10 menit
+      u.leftLoadedAlertAt = r.leftLoaded.exitedAt
+      const g = this.ctx.geofences.get(r.leftLoaded.dumpGeofenceId)
+      this.alert(
+        {
+          type: 'left_dump_loaded',
+          severity: 'warning',
+          unitId: u.id,
+          title: `${u.id} keluar ${g?.name ?? r.leftLoaded.dumpGeofenceId} masih bermuatan`,
+          message:
+            'Truk masuk area buang lalu keluar sebelum selesai buang. Hubungi operator dan pastikan muatan dibuang di area yang benar.',
+          locationLabel: g?.name ?? null,
+          lon: t.lon,
+          lat: t.lat,
+          targetRoles: ['dispatcher'],
+          createdAt: new Date(r.leftLoaded.exitedAt),
+          payload: {
+            geofenceId: r.leftLoaded.dumpGeofenceId,
+            dwellS: r.leftLoaded.dwellS,
+            operatorId: this.operatorFor(u.id, ts),
+          },
+        },
+        true,
+      )
+    }
+    if (t.dms) this.handleDms(u, t.dms, t.lon, t.lat, ts)
     // idle hanya berarti kalau unit memang bertugas sejak sebelum idle mulai
     if (
       r.idle?.kind === 'idle_start' &&
@@ -523,6 +561,32 @@ export class Processor {
         lat: t.lat,
       })
     }
+  }
+
+  /** Event dashcam (DMS) jadi alert fatigue atas nama operator yang login di unit (Safety > Fatigue operator). */
+  private handleDms(u: LiveUnit, level: 'drowsy' | 'fatigue', lon: number, lat: number, ts: number) {
+    const last = u.fatigueAlertAt?.[level] ?? 0
+    if (ts - last <= ALERT_COOLDOWN_MS) return
+    u.fatigueAlertAt = { ...u.fatigueAlertAt, [level]: ts }
+    const drowsy = level === 'drowsy'
+    this.alert(
+      {
+        type: 'fatigue',
+        severity: drowsy ? 'critical' : 'warning',
+        unitId: u.id,
+        title: `Fatigue operator ${u.id}`,
+        message: drowsy
+          ? 'Dashcam mendeteksi operator mengantuk (mata menutup). Hubungi operator lewat radio, minta berhenti di tempat aman dan istirahat.'
+          : 'Dashcam mendeteksi tanda lelah (sering menguap). Hubungi operator dan pantau, jadwalkan istirahat kalau berulang.',
+        locationLabel: this.ctx.locator.describe(lon, lat).label,
+        lon,
+        lat,
+        targetRoles: ['safety', 'dispatcher'],
+        createdAt: new Date(ts),
+        payload: { level, operatorId: this.operatorFor(u.id, ts) },
+      },
+      true,
+    )
   }
 
   private handleZones(u: LiveUnit, r: Interpretation) {

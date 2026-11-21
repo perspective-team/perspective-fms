@@ -56,10 +56,16 @@ function showAlert(a: AlertLite, muted: boolean, open: (id: number) => void) {
   const sticky =
     a.type === 'breakdown' ||
     (a.type === 'overspeed' && a.severity === 'critical') ||
+    (a.type === 'fatigue' && a.severity === 'critical') ||
     a.type === 'geofence_violation'
   if (!muted) {
     if (a.type === 'breakdown') play('breakdown')
-    else if (a.type === 'overspeed' || a.type === 'geofence_violation') play('warning')
+    else if (
+      a.type === 'overspeed' ||
+      a.type === 'geofence_violation' ||
+      (a.type === 'fatigue' && a.severity === 'critical')
+    )
+      play('warning')
     else if (a.severity !== 'info') play('message')
   }
   const opts = {

@@ -104,8 +104,18 @@ export const updateGeofenceSchema = z
     isActive: fields.isActive.optional(),
     geometry: fields.geometry.optional(),
     shape: fields.shape.optional(),
+    /** titik henti truk area muat/buang (simpul road di dalam area atau <= 20 m); null = pilih otomatis lagi */
+    nodeId: z
+      .string()
+      .regex(/^[A-Z0-9_]{2,12}$/, 'Titik tidak valid')
+      .nullable()
+      .optional(),
+    /** titik henti pindah dan fleet aktif bertruk ikut dihitung ulang: wajib true (kalau tidak 409) */
+    confirmRouteChange: z.boolean().optional(),
     /** `updatedAt` saat form dibuka: beda dengan di DB = 409 (perubahan admin lain tidak tertimpa diam-diam) */
     expectUpdatedAt: z.iso.datetime({ offset: true }).optional(),
   })
-  .refine((o) => Object.keys(o).some((k) => k !== 'expectUpdatedAt'), { message: 'Tidak ada yang diubah' })
+  .refine((o) => Object.keys(o).some((k) => k !== 'expectUpdatedAt' && k !== 'confirmRouteChange'), {
+    message: 'Tidak ada yang diubah',
+  })
 export type UpdateGeofenceInput = z.infer<typeof updateGeofenceSchema>

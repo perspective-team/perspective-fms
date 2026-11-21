@@ -12,7 +12,7 @@
 
 **Catatan 12 Nov 2026:** halaman Unit (`/units`, `/units/[id]`), kunci akses `units`, dan API `/api/units/summary|export|:id/performance|fuel|safety|maintenance` dibuat sesudah inventaris 4 Nov, jadi belum ada di dua inventaris itu (hanya ada catatan di bagian atasnya). Rinciannya di `02-features.md` bagian A2b dan `04-architecture.md`; perlu ikut dimigrasi ke `be-fms` dan `fe-fms` (P6 modul units, P7 halaman).
 
-Status: rencana dibuat 4 Nov 2026 malam atas permintaan Abel ("langsung BE & FE dari tahap 0 sampai selesai"). Ini menggantikan urutan lama di `docs/10-migration-plan.md` (yang menunggu template dulu dan mulai setelah pitching). Repo `perspective-fms` tetap jadi demo pitching Januari 2027 dan tidak diubah, selain folder `docs/migration/` ini.
+Status: rencana dibuat 4 Nov 2026 malam atas permintaan Abel ("langsung BE & FE dari tahap 0 sampai selesai"). Ini menggantikan urutan lama di `docs/10-migration-plan.md` (yang menunggu template dulu dan mulai setelah pitching). Repo `perspective-fms` tetap jadi demo pitching (November 2026; PoC Januari 2027, live awal Q2 2027) dan tidak diubah, selain folder `docs/migration/` ini.
 
 ---
 

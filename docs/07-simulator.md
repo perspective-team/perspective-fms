@@ -1,6 +1,6 @@
 # 07. Simulator
 
-Simulator = **emulator alat**. Dia pura-pura jadi GPS tracker + flow meter + payload meter di 40 unit, plus "fuelman" yang mencatat isi ulang. Dia tidak boleh menulis data turunan (ritase, overspeed, status jam kerja, alert). Semua itu tugas worker, supaya nanti tinggal ganti simulator dengan adapter alat asli.
+Simulator = **emulator alat**. Dia pura-pura jadi GPS tracker + flow meter + payload meter + dashcam (event DMS) di 40 unit, plus "fuelman" yang mencatat isi ulang. Dia tidak boleh menulis data turunan (ritase, overspeed, status jam kerja, alert). Semua itu tugas worker, supaya nanti tinggal ganti simulator dengan adapter alat asli.
 
 Yang boleh dikirim simulator:
 - `tlm:raw`: telemetri mentah (format `TelemetryV1`, lihat 04-architecture).
@@ -97,7 +97,7 @@ Level tangki internal mulai acak 40 sampai 95%. Catatan isi ulang = (kapasitas x
 - Jam pergantian shift (ganti crew + 30 menit S04) dan ISHOMA mengikuti jadwal shift berversi (menu Jam shift), bukan 06.00/18.00 tetap. Jadwal tidak dibaca dari DB: saat start simulator menunggu `shift:schedule` di Redis sampai 15 detik (kosong = versi awal), lalu membaca ulang saat `cmd:sim shift_schedule`. Jadwal ikut snapshot `sim:state`. Shift transisi bisa 6 sampai 18 jam.
 - ISHOMA bergilir 2 grup (unit ganjil/genap), jam mulainya dari versi jadwal yang berlaku untuk shift itu (`ishomaWindowFor`); lebar jendela dan jumlah grup tetap dari `site.json > schedule.ishoma`. Versi awal: siang 11.30 sampai 12.30 dan 12.30 sampai 13.30 WITA, malam 23.30 sampai 00.30 dan 00.30 sampai 01.30. Truk menyelesaikan buang dulu, lalu berhenti di bahu jalan/area aman dekat front. Produksi turun separuh, tidak nol.
 - **Operator simulasi ikut absen** (unit yang punya tablet di `units.json`, 38 unit termasuk truk cadangan DT-108/DT-214/DT-305/DT-306 yang parkir; LV-01/LV-02 tidak): tepat di pergantian shift simulator mengirim `sim_operator_session` logout untuk operator lama, lalu login operator roster crew baru setelah jeda `simLoginDelayMs` (2 sampai 15 menit, 15% 15.01 sampai 28 menit = terlambat) di dalam 30 menit serah terima yang sudah ada. Jeda per unit per shift dari `Rng.fromKey(seed, unit:shiftKey:login)`, jadi gerak unit dan `make sim-check` tidak berubah (cuma baris `Event ops`). Engine baru atau snapshot lama tanpa field sesi: operator roster shift berjalan login dengan jeda yang sama (atau langsung kalau sudah lewat). `simSession` dan `simLoginAt` ikut snapshot. Worker yang menulis `operator_session` `source = 'sim'`; simulator tetap tidak menulis DB. Tidak ada operator simulasi yang absen, jadi produksi demo tidak berubah.
-- Hujan (dari Demo Panel atau `SIM_RANDOM_WEATHER`): semua unit standby S01 di tempat aman, setelah reda 15 menit jalan licin (S02) atau batas speed diturunkan.
+- Hujan (dari menu cuaca topbar, Demo Panel, atau `SIM_RANDOM_WEATHER`): semua unit standby S01 di tempat aman, setelah reda 15 menit jalan licin (S02) atau batas speed diturunkan.
 
 ## 7. GPS & sinyal
 
@@ -110,6 +110,7 @@ Level tangki internal mulai acak 40 sampai 95%. Catatan isi ulang = (kapasitas x
 - Breakdown: laju 1/MTBF per jam kerja per unit, kategori sesuai bobot di `breakdown-categories.json`. Dibatasi maksimal 1 breakdown acak per 30 menit waktu simulasi supaya demo tidak kacau. Perbaikan selesai setelah mekanik datang + MTTR acak.
 - Idle: 2 sampai 3 kali per shift di seluruh armada, unit berhenti 6 sampai 10 menit di bahu jalan.
 - Overspeed: alami dari profil operator (bagian 3).
+- Dashcam (DMS): unit yang punya `devices.dashcam`, mesin hidup, berjalan (> 3 m/s), status Operasi/Delay. Peluang per detik 1/(40 x 3600) tanda lelah (`dms: 'fatigue'`) dan 1/(200 x 3600) mengantuk (`dms: 'drowsy'`), jadi beberapa event per shift untuk seluruh site. Event ikut sekali di sampel telemetri berikutnya; RNG terpisah (`Rng.fromKey(seed, 'dms')`) supaya gerak unit dan `sim:check` tidak bergeser. Alert dibuat worker.
 
 ## 9. Perintah & tablet
 
@@ -137,6 +138,7 @@ Setiap skenario dijalankan lewat jalur yang sama dengan aksi asli (API dispatch,
 | SCN-07 Zona rawan longsor | Taruh LV-01 120 m di luar tepi `GF-RZ-WALL` yang paling dekat jalan, jalan lurus masuk 40 m, berhenti 30 detik, keluar. Alert sekitar 30 detik setelah tombol.                                                                       |
 | SCN-08 Sinyal hilang      | DT-302 berhenti kirim 90 detik di Pit Utara, lalu kirim buffer.                                                                                                                                                                      |
 | SCN-09 Peledakan          | Aktifkan `GF-RZ-BLAST`, broadcast BC03, unit di Pit Utara ke mulut pit & standby S08 selama 240 detik, lalu nonaktifkan & lanjut.                                                                                                    |
+| SCN-10 Operator mengantuk | Dashcam DT-205 mengirim `dms: 'drowsy'` di sampel telemetri berikutnya. Worker membuat alert Fatigue operator Kritis (toast tetap + bunyi peringatan) atas nama operator yang login, terisi di Safety > Fatigue operator.            |
 
 **Ganti alat muat (Cari pengganti excavator)**: saat `fleets_changed` membawa fleet dengan excavator lain, excavator baru langsung ditaruh di titik muat fleet itu (tanpa animasi jalan, sama dengan Setting fleet) dan dinyalakan kalau sedang standby; truk antri muat sampai alat muat berstatus kerja. Excavator lama yang masih di titik itu pindah ke titik muat fleet nonaktif miliknya (mis. EX-05 kembali ke Area Front EX-05), kalau tidak ada digeser 40 m ke samping supaya ikon tidak menumpuk. Excavator yang tidak memuat fleet aktif berhenti sendiri (Standby S06).
 

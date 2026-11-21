@@ -58,6 +58,8 @@ export const ALERT_TYPES = [
   'fatigue',
   /** form bugar selamat di tablet dijawab berisiko (tidur kurang, obat, masalah, belum siap) */
   'fit_to_work',
+  /** truk bermuatan masuk area buang lalu keluar sebelum selesai buang (C-2) */
+  'left_dump_loaded',
   'system',
 ] as const
 export type AlertType = (typeof ALERT_TYPES)[number]

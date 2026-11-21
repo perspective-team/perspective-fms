@@ -41,7 +41,21 @@ export const EN: Record<string, string> = {
   'Catatan cuaca gagal dimuat. Buka lagi menu ini untuk mencoba.':
     'Weather log failed to load. Open this menu again to retry.',
   'Jam hujan shift ini': 'Rain hours this shift',
-  'EWH shift ini': 'EWH this shift',
+  'Jam kerja tanpa hujan': 'Working hours without rain',
+  'Cuaca site: {0}': 'Site weather: {0}',
+  'Catat hujan mulai sekarang?': 'Record rain starting now?',
+  'Catat hujan selesai?': 'Record rain as ended?',
+  'Jam hujan dihitung mulai {0} sampai dicatat Cerah. Selama hujan, standby unit produksi tidak menurunkan UA, dan produktivitas per jam memakai jam kerja tanpa hujan.':
+    'Rain hours count from {0} until Clear is recorded. During rain, standby of production units does not lower UA, and productivity per hour uses working hours without rain.',
+  'Hujan sejak {0} ditutup {1} ({2}). Jam sesudahnya dihitung sebagai jam kerja biasa.':
+    'Rain since {0} closes at {1} ({2}). Hours after that count as normal working hours.',
+  'Hujan ditutup {0}. Jam sesudahnya dihitung sebagai jam kerja biasa.':
+    'Rain closes at {0}. Hours after that count as normal working hours.',
+  'Catat hujan': 'Record rain',
+  'Catat cerah': 'Record clear',
+  'Hujan/Cerah dicatat role yang punya akses Dispatch.':
+    'Rain/Clear is recorded by roles with Dispatch access.',
+  'Target {0}%, hujan {1} jam': 'Target {0}%, rain {1} h',
   'Belum ada hujan tercatat di shift ini.': 'No rain recorded this shift yet.',
   '{0} sampai {1} {2}': '{0} to {1} {2}',
   '{0} sampai sekarang': '{0} until now',
@@ -348,6 +362,7 @@ export const EN: Record<string, string> = {
     'Some answers are a risk: the control room and supervisor are notified. You can still continue.',
   'Siap, lanjut ke penugasan.': 'Ready, continue to the assignment.',
   'Operator belum fit': 'Operator not fit',
+  'Keluar area buang bermuatan': 'Left dump area loaded',
   'Bugar selamat': 'Fit to work',
   Fit: 'Fit',
   'tidur kurang dari 6 jam': 'slept less than 6 hours',
@@ -630,6 +645,89 @@ export const EN: Record<string, string> = {
   'Terhubung ke road di {0}': 'Connected to the road at {0}',
   'Belum terhubung ke road. Perluas area sampai mencakup simpul road tempat truk berhenti.':
     'Not connected to the road yet. Enlarge the area until it covers the road node where trucks stop.',
+  'Titik henti truk': 'Truck stop point',
+  'Otomatis ({0})': 'Automatic ({0})',
+  'Otomatis (simpul terdekat)': 'Automatic (nearest node)',
+  '{0} {1}, di dalam area': '{0} {1}, inside the area',
+  '{0} {1}, {2} m dari area': '{0} {1}, {2} m from the area',
+  'Truk berhenti di sini untuk muat atau buang. Rute fleet aktif ikut dihitung ulang saat disimpan.':
+    'Trucks stop here to load or dump. Routes of active fleets are recalculated when you save.',
+  'Rute fleet {0} dihitung ulang': 'Fleet route {0} recalculated',
+  'Sudah ada, dilewati': 'Already exists, skipped',
+  '{0} fleet diimport, {1} sudah ada dilewati': '{0} fleets imported, {1} already existed and were skipped',
+  'Import fleet gagal. Coba lagi.': 'Fleet import failed. Try again.',
+  'Import fleet dari Excel': 'Import fleets from Excel',
+  'Unduh template, isi satu baris per fleet, lalu pratinjau. Belum ada yang disimpan sampai Import ditekan.':
+    'Download the template, fill one row per fleet, then preview. Nothing is saved until you press Import.',
+  'Unduh template': 'Download template',
+  'File Excel (.xlsx, maks 2 MB)': 'Excel file (.xlsx, max 2 MB)',
+  'File Excel gagal dibaca. Coba lagi.': 'The Excel file could not be read. Try again.',
+  'Pilih file lalu tekan Pratinjau. Nama fleet yang sudah ada akan dilewati.':
+    'Pick a file, then press Preview. Fleet names that already exist are skipped.',
+  '{0} baru, {1} sudah ada (dilewati), {2} salah': '{0} new, {1} already exist (skipped), {2} invalid',
+  '. Baris salah tidak diimport: perbaiki di Excel lalu pratinjau ulang.':
+    '. Invalid rows are not imported: fix them in Excel and preview again.',
+  Mengimport: 'Importing',
+  'Import {0} fleet': 'Import {0} fleets',
+  'Import Excel': 'Import Excel',
+  'File bukan Excel (.xlsx) yang valid. Unduh template lalu isi ulang.':
+    'The file is not a valid Excel (.xlsx) file. Download the template and fill it again.',
+  'File Excel kosong. Unduh template lalu isi ulang.':
+    'The Excel file is empty. Download the template and fill it again.',
+  'Judul kolom tidak cocok dengan template (Nama fleet, Excavator, Material, ...). Unduh template lalu isi ulang.':
+    'Column headers do not match the template (Nama fleet, Excavator, Material, ...). Download the template and fill it again.',
+  'Kolom {0} tidak ada. Unduh template lalu isi ulang.':
+    'Column {0} is missing. Download the template and fill it again.',
+  'Belum ada baris fleet di sheet Fleet. Isi mulai baris 2.':
+    'The Fleet sheet has no fleet rows yet. Start at row 2.',
+  'Maksimal {0} fleet per file. Pecah jadi beberapa file.':
+    'At most {0} fleets per file. Split it into several files.',
+  'Kolom Excavator kosong. Isi kode excavator, mis. EX-01.':
+    'Excavator is empty. Enter an excavator code, e.g. EX-01.',
+  'Excavator {0} tidak dikenal. Pakai kode dari sheet Petunjuk.':
+    'Excavator {0} is unknown. Use a code from the Petunjuk sheet.',
+  'Kolom Material kosong. Isi kode material, mis. COAL.':
+    'Material is empty. Enter a material code, e.g. COAL.',
+  'Material {0} tidak dikenal. Pakai kode dari sheet Petunjuk.':
+    'Material {0} is unknown. Use a code from the Petunjuk sheet.',
+  'Kolom Titik buang kosong. Isi ID atau nama titik buang.':
+    'Dump point is empty. Enter the dump point ID or name.',
+  'Titik buang {0} tidak dikenal. Pakai ID atau nama dari sheet Petunjuk.':
+    'Dump point {0} is unknown. Use an ID or name from the Petunjuk sheet.',
+  'Truk {0} tidak dikenal. Pakai kode dari sheet Petunjuk.':
+    'Truck {0} is unknown. Use a code from the Petunjuk sheet.',
+  'Kolom Aktif diisi Ya atau Tidak.': 'The Aktif column takes Ya or Tidak.',
+  'Isi sheet Fleet mulai baris 2, satu baris satu fleet (maksimal {0}).':
+    'Fill the Fleet sheet from row 2, one row per fleet (at most {0}).',
+  'Excavator: kode alat muat, mis. EX-05. Titik muat ikut area front excavator itu.':
+    'Excavator: loader code, e.g. EX-05. The loading point follows that excavator front area.',
+  'Material: kode atau nama material. Titik buang: ID atau nama area Processor.':
+    'Material: material code or name. Titik buang: ID or name of the Processor area.',
+  'Truk: kode dump truck dipisah koma, boleh kosong. Aktif: Ya atau Tidak (kosong = Ya).':
+    'Truk: dump truck codes separated by commas, may be empty. Aktif: Ya or Tidak (empty = Ya).',
+  'Nama fleet yang sudah ada dilewati, jadi file yang sama aman diimport ulang.':
+    'Fleet names that already exist are skipped, so the same file is safe to import again.',
+  'Contoh: Fleet EX-05 | EX-05 | COAL | GF-DZ-ROM | DT-305, DT-306 | Ya':
+    'Example: Fleet EX-05 | EX-05 | COAL | GF-DZ-ROM | DT-305, DT-306 | Ya',
+  'Pilih file Excel dulu.': 'Pick an Excel file first.',
+  'File lebih dari 2 MB.': 'The file is larger than 2 MB.',
+  '{0} sudah dipakai baris {1}. Satu truk cuma boleh di satu fleet.':
+    '{0} is already used in row {1}. A truck can only be in one fleet.',
+  'Baris {0} tidak valid: {1} Pratinjau ulang lalu import.':
+    'Row {0} is invalid: {1} Preview again, then import.',
+  'Hitung ulang rute fleet?': 'Recalculate fleet routes?',
+  'Titik henti cuma untuk area front atau processor. Ganti tipe area dulu.':
+    'A stop point is only for a front area or processor. Change the area type first.',
+  'Titik {0} tidak ada atau lebih dari 20 m dari area. Pilih titik road di dalam atau dekat area.':
+    'Point {0} does not exist or is more than 20 m from the area. Pick a road point inside or near the area.',
+  'Titik {0} tidak tersambung lewat road ke pasangan fleet aktif {1}. Pilih titik lain.':
+    'Point {0} is not connected by road to the other end of active fleet {1}. Pick another point.',
+  'Area ini dipakai fleet aktif {0} dan harus punya titik henti di road. Perluas area sampai mencakup simpul road.':
+    'This area is used by active fleet {0} and needs a stop point on the road. Enlarge the area until it covers a road node.',
+  'Rute {0} ikut dihitung ulang dan {1} truk menerima perintah baru. Konfirmasi dulu sebelum menyimpan.':
+    'Route {0} will be recalculated and {1} trucks get a new order. Confirm before saving.',
+  'Rute {0} gagal dihitung ulang. Simpan ulang fleet ini dari Setting fleet.':
+    'Route {0} could not be recalculated. Save this fleet again from Fleet setup.',
   'Geser titik untuk memindah, seret bagian dalam untuk menggeser seluruh area, seret sudut kotak putus-putus untuk mengubah ukuran, klik titik kecil di tengah sisi untuk menambah, klik kanan titik untuk menghapus.':
     'Drag points to move them, drag inside to move the whole area, drag a corner of the dashed box to resize, click a small midpoint to add one, right-click a point to delete it.',
   Menyimpan: 'Saving',
@@ -713,6 +811,12 @@ export const EN: Record<string, string> = {
   'Cari unit': 'Search units',
   'Cari unit, contoh DT-204': 'Search units, for example DT-204',
   'Filter status': 'Status filter',
+  'Filter prioritas': 'Priority filter',
+  'Sangat penting': 'Very important',
+  Penting: 'Important',
+  Normal: 'Normal',
+  'Belum ada kejadian dengan prioritas ini. Pilih Semua untuk melihat semua kejadian.':
+    'No events with this priority yet. Choose All to see every event.',
   'Match factor: {0}': 'Match factor: {0}',
   '{0} truk, antri {1} mnt/rit, {2} rit': '{0} trucks, queue {1} min/trip, {2} trips',
   'Fleet tidak aktif': 'Fleet inactive',
@@ -2562,8 +2666,8 @@ export const EN: Record<string, string> = {
     'PA (Physical Availability): ready hours (working + standby) divided by total hours.',
   'MA (Mechanical Availability): jam kerja dibagi jam kerja + jam perbaikan.':
     'MA (Mechanical Availability): working hours divided by working + repair hours.',
-  'UA (Use of Availability): jam kerja dibagi jam siap pakai.':
-    'UA (Use of Availability): working hours divided by ready hours.',
+  'UA (Use of Availability): jam kerja dibagi jam siap pakai. Standby saat hujan tidak dihitung.':
+    'UA (Use of Availability): working hours divided by ready hours. Standby during rain is not counted.',
   'EU (Effective Utilization): jam kerja dibagi total jam.':
     'EU (Effective Utilization): working hours divided by total hours.',
   'EWH (Effective Working Hours): jam operasi unit produksi, tanpa delay, standby, dan perbaikan. Dasar produktivitas per jam.':
@@ -2790,6 +2894,8 @@ export const EN_DATA: Record<string, string> = {
     'Reported from the operator tablet. Assign a mechanic from the Breakdown board.',
   'Unit masuk area terlarang. Hubungi operator dan arahkan keluar dari area.':
     'The unit entered a restricted area. Contact the operator and direct them out of the area.',
+  'Truk masuk area buang lalu keluar sebelum selesai buang. Hubungi operator dan pastikan muatan dibuang di area yang benar.':
+    'The truck entered the dump area and left before it finished dumping. Contact the operator and make sure the load is dumped in the right area.',
   'Sudah dicek dengan fuelman, catatan isi diperbaiki.': 'Checked with the fuelman, refuel record corrected.',
   'Ditindaklanjuti tim safety.': 'Followed up by the safety team.',
   'Ditugaskan ke LV-02 Mekanik': 'Assigned to LV-02 Mechanic',
@@ -2813,6 +2919,7 @@ export const EN_PATTERNS: [RegExp, PatternTo][] = [
   [/^(.+) idle lebih dari (\d+) menit$/, '$1 idle for more than $2 minutes'],
   [/^Sensor BBM (.+) janggal$/, 'Fuel sensor $1 looks abnormal'],
   [/^Fatigue operator (\S+)$/, 'Operator fatigue $1'],
+  [/^(\S+) keluar (.+) masih bermuatan$/, '$1 left $2 still loaded'],
   [
     /^(\S+): operator belum fit \((.+)\)$/,
     (_, u, r) =>

@@ -2,7 +2,7 @@
 
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { bbox } from '@turf/turf'
-import type { Feature, Geometry } from 'geojson'
+import type { Feature, Geometry, MultiPolygon, Point, Polygon } from 'geojson'
 import {
   Circle,
   FileUp,
@@ -28,7 +28,7 @@ import { tr } from '@/lib/i18n'
 import { useMaterials } from '@/lib/materials'
 import { type TrailHours, useGeofences, useRoads, useSiteMeta, useTrail, useUnitsMaster } from '@/lib/queries'
 import { cn } from '@/lib/utils'
-import { type Draft, draftFromFeature, toPolygon } from './draw'
+import { type Draft, draftFromFeature, stopNodeOptions, toPolygon } from './draw'
 import { DxfImportPanel, useDxfImport } from './dxf-import'
 import { EditorMap, type Tool } from './editor-map'
 import { GeofenceForm, type GfForm } from './geofence-form'
@@ -56,6 +56,7 @@ const EMPTY_FORM: GfForm = {
   materialCode: '',
   loaderUnitId: '',
   isActive: true,
+  stopNode: '',
 }
 
 function formFrom(p: GfProps): GfForm {
@@ -66,7 +67,16 @@ function formFrom(p: GfProps): GfForm {
     materialCode: p.materialCode ?? '',
     loaderUnitId: p.loaderUnitId ?? '',
     isActive: p.isActive,
+    stopNode: p.nodeManual ? (p.nodeId ?? '') : '',
   }
+}
+
+type SaveResult = {
+  id: string
+  destinationId?: string | null
+  updatedAt?: string
+  /** titik henti pindah: fleet aktif yang rutenya dihitung ulang */
+  fleets?: { updated: string[]; failed: { fleetId: string; reason: string }[] }
 }
 
 /** shortcut peta diabaikan saat mengetik atau saat dialog (konfirmasi) terbuka */
@@ -214,8 +224,21 @@ export function EditorView({
 
   const invalidate = () => qc.invalidateQueries({ queryKey: ['geofences'] })
 
+  // calon titik henti truk: simpul road di dalam/dekat area tersimpan (disembunyikan selama bentuk diubah)
+  const stopOptions = useMemo(() => {
+    const t = selected?.properties.type
+    if (mode.kind !== 'edit' || draft || !selected || (t !== 'loading' && t !== 'dumping') || form.type !== t)
+      return null
+    const nodes = (roads.data?.nodes.features ?? []).map((f) => ({
+      id: String(f.properties?.id ?? f.id),
+      name: String(f.properties?.name ?? ''),
+      coordinates: (f.geometry as Point).coordinates as [number, number],
+    }))
+    return stopNodeOptions(selected.geometry as Polygon | MultiPolygon, nodes)
+  }, [mode.kind, draft, selected, form.type, roads.data])
+
   const save = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (confirmRoute: boolean) => {
       // kotak destination: cuma nama, status, dan bentuk (tipe dan area kerja terkunci di server)
       const body: Record<string, unknown> =
         form.type === 'destination'
@@ -240,17 +263,14 @@ export function EditorView({
             ? { kind: 'circle', center: draft.center, radiusM: Math.round(draft.radiusM) }
             : { kind: 'polygon' }
       }
-      if (mode.kind === 'new')
-        return api<{ id: string; destinationId?: string | null; updatedAt?: string }>('/api/site/geofences', {
-          method: 'POST',
-          json: body,
-        })
+      if (mode.kind === 'new') return api<SaveResult>('/api/site/geofences', { method: 'POST', json: body })
       if (mode.kind === 'edit') {
         if (version) body.expectUpdatedAt = version
-        return api<{ id: string; destinationId?: string | null; updatedAt?: string }>(
-          `/api/site/geofences/${mode.id}`,
-          { method: 'PATCH', json: body },
-        )
+        // titik henti cuma dikirim kalau diganti (null = kembali otomatis)
+        if (stopOptions && selected && form.stopNode !== formFrom(selected.properties).stopNode)
+          body.nodeId = form.stopNode || null
+        if (confirmRoute) body.confirmRouteChange = true
+        return api<SaveResult>(`/api/site/geofences/${mode.id}`, { method: 'PATCH', json: body })
       }
       throw new Error('Tidak ada yang disimpan')
     },
@@ -259,6 +279,11 @@ export function EditorView({
       // area kerja baru tanpa jalan yang memotong: kotak destination harus digambar manual
       if (r.destinationId === null)
         notify.warning(tr('Belum ada road yang memotong area ini. Gambar kotak destination manual.'))
+      if (r.fleets?.updated.length) {
+        notify.success(tr('Rute fleet {0} dihitung ulang', r.fleets.updated.join(', ')))
+        void qc.invalidateQueries({ queryKey: ['fleet-setting'] })
+      }
+      for (const f of r.fleets?.failed ?? []) notify.warning(`${f.fleetId}: ${f.reason}`)
       await invalidate()
       setVersion(r.updatedAt ?? null)
       setSelectedId(r.id)
@@ -266,7 +291,19 @@ export function EditorView({
       setTool('select')
       setMode({ kind: 'edit', id: r.id, shape: false })
     },
-    onError: (e) => notify.error(errMsg(e, tr('Gagal menyimpan geofence'))),
+    onError: (e) => {
+      // titik henti pindah dan fleet aktif bertruk ikut dihitung ulang: minta konfirmasi, lalu kirim ulang
+      if (e instanceof ApiError && e.code === 'GEOFENCE_ROUTE_CONFIRM') {
+        void confirm({
+          title: tr('Hitung ulang rute fleet?'),
+          message: e.message,
+          confirmLabel: tr('Simpan dan kirim perintah'),
+          onConfirm: () => save.mutateAsync(true),
+        })
+        return
+      }
+      notify.error(errMsg(e, tr('Gagal menyimpan geofence')))
+    },
   })
 
   const toggle = useMutation({
@@ -822,9 +859,13 @@ export function EditorView({
             onDrawDestination={() => selected && startNew('polygon', selected.properties)}
             savedNode={
               mode.kind === 'edit' && selected?.properties.type === form.type
-                ? { nodeId: selected.properties.nodeId ?? null }
+                ? {
+                    nodeId: selected.properties.nodeId ?? null,
+                    manual: selected.properties.nodeManual === true,
+                  }
                 : null
             }
+            stopOptions={stopOptions}
             form={form}
             onChange={setForm}
             draft={draft}
@@ -835,7 +876,7 @@ export function EditorView({
               setMode({ ...mode, shape: true })
               setTool('edit')
             }}
-            onSave={() => save.mutate()}
+            onSave={() => save.mutate(false)}
             onCancel={() => (mode.kind === 'new' ? reset() : select(mode.kind === 'edit' ? mode.id : null))}
             onDelete={() => {
               if (mode.kind !== 'edit') return

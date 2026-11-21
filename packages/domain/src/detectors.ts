@@ -225,7 +225,15 @@ export type CycleClose = {
   distanceEmptyM: number
 }
 
-export type CycleOutput = { record?: CycleRecord; close?: CycleClose }
+/** Truk bermuatan mulai buang di area buang tapi keluar sebelum dwell buang cukup: tetap bermuatan (C-2). */
+export type LeftLoaded = {
+  dumpGeofenceId: string
+  dumpStartAt: number
+  exitedAt: number
+  dwellS: number
+}
+
+export type CycleOutput = { record?: CycleRecord; close?: CycleClose; leftLoaded?: LeftLoaded }
 
 const STOP_KMH = 3
 /** Berhenti minimal ini (detik, berturut-turut) di kotak fleet lain baru dihitung antri/muat/buang di sana. */
@@ -338,6 +346,20 @@ export class CycleTracker {
     this.distEmpty = 0
   }
 
+  /** Keluar W/area buang dengan dwell kurang: buang batal. Truk bermuatan yang sempat mulai buang = event C-2. */
+  private abortDump(s: CycleSample, out: CycleOutput) {
+    if (this.loaded && this.inDump && this.dumpStartAt !== null) {
+      out.leftLoaded = {
+        dumpGeofenceId: this.inDump.id,
+        dumpStartAt: this.dumpStartAt,
+        exitedAt: s.ts,
+        dwellS: Math.round(this.dumpDwellS),
+      }
+    }
+    this.dumpStartAt = null
+    this.dumpDwellS = 0
+  }
+
   /**
    * Sisi front, aturan 2 kotak (D = kotak destination, W = area front). Masuk D atau W = tiba (kalau area
    * target fleet atau truk berhenti), di D = antri, di W = muat, dwell diam di mana pun di W, keluar W
@@ -417,10 +439,7 @@ export class CycleTracker {
     const w = s.dumpZone?.paired ? s.dumpZone : null
     if (this.inDumpW && !w) {
       if (this.dumpDwellS >= this.rules.min_dump_dwell_s) this.finishDump(s, out)
-      else {
-        this.dumpStartAt = null
-        this.dumpDwellS = 0
-      }
+      else this.abortDump(s, out)
       this.inDumpW = false
     }
     const here = w ?? (this.loaded ? (s.dumpQueueZone ?? null) : null)
@@ -497,6 +516,7 @@ export class CycleTracker {
       this.dumpDwellS = 0
     } else if (!s.dumpZone && this.inDump) {
       if (this.dumpDwellS >= this.rules.min_dump_dwell_s) this.finishDump(s, out)
+      else this.abortDump(s, out)
       this.inDump = null
     }
     if (this.inDump && s.atDumpPoint && stopped) {

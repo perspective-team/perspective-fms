@@ -22,6 +22,7 @@ import { db } from '../../db'
 import { Errors } from '../../http'
 import { publishUi } from '../../ops'
 import { effectiveConfig } from '../settings/settings.service'
+import * as weather from '../weather/weather.repository'
 import { type Period, resolvePeriod } from './period'
 import * as repo from './reports.repository'
 
@@ -35,7 +36,11 @@ const CLASS_ORDER = [
   'light_vehicle',
 ]
 
-function timeModelBy(rows: Awaited<ReturnType<typeof repo.statusSecondsByUnit>>) {
+/** `rainStandby` = detik standby per unit di jam hujan (S_hujan): UA tidak menghitungnya (03-domain bagian 3). */
+function timeModelBy(
+  rows: Awaited<ReturnType<typeof repo.statusSecondsByUnit>>,
+  rainStandby: readonly { unitId: string; cls: string; seconds: number }[] = [],
+) {
   const byUnit = new Map<string, { cls: string; s: StatusSeconds }>()
   for (const r of rows) {
     const cur = byUnit.get(r.unitId) ?? { cls: r.cls, s: {} }
@@ -44,21 +49,36 @@ function timeModelBy(rows: Awaited<ReturnType<typeof repo.statusSecondsByUnit>>)
   }
   const byClass = new Map<string, StatusSeconds[]>()
   for (const { cls, s } of byUnit.values()) byClass.set(cls, [...(byClass.get(cls) ?? []), s])
+  const rainOf = (pick: (r: { unitId: string; cls: string }) => boolean) =>
+    rainStandby.filter(pick).reduce((a, r) => a + r.seconds, 0)
   const production = sumStatusSeconds([
     ...(byClass.get('dump_truck') ?? []),
     ...(byClass.get('excavator') ?? []),
   ])
   return {
-    overall: computeTimeModel(production),
+    overall: computeTimeModel(
+      production,
+      rainOf((r) => r.cls === 'dump_truck' || r.cls === 'excavator'),
+    ),
     perClass: CLASS_ORDER.filter((c) => byClass.has(c)).map((cls) => {
       const s = sumStatusSeconds(byClass.get(cls) ?? [])
-      return { cls, seconds: s, model: computeTimeModel(s) }
+      return {
+        cls,
+        seconds: s,
+        model: computeTimeModel(
+          s,
+          rainOf((r) => r.cls === cls),
+        ),
+      }
     }),
     perUnit: [...byUnit.entries()].map(([unitId, { cls, s }]) => ({
       unitId,
       cls,
       seconds: s,
-      model: computeTimeModel(s),
+      model: computeTimeModel(
+        s,
+        rainOf((r) => r.unitId === unitId),
+      ),
     })),
   }
 }
@@ -75,7 +95,7 @@ export function targetShifts(
 
 export async function overview(p: Period) {
   const cfg = loadSiteConfig()
-  const [prod, tgt, hourly, fleets, status, loss, bd, fuelFleet, mats, fuelUnits, fleetHourly] =
+  const [prod, tgt, hourly, fleets, status, loss, bd, fuelFleet, mats, fuelUnits, fleetHourly, rain] =
     await Promise.all([
       repo.productionByMaterial(p.from, p.to),
       repo.shiftTargets(targetShifts(p)),
@@ -88,6 +108,7 @@ export async function overview(p: Period) {
       repo.materials(),
       repo.fuelByUnit(p.from, p.to),
       repo.ritaseHourlyByFleet(p.from, p.to),
+      weather.rain(p.from, p.to),
     ])
   // material yang punya aktual, target, atau ritase di periode (aktif maupun nonaktif), urut sort lalu kode
   const production = mats
@@ -119,7 +140,7 @@ export async function overview(p: Period) {
       rows.reduce((a, b) => a + b.volume, 0),
     )
   }
-  const tm = timeModelBy(status)
+  const tm = timeModelBy(status, rain.standby)
   // pareto kendala (jam unit): breakdown per kategori, standby/delay per alasan (antri muat/buang sudah
   // tercatat worker sebagai delay beralasan, jadi tidak dihitung lagi dari cycle)
   const constraints = pareto(
@@ -147,6 +168,7 @@ export async function overview(p: Period) {
     availabilityTarget: cfg.targets.availability_pct,
     timeModel: tm.overall,
     timeByClass: tm.perClass,
+    rainS: Math.round(rain.rainS),
     hourly: hourly.map((h) => ({
       hour: h.hour.toISOString(),
       materialCode: h.materialCode,

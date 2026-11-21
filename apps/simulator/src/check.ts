@@ -105,6 +105,8 @@ for (let s = 0; s < totalS; s += 60) {
         r.zones.map((z) => z.id).join(','),
       )
     if (r.idle?.kind === 'idle_start') idle++
+    // event C-2 ikut baris suspect: simulasi normal seharusnya 0
+    if (r.leftLoaded) suspect.left_dump_loaded = (suspect.left_dump_loaded ?? 0) + 1
     if (r.cycle) {
       if (r.cycle.status !== 'valid') {
         suspect[r.cycle.suspectReason ?? '?'] = (suspect[r.cycle.suspectReason ?? '?'] ?? 0) + 1

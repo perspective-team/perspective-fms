@@ -85,6 +85,8 @@ Feedback 14 Nov 2026: migration `20261114100000_corrective_action.sql` (Tindakan
 
 Audit Tahap 1 dan 2 (15 Nov 2026): migration `20261115000000_worker_idempotency.sql` (kunci unik tabel turunan worker, baris kembar lama dibuang), `20261115010000_breakdown_one_open.sql` (satu breakdown terbuka per unit; breakdown kembar lama yang lebih tua otomatis ditutup `resolved`, `breakdown_open_idx` diganti) dan `20261115020000_message_client_id.sql` (kolom `message.client_id`). Cukup `make up-prod`. Audit Tahap 3 dan 4: `20261115200000_state_daily_rebuild.sql` (mengosongkan `unit_state_daily` sekali, worker mengisi ulang dalam beberapa menit), `20261115300000_master_updated_at.sql`, `20261115300100_trail_hourly.sql` (terisi sendiri oleh worker) dan `20261115400000_audit_indexes.sql` (10 index baru; membuang `unit_state_log_shift_idx`, `alert_roles_gin`, `overspeed_event_geom_gix`; di tabel besar CREATE INDEX mengunci tulis sebentar). Redis sekarang memakai AOF + volume `redis_data`; container Redis dibuat ulang sekali saat update, dan `make db-reset` (`down -v`) ikut menghapus volume itu. Audit bonus (17 Nov, PR #11): tanpa migration dan tanpa setelan baru, ikut naik di langkah yang sama.
 
+Update fitur checklist (20 Nov 2026): migration `20261120100000_left_dump_loaded_alert.sql` (tipe alert `left_dump_loaded`). Cukup `make up-prod`, tidak perlu seed. Image worker dan simulator baru membawa alert fatigue dari dashcam dan alert "keluar area buang bermuatan".
+
 Langkah server untuk update audit (sekali, setelah `dev` masuk `main` dan `Build images` hijau):
 
 1. Backup DB dulu, karena migration membuang baris kembar dan menutup breakdown dobel:

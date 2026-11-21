@@ -93,8 +93,11 @@ export type TelemetryV1 = {
   fuelTotalL?: number // totalizer kumulatif (masuk - balik)
   payload?: number // dari payload meter / timbangan, kalau ada
   hm?: number
+  dms?: 'drowsy' | 'fatigue' // event AI dashcam di sampel ini: mata menutup / tanda lelah (sering menguap)
 }
 ```
+
+`dms` dikirim sekali per kejadian (sampel berikutnya setelah dashcam mendeteksi). Worker membuat alert `fatigue` (`drowsy` kritis, `fatigue` peringatan, safety + dispatcher, `payload.operatorId` = operator yang login di unit, maks 1 per unit per tingkat per 10 menit, `insertAlertOnce`).
 
 Worker harus tahan terhadap data telat dan data numpuk (device offline lalu kirim buffer): selalu pakai `ts` dari pesan, urutkan per unit, abaikan duplikat (`unitId + ts`). Sampel `gpsFix: 'none'` memakai posisi terakhir unit (posisinya sering 0,0), sensor lain (ignition, BBM, HM, payload) tetap dihitung.
 
@@ -172,7 +175,13 @@ Stream    GET  /api/stream                      (SSE control room, difilter per 
            `tablet:seen`, tidak = stream ditutup; posisi `units`: unit sendiri + unit dalam 500 m tiap detik, semua
            unit tiap 5 detik, koordinat 6 desimal)
 Site      GET  /api/site/geofences | GET /api/site/routes   (file peta statis di /map/*, cache 1 hari;
-           properti geofence membawa `nodeId` = titik jalan terdekat, null kalau belum terhubung ke jalan, dan `updatedAt`; PATCH menerima `expectUpdatedAt` (beda = 409 `GEOFENCE_STALE`) dan membalas `{ id, updatedAt }`)
+           properti geofence membawa `nodeId` = titik henti truk (simpul jalan), null kalau belum terhubung ke jalan, `nodeManual`
+           (true = dipilih admin), dan `updatedAt`; PATCH menerima `expectUpdatedAt` (beda = 409 `GEOFENCE_STALE`) dan membalas `{ id, updatedAt }`;
+           G-9: PATCH `nodeId` (simpul <= 20 m dari area, null = otomatis) atau bentuk baru yang memindah titik henti area
+           muat/buang fleet aktif: 400 `GEOFENCE_NODE_FAR` / `GEOFENCE_NODE_TYPE`, 422 `GEOFENCE_NODE_NO_ROUTE` (tidak tersambung ke
+           pasangan fleet), 409 `GEOFENCE_ROUTE_CONFIRM` kalau fleet bertruk dan tanpa `confirmRouteChange: true`; sesudah commit
+           rute fleet itu dihitung ulang lewat `updateFleet` (kabar `fleet_changed` + `fleets_changed` + perintah penyegaran) dan
+           balasan membawa `fleets: { updated, failed }`)
           POST /api/site/geofences | PATCH/DELETE /api/site/geofences/:id   (editor A5; hapus cuma buatan editor tanpa riwayat;
            POST/PATCH dengan materialCode yang tidak ada di master: 400 `MATERIAL_UNKNOWN`; PATCH area muat/buang fleet aktif
            yang mengganti tipe, excavator, atau menonaktifkan: 409 `GEOFENCE_IN_FLEET` (ubah lewat Setting fleet), geometri boleh;
@@ -233,6 +242,13 @@ Unit      GET  /api/units | /api/units/:id | /api/units/:id/track?hours= (maks 2
                safety = overspeed, fatigue, sesi operator + P2H + fit check; maintenance = daftar breakdown + MTBF/MTTR unit)
 Dispatch  GET  /api/fleets | POST /api/fleets/:id/(activate|deactivate)
           (activate: 409 `FLEET_LOADER_IN_USE` kalau excavator/area muat dipakai fleet aktif lain)
+          GET  /api/fleets/import/template | POST /api/fleets/import/preview | POST /api/fleets/import   (F-4, akses `dispatch`:
+           template .xlsx (sheet Fleet + Petunjuk berisi kode site); preview multipart `file` (maks 2 MB, maks 50 baris, tidak
+           menulis) -> `{ rows: [{ n, ..., status: new|skip|error, errors }], summary }`, 400 `FLEET_IMPORT_FILE` / 413
+           `FLEET_IMPORT_TOO_BIG`; import `{ items: [{ n, ...draft }] }` dicek ulang dengan aturan Setting fleet yang sama
+           (`validateFleetDraft` + rute), satu baris salah = 400 `FLEET_IMPORT_INVALID` tanpa menulis, semua fleet baru dalam
+           satu transaksi, nama yang sudah ada dilewati -> `{ created, existing, orders, skipped }`; audit `fleet_create`
+           dengan `source: 'excel'`)
           GET  /api/fleets/setting | POST /api/fleets/preview | POST /api/fleets | PATCH/DELETE /api/fleets/:id
           (Setting fleet, akses `dispatch`. POST/PATCH -> `{ id, orders, skipped }` (perintah truk yang gagal karena
            sebab apa pun masuk `skipped` dengan alasan, fleet tetap tersimpan); 400 `FLEET_INVALID` (isu editor
@@ -400,8 +416,13 @@ Tablet    GET  /api/tablet/units | GET /api/tablet/roster | POST /api/tablet/log
            jam kerja dan belum `confirmLargeGap` (cuma dicek kalau HM awal sesi ada, artinya P2H sudah; tanpa P2H cuma batas bawah);
            sesi sudah tertutup = 401 `TABLET_LOGIN_REQUIRED`)
           (POST /api/tablet/logout = logout teknis: sesi ditutup `end_reason logout` tanpa HM akhir, unit ditahan seperti Shift selesai)
+Cuaca     GET  /api/weather -> `{ condition, since, shiftStart, now, rainS, rains[] }` (login control room apa pun; cuaca + sejak, jam hujan
+           shift berjalan, daftar hujan shift ini dari `weather_log`)
+          POST /api/weather body `{ condition }` (`WEATHER_CONDITIONS`) -> `{ condition, since }` (akses `dispatch`, 403 untuk role lain;
+           `weather.service.setWeather`: `cmd:sim weather` + `evt:ops weather_changed`, worker menutup/membuka `weather_log`)
 Demo      GET  /api/demo/scenarios | POST /api/demo/scenarios/:id/run | POST /api/demo/(speed|weather|reset)
-          (cuma ada kalau `DEMO_PANEL_ENABLED=true`, selain itu 404; GET login apa pun, POST akses `dispatch`, 403 untuk role lain)
+          (cuma ada kalau `DEMO_PANEL_ENABLED=true`, selain itu 404; GET login apa pun, POST akses `dispatch`, 403 untuk role lain;
+           cuaca demo, SCN-04, dan reset memanggil `weather.service.setWeather` yang sama dengan POST /api/weather)
 ```
 
 Endpoint demo cuma aktif kalau `DEMO_PANEL_ENABLED=true`.
@@ -487,5 +508,5 @@ Jaringan site tambang sering putus (blank spot di pit): device wajib buffer data
 - `packages/domain`: unit test wajib untuk semua rumus (PA/MA/UA/EU, MF, saran dispatch, fuel ratio, deviasi BBM, tingkat overspeed, label lokasi, kalkulasi shift WITA) dan detektor (ritase, overspeed, idle) pakai urutan telemetri sintetis.
 - Worker: test integrasi kecil (urutan pesan mentah masuk, cek ritase/overspeed tercatat benar).
 - E2E (Playwright): login, Peta Live tampil dengan unit bergerak, jalankan SCN-01 lalu pop-up breakdown muncul, setujui saran dispatch SCN-05, ganti bahasa ID/EN, Shift selesai + toast tablet, beri dan cabut akses menu di Hak akses (developer; admin juga bisa membuka Hak akses dan Jam shift), ubah jam shift di Jam shift, arahan penugasan tablet (kartu Arahan penugasan, Mulai kerja, lencana Siap dan Belum diterima di papan Dispatch), layar Kehadiran (kartu, saring, laci, Excel) + login tablet lewat "Operator lain crew ini" yang langsung jadi Pindah unit, tambah dan hapus material di Master Data, Setting fleet (buat fleet baru dengan EX-05, Cari pengganti untuk DT-204, reset demo mengembalikan fleet bawaan, SCN-05/06/09 tetap jalan; fleet "Fleet E2E ..." buatan tes dihapus langsung dari DB di `afterAll` lewat `e2e/db.ts`), unit breakdown (penanda truk breakdown di papan Dispatch dan MF tanpa truk itu, Cari pengganti excavator lalu Kembalikan).
-- E2E: `pnpm e2e` (`e2e/smoke.spec.ts` 7 test + `e2e/i18n.spec.ts` 6 test + `e2e/shift-end.spec.ts` 2 test x 2 ukuran layar = 4 + `e2e/access.spec.ts` 9 test + `e2e/shifts.spec.ts` 2 test + `e2e/assignment.spec.ts` 3 test x 2 ukuran layar = 6 + `e2e/attendance.spec.ts` 3 test + `e2e/material.spec.ts` 4 test + `e2e/material-shots.spec.ts` 1 test (tangkapan layar material, tanpa ubah data) + `e2e/fleet-setting.spec.ts` 4 test + `e2e/breakdown-replacement.spec.ts` 3 test + `e2e/event-report.spec.ts` 1 test x 2 ukuran layar = 2 + `e2e/units.spec.ts` 12 test (daftar Unit, detail, tab per hak akses, Buka detail di Peta Live, tab Riwayat; menggantikan `unit-history.spec.ts`) + `e2e/operators.spec.ts` 3 test (daftar Operator, unggah foto, NIK unik, bar atas tablet dengan foto operator sesi, safety lihat saja) + `e2e/site.spec.ts` 21 test + `e2e/playback.spec.ts` 1 test + `e2e/tablet-guidance.spec.ts` 1 test + `e2e/tablet-signs.spec.ts` 1 test, total 90; `e2e/i18n.spec.ts` ikut menelusuri `/attendance` di mode Inggris; helper login dan pemuat `.env` di `e2e/helpers.ts`, helper tablet (`pairAndLogin`, `submitP2h`, `tabletState`, `waitLive`) di `e2e/tablet-helpers.ts`, variabel `BASE_URL`, `DEVELOPER_PASSWORD`; tanpa `DEVELOPER_PASSWORD` tes developer dilewati). App harus sudah jalan (`make dev` atau `make up`).
+- E2E: `pnpm e2e` (`e2e/smoke.spec.ts` 7 test + `e2e/i18n.spec.ts` 6 test + `e2e/shift-end.spec.ts` 2 test x 2 ukuran layar = 4 + `e2e/access.spec.ts` 9 test + `e2e/shifts.spec.ts` 2 test + `e2e/assignment.spec.ts` 3 test x 2 ukuran layar = 6 + `e2e/attendance.spec.ts` 3 test + `e2e/material.spec.ts` 4 test + `e2e/material-shots.spec.ts` 1 test (tangkapan layar material, tanpa ubah data) + `e2e/fleet-setting.spec.ts` 4 test + `e2e/breakdown-replacement.spec.ts` 3 test + `e2e/event-report.spec.ts` 1 test x 2 ukuran layar = 2 + `e2e/units.spec.ts` 12 test (daftar Unit, detail, tab per hak akses, Buka detail di Peta Live, tab Riwayat; menggantikan `unit-history.spec.ts`) + `e2e/operators.spec.ts` 3 test (daftar Operator, unggah foto, NIK unik, bar atas tablet dengan foto operator sesi, safety lihat saja) + `e2e/site.spec.ts` 21 test + `e2e/playback.spec.ts` 1 test + `e2e/tablet-guidance.spec.ts` 1 test + `e2e/tablet-signs.spec.ts` 1 test, total 90; `e2e/i18n.spec.ts` ikut menelusuri `/attendance` di mode Inggris; helper login dan pemuat `.env` di `e2e/helpers.ts`, helper tablet (`pairAndLogin`, `submitP2h`, `tabletState`, `waitLive`, `dismissBanners` untuk menutup pesan "Mengerti" dari data live) di `e2e/tablet-helpers.ts`, variabel `BASE_URL`, `DEVELOPER_PASSWORD`; tanpa `DEVELOPER_PASSWORD` tes developer dilewati). App harus sudah jalan (`make dev` atau `make up`).
 - Capture: `pnpm capture` (lihat 08-demo-script). Dokumen PDF internal: `pnpm docs:pdf`.

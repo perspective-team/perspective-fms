@@ -133,6 +133,8 @@ export type SimUnit = {
   simSession: string | null
   /** jam login operator simulasi yang tertunda (ms), null = tidak ada */
   simLoginAt: number | null
+  /** event dashcam (DMS) yang ikut di sampel telemetri berikutnya */
+  dms?: 'drowsy' | 'fatigue'
 }
 
 type FleetRt = {
@@ -194,6 +196,9 @@ export class SimEngine {
   private idleEventsShift = new Map<string, number>()
   private currentShiftKey = ''
   private readonly worldRng: Rng
+  /** RNG terpisah untuk event dashcam supaya gerak unit dan `sim:check` tidak bergeser */
+  private readonly dmsRng: Rng
+  private readonly dashcamUnits: ReadonlySet<string>
   /** jadwal shift (salinan dari Redis); engine tidak menyentuh penahan global */
   private schedule: ShiftSchedule
   private ishomaCache: { key: string; schedule: ShiftSchedule; w: { start: Date; end: Date } | null } | null =
@@ -209,6 +214,8 @@ export class SimEngine {
     this.schedule = schedule
     this.simTime = startTime
     this.worldRng = Rng.fromKey(opts.seed, 'world')
+    this.dmsRng = Rng.fromKey(opts.seed, 'dms')
+    this.dashcamUnits = new Set(this.world.units.filter((m) => m.devices.dashcam !== null).map((m) => m.id))
     this.syncFleets()
     this.setupUnits()
     this.currentShiftKey = this.shiftKey(startTime)
@@ -711,6 +718,7 @@ export class SimEngine {
       this.updateUnit(u, dt, leaderOf.get(u.id) ?? null)
       this.updateFuel(u, dt)
       if (u.ignition) u.hm += dt / 3600
+      if (this.opts.randomEvents) this.maybeDms(u)
       this.maybeEmit(u)
     }
     this.processDumps()
@@ -1019,6 +1027,18 @@ export class SimEngine {
       this.idleEventsShift.set(key, n + 1)
       this.interrupt(u, 'idle_stop', t + u.rng.range(6, 10) * MIN)
     }
+  }
+
+  /**
+   * Dashcam (DMS) sesekali mendeteksi operator lelah saat unit berjalan: per jam unit bergerak sekitar 1/40
+   * tanda lelah dan 1/200 mengantuk (beberapa alert per shift untuk seluruh site). Cuma data mentah; alert dari worker.
+   */
+  private maybeDms(u: SimUnit) {
+    if (u.dms || !this.dashcamUnits.has(u.id) || !u.ignition || u.v < 3) return
+    if (u.status !== 'operating' && u.status !== 'delay') return
+    const p = this.dmsRng.next()
+    if (p < 1 / (200 * 3600)) u.dms = 'drowsy'
+    else if (p < 1 / (40 * 3600)) u.dms = 'fatigue'
   }
 
   /** Operator tiruan melapor breakdown dari tablet. */
@@ -1584,6 +1604,10 @@ export class SimEngine {
       if (m.payload_source === 'plm') msg.payload = u.loaded ? Math.round(u.payload * 10) / 10 : 0
       else if (u.phase === 'dump' && u.loaded) msg.payload = Math.round(u.payload * 10) / 10
     }
+    if (u.dms) {
+      msg.dms = u.dms
+      u.dms = undefined
+    }
     return msg
   }
 
@@ -1901,6 +1925,12 @@ export class SimEngine {
           }
         }
         this.scenarioSteps.push({ at: t + 10_000, run: check })
+        return
+      }
+      case 'SCN-10': {
+        // dashcam DT-205 mendeteksi operator mengantuk: sampel telemetri berikutnya membawa event `drowsy`
+        const u = this.units.get('DT-205')
+        if (u) u.dms = 'drowsy'
         return
       }
       default:

@@ -11,6 +11,7 @@ import {
   scaleFactor,
   scaleRing,
   smoothLine,
+  stopNodeOptions,
   swapRing,
   toPolygon,
   translateRing,
@@ -127,5 +128,31 @@ describe('MultiPolygon (kotak destination di dua jalan masuk)', () => {
     const d = draftFromFeature({ type: 'Polygon', coordinates: [close(sq)] }, undefined) as Draft
     expect(d).toEqual({ shape: 'polygon', ring: sq, closed: true })
     expect(toPolygon(d)?.type).toBe('Polygon')
+  })
+})
+
+describe('stopNodeOptions', () => {
+  it('simpul di dalam dulu, lalu yang <= 20 m; yang jauh dibuang', () => {
+    const area = {
+      type: 'Polygon' as const,
+      coordinates: [
+        [
+          [117, -1],
+          [117.001, -1],
+          [117.001, -1.001],
+          [117, -1.001],
+          [117, -1],
+        ],
+      ],
+    }
+    const out = stopNodeOptions(area, [
+      { id: 'FAR', name: 'Jauh', coordinates: [117.0015, -1.0005] },
+      { id: 'NEAR', name: 'Dekat', coordinates: [117.00109, -1.0005] },
+      { id: 'IN', name: 'Dalam', coordinates: [117.0005, -1.0005] },
+    ])
+    expect(out.map((n) => n.id)).toEqual(['IN', 'NEAR'])
+    expect(out[0]?.distM).toBe(0)
+    expect(out[1]?.distM).toBeGreaterThan(5)
+    expect(out[1]?.distM).toBeLessThanOrEqual(20)
   })
 })

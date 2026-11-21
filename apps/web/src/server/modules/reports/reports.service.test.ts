@@ -150,6 +150,26 @@ describe.skipIf(skip)('reports service per material', () => {
     expect(r.o.timeModel.EWH).toBeCloseTo(sumEwh, 3)
   })
 
+  it('UA tidak menghitung standby di jam hujan, PA tetap (03-domain bagian 3)', async () => {
+    const ds = shiftByDateIn(INITIAL_SCHEDULE, DAY, 'DS')
+    const h = (n: number) => new Date(ds.start.getTime() + n * 3_600_000)
+    const r = await open(async (sql) => {
+      await sql`
+        INSERT INTO unit_state_log (unit_id, status, reason_code, started_at, ended_at, shift_date, shift_code) VALUES
+          ('DT-101', 'operating', NULL, ${h(0)}, ${h(2)}, ${DAY}, 'DS'),
+          ('DT-101', 'standby', 'S01', ${h(2)}, ${h(4)}, ${DAY}, 'DS')`
+      await sql`
+        INSERT INTO weather_log (started_at, ended_at, condition) VALUES
+          (${h(3)}, ${h(5)}, 'hujan_lebat'), (${h(5)}, ${h(6)}, 'cerah')`
+      return service.overview(periodOf(DAY))
+    })
+    expect(r.rainS).toBe(2 * 3600)
+    // W 2 jam, S 2 jam, 1 jam standby jatuh di jam hujan: UA = 2 / (2 + 2 - 1)
+    expect(r.timeModel.UA).toBeCloseTo(2 / 3)
+    expect(r.timeModel.PA).toBe(1)
+    expect(r.unitModels.find((u) => u.unitId === 'DT-101')?.UA).toBeCloseTo(2 / 3)
+  })
+
   it('excavator pengganti: BBM dan jam loader cuma di satu fleet, excavator yang rusak tidak hilang', async () => {
     const repo = await import('./reports.repository')
     const ds = shiftByDateIn(INITIAL_SCHEDULE, DAY, 'DS')

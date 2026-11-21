@@ -27,6 +27,14 @@ Checklist buat dicoba tangan sebelum merge. Semua fitur ini sudah lulus tes otom
 - [ ] Shift selesai: modal konfirmasi dulu, isi HM akhir, konfirmasi kalau selisih besar, layar ringkasan (nama material, bukan kode).
 - [ ] Pesan dispatcher saat truk diam: modal pesan di tengah (Tutup / Buka Chat), Buka Chat membuka layar Chat. Saat truk jalan: toast, ketuk buka modal, X menutup. Cek juga di 393 px (HP).
 
+## Cuaca dari bar atas (D-3)
+
+- [ ] Login `dispatcher`, klik menu cuaca di bar atas, pilih Hujan: muncul konfirmasi "Catat hujan mulai sekarang?" dengan jam mulai. Batal: tidak ada yang berubah. Catat hujan: toast "Hujan mulai dicatat", label jadi "Hujan lebat sejak HH.MM", unit simulasi berhenti (S01).
+- [ ] Buka menu lagi: jam hujan shift ini bertambah, daftar "HH.MM sampai sekarang". Pilih Cerah: konfirmasi menyebut jam mulai, jam tutup, dan durasi. Catat cerah: daftar jadi "HH.MM sampai HH.MM WITA".
+- [ ] Login `safety` atau `manager`: menu cuaca bisa dibuka tapi tanpa pilihan Hujan/Cerah, ada catatan role Dispatch.
+- [ ] Ringkasan periode Shift ini setelah hujan: kartu UA menulis "Target 80%, hujan X jam"; UA tidak turun karena standby saat hujan, PA tetap.
+- [ ] Demo Panel Cuaca Hujan/Cerah dan SCN-04 tetap jalan, dan ikut mengubah menu cuaca bar atas.
+
 ## Feedback 14 Nov
 
 ### Tablet: layar selain pemandu arah
@@ -41,6 +49,7 @@ Checklist buat dicoba tangan sebelum merge. Semua fitur ini sudah lulus tes otom
 ## Control room
 
 - [ ] Peta Live: detail unit menampilkan operator login atau operator "terjadwal".
+- [ ] C-1 Kejadian terbaru: tiap baris punya lencana prioritas (Sangat penting merah, Penting oranye, Normal biru, Aman hijau) di atas jam. Alert critical (mis. Demo Panel SCN-01) = Sangat penting, overspeed warning = Penting, pesan operator = Penting, ritase dan keluar masuk area muat/buang = Aman. Chip Semua / Sangat penting / Penting / Normal / Aman (dengan jumlah) menyaring daftar; muat ulang halaman: pilihan chip diingat. Chip tanpa kejadian: pesan kosong "Pilih Semua". Cek tema gelap dan terang, mode EN (Very important, Important, Normal, Safe).
 - [ ] Peta Live, arahkan kursor ke unit: kartu hover menampilkan operator (nama penuh) dan durasi kerja jam:menit:detik yang berdetak. Operator "terjadwal" tanpa durasi.
 - [ ] Peta Live: status terbaca dari cincin warna di bawah truk + lencana (jam pasir Delay, jeda Standby, kunci pas Breakdown), unit terpilih bercincin tebal + halo walau truk bergerombol. Legenda cocok.
 - [ ] Kehadiran (`/attendance`): kartu tepat waktu/telat/absen, filter, laci per operator ikut berubah saat operator login atau keluar, Export Excel.
@@ -171,6 +180,17 @@ Halaman control room lain (jalankan `make seed` dulu supaya truk cadangan DT-108
 - [ ] Kartu truk tiga baris tetap: kode + "14 rit, ±560 BCM", nama operator (tooltip nama lengkap kalau terpotong), lalu chip muatan + status. Chip "Bermuatan" (ikon kotak centang, garis kuning tipis) dan "Kosong" (ikon kotak terbuka, garis abu) ukurannya sama, tidak ada lagi blok kuning penuh.
 - [ ] Truk breakdown: "Cari pengganti", "Perintah: ..." dan "Belum diterima" tampil utuh, turun ke baris kedua kalau tidak muat (tidak ada lagi "Bel...").
 - [ ] Lebar 1280, 1440, 1920: kolom 256 px, kolom Tanpa assignment 236 px, papan menggulir mendatar kalau kolom tidak muat; halaman tidak ikut menggulir mendatar.
+
+## Feedback 8 Nov: titik henti dan import fleet
+
+- [ ] G-9 Site Editor: klik Area Disposal Timur 1 (grup Processor), form punya "Titik henti truk" berisi "Otomatis (DP_T1)" dan simpul di dalam/dekat area. Ubah bentuk sampai area mencakup simpul lain (mis. DT_IN), Simpan, lalu pilih simpul itu dan Simpan: dialog "Hitung ulang rute fleet?" menyebut Fleet EX-01 dan jumlah truk. Batal = tidak ada yang berubah. Konfirmasi: toast "Rute fleet F1 dihitung ulang", Setting fleet menampilkan jarak angkut baru, truk F1 dapat perintah penyegaran di tablet, truk simulasi berhenti buang di simpul baru. Pilih "Otomatis" lagi: rute kembali ke DP_T1. Simpul yang tidak tersambung road: pesan jelas, tidak tersimpan.
+- [ ] F-4 Dispatch > Setting fleet > Import Excel: Unduh template (sheet Fleet + Petunjuk). Isi tiga baris: fleet baru valid (mis. EX-05, COAL, GF-DZ-ROM, DT-305, DT-306), "Fleet EX-01" (sudah ada), dan satu baris salah (truk DT-999, Aktif "mungkin"). Pratinjau: "1 baru, 1 sudah ada (dilewati), 1 salah", baris salah menyebut isian yang salah. Import 1 fleet: toast, kartu fleet baru muncul, truk dapat perintah. Upload file yang sama lagi: semua "Sudah ada, dilewati", tombol Import mati. File bukan .xlsx atau judul kolom salah: pesan jelas.
+
+## Gelombang 5 (20 Nov): data alat dan alert
+
+- [ ] F-7 penanda muatan: Peta Live, pilih truk HD785/HD465 (payload meter PLM, mis. DT-101): ikon dan detail unit bermuatan sejak keluar area front dan kosong lagi tepat setelah buang, sama dengan angka Payload di detail unit (0 = kosong).
+- [ ] C-2 keluar area buang bermuatan: truk bermuatan baru masuk area buang (aktivitas Dumping, belum 25 detik), kirim perintah ke titik peta di luar area. Saat truk keluar: toast peringatan "DT-xxx keluar {area buang} masih bermuatan", baris di Alert Center (tipe Keluar area buang bermuatan) dan feed kejadian Peta Live; tidak ada ritase baru, penanda tetap Bermuatan. Mode EN: "DT-xxx left ... still loaded". Ulangi dalam 10 menit: tidak ada alert kedua.
+- [ ] D-16/D-17 fatigue: Demo Panel > SCN-10 Operator mengantuk. Dalam beberapa detik: toast merah tetap + bunyi peringatan "Fatigue operator DT-205", baris Kritis di Alert Center dan feed Peta Live (login safety juga dapat). Laporan Safety > Fatigue operator: baris DT-205 dengan nama operator yang login, tingkat Mengantuk, tindak lanjut = status alert. Menu Unit > DT-205 > tab Safety ikut terisi. Mode EN: "Operator fatigue DT-205". Biarkan simulasi jalan beberapa jam: sesekali muncul Tanda lelah (Peringatan) dari unit lain.
 
 ## Keputusan yang masih menunggu
 

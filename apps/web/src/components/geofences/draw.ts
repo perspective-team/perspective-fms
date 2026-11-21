@@ -1,5 +1,24 @@
 /** Helper geometri editor geofence. Ring disimpan terbuka (tanpa titik penutup) selama diedit. */
-import { circle, distance, kinks, polygon } from '@turf/turf'
+import { circle, distance, kinks, pointToPolygonDistance, polygon } from '@turf/turf'
+import type { MultiPolygon, Polygon } from 'geojson'
+
+/** Jarak maksimal titik henti dari tepi area (m), sama dengan `NODE_SNAP_MAX_M` server. */
+export const STOP_NODE_MAX_M = 20
+
+/**
+ * Simpul road calon titik henti truk area muat/buang: di dalam area atau paling jauh 20 m dari tepinya.
+ * Urutan: di dalam dulu, lalu terdekat. `distM` 0 = di dalam area. Server tetap memeriksa ulang.
+ */
+export function stopNodeOptions(
+  area: Polygon | MultiPolygon,
+  nodes: { id: string; name: string; coordinates: LngLat }[],
+): { id: string; name: string; distM: number }[] {
+  return nodes
+    .map((n) => ({ ...n, d: pointToPolygonDistance(n.coordinates, area, { units: 'meters' }) }))
+    .filter((n) => n.d <= STOP_NODE_MAX_M)
+    .sort((a, b) => Math.max(0, a.d) - Math.max(0, b.d) || a.id.localeCompare(b.id))
+    .map((n) => ({ id: n.id, name: n.name, distM: Math.max(0, Math.round(n.d)) }))
+}
 
 export type LngLat = [number, number]
 

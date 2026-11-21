@@ -26,7 +26,7 @@ import {
 } from 'lucide-react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { LoadBadge } from '@/components/live/load-badge'
 import { Badge, StatusBadge } from '@/components/live/status-badge'
@@ -160,8 +160,23 @@ export function DispatchBoard() {
       )
       void qc.invalidateQueries({ queryKey: ['dispatch'] })
     },
-    onError: (e) => toast.error(e instanceof ApiError ? e.message : tr('Gagal memproses saran')),
+    onError: (e) => {
+      toast.error(e instanceof ApiError ? e.message : tr('Gagal memproses saran'))
+      // saran kedaluwarsa/diganti worker (409): ambil papan baru supaya kartu basi hilang
+      void qc.invalidateQueries({ queryKey: ['dispatch'] })
+    },
   })
+  // isPending baru terlihat setelah render berikut: klik dobel cepat jangan kirim dua permintaan
+  const deciding = useRef(false)
+  const decideOnce = (v: { id: number; decision: 'approve' | 'reject' }) => {
+    if (deciding.current) return
+    deciding.current = true
+    decide.mutate(v, {
+      onSettled: () => {
+        deciding.current = false
+      },
+    })
+  }
   const fleetAction = useMutation({
     mutationFn: (v: { id: string; action: 'activate' | 'deactivate'; unitIds?: string[] }) =>
       api<{ skipped?: { unitId: string; reason: string }[] }>(`/api/fleets/${v.id}/${v.action}`, {
@@ -250,15 +265,12 @@ export function DispatchBoard() {
             </p>
           </div>
           <div className="flex gap-2">
-            <Button
-              onClick={() => decide.mutate({ id: s.id, decision: 'approve' })}
-              disabled={decide.isPending}
-            >
+            <Button onClick={() => decideOnce({ id: s.id, decision: 'approve' })} disabled={decide.isPending}>
               {tr('Setujui saran')}
             </Button>
             <Button
               variant="ghost"
-              onClick={() => decide.mutate({ id: s.id, decision: 'reject' })}
+              onClick={() => decideOnce({ id: s.id, decision: 'reject' })}
               disabled={decide.isPending}
             >
               {tr('Abaikan')}
