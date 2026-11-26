@@ -424,7 +424,7 @@ expect(isNumeric('datetime')).toBe(false) // rata kanan/kiri
 
 - [ ] **Step 4: Implementasi**
 
-Port `components/reports/reports-view.tsx` (177): `cell` 36-47 -> `report-cell.ts` (kunci `format` dari kontrak, bukan string numFmt Excel); tombol jenis + `PeriodFilter` -> `report-picker`; kop 108-121 -> `report-letterhead`; tabel 122-172 -> `report-sheet-table` (judul bagian `break-after-avoid`, tiap `<tr>` `break-inside-avoid`, section tanpa `break-inside-avoid-page` supaya halaman 1 tidak kosong, overflow tampil saat cetak). Label tombol jenis dari messages; isi lembar dari API.
+Port `components/reports/reports-view.tsx` (177): `cell` 36-47 -> `report-cell.ts` (kunci `format` dari kontrak, bukan string numFmt Excel); tombol jenis + `PeriodFilter` -> `report-picker`; kop 108-121 -> `report-letterhead`; tabel 122-172 -> `report-sheet-table` (judul bagian `break-after-avoid`, tiap `<tr>` `break-inside-avoid`, section tanpa `break-inside-avoid-page` supaya halaman 1 tidak kosong, overflow tampil saat cetak; layar 50 baris pertama + "Tampilkan semua", baris sisanya `hidden print:table-row` jadi PDF tetap lengkap). Label tombol jenis dari messages; isi lembar dari API.
 
 - [ ] **Step 5: Tulis e2e**
 
