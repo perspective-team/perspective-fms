@@ -296,6 +296,13 @@ export function TabletMain({
     pendingOrders,
     startedLocally: start.startedLocally,
   })
+  // sudah pernah Operasi di sesi ini (server saat dimuat, atau terlihat live sejak itu): tombol jadi Lanjut kerja dan
+  // Menu tidak lagi menawarkan Keluar dari unit (keluar wajib lewat Shift selesai, HM akhir + ringkasan)
+  const [workedLive, setWorkedLive] = useState(false)
+  useEffect(() => {
+    if (me?.st === 'operating') setWorkedLive(true)
+  }, [me?.st])
+  const workStarted = state.session.workStarted || workedLive || start.startedLocally
   const reasonName = me?.rs ? state.delayCodes.find((c) => c.code === me.rs)?.name : undefined
   const statusText = me ? (reasonName ? `${STATUS_LABEL[me.st]}: ${reasonName}` : STATUS_LABEL[me.st]) : '-'
 
@@ -572,7 +579,12 @@ export function TabletMain({
               now={now.toISOString()}
               start={
                 cardShown
-                  ? { busy: start.busy, onStart: start.run, onReport: () => setOverlay('status') }
+                  ? {
+                      busy: start.busy,
+                      resume: workStarted,
+                      onStart: start.run,
+                      onReport: () => setOverlay('status'),
+                    }
                   : undefined
               }
             />
@@ -672,7 +684,7 @@ export function TabletMain({
           </div>
           {/* keluar: sebelum Mulai kerja cukup logout; sesudahnya wajib lewat Shift selesai (HM akhir + ringkasan) */}
           <div className="mt-3 flex flex-col gap-2 border-t border-line pt-3">
-            {cardShown ? (
+            {!workStarted ? (
               <LeaveUnitButton onLeft={onLeave} className="w-full" />
             ) : (
               <>

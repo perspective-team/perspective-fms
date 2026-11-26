@@ -126,7 +126,8 @@ export function AssignmentPanel({
 }: {
   assignment: TabletAssignment
   now: string
-  start?: { busy: boolean; onStart: () => void; onReport: () => void }
+  /** `resume`: kerja sudah pernah dimulai di sesi ini (Standby di tengah shift), tombol jadi Lanjut kerja */
+  start?: { busy: boolean; resume?: boolean; onStart: () => void; onReport: () => void }
   className?: string
 }) {
   const pre = start !== undefined
@@ -156,7 +157,9 @@ export function AssignmentPanel({
         {pre ? (
           <p className="text-dense text-ink-2">
             {a.kind !== 'none'
-              ? tr('Unit tetap diam sampai Mulai kerja ditekan.')
+              ? start?.resume
+                ? tr('Unit tetap diam sampai Lanjut kerja ditekan.')
+                : tr('Unit tetap diam sampai Mulai kerja ditekan.')
               : a.fleetName
                 ? tr('{0} belum aktif. Tunggu dispatcher mengaktifkan fleet.', a.fleetName)
                 : tr('Unit ini belum punya penugasan. Dispatcher akan mengirim perintah ke tablet ini.')}
@@ -199,7 +202,7 @@ export function AssignmentPanel({
               disabled={start.busy}
               onClick={start.onStart}
             >
-              <Play /> {tr('Mulai kerja')}
+              <Play /> {start.resume ? tr('Lanjut kerja') : tr('Mulai kerja')}
             </Button>
           ) : null}
         </div>

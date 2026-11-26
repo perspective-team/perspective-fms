@@ -63,7 +63,8 @@ const ZONE_TYPE: Record<string, () => string> = {
 export function TabletApp() {
   const [unitId, setUnitId] = useState<string | null>(null)
   const [stage, setStage] = useState<Stage>('loading')
-  const [themeOverride, setThemeOverride] = useState<'light' | 'dark' | null>(null)
+  /** pilihan tema manual, disimpan "tanggal|shift|tema": cuma berlaku di shift tempat dipilih */
+  const [themeOverride, setThemeOverride] = useState<string | null>(null)
   const [done, setDone] = useState<NonNullable<ShiftEndResult> | null>(null)
   const meta = useSiteMeta()
   const router = useRouter()
@@ -73,7 +74,7 @@ export function TabletApp() {
   useEffect(() => {
     const u = readLocal(UNIT_KEY)
     setUnitId(u)
-    setThemeOverride((readLocal(THEME_KEY) as 'light' | 'dark' | null) ?? null)
+    setThemeOverride(readLocal(THEME_KEY))
     setStage(u ? 'loading' : 'pair')
   }, [])
 
@@ -172,8 +173,10 @@ export function TabletApp() {
     useTablet.setState({ zones })
   }, [geofences.data])
 
-  // tema siang/malam dari shift, bisa dipaksa manual
-  const theme = themeOverride ?? state.data?.shift.theme ?? 'light'
+  // tema siang/malam dari shift; pilihan manual berlaku sampai shift berganti (nilai lama tanpa shift diabaikan)
+  const shiftKey = state.data ? `${state.data.shift.date}|${state.data.shift.code}|` : null
+  const manual = shiftKey && themeOverride?.startsWith(shiftKey) ? themeOverride.slice(shiftKey.length) : null
+  const theme = manual === 'light' || manual === 'dark' ? manual : (state.data?.shift.theme ?? 'light')
   useEffect(() => {
     const el = document.documentElement
     el.dataset.theme = theme
@@ -570,7 +573,7 @@ export function TabletApp() {
       signs={roads.data?.signs ?? null}
       theme={theme}
       onToggleTheme={() => {
-        const next = theme === 'dark' ? 'light' : 'dark'
+        const next = `${shiftKey ?? ''}${theme === 'dark' ? 'light' : 'dark'}`
         writeLocal(THEME_KEY, next)
         setThemeOverride(next)
       }}

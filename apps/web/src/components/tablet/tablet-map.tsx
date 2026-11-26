@@ -177,6 +177,9 @@ export function TabletMap({
         pixelRatio: Math.min(window.devicePixelRatio, 1.5),
         interactive: true,
         pitchWithRotate: false,
+        // zoom berporos di unit yang diikuti (tengah peta + padding), bukan di jari, supaya kamera tidak perlu mengejar
+        scrollZoom: { around: 'center' },
+        touchZoomRotate: { around: 'center' },
       })
       mapRef.current = map
       map.once('style.load', () => map && registerImages(map, colors))
@@ -277,7 +280,11 @@ export function TabletMap({
                 bearing = (glide.bearing + angleDelta(glide.bearing, target) * k + 360) % 360
               } else bearing = easeBearing(bearing, target, dt)
               const moved = lon !== cam.lon || lat !== cam.lat || Math.abs(bearing - cam.bearing) > 0.05
-              if (moved) {
+              // jumpTo menghentikan gestur yang sedang jalan (zoom patah-patah): tunggu zoom/putar operator selesai
+              const gesture = m.isZooming() || m.isRotating()
+              // kamera tertinggal: paksa frame berikut menggambar lagi walau unit sudah berhenti
+              if (moved && gesture) drawnVersion = -1
+              if (moved && !gesture) {
                 cam = { lon, lat, bearing }
                 m.jumpTo({
                   center: [lon, lat],

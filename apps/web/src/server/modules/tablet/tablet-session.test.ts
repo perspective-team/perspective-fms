@@ -140,6 +140,17 @@ describe.skipIf(skip)('closeWithSummary (DB sungguhan)', () => {
     return session
   }
 
+  it('sessionInfo.workStarted: true cuma kalau unit Operasi sejak login sesi ini', async () => {
+    const { sessionInfo } = await import('./tablet.repository')
+    await withRollback(async (sql) => {
+      const session = await openRow(sql)
+      expect((await sessionInfo(session.id, sql))?.workStarted).toBe(true)
+      // Operasi milik operator sebelumnya (mulai sebelum login) tidak dihitung
+      await sql`UPDATE unit_state_log SET started_at = ${at('05:00')} WHERE unit_id = ${DT}`
+      expect((await sessionInfo(session.id, sql))?.workStarted).toBe(false)
+    })
+  })
+
   it('replaced dengan tablet terakhir aktif lebih awal: workSeconds sampai terakhir aktif, KEYS.tabletSeen dibaca', async () => {
     await withRollback(async (sql) => {
       const session = await openRow(sql)
