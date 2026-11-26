@@ -28,6 +28,9 @@ function meetsPlan(r: Record<string, unknown>, c: Sheet['columns'][number]): boo
 }
 type Report = { title: string; periodLabel: string; sheets: Sheet[] }
 
+/** Baris yang tampil di layar per tabel sebelum "Tampilkan semua". Cetak/PDF dan Excel tetap semua baris. */
+const SCREEN_ROWS = 50
+
 const TYPES = localized(
   localized(
     localized([
@@ -57,6 +60,8 @@ function cell(v: unknown, fmt?: string): string {
 export function ReportsView({ siteName }: { siteName: string }) {
   const [type, setType] = useState<(typeof TYPES)[number]['key']>('production')
   const [period, setPeriod] = useState<PeriodPreset>('today')
+  // kunci type:period:sheet, jadi ganti laporan/periode otomatis kembali ke 50 baris
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({})
   const q = useQuery({
     queryKey: ['report', type, period],
     queryFn: () => api<Report>(`/api/reports/${type}?period=${period}`),
@@ -127,64 +132,89 @@ export function ReportsView({ siteName }: { siteName: string }) {
               <span className="text-dense text-ink-2">{tr('Periode {0}', q.data.periodLabel)}</span>
             </div>
           </header>
-          {q.data.sheets.map((s) => (
-            <section key={s.name} className="break-inside-avoid-page">
-              <h3 className="mb-2 text-section font-bold text-ink">{s.name}</h3>
-              {s.note ? <p className="-mt-1 mb-2 text-label text-ink-2">{s.note}</p> : null}
-              {s.rows.length === 0 ? (
-                <EmptyState
-                  title={tr('Tidak ada data')}
-                  description={tr('Belum ada data untuk bagian ini di periode terpilih.')}
-                />
-              ) : (
-                <div className="overflow-auto rounded-control border border-line print:overflow-visible">
-                  <table className="w-full text-dense">
-                    <thead className="bg-surface-1 text-label text-ink">
-                      <tr className="border-b border-line">
-                        {s.columns.map((c) => (
-                          <th
-                            key={c.key}
+          {q.data.sheets.map((s) => {
+            const expKey = `${type}:${period}:${s.name}`
+            const all = expanded[expKey] === true
+            return (
+              // tabel panjang boleh terpotong antar halaman (dulu seluruh bagian didorong ke halaman 2, halaman 1 kosong);
+              // judul tetap menempel ke tabel, satu baris tidak terbelah
+              <section key={s.name}>
+                <h3 className="mb-2 text-section font-bold text-ink break-after-avoid">{s.name}</h3>
+                {s.note ? <p className="-mt-1 mb-2 text-label text-ink-2">{s.note}</p> : null}
+                {s.rows.length === 0 ? (
+                  <EmptyState
+                    title={tr('Tidak ada data')}
+                    description={tr('Belum ada data untuk bagian ini di periode terpilih.')}
+                  />
+                ) : (
+                  <div className="overflow-auto rounded-control border border-line print:overflow-visible">
+                    <table className="w-full text-dense">
+                      <thead className="bg-surface-1 text-label text-ink">
+                        <tr className="border-b border-line">
+                          {s.columns.map((c) => (
+                            <th
+                              key={c.key}
+                              className={cn(
+                                'px-3 py-2 font-semibold',
+                                c.numFmt && c.numFmt !== 'dd mmm yyyy hh:mm' ? 'text-right' : 'text-left',
+                              )}
+                            >
+                              {c.header}
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-line-subtle">
+                        {s.rows.map((r, i) => (
+                          <tr
+                            // biome-ignore lint/suspicious/noArrayIndexKey: baris laporan statis
+                            key={i}
+                            // baris lebih dari 50 disembunyikan di layar saja, tetap ikut tercetak
                             className={cn(
-                              'px-3 py-2 font-semibold',
-                              c.numFmt && c.numFmt !== 'dd mmm yyyy hh:mm' ? 'text-right' : 'text-left',
+                              'break-inside-avoid',
+                              !all && i >= SCREEN_ROWS && 'hidden print:table-row',
                             )}
                           >
-                            {c.header}
-                          </th>
+                            {s.columns.map((c) => {
+                              const ok = meetsPlan(r, c)
+                              return (
+                                <td
+                                  key={c.key}
+                                  title={
+                                    ok === null ? undefined : ok ? tr('Capai plan') : tr('Di bawah plan')
+                                  }
+                                  className={cn(
+                                    'tabular px-3 py-1.5',
+                                    c.numFmt && c.numFmt !== 'dd mmm yyyy hh:mm'
+                                      ? 'text-right text-ink'
+                                      : 'text-left text-ink',
+                                    ok === true && 'font-bold text-st-operating',
+                                    ok === false && 'font-bold text-st-breakdown',
+                                  )}
+                                >
+                                  {cell(r[c.key], c.numFmt)}
+                                </td>
+                              )
+                            })}
+                          </tr>
                         ))}
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-line-subtle">
-                      {s.rows.map((r, i) => (
-                        // biome-ignore lint/suspicious/noArrayIndexKey: baris laporan statis
-                        <tr key={i}>
-                          {s.columns.map((c) => {
-                            const ok = meetsPlan(r, c)
-                            return (
-                              <td
-                                key={c.key}
-                                title={ok === null ? undefined : ok ? tr('Capai plan') : tr('Di bawah plan')}
-                                className={cn(
-                                  'tabular px-3 py-1.5',
-                                  c.numFmt && c.numFmt !== 'dd mmm yyyy hh:mm'
-                                    ? 'text-right text-ink'
-                                    : 'text-left text-ink',
-                                  ok === true && 'font-bold text-st-operating',
-                                  ok === false && 'font-bold text-st-breakdown',
-                                )}
-                              >
-                                {cell(r[c.key], c.numFmt)}
-                              </td>
-                            )
-                          })}
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </section>
-          ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+                {s.rows.length > SCREEN_ROWS ? (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="mt-2 print:hidden"
+                    onClick={() => setExpanded((e) => ({ ...e, [expKey]: !all }))}
+                  >
+                    {all ? tr('Tampilkan lebih sedikit') : tr('Tampilkan semua ({0})', s.rows.length)}
+                  </Button>
+                ) : null}
+              </section>
+            )
+          })}
         </article>
       )}
     </PageBody>

@@ -34,7 +34,7 @@ Semua baris di `00-master-plan.md` bagian 5 berlaku. Tambahan fase ini:
 1. **Halaman tetap hidup tanpa refresh:** saran disetujui di tab A, papan dispatch tab B berubah < 2 detik; pesan dari tablet muncul di thread yang terbuka + badge; posisi unit tiap detik tidak membuat papan/daftar render ulang (selector per field). Tes: tugas 4 dan 5 langkah cek browser dua tab.
 2. **Klik dobel / jaringan lambat:** "Kirim perintah", "Kirim", "Lapor breakdown" diklik dua kali atau diulang otomatis -> satu perintah/pesan/laporan. Tes: tugas 1 (tes key), tugas 3, 4, 5 (cek di browser dengan jaringan diperlambat).
 3. **Mode Inggris di semua halaman,** termasuk data BE (judul alert, kategori, alasan standby) dan link Excel ikut bahasa aktif. Tes: tugas 16 `e2e/i18n-pages.spec.ts`, tugas 9 `e2e/reports.spec.ts`.
-4. **Cetak Laporan:** tema terang, rail/topbar/kontrol hilang, kop berisi nama site, tabel tidak terpotong di A4 landscape. Tes: tugas 9 (emulate print + screenshot).
+4. **Cetak Laporan:** tema terang, rail/topbar/kontrol hilang, kop berisi nama site, tabel panjang lanjut ke halaman berikutnya (halaman 1 tidak kosong), judul menempel ke tabelnya, satu baris tidak terbelah di A4 landscape. Tes: tugas 9 (emulate print + screenshot).
 5. **Lebar HP 390 px:** papan dispatch bisa dipakai tanpa drag (menu "Pindah ke fleet"), dialog muat layar, tabel scroll di wadahnya. Tes: tugas 4 `e2e/dispatch.spec.ts` (project mobile) + cek browser tiap tugas.
 
 ---
@@ -424,7 +424,7 @@ expect(isNumeric('datetime')).toBe(false) // rata kanan/kiri
 
 - [ ] **Step 4: Implementasi**
 
-Port `components/reports/reports-view.tsx` (177): `cell` 36-47 -> `report-cell.ts` (kunci `format` dari kontrak, bukan string numFmt Excel); tombol jenis + `PeriodFilter` -> `report-picker`; kop 108-121 -> `report-letterhead`; tabel 122-172 -> `report-sheet-table` (`break-inside-avoid-page`, overflow tampil saat cetak). Label tombol jenis dari messages; isi lembar dari API.
+Port `components/reports/reports-view.tsx` (177): `cell` 36-47 -> `report-cell.ts` (kunci `format` dari kontrak, bukan string numFmt Excel); tombol jenis + `PeriodFilter` -> `report-picker`; kop 108-121 -> `report-letterhead`; tabel 122-172 -> `report-sheet-table` (judul bagian `break-after-avoid`, tiap `<tr>` `break-inside-avoid`, section tanpa `break-inside-avoid-page` supaya halaman 1 tidak kosong, overflow tampil saat cetak; layar 50 baris pertama + "Tampilkan semua", baris sisanya `hidden print:table-row` jadi PDF tetap lengkap). Label tombol jenis dari messages; isi lembar dari API.
 
 - [ ] **Step 5: Tulis e2e**
 
