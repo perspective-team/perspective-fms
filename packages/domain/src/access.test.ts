@@ -35,7 +35,7 @@ const MAP: AccessMap = accessMapFromSeed({
     keys: ['live', 'overview', 'maintenance', 'production', 'fuel', 'safety', 'reports', 'master'],
   },
   maintenance: { home: 'maintenance', keys: ['live', 'alerts', 'maintenance', 'fuel', 'reports', 'master'] },
-  admin: { home: 'live', keys: [...ACCESS_KEYS] },
+  admin: { home: 'live', keys: ACCESS_KEYS.filter((k) => k !== 'activity') },
   developer: { full_access: true, home: 'live' },
 })
 
@@ -69,6 +69,12 @@ describe('canAccess', () => {
   it('kunci terkunci ke admin + developer tetap ditolak untuk role lain walau tercantum', () => {
     const fake: AccessMap = { ...MAP, safety: { ...MAP.safety, keys: [...MAP.safety.keys, 'access'] } }
     expect(canAccess(fake, 'safety', 'access')).toBe(false)
+  })
+
+  it('Log aktivitas cuma developer, admin ditolak walau kuncinya tercantum', () => {
+    const fake: AccessMap = { ...MAP, admin: { ...MAP.admin, keys: [...MAP.admin.keys, 'activity'] } }
+    expect(canAccess(fake, 'admin', 'activity')).toBe(false)
+    expect(canAccess(MAP, 'developer', 'activity')).toBe(true)
   })
 })
 

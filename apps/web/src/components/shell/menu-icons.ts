@@ -17,6 +17,7 @@ import {
   MessageSquare,
   PencilRuler,
   Route as RouteIcon,
+  ScrollText,
   Settings,
   ShieldAlert,
   Truck,
@@ -47,4 +48,5 @@ export const MENU_ICONS: Record<AccessKey, LucideIcon> = {
   settings: Settings,
   shifts: CalendarClock,
   access: KeyRound,
+  activity: ScrollText,
 }

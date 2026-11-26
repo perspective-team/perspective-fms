@@ -35,7 +35,9 @@ describe('katalog hak akses', () => {
     expect(accessLockedTo('access')).toEqual(['admin', 'developer'])
     expect(accessLockedFor('access', 'admin')).toBe(false)
     expect(accessLockedFor('access', 'dispatcher')).toBe(true)
-    for (const k of ACCESS_KEYS) if (k !== 'access') expect(accessLockedTo(k)).toBeNull()
+    expect(accessLockedTo('activity')).toEqual(['developer'])
+    expect(accessLockedFor('activity', 'admin')).toBe(true)
+    for (const k of ACCESS_KEYS) if (k !== 'access' && k !== 'activity') expect(accessLockedTo(k)).toBeNull()
     expect(ACCESS_CATALOG.find((c) => c.key === 'shifts')?.group).toBe('system')
   })
 
@@ -129,7 +131,7 @@ describe('katalog hak akses', () => {
       admin: {
         fullAccess: false,
         homeKey: 'live',
-        keys: [...ACCESS_KEYS],
+        keys: ACCESS_KEYS.filter((k) => k !== 'activity'),
       },
       developer: { fullAccess: true, homeKey: 'live', keys: [] },
     })

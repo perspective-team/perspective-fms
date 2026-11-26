@@ -25,6 +25,8 @@ const log = pino({ name: 'worker', level: cfg.LOG_LEVEL })
 
 const BATCH = 2000
 const FUTURE_TOLERANCE_MS = 15 * 60_000
+/** Umur log login/logout/login gagal di audit_log (Pengaturan > Log aktivitas). */
+const AUTH_LOG_RETENTION_DAYS = 90
 
 async function ensureGroups(redis: ReturnType<typeof createRedis>) {
   for (const stream of [STREAMS.telemetryRaw, STREAMS.ops]) {
@@ -176,6 +178,11 @@ async function main() {
     const cutoff = new Date((await simNow()) - cfg.TELEMETRY_RETENTION_DAYS * 86_400_000)
     const res = await sql`DELETE FROM telemetry WHERE ts < ${cutoff}`
     if (res.count > 0) log.info({ deleted: res.count }, 'retensi telemetri')
+    // log masuk/keluar (berisi IP) disimpan 90 hari jam asli; perubahan data tetap (riwayat hak akses, versi)
+    const auth = await sql`
+      DELETE FROM audit_log
+      WHERE action IN ('login', 'logout', 'login_failed') AND ts < now() - make_interval(days => ${AUTH_LOG_RETENTION_DAYS})`
+    if (auth.count > 0) log.info({ deleted: auth.count }, 'retensi log login')
     await sql`ANALYZE`
   }
   void retention().catch((err) => log.error({ err }, 'retensi gagal'))

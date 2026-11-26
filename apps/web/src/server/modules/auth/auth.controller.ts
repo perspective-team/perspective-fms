@@ -17,7 +17,7 @@ function clientIp(req: Request): string {
 
 export async function loginController(req: Request) {
   const input = await parseJson(req, loginSchema)
-  const user = await service.login(input, clientIp(req))
+  const user = await service.login(input, clientIp(req), req.headers.get('user-agent') ?? '')
   const session = await controlSession()
   session.userId = user.id
   session.role = user.role
@@ -29,9 +29,10 @@ export async function loginController(req: Request) {
   })
 }
 
-export async function logoutController() {
+export async function logoutController(req: Request) {
   const session = await controlSession()
-  if (session.userId) await service.recordLogout(session.userId)
+  if (session.userId)
+    await service.recordLogout(session.userId, clientIp(req), req.headers.get('user-agent') ?? '')
   session.destroy()
   return ok({ loggedOut: true })
 }

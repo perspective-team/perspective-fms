@@ -50,19 +50,42 @@ function getDummyHash(): string {
   return dummyHash
 }
 
+/** Alasan login gagal di log aktivitas. Pesan ke pengguna tetap sama (hindari user enumeration). */
+export type LoginFailReason = 'unknown_user' | 'wrong_password' | 'inactive' | 'rate_limited'
+
+/** Log aktivitas tidak boleh menggagalkan login: kalau DB gagal menulis, cukup dicatat di log server. */
+async function auditSafe(actor: string | null, action: string, data: Record<string, unknown>) {
+  try {
+    await insertAudit(actor, action, data)
+  } catch (err) {
+    logger.warn({ err, action }, 'gagal mencatat log aktivitas')
+  }
+}
+
 export async function login(
   input: LoginInput,
   ip: string,
+  ua = '',
 ): Promise<Pick<UserRow, 'id' | 'fullName' | 'role'>> {
   const username = input.username.toLowerCase()
   const rlKey = `rl:login:${username}:${ip}`
   const rlUserKey = `rl:login:${username}`
-  await checkRateLimit(rlUserKey, MAX_PER_USER)
-  await checkRateLimit(rlKey, MAX_PER_IP)
+  const meta = { ip, ua: ua.slice(0, 300) }
+  // actor cuma diisi kalau username memang ada; username asing disimpan di data (dipotong, bisa saja salah ketik)
+  const fail = (actor: string | null, reason: LoginFailReason) =>
+    auditSafe(actor, 'login_failed', { ...meta, username: username.slice(0, 64), reason })
+  try {
+    await checkRateLimit(rlUserKey, MAX_PER_USER)
+    await checkRateLimit(rlKey, MAX_PER_IP)
+  } catch (err) {
+    await fail(null, 'rate_limited')
+    throw err
+  }
 
   const user = await findUserById(username)
   const valid = await bcrypt.compare(input.password, user?.passwordHash ?? getDummyHash())
   if (!user || !valid || !user.isActive) {
+    await fail(user?.id ?? null, !user ? 'unknown_user' : !valid ? 'wrong_password' : 'inactive')
     throw new AppError(
       401,
       'INVALID_CREDENTIALS',
@@ -71,10 +94,10 @@ export async function login(
   }
   await clearRateLimit(rlKey)
   await clearRateLimit(rlUserKey)
-  await insertAudit(user.id, 'login', { ip })
+  await insertAudit(user.id, 'login', meta)
   return { id: user.id, fullName: user.fullName, role: user.role }
 }
 
-export async function recordLogout(userId: string) {
-  await insertAudit(userId, 'logout', {})
+export async function recordLogout(userId: string, ip: string, ua = '') {
+  await auditSafe(userId, 'logout', { ip, ua: ua.slice(0, 300) })
 }

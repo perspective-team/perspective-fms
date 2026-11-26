@@ -1,6 +1,13 @@
 'use client'
 
-import { ACCESS_GROUPS, type AccessData, type AccessKey, accessLockedFor, type Role } from '@fms/shared'
+import {
+  ACCESS_GROUPS,
+  type AccessData,
+  type AccessKey,
+  accessLockedFor,
+  accessLockedTo,
+  type Role,
+} from '@fms/shared'
 import { CheckIcon, CircleAlert, Lock } from 'lucide-react'
 import { Checkbox as CheckboxPrimitive } from 'radix-ui'
 import { MENU_ICONS } from '@/components/shell/menu-icons'
@@ -200,7 +207,9 @@ function AccessCell({
   const lockedReason = eff.fullAccess
     ? tr('Developer selalu punya semua akses')
     : accessLockedFor(accessKey, role)
-      ? tr('Khusus admin dan developer, tidak bisa diberikan ke role lain')
+      ? accessLockedTo(accessKey)?.includes('admin')
+        ? tr('Khusus admin dan developer, tidak bisa diberikan ke role lain')
+        : tr('Khusus developer, tidak bisa diberikan ke role lain')
       : null
   const checked = eff.fullAccess || eff.keys.includes(accessKey)
   const changedId = `access-changed-${role}-${accessKey}`
