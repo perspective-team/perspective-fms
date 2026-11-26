@@ -444,6 +444,17 @@ export const EN: Record<string, string> = {
   '{0} jam': '{0} h',
   'Rekaman {0}': 'Recording {0}',
   'Belum tersambung': 'Not connected',
+  'Stream terputus': 'Stream lost',
+  'Perbesar {0}': 'Enlarge {0}',
+  'Kamera PTZ': 'PTZ camera',
+  'Kamera tetap': 'Fixed camera',
+  'Lokasi kamera': 'Camera location',
+  'Data live unit belum ada': 'No live unit data yet',
+  Sebelumnya: 'Previous',
+  Berikutnya: 'Next',
+  'Detail unit': 'Unit detail',
+  'Kamera tidak mengirim gambar. Muat ulang halaman atau cek koneksi kamera.':
+    'The camera is not sending video. Reload the page or check the camera connection.',
   'Stream RTSP/ONVIF masuk lewat media gateway saat kamera site terhubung.':
     'RTSP/ONVIF streams arrive through the media gateway once site cameras are connected.',
   'Lihat grafik': 'View chart',
@@ -1907,6 +1918,7 @@ export const EN: Record<string, string> = {
   '{0} belum aktif. Tunggu dispatcher mengaktifkan fleet.':
     '{0} is not active yet. Wait for the dispatcher to activate it.',
   'Unit tetap diam sampai Mulai kerja ditekan.': 'The unit stays put until you press Start work.',
+  'Unit tetap diam sampai Lanjut kerja ditekan.': 'The unit stays put until you press Resume work.',
   'Alat muat': 'Loader',
   'Titik muat': 'Loading point',
   'Titik buang': 'Dumping point',

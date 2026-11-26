@@ -21,6 +21,7 @@
 
 - Tablet bermasalah: buka `/tablet` di jendela browser laptop ukuran 1280 x 800 (Chrome DevTools device mode), atau di HP posisi berdiri (susunan otomatis ganti).
 - Jaringan bermasalah: semua jalan di laptop (`localhost`), tablet dipindah ke browser laptop.
+- Halaman Kamera memutar video tambang lokal (`apps/web/public/media/cameras/`), jalan tanpa internet. Kamera yang file mp4-nya dihapus jatuh ke stream HLS CCTV tol publik (butuh internet).
 - Simulasi aneh: Demo Panel, Reset ke kondisi awal.
 
 ## 2. Alur demo (10 sampai 12 menit)
@@ -117,7 +118,7 @@ Cara rekam:
 | Area pit sering tidak ada sinyal?    | Device menyimpan data saat offline dan mengirim ulang saat sinyal ada. Sistem sudah dirancang menerima data telat. Perlu cek juga infrastruktur jaringan site. |
 | Data cycle time dari mana?           | Otomatis dari GPS + geofence: antri, muat, angkut, antri buang, buang, kembali (plus sensor payload kalau ada). Operator tidak input manual.                   |
 | Sensor BBM tanpa ngebolongin tangki? | Flow meter di jalur masuk & balik mesin, atau baca dari ECU lewat CAN bus. Jenis pastinya ditentukan saat survei unit.                                         |
-| Kamera tambang & dashcam bisa masuk? | Bisa lewat RTSP/ONVIF atau platform MDVR-nya. Di demo masih placeholder.                                                                                       |
+| Kamera tambang & dashcam bisa masuk? | Bisa lewat RTSP/ONVIF atau platform MDVR-nya. Di demo tile memutar rekaman contoh berlabel CCTV (bukan rekaman site asli).                                     |
 | Bisa jalan di server lokal site?     | Bisa, semuanya container (Docker).                                                                                                                             |
 | Harga & timeline?                    | Jangan dijawab di tempat. Bilang akan dikirim setelah survei kebutuhan (jumlah unit, jenis perangkat, jaringan).                                               |
 

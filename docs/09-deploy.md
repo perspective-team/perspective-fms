@@ -87,6 +87,8 @@ Audit Tahap 1 dan 2 (15 Nov 2026): migration `20261115000000_worker_idempotency.
 
 Update fitur checklist (20 Nov 2026): migration `20261120100000_left_dump_loaded_alert.sql` (tipe alert `left_dump_loaded`). Cukup `make up-prod`, tidak perlu seed. Image worker dan simulator baru membawa alert fatigue dari dashcam dan alert "keluar area buang bermuatan".
 
+Update kamera (26 Nov 2026): tanpa migration, cukup `make up-prod`. Image web bertambah ~12 MB karena 8 mp4 demo di `apps/web/public/media/cameras/` ikut ter-copy.
+
 Langkah server untuk update audit (sekali, setelah `dev` masuk `main` dan `Build images` hijau):
 
 1. Backup DB dulu, karena migration membuang baris kembar dan menutup breakdown dobel:

@@ -50,6 +50,9 @@
   /* sorotan fitur terpilih di peta Site: cyan + tepi putih, beda dari zona kuning, citra satelit, dan STA biru */
   --map-select: #22d3ee;
   --map-select-casing: #ffffff;
+  /* teks gaya CCTV di atas video (jam kamera): selalu putih bertepi hitam, tidak ikut tema */
+  --video-ink: #ffffff;
+  --video-casing: #000000;
   --shadow-float: 0 8px 24px rgb(0 0 0 / 0.45);
   /* tirai di belakang dialog & sheet */
   --scrim: rgb(0 0 0 / 0.5);

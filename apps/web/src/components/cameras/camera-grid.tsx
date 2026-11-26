@@ -1,72 +1,37 @@
 'use client'
 
-import { fmtTimeSec, tzLabel } from '@fms/domain'
-import { Cctv, VideoOff } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { Maximize2 } from 'lucide-react'
+import { useState } from 'react'
 import { tr } from '@/lib/i18n'
-import { siteNow } from '@/lib/live/store'
-import { cn } from '@/lib/utils'
+import { CameraDialog } from './camera-dialog'
+import { CameraScreen, type CameraTile } from './camera-screen'
 
-export type CameraTile = { id: string; name: string; kind: string; video: string | null }
+export type { CameraTile } from './camera-screen'
 
-function Clock() {
-  const [, tick] = useState(0)
-  useEffect(() => {
-    const t = setInterval(() => tick((n) => n + 1), 1000)
-    return () => clearInterval(t)
-  }, [])
-  return (
-    <span className="tabular">
-      {fmtTimeSec(siteNow())} {tzLabel()}
-    </span>
-  )
-}
-
-/** Grid kamera. Video lokal diputar berulang tanpa suara; tanpa video tampil placeholder yang jelas. */
+/** Grid kamera. Klik kotak = tampilan besar satu kamera (modal) dengan info + lokasi; panah kiri/kanan pindah kamera. */
 export function CameraGrid({ cameras }: { cameras: CameraTile[] }) {
+  const [open, setOpen] = useState<number | null>(null)
   return (
-    <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-      {cameras.map((c) => (
-        <li
-          key={c.id}
-          className="relative aspect-video overflow-hidden rounded-control border border-line bg-surface-2"
-        >
-          {c.video ? (
-            <video
-              src={c.video}
-              autoPlay
-              muted
-              loop
-              playsInline
-              className="size-full object-cover"
-              aria-label={tr('Rekaman {0}', c.name)}
-            />
-          ) : (
-            <div className="flex size-full flex-col items-center justify-center gap-2 text-ink-3">
-              <VideoOff className="size-8" aria-hidden />
-              <p className="text-dense">{tr('Belum tersambung')}</p>
-              <p className="max-w-[80%] text-center text-label">
-                {tr('Stream RTSP/ONVIF masuk lewat media gateway saat kamera site terhubung.')}
-              </p>
-            </div>
-          )}
-          <div className="absolute inset-x-0 top-0 flex items-center justify-between bg-gradient-to-b from-bg/85 to-transparent px-3 py-2 text-label text-ink">
-            <span className="flex items-center gap-1.5 font-medium">
-              <Cctv className="size-3.5" aria-hidden /> {c.id} {c.name}
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span
+    <>
+      <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+        {cameras.map((c, i) => (
+          <li key={c.id} className="group relative overflow-hidden rounded-control border border-line">
+            <CameraScreen c={c} />
+            <button
+              type="button"
+              onClick={() => setOpen(i)}
+              aria-label={tr('Perbesar {0}', `${c.id} ${c.name}`)}
+              className="absolute inset-0 cursor-zoom-in rounded-control focus-visible:outline-2 focus-visible:outline-accent-line focus-visible:-outline-offset-2"
+            >
+              <Maximize2
                 aria-hidden
-                className={cn('size-2 rounded-full', c.video ? 'bg-st-breakdown' : 'bg-st-offline')}
+                className="absolute top-1/2 left-1/2 size-10 -translate-x-1/2 -translate-y-1/2 rounded-full bg-bg/70 p-2.5 text-ink opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
               />
-              {c.video ? 'Live' : 'Offline'}
-            </span>
-          </div>
-          <div className="absolute right-3 bottom-2 rounded-sign bg-bg/70 px-1.5 text-label text-ink">
-            <Clock />
-          </div>
-        </li>
-      ))}
-    </ul>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <CameraDialog cameras={cameras} index={open} onIndex={setOpen} />
+    </>
   )
 }

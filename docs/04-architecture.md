@@ -38,7 +38,7 @@ perspective-fms/
   data/master/    Master data (JSON)
   assets/brand/   Logo
   tools/          Generator data (Python)
-  scripts/        capture screenshot, bundle worker/simulator (esbuild), render PDF docs
+  scripts/        capture screenshot, bundle worker/simulator (esbuild), render PDF docs, sample DXF, cctv.sh (nama kamera di video demo, ffmpeg)
   e2e/            Smoke test Playwright (playwright.config.ts di root)
   docs/           Spesifikasi
 ```

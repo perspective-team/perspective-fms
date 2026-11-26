@@ -58,6 +58,8 @@
   --color-sign-rim: var(--sign-rim);
   --color-map-select: var(--map-select);
   --color-map-select-casing: var(--map-select-casing);
+  --color-video-ink: var(--video-ink);
+  --color-video-casing: var(--video-casing);
 
   --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
 

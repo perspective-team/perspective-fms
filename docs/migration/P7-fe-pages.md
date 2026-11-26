@@ -593,11 +593,11 @@ git commit -m "feat(editor): port the route editor"
 Cuma butuh kontrak P3 (`units`), jadi boleh dikerjakan lebih awal saat tugas lain menunggu baris CONTRACT-LOG.
 
 - Playback: `GET /api/units`, `GET /api/units/{id}/track?hours=` (maks 24); `?unit=`; default unit = unit terpilih di store live, kalau tidak ada dump truck pertama (bukan DT-204 hardcode). Perbaikan hotspot lama: kursor peta dan marker grafik digerakkan lewat ref di loop `requestAnimationFrame`, state indeks React di-commit maks 10 kali per detik (`PLAYBACK_UI_HZ = 10`).
-- Kamera: daftar CCTV dari `/map/cameras.geojson` (aset statis P4), dashcam dari `GET /api/units` (`hasDashcam`, pilih unit, default unit terpilih di store atau dashcam pertama), video opsional dari `public/media/cameras/<id>.mp4` dibaca server component dengan `node:fs/promises` `readdir` (folder tidak ada = tanpa video, tanpa request 404 di browser), jam tile WITA dari `use-site-tick`.
+- Kamera: daftar CCTV dari `/map/cameras.geojson` (aset statis P4), dashcam dari `GET /api/units` (`hasDashcam`, pilih unit, default unit terpilih di store atau dashcam pertama), video opsional dari `public/media/cameras/<id>.mp4` dibaca server component dengan `node:fs/promises` `readdir` (folder tidak ada = tanpa video, tanpa request 404 di browser), jam tile WITA dari `use-site-tick`. Stream dummy HLS CCTV tol (`DEMO_STREAMS` + `hls.js` di repo demo) tidak dibawa; kamera asli masuk lewat media gateway. 8 mp4 demo siap pakai bisa disalin dari `apps/web/public/media/cameras/` repo demo; nama kamera sudah tertempel di video (`scripts/cctv.sh`), jadi tile video lokal menyembunyikan label nama app dan menampilkan jam live gaya CCTV di kiri atas (badge Live tetap). Klik tile = modal tampilan besar (`camera-dialog.tsx`: layar penuh, peta lokasi CCTV atau info unit dashcam + peta mini, sebelumnya/berikutnya).
 
 **Files:**
 - Create: `apps/web/src/app/(control)/playback/page.tsx`; `apps/web/src/components/playback/{playback-page,playback-map,playback-controls}.tsx`, `use-playback-clock.ts`, `playback-chart-options.ts`, `track.ts`
-- Create: `apps/web/src/app/(control)/cameras/page.tsx`; `apps/web/src/components/cameras/{camera-grid,dashcam-picker}.tsx`, `camera-tiles.ts`
+- Create: `apps/web/src/app/(control)/cameras/page.tsx`; `apps/web/src/components/cameras/{camera-grid,camera-screen,camera-dialog,dashcam-picker}.tsx`, `camera-tiles.ts`
 - Test: `track.test.ts` (3 kasus lama), `use-playback-clock.test.ts` (penjadwal murni), `camera-tiles.test.ts`
 
 - [ ] **Step 1: Tulis tes yang gagal**
