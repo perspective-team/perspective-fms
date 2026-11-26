@@ -733,6 +733,8 @@ export async function state(t: TabletSession) {
       loginAt: (sess?.loginAt ?? now).toISOString(),
       hmStart: sess?.hmLogin ?? null,
       unitKind: kind,
+      /** unit pernah Operasi sejak login sesi ini: keluar wajib lewat Shift selesai, tombol jadi Lanjut kerja */
+      workStarted: sess?.workStarted ?? false,
     },
     unit: ctx.unit,
     operator: ctx.operator && {

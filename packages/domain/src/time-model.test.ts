@@ -31,6 +31,19 @@ describe('model waktu PA/MA/UA/EU', () => {
     expect(tm.EWH).toBe(7 * h) // operating saja, delay tidak dihitung
   })
 
+  it('standby saat hujan tidak menurunkan UA, PA/MA/EU tetap', () => {
+    const h = 3600
+    const s = { operating: 7 * h, delay: 1 * h, standby: 2 * h, breakdown: 1 * h }
+    const dry = computeTimeModel(s)
+    const wet = computeTimeModel(s, 1.5 * h)
+    expect(wet.SRain).toBe(1.5 * h)
+    expect(wet.UA).toBeCloseTo(8 / 8.5)
+    expect([wet.PA, wet.MA, wet.EU]).toEqual([dry.PA, dry.MA, dry.EU])
+    // S_hujan tidak pernah lebih dari S atau negatif
+    expect(computeTimeModel(s, 9 * h).UA).toBe(1)
+    expect(computeTimeModel(s, -5).UA).toBeCloseTo(0.8)
+  })
+
   it('offline tidak dihitung', () => {
     const tm = computeTimeModel({ operating: 100, offline: 900 })
     expect(tm.T).toBe(100)

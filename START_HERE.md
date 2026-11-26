@@ -91,13 +91,13 @@ Buka alamat "Control room" di laptop, alamat "Tablet" di tablet (harus satu WiFi
 
 ## Yang bisa lu ganti sendiri
 
-| Mau ganti                        | Caranya                                                                                                                |
-| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Logo                             | timpa file di `assets/brand/`                                                                                          |
-| Nama site / target produksi      | `data/master/site.json`; target & aturan juga bisa diubah di halaman Pengaturan (`make seed` mengembalikan ke default) |
-| Komoditas (batubara, nikel, dll) | `prompts/04-ganti-komoditas.md`                                                                                        |
-| Video kamera di halaman Kamera   | taruh file `.mp4` di `apps/web/public/media/cameras/`                                                                  |
-| Layout peta                      | ubah `tools/site/generate_site.py`, lalu `make site-data`                                                              |
+| Mau ganti                        | Caranya                                                                                                                                                       |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Logo                             | timpa file di `assets/brand/`                                                                                                                                 |
+| Nama site / target produksi      | `data/master/site.json`; target & aturan juga bisa diubah di halaman Pengaturan (`make seed` mengembalikan ke default)                                        |
+| Komoditas (batubara, nikel, dll) | `prompts/04-ganti-komoditas.md`                                                                                                                               |
+| Video kamera di halaman Kamera   | taruh file `.mp4` di `apps/web/public/media/cameras/` (tanpa mp4 dipakai stream dummy HLS, lihat `DEMO_STREAMS` di `apps/web/src/app/(app)/cameras/page.tsx`) |
+| Layout peta                      | ubah `tools/site/generate_site.py`, lalu `make site-data`                                                                                                     |
 
 ## Isi folder
 
@@ -116,7 +116,7 @@ perspective-fms/
   infra/db/migrations/   skema database (SQL)
   assets/brand/          logo mark & ikon app
   tools/                 generator peta & master data (Python)
-  scripts/               capture screenshot, bundle Docker, render PDF docs
+  scripts/               capture screenshot, bundle Docker, render PDF docs, cctv.sh (video kamera demo)
   e2e/                   smoke test Playwright (pnpm e2e, config di playwright.config.ts)
   docs/internal/         ringkasan untuk tim (HTML + PDF, pnpm docs:pdf)
   .github/workflows/     build image ke GHCR (docker.yml)

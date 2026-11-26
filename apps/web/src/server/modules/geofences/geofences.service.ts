@@ -5,6 +5,8 @@ import { afterCommit } from '../../after-commit'
 import { db, type Tx } from '../../db'
 import { AppError, Errors } from '../../http'
 import { publishOps, publishUi } from '../../ops'
+import { activeFleetsAtArea, refreshFleetRoutes } from '../fleets/fleets.service'
+import { roadGraph } from '../routes/road-graph'
 import { siteNow } from '../units/units.controller'
 import * as repo from './geofences.repository'
 import { type CreateGeofenceInput, ID_PREFIX, type UpdateGeofenceInput } from './geofences.schema'
@@ -143,8 +145,12 @@ export async function rebuildDestination(parentId: string, actor: string) {
 }
 
 export async function update(id: string, input: UpdateGeofenceInput, actor: string) {
-  const { expectUpdatedAt, ...rest } = input
-  let patch: Omit<UpdateGeofenceInput, 'expectUpdatedAt'> = rest
+  const { expectUpdatedAt, nodeId, confirmRouteChange, ...rest } = input
+  let patch: Omit<UpdateGeofenceInput, 'expectUpdatedAt' | 'nodeId' | 'confirmRouteChange'> = rest
+  // fleet aktif yang rutenya dihitung ulang sesudah commit (titik henti area pindah)
+  let refresh: string[] = []
+  // graf jalan sebelum transaksi (cek sambungan titik henti baru di dalamnya)
+  const graph = nodeId !== undefined || patch.geometry || patch.type ? await roadGraph() : null
   const updatedAt = await db().begin(async (tx) => {
     const cur = await repo.findForUpdate(tx, id)
     if (!cur) throw Errors.notFound('Geofence')
@@ -189,21 +195,88 @@ export async function update(id: string, input: UpdateGeofenceInput, actor: stri
     // ganti tipe dari area muat: excavator terkait ikut dilepas
     if (type !== 'loading' && patch.loaderUnitId === undefined) patch = { ...patch, loaderUnitId: null }
     await checkMaterial(tx, patch.materialCode)
+    const work = WORK.has(type)
+    if (nodeId !== undefined && !work)
+      throw new AppError(
+        400,
+        'GEOFENCE_NODE_TYPE',
+        tr('Titik henti cuma untuk area front atau processor. Ganti tipe area dulu.'),
+      )
     const props =
       patch.geometry || patch.shape ? { ...cur.props, shape: patch.shape ?? { kind: 'polygon' } } : null
     const { shape: _s, ...fields } = patch
     const row = await repo.update(tx, id, fields, props)
-    if (patch.geometry || (patch.type && patch.type !== cur.type))
-      await fillGeofenceNode(tx as unknown as Db, id)
+    let node = cur.nodeId
+    if (nodeId) {
+      if (!(await repo.pinNode(tx, id, nodeId)))
+        throw new AppError(
+          400,
+          'GEOFENCE_NODE_FAR',
+          tr(
+            'Titik {0} tidak ada atau lebih dari 20 m dari area. Pilih titik road di dalam atau dekat area.',
+            nodeId,
+          ),
+        )
+      node = nodeId
+    } else if (nodeId === null || patch.geometry || (patch.type && patch.type !== cur.type)) {
+      // titik pilihan admin tetap dipakai selama masih di dalam atau dekat bentuk baru
+      const keep =
+        nodeId === undefined &&
+        work &&
+        cur.props.nodeManual === true &&
+        !!cur.nodeId &&
+        (await repo.pinNode(tx, id, cur.nodeId))
+      if (!keep) {
+        await repo.unpinNode(tx, id)
+        const auto = await fillGeofenceNode(tx as unknown as Db, id)
+        if (work) node = auto
+      }
+    }
+    if (work && node !== cur.nodeId && graph) {
+      const fleets = await activeFleetsAtArea(tx, graph, id, node)
+      const cut = fleets.find((f) => !f.connected)
+      if (cut)
+        throw new AppError(
+          422,
+          'GEOFENCE_NODE_NO_ROUTE',
+          node
+            ? tr(
+                'Titik {0} tidak tersambung lewat road ke pasangan fleet aktif {1}. Pilih titik lain.',
+                node,
+                cut.name,
+              )
+            : tr(
+                'Area ini dipakai fleet aktif {0} dan harus punya titik henti di road. Perluas area sampai mencakup simpul road.',
+                cut.name,
+              ),
+        )
+      const busy = fleets.filter((f) => f.trucks > 0)
+      if (busy.length > 0 && !confirmRouteChange)
+        throw new AppError(
+          409,
+          'GEOFENCE_ROUTE_CONFIRM',
+          tr(
+            'Rute {0} ikut dihitung ulang dan {1} truk menerima perintah baru. Konfirmasi dulu sebelum menyimpan.',
+            busy.map((f) => f.name).join(', '),
+            busy.reduce((s, f) => s + f.trucks, 0),
+          ),
+        )
+      refresh = fleets.map((f) => f.id)
+    }
     // area kerja jadi tipe lain: kotak destination-nya nonaktif; bentuk berubah: kotak dipotong ulang
     if (WORK.has(cur.type) && !WORK.has(type)) await repo.deactivateDestination(tx, id)
     else if (WORK.has(cur.type) && patch.geometry) await repo.reclipDestination(tx, id)
-    await repo.audit(tx, actor, 'geofence_update', id, { fields: Object.keys(patch) })
+    await repo.audit(tx, actor, 'geofence_update', id, {
+      fields: Object.keys(patch),
+      ...(node !== cur.nodeId ? { node: { from: cur.nodeId, to: node } } : {}),
+    })
     return row?.updatedAt ?? cur.updatedAt
   })
   await announce(id, actor)
+  // rute fleet lewat jalur Setting fleet: worker (evt:ops fleet_changed), simulator (fleets_changed), perintah truk
+  const fleets = refresh.length > 0 ? await refreshFleetRoutes(refresh, actor) : undefined
   // versi baru: form yang tetap terbuka mengirimnya di simpan berikutnya
-  return { id, updatedAt: updatedAt.toISOString() }
+  return { id, updatedAt: updatedAt.toISOString(), ...(fleets ? { fleets } : {}) }
 }
 
 export async function remove(id: string, actor: string) {

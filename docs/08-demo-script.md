@@ -21,6 +21,7 @@
 
 - Tablet bermasalah: buka `/tablet` di jendela browser laptop ukuran 1280 x 800 (Chrome DevTools device mode), atau di HP posisi berdiri (susunan otomatis ganti).
 - Jaringan bermasalah: semua jalan di laptop (`localhost`), tablet dipindah ke browser laptop.
+- Halaman Kamera memutar video tambang lokal (`apps/web/public/media/cameras/`), jalan tanpa internet. Kamera yang file mp4-nya dihapus jatuh ke stream HLS CCTV tol publik (butuh internet).
 - Simulasi aneh: Demo Panel, Reset ke kondisi awal.
 
 ## 2. Alur demo (10 sampai 12 menit)
@@ -41,6 +42,14 @@ Urutannya ngikutin bahasa Mas Yosa: Monitoring, Controlling, Reporting.
 | 9     | Fuel (SCN-03)                                                                                             | Reconcile Refueling Unit DT-106: isi 640 L, terbakar 520 L, selisih 18,8%                                                                                                                                                                                                                           | "Sensor baca aliran masuk & balik mesin. Tangki tidak dibolongin, garansi aman."                            |
 | 10    | Ringkasan & Laporan                                                                                       | Produksi vs target, PA/UA, fuel ratio, export Excel                                                                                                                                                                                                                                                 | "Laporan harian jadi otomatis, tinggal export."                                                             |
 | 11    | Penutup                                                                                                   | Arsitektur adapter (gambar di 04-architecture)                                                                                                                                                                                                                                                      | "Demo ini pakai data simulasi. Di site Bapak, simulatornya diganti GPS, kamera, dan sensor yang sudah ada." |
+
+Langkah tambahan (fitur checklist 20 Nov, sisipkan kalau waktunya cukup):
+
+| Menit | Layar                    | Yang ditunjukin                                                                                                                                                                                             | Kalimat kunci                                                                |
+| ----- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| +1    | Peta Live, feed kejadian | Lencana prioritas tiap kejadian (Sangat penting, Penting, Normal, Aman), tekan chip **Sangat penting** supaya ritase dan keluar masuk area hilang dari daftar, lalu **Semua** lagi                          | "Kejadian penting tidak tenggelam di antara ratusan ritase."                 |
+| +1    | Bar atas, menu cuaca     | Buka menu cuaca, tekan **Hujan**, konfirmasi **Catat hujan**. Menu menulis jam hujan dan jam kerja tanpa hujan shift ini; kartu UA Ringkasan menulis "hujan X jam". Tutup dengan **Cerah**, **Catat cerah** | "Hujan dicatat dispatcher, UA tidak turun karena standby saat hujan."        |
+| +1    | Demo Panel, SCN-10       | Dashcam DT-205 mendeteksi operator mengantuk: toast Fatigue operator Kritis + bunyi di laptop (Dispatcher dan Safety), detail di Alert Center, angka di Safety > Fatigue operator                           | "Dashcam memantau mata operator, control room tahu sebelum terjadi insiden." |
 
 Opsional (1 menit, kalau audiens tanya "data satu unit ada di mana?"): buka menu **Unit**: 4 kotak hitungan status, cari atau saring Hauler / Excavator, urutan baris tidak loncat walau status berubah. Klik DT-103: kolom kiri live + peta mini, lalu geser tab Kinerja, Fuel, Keselamatan, Perawatan (HMBD, MTBF, MTTR), Riwayat. Klik peta mini untuk loncat ke Peta Live dengan unit itu diikuti. Kalimat kunci: "Semua tentang satu unit, dari kinerja sampai perawatan, di satu halaman."
 
@@ -107,8 +116,9 @@ Cara rekam:
 | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | GPS kami sudah ada, bisa dipakai?    | Bisa, lewat adapter. Perlu cek merek & cara aksesnya (API vendor atau diarahkan ke server kita). Itu langkah survei pertama.                                   |
 | Area pit sering tidak ada sinyal?    | Device menyimpan data saat offline dan mengirim ulang saat sinyal ada. Sistem sudah dirancang menerima data telat. Perlu cek juga infrastruktur jaringan site. |
+| Data cycle time dari mana?           | Otomatis dari GPS + geofence: antri, muat, angkut, antri buang, buang, kembali (plus sensor payload kalau ada). Operator tidak input manual.                   |
 | Sensor BBM tanpa ngebolongin tangki? | Flow meter di jalur masuk & balik mesin, atau baca dari ECU lewat CAN bus. Jenis pastinya ditentukan saat survei unit.                                         |
-| Kamera tambang & dashcam bisa masuk? | Bisa lewat RTSP/ONVIF atau platform MDVR-nya. Di demo masih placeholder.                                                                                       |
+| Kamera tambang & dashcam bisa masuk? | Bisa lewat RTSP/ONVIF atau platform MDVR-nya. Di demo tile memutar rekaman contoh berlabel CCTV (bukan rekaman site asli).                                     |
 | Bisa jalan di server lokal site?     | Bisa, semuanya container (Docker).                                                                                                                             |
 | Harga & timeline?                    | Jangan dijawab di tempat. Bilang akan dikirim setelah survei kebutuhan (jumlah unit, jenis perangkat, jaringan).                                               |
 

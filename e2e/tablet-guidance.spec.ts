@@ -1,12 +1,20 @@
 import { expect, test } from '@playwright/test'
-import { releaseTablet, startTabletShift, tabletState, waitTabletMain } from './tablet-helpers'
+import { PASSWORD } from './helpers'
+import {
+  dismissBanners,
+  releaseTablet,
+  startTabletShift,
+  tabletState,
+  waitTabletMain,
+} from './tablet-helpers'
 
 // Pemandu arah tablet (S6): langkah di state, kartu arahan di peta, tombol bisu.
 // Browser tanpa speechSynthesis (WebView lama) tetap jalan: arahan tampil sebagai teks.
 
 test.describe('tablet pemandu arah', () => {
-  test('kartu arahan + bisu tanpa speechSynthesis', async ({ page }) => {
+  test('kartu arahan + bisu tanpa speechSynthesis', async ({ page, request }) => {
     test.setTimeout(300_000)
+    await request.post('/api/auth/login', { data: { username: 'dispatcher', password: PASSWORD } })
     const errors: string[] = []
     page.on('pageerror', (e) => errors.push(e.message))
     await page.addInitScript(() => {
@@ -59,11 +67,15 @@ test.describe('tablet pemandu arah', () => {
       await page.getByText('DT-103', { exact: true }).first().click()
       // pengumuman pertama baru jatuh tempo 300 m sebelum manuver; truk bisa masih ratusan meter jauhnya
       // shortcut: tergantung posisi truk live, ganti dengan posisi tetap kalau masih flaky
+      // simulator dipercepat supaya truk cepat sampai titik pengumuman
+      await request.post('/api/demo/speed', { data: { speed: 10 } })
       await expect(notice).toBeVisible({ timeout: 90_000 })
+      await request.post('/api/demo/speed', { data: { speed: 1 } })
 
       // tangkapan layar tema malam dan siang, tablet 1280 dan HP 393
       await page.setViewportSize({ width: 1280, height: 800 })
       await page.screenshot({ path: 'output/e2e/tablet-guidance/card-1280-a.png' })
+      await dismissBanners(page)
       await page.getByRole('button', { name: 'Menu' }).click()
       await page.getByRole('button', { name: /Tema (siang|malam)/ }).click()
       await page.getByRole('button', { name: 'Tutup' }).click()
@@ -71,12 +83,14 @@ test.describe('tablet pemandu arah', () => {
       await page.setViewportSize({ width: 393, height: 852 })
       await expect(card).toBeVisible()
       await page.screenshot({ path: 'output/e2e/tablet-guidance/card-393-b.png' })
+      await dismissBanners(page)
       await page.getByRole('button', { name: 'Menu' }).click()
       await page.getByRole('button', { name: /Tema (siang|malam)/ }).click()
       await page.getByRole('button', { name: 'Tutup' }).click()
       await page.screenshot({ path: 'output/e2e/tablet-guidance/card-393-a.png' })
       expect(errors).toEqual([])
     } finally {
+      await request.post('/api/demo/speed', { data: { speed: 1 } })
       await releaseTablet(page)
     }
   })

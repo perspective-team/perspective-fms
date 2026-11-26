@@ -13,6 +13,7 @@ import {
   IdleDetector,
   type IdleRules,
   type IdleSignal,
+  type LeftLoaded,
   OverspeedDetector,
   type OverspeedEvent,
 } from './detectors'
@@ -131,6 +132,8 @@ export type Interpretation = {
   roadId: string | null
   cycle: CycleRecord | null
   cycleClose: CycleClose | null
+  /** truk bermuatan keluar area buang sebelum selesai buang (C-2) */
+  leftLoaded: LeftLoaded | null
   overspeed: OverspeedEvent | null
   overspeedActive: boolean
   idle: IdleSignal | null
@@ -284,6 +287,7 @@ export class TelemetryInterpreter {
     // --- ritase (truk)
     let cycle: CycleRecord | null = null
     let cycleClose: CycleClose | null = null
+    let leftLoaded: LeftLoaded | null = null
     let activity: UnitActivity
     let loaded = false
     if (meta.cls === 'dump_truck') {
@@ -355,6 +359,7 @@ export class TelemetryInterpreter {
       })
       cycle = out.record ?? null
       cycleClose = out.close ?? null
+      leftLoaded = out.leftLoaded ?? null
       activity =
         r.cycle.activity === 'travel'
           ? t.speedKmh > 1
@@ -446,6 +451,7 @@ export class TelemetryInterpreter {
       roadId: road?.segmentId ?? null,
       cycle,
       cycleClose,
+      leftLoaded,
       overspeed,
       overspeedActive: r.overspeed.active,
       idle,

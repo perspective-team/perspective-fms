@@ -1,19 +1,9 @@
 'use client'
 
 import { fmtTimeSec, shiftAt, shiftProgress, tzLabel } from '@fms/domain'
-import type { AlertLite, Role, WeatherCondition } from '@fms/shared'
+import type { AlertLite, Role } from '@fms/shared'
 import { useQuery } from '@tanstack/react-query'
-import {
-  Bell,
-  ChevronDown,
-  Cloud,
-  CloudFog,
-  CloudRain,
-  CloudSun,
-  LogOut,
-  Volume2,
-  VolumeX,
-} from 'lucide-react'
+import { Bell, ChevronDown, LogOut, Volume2, VolumeX } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
@@ -21,6 +11,7 @@ import { SEV } from '@/components/alerts/severity'
 import { Wordmark } from '@/components/brand/logo'
 import { LanguageSwitch } from '@/components/shell/language-switch'
 import { ThemeSwitch } from '@/components/shell/theme-switch'
+import { WeatherControl } from '@/components/shell/weather-control'
 import { Skeleton } from '@/components/states/states'
 import {
   DropdownMenu,
@@ -36,18 +27,6 @@ import { type ConnectionState, siteNow, useLive } from '@/lib/live/store'
 import { ROLE_LABEL } from '@/lib/nav'
 import { audioUnlocked, onUnlockChange, play, unlock } from '@/lib/sound'
 import { cn } from '@/lib/utils'
-
-const WEATHER: Record<WeatherCondition, { label: string; Icon: typeof Cloud }> = localized(
-  localized(
-    localized({
-      cerah: { label: 'Cerah', Icon: CloudSun },
-      berawan: { label: 'Berawan', Icon: Cloud },
-      hujan_ringan: { label: 'Hujan ringan', Icon: CloudRain },
-      hujan_lebat: { label: 'Hujan lebat', Icon: CloudRain },
-      kabut: { label: 'Kabut', Icon: CloudFog },
-    }),
-  ),
-)
 
 const CONNECTION: Record<ConnectionState, { label: string; dot: string }> = localized(
   localized(
@@ -169,9 +148,16 @@ function Divider() {
   return <span aria-hidden className="h-5 w-px bg-line" />
 }
 
-export function TopBar({ user, siteName }: { user: { name: string; role: Role }; siteName: string }) {
+export function TopBar({
+  user,
+  siteName,
+  canSetWeather,
+}: {
+  user: { name: string; role: Role }
+  siteName: string
+  canSetWeather: boolean
+}) {
   const router = useRouter()
-  const weather = useLive((s) => s.weather)
   const connection = useLive((s) => s.connection)
   const openAlerts = useLive((s) => s.openAlerts)
   const muted = useLive((s) => s.muted)
@@ -181,7 +167,6 @@ export function TopBar({ user, siteName }: { user: { name: string; role: Role };
     setUnlocked(audioUnlocked())
     return onUnlockChange(() => setUnlocked(audioUnlocked()))
   }, [])
-  const W = WEATHER[weather]
   const C = CONNECTION[connection]
 
   async function logout() {
@@ -201,10 +186,7 @@ export function TopBar({ user, siteName }: { user: { name: string; role: Role };
       <ShiftClock />
 
       <div className="ml-auto flex items-center gap-1">
-        <span className="flex items-center gap-1.5 px-2 text-ui text-ink-2" title={tr('Cuaca site')}>
-          <W.Icon className="size-4" aria-hidden />
-          {W.label}
-        </span>
+        <WeatherControl canEdit={canSetWeather} />
         <span className="flex items-center gap-2 px-2 text-ui text-ink-2" aria-live="polite">
           <span
             aria-hidden

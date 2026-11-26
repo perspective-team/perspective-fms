@@ -19,11 +19,11 @@ Sudah: D-2 Fuel, D-4 fuel consumption, D-5 drill-down PA/MA/UA/EU, D-6 pareto, D
 
 - [ ] D-1. Form bugar selamat. Kode sudah di main, belum dites di app yang jalan.
 - [ ] D-13. Dispatcher ubah estimasi unit ready. Kode sudah di main, belum dites di app yang jalan.
-- [ ] D-3. Dispatcher input cuaca Hujan/Cerah dengan jam mulai/selesai; jam hujan per shift dipakai di UA, EWH, produktivitas. **Sebagian:** rumus di `packages/domain/src/weather.ts` (belum diekspor), tabel `weather_log` ada; API dan tombol topbar masih diparkir di worktree `perspective-fms-next/.superpowers/parked-weather/`.
+- [x] D-3. Dispatcher input cuaca Hujan/Cerah dengan jam mulai/selesai; jam hujan per shift dipakai di UA, EWH, produktivitas. **Selesai 20 Nov:** menu cuaca topbar dengan konfirmasi, `GET/POST /api/weather` (akses Dispatch), service sama dengan Demo Panel; UA tanpa standby di jam hujan (KPI live, Ringkasan, Laporan, tab Kinerja unit), produktivitas fleet per jam kerja tanpa hujan. EWH model waktu (jam operasi) memang tidak berubah oleh hujan. Rumus di 03-domain bagian 3.
 - [x] D-9. Lokasi front (mis. "Front Pit Utara") di header kolom Dispatch. **Selesai 11 Nov malam:** `board()` mengisi `pitName` dari pit yang memuat titik tengah area muat (F1 sampai F3 Pit Utara, F4 dan F5 Pit Selatan). Catatan awal: tempatnya di UI ada (`pitName`) dan `packages/domain/src/pit.ts` ada, tapi server tidak pernah mengisi, jadi tidak pernah tampil.
 - [x] D-11/12. "Area Muat" jadi "Area Front", "Area Dumping/buang" jadi "Area Disposal". **Selesai 12 Nov dini hari:** migration `20261111120000_rename_front_disposal_areas.sql` (UPDATE nama geofence, DB lama tidak perlu seed ulang), `data/site/geofences.geojson`, label tipe "Area front"/"Area disposal" (Rute & Geofence, Master Data, tablet, Setting fleet, laporan) + kamus EN (Front area, Disposal area). "Area Dumping ROM" ikut jadi "Area Disposal ROM" (lihat `questions.md`).
-- [ ] D-16. Alert fatigue dari dashcam (contoh dari simulator). **Sebagian:** tipe alert + migration ada; deteksi di worker dan skenario simulator belum, label alert masih WIP belum commit di worktree.
-- [ ] D-17. Safety: bagian fatigue per operator. **Sebagian:** bagiannya ada, kosong sampai D-16 jalan.
+- [x] D-16. Alert fatigue dari dashcam (contoh dari simulator). **Selesai 20 Nov:** field `dms` (`drowsy`/`fatigue`) di telemetri, simulator mengirim event dashcam acak di unit berdashcam + skenario SCN-10 (DT-205 mengantuk), worker membuat alert Fatigue operator (mengantuk Kritis, lelah Peringatan) dengan `operatorId`, maks 1 per unit per tingkat per 10 menit. Lihat 02-features A7.
+- [x] D-17. Safety: bagian fatigue per operator. **Selesai 20 Nov:** Safety > Fatigue operator terisi dari alert D-16 (per operator lewat `operatorId`).
 
 ## 3. Tablet operator
 
@@ -47,22 +47,22 @@ Sudah: P2H + HM awal, bugar selamat, Arahan penugasan, Shift selesai + HM akhir,
 - [ ] G-6. Rambu online di waypoint jalan: dispatcher pasang/ubah rambu, notif masuk tablet, bisa import file "dsf" (dugaan DXF, Q-5). **Kode selesai 13 Nov (Site Editor S5: tab Rambu & STA + Import DXF, toast tablet 200 m sebelum rambu), menunggu tes manual Abel.**
 - [ ] G-7. Gambar jalan sendiri di peta. Kode selesai 13 Nov (Site Editor S4, tab Road), menunggu tes manual Abel.
 - [ ] G-8. Dua halaman terpisah: Site monitoring (live, ada DT) dan Site editor (tanpa DT, ada jejak truk buat menentukan titik muat dan processor). Jejak sekarang cuma di Peta Live (10 menit unit terpilih) dan Playback.
-- [ ] G-9. Titik tujuan penugasan (titik biru di FigJam, mis. EX-01 ke Dumping Timur 2 diarahkan ke titik ini) bisa dipilih/digeser manual. **Sebagian:** simpul berhenti sekarang diisi otomatis server.
+- [x] G-9. Titik tujuan penugasan (titik biru di FigJam, mis. EX-01 ke Dumping Timur 2 diarahkan ke titik ini) bisa dipilih/digeser manual. **Selesai 20 Nov:** form area front/Processor di Site Editor punya pilihan "Titik henti truk" (otomatis atau satu simpul road di dalam area / paling jauh 20 m), `PATCH /api/site/geofences/:id` dengan `nodeId`; rute fleet aktif yang memakai area itu dihitung ulang (dengan konfirmasi kalau ada truk). Lihat 02-features A5.
 
 ## 5. Dispatch dan Setting fleet
 
 - [x] F-1. Papan Dispatch: Front loading, operator excavator, produksi shift, Hauler (n), perkiraan produksi per truk, Bermuatan/Kosong (PR #4). Rit per truk beres di PR4-2.
 - [x] F-2. Setting fleet. **Selesai 11 Nov malam:** kartu "Alat muat" digabung ke Front loading (excavator + area muat), "Truk" jadi Hauler dengan muatan per rit; dialog pakai Front loading, Dumping point, Hauler, "Hauler tersedia". Judul bagian "Rute" di dialog dibiarkan (belum ada padanan dari klien). Catatan awal: Kartu sudah (11 Nov): 3 per baris, Operator (crew shift), Front loading, Dumping point, Material, Jarak angkut, Produksi shift live; baris Rute dihapus. Sisa: label "Alat muat"/"Truk" di kartu dan "Alat muat"/"Titik buang"/"Truk"/"Rute" di dialog belum jadi Front loading/Dumping point/Hauler; muatan truk belum ada di kartu.
 - [ ] F-3. Sudah (11 Nov): fleet lama terkunci ke excavatornya, truk dua daftar "Hauler tersedia" dan "Di fleet ini" (klik baris untuk memindah, tanpa centang), judul bagian "Hauler". Sisa: "Hauler tersedia" masih memuat truk cocok milik fleet lain ("pindah dari").
-- [ ] F-4. Template import fleet pakai Excel (unduh template, isi, upload). Belum ada import Excel sama sekali di app.
+- [x] F-4. Template import fleet pakai Excel (unduh template, isi, upload). **Selesai 20 Nov:** tombol "Import Excel" di Setting fleet: unduh template, pratinjau per baris (baru, sudah ada dilewati, salah), import baris baru dalam satu transaksi lewat jalur Fleet baru (`GET /api/fleets/import/template`, `POST /api/fleets/import/preview`, `POST /api/fleets/import`). Lihat 02-features A4.
 - [ ] F-5. Master view semua fleet (FigJam "Dashboard fleet update"): unit, penugasan, operator, fuel terpakai. **Sebagian:** Dispatch + panel Armada sudah menampilkan fleet, unit, operator, produksi; fuel per unit belum.
 - [ ] F-6. Unit ADT (Bell, Komatsu, Volvo): model, ikon, unit demo, kalibrasi simulator. Sekarang cuma truk rigid HD785-7, HD465-7R, FMX 440. Ditunda dari PR #4.
-- [ ] F-7. Penanda muatan dari data truk (sensor payload) kalau tersedia. **Sebagian:** skema telemetri sudah punya `payload` opsional; penanda sekarang dari logika geofence.
+- [x] F-7. Penanda muatan dari data truk (sensor payload) kalau tersedia. **Selesai 20 Nov:** worker memakai `payload` sampel telemetri kalau ada (bermuatan = payload >= 1), kalau tidak tetap dari geofence; ritase tetap dari geofence. Lihat 03-domain bagian 4.
 
 ## 6. Control room: event, laporan, breakdown, analytics
 
-- [ ] C-1. Kejadian terbaru: label prioritas per event (mis. Very important, Important, Normal, Safe) + warna + filter. Sekarang warna per jenis (ritase hijau, alert per tingkat), belum ada label prioritas.
-- [ ] C-2. Event penting "masuk area buang tapi keluar masih bermuatan". **Sebagian:** ritase suspect `load_without_dump` / `dump_without_load` sudah dicatat di data ritase, belum jadi event/alert.
+- [x] C-1. Kejadian terbaru: label prioritas per event (mis. Very important, Important, Normal, Safe) + warna + filter. **Selesai 20 Nov:** lencana Sangat penting / Penting / Normal / Aman di feed kejadian Peta Live + chip filter dengan jumlah (pilihan diingat per browser). Lihat 02-features A2.
+- [x] C-2. Event penting "masuk area buang tapi keluar masih bermuatan". **Selesai 20 Nov:** alert baru `left_dump_loaded` (Peringatan, ke dispatcher, migration `20261120100000_left_dump_loaded_alert.sql`, `insertAlertOnce` supaya replay tidak dobel), muncul di Alert Center, toast, dan feed kejadian. Lihat 03-domain bagian 4.
 - [ ] C-3. Laporan bisa diedit: export Excel, edit, import lagi.
 - [x] C-4. Lat/lon di kartu Breakdown & Maintenance (PR #4).
 - [ ] C-5. Alur mekanik (FigJam): base control planner + executor, work order/tiket (tanggal, HMBD, keterangan, lat/lon), tiket open, proses perbaikan, notif ready. **Sebagian:** papan Breakdown 5 tahap, role Maintenance, ETA ready (D-13), lat/lon; 11 Nov: kategori breakdown bisa diubah di papan, HM breakdown otomatis, Riwayat unit (tombol Riwayat di detail unit Peta Live).
@@ -72,9 +72,9 @@ Sudah: P2H + HM awal, bugar selamat, Arahan penugasan, Shift selesai + HM akhir,
 
 ## 7. Pitching dan bisnis (bukan kode)
 
-- [ ] P-1. Timeline baru: pitching November 2026, PoC Januari 2027, live awal Q2 2027. `CLAUDE.md` masih menulis pitching Januari 2027.
+- [x] P-1. Timeline baru: pitching November 2026, PoC Januari 2027, live awal Q2 2027. **Selesai 20 Nov:** `CLAUDE.md`, `README.md`, `docs/01-brief.md`, dan rencana migrasi sudah menulis timeline baru.
 - [ ] P-2. Demo live saat pitching: server (`docs/09-deploy.md`), tablet fisik lewat LAN (Fase 6 belum), update `docs/08-demo-script.md` dengan fitur baru, latihan 2x berturut-turut.
-- [ ] P-3. Jawaban siap buat "data cycle time diinput dari mana" (PDF hal. 5): otomatis dari GPS + geofence (antri, muat, angkut, antri buang, buang, kembali), operator tidak input manual.
+- [x] P-3. Jawaban siap buat "data cycle time diinput dari mana" (PDF hal. 5): otomatis dari GPS + geofence (antri, muat, angkut, antri buang, buang, kembali), operator tidak input manual. **Selesai 20 Nov:** masuk tabel pertanyaan di `docs/08-demo-script.md` bagian 5.
 - [ ] P-4. PR bisnis (FigJam): rincian invoice breakdown, skema 2 tahun lalu jadi hak milik.
 - Lajur OOS di FigJam (management, realtime data, decision, revenue) = di luar scope.
 

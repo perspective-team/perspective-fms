@@ -102,22 +102,22 @@ Rumus (W = operating + delay, S = standby, R = breakdown + maintenance, T = W + 
 
 - **PA** (Physical Availability) = (W + S) / T
 - **MA** (Mechanical Availability) = W / (W + R)
-- **UA** (Use of Availability) = W / (W + S)
+- **UA** (Use of Availability) = W / (W + S). Standby yang jatuh di jam hujan tidak dihitung (UA = W / (W + S - S_hujan), lihat Hujan di bawah).
 - **EU** (Effective Utilization) = W / T
-- **EWH** (Effective Working Hours) per unit = jam `operating` saja (W tanpa delay; standby dan perbaikan memang di luar W). EWH fleet/site = jumlah EWH unit produksi (dump truck + excavator). Dasar produktivitas per jam. Field `EWH` (detik) di `computeTimeModel`. Tampil di kartu Ringkasan (total + rata-rata per unit, rincian per unit) dan tab Kinerja detail unit.
+- **EWH** (Effective Working Hours) per unit = jam `operating` saja (W tanpa delay; standby dan perbaikan memang di luar W). EWH fleet/site = jumlah EWH unit produksi (dump truck + excavator). Bukan lagi dasar produktivitas per jam fleet: itu memakai jam kerja tanpa hujan (`prodPerWorkHour`, lihat Hujan di bawah). Field `EWH` (detik) di `computeTimeModel`. Tampil di kartu Ringkasan (total + rata-rata per unit, rincian per unit) dan tab Kinerja detail unit.
 
 Target demo: PA 90%, MA 88%, UA 80%, EU 72%. Tampilkan juga "Delay" terpisah karena antrian adalah hal yang paling bisa diperbaiki lewat dispatch.
 
 ### Hujan, EWH, dan produktivitas
 
-Dispatcher mencatat cuaca lewat tombol cuaca di topbar (Hujan/Cerah). Tiap perubahan menutup catatan lama dan membuka yang baru di `weather_log` (jam mulai/selesai, waktu site). Jam hujan per shift = irisan catatan `hujan_*` dengan jendela shift; catatan yang belum ditutup dihitung sampai sekarang. Rumus di `packages/domain/src/weather.ts` dan `time-model.ts`:
+Dispatcher (role berhak Dispatch) mencatat cuaca lewat menu cuaca di topbar (Hujan/Cerah, dengan konfirmasi), `POST /api/weather`. Tiap perubahan menutup catatan lama dan membuka yang baru di `weather_log` (jam mulai/selesai, waktu site). Jam hujan per periode = irisan catatan `hujan_*` dengan jendela periode (`rainWindows`, `rainSeconds`); catatan yang belum ditutup dihitung sampai sekarang. Rumus di `packages/domain/src/weather.ts` dan `time-model.ts`, query di `packages/db/src/repo/weather.ts` (`rainTime`):
 
-- **Standby hujan** (`S_hujan`) = detik standby unit produksi yang jatuh di dalam jam hujan.
-- **UA** = W / (W + S - S_hujan). Hujan di luar kendali operasi, jadi standby saat hujan tidak menurunkan UA. PA, MA, EU tidak berubah.
-- **Jam kerja tanpa hujan** fleet (`effectiveWorkingHours` di `weather.ts`, dulu ditulis "EWH") = jam shift berjalan dikurangi jam hujan. Bukan EWH model waktu di atas; belum diekspor, menunggu fitur cuaca (D-3).
-- **Produktivitas fleet** (BCM/jam atau ton/jam) = produksi fleet shift ini / EWH (minimal 0,1 jam).
+- **Standby hujan** (`S_hujan`, field `SRain` di `computeTimeModel(s, rainStandbyS)`) = detik standby unit yang jatuh di dalam jam hujan (status `standby` apa pun alasannya), maksimal S.
+- **UA** = W / (W + S - S_hujan). Hujan di luar kendali operasi, jadi standby saat hujan tidak menurunkan UA. PA, MA, EU, dan EWH model waktu tidak berubah.
+- **Jam kerja tanpa hujan** fleet (`effectiveWorkingHours`) = jam shift berjalan dikurangi jam hujan. Bukan EWH model waktu di atas.
+- **Produktivitas fleet** (BCM/jam atau ton/jam, `prodPerWorkHour`) = produksi fleet shift ini / jam kerja tanpa hujan (minimal 0,1 jam).
 
-Dipakai di KPI shift berjalan yang dihitung worker (UA di strip KPI Peta Live, `prodPerHour` per fleet). Jam hujan dan jam kerja tanpa hujan shift ini tampil di menu cuaca topbar. Laporan histori belum memakai koreksi hujan.
+Dipakai di: KPI shift berjalan yang dihitung worker (UA di strip KPI Peta Live, `prodPerHour` per fleet di papan Dispatch), Ringkasan dan Laporan/export yang memakai data Ringkasan (UA gabungan, per kelas, per unit; kartu UA menulis "hujan X jam" kalau ada hujan di periode), dan tab Kinerja detail unit (UA unit itu). Jam hujan dan jam kerja tanpa hujan shift ini tampil di menu cuaca topbar. Laporan per fleet (Plan vs Actual per jam) belum memakai koreksi hujan.
 
 ### Pareto kendala dan produktivitas per jam (Ringkasan, Laporan)
 
@@ -195,10 +195,14 @@ Angka di `site.json > rules`:
 
 Untuk kedua aturan: ritase ditandai `suspect` kalau muat tanpa buang, buang tanpa muat, dwell terlalu singkat, atau siklus > 120 menit. Ritase suspect tidak masuk total produksi, tapi tetap kelihatan di laporan supaya bisa dicek.
 
+**Keluar area buang masih bermuatan** (C-2, kedua aturan): truk bermuatan yang sudah mulai buang (W processor target fleet, atau titik buang di processor fleet lain / jalur lama) lalu keluar sebelum dwell buang 25 detik tidak mencatat ritase dan tetap bermuatan. `CycleTracker` mengeluarkan event `leftLoaded` (`{ dumpGeofenceId, dumpStartAt, exitedAt, dwellS }`); worker membuat alert `left_dump_loaded` (warning, dispatcher). Truk kosong dan truk yang cuma lewat processor fleet lain tanpa ke titik buang tidak memicu event. Kalau truk itu kemudian dimuat lagi tanpa buang, ritasenya tetap jadi suspect `load_without_dump`.
+
 Payload per ritase:
 - HD785-7 dan HD465-7R: dari payload meter OEM (Komatsu PLM), `payload_source = plm`.
 - Volvo FMX (batubara): dari timbangan ROM, `payload_source = weighbridge`.
 - Kalau tidak ada keduanya: nilai nominal model, `payload_source = nominal`. Nominal diambil dari tabel `model_payload` per model per material; kalau pasangan itu belum diisi, dipakai payload pertama model itu (`nominalPayload` di `packages/domain`), jadi produksi dan MF tidak jadi 0.
+
+Penanda bermuatan live (`ld` di event `units`, ikon truk di peta, F-7): kalau sampel telemetri membawa `payload`, bermuatan = payload >= 1 (di bawahnya dianggap sisa material / drift sensor); kalau tidak ada `payload`, ikut aturan geofence di atas. Ritase dan durasinya tetap dihitung dari geofence.
 
 Durasi yang disimpan per ritase: antri muat, muat, angkut, antri buang, buang, kembali, total (detik).
 

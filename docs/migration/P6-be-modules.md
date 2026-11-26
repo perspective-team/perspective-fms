@@ -951,7 +951,7 @@ Expected: semua exit 0, `git status` kosong (kontrak tidak basi).
 
 - [ ] **Step 3: Cek manual alur demo**
 
-`make dev-fms`, demo speed 10, jalankan SCN-01 sampai SCN-09 satu per satu lewat curl, reset di antaranya. Expected: tiap skenario jalan, `/api/alerts` dan papan berubah sesuai `perspective-fms/docs/07-simulator.md`.
+`make dev-fms`, demo speed 10, jalankan SCN-01 sampai SCN-10 (SCN-10 operator mengantuk, dashcam, alert Fatigue) satu per satu lewat curl, reset di antaranya. Expected: tiap skenario jalan, `/api/alerts` dan papan berubah sesuai `perspective-fms/docs/07-simulator.md`.
 
 - [ ] **Step 4: Docs**
 

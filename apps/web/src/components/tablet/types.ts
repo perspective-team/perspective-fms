@@ -35,7 +35,13 @@ export type TabletState = {
     endsAt: string
   }
   /** sesi operator yang sedang berjalan */
-  session: { loginAt: string; hmStart: number | null; unitKind: 'hauler' | 'loader' | 'support' }
+  session: {
+    loginAt: string
+    hmStart: number | null
+    unitKind: 'hauler' | 'loader' | 'support'
+    /** unit pernah Operasi sejak login sesi ini */
+    workStarted: boolean
+  }
   unit: {
     id: string
     cls: string

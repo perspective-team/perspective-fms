@@ -32,7 +32,7 @@ What makes the Fastify + Kysely + pg-boss port harder:
 8. Latent bug: the overspeed PATCH publishes alert_updated with only {id, status}. filterForRole then throws for every non-admin listener, so those clients never get the event.
 9. Dead paths:
    - ops event fleet_assigned has no producer; order_created is ignored by the worker; cmd assign_fleet has no producer.
-   - camera and km_marker are never read; weather_log is never read.
+   - camera and km_marker are never read. (weather_log is read since 20 Nov: web `weather.repository` and worker KPI through `packages/db/src/repo/weather.ts` `rainTime`.)
    - APP_URL is unused; COOKIE_SECURE is read but missing from .env.example.
 10. CI uses postgres:16-alpine without PostGIS and runs no migrations.
 
@@ -149,7 +149,9 @@ demo (`modules/demo/`, 245 lines), 5 handlers. Guard: `DEMO_PANEL_ENABLED=true` 
   - SCN-09: UPDATE geofence GF-RZ-BLAST, broadcast BC03, `status_set` S08 for F1/F2 trucks + EX-01/02, then `setTimeout` 240 s.
   - The `later()` delay is scaled by sim speed.
 - POST `/api/demo/speed` | speedController | inline zod {speed? 0.25..60, paused?} | cmd:sim pause/resume/set_speed.
-- POST `/api/demo/weather` | weatherController | inline zod {condition: WEATHER_CONDITIONS} | cmd:sim `weather` + XADD `weather_changed`.
+- POST `/api/demo/weather` | weatherController | inline zod {condition: WEATHER_CONDITIONS} | cmd:sim `weather` + XADD `weather_changed` (via `weather.service.setWeather`, same as POST `/api/weather`).
+- GET `/api/weather` | weather stateController | any control room login | current condition, since, rain seconds this shift, rain list (`weather_log`).
+- POST `/api/weather` | weather setController | access `dispatch`, zod {condition: WEATHER_CONDITIONS} | cmd:sim `weather` + XADD `weather_changed`, returns `{ condition, since }`.
 - POST `/api/demo/reset` | resetController | none | side effects:
   - One transaction updates fleet_assignment, fleet, geofence; cancels dispatch_order; expires dispatch_suggestion; resolves alert.
   - XADD `breakdown_updated` per open breakdown, `weather_changed`, `demo_reset`.
@@ -168,13 +170,18 @@ dispatch (`modules/dispatch/`, 467 lines), 6 handlers
 site (`modules/site/`, 34 lines), 1 handler
 - GET `/api/fleets` | fleetsController | any logged-in | reads fleet + geofence + material.
 
+fleets import (`modules/fleets/`, F-4, added 20 Nov), 3 handlers
+- GET `/api/fleets/import/template` | importTemplateController | dispatch | none | returns an .xlsx (sheets Fleet + Petunjuk with site codes).
+- POST `/api/fleets/import/preview` | importPreviewController | dispatch | multipart `file` (max 2 MB, 413 `FLEET_IMPORT_TOO_BIG`) | parses and validates rows (new, already exists, errors), writes nothing.
+- POST `/api/fleets/import` | importController | dispatch | `importFleetsSchema` {items} | re-validates, then one transaction through the new fleet path (route, calibration, `fleet_changed`, `fleets_changed`, truck orders); returns 201.
+
 geofences (`modules/geofences/`, 309 lines), 4 handlers
 - GET `/api/site/geofences` | listController | any logged-in | reads geofence (ST_AsGeoJSON) and returns a GeoJSON FeatureCollection with `Cache-Control: no-store`.
 - POST `/api/site/geofences` | createController | dispatch/master (dispatcher, manager, maintenance, admin) | input and side effects:
   - Input: `createGeofenceSchema` (name, type GEOFENCE_TYPES, speedLimitKmh, materialCode, loaderUnitId EX-\d\d, isActive, geometry `polygonSchema` (closed ring, 4..201 points, inside site bounds), shape polygon or circle); returns 201.
   - One transaction: ST_IsValid check; id = type prefix + max()+1; INSERT geofence (ST_Multi); INSERT audit_log.
   - Then XADD `geofence_changed` and PUBLISH `site_changed`.
-- PATCH `/api/site/geofences/:id` | updateController | dispatch/master | `geofenceIdSchema` + `updateGeofenceSchema` | transaction with UPDATE + audit, then the same publishes.
+- PATCH `/api/site/geofences/:id` | updateController | dispatch/master | `geofenceIdSchema` + `updateGeofenceSchema` | transaction with UPDATE + audit, then the same publishes. Since 20 Nov (G-9) also takes `nodeId` (truck stop node, null = automatic, stored with `props.nodeManual`; 400 `GEOFENCE_NODE_FAR` / `GEOFENCE_NODE_TYPE`) and `confirmRouteChange`; a moved stop node recomputes active fleet routes (422 `GEOFENCE_NODE_NO_ROUTE`, 409 `GEOFENCE_ROUTE_CONFIRM` when the fleet has trucks). GET list returns `nodeManual`.
 - DELETE `/api/site/geofences/:id` | removeController | dispatch/master | `geofenceIdSchema` | only geofences made in the editor and not referenced by cycle, geofence_event or fleet; DELETE + audit, then publishes.
 
 routes (`modules/routes/`, 319 lines), 5 handlers
@@ -392,7 +399,7 @@ Keys:
 | geofence_changed    | web geofences.service, demo.service                                                                         | reload geofences                                                           |
 | rules_changed       | web settings.service                                                                                        | reload site_setting overrides                                              |
 | refuel_recorded     | sim (actor fuelman, also SCN-03)                                                                            | refuel_event + fuel_anomaly alert                                          |
-| weather_changed     | web demo.service                                                                                            | weather_log                                                                |
+| weather_changed     | web weather.service `setWeather` (POST `/api/weather`, Demo Panel, SCN-04, demo reset)                      | weather_log                                                                |
 | demo_reset          | web demo.service                                                                                            | flush, reload dispatch state + geofences                                   |
 | suggestion_evaluate | web demo.service (SCN-05)                                                                                   | forces a suggestion evaluation                                             |
 | fleet_changed       | web dispatch.service                                                                                        | reload fleets                                                              |
@@ -486,7 +493,7 @@ processor.ts writes:
 
 - breakdown: insert for sim reports, stage update, resolve.
 - refuel_event
-- weather_log
+- weather_log (writes on `weather_changed`; also reads it for rain hours in the KPI, `kpi.ts` via `rainTime`)
 
 context.ts reads:
 - Tables: unit, equipment_model, fleet_assignment, unit_roster, fleet, material, geofence, road_segment, road_node, site_setting.
@@ -564,7 +571,7 @@ Scripts: dev (`tsx watch`), build (esbuild bundle `dist/main.js`), start, `sim:c
 
 ### 5.4 What it emits
 
-- To `tlm:raw`: TelemetryV1 `{v:1, source:'sim', deviceId, unitId, ts, lat, lon, speedKmh, headingDeg, gpsFix, ignition, hm, fuelInLph?, fuelOutLph?, fuelTotalL?, payload?}`, one message per unit every `SIM_EMIT_INTERVAL_S` sim-seconds.
+- To `tlm:raw`: TelemetryV1 `{v:1, source:'sim', deviceId, unitId, ts, lat, lon, speedKmh, headingDeg, gpsFix, ignition, hm, fuelInLph?, fuelOutLph?, fuelTotalL?, payload?, dms?: 'drowsy'|'fatigue'}`, one message per unit every `SIM_EMIT_INTERVAL_S` sim-seconds.
 - To `evt:ops`: status_set, breakdown_reported, breakdown_updated, refuel_recorded, order_acked. Actors are sim_operator, sim_mechanic, fuelman.
 - To `sim:clock` (hash) and `ui:events` (clock).
 - It never writes to the DB.
@@ -641,7 +648,7 @@ Dependencies: @fms/shared, date-fns 4.4.0, @date-fns/tz 1.5.0, @turf/turf 7.4.0.
 
 Exports by file:
 - `shift.ts`: DEFAULT_SHIFTS, shiftAt, shiftByDate, previousShift, shiftProgress, siteDate, startOfSiteDay.
-- `time-model.ts`: computeTimeModel (PA/MA/UA/EU), sumStatusSeconds, timeBucket.
+- `time-model.ts`: computeTimeModel(s, rainStandbyS = 0) (PA/MA/UA/EU/EWH; `rainStandbyS` = standby in rain hours, UA = W / (W + S - SRain)), sumStatusSeconds, timeBucket.
 - `match-factor.ts`: JOB_EFF, MF_BAND, matchFactor, classifyMatchFactor, productivityPerHour, queueMinPerCycle, loaderHangMinPerCycle, fleetFigures, suggestRebalance.
 - `fuel.ts`: fuelRatio, fuelRateLph, refuelDeviationPct, standardDeviationPct, burnedLph, isTamperSuspect.
 - `overspeed.ts`: OVERSPEED_LABEL, DEFAULT_OVERSPEED_RULES, overspeedSeverity, safetyScore.
@@ -671,7 +678,7 @@ Exports by file:
 | UNIT_CLASSES       | 7    |
 | ROLES              | 5    |
 | SHIFT_CODES        | 2    |
-| ALERT_TYPES        | 8    |
+| ALERT_TYPES        | 13   |
 | ALERT_SEVERITIES   | 3    |
 | WEATHER_CONDITIONS | 5    |
 | ORDER_KINDS        | 7    |
@@ -752,44 +759,44 @@ Exports by file:
 
 ### 7.2 Tables (36)
 
-| Table               | PK                                                       | Geometry (4326)                | Written by                                                     | Notes                                         |
-| ------------------- | -------------------------------------------------------- | ------------------------------ | -------------------------------------------------------------- | --------------------------------------------- |
-| app_user            | text id (= username)                                     |                                | seed                                                           | role CHECK                                    |
-| material            | text code                                                |                                | seed                                                           |                                               |
-| equipment_model     | text id                                                  |                                | seed                                                           | specs jsonb                                   |
-| unit                | text id (DT-101)                                         |                                | seed                                                           | devices jsonb                                 |
-| operator            | text id (OPR-1001, STF-01)                               |                                | seed                                                           | pin_hash, sim_profile (never sent to clients) |
-| unit_roster         | (unit_id, crew)                                          |                                | seed                                                           |                                               |
-| delay_code          | text code                                                |                                | seed                                                           |                                               |
-| breakdown_category  | text code                                                |                                | seed                                                           | mttr_min int4range                            |
-| road_node           | text id                                                  | Point                          | seed                                                           |                                               |
-| road_segment        | text id (E01)                                            | LineString, GiST               | seed                                                           |                                               |
-| km_marker           | text id                                                  | Point                          | seed                                                           | never read by code                            |
-| geofence            | text id (GF-LZ-01)                                       | MultiPolygon, GiST             | seed, API geofences, demo                                      | editor ids = max()+1                          |
-| route               | text id (R-F1-HAUL, R-C-NN)                              | LineString (nullable)          | seed, API routes                                               | node_ids text[]; FK to fleet DEFERRABLE       |
-| camera              | text id                                                  | Point                          | seed                                                           | never read by code                            |
-| fleet               | text id (F1)                                             |                                | seed, API dispatch, demo                                       | calibration jsonb                             |
-| fleet_assignment    | bigint identity                                          |                                | seed, worker, demo                                             | partial unique on open row                    |
-| operator_session    | bigint identity                                          |                                | API tablet                                                     | p2h jsonb                                     |
-| unit_state_log      | bigint identity                                          |                                | worker, seed                                                   | partial unique on open row                    |
-| telemetry           | (unit_id, ts)                                            | Point                          | worker (+ retention DELETE)                                    | BRIN on ts; not partitioned                   |
-| geofence_event      | bigint identity                                          |                                | worker                                                         |                                               |
-| cycle               | bigint identity                                          |                                | worker, seed                                                   |                                               |
-| fuel_hourly         | (unit_id, hour_start)                                    |                                | worker (additive upsert), seed                                 |                                               |
-| refuel_event        | bigint identity                                          | Point                          | worker, seed                                                   |                                               |
-| overspeed_event     | bigint identity                                          | Point (GiST) + path LineString | worker, seed, API safety PATCH                                 |                                               |
-| breakdown           | bigint identity                                          | Point                          | API, worker, seed                                              |                                               |
-| alert               | bigint identity                                          | Point                          | worker, API (alerts, breakdowns, safety, dispatch, demo), seed | target_roles text[], GIN                      |
-| alert_activity      | bigint identity                                          |                                | worker, API, seed                                              | ON DELETE CASCADE                             |
-| conversation        | text id (`unit:DT-204`, `broadcast:all`, `broadcast:F2`) |                                | seed, API chat                                                 |                                               |
-| message             | bigint identity                                          |                                | API chat/tablet                                                |                                               |
-| dispatch_suggestion | bigint identity                                          |                                | worker, API dispatch, demo                                     | unit_ids text[]                               |
-| dispatch_order      | bigint identity                                          |                                | API dispatch, worker, demo                                     | target jsonb                                  |
-| shift_target        | (shift_date, shift_code, material_code)                  |                                | seed, worker, API settings                                     |                                               |
-| weather_log         | bigint identity                                          |                                | worker, seed                                                   | never read                                    |
-| audit_log           | bigint identity                                          |                                | API auth, geofences, routes, settings                          |                                               |
-| unit_state_daily    | no PK (UNIQUE NULLS NOT DISTINCT)                        |                                | worker, seed                                                   | needs PG15+                                   |
-| site_setting        | text key                                                 |                                | API settings                                                   | read by worker                                |
+| Table               | PK                                                       | Geometry (4326)                | Written by                                                     | Notes                                                       |
+| ------------------- | -------------------------------------------------------- | ------------------------------ | -------------------------------------------------------------- | ----------------------------------------------------------- |
+| app_user            | text id (= username)                                     |                                | seed                                                           | role CHECK                                                  |
+| material            | text code                                                |                                | seed                                                           |                                                             |
+| equipment_model     | text id                                                  |                                | seed                                                           | specs jsonb                                                 |
+| unit                | text id (DT-101)                                         |                                | seed                                                           | devices jsonb                                               |
+| operator            | text id (OPR-1001, STF-01)                               |                                | seed                                                           | pin_hash, sim_profile (never sent to clients)               |
+| unit_roster         | (unit_id, crew)                                          |                                | seed                                                           |                                                             |
+| delay_code          | text code                                                |                                | seed                                                           |                                                             |
+| breakdown_category  | text code                                                |                                | seed                                                           | mttr_min int4range                                          |
+| road_node           | text id                                                  | Point                          | seed                                                           |                                                             |
+| road_segment        | text id (E01)                                            | LineString, GiST               | seed                                                           |                                                             |
+| km_marker           | text id                                                  | Point                          | seed                                                           | never read by code                                          |
+| geofence            | text id (GF-LZ-01)                                       | MultiPolygon, GiST             | seed, API geofences, demo                                      | editor ids = max()+1                                        |
+| route               | text id (R-F1-HAUL, R-C-NN)                              | LineString (nullable)          | seed, API routes                                               | node_ids text[]; FK to fleet DEFERRABLE                     |
+| camera              | text id                                                  | Point                          | seed                                                           | never read by code                                          |
+| fleet               | text id (F1)                                             |                                | seed, API dispatch, demo                                       | calibration jsonb                                           |
+| fleet_assignment    | bigint identity                                          |                                | seed, worker, demo                                             | partial unique on open row                                  |
+| operator_session    | bigint identity                                          |                                | API tablet                                                     | p2h jsonb                                                   |
+| unit_state_log      | bigint identity                                          |                                | worker, seed                                                   | partial unique on open row                                  |
+| telemetry           | (unit_id, ts)                                            | Point                          | worker (+ retention DELETE)                                    | BRIN on ts; not partitioned                                 |
+| geofence_event      | bigint identity                                          |                                | worker                                                         |                                                             |
+| cycle               | bigint identity                                          |                                | worker, seed                                                   |                                                             |
+| fuel_hourly         | (unit_id, hour_start)                                    |                                | worker (additive upsert), seed                                 |                                                             |
+| refuel_event        | bigint identity                                          | Point                          | worker, seed                                                   |                                                             |
+| overspeed_event     | bigint identity                                          | Point (GiST) + path LineString | worker, seed, API safety PATCH                                 |                                                             |
+| breakdown           | bigint identity                                          | Point                          | API, worker, seed                                              |                                                             |
+| alert               | bigint identity                                          | Point                          | worker, API (alerts, breakdowns, safety, dispatch, demo), seed | target_roles text[], GIN                                    |
+| alert_activity      | bigint identity                                          |                                | worker, API, seed                                              | ON DELETE CASCADE                                           |
+| conversation        | text id (`unit:DT-204`, `broadcast:all`, `broadcast:F2`) |                                | seed, API chat                                                 |                                                             |
+| message             | bigint identity                                          |                                | API chat/tablet                                                |                                                             |
+| dispatch_suggestion | bigint identity                                          |                                | worker, API dispatch, demo                                     | unit_ids text[]                                             |
+| dispatch_order      | bigint identity                                          |                                | API dispatch, worker, demo                                     | target jsonb                                                |
+| shift_target        | (shift_date, shift_code, material_code)                  |                                | seed, worker, API settings                                     |                                                             |
+| weather_log         | bigint identity                                          |                                | worker, seed                                                   | read by `rainTime` (KPI, Ringkasan, unit tab, weather menu) |
+| audit_log           | bigint identity                                          |                                | API auth, geofences, routes, settings                          |                                                             |
+| unit_state_daily    | no PK (UNIQUE NULLS NOT DISTINCT)                        |                                | worker, seed                                                   | needs PG15+                                                 |
+| site_setting        | text key                                                 |                                | API settings                                                   | read by worker                                              |
 
 - PK totals: 16 text natural codes, 15 bigint identity, 4 composite natural, 1 none. No uuid, no serial.
 - Geometry: 12 columns in 11 tables, all SRID 4326. GiST indexes: 3. BRIN: 1.
@@ -886,7 +893,7 @@ Compose's `x-app-env` overrides DATABASE_URL and REDIS_URL (in-network hosts) an
 ### 9.5 Toolchain
 
 - Node >= 24, pnpm 12.15.0, TypeScript 7.0.2, vitest 5.0.5, biome 2.6.4, playwright 1.64.1, esbuild 0.28.2, tsx 4.23.15.
-- Runtime libraries: next 16.4.3, react 19.3.1, iron-session 9.0.1, bcryptjs 3.0.3, ioredis 6.0.0, postgres 4.0.0, pino 10.4.0, zod 4.6.7, exceljs 4.4.0.
+- Runtime libraries: next 16.4.6, react 19.3.1, iron-session 9.0.1, bcryptjs 3.0.3, ioredis 6.0.0, postgres 4.0.0, pino 10.4.0, zod 4.6.7, exceljs 4.4.0.
 
 ## 10. Tests
 
@@ -988,7 +995,7 @@ Also over 300, not TS or frontend: `infra/db/migrations/20261101000000_init.sql`
 13. **Dead or unused parts.**
     - Events: ops `fleet_assigned` has no producer; `order_created` is ignored by the worker; cmd `assign_fleet` has no producer outside the simulator.
     - Duplicate route: `GET /api/dispatch/orders` returns the same payload as `/api/dispatch/board`.
-    - Unread DB objects: both views, the camera and km_marker tables, and weather_log.
+    - Unread DB objects: both views, the camera and km_marker tables (weather_log is read since 20 Nov, see `rainTime`).
     - Env: `APP_URL` is unused; `COOKIE_SECURE` is read but undocumented.
 14. **CI and tests.** CI uses Postgres without PostGIS and runs no migrations. There are no worker or API tests to preserve behaviour during the port. `make sim-check` (ritase, cycle time and production per fleet) is the only numeric guard.
 15. **Throughput.** The worker is CPU-bound at about 4,500 msg/s on one core because of per-message Zod validation and processing. The simulator applies backpressure using `XINFO GROUPS` lag (Redis 7).

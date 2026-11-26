@@ -1,12 +1,20 @@
 // Geofence dengan kode material yang tidak ada ditolak 400 (bukan 500 dari FK).
 import { type Db, destinationIdFor } from '@fms/db'
 import { dbReady, withRollback } from '@fms/db/test-db'
+import { KEYS } from '@fms/shared'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
+import { liveSnapshotJson } from '@/server/test-live'
 
 vi.mock('server-only', () => ({}))
 vi.mock('@/server/db', () => import('@/server/test-db-mock'))
 vi.mock('../../db', () => import('@/server/test-db-mock'))
-const redisMock = { status: 'ready', hget: vi.fn(async () => '2020-03-02T02:00:00.000Z') }
+const redisMock = {
+  status: 'ready',
+  hget: vi.fn(async () => '2020-03-02T02:00:00.000Z'),
+  // hitung ulang rute fleet (Setting fleet): snapshot live untuk perintah truk
+  get: vi.fn(async (k: string) => (k === KEYS.liveSnapshot ? liveSnapshotJson() : null)),
+  set: vi.fn(async () => 'OK'),
+}
 vi.mock('@/server/redis', () => ({ redis: () => redisMock }))
 vi.mock('@/server/ops', () => ({
   publishOps: vi.fn(async () => {}),
@@ -305,5 +313,82 @@ describe.skipIf(skip)('kotak destination', () => {
   it('kotak destination wajib punya area kerja, dan sebaliknya', () => {
     expect(createGeofenceSchema.safeParse({ ...front(SQUARE), type: 'destination' }).success).toBe(false)
     expect(createGeofenceSchema.safeParse({ ...front(SQUARE), parentId: 'GF-LZ-01' }).success).toBe(false)
+  })
+})
+
+describe.skipIf(skip)('titik henti truk pilihan admin (G-9)', () => {
+  beforeAll(() => {
+    if (!ready) throw new Error('DB lokal belum siap: jalankan `make infra && make seed` dulu')
+  })
+
+  /** Area buang F1 (GF-DZ-T1, simpul DP_T1) diperluas sampai mencakup simpul DT_IN (tersambung road). */
+  async function widen(sql: Db) {
+    await sql`
+      UPDATE geofence g SET geom = ST_Multi(ST_Union(g.geom, ST_Buffer(n.geom::geography, 10)::geometry))
+      FROM road_node n WHERE g.id = 'GF-DZ-T1' AND n.id = 'DT_IN'`
+  }
+  const haulTo = async (sql: Db) =>
+    (await sql<{ toNode: string }[]>`SELECT to_node FROM route WHERE id = 'R-F1-HAUL'`)[0]?.toNode
+
+  it('pilih simpul lain: konfirmasi dulu, lalu titik tersimpan dan rute F1 dihitung ulang', async () => {
+    await open(async (sql) => {
+      await widen(sql)
+      const e = await fail(service.update('GF-DZ-T1', { nodeId: 'DT_IN' }, 'admin'))
+      expect(e).toMatchObject({ status: 409, code: 'GEOFENCE_ROUTE_CONFIRM' })
+      expect(e.message).toContain('Fleet')
+      expect(await haulTo(sql)).toBe('DP_T1')
+
+      const r = await service.update('GF-DZ-T1', { nodeId: 'DT_IN', confirmRouteChange: true }, 'admin')
+      expect(r.fleets?.updated).toContain('F1')
+      expect(r.fleets?.failed).toEqual([])
+      const [g] = await sql<{ nodeId: string; manual: boolean }[]>`
+        SELECT node_id, (props->>'nodeManual')::boolean AS manual FROM geofence WHERE id = 'GF-DZ-T1'`
+      expect(g).toEqual({ nodeId: 'DT_IN', manual: true })
+      expect(await haulTo(sql)).toBe('DT_IN')
+      const [ret] = await sql<{ fromNode: string }[]>`SELECT from_node FROM route WHERE id = 'R-F1-RETURN'`
+      expect(ret?.fromNode).toBe('DT_IN')
+      const [o] = await sql<{ n: number }[]>`
+        SELECT count(*)::int AS n FROM dispatch_order
+        WHERE fleet_id = 'F1' AND status = 'sent' AND (target->>'refresh')::boolean`
+      expect(o?.n).toBeGreaterThan(0)
+
+      // kembali otomatis: simpul dump_point di dalam area dipilih lagi, rute ikut kembali
+      await service.update('GF-DZ-T1', { nodeId: null, confirmRouteChange: true }, 'admin')
+      const [back] = await sql<{ nodeId: string; manual: boolean | null }[]>`
+        SELECT node_id, (props->>'nodeManual')::boolean AS manual FROM geofence WHERE id = 'GF-DZ-T1'`
+      expect(back).toEqual({ nodeId: 'DP_T1', manual: null })
+      expect(await haulTo(sql)).toBe('DP_T1')
+    })
+  }, 30_000)
+
+  it('simpul jauh dari area 400, simpul tidak tersambung road 422, tipe lain 400', async () => {
+    await open(async (sql) => {
+      expect(await fail(service.update('GF-DZ-T1', { nodeId: 'ROM' }, 'admin'))).toMatchObject({
+        status: 400,
+        code: 'GEOFENCE_NODE_FAR',
+      })
+      await sql`
+        INSERT INTO road_node (id, kind, name, geom)
+        SELECT 'ZZ01', 'junction', 'Pulau', ST_Translate(geom, 0.00005, 0) FROM road_node WHERE id = 'DP_T1'`
+      expect(
+        await fail(service.update('GF-DZ-T1', { nodeId: 'ZZ01', confirmRouteChange: true }, 'admin')),
+      ).toMatchObject({ status: 422, code: 'GEOFENCE_NODE_NO_ROUTE' })
+      const [r] = await sql<
+        { id: string }[]
+      >`SELECT id FROM geofence WHERE type = 'restricted' ORDER BY id LIMIT 1`
+      expect(await fail(service.update(r?.id as string, { nodeId: 'DP_T1' }, 'admin'))).toMatchObject({
+        status: 400,
+        code: 'GEOFENCE_NODE_TYPE',
+      })
+    })
+  }, 30_000)
+})
+
+describe('schema titik henti', () => {
+  it('nodeId boleh null (otomatis), confirmRouteChange saja tidak dihitung perubahan', () => {
+    expect(updateGeofenceSchema.safeParse({ nodeId: null }).success).toBe(true)
+    expect(updateGeofenceSchema.safeParse({ nodeId: 'DT_IN' }).success).toBe(true)
+    expect(updateGeofenceSchema.safeParse({ nodeId: 'dt in' }).success).toBe(false)
+    expect(updateGeofenceSchema.safeParse({ confirmRouteChange: true }).success).toBe(false)
   })
 })

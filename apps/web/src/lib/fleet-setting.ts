@@ -97,6 +97,34 @@ export type FleetSaveResult = {
   skipped: { unitId: string; reason: string }[]
 }
 
+/** Baris pratinjau import Excel (F-4). `n` = nomor baris di Excel. */
+export type FleetImportRow = {
+  n: number
+  name: string
+  loaderUnitId: string | null
+  materialCode: string | null
+  dumpGeofenceId: string | null
+  dumpName: string | null
+  truckIds: string[]
+  isActive: boolean
+  /** new = akan dibuat, skip = nama fleet sudah ada (dilewati), error = ada isian salah */
+  status: 'new' | 'skip' | 'error'
+  errors: string[]
+}
+
+export type FleetImportPreview = {
+  rows: FleetImportRow[]
+  summary: { new: number; skip: number; error: number }
+}
+
+export type FleetImportResult = {
+  created: { id: string; name: string }[]
+  /** nama fleet yang sudah ada, dilewati */
+  existing: string[]
+  orders: FleetSaveResult['orders']
+  skipped: FleetSaveResult['skipped']
+}
+
 export type ReplacementView =
   | {
       kind: 'loader'

@@ -1,9 +1,49 @@
 import 'server-only'
 import { NextResponse } from 'next/server'
+import { tr } from '@/lib/i18n'
 import { requireAccess } from '../../auth/guard'
-import { ok, parseJson } from '../../http'
-import { fleetDraftSchema, fleetIdSchema, previewFleetSchema, updateFleetSchema } from './fleets.schema'
+import { AppError, Errors, ok, parseJson } from '../../http'
+import {
+  fleetDraftSchema,
+  fleetIdSchema,
+  importFleetsSchema,
+  previewFleetSchema,
+  updateFleetSchema,
+} from './fleets.schema'
 import * as service from './fleets.service'
+
+/** Batas ukuran file import Excel (byte). */
+const IMPORT_MAX_BYTES = 2 * 1024 * 1024
+
+/** GET template import fleet (.xlsx). */
+export async function importTemplateController() {
+  await requireAccess('dispatch')
+  const file = await service.fleetImportTemplate()
+  return new NextResponse(new Uint8Array(file), {
+    headers: {
+      'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      'Content-Disposition': 'attachment; filename="template-import-fleet.xlsx"',
+      'Cache-Control': 'no-store',
+    },
+  })
+}
+
+/** Pratinjau import Excel (multipart: `file`). Tidak menulis apa pun. */
+export async function importPreviewController(req: Request) {
+  await requireAccess('dispatch')
+  const form = await req.formData().catch(() => null)
+  const file = form?.get('file')
+  if (!(file instanceof File)) throw Errors.badRequest(tr('Pilih file Excel dulu.'))
+  if (file.size > IMPORT_MAX_BYTES)
+    throw new AppError(413, 'FLEET_IMPORT_TOO_BIG', tr('File lebih dari 2 MB.'))
+  return ok(await service.previewFleetImport(await file.arrayBuffer()))
+}
+
+export async function importController(req: Request) {
+  const user = await requireAccess('dispatch')
+  const { items } = await parseJson(req, importFleetsSchema)
+  return ok(await service.importFleets(items, user.userId), 201)
+}
 
 export async function settingController() {
   await requireAccess('dispatch')

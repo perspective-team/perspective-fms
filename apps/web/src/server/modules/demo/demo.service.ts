@@ -13,9 +13,10 @@ import * as chat from '../chat/chat.service'
 import * as dispatch from '../dispatch/dispatch.service'
 import { buildRoadGraph, resetRoadGraph } from '../routes/road-graph'
 import { siteNow } from '../units/units.controller'
+import { setWeather } from '../weather/weather.service'
 
 /** Skenario yang dijalankan di simulator (kejadian fisik di unit). */
-const SIM_SCENARIOS = new Set(['SCN-01', 'SCN-02', 'SCN-03', 'SCN-07'])
+const SIM_SCENARIOS = new Set(['SCN-01', 'SCN-02', 'SCN-03', 'SCN-07', 'SCN-10'])
 
 async function simSpeed(): Promise<number> {
   const s = await redis().hget(KEYS.simClock, 'speed')
@@ -52,12 +53,6 @@ function loadAreas() {
 
 export function scenarios() {
   return masterFiles.demoScenarios()
-}
-
-async function setWeather(condition: WeatherCondition, actor: string) {
-  const at = await siteNow()
-  await sendSim({ cmd: 'weather', condition })
-  await publishOps({ type: 'weather_changed', ts: at.toISOString(), actor, condition })
 }
 
 async function setGeofence(id: string, active: boolean, actor: string) {

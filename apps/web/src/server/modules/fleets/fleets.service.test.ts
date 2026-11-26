@@ -256,6 +256,60 @@ describe.skipIf(skip)('Setting fleet (DB sungguhan)', () => {
     })
   })
 
+  it('import Excel: pratinjau per baris, satu transaksi, import ulang dilewati, baris salah menolak semua', async () => {
+    const ExcelJS = (await import('exceljs')).default
+    const wb = new ExcelJS.Workbook()
+    const ws = wb.addWorksheet('Fleet')
+    ws.addRow(['Nama fleet', 'Excavator', 'Material', 'Titik buang', 'Truk', 'Aktif'])
+    ws.addRow(['Fleet Impor', 'ex-05', 'COAL', 'GF-DZ-ROM', 'DT-305, DT-306', 'Ya'])
+    ws.addRow(['Fleet EX-01', 'EX-01', 'COAL', 'GF-DZ-ROM', '', 'Ya'])
+    ws.addRow(['Fleet Bentrok', 'EX-02', 'OB', 'GF-DZ-B1', '', 'Ya'])
+    const file = (await wb.xlsx.writeBuffer()) as ArrayBuffer
+    await withRollback(async (sql) => {
+      const actor = await open(sql)
+      const p = await svc.previewFleetImport(file)
+      expect(p.summary).toEqual({ new: 1, skip: 1, error: 1 })
+      expect(p.rows.map((r) => [r.n, r.status])).toEqual([
+        [2, 'new'],
+        [3, 'skip'],
+        [4, 'error'],
+      ])
+      expect(p.rows[2]?.errors[0]).toContain('EX-02')
+      const before = await counts(sql)
+
+      const row = p.rows[0] as (typeof p.rows)[number]
+      const item = {
+        n: row.n,
+        name: row.name,
+        loaderUnitId: row.loaderUnitId as string,
+        materialCode: row.materialCode as string,
+        dumpGeofenceId: row.dumpGeofenceId as string,
+        truckIds: row.truckIds,
+        isActive: row.isActive,
+      }
+      const bad = { ...item, n: 4, name: 'Fleet Bentrok', loaderUnitId: 'EX-02', truckIds: [] }
+      await expect(svc.importFleets([item, bad], actor)).rejects.toMatchObject({
+        status: 400,
+        code: 'FLEET_IMPORT_INVALID',
+        message: expect.stringContaining('Baris 4'),
+      })
+      expect(await counts(sql)).toEqual(before)
+
+      const r = await svc.importFleets([item], actor)
+      expect(r.created).toEqual([{ id: ID, name: 'Fleet Impor' }])
+      expect(r.orders.map((o) => o.unitId)).toEqual(['DT-305', 'DT-306'])
+      const routes = await sql`SELECT id FROM route WHERE fleet_id = ${ID}`
+      expect(routes).toHaveLength(2)
+      const [audit] = await sql<{ data: { source: string } }[]>`
+        SELECT data FROM audit_log WHERE action = 'fleet_create' AND entity_id = ${ID} ORDER BY id DESC LIMIT 1`
+      expect(audit?.data.source).toBe('excel')
+
+      const again = await svc.importFleets([item], actor)
+      expect(again).toMatchObject({ created: [], existing: ['Fleet Impor'] })
+      expect((await svc.previewFleetImport(file)).summary).toEqual({ new: 0, skip: 2, error: 1 })
+    })
+  }, 30_000)
+
   it('data editor: kartu fleet dan pilihan', async () => {
     await withRollback(async (sql) => {
       await open(sql)

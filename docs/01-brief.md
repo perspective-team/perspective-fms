@@ -8,7 +8,7 @@ Abel, Kholil, dan Bang Aldyn meeting dengan **Mas Yosa** (orang tambang) yang ma
 2. bisa di-screenshot dan direkam jadi video untuk company profile,
 3. **semirip mungkin dengan sistem yang nanti benar-benar dibangun** untuk kantor Mas Yosa.
 
-Deadline pitching: **Januari 2027**.
+Timeline (diperbarui 20 Nov 2026, feedback meeting 8 Nov): pitching **November 2026**, PoC **Januari 2027**, live awal **Q2 2027**.
 
 Brand: **Perspective**. Site di demo fiktif: **Site Bukit Arang** (tambang batubara open pit, Kutai Kartanegara, Kaltim). Komoditas tambang Mas Yosa belum diketahui; sistem dibuat bisa ganti profil komoditas (lihat `data/master/commodity-profiles.json`).
 
