@@ -128,8 +128,10 @@ export function ReportsView({ siteName }: { siteName: string }) {
             </div>
           </header>
           {q.data.sheets.map((s) => (
-            <section key={s.name} className="break-inside-avoid-page">
-              <h3 className="mb-2 text-section font-bold text-ink">{s.name}</h3>
+            // tabel panjang boleh terpotong antar halaman (dulu seluruh bagian didorong ke halaman 2, halaman 1 kosong);
+            // judul tetap menempel ke tabel, satu baris tidak terbelah
+            <section key={s.name}>
+              <h3 className="mb-2 text-section font-bold text-ink break-after-avoid">{s.name}</h3>
               {s.note ? <p className="-mt-1 mb-2 text-label text-ink-2">{s.note}</p> : null}
               {s.rows.length === 0 ? (
                 <EmptyState
@@ -157,7 +159,7 @@ export function ReportsView({ siteName }: { siteName: string }) {
                     <tbody className="divide-y divide-line-subtle">
                       {s.rows.map((r, i) => (
                         // biome-ignore lint/suspicious/noArrayIndexKey: baris laporan statis
-                        <tr key={i}>
+                        <tr key={i} className="break-inside-avoid">
                           {s.columns.map((c) => {
                             const ok = meetsPlan(r, c)
                             return (
