@@ -8,12 +8,12 @@ import { tr } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
 type SettingsTab = 'rules' | 'targets' | 'general' | 'demo'
-type TabId = SettingsTab | 'shifts' | 'access'
+type TabId = SettingsTab | 'shifts' | 'access' | 'activity'
 
 /**
  * Tab menu Pengaturan: Aturan alert, Target produksi, Umum (zona waktu), Demo (/settings?tab=...), Jam shift
- * (/shifts), Hak akses (/access). Tiap tab = link, jadi URL lama tetap jalan dan tab bisa dibagikan. Tampil sesuai
- * hak akses. Demo cuma kalau DEMO_PANEL_ENABLED dan role boleh menjalankan demo (hak akses Dispatch, sama dengan
+ * (/shifts), Hak akses (/access), Log aktivitas (/activity, cuma developer). Tiap tab = link, jadi URL lama tetap
+ * jalan dan tab bisa dibagikan. Tampil sesuai hak akses. Demo cuma kalau DEMO_PANEL_ENABLED dan role boleh menjalankan demo (hak akses Dispatch, sama dengan
  * /api/demo/*).
  */
 const TABS: { id: TabId; keys: AccessKey[]; href: Route }[] = [
@@ -22,6 +22,7 @@ const TABS: { id: TabId; keys: AccessKey[]; href: Route }[] = [
   { id: 'general', keys: ['settings'], href: '/settings?tab=general' as Route },
   { id: 'shifts', keys: ['shifts'], href: '/shifts' },
   { id: 'access', keys: ['access'], href: '/access' },
+  { id: 'activity', keys: ['activity'], href: '/activity' },
   { id: 'demo', keys: ['settings', 'dispatch'], href: '/settings?tab=demo' as Route },
 ]
 
@@ -42,6 +43,7 @@ export function SettingsTabs({ keys, demo }: { keys: AccessKey[]; demo: boolean 
     general: tr('Umum'),
     shifts: tr('Jam shift'),
     access: tr('Hak akses'),
+    activity: tr('Log aktivitas'),
     demo: 'Demo',
   }
   const current: TabId | null =
@@ -49,9 +51,11 @@ export function SettingsTabs({ keys, demo }: { keys: AccessKey[]; demo: boolean 
       ? settingsTab
       : pathname === '/shifts'
         ? 'shifts'
-        : pathname === '/access'
-          ? 'access'
-          : null
+        : pathname === '/activity'
+          ? 'activity'
+          : pathname === '/access'
+            ? 'access'
+            : null
   const list = TABS.filter((t) => t.keys.every((k) => keys.includes(k)) && (t.id !== 'demo' || demo))
   return (
     <nav aria-label={tr('Bagian pengaturan')} className="flex w-full flex-wrap gap-1">

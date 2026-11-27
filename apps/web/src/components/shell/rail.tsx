@@ -16,7 +16,7 @@ import { cn } from '@/lib/utils'
 import { MENU_ICONS } from './menu-icons'
 
 /** Menu yang tampil sebagai tab Pengaturan, bukan baris rail sendiri. */
-const SETTINGS_TAB_KEYS = new Set<AccessKey>(['shifts', 'access'])
+const SETTINGS_TAB_KEYS = new Set<AccessKey>(['shifts', 'access', 'activity'])
 
 /**
  * Angka badge merah di rail: chat operator belum dibaca, alert terbuka, breakdown belum selesai.

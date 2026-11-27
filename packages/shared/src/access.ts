@@ -31,6 +31,7 @@ export const ACCESS_KEYS = [
   'settings',
   'shifts',
   'access',
+  'activity',
 ] as const
 export type AccessKey = (typeof ACCESS_KEYS)[number]
 
@@ -191,6 +192,14 @@ export const ACCESS_CATALOG: readonly AccessCatalogItem[] = [
     label: 'Hak akses',
     description: 'Menu yang boleh dibuka tiap role',
     lockedTo: ['admin', 'developer'],
+  },
+  {
+    key: 'activity',
+    group: 'system',
+    label: 'Log aktivitas',
+    description: 'Siapa masuk, kapan, dari mana, dan perubahan data',
+    // berisi IP dan riwayat login semua orang: cuma developer
+    lockedTo: ['developer'],
   },
 ]
 

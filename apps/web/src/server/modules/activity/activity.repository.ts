@@ -1,0 +1,105 @@
+import 'server-only'
+import type { ActivityItem, ActivityKind, ActivitySummary, ActivityUser } from '@/lib/activity'
+import { db } from '../../db'
+
+type Range = { from: Date; to: Date }
+export type ActivityFilterSql = { kinds: readonly ActivityKind[]; user?: string; q?: string; limit: number }
+
+/**
+ * Satu linimasa dari `audit_log` (login, logout, login gagal, perubahan data) dan `operator_session`
+ * (operator masuk/keluar unit di tablet). Waktu tablet ditulis jam simulator; di kecepatan 1x sama dengan jam asli.
+ */
+function events(sql: ReturnType<typeof db>, r: Range) {
+  return sql`
+    SELECT 'a' || a.id AS id, a.ts AS at,
+           CASE WHEN a.action IN ('login', 'logout', 'login_failed') THEN a.action ELSE 'change' END AS kind,
+           a.actor AS actor_id, u.full_name AS actor_name, u.role AS actor_role,
+           a.action, a.entity, a.entity_id, a.data->>'ip' AS ip, a.data->>'ua' AS ua, a.data
+    FROM audit_log a LEFT JOIN app_user u ON u.id = a.actor
+    WHERE a.ts >= ${r.from} AND a.ts < ${r.to}
+    UNION ALL
+    SELECT 's' || s.id || 'i', s.login_at, 'tablet_in', s.operator_id, o.full_name, 'operator',
+           'tablet_login', 'unit', s.unit_id, NULL, NULL,
+           jsonb_build_object('shift', s.shift_code, 'hm', s.hm_login)
+    FROM operator_session s JOIN operator o ON o.id = s.operator_id
+    WHERE s.login_at >= ${r.from} AND s.login_at < ${r.to}
+    UNION ALL
+    SELECT 's' || s.id || 'o', s.logout_at, 'tablet_out', s.operator_id, o.full_name, 'operator',
+           'tablet_logout', 'unit', s.unit_id, NULL, NULL,
+           jsonb_build_object('shift', s.shift_code, 'hm', s.hm_logout)
+    FROM operator_session s JOIN operator o ON o.id = s.operator_id
+    WHERE s.logout_at >= ${r.from} AND s.logout_at < ${r.to}`
+}
+
+type Row = {
+  id: string
+  at: Date
+  kind: ActivityKind
+  actorId: string | null
+  actorName: string | null
+  actorRole: string | null
+  action: string
+  entity: string | null
+  entityId: string | null
+  ip: string | null
+  ua: string | null
+  data: Record<string, unknown>
+  total: number
+}
+
+export async function listActivity(
+  r: Range,
+  f: ActivityFilterSql,
+): Promise<{ items: ActivityItem[]; total: number }> {
+  const sql = db()
+  // % dan _ dari pengguna dicari apa adanya, bukan wildcard
+  const like = f.q ? `%${f.q.replace(/[\\%_]/g, (c) => `\\${c}`)}%` : null
+  const rows = await sql<Row[]>`
+    WITH ev AS (${events(sql, r)})
+    SELECT ev.*, count(*) OVER ()::int AS total
+    FROM ev
+    WHERE kind = ANY(${[...f.kinds]}::text[])
+      ${f.user ? sql`AND actor_id = ${f.user}` : sql``}
+      ${
+        like
+          ? sql`AND (actor_id ILIKE ${like} OR actor_name ILIKE ${like} OR action ILIKE ${like}
+                 OR entity_id ILIKE ${like} OR ip ILIKE ${like} OR data->>'username' ILIKE ${like})`
+          : sql``
+      }
+    ORDER BY at DESC, id DESC
+    LIMIT ${f.limit}`
+  return {
+    total: rows[0]?.total ?? 0,
+    items: rows.map((x) => ({
+      id: x.id,
+      at: x.at.toISOString(),
+      kind: x.kind,
+      actor: x.actorId ? { id: x.actorId, name: x.actorName, role: x.actorRole } : null,
+      action: x.action,
+      entity: x.entity,
+      entityId: x.entityId,
+      ip: x.ip,
+      ua: x.ua,
+      data: x.data ?? {},
+    })),
+  }
+}
+
+/** Angka ringkas periode (tanpa filter jenis/pengguna/cari). */
+export async function summarize(r: Range): Promise<ActivitySummary> {
+  const sql = db()
+  const [s] = await sql<ActivitySummary[]>`
+    WITH ev AS (${events(sql, r)})
+    SELECT count(*) FILTER (WHERE kind = 'login')::int AS logins,
+           count(*) FILTER (WHERE kind = 'login_failed')::int AS failed,
+           count(DISTINCT actor_id) FILTER (WHERE kind = 'login')::int AS users,
+           count(*) FILTER (WHERE kind = 'change')::int AS changes,
+           count(*) FILTER (WHERE kind = 'tablet_in')::int AS tablet
+    FROM ev`
+  return s ?? { logins: 0, failed: 0, users: 0, changes: 0, tablet: 0 }
+}
+
+/** Pilihan filter Pengguna: akun control room. */
+export async function listUsers(): Promise<ActivityUser[]> {
+  return db()<ActivityUser[]>`SELECT id, full_name AS name, role FROM app_user ORDER BY full_name`
+}

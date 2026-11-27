@@ -20,12 +20,12 @@ make .env
 
 Ubah di `.env` sebelum lanjut:
 
-| Key                  | Isi                                                                                                      |
-| -------------------- | -------------------------------------------------------------------------------------------------------- |
-| `SESSION_SECRET`     | sudah acak dari `make .env`; kalau isi manual, hasil `openssl rand -hex 32`                              |
-| `POSTGRES_PASSWORD`  | password baru. Kalau DB sudah pernah dibuat di server ini, pakai password lama atau DB tidak bisa dibuka |
-| `DEMO_PANEL_ENABLED` | `false` kalau Demo Panel tidak boleh terbuka                                                             |
-| `TRUST_PROXY`        | `true` hanya kalau web di belakang reverse proxy sendiri (baca `X-Forwarded-For`)                        |
+| Key                  | Isi                                                                                                                                |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `SESSION_SECRET`     | sudah acak dari `make .env`; kalau isi manual, hasil `openssl rand -hex 32`                                                        |
+| `POSTGRES_PASSWORD`  | password baru. Kalau DB sudah pernah dibuat di server ini, pakai password lama atau DB tidak bisa dibuka                           |
+| `DEMO_PANEL_ENABLED` | `false` kalau Demo Panel tidak boleh terbuka                                                                                       |
+| `TRUST_PROXY`        | `true` hanya kalau web di belakang reverse proxy sendiri (baca `X-Forwarded-For`). `false` = IP di Log aktivitas "Tidak diketahui" |
 
 Opsional: `FMS_IMAGE_TAG` (kosong = `latest`, isi `sha-xxxxxxx` untuk balik ke versi lama) dan `FMS_IMAGE_PREFIX` (default `ghcr.io/perspective-team/perspective-fms`).
 
@@ -89,6 +89,8 @@ Update fitur checklist (20 Nov 2026): migration `20261120100000_left_dump_loaded
 
 Update kamera (26 Nov 2026): tanpa migration, cukup `make up-prod`. Image web bertambah ~12 MB karena 8 mp4 demo di `apps/web/public/media/cameras/` ikut ter-copy.
 
+Log aktivitas (27 Nov 2026): migration `20261127010000_activity_log_indexes.sql` menambah 4 index (`audit_log_ts_idx`, `audit_log_auth_ts_idx`, `operator_session_login_idx`, `operator_session_logout_idx`), jalan sendiri di `make up-prod`. Tidak perlu seed dan tidak ada baris `role_access` baru: menu cuma untuk developer. Worker mulai menghapus log masuk/keluar/login gagal yang lebih dari 90 hari. Kolom IP di Log aktivitas cuma terisi kalau `TRUST_PROXY=true` (web di belakang reverse proxy); kalau tidak, tampil "Tidak diketahui".
+
 Langkah server untuk update audit (sekali, setelah `dev` masuk `main` dan `Build images` hijau):
 
 1. Backup DB dulu, karena migration membuang baris kembar dan menutup breakdown dobel:
@@ -100,7 +102,7 @@ Langkah server untuk update audit (sekali, setelah `dev` masuk `main` dan `Build
 
 ## Akun developer
 
-Menu Hak akses cuma bisa dibuka role `admin` dan `developer` (admin sejak 14 Nov; kunci ini tidak bisa diberikan ke role lain). Akunnya tidak punya password bawaan di repo dan tidak muncul di Masuk cepat. Buat atau ganti password-nya di server (password diketik tanpa tampil, tidak tersimpan di history shell):
+Menu Hak akses cuma bisa dibuka role `admin` dan `developer` (admin sejak 14 Nov; kunci ini tidak bisa diberikan ke role lain). Log aktivitas (`/activity`) cuma bisa dibuka `developer`. Akunnya tidak punya password bawaan di repo dan tidak muncul di Masuk cepat. Buat atau ganti password-nya di server (password diketik tanpa tampil, tidak tersimpan di history shell):
 
 ```bash
 read -rs FMS_NEW_PASSWORD; export FMS_NEW_PASSWORD
