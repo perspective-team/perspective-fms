@@ -1,7 +1,9 @@
 # Profil site WBN (nikel, data asli klien)
 
 Semua file di folder ini dibuat oleh `tools/wbn/build_wbn.py` dari Excel klien di `data/source/wbn/`
-(Excel tidak di-commit). Jangan edit manual: jalankan ulang `make wbn-data` (butuh `uv`).
+(Excel tidak di-commit), lalu `tools/wbn/build_wbn_site.py` membuat peta `site/` dan melengkapi
+`units.json` (node awal), `fleets.json` (titik, geofence, rute, kalibrasi), `demo-scenarios.json`, dan
+`quick-messages.json`. Jangan edit manual: jalankan ulang `make wbn-data` (butuh `uv`, menjalankan keduanya).
 Apa yang dibuang atau diubah, dan kenapa: `report.md`.
 
 Periode data: 29 Okt sampai 25 Nov 2026. Tanggal `YYYY-MM-DD`, shift `DS` (06:00-18:00 WIT) atau `NS`.
@@ -11,12 +13,31 @@ Id unit ditulis seperti di Excel, dirapikan: huruf besar, satu spasi (`ADT 108`,
 
 | File | Bentuk | Bedanya dengan data batubara |
 | --- | --- | --- |
-| `units.json` | `{ units: UnitMaster[] }` | `initial.node` masih `null` (diisi Fase 4, skema sekarang wajib string). Tambahan: `type_unit`, `type_guessed`, `department`, `area` (TOFU/LIMBER/SUPPORT/MANAGEMENT), `source` (sheet asal), `status_hint` (`scrap`/`demob`/null), `hm_remarks`, `initial.todo`. Kelas baru: `adt`, `wheel_loader`, `compactor`, `tower_light`, `genset`, `manhaul`, `support` (perlu migration Fase 3). |
+| `units.json` | `{ units: UnitMaster[] }` | `initial.node` diisi `build_wbn_site.py` menurut kelas (fleet di front-nya, dozer & tower light di area muat/buang, grader/compactor/water truck di simpang jalan, fuel truck di FS, genset di WS/OFF/FS, LV & manhaul di OFF/WS, support/breakdown/scrap/demob di WS, hauler tanpa fleet di PARK). Roster: satu operator paling banyak satu unit per crew. Tambahan: `type_unit`, `type_guessed`, `department`, `area` (TOFU/LIMBER/SUPPORT/MANAGEMENT), `source` (sheet asal), `status_hint` (`scrap`/`demob`/null), `hm_remarks`, `initial.todo`. Kelas baru: `adt`, `wheel_loader`, `compactor`, `tower_light`, `genset`, `manhaul`, `support` (perlu migration Fase 3). |
 | `equipment-models.json` | `{ models: EquipmentModel[] }` | Model generik per TYPE UNIT (`brand: "Generik"`). Tambahan: `type_unit`, `fuel_basis`, `payload_unit` (WMT/BCM per material). Model `UNKNOWN` untuk unit yang jenisnya tidak diketahui. |
 | `operators.json` | `{ operators: OperatorMaster[], staff: [] }` | Tanpa `simper` dan `sim_profile`. Tambahan: `primary_class`, `shifts_seen`. `role`: `driver` atau `operator`. `pin_demo` 1234. |
-| `fleets.json` | `{ fleets: FleetMaster[] }` | Node/geofence/rute masih `TODO-*` (Fase 4). `calibration` belum lengkap (`todo`). Tambahan: `pit`, `dump`, `observed` (trip, ton, BCM per truk dan shift di 25 Nov). |
-| `site.json` | sama dengan `data/master/site.json` | Tambahan `targets.units`, `targets.plan_by_area`, `targets.fuel_ratio_basis`. `map_meta` menunjuk `data/profiles/wbn/site/site-meta.json` (dibuat Fase 4). |
+| `fleets.json` | `{ fleets: FleetMaster[] }` | 17 fleet; yang tanpa ADT (F16, F17) nonaktif. Kalibrasi dihitung seperti `tools/master/generate_master.py` (ADT 32,5 t). Tambahan: `pit`, `dump`, `observed` (trip, ton, BCM per truk dan shift di 25 Nov). |
+| `site.json` | sama dengan `data/master/site.json` | Tambahan `targets.units`, `targets.plan_by_area`, `targets.fuel_ratio_basis`. `map_meta` menunjuk `data/profiles/wbn/site/site-meta.json`. |
+| `demo-scenarios.json`, `quick-messages.json` | sama | Skenario cuma SCN-04 dan SCN-05 (yang lain memakai id unit batubara). Nama tempat di pesan cepat diganti nama WBN. |
 | `commodity-profiles.json` | `{ nickel_wbn: MaterialProfile }` | Tambahan `materials[].kind` (`waste`/`product`), `waste_materials`, `payload_t_per_trip`. |
+
+## Peta `site/`
+
+Geometri peta fiktif batubara dipakai ulang (basemap tetap file bka di `/map/`). Nama diganti: Pit Utara = area
+BLB (pit BLB12 barat, BLB10 tengah, ujung timur BLB09 utara dan BLB05 selatan), Pit Selatan = area TOFU (TF5 barat, TF9 timur),
+Disposal Timur = Disposal BLB, Disposal Barat = Disposal TOFU, ROM = stockpile ore (TOS). Simpul dan ruas bka
+tetap ada (id dipakai simulator), ditambah jalan lantai pit (`PF*`, `PS*`), akses front per loader (`LP_<loader>`),
+dan akses dump (`DZ*`). `site-layout.geojson` berisi 6 polygon pit asli (`PIT-<pit>`) untuk deteksi pit di
+dispatch; peta di browser masih memakai layout bka di `apps/web/public/map/`.
+
+`site/name-map.json` dipakai impor histori (Fase 5) untuk memetakan setiap baris produksi ke peta:
+
+```text
+{ pit: { <pit asli, termasuk BLB5>: "PIT-<pit>" },
+  loading: { by_pit: { <pit>: <geofence area muat> }, by_loader: { <EXC>: <geofence area muat> } },
+  dump: { <nama dump asli>: <geofence area buang> },     // semua dump di production.json
+  dump_rule: { <nama dump asli>: <alasan pemetaan> } }   // titik sendiri / nama mirip / gabung per area
+```
 
 ## Dataset baru
 

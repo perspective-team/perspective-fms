@@ -15,10 +15,10 @@ export function iconKindFor(id: string): string {
   if (id.startsWith('DT-1')) return 'dump_truck_large'
   if (id.startsWith('DT-2')) return 'dump_truck_mid'
   if (id.startsWith('DT-3')) return 'dump_truck_onroad'
-  if (id.startsWith('ADT')) return 'dump_truck_mid' // ADT profil nikel (ADT 117)
+  if (id.startsWith('ADT') || id.startsWith('DTH')) return 'dump_truck_mid' // profil nikel (ADT 117, DTH 1113)
   if (id.startsWith('EX')) return 'excavator'
-  if (id.startsWith('DZ')) return 'dozer'
-  if (id.startsWith('GR')) return 'grader'
+  if (id.startsWith('DZ') || id.startsWith('BD ')) return 'dozer'
+  if (id.startsWith('GR') || id.startsWith('MG ')) return 'grader'
   if (id.startsWith('WT')) return 'water_truck'
   if (id.startsWith('FT')) return 'fuel_truck'
   return 'light_vehicle'

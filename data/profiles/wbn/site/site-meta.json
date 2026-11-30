@@ -1,0 +1,74 @@
+{
+  "site": "Site Bukit Arang (fiktif)",
+  "crs": "EPSG:4326",
+  "origin_sw": [
+    116.82,
+    -0.64
+  ],
+  "size_m": [
+    6400.0,
+    4725.0
+  ],
+  "bounds": [
+    116.82,
+    -0.64,
+    116.877496,
+    -0.597268
+  ],
+  "center": [
+    116.848748,
+    -0.618634
+  ],
+  "view": {
+    "zoom": 14.4,
+    "min_zoom": 13.2,
+    "max_zoom": 19,
+    "bearing": 0
+  },
+  "basemap": {
+    "dark": {
+      "url": "basemap-dark.webp",
+      "url_2x": "basemap-dark@2x.webp"
+    },
+    "light": {
+      "url": "basemap-light.webp",
+      "url_2x": "basemap-light@2x.webp"
+    },
+    "coordinates": [
+      [
+        116.82,
+        -0.597268
+      ],
+      [
+        116.877496,
+        -0.597268
+      ],
+      [
+        116.877496,
+        -0.64
+      ],
+      [
+        116.82,
+        -0.64
+      ]
+    ],
+    "pixel_size_m": 1.5625,
+    "note": "Pakai sebagai MapLibre image source. coordinates = TL, TR, BR, BL."
+  },
+  "elevation": {
+    "min_rl": -22.0,
+    "max_rl": 133.5,
+    "unit": "m (RL)"
+  },
+  "hr01_length_m": 5579.9,
+  "hr01_node_km": {
+    "ROM": 0.0,
+    "J1": 0.68,
+    "JFS": 1.21,
+    "J2": 1.78,
+    "J3": 2.66,
+    "PU_TOP": 3.55,
+    "PU_WEST": 4.83,
+    "DB_IN": 5.58
+  }
+}

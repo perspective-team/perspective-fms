@@ -161,5 +161,9 @@ export const quickMessageCreateSchema = z.object({
 export type QuickMessageCreateInput = z.infer<typeof quickMessageCreateSchema>
 export type QuickMessageUpdateInput = z.infer<typeof quickMessageUpdateSchema>
 
-/** Kunci di URL (`/api/master/<jenis>/:id`): huruf, angka, tanda hubung. */
-export const masterKeyParam = z.string().regex(/^[A-Za-z0-9-]{2,12}$/)
+/** Kunci di URL (`/api/master/<jenis>/:id`): huruf, angka, tanda hubung, spasi tunggal (unit WBN `ADT 108`). */
+export const masterKeyParam = z
+  .string()
+  .regex(/^[A-Za-z0-9-]+(?: [A-Za-z0-9-]+){0,3}$/)
+  .min(2)
+  .max(20)

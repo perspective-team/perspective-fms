@@ -1,13 +1,13 @@
-import { UNIT_STATUSES } from '@fms/shared'
+import { OPERATOR_ID_RE, UNIT_ID_RE, UNIT_STATUSES } from '@fms/shared'
 import { z } from 'zod'
 import type { FitAnswers } from '@/lib/fit-check'
 import { P2H_ITEM_KEYS } from '@/lib/p2h'
 
-const unitId = z.string().regex(/^[A-Z]{2}-\d{2,3}$/, 'Kode unit tidak valid')
+const unitId = z.string().regex(UNIT_ID_RE, 'Kode unit tidak valid')
 
 export const loginSchema = z.object({
   unitId,
-  operatorId: z.string().regex(/^(OPR-\d{4}|STF-\d{2})$/, 'Operator tidak valid'),
+  operatorId: z.string().regex(OPERATOR_ID_RE, 'Operator tidak valid'),
   pin: z.string().regex(/^\d{4,6}$/, 'PIN berupa 4 sampai 6 angka'),
 })
 

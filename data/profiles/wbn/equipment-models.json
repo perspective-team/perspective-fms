@@ -5,7 +5,7 @@
       "cls": "adt",
       "brand": "Generik",
       "model": "Articulated Dump Truck 45T",
-      "icon": "adt",
+      "icon": "dump_truck_mid",
       "type_unit": "ADT",
       "tank_l": 550,
       "fuel": {
@@ -48,7 +48,7 @@
       "cls": "dump_truck",
       "brand": "Generik",
       "model": "Dump Truck 30T",
-      "icon": "dump_truck",
+      "icon": "dump_truck_mid",
       "type_unit": "DTH 30T",
       "tank_l": 200,
       "fuel": {
@@ -249,7 +249,7 @@
       "cls": "wheel_loader",
       "brand": "Generik",
       "model": "Wheel Loader",
-      "icon": "wheel_loader",
+      "icon": "dozer",
       "type_unit": "WHEEL LOADER",
       "tank_l": 300,
       "fuel": {
@@ -265,7 +265,7 @@
       "cls": "compactor",
       "brand": "Generik",
       "model": "Vibratory Roller 12T",
-      "icon": "compactor",
+      "icon": "grader",
       "type_unit": "COMPACT",
       "tank_l": 250,
       "fuel": {
@@ -313,7 +313,7 @@
       "cls": "manhaul",
       "brand": "Generik",
       "model": "Manhaul",
-      "icon": "manhaul",
+      "icon": "light_vehicle",
       "type_unit": "MANHAUL",
       "tank_l": 200,
       "fuel": {
@@ -345,7 +345,7 @@
       "cls": "tower_light",
       "brand": "Generik",
       "model": "Lighting Plant",
-      "icon": "tower_light",
+      "icon": "light_vehicle",
       "type_unit": "TOWER LIGHT",
       "tank_l": 150,
       "fuel": {
@@ -361,7 +361,7 @@
       "cls": "genset",
       "brand": "Generik",
       "model": "Genset",
-      "icon": "genset",
+      "icon": "light_vehicle",
       "type_unit": "GENSET",
       "tank_l": 900,
       "fuel": {
@@ -377,7 +377,7 @@
       "cls": "support",
       "brand": "Generik",
       "model": "Compressor",
-      "icon": "support",
+      "icon": "light_vehicle",
       "type_unit": "COMPRESSOR",
       "tank_l": 50
     },
@@ -386,7 +386,7 @@
       "cls": "support",
       "brand": "Generik",
       "model": "Crane Truck",
-      "icon": "support",
+      "icon": "light_vehicle",
       "type_unit": "CRANE TRUCK",
       "tank_l": 150,
       "fuel": {
@@ -402,7 +402,7 @@
       "cls": "support",
       "brand": "Generik",
       "model": "Forklift",
-      "icon": "support",
+      "icon": "light_vehicle",
       "type_unit": "FORKLIFT"
     },
     {
@@ -410,7 +410,7 @@
       "cls": "support",
       "brand": "Generik",
       "model": "Lowboy",
-      "icon": "support",
+      "icon": "light_vehicle",
       "type_unit": "LOWBOY",
       "tank_l": 200,
       "fuel": {
@@ -426,7 +426,7 @@
       "cls": "support",
       "brand": "Generik",
       "model": "Mesin Las",
-      "icon": "support",
+      "icon": "light_vehicle",
       "type_unit": "MESIN LAS",
       "tank_l": 150
     },
@@ -435,7 +435,7 @@
       "cls": "support",
       "brand": "Generik",
       "model": "Pompa Air",
-      "icon": "support",
+      "icon": "light_vehicle",
       "type_unit": "POMPA AIR"
     },
     {
@@ -443,7 +443,7 @@
       "cls": "support",
       "brand": "Generik",
       "model": "Service Truck",
-      "icon": "support",
+      "icon": "light_vehicle",
       "type_unit": "SERVICE TRUCK",
       "tank_l": 150,
       "fuel": {
@@ -459,7 +459,7 @@
       "cls": "support",
       "brand": "Generik",
       "model": "Telehandler",
-      "icon": "support",
+      "icon": "light_vehicle",
       "type_unit": "TELEHANDLER",
       "tank_l": 150,
       "fuel": {
@@ -475,7 +475,7 @@
       "cls": "support",
       "brand": "Generik",
       "model": "Truck Barang",
-      "icon": "support",
+      "icon": "light_vehicle",
       "type_unit": "TRUCK BARANG",
       "tank_l": 200,
       "fuel": {
@@ -491,7 +491,7 @@
       "cls": "support",
       "brand": "Generik",
       "model": "Tyre Truck",
-      "icon": "support",
+      "icon": "light_vehicle",
       "type_unit": "TYRE TRUCK",
       "tank_l": 100,
       "fuel": {
@@ -507,7 +507,7 @@
       "cls": "support",
       "brand": "Generik",
       "model": "Water Fill",
-      "icon": "support",
+      "icon": "light_vehicle",
       "type_unit": "WATER FILL",
       "tank_l": 150
     },
@@ -516,7 +516,7 @@
       "cls": "support",
       "brand": "Generik",
       "model": "Jenis tidak diketahui",
-      "icon": "support",
+      "icon": "light_vehicle",
       "type_unit": null
     }
   ]

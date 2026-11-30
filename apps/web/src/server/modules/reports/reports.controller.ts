@@ -1,5 +1,6 @@
 import 'server-only'
 import { unitLabel } from '@fms/domain'
+import { UNIT_ID_RE } from '@fms/shared'
 import { loadSiteConfig } from '@fms/shared/config'
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
@@ -16,10 +17,7 @@ async function period(req: Request) {
   return resolvePeriod(q, await siteNow())
 }
 const unitParam = (req: Request) =>
-  z
-    .string()
-    .regex(/^[A-Z]{2}-\d{2,3}$/, tr('Kode unit tidak valid'))
-    .parse(new URL(req.url).searchParams.get('unit'))
+  z.string().regex(UNIT_ID_RE, tr('Kode unit tidak valid')).parse(new URL(req.url).searchParams.get('unit'))
 
 export async function overviewController(req: Request) {
   await requireAccess('overview', 'reports')
@@ -39,10 +37,7 @@ export async function fuelController(req: Request) {
 }
 export async function fuelHourlyController(req: Request, rawId: string) {
   await requireAccess('fuel', 'reports')
-  const id = z
-    .string()
-    .regex(/^[A-Z]{2}-\d{2,3}$/)
-    .parse(rawId)
+  const id = z.string().regex(UNIT_ID_RE).parse(rawId)
   return ok(await service.fuelUnitHourly(id, await period(req)))
 }
 export async function safetyController(req: Request) {

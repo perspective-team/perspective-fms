@@ -1,3 +1,4 @@
+import { UNIT_ID_RE as UNIT_ID } from '@fms/shared'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { Suspense } from 'react'
@@ -7,8 +8,6 @@ import { UnitDetailView } from '@/components/units/unit-detail-view'
 import { currentKeys } from '@/server/auth/access'
 import { pageTitle } from '@/server/i18n'
 import { unitActive } from '@/server/modules/units/units.repository'
-
-const UNIT_ID = /^[A-Z]{2}-\d{2,3}$/
 
 type Props = { params: Promise<{ id: string }> }
 

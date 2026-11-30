@@ -4,7 +4,7 @@ import { geofenceIdSchema } from '../geofences/geofences.schema'
 
 export const fleetDraftSchema = z.object({
   name: z.string().trim().min(3, 'Isi nama fleet minimal 3 huruf.').max(60, 'Nama fleet maksimal 60 huruf.'),
-  loaderUnitId: z.string().regex(/^EX-\d{2}$/, 'Alat muat tidak valid'),
+  loaderUnitId: unitIdSchema,
   materialCode: z.string().regex(/^[A-Z][A-Z0-9_]{1,9}$/, 'Material tidak valid'),
   dumpGeofenceId: geofenceIdSchema,
   truckIds: z.array(unitIdSchema).max(20).default([]),

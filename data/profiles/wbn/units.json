@@ -16,10 +16,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC3012",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "865166973562726",
@@ -30,7 +29,7 @@
       },
       "operators": {
         "A": "OPR-W0551",
-        "B": "OPR-W0181"
+        "B": "OPR-W0018"
       }
     },
     {
@@ -49,10 +48,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP05",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "869027534832880",
@@ -62,8 +60,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0224",
-        "B": "OPR-W0412"
+        "A": "OPR-W0127",
+        "B": "OPR-W0224"
       }
     },
     {
@@ -82,10 +80,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "WS",
         "status": "breakdown",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "861830213364372",
@@ -95,8 +92,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0313",
-        "B": "OPR-W0128"
+        "A": "OPR-W0270",
+        "B": "OPR-W0313"
       }
     },
     {
@@ -115,10 +112,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "WS",
         "status": "breakdown",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "863674396100555",
@@ -129,7 +125,7 @@
       },
       "operators": {
         "A": "OPR-W0499",
-        "B": "OPR-W0029"
+        "B": "OPR-W0128"
       }
     },
     {
@@ -148,10 +144,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "PARK",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "862785378417778",
@@ -161,7 +156,7 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0499",
+        "A": "OPR-W0500",
         "B": "OPR-W0390"
       }
     },
@@ -181,10 +176,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC3012",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "861783539551968",
@@ -214,10 +208,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "PARK",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "864915211529648",
@@ -227,7 +220,7 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0455",
+        "A": "OPR-W0456",
         "B": "OPR-W0487"
       }
     },
@@ -247,10 +240,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "PARK",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "865733868806705",
@@ -261,7 +253,7 @@
       },
       "operators": {
         "A": "OPR-W0304",
-        "B": "OPR-W0181"
+        "B": "OPR-W0182"
       }
     },
     {
@@ -280,10 +272,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP05",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "861415548423766",
@@ -313,10 +304,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "WS",
         "status": "breakdown",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "869926248937224",
@@ -326,8 +316,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0271",
-        "B": "OPR-W0538"
+        "A": "OPR-W0276",
+        "B": "OPR-W0541"
       }
     },
     {
@@ -346,10 +336,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC187",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "863626689961032",
@@ -379,10 +368,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC217",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "864203319110120",
@@ -412,10 +400,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC245",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "862363776291037",
@@ -445,10 +432,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC179",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "869924697098206",
@@ -478,10 +464,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC282",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "864997274960496",
@@ -511,10 +496,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP02",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "865716479700603",
@@ -544,10 +528,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP02",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "867467674672311",
@@ -558,7 +541,7 @@
       },
       "operators": {
         "A": "OPR-W0118",
-        "B": "OPR-W0304"
+        "B": "OPR-W0041"
       }
     },
     {
@@ -577,10 +560,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC245",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "864635823862283",
@@ -610,10 +592,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "WS",
         "status": "breakdown",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "860186286734573",
@@ -643,10 +624,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "PARK",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "869105092203980",
@@ -656,7 +636,7 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0410",
+        "A": "OPR-W0412",
         "B": "OPR-W0236"
       }
     },
@@ -676,10 +656,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "WS",
         "status": "breakdown",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "862364004978487",
@@ -689,8 +668,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0174",
-        "B": "OPR-W0306"
+        "A": "OPR-W0306",
+        "B": "OPR-W0174"
       }
     },
     {
@@ -709,10 +688,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC175",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "864292162163133",
@@ -722,8 +700,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0217",
-        "B": "OPR-W0433"
+        "A": "OPR-W0433",
+        "B": "OPR-W0217"
       }
     },
     {
@@ -742,10 +720,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP02",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "869228114912163",
@@ -755,8 +732,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0501",
-        "B": "OPR-W0075"
+        "A": "OPR-W0013",
+        "B": "OPR-W0501"
       }
     },
     {
@@ -775,10 +752,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC248",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "867827818167325",
@@ -808,10 +784,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC187",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "865103836978856",
@@ -821,8 +796,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0158",
-        "B": "OPR-W0340"
+        "A": "OPR-W0340",
+        "B": "OPR-W0158"
       }
     },
     {
@@ -841,10 +816,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC175",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "865248692050820",
@@ -874,10 +848,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP02",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "867639305552605",
@@ -907,10 +880,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC175",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "864978512705139",
@@ -940,10 +912,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC282",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "867452170986391",
@@ -953,8 +924,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0310",
-        "B": "OPR-W0087"
+        "A": "OPR-W0632",
+        "B": "OPR-W0310"
       }
     },
     {
@@ -973,10 +944,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC245",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "869839073823349",
@@ -1006,10 +976,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "PARK",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "861652919366546",
@@ -1019,7 +988,7 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0276",
+        "A": "OPR-W0277",
         "B": "OPR-W0209"
       }
     },
@@ -1039,10 +1008,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC179",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "860797902472741",
@@ -1072,10 +1040,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC288",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "860313026959956",
@@ -1105,10 +1072,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "WS",
         "status": "breakdown",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "868534739193991",
@@ -1118,7 +1084,7 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0636",
+        "A": "OPR-W0501",
         "B": "OPR-W0123"
       }
     },
@@ -1138,10 +1104,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC288",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "868910177244242",
@@ -1171,10 +1136,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC287",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "869985306537820",
@@ -1204,10 +1168,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC287",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "868237191309297",
@@ -1237,10 +1200,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC288",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "865664413304435",
@@ -1270,10 +1232,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC245",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "869195438292560",
@@ -1303,10 +1264,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC282",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "869233718638147",
@@ -1336,10 +1296,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC217",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "860860702257148",
@@ -1369,10 +1328,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC289",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "862146176080024",
@@ -1382,7 +1340,7 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0136",
+        "A": "OPR-W0079",
         "B": "OPR-W0075"
       }
     },
@@ -1402,10 +1360,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC290",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "861327566486055",
@@ -1435,10 +1392,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC290",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "865281718610747",
@@ -1468,10 +1424,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC289",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "863304920699137",
@@ -1501,10 +1456,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC179",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "860483231556600",
@@ -1514,8 +1468,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0459",
-        "B": "OPR-W0298"
+        "A": "OPR-W0410",
+        "B": "OPR-W0459"
       }
     },
     {
@@ -1534,10 +1488,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC179",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "860827295499102",
@@ -1567,10 +1520,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC187",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "863626866874486",
@@ -1600,10 +1552,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC217",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "867541333311894",
@@ -1613,7 +1564,7 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0456",
+        "A": "OPR-W0455",
         "B": "OPR-W0629"
       }
     },
@@ -1633,10 +1584,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC287",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "864899819874747",
@@ -1646,8 +1596,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0184",
-        "B": "OPR-W0271"
+        "A": "OPR-W0075",
+        "B": "OPR-W0184"
       }
     },
     {
@@ -1666,10 +1616,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC248",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "867020276042500",
@@ -1680,7 +1629,7 @@
       },
       "operators": {
         "A": "OPR-W0318",
-        "B": "OPR-W0537"
+        "B": "OPR-W0077"
       }
     },
     {
@@ -1699,10 +1648,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC289",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "869917646732900",
@@ -1712,7 +1660,7 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0600",
+        "A": "OPR-W0167",
         "B": "OPR-W0027"
       }
     },
@@ -1732,10 +1680,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC248",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "862263321490724",
@@ -1765,10 +1712,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC290",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "861304914459525",
@@ -1798,10 +1744,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC288",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "862503029845722",
@@ -1812,7 +1757,7 @@
       },
       "operators": {
         "A": "OPR-W0175",
-        "B": "OPR-W0507"
+        "B": "OPR-W0156"
       }
     },
     {
@@ -1831,10 +1776,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP05",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "863950580926254",
@@ -1844,7 +1788,7 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0155",
+        "A": "OPR-W0315",
         "B": "OPR-W0143"
       }
     },
@@ -1864,10 +1808,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC3012",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "861991696153292",
@@ -1897,10 +1840,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
-        "status": "breakdown",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "node": "LP05",
+        "status": "operating",
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "866710416096660",
@@ -1930,10 +1872,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "WS",
         "status": "breakdown",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "865125893457336",
@@ -1943,8 +1884,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0187",
-        "B": "OPR-W0027"
+        "A": "OPR-W0200",
+        "B": "OPR-W0034"
       }
     },
     {
@@ -1963,10 +1904,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP05",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "864785199983434",
@@ -1996,10 +1936,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
-        "status": "breakdown",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "node": "LP_EXC243",
+        "status": "operating",
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "868210429215887",
@@ -2009,7 +1948,7 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0231",
+        "A": "OPR-W0128",
         "B": "OPR-W0129"
       }
     },
@@ -2029,10 +1968,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "PARK",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "866157492815809",
@@ -2062,10 +2000,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "PARK",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "861710971502493",
@@ -2076,7 +2013,7 @@
       },
       "operators": {
         "A": "OPR-W0370",
-        "B": "OPR-W0490"
+        "B": "OPR-W0518"
       }
     },
     {
@@ -2095,10 +2032,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "PARK",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "867693369880533",
@@ -2128,10 +2064,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "PARK",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "860079185764256",
@@ -2141,8 +2076,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0420",
-        "B": "OPR-W0005"
+        "A": "OPR-W0178",
+        "B": "OPR-W0420"
       }
     },
     {
@@ -2161,10 +2096,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "WS",
         "status": "breakdown",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "864092527326622",
@@ -2194,10 +2128,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "PARK",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "866530335770618",
@@ -2208,7 +2141,7 @@
       },
       "operators": {
         "A": "OPR-W0509",
-        "B": "OPR-W0549"
+        "B": "OPR-W0519"
       }
     },
     {
@@ -2227,10 +2160,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "WS",
         "status": "breakdown",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "865630084811156",
@@ -2241,7 +2173,7 @@
       },
       "operators": {
         "A": "OPR-W0108",
-        "B": "OPR-W0420"
+        "B": "OPR-W0006"
       }
     },
     {
@@ -2260,10 +2192,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "PARK",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "866443721542414",
@@ -2293,10 +2224,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "WS",
         "status": "breakdown",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "864240509616602",
@@ -2306,7 +2236,7 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0108",
+        "A": "OPR-W0299",
         "B": "OPR-W0178"
       }
     },
@@ -2326,10 +2256,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "PARK",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "862020363017976",
@@ -2359,10 +2288,9 @@
       "status_hint": "scrap",
       "hm_remarks": "PLAN SCRAP",
       "initial": {
-        "node": null,
+        "node": "WS",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "869476175154961",
@@ -2372,7 +2300,7 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0108",
+        "A": "OPR-W0179",
         "B": "OPR-W0353"
       }
     },
@@ -2392,10 +2320,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "PARK",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "865015853820955",
@@ -2425,10 +2352,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "PARK",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "861979072266694",
@@ -2439,7 +2365,7 @@
       },
       "operators": {
         "A": "OPR-W0161",
-        "B": "OPR-W0234"
+        "B": "OPR-W0244"
       }
     },
     {
@@ -2458,10 +2384,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "PARK",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "863819364996496",
@@ -2471,7 +2396,7 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0418",
+        "A": "OPR-W0419",
         "B": "OPR-W0248"
       }
     },
@@ -2491,10 +2416,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "PARK",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "867097335865613",
@@ -2524,10 +2448,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "PARK",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "864283016682081",
@@ -2557,10 +2480,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "PARK",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "864411403283591",
@@ -2570,7 +2492,7 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0622",
+        "A": "OPR-W0162",
         "B": "OPR-W0192"
       }
     },
@@ -2590,10 +2512,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP01",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "864124888226427",
@@ -2604,7 +2525,7 @@
       },
       "operators": {
         "A": "OPR-W0561",
-        "B": "OPR-W0320"
+        "B": "OPR-W0246"
       }
     },
     {
@@ -2623,10 +2544,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "WS",
         "status": "breakdown",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "866089233073498",
@@ -2656,10 +2576,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP04",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "860878664443797",
@@ -2670,7 +2589,7 @@
       },
       "operators": {
         "A": "OPR-W0024",
-        "B": "OPR-W0054"
+        "B": "OPR-W0050"
       }
     },
     {
@@ -2689,10 +2608,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "PF1",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "865651314348864",
@@ -2702,7 +2620,7 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0372",
+        "A": "OPR-W0057",
         "B": "OPR-W0267"
       }
     },
@@ -2722,10 +2640,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC175",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "863947169956349",
@@ -2755,10 +2672,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC179",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "860871138571271",
@@ -2768,8 +2684,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0475",
-        "B": "OPR-W0044"
+        "A": "OPR-W0520",
+        "B": "OPR-W0475"
       }
     },
     {
@@ -2788,10 +2704,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
-        "status": "breakdown",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "node": "LP_BLB05",
+        "status": "standby",
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "864273106906863",
@@ -2802,7 +2717,7 @@
       },
       "operators": {
         "A": "OPR-W0627",
-        "B": "OPR-W0086"
+        "B": "OPR-W0033"
       }
     },
     {
@@ -2821,10 +2736,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
-        "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "node": "LP_EXC181",
+        "status": "standby",
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "860356818349760",
@@ -2854,10 +2768,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "WS",
         "status": "breakdown",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "862853174071616",
@@ -2887,10 +2800,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "PF2",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "867727031258494",
@@ -2920,10 +2832,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "PARK",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "864175569316844",
@@ -2934,7 +2845,7 @@
       },
       "operators": {
         "A": "OPR-W0246",
-        "B": "OPR-W0168"
+        "B": "OPR-W0605"
       }
     },
     {
@@ -2953,10 +2864,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC187",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "862623482654499",
@@ -2986,10 +2896,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "PARK",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "865559641486937",
@@ -2999,7 +2908,7 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0309",
+        "A": "OPR-W0319",
         "B": "OPR-W0296"
       }
     },
@@ -3019,10 +2928,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "WS",
         "status": "breakdown",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "865924952443400",
@@ -3052,10 +2960,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "PF3",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "867703155472431",
@@ -3085,10 +2992,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "WS",
         "status": "breakdown",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "865761488919155",
@@ -3118,10 +3024,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "PF4",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "868704394659395",
@@ -3131,8 +3036,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0168",
-        "B": "OPR-W0246"
+        "A": "OPR-W0076",
+        "B": "OPR-W0168"
       }
     },
     {
@@ -3151,10 +3056,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "PARK",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "863105561290206",
@@ -3164,7 +3068,7 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0561",
+        "A": "OPR-W0605",
         "B": "OPR-W0441"
       }
     },
@@ -3184,10 +3088,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "PF5",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "862209009337111",
@@ -3198,7 +3101,7 @@
       },
       "operators": {
         "A": "OPR-W0440",
-        "B": "OPR-W0508"
+        "B": "OPR-W0148"
       }
     },
     {
@@ -3217,10 +3120,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "PF6",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "860188626294475",
@@ -3250,10 +3152,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "PARK",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "862217537246905",
@@ -3283,10 +3184,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP05",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "868385790805336",
@@ -3316,10 +3216,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "PARK",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "864203602182588",
@@ -3329,8 +3228,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0561",
-        "B": "OPR-W0234"
+        "A": "OPR-W0234",
+        "B": "OPR-W0620"
       }
     },
     {
@@ -3349,10 +3248,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
-        "status": "breakdown",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "node": "LP_BLB09",
+        "status": "standby",
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "860673101074933",
@@ -3382,10 +3280,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC217",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "860837719508791",
@@ -3415,10 +3312,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "PF7",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "869179720707019",
@@ -3448,10 +3344,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "PS1",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "862320842188987",
@@ -3461,7 +3356,7 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0076",
+        "A": "OPR-W0301",
         "B": "OPR-W0369"
       }
     },
@@ -3481,10 +3376,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC243",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "865818818186824",
@@ -3495,7 +3389,7 @@
       },
       "operators": {
         "A": "OPR-W0106",
-        "B": "OPR-W0513"
+        "B": "OPR-W0242"
       }
     },
     {
@@ -3514,10 +3408,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC245",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "869929370209370",
@@ -3547,10 +3440,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP02",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "861232425003248",
@@ -3560,8 +3452,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0602",
-        "B": "OPR-W0505"
+        "A": "OPR-W0505",
+        "B": "OPR-W0602"
       }
     },
     {
@@ -3580,10 +3472,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "PARK",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "867867440151354",
@@ -3613,10 +3504,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC248",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "863736670672138",
@@ -3646,10 +3536,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "PARK",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "866155526926435",
@@ -3659,8 +3548,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0513",
-        "B": "OPR-W0481"
+        "A": "OPR-W0522",
+        "B": "OPR-W0513"
       }
     },
     {
@@ -3679,10 +3568,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "PS2",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "868010088051611",
@@ -3712,10 +3600,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC282",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "868324104209738",
@@ -3745,10 +3632,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
-        "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "node": "LP_EXC283",
+        "status": "standby",
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "864492608198637",
@@ -3758,7 +3644,7 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0086",
+        "A": "OPR-W0166",
         "B": "OPR-W0403"
       }
     },
@@ -3778,10 +3664,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "PS3",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "863006831594167",
@@ -3811,10 +3696,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP01",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "866785970779778",
@@ -3824,7 +3708,7 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0054",
+        "A": "OPR-W0508",
         "B": "OPR-W0234"
       }
     },
@@ -3844,10 +3728,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC287",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "863088294663127",
@@ -3877,10 +3760,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC288",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "865268830548884",
@@ -3910,10 +3792,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC289",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "869937644158617",
@@ -3943,10 +3824,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC290",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "864858810725026",
@@ -3976,10 +3856,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "PARK",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "864293854162043",
@@ -3989,7 +3868,7 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0146",
+        "A": "OPR-W0147",
         "B": "OPR-W0485"
       }
     },
@@ -4009,10 +3888,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "PARK",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "860587955262387",
@@ -4042,10 +3920,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC3012",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "862936908157486",
@@ -4055,8 +3932,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0622",
-        "B": "OPR-W0467"
+        "A": "OPR-W0467",
+        "B": "OPR-W0622"
       }
     },
     {
@@ -4075,10 +3952,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "PARK",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "860860208365134",
@@ -4088,7 +3964,7 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0232",
+        "A": "OPR-W0210",
         "B": "OPR-W0497"
       }
     },
@@ -4108,10 +3984,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "WS",
         "status": "breakdown",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "868960365905171",
@@ -4122,7 +3997,7 @@
       },
       "operators": {
         "A": "OPR-W0023",
-        "B": "OPR-W0622"
+        "B": "OPR-W0627"
       }
     },
     {
@@ -4141,10 +4016,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "PARK",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "861624502731409",
@@ -4154,8 +4028,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0379",
-        "B": "OPR-W0210"
+        "A": "OPR-W0622",
+        "B": "OPR-W0435"
       }
     },
     {
@@ -4174,10 +4048,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "PARK",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "861426796422699",
@@ -4207,10 +4080,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "PARK",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "869653751115747",
@@ -4240,10 +4112,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
-        "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "node": "LP_TF9",
+        "status": "standby",
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "868761169723306",
@@ -4254,7 +4125,7 @@
       },
       "operators": {
         "A": "OPR-W0242",
-        "B": "OPR-W0165"
+        "B": "OPR-W0467"
       }
     },
     {
@@ -4273,10 +4144,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "PARK",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "866975536718454",
@@ -4286,7 +4156,7 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0508",
+        "A": "OPR-W0512",
         "B": "OPR-W0106"
       }
     },
@@ -4306,10 +4176,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP04",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "868261424533316",
@@ -4339,10 +4208,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "PF1",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "864052187489068",
@@ -4372,10 +4240,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "PF2",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "869021843002767",
@@ -4385,8 +4252,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0319",
-        "B": "OPR-W0260"
+        "A": "OPR-W0497",
+        "B": "OPR-W0319"
       }
     },
     {
@@ -4405,10 +4272,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "WS",
         "status": "breakdown",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "869026289028179",
@@ -4438,10 +4304,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP02",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "862895079537753",
@@ -4451,7 +4316,7 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0037",
+        "A": "OPR-W0038",
         "B": "OPR-W0427"
       }
     },
@@ -4471,10 +4336,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC248",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "863257543389611",
@@ -4504,10 +4368,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC290",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "864105110185180",
@@ -4517,7 +4380,7 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0589",
+        "A": "OPR-W0610",
         "B": "OPR-W0565"
       }
     },
@@ -4537,10 +4400,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "WS",
         "status": "breakdown",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "861353916282121",
@@ -4570,10 +4432,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP05",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "860245800964093",
@@ -4603,10 +4464,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC288",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "866906665449039",
@@ -4616,8 +4476,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0266",
-        "B": "OPR-W0597"
+        "A": "OPR-W0396",
+        "B": "OPR-W0266"
       }
     },
     {
@@ -4636,10 +4496,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC287",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "866263683526888",
@@ -4669,10 +4528,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC282",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "866013731612300",
@@ -4702,10 +4560,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC217",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "865711406662462",
@@ -4735,10 +4592,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC179",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "867650945738859",
@@ -4768,10 +4624,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC187",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "860603945777756",
@@ -4801,10 +4656,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC245",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "866320331864353",
@@ -4834,10 +4688,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC3012",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "862801008682351",
@@ -4847,8 +4700,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0067",
-        "B": "OPR-W0220"
+        "A": "OPR-W0597",
+        "B": "OPR-W0067"
       }
     },
     {
@@ -4867,10 +4720,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC289",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "861406809546590",
@@ -4880,7 +4732,7 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0037",
+        "A": "OPR-W0069",
         "B": "OPR-W0195"
       }
     },
@@ -4900,10 +4752,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC175",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "860405687855396",
@@ -4933,10 +4784,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC243",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "863843348279670",
@@ -4966,10 +4816,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC181",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "866369384089292",
@@ -4979,7 +4828,7 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0322",
+        "A": "OPR-W0377",
         "B": "OPR-W0610"
       }
     },
@@ -4999,10 +4848,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC283",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "861289963860107",
@@ -5012,7 +4860,7 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0038",
+        "A": "OPR-W0055",
         "B": "OPR-W0611"
       }
     },
@@ -5032,10 +4880,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_BLB09",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "862733124191598",
@@ -5065,10 +4912,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_BLB05",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "861756753855761",
@@ -5079,7 +4925,7 @@
       },
       "operators": {
         "A": "OPR-W0001",
-        "B": "OPR-W0321"
+        "B": "OPR-W0043"
       }
     },
     {
@@ -5098,10 +4944,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "WS",
         "status": "breakdown",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "862000314939272",
@@ -5112,7 +4957,7 @@
       },
       "operators": {
         "A": "OPR-W0322",
-        "B": "OPR-W0589"
+        "B": "OPR-W0001"
       }
     },
     {
@@ -5131,10 +4976,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_TF9",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "869648623104450",
@@ -5164,10 +5008,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "J1",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "866677653023143",
@@ -5177,8 +5020,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0058",
-        "B": "OPR-W0502"
+        "A": "OPR-W0406",
+        "B": "OPR-W0275"
       }
     },
     {
@@ -5197,10 +5040,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "J2",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "869114080775202",
@@ -5230,10 +5072,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "J3",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "864167742244239",
@@ -5244,7 +5085,7 @@
       },
       "operators": {
         "A": "OPR-W0591",
-        "B": "OPR-W0406"
+        "B": "OPR-W0415"
       }
     },
     {
@@ -5263,10 +5104,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "JFS",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "861289313959806",
@@ -5296,10 +5136,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "DT_IN",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "861375478708155",
@@ -5310,7 +5149,7 @@
       },
       "operators": {
         "A": "OPR-W0415",
-        "B": "OPR-W0273"
+        "B": "OPR-W0406"
       }
     },
     {
@@ -5329,10 +5168,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "PARK",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "865406798964317",
@@ -5343,7 +5181,7 @@
       },
       "operators": {
         "A": "OPR-W0544",
-        "B": "OPR-W0406"
+        "B": "OPR-W0574"
       }
     },
     {
@@ -5362,10 +5200,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "WS",
         "status": "breakdown",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "865021629305931",
@@ -5375,8 +5212,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0544",
-        "B": "OPR-W0574"
+        "A": "OPR-W0466",
+        "B": "OPR-W0544"
       }
     },
     {
@@ -5395,10 +5232,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "PARK",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "869871454835910",
@@ -5408,8 +5244,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0544",
-        "B": "OPR-W0574"
+        "A": "OPR-W0248",
+        "B": "OPR-W0069"
       }
     },
     {
@@ -5428,10 +5264,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "DB_IN",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "866899573014989",
@@ -5441,8 +5276,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0567",
-        "B": "OPR-W0103"
+        "A": "OPR-W0212",
+        "B": "OPR-W0567"
       }
     },
     {
@@ -5461,10 +5296,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "PU_TOP",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "860193300692057",
@@ -5494,10 +5328,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "PU_WEST",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "868255600943562",
@@ -5507,8 +5340,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0103",
-        "B": "OPR-W0567"
+        "A": "OPR-W0567",
+        "B": "OPR-W0103"
       }
     },
     {
@@ -5527,10 +5360,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "PS_TOP",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "865098911484375",
@@ -5540,8 +5372,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0324",
-        "B": "OPR-W0566"
+        "A": "OPR-W0566",
+        "B": "OPR-W0324"
       }
     },
     {
@@ -5560,10 +5392,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "J1",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "865524387934999",
@@ -5593,10 +5424,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "J2",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "867406026796510",
@@ -5607,7 +5437,7 @@
       },
       "operators": {
         "A": "OPR-W0159",
-        "B": "OPR-W0412"
+        "B": "OPR-W0155"
       }
     },
     {
@@ -5626,10 +5456,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "J3",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "865709804507696",
@@ -5659,10 +5488,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "JFS",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "863866620408079",
@@ -5692,10 +5520,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "DT_IN",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "869887292957035",
@@ -5705,7 +5532,7 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0046",
+        "A": "OPR-W0113",
         "B": "OPR-W0159"
       }
     },
@@ -5725,10 +5552,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "WS",
         "status": "breakdown",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "863263200202130",
@@ -5758,10 +5584,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "DB_IN",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "860195342283373",
@@ -5771,7 +5596,7 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0159",
+        "A": "OPR-W0286",
         "B": "OPR-W0594"
       }
     },
@@ -5791,10 +5616,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "FS",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "865925283068364",
@@ -5824,10 +5648,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "FS",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "865301597452162",
@@ -5857,10 +5680,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "FS",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "866923227369518",
@@ -5890,10 +5712,9 @@
       "status_hint": "scrap",
       "hm_remarks": "PLAN SCRAP",
       "initial": {
-        "node": null,
+        "node": "WS",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "863103376688734",
@@ -5903,8 +5724,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0202",
-        "B": "OPR-W0535"
+        "A": "OPR-W0361",
+        "B": "OPR-W0089"
       }
     },
     {
@@ -5923,10 +5744,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "FS",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "861043855517778",
@@ -5956,10 +5776,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "FS",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "869630903422949",
@@ -5989,10 +5808,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "FS",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "867502062620631",
@@ -6022,10 +5840,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "FS",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "864901603913474",
@@ -6036,7 +5853,7 @@
       },
       "operators": {
         "A": "OPR-W0082",
-        "B": "OPR-W0432"
+        "B": "OPR-W0468"
       }
     },
     {
@@ -6055,10 +5872,9 @@
       "status_hint": "scrap",
       "hm_remarks": "PLAN SCRAP",
       "initial": {
-        "node": null,
+        "node": "WS",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "863049776003564",
@@ -6069,7 +5885,7 @@
       },
       "operators": {
         "A": "OPR-W0607",
-        "B": "OPR-W0432"
+        "B": "OPR-W0202"
       }
     },
     {
@@ -6088,10 +5904,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "OFF",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "863869258233639",
@@ -6121,10 +5936,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "WS",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "862774772880680",
@@ -6135,7 +5949,7 @@
       },
       "operators": {
         "A": "OPR-W0331",
-        "B": "OPR-W0534"
+        "B": "OPR-W0062"
       }
     },
     {
@@ -6154,10 +5968,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "OFF",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "863648557270150",
@@ -6168,7 +5981,7 @@
       },
       "operators": {
         "A": "OPR-W0333",
-        "B": "OPR-W0549"
+        "B": "OPR-W0534"
       }
     },
     {
@@ -6187,10 +6000,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "WS",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "860338627856402",
@@ -6201,7 +6013,7 @@
       },
       "operators": {
         "A": "OPR-W0205",
-        "B": "OPR-W0549"
+        "B": "OPR-W0070"
       }
     },
     {
@@ -6220,10 +6032,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "OFF",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "869698062552125",
@@ -6253,10 +6064,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "WS",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "869741668397704",
@@ -6286,10 +6096,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "OFF",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "869186388585992",
@@ -6319,10 +6128,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "WS",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "863778316712339",
@@ -6332,8 +6140,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0188",
-        "B": "OPR-W0189"
+        "A": "OPR-W0189",
+        "B": "OPR-W0188"
       }
     },
     {
@@ -6352,10 +6160,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "OFF",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "860663498006928",
@@ -6385,10 +6192,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "WS",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "868013975328646",
@@ -6418,10 +6224,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "OFF",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "863240431115370",
@@ -6431,8 +6236,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0631",
-        "B": "OPR-W0160"
+        "A": "OPR-W0635",
+        "B": "OPR-W0170"
       }
     },
     {
@@ -6451,10 +6256,9 @@
       "status_hint": null,
       "hm_remarks": "REKLAMASI",
       "initial": {
-        "node": null,
+        "node": "WS",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "865852578616718",
@@ -6465,7 +6269,7 @@
       },
       "operators": {
         "A": "OPR-W0285",
-        "B": "OPR-W0188"
+        "B": "OPR-W0189"
       }
     },
     {
@@ -6484,10 +6288,9 @@
       "status_hint": null,
       "hm_remarks": "GA",
       "initial": {
-        "node": null,
+        "node": "OFF",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "862174574180252",
@@ -6497,8 +6300,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0294",
-        "B": "OPR-W0110"
+        "A": "OPR-W0110",
+        "B": "OPR-W0294"
       }
     },
     {
@@ -6517,10 +6320,9 @@
       "status_hint": null,
       "hm_remarks": "LOGISTIC KR",
       "initial": {
-        "node": null,
+        "node": "WS",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "860268049184188",
@@ -6550,10 +6352,9 @@
       "status_hint": null,
       "hm_remarks": "GA",
       "initial": {
-        "node": null,
+        "node": "OFF",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "863723970156275",
@@ -6564,7 +6365,7 @@
       },
       "operators": {
         "A": "OPR-W0107",
-        "B": "OPR-W0623"
+        "B": "OPR-W0233"
       }
     },
     {
@@ -6583,10 +6384,9 @@
       "status_hint": null,
       "hm_remarks": "MINING",
       "initial": {
-        "node": null,
+        "node": "WS",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "867557975043915",
@@ -6616,10 +6416,9 @@
       "status_hint": null,
       "hm_remarks": "MTC TOFU",
       "initial": {
-        "node": null,
+        "node": "OFF",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "868338818174363",
@@ -6629,7 +6428,7 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0354",
+        "A": "OPR-W0357",
         "B": "OPR-W0548"
       }
     },
@@ -6649,10 +6448,9 @@
       "status_hint": null,
       "hm_remarks": "GA",
       "initial": {
-        "node": null,
+        "node": "WS",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "865533925569278",
@@ -6663,7 +6461,7 @@
       },
       "operators": {
         "A": "OPR-W0549",
-        "B": "OPR-W0623"
+        "B": "OPR-W0637"
       }
     },
     {
@@ -6682,10 +6480,9 @@
       "status_hint": null,
       "hm_remarks": "HSET",
       "initial": {
-        "node": null,
+        "node": "OFF",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "865892831135111",
@@ -6715,10 +6512,9 @@
       "status_hint": null,
       "hm_remarks": "MPE",
       "initial": {
-        "node": null,
+        "node": "WS",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "866500176852862",
@@ -6748,10 +6544,9 @@
       "status_hint": null,
       "hm_remarks": "HSET",
       "initial": {
-        "node": null,
+        "node": "OFF",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "862467407717916",
@@ -6781,10 +6576,9 @@
       "status_hint": null,
       "hm_remarks": "MINING",
       "initial": {
-        "node": null,
+        "node": "WS",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "861727375708190",
@@ -6794,7 +6588,7 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0107",
+        "A": "OPR-W0447",
         "B": "OPR-W0623"
       }
     },
@@ -6814,10 +6608,9 @@
       "status_hint": null,
       "hm_remarks": "MINING",
       "initial": {
-        "node": null,
+        "node": "OFF",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "867286346564697",
@@ -6847,10 +6640,9 @@
       "status_hint": null,
       "hm_remarks": "MPE",
       "initial": {
-        "node": null,
+        "node": "WS",
         "status": "breakdown",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "865359192327208",
@@ -6860,8 +6652,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0317",
-        "B": "OPR-W0045"
+        "A": "OPR-W0045",
+        "B": "OPR-W0317"
       }
     },
     {
@@ -6880,10 +6672,9 @@
       "status_hint": null,
       "hm_remarks": "MTC KR",
       "initial": {
-        "node": null,
+        "node": "WS",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "867660652251874",
@@ -6893,7 +6684,7 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0012",
+        "A": "OPR-W0019",
         "B": "OPR-W0030"
       }
     },
@@ -6913,10 +6704,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "OFF",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "861622429610418",
@@ -6926,8 +6716,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0434",
-        "B": "OPR-W0045"
+        "A": "OPR-W0030",
+        "B": "OPR-W0434"
       }
     },
     {
@@ -6946,10 +6736,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "WS",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "863615168699012",
@@ -6960,7 +6749,7 @@
       },
       "operators": {
         "A": "OPR-W0012",
-        "B": "OPR-W0172"
+        "B": "OPR-W0173"
       }
     },
     {
@@ -6979,10 +6768,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "OFF",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "866913364651288",
@@ -6992,8 +6780,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0188",
-        "B": "OPR-W0637"
+        "A": "OPR-W0190",
+        "B": "OPR-W0012"
       }
     },
     {
@@ -7012,10 +6800,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "WS",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "860797864412085",
@@ -7045,10 +6832,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "OFF",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "860399771084729",
@@ -7078,10 +6864,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "WS",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "866327651680627",
@@ -7111,10 +6896,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "OFF",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "862669397897370",
@@ -7125,7 +6909,7 @@
       },
       "operators": {
         "A": "OPR-W0109",
-        "B": "OPR-W0592"
+        "B": "OPR-W0285"
       }
     },
     {
@@ -7144,10 +6928,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "WS",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "862389252249697",
@@ -7177,10 +6960,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "OFF",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "868877698757871",
@@ -7210,10 +6992,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "WS",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "865258927561138",
@@ -7243,10 +7024,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "OFF",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "867340556478154",
@@ -7276,10 +7056,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "WS",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "869738873319893",
@@ -7289,8 +7068,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0593",
-        "B": "OPR-W0447"
+        "A": "OPR-W0617",
+        "B": "OPR-W0454"
       }
     },
     {
@@ -7309,10 +7088,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "OFF",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "864159313048999",
@@ -7322,8 +7100,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0617",
-        "B": "OPR-W0294"
+        "A": "OPR-W0623",
+        "B": "OPR-W0332"
       }
     },
     {
@@ -7342,10 +7120,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "WS",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "860312365419171",
@@ -7355,7 +7132,7 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0294",
+        "A": "OPR-W0314",
         "B": "OPR-W0421"
       }
     },
@@ -7375,10 +7152,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP02",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "866502817735412",
@@ -7408,10 +7184,9 @@
       "status_hint": "scrap",
       "hm_remarks": "PLAN SCRAP",
       "initial": {
-        "node": null,
+        "node": "WS",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "866487556788869",
@@ -7441,10 +7216,9 @@
       "status_hint": "scrap",
       "hm_remarks": "PLAN SCRAP",
       "initial": {
-        "node": null,
+        "node": "WS",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "860713531591890",
@@ -7474,10 +7248,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC248",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "866741054970435",
@@ -7488,7 +7261,7 @@
       },
       "operators": {
         "A": "OPR-W0003",
-        "B": "OPR-W0319"
+        "B": "OPR-W0320"
       }
     },
     {
@@ -7507,10 +7280,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC290",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "860478223522367",
@@ -7521,7 +7293,7 @@
       },
       "operators": {
         "A": "OPR-W0011",
-        "B": "OPR-W0627"
+        "B": "OPR-W0628"
       }
     },
     {
@@ -7540,10 +7312,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP05",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "860823660715765",
@@ -7573,10 +7344,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC288",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "863728301043520",
@@ -7606,10 +7376,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC287",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "864491669235624",
@@ -7619,7 +7388,7 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0419",
+        "A": "OPR-W0422",
         "B": "OPR-W0505"
       }
     },
@@ -7639,10 +7408,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC282",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "869284696972638",
@@ -7653,7 +7421,7 @@
       },
       "operators": {
         "A": "OPR-W0414",
-        "B": "OPR-W0441"
+        "B": "OPR-W0442"
       }
     },
     {
@@ -7672,10 +7440,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC217",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "868174252859797",
@@ -7685,7 +7452,7 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0075",
+        "A": "OPR-W0077",
         "B": "OPR-W0458"
       }
     },
@@ -7705,10 +7472,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC179",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "861631163720424",
@@ -7738,10 +7504,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC187",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "868396682103083",
@@ -7751,8 +7516,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0455",
-        "B": "OPR-W0435"
+        "A": "OPR-W0457",
+        "B": "OPR-W0437"
       }
     },
     {
@@ -7771,10 +7536,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC245",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "865186161513240",
@@ -7785,7 +7549,7 @@
       },
       "operators": {
         "A": "OPR-W0476",
-        "B": "OPR-W0177"
+        "B": "OPR-W0180"
       }
     },
     {
@@ -7804,10 +7568,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC3012",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "861590879244048",
@@ -7837,10 +7600,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC289",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "865551205041942",
@@ -7851,7 +7613,7 @@
       },
       "operators": {
         "A": "OPR-W0297",
-        "B": "OPR-W0567"
+        "B": "OPR-W0568"
       }
     },
     {
@@ -7870,10 +7632,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC175",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "863563703716336",
@@ -7884,7 +7645,7 @@
       },
       "operators": {
         "A": "OPR-W0446",
-        "B": "OPR-W0105"
+        "B": "OPR-W0107"
       }
     },
     {
@@ -7903,10 +7664,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC243",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "869870664831923",
@@ -7916,7 +7676,7 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0127",
+        "A": "OPR-W0129",
         "B": "OPR-W0315"
       }
     },
@@ -7936,10 +7696,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC181",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "867763887878732",
@@ -7949,7 +7708,7 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0249",
+        "A": "OPR-W0250",
         "B": "OPR-W0569"
       }
     },
@@ -7969,10 +7728,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_EXC283",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "866648340699833",
@@ -7982,7 +7740,7 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0464",
+        "A": "OPR-W0465",
         "B": "OPR-W0360"
       }
     },
@@ -8002,10 +7760,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_BLB09",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "868200094607565",
@@ -8016,7 +7773,7 @@
       },
       "operators": {
         "A": "OPR-W0034",
-        "B": "OPR-W0516"
+        "B": "OPR-W0517"
       }
     },
     {
@@ -8035,10 +7792,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_BLB05",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "867873096276742",
@@ -8049,7 +7805,7 @@
       },
       "operators": {
         "A": "OPR-W0625",
-        "B": "OPR-W0516"
+        "B": "OPR-W0520"
       }
     },
     {
@@ -8068,10 +7824,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "LP_TF9",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "861765311043651",
@@ -8082,7 +7837,7 @@
       },
       "operators": {
         "A": "OPR-W0278",
-        "B": "OPR-W0161"
+        "B": "OPR-W0164"
       }
     },
     {
@@ -8101,10 +7856,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "DP_T1",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "867601006702261",
@@ -8114,7 +7868,7 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0159",
+        "A": "OPR-W0163",
         "B": "OPR-W0550"
       }
     },
@@ -8134,10 +7888,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "DP_T2",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "863354255394991",
@@ -8147,8 +7900,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0242",
-        "B": "OPR-W0286"
+        "A": "OPR-W0243",
+        "B": "OPR-W0289"
       }
     },
     {
@@ -8167,10 +7920,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "DZ01",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "862933902360052",
@@ -8180,8 +7932,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0087",
-        "B": "OPR-W0107"
+        "A": "OPR-W0088",
+        "B": "OPR-W0111"
       }
     },
     {
@@ -8200,10 +7952,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "DZ02",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "865345683660995",
@@ -8233,10 +7984,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "DZ03",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "868068349282220",
@@ -8246,7 +7996,7 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0279",
+        "A": "OPR-W0280",
         "B": "OPR-W0032"
       }
     },
@@ -8266,10 +8016,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "DZ04",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "864487676987338",
@@ -8279,8 +8028,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0301",
-        "B": "OPR-W0032"
+        "A": "OPR-W0302",
+        "B": "OPR-W0035"
       }
     },
     {
@@ -8299,10 +8048,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "DP_B1",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "862516529428734",
@@ -8312,7 +8060,7 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0482",
+        "A": "OPR-W0483",
         "B": "OPR-W0206"
       }
     },
@@ -8332,10 +8080,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "DZ05",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "863410471808416",
@@ -8365,10 +8112,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "DZ06",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "869856789071325",
@@ -8379,7 +8125,7 @@
       },
       "operators": {
         "A": "OPR-W0295",
-        "B": "OPR-W0062"
+        "B": "OPR-W0064"
       }
     },
     {
@@ -8398,10 +8144,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "DZ07",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "867320059330146",
@@ -8412,7 +8157,7 @@
       },
       "operators": {
         "A": "OPR-W0017",
-        "B": "OPR-W0207"
+        "B": "OPR-W0208"
       }
     },
     {
@@ -8431,10 +8176,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "DZ08",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "860589783015411",
@@ -8444,7 +8188,7 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0634",
+        "A": "OPR-W0636",
         "B": "OPR-W0631"
       }
     },
@@ -8464,10 +8208,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "DZ09",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "866889360132630",
@@ -8497,10 +8240,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "DZ10",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "868903747979682",
@@ -8511,7 +8253,7 @@
       },
       "operators": {
         "A": "OPR-W0490",
-        "B": "OPR-W0511"
+        "B": "OPR-W0512"
       }
     },
     {
@@ -8530,10 +8272,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "DZ11",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "861530786887952",
@@ -8543,7 +8284,7 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0295",
+        "A": "OPR-W0296",
         "B": "OPR-W0342"
       }
     },
@@ -8563,10 +8304,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "DZ12",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "868627030243006",
@@ -8577,7 +8317,7 @@
       },
       "operators": {
         "A": "OPR-W0258",
-        "B": "OPR-W0415"
+        "B": "OPR-W0419"
       }
     },
     {
@@ -8596,10 +8336,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "DZ13",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "869582650249619",
@@ -8629,10 +8368,9 @@
       "status_hint": "scrap",
       "hm_remarks": "PLAN SCRAP",
       "initial": {
-        "node": null,
+        "node": "WS",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "866789606334383",
@@ -8643,7 +8381,7 @@
       },
       "operators": {
         "A": "OPR-W0104",
-        "B": "OPR-W0131"
+        "B": "OPR-W0316"
       }
     },
     {
@@ -8662,10 +8400,9 @@
       "status_hint": "scrap",
       "hm_remarks": "PLAN SCRAP",
       "initial": {
-        "node": null,
+        "node": "WS",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "860458554713514",
@@ -8675,8 +8412,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0316",
-        "B": "OPR-W0104"
+        "A": "OPR-W0536",
+        "B": "OPR-W0558"
       }
     },
     {
@@ -8695,10 +8432,9 @@
       "status_hint": "demob",
       "hm_remarks": "DEMOB KE HJM",
       "initial": {
-        "node": null,
+        "node": "WS",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "868992783937544",
@@ -8708,8 +8444,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0105",
-        "B": "OPR-W0131"
+        "A": "OPR-W0593",
+        "B": "OPR-W0194"
       }
     },
     {
@@ -8728,10 +8464,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "WS",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "863396004156161",
@@ -8742,7 +8477,7 @@
       },
       "operators": {
         "A": "OPR-W0105",
-        "B": "OPR-W0316"
+        "B": "OPR-W0023"
       }
     },
     {
@@ -8761,10 +8496,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "OFF",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "862686897217552",
@@ -8774,8 +8508,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0105",
-        "B": "OPR-W0131"
+        "A": "OPR-W0504",
+        "B": "OPR-W0105"
       }
     },
     {
@@ -8794,10 +8528,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "FS",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "865296114939819",
@@ -8807,8 +8540,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0131",
-        "B": "OPR-W0316"
+        "A": "OPR-W0460",
+        "B": "OPR-W0131"
       }
     },
     {
@@ -8827,10 +8560,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "WS",
         "status": "breakdown",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "862884108787466",
@@ -8841,7 +8573,7 @@
       },
       "operators": {
         "A": "OPR-W0131",
-        "B": "OPR-W0105"
+        "B": "OPR-W0370"
       }
     },
     {
@@ -8860,10 +8592,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "WS",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "864551024764935",
@@ -8893,10 +8624,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "OFF",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "864208455067307",
@@ -8906,8 +8636,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0131",
-        "B": "OPR-W0316"
+        "A": "OPR-W0231",
+        "B": "OPR-W0383"
       }
     },
     {
@@ -8926,10 +8656,9 @@
       "status_hint": "scrap",
       "hm_remarks": "PLAN SCRAP",
       "initial": {
-        "node": null,
-        "status": "breakdown",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "node": "WS",
+        "status": "standby",
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "867835571529027",
@@ -8939,8 +8668,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0105",
-        "B": "OPR-W0131"
+        "A": "OPR-W0228",
+        "B": "OPR-W0341"
       }
     },
     {
@@ -8959,10 +8688,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "FS",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "869998612394659",
@@ -8972,8 +8700,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0104",
-        "B": "OPR-W0316"
+        "A": "OPR-W0570",
+        "B": "OPR-W0268"
       }
     },
     {
@@ -8992,10 +8720,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "WS",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "868655924700804",
@@ -9005,8 +8732,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0131",
-        "B": "OPR-W0105"
+        "A": "OPR-W0173",
+        "B": "OPR-W0175"
       }
     },
     {
@@ -9025,10 +8752,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "OFF",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "863634228600339",
@@ -9038,8 +8764,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0104",
-        "B": "OPR-W0105"
+        "A": "OPR-W0383",
+        "B": "OPR-W0418"
       }
     },
     {
@@ -9058,10 +8784,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "FS",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "866138186786258",
@@ -9071,8 +8796,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0104",
-        "B": "OPR-W0105"
+        "A": "OPR-W0192",
+        "B": "OPR-W0049"
       }
     },
     {
@@ -9091,10 +8816,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "WS",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "863360706023520",
@@ -9105,7 +8829,7 @@
       },
       "operators": {
         "A": "OPR-W0360",
-        "B": "OPR-W0465"
+        "B": "OPR-W0239"
       }
     },
     {
@@ -9124,10 +8848,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "WS",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "864307945007999",
@@ -9157,10 +8880,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "WS",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "860858169700291",
@@ -9190,10 +8912,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "WS",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "863598585935035",
@@ -9203,7 +8924,7 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0600",
+        "A": "OPR-W0601",
         "B": "OPR-W0022"
       }
     },
@@ -9223,10 +8944,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "WS",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "863260581635626",
@@ -9237,7 +8957,7 @@
       },
       "operators": {
         "A": "OPR-W0195",
-        "B": "OPR-W0390"
+        "B": "OPR-W0391"
       }
     },
     {
@@ -9256,10 +8976,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "WS",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "865618988280661",
@@ -9289,10 +9008,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "WS",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "861240440139942",
@@ -9322,10 +9040,9 @@
       "status_hint": "scrap",
       "hm_remarks": "PLAN SCRAP",
       "initial": {
-        "node": null,
+        "node": "WS",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "866110665661015",
@@ -9335,7 +9052,7 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0497",
+        "A": "OPR-W0498",
         "B": "OPR-W0250"
       }
     },
@@ -9355,10 +9072,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "WS",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "869705187024532",
@@ -9368,7 +9084,7 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0253",
+        "A": "OPR-W0254",
         "B": "OPR-W0063"
       }
     },
@@ -9388,10 +9104,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "WS",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "861009553814502",
@@ -9421,10 +9136,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "WS",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "869925632738856",
@@ -9454,10 +9168,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "WS",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "869299296183430",
@@ -9468,7 +9181,7 @@
       },
       "operators": {
         "A": "OPR-W0454",
-        "B": "OPR-W0178"
+        "B": "OPR-W0179"
       }
     },
     {
@@ -9487,10 +9200,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "WS",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "861453324585227",
@@ -9520,10 +9232,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "WS",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "865040891511756",
@@ -9533,8 +9244,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0149",
-        "B": "OPR-W0192"
+        "A": "OPR-W0150",
+        "B": "OPR-W0196"
       }
     },
     {
@@ -9553,10 +9264,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "WS",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "861134159725136",
@@ -9566,7 +9276,7 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0593",
+        "A": "OPR-W0594",
         "B": "OPR-W0281"
       }
     },
@@ -9586,10 +9296,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "WS",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "860494789372246",
@@ -9619,10 +9328,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "WS",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "866303953962164",
@@ -9633,7 +9341,7 @@
       },
       "operators": {
         "A": "OPR-W0177",
-        "B": "OPR-W0427"
+        "B": "OPR-W0429"
       }
     },
     {
@@ -9652,10 +9360,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "WS",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "865777576135884",
@@ -9666,7 +9373,7 @@
       },
       "operators": {
         "A": "OPR-W0341",
-        "B": "OPR-W0188"
+        "B": "OPR-W0190"
       }
     },
     {
@@ -9685,10 +9392,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "WS",
         "status": "operating",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": null
       },
       "devices": {
         "gps_imei": "862402362261329",
@@ -9699,7 +9405,7 @@
       },
       "operators": {
         "A": "OPR-W0239",
-        "B": "OPR-W0108"
+        "B": "OPR-W0109"
       }
     },
     {
@@ -9718,10 +9424,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "WS",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "865758014253638",
@@ -9731,7 +9436,7 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0299",
+        "A": "OPR-W0300",
         "B": "OPR-W0068"
       }
     },
@@ -9751,10 +9456,9 @@
       "status_hint": "scrap",
       "hm_remarks": "plan peremajaan (progres SUPA)",
       "initial": {
-        "node": null,
+        "node": "WS",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "868331759713510",
@@ -9765,7 +9469,7 @@
       },
       "operators": {
         "A": "OPR-W0608",
-        "B": "OPR-W0437"
+        "B": "OPR-W0438"
       }
     },
     {
@@ -9784,10 +9488,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "WS",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "868821278973245",
@@ -9817,10 +9520,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "WS",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "863144468538086",
@@ -9831,7 +9533,7 @@
       },
       "operators": {
         "A": "OPR-W0611",
-        "B": "OPR-W0383"
+        "B": "OPR-W0384"
       }
     },
     {
@@ -9850,10 +9552,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "WS",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "864666856487150",
@@ -9863,7 +9564,7 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0271",
+        "A": "OPR-W0272",
         "B": "OPR-W0463"
       }
     },
@@ -9883,10 +9584,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "WS",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "863708190808248",
@@ -9896,7 +9596,7 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0038",
+        "A": "OPR-W0040",
         "B": "OPR-W0564"
       }
     },
@@ -9916,10 +9616,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "WS",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "864868033354322",
@@ -9929,7 +9628,7 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0417",
+        "A": "OPR-W0423",
         "B": "OPR-W0462"
       }
     },
@@ -9949,10 +9648,9 @@
       "status_hint": null,
       "hm_remarks": null,
       "initial": {
-        "node": null,
+        "node": "WS",
         "status": "standby",
-        "reason_code": null,
-        "todo": "Fase 4: node awal diisi saat peta WBN dibuat"
+        "reason_code": "S06"
       },
       "devices": {
         "gps_imei": "868707956420446",
@@ -9962,7 +9660,7 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0636",
+        "A": "OPR-W0637",
         "B": "OPR-W0396"
       }
     }

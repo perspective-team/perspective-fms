@@ -43,8 +43,9 @@ describe('profilePath dan loader profil', () => {
   it('wbn: file sendiri kalau ada, file bka kalau tidak ada', () => {
     expect(profilePath('master', 'units.json', 'wbn')).toBe('data/profiles/wbn/units.json')
     expect(profilePath('master', 'users.json', 'wbn')).toBe('data/master/users.json')
-    // peta wbn dibuat Fase 4 (data/profiles/wbn/site/); sampai itu peta bka
-    expect(profilePath('site', 'routes.json', 'wbn')).toBe('data/site/routes.json')
+    // peta wbn punya routes sendiri; km-markers tidak dibuat ulang, jadi ikut bka
+    expect(profilePath('site', 'routes.json', 'wbn')).toBe('data/profiles/wbn/site/routes.json')
+    expect(profilePath('site', 'km-markers.geojson', 'wbn')).toBe('data/site/km-markers.geojson')
   })
 
   it('profil aktif wbn: site.json WIT, komoditas nikel, akun dari file bka', () => {

@@ -123,5 +123,6 @@ sim-check: ## Jalankan 1 shift simulasi di memori, bandingkan dengan kalibrasi f
 site-data: ## Generate ulang peta & master data (Python, lihat tools/)
 	python3 tools/site/generate_site.py && python3 tools/master/generate_master.py
 
-wbn-data: ## Bersihkan Excel klien WBN (data/source/wbn) jadi JSON di data/profiles/wbn (butuh uv)
+wbn-data: ## Bersihkan Excel klien WBN (data/source/wbn) jadi JSON di data/profiles/wbn + peta WBN (butuh uv)
 	uv run -q --with openpyxl --with xlrd python -I tools/wbn/build_wbn.py --src data/source/wbn --out data/profiles/wbn
+	python3 -I tools/wbn/build_wbn_site.py

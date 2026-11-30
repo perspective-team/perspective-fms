@@ -3,7 +3,7 @@
     {
       "id": "OPR-W0001",
       "name": "A. RAHMAT WAHYU",
-      "employee_no": "WBN-329178",
+      "employee_no": "WBN-0001",
       "crew": "A",
       "role": "operator",
       "primary_class": "dozer",
@@ -14,7 +14,7 @@
     {
       "id": "OPR-W0002",
       "name": "AASRULLAH",
-      "employee_no": "WBN-145270",
+      "employee_no": "WBN-0002",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -25,7 +25,7 @@
     {
       "id": "OPR-W0003",
       "name": "ABD MAJID",
-      "employee_no": "WBN-047559",
+      "employee_no": "WBN-0003",
       "crew": "B",
       "role": "operator",
       "primary_class": "dozer",
@@ -36,7 +36,7 @@
     {
       "id": "OPR-W0004",
       "name": "ABDI MAJID",
-      "employee_no": "WBN-908889",
+      "employee_no": "WBN-0004",
       "crew": "A",
       "role": "operator",
       "primary_class": "dozer",
@@ -47,7 +47,7 @@
     {
       "id": "OPR-W0005",
       "name": "ABERHIP TINDIDE",
-      "employee_no": "WBN-784998",
+      "employee_no": "WBN-0005",
       "crew": "A",
       "role": "driver",
       "primary_class": "dump_truck",
@@ -58,7 +58,7 @@
     {
       "id": "OPR-W0006",
       "name": "ABERHIP TINDIGE",
-      "employee_no": "WBN-160186",
+      "employee_no": "WBN-0006",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -69,7 +69,7 @@
     {
       "id": "OPR-W0007",
       "name": "ACHMAD FAUZI ALI SABANA",
-      "employee_no": "WBN-966083",
+      "employee_no": "WBN-0007",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -80,7 +80,7 @@
     {
       "id": "OPR-W0008",
       "name": "ADAF FALAG ARDHANA",
-      "employee_no": "WBN-927290",
+      "employee_no": "WBN-0008",
       "crew": "A",
       "role": "operator",
       "primary_class": "grader",
@@ -91,7 +91,7 @@
     {
       "id": "OPR-W0009",
       "name": "ADAF FALAH ARDHANA",
-      "employee_no": "WBN-704106",
+      "employee_no": "WBN-0009",
       "crew": "A",
       "role": "operator",
       "primary_class": "grader",
@@ -102,7 +102,7 @@
     {
       "id": "OPR-W0010",
       "name": "ADAF FALLAH ARDHANA",
-      "employee_no": "WBN-742208",
+      "employee_no": "WBN-0010",
       "crew": "A",
       "role": "operator",
       "primary_class": "grader",
@@ -113,7 +113,7 @@
     {
       "id": "OPR-W0011",
       "name": "ADE PUTRA LESMANA",
-      "employee_no": "WBN-785091",
+      "employee_no": "WBN-0011",
       "crew": "B",
       "role": "operator",
       "primary_class": "excavator",
@@ -124,7 +124,7 @@
     {
       "id": "OPR-W0012",
       "name": "ADIT",
-      "employee_no": "WBN-777401",
+      "employee_no": "WBN-0012",
       "crew": "A",
       "role": "driver",
       "primary_class": "light_vehicle",
@@ -135,7 +135,7 @@
     {
       "id": "OPR-W0013",
       "name": "ADIT DWI SUJIANTO",
-      "employee_no": "WBN-266303",
+      "employee_no": "WBN-0013",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -146,7 +146,7 @@
     {
       "id": "OPR-W0014",
       "name": "ADIT SAPUTRA ERLANGGA",
-      "employee_no": "WBN-449597",
+      "employee_no": "WBN-0014",
       "crew": "B",
       "role": "operator",
       "primary_class": "excavator",
@@ -157,7 +157,7 @@
     {
       "id": "OPR-W0015",
       "name": "ADRIADI",
-      "employee_no": "WBN-609298",
+      "employee_no": "WBN-0015",
       "crew": "B",
       "role": "operator",
       "primary_class": "excavator",
@@ -168,7 +168,7 @@
     {
       "id": "OPR-W0016",
       "name": "ADRIANO BAHRUN",
-      "employee_no": "WBN-284833",
+      "employee_no": "WBN-0016",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -179,7 +179,7 @@
     {
       "id": "OPR-W0017",
       "name": "ADRIANSYAH RADA",
-      "employee_no": "WBN-389151",
+      "employee_no": "WBN-0017",
       "crew": "A",
       "role": "operator",
       "primary_class": "dozer",
@@ -190,7 +190,7 @@
     {
       "id": "OPR-W0018",
       "name": "AGIL PUTRA SETIAWAN",
-      "employee_no": "WBN-224186",
+      "employee_no": "WBN-0018",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -201,7 +201,7 @@
     {
       "id": "OPR-W0019",
       "name": "AGUNG",
-      "employee_no": "WBN-252995",
+      "employee_no": "WBN-0019",
       "crew": "A",
       "role": "driver",
       "primary_class": "light_vehicle",
@@ -212,7 +212,7 @@
     {
       "id": "OPR-W0020",
       "name": "AGUNG CIE",
-      "employee_no": "WBN-761898",
+      "employee_no": "WBN-0020",
       "crew": "A",
       "role": "driver",
       "primary_class": "light_vehicle",
@@ -223,7 +223,7 @@
     {
       "id": "OPR-W0021",
       "name": "AGUNG FIKRI KILIMANDU",
-      "employee_no": "WBN-763387",
+      "employee_no": "WBN-0021",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -234,7 +234,7 @@
     {
       "id": "OPR-W0022",
       "name": "AGUNG SETIAWAN",
-      "employee_no": "WBN-060810",
+      "employee_no": "WBN-0022",
       "crew": "A",
       "role": "driver",
       "primary_class": "light_vehicle",
@@ -245,7 +245,7 @@
     {
       "id": "OPR-W0023",
       "name": "AGUS SALIM",
-      "employee_no": "WBN-726091",
+      "employee_no": "WBN-0023",
       "crew": "B",
       "role": "operator",
       "primary_class": "excavator",
@@ -256,7 +256,7 @@
     {
       "id": "OPR-W0024",
       "name": "ALBERT TUMIMBANG",
-      "employee_no": "WBN-873400",
+      "employee_no": "WBN-0024",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -267,7 +267,7 @@
     {
       "id": "OPR-W0025",
       "name": "ALDI MATIER WIDADARI",
-      "employee_no": "WBN-525186",
+      "employee_no": "WBN-0025",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -278,7 +278,7 @@
     {
       "id": "OPR-W0026",
       "name": "ALDI PRASETYO",
-      "employee_no": "WBN-541820",
+      "employee_no": "WBN-0026",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -289,7 +289,7 @@
     {
       "id": "OPR-W0027",
       "name": "ALDY MATIER WIDADARI",
-      "employee_no": "WBN-413426",
+      "employee_no": "WBN-0027",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -300,7 +300,7 @@
     {
       "id": "OPR-W0028",
       "name": "ALDY PRASETO",
-      "employee_no": "WBN-527138",
+      "employee_no": "WBN-0028",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -311,7 +311,7 @@
     {
       "id": "OPR-W0029",
       "name": "ALEXANDI PONGOH",
-      "employee_no": "WBN-568103",
+      "employee_no": "WBN-0029",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -322,7 +322,7 @@
     {
       "id": "OPR-W0030",
       "name": "ALFA",
-      "employee_no": "WBN-251011",
+      "employee_no": "WBN-0030",
       "crew": "A",
       "role": "driver",
       "primary_class": "light_vehicle",
@@ -333,7 +333,7 @@
     {
       "id": "OPR-W0031",
       "name": "ALFA ZAI",
-      "employee_no": "WBN-251504",
+      "employee_no": "WBN-0031",
       "crew": "A",
       "role": "driver",
       "primary_class": "light_vehicle",
@@ -344,7 +344,7 @@
     {
       "id": "OPR-W0032",
       "name": "ALFRET J. GIHEDEMO",
-      "employee_no": "WBN-351344",
+      "employee_no": "WBN-0032",
       "crew": "B",
       "role": "operator",
       "primary_class": "dozer",
@@ -355,7 +355,7 @@
     {
       "id": "OPR-W0033",
       "name": "ALKAP PAYOW",
-      "employee_no": "WBN-397353",
+      "employee_no": "WBN-0033",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -366,7 +366,7 @@
     {
       "id": "OPR-W0034",
       "name": "ALWI ARDIANSYAH",
-      "employee_no": "WBN-752743",
+      "employee_no": "WBN-0034",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -377,7 +377,7 @@
     {
       "id": "OPR-W0035",
       "name": "ALWI ARIANSYAH",
-      "employee_no": "WBN-870138",
+      "employee_no": "WBN-0035",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -388,7 +388,7 @@
     {
       "id": "OPR-W0036",
       "name": "AMARUDDIN",
-      "employee_no": "WBN-145728",
+      "employee_no": "WBN-0036",
       "crew": "A",
       "role": "operator",
       "primary_class": "dozer",
@@ -399,7 +399,7 @@
     {
       "id": "OPR-W0037",
       "name": "AMBRAN",
-      "employee_no": "WBN-633941",
+      "employee_no": "WBN-0037",
       "crew": "A",
       "role": "operator",
       "primary_class": "dozer",
@@ -410,7 +410,7 @@
     {
       "id": "OPR-W0038",
       "name": "AMBTAN",
-      "employee_no": "WBN-115586",
+      "employee_no": "WBN-0038",
       "crew": "B",
       "role": "operator",
       "primary_class": "dozer",
@@ -421,7 +421,7 @@
     {
       "id": "OPR-W0039",
       "name": "AMENG ARLIN LABADA",
-      "employee_no": "WBN-331781",
+      "employee_no": "WBN-0039",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -432,7 +432,7 @@
     {
       "id": "OPR-W0040",
       "name": "AMENG JOSUA",
-      "employee_no": "WBN-795650",
+      "employee_no": "WBN-0040",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -443,7 +443,7 @@
     {
       "id": "OPR-W0041",
       "name": "AMENG JOSUA TANJUNG",
-      "employee_no": "WBN-286134",
+      "employee_no": "WBN-0041",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -454,7 +454,7 @@
     {
       "id": "OPR-W0042",
       "name": "AMIR",
-      "employee_no": "WBN-071494",
+      "employee_no": "WBN-0042",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -465,7 +465,7 @@
     {
       "id": "OPR-W0043",
       "name": "AMIRUDDIN",
-      "employee_no": "WBN-304238",
+      "employee_no": "WBN-0043",
       "crew": "A",
       "role": "operator",
       "primary_class": "dozer",
@@ -476,7 +476,7 @@
     {
       "id": "OPR-W0044",
       "name": "AMRIKKY SIMATUPANG",
-      "employee_no": "WBN-692467",
+      "employee_no": "WBN-0044",
       "crew": "B",
       "role": "operator",
       "primary_class": "excavator",
@@ -487,7 +487,7 @@
     {
       "id": "OPR-W0045",
       "name": "ANDI KUSNADI",
-      "employee_no": "WBN-485107",
+      "employee_no": "WBN-0045",
       "crew": "B",
       "role": "driver",
       "primary_class": "light_vehicle",
@@ -498,7 +498,7 @@
     {
       "id": "OPR-W0046",
       "name": "ANDI M. I. STENLY DINAR",
-      "employee_no": "WBN-305151",
+      "employee_no": "WBN-0046",
       "crew": "A",
       "role": "driver",
       "primary_class": "water_truck",
@@ -509,7 +509,7 @@
     {
       "id": "OPR-W0047",
       "name": "ANDI SAPUTRA E",
-      "employee_no": "WBN-594136",
+      "employee_no": "WBN-0047",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -520,7 +520,7 @@
     {
       "id": "OPR-W0048",
       "name": "ANDI SAPUTRA ERLANGGA",
-      "employee_no": "WBN-868940",
+      "employee_no": "WBN-0048",
       "crew": "B",
       "role": "operator",
       "primary_class": "excavator",
@@ -531,7 +531,7 @@
     {
       "id": "OPR-W0049",
       "name": "ANDIKA TANDI",
-      "employee_no": "WBN-305275",
+      "employee_no": "WBN-0049",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -542,7 +542,7 @@
     {
       "id": "OPR-W0050",
       "name": "ANDIKA TANDI OMBO",
-      "employee_no": "WBN-101216",
+      "employee_no": "WBN-0050",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -553,7 +553,7 @@
     {
       "id": "OPR-W0051",
       "name": "ANDIKA TANDO OMBO",
-      "employee_no": "WBN-591467",
+      "employee_no": "WBN-0051",
       "crew": "B",
       "role": "operator",
       "primary_class": "excavator",
@@ -564,7 +564,7 @@
     {
       "id": "OPR-W0052",
       "name": "ANDIKA VANDREAS KKOSENG",
-      "employee_no": "WBN-698304",
+      "employee_no": "WBN-0052",
       "crew": "B",
       "role": "operator",
       "primary_class": "excavator",
@@ -575,7 +575,7 @@
     {
       "id": "OPR-W0053",
       "name": "ANDIKA VANDREAS KOSENG",
-      "employee_no": "WBN-536424",
+      "employee_no": "WBN-0053",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -586,7 +586,7 @@
     {
       "id": "OPR-W0054",
       "name": "ANDREAS PADANG",
-      "employee_no": "WBN-028018",
+      "employee_no": "WBN-0054",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -597,7 +597,7 @@
     {
       "id": "OPR-W0055",
       "name": "ANDREE JEFERSON TAUNAUMANG",
-      "employee_no": "WBN-859361",
+      "employee_no": "WBN-0055",
       "crew": "B",
       "role": "operator",
       "primary_class": "dozer",
@@ -608,7 +608,7 @@
     {
       "id": "OPR-W0056",
       "name": "ANDRI ARSAIN",
-      "employee_no": "WBN-470363",
+      "employee_no": "WBN-0056",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -619,7 +619,7 @@
     {
       "id": "OPR-W0057",
       "name": "ANDRIADI",
-      "employee_no": "WBN-978410",
+      "employee_no": "WBN-0057",
       "crew": "B",
       "role": "operator",
       "primary_class": "excavator",
@@ -630,7 +630,7 @@
     {
       "id": "OPR-W0058",
       "name": "ANDRIES AMOR",
-      "employee_no": "WBN-124299",
+      "employee_no": "WBN-0058",
       "crew": "A",
       "role": "operator",
       "primary_class": "grader",
@@ -641,7 +641,7 @@
     {
       "id": "OPR-W0059",
       "name": "ANGGUN PERMANA",
-      "employee_no": "WBN-683231",
+      "employee_no": "WBN-0059",
       "crew": "A",
       "role": "operator",
       "primary_class": "dozer",
@@ -652,7 +652,7 @@
     {
       "id": "OPR-W0060",
       "name": "ANGSIWITA ARDASIM",
-      "employee_no": "WBN-898472",
+      "employee_no": "WBN-0060",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -663,7 +663,7 @@
     {
       "id": "OPR-W0061",
       "name": "ANSIWITA ARDASIM",
-      "employee_no": "WBN-534518",
+      "employee_no": "WBN-0061",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -674,7 +674,7 @@
     {
       "id": "OPR-W0062",
       "name": "APNES TAMBINGON",
-      "employee_no": "WBN-887112",
+      "employee_no": "WBN-0062",
       "crew": "A",
       "role": "driver",
       "primary_class": "manhaul",
@@ -685,7 +685,7 @@
     {
       "id": "OPR-W0063",
       "name": "ARIADI",
-      "employee_no": "WBN-018604",
+      "employee_no": "WBN-0063",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -696,7 +696,7 @@
     {
       "id": "OPR-W0064",
       "name": "ARIADI A. H",
-      "employee_no": "WBN-291447",
+      "employee_no": "WBN-0064",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -707,7 +707,7 @@
     {
       "id": "OPR-W0065",
       "name": "ARIADU A. H",
-      "employee_no": "WBN-836004",
+      "employee_no": "WBN-0065",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -718,7 +718,7 @@
     {
       "id": "OPR-W0066",
       "name": "ARIS",
-      "employee_no": "WBN-667432",
+      "employee_no": "WBN-0066",
       "crew": "A",
       "role": "driver",
       "primary_class": "light_vehicle",
@@ -729,7 +729,7 @@
     {
       "id": "OPR-W0067",
       "name": "ARIS LA'LANG",
-      "employee_no": "WBN-160380",
+      "employee_no": "WBN-0067",
       "crew": "B",
       "role": "operator",
       "primary_class": "dozer",
@@ -740,7 +740,7 @@
     {
       "id": "OPR-W0068",
       "name": "ARISTU MARTHEN CLAUDIUS IPOL",
-      "employee_no": "WBN-328303",
+      "employee_no": "WBN-0068",
       "crew": "A",
       "role": "operator",
       "primary_class": "dozer",
@@ -751,7 +751,7 @@
     {
       "id": "OPR-W0069",
       "name": "ARISTU MARTHIN CLAUDIUS IPOL",
-      "employee_no": "WBN-054646",
+      "employee_no": "WBN-0069",
       "crew": "A",
       "role": "operator",
       "primary_class": "dozer",
@@ -762,7 +762,7 @@
     {
       "id": "OPR-W0070",
       "name": "ARODI TJOLLY",
-      "employee_no": "WBN-340875",
+      "employee_no": "WBN-0070",
       "crew": "A",
       "role": "driver",
       "primary_class": "manhaul",
@@ -773,7 +773,7 @@
     {
       "id": "OPR-W0071",
       "name": "ARRIADI A. H",
-      "employee_no": "WBN-135642",
+      "employee_no": "WBN-0071",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -784,7 +784,7 @@
     {
       "id": "OPR-W0072",
       "name": "ARTER IZAACH",
-      "employee_no": "WBN-099060",
+      "employee_no": "WBN-0072",
       "crew": "A",
       "role": "operator",
       "primary_class": "dozer",
@@ -795,7 +795,7 @@
     {
       "id": "OPR-W0073",
       "name": "ARYADITYA",
-      "employee_no": "WBN-194500",
+      "employee_no": "WBN-0073",
       "crew": "B",
       "role": "driver",
       "primary_class": "light_vehicle",
@@ -806,7 +806,7 @@
     {
       "id": "OPR-W0074",
       "name": "ASMURI",
-      "employee_no": "WBN-911571",
+      "employee_no": "WBN-0074",
       "crew": "A",
       "role": "driver",
       "primary_class": "light_vehicle",
@@ -817,7 +817,7 @@
     {
       "id": "OPR-W0075",
       "name": "ASRUL ODE UBA",
-      "employee_no": "WBN-764645",
+      "employee_no": "WBN-0075",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -828,7 +828,7 @@
     {
       "id": "OPR-W0076",
       "name": "ASRULLAH",
-      "employee_no": "WBN-526061",
+      "employee_no": "WBN-0076",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -839,7 +839,7 @@
     {
       "id": "OPR-W0077",
       "name": "ASUAR GINOGA",
-      "employee_no": "WBN-616125",
+      "employee_no": "WBN-0077",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -850,7 +850,7 @@
     {
       "id": "OPR-W0078",
       "name": "ASYER YONALD MALINGKONOR",
-      "employee_no": "WBN-740803",
+      "employee_no": "WBN-0078",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -861,7 +861,7 @@
     {
       "id": "OPR-W0079",
       "name": "AUDI TURERE",
-      "employee_no": "WBN-811298",
+      "employee_no": "WBN-0079",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -872,7 +872,7 @@
     {
       "id": "OPR-W0080",
       "name": "AUDI TUREREH",
-      "employee_no": "WBN-355285",
+      "employee_no": "WBN-0080",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -883,7 +883,7 @@
     {
       "id": "OPR-W0081",
       "name": "AUDRY BRIAN JAYA KOWAAS",
-      "employee_no": "WBN-110521",
+      "employee_no": "WBN-0081",
       "crew": "B",
       "role": "operator",
       "primary_class": "excavator",
@@ -894,7 +894,7 @@
     {
       "id": "OPR-W0082",
       "name": "AWALUDDIN BANTE",
-      "employee_no": "WBN-017324",
+      "employee_no": "WBN-0082",
       "crew": "A",
       "role": "driver",
       "primary_class": "fuel_truck",
@@ -905,7 +905,7 @@
     {
       "id": "OPR-W0083",
       "name": "AWANG IHZA MAHENDRA",
-      "employee_no": "WBN-451020",
+      "employee_no": "WBN-0083",
       "crew": "A",
       "role": "operator",
       "primary_class": "compactor",
@@ -916,7 +916,7 @@
     {
       "id": "OPR-W0084",
       "name": "BAGUS",
-      "employee_no": "WBN-071948",
+      "employee_no": "WBN-0084",
       "crew": "A",
       "role": "driver",
       "primary_class": "light_vehicle",
@@ -927,7 +927,7 @@
     {
       "id": "OPR-W0085",
       "name": "BAMBANG IRAWAN",
-      "employee_no": "WBN-689812",
+      "employee_no": "WBN-0085",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -938,7 +938,7 @@
     {
       "id": "OPR-W0086",
       "name": "BAYU AJI",
-      "employee_no": "WBN-207645",
+      "employee_no": "WBN-0086",
       "crew": "B",
       "role": "operator",
       "primary_class": "excavator",
@@ -949,7 +949,7 @@
     {
       "id": "OPR-W0087",
       "name": "BELLA FEBIOLA LIWE",
-      "employee_no": "WBN-922469",
+      "employee_no": "WBN-0087",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -960,7 +960,7 @@
     {
       "id": "OPR-W0088",
       "name": "BELLA FEBIOLLA LIWE",
-      "employee_no": "WBN-641174",
+      "employee_no": "WBN-0088",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -971,7 +971,7 @@
     {
       "id": "OPR-W0089",
       "name": "BILLY",
-      "employee_no": "WBN-998136",
+      "employee_no": "WBN-0089",
       "crew": "A",
       "role": "driver",
       "primary_class": "fuel_truck",
@@ -982,7 +982,7 @@
     {
       "id": "OPR-W0090",
       "name": "BILLY ALEXANDER CHRISTOFEL MAKALEW",
-      "employee_no": "WBN-644812",
+      "employee_no": "WBN-0090",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -993,7 +993,7 @@
     {
       "id": "OPR-W0091",
       "name": "BILLY ALEXANDER CHRISTOVEL MAKALEW",
-      "employee_no": "WBN-759808",
+      "employee_no": "WBN-0091",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -1004,7 +1004,7 @@
     {
       "id": "OPR-W0092",
       "name": "BILLY ALEXANDER CHRITOVEL MAKALEW",
-      "employee_no": "WBN-990754",
+      "employee_no": "WBN-0092",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -1015,7 +1015,7 @@
     {
       "id": "OPR-W0093",
       "name": "BILLY JOHAN K. PIETERZ",
-      "employee_no": "WBN-063403",
+      "employee_no": "WBN-0093",
       "crew": "A",
       "role": "operator",
       "primary_class": "dozer",
@@ -1026,7 +1026,7 @@
     {
       "id": "OPR-W0094",
       "name": "BILLY JOHAN KUSEN PIETERZ",
-      "employee_no": "WBN-907855",
+      "employee_no": "WBN-0094",
       "crew": "A",
       "role": "operator",
       "primary_class": "dozer",
@@ -1037,7 +1037,7 @@
     {
       "id": "OPR-W0095",
       "name": "BILLY YANDI NOVEL WAYONGKERE",
-      "employee_no": "WBN-768330",
+      "employee_no": "WBN-0095",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -1048,7 +1048,7 @@
     {
       "id": "OPR-W0096",
       "name": "BILVEN MUNTUAN",
-      "employee_no": "WBN-719553",
+      "employee_no": "WBN-0096",
       "crew": "B",
       "role": "driver",
       "primary_class": "light_vehicle",
@@ -1059,7 +1059,7 @@
     {
       "id": "OPR-W0097",
       "name": "BOBY SEPTIO",
-      "employee_no": "WBN-581688",
+      "employee_no": "WBN-0097",
       "crew": "A",
       "role": "driver",
       "primary_class": "light_vehicle",
@@ -1070,7 +1070,7 @@
     {
       "id": "OPR-W0098",
       "name": "BOLLY JOHAN KUSEN PIETERZ",
-      "employee_no": "WBN-328133",
+      "employee_no": "WBN-0098",
       "crew": "A",
       "role": "operator",
       "primary_class": "dozer",
@@ -1081,7 +1081,7 @@
     {
       "id": "OPR-W0099",
       "name": "BONDAN IHSANUDIN BASSAM",
-      "employee_no": "WBN-155208",
+      "employee_no": "WBN-0099",
       "crew": "B",
       "role": "operator",
       "primary_class": "excavator",
@@ -1092,7 +1092,7 @@
     {
       "id": "OPR-W0100",
       "name": "BONDAN IHSANUDIN BASSAN",
-      "employee_no": "WBN-959417",
+      "employee_no": "WBN-0100",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -1103,7 +1103,7 @@
     {
       "id": "OPR-W0101",
       "name": "BRAYEN TINO BARU",
-      "employee_no": "WBN-580388",
+      "employee_no": "WBN-0101",
       "crew": "A",
       "role": "operator",
       "primary_class": "dozer",
@@ -1114,7 +1114,7 @@
     {
       "id": "OPR-W0102",
       "name": "BRIAN WINOWOD",
-      "employee_no": "WBN-341769",
+      "employee_no": "WBN-0102",
       "crew": "B",
       "role": "driver",
       "primary_class": "light_vehicle",
@@ -1125,7 +1125,7 @@
     {
       "id": "OPR-W0103",
       "name": "BRYAN MAWEIKERE",
-      "employee_no": "WBN-405515",
+      "employee_no": "WBN-0103",
       "crew": "B",
       "role": "operator",
       "primary_class": "compactor",
@@ -1136,7 +1136,7 @@
     {
       "id": "OPR-W0104",
       "name": "CHERRY LENGKONG",
-      "employee_no": "WBN-739212",
+      "employee_no": "WBN-0104",
       "crew": "A",
       "role": "operator",
       "primary_class": "genset",
@@ -1147,7 +1147,7 @@
     {
       "id": "OPR-W0105",
       "name": "CHRESYANTO CHRISTOFEL",
-      "employee_no": "WBN-165862",
+      "employee_no": "WBN-0105",
       "crew": "A",
       "role": "operator",
       "primary_class": "genset",
@@ -1158,7 +1158,7 @@
     {
       "id": "OPR-W0106",
       "name": "CHRISTAFAEL GLENN DJANGO",
-      "employee_no": "WBN-111498",
+      "employee_no": "WBN-0106",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -1169,7 +1169,7 @@
     {
       "id": "OPR-W0107",
       "name": "CHRISTIAN MAMAHANI",
-      "employee_no": "WBN-089789",
+      "employee_no": "WBN-0107",
       "crew": "A",
       "role": "driver",
       "primary_class": "light_vehicle",
@@ -1180,7 +1180,7 @@
     {
       "id": "OPR-W0108",
       "name": "CHRISTIAN YANNI DAVIDSON KAWUNG",
-      "employee_no": "WBN-052001",
+      "employee_no": "WBN-0108",
       "crew": "A",
       "role": "driver",
       "primary_class": "dump_truck",
@@ -1191,7 +1191,7 @@
     {
       "id": "OPR-W0109",
       "name": "CLINSMAN RIDEL MAWEIKERE",
-      "employee_no": "WBN-511262",
+      "employee_no": "WBN-0109",
       "crew": "A",
       "role": "driver",
       "primary_class": "light_vehicle",
@@ -1202,7 +1202,7 @@
     {
       "id": "OPR-W0110",
       "name": "CLIVERT PALANDENG",
-      "employee_no": "WBN-088255",
+      "employee_no": "WBN-0110",
       "crew": "A",
       "role": "driver",
       "primary_class": "light_vehicle",
@@ -1213,7 +1213,7 @@
     {
       "id": "OPR-W0111",
       "name": "DADID PERMANA",
-      "employee_no": "WBN-943348",
+      "employee_no": "WBN-0111",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -1224,7 +1224,7 @@
     {
       "id": "OPR-W0112",
       "name": "DANDI DAMARA POETRA",
-      "employee_no": "WBN-311967",
+      "employee_no": "WBN-0112",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -1235,7 +1235,7 @@
     {
       "id": "OPR-W0113",
       "name": "DANDI SABANARI",
-      "employee_no": "WBN-406200",
+      "employee_no": "WBN-0113",
       "crew": "B",
       "role": "driver",
       "primary_class": "water_truck",
@@ -1246,7 +1246,7 @@
     {
       "id": "OPR-W0114",
       "name": "DANDY SABANARI",
-      "employee_no": "WBN-324225",
+      "employee_no": "WBN-0114",
       "crew": "A",
       "role": "driver",
       "primary_class": "water_truck",
@@ -1257,7 +1257,7 @@
     {
       "id": "OPR-W0115",
       "name": "DARDIN",
-      "employee_no": "WBN-029765",
+      "employee_no": "WBN-0115",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -1268,7 +1268,7 @@
     {
       "id": "OPR-W0116",
       "name": "DARWIS DJAFAR",
-      "employee_no": "WBN-878560",
+      "employee_no": "WBN-0116",
       "crew": "B",
       "role": "operator",
       "primary_class": "dozer",
@@ -1279,7 +1279,7 @@
     {
       "id": "OPR-W0117",
       "name": "DAVID MATULENDE",
-      "employee_no": "WBN-750239",
+      "employee_no": "WBN-0117",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -1290,7 +1290,7 @@
     {
       "id": "OPR-W0118",
       "name": "DAVID PERMANA",
-      "employee_no": "WBN-207375",
+      "employee_no": "WBN-0118",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -1301,7 +1301,7 @@
     {
       "id": "OPR-W0119",
       "name": "DAVIT MATULENDE",
-      "employee_no": "WBN-014270",
+      "employee_no": "WBN-0119",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -1312,7 +1312,7 @@
     {
       "id": "OPR-W0120",
       "name": "DEDI",
-      "employee_no": "WBN-439459",
+      "employee_no": "WBN-0120",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -1323,7 +1323,7 @@
     {
       "id": "OPR-W0121",
       "name": "DEDI AHLU FAHMI",
-      "employee_no": "WBN-728228",
+      "employee_no": "WBN-0121",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -1334,7 +1334,7 @@
     {
       "id": "OPR-W0122",
       "name": "DEDI CHRISTOFEL PINONTOAN",
-      "employee_no": "WBN-464850",
+      "employee_no": "WBN-0122",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -1345,7 +1345,7 @@
     {
       "id": "OPR-W0123",
       "name": "DEDI DISINI",
-      "employee_no": "WBN-627054",
+      "employee_no": "WBN-0123",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -1356,7 +1356,7 @@
     {
       "id": "OPR-W0124",
       "name": "DEDI HERMAWAN",
-      "employee_no": "WBN-019204",
+      "employee_no": "WBN-0124",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -1367,7 +1367,7 @@
     {
       "id": "OPR-W0125",
       "name": "DEDI PINONTOAN",
-      "employee_no": "WBN-488462",
+      "employee_no": "WBN-0125",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -1378,7 +1378,7 @@
     {
       "id": "OPR-W0126",
       "name": "DEDIYANTO KOSE",
-      "employee_no": "WBN-778941",
+      "employee_no": "WBN-0126",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -1389,7 +1389,7 @@
     {
       "id": "OPR-W0127",
       "name": "DEDY CHRISTOFEL PINONTOAN",
-      "employee_no": "WBN-614945",
+      "employee_no": "WBN-0127",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -1400,7 +1400,7 @@
     {
       "id": "OPR-W0128",
       "name": "DEFRI MAMUAYA",
-      "employee_no": "WBN-201064",
+      "employee_no": "WBN-0128",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -1411,7 +1411,7 @@
     {
       "id": "OPR-W0129",
       "name": "DEMITRIUS DENNY",
-      "employee_no": "WBN-509956",
+      "employee_no": "WBN-0129",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -1422,7 +1422,7 @@
     {
       "id": "OPR-W0130",
       "name": "DENNY ANUARI",
-      "employee_no": "WBN-609924",
+      "employee_no": "WBN-0130",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -1433,7 +1433,7 @@
     {
       "id": "OPR-W0131",
       "name": "DEVI BARULA ADRIAN",
-      "employee_no": "WBN-640792",
+      "employee_no": "WBN-0131",
       "crew": "B",
       "role": "operator",
       "primary_class": "genset",
@@ -1444,7 +1444,7 @@
     {
       "id": "OPR-W0132",
       "name": "DHIMAS MARDYANTO",
-      "employee_no": "WBN-056262",
+      "employee_no": "WBN-0132",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -1455,7 +1455,7 @@
     {
       "id": "OPR-W0133",
       "name": "DHIMAS MARDYANTO PRASETYO",
-      "employee_no": "WBN-837858",
+      "employee_no": "WBN-0133",
       "crew": "B",
       "role": "operator",
       "primary_class": "excavator",
@@ -1466,7 +1466,7 @@
     {
       "id": "OPR-W0134",
       "name": "DIDIK SETIAWAN",
-      "employee_no": "WBN-587426",
+      "employee_no": "WBN-0134",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -1477,7 +1477,7 @@
     {
       "id": "OPR-W0135",
       "name": "DIEGO GEOVANDHY SUOTH",
-      "employee_no": "WBN-628581",
+      "employee_no": "WBN-0135",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -1488,7 +1488,7 @@
     {
       "id": "OPR-W0136",
       "name": "DIEGO GEOVHANDY SUOTH",
-      "employee_no": "WBN-120987",
+      "employee_no": "WBN-0136",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -1499,7 +1499,7 @@
     {
       "id": "OPR-W0137",
       "name": "DIEGO MANGOLONGSENGKE",
-      "employee_no": "WBN-742431",
+      "employee_no": "WBN-0137",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -1510,7 +1510,7 @@
     {
       "id": "OPR-W0138",
       "name": "DIEGO MANGOLONGSONGKE",
-      "employee_no": "WBN-369202",
+      "employee_no": "WBN-0138",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -1521,7 +1521,7 @@
     {
       "id": "OPR-W0139",
       "name": "DIEGO MATULENDE",
-      "employee_no": "WBN-539691",
+      "employee_no": "WBN-0139",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -1532,7 +1532,7 @@
     {
       "id": "OPR-W0140",
       "name": "DIEGO MONGOLONGSONGKE",
-      "employee_no": "WBN-514476",
+      "employee_no": "WBN-0140",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -1543,7 +1543,7 @@
     {
       "id": "OPR-W0141",
       "name": "DILEND IRLAND LOLOWANG",
-      "employee_no": "WBN-367907",
+      "employee_no": "WBN-0141",
       "crew": "A",
       "role": "driver",
       "primary_class": "dump_truck",
@@ -1554,7 +1554,7 @@
     {
       "id": "OPR-W0142",
       "name": "DOLFI",
-      "employee_no": "WBN-956197",
+      "employee_no": "WBN-0142",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -1565,7 +1565,7 @@
     {
       "id": "OPR-W0143",
       "name": "DUMEINDRADI BITJOLI",
-      "employee_no": "WBN-870524",
+      "employee_no": "WBN-0143",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -1576,7 +1576,7 @@
     {
       "id": "OPR-W0144",
       "name": "DWI JATMOKO",
-      "employee_no": "WBN-959861",
+      "employee_no": "WBN-0144",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -1587,7 +1587,7 @@
     {
       "id": "OPR-W0145",
       "name": "DWI SATMOKO",
-      "employee_no": "WBN-142028",
+      "employee_no": "WBN-0145",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -1598,7 +1598,7 @@
     {
       "id": "OPR-W0146",
       "name": "EDIANTO RIZKI",
-      "employee_no": "WBN-404422",
+      "employee_no": "WBN-0146",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -1609,7 +1609,7 @@
     {
       "id": "OPR-W0147",
       "name": "EDVIIS JAMES HALEN KOTAMBUNAN",
-      "employee_no": "WBN-597177",
+      "employee_no": "WBN-0147",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -1620,7 +1620,7 @@
     {
       "id": "OPR-W0148",
       "name": "EDVIS JAMES HALEN KOTAMBUNAN",
-      "employee_no": "WBN-099354",
+      "employee_no": "WBN-0148",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -1631,7 +1631,7 @@
     {
       "id": "OPR-W0149",
       "name": "EDVIS JAMES HALLEN KOTAMBUNAN",
-      "employee_no": "WBN-798024",
+      "employee_no": "WBN-0149",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -1642,7 +1642,7 @@
     {
       "id": "OPR-W0150",
       "name": "EDWIN JAMES HALLEN KOTAMBUNAN",
-      "employee_no": "WBN-972544",
+      "employee_no": "WBN-0150",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -1653,7 +1653,7 @@
     {
       "id": "OPR-W0151",
       "name": "EDWIN MILLIAN LEKATOMPESSY",
-      "employee_no": "WBN-915068",
+      "employee_no": "WBN-0151",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -1664,7 +1664,7 @@
     {
       "id": "OPR-W0152",
       "name": "EDWIN MILLIAN STENLY LEKATOMPESSY",
-      "employee_no": "WBN-194620",
+      "employee_no": "WBN-0152",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -1675,7 +1675,7 @@
     {
       "id": "OPR-W0153",
       "name": "EDWIN MILLIAN STENLY LEKATOPESSY",
-      "employee_no": "WBN-732340",
+      "employee_no": "WBN-0153",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -1686,7 +1686,7 @@
     {
       "id": "OPR-W0154",
       "name": "EDWIN TAROREH",
-      "employee_no": "WBN-145636",
+      "employee_no": "WBN-0154",
       "crew": "A",
       "role": "driver",
       "primary_class": "water_truck",
@@ -1697,7 +1697,7 @@
     {
       "id": "OPR-W0155",
       "name": "EFFENDY FILBERT KRISTIANDI LOLOWANG",
-      "employee_no": "WBN-968906",
+      "employee_no": "WBN-0155",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -1708,7 +1708,7 @@
     {
       "id": "OPR-W0156",
       "name": "EKA PRATIWI",
-      "employee_no": "WBN-360081",
+      "employee_no": "WBN-0156",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -1719,7 +1719,7 @@
     {
       "id": "OPR-W0157",
       "name": "EKA PRATIWI PUTRI",
-      "employee_no": "WBN-642536",
+      "employee_no": "WBN-0157",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -1730,7 +1730,7 @@
     {
       "id": "OPR-W0158",
       "name": "EKO HERMANTO",
-      "employee_no": "WBN-181031",
+      "employee_no": "WBN-0158",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -1741,7 +1741,7 @@
     {
       "id": "OPR-W0159",
       "name": "ELIM MARJUNINGS PANGKEY",
-      "employee_no": "WBN-034728",
+      "employee_no": "WBN-0159",
       "crew": "A",
       "role": "driver",
       "primary_class": "water_truck",
@@ -1752,7 +1752,7 @@
     {
       "id": "OPR-W0160",
       "name": "ENGELBERT",
-      "employee_no": "WBN-613453",
+      "employee_no": "WBN-0160",
       "crew": "A",
       "role": "driver",
       "primary_class": "light_vehicle",
@@ -1763,7 +1763,7 @@
     {
       "id": "OPR-W0161",
       "name": "ERIANTO PAPUTUNGAN",
-      "employee_no": "WBN-603231",
+      "employee_no": "WBN-0161",
       "crew": "B",
       "role": "operator",
       "primary_class": "excavator",
@@ -1774,7 +1774,7 @@
     {
       "id": "OPR-W0162",
       "name": "ERICK MOLE",
-      "employee_no": "WBN-397538",
+      "employee_no": "WBN-0162",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -1785,7 +1785,7 @@
     {
       "id": "OPR-W0163",
       "name": "ERICK MOLLE",
-      "employee_no": "WBN-981915",
+      "employee_no": "WBN-0163",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -1796,7 +1796,7 @@
     {
       "id": "OPR-W0164",
       "name": "ERIK MOLLE",
-      "employee_no": "WBN-883060",
+      "employee_no": "WBN-0164",
       "crew": "B",
       "role": "operator",
       "primary_class": "excavator",
@@ -1807,7 +1807,7 @@
     {
       "id": "OPR-W0165",
       "name": "ERIKSON HANGEWA",
-      "employee_no": "WBN-994657",
+      "employee_no": "WBN-0165",
       "crew": "B",
       "role": "operator",
       "primary_class": "excavator",
@@ -1818,7 +1818,7 @@
     {
       "id": "OPR-W0166",
       "name": "ERSA GOSALI",
-      "employee_no": "WBN-151379",
+      "employee_no": "WBN-0166",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -1829,7 +1829,7 @@
     {
       "id": "OPR-W0167",
       "name": "ERVINA A. WOLOLI",
-      "employee_no": "WBN-993128",
+      "employee_no": "WBN-0167",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -1840,7 +1840,7 @@
     {
       "id": "OPR-W0168",
       "name": "ERWIN FAJAR",
-      "employee_no": "WBN-752744",
+      "employee_no": "WBN-0168",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -1851,7 +1851,7 @@
     {
       "id": "OPR-W0169",
       "name": "ERWIN RERUNGGALO",
-      "employee_no": "WBN-804377",
+      "employee_no": "WBN-0169",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -1862,7 +1862,7 @@
     {
       "id": "OPR-W0170",
       "name": "ESA",
-      "employee_no": "WBN-700612",
+      "employee_no": "WBN-0170",
       "crew": "A",
       "role": "driver",
       "primary_class": "light_vehicle",
@@ -1873,7 +1873,7 @@
     {
       "id": "OPR-W0171",
       "name": "ESA DIDIT",
-      "employee_no": "WBN-829008",
+      "employee_no": "WBN-0171",
       "crew": "A",
       "role": "driver",
       "primary_class": "light_vehicle",
@@ -1884,7 +1884,7 @@
     {
       "id": "OPR-W0172",
       "name": "EVAN JONAS CANESIUS FOFID",
-      "employee_no": "WBN-266944",
+      "employee_no": "WBN-0172",
       "crew": "A",
       "role": "driver",
       "primary_class": "light_vehicle",
@@ -1895,7 +1895,7 @@
     {
       "id": "OPR-W0173",
       "name": "EVAN JONAS CANIESIUS FOFID",
-      "employee_no": "WBN-794643",
+      "employee_no": "WBN-0173",
       "crew": "A",
       "role": "driver",
       "primary_class": "light_vehicle",
@@ -1906,7 +1906,7 @@
     {
       "id": "OPR-W0174",
       "name": "EVANDER JUNIOR SOMPIE",
-      "employee_no": "WBN-977052",
+      "employee_no": "WBN-0174",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -1917,7 +1917,7 @@
     {
       "id": "OPR-W0175",
       "name": "EVANS REAWARUW",
-      "employee_no": "WBN-435527",
+      "employee_no": "WBN-0175",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -1928,7 +1928,7 @@
     {
       "id": "OPR-W0176",
       "name": "FACHTIA SINDI ARSAD",
-      "employee_no": "WBN-226080",
+      "employee_no": "WBN-0176",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -1939,7 +1939,7 @@
     {
       "id": "OPR-W0177",
       "name": "FADLI LUTFI MASAOI",
-      "employee_no": "WBN-907789",
+      "employee_no": "WBN-0177",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -1950,7 +1950,7 @@
     {
       "id": "OPR-W0178",
       "name": "FAHMI ELIA GERALT ZAENUDDIN",
-      "employee_no": "WBN-568009",
+      "employee_no": "WBN-0178",
       "crew": "B",
       "role": "driver",
       "primary_class": "dump_truck",
@@ -1961,7 +1961,7 @@
     {
       "id": "OPR-W0179",
       "name": "FAHMY ELIA GERALT ZAENUDDIN",
-      "employee_no": "WBN-168619",
+      "employee_no": "WBN-0179",
       "crew": "A",
       "role": "driver",
       "primary_class": "dump_truck",
@@ -1972,7 +1972,7 @@
     {
       "id": "OPR-W0180",
       "name": "FAHMY ELIA GERALT ZAENUDIN",
-      "employee_no": "WBN-607956",
+      "employee_no": "WBN-0180",
       "crew": "A",
       "role": "driver",
       "primary_class": "dump_truck",
@@ -1983,7 +1983,7 @@
     {
       "id": "OPR-W0181",
       "name": "FAHREZA MANOPPO",
-      "employee_no": "WBN-279788",
+      "employee_no": "WBN-0181",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -1994,7 +1994,7 @@
     {
       "id": "OPR-W0182",
       "name": "FAHREZAA MANOPPO",
-      "employee_no": "WBN-014058",
+      "employee_no": "WBN-0182",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -2005,7 +2005,7 @@
     {
       "id": "OPR-W0183",
       "name": "FAJAR DENI SASTIAJI",
-      "employee_no": "WBN-578888",
+      "employee_no": "WBN-0183",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -2016,7 +2016,7 @@
     {
       "id": "OPR-W0184",
       "name": "FAJAR DENI SISTIAJI",
-      "employee_no": "WBN-070873",
+      "employee_no": "WBN-0184",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -2027,7 +2027,7 @@
     {
       "id": "OPR-W0185",
       "name": "FAJAR RUDIANSYAH",
-      "employee_no": "WBN-403926",
+      "employee_no": "WBN-0185",
       "crew": "A",
       "role": "operator",
       "primary_class": "dozer",
@@ -2038,7 +2038,7 @@
     {
       "id": "OPR-W0186",
       "name": "FANDRI MAMONTO",
-      "employee_no": "WBN-800405",
+      "employee_no": "WBN-0186",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -2049,7 +2049,7 @@
     {
       "id": "OPR-W0187",
       "name": "FANLY D. TUJU",
-      "employee_no": "WBN-526726",
+      "employee_no": "WBN-0187",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -2060,7 +2060,7 @@
     {
       "id": "OPR-W0188",
       "name": "FARDAN FAUZUR",
-      "employee_no": "WBN-434734",
+      "employee_no": "WBN-0188",
       "crew": "A",
       "role": "driver",
       "primary_class": "light_vehicle",
@@ -2071,7 +2071,7 @@
     {
       "id": "OPR-W0189",
       "name": "FARDIAN",
-      "employee_no": "WBN-965706",
+      "employee_no": "WBN-0189",
       "crew": "A",
       "role": "driver",
       "primary_class": "light_vehicle",
@@ -2082,7 +2082,7 @@
     {
       "id": "OPR-W0190",
       "name": "FARDIAN JAFAR",
-      "employee_no": "WBN-905556",
+      "employee_no": "WBN-0190",
       "crew": "A",
       "role": "driver",
       "primary_class": "light_vehicle",
@@ -2093,7 +2093,7 @@
     {
       "id": "OPR-W0191",
       "name": "FAREELL AXEL SAISAB",
-      "employee_no": "WBN-955240",
+      "employee_no": "WBN-0191",
       "crew": "B",
       "role": "operator",
       "primary_class": "excavator",
@@ -2104,7 +2104,7 @@
     {
       "id": "OPR-W0192",
       "name": "FARELL AXEL SAISAB",
-      "employee_no": "WBN-328452",
+      "employee_no": "WBN-0192",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -2115,7 +2115,7 @@
     {
       "id": "OPR-W0193",
       "name": "FARID F. BAINTO",
-      "employee_no": "WBN-512046",
+      "employee_no": "WBN-0193",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -2126,7 +2126,7 @@
     {
       "id": "OPR-W0194",
       "name": "FATLI WENAS",
-      "employee_no": "WBN-652277",
+      "employee_no": "WBN-0194",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -2137,7 +2137,7 @@
     {
       "id": "OPR-W0195",
       "name": "FATUL RAHMAT",
-      "employee_no": "WBN-804793",
+      "employee_no": "WBN-0195",
       "crew": "B",
       "role": "operator",
       "primary_class": "dozer",
@@ -2148,7 +2148,7 @@
     {
       "id": "OPR-W0196",
       "name": "FEBRIAN FIDI JANDRI GUMOGAR",
-      "employee_no": "WBN-439542",
+      "employee_no": "WBN-0196",
       "crew": "A",
       "role": "operator",
       "primary_class": "dozer",
@@ -2159,7 +2159,7 @@
     {
       "id": "OPR-W0197",
       "name": "FEBRIAN VIDI JANDRI GUMMOGAR",
-      "employee_no": "WBN-972487",
+      "employee_no": "WBN-0197",
       "crew": "A",
       "role": "operator",
       "primary_class": "dozer",
@@ -2170,7 +2170,7 @@
     {
       "id": "OPR-W0198",
       "name": "FEBRIAN VIDI JANDRI GUMOGAR",
-      "employee_no": "WBN-675989",
+      "employee_no": "WBN-0198",
       "crew": "A",
       "role": "operator",
       "primary_class": "dozer",
@@ -2181,7 +2181,7 @@
     {
       "id": "OPR-W0199",
       "name": "FEBRRIAN VIDI JANDRI GUMOGAR",
-      "employee_no": "WBN-377729",
+      "employee_no": "WBN-0199",
       "crew": "B",
       "role": "operator",
       "primary_class": "dozer",
@@ -2192,7 +2192,7 @@
     {
       "id": "OPR-W0200",
       "name": "FERDI MARTHEN WORIWUN",
-      "employee_no": "WBN-389581",
+      "employee_no": "WBN-0200",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -2203,7 +2203,7 @@
     {
       "id": "OPR-W0201",
       "name": "FERDI WORIWUN",
-      "employee_no": "WBN-898942",
+      "employee_no": "WBN-0201",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -2214,7 +2214,7 @@
     {
       "id": "OPR-W0202",
       "name": "FERGUSON REMBERT",
-      "employee_no": "WBN-454330",
+      "employee_no": "WBN-0202",
       "crew": "A",
       "role": "driver",
       "primary_class": "fuel_truck",
@@ -2225,7 +2225,7 @@
     {
       "id": "OPR-W0203",
       "name": "FERNANDES MARADONA SUBAKTI",
-      "employee_no": "WBN-824432",
+      "employee_no": "WBN-0203",
       "crew": "A",
       "role": "operator",
       "primary_class": "dozer",
@@ -2236,7 +2236,7 @@
     {
       "id": "OPR-W0204",
       "name": "FERNANDES MARADONA SURBAKTI",
-      "employee_no": "WBN-003945",
+      "employee_no": "WBN-0204",
       "crew": "B",
       "role": "operator",
       "primary_class": "dozer",
@@ -2247,7 +2247,7 @@
     {
       "id": "OPR-W0205",
       "name": "FERNANDO PITLEVEN KAWELAS",
-      "employee_no": "WBN-363003",
+      "employee_no": "WBN-0205",
       "crew": "A",
       "role": "driver",
       "primary_class": "manhaul",
@@ -2258,7 +2258,7 @@
     {
       "id": "OPR-W0206",
       "name": "FERRY MANDIANGAN",
-      "employee_no": "WBN-837924",
+      "employee_no": "WBN-0206",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -2269,7 +2269,7 @@
     {
       "id": "OPR-W0207",
       "name": "FERRY MANNDIANGAN",
-      "employee_no": "WBN-369338",
+      "employee_no": "WBN-0207",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -2280,7 +2280,7 @@
     {
       "id": "OPR-W0208",
       "name": "FESKI MATIUS",
-      "employee_no": "WBN-760849",
+      "employee_no": "WBN-0208",
       "crew": "B",
       "role": "operator",
       "primary_class": "excavator",
@@ -2291,7 +2291,7 @@
     {
       "id": "OPR-W0209",
       "name": "FIKRAM M. ALI",
-      "employee_no": "WBN-330683",
+      "employee_no": "WBN-0209",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -2302,7 +2302,7 @@
     {
       "id": "OPR-W0210",
       "name": "FILEMON ARRUAN",
-      "employee_no": "WBN-605248",
+      "employee_no": "WBN-0210",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -2313,7 +2313,7 @@
     {
       "id": "OPR-W0211",
       "name": "FIRMANSYAH LUAWO",
-      "employee_no": "WBN-245801",
+      "employee_no": "WBN-0211",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -2324,7 +2324,7 @@
     {
       "id": "OPR-W0212",
       "name": "FRANCISCO JULIUS WORUNG",
-      "employee_no": "WBN-151663",
+      "employee_no": "WBN-0212",
       "crew": "B",
       "role": "driver",
       "primary_class": "light_vehicle",
@@ -2335,7 +2335,7 @@
     {
       "id": "OPR-W0213",
       "name": "FRANNY SUMOLANG",
-      "employee_no": "WBN-414091",
+      "employee_no": "WBN-0213",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -2346,7 +2346,7 @@
     {
       "id": "OPR-W0214",
       "name": "FRANSISCO JULIUS WORUNG",
-      "employee_no": "WBN-482545",
+      "employee_no": "WBN-0214",
       "crew": "A",
       "role": "operator",
       "primary_class": "compactor",
@@ -2357,7 +2357,7 @@
     {
       "id": "OPR-W0215",
       "name": "FRANY SUMOLANG",
-      "employee_no": "WBN-819011",
+      "employee_no": "WBN-0215",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -2368,7 +2368,7 @@
     {
       "id": "OPR-W0216",
       "name": "FREDI MARTHEN",
-      "employee_no": "WBN-478691",
+      "employee_no": "WBN-0216",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -2379,7 +2379,7 @@
     {
       "id": "OPR-W0217",
       "name": "FRELLY MARCELINO MEA",
-      "employee_no": "WBN-742053",
+      "employee_no": "WBN-0217",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -2390,7 +2390,7 @@
     {
       "id": "OPR-W0218",
       "name": "FRELY MARCELINO MEA",
-      "employee_no": "WBN-656732",
+      "employee_no": "WBN-0218",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -2401,7 +2401,7 @@
     {
       "id": "OPR-W0219",
       "name": "FREMENSIUS SAMPE LIMBONG",
-      "employee_no": "WBN-501888",
+      "employee_no": "WBN-0219",
       "crew": "B",
       "role": "operator",
       "primary_class": "excavator",
@@ -2412,7 +2412,7 @@
     {
       "id": "OPR-W0220",
       "name": "FRENGKY MAMUKO",
-      "employee_no": "WBN-049163",
+      "employee_no": "WBN-0220",
       "crew": "B",
       "role": "operator",
       "primary_class": "dozer",
@@ -2423,7 +2423,7 @@
     {
       "id": "OPR-W0221",
       "name": "FRESKI MATIUS",
-      "employee_no": "WBN-333719",
+      "employee_no": "WBN-0221",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -2434,7 +2434,7 @@
     {
       "id": "OPR-W0222",
       "name": "FRIZKY RICKY TOWOLIU",
-      "employee_no": "WBN-219284",
+      "employee_no": "WBN-0222",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -2445,7 +2445,7 @@
     {
       "id": "OPR-W0223",
       "name": "FRIZKY RIKI TOWOLIU",
-      "employee_no": "WBN-702791",
+      "employee_no": "WBN-0223",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -2456,7 +2456,7 @@
     {
       "id": "OPR-W0224",
       "name": "FRIZKY RIKY TOWOLIU",
-      "employee_no": "WBN-578244",
+      "employee_no": "WBN-0224",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -2467,7 +2467,7 @@
     {
       "id": "OPR-W0225",
       "name": "FRUMENSIUS SAMPE LIMBONG",
-      "employee_no": "WBN-914781",
+      "employee_no": "WBN-0225",
       "crew": "B",
       "role": "operator",
       "primary_class": "excavator",
@@ -2478,7 +2478,7 @@
     {
       "id": "OPR-W0226",
       "name": "GABRIEL PANGAILA",
-      "employee_no": "WBN-172627",
+      "employee_no": "WBN-0226",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -2489,7 +2489,7 @@
     {
       "id": "OPR-W0227",
       "name": "GABRIEL R",
-      "employee_no": "WBN-296569",
+      "employee_no": "WBN-0227",
       "crew": "A",
       "role": "driver",
       "primary_class": "light_vehicle",
@@ -2500,7 +2500,7 @@
     {
       "id": "OPR-W0228",
       "name": "GARRY KALANGI",
-      "employee_no": "WBN-069579",
+      "employee_no": "WBN-0228",
       "crew": "A",
       "role": "operator",
       "primary_class": "grader",
@@ -2511,7 +2511,7 @@
     {
       "id": "OPR-W0229",
       "name": "GEOFANI MUDA",
-      "employee_no": "WBN-988238",
+      "employee_no": "WBN-0229",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -2522,7 +2522,7 @@
     {
       "id": "OPR-W0230",
       "name": "GERSON MERRANG",
-      "employee_no": "WBN-070206",
+      "employee_no": "WBN-0230",
       "crew": "A",
       "role": "operator",
       "primary_class": "dozer",
@@ -2533,7 +2533,7 @@
     {
       "id": "OPR-W0231",
       "name": "GERY SILAS ERUPLEY",
-      "employee_no": "WBN-324973",
+      "employee_no": "WBN-0231",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -2544,7 +2544,7 @@
     {
       "id": "OPR-W0232",
       "name": "GIANFRANCHO M. MOKALU",
-      "employee_no": "WBN-558858",
+      "employee_no": "WBN-0232",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -2555,7 +2555,7 @@
     {
       "id": "OPR-W0233",
       "name": "GREIFEN LUMI",
-      "employee_no": "WBN-749345",
+      "employee_no": "WBN-0233",
       "crew": "A",
       "role": "driver",
       "primary_class": "light_vehicle",
@@ -2566,7 +2566,7 @@
     {
       "id": "OPR-W0234",
       "name": "GUNAWAN",
-      "employee_no": "WBN-314996",
+      "employee_no": "WBN-0234",
       "crew": "B",
       "role": "operator",
       "primary_class": "excavator",
@@ -2577,7 +2577,7 @@
     {
       "id": "OPR-W0235",
       "name": "H. MAHFUDZ",
-      "employee_no": "WBN-908142",
+      "employee_no": "WBN-0235",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -2588,7 +2588,7 @@
     {
       "id": "OPR-W0236",
       "name": "HADIYANSAH",
-      "employee_no": "WBN-382221",
+      "employee_no": "WBN-0236",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -2599,7 +2599,7 @@
     {
       "id": "OPR-W0237",
       "name": "HADIYANSYAH",
-      "employee_no": "WBN-203440",
+      "employee_no": "WBN-0237",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -2610,7 +2610,7 @@
     {
       "id": "OPR-W0238",
       "name": "HANNY NOVERIO TAMPI",
-      "employee_no": "WBN-443429",
+      "employee_no": "WBN-0238",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -2621,7 +2621,7 @@
     {
       "id": "OPR-W0239",
       "name": "HARDIKA",
-      "employee_no": "WBN-419327",
+      "employee_no": "WBN-0239",
       "crew": "A",
       "role": "driver",
       "primary_class": "support",
@@ -2632,7 +2632,7 @@
     {
       "id": "OPR-W0240",
       "name": "HARIYO BUDI UTOMO",
-      "employee_no": "WBN-713920",
+      "employee_no": "WBN-0240",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -2643,7 +2643,7 @@
     {
       "id": "OPR-W0241",
       "name": "HAROL SIRUANG",
-      "employee_no": "WBN-191892",
+      "employee_no": "WBN-0241",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -2654,7 +2654,7 @@
     {
       "id": "OPR-W0242",
       "name": "HARPEN PITER LINTIN",
-      "employee_no": "WBN-618212",
+      "employee_no": "WBN-0242",
       "crew": "B",
       "role": "operator",
       "primary_class": "excavator",
@@ -2665,7 +2665,7 @@
     {
       "id": "OPR-W0243",
       "name": "HARRY PANGKEY",
-      "employee_no": "WBN-343813",
+      "employee_no": "WBN-0243",
       "crew": "B",
       "role": "operator",
       "primary_class": "dozer",
@@ -2676,7 +2676,7 @@
     {
       "id": "OPR-W0244",
       "name": "HASRULLAH",
-      "employee_no": "WBN-774217",
+      "employee_no": "WBN-0244",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -2687,7 +2687,7 @@
     {
       "id": "OPR-W0245",
       "name": "HERDY DUGIAN",
-      "employee_no": "WBN-330110",
+      "employee_no": "WBN-0245",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -2698,7 +2698,7 @@
     {
       "id": "OPR-W0246",
       "name": "HERI SETIAWAN",
-      "employee_no": "WBN-279122",
+      "employee_no": "WBN-0246",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -2709,7 +2709,7 @@
     {
       "id": "OPR-W0247",
       "name": "HERMAN MOKOGINTA",
-      "employee_no": "WBN-352274",
+      "employee_no": "WBN-0247",
       "crew": "B",
       "role": "operator",
       "primary_class": "excavator",
@@ -2720,7 +2720,7 @@
     {
       "id": "OPR-W0248",
       "name": "HERMAWATI",
-      "employee_no": "WBN-777290",
+      "employee_no": "WBN-0248",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -2731,7 +2731,7 @@
     {
       "id": "OPR-W0249",
       "name": "HERMAYANTI R",
-      "employee_no": "WBN-334328",
+      "employee_no": "WBN-0249",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -2742,7 +2742,7 @@
     {
       "id": "OPR-W0250",
       "name": "HERPEN PITER LINTIN",
-      "employee_no": "WBN-677027",
+      "employee_no": "WBN-0250",
       "crew": "B",
       "role": "operator",
       "primary_class": "excavator",
@@ -2753,7 +2753,7 @@
     {
       "id": "OPR-W0251",
       "name": "HERRY KAMBEY",
-      "employee_no": "WBN-315805",
+      "employee_no": "WBN-0251",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -2764,7 +2764,7 @@
     {
       "id": "OPR-W0252",
       "name": "HERYR KAMBEY",
-      "employee_no": "WBN-055174",
+      "employee_no": "WBN-0252",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -2775,7 +2775,7 @@
     {
       "id": "OPR-W0253",
       "name": "HISKIA SAERANG",
-      "employee_no": "WBN-868240",
+      "employee_no": "WBN-0253",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -2786,7 +2786,7 @@
     {
       "id": "OPR-W0254",
       "name": "HUSKIA SAERANG",
-      "employee_no": "WBN-866138",
+      "employee_no": "WBN-0254",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -2797,7 +2797,7 @@
     {
       "id": "OPR-W0255",
       "name": "IHSAN",
-      "employee_no": "WBN-869403",
+      "employee_no": "WBN-0255",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -2808,7 +2808,7 @@
     {
       "id": "OPR-W0256",
       "name": "IKFAN",
-      "employee_no": "WBN-716328",
+      "employee_no": "WBN-0256",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -2819,7 +2819,7 @@
     {
       "id": "OPR-W0257",
       "name": "IKFAN SALAMISI",
-      "employee_no": "WBN-708452",
+      "employee_no": "WBN-0257",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -2830,7 +2830,7 @@
     {
       "id": "OPR-W0258",
       "name": "IKHSAN SUARDI",
-      "employee_no": "WBN-282747",
+      "employee_no": "WBN-0258",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -2841,7 +2841,7 @@
     {
       "id": "OPR-W0259",
       "name": "ILHAM RAMADHAN",
-      "employee_no": "WBN-368686",
+      "employee_no": "WBN-0259",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -2852,7 +2852,7 @@
     {
       "id": "OPR-W0260",
       "name": "IMAM EKO JUNIARTO",
-      "employee_no": "WBN-292453",
+      "employee_no": "WBN-0260",
       "crew": "B",
       "role": "operator",
       "primary_class": "excavator",
@@ -2863,7 +2863,7 @@
     {
       "id": "OPR-W0261",
       "name": "IMAM MUZAKI",
-      "employee_no": "WBN-018233",
+      "employee_no": "WBN-0261",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -2874,7 +2874,7 @@
     {
       "id": "OPR-W0262",
       "name": "IMER MATASAK KARAENG",
-      "employee_no": "WBN-238570",
+      "employee_no": "WBN-0262",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -2885,7 +2885,7 @@
     {
       "id": "OPR-W0263",
       "name": "INER MATASAK KARAENG",
-      "employee_no": "WBN-940266",
+      "employee_no": "WBN-0263",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -2896,7 +2896,7 @@
     {
       "id": "OPR-W0264",
       "name": "IRFAN EATO",
-      "employee_no": "WBN-672880",
+      "employee_no": "WBN-0264",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -2907,7 +2907,7 @@
     {
       "id": "OPR-W0265",
       "name": "IRFAN MARSAOILI",
-      "employee_no": "WBN-110525",
+      "employee_no": "WBN-0265",
       "crew": "A",
       "role": "operator",
       "primary_class": "dozer",
@@ -2918,7 +2918,7 @@
     {
       "id": "OPR-W0266",
       "name": "IRFAN MARSAOLI",
-      "employee_no": "WBN-645530",
+      "employee_no": "WBN-0266",
       "crew": "A",
       "role": "operator",
       "primary_class": "dozer",
@@ -2929,7 +2929,7 @@
     {
       "id": "OPR-W0267",
       "name": "IRFAN UMAKAMEA",
-      "employee_no": "WBN-675059",
+      "employee_no": "WBN-0267",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -2940,7 +2940,7 @@
     {
       "id": "OPR-W0268",
       "name": "IRIANDO YAHYA POLI",
-      "employee_no": "WBN-233696",
+      "employee_no": "WBN-0268",
       "crew": "B",
       "role": "driver",
       "primary_class": "light_vehicle",
@@ -2951,7 +2951,7 @@
     {
       "id": "OPR-W0269",
       "name": "IRIANDO YAHYA POLII",
-      "employee_no": "WBN-737562",
+      "employee_no": "WBN-0269",
       "crew": "B",
       "role": "driver",
       "primary_class": "light_vehicle",
@@ -2962,7 +2962,7 @@
     {
       "id": "OPR-W0270",
       "name": "IRMAN ARYA SATRIAWAN",
-      "employee_no": "WBN-375682",
+      "employee_no": "WBN-0270",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -2973,7 +2973,7 @@
     {
       "id": "OPR-W0271",
       "name": "IRTO MASIGA",
-      "employee_no": "WBN-778472",
+      "employee_no": "WBN-0271",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -2984,7 +2984,7 @@
     {
       "id": "OPR-W0272",
       "name": "ISHAK",
-      "employee_no": "WBN-680064",
+      "employee_no": "WBN-0272",
       "crew": "B",
       "role": "operator",
       "primary_class": "dozer",
@@ -2995,7 +2995,7 @@
     {
       "id": "OPR-W0273",
       "name": "ISHAK VIKTOR TEMBESI",
-      "employee_no": "WBN-447428",
+      "employee_no": "WBN-0273",
       "crew": "B",
       "role": "operator",
       "primary_class": "grader",
@@ -3006,7 +3006,7 @@
     {
       "id": "OPR-W0274",
       "name": "ISMAIL SAIBULAN",
-      "employee_no": "WBN-813258",
+      "employee_no": "WBN-0274",
       "crew": "A",
       "role": "operator",
       "primary_class": "grader",
@@ -3017,7 +3017,7 @@
     {
       "id": "OPR-W0275",
       "name": "ISMAIL SARIBULAN",
-      "employee_no": "WBN-927470",
+      "employee_no": "WBN-0275",
       "crew": "B",
       "role": "operator",
       "primary_class": "grader",
@@ -3028,7 +3028,7 @@
     {
       "id": "OPR-W0276",
       "name": "JABAL ISHAK",
-      "employee_no": "WBN-411453",
+      "employee_no": "WBN-0276",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -3039,7 +3039,7 @@
     {
       "id": "OPR-W0277",
       "name": "JABAL ISHAK NUR",
-      "employee_no": "WBN-761489",
+      "employee_no": "WBN-0277",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -3050,7 +3050,7 @@
     {
       "id": "OPR-W0278",
       "name": "JABAL NUR ISHAK",
-      "employee_no": "WBN-755985",
+      "employee_no": "WBN-0278",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -3061,7 +3061,7 @@
     {
       "id": "OPR-W0279",
       "name": "JAFRI JAKARIA",
-      "employee_no": "WBN-430642",
+      "employee_no": "WBN-0279",
       "crew": "A",
       "role": "driver",
       "primary_class": "water_truck",
@@ -3072,7 +3072,7 @@
     {
       "id": "OPR-W0280",
       "name": "JAMES ARLIN LABADA",
-      "employee_no": "WBN-745178",
+      "employee_no": "WBN-0280",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -3083,7 +3083,7 @@
     {
       "id": "OPR-W0281",
       "name": "JAMES JANIS",
-      "employee_no": "WBN-666852",
+      "employee_no": "WBN-0281",
       "crew": "A",
       "role": "driver",
       "primary_class": "light_vehicle",
@@ -3094,7 +3094,7 @@
     {
       "id": "OPR-W0282",
       "name": "JAMES STEVENLY MANGENSIHI",
-      "employee_no": "WBN-280686",
+      "employee_no": "WBN-0282",
       "crew": "A",
       "role": "driver",
       "primary_class": "water_truck",
@@ -3105,7 +3105,7 @@
     {
       "id": "OPR-W0283",
       "name": "JAMYAT DJAIDUN",
-      "employee_no": "WBN-682392",
+      "employee_no": "WBN-0283",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -3116,7 +3116,7 @@
     {
       "id": "OPR-W0284",
       "name": "JAMYAT DJAINUDIN",
-      "employee_no": "WBN-953053",
+      "employee_no": "WBN-0284",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -3127,7 +3127,7 @@
     {
       "id": "OPR-W0285",
       "name": "JEMRY MANDAGI",
-      "employee_no": "WBN-990830",
+      "employee_no": "WBN-0285",
       "crew": "B",
       "role": "driver",
       "primary_class": "light_vehicle",
@@ -3138,7 +3138,7 @@
     {
       "id": "OPR-W0286",
       "name": "JENDRY FRANKY VIKTOR LAMIA",
-      "employee_no": "WBN-018809",
+      "employee_no": "WBN-0286",
       "crew": "A",
       "role": "driver",
       "primary_class": "water_truck",
@@ -3149,7 +3149,7 @@
     {
       "id": "OPR-W0287",
       "name": "JENLY TUKUNANG",
-      "employee_no": "WBN-244054",
+      "employee_no": "WBN-0287",
       "crew": "A",
       "role": "operator",
       "primary_class": "dozer",
@@ -3160,7 +3160,7 @@
     {
       "id": "OPR-W0288",
       "name": "JERRY BREN MANAWAN",
-      "employee_no": "WBN-663295",
+      "employee_no": "WBN-0288",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -3171,7 +3171,7 @@
     {
       "id": "OPR-W0289",
       "name": "JOHAM PURWANSYAH",
-      "employee_no": "WBN-931577",
+      "employee_no": "WBN-0289",
       "crew": "B",
       "role": "operator",
       "primary_class": "excavator",
@@ -3182,7 +3182,7 @@
     {
       "id": "OPR-W0290",
       "name": "JOHAN PURWANSYAH",
-      "employee_no": "WBN-029404",
+      "employee_no": "WBN-0290",
       "crew": "B",
       "role": "operator",
       "primary_class": "excavator",
@@ -3193,7 +3193,7 @@
     {
       "id": "OPR-W0291",
       "name": "JOHANES ANTONIUS KALALO",
-      "employee_no": "WBN-159068",
+      "employee_no": "WBN-0291",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -3204,7 +3204,7 @@
     {
       "id": "OPR-W0292",
       "name": "JOHANES KALALO",
-      "employee_no": "WBN-584594",
+      "employee_no": "WBN-0292",
       "crew": "B",
       "role": "operator",
       "primary_class": "excavator",
@@ -3215,7 +3215,7 @@
     {
       "id": "OPR-W0293",
       "name": "JOLDY LENAK",
-      "employee_no": "WBN-332996",
+      "employee_no": "WBN-0293",
       "crew": "A",
       "role": "driver",
       "primary_class": "fuel_truck",
@@ -3226,7 +3226,7 @@
     {
       "id": "OPR-W0294",
       "name": "JONLY ISKANDAR",
-      "employee_no": "WBN-823142",
+      "employee_no": "WBN-0294",
       "crew": "A",
       "role": "driver",
       "primary_class": "light_vehicle",
@@ -3237,7 +3237,7 @@
     {
       "id": "OPR-W0295",
       "name": "JONLY PARASIAN YOHANIS PIYOH",
-      "employee_no": "WBN-282244",
+      "employee_no": "WBN-0295",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -3248,7 +3248,7 @@
     {
       "id": "OPR-W0296",
       "name": "JONMEYER NAINGGOLAN",
-      "employee_no": "WBN-891491",
+      "employee_no": "WBN-0296",
       "crew": "B",
       "role": "operator",
       "primary_class": "excavator",
@@ -3259,7 +3259,7 @@
     {
       "id": "OPR-W0297",
       "name": "JUAN RIDEL KALALO",
-      "employee_no": "WBN-660985",
+      "employee_no": "WBN-0297",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -3270,7 +3270,7 @@
     {
       "id": "OPR-W0298",
       "name": "JUANDRY ZAKARIA KASTILONG",
-      "employee_no": "WBN-145636",
+      "employee_no": "WBN-0298",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -3281,7 +3281,7 @@
     {
       "id": "OPR-W0299",
       "name": "JUINO BRIAN WATAK",
-      "employee_no": "WBN-260344",
+      "employee_no": "WBN-0299",
       "crew": "A",
       "role": "driver",
       "primary_class": "dump_truck",
@@ -3292,7 +3292,7 @@
     {
       "id": "OPR-W0300",
       "name": "JULFAN HAMIM",
-      "employee_no": "WBN-908982",
+      "employee_no": "WBN-0300",
       "crew": "B",
       "role": "operator",
       "primary_class": "excavator",
@@ -3303,7 +3303,7 @@
     {
       "id": "OPR-W0301",
       "name": "JULIO YAKOB PUDIHANG",
-      "employee_no": "WBN-513359",
+      "employee_no": "WBN-0301",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -3314,7 +3314,7 @@
     {
       "id": "OPR-W0302",
       "name": "JULKIFLI DUKOMALAMO",
-      "employee_no": "WBN-650915",
+      "employee_no": "WBN-0302",
       "crew": "B",
       "role": "operator",
       "primary_class": "dozer",
@@ -3325,7 +3325,7 @@
     {
       "id": "OPR-W0303",
       "name": "JUMADIL A. MUHAMMAD SALEH",
-      "employee_no": "WBN-808511",
+      "employee_no": "WBN-0303",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -3336,7 +3336,7 @@
     {
       "id": "OPR-W0304",
       "name": "JUN AGUSTINUS RAPAR",
-      "employee_no": "WBN-672509",
+      "employee_no": "WBN-0304",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -3347,7 +3347,7 @@
     {
       "id": "OPR-W0305",
       "name": "JUN AGUUSTINUS RAPAR",
-      "employee_no": "WBN-759532",
+      "employee_no": "WBN-0305",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -3358,7 +3358,7 @@
     {
       "id": "OPR-W0306",
       "name": "JUNAIDI M. A. MAHU",
-      "employee_no": "WBN-790973",
+      "employee_no": "WBN-0306",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -3369,7 +3369,7 @@
     {
       "id": "OPR-W0307",
       "name": "JUNAIDY NONGKA",
-      "employee_no": "WBN-151905",
+      "employee_no": "WBN-0307",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -3380,7 +3380,7 @@
     {
       "id": "OPR-W0308",
       "name": "KALIMAN",
-      "employee_no": "WBN-250194",
+      "employee_no": "WBN-0308",
       "crew": "A",
       "role": "operator",
       "primary_class": "dozer",
@@ -3391,7 +3391,7 @@
     {
       "id": "OPR-W0309",
       "name": "KAMARUDIN PALEWANG",
-      "employee_no": "WBN-619872",
+      "employee_no": "WBN-0309",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -3402,7 +3402,7 @@
     {
       "id": "OPR-W0310",
       "name": "KAMARUDIN SIRAJU",
-      "employee_no": "WBN-020476",
+      "employee_no": "WBN-0310",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -3413,7 +3413,7 @@
     {
       "id": "OPR-W0311",
       "name": "KERIN UNGGU",
-      "employee_no": "WBN-760883",
+      "employee_no": "WBN-0311",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -3424,7 +3424,7 @@
     {
       "id": "OPR-W0312",
       "name": "KEVIN A.DREW MANGINSIHI",
-      "employee_no": "WBN-968775",
+      "employee_no": "WBN-0312",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -3435,7 +3435,7 @@
     {
       "id": "OPR-W0313",
       "name": "KEVIN ANDREW MANGINSIHI",
-      "employee_no": "WBN-998372",
+      "employee_no": "WBN-0313",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -3446,7 +3446,7 @@
     {
       "id": "OPR-W0314",
       "name": "KEVIN MANOPPO",
-      "employee_no": "WBN-839131",
+      "employee_no": "WBN-0314",
       "crew": "B",
       "role": "driver",
       "primary_class": "light_vehicle",
@@ -3457,7 +3457,7 @@
     {
       "id": "OPR-W0315",
       "name": "KINGLY SEPANG",
-      "employee_no": "WBN-031868",
+      "employee_no": "WBN-0315",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -3468,7 +3468,7 @@
     {
       "id": "OPR-W0316",
       "name": "KLEN JOAN JUNIOR KEREH",
-      "employee_no": "WBN-937888",
+      "employee_no": "WBN-0316",
       "crew": "A",
       "role": "operator",
       "primary_class": "genset",
@@ -3479,7 +3479,7 @@
     {
       "id": "OPR-W0317",
       "name": "KRISNA R PERDANAN",
-      "employee_no": "WBN-583927",
+      "employee_no": "WBN-0317",
       "crew": "A",
       "role": "driver",
       "primary_class": "light_vehicle",
@@ -3490,7 +3490,7 @@
     {
       "id": "OPR-W0318",
       "name": "LA SAIFUL ODE",
-      "employee_no": "WBN-979972",
+      "employee_no": "WBN-0318",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -3501,7 +3501,7 @@
     {
       "id": "OPR-W0319",
       "name": "LEANG WONUA",
-      "employee_no": "WBN-426244",
+      "employee_no": "WBN-0319",
       "crew": "B",
       "role": "operator",
       "primary_class": "excavator",
@@ -3512,7 +3512,7 @@
     {
       "id": "OPR-W0320",
       "name": "LEGIMIN",
-      "employee_no": "WBN-098947",
+      "employee_no": "WBN-0320",
       "crew": "B",
       "role": "operator",
       "primary_class": "excavator",
@@ -3523,7 +3523,7 @@
     {
       "id": "OPR-W0321",
       "name": "LEONARDO SAMBUAGA",
-      "employee_no": "WBN-385069",
+      "employee_no": "WBN-0321",
       "crew": "A",
       "role": "operator",
       "primary_class": "dozer",
@@ -3534,7 +3534,7 @@
     {
       "id": "OPR-W0322",
       "name": "LIGO LEGOWO",
-      "employee_no": "WBN-994316",
+      "employee_no": "WBN-0322",
       "crew": "B",
       "role": "operator",
       "primary_class": "dozer",
@@ -3545,7 +3545,7 @@
     {
       "id": "OPR-W0323",
       "name": "LILIS JAENA",
-      "employee_no": "WBN-136341",
+      "employee_no": "WBN-0323",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -3556,7 +3556,7 @@
     {
       "id": "OPR-W0324",
       "name": "LUCKY CHANDRA SETIAWAN",
-      "employee_no": "WBN-100156",
+      "employee_no": "WBN-0324",
       "crew": "A",
       "role": "operator",
       "primary_class": "compactor",
@@ -3567,7 +3567,7 @@
     {
       "id": "OPR-W0325",
       "name": "LUIS SUMEDAP",
-      "employee_no": "WBN-013526",
+      "employee_no": "WBN-0325",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -3578,7 +3578,7 @@
     {
       "id": "OPR-W0326",
       "name": "LUIS SUMENDAP",
-      "employee_no": "WBN-972024",
+      "employee_no": "WBN-0326",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -3589,7 +3589,7 @@
     {
       "id": "OPR-W0327",
       "name": "LUKAS FEBRIANNTO MAU",
-      "employee_no": "WBN-182965",
+      "employee_no": "WBN-0327",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -3600,7 +3600,7 @@
     {
       "id": "OPR-W0328",
       "name": "LUKAS FEBRIANTO MAU",
-      "employee_no": "WBN-179609",
+      "employee_no": "WBN-0328",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -3611,7 +3611,7 @@
     {
       "id": "OPR-W0329",
       "name": "LUKMAN ABDULLAH WARDOYO",
-      "employee_no": "WBN-505096",
+      "employee_no": "WBN-0329",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -3622,7 +3622,7 @@
     {
       "id": "OPR-W0330",
       "name": "LUKMAN ABDULLAH WARRDOYO",
-      "employee_no": "WBN-348676",
+      "employee_no": "WBN-0330",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -3633,7 +3633,7 @@
     {
       "id": "OPR-W0331",
       "name": "LUQMAN ANDRIANTO",
-      "employee_no": "WBN-034783",
+      "employee_no": "WBN-0331",
       "crew": "A",
       "role": "driver",
       "primary_class": "manhaul",
@@ -3644,7 +3644,7 @@
     {
       "id": "OPR-W0332",
       "name": "M RIZAL S LIMATAHU",
-      "employee_no": "WBN-873688",
+      "employee_no": "WBN-0332",
       "crew": "A",
       "role": "driver",
       "primary_class": "light_vehicle",
@@ -3655,7 +3655,7 @@
     {
       "id": "OPR-W0333",
       "name": "M. ABDUL KARIM",
-      "employee_no": "WBN-527662",
+      "employee_no": "WBN-0333",
       "crew": "A",
       "role": "driver",
       "primary_class": "manhaul",
@@ -3666,7 +3666,7 @@
     {
       "id": "OPR-W0334",
       "name": "M. RIFAI DARWAN",
-      "employee_no": "WBN-141543",
+      "employee_no": "WBN-0334",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -3677,7 +3677,7 @@
     {
       "id": "OPR-W0335",
       "name": "M. RIVAI DARWAN",
-      "employee_no": "WBN-136886",
+      "employee_no": "WBN-0335",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -3688,7 +3688,7 @@
     {
       "id": "OPR-W0336",
       "name": "M. SHULTON AMIR A",
-      "employee_no": "WBN-760276",
+      "employee_no": "WBN-0336",
       "crew": "A",
       "role": "operator",
       "primary_class": "grader",
@@ -3699,7 +3699,7 @@
     {
       "id": "OPR-W0337",
       "name": "MACHEL MAULANY",
-      "employee_no": "WBN-594457",
+      "employee_no": "WBN-0337",
       "crew": "B",
       "role": "driver",
       "primary_class": "light_vehicle",
@@ -3710,7 +3710,7 @@
     {
       "id": "OPR-W0338",
       "name": "MAIKEL MAULANY",
-      "employee_no": "WBN-840124",
+      "employee_no": "WBN-0338",
       "crew": "B",
       "role": "driver",
       "primary_class": "light_vehicle",
@@ -3721,7 +3721,7 @@
     {
       "id": "OPR-W0339",
       "name": "MANSUR",
-      "employee_no": "WBN-365075",
+      "employee_no": "WBN-0339",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -3732,7 +3732,7 @@
     {
       "id": "OPR-W0340",
       "name": "MANSUR ELEWARIN",
-      "employee_no": "WBN-314752",
+      "employee_no": "WBN-0340",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -3743,7 +3743,7 @@
     {
       "id": "OPR-W0341",
       "name": "MARCELINO SUATAN",
-      "employee_no": "WBN-834516",
+      "employee_no": "WBN-0341",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -3754,7 +3754,7 @@
     {
       "id": "OPR-W0342",
       "name": "MARCELO TEOFILUS ISMAIL",
-      "employee_no": "WBN-180727",
+      "employee_no": "WBN-0342",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -3765,7 +3765,7 @@
     {
       "id": "OPR-W0343",
       "name": "MARIO YEHEZKIEL SANGER",
-      "employee_no": "WBN-900657",
+      "employee_no": "WBN-0343",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -3776,7 +3776,7 @@
     {
       "id": "OPR-W0344",
       "name": "MARKUS",
-      "employee_no": "WBN-451228",
+      "employee_no": "WBN-0344",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -3787,7 +3787,7 @@
     {
       "id": "OPR-W0345",
       "name": "MARSEL BUNGIN",
-      "employee_no": "WBN-129661",
+      "employee_no": "WBN-0345",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -3798,7 +3798,7 @@
     {
       "id": "OPR-W0346",
       "name": "MARTINUS TODINGAN",
-      "employee_no": "WBN-133072",
+      "employee_no": "WBN-0346",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -3809,7 +3809,7 @@
     {
       "id": "OPR-W0347",
       "name": "MARTINUS TONDINGAN",
-      "employee_no": "WBN-734531",
+      "employee_no": "WBN-0347",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -3820,7 +3820,7 @@
     {
       "id": "OPR-W0348",
       "name": "MAX KOJONGIAN",
-      "employee_no": "WBN-522565",
+      "employee_no": "WBN-0348",
       "crew": "B",
       "role": "operator",
       "primary_class": "grader",
@@ -3831,7 +3831,7 @@
     {
       "id": "OPR-W0349",
       "name": "MECKLEN JESLY KALIGIS",
-      "employee_no": "WBN-662713",
+      "employee_no": "WBN-0349",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -3842,7 +3842,7 @@
     {
       "id": "OPR-W0350",
       "name": "MECKLEN JESLY KALOGIS",
-      "employee_no": "WBN-049261",
+      "employee_no": "WBN-0350",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -3853,7 +3853,7 @@
     {
       "id": "OPR-W0351",
       "name": "MEKI RIKARDI",
-      "employee_no": "WBN-375460",
+      "employee_no": "WBN-0351",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -3864,7 +3864,7 @@
     {
       "id": "OPR-W0352",
       "name": "MEKSI PAAT",
-      "employee_no": "WBN-774300",
+      "employee_no": "WBN-0352",
       "crew": "A",
       "role": "driver",
       "primary_class": "manhaul",
@@ -3875,7 +3875,7 @@
     {
       "id": "OPR-W0353",
       "name": "MELKI SUHUR",
-      "employee_no": "WBN-028992",
+      "employee_no": "WBN-0353",
       "crew": "A",
       "role": "driver",
       "primary_class": "dump_truck",
@@ -3886,7 +3886,7 @@
     {
       "id": "OPR-W0354",
       "name": "MICHAEL ROBY PATTY",
-      "employee_no": "WBN-065403",
+      "employee_no": "WBN-0354",
       "crew": "A",
       "role": "driver",
       "primary_class": "light_vehicle",
@@ -3897,7 +3897,7 @@
     {
       "id": "OPR-W0355",
       "name": "MICLIV MIGDI TAMAWIWY",
-      "employee_no": "WBN-893610",
+      "employee_no": "WBN-0355",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -3908,7 +3908,7 @@
     {
       "id": "OPR-W0356",
       "name": "MICLIVE MIGDI TAMAWIWY",
-      "employee_no": "WBN-501871",
+      "employee_no": "WBN-0356",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -3919,7 +3919,7 @@
     {
       "id": "OPR-W0357",
       "name": "MISBAH",
-      "employee_no": "WBN-913039",
+      "employee_no": "WBN-0357",
       "crew": "B",
       "role": "driver",
       "primary_class": "light_vehicle",
@@ -3930,7 +3930,7 @@
     {
       "id": "OPR-W0358",
       "name": "MISBAHUL ISLAMI",
-      "employee_no": "WBN-226732",
+      "employee_no": "WBN-0358",
       "crew": "B",
       "role": "driver",
       "primary_class": "light_vehicle",
@@ -3941,7 +3941,7 @@
     {
       "id": "OPR-W0359",
       "name": "MISFAN H",
-      "employee_no": "WBN-836623",
+      "employee_no": "WBN-0359",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -3952,7 +3952,7 @@
     {
       "id": "OPR-W0360",
       "name": "MITCUN C. TUAHUNS",
-      "employee_no": "WBN-050728",
+      "employee_no": "WBN-0360",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -3963,7 +3963,7 @@
     {
       "id": "OPR-W0361",
       "name": "MOH AWALUDDIN BANTE",
-      "employee_no": "WBN-872640",
+      "employee_no": "WBN-0361",
       "crew": "A",
       "role": "driver",
       "primary_class": "fuel_truck",
@@ -3974,7 +3974,7 @@
     {
       "id": "OPR-W0362",
       "name": "MOHAMAD RIVALDI POTABUGA",
-      "employee_no": "WBN-275008",
+      "employee_no": "WBN-0362",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -3985,7 +3985,7 @@
     {
       "id": "OPR-W0363",
       "name": "MOHAMAD SHOQIB MAKSUN",
-      "employee_no": "WBN-473846",
+      "employee_no": "WBN-0363",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -3996,7 +3996,7 @@
     {
       "id": "OPR-W0364",
       "name": "MOHAMMAD SHOQIB MAKSUN",
-      "employee_no": "WBN-444400",
+      "employee_no": "WBN-0364",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -4007,7 +4007,7 @@
     {
       "id": "OPR-W0365",
       "name": "MUCHTAR KARIM",
-      "employee_no": "WBN-605590",
+      "employee_no": "WBN-0365",
       "crew": "A",
       "role": "operator",
       "primary_class": "dozer",
@@ -4018,7 +4018,7 @@
     {
       "id": "OPR-W0366",
       "name": "MUH ADIT SAPUTRA M",
-      "employee_no": "WBN-882837",
+      "employee_no": "WBN-0366",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -4029,7 +4029,7 @@
     {
       "id": "OPR-W0367",
       "name": "MUH ADIT SAPUTRA N",
-      "employee_no": "WBN-709133",
+      "employee_no": "WBN-0367",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -4040,7 +4040,7 @@
     {
       "id": "OPR-W0368",
       "name": "MUH ISAKNDAR YASIN",
-      "employee_no": "WBN-014061",
+      "employee_no": "WBN-0368",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -4051,7 +4051,7 @@
     {
       "id": "OPR-W0369",
       "name": "MUH MUSLIMIN AHMAD",
-      "employee_no": "WBN-866373",
+      "employee_no": "WBN-0369",
       "crew": "B",
       "role": "operator",
       "primary_class": "excavator",
@@ -4062,7 +4062,7 @@
     {
       "id": "OPR-W0370",
       "name": "MUH. ACHWAL WAHYUDIN",
-      "employee_no": "WBN-821579",
+      "employee_no": "WBN-0370",
       "crew": "B",
       "role": "driver",
       "primary_class": "dump_truck",
@@ -4073,7 +4073,7 @@
     {
       "id": "OPR-W0371",
       "name": "MUH. ACWAL WAHYUDIN",
-      "employee_no": "WBN-483933",
+      "employee_no": "WBN-0371",
       "crew": "B",
       "role": "driver",
       "primary_class": "dump_truck",
@@ -4084,7 +4084,7 @@
     {
       "id": "OPR-W0372",
       "name": "MUH. ANAS",
-      "employee_no": "WBN-585399",
+      "employee_no": "WBN-0372",
       "crew": "B",
       "role": "operator",
       "primary_class": "excavator",
@@ -4095,7 +4095,7 @@
     {
       "id": "OPR-W0373",
       "name": "MUH. ASLAM",
-      "employee_no": "WBN-550771",
+      "employee_no": "WBN-0373",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -4106,7 +4106,7 @@
     {
       "id": "OPR-W0374",
       "name": "MUH. HADI",
-      "employee_no": "WBN-519681",
+      "employee_no": "WBN-0374",
       "crew": "B",
       "role": "operator",
       "primary_class": "excavator",
@@ -4117,7 +4117,7 @@
     {
       "id": "OPR-W0375",
       "name": "MUH. ISKANDAR YASIN",
-      "employee_no": "WBN-596311",
+      "employee_no": "WBN-0375",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -4128,7 +4128,7 @@
     {
       "id": "OPR-W0376",
       "name": "MUH. ISMAIL",
-      "employee_no": "WBN-609602",
+      "employee_no": "WBN-0376",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -4139,7 +4139,7 @@
     {
       "id": "OPR-W0377",
       "name": "MUHAMAD FITRON NGAID",
-      "employee_no": "WBN-118169",
+      "employee_no": "WBN-0377",
       "crew": "A",
       "role": "operator",
       "primary_class": "dozer",
@@ -4150,7 +4150,7 @@
     {
       "id": "OPR-W0378",
       "name": "MUHAMAD ISMAIL",
-      "employee_no": "WBN-882902",
+      "employee_no": "WBN-0378",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -4161,7 +4161,7 @@
     {
       "id": "OPR-W0379",
       "name": "MUHAMAD NOVAN",
-      "employee_no": "WBN-236795",
+      "employee_no": "WBN-0379",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -4172,7 +4172,7 @@
     {
       "id": "OPR-W0380",
       "name": "MUHAMAD RAFIK SOAMOLE",
-      "employee_no": "WBN-462119",
+      "employee_no": "WBN-0380",
       "crew": "B",
       "role": "driver",
       "primary_class": "dump_truck",
@@ -4183,7 +4183,7 @@
     {
       "id": "OPR-W0381",
       "name": "MUHAMAD RIVALDI POTABUGA",
-      "employee_no": "WBN-785054",
+      "employee_no": "WBN-0381",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -4194,7 +4194,7 @@
     {
       "id": "OPR-W0382",
       "name": "MUHAMAD RIZKI",
-      "employee_no": "WBN-552657",
+      "employee_no": "WBN-0382",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -4205,7 +4205,7 @@
     {
       "id": "OPR-W0383",
       "name": "MUHAMAD YUSRAN",
-      "employee_no": "WBN-659625",
+      "employee_no": "WBN-0383",
       "crew": "A",
       "role": "operator",
       "primary_class": "wheel_loader",
@@ -4216,7 +4216,7 @@
     {
       "id": "OPR-W0384",
       "name": "MUHAMMAD ADIT SAPUTRA",
-      "employee_no": "WBN-562052",
+      "employee_no": "WBN-0384",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -4227,7 +4227,7 @@
     {
       "id": "OPR-W0385",
       "name": "MUHAMMAD ADIT SAPUTRA N",
-      "employee_no": "WBN-594606",
+      "employee_no": "WBN-0385",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -4238,7 +4238,7 @@
     {
       "id": "OPR-W0386",
       "name": "MUHAMMAD ANDIKA BAYANGKARA",
-      "employee_no": "WBN-424297",
+      "employee_no": "WBN-0386",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -4249,7 +4249,7 @@
     {
       "id": "OPR-W0387",
       "name": "MUHAMMAD FITRON NGAID",
-      "employee_no": "WBN-222482",
+      "employee_no": "WBN-0387",
       "crew": "A",
       "role": "operator",
       "primary_class": "dozer",
@@ -4260,7 +4260,7 @@
     {
       "id": "OPR-W0388",
       "name": "MUHAMMAD HADI",
-      "employee_no": "WBN-127865",
+      "employee_no": "WBN-0388",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -4271,7 +4271,7 @@
     {
       "id": "OPR-W0389",
       "name": "MUHAMMAD IRSAN",
-      "employee_no": "WBN-718753",
+      "employee_no": "WBN-0389",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -4282,7 +4282,7 @@
     {
       "id": "OPR-W0390",
       "name": "MUHAMMAD ISFAN",
-      "employee_no": "WBN-781144",
+      "employee_no": "WBN-0390",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -4293,7 +4293,7 @@
     {
       "id": "OPR-W0391",
       "name": "MUHAMMAD ISFAN HIDAYATULAH",
-      "employee_no": "WBN-984972",
+      "employee_no": "WBN-0391",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -4304,7 +4304,7 @@
     {
       "id": "OPR-W0392",
       "name": "MUHAMMAD ISFAN HIDAYATULLAH",
-      "employee_no": "WBN-674260",
+      "employee_no": "WBN-0392",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -4315,7 +4315,7 @@
     {
       "id": "OPR-W0393",
       "name": "MUHAMMAD ISMAIL",
-      "employee_no": "WBN-692978",
+      "employee_no": "WBN-0393",
       "crew": "B",
       "role": "operator",
       "primary_class": "excavator",
@@ -4326,7 +4326,7 @@
     {
       "id": "OPR-W0394",
       "name": "MUHAMMAD KADIR",
-      "employee_no": "WBN-660040",
+      "employee_no": "WBN-0394",
       "crew": "B",
       "role": "operator",
       "primary_class": "excavator",
@@ -4337,7 +4337,7 @@
     {
       "id": "OPR-W0395",
       "name": "MUHAMMAD KURNIAWAN",
-      "employee_no": "WBN-690619",
+      "employee_no": "WBN-0395",
       "crew": "A",
       "role": "operator",
       "primary_class": "dozer",
@@ -4348,7 +4348,7 @@
     {
       "id": "OPR-W0396",
       "name": "MUHAMMAD MERDI",
-      "employee_no": "WBN-926976",
+      "employee_no": "WBN-0396",
       "crew": "A",
       "role": "operator",
       "primary_class": "dozer",
@@ -4359,7 +4359,7 @@
     {
       "id": "OPR-W0397",
       "name": "MUHAMMAD NAFARIN",
-      "employee_no": "WBN-402242",
+      "employee_no": "WBN-0397",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -4370,7 +4370,7 @@
     {
       "id": "OPR-W0398",
       "name": "MUHAMMAD NAIM DAMOPOLII",
-      "employee_no": "WBN-584174",
+      "employee_no": "WBN-0398",
       "crew": "A",
       "role": "operator",
       "primary_class": "dozer",
@@ -4381,7 +4381,7 @@
     {
       "id": "OPR-W0399",
       "name": "MUHAMMAD RAFIK SOAMOLE",
-      "employee_no": "WBN-914332",
+      "employee_no": "WBN-0399",
       "crew": "A",
       "role": "driver",
       "primary_class": "dump_truck",
@@ -4392,7 +4392,7 @@
     {
       "id": "OPR-W0400",
       "name": "MUHAMMAD RIFKY FAUZAN",
-      "employee_no": "WBN-216288",
+      "employee_no": "WBN-0400",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -4403,7 +4403,7 @@
     {
       "id": "OPR-W0401",
       "name": "MUHAMMAD RIZKI",
-      "employee_no": "WBN-737511",
+      "employee_no": "WBN-0401",
       "crew": "B",
       "role": "operator",
       "primary_class": "excavator",
@@ -4414,7 +4414,7 @@
     {
       "id": "OPR-W0402",
       "name": "MUHAMMAD RIZKY",
-      "employee_no": "WBN-768397",
+      "employee_no": "WBN-0402",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -4425,7 +4425,7 @@
     {
       "id": "OPR-W0403",
       "name": "MUHAMMAD SHOQIB MAKSUN",
-      "employee_no": "WBN-646904",
+      "employee_no": "WBN-0403",
       "crew": "B",
       "role": "operator",
       "primary_class": "excavator",
@@ -4436,7 +4436,7 @@
     {
       "id": "OPR-W0404",
       "name": "MUHAMMAD SHULTON AMIR ABIDIN",
-      "employee_no": "WBN-357399",
+      "employee_no": "WBN-0404",
       "crew": "A",
       "role": "operator",
       "primary_class": "grader",
@@ -4447,7 +4447,7 @@
     {
       "id": "OPR-W0405",
       "name": "MUHAMMAD YAGI PRATAMA",
-      "employee_no": "WBN-008991",
+      "employee_no": "WBN-0405",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -4458,7 +4458,7 @@
     {
       "id": "OPR-W0406",
       "name": "MUHAMMAD YUSRAN",
-      "employee_no": "WBN-602895",
+      "employee_no": "WBN-0406",
       "crew": "A",
       "role": "operator",
       "primary_class": "grader",
@@ -4469,7 +4469,7 @@
     {
       "id": "OPR-W0407",
       "name": "MUHHAMAD RIZKI",
-      "employee_no": "WBN-421291",
+      "employee_no": "WBN-0407",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -4480,7 +4480,7 @@
     {
       "id": "OPR-W0408",
       "name": "MUMAHAD FITRON NGAID",
-      "employee_no": "WBN-793826",
+      "employee_no": "WBN-0408",
       "crew": "A",
       "role": "operator",
       "primary_class": "dozer",
@@ -4491,7 +4491,7 @@
     {
       "id": "OPR-W0409",
       "name": "MUNAWAR",
-      "employee_no": "WBN-535715",
+      "employee_no": "WBN-0409",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -4502,7 +4502,7 @@
     {
       "id": "OPR-W0410",
       "name": "MUSA ARSAD",
-      "employee_no": "WBN-829453",
+      "employee_no": "WBN-0410",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -4513,7 +4513,7 @@
     {
       "id": "OPR-W0411",
       "name": "MUSTADHO",
-      "employee_no": "WBN-730326",
+      "employee_no": "WBN-0411",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -4524,7 +4524,7 @@
     {
       "id": "OPR-W0412",
       "name": "NANDITO SILAP",
-      "employee_no": "WBN-182150",
+      "employee_no": "WBN-0412",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -4535,7 +4535,7 @@
     {
       "id": "OPR-W0413",
       "name": "NIXON B. FORMAS",
-      "employee_no": "WBN-726157",
+      "employee_no": "WBN-0413",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -4546,7 +4546,7 @@
     {
       "id": "OPR-W0414",
       "name": "NO NAME",
-      "employee_no": "WBN-463858",
+      "employee_no": "WBN-0414",
       "crew": "A",
       "role": "driver",
       "primary_class": "light_vehicle",
@@ -4557,7 +4557,7 @@
     {
       "id": "OPR-W0415",
       "name": "NOFRENGKI LABANI",
-      "employee_no": "WBN-759629",
+      "employee_no": "WBN-0415",
       "crew": "A",
       "role": "operator",
       "primary_class": "grader",
@@ -4568,7 +4568,7 @@
     {
       "id": "OPR-W0416",
       "name": "NOFRI STEVENLY TUWO",
-      "employee_no": "WBN-428514",
+      "employee_no": "WBN-0416",
       "crew": "B",
       "role": "operator",
       "primary_class": "dozer",
@@ -4579,7 +4579,7 @@
     {
       "id": "OPR-W0417",
       "name": "NOFRIANSYAH DADO",
-      "employee_no": "WBN-384541",
+      "employee_no": "WBN-0417",
       "crew": "B",
       "role": "operator",
       "primary_class": "excavator",
@@ -4590,7 +4590,7 @@
     {
       "id": "OPR-W0418",
       "name": "NOFRIYANSA DADO",
-      "employee_no": "WBN-219105",
+      "employee_no": "WBN-0418",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -4601,7 +4601,7 @@
     {
       "id": "OPR-W0419",
       "name": "NOFRIYANSAH DADO",
-      "employee_no": "WBN-465227",
+      "employee_no": "WBN-0419",
       "crew": "B",
       "role": "operator",
       "primary_class": "excavator",
@@ -4612,7 +4612,7 @@
     {
       "id": "OPR-W0420",
       "name": "NOLDY SAKUL",
-      "employee_no": "WBN-341092",
+      "employee_no": "WBN-0420",
       "crew": "A",
       "role": "driver",
       "primary_class": "dump_truck",
@@ -4623,7 +4623,7 @@
     {
       "id": "OPR-W0421",
       "name": "NORMAN JOLLY PESIK",
-      "employee_no": "WBN-526155",
+      "employee_no": "WBN-0421",
       "crew": "A",
       "role": "driver",
       "primary_class": "light_vehicle",
@@ -4634,7 +4634,7 @@
     {
       "id": "OPR-W0422",
       "name": "NOVANDRA ZULKARNAIM",
-      "employee_no": "WBN-424212",
+      "employee_no": "WBN-0422",
       "crew": "A",
       "role": "operator",
       "primary_class": "dozer",
@@ -4645,7 +4645,7 @@
     {
       "id": "OPR-W0423",
       "name": "NOVANDRA ZULKARNAIN",
-      "employee_no": "WBN-341005",
+      "employee_no": "WBN-0423",
       "crew": "B",
       "role": "operator",
       "primary_class": "dozer",
@@ -4656,7 +4656,7 @@
     {
       "id": "OPR-W0424",
       "name": "NOVI HENDRA LAMIA",
-      "employee_no": "WBN-087831",
+      "employee_no": "WBN-0424",
       "crew": "A",
       "role": "driver",
       "primary_class": "light_vehicle",
@@ -4667,7 +4667,7 @@
     {
       "id": "OPR-W0425",
       "name": "NOXON B. FORMAS",
-      "employee_no": "WBN-080884",
+      "employee_no": "WBN-0425",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -4678,7 +4678,7 @@
     {
       "id": "OPR-W0426",
       "name": "NUDRIN LARA",
-      "employee_no": "WBN-678007",
+      "employee_no": "WBN-0426",
       "crew": "B",
       "role": "operator",
       "primary_class": "grader",
@@ -4689,7 +4689,7 @@
     {
       "id": "OPR-W0427",
       "name": "NURDIN",
-      "employee_no": "WBN-422606",
+      "employee_no": "WBN-0427",
       "crew": "A",
       "role": "operator",
       "primary_class": "dozer",
@@ -4700,7 +4700,7 @@
     {
       "id": "OPR-W0428",
       "name": "NURDIN LARA",
-      "employee_no": "WBN-739363",
+      "employee_no": "WBN-0428",
       "crew": "A",
       "role": "operator",
       "primary_class": "grader",
@@ -4711,7 +4711,7 @@
     {
       "id": "OPR-W0429",
       "name": "OBYMESAK",
-      "employee_no": "WBN-477003",
+      "employee_no": "WBN-0429",
       "crew": "A",
       "role": "operator",
       "primary_class": "dozer",
@@ -4722,7 +4722,7 @@
     {
       "id": "OPR-W0430",
       "name": "OCTAVIANUS KEINTJEM JEFTA LIANDO",
-      "employee_no": "WBN-421497",
+      "employee_no": "WBN-0430",
       "crew": "A",
       "role": "driver",
       "primary_class": "dump_truck",
@@ -4733,7 +4733,7 @@
     {
       "id": "OPR-W0431",
       "name": "OENREY LENAK",
-      "employee_no": "WBN-030101",
+      "employee_no": "WBN-0431",
       "crew": "B",
       "role": "driver",
       "primary_class": "fuel_truck",
@@ -4744,7 +4744,7 @@
     {
       "id": "OPR-W0432",
       "name": "OENRI LENAK",
-      "employee_no": "WBN-203557",
+      "employee_no": "WBN-0432",
       "crew": "A",
       "role": "driver",
       "primary_class": "fuel_truck",
@@ -4755,7 +4755,7 @@
     {
       "id": "OPR-W0433",
       "name": "OKTA",
-      "employee_no": "WBN-231157",
+      "employee_no": "WBN-0433",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -4766,7 +4766,7 @@
     {
       "id": "OPR-W0434",
       "name": "ONI LOLY",
-      "employee_no": "WBN-644177",
+      "employee_no": "WBN-0434",
       "crew": "A",
       "role": "driver",
       "primary_class": "light_vehicle",
@@ -4777,7 +4777,7 @@
     {
       "id": "OPR-W0435",
       "name": "PAISAL",
-      "employee_no": "WBN-086013",
+      "employee_no": "WBN-0435",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -4788,7 +4788,7 @@
     {
       "id": "OPR-W0436",
       "name": "PETRA HABEL",
-      "employee_no": "WBN-897397",
+      "employee_no": "WBN-0436",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -4799,7 +4799,7 @@
     {
       "id": "OPR-W0437",
       "name": "PRENAL BRIAN RANTUNG",
-      "employee_no": "WBN-328708",
+      "employee_no": "WBN-0437",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -4810,7 +4810,7 @@
     {
       "id": "OPR-W0438",
       "name": "PUGER SUSILO",
-      "employee_no": "WBN-864186",
+      "employee_no": "WBN-0438",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -4821,7 +4821,7 @@
     {
       "id": "OPR-W0439",
       "name": "PUTRA HABEL",
-      "employee_no": "WBN-305052",
+      "employee_no": "WBN-0439",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -4832,7 +4832,7 @@
     {
       "id": "OPR-W0440",
       "name": "RACHMAN HASAN",
-      "employee_no": "WBN-033378",
+      "employee_no": "WBN-0440",
       "crew": "B",
       "role": "operator",
       "primary_class": "excavator",
@@ -4843,7 +4843,7 @@
     {
       "id": "OPR-W0441",
       "name": "RAFLEN ALDOF WULANTA",
-      "employee_no": "WBN-865361",
+      "employee_no": "WBN-0441",
       "crew": "B",
       "role": "operator",
       "primary_class": "excavator",
@@ -4854,7 +4854,7 @@
     {
       "id": "OPR-W0442",
       "name": "RAHMAN HASIBUAN",
-      "employee_no": "WBN-668247",
+      "employee_no": "WBN-0442",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -4865,7 +4865,7 @@
     {
       "id": "OPR-W0443",
       "name": "RAHMAT HASIBUAN",
-      "employee_no": "WBN-615701",
+      "employee_no": "WBN-0443",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -4876,7 +4876,7 @@
     {
       "id": "OPR-W0444",
       "name": "RAHMAT PUTRA TAN",
-      "employee_no": "WBN-913797",
+      "employee_no": "WBN-0444",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -4887,7 +4887,7 @@
     {
       "id": "OPR-W0445",
       "name": "RAHMAT SUGIANTORO",
-      "employee_no": "WBN-453899",
+      "employee_no": "WBN-0445",
       "crew": "B",
       "role": "operator",
       "primary_class": "dozer",
@@ -4898,7 +4898,7 @@
     {
       "id": "OPR-W0446",
       "name": "RAHMAT WAHYU",
-      "employee_no": "WBN-310932",
+      "employee_no": "WBN-0446",
       "crew": "B",
       "role": "driver",
       "primary_class": "light_vehicle",
@@ -4909,7 +4909,7 @@
     {
       "id": "OPR-W0447",
       "name": "RAHMAT WAHYU HIDAYAT",
-      "employee_no": "WBN-021318",
+      "employee_no": "WBN-0447",
       "crew": "A",
       "role": "driver",
       "primary_class": "light_vehicle",
@@ -4920,7 +4920,7 @@
     {
       "id": "OPR-W0448",
       "name": "RAJU",
-      "employee_no": "WBN-782939",
+      "employee_no": "WBN-0448",
       "crew": "A",
       "role": "driver",
       "primary_class": "light_vehicle",
@@ -4931,7 +4931,7 @@
     {
       "id": "OPR-W0449",
       "name": "RALDY GLANDY GLANDY TUMUNDO",
-      "employee_no": "WBN-118800",
+      "employee_no": "WBN-0449",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -4942,7 +4942,7 @@
     {
       "id": "OPR-W0450",
       "name": "RALDY GLANDY TUMUNDO",
-      "employee_no": "WBN-956778",
+      "employee_no": "WBN-0450",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -4953,7 +4953,7 @@
     {
       "id": "OPR-W0451",
       "name": "RALDY GLENDY TUMUNDO",
-      "employee_no": "WBN-818217",
+      "employee_no": "WBN-0451",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -4964,7 +4964,7 @@
     {
       "id": "OPR-W0452",
       "name": "RAMA MARLAN WALANTUKAN",
-      "employee_no": "WBN-271689",
+      "employee_no": "WBN-0452",
       "crew": "B",
       "role": "operator",
       "primary_class": "excavator",
@@ -4975,7 +4975,7 @@
     {
       "id": "OPR-W0453",
       "name": "RAMA MARLAN WALINTUKAN",
-      "employee_no": "WBN-352596",
+      "employee_no": "WBN-0453",
       "crew": "B",
       "role": "operator",
       "primary_class": "excavator",
@@ -4986,7 +4986,7 @@
     {
       "id": "OPR-W0454",
       "name": "RAMADHAN",
-      "employee_no": "WBN-211798",
+      "employee_no": "WBN-0454",
       "crew": "A",
       "role": "driver",
       "primary_class": "light_vehicle",
@@ -4997,7 +4997,7 @@
     {
       "id": "OPR-W0455",
       "name": "RANDY ALPISANO TIRAYOH",
-      "employee_no": "WBN-911215",
+      "employee_no": "WBN-0455",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -5008,7 +5008,7 @@
     {
       "id": "OPR-W0456",
       "name": "RANDY ALPISANOH TIRAYOH",
-      "employee_no": "WBN-915944",
+      "employee_no": "WBN-0456",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -5019,7 +5019,7 @@
     {
       "id": "OPR-W0457",
       "name": "RANDY ALPISNAO TIRAYOH",
-      "employee_no": "WBN-508534",
+      "employee_no": "WBN-0457",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -5030,7 +5030,7 @@
     {
       "id": "OPR-W0458",
       "name": "RANDY YESKY WANGKAY",
-      "employee_no": "WBN-591263",
+      "employee_no": "WBN-0458",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -5041,7 +5041,7 @@
     {
       "id": "OPR-W0459",
       "name": "RECKY VILLA TAMPINONGKOL",
-      "employee_no": "WBN-042731",
+      "employee_no": "WBN-0459",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -5052,7 +5052,7 @@
     {
       "id": "OPR-W0460",
       "name": "REGRIGRES RAMBEAN",
-      "employee_no": "WBN-090640",
+      "employee_no": "WBN-0460",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -5063,7 +5063,7 @@
     {
       "id": "OPR-W0461",
       "name": "RENALDI HUMONGGIO",
-      "employee_no": "WBN-286589",
+      "employee_no": "WBN-0461",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -5074,7 +5074,7 @@
     {
       "id": "OPR-W0462",
       "name": "RENALDI JURGE MANASIRIP",
-      "employee_no": "WBN-157194",
+      "employee_no": "WBN-0462",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -5085,7 +5085,7 @@
     {
       "id": "OPR-W0463",
       "name": "RENALDI JURGEN MANARASIP",
-      "employee_no": "WBN-256606",
+      "employee_no": "WBN-0463",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -5096,7 +5096,7 @@
     {
       "id": "OPR-W0464",
       "name": "RENALDI JURGEN MANARISIP",
-      "employee_no": "WBN-396042",
+      "employee_no": "WBN-0464",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -5107,7 +5107,7 @@
     {
       "id": "OPR-W0465",
       "name": "RENDRA MANOPO",
-      "employee_no": "WBN-512364",
+      "employee_no": "WBN-0465",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -5118,7 +5118,7 @@
     {
       "id": "OPR-W0466",
       "name": "RENDRA MANOPPO",
-      "employee_no": "WBN-529094",
+      "employee_no": "WBN-0466",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -5129,7 +5129,7 @@
     {
       "id": "OPR-W0467",
       "name": "RENDY KAREPU",
-      "employee_no": "WBN-608227",
+      "employee_no": "WBN-0467",
       "crew": "B",
       "role": "operator",
       "primary_class": "excavator",
@@ -5140,7 +5140,7 @@
     {
       "id": "OPR-W0468",
       "name": "RENDY REXY TUMUNDO",
-      "employee_no": "WBN-899646",
+      "employee_no": "WBN-0468",
       "crew": "A",
       "role": "driver",
       "primary_class": "fuel_truck",
@@ -5151,7 +5151,7 @@
     {
       "id": "OPR-W0469",
       "name": "RENOL HULIKATI",
-      "employee_no": "WBN-720262",
+      "employee_no": "WBN-0469",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -5162,7 +5162,7 @@
     {
       "id": "OPR-W0470",
       "name": "RENOL HULUKATI",
-      "employee_no": "WBN-437965",
+      "employee_no": "WBN-0470",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -5173,7 +5173,7 @@
     {
       "id": "OPR-W0471",
       "name": "REONALDI HUMONGGIO",
-      "employee_no": "WBN-263367",
+      "employee_no": "WBN-0471",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -5184,7 +5184,7 @@
     {
       "id": "OPR-W0472",
       "name": "RERUNG",
-      "employee_no": "WBN-245416",
+      "employee_no": "WBN-0472",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -5195,7 +5195,7 @@
     {
       "id": "OPR-W0473",
       "name": "RESKY JONATHAN WOINALANG",
-      "employee_no": "WBN-442342",
+      "employee_no": "WBN-0473",
       "crew": "A",
       "role": "driver",
       "primary_class": "dump_truck",
@@ -5206,7 +5206,7 @@
     {
       "id": "OPR-W0474",
       "name": "REST OTNIEL SUBYANTORO SUPIT",
-      "employee_no": "WBN-457286",
+      "employee_no": "WBN-0474",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -5217,7 +5217,7 @@
     {
       "id": "OPR-W0475",
       "name": "REYIN HALUTI",
-      "employee_no": "WBN-013341",
+      "employee_no": "WBN-0475",
       "crew": "B",
       "role": "operator",
       "primary_class": "excavator",
@@ -5228,7 +5228,7 @@
     {
       "id": "OPR-W0476",
       "name": "REYNALDI RIVAI",
-      "employee_no": "WBN-923848",
+      "employee_no": "WBN-0476",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -5239,7 +5239,7 @@
     {
       "id": "OPR-W0477",
       "name": "REYNALDI RIVAU",
-      "employee_no": "WBN-117902",
+      "employee_no": "WBN-0477",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -5250,7 +5250,7 @@
     {
       "id": "OPR-W0478",
       "name": "REYNALDO SAMUEL ARENSYEH WUNGOUW",
-      "employee_no": "WBN-542290",
+      "employee_no": "WBN-0478",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -5261,7 +5261,7 @@
     {
       "id": "OPR-W0479",
       "name": "REYNALDO SAMUEL ARENSYEH WUNGOW",
-      "employee_no": "WBN-757764",
+      "employee_no": "WBN-0479",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -5272,7 +5272,7 @@
     {
       "id": "OPR-W0480",
       "name": "REYNER ALFRITS WALANGITAN",
-      "employee_no": "WBN-191082",
+      "employee_no": "WBN-0480",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -5283,7 +5283,7 @@
     {
       "id": "OPR-W0481",
       "name": "REZA AGUS PRATAMA",
-      "employee_no": "WBN-475328",
+      "employee_no": "WBN-0481",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -5294,7 +5294,7 @@
     {
       "id": "OPR-W0482",
       "name": "RIAN FERDIAN SARDA",
-      "employee_no": "WBN-333122",
+      "employee_no": "WBN-0482",
       "crew": "B",
       "role": "operator",
       "primary_class": "excavator",
@@ -5305,7 +5305,7 @@
     {
       "id": "OPR-W0483",
       "name": "RIAN STYAMSUL BADU",
-      "employee_no": "WBN-869459",
+      "employee_no": "WBN-0483",
       "crew": "B",
       "role": "operator",
       "primary_class": "excavator",
@@ -5316,7 +5316,7 @@
     {
       "id": "OPR-W0484",
       "name": "RIAN SYAMSUL BADU",
-      "employee_no": "WBN-077274",
+      "employee_no": "WBN-0484",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -5327,7 +5327,7 @@
     {
       "id": "OPR-W0485",
       "name": "RIAN WAHID",
-      "employee_no": "WBN-367591",
+      "employee_no": "WBN-0485",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -5338,7 +5338,7 @@
     {
       "id": "OPR-W0486",
       "name": "RICHARD PHILIIP",
-      "employee_no": "WBN-871938",
+      "employee_no": "WBN-0486",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -5349,7 +5349,7 @@
     {
       "id": "OPR-W0487",
       "name": "RICHARD PHILIP",
-      "employee_no": "WBN-044609",
+      "employee_no": "WBN-0487",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -5360,7 +5360,7 @@
     {
       "id": "OPR-W0488",
       "name": "RICHARD PONTO",
-      "employee_no": "WBN-539376",
+      "employee_no": "WBN-0488",
       "crew": "A",
       "role": "driver",
       "primary_class": "dump_truck",
@@ -5371,7 +5371,7 @@
     {
       "id": "OPR-W0489",
       "name": "RICHARD PONTOH",
-      "employee_no": "WBN-921363",
+      "employee_no": "WBN-0489",
       "crew": "A",
       "role": "driver",
       "primary_class": "dump_truck",
@@ -5382,7 +5382,7 @@
     {
       "id": "OPR-W0490",
       "name": "RICHARD TIMOTTI PONTO",
-      "employee_no": "WBN-364553",
+      "employee_no": "WBN-0490",
       "crew": "B",
       "role": "driver",
       "primary_class": "dump_truck",
@@ -5393,7 +5393,7 @@
     {
       "id": "OPR-W0491",
       "name": "RICKY J. SUMENDA",
-      "employee_no": "WBN-670436",
+      "employee_no": "WBN-0491",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -5404,7 +5404,7 @@
     {
       "id": "OPR-W0492",
       "name": "RICKY JOLLY SUMENDA",
-      "employee_no": "WBN-527847",
+      "employee_no": "WBN-0492",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -5415,7 +5415,7 @@
     {
       "id": "OPR-W0493",
       "name": "RICKY TILAAR",
-      "employee_no": "WBN-453977",
+      "employee_no": "WBN-0493",
       "crew": "A",
       "role": "driver",
       "primary_class": "light_vehicle",
@@ -5426,7 +5426,7 @@
     {
       "id": "OPR-W0494",
       "name": "RIFAI",
-      "employee_no": "WBN-384926",
+      "employee_no": "WBN-0494",
       "crew": "A",
       "role": "driver",
       "primary_class": "light_vehicle",
@@ -5437,7 +5437,7 @@
     {
       "id": "OPR-W0495",
       "name": "RIFAI KOIJUN",
-      "employee_no": "WBN-967098",
+      "employee_no": "WBN-0495",
       "crew": "A",
       "role": "driver",
       "primary_class": "light_vehicle",
@@ -5448,7 +5448,7 @@
     {
       "id": "OPR-W0496",
       "name": "RIGEL KAREN HENDRIK SIBIH",
-      "employee_no": "WBN-586976",
+      "employee_no": "WBN-0496",
       "crew": "B",
       "role": "driver",
       "primary_class": "water_truck",
@@ -5459,7 +5459,7 @@
     {
       "id": "OPR-W0497",
       "name": "RIGRES RAMBEAN",
-      "employee_no": "WBN-010625",
+      "employee_no": "WBN-0497",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -5470,7 +5470,7 @@
     {
       "id": "OPR-W0498",
       "name": "RIJAL JOKO SAPUTRO",
-      "employee_no": "WBN-996606",
+      "employee_no": "WBN-0498",
       "crew": "A",
       "role": "operator",
       "primary_class": "dozer",
@@ -5481,7 +5481,7 @@
     {
       "id": "OPR-W0499",
       "name": "RIKI WILTERSON BUDIKASIH",
-      "employee_no": "WBN-527923",
+      "employee_no": "WBN-0499",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -5492,7 +5492,7 @@
     {
       "id": "OPR-W0500",
       "name": "RIKI WITERSON BUDIKASIH",
-      "employee_no": "WBN-663399",
+      "employee_no": "WBN-0500",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -5503,7 +5503,7 @@
     {
       "id": "OPR-W0501",
       "name": "RINALDI CHANDRA MAX",
-      "employee_no": "WBN-487945",
+      "employee_no": "WBN-0501",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -5514,7 +5514,7 @@
     {
       "id": "OPR-W0502",
       "name": "RINALDI ISMAIL SARIBULAN",
-      "employee_no": "WBN-853479",
+      "employee_no": "WBN-0502",
       "crew": "B",
       "role": "operator",
       "primary_class": "grader",
@@ -5525,7 +5525,7 @@
     {
       "id": "OPR-W0503",
       "name": "RISAL JOKO S",
-      "employee_no": "WBN-713032",
+      "employee_no": "WBN-0503",
       "crew": "A",
       "role": "operator",
       "primary_class": "dozer",
@@ -5536,7 +5536,7 @@
     {
       "id": "OPR-W0504",
       "name": "RISAL JOKO SAPUTRO",
-      "employee_no": "WBN-398391",
+      "employee_no": "WBN-0504",
       "crew": "A",
       "role": "operator",
       "primary_class": "dozer",
@@ -5547,7 +5547,7 @@
     {
       "id": "OPR-W0505",
       "name": "RISKY MAMONTO",
-      "employee_no": "WBN-141486",
+      "employee_no": "WBN-0505",
       "crew": "B",
       "role": "operator",
       "primary_class": "excavator",
@@ -5558,7 +5558,7 @@
     {
       "id": "OPR-W0506",
       "name": "RISKY MENDE",
-      "employee_no": "WBN-425090",
+      "employee_no": "WBN-0506",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -5569,7 +5569,7 @@
     {
       "id": "OPR-W0507",
       "name": "RIVALDY FERRY MUKUAN",
-      "employee_no": "WBN-622507",
+      "employee_no": "WBN-0507",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -5580,7 +5580,7 @@
     {
       "id": "OPR-W0508",
       "name": "RIZAL",
-      "employee_no": "WBN-153791",
+      "employee_no": "WBN-0508",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -5591,7 +5591,7 @@
     {
       "id": "OPR-W0509",
       "name": "RIZAL TAHENDUNG",
-      "employee_no": "WBN-355768",
+      "employee_no": "WBN-0509",
       "crew": "A",
       "role": "driver",
       "primary_class": "dump_truck",
@@ -5602,7 +5602,7 @@
     {
       "id": "OPR-W0510",
       "name": "RIZARD KURON",
-      "employee_no": "WBN-663598",
+      "employee_no": "WBN-0510",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -5613,7 +5613,7 @@
     {
       "id": "OPR-W0511",
       "name": "ROHEL SWINGLIE RIO TUMILANTOUW",
-      "employee_no": "WBN-455029",
+      "employee_no": "WBN-0511",
       "crew": "B",
       "role": "operator",
       "primary_class": "excavator",
@@ -5624,7 +5624,7 @@
     {
       "id": "OPR-W0512",
       "name": "ROHEL SWINGLIE RIO TUMILANTOW",
-      "employee_no": "WBN-461969",
+      "employee_no": "WBN-0512",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -5635,7 +5635,7 @@
     {
       "id": "OPR-W0513",
       "name": "ROLLY SIWU",
-      "employee_no": "WBN-418216",
+      "employee_no": "WBN-0513",
       "crew": "B",
       "role": "operator",
       "primary_class": "excavator",
@@ -5646,7 +5646,7 @@
     {
       "id": "OPR-W0514",
       "name": "RONAL NITAL",
-      "employee_no": "WBN-982089",
+      "employee_no": "WBN-0514",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -5657,7 +5657,7 @@
     {
       "id": "OPR-W0515",
       "name": "RONNY EDUARD DIRK",
-      "employee_no": "WBN-953192",
+      "employee_no": "WBN-0515",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -5668,7 +5668,7 @@
     {
       "id": "OPR-W0516",
       "name": "RONNY EDUARD JUNIOR DIRK",
-      "employee_no": "WBN-484458",
+      "employee_no": "WBN-0516",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -5679,7 +5679,7 @@
     {
       "id": "OPR-W0517",
       "name": "RONNY EDUARD JUNOR DIRK",
-      "employee_no": "WBN-851482",
+      "employee_no": "WBN-0517",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -5690,7 +5690,7 @@
     {
       "id": "OPR-W0518",
       "name": "ROYKE FRINTS KEINTJEM",
-      "employee_no": "WBN-397875",
+      "employee_no": "WBN-0518",
       "crew": "B",
       "role": "driver",
       "primary_class": "dump_truck",
@@ -5701,7 +5701,7 @@
     {
       "id": "OPR-W0519",
       "name": "ROYKE FRITS KEINTJEM",
-      "employee_no": "WBN-384869",
+      "employee_no": "WBN-0519",
       "crew": "A",
       "role": "driver",
       "primary_class": "dump_truck",
@@ -5712,7 +5712,7 @@
     {
       "id": "OPR-W0520",
       "name": "ROYKE JOHANIS KAPELE",
-      "employee_no": "WBN-750144",
+      "employee_no": "WBN-0520",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -5723,7 +5723,7 @@
     {
       "id": "OPR-W0521",
       "name": "RUDSI",
-      "employee_no": "WBN-225874",
+      "employee_no": "WBN-0521",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -5734,7 +5734,7 @@
     {
       "id": "OPR-W0522",
       "name": "RUDY S. MAMENTU",
-      "employee_no": "WBN-563080",
+      "employee_no": "WBN-0522",
       "crew": "B",
       "role": "operator",
       "primary_class": "excavator",
@@ -5745,7 +5745,7 @@
     {
       "id": "OPR-W0523",
       "name": "RUSDI",
-      "employee_no": "WBN-839715",
+      "employee_no": "WBN-0523",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -5756,7 +5756,7 @@
     {
       "id": "OPR-W0524",
       "name": "RUSMIIN ELI",
-      "employee_no": "WBN-133407",
+      "employee_no": "WBN-0524",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -5767,7 +5767,7 @@
     {
       "id": "OPR-W0525",
       "name": "RUSMIN",
-      "employee_no": "WBN-913855",
+      "employee_no": "WBN-0525",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -5778,7 +5778,7 @@
     {
       "id": "OPR-W0526",
       "name": "RUSMIN ELI",
-      "employee_no": "WBN-462094",
+      "employee_no": "WBN-0526",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -5789,7 +5789,7 @@
     {
       "id": "OPR-W0527",
       "name": "RUSTAM",
-      "employee_no": "WBN-211307",
+      "employee_no": "WBN-0527",
       "crew": "B",
       "role": "driver",
       "primary_class": "light_vehicle",
@@ -5800,7 +5800,7 @@
     {
       "id": "OPR-W0528",
       "name": "RUTEN TODING PUANG",
-      "employee_no": "WBN-947246",
+      "employee_no": "WBN-0528",
       "crew": "B",
       "role": "operator",
       "primary_class": "excavator",
@@ -5811,7 +5811,7 @@
     {
       "id": "OPR-W0529",
       "name": "SADI BARTOLOMIUS BAJEBER",
-      "employee_no": "WBN-062380",
+      "employee_no": "WBN-0529",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -5822,7 +5822,7 @@
     {
       "id": "OPR-W0530",
       "name": "SAHRIL S. MAKATIWO",
-      "employee_no": "WBN-769831",
+      "employee_no": "WBN-0530",
       "crew": "B",
       "role": "operator",
       "primary_class": "excavator",
@@ -5833,7 +5833,7 @@
     {
       "id": "OPR-W0531",
       "name": "SAHRUM LA TARA",
-      "employee_no": "WBN-989036",
+      "employee_no": "WBN-0531",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -5844,7 +5844,7 @@
     {
       "id": "OPR-W0532",
       "name": "SAID BARTOLOMIUS BAJEBER",
-      "employee_no": "WBN-135918",
+      "employee_no": "WBN-0532",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -5855,7 +5855,7 @@
     {
       "id": "OPR-W0533",
       "name": "SAID BARTOLOMIUS MAJEBER",
-      "employee_no": "WBN-462542",
+      "employee_no": "WBN-0533",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -5866,7 +5866,7 @@
     {
       "id": "OPR-W0534",
       "name": "SAIFUL REYNALDI",
-      "employee_no": "WBN-858393",
+      "employee_no": "WBN-0534",
       "crew": "A",
       "role": "driver",
       "primary_class": "manhaul",
@@ -5877,7 +5877,7 @@
     {
       "id": "OPR-W0535",
       "name": "SALDI",
-      "employee_no": "WBN-794110",
+      "employee_no": "WBN-0535",
       "crew": "A",
       "role": "driver",
       "primary_class": "fuel_truck",
@@ -5888,7 +5888,7 @@
     {
       "id": "OPR-W0536",
       "name": "SAMSUDIN EMGGERESI",
-      "employee_no": "WBN-463371",
+      "employee_no": "WBN-0536",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -5899,7 +5899,7 @@
     {
       "id": "OPR-W0537",
       "name": "SAMSUDIN ENGGERESI",
-      "employee_no": "WBN-421008",
+      "employee_no": "WBN-0537",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -5910,7 +5910,7 @@
     {
       "id": "OPR-W0538",
       "name": "SAMUEL PASILEDO",
-      "employee_no": "WBN-646821",
+      "employee_no": "WBN-0538",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -5921,7 +5921,7 @@
     {
       "id": "OPR-W0539",
       "name": "SANDI LUBIS",
-      "employee_no": "WBN-583262",
+      "employee_no": "WBN-0539",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -5932,7 +5932,7 @@
     {
       "id": "OPR-W0540",
       "name": "SANDREIF LAPIAN",
-      "employee_no": "WBN-769998",
+      "employee_no": "WBN-0540",
       "crew": "B",
       "role": "operator",
       "primary_class": "grader",
@@ -5943,7 +5943,7 @@
     {
       "id": "OPR-W0541",
       "name": "SANDRI",
-      "employee_no": "WBN-547396",
+      "employee_no": "WBN-0541",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -5954,7 +5954,7 @@
     {
       "id": "OPR-W0542",
       "name": "SANDRI M",
-      "employee_no": "WBN-819497",
+      "employee_no": "WBN-0542",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -5965,7 +5965,7 @@
     {
       "id": "OPR-W0543",
       "name": "SARDI",
-      "employee_no": "WBN-851599",
+      "employee_no": "WBN-0543",
       "crew": "B",
       "role": "operator",
       "primary_class": "excavator",
@@ -5976,7 +5976,7 @@
     {
       "id": "OPR-W0544",
       "name": "SAUL SALOMO KAWENGIAN",
-      "employee_no": "WBN-027335",
+      "employee_no": "WBN-0544",
       "crew": "A",
       "role": "operator",
       "primary_class": "wheel_loader",
@@ -5987,7 +5987,7 @@
     {
       "id": "OPR-W0545",
       "name": "SI YOGA NATA",
-      "employee_no": "WBN-744512",
+      "employee_no": "WBN-0545",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -5998,7 +5998,7 @@
     {
       "id": "OPR-W0546",
       "name": "STANISLAUS FOFID",
-      "employee_no": "WBN-286050",
+      "employee_no": "WBN-0546",
       "crew": "A",
       "role": "driver",
       "primary_class": "light_vehicle",
@@ -6009,7 +6009,7 @@
     {
       "id": "OPR-W0547",
       "name": "STEVANLY OKTAVIAN KOMALING",
-      "employee_no": "WBN-098643",
+      "employee_no": "WBN-0547",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -6020,7 +6020,7 @@
     {
       "id": "OPR-W0548",
       "name": "STEVIE SUMAMPOUW",
-      "employee_no": "WBN-134524",
+      "employee_no": "WBN-0548",
       "crew": "B",
       "role": "driver",
       "primary_class": "light_vehicle",
@@ -6031,7 +6031,7 @@
     {
       "id": "OPR-W0549",
       "name": "STILMAN KURON",
-      "employee_no": "WBN-745849",
+      "employee_no": "WBN-0549",
       "crew": "A",
       "role": "driver",
       "primary_class": "light_vehicle",
@@ -6042,7 +6042,7 @@
     {
       "id": "OPR-W0550",
       "name": "STIPEN TRIJUELI",
-      "employee_no": "WBN-091150",
+      "employee_no": "WBN-0550",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -6053,7 +6053,7 @@
     {
       "id": "OPR-W0551",
       "name": "SUGIANTO PONDAAG",
-      "employee_no": "WBN-433166",
+      "employee_no": "WBN-0551",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -6064,7 +6064,7 @@
     {
       "id": "OPR-W0552",
       "name": "SUHENDRA",
-      "employee_no": "WBN-863804",
+      "employee_no": "WBN-0552",
       "crew": "B",
       "role": "operator",
       "primary_class": "excavator",
@@ -6075,7 +6075,7 @@
     {
       "id": "OPR-W0553",
       "name": "SUHERMAN",
-      "employee_no": "WBN-436014",
+      "employee_no": "WBN-0553",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -6086,7 +6086,7 @@
     {
       "id": "OPR-W0554",
       "name": "SUKARSI",
-      "employee_no": "WBN-285137",
+      "employee_no": "WBN-0554",
       "crew": "A",
       "role": "operator",
       "primary_class": "dozer",
@@ -6097,7 +6097,7 @@
     {
       "id": "OPR-W0555",
       "name": "SULFI AMANA",
-      "employee_no": "WBN-914634",
+      "employee_no": "WBN-0555",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -6108,7 +6108,7 @@
     {
       "id": "OPR-W0556",
       "name": "SULISTIA YOGANATA",
-      "employee_no": "WBN-393024",
+      "employee_no": "WBN-0556",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -6119,7 +6119,7 @@
     {
       "id": "OPR-W0557",
       "name": "SUMITRO ALEXANDER CHRISTOFEL LELENG",
-      "employee_no": "WBN-861579",
+      "employee_no": "WBN-0557",
       "crew": "B",
       "role": "operator",
       "primary_class": "excavator",
@@ -6130,7 +6130,7 @@
     {
       "id": "OPR-W0558",
       "name": "SUMITRO ALEXANDER LELENG",
-      "employee_no": "WBN-718670",
+      "employee_no": "WBN-0558",
       "crew": "B",
       "role": "operator",
       "primary_class": "excavator",
@@ -6141,7 +6141,7 @@
     {
       "id": "OPR-W0559",
       "name": "SUMITRO ALEZANDER LELENG",
-      "employee_no": "WBN-436572",
+      "employee_no": "WBN-0559",
       "crew": "B",
       "role": "operator",
       "primary_class": "excavator",
@@ -6152,7 +6152,7 @@
     {
       "id": "OPR-W0560",
       "name": "SUMITRO LELENG",
-      "employee_no": "WBN-506496",
+      "employee_no": "WBN-0560",
       "crew": "B",
       "role": "operator",
       "primary_class": "excavator",
@@ -6163,7 +6163,7 @@
     {
       "id": "OPR-W0561",
       "name": "SUPRIYADIN",
-      "employee_no": "WBN-348113",
+      "employee_no": "WBN-0561",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -6174,7 +6174,7 @@
     {
       "id": "OPR-W0562",
       "name": "SYAHRIJAL MONIGI",
-      "employee_no": "WBN-614390",
+      "employee_no": "WBN-0562",
       "crew": "A",
       "role": "operator",
       "primary_class": "dozer",
@@ -6185,7 +6185,7 @@
     {
       "id": "OPR-W0563",
       "name": "SYAHRIL",
-      "employee_no": "WBN-147778",
+      "employee_no": "WBN-0563",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -6196,7 +6196,7 @@
     {
       "id": "OPR-W0564",
       "name": "SYAHRIL RAMADHAN PAGEWANG",
-      "employee_no": "WBN-646267",
+      "employee_no": "WBN-0564",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -6207,7 +6207,7 @@
     {
       "id": "OPR-W0565",
       "name": "SYAHRIL SUHARDI",
-      "employee_no": "WBN-383495",
+      "employee_no": "WBN-0565",
       "crew": "A",
       "role": "operator",
       "primary_class": "dozer",
@@ -6218,7 +6218,7 @@
     {
       "id": "OPR-W0566",
       "name": "SYAHRUL GUNAWAN",
-      "employee_no": "WBN-976471",
+      "employee_no": "WBN-0566",
       "crew": "B",
       "role": "operator",
       "primary_class": "compactor",
@@ -6229,7 +6229,7 @@
     {
       "id": "OPR-W0567",
       "name": "SYAHRUL GUNAWAN S",
-      "employee_no": "WBN-803965",
+      "employee_no": "WBN-0567",
       "crew": "A",
       "role": "operator",
       "primary_class": "compactor",
@@ -6240,7 +6240,7 @@
     {
       "id": "OPR-W0568",
       "name": "SYAHRUL RAMADHAN PAGEWANG",
-      "employee_no": "WBN-692454",
+      "employee_no": "WBN-0568",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -6251,7 +6251,7 @@
     {
       "id": "OPR-W0569",
       "name": "SYAIFUDDIN",
-      "employee_no": "WBN-391103",
+      "employee_no": "WBN-0569",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -6262,7 +6262,7 @@
     {
       "id": "OPR-W0570",
       "name": "SYAMSUL RIDWAN",
-      "employee_no": "WBN-684993",
+      "employee_no": "WBN-0570",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -6273,7 +6273,7 @@
     {
       "id": "OPR-W0571",
       "name": "SYARIFUDDIN",
-      "employee_no": "WBN-241737",
+      "employee_no": "WBN-0571",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -6284,7 +6284,7 @@
     {
       "id": "OPR-W0572",
       "name": "SYUKRAN SALEM",
-      "employee_no": "WBN-588392",
+      "employee_no": "WBN-0572",
       "crew": "B",
       "role": "operator",
       "primary_class": "excavator",
@@ -6295,7 +6295,7 @@
     {
       "id": "OPR-W0573",
       "name": "TAHIRUN PAKAYA",
-      "employee_no": "WBN-585463",
+      "employee_no": "WBN-0573",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -6306,7 +6306,7 @@
     {
       "id": "OPR-W0574",
       "name": "TALEB ARAIE",
-      "employee_no": "WBN-798672",
+      "employee_no": "WBN-0574",
       "crew": "A",
       "role": "operator",
       "primary_class": "wheel_loader",
@@ -6317,7 +6317,7 @@
     {
       "id": "OPR-W0575",
       "name": "TAMMRIN HI.NOH. S",
-      "employee_no": "WBN-915328",
+      "employee_no": "WBN-0575",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -6328,7 +6328,7 @@
     {
       "id": "OPR-W0576",
       "name": "TAMRIN HI. NOH",
-      "employee_no": "WBN-039959",
+      "employee_no": "WBN-0576",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -6339,7 +6339,7 @@
     {
       "id": "OPR-W0577",
       "name": "TAMRIN HI.NOH. S.PD",
-      "employee_no": "WBN-976721",
+      "employee_no": "WBN-0577",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -6350,7 +6350,7 @@
     {
       "id": "OPR-W0578",
       "name": "TEDDY D. A. TEWU",
-      "employee_no": "WBN-719264",
+      "employee_no": "WBN-0578",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -6361,7 +6361,7 @@
     {
       "id": "OPR-W0579",
       "name": "TEDY D. A. TEWU",
-      "employee_no": "WBN-908295",
+      "employee_no": "WBN-0579",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -6372,7 +6372,7 @@
     {
       "id": "OPR-W0580",
       "name": "TEGUG PREZA MANDIRI",
-      "employee_no": "WBN-312930",
+      "employee_no": "WBN-0580",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -6383,7 +6383,7 @@
     {
       "id": "OPR-W0581",
       "name": "TEGUH PREZA MANDIRI",
-      "employee_no": "WBN-278468",
+      "employee_no": "WBN-0581",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -6394,7 +6394,7 @@
     {
       "id": "OPR-W0582",
       "name": "TEGUH PREZA TEGUH",
-      "employee_no": "WBN-651261",
+      "employee_no": "WBN-0582",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -6405,7 +6405,7 @@
     {
       "id": "OPR-W0583",
       "name": "TESALONIKA",
-      "employee_no": "WBN-010525",
+      "employee_no": "WBN-0583",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -6416,7 +6416,7 @@
     {
       "id": "OPR-W0584",
       "name": "TESALONIKA PANGEMANAN",
-      "employee_no": "WBN-122568",
+      "employee_no": "WBN-0584",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -6427,7 +6427,7 @@
     {
       "id": "OPR-W0585",
       "name": "TESALONIKA PENGEMANAN",
-      "employee_no": "WBN-643026",
+      "employee_no": "WBN-0585",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -6438,7 +6438,7 @@
     {
       "id": "OPR-W0586",
       "name": "TOMI BUBALA",
-      "employee_no": "WBN-569689",
+      "employee_no": "WBN-0586",
       "crew": "A",
       "role": "driver",
       "primary_class": "light_vehicle",
@@ -6449,7 +6449,7 @@
     {
       "id": "OPR-W0587",
       "name": "TRI ADRIANTO DJUENI",
-      "employee_no": "WBN-751572",
+      "employee_no": "WBN-0587",
       "crew": "B",
       "role": "operator",
       "primary_class": "dozer",
@@ -6460,7 +6460,7 @@
     {
       "id": "OPR-W0588",
       "name": "TRISNO",
-      "employee_no": "WBN-602514",
+      "employee_no": "WBN-0588",
       "crew": "B",
       "role": "operator",
       "primary_class": "dozer",
@@ -6471,7 +6471,7 @@
     {
       "id": "OPR-W0589",
       "name": "TRY AGUSNO",
-      "employee_no": "WBN-375182",
+      "employee_no": "WBN-0589",
       "crew": "B",
       "role": "operator",
       "primary_class": "dozer",
@@ -6482,7 +6482,7 @@
     {
       "id": "OPR-W0590",
       "name": "UNDANG HASAN NURDIN",
-      "employee_no": "WBN-357320",
+      "employee_no": "WBN-0590",
       "crew": "A",
       "role": "operator",
       "primary_class": "grader",
@@ -6493,7 +6493,7 @@
     {
       "id": "OPR-W0591",
       "name": "USHAK VIKTOR TEMBESI",
-      "employee_no": "WBN-393197",
+      "employee_no": "WBN-0591",
       "crew": "A",
       "role": "operator",
       "primary_class": "grader",
@@ -6504,7 +6504,7 @@
     {
       "id": "OPR-W0592",
       "name": "VALENTINO FERNANDO MAMANGKEY",
-      "employee_no": "WBN-173133",
+      "employee_no": "WBN-0592",
       "crew": "B",
       "role": "driver",
       "primary_class": "light_vehicle",
@@ -6515,7 +6515,7 @@
     {
       "id": "OPR-W0593",
       "name": "VALENTINO WARBUNG",
-      "employee_no": "WBN-237568",
+      "employee_no": "WBN-0593",
       "crew": "A",
       "role": "driver",
       "primary_class": "light_vehicle",
@@ -6526,7 +6526,7 @@
     {
       "id": "OPR-W0594",
       "name": "VANY EDWIN TAROREH",
-      "employee_no": "WBN-466359",
+      "employee_no": "WBN-0594",
       "crew": "A",
       "role": "driver",
       "primary_class": "water_truck",
@@ -6537,7 +6537,7 @@
     {
       "id": "OPR-W0595",
       "name": "VARLY D. TUJU",
-      "employee_no": "WBN-844494",
+      "employee_no": "WBN-0595",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -6548,7 +6548,7 @@
     {
       "id": "OPR-W0596",
       "name": "VARLY TRIFANI POLII",
-      "employee_no": "WBN-786452",
+      "employee_no": "WBN-0596",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -6559,7 +6559,7 @@
     {
       "id": "OPR-W0597",
       "name": "VECKLY MALEAKI NAJOAN",
-      "employee_no": "WBN-034296",
+      "employee_no": "WBN-0597",
       "crew": "A",
       "role": "operator",
       "primary_class": "dozer",
@@ -6570,7 +6570,7 @@
     {
       "id": "OPR-W0598",
       "name": "VECKY MALEAKI NAJOAN",
-      "employee_no": "WBN-083481",
+      "employee_no": "WBN-0598",
       "crew": "A",
       "role": "operator",
       "primary_class": "dozer",
@@ -6581,7 +6581,7 @@
     {
       "id": "OPR-W0599",
       "name": "VERLY TRIFANI POLII",
-      "employee_no": "WBN-362629",
+      "employee_no": "WBN-0599",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -6592,7 +6592,7 @@
     {
       "id": "OPR-W0600",
       "name": "VERNA FERRY REPI",
-      "employee_no": "WBN-822073",
+      "employee_no": "WBN-0600",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -6603,7 +6603,7 @@
     {
       "id": "OPR-W0601",
       "name": "VIKLY",
-      "employee_no": "WBN-871544",
+      "employee_no": "WBN-0601",
       "crew": "A",
       "role": "driver",
       "primary_class": "light_vehicle",
@@ -6614,7 +6614,7 @@
     {
       "id": "OPR-W0602",
       "name": "VIKTOR LAMBA",
-      "employee_no": "WBN-446145",
+      "employee_no": "WBN-0602",
       "crew": "B",
       "role": "operator",
       "primary_class": "excavator",
@@ -6625,7 +6625,7 @@
     {
       "id": "OPR-W0603",
       "name": "WAHYU RAMADHAN",
-      "employee_no": "WBN-808885",
+      "employee_no": "WBN-0603",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -6636,7 +6636,7 @@
     {
       "id": "OPR-W0604",
       "name": "WAHYU RAMDHAN",
-      "employee_no": "WBN-275054",
+      "employee_no": "WBN-0604",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -6647,7 +6647,7 @@
     {
       "id": "OPR-W0605",
       "name": "WAN NYONG",
-      "employee_no": "WBN-656850",
+      "employee_no": "WBN-0605",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -6658,7 +6658,7 @@
     {
       "id": "OPR-W0606",
       "name": "WARDIN",
-      "employee_no": "WBN-010116",
+      "employee_no": "WBN-0606",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -6669,7 +6669,7 @@
     {
       "id": "OPR-W0607",
       "name": "WELMAR WAWANDA",
-      "employee_no": "WBN-065873",
+      "employee_no": "WBN-0607",
       "crew": "B",
       "role": "driver",
       "primary_class": "fuel_truck",
@@ -6680,7 +6680,7 @@
     {
       "id": "OPR-W0608",
       "name": "WEMSI RUITANG",
-      "employee_no": "WBN-119964",
+      "employee_no": "WBN-0608",
       "crew": "B",
       "role": "operator",
       "primary_class": "dozer",
@@ -6691,7 +6691,7 @@
     {
       "id": "OPR-W0609",
       "name": "WENSI RUITAN",
-      "employee_no": "WBN-152467",
+      "employee_no": "WBN-0609",
       "crew": "A",
       "role": "operator",
       "primary_class": "dozer",
@@ -6702,7 +6702,7 @@
     {
       "id": "OPR-W0610",
       "name": "WENSI RUITANG",
-      "employee_no": "WBN-626803",
+      "employee_no": "WBN-0610",
       "crew": "A",
       "role": "operator",
       "primary_class": "dozer",
@@ -6713,7 +6713,7 @@
     {
       "id": "OPR-W0611",
       "name": "WWENSI RUITANG",
-      "employee_no": "WBN-146610",
+      "employee_no": "WBN-0611",
       "crew": "A",
       "role": "operator",
       "primary_class": "dozer",
@@ -6724,7 +6724,7 @@
     {
       "id": "OPR-W0612",
       "name": "YAKOBUS OJU",
-      "employee_no": "WBN-132568",
+      "employee_no": "WBN-0612",
       "crew": "A",
       "role": "operator",
       "primary_class": "compactor",
@@ -6735,7 +6735,7 @@
     {
       "id": "OPR-W0613",
       "name": "YAN RAPPANG",
-      "employee_no": "WBN-028891",
+      "employee_no": "WBN-0613",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -6746,7 +6746,7 @@
     {
       "id": "OPR-W0614",
       "name": "YAN RAPPPANG",
-      "employee_no": "WBN-281104",
+      "employee_no": "WBN-0614",
       "crew": "B",
       "role": "operator",
       "primary_class": "excavator",
@@ -6757,7 +6757,7 @@
     {
       "id": "OPR-W0615",
       "name": "YANI T. S. YACUB",
-      "employee_no": "WBN-420622",
+      "employee_no": "WBN-0615",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -6768,7 +6768,7 @@
     {
       "id": "OPR-W0616",
       "name": "YANNI T. S. YACUB",
-      "employee_no": "WBN-217998",
+      "employee_no": "WBN-0616",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -6779,7 +6779,7 @@
     {
       "id": "OPR-W0617",
       "name": "YAYAT",
-      "employee_no": "WBN-766137",
+      "employee_no": "WBN-0617",
       "crew": "A",
       "role": "driver",
       "primary_class": "light_vehicle",
@@ -6790,7 +6790,7 @@
     {
       "id": "OPR-W0618",
       "name": "YEFTA AESTEVAN WATUSEKE",
-      "employee_no": "WBN-114121",
+      "employee_no": "WBN-0618",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -6801,7 +6801,7 @@
     {
       "id": "OPR-W0619",
       "name": "YEFTA ASTEVAN WATUSEKE",
-      "employee_no": "WBN-412915",
+      "employee_no": "WBN-0619",
       "crew": "B",
       "role": "operator",
       "primary_class": "excavator",
@@ -6812,7 +6812,7 @@
     {
       "id": "OPR-W0620",
       "name": "YEFTA ESTEVAN WATUSEKE",
-      "employee_no": "WBN-442445",
+      "employee_no": "WBN-0620",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -6823,7 +6823,7 @@
     {
       "id": "OPR-W0621",
       "name": "YEFTA ESTEVAN WATUSENGKE",
-      "employee_no": "WBN-309244",
+      "employee_no": "WBN-0621",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -6834,7 +6834,7 @@
     {
       "id": "OPR-W0622",
       "name": "YESSY KARASERAN",
-      "employee_no": "WBN-559682",
+      "employee_no": "WBN-0622",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -6845,7 +6845,7 @@
     {
       "id": "OPR-W0623",
       "name": "YOEL MONIAGA",
-      "employee_no": "WBN-831989",
+      "employee_no": "WBN-0623",
       "crew": "B",
       "role": "driver",
       "primary_class": "light_vehicle",
@@ -6856,7 +6856,7 @@
     {
       "id": "OPR-W0624",
       "name": "YOFICAL BULUNG",
-      "employee_no": "WBN-670662",
+      "employee_no": "WBN-0624",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -6867,7 +6867,7 @@
     {
       "id": "OPR-W0625",
       "name": "YOGI HADI ISMANTO",
-      "employee_no": "WBN-453253",
+      "employee_no": "WBN-0625",
       "crew": "A",
       "role": "driver",
       "primary_class": "light_vehicle",
@@ -6878,7 +6878,7 @@
     {
       "id": "OPR-W0626",
       "name": "YOGI PASYA PASARIBU",
-      "employee_no": "WBN-079786",
+      "employee_no": "WBN-0626",
       "crew": "B",
       "role": "operator",
       "primary_class": "dozer",
@@ -6889,7 +6889,7 @@
     {
       "id": "OPR-W0627",
       "name": "YOHANIS",
-      "employee_no": "WBN-183707",
+      "employee_no": "WBN-0627",
       "crew": "B",
       "role": "operator",
       "primary_class": "excavator",
@@ -6900,7 +6900,7 @@
     {
       "id": "OPR-W0628",
       "name": "YORIS DAUD",
-      "employee_no": "WBN-131783",
+      "employee_no": "WBN-0628",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -6911,7 +6911,7 @@
     {
       "id": "OPR-W0629",
       "name": "YOSAN SIWALETTE",
-      "employee_no": "WBN-723252",
+      "employee_no": "WBN-0629",
       "crew": "B",
       "role": "driver",
       "primary_class": "adt",
@@ -6922,7 +6922,7 @@
     {
       "id": "OPR-W0630",
       "name": "YUDHA PRASETYA",
-      "employee_no": "WBN-262398",
+      "employee_no": "WBN-0630",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -6933,7 +6933,7 @@
     {
       "id": "OPR-W0631",
       "name": "YUFEL NEDI SAHLAN",
-      "employee_no": "WBN-623903",
+      "employee_no": "WBN-0631",
       "crew": "B",
       "role": "driver",
       "primary_class": "light_vehicle",
@@ -6944,7 +6944,7 @@
     {
       "id": "OPR-W0632",
       "name": "YULIA INDRIANA",
-      "employee_no": "WBN-544690",
+      "employee_no": "WBN-0632",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -6955,7 +6955,7 @@
     {
       "id": "OPR-W0633",
       "name": "YUNDRI MICHAEL TURANGAN",
-      "employee_no": "WBN-252711",
+      "employee_no": "WBN-0633",
       "crew": "A",
       "role": "operator",
       "primary_class": "compactor",
@@ -6966,7 +6966,7 @@
     {
       "id": "OPR-W0634",
       "name": "YUSRIL TIKU LEMBANG",
-      "employee_no": "WBN-960831",
+      "employee_no": "WBN-0634",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -6977,7 +6977,7 @@
     {
       "id": "OPR-W0635",
       "name": "ZANEO KRATOS",
-      "employee_no": "WBN-980655",
+      "employee_no": "WBN-0635",
       "crew": "B",
       "role": "driver",
       "primary_class": "light_vehicle",
@@ -6988,7 +6988,7 @@
     {
       "id": "OPR-W0636",
       "name": "ZEFANYA RIZAL HIPPY",
-      "employee_no": "WBN-875720",
+      "employee_no": "WBN-0636",
       "crew": "A",
       "role": "driver",
       "primary_class": "adt",
@@ -6999,7 +6999,7 @@
     {
       "id": "OPR-W0637",
       "name": "ZEFANYA SUMAMPOUW",
-      "employee_no": "WBN-284089",
+      "employee_no": "WBN-0637",
       "crew": "A",
       "role": "driver",
       "primary_class": "light_vehicle",
@@ -7010,7 +7010,7 @@
     {
       "id": "OPR-W0638",
       "name": "ZILFIKRI ZAINUDIN",
-      "employee_no": "WBN-272752",
+      "employee_no": "WBN-0638",
       "crew": "A",
       "role": "operator",
       "primary_class": "excavator",
@@ -7021,7 +7021,7 @@
     {
       "id": "OPR-W0639",
       "name": "ZULFIKRI ZAINUDIN",
-      "employee_no": "WBN-388745",
+      "employee_no": "WBN-0639",
       "crew": "B",
       "role": "operator",
       "primary_class": "excavator",

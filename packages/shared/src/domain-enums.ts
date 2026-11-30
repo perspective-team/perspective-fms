@@ -44,6 +44,15 @@ export const isHauler = (cls: string | null | undefined): boolean =>
 export const isLoader = (cls: string | null | undefined): boolean =>
   cls != null && (LOADER_CLASSES as readonly string[]).includes(cls)
 
+/**
+ * Pola kode unit semua profil: batubara `DT-101`, `EX-01`; nikel WBN memakai kode asli klien dengan spasi
+ * (`ADT 108`, `EXC 3012`, `LV SANY X97`, `TL 31B`). Huruf besar/angka, dipisah satu spasi atau strip.
+ * Di URL selalu lewat `encodeURIComponent`.
+ */
+export const UNIT_ID_RE = /^[A-Z0-9]{1,6}(?:[ -][A-Z0-9]{1,8}){1,3}$/
+/** Kode operator: batubara `OPR-0001`, nikel `OPR-W0001`, staf `STF-01`. */
+export const OPERATOR_ID_RE = /^(?:OPR-W?\d{4}|STF-\d{2})$/
+
 export const ROLES = ['dispatcher', 'safety', 'manager', 'maintenance', 'admin', 'developer'] as const
 export type Role = (typeof ROLES)[number]
 

@@ -1,0 +1,100 @@
+{
+  "operator_to_dispatcher": [
+    {
+      "code": "Q01",
+      "text": "Siap, laksanakan"
+    },
+    {
+      "code": "Q02",
+      "text": "Antri lama di loading"
+    },
+    {
+      "code": "Q03",
+      "text": "Jalan licin, mohon dicek"
+    },
+    {
+      "code": "Q04",
+      "text": "Ada material tumpah di jalan"
+    },
+    {
+      "code": "Q05",
+      "text": "Minta izin isi BBM"
+    },
+    {
+      "code": "Q06",
+      "text": "Unit kurang enak, minta dicek mekanik"
+    },
+    {
+      "code": "Q07",
+      "text": "Disposal penuh, butuh dozer"
+    },
+    {
+      "code": "Q08",
+      "text": "Visibilitas rendah"
+    },
+    {
+      "code": "Q09",
+      "text": "Selesai, siap kerja lagi"
+    }
+  ],
+  "dispatcher_to_operator": [
+    {
+      "code": "C01",
+      "text": "Setelah dumping, pindah ke {loader}"
+    },
+    {
+      "code": "C02",
+      "text": "Kurangi kecepatan, perhatikan batas speed"
+    },
+    {
+      "code": "C03",
+      "text": "Isi BBM sekarang di Fuel Station"
+    },
+    {
+      "code": "C04",
+      "text": "Merapat ke Workshop"
+    },
+    {
+      "code": "C05",
+      "text": "Standby di tempat aman"
+    },
+    {
+      "code": "C06",
+      "text": "Lanjut kerja, kondisi aman"
+    },
+    {
+      "code": "C07",
+      "text": "Ikuti rute baru di layar"
+    },
+    {
+      "code": "C08",
+      "text": "Hati-hati, ada unit berhenti di {lokasi}"
+    }
+  ],
+  "broadcast": [
+    {
+      "code": "BC01",
+      "text": "Hujan. Semua unit standby di tempat aman sampai ada info lanjut."
+    },
+    {
+      "code": "BC02",
+      "text": "Jalan licin. Batas kecepatan HR-01 sementara 20 km/jam."
+    },
+    {
+      "code": "BC03",
+      "text": "Peledakan jam {jam}. Kosongkan Pit BLB radius 500 m."
+    },
+    {
+      "code": "BC04",
+      "text": "Ganti shift 15 menit lagi. Siapkan P2H."
+    },
+    {
+      "code": "BC05",
+      "text": "ISHOMA bergilir sesuai jadwal grup."
+    },
+    {
+      "code": "BC06",
+      "text": "Kondisi aman. Semua unit lanjut kerja."
+    }
+  ]
+}

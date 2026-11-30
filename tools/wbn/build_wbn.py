@@ -58,6 +58,10 @@ PREFIX_TYPE = {
     "MH": "MANHAUL", "WT": "WATER TRUCK", "CT": "CRANE TRUCK", "MG": "MOTOR GRADER", "TL": "TOWER LIGHT",
     "DTH": "DTH 30T", "WL": "WHEEL LOADER", "ST": "SERVICE TRUCK", "TS": "SERVICE TRUCK",
 }
+# ikon peta: harus salah satu ICON_KINDS di apps/web/src/components/map/icons.ts (kelas lain pakai glyph terdekat)
+CLASS_ICON = {"adt": "dump_truck_mid", "dump_truck": "dump_truck_mid", "excavator": "excavator", "dozer": "dozer",
+              "grader": "grader", "wheel_loader": "dozer", "compactor": "grader", "water_truck": "water_truck",
+              "fuel_truck": "fuel_truck"}
 CLASS_ORDER = ["adt", "dump_truck", "excavator", "dozer", "grader", "wheel_loader", "compactor", "water_truck",
                "fuel_truck", "manhaul", "light_vehicle", "tower_light", "genset", "support"]
 DRIVER_CLASSES = {"adt", "dump_truck", "water_truck", "fuel_truck", "light_vehicle", "manhaul", "support"}
@@ -751,7 +755,7 @@ def main():
         cls = op_class[oid].most_common(1)[0][0]
         typ = op_model[oid].most_common(1)[0][0]
         operators.append({
-            "id": oid, "name": canon[k], "employee_no": f"WBN-{h('emp' + oid, 6):06d}",
+            "id": oid, "name": canon[k], "employee_no": f"WBN-{oid[-4:]}",  # unik (kolom UNIQUE), dari nomor id
             "crew": "A" if shift_cnt[oid]["DS"] >= shift_cnt[oid]["NS"] else "B",
             "role": "driver" if cls in DRIVER_CLASSES else "operator",
             "primary_class": cls, "primary_model": typ.replace(" ", "-") if typ else None,
@@ -769,7 +773,7 @@ def main():
     rpt(f"- Tanpa penggabungan ejaan: {sum(len(c) for c in variants.values())} nama; setelah digabung: {len(operators)}.")
     odd = sorted({o["name"] for o in operators if len(o["name"]) <= 4 or re.search(r"\d", o["name"])})
     rpt(f"- Nama pendek/aneh (dibiarkan, cek manual): {odd}.")
-    rpt("- PIN demo semua operator 1234 (sama seperti data/master/operators.json). employee_no dikarang dari hash id. "
+    rpt("- PIN demo semua operator 1234 (sama seperti data/master/operators.json). employee_no dikarang dari nomor id (WBN-0001). "
         "crew = A kalau lebih sering di shift DS, selain itu B. role driver untuk truk/LV/manhaul/support, operator untuk alat berat.")
     rpt()
 
@@ -847,7 +851,7 @@ def main():
         lit = sum(unit_liters[u] for u in us)
         wh = sum(unit_wh[u] for u in us)
         m = {"id": t.replace(" ", "-"), "cls": cls, "brand": "Generik", "model": MODEL_LABEL.get(t, t.title()),
-             "icon": cls, "type_unit": t}
+             "icon": CLASS_ICON.get(cls, "light_vehicle"), "type_unit": t}
         fill = max((unit_max_fill[u] for u in us), default=0)
         if fill:
             m["tank_l"] = int(math.ceil(fill / 50) * 50)
@@ -872,7 +876,7 @@ def main():
         models.append(m)
     if any(u["type"] is None for u in units.values()):
         models.append({"id": "UNKNOWN", "cls": "support", "brand": "Generik", "model": "Jenis tidak diketahui",
-                       "icon": "support", "type_unit": None})
+                       "icon": "light_vehicle", "type_unit": None})
     model_ids = {m["type_unit"]: m["id"] for m in models}
     rpt("## Model -> equipment-models.json")
     rpt(f"- {len(models)} model generik, satu per TYPE UNIT. Merek/tipe asli tidak ada di data (brand `Generik`). "
@@ -908,29 +912,42 @@ def main():
         class_pool[o["primary_class"]].append(o["id"])
     fallback_log = Counter()
 
-    def pick_roster(uid, cls):
-        ds, ns = unit_shift_ops[(uid, "DS")], unit_shift_ops[(uid, "NS")]
-        a = ds.most_common(1)[0][0] if ds else None
-        b = next((o for o, _ in ns.most_common() if o != a), None)
-        if a is None:
-            a = next((o for o, _ in (ns + ds).most_common() if o != b), None)
-        if b is None:
-            b = next((o for o, _ in (ds + ns).most_common() if o != a), None)
+    # Roster: satu operator paling banyak satu unit per crew. Klaim asli (operator x unit x shift, A dari DS,
+    # B dari NS) diproses dari jumlah shift terbanyak; operator yang sudah dipakai di crew itu dilewati, unit
+    # lalu pakai operator aslinya berikutnya. Setelah itu klaim silang shift, lalu pool kelas, lalu pool semua.
+    roster: dict[tuple[str, str], str] = {}
+    used = {"A": set(), "B": set()}
+
+    def take(uid, slot, op, kind):
+        other = roster.get((uid, "B" if slot == "A" else "A"))
+        if (uid, slot) in roster or op in used[slot] or op == other:
+            return False
+        roster[(uid, slot)] = op
+        used[slot].add(op)
+        fallback_log[kind] += 1
+        return True
+
+    for cross in (False, True):
+        claims = []
+        for uid in units:
+            for slot, sh in (("A", "DS"), ("B", "NS")):
+                src = unit_shift_ops[(uid, ("NS" if sh == "DS" else "DS") if cross else sh)]
+                claims += [(n, uid, slot, op) for op, n in src.items()]
+        for n, uid, slot, op in sorted(claims, key=lambda c: (-c[0], natural(c[1]), c[2], c[3])):
+            take(uid, slot, op, "asli:silang" if cross else "asli")
+    all_ops = [o["id"] for o in operators]
+    for uid in sorted(units, key=natural):
         for slot in ("A", "B"):
-            cur = a if slot == "A" else b
-            if cur is not None:
+            if (uid, slot) in roster:
                 continue
-            by_class = len(class_pool.get(cls, [])) >= 2
-            pool = class_pool[cls] if by_class else [o["id"] for o in operators]
-            pick = pool[h(uid + slot) % len(pool)]
-            if pick == (a if slot == "B" else b):
-                pick = pool[(h(uid + slot) + 1) % len(pool)]
-            fallback_log["pool:" + ("kelas" if by_class else "semua")] += 1
-            if slot == "A":
-                a = pick
-            else:
-                b = pick
-        return a, b
+            for kind, pool in (("pool:kelas", class_pool.get(units[uid]["cls"], [])), ("pool:semua", all_ops)):
+                start = h(uid + slot) % max(len(pool), 1)
+                if any(take(uid, slot, pool[(start + i) % len(pool)], kind) for i in range(len(pool))):
+                    break
+            assert (uid, slot) in roster, f"operator habis untuk {uid} crew {slot}"
+
+    def pick_roster(uid, _cls):
+        return roster[(uid, "A")], roster[(uid, "B")]
 
     unit_rows = []
     for uid in sorted(units, key=lambda u: (CLASS_ORDER.index(units[u]["cls"]), natural(u))):
@@ -970,8 +987,10 @@ def main():
     rpt(f"- status_hint: {dict(Counter(v for v in hint_of.values()))} dari Remarks HM (PLAN SCRAP / plan peremajaan = scrap, DEMOB KE HJM = demob).")
     rpt("- hm_start = HM Akhir terbesar di HM (kalau tidak ada: HM pengisian terbesar di Fuel, lalu 0). initial.status dari baris HM terakhir "
         "(WH > 0 operating, BD > 0 breakdown, selain itu standby). initial.node = null: diisi Fase 4.")
-    rpt("- Roster: A = operator paling sering di shift DS unit itu, B = paling sering di NS (beda orang). Kalau kosong: operator lain "
-        f"unit yang sama, lalu operator dari kelas yang sama (deterministik dari hash id). Pakai pool: {dict(fallback_log)}.")
+    rpt("- Roster: A = operator paling sering di shift DS unit itu, B = paling sering di NS (beda orang), dan satu operator "
+        "paling banyak satu unit per crew (klaim dengan jumlah shift terbanyak menang, unit yang kalah pakai operator aslinya "
+        "berikutnya). Kalau habis: operator unit itu dari shift lain, lalu operator kelas yang sama yang belum dipakai di "
+        f"crew itu, lalu operator mana saja (deterministik dari hash id). Jumlah slot per sumber: {dict(fallback_log)}.")
     rpt("- devices: IMEI palsu (86 + 13 digit hash id), FFM/DCM/TAB dikarang dari id.")
     rpt()
 
@@ -984,6 +1003,9 @@ def main():
     for x in unit_rows:
         assert x["operators"]["A"] in op_by_id and x["operators"]["B"] in op_by_id, x
         assert x["operators"]["A"] != x["operators"]["B"], x
+    for slot in ("A", "B"):
+        dup = [o for o, n in Counter(x["operators"][slot] for x in unit_rows).items() if n > 1]
+        assert not dup, f"operator dobel di crew {slot}: {dup}"
     for f in fleets:
         assert all(units[t]["cls"] == "adt" for t in f["initial_trucks"]), f
         assert units[f["loader_id"]]["cls"] == "excavator", f
@@ -1069,7 +1091,8 @@ def main():
     rpt("- Total trip dan ton_wbn production = sumber dikurangi baris yang dibuang.")
     rpt("- Total liter fuel = sumber.")
     rpt("- Semua loader/hauler di production dan semua unit di HM/Fuel ada di units.json.")
-    rpt("- Roster A/B setiap unit ada di operators.json dan A != B. Fleet: loader excavator, truk ADT.")
+    rpt("- Roster A/B setiap unit ada di operators.json, A != B, dan tidak ada operator dobel dalam satu crew. "
+        "Fleet: loader excavator, truk ADT.")
     rpt("- Template P2H ADT 32 item, DTH 27 item; salinan form 2017 di kedua file identik.")
     (out / "report.md").write_text("\n".join(report) + "\n")
     print(f"units={len(unit_rows)} models={len(models)} operators={len(operators)} fleets={len(fleets)} "

@@ -1,11 +1,10 @@
+import { UNIT_ID_RE as UNIT_ID } from '@fms/shared'
 import { LiveView } from '@/components/live/live-view'
 import { localized } from '@/lib/i18n'
 import { currentKeys } from '@/server/auth/access'
 import { pageTitle } from '@/server/i18n'
 
 export const generateMetadata = localized(localized(pageTitle('Peta Live')))
-
-const UNIT_ID = /^[A-Z]{2}-\d{2,3}$/
 
 export default async function LivePage({ searchParams }: { searchParams: Promise<{ unit?: string }> }) {
   const { unit } = await searchParams

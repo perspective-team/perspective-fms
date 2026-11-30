@@ -1,6 +1,6 @@
 import 'server-only'
 import { shiftAt } from '@fms/domain'
-import { isLoader, type UnitLive } from '@fms/shared'
+import { isLoader, UNIT_ID_RE, type UnitLive } from '@fms/shared'
 import { loadSiteConfig } from '@fms/shared/config'
 import { z } from 'zod'
 import { tr, trData } from '@/lib/i18n'
@@ -12,7 +12,7 @@ import { resolveUnitPeriod } from './unit-period'
 import { listUnits, type UnitRow } from './units.repository'
 import { type UnitSummaryRow, unitsShiftSummary } from './units.service'
 
-export const idSchema = z.string().regex(/^[A-Z]{2}-\d{2,3}$/, 'Kode unit tidak valid')
+export const idSchema = z.string().regex(UNIT_ID_RE, 'Kode unit tidak valid')
 
 /** `?ids=DT-101,DT-102`: 1 sampai 100 kode unit valid. */
 export const exportIdsSchema = z
