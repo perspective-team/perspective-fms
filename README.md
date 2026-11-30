@@ -77,6 +77,7 @@ The `developer` account (full access; together with `admin` the only roles that 
 | `pnpm e2e`                                    | Playwright smoke tests (the app must be running)                                           |
 | `make sim-check`                              | Run one simulated shift in memory and compare against calibration                          |
 | `make capture`                                | Take the demo screenshots into `output/screenshots/`                                       |
+| `make wbn-data`                               | Clean the WBN client Excel (`data/source/wbn`) into JSON in `data/profiles/wbn` (needs uv) |
 | `make infra`                                  | Only PostgreSQL + PostGIS and Redis in Docker, plus migrations                             |
 | `make down`                                   | Stop every container (database data is kept)                                               |
 | `make reset`                                  | Wipe the database, migrate, and seed again                                                 |

@@ -193,7 +193,7 @@ Site      GET  /api/site/geofences | GET /api/site/routes   (file peta statis di
           POST /api/site/geofences/:id/destination   (buat ulang kotak destination dari jalan masuk; 422 `DESTINATION_NO_ROAD`)
           POST /api/site/routes/preview | POST /api/site/routes | DELETE /api/site/routes/:id
           POST /api/site/routes/:id/send   ({unitIds} atau {fleetId}, jadi dispatch_order follow_route per unit)
-          GET  /api/site/trail?hours=1|8|24&fleetId=F1   (jejak hauler S3, mundur dari jam site: telemetri `dump_truck`
+          GET  /api/site/trail?hours=1|8|24&fleetId=F1   (jejak hauler S3, mundur dari jam site: telemetri kelas hauler (`dump_truck`, `adt`)
            dibulatkan ke grid 0,0001 derajat, titik berurutan per unit dengan jeda <= 30 s dan sel beda jadi ruas, arah
            dinormalkan, digabung di SQL dengan `n`; fleet lewat `fleet_assignment` yang aktif pada titik kedua. Jam
            penuh dibaca dari rollup `trail_hourly` (worker `refreshTrailHourly` tiap 5 menit, jam yang tutup 5 menit
@@ -266,7 +266,7 @@ Dispatch  GET  /api/fleets | POST /api/fleets/:id/(activate|deactivate)
            alat muat + area muat + kalibrasi, fleet asal dinonaktifkan, baris `loader_replacement`, lalu
            `fleet_changed` + `cmd:sim fleets_changed`). 409 `REPLACE_NOT_BREAKDOWN`, `REPLACE_NO_FLEET` (truk sudah
            dikeluarkan, termasuk permintaan kedua), `REPLACE_NOT_ELIGIBLE`, `REPLACE_ALREADY` (excavator sudah
-           diganti); 400 bukan dump truck/excavator; audit `breakdown_replace` / `fleet_loader_replace`)
+           diganti); 400 bukan hauler/alat muat; audit `breakdown_replace` / `fleet_loader_replace`)
           POST /api/dispatch/replace/return { breakdownId } (kembalikan excavator asli setelah breakdown selesai;
            409 `REPLACE_RETURN_NOT_READY` masih rusak, `REPLACE_RETURN_CHANGED` fleet sudah diubah lewat Setting
            fleet atau sudah dikembalikan; 404 tanpa penggantian terbuka; audit `fleet_loader_return`)
@@ -475,7 +475,7 @@ Jaringan site tambang sering putus (blank spot di pit): device wajib buffer data
 - Web punya helper `siteNow()` di server (`server/modules/units/units.controller.ts`) yang baca `sim:clock`. UI pakai waktu dari event `clock`, bukan `Date.now()` browser.
 - Worker pakai `ts` dari telemetri untuk turunan. "Sekarang" worker (cek offline, timeout sesi, KPI, saran dispatch) = jam simulasi kalau `sim:clock` ada, kalau tidak jam dinding, tidak pernah lebih awal dari `ts` terakhir yang diproses. Jadi tanpa simulator, gateway mati tetap membuat unit offline.
 - Mode produksi: jam = jam dinding (flag `SIM_ENABLED=false`). Simulator yang start dengan flag itu menghapus `sim:clock`, supaya jam simulasi lama tidak tertinggal.
-- Fleet simulator dari database, baca saja: `apps/simulator/src/fleet-source.ts` membuka pool `@fms/db` dengan `readOnly` (`default_transaction_read_only`, tulis apa pun ditolak 25006) dan memakai `loadFleetWorld` (fleet + rute haul/return + `node_id` geofence + assignment terbuka dump truck + `model_payload` + ruas dan simpul jalan `roads`, termasuk ruas nonaktif yang tetap ada di graf tapi tidak dipakai Dijkstra, plus `roads.signs` rambu batas speed aktif untuk profil speed pengemudi simulasi). Saat start dicoba 10 x 3 detik; `DATABASE_URL` kosong atau DB tetap mati = fleet dari file seed (`fleetWorldFromFiles`, sama dengan tes dan `sim-check`). `cmd:sim fleets_changed`, `roads_changed`, dan `reset` memuat ulang (graf jalan dari DB menggantikan graf file; rute yang putus karena ruas dipecah disambung `repairEdgeRefs`, yang tidak bisa disambung dibuang dengan log peringatan; truk yang sedang di jalan memakai path lama sampai tujuan) sebelum perintah berikutnya; gagal = data lama dipakai. Simulator tetap tidak pernah menulis DB.
+- Fleet simulator dari database, baca saja: `apps/simulator/src/fleet-source.ts` membuka pool `@fms/db` dengan `readOnly` (`default_transaction_read_only`, tulis apa pun ditolak 25006) dan memakai `loadFleetWorld` (fleet + rute haul/return + `node_id` geofence + assignment terbuka hauler + `model_payload` + ruas dan simpul jalan `roads`, termasuk ruas nonaktif yang tetap ada di graf tapi tidak dipakai Dijkstra, plus `roads.signs` rambu batas speed aktif untuk profil speed pengemudi simulasi). Saat start dicoba 10 x 3 detik; `DATABASE_URL` kosong atau DB tetap mati = fleet dari file seed (`fleetWorldFromFiles`, sama dengan tes dan `sim-check`). `cmd:sim fleets_changed`, `roads_changed`, dan `reset` memuat ulang (graf jalan dari DB menggantikan graf file; rute yang putus karena ruas dipecah disambung `repairEdgeRefs`, yang tidak bisa disambung dibuang dengan log peringatan; truk yang sedang di jalan memakai path lama sampai tujuan) sebelum perintah berikutnya; gagal = data lama dipakai. Simulator tetap tidak pernah menulis DB.
 
 ## 10. Docker
 

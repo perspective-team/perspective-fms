@@ -23,7 +23,7 @@ Status: Fase 0 sampai 5 selesai, Fase 6 hampir selesai (lihat `PROGRESS.md`). Se
    - `docs/08-demo-script.md` alur demo, screenshot, video
    - `docs/09-deploy.md` deploy ke server lewat image GHCR
    - `docs/10-migration-plan.md` dan `docs/migration/` rencana pindah ke repo baru `be-fms` + `fe-fms` dari project-template
-3. Data siap pakai: `data/site/` (peta, GeoJSON, rute, glyph), `data/master/` (unit, operator, fleet, aturan), `infra/db/migrations/` (skema SQL sudah dites).
+3. Data siap pakai: `data/site/` (peta, GeoJSON, rute, glyph), `data/master/` (unit, operator, fleet, aturan), `infra/db/migrations/` (skema SQL sudah dites), `data/profiles/wbn/` (profil nikel hasil `tools/wbn/build_wbn.py`, format di `data/profiles/wbn/README.md`; Excel mentah `data/source/` di-gitignore).
 
 Kalau dokumen bertentangan atau ada yang ambigu: pilih yang paling masuk akal, catat asumsinya di `PROGRESS.md > Asumsi`, lanjut kerja. Tanya Abel hanya kalau keputusannya mahal dibalik.
 
@@ -109,6 +109,7 @@ make up-prod     # server: pull image GHCR, migrate, jalankan (tanpa build)
 make seed-prod   # server: seed lewat image worker, isi DB diganti
 make lan-ip      # alamat tablet di WiFi yang sama
 make sim-check   # 1 shift simulasi di memori vs kalibrasi
+make wbn-data    # bersihkan Excel klien WBN di data/source/wbn jadi JSON di data/profiles/wbn (butuh uv)
 make capture     # screenshot otomatis
 make check       # typecheck + lint + test
 make psql        # masuk DB
