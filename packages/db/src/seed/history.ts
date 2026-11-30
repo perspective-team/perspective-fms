@@ -1014,30 +1014,6 @@ function buildSimSessions(p: {
       const login = start + simLoginDelayMs(p.rng.next(), p.rng.next())
       if (!op) continue
       const kind = unitKindOf(u.role ?? null, u.class)
-      const statusMs = new Map<string, number>()
-      for (const i of intervalsBy.get(u.id) ?? []) {
-        const ov = Math.min(i.end, logout) - Math.max(i.start, login)
-        if (ov > 0) statusMs.set(i.status, (statusMs.get(i.status) ?? 0) + ov)
-      }
-      const statusSeconds: Record<string, number> = {}
-      for (const [st, ms] of statusMs) statusSeconds[st] = Math.round(ms / 1000)
-      let cyclesN: number | null = null
-      let production: { material: string; qty: number; unit: string }[] | null = null
-      if (kind !== 'support') {
-        const own = ((kind === 'hauler' ? haulBy : loadBy).get(u.id) ?? []).filter(
-          (c) => c.at >= login && c.at < logout,
-        )
-        cyclesN = own.length
-        const byMat = new Map<string, number>()
-        for (const c of own) byMat.set(c.material, (byMat.get(c.material) ?? 0) + c.payload)
-        production = [...byMat.entries()]
-          .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
-          .map(([material, qty]) => ({
-            material,
-            qty: Math.round(qty * 100) / 100,
-            unit: p.materialUnit.get(material) ?? '',
-          }))
-      }
       const loginAt = new Date(login)
       out.push({
         unit_id: u.id,
@@ -1047,18 +1023,67 @@ function buildSimSessions(p: {
         login_at: loginAt.toISOString(),
         logout_at: new Date(logout).toISOString(),
         p2h: simP2h(loginAt),
-        summary: {
-          workSeconds: Math.round((logout - login) / 1000),
-          statusSeconds,
-          cycles: cyclesN,
-          production,
-          unitKind: kind,
+        summary: summarizeSession({
+          kind,
+          login,
+          logout,
+          intervals: intervalsBy.get(u.id) ?? [],
+          cycles: kind === 'support' ? [] : ((kind === 'hauler' ? haulBy : loadBy).get(u.id) ?? []),
+          materialUnit: p.materialUnit,
           hmStart: null,
           hmEnd: null,
-        },
+        }),
       })
     }
     s = sh.end.getTime()
   }
   return out
+}
+
+/**
+ * Ringkasan sesi histori dari array di memori, aturan sama dengan `sessionSummary` (dijaga history.test.ts):
+ * detik per status yang beririsan [login, logout), ritase + produksi per material untuk hauler/loader.
+ * `cycles` = ritase unit itu (hauler) atau yang dimuatnya (loader), `at` = load_end_at.
+ */
+export function summarizeSession(p: {
+  kind: ReturnType<typeof unitKindOf>
+  login: number
+  logout: number
+  intervals: readonly { status: string; start: number; end: number }[]
+  cycles: readonly { at: number; material: string; payload: number }[]
+  materialUnit: ReadonlyMap<string, string>
+  hmStart: number | null
+  hmEnd: number | null
+}) {
+  const statusMs = new Map<string, number>()
+  for (const i of p.intervals) {
+    const ov = Math.min(i.end, p.logout) - Math.max(i.start, p.login)
+    if (ov > 0) statusMs.set(i.status, (statusMs.get(i.status) ?? 0) + ov)
+  }
+  const statusSeconds: Record<string, number> = {}
+  for (const [st, ms] of statusMs) statusSeconds[st] = Math.round(ms / 1000)
+  let cyclesN: number | null = null
+  let production: { material: string; qty: number; unit: string }[] | null = null
+  if (p.kind !== 'support') {
+    const own = p.cycles.filter((c) => c.at >= p.login && c.at < p.logout)
+    cyclesN = own.length
+    const byMat = new Map<string, number>()
+    for (const c of own) byMat.set(c.material, (byMat.get(c.material) ?? 0) + c.payload)
+    production = [...byMat.entries()]
+      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+      .map(([material, qty]) => ({
+        material,
+        qty: Math.round(qty * 100) / 100,
+        unit: p.materialUnit.get(material) ?? '',
+      }))
+  }
+  return {
+    workSeconds: Math.round((p.logout - p.login) / 1000),
+    statusSeconds,
+    cycles: cyclesN,
+    production,
+    unitKind: p.kind,
+    hmStart: p.hmStart,
+    hmEnd: p.hmEnd,
+  }
 }

@@ -17,6 +17,7 @@ import { refreshStateDaily } from '../repo/state-daily'
 import { seedActivity } from './activity'
 import { parseSeedCommand } from './args'
 import { seedHistory } from './history'
+import { hasImportedHistory, seedImportedHistory } from './import'
 import { seedMaster, truncateAll } from './master'
 import { addUser, checkNewPassword } from './user'
 
@@ -67,12 +68,16 @@ async function main() {
   if (only !== 'master') {
     const t1 = performance.now()
     const seed = Number(process.env.SIM_SEED ?? 42)
+    // profil dengan data asli (wbn) memakai histori impor bertanggal asli, profil lain generator statistik
+    const imported = hasImportedHistory()
     const h = await sql.begin(async (tx) => ({
-      ...(await seedHistory(tx as never, { days: historyDays, seed })),
+      ...(imported
+        ? await seedImportedHistory(tx as never, { seed })
+        : await seedHistory(tx as never, { days: historyDays, seed })),
       ...(await seedActivity(tx as never, { days: historyDays, seed })),
     }))
     console.info(
-      `Histori ${historyDays} hari (${((performance.now() - t1) / 1000).toFixed(1)} dtk):`,
+      `Histori ${imported ? 'impor data asli' : `${historyDays} hari`} (${((performance.now() - t1) / 1000).toFixed(1)} dtk):`,
       Object.entries(h)
         .map(([k, v]) => `${k}=${v}`)
         .join(' '),
