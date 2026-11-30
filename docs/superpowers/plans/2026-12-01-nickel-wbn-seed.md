@@ -17,13 +17,13 @@ Tanggal: 1 Des 2026. Branch: `feat/nickel-wbn-seed` (dari `dev`). Hasil akhir: P
 
 Excel mentah ada di `data/source/wbn/` (di-gitignore, karena data klien dan besar). Script pembersih menghasilkan JSON yang di-commit di `data/profiles/wbn/`.
 
-| File | Sheet terpakai | Isi |
-| --- | --- | --- |
-| `PRODUKSI MINING 29 OKTOBER - 27 NOVEMBER 2026 (3).xlsx` | `Daily Prod` (16.286 baris), `HM` (13.776), `Fuel` (5.739), `LIST UNIT` (280) | Ritase loader ke ADT per shift, HM/WH/BD/standby per unit per shift, isi BBM, master unit |
-| `1. FR.STM.MO-001 P2H ADT.xls` | `STM.FR.PROD-001ADT` (rev 003) | P2H ADT: 32 item, seksi A/B/C, kode bahaya AA/A |
-| `2. FR.STM.MO-002 P2H DTH WT FT ST MH.xls` | `STM.FR.PROD-002DTH` (rev 003) | P2H DT/WT/FT/ST/MH: 27 item, kode AA/A |
-| kedua file P2H | `STM.FR.MO.PROD-001/003/004` (2017) | Pre start check lama: ADT, Excavator-Breaker, Bulldozer/MG/WL/VB, kode A/B/C |
-| `Estimasi Revenue WBN November 2026.xlsx` | `Outlook`, `MTD Outlook` | Faktor ton ke BCM dan plan volume bulanan (dipakai untuk target). Sisanya untuk fitur revenue nanti |
+| File                                                     | Sheet terpakai                                                                | Isi                                                                                                 |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `PRODUKSI MINING 29 OKTOBER - 27 NOVEMBER 2026 (3).xlsx` | `Daily Prod` (16.286 baris), `HM` (13.776), `Fuel` (5.739), `LIST UNIT` (280) | Ritase loader ke ADT per shift, HM/WH/BD/standby per unit per shift, isi BBM, master unit           |
+| `1. FR.STM.MO-001 P2H ADT.xls`                           | `STM.FR.PROD-001ADT` (rev 003)                                                | P2H ADT: 32 item, seksi A/B/C, kode bahaya AA/A                                                     |
+| `2. FR.STM.MO-002 P2H DTH WT FT ST MH.xls`               | `STM.FR.PROD-002DTH` (rev 003)                                                | P2H DT/WT/FT/ST/MH: 27 item, kode AA/A                                                              |
+| kedua file P2H                                           | `STM.FR.MO.PROD-001/003/004` (2017)                                           | Pre start check lama: ADT, Excavator-Breaker, Bulldozer/MG/WL/VB, kode A/B/C                        |
+| `Estimasi Revenue WBN November 2026.xlsx`                | `Outlook`, `MTD Outlook`                                                      | Faktor ton ke BCM dan plan volume bulanan (dipakai untuk target). Sisanya untuk fitur revenue nanti |
 
 Tidak dipakai: `Sheet2` (pivot), `Rehandling LD_TF_006` (Juni sampai Juli, di luar periode).
 

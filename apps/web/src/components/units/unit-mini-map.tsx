@@ -4,7 +4,7 @@ import type { UnitStatus } from '@fms/shared'
 import type { FeatureCollection } from 'geojson'
 import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
-import { iconId } from '@/components/map/icons'
+import { iconId, unitIconKind } from '@/components/map/icons'
 import { PointsMap } from '@/components/map/points-map'
 import { Skeleton } from '@/components/states/states'
 import { tr } from '@/lib/i18n'
@@ -24,7 +24,8 @@ const near = (a: View, b: UnitState) => Math.abs(a.lat - b.lat) < MIN_DEG && Mat
  */
 export function UnitMiniMap({ unitId }: { unitId: string }) {
   const meta = useSiteMeta()
-  const kind = useUnitsMaster().data?.find((m) => m.id === unitId)?.icon ?? 'light_vehicle'
+  const m = useUnitsMaster().data?.find((x) => x.id === unitId)
+  const kind = unitIconKind(m?.icon, m?.cls ?? 'light_vehicle')
   const [view, setView] = useState<View | undefined>()
   // geser di bawah ~4 m (noise GPS unit diam) diabaikan, heading ikut diperbarui hanya saat bergeser.
   // Posisi awal dibaca di effect (bukan useState) supaya HTML server dan klien sama saat hidrasi.

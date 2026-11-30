@@ -507,6 +507,8 @@ export const EN: Record<string, string> = {
   'Ctrl+Shift+D untuk buka/tutup': 'Ctrl+Shift+D to open/close',
   'Tutup Demo Panel': 'Close Demo Panel',
   Simulasi: 'Simulation',
+  'Impor histori': 'History import',
+  'Unit support': 'Support unit',
   Lanjutkan: 'Resume',
   Jeda: 'Pause',
   Cuaca: 'Weather',

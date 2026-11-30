@@ -478,19 +478,20 @@ export class SimEngine {
       const rng = Rng.fromKey(this.opts.seed, m.id)
       const opId = m.operators[crew]
       const prof = opId ? this.world.operators.get(opId)?.sim_profile : undefined
-      const fleetId = m.class === 'dump_truck' ? this.assignedFleet(m) : m.fleet_id
-      const behavior: Behavior =
-        m.class === 'dump_truck'
-          ? fleetId
-            ? 'truck'
-            : 'parked'
-          : m.class === 'excavator'
-            ? 'loader'
-            : m.class === 'dozer'
-              ? 'dozer'
-              : m.role === 'mechanic'
-                ? 'parked'
-                : 'patrol'
+      const hauler = m.class === 'dump_truck' || m.class === 'adt'
+      const fleetId = hauler ? this.assignedFleet(m) : m.fleet_id
+      // shortcut: kelas nikel dipetakan ke perilaku yang ada; perilaku per kelas yang sebenarnya di Fase 6
+      const behavior: Behavior = hauler
+        ? fleetId
+          ? 'truck'
+          : 'parked'
+        : m.class === 'excavator' || (m.class === 'wheel_loader' && fleetId)
+          ? 'loader'
+          : m.class === 'dozer'
+            ? 'dozer'
+            : m.role === 'mechanic' || m.class === 'tower_light' || m.class === 'genset'
+              ? 'parked'
+              : 'patrol'
       const u: SimUnit = {
         id: m.id,
         cls: m.class,

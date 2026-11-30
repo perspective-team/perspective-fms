@@ -15,7 +15,7 @@ import {
   stripRatio,
   sumStatusSeconds,
 } from '@fms/domain'
-import type { MaterialUnit, ShiftCode } from '@fms/shared'
+import { type MaterialUnit, type ShiftCode, UNIT_CLASSES } from '@fms/shared'
 import { loadSiteConfig } from '@fms/shared/config'
 import { tr, trData } from '@/lib/i18n'
 import { db } from '../../db'
@@ -26,15 +26,7 @@ import * as weather from '../weather/weather.repository'
 import { type Period, resolvePeriod } from './period'
 import * as repo from './reports.repository'
 
-const CLASS_ORDER = [
-  'dump_truck',
-  'excavator',
-  'dozer',
-  'grader',
-  'water_truck',
-  'fuel_truck',
-  'light_vehicle',
-]
+const CLASS_ORDER: readonly string[] = UNIT_CLASSES
 
 /** `rainStandby` = detik standby per unit di jam hujan (S_hujan): UA tidak menghitungnya (03-domain bagian 3). */
 function timeModelBy(

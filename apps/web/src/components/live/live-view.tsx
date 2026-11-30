@@ -2,6 +2,7 @@
 
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { unitIconKind } from '@/components/map/icons'
 import type { MapApi, UnitStack } from '@/components/map/site-map'
 import { SiteMap } from '@/components/map/site-map'
 import type { LayerGroup } from '@/components/map/style'
@@ -44,7 +45,7 @@ export function LiveView({ initialUnit, canUnits }: { initialUnit: string | null
   const api = useRef<MapApi | null>(null)
 
   const iconOf = useMemo(
-    () => Object.fromEntries((units.data ?? []).map((u) => [u.id, u.icon])),
+    () => Object.fromEntries((units.data ?? []).map((u) => [u.id, unitIconKind(u.icon, u.cls)])),
     [units.data],
   )
   const gfName = useCallback(

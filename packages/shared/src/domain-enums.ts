@@ -24,6 +24,14 @@ export const UNIT_CLASSES = [
   'water_truck',
   'fuel_truck',
   'light_vehicle',
+  // profil nikel (migration 20261201000000_wbn_schema): ADT hauler, unit pendukung & alat diam
+  'adt',
+  'wheel_loader',
+  'compactor',
+  'tower_light',
+  'genset',
+  'manhaul',
+  'support',
 ] as const
 export type UnitClass = (typeof UNIT_CLASSES)[number]
 
@@ -36,8 +44,8 @@ export type ShiftCode = (typeof SHIFT_CODES)[number]
 export const SESSION_END_REASONS = ['shift_end', 'replaced', 'timeout', 'logout', 'repaired'] as const
 export type SessionEndReason = (typeof SESSION_END_REASONS)[number]
 
-/** Asal sesi operator: login tablet asli, atau operator simulasi (ditulis worker). */
-export const SESSION_SOURCES = ['tablet', 'sim'] as const
+/** Asal sesi operator: login tablet asli, operator simulasi (ditulis worker), atau histori impor (seed). */
+export const SESSION_SOURCES = ['tablet', 'sim', 'import'] as const
 export type SessionSource = (typeof SESSION_SOURCES)[number]
 
 export const ATTENDANCE_STATUSES = ['on_time', 'late', 'not_yet', 'absent', 'off_schedule'] as const
