@@ -18,7 +18,7 @@ Semua rumus yang dipakai lebih dari satu tempat wajib ditulis sekali di `package
 | Antri (queue)            | Truk nunggu giliran dimuat atau buang.                                                                                                                                                                                                |
 | Hang / excavator nunggu  | Excavator nganggur karena truk belum datang.                                                                                                                                                                                          |
 | Match factor (MF)        | Keseimbangan jumlah truk vs kemampuan excavator. 1 = pas.                                                                                                                                                                             |
-| Payload                  | Muatan per rit dalam satuan material (BCM untuk OB, ton batubara). Nominal per model per material, lihat bagian 4.                                                                                                                    |
+| Payload                  | Muatan per rit dalam satuan material (BCM untuk OB, ton batubara; wbn: BCM atau WMT per material). Nominal per model per material, lihat bagian 4.                                                                                    |
 | Jenis material           | `waste` (tanah penutup, wajib BCM) atau `product` (hasil tambang, TON/WMT). Dasar SR dan fuel ratio utama.                                                                                                                            |
 | HM (hour meter)          | Jam jalan mesin.                                                                                                                                                                                                                      |
 | P2H                      | Pemeriksaan dan Perawatan Harian sebelum unit jalan.                                                                                                                                                                                  |
@@ -29,7 +29,7 @@ Semua rumus yang dipakai lebih dari satu tempat wajib ditulis sekali di `package
 | PA, MA, UA, EU           | Indikator ketersediaan & pemakaian alat (rumus di bawah).                                                                                                                                                                             |
 | Fuel rate                | Konsumsi BBM per jam (L/jam).                                                                                                                                                                                                         |
 | Fuel ratio (FR)          | BBM per produksi (L/BCM untuk OB, L/ton untuk batubara). FR utama KPI strip = material waste aktif pertama.                                                                                                                           |
-| Stripping ratio (SR)     | Total material waste (BCM) dibagi total material product (ton), dikelompokkan dari `material.kind`. Demo: OB dibagi batubara.                                                                                                         |
+| Stripping ratio (SR)     | Total material waste (BCM) dibagi total material product (ton), dikelompokkan dari `material.kind`. Demo: OB dibagi batubara (wbn: waste dibagi ore nikel).                                                                           |
 | Geofence                 | Pagar virtual di peta (area muat, buang, zona speed, area terlarang).                                                                                                                                                                 |
 | KM                       | Penanda jarak di jalan hauling utama HR-01, KM 0 di ROM. Format UI: "KM 5,2".                                                                                                                                                         |
 | STA                      | Chainage per jalan utuh dari titik nol jalannya (HR-01: ROM), menembus simpang. Format `STA 0+050` (km + meter, sama di semua bahasa). Otomatis tiap 50 m, tidak disimpan (`packages/domain/src/sta.ts`); STA manual di `road_point`. |
@@ -40,7 +40,7 @@ Semua rumus yang dipakai lebih dari satu tempat wajib ditulis sekali di `package
 
 ## 2. Shift dan waktu
 
-- Zona waktu site: **WITA (Asia/Makassar, UTC+8)**. Simpan semua waktu di DB dalam UTC (timestamptz). Jam shift, tanggal shift, hari kalender laporan, dan Riwayat unit selalu dihitung dalam WITA. Tampilan jam dan tanggal memakai zona waktu tampilan site (default WITA, bisa WIB atau WIT di Pengaturan > Umum) dengan labelnya ("WITA", "WIB", "WIT"); ganti zona tampilan tidak menggeser shift.
+- Zona waktu site: ikut profil aktif (`site.json > site.timezone`): bka **WITA (Asia/Makassar, UTC+8)**, wbn **WIT (Asia/Jayapura, UTC+9)**. Simpan semua waktu di DB dalam UTC (timestamptz). Jam shift, tanggal shift, hari kalender laporan, dan Riwayat unit selalu dihitung dalam zona site itu. Tampilan jam dan tanggal memakai zona waktu tampilan site (default = zona site, bisa diganti WIB/WITA/WIT di Pengaturan > Umum) dengan labelnya ("WITA", "WIB", "WIT"); ganti zona tampilan tidak menggeser shift.
 - Jadwal awal: Shift Siang (DS) 06:00 sampai 18:00, Shift Malam (NS) 18:00 sampai 06:00. Jam ini bisa diubah developer di layar Jam shift (lihat "Jadwal shift berversi" di bawah).
 - `shift_date` untuk shift malam = tanggal saat shift dimulai. Contoh: shift malam yang mulai 5 Nov 18:00 dan selesai 6 Nov 06:00 punya shift_date 5 Nov.
 - Jadwal tetap di tiap shift (lihat `data/master/site.json`): serah terima 20 menit, P2H 15 menit, safety talk 10 menit, ISHOMA 60 menit bergilir 2 grup (jendela 120 menit, versi awal mulai 11:30 siang dan 23:30 malam). Jam mulai ISHOMA ikut versi jadwal; lebar jendela dan jumlah grup tetap dari `site.json`. Target jam efektif 9,5 jam per shift.
@@ -49,7 +49,7 @@ Semua rumus yang dipakai lebih dari satu tempat wajib ditulis sekali di `package
 
 Aturan murni di `packages/domain/src/shift.ts` dan `shift-plan.ts`, disimpan di tabel `shift_schedule`.
 
-- **Versi**: jadwal = daftar versi urut waktu berlaku. Satu versi = jam mulai DS, jam mulai NS, jam mulai ISHOMA DS dan NS (WITA, `HH:MM`). DS berakhir saat NS mulai dan sebaliknya, jadi tidak ada jam yang kosong atau masuk dua shift. Versi awal (06:00 / 18:00, ISHOMA 11:30 / 23:30) berlaku sejak awal waktu, jadi data lama tetap dihitung dengan jam lama.
+- **Versi**: jadwal = daftar versi urut waktu berlaku. Satu versi = jam mulai DS, jam mulai NS, jam mulai ISHOMA DS dan NS (zona site, `HH:MM`). DS berakhir saat NS mulai dan sebaliknya, jadi tidak ada jam yang kosong atau masuk dua shift. Versi awal (06:00 / 18:00, ISHOMA 11:30 / 23:30) berlaku sejak awal waktu, jadi data lama tetap dihitung dengan jam lama.
 - **Shift transisi**: perubahan berlaku lewat satu shift transisi = shift berikutnya setelah shift yang sedang berjalan saat disimpan. Mulainya tetap jam lama, selesainya = batas pertama jadwal baru. Shift yang sedang berjalan tidak pernah berubah.
 - Contoh 1: Sabtu 7 Nov 2026 10:00 (DS berjalan), jadwal baru DS 07:00 / NS 19:00. Shift transisi = NS Sabtu 18:00 sampai Minggu 07:00 (13 jam). Mulai Minggu 07:00 semuanya jadwal baru.
 - Contoh 2: Sabtu 7 Nov 2026 22:00 (NS berjalan), jadwal sama. Shift transisi = DS Minggu 06:00 sampai 19:00 (13 jam). Mulai Minggu 19:00 jadwal baru.
@@ -205,6 +205,8 @@ Payload per ritase:
 Penanda bermuatan live (`ld` di event `units`, ikon truk di peta, F-7): kalau sampel telemetri membawa `payload`, bermuatan = payload >= 1 (di bawahnya dianggap sisa material / drift sensor); kalau tidak ada `payload`, ikut aturan geofence di atas. Ritase dan durasinya tetap dihitung dari geofence.
 
 Durasi yang disimpan per ritase: antri muat, muat, angkut, antri buang, buang, kembali, total (detik).
+
+**Profil nikel (wbn).** Material WASTE, QUARRY, TOPSOIL (BCM) dan ore LIM, LAM, SAP (WMT). Faktor ton ke BCM (`density_t_per_bcm`): WASTE dan QUARRY 2,11; LIM 1,64; LAM 1,64 (kepanjangan LAM belum diketahui, diasumsikan sama dengan LIM); SAP 1,86; TOPSOIL 1,4. Faktor dihitung balik dari sheet Outlook estimasi revenue klien, ada di `data/profiles/wbn/commodity-profiles.json`. Payload histori impor 32,5 ton per rit (kolom Ton WBN). Kelas hauler = `dump_truck` + `adt`, alat muat = `excavator` + `wheel_loader` (`HAULER_CLASSES`, `LOADER_CLASSES` di `packages/shared`).
 
 ## 5. Match factor dan saran dispatch
 

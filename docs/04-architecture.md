@@ -330,6 +330,9 @@ Settings  GET/PUT /api/settings    (aturan overspeed/idle/BBM/offline + target p
           (PUT body `{ rules, targets, display? }`, `display = { timezone: 'Asia/Jakarta' | 'Asia/Makassar' | 'Asia/Jayapura' }`
            = zona waktu tampilan WIB/WITA/WIT; tidak dikirim = tidak diubah, WITA disimpan sebagai `{}`. GET `defaults`/`effective`
            membawa `timezone`. Zona berubah: UI `site_changed timezone` + cache `server/display-tz.ts` dibuang)
+          GET/POST /api/settings/site-profile   (Profil site di Pengaturan > Umum; cuma role `developer`, bukan kunci menu,
+           role lain termasuk admin 403. GET = profil aktif + status ganti terakhir; POST `{ profile: 'bka' | 'wbn' }` = 202,
+           worker seed ulang dan seluruh data diganti, lalu UI `site_changed`)
 Access    GET/PUT /api/access | GET /api/access/history   (akses `access`, admin + developer)
           (GET -> `{ roles: [{ id, name, fullAccess, homeKey, userCount, keys }], catalog, version, updatedAt, updatedBy }`;
            PUT body `{ version, roles: [{ id, keys, homeKey }] }` -> data terbaru; 409 `ACCESS_STALE` kalau version bukan versi
@@ -448,10 +451,10 @@ Endpoint demo cuma aktif kalau `DEMO_PANEL_ENABLED=true`.
   - Worker: `loadScheduleIntoProcess` saat start (sebelum `shiftAt` pertama; menulis `shift:schedule` dan mengirim `cmd:sim shift_schedule` supaya simulator yang sudah jalan ikut, karena isi Redis bisa diganti seed) dan saat `shift_schedule_changed`.
   - Simulator: jadwal shift tidak dibaca dari DB. Saat start menunggu `shift:schedule` sampai 15 detik (worker bisa start bersamaan), kosong = versi awal; saat `cmd:sim shift_schedule` membaca ulang. Jadwal ikut snapshot `sim:state`.
   - Browser: layout mengirim jadwal awal ke `ShiftScheduleSync`, yang memuat ulang `GET /api/site/shift-schedule` saat `site_changed shifts` lalu `setShiftSchedule` di browser (bar atas, dispatch, detail unit). Tablet memakai info shift yang dihitung server di `state`.
-- Zona waktu tampilan (Pengaturan > Umum: WIB, WITA, WIT; default WITA). Disimpan di `site_setting` key `display` (`{ timezone }`, kosong = WITA). Helper format `packages/domain/src/format.ts` memegang zona per proses: `setDisplayTimeZone` / `displayTimeZone()` / `tzLabel()` (pengganti konstanta `TZ_LABEL`); `fmtTime`, `fmtTimeSec`, `fmtDate*`, `fmtWeekday` memakai zona itu. Distribusi:
+- Zona waktu tampilan (Pengaturan > Umum: WIB, WITA, WIT; default zona site profil). Disimpan di `site_setting` key `display` (`{ timezone }`, kosong = ikut zona site profil aktif). Helper format `packages/domain/src/format.ts` memegang zona per proses: `setDisplayTimeZone` / `displayTimeZone()` / `tzLabel()` (pengganti konstanta `TZ_LABEL`); `fmtTime`, `fmtTimeSec`, `fmtDate*`, `fmtWeekday` memakai zona itu. Distribusi:
   - Web: `syncDisplayTimeZone()` (`server/display-tz.ts`, cache 10 detik per proses di `globalThis`, dibuang saat Pengaturan disimpan; DB gagal = zona lama tetap) dipanggil di `handle()`, layout `(app)`, dan halaman `/tablet`.
   - Browser: layout `(app)` dan `/tablet` merender `DisplayTimeZoneSync` (`components/shell/display-tz-sync.tsx`) paling awal, jadi SSR dan browser sama. Simpan zona baru = UI `site_changed timezone`: control room `router.refresh()`, tablet menerima event yang sama lewat `/api/tablet/stream`.
-  - Logika tetap di `SITE_TZ` (WITA): `shiftAt`, `siteDate`, `startOfSiteDay`, jendela laporan, hari Riwayat unit, jam jadwal shift. Yang berubah cuma tampilan; input jam "Estimasi ready" di papan Breakdown ikut zona tampilan (`lib/breakdown-eta.ts`). Worker dan simulator tidak membaca zona tampilan.
+  - Logika tetap di zona waktu site dari profil aktif (`siteTimeZone()`, bka WITA, wbn WIT; `DEFAULT_SITE_TZ` cuma cadangan sebelum profil dimuat): `shiftAt`, `siteDate`, `startOfSiteDay`, jendela laporan, hari Riwayat unit, jam jadwal shift. Yang berubah cuma tampilan; input jam "Estimasi ready" di papan Breakdown ikut zona tampilan (`lib/breakdown-eta.ts`). Worker dan simulator tidak membaca zona tampilan.
 - Tablet: cookie `fms_tablet` berisi `{ unitId, operatorId, sessionId }`. Pairing unit disimpan di `localStorage` (bungkus try/catch).
 - Ini keamanan level demo. Jangan tampilkan password/PIN di UI selain teks bantuan di halaman login demo.
 
@@ -484,14 +487,15 @@ Jaringan site tambang sering putus (blank spot di pit): device wajib buffer data
 - Dev: `make dev` memanggil `make infra` (db + redis + migrate di Docker), lalu app jalan di laptop (hot reload).
 - Image DB: `imresamu/postgis:16-3.4` (multi-arch, isi sama dengan `postgis/postgis`). Image resmi cuma amd64, di Mac Apple Silicon jalan lewat emulasi: lambat dan crash berkala (backend exit code 2).
 - Demo/pitching: `make up`, semua di Docker (build lokal), matikan dengan `make down`. Dockerfile dibuat di Fase 6:
-  - Semua Dockerfile di-build dari root repo (compose profile `app`), `.dockerignore` membuang `node_modules`, `.next`, `docs`, `.env`.
+  - Semua Dockerfile di-build dari root repo (compose profile `app`), `.dockerignore` membuang `node_modules`, `.next`, `docs`, `.env`, `data/source`.
   - `apps/web/Dockerfile`: multi-stage `node:24-alpine`, `corepack enable`, `next build` standalone (prebuild menyalin aset peta & brand ke `public/`), image berisi standalone + `.next/static` + `public/` + `data/`, `FMS_ROOT=/app`, healthcheck `/api/health`.
   - `apps/worker/Dockerfile`, `apps/simulator/Dockerfile`: `pnpm --filter <app> build` menjalankan `scripts/bundle-app.mjs` (esbuild, `dist/main.js`, worker juga `dist/seed.js`, paket `@fms/*` ikut di-bundle, dependency pihak ketiga tetap external; simulator ikut membundel `@fms/db` + driver `postgres`, dan di compose menunggu `db` sehat), lalu `pnpm deploy --prod --legacy` untuk dependency produksi. Jalan dengan `node dist/main.js` (bukan tsx). `esbuild` devDependency root.
   - Postgres diberi `shm_size: 256mb` (default Docker 64 MB terlalu kecil untuk query paralel).
 - Server: GitHub Actions (`.github/workflows/docker.yml`) menjalankan `pnpm check`, lalu build image `linux/amd64` ke `ghcr.io/perspective-team/perspective-fms-{web,worker,simulator}` dengan tag `latest` dan `sha-xxxxxxx`. Server hanya `make up-prod` (`docs/09-deploy.md`). Image worker juga berisi `dist/seed.js` untuk `make seed-prod`, karena server tidak punya Node.
 - Dockerfile menjalankan `pnpm fetch` dari lockfile sebelum `COPY . .`, dengan store pnpm di cache mount BuildKit (`id=fms-pnpm-store`, dipakai bareng 3 image, install `--prefer-offline`), jadi perubahan kode atau lockfile tidak mengunduh ulang semua dependency. Web menyimpan `.next/cache` (cache Turbopack) di cache mount `fms-web-next-cache`: build ulang web setelah ubah kode 85 jadi 33 detik di Mac.
 - Batas memori per service (`mem_limit`): db 1 GB, redis 512 MB, worker 1,5 GB (juga dipakai `make seed-prod`), simulator 512 MB, web 1 GB. Mengubah setelan Redis membuat container Redis dibuat ulang; Redis menyimpan AOF (`appendfsync everysec`) di volume `redis_data`, jadi stream yang belum diproses dan snapshot simulator selamat dari restart (hilang maks 1 detik terakhir).
-- `data/` dibaca read-only oleh semua app (path dari env `SITE_CONFIG_PATH` dan path relatif root repo).
+- `data/` dibaca read-only oleh semua app (path relatif root repo; profil bka dari `data/master` + `data/site`, profil wbn dari `data/profiles/wbn/`). `.dockerignore` membuang `data/source` (Excel mentah klien).
+- Env `SITE_PROFILE` (`bka` | `wbn`) dibaca hanya oleh seed (`make seed`, `make seed-prod`); profil aktif saat jalan disimpan di DB (`site_setting` key `site_profile`), worker memuatnya saat start dan saat diganti.
 
 ## 11. Anggaran performa
 

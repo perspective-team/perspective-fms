@@ -12,6 +12,8 @@ Dari profil nikel WBN (1 Des, `feat/nickel-wbn-seed`, rencana `docs/superpowers/
 - **Form P2H 2017 Dozer/MG/WL/VB**: isinya identik dengan form Excavator-Breaker (ada item arm/boom/breaker), kemungkinan salah salin di Excel klien. Asumsi: dipakai apa adanya, ditandai `source_warning`. Mohon tanyakan form yang benar ke klien.
 - **Tonase per trip**: sheet MTD Outlook klien menghitung volume dari 33,984 t/trip, sedangkan penagihan (`Ton (WBN)`) memakai 32,5 t. Asumsi: FMS memakai 32,5 t, jadi BCM sekitar 4,4% di bawah angka Outlook klien.
 - **Roster operator**: hampir separuh unit tidak punya operator tetap di Excel. Asumsi: diisi operator lain dengan kelas unit yang sama.
+- **Form P2H LV, tower light, genset**: tidak ada formulir di Excel. Asumsi: LV memakai form DTH (FR.STM.MO-002), tower light dan genset cuma diminta HM awal.
+- **Unit pendukung di zoom jauh**: dengan 302 unit, unit pendukung disembunyikan di bawah zoom 14,5 supaya peta tidak patah di laptop lambat (`SUPPORT_MINZOOM` di `site-map.tsx`). Unit produksi dan unit terpilih tetap tampil. Asumsi: dibiarkan aktif. Konfirmasi kalau tetap mau semua tampil.
 - **Koordinat site asli**: tidak ada di Excel. Asumsi: peta fiktif dipakai, nama pit dan dump diganti nama asli. Kalau ada file DXF/peta site WBN, peta bisa dibikin ulang.
 
 Dari perbaikan audit Tahap 1 (15 Nov, `fix/audit-tahap-1`):
