@@ -170,6 +170,7 @@ export type UiEvent =
           | 'fleets'
           | 'road'
           | 'timezone'
+          | 'profile'
         id?: string
       }
     }

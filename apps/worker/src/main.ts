@@ -2,9 +2,24 @@
  * @fms/worker: konsumsi `tlm:raw` + `evt:ops` (consumer group, at-least-once), hitung turunan,
  * tulis DB, simpan status live di Redis, publikasikan event UI. Lihat docs/04-architecture.md.
  */
-import { closeDb, closeEndedSimSessions, getDb, refreshStateDaily, refreshTrailHourly } from '@fms/db'
-import { shiftAt } from '@fms/domain'
-import { CHANNELS, CONSUMER_GROUPS, KEYS, STREAM_MAXLEN, STREAMS, type UiEvent } from '@fms/shared'
+import {
+  activateSiteProfile,
+  closeDb,
+  closeEndedSimSessions,
+  getDb,
+  refreshStateDaily,
+  refreshTrailHourly,
+} from '@fms/db'
+import { shiftAt, siteTimeZone } from '@fms/domain'
+import {
+  CHANNELS,
+  CONSUMER_GROUPS,
+  KEYS,
+  STREAM_MAXLEN,
+  STREAMS,
+  type UiEvent,
+  workerCommandSchema,
+} from '@fms/shared'
 import { loadRootEnv } from '@fms/shared/config'
 import { createRedis } from '@fms/shared/redis'
 import { installShutdown } from '@fms/shared/runtime'
@@ -17,6 +32,7 @@ import { computeKpi } from './kpi'
 import { Processor, type ProcessorState } from './processor'
 import { closeTimedOutSessions } from './sessions'
 import { loadScheduleIntoProcess } from './shift-schedule'
+import { switchSiteProfile } from './site-profile'
 import { DbWriter } from './writer'
 
 loadRootEnv()
@@ -47,6 +63,9 @@ async function main() {
   const timers: NodeJS.Timeout[] = []
 
   await ensureGroups(redis)
+  // profil site (data master/peta + zona waktu site) dari DB sebelum apa pun yang memakai shift atau data site
+  const profile = await activateSiteProfile(sql)
+  log.info({ profile, tz: siteTimeZone() }, 'profil site dimuat')
   // jadwal shift sebelum `shiftAt` pertama; simulator yang sudah jalan ikut memuat ulang
   const schedule = await loadScheduleIntoProcess(sql, redis, { notifySim: true })
   log.info({ versions: schedule.length }, 'jadwal shift dimuat')
@@ -230,6 +249,42 @@ async function main() {
     }
   }
 
+  // --- perintah ganti profil site (Pengaturan > Umum, developer): seed ulang lalu worker keluar (site-profile.ts)
+  let loopStopped = () => {}
+  const stopped = new Promise<void>((r) => {
+    loopStopped = r
+  })
+  let switching = false
+  const cmdSub = createRedis('worker-cmd')
+  await cmdSub.subscribe(CHANNELS.workerCommand)
+  cmdSub.on('message', (_ch, raw) => {
+    let parsed: ReturnType<typeof workerCommandSchema.safeParse>
+    try {
+      parsed = workerCommandSchema.safeParse(JSON.parse(raw))
+    } catch {
+      log.warn({ raw }, 'perintah worker bukan JSON')
+      return
+    }
+    if (!parsed.success) return log.warn({ issues: parsed.error.issues }, 'perintah worker tidak valid')
+    if (switching) return log.warn({}, 'ganti profil site sedang berjalan, perintah diabaikan')
+    switching = true
+    void switchSiteProfile({
+      ...parsed.data,
+      sql,
+      redis,
+      log,
+      stop: async () => {
+        running = false
+        for (const t of timers) clearInterval(t)
+        await stopped
+        await writer.flush(true).catch((err) => log.error({ err }, 'flush sebelum seed gagal'))
+      },
+    })
+      .catch((err) => log.error({ err }, 'ganti profil site gagal'))
+      // keluar rapi; Docker menyalakan lagi dengan profil baru (make dev: jalankan ulang manual)
+      .finally(() => process.kill(process.pid, 'SIGTERM'))
+  })
+
   // --- loop konsumsi stream
   let readId = '0' // pesan tertunda (belum di-ACK) dulu, lalu yang baru
   let processed = 0
@@ -325,6 +380,7 @@ async function main() {
       await new Promise((r) => setTimeout(r, 1000))
     }
   }
+  loopStopped()
 }
 
 main().catch((err) => {

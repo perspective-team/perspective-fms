@@ -44,6 +44,8 @@ make seed    # first time only: master data, site map, 30 days of history plus c
 
 `make seed` restarts the running app containers by itself. Data already there? `make up` is enough. Stop with `make down`.
 
+Site profile: `bka` (coal, Site Bukit Arang, WITA, default) or `wbn` (nickel, real client data in `data/profiles/wbn`, WIT). `SITE_PROFILE=wbn make seed` seeds the nickel profile; without `SITE_PROFILE` the seed keeps the profile stored in the database. The `developer` role can also switch it in Pengaturan > Umum > Profil site (the worker reseeds, all data is replaced; in `make dev` restart `make dev` afterwards). The wbn master and map load from Phase 4 of `docs/superpowers/plans/2026-12-01-nickel-wbn-seed.md`.
+
 To develop instead (web, worker, and simulator on your machine with hot reload), use `make dev`. First time: `make infra && make seed`, then `make dev`. Only one mode can run at a time (both use port 3200).
 
 On first start the simulator fast-forwards from the start of the current shift. Live numbers settle after a few minutes (about 2 to 5, longer on a busy laptop).

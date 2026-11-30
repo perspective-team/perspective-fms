@@ -1,7 +1,7 @@
 import 'server-only'
-import { loadShiftSchedule } from '@fms/db'
+import { applySiteProfile, loadShiftSchedule, loadSiteProfileId } from '@fms/db'
 import { currentShiftSchedule, type ShiftSchedule, setShiftSchedule } from '@fms/domain'
-import { KEYS } from '@fms/shared'
+import { DEFAULT_SITE_PROFILE, KEYS } from '@fms/shared'
 import { db } from '@/server/db'
 import { logger } from '@/server/logger'
 import { redis } from '@/server/redis'
@@ -47,7 +47,8 @@ function needsReload(cache: Cache | null | undefined, v: string | null | typeof 
 }
 
 /**
- * Pasang jadwal shift terbaru di proses web (`setShiftSchedule`) lewat cache per proses. Tiap panggilan
+ * Pasang jadwal shift + profil site terbaru di proses web (`setShiftSchedule`, `applySiteProfile`) lewat cache
+ * per proses. Tiap panggilan
  * mengecek versi di Redis (`KEYS.shiftScheduleVersion`, dinaikkan tiap simpan/batal/seed); DB cuma dibaca
  * kalau versinya berubah. Tidak pernah throw: DB gagal = jadwal yang sudah ada tetap dipakai.
  */
@@ -62,7 +63,10 @@ export async function syncShiftSchedule(): Promise<ShiftSchedule> {
 
   const loading = (async () => {
     try {
-      const schedule = await loadShiftSchedule(db())
+      // profil site (zona waktu site, data master/peta) dimuat bersama jadwal: jam shift ditafsirkan di zona
+      // itu, dan seed (termasuk ganti profil) selalu menaikkan versi jadwal
+      const [schedule, profile] = await Promise.all([loadShiftSchedule(db()), loadSiteProfileId(db())])
+      applySiteProfile(profile ?? DEFAULT_SITE_PROFILE)
       g.__fmsShiftCache = { schedule, version: v === UNAVAILABLE ? undefined : v, loadedAt: Date.now() }
       setShiftSchedule(schedule)
       return schedule

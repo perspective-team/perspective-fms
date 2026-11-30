@@ -172,6 +172,8 @@ export const simCommandSchema = z.discriminatedUnion('cmd', [
   z.object({ cmd: z.literal('fleets_changed') }),
   /** jaringan jalan berubah (Site Editor): simulator memuat ulang graf + rute dari database */
   z.object({ cmd: z.literal('roads_changed') }),
+  /** profil site diganti (worker seed ulang): simulator berhenti, Docker menyalakan lagi dengan peta baru */
+  z.object({ cmd: z.literal('site_profile_reload') }),
 ])
 
 export type SimCommand = z.infer<typeof simCommandSchema>

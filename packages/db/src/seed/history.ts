@@ -5,7 +5,14 @@
  * 1 sampai 2 selisih BBM per minggu, pencapaian 85 sampai 105% target. Sumber data `backfill`.
  */
 
-import { INITIAL_SCHEDULE, shiftAtIn, shiftByDateIn, simLoginDelayMs, siteDate } from '@fms/domain'
+import {
+  INITIAL_SCHEDULE,
+  shiftAtIn,
+  shiftByDateIn,
+  simLoginDelayMs,
+  siteDate,
+  startOfSiteDay,
+} from '@fms/domain'
 import { createLocator, type SiteGeo } from '@fms/domain/location'
 import { isHauler } from '@fms/shared'
 import { loadSiteConfig } from '@fms/shared/config'
@@ -170,7 +177,6 @@ export async function seedHistory(
   const ishoma = cfg.schedule.ishoma
   /** BBM terbakar sejak isi terakhir per truk (berlanjut antar shift), mulai acak */
   const sinceRefuel = new Map<string, number>()
-  const tz = 8 * H
 
   for (let shiftStart = from; shiftStart < cutoff; ) {
     const shift = shiftAtIn(INITIAL_SCHEDULE, new Date(shiftStart))
@@ -201,8 +207,8 @@ export async function seedHistory(
     const ishStart = (() => {
       if (!ish) return null
       const [h, m] = ish.window[0].split(':').map(Number)
-      const local = new Date(shiftStart + tz)
-      let t = Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate(), h ?? 0, m ?? 0) - tz
+      // jam ISHOMA di zona site profil aktif (Indonesia tanpa jam musim panas: hari = 24 jam)
+      let t = startOfSiteDay(new Date(shiftStart)).getTime() + ((h ?? 0) * 60 + (m ?? 0)) * 60_000
       if (t < shiftStart) t += 86_400_000
       return t
     })()

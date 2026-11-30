@@ -2282,8 +2282,8 @@ export const EN: Record<string, string> = {
   'Penggantian excavator Breakdown #{0}': 'Excavator replacement for Breakdown #{0}',
   '{0} masih breakdown. Selesaikan perbaikan dulu, baru kembalikan.':
     '{0} is still broken down. Finish the repair first, then return it.',
-  'Cari pengganti cuma untuk dump truck dan excavator.':
-    'Find replacement is only for dump trucks and excavators.',
+  'Cari pengganti cuma untuk hauler (dump truck, ADT) dan alat muat (excavator, wheel loader).':
+    'Find replacement is only for haulers (dump truck, ADT) and loaders (excavator, wheel loader).',
   'Alat muat {0} sudah diganti atau fleet berubah. Muat ulang panel.':
     'The loader of {0} was already replaced or the fleet changed. Reload the panel.',
   'Alat muat {0} sudah diubah lewat Setting fleet, jadi {1} tidak dikembalikan otomatis. Atur dari Setting fleet.':
@@ -2842,6 +2842,36 @@ export const EN: Record<string, string> = {
   'Akun nonaktif': 'Account inactive',
   'Khusus developer, tidak bisa diberikan ke role lain': 'Developer only, cannot be given to other roles',
   'Diblokir sementara (terlalu banyak percobaan)': 'Temporarily blocked (too many attempts)',
+  // Pengaturan > Umum > Profil site (developer)
+  'Ganti profil site': 'Switch site profile',
+  'Profil site': 'Site profile',
+  'Data master, peta, dan zona waktu site yang dipakai demo. Cuma terlihat oleh developer.':
+    'Master data, map, and site time zone used by the demo. Visible to developers only.',
+  'Profil site gagal dimuat': 'Site profile could not be loaded',
+  'Belum ada profil site. Cek folder data di server.':
+    'No site profiles yet. Check the data folder on the server.',
+  'Pakai profil ini': 'Use this profile',
+  'Ganti profil site ke {0}?': 'Switch site profile to {0}?',
+  'Semua data sekarang (unit, operator, ritase, histori, pengaturan, dan log aktivitas) dihapus lalu diganti data profil ini. Proses butuh beberapa menit dan tidak bisa dibatalkan. Selama proses, peta dan tablet berhenti, lalu worker dan simulator menyala ulang.':
+    'All current data (units, operators, trips, history, settings, and activity log) is deleted and replaced with this profile. It takes a few minutes and cannot be cancelled. During the process the map and tablets stop, then the worker and simulator restart.',
+  'Hapus data dan ganti profil': 'Delete data and switch profile',
+  'Gagal meminta ganti profil site': 'Failed to request the site profile switch',
+  'Menunggu worker': 'Waiting for the worker',
+  'Menghentikan simulator dan worker': 'Stopping simulator and worker',
+  'Mengisi master data dan peta': 'Loading master data and map',
+  'Mengisi histori': 'Loading history',
+  'Menyusun ringkasan harian': 'Building daily summaries',
+  'Sedang seed ulang ke {0}: {1}.': 'Reseeding to {0}: {1}.',
+  'Selesai: profil {0} aktif sejak {1}.': 'Done: profile {0} active since {1}.',
+  'Mode make dev: worker dan simulator berhenti sesudah seed, jalankan ulang make dev.':
+    'make dev mode: the worker and simulator stop after the seed, run make dev again.',
+  'Gagal ganti ke profil {0}. Cek log worker, perbaiki, lalu coba lagi.':
+    'Could not switch to profile {0}. Check the worker log, fix it, then try again.',
+  'Profil ini sudah aktif. Pilih profil lain.': 'This profile is already active. Choose another profile.',
+  'Ganti profil site masih berjalan. Tunggu sampai selesai, lalu coba lagi.':
+    'A site profile switch is still running. Wait until it finishes, then try again.',
+  'Worker tidak jalan, profil tidak diganti. Nyalakan worker (make up atau make dev) lalu coba lagi.':
+    'The worker is not running, the profile was not switched. Start the worker (make up or make dev) and try again.',
 }
 
 /** Teks yang disimpan sebagai data (master, seed, worker). Dipakai `translateData`, cocok penuh saja. */

@@ -69,12 +69,14 @@ db-reset: ## HAPUS database (volume) lalu bikin ulang + migrate. Data hilang!
 # ----------------------------------------------------------------- data ---
 # Seed mengganti isi DB dan Redis. App Docker yang lagi jalan di-restart biar nggak pegang state lama
 # (`restart` diam aja kalau container-nya belum ada). Mode `make dev`: restart sendiri (Ctrl+C, make dev).
+# Profil site: `SITE_PROFILE=wbn make seed` (bka batubara / wbn nikel). Kosong = profil yang tersimpan di DB
+# (default bka), jadi seed ulang tidak mengganti profil. Developer juga bisa ganti dari Pengaturan > Umum.
 seed: infra ## Isi master data, peta, histori 30 hari (laptop, butuh Node). Data lama hilang!
 	pnpm seed
 	$(COMPOSE) --profile app restart worker simulator web
 
 seed-prod: infra ## Server: seed lewat image worker (tanpa Node). Data lama hilang!
-	$(COMPOSE) --profile app run --rm worker node dist/seed.js
+	$(COMPOSE) --profile app run --rm $(if $(SITE_PROFILE),-e SITE_PROFILE=$(SITE_PROFILE)) worker node dist/seed.js
 	$(COMPOSE) --profile app restart worker simulator web
 
 # Satu akun dengan password sendiri (mis. developer), tanpa mengosongkan DB. Password lewat env, tidak di repo:

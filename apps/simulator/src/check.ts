@@ -4,14 +4,17 @@
  * Opsi: --shift=DS|NS --date=YYYY-MM-DD --random (aktifkan kejadian acak) --strict (exit 1 kalau di luar +-10%)
  * --paired (kotak destination tiruan di sekitar tiap area kerja, cek aturan 2 kotak).
  */
+import { applySiteProfile } from '@fms/db'
 import { GeofenceIndex, shiftByDate } from '@fms/domain'
-import type { OpsEvent, TelemetryV1 } from '@fms/shared'
+import { type OpsEvent, resolveSiteProfileId, type TelemetryV1 } from '@fms/shared'
 import { loadRootEnv } from '@fms/shared/config'
 import { SimEngine } from './engine'
 import { interpreterFromWorld } from './interpreter-factory'
 import { geofenceInputsFromFiles, loadWorld, ringDestinations } from './world'
 
 loadRootEnv()
+// tanpa DB: profil site dari env SITE_PROFILE (kosong = bka)
+applySiteProfile(resolveSiteProfileId(process.env.SITE_PROFILE, null))
 const arg = (k: string) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')[1]
 const flag = (k: string) => process.argv.includes(`--${k}`)
 

@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest'
-import { previousShift, shiftAt, shiftByDate, shiftProgress, siteDate } from './shift'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { DEFAULT_SITE_TZ, setSiteTimeZone } from './format'
+import { previousShift, shiftAt, shiftByDate, shiftProgress, siteDate, startOfSiteDate } from './shift'
 
 describe('shift WITA', () => {
   it('siang: 06.00 sampai 18.00 WITA', () => {
@@ -44,5 +45,32 @@ describe('shift WITA', () => {
 
   it('tanggal kalender WITA', () => {
     expect(siteDate(new Date('2026-11-05T17:00:00Z'))).toBe('2026-11-06')
+  })
+})
+
+describe('shift WIT (profil wbn, zona site Asia/Jayapura)', () => {
+  beforeEach(() => setSiteTimeZone('Asia/Jayapura'))
+  afterEach(() => setSiteTimeZone(DEFAULT_SITE_TZ))
+
+  it('DS 06.00 sampai 18.00 WIT = 21.00 sampai 09.00 UTC', () => {
+    const s = shiftByDate('2026-11-25', 'DS')
+    expect(s.start.toISOString()).toBe('2026-11-24T21:00:00.000Z')
+    expect(s.end.toISOString()).toBe('2026-11-25T09:00:00.000Z')
+    expect(shiftAt(new Date('2026-11-24T21:00:00Z')).code).toBe('DS')
+    expect(shiftAt(new Date('2026-11-24T20:59:59Z')).code).toBe('NS')
+  })
+
+  it('25 Nov 02.00 WIT masuk NS tanggal 24 Nov', () => {
+    const s = shiftAt(new Date('2026-11-24T17:00:00Z')) // 25 Nov 02.00 WIT
+    expect(s.code).toBe('NS')
+    expect(s.shiftDate).toBe('2026-11-24')
+    expect(s.start.toISOString()).toBe('2026-11-24T09:00:00.000Z')
+    expect(s.end.toISOString()).toBe('2026-11-24T21:00:00.000Z')
+  })
+
+  it('tanggal dan awal hari kalender WIT', () => {
+    expect(siteDate(new Date('2026-11-24T15:00:00Z'))).toBe('2026-11-25')
+    expect(siteDate(new Date('2026-11-24T14:59:00Z'))).toBe('2026-11-24')
+    expect(startOfSiteDate('2026-11-25').toISOString()).toBe('2026-11-24T15:00:00.000Z')
   })
 })

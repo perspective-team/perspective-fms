@@ -1,5 +1,6 @@
 /**
- * Shift & waktu site (WITA). Simpan UTC, tampilkan WITA.
+ * Shift & waktu site (zona profil aktif: bka WITA, wbn WIT, lihat `siteTimeZone()`). Simpan UTC.
+ * "Jam lokal" dan "tanggal" di bawah = jam/tanggal di zona site.
  * Shift malam punya shift_date = tanggal saat shift dimulai. Lihat docs/03-domain-mining.md bagian 2.
  *
  * Jadwal shift berversi (docs/superpowers/specs/2026-11-07-jam-shift-design.md): daftar versi urut
@@ -9,12 +10,12 @@
  */
 import { TZDate } from '@date-fns/tz'
 import type { ShiftCode, ShiftScheduleVersionWire, ShiftScheduleWire } from '@fms/shared'
-import { SITE_TZ } from './format'
+import { siteTimeZone } from './format'
 
 export type ShiftInfo = {
   code: ShiftCode
   name: string
-  /** tanggal shift (YYYY-MM-DD, kalender WITA saat shift mulai) */
+  /** tanggal shift (YYYY-MM-DD, kalender site saat shift mulai) */
   shiftDate: string
   start: Date
   end: Date
@@ -25,7 +26,7 @@ export type ShiftScheduleVersion = {
   effectiveFrom: Date
   /** mulai shift transisi (jam lama); versi awal = null */
   transitionStart: Date | null
-  /** jam WITA `HH:MM` */
+  /** jam site `HH:MM` */
   dsStart: string
   nsStart: string
   dsIshomaStart: string
@@ -81,11 +82,18 @@ function ymd(d: TZDate): string {
   return `${y}-${m}-${day}`
 }
 
-/** Instan untuk tanggal WITA `date` (YYYY-MM-DD) jam `hhmm`, `dayOffset` hari setelahnya. */
+/** Instan untuk tanggal site `date` (YYYY-MM-DD) jam `hhmm`, `dayOffset` hari setelahnya. */
 function atLocal(date: string, hhmm: string, dayOffset = 0): Date {
   const [y, mo, d] = date.split('-').map(Number)
   const [h, m] = parseHm(hhmm)
-  return new Date(new TZDate(y ?? 1970, (mo ?? 1) - 1, (d ?? 1) + dayOffset, h, m, 0, SITE_TZ).getTime())
+  return new Date(
+    new TZDate(y ?? 1970, (mo ?? 1) - 1, (d ?? 1) + dayOffset, h, m, 0, siteTimeZone()).getTime(),
+  )
+}
+
+/** 00:00 tanggal site `date` (YYYY-MM-DD) sebagai Date UTC. */
+export function startOfSiteDate(date: string): Date {
+  return atLocal(date, '00:00')
 }
 
 /** `YYYY-MM-DD` + `days` hari kalender. */
@@ -95,19 +103,19 @@ export function plusDays(date: string, days: number): string {
   return t.toISOString().slice(0, 10)
 }
 
-/** Menit sejak 00:00 WITA (0..1439). */
+/** Menit sejak 00:00 waktu site (0..1439). */
 export function siteMinuteOfDay(at: Date): number {
-  const l = new TZDate(at.getTime(), SITE_TZ)
+  const l = new TZDate(at.getTime(), siteTimeZone())
   return l.getHours() * 60 + l.getMinutes()
 }
 
-/** Tanggal kalender WITA (YYYY-MM-DD) untuk sebuah instan. */
-export function siteDate(at: Date, tz: string = SITE_TZ): string {
+/** Tanggal kalender site (YYYY-MM-DD) untuk sebuah instan. */
+export function siteDate(at: Date, tz: string = siteTimeZone()): string {
   return ymd(new TZDate(at.getTime(), tz))
 }
 
-/** Awal hari kalender WITA (00:00) sebagai Date UTC. */
-export function startOfSiteDay(at: Date, tz: string = SITE_TZ): Date {
+/** Awal hari kalender site (00:00) sebagai Date UTC. */
+export function startOfSiteDay(at: Date, tz: string = siteTimeZone()): Date {
   const l = new TZDate(at.getTime(), tz)
   return new Date(new TZDate(l.getFullYear(), l.getMonth(), l.getDate(), 0, 0, 0, tz).getTime())
 }
