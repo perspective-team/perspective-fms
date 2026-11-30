@@ -372,7 +372,7 @@ Target layar: tablet 10 inci landscape (1280 x 800), plus HP posisi berdiri (dic
 
 ### C2. Tur otomatis [S] (buat rekam video)
 
-- `?tour=1` di Peta Live menjalankan urutan 75 sampai 90 detik: overview site, zoom ke Pit Utara, ikuti satu truk, breakdown SCN-01 muncul, buka detail alert, pindah ke Dispatch dan setujui saran SCN-05, tampilkan Ringkasan, akhiri di logo.
+- `?tour=1` di Peta Live menjalankan urutan 75 sampai 90 detik: overview site, zoom ke Pit Utara, ikuti satu truk, breakdown SCN-01 muncul, buka detail alert, pindah ke Dispatch dan setujui saran SCN-05, tampilkan Ringkasan, akhiri di logo. Langkah yang memakai skenario yang tidak ada di profil site aktif (wbn tidak punya SCN-01) dilewati (`needs` di `tour-runner.tsx`, daftar dari `/api/demo/scenarios`).
 - Kursor disembunyikan, transisi kamera peta halus.
 
 ### C3. Mode capture [S]

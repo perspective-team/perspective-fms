@@ -11,6 +11,7 @@ import {
   workerCommandSchema,
 } from '@fms/shared'
 import { activeSiteProfile, loadSiteConfig, profilePath, readJsonFile } from '@fms/shared/config'
+import { siteFiles } from '@fms/shared/master'
 import { tr } from '@/lib/i18n'
 import { AppError } from '../../http'
 import { redis } from '../../redis'
@@ -49,6 +50,20 @@ async function readJob(): Promise<SiteProfileJob | null> {
     return p.success ? p.data : null
   } catch {
     return null
+  }
+}
+
+/**
+ * Layer peta (pit, disposal, label) profil aktif. Basemap tetap gambar bka di `/map`, tapi nama pit/dump
+ * ikut profil. `LinearRing` (bukan GeoJSON standar) jadi `LineString` untuk MapLibre, sama dengan sync-assets.
+ */
+export function layout() {
+  const fc = siteFiles.layout()
+  return {
+    ...fc,
+    features: fc.features.map((f: { geometry?: { type?: string } }) =>
+      f.geometry?.type === 'LinearRing' ? { ...f, geometry: { ...f.geometry, type: 'LineString' } } : f,
+    ),
   }
 }
 

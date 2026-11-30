@@ -8,16 +8,30 @@ export const FAR_EVERY = 5
 const M_PER_DEG = 111_320
 
 /**
- * Posisi unit untuk tablet `ownId` pada event `units` ke-`tick`: unit sendiri dan unit dalam 500 m tiap detik,
- * semua unit tiap 5 detik. Klien menggabung per id (applyLite), jadi subset aman. `null` = tidak ada yang dikirim.
+ * Pemilih posisi untuk satu koneksi tablet `ownId`. Event `units` dari worker cuma berisi unit yang berubah, jadi
+ * perubahan unit jauh ditampung dulu (yang terbaru per unit) dan dikirim tiap `FAR_EVERY` event; unit sendiri dan
+ * unit dalam 500 m dikirim tiap event. Klien menggabung per id (applyLite). `null` = tidak ada yang dikirim.
  */
-export function tabletUnits(units: UnitLite[], ownId: string, tick: number): UnitLite[] | null {
-  if (tick % FAR_EVERY === 0) return units
-  const own = units.find((u) => u.id === ownId)
-  if (!own) return null
-  const kx = M_PER_DEG * Math.cos((own.lat * Math.PI) / 180)
-  const near = units.filter(
-    (u) => Math.hypot((u.lon - own.lon) * kx, (u.lat - own.lat) * M_PER_DEG) <= NEAR_M,
-  )
-  return near
+export function createTabletUnits(ownId: string) {
+  const pending = new Map<string, UnitLite>()
+  let own: UnitLite | null = null
+  let tick = 0
+  return (units: UnitLite[]): UnitLite[] | null => {
+    for (const u of units) {
+      pending.set(u.id, u)
+      if (u.id === ownId) own = u
+    }
+    let out: UnitLite[]
+    if (tick++ % FAR_EVERY === 0) out = [...pending.values()]
+    else {
+      if (!own) return null
+      const o = own
+      const kx = M_PER_DEG * Math.cos((o.lat * Math.PI) / 180)
+      out = [...pending.values()].filter(
+        (u) => Math.hypot((u.lon - o.lon) * kx, (u.lat - o.lat) * M_PER_DEG) <= NEAR_M,
+      )
+    }
+    for (const u of out) pending.delete(u.id)
+    return out.length > 0 ? out : null
+  }
 }

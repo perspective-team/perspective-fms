@@ -386,7 +386,8 @@ export class TelemetryInterpreter {
       }
     } else if (isLoader(meta.cls)) {
       activity = (this.loadingAt.get(t.unitId)?.size ?? 0) > 0 ? 'loading' : t.ignition ? 'idle' : 'parked'
-    } else if (meta.cls === 'dozer') {
+    } else if (meta.cls === 'dozer' || meta.cls === 'tower_light' || meta.cls === 'genset') {
+      // dozer bekerja di tempat; tower light & genset yang hidup memang bekerja (bukan idle)
       activity = t.ignition ? 'working' : 'parked'
     } else {
       activity = t.speedKmh > 1 ? 'travel' : t.ignition ? 'idle' : 'parked'

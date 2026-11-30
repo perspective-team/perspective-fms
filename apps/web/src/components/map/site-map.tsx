@@ -5,7 +5,7 @@
  * tanpa re-render React (baca store lewat getState). Docs: 06-design-system bagian 6, 04-architecture bagian 11.
  */
 import 'maplibre-gl/dist/maplibre-gl.css'
-import { isHauler } from '@fms/shared'
+import { isHauler, isLoader } from '@fms/shared'
 import type { Feature, FeatureCollection } from 'geojson'
 import type { GeoJSONSource, Map as MlMap } from 'maplibre-gl'
 import { useEffect, useRef, useState } from 'react'
@@ -47,6 +47,16 @@ export type UnitStack = { ids: string[]; x: number; y: number }
 // 20 fps cukup halus untuk truk di skala site, dan sepertiga lebih ringan dari 30 fps
 const FRAME_MS = 1000 / 20
 const PULSE_FRAME_MS = 1000 / 15
+/**
+ * Site besar (wbn 302 unit): unit support (dozer, grader, LV, tower light, ...) baru digambar mulai zoom ini,
+ * unit produksi (hauler + alat muat) dan unit terpilih selalu tampil. Menggambar ulang 300 titik 20x per detik
+ * memakan ~80% main thread di laptop 4x lebih lambat dari MacBook M-series (docs/07-simulator.md bagian beban).
+ */
+const SUPPORT_MINZOOM = 14.5
+/** Di bawah jumlah unit ini (bka 40) semua unit selalu tampil dan loop tetap 20 fps. */
+const SUPPORT_HIDE_ABOVE = 100
+/** Loop render site besar saat dilihat jauh (di bawah `SUPPORT_MINZOOM`). */
+const FAR_FRAME_MS = 1000 / 10
 const TRAIL_MS = 10 * 60_000
 // radius klik (px) untuk menganggap unit bertumpuk
 const STACK_PX = 14
@@ -204,16 +214,25 @@ export function SiteMap({
           let lastPulse = 0
           /** unit yang sudah di-zoom saat mulai diikuti */
           let followed: string | null = null
-          let drawn = { version: -1, selected: null as string | null, icons: iconRef.current, trailAt: -1 }
+          let drawn = {
+            version: -1,
+            selected: null as string | null,
+            icons: iconRef.current,
+            trailAt: -1,
+            hideSupport: false,
+          }
           const reduce = prefersReducedMotion()
           const frame = (now: number) => {
             raf = requestAnimationFrame(frame)
-            if (now - last < FRAME_MS) return
-            last = now
             const { units, version } = useUnits.getState()
+            const list = Object.values(units)
+            // site besar dilihat jauh: support disembunyikan dan loop 10 fps (gerak 0,1 dtk di bawah 1 piksel)
+            const hideSupport = list.length > SUPPORT_HIDE_ABOVE && m.getZoom() < SUPPORT_MINZOOM
+            if (now - last < (hideSupport ? FAR_FRAME_MS : FRAME_MS)) return
+            last = now
             const { selectedUnitId, followUnit } = useLive.getState()
             if (!followUnit) followed = null
-            const hasBreakdown = Object.values(units).some((u) => u.st === 'breakdown')
+            const hasBreakdown = list.some((u) => u.st === 'breakdown')
             if (hasBreakdown && !reduce && now - lastPulse >= PULSE_FRAME_MS) {
               lastPulse = now
               const pulse = (now % 1400) / 1400
@@ -230,10 +249,12 @@ export function SiteMap({
               anyTrackMoving(now) ||
               version !== drawn.version ||
               selectedUnitId !== drawn.selected ||
-              iconRef.current !== drawn.icons
+              iconRef.current !== drawn.icons ||
+              hideSupport !== drawn.hideSupport
             if (!changed) return
             const features: Feature[] = []
-            for (const u of Object.values(units)) {
+            for (const u of list) {
+              if (hideSupport && u.id !== selectedUnitId && !isHauler(u.cls) && !isLoader(u.cls)) continue
               const p = displayPos(u.id, now)
               if (!p) continue
               const kind = iconRef.current[u.id] ?? 'light_vehicle'
@@ -279,7 +300,7 @@ export function SiteMap({
             const tl = selectedUnitId ? trail.get(selectedUnitId) : undefined
             const trailAt = tl?.[tl.length - 1]?.t ?? 0
             const trailChanged = selectedUnitId !== drawn.selected || trailAt !== drawn.trailAt
-            drawn = { version, selected: selectedUnitId, icons: iconRef.current, trailAt }
+            drawn = { version, selected: selectedUnitId, icons: iconRef.current, trailAt, hideSupport }
             if (!trailChanged) return
             ;(m.getSource('trail') as GeoJSONSource | undefined)?.setData({
               type: 'FeatureCollection',

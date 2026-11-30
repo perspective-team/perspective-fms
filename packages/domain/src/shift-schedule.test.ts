@@ -502,3 +502,15 @@ describe('wire & helper', () => {
     expect(vB.dsStart).toBe('05:00')
   })
 })
+
+describe('shiftAtIn cache', () => {
+  it('hasil sama dengan tanpa cache di sekitar transisi versi (tiap 7 menit, 3 hari)', () => {
+    for (const s of [SA, SB, SC, SD]) {
+      const start = d('2026-11-06T00:00:00.000Z').getTime()
+      for (let t = start; t < start + 3 * 86_400_000; t += 7 * 60_000) {
+        // salinan array = kunci cache baru, jadi dihitung ulang dari awal
+        expect(shiftAtIn(s, new Date(t))).toEqual(shiftAtIn([...s], new Date(t)))
+      }
+    }
+  })
+})

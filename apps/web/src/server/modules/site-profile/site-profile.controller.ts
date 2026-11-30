@@ -1,4 +1,5 @@
 import 'server-only'
+import { NextResponse } from 'next/server'
 import { requireUser } from '../../auth/session'
 import { Errors, ok, parseJson } from '../../http'
 import { switchSiteProfileSchema } from './site-profile.schema'
@@ -12,6 +13,14 @@ async function requireDeveloper() {
   const user = await requireUser()
   if (user.role !== 'developer') throw Errors.forbidden()
   return user
+}
+
+/**
+ * `GET /api/map/layout`: GeoJSON mentah (bukan `{ data }`) karena dipakai langsung sebagai URL source MapLibre.
+ * Tanpa login seperti file `/map/*` sebelumnya (peta control room dan tablet); cache 5 menit.
+ */
+export async function layoutController() {
+  return NextResponse.json(service.layout(), { headers: { 'cache-control': 'private, max-age=300' } })
 }
 
 /** `GET /api/settings/site-profile` */

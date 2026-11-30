@@ -92,7 +92,7 @@ Konvensi:
 | `data/master/fleets.json`                                               | `fleet`, `fleet_assignment`                                    | truk di `initial_trucks` dapat assignment terbuka                                                                                                                                                                                                                                                                                                                           |
 | `site.json > targets.per_shift`                                         | `shift_target`                                                 | dibuat untuk 30 hari histori + hari ini                                                                                                                                                                                                                                                                                                                                     |
 
-Layer visual peta (`site-layout.geojson`, `contours.geojson`, basemap WebP) **tidak** masuk DB. Disajikan sebagai file statis (salin/symlink ke `apps/web/public/map/`).
+Layer visual peta (`site-layout.geojson`, `contours.geojson`, basemap WebP) **tidak** masuk DB. Disajikan sebagai file statis (salin/symlink ke `apps/web/public/map/`), kecuali `site-layout.geojson` yang dibaca dari profil site aktif lewat `GET /api/map/layout` (nama pit/disposal wbn berbeda dari bka; basemap tetap gambar bka).
 
 Query membangun garis rute dari segmen (sudah dites, semua 37 rute jadi LineString utuh):
 

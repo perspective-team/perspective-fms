@@ -24,6 +24,8 @@ const log = pino({ name: 'simulator', level: cfg.LOG_LEVEL })
 const SNAPSHOT_EVERY_MS = 30_000
 const WARMUP_CHUNK_S = 60
 const MAX_LAG = 60_000
+/** Akhir warm-up yang dikirim dengan jeda sampel normal (sebelumnya `WARMUP_EMIT_INTERVAL_S`). */
+const WARMUP_DENSE_MS = 15 * 60_000
 
 async function main() {
   const redis = createRedis('simulator')
@@ -144,6 +146,8 @@ async function main() {
   const warmTarget = targetNow()
   if (eng.simTime < warmTarget - 5000) {
     const t0 = Date.now()
+    // histori yang sudah lewat cukup sampel jarang; 15 menit terakhir rapat seperti live
+    eng.coarseEmitUntil = warmTarget - WARMUP_DENSE_MS
     log.info({ minutes: Math.round((warmTarget - eng.simTime) / 60000) }, 'warm-up dimulai')
     let chunks = 0
     while (running && eng.simTime < warmTarget - 1000) {

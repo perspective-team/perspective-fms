@@ -657,7 +657,8 @@ export function buildStyle(
         ],
       },
       contours: { type: 'geojson', data: '/map/contours.geojson' },
-      layout: { type: 'geojson', data: '/map/site-layout.geojson' },
+      // nama pit/disposal ikut profil site aktif (basemap tetap gambar bka)
+      layout: { type: 'geojson', data: '/api/map/layout' },
       roads: { type: 'geojson', data: '/map/road-network.geojson' },
       km: { type: 'geojson', data: '/map/km-markers.geojson' },
       sta: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },

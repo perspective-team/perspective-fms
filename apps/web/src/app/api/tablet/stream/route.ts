@@ -4,7 +4,7 @@ import { sessionActive } from '@/server/modules/tablet/tablet.repository'
 import { requireTablet, touchTablet } from '@/server/modules/tablet/tablet.service'
 import { hub } from '@/server/realtime/hub'
 import { sseResponse } from '@/server/realtime/sse'
-import { tabletUnits } from '@/server/realtime/tablet-units'
+import { createTabletUnits } from '@/server/realtime/tablet-units'
 import { redis } from '@/server/redis'
 
 export const dynamic = 'force-dynamic'
@@ -43,14 +43,12 @@ export async function GET(req: Request) {
         .catch(() => {})
     }, TABLET_SEEN_EVERY_MS)
     // posisi: unit sendiri dan unit dalam 500 m tiap detik, unit lain tiap 5 detik (hemat data LTE, #26)
-    let unitsTick = 0
+    const pickUnits = createTabletUnits(t.unitId)
     const unsubscribe = hub.subscribe((ev: UiEvent, raw, unitId) => {
       if (unitId === t.unitId) send(raw)
       else if (unitId === null && ev.type === 'units') {
-        const tick = unitsTick++
-        const data = tabletUnits(ev.data, t.unitId, tick)
-        if (data === ev.data) send(raw)
-        else if (data && data.length > 0) send(JSON.stringify({ type: 'units', data }))
+        const data = pickUnits(ev.data)
+        if (data) send(JSON.stringify({ type: 'units', data }))
       } else if (unitId === null && ev.type === 'clock') send(raw)
       // jalan berubah di Site Editor: peta tablet ambil ulang /api/tablet/roads; zona waktu: jam dirender ulang
       else if (

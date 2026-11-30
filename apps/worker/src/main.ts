@@ -18,6 +18,7 @@ import {
   STREAM_MAXLEN,
   STREAMS,
   type UiEvent,
+  type UnitLite,
   workerCommandSchema,
 } from '@fms/shared'
 import { loadRootEnv } from '@fms/shared/config'
@@ -29,6 +30,7 @@ import { loadContext } from './context'
 import { Dispatch } from './dispatch'
 import { parseEntries, type StreamReply } from './entries'
 import { computeKpi } from './kpi'
+import { changedUnits } from './live-delta'
 import { Processor, type ProcessorState } from './processor'
 import { closeTimedOutSessions } from './sessions'
 import { loadScheduleIntoProcess } from './shift-schedule'
@@ -122,18 +124,21 @@ async function main() {
     return Math.max(Number.isFinite(v) ? v : 0, Date.now())
   }
 
-  // --- 1 detik: posisi unit ke UI + snapshot live
+  // --- 1 detik: posisi unit yang berubah ke UI + snapshot live (klien baru dapat semua unit dari snapshot)
+  const sentLite = new Map<string, UnitLite>()
   timers.push(
     setInterval(() => {
       if (!proc.live) return
       const shift = shiftAt(new Date(proc.now || Date.now()))
       const shiftKey = `${shift.shiftDate}:${shift.code}`
-      const ev: UiEvent = { type: 'units', data: proc.liteUnits(shiftKey) }
+      const changed = changedUnits(proc.liteUnits(shiftKey), sentLite)
       const live = proc.liveUnits(shiftKey)
-      const p = redis
-        .pipeline()
-        .publish(CHANNELS.uiEvents, JSON.stringify(ev))
-        .set(KEYS.liveSnapshot, JSON.stringify(live))
+      const p = redis.pipeline()
+      if (changed.length > 0) {
+        const ev: UiEvent = { type: 'units', data: changed }
+        p.publish(CHANNELS.uiEvents, JSON.stringify(ev))
+      }
+      p.set(KEYS.liveSnapshot, JSON.stringify(live))
       for (const u of live) p.set(KEYS.liveUnit(u.id), JSON.stringify(u), 'EX', 300)
       void p.exec().catch((err) => log.warn({ err }, 'gagal publikasi posisi'))
     }, 1000),
@@ -289,8 +294,11 @@ async function main() {
   let readId = '0' // pesan tertunda (belum di-ACK) dulu, lalu yang baru
   let processed = 0
   let lastLog = Date.now()
+  // total ms per tahap loop sejak start (log progres `pt`): mana yang memperlambat warm-up di server
+  const PT = { read: 0, proc: 0, flush: 0, ack: 0, trim: 0 }
   while (running) {
     try {
+      let pt = performance.now()
       const res = (await blocker.xreadgroup(
         'GROUP',
         CONSUMER_GROUPS.worker,
@@ -327,13 +335,19 @@ async function main() {
         void kpiTick()
         void rollup().catch((err) => log.error({ err }, 'ringkasan status gagal'))
       }
+      PT.read += performance.now() - pt
+      pt = performance.now()
       for (const e of entries) {
         if (e.kind === 'tlm') proc.handleTelemetry(e.data)
         else await proc.handleOps(e.data)
       }
+      PT.proc += performance.now() - pt
+      pt = performance.now()
       // semua turunan + BBM batch ini tersimpan dulu (DB putus = ditunggu, bukan dibuang), baru checkpoint:
       // state worker + posisi stream dalam satu MULTI supaya restart lanjut dari titik yang sama persis
       await flushWithRetry()
+      PT.flush += performance.now() - pt
+      pt = performance.now()
       const ack = new Map<string, string[]>()
       for (const e of [...entries, ...bad]) ack.set(e.stream, [...(ack.get(e.stream) ?? []), e.id])
       const m = redis.multi().set(KEYS.workerState, JSON.stringify(proc.snapshot()))
@@ -342,12 +356,15 @@ async function main() {
           m.xack(stream, CONSUMER_GROUPS.worker, ...ids.slice(i, i + 1000))
       }
       await m.exec()
+      PT.ack += performance.now() - pt
+      pt = performance.now()
       // stream dipangkas worker sampai id terakhir batch ini yang sudah di-ACK (#32): entri belum diproses tidak
       // pernah dibuang, MAXLEN produsen cuma jaring pengaman. Balasan XREADGROUP urut id, semua di bawahnya sudah di-ACK.
       for (const [stream, msgs] of res ?? []) {
         const last = msgs.at(-1)?.[0]
         if (last) await redis.xtrim(stream, 'MINID', '~', last)
       }
+      PT.trim += performance.now() - pt
       if (bad.length > 0) log.warn({ count: bad.length }, 'pesan tidak valid dilewati')
       processed += entries.length
       if (Date.now() - lastLog > 15_000) {
@@ -364,7 +381,13 @@ async function main() {
             'worker ketinggalan jauh, telemetri lama bisa terbuang',
           )
         log.info(
-          { processed, simTime: proc.now ? new Date(proc.now).toISOString() : null, live: proc.live, jobs },
+          {
+            processed,
+            simTime: proc.now ? new Date(proc.now).toISOString() : null,
+            live: proc.live,
+            jobs,
+            pt: Object.fromEntries(Object.entries(PT).map(([k, v]) => [k, Math.round(v)])),
+          },
           'progres',
         )
       }

@@ -164,16 +164,49 @@ function regularShiftAt(v: ShiftScheduleVersion, at: Date): ShiftInfo {
 
 // ---------------------------------------------------------------- jadwal berversi
 
+type ShiftCacheEntry = { tz: string; lo: number; hi: number; info: ShiftInfo }
+/**
+ * Hasil `shiftAtIn` terakhir per jadwal: worker memanggilnya tiap sampel telemetri dan simulator tiap tick, dan
+ * TZDate mahal (dulu 65% CPU worker saat mengejar data). Berlaku selama `at` di [lo, hi) dan zona site sama.
+ */
+const shiftCache = new WeakMap<ShiftSchedule, ShiftCacheEntry[]>()
+
+const copyInfo = (s: ShiftInfo): ShiftInfo => ({
+  ...s,
+  start: new Date(s.start.getTime()),
+  end: new Date(s.end.getTime()),
+})
+
 /** Shift yang berjalan pada instan `at` menurut `schedule`. */
 export function shiftAtIn(schedule: ShiftSchedule, at: Date): ShiftInfo {
+  const ms = at.getTime()
+  const tz = siteTimeZone()
+  const cached = shiftCache.get(schedule)
+  const hit = cached?.find((c) => c.tz === tz && ms >= c.lo && ms < c.hi)
+  if (hit) return copyInfo(hit.info)
   const i = versionIndexAt(schedule, at)
   const v = schedule[i] as ShiftScheduleVersion
   const next = schedule[i + 1]
-  if (next?.transitionStart && at.getTime() >= next.transitionStart.getTime()) {
+  let result: ShiftInfo
+  let lo: number
+  let hi: number
+  if (next?.transitionStart && ms >= next.transitionStart.getTime()) {
     const t = next.transitionStart
-    return info(regularShiftAt(v, t).code, t, next.effectiveFrom)
+    result = info(regularShiftAt(v, t).code, t, next.effectiveFrom)
+    lo = t.getTime()
+    hi = next.effectiveFrom.getTime()
+  } else {
+    result = regularShiftAt(v, at)
+    // jangan melewati batas versi: awal versi ini, dan transisi/awal versi berikutnya
+    lo = Math.max(result.start.getTime(), v.effectiveFrom.getTime())
+    const nextAt = next ? (next.transitionStart ?? next.effectiveFrom).getTime() : Number.POSITIVE_INFINITY
+    hi = Math.min(result.end.getTime(), nextAt)
   }
-  return regularShiftAt(v, at)
+  const list = cached ?? []
+  list.unshift({ tz, lo, hi, info: copyInfo(result) })
+  if (list.length > 4) list.pop()
+  if (!cached) shiftCache.set(schedule, list)
+  return result
 }
 
 /** Shift berdasarkan tanggal + kode (mis. untuk laporan). */
