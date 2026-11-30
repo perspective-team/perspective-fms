@@ -4,6 +4,13 @@ Catatan keputusan yang menunggu atau sudah dijawab Abel. Pertanyaan baru ditulis
 
 ## Terbuka
 
+Dari profil nikel WBN (1 Des, `feat/nickel-wbn-seed`, rencana `docs/superpowers/plans/2026-12-01-nickel-wbn-seed.md`):
+
+- **Jam shift WBN**: Excel cuma tulis D/S dan N/S, tiap shift 12 jam. Asumsi: 06:00 dan 18:00 WIT.
+- **Material LAM**: muncul 1.015 baris di Daily Prod (remarks BRK), tapi tidak ada di sheet revenue. Asumsi: produk bijih (WMT) dengan faktor seperti LIM (1,64). Mohon konfirmasi artinya.
+- **Spek server demo**: belum ada di docs. Perlu CPU/RAM (tanya Bang Aldyn) untuk memastikan semua unit bergerak tetap lancar di server, karena uji beban baru dilakukan di MacBook.
+- **Koordinat site asli**: tidak ada di Excel. Asumsi: peta fiktif dipakai, nama pit dan dump diganti nama asli. Kalau ada file DXF/peta site WBN, peta bisa dibikin ulang.
+
 Dari perbaikan audit Tahap 1 (15 Nov, `fix/audit-tahap-1`):
 
 - **PIN tablet (#4)**: saat jeda 30 detik keypad tetap bisa ditekan, server menjawab pesan sisa detik tanpa cek PIN (tanpa hitung mundur di layar). Asumsi: cukup untuk demo; hitung mundur di layar bisa ditambah kalau perlu.
