@@ -37,4 +37,10 @@ describe('createTabletUnits (#26)', () => {
     pick([])
     expect(pick(list)).toBeNull()
   })
+
+  it('unit sendiri diam (tidak ada di event): posisi dari snapshot, unit dekat tetap tiap detik', () => {
+    const pick = createTabletUnits('DT-101', list[0])
+    pick([])
+    expect(ids(pick([list[1] as UnitLite, list[2] as UnitLite]))).toEqual(['DT-102'])
+  })
 })

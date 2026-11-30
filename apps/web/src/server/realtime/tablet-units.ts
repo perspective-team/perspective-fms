@@ -12,9 +12,9 @@ const M_PER_DEG = 111_320
  * perubahan unit jauh ditampung dulu (yang terbaru per unit) dan dikirim tiap `FAR_EVERY` event; unit sendiri dan
  * unit dalam 500 m dikirim tiap event. Klien menggabung per id (applyLite). `null` = tidak ada yang dikirim.
  */
-export function createTabletUnits(ownId: string) {
+export function createTabletUnits(ownId: string, initialOwn?: UnitLite) {
   const pending = new Map<string, UnitLite>()
-  let own: UnitLite | null = null
+  let own: UnitLite | null = initialOwn ?? null
   let tick = 0
   return (units: UnitLite[]): UnitLite[] | null => {
     for (const u of units) {
