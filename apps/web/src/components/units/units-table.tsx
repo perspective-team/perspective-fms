@@ -1,6 +1,7 @@
 'use client'
 
 import { fmtDuration, fmtNumber, fmtQty } from '@fms/domain'
+import { isLoader } from '@fms/shared'
 import { ArrowDown, ArrowUp, ArrowUpDown, Timer } from 'lucide-react'
 import type { Route } from 'next'
 import Link from 'next/link'
@@ -186,7 +187,7 @@ function UnitRow({
       </td>
       <td className={cn(td, operator ? '' : 'text-ink-3')}>{operator ?? '-'}</td>
       <td className={cn(td, 'text-ink-2')}>{fleet ? (fleetName.get(fleet) ?? fleet) : '-'}</td>
-      <td className={num}>{unit?.cls === 'excavator' ? '-' : fmtNumber(live.rit)}</td>
+      <td className={num}>{isLoader(unit?.cls) ? '-' : fmtNumber(live.rit)}</td>
       {canProduction ? (
         <td className={num}>
           {summary?.volume == null

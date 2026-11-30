@@ -1,6 +1,7 @@
 'use client'
 
 import { fmtDuration, fmtNumber, fmtQty, fmtTimeSec, shiftAt } from '@fms/domain'
+import { isHauler } from '@fms/shared'
 import { Crosshair, History, MessageSquare, Send, Video, X } from 'lucide-react'
 import Link from 'next/link'
 import { useMemo } from 'react'
@@ -96,7 +97,7 @@ export function UnitDetail({
               {u.act && (u.st === 'operating' || u.st === 'delay') ? (
                 <ActivityBadge activity={u.act} />
               ) : null}
-              {u.cls === 'dump_truck' ? <LoadBadge loaded={u.ld} /> : null}
+              {isHauler(u.cls) ? <LoadBadge loaded={u.ld} /> : null}
             </div>
 
             <div className="grid grid-cols-2 gap-3">
@@ -143,7 +144,7 @@ export function UnitDetail({
                   ? `${fmtTimeSec(u.since)} (${fmtDuration((siteNow().getTime() - new Date(u.since).getTime()) / 1000)})`
                   : '-'}
               </Row>
-              {master?.cls === 'dump_truck' ? (
+              {isHauler(master?.cls) ? (
                 <Row label="Payload">
                   {u.payload ? fmtQty(u.payload, payloadUnit(u.fl), 1) : tr('Kosong')}
                 </Row>

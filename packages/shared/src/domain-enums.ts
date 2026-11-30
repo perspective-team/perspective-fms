@@ -24,7 +24,7 @@ export const UNIT_CLASSES = [
   'water_truck',
   'fuel_truck',
   'light_vehicle',
-  // profil nikel (migration 20261201000000_wbn_schema): ADT hauler, unit pendukung & alat diam
+  // profil nikel (migration 20261201000000_nickel_profile): ADT hauler, unit pendukung & alat diam
   'adt',
   'wheel_loader',
   'compactor',
@@ -34,6 +34,15 @@ export const UNIT_CLASSES = [
   'support',
 ] as const
 export type UnitClass = (typeof UNIT_CLASSES)[number]
+
+/** Kelas pengangkut material (ritase, fleet, dispatch): dump truck batubara dan ADT nikel. */
+export const HAULER_CLASSES: readonly UnitClass[] = ['dump_truck', 'adt']
+/** Kelas alat muat fleet: excavator dan wheel loader. */
+export const LOADER_CLASSES: readonly UnitClass[] = ['excavator', 'wheel_loader']
+export const isHauler = (cls: string | null | undefined): boolean =>
+  cls != null && (HAULER_CLASSES as readonly string[]).includes(cls)
+export const isLoader = (cls: string | null | undefined): boolean =>
+  cls != null && (LOADER_CLASSES as readonly string[]).includes(cls)
 
 export const ROLES = ['dispatcher', 'safety', 'manager', 'maintenance', 'admin', 'developer'] as const
 export type Role = (typeof ROLES)[number]

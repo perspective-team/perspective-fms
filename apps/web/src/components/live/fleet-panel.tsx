@@ -1,7 +1,7 @@
 'use client'
 
 import { classifyMatchFactor, fmtNumber } from '@fms/domain'
-import type { FleetLive, UnitStatus } from '@fms/shared'
+import { type FleetLive, isHauler, type UnitStatus } from '@fms/shared'
 import { ChevronLeft, Search } from 'lucide-react'
 import { memo, useMemo, useState } from 'react'
 import { OutTrucksNote } from '@/components/dispatch/out-trucks-note'
@@ -57,7 +57,7 @@ export function FleetPanel({
     const loaderIds = new Set(fleets.map((f) => f.loaderUnitId))
     for (const u of units) {
       const fl = flOf[u.id] ?? u.fleetId
-      if (u.cls === 'dump_truck') {
+      if (isHauler(u.cls)) {
         if (fl) byFleet.set(fl, [...(byFleet.get(fl) ?? []), u.id])
         else unassigned.push(u.id)
       } else if (!loaderIds.has(u.id)) support.push(u.id)

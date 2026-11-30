@@ -13,7 +13,7 @@ import {
   travelMinutes,
   type UnavailableReason,
 } from '@fms/domain'
-import { KEYS, type UnitLive } from '@fms/shared'
+import { isHauler, isLoader, KEYS, type UnitLive } from '@fms/shared'
 import type { FleetSaveResult, ReplacementView } from '@/lib/fleet-setting'
 import { localized, tr } from '@/lib/i18n'
 import type { OrderLite } from '@/lib/orders'
@@ -139,8 +139,8 @@ async function loaderReplacements(unit: { id: string; modelId: string }): Promis
 export async function replacements(unitId: string): Promise<ReplacementView> {
   const unit = await repo.unitInfo(unitId)
   if (!unit) throw Errors.notFound(tr('Unit {0}', unitId))
-  if (unit.cls === 'excavator') return loaderReplacements(unit)
-  if (unit.cls !== 'dump_truck') return { kind: 'not_needed', unitId, reason: 'unsupported' }
+  if (isLoader(unit.cls)) return loaderReplacements(unit)
+  if (!isHauler(unit.cls)) return { kind: 'not_needed', unitId, reason: 'unsupported' }
   const breakdownId = await openBreakdownForUnit(unitId)
   if (!breakdownId) return { kind: 'not_needed', unitId, reason: 'not_in_breakdown' }
   const done = await repo.replacementOrder(breakdownId)
@@ -283,7 +283,7 @@ export async function returnLoader(breakdownId: number, actor: string): Promise<
 
 export async function replace(input: ReplaceInput, actor: string): Promise<ReplaceResult> {
   const view = await replacements(input.brokenUnitId)
-  if ((await repo.unitInfo(input.brokenUnitId))?.cls === 'excavator') return replaceLoader(input, actor, view)
+  if (isLoader((await repo.unitInfo(input.brokenUnitId))?.cls)) return replaceLoader(input, actor, view)
   if (view.kind === 'not_needed' && view.reason === 'unsupported')
     throw Errors.badRequest(tr('Cari pengganti cuma untuk dump truck dan excavator.'))
   if (view.kind === 'not_needed' && view.reason === 'not_in_breakdown') throw notBreakdown(input.brokenUnitId)

@@ -5,6 +5,7 @@
  */
 
 import { INITIAL_SCHEDULE, shiftAtIn } from '@fms/domain'
+import { isHauler } from '@fms/shared'
 import { masterFiles } from '@fms/shared/master'
 import type { Db } from '../client'
 import { Rng } from './history'
@@ -44,7 +45,7 @@ export async function seedActivity(
   const rng = new Rng(opts.seed * 7919 + 503)
   const cutoff = shiftAtIn(INITIAL_SCHEDULE, opts.now ?? new Date()).start.getTime()
   const units = masterFiles.units()
-  const trucks = units.filter((u) => u.class === 'dump_truck' && u.operators.A)
+  const trucks = units.filter((u) => isHauler(u.class) && u.operators.A)
   const ops = new Map(masterFiles.operators().operators.map((o) => [o.id, o]))
   const opOf = (unitId: string, at: number) => {
     const u = units.find((x) => x.id === unitId)

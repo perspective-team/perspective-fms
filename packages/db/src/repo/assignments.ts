@@ -1,6 +1,6 @@
 /** SQL penugasan unit untuk tablet (kartu Arahan penugasan) dan tanda "diterima" per sesi operator. */
 import { assignmentKind, supportTaskLabel } from '@fms/domain'
-import type { TabletAssignment } from '@fms/shared'
+import { HAULER_CLASSES, type TabletAssignment } from '@fms/shared'
 import type { Db } from '../client'
 
 type FleetRow = {
@@ -178,7 +178,7 @@ export async function openTruckSessions(sql: Db): Promise<OpenTruckSession[]> {
     JOIN unit u ON u.id = s.unit_id
     JOIN operator o ON o.id = s.operator_id
     LEFT JOIN fleet_assignment fa ON fa.unit_id = s.unit_id AND fa.ended_at IS NULL
-    WHERE s.logout_at IS NULL AND s.source = 'tablet' AND u.class = 'dump_truck' AND u.role IS NULL
+    WHERE s.logout_at IS NULL AND s.source = 'tablet' AND u.class = ANY(${HAULER_CLASSES}::text[]) AND u.role IS NULL
     ORDER BY s.unit_id`
   return [...rows]
 }

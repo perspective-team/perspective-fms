@@ -7,6 +7,7 @@
 
 import { INITIAL_SCHEDULE, shiftAtIn, shiftByDateIn, simLoginDelayMs, siteDate } from '@fms/domain'
 import { createLocator, type SiteGeo } from '@fms/domain/location'
+import { isHauler } from '@fms/shared'
 import { loadSiteConfig } from '@fms/shared/config'
 import { type EquipmentModel, masterFiles, siteFiles } from '@fms/shared/master'
 import type { Db } from '../client'
@@ -631,7 +632,10 @@ export async function seedHistory(
   }
 
   // unit support & LV: operasi sepanjang shift kecuali S04 (cukup untuk model waktu)
-  for (const u of units.filter((x) => x.class !== 'dump_truck' && x.class !== 'excavator')) {
+  // hauler & excavator diisi lewat fleet di atas; wheel loader cuma kalau jadi alat muat fleet aktif
+  const fleetUnit = (x: { id: string; class: string }) =>
+    isHauler(x.class) || x.class === 'excavator' || fleets.some((f) => f.loader_id === x.id)
+  for (const u of units.filter((x) => !fleetUnit(x))) {
     for (let s = from; s < cutoff; ) {
       const sh = shiftAtIn(INITIAL_SCHEDULE, new Date(s))
       const e = Math.min(sh.end.getTime(), cutoff)

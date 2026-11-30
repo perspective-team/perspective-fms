@@ -3,6 +3,7 @@
  * Dipanggil di dalam satu transaksi oleh run.ts.
  */
 import { shiftAt, siteDate } from '@fms/domain'
+import { isHauler } from '@fms/shared'
 import { loadSiteConfig } from '@fms/shared/config'
 import { masterFiles, siteFiles } from '@fms/shared/master'
 import bcrypt from 'bcryptjs'
@@ -323,7 +324,7 @@ export async function seedMaster(sql: Db, opts: { historyDays: number }): Promis
   const now = new Date()
   const histStart = shiftAt(new Date(now.getTime() - (opts.historyDays + 1) * 86_400_000)).start
   const assignments = units
-    .filter((u) => u.class === 'dump_truck')
+    .filter((u) => isHauler(u.class))
     .map((u) => ({ unitId: u.id, fleetId: u.fleet_id, startedAt: histStart, reason: 'Seed awal' }))
   await sql`INSERT INTO fleet_assignment ${sql(assignments)}`
   counts.fleet_assignment = assignments.length

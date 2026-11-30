@@ -8,7 +8,7 @@ import {
   type UnitReliability,
   unitReliability,
 } from '@fms/domain'
-import type { MaterialUnit } from '@fms/shared'
+import { isLoader, type MaterialUnit } from '@fms/shared'
 import type { P2hState } from '@/lib/attendance'
 import type { UnitPeriod } from '@/lib/units'
 import { Errors } from '../../http'
@@ -29,11 +29,11 @@ const periodOut = (r: UnitRange): PeriodOut => ({
   to: r.to.toISOString(),
 })
 
-/** Kelas unit, atau 404. Excavator dinilai dari ritase yang dimuatnya. */
+/** Kelas unit, atau 404. Alat muat (excavator/wheel loader) dinilai dari ritase yang dimuatnya. */
 async function loaderOf(id: string): Promise<boolean> {
   const cls = await unitClass(id)
   if (!cls) throw Errors.notFound(`Unit ${id}`)
-  return cls === 'excavator'
+  return isLoader(cls)
 }
 
 export type UnitPerformance = {

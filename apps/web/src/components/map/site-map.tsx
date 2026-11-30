@@ -5,6 +5,7 @@
  * tanpa re-render React (baca store lewat getState). Docs: 06-design-system bagian 6, 04-architecture bagian 11.
  */
 import 'maplibre-gl/dist/maplibre-gl.css'
+import { isHauler } from '@fms/shared'
 import type { Feature, FeatureCollection } from 'geojson'
 import type { GeoJSONSource, Map as MlMap } from 'maplibre-gl'
 import { useEffect, useRef, useState } from 'react'
@@ -248,7 +249,7 @@ export function SiteMap({
                   ovs: !!u.ovs,
                   sel: u.id === selectedUnitId,
                   // unit terpilih digambar paling atas supaya tidak tertutup truk lain
-                  z: u.id === selectedUnitId ? 4 : u.st === 'breakdown' ? 3 : u.cls === 'dump_truck' ? 1 : 0,
+                  z: u.id === selectedUnitId ? 4 : u.st === 'breakdown' ? 3 : isHauler(u.cls) ? 1 : 0,
                 },
               })
               // jejak unit terpilih

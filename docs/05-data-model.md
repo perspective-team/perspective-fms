@@ -4,17 +4,17 @@ Skema lengkap: semua file di `infra/db/migrations/` (`20261101000000_init.sql`, 
 
 ## 1. Kelompok tabel
 
-| Kelompok            | Tabel                                                                                                                                              | Diisi oleh                  |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| Kelompok            | Tabel                                                                                                                                                                          | Diisi oleh                  |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------- |
 | Master              | `app_user`, `material`, `model_payload`, `equipment_model`, `unit`, `operator`, `unit_roster`, `delay_code`, `quick_message`, `breakdown_category`, `p2h_template`, `p2h_item` | seed, web (Master Data)     |
-| Hak akses           | `role`, `role_access`                                                                                                                              | migration, seed, web (A17)  |
-| Site & geo          | `road_node`, `road_segment`, `road_point`, `km_marker`, `geofence`, `route`, `camera`                                                              | seed, editor (A5)           |
-| Operasi             | `fleet`, `fleet_assignment`, `operator_session`, `fit_check`, `dispatch_order`, `dispatch_suggestion`, `shift_target`, `loader_replacement`        | seed, web, worker           |
-| Telemetri & turunan | `telemetry`, `unit_state_log`, `unit_state_daily`, `geofence_event`, `cycle`, `fuel_hourly`, `refuel_event`, `overspeed_event`                     | worker (live), seed histori |
-| Kejadian            | `breakdown`, `alert`, `alert_activity`                                                                                                             | web, worker                 |
-| Komunikasi          | `conversation`, `message`                                                                                                                          | web                         |
-| Lain                | `weather_log`, `audit_log`, `site_setting`, `shift_schedule`                                                                                       | web, worker, simulator      |
-| Analitik            | `corrective_action`                                                                                                                                | web (Ringkasan)             |
+| Hak akses           | `role`, `role_access`                                                                                                                                                          | migration, seed, web (A17)  |
+| Site & geo          | `road_node`, `road_segment`, `road_point`, `km_marker`, `geofence`, `route`, `camera`                                                                                          | seed, editor (A5)           |
+| Operasi             | `fleet`, `fleet_assignment`, `operator_session`, `fit_check`, `dispatch_order`, `dispatch_suggestion`, `shift_target`, `loader_replacement`                                    | seed, web, worker           |
+| Telemetri & turunan | `telemetry`, `unit_state_log`, `unit_state_daily`, `geofence_event`, `cycle`, `fuel_hourly`, `refuel_event`, `overspeed_event`                                                 | worker (live), seed histori |
+| Kejadian            | `breakdown`, `alert`, `alert_activity`                                                                                                                                         | web, worker                 |
+| Komunikasi          | `conversation`, `message`                                                                                                                                                      | web                         |
+| Lain                | `weather_log`, `audit_log`, `site_setting`, `shift_schedule`                                                                                                                   | web, worker, simulator      |
+| Analitik            | `corrective_action`                                                                                                                                                            | web (Ringkasan)             |
 
 Konvensi:
 - ID master pakai kode yang dibaca manusia (`DT-101`, `GF-LZ-01`, `F1`). ID kejadian pakai `bigint identity`.

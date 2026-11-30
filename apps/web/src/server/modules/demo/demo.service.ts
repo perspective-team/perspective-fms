@@ -1,7 +1,7 @@
 import 'server-only'
 import { type Db, restoreSeedFleets } from '@fms/db'
 import { fmtTime, repairEdgeRefs } from '@fms/domain'
-import { KEYS, type WeatherCondition } from '@fms/shared'
+import { isHauler, KEYS, type WeatherCondition } from '@fms/shared'
 import { masterFiles, siteFiles } from '@fms/shared/master'
 import { tr } from '@/lib/i18n'
 import { db } from '../../db'
@@ -166,7 +166,7 @@ export async function reset(actor: string) {
   const sql = db()
   const fleets = masterFiles.fleets()
   const initial = new Map<string, string | null>()
-  for (const u of masterFiles.units().filter((x) => x.class === 'dump_truck')) initial.set(u.id, u.fleet_id)
+  for (const u of masterFiles.units().filter((x) => isHauler(x.class))) initial.set(u.id, u.fleet_id)
 
   const openBd = await sql<
     { id: number; unitId: string }[]

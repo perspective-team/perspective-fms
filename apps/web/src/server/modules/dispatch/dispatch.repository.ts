@@ -1,5 +1,6 @@
 import 'server-only'
 import type { Db } from '@fms/db'
+import { HAULER_CLASSES } from '@fms/shared'
 import type { OrderLite } from '@/lib/orders'
 import { db, type Tx } from '../../db'
 
@@ -54,7 +55,7 @@ export async function trucks(): Promise<TruckRow[]> {
            (SELECT o.full_name FROM unit_roster r JOIN operator o ON o.id = r.operator_id WHERE r.unit_id = u.id AND r.crew = 'A') AS crew_a_name,
            (SELECT o.full_name FROM unit_roster r JOIN operator o ON o.id = r.operator_id WHERE r.unit_id = u.id AND r.crew = 'B') AS crew_b_name
     FROM unit u LEFT JOIN fleet_assignment fa ON fa.unit_id = u.id AND fa.ended_at IS NULL
-    WHERE u.class = 'dump_truck' AND u.is_active ORDER BY u.id`
+    WHERE u.class = ANY(${HAULER_CLASSES}::text[]) AND u.is_active ORDER BY u.id`
 }
 
 type OrderRow = Omit<OrderLite, 'createdAt' | 'acknowledgedAt' | 'completedAt'> & {

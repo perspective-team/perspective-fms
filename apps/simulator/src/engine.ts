@@ -32,7 +32,7 @@ import type {
   UnitStatus,
   WeatherCondition,
 } from '@fms/shared'
-import { shiftScheduleWireSchema } from '@fms/shared'
+import { isHauler, shiftScheduleWireSchema } from '@fms/shared'
 import type { EquipmentModel, UnitMaster } from '@fms/shared/master'
 import { appendPoint, gradeSpeedKmh, splicePath, step, straightPath } from './movement'
 import { Rng } from './rng'
@@ -478,7 +478,7 @@ export class SimEngine {
       const rng = Rng.fromKey(this.opts.seed, m.id)
       const opId = m.operators[crew]
       const prof = opId ? this.world.operators.get(opId)?.sim_profile : undefined
-      const hauler = m.class === 'dump_truck' || m.class === 'adt'
+      const hauler = isHauler(m.class)
       const fleetId = hauler ? this.assignedFleet(m) : m.fleet_id
       // shortcut: kelas nikel dipetakan ke perilaku yang ada; perilaku per kelas yang sebenarnya di Fase 6
       const behavior: Behavior = hauler
@@ -1501,7 +1501,7 @@ export class SimEngine {
     // truk kosong yang tiba: Lanjut kerja / Mulai kerja berangkat ke alat muat, bukan fase lama sebelum perintah
     if (onArrive === 'standby' && u.behavior === 'truck' && !u.loaded) u.resume = null
     if (u.phase === 'parked') u.ignition = u.cls === 'light_vehicle'
-    if (onArrive === 'standby' && u.cls === 'dump_truck') this.setOpStatus(u, 'standby', 'S06')
+    if (onArrive === 'standby' && isHauler(u.cls)) this.setOpStatus(u, 'standby', 'S06')
   }
 
   // ------------------------------------------------------------------ BBM
@@ -1581,7 +1581,7 @@ export class SimEngine {
     const fuelIn = rate > 0 ? (rate / (1 - ret)) * u.rng.normal(1, 0.01) : 0
     const fuelOut = rate > 0 ? Math.max(0, fuelIn - rate) * u.rng.normal(1, 0.01) : 0
     const speedKmh = moving ? Math.max(0, u.v * 3.6 + u.rng.normal(0, 0.75)) : 0
-    const inPit = lat < -0.6 && u.cls === 'dump_truck' && u.rng.chance(0.02)
+    const inPit = lat < -0.6 && isHauler(u.cls) && u.rng.chance(0.02)
     const msg: TelemetryV1 = {
       v: 1,
       source: 'sim',
@@ -1601,7 +1601,7 @@ export class SimEngine {
       msg.fuelOutLph = Math.round(fuelOut * 10) / 10
       msg.fuelTotalL = Math.round(u.totalizer * 10) / 10
     }
-    if (u.cls === 'dump_truck') {
+    if (isHauler(u.cls)) {
       if (m.payload_source === 'plm') msg.payload = u.loaded ? Math.round(u.payload * 10) / 10 : 0
       else if (u.phase === 'dump' && u.loaded) msg.payload = Math.round(u.payload * 10) / 10
     }
@@ -1630,7 +1630,7 @@ export class SimEngine {
         this.applyWeather(c.condition)
         return
       case 'assign_fleet': {
-        if (unit?.cls !== 'dump_truck') return
+        if (!unit || !isHauler(unit.cls)) return
         if (c.fleetId) {
           const f = this.fleets.get(c.fleetId)
           if (f && !f.active) {
@@ -1987,7 +1987,7 @@ export class SimEngine {
         return
       case 'go_to_workshop':
         this.goTo(u, 'WS', 'standby')
-        if (u.cls === 'dump_truck') this.setOpStatus(u, 'maintenance', 'M01')
+        if (isHauler(u.cls)) this.setOpStatus(u, 'maintenance', 'M01')
         return
       case 'refuel':
         if (u.behavior === 'truck' && !u.loaded) {
@@ -2046,7 +2046,7 @@ export class SimEngine {
         u.simLoginAt = this.simTime
       }
       if (u.phase === 'breakdown') this.repair(u)
-      if (u.cls === 'dump_truck') {
+      if (isHauler(u.cls)) {
         const target = this.assignedFleet(m)
         if (u.fleetId !== target || u.pendingFleetId !== undefined) {
           u.pendingFleetId = undefined

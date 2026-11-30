@@ -3,6 +3,7 @@
  * sel berbeda) jadi ruas, digabung per ruas. Jam yang sudah tutup diringkas ke `trail_hourly` oleh worker (tiap
  * 5 menit), jadi halaman jejak cuma membaca pinggir jendela dari telemetri mentah.
  */
+import { HAULER_CLASSES } from '@fms/shared'
 import type { Db, DbTx } from '../client'
 
 /** Sel grid per derajat: 0,0001 derajat (sekitar 11 m di lintang site). 24 jam seed < 15.000 ruas. */
@@ -32,7 +33,7 @@ function edges(sql: Sql, from: Date, to: Date) {
       FROM telemetry t JOIN unit u ON u.id = t.unit_id
       LEFT JOIN fleet_assignment fa ON fa.unit_id = t.unit_id
         AND t.ts >= fa.started_at AND (fa.ended_at IS NULL OR t.ts < fa.ended_at)
-      WHERE u.class = 'dump_truck' AND t.ts >= ${new Date(from.getTime() - GAP_MS)} AND t.ts < ${to}
+      WHERE u.class = ANY(${HAULER_CLASSES}::text[]) AND t.ts >= ${new Date(from.getTime() - GAP_MS)} AND t.ts < ${to}
     ), s AS (
       SELECT ts, fleet_id, gx, gy, lag(gx) OVER w AS px, lag(gy) OVER w AS py, ts - lag(ts) OVER w AS gap
       FROM p WINDOW w AS (PARTITION BY unit_id ORDER BY ts)
