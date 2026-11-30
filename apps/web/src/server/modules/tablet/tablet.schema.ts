@@ -1,7 +1,6 @@
 import { OPERATOR_ID_RE, UNIT_ID_RE, UNIT_STATUSES } from '@fms/shared'
 import { z } from 'zod'
 import type { FitAnswers } from '@/lib/fit-check'
-import { P2H_ITEM_KEYS } from '@/lib/p2h'
 
 const unitId = z.string().regex(UNIT_ID_RE, 'Kode unit tidak valid')
 
@@ -11,11 +10,14 @@ export const loginSchema = z.object({
   pin: z.string().regex(/^\d{4,6}$/, 'PIN berupa 4 sampai 6 angka'),
 })
 
+/** kunci item template P2H (`a01`, `i12`); cocok atau tidaknya dengan template unit dicek di service */
+const p2hKey = z.string().regex(/^[a-z0-9_]{1,16}$/, 'Poin P2H tidak valid')
+
 export const p2hSchema = z.object({
-  /** semua poin formulir A dan B wajib dijawab: true = aman, false = tidak aman (X) */
-  items: z.record(z.enum(P2H_ITEM_KEYS), z.boolean()),
+  /** semua poin template unit wajib dijawab: true = aman, false = tidak aman (X) */
+  items: z.record(p2hKey, z.boolean()),
   /** alasan per poin X, wajib untuk setiap poin false (dicek di service) */
-  reasons: z.partialRecord(z.enum(P2H_ITEM_KEYS), z.string().trim().max(200)).default({}),
+  reasons: z.partialRecord(p2hKey, z.string().trim().max(200)).default({}),
   /** horse meter awal (jam) yang dibaca operator dari HM meter unit */
   hm: z.number({ error: 'Isi horse meter awal dulu' }).nonnegative().max(999_999.9),
   note: z.string().trim().max(300).optional(),

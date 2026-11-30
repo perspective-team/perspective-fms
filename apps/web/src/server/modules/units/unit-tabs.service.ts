@@ -10,6 +10,7 @@ import {
 } from '@fms/domain'
 import { isLoader, type MaterialUnit } from '@fms/shared'
 import type { P2hState } from '@/lib/attendance'
+import { type P2hFindingView, p2hFindingViews } from '@/lib/p2h'
 import type { UnitPeriod } from '@/lib/units'
 import { Errors } from '../../http'
 import { p2hState } from '../attendance/attendance.rows'
@@ -117,7 +118,9 @@ export type UnitSafety = {
     logoutAt: string | null
     operatorName: string
     p2h: P2hState
-    p2hFailed: string[]
+    /** poin X kode stop (P2H tidak lolos) dan poin X yang boleh jalan (perbaiki sesuai tenggat) */
+    p2hFailed: P2hFindingView[]
+    p2hWarnings: P2hFindingView[]
     fitRisks: string[] | null
   }[]
 }
@@ -154,7 +157,8 @@ export async function unitSafety(id: string, r: UnitRange): Promise<UnitSafety> 
       logoutAt: s.logoutAt?.toISOString() ?? null,
       operatorName: s.operatorName,
       p2h: p2hState(s.p2h),
-      p2hFailed: s.p2h?.failed ?? [],
+      p2hFailed: p2hFindingViews(s.p2h, 'failed'),
+      p2hWarnings: p2hFindingViews(s.p2h, 'warnings'),
       fitRisks: s.fitRisks,
     })),
   }

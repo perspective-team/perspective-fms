@@ -12,6 +12,7 @@ import {
   statusText,
 } from '@/lib/attendance'
 import { tr, trData } from '@/lib/i18n'
+import { p2hFindingViews } from '@/lib/p2h'
 import { db } from '../../db'
 import { Errors } from '../../http'
 import { buildWorkbook, FMT, type SheetSpec } from '../reports/excel'
@@ -79,7 +80,6 @@ export async function operatorDetail(operatorId: string, q: AttendanceQuery): Pr
               hmEnd: null,
             })
           : x.summary
-        const failed = x.p2h?.failed ?? []
         return {
           id: x.id,
           unitId: x.unitId,
@@ -93,7 +93,8 @@ export async function operatorDetail(operatorId: string, q: AttendanceQuery): Pr
           hmLogoutSource: x.hmLogoutSource,
           p2h: {
             state: p2hState(x.p2h),
-            failed: failed.map((key) => ({ key, reason: x.p2h?.reasons?.[key] ?? null })),
+            failed: p2hFindingViews(x.p2h, 'failed'),
+            warnings: p2hFindingViews(x.p2h, 'warnings'),
           },
           fitRisks: x.fitRisks ?? null,
           summary,

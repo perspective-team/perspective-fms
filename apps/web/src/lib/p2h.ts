@@ -1,8 +1,9 @@
+import type { P2hAction } from '@fms/domain'
+
 /**
- * Formulir P2H (Pemeriksaan dan Perawatan Harian) dump truck, dari formulir kertas site.
- * A: keliling unit, mesin mati. B: di dalam kabin, mesin menyala.
- * Dicentang = aman, jadi poin yang di formulir berupa pertanyaan ditulis sebagai pernyataan aman.
- * Dipakai layar tablet (label, lewat `localized`) dan server (daftar kunci untuk validasi).
+ * Checklist P2H lama (dump truck Site Bukit Arang). Sejak Fase 7 formulir tablet datang dari template di DB
+ * (`p2h_template`, seed `data/master/p2h-templates.json` untuk bka). Daftar ini tinggal jadi label cadangan untuk
+ * sesi lama yang disimpan tanpa `templateId`, dan sumber kamus terjemahan label checklist bka.
  */
 export const P2H_SECTIONS = [
   {
@@ -63,9 +64,38 @@ export const P2H_SECTIONS = [
   },
 ] as const
 
-export type P2hItemKey = (typeof P2H_SECTIONS)[number]['items'][number]['key']
+/** Isi `operator_session.p2h` yang dibaca control room. `findings` = snapshot label/kode poin X (sejak Fase 7). */
+export type StoredP2h = {
+  templateId?: string | null
+  failed?: string[]
+  warnings?: string[]
+  reasons?: Record<string, string | null>
+  findings?: Record<string, { label: string; code: string; action: P2hAction }>
+} | null
 
-export const P2H_ITEM_KEYS = P2H_SECTIONS.flatMap((s) => s.items.map((i) => i.key)) as [
-  P2hItemKey,
-  ...P2hItemKey[],
-]
+/** Satu poin X untuk ditampilkan: label + kode bahaya (null di sesi lama) + alasan operator. */
+export type P2hFindingView = {
+  key: string
+  label: string
+  code: string | null
+  action: P2hAction | null
+  reason: string | null
+}
+
+const LEGACY_LABEL = new Map<string, string>(
+  P2H_SECTIONS.flatMap((s) => s.items.map((i) => [i.key, i.label] as [string, string])),
+)
+
+/** Poin X sesi (stop = `failed`, boleh jalan = `warnings`) dengan label template, atau label checklist lama. */
+export function p2hFindingViews(p: StoredP2h, which: 'failed' | 'warnings'): P2hFindingView[] {
+  return (p?.[which] ?? []).map((key) => {
+    const f = p?.findings?.[key]
+    return {
+      key,
+      label: f?.label ?? LEGACY_LABEL.get(key) ?? key,
+      code: f?.code ?? null,
+      action: f?.action ?? null,
+      reason: p?.reasons?.[key] ?? null,
+    }
+  })
+}

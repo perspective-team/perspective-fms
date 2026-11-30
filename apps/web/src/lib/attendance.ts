@@ -12,6 +12,7 @@ import type {
   ShiftCode,
 } from '@fms/shared'
 import { localized, tr } from '@/lib/i18n'
+import type { P2hFindingView } from '@/lib/p2h'
 
 export type AttendanceShift = {
   code: ShiftCode
@@ -77,7 +78,8 @@ export type AttendanceSessionDetail = {
   hmLogin: number | null
   hmLogout: number | null
   hmLogoutSource: 'operator' | 'next_operator' | null
-  p2h: { state: P2hState; failed: { key: string; reason: string | null }[] }
+  /** failed = poin X kode stop (P2H tidak lolos); warnings = poin X yang boleh jalan, perbaiki sesuai tenggat */
+  p2h: { state: P2hState; failed: P2hFindingView[]; warnings: P2hFindingView[] }
   /** form bugar selamat: kunci jawaban berisiko (kosong = fit), null = belum mengisi */
   fitRisks: string[] | null
   summary: SessionSummary | null

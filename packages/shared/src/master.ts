@@ -189,6 +189,34 @@ export const siteMetaSchema = z.looseObject({
 })
 export type SiteMeta = z.infer<typeof siteMetaSchema>
 
+/** Template P2H per kelas unit (`p2h-templates.json` profil): form klien WBN atau checklist lama bka. */
+export const p2hTemplateFileSchema = z.looseObject({
+  id: z.string(),
+  doc_no: z.string().nullable(),
+  revision: z.string().nullable(),
+  title: z.string(),
+  unit_classes: z.array(z.string()).min(1),
+  danger_codes: z.record(
+    z.string(),
+    z.object({ action: z.enum(['stop', 'fix_24h', 'fix_shift', 'fix_weekly']), label: z.string() }),
+  ),
+  sections: z.array(z.object({ code: z.string(), title: z.string() })),
+  items: z.array(
+    z.looseObject({
+      /** kunci jawaban; form klien tidak punya, dibuat dari `seq` saat seed */
+      key: z.string().optional(),
+      section: z.string(),
+      seq: z.number().int(),
+      label: z.string(),
+      danger_code: z.enum(['AA', 'A', 'B', 'C']),
+      pic: z.string().nullable(),
+    }),
+  ),
+  notes: z.array(z.string()).default([]),
+})
+export type P2hTemplateFile = z.infer<typeof p2hTemplateFileSchema>
+export const p2hTemplatesFileSchema = z.object({ templates: z.array(p2hTemplateFileSchema) })
+
 const featureCollection = z.looseObject({ type: z.literal('FeatureCollection'), features: z.array(z.any()) })
 
 // file profil site aktif (fallback ke file bka kalau profil tidak punya file itu), dibaca saat dipanggil
@@ -217,6 +245,7 @@ export const masterFiles = {
       m('quick-messages.json'),
       z.record(z.string(), z.array(z.looseObject({ code: z.string(), text: z.string() }))),
     ),
+  p2hTemplates: () => readValidated(m('p2h-templates.json'), p2hTemplatesFileSchema).templates,
   demoScenarios: () =>
     readValidated(
       m('demo-scenarios.json'),

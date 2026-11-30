@@ -107,6 +107,22 @@ describe.skipIf(skip)('start-work (DB sungguhan)', () => {
     return { unitId, operatorId: OPR, sessionId }
   }
 
+  /** Template P2H uji untuk dump truck: `a` kode AA (stop), `b` kode A (boleh jalan, 1 x 24 jam). */
+  async function withTemplate(sql: Db) {
+    await sql`DELETE FROM p2h_template`
+    await sql`
+      INSERT INTO p2h_template (id, doc_no, revision, title, unit_classes, danger_codes) VALUES
+        ('T-DT', 'FR-X', '003', 'P2H uji', '{dump_truck}',
+         ${sql.json({
+           AA: { action: 'stop', label: 'Stop operasi' },
+           A: { action: 'fix_24h', label: '1 x 24 jam' },
+         })})`
+    await sql`
+      INSERT INTO p2h_item (template_id, item_key, section_code, section_title, sort, label, danger_code) VALUES
+        ('T-DT', 'a', 'A', 'Luar', 1, 'Rem', 'AA'),
+        ('T-DT', 'b', 'A', 'Luar', 2, 'Lampu kabin', 'A')`
+  }
+
   const ackOf = async (sql: Db, unitId: string) => {
     const [r] = await sql<{ acknowledgedAt: Date | null; acknowledgedBy: string | null }[]>`
       SELECT acknowledged_at, acknowledged_by FROM fleet_assignment WHERE unit_id = ${unitId} AND ended_at IS NULL`
@@ -261,7 +277,12 @@ describe.skipIf(skip)('start-work (DB sungguhan)', () => {
     await withRollback(async (sql) => {
       const t = await seed(sql)
       setLive('DT-103', 'operating', null)
-      expect(await p2h(t, { a: true }, {}, 999999)).toEqual({ ok: true, failed: [], breakdownId: null })
+      expect(await p2h(t, { a: true }, {}, 999999)).toEqual({
+        ok: true,
+        failed: [],
+        warnings: [],
+        breakdownId: null,
+      })
       expect(statusSets()).toEqual([])
       const [row] = await sql<
         { hm: number | null }[]
@@ -277,6 +298,7 @@ describe.skipIf(skip)('start-work (DB sungguhan)', () => {
       expect(await p2h(t, { oil: false }, { oil: 'bocor' }, 999999)).toEqual({
         ok: false,
         failed: ['oil'],
+        warnings: [],
         breakdownId: 4,
       })
       expect(statusSets()).toEqual([])
@@ -286,18 +308,62 @@ describe.skipIf(skip)('start-work (DB sungguhan)', () => {
   it('P2H dua kali bersamaan: cuma satu yang menyimpan dan mengubah status', async () => {
     await withRollback(async (sql) => {
       const t = await seed(sql, { p2h: null })
-      const [a, b] = await Promise.all([p2h(t, { a: true }, {}, 999999), p2h(t, { a: true }, {}, 999999)])
-      expect(a).toEqual({ ok: true, failed: [], breakdownId: null })
+      await withTemplate(sql)
+      const ans = { a: true, b: true }
+      const [a, b] = await Promise.all([p2h(t, ans, {}, 999999), p2h(t, ans, {}, 999999)])
+      expect(a).toEqual({ ok: true, failed: [], warnings: [], breakdownId: null })
       expect(b).toEqual(a)
       expect(statusSets()).toHaveLength(1)
+    })
+  })
+
+  it('P2H: jawaban harus pas dengan template kelas unit (kurang atau kunci asing ditolak)', async () => {
+    await withRollback(async (sql) => {
+      const t = await seed(sql, { p2h: null })
+      await withTemplate(sql)
+      await expect(p2h(t, { a: true }, {}, 999999)).rejects.toMatchObject({ status: 400 })
+      await expect(p2h(t, { a: true, b: true, a01: true }, {}, 999999)).rejects.toMatchObject({ status: 400 })
+      expect(statusSets()).toEqual([])
+    })
+  })
+
+  it('P2H poin X kode A (non-stop): lolos dengan peringatan, snapshot label dan kode tersimpan', async () => {
+    await withRollback(async (sql) => {
+      const t = await seed(sql, { p2h: null })
+      await withTemplate(sql)
+      const r = await p2h(t, { a: true, b: false }, { b: 'lampu mati' }, 999999)
+      expect(r).toEqual({ ok: true, failed: [], warnings: ['b'], breakdownId: null })
+      expect(statusSets()).toMatchObject([{ status: 'standby', reasonCode: 'S06' }])
+      const [row] = await sql<{ p2h: Record<string, unknown> }[]>`
+        SELECT p2h FROM operator_session WHERE id = ${t.sessionId}`
+      expect(row?.p2h).toMatchObject({
+        templateId: 'T-DT',
+        revision: '003',
+        failed: [],
+        warnings: ['b'],
+        reasons: { b: 'lampu mati' },
+        findings: { b: { label: 'Lampu kabin', code: 'A', action: 'fix_24h' } },
+      })
+    })
+  })
+
+  it('P2H poin X kode AA (stop): tidak lolos, unit breakdown', async () => {
+    await withRollback(async (sql) => {
+      const t = await seed(sql, { p2h: null })
+      await withTemplate(sql)
+      openBreakdown.mockResolvedValue(4)
+      const r = await p2h(t, { a: false, b: false }, { a: 'blong', b: 'mati' }, 999999)
+      expect(r).toEqual({ ok: false, failed: ['a'], warnings: ['b'], breakdownId: 4 })
+      expect(statusSets()).toMatchObject([{ status: 'breakdown' }])
     })
   })
 
   it('P2H lolos: Standby S06, bukan Operasi', async () => {
     await withRollback(async (sql) => {
       const t = await seed(sql, { p2h: null })
+      await withTemplate(sql)
       const r = await p2h(t, { a: true, b: true }, {}, 999999)
-      expect(r).toEqual({ ok: true, failed: [], breakdownId: null })
+      expect(r).toEqual({ ok: true, failed: [], warnings: [], breakdownId: null })
       expect(statusSets()).toMatchObject([{ status: 'standby', reasonCode: 'S06', source: 'tablet' }])
       expect(simSent).toContainEqual({
         cmd: 'set_status',
@@ -311,8 +377,9 @@ describe.skipIf(skip)('start-work (DB sungguhan)', () => {
   it('P2H lolos saat breakdown terbuka: status tidak diubah', async () => {
     await withRollback(async (sql) => {
       const t = await seed(sql, { p2h: null })
+      await withTemplate(sql)
       openBreakdown.mockResolvedValue(4)
-      await p2h(t, { a: true }, {}, 999999)
+      await p2h(t, { a: true, b: true }, {}, 999999)
       expect(statusSets()).toEqual([])
     })
   })

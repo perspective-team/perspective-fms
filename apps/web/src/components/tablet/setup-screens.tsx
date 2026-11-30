@@ -1,22 +1,23 @@
 'use client'
 
-import { fmtHmInput, parseHm } from '@fms/domain'
+import type { P2hItem, P2hTemplate } from '@fms/db'
+import { fmtHmInput, p2hAction, p2hFindings, parseHm } from '@fms/domain'
 import { useQuery } from '@tanstack/react-query'
 import { Check, Delete, LogOut, Search, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { Wordmark } from '@/components/brand/logo'
 import { OperatorAvatar } from '@/components/operators/operator-avatar'
+import { DangerChip, P2H_ACTION } from '@/components/p2h/p2h-findings'
 import { LanguageSwitch } from '@/components/shell/language-switch'
 import { ErrorState, Skeleton } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
 import { confirm } from '@/components/ui/confirm-dialog'
 import { RequiredMark } from '@/components/ui/label'
 import { ApiError, api } from '@/lib/api'
-import { localized, tr } from '@/lib/i18n'
+import { tr } from '@/lib/i18n'
 import { rosterPhotoUrl } from '@/lib/operator-photo'
 import { searchOperators } from '@/lib/operator-search'
-import { P2H_ITEM_KEYS, P2H_SECTIONS } from '@/lib/p2h'
 import { unlock } from '@/lib/sound'
 import { cn } from '@/lib/utils'
 import { HmField } from './hm-field'
@@ -365,23 +366,24 @@ export function LoginScreen({
   )
 }
 
-const P2H = localized(P2H_SECTIONS)
-const P2H_TOTAL = P2H_ITEM_KEYS.length
-
 /**
- * Langkah 3: P2H (A di luar kabin, B di dalam kabin) dan HM awal, lalu "Kirim P2H". Lolos = Standby S06
- * (siap); kerja dimulai dari tombol Mulai kerja di kartu Arahan penugasan.
+ * Langkah 3: P2H dari template kelas unit (seksi dan poin dari DB) dan HM awal, lalu "Kirim P2H". Lolos =
+ * Standby S06 (siap); kerja dimulai dari tombol Mulai kerja di kartu Arahan penugasan.
  * Tiap poin dijawab aman (centang) atau tidak aman (X). Poin X wajib diberi alasan.
- * Ada poin X: tidak bisa mulai kerja, P2H tetap dikirim dan server melaporkan unit breakdown.
+ * Poin X berkode stop: tidak bisa mulai kerja, P2H tetap dikirim dan server melaporkan unit breakdown.
+ * Poin X berkode lain: P2H lolos, poinnya dicatat untuk diperbaiki sesuai tenggat kodenya.
+ * Template null (alat diam tanpa formulir): cuma HM awal.
  */
 export function P2hScreen({
   unitId,
+  template: templateProp,
   lastHm,
   liveHm,
   onDone,
   onLeave,
 }: {
   unitId: string
+  template: P2hTemplate | null
   lastHm: number | null
   /** HM unit dari telemetri, untuk tombol "Pakai HM terakhir" */
   liveHm: number | null
@@ -400,8 +402,24 @@ export function P2hScreen({
   }, [lastHm, hmTouched])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const unanswered = P2H_ITEM_KEYS.filter((k) => answers[k] === undefined).length
-  const xKeys = P2H_ITEM_KEYS.filter((k) => answers[k] === false)
+  // template dipegang dari render pertama: setelah kirim, state server sudah tidak membawa template
+  const [template] = useState(templateProp)
+  const items = template?.items ?? []
+  const codes = template?.dangerCodes ?? {}
+  const sections = useMemo(() => {
+    const out: { code: string; title: string; items: P2hItem[] }[] = []
+    for (const i of template?.items ?? []) {
+      const code = i.sectionCode ?? '-'
+      const last = out.at(-1)
+      if (last?.code === code) last.items.push(i)
+      else out.push({ code, title: i.sectionTitle ?? '', items: [i] })
+    }
+    return out
+  }, [template])
+  const usedCodes = [...new Set(items.map((i) => i.dangerCode))].sort()
+  const unanswered = items.filter((i) => answers[i.key] === undefined).length
+  const xKeys = items.filter((i) => answers[i.key] === false).map((i) => i.key)
+  const findings = p2hFindings(items, answers, codes)
   const noReason = xKeys.filter((k) => !reasons[k]?.trim()).length
   const hm = parseHm(hmText)
   const hmInvalid = hmText.trim() !== '' && hm === null
@@ -424,10 +442,16 @@ export function P2hScreen({
     setError(null)
     try {
       const sentReasons = Object.fromEntries(xKeys.map((k) => [k, reasons[k]?.trim() ?? '']))
-      const r = await api<{ ok: boolean; breakdownId: number | null }>('/api/tablet/p2h', {
-        method: 'POST',
-        json: { items: answers, reasons: sentReasons, hm },
-      })
+      const r = await api<{ ok: boolean; warnings: string[]; breakdownId: number | null }>(
+        '/api/tablet/p2h',
+        {
+          method: 'POST',
+          json: { items: answers, reasons: sentReasons, hm },
+        },
+      )
+      if (r.ok && r.warnings.length > 0) {
+        toast.warning(tr('P2H lolos dengan {0} poin yang harus diperbaiki.', String(r.warnings.length)))
+      }
       await onDone({ breakdown: !r.ok })
     } catch (e) {
       setError(e instanceof ApiError ? e.message : tr('P2H gagal disimpan, coba lagi'))
@@ -451,15 +475,41 @@ export function P2hScreen({
           <LeaveUnitButton onLeft={onLeave} className="shrink-0" />
         </div>
 
-        {P2H.map((s) => {
+        {template ? (
+          <section aria-labelledby="p2h-codes" className="flex flex-col gap-2">
+            {/* judul form klien (data) apa adanya, termasuk di mode Inggris */}
+            <h2 id="p2h-codes" className="text-section font-semibold text-ink">
+              {[template.docNo, template.revision ? `rev ${template.revision}` : null]
+                .filter(Boolean)
+                .join(' ') || tr('Kode bahaya')}
+              <span className="ml-2 font-normal text-ink-2">{tr(template.title)}</span>
+            </h2>
+            <ul className="flex flex-wrap gap-x-6 gap-y-2">
+              {usedCodes.map((c) => {
+                const action = p2hAction(codes, c)
+                return (
+                  <li key={c} className="flex items-center gap-2 text-dense text-ink-2">
+                    <DangerChip code={c} action={action} />
+                    {P2H_ACTION[action].long}
+                  </li>
+                )
+              })}
+            </ul>
+          </section>
+        ) : (
+          <p className="rounded-control border border-line bg-surface-1 px-4 py-3 text-section text-ink-2">
+            {tr('Unit ini tidak punya formulir P2H (alat diam). Cukup isi HM awal.')}
+          </p>
+        )}
+
+        {sections.map((s) => {
           const n = s.items.filter((i) => answers[i.key] !== undefined).length
           return (
-            <section key={s.key} aria-labelledby={`p2h-${s.key}`} className="flex flex-col gap-3">
+            <section key={s.code} aria-labelledby={`p2h-${s.code}`} className="flex flex-col gap-3">
               <div className="flex items-baseline justify-between gap-3">
-                <h2 id={`p2h-${s.key}`} className="text-section font-semibold text-ink">
-                  {s.key}. {s.title}
+                <h2 id={`p2h-${s.code}`} className="text-section font-semibold text-ink">
+                  {s.code}. {tr(s.title)}
                   <Required />
-                  <span className="ml-2 font-normal text-ink-2">{s.hint}</span>
                 </h2>
                 <span className="tabular text-section text-ink-2">
                   {n}/{s.items.length}
@@ -483,9 +533,13 @@ export function P2hScreen({
                       )}
                     >
                       <div className="flex items-center gap-4">
-                        <span id={`p2h-l-${i.key}`} className="flex-1 text-section text-ink">
-                          {i.label}
-                        </span>
+                        <div className="flex flex-1 flex-col items-start gap-1.5">
+                          {/* label poin = data template; checklist bka punya terjemahan, form klien tampil apa adanya */}
+                          <span id={`p2h-l-${i.key}`} className="text-section text-ink">
+                            {tr(i.label)}
+                          </span>
+                          <DangerChip code={i.dangerCode} action={p2hAction(codes, i.dangerCode)} />
+                        </div>
                         <fieldset aria-labelledby={`p2h-l-${i.key}`} className="flex shrink-0 gap-2">
                           <button
                             type="button"
@@ -525,7 +579,7 @@ export function P2hScreen({
                           maxLength={200}
                           value={reasons[i.key] ?? ''}
                           onChange={(e) => setReasons((r) => ({ ...r, [i.key]: e.target.value }))}
-                          aria-label={tr('Alasan tidak aman: {0}', i.label)}
+                          aria-label={tr('Alasan tidak aman: {0}', tr(i.label))}
                           aria-invalid={reasonMissing}
                           aria-required
                           placeholder={tr('Alasan tidak aman, contoh: hose bocor di sisi kiri')}
@@ -600,34 +654,41 @@ export function P2hScreen({
                 ? tr('Isi HM awal dulu.')
                 : hmTooLow
                   ? tr('HM awal lebih kecil dari HM terakhir.')
-                  : xKeys.length > 0
+                  : findings.stop.length > 0
                     ? tr(
                         'Ada {0} poin X: unit tidak boleh mulai kerja. P2H tetap dikirim dan unit masuk breakdown supaya dispatcher bisa cari pengganti.',
-                        String(xKeys.length),
+                        String(findings.stop.length),
                       )
-                    : tr('Semua aman, siap mulai kerja.')}
+                    : findings.warn.length > 0
+                      ? tr(
+                          'Ada {0} poin X yang boleh jalan dulu. Unit boleh mulai kerja, poinnya dicatat dan harus diperbaiki sesuai tenggat kodenya.',
+                          String(findings.warn.length),
+                        )
+                      : tr('Semua aman, siap mulai kerja.')}
         </p>
         <div className="flex items-center gap-3 max-md:gap-2">
           {/* poin yang sudah dijawab (termasuk X) tidak ditimpa */}
+          {items.length > 0 ? (
+            <Button
+              variant="secondary"
+              size="touch"
+              className="max-md:px-3"
+              disabled={unanswered === 0}
+              onClick={() =>
+                setAnswers((a) => ({ ...Object.fromEntries(items.map((i) => [i.key, true])), ...a }))
+              }
+            >
+              {unanswered === items.length ? tr('Semua aman') : tr('Sisanya aman')}
+            </Button>
+          ) : null}
           <Button
-            variant="secondary"
             size="touch"
-            className="max-md:px-3"
-            disabled={unanswered === 0}
-            onClick={() =>
-              setAnswers((a) => ({ ...Object.fromEntries(P2H_ITEM_KEYS.map((k) => [k, true])), ...a }))
-            }
-          >
-            {unanswered === P2H_TOTAL ? tr('Semua aman') : tr('Sisanya aman')}
-          </Button>
-          <Button
-            size="touch"
-            variant={xKeys.length > 0 ? 'destructive' : 'default'}
+            variant={findings.stop.length > 0 ? 'destructive' : 'default'}
             className="min-w-0 flex-1 whitespace-normal leading-tight"
             disabled={!ready || busy}
             onClick={() => void submit()}
           >
-            {xKeys.length > 0 ? tr('Kirim P2H dan lapor breakdown') : tr('Kirim P2H')}
+            {findings.stop.length > 0 ? tr('Kirim P2H dan lapor breakdown') : tr('Kirim P2H')}
           </Button>
         </div>
       </div>

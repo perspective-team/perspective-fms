@@ -1,3 +1,4 @@
+import type { P2hTemplate } from '@fms/db'
 import type { RouteStep } from '@fms/domain'
 import type { TabletAssignment, UnitLive } from '@fms/shared'
 import type { OrderLite } from '@/lib/orders'
@@ -96,7 +97,12 @@ export type TabletState = {
   /** isi kartu Arahan penugasan (fleet truk, fleet alat muat, tugas support, atau belum ada) */
   assignment: TabletAssignment
   /** P2H sesi ini sudah diisi, dan HM terakhir unit sebagai petunjuk isi HM awal */
-  p2h: { done: boolean; lastHm: number | null }
+  p2h: {
+    done: boolean
+    lastHm: number | null
+    /** formulir kelas unit ini; null = alat diam tanpa formulir (cuma HM awal) atau P2H sudah diisi */
+    template: P2hTemplate | null
+  }
   /** form bugar selamat sesi ini sudah dikirim */
   fitCheck: { done: boolean }
   /** fleet id ke kode excavator */

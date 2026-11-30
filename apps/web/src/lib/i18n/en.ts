@@ -2872,6 +2872,26 @@ export const EN: Record<string, string> = {
     'A site profile switch is still running. Wait until it finishes, then try again.',
   'Worker tidak jalan, profil tidak diganti. Nyalakan worker (make up atau make dev) lalu coba lagi.':
     'The worker is not running, the profile was not switched. Start the worker (make up or make dev) and try again.',
+  // P2H dari template per kelas unit (Fase 7). Label poin form klien = data, tampil apa adanya.
+  'Isian P2H tidak cocok dengan formulir unit ini. Muat ulang tablet lalu isi lagi.':
+    "The P2H answers do not match this unit's form. Reload the tablet and fill it in again.",
+  'P2H lolos dengan {0} poin yang harus diperbaiki.': 'P2H passed with {0} items to fix.',
+  'Kode bahaya': 'Hazard codes',
+  'Unit ini tidak punya formulir P2H (alat diam). Cukup isi HM awal.':
+    'This unit has no P2H form (stationary equipment). Just enter the start HM.',
+  'Ada {0} poin X yang boleh jalan dulu. Unit boleh mulai kerja, poinnya dicatat dan harus diperbaiki sesuai tenggat kodenya.':
+    '{0} X items can wait. The unit may start work, the items are recorded and must be fixed within their code deadline.',
+  'Stop operasi': 'Stop operation',
+  'Perbaiki 1 x 24 jam': 'Fix within 24 hours',
+  'Perbaiki 1 shift': 'Fix within 1 shift',
+  'Perbaiki mingguan': 'Fix at weekly check',
+  'Rusak = unit tidak boleh jalan sebelum diperbaiki': 'Damaged = the unit may not run until fixed',
+  'Rusak = boleh jalan, perbaiki dalam 1 x 24 jam': 'Damaged = may run, fix within 24 hours',
+  'Rusak = boleh jalan, perbaiki dalam 1 shift': 'Damaged = may run, fix within 1 shift',
+  'Rusak = boleh jalan, perbaiki saat check mingguan': 'Damaged = may run, fix at the weekly check',
+  'Tidak lolos, unit breakdown': 'Failed, unit in breakdown',
+  'Boleh jalan, harus diperbaiki:': 'May run, must be fixed:',
+  'P2H dump truck (checklist Site Bukit Arang)': 'Dump truck P2H (Site Bukit Arang checklist)',
 }
 
 /** Teks yang disimpan sebagai data (master, seed, worker). Dipakai `translateData`, cocok penuh saja. */

@@ -14,6 +14,7 @@ import { upsertDestinationBox } from '../repo/site-geo'
 import { geomFromGeoJson } from '../sql-helpers'
 import { seedRoles } from './access'
 import { materialRowsFromProfile, payloadRowsFromModels } from './material-rows'
+import { p2hSeedRows } from './p2h-rows'
 import { selectSeedUsers } from './user'
 
 type GeoFeature = {
@@ -213,6 +214,19 @@ export async function seedMaster(sql: Db, opts: { historyDays: number }): Promis
               ${c.can_move}, ${c.safety_alert ?? false})`
   }
   counts.breakdown_category = cats.length
+
+  // --- template P2H per kelas unit (aturan kelas tanpa template: lihat p2h-rows.ts)
+  const p2h = p2hSeedRows(masterFiles.p2hTemplates())
+  await sql`INSERT INTO p2h_template ${sql(
+    p2h.templates.map((t) => ({
+      ...t,
+      notes: sql.json(t.notes),
+      dangerCodes: sql.json(t.dangerCodes as never),
+    })),
+  )}`
+  await sql`INSERT INTO p2h_item ${sql(p2h.items)}`
+  counts.p2h_template = p2h.templates.length
+  counts.p2h_item = p2h.items.length
 
   // --- road_node
   const nodes = siteFiles.roadNodes().features as GeoFeature[]
