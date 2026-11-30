@@ -9,6 +9,9 @@ Dari profil nikel WBN (1 Des, `feat/nickel-wbn-seed`, rencana `docs/superpowers/
 - **Jam shift WBN**: Excel cuma tulis D/S dan N/S, tiap shift 12 jam. Asumsi: 06:00 dan 18:00 WIT.
 - **Material LAM**: muncul 1.015 baris di Daily Prod (remarks BRK), tapi tidak ada di sheet revenue. Asumsi: produk bijih (WMT) dengan faktor seperti LIM (1,64). Mohon konfirmasi artinya.
 - **Spek server demo**: belum ada di docs. Perlu CPU/RAM (tanya Bang Aldyn) untuk memastikan semua unit bergerak tetap lancar di server, karena uji beban baru dilakukan di MacBook.
+- **Form P2H 2017 Dozer/MG/WL/VB**: isinya identik dengan form Excavator-Breaker (ada item arm/boom/breaker), kemungkinan salah salin di Excel klien. Asumsi: dipakai apa adanya, ditandai `source_warning`. Mohon tanyakan form yang benar ke klien.
+- **Tonase per trip**: sheet MTD Outlook klien menghitung volume dari 33,984 t/trip, sedangkan penagihan (`Ton (WBN)`) memakai 32,5 t. Asumsi: FMS memakai 32,5 t, jadi BCM sekitar 4,4% di bawah angka Outlook klien.
+- **Roster operator**: hampir separuh unit tidak punya operator tetap di Excel. Asumsi: diisi operator lain dengan kelas unit yang sama.
 - **Koordinat site asli**: tidak ada di Excel. Asumsi: peta fiktif dipakai, nama pit dan dump diganti nama asli. Kalau ada file DXF/peta site WBN, peta bisa dibikin ulang.
 
 Dari perbaikan audit Tahap 1 (15 Nov, `fix/audit-tahap-1`):

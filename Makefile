@@ -7,7 +7,7 @@ COMPOSE := docker compose
 export
 
 .PHONY: help infra up up-prod dev down restart logs ps psql redis-cli migrate migrate-status migrate-new \
-        db-reset seed seed-prod user-add user-add-prod reset lan-ip capture check sim-check site-data
+        db-reset seed seed-prod user-add user-add-prod reset lan-ip capture check sim-check site-data wbn-data
 
 help: ## Daftar perintah
 	@grep -hE '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[1m%-15s\033[0m %s\n", $$1, $$2}'
@@ -120,3 +120,6 @@ sim-check: ## Jalankan 1 shift simulasi di memori, bandingkan dengan kalibrasi f
 
 site-data: ## Generate ulang peta & master data (Python, lihat tools/)
 	python3 tools/site/generate_site.py && python3 tools/master/generate_master.py
+
+wbn-data: ## Bersihkan Excel klien WBN (data/source/wbn) jadi JSON di data/profiles/wbn (butuh uv)
+	uv run -q --with openpyxl --with xlrd python -I tools/wbn/build_wbn.py --src data/source/wbn --out data/profiles/wbn
