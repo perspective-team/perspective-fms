@@ -126,7 +126,7 @@ Dibuat oleh `tools/wbn/build_wbn.py` dari `data/source/wbn`. Jangan edit manual:
 - Isi kolom nama yang bukan nama orang (dibuang): {'PD': 2}.
 - Tanpa penggabungan ejaan: 665 nama; setelah digabung: 639.
 - Nama pendek/aneh (dibiarkan, cek manual): ['ADIT', 'ALFA', 'AMIR', 'ARIS', 'DEDI', 'ESA', 'OKTA', 'RAJU'].
-- PIN demo semua operator 1234 (sama seperti data/master/operators.json). employee_no dikarang dari nomor id (WBN-0001). crew = A kalau lebih sering di shift DS, selain itu B. role driver untuk truk/LV/manhaul/support, operator untuk alat berat.
+- PIN demo semua operator 1234 (sama seperti data/master/operators.json). employee_no dikarang dari nomor id (WBN-0001). crew = slot roster operator itu (lihat Roster); operator tanpa roster: A kalau lebih sering di shift DS, selain itu B. role driver untuk truk/LV/manhaul/support, operator untuk alat berat.
 
 ## Fleet -> fleets.json
 - Dari Daily Prod 2026-11-25: 17 fleet (loader), 49 ADT.
@@ -143,7 +143,7 @@ Dibuat oleh `tools/wbn/build_wbn.py` dari `data/source/wbn`. Jangan edit manual:
 - Unit tanpa model (jenis tidak diketahui, kelas support): ['D 97', 'D 101', 'D 124', 'FB 001', 'MO 76'].
 - status_hint: {'scrap': 10, 'demob': 1} dari Remarks HM (PLAN SCRAP / plan peremajaan = scrap, DEMOB KE HJM = demob).
 - hm_start = HM Akhir terbesar di HM (kalau tidak ada: HM pengisian terbesar di Fuel, lalu 0). initial.status dari baris HM terakhir (WH > 0 operating, BD > 0 breakdown, selain itu standby). initial.node = null: diisi Fase 4.
-- Roster: A = operator paling sering di shift DS unit itu, B = paling sering di NS (beda orang), dan satu operator paling banyak satu unit per crew (klaim dengan jumlah shift terbanyak menang, unit yang kalah pakai operator aslinya berikutnya). Kalau habis: operator unit itu dari shift lain, lalu operator kelas yang sama yang belum dipakai di crew itu, lalu operator mana saja (deterministik dari hash id). Jumlah slot per sumber: {'asli': 335, 'asli:silang': 13, 'pool:kelas': 105, 'pool:semua': 151}.
+- Roster: A = operator paling sering di shift DS unit itu, B = paling sering di NS (beda orang), dan satu operator paling banyak satu slot roster di seluruh site, crew operator = slot itu (klaim dengan jumlah shift terbanyak menang, unit yang kalah pakai operator aslinya berikutnya). Kalau habis: operator unit itu dari shift lain, lalu operator kelas yang sama yang belum dipakai di crew itu, lalu operator mana saja (deterministik dari hash id). Jumlah slot per sumber: {'asli': 312, 'asli:silang': 14, 'pool:kelas': 97, 'pool:semua': 181}.
 - devices: IMEI palsu (86 + 13 digit hash id), FFM/DCM/TAB dikarang dari id.
 
 ## Site -> site.json + commodity-profiles.json

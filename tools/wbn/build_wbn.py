@@ -774,7 +774,7 @@ def main():
     odd = sorted({o["name"] for o in operators if len(o["name"]) <= 4 or re.search(r"\d", o["name"])})
     rpt(f"- Nama pendek/aneh (dibiarkan, cek manual): {odd}.")
     rpt("- PIN demo semua operator 1234 (sama seperti data/master/operators.json). employee_no dikarang dari nomor id (WBN-0001). "
-        "crew = A kalau lebih sering di shift DS, selain itu B. role driver untuk truk/LV/manhaul/support, operator untuk alat berat.")
+        "crew = slot roster operator itu (lihat Roster); operator tanpa roster: A kalau lebih sering di shift DS, selain itu B. role driver untuk truk/LV/manhaul/support, operator untuk alat berat.")
     rpt()
 
     # ---- fleets (tanggal terakhir) ------------------------------------------
@@ -919,8 +919,8 @@ def main():
     used = {"A": set(), "B": set()}
 
     def take(uid, slot, op, kind):
-        other = roster.get((uid, "B" if slot == "A" else "A"))
-        if (uid, slot) in roster or op in used[slot] or op == other:
+        # satu operator satu slot roster di seluruh site: crew operator = slot itu (tablet menyaring roster per crew)
+        if (uid, slot) in roster or op in used["A"] or op in used["B"]:
             return False
         roster[(uid, slot)] = op
         used[slot].add(op)
@@ -945,6 +945,10 @@ def main():
                 if any(take(uid, slot, pool[(start + i) % len(pool)], kind) for i in range(len(pool))):
                     break
             assert (uid, slot) in roster, f"operator habis untuk {uid} crew {slot}"
+
+    crew_of_slot = {op: slot for (_uid, slot), op in roster.items()}
+    for o in operators:
+        o["crew"] = crew_of_slot.get(o["id"], o["crew"])
 
     def pick_roster(uid, _cls):
         return roster[(uid, "A")], roster[(uid, "B")]
@@ -988,7 +992,7 @@ def main():
     rpt("- hm_start = HM Akhir terbesar di HM (kalau tidak ada: HM pengisian terbesar di Fuel, lalu 0). initial.status dari baris HM terakhir "
         "(WH > 0 operating, BD > 0 breakdown, selain itu standby). initial.node = null: diisi Fase 4.")
     rpt("- Roster: A = operator paling sering di shift DS unit itu, B = paling sering di NS (beda orang), dan satu operator "
-        "paling banyak satu unit per crew (klaim dengan jumlah shift terbanyak menang, unit yang kalah pakai operator aslinya "
+        "paling banyak satu slot roster di seluruh site, crew operator = slot itu (klaim dengan jumlah shift terbanyak menang, unit yang kalah pakai operator aslinya "
         "berikutnya). Kalau habis: operator unit itu dari shift lain, lalu operator kelas yang sama yang belum dipakai di "
         f"crew itu, lalu operator mana saja (deterministik dari hash id). Jumlah slot per sumber: {dict(fallback_log)}.")
     rpt("- devices: IMEI palsu (86 + 13 digit hash id), FFM/DCM/TAB dikarang dari id.")
@@ -1003,6 +1007,8 @@ def main():
     for x in unit_rows:
         assert x["operators"]["A"] in op_by_id and x["operators"]["B"] in op_by_id, x
         assert x["operators"]["A"] != x["operators"]["B"], x
+        for slot in ("A", "B"):
+            assert op_by_id[x["operators"][slot]]["crew"] == slot, (x["id"], slot)
     for slot in ("A", "B"):
         dup = [o for o, n in Counter(x["operators"][slot] for x in unit_rows).items() if n > 1]
         assert not dup, f"operator dobel di crew {slot}: {dup}"
