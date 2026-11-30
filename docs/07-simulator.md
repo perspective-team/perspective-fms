@@ -77,6 +77,8 @@ interupsi: STANDBY(alasan) | BREAKDOWN | REFUEL | ISHOMA | OFFLINE (tetap jalan,
 - LV-01 (pengawas): keliling pit, berhenti 5 sampai 10 menit di front. Dipakai SCN-07.
 - LV-02 (mekanik): parkir di Workshop, berangkat kalau ada breakdown yang ditugaskan.
 
+Kelas profil nikel (`setupUnits` di `apps/simulator/src/engine.ts`, pemetaan sementara sampai Fase 6 rencana nikel): `adt` seperti dump truck (truk kalau punya fleet, parkir kalau tidak), `wheel_loader` dengan fleet jadi loader, `tower_light` dan `genset` parkir (alat diam), kelas lain (`compactor`, `manhaul`, `support`) patroli.
+
 ## 5. Model BBM
 
 ```
