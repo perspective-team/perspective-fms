@@ -1,3 +1,4 @@
+import { UNIT_ID_RE } from '@fms/shared'
 import { z } from 'zod'
 
 /**
@@ -13,8 +14,10 @@ export const QUICK_KINDS = ['operator_to_dispatcher', 'dispatcher_to_operator', 
 export const MASTER_MSG = {
   required: 'Wajib diisi.',
   number: 'Isi angka.',
-  unitId: 'Format kode unit seperti DT-110: 2 sampai 3 huruf, tanda hubung, 2 sampai 4 angka.',
-  operatorId: 'Format ID seperti OPR-1050: 3 huruf, tanda hubung, 2 sampai 4 angka.',
+  unitId:
+    'Format kode unit seperti DT-110 atau ADT 108: huruf besar dan angka, dipisah tanda hubung atau spasi.',
+  operatorId:
+    'Format ID seperti OPR-1050 atau OPR-W0001: 3 huruf, tanda hubung, boleh 1 huruf, lalu 2 sampai 4 angka.',
   delayCode: 'Format kode seperti S14: 1 huruf lalu 2 angka.',
   quickCode: 'Format kode seperti Q10 atau BC07: 1 sampai 3 huruf lalu 2 sampai 3 angka.',
   model: 'Pilih model.',
@@ -59,11 +62,7 @@ const unitFields = {
 const expectUpdatedAt = z.iso.datetime({ offset: true }).optional()
 export const unitUpdateSchema = z.object({ ...unitFields, expectUpdatedAt })
 export const unitCreateSchema = z.object({
-  id: z
-    .string()
-    .trim()
-    .toUpperCase()
-    .regex(/^[A-Z]{2,3}-\d{2,4}$/, MASTER_MSG.unitId),
+  id: z.string().trim().toUpperCase().regex(UNIT_ID_RE, MASTER_MSG.unitId),
   ...unitFields,
 })
 export type UnitCreateInput = z.infer<typeof unitCreateSchema>
@@ -94,7 +93,7 @@ export const operatorCreateSchema = z
       .string()
       .trim()
       .toUpperCase()
-      .regex(/^[A-Z]{3}-\d{2,4}$/, MASTER_MSG.operatorId),
+      .regex(/^[A-Z]{3}-[A-Z]?\d{2,4}$/, MASTER_MSG.operatorId),
     ...operatorFields,
     pin,
   })

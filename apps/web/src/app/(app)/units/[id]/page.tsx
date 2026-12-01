@@ -11,14 +11,24 @@ import { unitActive } from '@/server/modules/units/units.repository'
 
 type Props = { params: Promise<{ id: string }> }
 
+/** Pindah halaman lewat klik mengirim param masih ter-encode (`ADT%20101`), buka langsung sudah terdecode. */
+async function unitIdOf(params: Props['params']): Promise<string> {
+  const { id } = await params
+  try {
+    return decodeURIComponent(id)
+  } catch {
+    return id
+  }
+}
+
 // kode unit tidak diterjemahkan, jadi judulnya langsung kode itu; kode tidak valid pakai judul 404
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { id } = await params
+  const id = await unitIdOf(params)
   return UNIT_ID.test(id) ? { title: id } : pageTitle('Unit tidak ditemukan')()
 }
 
 export default async function UnitDetailPage({ params }: Props) {
-  const { id } = await params
+  const id = await unitIdOf(params)
   if (!UNIT_ID.test(id) || !(await unitActive(id))) notFound()
   const keys = await currentKeys()
   return (

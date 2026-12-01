@@ -126,20 +126,32 @@ async function main() {
 
   // --- 1 detik: posisi unit yang berubah ke UI + snapshot live (klien baru dapat semua unit dari snapshot)
   const sentLite = new Map<string, UnitLite>()
+  /** isi `KEYS.liveUnit` terakhir yang ditulis; unit yang sama tidak ditulis ulang, kecuali refresh penuh tiap 60 dtk (TTL 300) */
+  const sentLive = new Map<string, string>()
+  let fullAt = 0
   timers.push(
     setInterval(() => {
-      if (!proc.live) return
+      // tetap jalan saat mengejar data (warm-up): unit di peta bergerak cepat, bukan peta kosong (demo)
+      if (!proc.now) return
       const shift = shiftAt(new Date(proc.now || Date.now()))
       const shiftKey = `${shift.shiftDate}:${shift.code}`
-      const changed = changedUnits(proc.liteUnits(shiftKey), sentLite)
-      const live = proc.liveUnits(shiftKey)
+      const lite = proc.liteUnits(shiftKey)
+      const changed = changedUnits(lite, sentLite)
+      const live = proc.liveUnits(shiftKey, lite)
       const p = redis.pipeline()
       if (changed.length > 0) {
         const ev: UiEvent = { type: 'units', data: changed }
         p.publish(CHANNELS.uiEvents, JSON.stringify(ev))
       }
       p.set(KEYS.liveSnapshot, JSON.stringify(live))
-      for (const u of live) p.set(KEYS.liveUnit(u.id), JSON.stringify(u), 'EX', 300)
+      const full = Date.now() - fullAt >= 60_000
+      if (full) fullAt = Date.now()
+      for (const u of live) {
+        const json = JSON.stringify(u)
+        if (!full && sentLive.get(u.id) === json) continue
+        sentLive.set(u.id, json)
+        p.set(KEYS.liveUnit(u.id), json, 'EX', 300)
+      }
       void p.exec().catch((err) => log.warn({ err }, 'gagal publikasi posisi'))
     }, 1000),
   )

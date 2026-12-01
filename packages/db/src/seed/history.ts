@@ -106,6 +106,9 @@ export async function seedHistory(
 
   const models = new Map<string, EquipmentModel>(masterFiles.equipmentModels().map((m) => [m.id, m]))
   const units = masterFiles.units()
+  // LV mekanik profil aktif (bka: LV-02; wbn tidak punya role mekanik, pakai LV pertama)
+  const mechanicLv =
+    units.find((u) => u.role === 'mechanic')?.id ?? units.find((u) => u.class === 'light_vehicle')?.id ?? null
   const ops = masterFiles.operators()
   const opProfile = new Map([...ops.operators, ...ops.staff].map((o) => [o.id, o]))
   const fleets = masterFiles.fleets().filter((f) => f.active)
@@ -449,7 +452,7 @@ export async function seedHistory(
             mechanic_dispatched_at: new Date(disp).toISOString(),
             mechanic_arrived_at: new Date(Math.min(arr, bdInfo.end)).toISOString(),
             resolved_at: new Date(bdInfo.end).toISOString(),
-            assigned_to: 'LV-02',
+            assigned_to: mechanicLv,
             acknowledged_by: 'dispatcher',
           })
           alerts.push({

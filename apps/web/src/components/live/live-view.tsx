@@ -8,8 +8,16 @@ import { SiteMap } from '@/components/map/site-map'
 import type { LayerGroup } from '@/components/map/style'
 import { ErrorState, Skeleton } from '@/components/states/states'
 import { tr } from '@/lib/i18n'
-import { useLive } from '@/lib/live/store'
-import { useDelayCodes, useFleets, useGeofences, useRoads, useSiteMeta, useUnitsMaster } from '@/lib/queries'
+import { useLive, useUnits } from '@/lib/live/store'
+import {
+  useDelayCodes,
+  useFleets,
+  useGeofences,
+  useReasonNames,
+  useRoads,
+  useSiteMeta,
+  useUnitsMaster,
+} from '@/lib/queries'
 import { EventFeed, FeedToaster } from './event-feed'
 import { FleetPanel, UnitRow } from './fleet-panel'
 import { KpiStrip } from './kpi-strip'
@@ -29,6 +37,25 @@ const DEFAULT_LAYERS: Record<LayerGroup, boolean> = {
   signs: true,
 }
 
+/** Tersambung tapi belum ada unit: worker masih mengejar data sejak awal shift dan belum mengirim posisi. */
+function WarmupNotice() {
+  const live = useLive((s) => s.connection === 'live')
+  // berhenti di kunci pertama: tidak membuat array 302 id tiap update
+  const empty = useUnits((s) => {
+    for (const _ in s.units) return false
+    return true
+  })
+  if (!live || !empty) return null
+  return (
+    <div
+      role="status"
+      className="absolute top-3 left-1/2 -translate-x-1/2 rounded-control border border-line bg-surface-1/95 px-3 py-2 text-dense text-ink shadow-float"
+    >
+      {tr('Menyiapkan data live sejak awal shift. Unit muncul dalam beberapa menit.')}
+    </div>
+  )
+}
+
 export function LiveView({ initialUnit, canUnits }: { initialUnit: string | null; canUnits: boolean }) {
   const meta = useSiteMeta()
   const units = useUnitsMaster()
@@ -36,6 +63,7 @@ export function LiveView({ initialUnit, canUnits }: { initialUnit: string | null
   const geofences = useGeofences()
   const roads = useRoads()
   const delayCodes = useDelayCodes()
+  const reasons = useReasonNames()
   const selected = useLive((s) => s.selectedUnitId)
   const select = useLive((s) => s.select)
   const [layers, setLayers] = useState(DEFAULT_LAYERS)
@@ -133,6 +161,8 @@ export function LiveView({ initialUnit, canUnits }: { initialUnit: string | null
         <Skeleton className="absolute inset-0 rounded-none" />
       )}
 
+      <WarmupNotice />
+
       {/* panel Armada */}
       <div className="pointer-events-none absolute top-3 bottom-[88px] left-3 flex">
         {fleetOpen ? (
@@ -198,6 +228,7 @@ export function LiveView({ initialUnit, canUnits }: { initialUnit: string | null
                 key={id}
                 id={id}
                 selected={id === selected}
+                reasons={reasons}
                 onSelect={(u) => {
                   select(u)
                   setStack(null)

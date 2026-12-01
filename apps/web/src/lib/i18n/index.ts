@@ -67,6 +67,18 @@ export function localized<T>(value: T): T {
  * Hanya cocok penuh dengan `EN_DATA` atau pola `EN_PATTERNS`. Nama tempat dan teks bebas operator tetap.
  */
 export function translateData(text: string): string {
+  const hit = dataCache.get(text)
+  if (hit !== undefined) return hit
+  const out = translateUncached(text)
+  // teks live (ID unit, status, lokasi) berulang tiap detik; batasi supaya teks bebas tidak menumpuk
+  if (dataCache.size > 5000) dataCache.clear()
+  dataCache.set(text, out)
+  return out
+}
+
+const dataCache = new Map<string, string>()
+
+function translateUncached(text: string): string {
   const exact = EN_DATA[text]
   if (exact !== undefined) return exact
   for (const [re, to] of EN_PATTERNS) {

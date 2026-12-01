@@ -111,7 +111,7 @@ export function PlaybackView() {
     void import('maplibre-gl').then(({ Map: Ctor }) => {
       if (disposed || !ref.current || !meta.data) return
       const c = readThemeColors()
-      const style = buildStyle(meta.data, c, theme, false)
+      const style = buildStyle(meta.data, c, theme, false, 15) // unit bergerak: teliti di zoom dekat, sama dengan peta live
       style.layers = style.layers.filter((l) => KEEP.has(l.id))
       style.sources.track = { type: 'geojson', data: { type: 'FeatureCollection', features: [] } }
       style.sources.cursor = { type: 'geojson', data: { type: 'FeatureCollection', features: [] } }

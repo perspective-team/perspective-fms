@@ -154,7 +154,29 @@ export function displayPos(
 }
 
 const MIN_TRACK_MS = 1050
-const MAX_TRACK_MS = 2500
+/** cukup untuk unit jauh di tablet (dikirim tiap 5 dtk) */
+const MAX_TRACK_MS = 5500
+/** jeda lebih dari ini = unit tadinya diam; mulai jalan lagi dengan durasi biasa, bukan merayap */
+const PAUSE_MS = 6000
+const PAUSE_TRACK_MS = 2500
+/** durasi = jeda terakhir x 1,5: posisi berikut yang telat sedikit datang sebelum unit sampai, jadi tidak berhenti-jalan */
+const TRACK_STRETCH = 1.5
+/** unit pelan yang arahnya berbalik hampir 180 derajat sedang mundur: ikon tetap menghadap arah badan */
+const REVERSE_KMH = 8
+const REVERSE_DEG = 150
+
+function trackDuration(gap: number): number {
+  if (gap > PAUSE_MS) return PAUSE_TRACK_MS
+  return Math.min(MAX_TRACK_MS, Math.max(MIN_TRACK_MS, gap * TRACK_STRETCH))
+}
+
+function nextHeading(cur: { hdg: number } | null, u: UnitLite): number {
+  if (!cur) return u.hdg
+  // unit diam: pertahankan heading supaya ikon tidak berputar karena noise GPS
+  if (u.spd < 2) return cur.hdg
+  const turn = Math.abs(((u.hdg - cur.hdg + 540) % 360) - 180)
+  return u.spd < REVERSE_KMH && turn > REVERSE_DEG ? cur.hdg : u.hdg
+}
 
 function updateTrack(u: UnitLite) {
   const now = performance.now()
@@ -169,11 +191,10 @@ function updateTrack(u: UnitLite) {
     fromHdg: cur && !jump ? cur.hdg : u.hdg,
     toLon: u.lon,
     toLat: u.lat,
-    // unit diam: pertahankan heading supaya ikon tidak berputar karena noise GPS
-    toHdg: u.spd < 2 && cur ? cur.hdg : u.hdg,
+    toHdg: nextHeading(cur, u),
     t0: now,
     // durasi ikut jeda posisi baru (simulator kirim tiap 2 detik), jadi unit tidak jalan-berhenti
-    dur: prev ? Math.min(MAX_TRACK_MS, Math.max(MIN_TRACK_MS, now - prev.t0)) : MIN_TRACK_MS,
+    dur: prev ? trackDuration(now - prev.t0) : MIN_TRACK_MS,
   })
 }
 

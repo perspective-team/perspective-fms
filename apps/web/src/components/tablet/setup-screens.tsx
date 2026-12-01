@@ -163,6 +163,13 @@ export function LoginScreen({
     queryKey: ['tablet-roster', unitId],
     queryFn: () => api<Roster>(`/api/tablet/roster?unit=${unitId}`),
   })
+  // unit tersimpan di tablet sudah tidak ada (mis. profil site diganti): balik ke pilih unit
+  const gone = roster.error instanceof ApiError && roster.error.status === 404
+  useEffect(() => {
+    if (!gone) return
+    toast.error(tr('Unit {0} tidak ada lagi di site ini. Pilih unit tablet ini.', unitId))
+    onUnpair()
+  }, [gone, unitId, onUnpair])
   const [opId, setOpId] = useState<string | null>(null)
   const [opName, setOpName] = useState<string | null>(null)
   const [q, setQ] = useState('')

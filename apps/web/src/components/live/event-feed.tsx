@@ -2,7 +2,7 @@
 
 import { fmtTimeSec } from '@fms/domain'
 import { ChevronRight, CircleAlert, Flag, LogIn, LogOut, MapPin, MessageSquare, Truck, X } from 'lucide-react'
-import { useEffect, useMemo, useRef } from 'react'
+import { memo, useEffect, useMemo, useRef } from 'react'
 import { toast } from 'sonner'
 import { Badge } from '@/components/live/status-badge'
 import { tr } from '@/lib/i18n'
@@ -253,34 +253,56 @@ export function EventFeed({
         </p>
       ) : (
         <ol className="min-h-0 flex-1 divide-y divide-line-subtle overflow-y-auto" aria-live="polite">
-          {visible.map(({ f, p }) => {
-            const Icon = iconOf(f)
-            const title =
-              f.kind === 'zone' ? f.title.replace(/(GF-[A-Z0-9-]+)/, (m) => geofenceName(m)) : f.title
-            return (
-              <li key={f.id}>
-                <button
-                  type="button"
-                  onClick={() => f.unitId && select(f.unitId)}
-                  className="grid w-full grid-cols-[18px_1fr_auto] items-start gap-2.5 px-4 py-2.5 text-left hover:bg-surface-2"
-                >
-                  <Icon aria-hidden className={cn('mt-0.5 size-4', TONE[toneOf(f, geofenceType)].icon)} />
-                  <span className="flex min-w-0 flex-col">
-                    <span className="text-dense text-ink">{title}</span>
-                    {f.detail ? <span className="truncate text-label text-ink-2">{f.detail}</span> : null}
-                  </span>
-                  <span className="flex flex-col items-end gap-1">
-                    <Badge tone={PRIORITY_TONE[p]}>{PRIORITY_LABEL[p]}</Badge>
-                    <time className="tabular text-label text-ink-3" dateTime={f.ts}>
-                      {fmtTimeSec(f.ts)}
-                    </time>
-                  </span>
-                </button>
-              </li>
-            )
-          })}
+          {visible.map(({ f, p }) => (
+            <FeedRow
+              key={f.id}
+              f={f}
+              p={p}
+              geofenceName={geofenceName}
+              geofenceType={geofenceType}
+              select={select}
+            />
+          ))}
         </ol>
       )}
     </section>
   )
 }
+
+/** Satu baris feed; memo supaya kejadian baru tidak merender ulang 80 baris lama. */
+const FeedRow = memo(function FeedRow({
+  f,
+  p,
+  geofenceName,
+  geofenceType,
+  select,
+}: {
+  f: FeedItem
+  p: Priority
+  geofenceName: (id: string) => string
+  geofenceType: GeofenceType
+  select: (id: string) => void
+}) {
+  const Icon = iconOf(f)
+  return (
+    <li>
+      <button
+        type="button"
+        onClick={() => f.unitId && select(f.unitId)}
+        className="grid w-full grid-cols-[18px_1fr_auto] items-start gap-2.5 px-4 py-2.5 text-left hover:bg-surface-2"
+      >
+        <Icon aria-hidden className={cn('mt-0.5 size-4', TONE[toneOf(f, geofenceType)].icon)} />
+        <span className="flex min-w-0 flex-col">
+          <span className="text-dense text-ink">{zoneTitle(f, geofenceName)}</span>
+          {f.detail ? <span className="truncate text-label text-ink-2">{f.detail}</span> : null}
+        </span>
+        <span className="flex flex-col items-end gap-1">
+          <Badge tone={PRIORITY_TONE[p]}>{PRIORITY_LABEL[p]}</Badge>
+          <time className="tabular text-label text-ink-3" dateTime={f.ts}>
+            {fmtTimeSec(f.ts)}
+          </time>
+        </span>
+      </button>
+    </li>
+  )
+})

@@ -5,12 +5,13 @@
  * tanpa re-render React (baca store lewat getState). Docs: 06-design-system bagian 6, 04-architecture bagian 11.
  */
 import 'maplibre-gl/dist/maplibre-gl.css'
-import { isHauler, isLoader } from '@fms/shared'
+import { isHauler } from '@fms/shared'
 import type { Feature, FeatureCollection } from 'geojson'
+import { Loader2 } from 'lucide-react'
 import type { GeoJSONSource, Map as MlMap } from 'maplibre-gl'
 import { useEffect, useRef, useState } from 'react'
 import { tr } from '@/lib/i18n'
-import { anyTrackMoving, displayPos, useLive, useUnits } from '@/lib/live/store'
+import { anyTrackMoving, displayPos, type UnitState, useLive, useUnits } from '@/lib/live/store'
 import { useTheme } from '@/lib/theme'
 import { readThemeColors } from '@/lib/theme-colors'
 import { iconId, registerImages } from './icons'
@@ -48,14 +49,13 @@ export type UnitStack = { ids: string[]; x: number; y: number }
 const FRAME_MS = 1000 / 20
 const PULSE_FRAME_MS = 1000 / 15
 /**
- * Site besar (wbn 302 unit): unit support (dozer, grader, LV, tower light, ...) baru digambar mulai zoom ini,
- * unit produksi (hauler + alat muat) dan unit terpilih selalu tampil. Menggambar ulang 300 titik 20x per detik
- * memakan ~80% main thread di laptop 4x lebih lambat dari MacBook M-series (docs/07-simulator.md bagian beban).
+ * Site besar (wbn 302 unit) dilihat jauh: semua unit tetap digambar, tapi loop turun ke 10 fps.
+ * Menggambar ulang 300 titik 20x per detik memakan ~80% main thread di laptop lambat (docs/07-simulator.md bagian beban).
  */
-const SUPPORT_MINZOOM = 14.5
-/** Di bawah jumlah unit ini (bka 40) semua unit selalu tampil dan loop tetap 20 fps. */
-const SUPPORT_HIDE_ABOVE = 100
-/** Loop render site besar saat dilihat jauh (di bawah `SUPPORT_MINZOOM`). */
+const FAR_MINZOOM = 14.5
+/** Di bawah jumlah unit ini (bka 40) loop selalu 20 fps. */
+const FAR_ABOVE_UNITS = 100
+/** Loop render site besar saat dilihat jauh (di bawah `FAR_MINZOOM`). */
 const FAR_FRAME_MS = 1000 / 10
 const TRAIL_MS = 10 * 60_000
 // radius klik (px) untuk menganggap unit bertumpuk
@@ -108,7 +108,8 @@ export function SiteMap({
         const hiDpi = window.devicePixelRatio > 1 && window.innerWidth > 1100
         map = new MlMapCtor({
           container: ref.current,
-          style: buildStyle(meta, colors, theme, hiDpi),
+          // unit teliti ~0,15 m seperti tablet: dengan 12 (~1,2 m) truk zig-zag kiri-kanan saat di-zoom dekat
+          style: buildStyle(meta, colors, theme, hiDpi, 15),
           center: meta.center,
           zoom: meta.view.zoom,
           minZoom: meta.view.min_zoom,
@@ -219,16 +220,22 @@ export function SiteMap({
             selected: null as string | null,
             icons: iconRef.current,
             trailAt: -1,
-            hideSupport: false,
           }
           const reduce = prefersReducedMotion()
+          /** isi fitur terakhir yang dikirim ke source per unit, supaya cuma yang berubah dikirim ulang */
+          const sent = new Map<string, string>()
+          let listOf: Record<string, unknown> | null = null
+          let list: UnitState[] = []
           const frame = (now: number) => {
             raf = requestAnimationFrame(frame)
             const { units, version } = useUnits.getState()
-            const list = Object.values(units)
-            // site besar dilihat jauh: support disembunyikan dan loop 10 fps (gerak 0,1 dtk di bawah 1 piksel)
-            const hideSupport = list.length > SUPPORT_HIDE_ABOVE && m.getZoom() < SUPPORT_MINZOOM
-            if (now - last < (hideSupport ? FAR_FRAME_MS : FRAME_MS)) return
+            if (units !== listOf) {
+              listOf = units
+              list = Object.values(units)
+            }
+            // site besar dilihat jauh: loop 10 fps (gerak 0,1 dtk di bawah 1 piksel)
+            const far = list.length > FAR_ABOVE_UNITS && m.getZoom() < FAR_MINZOOM
+            if (now - last < (far ? FAR_FRAME_MS : FRAME_MS)) return
             last = now
             const { selectedUnitId, followUnit } = useLive.getState()
             if (!followUnit) followed = null
@@ -249,30 +256,29 @@ export function SiteMap({
               anyTrackMoving(now) ||
               version !== drawn.version ||
               selectedUnitId !== drawn.selected ||
-              iconRef.current !== drawn.icons ||
-              hideSupport !== drawn.hideSupport
+              iconRef.current !== drawn.icons
             if (!changed) return
-            const features: Feature[] = []
+            const add: Feature[] = []
+            const seen = new Set<string>()
             for (const u of list) {
-              if (hideSupport && u.id !== selectedUnitId && !isHauler(u.cls) && !isLoader(u.cls)) continue
               const p = displayPos(u.id, now)
               if (!p) continue
+              seen.add(u.id)
               const kind = iconRef.current[u.id] ?? 'light_vehicle'
               const loadedIcon = kind.startsWith('dump_truck') ? u.ld : true
-              features.push({
-                type: 'Feature',
-                geometry: { type: 'Point', coordinates: [p.lon, p.lat] },
-                properties: {
-                  id: u.id,
-                  st: u.st,
-                  hdg: p.hdg,
-                  icon: iconId(kind, u.st, loadedIcon),
-                  ovs: !!u.ovs,
-                  sel: u.id === selectedUnitId,
-                  // unit terpilih digambar paling atas supaya tidak tertutup truk lain
-                  z: u.id === selectedUnitId ? 4 : u.st === 'breakdown' ? 3 : isHauler(u.cls) ? 1 : 0,
-                },
-              })
+              const icon = iconId(kind, u.st, loadedIcon)
+              const sel = u.id === selectedUnitId
+              // unit terpilih digambar paling atas supaya tidak tertutup truk lain
+              const z = sel ? 4 : u.st === 'breakdown' ? 3 : isHauler(u.cls) ? 1 : 0
+              const key = `${p.lon},${p.lat},${p.hdg},${icon},${u.st},${!!u.ovs},${sel},${z}`
+              if (sent.get(u.id) !== key) {
+                sent.set(u.id, key)
+                add.push({
+                  type: 'Feature',
+                  geometry: { type: 'Point', coordinates: [p.lon, p.lat] },
+                  properties: { id: u.id, st: u.st, hdg: p.hdg, icon, ovs: !!u.ovs, sel, z },
+                })
+              }
               // jejak unit terpilih
               if (u.id === selectedUnitId) {
                 const list = trail.get(u.id) ?? []
@@ -293,14 +299,14 @@ export function SiteMap({
                 }
               }
             }
-            ;(m.getSource('units') as GeoJSONSource | undefined)?.setData({
-              type: 'FeatureCollection',
-              features,
-            })
+            const remove = [...sent.keys()].filter((id) => !seen.has(id))
+            for (const id of remove) sent.delete(id)
+            if (add.length > 0 || remove.length > 0)
+              (m.getSource('units') as GeoJSONSource | undefined)?.updateData({ add, remove })
             const tl = selectedUnitId ? trail.get(selectedUnitId) : undefined
             const trailAt = tl?.[tl.length - 1]?.t ?? 0
             const trailChanged = selectedUnitId !== drawn.selected || trailAt !== drawn.trailAt
-            drawn = { version, selected: selectedUnitId, icons: iconRef.current, trailAt, hideSupport }
+            drawn = { version, selected: selectedUnitId, icons: iconRef.current, trailAt }
             if (!trailChanged) return
             ;(m.getSource('trail') as GeoJSONSource | undefined)?.setData({
               type: 'FeatureCollection',
@@ -380,6 +386,16 @@ export function SiteMap({
   return (
     <div className={className}>
       <section ref={ref} className="h-full w-full" aria-label={tr('Peta site live')} />
+      {/* tutup peta sampai gaya, area kerja & jalan siap, supaya tidak tampil setengah jadi */}
+      {!error && (!loaded || geofences === null || roads === null) ? (
+        <div
+          role="status"
+          className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-bg text-ui text-ink-2"
+        >
+          <Loader2 className="size-6 animate-spin text-accent-text motion-reduce:animate-none" aria-hidden />
+          {tr('Menyiapkan peta')}
+        </div>
+      ) : null}
       {error ? (
         <div className="absolute inset-0 flex items-center justify-center bg-bg/80 p-6 text-center text-ui text-ink-2">
           {tr('Peta gagal dimuat: {0}. Muat ulang halaman.', error)}

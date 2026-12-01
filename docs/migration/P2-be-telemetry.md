@@ -896,15 +896,15 @@ fnm exec --using=26.12.1 git commit -m "feat(worker): consume telemetry streams 
 
 Tujuh loop lama (`perspective-fms/apps/worker/src/main.ts:132-210`) dipetakan begini:
 
-| Loop lama                                        | Baru                                                                                             |
-| ------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
-| 1 detik posisi (`132-147`)                       | timer pipeline 1.000 ms, cuma saat live                                                          |
-| 5 detik offline (`149-155`)                      | flag jatuh tempo 5.000 ms, dijalankan loop di antara batch (satu penulis), cuma saat live        |
-| 10 detik saran dispatch (`157-163`)              | flag jatuh tempo 10.000 ms, dijalankan loop, cuma saat live (bertindak tiap 60 detik waktu site) |
-| 10 detik KPI (`165-180`)                         | timer pipeline 10.000 ms + sekali saat masuk live                                                |
-| 30 detik flush BBM + `worker:state` (`182-187`)  | hilang: BBM ditulis tiap batch dan snapshot disimpan setelah tiap commit (tugas 9)               |
-| 5 menit rollup (`199-207`)                       | job pg-boss `telemetry.state-daily`, cron `*/5 * * * *`                                          |
-| 1 jam retensi + `ANALYZE` (`189-197`, `208-210`) | job pg-boss `telemetry.retention`, cron `0 * * * *`                                              |
+| Loop lama                                        | Baru                                                                                                     |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| 1 detik posisi (`132-147`)                       | timer pipeline 1.000 ms, cuma saat live (demo repo sejak 1 Des juga saat warm-up; putuskan untuk be-fms) |
+| 5 detik offline (`149-155`)                      | flag jatuh tempo 5.000 ms, dijalankan loop di antara batch (satu penulis), cuma saat live                |
+| 10 detik saran dispatch (`157-163`)              | flag jatuh tempo 10.000 ms, dijalankan loop, cuma saat live (bertindak tiap 60 detik waktu site)         |
+| 10 detik KPI (`165-180`)                         | timer pipeline 10.000 ms + sekali saat masuk live                                                        |
+| 30 detik flush BBM + `worker:state` (`182-187`)  | hilang: BBM ditulis tiap batch dan snapshot disimpan setelah tiap commit (tugas 9)                       |
+| 5 menit rollup (`199-207`)                       | job pg-boss `telemetry.state-daily`, cron `*/5 * * * *`                                                  |
+| 1 jam retensi + `ANALYZE` (`189-197`, `208-210`) | job pg-boss `telemetry.retention`, cron `0 * * * *`                                                      |
 
 pg-boss 12.38.0: `schedule(name, cron, data, { tz, missed })` menyimpan jadwal di tabel, cron dievaluasi tiap 30 detik dan tiap kejadian dibulatkan ke slot 60 detik (`OCCURRENCE_WINDOW_SECONDS` di `timekeeper.js`), jadi jadwal di bawah 1 menit tidak bisa; antrian harus sudah ada (foreign key), jadi `schedule` dipanggil setelah `startWorker` membuat antrian; data = envelope `toEnvelope({})` karena `runJob` template membaca `{ requestId, data }`; role `app` punya DML di skema `pgboss` (`scripts/boss-migrate.mjs`).
 

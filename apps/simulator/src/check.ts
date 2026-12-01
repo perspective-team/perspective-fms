@@ -42,6 +42,8 @@ type FleetAgg = {
 const agg = new Map<string, FleetAgg>()
 const suspect: Record<string, number> = {}
 let overspeed = 0
+// masuk area terlarang per geofence: simulasi normal seharusnya 0 (rute & area kerja menjauhi sump/kolam)
+const restricted: Record<string, number> = {}
 let idle = 0
 const ops: Record<string, number> = {}
 const opStatus = new Map<string, import('@fms/shared').UnitStatus>()
@@ -85,6 +87,11 @@ for (let s = 0; s < totalS; s += 60) {
       targets: f ? { loadGeofenceId: f.loadGeofenceId, dumpGeofenceId: f.dumpGeofenceId } : undefined,
     })
     if (!r) continue
+    for (const g of r.entered)
+      if (g.type === 'restricted') {
+        const k = `${g.name} (${m.unitId})`
+        restricted[k] = (restricted[k] ?? 0) + 1
+      }
     if (r.fuel) fuelByUnit.set(m.unitId, (fuelByUnit.get(m.unitId) ?? 0) + r.fuel.usedL)
     if (r.overspeed) {
       overspeed++
@@ -187,5 +194,6 @@ console.info(
   `\nTotal OB ${ob.toFixed(0)} BCM (target spec ~11.600), batubara ${coal.toFixed(0)} ton (~1.980)`,
 )
 console.info(`Overspeed ${overspeed} (target 2 sampai 6), idle ${idle}, suspect ${JSON.stringify(suspect)}`)
+console.info(`Masuk area terlarang: ${JSON.stringify(restricted)}`)
 console.info(`Event ops: ${JSON.stringify(ops)}`)
 if (fail && flag('strict')) process.exitCode = 1

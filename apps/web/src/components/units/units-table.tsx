@@ -7,6 +7,7 @@ import type { Route } from 'next'
 import Link from 'next/link'
 import { useShallow } from 'zustand/react/shallow'
 import { StatusBadge } from '@/components/live/status-badge'
+import { useShowAll } from '@/components/ui/show-all'
 import { tr } from '@/lib/i18n'
 import { siteNow, stopStarts, useUnits } from '@/lib/live/store'
 import { type FleetMaster, type UnitMaster, useReasonName } from '@/lib/queries'
@@ -51,60 +52,64 @@ export function UnitsTable({
     { key: 'hm', label: tr('HM'), num: true },
     ...(canFuel ? [{ key: 'fuel' as const, label: tr('Fuel shift'), num: true }] : []),
   ]
+  const { visible, toggle } = useShowAll(ids)
   const unitOf = new Map(master.map((u) => [u.id, u]))
   const fleetName = new Map(fleets.map((f) => [f.id, f.name]))
 
   return (
-    <div className="overflow-x-auto rounded-control border border-line bg-surface-1 lg:overflow-x-clip">
-      <table aria-label={tr('Daftar unit')} className="w-full border-separate border-spacing-0 text-ui">
-        <thead className="text-left text-label text-ink-2">
-          <tr>
-            {cols.map((c) => {
-              const active = sort.key === c.key
-              const Icon = active ? (sort.dir === 'asc' ? ArrowUp : ArrowDown) : ArrowUpDown
-              return (
-                <th
-                  key={c.key}
-                  scope="col"
-                  aria-sort={active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : undefined}
-                  className="sticky top-0 z-10 h-11 border-b border-line bg-surface-1 px-4 font-medium whitespace-nowrap"
-                >
-                  <button
-                    type="button"
-                    onClick={() => onSort(c.key)}
-                    className={cn(
-                      'inline-flex items-center gap-1.5 rounded-sign hover:text-ink focus-visible:outline-2 focus-visible:outline-accent-line',
-                      c.num && 'flex w-full justify-end',
-                      active && 'text-ink',
-                    )}
+    <>
+      <div className="overflow-x-auto rounded-control border border-line bg-surface-1 lg:overflow-x-clip">
+        <table aria-label={tr('Daftar unit')} className="w-full border-separate border-spacing-0 text-ui">
+          <thead className="text-left text-label text-ink-2">
+            <tr>
+              {cols.map((c) => {
+                const active = sort.key === c.key
+                const Icon = active ? (sort.dir === 'asc' ? ArrowUp : ArrowDown) : ArrowUpDown
+                return (
+                  <th
+                    key={c.key}
+                    scope="col"
+                    aria-sort={active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : undefined}
+                    className="sticky top-0 z-10 h-11 border-b border-line bg-surface-1 px-4 font-medium whitespace-nowrap"
                   >
-                    {c.label}
-                    <Icon
-                      className={cn('size-3.5', active ? 'text-accent-text' : 'text-ink-3')}
-                      aria-hidden
-                    />
-                  </button>
-                </th>
-              )
-            })}
-          </tr>
-        </thead>
-        <tbody>
-          {ids.map((id) => (
-            <UnitRow
-              key={id}
-              id={id}
-              unit={unitOf.get(id)}
-              fleetName={fleetName}
-              names={names}
-              summary={summary.get(id)}
-              canProduction={canProduction}
-              canFuel={canFuel}
-            />
-          ))}
-        </tbody>
-      </table>
-    </div>
+                    <button
+                      type="button"
+                      onClick={() => onSort(c.key)}
+                      className={cn(
+                        'inline-flex items-center gap-1.5 rounded-sign hover:text-ink focus-visible:outline-2 focus-visible:outline-accent-line',
+                        c.num && 'flex w-full justify-end',
+                        active && 'text-ink',
+                      )}
+                    >
+                      {c.label}
+                      <Icon
+                        className={cn('size-3.5', active ? 'text-accent-text' : 'text-ink-3')}
+                        aria-hidden
+                      />
+                    </button>
+                  </th>
+                )
+              })}
+            </tr>
+          </thead>
+          <tbody>
+            {visible.map((id) => (
+              <UnitRow
+                key={id}
+                id={id}
+                unit={unitOf.get(id)}
+                fleetName={fleetName}
+                names={names}
+                summary={summary.get(id)}
+                canProduction={canProduction}
+                canFuel={canFuel}
+              />
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {toggle}
+    </>
   )
 }
 

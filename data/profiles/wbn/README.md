@@ -4,6 +4,11 @@ Semua file di folder ini dibuat oleh `tools/wbn/build_wbn.py` dari Excel klien d
 (Excel tidak di-commit), lalu `tools/wbn/build_wbn_site.py` membuat peta `site/` dan melengkapi
 `units.json` (node awal), `fleets.json` (titik, geofence, rute, kalibrasi), `demo-scenarios.json`, dan
 `quick-messages.json`. Jangan edit manual: jalankan ulang `make wbn-data` (butuh `uv`, menjalankan keduanya).
+Area muat/buang, spur ke front, dan semua jalan dijaga jauh dari geofence `restricted` aktif (sump, kolam, lereng):
+area >= radius + 20 m, jalan >= setengah lebar + 20 m (`GPS_GAP`), dicek `Site.free()` dan assert di akhir, supaya
+tidak ada alert area terlarang tiap siklus. Spur front juga tidak boleh sejajar < 30 m dengan jalan lain (truk di
+jalan itu terbaca di spur 15 km/jam, jadi overspeed). Cek hasilnya: `SITE_PROFILE=wbn make sim-check` harus
+"Masuk area terlarang: {}" dan overspeed satu digit.
 Apa yang dibuang atau diubah, dan kenapa: `report.md`.
 
 Periode data: 29 Okt sampai 25 Nov 2026. Tanggal `YYYY-MM-DD`, shift `DS` (06:00-18:00 WIT) atau `NS`.

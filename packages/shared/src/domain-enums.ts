@@ -46,10 +46,10 @@ export const isLoader = (cls: string | null | undefined): boolean =>
 
 /**
  * Pola kode unit semua profil: batubara `DT-101`, `EX-01`; nikel WBN memakai kode asli klien dengan spasi
- * (`ADT 108`, `EXC 3012`, `LV SANY X97`, `TL 31B`). Huruf besar/angka, dipisah satu spasi atau strip.
+ * (`ADT 108`, `EXC 3012`, `LV SANY X97`, `TL 31B`, `COMPRESSOR 16`). Huruf besar/angka, dipisah satu spasi atau strip.
  * Di URL selalu lewat `encodeURIComponent`.
  */
-export const UNIT_ID_RE = /^[A-Z0-9]{1,6}(?:[ -][A-Z0-9]{1,8}){1,3}$/
+export const UNIT_ID_RE = /^[A-Z0-9]{1,10}(?:[ -][A-Z0-9]{1,8}){1,3}$/
 /** Kode operator: batubara `OPR-0001`, nikel `OPR-W0001`, staf `STF-01`. */
 export const OPERATOR_ID_RE = /^(?:OPR-W?\d{4}|STF-\d{2})$/
 

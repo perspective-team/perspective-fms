@@ -31,6 +31,7 @@ OUT = PROF / "site"
 
 ORE = ("LIM", "SAP", "LAM")
 LZ_R = 45.0  # radius area muat (m)
+GPS_GAP = 20.0  # jarak aman tepi jalan/area ke area terlarang (m): lebar lajur + simpangan GPS
 DZ_R = 50.0  # radius area buang (m)
 
 # nama peta bka -> nama WBN (node, ruas, geofence, layout, kamera, pesan cepat)
@@ -123,6 +124,14 @@ def line_dist(p, pts):
     return min(seg_dist(p, pts[i], pts[i + 1]) for i in range(len(pts) - 1))
 
 
+def seg_ring_dist(a, b, ring):
+    """Jarak terdekat ruas a-b ke ring (0 kalau memotong/masuk), dicuplik tiap 5 m."""
+    n = max(1, int(dist(a, b) / 5))
+    pts = [(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n) for k in range(n + 1)]
+    return 0.0 if any(in_poly(p, ring) for p in pts) else min(
+        min(line_dist(p, ring) for p in pts), min(seg_dist(v, a, b) for v in ring))
+
+
 def in_poly(p, ring):
     inside = False
     j = len(ring) - 1
@@ -184,6 +193,7 @@ class Site:
         self.edges = {f["properties"]["id"]: f for f in load(BKA_SITE / "road-network.geojson")["features"]}
         self.n_edge = 0
         self.tips: list[tuple[float, float]] = []  # pusat area muat/buang yang sudah dipakai
+        self.blocked: list[list[tuple[float, float]]] = []  # ring area terlarang aktif (sump, kolam)
 
     def pt(self, nid):
         return xy(self.nodes[nid]["geometry"]["coordinates"])
@@ -209,12 +219,19 @@ class Site:
     def edge_pts(self, eid):
         return [xy(c) for c in self.edges[eid]["geometry"]["coordinates"]]
 
-    def free(self, tip, r, anchor):
+    def free(self, tip, r, anchor, apart=False):
         """
         Titik `tip` (ujung spur dari `anchor`, atau `anchor` sendiri kalau titik buntu) tidak menutupi jalan lain,
         tidak terlalu dekat area lain, dan spur-nya tidak lewat area yang sudah ada.
         """
         if any(dist(tip, t) < 2 * max(r, LZ_R) + 30 for t in self.tips):
+            return False
+        # area muat/buang di tepi sump atau kolam bikin alert area terlarang tiap siklus
+        if any(in_poly(tip, ring) or line_dist(tip, ring) < r + GPS_GAP for ring in self.blocked):
+            return False
+        # jalan spur sendiri juga jangan menyerempet sump/kolam (unit lewat tepinya tiap siklus)
+        a = self.pt(anchor)
+        if any(seg_ring_dist(a, tip, ring) < 9 + GPS_GAP for ring in self.blocked):
             return False
         for nid in self.nodes:
             if nid != anchor and dist(tip, self.pt(nid)) < r + 60:
@@ -226,16 +243,21 @@ class Site:
                 continue
             if line_dist(tip, self.edge_pts(eid)) < r + 20:
                 return False
+        # spur front tidak boleh sejajar dekat jalan lain: truk di jalan itu terbaca di spur (15 km/jam) -> overspeed
+        mids = [(a[0] + (tip[0] - a[0]) * k / 10, a[1] + (tip[1] - a[1]) * k / 10) for k in range(1, 10)]
+        mids = [p for p in mids if dist(p, a) >= 50]
+        if apart and any(line_dist(p, self.edge_pts(eid)) < 30 for p in mids for eid in self.edges):
+            return False
         # spur dari titik yang sudah jadi area (mis. ROM) boleh mulai dari area itu sendiri
         return self_dead_end or all(seg_dist(t, a, tip) >= max(r, LZ_R) + 20 for t in self.tips if dist(t, a) >= 1)
 
-    def spur(self, anchor, zone_ok, r, lengths, bearings):
+    def spur(self, anchor, zone_ok, r, lengths, bearings, apart=False):
         a = self.pt(anchor)
         for L in lengths:
             for b in bearings:
                 rad = math.radians(b)
                 tip = (a[0] + L * math.sin(rad), a[1] + L * math.cos(rad))
-                if zone_ok(tip) and self.free(tip, r, anchor):
+                if zone_ok(tip) and self.free(tip, r, anchor, apart):
                     return tip
         return None
 
@@ -286,6 +308,8 @@ def main():
     bka_gf = load(BKA_SITE / "geofences.geojson")["features"]
 
     S = Site()
+    S.blocked = [[xy(c) for c in ring_of(f)] for f in bka_gf
+                 if f["properties"]["type"] == "restricted" and f["properties"].get("active", True)]
     for f in S.nodes.values():
         f["properties"]["name"] = rename(f["properties"]["name"])
     for f in S.edges.values():
@@ -304,7 +328,7 @@ def main():
     chain = ["LP03"]
     for k in range(7):
         nid = f"PF{k + 1}"
-        S.add_node(nid, "junction", f"Simpang lantai Pit BLB {k + 1}", xy([116.8352 + k * 0.0016, -0.6089]),
+        S.add_node(nid, "junction", f"Simpang lantai Pit BLB {k + 1}", xy([116.8352 + k * 0.0016, -0.6093]),
                    round(-20 + 40 * k / 6, 1))
         S.add_edge(chain[-1], nid, "PF-BLB", "Jalan lantai Pit BLB", "ramp", 25, 22)
         chain.append(nid)
@@ -335,9 +359,9 @@ def main():
     pit_rings = {}
     pit_rings.update(strips("PIT-U", {
         "BLB12": [HalfPlane(0, 116.8408, -1)],
-        "BLB10": [HalfPlane(0, 116.8408, 1), HalfPlane(0, 116.8440, -1)],
-        "BLB09": [HalfPlane(0, 116.8440, 1), HalfPlane(1, -0.6089, 1)],
-        "BLB05": [HalfPlane(0, 116.8440, 1), HalfPlane(1, -0.6089, -1)],
+        "BLB10": [HalfPlane(0, 116.8408, 1), HalfPlane(0, 116.8452, -1)],
+        "BLB09": [HalfPlane(0, 116.8452, 1), HalfPlane(1, -0.6089, 1)],
+        "BLB05": [HalfPlane(0, 116.8452, 1), HalfPlane(1, -0.6089, -1)],
     }))
     pit_rings.update(strips("PIT-S", {
         "TF5": [HalfPlane(0, 116.8440, -1)],
@@ -380,8 +404,13 @@ def main():
             S.tips.append(S.pt(dead))
         else:
             tip = None
-            for anc in anchors:
-                tip = S.spur(anc, ok, LZ_R, (130, 170), (0, 180, 30, 330, 150, 210, 60, 300, 120, 240))
+            # pilihan rapat cuma cadangan (pit sempit di samping sump), supaya area lain tidak ikut bergeser
+            for lengths, bearings in (((130, 170), (0, 180, 30, 330, 150, 210, 60, 300, 120, 240)),
+                                      ((100, 150, 210, 250), tuple(range(0, 360, 15)))):
+                for anc in anchors:
+                    tip = S.spur(anc, ok, LZ_R, lengths, bearings, apart=True)
+                    if tip:
+                        break
                 if tip:
                     break
             assert tip, f"tidak ada tempat area muat {a['pit']} {a['loader']}"
@@ -493,6 +522,18 @@ def main():
             "geometry": {"type": "Polygon", "coordinates": circle(S.pt(d["node"]), DZ_R)}})
     ids = [g["properties"]["id"] for g in gfs]
     assert len(ids) == len(set(ids)), "id geofence dobel"
+    for g in gfs:
+        if g["properties"]["type"] in ("loading", "dumping"):
+            c = S.pt(g["properties"]["node"])
+            assert S.blocked and all(
+                not in_poly(c, ring) and line_dist(c, ring) >= g["properties"]["radius_m"] + GPS_GAP
+                for ring in S.blocked), f"{g['properties']['id']} menumpuk area terlarang"
+    # tiap jalan berjarak >= setengah lebar + GPS_GAP dari area terlarang aktif, supaya unit tidak "masuk" tiap lewat
+    for eid, e in S.edges.items():
+        pts, half = S.edge_pts(eid), (e["properties"].get("width_m") or 20) / 2
+        for ring in S.blocked:
+            d = min(seg_ring_dist(pts[i], pts[i + 1], ring) for i in range(len(pts) - 1))
+            assert d >= half + GPS_GAP, f"jalan {eid} {e['properties']['road_name']} {d:.0f} m dari area terlarang"
     # pola id yang diterima API (geofences.schema.ts, routes.schema.ts)
     assert all(re.fullmatch(r"GF-[A-Z0-9-]+", i) for i in ids), ids
     assert all(re.fullmatch(r"[A-Z0-9_]{2,12}", n) for n in S.nodes), list(S.nodes)

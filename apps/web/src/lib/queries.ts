@@ -3,6 +3,7 @@
 import type { SignType } from '@fms/shared'
 import { useQuery } from '@tanstack/react-query'
 import type { FeatureCollection, Point } from 'geojson'
+import { useMemo } from 'react'
 import type { SiteMetaLite } from '@/components/map/style'
 import type { UnitHistory } from '@/server/modules/units/history.service'
 import { api } from './api'
@@ -142,6 +143,12 @@ export function useReasonName(code: string | null | undefined): string | null {
   const { data } = useDelayCodes()
   if (!code) return null
   return data?.find((d) => d.code === code)?.name ?? null
+}
+
+/** Kode delay ke nama, sekali per daftar (bukan `useReasonName` per baris di daftar ratusan unit). */
+export function useReasonNames(): Map<string, string> {
+  const { data } = useDelayCodes()
+  return useMemo(() => new Map((data ?? []).map((d) => [d.code, d.name])), [data])
 }
 
 export { reasonText } from './status'

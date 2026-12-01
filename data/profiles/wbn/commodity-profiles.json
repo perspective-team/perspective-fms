@@ -11,22 +11,6 @@
         "kind": "waste"
       },
       {
-        "code": "TOPSOIL",
-        "name": "Top soil",
-        "unit": "BCM",
-        "unit_label": "BCM",
-        "density_t_per_bcm": 1.4,
-        "kind": "waste"
-      },
-      {
-        "code": "QUARRY",
-        "name": "Quarry",
-        "unit": "BCM",
-        "unit_label": "BCM",
-        "density_t_per_bcm": 2.11,
-        "kind": "waste"
-      },
-      {
         "code": "LIM",
         "name": "Limonit",
         "unit": "WMT",
@@ -41,6 +25,22 @@
         "unit_label": "WMT",
         "density_t_per_bcm": 1.86,
         "kind": "product"
+      },
+      {
+        "code": "TOPSOIL",
+        "name": "Top soil",
+        "unit": "BCM",
+        "unit_label": "BCM",
+        "density_t_per_bcm": 1.4,
+        "kind": "waste"
+      },
+      {
+        "code": "QUARRY",
+        "name": "Quarry",
+        "unit": "BCM",
+        "unit_label": "BCM",
+        "density_t_per_bcm": 2.11,
+        "kind": "waste"
       },
       {
         "code": "LAM",

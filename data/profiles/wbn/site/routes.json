@@ -175,7 +175,7 @@
           "dir": "forward"
         }
       ],
-      "length_m": 3695.6
+      "length_m": 3651.5
     },
     {
       "id": "R-F2-RETURN",
@@ -244,7 +244,7 @@
           "dir": "forward"
         }
       ],
-      "length_m": 3695.6
+      "length_m": 3651.5
     },
     {
       "id": "R-F3-HAUL",
@@ -255,7 +255,6 @@
       "to_node": "DP_T1",
       "nodes": [
         "LP_EXC290",
-        "PF1",
         "PF2",
         "PF3",
         "PF4",
@@ -271,10 +270,6 @@
         {
           "edge": "EW13",
           "dir": "reverse"
-        },
-        {
-          "edge": "EW02",
-          "dir": "forward"
         },
         {
           "edge": "EW03",
@@ -313,7 +308,7 @@
           "dir": "forward"
         }
       ],
-      "length_m": 4329.0
+      "length_m": 4106.8
     },
     {
       "id": "R-F3-RETURN",
@@ -333,7 +328,6 @@
         "PF4",
         "PF3",
         "PF2",
-        "PF1",
         "LP_EXC290"
       ],
       "edges": [
@@ -374,15 +368,11 @@
           "dir": "reverse"
         },
         {
-          "edge": "EW02",
-          "dir": "reverse"
-        },
-        {
           "edge": "EW13",
           "dir": "forward"
         }
       ],
-      "length_m": 4329.0
+      "length_m": 4106.8
     },
     {
       "id": "R-F4-HAUL",
@@ -491,7 +481,6 @@
       "to_node": "DZ07",
       "nodes": [
         "LP_EXC288",
-        "PF1",
         "PF2",
         "PF3",
         "PF4",
@@ -510,10 +499,6 @@
         {
           "edge": "EW14",
           "dir": "reverse"
-        },
-        {
-          "edge": "EW02",
-          "dir": "forward"
         },
         {
           "edge": "EW03",
@@ -564,7 +549,7 @@
           "dir": "forward"
         }
       ],
-      "length_m": 5424.4
+      "length_m": 5202.2
     },
     {
       "id": "R-F5-RETURN",
@@ -587,7 +572,6 @@
         "PF4",
         "PF3",
         "PF2",
-        "PF1",
         "LP_EXC288"
       ],
       "edges": [
@@ -640,15 +624,11 @@
           "dir": "reverse"
         },
         {
-          "edge": "EW02",
-          "dir": "reverse"
-        },
-        {
           "edge": "EW14",
           "dir": "forward"
         }
       ],
-      "length_m": 5424.4
+      "length_m": 5202.2
     },
     {
       "id": "R-F6-HAUL",
@@ -659,7 +639,6 @@
       "to_node": "DP_T1",
       "nodes": [
         "LP_EXC287",
-        "PF2",
         "PF3",
         "PF4",
         "PF5",
@@ -674,10 +653,6 @@
         {
           "edge": "EW15",
           "dir": "reverse"
-        },
-        {
-          "edge": "EW03",
-          "dir": "forward"
         },
         {
           "edge": "EW04",
@@ -712,7 +687,7 @@
           "dir": "forward"
         }
       ],
-      "length_m": 4150.9
+      "length_m": 3928.7
     },
     {
       "id": "R-F6-RETURN",
@@ -731,7 +706,6 @@
         "PF5",
         "PF4",
         "PF3",
-        "PF2",
         "LP_EXC287"
       ],
       "edges": [
@@ -768,15 +742,11 @@
           "dir": "reverse"
         },
         {
-          "edge": "EW03",
-          "dir": "reverse"
-        },
-        {
           "edge": "EW15",
           "dir": "forward"
         }
       ],
-      "length_m": 4150.9
+      "length_m": 3928.7
     },
     {
       "id": "R-F7-HAUL",
@@ -787,7 +757,6 @@
       "to_node": "DP_T1",
       "nodes": [
         "LP_EXC282",
-        "PF2",
         "PF3",
         "PF4",
         "PF5",
@@ -802,10 +771,6 @@
         {
           "edge": "EW16",
           "dir": "reverse"
-        },
-        {
-          "edge": "EW03",
-          "dir": "forward"
         },
         {
           "edge": "EW04",
@@ -840,7 +805,7 @@
           "dir": "forward"
         }
       ],
-      "length_m": 4150.9
+      "length_m": 3928.7
     },
     {
       "id": "R-F7-RETURN",
@@ -859,7 +824,6 @@
         "PF5",
         "PF4",
         "PF3",
-        "PF2",
         "LP_EXC282"
       ],
       "edges": [
@@ -896,15 +860,11 @@
           "dir": "reverse"
         },
         {
-          "edge": "EW03",
-          "dir": "reverse"
-        },
-        {
           "edge": "EW16",
           "dir": "forward"
         }
       ],
-      "length_m": 4150.9
+      "length_m": 3928.7
     },
     {
       "id": "R-F8-HAUL",
@@ -915,7 +875,6 @@
       "to_node": "DP_T1",
       "nodes": [
         "LP_EXC217",
-        "PF3",
         "PF4",
         "PF5",
         "PF6",
@@ -929,10 +888,6 @@
         {
           "edge": "EW17",
           "dir": "reverse"
-        },
-        {
-          "edge": "EW04",
-          "dir": "forward"
         },
         {
           "edge": "EW05",
@@ -963,7 +918,7 @@
           "dir": "forward"
         }
       ],
-      "length_m": 3972.8
+      "length_m": 3750.6
     },
     {
       "id": "R-F8-RETURN",
@@ -981,7 +936,6 @@
         "PF6",
         "PF5",
         "PF4",
-        "PF3",
         "LP_EXC217"
       ],
       "edges": [
@@ -1014,15 +968,11 @@
           "dir": "reverse"
         },
         {
-          "edge": "EW04",
-          "dir": "reverse"
-        },
-        {
           "edge": "EW17",
           "dir": "forward"
         }
       ],
-      "length_m": 3972.8
+      "length_m": 3750.6
     },
     {
       "id": "R-F9-HAUL",
@@ -1086,7 +1036,7 @@
           "dir": "forward"
         }
       ],
-      "length_m": 4712.0
+      "length_m": 4667.9
     },
     {
       "id": "R-F9-RETURN",
@@ -1150,7 +1100,7 @@
           "dir": "forward"
         }
       ],
-      "length_m": 4712.0
+      "length_m": 4667.9
     },
     {
       "id": "R-F10-HAUL",
@@ -1214,7 +1164,7 @@
           "dir": "forward"
         }
       ],
-      "length_m": 4712.0
+      "length_m": 4667.9
     },
     {
       "id": "R-F10-RETURN",
@@ -1278,7 +1228,7 @@
           "dir": "forward"
         }
       ],
-      "length_m": 4712.0
+      "length_m": 4667.9
     },
     {
       "id": "R-F11-HAUL",
@@ -1289,7 +1239,6 @@
       "to_node": "DZ10",
       "nodes": [
         "LP_EXC245",
-        "PF3",
         "PF4",
         "PF5",
         "PF6",
@@ -1306,10 +1255,6 @@
         {
           "edge": "EW18",
           "dir": "reverse"
-        },
-        {
-          "edge": "EW04",
-          "dir": "forward"
         },
         {
           "edge": "EW05",
@@ -1352,7 +1297,7 @@
           "dir": "forward"
         }
       ],
-      "length_m": 5068.2
+      "length_m": 4846.0
     },
     {
       "id": "R-F11-RETURN",
@@ -1373,7 +1318,6 @@
         "PF6",
         "PF5",
         "PF4",
-        "PF3",
         "LP_EXC245"
       ],
       "edges": [
@@ -1418,15 +1362,11 @@
           "dir": "reverse"
         },
         {
-          "edge": "EW04",
-          "dir": "reverse"
-        },
-        {
           "edge": "EW18",
           "dir": "forward"
         }
       ],
-      "length_m": 5068.2
+      "length_m": 4846.0
     },
     {
       "id": "R-F12-HAUL",
@@ -1555,10 +1495,8 @@
       "to_node": "DZ07",
       "nodes": [
         "LP_EXC289",
-        "PF4",
-        "PF5",
-        "PF6",
-        "PF7",
+        "LP03",
+        "LP01",
         "PU_TOP",
         "J3",
         "J2",
@@ -1573,20 +1511,12 @@
           "dir": "reverse"
         },
         {
-          "edge": "EW05",
-          "dir": "forward"
+          "edge": "E11",
+          "dir": "reverse"
         },
         {
-          "edge": "EW06",
-          "dir": "forward"
-        },
-        {
-          "edge": "EW07",
-          "dir": "forward"
-        },
-        {
-          "edge": "EW08",
-          "dir": "forward"
+          "edge": "E10",
+          "dir": "reverse"
         },
         {
           "edge": "E05",
@@ -1613,7 +1543,7 @@
           "dir": "forward"
         }
       ],
-      "length_m": 4890.1
+      "length_m": 5244.0
     },
     {
       "id": "R-F13-RETURN",
@@ -1630,10 +1560,8 @@
         "J2",
         "J3",
         "PU_TOP",
-        "PF7",
-        "PF6",
-        "PF5",
-        "PF4",
+        "LP01",
+        "LP03",
         "LP_EXC289"
       ],
       "edges": [
@@ -1662,27 +1590,19 @@
           "dir": "forward"
         },
         {
-          "edge": "EW08",
-          "dir": "reverse"
+          "edge": "E10",
+          "dir": "forward"
         },
         {
-          "edge": "EW07",
-          "dir": "reverse"
-        },
-        {
-          "edge": "EW06",
-          "dir": "reverse"
-        },
-        {
-          "edge": "EW05",
-          "dir": "reverse"
+          "edge": "E11",
+          "dir": "forward"
         },
         {
           "edge": "EW19",
           "dir": "forward"
         }
       ],
-      "length_m": 4890.1
+      "length_m": 5244.0
     },
     {
       "id": "R-F14-HAUL",
@@ -1741,7 +1661,7 @@
           "dir": "forward"
         }
       ],
-      "length_m": 4533.9
+      "length_m": 4489.8
     },
     {
       "id": "R-F14-RETURN",
@@ -1800,7 +1720,7 @@
           "dir": "forward"
         }
       ],
-      "length_m": 4533.9
+      "length_m": 4489.8
     },
     {
       "id": "R-F15-HAUL",
@@ -1939,6 +1859,7 @@
       "to_node": "DZ18",
       "nodes": [
         "LP_EXC181",
+        "PF5",
         "PF6",
         "PF7",
         "PU_TOP",
@@ -1949,6 +1870,10 @@
         {
           "edge": "EW24",
           "dir": "reverse"
+        },
+        {
+          "edge": "EW06",
+          "dir": "forward"
         },
         {
           "edge": "EW07",
@@ -1967,7 +1892,7 @@
           "dir": "forward"
         }
       ],
-      "length_m": 1874.2
+      "length_m": 2128.2
     },
     {
       "id": "R-F16-RETURN",
@@ -1982,6 +1907,7 @@
         "PU_TOP",
         "PF7",
         "PF6",
+        "PF5",
         "LP_EXC181"
       ],
       "edges": [
@@ -2002,11 +1928,15 @@
           "dir": "reverse"
         },
         {
+          "edge": "EW06",
+          "dir": "reverse"
+        },
+        {
           "edge": "EW24",
           "dir": "forward"
         }
       ],
-      "length_m": 1874.2
+      "length_m": 2128.2
     },
     {
       "id": "R-F17-HAUL",
@@ -2017,10 +1947,8 @@
       "to_node": "DP_T1",
       "nodes": [
         "LP_EXC283",
-        "PF4",
-        "PF5",
-        "PF6",
-        "PF7",
+        "LP03",
+        "LP01",
         "PU_TOP",
         "J3",
         "DT_IN",
@@ -2032,20 +1960,12 @@
           "dir": "reverse"
         },
         {
-          "edge": "EW05",
-          "dir": "forward"
+          "edge": "E11",
+          "dir": "reverse"
         },
         {
-          "edge": "EW06",
-          "dir": "forward"
-        },
-        {
-          "edge": "EW07",
-          "dir": "forward"
-        },
-        {
-          "edge": "EW08",
-          "dir": "forward"
+          "edge": "E10",
+          "dir": "reverse"
         },
         {
           "edge": "E05",
@@ -2060,7 +1980,7 @@
           "dir": "forward"
         }
       ],
-      "length_m": 3794.7
+      "length_m": 4148.6
     },
     {
       "id": "R-F17-RETURN",
@@ -2074,10 +1994,8 @@
         "DT_IN",
         "J3",
         "PU_TOP",
-        "PF7",
-        "PF6",
-        "PF5",
-        "PF4",
+        "LP01",
+        "LP03",
         "LP_EXC283"
       ],
       "edges": [
@@ -2094,27 +2012,19 @@
           "dir": "forward"
         },
         {
-          "edge": "EW08",
-          "dir": "reverse"
+          "edge": "E10",
+          "dir": "forward"
         },
         {
-          "edge": "EW07",
-          "dir": "reverse"
-        },
-        {
-          "edge": "EW06",
-          "dir": "reverse"
-        },
-        {
-          "edge": "EW05",
-          "dir": "reverse"
+          "edge": "E11",
+          "dir": "forward"
         },
         {
           "edge": "EW20",
           "dir": "forward"
         }
       ],
-      "length_m": 3794.7
+      "length_m": 4148.6
     }
   ]
 }

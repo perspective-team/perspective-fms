@@ -13,7 +13,6 @@ Dari profil nikel WBN (1 Des, `feat/nickel-wbn-seed`, rencana `docs/superpowers/
 - **Tonase per trip**: sheet MTD Outlook klien menghitung volume dari 33,984 t/trip, sedangkan penagihan (`Ton (WBN)`) memakai 32,5 t. Asumsi: FMS memakai 32,5 t, jadi BCM sekitar 4,4% di bawah angka Outlook klien.
 - **Roster operator**: hampir separuh unit tidak punya operator tetap di Excel. Asumsi: diisi operator lain dengan kelas unit yang sama, dan crew operator mengikuti slot rosternya (A atau B), jadi operator yang di Excel kerja di dua shift tercatat di satu crew saja.
 - **Form P2H LV, tower light, genset**: tidak ada formulir di Excel. Asumsi: LV memakai form DTH (FR.STM.MO-002), tower light dan genset cuma diminta HM awal.
-- **Unit pendukung di zoom jauh**: dengan 302 unit, unit pendukung disembunyikan di bawah zoom 14,5 supaya peta tidak patah di laptop lambat (`SUPPORT_MINZOOM` di `site-map.tsx`). Unit produksi dan unit terpilih tetap tampil. Asumsi: dibiarkan aktif. Konfirmasi kalau tetap mau semua tampil.
 - **Koordinat site asli**: tidak ada di Excel. Asumsi: peta fiktif dipakai, nama pit dan dump diganti nama asli. Kalau ada file DXF/peta site WBN, peta bisa dibikin ulang.
 
 Dari perbaikan audit Tahap 1 (15 Nov, `fix/audit-tahap-1`):
@@ -90,6 +89,8 @@ Dari feedback 8 Nov malam (docs/13) dan PDF review teman Abel (Grup D):
 - **Ritase per jam per fleet di Ringkasan untuk 7 hari/MTD**: Keputusan sementara: rata-rata per jam dinding per hari (06.00 sampai 05.00), bukan garis waktu panjang. (bisa diubah)
 
 ## Sudah dijawab
+
+- **Unit pendukung di zoom jauh** (1 Des): Abel minta tampil semua. Penyaringan dihapus, loop peta 10 fps di zoom jauh tetap.
 
 ### 11 Nov 2026 (feedback meeting 8 Nov, docs/14)
 

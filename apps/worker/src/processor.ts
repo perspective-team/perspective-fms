@@ -1221,8 +1221,9 @@ export class Processor {
     return label
   }
 
-  liveUnits(shiftKey: string): UnitLive[] {
-    return this.liteUnits(shiftKey).map((l) => {
+  /** `lite`: hasil `liteUnits` yang sudah dihitung di tick yang sama (supaya tidak dihitung 2x). */
+  liveUnits(shiftKey: string, lite: UnitLite[] = this.liteUnits(shiftKey)): UnitLive[] {
+    return lite.map((l) => {
       const u = this.units.get(l.id) as LiveUnit
       const info = this.ctx.units.get(l.id)
       return {

@@ -822,7 +822,12 @@ export const EN: Record<string, string> = {
   Armada: 'Fleet',
   'Ciutkan panel armada': 'Collapse fleet panel',
   'Cari unit': 'Search units',
-  'Cari unit, contoh DT-204': 'Search units, for example DT-204',
+  'Cari kode unit': 'Search unit code',
+  'Unit {0} tidak ada lagi di site ini. Pilih unit tablet ini.':
+    'Unit {0} no longer exists at this site. Choose the unit for this tablet.',
+  'Menyiapkan peta': 'Preparing map',
+  'Menyiapkan data live sejak awal shift. Unit muncul dalam beberapa menit.':
+    'Preparing live data from the start of the shift. Units appear in a few minutes.',
   'Filter status': 'Status filter',
   'Filter prioritas': 'Priority filter',
   'Sangat penting': 'Very important',
@@ -867,6 +872,7 @@ export const EN: Record<string, string> = {
   'Memuat data unit': 'Loading unit data',
   'Tutup detail unit': 'Close unit details',
   'Tutup notifikasi': 'Close notification',
+  'Tutup semua notifikasi ({0})': 'Close all notifications ({0})',
   'Fleet {0}': 'Fleet {0}',
   Aktivitas: 'Activity',
   Speed: 'Speed',
@@ -978,10 +984,10 @@ export const EN: Record<string, string> = {
   'Boleh pakai isian {loader}, {lokasi}, atau {jam}.': 'You can use the fields {loader}, {lokasi}, or {jam}.',
   'Wajib diisi.': 'Required.',
   'Isi angka.': 'Enter a number.',
-  'Format kode unit seperti DT-110: 2 sampai 3 huruf, tanda hubung, 2 sampai 4 angka.':
-    'Unit code format like DT-110: 2 to 3 letters, a hyphen, 2 to 4 digits.',
-  'Format ID seperti OPR-1050: 3 huruf, tanda hubung, 2 sampai 4 angka.':
-    'ID format like OPR-1050: 3 letters, a hyphen, 2 to 4 digits.',
+  'Format kode unit seperti DT-110 atau ADT 108: huruf besar dan angka, dipisah tanda hubung atau spasi.':
+    'Unit code format like DT-110 or ADT 108: capital letters and digits, separated by a hyphen or a space.',
+  'Format ID seperti OPR-1050 atau OPR-W0001: 3 huruf, tanda hubung, boleh 1 huruf, lalu 2 sampai 4 angka.':
+    'ID format like OPR-1050 or OPR-W0001: 3 letters, a hyphen, an optional letter, then 2 to 4 digits.',
   'Format kode seperti S14: 1 huruf lalu 2 angka.': 'Code format like S14: 1 letter then 2 digits.',
   'Format kode seperti Q10 atau BC07: 1 sampai 3 huruf lalu 2 sampai 3 angka.':
     'Code format like Q10 or BC07: 1 to 3 letters then 2 to 3 digits.',

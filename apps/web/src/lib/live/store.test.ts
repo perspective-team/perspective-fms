@@ -14,11 +14,43 @@ describe('live unit tracks', () => {
   })
   afterEach(() => vi.restoreAllMocks())
 
-  it('stretches motion over the real gap between positions, so units do not stop and go', () => {
+  it('stretches motion to 1.5x the gap between positions, so a late position does not stop the unit', () => {
     useUnits.getState().applyLite([unit(117, -1)])
     now += 2000
     useUnits.getState().applyLite([unit(117.0001, -1)])
-    expect(tracks.get('DT-101')?.dur).toBe(2000)
+    expect(tracks.get('DT-101')?.dur).toBe(3000)
+    // posisi berikut telat (3 dtk, bukan 2): unit masih bergerak
+    now += 2900
+    expect(anyTrackMoving(now)).toBe(true)
+  })
+
+  it('keeps far tablet units (sent every 5 s) moving instead of stop and go', () => {
+    useUnits.getState().applyLite([unit(117, -1)])
+    now += 5000
+    useUnits.getState().applyLite([unit(117.0001, -1)])
+    now += 4900
+    expect(anyTrackMoving(now)).toBe(true)
+  })
+
+  it('uses a short default after a long pause, so a unit that starts again does not crawl', () => {
+    useUnits.getState().applyLite([unit(117, -1)])
+    now += 60_000
+    useUnits.getState().applyLite([unit(117.0001, -1)])
+    expect(tracks.get('DT-101')?.dur).toBe(2500)
+  })
+
+  it('keeps the icon heading when a slow unit reverses (heading flips about 180)', () => {
+    useUnits.getState().applyLite([unit(117, -1)])
+    now += 2000
+    useUnits.getState().applyLite([{ ...unit(117.00001, -1), spd: 4, hdg: 270 }])
+    expect(tracks.get('DT-101')?.toHdg).toBe(90)
+  })
+
+  it('follows a real turn at speed', () => {
+    useUnits.getState().applyLite([unit(117, -1)])
+    now += 2000
+    useUnits.getState().applyLite([{ ...unit(117.0001, -1), spd: 30, hdg: 270 }])
+    expect(tracks.get('DT-101')?.toHdg).toBe(270)
   })
 
   it('ignores a repeated position and keeps the running motion', () => {

@@ -4,11 +4,12 @@ import { classifyMatchFactor, fmtNumber } from '@fms/domain'
 import { type FleetLive, isHauler, type UnitStatus } from '@fms/shared'
 import { ChevronLeft, Search } from 'lucide-react'
 import { memo, useMemo, useState } from 'react'
+import { useShallow } from 'zustand/react/shallow'
 import { OutTrucksNote } from '@/components/dispatch/out-trucks-note'
 import { Badge } from '@/components/live/status-badge'
 import { localized, tr } from '@/lib/i18n'
 import { useLive, useUnits, useUnitsField } from '@/lib/live/store'
-import { type FleetMaster, type UnitMaster, useReasonName } from '@/lib/queries'
+import { type FleetMaster, type UnitMaster, useReasonNames } from '@/lib/queries'
 import { ACTIVITY_LABEL, STATUS_DOT, STATUS_LABEL, STATUS_ORDER, STATUS_TONE } from '@/lib/status'
 import { cn } from '@/lib/utils'
 
@@ -47,6 +48,7 @@ export function FleetPanel({
   const kpiFleets = useLive((s) => s.kpi?.fleets)
   const selected = useLive((s) => s.selectedUnitId)
   const select = useLive((s) => s.select)
+  const reasons = useReasonNames()
   const [q, setQ] = useState('')
   const [status, setStatus] = useState<UnitStatus | 'all'>('all')
 
@@ -115,7 +117,7 @@ export function FleetPanel({
             id="unit-search"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder={tr('Cari unit, contoh DT-204')}
+            placeholder={tr('Cari kode unit')}
             className="h-8 w-full rounded-control border border-line bg-surface-2 pr-2 pl-8 text-dense text-ink placeholder:text-ink-3 focus-visible:outline-2 focus-visible:outline-accent-line"
           />
         </label>
@@ -183,7 +185,7 @@ export function FleetPanel({
               </div>
               <ul className="pb-1">
                 {ids.map((id) => (
-                  <UnitRow key={id} id={id} selected={id === selected} onSelect={select} />
+                  <UnitRow key={id} id={id} selected={id === selected} onSelect={select} reasons={reasons} />
                 ))}
               </ul>
             </div>
@@ -199,16 +201,21 @@ export const UnitRow = memo(function UnitRow({
   id,
   selected,
   onSelect,
+  reasons,
 }: {
   id: string
   selected: boolean
   onSelect: (id: string) => void
+  /** dari `useReasonNames()` di induk */
+  reasons: Map<string, string>
 }) {
-  const st = useUnits((s) => s.units[id]?.st)
-  const act = useUnits((s) => s.units[id]?.act)
-  const spd = useUnits((s) => s.units[id]?.spd)
-  const rs = useUnits((s) => s.units[id]?.rs)
-  const reasonName = useReasonName(rs)
+  const { st, act, spd, rs } = useUnits(
+    useShallow((s) => {
+      const u = s.units[id]
+      return { st: u?.st, act: u?.act, spd: u?.spd, rs: u?.rs }
+    }),
+  )
+  const reasonName = rs ? (reasons.get(rs) ?? null) : null
   const showActivity = (st === 'operating' || st === 'delay') && act
   const withReason = st === 'standby' || st === 'maintenance' || st === 'delay'
   return (

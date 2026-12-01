@@ -1054,11 +1054,12 @@ def main():
         "nickel_wbn": {
             "label": "Nikel laterit (WBN)",
             "materials": [
+                # bertarget dulu: kotak KPI ambil 3 material pertama, QUARRY/TOPSOIL/LAM tidak punya plan sendiri di Excel
                 {"code": "WASTE", "name": "Waste", "unit": "BCM", "unit_label": "BCM", "density_t_per_bcm": FACTOR["WASTE"], "kind": "waste"},
-                {"code": "TOPSOIL", "name": "Top soil", "unit": "BCM", "unit_label": "BCM", "density_t_per_bcm": FACTOR["TOPSOIL"], "kind": "waste"},
-                {"code": "QUARRY", "name": "Quarry", "unit": "BCM", "unit_label": "BCM", "density_t_per_bcm": FACTOR["QUARRY"], "kind": "waste"},
                 {"code": "LIM", "name": "Limonit", "unit": "WMT", "unit_label": "WMT", "density_t_per_bcm": FACTOR["LIM"], "kind": "product"},
                 {"code": "SAP", "name": "Saprolit", "unit": "WMT", "unit_label": "WMT", "density_t_per_bcm": FACTOR["SAP"], "kind": "product"},
+                {"code": "TOPSOIL", "name": "Top soil", "unit": "BCM", "unit_label": "BCM", "density_t_per_bcm": FACTOR["TOPSOIL"], "kind": "waste"},
+                {"code": "QUARRY", "name": "Quarry", "unit": "BCM", "unit_label": "BCM", "density_t_per_bcm": FACTOR["QUARRY"], "kind": "waste"},
                 {"code": "LAM", "name": "LAM", "unit": "WMT", "unit_label": "WMT", "density_t_per_bcm": FACTOR["LAM"], "kind": "product",
                  "note": "Kepanjangan LAM belum diketahui; faktor BCM diasumsikan sama dengan LIM"},
             ],
