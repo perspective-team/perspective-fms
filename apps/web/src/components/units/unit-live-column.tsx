@@ -1,6 +1,7 @@
 'use client'
 
 import { fmtDateTime, fmtDuration, fmtNumber, fmtQty, fmtTime, fmtTimeSec, shiftAt } from '@fms/domain'
+import { isHauler } from '@fms/shared'
 import { History, MessageSquare, Send } from 'lucide-react'
 import Link from 'next/link'
 import { useMemo } from 'react'
@@ -91,7 +92,7 @@ export function UnitLiveColumn({
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
             <StatusBadge status={u.st} reason={reasonText(u.rs, reasonName)} className="text-dense" />
             {u.act && (u.st === 'operating' || u.st === 'delay') ? <ActivityBadge activity={u.act} /> : null}
-            {master?.cls === 'dump_truck' ? <LoadBadge loaded={u.ld} /> : null}
+            {isHauler(master?.cls) ? <LoadBadge loaded={u.ld} /> : null}
           </div>
         ) : (
           <p className="text-ui text-ink-2">

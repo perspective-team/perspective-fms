@@ -20,9 +20,10 @@ import {
   fmtWeekdayDate,
   formatSta,
   parseHm,
-  SITE_TZ,
+  DEFAULT_SITE_TZ as SITE_TZ,
   setDisplayTimeZone,
   setLocaleResolver,
+  setSiteTimeZone,
   staOffsets,
   tzLabel,
 } from './format'
@@ -100,6 +101,18 @@ describe('format id-ID', () => {
       setDisplayTimeZone('Europe/London')
       expect(displayTimeZone()).toBe(SITE_TZ)
       expect(tzLabel()).toBe('WITA')
+    })
+
+    it('profil wbn: tanpa pilihan tampilan, jam dan label ikut zona site (WIT)', () => {
+      setSiteTimeZone('Asia/Jayapura')
+      try {
+        setDisplayTimeZone('Europe/London')
+        expect(displayTimeZone()).toBe('Asia/Jayapura')
+        expect(tzLabel()).toBe('WIT')
+        expect(fmtTime(d)).toBe('01.30')
+      } finally {
+        setSiteTimeZone(SITE_TZ)
+      }
     })
   })
 

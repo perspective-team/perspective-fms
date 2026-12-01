@@ -1,5 +1,5 @@
 import 'server-only'
-import type { FleetCalibration } from '@fms/shared'
+import { type FleetCalibration, HAULER_CLASSES, LOADER_CLASSES } from '@fms/shared'
 import { db, type Tx } from '../../db'
 
 export type FleetRow = {
@@ -81,7 +81,7 @@ export type LoaderRow = {
   areaMaterial: string | null
 }
 
-/** Excavator aktif + area muat (geofence loading yang `loader_unit_id`-nya excavator ini, aktif dulu). */
+/** Alat muat aktif (excavator/wheel loader) + area muat (geofence loading yang `loader_unit_id`-nya alat ini, aktif dulu). */
 export async function loaderRows(): Promise<LoaderRow[]> {
   return db()<LoaderRow[]>`
     SELECT u.id AS unit_id, u.model_id, m.specs,
@@ -94,7 +94,7 @@ export async function loaderRows(): Promise<LoaderRow[]> {
       WHERE type = 'loading' AND loader_unit_id = u.id
       ORDER BY is_active DESC, id LIMIT 1
     ) g ON true
-    WHERE u.class = 'excavator' AND u.is_active
+    WHERE u.class = ANY(${LOADER_CLASSES}::text[]) AND u.is_active
     ORDER BY u.id`
 }
 
@@ -119,7 +119,7 @@ export async function truckRows(): Promise<TruckRow[]> {
     FROM unit u
     JOIN equipment_model m ON m.id = u.model_id
     LEFT JOIN fleet_assignment fa ON fa.unit_id = u.id AND fa.ended_at IS NULL
-    WHERE u.class = 'dump_truck' AND u.is_active
+    WHERE u.class = ANY(${HAULER_CLASSES}::text[]) AND u.is_active
     ORDER BY u.id`
 }
 

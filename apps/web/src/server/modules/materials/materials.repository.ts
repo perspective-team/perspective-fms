@@ -1,6 +1,12 @@
 import 'server-only'
 import { loadMaterials, loadModelPayloads, type MaterialRow, materialUsage } from '@fms/db'
-import type { MaterialCreateInput, MaterialPatchInput, MaterialUsage, TruckModelLite } from '@fms/shared'
+import {
+  HAULER_CLASSES,
+  type MaterialCreateInput,
+  type MaterialPatchInput,
+  type MaterialUsage,
+  type TruckModelLite,
+} from '@fms/shared'
 import { db, type Tx } from '../../db'
 
 type Sql = ReturnType<typeof db> | Tx
@@ -11,7 +17,7 @@ export const usage = (since: Date, sql: Sql = db()) => materialUsage(sql, since)
 
 export async function truckModels(sql: Sql = db()): Promise<TruckModelLite[]> {
   return sql<TruckModelLite[]>`
-    SELECT id, brand, model FROM equipment_model WHERE class = 'dump_truck' ORDER BY id`
+    SELECT id, brand, model FROM equipment_model WHERE class = ANY(${HAULER_CLASSES}::text[]) ORDER BY id`
 }
 
 export async function findForUpdate(tx: Sql, code: string): Promise<MaterialRow | null> {

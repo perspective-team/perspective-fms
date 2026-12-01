@@ -5,8 +5,16 @@
  * 1 sampai 2 selisih BBM per minggu, pencapaian 85 sampai 105% target. Sumber data `backfill`.
  */
 
-import { INITIAL_SCHEDULE, shiftAtIn, shiftByDateIn, simLoginDelayMs, siteDate } from '@fms/domain'
+import {
+  INITIAL_SCHEDULE,
+  shiftAtIn,
+  shiftByDateIn,
+  simLoginDelayMs,
+  siteDate,
+  startOfSiteDay,
+} from '@fms/domain'
 import { createLocator, type SiteGeo } from '@fms/domain/location'
+import { isHauler } from '@fms/shared'
 import { loadSiteConfig } from '@fms/shared/config'
 import { type EquipmentModel, masterFiles, siteFiles } from '@fms/shared/master'
 import type { Db } from '../client'
@@ -98,6 +106,9 @@ export async function seedHistory(
 
   const models = new Map<string, EquipmentModel>(masterFiles.equipmentModels().map((m) => [m.id, m]))
   const units = masterFiles.units()
+  // LV mekanik profil aktif (bka: LV-02; wbn tidak punya role mekanik, pakai LV pertama)
+  const mechanicLv =
+    units.find((u) => u.role === 'mechanic')?.id ?? units.find((u) => u.class === 'light_vehicle')?.id ?? null
   const ops = masterFiles.operators()
   const opProfile = new Map([...ops.operators, ...ops.staff].map((o) => [o.id, o]))
   const fleets = masterFiles.fleets().filter((f) => f.active)
@@ -169,7 +180,6 @@ export async function seedHistory(
   const ishoma = cfg.schedule.ishoma
   /** BBM terbakar sejak isi terakhir per truk (berlanjut antar shift), mulai acak */
   const sinceRefuel = new Map<string, number>()
-  const tz = 8 * H
 
   for (let shiftStart = from; shiftStart < cutoff; ) {
     const shift = shiftAtIn(INITIAL_SCHEDULE, new Date(shiftStart))
@@ -200,8 +210,8 @@ export async function seedHistory(
     const ishStart = (() => {
       if (!ish) return null
       const [h, m] = ish.window[0].split(':').map(Number)
-      const local = new Date(shiftStart + tz)
-      let t = Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate(), h ?? 0, m ?? 0) - tz
+      // jam ISHOMA di zona site profil aktif (Indonesia tanpa jam musim panas: hari = 24 jam)
+      let t = startOfSiteDay(new Date(shiftStart)).getTime() + ((h ?? 0) * 60 + (m ?? 0)) * 60_000
       if (t < shiftStart) t += 86_400_000
       return t
     })()
@@ -442,7 +452,7 @@ export async function seedHistory(
             mechanic_dispatched_at: new Date(disp).toISOString(),
             mechanic_arrived_at: new Date(Math.min(arr, bdInfo.end)).toISOString(),
             resolved_at: new Date(bdInfo.end).toISOString(),
-            assigned_to: 'LV-02',
+            assigned_to: mechanicLv,
             acknowledged_by: 'dispatcher',
           })
           alerts.push({
@@ -631,7 +641,10 @@ export async function seedHistory(
   }
 
   // unit support & LV: operasi sepanjang shift kecuali S04 (cukup untuk model waktu)
-  for (const u of units.filter((x) => x.class !== 'dump_truck' && x.class !== 'excavator')) {
+  // hauler & excavator diisi lewat fleet di atas; wheel loader cuma kalau jadi alat muat fleet aktif
+  const fleetUnit = (x: { id: string; class: string }) =>
+    isHauler(x.class) || x.class === 'excavator' || fleets.some((f) => f.loader_id === x.id)
+  for (const u of units.filter((x) => !fleetUnit(x))) {
     for (let s = from; s < cutoff; ) {
       const sh = shiftAtIn(INITIAL_SCHEDULE, new Date(s))
       const e = Math.min(sh.end.getTime(), cutoff)
@@ -1004,30 +1017,6 @@ function buildSimSessions(p: {
       const login = start + simLoginDelayMs(p.rng.next(), p.rng.next())
       if (!op) continue
       const kind = unitKindOf(u.role ?? null, u.class)
-      const statusMs = new Map<string, number>()
-      for (const i of intervalsBy.get(u.id) ?? []) {
-        const ov = Math.min(i.end, logout) - Math.max(i.start, login)
-        if (ov > 0) statusMs.set(i.status, (statusMs.get(i.status) ?? 0) + ov)
-      }
-      const statusSeconds: Record<string, number> = {}
-      for (const [st, ms] of statusMs) statusSeconds[st] = Math.round(ms / 1000)
-      let cyclesN: number | null = null
-      let production: { material: string; qty: number; unit: string }[] | null = null
-      if (kind !== 'support') {
-        const own = ((kind === 'hauler' ? haulBy : loadBy).get(u.id) ?? []).filter(
-          (c) => c.at >= login && c.at < logout,
-        )
-        cyclesN = own.length
-        const byMat = new Map<string, number>()
-        for (const c of own) byMat.set(c.material, (byMat.get(c.material) ?? 0) + c.payload)
-        production = [...byMat.entries()]
-          .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
-          .map(([material, qty]) => ({
-            material,
-            qty: Math.round(qty * 100) / 100,
-            unit: p.materialUnit.get(material) ?? '',
-          }))
-      }
       const loginAt = new Date(login)
       out.push({
         unit_id: u.id,
@@ -1037,18 +1026,67 @@ function buildSimSessions(p: {
         login_at: loginAt.toISOString(),
         logout_at: new Date(logout).toISOString(),
         p2h: simP2h(loginAt),
-        summary: {
-          workSeconds: Math.round((logout - login) / 1000),
-          statusSeconds,
-          cycles: cyclesN,
-          production,
-          unitKind: kind,
+        summary: summarizeSession({
+          kind,
+          login,
+          logout,
+          intervals: intervalsBy.get(u.id) ?? [],
+          cycles: kind === 'support' ? [] : ((kind === 'hauler' ? haulBy : loadBy).get(u.id) ?? []),
+          materialUnit: p.materialUnit,
           hmStart: null,
           hmEnd: null,
-        },
+        }),
       })
     }
     s = sh.end.getTime()
   }
   return out
+}
+
+/**
+ * Ringkasan sesi histori dari array di memori, aturan sama dengan `sessionSummary` (dijaga history.test.ts):
+ * detik per status yang beririsan [login, logout), ritase + produksi per material untuk hauler/loader.
+ * `cycles` = ritase unit itu (hauler) atau yang dimuatnya (loader), `at` = load_end_at.
+ */
+export function summarizeSession(p: {
+  kind: ReturnType<typeof unitKindOf>
+  login: number
+  logout: number
+  intervals: readonly { status: string; start: number; end: number }[]
+  cycles: readonly { at: number; material: string; payload: number }[]
+  materialUnit: ReadonlyMap<string, string>
+  hmStart: number | null
+  hmEnd: number | null
+}) {
+  const statusMs = new Map<string, number>()
+  for (const i of p.intervals) {
+    const ov = Math.min(i.end, p.logout) - Math.max(i.start, p.login)
+    if (ov > 0) statusMs.set(i.status, (statusMs.get(i.status) ?? 0) + ov)
+  }
+  const statusSeconds: Record<string, number> = {}
+  for (const [st, ms] of statusMs) statusSeconds[st] = Math.round(ms / 1000)
+  let cyclesN: number | null = null
+  let production: { material: string; qty: number; unit: string }[] | null = null
+  if (p.kind !== 'support') {
+    const own = p.cycles.filter((c) => c.at >= p.login && c.at < p.logout)
+    cyclesN = own.length
+    const byMat = new Map<string, number>()
+    for (const c of own) byMat.set(c.material, (byMat.get(c.material) ?? 0) + c.payload)
+    production = [...byMat.entries()]
+      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+      .map(([material, qty]) => ({
+        material,
+        qty: Math.round(qty * 100) / 100,
+        unit: p.materialUnit.get(material) ?? '',
+      }))
+  }
+  return {
+    workSeconds: Math.round((p.logout - p.login) / 1000),
+    statusSeconds,
+    cycles: cyclesN,
+    production,
+    unitKind: p.kind,
+    hmStart: p.hmStart,
+    hmEnd: p.hmEnd,
+  }
 }

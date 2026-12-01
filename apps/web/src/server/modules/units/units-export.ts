@@ -1,6 +1,6 @@
 import 'server-only'
 import { shiftAt } from '@fms/domain'
-import type { UnitLive } from '@fms/shared'
+import { isLoader, UNIT_ID_RE, type UnitLive } from '@fms/shared'
 import { loadSiteConfig } from '@fms/shared/config'
 import { z } from 'zod'
 import { tr, trData } from '@/lib/i18n'
@@ -12,7 +12,7 @@ import { resolveUnitPeriod } from './unit-period'
 import { listUnits, type UnitRow } from './units.repository'
 import { type UnitSummaryRow, unitsShiftSummary } from './units.service'
 
-export const idSchema = z.string().regex(/^[A-Z]{2}-\d{2,3}$/, 'Kode unit tidak valid')
+export const idSchema = z.string().regex(UNIT_ID_RE, 'Kode unit tidak valid')
 
 /** `?ids=DT-101,DT-102`: 1 sampai 100 kode unit valid. */
 export const exportIdsSchema = z
@@ -69,7 +69,7 @@ export function buildExportRows(p: {
         reason: reasonText(l?.rs, l?.rs ? (p.reasonName.get(l.rs) ?? null) : null),
         operator: l?.loggedIn && l.operatorId ? (p.operatorName.get(l.operatorId) ?? l.operatorId) : null,
         fleet: m.fleetId,
-        rit: m.cls === 'excavator' ? null : (l?.rit ?? null),
+        rit: isLoader(m.cls) ? null : (l?.rit ?? null),
         ...(p.can.production ? { volume: s?.volume ?? null, materialUnit: s?.materialUnit ?? null } : {}),
         hm: l?.hm ?? s?.hmLast ?? null,
         ...(p.can.fuel ? { fuelUsedL: s?.fuelUsedL ?? null } : {}),

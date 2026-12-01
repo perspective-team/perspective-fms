@@ -9,6 +9,7 @@ import { PageBody, PageHeader } from '@/components/shell/page-header'
 import { PeriodFilter, type PeriodPreset } from '@/components/shell/period-filter'
 import { EmptyState, ErrorState, LoadingRows } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
+import { SCREEN_ROWS } from '@/components/ui/show-all'
 import { api } from '@/lib/api'
 import { localized, tr } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
@@ -29,7 +30,6 @@ function meetsPlan(r: Record<string, unknown>, c: Sheet['columns'][number]): boo
 type Report = { title: string; periodLabel: string; sheets: Sheet[] }
 
 /** Baris yang tampil di layar per tabel sebelum "Tampilkan semua". Cetak/PDF dan Excel tetap semua baris. */
-const SCREEN_ROWS = 50
 
 const TYPES = localized(
   localized(

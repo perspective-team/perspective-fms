@@ -1,10 +1,10 @@
-import { KEYS, type UiEvent } from '@fms/shared'
+import { KEYS, type UiEvent, type UnitLite } from '@fms/shared'
 import { toErrorResponse } from '@/server/http'
 import { sessionActive } from '@/server/modules/tablet/tablet.repository'
 import { requireTablet, touchTablet } from '@/server/modules/tablet/tablet.service'
 import { hub } from '@/server/realtime/hub'
 import { sseResponse } from '@/server/realtime/sse'
-import { tabletUnits } from '@/server/realtime/tablet-units'
+import { createTabletUnits } from '@/server/realtime/tablet-units'
 import { redis } from '@/server/redis'
 
 export const dynamic = 'force-dynamic'
@@ -26,7 +26,8 @@ export async function GET(req: Request) {
   }
   return sseResponse(req, async (send, _comment, close) => {
     const [snap, clock] = await Promise.all([redis().get(KEYS.liveSnapshot), redis().hgetall(KEYS.simClock)])
-    if (snap) send(JSON.stringify({ type: 'snapshot', data: { units: JSON.parse(snap), kpi: null } }))
+    const snapUnits: UnitLite[] = snap ? JSON.parse(snap) : []
+    if (snap) send(JSON.stringify({ type: 'snapshot', data: { units: snapUnits, kpi: null } }))
     if (clock?.simTime) {
       send(
         JSON.stringify({
@@ -43,14 +44,16 @@ export async function GET(req: Request) {
         .catch(() => {})
     }, TABLET_SEEN_EVERY_MS)
     // posisi: unit sendiri dan unit dalam 500 m tiap detik, unit lain tiap 5 detik (hemat data LTE, #26)
-    let unitsTick = 0
+    // posisi awal unit sendiri dari snapshot: unit yang diam tidak muncul di event `units` (cuma yang berubah)
+    const pickUnits = createTabletUnits(
+      t.unitId,
+      snapUnits.find((u) => u.id === t.unitId),
+    )
     const unsubscribe = hub.subscribe((ev: UiEvent, raw, unitId) => {
       if (unitId === t.unitId) send(raw)
       else if (unitId === null && ev.type === 'units') {
-        const tick = unitsTick++
-        const data = tabletUnits(ev.data, t.unitId, tick)
-        if (data === ev.data) send(raw)
-        else if (data && data.length > 0) send(JSON.stringify({ type: 'units', data }))
+        const data = pickUnits(ev.data)
+        if (data) send(JSON.stringify({ type: 'units', data }))
       } else if (unitId === null && ev.type === 'clock') send(raw)
       // jalan berubah di Site Editor: peta tablet ambil ulang /api/tablet/roads; zona waktu: jam dirender ulang
       else if (

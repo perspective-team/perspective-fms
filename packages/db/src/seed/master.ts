@@ -3,6 +3,7 @@
  * Dipanggil di dalam satu transaksi oleh run.ts.
  */
 import { shiftAt, siteDate } from '@fms/domain'
+import { isHauler } from '@fms/shared'
 import { loadSiteConfig } from '@fms/shared/config'
 import { masterFiles, siteFiles } from '@fms/shared/master'
 import bcrypt from 'bcryptjs'
@@ -13,6 +14,7 @@ import { upsertDestinationBox } from '../repo/site-geo'
 import { geomFromGeoJson } from '../sql-helpers'
 import { seedRoles } from './access'
 import { materialRowsFromProfile, payloadRowsFromModels } from './material-rows'
+import { p2hSeedRows } from './p2h-rows'
 import { selectSeedUsers } from './user'
 
 type GeoFeature = {
@@ -36,6 +38,8 @@ async function hashOnce(plain: string): Promise<string> {
 
 /** Semua tabel (anak dulu) untuk dikosongkan sebelum seed ulang. */
 export const ALL_TABLES = [
+  'p2h_item',
+  'p2h_template',
   'corrective_action',
   'site_setting',
   'audit_log',
@@ -211,6 +215,19 @@ export async function seedMaster(sql: Db, opts: { historyDays: number }): Promis
   }
   counts.breakdown_category = cats.length
 
+  // --- template P2H per kelas unit (aturan kelas tanpa template: lihat p2h-rows.ts)
+  const p2h = p2hSeedRows(masterFiles.p2hTemplates())
+  await sql`INSERT INTO p2h_template ${sql(
+    p2h.templates.map((t) => ({
+      ...t,
+      notes: sql.json(t.notes),
+      dangerCodes: sql.json(t.dangerCodes as never),
+    })),
+  )}`
+  await sql`INSERT INTO p2h_item ${sql(p2h.items)}`
+  counts.p2h_template = p2h.templates.length
+  counts.p2h_item = p2h.items.length
+
   // --- road_node
   const nodes = siteFiles.roadNodes().features as GeoFeature[]
   for (const f of nodes) {
@@ -321,7 +338,7 @@ export async function seedMaster(sql: Db, opts: { historyDays: number }): Promis
   const now = new Date()
   const histStart = shiftAt(new Date(now.getTime() - (opts.historyDays + 1) * 86_400_000)).start
   const assignments = units
-    .filter((u) => u.class === 'dump_truck')
+    .filter((u) => isHauler(u.class))
     .map((u) => ({ unitId: u.id, fleetId: u.fleet_id, startedAt: histStart, reason: 'Seed awal' }))
   await sql`INSERT INTO fleet_assignment ${sql(assignments)}`
   counts.fleet_assignment = assignments.length

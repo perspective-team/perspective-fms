@@ -1,5 +1,6 @@
 'use client'
 
+import { isLoader } from '@fms/shared'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { bbox } from '@turf/turf'
 import type { Feature, Geometry, MultiPolygon, Point, Polygon } from 'geojson'
@@ -152,7 +153,7 @@ export function EditorView({
       .map((m) => ({ code: m.code, name: m.isActive ? m.name : tr('{0} (nonaktif)', m.name) }))
   }, [materialList, form.materialCode])
   const loaders = useMemo(
-    () => (units.data ?? []).filter((u) => u.cls === 'excavator').map((u) => u.id),
+    () => (units.data ?? []).filter((u) => isLoader(u.cls)).map((u) => u.id),
     [units.data],
   )
 

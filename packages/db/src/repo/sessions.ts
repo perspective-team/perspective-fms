@@ -1,12 +1,14 @@
 /** SQL sesi operator tablet (dipakai web & worker): ringkasan, daftar sesi terbuka, penutupan, HM akhir susulan. */
 import { shiftByDate, workWindowEnd } from '@fms/domain'
-import type {
-  SessionEndReason,
-  SessionSource,
-  SessionSummary,
-  SessionUnitKind,
-  ShiftCode,
-  UnitStatus,
+import {
+  HAULER_CLASSES,
+  isHauler,
+  type SessionEndReason,
+  type SessionSource,
+  type SessionSummary,
+  type SessionUnitKind,
+  type ShiftCode,
+  type UnitStatus,
 } from '@fms/shared'
 import type { Db } from '../client'
 
@@ -24,7 +26,7 @@ export type OpenSessionRow = {
 /** Aturan yang sama dengan `unitKind` (SQL), untuk kode yang sudah memegang role dan class unit (seed). */
 export function unitKindOf(role: string | null, cls: string): SessionUnitKind {
   if (role === 'loader') return 'loader'
-  if (role === null && cls === 'dump_truck') return 'hauler'
+  if (role === null && isHauler(cls)) return 'hauler'
   return 'support'
 }
 
@@ -42,14 +44,14 @@ export function simP2h(at: Date) {
 }
 
 /**
- * Jenis unit untuk ringkasan: `role = 'loader'` jadi loader, tanpa role dan class `dump_truck` jadi hauler,
+ * Jenis unit untuk ringkasan: `role = 'loader'` jadi loader, tanpa role dan class hauler (`HAULER_CLASSES`) jadi hauler,
  * sisanya (dozer, grader, water/fuel truck, kendaraan ringan, unit tidak dikenal) support.
  */
 export async function unitKind(sql: Db, unitId: string): Promise<SessionUnitKind> {
   const [row] = await sql<{ kind: SessionUnitKind }[]>`
     SELECT CASE
              WHEN role = 'loader' THEN 'loader'
-             WHEN role IS NULL AND class = 'dump_truck' THEN 'hauler'
+             WHEN role IS NULL AND class = ANY(${HAULER_CLASSES}::text[]) THEN 'hauler'
              ELSE 'support'
            END AS kind
     FROM unit WHERE id = ${unitId}`

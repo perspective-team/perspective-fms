@@ -2,7 +2,13 @@
  * SQL fleet bersama: Setting fleet di web (simpan), simulator (baca saja) dan Demo reset.
  * Rute fleet disimpan sebagai `route` kind haul/return dengan id `R-{fleetId}-HAUL/RETURN`.
  */
-import type { FleetCalibration, FleetRouteDef, FleetWorldData, SimFleetDef } from '@fms/shared'
+import {
+  type FleetCalibration,
+  type FleetRouteDef,
+  type FleetWorldData,
+  HAULER_CLASSES,
+  type SimFleetDef,
+} from '@fms/shared'
 import type { FleetMaster, RouteMaster } from '@fms/shared/master'
 import type { Db, DbTx } from '../client'
 import { loadModelPayloads } from './materials'
@@ -71,7 +77,7 @@ export async function loadFleetWorld(sql: Sql): Promise<FleetWorldData> {
     SELECT u.id AS unit_id, fa.fleet_id
     FROM unit u
     LEFT JOIN fleet_assignment fa ON fa.unit_id = u.id AND fa.ended_at IS NULL
-    WHERE u.class = 'dump_truck'
+    WHERE u.class = ANY(${HAULER_CLASSES}::text[])
     ORDER BY u.id`
   const assignments: Record<string, string | null> = {}
   for (const a of asg) assignments[a.unitId] = a.fleetId

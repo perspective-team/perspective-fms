@@ -1,6 +1,6 @@
 'use client'
 
-import { fmtDateTime, fmtNumber, SITE_TZ, tzLabel, unitLabel } from '@fms/domain'
+import { fmtDateTime, fmtNumber, siteTimeZone, tzLabel, unitLabel } from '@fms/domain'
 import { DISPLAY_TIME_ZONES, type DisplayTimeZone } from '@fms/shared'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Presentation, RotateCcw } from 'lucide-react'
@@ -18,6 +18,7 @@ import { localized, tr } from '@/lib/i18n'
 import { useMaterials } from '@/lib/materials'
 import { cn } from '@/lib/utils'
 import { useSettingsTab } from './settings-tabs'
+import { SiteProfileSection } from './site-profile-section'
 
 type Rules = {
   overspeed: { tolerance_kmh: number; min_duration_s: number }
@@ -157,7 +158,16 @@ function num(v: string | undefined) {
   return v === undefined || v.trim() === '' ? Number.NaN : Number(v.replace(',', '.'))
 }
 
-export function SettingsView({ nav, demo = false }: { nav?: React.ReactNode; demo?: boolean }) {
+export function SettingsView({
+  nav,
+  demo = false,
+  developer = false,
+}: {
+  nav?: React.ReactNode
+  demo?: boolean
+  /** role developer: tab Umum menampilkan Profil site (API juga cuma menerima developer) */
+  developer?: boolean
+}) {
   const qc = useQueryClient()
   // satu form untuk dua tab: isian tab lain tetap tersimpan saat pindah tab, tombol Simpan menyimpan semuanya
   const tab = useSettingsTab()
@@ -392,7 +402,7 @@ export function SettingsView({ nav, demo = false }: { nav?: React.ReactNode; dem
                   <p className="text-dense text-ink-2">
                     {tr(
                       'Semua jam dan tanggal tampil di zona ini. Jam shift tetap mengikuti waktu site ({0}).',
-                      tzLabel(SITE_TZ),
+                      tzLabel(siteTimeZone()),
                     )}
                   </p>
                 </div>
@@ -415,6 +425,7 @@ export function SettingsView({ nav, demo = false }: { nav?: React.ReactNode; dem
               </div>
             </section>
           ) : null}
+          {tab === 'general' && developer ? <SiteProfileSection /> : null}
           {tab === 'demo' && demo ? (
             <section className="rounded-control border border-line bg-surface-1" aria-label="Demo">
               <header className="border-b border-line-subtle px-5 py-3">

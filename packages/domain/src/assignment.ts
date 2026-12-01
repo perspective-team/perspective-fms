@@ -2,7 +2,7 @@
  * Aturan penugasan dan status siap untuk tablet (murni, tanpa IO).
  * Spec: docs/superpowers/specs/2026-11-07-arahan-penugasan-design.md.
  */
-import type { AssignmentKind, OrderKind, UnitStatus } from '@fms/shared'
+import { type AssignmentKind, isHauler, type OrderKind, type UnitStatus } from '@fms/shared'
 import { dist, type XY } from './geo'
 
 /** Standby "Ganti shift": login tablet, P2H belum dikirim. */
@@ -45,7 +45,7 @@ export function assignmentKind(p: {
 }): AssignmentKind {
   if (p.role?.startsWith('support:')) return 'support'
   if (p.role === 'loader') return p.loaderFleetActive === true ? 'loader' : 'none'
-  if (p.cls === 'dump_truck' && !p.role) return p.truckFleetId ? 'fleet' : 'none'
+  if (isHauler(p.cls) && !p.role) return p.truckFleetId ? 'fleet' : 'none'
   return 'none'
 }
 

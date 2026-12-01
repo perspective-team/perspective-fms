@@ -1,4 +1,4 @@
-import { canAccess, scheduleToWire, trimSchedule } from '@fms/domain'
+import { canAccess, scheduleToWire, siteTimeZone, trimSchedule } from '@fms/domain'
 import { loadSiteConfig } from '@fms/shared/config'
 import { redirect } from 'next/navigation'
 import { Suspense } from 'react'
@@ -27,14 +27,14 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   if (!user) redirect('/login')
   const access = await getRoleAccess()
   const items = menuFor(access, user.role)
-  const cfg = loadSiteConfig()
-  // komponen server di luar handle(): jadwal shift disinkronkan di sini (SSR TopBar + halaman)
+  // komponen server di luar handle(): jadwal shift + profil site disinkronkan di sini (SSR TopBar + halaman)
   const [schedule, tz] = await Promise.all([syncShiftSchedule(), syncDisplayTimeZone()])
+  const cfg = loadSiteConfig()
   const scheduleWire = scheduleToWire(trimSchedule(schedule, await siteNow()))
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden print:block print:h-auto print:overflow-visible">
-      <DisplayTimeZoneSync tz={tz} />
+      <DisplayTimeZoneSync tz={tz} siteTz={siteTimeZone()} />
       <LiveConnector />
       <Suspense fallback={null}>
         <AccessWatcher

@@ -177,7 +177,13 @@ describe.skipIf(skip)('tab Kinerja dan Fuel unit (DB sungguhan)', () => {
       expect(s.overspeeds[0]).toMatchObject({ maxSpeedKmh: 45, speedLimitKmh: 40, severity: 'minor' })
       expect(s.fatigue).toHaveLength(1)
       expect(s.sessions).toHaveLength(2)
-      expect(s.sessions[1]).toMatchObject({ p2h: 'fail', p2hFailed: ['lampu'], fitRisks: ['slept_6h'] })
+      // sesi lama tanpa template: label = label checklist lama, atau kuncinya kalau tidak ada
+      expect(s.sessions[1]).toMatchObject({
+        p2h: 'fail',
+        p2hFailed: [{ key: 'lampu', label: 'lampu', code: null }],
+        p2hWarnings: [],
+        fitRisks: ['slept_6h'],
+      })
       expect(s.sessions[0]).toMatchObject({ p2h: 'none', p2hFailed: [], fitRisks: null, logoutAt: null })
     })
   })

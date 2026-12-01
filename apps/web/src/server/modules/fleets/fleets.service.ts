@@ -57,11 +57,8 @@ import type { FleetDraftInput, ImportFleetItem, PreviewFleetInput, UpdateFleetIn
 
 const CALIBRATION_NOTE = 'Dihitung otomatis dari rute dan batas kecepatan (Setting fleet).'
 
-let seedIds: Set<string> | null = null
-const isSeed = (id: string) => {
-  seedIds ??= new Set(masterFiles.fleets().map((f) => f.id))
-  return seedIds.has(id)
-}
+// tidak di-cache per proses: profil site bisa diganti tanpa restart web (file sudah di-cache readJsonFile)
+const isSeed = (id: string) => masterFiles.fleets().some((f) => f.id === id)
 
 type EditorData = {
   fleets: repo.FleetRow[]

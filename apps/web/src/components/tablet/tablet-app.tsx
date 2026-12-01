@@ -513,11 +513,14 @@ export function TabletApp() {
     )
   }
   if (stage === 'p2h') {
+    // formulir P2H ikut kelas unit (dari state server), jadi tunggu state dulu
+    if (!state.data) return <Skeleton className="h-dvh rounded-none" />
     return (
       <P2hScreen
         unitId={unitId}
-        lastHm={state.data?.p2h.lastHm ?? null}
-        liveHm={state.data?.live?.hm ?? null}
+        template={state.data.p2h.template}
+        lastHm={state.data.p2h.lastHm}
+        liveHm={state.data.live?.hm ?? null}
         onDone={async ({ breakdown }) => {
           // ambil state terbaru dulu: kalau overlay dibuka sebelum breakdown baru masuk store,
           // lembar breakdown menampilkan form Lapor breakdown (dikira belum ada breakdown)

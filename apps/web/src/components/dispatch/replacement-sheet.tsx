@@ -99,7 +99,9 @@ export function ReplacementSheet({ unitId, onClose }: { unitId: string | null; o
             <div className="flex flex-col items-start gap-3 rounded-control border border-dashed border-line p-4 text-ui text-ink-2">
               <p>
                 {v.reason === 'unsupported'
-                  ? tr('Cari pengganti cuma untuk dump truck dan excavator.')
+                  ? tr(
+                      'Cari pengganti cuma untuk hauler (dump truck, ADT) dan alat muat (excavator, wheel loader).',
+                    )
                   : v.reason === 'not_in_breakdown'
                     ? tr('{0} tidak sedang breakdown.', v.unitId)
                     : tr('{0} sudah tidak di fleet mana pun, jadi tidak perlu pengganti.', v.unitId)}

@@ -38,3 +38,6 @@ apps/web/next-env.d.ts
 .vitest/
 
 .superpowers/
+
+# Raw client Excel (WBN). Cleaned JSON in data/profiles/ is committed instead.
+data/source/

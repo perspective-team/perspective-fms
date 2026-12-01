@@ -1,0 +1,89 @@
+{
+  "nickel_wbn": {
+    "label": "Nikel laterit (WBN)",
+    "materials": [
+      {
+        "code": "WASTE",
+        "name": "Waste",
+        "unit": "BCM",
+        "unit_label": "BCM",
+        "density_t_per_bcm": 2.11,
+        "kind": "waste"
+      },
+      {
+        "code": "LIM",
+        "name": "Limonit",
+        "unit": "WMT",
+        "unit_label": "WMT",
+        "density_t_per_bcm": 1.64,
+        "kind": "product"
+      },
+      {
+        "code": "SAP",
+        "name": "Saprolit",
+        "unit": "WMT",
+        "unit_label": "WMT",
+        "density_t_per_bcm": 1.86,
+        "kind": "product"
+      },
+      {
+        "code": "TOPSOIL",
+        "name": "Top soil",
+        "unit": "BCM",
+        "unit_label": "BCM",
+        "density_t_per_bcm": 1.4,
+        "kind": "waste"
+      },
+      {
+        "code": "QUARRY",
+        "name": "Quarry",
+        "unit": "BCM",
+        "unit_label": "BCM",
+        "density_t_per_bcm": 2.11,
+        "kind": "waste"
+      },
+      {
+        "code": "LAM",
+        "name": "LAM",
+        "unit": "WMT",
+        "unit_label": "WMT",
+        "density_t_per_bcm": 1.64,
+        "kind": "product",
+        "note": "Kepanjangan LAM belum diketahui; faktor BCM diasumsikan sama dengan LIM"
+      }
+    ],
+    "waste_material": "WASTE",
+    "waste_materials": [
+      "WASTE",
+      "TOPSOIL",
+      "QUARRY"
+    ],
+    "product_materials": [
+      "LIM",
+      "SAP",
+      "LAM"
+    ],
+    "payload_t_per_trip": 32.5,
+    "strip_ratio": {
+      "label": "Stripping ratio",
+      "unit": "BCM/WMT"
+    },
+    "fuel_ratio_units": {
+      "WASTE": "L/BCM",
+      "TOPSOIL": "L/BCM",
+      "QUARRY": "L/BCM",
+      "LIM": "L/WMT",
+      "SAP": "L/WMT",
+      "LAM": "L/WMT"
+    },
+    "dump_point_labels": {
+      "WASTE": "Waste dump",
+      "TOPSOIL": "Waste dump",
+      "QUARRY": "Waste dump",
+      "LIM": "TOS",
+      "SAP": "TOS",
+      "LAM": "TOS"
+    },
+    "notes": "Data asli WBN (29 Okt - 25 Nov 2026). Faktor ton ke BCM dihitung balik dari sheet Outlook file revenue klien."
+  }
+}

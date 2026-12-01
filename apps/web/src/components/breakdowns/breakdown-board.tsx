@@ -13,6 +13,7 @@ import {
   suggestBreakdownCategory,
   tzLabel,
 } from '@fms/domain'
+import { isHauler, isLoader } from '@fms/shared'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { LucideIcon } from 'lucide-react'
 import {
@@ -310,7 +311,7 @@ export function BreakdownBoard() {
                         unitId: b.unitId,
                         fleetId,
                         breakdownId: b.id,
-                        loader: b.unitClass === 'excavator',
+                        loader: isLoader(b.unitClass),
                       })
                     }
                     returning={sendBack.isPending}
@@ -487,9 +488,7 @@ function Card({
   returning: boolean
 }) {
   const canReplace =
-    b.status !== 'resolved' &&
-    !b.replacementUnitId &&
-    (b.unitClass === 'dump_truck' || b.unitClass === 'excavator')
+    b.status !== 'resolved' && !b.replacementUnitId && (isHauler(b.unitClass) || isLoader(b.unitClass))
   const end = b.resolvedAt ? new Date(b.resolvedAt).getTime() : now
   const dur = (end - new Date(b.reportedAt).getTime()) / 1000
   const mechanic = useUnits((s) => (b.assignedTo ? s.units[b.assignedTo] : undefined))

@@ -1,0 +1,42 @@
+/**
+ * Profil site aktif (site_setting key `site_profile`, docs: packages/shared/src/site-profile.ts).
+ * `applySiteProfile` memasang profil + zona waktu site di proses ini; dipanggil seed, worker, simulator, web.
+ */
+import { setSiteTimeZone } from '@fms/domain'
+import { resolveSiteProfileId, type SiteProfileId, siteProfileSettingSchema } from '@fms/shared'
+import { loadSiteConfig, setActiveSiteProfile } from '@fms/shared/config'
+import type { Db, DbTx } from '../client'
+
+/** Profil di DB, null kalau tidak ada baris atau isinya rusak (pemanggil pakai default `bka`). */
+export async function loadSiteProfileId(sql: Db | DbTx): Promise<SiteProfileId | null> {
+  const [r] = await sql<{ value: unknown }[]>`SELECT value FROM site_setting WHERE key = 'site_profile'`
+  const p = siteProfileSettingSchema.safeParse(r?.value)
+  return p.success ? p.data.id : null
+}
+
+export async function saveSiteProfile(
+  sql: Db | DbTx,
+  id: SiteProfileId,
+  actor: string | null,
+): Promise<void> {
+  await sql`
+    INSERT INTO site_setting (key, value, updated_by, updated_at)
+    VALUES ('site_profile', ${sql.json({ id })}, ${actor}, now())
+    ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_by = EXCLUDED.updated_by, updated_at = now()`
+}
+
+/** Pasang profil di proses ini: path data master/peta dan zona waktu site (`site.json > site.timezone`). */
+export function applySiteProfile(id: SiteProfileId): void {
+  setActiveSiteProfile(id)
+  setSiteTimeZone(loadSiteConfig(id).site.timezone)
+}
+
+/**
+ * Baca profil (env `SITE_PROFILE` menang kalau `env` diisi, lalu DB, lalu `bka`), pasang, kembalikan id.
+ * Proses runtime (worker, simulator, web) tidak mengoper env: profil selalu dari DB yang ditulis seed.
+ */
+export async function activateSiteProfile(sql: Db | DbTx, env?: string): Promise<SiteProfileId> {
+  const id = resolveSiteProfileId(env, await loadSiteProfileId(sql))
+  applySiteProfile(id)
+  return id
+}

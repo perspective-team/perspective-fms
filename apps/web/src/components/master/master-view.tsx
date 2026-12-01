@@ -1,6 +1,6 @@
 'use client'
 
-import { fmtDate, fmtNumber } from '@fms/domain'
+import { fmtDate, fmtNumber, startOfSiteDate } from '@fms/domain'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Pencil, Pin, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
@@ -343,7 +343,7 @@ export function MasterView() {
                 </thead>
                 <tbody className="divide-y divide-line-subtle">
                   {operators.map((o) => {
-                    const exp = o.simper ? new Date(`${o.simper.expiry}T00:00:00+08:00`).getTime() : null
+                    const exp = o.simper ? startOfSiteDate(o.simper.expiry).getTime() : null
                     const soon = exp != null && exp - now < 30 * 86_400_000
                     return (
                       <tr key={o.id} className={rowCls(o.isActive)}>

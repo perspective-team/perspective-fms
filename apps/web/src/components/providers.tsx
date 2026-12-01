@@ -1,12 +1,13 @@
 'use client'
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { CircleCheck, Info, OctagonAlert, TriangleAlert } from 'lucide-react'
+import { CircleCheck, Info, OctagonAlert, TriangleAlert, X } from 'lucide-react'
+import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
-import { Toaster } from 'sonner'
+import { Toaster, toast, useSonner } from 'sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { shouldRetry } from '@/lib/api'
-import { type Locale, setActiveLocale } from '@/lib/i18n'
+import { type Locale, setActiveLocale, tr } from '@/lib/i18n'
 
 const CAPTURE_KEY = 'fms.capture'
 
@@ -26,6 +27,25 @@ function useCaptureMode() {
       if (flag === '1') document.documentElement.dataset.capture = '1'
     }
   }, [])
+}
+
+/** Tombol tutup semua toast, muncul kalau ada 2 toast atau lebih (alert & kejadian bisa menumpuk saat ramai). */
+function DismissAllToasts() {
+  const { toasts } = useSonner()
+  // tablet punya tata letak & toast sendiri: tombol ini cuma untuk control room
+  const tablet = usePathname()?.startsWith('/tablet')
+  const open = toasts.filter((t) => !t.delete).length
+  if (tablet || open < 2) return null
+  return (
+    <button
+      type="button"
+      onClick={() => toast.dismiss()}
+      className="fixed top-[68px] right-4 z-[1000] inline-flex h-8 items-center gap-1.5 rounded-control border border-line bg-surface-2 px-3 text-dense text-ink shadow-float hover:bg-surface-3"
+    >
+      <X className="size-4" aria-hidden />
+      {tr('Tutup semua notifikasi ({0})', open)}
+    </button>
+  )
 }
 
 export function Providers({ children, locale }: { children: React.ReactNode; locale: Locale }) {
@@ -48,6 +68,7 @@ export function Providers({ children, locale }: { children: React.ReactNode; loc
     <QueryClientProvider client={client}>
       <TooltipProvider delayDuration={300}>
         {children}
+        <DismissAllToasts />
         <Toaster
           position="bottom-right"
           // toast berdekatan disusun ke atas (tidak saling menimpa), tiap toast bisa ditutup
@@ -74,6 +95,9 @@ export function Providers({ children, locale }: { children: React.ReactNode; loc
             classNames: {
               toast: 'shadow-float rounded-float font-sans',
               description: '!text-ink-2',
+              // hover bawaan sonner pakai abu tema terang: putih di gelap, nyaris tak terlihat di terang
+              closeButton:
+                '!bg-surface-2 !border-line !text-ink-2 hover:!bg-surface-3 hover:!border-ink-3 hover:!text-ink',
               error: '!border-l-4 !border-l-st-breakdown',
               warning: '!border-l-4 !border-l-st-delay',
               info: '!border-l-4 !border-l-info',

@@ -9,7 +9,7 @@ import type { GeoJSONSource, Map as MlMap } from 'maplibre-gl'
 import { useSearchParams } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Chart } from '@/components/charts/chart'
-import { iconId, registerImages } from '@/components/map/icons'
+import { iconId, registerImages, unitIconKind } from '@/components/map/icons'
 import { buildStyle } from '@/components/map/style'
 import { PageBody, PageHeader } from '@/components/shell/page-header'
 import { EmptyState, ErrorState, Skeleton } from '@/components/states/states'
@@ -111,7 +111,7 @@ export function PlaybackView() {
     void import('maplibre-gl').then(({ Map: Ctor }) => {
       if (disposed || !ref.current || !meta.data) return
       const c = readThemeColors()
-      const style = buildStyle(meta.data, c, theme, false)
+      const style = buildStyle(meta.data, c, theme, false, 15) // unit bergerak: teliti di zoom dekat, sama dengan peta live
       style.layers = style.layers.filter((l) => KEEP.has(l.id))
       style.sources.track = { type: 'geojson', data: { type: 'FeatureCollection', features: [] } }
       style.sources.cursor = { type: 'geojson', data: { type: 'FeatureCollection', features: [] } }
@@ -181,7 +181,8 @@ export function PlaybackView() {
   }, [meta.data, theme])
 
   // jejak & kejadian
-  const iconKind = units.data?.find((u) => u.id === unitId)?.icon ?? 'dump_truck_mid'
+  const pbUnit = units.data?.find((u) => u.id === unitId)
+  const iconKind = unitIconKind(pbUnit?.icon, pbUnit?.cls ?? 'dump_truck')
   useEffect(() => {
     if (!ready || !map.current) return
     const features: Feature[] = trackLines(pts)

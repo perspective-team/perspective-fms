@@ -6,6 +6,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { dirname, isAbsolute, join, resolve } from 'node:path'
 import type { z } from 'zod'
 import { type SiteConfig, siteConfigSchema } from './site-config'
+import { DEFAULT_SITE_PROFILE, SITE_PROFILE_DIRS, type SiteProfileId } from './site-profile'
 
 const cache = new Map<string, unknown>()
 
@@ -44,9 +45,41 @@ export function readValidated<S extends z.ZodType>(relPath: string, schema: S): 
   return parsed.data
 }
 
-export function loadSiteConfig(): SiteConfig {
-  const path = process.env.SITE_CONFIG_PATH ?? 'data/master/site.json'
-  return readValidated(path, siteConfigSchema)
+// globalThis: Next bisa memuat modul ini lebih dari sekali dalam satu proses
+type ProfileHolder = typeof globalThis & { __fmsSiteProfile?: SiteProfileId }
+
+/**
+ * Pasang profil site proses ini. Seed memasang dari env/DB sebelum membaca data; worker, simulator, dan web
+ * dari DB saat start (lewat `applySiteProfile` di @fms/db, yang juga memasang zona waktu site).
+ */
+export function setActiveSiteProfile(id: SiteProfileId): void {
+  ;(globalThis as ProfileHolder).__fmsSiteProfile = id
+}
+
+export function activeSiteProfile(): SiteProfileId {
+  return (globalThis as ProfileHolder).__fmsSiteProfile ?? DEFAULT_SITE_PROFILE
+}
+
+/**
+ * Path relatif file `name` di folder `kind` profil (default profil aktif). Kalau file itu tidak ada di folder
+ * profil, dipakai file profil bawaan (`bka`), jadi profil baru cukup berisi file yang berbeda.
+ */
+export function profilePath(
+  kind: 'master' | 'site',
+  name: string,
+  id: SiteProfileId = activeSiteProfile(),
+): string {
+  const own = `${SITE_PROFILE_DIRS[id][kind]}/${name}`
+  if (id === DEFAULT_SITE_PROFILE || existsSync(resolveRepoPath(own))) return own
+  return `${SITE_PROFILE_DIRS[DEFAULT_SITE_PROFILE][kind]}/${name}`
+}
+
+/**
+ * `site.json` profil (default profil aktif). Env lama `SITE_CONFIG_PATH` sengaja tidak dibaca lagi: isinya
+ * selalu file bka, jadi akan menimpa profil wbn.
+ */
+export function loadSiteConfig(id?: SiteProfileId): SiteConfig {
+  return readValidated(profilePath('master', 'site.json', id), siteConfigSchema)
 }
 
 /** Kosongkan cache (dipakai test dan reset demo). */

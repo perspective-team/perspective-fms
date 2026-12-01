@@ -3,7 +3,7 @@ import { loadModelPayloads, openTruckSessions } from '@fms/db'
 import { assignmentAcknowledged, fleetFigures, nominalPayload, statusOnAck } from '@fms/domain'
 import { type PitArea, pitAt } from '@fms/domain/pit'
 import { KEYS, type OrderKind, type UnitLive } from '@fms/shared'
-import { readJsonFile } from '@fms/shared/config'
+import { siteFiles } from '@fms/shared/master'
 import { tr } from '@/lib/i18n'
 import type { TabletSession } from '../../auth/session'
 import { db } from '../../db'
@@ -40,12 +40,13 @@ async function liveUnits(): Promise<Record<string, UnitLive>> {
   return Object.fromEntries(list.map((u) => [u.id, u]))
 }
 
-/** Polygon pit dari peta site (layer `pit` di `site-layout.geojson`); file di-cache `readJsonFile`. */
+/** Polygon pit dari peta profil site aktif (layer `pit` di `site-layout.geojson`); file di-cache `readJsonFile`. */
 function pits(): PitArea[] {
-  const fc = readJsonFile<{
-    features: { properties: { layer?: string; name?: string }; geometry: PitArea['geometry'] }[]
-  }>('data/site/site-layout.geojson')
-  return fc.features
+  const features = siteFiles.layout().features as {
+    properties: { layer?: string; name?: string }
+    geometry: PitArea['geometry']
+  }[]
+  return features
     .filter((f) => f.properties.layer === 'pit' && f.properties.name)
     .map((f) => ({ name: f.properties.name as string, geometry: f.geometry }))
 }

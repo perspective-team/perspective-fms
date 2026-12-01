@@ -1,4 +1,4 @@
-import { ALERT_SEVERITIES, ALERT_TYPES } from '@fms/shared'
+import { ALERT_SEVERITIES, ALERT_TYPES, UNIT_ID_RE } from '@fms/shared'
 import { z } from 'zod'
 
 const csv = <T extends string>(values: readonly T[]) =>
@@ -14,10 +14,7 @@ export const listAlertsQuery = z.object({
   status: csv(ALERT_STATUSES),
   type: csv(ALERT_TYPES),
   severity: csv(ALERT_SEVERITIES),
-  unit: z
-    .string()
-    .regex(/^[A-Z]{2}-\d{2,3}$/)
-    .optional(),
+  unit: z.string().regex(UNIT_ID_RE).optional(),
   /** periode jam ke belakang (default 24) */
   hours: z.coerce
     .number()

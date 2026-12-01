@@ -19,27 +19,44 @@ export function currentLocale(): Locale {
 export const LOCALE = 'id-ID'
 const NUMBER_LOCALE: Record<Locale, string> = { id: LOCALE, en: 'en-US' }
 const DATE_LOCALE: Record<Locale, string> = { id: LOCALE, en: 'en-GB' }
-/** Zona waktu operasi site: jam shift, tanggal shift, dan hari kalender laporan selalu pakai ini. */
-export const SITE_TZ = 'Asia/Makassar'
+/** Zona waktu site profil bawaan (bka, WITA). Dipakai sampai proses memasang zona profil aktif. */
+export const DEFAULT_SITE_TZ = 'Asia/Makassar'
 const TZ_LABELS: Record<string, string> = {
   'Asia/Jakarta': 'WIB',
   'Asia/Makassar': 'WITA',
   'Asia/Jayapura': 'WIT',
 }
 
-let displayTz = SITE_TZ
+// globalThis: Next bisa memuat modul ini lebih dari sekali dalam satu proses (sama dengan jadwal shift)
+type TzHolder = typeof globalThis & { __fmsSiteTz?: string }
+
+/**
+ * Zona waktu operasi site dari profil aktif (`site.json > site.timezone`). Dipasang sekali per proses saat
+ * profil dimuat (`applySiteProfile` di @fms/db; browser lewat `DisplayTimeZoneSync`). Jam shift, tanggal
+ * shift, dan hari kalender laporan selalu pakai zona ini.
+ */
+export function setSiteTimeZone(tz: string): void {
+  ;(globalThis as TzHolder).__fmsSiteTz = tz
+}
+
+export function siteTimeZone(): string {
+  return (globalThis as TzHolder).__fmsSiteTz ?? DEFAULT_SITE_TZ
+}
+
+/** null = ikut zona site */
+let displayTz: string | null = null
 
 /** Zona waktu tampilan dari Pengaturan (WIB/WITA/WIT). Cuma mengubah format jam & tanggal, bukan shift. */
 export function setDisplayTimeZone(tz: string): void {
-  displayTz = tz in TZ_LABELS ? tz : SITE_TZ
+  displayTz = tz in TZ_LABELS ? tz : null
 }
 
 export function displayTimeZone(): string {
-  return displayTz
+  return displayTz ?? siteTimeZone()
 }
 
 /** Label zona: `WITA`, `WIB`, `WIT`. Default zona tampilan aktif. */
-export function tzLabel(tz: string = displayTz): string {
+export function tzLabel(tz: string = displayTimeZone()): string {
   return TZ_LABELS[tz] ?? tz
 }
 
@@ -173,10 +190,11 @@ const dateFormatters = new Map<string, Intl.DateTimeFormat>()
 
 function df(kind: keyof typeof DATE_OPTIONS): Intl.DateTimeFormat {
   const locale = currentLocale()
-  const key = `${locale}:${displayTz}:${kind}`
+  const tz = displayTimeZone()
+  const key = `${locale}:${tz}:${kind}`
   let f = dateFormatters.get(key)
   if (!f) {
-    f = new Intl.DateTimeFormat(DATE_LOCALE[locale], { ...DATE_OPTIONS[kind], timeZone: displayTz })
+    f = new Intl.DateTimeFormat(DATE_LOCALE[locale], { ...DATE_OPTIONS[kind], timeZone: tz })
     dateFormatters.set(key, f)
   }
   return f

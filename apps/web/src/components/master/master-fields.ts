@@ -78,7 +78,7 @@ export const unitConfig = {
       required: true,
       isKey: true,
       upper: true,
-      maxLength: 8,
+      maxLength: 24,
       placeholder: 'DT-110',
     },
     {
@@ -131,7 +131,7 @@ export const operatorConfig = {
       required: true,
       isKey: true,
       upper: true,
-      maxLength: 8,
+      maxLength: 9,
       placeholder: 'OPR-1050',
     },
     { key: 'name', label: tr('Nama'), type: 'text', required: true, maxLength: 80 },

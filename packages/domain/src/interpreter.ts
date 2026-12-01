@@ -3,7 +3,14 @@
  * Murni (tanpa IO). Dipakai worker (live) dan `sim:check` (kalibrasi), jadi aturannya satu.
  * Aturan: docs/03-domain-mining.md bagian 4, 6, 7.
  */
-import type { TelemetryV1, UnitActivity, UnitClass, UnitStatus } from '@fms/shared'
+import {
+  isHauler,
+  isLoader,
+  type TelemetryV1,
+  type UnitActivity,
+  type UnitClass,
+  type UnitStatus,
+} from '@fms/shared'
 import {
   type CycleClose,
   type CycleRecord,
@@ -282,7 +289,7 @@ export class TelemetryInterpreter {
     } else overspeed = r.overspeed.close(ts)
 
     // --- excavator: simpan posisi
-    if (meta.cls === 'excavator') this.loaderPos.set(t.unitId, xy)
+    if (isLoader(meta.cls)) this.loaderPos.set(t.unitId, xy)
 
     // --- ritase (truk)
     let cycle: CycleRecord | null = null
@@ -290,7 +297,7 @@ export class TelemetryInterpreter {
     let leftLoaded: LeftLoaded | null = null
     let activity: UnitActivity
     let loaded = false
-    if (meta.cls === 'dump_truck') {
+    if (isHauler(meta.cls)) {
       const loadGf = zones.find((z) => z.type === 'loading') ?? null
       const dumpGf = zones.find((z) => z.type === 'dumping') ?? null
       type Side = 'loadGeofenceId' | 'dumpGeofenceId'
@@ -377,9 +384,10 @@ export class TelemetryInterpreter {
         set.add(t.unitId)
         this.loadingAt.set(loaderId, set)
       }
-    } else if (meta.cls === 'excavator') {
+    } else if (isLoader(meta.cls)) {
       activity = (this.loadingAt.get(t.unitId)?.size ?? 0) > 0 ? 'loading' : t.ignition ? 'idle' : 'parked'
-    } else if (meta.cls === 'dozer') {
+    } else if (meta.cls === 'dozer' || meta.cls === 'tower_light' || meta.cls === 'genset') {
+      // dozer bekerja di tempat; tower light & genset yang hidup memang bekerja (bukan idle)
       activity = t.ignition ? 'working' : 'parked'
     } else {
       activity = t.speedKmh > 1 ? 'travel' : t.ignition ? 'idle' : 'parked'
@@ -393,7 +401,7 @@ export class TelemetryInterpreter {
       activity === 'queue_load' ||
       activity === 'queue_dump' ||
       activity === 'working' ||
-      meta.cls === 'excavator'
+      isLoader(meta.cls)
     const notOnDuty = meta.opStatus !== undefined && meta.opStatus !== 'operating'
     const idle = r.idle.update({
       ts,

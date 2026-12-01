@@ -1,3 +1,4 @@
+import { UNIT_ID_RE } from '@fms/shared'
 import { z } from 'zod'
 
 export const GEOFENCE_TYPES = [
@@ -63,10 +64,7 @@ const fields = {
   type: z.enum(GEOFENCE_TYPES),
   speedLimitKmh: z.number().int().min(5).max(80).nullable(),
   materialCode: z.string().max(20).nullable(),
-  loaderUnitId: z
-    .string()
-    .regex(/^EX-\d{2}$/, 'Excavator tidak valid')
-    .nullable(),
+  loaderUnitId: z.string().regex(UNIT_ID_RE, 'Excavator tidak valid').nullable(),
   isActive: z.boolean(),
   geometry: z.union([polygonSchema, multiPolygonSchema]),
   shape: shapeSchema,

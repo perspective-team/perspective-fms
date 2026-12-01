@@ -1,5 +1,5 @@
 import 'server-only'
-import { SITE_TZ, siteDate, startOfSiteDay, timelineByDay } from '@fms/domain'
+import { siteDate, siteTimeZone, startOfSiteDay, timelineByDay } from '@fms/domain'
 import { Errors } from '../../http'
 import {
   breakdownHistory,
@@ -32,7 +32,7 @@ export async function getUnitHistory(id: string, days: number, now: Date, offset
     stateIslands(id, from, to),
     stateTotals(id, from, to),
     breakdownHistory(id, from, to),
-    ritasePerDay(id, from, to, SITE_TZ),
+    ritasePerDay(id, from, to, siteTimeZone()),
     operatorsInWindow(id, from, to),
   ])
 

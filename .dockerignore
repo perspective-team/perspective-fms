@@ -11,5 +11,7 @@ docs
 tools
 prompts
 .env
+# Excel mentah klien (nama asli), cuma bahan tools/wbn
+data/source
 apps/web/public/map
 apps/web/public/brand

@@ -1,0 +1,26 @@
+{
+  "scenarios": [
+    {
+      "id": "SCN-04",
+      "title": "Hujan, semua standby",
+      "unit_id": null,
+      "kind": "weather",
+      "summary": "Dispatcher kirim broadcast hujan. Semua unit masuk Standby S01, lalu lanjut kerja setelah 3 menit.",
+      "params": {
+        "duration_s": 180,
+        "broadcast": "BC01",
+        "resume_broadcast": "BC06"
+      },
+      "talking_point": "Satu klik broadcast ke semua tablet, jam standby karena hujan otomatis kecatat buat laporan."
+    },
+    {
+      "id": "SCN-05",
+      "title": "Antri panjang di EX-02",
+      "unit_id": null,
+      "kind": "dispatch_suggestion",
+      "summary": "Sistem membandingkan match factor semua fleet dan memberi saran pindah truk dari fleet yang antri ke fleet yang excavatornya menunggu.",
+      "params": {},
+      "talking_point": "Ini bagian Controlling: bukan cuma liat, tapi sistem kasih saran dan dispatcher tinggal approve."
+    }
+  ]
+}

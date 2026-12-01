@@ -1,5 +1,6 @@
 'use client'
 
+import { fmtNumber } from '@fms/domain'
 import { ACCESS_GROUPS, type AccessKey } from '@fms/shared'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { PanelLeftClose, PanelLeftOpen } from 'lucide-react'
@@ -134,7 +135,7 @@ export function Rail({ items: all }: { items: MenuItem[] }) {
                     <span className="hidden text-ui rail-wide:inline">{item.label}</span>
                     {badge > 0 ? (
                       <span className="tabular absolute top-1 right-1 min-w-4 rounded-full bg-badge px-1 text-center text-[11px] leading-4 font-semibold text-badge-ink rail-wide:static rail-wide:ml-auto">
-                        {badge > 99 ? '99+' : badge}
+                        {fmtNumber(badge)}
                         <span className="sr-only"> {tr('baru')}</span>
                       </span>
                     ) : null}

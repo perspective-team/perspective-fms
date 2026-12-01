@@ -138,6 +138,11 @@ export function LiveConnector() {
             router.refresh()
             return
           }
+          if (ev.data.kind === 'profile') {
+            // profil site diganti (seed ulang): semua data, peta, dan zona waktu berubah, muat ulang halaman
+            window.location.reload()
+            return
+          }
           const keys = {
             geofence: [['geofences'], ['fleet-setting']],
             route: [['routes']],

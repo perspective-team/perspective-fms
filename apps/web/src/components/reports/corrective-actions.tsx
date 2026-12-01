@@ -1,6 +1,6 @@
 'use client'
 
-import { fmtDate, fmtNumber, fmtPct, plusDays, siteDate } from '@fms/domain'
+import { fmtDate, fmtNumber, fmtPct, plusDays, siteDate, startOfSiteDate } from '@fms/domain'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   CircleAlert,
@@ -45,7 +45,7 @@ const STATUS = localized({
   done: { label: 'Selesai', tone: 'operating' as const, icon: CircleCheck },
 })
 
-const dateOf = (d: string) => fmtDate(`${d}T00:00:00+08:00`)
+const dateOf = (d: string) => fmtDate(startOfSiteDate(d))
 const today = () => siteDate(new Date())
 const overdue = (a: CorrectiveActionDto) => a.status !== 'done' && a.dueDate < today()
 

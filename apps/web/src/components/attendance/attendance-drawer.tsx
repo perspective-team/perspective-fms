@@ -4,6 +4,7 @@ import { fmtDuration, fmtNumber, fmtQty, fmtTime, localUnit } from '@fms/domain'
 import type { UnitStatus } from '@fms/shared'
 import { useQuery } from '@tanstack/react-query'
 import { StatusBadge } from '@/components/live/status-badge'
+import { P2hFindingList } from '@/components/p2h/p2h-findings'
 import { ErrorState, LoadingRows } from '@/components/states/states'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { api } from '@/lib/api'
@@ -17,12 +18,10 @@ import {
 import { fitRiskLabel } from '@/lib/fit-check'
 import { tr } from '@/lib/i18n'
 import { materialOf, useMaterials } from '@/lib/materials'
-import { P2H_SECTIONS } from '@/lib/p2h'
 import { STATUS_DOT } from '@/lib/status'
 import { cn } from '@/lib/utils'
 import { StatusCell } from './attendance-cards'
 
-const P2H_LABEL = new Map<string, string>(P2H_SECTIONS.flatMap((s) => s.items.map((i) => [i.key, i.label])))
 const SUMMARY_STATUSES: UnitStatus[] = [
   'operating',
   'standby',
@@ -165,18 +164,19 @@ function SessionCard({ s }: { s: AttendanceSessionDetail }) {
         <p className="text-label text-ink-2">{tr('P2H')}</p>
         {s.p2h.state === 'none' ? (
           <p className="text-ink-3">{tr('Belum')}</p>
-        ) : s.p2h.failed.length === 0 ? (
-          <p className="text-ink">{tr('Lolos')}</p>
         ) : (
-          <ul className="flex flex-col gap-1">
-            {s.p2h.failed.map((f) => (
-              <li key={f.key} className="text-st-breakdown">
-                <span aria-hidden>X </span>
-                {tr(P2H_LABEL.get(f.key) ?? f.key)}
-                {f.reason ? <span className="text-ink-2"> ({f.reason})</span> : null}
-              </li>
-            ))}
-          </ul>
+          <div className="flex flex-col gap-1">
+            <p className="text-ink">
+              {s.p2h.failed.length === 0 ? tr('Lolos') : tr('Tidak lolos, unit breakdown')}
+            </p>
+            <P2hFindingList items={s.p2h.failed} />
+            {s.p2h.warnings.length > 0 ? (
+              <>
+                <p className="text-ink-2">{tr('Boleh jalan, harus diperbaiki:')}</p>
+                <P2hFindingList items={s.p2h.warnings} />
+              </>
+            ) : null}
+          </div>
         )}
       </div>
 

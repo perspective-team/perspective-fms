@@ -14,11 +14,18 @@ import {
   startOfSiteDay,
   unitLabel,
 } from '@fms/domain'
-import type { FleetLive, KpiShift, UnitStatus } from '@fms/shared'
+import {
+  type FleetLive,
+  HAULER_CLASSES,
+  isHauler,
+  type KpiShift,
+  LOADER_CLASSES,
+  type UnitStatus,
+} from '@fms/shared'
 import { type Ctx, payloadFor } from './context'
 import type { Processor } from './processor'
 
-const PRODUCTION_CLASSES = ['dump_truck', 'excavator']
+const PRODUCTION_CLASSES: string[] = [...HAULER_CLASSES, ...LOADER_CLASSES]
 
 // seed cuma mengisi target sampai besok; shift baru diisi dari target efektif (site.json + Pengaturan)
 let targetShift = ''
@@ -124,7 +131,7 @@ export async function computeKpi(sql: Db, ctx: Ctx, proc: Processor, now: number
   for (const u of proc.units.values()) {
     units[u.status] = (units[u.status] ?? 0) + 1
     const info = ctx.units.get(u.id)
-    if (info?.cls === 'dump_truck' && info.fleetId) {
+    if (isHauler(info?.cls) && info?.fleetId) {
       const list = trucksByFleet.get(info.fleetId) ?? []
       list.push(u.id)
       trucksByFleet.set(info.fleetId, list)

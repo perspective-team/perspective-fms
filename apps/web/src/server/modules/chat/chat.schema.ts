@@ -1,8 +1,12 @@
+import { UNIT_ID_RE } from '@fms/shared'
 import { z } from 'zod'
 
 export const conversationIdSchema = z
   .string()
-  .regex(/^(unit:[A-Z]{2}-\d{2,3}|broadcast:(all|F\d{1,3}))$/, 'Percakapan tidak dikenal')
+  .regex(
+    new RegExp(`^(unit:${UNIT_ID_RE.source.slice(1, -1)}|broadcast:(all|F\\d{1,3}))$`),
+    'Percakapan tidak dikenal',
+  )
 
 const body = z
   .string()

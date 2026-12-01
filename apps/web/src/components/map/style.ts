@@ -136,8 +136,9 @@ export function buildStyle(
   hiDpi: boolean,
   /**
    * Zoom maksimum petak data unit. Tiap posisi baru, MapLibre memotong ulang data per petak & membuat atlas ikon
-   * per petak; zoom 12 = seluruh site cuma 1 sampai 2 petak (ketelitian ~1,2 m, tak terlihat di bawah zoom 16).
-   * Tablet yang kameranya menempel unit di zoom 16 pakai 15 supaya ikon sendiri tidak goyang.
+   * per petak; zoom 12 = seluruh site cuma 1 sampai 2 petak (ketelitian ~1,2 m, bawaan peta lain).
+   * Peta live, tablet, dan playback (unit bergerak, bisa di-zoom sampai 19) pakai 15 (~0,15 m): dengan 12 unit berjalan
+   * zig-zag kiri-kanan karena posisinya terkunci ke kisi 1,2 m. Saat dilihat jauh petaknya tetap ikut zoom tampilan.
    */
   unitsMaxzoom = 12,
 ): StyleSpecification {
@@ -657,7 +658,8 @@ export function buildStyle(
         ],
       },
       contours: { type: 'geojson', data: '/map/contours.geojson' },
-      layout: { type: 'geojson', data: '/map/site-layout.geojson' },
+      // nama pit/disposal ikut profil site aktif (basemap tetap gambar bka)
+      layout: { type: 'geojson', data: '/api/map/layout' },
       roads: { type: 'geojson', data: '/map/road-network.geojson' },
       km: { type: 'geojson', data: '/map/km-markers.geojson' },
       sta: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
@@ -665,7 +667,13 @@ export function buildStyle(
       cameras: { type: 'geojson', data: '/map/cameras.geojson' },
       geofences: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
       trail: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
-      units: { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, maxzoom: unitsMaxzoom },
+      // promoteId: peta live kirim cuma unit yang berubah lewat updateData
+      units: {
+        type: 'geojson',
+        data: { type: 'FeatureCollection', features: [] },
+        maxzoom: unitsMaxzoom,
+        promoteId: 'id',
+      },
     },
     layers,
   }

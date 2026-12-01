@@ -22,6 +22,8 @@ export const CONSUMER_GROUPS = {
 
 export const CHANNELS = {
   simCommand: 'cmd:sim',
+  /** perintah ke worker (ganti profil site = seed ulang), lihat `workerCommandSchema` */
+  workerCommand: 'cmd:worker',
   uiEvents: 'ui:events',
   uiUnit: (unitId: string) => `ui:unit:${unitId}`,
 } as const
@@ -52,4 +54,9 @@ export const KEYS = {
   shiftSchedule: 'shift:schedule',
   /** counter versi jadwal shift (`INCR` tiap simpan/batal/seed); web memuat ulang cache jadwal kalau berubah */
   shiftScheduleVersion: 'shift:schedule:version',
+  /**
+   * Status ganti profil site, JSON `SiteProfileJob`. Ditulis web (antri) dan worker (proses, hasil); dibaca
+   * Pengaturan > Umum dan simulator (menunggu seed selesai sebelum memuat peta). Tidak dihapus seed.
+   */
+  siteProfileJob: 'site_profile:job',
 } as const

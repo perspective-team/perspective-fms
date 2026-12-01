@@ -133,6 +133,38 @@ describe('TelemetryInterpreter kotak destination', () => {
   })
 })
 
+describe('TelemetryInterpreter kelas hauler', () => {
+  /** muat diam di samping excavator, angkut, buang, keluar area buang: rit tercatat */
+  function trip(cls: UnitMeta['cls']) {
+    const interp = setup([W_F, W_P])
+    const meta = truck({ cls })
+    const records: unknown[] = []
+    let s = 0
+    const step = (x: number, y: number, kmh: number) => {
+      s += 2
+      const r = interp.process(tlm('DT-1', x, y, kmh, s), meta)
+      if (r?.cycle) records.push(r.cycle)
+      return r
+    }
+    for (let i = 0; i < 50; i++) step(55, 55, 0)
+    for (let x = 150; x < 2000; x += 30) step(x, 50, 50)
+    for (let i = 0; i < 30; i++) step(2050, 50, 0)
+    for (let x = 2150; x < 2400; x += 30) step(x, 50, 40)
+    return records
+  }
+
+  it('ADT menghasilkan rit yang sama dengan dump truck', () => {
+    const dt = trip('dump_truck')
+    expect(dt).toHaveLength(1)
+    expect(dt[0]).toMatchObject({ status: 'valid', loaderUnitId: 'EX-01' })
+    expect(trip('adt')).toEqual(dt)
+  })
+
+  it('kelas bukan hauler tidak menghasilkan rit', () => {
+    expect(trip('water_truck')).toHaveLength(0)
+  })
+})
+
 describe('TelemetryInterpreter rambu batas speed', () => {
   const sp = new LocalProjection(SITE_ORIGIN)
   type F = { properties: Record<string, unknown>; geometry: { coordinates: number[][] } }

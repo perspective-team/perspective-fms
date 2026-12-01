@@ -15,7 +15,15 @@ import {
   stripRatio,
   sumStatusSeconds,
 } from '@fms/domain'
-import type { MaterialUnit, ShiftCode } from '@fms/shared'
+import {
+  HAULER_CLASSES,
+  isHauler,
+  isLoader,
+  LOADER_CLASSES,
+  type MaterialUnit,
+  type ShiftCode,
+  UNIT_CLASSES,
+} from '@fms/shared'
 import { loadSiteConfig } from '@fms/shared/config'
 import { tr, trData } from '@/lib/i18n'
 import { db } from '../../db'
@@ -26,15 +34,10 @@ import * as weather from '../weather/weather.repository'
 import { type Period, resolvePeriod } from './period'
 import * as repo from './reports.repository'
 
-const CLASS_ORDER = [
-  'dump_truck',
-  'excavator',
-  'dozer',
-  'grader',
-  'water_truck',
-  'fuel_truck',
-  'light_vehicle',
-]
+const CLASS_ORDER: readonly string[] = UNIT_CLASSES
+/** unit produksi (PA/MA/UA/EU): hauler + alat muat */
+const PRODUCTION_CLASSES: readonly string[] = [...HAULER_CLASSES, ...LOADER_CLASSES]
+const isProduction = (cls: string) => isHauler(cls) || isLoader(cls)
 
 /** `rainStandby` = detik standby per unit di jam hujan (S_hujan): UA tidak menghitungnya (03-domain bagian 3). */
 function timeModelBy(
@@ -51,14 +54,11 @@ function timeModelBy(
   for (const { cls, s } of byUnit.values()) byClass.set(cls, [...(byClass.get(cls) ?? []), s])
   const rainOf = (pick: (r: { unitId: string; cls: string }) => boolean) =>
     rainStandby.filter(pick).reduce((a, r) => a + r.seconds, 0)
-  const production = sumStatusSeconds([
-    ...(byClass.get('dump_truck') ?? []),
-    ...(byClass.get('excavator') ?? []),
-  ])
+  const production = sumStatusSeconds(PRODUCTION_CLASSES.flatMap((c) => byClass.get(c) ?? []))
   return {
     overall: computeTimeModel(
       production,
-      rainOf((r) => r.cls === 'dump_truck' || r.cls === 'excavator'),
+      rainOf((r) => isProduction(r.cls)),
     ),
     perClass: CLASS_ORDER.filter((c) => byClass.has(c)).map((cls) => {
       const s = sumStatusSeconds(byClass.get(cls) ?? [])
@@ -182,9 +182,9 @@ export async function overview(p: Period) {
       ritase: h.ritase,
     })),
     constraints,
-    // detail kartu PA/MA/UA/EU: unit produksi (dump truck + excavator), sama dengan angka gabungannya
+    // detail kartu PA/MA/UA/EU: unit produksi (hauler + alat muat), sama dengan angka gabungannya
     unitModels: tm.perUnit
-      .filter((u) => u.cls === 'dump_truck' || u.cls === 'excavator')
+      .filter((u) => isProduction(u.cls))
       .map((u) => ({
         unitId: u.unitId,
         cls: u.cls,
@@ -355,7 +355,7 @@ export async function breakdownStats(p: Period) {
     repo.statusSecondsByUnit(p.from, p.to),
   ])
   const tm = timeModelBy(status)
-  const prodUnits = tm.perUnit.filter((u) => u.cls === 'dump_truck' || u.cls === 'excavator')
+  const prodUnits = tm.perUnit.filter((u) => isProduction(u.cls))
   const opH = prodUnits.reduce((a, u) => a + u.model.W / 3600, 0)
   return {
     period: { label: p.label, from: p.from.toISOString(), to: p.to.toISOString(), preset: p.preset },

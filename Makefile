@@ -7,7 +7,7 @@ COMPOSE := docker compose
 export
 
 .PHONY: help infra up up-prod dev down restart logs ps psql redis-cli migrate migrate-status migrate-new \
-        db-reset seed seed-prod user-add user-add-prod reset lan-ip capture check sim-check site-data
+        db-reset seed seed-prod user-add user-add-prod reset lan-ip capture check sim-check site-data wbn-data
 
 help: ## Daftar perintah
 	@grep -hE '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[1m%-15s\033[0m %s\n", $$1, $$2}'
@@ -69,12 +69,14 @@ db-reset: ## HAPUS database (volume) lalu bikin ulang + migrate. Data hilang!
 # ----------------------------------------------------------------- data ---
 # Seed mengganti isi DB dan Redis. App Docker yang lagi jalan di-restart biar nggak pegang state lama
 # (`restart` diam aja kalau container-nya belum ada). Mode `make dev`: restart sendiri (Ctrl+C, make dev).
+# Profil site: `SITE_PROFILE=wbn make seed` (bka batubara / wbn nikel). Kosong = profil yang tersimpan di DB
+# (default bka), jadi seed ulang tidak mengganti profil. Developer juga bisa ganti dari Pengaturan > Umum.
 seed: infra ## Isi master data, peta, histori 30 hari (laptop, butuh Node). Data lama hilang!
 	pnpm seed
 	$(COMPOSE) --profile app restart worker simulator web
 
 seed-prod: infra ## Server: seed lewat image worker (tanpa Node). Data lama hilang!
-	$(COMPOSE) --profile app run --rm worker node dist/seed.js
+	$(COMPOSE) --profile app run --rm $(if $(SITE_PROFILE),-e SITE_PROFILE=$(SITE_PROFILE)) worker node dist/seed.js
 	$(COMPOSE) --profile app restart worker simulator web
 
 # Satu akun dengan password sendiri (mis. developer), tanpa mengosongkan DB. Password lewat env, tidak di repo:
@@ -120,3 +122,7 @@ sim-check: ## Jalankan 1 shift simulasi di memori, bandingkan dengan kalibrasi f
 
 site-data: ## Generate ulang peta & master data (Python, lihat tools/)
 	python3 tools/site/generate_site.py && python3 tools/master/generate_master.py
+
+wbn-data: ## Bersihkan Excel klien WBN (data/source/wbn) jadi JSON di data/profiles/wbn + peta WBN (butuh uv)
+	uv run -q --with openpyxl --with xlrd python -I tools/wbn/build_wbn.py --src data/source/wbn --out data/profiles/wbn
+	python3 -I tools/wbn/build_wbn_site.py

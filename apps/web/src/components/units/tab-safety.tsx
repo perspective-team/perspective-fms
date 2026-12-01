@@ -2,10 +2,11 @@
 
 import { fmtDateTime, fmtNumber, OVERSPEED_LABEL } from '@fms/domain'
 import { Badge } from '@/components/live/status-badge'
+import { P2hFindingList } from '@/components/p2h/p2h-findings'
 import { ErrorState, LoadingRows } from '@/components/states/states'
 import { fitRiskLabel } from '@/lib/fit-check'
 import { tr } from '@/lib/i18n'
-import { P2H_SECTIONS } from '@/lib/p2h'
+import type { P2hFindingView } from '@/lib/p2h'
 import { ALERT_STATUS, ALERT_TONE, FATIGUE_LEVEL } from '@/lib/status'
 import type { UnitPeriod } from '@/lib/units'
 import { useUnitTab } from '@/lib/units-queries'
@@ -13,7 +14,6 @@ import { cn } from '@/lib/utils'
 import type { UnitSafety } from '@/server/modules/units/unit-tabs.service'
 import { Stat, TableSection, TD, TH } from './tab-parts'
 
-const P2H_ITEM = new Map<string, string>(P2H_SECTIONS.flatMap((s) => s.items.map((i) => [i.key, i.label])))
 const SEV_DOT = { minor: 'bg-st-delay', major: 'bg-sev-serious', critical: 'bg-st-breakdown' } as const
 const FATIGUE_DOT = { warning: 'bg-st-delay', critical: 'bg-st-breakdown' } as const
 
@@ -136,7 +136,7 @@ export function TabSafety({ unitId, period }: { unitId: string; period: UnitPeri
               <td className={`${TD} tabular text-ink`}>{fmtDateTime(s.loginAt)}</td>
               <td className={`${TD} text-ink-2`}>{s.operatorName}</td>
               <td className="h-12 border-b border-line-subtle px-4 py-2">
-                <P2hCell state={s.p2h} failed={s.p2hFailed} />
+                <P2hCell state={s.p2h} failed={s.p2hFailed} warnings={s.p2hWarnings} />
               </td>
               <td className="h-12 border-b border-line-subtle px-4 py-2">
                 <FitCell risks={s.fitRisks} />
@@ -149,19 +149,24 @@ export function TabSafety({ unitId, period }: { unitId: string; period: UnitPeri
   )
 }
 
-function P2hCell({ state, failed }: { state: UnitSafety['sessions'][number]['p2h']; failed: string[] }) {
+function P2hCell({
+  state,
+  failed,
+  warnings,
+}: {
+  state: UnitSafety['sessions'][number]['p2h']
+  failed: P2hFindingView[]
+  warnings: P2hFindingView[]
+}) {
   if (state === 'none') return <Badge tone="neutral">{tr('Belum')}</Badge>
-  if (state === 'pass') return <Badge tone="operating">{tr('Lolos')}</Badge>
   return (
     <div className="flex flex-col items-start gap-1">
-      <Badge tone="breakdown">{tr('Tidak lolos')}</Badge>
-      {failed.length > 0 ? (
-        <ul className="flex flex-col gap-0.5 text-ink-2">
-          {failed.map((k) => (
-            <li key={k}>{tr(P2H_ITEM.get(k) ?? k)}</li>
-          ))}
-        </ul>
-      ) : null}
+      {state === 'pass' ? (
+        <Badge tone="operating">{tr('Lolos')}</Badge>
+      ) : (
+        <Badge tone="breakdown">{tr('Tidak lolos')}</Badge>
+      )}
+      <P2hFindingList items={[...failed, ...warnings]} />
     </div>
   )
 }
