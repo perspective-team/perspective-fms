@@ -1,6 +1,15 @@
 'use client'
 
-import { fmtDateShort, fmtDuration, fmtMinutes, fmtNumber, fmtPct, fmtQty, unitLabel } from '@fms/domain'
+import {
+  fmtDateShort,
+  fmtDuration,
+  fmtMinutes,
+  fmtNumber,
+  fmtPct,
+  fmtQty,
+  startOfSiteDate,
+  unitLabel,
+} from '@fms/domain'
 import { useCallback } from 'react'
 import { Chart } from '@/components/charts/chart'
 import { StatusBadge } from '@/components/live/status-badge'
@@ -13,7 +22,7 @@ import type { UnitPerformance } from '@/server/modules/units/unit-tabs.service'
 import { Panel, Stat } from './tab-parts'
 
 const hours = (s: number) => fmtQty(s / 3600, tr('jam'), 1)
-const dayLabel = (date: string) => fmtDateShort(`${date}T00:00:00+08:00`)
+const dayLabel = (date: string) => fmtDateShort(startOfSiteDate(date))
 
 /** Waktu rata-rata per fase siklus (detik), urut sesuai jalannya satu ritase. Kosong untuk excavator. */
 function phaseRows(d: UnitPerformance): [string, number | null][] {

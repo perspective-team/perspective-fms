@@ -7,8 +7,9 @@ import type {
   AttendanceSummary,
   P2hState,
 } from '@/lib/attendance'
+import type { StoredP2h } from '@/lib/p2h'
 
-export type RawP2h = { failed?: string[]; reasons?: Record<string, string | null> } | null
+export type RawP2h = StoredP2h
 
 export type RawSession = Omit<
   AttendanceSessionDetail,

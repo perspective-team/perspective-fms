@@ -1,6 +1,6 @@
 'use client'
 
-import { fmtTimeSec, shiftAt, shiftProgress, tzLabel } from '@fms/domain'
+import { fmtNumber, fmtTimeSec, shiftAt, shiftProgress, tzLabel } from '@fms/domain'
 import type { AlertLite, Role } from '@fms/shared'
 import { useQuery } from '@tanstack/react-query'
 import { Bell, ChevronDown, LogOut, Volume2, VolumeX } from 'lucide-react'
@@ -97,7 +97,7 @@ function AlertBell({ openAlerts }: { openAlerts: number }) {
         <Bell className="size-4" />
         {openAlerts > 0 ? (
           <span className="tabular absolute -top-0.5 -right-0.5 min-w-4 rounded-full bg-badge px-1 text-center text-[11px] leading-4 font-semibold text-badge-ink">
-            {openAlerts > 99 ? '99+' : openAlerts}
+            {fmtNumber(openAlerts)}
           </span>
         ) : null}
       </DropdownMenuTrigger>

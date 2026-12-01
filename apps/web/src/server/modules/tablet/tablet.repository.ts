@@ -117,12 +117,15 @@ export async function saveP2h(id: number, p2h: unknown, hm: number): Promise<boo
  */
 export async function p2hInfo(sessionId: number, unitId: string) {
   const sql = db()
-  const [cur] = await sql<{ done: boolean; failed: string[] }[]>`
-    SELECT p2h IS NOT NULL AS done, coalesce(p2h->'failed', '[]'::jsonb) AS failed
+  const [cur] = await sql<{ done: boolean; failed: string[]; warnings: string[] }[]>`
+    SELECT p2h IS NOT NULL AS done, coalesce(p2h->'failed', '[]'::jsonb) AS failed,
+           coalesce(p2h->'warnings', '[]'::jsonb) AS warnings
     FROM operator_session WHERE id = ${sessionId}`
   return {
     done: cur?.done ?? false,
     failed: cur?.failed ?? [],
+    /** poin X kode non-stop: unit boleh jalan, perbaiki sesuai tenggat */
+    warnings: cur?.warnings ?? [],
     prevHm: await unitMaxHm(sql, { unitId, excludeSessionId: sessionId }),
   }
 }

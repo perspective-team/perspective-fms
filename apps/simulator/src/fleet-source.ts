@@ -2,20 +2,27 @@
  * Sumber data fleet simulator: database (baca saja, koneksi read-only) atau file seed.
  * Simulator tidak pernah menulis database; tanpa `DATABASE_URL` atau DB mati saat start, jalan dari file.
  */
-import { createDb, type Db, loadFleetWorld } from '@fms/db'
-import type { FleetWorldData } from '@fms/shared'
+import { createDb, type Db, loadFleetWorld, loadSiteProfileId } from '@fms/db'
+import type { FleetWorldData, SiteProfileId } from '@fms/shared'
 import type { Logger } from 'pino'
 import { fleetWorldFromFiles } from './fleet-files'
 
 export type FleetSource = {
   kind: 'db' | 'files'
   load(): Promise<FleetWorldData | null>
+  /** profil site di DB (null = tidak ada/DB gagal, pakai bka); mode file selalu null */
+  siteProfile(): Promise<SiteProfileId | null>
   close(): Promise<void>
 }
 
 export function createFleetSource(p: { databaseUrl: string | undefined; log: Logger }): FleetSource {
   if (!p.databaseUrl) {
-    return { kind: 'files', load: async () => fleetWorldFromFiles(), close: async () => {} }
+    return {
+      kind: 'files',
+      load: async () => fleetWorldFromFiles(),
+      siteProfile: async () => null,
+      close: async () => {},
+    }
   }
   const sql: Db = createDb(p.databaseUrl, { max: 2, applicationName: 'fms-simulator', readOnly: true })
   return {
@@ -25,6 +32,14 @@ export function createFleetSource(p: { databaseUrl: string | undefined; log: Log
         return await loadFleetWorld(sql)
       } catch (err) {
         p.log.error({ err }, 'fleet gagal dibaca dari database')
+        return null
+      }
+    },
+    async siteProfile() {
+      try {
+        return await loadSiteProfileId(sql)
+      } catch (err) {
+        p.log.error({ err }, 'profil site gagal dibaca dari database, pakai bka')
         return null
       }
     },

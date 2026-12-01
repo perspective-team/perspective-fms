@@ -1,4 +1,5 @@
 import 'server-only'
+import { isLoader } from '@fms/shared'
 import type {
   DelayCodeCreateInput,
   DelayCodeUpdateInput,
@@ -124,7 +125,7 @@ function devicesOf(u: UnitUpdateInput) {
 export async function insertUnit(tx: Sql, u: UnitCreateInput, cls: string): Promise<void> {
   await tx`
     INSERT INTO unit (id, model_id, class, year, hm_start, role, devices, is_active)
-    VALUES (${u.id}, ${u.modelId}, ${cls}, ${u.year}, ${u.hmStart}, ${cls === 'excavator' ? 'loader' : null},
+    VALUES (${u.id}, ${u.modelId}, ${cls}, ${u.year}, ${u.hmStart}, ${isLoader(cls) ? 'loader' : null},
             ${tx.json(devicesOf(u))}, ${u.isActive})`
   // percakapan chat unit (seed membuatnya untuk unit bertablet)
   if (u.tablet)

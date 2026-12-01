@@ -1,6 +1,6 @@
 'use client'
 
-import { fmtDateShort, fmtDateTime, fmtNumber, unitLabel } from '@fms/domain'
+import { fmtDateShort, fmtDateTime, fmtNumber, startOfSiteDate, unitLabel } from '@fms/domain'
 import type { MaterialColor } from '@fms/shared'
 import { useQuery } from '@tanstack/react-query'
 import { useCallback, useMemo, useState } from 'react'
@@ -126,7 +126,7 @@ export function ProductionView() {
       return {
         tooltip: { trigger: 'axis', valueFormatter: (v: number) => `${fmtNumber(v)} ${mat.unit}`.trim() },
         legend: { data: [name, 'Target'] },
-        xAxis: { type: 'category', data: rows.map((r) => fmtDateShort(`${r.day}T00:00:00+08:00`)) },
+        xAxis: { type: 'category', data: rows.map((r) => fmtDateShort(startOfSiteDate(r.day))) },
         yAxis: { type: 'value' },
         series: [
           {

@@ -7,8 +7,8 @@ Semua rumus yang dipakai lebih dari satu tempat wajib ditulis sekali di `package
 
 | Istilah                  | Arti singkat                                                                                                                                                                                                                          |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Unit                     | Satu alat: dump truck (DT), excavator (EX), dozer (DZ), grader (GR), water truck (WT), fuel truck (FT), light vehicle (LV).                                                                                                           |
-| Fleet                    | Satu excavator (alat muat) + truk-truk yang melayaninya. Contoh: Fleet EX-01.                                                                                                                                                         |
+| Unit                     | Satu alat: dump truck (DT), articulated dump truck (ADT), excavator (EX), wheel loader (WL), dozer (DZ), grader (GR), water truck (WT), fuel truck (FT), light vehicle (LV).                                                          |
+| Fleet                    | Satu alat muat (excavator atau wheel loader) + hauler (dump truck atau ADT) yang melayaninya. Contoh: Fleet EX-01.                                                                                                                    |
 | Front / loading point    | Lokasi excavator lagi menggali. Truk antri dan dimuat di sini.                                                                                                                                                                        |
 | Disposal / dumping point | Tempat buang tanah penutup (OB). Batubara dibuang di ROM Stockpile.                                                                                                                                                                   |
 | OB (overburden)          | Tanah/batuan penutup batubara. Satuan BCM.                                                                                                                                                                                            |
@@ -18,7 +18,7 @@ Semua rumus yang dipakai lebih dari satu tempat wajib ditulis sekali di `package
 | Antri (queue)            | Truk nunggu giliran dimuat atau buang.                                                                                                                                                                                                |
 | Hang / excavator nunggu  | Excavator nganggur karena truk belum datang.                                                                                                                                                                                          |
 | Match factor (MF)        | Keseimbangan jumlah truk vs kemampuan excavator. 1 = pas.                                                                                                                                                                             |
-| Payload                  | Muatan per rit dalam satuan material (BCM untuk OB, ton batubara). Nominal per model per material, lihat bagian 4.                                                                                                                    |
+| Payload                  | Muatan per rit dalam satuan material (BCM untuk OB, ton batubara; wbn: BCM atau WMT per material). Nominal per model per material, lihat bagian 4.                                                                                    |
 | Jenis material           | `waste` (tanah penutup, wajib BCM) atau `product` (hasil tambang, TON/WMT). Dasar SR dan fuel ratio utama.                                                                                                                            |
 | HM (hour meter)          | Jam jalan mesin.                                                                                                                                                                                                                      |
 | P2H                      | Pemeriksaan dan Perawatan Harian sebelum unit jalan.                                                                                                                                                                                  |
@@ -29,7 +29,7 @@ Semua rumus yang dipakai lebih dari satu tempat wajib ditulis sekali di `package
 | PA, MA, UA, EU           | Indikator ketersediaan & pemakaian alat (rumus di bawah).                                                                                                                                                                             |
 | Fuel rate                | Konsumsi BBM per jam (L/jam).                                                                                                                                                                                                         |
 | Fuel ratio (FR)          | BBM per produksi (L/BCM untuk OB, L/ton untuk batubara). FR utama KPI strip = material waste aktif pertama.                                                                                                                           |
-| Stripping ratio (SR)     | Total material waste (BCM) dibagi total material product (ton), dikelompokkan dari `material.kind`. Demo: OB dibagi batubara.                                                                                                         |
+| Stripping ratio (SR)     | Total material waste (BCM) dibagi total material product (ton), dikelompokkan dari `material.kind`. Demo: OB dibagi batubara (wbn: waste dibagi ore nikel).                                                                           |
 | Geofence                 | Pagar virtual di peta (area muat, buang, zona speed, area terlarang).                                                                                                                                                                 |
 | KM                       | Penanda jarak di jalan hauling utama HR-01, KM 0 di ROM. Format UI: "KM 5,2".                                                                                                                                                         |
 | STA                      | Chainage per jalan utuh dari titik nol jalannya (HR-01: ROM), menembus simpang. Format `STA 0+050` (km + meter, sama di semua bahasa). Otomatis tiap 50 m, tidak disimpan (`packages/domain/src/sta.ts`); STA manual di `road_point`. |
@@ -40,7 +40,7 @@ Semua rumus yang dipakai lebih dari satu tempat wajib ditulis sekali di `package
 
 ## 2. Shift dan waktu
 
-- Zona waktu site: **WITA (Asia/Makassar, UTC+8)**. Simpan semua waktu di DB dalam UTC (timestamptz). Jam shift, tanggal shift, hari kalender laporan, dan Riwayat unit selalu dihitung dalam WITA. Tampilan jam dan tanggal memakai zona waktu tampilan site (default WITA, bisa WIB atau WIT di Pengaturan > Umum) dengan labelnya ("WITA", "WIB", "WIT"); ganti zona tampilan tidak menggeser shift.
+- Zona waktu site: ikut profil aktif (`site.json > site.timezone`): bka **WITA (Asia/Makassar, UTC+8)**, wbn **WIT (Asia/Jayapura, UTC+9)**. Simpan semua waktu di DB dalam UTC (timestamptz). Jam shift, tanggal shift, hari kalender laporan, dan Riwayat unit selalu dihitung dalam zona site itu. Tampilan jam dan tanggal memakai zona waktu tampilan site (default = zona site, bisa diganti WIB/WITA/WIT di Pengaturan > Umum) dengan labelnya ("WITA", "WIB", "WIT"); ganti zona tampilan tidak menggeser shift.
 - Jadwal awal: Shift Siang (DS) 06:00 sampai 18:00, Shift Malam (NS) 18:00 sampai 06:00. Jam ini bisa diubah developer di layar Jam shift (lihat "Jadwal shift berversi" di bawah).
 - `shift_date` untuk shift malam = tanggal saat shift dimulai. Contoh: shift malam yang mulai 5 Nov 18:00 dan selesai 6 Nov 06:00 punya shift_date 5 Nov.
 - Jadwal tetap di tiap shift (lihat `data/master/site.json`): serah terima 20 menit, P2H 15 menit, safety talk 10 menit, ISHOMA 60 menit bergilir 2 grup (jendela 120 menit, versi awal mulai 11:30 siang dan 23:30 malam). Jam mulai ISHOMA ikut versi jadwal; lebar jendela dan jumlah grup tetap dari `site.json`. Target jam efektif 9,5 jam per shift.
@@ -49,7 +49,7 @@ Semua rumus yang dipakai lebih dari satu tempat wajib ditulis sekali di `package
 
 Aturan murni di `packages/domain/src/shift.ts` dan `shift-plan.ts`, disimpan di tabel `shift_schedule`.
 
-- **Versi**: jadwal = daftar versi urut waktu berlaku. Satu versi = jam mulai DS, jam mulai NS, jam mulai ISHOMA DS dan NS (WITA, `HH:MM`). DS berakhir saat NS mulai dan sebaliknya, jadi tidak ada jam yang kosong atau masuk dua shift. Versi awal (06:00 / 18:00, ISHOMA 11:30 / 23:30) berlaku sejak awal waktu, jadi data lama tetap dihitung dengan jam lama.
+- **Versi**: jadwal = daftar versi urut waktu berlaku. Satu versi = jam mulai DS, jam mulai NS, jam mulai ISHOMA DS dan NS (zona site, `HH:MM`). DS berakhir saat NS mulai dan sebaliknya, jadi tidak ada jam yang kosong atau masuk dua shift. Versi awal (06:00 / 18:00, ISHOMA 11:30 / 23:30) berlaku sejak awal waktu, jadi data lama tetap dihitung dengan jam lama.
 - **Shift transisi**: perubahan berlaku lewat satu shift transisi = shift berikutnya setelah shift yang sedang berjalan saat disimpan. Mulainya tetap jam lama, selesainya = batas pertama jadwal baru. Shift yang sedang berjalan tidak pernah berubah.
 - Contoh 1: Sabtu 7 Nov 2026 10:00 (DS berjalan), jadwal baru DS 07:00 / NS 19:00. Shift transisi = NS Sabtu 18:00 sampai Minggu 07:00 (13 jam). Mulai Minggu 07:00 semuanya jadwal baru.
 - Contoh 2: Sabtu 7 Nov 2026 22:00 (NS berjalan), jadwal sama. Shift transisi = DS Minggu 06:00 sampai 19:00 (13 jam). Mulai Minggu 19:00 jadwal baru.
@@ -104,7 +104,7 @@ Rumus (W = operating + delay, S = standby, R = breakdown + maintenance, T = W + 
 - **MA** (Mechanical Availability) = W / (W + R)
 - **UA** (Use of Availability) = W / (W + S). Standby yang jatuh di jam hujan tidak dihitung (UA = W / (W + S - S_hujan), lihat Hujan di bawah).
 - **EU** (Effective Utilization) = W / T
-- **EWH** (Effective Working Hours) per unit = jam `operating` saja (W tanpa delay; standby dan perbaikan memang di luar W). EWH fleet/site = jumlah EWH unit produksi (dump truck + excavator). Bukan lagi dasar produktivitas per jam fleet: itu memakai jam kerja tanpa hujan (`prodPerWorkHour`, lihat Hujan di bawah). Field `EWH` (detik) di `computeTimeModel`. Tampil di kartu Ringkasan (total + rata-rata per unit, rincian per unit) dan tab Kinerja detail unit.
+- **EWH** (Effective Working Hours) per unit = jam `operating` saja (W tanpa delay; standby dan perbaikan memang di luar W). EWH fleet/site = jumlah EWH unit produksi: hauler (dump truck + ADT) + alat muat (excavator + wheel loader), lewat `isHauler`/`isLoader` di `packages/shared/src/domain-enums.ts`. Ritase, fleet, dispatch, MF, dan PA/MA/UA/EU memakai dua kelompok kelas yang sama. Bukan lagi dasar produktivitas per jam fleet: itu memakai jam kerja tanpa hujan (`prodPerWorkHour`, lihat Hujan di bawah). Field `EWH` (detik) di `computeTimeModel`. Tampil di kartu Ringkasan (total + rata-rata per unit, rincian per unit) dan tab Kinerja detail unit.
 
 Target demo: PA 90%, MA 88%, UA 80%, EU 72%. Tampilkan juga "Delay" terpisah karena antrian adalah hal yang paling bisa diperbaiki lewat dispatch.
 
@@ -206,6 +206,8 @@ Penanda bermuatan live (`ld` di event `units`, ikon truk di peta, F-7): kalau sa
 
 Durasi yang disimpan per ritase: antri muat, muat, angkut, antri buang, buang, kembali, total (detik).
 
+**Profil nikel (wbn).** Material WASTE, QUARRY, TOPSOIL (BCM) dan ore LIM, LAM, SAP (WMT). Urutan di profil menentukan `sort` dan 3 kotak KPI Peta Live: WASTE, LIM, SAP, TOPSOIL, QUARRY, LAM (berlaku setelah seed ulang). Faktor ton ke BCM (`density_t_per_bcm`): WASTE dan QUARRY 2,11; LIM 1,64; LAM 1,64 (kepanjangan LAM belum diketahui, diasumsikan sama dengan LIM); SAP 1,86; TOPSOIL 1,4. Faktor dihitung balik dari sheet Outlook estimasi revenue klien, ada di `data/profiles/wbn/commodity-profiles.json`. Payload histori impor 32,5 ton per rit (kolom Ton WBN). Kelas hauler = `dump_truck` + `adt`, alat muat = `excavator` + `wheel_loader` (`HAULER_CLASSES`, `LOADER_CLASSES` di `packages/shared`).
+
 ## 5. Match factor dan saran dispatch
 
 ```
@@ -245,7 +247,7 @@ Dihitung otomatis dari rute graf jalan (`packages/domain/src/fleet-plan.ts`, por
 
 ### Cari pengganti (kandidat)
 
-- Kandidat = dump truck yang modelnya ada di `passes` excavator fleet target, punya payload material fleet itu, dan tidak breakdown/offline/maintenance. Truk rusak sendiri dan truk di fleet target dilewati.
+- Kandidat = hauler (dump truck/ADT) yang modelnya ada di `passes` excavator fleet target, punya payload material fleet itu, dan tidak breakdown/offline/maintenance. Truk rusak sendiri dan truk di fleet target dilewati.
 - Urutan: truk tanpa fleet (standby) dulu, urut perkiraan tiba lalu kode; lalu truk dari fleet lain, urut MF fleet asal tertinggi, lalu tiba, lalu kode. Dampak ke fleet asal: MF sekarang jadi MF dengan satu truk lebih sedikit, ditandai kurang truk kalau di bawah 1.
 - Konteks panel: MF fleet target tanpa truk rusak (`enough` kalau >= 1). MF selalu `matchFactor` dengan angka kalibrasi fleet. Perkiraan tiba = waktu tempuh kosong dari simpul jalan terdekat posisi live ke simpul muat fleet target (rumus kecepatan rencana di atas).
 - MF fleet target dan fleet asal dihitung tanpa truk lain yang sedang Breakdown/Maintenance (aturan di bawah).
@@ -258,7 +260,7 @@ Dihitung otomatis dari rute graf jalan (`packages/domain/src/fleet-plan.ts`, por
 
 ### Cari pengganti excavator
 
-- Kandidat = excavator aktif yang `passes`-nya memuat **semua** model truk di fleet itu, tidak Breakdown/Maintenance/Offline. Excavator bebas (tidak memuat fleet aktif) dulu, lalu dari fleet lain (truk fleet asal paling sedikit dulu, lalu kode). Dampak fleet asal: berhenti, truknya jadi tanpa fleet.
+- Kandidat = alat muat (excavator/wheel loader) aktif yang `passes`-nya memuat **semua** model truk di fleet itu, tidak Breakdown/Maintenance/Offline. Excavator bebas (tidak memuat fleet aktif) dulu, lalu dari fleet lain (truk fleet asal paling sedikit dulu, lalu kode). Dampak fleet asal: berhenti, truknya jadi tanpa fleet.
 - Selama diganti, rute dan titik muat/buang tetap; kalibrasi dihitung ulang dengan waktu muat excavator pengganti (`loaderSwapCalibration`): waktu muat = `(passes x cycle_s + 35) / 60`, CT = CT tersimpan - waktu muat lama + waktu muat baru. Contoh F2 dengan EX-05 (PC850, 6 pass HD465, 26 dtk): waktu muat 3,2 mnt, CT 19,1 mnt, MF 9 truk 1,50. Kembalikan memulihkan kalibrasi lama persis.
 
 ## 6. BBM (tanpa ngebolongin tangki)

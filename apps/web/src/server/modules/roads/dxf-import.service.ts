@@ -1,6 +1,6 @@
 import 'server-only'
 import { TZDate } from '@date-fns/tz'
-import { chainOffsetAt, dist, formatSta, LocalProjection, SITE_ORIGIN, SITE_TZ } from '@fms/domain'
+import { chainOffsetAt, dist, formatSta, LocalProjection, SITE_ORIGIN, siteTimeZone } from '@fms/domain'
 import type { SignType } from '@fms/shared'
 import { format } from 'date-fns'
 import { tr } from '@/lib/i18n'
@@ -109,7 +109,7 @@ export async function importDxf(
   input: ImportInput,
   actor: string,
 ): Promise<{ batch: string; ids: string[] }> {
-  const batch = `DXF-${format(new TZDate(Date.now(), SITE_TZ), 'yyyyMMddHHmmss')}`
+  const batch = `DXF-${format(new TZDate(Date.now(), siteTimeZone()), 'yyyyMMddHHmmss')}`
   const out = await db().begin(async (tx) => {
     await repo.lockIds(tx)
     const ids: string[] = []

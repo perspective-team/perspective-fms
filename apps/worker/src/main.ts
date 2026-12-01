@@ -2,9 +2,25 @@
  * @fms/worker: konsumsi `tlm:raw` + `evt:ops` (consumer group, at-least-once), hitung turunan,
  * tulis DB, simpan status live di Redis, publikasikan event UI. Lihat docs/04-architecture.md.
  */
-import { closeDb, closeEndedSimSessions, getDb, refreshStateDaily, refreshTrailHourly } from '@fms/db'
-import { shiftAt } from '@fms/domain'
-import { CHANNELS, CONSUMER_GROUPS, KEYS, STREAM_MAXLEN, STREAMS, type UiEvent } from '@fms/shared'
+import {
+  activateSiteProfile,
+  closeDb,
+  closeEndedSimSessions,
+  getDb,
+  refreshStateDaily,
+  refreshTrailHourly,
+} from '@fms/db'
+import { shiftAt, siteTimeZone } from '@fms/domain'
+import {
+  CHANNELS,
+  CONSUMER_GROUPS,
+  KEYS,
+  STREAM_MAXLEN,
+  STREAMS,
+  type UiEvent,
+  type UnitLite,
+  workerCommandSchema,
+} from '@fms/shared'
 import { loadRootEnv } from '@fms/shared/config'
 import { createRedis } from '@fms/shared/redis'
 import { installShutdown } from '@fms/shared/runtime'
@@ -14,9 +30,11 @@ import { loadContext } from './context'
 import { Dispatch } from './dispatch'
 import { parseEntries, type StreamReply } from './entries'
 import { computeKpi } from './kpi'
+import { changedUnits } from './live-delta'
 import { Processor, type ProcessorState } from './processor'
 import { closeTimedOutSessions } from './sessions'
 import { loadScheduleIntoProcess } from './shift-schedule'
+import { switchSiteProfile } from './site-profile'
 import { DbWriter } from './writer'
 
 loadRootEnv()
@@ -47,6 +65,9 @@ async function main() {
   const timers: NodeJS.Timeout[] = []
 
   await ensureGroups(redis)
+  // profil site (data master/peta + zona waktu site) dari DB sebelum apa pun yang memakai shift atau data site
+  const profile = await activateSiteProfile(sql)
+  log.info({ profile, tz: siteTimeZone() }, 'profil site dimuat')
   // jadwal shift sebelum `shiftAt` pertama; simulator yang sudah jalan ikut memuat ulang
   const schedule = await loadScheduleIntoProcess(sql, redis, { notifySim: true })
   log.info({ versions: schedule.length }, 'jadwal shift dimuat')
@@ -103,19 +124,34 @@ async function main() {
     return Math.max(Number.isFinite(v) ? v : 0, Date.now())
   }
 
-  // --- 1 detik: posisi unit ke UI + snapshot live
+  // --- 1 detik: posisi unit yang berubah ke UI + snapshot live (klien baru dapat semua unit dari snapshot)
+  const sentLite = new Map<string, UnitLite>()
+  /** isi `KEYS.liveUnit` terakhir yang ditulis; unit yang sama tidak ditulis ulang, kecuali refresh penuh tiap 60 dtk (TTL 300) */
+  const sentLive = new Map<string, string>()
+  let fullAt = 0
   timers.push(
     setInterval(() => {
-      if (!proc.live) return
+      // tetap jalan saat mengejar data (warm-up): unit di peta bergerak cepat, bukan peta kosong (demo)
+      if (!proc.now) return
       const shift = shiftAt(new Date(proc.now || Date.now()))
       const shiftKey = `${shift.shiftDate}:${shift.code}`
-      const ev: UiEvent = { type: 'units', data: proc.liteUnits(shiftKey) }
-      const live = proc.liveUnits(shiftKey)
-      const p = redis
-        .pipeline()
-        .publish(CHANNELS.uiEvents, JSON.stringify(ev))
-        .set(KEYS.liveSnapshot, JSON.stringify(live))
-      for (const u of live) p.set(KEYS.liveUnit(u.id), JSON.stringify(u), 'EX', 300)
+      const lite = proc.liteUnits(shiftKey)
+      const changed = changedUnits(lite, sentLite)
+      const live = proc.liveUnits(shiftKey, lite)
+      const p = redis.pipeline()
+      if (changed.length > 0) {
+        const ev: UiEvent = { type: 'units', data: changed }
+        p.publish(CHANNELS.uiEvents, JSON.stringify(ev))
+      }
+      p.set(KEYS.liveSnapshot, JSON.stringify(live))
+      const full = Date.now() - fullAt >= 60_000
+      if (full) fullAt = Date.now()
+      for (const u of live) {
+        const json = JSON.stringify(u)
+        if (!full && sentLive.get(u.id) === json) continue
+        sentLive.set(u.id, json)
+        p.set(KEYS.liveUnit(u.id), json, 'EX', 300)
+      }
       void p.exec().catch((err) => log.warn({ err }, 'gagal publikasi posisi'))
     }, 1000),
   )
@@ -230,12 +266,51 @@ async function main() {
     }
   }
 
+  // --- perintah ganti profil site (Pengaturan > Umum, developer): seed ulang lalu worker keluar (site-profile.ts)
+  let loopStopped = () => {}
+  const stopped = new Promise<void>((r) => {
+    loopStopped = r
+  })
+  let switching = false
+  const cmdSub = createRedis('worker-cmd')
+  await cmdSub.subscribe(CHANNELS.workerCommand)
+  cmdSub.on('message', (_ch, raw) => {
+    let parsed: ReturnType<typeof workerCommandSchema.safeParse>
+    try {
+      parsed = workerCommandSchema.safeParse(JSON.parse(raw))
+    } catch {
+      log.warn({ raw }, 'perintah worker bukan JSON')
+      return
+    }
+    if (!parsed.success) return log.warn({ issues: parsed.error.issues }, 'perintah worker tidak valid')
+    if (switching) return log.warn({}, 'ganti profil site sedang berjalan, perintah diabaikan')
+    switching = true
+    void switchSiteProfile({
+      ...parsed.data,
+      sql,
+      redis,
+      log,
+      stop: async () => {
+        running = false
+        for (const t of timers) clearInterval(t)
+        await stopped
+        await writer.flush(true).catch((err) => log.error({ err }, 'flush sebelum seed gagal'))
+      },
+    })
+      .catch((err) => log.error({ err }, 'ganti profil site gagal'))
+      // keluar rapi; Docker menyalakan lagi dengan profil baru (make dev: jalankan ulang manual)
+      .finally(() => process.kill(process.pid, 'SIGTERM'))
+  })
+
   // --- loop konsumsi stream
   let readId = '0' // pesan tertunda (belum di-ACK) dulu, lalu yang baru
   let processed = 0
   let lastLog = Date.now()
+  // total ms per tahap loop sejak start (log progres `pt`): mana yang memperlambat warm-up di server
+  const PT = { read: 0, proc: 0, flush: 0, ack: 0, trim: 0 }
   while (running) {
     try {
+      let pt = performance.now()
       const res = (await blocker.xreadgroup(
         'GROUP',
         CONSUMER_GROUPS.worker,
@@ -272,13 +347,19 @@ async function main() {
         void kpiTick()
         void rollup().catch((err) => log.error({ err }, 'ringkasan status gagal'))
       }
+      PT.read += performance.now() - pt
+      pt = performance.now()
       for (const e of entries) {
         if (e.kind === 'tlm') proc.handleTelemetry(e.data)
         else await proc.handleOps(e.data)
       }
+      PT.proc += performance.now() - pt
+      pt = performance.now()
       // semua turunan + BBM batch ini tersimpan dulu (DB putus = ditunggu, bukan dibuang), baru checkpoint:
       // state worker + posisi stream dalam satu MULTI supaya restart lanjut dari titik yang sama persis
       await flushWithRetry()
+      PT.flush += performance.now() - pt
+      pt = performance.now()
       const ack = new Map<string, string[]>()
       for (const e of [...entries, ...bad]) ack.set(e.stream, [...(ack.get(e.stream) ?? []), e.id])
       const m = redis.multi().set(KEYS.workerState, JSON.stringify(proc.snapshot()))
@@ -287,12 +368,15 @@ async function main() {
           m.xack(stream, CONSUMER_GROUPS.worker, ...ids.slice(i, i + 1000))
       }
       await m.exec()
+      PT.ack += performance.now() - pt
+      pt = performance.now()
       // stream dipangkas worker sampai id terakhir batch ini yang sudah di-ACK (#32): entri belum diproses tidak
       // pernah dibuang, MAXLEN produsen cuma jaring pengaman. Balasan XREADGROUP urut id, semua di bawahnya sudah di-ACK.
       for (const [stream, msgs] of res ?? []) {
         const last = msgs.at(-1)?.[0]
         if (last) await redis.xtrim(stream, 'MINID', '~', last)
       }
+      PT.trim += performance.now() - pt
       if (bad.length > 0) log.warn({ count: bad.length }, 'pesan tidak valid dilewati')
       processed += entries.length
       if (Date.now() - lastLog > 15_000) {
@@ -309,7 +393,13 @@ async function main() {
             'worker ketinggalan jauh, telemetri lama bisa terbuang',
           )
         log.info(
-          { processed, simTime: proc.now ? new Date(proc.now).toISOString() : null, live: proc.live, jobs },
+          {
+            processed,
+            simTime: proc.now ? new Date(proc.now).toISOString() : null,
+            live: proc.live,
+            jobs,
+            pt: Object.fromEntries(Object.entries(PT).map(([k, v]) => [k, Math.round(v)])),
+          },
           'progres',
         )
       }
@@ -325,6 +415,7 @@ async function main() {
       await new Promise((r) => setTimeout(r, 1000))
     }
   }
+  loopStopped()
 }
 
 main().catch((err) => {

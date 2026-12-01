@@ -1,10 +1,11 @@
 /**
- * Skema & loader master data `data/master/*.json` dan data peta `data/site/*`. Hanya untuk server.
+ * Skema & loader master data dan data peta profil site aktif (`bka`: `data/master/*.json` + `data/site/*`,
+ * `wbn`: `data/profiles/wbn/`, lihat ./site-profile.ts). Hanya untuk server.
  * Skema longgar (field tambahan dibiarkan) tapi field yang dipakai kode wajib ada.
  */
 import { z } from 'zod'
 import { roleAccessFileSchema } from './access'
-import { readValidated } from './config'
+import { profilePath, readValidated } from './config'
 import { ROLES, UNIT_CLASSES, UNIT_STATUSES } from './domain-enums'
 
 const fuelSpec = z.looseObject({
@@ -188,38 +189,66 @@ export const siteMetaSchema = z.looseObject({
 })
 export type SiteMeta = z.infer<typeof siteMetaSchema>
 
+/** Template P2H per kelas unit (`p2h-templates.json` profil): form klien WBN atau checklist lama bka. */
+export const p2hTemplateFileSchema = z.looseObject({
+  id: z.string(),
+  doc_no: z.string().nullable(),
+  revision: z.string().nullable(),
+  title: z.string(),
+  unit_classes: z.array(z.string()).min(1),
+  danger_codes: z.record(
+    z.string(),
+    z.object({ action: z.enum(['stop', 'fix_24h', 'fix_shift', 'fix_weekly']), label: z.string() }),
+  ),
+  sections: z.array(z.object({ code: z.string(), title: z.string() })),
+  items: z.array(
+    z.looseObject({
+      /** kunci jawaban; form klien tidak punya, dibuat dari `seq` saat seed */
+      key: z.string().optional(),
+      section: z.string(),
+      seq: z.number().int(),
+      label: z.string(),
+      danger_code: z.enum(['AA', 'A', 'B', 'C']),
+      pic: z.string().nullable(),
+    }),
+  ),
+  notes: z.array(z.string()).default([]),
+})
+export type P2hTemplateFile = z.infer<typeof p2hTemplateFileSchema>
+export const p2hTemplatesFileSchema = z.object({ templates: z.array(p2hTemplateFileSchema) })
+
 const featureCollection = z.looseObject({ type: z.literal('FeatureCollection'), features: z.array(z.any()) })
+
+// file profil site aktif (fallback ke file bka kalau profil tidak punya file itu), dibaca saat dipanggil
+const m = (name: string) => profilePath('master', name)
+const s = (name: string) => profilePath('site', name)
 
 export const masterFiles = {
   equipmentModels: () =>
-    readValidated('data/master/equipment-models.json', z.object({ models: z.array(equipmentModelSchema) }))
-      .models,
-  units: () => readValidated('data/master/units.json', z.object({ units: z.array(unitMasterSchema) })).units,
+    readValidated(m('equipment-models.json'), z.object({ models: z.array(equipmentModelSchema) })).models,
+  units: () => readValidated(m('units.json'), z.object({ units: z.array(unitMasterSchema) })).units,
   operators: () =>
     readValidated(
-      'data/master/operators.json',
+      m('operators.json'),
       z.object({ operators: z.array(operatorMasterSchema), staff: z.array(operatorMasterSchema) }),
     ),
-  fleets: () =>
-    readValidated('data/master/fleets.json', z.object({ fleets: z.array(fleetMasterSchema) })).fleets,
-  users: () => readValidated('data/master/users.json', usersFileSchema),
+  fleets: () => readValidated(m('fleets.json'), z.object({ fleets: z.array(fleetMasterSchema) })).fleets,
+  users: () => readValidated(m('users.json'), usersFileSchema),
   commodityProfiles: () =>
-    readValidated('data/master/commodity-profiles.json', z.record(z.string(), materialProfileSchema)),
-  delayCodes: () =>
-    readValidated('data/master/delay-codes.json', z.object({ codes: z.array(delayCodeSchema) })).codes,
+    readValidated(m('commodity-profiles.json'), z.record(z.string(), materialProfileSchema)),
+  delayCodes: () => readValidated(m('delay-codes.json'), z.object({ codes: z.array(delayCodeSchema) })).codes,
   breakdownCategories: () =>
-    readValidated(
-      'data/master/breakdown-categories.json',
-      z.object({ categories: z.array(breakdownCategorySchema) }),
-    ).categories,
+    readValidated(m('breakdown-categories.json'), z.object({ categories: z.array(breakdownCategorySchema) }))
+      .categories,
   quickMessages: () =>
     readValidated(
-      'data/master/quick-messages.json',
+      m('quick-messages.json'),
       z.record(z.string(), z.array(z.looseObject({ code: z.string(), text: z.string() }))),
     ),
+  p2hTemplates: () => readValidated(m('p2h-templates.json'), p2hTemplatesFileSchema).templates,
   demoScenarios: () =>
     readValidated(
-      'data/master/demo-scenarios.json',
+      m('demo-scenarios.json'),
       z.object({
         scenarios: z.array(z.looseObject({ id: z.string(), title: z.string(), kind: z.string() })),
       }),
@@ -227,12 +256,13 @@ export const masterFiles = {
 } as const
 
 export const siteFiles = {
-  meta: () => readValidated('data/site/site-meta.json', siteMetaSchema),
-  routes: () =>
-    readValidated('data/site/routes.json', z.object({ routes: z.array(routeMasterSchema) })).routes,
-  roadNodes: () => readValidated('data/site/road-nodes.geojson', featureCollection),
-  roadNetwork: () => readValidated('data/site/road-network.geojson', featureCollection),
-  kmMarkers: () => readValidated('data/site/km-markers.geojson', featureCollection),
-  geofences: () => readValidated('data/site/geofences.geojson', featureCollection),
-  cameras: () => readValidated('data/site/cameras.geojson', featureCollection),
+  meta: () => readValidated(s('site-meta.json'), siteMetaSchema),
+  routes: () => readValidated(s('routes.json'), z.object({ routes: z.array(routeMasterSchema) })).routes,
+  roadNodes: () => readValidated(s('road-nodes.geojson'), featureCollection),
+  roadNetwork: () => readValidated(s('road-network.geojson'), featureCollection),
+  kmMarkers: () => readValidated(s('km-markers.geojson'), featureCollection),
+  geofences: () => readValidated(s('geofences.geojson'), featureCollection),
+  cameras: () => readValidated(s('cameras.geojson'), featureCollection),
+  /** layer peta (pit, dll.); dipakai deteksi pit di dispatch */
+  layout: () => readValidated(s('site-layout.geojson'), featureCollection),
 } as const

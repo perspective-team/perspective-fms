@@ -42,7 +42,7 @@ make up-prod
 make seed-prod
 ```
 
-`make seed-prod` me-restart worker, simulator, dan web sendiri sesudah seed. Perintah ini mengganti seluruh isi database, jadi hanya untuk pemasangan pertama atau reset. Kode master baru (mis. kode standby S11 sampai S13 dan kode Idle F/R/P di 6 Nov) tidak butuh `make seed-prod`: kodenya ikut migration, lihat Update versi.
+`make seed-prod` me-restart worker, simulator, dan web sendiri sesudah seed. Perintah ini mengganti seluruh isi database, jadi hanya untuk pemasangan pertama atau reset. Profil site: `SITE_PROFILE=wbn make seed-prod` untuk profil nikel WBN (data asli klien dari `data/profiles/wbn`, zona WIT); tanpa `SITE_PROFILE` seed memakai profil yang tersimpan di database (default `bka`). Developer juga bisa ganti di Pengaturan > Umum > Profil site: worker seed ulang dan seluruh data diganti. Kode master baru (mis. kode standby S11 sampai S13 dan kode Idle F/R/P di 6 Nov) tidak butuh `make seed-prod`: kodenya ikut migration, lihat Update versi.
 
 Web jalan di port 3200 (ganti lewat `WEB_DOCKER_PORT` di `.env` kalau bentrok; `WEB_PORT` cuma dipakai `make dev`). Buka port itu di firewall. Postgres dan Redis hanya terbuka di `127.0.0.1`. Aplikasi belum memakai HTTPS.
 
@@ -90,6 +90,8 @@ Update fitur checklist (20 Nov 2026): migration `20261120100000_left_dump_loaded
 Update kamera (26 Nov 2026): tanpa migration, cukup `make up-prod`. Image web bertambah ~12 MB karena 8 mp4 demo di `apps/web/public/media/cameras/` ikut ter-copy.
 
 Log aktivitas (27 Nov 2026): migration `20261127010000_activity_log_indexes.sql` menambah 4 index (`audit_log_ts_idx`, `audit_log_auth_ts_idx`, `operator_session_login_idx`, `operator_session_logout_idx`), jalan sendiri di `make up-prod`. Tidak perlu seed dan tidak ada baris `role_access` baru: menu cuma untuk developer. Worker mulai menghapus log masuk/keluar/login gagal yang lebih dari 90 hari. Kolom IP di Log aktivitas cuma terisi kalau `TRUST_PROXY=true` (web di belakang reverse proxy); kalau tidak, tampil "Tidak diketahui".
+
+Profil nikel WBN (1 Des 2026): tiga migration jalan sendiri di `make up-prod`: `20261201000000_nickel_profile.sql` (7 kelas unit baru `adt`, `wheel_loader`, `compactor`, `tower_light`, `genset`, `manhaul`, `support`; `operator_session.source` boleh `import`; `cycle.meta`, `refuel_event.location_name`; key `site_setting` `site_profile`), `20261201000100_p2h_template.sql` (tabel `p2h_template`, `p2h_item`) dan `20261201000200_p2h_danger_codes.sql` (kolom `p2h_template.danger_codes`). Template P2H cuma diisi seed, jadi sesudah migration saja tablet belum punya formulir P2H (unit cuma diminta HM awal) sampai `make seed-prod` (isi DB diganti). Env `SITE_TZ` dan `SITE_CONFIG_PATH` dihapus (tidak ada lagi di `.env.example`, boleh dibuang dari `.env` server); zona waktu ikut profil site. `data/source/` (Excel mentah klien) tidak ikut image karena dibuang `.dockerignore`. Simulator profil wbn menjalankan 302 unit: start stack minimal 10 menit sebelum demo dan cek log worker `live: true` (pemanasan ±2,5 menit di MacBook M2, bisa 2 sampai 3 kali lebih lama di server 2 vCPU).
 
 Langkah server untuk update audit (sekali, setelah `dev` masuk `main` dan `Build images` hijau):
 

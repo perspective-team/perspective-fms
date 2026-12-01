@@ -1,0 +1,37 @@
+import 'server-only'
+import { NextResponse } from 'next/server'
+import { requireUser } from '../../auth/session'
+import { Errors, ok, parseJson } from '../../http'
+import { switchSiteProfileSchema } from './site-profile.schema'
+import * as service from './site-profile.service'
+
+/**
+ * Profil site cuma untuk role developer (bukan hak akses menu: admin pun tidak boleh), karena ganti profil
+ * mengganti seluruh isi database.
+ */
+async function requireDeveloper() {
+  const user = await requireUser()
+  if (user.role !== 'developer') throw Errors.forbidden()
+  return user
+}
+
+/**
+ * `GET /api/map/layout`: GeoJSON mentah (bukan `{ data }`) karena dipakai langsung sebagai URL source MapLibre.
+ * Tanpa login seperti file `/map/*` sebelumnya (peta control room dan tablet); cache 5 menit.
+ */
+export async function layoutController() {
+  return NextResponse.json(service.layout(), { headers: { 'cache-control': 'private, max-age=300' } })
+}
+
+/** `GET /api/settings/site-profile` */
+export async function getController() {
+  await requireDeveloper()
+  return ok(await service.status())
+}
+
+/** `POST /api/settings/site-profile` `{ profile }`: worker seed ulang dengan profil itu (data diganti). */
+export async function switchController(req: Request) {
+  const user = await requireDeveloper()
+  const input = await parseJson(req, switchSiteProfileSchema)
+  return ok(await service.requestSwitch(input.profile, user.userId), 202)
+}

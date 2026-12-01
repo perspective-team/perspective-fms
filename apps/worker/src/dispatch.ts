@@ -14,7 +14,7 @@ import {
   unitLabel,
   type XY,
 } from '@fms/domain'
-import type { UiEvent, UnitStatus } from '@fms/shared'
+import { isHauler, type UiEvent, type UnitStatus } from '@fms/shared'
 import { type Ctx, type FleetInfo, payloadFor } from './context'
 import type { DbWriter } from './writer'
 
@@ -198,7 +198,7 @@ export class Dispatch {
   snapshots(): FleetSnapshot[] {
     const trucksBy = new Map<string, string[]>()
     for (const u of this.ctx.units.values()) {
-      if (u.cls !== 'dump_truck' || !u.fleetId) continue
+      if (!isHauler(u.cls) || !u.fleetId) continue
       // truk yang masih punya perintah pindah belum dihitung
       if (this.pendingAssign.has(u.id) && this.pendingAssign.get(u.id)?.fleetId !== u.fleetId) continue
       trucksBy.set(u.fleetId, [...(trucksBy.get(u.fleetId) ?? []), u.id])

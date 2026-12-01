@@ -1,18 +1,23 @@
 /**
  * `pnpm seed`: kosongkan tabel lalu isi ulang master, peta, dan (nanti) histori. Aman diulang.
  *   --only=master   hanya master + peta
+ *   SITE_PROFILE=wbn  profil site yang di-seed (bka|wbn); kosong = profil yang tersimpan di DB (default bka)
+ * Tahap dicetak ke stdout (`Master & peta:`, `Histori`); worker membacanya untuk progres ganti profil.
  * `pnpm --filter @fms/db user --username=.. --role=.. --name=..`: buat/perbarui satu akun tanpa
  *   mengosongkan apa pun (password dari env FMS_NEW_PASSWORD). Cara pakai lengkap: ./args.ts.
  */
 
+import { siteTimeZone } from '@fms/domain'
 import { KEYS, STREAMS } from '@fms/shared'
-import { loadRootEnv } from '@fms/shared/config'
+import { loadRootEnv, loadSiteConfig } from '@fms/shared/config'
 import { createRedis } from '@fms/shared/redis'
 import { closeDb, getDb } from '../client'
+import { activateSiteProfile, saveSiteProfile } from '../repo/site-profile'
 import { refreshStateDaily } from '../repo/state-daily'
 import { seedActivity } from './activity'
 import { parseSeedCommand } from './args'
 import { seedHistory } from './history'
+import { hasImportedHistory, seedImportedHistory } from './import'
 import { seedMaster, truncateAll } from './master'
 import { addUser, checkNewPassword } from './user'
 
@@ -40,9 +45,16 @@ async function main() {
   const sql = getDb({ max: 4, applicationName: 'fms-seed' })
   const t0 = performance.now()
 
+  // profil site: env SITE_PROFILE, kalau kosong profil yang tersimpan di DB (seed ulang tidak mengganti profil)
+  const profile = await activateSiteProfile(sql, process.env.SITE_PROFILE)
+  console.info(`Profil site: ${profile} (${loadSiteConfig().site.name}, ${siteTimeZone()})`)
+
   const counts = await sql.begin(async (tx) => {
     await truncateAll(tx as never)
-    return seedMaster(tx as never, { historyDays })
+    const c = await seedMaster(tx as never, { historyDays })
+    // site_setting ikut dikosongkan truncateAll: profil ditulis lagi supaya worker/web/seed berikutnya memakainya
+    await saveSiteProfile(tx as never, profile, null)
+    return c
   })
   console.info(
     'Master & peta:',
@@ -56,12 +68,16 @@ async function main() {
   if (only !== 'master') {
     const t1 = performance.now()
     const seed = Number(process.env.SIM_SEED ?? 42)
+    // profil dengan data asli (wbn) memakai histori impor bertanggal asli, profil lain generator statistik
+    const imported = hasImportedHistory()
     const h = await sql.begin(async (tx) => ({
-      ...(await seedHistory(tx as never, { days: historyDays, seed })),
+      ...(imported
+        ? await seedImportedHistory(tx as never, { seed })
+        : await seedHistory(tx as never, { days: historyDays, seed })),
       ...(await seedActivity(tx as never, { days: historyDays, seed })),
     }))
     console.info(
-      `Histori ${historyDays} hari (${((performance.now() - t1) / 1000).toFixed(1)} dtk):`,
+      `Histori ${imported ? 'impor data asli' : `${historyDays} hari`} (${((performance.now() - t1) / 1000).toFixed(1)} dtk):`,
       Object.entries(h)
         .map(([k, v]) => `${k}=${v}`)
         .join(' '),

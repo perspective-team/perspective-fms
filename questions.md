@@ -4,6 +4,17 @@ Catatan keputusan yang menunggu atau sudah dijawab Abel. Pertanyaan baru ditulis
 
 ## Terbuka
 
+Dari profil nikel WBN (1 Des, `feat/nickel-wbn-seed`, rencana `docs/superpowers/plans/2026-12-01-nickel-wbn-seed.md`):
+
+- **Jam shift WBN**: Excel cuma tulis D/S dan N/S, tiap shift 12 jam. Asumsi: 06:00 dan 18:00 WIT.
+- **Material LAM**: muncul 1.015 baris di Daily Prod (remarks BRK), tapi tidak ada di sheet revenue. Asumsi: produk bijih (WMT) dengan faktor seperti LIM (1,64). Mohon konfirmasi artinya.
+- **Spek server demo**: belum ada di docs. Perlu CPU/RAM (tanya Bang Aldyn) untuk memastikan semua unit bergerak tetap lancar di server, karena uji beban baru dilakukan di MacBook.
+- **Form P2H 2017 Dozer/MG/WL/VB**: isinya identik dengan form Excavator-Breaker (ada item arm/boom/breaker), kemungkinan salah salin di Excel klien. Asumsi: dipakai apa adanya, ditandai `source_warning`. Mohon tanyakan form yang benar ke klien.
+- **Tonase per trip**: sheet MTD Outlook klien menghitung volume dari 33,984 t/trip, sedangkan penagihan (`Ton (WBN)`) memakai 32,5 t. Asumsi: FMS memakai 32,5 t, jadi BCM sekitar 4,4% di bawah angka Outlook klien.
+- **Roster operator**: hampir separuh unit tidak punya operator tetap di Excel. Asumsi: diisi operator lain dengan kelas unit yang sama, dan crew operator mengikuti slot rosternya (A atau B), jadi operator yang di Excel kerja di dua shift tercatat di satu crew saja.
+- **Form P2H LV, tower light, genset**: tidak ada formulir di Excel. Asumsi: LV memakai form DTH (FR.STM.MO-002), tower light dan genset cuma diminta HM awal.
+- **Koordinat site asli**: tidak ada di Excel. Asumsi: peta fiktif dipakai, nama pit dan dump diganti nama asli. Kalau ada file DXF/peta site WBN, peta bisa dibikin ulang.
+
 Dari perbaikan audit Tahap 1 (15 Nov, `fix/audit-tahap-1`):
 
 - **PIN tablet (#4)**: saat jeda 30 detik keypad tetap bisa ditekan, server menjawab pesan sisa detik tanpa cek PIN (tanpa hitung mundur di layar). Asumsi: cukup untuk demo; hitung mundur di layar bisa ditambah kalau perlu.
@@ -78,6 +89,8 @@ Dari feedback 8 Nov malam (docs/13) dan PDF review teman Abel (Grup D):
 - **Ritase per jam per fleet di Ringkasan untuk 7 hari/MTD**: Keputusan sementara: rata-rata per jam dinding per hari (06.00 sampai 05.00), bukan garis waktu panjang. (bisa diubah)
 
 ## Sudah dijawab
+
+- **Unit pendukung di zoom jauh** (1 Des): Abel minta tampil semua. Penyaringan dihapus, loop peta 10 fps di zoom jauh tetap.
 
 ### 11 Nov 2026 (feedback meeting 8 Nov, docs/14)
 

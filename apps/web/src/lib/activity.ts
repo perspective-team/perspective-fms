@@ -130,6 +130,7 @@ const ACTION_LABEL: Record<string, string> = localized({
   settings_update: 'Ubah pengaturan',
   shift_schedule_update: 'Ubah jam shift',
   shift_schedule_cancel: 'Batalkan perubahan jam shift',
+  site_profile_switch: 'Ganti profil site',
   unit_create: 'Tambah unit',
   unit_update: 'Ubah unit',
   unit_delete: 'Hapus unit',

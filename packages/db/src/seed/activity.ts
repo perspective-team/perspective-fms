@@ -5,23 +5,14 @@
  */
 
 import { INITIAL_SCHEDULE, shiftAtIn } from '@fms/domain'
-import { masterFiles } from '@fms/shared/master'
+import { isHauler } from '@fms/shared'
+import { masterFiles, siteFiles } from '@fms/shared/master'
 import type { Db } from '../client'
 import { Rng } from './history'
 
 const MIN = 60_000
 const H = 3_600_000
 const DAY = 86_400_000
-
-const LOCATIONS = [
-  'HR-01 KM 2,4',
-  'HR-01 KM 4,8',
-  'HR-02 KM 1,6',
-  'RMP-PU3, Mulut Pit Utara Barat',
-  'Checkpoint Masuk Disposal Timur',
-  'Zona Simpang Tengah',
-  'Parkir Unit',
-]
 
 type Alert = {
   type: string
@@ -44,13 +35,26 @@ export async function seedActivity(
   const rng = new Rng(opts.seed * 7919 + 503)
   const cutoff = shiftAtIn(INITIAL_SCHEDULE, opts.now ?? new Date()).start.getTime()
   const units = masterFiles.units()
-  const trucks = units.filter((u) => u.class === 'dump_truck' && u.operators.A)
+  const trucks = units.filter((u) => isHauler(u.class) && u.operators.A)
   const ops = new Map(masterFiles.operators().operators.map((o) => [o.id, o]))
   const opOf = (unitId: string, at: number) => {
     const u = units.find((x) => x.id === unitId)
     return u?.operators[shiftAtIn(INITIAL_SCHEDULE, new Date(at)).code === 'DS' ? 'A' : 'B'] ?? null
   }
   const counts: Record<string, number> = {}
+  // nama tempat & unit dari profil site aktif, supaya histori cocok dengan peta (bka atau wbn)
+  type Gf = { properties: { type: string; name: string; active?: boolean } }
+  const gfs = siteFiles.geofences().features as Gf[]
+  const gfNames = (...types: string[]) =>
+    gfs.filter((g) => types.includes(g.properties.type)).map((g) => g.properties.name)
+  const LOCATIONS = [...gfNames('checkpoint', 'speed_zone'), 'Parkir Unit']
+  const restricted = gfs
+    .filter((g) => g.properties.type === 'restricted' && g.properties.active !== false)
+    .map((g) => g.properties.name)
+  const unitOf = (cls: string, fallback: string) => units.find((u) => u.class === cls)?.id ?? fallback
+  const exc = unitOf('excavator', 'EX-02')
+  const grader = unitOf('grader', 'GR-01')
+  const dozer = unitOf('dozer', 'DZ-01')
 
   // ------------------------------------------------------------ chat 2 hari
   type Msg = {
@@ -68,7 +72,7 @@ export async function seedActivity(
     // [pengirim, kode cepat, isi, null] berurutan; 'op' = operator, 'dsp' = dispatcher
     [
       ['op', 'Q02', 'Antri lama di loading', null],
-      ['dsp', null, 'Oke, 2 unit berikutnya saya arahkan ke EX-02 dulu.', null],
+      ['dsp', null, `Oke, 2 unit berikutnya saya arahkan ke ${exc} dulu.`, null],
       ['op', 'Q01', 'Siap, laksanakan', null],
     ],
     [
@@ -82,7 +86,7 @@ export async function seedActivity(
     ],
     [
       ['op', 'Q03', 'Jalan licin, mohon dicek', null],
-      ['dsp', null, 'Grader GR-01 menuju lokasi, pelan-pelan dulu ya.', null],
+      ['dsp', null, `Grader ${grader} menuju lokasi, pelan-pelan dulu ya.`, null],
     ],
     [
       ['op', 'Q04', 'Ada material tumpah di jalan', null],
@@ -95,7 +99,7 @@ export async function seedActivity(
     ],
     [
       ['op', 'Q07', 'Disposal penuh, butuh dozer', null],
-      ['dsp', null, 'DZ-01 sudah diarahkan ke disposal, 10 menit lagi sampai.', null],
+      ['dsp', null, `${dozer} sudah diarahkan ke disposal, 10 menit lagi sampai.`, null],
     ],
     [
       ['dsp', 'C06', 'Lanjut kerja, kondisi aman', null],
@@ -257,7 +261,7 @@ export async function seedActivity(
         title: `Sinyal ${u.id} hilang`,
         message:
           'Tidak ada data lebih dari 120 detik. Data yang tertahan di perangkat akan masuk otomatis saat sinyal pulih.',
-        location: rng.pick(['HR-02 KM 1,6', 'RMP-PU3, Mulut Pit Utara Barat', 'Area Front EX-04']),
+        location: rng.pick([...LOCATIONS.slice(0, 3), ...gfNames('loading').slice(0, 3)]),
         roles: ['dispatcher'],
         status: 'resolved',
         at,
@@ -301,16 +305,17 @@ export async function seedActivity(
     }
   }
   // zona terlarang (3x) dan operator belum fit (5x)
-  for (const [i, d] of [3, 11, 22].entries()) {
+  for (const d of [3, 11, 22]) {
     const u = rng.pick(trucks)
+    const zone = rng.pick(restricted)
     const at = cutoff - d * DAY + rng.range(1, 10) * H
     alerts.push({
       type: 'geofence_violation',
       severity: 'critical',
       unitId: u.id,
-      title: `${u.id} masuk ${i === 1 ? 'Sump Pit Utara' : 'Lereng Rawan Longsor Pit Utara'}`,
+      title: `${u.id} masuk ${zone}`,
       message: 'Unit masuk area terlarang. Hubungi operator dan arahkan keluar dari area.',
-      location: 'Pit Utara',
+      location: zone,
       roles: ['dispatcher', 'safety'],
       status: 'resolved',
       at,

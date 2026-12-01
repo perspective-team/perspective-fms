@@ -32,7 +32,7 @@ import type {
   UnitStatus,
   WeatherCondition,
 } from '@fms/shared'
-import { shiftScheduleWireSchema } from '@fms/shared'
+import { isHauler, shiftScheduleWireSchema } from '@fms/shared'
 import type { EquipmentModel, UnitMaster } from '@fms/shared/master'
 import { appendPoint, gradeSpeedKmh, splicePath, step, straightPath } from './movement'
 import { Rng } from './rng'
@@ -180,8 +180,29 @@ const baseFleetId = (id: string) => id.split('~')[0] as string
 /** Fase diam truk bertablet: reset demo cukup mengganti fleet, tanpa menjalankan truk. */
 const TABLET_IDLE: Phase[] = ['standby', 'shift_start', 'ishoma', 'idle_stop', 'parked', 'breakdown']
 
+/** Kelas yang tidak pernah berpindah: diam di titik penempatan (pit, disposal, workshop). */
+const STATIONARY_CLASSES: ReadonlySet<string> = new Set(['tower_light', 'genset'])
+/** Model support yang diam di tempat (pompa, kompresor, mesin las, water fill, forklift/telehandler workshop). */
+const STATIONARY_MODELS: ReadonlySet<string> = new Set([
+  'POMPA-AIR',
+  'COMPRESSOR',
+  'MESIN-LAS',
+  'WATER-FILL',
+  'FORKLIFT',
+  'TELEHANDLER',
+  'UNKNOWN',
+])
+
+/** Jeda sampel GPS untuk histori warm-up yang sudah lewat (lihat `coarseEmitUntil`). */
+export const WARMUP_EMIT_INTERVAL_S = 10
+
 export class SimEngine {
   simTime: number
+  /**
+   * Sebelum jam ini (ms) alat mengirim sampel tiap `WARMUP_EMIT_INTERVAL_S`, bukan `emitIntervalS`: warm-up shift
+   * panjang x 300 unit jadi 5x lebih sedikit pesan untuk dikejar worker. Masih di bawah batas jeda interpreter (30 detik).
+   */
+  coarseEmitUntil = 0
   speed = 1
   paused = false
   weather: WeatherCondition = 'cerah'
@@ -478,19 +499,27 @@ export class SimEngine {
       const rng = Rng.fromKey(this.opts.seed, m.id)
       const opId = m.operators[crew]
       const prof = opId ? this.world.operators.get(opId)?.sim_profile : undefined
-      const fleetId = m.class === 'dump_truck' ? this.assignedFleet(m) : m.fleet_id
+      const hauler = isHauler(m.class)
+      const fleetId = hauler ? this.assignedFleet(m) : m.fleet_id
+      // breakdown/scrap/demob diam di workshop; alat diam (tower light, genset, pompa, kompresor) di tempatnya;
+      // unit support yang standby di awal juga diam. Sisanya bergerak sesuai kelas (docs/07-simulator.md).
       const behavior: Behavior =
-        m.class === 'dump_truck'
-          ? fleetId
-            ? 'truck'
-            : 'parked'
-          : m.class === 'excavator'
-            ? 'loader'
-            : m.class === 'dozer'
-              ? 'dozer'
-              : m.role === 'mechanic'
+        m.initial.status === 'breakdown'
+          ? 'parked'
+          : hauler
+            ? fleetId
+              ? 'truck'
+              : 'parked'
+            : m.class === 'excavator' || (m.class === 'wheel_loader' && fleetId)
+              ? 'loader'
+              : m.role === 'mechanic' ||
+                  STATIONARY_CLASSES.has(m.class) ||
+                  STATIONARY_MODELS.has(m.model_id) ||
+                  m.initial.status !== 'operating'
                 ? 'parked'
-                : 'patrol'
+                : m.class === 'dozer'
+                  ? 'dozer'
+                  : 'patrol'
       const u: SimUnit = {
         id: m.id,
         cls: m.class,
@@ -605,7 +634,7 @@ export class SimEngine {
           kmh: [25, 35],
         },
       }
-      const plan = plans[u.id] ?? { wp: [u.homeNode], kmh: [15, 25] as [number, number] }
+      const plan = plans[u.id] ?? this.patrolPlan(u)
       u.waypoints = plan.wp
       u.patrolKmh = plan.kmh
       u.wpIndex = 0
@@ -613,10 +642,48 @@ export class SimEngine {
       u.resume = 'patrol'
       return
     }
-    // parked: truk cadangan (DT-108, DT-214, DT-305, DT-306) di PARK, LV-02 di Workshop
+    // parked: truk cadangan (DT-108, DT-214, DT-305, DT-306) di PARK, LV-02 di Workshop, alat diam di tempatnya.
+    // Genset yang beroperasi tetap hidup (listrik kantor/FS/workshop); tower light hidup di shift malam (`updateUnit`).
     u.phase = 'parked'
-    u.ignition = false
+    u.ignition = u.cls === 'genset' && u.status === 'operating'
     u.lane = 0
+  }
+
+  /**
+   * Rute patroli unit support tanpa rencana tetap (profil selain bka): grader, compactor, water truck menyusuri
+   * jalan angkut (simpang, checkpoint, mulut pit); fuel truck bolak-balik FS ke front alat muat fleet aktif;
+   * LV dan manhaul antara kantor, workshop, dan pit; truk servis antara workshop dan pit.
+   * Node dipilih dengan RNG terpisah per unit supaya gerak unit lain tidak bergeser.
+   */
+  private patrolPlan(u: SimUnit): { wp: string[]; kmh: [number, number] } {
+    const r = Rng.fromKey(this.opts.seed, `${u.id}:plan`)
+    const nodes = [...this.world.graph.nodes.values()]
+    const of = (...kinds: string[]) => nodes.filter((n) => kinds.includes(n.kind)).map((n) => n.id)
+    const pick = (list: string[]) => list[r.int(0, Math.max(0, list.length - 1))] ?? u.homeNode
+    const has = (id: string) => this.world.graph.nodes.has(id)
+    const base = (id: string) => (has(id) ? id : u.homeNode)
+    const road = of('junction', 'checkpoint', 'pit_exit')
+    const pits = of('pit_exit', 'loading_point')
+    switch (u.cls) {
+      case 'grader':
+        return { wp: [u.homeNode, pick(road), pick(road)], kmh: [8, 10] }
+      case 'compactor':
+        return { wp: [u.homeNode, pick(road), pick(road)], kmh: [6, 8] }
+      case 'water_truck':
+        return { wp: [u.homeNode, pick(road), pick(road), pick(road)], kmh: [18, 25] }
+      case 'fuel_truck': {
+        const fronts = [...new Set([...this.fleets.values()].filter((f) => f.active).map((f) => f.loadNode))]
+        const a = pick(fronts.length > 0 ? fronts : pits)
+        const b = pick(fronts.length > 0 ? fronts : pits)
+        return { wp: [base('FS'), a, base('FS'), b], kmh: [20, 30] }
+      }
+      case 'light_vehicle':
+        return { wp: [base('OFF'), pick(pits), pick(pits), base('WS')], kmh: [25, 35] }
+      case 'manhaul':
+        return { wp: [base('OFF'), pick(of('pit_exit')), base('WS')], kmh: [20, 30] }
+      default:
+        return { wp: [base('WS'), pick(pits), base('WS')], kmh: [15, 25] }
+    }
   }
 
   private nominalPayload(u: SimUnit): number {
@@ -956,6 +1023,9 @@ export class SimEngine {
         return
       case 'parked':
         u.v = 0
+        // tower light yang dipakai (status Operasi) cuma menyala di shift malam
+        if (u.cls === 'tower_light' && u.status === 'operating')
+          u.ignition = this.currentShiftKey.endsWith(':NS')
         return
       default:
         break
@@ -1396,15 +1466,44 @@ export class SimEngine {
     if (this.move(u, dt, leader)) {
       u.wpIndex++
       u.path = null
-      const stopMin = u.id.startsWith('LV')
-        ? u.rng.range(5, 10)
-        : u.id === 'FT-01'
-          ? u.rng.range(10, 15)
-          : u.rng.range(0.5, 3)
+      if (u.cls === 'fuel_truck') this.fieldRefuel(u)
+      const stopMin =
+        u.cls === 'light_vehicle' || u.cls === 'manhaul'
+          ? u.rng.range(5, 10)
+          : u.cls === 'fuel_truck'
+            ? u.rng.range(10, 15)
+            : u.rng.range(0.5, 3)
       u.phaseUntil = this.simTime + stopMin * MIN
       // berhenti lama: mesin dimatikan (bukan idle)
       if (stopMin > 3) u.ignition = false
     }
+  }
+
+  /**
+   * Fuel truck tiba di front alat muat: isi BBM excavator fleet itu kalau tangkinya di bawah 60% (di dunia nyata
+   * dicatat fuelman, jadi lewat `refuel_recorded`). Tanpa RNG supaya gerak unit lain tidak bergeser.
+   */
+  private fieldRefuel(ft: SimUnit) {
+    const node = ft.waypoints[(ft.wpIndex - 1) % ft.waypoints.length]
+    const f = [...this.fleets.values()].find((x) => x.active && !isAlias(x.id) && x.loadNode === node)
+    const ex = f ? this.units.get(f.loaderId) : undefined
+    if (!ex || ex.phase === 'breakdown' || ex.fuelLevel >= ex.tankL * 0.6) return
+    const liters = Math.round(ex.tankL * 0.95 - ex.fuelLevel)
+    if (liters <= 0) return
+    ex.fuelLevel = ex.tankL * 0.95
+    const [lon, lat] = this.world.proj.toLonLat(ex.pos.x, ex.pos.y)
+    this.sink.ops({
+      type: 'refuel_recorded',
+      ts: new Date(this.simTime).toISOString(),
+      actor: 'fuelman',
+      unitId: ex.id,
+      liters: Math.min(liters, 5000),
+      source: ft.id,
+      fuelman: `Fuelman ${ft.id}`,
+      hm: Math.round(ex.hm * 10) / 10,
+      lon,
+      lat,
+    })
   }
 
   /** Perjalanan ke node tertentu (perintah go_to / ke parkir). */
@@ -1500,7 +1599,7 @@ export class SimEngine {
     // truk kosong yang tiba: Lanjut kerja / Mulai kerja berangkat ke alat muat, bukan fase lama sebelum perintah
     if (onArrive === 'standby' && u.behavior === 'truck' && !u.loaded) u.resume = null
     if (u.phase === 'parked') u.ignition = u.cls === 'light_vehicle'
-    if (onArrive === 'standby' && u.cls === 'dump_truck') this.setOpStatus(u, 'standby', 'S06')
+    if (onArrive === 'standby' && isHauler(u.cls)) this.setOpStatus(u, 'standby', 'S06')
   }
 
   // ------------------------------------------------------------------ BBM
@@ -1549,7 +1648,8 @@ export class SimEngine {
   // -------------------------------------------------------------- telemetri
 
   private maybeEmit(u: SimUnit) {
-    const interval = this.opts.emitIntervalS * 1000
+    const interval =
+      (this.simTime < this.coarseEmitUntil ? WARMUP_EMIT_INTERVAL_S : this.opts.emitIntervalS) * 1000
     if (
       Math.floor((this.simTime - u.emitOffset) / interval) ===
       Math.floor((u.lastEmit - u.emitOffset) / interval)
@@ -1580,7 +1680,7 @@ export class SimEngine {
     const fuelIn = rate > 0 ? (rate / (1 - ret)) * u.rng.normal(1, 0.01) : 0
     const fuelOut = rate > 0 ? Math.max(0, fuelIn - rate) * u.rng.normal(1, 0.01) : 0
     const speedKmh = moving ? Math.max(0, u.v * 3.6 + u.rng.normal(0, 0.75)) : 0
-    const inPit = lat < -0.6 && u.cls === 'dump_truck' && u.rng.chance(0.02)
+    const inPit = lat < -0.6 && isHauler(u.cls) && u.rng.chance(0.02)
     const msg: TelemetryV1 = {
       v: 1,
       source: 'sim',
@@ -1600,7 +1700,7 @@ export class SimEngine {
       msg.fuelOutLph = Math.round(fuelOut * 10) / 10
       msg.fuelTotalL = Math.round(u.totalizer * 10) / 10
     }
-    if (u.cls === 'dump_truck') {
+    if (isHauler(u.cls)) {
       if (m.payload_source === 'plm') msg.payload = u.loaded ? Math.round(u.payload * 10) / 10 : 0
       else if (u.phase === 'dump' && u.loaded) msg.payload = Math.round(u.payload * 10) / 10
     }
@@ -1629,7 +1729,7 @@ export class SimEngine {
         this.applyWeather(c.condition)
         return
       case 'assign_fleet': {
-        if (unit?.cls !== 'dump_truck') return
+        if (!unit || !isHauler(unit.cls)) return
         if (c.fleetId) {
           const f = this.fleets.get(c.fleetId)
           if (f && !f.active) {
@@ -1986,7 +2086,7 @@ export class SimEngine {
         return
       case 'go_to_workshop':
         this.goTo(u, 'WS', 'standby')
-        if (u.cls === 'dump_truck') this.setOpStatus(u, 'maintenance', 'M01')
+        if (isHauler(u.cls)) this.setOpStatus(u, 'maintenance', 'M01')
         return
       case 'refuel':
         if (u.behavior === 'truck' && !u.loaded) {
@@ -2045,7 +2145,7 @@ export class SimEngine {
         u.simLoginAt = this.simTime
       }
       if (u.phase === 'breakdown') this.repair(u)
-      if (u.cls === 'dump_truck') {
+      if (isHauler(u.cls)) {
         const target = this.assignedFleet(m)
         if (u.fleetId !== target || u.pendingFleetId !== undefined) {
           u.pendingFleetId = undefined

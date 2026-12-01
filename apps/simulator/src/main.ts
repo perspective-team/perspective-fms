@@ -3,9 +3,10 @@
  * dan event yang di dunia nyata diinput manusia ke `evt:ops`. Mematuhi perintah `cmd:sim`.
  * Saat start: lanjut dari snapshot (kalau ada) atau warm-up dari awal shift sampai jam sekarang.
  */
-import { INITIAL_SCHEDULE, shiftAtIn } from '@fms/domain'
-import { CHANNELS, KEYS, type SimCommand, simCommandSchema } from '@fms/shared'
-import { loadRootEnv } from '@fms/shared/config'
+import { applySiteProfile } from '@fms/db'
+import { INITIAL_SCHEDULE, shiftAtIn, siteTimeZone } from '@fms/domain'
+import { CHANNELS, DEFAULT_SITE_PROFILE, KEYS, type SimCommand, simCommandSchema } from '@fms/shared'
+import { activeSiteProfile, loadRootEnv } from '@fms/shared/config'
 import { createRedis } from '@fms/shared/redis'
 import { installShutdown } from '@fms/shared/runtime'
 import pino from 'pino'
@@ -13,7 +14,7 @@ import { loadConfig } from './config'
 import { SimEngine } from './engine'
 import { createFleetSource, loadInitialFleetData } from './fleet-source'
 import { Publisher } from './publisher'
-import { readSimSchedule } from './schedule'
+import { readSimSchedule, waitForSiteProfileSeed } from './schedule'
 import { loadWorld } from './world'
 
 loadRootEnv()
@@ -23,6 +24,8 @@ const log = pino({ name: 'simulator', level: cfg.LOG_LEVEL })
 const SNAPSHOT_EVERY_MS = 30_000
 const WARMUP_CHUNK_S = 60
 const MAX_LAG = 60_000
+/** Akhir warm-up yang dikirim dengan jeda sampel normal (sebelumnya `WARMUP_EMIT_INTERVAL_S`). */
+const WARMUP_DENSE_MS = 15 * 60_000
 
 async function main() {
   const redis = createRedis('simulator')
@@ -60,7 +63,13 @@ async function main() {
     return
   }
 
-  const world = loadWorld(await loadInitialFleetData(fleetSource, log))
+  // ganti profil site sedang seed ulang (worker): tunggu, jangan memuat peta/fleet yang sedang dikosongkan
+  await waitForSiteProfileSeed(redis, log)
+  const fleetData = await loadInitialFleetData(fleetSource, log)
+  // profil site (peta, master, zona waktu site) sesudah DB pasti tersambung (loadInitialFleetData mencoba ulang)
+  applySiteProfile((await fleetSource.siteProfile()) ?? DEFAULT_SITE_PROFILE)
+  log.info({ profile: activeSiteProfile(), tz: siteTimeZone() }, 'profil site dimuat')
+  const world = loadWorld(fleetData)
   await pub.ensureGroups()
 
   // --- tentukan titik mulai
@@ -137,6 +146,8 @@ async function main() {
   const warmTarget = targetNow()
   if (eng.simTime < warmTarget - 5000) {
     const t0 = Date.now()
+    // histori yang sudah lewat cukup sampel jarang; 15 menit terakhir rapat seperti live
+    eng.coarseEmitUntil = warmTarget - WARMUP_DENSE_MS
     log.info({ minutes: Math.round((warmTarget - eng.simTime) / 60000) }, 'warm-up dimulai')
     let chunks = 0
     while (running && eng.simTime < warmTarget - 1000) {
@@ -169,6 +180,14 @@ async function main() {
     try {
       for (const c of commands.splice(0)) {
         log.info({ cmd: c.cmd }, 'perintah diterima')
+        if (c.cmd === 'site_profile_reload') {
+          // worker seed ulang profil lain: berhenti tanpa snapshot (state lama tidak cocok dengan peta baru);
+          // Docker menyalakan lagi, start menunggu seed selesai (make dev: jalankan ulang manual)
+          engine = null
+          running = false
+          process.kill(process.pid, 'SIGTERM')
+          return
+        }
         if (c.cmd === 'shift_schedule') {
           const s = await readSimSchedule(redis, { waitMs: 0, pollMs: 0 })
           if (s) eng.setSchedule(s)

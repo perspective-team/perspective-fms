@@ -1,6 +1,7 @@
 'use client'
 
 import { fmtNumber } from '@fms/domain'
+import { isLoader } from '@fms/shared'
 import { CirclePause, FileSpreadsheet, Search, Truck, X } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
@@ -88,7 +89,7 @@ export function UnitsView({ canProduction, canFuel }: { canProduction: boolean; 
         status: l?.st ?? null,
         operatorName: l?.loggedIn && l.operatorId ? (names.get(l.operatorId) ?? l.operatorId) : null,
         fleetId: l ? l.fl : u.fleetId,
-        rit: u.cls === 'excavator' ? null : (l?.rit ?? null),
+        rit: isLoader(u.cls) ? null : (l?.rit ?? null),
         volume: s?.volume ?? null,
         hm: l?.hm ?? s?.hmLast ?? null,
         fuelUsedL: s?.fuelUsedL ?? null,

@@ -1,4 +1,4 @@
-import { SITE_TZ, setDisplayTimeZone } from '@fms/domain'
+import { DEFAULT_SITE_TZ as SITE_TZ, setDisplayTimeZone } from '@fms/domain'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('server-only', () => ({}))

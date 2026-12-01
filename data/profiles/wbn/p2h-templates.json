@@ -1,0 +1,1389 @@
+{
+  "templates": [
+    {
+      "id": "P2H-ADT",
+      "doc_no": "FR.STM.MO-001",
+      "revision": "003",
+      "issued": "10 Maret 2025",
+      "company": "PT. SINAR TERANG MANDIRI TBK",
+      "title": "PEMERIKSAAN PERAWATAN HARIAN [ P2H ] - ARTICULATED DUMP TRUCK",
+      "unit_classes": [
+        "adt"
+      ],
+      "unit_types": [
+        "ADT"
+      ],
+      "danger_codes": {
+        "AA": {
+          "action": "stop",
+          "label": "Unit harus diperbaiki sebelum dioperasikan (stop operasi)"
+        },
+        "A": {
+          "action": "fix_24h",
+          "label": "Kerusakan harus diperbaiki dalam 1 x 24 jam"
+        }
+      },
+      "sections": [
+        {
+          "code": "A",
+          "title": "SEBELUM MESIN HIDUP - KELILING UNIT"
+        },
+        {
+          "code": "B",
+          "title": "SETELAH MESIN HIDUP"
+        },
+        {
+          "code": "C",
+          "title": "SAFETY DEVICE"
+        }
+      ],
+      "items": [
+        {
+          "section": "A",
+          "seq": 1,
+          "no": 1,
+          "label": "KONDISI FISIK BAN - BAUT RODA - TEKANAN ANGIN",
+          "label_raw": "KONDISI FISIK BAN - BAUT RODA - TEKANAN ANGIN",
+          "danger_code": "A",
+          "pic": null
+        },
+        {
+          "section": "A",
+          "seq": 2,
+          "no": 2,
+          "label": "KONDISI STEERING - CYLINDER",
+          "label_raw": "KONDISI STEERING - CYLINDER",
+          "danger_code": "AA",
+          "pic": null
+        },
+        {
+          "section": "A",
+          "seq": 3,
+          "no": 3,
+          "label": "KONDISI CYLINDER DUMP",
+          "label_raw": "KONDISI CYLINDER DUMP",
+          "danger_code": "AA",
+          "pic": null
+        },
+        {
+          "section": "A",
+          "seq": 4,
+          "no": 4,
+          "label": "KONDISI DROPBOX & FINAL DRIVE",
+          "label_raw": "KONDISI DROPBOX & FINAL DRIVE",
+          "danger_code": "AA",
+          "pic": null
+        },
+        {
+          "section": "A",
+          "seq": 5,
+          "no": 5,
+          "label": "KONDISI PROPELLER SHAFT - CROSS - V",
+          "label_raw": "KONDISI PROPELLER SHAFT - CROSS - V",
+          "danger_code": "AA",
+          "pic": null
+        },
+        {
+          "section": "A",
+          "seq": 6,
+          "no": 6,
+          "label": "LEVEL AIR PENDINGIN [ RADIATOR ]",
+          "label_raw": "LEVEL AIR PENDINGIN [ RADIATOR ]",
+          "danger_code": "AA",
+          "pic": null
+        },
+        {
+          "section": "A",
+          "seq": 7,
+          "no": 7,
+          "label": "LEVEL OLI MESIN",
+          "label_raw": "LEVEL OLI MESIN",
+          "danger_code": "AA",
+          "pic": null
+        },
+        {
+          "section": "A",
+          "seq": 8,
+          "no": 8,
+          "label": "LEVEL OLI HYDROLIK",
+          "label_raw": "LEVEL OLI HYDROLIK",
+          "danger_code": "AA",
+          "pic": null
+        },
+        {
+          "section": "A",
+          "seq": 9,
+          "no": 9,
+          "label": "LEVEL OLI TRANSMISI",
+          "label_raw": "LEVEL OLI TRANSMISI",
+          "danger_code": "AA",
+          "pic": null
+        },
+        {
+          "section": "A",
+          "seq": 10,
+          "no": 10,
+          "label": "LEVEL AIR BATTERY",
+          "label_raw": "LEVEL AIR BATTERY",
+          "danger_code": "AA",
+          "pic": null
+        },
+        {
+          "section": "A",
+          "seq": 11,
+          "no": 11,
+          "label": "LEVEL OLI BRAKE RESERVOIR",
+          "label_raw": "LEVEL OLI BRAKE RESERVOIR",
+          "danger_code": "AA",
+          "pic": null
+        },
+        {
+          "section": "A",
+          "seq": 12,
+          "no": 12,
+          "label": "LEVEL AIR PEMBERSIH KACA",
+          "label_raw": "LEVEL AIR PEMBERSIH KACA",
+          "danger_code": "A",
+          "pic": null
+        },
+        {
+          "section": "A",
+          "seq": 13,
+          "no": 13,
+          "label": "KONDISI KACA SPION",
+          "label_raw": "KONDISI KACA SPION",
+          "danger_code": "A",
+          "pic": null
+        },
+        {
+          "section": "A",
+          "seq": 14,
+          "no": 14,
+          "label": "PERIKSA KEBOCORAN - KEBOCORAN",
+          "label_raw": "PERIKSA KEBOCORAN - KEBOCORAN",
+          "danger_code": "AA",
+          "pic": null
+        },
+        {
+          "section": "A",
+          "seq": 15,
+          "no": 15,
+          "label": "DRAIN WATER SAPARATOR",
+          "label_raw": "DRAIN WATER SAPARATOR",
+          "danger_code": "AA",
+          "pic": null
+        },
+        {
+          "section": "B",
+          "seq": 16,
+          "no": 16,
+          "label": "FUNGSI SWITCH ELEKTRIK SISTEM",
+          "label_raw": "FUNGSI SWITCH ELEKTRIK SISTEM",
+          "danger_code": "A",
+          "pic": null
+        },
+        {
+          "section": "B",
+          "seq": 17,
+          "no": 17,
+          "label": "FUNGSI HYDROLIK SISTEM",
+          "label_raw": "FUNGSI HYDROLIK SISTEM",
+          "danger_code": "AA",
+          "pic": null
+        },
+        {
+          "section": "B",
+          "seq": 18,
+          "no": 18,
+          "label": "CHECK FUNGSI BRAKE SISTEM",
+          "label_raw": "CHECK FUNGSI BRAKE SISTEM",
+          "danger_code": "AA",
+          "pic": null
+        },
+        {
+          "section": "B",
+          "seq": 19,
+          "no": 19,
+          "label": "CHECK FUNGSI LOADING - DUMPING SISTEM",
+          "label_raw": "CHECK FUNGSI LOADING - DUMPING SISTEM",
+          "danger_code": "AA",
+          "pic": null
+        },
+        {
+          "section": "B",
+          "seq": 20,
+          "no": 20,
+          "label": "CHECK TEKANAN ANGIN",
+          "label_raw": "CHECK TEKANAN ANGIN",
+          "danger_code": "AA",
+          "pic": null
+        },
+        {
+          "section": "B",
+          "seq": 21,
+          "no": 21,
+          "label": "CHECK FUNGSI STEERING",
+          "label_raw": "CHECK FUNGSI STEERING",
+          "danger_code": "AA",
+          "pic": null
+        },
+        {
+          "section": "B",
+          "seq": 22,
+          "no": 22,
+          "label": "CHECK FUNGSI TRANSMISSION",
+          "label_raw": "CHECK FUNGSI TRANSMISSION",
+          "danger_code": "AA",
+          "pic": null
+        },
+        {
+          "section": "B",
+          "seq": 23,
+          "no": 23,
+          "label": "CHECK FUNGSI KLAKSON",
+          "label_raw": "CHECK FUNGSI KLAKSON",
+          "danger_code": "A",
+          "pic": null
+        },
+        {
+          "section": "B",
+          "seq": 24,
+          "no": 24,
+          "label": "CHECK FUNGSI LAMPU-LAMPU",
+          "label_raw": "CHECK FUNGSI LAMPU-LAMPU",
+          "danger_code": "A",
+          "pic": null
+        },
+        {
+          "section": "B",
+          "seq": 25,
+          "no": 25,
+          "label": "CHECK FUNGSI ALARM MUNDUR",
+          "label_raw": "CHECK FUNGSI ALARM MUNDUR",
+          "danger_code": "A",
+          "pic": null
+        },
+        {
+          "section": "B",
+          "seq": 26,
+          "no": 26,
+          "label": "CHECK FUNGSI AIR CONDITIONER (AC)",
+          "label_raw": "CHECK FUNGSI AIR CONDITIONER (AC)",
+          "danger_code": "A",
+          "pic": null
+        },
+        {
+          "section": "C",
+          "seq": 27,
+          "no": 27,
+          "label": "KONDISI SABUK PENGAMAN - SAFETY BELT",
+          "label_raw": "KONDISI SABUK PENGAMAN - SAFETY BELT",
+          "danger_code": "AA",
+          "pic": null
+        },
+        {
+          "section": "C",
+          "seq": 28,
+          "no": 28,
+          "label": "KONDISI APAR / FIRE SUPPRESSION",
+          "label_raw": "KONDISI APAR / FIRE SUPPRESION",
+          "danger_code": "AA",
+          "pic": null
+        },
+        {
+          "section": "C",
+          "seq": 29,
+          "no": 29,
+          "label": "KONDISI KOTAK P3K",
+          "label_raw": "KONDISI KOTAK P3K",
+          "danger_code": "A",
+          "pic": null
+        },
+        {
+          "section": "C",
+          "seq": 30,
+          "no": 30,
+          "label": "KONDISI PEMECAH KACA / HAMMER GLASS",
+          "label_raw": "KONDISI PEMECAH KACA / HAMMER GLASS",
+          "danger_code": "A",
+          "pic": null
+        },
+        {
+          "section": "C",
+          "seq": 31,
+          "no": 31,
+          "label": "KONDISI RADIO RIG",
+          "label_raw": "KONDISI RADIO RIG",
+          "danger_code": "A",
+          "pic": null
+        },
+        {
+          "section": "C",
+          "seq": 32,
+          "no": 32,
+          "label": "KONDISI EMERGENCY STOP",
+          "label_raw": "KONDISI EMERGENCY STOP",
+          "danger_code": "A",
+          "pic": null
+        }
+      ],
+      "notes": [
+        "Kode Bahaya AA = Unit harus di perbaiki sebelum di operasikan ( STOP OPERASI )",
+        "Kode Bahaya A = Kerusakan yang harus di perbaiki dalam waktu 1 x 24 Jam",
+        "P2H harus diserahkan ke PENGAWAS di awal shift dan dilengkapi dengan tanda tangan ( JANGAN DI OPERASIKAN SEBELUM PENGAWAS TANDA TANGAN)",
+        "Salinan / Copy P2H wajib diserahkan ke fungsi masing-masing atau diletakkan di kotak yang telah disediakan",
+        "Mengoperasikan alat dengan kerusakan kode bahaya AA dan tanpa tanda tangan pengawas, akan dikenai sanksi sesuai PKB"
+      ],
+      "source": {
+        "file": "1. FR.STM.MO-001 P2H ADT.xls",
+        "sheet": "STM.FR.PROD-001ADT"
+      }
+    },
+    {
+      "id": "P2H-DTH",
+      "doc_no": "FR.STM.MO-002",
+      "revision": "003",
+      "issued": "10 Maret 2025",
+      "company": "PT. SINAR TERANG MANDIRI TBK",
+      "title": "PEMERIKSAAN PERAWATAN HARIAN [ P2H ] - DT/ WT/ FT/ ST/ MH",
+      "unit_classes": [
+        "dump_truck",
+        "water_truck",
+        "fuel_truck",
+        "support",
+        "manhaul"
+      ],
+      "unit_types": [
+        "DTH 30T",
+        "WATER TRUCK",
+        "FUEL TRUCK",
+        "SERVICE TRUCK",
+        "MANHAUL"
+      ],
+      "danger_codes": {
+        "AA": {
+          "action": "stop",
+          "label": "Unit harus diperbaiki sebelum dioperasikan (stop operasi)"
+        },
+        "A": {
+          "action": "fix_24h",
+          "label": "Kerusakan harus diperbaiki dalam 1 x 24 jam"
+        }
+      },
+      "sections": [
+        {
+          "code": "A",
+          "title": "SEBELUM MESIN HIDUP - KELILING UNIT"
+        },
+        {
+          "code": "B",
+          "title": "SETELAH MESIN HIDUP"
+        },
+        {
+          "code": "C",
+          "title": "SAFETY DEVICE"
+        }
+      ],
+      "items": [
+        {
+          "section": "A",
+          "seq": 1,
+          "no": 1,
+          "label": "KONDISI FISIK BAN - BAUT RODA DAN TEKANANNYA",
+          "label_raw": "KONDISI FISIK BAN - BAUT RODA DAN TEKANANNYA",
+          "danger_code": "A",
+          "pic": null
+        },
+        {
+          "section": "A",
+          "seq": 2,
+          "no": 2,
+          "label": "KONDISI KACA SPION",
+          "label_raw": "KONDISI KACA SPION",
+          "danger_code": "A",
+          "pic": null
+        },
+        {
+          "section": "A",
+          "seq": 3,
+          "no": 3,
+          "label": "KONDISI SPRING - U BOLT",
+          "label_raw": "KONDISI SPRING - U BOLT",
+          "danger_code": "A",
+          "pic": null
+        },
+        {
+          "section": "A",
+          "seq": 4,
+          "no": 4,
+          "label": "KONDISI ALARM MUNDUR",
+          "label_raw": "KONDISI ALARM MUNDUR",
+          "danger_code": "A",
+          "pic": null
+        },
+        {
+          "section": "A",
+          "seq": 5,
+          "no": 5,
+          "label": "LEVEL MINYAK KOPLING",
+          "label_raw": "LEVEL MINYAK KOPLING",
+          "danger_code": "AA",
+          "pic": null
+        },
+        {
+          "section": "A",
+          "seq": 6,
+          "no": 6,
+          "label": "LEVEL AIR PENDINGIN [RADIATOR ]",
+          "label_raw": "LEVEL AIR PENDINGIN [RADIATOR ]",
+          "danger_code": "AA",
+          "pic": null
+        },
+        {
+          "section": "A",
+          "seq": 7,
+          "no": 7,
+          "label": "LEVEL OLI MESIN - ENGINE",
+          "label_raw": "LEVEL OLI MESIN - ENGINE",
+          "danger_code": "AA",
+          "pic": null
+        },
+        {
+          "section": "A",
+          "seq": 8,
+          "no": 8,
+          "label": "LEVEL OLI HIDROLIK",
+          "label_raw": "LEVEL OLI HIDROLIK",
+          "danger_code": "AA",
+          "pic": null
+        },
+        {
+          "section": "A",
+          "seq": 9,
+          "no": 9,
+          "label": "LEVEL AIR BATTERY",
+          "label_raw": "LEVEL AIR BATTERY",
+          "danger_code": "AA",
+          "pic": null
+        },
+        {
+          "section": "A",
+          "seq": 10,
+          "no": 10,
+          "label": "LEVEL OLI STEERING",
+          "label_raw": "LEVEL OLI STEERING",
+          "danger_code": "AA",
+          "pic": null
+        },
+        {
+          "section": "A",
+          "seq": 11,
+          "no": 11,
+          "label": "LEVEL AIR PEMBERSIH KACA",
+          "label_raw": "LEVEL AIR PEMBERSIH KACA",
+          "danger_code": "A",
+          "pic": null
+        },
+        {
+          "section": "B",
+          "seq": 12,
+          "no": 12,
+          "label": "TEKANAN ANGIN - AIR PRESSURE",
+          "label_raw": "TEKANAN ANGIN - AIR PRESSURE",
+          "danger_code": "AA",
+          "pic": null
+        },
+        {
+          "section": "B",
+          "seq": 13,
+          "no": 13,
+          "label": "FUNGSI SEMUA PENGEREMAN / BRAKE (ALL)",
+          "label_raw": "FUNGSI SEMUA PENGEREMAN / BRAKE (ALL)",
+          "danger_code": "AA",
+          "pic": null
+        },
+        {
+          "section": "B",
+          "seq": 14,
+          "no": 14,
+          "label": "FUNGSI KLAKSON - HORN",
+          "label_raw": "FUNGSI KLAKSON - HORN",
+          "danger_code": "A",
+          "pic": null
+        },
+        {
+          "section": "B",
+          "seq": 15,
+          "no": 15,
+          "label": "FUNGSI LAMPU-LAMPU",
+          "label_raw": "FUNGSI LAMPU-LAMPU",
+          "danger_code": "AA",
+          "pic": null
+        },
+        {
+          "section": "B",
+          "seq": 16,
+          "no": 16,
+          "label": "FUNGSI DUMP VESSEL",
+          "label_raw": "FUNGSI DUMP VESSEL",
+          "danger_code": "AA",
+          "pic": null
+        },
+        {
+          "section": "B",
+          "seq": 17,
+          "no": 17,
+          "label": "FUNGSI WIPPER",
+          "label_raw": "FUNGSI WIPPER",
+          "danger_code": "A",
+          "pic": null
+        },
+        {
+          "section": "B",
+          "seq": 18,
+          "no": 18,
+          "label": "FUNGSI STEERING / SISTEM KEMUDI",
+          "label_raw": "FUNGSI STEERING / SISTEM KEMUDI",
+          "danger_code": "AA",
+          "pic": null
+        },
+        {
+          "section": "B",
+          "seq": 19,
+          "no": 19,
+          "label": "FUNGSI KOPLING DAN TRANSMISI",
+          "label_raw": "FUNGSI KOPLING DAN TRANSMISI",
+          "danger_code": "AA",
+          "pic": null
+        },
+        {
+          "section": "B",
+          "seq": 20,
+          "no": 20,
+          "label": "KEBOCORAN OLI, RADIATOR & BAHAN BAKAR",
+          "label_raw": "KEBOCORAN OLI, RADIATOR & BAHAN BAKAR",
+          "danger_code": "AA",
+          "pic": null
+        },
+        {
+          "section": "C",
+          "seq": 21,
+          "no": 21,
+          "label": "KONDISI SABUK PENGAMAN - SAFETY BELT",
+          "label_raw": "KONDISI SABUK PENGAMAN - SAFETY BELT",
+          "danger_code": "AA",
+          "pic": null
+        },
+        {
+          "section": "C",
+          "seq": 22,
+          "no": 22,
+          "label": "KONDISI APAR",
+          "label_raw": "KONDISI APAR",
+          "danger_code": "AA",
+          "pic": null
+        },
+        {
+          "section": "C",
+          "seq": 23,
+          "no": 23,
+          "label": "KONDISI KOTAK P3K",
+          "label_raw": "KONDISI KOTAK P3K",
+          "danger_code": "A",
+          "pic": null
+        },
+        {
+          "section": "C",
+          "seq": 24,
+          "no": 24,
+          "label": "KONDISI PEMECAH KACA / HAMMER GLASS",
+          "label_raw": "KONDISI PEMECAH KACA / HAMMER GLASS",
+          "danger_code": "A",
+          "pic": null
+        },
+        {
+          "section": "C",
+          "seq": 25,
+          "no": 25,
+          "label": "KONDISI GANJAL BAN / WHEEL CHOCK",
+          "label_raw": "KONDISI GANJAL BAN / WHEEL CHOCK",
+          "danger_code": "A",
+          "pic": null
+        },
+        {
+          "section": "C",
+          "seq": 26,
+          "no": 26,
+          "label": "KONDISI RADIO RIG",
+          "label_raw": "KONDISI RADIO RIG",
+          "danger_code": "A",
+          "pic": null
+        },
+        {
+          "section": "C",
+          "seq": 27,
+          "no": 27,
+          "label": "KONDISI SAFETY CONE",
+          "label_raw": "KONDISI SAFETY CONE",
+          "danger_code": "A",
+          "pic": null
+        }
+      ],
+      "notes": [
+        "Kode Bahaya AA = Unit harus di perbaiki sebelum di operasikan ( STOP OPERASI )",
+        "Kode Bahaya A = Kerusakan yang harus di perbaiki dalam waktu 1 x 24 Jam",
+        "P2H harus diserahkan ke PENGAWAS di awal shift dan dilengkapi dengan tanda tangan ( JANGAN DI OPERASIKAN SEBELUM PENGAWAS TANDA TANGAN)",
+        "Salinan / Copy P2H wajib diserahkan ke fungsi masing-masing atau diletakkan di kotak yang telah disediakan",
+        "Mengoperasikan alat dengan kerusakan kode bahaya AA dan tanpa tanda tangan pengawas, akan dikenai sanksi sesuai PKB"
+      ],
+      "source": {
+        "file": "2. FR.STM.MO-002 P2H DTH WT FT ST MH.xls",
+        "sheet": "STM.FR.PROD-002DTH"
+      }
+    },
+    {
+      "id": "P2H-EXC",
+      "doc_no": "STM.FR.MO.PROD-003",
+      "revision": "00",
+      "issued": "01 Mei 2017",
+      "company": null,
+      "title": "FORM PRE START CHECK UNIT EXCAVATOR - BREAKER",
+      "unit_classes": [
+        "excavator"
+      ],
+      "unit_types": [
+        "EXC",
+        "EXC 20T",
+        "EXC 30T",
+        "EXC 30T RB",
+        "EXC 40T",
+        "EXC 50T"
+      ],
+      "danger_codes": {
+        "A": {
+          "action": "stop",
+          "label": "Unit harus diperbaiki sebelum dioperasikan (stop operasi)"
+        },
+        "B": {
+          "action": "fix_shift",
+          "label": "Kerusakan harus diperbaiki dalam 1 shift"
+        },
+        "C": {
+          "action": "fix_weekly",
+          "label": "Diperbaiki saat check mingguan dan service"
+        }
+      },
+      "sections": [
+        {
+          "code": "A",
+          "title": "ELECTRICAL COMPONENT"
+        },
+        {
+          "code": "B",
+          "title": "OLI ( CAIRAN ) - AIR RADIATOR - FUEL"
+        },
+        {
+          "code": "C",
+          "title": "MECHANICAL COMPONENT"
+        },
+        {
+          "code": "D",
+          "title": "SAFETY"
+        }
+      ],
+      "items": [
+        {
+          "section": "A",
+          "seq": 1,
+          "no": 1,
+          "label": "BATTERY ( AIR, BAUT, KABEL )",
+          "label_raw": "BATTERY ( AIR, BAUT, KABEL )",
+          "danger_code": "B",
+          "pic": "OPRT"
+        },
+        {
+          "section": "A",
+          "seq": 2,
+          "no": 2,
+          "label": "LAMPU KABIN BAGIAN DALAM",
+          "label_raw": "LAMPU KABIN BAGIAN DALAM",
+          "danger_code": "B",
+          "pic": "OPRT"
+        },
+        {
+          "section": "A",
+          "seq": 3,
+          "no": 3,
+          "label": "LAMPU ARM DAN BOOM",
+          "label_raw": "LAMPU ARM DAN BOOM",
+          "danger_code": "B",
+          "pic": "OPRT"
+        },
+        {
+          "section": "A",
+          "seq": 4,
+          "no": 4,
+          "label": "LAMPU KABIN BAGIAN DEPAN",
+          "label_raw": "LAMPU KABIN BAGIAN DEPAN",
+          "danger_code": "C",
+          "pic": "OPRT"
+        },
+        {
+          "section": "A",
+          "seq": 5,
+          "no": 5,
+          "label": "LAMPU KABIN BELAKANG & ALARM",
+          "label_raw": "LAMPU KABIN BELAKANG & ALARM",
+          "danger_code": "B",
+          "pic": "OPRT"
+        },
+        {
+          "section": "A",
+          "seq": 6,
+          "no": 6,
+          "label": "LAMPU ROTARI",
+          "label_raw": "LAMPU ROTARI",
+          "danger_code": "C",
+          "pic": "OPRT"
+        },
+        {
+          "section": "A",
+          "seq": 7,
+          "no": 7,
+          "label": "CABIN OPERATOR (KACA, PINTU)",
+          "label_raw": "CABIN OPERATOR (KACA, PINTU)",
+          "danger_code": "B",
+          "pic": "OPRT"
+        },
+        {
+          "section": "A",
+          "seq": 8,
+          "no": 8,
+          "label": "SEMUA CONTROL PANEL DASHBOARD",
+          "label_raw": "SEMUA CONTROL PANEL DASHBORD",
+          "danger_code": "B",
+          "pic": "OPRT"
+        },
+        {
+          "section": "A",
+          "seq": 9,
+          "no": 9,
+          "label": "FUNGSI SWITCH AKTIF PEDAL BREAKER",
+          "label_raw": "FUNGSI SWITCH AKTIV PEDAL BREAKER",
+          "danger_code": "B",
+          "pic": "OPRT"
+        },
+        {
+          "section": "A",
+          "seq": 10,
+          "no": 10,
+          "label": "FUNGSI WIPER ( PEMBERSIH KACA )",
+          "label_raw": "FUNGSI WIPER ( PEMBERSI KACA )",
+          "danger_code": "B",
+          "pic": "OPRT"
+        },
+        {
+          "section": "A",
+          "seq": 11,
+          "no": 11,
+          "label": "FUNGSI KLAKSON",
+          "label_raw": "FUNGSI KLAKSON",
+          "danger_code": "B",
+          "pic": "OPRT"
+        },
+        {
+          "section": "A",
+          "seq": 12,
+          "no": 12,
+          "label": "FUNGSI RADIO KOMUNIKASI ( RIG )",
+          "label_raw": "FUNGSI RADIO KOMUNIKASI ( RIQ )",
+          "danger_code": "B",
+          "pic": "OPRT"
+        },
+        {
+          "section": "A",
+          "seq": 13,
+          "no": 13,
+          "label": "FUNGSI ALARM FATIGUE",
+          "label_raw": "FUNGSI ALARM FATIQUE",
+          "danger_code": "B",
+          "pic": "OPRT"
+        },
+        {
+          "section": "B",
+          "seq": 14,
+          "no": 1,
+          "label": "LEVEL OLI HYDRAULIC",
+          "label_raw": "LEVEL OLI HYDROULIC",
+          "danger_code": "A",
+          "pic": "OPRT"
+        },
+        {
+          "section": "B",
+          "seq": 15,
+          "no": 2,
+          "label": "LEVEL MINYAK REM / KOPLING",
+          "label_raw": "LEVEL MINYAK REM / KOPLING",
+          "danger_code": "A",
+          "pic": "OPRT"
+        },
+        {
+          "section": "B",
+          "seq": 16,
+          "no": 3,
+          "label": "LEVEL OLI MESIN ( ENGINE )",
+          "label_raw": "LEVEL OLI MESIN ( ENGINE )",
+          "danger_code": "A",
+          "pic": "OPRT"
+        },
+        {
+          "section": "B",
+          "seq": 17,
+          "no": 4,
+          "label": "LEVEL OLI STEERING",
+          "label_raw": "LEVEL OLI STERING",
+          "danger_code": "A",
+          "pic": "OPRT"
+        },
+        {
+          "section": "B",
+          "seq": 18,
+          "no": 5,
+          "label": "LEVEL OLI TRANSMISI",
+          "label_raw": "LEVEL OLI TRANSMISI",
+          "danger_code": "A",
+          "pic": "OPRT"
+        },
+        {
+          "section": "B",
+          "seq": 19,
+          "no": 6,
+          "label": "LEVEL AIR RADIATOR",
+          "label_raw": "LEVEL AIR RADIATOR",
+          "danger_code": "A",
+          "pic": "OPRT"
+        },
+        {
+          "section": "B",
+          "seq": 20,
+          "no": 7,
+          "label": "LEVEL BAHAN BAKAR",
+          "label_raw": "LEVEL BAHAN BAKAR",
+          "danger_code": "B",
+          "pic": "OPRT"
+        },
+        {
+          "section": "C",
+          "seq": 21,
+          "no": 1,
+          "label": "TRACKSHOE,LINK,ROLLER,IDLER DAN BAUT",
+          "label_raw": "TRACKSHOE,LINK,ROLLER,IDDLER DAN BAUT",
+          "danger_code": "B",
+          "pic": "OPRT"
+        },
+        {
+          "section": "C",
+          "seq": 22,
+          "no": 2,
+          "label": "FRAME / CHASSIS DAN BAUT FRAME",
+          "label_raw": "FRAME / CHASIS DAN BAUT FRAME",
+          "danger_code": "B",
+          "pic": "OPRT"
+        },
+        {
+          "section": "C",
+          "seq": 23,
+          "no": 3,
+          "label": "KEKENCANGAN V.BELT",
+          "label_raw": "KEKENCANGAN V.BELT",
+          "danger_code": "B",
+          "pic": "OPRT"
+        },
+        {
+          "section": "C",
+          "seq": 24,
+          "no": 4,
+          "label": "KOMPONEN BODY ( PINTU OLI HYD - AIR FILTER )",
+          "label_raw": "KOMPONEN BODY ( PINTU OLI HYD - AIR FILTER )",
+          "danger_code": "B",
+          "pic": "OPRT"
+        },
+        {
+          "section": "C",
+          "seq": 25,
+          "no": 5,
+          "label": "BUCKET - KOMPONEN BUCKET ( CUTTING EDGE )",
+          "label_raw": "BUCKET - KOMPONEN BUCKET ( CUTTING EDGE )",
+          "danger_code": "B",
+          "pic": "OPRT"
+        },
+        {
+          "section": "C",
+          "seq": 26,
+          "no": 6,
+          "label": "ARM - BOOM DAN KOMPONEN ARM - BOOM",
+          "label_raw": "ARM - BOOM DAN KOMPONEN ARM - BOOM",
+          "danger_code": "B",
+          "pic": "OPRT"
+        },
+        {
+          "section": "C",
+          "seq": 27,
+          "no": 7,
+          "label": "CHISEL BREAKER ( KHUSUS BREAKER )",
+          "label_raw": "CISEL BREAKER ( KHUSUS BREAKER )",
+          "danger_code": "B",
+          "pic": "OPRT"
+        },
+        {
+          "section": "C",
+          "seq": 28,
+          "no": 8,
+          "label": "CABIN OPERATOR (KACA, PINTU, POWER WINDOW)",
+          "label_raw": "CABIN OPERATOR (KACA, PINTU, POWER WINDOW)",
+          "danger_code": "C",
+          "pic": "OPRT"
+        },
+        {
+          "section": "D",
+          "seq": 29,
+          "no": 1,
+          "label": "KACA SPION",
+          "label_raw": "KACA SPION",
+          "danger_code": "B",
+          "pic": "OPRT"
+        },
+        {
+          "section": "D",
+          "seq": 30,
+          "no": 2,
+          "label": "SEAT BELT ( SABUK PENGAMAN )",
+          "label_raw": "SEAT BELT ( SABUK PENGAMAN )",
+          "danger_code": "B",
+          "pic": "OPRT"
+        },
+        {
+          "section": "D",
+          "seq": 31,
+          "no": 3,
+          "label": "APAR",
+          "label_raw": "APAR",
+          "danger_code": "B",
+          "pic": "OPRT"
+        },
+        {
+          "section": "D",
+          "seq": 32,
+          "no": 4,
+          "label": "TRIANGLE (SEGI TIGA EMERGENCY)",
+          "label_raw": "TRIANGLE (SEGI TIGA EMERGENCY)",
+          "danger_code": "C",
+          "pic": "OPRT"
+        },
+        {
+          "section": "D",
+          "seq": 33,
+          "no": 5,
+          "label": "KOTAK P3K (KHUSUS BIS VIP)",
+          "label_raw": "KOTAK P3K (KHUSUS BIS VIP)",
+          "danger_code": "C",
+          "pic": "OPRT"
+        },
+        {
+          "section": "D",
+          "seq": 34,
+          "no": 6,
+          "label": "GANJAL BAN",
+          "label_raw": "GANJAL BAN",
+          "danger_code": "B",
+          "pic": "OPRT"
+        }
+      ],
+      "notes": [
+        "Kode Bahaya A : Unit Harus diperbaiki sebelum di Operasikan ( STOP OPERASI )",
+        "Kode Bahaya B : Kerusakan Unit yang harus diperbaiki dalam waktu 1X 1 SHIFT",
+        "Kode Bahaya C : Kerusakan Unit harus diperbaiki saat Check Mingguan dan Service",
+        "Form Pre Start Check harus diserahkan ke Foreman - Supervisor diawal shift dilengkapi dengan tanda tangan",
+        "Mengoperasikan Unit dengan kerusakan Kode Bahaya A, akan diberi Sanksi sesuai PP",
+        "PIC : DRV = Driver & OPRT = Operator"
+      ],
+      "source": {
+        "file": "1. FR.STM.MO-001 P2H ADT.xls",
+        "sheet": "STM.FR.MO.PROD-00317"
+      }
+    },
+    {
+      "id": "P2H-DOZER",
+      "doc_no": "STM.FR.MO.PROD-004",
+      "revision": "00",
+      "issued": "01 Mei 2017",
+      "company": null,
+      "title": "FORM PRE START CHECK UNIT BULLDOZER DAN RIPPER - MG - WL - VB",
+      "unit_classes": [
+        "dozer",
+        "grader",
+        "wheel_loader",
+        "compactor"
+      ],
+      "unit_types": [
+        "BULLDOZER",
+        "MOTOR GRADER",
+        "WHEEL LOADER",
+        "COMPACT"
+      ],
+      "danger_codes": {
+        "A": {
+          "action": "stop",
+          "label": "Unit harus diperbaiki sebelum dioperasikan (stop operasi)"
+        },
+        "B": {
+          "action": "fix_shift",
+          "label": "Kerusakan harus diperbaiki dalam 1 shift"
+        },
+        "C": {
+          "action": "fix_weekly",
+          "label": "Diperbaiki saat check mingguan dan service"
+        }
+      },
+      "sections": [
+        {
+          "code": "A",
+          "title": "ELECTRICAL COMPONENT"
+        },
+        {
+          "code": "B",
+          "title": "OLI ( CAIRAN ) - AIR RADIATOR - FUEL"
+        },
+        {
+          "code": "C",
+          "title": "MECHANICAL COMPONENT"
+        },
+        {
+          "code": "D",
+          "title": "SAFETY"
+        }
+      ],
+      "items": [
+        {
+          "section": "A",
+          "seq": 1,
+          "no": 1,
+          "label": "BATTERY ( AIR, BAUT, KABEL )",
+          "label_raw": "BATTERY ( AIR, BAUT, KABEL )",
+          "danger_code": "B",
+          "pic": "OPRT"
+        },
+        {
+          "section": "A",
+          "seq": 2,
+          "no": 2,
+          "label": "LAMPU KABIN BAGIAN DALAM",
+          "label_raw": "LAMPU KABIN BAGIAN DALAM",
+          "danger_code": "B",
+          "pic": "OPRT"
+        },
+        {
+          "section": "A",
+          "seq": 3,
+          "no": 3,
+          "label": "LAMPU ARM DAN BOOM",
+          "label_raw": "LAMPU ARM DAN BOOM",
+          "danger_code": "B",
+          "pic": "OPRT"
+        },
+        {
+          "section": "A",
+          "seq": 4,
+          "no": 4,
+          "label": "LAMPU KABIN BAGIAN DEPAN",
+          "label_raw": "LAMPU KABIN BAGIAN DEPAN",
+          "danger_code": "C",
+          "pic": "OPRT"
+        },
+        {
+          "section": "A",
+          "seq": 5,
+          "no": 5,
+          "label": "LAMPU KABIN BELAKANG & ALARM",
+          "label_raw": "LAMPU KABIN BELAKANG & ALARM",
+          "danger_code": "B",
+          "pic": "OPRT"
+        },
+        {
+          "section": "A",
+          "seq": 6,
+          "no": 6,
+          "label": "LAMPU ROTARI",
+          "label_raw": "LAMPU ROTARI",
+          "danger_code": "C",
+          "pic": "OPRT"
+        },
+        {
+          "section": "A",
+          "seq": 7,
+          "no": 7,
+          "label": "CABIN OPERATOR (KACA, PINTU)",
+          "label_raw": "CABIN OPERATOR (KACA, PINTU)",
+          "danger_code": "B",
+          "pic": "OPRT"
+        },
+        {
+          "section": "A",
+          "seq": 8,
+          "no": 8,
+          "label": "SEMUA CONTROL PANEL DASHBOARD",
+          "label_raw": "SEMUA CONTROL PANEL DASHBORD",
+          "danger_code": "B",
+          "pic": "OPRT"
+        },
+        {
+          "section": "A",
+          "seq": 9,
+          "no": 9,
+          "label": "FUNGSI SWITCH AKTIF PEDAL BREAKER",
+          "label_raw": "FUNGSI SWITCH AKTIV PEDAL BREAKER",
+          "danger_code": "B",
+          "pic": "OPRT"
+        },
+        {
+          "section": "A",
+          "seq": 10,
+          "no": 10,
+          "label": "FUNGSI WIPER ( PEMBERSIH KACA )",
+          "label_raw": "FUNGSI WIPER ( PEMBERSI KACA )",
+          "danger_code": "B",
+          "pic": "OPRT"
+        },
+        {
+          "section": "A",
+          "seq": 11,
+          "no": 11,
+          "label": "FUNGSI KLAKSON",
+          "label_raw": "FUNGSI KLAKSON",
+          "danger_code": "B",
+          "pic": "OPRT"
+        },
+        {
+          "section": "A",
+          "seq": 12,
+          "no": 12,
+          "label": "FUNGSI RADIO KOMUNIKASI ( RIG )",
+          "label_raw": "FUNGSI RADIO KOMUNIKASI ( RIQ )",
+          "danger_code": "B",
+          "pic": "OPRT"
+        },
+        {
+          "section": "A",
+          "seq": 13,
+          "no": 13,
+          "label": "FUNGSI ALARM FATIGUE",
+          "label_raw": "FUNGSI ALARM FATIQUE",
+          "danger_code": "B",
+          "pic": "OPRT"
+        },
+        {
+          "section": "B",
+          "seq": 14,
+          "no": 1,
+          "label": "LEVEL OLI HYDRAULIC",
+          "label_raw": "LEVEL OLI HYDROULIC",
+          "danger_code": "A",
+          "pic": "OPRT"
+        },
+        {
+          "section": "B",
+          "seq": 15,
+          "no": 2,
+          "label": "LEVEL MINYAK REM / KOPLING",
+          "label_raw": "LEVEL MINYAK REM / KOPLING",
+          "danger_code": "A",
+          "pic": "OPRT"
+        },
+        {
+          "section": "B",
+          "seq": 16,
+          "no": 3,
+          "label": "LEVEL OLI MESIN ( ENGINE )",
+          "label_raw": "LEVEL OLI MESIN ( ENGINE )",
+          "danger_code": "A",
+          "pic": "OPRT"
+        },
+        {
+          "section": "B",
+          "seq": 17,
+          "no": 4,
+          "label": "LEVEL OLI STEERING",
+          "label_raw": "LEVEL OLI STERING",
+          "danger_code": "A",
+          "pic": "OPRT"
+        },
+        {
+          "section": "B",
+          "seq": 18,
+          "no": 5,
+          "label": "LEVEL OLI TRANSMISI",
+          "label_raw": "LEVEL OLI TRANSMISI",
+          "danger_code": "A",
+          "pic": "OPRT"
+        },
+        {
+          "section": "B",
+          "seq": 19,
+          "no": 6,
+          "label": "LEVEL AIR RADIATOR",
+          "label_raw": "LEVEL AIR RADIATOR",
+          "danger_code": "A",
+          "pic": "OPRT"
+        },
+        {
+          "section": "B",
+          "seq": 20,
+          "no": 7,
+          "label": "LEVEL BAHAN BAKAR",
+          "label_raw": "LEVEL BAHAN BAKAR",
+          "danger_code": "B",
+          "pic": "OPRT"
+        },
+        {
+          "section": "C",
+          "seq": 21,
+          "no": 1,
+          "label": "TRACKSHOE,LINK,ROLLER,IDLER DAN BAUT",
+          "label_raw": "TRACKSHOE,LINK,ROLLER,IDDLER DAN BAUT",
+          "danger_code": "B",
+          "pic": "OPRT"
+        },
+        {
+          "section": "C",
+          "seq": 22,
+          "no": 2,
+          "label": "FRAME / CHASSIS DAN BAUT FRAME",
+          "label_raw": "FRAME / CHASIS DAN BAUT FRAME",
+          "danger_code": "B",
+          "pic": "OPRT"
+        },
+        {
+          "section": "C",
+          "seq": 23,
+          "no": 3,
+          "label": "KEKENCANGAN V.BELT",
+          "label_raw": "KEKENCANGAN V.BELT",
+          "danger_code": "B",
+          "pic": "OPRT"
+        },
+        {
+          "section": "C",
+          "seq": 24,
+          "no": 4,
+          "label": "KOMPONEN BODY ( PINTU OLI HYD - AIR FILTER )",
+          "label_raw": "KOMPONEN BODY ( PINTU OLI HYD - AIR FILTER )",
+          "danger_code": "B",
+          "pic": "OPRT"
+        },
+        {
+          "section": "C",
+          "seq": 25,
+          "no": 5,
+          "label": "BUCKET - KOMPONEN BUCKET ( CUTTING EDGE )",
+          "label_raw": "BUCKET - KOMPONEN BUCKET ( CUTTING EDGE )",
+          "danger_code": "B",
+          "pic": "OPRT"
+        },
+        {
+          "section": "C",
+          "seq": 26,
+          "no": 6,
+          "label": "ARM - BOOM DAN KOMPONEN ARM - BOOM",
+          "label_raw": "ARM - BOOM DAN KOMPONEN ARM - BOOM",
+          "danger_code": "B",
+          "pic": "OPRT"
+        },
+        {
+          "section": "C",
+          "seq": 27,
+          "no": 7,
+          "label": "CHISEL BREAKER ( KHUSUS BREAKER )",
+          "label_raw": "CISEL BREAKER ( KHUSUS BREAKER )",
+          "danger_code": "B",
+          "pic": "OPRT"
+        },
+        {
+          "section": "C",
+          "seq": 28,
+          "no": 8,
+          "label": "CABIN OPERATOR (KACA, PINTU, POWER WINDOW)",
+          "label_raw": "CABIN OPERATOR (KACA, PINTU, POWER WINDOW)",
+          "danger_code": "C",
+          "pic": "OPRT"
+        },
+        {
+          "section": "D",
+          "seq": 29,
+          "no": 1,
+          "label": "KACA SPION",
+          "label_raw": "KACA SPION",
+          "danger_code": "B",
+          "pic": "OPRT"
+        },
+        {
+          "section": "D",
+          "seq": 30,
+          "no": 2,
+          "label": "SEAT BELT ( SABUK PENGAMAN )",
+          "label_raw": "SEAT BELT ( SABUK PENGAMAN )",
+          "danger_code": "B",
+          "pic": "OPRT"
+        },
+        {
+          "section": "D",
+          "seq": 31,
+          "no": 3,
+          "label": "APAR",
+          "label_raw": "APAR",
+          "danger_code": "B",
+          "pic": "OPRT"
+        },
+        {
+          "section": "D",
+          "seq": 32,
+          "no": 4,
+          "label": "TRIANGLE (SEGI TIGA EMERGENCY)",
+          "label_raw": "TRIANGLE (SEGI TIGA EMERGENCY)",
+          "danger_code": "C",
+          "pic": "OPRT"
+        },
+        {
+          "section": "D",
+          "seq": 33,
+          "no": 5,
+          "label": "KOTAK P3K (KHUSUS BIS VIP)",
+          "label_raw": "KOTAK P3K (KHUSUS BIS VIP)",
+          "danger_code": "C",
+          "pic": "OPRT"
+        },
+        {
+          "section": "D",
+          "seq": 34,
+          "no": 6,
+          "label": "GANJAL BAN",
+          "label_raw": "GANJAL BAN",
+          "danger_code": "B",
+          "pic": "OPRT"
+        }
+      ],
+      "notes": [
+        "Kode Bahaya A : Unit Harus diperbaiki sebelum di Operasikan ( STOP OPERASI )",
+        "Kode Bahaya B : Kerusakan Unit yang harus diperbaiki dalam waktu 1X 1 SHIFT",
+        "Kode Bahaya C : Kerusakan Unit harus diperbaiki saat Check Mingguan dan Service",
+        "Form Pre Start Check harus diserahkan ke Foreman - Supervisor diawal shift dilengkapi dengan tanda tangan",
+        "Mengoperasikan Unit dengan kerusakan Kode Bahaya A, akan diberi Sanksi sesuai PP",
+        "PIC : DRV = Driver & OPRT = Operator"
+      ],
+      "source": {
+        "file": "1. FR.STM.MO-001 P2H ADT.xls",
+        "sheet": "STM.FR.MO.PROD-00417"
+      },
+      "source_warning": "Item form PROD-004 (Bulldozer/MG/WL/VB) di Excel klien identik dengan PROD-003 (Excavator-Breaker): ada item arm/boom/bucket/breaker. Dipakai apa adanya, tanya klien."
+    }
+  ]
+}

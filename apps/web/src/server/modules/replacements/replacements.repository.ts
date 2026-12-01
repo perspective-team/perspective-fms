@@ -1,5 +1,5 @@
 import 'server-only'
-import type { FleetCalibration } from '@fms/shared'
+import { type FleetCalibration, HAULER_CLASSES, LOADER_CLASSES } from '@fms/shared'
 import { db, type Tx } from '../../db'
 import { orderLockKey } from '../dispatch/dispatch.repository'
 import type { ModelSpecs } from '../fleets/fleets.repository'
@@ -81,7 +81,7 @@ export async function truckRows(): Promise<TruckRow[]> {
     FROM unit u
     JOIN equipment_model m ON m.id = u.model_id
     LEFT JOIN fleet_assignment fa ON fa.unit_id = u.id AND fa.ended_at IS NULL
-    WHERE u.class = 'dump_truck' AND u.is_active
+    WHERE u.class = ANY(${HAULER_CLASSES}::text[]) AND u.is_active
       AND NOT EXISTS (SELECT 1 FROM dispatch_order d
                       WHERE d.unit_id = u.id AND d.kind = 'assign_fleet' AND d.status = 'sent')
     ORDER BY u.id`
@@ -133,7 +133,7 @@ export async function loaderOptionRows(targetFleetId: string): Promise<LoaderOpt
     FROM unit u
     JOIN equipment_model m ON m.id = u.model_id
     LEFT JOIN fleet f ON f.loader_unit_id = u.id AND f.is_active AND f.id <> ${targetFleetId}
-    WHERE u.class = 'excavator' AND u.is_active
+    WHERE u.class = ANY(${LOADER_CLASSES}::text[]) AND u.is_active
     ORDER BY u.id`
 }
 

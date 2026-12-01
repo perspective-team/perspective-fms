@@ -1,0 +1,985 @@
+{
+  "fleets": [
+    {
+      "id": "F1",
+      "name": "Fleet EXC 246",
+      "loader_id": "EXC 246",
+      "material": "QUARRY",
+      "pit": "BLB12",
+      "dump": "TOS_BLB_12",
+      "load_node": "LP02",
+      "load_geofence": "GF-LZ-EXC246",
+      "dump_node": "DZ10",
+      "dump_geofence": "GF-DZ-TOS-BLB-12",
+      "active": true,
+      "note": "Dari Daily Prod 2026-11-25: 263 trip ({'DS': 130, 'NS': 133}).",
+      "haul_route": "R-F1-HAUL",
+      "return_route": "R-F1-RETURN",
+      "initial_trucks": [
+        "ADT 65",
+        "ADT 86",
+        "ADT 81",
+        "ADT 66"
+      ],
+      "observed": {
+        "date": "2026-11-25",
+        "trips": 263,
+        "trips_by_truck": {
+          "ADT 65": 83,
+          "ADT 66": 33,
+          "ADT 81": 67,
+          "ADT 86": 78,
+          "ADT 148": 2
+        },
+        "ton_wbn": 8547.5,
+        "bcm": 4188.134,
+        "trips_by_shift": {
+          "DS": 130,
+          "NS": 133
+        }
+      },
+      "calibration": {
+        "truck_model": "ADT",
+        "trucks": 4,
+        "passes_per_truck": 7,
+        "loader_model": "EXC-50T",
+        "haul_km": 6.03,
+        "load_min": 3.4,
+        "haul_loaded_min": 16.1,
+        "dump_min": 1.2,
+        "return_empty_min": 13.5,
+        "cycle_time_min_no_queue": 34.2,
+        "match_factor": 0.4,
+        "queue_min_per_cycle_est": 0.0,
+        "loader_hang_min_per_truck_cycle_est": 20.6,
+        "productivity_per_hour": 90,
+        "unit": "BCM",
+        "per_shift_est": 850.0,
+        "ritase_per_truck_per_shift": 13.8,
+        "fuel_ratio_est": 1.4,
+        "note": "Perkiraan kasar dari jarak & batas kecepatan rute di peta fiktif (payload 32,5 t). Simulator boleh beda +-10%."
+      }
+    },
+    {
+      "id": "F2",
+      "name": "Fleet EXC 248",
+      "loader_id": "EXC 248",
+      "material": "QUARRY",
+      "pit": "BLB12",
+      "dump": "AKSES_WD_PLATFORM_WORKSHOP",
+      "load_node": "LP_EXC248",
+      "load_geofence": "GF-LZ-EXC248",
+      "dump_node": "DZ01",
+      "dump_geofence": "GF-DZ-AKSES-WD-PLATFORM-WORKSHOP",
+      "active": true,
+      "note": "Dari Daily Prod 2026-11-25: 230 trip ({'DS': 126, 'NS': 104}).",
+      "haul_route": "R-F2-HAUL",
+      "return_route": "R-F2-RETURN",
+      "initial_trucks": [
+        "ADT 162",
+        "ADT 165",
+        "ADT 82"
+      ],
+      "observed": {
+        "date": "2026-11-25",
+        "trips": 230,
+        "trips_by_truck": {
+          "ADT 82": 40,
+          "ADT 116": 4,
+          "ADT 149": 16,
+          "ADT 162": 93,
+          "ADT 163": 4,
+          "ADT 165": 73
+        },
+        "ton_wbn": 7475.0,
+        "bcm": 3653.015,
+        "trips_by_shift": {
+          "DS": 126,
+          "NS": 104
+        }
+      },
+      "calibration": {
+        "truck_model": "ADT",
+        "trucks": 3,
+        "passes_per_truck": 7,
+        "loader_model": "EXC-50T",
+        "haul_km": 3.65,
+        "load_min": 3.4,
+        "haul_loaded_min": 13.2,
+        "dump_min": 1.2,
+        "return_empty_min": 9.1,
+        "cycle_time_min_no_queue": 26.9,
+        "match_factor": 0.38,
+        "queue_min_per_cycle_est": 0.0,
+        "loader_hang_min_per_truck_cycle_est": 16.7,
+        "productivity_per_hour": 86,
+        "unit": "BCM",
+        "per_shift_est": 810.0,
+        "ritase_per_truck_per_shift": 17.6,
+        "fuel_ratio_est": 1.18,
+        "note": "Perkiraan kasar dari jarak & batas kecepatan rute di peta fiktif (payload 32,5 t). Simulator boleh beda +-10%."
+      }
+    },
+    {
+      "id": "F3",
+      "name": "Fleet EXC 290",
+      "loader_id": "EXC 290",
+      "material": "WASTE",
+      "pit": "BLB12",
+      "dump": "WD_11",
+      "load_node": "LP_EXC290",
+      "load_geofence": "GF-LZ-EXC290",
+      "dump_node": "DP_T1",
+      "dump_geofence": "GF-DZ-WD-11",
+      "active": true,
+      "note": "Dari Daily Prod 2026-11-25: 218 trip ({'DS': 104, 'NS': 114}).",
+      "haul_route": "R-F3-HAUL",
+      "return_route": "R-F3-RETURN",
+      "initial_trucks": [
+        "ADT 166",
+        "ADT 138",
+        "ADT 139"
+      ],
+      "observed": {
+        "date": "2026-11-25",
+        "trips": 218,
+        "trips_by_truck": {
+          "ADT 138": 71,
+          "ADT 139": 68,
+          "ADT 165": 2,
+          "ADT 166": 77
+        },
+        "ton_wbn": 7085.0,
+        "bcm": 3601.369,
+        "trips_by_shift": {
+          "DS": 104,
+          "NS": 114
+        }
+      },
+      "calibration": {
+        "truck_model": "ADT",
+        "trucks": 3,
+        "passes_per_truck": 7,
+        "loader_model": "EXC-50T",
+        "haul_km": 4.11,
+        "load_min": 3.4,
+        "haul_loaded_min": 16.0,
+        "dump_min": 1.2,
+        "return_empty_min": 10.1,
+        "cycle_time_min_no_queue": 30.7,
+        "match_factor": 0.33,
+        "queue_min_per_cycle_est": 0.0,
+        "loader_hang_min_per_truck_cycle_est": 20.6,
+        "productivity_per_hour": 75,
+        "unit": "BCM",
+        "per_shift_est": 710.0,
+        "ritase_per_truck_per_shift": 15.4,
+        "fuel_ratio_est": 1.34,
+        "note": "Perkiraan kasar dari jarak & batas kecepatan rute di peta fiktif (payload 32,5 t). Simulator boleh beda +-10%."
+      }
+    },
+    {
+      "id": "F4",
+      "name": "Fleet EXC 206",
+      "loader_id": "EXC 206",
+      "material": "LIM",
+      "pit": "TF5",
+      "dump": "TOS_TF_STM_04",
+      "load_node": "LP05",
+      "load_geofence": "GF-LZ-EXC206",
+      "dump_node": "DZ12",
+      "dump_geofence": "GF-DZ-TOS-TF-STM-04",
+      "active": true,
+      "note": "Dari Daily Prod 2026-11-25: 212 trip ({'DS': 96, 'NS': 116}).",
+      "haul_route": "R-F4-HAUL",
+      "return_route": "R-F4-RETURN",
+      "initial_trucks": [
+        "ADT 2001",
+        "ADT 39",
+        "ADT 2006",
+        "ADT 2003",
+        "ADT 26"
+      ],
+      "observed": {
+        "date": "2026-11-25",
+        "trips": 212,
+        "trips_by_truck": {
+          "ADT 26": 20,
+          "ADT 39": 62,
+          "ADT 2001": 67,
+          "ADT 2003": 28,
+          "ADT 2006": 35
+        },
+        "ton_wbn": 6890.0,
+        "bcm": 3791.163,
+        "trips_by_shift": {
+          "DS": 96,
+          "NS": 116
+        }
+      },
+      "calibration": {
+        "truck_model": "ADT",
+        "trucks": 5,
+        "passes_per_truck": 7,
+        "loader_model": "EXC-50T",
+        "haul_km": 3.88,
+        "load_min": 3.4,
+        "haul_loaded_min": 11.6,
+        "dump_min": 1.2,
+        "return_empty_min": 10.2,
+        "cycle_time_min_no_queue": 26.3,
+        "match_factor": 0.64,
+        "queue_min_per_cycle_est": 0.0,
+        "loader_hang_min_per_truck_cycle_est": 9.4,
+        "productivity_per_hour": 307,
+        "unit": "WMT",
+        "per_shift_est": 2920.0,
+        "ritase_per_truck_per_shift": 18.0,
+        "fuel_ratio_est": 0.5,
+        "note": "Perkiraan kasar dari jarak & batas kecepatan rute di peta fiktif (payload 32,5 t). Simulator boleh beda +-10%."
+      }
+    },
+    {
+      "id": "F5",
+      "name": "Fleet EXC 288",
+      "loader_id": "EXC 288",
+      "material": "SAP",
+      "pit": "BLB12",
+      "dump": "TOS_BLB_13",
+      "load_node": "LP_EXC288",
+      "load_geofence": "GF-LZ-EXC288",
+      "dump_node": "DZ07",
+      "dump_geofence": "GF-DZ-TOS-BLB-13",
+      "active": true,
+      "note": "Dari Daily Prod 2026-11-25: 204 trip ({'DS': 98, 'NS': 106}).",
+      "haul_route": "R-F5-HAUL",
+      "return_route": "R-F5-RETURN",
+      "initial_trucks": [
+        "ADT 109",
+        "ADT 167",
+        "ADT 116",
+        "ADT 111"
+      ],
+      "observed": {
+        "date": "2026-11-25",
+        "trips": 204,
+        "trips_by_truck": {
+          "ADT 66": 12,
+          "ADT 109": 58,
+          "ADT 111": 39,
+          "ADT 116": 42,
+          "ADT 167": 53
+        },
+        "ton_wbn": 6630.0,
+        "bcm": 3499.717,
+        "trips_by_shift": {
+          "DS": 98,
+          "NS": 106
+        }
+      },
+      "calibration": {
+        "truck_model": "ADT",
+        "trucks": 4,
+        "passes_per_truck": 7,
+        "loader_model": "EXC-50T",
+        "haul_km": 5.2,
+        "load_min": 3.4,
+        "haul_loaded_min": 16.6,
+        "dump_min": 1.2,
+        "return_empty_min": 11.7,
+        "cycle_time_min_no_queue": 32.9,
+        "match_factor": 0.41,
+        "queue_min_per_cycle_est": 0.0,
+        "loader_hang_min_per_truck_cycle_est": 19.3,
+        "productivity_per_hour": 197,
+        "unit": "WMT",
+        "per_shift_est": 1870.0,
+        "ritase_per_truck_per_shift": 14.4,
+        "fuel_ratio_est": 0.64,
+        "note": "Perkiraan kasar dari jarak & batas kecepatan rute di peta fiktif (payload 32,5 t). Simulator boleh beda +-10%."
+      }
+    },
+    {
+      "id": "F6",
+      "name": "Fleet EXC 287",
+      "loader_id": "EXC 287",
+      "material": "WASTE",
+      "pit": "BLB12",
+      "dump": "WD_11",
+      "load_node": "LP_EXC287",
+      "load_geofence": "GF-LZ-EXC287",
+      "dump_node": "DP_T1",
+      "dump_geofence": "GF-DZ-WD-11",
+      "active": true,
+      "note": "Dari Daily Prod 2026-11-25: 200 trip ({'DS': 90, 'NS': 110}).",
+      "haul_route": "R-F6-HAUL",
+      "return_route": "R-F6-RETURN",
+      "initial_trucks": [
+        "ADT 115",
+        "ADT 151",
+        "ADT 113"
+      ],
+      "observed": {
+        "date": "2026-11-25",
+        "trips": 200,
+        "trips_by_truck": {
+          "ADT 66": 4,
+          "ADT 113": 63,
+          "ADT 115": 68,
+          "ADT 151": 65
+        },
+        "ton_wbn": 6500.0,
+        "bcm": 3319.434,
+        "trips_by_shift": {
+          "DS": 90,
+          "NS": 110
+        }
+      },
+      "calibration": {
+        "truck_model": "ADT",
+        "trucks": 3,
+        "passes_per_truck": 7,
+        "loader_model": "EXC-50T",
+        "haul_km": 3.93,
+        "load_min": 3.4,
+        "haul_loaded_min": 15.5,
+        "dump_min": 1.2,
+        "return_empty_min": 9.6,
+        "cycle_time_min_no_queue": 29.6,
+        "match_factor": 0.34,
+        "queue_min_per_cycle_est": 0.0,
+        "loader_hang_min_per_truck_cycle_est": 19.5,
+        "productivity_per_hour": 78,
+        "unit": "BCM",
+        "per_shift_est": 740.0,
+        "ritase_per_truck_per_shift": 16.0,
+        "fuel_ratio_est": 1.3,
+        "note": "Perkiraan kasar dari jarak & batas kecepatan rute di peta fiktif (payload 32,5 t). Simulator boleh beda +-10%."
+      }
+    },
+    {
+      "id": "F7",
+      "name": "Fleet EXC 282",
+      "loader_id": "EXC 282",
+      "material": "WASTE",
+      "pit": "BLB12",
+      "dump": "WD_11",
+      "load_node": "LP_EXC282",
+      "load_geofence": "GF-LZ-EXC282",
+      "dump_node": "DP_T1",
+      "dump_geofence": "GF-DZ-WD-11",
+      "active": true,
+      "note": "Dari Daily Prod 2026-11-25: 182 trip ({'DS': 73, 'NS': 109}).",
+      "haul_route": "R-F7-HAUL",
+      "return_route": "R-F7-RETURN",
+      "initial_trucks": [
+        "ADT 118",
+        "ADT 63",
+        "ADT 91"
+      ],
+      "observed": {
+        "date": "2026-11-25",
+        "trips": 182,
+        "trips_by_truck": {
+          "ADT 63": 55,
+          "ADT 91": 48,
+          "ADT 116": 22,
+          "ADT 118": 57
+        },
+        "ton_wbn": 5915.0,
+        "bcm": 2951.794,
+        "trips_by_shift": {
+          "DS": 73,
+          "NS": 109
+        }
+      },
+      "calibration": {
+        "truck_model": "ADT",
+        "trucks": 3,
+        "passes_per_truck": 12,
+        "loader_model": "EXC-30T",
+        "haul_km": 3.93,
+        "load_min": 4.6,
+        "haul_loaded_min": 15.5,
+        "dump_min": 1.2,
+        "return_empty_min": 9.6,
+        "cycle_time_min_no_queue": 30.8,
+        "match_factor": 0.45,
+        "queue_min_per_cycle_est": 0.0,
+        "loader_hang_min_per_truck_cycle_est": 17.1,
+        "productivity_per_hour": 75,
+        "unit": "BCM",
+        "per_shift_est": 710.0,
+        "ritase_per_truck_per_shift": 15.3,
+        "fuel_ratio_est": 1.26,
+        "note": "Perkiraan kasar dari jarak & batas kecepatan rute di peta fiktif (payload 32,5 t). Simulator boleh beda +-10%."
+      }
+    },
+    {
+      "id": "F8",
+      "name": "Fleet EXC 217",
+      "loader_id": "EXC 217",
+      "material": "SAP",
+      "pit": "BLB12",
+      "dump": "WD_11",
+      "load_node": "LP_EXC217",
+      "load_geofence": "GF-LZ-EXC217",
+      "dump_node": "DP_T1",
+      "dump_geofence": "GF-DZ-WD-11",
+      "active": true,
+      "note": "Dari Daily Prod 2026-11-25: 168 trip ({'DS': 80, 'NS': 88}).",
+      "haul_route": "R-F8-HAUL",
+      "return_route": "R-F8-RETURN",
+      "initial_trucks": [
+        "ADT 150",
+        "ADT 126",
+        "ADT 60"
+      ],
+      "observed": {
+        "date": "2026-11-25",
+        "trips": 168,
+        "trips_by_truck": {
+          "ADT 60": 53,
+          "ADT 126": 54,
+          "ADT 150": 61
+        },
+        "ton_wbn": 5460.0,
+        "bcm": 2844.2,
+        "trips_by_shift": {
+          "DS": 80,
+          "NS": 88
+        }
+      },
+      "calibration": {
+        "truck_model": "ADT",
+        "trucks": 3,
+        "passes_per_truck": 12,
+        "loader_model": "EXC-30T",
+        "haul_km": 3.75,
+        "load_min": 4.6,
+        "haul_loaded_min": 14.9,
+        "dump_min": 1.2,
+        "return_empty_min": 9.1,
+        "cycle_time_min_no_queue": 29.8,
+        "match_factor": 0.46,
+        "queue_min_per_cycle_est": 0.0,
+        "loader_hang_min_per_truck_cycle_est": 16.0,
+        "productivity_per_hour": 163,
+        "unit": "WMT",
+        "per_shift_est": 1550.0,
+        "ritase_per_truck_per_shift": 15.9,
+        "fuel_ratio_est": 0.58,
+        "note": "Perkiraan kasar dari jarak & batas kecepatan rute di peta fiktif (payload 32,5 t). Simulator boleh beda +-10%."
+      }
+    },
+    {
+      "id": "F9",
+      "name": "Fleet EXC 179",
+      "loader_id": "EXC 179",
+      "material": "LIM",
+      "pit": "BLB10",
+      "dump": "TOS_BLB_01",
+      "load_node": "LP_EXC179",
+      "load_geofence": "GF-LZ-EXC179",
+      "dump_node": "DZ08",
+      "dump_geofence": "GF-DZ-TOS-BLB-01",
+      "active": true,
+      "note": "Dari Daily Prod 2026-11-25: 167 trip ({'DS': 83, 'NS': 84}).",
+      "haul_route": "R-F9-HAUL",
+      "return_route": "R-F9-RETURN",
+      "initial_trucks": [
+        "ADT 62",
+        "ADT 148",
+        "ADT 147",
+        "ADT 108"
+      ],
+      "observed": {
+        "date": "2026-11-25",
+        "trips": 167,
+        "trips_by_truck": {
+          "ADT 62": 56,
+          "ADT 108": 29,
+          "ADT 147": 34,
+          "ADT 148": 48
+        },
+        "ton_wbn": 5427.5,
+        "bcm": 2987.208,
+        "trips_by_shift": {
+          "DS": 83,
+          "NS": 84
+        }
+      },
+      "calibration": {
+        "truck_model": "ADT",
+        "trucks": 4,
+        "passes_per_truck": 7,
+        "loader_model": "EXC-50T",
+        "haul_km": 4.67,
+        "load_min": 3.4,
+        "haul_loaded_min": 14.9,
+        "dump_min": 1.2,
+        "return_empty_min": 10.2,
+        "cycle_time_min_no_queue": 29.6,
+        "match_factor": 0.46,
+        "queue_min_per_cycle_est": 0.0,
+        "loader_hang_min_per_truck_cycle_est": 16.1,
+        "productivity_per_hour": 218,
+        "unit": "WMT",
+        "per_shift_est": 2070.0,
+        "ritase_per_truck_per_shift": 16.0,
+        "fuel_ratio_est": 0.58,
+        "note": "Perkiraan kasar dari jarak & batas kecepatan rute di peta fiktif (payload 32,5 t). Simulator boleh beda +-10%."
+      }
+    },
+    {
+      "id": "F10",
+      "name": "Fleet EXC 187",
+      "loader_id": "EXC 187",
+      "material": "LIM",
+      "pit": "BLB10",
+      "dump": "TOS_BLB_01",
+      "load_node": "LP_EXC187",
+      "load_geofence": "GF-LZ-EXC187",
+      "dump_node": "DZ08",
+      "dump_geofence": "GF-DZ-TOS-BLB-01",
+      "active": true,
+      "note": "Dari Daily Prod 2026-11-25: 159 trip ({'DS': 89, 'NS': 70}).",
+      "haul_route": "R-F10-HAUL",
+      "return_route": "R-F10-RETURN",
+      "initial_trucks": [
+        "ADT 83",
+        "ADT 59",
+        "ADT 149"
+      ],
+      "observed": {
+        "date": "2026-11-25",
+        "trips": 159,
+        "trips_by_truck": {
+          "ADT 59": 49,
+          "ADT 83": 56,
+          "ADT 85": 3,
+          "ADT 147": 20,
+          "ADT 149": 31
+        },
+        "ton_wbn": 5167.5,
+        "bcm": 2947.855,
+        "trips_by_shift": {
+          "DS": 89,
+          "NS": 70
+        }
+      },
+      "calibration": {
+        "truck_model": "ADT",
+        "trucks": 3,
+        "passes_per_truck": 7,
+        "loader_model": "EXC-50T",
+        "haul_km": 4.67,
+        "load_min": 3.4,
+        "haul_loaded_min": 14.9,
+        "dump_min": 1.2,
+        "return_empty_min": 10.2,
+        "cycle_time_min_no_queue": 29.6,
+        "match_factor": 0.34,
+        "queue_min_per_cycle_est": 0.0,
+        "loader_hang_min_per_truck_cycle_est": 19.5,
+        "productivity_per_hour": 164,
+        "unit": "WMT",
+        "per_shift_est": 1560.0,
+        "ritase_per_truck_per_shift": 16.0,
+        "fuel_ratio_est": 0.61,
+        "note": "Perkiraan kasar dari jarak & batas kecepatan rute di peta fiktif (payload 32,5 t). Simulator boleh beda +-10%."
+      }
+    },
+    {
+      "id": "F11",
+      "name": "Fleet EXC 245",
+      "loader_id": "EXC 245",
+      "material": "SAP",
+      "pit": "BLB12",
+      "dump": "TOS_BLB_12",
+      "load_node": "LP_EXC245",
+      "load_geofence": "GF-LZ-EXC245",
+      "dump_node": "DZ10",
+      "dump_geofence": "GF-DZ-TOS-BLB-12",
+      "active": true,
+      "note": "Dari Daily Prod 2026-11-25: 158 trip ({'DS': 74, 'NS': 84}).",
+      "haul_route": "R-F11-HAUL",
+      "return_route": "R-F11-RETURN",
+      "initial_trucks": [
+        "ADT 92",
+        "ADT 72",
+        "ADT 117",
+        "ADT 61"
+      ],
+      "observed": {
+        "date": "2026-11-25",
+        "trips": 158,
+        "trips_by_truck": {
+          "ADT 61": 33,
+          "ADT 72": 38,
+          "ADT 92": 49,
+          "ADT 117": 38
+        },
+        "ton_wbn": 5135.0,
+        "bcm": 2730.513,
+        "trips_by_shift": {
+          "DS": 74,
+          "NS": 84
+        }
+      },
+      "calibration": {
+        "truck_model": "ADT",
+        "trucks": 4,
+        "passes_per_truck": 7,
+        "loader_model": "EXC-50T",
+        "haul_km": 4.85,
+        "load_min": 3.4,
+        "haul_loaded_min": 15.5,
+        "dump_min": 1.2,
+        "return_empty_min": 10.7,
+        "cycle_time_min_no_queue": 30.7,
+        "match_factor": 0.44,
+        "queue_min_per_cycle_est": 0.0,
+        "loader_hang_min_per_truck_cycle_est": 17.2,
+        "productivity_per_hour": 211,
+        "unit": "WMT",
+        "per_shift_est": 2000.0,
+        "ritase_per_truck_per_shift": 15.4,
+        "fuel_ratio_est": 0.6,
+        "note": "Perkiraan kasar dari jarak & batas kecepatan rute di peta fiktif (payload 32,5 t). Simulator boleh beda +-10%."
+      }
+    },
+    {
+      "id": "F12",
+      "name": "Fleet EXC 3012",
+      "loader_id": "EXC 3012",
+      "material": "LIM",
+      "pit": "TF5",
+      "dump": "TOS_TF_STM_04",
+      "load_node": "LP_EXC3012",
+      "load_geofence": "GF-LZ-EXC3012",
+      "dump_node": "DZ12",
+      "dump_geofence": "GF-DZ-TOS-TF-STM-04",
+      "active": true,
+      "note": "Dari Daily Prod 2026-11-25: 151 trip ({'DS': 47, 'NS': 104}).",
+      "haul_route": "R-F12-HAUL",
+      "return_route": "R-F12-RETURN",
+      "initial_trucks": [
+        "ADT 32",
+        "ADT 16",
+        "ADT 2002"
+      ],
+      "observed": {
+        "date": "2026-11-25",
+        "trips": 151,
+        "trips_by_truck": {
+          "ADT 16": 45,
+          "ADT 26": 11,
+          "ADT 32": 51,
+          "ADT 2002": 44
+        },
+        "ton_wbn": 4907.5,
+        "bcm": 2820.224,
+        "trips_by_shift": {
+          "DS": 47,
+          "NS": 104
+        }
+      },
+      "calibration": {
+        "truck_model": "ADT",
+        "trucks": 3,
+        "passes_per_truck": 9,
+        "loader_model": "EXC-40T",
+        "haul_km": 3.84,
+        "load_min": 3.9,
+        "haul_loaded_min": 11.3,
+        "dump_min": 1.2,
+        "return_empty_min": 9.8,
+        "cycle_time_min_no_queue": 26.1,
+        "match_factor": 0.45,
+        "queue_min_per_cycle_est": 0.0,
+        "loader_hang_min_per_truck_cycle_est": 14.5,
+        "productivity_per_hour": 186,
+        "unit": "WMT",
+        "per_shift_est": 1770.0,
+        "ritase_per_truck_per_shift": 18.1,
+        "fuel_ratio_est": 0.54,
+        "note": "Perkiraan kasar dari jarak & batas kecepatan rute di peta fiktif (payload 32,5 t). Simulator boleh beda +-10%."
+      }
+    },
+    {
+      "id": "F13",
+      "name": "Fleet EXC 289",
+      "loader_id": "EXC 289",
+      "material": "SAP",
+      "pit": "BLB12",
+      "dump": "TOS_BLB_13",
+      "load_node": "LP_EXC289",
+      "load_geofence": "GF-LZ-EXC289",
+      "dump_node": "DZ07",
+      "dump_geofence": "GF-DZ-TOS-BLB-13",
+      "active": true,
+      "note": "Dari Daily Prod 2026-11-25: 148 trip ({'DS': 81, 'NS': 67}).",
+      "haul_route": "R-F13-HAUL",
+      "return_route": "R-F13-RETURN",
+      "initial_trucks": [
+        "ADT 163",
+        "ADT 140",
+        "ADT 137"
+      ],
+      "observed": {
+        "date": "2026-11-25",
+        "trips": 148,
+        "trips_by_truck": {
+          "ADT 137": 45,
+          "ADT 140": 51,
+          "ADT 163": 52
+        },
+        "ton_wbn": 4810.0,
+        "bcm": 2605.045,
+        "trips_by_shift": {
+          "DS": 81,
+          "NS": 67
+        }
+      },
+      "calibration": {
+        "truck_model": "ADT",
+        "trucks": 3,
+        "passes_per_truck": 7,
+        "loader_model": "EXC-50T",
+        "haul_km": 5.24,
+        "load_min": 3.4,
+        "haul_loaded_min": 16.0,
+        "dump_min": 1.2,
+        "return_empty_min": 12.4,
+        "cycle_time_min_no_queue": 32.9,
+        "match_factor": 0.31,
+        "queue_min_per_cycle_est": 0.0,
+        "loader_hang_min_per_truck_cycle_est": 22.8,
+        "productivity_per_hour": 147,
+        "unit": "WMT",
+        "per_shift_est": 1400.0,
+        "ritase_per_truck_per_shift": 14.4,
+        "fuel_ratio_est": 0.68,
+        "note": "Perkiraan kasar dari jarak & batas kecepatan rute di peta fiktif (payload 32,5 t). Simulator boleh beda +-10%."
+      }
+    },
+    {
+      "id": "F14",
+      "name": "Fleet EXC 175",
+      "loader_id": "EXC 175",
+      "material": "LIM",
+      "pit": "BLB10",
+      "dump": "TOS_BLB_01",
+      "load_node": "LP_EXC175",
+      "load_geofence": "GF-LZ-EXC175",
+      "dump_node": "DZ08",
+      "dump_geofence": "GF-DZ-TOS-BLB-01",
+      "active": true,
+      "note": "Dari Daily Prod 2026-11-25: 84 trip ({'DS': 33, 'NS': 51}).",
+      "haul_route": "R-F14-HAUL",
+      "return_route": "R-F14-RETURN",
+      "initial_trucks": [
+        "ADT 90",
+        "ADT 85",
+        "ADT 80"
+      ],
+      "observed": {
+        "date": "2026-11-25",
+        "trips": 84,
+        "trips_by_truck": {
+          "ADT 80": 25,
+          "ADT 85": 26,
+          "ADT 90": 33
+        },
+        "ton_wbn": 2730.0,
+        "bcm": 1518.963,
+        "trips_by_shift": {
+          "DS": 33,
+          "NS": 51
+        }
+      },
+      "calibration": {
+        "truck_model": "ADT",
+        "trucks": 3,
+        "passes_per_truck": 7,
+        "loader_model": "EXC-50T",
+        "haul_km": 4.49,
+        "load_min": 3.4,
+        "haul_loaded_min": 14.3,
+        "dump_min": 1.2,
+        "return_empty_min": 9.7,
+        "cycle_time_min_no_queue": 28.6,
+        "match_factor": 0.36,
+        "queue_min_per_cycle_est": 0.0,
+        "loader_hang_min_per_truck_cycle_est": 18.4,
+        "productivity_per_hour": 170,
+        "unit": "WMT",
+        "per_shift_est": 1610.0,
+        "ritase_per_truck_per_shift": 16.6,
+        "fuel_ratio_est": 0.59,
+        "note": "Perkiraan kasar dari jarak & batas kecepatan rute di peta fiktif (payload 32,5 t). Simulator boleh beda +-10%."
+      }
+    },
+    {
+      "id": "F15",
+      "name": "Fleet EXC 243",
+      "loader_id": "EXC 243",
+      "material": "WASTE",
+      "pit": "TF5",
+      "dump": "MEDIAN_TOS_TF_11",
+      "load_node": "LP_EXC243",
+      "load_geofence": "GF-LZ-EXC243",
+      "dump_node": "DZ06",
+      "dump_geofence": "GF-DZ-MEDIAN-TOS-TF-11",
+      "active": true,
+      "note": "Dari Daily Prod 2026-11-25: 56 trip ({'DS': 56}).",
+      "haul_route": "R-F15-HAUL",
+      "return_route": "R-F15-RETURN",
+      "initial_trucks": [
+        "ADT 2007"
+      ],
+      "observed": {
+        "date": "2026-11-25",
+        "trips": 56,
+        "trips_by_truck": {
+          "ADT 16": 13,
+          "ADT 26": 17,
+          "ADT 2002": 23,
+          "ADT 2007": 3
+        },
+        "ton_wbn": 1820.0,
+        "bcm": 959.672,
+        "trips_by_shift": {
+          "DS": 56
+        }
+      },
+      "calibration": {
+        "truck_model": "ADT",
+        "trucks": 1,
+        "passes_per_truck": 12,
+        "loader_model": "EXC-30T",
+        "haul_km": 5.72,
+        "load_min": 4.6,
+        "haul_loaded_min": 15.3,
+        "dump_min": 1.2,
+        "return_empty_min": 13.4,
+        "cycle_time_min_no_queue": 34.5,
+        "match_factor": 0.13,
+        "queue_min_per_cycle_est": 0.0,
+        "loader_hang_min_per_truck_cycle_est": 29.9,
+        "productivity_per_hour": 22,
+        "unit": "BCM",
+        "per_shift_est": 210.0,
+        "ritase_per_truck_per_shift": 13.7,
+        "fuel_ratio_est": 1.86,
+        "note": "Perkiraan kasar dari jarak & batas kecepatan rute di peta fiktif (payload 32,5 t). Simulator boleh beda +-10%."
+      }
+    },
+    {
+      "id": "F16",
+      "name": "Fleet EXC 181",
+      "loader_id": "EXC 181",
+      "material": "QUARRY",
+      "pit": "BLB10",
+      "dump": "AKSES_TOS_BLB_12",
+      "load_node": "LP_EXC181",
+      "load_geofence": "GF-LZ-EXC181",
+      "dump_node": "DZ18",
+      "dump_geofence": "GF-DZ-AKSES-TOS-BLB-12",
+      "active": false,
+      "note": "Dari Daily Prod 2026-11-25: 53 trip ({'DS': 50, 'NS': 3}). Nonaktif: tidak ada ADT yang paling banyak ikut loader ini di 25 Nov. Nonaktif: tidak ada ADT yang paling banyak ikut loader ini di 25 Nov. Nonaktif: tidak ada ADT yang paling banyak ikut loader ini di 25 Nov. Nonaktif: tidak ada ADT yang paling banyak ikut loader ini di 25 Nov.",
+      "haul_route": "R-F16-HAUL",
+      "return_route": "R-F16-RETURN",
+      "initial_trucks": [],
+      "observed": {
+        "date": "2026-11-25",
+        "trips": 53,
+        "trips_by_truck": {
+          "ADT 80": 16,
+          "ADT 85": 15,
+          "ADT 90": 22
+        },
+        "ton_wbn": 1722.5,
+        "bcm": 873.735,
+        "trips_by_shift": {
+          "DS": 50,
+          "NS": 3
+        }
+      },
+      "calibration": {
+        "truck_model": "ADT",
+        "trucks": 0,
+        "passes_per_truck": 12,
+        "loader_model": "EXC-30T",
+        "haul_km": 2.13,
+        "load_min": 4.6,
+        "haul_loaded_min": 9.3,
+        "dump_min": 1.2,
+        "return_empty_min": 6.1,
+        "cycle_time_min_no_queue": 21.1,
+        "match_factor": 0.0,
+        "queue_min_per_cycle_est": 0.0,
+        "loader_hang_min_per_truck_cycle_est": 0.0,
+        "productivity_per_hour": 0,
+        "unit": "BCM",
+        "per_shift_est": 0.0,
+        "ritase_per_truck_per_shift": 0,
+        "fuel_ratio_est": null,
+        "note": "Perkiraan kasar dari jarak & batas kecepatan rute di peta fiktif (payload 32,5 t). Simulator boleh beda +-10%."
+      }
+    },
+    {
+      "id": "F17",
+      "name": "Fleet EXC 283",
+      "loader_id": "EXC 283",
+      "material": "WASTE",
+      "pit": "BLB12",
+      "dump": "WD_11",
+      "load_node": "LP_EXC283",
+      "load_geofence": "GF-LZ-EXC283",
+      "dump_node": "DP_T1",
+      "dump_geofence": "GF-DZ-WD-11",
+      "active": false,
+      "note": "Dari Daily Prod 2026-11-25: 14 trip ({'DS': 14}). Nonaktif: tidak ada ADT yang paling banyak ikut loader ini di 25 Nov. Nonaktif: tidak ada ADT yang paling banyak ikut loader ini di 25 Nov. Nonaktif: tidak ada ADT yang paling banyak ikut loader ini di 25 Nov. Nonaktif: tidak ada ADT yang paling banyak ikut loader ini di 25 Nov.",
+      "haul_route": "R-F17-HAUL",
+      "return_route": "R-F17-RETURN",
+      "initial_trucks": [],
+      "observed": {
+        "date": "2026-11-25",
+        "trips": 14,
+        "trips_by_truck": {
+          "ADT 63": 2,
+          "ADT 91": 6,
+          "ADT 118": 6
+        },
+        "ton_wbn": 455.0,
+        "bcm": 244.196,
+        "trips_by_shift": {
+          "DS": 14
+        }
+      },
+      "calibration": {
+        "truck_model": "ADT",
+        "trucks": 0,
+        "passes_per_truck": 12,
+        "loader_model": "EXC-30T",
+        "haul_km": 4.15,
+        "load_min": 4.6,
+        "haul_loaded_min": 15.3,
+        "dump_min": 1.2,
+        "return_empty_min": 10.9,
+        "cycle_time_min_no_queue": 32.0,
+        "match_factor": 0.0,
+        "queue_min_per_cycle_est": 0.0,
+        "loader_hang_min_per_truck_cycle_est": 0.0,
+        "productivity_per_hour": 0,
+        "unit": "BCM",
+        "per_shift_est": 0.0,
+        "ritase_per_truck_per_shift": 0,
+        "fuel_ratio_est": null,
+        "note": "Perkiraan kasar dari jarak & batas kecepatan rute di peta fiktif (payload 32,5 t). Simulator boleh beda +-10%."
+      }
+    }
+  ]
+}

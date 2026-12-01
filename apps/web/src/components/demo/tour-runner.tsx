@@ -19,10 +19,20 @@ const KEY = 'fms.tour'
 
 type TourState = { startedAt: number; next: number }
 type Ctx = { router: ReturnType<typeof useRouter>; map: () => MlMap | undefined }
-/** `run` mengembalikan false kalau prasyarat belum siap (misal peta belum ada): dicoba lagi tick berikutnya. */
-type Step = { at: number; run: (c: Ctx) => boolean | undefined | Promise<boolean | undefined> }
+/**
+ * `run` mengembalikan false kalau prasyarat belum siap (misal peta belum ada): dicoba lagi tick berikutnya.
+ * `needs` = skenario demo yang dipakai langkah ini; langkah dilewati kalau profil site aktif tidak punya skenario itu.
+ */
+type Step = {
+  at: number
+  needs?: string
+  run: (c: Ctx) => boolean | undefined | Promise<boolean | undefined>
+}
 
 const post = (path: string, json?: unknown) => api(path, { method: 'POST', json }).catch(() => undefined)
+
+/** Skenario profil aktif (dimuat di langkah pertama); null = belum dimuat, langkah tetap jalan. */
+let scenarioIds: Set<string> | null = null
 
 function fly(c: Ctx, id: string, zoom: number, duration: number) {
   const m = c.map()
@@ -38,27 +48,31 @@ const STEPS: Step[] = [
     run: async (c) => {
       if (!c.map()) return false
       useLive.getState().select(null)
+      const list = await api<{ id: string }[]>('/api/demo/scenarios').catch(() => null)
+      scenarioIds = list ? new Set(list.map((s) => s.id)) : null
       await post('/api/demo/speed', { paused: false, speed: 1 })
       await post('/api/demo/reset')
       return true
     },
   },
-  { at: 2_000, run: () => void post('/api/demo/scenarios/SCN-01/run') },
-  { at: 4_000, run: (c) => fly(c, 'EX-02', 15.4, 4000) },
+  { at: 2_000, needs: 'SCN-01', run: () => void post('/api/demo/scenarios/SCN-01/run') },
+  { at: 4_000, needs: 'SCN-01', run: (c) => fly(c, 'EX-02', 15.4, 4000) },
   {
     at: 11_000,
+    needs: 'SCN-01',
     run: (c) => {
       if (!fly(c, 'DT-204', 16.2, 2500)) return false
       setTimeout(() => useLive.getState().select('DT-204', true), 2600)
       return true
     },
   },
-  { at: 46_000, run: () => void useLive.getState().setFollow(false) },
+  { at: 46_000, needs: 'SCN-01', run: () => void useLive.getState().setFollow(false) },
   { at: 50_000, run: (c) => void c.router.push('/alerts') },
-  { at: 56_000, run: () => void post('/api/demo/scenarios/SCN-05/run') },
-  { at: 57_000, run: (c) => void c.router.push('/dispatch') },
+  { at: 56_000, needs: 'SCN-05', run: () => void post('/api/demo/scenarios/SCN-05/run') },
+  { at: 57_000, needs: 'SCN-05', run: (c) => void c.router.push('/dispatch') },
   {
     at: 63_000,
+    needs: 'SCN-05',
     run: () => {
       const btn = [...document.querySelectorAll('button')].find((b) =>
         b.textContent?.includes(tr('Setujui saran')),
@@ -121,7 +135,8 @@ export function TourRunner() {
       if (elapsed < step.at) return
       busy = true
       try {
-        const ok = (await step.run(ctx)) !== false
+        const skip = step.needs !== undefined && scenarioIds !== null && !scenarioIds.has(step.needs)
+        const ok = skip || (await step.run(ctx)) !== false
         // prasyarat tidak siap lebih dari 6 detik: lewati langkah supaya tur tidak macet
         if (ok || elapsed > step.at + 6_000) {
           const startedAt = s.next === 0 ? Date.now() : s.startedAt

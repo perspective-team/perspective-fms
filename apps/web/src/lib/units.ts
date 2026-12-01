@@ -1,4 +1,4 @@
-import type { AccessKey, UnitActivity, UnitStatus } from '@fms/shared'
+import { type AccessKey, isHauler, isLoader, type UnitActivity, type UnitStatus } from '@fms/shared'
 import { localized, tr } from '@/lib/i18n'
 import { ACTIVITY_LABEL, STATUS_ORDER } from '@/lib/status'
 
@@ -115,8 +115,9 @@ export function nextStopStart(
 
 export type ClassChip = 'all' | 'hauler' | 'excavator' | 'support'
 
+/** Chip `excavator` = semua alat muat (excavator + wheel loader). */
 export function classChip(cls: string): Exclude<ClassChip, 'all'> {
-  return cls === 'dump_truck' ? 'hauler' : cls === 'excavator' ? 'excavator' : 'support'
+  return isHauler(cls) ? 'hauler' : isLoader(cls) ? 'excavator' : 'support'
 }
 
 export type UnitListRow = {

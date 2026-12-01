@@ -1,6 +1,7 @@
 'use client'
 
 import { fmtNumber } from '@fms/domain'
+import { isHauler } from '@fms/shared'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { LineString } from 'geojson'
 import { Plus, Send, Trash2, X } from 'lucide-react'
@@ -490,8 +491,7 @@ function SendForm({ routeId }: { routeId: string }) {
   const [unitIds, setUnitIds] = useState<string[]>([])
   const [fleetId, setFleetId] = useState('')
   const trucks = useMemo(
-    () =>
-      (units.data ?? []).filter((u) => u.cls === 'dump_truck' || u.cls === 'light_vehicle').map((u) => u.id),
+    () => (units.data ?? []).filter((u) => isHauler(u.cls) || u.cls === 'light_vehicle').map((u) => u.id),
     [units.data],
   )
 

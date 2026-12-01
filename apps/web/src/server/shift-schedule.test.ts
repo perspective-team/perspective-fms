@@ -19,7 +19,11 @@ const warn = vi.fn()
 vi.mock('@/server/logger', () => ({ logger: { warn, info: vi.fn(), error: vi.fn() } }))
 
 const loadShiftSchedule = vi.fn()
-vi.mock('@fms/db', async (orig) => ({ ...(await orig<object>()), loadShiftSchedule }))
+vi.mock('@fms/db', async (orig) => ({
+  ...(await orig<object>()),
+  loadShiftSchedule,
+  loadSiteProfileId: async () => null,
+}))
 
 const { syncShiftSchedule, invalidateShiftSchedule, SHIFT_FALLBACK_MS } = await import('./shift-schedule')
 

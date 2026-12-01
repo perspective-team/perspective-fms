@@ -298,9 +298,12 @@ export function TabletMain({
   })
   // sudah pernah Operasi di sesi ini (server saat dimuat, atau terlihat live sejak itu): tombol jadi Lanjut kerja dan
   // Menu tidak lagi menawarkan Keluar dari unit (keluar wajib lewat Shift selesai, HM akhir + ringkasan)
+  // cuma perpindahan ke Operasi yang dihitung: status pertama sesudah login bisa sisa simulator sebelum P2H/Standby
   const [workedLive, setWorkedLive] = useState(false)
+  const prevSt = useRef(me?.st)
   useEffect(() => {
-    if (me?.st === 'operating') setWorkedLive(true)
+    if (me?.st === 'operating' && prevSt.current && prevSt.current !== 'operating') setWorkedLive(true)
+    prevSt.current = me?.st
   }, [me?.st])
   const workStarted = state.session.workStarted || workedLive || start.startedLocally
   const reasonName = me?.rs ? state.delayCodes.find((c) => c.code === me.rs)?.name : undefined

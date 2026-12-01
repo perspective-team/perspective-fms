@@ -8,6 +8,7 @@ import { getRoleAccess } from '@/server/auth/access'
 import { currentUser } from '@/server/auth/session'
 import { env } from '@/server/env'
 import { applyRequestLocale, pageTitle } from '@/server/i18n'
+import { syncShiftSchedule } from '@/server/shift-schedule'
 import { LoginForm } from './login-form'
 
 export const generateMetadata = localized(localized(pageTitle('Masuk')))
@@ -22,6 +23,8 @@ export default async function LoginPage({ searchParams }: PageProps<'/login'>) {
   const sp = await searchParams
   const next =
     typeof sp.next === 'string' && sp.next.startsWith('/') && !sp.next.startsWith('//') ? sp.next : null
+  // profil site aktif (nama site, akun demo) bisa jadi halaman pertama sesudah web start
+  await syncShiftSchedule()
   const users = masterFiles.users()
   const demo = env().DEMO_PANEL_ENABLED
   const cfg = await import('@fms/shared/config').then((m) => m.loadSiteConfig())

@@ -1,6 +1,7 @@
+import { UNIT_ID_RE } from '@fms/shared'
 import { z } from 'zod'
 
-export const unitIdSchema = z.string().regex(/^[A-Z]{2}-\d{2,3}$/, 'Kode unit tidak valid')
+export const unitIdSchema = z.string().regex(UNIT_ID_RE, 'Kode unit tidak valid')
 
 export const createBreakdownSchema = z.object({
   unitId: unitIdSchema,

@@ -9,6 +9,7 @@ import { PageBody, PageHeader } from '@/components/shell/page-header'
 import { matchesQuery, SearchInput } from '@/components/shell/search-input'
 import { EmptyState, ErrorState, LoadingRows } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
+import { useShowAll } from '@/components/ui/show-all'
 import { api } from '@/lib/api'
 import { tr } from '@/lib/i18n'
 import {
@@ -48,6 +49,7 @@ export function OperatorsView({ canEdit }: { canEdit: boolean }) {
       ),
     [list.data, q, filter, sort],
   )
+  const { visible, toggle } = useShowAll(rows)
   const set = <K extends keyof OperatorFilter>(k: K, v: OperatorFilter[K]) =>
     setFilter((f) => ({ ...f, [k]: v }))
 
@@ -146,16 +148,19 @@ export function OperatorsView({ canEdit }: { canEdit: boolean }) {
           }
         />
       ) : (
-        <ul
-          className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4"
-          aria-label={tr('Daftar operator')}
-        >
-          {rows.map((o) => (
-            <li key={o.id}>
-              <Card op={o} onEdit={canEdit ? () => setEditing(o) : undefined} />
-            </li>
-          ))}
-        </ul>
+        <>
+          <ul
+            className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4"
+            aria-label={tr('Daftar operator')}
+          >
+            {visible.map((o) => (
+              <li key={o.id}>
+                <Card op={o} onEdit={canEdit ? () => setEditing(o) : undefined} />
+              </li>
+            ))}
+          </ul>
+          {toggle}
+        </>
       )}
 
       <OperatorDialog operator={editing} onClose={() => setEditing(null)} />

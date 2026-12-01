@@ -16,4 +16,4 @@ export const exportQuery = z.object({
   date: z.iso.date({ message: 'Tanggal tidak valid. Pilih tanggal dari kalender.' }),
 })
 
-export const operatorIdParam = z.string().regex(/^[A-Z]{3}-\d{2,4}$/, 'Kode operator tidak valid')
+export const operatorIdParam = z.string().regex(/^[A-Z]{3}-W?\d{2,4}$/, 'Kode operator tidak valid')

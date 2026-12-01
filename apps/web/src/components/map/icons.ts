@@ -4,7 +4,7 @@
  * Ikon alat tampak atas, digambar di canvas per status (warna dari token) dan didaftarkan ke MapLibre.
  * Ikon menghadap utara (atas), diputar sesuai heading oleh layer. Truk bermuatan: bak terisi; kosong: outline.
  */
-import type { UnitStatus } from '@fms/shared'
+import type { UnitClass, UnitStatus } from '@fms/shared'
 import type { Map as MlMap } from 'maplibre-gl'
 import type { ThemeColors } from '@/lib/theme-colors'
 import { SPRITE_SVGS } from './truck-sprites'
@@ -21,6 +21,33 @@ export const ICON_KINDS = [
   'light_vehicle',
 ] as const
 export type IconKind = (typeof ICON_KINDS)[number]
+
+/**
+ * Ikon cadangan per kelas, dipakai kalau `equipment_model.icon` bukan IconKind yang dikenal.
+ * shortcut: kelas nikel memakai glyph yang ada (belum ada ikon tower light/genset sendiri), ganti saat ada asetnya.
+ */
+export const CLASS_ICON: Record<UnitClass, IconKind> = {
+  dump_truck: 'dump_truck_mid',
+  excavator: 'excavator',
+  dozer: 'dozer',
+  grader: 'grader',
+  water_truck: 'water_truck',
+  fuel_truck: 'fuel_truck',
+  light_vehicle: 'light_vehicle',
+  adt: 'dump_truck_mid',
+  wheel_loader: 'dozer',
+  compactor: 'grader',
+  tower_light: 'light_vehicle',
+  genset: 'light_vehicle',
+  manhaul: 'light_vehicle',
+  support: 'light_vehicle',
+}
+
+/** Ikon peta unit: ikon model kalau dikenal, kalau tidak ikon kelasnya. */
+export function unitIconKind(icon: string | null | undefined, cls: string): IconKind {
+  if ((ICON_KINDS as readonly string[]).includes(icon ?? '')) return icon as IconKind
+  return CLASS_ICON[cls as UnitClass] ?? 'light_vehicle'
+}
 
 const STATUSES: UnitStatus[] = ['operating', 'delay', 'standby', 'breakdown', 'maintenance', 'offline']
 const SIZE = 48 // px logis

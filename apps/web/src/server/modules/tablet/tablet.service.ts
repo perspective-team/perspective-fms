@@ -7,6 +7,7 @@ import {
   insertAlert,
   type OpenSessionRow,
   openSessions,
+  p2hTemplateForUnit,
   sessionSummary,
   unitKind,
 } from '@fms/db'
@@ -18,6 +19,8 @@ import {
   fmtHmInput,
   fmtNumber,
   inEarlyLoginWindow,
+  p2hAnswerGaps,
+  p2hFindings,
   READY_REASON,
   type RouteStep,
   routeManeuvers,
@@ -39,7 +42,6 @@ import { masterFiles } from '@fms/shared/master'
 import bcrypt from 'bcryptjs'
 import { type FitAnswers, fitAlertTitle, fitRisks } from '@/lib/fit-check'
 import { tr } from '@/lib/i18n'
-import { P2H_SECTIONS } from '@/lib/p2h'
 import { type TabletSession, tabletSession } from '../../auth/session'
 import { db } from '../../db'
 import { AppError, Errors } from '../../http'
@@ -438,10 +440,10 @@ export async function p2h(
   hm: number,
   note?: string,
 ) {
-  const failed = Object.entries(items)
+  const crossed = Object.entries(items)
     .filter(([, ok]) => !ok)
     .map(([k]) => k)
-  const noReason = failed.filter((k) => !reasons[k])
+  const noReason = crossed.filter((k) => !reasons[k])
   if (noReason.length > 0) {
     throw Errors.badRequest(
       tr('{0} poin ditandai X tanpa alasan. Tulis alasan tiap poin X dulu.', String(noReason.length)),
@@ -450,12 +452,23 @@ export async function p2h(
   // sekali per sesi: kirim ulang (respons hilang di LTE, ketuk dua kali) dapat jawaban yang sama tanpa efek
   // samping; menyimpan ulang akan menimpa HM awal dan menghentikan truk ke Siap
   const replay = async () => {
-    const { failed: saved } = await p2hInfo(t.sessionId, t.unitId)
+    const { failed: saved, warnings } = await p2hInfo(t.sessionId, t.unitId)
     const breakdownId = saved.length > 0 ? await openBreakdownForUnit(t.unitId) : null
-    return { ok: saved.length === 0, failed: saved, breakdownId }
+    return { ok: saved.length === 0, failed: saved, warnings, breakdownId }
   }
   const { done, prevHm } = await p2hInfo(t.sessionId, t.unitId)
   if (done) return replay()
+  // jawaban harus pas dengan template kelas unit ini (null = alat diam tanpa formulir: cuma HM awal)
+  const template = await p2hTemplateForUnit(db(), t.unitId)
+  const gaps = p2hAnswerGaps(template?.items.map((i) => i.key) ?? [], items)
+  if (gaps.unknown.length > 0 || gaps.missing.length > 0) {
+    throw Errors.badRequest(
+      tr('Isian P2H tidak cocok dengan formulir unit ini. Muat ulang tablet lalu isi lagi.'),
+    )
+  }
+  // poin X kode stop = unit tidak boleh jalan; kode lain = boleh jalan, dicatat untuk diperbaiki sesuai tenggat
+  const findings = p2hFindings(template?.items ?? [], items, template?.dangerCodes ?? {})
+  const failed = findings.stop
   if (prevHm != null && hm < prevHm) {
     throw Errors.badRequest(
       tr(
@@ -465,17 +478,37 @@ export async function p2h(
       ),
     )
   }
-  // alasan cuma disimpan untuk poin X
-  const failedReasons = Object.fromEntries(failed.map((k) => [k, reasons[k]]))
+  // alasan cuma disimpan untuk poin X. Label dan kode poin X ikut disimpan (snapshot) supaya riwayat tetap
+  // terbaca walau template berubah; sesi lama tanpa `templateId` dibaca pakai label lib/p2h.ts.
+  const byKey = new Map(template?.items.map((i) => [i.key, i]))
   const saved = await saveP2h(
     t.sessionId,
     {
+      templateId: template?.id ?? null,
+      docNo: template?.docNo ?? null,
+      revision: template?.revision ?? null,
       items,
-      reasons: failedReasons,
+      reasons: Object.fromEntries(crossed.map((k) => [k, reasons[k]])),
+      findings: Object.fromEntries(
+        crossed.map((k) => {
+          const code = byKey.get(k)?.dangerCode ?? ''
+          const info = template?.dangerCodes[code]
+          return [
+            k,
+            {
+              label: byKey.get(k)?.label ?? k,
+              code,
+              action: info?.action ?? 'stop',
+              due: info?.label ?? null,
+            },
+          ]
+        }),
+      ),
       hm,
       note: note ?? null,
       at: (await siteNow()).toISOString(),
       failed,
+      warnings: findings.warn,
     },
     hm,
   )
@@ -503,18 +536,22 @@ export async function p2h(
         reasonCode: READY_REASON,
       })
     }
-    return { ok: true, failed, breakdownId: null }
+    return { ok: true, failed, warnings: findings.warn, breakdownId: null }
   }
   // Ada poin X: unit tidak boleh mulai kerja. P2H tetap tersimpan, lalu unit dilaporkan breakdown lewat
   // jalur yang sama dengan tombol Lapor breakdown (status unit, alert control room, papan dispatch).
   // Breakdown yang masih terbuka dipakai ulang, rincian P2H ditambahkan ke keterangannya.
   const breakdownId = await breakdowns.ensureForUnit(
-    { unitId: t.unitId, categoryCode: P2H_BREAKDOWN_CATEGORY, note: p2hBreakdownNote(failed, reasons) },
+    {
+      unitId: t.unitId,
+      categoryCode: P2H_BREAKDOWN_CATEGORY,
+      note: p2hBreakdownNote(failed, reasons, (k) => byKey.get(k)?.label ?? k),
+    },
     t.operatorId,
     'tablet',
     t.operatorId,
   )
-  return { ok: false, failed, breakdownId }
+  return { ok: false, failed, warnings: findings.warn, breakdownId }
 }
 
 /**
@@ -556,12 +593,13 @@ export async function fitCheck(t: TabletSession, answers: FitAnswers) {
 /** Kategori breakdown untuk P2H tidak lolos: "Lainnya", rincian poin ada di keterangan. */
 const P2H_BREAKDOWN_CATEGORY = 'B09'
 
-/** "P2H tidak lolos (2 poin): Level oli engine (oli kurang); Fungsi AC (tidak dingin)" */
-function p2hBreakdownNote(failed: string[], reasons: Partial<Record<string, string>>): string {
-  const label = new Map<string, string>(
-    P2H_SECTIONS.flatMap((s) => s.items.map((i) => [i.key, i.label] as [string, string])),
-  )
-  const parts = failed.map((k) => `${label.get(k) ?? k} (${reasons[k] ?? ''})`)
+/** "P2H tidak lolos (2 poin): Level oli engine (oli kurang); Fungsi steering (berat)". Cuma poin kode stop. */
+function p2hBreakdownNote(
+  failed: string[],
+  reasons: Partial<Record<string, string>>,
+  label: (key: string) => string,
+): string {
+  const parts = failed.map((k) => `${label(k)} (${reasons[k] ?? ''})`)
   return `P2H tidak lolos (${failed.length} poin): ${parts.join('; ')}`.slice(0, 1000)
 }
 
@@ -757,8 +795,15 @@ export async function state(t: TabletSession) {
     orderRoute: order,
     /** isi kartu Arahan penugasan */
     assignment,
-    /** belum P2H: tablet balik ke layar P2H. `lastHm` cuma petunjuk angka HM buat operator. */
-    p2h: { done: p2hState.done, lastHm: p2hState.prevHm ?? u?.hm ?? null },
+    /**
+     * belum P2H: tablet balik ke layar P2H. `lastHm` cuma petunjuk angka HM buat operator. `template` = formulir
+     * kelas unit ini (null = alat diam tanpa formulir), cuma dikirim selama P2H belum diisi.
+     */
+    p2h: {
+      done: p2hState.done,
+      lastHm: p2hState.prevHm ?? u?.hm ?? null,
+      template: p2hState.done ? null : await p2hTemplateForUnit(db(), t.unitId),
+    },
     /** P2H sudah tapi form bugar selamat belum: tablet balik ke form itu */
     fitCheck: { done: await fitCheckDone(t.sessionId) },
     loaders: Object.fromEntries(

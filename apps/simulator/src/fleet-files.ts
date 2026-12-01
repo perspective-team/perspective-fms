@@ -2,7 +2,7 @@
  * Data fleet dari file seed (`fleets.json`, `routes.json`, `units.json`, `equipment-models.json`).
  * Dipakai tes, `sim-check`, dan cadangan kalau database tidak bisa dihubungi saat start.
  */
-import type { FleetCalibration, FleetRouteDef, FleetWorldData } from '@fms/shared'
+import { type FleetCalibration, type FleetRouteDef, type FleetWorldData, isHauler } from '@fms/shared'
 import { masterFiles, type RouteMaster, siteFiles } from '@fms/shared/master'
 
 const toDef = (r: RouteMaster): FleetRouteDef => ({
@@ -35,7 +35,7 @@ export function fleetWorldFromFiles(): FleetWorldData {
     calibration: f.calibration as unknown as FleetCalibration,
   }))
   const assignments: Record<string, string | null> = {}
-  for (const u of masterFiles.units()) if (u.class === 'dump_truck') assignments[u.id] = u.fleet_id
+  for (const u of masterFiles.units()) if (isHauler(u.class)) assignments[u.id] = u.fleet_id
   const payloads: Record<string, Record<string, number>> = {}
   for (const m of masterFiles.equipmentModels()) if (m.payload) payloads[m.id] = { ...m.payload }
   return { fleets, assignments, payloads }

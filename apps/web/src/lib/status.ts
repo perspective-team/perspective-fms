@@ -1,4 +1,4 @@
-import type { AlertLite, UnitActivity, UnitStatus } from '@fms/shared'
+import type { AlertLite, UnitActivity, UnitClass, UnitStatus } from '@fms/shared'
 import { localized } from '@/lib/i18n'
 
 export const STATUS_LABEL: Record<UnitStatus, string> = localized(
@@ -121,7 +121,7 @@ export const ALERT_STATUS: Record<AlertLite['status'], string> = localized(
   ),
 )
 
-export const CLASS_LABEL: Record<string, string> = {
+export const CLASS_LABEL: Record<string, string> = localized({
   dump_truck: 'Dump truck',
   excavator: 'Excavator',
   dozer: 'Dozer',
@@ -129,4 +129,11 @@ export const CLASS_LABEL: Record<string, string> = {
   water_truck: 'Water truck',
   fuel_truck: 'Fuel truck',
   light_vehicle: 'Light vehicle',
-}
+  adt: 'ADT',
+  wheel_loader: 'Wheel loader',
+  compactor: 'Compactor',
+  tower_light: 'Tower light',
+  genset: 'Genset',
+  manhaul: 'Manhaul',
+  support: 'Unit support',
+} satisfies Record<UnitClass, string>)

@@ -8,7 +8,14 @@ import { getRoleAccess } from '@/server/auth/access'
 import { type ControlSession, controlSessionOptions } from '@/server/auth/session'
 
 /** Path tanpa login control room. Tablet punya sesi sendiri (fms_tablet). */
-const PUBLIC_PREFIXES = ['/login', '/tablet', '/api/auth/login', '/api/health', '/api/tablet']
+const PUBLIC_PREFIXES = [
+  '/login',
+  '/tablet',
+  '/api/auth/login',
+  '/api/health',
+  '/api/tablet',
+  '/api/map/layout',
+]
 
 function isPublic(pathname: string): boolean {
   return PUBLIC_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`))

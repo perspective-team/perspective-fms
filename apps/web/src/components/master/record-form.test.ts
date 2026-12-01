@@ -43,6 +43,18 @@ describe('form Master Data', () => {
     })
   })
 
+  it('kode unit dan ID operator format nikel WBN diterima', () => {
+    const unitId = (id: string) => unitCreateSchema.shape.id.safeParse(id)
+    for (const id of ['adt 108', 'COMPRESSOR 16', 'LV SANY X97', 'DT-110'])
+      expect(unitId(id).success).toBe(true)
+    for (const id of ['ADT  108', 'DT_110', 'DT-']) expect(unitId(id).success).toBe(false)
+    const opId = (id: string) =>
+      operatorCreateSchema.safeParse({ id }).error?.issues.some((i) => i.path[0] === 'id')
+    expect(opId('OPR-W0001')).toBe(false)
+    expect(opId('OPR-1050')).toBe(false)
+    expect(opId('OPR-WX001')).toBe(true)
+  })
+
   it('operator: PIN wajib saat tambah, kosong saat ubah = PIN lama; SIMPER butuh tanggal', () => {
     const base = { id: 'OPR-1050', name: 'Tes', crew: 'A', role: 'operator', pin: '' }
     const create = validate(

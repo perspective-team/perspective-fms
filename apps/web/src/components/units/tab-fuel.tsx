@@ -1,6 +1,15 @@
 'use client'
 
-import { fmtDateShort, fmtDateTime, fmtNumber, fmtPct, fmtQty, fmtTime, fuelRatioUnit } from '@fms/domain'
+import {
+  fmtDateShort,
+  fmtDateTime,
+  fmtNumber,
+  fmtPct,
+  fmtQty,
+  fmtTime,
+  fuelRatioUnit,
+  startOfSiteDate,
+} from '@fms/domain'
 import { Droplets } from 'lucide-react'
 import { useCallback } from 'react'
 import { Chart } from '@/components/charts/chart'
@@ -17,7 +26,7 @@ const TD = 'h-12 px-4 border-b border-line-subtle whitespace-nowrap'
 
 /** Label sumbu X: jam (bucket per jam) atau tanggal produksi (bucket per hari). */
 const bucketLabel = (d: UnitFuel, at: string) =>
-  d.bucket === 'day' ? fmtDateShort(`${at}T00:00:00+08:00`) : fmtTime(at)
+  d.bucket === 'day' ? fmtDateShort(startOfSiteDate(at)) : fmtTime(at)
 
 /** Tab Fuel: pemakaian, rasio per produksi, fuel saat idle, grafik per jam/hari, dan tabel isi fuel. */
 export function TabFuel({ unitId, period }: { unitId: string; period: UnitPeriod }) {
