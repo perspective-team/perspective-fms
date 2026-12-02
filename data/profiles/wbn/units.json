@@ -28,8 +28,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0551",
-        "B": "OPR-W0018"
+        "A": "OPR-W0368",
+        "B": "OPR-W0009"
       }
     },
     {
@@ -60,8 +60,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0127",
-        "B": "OPR-W0224"
+        "A": "OPR-W0074",
+        "B": "OPR-W0143"
       }
     },
     {
@@ -92,8 +92,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0270",
-        "B": "OPR-W0313"
+        "A": "OPR-W0180",
+        "B": "OPR-W0208"
       }
     },
     {
@@ -124,8 +124,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0499",
-        "B": "OPR-W0143"
+        "A": "OPR-W0330",
+        "B": "OPR-W0088"
       }
     },
     {
@@ -156,8 +156,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0500",
-        "B": "OPR-W0390"
+        "A": "OPR-W0331",
+        "B": "OPR-W0259"
       }
     },
     {
@@ -188,8 +188,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0007",
-        "B": "OPR-W0553"
+        "A": "OPR-W0003",
+        "B": "OPR-W0370"
       }
     },
     {
@@ -220,8 +220,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0457",
-        "B": "OPR-W0487"
+        "A": "OPR-W0298",
+        "B": "OPR-W0326"
       }
     },
     {
@@ -252,8 +252,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0305",
-        "B": "OPR-W0182"
+        "A": "OPR-W0201",
+        "B": "OPR-W0117"
       }
     },
     {
@@ -284,8 +284,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0578",
-        "B": "OPR-W0181"
+        "A": "OPR-W0389",
+        "B": "OPR-W0116"
       }
     },
     {
@@ -316,8 +316,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0276",
-        "B": "OPR-W0541"
+        "A": "OPR-W0182",
+        "B": "OPR-W0360"
       }
     },
     {
@@ -348,8 +348,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0134",
-        "B": "OPR-W0245"
+        "A": "OPR-W0080",
+        "B": "OPR-W0159"
       }
     },
     {
@@ -380,8 +380,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0087",
-        "B": "OPR-W0470"
+        "A": "OPR-W0051",
+        "B": "OPR-W0310"
       }
     },
     {
@@ -412,8 +412,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0362",
-        "B": "OPR-W0095"
+        "A": "OPR-W0238",
+        "B": "OPR-W0056"
       }
     },
     {
@@ -444,8 +444,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0375",
-        "B": "OPR-W0200"
+        "A": "OPR-W0248",
+        "B": "OPR-W0126"
       }
     },
     {
@@ -476,8 +476,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0411",
-        "B": "OPR-W0507"
+        "A": "OPR-W0273",
+        "B": "OPR-W0335"
       }
     },
     {
@@ -508,8 +508,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0311",
-        "B": "OPR-W0345"
+        "A": "OPR-W0206",
+        "B": "OPR-W0228"
       }
     },
     {
@@ -540,8 +540,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0118",
-        "B": "OPR-W0041"
+        "A": "OPR-W0065",
+        "B": "OPR-W0023"
       }
     },
     {
@@ -572,8 +572,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0436",
-        "B": "OPR-W0211"
+        "A": "OPR-W0282",
+        "B": "OPR-W0133"
       }
     },
     {
@@ -604,8 +604,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0253",
-        "B": "OPR-W0029"
+        "A": "OPR-W0167",
+        "B": "OPR-W0017"
       }
     },
     {
@@ -636,8 +636,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0439",
-        "B": "OPR-W0237"
+        "A": "OPR-W0274",
+        "B": "OPR-W0153"
       }
     },
     {
@@ -668,8 +668,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0306",
-        "B": "OPR-W0174"
+        "A": "OPR-W0202",
+        "B": "OPR-W0112"
       }
     },
     {
@@ -700,8 +700,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0433",
-        "B": "OPR-W0217"
+        "A": "OPR-W0280",
+        "B": "OPR-W0137"
       }
     },
     {
@@ -732,8 +732,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0013",
-        "B": "OPR-W0501"
+        "A": "OPR-W0005",
+        "B": "OPR-W0332"
       }
     },
     {
@@ -764,8 +764,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0437",
-        "B": "OPR-W0326"
+        "A": "OPR-W0283",
+        "B": "OPR-W0215"
       }
     },
     {
@@ -796,8 +796,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0340",
-        "B": "OPR-W0158"
+        "A": "OPR-W0223",
+        "B": "OPR-W0102"
       }
     },
     {
@@ -828,8 +828,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0510",
-        "B": "OPR-W0238"
+        "A": "OPR-W0337",
+        "B": "OPR-W0154"
       }
     },
     {
@@ -860,8 +860,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0151",
-        "B": "OPR-W0215"
+        "A": "OPR-W0096",
+        "B": "OPR-W0135"
       }
     },
     {
@@ -892,8 +892,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0603",
-        "B": "OPR-W0257"
+        "A": "OPR-W0402",
+        "B": "OPR-W0171"
       }
     },
     {
@@ -924,8 +924,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0632",
-        "B": "OPR-W0310"
+        "A": "OPR-W0420",
+        "B": "OPR-W0205"
       }
     },
     {
@@ -956,8 +956,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0271",
-        "B": "OPR-W0471"
+        "A": "OPR-W0181",
+        "B": "OPR-W0311"
       }
     },
     {
@@ -988,8 +988,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0277",
-        "B": "OPR-W0209"
+        "A": "OPR-W0183",
+        "B": "OPR-W0131"
       }
     },
     {
@@ -1020,8 +1020,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0016",
-        "B": "OPR-W0193"
+        "A": "OPR-W0008",
+        "B": "OPR-W0124"
       }
     },
     {
@@ -1052,8 +1052,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0389",
-        "B": "OPR-W0516"
+        "A": "OPR-W0258",
+        "B": "OPR-W0343"
       }
     },
     {
@@ -1084,8 +1084,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0636",
-        "B": "OPR-W0241"
+        "A": "OPR-W0422",
+        "B": "OPR-W0156"
       }
     },
     {
@@ -1116,8 +1116,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0123",
-        "B": "OPR-W0090"
+        "A": "OPR-W0070",
+        "B": "OPR-W0053"
       }
     },
     {
@@ -1148,8 +1148,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0584",
-        "B": "OPR-W0531"
+        "A": "OPR-W0395",
+        "B": "OPR-W0355"
       }
     },
     {
@@ -1180,8 +1180,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0056",
-        "B": "OPR-W0177"
+        "A": "OPR-W0034",
+        "B": "OPR-W0115"
       }
     },
     {
@@ -1212,8 +1212,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0464",
-        "B": "OPR-W0298"
+        "A": "OPR-W0305",
+        "B": "OPR-W0196"
       }
     },
     {
@@ -1244,8 +1244,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0155",
-        "B": "OPR-W0596"
+        "A": "OPR-W0099",
+        "B": "OPR-W0398"
       }
     },
     {
@@ -1276,8 +1276,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0085",
-        "B": "OPR-W0329"
+        "A": "OPR-W0049",
+        "B": "OPR-W0218"
       }
     },
     {
@@ -1308,8 +1308,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0169",
-        "B": "OPR-W0187"
+        "A": "OPR-W0111",
+        "B": "OPR-W0121"
       }
     },
     {
@@ -1340,8 +1340,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0079",
-        "B": "OPR-W0075"
+        "A": "OPR-W0046",
+        "B": "OPR-W0042"
       }
     },
     {
@@ -1372,8 +1372,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0122",
-        "B": "OPR-W0262"
+        "A": "OPR-W0069",
+        "B": "OPR-W0176"
       }
     },
     {
@@ -1404,8 +1404,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0152",
-        "B": "OPR-W0455"
+        "A": "OPR-W0097",
+        "B": "OPR-W0296"
       }
     },
     {
@@ -1436,8 +1436,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0334",
-        "B": "OPR-W0119"
+        "A": "OPR-W0220",
+        "B": "OPR-W0066"
       }
     },
     {
@@ -1468,8 +1468,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0410",
-        "B": "OPR-W0459"
+        "A": "OPR-W0272",
+        "B": "OPR-W0300"
       }
     },
     {
@@ -1500,8 +1500,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0600",
-        "B": "OPR-W0251"
+        "A": "OPR-W0400",
+        "B": "OPR-W0165"
       }
     },
     {
@@ -1532,8 +1532,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0216",
-        "B": "OPR-W0537"
+        "A": "OPR-W0136",
+        "B": "OPR-W0359"
       }
     },
     {
@@ -1564,8 +1564,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0456",
-        "B": "OPR-W0629"
+        "A": "OPR-W0297",
+        "B": "OPR-W0418"
       }
     },
     {
@@ -1596,8 +1596,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0235",
-        "B": "OPR-W0184"
+        "A": "OPR-W0151",
+        "B": "OPR-W0119"
       }
     },
     {
@@ -1628,8 +1628,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0318",
-        "B": "OPR-W0077"
+        "A": "OPR-W0210",
+        "B": "OPR-W0044"
       }
     },
     {
@@ -1660,8 +1660,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0167",
-        "B": "OPR-W0027"
+        "A": "OPR-W0109",
+        "B": "OPR-W0015"
       }
     },
     {
@@ -1692,8 +1692,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0278",
-        "B": "OPR-W0304"
+        "A": "OPR-W0184",
+        "B": "OPR-W0200"
       }
     },
     {
@@ -1724,8 +1724,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0236",
-        "B": "OPR-W0576"
+        "A": "OPR-W0152",
+        "B": "OPR-W0387"
       }
     },
     {
@@ -1756,8 +1756,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0175",
-        "B": "OPR-W0156"
+        "A": "OPR-W0113",
+        "B": "OPR-W0100"
       }
     },
     {
@@ -1788,8 +1788,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0315",
-        "B": "OPR-W0231"
+        "A": "OPR-W0209",
+        "B": "OPR-W0148"
       }
     },
     {
@@ -1820,8 +1820,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0458",
-        "B": "OPR-W0288"
+        "A": "OPR-W0299",
+        "B": "OPR-W0188"
       }
     },
     {
@@ -1852,8 +1852,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0206",
-        "B": "OPR-W0616"
+        "A": "OPR-W0128",
+        "B": "OPR-W0409"
       }
     },
     {
@@ -1884,8 +1884,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0201",
-        "B": "OPR-W0034"
+        "A": "OPR-W0127",
+        "B": "OPR-W0019"
       }
     },
     {
@@ -1916,8 +1916,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0259",
-        "B": "OPR-W0006"
+        "A": "OPR-W0173",
+        "B": "OPR-W0002"
       }
     },
     {
@@ -1948,360 +1948,8 @@
         "payload_source": "nominal"
       },
       "operators": {
-        "A": "OPR-W0128",
-        "B": "OPR-W0129"
-      }
-    },
-    {
-      "id": "DTH 1029",
-      "class": "dump_truck",
-      "model_id": "DTH-30T",
-      "type_unit": "DTH 30T",
-      "type_guessed": false,
-      "department": "REKLAMASI",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 16829.1,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "PARK",
-        "status": "operating",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "866157492815809",
-        "fuel_flow_meter": "FFM-DTH1029",
-        "dashcam": "DCM-DTH1029",
-        "tablet": "TAB-DTH1029",
-        "payload_source": "nominal"
-      },
-      "operators": {
-        "A": "OPR-W0141",
-        "B": "OPR-W0005"
-      }
-    },
-    {
-      "id": "DTH 1031",
-      "class": "dump_truck",
-      "model_id": "DTH-30T",
-      "type_unit": "DTH 30T",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 19639.7,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "PARK",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "861710971502493",
-        "fuel_flow_meter": "FFM-DTH1031",
-        "dashcam": "DCM-DTH1031",
-        "tablet": "TAB-DTH1031",
-        "payload_source": "nominal"
-      },
-      "operators": {
-        "A": "OPR-W0370",
-        "B": "OPR-W0518"
-      }
-    },
-    {
-      "id": "DTH 1032",
-      "class": "dump_truck",
-      "model_id": "DTH-30T",
-      "type_unit": "DTH 30T",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 15173.9,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "PARK",
-        "status": "operating",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "867693369880533",
-        "fuel_flow_meter": "FFM-DTH1032",
-        "dashcam": "DCM-DTH1032",
-        "tablet": "TAB-DTH1032",
-        "payload_source": "nominal"
-      },
-      "operators": {
-        "A": "OPR-W0420",
-        "B": "OPR-W0490"
-      }
-    },
-    {
-      "id": "DTH 1033",
-      "class": "dump_truck",
-      "model_id": "DTH-30T",
-      "type_unit": "DTH 30T",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "LIMBER",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 17116.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "PARK",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "860079185764256",
-        "fuel_flow_meter": "FFM-DTH1033",
-        "dashcam": "DCM-DTH1033",
-        "tablet": "TAB-DTH1033",
-        "payload_source": "nominal"
-      },
-      "operators": {
-        "A": "OPR-W0179",
-        "B": "OPR-W0180"
-      }
-    },
-    {
-      "id": "DTH 1111",
-      "class": "dump_truck",
-      "model_id": "DTH-30T",
-      "type_unit": "DTH 30T",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 15190.7,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "WS",
-        "status": "breakdown",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "864092527326622",
-        "fuel_flow_meter": "FFM-DTH1111",
-        "dashcam": "DCM-DTH1111",
-        "tablet": "TAB-DTH1111",
-        "payload_source": "nominal"
-      },
-      "operators": {
-        "A": "OPR-W0473",
-        "B": "OPR-W0488"
-      }
-    },
-    {
-      "id": "DTH 1113",
-      "class": "dump_truck",
-      "model_id": "DTH-30T",
-      "type_unit": "DTH 30T",
-      "type_guessed": false,
-      "department": "MANAGEMENT",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 16196.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "PARK",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "866530335770618",
-        "fuel_flow_meter": "FFM-DTH1113",
-        "dashcam": "DCM-DTH1113",
-        "tablet": "TAB-DTH1113",
-        "payload_source": "nominal"
-      },
-      "operators": {
-        "A": "OPR-W0509",
-        "B": "OPR-W0519"
-      }
-    },
-    {
-      "id": "DTH 1115",
-      "class": "dump_truck",
-      "model_id": "DTH-30T",
-      "type_unit": "DTH 30T",
-      "type_guessed": false,
-      "department": "REKLAMASI",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 16072.2,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "WS",
-        "status": "breakdown",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "865630084811156",
-        "fuel_flow_meter": "FFM-DTH1115",
-        "dashcam": "DCM-DTH1115",
-        "tablet": "TAB-DTH1115",
-        "payload_source": "nominal"
-      },
-      "operators": {
-        "A": "OPR-W0108",
-        "B": "OPR-W0264"
-      }
-    },
-    {
-      "id": "DTH 1116",
-      "class": "dump_truck",
-      "model_id": "DTH-30T",
-      "type_unit": "DTH 30T",
-      "type_guessed": false,
-      "department": "REKLAMASI",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 17618.1,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "PARK",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "866443721542414",
-        "fuel_flow_meter": "FFM-DTH1116",
-        "dashcam": "DCM-DTH1116",
-        "tablet": "TAB-DTH1116",
-        "payload_source": "nominal"
-      },
-      "operators": {
-        "A": "OPR-W0399",
-        "B": "OPR-W0430"
-      }
-    },
-    {
-      "id": "DTH 1119",
-      "class": "dump_truck",
-      "model_id": "DTH-30T",
-      "type_unit": "DTH 30T",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 15471.7,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "WS",
-        "status": "breakdown",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "864240509616602",
-        "fuel_flow_meter": "FFM-DTH1119",
-        "dashcam": "DCM-DTH1119",
-        "tablet": "TAB-DTH1119",
-        "payload_source": "nominal"
-      },
-      "operators": {
-        "A": "OPR-W0299",
-        "B": "OPR-W0178"
-      }
-    },
-    {
-      "id": "DTH 1121",
-      "class": "dump_truck",
-      "model_id": "DTH-30T",
-      "type_unit": "DTH 30T",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 12745.3,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "PARK",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "862020363017976",
-        "fuel_flow_meter": "FFM-DTH1121",
-        "dashcam": "DCM-DTH1121",
-        "tablet": "TAB-DTH1121",
-        "payload_source": "nominal"
-      },
-      "operators": {
-        "A": "OPR-W0353",
-        "B": "OPR-W0380"
-      }
-    },
-    {
-      "id": "DTS 431",
-      "class": "dump_truck",
-      "model_id": "DTH-30T",
-      "type_unit": "DTH 30T",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 2975.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": "scrap",
-      "hm_remarks": "PLAN SCRAP",
-      "initial": {
-        "node": "WS",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "869476175154961",
-        "fuel_flow_meter": "FFM-DTS431",
-        "dashcam": "DCM-DTS431",
-        "tablet": "TAB-DTS431",
-        "payload_source": "nominal"
-      },
-      "operators": {
-        "A": "OPR-W0371",
-        "B": "OPR-W0489"
+        "A": "OPR-W0075",
+        "B": "OPR-W0076"
       }
     },
     {
@@ -2332,8 +1980,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0407",
-        "B": "OPR-W0163"
+        "A": "OPR-W0045",
+        "B": "OPR-W0254"
       }
     },
     {
@@ -2364,8 +2012,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0162",
-        "B": "OPR-W0244"
+        "A": "OPR-W0192",
+        "B": "OPR-W0315"
       }
     },
     {
@@ -2396,8 +2044,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0419",
-        "B": "OPR-W0248"
+        "A": "OPR-W0242",
+        "B": "OPR-W0016"
       }
     },
     {
@@ -2428,8 +2076,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0343",
-        "B": "OPR-W0166"
+        "A": "OPR-W0226",
+        "B": "OPR-W0108"
       }
     },
     {
@@ -2460,8 +2108,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0367",
-        "B": "OPR-W0560"
+        "A": "OPR-W0229",
+        "B": "OPR-W0424"
       }
     },
     {
@@ -2492,8 +2140,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0164",
-        "B": "OPR-W0192"
+        "A": "OPR-W0375",
+        "B": "OPR-W0189"
       }
     },
     {
@@ -2524,8 +2172,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0561",
-        "B": "OPR-W0320"
+        "A": "OPR-W0377",
+        "B": "OPR-W0212"
       }
     },
     {
@@ -2556,7 +2204,7 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0614",
+        "A": "OPR-W0240",
         "B": "OPR-W0382"
       }
     },
@@ -2588,8 +2236,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0024",
-        "B": "OPR-W0050"
+        "A": "OPR-W0012",
+        "B": "OPR-W0029"
       }
     },
     {
@@ -2620,8 +2268,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0057",
-        "B": "OPR-W0267"
+        "A": "OPR-W0035",
+        "B": "OPR-W0179"
       }
     },
     {
@@ -2652,8 +2300,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0126",
-        "B": "OPR-W0479"
+        "A": "OPR-W0073",
+        "B": "OPR-W0318"
       }
     },
     {
@@ -2684,8 +2332,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0520",
-        "B": "OPR-W0475"
+        "A": "OPR-W0345",
+        "B": "OPR-W0314"
       }
     },
     {
@@ -2716,8 +2364,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0627",
-        "B": "OPR-W0033"
+        "A": "OPR-W0416",
+        "B": "OPR-W0018"
       }
     },
     {
@@ -2748,8 +2396,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0547",
-        "B": "OPR-W0300"
+        "A": "OPR-W0366",
+        "B": "OPR-W0197"
       }
     },
     {
@@ -2780,8 +2428,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0053",
-        "B": "OPR-W0630"
+        "A": "OPR-W0032",
+        "B": "OPR-W0419"
       }
     },
     {
@@ -2812,8 +2460,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0552",
-        "B": "OPR-W0466"
+        "A": "OPR-W0369",
+        "B": "OPR-W0307"
       }
     },
     {
@@ -2844,8 +2492,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0246",
-        "B": "OPR-W0573"
+        "A": "OPR-W0160",
+        "B": "OPR-W0024"
       }
     },
     {
@@ -2876,8 +2524,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0221",
-        "B": "OPR-W0528"
+        "A": "OPR-W0140",
+        "B": "OPR-W0352"
       }
     },
     {
@@ -2908,8 +2556,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0341",
-        "B": "OPR-W0296"
+        "A": "OPR-W0246",
+        "B": "OPR-W0048"
       }
     },
     {
@@ -2940,8 +2588,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0289",
-        "B": "OPR-W0621"
+        "A": "OPR-W0146",
+        "B": "OPR-W0376"
       }
     },
     {
@@ -2972,8 +2620,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0435",
-        "B": "OPR-W0210"
+        "A": "OPR-W0281",
+        "B": "OPR-W0132"
       }
     },
     {
@@ -3004,8 +2652,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0482",
-        "B": "OPR-W0260"
+        "A": "OPR-W0321",
+        "B": "OPR-W0174"
       }
     },
     {
@@ -3036,8 +2684,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0076",
-        "B": "OPR-W0168"
+        "A": "OPR-W0043",
+        "B": "OPR-W0110"
       }
     },
     {
@@ -3068,8 +2716,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0605",
-        "B": "OPR-W0441"
+        "A": "OPR-W0404",
+        "B": "OPR-W0287"
       }
     },
     {
@@ -3100,8 +2748,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0386",
-        "B": "OPR-W0148"
+        "A": "OPR-W0256",
+        "B": "OPR-W0093"
       }
     },
     {
@@ -3132,8 +2780,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0149",
-        "B": "OPR-W0485"
+        "A": "OPR-W0094",
+        "B": "OPR-W0324"
       }
     },
     {
@@ -3164,8 +2812,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0250",
-        "B": "OPR-W0191"
+        "A": "OPR-W0164",
+        "B": "OPR-W0194"
       }
     },
     {
@@ -3196,8 +2844,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0307",
-        "B": "OPR-W0021"
+        "A": "OPR-W0203",
+        "B": "OPR-W0010"
       }
     },
     {
@@ -3228,8 +2876,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0413",
-        "B": "OPR-W0620"
+        "A": "OPR-W0275",
+        "B": "OPR-W0412"
       }
     },
     {
@@ -3260,8 +2908,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0194",
-        "B": "OPR-W0417"
+        "A": "OPR-W0125",
+        "B": "OPR-W0276"
       }
     },
     {
@@ -3292,8 +2940,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0130",
-        "B": "OPR-W0086"
+        "A": "OPR-W0077",
+        "B": "OPR-W0050"
       }
     },
     {
@@ -3324,8 +2972,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0526",
-        "B": "OPR-W0372"
+        "A": "OPR-W0351",
+        "B": "OPR-W0245"
       }
     },
     {
@@ -3356,8 +3004,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0301",
-        "B": "OPR-W0369"
+        "A": "OPR-W0198",
+        "B": "OPR-W0244"
       }
     },
     {
@@ -3388,8 +3036,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0106",
-        "B": "OPR-W0481"
+        "A": "OPR-W0059",
+        "B": "OPR-W0320"
       }
     },
     {
@@ -3420,8 +3068,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0146",
-        "B": "OPR-W0624"
+        "A": "OPR-W0091",
+        "B": "OPR-W0415"
       }
     },
     {
@@ -3452,8 +3100,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0505",
-        "B": "OPR-W0602"
+        "A": "OPR-W0333",
+        "B": "OPR-W0401"
       }
     },
     {
@@ -3484,8 +3132,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0634",
-        "B": "OPR-W0638"
+        "A": "OPR-W0027",
+        "B": "OPR-W0092"
       }
     },
     {
@@ -3516,8 +3164,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0309",
-        "B": "OPR-W0511"
+        "A": "OPR-W0204",
+        "B": "OPR-W0338"
       }
     },
     {
@@ -3548,8 +3196,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0522",
-        "B": "OPR-W0513"
+        "A": "OPR-W0347",
+        "B": "OPR-W0340"
       }
     },
     {
@@ -3580,8 +3228,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0290",
-        "B": "OPR-W0247"
+        "A": "OPR-W0190",
+        "B": "OPR-W0161"
       }
     },
     {
@@ -3612,8 +3260,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0344",
-        "B": "OPR-W0225"
+        "A": "OPR-W0227",
+        "B": "OPR-W0144"
       }
     },
     {
@@ -3644,8 +3292,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0291",
-        "B": "OPR-W0403"
+        "A": "OPR-W0191",
+        "B": "OPR-W0268"
       }
     },
     {
@@ -3676,8 +3324,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0054",
-        "B": "OPR-W0572"
+        "A": "OPR-W0033",
+        "B": "OPR-W0384"
       }
     },
     {
@@ -3708,8 +3356,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0508",
-        "B": "OPR-W0234"
+        "A": "OPR-W0336",
+        "B": "OPR-W0150"
       }
     },
     {
@@ -3740,8 +3388,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0418",
-        "B": "OPR-W0639"
+        "A": "OPR-W0277",
+        "B": "OPR-W0413"
       }
     },
     {
@@ -3772,8 +3420,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0558",
-        "B": "OPR-W0557"
+        "A": "OPR-W0374",
+        "B": "OPR-W0373"
       }
     },
     {
@@ -3804,8 +3452,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0543",
-        "B": "OPR-W0208"
+        "A": "OPR-W0364",
+        "B": "OPR-W0278"
       }
     },
     {
@@ -3836,8 +3484,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0219",
-        "B": "OPR-W0384"
+        "A": "OPR-W0104",
+        "B": "OPR-W0105"
       }
     },
     {
@@ -3868,8 +3516,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0147",
-        "B": "OPR-W0506"
+        "A": "OPR-W0279",
+        "B": "OPR-W0288"
       }
     },
     {
@@ -3900,8 +3548,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0292",
-        "B": "OPR-W0346"
+        "A": "OPR-W0316",
+        "B": "OPR-W0001"
       }
     },
     {
@@ -3932,8 +3580,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0229",
-        "B": "OPR-W0622"
+        "A": "OPR-W0147",
+        "B": "OPR-W0414"
       }
     },
     {
@@ -3964,8 +3612,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0232",
-        "B": "OPR-W0347"
+        "A": "OPR-W0149",
+        "B": "OPR-W0057"
       }
     },
     {
@@ -3996,8 +3644,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0023",
-        "B": "OPR-W0628"
+        "A": "OPR-W0224",
+        "B": "OPR-W0294"
       }
     },
     {
@@ -4028,8 +3676,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0559",
-        "B": "OPR-W0443"
+        "A": "OPR-W0385",
+        "B": "OPR-W0289"
       }
     },
     {
@@ -4060,8 +3708,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0379",
-        "B": "OPR-W0165"
+        "A": "OPR-W0251",
+        "B": "OPR-W0107"
       }
     },
     {
@@ -4092,8 +3740,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0438",
-        "B": "OPR-W0142"
+        "A": "OPR-W0284",
+        "B": "OPR-W0087"
       }
     },
     {
@@ -4124,8 +3772,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0242",
-        "B": "OPR-W0467"
+        "A": "OPR-W0157",
+        "B": "OPR-W0308"
       }
     },
     {
@@ -4156,8 +3804,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0512",
-        "B": "OPR-W0124"
+        "A": "OPR-W0025",
+        "B": "OPR-W0257"
       }
     },
     {
@@ -4188,8 +3836,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0249",
-        "B": "OPR-W0440"
+        "A": "OPR-W0163",
+        "B": "OPR-W0286"
       }
     },
     {
@@ -4220,8 +3868,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0303",
-        "B": "OPR-W0161"
+        "A": "OPR-W0199",
+        "B": "OPR-W0103"
       }
     },
     {
@@ -4252,5416 +3900,8 @@
         "payload_source": null
       },
       "operators": {
-        "A": "OPR-W0497",
-        "B": "OPR-W0319"
-      }
-    },
-    {
-      "id": "BD 25",
-      "class": "dozer",
-      "model_id": "BULLDOZER",
-      "type_unit": "BULLDOZER",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "LIMBER",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 1830.2,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "WS",
-        "status": "breakdown",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "869026289028179",
-        "fuel_flow_meter": "FFM-BD25",
-        "dashcam": null,
-        "tablet": "TAB-BD25",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0068",
-        "B": "OPR-W0609"
-      }
-    },
-    {
-      "id": "BD 35",
-      "class": "dozer",
-      "model_id": "BULLDOZER",
-      "type_unit": "BULLDOZER",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 0.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "LP02",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "862895079537753",
-        "fuel_flow_meter": "FFM-BD35",
-        "dashcam": null,
-        "tablet": "TAB-BD35",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0038",
-        "B": "OPR-W0427"
-      }
-    },
-    {
-      "id": "BD 38",
-      "class": "dozer",
-      "model_id": "BULLDOZER",
-      "type_unit": "BULLDOZER",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 14455.8,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "LP_EXC248",
-        "status": "operating",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "863257543389611",
-        "fuel_flow_meter": "FFM-BD38",
-        "dashcam": null,
-        "tablet": "TAB-BD38",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0037",
-        "B": "OPR-W0597"
-      }
-    },
-    {
-      "id": "BD 40",
-      "class": "dozer",
-      "model_id": "BULLDOZER",
-      "type_unit": "BULLDOZER",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "LIMBER",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 8435.8,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "LP_EXC290",
-        "status": "operating",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "864105110185180",
-        "fuel_flow_meter": "FFM-BD40",
-        "dashcam": null,
-        "tablet": "TAB-BD40",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0610",
-        "B": "OPR-W0565"
-      }
-    },
-    {
-      "id": "BD 41",
-      "class": "dozer",
-      "model_id": "BULLDOZER",
-      "type_unit": "BULLDOZER",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 586.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "WS",
-        "status": "breakdown",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "861353916282121",
-        "fuel_flow_meter": "FFM-BD41",
-        "dashcam": null,
-        "tablet": "TAB-BD41",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0321",
-        "B": "OPR-W0611"
-      }
-    },
-    {
-      "id": "BD 45",
-      "class": "dozer",
-      "model_id": "BULLDOZER",
-      "type_unit": "BULLDOZER",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 12239.2,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "LP05",
-        "status": "operating",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "860245800964093",
-        "fuel_flow_meter": "FFM-BD45",
-        "dashcam": null,
-        "tablet": "TAB-BD45",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0043",
-        "B": "OPR-W0626"
-      }
-    },
-    {
-      "id": "BD 46",
-      "class": "dozer",
-      "model_id": "BULLDOZER",
-      "type_unit": "BULLDOZER",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "LIMBER",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 12265.3,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "LP_EXC288",
-        "status": "operating",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "866906665449039",
-        "fuel_flow_meter": "FFM-BD46",
-        "dashcam": null,
-        "tablet": "TAB-BD46",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0396",
-        "B": "OPR-W0101"
-      }
-    },
-    {
-      "id": "BD 47",
-      "class": "dozer",
-      "model_id": "BULLDOZER",
-      "type_unit": "BULLDOZER",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 10648.3,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "LP_EXC287",
-        "status": "operating",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "866263683526888",
-        "fuel_flow_meter": "FFM-BD47",
-        "dashcam": null,
-        "tablet": "TAB-BD47",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0059",
-        "B": "OPR-W0272"
-      }
-    },
-    {
-      "id": "BD 52",
-      "class": "dozer",
-      "model_id": "BULLDOZER",
-      "type_unit": "BULLDOZER",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 8730.8,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "LP_EXC282",
-        "status": "operating",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "866013731612300",
-        "fuel_flow_meter": "FFM-BD52",
-        "dashcam": null,
-        "tablet": "TAB-BD52",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0588",
-        "B": "OPR-W0554"
-      }
-    },
-    {
-      "id": "BD 53",
-      "class": "dozer",
-      "model_id": "BULLDOZER",
-      "type_unit": "BULLDOZER",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "LIMBER",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 8136.7,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "LP_EXC217",
-        "status": "operating",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "865711406662462",
-        "fuel_flow_meter": "FFM-BD53",
-        "dashcam": null,
-        "tablet": "TAB-BD53",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0230",
-        "B": "OPR-W0055"
-      }
-    },
-    {
-      "id": "BD 55",
-      "class": "dozer",
-      "model_id": "BULLDOZER",
-      "type_unit": "BULLDOZER",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 7558.7,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "LP_EXC179",
-        "status": "operating",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "867650945738859",
-        "fuel_flow_meter": "FFM-BD55",
-        "dashcam": null,
-        "tablet": "TAB-BD55",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0365",
-        "B": "OPR-W0003"
-      }
-    },
-    {
-      "id": "BD 56",
-      "class": "dozer",
-      "model_id": "BULLDOZER",
-      "type_unit": "BULLDOZER",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "LIMBER",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 7412.2,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "LP_EXC187",
-        "status": "operating",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "860603945777756",
-        "fuel_flow_meter": "FFM-BD56",
-        "dashcam": null,
-        "tablet": "TAB-BD56",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0287",
-        "B": "OPR-W0445"
-      }
-    },
-    {
-      "id": "BD 57",
-      "class": "dozer",
-      "model_id": "BULLDOZER",
-      "type_unit": "BULLDOZER",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 6792.1,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "LP_EXC245",
-        "status": "operating",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "866320331864353",
-        "fuel_flow_meter": "FFM-BD57",
-        "dashcam": null,
-        "tablet": "TAB-BD57",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0198",
-        "B": "OPR-W0423"
-      }
-    },
-    {
-      "id": "BD 60",
-      "class": "dozer",
-      "model_id": "BULLDOZER",
-      "type_unit": "BULLDOZER",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "LIMBER",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 462.5,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "LP_EXC3012",
-        "status": "operating",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "862801008682351",
-        "fuel_flow_meter": "FFM-BD60",
-        "dashcam": null,
-        "tablet": "TAB-BD60",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0017",
-        "B": "OPR-W0067"
-      }
-    },
-    {
-      "id": "BD 61",
-      "class": "dozer",
-      "model_id": "BULLDOZER",
-      "type_unit": "BULLDOZER",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "LIMBER",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 450.4,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "LP_EXC289",
-        "status": "operating",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "861406809546590",
-        "fuel_flow_meter": "FFM-BD61",
-        "dashcam": null,
-        "tablet": "TAB-BD61",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0069",
-        "B": "OPR-W0195"
-      }
-    },
-    {
-      "id": "BD 62",
-      "class": "dozer",
-      "model_id": "BULLDOZER",
-      "type_unit": "BULLDOZER",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "LIMBER",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 210.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "LP_EXC175",
-        "status": "operating",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "860405687855396",
-        "fuel_flow_meter": "FFM-BD62",
-        "dashcam": null,
-        "tablet": "TAB-BD62",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0094",
-        "B": "OPR-W0196"
-      }
-    },
-    {
-      "id": "BD 65",
-      "class": "dozer",
-      "model_id": "BULLDOZER",
-      "type_unit": "BULLDOZER",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "LIMBER",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 208.5,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "LP_EXC243",
-        "status": "operating",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "863843348279670",
-        "fuel_flow_meter": "FFM-BD65",
-        "dashcam": null,
-        "tablet": "TAB-BD65",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0266",
-        "B": "OPR-W0220"
-      }
-    },
-    {
-      "id": "BD 5007",
-      "class": "dozer",
-      "model_id": "BULLDOZER",
-      "type_unit": "BULLDOZER",
-      "type_guessed": true,
-      "department": "MINING",
-      "area": null,
-      "source": "HM",
-      "year": null,
-      "hm_start": 12825.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "LP_EXC181",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "866369384089292",
-        "fuel_flow_meter": "FFM-BD5007",
-        "dashcam": null,
-        "tablet": "TAB-BD5007",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0377",
-        "B": "OPR-W0004"
-      }
-    },
-    {
-      "id": "BD 5008",
-      "class": "dozer",
-      "model_id": "BULLDOZER",
-      "type_unit": "BULLDOZER",
-      "type_guessed": true,
-      "department": "MINING",
-      "area": null,
-      "source": "HM",
-      "year": null,
-      "hm_start": 12348.1,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "LP_EXC283",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "861289963860107",
-        "fuel_flow_meter": "FFM-BD5008",
-        "dashcam": null,
-        "tablet": "TAB-BD5008",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0072",
-        "B": "OPR-W0032"
-      }
-    },
-    {
-      "id": "BD 5010",
-      "class": "dozer",
-      "model_id": "BULLDOZER",
-      "type_unit": "BULLDOZER",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 13428.5,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "LP_BLB09",
-        "status": "operating",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "862733124191598",
-        "fuel_flow_meter": "FFM-BD5010",
-        "dashcam": null,
-        "tablet": "TAB-BD5010",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0398",
-        "B": "OPR-W0587"
-      }
-    },
-    {
-      "id": "BD 5011",
-      "class": "dozer",
-      "model_id": "BULLDOZER",
-      "type_unit": "BULLDOZER",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 7487.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "LP_BLB05",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "861756753855761",
-        "fuel_flow_meter": "FFM-BD5011",
-        "dashcam": null,
-        "tablet": "TAB-BD5011",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0001",
-        "B": "OPR-W0322"
-      }
-    },
-    {
-      "id": "BD 5012",
-      "class": "dozer",
-      "model_id": "BULLDOZER",
-      "type_unit": "BULLDOZER",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 8200.2,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "WS",
-        "status": "breakdown",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "862000314939272",
-        "fuel_flow_meter": "FFM-BD5012",
-        "dashcam": null,
-        "tablet": "TAB-BD5012",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0036",
-        "B": "OPR-W0116"
-      }
-    },
-    {
-      "id": "BD 5016",
-      "class": "dozer",
-      "model_id": "BULLDOZER",
-      "type_unit": "BULLDOZER",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 7698.1,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "LP_TF9",
-        "status": "operating",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "869648623104450",
-        "fuel_flow_meter": "FFM-BD5016",
-        "dashcam": null,
-        "tablet": "TAB-BD5016",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0589",
-        "B": "OPR-W0416"
-      }
-    },
-    {
-      "id": "MG 19",
-      "class": "grader",
-      "model_id": "MOTOR-GRADER",
-      "type_unit": "MOTOR GRADER",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "LIMBER",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 10219.8,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "J1",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "866677653023143",
-        "fuel_flow_meter": "FFM-MG19",
-        "dashcam": null,
-        "tablet": "TAB-MG19",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0502",
-        "B": "OPR-W0275"
-      }
-    },
-    {
-      "id": "MG 26",
-      "class": "grader",
-      "model_id": "MOTOR-GRADER",
-      "type_unit": "MOTOR GRADER",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "LIMBER",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 237.2,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "J2",
-        "status": "operating",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "869114080775202",
-        "fuel_flow_meter": "FFM-MG26",
-        "dashcam": null,
-        "tablet": "TAB-MG26",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0058",
-        "B": "OPR-W0273"
-      }
-    },
-    {
-      "id": "MG 6008",
-      "class": "grader",
-      "model_id": "MOTOR-GRADER",
-      "type_unit": "MOTOR GRADER",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 10137.8,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "J3",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "864167742244239",
-        "fuel_flow_meter": "FFM-MG6008",
-        "dashcam": null,
-        "tablet": "TAB-MG6008",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0591",
-        "B": "OPR-W0540"
-      }
-    },
-    {
-      "id": "MG 6009",
-      "class": "grader",
-      "model_id": "MOTOR-GRADER",
-      "type_unit": "MOTOR GRADER",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 11361.7,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "JFS",
-        "status": "operating",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "861289313959806",
-        "fuel_flow_meter": "FFM-MG6009",
-        "dashcam": null,
-        "tablet": "TAB-MG6009",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0009",
-        "B": "OPR-W0428"
-      }
-    },
-    {
-      "id": "MG 6011",
-      "class": "grader",
-      "model_id": "MOTOR-GRADER",
-      "type_unit": "MOTOR GRADER",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 7744.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "DT_IN",
-        "status": "operating",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "861375478708155",
-        "fuel_flow_meter": "FFM-MG6011",
-        "dashcam": null,
-        "tablet": "TAB-MG6011",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0415",
-        "B": "OPR-W0406"
-      }
-    },
-    {
-      "id": "WL 16",
-      "class": "wheel_loader",
-      "model_id": "WHEEL-LOADER",
-      "type_unit": "WHEEL LOADER",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 16535.1,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "PARK",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "865406798964317",
-        "fuel_flow_meter": "FFM-WL16",
-        "dashcam": null,
-        "tablet": "TAB-WL16",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0544",
-        "B": "OPR-W0574"
-      }
-    },
-    {
-      "id": "WL 17",
-      "class": "wheel_loader",
-      "model_id": "WHEEL-LOADER",
-      "type_unit": "WHEEL LOADER",
-      "type_guessed": false,
-      "department": "MANAGEMENT",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 15112.9,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "WS",
-        "status": "breakdown",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "865021629305931",
-        "fuel_flow_meter": "FFM-WL17",
-        "dashcam": null,
-        "tablet": "TAB-WL17",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0478",
-        "B": "OPR-W0492"
-      }
-    },
-    {
-      "id": "WL 19",
-      "class": "wheel_loader",
-      "model_id": "WHEEL-LOADER",
-      "type_unit": "WHEEL LOADER",
-      "type_guessed": false,
-      "department": "MANAGEMENT",
-      "area": "LIMBER",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 1086.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "PARK",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "869871454835910",
-        "fuel_flow_meter": "FFM-WL19",
-        "dashcam": null,
-        "tablet": "TAB-WL19",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0401",
-        "B": "OPR-W0081"
-      }
-    },
-    {
-      "id": "VB 28",
-      "class": "compactor",
-      "model_id": "COMPACT",
-      "type_unit": "COMPACT",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "LIMBER",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 7468.1,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "DB_IN",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "866899573014989",
-        "fuel_flow_meter": "FFM-VB28",
-        "dashcam": null,
-        "tablet": "TAB-VB28",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0212",
-        "B": "OPR-W0633"
-      }
-    },
-    {
-      "id": "VB 7005",
-      "class": "compactor",
-      "model_id": "COMPACT",
-      "type_unit": "COMPACT",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 11609.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "PU_TOP",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "860193300692057",
-        "fuel_flow_meter": "FFM-VB7005",
-        "dashcam": null,
-        "tablet": "TAB-VB7005",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0083",
-        "B": "OPR-W0566"
-      }
-    },
-    {
-      "id": "VB 7008",
-      "class": "compactor",
-      "model_id": "COMPACT",
-      "type_unit": "COMPACT",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 14907.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "PU_WEST",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "868255600943562",
-        "fuel_flow_meter": "FFM-VB7008",
-        "dashcam": null,
-        "tablet": "TAB-VB7008",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0567",
-        "B": "OPR-W0103"
-      }
-    },
-    {
-      "id": "VB 7009",
-      "class": "compactor",
-      "model_id": "COMPACT",
-      "type_unit": "COMPACT",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 11554.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "PS_TOP",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "865098911484375",
-        "fuel_flow_meter": "FFM-VB7009",
-        "dashcam": null,
-        "tablet": "TAB-VB7009",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0612",
-        "B": "OPR-W0051"
-      }
-    },
-    {
-      "id": "VB 7011",
-      "class": "compactor",
-      "model_id": "COMPACT",
-      "type_unit": "COMPACT",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 5410.8,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "J1",
-        "status": "operating",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "865524387934999",
-        "fuel_flow_meter": "FFM-VB7011",
-        "dashcam": null,
-        "tablet": "TAB-VB7011",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0324",
-        "B": "OPR-W0214"
-      }
-    },
-    {
-      "id": "WT 16",
-      "class": "water_truck",
-      "model_id": "WATER-TRUCK",
-      "type_unit": "WATER TRUCK",
-      "type_guessed": false,
-      "department": "MANAGEMENT",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 24903.2,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "J2",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "867406026796510",
-        "fuel_flow_meter": "FFM-WT16",
-        "dashcam": null,
-        "tablet": "TAB-WT16",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0159",
-        "B": "OPR-W0412"
-      }
-    },
-    {
-      "id": "WT 17",
-      "class": "water_truck",
-      "model_id": "WATER-TRUCK",
-      "type_unit": "WATER TRUCK",
-      "type_guessed": false,
-      "department": "MANAGEMENT",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 24822.9,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "J3",
-        "status": "operating",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "865709804507696",
-        "fuel_flow_meter": "FFM-WT17",
-        "dashcam": null,
-        "tablet": "TAB-WT17",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0279",
-        "B": "OPR-W0091"
-      }
-    },
-    {
-      "id": "WT 19",
-      "class": "water_truck",
-      "model_id": "WATER-TRUCK",
-      "type_unit": "WATER TRUCK",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 25148.4,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "JFS",
-        "status": "operating",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "863866620408079",
-        "fuel_flow_meter": "FFM-WT19",
-        "dashcam": null,
-        "tablet": "TAB-WT19",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0282",
-        "B": "OPR-W0286"
-      }
-    },
-    {
-      "id": "WT 23",
-      "class": "water_truck",
-      "model_id": "WATER-TRUCK",
-      "type_unit": "WATER TRUCK",
-      "type_guessed": false,
-      "department": "MANAGEMENT",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 13926.4,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "DT_IN",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "869887292957035",
-        "fuel_flow_meter": "FFM-WT23",
-        "dashcam": null,
-        "tablet": "TAB-WT23",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0092",
-        "B": "OPR-W0404"
-      }
-    },
-    {
-      "id": "WT 27",
-      "class": "water_truck",
-      "model_id": "WATER-TRUCK",
-      "type_unit": "WATER TRUCK",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "LIMBER",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 31739.3,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "WS",
-        "status": "breakdown",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "863263200202130",
-        "fuel_flow_meter": "FFM-WT27",
-        "dashcam": null,
-        "tablet": "TAB-WT27",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0046",
-        "B": "OPR-W0496"
-      }
-    },
-    {
-      "id": "WT 32",
-      "class": "water_truck",
-      "model_id": "WATER-TRUCK",
-      "type_unit": "WATER TRUCK",
-      "type_guessed": true,
-      "department": "MINING",
-      "area": null,
-      "source": "HM",
-      "year": null,
-      "hm_start": 60.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "DB_IN",
-        "status": "operating",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "860195342283373",
-        "fuel_flow_meter": "FFM-WT32",
-        "dashcam": null,
-        "tablet": "TAB-WT32",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0093",
-        "B": "OPR-W0594"
-      }
-    },
-    {
-      "id": "FT 08",
-      "class": "fuel_truck",
-      "model_id": "FUEL-TRUCK",
-      "type_unit": "FUEL TRUCK",
-      "type_guessed": false,
-      "department": "MANAGEMENT",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 25842.5,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "FS",
-        "status": "operating",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "865925283068364",
-        "fuel_flow_meter": "FFM-FT08",
-        "dashcam": null,
-        "tablet": "TAB-FT08",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0202",
-        "B": "OPR-W0535"
-      }
-    },
-    {
-      "id": "FT 09",
-      "class": "fuel_truck",
-      "model_id": "FUEL-TRUCK",
-      "type_unit": "FUEL TRUCK",
-      "type_guessed": true,
-      "department": "MANAGEMENT",
-      "area": null,
-      "source": "HM",
-      "year": null,
-      "hm_start": 20881.6,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "FS",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "865301597452162",
-        "fuel_flow_meter": "FFM-FT09",
-        "dashcam": null,
-        "tablet": "TAB-FT09",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0361",
-        "B": "OPR-W0431"
-      }
-    },
-    {
-      "id": "FT 10",
-      "class": "fuel_truck",
-      "model_id": "FUEL-TRUCK",
-      "type_unit": "FUEL TRUCK",
-      "type_guessed": false,
-      "department": "MANAGEMENT",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 20093.5,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "FS",
-        "status": "operating",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "866923227369518",
-        "fuel_flow_meter": "FFM-FT10",
-        "dashcam": null,
-        "tablet": "TAB-FT10",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0432",
-        "B": "OPR-W0335"
-      }
-    },
-    {
-      "id": "FT 11",
-      "class": "fuel_truck",
-      "model_id": "FUEL-TRUCK",
-      "type_unit": "FUEL TRUCK",
-      "type_guessed": false,
-      "department": "MANAGEMENT",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 1167.6,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": "scrap",
-      "hm_remarks": "PLAN SCRAP",
-      "initial": {
-        "node": "WS",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "863103376688734",
-        "fuel_flow_meter": "FFM-FT11",
-        "dashcam": null,
-        "tablet": "TAB-FT11",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0570",
-        "B": "OPR-W0150"
-      }
-    },
-    {
-      "id": "FT 13",
-      "class": "fuel_truck",
-      "model_id": "FUEL-TRUCK",
-      "type_unit": "FUEL TRUCK",
-      "type_guessed": false,
-      "department": "MANAGEMENT",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 9608.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "FS",
-        "status": "operating",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "861043855517778",
-        "fuel_flow_meter": "FFM-FT13",
-        "dashcam": null,
-        "tablet": "TAB-FT13",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0293",
-        "B": "OPR-W0082"
-      }
-    },
-    {
-      "id": "FT 15",
-      "class": "fuel_truck",
-      "model_id": "FUEL-TRUCK",
-      "type_unit": "FUEL TRUCK",
-      "type_guessed": false,
-      "department": "MANAGEMENT",
-      "area": "LIMBER",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 9797.7,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "FS",
-        "status": "operating",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "869630903422949",
-        "fuel_flow_meter": "FFM-FT15",
-        "dashcam": null,
-        "tablet": "TAB-FT15",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0468",
-        "B": "OPR-W0607"
-      }
-    },
-    {
-      "id": "FT 23",
-      "class": "fuel_truck",
-      "model_id": "FUEL-TRUCK",
-      "type_unit": "FUEL TRUCK",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "LIMBER",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 303.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "FS",
-        "status": "operating",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "867502062620631",
-        "fuel_flow_meter": "FFM-FT23",
-        "dashcam": null,
-        "tablet": "TAB-FT23",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0089",
-        "B": "OPR-W0414"
-      }
-    },
-    {
-      "id": "FT 277",
-      "class": "fuel_truck",
-      "model_id": "FUEL-TRUCK",
-      "type_unit": "FUEL TRUCK",
-      "type_guessed": false,
-      "department": "MANAGEMENT",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 0.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "FS",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "864901603913474",
-        "fuel_flow_meter": "FFM-FT277",
-        "dashcam": null,
-        "tablet": "TAB-FT277",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0019",
-        "B": "OPR-W0060"
-      }
-    },
-    {
-      "id": "FT 1090",
-      "class": "fuel_truck",
-      "model_id": "FUEL-TRUCK",
-      "type_unit": "FUEL TRUCK",
-      "type_guessed": false,
-      "department": "MANAGEMENT",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 12634.9,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": "scrap",
-      "hm_remarks": "PLAN SCRAP",
-      "initial": {
-        "node": "WS",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "863049776003564",
-        "fuel_flow_meter": "FFM-FT1090",
-        "dashcam": null,
-        "tablet": "TAB-FT1090",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0185",
-        "B": "OPR-W0254"
-      }
-    },
-    {
-      "id": "MH 20",
-      "class": "manhaul",
-      "model_id": "MANHAUL",
-      "type_unit": "MANHAUL",
-      "type_guessed": false,
-      "department": "MANAGEMENT",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 6026.8,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "OFF",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "863869258233639",
-        "fuel_flow_meter": "FFM-MH20",
-        "dashcam": null,
-        "tablet": "TAB-MH20",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0062",
-        "B": "OPR-W0331"
-      }
-    },
-    {
-      "id": "MH 23",
-      "class": "manhaul",
-      "model_id": "MANHAUL",
-      "type_unit": "MANHAUL",
-      "type_guessed": true,
-      "department": "MANAGEMENT",
-      "area": null,
-      "source": "HM",
-      "year": null,
-      "hm_start": 5588.7,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "WS",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "862774772880680",
-        "fuel_flow_meter": "FFM-MH23",
-        "dashcam": null,
-        "tablet": "TAB-MH23",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0449",
-        "B": "OPR-W0350"
-      }
-    },
-    {
-      "id": "MH 25",
-      "class": "manhaul",
-      "model_id": "MANHAUL",
-      "type_unit": "MANHAUL",
-      "type_guessed": false,
-      "department": "MANAGEMENT",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 19664.7,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "OFF",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "863648557270150",
-        "fuel_flow_meter": "FFM-MH25",
-        "dashcam": null,
-        "tablet": "TAB-MH25",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0333",
-        "B": "OPR-W0534"
-      }
-    },
-    {
-      "id": "MH 28",
-      "class": "manhaul",
-      "model_id": "MANHAUL",
-      "type_unit": "MANHAUL",
-      "type_guessed": false,
-      "department": "MANAGEMENT",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 5351.3,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "WS",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "860338627856402",
-        "fuel_flow_meter": "FFM-MH28",
-        "dashcam": null,
-        "tablet": "TAB-MH28",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0205",
-        "B": "OPR-W0327"
-      }
-    },
-    {
-      "id": "MH 29",
-      "class": "manhaul",
-      "model_id": "MANHAUL",
-      "type_unit": "MANHAUL",
-      "type_guessed": false,
-      "department": "MANAGEMENT",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 6415.8,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "OFF",
-        "status": "operating",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "869698062552125",
-        "fuel_flow_meter": "FFM-MH29",
-        "dashcam": null,
-        "tablet": "TAB-MH29",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0352",
-        "B": "OPR-W0348"
-      }
-    },
-    {
-      "id": "MH 30",
-      "class": "manhaul",
-      "model_id": "MANHAUL",
-      "type_unit": "MANHAUL",
-      "type_guessed": false,
-      "department": "MANAGEMENT",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 5594.7,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "WS",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "869741668397704",
-        "fuel_flow_meter": "FFM-MH30",
-        "dashcam": null,
-        "tablet": "TAB-MH30",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0070",
-        "B": "OPR-W0556"
-      }
-    },
-    {
-      "id": "LV 1505",
-      "class": "light_vehicle",
-      "model_id": "LIGHT-VEHICLE",
-      "type_unit": "LIGHT VEHICLE",
-      "type_guessed": true,
-      "department": "PINJAMAN PT. SENTRA",
-      "area": null,
-      "source": "Fuel",
-      "year": null,
-      "hm_start": 132842.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "OFF",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "869186388585992",
-        "fuel_flow_meter": "FFM-LV1505",
-        "dashcam": null,
-        "tablet": "TAB-LV1505",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0332",
-        "B": "OPR-W0269"
-      }
-    },
-    {
-      "id": "LV 1512",
-      "class": "light_vehicle",
-      "model_id": "LIGHT-VEHICLE",
-      "type_unit": "LIGHT VEHICLE",
-      "type_guessed": false,
-      "department": "PINJAMAN PT. SENTRA",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 85574.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "WS",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "863778316712339",
-        "fuel_flow_meter": "FFM-LV1512",
-        "dashcam": null,
-        "tablet": "TAB-LV1512",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0189",
-        "B": "OPR-W0190"
-      }
-    },
-    {
-      "id": "LV 1519",
-      "class": "light_vehicle",
-      "model_id": "LIGHT-VEHICLE",
-      "type_unit": "LIGHT VEHICLE",
-      "type_guessed": false,
-      "department": "PINJAMAN WARGI",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 173558.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "OFF",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "860663498006928",
-        "fuel_flow_meter": "FFM-LV1519",
-        "dashcam": null,
-        "tablet": "TAB-LV1519",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0631",
-        "B": "OPR-W0546"
-      }
-    },
-    {
-      "id": "LV 1529",
-      "class": "light_vehicle",
-      "model_id": "LIGHT-VEHICLE",
-      "type_unit": "LIGHT VEHICLE",
-      "type_guessed": false,
-      "department": "MANAGEMENT",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 2204.9,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "WS",
-        "status": "operating",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "868013975328646",
-        "fuel_flow_meter": "FFM-LV1529",
-        "dashcam": null,
-        "tablet": "TAB-LV1529",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0434",
-        "B": "OPR-W0073"
-      }
-    },
-    {
-      "id": "LV 1530",
-      "class": "light_vehicle",
-      "model_id": "LIGHT-VEHICLE",
-      "type_unit": "LIGHT VEHICLE",
-      "type_guessed": false,
-      "department": "PINJAMAN PT. CPA",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 84365.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "OFF",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "863240431115370",
-        "fuel_flow_meter": "FFM-LV1530",
-        "dashcam": null,
-        "tablet": "TAB-LV1530",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0635",
-        "B": "OPR-W0170"
-      }
-    },
-    {
-      "id": "LV 8006",
-      "class": "light_vehicle",
-      "model_id": "LIGHT-VEHICLE",
-      "type_unit": "LIGHT VEHICLE",
-      "type_guessed": false,
-      "department": "MANAGEMENT",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 14455.5,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": "REKLAMASI",
-      "initial": {
-        "node": "WS",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "865852578616718",
-        "fuel_flow_meter": "FFM-LV8006",
-        "dashcam": null,
-        "tablet": "TAB-LV8006",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0337",
-        "B": "OPR-W0281"
-      }
-    },
-    {
-      "id": "LV 8009",
-      "class": "light_vehicle",
-      "model_id": "LIGHT-VEHICLE",
-      "type_unit": "LIGHT VEHICLE",
-      "type_guessed": false,
-      "department": "MANAGEMENT",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 7563.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": "GA",
-      "initial": {
-        "node": "OFF",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "862174574180252",
-        "fuel_flow_meter": "FFM-LV8009",
-        "dashcam": null,
-        "tablet": "TAB-LV8009",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0454",
-        "B": "OPR-W0357"
-      }
-    },
-    {
-      "id": "LV 8085",
-      "class": "light_vehicle",
-      "model_id": "LIGHT-VEHICLE",
-      "type_unit": "LIGHT VEHICLE",
-      "type_guessed": false,
-      "department": "MANAGEMENT",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 6197.5,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": "LOGISTIC KR",
-      "initial": {
-        "node": "WS",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "860268049184188",
-        "fuel_flow_meter": "FFM-LV8085",
-        "dashcam": null,
-        "tablet": "TAB-LV8085",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0160",
-        "B": "OPR-W0493"
-      }
-    },
-    {
-      "id": "LV 8086",
-      "class": "light_vehicle",
-      "model_id": "LIGHT-VEHICLE",
-      "type_unit": "LIGHT VEHICLE",
-      "type_guessed": false,
-      "department": "MANAGEMENT",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 5760.2,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": "GA",
-      "initial": {
-        "node": "OFF",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "863723970156275",
-        "fuel_flow_meter": "FFM-LV8086",
-        "dashcam": null,
-        "tablet": "TAB-LV8086",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0107",
-        "B": "OPR-W0637"
-      }
-    },
-    {
-      "id": "LV 8096",
-      "class": "light_vehicle",
-      "model_id": "LIGHT-VEHICLE",
-      "type_unit": "LIGHT VEHICLE",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "LIMBER",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 9002.5,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": "MINING",
-      "initial": {
-        "node": "WS",
-        "status": "operating",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "867557975043915",
-        "fuel_flow_meter": "FFM-LV8096",
-        "dashcam": null,
-        "tablet": "TAB-LV8096",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0421",
-        "B": "OPR-W0172"
-      }
-    },
-    {
-      "id": "LV 8097",
-      "class": "light_vehicle",
-      "model_id": "LIGHT-VEHICLE",
-      "type_unit": "LIGHT VEHICLE",
-      "type_guessed": false,
-      "department": "MANAGEMENT",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 6207.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": "MTC TOFU",
-      "initial": {
-        "node": "OFF",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "868338818174363",
-        "fuel_flow_meter": "FFM-LV8097",
-        "dashcam": null,
-        "tablet": "TAB-LV8097",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0494",
-        "B": "OPR-W0548"
-      }
-    },
-    {
-      "id": "LV 8098",
-      "class": "light_vehicle",
-      "model_id": "LIGHT-VEHICLE",
-      "type_unit": "LIGHT VEHICLE",
-      "type_guessed": false,
-      "department": "MANAGEMENT",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 4837.1,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": "GA",
-      "initial": {
-        "node": "WS",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "865533925569278",
-        "fuel_flow_meter": "FFM-LV8098",
-        "dashcam": null,
-        "tablet": "TAB-LV8098",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0549",
-        "B": "OPR-W0495"
-      }
-    },
-    {
-      "id": "LV 8099",
-      "class": "light_vehicle",
-      "model_id": "LIGHT-VEHICLE",
-      "type_unit": "LIGHT VEHICLE",
-      "type_guessed": false,
-      "department": "MANAGEMENT",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 6132.8,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": "HSET",
-      "initial": {
-        "node": "OFF",
-        "status": "operating",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "865892831135111",
-        "fuel_flow_meter": "FFM-LV8099",
-        "dashcam": null,
-        "tablet": "TAB-LV8099",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0020",
-        "B": "OPR-W0527"
-      }
-    },
-    {
-      "id": "LV 8100",
-      "class": "light_vehicle",
-      "model_id": "LIGHT-VEHICLE",
-      "type_unit": "LIGHT VEHICLE",
-      "type_guessed": false,
-      "department": "MANAGEMENT",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 5888.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": "MPE",
-      "initial": {
-        "node": "WS",
-        "status": "operating",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "866500176852862",
-        "fuel_flow_meter": "FFM-LV8100",
-        "dashcam": null,
-        "tablet": "TAB-LV8100",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0097",
-        "B": "OPR-W0338"
-      }
-    },
-    {
-      "id": "LV 8105",
-      "class": "light_vehicle",
-      "model_id": "LIGHT-VEHICLE",
-      "type_unit": "LIGHT VEHICLE",
-      "type_guessed": false,
-      "department": "MANAGEMENT",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 6594.6,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": "HSET",
-      "initial": {
-        "node": "OFF",
-        "status": "operating",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "862467407717916",
-        "fuel_flow_meter": "FFM-LV8105",
-        "dashcam": null,
-        "tablet": "TAB-LV8105",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0448",
-        "B": "OPR-W0601"
-      }
-    },
-    {
-      "id": "LV 8132",
-      "class": "light_vehicle",
-      "model_id": "LIGHT-VEHICLE",
-      "type_unit": "LIGHT VEHICLE",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 5774.6,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": "MINING",
-      "initial": {
-        "node": "WS",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "861727375708190",
-        "fuel_flow_meter": "FFM-LV8132",
-        "dashcam": null,
-        "tablet": "TAB-LV8132",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0447",
-        "B": "OPR-W0623"
-      }
-    },
-    {
-      "id": "LV 8133",
-      "class": "light_vehicle",
-      "model_id": "LIGHT-VEHICLE",
-      "type_unit": "LIGHT VEHICLE",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 6201.7,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": "MINING",
-      "initial": {
-        "node": "OFF",
-        "status": "operating",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "867286346564697",
-        "fuel_flow_meter": "FFM-LV8133",
-        "dashcam": null,
-        "tablet": "TAB-LV8133",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0424",
-        "B": "OPR-W0592"
-      }
-    },
-    {
-      "id": "LV 8142",
-      "class": "light_vehicle",
-      "model_id": "LIGHT-VEHICLE",
-      "type_unit": "LIGHT VEHICLE",
-      "type_guessed": false,
-      "department": "MANAGEMENT",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 2181.8,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": "MPE",
-      "initial": {
-        "node": "WS",
-        "status": "breakdown",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "865359192327208",
-        "fuel_flow_meter": "FFM-LV8142",
-        "dashcam": null,
-        "tablet": "TAB-LV8142",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0045",
-        "B": "OPR-W0317"
-      }
-    },
-    {
-      "id": "LV 8143",
-      "class": "light_vehicle",
-      "model_id": "LIGHT-VEHICLE",
-      "type_unit": "LIGHT VEHICLE",
-      "type_guessed": false,
-      "department": "MANAGEMENT",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 2557.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": "MTC KR",
-      "initial": {
-        "node": "WS",
-        "status": "operating",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "867660652251874",
-        "fuel_flow_meter": "FFM-LV8143",
-        "dashcam": null,
-        "tablet": "TAB-LV8143",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0030",
-        "B": "OPR-W0031"
-      }
-    },
-    {
-      "id": "LV 8147",
-      "class": "light_vehicle",
-      "model_id": "LIGHT-VEHICLE",
-      "type_unit": "LIGHT VEHICLE",
-      "type_guessed": true,
-      "department": "MANAGEMENT",
-      "area": null,
-      "source": "HM",
-      "year": null,
-      "hm_start": 834.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "OFF",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "861622429610418",
-        "fuel_flow_meter": "FFM-LV8147",
-        "dashcam": null,
-        "tablet": "TAB-LV8147",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0066",
-        "B": "OPR-W0586"
-      }
-    },
-    {
-      "id": "LV 8149",
-      "class": "light_vehicle",
-      "model_id": "LIGHT-VEHICLE",
-      "type_unit": "LIGHT VEHICLE",
-      "type_guessed": false,
-      "department": "MANAGEMENT",
-      "area": "SUPPORT",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 338.5,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "WS",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "863615168699012",
-        "fuel_flow_meter": "FFM-LV8149",
-        "dashcam": null,
-        "tablet": "TAB-LV8149",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0012",
-        "B": "OPR-W0617"
-      }
-    },
-    {
-      "id": "LV 8150",
-      "class": "light_vehicle",
-      "model_id": "LIGHT-VEHICLE",
-      "type_unit": "LIGHT VEHICLE",
-      "type_guessed": false,
-      "department": "MANAGEMENT",
-      "area": "SUPPORT",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 366.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "OFF",
-        "status": "operating",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "866913364651288",
-        "fuel_flow_meter": "FFM-LV8150",
-        "dashcam": null,
-        "tablet": "TAB-LV8150",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0625",
-        "B": "OPR-W0096"
-      }
-    },
-    {
-      "id": "LV 8151",
-      "class": "light_vehicle",
-      "model_id": "LIGHT-VEHICLE",
-      "type_unit": "LIGHT VEHICLE",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "LIMBER",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 642.3,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "WS",
-        "status": "operating",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "860797864412085",
-        "fuel_flow_meter": "FFM-LV8151",
-        "dashcam": null,
-        "tablet": "TAB-LV8151",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0294",
-        "B": "OPR-W0110"
-      }
-    },
-    {
-      "id": "LV 8152",
-      "class": "light_vehicle",
-      "model_id": "LIGHT-VEHICLE",
-      "type_unit": "LIGHT VEHICLE",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "LIMBER",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 422.9,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "OFF",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "860399771084729",
-        "fuel_flow_meter": "FFM-LV8152",
-        "dashcam": null,
-        "tablet": "TAB-LV8152",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0354",
-        "B": "OPR-W0538"
-      }
-    },
-    {
-      "id": "LV 8153",
-      "class": "light_vehicle",
-      "model_id": "LIGHT-VEHICLE",
-      "type_unit": "LIGHT VEHICLE",
-      "type_guessed": false,
-      "department": "MANAGEMENT",
-      "area": "SUPPORT",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 355.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "WS",
-        "status": "operating",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "866327651680627",
-        "fuel_flow_meter": "FFM-LV8153",
-        "dashcam": null,
-        "tablet": "TAB-LV8153",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0171",
-        "B": "OPR-W0102"
-      }
-    },
-    {
-      "id": "LV 8155",
-      "class": "light_vehicle",
-      "model_id": "LIGHT-VEHICLE",
-      "type_unit": "LIGHT VEHICLE",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "SUPPORT",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 254.6,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "OFF",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "862669397897370",
-        "fuel_flow_meter": "FFM-LV8155",
-        "dashcam": null,
-        "tablet": "TAB-LV8155",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0109",
-        "B": "OPR-W0285"
-      }
-    },
-    {
-      "id": "LV 8156",
-      "class": "light_vehicle",
-      "model_id": "LIGHT-VEHICLE",
-      "type_unit": "LIGHT VEHICLE",
-      "type_guessed": false,
-      "department": "MANAGEMENT",
-      "area": "SUPPORT",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 314.5,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "WS",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "862389252249697",
-        "fuel_flow_meter": "FFM-LV8156",
-        "dashcam": null,
-        "tablet": "TAB-LV8156",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0233",
-        "B": "OPR-W0446"
-      }
-    },
-    {
-      "id": "LV 8157",
-      "class": "light_vehicle",
-      "model_id": "LIGHT-VEHICLE",
-      "type_unit": "LIGHT VEHICLE",
-      "type_guessed": false,
-      "department": "MANAGEMENT",
-      "area": "SUPPORT",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 294.3,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "OFF",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "868877698757871",
-        "fuel_flow_meter": "FFM-LV8157",
-        "dashcam": null,
-        "tablet": "TAB-LV8157",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0074",
-        "B": "OPR-W0084"
-      }
-    },
-    {
-      "id": "LV 8158",
-      "class": "light_vehicle",
-      "model_id": "LIGHT-VEHICLE",
-      "type_unit": "LIGHT VEHICLE",
-      "type_guessed": false,
-      "department": "MANAGEMENT",
-      "area": "LIMBER",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 312.5,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "WS",
-        "status": "operating",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "865258927561138",
-        "fuel_flow_meter": "FFM-LV8158",
-        "dashcam": null,
-        "tablet": "TAB-LV8158",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0227",
-        "B": "OPR-W0358"
-      }
-    },
-    {
-      "id": "LV 8159",
-      "class": "light_vehicle",
-      "model_id": "LIGHT-VEHICLE",
-      "type_unit": "LIGHT VEHICLE",
-      "type_guessed": false,
-      "department": "MANAGEMENT",
-      "area": "SUPPORT",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 559.7,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "OFF",
-        "status": "operating",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "867340556478154",
-        "fuel_flow_meter": "FFM-LV8159",
-        "dashcam": null,
-        "tablet": "TAB-LV8159",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0188",
-        "B": "OPR-W0314"
-      }
-    },
-    {
-      "id": "LV 8171",
-      "class": "light_vehicle",
-      "model_id": "LIGHT-VEHICLE",
-      "type_unit": "LIGHT VEHICLE",
-      "type_guessed": false,
-      "department": "MANAGEMENT",
-      "area": "LIMBER",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 3609.1,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "WS",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "869738873319893",
-        "fuel_flow_meter": "FFM-LV8171",
-        "dashcam": null,
-        "tablet": "TAB-LV8171",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0555",
-        "B": "OPR-W0186"
-      }
-    },
-    {
-      "id": "LV CPA 01",
-      "class": "light_vehicle",
-      "model_id": "LIGHT-VEHICLE",
-      "type_unit": "LIGHT VEHICLE",
-      "type_guessed": false,
-      "department": "PINJAMAN PT. CPA",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 0.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "OFF",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "864159313048999",
-        "fuel_flow_meter": "FFM-LVCPA01",
-        "dashcam": null,
-        "tablet": "TAB-LVCPA01",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0125",
-        "B": "OPR-W0204"
-      }
-    },
-    {
-      "id": "LV SANY X97",
-      "class": "light_vehicle",
-      "model_id": "LIGHT-VEHICLE",
-      "type_unit": "LIGHT VEHICLE",
-      "type_guessed": true,
-      "department": null,
-      "area": null,
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 0.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "WS",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "860312365419171",
-        "fuel_flow_meter": "FFM-LVSANYX97",
-        "dashcam": null,
-        "tablet": "TAB-LVSANYX97",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0563",
-        "B": "OPR-W0047"
-      }
-    },
-    {
-      "id": "TL 15",
-      "class": "tower_light",
-      "model_id": "TOWER-LIGHT",
-      "type_unit": "TOWER LIGHT",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 31156.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "LP02",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "866502817735412",
-        "fuel_flow_meter": "FFM-TL15",
-        "dashcam": null,
-        "tablet": null,
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0284",
-        "B": "OPR-W0226"
-      }
-    },
-    {
-      "id": "TL 16",
-      "class": "tower_light",
-      "model_id": "TOWER-LIGHT",
-      "type_unit": "TOWER LIGHT",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 28598.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": "scrap",
-      "hm_remarks": "PLAN SCRAP",
-      "initial": {
-        "node": "WS",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "866487556788869",
-        "fuel_flow_meter": "FFM-TL16",
-        "dashcam": null,
-        "tablet": null,
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0397",
-        "B": "OPR-W0514"
-      }
-    },
-    {
-      "id": "TL 31B",
-      "class": "tower_light",
-      "model_id": "TOWER-LIGHT",
-      "type_unit": "TOWER LIGHT",
-      "type_guessed": false,
-      "department": "REKLAMASI",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 499.7,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": "scrap",
-      "hm_remarks": "PLAN SCRAP",
-      "initial": {
-        "node": "WS",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "860713531591890",
-        "fuel_flow_meter": "FFM-TL31B",
-        "dashcam": null,
-        "tablet": null,
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0425",
-        "B": "OPR-W0263"
-      }
-    },
-    {
-      "id": "TL 76",
-      "class": "tower_light",
-      "model_id": "TOWER-LIGHT",
-      "type_unit": "TOWER LIGHT",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 15980.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "LP_EXC248",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "866741054970435",
-        "fuel_flow_meter": "FFM-TL76",
-        "dashcam": null,
-        "tablet": null,
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0011",
-        "B": "OPR-W0323"
-      }
-    },
-    {
-      "id": "TL 78",
-      "class": "tower_light",
-      "model_id": "TOWER-LIGHT",
-      "type_unit": "TOWER LIGHT",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 16272.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "LP_EXC290",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "860478223522367",
-        "fuel_flow_meter": "FFM-TL78",
-        "dashcam": null,
-        "tablet": null,
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0014",
-        "B": "OPR-W0015"
-      }
-    },
-    {
-      "id": "TL 79",
-      "class": "tower_light",
-      "model_id": "TOWER-LIGHT",
-      "type_unit": "TOWER LIGHT",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 25911.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "LP05",
-        "status": "operating",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "860823660715765",
-        "fuel_flow_meter": "FFM-TL79",
-        "dashcam": null,
-        "tablet": null,
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0039",
-        "B": "OPR-W0503"
-      }
-    },
-    {
-      "id": "TL 82",
-      "class": "tower_light",
-      "model_id": "TOWER-LIGHT",
-      "type_unit": "TOWER LIGHT",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 14662.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "LP_EXC288",
-        "status": "operating",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "863728301043520",
-        "fuel_flow_meter": "FFM-TL82",
-        "dashcam": null,
-        "tablet": null,
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0480",
-        "B": "OPR-W0606"
-      }
-    },
-    {
-      "id": "TL 83",
-      "class": "tower_light",
-      "model_id": "TOWER-LIGHT",
-      "type_unit": "TOWER LIGHT",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 14601.9,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "LP_EXC287",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "864491669235624",
-        "fuel_flow_meter": "FFM-TL83",
-        "dashcam": null,
-        "tablet": null,
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0442",
-        "B": "OPR-W0515"
-      }
-    },
-    {
-      "id": "TL 85",
-      "class": "tower_light",
-      "model_id": "TOWER-LIGHT",
-      "type_unit": "TOWER LIGHT",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 15775.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "LP_EXC282",
-        "status": "operating",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "869284696972638",
-        "fuel_flow_meter": "FFM-TL85",
-        "dashcam": null,
-        "tablet": null,
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0444",
-        "B": "OPR-W0450"
-      }
-    },
-    {
-      "id": "TL 86",
-      "class": "tower_light",
-      "model_id": "TOWER-LIGHT",
-      "type_unit": "TOWER LIGHT",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "LIMBER",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 19585.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "LP_EXC217",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "868174252859797",
-        "fuel_flow_meter": "FFM-TL86",
-        "dashcam": null,
-        "tablet": null,
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0080",
-        "B": "OPR-W0462"
-      }
-    },
-    {
-      "id": "TL 90",
-      "class": "tower_light",
-      "model_id": "TOWER-LIGHT",
-      "type_unit": "TOWER LIGHT",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "LIMBER",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 9123.7,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "LP_EXC179",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "861631163720424",
-        "fuel_flow_meter": "FFM-TL90",
-        "dashcam": null,
-        "tablet": null,
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0258",
-        "B": "OPR-W0265"
-      }
-    },
-    {
-      "id": "TL 91",
-      "class": "tower_light",
-      "model_id": "TOWER-LIGHT",
-      "type_unit": "TOWER LIGHT",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "LIMBER",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 10845.7,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "LP_EXC187",
-        "status": "operating",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "868396682103083",
-        "fuel_flow_meter": "FFM-TL91",
-        "dashcam": null,
-        "tablet": null,
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0463",
-        "B": "OPR-W0451"
-      }
-    },
-    {
-      "id": "TL 92",
-      "class": "tower_light",
-      "model_id": "TOWER-LIGHT",
-      "type_unit": "TOWER LIGHT",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 13140.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "LP_EXC245",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "865186161513240",
-        "fuel_flow_meter": "FFM-TL92",
-        "dashcam": null,
-        "tablet": null,
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0476",
-        "B": "OPR-W0274"
-      }
-    },
-    {
-      "id": "TL 93",
-      "class": "tower_light",
-      "model_id": "TOWER-LIGHT",
-      "type_unit": "TOWER LIGHT",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "LIMBER",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 8094.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "LP_EXC3012",
-        "status": "operating",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "861590879244048",
-        "fuel_flow_meter": "FFM-TL93",
-        "dashcam": null,
-        "tablet": null,
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0524",
-        "B": "OPR-W0312"
-      }
-    },
-    {
-      "id": "TL 95",
-      "class": "tower_light",
-      "model_id": "TOWER-LIGHT",
-      "type_unit": "TOWER LIGHT",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 11831.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "LP_EXC289",
-        "status": "operating",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "865551205041942",
-        "fuel_flow_meter": "FFM-TL95",
-        "dashcam": null,
-        "tablet": null,
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0297",
-        "B": "OPR-W0568"
-      }
-    },
-    {
-      "id": "TL 99",
-      "class": "tower_light",
-      "model_id": "TOWER-LIGHT",
-      "type_unit": "TOWER LIGHT",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 7536.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "LP_EXC175",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "863563703716336",
-        "fuel_flow_meter": "FFM-TL99",
-        "dashcam": null,
-        "tablet": null,
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0452",
-        "B": "OPR-W0112"
-      }
-    },
-    {
-      "id": "TL 100",
-      "class": "tower_light",
-      "model_id": "TOWER-LIGHT",
-      "type_unit": "TOWER LIGHT",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 9303.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "LP_EXC243",
-        "status": "operating",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "869870664831923",
-        "fuel_flow_meter": "FFM-TL100",
-        "dashcam": null,
-        "tablet": null,
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0132",
-        "B": "OPR-W0325"
-      }
-    },
-    {
-      "id": "TL 103",
-      "class": "tower_light",
-      "model_id": "TOWER-LIGHT",
-      "type_unit": "TOWER LIGHT",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "LIMBER",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 7660.8,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "LP_EXC181",
-        "status": "operating",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "867763887878732",
-        "fuel_flow_meter": "FFM-TL103",
-        "dashcam": null,
-        "tablet": null,
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0280",
-        "B": "OPR-W0569"
-      }
-    },
-    {
-      "id": "TL 112",
-      "class": "tower_light",
-      "model_id": "TOWER-LIGHT",
-      "type_unit": "TOWER LIGHT",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 9046.4,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "LP_EXC283",
-        "status": "operating",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "866648340699833",
-        "fuel_flow_meter": "FFM-TL112",
-        "dashcam": null,
-        "tablet": null,
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0469",
-        "B": "OPR-W0363"
-      }
-    },
-    {
-      "id": "TL 113",
-      "class": "tower_light",
-      "model_id": "TOWER-LIGHT",
-      "type_unit": "TOWER LIGHT",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "LIMBER",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 9582.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "LP_BLB09",
-        "status": "operating",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "868200094607565",
-        "fuel_flow_meter": "FFM-TL113",
-        "dashcam": null,
-        "tablet": null,
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0035",
-        "B": "OPR-W0517"
-      }
-    },
-    {
-      "id": "TL 116",
-      "class": "tower_light",
-      "model_id": "TOWER-LIGHT",
-      "type_unit": "TOWER LIGHT",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 9233.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "LP_BLB05",
-        "status": "operating",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "867873096276742",
-        "fuel_flow_meter": "FFM-TL116",
-        "dashcam": null,
-        "tablet": null,
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0026",
-        "B": "OPR-W0521"
-      }
-    },
-    {
-      "id": "TL 118",
-      "class": "tower_light",
-      "model_id": "TOWER-LIGHT",
-      "type_unit": "TOWER LIGHT",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "LIMBER",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 8657.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "LP_TF9",
-        "status": "operating",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "861765311043651",
-        "fuel_flow_meter": "FFM-TL118",
-        "dashcam": null,
-        "tablet": null,
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0328",
-        "B": "OPR-W0330"
-      }
-    },
-    {
-      "id": "TL 147",
-      "class": "tower_light",
-      "model_id": "TOWER-LIGHT",
-      "type_unit": "TOWER LIGHT",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 5895.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "DP_T1",
-        "status": "operating",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "867601006702261",
-        "fuel_flow_meter": "FFM-TL147",
-        "dashcam": null,
-        "tablet": null,
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0336",
-        "B": "OPR-W0550"
-      }
-    },
-    {
-      "id": "TL 148",
-      "class": "tower_light",
-      "model_id": "TOWER-LIGHT",
-      "type_unit": "TOWER LIGHT",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 5692.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "DP_T2",
-        "status": "operating",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "863354255394991",
-        "fuel_flow_meter": "FFM-TL148",
-        "dashcam": null,
-        "tablet": null,
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0351",
-        "B": "OPR-W0355"
-      }
-    },
-    {
-      "id": "TL 149",
-      "class": "tower_light",
-      "model_id": "TOWER-LIGHT",
-      "type_unit": "TOWER LIGHT",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 6113.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "DZ01",
-        "status": "operating",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "862933902360052",
-        "fuel_flow_meter": "FFM-TL149",
-        "dashcam": null,
-        "tablet": null,
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0088",
-        "B": "OPR-W0113"
-      }
-    },
-    {
-      "id": "TL 150",
-      "class": "tower_light",
-      "model_id": "TOWER-LIGHT",
-      "type_unit": "TOWER LIGHT",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 5877.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "DZ02",
-        "status": "operating",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "865345683660995",
-        "fuel_flow_meter": "FFM-TL150",
-        "dashcam": null,
-        "tablet": null,
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0523",
-        "B": "OPR-W0356"
-      }
-    },
-    {
-      "id": "TL 151",
-      "class": "tower_light",
-      "model_id": "TOWER-LIGHT",
-      "type_unit": "TOWER LIGHT",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 5882.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "DZ03",
-        "status": "operating",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "868068349282220",
-        "fuel_flow_meter": "FFM-TL151",
-        "dashcam": null,
-        "tablet": null,
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0359",
-        "B": "OPR-W0040"
-      }
-    },
-    {
-      "id": "TL 152",
-      "class": "tower_light",
-      "model_id": "TOWER-LIGHT",
-      "type_unit": "TOWER LIGHT",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 5149.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "DZ04",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "864487676987338",
-        "fuel_flow_meter": "FFM-TL152",
-        "dashcam": null,
-        "tablet": null,
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0364",
-        "B": "OPR-W0042"
-      }
-    },
-    {
-      "id": "TL 166",
-      "class": "tower_light",
-      "model_id": "TOWER-LIGHT",
-      "type_unit": "TOWER LIGHT",
-      "type_guessed": false,
-      "department": "REKLAMASI",
-      "area": "LIMBER",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 223.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "DP_B1",
-        "status": "operating",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "862516529428734",
-        "fuel_flow_meter": "FFM-TL166",
-        "dashcam": null,
-        "tablet": null,
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0483",
-        "B": "OPR-W0366"
-      }
-    },
-    {
-      "id": "TL 167",
-      "class": "tower_light",
-      "model_id": "TOWER-LIGHT",
-      "type_unit": "TOWER LIGHT",
-      "type_guessed": false,
-      "department": "REKLAMASI",
-      "area": "LIMBER",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 268.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "DZ05",
-        "status": "operating",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "863410471808416",
-        "fuel_flow_meter": "FFM-TL167",
-        "dashcam": null,
-        "tablet": null,
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0575",
-        "B": "OPR-W0154"
-      }
-    },
-    {
-      "id": "TL 168",
-      "class": "tower_light",
-      "model_id": "TOWER-LIGHT",
-      "type_unit": "TOWER LIGHT",
-      "type_guessed": false,
-      "department": "REKLAMASI",
-      "area": "LIMBER",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 149.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "DZ06",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "869856789071325",
-        "fuel_flow_meter": "FFM-TL168",
-        "dashcam": null,
-        "tablet": null,
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0368",
-        "B": "OPR-W0064"
-      }
-    },
-    {
-      "id": "TL 169",
-      "class": "tower_light",
-      "model_id": "TOWER-LIGHT",
-      "type_unit": "TOWER LIGHT",
-      "type_guessed": false,
-      "department": "REKLAMASI",
-      "area": "LIMBER",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 204.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "DZ07",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "867320059330146",
-        "fuel_flow_meter": "FFM-TL169",
-        "dashcam": null,
-        "tablet": null,
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0028",
-        "B": "OPR-W0374"
-      }
-    },
-    {
-      "id": "TL 170",
-      "class": "tower_light",
-      "model_id": "TOWER-LIGHT",
-      "type_unit": "TOWER LIGHT",
-      "type_guessed": false,
-      "department": "REKLAMASI",
-      "area": "LIMBER",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 281.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "DZ08",
-        "status": "operating",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "860589783015411",
-        "fuel_flow_meter": "FFM-TL170",
-        "dashcam": null,
-        "tablet": null,
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0044",
-        "B": "OPR-W0048"
-      }
-    },
-    {
-      "id": "TL 171",
-      "class": "tower_light",
-      "model_id": "TOWER-LIGHT",
-      "type_unit": "TOWER LIGHT",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "LIMBER",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 92.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "DZ09",
-        "status": "operating",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "866889360132630",
-        "fuel_flow_meter": "FFM-TL171",
-        "dashcam": null,
-        "tablet": null,
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0376",
-        "B": "OPR-W0114"
-      }
-    },
-    {
-      "id": "TL 172",
-      "class": "tower_light",
-      "model_id": "TOWER-LIGHT",
-      "type_unit": "TOWER LIGHT",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "LIMBER",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 103.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "DZ10",
-        "status": "operating",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "868903747979682",
-        "fuel_flow_meter": "FFM-TL172",
-        "dashcam": null,
-        "tablet": null,
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0491",
-        "B": "OPR-W0525"
-      }
-    },
-    {
-      "id": "TL 173",
-      "class": "tower_light",
-      "model_id": "TOWER-LIGHT",
-      "type_unit": "TOWER LIGHT",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "LIMBER",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 94.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "DZ11",
-        "status": "operating",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "861530786887952",
-        "fuel_flow_meter": "FFM-TL173",
-        "dashcam": null,
-        "tablet": null,
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0378",
-        "B": "OPR-W0381"
-      }
-    },
-    {
-      "id": "TL 175",
-      "class": "tower_light",
-      "model_id": "TOWER-LIGHT",
-      "type_unit": "TOWER LIGHT",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "LIMBER",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 89.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "DZ12",
-        "status": "operating",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "868627030243006",
-        "fuel_flow_meter": "FFM-TL175",
-        "dashcam": null,
-        "tablet": null,
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0387",
-        "B": "OPR-W0453"
-      }
-    },
-    {
-      "id": "TL 176",
-      "class": "tower_light",
-      "model_id": "TOWER-LIGHT",
-      "type_unit": "TOWER LIGHT",
-      "type_guessed": false,
-      "department": "MINING",
-      "area": "LIMBER",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 98.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "DZ13",
-        "status": "operating",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "869582650249619",
-        "fuel_flow_meter": "FFM-TL176",
-        "dashcam": null,
-        "tablet": null,
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0388",
-        "B": "OPR-W0392"
-      }
-    },
-    {
-      "id": "GN 19",
-      "class": "genset",
-      "model_id": "GENSET",
-      "type_unit": "GENSET",
-      "type_guessed": false,
-      "department": "MANAGEMENT",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 8043.6,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": "scrap",
-      "hm_remarks": "PLAN SCRAP",
-      "initial": {
-        "node": "WS",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "866789606334383",
-        "fuel_flow_meter": "FFM-GN19",
-        "dashcam": null,
-        "tablet": null,
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0295",
-        "B": "OPR-W0595"
-      }
-    },
-    {
-      "id": "GN 20",
-      "class": "genset",
-      "model_id": "GENSET",
-      "type_unit": "GENSET",
-      "type_guessed": false,
-      "department": "MANAGEMENT",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 2890.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": "scrap",
-      "hm_remarks": "PLAN SCRAP",
-      "initial": {
-        "node": "WS",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "860458554713514",
-        "fuel_flow_meter": "FFM-GN20",
-        "dashcam": null,
-        "tablet": null,
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0536",
-        "B": "OPR-W0562"
-      }
-    },
-    {
-      "id": "GN 28",
-      "class": "genset",
-      "model_id": "GENSET",
-      "type_unit": "GENSET",
-      "type_guessed": true,
-      "department": "MANAGEMENT",
-      "area": null,
-      "source": "HM",
-      "year": null,
-      "hm_start": 29489.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": "demob",
-      "hm_remarks": "DEMOB KE HJM",
-      "initial": {
-        "node": "WS",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "868992783937544",
-        "fuel_flow_meter": "FFM-GN28",
-        "dashcam": null,
-        "tablet": null,
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0593",
-        "B": "OPR-W0199"
-      }
-    },
-    {
-      "id": "GN 29",
-      "class": "genset",
-      "model_id": "GENSET",
-      "type_unit": "GENSET",
-      "type_guessed": false,
-      "department": "MANAGEMENT",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 4993.02,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "WS",
-        "status": "operating",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "863396004156161",
-        "fuel_flow_meter": "FFM-GN29",
-        "dashcam": null,
-        "tablet": null,
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0105",
-        "B": "OPR-W0025"
-      }
-    },
-    {
-      "id": "GN 33",
-      "class": "genset",
-      "model_id": "GENSET",
-      "type_unit": "GENSET",
-      "type_guessed": false,
-      "department": "MANAGEMENT",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 19831.16,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "OFF",
-        "status": "operating",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "862686897217552",
-        "fuel_flow_meter": "FFM-GN33",
-        "dashcam": null,
-        "tablet": null,
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0504",
-        "B": "OPR-W0308"
-      }
-    },
-    {
-      "id": "GN 36",
-      "class": "genset",
-      "model_id": "GENSET",
-      "type_unit": "GENSET",
-      "type_guessed": false,
-      "department": "MANAGEMENT",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 4608.41,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "FS",
-        "status": "operating",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "865296114939819",
-        "fuel_flow_meter": "FFM-GN36",
-        "dashcam": null,
-        "tablet": null,
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0460",
-        "B": "OPR-W0131"
-      }
-    },
-    {
-      "id": "GN 37",
-      "class": "genset",
-      "model_id": "GENSET",
-      "type_unit": "GENSET",
-      "type_guessed": false,
-      "department": "MANAGEMENT",
-      "area": "LIMBER",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 12670.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "WS",
-        "status": "breakdown",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "862884108787466",
-        "fuel_flow_meter": "FFM-GN37",
-        "dashcam": null,
-        "tablet": null,
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0213",
-        "B": "OPR-W0373"
-      }
-    },
-    {
-      "id": "GN 55",
-      "class": "genset",
-      "model_id": "GENSET",
-      "type_unit": "GENSET",
-      "type_guessed": false,
-      "department": "MANAGEMENT",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 12751.38,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "WS",
-        "status": "operating",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "864551024764935",
-        "fuel_flow_meter": "FFM-GN55",
-        "dashcam": null,
-        "tablet": null,
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0316",
-        "B": "OPR-W0104"
-      }
-    },
-    {
-      "id": "GN 63",
-      "class": "genset",
-      "model_id": "GENSET",
-      "type_unit": "GENSET",
-      "type_guessed": false,
-      "department": "MANAGEMENT",
-      "area": "LIMBER",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 12097.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "OFF",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "864208455067307",
-        "fuel_flow_meter": "FFM-GN63",
-        "dashcam": null,
-        "tablet": null,
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0243",
-        "B": "OPR-W0383"
-      }
-    },
-    {
-      "id": "GN 65",
-      "class": "genset",
-      "model_id": "GENSET",
-      "type_unit": "GENSET",
-      "type_guessed": false,
-      "department": "MANAGEMENT",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 15212.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": "scrap",
-      "hm_remarks": "PLAN SCRAP",
-      "initial": {
-        "node": "WS",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "867835571529027",
-        "fuel_flow_meter": "FFM-GN65",
-        "dashcam": null,
-        "tablet": null,
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0228",
-        "B": "OPR-W0342"
-      }
-    },
-    {
-      "id": "GN 76",
-      "class": "genset",
-      "model_id": "GENSET",
-      "type_unit": "GENSET",
-      "type_guessed": false,
-      "department": "MANAGEMENT",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 314.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "FS",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "869998612394659",
-        "fuel_flow_meter": "FFM-GN76",
-        "dashcam": null,
-        "tablet": null,
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0571",
-        "B": "OPR-W0268"
-      }
-    },
-    {
-      "id": "GN 87",
-      "class": "genset",
-      "model_id": "GENSET",
-      "type_unit": "GENSET",
-      "type_guessed": true,
-      "department": "MANAGEMENT",
-      "area": null,
-      "source": "HM",
-      "year": null,
-      "hm_start": 108.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "WS",
-        "status": "operating",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "868655924700804",
-        "fuel_flow_meter": "FFM-GN87",
-        "dashcam": null,
-        "tablet": null,
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0176",
-        "B": "OPR-W0183"
-      }
-    },
-    {
-      "id": "GN 88",
-      "class": "genset",
-      "model_id": "GENSET",
-      "type_unit": "GENSET",
-      "type_guessed": true,
-      "department": "MANAGEMENT",
-      "area": null,
-      "source": "Fuel",
-      "year": null,
-      "hm_start": 0.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "OFF",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "863634228600339",
-        "fuel_flow_meter": "FFM-GN88",
-        "dashcam": null,
-        "tablet": null,
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0385",
-        "B": "OPR-W0422"
-      }
-    },
-    {
-      "id": "GN 100",
-      "class": "genset",
-      "model_id": "GENSET",
-      "type_unit": "GENSET",
-      "type_guessed": false,
-      "department": "MANAGEMENT",
-      "area": "MANAGEMENT",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 7994.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "FS",
-        "status": "operating",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "866138186786258",
-        "fuel_flow_meter": "FFM-GN100",
-        "dashcam": null,
-        "tablet": null,
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0203",
-        "B": "OPR-W0049"
-      }
-    },
-    {
-      "id": "COMPRESSOR 16",
-      "class": "support",
-      "model_id": "COMPRESSOR",
-      "type_unit": "COMPRESSOR",
-      "type_guessed": false,
-      "department": "MANAGEMENT",
-      "area": "LIMBER",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 0.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "WS",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "863360706023520",
-        "fuel_flow_meter": "FFM-COMPRESSOR16",
-        "dashcam": null,
-        "tablet": "TAB-COMPRESSOR16",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0360",
-        "B": "OPR-W0465"
-      }
-    },
-    {
-      "id": "CT 03",
-      "class": "support",
-      "model_id": "CRANE-TRUCK",
-      "type_unit": "CRANE TRUCK",
-      "type_guessed": false,
-      "department": "MANAGEMENT",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 6398.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "WS",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "864307945007999",
-        "fuel_flow_meter": "FFM-CT03",
-        "dashcam": null,
-        "tablet": "TAB-CT03",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0173",
-        "B": "OPR-W0120"
-      }
-    },
-    {
-      "id": "CT 05",
-      "class": "support",
-      "model_id": "CRANE-TRUCK",
-      "type_unit": "CRANE TRUCK",
-      "type_guessed": true,
-      "department": "MANAGEMENT",
-      "area": null,
-      "source": "Fuel",
-      "year": null,
-      "hm_start": 6098.55,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "WS",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "860858169700291",
-        "fuel_flow_meter": "FFM-CT05",
-        "dashcam": null,
-        "tablet": "TAB-CT05",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0472",
-        "B": "OPR-W0400"
-      }
-    },
-    {
-      "id": "D 97",
-      "class": "support",
-      "model_id": "UNKNOWN",
-      "type_unit": null,
-      "type_guessed": true,
-      "department": "MANAGEMENT",
-      "area": null,
-      "source": "Fuel",
-      "year": null,
-      "hm_start": 8288.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "WS",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "863598585935035",
-        "fuel_flow_meter": "FFM-D97",
-        "dashcam": null,
-        "tablet": "TAB-D97",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0604",
-        "B": "OPR-W0022"
-      }
-    },
-    {
-      "id": "D 101",
-      "class": "support",
-      "model_id": "UNKNOWN",
-      "type_unit": null,
-      "type_guessed": true,
-      "department": "MANAGEMENT",
-      "area": null,
-      "source": "Fuel",
-      "year": null,
-      "hm_start": 0.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "WS",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "863260581635626",
-        "fuel_flow_meter": "FFM-D101",
-        "dashcam": null,
-        "tablet": "TAB-D101",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0197",
-        "B": "OPR-W0391"
-      }
-    },
-    {
-      "id": "D 124",
-      "class": "support",
-      "model_id": "UNKNOWN",
-      "type_unit": null,
-      "type_guessed": true,
-      "department": "MANAGEMENT",
-      "area": null,
-      "source": "Fuel",
-      "year": null,
-      "hm_start": 6053.21,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "WS",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "865618988280661",
-        "fuel_flow_meter": "FFM-D124",
-        "dashcam": null,
-        "tablet": "TAB-D124",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0240",
-        "B": "OPR-W0261"
-      }
-    },
-    {
-      "id": "FB 001",
-      "class": "support",
-      "model_id": "UNKNOWN",
-      "type_unit": null,
-      "type_guessed": true,
-      "department": "MANAGEMENT",
-      "area": null,
-      "source": "Fuel",
-      "year": null,
-      "hm_start": 3754.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "WS",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "861240440139942",
-        "fuel_flow_meter": "FFM-FB001",
-        "dashcam": null,
-        "tablet": "TAB-FB001",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0078",
-        "B": "OPR-W0008"
-      }
-    },
-    {
-      "id": "FL 02",
-      "class": "support",
-      "model_id": "FORKLIFT",
-      "type_unit": "FORKLIFT",
-      "type_guessed": false,
-      "department": "MANAGEMENT",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 736.4,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": "scrap",
-      "hm_remarks": "PLAN SCRAP",
-      "initial": {
-        "node": "WS",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "866110665661015",
-        "fuel_flow_meter": "FFM-FL02",
-        "dashcam": null,
-        "tablet": "TAB-FL02",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0498",
-        "B": "OPR-W0252"
-      }
-    },
-    {
-      "id": "LB 06",
-      "class": "support",
-      "model_id": "LOWBOY",
-      "type_unit": "LOWBOY",
-      "type_guessed": false,
-      "department": "MANAGEMENT",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 1543.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "WS",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "869705187024532",
-        "fuel_flow_meter": "FFM-LB06",
-        "dashcam": null,
-        "tablet": "TAB-LB06",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0255",
-        "B": "OPR-W0063"
-      }
-    },
-    {
-      "id": "LB M91",
-      "class": "support",
-      "model_id": "LOWBOY",
-      "type_unit": "LOWBOY",
-      "type_guessed": false,
-      "department": "MANAGEMENT",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 1320.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "WS",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "861009553814502",
-        "fuel_flow_meter": "FFM-LBM91",
-        "dashcam": null,
-        "tablet": "TAB-LBM91",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0339",
-        "B": "OPR-W0426"
-      }
-    },
-    {
-      "id": "LB T004",
-      "class": "support",
-      "model_id": "LOWBOY",
-      "type_unit": "LOWBOY",
-      "type_guessed": true,
-      "department": "MANAGEMENT",
-      "area": null,
-      "source": "Fuel",
-      "year": null,
-      "hm_start": 3450.6,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "WS",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "869925632738856",
-        "fuel_flow_meter": "FFM-LBT004",
-        "dashcam": null,
-        "tablet": "TAB-LBT004",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0484",
-        "B": "OPR-W0256"
-      }
-    },
-    {
-      "id": "ML 03",
-      "class": "support",
-      "model_id": "MESIN-LAS",
-      "type_unit": "MESIN LAS",
-      "type_guessed": false,
-      "department": "MANAGEMENT",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 54.3,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "WS",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "869299296183430",
-        "fuel_flow_meter": "FFM-ML03",
-        "dashcam": null,
-        "tablet": "TAB-ML03",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0461",
-        "B": "OPR-W0207"
-      }
-    },
-    {
-      "id": "MO 76",
-      "class": "support",
-      "model_id": "UNKNOWN",
-      "type_unit": null,
-      "type_guessed": true,
-      "department": "MANAGEMENT",
-      "area": null,
-      "source": "Fuel",
-      "year": null,
-      "hm_start": 0.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "WS",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "861453324585227",
-        "fuel_flow_meter": "FFM-MO76",
-        "dashcam": null,
-        "tablet": "TAB-MO76",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0002",
-        "B": "OPR-W0061"
-      }
-    },
-    {
-      "id": "ST 03",
-      "class": "support",
-      "model_id": "TYRE-TRUCK",
-      "type_unit": "TYRE TRUCK",
-      "type_guessed": false,
-      "department": "MANAGEMENT",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 0.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "WS",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "865040891511756",
-        "fuel_flow_meter": "FFM-ST03",
-        "dashcam": null,
-        "tablet": "TAB-ST03",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0153",
-        "B": "OPR-W0218"
-      }
-    },
-    {
-      "id": "ST 11",
-      "class": "support",
-      "model_id": "SERVICE-TRUCK",
-      "type_unit": "SERVICE TRUCK",
-      "type_guessed": false,
-      "department": "MANAGEMENT",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 0.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "WS",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "861134159725136",
-        "fuel_flow_meter": "FFM-ST11",
-        "dashcam": null,
-        "tablet": "TAB-ST11",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0598",
-        "B": "OPR-W0283"
-      }
-    },
-    {
-      "id": "ST 16",
-      "class": "support",
-      "model_id": "SERVICE-TRUCK",
-      "type_unit": "SERVICE TRUCK",
-      "type_guessed": false,
-      "department": "MANAGEMENT",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 22869.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "WS",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "860494789372246",
-        "fuel_flow_meter": "FFM-ST16",
-        "dashcam": null,
-        "tablet": "TAB-ST16",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0486",
-        "B": "OPR-W0010"
-      }
-    },
-    {
-      "id": "ST 19",
-      "class": "support",
-      "model_id": "TYRE-TRUCK",
-      "type_unit": "TYRE TRUCK",
-      "type_guessed": false,
-      "department": "MANAGEMENT",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 590.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "WS",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "866303953962164",
-        "fuel_flow_meter": "FFM-ST19",
-        "dashcam": null,
-        "tablet": "TAB-ST19",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0222",
-        "B": "OPR-W0429"
-      }
-    },
-    {
-      "id": "ST 21",
-      "class": "support",
-      "model_id": "SERVICE-TRUCK",
-      "type_unit": "SERVICE TRUCK",
-      "type_guessed": false,
-      "department": "MANAGEMENT",
-      "area": "LIMBER",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 3709.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "WS",
-        "status": "operating",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "865777576135884",
-        "fuel_flow_meter": "FFM-ST21",
-        "dashcam": null,
-        "tablet": "TAB-ST21",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0349",
-        "B": "OPR-W0223"
-      }
-    },
-    {
-      "id": "TBR 17",
-      "class": "support",
-      "model_id": "TRUCK-BARANG",
-      "type_unit": "TRUCK BARANG",
-      "type_guessed": false,
-      "department": "MANAGEMENT",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 1293.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "WS",
-        "status": "operating",
-        "reason_code": null
-      },
-      "devices": {
-        "gps_imei": "862402362261329",
-        "fuel_flow_meter": "FFM-TBR17",
-        "dashcam": null,
-        "tablet": "TAB-TBR17",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0239",
-        "B": "OPR-W0111"
-      }
-    },
-    {
-      "id": "TH 02",
-      "class": "support",
-      "model_id": "TELEHANDLER",
-      "type_unit": "TELEHANDLER",
-      "type_guessed": false,
-      "department": "MANAGEMENT",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 624.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "WS",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "865758014253638",
-        "fuel_flow_meter": "FFM-TH02",
-        "dashcam": null,
-        "tablet": "TAB-TH02",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0302",
-        "B": "OPR-W0071"
-      }
-    },
-    {
-      "id": "TS 11",
-      "class": "support",
-      "model_id": "TYRE-TRUCK",
-      "type_unit": "TYRE TRUCK",
-      "type_guessed": true,
-      "department": "MANAGEMENT",
-      "area": null,
-      "source": "HM",
-      "year": null,
-      "hm_start": 5561.5,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": "scrap",
-      "hm_remarks": "plan peremajaan (progres SUPA)",
-      "initial": {
-        "node": "WS",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "868331759713510",
-        "fuel_flow_meter": "FFM-TS11",
-        "dashcam": null,
-        "tablet": "TAB-TS11",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0608",
-        "B": "OPR-W0474"
-      }
-    },
-    {
-      "id": "TS 13",
-      "class": "support",
-      "model_id": "TYRE-TRUCK",
-      "type_unit": "TYRE TRUCK",
-      "type_guessed": false,
-      "department": "MANAGEMENT",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 5272.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "WS",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "868821278973245",
-        "fuel_flow_meter": "FFM-TS13",
-        "dashcam": null,
-        "tablet": "TAB-TS13",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0529",
-        "B": "OPR-W0393"
-      }
-    },
-    {
-      "id": "WF LIMBER",
-      "class": "support",
-      "model_id": "WATER-FILL",
-      "type_unit": "WATER FILL",
-      "type_guessed": false,
-      "department": "MANAGEMENT",
-      "area": "LIMBER",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 0.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "WS",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "863144468538086",
-        "fuel_flow_meter": "FFM-WFLIMBER",
-        "dashcam": null,
-        "tablet": "TAB-WFLIMBER",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0613",
-        "B": "OPR-W0394"
-      }
-    },
-    {
-      "id": "WF TOFU",
-      "class": "support",
-      "model_id": "WATER-FILL",
-      "type_unit": "WATER FILL",
-      "type_guessed": false,
-      "department": "MANAGEMENT",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 0.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "WS",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "864666856487150",
-        "fuel_flow_meter": "FFM-WFTOFU",
-        "dashcam": null,
-        "tablet": "TAB-WFTOFU",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0395",
-        "B": "OPR-W0477"
-      }
-    },
-    {
-      "id": "WF WS TOFU",
-      "class": "support",
-      "model_id": "WATER-FILL",
-      "type_unit": "WATER FILL",
-      "type_guessed": true,
-      "department": "MANAGEMENT",
-      "area": null,
-      "source": "Fuel",
-      "year": null,
-      "hm_start": 0.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "WS",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "863708190808248",
-        "fuel_flow_meter": "FFM-WFWSTOFU",
-        "dashcam": null,
-        "tablet": "TAB-WFWSTOFU",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0052",
-        "B": "OPR-W0564"
-      }
-    },
-    {
-      "id": "WP 01",
-      "class": "support",
-      "model_id": "POMPA-AIR",
-      "type_unit": "POMPA AIR",
-      "type_guessed": false,
-      "department": "MANAGEMENT",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 0.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "WS",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "864868033354322",
-        "fuel_flow_meter": "FFM-WP01",
-        "dashcam": null,
-        "tablet": "TAB-WP01",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0530",
-        "B": "OPR-W0532"
-      }
-    },
-    {
-      "id": "WP 02",
-      "class": "support",
-      "model_id": "POMPA-AIR",
-      "type_unit": "POMPA AIR",
-      "type_guessed": false,
-      "department": "MANAGEMENT",
-      "area": "TOFU",
-      "source": "LIST UNIT",
-      "year": null,
-      "hm_start": 0.0,
-      "fleet_id": null,
-      "role": null,
-      "status_hint": null,
-      "hm_remarks": null,
-      "initial": {
-        "node": "WS",
-        "status": "standby",
-        "reason_code": "S06"
-      },
-      "devices": {
-        "gps_imei": "868707956420446",
-        "fuel_flow_meter": "FFM-WP02",
-        "dashcam": null,
-        "tablet": "TAB-WP02",
-        "payload_source": null
-      },
-      "operators": {
-        "A": "OPR-W0065",
-        "B": "OPR-W0402"
+        "A": "OPR-W0329",
+        "B": "OPR-W0211"
       }
     }
   ]

@@ -120,12 +120,15 @@ Dibuat oleh `tools/wbn/build_wbn.py` dari `data/source/wbn`. Jangan edit manual:
 - `WF WS TOFU` (dari Fuel): WATER FILL (jenis terbanyak prefix WF di LIST UNIT).
 - `WT 32` (dari HM): WATER TRUCK (jenis terbanyak prefix WT di LIST UNIT).
 
+## Cuma ADT dan excavator
+- GPS klien cuma di ADT dan excavator. Unit dibuang per kelas: {'tower_light': 38, 'light_vehicle': 33, 'support': 27, 'dozer': 23, 'genset': 14, 'dump_truck': 11, 'fuel_truck': 9, 'water_truck': 6, 'manhaul': 6, 'grader': 5, 'compactor': 5, 'wheel_loader': 3}. Baris HM dibuang 8042, baris Fuel dibuang 1908, template P2H dibuang 2.
+
 ## Operator -> operators.json
-- Baris HM dengan nama: 7031; berisi lebih dari 1 nama: 1309. Nama unik setelah dipecah & dirapikan: 639.
-- Ejaan yang digabung (beda spasi/titik saja): 22: MUH ISKANDAR YASIN = MUH. ISKANDAR YASIN; H. MAHFUDZ = H.MAHFUDZ; JUNAIDI M. A MAHU = JUNAIDI M. A. MAHU = JUNAIDI M.A. MAHU; TAMRIN HI NOH S.PD = TAMRIN HI.NOH. S.PD = TAMRIN HI.NOH.S.PD; FIKRAM M ALI = FIKRAM M. ALI; MOHAMAD RIVALDI POTABUGA = MOHAMAD RIVALDIPOTABUGA; RENALDI JURGEN MANARISIP = RENALDI JURGENMANARISIP; TEDDY D. A TEWU = TEDDY D. A. TEWU; YANNI T. S YACUB = YANNI T. S. YACUB; FEBRIAN VIDI JANDRI GUMOGAR = FEBRIAN VIDIJANDRI GUMOGAR; MUH . ACHWAL WAHYUDIN = MUH. ACHWAL WAHYUDIN = MUH.ACHWAL WAHYUDIN; ANDI M. I. STENLY DINAR = ANDI M.I. STENLY DINAR; ADE PUTRA LESMANA = ADEPUTRA LESMANA; MUH MUSLIMIN AHMAD = MUH. MUSLIMIN AHMAD; MUH ASLAM = MUH. ASLAM ...
+- Baris HM dengan nama: 4289; berisi lebih dari 1 nama: 1087. Nama unik setelah dipecah & dirapikan: 424.
+- Ejaan yang digabung (beda spasi/titik saja): 17: MUH ISKANDAR YASIN = MUH. ISKANDAR YASIN; H. MAHFUDZ = H.MAHFUDZ; JUNAIDI M. A MAHU = JUNAIDI M. A. MAHU = JUNAIDI M.A. MAHU; TAMRIN HI NOH S.PD = TAMRIN HI.NOH. S.PD = TAMRIN HI.NOH.S.PD; FIKRAM M ALI = FIKRAM M. ALI; MOHAMAD RIVALDI POTABUGA = MOHAMAD RIVALDIPOTABUGA; RENALDI JURGEN MANARISIP = RENALDI JURGENMANARISIP; TEDDY D. A TEWU = TEDDY D. A. TEWU; YANNI T. S YACUB = YANNI T. S. YACUB; ADE PUTRA LESMANA = ADEPUTRA LESMANA; MUH MUSLIMIN AHMAD = MUH. MUSLIMIN AHMAD; MUH ASLAM = MUH. ASLAM; RIAN SYAMSUL BADU = RIAN SYAMSULBADU; SYAMSUL RIDWAN = SYAMSULRIDWAN; HERMAYANTI R = HERMAYANTI.R ...
 - Isi kolom nama yang bukan nama orang (dibuang): {'PD': 2}.
-- Tanpa penggabungan ejaan: 665 nama; setelah digabung: 639.
-- Nama pendek/aneh (dibiarkan, cek manual): ['ADIT', 'ALFA', 'AMIR', 'ARIS', 'DEDI', 'ESA', 'OKTA', 'RAJU'].
+- Tanpa penggabungan ejaan: 443 nama; setelah digabung: 424.
+- Nama pendek/aneh (dibiarkan, cek manual): ['AMIR', 'DEDI', 'OKTA'].
 - PIN demo semua operator 1234 (sama seperti data/master/operators.json). employee_no dikarang dari nomor id (WBN-0001). crew = slot roster operator itu (lihat Roster); operator tanpa roster: A kalau lebih sering di shift DS, selain itu B. role driver untuk truk/LV/manhaul/support, operator untuk alat berat.
 
 ## Fleet -> fleets.json
@@ -134,16 +137,16 @@ Dibuat oleh `tools/wbn/build_wbn.py` dari `data/source/wbn`. Jangan edit manual:
 - node/geofence/rute masih `TODO-*` (Fase 4).
 
 ## Model -> equipment-models.json
-- 30 model generik, satu per TYPE UNIT. Merek/tipe asli tidak ada di data (brand `Generik`). Ukuran dari sheet `Dayrate MTD` (ADT 45T, DT 30T, EXC 20/30/40/50T, Motor Grader 260 HP, Vibratory Roller 12T).
+- 7 model generik, satu per TYPE UNIT. Merek/tipe asli tidak ada di data (brand `Generik`). Ukuran dari sheet `Dayrate MTD` (ADT 45T, DT 30T, EXC 20/30/40/50T, Motor Grader 260 HP, Vibratory Roller 12T).
 - Konsumsi BBM `fuel.working_lph` = total liter Fuel / total WH HM per jenis (idle 20%, max 150%, return_ratio 0,5: asumsi). tank_l = isi terbesar sekali isi, dibulatkan ke atas per 50 L (perkiraan kasar).
 - Payload ADT: 32.5 t/trip (WMT untuk LIM/SAP/LAM, BCM = ton / faktor untuk WASTE/TOPSOIL/QUARRY). DTH 30T: 30 t (asumsi, DTH tidak ada di Daily Prod). Kecepatan hauler, bucket, cycle, passes: asumsi kasar untuk simulator.
 
 ## Unit -> units.json
-- 302 unit (280 LIST UNIT + 22 tambahan). Per kelas: {'adt': 61, 'excavator': 61, 'tower_light': 38, 'light_vehicle': 33, 'support': 27, 'dozer': 23, 'genset': 14, 'dump_truck': 11, 'fuel_truck': 9, 'water_truck': 6, 'manhaul': 6, 'grader': 5, 'compactor': 5, 'wheel_loader': 3}.
-- Unit tanpa model (jenis tidak diketahui, kelas support): ['D 97', 'D 101', 'D 124', 'FB 001', 'MO 76'].
-- status_hint: {'scrap': 10, 'demob': 1} dari Remarks HM (PLAN SCRAP / plan peremajaan = scrap, DEMOB KE HJM = demob).
+- 122 unit (cuma ADT + EXC). Per kelas: {'adt': 61, 'excavator': 61}.
+- Unit tanpa model (jenis tidak diketahui, kelas support): [].
+- status_hint: {} dari Remarks HM (PLAN SCRAP / plan peremajaan = scrap, DEMOB KE HJM = demob).
 - hm_start = HM Akhir terbesar di HM (kalau tidak ada: HM pengisian terbesar di Fuel, lalu 0). initial.status dari baris HM terakhir (WH > 0 operating, BD > 0 breakdown, selain itu standby). initial.node = null: diisi Fase 4.
-- Roster: A = operator paling sering di shift DS unit itu, B = paling sering di NS (beda orang), dan satu operator paling banyak satu slot roster di seluruh site, crew operator = slot itu (klaim dengan jumlah shift terbanyak menang, unit yang kalah pakai operator aslinya berikutnya). Kalau habis: operator unit itu dari shift lain, lalu operator kelas yang sama yang belum dipakai di crew itu, lalu operator mana saja (deterministik dari hash id). Jumlah slot per sumber: {'asli': 312, 'asli:silang': 14, 'pool:kelas': 97, 'pool:semua': 181}.
+- Roster: A = operator paling sering di shift DS unit itu, B = paling sering di NS (beda orang), dan satu operator paling banyak satu slot roster di seluruh site, crew operator = slot itu (klaim dengan jumlah shift terbanyak menang, unit yang kalah pakai operator aslinya berikutnya). Kalau habis: operator unit itu dari shift lain, lalu operator kelas yang sama yang belum dipakai di crew itu, lalu operator mana saja (deterministik dari hash id). Jumlah slot per sumber: {'asli': 192, 'asli:silang': 3, 'pool:kelas': 49}.
 - devices: IMEI palsu (86 + 13 digit hash id), FFM/DCM/TAB dikarang dari id.
 
 ## Site -> site.json + commodity-profiles.json
@@ -157,4 +160,4 @@ Dibuat oleh `tools/wbn/build_wbn.py` dari `data/source/wbn`. Jangan edit manual:
 - Total liter fuel = sumber.
 - Semua loader/hauler di production dan semua unit di HM/Fuel ada di units.json.
 - Roster A/B setiap unit ada di operators.json, A != B, dan tidak ada operator dobel dalam satu crew. Fleet: loader excavator, truk ADT.
-- Template P2H ADT 32 item, DTH 27 item; salinan form 2017 di kedua file identik.
+- Template P2H ADT 32 item, DTH 27 item; salinan form 2017 di kedua file identik (dicek sebelum template non ADT/EXC dibuang).

@@ -64,7 +64,8 @@ CLASS_ICON = {"adt": "dump_truck_mid", "dump_truck": "dump_truck_mid", "excavato
               "fuel_truck": "fuel_truck"}
 CLASS_ORDER = ["adt", "dump_truck", "excavator", "dozer", "grader", "wheel_loader", "compactor", "water_truck",
                "fuel_truck", "manhaul", "light_vehicle", "tower_light", "genset", "support"]
-DRIVER_CLASSES = {"adt", "dump_truck", "water_truck", "fuel_truck", "light_vehicle", "manhaul", "support"}
+KEEP_CLASSES = {"adt", "excavator"}  # cuma unit ini yang punya GPS di site klien
+DRIVER_CLASSES = {"adt","dump_truck", "water_truck", "fuel_truck", "light_vehicle", "manhaul", "support"}
 
 # model generik per TYPE UNIT (merek/tipe asli tidak ada di data; ukuran dari sheet Dayrate MTD)
 MODEL_LABEL = {
@@ -730,6 +731,18 @@ def main():
             assert u["type"] in TYPE_CLASS, f"TYPE UNIT {u['type']!r} ({uid}) belum dipetakan ke kelas"
             u["cls"] = TYPE_CLASS[u["type"]]
 
+    # Klien (2 Des) cuma pasang GPS di ADT dan excavator: unit lain beserta HM, BBM, dan P2H-nya dibuang.
+    dropped = Counter(u["cls"] for u in units.values() if u["cls"] not in KEEP_CLASSES)
+    units = {uid: u for uid, u in units.items() if u["cls"] in KEEP_CLASSES}
+    hm_n, fuel_n, p2h_n = len(hm), len(fuel), len(p2h)
+    hm = [x for x in hm if x["unit"] in units]
+    fuel = [x for x in fuel if x["unit"] in units]
+    p2h = [t for t in p2h if set(t["unit_classes"]) & KEEP_CLASSES]
+    rpt("## Cuma ADT dan excavator")
+    rpt(f"- GPS klien cuma di ADT dan excavator. Unit dibuang per kelas: {dict(dropped.most_common())}. "
+        f"Baris HM dibuang {hm_n - len(hm)}, baris Fuel dibuang {fuel_n - len(fuel)}, template P2H dibuang {p2h_n - len(p2h)}.")
+    rpt()
+
     # ---- operator master ---------------------------------------------------
     variants = defaultdict(Counter)  # key -> spelling -> count
     for x in hm:
@@ -985,7 +998,7 @@ def main():
         })
     unknown_model = [x["id"] for x in unit_rows if x["model_id"] == "UNKNOWN"]
     rpt("## Unit -> units.json")
-    rpt(f"- {len(unit_rows)} unit ({len(listed)} LIST UNIT + {len(extra_log)} tambahan). Per kelas: "
+    rpt(f"- {len(unit_rows)} unit (cuma ADT + EXC). Per kelas: "
         f"{dict(Counter(x['class'] for x in unit_rows).most_common())}.")
     rpt(f"- Unit tanpa model (jenis tidak diketahui, kelas support): {unknown_model}.")
     rpt(f"- status_hint: {dict(Counter(v for v in hint_of.values()))} dari Remarks HM (PLAN SCRAP / plan peremajaan = scrap, DEMOB KE HJM = demob).")
@@ -1100,7 +1113,7 @@ def main():
     rpt("- Semua loader/hauler di production dan semua unit di HM/Fuel ada di units.json.")
     rpt("- Roster A/B setiap unit ada di operators.json, A != B, dan tidak ada operator dobel dalam satu crew. "
         "Fleet: loader excavator, truk ADT.")
-    rpt("- Template P2H ADT 32 item, DTH 27 item; salinan form 2017 di kedua file identik.")
+    rpt("- Template P2H ADT 32 item, DTH 27 item; salinan form 2017 di kedua file identik (dicek sebelum template non ADT/EXC dibuang).")
     (out / "report.md").write_text("\n".join(report) + "\n")
     print(f"units={len(unit_rows)} models={len(models)} operators={len(operators)} fleets={len(fleets)} "
           f"production={len(prod)} hm={len(hm)} fuel={len(fuel)} p2h={len(p2h)} -> {out}")
