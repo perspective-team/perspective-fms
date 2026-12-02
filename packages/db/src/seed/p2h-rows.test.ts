@@ -6,16 +6,12 @@ import { P2H_NO_FORM_CLASSES, p2hSeedRows } from './p2h-rows'
 const load = (path: string) => readValidated(path, p2hTemplatesFileSchema).templates
 
 describe('p2hSeedRows', () => {
-  it('wbn: 4 form klien, light_vehicle ikut form DT/WT/FT/ST/MH, alat diam tanpa template', () => {
+  it('wbn: cuma form ADT dan EXC (GPS klien cuma di ADT + excavator)', () => {
     const { templates, items } = p2hSeedRows(load('data/profiles/wbn/p2h-templates.json'))
     expect(templates.map((t) => [t.id, items.filter((i) => i.templateId === t.id).length])).toEqual([
       ['P2H-ADT', 32],
-      ['P2H-DTH', 27],
       ['P2H-EXC', 34],
-      ['P2H-DOZER', 34],
     ])
-    const dth = templates.find((t) => t.id === 'P2H-DTH')
-    expect(dth?.unitClasses).toContain('light_vehicle')
     const all = templates.flatMap((t) => t.unitClasses)
     for (const c of P2H_NO_FORM_CLASSES) expect(all).not.toContain(c)
     expect(templates.find((t) => t.id === 'P2H-EXC')?.dangerCodes.A?.action).toBe('stop')

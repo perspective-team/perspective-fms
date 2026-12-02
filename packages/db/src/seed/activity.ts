@@ -53,8 +53,9 @@ export async function seedActivity(
     .map((g) => g.properties.name)
   const unitOf = (cls: string, fallback: string) => units.find((u) => u.class === cls)?.id ?? fallback
   const exc = unitOf('excavator', 'EX-02')
-  const grader = unitOf('grader', 'GR-01')
-  const dozer = unitOf('dozer', 'DZ-01')
+  // wbn tidak memantau grader/dozer (GPS cuma ADT + EXC): sebut jenisnya saja, tanpa id palsu
+  const grader = ['Grader', units.find((u) => u.class === 'grader')?.id].filter(Boolean).join(' ')
+  const dozer = units.find((u) => u.class === 'dozer')?.id ?? 'Dozer'
 
   // ------------------------------------------------------------ chat 2 hari
   type Msg = {
@@ -86,7 +87,7 @@ export async function seedActivity(
     ],
     [
       ['op', 'Q03', 'Jalan licin, mohon dicek', null],
-      ['dsp', null, `Grader ${grader} menuju lokasi, pelan-pelan dulu ya.`, null],
+      ['dsp', null, `${grader} menuju lokasi, pelan-pelan dulu ya.`, null],
     ],
     [
       ['op', 'Q04', 'Ada material tumpah di jalan', null],

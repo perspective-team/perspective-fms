@@ -1,6 +1,6 @@
 # 08. Naskah demo, screenshot, dan video
 
-Skrip ini untuk profil bka (40 unit, kode DT-/EX-). Profil wbn punya kode unit lain (mis. `ADT 108`, `EXC 3012`), 302 unit, dan tidak punya SCN-01; tur demo melewati langkah yang skenarionya tidak ada di profil aktif.
+Skrip ini untuk profil bka (40 unit, kode DT-/EX-). Profil wbn punya kode unit lain (mis. `ADT 108`, `EXC 3012`), 122 unit (cuma ADT + EXC), dan tidak punya SCN-01; tur demo melewati langkah yang skenarionya tidak ada di profil aktif.
 
 ## 1. Persiapan
 

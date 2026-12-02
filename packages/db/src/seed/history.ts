@@ -106,7 +106,7 @@ export async function seedHistory(
 
   const models = new Map<string, EquipmentModel>(masterFiles.equipmentModels().map((m) => [m.id, m]))
   const units = masterFiles.units()
-  // LV mekanik profil aktif (bka: LV-02; wbn tidak punya role mekanik, pakai LV pertama)
+  // LV mekanik profil aktif (bka: LV-02; wbn tidak memantau LV, jadi breakdown histori tanpa unit mekanik)
   const mechanicLv =
     units.find((u) => u.role === 'mechanic')?.id ?? units.find((u) => u.class === 'light_vehicle')?.id ?? null
   const ops = masterFiles.operators()

@@ -1488,6 +1488,10 @@ export class SimEngine {
     const f = [...this.fleets.values()].find((x) => x.active && !isAlias(x.id) && x.loadNode === node)
     const ex = f ? this.units.get(f.loaderId) : undefined
     if (!ex || ex.phase === 'breakdown' || ex.fuelLevel >= ex.tankL * 0.6) return
+    this.fillLoader(ex, ft.id, `Fuelman ${ft.id}`)
+  }
+
+  private fillLoader(ex: SimUnit, source: string, fuelman: string) {
     const liters = Math.round(ex.tankL * 0.95 - ex.fuelLevel)
     if (liters <= 0) return
     ex.fuelLevel = ex.tankL * 0.95
@@ -1498,8 +1502,8 @@ export class SimEngine {
       actor: 'fuelman',
       unitId: ex.id,
       liters: Math.min(liters, 5000),
-      source: ft.id,
-      fuelman: `Fuelman ${ft.id}`,
+      source,
+      fuelman,
       hm: Math.round(ex.hm * 10) / 10,
       lon,
       lat,
@@ -1643,7 +1647,17 @@ export class SimEngine {
     u.totalizer += burned
     u.fuelLevel = Math.max(0, u.fuelLevel - burned)
     ;(u as SimUnit & { rate?: number }).rate = rate
+    // Site tanpa fuel truck terpantau (wbn cuma ADT + EXC): fuelman FS isi excavator di front, dicatat sumber FS.
+    this.hasFuelTruck ??= [...this.units.values()].some((x) => x.cls === 'fuel_truck')
+    if (
+      !this.hasFuelTruck &&
+      u.behavior === 'loader' &&
+      u.phase !== 'breakdown' &&
+      u.fuelLevel < u.tankL * 0.25
+    )
+      this.fillLoader(u, 'FS', 'Fuelman FS')
   }
+  private hasFuelTruck?: boolean
 
   // -------------------------------------------------------------- telemetri
 

@@ -11,14 +11,20 @@ jalan itu terbaca di spur 15 km/jam, jadi overspeed). Cek hasilnya: `SITE_PROFIL
 "Masuk area terlarang: {}" dan overspeed satu digit.
 Apa yang dibuang atau diubah, dan kenapa: `report.md`.
 
+Cuma ADT dan excavator (2 Des 2026): GPS klien hanya dipasang di ADT dan excavator, jadi `build_wbn.py` (`KEEP_CLASSES`)
+membuang unit kelas lain (tower light, dozer, LV, DT, fuel truck, water truck, grader, compactor, genset, manhaul,
+support, wheel loader) beserta baris HM, Fuel, dan template P2H-nya. Hasil: 122 unit (61 ADT + 61 EXC), operator
+cuma yang tercatat di HM ADT/EXC, P2H cuma `P2H-ADT` dan `P2H-EXC`. Isi BBM ADT/EXC tetap dari sheet Fuel; di
+simulator excavator diisi fuelman FS (sumber `FS`) karena tidak ada fuel truck yang dipantau.
+
 Periode data: 29 Okt sampai 25 Nov 2026. Tanggal `YYYY-MM-DD`, shift `DS` (06:00-18:00 WIT) atau `NS`.
-Id unit ditulis seperti di Excel, dirapikan: huruf besar, satu spasi (`ADT 108`, `EXC 3012`, `WF WS TOFU`).
+Id unit ditulis seperti di Excel, dirapikan: huruf besar, satu spasi (`ADT 108`, `EXC 3012`).
 
 ## File yang bentuknya sama dengan `data/master/`
 
 | File | Bentuk | Bedanya dengan data batubara |
 | --- | --- | --- |
-| `units.json` | `{ units: UnitMaster[] }` | `initial.node` diisi `build_wbn_site.py` menurut kelas (fleet di front-nya, dozer & tower light di area muat/buang, grader/compactor/water truck di simpang jalan, fuel truck di FS, genset di WS/OFF/FS, LV & manhaul di OFF/WS, support/breakdown/scrap/demob di WS, hauler tanpa fleet di PARK). Roster: satu operator paling banyak satu slot roster di seluruh site, dan `crew` operator di `operators.json` sama dengan slot itu (tablet menyaring roster per crew shift). Tambahan: `type_unit`, `type_guessed`, `department`, `area` (TOFU/LIMBER/SUPPORT/MANAGEMENT), `source` (sheet asal), `status_hint` (`scrap`/`demob`/null), `hm_remarks`, `initial.todo`. Kelas baru: `adt`, `wheel_loader`, `compactor`, `tower_light`, `genset`, `manhaul`, `support` (perlu migration Fase 3). |
+| `units.json` | `{ units: UnitMaster[] }` | `initial.node` diisi `build_wbn_site.py` menurut kelas (fleet di front-nya, breakdown/scrap/demob di WS, hauler tanpa fleet di PARK; aturan kelas lain masih ada di skrip tapi tidak terpakai sejak cuma ADT + EXC). Roster: satu operator paling banyak satu slot roster di seluruh site, dan `crew` operator di `operators.json` sama dengan slot itu (tablet menyaring roster per crew shift). Tambahan: `type_unit`, `type_guessed`, `department`, `area` (TOFU/LIMBER/SUPPORT/MANAGEMENT), `source` (sheet asal), `status_hint` (`scrap`/`demob`/null), `hm_remarks`, `initial.todo`. Kelas baru: `adt`, `wheel_loader`, `compactor`, `tower_light`, `genset`, `manhaul`, `support` (perlu migration Fase 3; profil wbn sekarang cuma memakai `adt` dan `excavator`, kelas lain tetap ada di skema). |
 | `equipment-models.json` | `{ models: EquipmentModel[] }` | Model generik per TYPE UNIT (`brand: "Generik"`). Tambahan: `type_unit`, `fuel_basis`, `payload_unit` (WMT/BCM per material). Model `UNKNOWN` untuk unit yang jenisnya tidak diketahui. |
 | `operators.json` | `{ operators: OperatorMaster[], staff: [] }` | Tanpa `simper` dan `sim_profile`. Tambahan: `primary_class`, `shifts_seen`. `role`: `driver` atau `operator`. `pin_demo` 1234. |
 | `fleets.json` | `{ fleets: FleetMaster[] }` | 17 fleet; yang tanpa ADT (F16, F17) nonaktif. Kalibrasi dihitung seperti `tools/master/generate_master.py` (ADT 32,5 t). Tambahan: `pit`, `dump`, `observed` (trip, ton, BCM per truk dan shift di 25 Nov). |
@@ -87,7 +93,7 @@ Dataset besar ditulis `{ "rows": [ ... ] }`, satu record per baris.
 | `standby_reason` | string/null | TIDAK ADA PEKERJAAN, WORKSHOP, STANDBY, COMPLETED COMPONENT, UNIT SPARE |
 | `rit` | int | ritase yang dicatat di HM |
 | `department`, `vendor`, `remarks` | string/null | |
-| `split` | bool | true kalau unit punya lebih dari 1 baris di shift itu (ADT 117/118/126, DTH 1113) |
+| `split` | bool | true kalau unit punya lebih dari 1 baris di shift itu (ADT 117/118/126) |
 
 ### `fuel.json` (isi BBM)
 

@@ -46,6 +46,7 @@ let overspeed = 0
 const restricted: Record<string, number> = {}
 let idle = 0
 const ops: Record<string, number> = {}
+const refuels: Record<string, number> = {} // jenis unit @ sumber isi
 const opStatus = new Map<string, import('@fms/shared').UnitStatus>()
 const buffer: TelemetryV1[] = []
 const fuelByUnit = new Map<string, number>()
@@ -58,6 +59,10 @@ const engine = new SimEngine(
       ops[e.type] = (ops[e.type] ?? 0) + 1
       if (e.type === 'status_set') opStatus.set(e.unitId, e.status)
       if (e.type === 'breakdown_reported') opStatus.set(e.unitId, 'breakdown')
+      if (e.type === 'refuel_recorded') {
+        const k = `${e.unitId.replace(/[\s-]?\d+$/, '')}@${e.source}`
+        refuels[k] = (refuels[k] ?? 0) + 1
+      }
     },
   },
   {
@@ -196,4 +201,5 @@ console.info(
 console.info(`Overspeed ${overspeed} (target 2 sampai 6), idle ${idle}, suspect ${JSON.stringify(suspect)}`)
 console.info(`Masuk area terlarang: ${JSON.stringify(restricted)}`)
 console.info(`Event ops: ${JSON.stringify(ops)}`)
+console.info(`Isi BBM (unit@sumber): ${JSON.stringify(refuels)}`)
 if (fail && flag('strict')) process.exitCode = 1
