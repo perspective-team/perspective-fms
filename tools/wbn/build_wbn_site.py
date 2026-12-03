@@ -599,10 +599,10 @@ def main():
             "cycle_time_min_no_queue": round(ct, 1), "match_factor": round(mf, 2),
             "queue_min_per_cycle_est": round(max(0.0, n * load_min - ct), 1) if n else 0.0,
             "loader_hang_min_per_truck_cycle_est": round(max(0.0, ct - n * load_min), 1) if n else 0.0,
-            "productivity_per_hour": round(rate), "unit": "WMT" if f["material"] in ORE else "BCM",
+            "productivity_per_hour": round(rate), "unit": "TON",
             "per_shift_est": round(rate * hours, -1), "ritase_per_truck_per_shift": round(rate / payload / n * hours, 1) if n else 0,
             "fuel_ratio_est": round(lph / rate, 2) if rate else None,
-            "note": "Perkiraan kasar dari jarak & batas kecepatan rute di peta fiktif (payload 32,5 t). Simulator boleh beda +-10%.",
+            "note": "Perkiraan kasar dari jarak & batas kecepatan rute di peta fiktif (payload 35 t). Simulator boleh beda +-10%.",
         }
         f.pop("todo", None)
         for t in f["initial_trucks"]:

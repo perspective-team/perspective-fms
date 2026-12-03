@@ -48,8 +48,8 @@ describe('validateMaterialForm create', () => {
   it('kode salah format', () => {
     expect(validateMaterialForm({ ...base(), code: '1A' }, ctx).errors.code).toBe(MATERIAL_MSG.code)
   })
-  it('waste + TON ditolak', () => {
-    const r = validateMaterialForm({ ...base(), kind: 'waste', unit: 'TON' }, ctx)
+  it('waste + WMT ditolak', () => {
+    const r = validateMaterialForm({ ...base(), kind: 'waste', unit: 'WMT' }, ctx)
     expect(r.errors.unit).toBe(MATERIAL_MSG.unitKind)
   })
   it('payload', () => {

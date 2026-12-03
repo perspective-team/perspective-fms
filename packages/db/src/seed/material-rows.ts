@@ -20,17 +20,18 @@ export type MaterialSeedRow = {
   isActive: boolean
 }
 
-/** Jenis dari profil (waste_material / product_materials, sisanya BCM = waste), urutan = posisi + 1. */
+/** Jenis dari `kind` material, kalau kosong dari waste_material / product_materials (sisanya BCM = waste). Urutan = posisi + 1. */
 export function materialRowsFromProfile(profile: MaterialProfile): MaterialSeedRow[] {
   return profile.materials.map((m, i) => {
     const kind: MaterialKind =
-      m.code === profile.waste_material
+      m.kind ??
+      (m.code === profile.waste_material
         ? 'waste'
         : profile.product_materials.includes(m.code)
           ? 'product'
           : m.unit === 'BCM'
             ? 'waste'
-            : 'product'
+            : 'product')
     if (!unitAllowed(kind, m.unit))
       throw new Error(`Material ${m.code}: jenis ${kind} tidak boleh bersatuan ${m.unit}`)
     return {

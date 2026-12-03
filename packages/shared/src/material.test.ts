@@ -21,8 +21,8 @@ describe('materialCodeSchema', () => {
 })
 
 describe('materialCreateSchema', () => {
-  it('waste wajib BCM, issue di path unit', () => {
-    const r = materialCreateSchema.safeParse({ ...base, kind: 'waste', unit: 'TON' })
+  it('waste WMT ditolak, issue di path unit', () => {
+    const r = materialCreateSchema.safeParse({ ...base, kind: 'waste', unit: 'WMT' })
     expect(r.success).toBe(false)
     const issue = r.error?.issues.find((i) => i.path.join('.') === 'unit')
     expect(issue?.message).toBe(MATERIAL_MSG.unitKind)

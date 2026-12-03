@@ -32,7 +32,8 @@ REV_FILE = "27112026 - Estimasi Revenue WBN November 2026.xlsx"
 P2H_ADT_FILE = "1. FR.STM.MO-001 P2H ADT.xls"
 P2H_DTH_FILE = "2. FR.STM.MO-002 P2H DTH WT FT ST MH.xls"
 
-PAYLOAD_T = 32.5  # ton per trip yang ditagih (kolom Ton (WBN))
+WBN_T = 32.5  # ton per trip yang ditagih klien (kolom Ton (WBN)), cuma buat cek sumber
+PAYLOAD_T = 35.0  # payload nominal semua hauler; produksi = trip x 35 t (keputusan Abel 3 Des 2026)
 SRC_PAYLOAD_T = 33.984  # kolom Capacity/Ton di Excel
 # ton -> BCM, dihitung balik dari sheet Outlook (LAM belum ada di Outlook: asumsi sama dengan LIM)
 FACTOR = {"WASTE": 2.11, "QUARRY": 2.11, "LIM": 1.64, "LAM": 1.64, "SAP": 1.86, "TOPSOIL": 1.4}
@@ -261,7 +262,7 @@ def read_production(rows):
         dump = normalize_dump(dump_raw)
         if dump != dump_raw:
             dump_changes[(dump_raw, dump)] += 1
-        ton_wbn = trips * PAYLOAD_T
+        ton_wbn = trips * WBN_T
         if abs((num(g("Ton (WBN)")) or 0) - ton_wbn) > 1e-6:
             ton_mismatch += 1
         pit = clean(g("Lokasi Pit")).upper()
@@ -283,9 +284,10 @@ def read_production(rows):
             "remarks": remarks,
             "dump": dump,
             "trips": trips,
+            "ton": r2(trips * PAYLOAD_T),
             "ton_wbn": r2(ton_wbn),
             "ton_raw": r2(num(g("Ton"))),
-            "bcm": r2(ton_wbn / FACTOR[mat]),
+            "bcm": r2(trips * PAYLOAD_T / FACTOR[mat]),
             "status_block": None if sb is None else ("CLOSE" if sb.upper().startswith("CLOSE") else sb.upper()),
             "blasting": clean(g("Blasting")) == "BLASTING",
             "ng": clean(g("NG")),
@@ -313,10 +315,10 @@ def read_production(rows):
             f"{r[hi['Material']]} {r[hi['Dump Area']]}.")
     rpt(f"- Trip: {src_trips} sumber, {out_trips} keluar. Ton (WBN): {src_ton_wbn:,.1f} sumber, {out_ton:,.1f} keluar "
         "(self-check lulus; semua baris Ton (WBN) = trip x 32,5).")
-    rpt(f"- Kolom Capacity selalu {sorted(caps)} t (kolom Ton = trip x 33,984). Kita pakai 32,5 (ton_wbn); "
-        "ton asli disimpan di ton_raw.")
-    rpt("- **Catatan:** volume di sheet `MTD Outlook` file revenue dihitung dari kolom Ton (33,984 t/trip) / faktor, "
-        "jadi BCM kita (32,5 t/trip) sekitar 4,4% lebih rendah dari angka Outlook klien.")
+    rpt(f"- Kolom Capacity selalu {sorted(caps)} t (kolom Ton = trip x 33,984), ton asli disimpan di ton_raw. "
+        f"Ton (WBN) = trip x 32,5 disimpan di ton_wbn.")
+    rpt(f"- **Dipakai:** `ton` = trip x {PAYLOAD_T} t (payload nominal sama rata, keputusan 3 Des 2026). "
+        "Total ton kita sekitar 7,7% di atas kolom Ton (WBN) dan 3% di atas kolom Ton. `bcm` = ton / faktor, cuma informasi.")
     rpt(f"- Kolom Dome ID selalu kosong ({dome}): dibuang. Kode dome ada di kolom NG (`ng`).")
     rpt("- Pit `BLB5` jadi `BLB05`. `status_block` CLOSE BLOCK jadi CLOSE; `status_dome` CLOSE DOME / 'CLOSE ' jadi CLOSE. "
         "Remarks '-' jadi null.")
@@ -519,7 +521,7 @@ def read_plan(path: Path):
     rpt("## Estimasi Revenue -> target")
     rpt(f"- `MTD Outlook` baris 5 PLAN (TOFU - BLB, BCM/bulan): {', '.join(f'{k} {v:,.1f}' for k, v in tofu_blb.items())}.")
     rpt(f"- `Resume` VOLUME PLAN Limber (BCM/bulan): {', '.join(f'{k} {v:,.1f}' for k, v in limber.items())}.")
-    rpt(f"- Target per shift = plan bulanan / {SHIFTS_PER_MONTH}. Ore (LIM/SAP) diubah ke WMT = BCM x faktor; waste tetap BCM. "
+    rpt(f"- Target per shift = plan bulanan / {SHIFTS_PER_MONTH}. Semua material diubah ke ton = BCM x faktor. "
         "Target aktif site = TOFU - BLB (pit di Daily Prod cuma TF*/BLB*). Plan Limber disimpan di `targets.plan_by_area`.")
     return tofu_blb, limber
 
@@ -828,11 +830,11 @@ def main():
             "observed": {"date": last, "trips": sum(r["trips"] for r in rows),
                          "trips_by_truck": {t: c[ld] for t, c in sorted(truck_loader.items(), key=lambda kv: natural(kv[0]))
                                             if c[ld]},
-                         "ton_wbn": r2(sum(r["ton_wbn"] for r in rows)), "bcm": r2(sum(r["bcm"] for r in rows)),
+                         "ton": r2(sum(r["ton"] for r in rows)), "ton_wbn": r2(sum(r["ton_wbn"] for r in rows)),
                          "trips_by_shift": dict(by_shift)},
             "calibration": {"truck_model": "ADT", "trucks": len(trucks),
                             "passes_per_truck": None, "loader_model": ltype.replace(" ", "-"),
-                            "unit": "WMT" if mat in ORE else "BCM",
+                            "unit": "TON",
                             "todo": "Fase 4: haul_km, waktu siklus, match factor dihitung dari peta"},
             "todo": "Fase 4: node, geofence, dan rute diisi saat peta WBN dibuat",
         })
@@ -874,10 +876,10 @@ def main():
                          "return_ratio": 0.5}
             m["fuel_basis"] = f"liter Fuel / WH HM 29 Okt - {last}, {len(us)} unit"
         if cls in ("adt", "dump_truck"):
-            pt = PAYLOAD_T if cls == "adt" else 30.0
-            m["rated_payload_t"] = 45 if cls == "adt" else 30
-            m["payload"] = {mat: (pt if mat in ORE else r2(pt / FACTOR[mat], 2)) for mat in ("WASTE", "TOPSOIL", "QUARRY", *ORE)}
-            m["payload_unit"] = {mat: ("WMT" if mat in ORE else "BCM") for mat in m["payload"]}
+            # semua material ton, payload nominal sama rata
+            m["rated_payload_t"] = PAYLOAD_T
+            m["payload"] = {mat: PAYLOAD_T for mat in ("WASTE", "TOPSOIL", "QUARRY", *ORE)}
+            m["payload_unit"] = {mat: "TON" for mat in m["payload"]}
             m["payload_source"] = "nominal"
             m["speed"] = HAULER_SPEED
             m["dump_s"] = 45
@@ -896,8 +898,8 @@ def main():
         "Ukuran dari sheet `Dayrate MTD` (ADT 45T, DT 30T, EXC 20/30/40/50T, Motor Grader 260 HP, Vibratory Roller 12T).")
     rpt("- Konsumsi BBM `fuel.working_lph` = total liter Fuel / total WH HM per jenis (idle 20%, max 150%, return_ratio 0,5: asumsi). "
         "tank_l = isi terbesar sekali isi, dibulatkan ke atas per 50 L (perkiraan kasar).")
-    rpt(f"- Payload ADT: {PAYLOAD_T} t/trip (WMT untuk LIM/SAP/LAM, BCM = ton / faktor untuk WASTE/TOPSOIL/QUARRY). "
-        "DTH 30T: 30 t (asumsi, DTH tidak ada di Daily Prod). Kecepatan hauler, bucket, cycle, passes: asumsi kasar untuk simulator.")
+    rpt(f"- Payload nominal semua hauler: {PAYLOAD_T} t/trip, semua material dalam ton. "
+        "Kecepatan hauler, bucket, cycle, passes: asumsi kasar untuk simulator.")
     rpt()
 
     # ---- units.json ----------------------------------------------------------
@@ -1038,26 +1040,26 @@ def main():
     site["commodity_profile"] = "nickel_wbn"
     site["shifts"][0].update({"start": "06:00", "end": "18:00"})
     site["shifts"][1].update({"start": "18:00", "end": "06:00"})
-    unit_of = lambda mat: "WMT" if mat in ORE else "BCM"  # noqa: E731
-    per_month = {m: r2(v * FACTOR[m] if m in ORE else v, 1) for m, v in plan_tb.items()}
+    # plan Excel dalam BCM, diubah ke ton = BCM x faktor
+    per_month = {m: r2(v * FACTOR[m], 1) for m, v in plan_tb.items()}
     site["targets"]["per_month"] = per_month
     site["targets"]["per_day"] = {m: r2(v / (SHIFTS_PER_MONTH / 2), 1) for m, v in per_month.items()}
     site["targets"]["per_shift"] = {m: r2(v / SHIFTS_PER_MONTH, 1) for m, v in per_month.items()}
-    site["targets"]["units"] = {m: unit_of(m) for m in per_month}
+    site["targets"]["units"] = {m: "TON" for m in per_month}
     site["targets"]["plan_by_area"] = {
         "TOFU_BLB": {"source": "MTD Outlook baris 5 PLAN", "bcm_per_month": {m: r2(v, 1) for m, v in plan_tb.items()}},
         "LIMBER": {"source": "Resume baris 49-54 VOLUME PLAN", "bcm_per_month": {m: r2(v, 1) for m, v in plan_limber.items()}},
     }
-    ore_wmt = sum(v for m, v in per_month.items() if m in ORE)
-    site["targets"]["strip_ratio_plan"] = r2(per_month["WASTE"] / ore_wmt, 2)
+    ore_t_plan = sum(v for m, v in per_month.items() if m in ORE)
+    site["targets"]["strip_ratio_plan"] = r2(per_month["WASTE"] / ore_t_plan, 2)
     # fuel ratio dari data: liter unit produksi dibagi volume, dibagi sesuai porsi trip
     prod_units = loaders | {x["hauler"] for x in prod}
     lit = sum(unit_liters[u] for u in prod_units)
     trips_ore = sum(x["trips"] for x in prod if x["material"] in ORE)
     trips_all = sum(x["trips"] for x in prod)
-    waste_bcm = sum(x["bcm"] for x in prod if x["material"] not in ORE)
-    ore_t = sum(x["ton_wbn"] for x in prod if x["material"] in ORE)
-    fr_waste = lit * (1 - trips_ore / trips_all) / waste_bcm
+    waste_t = sum(x["ton"] for x in prod if x["material"] not in ORE)
+    ore_t = sum(x["ton"] for x in prod if x["material"] in ORE)
+    fr_waste = lit * (1 - trips_ore / trips_all) / waste_t
     fr_ore = lit * (trips_ore / trips_all) / ore_t
     site["targets"]["fuel_ratio"] = {m: r2(fr_ore if m in ORE else fr_waste, 2) for m in ("WASTE", "TOPSOIL", "QUARRY", *ORE)}
     site["targets"]["fuel_ratio_basis"] = "aktual 29 Okt - 25 Nov: liter EXC+ADT produksi / volume, dibagi menurut porsi trip"
@@ -1068,28 +1070,29 @@ def main():
             "label": "Nikel laterit (WBN)",
             "materials": [
                 # bertarget dulu: kotak KPI ambil 3 material pertama, QUARRY/TOPSOIL/LAM tidak punya plan sendiri di Excel
-                {"code": "WASTE", "name": "Waste", "unit": "BCM", "unit_label": "BCM", "density_t_per_bcm": FACTOR["WASTE"], "kind": "waste"},
-                {"code": "LIM", "name": "Limonit", "unit": "WMT", "unit_label": "WMT", "density_t_per_bcm": FACTOR["LIM"], "kind": "product"},
-                {"code": "SAP", "name": "Saprolit", "unit": "WMT", "unit_label": "WMT", "density_t_per_bcm": FACTOR["SAP"], "kind": "product"},
-                {"code": "TOPSOIL", "name": "Top soil", "unit": "BCM", "unit_label": "BCM", "density_t_per_bcm": FACTOR["TOPSOIL"], "kind": "waste"},
-                {"code": "QUARRY", "name": "Quarry", "unit": "BCM", "unit_label": "BCM", "density_t_per_bcm": FACTOR["QUARRY"], "kind": "waste"},
-                {"code": "LAM", "name": "LAM", "unit": "WMT", "unit_label": "WMT", "density_t_per_bcm": FACTOR["LAM"], "kind": "product",
+                {"code": "WASTE", "name": "Waste", "unit": "TON", "unit_label": "ton", "density_t_per_bcm": FACTOR["WASTE"], "kind": "waste"},
+                {"code": "LIM", "name": "Limonit", "unit": "TON", "unit_label": "ton", "density_t_per_bcm": FACTOR["LIM"], "kind": "product"},
+                {"code": "SAP", "name": "Saprolit", "unit": "TON", "unit_label": "ton", "density_t_per_bcm": FACTOR["SAP"], "kind": "product"},
+                {"code": "TOPSOIL", "name": "Top soil", "unit": "TON", "unit_label": "ton", "density_t_per_bcm": FACTOR["TOPSOIL"], "kind": "waste"},
+                {"code": "QUARRY", "name": "Quarry", "unit": "TON", "unit_label": "ton", "density_t_per_bcm": FACTOR["QUARRY"], "kind": "waste"},
+                {"code": "LAM", "name": "LAM", "unit": "TON", "unit_label": "ton", "density_t_per_bcm": FACTOR["LAM"], "kind": "product",
                  "note": "Kepanjangan LAM belum diketahui; faktor BCM diasumsikan sama dengan LIM"},
             ],
             "waste_material": "WASTE",
             "waste_materials": ["WASTE", "TOPSOIL", "QUARRY"],
             "product_materials": list(ORE),
             "payload_t_per_trip": PAYLOAD_T,
-            "strip_ratio": {"label": "Stripping ratio", "unit": "BCM/WMT"},
-            "fuel_ratio_units": {"WASTE": "L/BCM", "TOPSOIL": "L/BCM", "QUARRY": "L/BCM", "LIM": "L/WMT", "SAP": "L/WMT", "LAM": "L/WMT"},
+            "strip_ratio": {"label": "Stripping ratio", "unit": "ton/ton"},
+            "fuel_ratio_units": {m: "L/ton" for m in ("WASTE", "TOPSOIL", "QUARRY", *ORE)},
             "dump_point_labels": {"WASTE": "Waste dump", "TOPSOIL": "Waste dump", "QUARRY": "Waste dump",
                                   "LIM": "TOS", "SAP": "TOS", "LAM": "TOS"},
-            "notes": "Data asli WBN (29 Okt - 25 Nov 2026). Faktor ton ke BCM dihitung balik dari sheet Outlook file revenue klien.",
+            "notes": "Data asli WBN (29 Okt - 25 Nov 2026). Semua material dalam ton, payload nominal 35 t per trip. "
+                     "Faktor ton ke BCM (density) dihitung balik dari sheet Outlook file revenue klien.",
         }
     }
     dump_json(out, "commodity-profiles.json", profile)
     rpt("## Site -> site.json + commodity-profiles.json")
-    rpt(f"- Target per shift: {site['targets']['per_shift']} (ore WMT, waste BCM). Strip ratio plan {site['targets']['strip_ratio_plan']} BCM/WMT.")
+    rpt(f"- Target per shift: {site['targets']['per_shift']} (ton). Strip ratio plan {site['targets']['strip_ratio_plan']} ton/ton.")
     rpt(f"- Fuel ratio aktual (dipakai sebagai target): {site['targets']['fuel_ratio']}.")
     rpt("- schedule, availability, rules: disalin dari site batubara (tidak spesifik batubara). Peta (`map_meta`) menunjuk "
         "`data/profiles/wbn/site/site-meta.json` yang dibuat Fase 4.")
@@ -1108,7 +1111,7 @@ def main():
     dump_rows(out, "fuel.json", fuel)
 
     rpt("## Self-check (assert, semua lulus)")
-    rpt("- Total trip dan ton_wbn production = sumber dikurangi baris yang dibuang.")
+    rpt("- Total trip dan ton_wbn (trip x 32,5) production = sumber dikurangi baris yang dibuang.")
     rpt("- Total liter fuel = sumber.")
     rpt("- Semua loader/hauler di production dan semua unit di HM/Fuel ada di units.json.")
     rpt("- Roster A/B setiap unit ada di operators.json, A != B, dan tidak ada operator dobel dalam satu crew. "

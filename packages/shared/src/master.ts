@@ -132,6 +132,7 @@ export const materialProfileSchema = z.looseObject({
       unit: z.enum(['BCM', 'TON', 'WMT']),
       unit_label: z.string(),
       density_t_per_bcm: z.number().optional(),
+      kind: z.enum(['waste', 'product']).optional(),
     }),
   ),
   waste_material: z.string(),

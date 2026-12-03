@@ -15,22 +15,22 @@
         "return_ratio": 0.5
       },
       "fuel_basis": "liter Fuel / WH HM 29 Okt - 2026-11-25, 61 unit",
-      "rated_payload_t": 45,
+      "rated_payload_t": 35.0,
       "payload": {
-        "WASTE": 15.4,
-        "TOPSOIL": 23.21,
-        "QUARRY": 15.4,
-        "LIM": 32.5,
-        "SAP": 32.5,
-        "LAM": 32.5
+        "WASTE": 35.0,
+        "TOPSOIL": 35.0,
+        "QUARRY": 35.0,
+        "LIM": 35.0,
+        "SAP": 35.0,
+        "LAM": 35.0
       },
       "payload_unit": {
-        "WASTE": "BCM",
-        "TOPSOIL": "BCM",
-        "QUARRY": "BCM",
-        "LIM": "WMT",
-        "SAP": "WMT",
-        "LAM": "WMT"
+        "WASTE": "TON",
+        "TOPSOIL": "TON",
+        "QUARRY": "TON",
+        "LIM": "TON",
+        "SAP": "TON",
+        "LAM": "TON"
       },
       "payload_source": "nominal",
       "speed": {
@@ -61,7 +61,7 @@
       "bucket_m3": 1.6,
       "cycle_s": 20,
       "passes": {
-        "ADT": 12
+        "ADT": 13
       }
     },
     {
@@ -82,7 +82,7 @@
       "bucket_m3": 1.0,
       "cycle_s": 18,
       "passes": {
-        "ADT": 19
+        "ADT": 20
       }
     },
     {
@@ -103,7 +103,7 @@
       "bucket_m3": 1.6,
       "cycle_s": 20,
       "passes": {
-        "ADT": 12
+        "ADT": 13
       }
     },
     {
@@ -124,7 +124,7 @@
       "bucket_m3": 1.6,
       "cycle_s": 20,
       "passes": {
-        "ADT": 12
+        "ADT": 13
       }
     },
     {

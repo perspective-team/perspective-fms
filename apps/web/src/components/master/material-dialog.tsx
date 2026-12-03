@@ -33,7 +33,7 @@ import { cn } from '@/lib/utils'
 import { emptyForm, formFrom, type MaterialForm, validateMaterialForm } from './material-form'
 
 const KIND_OPTIONS: { kind: MaterialKind; label: string; hint: string }[] = [
-  { kind: 'waste', label: 'Waste', hint: 'Tanah penutup, contoh OB. Satuan BCM.' },
+  { kind: 'waste', label: 'Waste', hint: 'Tanah penutup, contoh OB. Satuan BCM atau ton.' },
   { kind: 'product', label: 'Product', hint: 'Hasil tambang, contoh batubara. Satuan ton atau WMT.' },
 ]
 

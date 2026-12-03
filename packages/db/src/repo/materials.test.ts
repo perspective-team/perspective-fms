@@ -46,10 +46,10 @@ describe.skipIf(skip)('repo material', () => {
     })
   })
 
-  it('CHECK satuan menolak waste bersatuan TON', async () => {
+  it('CHECK satuan menolak waste bersatuan WMT', async () => {
     await withRollback(async (sql) => {
       const err = await sql`
-        INSERT INTO material (code, name, unit, kind) VALUES ('KAPUR', 'Kapur', 'TON', 'waste')`.catch(
+        INSERT INTO material (code, name, unit, kind) VALUES ('KAPUR', 'Kapur', 'WMT', 'waste')`.catch(
         (e: { code?: string }) => e,
       )
       expect((err as { code?: string }).code).toBe('23514')
