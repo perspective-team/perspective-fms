@@ -30,11 +30,12 @@ up-prod: infra ## Server: pull image terbaru dari GHCR lalu jalanin (tanpa build
 dev: infra mapconv ## Develop: web + worker + simulator jalan di laptop (hot reload), mapconv di Docker
 	pnpm dev
 
-# Mac tidak punya GDAL: konversi peta dasar jalan di container mapconv (image worker, harus sudah di-build/pull),
-# folder peta di-mount dari data/local/site-maps (default SITE_MAPS_DIR web di laptop).
+# Mac tidak punya GDAL: konversi peta dasar jalan di container mapconv (image worker). Selalu --build: tag image
+# lama dari `make up`/GHCR belum punya GDAL dan dist/mapconv.js. Folder peta di-mount dari data/local/site-maps
+# (default SITE_MAPS_DIR web di laptop).
 mapconv: infra ## Nyalakan cuma mapconv (konversi peta dasar) di Docker, folder peta di data/local/site-maps
 	@mkdir -p data/local/site-maps
-	$(COMPOSE) -f docker-compose.yml -f infra/compose.dev-mapconv.yml up -d mapconv
+	$(COMPOSE) -f docker-compose.yml -f infra/compose.dev-mapconv.yml up -d --build mapconv
 
 down: ## Matiin semua container (data DB tetap aman)
 	$(COMPOSE) --profile app --profile tools down
