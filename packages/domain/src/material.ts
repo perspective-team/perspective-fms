@@ -11,7 +11,7 @@ export function fuelRatioUnit(unit: MaterialUnit): string {
   return `L/${unitLabel(unit)}`
 }
 
-/** Stripping ratio = total waste (BCM) / total product (ton). Null kalau product 0. */
+/** Stripping ratio = total waste / total product (satuan masing-masing material). Null kalau product 0. */
 export function stripRatio(rows: readonly { kind: MaterialKind; volume: number }[]): number | null {
   let waste = 0
   let product = 0

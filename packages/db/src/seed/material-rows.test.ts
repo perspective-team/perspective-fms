@@ -30,10 +30,26 @@ describe('materialRowsFromProfile', () => {
     expect(sap).toMatchObject({ sort: 3, color: 'chart-3', kind: 'product', unit: 'WMT' })
   })
 
-  it('waste bersatuan TON ditolak', () => {
+  it('kind di material menang: TOPSOIL ton tetap waste', () => {
+    const p: MaterialProfile = {
+      label: 'Ton semua',
+      materials: [
+        { code: 'WASTE', name: 'Waste', unit: 'TON', unit_label: 'ton', kind: 'waste' },
+        { code: 'TOPSOIL', name: 'Top soil', unit: 'TON', unit_label: 'ton', kind: 'waste' },
+        { code: 'LIM', name: 'Limonit', unit: 'TON', unit_label: 'ton', kind: 'product' },
+      ],
+      waste_material: 'WASTE',
+      product_materials: ['LIM'],
+      fuel_ratio_units: {},
+      dump_point_labels: {},
+    }
+    expect(materialRowsFromProfile(p).map((m) => m.kind)).toEqual(['waste', 'waste', 'product'])
+  })
+
+  it('waste bersatuan WMT ditolak', () => {
     const bad: MaterialProfile = {
       label: 'Rusak',
-      materials: [{ code: 'OB', name: 'Overburden', unit: 'TON', unit_label: 'ton' }],
+      materials: [{ code: 'OB', name: 'Overburden', unit: 'WMT', unit_label: 'WMT' }],
       waste_material: 'OB',
       product_materials: [],
       fuel_ratio_units: {},

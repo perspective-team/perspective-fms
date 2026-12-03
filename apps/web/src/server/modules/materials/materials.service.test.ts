@@ -154,7 +154,7 @@ describe.skipIf(skip)('materials service', () => {
 
   it('update: jenis/satuan gabungan tidak cocok 400', async () => {
     await open(async () => {
-      await service.create(LIMESTONE, ACTOR)
+      await service.create({ ...LIMESTONE, unit: 'WMT' }, ACTOR)
       const e = await fail(service.update('LIMESTONE', { kind: 'waste' }, ACTOR))
       expect(e).toMatchObject({ status: 400, code: 'MATERIAL_UNIT_KIND' })
     })

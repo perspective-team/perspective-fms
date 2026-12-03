@@ -11,8 +11,8 @@ Dibuat oleh `tools/wbn/build_wbn.py` dari `data/source/wbn`. Jangan edit manual:
 - Baris data: 16286 masuk, 16285 keluar. Tanggal 2026-10-29 s/d 2026-11-25 (nama file bilang 27 Nov, data berhenti 25 Nov).
 - Dibuang (trip = 0): 2026-11-14 N/S EXC 216 -> ADT 108, WASTE AKSES_TOS_BLB_11.
 - Trip: 62967 sumber, 62967 keluar. Ton (WBN): 2,046,427.5 sumber, 2,046,427.5 keluar (self-check lulus; semua baris Ton (WBN) = trip x 32,5).
-- Kolom Capacity selalu [33.984] t (kolom Ton = trip x 33,984). Kita pakai 32,5 (ton_wbn); ton asli disimpan di ton_raw.
-- **Catatan:** volume di sheet `MTD Outlook` file revenue dihitung dari kolom Ton (33,984 t/trip) / faktor, jadi BCM kita (32,5 t/trip) sekitar 4,4% lebih rendah dari angka Outlook klien.
+- Kolom Capacity selalu [33.984] t (kolom Ton = trip x 33,984), ton asli disimpan di ton_raw. Ton (WBN) = trip x 32,5 disimpan di ton_wbn.
+- **Dipakai:** `ton` = trip x 35.0 t (payload nominal sama rata, keputusan 3 Des 2026). Total ton kita sekitar 7,7% di atas kolom Ton (WBN) dan 3% di atas kolom Ton. `bcm` = ton / faktor, cuma informasi.
 - Kolom Dome ID selalu kosong ({None}): dibuang. Kode dome ada di kolom NG (`ng`).
 - Pit `BLB5` jadi `BLB05`. `status_block` CLOSE BLOCK jadi CLOSE; `status_dome` CLOSE DOME / 'CLOSE ' jadi CLOSE. Remarks '-' jadi null.
 - Material BIOMASS (remarks None) jadi WASTE: 1 baris.
@@ -83,7 +83,7 @@ Dibuat oleh `tools/wbn/build_wbn.py` dari `data/source/wbn`. Jangan edit manual:
 ## Estimasi Revenue -> target
 - `MTD Outlook` baris 5 PLAN (TOFU - BLB, BCM/bulan): SAP 591,097.5, LIM 207,682.9, WASTE 653,547.7.
 - `Resume` VOLUME PLAN Limber (BCM/bulan): WASTE 386,078.4, LIM 122,687.1, SAP 349,186.4.
-- Target per shift = plan bulanan / 60. Ore (LIM/SAP) diubah ke WMT = BCM x faktor; waste tetap BCM. Target aktif site = TOFU - BLB (pit di Daily Prod cuma TF*/BLB*). Plan Limber disimpan di `targets.plan_by_area`.
+- Target per shift = plan bulanan / 60. Semua material diubah ke ton = BCM x faktor. Target aktif site = TOFU - BLB (pit di Daily Prod cuma TF*/BLB*). Plan Limber disimpan di `targets.plan_by_area`.
 
 ## P2H -> p2h-templates.json
 - P2H-ADT: FR.STM.MO-001 rev 003 (10 Maret 2025), 3 seksi, 32 item, kode {'A': 12, 'AA': 20}, kelas ['adt'].
@@ -139,7 +139,7 @@ Dibuat oleh `tools/wbn/build_wbn.py` dari `data/source/wbn`. Jangan edit manual:
 ## Model -> equipment-models.json
 - 7 model generik, satu per TYPE UNIT. Merek/tipe asli tidak ada di data (brand `Generik`). Ukuran dari sheet `Dayrate MTD` (ADT 45T, DT 30T, EXC 20/30/40/50T, Motor Grader 260 HP, Vibratory Roller 12T).
 - Konsumsi BBM `fuel.working_lph` = total liter Fuel / total WH HM per jenis (idle 20%, max 150%, return_ratio 0,5: asumsi). tank_l = isi terbesar sekali isi, dibulatkan ke atas per 50 L (perkiraan kasar).
-- Payload ADT: 32.5 t/trip (WMT untuk LIM/SAP/LAM, BCM = ton / faktor untuk WASTE/TOPSOIL/QUARRY). DTH 30T: 30 t (asumsi, DTH tidak ada di Daily Prod). Kecepatan hauler, bucket, cycle, passes: asumsi kasar untuk simulator.
+- Payload nominal semua hauler: 35.0 t/trip, semua material dalam ton. Kecepatan hauler, bucket, cycle, passes: asumsi kasar untuk simulator.
 
 ## Unit -> units.json
 - 122 unit (cuma ADT + EXC). Per kelas: {'adt': 61, 'excavator': 61}.
@@ -150,13 +150,13 @@ Dibuat oleh `tools/wbn/build_wbn.py` dari `data/source/wbn`. Jangan edit manual:
 - devices: IMEI palsu (86 + 13 digit hash id), FFM/DCM/TAB dikarang dari id.
 
 ## Site -> site.json + commodity-profiles.json
-- Target per shift: {'SAP': 18324.0, 'LIM': 5676.7, 'WASTE': 10892.5} (ore WMT, waste BCM). Strip ratio plan 0.45 BCM/WMT.
-- Fuel ratio aktual (dipakai sebagai target): {'WASTE': 1.03, 'TOPSOIL': 1.03, 'QUARRY': 1.03, 'LIM': 0.49, 'SAP': 0.49, 'LAM': 0.49}.
+- Target per shift: {'SAP': 18324.0, 'LIM': 5676.7, 'WASTE': 22983.1} (ton). Strip ratio plan 0.96 ton/ton.
+- Fuel ratio aktual (dipakai sebagai target): {'WASTE': 0.46, 'TOPSOIL': 0.46, 'QUARRY': 0.46, 'LIM': 0.46, 'SAP': 0.46, 'LAM': 0.46}.
 - schedule, availability, rules: disalin dari site batubara (tidak spesifik batubara). Peta (`map_meta`) menunjuk `data/profiles/wbn/site/site-meta.json` yang dibuat Fase 4.
 - Profil `nickel_wbn` ditulis ke `data/profiles/wbn/commodity-profiles.json` (bentuk sama dengan data/master). Ada field tambahan `kind`, `waste_materials`, `payload_t_per_trip`. Nama LAM belum diketahui.
 
 ## Self-check (assert, semua lulus)
-- Total trip dan ton_wbn production = sumber dikurangi baris yang dibuang.
+- Total trip dan ton_wbn (trip x 32,5) production = sumber dikurangi baris yang dibuang.
 - Total liter fuel = sumber.
 - Semua loader/hauler di production dan semua unit di HM/Fuel ada di units.json.
 - Roster A/B setiap unit ada di operators.json, A != B, dan tidak ada operator dobel dalam satu crew. Fleet: loader excavator, truk ADT.

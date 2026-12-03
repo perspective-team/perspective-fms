@@ -64,19 +64,19 @@
     "per_shift": {
       "SAP": 18324.0,
       "LIM": 5676.7,
-      "WASTE": 10892.5
+      "WASTE": 22983.1
     },
     "per_day": {
       "SAP": 36648.0,
       "LIM": 11353.3,
-      "WASTE": 21784.9
+      "WASTE": 45966.2
     },
     "per_month": {
       "SAP": 1099441.4,
       "LIM": 340600.0,
-      "WASTE": 653547.7
+      "WASTE": 1378985.6
     },
-    "strip_ratio_plan": 0.45,
+    "strip_ratio_plan": 0.96,
     "availability_pct": {
       "PA": 90,
       "MA": 88,
@@ -84,12 +84,12 @@
       "EU": 72
     },
     "fuel_ratio": {
-      "WASTE": 1.03,
-      "TOPSOIL": 1.03,
-      "QUARRY": 1.03,
-      "LIM": 0.49,
-      "SAP": 0.49,
-      "LAM": 0.49
+      "WASTE": 0.46,
+      "TOPSOIL": 0.46,
+      "QUARRY": 0.46,
+      "LIM": 0.46,
+      "SAP": 0.46,
+      "LAM": 0.46
     },
     "max_queue_min_per_cycle": 3.0,
     "match_factor_band": [
@@ -97,9 +97,9 @@
       1.15
     ],
     "units": {
-      "SAP": "WMT",
-      "LIM": "WMT",
-      "WASTE": "BCM"
+      "SAP": "TON",
+      "LIM": "TON",
+      "WASTE": "TON"
     },
     "plan_by_area": {
       "TOFU_BLB": {

@@ -595,7 +595,7 @@ export function OverviewView() {
               sub={tr(
                 'Rencana {0} {1}',
                 fmtNumber(d.stripRatioPlan, 2),
-                `BCM/${unitLabel(d.production.find((p) => p.kind === 'product')?.unit ?? 'TON')}`,
+                `${unitLabel(d.production.find((p) => p.kind === 'waste')?.unit ?? 'BCM')}/${unitLabel(d.production.find((p) => p.kind === 'product')?.unit ?? 'TON')}`,
               )}
               good={null}
             />

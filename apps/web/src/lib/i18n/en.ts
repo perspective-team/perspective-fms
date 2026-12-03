@@ -1948,7 +1948,7 @@ export const EN: Record<string, string> = {
   'Kode 2 sampai 10 karakter: huruf besar, angka, atau garis bawah, diawali huruf.':
     'Code of 2 to 10 characters: capital letters, digits or underscores, starting with a letter.',
   'Nama 2 sampai 60 karakter.': 'Name of 2 to 60 characters.',
-  'Waste wajib BCM. Product pakai TON atau WMT.': 'Waste must use BCM. Product uses TON or WMT.',
+  'Waste pakai BCM atau TON. Product pakai TON atau WMT.': 'Waste uses BCM or TON. Product uses TON or WMT.',
   'Payload harus lebih dari 0 dan maksimal 500.': 'Payload must be more than 0 and at most 500.',
   'Densitas harus lebih dari 0 dan maksimal 10 t/BCM.': 'Density must be more than 0 and at most 10 t/BCM.',
   'Model truk muncul dua kali di tabel payload.': 'A truck model appears twice in the payload table.',
@@ -2002,7 +2002,7 @@ export const EN: Record<string, string> = {
   'Belum diisi': 'Not filled in',
   'Model tanpa payload belum bisa dipakai fleet untuk material ini.':
     'Models without a payload cannot be used by a fleet for this material yet.',
-  'Tanah penutup, contoh OB. Satuan BCM.': 'Overburden, e.g. OB. Unit BCM.',
+  'Tanah penutup, contoh OB. Satuan BCM atau ton.': 'Overburden, e.g. OB. Unit BCM or ton.',
   'Hasil tambang, contoh batubara. Satuan ton atau WMT.': 'Mined product, e.g. coal. Unit ton or WMT.',
   'Belum dipakai': 'Not used yet',
   '{0} fleet, {1} geofence, {2} ritase 30 hari': '{0} fleets, {1} geofences, {2} loads in 30 days',

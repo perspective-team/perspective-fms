@@ -5,48 +5,48 @@
       {
         "code": "WASTE",
         "name": "Waste",
-        "unit": "BCM",
-        "unit_label": "BCM",
+        "unit": "TON",
+        "unit_label": "ton",
         "density_t_per_bcm": 2.11,
         "kind": "waste"
       },
       {
         "code": "LIM",
         "name": "Limonit",
-        "unit": "WMT",
-        "unit_label": "WMT",
+        "unit": "TON",
+        "unit_label": "ton",
         "density_t_per_bcm": 1.64,
         "kind": "product"
       },
       {
         "code": "SAP",
         "name": "Saprolit",
-        "unit": "WMT",
-        "unit_label": "WMT",
+        "unit": "TON",
+        "unit_label": "ton",
         "density_t_per_bcm": 1.86,
         "kind": "product"
       },
       {
         "code": "TOPSOIL",
         "name": "Top soil",
-        "unit": "BCM",
-        "unit_label": "BCM",
+        "unit": "TON",
+        "unit_label": "ton",
         "density_t_per_bcm": 1.4,
         "kind": "waste"
       },
       {
         "code": "QUARRY",
         "name": "Quarry",
-        "unit": "BCM",
-        "unit_label": "BCM",
+        "unit": "TON",
+        "unit_label": "ton",
         "density_t_per_bcm": 2.11,
         "kind": "waste"
       },
       {
         "code": "LAM",
         "name": "LAM",
-        "unit": "WMT",
-        "unit_label": "WMT",
+        "unit": "TON",
+        "unit_label": "ton",
         "density_t_per_bcm": 1.64,
         "kind": "product",
         "note": "Kepanjangan LAM belum diketahui; faktor BCM diasumsikan sama dengan LIM"
@@ -63,18 +63,18 @@
       "SAP",
       "LAM"
     ],
-    "payload_t_per_trip": 32.5,
+    "payload_t_per_trip": 35.0,
     "strip_ratio": {
       "label": "Stripping ratio",
-      "unit": "BCM/WMT"
+      "unit": "ton/ton"
     },
     "fuel_ratio_units": {
-      "WASTE": "L/BCM",
-      "TOPSOIL": "L/BCM",
-      "QUARRY": "L/BCM",
-      "LIM": "L/WMT",
-      "SAP": "L/WMT",
-      "LAM": "L/WMT"
+      "WASTE": "L/ton",
+      "TOPSOIL": "L/ton",
+      "QUARRY": "L/ton",
+      "LIM": "L/ton",
+      "SAP": "L/ton",
+      "LAM": "L/ton"
     },
     "dump_point_labels": {
       "WASTE": "Waste dump",
@@ -84,6 +84,6 @@
       "SAP": "TOS",
       "LAM": "TOS"
     },
-    "notes": "Data asli WBN (29 Okt - 25 Nov 2026). Faktor ton ke BCM dihitung balik dari sheet Outlook file revenue klien."
+    "notes": "Data asli WBN (29 Okt - 25 Nov 2026). Semua material dalam ton, payload nominal 35 t per trip. Faktor ton ke BCM (density) dihitung balik dari sheet Outlook file revenue klien."
   }
 }
