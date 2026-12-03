@@ -171,6 +171,8 @@ export type UiEvent =
           | 'road'
           | 'timezone'
           | 'profile'
+          | 'basemap'
+          | 'overlay'
         id?: string
       }
     }

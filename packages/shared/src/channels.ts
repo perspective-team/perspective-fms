@@ -5,6 +5,8 @@
 export const STREAMS = {
   telemetryRaw: 'tlm:raw',
   ops: 'evt:ops',
+  /** antrean konversi peta dasar (GeoPDF/GeoTIFF jadi tile), lihat `mapconvJobSchema` */
+  mapconvJobs: 'mapconv:jobs',
 } as const
 
 /**
@@ -14,10 +16,12 @@ export const STREAMS = {
 export const STREAM_MAXLEN = {
   telemetryRaw: 500_000,
   ops: 200_000,
+  mapconvJobs: 1000,
 } as const
 
 export const CONSUMER_GROUPS = {
   worker: 'worker',
+  mapconv: 'mapconv',
 } as const
 
 export const CHANNELS = {
