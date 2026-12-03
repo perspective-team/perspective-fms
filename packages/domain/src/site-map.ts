@@ -4,9 +4,9 @@ import { LocalProjection } from './geo'
 export type Bounds = [number, number, number, number]
 
 /** Kotak yang masih dianggap wilayah Indonesia; di luar ini hampir pasti salah georeferensi. */
-const REGION: Bounds = [95, -11.5, 141.5, 6.5]
-/** Batas luas peta dasar (km persegi); drone satu site biasanya di bawah 50. */
-const MAX_AREA_KM2 = 400
+const REGION: Bounds = [94, -11, 142, 6]
+/** Batas luas peta dasar (km persegi). */
+const MAX_AREA_KM2 = 50
 
 /** Kenali tipe file dari byte awal (bukan dari nama/ekstensi): PDF atau TIFF/BigTIFF. */
 export function sniffMapFile(head: Uint8Array): 'pdf' | 'tiff' | null {

@@ -24,6 +24,12 @@ describe('checkExtent', () => {
   })
   it('terlalu luas', () => {
     expect(checkExtent([126, -1, 127, 0])).toBe('AREA_TOO_LARGE')
+    expect(checkExtent([116.8, -0.7, 116.9, -0.6])).toBe('AREA_TOO_LARGE') // sekitar 123 km2
+  })
+  it('batas wilayah 94..142, -11..6', () => {
+    expect(checkExtent([93.9, 0, 94.0, 0.01])).toBe('OUT_OF_REGION')
+    expect(checkExtent([116.8, -11.1, 116.81, -11.09])).toBe('OUT_OF_REGION')
+    expect(checkExtent([116.8, 5.99, 116.81, 6.01])).toBe('OUT_OF_REGION')
   })
 })
 
