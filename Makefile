@@ -6,7 +6,7 @@ COMPOSE := docker compose
 -include .env
 export
 
-.PHONY: help infra up up-prod dev down restart logs ps psql redis-cli migrate migrate-status migrate-new \
+.PHONY: help infra up up-prod dev mapconv down restart logs ps psql redis-cli migrate migrate-status migrate-new \
         db-reset seed seed-prod user-add user-add-prod reset lan-ip capture check sim-check site-data wbn-data
 
 help: ## Daftar perintah
@@ -27,8 +27,14 @@ up-prod: infra ## Server: pull image terbaru dari GHCR lalu jalanin (tanpa build
 	$(COMPOSE) --profile app up -d --no-build --remove-orphans
 	docker image prune -f
 
-dev: infra ## Develop: web + worker + simulator jalan di laptop (hot reload)
+dev: infra mapconv ## Develop: web + worker + simulator jalan di laptop (hot reload), mapconv di Docker
 	pnpm dev
+
+# Mac tidak punya GDAL: konversi peta dasar jalan di container mapconv (image worker, harus sudah di-build/pull),
+# folder peta di-mount dari data/local/site-maps (default SITE_MAPS_DIR web di laptop).
+mapconv: infra ## Nyalakan cuma mapconv (konversi peta dasar) di Docker, folder peta di data/local/site-maps
+	@mkdir -p data/local/site-maps
+	$(COMPOSE) -f docker-compose.yml -f infra/compose.dev-mapconv.yml up -d mapconv
 
 down: ## Matiin semua container (data DB tetap aman)
 	$(COMPOSE) --profile app --profile tools down

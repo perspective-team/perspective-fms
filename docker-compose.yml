@@ -8,6 +8,8 @@ x-app-env: &app-env
   DATABASE_URL: postgres://${POSTGRES_USER:-fms}:${POSTGRES_PASSWORD:-fms_dev_pw}@db:5432/${POSTGRES_DB:-fms}?sslmode=disable
   REDIS_URL: redis://redis:6379
   TZ: UTC
+  # folder peta dasar upload (volume site_maps): dipakai web, worker, mapconv
+  SITE_MAPS_DIR: /data/site-maps
 
 services:
   db:
@@ -29,6 +31,7 @@ services:
       - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
     volumes:
       - db_data:/var/lib/postgresql/data
+    networks: [default, internal]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 3s
@@ -45,6 +48,7 @@ services:
       - redis_data:/data
     ports:
       - "127.0.0.1:${REDIS_PORT:-6380}:6379"
+    networks: [default, internal]
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 3s
@@ -78,6 +82,33 @@ services:
     mem_limit: 1536m
     env_file: .env
     environment: *app-env
+    volumes:
+      - site_maps:/data/site-maps
+    networks: [default, internal]
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  # Konversi peta dasar (GDAL). Image sama dengan worker. Cuma di network `internal` (internal: true): bisa ke
+  # db dan redis, tidak bisa ke internet, jadi file PDF/TIFF upload yang jahat tidak bisa menghubungi luar.
+  mapconv:
+    profiles: ["app"]
+    image: ${FMS_IMAGE_PREFIX:-ghcr.io/perspective-team/perspective-fms}-worker:${FMS_IMAGE_TAG:-latest}
+    # build sama dengan worker: `make dev` (tanpa pull GHCR) tetap dapat image kalau belum ada
+    build:
+      context: .
+      dockerfile: apps/worker/Dockerfile
+    command: ["node", "--enable-source-maps", "dist/mapconv.js"]
+    restart: unless-stopped
+    mem_limit: 2g
+    cpus: 1
+    env_file: .env
+    environment: *app-env
+    volumes:
+      - site_maps:/data/site-maps
+    networks: [internal]
     depends_on:
       db:
         condition: service_healthy
@@ -114,12 +145,20 @@ services:
     environment: *app-env
     ports:
       - "${WEB_DOCKER_PORT:-3200}:3200"
+    volumes:
+      - site_maps:/data/site-maps
+    networks: [default, internal]
     depends_on:
       db:
         condition: service_healthy
       redis:
         condition: service_healthy
 
+networks:
+  internal:
+    internal: true
+
 volumes:
   db_data:
   redis_data:
+  site_maps:
