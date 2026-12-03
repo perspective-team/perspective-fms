@@ -25,9 +25,9 @@ Id unit ditulis seperti di Excel, dirapikan: huruf besar, satu spasi (`ADT 108`,
 | File | Bentuk | Bedanya dengan data batubara |
 | --- | --- | --- |
 | `units.json` | `{ units: UnitMaster[] }` | `initial.node` diisi `build_wbn_site.py` menurut kelas (fleet di front-nya, breakdown/scrap/demob di WS, hauler tanpa fleet di PARK; aturan kelas lain masih ada di skrip tapi tidak terpakai sejak cuma ADT + EXC). Roster: satu operator paling banyak satu slot roster di seluruh site, dan `crew` operator di `operators.json` sama dengan slot itu (tablet menyaring roster per crew shift). Tambahan: `type_unit`, `type_guessed`, `department`, `area` (TOFU/LIMBER/SUPPORT/MANAGEMENT), `source` (sheet asal), `status_hint` (`scrap`/`demob`/null), `hm_remarks`, `initial.todo`. Kelas baru: `adt`, `wheel_loader`, `compactor`, `tower_light`, `genset`, `manhaul`, `support` (perlu migration Fase 3; profil wbn sekarang cuma memakai `adt` dan `excavator`, kelas lain tetap ada di skema). |
-| `equipment-models.json` | `{ models: EquipmentModel[] }` | Model generik per TYPE UNIT (`brand: "Generik"`). Tambahan: `type_unit`, `fuel_basis`, `payload_unit` (WMT/BCM per material). Model `UNKNOWN` untuk unit yang jenisnya tidak diketahui. |
+| `equipment-models.json` | `{ models: EquipmentModel[] }` | Model generik per TYPE UNIT (`brand: "Generik"`). Tambahan: `type_unit`, `fuel_basis`, `payload_unit` (TON untuk semua material). Model `UNKNOWN` untuk unit yang jenisnya tidak diketahui. |
 | `operators.json` | `{ operators: OperatorMaster[], staff: [] }` | Tanpa `simper` dan `sim_profile`. Tambahan: `primary_class`, `shifts_seen`. `role`: `driver` atau `operator`. `pin_demo` 1234. |
-| `fleets.json` | `{ fleets: FleetMaster[] }` | 17 fleet; yang tanpa ADT (F16, F17) nonaktif. Kalibrasi dihitung seperti `tools/master/generate_master.py` (ADT 32,5 t). Tambahan: `pit`, `dump`, `observed` (trip, ton, BCM per truk dan shift di 25 Nov). |
+| `fleets.json` | `{ fleets: FleetMaster[] }` | 17 fleet; yang tanpa ADT (F16, F17) nonaktif. Kalibrasi dihitung seperti `tools/master/generate_master.py` (ADT 35 t). Tambahan: `pit`, `dump`, `observed` (trip, ton, ton_wbn per truk dan shift di 25 Nov). |
 | `site.json` | sama dengan `data/master/site.json` | Tambahan `targets.units`, `targets.plan_by_area`, `targets.fuel_ratio_basis`. `map_meta` menunjuk `data/profiles/wbn/site/site-meta.json`. |
 | `demo-scenarios.json`, `quick-messages.json` | sama | Skenario cuma SCN-04 dan SCN-05 (yang lain memakai id unit batubara). Nama tempat di pesan cepat diganti nama WBN. |
 | `commodity-profiles.json` | `{ nickel_wbn: MaterialProfile }` | Tambahan `materials[].kind` (`waste`/`product`), `waste_materials`, `payload_t_per_trip`. |
@@ -70,9 +70,10 @@ Dataset besar ditulis `{ "rows": [ ... ] }`, satu record per baris.
 | `remarks` | string/null | HGS, BRK, QUARRY, LIM, BOULDER, SAP, INPIT, TPSL |
 | `dump` | string | nama dump/disposal, dirapikan |
 | `trips` | int | jumlah trip (> 0) |
-| `ton_wbn` | number | trips x 32,5 (dipakai) |
+| `ton` | number | trips x 35 (payload nominal, dipakai seed) |
+| `ton_wbn` | number | trips x 32,5 (kolom Ton (WBN) klien, cuma cek sumber) |
 | `ton_raw` | number | kolom Ton asli (trips x 33,984) |
-| `bcm` | number | ton_wbn / faktor (WASTE & QUARRY 2,11, LIM & LAM 1,64, SAP 1,86, TOPSOIL 1,4) |
+| `bcm` | number | ton / faktor, informasi saja (WASTE & QUARRY 2,11, LIM & LAM 1,64, SAP 1,86, TOPSOIL 1,4) |
 | `status_block`, `status_dome` | string/null | `CLOSE` / `CONTINUE` |
 | `blasting` | bool | blok hasil peledakan |
 | `ng` | string/null | kode dome |

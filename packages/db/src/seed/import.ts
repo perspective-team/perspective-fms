@@ -38,6 +38,8 @@ type ProdRow = {
   remarks: string | null
   dump: string
   trips: number
+  /** trip x payload nominal (35 t), angka produksi yang dipakai */
+  ton: number
   ton_wbn: number
   ton_raw: number
   bcm: number
@@ -343,7 +345,7 @@ export async function seedImportedHistory(sql: Db, opts: { seed: number }): Prom
       const fleet = fleetByLoader.get(r.loader)
       const nominal = nominalOf(fleet)
       const haulM = Math.round((fleet?.calibration.haul_km ?? avgCal.haul_km) * 1000)
-      const qtys = splitPayload(materialUnit.get(r.material) === 'BCM' ? r.bcm : r.ton_wbn, r.trips)
+      const qtys = splitPayload(materialUnit.get(r.material) === 'BCM' ? r.bcm : r.ton, r.trips)
       const lgf = nameMap.loading.by_loader[r.loader] ?? nameMap.loading.by_pit[r.pit] ?? null
       const dgf = nameMap.dump[r.dump] ?? null
       for (let i = 0; i < r.trips; i++) {

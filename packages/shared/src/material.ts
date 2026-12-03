@@ -16,9 +16,9 @@ export type MaterialColor = (typeof MATERIAL_COLORS)[number]
 
 export const MATERIAL_CODE_RE = /^[A-Z][A-Z0-9_]{1,9}$/
 
-/** Waste (tanah penutup) wajib BCM, product (hasil tambang) ton atau WMT, supaya SR dan fuel ratio tetap benar. */
+/** Waste (tanah penutup) BCM atau ton, product (hasil tambang) ton atau WMT. WMT khusus product (bijih basah). */
 export const UNITS_BY_KIND: Record<MaterialKind, readonly MaterialUnit[]> = {
-  waste: ['BCM'],
+  waste: ['BCM', 'TON'],
   product: ['TON', 'WMT'],
 }
 
@@ -30,7 +30,7 @@ export function unitAllowed(kind: MaterialKind, unit: MaterialUnit): boolean {
 export const MATERIAL_MSG = {
   code: 'Kode 2 sampai 10 karakter: huruf besar, angka, atau garis bawah, diawali huruf.',
   name: 'Nama 2 sampai 60 karakter.',
-  unitKind: 'Waste wajib BCM. Product pakai TON atau WMT.',
+  unitKind: 'Waste pakai BCM atau TON. Product pakai TON atau WMT.',
   payload: 'Payload harus lebih dari 0 dan maksimal 500.',
   density: 'Densitas harus lebih dari 0 dan maksimal 10 t/BCM.',
   modelDup: 'Model truk muncul dua kali di tabel payload.',
