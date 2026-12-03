@@ -1716,7 +1716,9 @@ export class SimEngine {
     }
     if (isHauler(u.cls)) {
       if (m.payload_source === 'plm') msg.payload = u.loaded ? Math.round(u.payload * 10) / 10 : 0
-      else if (u.phase === 'dump' && u.loaded) msg.payload = Math.round(u.payload * 10) / 10
+      // model nominal (WBN) tidak punya sensor muatan: worker pakai payload nominal x ritase
+      else if (m.payload_source !== 'nominal' && u.phase === 'dump' && u.loaded)
+        msg.payload = Math.round(u.payload * 10) / 10
     }
     if (u.dms) {
       msg.dms = u.dms
