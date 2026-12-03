@@ -52,11 +52,11 @@ Anti-sasaran (gagal walau "jalan"):
 
 ## 4. Pendekatan yang dipertimbangkan
 
-| | A. Server + GDAL jadi tile (dipilih) | B. Browser (pdf.js) jadi 1 gambar | C. Hanya GeoTIFF |
-| --- | --- | --- | --- |
-| Ketajaman | Sampai zoom 20 (~15 cm/px) | Maks ~4.096 px untuk seluruh site | Sama dengan A |
-| Beban tablet | Cuma tile yang terlihat | 1 gambar besar di memori GPU | Sama dengan A |
-| Risiko | Dependency GDAL, isolasi proses | Parser koordinat PDF buatan sendiri (2 standar: OGC dan ISO 32000) | Klien harus export ulang |
+|              | A. Server + GDAL jadi tile (dipilih) | B. Browser (pdf.js) jadi 1 gambar                                  | C. Hanya GeoTIFF         |
+| ------------ | ------------------------------------ | ------------------------------------------------------------------ | ------------------------ |
+| Ketajaman    | Sampai zoom 20 (~15 cm/px)           | Maks ~4.096 px untuk seluruh site                                  | Sama dengan A            |
+| Beban tablet | Cuma tile yang terlihat              | 1 gambar besar di memori GPU                                       | Sama dengan A            |
+| Risiko       | Dependency GDAL, isolasi proses      | Parser koordinat PDF buatan sendiri (2 standar: OGC dan ISO 32000) | Klien harus export ulang |
 
 Dipilih A oleh Abel: satu-satunya yang tajam dan ringan sekaligus, GDAL membaca kedua standar GeoPDF.
 

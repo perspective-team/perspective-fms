@@ -68,6 +68,7 @@
 - [ ] **Step 2:** `pnpm --filter @fms/domain test site-map` gagal (modul belum ada).
 - [ ] **Step 3: Implement** helper di atas. `maxZoomFor`: z = log2(156543.03 * cos(lat) / mpp), dibulatkan ke atas, clamp 14..20. Luas pakai pendekatan meter lokal (`LocalProjection` dari `geo.ts`) di tengah bounds.
 - [ ] **Step 4: Migration** `20261204000000_site_map_import.sql`:
+
   ```sql
   -- migrate:up
   CREATE TABLE site_basemap (
