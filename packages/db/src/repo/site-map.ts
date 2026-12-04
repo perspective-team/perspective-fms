@@ -5,7 +5,8 @@ import type { Db } from '../client'
 /**
  * Ambil job: `queued` (atau `processing` sisa percobaan yang melempar error, diulang dari entri tertunda) jadi
  * `processing`. Aman karena cuma satu konsumen dan job diproses berurutan; `processing` milik proses yang mati sudah
- * jadi `failed` oleh `failInterruptedBasemaps` saat start. null = baris tidak ada atau sudah selesai (job dilewati).
+ * jadi `failed` oleh `failInterruptedBasemaps` saat start. Syarat: mapconv jalan satu replika saja.
+ * null = baris tidak ada atau sudah selesai (job dilewati).
  */
 export async function claimBasemap(sql: Db, id: string): Promise<{ sourceKind: 'pdf' | 'tiff' } | null> {
   const [row] = await sql<{ sourceKind: 'pdf' | 'tiff' }[]>`

@@ -16,7 +16,7 @@ prep)
   # 20000 px lebar untuk 6,4 km (sekitar 0,32 m/px, zoom maks 19)
   gdal_translate -q -a_srs EPSG:4326 -a_ullr 116.82 -0.597268 116.877496 -0.64 -outsize 20000 0 \
     -co COMPRESS=JPEG -co TILED=YES data/site/basemap-light@2x.webp "$B/big.tif"
-  # halaman 20000 pt (72 DPI): batas 20000 px yang menentukan resolusi render
+  # halaman 20000 pt (72 DPI): batas PDF_MAX_PX di convert.ts yang menentukan resolusi render
   gdal_translate -q -of PDF -co DPI=72 "$B/big.tif" "$B/big.pdf"
   ls -l "$B"
   ;;

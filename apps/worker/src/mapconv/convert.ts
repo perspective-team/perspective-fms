@@ -21,8 +21,12 @@ const M_PER_DEG = 111_320
 const Z20_RES = 0.14929107086948487
 /** Detail PDF dirender sampai sekitar 25 cm/px. */
 const PDF_TARGET_MPP = 0.25
-/** Sisi terpanjang halaman PDF yang dirender, batas waktu dan memori. */
-const PDF_MAX_PX = 20_000
+/**
+ * Sisi terpanjang halaman PDF yang dirender. Render PDF (poppler) lambat dan hampir satu core: 20000 px lewat batas
+ * 15 menit per langkah (benchmark scripts/bench-mapconv.sh). Peta drone resolusi tinggi sebaiknya diupload sebagai
+ * GeoTIFF (format yang juga disarankan Avenza); UI menyarankan itu saat PDF gagal TIMEOUT.
+ */
+const PDF_MAX_PX = 8000
 /** DPI bawaan GDAL kalau resolusi asli gambar di PDF tidak terdeteksi. */
 const GDAL_DEFAULT_DPI = 150
 
