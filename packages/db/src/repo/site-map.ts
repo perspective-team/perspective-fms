@@ -2,11 +2,15 @@
 import type { BasemapErrorCode } from '@fms/shared'
 import type { Db } from '../client'
 
-/** Ambil job: `queued` jadi `processing`. null = baris tidak ada atau bukan `queued` (job dilewati). */
+/**
+ * Ambil job: `queued` (atau `processing` sisa percobaan yang melempar error, diulang dari entri tertunda) jadi
+ * `processing`. Aman karena cuma satu konsumen dan job diproses berurutan; `processing` milik proses yang mati sudah
+ * jadi `failed` oleh `failInterruptedBasemaps` saat start. null = baris tidak ada atau sudah selesai (job dilewati).
+ */
 export async function claimBasemap(sql: Db, id: string): Promise<{ sourceKind: 'pdf' | 'tiff' } | null> {
   const [row] = await sql<{ sourceKind: 'pdf' | 'tiff' }[]>`
     UPDATE site_basemap SET status = 'processing', error_code = NULL, updated_at = now()
-    WHERE id = ${id} AND status = 'queued'
+    WHERE id = ${id} AND status IN ('queued', 'processing')
     RETURNING source_kind`
   return row ?? null
 }

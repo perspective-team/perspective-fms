@@ -10,8 +10,18 @@ import {
   markBasemapFailed,
   markBasemapReady,
 } from '@fms/db'
-import { type BasemapErrorCode, CHANNELS, type UiEvent } from '@fms/shared'
+import {
+  type BasemapErrorCode,
+  CHANNELS,
+  CONSUMER_GROUPS,
+  type MapconvJob,
+  mapconvJobSchema,
+  STREAM_DATA_FIELD,
+  STREAMS,
+  type UiEvent,
+} from '@fms/shared'
 import type { Redis } from '@fms/shared/redis'
+import type { StreamReply } from '../entries'
 import { convert } from './convert'
 import { MapconvError } from './gdal'
 
@@ -43,8 +53,8 @@ async function publishChanged(ctx: JobCtx, id: string): Promise<void> {
 }
 
 /**
- * Proses satu job: `queued` -> `processing` -> `ready`/`failed`. false = baris tidak ada atau bukan `queued`
- * (job lama/duplikat), dilewati. Sukses: file asli dihapus; gagal: file asli disimpan (dibersihkan setelah 7 hari).
+ * Proses satu job: `queued` -> `processing` -> `ready`/`failed`. false = baris tidak ada atau sudah selesai
+ * (job lama/duplikat), dilewati. Kalau melempar (mis. DB putus), entri diulang dan baris `processing` diambil lagi. Sukses: file asli dihapus; gagal: file asli disimpan (dibersihkan setelah 7 hari).
  */
 export async function processJob(sql: Db, id: string, ctx: JobCtx): Promise<boolean> {
   const row = await claimBasemap(sql, id)
@@ -69,6 +79,61 @@ export async function processJob(sql: Db, id: string, ctx: JobCtx): Promise<bool
   }
   await publishChanged(ctx, id)
   return true
+}
+
+type StreamNames = { stream: string; group: string; consumer: string }
+const MAPCONV_STREAM: StreamNames = {
+  stream: STREAMS.mapconvJobs,
+  group: CONSUMER_GROUPS.mapconv,
+  // satu container: nama tetap, jadi entri tertunda milik proses lama terbaca lagi saat start
+  consumer: 'mapconv',
+}
+
+/** Buat consumer group dari awal stream ('0'): job yang diantre sebelum mapconv pernah jalan tetap terbaca. */
+export async function ensureGroup(redis: Redis, names: StreamNames = MAPCONV_STREAM): Promise<void> {
+  try {
+    await redis.xgroup('CREATE', names.stream, names.group, '0', 'MKSTREAM')
+  } catch (err) {
+    if (!String(err).includes('BUSYGROUP')) throw err
+  }
+}
+
+/**
+ * Baca maksimal satu entri dari `cursor` ('0' = entri tertunda milik consumer ini, '>' = baru), jalankan `handle`,
+ * lalu XACK. Kembalikan cursor berikutnya: '>' setelah antrean tertunda habis. `handle` melempar = entri tidak
+ * di-ACK (tetap tertunda); pemanggil kembali ke cursor '0' supaya entri itu dicoba lagi.
+ */
+export async function consumeStep(
+  redis: Redis,
+  cursor: string,
+  handle: (job: MapconvJob | null, entryId: string) => Promise<void>,
+  names: StreamNames = MAPCONV_STREAM,
+  blockMs = 5000,
+): Promise<string> {
+  // BLOCK tidak berlaku untuk cursor '0' (entri tertunda langsung dibalas, boleh kosong)
+  const res = (await redis.xreadgroup(
+    'GROUP',
+    names.group,
+    names.consumer,
+    'COUNT',
+    1,
+    'BLOCK',
+    blockMs,
+    'STREAMS',
+    names.stream,
+    cursor,
+  )) as StreamReply
+  const msgs = res?.[0]?.[1] ?? []
+  for (const [entryId, fields] of msgs) {
+    let raw: unknown = null
+    try {
+      raw = JSON.parse(fields ? (fields[fields.indexOf(STREAM_DATA_FIELD) + 1] ?? 'null') : 'null')
+    } catch {}
+    const job = mapconvJobSchema.safeParse(raw)
+    await handle(job.success ? job.data : null, entryId)
+    await redis.xack(names.stream, names.group, entryId)
+  }
+  return cursor === '0' && msgs.length === 0 ? '>' : cursor
 }
 
 /** Saat start: job `processing` yatim (container mati di tengah) jadi `failed` + `INTERRUPTED`. */

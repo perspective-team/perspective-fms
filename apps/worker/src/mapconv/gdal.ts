@@ -24,6 +24,7 @@ const GDAL_ENV = {
   PATH: process.env.PATH ?? '/usr/local/bin:/usr/bin:/bin',
   GDAL_PAM_ENABLED: 'NO',
   GDAL_CACHEMAX: '256',
+  GDAL_NUM_THREADS: 'ALL_CPUS',
   CPL_VSIL_CURL_ALLOWED_EXTENSIONS: 'none',
   GDAL_HTTP_TIMEOUT: '1',
   GDAL_SKIP: 'WMS WMTS WCS HTTP DAAS EEDA EEDAI PLMOSAIC OGCAPI STACIT STACTA NGW ESRIC',
@@ -49,7 +50,9 @@ export function runGdal(
       (err, stdout, stderr) => {
         if (!err) return resolve(stdout)
         if (err.killed) return reject(new MapconvError('TIMEOUT', `${cmd} lewat batas waktu`))
-        reject(new Error(`${cmd} gagal: ${stderr.trim() || err.message}`))
+        // sinyal (mis. SIGKILL dari OOM killer) ikut di pesan, tercatat di log processJob
+        const sig = err.signal ? ` (sinyal ${err.signal})` : ''
+        reject(new Error(`${cmd} gagal${sig}: ${stderr.trim() || err.message}`))
       },
     )
   })

@@ -8,7 +8,7 @@ import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { resolveRepoPath } from '@fms/shared/config'
 import { describe, expect, it } from 'vitest'
-import { convert } from './convert'
+import { convert, pdfRenderDpi } from './convert'
 import { MapconvError, runGdal } from './gdal'
 
 const hasGdal = (() => {
@@ -33,6 +33,22 @@ async function codeOf(p: Promise<unknown>): Promise<string> {
   }
 }
 
+describe('pdfRenderDpi', () => {
+  it('never renders above the native image resolution', () => {
+    // fixture: gambar 1024 px di halaman 512 pt (144 DPI), target 25 cm/px minta ~3600 DPI
+    expect(pdfRenderDpi(6400, { size: [1024, 756], detectedDpi: 144 })).toBe(144)
+  })
+  it('uses the 25 cm/px target when GDAL did not detect a native DPI', () => {
+    // halaman A0 landscape (3370 x 2384 pt) untuk 7 km: target 72 * 28000 / 3370 = 598 DPI, dipotong batas 20000 px
+    const dpi = pdfRenderDpi(7000, { size: [7021, 4967], detectedDpi: 150 })
+    expect((3370 * dpi) / 72).toBeLessThanOrEqual(20_000)
+    expect(dpi).toBe(427)
+  })
+  it('clamps to 72 DPI at the low end', () => {
+    expect(pdfRenderDpi(100, { size: [1000, 1000], detectedDpi: 150 })).toBe(72)
+  })
+})
+
 describe.skipIf(!hasGdal)('convert', () => {
   const run = async (input: string) => {
     const dir = await mkdtemp(join(tmpdir(), 'mapconv-'))
@@ -40,16 +56,18 @@ describe.skipIf(!hasGdal)('convert', () => {
     return { out, res: await convert(input, out, dir, input.endsWith('.pdf') ? 'pdf' : 'tiff') }
   }
 
-  for (const [name, file] of [
-    ['geopdf', 'test-bka.pdf'],
-    ['geotiff', 'test-bka.tif'],
+  // GeoPDF fixture diperkecil 25% (1024 px untuk 6,4 km, ~6,25 m/px): render tidak melebihi resolusi asli,
+  // jadi zoom maks 15; GeoTIFF 4096 px (~1,56 m/px) zoom maks 17
+  for (const [name, file, maxZoom] of [
+    ['geopdf', 'test-bka.pdf', 15],
+    ['geotiff', 'test-bka.tif', 17],
   ] as const) {
     it(`convert accepts ${name}`, { timeout: 300_000 }, async () => {
       const { out, res } = await run(fixture(file))
       res.bounds.forEach((v, i) => {
         expect(Math.abs(v - (EXPECTED[i] as number))).toBeLessThan(0.001)
       })
-      expect(res.maxZoom).toBe(17)
+      expect(res.maxZoom).toBe(maxZoom)
       expect(existsSync(out)).toBe(true)
       const db = new DatabaseSync(out, { readOnly: true })
       const row = db.prepare('SELECT count(*) AS n FROM tiles').get() as { n: number }

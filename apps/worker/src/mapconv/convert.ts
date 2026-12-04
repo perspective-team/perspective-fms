@@ -13,7 +13,7 @@ type GdalInfo = {
   coordinateSystem?: { wkt?: string }
   geoTransform?: number[]
   wgs84Extent?: { coordinates: number[][][] }
-  metadata?: { SUBDATASETS?: Record<string, string> }
+  metadata?: { ''?: { DPI?: string }; SUBDATASETS?: Record<string, string> }
 }
 
 const M_PER_DEG = 111_320
@@ -21,8 +21,23 @@ const M_PER_DEG = 111_320
 const Z20_RES = 0.14929107086948487
 /** Detail PDF dirender sampai sekitar 25 cm/px. */
 const PDF_TARGET_MPP = 0.25
-/** gdalinfo PDF di 72 DPI: lebar raster = lebar halaman dalam point. */
-const DPI72 = ['--config', 'GDAL_PDF_DPI', '72']
+/** Sisi terpanjang halaman PDF yang dirender, batas waktu dan memori. */
+const PDF_MAX_PX = 20_000
+/** DPI bawaan GDAL kalau resolusi asli gambar di PDF tidak terdeteksi. */
+const GDAL_DEFAULT_DPI = 150
+
+/**
+ * DPI render PDF: target 25 cm/px, tidak melebihi resolusi asli gambar (GDAL mendeteksinya untuk PDF satu gambar),
+ * dibatasi 72..600 dan sisi terpanjang <= 20000 px.
+ */
+export function pdfRenderDpi(widthM: number, info: { size: [number, number]; detectedDpi: number }): number {
+  const pagePts = info.size.map((px) => (px * 72) / info.detectedDpi) as [number, number]
+  // shortcut: DPI 150 dianggap "tidak terdeteksi" (nilai bawaan GDAL), gambar asli 150 DPI jadi tidak dibatasi
+  const native = info.detectedDpi === GDAL_DEFAULT_DPI ? Number.POSITIVE_INFINITY : info.detectedDpi
+  const target = Math.round((72 * (widthM / PDF_TARGET_MPP)) / pagePts[0])
+  const dpi = Math.min(600, Math.max(72, Math.min(target, native)))
+  return Math.min(dpi, Math.floor((PDF_MAX_PX * 72) / Math.max(...pagePts)))
+}
 
 /** File upload dibuka cuma dengan driver ini (bukan tebakan GDAL dari isi file, mis. XML VRT yang menunjuk file lain). */
 const SOURCE_DRIVERS = ['-if', 'PDF', '-if', 'GTiff']
@@ -30,7 +45,8 @@ const DRIVER_OF = { pdf: 'PDF', tiff: 'GTiff' } as const
 
 async function gdalInfo(file: string, drivers: string[]): Promise<GdalInfo> {
   try {
-    return JSON.parse(await runGdal('gdalinfo', [...DPI72, ...drivers, '-json', file])) as GdalInfo
+    // tanpa GDAL_PDF_DPI: GDAL memakai resolusi asli gambar PDF (metadata DPI), dipakai pdfRenderDpi
+    return JSON.parse(await runGdal('gdalinfo', [...drivers, '-json', file])) as GdalInfo
   } catch (err) {
     if (err instanceof MapconvError) throw err
     throw new MapconvError('UNREADABLE', (err as Error).message)
@@ -80,15 +96,15 @@ export async function convert(
   const lat = (srcBounds[1] + srcBounds[3]) / 2
   const widthM = (srcBounds[2] - srcBounds[0]) * M_PER_DEG * Math.cos((lat * Math.PI) / 180)
   const isPdf = info.driverShortName === 'PDF'
-  const pdfDpi = Math.round((72 * (widthM / PDF_TARGET_MPP)) / info.size[0])
-  const dpi = isPdf ? Math.min(600, Math.max(72, pdfDpi)) : 72
+  const detectedDpi = Number(info.metadata?.['']?.DPI ?? GDAL_DEFAULT_DPI)
+  const dpi = isPdf ? pdfRenderDpi(widthM, { size: info.size, detectedDpi }) : detectedDpi
   const cfg = isPdf ? ['--config', 'GDAL_PDF_DPI', String(dpi)] : []
-  const mpp = widthM / ((info.size[0] * dpi) / 72)
+  const mpp = widthM / ((info.size[0] * dpi) / detectedDpi)
   if (!Number.isFinite(mpp) || mpp <= 0) throw new MapconvError('UNREADABLE', 'resolusi raster tidak valid')
 
   // 4. proyeksi ke Web Mercator sebagai VRT (tanpa file antara raksasa)
   const vrt = join(tmpDir, 'warp.vrt')
-  const warp = '-q -of VRT -t_srs EPSG:3857 -r bilinear -dstalpha'.split(' ')
+  const warp = '-q -of VRT -t_srs EPSG:3857 -r bilinear -dstalpha -wo NUM_THREADS=ALL_CPUS'.split(' ')
   await runGdal('gdalwarp', [...cfg, ...SOURCE_DRIVERS, ...warp, src, vrt])
 
   // 5. tile WebP; lebih halus dari zoom 20 di-downsample ke zoom 20

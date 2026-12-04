@@ -4,11 +4,13 @@ import { existsSync } from 'node:fs'
 import { mkdir, mkdtemp, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import type { Db } from '@fms/db'
+import { claimBasemap, type Db } from '@fms/db'
 import { dbReady, withRollback } from '@fms/db/test-db'
+import { STREAM_DATA_FIELD } from '@fms/shared'
 import { loadRootEnv } from '@fms/shared/config'
-import { describe, expect, it } from 'vitest'
-import { cleanOrphans, recoverInterrupted } from './jobs'
+import { createRedis, type Redis } from '@fms/shared/redis'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { cleanOrphans, consumeStep, ensureGroup, recoverInterrupted } from './jobs'
 
 loadRootEnv()
 const ready = await dbReady()
@@ -34,6 +36,15 @@ describe.skipIf(skip)('mapconv jobs', () => {
     })
   })
 
+  it('claimBasemap retakes a processing row left by a failed attempt, skips finished rows', async () => {
+    await withRollback(async (sql) => {
+      await insert(sql, 'BM-9004', 'processing')
+      await insert(sql, 'BM-9005', 'ready')
+      expect(await claimBasemap(sql, 'BM-9004')).toEqual({ sourceKind: 'pdf' })
+      expect(await claimBasemap(sql, 'BM-9005')).toBeNull()
+    })
+  })
+
   it('cleanOrphans deletes files without rows', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'site-maps-'))
     await mkdir(join(dir, 'tiles'))
@@ -50,5 +61,53 @@ describe.skipIf(skip)('mapconv jobs', () => {
     expect(existsSync(orphan)).toBe(false)
     expect(existsSync(kept)).toBe(true)
     expect(existsSync(keptParts)).toBe(true)
+  })
+})
+
+// Redis lokal project ini; stream uji sekali pakai (bukan nama produksi), dihapus setelah tes
+describe.skipIf(!process.env.REDIS_URL)('mapconv stream', () => {
+  const names = {
+    stream: `test:mapconv:${process.pid}:${Date.now()}`,
+    group: 'test-mapconv',
+    consumer: 'test',
+  }
+  let redis: Redis
+  const add = (id: string) =>
+    redis.xadd(names.stream, '*', STREAM_DATA_FIELD, JSON.stringify({ basemapId: id }))
+
+  beforeAll(() => {
+    redis = createRedis('mapconv-test')
+  })
+  afterAll(async () => {
+    await redis.del(names.stream)
+    await redis.quit()
+  })
+
+  it('ensureGroup delivers jobs queued before the group existed', async () => {
+    await add('BM-9101')
+    await ensureGroup(redis, names)
+    await ensureGroup(redis, names)
+    const seen: string[] = []
+    const handle = async (job: { basemapId: string } | null) => {
+      seen.push(job?.basemapId ?? 'rusak')
+    }
+    const cursor = await consumeStep(redis, '0', handle, names, 100)
+    expect(cursor).toBe('>')
+    await consumeStep(redis, cursor, handle, names, 100)
+    expect(seen).toEqual(['BM-9101'])
+  })
+
+  it('a job whose handler throws stays pending and is retried from cursor 0', async () => {
+    await ensureGroup(redis, names)
+    await add('BM-9102')
+    const fail = async () => {
+      throw new Error('db down')
+    }
+    await expect(consumeStep(redis, '>', fail, names, 100)).rejects.toThrow('db down')
+    const seen: string[] = []
+    await consumeStep(redis, '0', async (job) => void seen.push(job?.basemapId ?? 'rusak'), names, 100)
+    expect(seen).toEqual(['BM-9102'])
+    const [pending] = (await redis.xpending(names.stream, names.group)) as [number]
+    expect(pending).toBe(0)
   })
 })

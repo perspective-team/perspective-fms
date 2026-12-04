@@ -14,7 +14,7 @@ mkdir -p "$OUT"
 # GeoTIFF: 4096 px untuk 6,4 km (sekitar 1,56 m/px, zoom maks 17), JPEG supaya kecil
 gdal_translate -q -a_srs EPSG:4326 -a_ullr 116.82 -0.597268 116.877496 -0.64 \
   -co COMPRESS=JPEG -co JPEG_QUALITY=85 "$SRC" "$OUT/test-bka.tif"
-# GeoPDF: diperkecil 25%, halaman 512 pt (DPI 144) supaya render 600 DPI juga jatuh di zoom maks 17
+# GeoPDF: diperkecil 25% (1024 px, halaman 512 pt, 144 DPI); dirender di resolusi aslinya, jadi zoom maks 15
 gdal_translate -q -of PDF -outsize 25% 25% -co DPI=144 "$OUT/test-bka.tif" "$OUT/test-bka.pdf"
 # PDF tanpa koordinat: dari gambar tanpa SRS (seperti hasil scan biasa). Image worker tidak punya driver PNG,
 # jadi gambar antaranya TIFF polos.
