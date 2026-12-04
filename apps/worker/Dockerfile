@@ -16,6 +16,12 @@ RUN --mount=type=cache,id=fms-pnpm-store,target=/pnpm/store pnpm --filter @fms/w
  && pnpm --filter @fms/worker deploy --prod --legacy /out \
  && cp -r apps/worker/dist /out/dist
 
+# Tes konverter peta (`make mapconv-test`): stage build (dependency dev + vitest) ditambah GDAL. Bukan target
+# default, jadi image produksi tidak ikut membawanya.
+FROM build AS mapconv-test
+RUN apk add --no-cache gdal-tools gdal-driver-pdf gdal-driver-webp
+WORKDIR /repo/apps/worker
+
 FROM node:24-alpine AS runtime
 ENV NODE_ENV=production FMS_ROOT=/app TZ=UTC
 WORKDIR /app

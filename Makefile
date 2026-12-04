@@ -6,7 +6,7 @@ COMPOSE := docker compose
 -include .env
 export
 
-.PHONY: help infra up up-prod dev mapconv down restart logs ps psql redis-cli migrate migrate-status migrate-new \
+.PHONY: help infra up up-prod dev mapconv mapconv-test down restart logs ps psql redis-cli migrate migrate-status migrate-new \
         db-reset seed seed-prod user-add user-add-prod reset lan-ip capture check sim-check site-data wbn-data
 
 help: ## Daftar perintah
@@ -36,6 +36,14 @@ dev: infra mapconv ## Develop: web + worker + simulator jalan di laptop (hot rel
 mapconv: infra ## Nyalakan cuma mapconv (konversi peta dasar) di Docker, folder peta di data/local/site-maps
 	@mkdir -p data/local/site-maps
 	$(COMPOSE) -f docker-compose.yml -f infra/compose.dev-mapconv.yml up -d --build mapconv
+
+# Tes konverter peta butuh GDAL (tidak ada di Mac): jalan di stage `mapconv-test` image worker, pakai DB Docker
+# lewat network internal project ini. Di Mac `pnpm test` melewati tes GDAL.
+mapconv-test: infra ## Tes konverter peta dasar (GDAL) di container
+	docker build -f apps/worker/Dockerfile --target mapconv-test -t fms-mapconv-test .
+	docker run --rm --network $(or $(COMPOSE_PROJECT_NAME),perspective-fms)_internal \
+	  -e DATABASE_URL=postgres://$(or $(POSTGRES_USER),fms):$(or $(POSTGRES_PASSWORD),fms_dev_pw)@db:5432/$(or $(POSTGRES_DB),fms) \
+	  fms-mapconv-test /repo/node_modules/.bin/vitest run src/mapconv
 
 down: ## Matiin semua container (data DB tetap aman)
 	$(COMPOSE) --profile app --profile tools down
