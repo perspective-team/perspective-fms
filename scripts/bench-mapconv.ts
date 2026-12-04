@@ -7,5 +7,7 @@ import { convert } from '../apps/worker/src/mapconv/convert'
 const [file, kind] = process.argv.slice(2) as [string, 'pdf' | 'tiff']
 const dir = mkdtempSync('/tmp/bench-')
 const t0 = Date.now()
-const res = await convert(file, join(dir, 'out.mbtiles'), dir, kind)
+const res = await convert(file, join(dir, 'out.mbtiles'), dir, kind, (step, ms) =>
+  console.log(JSON.stringify({ step, seconds: ms / 1000 })),
+)
 console.log(JSON.stringify({ file, kind, seconds: (Date.now() - t0) / 1000, ...res }))

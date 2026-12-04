@@ -22,11 +22,12 @@ const Z20_RES = 0.14929107086948487
 /** Detail PDF dirender sampai sekitar 25 cm/px. */
 const PDF_TARGET_MPP = 0.25
 /**
- * Sisi terpanjang halaman PDF yang dirender. Render PDF (poppler) lambat dan hampir satu core: 20000 px lewat batas
- * 15 menit per langkah (benchmark scripts/bench-mapconv.sh). Peta drone resolusi tinggi sebaiknya diupload sebagai
- * GeoTIFF (format yang juga disarankan Avenza); UI menyarankan itu saat PDF gagal TIMEOUT.
+ * Sisi terpanjang halaman PDF yang dirender. Render PDF (poppler) lambat dan cuma satu core: 20000 px sekitar 3,5
+ * menit (raster JPEG) sampai 7 menit (raster DEFLATE) dengan memori sekitar 1 GB (benchmark scripts/bench-mapconv.sh).
+ * Peta drone resolusi tinggi sebaiknya diupload sebagai GeoTIFF (format yang juga disarankan Avenza); UI
+ * menyarankan itu saat PDF gagal TIMEOUT.
  */
-const PDF_MAX_PX = 8000
+const PDF_MAX_PX = 20_000
 /** DPI bawaan GDAL kalau resolusi asli gambar di PDF tidak terdeteksi. */
 const GDAL_DEFAULT_DPI = 150
 
@@ -62,13 +63,14 @@ const hasGeoref = (i: GdalInfo) => Boolean(i.coordinateSystem?.wkt && i.geoTrans
 /**
  * Konversi `input` (jenis `kind` dari baris DB) ke `outMbtiles`. File antara di `tmpDir` (satu filesystem dengan
  * `outMbtiles`), hasil dipindah atomik (`rename`) di akhir. Gagal = `MapconvError` (kode untuk user) atau Error
- * biasa dari GDAL.
+ * biasa dari GDAL. `onStep` menerima lama tiap langkah GDAL besar (log dan benchmark).
  */
 export async function convert(
   input: string,
   outMbtiles: string,
   tmpDir: string,
   kind: 'pdf' | 'tiff',
+  onStep?: (step: string, ms: number) => void,
 ): Promise<ConvertResult> {
   // 1. driver harus cocok dengan jenis upload; koordinat wajib ada; PDF multi-halaman: halaman pertama yang
   // bergeoreferensi (nama subdataset cuma `PDF:<n>:<file ini>`)
@@ -106,23 +108,44 @@ export async function convert(
   const mpp = widthM / ((info.size[0] * dpi) / detectedDpi)
   if (!Number.isFinite(mpp) || mpp <= 0) throw new MapconvError('UNREADABLE', 'resolusi raster tidak valid')
 
+  const step = async (name: string, run: () => Promise<unknown>) => {
+    const t0 = Date.now()
+    await run()
+    onStep?.(name, Date.now() - t0)
+  }
+
+  // 3b. PDF dirender sekali ke GeoTIFF di tmp: dibaca lewat VRT warp, poppler merender ulang halaman per blok
+  // (dulu: 8000 px pun lewat 15 menit). Swath besar = sedikit panggilan render; cache dinaikkan untuk langkah ini saja.
+  let warpSrc = src
+  let warpDrivers = SOURCE_DRIVERS
+  if (isPdf) {
+    warpSrc = join(tmpDir, 'render.tif')
+    warpDrivers = ['-if', 'GTiff']
+    const big = ['--config', 'GDAL_CACHEMAX', '512', '--config', 'GDAL_SWATH_SIZE', String(512 * 1024 * 1024)]
+    const gtiff = '-q -co TILED=YES -co COMPRESS=DEFLATE -co BIGTIFF=IF_SAFER'.split(' ')
+    await step('render', () =>
+      runGdal('gdal_translate', [...cfg, ...big, '-if', 'PDF', ...gtiff, src, warpSrc]),
+    )
+  }
+
   // 4. proyeksi ke Web Mercator sebagai VRT (tanpa file antara raksasa)
   const vrt = join(tmpDir, 'warp.vrt')
   const warp = '-q -of VRT -t_srs EPSG:3857 -r bilinear -dstalpha -wo NUM_THREADS=ALL_CPUS'.split(' ')
-  await runGdal('gdalwarp', [...cfg, ...SOURCE_DRIVERS, ...warp, src, vrt])
+  await step('warp', () => runGdal('gdalwarp', [...warpDrivers, ...warp, warpSrc, vrt]))
 
   // 5. tile WebP; lebih halus dari zoom 20 di-downsample ke zoom 20
   const tmpOut = join(tmpDir, 'tiles.mbtiles')
   const tr = maxZoomFor(mpp, lat) === 20 ? ['-tr', String(Z20_RES), String(Z20_RES), '-r', 'average'] : []
   const tiles = '-q -of MBTILES -co TILE_FORMAT=WEBP -co QUALITY=80 -co ZOOM_LEVEL_STRATEGY=UPPER'.split(' ')
   // VRT di sini selalu buatan kita sendiri (langkah 4), bukan file upload
-  await runGdal('gdal_translate', [...cfg, '-if', 'VRT', ...tiles, ...tr, vrt, tmpOut])
+  await step('tiles', () => runGdal('gdal_translate', ['-if', 'VRT', ...tiles, ...tr, vrt, tmpOut]))
 
   // 6. overview sampai seluruh site muat dalam satu sampai dua tile (lebar < 512 px)
   const width = (await gdalInfo(tmpOut, ['-if', 'MBTiles'])).size?.[0] ?? 0
   const levels: string[] = []
   for (let f = 2; width / (f / 2) >= 512; f *= 2) levels.push(String(f))
-  if (levels.length > 0) await runGdal('gdaladdo', ['-q', '-r', 'average', tmpOut, ...levels])
+  if (levels.length > 0)
+    await step('overviews', () => runGdal('gdaladdo', ['-q', '-r', 'average', tmpOut, ...levels]))
 
   // 7. metadata hasil
   const db = new DatabaseSync(tmpOut, { readOnly: true })

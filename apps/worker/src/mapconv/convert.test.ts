@@ -39,10 +39,10 @@ describe('pdfRenderDpi', () => {
     expect(pdfRenderDpi(6400, { size: [1024, 756], detectedDpi: 144 })).toBe(144)
   })
   it('uses the 25 cm/px target when GDAL did not detect a native DPI', () => {
-    // halaman A0 landscape (3370 x 2384 pt) untuk 7 km: target 72 * 28000 / 3370 = 598 DPI, dipotong batas 8000 px
+    // halaman A0 landscape (3370 x 2384 pt) untuk 7 km: target 72 * 28000 / 3370 = 598 DPI, dipotong batas 20000 px
     const dpi = pdfRenderDpi(7000, { size: [7021, 4967], detectedDpi: 150 })
-    expect((3370 * dpi) / 72).toBeLessThanOrEqual(8000)
-    expect(dpi).toBe(170)
+    expect((3370 * dpi) / 72).toBeLessThanOrEqual(20_000)
+    expect(dpi).toBe(427)
   })
   it('clamps to 72 DPI at the low end', () => {
     expect(pdfRenderDpi(100, { size: [1000, 1000], detectedDpi: 150 })).toBe(72)

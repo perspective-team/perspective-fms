@@ -66,7 +66,9 @@ export async function processJob(sql: Db, id: string, ctx: JobCtx): Promise<bool
   try {
     if (!existsSync(src)) throw new MapconvError('MISSING_FILE')
     await mkdir(tmp, { recursive: true })
-    const res = await convert(src, join(ctx.dir, 'tiles', `${id}.mbtiles`), tmp, row.sourceKind)
+    const res = await convert(src, join(ctx.dir, 'tiles', `${id}.mbtiles`), tmp, row.sourceKind, (step, ms) =>
+      ctx.log.info({ id, step, ms }, 'langkah konversi selesai'),
+    )
     await markBasemapReady(sql, id, res)
     await rm(src, { force: true })
     ctx.log.info({ id, ms: Date.now() - t0, ...res }, 'peta dasar siap')
