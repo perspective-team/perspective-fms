@@ -206,7 +206,7 @@ Peta dasar upload (Site Editor tab Peta, `site_editor`; spek: `docs/superpowers/
           GET  /api/site/map | GET /api/tablet/map   (peta dasar aktif `{ id, version, bounds, minZoom, maxZoom }` atau null + layer desain
            pit yang tampil; semua yang login / sesi tablet; file tile hilang = null, jadi jatuh ke peta bawaan)
           GET|POST /api/site/overlays | POST /api/site/overlays/preview | PATCH|DELETE /api/site/overlays/:id   (layer desain pit
-           `OV-0001` dari DXF: preview multipart `file` <= 20 MB (413 `DXF_TOO_BIG`) + `epsg` (UTM 32750 sampai 32753 atau 32650 sampai 32653, default 32752 = 52S), baca
+           `OV-0001` dari DXF: preview multipart `file` <= 20 MB (413 `DXF_TOO_BIG`) + `epsg` (UTM 32750 sampai 32753 atau 32650 sampai 32653, default API 32752 = 52S bila `epsg` tidak dikirim; UI memilih zona dari titik tengah site), baca
            dengan `dxf-parser`, ke WGS84 lewat PostGIS `ST_Transform`, balas ringkasan + GeoJSON, tidak menulis; POST simpan
            (hasil pratinjau dicek ulang); PATCH `{ isVisible }`; 400 `DXF_EMPTY`, `DXF_TOO_MANY` (> 100.000 titik),
            `OUT_OF_REGION` (di luar lon 94..142, lat -11..6))
