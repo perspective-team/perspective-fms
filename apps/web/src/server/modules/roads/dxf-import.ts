@@ -76,6 +76,84 @@ export function parseDxf(text: string): { candidates: DxfCandidate[]; skipped: n
   return { candidates, skipped }
 }
 
+export const MAX_DESIGN_VERTICES = 100_000
+
+export type DesignLine = { layer: string; coords: [number, number][]; elev: number | null; closed: boolean }
+export type DesignPoint = { layer: string; x: number; y: number; elev: number | null }
+
+type P3 = { x: number; y: number; z?: number }
+type DesignEnt = {
+  type: string
+  layer?: string
+  vertices?: P3[]
+  position?: P3
+  elevation?: number
+  shape?: boolean
+}
+
+const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
+
+/**
+ * Baca DXF desain pit: POLYLINE (z tiap vertex), LWPOLYLINE (`elevation`), LINE (2 titik), POINT (z).
+ * Elevasi garis = z kalau semua vertex sama, kalau tidak null; koordinat tetap 2D. Entitas lain dihitung dilewati.
+ * shortcut: satuan gambar dianggap meter ($INSUNITS diabaikan), busur/spline/blok tidak dibaca.
+ */
+export function parseDxfDesign(text: string): { lines: DesignLine[]; points: DesignPoint[] } {
+  let entities: DesignEnt[]
+  try {
+    const dxf = new DxfParser().parseSync(text)
+    if (!dxf || !Array.isArray(dxf.entities) || !/^\s*(0|999)\s*$/m.test(text.slice(0, 200)))
+      throw new Error('kosong')
+    entities = dxf.entities as unknown as DesignEnt[]
+  } catch {
+    throw new AppError(
+      400,
+      'DXF_INVALID',
+      tr('File bukan DXF teks yang bisa dibaca. Simpan ulang dari CAD sebagai DXF ASCII.'),
+    )
+  }
+  const lines: DesignLine[] = []
+  const points: DesignPoint[] = []
+  let vertexCount = 0
+  for (const e of entities) {
+    const layer = e.layer ?? '0'
+    if (e.type === 'POINT' && e.position && finite(e.position.x) && finite(e.position.y)) {
+      points.push({
+        layer,
+        x: e.position.x,
+        y: e.position.y,
+        elev: finite(e.position.z) ? e.position.z : null,
+      })
+      vertexCount++
+    } else if (e.type === 'POLYLINE' || e.type === 'LWPOLYLINE' || e.type === 'LINE') {
+      const vs = (e.vertices ?? []).filter((v) => finite(v.x) && finite(v.y))
+      if (vs.length < 2) continue
+      let elev: number | null = null
+      if (e.type === 'LWPOLYLINE') elev = finite(e.elevation) ? e.elevation : null
+      else if (e.type === 'POLYLINE') {
+        const z = vs[0]?.z
+        elev = finite(z) && vs.every((v) => v.z === z) ? z : null
+      }
+      lines.push({
+        layer,
+        coords: vs.map((v) => [v.x, v.y]),
+        elev,
+        closed: e.type !== 'LINE' && e.shape === true,
+      })
+      vertexCount += vs.length
+    }
+  }
+  if (lines.length + points.length === 0)
+    throw new AppError(400, 'DXF_EMPTY', tr('Tidak ada garis atau titik di file ini.'))
+  if (vertexCount > MAX_DESIGN_VERTICES)
+    throw new AppError(
+      400,
+      'DXF_TOO_MANY',
+      tr('File berisi lebih dari 100.000 titik. Sederhanakan atau pecah filenya dulu.'),
+    )
+  return { lines, points }
+}
+
 const KEYWORDS: [RegExp, SignType][] = [
   [/BATAS|SPEED|KECEPATAN/, 'speed_limit'],
   [/STOP/, 'stop'],

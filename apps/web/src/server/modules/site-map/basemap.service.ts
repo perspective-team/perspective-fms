@@ -18,6 +18,7 @@ import { publishUi } from '../../ops'
 import { redis } from '../../redis'
 import * as repo from './basemap.repository'
 import { type CreateBasemapInput, MAX_BASEMAP_BYTES, PART_SIZE } from './basemap.schema'
+import * as overlayRepo from './overlay.repository'
 import * as store from './site-map.storage'
 import { closeTiles } from './tiles'
 
@@ -221,7 +222,7 @@ export async function remove(id: string, actor: string): Promise<{ id: string }>
 }
 
 /** Kotak tidak beririsan dengan batas site sekarang (UI menampilkan peringatan "di luar area site"). */
-function outside(b: [number, number, number, number] | null): boolean {
+export function outside(b: [number, number, number, number] | null): boolean {
   if (!b) return false
   const [w, s, e, n] = siteFiles.meta().bounds
   return b[2] < w || b[0] > e || b[3] < s || b[1] > n
@@ -252,6 +253,5 @@ export async function siteMap(): Promise<SiteMapData> {
     row?.bounds && row.minZoom != null && row.maxZoom != null && store.hasTiles(row.id)
       ? { id: row.id, bounds: row.bounds, minZoom: row.minZoom, maxZoom: row.maxZoom }
       : null
-  // overlay DXF menyusul (Task 5)
-  return { basemap, overlays: [] }
+  return { basemap, overlays: await overlayRepo.visible() }
 }

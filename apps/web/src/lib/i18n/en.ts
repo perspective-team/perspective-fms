@@ -2571,6 +2571,15 @@ export const EN: Record<string, string> = {
   'Peta yang sedang dipakai tidak bisa dihapus. Kembali ke peta bawaan dulu.':
     'The map in use cannot be deleted. Switch back to the default map first.',
   'ID peta dasar tidak valid': 'Invalid base map ID',
+  // overlay desain pit (DXF)
+  'Tidak ada garis atau titik di file ini.': 'There are no lines or points in this file.',
+  'File berisi lebih dari 100.000 titik. Sederhanakan atau pecah filenya dulu.':
+    'The file has more than 100,000 points. Simplify or split the file first.',
+  'Koordinat di luar Indonesia. Cek zona UTM (mis. 52S) lalu pratinjau lagi.':
+    'Coordinates are outside Indonesia. Check the UTM zone (e.g. 52S), then preview again.',
+  'File lebih dari 20 MB. Sederhanakan filenya dulu.': 'The file is larger than 20 MB. Simplify it first.',
+  'Overlay desain': 'Design overlay',
+  'ID overlay tidak valid': 'Invalid overlay ID',
   'Baris {0} tidak valid: {1}. Pratinjau ulang lalu simpan.':
     'Row {0} is not valid: {1}. Preview again, then save.',
   'lebih dari 30 m dari road': 'more than 30 m from a road',
