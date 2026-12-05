@@ -123,6 +123,9 @@ export function BasemapPanel({
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex flex-col gap-2 border-b border-line-subtle p-3">
         <h2 className="text-section font-semibold text-ink">{tr('Peta dasar')}</h2>
+        <p className="text-label text-ink-3">
+          {tr('Lihat = cek dulu di peta ini saja. Pakai = ganti peta untuk semua layar, termasuk tablet.')}
+        </p>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="basemap-name" required className="text-label">
             {tr('Nama peta')}
@@ -167,7 +170,10 @@ export function BasemapPanel({
           </div>
         ) : (
           <p className="text-label text-ink-3">
-            {tr('Isi nama dulu, lalu pilih file GeoPDF atau GeoTIFF (maks 1 GB).')}
+            {tr('Isi nama dulu, lalu pilih file GeoPDF atau GeoTIFF (maks 1 GB).')}{' '}
+            {tr(
+              'Peta drone resolusi tinggi lebih baik GeoTIFF, PDF besar lebih lama atau bisa terlalu berat diproses.',
+            )}
           </p>
         )}
         {active ? (
@@ -226,6 +232,11 @@ export function BasemapPanel({
                     {STATUS_LABEL[b.status]}
                     <span className="min-w-0 truncate text-ink-3">{b.sourceName}</span>
                   </span>
+                  {b.status === 'queued' || b.status === 'processing' ? (
+                    <p className="text-label text-ink-3">
+                      {tr('Biasanya 1 sampai 10 menit, tergantung ukuran. Halaman boleh ditutup.')}
+                    </p>
+                  ) : null}
                   {b.errorMessage ? <p className="text-label text-ink-2">{b.errorMessage}</p> : null}
                   {b.outsideSite && b.status === 'ready' ? (
                     <p className="text-label text-st-delay">{tr('Di luar area site sekarang')}</p>

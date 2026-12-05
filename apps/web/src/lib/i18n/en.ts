@@ -2643,6 +2643,14 @@ export const EN: Record<string, string> = {
   'Di luar area site sekarang': 'Outside the current site area',
   'Lihat {0}': 'View {0}',
   Dilihat: 'Viewing',
+  'Lihat = cek dulu di peta ini saja. Pakai = ganti peta untuk semua layar, termasuk tablet.':
+    'View = check it on this map only. Use = switch the map for every screen, including tablets.',
+  'Peta drone resolusi tinggi lebih baik GeoTIFF, PDF besar lebih lama atau bisa terlalu berat diproses.':
+    'High resolution drone maps work better as GeoTIFF; large PDFs take longer or may be too heavy to process.',
+  'Biasanya 1 sampai 10 menit, tergantung ukuran. Halaman boleh ditutup.':
+    'Usually 1 to 10 minutes, depending on size. You can close this page.',
+  'Tanya surveyor zona koordinat file-nya. Kalimantan Timur umumnya 50, Halmahera 52; S kalau di selatan khatulistiwa.':
+    'Ask the surveyor for the file coordinate zone. East Kalimantan is usually 50, Halmahera 52; S if south of the equator.',
   'Tutup pratinjau': 'Close preview',
   'Tutup pratinjau {0}': 'Close preview {0}',
   Pakai: 'Use',
