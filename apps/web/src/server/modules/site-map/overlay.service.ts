@@ -81,10 +81,16 @@ function summarize(data: Data) {
 /** Pratinjau: baca DXF, ubah koordinat ke WGS84 lewat PostGIS. Tidak menulis apa pun. */
 export async function preview(text: string, fileName: string, epsg: number): Promise<OverlayPreview> {
   const { lines, points } = parseDxfDesign(text)
-  const ll = await repo.toWgs84Many(
-    [...lines.flatMap((l) => l.coords), ...points.map((p): [number, number] => [p.x, p.y])],
-    epsg,
-  )
+  const ll = await repo
+    .toWgs84Many(
+      [...lines.flatMap((l) => l.coords), ...points.map((p): [number, number] => [p.x, p.y])],
+      epsg,
+    )
+    .catch((err) => {
+      // PROJ melempar "transform: Point outside of projection domain" untuk angka yang sangat ngawur
+      if (err instanceof Error && /^transform:/.test(err.message)) throw outOfRegion()
+      throw err
+    })
   let at = 0
   const features: Data['features'] = []
   for (const l of lines) {

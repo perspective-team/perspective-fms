@@ -111,6 +111,18 @@ describe.skipIf(skip)('overlay desain pit', () => {
     })
   })
 
+  it('preview rejects numbers PostGIS cannot project or that land outside Indonesia', async () => {
+    // 1e15: PROJ melempar "Point outside of projection domain"; 1e9: hasilnya lat -58 (angka biasa)
+    await open(async () => {
+      const e = await fail(overlay.preview(dxfWithPoint(1e15, 1e15), 'ngawur.dxf', 32750))
+      expect(e).toMatchObject({ status: 400, code: 'OUT_OF_REGION' })
+    })
+    await open(async () => {
+      const e = await fail(overlay.preview(dxfWithPoint(1e9, 5e5), 'grid-lokal.dxf', 32750))
+      expect(e).toMatchObject({ status: 400, code: 'OUT_OF_REGION' })
+    })
+  })
+
   it('save validates vertex limit', async () => {
     await open(async (sql) => {
       const big = Array.from({ length: 100_001 }, (_, i) => [116.8 + i * 1e-7, -0.6] as Coord)

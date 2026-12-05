@@ -14,22 +14,27 @@ export const overlayEpsgSchema = z.coerce
 const coord = z.tuple([z.number(), z.number()])
 const props = z.object({ elev: z.number().nullable() })
 
+/** Batas kasar jumlah vertex/fitur (sama dengan batas parser DXF), penjaga murah sebelum service menghitung. */
+const MAX_ITEMS = 100_000
+
 /**
  * Hasil pratinjau yang dikirim balik untuk disimpan. Bentuknya dicek di sini; jumlah vertex dan rentang
  * koordinat dicek di service (kode error khusus). Properti di luar `elev` dibuang.
  */
 export const overlayDataSchema = z.object({
   type: z.literal('FeatureCollection'),
-  features: z.array(
-    z.object({
-      type: z.literal('Feature'),
-      properties: props,
-      geometry: z.discriminatedUnion('type', [
-        z.object({ type: z.literal('LineString'), coordinates: z.array(coord).min(2) }),
-        z.object({ type: z.literal('Point'), coordinates: coord }),
-      ]),
-    }),
-  ),
+  features: z
+    .array(
+      z.object({
+        type: z.literal('Feature'),
+        properties: props,
+        geometry: z.discriminatedUnion('type', [
+          z.object({ type: z.literal('LineString'), coordinates: z.array(coord).min(2).max(MAX_ITEMS) }),
+          z.object({ type: z.literal('Point'), coordinates: coord }),
+        ]),
+      }),
+    )
+    .max(MAX_ITEMS),
 })
 
 export const createOverlaySchema = z.object({
