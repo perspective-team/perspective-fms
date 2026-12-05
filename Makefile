@@ -6,7 +6,7 @@ COMPOSE := docker compose
 -include .env
 export
 
-.PHONY: help infra up up-prod dev down restart logs ps psql redis-cli migrate migrate-status migrate-new \
+.PHONY: help infra up up-prod dev mapconv mapconv-test down restart logs ps psql redis-cli migrate migrate-status migrate-new \
         db-reset seed seed-prod user-add user-add-prod reset lan-ip capture check sim-check site-data wbn-data
 
 help: ## Daftar perintah
@@ -27,8 +27,23 @@ up-prod: infra ## Server: pull image terbaru dari GHCR lalu jalanin (tanpa build
 	$(COMPOSE) --profile app up -d --no-build --remove-orphans
 	docker image prune -f
 
-dev: infra ## Develop: web + worker + simulator jalan di laptop (hot reload)
+dev: infra mapconv ## Develop: web + worker + simulator jalan di laptop (hot reload), mapconv di Docker
 	pnpm dev
+
+# Mac tidak punya GDAL: konversi peta dasar jalan di container mapconv (image worker). Selalu --build: tag image
+# lama dari `make up`/GHCR belum punya GDAL dan dist/mapconv.js. Folder peta di-mount dari data/local/site-maps
+# (default SITE_MAPS_DIR web di laptop).
+mapconv: infra ## Nyalakan cuma mapconv (konversi peta dasar) di Docker, folder peta di data/local/site-maps
+	@mkdir -p data/local/site-maps
+	$(COMPOSE) -f docker-compose.yml -f infra/compose.dev-mapconv.yml up -d --build mapconv
+
+# Tes konverter peta butuh GDAL (tidak ada di Mac): jalan di stage `mapconv-test` image worker, pakai DB Docker
+# lewat network internal project ini. Di Mac `pnpm test` melewati tes GDAL.
+mapconv-test: infra ## Tes konverter peta dasar (GDAL) di container
+	docker build -f apps/worker/Dockerfile --target mapconv-test -t fms-mapconv-test .
+	docker run --rm --network $(or $(COMPOSE_PROJECT_NAME),perspective-fms)_internal \
+	  -e DATABASE_URL=postgres://$(or $(POSTGRES_USER),fms):$(or $(POSTGRES_PASSWORD),fms_dev_pw)@db:5432/$(or $(POSTGRES_DB),fms) \
+	  -e REDIS_URL=redis://redis:6379 fms-mapconv-test /repo/node_modules/.bin/vitest run src/mapconv
 
 down: ## Matiin semua container (data DB tetap aman)
 	$(COMPOSE) --profile app --profile tools down

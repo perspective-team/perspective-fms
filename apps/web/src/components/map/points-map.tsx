@@ -5,9 +5,11 @@ import type { FeatureCollection } from 'geojson'
 import type { GeoJSONSource, Map as MlMap } from 'maplibre-gl'
 import { useEffect, useRef, useState } from 'react'
 import { tr } from '@/lib/i18n'
+import { useSiteMap } from '@/lib/queries'
 import { useTheme } from '@/lib/theme'
 import { readThemeColors } from '@/lib/theme-colors'
 import { registerImages } from './icons'
+import { useSiteMapSync } from './site-map-layers'
 import { buildStyle, type SiteMetaLite } from './style'
 
 const KEEP = new Set([
@@ -15,6 +17,7 @@ const KEEP = new Set([
   'basemap',
   'bench-crest',
   'dump-crest',
+  'design-line',
   'road-casing',
   'road-fill',
   'road-name',
@@ -41,6 +44,8 @@ export function PointsMap({
   const map = useRef<MlMap | null>(null)
   const [ready, setReady] = useState(false)
   const theme = useTheme()
+  const site = useSiteMap()
+  const siteRef = useSiteMapSync(map, ready, site.data, theme, meta)
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: peta dibuat sekali per halaman (dan saat tema berganti)
   useEffect(() => {
@@ -49,7 +54,7 @@ export function PointsMap({
     void import('maplibre-gl').then(({ Map: Ctor }) => {
       if (disposed || !ref.current) return
       const c = readThemeColors()
-      const style = buildStyle(meta, c, theme, false)
+      const style = buildStyle(meta, c, theme, false, 12, siteRef.current)
       style.layers = style.layers.filter((l) => KEEP.has(l.id))
       style.sources.points = { type: 'geojson', data: { type: 'FeatureCollection', features: [] } }
       style.layers.push({

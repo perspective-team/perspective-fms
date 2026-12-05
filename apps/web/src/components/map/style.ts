@@ -4,7 +4,14 @@
  * Style MapLibre untuk peta site (docs/06-design-system.md bagian 6), urutan layer bawah ke atas.
  * Semua warna dari token tema. Data peta lokal (/map/*), tanpa tile provider.
  */
-import type { FilterSpecification, LayerSpecification, StyleSpecification } from 'maplibre-gl'
+import type { ActiveBasemap, SiteMapData } from '@fms/shared'
+import type { FeatureCollection } from 'geojson'
+import type {
+  FilterSpecification,
+  LayerSpecification,
+  SourceSpecification,
+  StyleSpecification,
+} from 'maplibre-gl'
 import type { ThemeColors } from '@/lib/theme-colors'
 
 export type SiteMetaLite = {
@@ -45,6 +52,7 @@ export const LAYER_GROUPS = {
   trail: ['trail'],
   sta: STA_LAYERS,
   signs: ['rp-sign', 'rp-sign-label'],
+  design: ['design-line', 'design-point', 'design-label'],
 } as const
 export type LayerGroup = keyof typeof LAYER_GROUPS
 
@@ -129,6 +137,56 @@ function staLayers(c: ThemeColors): LayerSpecification[] {
   ])
 }
 
+/** Peta dasar upload aktif = tile raster dari server; tanpa itu gambar bawaan site per tema. */
+export function basemapSource(
+  meta: SiteMetaLite,
+  theme: MapTheme,
+  hiDpi: boolean,
+  basemap: ActiveBasemap | null,
+): SourceSpecification {
+  if (basemap)
+    return {
+      type: 'raster',
+      // v: tile di-cache immutable, id bisa dipakai ulang setelah reset; versi baru = URL baru = source diganti
+      tiles: [`/api/map/tiles/${basemap.id}/{z}/{x}/{y}?v=${basemap.version}`],
+      tileSize: 256,
+      bounds: basemap.bounds,
+      minzoom: basemap.minZoom,
+      maxzoom: basemap.maxZoom,
+    }
+  const base = theme === 'dark' ? meta.basemap.dark : meta.basemap.light
+  return {
+    type: 'image',
+    url: `/map/${hiDpi ? base.url_2x : base.url}`,
+    coordinates: meta.basemap.coordinates as [
+      [number, number],
+      [number, number],
+      [number, number],
+      [number, number],
+    ],
+  }
+}
+
+/** Layer peta dasar; foto udara upload diredupkan di tema gelap supaya garis & unit tetap menonjol. */
+export function basemapLayer(theme: MapTheme, raster: boolean): LayerSpecification {
+  return {
+    id: 'basemap',
+    type: 'raster',
+    source: 'basemap',
+    paint: {
+      'raster-opacity': 1,
+      'raster-fade-duration': 0,
+      'raster-resampling': 'linear',
+      ...(raster ? { 'raster-brightness-max': theme === 'dark' ? 0.75 : 1 } : {}),
+    },
+  }
+}
+
+/** Semua overlay desain pit yang tampil digabung jadi satu source `design`. */
+export function designData(site: SiteMapData | null): FeatureCollection {
+  return { type: 'FeatureCollection', features: site?.overlays.flatMap((o) => o.data.features) ?? [] }
+}
+
 export function buildStyle(
   meta: SiteMetaLite,
   c: ThemeColors,
@@ -141,16 +199,12 @@ export function buildStyle(
    * zig-zag kiri-kanan karena posisinya terkunci ke kisi 1,2 m. Saat dilihat jauh petaknya tetap ikut zoom tampilan.
    */
   unitsMaxzoom = 12,
+  /** peta dasar upload aktif + overlay desain pit (`/api/site/map`); null = gambar bawaan */
+  site: SiteMapData | null = null,
 ): StyleSpecification {
-  const base = theme === 'dark' ? meta.basemap.dark : meta.basemap.light
   const layers: LayerSpecification[] = [
     { id: 'background', type: 'background', paint: { 'background-color': c.bg } },
-    {
-      id: 'basemap',
-      type: 'raster',
-      source: 'basemap',
-      paint: { 'raster-opacity': 1, 'raster-fade-duration': 0, 'raster-resampling': 'linear' },
-    },
+    basemapLayer(theme, !!site?.basemap),
     // kontur alam
     {
       id: 'contour',
@@ -281,6 +335,40 @@ export function buildStyle(
       source: 'layout',
       filter: ['==', ['get', 'layer'], 'boundary'],
       paint: { 'line-color': c['ink-2'], 'line-width': 1.2, 'line-dasharray': [8, 4], 'line-opacity': 0.7 },
+    },
+    // desain pit dari DXF (overlay tampil), di bawah geofence & jalan
+    {
+      id: 'design-line',
+      type: 'line',
+      source: 'design',
+      filter: ['==', ['geometry-type'], 'LineString'],
+      paint: {
+        'line-color': c['map-design'],
+        'line-width': ['interpolate', ['linear'], ['zoom'], 13, 1, 18, 2],
+      },
+    },
+    {
+      id: 'design-point',
+      type: 'circle',
+      source: 'design',
+      filter: ['==', ['geometry-type'], 'Point'],
+      paint: { 'circle-radius': 2, 'circle-color': c['map-design'] },
+    },
+    {
+      // cuma titik tinggi: label di tiap vertex garis desain terlalu ramai
+      id: 'design-label',
+      type: 'symbol',
+      source: 'design',
+      minzoom: 16,
+      filter: ['all', ['==', ['geometry-type'], 'Point'], ['!=', ['get', 'elev'], null]],
+      layout: {
+        'text-field': ['concat', ['to-string', ['get', 'elev']], ' m'],
+        'text-font': FONT,
+        'text-size': 10,
+        'text-anchor': 'left',
+        'text-offset': [0.5, 0],
+      },
+      paint: { 'text-color': c['map-design'], 'text-halo-color': c.bg, 'text-halo-width': 1.2 },
     },
     // geofence
     {
@@ -647,16 +735,8 @@ export function buildStyle(
     name: `perspective-${theme}`,
     glyphs: '/map/glyphs/{fontstack}/{range}.pbf',
     sources: {
-      basemap: {
-        type: 'image',
-        url: `/map/${hiDpi ? base.url_2x : base.url}`,
-        coordinates: meta.basemap.coordinates as [
-          [number, number],
-          [number, number],
-          [number, number],
-          [number, number],
-        ],
-      },
+      basemap: basemapSource(meta, theme, hiDpi, site?.basemap ?? null),
+      design: { type: 'geojson', data: designData(site) },
       contours: { type: 'geojson', data: '/map/contours.geojson' },
       // nama pit/disposal ikut profil site aktif (basemap tetap gambar bka)
       layout: { type: 'geojson', data: '/api/map/layout' },

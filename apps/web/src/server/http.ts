@@ -17,6 +17,8 @@ export class AppError extends Error {
     readonly status: number,
     readonly code: string,
     message: string,
+    /** field tambahan di objek `error` (mis. `missing` untuk potongan upload yang kurang) */
+    readonly extra?: Record<string, unknown>,
   ) {
     super(message)
   }
@@ -40,8 +42,13 @@ export function ok<T>(data: T, status = 200): NextResponse {
   return NextResponse.json({ data }, { status })
 }
 
-export function fail(status: number, code: string, message: string): NextResponse {
-  return NextResponse.json({ error: { code, message } }, { status })
+export function fail(
+  status: number,
+  code: string,
+  message: string,
+  extra?: Record<string, unknown>,
+): NextResponse {
+  return NextResponse.json({ error: { ...extra, code, message } }, { status })
 }
 
 /** Pesan buatan sendiri ada di kamus. Pesan bawaan Zod selalu Indonesia, jadi di mode Inggris dibuat ulang. */
@@ -53,7 +60,7 @@ function zodMessage(issue: z.core.$ZodIssue): string {
 
 /** Ubah error apa pun jadi respon `{ error }` yang konsisten. */
 export function toErrorResponse(err: unknown): NextResponse {
-  if (err instanceof AppError) return fail(err.status, err.code, err.message)
+  if (err instanceof AppError) return fail(err.status, err.code, err.message, err.extra)
   if (err instanceof ZodError) {
     const first = err.issues[0]
     const where = first?.path.length ? ` (${first.path.join('.')})` : ''

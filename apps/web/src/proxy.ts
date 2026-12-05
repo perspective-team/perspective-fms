@@ -15,6 +15,8 @@ const PUBLIC_PREFIXES = [
   '/api/health',
   '/api/tablet',
   '/api/map/layout',
+  // tile peta dasar: dicek sendiri (cookie control room atau tablet)
+  '/api/map/tiles',
 ]
 
 function isPublic(pathname: string): boolean {

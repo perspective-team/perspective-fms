@@ -40,7 +40,7 @@ Kalau tersedia, pakai Context7 MCP untuk cek API library versi terbaru sebelum m
 
 ```
 apps/web        Next.js: UI control room + tablet + API route + SSE
-apps/worker     proses telemetri -> turunan (ritase, overspeed, idle, BBM, status, saran dispatch)
+apps/worker     proses telemetri -> turunan (ritase, overspeed, idle, BBM, status, saran dispatch); src/mapconv = konversi peta dasar GeoPDF/GeoTIFF (GDAL), service compose sendiri
 apps/simulator  emulator alat (cuma data mentah) + skenario demo
 packages/domain rumus & logika murni + unit test (tanpa IO)
 packages/shared tipe/skema pesan, nama channel Redis, loader config
@@ -64,6 +64,7 @@ packages/db     client postgres, helper SQL, seed (master, peta, histori)
 - Browser terima data live lewat SSE (`/api/stream`, `/api/tablet/stream`). Jangan polling DB tiap detik dari browser.
 - Skenario demo berjalan lewat jalur yang sama dengan aksi asli (API/service/evt:ops/cmd:sim).
 - `operator.sim_profile` tidak boleh keluar ke klien.
+- Peta dasar upload: file diproses cuma oleh service `mapconv` (container sendiri, tanpa internet, antrean `mapconv:jobs`), jangan menjalankan CLI GDAL dari web atau worker telemetri. Baris `site_basemap` dibuat sebelum file apa pun ditulis ke volume `site_maps`. Tile disajikan `/api/map/tiles/...` (cek cookie sendiri, bukan lewat `proxy.ts`). Seed tidak menyentuh `site_basemap`/`site_overlay`.
 
 ## Aturan UI
 
@@ -99,12 +100,14 @@ Bahasa Indonesia santai, singkat, langsung ke inti. Jelaskan keputusan teknis pa
 
 ```
 make up          # semua di Docker, build lokal (mode pitching) + tampilkan alamat tablet
-make dev         # infra + web + worker + simulator di laptop (hot reload)
+make dev         # infra + mapconv (Docker) + web + worker + simulator di laptop (hot reload)
 make infra       # cuma PostGIS + Redis (Docker) + migration
+make mapconv     # cuma service konversi peta dasar (GDAL) di Docker, folder data/local/site-maps
+make mapconv-test # tes konverter peta dasar di container (GDAL tidak ada di Mac)
 make down        # matikan semua container (data DB aman)
 make restart     # down lalu up (build lokal)
 make seed        # master data + peta + histori 30 hari, lalu restart app Docker yang jalan
-make reset       # DB dikosongkan, migrate, seed ulang
+make reset       # DB dikosongkan, migrate, seed ulang (volume peta upload `site_maps` ikut terhapus)
 make up-prod     # server: pull image GHCR, migrate, jalankan (tanpa build)
 make seed-prod   # server: seed lewat image worker, isi DB diganti
 make lan-ip      # alamat tablet di WiFi yang sama

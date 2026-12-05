@@ -4,9 +4,10 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import type { FeatureCollection } from 'geojson'
 import type { GeoJSONSource, LngLatBoundsLike, Map as MlMap } from 'maplibre-gl'
 import { useEffect, useRef, useState } from 'react'
+import { useSiteMapSync } from '@/components/map/site-map-layers'
 import { buildStyle } from '@/components/map/style'
 import { tr } from '@/lib/i18n'
-import { useSiteMeta } from '@/lib/queries'
+import { useSiteMap, useSiteMeta } from '@/lib/queries'
 import { useTheme } from '@/lib/theme'
 import { readThemeColors } from '@/lib/theme-colors'
 
@@ -15,6 +16,7 @@ const KEEP = new Set([
   'basemap',
   'bench-crest',
   'dump-crest',
+  'design-line',
   'road-casing',
   'road-fill',
   'road-name',
@@ -57,8 +59,11 @@ export function FleetRouteMap({
   const map = useRef<MlMap | null>(null)
   const [ready, setReady] = useState(false)
   const theme = useTheme()
+  const site = useSiteMap()
+  const siteRef = useSiteMapSync(map, ready, site.data, theme, meta.data)
 
   // peta dibuat ulang saat data peta siap atau tema berganti
+  // biome-ignore lint/correctness/useExhaustiveDependencies: siteRef dibaca saat dibuat, perubahan lewat useSiteMapSync
   useEffect(() => {
     if (!ref.current || !meta.data) return
     const m0 = meta.data
@@ -67,7 +72,7 @@ export function FleetRouteMap({
     void import('maplibre-gl').then(({ Map: Ctor }) => {
       if (disposed || !ref.current) return
       const c = readThemeColors()
-      const style = buildStyle(m0, c, theme, false)
+      const style = buildStyle(m0, c, theme, false, 12, siteRef.current)
       style.layers = style.layers.filter((l) => KEEP.has(l.id))
       style.sources.haul = { type: 'geojson', data: EMPTY }
       style.sources.ret = { type: 'geojson', data: EMPTY }

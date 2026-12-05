@@ -48,6 +48,8 @@ Site profile: `bka` (coal, Site Bukit Arang, WITA, default) or `wbn` (nickel, re
 
 To develop instead (web, worker, and simulator on your machine with hot reload), use `make dev`. First time: `make infra && make seed`, then `make dev`. Only one mode can run at a time (both use port 3200).
 
+Site map import: in Site Editor > Peta, upload a GeoPDF or GeoTIFF (up to 1 GB, with coordinates) as the base map and a DXF as a pit design layer. The `mapconv` service converts the upload to tiles (GDAL, no internet access), so it must be running (`make up` and `make dev` start it). Uploaded files live in the Docker volume `site_maps` (`data/local/site-maps` in `make dev`). Details: `docs/02-features.md`, `docs/04-architecture.md`, `docs/09-deploy.md`.
+
 On first start the simulator fast-forwards from the start of the current shift. Live numbers settle after a few minutes (about 2 to 5, longer on a busy laptop).
 
 ## Using the app
@@ -81,6 +83,8 @@ The `developer` account (full access; together with `admin` the only roles that 
 | `make capture`                                | Take the demo screenshots into `output/screenshots/`                                       |
 | `make wbn-data`                               | Clean the WBN client Excel (`data/source/wbn`) into JSON in `data/profiles/wbn` (needs uv) |
 | `make infra`                                  | Only PostgreSQL + PostGIS and Redis in Docker, plus migrations                             |
+| `make mapconv`                                | Only the map converter (`mapconv`, GDAL) in Docker; `make dev` runs it for you             |
+| `make mapconv-test`                           | Map converter tests in a container (GDAL is not on the Mac)                                |
 | `make down`                                   | Stop every container (database data is kept)                                               |
 | `make reset`                                  | Wipe the database, migrate, and seed again                                                 |
 | `make logs` / `make ps`                       | Container logs and status                                                                  |

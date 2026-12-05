@@ -39,5 +39,8 @@ apps/web/next-env.d.ts
 
 .superpowers/
 
+# Peta dasar upload (make dev): file besar hasil upload dan konversi
+data/local/
+
 # Raw client Excel (WBN). Cleaned JSON in data/profiles/ is committed instead.
 data/source/

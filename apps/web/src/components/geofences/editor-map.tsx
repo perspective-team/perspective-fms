@@ -6,14 +6,16 @@
  */
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { RoadGraph, type Snap, snapEndpoint } from '@fms/domain'
+import type { ActiveBasemap } from '@fms/shared'
 import type { Feature, FeatureCollection, Geometry, LineString, Point } from 'geojson'
 import type { GeoJSONSource, MapLayerMouseEvent, MapMouseEvent, Map as MlMap } from 'maplibre-gl'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { registerImages } from '@/components/map/icons'
 import { startPulse } from '@/components/map/pulse'
+import { useSiteMapSync } from '@/components/map/site-map-layers'
 import { buildStyle, LAYER_GROUPS, type SiteMetaLite, STA_LAYERS } from '@/components/map/style'
 import { tr } from '@/lib/i18n'
-import type { RoadsGeo } from '@/lib/queries'
+import { type RoadsGeo, useSiteMap } from '@/lib/queries'
 import { useTheme } from '@/lib/theme'
 import { readThemeColors } from '@/lib/theme-colors'
 import {
@@ -47,6 +49,7 @@ const KEEP = new Set([
   'place-label',
   ...STA_LAYERS,
   ...LAYER_GROUPS.signs,
+  ...LAYER_GROUPS.design,
 ])
 
 const EMPTY: FeatureCollection = { type: 'FeatureCollection', features: [] }
@@ -88,8 +91,14 @@ type Props = {
   showSta?: boolean
   /** layer rambu tampil */
   showSigns?: boolean
+  /** layer desain pit (overlay DXF) tampil */
+  showDesign?: boolean
   /** titik pratinjau import DXF (`n`, `ok`) */
   dxfPreview?: FeatureCollection | null
+  /** pratinjau DXF desain pit sebelum disimpan (garis + titik tinggi) */
+  designPreview?: FeatureCollection | null
+  /** peta dasar upload yang sedang dilihat (belum tentu aktif), menggantikan peta aktif di editor saja */
+  basemapPreview?: ActiveBasemap | null
   /** fitur terpilih yang diberi sorotan berdenyut, null = tidak ada */
   highlight?: Feature | Geometry | null
   className?: string
@@ -229,13 +238,23 @@ export function EditorMap(props: Props) {
     roads,
     showSta = true,
     showSigns = true,
+    showDesign = true,
     dxfPreview,
+    designPreview,
+    basemapPreview,
     highlight,
     className,
   } = props
   const ref = useRef<HTMLDivElement>(null)
   const map = useRef<MlMap | null>(null)
   const [ready, setReady] = useState(false)
+  const theme = useTheme()
+  const site = useSiteMap()
+  const siteData = useMemo(
+    () => (site.data && basemapPreview ? { ...site.data, basemap: basemapPreview } : site.data),
+    [site.data, basemapPreview],
+  )
+  const siteRef = useSiteMapSync(map, ready, siteData, theme, meta)
   // ref ke nilai terbaru, dibaca handler peta
   const live = useRef(props)
   live.current = props
@@ -274,7 +293,6 @@ export function EditorMap(props: Props) {
     )
   }
 
-  const theme = useTheme()
   // biome-ignore lint/correctness/useExhaustiveDependencies: peta dibuat sekali per halaman (dan saat tema berganti), handler baca ref
   useEffect(() => {
     if (!ref.current) return
@@ -282,7 +300,7 @@ export function EditorMap(props: Props) {
     void import('maplibre-gl').then(({ Map: Ctor, NavigationControl }) => {
       if (disposed || !ref.current) return
       const c = readThemeColors()
-      const style = buildStyle(meta, c, theme, false)
+      const style = buildStyle(meta, c, theme, false, 12, siteRef.current)
       style.layers = style.layers.filter((l) => KEEP.has(l.id))
       style.sources.geofences = { type: 'geojson', data: EMPTY, promoteId: 'id' }
       style.sources.draft = { type: 'geojson', data: EMPTY }
@@ -292,6 +310,7 @@ export function EditorMap(props: Props) {
       style.sources.sel = { type: 'geojson', data: EMPTY }
       style.sources['road-draft'] = { type: 'geojson', data: EMPTY }
       style.sources['dxf-preview'] = { type: 'geojson', data: EMPTY }
+      style.sources['design-preview'] = { type: 'geojson', data: EMPTY }
       const typeColor = [
         'match',
         ['get', 'type'],
@@ -594,6 +613,21 @@ export function EditorMap(props: Props) {
             'circle-stroke-width': 2,
           },
         },
+        // pratinjau desain pit: garis putus aksen (beda dari desain tersimpan yang garis penuh)
+        {
+          id: 'design-preview-line',
+          type: 'line',
+          source: 'design-preview',
+          filter: ['==', ['geometry-type'], 'LineString'],
+          paint: { 'line-color': c.accent, 'line-width': 1.5, 'line-dasharray': [3, 2] },
+        },
+        {
+          id: 'design-preview-point',
+          type: 'circle',
+          source: 'design-preview',
+          filter: ['==', ['geometry-type'], 'Point'],
+          paint: { 'circle-radius': 3, 'circle-color': c.accent },
+        },
         // pratinjau import DXF: baris oke biru, bermasalah merah dengan cincin (bentuk beda, bukan warna saja)
         {
           id: 'dxf-ok',
@@ -893,13 +927,20 @@ export function EditorMap(props: Props) {
     if (!ready || !m) return
     for (const id of STA_LAYERS) m.setLayoutProperty(id, 'visibility', showSta ? 'visible' : 'none')
     for (const id of LAYER_GROUPS.signs) m.setLayoutProperty(id, 'visibility', showSigns ? 'visible' : 'none')
-  }, [ready, showSta, showSigns])
+    for (const id of LAYER_GROUPS.design)
+      m.setLayoutProperty(id, 'visibility', showDesign ? 'visible' : 'none')
+  }, [ready, showSta, showSigns, showDesign])
 
   // pratinjau import DXF (null = kosong)
   useEffect(() => {
     if (ready)
       (map.current?.getSource('dxf-preview') as GeoJSONSource | undefined)?.setData(dxfPreview ?? EMPTY)
   }, [ready, dxfPreview])
+
+  useEffect(() => {
+    if (ready)
+      (map.current?.getSource('design-preview') as GeoJSONSource | undefined)?.setData(designPreview ?? EMPTY)
+  }, [ready, designPreview])
 
   // jejak hauler (di bawah geofence)
   useEffect(() => {
