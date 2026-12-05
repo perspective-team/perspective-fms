@@ -8,6 +8,7 @@ import {
   Circle,
   FileUp,
   Hexagon,
+  Map as MapIcon,
   MousePointer2,
   PencilRuler,
   Plus,
@@ -29,6 +30,7 @@ import { tr } from '@/lib/i18n'
 import { useMaterials } from '@/lib/materials'
 import { type TrailHours, useGeofences, useRoads, useSiteMeta, useTrail, useUnitsMaster } from '@/lib/queries'
 import { cn } from '@/lib/utils'
+import { BasemapPanel } from './basemap-panel'
 import { type Draft, draftFromFeature, stopNodeOptions, toPolygon } from './draw'
 import { DxfImportPanel, useDxfImport } from './dxf-import'
 import { EditorMap, type Tool } from './editor-map'
@@ -38,12 +40,13 @@ import { GF_TYPE_DOT, GF_TYPE_LABEL, GF_TYPES, type GfProps } from './labels'
 import { ListGroup, useCollapsed } from './list-group'
 import { MapLayers } from './map-layers'
 import { notify } from './notify'
+import { OverlayPanel, useOverlayImport } from './overlay-panel'
 import { RoadDrawBar, RoadList, RoadPanel, useRoadEditor } from './road-panel'
 import { RouteList, RoutePanel, useRouteEditor } from './route-panel'
 import { SignList, SignPanel, useSignEditor } from './sign-panel'
 import { StaList, StaPanel, useStaEditor } from './sta-panel'
 
-type Tab = 'geofence' | 'road' | 'sta' | 'route'
+type Tab = 'geofence' | 'road' | 'sta' | 'route' | 'map'
 /** `parentId`: sedang menggambar kotak destination untuk area kerja itu */
 type Mode =
   | { kind: 'idle' }
@@ -125,8 +128,20 @@ export function EditorView({
       key: `dxf-${Date.now()}`,
     })
   }, [dxfData])
+  const overlay = useOverlayImport()
+  // pratinjau desain pit datang: peta zoom ke kotaknya (kecuali di luar site)
+  const overlayData = overlay.preview.data
+  useEffect(() => {
+    if (overlayData && !overlayData.outsideSite)
+      setFocus({ bbox: overlayData.bounds, key: `design-${Date.now()}` })
+  }, [overlayData])
+  const viewBounds = useCallback(
+    (b: [number, number, number, number]) => setFocus({ bbox: b, key: `view-${Date.now()}` }),
+    [],
+  )
   const [showSta, setShowSta] = useState(true)
   const [showSigns, setShowSigns] = useState(true)
+  const [showDesign, setShowDesign] = useState(true)
   // jejak hauler cuma di Site Editor (API butuh site_editor)
   const [trailHours, setTrailHours] = useState<TrailHours>(0)
   const [trailFleet, setTrailFleet] = useState('')
@@ -365,6 +380,7 @@ export function EditorView({
     sta.select(null)
     sign.select(null)
     dxf.close()
+    overlay.reset()
   }
 
   // alat peta per tab: jalan digambar / titik STA ditaruh, selain itu alat geofence/rute
@@ -475,7 +491,10 @@ export function EditorView({
         >
           <TabsList
             aria-label={tr('Jenis editor')}
-            className="grid h-auto w-full grid-cols-[repeat(4,auto)] justify-stretch gap-0.5"
+            className={cn(
+              'grid h-auto w-full justify-stretch gap-0.5',
+              readOnly ? 'grid-cols-[repeat(4,auto)]' : 'grid-cols-[repeat(5,auto)]',
+            )}
           >
             {(
               [
@@ -483,6 +502,8 @@ export function EditorView({
                 ['road', tr('Road'), Spline],
                 ['sta', tr('Rambu & STA'), Signpost],
                 ['route', tr('Rute'), RouteIcon],
+                // peta dasar & desain pit: API khusus site_editor, tidak ada di mode lihat
+                ...(readOnly ? [] : ([['map', tr('Peta'), MapIcon]] as const)),
               ] as const
             ).map(([k, label, Icon]) => (
               <TabsTrigger
@@ -665,6 +686,8 @@ export function EditorView({
               />
             }
           />
+        ) : tab === 'map' ? (
+          <BasemapPanel onView={viewBounds} />
         ) : (
           <RouteList editor={{ ...route, select: selectRoute }} readOnly={readOnly} />
         )}
@@ -677,6 +700,8 @@ export function EditorView({
           onSta={setShowSta}
           showSigns={showSigns}
           onSigns={setShowSigns}
+          showDesign={showDesign}
+          onDesign={setShowDesign}
           gfTypes={gfTypes}
           inactiveRoads={inactiveRoads}
           showRoute={tab === 'route' && route.line != null}
@@ -720,7 +745,9 @@ export function EditorView({
               roadFirst={tab !== 'geofence'}
               showSta={showSta}
               showSigns={showSigns}
+              showDesign={showDesign}
               dxfPreview={tab === 'sta' ? dxf.geojson : null}
+              designPreview={tab === 'map' ? (overlay.preview.data?.data ?? null) : null}
               onDraftChange={setDraft}
               route={tab === 'route' ? route.line : null}
               routeNodes={tab === 'route' ? route.nodes : []}
@@ -770,7 +797,9 @@ export function EditorView({
               tab={tab}
               tool={tool}
               draft={draft}
-              routeHint={tab === 'road' ? null : tab === 'sta' ? (sign.hint ?? sta.hint) : route.hint}
+              routeHint={
+                tab === 'road' || tab === 'map' ? null : tab === 'sta' ? (sign.hint ?? sta.hint) : route.hint
+              }
             />
           )}
         </div>
@@ -778,7 +807,9 @@ export function EditorView({
 
       {/* kanan */}
       <aside className="min-h-0 border-l border-line bg-surface-1">
-        {tab === 'route' ? (
+        {tab === 'map' ? (
+          <OverlayPanel editor={overlay} onView={viewBounds} />
+        ) : tab === 'route' ? (
           <RoutePanel editor={route} readOnly={readOnly} />
         ) : tab === 'road' ? (
           <RoadPanel editor={road} readOnly={readOnly} />

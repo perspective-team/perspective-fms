@@ -35,6 +35,7 @@ const DEFAULT_LAYERS: Record<LayerGroup, boolean> = {
   trail: true,
   sta: true,
   signs: true,
+  design: true,
 }
 
 /** Tersambung tapi belum ada unit: worker masih mengejar data sejak awal shift dan belum mengirim posisi. */

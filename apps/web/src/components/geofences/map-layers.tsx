@@ -35,6 +35,7 @@ const SWATCH_SIGN = (
     className="size-2.5 shrink-0 rotate-45 rounded-sign border-2 border-sign-rim bg-sign-face"
   />
 )
+const SWATCH_DESIGN = <span aria-hidden className="h-0.5 w-4 shrink-0 rounded-full bg-map-design" />
 const SWATCH_TRAIL = (
   <span aria-hidden className="flex w-4 shrink-0 flex-col gap-0.5">
     <span className="h-px w-full rounded-full bg-accent opacity-50" />
@@ -52,6 +53,8 @@ export function MapLayers({
   onSta,
   showSigns,
   onSigns,
+  showDesign,
+  onDesign,
   trail,
   gfTypes,
   inactiveRoads,
@@ -64,6 +67,8 @@ export function MapLayers({
   onSta: (v: boolean) => void
   showSigns: boolean
   onSigns: (v: boolean) => void
+  showDesign: boolean
+  onDesign: (v: boolean) => void
   trail?: TrailControl
   /** tipe geofence yang ada di peta */
   gfTypes: readonly GfType[]
@@ -134,6 +139,14 @@ export function MapLayers({
             swatch={SWATCH_SIGN}
             checked={showSigns}
             onChange={onSigns}
+          />
+          <LayerSwitch
+            id="layer-design"
+            label={tr('Desain pit')}
+            hint={tr('Garis desain pit dari DXF, tinggi mulai zoom 16')}
+            swatch={SWATCH_DESIGN}
+            checked={showDesign}
+            onChange={onDesign}
           />
           {trail ? <TrailRows {...trail} /> : null}
         </fieldset>

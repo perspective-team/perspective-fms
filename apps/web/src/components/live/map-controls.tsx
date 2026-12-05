@@ -21,6 +21,7 @@ const LAYER_LABEL: Record<LayerGroup, string> = localized(
       trail: 'Jejak 10 menit unit terpilih',
       sta: 'STA jalan (zoom dekat)',
       signs: 'Rambu jalan (zoom dekat)',
+      design: 'Desain pit',
     }),
   ),
 )

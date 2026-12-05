@@ -50,6 +50,8 @@
   /* sorotan fitur terpilih di peta Site: cyan + tepi putih, beda dari zona kuning, citra satelit, dan STA biru */
   --map-select: #22d3ee;
   --map-select-casing: #ffffff;
+  /* garis desain pit dari DXF: magenta, beda dari sorotan cyan, zona kuning, STA biru, dan foto udara */
+  --map-design: #f472b6;
   /* teks gaya CCTV di atas video (jam kamera): selalu putih bertepi hitam, tidak ikut tema */
   --video-ink: #ffffff;
   --video-casing: #000000;
@@ -97,6 +99,7 @@
   --gf-waypoint: var(--info);
   --road-fill: #d9cfbd;
   --road-casing: #8f8676;
+  --map-design: #be185d;
   --shadow-float: 0 6px 18px rgb(29 31 28 / 0.18);
   /* warna delay & aksen kontras rendah di terang: penanda pakai outline gelap */
   --status-outline: #1d1f1c;

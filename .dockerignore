@@ -13,5 +13,7 @@ prompts
 .env
 # Excel mentah klien (nama asli), cuma bahan tools/wbn
 data/source
+# peta dasar upload (make dev): file besar, jangan ikut build context dan image
+data/local
 apps/web/public/map
 apps/web/public/brand

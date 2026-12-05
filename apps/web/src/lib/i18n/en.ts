@@ -2495,6 +2495,8 @@ export const EN: Record<string, string> = {
     'A speed limit sign needs a limit (5 to 80 km/h).',
   'Rambu teks bebas butuh isi teks.': 'A custom text sign needs its text.',
   'Rambu jalan (zoom dekat)': 'Road signs (close zoom)',
+  'Desain pit': 'Pit design',
+  'Garis desain pit dari DXF, tinggi mulai zoom 16': 'Pit design lines from DXF, elevations from zoom 16',
   '{0} disimpan, langsung dipakai worker dan tablet': '{0} saved, used by the worker and tablets right away',
   'Gagal menyimpan rambu': 'Failed to save the road sign',
   'Gagal menghapus rambu': 'Failed to delete the road sign',
@@ -2536,6 +2538,54 @@ export const EN: Record<string, string> = {
     'The file has more than 500 signs/points. Split the file first.',
   'Pilih file DXF dulu.': 'Choose a DXF file first.',
   'File lebih dari 5 MB.': 'The file is larger than 5 MB.',
+  // peta dasar upload (GeoPDF/GeoTIFF)
+  'PDF/TIFF ini tidak punya koordinat. Export ulang dari software drone/GIS sebagai GeoPDF atau GeoTIFF.':
+    'This PDF/TIFF has no coordinates. Export it again from the drone/GIS software as GeoPDF or GeoTIFF.',
+  'Area peta lebih dari 50 km persegi. Potong peta ke area site saja.':
+    'The map covers more than 50 square km. Crop it to the site area only.',
+  'Koordinat peta di luar Indonesia. Cek sistem koordinat saat export.':
+    'The map coordinates are outside Indonesia. Check the coordinate system when exporting.',
+  'File tidak bisa dibaca. Simpan ulang lalu upload lagi.':
+    'The file cannot be read. Save it again, then upload again.',
+  'Proses terlalu lama (lebih dari 15 menit). Perkecil resolusi peta lalu upload lagi.':
+    'Processing took too long (more than 15 minutes). Lower the map resolution, then upload again.',
+  'Proses terhenti karena server restart. Upload ulang file ini.':
+    'Processing stopped because the server restarted. Upload this file again.',
+  'File peta hilang dari server. Upload ulang file ini.':
+    'The map file is missing from the server. Upload this file again.',
+  'Ruang penyimpanan server tidak cukup. Hapus peta lama atau hubungi admin.':
+    'Not enough server storage. Delete old maps or contact the admin.',
+  'File harus PDF atau GeoTIFF. Pilih file peta yang benar lalu upload lagi.':
+    'The file must be a PDF or GeoTIFF. Choose the right map file, then upload again.',
+  'Peta dasar': 'Base map',
+  'File lebih dari 1 GB. Perkecil resolusi peta lalu upload lagi.':
+    'The file is larger than 1 GB. Lower the map resolution, then upload again.',
+  'Upload peta ini sudah selesai. Muat ulang halaman.':
+    'This map upload is already finished. Reload the page.',
+  'Nomor potongan file tidak valid.': 'The file part number is not valid.',
+  'Potongan file lebih dari 8 MB.': 'The file part is larger than 8 MB.',
+  'Potongan file belum lengkap: {0}. Kirim ulang potongan itu.':
+    'Some file parts are missing: {0}. Send those parts again.',
+  'Ukuran file yang diterima tidak cocok. Upload ulang file ini.':
+    'The received file size does not match. Upload this file again.',
+  'Peta belum siap dipakai. Tunggu sampai statusnya Siap.':
+    'The map is not ready yet. Wait until its status is Ready.',
+  'Peta yang sedang dipakai tidak bisa dihapus. Kembali ke peta bawaan dulu.':
+    'The map in use cannot be deleted. Switch back to the default map first.',
+  'Peta sedang diproses. Tunggu sampai selesai lalu hapus.':
+    'The map is being processed. Wait until it finishes, then delete it.',
+  'Upload tidak selesai dalam 24 jam. Upload ulang file ini.':
+    'The upload did not finish within 24 hours. Upload this file again.',
+  'ID peta dasar tidak valid': 'Invalid base map ID',
+  // overlay desain pit (DXF)
+  'Tidak ada garis atau titik di file ini.': 'There are no lines or points in this file.',
+  'File berisi lebih dari 100.000 titik. Sederhanakan atau pecah filenya dulu.':
+    'The file has more than 100,000 points. Simplify or split the file first.',
+  'Koordinat di luar Indonesia. Cek zona UTM (mis. 52S) lalu pratinjau lagi.':
+    'Coordinates are outside Indonesia. Check the UTM zone (e.g. 52S), then preview again.',
+  'File lebih dari 20 MB. Sederhanakan filenya dulu.': 'The file is larger than 20 MB. Simplify it first.',
+  'Overlay desain': 'Design overlay',
+  'ID overlay tidak valid': 'Invalid overlay ID',
   'Baris {0} tidak valid: {1}. Pratinjau ulang lalu simpan.':
     'Row {0} is not valid: {1}. Preview again, then save.',
   'lebih dari 30 m dari road': 'more than 30 m from a road',
@@ -2570,6 +2620,66 @@ export const EN: Record<string, string> = {
   'Pilih file': 'Choose file',
   'Belum ada file': 'No file yet',
   '{0} buah': '{0} pcs',
+  // Site Editor > Peta: peta dasar upload dan desain pit
+  Menunggu: 'Waiting',
+  Diproses: 'Processing',
+  Gagal: 'Failed',
+  'Upload belum selesai': 'Upload not finished',
+  'Peta terkirim, sedang diproses': 'Map sent, now processing',
+  'Gagal mengunggah peta': 'Failed to upload the map',
+  'Gagal memakai peta': 'Failed to use the map',
+  'Gagal kembali ke peta bawaan': 'Failed to switch back to the default map',
+  'Gagal menghapus peta': 'Failed to delete the map',
+  'Nama peta': 'Map name',
+  'Upload peta (PDF/GeoTIFF)': 'Upload map (PDF/GeoTIFF)',
+  'Mengunggah {0}%': 'Uploading {0}%',
+  'Isi nama dulu, lalu pilih file GeoPDF atau GeoTIFF (maks 1 GB).':
+    'Enter a name first, then choose a GeoPDF or GeoTIFF file (max 1 GB).',
+  'Kembali ke peta bawaan': 'Back to the default map',
+  'Belum ada peta upload': 'No uploaded maps yet',
+  'Peta bawaan dipakai sampai ada peta upload yang dipakai.':
+    'The default map is used until an uploaded map is put in use.',
+  'Daftar peta dasar': 'Base map list',
+  'Di luar area site sekarang': 'Outside the current site area',
+  'Lihat {0}': 'View {0}',
+  Pakai: 'Use',
+  'Pakai {0}': 'Use {0}',
+  'Pakai peta di luar area site?': 'Use a map outside the site area?',
+  'Peta ini di luar area site sekarang. Unit, jalan, dan geofence tetap di lokasi lama sampai lokasi site dipindah.':
+    'This map is outside the current site area. Units, roads, and geofences stay at the old location until the site location is moved.',
+  'Hapus peta {0}?': 'Delete map {0}?',
+  'File peta dan tile-nya dihapus dari server. Tindakan ini tidak bisa dibatalkan.':
+    'The map file and its tiles are deleted from the server. This cannot be undone.',
+  'Hapus peta': 'Delete map',
+  'Desain pit disimpan': 'Pit design saved',
+  'Gagal menyimpan desain pit': 'Failed to save the pit design',
+  'Gagal mengubah tampilan desain pit': 'Failed to change the pit design visibility',
+  'Gagal menghapus desain pit': 'Failed to delete the pit design',
+  'Desain pit (DXF)': 'Pit design (DXF)',
+  'Garis dan titik tinggi dari gambar CAD, tampil di semua peta sebagai lapisan Desain pit.':
+    'Lines and spot heights from a CAD drawing, shown on every map as the Pit design layer.',
+  'Upload DXF': 'Upload DXF',
+  'Zona UTM': 'UTM zone',
+  'Hasil pratinjau': 'Preview result',
+  '{0} garis, {1} titik, elevasi {2} sampai {3} m': '{0} lines, {1} points, elevation {2} to {3} m',
+  '{0} garis, {1} titik': '{0} lines, {1} points',
+  'Desain ini di luar area site. Cek zona UTM lalu pratinjau ulang.':
+    'This design is outside the site area. Check the UTM zone, then preview again.',
+  'Desain pit tersimpan': 'Saved pit designs',
+  'Belum ada desain pit': 'No pit designs yet',
+  'Upload DXF desain, pratinjau, lalu simpan.': 'Upload a design DXF, preview it, then save.',
+  'Tampilkan {0}': 'Show {0}',
+  ', disembunyikan': ', hidden',
+  'Hapus desain pit {0}?': 'Delete pit design {0}?',
+  'Desain pit ini hilang dari semua peta. Tindakan ini tidak bisa dibatalkan.':
+    'This pit design is removed from every map. This cannot be undone.',
+  'Hapus desain pit': 'Delete pit design',
+  'Upload peta dasar': 'Upload base map',
+  'Pakai peta dasar': 'Use base map',
+  'Hapus peta dasar': 'Delete base map',
+  'Tambah desain pit': 'Add pit design',
+  'Tampilkan desain pit': 'Show pit design',
+  'Sembunyikan desain pit': 'Hide pit design',
   // S6 pemandu arah tablet
   'belok kiri ke {0}': 'turn left onto {0}',
   'belok kanan ke {0}': 'turn right onto {0}',

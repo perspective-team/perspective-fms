@@ -82,6 +82,14 @@ export function loadSiteConfig(id?: SiteProfileId): SiteConfig {
   return readValidated(profilePath('master', 'site.json', id), siteConfigSchema)
 }
 
+/**
+ * Folder peta dasar upload (`uploads/`, `tiles/`, `tmp/`). Docker: `SITE_MAPS_DIR=/data/site-maps` (volume
+ * `site_maps`). Kosong (develop di laptop) = `data/local/site-maps` di root repo, yang di-mount ke mapconv.
+ */
+export function siteMapsDir(): string {
+  return process.env.SITE_MAPS_DIR || resolveRepoPath('data/local/site-maps')
+}
+
 /** Kosongkan cache (dipakai test dan reset demo). */
 export function clearConfigCache(): void {
   cache.clear()

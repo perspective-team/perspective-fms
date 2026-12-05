@@ -10,13 +10,14 @@ import { useSearchParams } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Chart } from '@/components/charts/chart'
 import { iconId, registerImages, unitIconKind } from '@/components/map/icons'
+import { useSiteMapSync } from '@/components/map/site-map-layers'
 import { buildStyle } from '@/components/map/style'
 import { PageBody, PageHeader } from '@/components/shell/page-header'
 import { EmptyState, ErrorState, Skeleton } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
 import { localized, tr } from '@/lib/i18n'
-import { useSiteMeta, useUnitsMaster } from '@/lib/queries'
+import { useSiteMap, useSiteMeta, useUnitsMaster } from '@/lib/queries'
 import { useTheme } from '@/lib/theme'
 import { readThemeColors, type ThemeColors, type TokenName } from '@/lib/theme-colors'
 import { cn } from '@/lib/utils'
@@ -75,6 +76,7 @@ const KEEP = new Set([
   'basemap',
   'bench-crest',
   'dump-crest',
+  'design-line',
   'gf-fill',
   'gf-line',
   'road-casing',
@@ -103,15 +105,18 @@ export function PlaybackView() {
   const map = useRef<MlMap | null>(null)
   const [ready, setReady] = useState(false)
   const theme = useTheme()
+  const site = useSiteMap()
+  const siteRef = useSiteMapSync(map, ready, site.data, theme, meta.data)
 
   // peta
+  // biome-ignore lint/correctness/useExhaustiveDependencies: siteRef dibaca saat dibuat, perubahan lewat useSiteMapSync
   useEffect(() => {
     if (!ref.current || !meta.data) return
     let disposed = false
     void import('maplibre-gl').then(({ Map: Ctor }) => {
       if (disposed || !ref.current || !meta.data) return
       const c = readThemeColors()
-      const style = buildStyle(meta.data, c, theme, false, 15) // unit bergerak: teliti di zoom dekat, sama dengan peta live
+      const style = buildStyle(meta.data, c, theme, false, 15, siteRef.current) // unit bergerak: teliti di zoom dekat, sama dengan peta live
       style.layers = style.layers.filter((l) => KEEP.has(l.id))
       style.sources.track = { type: 'geojson', data: { type: 'FeatureCollection', features: [] } }
       style.sources.cursor = { type: 'geojson', data: { type: 'FeatureCollection', features: [] } }

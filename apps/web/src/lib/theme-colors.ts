@@ -37,6 +37,7 @@ export const TOKEN_NAMES = [
   'sign-ink',
   'map-select',
   'map-select-casing',
+  'map-design',
   'status-outline',
 ] as const
 
