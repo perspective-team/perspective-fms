@@ -150,8 +150,8 @@ export function LiveConnector() {
             fleets: [['fleets'], ['fleet-setting'], ['dispatch'], ['breakdowns'], ['replacements']],
             rules: [['settings']],
             shifts: [['shift-schedule'], ['shifts']],
-            basemap: [['site-map']],
-            overlay: [['site-map']],
+            basemap: [['site-map'], ['site-basemaps']],
+            overlay: [['site-map'], ['site-overlays']],
             // tanpa ['settings']: isian Pengaturan yang belum disimpan tidak hilang
             materials: [
               ['materials'],

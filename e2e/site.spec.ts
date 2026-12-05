@@ -29,12 +29,12 @@ test('dispatcher: /site mode lihat, tombol ke editor', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Site Monitoring' })).toBeVisible()
   await expect(page.locator('canvas.maplibregl-canvas')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Gambar polygon' })).toHaveCount(0)
-  // sakelar aktif geofence tidak ada; grup lapisan peta cuma STA dan Rambu (jejak khusus editor)
+  // sakelar aktif geofence tidak ada; grup lapisan peta cuma STA, Rambu, dan Desain pit (jejak khusus editor)
   await expect(page.getByRole('switch', { name: /^(Aktifkan|Nonaktifkan) / })).toHaveCount(0)
   // lapisan & legenda menempel di kiri peta: tersembunyi dulu (strip tegak), dibuka lewat strip itu
   await page.getByRole('button', { name: 'Lapisan & legenda' }).click()
   const layers = page.getByRole('group', { name: 'Lapisan peta' })
-  await expect(layers.getByRole('switch')).toHaveCount(2)
+  await expect(layers.getByRole('switch')).toHaveCount(3)
   await expect(layers.getByRole('switch', { name: 'Patok STA' })).toBeChecked()
   await expect(layers.getByRole('switch', { name: 'Jejak' })).toHaveCount(0)
   // legenda cuma memuat yang tergambar: Waypoint road lama tidak ada lagi

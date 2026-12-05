@@ -5,6 +5,8 @@ import { useQuery } from '@tanstack/react-query'
 import type { FeatureCollection, Point } from 'geojson'
 import { useMemo } from 'react'
 import type { SiteMetaLite } from '@/components/map/style'
+import type { BasemapRow } from '@/server/modules/site-map/basemap.service'
+import type { OverlayRow } from '@/server/modules/site-map/overlay.service'
 import type { UnitHistory } from '@/server/modules/units/history.service'
 import { api } from './api'
 
@@ -121,6 +123,24 @@ export function useSiteMap() {
   return useQuery({
     queryKey: ['site-map'],
     queryFn: () => api<SiteMapData>('/api/site/map'),
+    staleTime: 60_000,
+  })
+}
+
+/** Semua versi peta dasar upload (Site Editor > Peta). Status antre/proses diambil ulang lewat `site_changed` basemap. */
+export function useBasemaps() {
+  return useQuery({
+    queryKey: ['site-basemaps'],
+    queryFn: () => api<BasemapRow[]>('/api/site/basemaps'),
+    staleTime: 60_000,
+  })
+}
+
+/** Overlay desain pit tersimpan (Site Editor > Peta). Diambil ulang lewat `site_changed` overlay. */
+export function useOverlays() {
+  return useQuery({
+    queryKey: ['site-overlays'],
+    queryFn: () => api<OverlayRow[]>('/api/site/overlays'),
     staleTime: 60_000,
   })
 }

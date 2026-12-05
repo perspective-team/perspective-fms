@@ -94,6 +94,8 @@ type Props = {
   showDesign?: boolean
   /** titik pratinjau import DXF (`n`, `ok`) */
   dxfPreview?: FeatureCollection | null
+  /** pratinjau DXF desain pit sebelum disimpan (garis + titik tinggi) */
+  designPreview?: FeatureCollection | null
   /** fitur terpilih yang diberi sorotan berdenyut, null = tidak ada */
   highlight?: Feature | Geometry | null
   className?: string
@@ -235,6 +237,7 @@ export function EditorMap(props: Props) {
     showSigns = true,
     showDesign = true,
     dxfPreview,
+    designPreview,
     highlight,
     className,
   } = props
@@ -299,6 +302,7 @@ export function EditorMap(props: Props) {
       style.sources.sel = { type: 'geojson', data: EMPTY }
       style.sources['road-draft'] = { type: 'geojson', data: EMPTY }
       style.sources['dxf-preview'] = { type: 'geojson', data: EMPTY }
+      style.sources['design-preview'] = { type: 'geojson', data: EMPTY }
       const typeColor = [
         'match',
         ['get', 'type'],
@@ -600,6 +604,21 @@ export function EditorMap(props: Props) {
             'circle-stroke-color': ['match', ['get', 'role'], 'snap', c.bg, c.accent],
             'circle-stroke-width': 2,
           },
+        },
+        // pratinjau desain pit: garis putus aksen (beda dari desain tersimpan yang garis penuh)
+        {
+          id: 'design-preview-line',
+          type: 'line',
+          source: 'design-preview',
+          filter: ['==', ['geometry-type'], 'LineString'],
+          paint: { 'line-color': c.accent, 'line-width': 1.5, 'line-dasharray': [3, 2] },
+        },
+        {
+          id: 'design-preview-point',
+          type: 'circle',
+          source: 'design-preview',
+          filter: ['==', ['geometry-type'], 'Point'],
+          paint: { 'circle-radius': 3, 'circle-color': c.accent },
         },
         // pratinjau import DXF: baris oke biru, bermasalah merah dengan cincin (bentuk beda, bukan warna saja)
         {
@@ -909,6 +928,11 @@ export function EditorMap(props: Props) {
     if (ready)
       (map.current?.getSource('dxf-preview') as GeoJSONSource | undefined)?.setData(dxfPreview ?? EMPTY)
   }, [ready, dxfPreview])
+
+  useEffect(() => {
+    if (ready)
+      (map.current?.getSource('design-preview') as GeoJSONSource | undefined)?.setData(designPreview ?? EMPTY)
+  }, [ready, designPreview])
 
   // jejak hauler (di bawah geofence)
   useEffect(() => {

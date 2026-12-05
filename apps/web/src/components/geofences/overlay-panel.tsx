@@ -1,0 +1,264 @@
+'use client'
+
+import { fmtNumber } from '@fms/domain'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { CircleAlert, Eye, FileUp, Trash2 } from 'lucide-react'
+import { useState } from 'react'
+import { EmptyState, ErrorState, LoadingRows } from '@/components/states/states'
+import { Button } from '@/components/ui/button'
+import { confirm } from '@/components/ui/confirm-dialog'
+import { LabelText } from '@/components/ui/label'
+import { Switch } from '@/components/ui/switch'
+import { ApiError, api } from '@/lib/api'
+import { tr } from '@/lib/i18n'
+import { useOverlays } from '@/lib/queries'
+import type { OverlayPreview } from '@/server/modules/site-map/overlay.service'
+import { notify } from './notify'
+
+type Bounds = [number, number, number, number]
+
+/** Zona UTM yang didukung server (`OVERLAY_EPSG`), 52S default. */
+const ZONES = [
+  { code: 32752, label: 'UTM 52S (EPSG:32752)' },
+  { code: 32750, label: 'UTM 50S (EPSG:32750)' },
+  { code: 32751, label: 'UTM 51S (EPSG:32751)' },
+  { code: 32753, label: 'UTM 53S (EPSG:32753)' },
+  { code: 32650, label: 'UTM 50N (EPSG:32650)' },
+  { code: 32651, label: 'UTM 51N (EPSG:32651)' },
+  { code: 32652, label: 'UTM 52N (EPSG:32652)' },
+  { code: 32653, label: 'UTM 53N (EPSG:32653)' },
+] as const
+
+function errMsg(e: unknown, fallback: string) {
+  return e instanceof ApiError ? e.message : fallback
+}
+
+/** Import DXF desain pit: file + zona UTM, pratinjau (digambar di peta editor), simpan jadi overlay. */
+export function useOverlayImport() {
+  const qc = useQueryClient()
+  const [file, setFile] = useState<File | null>(null)
+  const [epsg, setEpsg] = useState<number>(32752)
+
+  const preview = useMutation({
+    mutationFn: () => {
+      const form = new FormData()
+      if (file) form.set('file', file)
+      form.set('epsg', String(epsg))
+      return api<OverlayPreview>('/api/site/overlays/preview', { method: 'POST', body: form })
+    },
+  })
+
+  const reset = () => {
+    setFile(null)
+    preview.reset()
+  }
+
+  const save = useMutation({
+    mutationFn: (p: OverlayPreview) =>
+      api('/api/site/overlays', {
+        method: 'POST',
+        json: { name: p.name, epsg: p.epsg, fileName: file?.name ?? p.name, data: p.data },
+      }),
+    onSuccess: async () => {
+      notify.success(tr('Desain pit disimpan'))
+      reset()
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ['site-overlays'] }),
+        qc.invalidateQueries({ queryKey: ['site-map'] }),
+      ])
+    },
+    onError: (e) => notify.error(errMsg(e, tr('Gagal menyimpan desain pit'))),
+  })
+
+  return { file, setFile, epsg, setEpsg, preview, save, reset }
+}
+
+export type OverlayImport = ReturnType<typeof useOverlayImport>
+
+const fieldCls = 'flex flex-col gap-1.5 text-label text-ink-2'
+const selectCls =
+  'h-9 rounded-control border border-line bg-surface-2 px-2 text-ui text-ink focus-visible:outline-2 focus-visible:outline-accent-line'
+
+/** Site Editor > Peta, kolom kanan: import DXF desain pit dan daftar overlay tersimpan. */
+export function OverlayPanel({ editor: e, onView }: { editor: OverlayImport; onView: (b: Bounds) => void }) {
+  const qc = useQueryClient()
+  const list = useOverlays()
+  const p = e.preview.data
+  const refresh = () =>
+    Promise.all([
+      qc.invalidateQueries({ queryKey: ['site-overlays'] }),
+      qc.invalidateQueries({ queryKey: ['site-map'] }),
+    ])
+  const toggle = useMutation({
+    mutationFn: (v: { id: string; isVisible: boolean }) =>
+      api(`/api/site/overlays/${v.id}`, { method: 'PATCH', json: { isVisible: v.isVisible } }),
+    onSuccess: () => void refresh(),
+    onError: (err) => notify.error(errMsg(err, tr('Gagal mengubah tampilan desain pit'))),
+  })
+  const remove = useMutation({
+    mutationFn: (id: string) => api(`/api/site/overlays/${id}`, { method: 'DELETE' }),
+    onSuccess: () => void refresh(),
+    onError: (err) => notify.error(errMsg(err, tr('Gagal menghapus desain pit'))),
+  })
+
+  return (
+    <div className="flex h-full flex-col">
+      <div className="border-b border-line-subtle px-4 py-3">
+        <h2 className="text-section font-semibold text-ink">{tr('Desain pit (DXF)')}</h2>
+        <p className="text-label text-ink-3">
+          {tr('Garis dan titik tinggi dari gambar CAD, tampil di semua peta sebagai lapisan Desain pit.')}
+        </p>
+      </div>
+      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-4">
+        <label className={fieldCls}>
+          <LabelText required>{tr('Upload DXF')}</LabelText>
+          <span className="flex items-center gap-3">
+            <span className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-control border border-line bg-surface-2 px-3 text-ui text-ink hover:bg-surface-3">
+              <FileUp className="size-4" aria-hidden />
+              {tr('Pilih file')}
+            </span>
+            <span className="min-w-0 truncate text-dense text-ink-2">
+              {e.file?.name ?? tr('Belum ada file')}
+            </span>
+          </span>
+          <input
+            type="file"
+            accept=".dxf"
+            required
+            className="sr-only"
+            onChange={(ev) => {
+              e.setFile(ev.target.files?.[0] ?? null)
+              e.preview.reset()
+            }}
+          />
+        </label>
+        <label className={fieldCls}>
+          <LabelText required>{tr('Zona UTM')}</LabelText>
+          <select
+            aria-required
+            className={selectCls}
+            value={e.epsg}
+            onChange={(ev) => {
+              e.setEpsg(Number(ev.target.value))
+              e.preview.reset()
+            }}
+          >
+            {ZONES.map((z) => (
+              <option key={z.code} value={z.code}>
+                {z.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <Button
+          type="button"
+          size="sm"
+          variant="secondary"
+          disabled={!e.file || e.preview.isPending}
+          onClick={() => e.preview.mutate()}
+        >
+          {e.preview.isPending ? tr('Membaca file') : tr('Pratinjau')}
+        </Button>
+
+        {e.preview.isError ? (
+          <ErrorState message={errMsg(e.preview.error, tr('Gagal membaca DXF'))} />
+        ) : p ? (
+          <section aria-label={tr('Hasil pratinjau')} className="flex flex-col gap-2">
+            <p className="text-dense text-ink tabular-nums">
+              {p.elevMin !== null && p.elevMax !== null
+                ? tr(
+                    '{0} garis, {1} titik, elevasi {2} sampai {3} m',
+                    p.lineCount,
+                    p.pointCount,
+                    fmtNumber(p.elevMin, 1),
+                    fmtNumber(p.elevMax, 1),
+                  )
+                : tr('{0} garis, {1} titik', p.lineCount, p.pointCount)}
+            </p>
+            {p.outsideSite ? (
+              <p className="flex gap-2 rounded-control border border-st-breakdown px-3 py-2 text-dense text-ink">
+                <CircleAlert className="size-4 shrink-0 text-st-breakdown" aria-hidden />
+                {tr('Desain ini di luar area site. Cek zona UTM lalu pratinjau ulang.')}
+              </p>
+            ) : null}
+            <span className="flex gap-2">
+              <Button type="button" size="sm" disabled={e.save.isPending} onClick={() => e.save.mutate(p)}>
+                {e.save.isPending ? tr('Menyimpan') : tr('Simpan')}
+              </Button>
+              <Button type="button" size="sm" variant="ghost" onClick={e.reset}>
+                {tr('Batal')}
+              </Button>
+            </span>
+          </section>
+        ) : null}
+
+        <section aria-label={tr('Desain pit tersimpan')} className="flex flex-col">
+          <h3 className="pb-1 text-label font-medium text-ink-2">{tr('Desain pit tersimpan')}</h3>
+          {list.isPending ? (
+            <LoadingRows rows={3} />
+          ) : list.isError ? (
+            <ErrorState message={list.error.message} onRetry={() => list.refetch()} />
+          ) : list.data.length === 0 ? (
+            <EmptyState
+              title={tr('Belum ada desain pit')}
+              description={tr('Upload DXF desain, pratinjau, lalu simpan.')}
+            />
+          ) : (
+            <ul>
+              {list.data.map((o) => (
+                <li key={o.id} className="flex flex-col gap-1 border-t border-line-subtle py-2">
+                  <span className="flex items-center gap-2">
+                    <span className="min-w-0 flex-1 truncate text-dense text-ink">{o.name}</span>
+                    <Switch
+                      size="sm"
+                      checked={o.isVisible}
+                      disabled={toggle.isPending}
+                      onCheckedChange={(v) => toggle.mutate({ id: o.id, isVisible: v })}
+                      aria-label={tr('Tampilkan {0}', o.name)}
+                    />
+                  </span>
+                  <span className="text-label text-ink-3 tabular-nums">
+                    {tr('{0} garis, {1} titik', o.lineCount, o.pointCount)}
+                    {o.isVisible ? '' : tr(', disembunyikan')}
+                  </span>
+                  <span className="flex gap-1.5">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      aria-label={tr('Lihat {0}', o.name)}
+                      onClick={() => onView(o.bounds)}
+                    >
+                      <Eye />
+                      {tr('Lihat')}
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="danger"
+                      aria-label={tr('Hapus {0}', o.name)}
+                      onClick={() =>
+                        void confirm({
+                          title: tr('Hapus desain pit {0}?', o.name),
+                          message: tr(
+                            'Desain pit ini hilang dari semua peta. Tindakan ini tidak bisa dibatalkan.',
+                          ),
+                          confirmLabel: tr('Hapus desain pit'),
+                          destructive: true,
+                          onConfirm: () => remove.mutateAsync(o.id),
+                        })
+                      }
+                    >
+                      <Trash2 />
+                      {tr('Hapus')}
+                    </Button>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
+    </div>
+  )
+}
