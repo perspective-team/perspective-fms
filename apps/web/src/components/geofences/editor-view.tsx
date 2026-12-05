@@ -127,6 +127,7 @@ export function EditorView({
   }, [dxfData])
   const [showSta, setShowSta] = useState(true)
   const [showSigns, setShowSigns] = useState(true)
+  const [showDesign, setShowDesign] = useState(true)
   // jejak hauler cuma di Site Editor (API butuh site_editor)
   const [trailHours, setTrailHours] = useState<TrailHours>(0)
   const [trailFleet, setTrailFleet] = useState('')
@@ -677,6 +678,8 @@ export function EditorView({
           onSta={setShowSta}
           showSigns={showSigns}
           onSigns={setShowSigns}
+          showDesign={showDesign}
+          onDesign={setShowDesign}
           gfTypes={gfTypes}
           inactiveRoads={inactiveRoads}
           showRoute={tab === 'route' && route.line != null}
@@ -720,6 +723,7 @@ export function EditorView({
               roadFirst={tab !== 'geofence'}
               showSta={showSta}
               showSigns={showSigns}
+              showDesign={showDesign}
               dxfPreview={tab === 'sta' ? dxf.geojson : null}
               onDraftChange={setDraft}
               route={tab === 'route' ? route.line : null}

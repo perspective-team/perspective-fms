@@ -2,7 +2,7 @@
 
 import { fmtTimeSec } from '@fms/domain'
 import type { TabletAssignment, UiEvent, UnitLive } from '@fms/shared'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { FeatureCollection } from 'geojson'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -190,6 +190,7 @@ export function TabletApp() {
   // SSE tablet
   const refetch = state.refetch
   const refetchRoads = roads.refetch
+  const qc = useQueryClient()
   useEffect(() => {
     if (stage !== 'main' || !unitId) return
     let es: EventSource | null = null
@@ -294,6 +295,9 @@ export function TabletApp() {
           if ((ev.data as { kind?: string }).kind === 'fleets') void refetch()
           // jalan digambar/dinonaktifkan di Site Editor: peta tablet ambil ulang ruas
           if ((ev.data as { kind?: string }).kind === 'road') void refetchRoads()
+          // peta dasar diaktifkan atau overlay desain pit diubah: peta tablet ganti source tanpa dibuat ulang
+          const k = (ev.data as { kind?: string }).kind
+          if (k === 'basemap' || k === 'overlay') void qc.invalidateQueries({ queryKey: ['tablet-site-map'] })
           // zona waktu diganti di Pengaturan: halaman server memasang zona baru, jam dirender ulang
           if ((ev.data as { kind?: string }).kind === 'timezone') router.refresh()
           return
@@ -418,6 +422,7 @@ export function TabletApp() {
         if (opened) {
           void refetch()
           void refetchRoads()
+          void qc.invalidateQueries({ queryKey: ['tablet-site-map'] })
         }
         opened = true
       }
@@ -455,7 +460,7 @@ export function TabletApp() {
       es?.close()
       useTabletToasts.getState().clear()
     }
-  }, [stage, unitId, refetch, refetchRoads, router])
+  }, [stage, unitId, refetch, refetchRoads, router, qc])
 
   // Shift selesai: sesi sudah ditutup server (cookie dihapus), tampilkan ringkasan final lalu ke login
   const shiftDone = useCallback((r: ShiftEndResult) => {

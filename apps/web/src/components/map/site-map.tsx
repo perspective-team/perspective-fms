@@ -12,10 +12,12 @@ import type { GeoJSONSource, Map as MlMap } from 'maplibre-gl'
 import { useEffect, useRef, useState } from 'react'
 import { tr } from '@/lib/i18n'
 import { anyTrackMoving, displayPos, type UnitState, useLive, useUnits } from '@/lib/live/store'
+import { useSiteMap } from '@/lib/queries'
 import { useTheme } from '@/lib/theme'
 import { readThemeColors } from '@/lib/theme-colors'
 import { iconId, registerImages } from './icons'
 import { pulseLevel } from './pulse'
+import { cameraBounds, cameraMinZoom, hiDpiBasemap, useSiteMapSync } from './site-map-layers'
 import { buildStyle, LAYER_GROUPS, type LayerGroup, type MapTheme, type SiteMetaLite } from './style'
 
 export type MapApi = {
@@ -91,6 +93,8 @@ export function SiteMap({
   hoverRef.current = onHover
   const [loaded, setLoaded] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const site = useSiteMap()
+  const siteRef = useSiteMapSync(mapRef, loaded, site.data, theme, meta, { hiDpi: true, camera: true })
 
   // --- buat peta (dibuat ulang hanya kalau tema berubah; meta, padding & onReady stabil per halaman)
   // biome-ignore lint/correctness/useExhaustiveDependencies: lihat komentar di atas
@@ -105,20 +109,17 @@ export function SiteMap({
       .then(({ Map: MlMapCtor, NavigationControl, ScaleControl }) => {
         if (disposed || !ref.current) return
         const colors = readThemeColors()
-        const hiDpi = window.devicePixelRatio > 1 && window.innerWidth > 1100
+        const site0 = siteRef.current
         map = new MlMapCtor({
           container: ref.current,
           // unit teliti ~0,15 m seperti tablet: dengan 12 (~1,2 m) truk zig-zag kiri-kanan saat di-zoom dekat
-          style: buildStyle(meta, colors, theme, hiDpi, 15),
+          style: buildStyle(meta, colors, theme, hiDpiBasemap(), 15, site0),
           center: meta.center,
           zoom: meta.view.zoom,
-          minZoom: meta.view.min_zoom,
+          minZoom: cameraMinZoom(meta, site0?.basemap ?? null),
           maxZoom: meta.view.max_zoom,
           bearing: meta.view.bearing,
-          maxBounds: [
-            [meta.bounds[0] - 0.01, meta.bounds[1] - 0.01],
-            [meta.bounds[2] + 0.01, meta.bounds[3] + 0.01],
-          ],
+          maxBounds: cameraBounds(meta, site0?.basemap ?? null),
           attributionControl: false,
           fadeDuration: 0,
           dragRotate: true,

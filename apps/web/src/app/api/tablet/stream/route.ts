@@ -55,11 +55,15 @@ export async function GET(req: Request) {
         const data = pickUnits(ev.data)
         if (data) send(JSON.stringify({ type: 'units', data }))
       } else if (unitId === null && ev.type === 'clock') send(raw)
-      // jalan berubah di Site Editor: peta tablet ambil ulang /api/tablet/roads; zona waktu: jam dirender ulang
+      // jalan berubah di Site Editor: peta tablet ambil ulang /api/tablet/roads; zona waktu: jam dirender ulang;
+      // peta dasar/desain pit berubah: peta tablet ambil ulang /api/tablet/map
       else if (
         unitId === null &&
         ev.type === 'site_changed' &&
-        (ev.data.kind === 'road' || ev.data.kind === 'timezone')
+        (ev.data.kind === 'road' ||
+          ev.data.kind === 'timezone' ||
+          ev.data.kind === 'basemap' ||
+          ev.data.kind === 'overlay')
       )
         send(raw)
     })

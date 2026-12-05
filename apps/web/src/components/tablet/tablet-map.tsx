@@ -5,8 +5,10 @@ import type { Feature, FeatureCollection, LineString } from 'geojson'
 import type { GeoJSONSource, LayerSpecification, Map as MlMap } from 'maplibre-gl'
 import { useEffect, useRef, useState } from 'react'
 import { iconId, registerImages } from '@/components/map/icons'
+import { useSiteMapSync } from '@/components/map/site-map-layers'
 import { buildStyle, type MapTheme, type SiteMetaLite } from '@/components/map/style'
 import { anyTrackMoving, displayPos, useUnits } from '@/lib/live/store'
+import { useTabletSiteMap } from '@/lib/queries'
 import { readThemeColors } from '@/lib/theme-colors'
 import { angleDelta, easeBearing, followTarget } from './camera'
 
@@ -39,6 +41,7 @@ const KEEP_LAYERS = new Set([
   'bench-crest',
   'dump-crest',
   'boundary',
+  'design-line',
   'gf-fill',
   'gf-restricted-hatch',
   'gf-line',
@@ -91,6 +94,9 @@ export function TabletMap({
   const onSelectRef = useRef(onSelect)
   onSelectRef.current = onSelect
   const [ready, setReady] = useState(false)
+  // kamera tablet mengikuti unit tanpa batas geser: batas kamera tidak dipasang di sini
+  const site = useTabletSiteMap()
+  const siteRef = useSiteMapSync(mapRef, ready, site.data, theme, meta)
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: peta dibuat ulang hanya saat tema/unit berganti
   useEffect(() => {
@@ -101,7 +107,7 @@ export function TabletMap({
     void import('maplibre-gl').then(({ Map: MlMapCtor }) => {
       if (disposed || !ref.current) return
       const colors = readThemeColors()
-      const style = buildStyle(meta, colors, theme, false, 15) // tablet: basemap 2048 px (ringan), unit teliti di zoom dekat
+      const style = buildStyle(meta, colors, theme, false, 15, siteRef.current) // tablet: basemap 2048 px (ringan), unit teliti di zoom dekat
       style.layers = style.layers.filter((l) => KEEP_LAYERS.has(l.id))
       style.sources.route = { type: 'geojson', data: { type: 'FeatureCollection', features: [] } }
       style.sources.units = { type: 'geojson', data: { type: 'FeatureCollection', features: [] } }

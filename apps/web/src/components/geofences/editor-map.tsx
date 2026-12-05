@@ -11,9 +11,10 @@ import type { GeoJSONSource, MapLayerMouseEvent, MapMouseEvent, Map as MlMap } f
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { registerImages } from '@/components/map/icons'
 import { startPulse } from '@/components/map/pulse'
+import { useSiteMapSync } from '@/components/map/site-map-layers'
 import { buildStyle, LAYER_GROUPS, type SiteMetaLite, STA_LAYERS } from '@/components/map/style'
 import { tr } from '@/lib/i18n'
-import type { RoadsGeo } from '@/lib/queries'
+import { type RoadsGeo, useSiteMap } from '@/lib/queries'
 import { useTheme } from '@/lib/theme'
 import { readThemeColors } from '@/lib/theme-colors'
 import {
@@ -47,6 +48,7 @@ const KEEP = new Set([
   'place-label',
   ...STA_LAYERS,
   ...LAYER_GROUPS.signs,
+  ...LAYER_GROUPS.design,
 ])
 
 const EMPTY: FeatureCollection = { type: 'FeatureCollection', features: [] }
@@ -88,6 +90,8 @@ type Props = {
   showSta?: boolean
   /** layer rambu tampil */
   showSigns?: boolean
+  /** layer desain pit (overlay DXF) tampil */
+  showDesign?: boolean
   /** titik pratinjau import DXF (`n`, `ok`) */
   dxfPreview?: FeatureCollection | null
   /** fitur terpilih yang diberi sorotan berdenyut, null = tidak ada */
@@ -229,6 +233,7 @@ export function EditorMap(props: Props) {
     roads,
     showSta = true,
     showSigns = true,
+    showDesign = true,
     dxfPreview,
     highlight,
     className,
@@ -236,6 +241,9 @@ export function EditorMap(props: Props) {
   const ref = useRef<HTMLDivElement>(null)
   const map = useRef<MlMap | null>(null)
   const [ready, setReady] = useState(false)
+  const theme = useTheme()
+  const site = useSiteMap()
+  const siteRef = useSiteMapSync(map, ready, site.data, theme, meta)
   // ref ke nilai terbaru, dibaca handler peta
   const live = useRef(props)
   live.current = props
@@ -274,7 +282,6 @@ export function EditorMap(props: Props) {
     )
   }
 
-  const theme = useTheme()
   // biome-ignore lint/correctness/useExhaustiveDependencies: peta dibuat sekali per halaman (dan saat tema berganti), handler baca ref
   useEffect(() => {
     if (!ref.current) return
@@ -282,7 +289,7 @@ export function EditorMap(props: Props) {
     void import('maplibre-gl').then(({ Map: Ctor, NavigationControl }) => {
       if (disposed || !ref.current) return
       const c = readThemeColors()
-      const style = buildStyle(meta, c, theme, false)
+      const style = buildStyle(meta, c, theme, false, 12, siteRef.current)
       style.layers = style.layers.filter((l) => KEEP.has(l.id))
       style.sources.geofences = { type: 'geojson', data: EMPTY, promoteId: 'id' }
       style.sources.draft = { type: 'geojson', data: EMPTY }
@@ -893,7 +900,9 @@ export function EditorMap(props: Props) {
     if (!ready || !m) return
     for (const id of STA_LAYERS) m.setLayoutProperty(id, 'visibility', showSta ? 'visible' : 'none')
     for (const id of LAYER_GROUPS.signs) m.setLayoutProperty(id, 'visibility', showSigns ? 'visible' : 'none')
-  }, [ready, showSta, showSigns])
+    for (const id of LAYER_GROUPS.design)
+      m.setLayoutProperty(id, 'visibility', showDesign ? 'visible' : 'none')
+  }, [ready, showSta, showSigns, showDesign])
 
   // pratinjau import DXF (null = kosong)
   useEffect(() => {

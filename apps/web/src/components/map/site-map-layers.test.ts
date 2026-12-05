@@ -1,0 +1,94 @@
+import type { SiteMapData } from '@fms/shared'
+import type { LayerSpecification } from 'maplibre-gl'
+import { describe, expect, it } from 'vitest'
+import { type ThemeColors, TOKEN_NAMES } from '@/lib/theme-colors'
+import { applySiteMap, cameraBounds } from './site-map-layers'
+import { buildStyle, type SiteMetaLite } from './style'
+
+const meta: SiteMetaLite = {
+  center: [116.85, -0.62],
+  bounds: [116.84, -0.63, 116.86, -0.61],
+  view: { zoom: 14, min_zoom: 13, max_zoom: 19, bearing: 0 },
+  basemap: {
+    dark: { url: 'dark.webp', url_2x: 'dark@2x.webp' },
+    light: { url: 'light.webp', url_2x: 'light@2x.webp' },
+    coordinates: [
+      [116.84, -0.61],
+      [116.86, -0.61],
+      [116.86, -0.63],
+      [116.84, -0.63],
+    ],
+  },
+}
+const colors = Object.fromEntries(TOKEN_NAMES.map((n) => [n, `var(--${n})`])) as ThemeColors
+const site: SiteMapData = {
+  basemap: { id: 'BM-0007', bounds: [116.83, -0.64, 116.87, -0.6], minZoom: 12, maxZoom: 19 },
+  overlays: [],
+}
+const layer = (layers: LayerSpecification[], id: string) => layers.find((l) => l.id === id)
+
+describe('site map layers', () => {
+  it('buildStyle falls back to image basemap', () => {
+    const s = buildStyle(meta, colors, 'light', false, 12, null)
+    expect(s.sources.basemap).toMatchObject({ type: 'image', url: '/map/light.webp' })
+    expect(s.sources.design).toMatchObject({ type: 'geojson' })
+    expect(layer(s.layers, 'design-line')).toBeDefined()
+  })
+
+  it('buildStyle uses raster tiles for active basemap', () => {
+    const s = buildStyle(meta, colors, 'light', false, 12, site)
+    expect(s.sources.basemap).toEqual({
+      type: 'raster',
+      tiles: ['/api/map/tiles/BM-0007/{z}/{x}/{y}'],
+      tileSize: 256,
+      bounds: [116.83, -0.64, 116.87, -0.6],
+      minzoom: 12,
+      maxzoom: 19,
+    })
+  })
+
+  it('cameraBounds unions site and basemap', () => {
+    const [[w, s], [e, n]] = cameraBounds(meta, site.basemap)
+    expect(w).toBeCloseTo(116.82)
+    expect(s).toBeCloseTo(-0.65)
+    expect(e).toBeCloseTo(116.88)
+    expect(n).toBeCloseTo(-0.59)
+    expect(cameraBounds(meta, null)[0][0]).toBeCloseTo(116.83)
+  })
+
+  it('applySiteMap swaps basemap source in place and keeps layer order', () => {
+    const calls: string[] = []
+    let src: { type: string; tiles?: string[] } = { type: 'image' }
+    const design = { setData: (d: { features: unknown[] }) => calls.push(`design:${d.features.length}`) }
+    const map = {
+      getSource: (id: string) => (id === 'basemap' ? src : design),
+      getLayer: () => ({}),
+      getLayersOrder: () => ['background', 'basemap', 'contour'],
+      removeLayer: (id: string) => calls.push(`removeLayer:${id}`),
+      removeSource: (id: string) => calls.push(`removeSource:${id}`),
+      addSource: (_id: string, s: typeof src) => {
+        src = s
+        calls.push(`addSource:${s.type}`)
+      },
+      addLayer: (l: { id: string }, before: string) => calls.push(`addLayer:${l.id}:${before}`),
+    } as unknown as Parameters<typeof applySiteMap>[0]
+    applySiteMap(map, site, 'dark', meta)
+    expect(calls).toEqual([
+      'removeLayer:basemap',
+      'removeSource:basemap',
+      'addSource:raster',
+      'addLayer:basemap:contour',
+      'design:0',
+    ])
+    calls.length = 0
+    applySiteMap(map, site, 'dark', meta)
+    expect(calls).toEqual(['design:0'])
+  })
+
+  it('dark theme dims basemap', () => {
+    const paint = (theme: 'dark' | 'light') =>
+      (layer(buildStyle(meta, colors, theme, false, 12, site).layers, 'basemap') as { paint: object }).paint
+    expect(paint('dark')).toMatchObject({ 'raster-brightness-max': 0.75 })
+    expect(paint('light')).toMatchObject({ 'raster-brightness-max': 1 })
+  })
+})

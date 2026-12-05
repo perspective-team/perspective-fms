@@ -93,4 +93,18 @@ describe('SSE tablet: broadcast site_changed', () => {
     expect(new TextDecoder().decode(value)).toContain('"timezone"')
     await reader.cancel()
   })
+
+  it('kind basemap diteruskan (peta tablet ambil ulang peta dasar)', async () => {
+    active.mockResolvedValue(true)
+    const res = await GET(new Request('http://x/api/tablet/stream'))
+    const reader = res.body?.getReader()
+    if (!reader) throw new Error('tanpa body')
+    await reader.read() // retry
+    await vi.waitFor(() => expect(listener).not.toBeNull())
+    const bm = { type: 'site_changed', data: { kind: 'basemap', id: 'BM-0001' } }
+    listener?.(bm, JSON.stringify(bm), null)
+    const { value } = await reader.read()
+    expect(new TextDecoder().decode(value)).toContain('"basemap"')
+    await reader.cancel()
+  })
 })

@@ -1,6 +1,6 @@
 'use client'
 
-import type { SignType } from '@fms/shared'
+import type { SignType, SiteMapData } from '@fms/shared'
 import { useQuery } from '@tanstack/react-query'
 import type { FeatureCollection, Point } from 'geojson'
 import { useMemo } from 'react'
@@ -113,6 +113,26 @@ export function useRoads() {
     queryKey: ['roads'],
     queryFn: () => api<RoadsGeo>('/api/site/roads'),
     staleTime: 60_000,
+  })
+}
+
+/** Peta dasar upload aktif + overlay desain pit. Diambil ulang saat `site_changed` basemap/overlay. */
+export function useSiteMap() {
+  return useQuery({
+    queryKey: ['site-map'],
+    queryFn: () => api<SiteMapData>('/api/site/map'),
+    staleTime: 60_000,
+  })
+}
+
+/** Sama dengan `useSiteMap` untuk tablet (sesi tablet); diambil ulang lewat SSE tablet. */
+export function useTabletSiteMap() {
+  return useQuery({
+    queryKey: ['tablet-site-map'],
+    queryFn: () => api<SiteMapData>('/api/tablet/map'),
+    staleTime: 60_000,
+    // sinyal putus saat layar utama dibuka: coba lagi tiap 30 detik
+    refetchInterval: (q) => (q.state.status === 'error' ? 30_000 : false),
   })
 }
 

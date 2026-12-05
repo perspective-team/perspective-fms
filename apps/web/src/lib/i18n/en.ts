@@ -2495,6 +2495,8 @@ export const EN: Record<string, string> = {
     'A speed limit sign needs a limit (5 to 80 km/h).',
   'Rambu teks bebas butuh isi teks.': 'A custom text sign needs its text.',
   'Rambu jalan (zoom dekat)': 'Road signs (close zoom)',
+  'Desain pit': 'Pit design',
+  'Garis desain pit dari DXF, tinggi mulai zoom 16': 'Pit design lines from DXF, elevations from zoom 16',
   '{0} disimpan, langsung dipakai worker dan tablet': '{0} saved, used by the worker and tablets right away',
   'Gagal menyimpan rambu': 'Failed to save the road sign',
   'Gagal menghapus rambu': 'Failed to delete the road sign',
