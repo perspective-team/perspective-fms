@@ -48,6 +48,16 @@ test('upload GeoPDF, pakai, desain pit DXF, kembali ke peta bawaan', async ({ pa
   await openMapTab(page)
   const row = await uploadBasemap(page, `${PREFIX}BKA`, 'test-bka.pdf')
   await expect(row).toContainText('Siap', { timeout: 120_000 })
+  // Lihat = pratinjau di peta editor saja (tile dimuat), peta aktif belum berubah
+  const previewTile = page.waitForResponse((r) => r.url().includes('/api/map/tiles/') && r.status() === 200, {
+    timeout: 30_000,
+  })
+  await row.getByRole('button', { name: `Lihat ${PREFIX}BKA` }).click()
+  await previewTile
+  await expect(row).toContainText('Dilihat')
+  await expect(row).not.toContainText('Aktif')
+  await row.getByRole('button', { name: `Tutup pratinjau ${PREFIX}BKA` }).click()
+  await expect(row).not.toContainText('Dilihat')
   // peta di luar site minta konfirmasi dulu
   const outside = await row.getByText('Di luar area site sekarang').isVisible()
   await row.getByRole('button', { name: `Pakai ${PREFIX}BKA` }).click()

@@ -1,6 +1,6 @@
 'use client'
 
-import { isLoader } from '@fms/shared'
+import { type ActiveBasemap, isLoader } from '@fms/shared'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { bbox } from '@turf/turf'
 import type { Feature, Geometry, MultiPolygon, Point, Polygon } from 'geojson'
@@ -139,6 +139,8 @@ export function EditorView({
     (b: [number, number, number, number]) => setFocus({ bbox: b, key: `view-${Date.now()}` }),
     [],
   )
+  // peta upload yang sedang dilihat di tab Peta (cuma di editor ini, peta aktif tidak berubah)
+  const [basemapPreview, setBasemapPreview] = useState<ActiveBasemap | null>(null)
   const [showSta, setShowSta] = useState(true)
   const [showSigns, setShowSigns] = useState(true)
   const [showDesign, setShowDesign] = useState(true)
@@ -687,7 +689,7 @@ export function EditorView({
             }
           />
         ) : tab === 'map' ? (
-          <BasemapPanel onView={viewBounds} />
+          <BasemapPanel onView={viewBounds} preview={basemapPreview} onPreview={setBasemapPreview} />
         ) : (
           <RouteList editor={{ ...route, select: selectRoute }} readOnly={readOnly} />
         )}
@@ -748,6 +750,7 @@ export function EditorView({
               showDesign={showDesign}
               dxfPreview={tab === 'sta' ? dxf.geojson : null}
               designPreview={tab === 'map' ? (overlay.preview.data?.data ?? null) : null}
+              basemapPreview={tab === 'map' ? basemapPreview : null}
               onDraftChange={setDraft}
               route={tab === 'route' ? route.line : null}
               routeNodes={tab === 'route' ? route.nodes : []}
