@@ -208,6 +208,23 @@ Halaman control room lain (jalankan `make seed` dulu supaya truk cadangan DT-108
 - [ ] C-2 keluar area buang bermuatan: truk bermuatan baru masuk area buang (aktivitas Dumping, belum 25 detik), kirim perintah ke titik peta di luar area. Saat truk keluar: toast peringatan "DT-xxx keluar {area buang} masih bermuatan", baris di Alert Center (tipe Keluar area buang bermuatan) dan feed kejadian Peta Live; tidak ada ritase baru, penanda tetap Bermuatan. Mode EN: "DT-xxx left ... still loaded". Ulangi dalam 10 menit: tidak ada alert kedua.
 - [ ] D-16/D-17 fatigue: Demo Panel > SCN-10 Operator mengantuk. Dalam beberapa detik: toast merah tetap + bunyi peringatan "Fatigue operator DT-205", baris Kritis di Alert Center dan feed Peta Live (login safety juga dapat). Laporan Safety > Fatigue operator: baris DT-205 dengan nama operator yang login, tingkat Mengantuk, tindak lanjut = status alert. Menu Unit > DT-205 > tab Safety ikut terisi. Mode EN: "Operator fatigue DT-205". Biarkan simulasi jalan beberapa jam: sesekali muncul Tanda lelah (Peringatan) dari unit lain.
 
+## Import peta site (4 Des, branch `feat/site-map-import`)
+
+Butuh service `mapconv` jalan (`make up`, atau `make dev` yang menyalakannya lewat `make mapconv`). Otomatis: `pnpm e2e e2e/site-map-import.spec.ts`; tes konverter di Docker: `make mapconv-test`. File contoh di `e2e/fixtures/maps/` (`test-bka.pdf`, `test-bka.tif`, `no-georef.pdf`, `corrupt.pdf`, `design-sample.dxf`); DXF asli klien (`opd_esball_r3f1.dxf`) tidak ada di repo, minta ke Abel.
+
+- [ ] Site Editor (login `dispatcher`) > tab Peta: ada dua bagian, "Peta dasar" dan "Desain pit (DXF)". Login `safety`: `/site` tetap 4 tab, tidak ada tab Peta.
+- [ ] Upload `test-bka.pdf` dengan nama "Coba BKA": progres "Mengunggah n%", lalu status Menunggu, Diproses, Siap (sekitar 30 detik sampai 2 menit). Peta di luar area site menampilkan catatan "Di luar area site sekarang". Pakai (konfirmasi dulu kalau di luar site): lencana Aktif, tombol "Kembali ke peta bawaan" muncul.
+- [ ] Peta Live, Site Monitoring, Playback, Site Editor, dan tablet (buka sebelum dan sesudah Pakai, tanpa muat ulang): semuanya ganti ke foto peta upload sendiri. Zoom dekat: tajam sampai zoom 19 sampai 20, tidak buram seperti gambar bawaan. Tema gelap: foto diredupkan (tidak menyilaukan), tema terang normal. Peta tidak patah-patah (tetap sekitar 60 fps, unit tetap bergerak mulus).
+- [ ] Upload `test-bka.tif` (GeoTIFF) dengan nama lain: sama, status Siap. Pakai yang kedua: yang pertama otomatis tidak aktif (cuma satu Aktif). Pakai lagi yang pertama: rollback jalan. Hapus peta yang tidak aktif: hilang dari daftar. Peta yang aktif tidak punya tombol Hapus.
+- [ ] Upload `no-georef.pdf`: status Gagal dengan saran "PDF/TIFF ini tidak punya koordinat...", tanpa tombol Pakai. Upload `corrupt.pdf` (atau file `.txt` diganti nama jadi `.pdf`): ditolak atau Gagal dengan pesan "File tidak bisa dibaca" / "File harus PDF atau GeoTIFF". Peta yang sedang aktif tidak berubah.
+- [ ] Putus koneksi di tengah upload file besar lalu sambung lagi: potongan yang gagal diulang otomatis (3 kali); kalau tetap gagal muncul toast "Gagal mengunggah peta", bukan progres yang menggantung; barisnya tersisa sebagai "Upload belum selesai" dan bisa dihapus.
+- [ ] Desain pit: "Upload DXF" `design-sample.dxf`, Zona UTM 50S, Pratinjau: "6 garis, 5 titik" + rentang elevasi, garis pratinjau putus aksen di peta editor. Simpan: layer masuk daftar dengan sakelar tampil. Peta Live: layer "Desain pit" ada di "Lapisan peta", garis magenta tipis, label elevasi mulai zoom 16, sakelar menyembunyikan. Sembunyikan di daftar: hilang di semua peta tanpa muat ulang. Hapus: hilang.
+- [ ] DXF asli klien dengan zona 52S (default): jatuh di sekitar 126,9 BT, -0,10 (jauh dari site Bukit Arang), peringatan di luar area site tampil, "Lihat" menerbangkan peta ke sana. Zona yang salah sampai keluar Indonesia: ditolak "Koordinat di luar Indonesia".
+- [ ] Log aktivitas (login `developer`): ada Upload peta dasar, Pakai peta dasar, Kembali ke peta bawaan, Hapus peta dasar, dan Tambah/Tampilkan/Sembunyikan/Hapus desain pit.
+- [ ] Tablet tanpa login control room: tile peta dasar tetap termuat (cookie tablet). Buka `/api/map/tiles/<id>/15/0/0` di jendela tanpa login: 401.
+- [ ] Mode EN: semua teks tab Peta berbahasa Inggris.
+- [ ] Server (setelah `make up-prod`, tes dulu di lokal): `make ps` menunjukkan `mapconv` running, volume `site_maps` ada (`docker volume ls`). `SITE_PROFILE=wbn make seed-prod` tidak menghapus peta yang aktif.
+
 ## Keputusan yang masih menunggu
 
 Lihat `PROGRESS.md > Pertanyaan untuk Abel`.
