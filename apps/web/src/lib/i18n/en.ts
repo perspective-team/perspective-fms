@@ -2643,14 +2643,22 @@ export const EN: Record<string, string> = {
   'Di luar area site sekarang': 'Outside the current site area',
   'Lihat {0}': 'View {0}',
   Dilihat: 'Viewing',
+  'Kaltim selatan, Kalsel, Kalteng timur': 'South East Kalimantan, South Kalimantan, East Central Kalimantan',
+  'Kaltim utara (Berau), Kaltara': 'North East Kalimantan (Berau), North Kalimantan',
+  'Sulawesi selatan dan tenggara, NTT': 'South and Southeast Sulawesi, East Nusa Tenggara',
+  'Sulawesi utara dan tengah': 'North and Central Sulawesi',
+  'Maluku, Halmahera selatan': 'Maluku, South Halmahera',
+  'Halmahera utara dan tengah, Morotai': 'North and Central Halmahera, Morotai',
+  'Papua Barat selatan': 'South West Papua',
+  'Papua Barat utara': 'North West Papua',
   'Lihat = cek dulu di peta ini saja. Pakai = ganti peta untuk semua layar, termasuk tablet.':
     'View = check it on this map only. Use = switch the map for every screen, including tablets.',
   'Peta drone resolusi tinggi lebih baik GeoTIFF, PDF besar lebih lama atau bisa terlalu berat diproses.':
     'High resolution drone maps work better as GeoTIFF; large PDFs take longer or may be too heavy to process.',
   'Biasanya 1 sampai 10 menit, tergantung ukuran. Halaman boleh ditutup.':
     'Usually 1 to 10 minutes, depending on size. You can close this page.',
-  'Tanya surveyor zona koordinat file-nya. Kalimantan Timur umumnya 50, Halmahera 52; S kalau di selatan khatulistiwa.':
-    'Ask the surveyor for the file coordinate zone. East Kalimantan is usually 50, Halmahera 52; S if south of the equator.',
+  'Otomatis ikut lokasi site. Kalau surveyor memakai zona lain, ganti di sini lalu cek pratinjau.':
+    'Set from the site location. If the surveyor used another zone, change it here and check the preview.',
   'Tutup pratinjau': 'Close preview',
   'Tutup pratinjau {0}': 'Close preview {0}',
   Pakai: 'Use',
