@@ -6,6 +6,7 @@
  */
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { RoadGraph, type Snap, snapEndpoint } from '@fms/domain'
+import type { ActiveBasemap } from '@fms/shared'
 import type { Feature, FeatureCollection, Geometry, LineString, Point } from 'geojson'
 import type { GeoJSONSource, MapLayerMouseEvent, MapMouseEvent, Map as MlMap } from 'maplibre-gl'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -96,6 +97,8 @@ type Props = {
   dxfPreview?: FeatureCollection | null
   /** pratinjau DXF desain pit sebelum disimpan (garis + titik tinggi) */
   designPreview?: FeatureCollection | null
+  /** peta dasar upload yang sedang dilihat (belum tentu aktif), menggantikan peta aktif di editor saja */
+  basemapPreview?: ActiveBasemap | null
   /** fitur terpilih yang diberi sorotan berdenyut, null = tidak ada */
   highlight?: Feature | Geometry | null
   className?: string
@@ -238,6 +241,7 @@ export function EditorMap(props: Props) {
     showDesign = true,
     dxfPreview,
     designPreview,
+    basemapPreview,
     highlight,
     className,
   } = props
@@ -246,7 +250,11 @@ export function EditorMap(props: Props) {
   const [ready, setReady] = useState(false)
   const theme = useTheme()
   const site = useSiteMap()
-  const siteRef = useSiteMapSync(map, ready, site.data, theme, meta)
+  const siteData = useMemo(
+    () => (site.data && basemapPreview ? { ...site.data, basemap: basemapPreview } : site.data),
+    [site.data, basemapPreview],
+  )
+  const siteRef = useSiteMapSync(map, ready, siteData, theme, meta)
   // ref ke nilai terbaru, dibaca handler peta
   const live = useRef(props)
   live.current = props

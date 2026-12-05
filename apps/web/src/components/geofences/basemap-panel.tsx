@@ -1,6 +1,6 @@
 'use client'
 
-import type { BasemapStatus } from '@fms/shared'
+import type { ActiveBasemap, BasemapStatus } from '@fms/shared'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   CircleAlert,
@@ -8,6 +8,7 @@ import {
   CircleDashed,
   Clock,
   Eye,
+  EyeOff,
   ImageUp,
   Loader2,
   type LucideIcon,
@@ -50,9 +51,23 @@ function errMsg(e: unknown, fallback: string) {
 }
 
 /** Site Editor > Peta, kolom kiri: upload GeoPDF/GeoTIFF per potongan, daftar versi, pakai/kembali/hapus. */
-export function BasemapPanel({ onView }: { onView: (b: Bounds) => void }) {
+export function BasemapPanel({
+  onView,
+  preview,
+  onPreview,
+}: {
+  onView: (b: Bounds) => void
+  /** peta yang sedang dilihat di peta editor (bukan peta aktif) */
+  preview: ActiveBasemap | null
+  onPreview: (b: ActiveBasemap | null) => void
+}) {
   const qc = useQueryClient()
   const list = useBasemaps()
+  // peta yang dilihat dihapus/gagal: tutup pratinjaunya
+  useEffect(() => {
+    if (preview && list.data && !list.data.some((b) => b.id === preview.id && b.status === 'ready'))
+      onPreview(null)
+  }, [preview, list.data, onPreview])
   const [name, setName] = useState('')
   const [pct, setPct] = useState<number | null>(null)
   const refresh = () =>
@@ -193,6 +208,12 @@ export function BasemapPanel({ onView }: { onView: (b: Bounds) => void }) {
                 <li key={b.id} className="flex flex-col gap-1 border-b border-line-subtle px-3 py-2">
                   <span className="flex items-center gap-2">
                     <span className="min-w-0 flex-1 truncate text-dense text-ink">{b.name}</span>
+                    {preview?.id === b.id ? (
+                      <span className="flex shrink-0 items-center gap-1 rounded-full border border-info/50 bg-info/10 px-1.5 text-label font-medium text-info">
+                        <Eye className="size-3" aria-hidden />
+                        {tr('Dilihat')}
+                      </span>
+                    ) : null}
                     {b.isActive ? (
                       <span className="flex shrink-0 items-center gap-1 rounded-full border border-st-operating/50 bg-st-operating/10 px-1.5 text-label font-medium text-st-operating">
                         <CircleCheck className="size-3" aria-hidden />
@@ -210,13 +231,36 @@ export function BasemapPanel({ onView }: { onView: (b: Bounds) => void }) {
                     <p className="text-label text-st-delay">{tr('Di luar area site sekarang')}</p>
                   ) : null}
                   <span className="flex gap-1.5 pt-0.5">
-                    {b.bounds ? (
+                    {b.bounds && preview?.id === b.id ? (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        aria-label={tr('Tutup pratinjau {0}', b.name)}
+                        onClick={() => onPreview(null)}
+                      >
+                        <EyeOff />
+                        {tr('Tutup pratinjau')}
+                      </Button>
+                    ) : b.bounds ? (
                       <Button
                         type="button"
                         size="sm"
                         variant="ghost"
                         aria-label={tr('Lihat {0}', b.name)}
-                        onClick={() => b.bounds && onView(b.bounds)}
+                        onClick={() => {
+                          if (!b.bounds) return
+                          // peta siap ditampilkan di peta editor saja; peta lain zoom ke kotaknya
+                          if (b.status === 'ready')
+                            onPreview({
+                              id: b.id,
+                              version: new Date(b.processedAt ?? 0).getTime(),
+                              bounds: b.bounds,
+                              minZoom: b.minZoom ?? 0,
+                              maxZoom: b.maxZoom ?? 20,
+                            })
+                          onView(b.bounds)
+                        }}
                       >
                         <Eye />
                         {tr('Lihat')}
