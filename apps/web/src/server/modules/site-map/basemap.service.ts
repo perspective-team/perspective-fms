@@ -50,6 +50,8 @@ export function errorMessage(code: BasemapErrorCode | null): string | null {
       return tr('File peta hilang dari server. Upload ulang file ini.')
     case 'DISK_FULL':
       return tr('Ruang penyimpanan server tidak cukup. Hapus peta lama atau hubungi admin.')
+    case 'UPLOAD_ABANDONED':
+      return tr('Upload tidak selesai dalam 24 jam. Upload ulang file ini.')
   }
 }
 
@@ -62,10 +64,9 @@ const fileType = () =>
   )
 const notFound = () => Errors.notFound(tr('Peta dasar'))
 
-function announce(id: string) {
-  return afterCommit('kabar peta dasar', () =>
-    publishUi({ type: 'site_changed', data: { kind: 'basemap', id } }),
-  )
+/** `basemap` = peta aktif bisa berubah (semua peta ambil ulang); `basemap_status` = cuma daftar versi di Site Editor. */
+function announce(id: string, kind: 'basemap' | 'basemap_status' = 'basemap') {
+  return afterCommit('kabar peta dasar', () => publishUi({ type: 'site_changed', data: { kind, id } }))
 }
 
 function kindFromName(fileName: string): 'pdf' | 'tiff' | null {
@@ -119,7 +120,10 @@ export async function putPart(id: string, n: number, body: Uint8Array): Promise<
   return { received: await store.receivedParts(id) }
 }
 
-/** Gabung potongan, cek ukuran, antre konversi. XADD di dalam transaksi: commit gagal = mapconv melewati job (baris masih `uploading`). */
+/**
+ * Gabung potongan, cek ukuran, antre konversi. XADD sesudah commit (sebelum commit mapconv bisa melihat baris masih
+ * `uploading` lalu melewati job). XADD hilang (Redis mati) tidak apa: mapconv juga menyapu baris `queued` dari DB.
+ */
 export async function completeUpload(
   id: string,
   actor: string,
@@ -157,7 +161,9 @@ export async function completeUpload(
       sourceName: row.sourceName,
       bytes: size,
     })
-    await redis().xadd(
+  })
+  await afterCommit('antre konversi peta', () =>
+    redis().xadd(
       STREAMS.mapconvJobs,
       'MAXLEN',
       '~',
@@ -165,10 +171,10 @@ export async function completeUpload(
       '*',
       STREAM_DATA_FIELD,
       JSON.stringify({ basemapId: id }),
-    )
-  })
+    ),
+  )
   await store.removeParts(id)
-  await announce(id)
+  await announce(id, 'basemap_status')
   return { id, status: 'queued' }
 }
 
@@ -212,6 +218,13 @@ export async function remove(id: string, actor: string): Promise<{ id: string }>
         'BASEMAP_ACTIVE',
         tr('Peta yang sedang dipakai tidak bisa dihapus. Kembali ke peta bawaan dulu.'),
       )
+    // mapconv sedang menulis tile-nya: hapus sekarang = file tile yatim muncul lagi sesudah konversi
+    if (row.status === 'processing')
+      throw new AppError(
+        409,
+        'BASEMAP_PROCESSING',
+        tr('Peta sedang diproses. Tunggu sampai selesai lalu hapus.'),
+      )
     await repo.remove(tx, id)
     await repo.audit(tx, actor, 'basemap.delete', id, { name: row.name })
   })
@@ -251,7 +264,13 @@ export async function siteMap(): Promise<SiteMapData> {
   const row = await repo.active()
   const basemap: ActiveBasemap | null =
     row?.bounds && row.minZoom != null && row.maxZoom != null && store.hasTiles(row.id)
-      ? { id: row.id, bounds: row.bounds, minZoom: row.minZoom, maxZoom: row.maxZoom }
+      ? {
+          id: row.id,
+          version: row.processedAt?.getTime() ?? 0,
+          bounds: row.bounds,
+          minZoom: row.minZoom,
+          maxZoom: row.maxZoom,
+        }
       : null
   return { basemap, overlays: await overlayRepo.visible() }
 }

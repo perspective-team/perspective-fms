@@ -32,6 +32,7 @@ const skip = !ready && Boolean(process.env.CI)
 const PDF_HEAD = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x37, 0x0a, 0x0a])
 const PART = 8 * 1024 * 1024
 const ACTOR = 'admin'
+const PROCESSED_AT = new Date('2026-12-01T00:00:00Z')
 
 let dir = ''
 beforeEach(async () => {
@@ -72,9 +73,10 @@ function part(size: number, first = false): Uint8Array {
 
 async function insert(sql: Db, id: string, status: string, active = false) {
   await sql`INSERT INTO site_basemap (id, name, source_name, source_kind, source_bytes, parts_total, status,
-                                      bounds, min_zoom, max_zoom, is_active, created_by)
+                                      bounds, min_zoom, max_zoom, is_active, created_by, processed_at)
             VALUES (${id}, 'tes', 'tes.pdf', 'pdf', 100, 1, ${status},
-                    ST_MakeEnvelope(116.83, -0.63, 116.86, -0.60, 4326), 14, 18, ${active}, ${ACTOR})`
+                    ST_MakeEnvelope(116.83, -0.63, 116.86, -0.60, 4326), 14, 18, ${active}, ${ACTOR},
+                    ${PROCESSED_AT})`
 }
 
 async function tilesFor(id: string) {
@@ -149,8 +151,19 @@ describe.skipIf(skip)('peta dasar', () => {
       expect(audit.length).toBe(1)
       expect(ops.publishUi).toHaveBeenCalledWith({
         type: 'site_changed',
-        data: { kind: 'basemap', id: s.id },
+        data: { kind: 'basemap_status', id: s.id },
       })
+    })
+  })
+
+  it('delete while processing is refused', async () => {
+    await open(async (sql) => {
+      await insert(sql, 'BM-9001', 'processing')
+      expect(await fail(svc.remove('BM-9001', ACTOR))).toMatchObject({
+        status: 409,
+        code: 'BASEMAP_PROCESSING',
+      })
+      expect((await sql`SELECT 1 FROM site_basemap WHERE id = 'BM-9001'`).length).toBe(1)
     })
   })
 
@@ -221,7 +234,13 @@ describe.skipIf(skip)('peta dasar', () => {
       await insert(sql, 'BM-9001', 'ready', true)
       await tilesFor('BM-9001')
       expect(await svc.siteMap()).toEqual({
-        basemap: { id: 'BM-9001', bounds: [116.83, -0.63, 116.86, -0.6], minZoom: 14, maxZoom: 18 },
+        basemap: {
+          id: 'BM-9001',
+          version: PROCESSED_AT.getTime(),
+          bounds: [116.83, -0.63, 116.86, -0.6],
+          minZoom: 14,
+          maxZoom: 18,
+        },
         overlays: [],
       })
     })

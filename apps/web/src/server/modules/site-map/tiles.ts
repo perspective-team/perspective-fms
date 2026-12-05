@@ -1,24 +1,30 @@
 import 'server-only'
-import { existsSync } from 'node:fs'
+import { existsSync, statSync } from 'node:fs'
 import { DatabaseSync } from 'node:sqlite'
 import { tmsRow } from '@fms/domain'
 import { tilesFile } from './site-map.storage'
 
 /** Koneksi MBTiles read-only per id; Map menjaga urutan pakai, jadi yang pertama = paling lama tidak dipakai. */
 const MAX_OPEN = 8
-const open = new Map<string, DatabaseSync>()
+const open = new Map<string, { db: DatabaseSync; mtime: number; ino: number }>()
 
 function conn(id: string): DatabaseSync | null {
+  const path = tilesFile(id)
+  const st = statSync(path, { throwIfNoEntry: false })
+  if (!st) {
+    closeTiles(id)
+    return null
+  }
   const hit = open.get(id)
-  if (hit) {
+  // file diganti (id dipakai ulang setelah `make reset`): buka ulang supaya tidak membaca file lama
+  if (hit && hit.mtime === st.mtimeMs && hit.ino === st.ino) {
     open.delete(id)
     open.set(id, hit)
-    return hit
+    return hit.db
   }
-  const path = tilesFile(id)
-  if (!existsSync(path)) return null
+  closeTiles(id)
   const db = new DatabaseSync(path, { readOnly: true })
-  open.set(id, db)
+  open.set(id, { db, mtime: st.mtimeMs, ino: st.ino })
   if (open.size > MAX_OPEN) {
     const [oldest] = open.keys()
     if (oldest) closeTiles(oldest)
@@ -28,7 +34,7 @@ function conn(id: string): DatabaseSync | null {
 
 /** Tutup koneksi (dipanggil saat peta dasar dihapus). */
 export function closeTiles(id: string): void {
-  open.get(id)?.close()
+  open.get(id)?.db.close()
   open.delete(id)
 }
 

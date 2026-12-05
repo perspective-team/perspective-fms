@@ -6,9 +6,11 @@ import {
   basemapFileStates,
   claimBasemap,
   type Db,
+  failAbandonedUploads,
   failInterruptedBasemaps,
   markBasemapFailed,
   markBasemapReady,
+  oldestQueuedBasemap,
 } from '@fms/db'
 import {
   type BasemapErrorCode,
@@ -45,8 +47,9 @@ function errorCode(err: unknown): BasemapErrorCode {
   return 'UNREADABLE'
 }
 
+/** Status konversi berubah; peta aktif tidak (cuma baris `ready` yang bisa aktif), jadi `basemap_status`. */
 async function publishChanged(ctx: JobCtx, id: string): Promise<void> {
-  const ev: UiEvent = { type: 'site_changed', data: { kind: 'basemap', id } }
+  const ev: UiEvent = { type: 'site_changed', data: { kind: 'basemap_status', id } }
   await ctx.redis.publish(CHANNELS.uiEvents, JSON.stringify(ev)).catch((err: unknown) => {
     ctx.log.warn({ err, id }, 'gagal kabari UI')
   })
@@ -66,12 +69,18 @@ export async function processJob(sql: Db, id: string, ctx: JobCtx): Promise<bool
   try {
     if (!existsSync(src)) throw new MapconvError('MISSING_FILE')
     await mkdir(tmp, { recursive: true })
-    const res = await convert(src, join(ctx.dir, 'tiles', `${id}.mbtiles`), tmp, row.sourceKind, (step, ms) =>
+    const out = join(ctx.dir, 'tiles', `${id}.mbtiles`)
+    const res = await convert(src, out, tmp, row.sourceKind, (step, ms) =>
       ctx.log.info({ id, step, ms }, 'langkah konversi selesai'),
     )
-    await markBasemapReady(sql, id, res)
+    if (await markBasemapReady(sql, id, res))
+      ctx.log.info({ id, ms: Date.now() - t0, ...res }, 'peta dasar siap')
+    else {
+      // baris hilang di tengah konversi: tile-nya yatim
+      await rm(out, { force: true })
+      ctx.log.warn({ id }, 'peta dasar dihapus saat konversi, tile dibuang')
+    }
     await rm(src, { force: true })
-    ctx.log.info({ id, ms: Date.now() - t0, ...res }, 'peta dasar siap')
   } catch (err) {
     const code = errorCode(err)
     ctx.log.warn({ err, id, code, ms: Date.now() - t0 }, 'konversi peta dasar gagal')
@@ -136,6 +145,21 @@ export async function consumeStep(
     await redis.xack(names.stream, names.group, entryId)
   }
   return cursor === '0' && msgs.length === 0 ? '>' : cursor
+}
+
+/**
+ * Sapu antrean dari DB (dipanggil saat start dan tiap stream kosong): upload lebih dari 24 jam jadi `failed` +
+ * potongannya dihapus, lalu satu job `queued` paling lama diproses (entri stream-nya bisa hilang, mis. Redis mati
+ * sesudah commit). true = ada job yang diproses, pemanggil boleh menyapu lagi.
+ */
+export async function sweepQueue(sql: Db, ctx: JobCtx): Promise<boolean> {
+  for (const id of await failAbandonedUploads(sql)) {
+    await rm(join(ctx.dir, 'uploads', id), { recursive: true, force: true })
+    ctx.log.info({ id }, 'upload peta tidak selesai 24 jam, ditandai gagal')
+    await publishChanged(ctx, id)
+  }
+  const id = await oldestQueuedBasemap(sql)
+  return id ? processJob(sql, id, ctx) : false
 }
 
 /** Saat start: job `processing` yatim (container mati di tengah) jadi `failed` + `INTERRUPTED`. */

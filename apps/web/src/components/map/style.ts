@@ -147,7 +147,8 @@ export function basemapSource(
   if (basemap)
     return {
       type: 'raster',
-      tiles: [`/api/map/tiles/${basemap.id}/{z}/{x}/{y}`],
+      // v: tile di-cache immutable, id bisa dipakai ulang setelah reset; versi baru = URL baru = source diganti
+      tiles: [`/api/map/tiles/${basemap.id}/{z}/{x}/{y}?v=${basemap.version}`],
       tileSize: 256,
       bounds: basemap.bounds,
       minzoom: basemap.minZoom,

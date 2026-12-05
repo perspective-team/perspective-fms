@@ -63,6 +63,16 @@ export async function uploadInParts(
     const sent = Math.min(n * s.partSize, file.size)
     opts.onProgress(file.size > 0 ? Math.round((sent / file.size) * 100) : 100)
   }
-  await withRetry(() => api(`/api/site/basemaps/${s.id}/complete`, { method: 'POST', signal }), signal)
+  let retried = false
+  await withRetry(async () => {
+    try {
+      await api(`/api/site/basemaps/${s.id}/complete`, { method: 'POST', signal })
+    } catch (e) {
+      // percobaan sebelumnya sudah commit tapi jawabannya hilang: upload memang sudah selesai
+      if (retried && e instanceof ApiError && e.code === 'UPLOAD_CLOSED') return
+      retried = true
+      throw e
+    }
+  }, signal)
   return s.id
 }

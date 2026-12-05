@@ -13,14 +13,19 @@ export type BasemapErrorCode =
   | 'INTERRUPTED'
   | 'MISSING_FILE'
   | 'DISK_FULL'
+  | 'UPLOAD_ABANDONED'
 
 /** Pesan di stream `mapconv:jobs`: web antri, worker konversi tile. */
 export const mapconvJobSchema = z.object({ basemapId: z.string().regex(/^BM-\d{4,}$/) })
 export type MapconvJob = z.infer<typeof mapconvJobSchema>
 
-/** Peta dasar aktif; `bounds` = [barat, selatan, timur, utara]. */
+/**
+ * Peta dasar aktif; `bounds` = [barat, selatan, timur, utara]. `version` = `processed_at` (epoch ms), dipasang di URL
+ * tile (`?v=`) karena tile di-cache setahun dan id bisa dipakai lagi setelah `make reset`.
+ */
 export type ActiveBasemap = {
   id: string
+  version: number
   bounds: [number, number, number, number]
   minZoom: number
   maxZoom: number

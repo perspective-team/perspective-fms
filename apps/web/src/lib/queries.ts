@@ -127,7 +127,7 @@ export function useSiteMap() {
   })
 }
 
-/** Semua versi peta dasar upload (Site Editor > Peta). Status antre/proses diambil ulang lewat `site_changed` basemap. */
+/** Semua versi peta dasar upload (Site Editor > Peta). Status antre/proses diambil ulang lewat `site_changed` basemap_status. */
 export function useBasemaps() {
   return useQuery({
     queryKey: ['site-basemaps'],

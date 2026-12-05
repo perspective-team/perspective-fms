@@ -151,6 +151,7 @@ export function LiveConnector() {
             rules: [['settings']],
             shifts: [['shift-schedule'], ['shifts']],
             basemap: [['site-map'], ['site-basemaps']],
+            basemap_status: [['site-basemaps']],
             overlay: [['site-map'], ['site-overlays']],
             // tanpa ['settings']: isian Pengaturan yang belum disimpan tidak hilang
             materials: [

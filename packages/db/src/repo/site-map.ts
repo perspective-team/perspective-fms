@@ -16,18 +16,36 @@ export async function claimBasemap(sql: Db, id: string): Promise<{ sourceKind: '
   return row ?? null
 }
 
+/** Job `queued` paling lama: DB sumber kebenaran antrean (entri stream bisa hilang). null = antrean kosong. */
+export async function oldestQueuedBasemap(sql: Db): Promise<string | null> {
+  const [row] = await sql<{ id: string }[]>`
+    SELECT id FROM site_basemap WHERE status = 'queued' ORDER BY created_at, id LIMIT 1`
+  return row?.id ?? null
+}
+
+/** Upload yang tidak selesai lebih dari 24 jam jadi `failed` + `UPLOAD_ABANDONED`. Kembalikan id-nya. */
+export async function failAbandonedUploads(sql: Db): Promise<string[]> {
+  const rows = await sql<{ id: string }[]>`
+    UPDATE site_basemap SET status = 'failed', error_code = 'UPLOAD_ABANDONED', processed_at = now(), updated_at = now()
+    WHERE status = 'uploading' AND created_at < now() - interval '24 hours'
+    RETURNING id`
+  return rows.map((r) => r.id)
+}
+
+/** false = baris sudah tidak ada/bukan `processing` lagi (dihapus saat konversi). */
 export async function markBasemapReady(
   sql: Db,
   id: string,
   r: { bounds: [number, number, number, number]; minZoom: number; maxZoom: number; bytes: number },
-): Promise<void> {
+): Promise<boolean> {
   const [w, s, e, n] = r.bounds
-  await sql`
+  const res = await sql`
     UPDATE site_basemap SET status = 'ready', error_code = NULL,
            bounds = ST_MakeEnvelope(${w}, ${s}, ${e}, ${n}, 4326),
            min_zoom = ${r.minZoom}, max_zoom = ${r.maxZoom}, tiles_bytes = ${r.bytes},
            processed_at = now(), updated_at = now()
     WHERE id = ${id} AND status = 'processing'`
+  return res.count > 0
 }
 
 export async function markBasemapFailed(sql: Db, id: string, code: BasemapErrorCode): Promise<void> {

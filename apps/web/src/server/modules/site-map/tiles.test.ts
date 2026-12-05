@@ -1,5 +1,5 @@
 // Tile peta dasar dari MBTiles (skema TMS) dan cek cookie tanpa DB.
-import { mkdir, mkdtemp } from 'node:fs/promises'
+import { mkdir, mkdtemp, rename } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
@@ -14,25 +14,33 @@ const { readTile, closeTiles } = await import('./tiles')
 const { tileController } = await import('./basemap.controller')
 
 const TILE = new Uint8Array([0x52, 0x49, 0x46, 0x46, 1, 2, 3])
+let dir = ''
+
+/** MBTiles berisi satu tile XYZ z=2 x=1 y=0 (TMS baris 3). */
+function mbtiles(path: string, tile: Uint8Array) {
+  const db = new DatabaseSync(path)
+  db.exec('CREATE TABLE tiles (zoom_level int, tile_column int, tile_row int, tile_data blob)')
+  db.prepare('INSERT INTO tiles VALUES (2, 1, 3, ?)').run(tile)
+  db.close()
+}
 
 beforeAll(async () => {
-  const dir = await mkdtemp(join(tmpdir(), 'site-maps-tiles-'))
+  dir = await mkdtemp(join(tmpdir(), 'site-maps-tiles-'))
   process.env.SITE_MAPS_DIR = dir
   await mkdir(join(dir, 'tiles'))
-  const db = new DatabaseSync(join(dir, 'tiles', 'BM-9001.mbtiles'))
-  db.exec('CREATE TABLE tiles (zoom_level int, tile_column int, tile_row int, tile_data blob)')
-  // XYZ z=2 x=1 y=0 = TMS baris 3
-  db.prepare('INSERT INTO tiles VALUES (2, 1, 3, ?)').run(TILE)
-  db.close()
+  mbtiles(join(dir, 'tiles', 'BM-9001.mbtiles'), TILE)
 })
 
 const call = (cookie: string | null, id = 'BM-9001', y = '0') =>
-  tileController(new Request('http://x/api/map/tiles', { headers: cookie ? { cookie } : {} }), {
-    id,
-    z: '2',
-    x: '1',
-    y,
-  })
+  tileController(
+    new Request('http://x/api/map/tiles?v=1733000000000', { headers: cookie ? { cookie } : {} }),
+    {
+      id,
+      z: '2',
+      x: '1',
+      y,
+    },
+  )
 
 describe('tile', () => {
   it('readTile membalik baris TMS, tile tidak ada = null', () => {
@@ -40,6 +48,17 @@ describe('tile', () => {
     expect(readTile('BM-9001', 2, 1, 3)).toBeNull()
     expect(readTile('BM-9999', 2, 1, 0)).toBeNull()
     closeTiles('BM-9001')
+  })
+
+  it('readTile reopens a replaced file (id reused after reset)', async () => {
+    const other = new Uint8Array([0x52, 0x49, 0x46, 0x46, 9, 9, 9])
+    mbtiles(join(dir, 'tiles', 'BM-9002.mbtiles'), TILE)
+    expect(readTile('BM-9002', 2, 1, 0)).toEqual(TILE)
+    const tmp = join(dir, 'BM-9002.new')
+    mbtiles(tmp, other)
+    await rename(tmp, join(dir, 'tiles', 'BM-9002.mbtiles'))
+    expect(readTile('BM-9002', 2, 1, 0)).toEqual(other)
+    closeTiles('BM-9002')
   })
 
   it('tile route accepts tablet cookie', async () => {

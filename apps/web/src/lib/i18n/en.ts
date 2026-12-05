@@ -2572,6 +2572,10 @@ export const EN: Record<string, string> = {
     'The map is not ready yet. Wait until its status is Ready.',
   'Peta yang sedang dipakai tidak bisa dihapus. Kembali ke peta bawaan dulu.':
     'The map in use cannot be deleted. Switch back to the default map first.',
+  'Peta sedang diproses. Tunggu sampai selesai lalu hapus.':
+    'The map is being processed. Wait until it finishes, then delete it.',
+  'Upload tidak selesai dalam 24 jam. Upload ulang file ini.':
+    'The upload did not finish within 24 hours. Upload this file again.',
   'ID peta dasar tidak valid': 'Invalid base map ID',
   // overlay desain pit (DXF)
   'Tidak ada garis atau titik di file ini.': 'There are no lines or points in this file.',

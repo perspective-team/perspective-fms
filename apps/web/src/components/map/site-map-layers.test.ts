@@ -22,7 +22,13 @@ const meta: SiteMetaLite = {
 }
 const colors = Object.fromEntries(TOKEN_NAMES.map((n) => [n, `var(--${n})`])) as ThemeColors
 const site: SiteMapData = {
-  basemap: { id: 'BM-0007', bounds: [116.83, -0.64, 116.87, -0.6], minZoom: 12, maxZoom: 19 },
+  basemap: {
+    id: 'BM-0007',
+    version: 1733000000000,
+    bounds: [116.83, -0.64, 116.87, -0.6],
+    minZoom: 12,
+    maxZoom: 19,
+  },
   overlays: [],
 }
 const layer = (layers: LayerSpecification[], id: string) => layers.find((l) => l.id === id)
@@ -39,7 +45,7 @@ describe('site map layers', () => {
     const s = buildStyle(meta, colors, 'light', false, 12, site)
     expect(s.sources.basemap).toEqual({
       type: 'raster',
-      tiles: ['/api/map/tiles/BM-0007/{z}/{x}/{y}'],
+      tiles: ['/api/map/tiles/BM-0007/{z}/{x}/{y}?v=1733000000000'],
       tileSize: 256,
       bounds: [116.83, -0.64, 116.87, -0.6],
       minzoom: 12,
@@ -83,6 +89,14 @@ describe('site map layers', () => {
     calls.length = 0
     applySiteMap(map, site, 'dark', meta)
     expect(calls).toEqual(['design:0'])
+    // id sama, versi baru (diproses ulang setelah reset): source diganti
+    calls.length = 0
+    const next = {
+      ...site,
+      basemap: { ...(site.basemap as NonNullable<SiteMapData['basemap']>), version: 1 },
+    }
+    applySiteMap(map, next, 'dark', meta)
+    expect(calls).toContain('addSource:raster')
   })
 
   it('dark theme dims basemap', () => {

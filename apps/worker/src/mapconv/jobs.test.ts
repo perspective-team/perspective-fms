@@ -9,17 +9,53 @@ import { dbReady, withRollback } from '@fms/db/test-db'
 import { STREAM_DATA_FIELD } from '@fms/shared'
 import { loadRootEnv } from '@fms/shared/config'
 import { createRedis, type Redis } from '@fms/shared/redis'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { cleanOrphans, consumeStep, ensureGroup, recoverInterrupted } from './jobs'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+
+// GDAL tidak dipanggil: konversi palsu menulis file tile dan bisa menjalankan aksi di tengah (mis. hapus baris)
+const fake = vi.hoisted(() => ({ during: null as null | (() => Promise<void>) }))
+vi.mock('./convert', () => ({
+  convert: async (_src: string, out: string) => {
+    const { writeFile: write } = await import('node:fs/promises')
+    await write(out, 'tiles')
+    await fake.during?.()
+    return { bounds: [116.8, -0.7, 116.9, -0.6], minZoom: 12, maxZoom: 18, bytes: 5 }
+  },
+}))
+
+const { cleanOrphans, consumeStep, ensureGroup, processJob, recoverInterrupted, sweepQueue } = await import(
+  './jobs'
+)
 
 loadRootEnv()
 const ready = await dbReady()
 const skip = !ready && Boolean(process.env.CI)
 
-async function insert(sql: Db, id: string, status: string): Promise<void> {
-  await sql`INSERT INTO site_basemap (id, name, source_name, source_kind, source_bytes, parts_total, status, created_by)
-            VALUES (${id}, 'tes', 'tes.pdf', 'pdf', 100, 1, ${status}, 'tes')`
+async function insert(sql: Db, id: string, status: string, createdAt = new Date()): Promise<void> {
+  await sql`INSERT INTO site_basemap (id, name, source_name, source_kind, source_bytes, parts_total, status, created_by,
+                                      created_at)
+            VALUES (${id}, 'tes', 'tes.pdf', 'pdf', 100, 1, ${status}, 'tes', ${createdAt})`
 }
+
+/** Folder peta sementara + konteks job; redis palsu mencatat event UI. */
+async function jobCtx() {
+  const dir = await mkdtemp(join(tmpdir(), 'site-maps-'))
+  for (const sub of ['uploads', 'tiles', 'tmp']) await mkdir(join(dir, sub))
+  const events: string[] = []
+  const redis = {
+    publish: async (_ch: string, msg: string) => {
+      events.push(msg)
+      return 1
+    },
+  } as unknown as Redis
+  const log = { info: () => {}, warn: () => {} }
+  return { dir, events, ctx: { dir, redis, log } }
+}
+
+const statusOf = async (sql: Db, id: string) =>
+  (
+    await sql<{ status: string; errorCode: string | null }[]>`
+    SELECT status, error_code FROM site_basemap WHERE id = ${id}`
+  )[0]
 
 describe.skipIf(skip)('mapconv jobs', () => {
   it('recoverInterrupted marks processing rows failed', async () => {
@@ -61,6 +97,60 @@ describe.skipIf(skip)('mapconv jobs', () => {
     expect(existsSync(orphan)).toBe(false)
     expect(existsSync(kept)).toBe(true)
     expect(existsSync(keptParts)).toBe(true)
+  })
+
+  it('row queued with no stream entry gets processed', async () => {
+    const { dir, events, ctx } = await jobCtx()
+    await writeFile(join(dir, 'uploads', 'BM-9011.pdf'), '%PDF-1.7')
+    await withRollback(async (sql) => {
+      // paling lama, supaya dipilih duluan walau DB lokal punya antrean lain
+      await insert(sql, 'BM-9011', 'queued', new Date('2000-01-01T00:00:00Z'))
+      expect(await sweepQueue(sql, ctx)).toBe(true)
+      expect(await statusOf(sql, 'BM-9011')).toEqual({ status: 'ready', errorCode: null })
+    })
+    expect(existsSync(join(dir, 'tiles', 'BM-9011.mbtiles'))).toBe(true)
+    expect(existsSync(join(dir, 'uploads', 'BM-9011.pdf'))).toBe(false)
+    expect(events.map((e) => JSON.parse(e).data).filter((d) => d.id === 'BM-9011')).toEqual([
+      { kind: 'basemap_status', id: 'BM-9011' },
+      { kind: 'basemap_status', id: 'BM-9011' },
+    ])
+  })
+
+  it('stale uploading row is failed and its parts removed', async () => {
+    const { dir, ctx } = await jobCtx()
+    const stale = join(dir, 'uploads', 'BM-9012')
+    const fresh = join(dir, 'uploads', 'BM-9013')
+    for (const d of [stale, fresh]) {
+      await mkdir(d)
+      await writeFile(join(d, 'part-1'), 'x')
+    }
+    await withRollback(async (sql) => {
+      await insert(sql, 'BM-9012', 'uploading', new Date(Date.now() - 25 * 3600_000))
+      await insert(sql, 'BM-9013', 'uploading')
+      await sweepQueue(sql, ctx)
+      expect(await statusOf(sql, 'BM-9012')).toEqual({ status: 'failed', errorCode: 'UPLOAD_ABANDONED' })
+      expect(await statusOf(sql, 'BM-9013')).toEqual({ status: 'uploading', errorCode: null })
+    })
+    expect(existsSync(stale)).toBe(false)
+    expect(existsSync(fresh)).toBe(true)
+  })
+
+  it('row deleted during conversion: tiles removed, not marked ready', async () => {
+    const { dir, ctx } = await jobCtx()
+    await writeFile(join(dir, 'uploads', 'BM-9014.pdf'), '%PDF-1.7')
+    await withRollback(async (sql) => {
+      await insert(sql, 'BM-9014', 'queued')
+      fake.during = async () => {
+        await sql`DELETE FROM site_basemap WHERE id = 'BM-9014'`
+      }
+      try {
+        expect(await processJob(sql, 'BM-9014', ctx)).toBe(true)
+      } finally {
+        fake.during = null
+      }
+      expect(await statusOf(sql, 'BM-9014')).toBeUndefined()
+    })
+    expect(existsSync(join(dir, 'tiles', 'BM-9014.mbtiles'))).toBe(false)
   })
 })
 

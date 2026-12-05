@@ -1,6 +1,7 @@
 /**
  * mapconv: service konversi peta dasar (GeoPDF/GeoTIFF jadi MBTiles) memakai GDAL di image worker.
- * Jalan di network `internal` (tanpa internet). Satu job sekaligus dari stream `mapconv:jobs`.
+ * Jalan di network `internal` (tanpa internet). Satu job sekaligus dari stream `mapconv:jobs`; saat stream kosong,
+ * baris `queued` di DB disapu juga (DB sumber kebenaran antrean).
  */
 import { mkdir, rm } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -10,7 +11,7 @@ import { loadRootEnv, siteMapsDir } from '@fms/shared/config'
 import { createRedis } from '@fms/shared/redis'
 import { installShutdown } from '@fms/shared/runtime'
 import pino from 'pino'
-import { cleanOrphans, consumeStep, ensureGroup, processJob, recoverInterrupted } from './jobs'
+import { cleanOrphans, consumeStep, ensureGroup, processJob, recoverInterrupted, sweepQueue } from './jobs'
 
 loadRootEnv()
 const log = pino({ name: 'mapconv', level: process.env.LOG_LEVEL ?? 'info' })
@@ -48,18 +49,32 @@ async function main() {
   ])
   log.info({ dir, interrupted, cleaned }, 'mapconv siap')
 
+  const ctx = { dir, redis, log }
   // entri tertunda dulu (proses lama mati sebelum XACK; barisnya sudah INTERRUPTED, jadi cuma di-ACK), lalu entri baru
   const handle = async (job: MapconvJob | null, entryId: string) => {
     if (!job) log.warn({ entryId }, 'job mapconv rusak, dilewati')
-    else if (!(await processJob(sql, job.basemapId, { dir, redis, log })))
+    else if (!(await processJob(sql, job.basemapId, ctx)))
       log.info({ id: job.basemapId }, 'job bukan antrean (sudah diproses/dihapus), dilewati')
   }
   let cursor = '0'
   while (running) {
     try {
-      cursor = await consumeStep(blocker, cursor, handle)
+      let got = false
+      cursor = await consumeStep(blocker, cursor, async (job, entryId) => {
+        got = true
+        await handle(job, entryId)
+      })
+      // stream kosong (pertama kali = saat start): DB sumber kebenaran, sapu job `queued` tanpa entri stream
+      let more = !got && cursor === '>'
+      while (running && more) more = await sweepQueue(sql, ctx)
     } catch (err) {
       if (!running) break
+      if (String(err).includes('NOGROUP')) {
+        // stream dihapus (mis. seed ulang): buat ulang group
+        await ensureGroup(redis).catch(() => {})
+        cursor = '0'
+        continue
+      }
       log.error({ err }, 'loop mapconv error, coba lagi')
       // entri yang gagal belum di-ACK: baca ulang antrean tertunda setelah jeda
       cursor = '0'

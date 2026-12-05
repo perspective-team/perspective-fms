@@ -106,6 +106,25 @@ describe('uploadInParts', () => {
     expect(calls.filter(isComplete)).toHaveLength(2)
   })
 
+  it('complete diulang lalu 409 UPLOAD_CLOSED = sukses (percobaan pertama sudah commit)', async () => {
+    vi.useFakeTimers()
+    const calls = stubSession([
+      json({ code: 'NETWORK', message: 'x' }, 502),
+      json({ code: 'UPLOAD_CLOSED', message: 'Upload peta ini sudah selesai.' }, 409),
+    ])
+    const done = uploadInParts(new File([new Uint8Array(10)], 'a.pdf'), { name: 'A', onProgress: () => {} })
+    await vi.runAllTimersAsync()
+    await expect(done).resolves.toBe('BM-0003')
+    expect(calls.filter(isComplete)).toHaveLength(2)
+  })
+
+  it('complete 409 UPLOAD_CLOSED di percobaan pertama tetap gagal', async () => {
+    stubSession([json({ code: 'UPLOAD_CLOSED', message: 'Upload peta ini sudah selesai.' }, 409)])
+    await expect(
+      uploadInParts(new File([new Uint8Array(10)], 'a.pdf'), { name: 'A', onProgress: () => {} }),
+    ).rejects.toThrow('Upload peta ini sudah selesai')
+  })
+
   it('complete 409 PARTS_MISSING tidak diulang', async () => {
     const calls = stubSession([
       json({ code: 'PARTS_MISSING', message: 'Potongan file belum lengkap: 1.' }, 409),

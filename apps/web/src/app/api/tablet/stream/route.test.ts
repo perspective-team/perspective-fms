@@ -101,10 +101,15 @@ describe('SSE tablet: broadcast site_changed', () => {
     if (!reader) throw new Error('tanpa body')
     await reader.read() // retry
     await vi.waitFor(() => expect(listener).not.toBeNull())
+    // status konversi saja (peta aktif tetap) tidak diteruskan
+    const st = { type: 'site_changed', data: { kind: 'basemap_status', id: 'BM-0002' } }
     const bm = { type: 'site_changed', data: { kind: 'basemap', id: 'BM-0001' } }
+    listener?.(st, JSON.stringify(st), null)
     listener?.(bm, JSON.stringify(bm), null)
     const { value } = await reader.read()
-    expect(new TextDecoder().decode(value)).toContain('"basemap"')
+    const text = new TextDecoder().decode(value)
+    expect(text).toContain('"basemap"')
+    expect(text).not.toContain('basemap_status')
     await reader.cancel()
   })
 })

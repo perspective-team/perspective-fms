@@ -29,7 +29,7 @@ export function cameraMinZoom(meta: SiteMetaLite, basemap: ActiveBasemap | null)
 }
 
 /**
- * Pasang data peta site ke peta yang sudah `load`. Source `basemap` cuma diganti kalau jenis/id-nya berubah,
+ * Pasang data peta site ke peta yang sudah `load`. Source `basemap` cuma diganti kalau jenis/URL tile (id + versi) berubah,
  * layer-nya dipasang lagi di posisi yang sama (sebelum layer yang tadinya di atasnya).
  */
 export function applySiteMap(
