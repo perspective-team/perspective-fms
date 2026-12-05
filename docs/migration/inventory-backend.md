@@ -58,6 +58,8 @@ Repo root: `/Users/nexiomacbookpro/Desktop/Tools/Perspective/perspective-fms`. A
 | Vitest                                                 | 19 files / 87 tests total; backend 14 files / 66; worker 0                                                            |
 | Playwright e2e                                         | 2 specs / 11 tests                                                                                                    |
 
+Ditambah sejak scan (4 Des, import peta site): tabel site_basemap, site_overlay (kolom bounds geometry), stream mapconv:jobs, route /api/site/basemaps*, /api/site/overlays*, /api/site/map, /api/tablet/map, /api/map/tiles.
+
 ## 1. API surface
 
 ### 1.1 Conventions

@@ -155,7 +155,7 @@ Jalankan `make migrate` dulu (tabel `corrective_action`).
 
 ## Feedback 14 Nov: Site Editor
 
-- [ ] Site Editor dan `/site`, tab: Geofence, Road, Rambu & STA, Rute ada di atas kolom kiri (ikon + label). Ganti tab: daftar kiri dan panel kanan ikut berganti.
+- [ ] Site Editor dan `/site`, tab: Geofence, Road, Rambu & STA, Rute, dan Peta (Site Editor saja) ada di atas kolom kiri (ikon + label). Ganti tab: daftar kiri dan panel kanan ikut berganti.
 - [ ] Grup daftar bisa dilipat: klik judul "Area front" (chevron berputar, jumlah tetap tampil), muat ulang halaman: grup itu tetap tertutup. Ketik nama di Cari: grup yang cocok terbuka sendiri. Klik geofence di peta yang grupnya tertutup: grup itu terbuka. Sama untuk tab Road (per kode road) dan rambu di tab Rambu & STA.
 - [ ] Lapisan & legenda: tidak ada kotak apa pun di atas peta selain alat gambar dan zoom. Di tepi kiri peta ada strip tegak "Lapisan & legenda"; klik: panel ~240 px menempel di samping peta (peta menyempit, tidak tertutup) berisi sakelar Patok STA (titik biru), Rambu, Jejak (Site Editor saja), lalu legenda tipe geofence yang ada, Road, Road nonaktif (kalau ada), Terpilih. Tidak ada lagi "Waypoint road". Tab Rute dengan rute terpilih: baris Rute muncul. Tombol Sembunyikan (ikon panel) kembali ke strip dan peta melebar lagi; muat ulang halaman: buka/tutup diingat. Cek di 1280 px (`/site/editor` dan `/site`): form kanan tetap utuh.
 - [ ] Sorotan terpilih: tab Road, pilih ruas yang lewat dekat kotak destination kuning: garis cyan bertepi putih + pendar berdenyut terlihat jelas di citra satelit dan di samping kuning. Pilih geofence, rambu, dan STA: sorotan cyan yang sama. Sistem dengan kurangi gerak: sorotan tetap tampil, tanpa denyut.
