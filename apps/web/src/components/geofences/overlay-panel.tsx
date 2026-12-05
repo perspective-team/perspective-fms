@@ -151,6 +151,11 @@ export function OverlayPanel({ editor: e, onView }: { editor: OverlayImport; onV
               </option>
             ))}
           </select>
+          <span className="text-label text-ink-3">
+            {tr(
+              'Tanya surveyor zona koordinat file-nya. Kalimantan Timur umumnya 50, Halmahera 52; S kalau di selatan khatulistiwa.',
+            )}
+          </span>
         </label>
         <Button
           type="button"
