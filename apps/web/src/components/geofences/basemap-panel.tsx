@@ -5,6 +5,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   CircleAlert,
   CircleCheck,
+  CircleDashed,
   Clock,
   Eye,
   ImageUp,
@@ -13,7 +14,7 @@ import {
   RotateCcw,
   Trash2,
 } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { EmptyState, ErrorState, LoadingRows } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
 import { confirm } from '@/components/ui/confirm-dialog'
@@ -28,16 +29,16 @@ import { notify } from './notify'
 
 type Bounds = [number, number, number, number]
 
-/** Status selalu ikon + label + warna. `uploading` = upload belum selesai (tampil sebagai menunggu). */
+/** Status selalu ikon + label + warna. `uploading` = potongan belum lengkap (upload putus atau masih jalan). */
 const STATUS: Record<BasemapStatus, { icon: LucideIcon; cls: string; spin?: boolean }> = {
-  uploading: { icon: Clock, cls: 'text-ink-3' },
+  uploading: { icon: CircleDashed, cls: 'text-st-delay' },
   queued: { icon: Clock, cls: 'text-ink-3' },
   processing: { icon: Loader2, cls: 'text-info', spin: true },
   ready: { icon: CircleCheck, cls: 'text-st-operating' },
   failed: { icon: CircleAlert, cls: 'text-st-breakdown' },
 }
 const STATUS_LABEL: Record<BasemapStatus, string> = localized({
-  uploading: 'Menunggu',
+  uploading: 'Upload belum selesai',
   queued: 'Menunggu',
   processing: 'Diproses',
   ready: 'Siap',
@@ -60,17 +61,26 @@ export function BasemapPanel({ onView }: { onView: (b: Bounds) => void }) {
       qc.invalidateQueries({ queryKey: ['site-map'] }),
     ])
 
+  // panel ditutup (pindah tab/halaman) = upload dibatalkan
+  const abort = useRef<AbortController | null>(null)
+  useEffect(() => () => abort.current?.abort(), [])
+
   const upload = useMutation({
     mutationFn: (file: File) => {
       setPct(0)
-      return uploadInParts(file, { name: name.trim(), onProgress: setPct })
+      abort.current = new AbortController()
+      return uploadInParts(file, { name: name.trim(), onProgress: setPct, signal: abort.current.signal })
     },
     onSuccess: () => {
       notify.success(tr('Peta terkirim, sedang diproses'))
       setName('')
       void refresh()
     },
-    onError: (e) => notify.error(errMsg(e, tr('Gagal mengunggah peta'))),
+    onError: (e) => {
+      // baris setengah jadi (Upload belum selesai) ikut tampil di daftar
+      void refresh()
+      if (!abort.current?.signal.aborted) notify.error(errMsg(e, tr('Gagal mengunggah peta')))
+    },
     onSettled: () => setPct(null),
   })
 

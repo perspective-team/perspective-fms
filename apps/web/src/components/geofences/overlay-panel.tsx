@@ -129,6 +129,8 @@ export function OverlayPanel({ editor: e, onView }: { editor: OverlayImport; onV
             onChange={(ev) => {
               e.setFile(ev.target.files?.[0] ?? null)
               e.preview.reset()
+              // file disimpan di state: input dikosongkan supaya file yang sama bisa dipilih lagi sesudah Simpan/Batal
+              ev.target.value = ''
             }}
           />
         </label>

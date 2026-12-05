@@ -2620,6 +2620,7 @@ export const EN: Record<string, string> = {
   Menunggu: 'Waiting',
   Diproses: 'Processing',
   Gagal: 'Failed',
+  'Upload belum selesai': 'Upload not finished',
   'Peta terkirim, sedang diproses': 'Map sent, now processing',
   'Gagal mengunggah peta': 'Failed to upload the map',
   'Gagal memakai peta': 'Failed to use the map',

@@ -77,4 +77,84 @@ describe('uploadInParts', () => {
     await expect(uploadInParts(file, { name: 'A', onProgress: () => {} })).rejects.toThrow('File harus PDF')
     expect(calls).toEqual(['/api/site/basemaps', '/api/site/basemaps/BM-0002/parts/1'])
   })
+
+  /** Sesi 1 potongan; `complete` dijawab berurutan dari `completes`. */
+  function stubSession(completes: Response[]) {
+    const calls: string[] = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        calls.push(url)
+        if (url === '/api/site/basemaps') return json({ id: 'BM-0003', partSize: 8 * MB, partsTotal: 1 }, 201)
+        if (url.endsWith('/parts/1')) return json({ received: [1] })
+        return completes.shift() ?? json({ code: 'X', message: 'habis' }, 500)
+      }),
+    )
+    return calls
+  }
+  const isComplete = (c: string) => c.endsWith('/complete')
+
+  it('complete gagal sementara (5xx) diulang sekali lalu berhasil', async () => {
+    vi.useFakeTimers()
+    const calls = stubSession([
+      json({ code: 'INTERNAL', message: 'x' }, 503),
+      json({ id: 'BM-0003', status: 'queued' }),
+    ])
+    const done = uploadInParts(new File([new Uint8Array(10)], 'a.pdf'), { name: 'A', onProgress: () => {} })
+    await vi.runAllTimersAsync()
+    await expect(done).resolves.toBe('BM-0003')
+    expect(calls.filter(isComplete)).toHaveLength(2)
+  })
+
+  it('complete 409 PARTS_MISSING tidak diulang', async () => {
+    const calls = stubSession([
+      json({ code: 'PARTS_MISSING', message: 'Potongan file belum lengkap: 1.' }, 409),
+    ])
+    await expect(
+      uploadInParts(new File([new Uint8Array(10)], 'a.pdf'), { name: 'A', onProgress: () => {} }),
+    ).rejects.toThrow('Potongan file belum lengkap')
+    expect(calls.filter(isComplete)).toHaveLength(1)
+  })
+
+  it('dibatalkan saat jeda ulang: langsung reject AbortError, tidak ada request lagi', async () => {
+    vi.useFakeTimers()
+    const calls: string[] = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        calls.push(url)
+        if (url === '/api/site/basemaps') return json({ id: 'BM-0004', partSize: 8 * MB, partsTotal: 1 }, 201)
+        return json({ code: 'INTERNAL', message: 'x' }, 500)
+      }),
+    )
+    const ctrl = new AbortController()
+    const done = uploadInParts(new File([new Uint8Array(10)], 'a.pdf'), {
+      name: 'A',
+      onProgress: () => {},
+      signal: ctrl.signal,
+    })
+    const settled = done.catch((e: unknown) => e)
+    // potongan 1 gagal, upload menunggu jeda 1 detik
+    await vi.advanceTimersByTimeAsync(10)
+    expect(calls).toHaveLength(2)
+    ctrl.abort()
+    const err = await settled
+    expect((err as DOMException).name).toBe('AbortError')
+    await vi.runAllTimersAsync()
+    expect(calls).toHaveLength(2)
+  })
+
+  it('file 0 byte: progres 100, bukan NaN', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) =>
+        url === '/api/site/basemaps'
+          ? json({ id: 'BM-0005', partSize: 8 * MB, partsTotal: 1 }, 201)
+          : json({ received: [1] }),
+      ),
+    )
+    const progress: number[] = []
+    await uploadInParts(new File([], 'a.pdf'), { name: 'A', onProgress: (p) => progress.push(p) })
+    expect(progress).toEqual([100])
+  })
 })
