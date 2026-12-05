@@ -10,34 +10,48 @@ import { confirm } from '@/components/ui/confirm-dialog'
 import { LabelText } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { ApiError, api } from '@/lib/api'
-import { tr } from '@/lib/i18n'
+import { localized, tr } from '@/lib/i18n'
 import { useOverlays } from '@/lib/queries'
 import type { OverlayPreview } from '@/server/modules/site-map/overlay.service'
 import { notify } from './notify'
 
 type Bounds = [number, number, number, number]
 
-/** Zona UTM yang didukung server (`OVERLAY_EPSG`), 52S default. */
-const ZONES = [
-  { code: 32752, label: 'UTM 52S (EPSG:32752)' },
-  { code: 32750, label: 'UTM 50S (EPSG:32750)' },
-  { code: 32751, label: 'UTM 51S (EPSG:32751)' },
-  { code: 32753, label: 'UTM 53S (EPSG:32753)' },
-  { code: 32650, label: 'UTM 50N (EPSG:32650)' },
-  { code: 32651, label: 'UTM 51N (EPSG:32651)' },
-  { code: 32652, label: 'UTM 52N (EPSG:32652)' },
-  { code: 32653, label: 'UTM 53N (EPSG:32653)' },
-] as const
+/** Zona UTM yang didukung server (`OVERLAY_EPSG`), urut barat ke timur, dengan contoh wilayah. */
+const ZONE_REGION: Record<number, string> = localized({
+  32750: 'Kaltim selatan, Kalsel, Kalteng timur',
+  32650: 'Kaltim utara (Berau), Kaltara',
+  32751: 'Sulawesi selatan dan tenggara, NTT',
+  32651: 'Sulawesi utara dan tengah',
+  32752: 'Maluku, Halmahera selatan',
+  32652: 'Halmahera utara dan tengah, Morotai',
+  32753: 'Papua Barat selatan',
+  32653: 'Papua Barat utara',
+})
+const ZONES = [32750, 32650, 32751, 32651, 32752, 32652, 32753, 32653].map((code) => ({
+  code,
+  name: `UTM ${code % 100}${code > 32700 ? 'S' : 'N'}`,
+}))
+
+/** Zona UTM dari titik tengah site (bujur 6 derajat per zona, S di selatan khatulistiwa); di luar daftar = 52S. */
+export function zoneForSite(center: [number, number] | undefined): number {
+  if (!center) return 32752
+  const [lon, lat] = center
+  const code = (lat < 0 ? 32700 : 32600) + Math.floor((lon + 180) / 6) + 1
+  return ZONES.some((z) => z.code === code) ? code : 32752
+}
 
 function errMsg(e: unknown, fallback: string) {
   return e instanceof ApiError ? e.message : fallback
 }
 
 /** Import DXF desain pit: file + zona UTM, pratinjau (digambar di peta editor), simpan jadi overlay. */
-export function useOverlayImport() {
+export function useOverlayImport(siteCenter?: [number, number]) {
   const qc = useQueryClient()
   const [file, setFile] = useState<File | null>(null)
-  const [epsg, setEpsg] = useState<number>(32752)
+  // null = belum dipilih user, pakai zona lokasi site
+  const [picked, setEpsg] = useState<number | null>(null)
+  const epsg = picked ?? zoneForSite(siteCenter)
 
   const preview = useMutation({
     mutationFn: () => {
@@ -147,13 +161,13 @@ export function OverlayPanel({ editor: e, onView }: { editor: OverlayImport; onV
           >
             {ZONES.map((z) => (
               <option key={z.code} value={z.code}>
-                {z.label}
+                {`${z.name}: ${ZONE_REGION[z.code]} (EPSG:${z.code})`}
               </option>
             ))}
           </select>
           <span className="text-label text-ink-3">
             {tr(
-              'Tanya surveyor zona koordinat file-nya. Kalimantan Timur umumnya 50, Halmahera 52; S kalau di selatan khatulistiwa.',
+              'Otomatis ikut lokasi site. Kalau surveyor memakai zona lain, ganti di sini lalu cek pratinjau.',
             )}
           </span>
         </label>

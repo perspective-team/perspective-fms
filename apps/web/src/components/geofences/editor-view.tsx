@@ -128,7 +128,7 @@ export function EditorView({
       key: `dxf-${Date.now()}`,
     })
   }, [dxfData])
-  const overlay = useOverlayImport()
+  const overlay = useOverlayImport(meta.data?.center)
   // pratinjau desain pit datang: peta zoom ke kotaknya (kecuali di luar site)
   const overlayData = overlay.preview.data
   useEffect(() => {
