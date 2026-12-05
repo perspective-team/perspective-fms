@@ -50,7 +50,7 @@ describe('tile', () => {
     const res = await call(`fms_lang=id; fms_tablet=${sealed}`)
     expect(res.status).toBe(200)
     expect(res.headers.get('content-type')).toBe('image/webp')
-    expect(res.headers.get('cache-control')).toBe('public, max-age=31536000, immutable')
+    expect(res.headers.get('cache-control')).toBe('private, max-age=31536000, immutable')
     expect(new Uint8Array(await res.arrayBuffer())).toEqual(TILE)
     expect((await call(`fms_tablet=${sealed}`, 'BM-9001', '3')).status).toBe(204)
     expect((await call(`fms_tablet=${sealed}`, 'BM-9999')).status).toBe(404)
@@ -64,6 +64,7 @@ describe('tile', () => {
   it('tile route rejects anonymous', async () => {
     expect((await call(null)).status).toBe(401)
     expect((await call('fms_tablet=palsu')).status).toBe(401)
+    expect((await call('fms_session=%E0')).status).toBe(401)
     const other = await sealData(
       { userId: 'admin' },
       { password: 'kunci-lain-yang-juga-lebih-dari-32-karakter' },

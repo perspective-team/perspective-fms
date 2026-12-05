@@ -67,7 +67,12 @@ export async function tabletSiteMapController() {
 function cookieValue(header: string | null, name: string): string | null {
   for (const part of header?.split(';') ?? []) {
     const i = part.indexOf('=')
-    if (i > 0 && part.slice(0, i).trim() === name) return decodeURIComponent(part.slice(i + 1).trim())
+    if (i <= 0 || part.slice(0, i).trim() !== name) continue
+    try {
+      return decodeURIComponent(part.slice(i + 1).trim())
+    } catch {
+      return null // encoding rusak (mis. `%E0`) = tidak ada cookie valid, bukan 500
+    }
   }
   return null
 }
@@ -111,11 +116,11 @@ export async function tileController(
     number,
   ]
   // NaN gagal semua perbandingan, jadi parameter bukan angka ikut 404
-  if (!id.success || !(z <= 22 && x < 2 ** z && y < 2 ** z)) return new Response(null, { status: 404 })
+  if (!id.success || !(z <= 20 && x < 2 ** z && y < 2 ** z)) return new Response(null, { status: 404 })
   if (!tilesExist(id.data)) return new Response(null, { status: 404 })
   const tile = readTile(id.data, z, x, y)
   if (!tile) return new Response(null, { status: 204 })
   return new Response(tile as Uint8Array<ArrayBuffer>, {
-    headers: { 'Content-Type': 'image/webp', 'Cache-Control': 'public, max-age=31536000, immutable' },
+    headers: { 'Content-Type': 'image/webp', 'Cache-Control': 'private, max-age=31536000, immutable' },
   })
 }
