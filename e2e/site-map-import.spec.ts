@@ -79,7 +79,11 @@ test('upload GeoPDF, pakai, desain pit DXF, kembali ke peta bawaan', async ({ pa
   // DXF desain pit zona 50S: pratinjau, simpan, lapisan Desain pit ada
   await openMapTab(page)
   await page.getByLabel('Upload DXF').setInputFiles(resolve(FIX, 'design-sample.dxf'))
-  await page.getByLabel('Zona UTM').selectOption('32750')
+  // zona awal ikut lokasi site (Bukit Arang = 50S), tiap pilihan menyebut wilayahnya
+  await expect(page.getByLabel('Zona UTM')).toHaveValue('32750')
+  await expect(page.getByLabel('Zona UTM').locator('option:checked')).toHaveText(
+    'UTM 50S: Kaltim selatan, Kalsel, Kalteng timur (EPSG:32750)',
+  )
   await page.getByRole('button', { name: 'Pratinjau' }).click()
   await expect(page.getByText('6 garis, 5 titik', { exact: false }).first()).toBeVisible()
   await page.getByRole('button', { name: 'Simpan', exact: true }).click()
