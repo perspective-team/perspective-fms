@@ -2536,6 +2536,41 @@ export const EN: Record<string, string> = {
     'The file has more than 500 signs/points. Split the file first.',
   'Pilih file DXF dulu.': 'Choose a DXF file first.',
   'File lebih dari 5 MB.': 'The file is larger than 5 MB.',
+  // peta dasar upload (GeoPDF/GeoTIFF)
+  'PDF/TIFF ini tidak punya koordinat. Export ulang dari software drone/GIS sebagai GeoPDF atau GeoTIFF.':
+    'This PDF/TIFF has no coordinates. Export it again from the drone/GIS software as GeoPDF or GeoTIFF.',
+  'Area peta lebih dari 50 km persegi. Potong peta ke area site saja.':
+    'The map covers more than 50 square km. Crop it to the site area only.',
+  'Koordinat peta di luar Indonesia. Cek sistem koordinat saat export.':
+    'The map coordinates are outside Indonesia. Check the coordinate system when exporting.',
+  'File tidak bisa dibaca. Simpan ulang lalu upload lagi.':
+    'The file cannot be read. Save it again, then upload again.',
+  'Proses terlalu lama (lebih dari 15 menit). Perkecil resolusi peta lalu upload lagi.':
+    'Processing took too long (more than 15 minutes). Lower the map resolution, then upload again.',
+  'Proses terhenti karena server restart. Upload ulang file ini.':
+    'Processing stopped because the server restarted. Upload this file again.',
+  'File peta hilang dari server. Upload ulang file ini.':
+    'The map file is missing from the server. Upload this file again.',
+  'Ruang penyimpanan server tidak cukup. Hapus peta lama atau hubungi admin.':
+    'Not enough server storage. Delete old maps or contact the admin.',
+  'File harus PDF atau GeoTIFF. Pilih file peta yang benar lalu upload lagi.':
+    'The file must be a PDF or GeoTIFF. Choose the right map file, then upload again.',
+  'Peta dasar': 'Base map',
+  'File lebih dari 1 GB. Perkecil resolusi peta lalu upload lagi.':
+    'The file is larger than 1 GB. Lower the map resolution, then upload again.',
+  'Upload peta ini sudah selesai. Muat ulang halaman.':
+    'This map upload is already finished. Reload the page.',
+  'Nomor potongan file tidak valid.': 'The file part number is not valid.',
+  'Potongan file lebih dari 8 MB.': 'The file part is larger than 8 MB.',
+  'Potongan file belum lengkap: {0}. Kirim ulang potongan itu.':
+    'Some file parts are missing: {0}. Send those parts again.',
+  'Ukuran file yang diterima tidak cocok. Upload ulang file ini.':
+    'The received file size does not match. Upload this file again.',
+  'Peta belum siap dipakai. Tunggu sampai statusnya Siap.':
+    'The map is not ready yet. Wait until its status is Ready.',
+  'Peta yang sedang dipakai tidak bisa dihapus. Kembali ke peta bawaan dulu.':
+    'The map in use cannot be deleted. Switch back to the default map first.',
+  'ID peta dasar tidak valid': 'Invalid base map ID',
   'Baris {0} tidak valid: {1}. Pratinjau ulang lalu simpan.':
     'Row {0} is not valid: {1}. Preview again, then save.',
   'lebih dari 30 m dari road': 'more than 30 m from a road',
