@@ -330,7 +330,10 @@ export function DispatchBoard() {
           }
         />
       ) : (
-        <div className="flex gap-3 overflow-x-auto pb-2">
+        // Layar cukup tinggi: papan setinggi area konten dan scroll sendiri, supaya kartu info fleet
+        // bisa sticky (overflow-x-auto memutus sticky terhadap scroll halaman). Layar pendek: seperti biasa,
+        // kartu info terlalu tinggi untuk ditahan di atas.
+        <div className="flex gap-3 overflow-x-auto pb-2 [@media(min-height:720px)]:max-h-[calc(100dvh-52px)] [@media(min-height:720px)]:overflow-y-auto">
           {shownColumns.map(({ f, shown }) => {
             const trucks = trucksIn(f.id)
             // truk breakdown/maintenance tetap tampil di kolom, tapi tidak dihitung di MF (sama dengan worker)
@@ -361,7 +364,7 @@ export function DispatchBoard() {
                   !f.isActive && 'opacity-80',
                 )}
               >
-                <header className="flex flex-col gap-1 border-b border-line p-3">
+                <header className="flex flex-col gap-1 rounded-t-control border-b border-line bg-surface-1 p-3 [@media(min-height:720px)]:sticky [@media(min-height:720px)]:top-0 [@media(min-height:720px)]:z-10">
                   <span className="text-label text-ink-3">{tr('Front loading')}</span>
                   <div className="flex items-baseline justify-between gap-2">
                     <h2 className="stretch-condensed text-section font-semibold text-ink">
@@ -524,7 +527,7 @@ export function DispatchBoard() {
               dragOver === 'none' ? 'border-accent-line' : 'border-line',
             )}
           >
-            <header className="border-b border-line p-3">
+            <header className="rounded-t-control border-b border-line bg-surface-1 p-3 [@media(min-height:720px)]:sticky [@media(min-height:720px)]:top-0 [@media(min-height:720px)]:z-10">
               <h2 className="text-section font-semibold text-ink">{tr('Tanpa assignment')}</h2>
               <p className="text-label text-ink-2">{tr('Standby atau parkir')}</p>
             </header>
