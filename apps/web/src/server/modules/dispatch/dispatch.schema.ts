@@ -1,5 +1,6 @@
 import { ORDER_KINDS, UNIT_ID_RE } from '@fms/shared'
 import { z } from 'zod'
+import { geofenceIdSchema } from '../geofences/geofences.schema'
 
 export const unitIdSchema = z.string().regex(UNIT_ID_RE, 'Kode unit tidak valid')
 export const fleetIdSchema = z.string().regex(/^F\d{1,3}$/, 'Fleet tidak valid')
@@ -22,6 +23,16 @@ export const createOrderSchema = z
       .string()
       .regex(/^R-[A-Z0-9-]+$/)
       .optional(),
+    /** Assign next_dump/dump_now: area dumping tujuan */
+    dumpGeofenceId: geofenceIdSchema.optional(),
+  })
+  .refine((o) => !(o.kind === 'next_load' || o.kind === 'load_now') || o.fleetId, {
+    message: 'Pilih front loading tujuan',
+    path: ['fleetId'],
+  })
+  .refine((o) => !(o.kind === 'next_dump' || o.kind === 'dump_now') || o.dumpGeofenceId, {
+    message: 'Pilih area dumping tujuan',
+    path: ['dumpGeofenceId'],
   })
   .refine((o) => o.kind !== 'assign_fleet' || o.fleetId !== undefined, {
     message: 'Pilih fleet tujuan',

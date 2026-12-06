@@ -118,10 +118,13 @@ export async function insertOrder(
   // satu perintah 'sent' per unit: dua dispatcher bersamaan (juga di 2+ instance web) antre di kunci unit ini.
   // Kunci yang sama dipakai Cari pengganti (`lockPendingAssign`), dan bisa diambil ulang di transaksi yang sama.
   await sql`SELECT 1 FROM (SELECT pg_advisory_xact_lock(hashtext(${orderLockKey(o.unitId)}))) AS l`
-  // perintah lama untuk unit yang sama & belum diterima dibatalkan (perintah terakhir yang berlaku);
-  // id-nya dikembalikan supaya pembatalan diumumkan ke tablet dan papan
+  // perintah lama untuk unit yang sama & belum diterima dibatalkan (perintah terakhir yang berlaku), juga
+  // Next to dump/load yang sudah diterima tapi belum berlaku; id-nya dikembalikan supaya pembatalan diumumkan
   const replaced = await sql<{ id: number }[]>`
-    UPDATE dispatch_order SET status = 'cancelled' WHERE unit_id = ${o.unitId} AND status = 'sent' RETURNING id`
+    UPDATE dispatch_order SET status = 'cancelled'
+    WHERE unit_id = ${o.unitId}
+      AND (status = 'sent' OR (status = 'in_progress' AND kind IN ('next_dump', 'next_load')))
+    RETURNING id`
   const [r] = await sql<OrderRow[]>`
     INSERT INTO dispatch_order (unit_id, kind, fleet_id, route_id, target, note, status, created_by, created_at, suggestion_id)
     VALUES (${o.unitId}, ${o.kind}, ${o.fleetId}, ${o.routeId ?? null}, ${sql.json(o.target as never)}, ${o.note}, 'sent', ${o.createdBy}, ${o.at}, ${o.suggestionId})
@@ -131,6 +134,50 @@ export async function insertOrder(
 }
 
 export type InsertedOrder = Awaited<ReturnType<typeof insertOrder>>
+
+/** Batalkan Next to dump/load yang belum berlaku. null = sudah berlaku, sudah dibatalkan, atau bukan jenis itu. */
+export async function cancelDeferredOrder(id: number, sql: Db | Tx) {
+  const [r] = await sql<OrderRow[]>`
+    UPDATE dispatch_order SET status = 'cancelled'
+    WHERE id = ${id} AND kind IN ('next_dump', 'next_load') AND status IN ('sent', 'in_progress')
+    RETURNING ${sql.unsafe(ORDER_COLS)}`
+  return r ? toOrder(r) : null
+}
+
+export async function auditOrder(
+  sql: Db | Tx,
+  p: {
+    actor: string
+    action: 'unit_assign' | 'unit_assign_cancel'
+    orderId: number
+    data: Record<string, unknown>
+  },
+) {
+  await sql`INSERT INTO audit_log (actor, action, entity, entity_id, data)
+            VALUES (${p.actor}, ${p.action}, 'dispatch_order', ${String(p.orderId)}, ${sql.json(p.data as never)})`
+}
+
+/** Area dumping (aktif atau tidak) untuk Assign. */
+export async function dumpingArea(id: string) {
+  const [r] = await db()<{ id: string; name: string; nodeId: string | null; isActive: boolean }[]>`
+    SELECT id, name, node_id, is_active FROM geofence WHERE id = ${id} AND type = 'dumping'`
+  return r ?? null
+}
+
+/** Fleet truk sekarang + area dumping yang berlaku (titik buang khusus, atau titik buang fleet). */
+export async function truckPlacement(unitId: string) {
+  const [r] = await db()<{ fleetId: string | null; dumpGeofenceId: string | null }[]>`
+    SELECT fa.fleet_id, coalesce(fa.dump_geofence_id, f.dump_geofence_id) AS dump_geofence_id
+    FROM fleet_assignment fa LEFT JOIN fleet f ON f.id = fa.fleet_id
+    WHERE fa.unit_id = ${unitId} AND fa.ended_at IS NULL`
+  return r ?? { fleetId: null, dumpGeofenceId: null }
+}
+
+/** Pilihan dialog Assign: area dumping aktif yang tersambung jalan. */
+export async function dumpingAreas() {
+  return db()<{ id: string; name: string }[]>`
+    SELECT id, name FROM geofence WHERE type = 'dumping' AND is_active AND node_id IS NOT NULL ORDER BY name`
+}
 
 export type SuggestionRow = {
   id: number
