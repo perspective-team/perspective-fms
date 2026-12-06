@@ -3,6 +3,7 @@ import { loadMaterials, stateSeconds } from '@fms/db'
 import type { StatusSeconds } from '@fms/domain'
 import type { ShiftCode } from '@fms/shared'
 import { db, type Tx } from '../../db'
+import type { RawP2hSession } from './p2h-report'
 
 /**
  * Satu sumber query untuk Ringkasan, halaman analitik, dan Laporan/Export. Semua di [from, to).
@@ -502,4 +503,28 @@ export async function resolveOverspeedAlert(
   if (a)
     await tx`INSERT INTO alert_activity (alert_id, ts, actor, action, note) VALUES (${a.id}, ${p.at}, ${p.userId}, 'resolved', ${p.note})`
   return a ?? null
+}
+
+/**
+ * Satu sesi operator untuk rincian P2H: jawaban (jsonb), poin template yang dipakai sesi itu, form bugar.
+ * Kolom operator dipilih satu per satu supaya `sim_profile` tidak ikut. Null = sesi tidak ada.
+ */
+export async function p2hSession(id: number): Promise<RawP2hSession | null> {
+  const [row] = await db()<RawP2hSession[]>`
+    SELECT s.id, s.shift_date::text AS shift_date, s.shift_code, s.unit_id, s.source, s.login_at, s.p2h,
+           o.full_name AS operator_name, o.employee_no, o.crew,
+           t.title AS template_title, t.doc_no, t.revision, t.danger_codes,
+           coalesce((
+             SELECT jsonb_agg(jsonb_build_object(
+               'key', i.item_key, 'sectionCode', i.section_code, 'sectionTitle', i.section_title,
+               'label', i.label, 'dangerCode', i.danger_code) ORDER BY i.sort, i.item_key)
+             FROM p2h_item i WHERE i.template_id = t.id
+           ), '[]') AS items,
+           fc.slept_6h, fc.on_medication, fc.has_problem, fc.ready, fc.submitted_at AS fit_at
+    FROM operator_session s
+    JOIN operator o ON o.id = s.operator_id
+    LEFT JOIN p2h_template t ON t.id = s.p2h->>'templateId'
+    LEFT JOIN fit_check fc ON fc.session_id = s.id
+    WHERE s.id = ${id}`
+  return row ?? null
 }

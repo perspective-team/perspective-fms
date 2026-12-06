@@ -121,6 +121,26 @@ export const ALERT_STATUS: Record<AlertLite['status'], string> = localized(
   ),
 )
 
+/** Alasan ritase perlu dicek (`cycle.suspect_reason`): tabel Produksi dan Laporan Ritase. */
+export const SUSPECT_REASON: Record<string, string> = localized({
+  load_without_dump: 'Muat tanpa buang',
+  dump_without_load: 'Buang tanpa muat',
+  dwell_too_short: 'Durasi muat/buang terlalu singkat',
+  cycle_too_long: 'Siklus lebih dari 120 menit',
+})
+
+/** Tindak lanjut overspeed (`overspeed_event.status`): halaman Safety dan Laporan Overspeed. */
+export const OVERSPEED_STATUS: Record<string, string> = localized({
+  new: 'Baru',
+  acknowledged: 'Diterima',
+  coached: 'Sudah dibina',
+  closed: 'Ditutup',
+})
+
+/** Label tampil untuk kode enum: kode yang belum ada di peta tampil apa adanya (lebih baik dari kosong). */
+export const labelOf = (map: Record<string, string>, code: string | null | undefined): string | null =>
+  code == null ? null : (map[code] ?? code)
+
 export const CLASS_LABEL: Record<string, string> = localized({
   dump_truck: 'Dump truck',
   excavator: 'Excavator',

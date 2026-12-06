@@ -1,9 +1,15 @@
 /** Laporan P2H & kesiapan kerja: baris dan ringkasan dari data mentah (murni, tanpa IO). */
-import { type Crew, SHIFT_NAMES, tzLabel } from '@fms/domain'
-import type { ShiftCode } from '@fms/shared'
+import { type Crew, type P2hDangerCodes, p2hAction, SHIFT_NAMES, tzLabel } from '@fms/domain'
+import type { SessionSource, ShiftCode } from '@fms/shared'
 import { fitRiskLabel } from '@/lib/fit-check'
 import { localized, tr, trData } from '@/lib/i18n'
-import { p2hFindingViews, type StoredP2h } from '@/lib/p2h'
+import {
+  legacyP2hLabel,
+  type P2hItemAnswer,
+  type P2hSessionDetail,
+  p2hFindingViews,
+  type StoredP2h,
+} from '@/lib/p2h'
 import { p2hState } from '../attendance/attendance.rows'
 import { FMT, type SheetSpec } from './excel'
 
@@ -21,6 +27,8 @@ export type RawP2hShift = {
   /** form bugar: kunci jawaban berisiko (kosong = fit), null = belum mengisi */
   fitRisks: string[] | null
   fitAt: Date | null
+  /** sesi terakhir di shift itu (null = terjadwal tanpa sesi): kunci rincian P2H */
+  sessionId: number | null
 }
 
 const P2H_RESULT = localized({ pass: 'Lulus', fail: 'Gagal', none: 'Belum P2H' })
@@ -47,9 +55,10 @@ export function p2hReportRow(r: RawP2hShift) {
     fit: FIT_RESULT[fit],
     fitRisks: (r.fitRisks ?? []).map((k) => tr(fitRiskLabel(k))).join(', '),
     fitAt: r.fitAt,
-    // dipakai ringkasan, tidak jadi kolom
+    // dipakai ringkasan dan rincian sesi di pratinjau, tidak jadi kolom
     p2hState: state,
     fitState: fit,
+    sessionId: r.sessionId,
   }
 }
 
@@ -70,6 +79,96 @@ export function p2hSummary(rows: readonly P2hReportRow[]) {
   }
 }
 
+/** Satu sesi operator untuk rincian P2H (tanpa `operator.sim_profile`). `items` = poin template sesi itu. */
+export type RawP2hSession = {
+  id: number
+  shiftDate: string
+  shiftCode: ShiftCode
+  unitId: string
+  source: SessionSource
+  operatorName: string
+  employeeNo: string | null
+  crew: Crew
+  p2h: StoredP2h
+  loginAt: Date
+  templateTitle: string | null
+  docNo: string | null
+  revision: string | null
+  dangerCodes: P2hDangerCodes | null
+  items: {
+    key: string
+    sectionCode: string | null
+    sectionTitle: string | null
+    label: string
+    dangerCode: string
+  }[]
+  slept6h: boolean | null
+  onMedication: boolean | null
+  hasProblem: boolean | null
+  ready: boolean | null
+  fitAt: Date | null
+}
+
+/** Rincian satu sesi: jawaban tiap poin (template, atau kunci jawaban untuk sesi tanpa template) + form bugar. */
+export function p2hSessionDetail(r: RawP2hSession): P2hSessionDetail {
+  const p = r.p2h
+  const answers = p?.items ?? {}
+  const snap = p?.findings ?? {}
+  const reason = (k: string) => p?.reasons?.[k] ?? null
+  const items: P2hItemAnswer[] =
+    r.items.length > 0
+      ? r.items.map((i) => ({
+          key: i.key,
+          section: i.sectionTitle ?? i.sectionCode,
+          label: i.label,
+          ok: answers[i.key] ?? null,
+          reason: reason(i.key),
+          code: i.dangerCode,
+          // poin X pakai snapshot saat dikirim (template bisa berubah sesudahnya)
+          action: snap[i.key]?.action ?? p2hAction(r.dangerCodes ?? {}, i.dangerCode),
+        }))
+      : Object.entries(answers).map(([key, ok]) => ({
+          key,
+          section: null,
+          label: snap[key]?.label ?? legacyP2hLabel(key) ?? key,
+          ok,
+          reason: reason(key),
+          code: snap[key]?.code ?? null,
+          action: snap[key]?.action ?? null,
+        }))
+  const fitDone = r.fitAt !== null
+  return {
+    sessionId: r.id,
+    shiftDate: r.shiftDate,
+    shiftName: SHIFT_NAMES[r.shiftCode],
+    crew: r.crew,
+    operatorName: r.operatorName,
+    employeeNo: r.employeeNo,
+    unitId: r.unitId,
+    source: r.source,
+    p2h: {
+      state: p2hState(p),
+      at: p ? (p.at ?? r.loginAt.toISOString()) : null,
+      hm: p?.hm ?? null,
+      note: p?.note ?? null,
+      template: r.templateTitle ? { title: r.templateTitle, docNo: r.docNo, revision: r.revision } : null,
+      items,
+      findings: [...p2hFindingViews(p, 'failed'), ...p2hFindingViews(p, 'warnings')],
+    },
+    fit: fitDone
+      ? {
+          at: (r.fitAt as Date).toISOString(),
+          answers: {
+            slept6h: r.slept6h === true,
+            medication: r.onMedication === true,
+            problem: r.hasProblem === true,
+            ready: r.ready === true,
+          },
+        }
+      : null,
+  }
+}
+
 /** Lembar laporan (pratinjau, cetak, Excel, CSV memakai lembar yang sama). */
 export function p2hSheets(raws: readonly RawP2hShift[]): SheetSpec[] {
   const rows = raws.map(p2hReportRow)
@@ -77,6 +176,7 @@ export function p2hSheets(raws: readonly RawP2hShift[]): SheetSpec[] {
   return [
     {
       name: tr('Ringkasan'),
+      summary: true,
       columns: [
         { header: tr('Operator per shift'), key: 'total', numFmt: FMT.int, width: 18 },
         { header: tr('P2H selesai'), key: 'done', numFmt: FMT.int, width: 12 },

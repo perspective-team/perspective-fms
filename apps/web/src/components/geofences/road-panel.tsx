@@ -35,7 +35,7 @@ export type SegProps = {
   used: boolean
 }
 
-const KIND_LABEL: Record<RoadKind, string> = localized(
+export const KIND_LABEL: Record<RoadKind, string> = localized(
   localized(
     localized({ haul: 'Haul', rim: 'Rim', ramp: 'Ramp', dump_ramp: 'Ramp disposal', access: 'Akses' }),
   ),

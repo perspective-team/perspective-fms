@@ -110,7 +110,7 @@ export async function p2hByShifts(
     ),
     last AS (
       SELECT DISTINCT ON (s.shift_date, s.shift_code, s.operator_id)
-             s.shift_date, s.shift_code, s.operator_id, s.unit_id, s.login_at, s.p2h,
+             s.id AS session_id, s.shift_date, s.shift_code, s.operator_id, s.unit_id, s.login_at, s.p2h,
              fc.risks AS fit_risks, fc.submitted_at AS fit_at
       FROM operator_session s
       JOIN sh ON sh.shift_date = s.shift_date AND sh.shift_code = s.shift_code
@@ -120,7 +120,7 @@ export async function p2hByShifts(
     SELECT coalesce(l.shift_date, sc.shift_date)::text AS shift_date,
            coalesce(l.shift_code, sc.shift_code) AS shift_code,
            o.id AS operator_id, o.full_name AS name, o.employee_no, o.crew,
-           coalesce(l.unit_id, sc.unit_id) AS unit_id, l.login_at, l.p2h, l.fit_risks, l.fit_at
+           coalesce(l.unit_id, sc.unit_id) AS unit_id, l.login_at, l.p2h, l.fit_risks, l.fit_at, l.session_id
     FROM sched sc
     FULL JOIN last l
       ON l.shift_date = sc.shift_date AND l.shift_code = sc.shift_code AND l.operator_id = sc.operator_id

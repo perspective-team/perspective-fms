@@ -1,4 +1,5 @@
 import type { P2hAction } from '@fms/domain'
+import type { SessionSource } from '@fms/shared'
 
 /**
  * Checklist P2H lama (dump truck Site Bukit Arang). Sejak Fase 7 formulir tablet datang dari template di DB
@@ -71,6 +72,10 @@ export type StoredP2h = {
   warnings?: string[]
   reasons?: Record<string, string | null>
   findings?: Record<string, { label: string; code: string; action: P2hAction }>
+  /** semua jawaban tablet (true = baik, false = X); `{}` di sesi simulasi/impor */
+  items?: Record<string, boolean>
+  hm?: number | null
+  note?: string | null
   /** jam kirim (ISO), tidak ada di sesi lama/simulasi */
   at?: string
 } | null
@@ -84,9 +89,47 @@ export type P2hFindingView = {
   reason: string | null
 }
 
+/** Satu poin checklist di rincian sesi: jawaban operator + kode bahaya template (null di sesi lama). */
+export type P2hItemAnswer = {
+  key: string
+  section: string | null
+  label: string
+  /** true = baik, false = X (rusak), null = tidak ada jawaban tersimpan */
+  ok: boolean | null
+  reason: string | null
+  code: string | null
+  action: P2hAction | null
+}
+
+/** Rincian P2H + form bugar satu sesi (GET /api/reports/p2h/:sessionId). */
+export type P2hSessionDetail = {
+  sessionId: number
+  shiftDate: string
+  shiftName: string
+  crew: string
+  operatorName: string
+  employeeNo: string | null
+  unitId: string
+  source: SessionSource
+  p2h: {
+    state: 'pass' | 'fail' | 'none'
+    at: string | null
+    hm: number | null
+    note: string | null
+    template: { title: string; docNo: string | null; revision: string | null } | null
+    items: P2hItemAnswer[]
+    findings: P2hFindingView[]
+  }
+  /** null = form bugar belum diisi */
+  fit: { at: string; answers: Record<'slept6h' | 'medication' | 'problem' | 'ready', boolean> } | null
+}
+
 const LEGACY_LABEL = new Map<string, string>(
   P2H_SECTIONS.flatMap((s) => s.items.map((i) => [i.key, i.label] as [string, string])),
 )
+
+/** Label checklist lama (sesi tanpa template), null = kunci tidak dikenal. */
+export const legacyP2hLabel = (key: string): string | null => LEGACY_LABEL.get(key) ?? null
 
 /** Poin X sesi (stop = `failed`, boleh jalan = `warnings`) dengan label template, atau label checklist lama. */
 export function p2hFindingViews(p: StoredP2h, which: 'failed' | 'warnings'): P2hFindingView[] {

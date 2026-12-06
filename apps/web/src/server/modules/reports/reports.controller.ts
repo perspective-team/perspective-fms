@@ -5,6 +5,7 @@ import { loadSiteConfig } from '@fms/shared/config'
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { localized, tr, trData } from '@/lib/i18n'
+import { CLASS_LABEL, labelOf, OVERSPEED_STATUS, SUSPECT_REASON } from '@/lib/status'
 import { requireAccess } from '../../auth/guard'
 import { ok, parseJson } from '../../http'
 import { siteNow } from '../units/units.controller'
@@ -116,7 +117,7 @@ async function buildReport(
           { header: 'Fleet', key: 'fleetId', width: 7 },
           { header: tr('Model alat muat'), key: 'loaderModel', width: 18 },
           { header: 'Excavator', key: 'loaderUnitId', width: 10 },
-          { header: 'Material', key: 'materialCode', width: 9 },
+          { header: 'Material', key: 'material', width: 12 },
           { header: tr('Plan per jam'), key: 'plan', numFmt: FMT.int, width: 12 },
           ...fh.slotLabels.map((l, i) => ({
             header: l,
@@ -130,6 +131,7 @@ async function buildReport(
         ],
         rows: m.fleets.map((f) => ({
           ...f,
+          material: trData(m.name),
           plan: f.planPerHour,
           ...Object.fromEntries(f.actual.map((v, i) => [`h${i}`, v])),
         })),
@@ -140,6 +142,7 @@ async function buildReport(
         sheets: [
           {
             name: tr('Ringkasan'),
+            summary: true,
             columns: [
               { header: 'Material', key: 'm', width: 14 },
               { header: tr('Aktual'), key: 'a', numFmt: FMT.int, width: 14 },
@@ -160,12 +163,12 @@ async function buildReport(
             name: tr('Harian 30 hari'),
             columns: [
               { header: tr('Tanggal'), key: 'day', width: 12 },
-              { header: 'Material', key: 'materialCode', width: 10 },
+              { header: 'Material', key: 'material', width: 12 },
               { header: 'Volume', key: 'volume', numFmt: FMT.int, width: 12 },
               { header: 'Target', key: 'target', numFmt: FMT.int, width: 12 },
               { header: tr('Ritase'), key: 'ritase', numFmt: FMT.int },
             ],
-            rows: d.daily,
+            rows: d.daily.map((x) => ({ ...x, material: trData(x.materialName) })),
           },
         ],
       }
@@ -199,7 +202,11 @@ async function buildReport(
               { header: 'Fleet', key: 'fleetId', width: 7 },
               { header: tr('Alasan'), key: 'suspectReason', width: 22 },
             ],
-            rows: d.suspects.map((s) => ({ ...s, ts: new Date(s.dumpEndAt) })),
+            rows: d.suspects.map((s) => ({
+              ...s,
+              ts: new Date(s.dumpEndAt),
+              suspectReason: labelOf(SUSPECT_REASON, s.suspectReason),
+            })),
           },
         ],
       }
@@ -229,13 +236,13 @@ async function buildReport(
             name: tr('Fuel ratio fleet'),
             columns: [
               { header: 'Fleet', key: 'fleetId', width: 8 },
-              { header: 'Material', key: 'materialCode', width: 10 },
+              { header: 'Material', key: 'material', width: 12 },
               { header: tr('Produksi'), key: 'volume', numFmt: FMT.int, width: 12 },
               { header: 'Fuel (L)', key: 'liter', numFmt: FMT.int, width: 12 },
               { header: 'Fuel ratio', key: 'ratio', numFmt: FMT.dec2, width: 11 },
               { header: 'Target', key: 'target', numFmt: FMT.dec2 },
             ],
-            rows: d.fleets,
+            rows: d.fleets.map((f) => ({ ...f, material: trData(f.materialName) })),
           },
           {
             name: tr('Isi ulang'),
@@ -280,6 +287,7 @@ async function buildReport(
               ...e,
               ts: new Date(e.startedAt),
               sev: { minor: tr('Ringan'), major: tr('Sedang'), critical: tr('Berat') }[e.severity],
+              status: labelOf(OVERSPEED_STATUS, e.status),
             })),
           },
           {
@@ -312,7 +320,7 @@ async function buildReport(
             { header: 'MA', key: 'ma', numFmt: FMT.pct },
             { header: tr('Breakdown (jam)'), key: 'breakdownH', numFmt: FMT.dec1, width: 15 },
           ],
-          rows: d.perUnit,
+          rows: d.perUnit.map((u) => ({ ...u, cls: labelOf(CLASS_LABEL, u.cls) })),
         },
         {
           name: tr('Model waktu per kelas'),
@@ -328,7 +336,7 @@ async function buildReport(
             { header: 'EU', key: 'eu', numFmt: FMT.pct },
           ],
           rows: o.timeByClass.map((c) => ({
-            cls: c.cls,
+            cls: labelOf(CLASS_LABEL, c.cls),
             op: hours(c.seconds.operating),
             de: hours(c.seconds.delay),
             sb: hours(c.seconds.standby),
@@ -356,6 +364,14 @@ async function buildReport(
     case 'p2h':
       return { title, periodLabel: p.label, sheets: p2hSheets(await service.p2h(p)) }
   }
+}
+
+/** GET /api/reports/p2h/:sessionId: rincian checklist P2H + form bugar satu sesi (akses sama dengan Laporan). */
+export async function reportDetailController(_req: Request, rawType: string, rawId: string) {
+  await requireAccess('reports')
+  z.literal('p2h').parse(rawType)
+  const id = z.coerce.number().int().positive().parse(rawId)
+  return ok(await service.p2hSessionDetail(id))
 }
 
 export async function reportController(req: Request, rawType: string) {

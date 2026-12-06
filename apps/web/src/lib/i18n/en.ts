@@ -3123,6 +3123,33 @@ export const EN: Record<string, string> = {
     'This assignment already took effect or was cancelled.',
   'Kirim penugasan unit': 'Send unit assignment',
   'Batalkan penugasan unit': 'Cancel unit assignment',
+  // Laporan: cari, urut, rincian P2H
+  'Cari di tabel laporan': 'Search report tables',
+  'Pencarian dan urutan cuma di layar. Export dan cetak tetap berisi semua baris.':
+    'Search and sorting apply on screen only. Export and print still include every row.',
+  'Tidak ada baris yang cocok': 'No matching rows',
+  'Tidak ada baris yang cocok dengan "{0}". Ubah atau hapus pencarian.':
+    'No rows match "{0}". Change or clear the search.',
+  'Buka rincian P2H {0}': 'Open P2H details for {0}',
+  'Sesi P2H': 'P2H session',
+  'Rincian P2H': 'P2H details',
+  'Rincian P2H {0}, {1} {2}': 'P2H details {0}, {1} {2}',
+  'Waktu P2H': 'P2H time',
+  Formulir: 'Form',
+  'Catatan operator': 'Operator note',
+  'Tidak ada temuan.': 'No findings.',
+  'Checklist P2H': 'P2H checklist',
+  'Operator belum mengirim P2H di sesi ini.': 'The operator has not submitted P2H in this session.',
+  'Rincian checklist tidak tersedia': 'Checklist details not available',
+  'Sesi simulasi atau impor hanya menyimpan hasil P2H, tanpa jawaban per poin.':
+    'Simulated or imported sessions only store the P2H result, without per-item answers.',
+  'Form bugar belum diisi.': 'Fit to work form not filled in yet.',
+  'Diisi {0}': 'Filled in {0}',
+  berisiko: 'at risk',
+  Poin: 'Item',
+  Jawaban: 'Answer',
+  Baik: 'Good',
+  Rusak: 'Faulty',
 }
 
 /** Teks yang disimpan sebagai data (master, seed, worker). Dipakai `translateData`, cocok penuh saja. */

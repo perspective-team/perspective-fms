@@ -14,7 +14,14 @@ export function wallClock(d: Date): Date {
 
 /** `planKey`: angka >= nilai kolom itu di baris yang sama hijau, di bawahnya merah. */
 export type Column = { header: string; key: string; width?: number; numFmt?: string; planKey?: string }
-export type SheetSpec = { name: string; note?: string; columns: Column[]; rows: Record<string, unknown>[] }
+/** `summary`: tabel ringkasan periode; pratinjau tidak menyaring/mengurutkannya (angka total tetap utuh). */
+export type SheetSpec = {
+  name: string
+  note?: string
+  summary?: boolean
+  columns: Column[]
+  rows: Record<string, unknown>[]
+}
 
 /** true = capai plan, false = di bawah, null = tidak dibandingkan (pratinjau di reports-view sama). */
 function meetsPlan(r: Record<string, unknown>, c: Pick<Column, 'key' | 'planKey'>): boolean | null {
