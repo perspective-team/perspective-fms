@@ -2,14 +2,17 @@
 
 import { Search, X } from 'lucide-react'
 import { useSearchParams } from 'next/navigation'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { tr } from '@/lib/i18n'
 
 /** Kata cari halaman Dispatch di ?q= (ikut saat pindah tab Papan/Setting fleet dan saat dibagikan). */
 export function useSearchQuery(): [string, (v: string) => void] {
   const params = useSearchParams()
   // state lokal supaya ketikan tidak menunggu router; URL diganti lewat history (disinkronkan Next.js)
-  const [q, setQ] = useState(() => params.get('q') ?? '')
+  const urlQ = params.get('q') ?? ''
+  const [q, setQ] = useState(urlQ)
+  // ?q= baru dari luar (Cari cepat saat Dispatch sudah terbuka); ketikan sendiri (spasi ujung) tidak ditimpa
+  useEffect(() => setQ((cur) => (cur.trim() === urlQ.trim() ? cur : urlQ)), [urlQ])
   const set = (v: string) => {
     setQ(v)
     const p = new URLSearchParams(window.location.search)

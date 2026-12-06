@@ -2818,6 +2818,16 @@ export const EN: Record<string, string> = {
   'Titik klik dihaluskan jadi tikungan, ujung tetap di titik yang sama':
     'Clicked points are smoothed into curves, the ends stay where they are',
   Cari: 'Search',
+  // Cari cepat (Ctrl/Cmd K)
+  'Cari cepat': 'Quick search',
+  'Cari menu, unit, operator, fleet, atau area. Panah atas/bawah memilih, Enter membuka.':
+    'Search menus, units, operators, fleets, or areas. Arrow up/down to choose, Enter to open.',
+  'Cari menu, unit, operator, fleet, area': 'Search menus, units, operators, fleets, areas',
+  'Hasil pencarian': 'Search results',
+  'Tidak ada hasil': 'No results',
+  'Sebagian data gagal dimuat. Tutup lalu buka lagi untuk mencoba ulang.':
+    'Some data failed to load. Close and open again to retry.',
+  Area: 'Area',
   // menu Operator
   'Foto, nama, dan NIK setiap operator': 'Photo, name, and employee no. of every operator',
   'Foto, nama, dan NIK setiap operator.': 'Photo, name, and employee no. of every operator.',

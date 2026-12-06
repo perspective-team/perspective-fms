@@ -66,23 +66,30 @@ export type UnitStats = {
 
 const STATIC = { staleTime: Number.POSITIVE_INFINITY, gcTime: Number.POSITIVE_INFINITY }
 
-export function useUnitsMaster() {
-  return useQuery({ queryKey: ['units'], queryFn: () => api<UnitMaster[]>('/api/units'), staleTime: 60_000 })
+export function useUnitsMaster(enabled = true) {
+  return useQuery({
+    queryKey: ['units'],
+    queryFn: () => api<UnitMaster[]>('/api/units'),
+    staleTime: 60_000,
+    enabled,
+  })
 }
 
-export function useFleets() {
+export function useFleets(enabled = true) {
   return useQuery({
     queryKey: ['fleets'],
     queryFn: () => api<FleetMaster[]>('/api/fleets'),
     staleTime: 30_000,
+    enabled,
   })
 }
 
-export function useGeofences() {
+export function useGeofences(enabled = true) {
   return useQuery({
     queryKey: ['geofences'],
     queryFn: () => api<FeatureCollection>('/api/site/geofences'),
     staleTime: 60_000,
+    enabled,
   })
 }
 
