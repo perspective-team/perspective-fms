@@ -7,4 +7,7 @@ export const notify = {
   success: (m: string) => toast.success(m, opts),
   error: (m: string) => toast.error(m, opts),
   warning: (m: string) => toast.warning(m, opts),
+  /** toast dengan id tetap: yang baru menggantikan yang lama (mis. peringatan zona UTM saat zona diganti-ganti) */
+  warningOnce: (id: string, m: string) => toast.warning(m, { ...opts, id }),
+  dismiss: (id: string) => toast.dismiss(id),
 }
