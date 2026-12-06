@@ -341,7 +341,7 @@ Breakdown GET/POST /api/breakdowns | PATCH /api/breakdowns/:id | GET /api/breakd
 Produksi  GET  /api/production | /api/production/cycles
 BBM       GET  /api/fuel | /api/fuel/units/:id/hourly
 Safety    GET  /api/safety | PATCH /api/safety/overspeed/:id
-Laporan   GET  /api/reports/overview | GET /api/reports/:type?from&to&format=json|xlsx; `period=custom` maksimal 92 hari produksi (`limitCustomRange` di `reports/period.ts`), `to` tanpa `from`, rentang terbalik, atau lebih dari 92 hari = 400
+Laporan   GET  /api/reports/overview | GET /api/reports/:type?from&to&format=json|xlsx|csv (`:type` = production, ritase, fuel, overspeed, availability, timemodel, p2h; csv dari lembar yang sama dengan xlsx, `reports/csv.ts`); `period=custom` maksimal 92 hari produksi (`limitCustomRange` di `reports/period.ts`), `to` tanpa `from`, rentang terbalik, atau lebih dari 92 hari = 400
           (overview: `timeModel.EWH` dan `unitModels[].EWH` dalam detik, `constraints[].key` = kunci kendala)
 Tindakan  GET  /api/corrective-actions | POST /api/corrective-actions | PATCH /api/corrective-actions/:id
           (akses `overview`; POST `{ problemKey, period, from?, to?, title, description?, pic, dueDate }`, baseline dihitung

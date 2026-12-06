@@ -71,6 +71,8 @@ export type StoredP2h = {
   warnings?: string[]
   reasons?: Record<string, string | null>
   findings?: Record<string, { label: string; code: string; action: P2hAction }>
+  /** jam kirim (ISO), tidak ada di sesi lama/simulasi */
+  at?: string
 } | null
 
 /** Satu poin X untuk ditampilkan: label + kode bahaya (null di sesi lama) + alasan operator. */
