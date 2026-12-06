@@ -46,6 +46,8 @@ export type UnitInfo = {
     payload?: Record<string, number>
     payload_source?: 'plm' | 'weighbridge' | 'nominal'
     fuel?: { working_lph: number; idle_lph: number; return_ratio: number }
+    /** kapasitas tangki (L), dasar persen level BBM */
+    tank_l?: number
   }
   fleetId: string | null
   roster: { A: string | null; B: string | null }

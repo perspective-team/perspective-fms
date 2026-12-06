@@ -1,6 +1,6 @@
 # 07. Simulator
 
-Simulator = **emulator alat**. Dia pura-pura jadi GPS tracker + flow meter + payload meter + dashcam (event DMS) di 40 unit, plus "fuelman" yang mencatat isi ulang. Dia tidak boleh menulis data turunan (ritase, overspeed, status jam kerja, alert). Semua itu tugas worker, supaya nanti tinggal ganti simulator dengan adapter alat asli.
+Simulator = **emulator alat**. Dia pura-pura jadi GPS tracker + flow meter + sensor level tangki + payload meter + dashcam (event DMS) di 40 unit, plus "fuelman" yang mencatat isi ulang. Dia tidak boleh menulis data turunan (ritase, overspeed, status jam kerja, alert). Semua itu tugas worker, supaya nanti tinggal ganti simulator dengan adapter alat asli.
 
 Yang boleh dikirim simulator:
 - `tlm:raw`: telemetri mentah (format `TelemetryV1`, lihat 04-architecture).
@@ -108,6 +108,8 @@ totalizer   += rate x dt
 `load_factor` contoh: angkut isi nanjak 1,25; angkut isi datar 0,95; kosong datar 0,55; turunan 0,3; dimuat (diam) 0,15; buang 0,6; antri/idle 0 (jadi idle rate). Kalibrasi supaya rata-rata satu siklus mendekati `working_lph` model.
 
 Level tangki internal mulai acak 40 sampai 95%. Catatan isi ulang = (kapasitas x 0,95 - level) +- 2%.
+
+Sensor level tangki (fuel sender): unit yang modelnya punya flow meter (`fuel`) dan `tank_l` di master mengirim `fuelLevelL` di tiap sampel (`fuelSenderReading`): level internal + goyangan solar N(0; 1,5% tangki) saat jalan atau N(0; 0,3%) saat diam, dikuantisasi per 0,5% tangki seperti sender resistif, dibatasi 0 sampai kapasitas. Jadi semua unit bertangki di master (truk, alat muat, pendukung) punya sensor; unit tanpa `tank_l` tidak. Noise memakai RNG terpisah (`fuel-sender`, seperti `dms`) supaya gerak unit dan `sim:check` tidak bergeser. Simulator tidak menghaluskan apa pun: penghalusan dan persen dihitung worker.
 
 ## 6. Shift & jadwal
 

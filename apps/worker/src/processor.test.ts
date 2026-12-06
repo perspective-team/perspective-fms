@@ -59,7 +59,14 @@ function makeProcessor(units: LiveUnit[], interpretation?: Record<string, unknow
     units: new Map(
       units.map((u) => [
         u.id,
-        { id: u.id, cls: 'dump_truck', modelId: 'x', fleetId: 'F1', roster: { A: null, B: null } },
+        {
+          id: u.id,
+          cls: 'dump_truck',
+          modelId: 'x',
+          specs: { tank_l: 760 },
+          fleetId: 'F1',
+          roster: { A: null, B: null },
+        },
       ]),
     ),
     locator: { describe: () => ({ label: 'HR-01 KM 1,0' }) },
@@ -384,5 +391,22 @@ describe('Processor.liteUnits', () => {
     const lite = p.liteUnits('2026-11-11:DS')
     expect(lite.find((u) => u.id === 'DT-101')?.rit).toBe(4)
     expect(lite.find((u) => u.id === 'DT-102')?.rit).toBe(0)
+  })
+
+  it('level BBM: tidak ada tanpa bacaan sensor, lalu % bulat + liter dari kapasitas master (760 L)', () => {
+    const p = makeProcessor([liveUnit('DT-101', {})], interpretation({ x: 5, y: 0 }))
+    expect(p.liteUnits('2026-11-11:DS')[0]).not.toHaveProperty('fuel')
+    p.handleTelemetry({
+      v: 1,
+      unitId: 'DT-101',
+      ts: new Date(TS + 60_000).toISOString(),
+      lon: 116.85,
+      lat: -0.62,
+      speedKmh: 20,
+      headingDeg: 0,
+      ignition: true,
+      fuelLevelL: 471.3,
+    } as never)
+    expect(p.liteUnits('2026-11-11:DS')[0]).toMatchObject({ fuel: 62, fuelL: 471 })
   })
 })

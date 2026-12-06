@@ -16,6 +16,8 @@ export const telemetryV1Schema = z.object({
   fuelInLph: z.number().min(0).optional(),
   fuelOutLph: z.number().min(0).optional(),
   fuelTotalL: z.number().min(0).optional(),
+  /** sensor level tangki (fuel sender), liter mentah: masih bergoyang, worker yang menghaluskan */
+  fuelLevelL: z.number().min(0).optional(),
   payload: z.number().min(0).optional(),
   hm: z.number().min(0).optional(),
   /** event AI dashcam (DMS) di sampel ini: mata menutup (`drowsy`) atau tanda lelah, mis. sering menguap (`fatigue`) */

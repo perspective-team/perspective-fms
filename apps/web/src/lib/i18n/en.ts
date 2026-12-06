@@ -902,6 +902,8 @@ export const EN: Record<string, string> = {
   'Kembali ke unit saya': 'Back to my unit',
   'L/jam': 'L/h',
   'Fuel shift ini': 'Fuel this shift',
+  'Level BBM': 'Fuel level',
+  Rendah: 'Low',
   'Overspeed shift': 'Shift overspeed',
   'Data terakhir': 'Last data',
   'Snapshot dashcam muncul saat kamera terhubung': 'Dashcam snapshots appear when the camera is connected',
