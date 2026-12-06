@@ -104,5 +104,14 @@ export const ORDER_KINDS = [
   'resume',
   'go_to_workshop',
   'refuel',
+  // Assign di detail unit (dump truck): next_* berlaku di muat/buang berikutnya, *_now langsung
+  'next_dump',
+  'next_load',
+  'load_now',
+  'dump_now',
 ] as const
 export type OrderKind = (typeof ORDER_KINDS)[number]
+
+/** Pilihan dialog Assign di detail unit (urutan tampil). */
+export const UNIT_ASSIGN_KINDS = ['next_dump', 'next_load', 'load_now', 'dump_now'] as const
+export type UnitAssignKind = (typeof UNIT_ASSIGN_KINDS)[number]

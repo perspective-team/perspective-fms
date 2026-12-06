@@ -155,6 +155,8 @@ export function opsDedupeExtra(e: OpsEvent): string {
     case 'operator_session':
       return `${e.operatorId}:${e.hold ?? false}:${e.sessionId}`
     case 'order_acked':
+    case 'order_created':
+    case 'order_cancelled':
       return String(e.orderId)
     case 'weather_changed':
       return e.condition
