@@ -548,6 +548,13 @@ export const EN: Record<string, string> = {
   'Tambah {0}': 'Add {0}',
   'Keluarkan {0}': 'Remove {0}',
   'Hauler ({0})': 'Hauler ({0})',
+  'Hauler ({0} dari {1})': 'Hauler ({0} of {1})',
+  'Cari fleet, unit, atau operator': 'Search fleet, unit, or operator',
+  'Cari fleet, truk, atau operator': 'Search fleet, truck, or operator',
+  'Tidak ada fleet yang cocok': 'No matching fleet',
+  'Tidak ada fleet atau truk yang cocok': 'No matching fleet or truck',
+  'Kata cari tidak cocok dengan fleet, alat muat, truk, operator, material, atau lokasi.':
+    'The search does not match any fleet, loader, truck, operator, material, or location.',
   'Queue loading': 'Queue loading',
   Loading: 'Loading',
   'Travel load': 'Travel load',
