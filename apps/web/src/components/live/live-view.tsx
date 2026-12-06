@@ -36,6 +36,7 @@ const DEFAULT_LAYERS: Record<LayerGroup, boolean> = {
   sta: true,
   signs: true,
   design: true,
+  areaLabels: true,
 }
 
 /** Tersambung tapi belum ada unit: worker masih mengejar data sejak awal shift dan belum mengirim posisi. */

@@ -45,6 +45,32 @@ test('peta live tampil dan unit bergerak', async ({ page }) => {
   await expect.poll(speeds, { timeout: 30_000 }).not.toBe(first)
 })
 
+type LabelMap = {
+  getLayer: (id: string) => unknown
+  getLayoutProperty: (id: string, p: string) => unknown
+  getSource: (s: string) => { serialize: () => { data?: { features?: unknown[] } } } | undefined
+}
+const labelMap = (page: Page) =>
+  page.evaluate(() => {
+    const m = (window as unknown as { __fmsMap?: LabelMap }).__fmsMap
+    return {
+      layer: !!m?.getLayer('area-label'),
+      visibility: m?.getLayoutProperty('area-label', 'visibility') ?? 'visible',
+      // data sumber, bukan tile: querySourceFeatures kosong selama tile belum termuat
+      count: m?.getSource('area-labels')?.serialize().data?.features?.length ?? 0,
+    }
+  })
+
+test('peta live menampilkan nama area, bisa dimatikan dari Layer', async ({ page }) => {
+  await login(page)
+  await page.waitForFunction(() => Boolean((window as unknown as { __fmsMap?: unknown }).__fmsMap))
+  await expect.poll(async () => (await labelMap(page)).count).toBeGreaterThan(0)
+  expect(await labelMap(page)).toMatchObject({ layer: true, visibility: 'visible' })
+  await page.getByRole('button', { name: 'Layer', exact: true }).click()
+  await page.getByLabel('Nama area').click()
+  await expect.poll(async () => (await labelMap(page)).visibility).toBe('none')
+})
+
 test('SCN-01 memunculkan alert breakdown DT-204', async ({ page }) => {
   await login(page)
   await page.request.post('/api/demo/scenarios/SCN-01/run')

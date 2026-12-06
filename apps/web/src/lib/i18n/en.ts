@@ -855,6 +855,7 @@ export const EN: Record<string, string> = {
   'Data peta atau daftar unit tidak bisa dimuat. Cek koneksi ke server lalu muat ulang halaman.':
     'Map data or the unit list could not be loaded. Check the server connection, then reload the page.',
   'Geofence (muat, buang, zona)': 'Geofences (loading, dumping, zones)',
+  'Nama area': 'Area names',
   'Jalan & batas speed': 'Roads & speed limits',
   'Patok KM': 'KM markers',
   Kontur: 'Contours',
