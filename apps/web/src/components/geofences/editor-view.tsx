@@ -129,11 +129,10 @@ export function EditorView({
     })
   }, [dxfData])
   const overlay = useOverlayImport(meta.data?.center)
-  // pratinjau desain pit datang: peta zoom ke kotaknya (kecuali di luar site)
+  // pratinjau desain pit datang: peta zoom ke kotaknya, juga saat di luar site (ditandai kotak merah)
   const overlayData = overlay.preview.data
   useEffect(() => {
-    if (overlayData && !overlayData.outsideSite)
-      setFocus({ bbox: overlayData.bounds, key: `design-${Date.now()}` })
+    if (overlayData) setFocus({ bbox: overlayData.bounds, key: `design-${Date.now()}` })
   }, [overlayData])
   const viewBounds = useCallback(
     (b: [number, number, number, number]) => setFocus({ bbox: b, key: `view-${Date.now()}` }),
@@ -750,6 +749,7 @@ export function EditorView({
               showDesign={showDesign}
               dxfPreview={tab === 'sta' ? dxf.geojson : null}
               designPreview={tab === 'map' ? (overlay.preview.data?.data ?? null) : null}
+              designMisplaced={tab === 'map' && overlayData?.outsideSite ? overlayData.bounds : null}
               basemapPreview={tab === 'map' ? basemapPreview : null}
               onDraftChange={setDraft}
               route={tab === 'route' ? route.line : null}

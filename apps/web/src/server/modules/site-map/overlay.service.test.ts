@@ -104,6 +104,25 @@ describe.skipIf(skip)('overlay desain pit', () => {
     })
   })
 
+  it('wrong zone suggests the zone that lands inside the site', async () => {
+    await open(async () => {
+      // 52S: desain bergeser 12 derajat ke timur (Maluku), masih Indonesia tapi di luar site
+      const p = await overlay.preview(sample, 'design-sample.dxf', 32752)
+      expect(p).toMatchObject({ outsideSite: true, suggestedEpsg: 32750 })
+      const ok = await overlay.preview(sample, 'design-sample.dxf', 32750)
+      expect(ok.suggestedEpsg).toBeNull()
+    })
+    await open(async () => {
+      // 50N: northing 9,9 juta dibaca utara = dekat kutub, keluar Indonesia; saran ikut di body error
+      const e = await fail(overlay.preview(sample, 'design-sample.dxf', 32650))
+      expect(e).toMatchObject({ code: 'OUT_OF_REGION', extra: { suggestedEpsg: 32750 } })
+    })
+    await open(async () => {
+      const e = await fail(overlay.preview(dxfWithPoint(1e15, 1e15), 'ngawur.dxf', 32750))
+      expect(e).toMatchObject({ code: 'OUT_OF_REGION', extra: { suggestedEpsg: null } })
+    })
+  })
+
   it('preview rejects out of region', async () => {
     await open(async () => {
       const e = await fail(overlay.preview(dxfWithPoint(900000, 500000), 'jauh.dxf', 32750))

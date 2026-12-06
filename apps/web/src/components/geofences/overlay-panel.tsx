@@ -54,13 +54,30 @@ export function useOverlayImport(siteCenter?: [number, number]) {
   const epsg = picked ?? zoneForSite(siteCenter)
 
   const preview = useMutation({
-    mutationFn: () => {
+    // `z` dipakai tombol saran zona (state `epsg` belum berganti saat mutate dipanggil)
+    mutationFn: (z?: number) => {
       const form = new FormData()
       if (file) form.set('file', file)
-      form.set('epsg', String(epsg))
+      form.set('epsg', String(z ?? epsg))
       return api<OverlayPreview>('/api/site/overlays/preview', { method: 'POST', body: form })
     },
+    onSuccess: (p) => {
+      if (p.outsideSite) notify.warning(tr('Desain jatuh di luar area site. Zona UTM kemungkinan salah.'))
+    },
+    onError: (err) => {
+      if (err instanceof ApiError && err.code === 'OUT_OF_REGION')
+        notify.warning(tr('Desain jatuh di luar Indonesia. Zona UTM kemungkinan salah.'))
+    },
   })
+  const err = preview.error
+  const suggested =
+    preview.data?.suggestedEpsg ??
+    (err instanceof ApiError && typeof err.extra.suggestedEpsg === 'number' ? err.extra.suggestedEpsg : null)
+  const applySuggested = () => {
+    if (suggested === null) return
+    setEpsg(suggested)
+    preview.mutate(suggested)
+  }
 
   const reset = () => {
     setFile(null)
@@ -84,7 +101,7 @@ export function useOverlayImport(siteCenter?: [number, number]) {
     onError: (e) => notify.error(errMsg(e, tr('Gagal menyimpan desain pit'))),
   })
 
-  return { file, setFile, epsg, setEpsg, preview, save, reset }
+  return { file, setFile, epsg, setEpsg, preview, save, reset, suggested, applySuggested }
 }
 
 export type OverlayImport = ReturnType<typeof useOverlayImport>
@@ -92,6 +109,33 @@ export type OverlayImport = ReturnType<typeof useOverlayImport>
 const fieldCls = 'flex flex-col gap-1.5 text-label text-ink-2'
 const selectCls =
   'h-9 rounded-control border border-line bg-surface-2 px-2 text-ui text-ink focus-visible:outline-2 focus-visible:outline-accent-line'
+
+/** Zona salah: tombol pindah ke zona yang menaruh desain di dalam site, atau saran cek manual kalau tidak ketemu. */
+function ZoneFix({ editor: e }: { editor: OverlayImport }) {
+  const z = ZONES.find((x) => x.code === e.suggested)
+  if (!z)
+    return (
+      <p className="text-label text-ink-3">
+        {tr('Tidak ada zona lain yang cocok dengan site. Tanyakan zona ke surveyor.')}
+      </p>
+    )
+  return (
+    <span className="flex flex-col gap-1.5">
+      <span className="text-label text-ink-3">
+        {tr('Kemungkinan zona yang benar: {0}', `${z.name}: ${ZONE_REGION[z.code]}`)}
+      </span>
+      <Button
+        type="button"
+        size="sm"
+        variant="secondary"
+        disabled={e.preview.isPending}
+        onClick={e.applySuggested}
+      >
+        {tr('Pakai {0}', z.name)}
+      </Button>
+    </span>
+  )
+}
 
 /** Site Editor > Peta, kolom kanan: import DXF desain pit dan daftar overlay tersimpan. */
 export function OverlayPanel({ editor: e, onView }: { editor: OverlayImport; onView: (b: Bounds) => void }) {
@@ -182,7 +226,12 @@ export function OverlayPanel({ editor: e, onView }: { editor: OverlayImport; onV
         </Button>
 
         {e.preview.isError ? (
-          <ErrorState message={errMsg(e.preview.error, tr('Gagal membaca DXF'))} />
+          <>
+            <ErrorState message={errMsg(e.preview.error, tr('Gagal membaca DXF'))} />
+            {e.preview.error instanceof ApiError && e.preview.error.code === 'OUT_OF_REGION' ? (
+              <ZoneFix editor={e} />
+            ) : null}
+          </>
         ) : p ? (
           <section aria-label={tr('Hasil pratinjau')} className="flex flex-col gap-2">
             <p className="text-dense text-ink tabular-nums">
@@ -197,10 +246,13 @@ export function OverlayPanel({ editor: e, onView }: { editor: OverlayImport; onV
                 : tr('{0} garis, {1} titik', p.lineCount, p.pointCount)}
             </p>
             {p.outsideSite ? (
-              <p className="flex gap-2 rounded-control border border-st-breakdown px-3 py-2 text-dense text-ink">
-                <CircleAlert className="size-4 shrink-0 text-st-breakdown" aria-hidden />
-                {tr('Desain ini di luar area site. Cek zona UTM lalu pratinjau ulang.')}
-              </p>
+              <>
+                <p className="flex gap-2 rounded-control border border-st-breakdown px-3 py-2 text-dense text-ink">
+                  <CircleAlert className="size-4 shrink-0 text-st-breakdown" aria-hidden />
+                  {tr('Desain ini di luar area site, posisinya ditandai kotak merah di peta.')}
+                </p>
+                <ZoneFix editor={e} />
+              </>
             ) : null}
             <span className="flex gap-2">
               <Button type="button" size="sm" disabled={e.save.isPending} onClick={() => e.save.mutate(p)}>

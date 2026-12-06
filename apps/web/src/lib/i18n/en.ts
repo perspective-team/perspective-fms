@@ -2682,8 +2682,15 @@ export const EN: Record<string, string> = {
   'Hasil pratinjau': 'Preview result',
   '{0} garis, {1} titik, elevasi {2} sampai {3} m': '{0} lines, {1} points, elevation {2} to {3} m',
   '{0} garis, {1} titik': '{0} lines, {1} points',
-  'Desain ini di luar area site. Cek zona UTM lalu pratinjau ulang.':
-    'This design is outside the site area. Check the UTM zone, then preview again.',
+  'Desain ini di luar area site, posisinya ditandai kotak merah di peta.':
+    'This design is outside the site area. Its position is marked with a red box on the map.',
+  'Desain jatuh di luar area site. Zona UTM kemungkinan salah.':
+    'The design lands outside the site area. The UTM zone is probably wrong.',
+  'Desain jatuh di luar Indonesia. Zona UTM kemungkinan salah.':
+    'The design lands outside Indonesia. The UTM zone is probably wrong.',
+  'Tidak ada zona lain yang cocok dengan site. Tanyakan zona ke surveyor.':
+    'No other zone matches the site. Ask the surveyor for the zone.',
+  'Kemungkinan zona yang benar: {0}': 'Likely correct zone: {0}',
   'Desain pit tersimpan': 'Saved pit designs',
   'Belum ada desain pit': 'No pit designs yet',
   'Upload DXF desain, pratinjau, lalu simpan.': 'Upload a design DXF, preview it, then save.',
