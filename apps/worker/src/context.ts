@@ -50,6 +50,8 @@ export type UnitInfo = {
     tank_l?: number
   }
   fleetId: string | null
+  /** titik buang khusus truk ini (Assign, `fleet_assignment.dump_geofence_id`); null/undefined = titik buang fleet */
+  dumpGeofenceId?: string | null
   roster: { A: string | null; B: string | null }
   initialStatus: string
   initialReason: string | null
@@ -186,6 +188,7 @@ async function loadUnits(sql: Db): Promise<Map<string, UnitInfo>> {
   >`
     SELECT u.id, u.class AS cls, u.model_id, m.specs,
            (SELECT fa.fleet_id FROM fleet_assignment fa WHERE fa.unit_id = u.id AND fa.ended_at IS NULL LIMIT 1) AS fleet_id,
+           (SELECT fa.dump_geofence_id FROM fleet_assignment fa WHERE fa.unit_id = u.id AND fa.ended_at IS NULL LIMIT 1) AS dump_geofence_id,
            (SELECT operator_id FROM unit_roster r WHERE r.unit_id = u.id AND r.crew = 'A') AS a,
            (SELECT operator_id FROM unit_roster r WHERE r.unit_id = u.id AND r.crew = 'B') AS b
     FROM unit u JOIN equipment_model m ON m.id = u.model_id
@@ -201,6 +204,7 @@ async function loadUnits(sql: Db): Promise<Map<string, UnitInfo>> {
         modelId: u.modelId,
         specs: u.specs,
         fleetId: u.fleetId,
+        dumpGeofenceId: u.dumpGeofenceId ?? null,
         roster: { A: u.a, B: u.b },
         initialStatus: initial.get(u.id)?.status ?? 'operating',
         initialReason: initial.get(u.id)?.reason_code ?? null,

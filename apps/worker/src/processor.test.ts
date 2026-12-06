@@ -183,6 +183,32 @@ describe('Processor: tiba di tujuan perintah', () => {
       expect.objectContaining({ targets: { loadGeofenceId: 'GF-LZ-01', dumpGeofenceId: 'GF-DZ-T1' } }),
     )
   })
+
+  it('titik buang khusus truk (Assign) menggantikan titik buang fleet di interpreter', () => {
+    const p = makeProcessor([liveUnit('DT-103', {})], interpretation({ x: 5, y: 0 }))
+    const ctx = (p as unknown as { ctx: Ctx }).ctx
+    const info = ctx.units.get('DT-103')
+    if (info) info.dumpGeofenceId = 'GF-DZ-B1'
+    p.handleTelemetry({ v: 1, unitId: 'DT-103', ts: new Date(TS + 60_000).toISOString() } as never)
+    expect(ctx.interpreter.process).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ targets: { loadGeofenceId: 'GF-LZ-01', dumpGeofenceId: 'GF-DZ-B1' } }),
+    )
+  })
+
+  it('muatan truk diteruskan ke dispatch (pemicu Next to dump)', () => {
+    const interp = interpretation({ x: 5, y: 0 })
+    const p = makeProcessor([liveUnit('DT-103', {})], interp)
+    const onLoad = vi.spyOn(p.dispatch as Dispatch, 'onLoadState')
+    p.handleTelemetry({ v: 1, unitId: 'DT-103', ts: new Date(TS + 60_000).toISOString() } as never)
+    interp.loaded = true
+    interp.ts = TS + 65_000
+    p.handleTelemetry({ v: 1, unitId: 'DT-103', ts: new Date(TS + 65_000).toISOString() } as never)
+    expect(onLoad.mock.calls).toEqual([
+      ['DT-103', false, TS + 60_000],
+      ['DT-103', true, TS + 65_000],
+    ])
+  })
 })
 
 describe('Processor: penanda bermuatan (F-7)', () => {
@@ -338,7 +364,7 @@ describe('Processor: ritase truk yang dipindah fleet di tengah siklus', () => {
       },
       end,
     )
-    expect(onCycle).toHaveBeenCalledWith('DT-101', 'F1', end)
+    expect(onCycle).toHaveBeenCalledWith('DT-101', 'F1', end, undefined)
   })
 })
 

@@ -43,7 +43,7 @@ import type {
   UnitLive,
   UnitStatus,
 } from '@fms/shared'
-import { CHANNELS } from '@fms/shared'
+import { CHANNELS, isHauler } from '@fms/shared'
 import type { Redis } from '@fms/shared/redis'
 import {
   type Ctx,
@@ -411,8 +411,9 @@ export class Processor {
       cls: info.cls,
       fleetId: info.fleetId,
       opStatus: u.opStatus,
+      // titik buang khusus truk (Assign) menggantikan titik buang fleet
       targets: fleet
-        ? { loadGeofenceId: fleet.loadGeofenceId, dumpGeofenceId: fleet.dumpGeofenceId }
+        ? { loadGeofenceId: fleet.loadGeofenceId, dumpGeofenceId: info.dumpGeofenceId ?? fleet.dumpGeofenceId }
         : undefined,
     })
     if (!r) return
@@ -441,6 +442,8 @@ export class Processor {
     u.ovs = r.overspeedActive
     // sensor payload (PLM / timbangan) lebih dipercaya dari logika geofence kalau sampel membawanya (F-7)
     u.loaded = t.payload != null ? t.payload >= PAYLOAD_LOADED_MIN : r.loaded
+    // Next to dump berlaku di muat selesai berikutnya (kosong jadi bermuatan)
+    if (isHauler(info.cls)) this.dispatch?.onLoadState(u.id, u.loaded, ts)
     if (t.fuelInLph != null && t.fuelOutLph != null) u.fuelLph = Math.max(0, t.fuelInLph - t.fuelOutLph)
     if (t.fuelTotalL != null) u.fuelTotal = t.fuelTotalL
     const tankL = info.specs.tank_l
@@ -670,7 +673,7 @@ export class Processor {
     const opId = this.operatorFor(u.id, c.dumpEndAt)
     const key = `${shift.shiftDate}:${shift.code}`
     if (c.status === 'valid') {
-      this.dispatch?.onCycle(u.id, fleetId, c.dumpEndAt)
+      this.dispatch?.onCycle(u.id, fleetId, c.dumpEndAt, c.dumpGeofenceId)
       if (u.ritShiftKey !== key) {
         u.ritShiftKey = key
         u.rit = 0
@@ -839,9 +842,20 @@ export class Processor {
       }
       case 'fleet_assigned': {
         const info = this.ctx.units.get(e.unitId)
-        if (info) info.fleetId = e.fleetId
+        if (info) {
+          info.fleetId = e.fleetId
+          // assignment baru: titik buang khusus kembali ke titik buang fleet
+          info.dumpGeofenceId = null
+        }
         return
       }
+      case 'order_created':
+        // perintah baru menggantikan Assign yang belum berlaku (web sudah membatalkannya di DB)
+        this.dispatch?.onOrderGone(e.unitId, null, e.orderId)
+        return
+      case 'order_cancelled':
+        this.dispatch?.onOrderGone(e.unitId, e.orderId)
+        return
       case 'refuel_recorded':
         return this.onRefuel(e, ts)
       case 'order_acked':
