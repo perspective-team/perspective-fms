@@ -8,7 +8,7 @@ import { publishUi } from '../../ops'
 import { MAX_DESIGN_VERTICES, parseDxfDesign } from '../roads/dxf-import'
 import { outside } from './basemap.service'
 import * as repo from './overlay.repository'
-import type { CreateOverlayInput } from './overlay.schema'
+import { type CreateOverlayInput, OVERLAY_EPSG } from './overlay.schema'
 
 export type { OverlayRow } from './overlay.repository'
 
@@ -25,6 +25,8 @@ export type OverlayPreview = {
   layers: string[]
   bounds: Bounds
   outsideSite: boolean
+  /** zona lain yang menaruh desain di dalam site; diisi cuma saat `outsideSite` */
+  suggestedEpsg: number | null
   data: Data
 }
 
@@ -78,19 +80,47 @@ function summarize(data: Data) {
   return { lineCount, pointCount, elevMin, elevMax, bounds }
 }
 
+/** Zona UTM lain yang menaruh titik contoh di dalam site (untuk tombol "pakai zona yang benar"), null kalau tidak ada. */
+export async function suggestZone(
+  sample: [number, number] | undefined,
+  current: number,
+): Promise<number | null> {
+  if (!sample) return null
+  for (const epsg of OVERLAY_EPSG) {
+    if (epsg === current) continue
+    const ll = await repo.toWgs84Many([sample], epsg).catch(() => null)
+    const p = ll?.[0]
+    if (p && !outside([p[0], p[1], p[0], p[1]])) return epsg
+  }
+  return null
+}
+
 /** Pratinjau: baca DXF, ubah koordinat ke WGS84 lewat PostGIS. Tidak menulis apa pun. */
 export async function preview(text: string, fileName: string, epsg: number): Promise<OverlayPreview> {
   const { lines, points } = parseDxfDesign(text)
-  const ll = await repo
-    .toWgs84Many(
-      [...lines.flatMap((l) => l.coords), ...points.map((p): [number, number] => [p.x, p.y])],
-      epsg,
-    )
-    .catch((err) => {
-      // PROJ melempar "transform: Point outside of projection domain" untuk angka yang sangat ngawur
-      if (err instanceof Error && /^transform:/.test(err.message)) throw outOfRegion()
-      throw err
-    })
+  const raw = [...lines.flatMap((l) => l.coords), ...points.map((p): [number, number] => [p.x, p.y])]
+  try {
+    return await build(lines, points, raw, fileName, epsg)
+  } catch (err) {
+    // zona salah sering melempar desain keluar Indonesia: sertakan saran zona di body error
+    if (err instanceof AppError && err.code === 'OUT_OF_REGION')
+      throw new AppError(400, err.code, err.message, { suggestedEpsg: await suggestZone(raw[0], epsg) })
+    throw err
+  }
+}
+
+async function build(
+  lines: ReturnType<typeof parseDxfDesign>['lines'],
+  points: ReturnType<typeof parseDxfDesign>['points'],
+  raw: [number, number][],
+  fileName: string,
+  epsg: number,
+): Promise<OverlayPreview> {
+  const ll = await repo.toWgs84Many(raw, epsg).catch((err) => {
+    // PROJ melempar "transform: Point outside of projection domain" untuk angka yang sangat ngawur
+    if (err instanceof Error && /^transform:/.test(err.message)) throw outOfRegion()
+    throw err
+  })
   let at = 0
   const features: Data['features'] = []
   for (const l of lines) {
@@ -112,6 +142,7 @@ export async function preview(text: string, fileName: string, epsg: number): Pro
     })
   const data: Data = { type: 'FeatureCollection', features }
   const sum = summarize(data)
+  const outsideSite = outside(sum.bounds)
   return {
     name:
       fileName
@@ -121,7 +152,8 @@ export async function preview(text: string, fileName: string, epsg: number): Pro
     epsg,
     ...sum,
     layers: [...new Set([...lines, ...points].map((x) => x.layer))].sort(),
-    outsideSite: outside(sum.bounds),
+    outsideSite,
+    suggestedEpsg: outsideSite ? await suggestZone(raw[0], epsg) : null,
     data,
   }
 }

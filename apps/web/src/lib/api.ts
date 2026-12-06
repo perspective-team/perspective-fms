@@ -5,6 +5,8 @@ export class ApiError extends Error {
     readonly status: number,
     readonly code: string,
     message: string,
+    /** field tambahan di body error (server `AppError.extra`), mis. `suggestedEpsg` */
+    readonly extra: Record<string, unknown> = {},
   ) {
     super(message)
   }
@@ -34,13 +36,17 @@ export async function api<T>(path: string, init: RequestInit & { json?: unknown 
   }
   const body = (await res.json().catch(() => null)) as {
     data?: T
-    error?: { code: string; message: string }
+    error?: { code: string; message: string } & Record<string, unknown>
   } | null
   if (!res.ok || !body || body.error) {
+    const { code, message, ...extra } = body?.error ?? {}
     throw new ApiError(
       res.status,
-      body?.error?.code ?? 'HTTP_ERROR',
-      body?.error?.message ?? tr('Permintaan gagal (HTTP {0}). Coba lagi sebentar lagi.', res.status),
+      typeof code === 'string' ? code : 'HTTP_ERROR',
+      typeof message === 'string'
+        ? message
+        : tr('Permintaan gagal (HTTP {0}). Coba lagi sebentar lagi.', res.status),
+      extra,
     )
   }
   return localizeData(body.data as T)
