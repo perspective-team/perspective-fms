@@ -207,9 +207,10 @@ Peta dasar upload (Site Editor tab Peta, `site_editor`; spek: `docs/superpowers/
            pit yang tampil; semua yang login / sesi tablet; file tile hilang = null, jadi jatuh ke peta bawaan)
           GET|POST /api/site/overlays | POST /api/site/overlays/preview | PATCH|DELETE /api/site/overlays/:id   (layer desain pit
            `OV-0001` dari DXF: preview multipart `file` <= 20 MB (413 `DXF_TOO_BIG`) + `epsg` (UTM 32750 sampai 32753 atau 32650 sampai 32653, default API 32752 = 52S bila `epsg` tidak dikirim; UI memilih zona dari titik tengah site), baca
-           dengan `dxf-parser`, ke WGS84 lewat PostGIS `ST_Transform`, balas ringkasan + GeoJSON, tidak menulis; POST simpan
+           dengan `dxf-parser`, ke WGS84 lewat PostGIS `ST_Transform`, balas ringkasan + GeoJSON + `outsideSite` + `suggestedEpsg` (zona lain yang menaruh titik
+           pertama di dalam site, `suggestZone`; null kalau tidak ada atau di dalam site), tidak menulis; POST simpan
            (hasil pratinjau dicek ulang); PATCH `{ isVisible }`; 400 `DXF_EMPTY`, `DXF_TOO_MANY` (> 100.000 titik),
-           `OUT_OF_REGION` (di luar lon 94..142, lat -11..6))
+           `OUT_OF_REGION` (di luar lon 94..142, lat -11..6; body error ikut membawa `suggestedEpsg`, di klien lewat `ApiError.extra`))
 Site      GET  /api/site/geofences | GET /api/site/routes   (file peta statis di /map/*, cache 1 hari;
            properti geofence membawa `nodeId` = titik henti truk (simpul jalan), null kalau belum terhubung ke jalan, `nodeManual`
            (true = dipilih admin), dan `updatedAt`; PATCH menerima `expectUpdatedAt` (beda = 409 `GEOFENCE_STALE`) dan membalas `{ id, updatedAt }`;

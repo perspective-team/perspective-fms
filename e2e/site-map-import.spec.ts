@@ -84,7 +84,13 @@ test('upload GeoPDF, pakai, desain pit DXF, kembali ke peta bawaan', async ({ pa
   await expect(page.getByLabel('Zona UTM').locator('option:checked')).toHaveText(
     'UTM 50S: Kaltim selatan, Kalsel, Kalteng timur (EPSG:32750)',
   )
+  // zona salah (52S): peringatan + tombol pindah ke zona yang benar, lalu pratinjau ulang otomatis
+  await page.getByLabel('Zona UTM').selectOption('32752')
   await page.getByRole('button', { name: 'Pratinjau' }).click()
+  await expect(page.getByText('posisinya ditandai kotak merah di peta')).toBeVisible()
+  await page.getByRole('button', { name: 'Pakai UTM 50S' }).click()
+  await expect(page.getByLabel('Zona UTM')).toHaveValue('32750')
+  await expect(page.getByText('posisinya ditandai kotak merah di peta')).toHaveCount(0)
   await expect(page.getByText('6 garis, 5 titik', { exact: false }).first()).toBeVisible()
   await page.getByRole('button', { name: 'Simpan', exact: true }).click()
   const saved = page.getByRole('region', { name: 'Desain pit tersimpan' })
