@@ -114,14 +114,14 @@ Cara rekam:
 
 ## 5. Kemungkinan pertanyaan Mas Yosa (jawaban jujur)
 
-| Pertanyaan                           | Arah jawaban                                                                                                                                                   |
-| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GPS kami sudah ada, bisa dipakai?    | Bisa, lewat adapter. Perlu cek merek & cara aksesnya (API vendor atau diarahkan ke server kita). Itu langkah survei pertama.                                   |
-| Area pit sering tidak ada sinyal?    | Device menyimpan data saat offline dan mengirim ulang saat sinyal ada. Sistem sudah dirancang menerima data telat. Perlu cek juga infrastruktur jaringan site. |
-| Data cycle time dari mana?           | Otomatis dari GPS + geofence: antri, muat, angkut, antri buang, buang, kembali (plus sensor payload kalau ada). Operator tidak input manual.                   |
+| Pertanyaan                           | Arah jawaban                                                                                                                                                                                  |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GPS kami sudah ada, bisa dipakai?    | Bisa, lewat adapter. Perlu cek merek & cara aksesnya (API vendor atau diarahkan ke server kita). Itu langkah survei pertama.                                                                  |
+| Area pit sering tidak ada sinyal?    | Device menyimpan data saat offline dan mengirim ulang saat sinyal ada. Sistem sudah dirancang menerima data telat. Perlu cek juga infrastruktur jaringan site.                                |
+| Data cycle time dari mana?           | Otomatis dari GPS + geofence: antri, muat, angkut, antri buang, buang, kembali (plus sensor payload kalau ada). Operator tidak input manual.                                                  |
 | Sensor BBM tanpa ngebolongin tangki? | Flow meter di jalur masuk & balik mesin, atau baca dari ECU lewat CAN bus. Jenis pastinya ditentukan saat survei unit. Level BBM (persen tangki) dari sensor level tangki terpisah, opsional. |
-| Kamera tambang & dashcam bisa masuk? | Bisa lewat RTSP/ONVIF atau platform MDVR-nya. Di demo tile memutar rekaman contoh berlabel CCTV (bukan rekaman site asli).                                     |
-| Bisa jalan di server lokal site?     | Bisa, semuanya container (Docker).                                                                                                                             |
-| Harga & timeline?                    | Jangan dijawab di tempat. Bilang akan dikirim setelah survei kebutuhan (jumlah unit, jenis perangkat, jaringan).                                               |
+| Kamera tambang & dashcam bisa masuk? | Bisa lewat RTSP/ONVIF atau platform MDVR-nya. Di demo tile memutar rekaman contoh berlabel CCTV (bukan rekaman site asli).                                                                    |
+| Bisa jalan di server lokal site?     | Bisa, semuanya container (Docker).                                                                                                                                                            |
+| Harga & timeline?                    | Jangan dijawab di tempat. Bilang akan dikirim setelah survei kebutuhan (jumlah unit, jenis perangkat, jaringan).                                                                              |
 
 Hindari klaim yang belum dites di lapangan (contoh akurasi sensor tertentu).
