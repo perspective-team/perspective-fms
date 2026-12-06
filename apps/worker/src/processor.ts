@@ -413,7 +413,10 @@ export class Processor {
       opStatus: u.opStatus,
       // titik buang khusus truk (Assign) menggantikan titik buang fleet
       targets: fleet
-        ? { loadGeofenceId: fleet.loadGeofenceId, dumpGeofenceId: info.dumpGeofenceId ?? fleet.dumpGeofenceId }
+        ? {
+            loadGeofenceId: fleet.loadGeofenceId,
+            dumpGeofenceId: info.dumpGeofenceId ?? fleet.dumpGeofenceId,
+          }
         : undefined,
     })
     if (!r) return

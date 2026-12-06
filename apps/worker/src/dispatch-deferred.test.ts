@@ -178,7 +178,10 @@ describe('Assign: Next to load', () => {
     expect(s.applied()).toEqual(['order-next-load'])
     expect(s.info()).toMatchObject({ fleetId: 'F2', dumpGeofenceId: null })
     expect(s.statements.some((t) => t.includes('INSERT INTO fleet_assignment'))).toBe(true)
-    expect(s.publish).toHaveBeenCalledWith({ type: 'order_updated', data: { kind: 'assignment', unitId: DT } }, DT)
+    expect(s.publish).toHaveBeenCalledWith(
+      { type: 'order_updated', data: { kind: 'assignment', unitId: DT } },
+      DT,
+    )
   })
 })
 

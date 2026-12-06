@@ -171,7 +171,11 @@ describe.skipIf(skip)('Dispatch (DB sungguhan)', () => {
     await withRollback(async (sql) => {
       await openF2(sql)
       const s = setup(sql)
-      const id = await insertOrder(sql, { kind: 'next_dump', fleetId: 'F2', target: { dumpGeofenceId: 'GF-DZ-T1' } })
+      const id = await insertOrder(sql, {
+        kind: 'next_dump',
+        fleetId: 'F2',
+        target: { dumpGeofenceId: 'GF-DZ-T1' },
+      })
       s.dispatch.onLoadState(DT, false, at('01:59').getTime())
       s.dispatch.onOrderAcked(id, DT, at('02:00').getTime(), OPR)
       await s.flush()
@@ -189,7 +193,11 @@ describe.skipIf(skip)('Dispatch (DB sungguhan)', () => {
     await withRollback(async (sql) => {
       await openF2(sql)
       const s = setup(sql)
-      const id = await insertOrder(sql, { kind: 'next_dump', fleetId: 'F2', target: { dumpGeofenceId: 'GF-DZ-T1' } })
+      const id = await insertOrder(sql, {
+        kind: 'next_dump',
+        fleetId: 'F2',
+        target: { dumpGeofenceId: 'GF-DZ-T1' },
+      })
       s.dispatch.onLoadState(DT, false, at('01:59').getTime())
       s.dispatch.onOrderAcked(id, DT, at('02:00').getTime(), OPR)
       await s.flush()
