@@ -265,7 +265,7 @@ Dihitung otomatis dari rute graf jalan (`packages/domain/src/fleet-plan.ts`, por
 
 ## 6. BBM (tanpa ngebolongin tangki)
 
-Sensor yang diasumsikan: **flow meter diferensial** di jalur BBM masuk mesin dan jalur balik ke tangki (tidak menyentuh tangki, garansi aman). Alternatif lain yang bisa disebut di pitching: baca fuel rate dari ECU lewat CAN bus (J1939).
+Sensor yang diasumsikan: **flow meter diferensial** di jalur BBM masuk mesin dan jalur balik ke tangki (tidak menyentuh tangki, garansi aman). Alternatif lain yang bisa disebut di pitching: baca fuel rate dari ECU lewat CAN bus (J1939). Untuk Level BBM di panel unit diasumsikan juga sensor level tangki (fuel sender) yang terpasang di tangki; sensor ini terpisah dan opsional, bukan dasar hitungan fuel rate. Kalau klien tidak mau ada sensor di tangki, Level BBM tampil `-` dan hitungan lain tidak terpengaruh.
 
 - Aliran masuk `fuel_in_lph` dan aliran balik `fuel_out_lph` dibaca tiap 10 detik.
 - BBM yang benar-benar terbakar = masuk - balik. Totalizer kumulatif `fuel_total_l` disimpan di telemetri.
@@ -281,6 +281,8 @@ Deteksi anomali (alert `fuel_anomaly`):
 3. **Sensor janggal**: aliran balik >= 98% dari aliran masuk saat mesin jelas bekerja (indikasi sensor dimanipulasi).
 
 Angka standar per model ada di `equipment-models.json > fuel` (working_lph, idle_lph, return_ratio). Contoh HD785-7: kerja ~52 L/jam, idle ~11 L/jam, aliran balik ~55% dari aliran masuk.
+
+**Level BBM** (panel unit): persen = bacaan sensor level yang sudah dihaluskan worker / `tank_l` model; di bawah 25% (`FUEL_LOW_PCT`, sama dengan pemicu isi ulang simulator) ditandai Rendah. Angka ini cuma tampilan, tidak dipakai untuk fuel rate, rekonsiliasi, atau alert.
 
 ## 7. Kecepatan dan overspeed
 
