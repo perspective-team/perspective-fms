@@ -103,7 +103,7 @@ test('laporan P2H: klik baris operator membuka rincian checklist dan form bugar'
   const sheet = page.getByTestId('p2h-session-sheet')
   await expect(sheet.getByRole('heading', { name: 'Checklist P2H' })).toBeVisible({ timeout: 15_000 })
   await expect(sheet.getByRole('heading', { name: 'Kesiapan kerja' })).toBeVisible()
-  await expect(sheet.getByText('Hasil P2H')).toBeVisible()
+  await expect(sheet.getByText('Hasil P2H', { exact: true })).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(sheet).toBeHidden()
 })
