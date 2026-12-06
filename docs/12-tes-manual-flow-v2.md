@@ -197,6 +197,11 @@ Halaman control room lain (jalankan `make seed` dulu supaya truk cadangan DT-108
 - [ ] Truk breakdown: "Cari pengganti", "Perintah: ..." dan "Belum diterima" tampil utuh, turun ke baris kedua kalau tidak muat (tidak ada lagi "Bel...").
 - [ ] Lebar 1280, 1440, 1920: kolom 256 px, kolom Tanpa assignment 236 px, papan menggulir mendatar kalau kolom tidak muat; halaman tidak ikut menggulir mendatar.
 
+## Meeting 6 Des: pencarian Dispatch
+
+- [ ] Dispatch > Papan, kotak "Cari fleet, truk, atau operator": ketik kode truk (mis. `dt-204`, huruf kecil): cuma kolom fleet truk itu yang tampil, isinya truk itu saja, label "Hauler (1 dari n)", URL dapat `?q=`. Ketik kode excavator, nama fleet, material, atau Dumping point: kolom fleet tampil utuh. Nama operator (kartu truk atau operator excavator) juga cocok. Kolom Tanpa assignment ikut tersaring. Kata yang tidak cocok apa pun: "Tidak ada fleet atau truk yang cocok" + "Hapus filter". Tombol X "Hapus pencarian" mengembalikan semua. Geser truk dan menu perintah tetap jalan selama mencari.
+- [ ] Dispatch > Setting fleet, kotak "Cari fleet, unit, atau operator": kode truk, excavator, nama/kode fleet, operator, material, area muat, atau Dumping point menyaring kartu fleet. Tidak ada yang cocok: "Tidak ada fleet yang cocok" + "Hapus filter". Pindah tab Papan/Setting fleet: kata cari ikut.
+
 ## Feedback 8 Nov: titik henti dan import fleet
 
 - [ ] G-9 Site Editor: klik Area Disposal Timur 1 (grup Processor), form punya "Titik henti truk" berisi "Otomatis (DP_T1)" dan simpul di dalam/dekat area. Ubah bentuk sampai area mencakup simpul lain (mis. DT_IN), Simpan, lalu pilih simpul itu dan Simpan: dialog "Hitung ulang rute fleet?" menyebut Fleet EX-01 dan jumlah truk. Batal = tidak ada yang berubah. Konfirmasi: toast "Rute fleet F1 dihitung ulang", Setting fleet menampilkan jarak angkut baru, truk F1 dapat perintah penyegaran di tablet, truk simulasi berhenti buang di simpul baru. Pilih "Otomatis" lagi: rute kembali ke DP_T1. Simpul yang tidak tersambung road: pesan jelas, tidak tersimpan.
