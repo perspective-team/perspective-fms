@@ -41,6 +41,8 @@ export function zoneForSite(center: [number, number] | undefined): number {
   return ZONES.some((z) => z.code === code) ? code : 32752
 }
 
+const ZONE_TOAST = 'dxf-zone'
+
 function errMsg(e: unknown, fallback: string) {
   return e instanceof ApiError ? e.message : fallback
 }
@@ -61,12 +63,16 @@ export function useOverlayImport(siteCenter?: [number, number]) {
       form.set('epsg', String(z ?? epsg))
       return api<OverlayPreview>('/api/site/overlays/preview', { method: 'POST', body: form })
     },
+    // satu toast zona saja: hasil baru menggantikan yang lama, zona benar menutupnya
     onSuccess: (p) => {
-      if (p.outsideSite) notify.warning(tr('Desain jatuh di luar area site. Zona UTM kemungkinan salah.'))
+      if (p.outsideSite)
+        notify.warningOnce(ZONE_TOAST, tr('Desain jatuh di luar area site. Zona UTM kemungkinan salah.'))
+      else notify.dismiss(ZONE_TOAST)
     },
     onError: (err) => {
       if (err instanceof ApiError && err.code === 'OUT_OF_REGION')
-        notify.warning(tr('Desain jatuh di luar Indonesia. Zona UTM kemungkinan salah.'))
+        notify.warningOnce(ZONE_TOAST, tr('Desain jatuh di luar Indonesia. Zona UTM kemungkinan salah.'))
+      else notify.dismiss(ZONE_TOAST)
     },
   })
   const err = preview.error
@@ -199,8 +205,11 @@ export function OverlayPanel({ editor: e, onView }: { editor: OverlayImport; onV
             className={selectCls}
             value={e.epsg}
             onChange={(ev) => {
-              e.setEpsg(Number(ev.target.value))
-              e.preview.reset()
+              const z = Number(ev.target.value)
+              e.setEpsg(z)
+              // file sudah dipilih: pratinjau langsung dengan zona baru, peta ikut terbang ke desain
+              if (e.file) e.preview.mutate(z)
+              else e.preview.reset()
             }}
           >
             {ZONES.map((z) => (
