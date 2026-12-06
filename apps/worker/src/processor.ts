@@ -675,8 +675,11 @@ export class Processor {
     const shift = shiftAt(new Date(c.dumpEndAt))
     const opId = this.operatorFor(u.id, c.dumpEndAt)
     const key = `${shift.shiftDate}:${shift.code}`
+    if (c.status === 'valid') this.dispatch?.onCycle(u.id, fleetId, c.dumpEndAt, c.dumpGeofenceId)
+    // truk benar-benar buang ("muat tanpa buang" tidak): titik buang khusus selesai. Sesudah onCycle supaya
+    // Dumping langsung dicek dulu terhadap area buangnya
+    if (isHauler(info.cls) && c.suspectReason !== 'load_without_dump') this.dispatch?.onDumped(u.id)
     if (c.status === 'valid') {
-      this.dispatch?.onCycle(u.id, fleetId, c.dumpEndAt, c.dumpGeofenceId)
       if (u.ritShiftKey !== key) {
         u.ritShiftKey = key
         u.rit = 0

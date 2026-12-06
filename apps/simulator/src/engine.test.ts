@@ -904,7 +904,7 @@ describe('simulator: fleet dari data yang disuntikkan', () => {
       return { engine, u, until }
     }
 
-    it('next_dump saat kosong: rute angkut berikutnya ke titik baru, titik baru menetap', () => {
+    it('next_dump saat kosong: muatan berikutnya ke titik baru, sesudah itu kembali ke titik fleet', () => {
       const { engine, u, until } = truck()
       until(() => u.phase === 'to_loader' && !u.loaded)
       engine.command(order('next_dump', 501, { dumpNode: 'DP_T2' }))
@@ -914,8 +914,9 @@ describe('simulator: fleet dari data yang disuntikkan', () => {
       expect(u.pendingDump).toBeNull()
       expect(u.dumpOverride).toEqual({ fleetId: 'F1', node: 'DP_T2' })
       until(() => !u.loaded)
+      expect(u.dumpOverride ?? null).toBeNull()
       until(() => u.phase === 'haul')
-      expect(u.path?.toNode).toBe('DP_T2')
+      expect(u.path?.toNode).toBe('DP_T1')
     }, 60_000)
 
     it('next_dump saat bermuatan: buang dulu di titik lama, baru muatan berikutnya ke titik baru', () => {
@@ -948,6 +949,7 @@ describe('simulator: fleet dari data yang disuntikkan', () => {
       expect(u.path?.toNode).toBe('DP_T2')
       expect(u.dumpOverride).toEqual({ fleetId: 'F1', node: 'DP_T2' })
       until(() => !u.loaded)
+      expect(u.dumpOverride ?? null).toBeNull()
 
       const t = engine.units.get('DT-102') as U
       for (let i = 0; i < 3600 && t.loaded; i++) engine.advance(1)
@@ -966,8 +968,11 @@ describe('simulator: fleet dari data yang disuntikkan', () => {
       const { engine, u, until } = truck()
       until(() => u.phase === 'haul')
       engine.command(order('dump_now', 506, { dumpNode: 'DP_T2' }))
-      until(() => !u.loaded)
+      // truk bermuatan: pindah fleet sesudah buang, muatan ini tetap ke titik khusus
       engine.command({ cmd: 'assign_fleet', unitId: 'DT-101', fleetId: 'F2' })
+      expect(u.path?.toNode).toBe('DP_T2')
+      until(() => !u.loaded)
+      expect(u.fleetId).toBe('F2')
       expect(u.dumpOverride ?? null).toBeNull()
     }, 60_000)
 

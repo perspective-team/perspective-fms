@@ -1379,7 +1379,7 @@ export class SimEngine {
           f.loading = null
           u.loaded = true
           u.payload = this.nominalPayload(u) * Math.min(1.08, Math.max(0.9, u.rng.normal(1, 0.04)))
-          // Next to dump: muatan ini dibuang ke titik buang baru, dan seterusnya
+          // Next to dump: muatan ini (satu kali) dibuang ke titik buang baru
           if (u.pendingDump) {
             this.setDumpOverride(u, u.pendingDump.node)
             u.pendingDump = null
@@ -1436,13 +1436,13 @@ export class SimEngine {
         if (dump) dump.occupants = dump.occupants.filter((x) => x !== u.id)
         u.loaded = false
         u.payload = 0
+        // titik buang khusus (Next to dump / Dumping langsung) cuma untuk satu muatan: berikutnya titik buang fleet
+        u.dumpOverride = null
         if (u.pendingFleetId !== undefined) {
           const from = u.fleetId
           u.fleetId = u.pendingFleetId
           u.pendingFleetId = undefined
           u.pendingLoadOrder = null
-          // assignment baru (pindah fleet / penugasan diperbarui): titik buang fleet lagi
-          u.dumpOverride = null
           if (from && isAlias(from)) this.dropAliasIfUnused(from)
         }
         if (u.fuelLevel < u.tankL * 0.25) {

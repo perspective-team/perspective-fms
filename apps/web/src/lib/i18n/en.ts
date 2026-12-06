@@ -3096,13 +3096,13 @@ export const EN: Record<string, string> = {
   'Next to load': 'Next to load',
   'Loading langsung': 'Load now',
   'Dumping langsung': 'Dump now',
-  'Rute berubah setelah loading berikutnya selesai. Titik buang baru menetap.':
-    'Route changes after the next loading. The new dump point stays.',
+  'Muatan berikutnya dibuang di sini, sesudah itu kembali ke titik buang fleet.':
+    'The next load is dumped here, then the truck returns to its fleet dump point.',
   'Pindah front loading setelah dumping berikutnya.': 'Move to the new loading front after the next dump.',
   'Langsung menuju front loading baru. Hanya untuk unit kosong.':
     'Go to the new loading front now. Empty units only.',
-  'Langsung menuju area dumping baru. Hanya untuk unit bermuatan.':
-    'Go to the new dumping area now. Loaded units only.',
+  'Muatan sekarang langsung dibuang di sini. Hanya untuk unit bermuatan.':
+    'Dump the current load here now. Loaded units only.',
   'Menunggu selesai loading: dumping ke {0}': 'Waiting for loading to finish: dump at {0}',
   'Menunggu selesai dumping: pindah ke {0}': 'Waiting for dumping to finish: move to {0}',
   'Selesai loading, dumping ke {0}. Rute baru muncul setelah loading.':

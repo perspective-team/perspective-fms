@@ -186,6 +186,25 @@ describe.skipIf(skip)('Dispatch (DB sungguhan)', () => {
       await s.flush()
       expect(await order(sql, id)).toEqual({ status: 'completed', completedAt: t })
       expect(await openAssignment(sql)).toEqual({ fleetId: 'F2', dumpGeofenceId: 'GF-DZ-T1' })
+      expect(s.ctx.units.get(DT)?.dumpGeofenceId).toBe('GF-DZ-T1')
+      // satu muatan saja: selesai buang, kembali ke titik buang fleet
+      s.dispatch.onDumped(DT)
+      await s.flush()
+      expect(await openAssignment(sql)).toEqual({ fleetId: 'F2', dumpGeofenceId: null })
+      expect(s.ctx.units.get(DT)?.dumpGeofenceId).toBeNull()
+    })
+  })
+
+  it('onDumped tidak menghapus titik buang khusus yang lain di DB', async () => {
+    await withRollback(async (sql) => {
+      await openF2(sql)
+      const s = setup(sql)
+      const info = s.ctx.units.get(DT)
+      if (info) info.dumpGeofenceId = 'GF-DZ-T1'
+      await sql`UPDATE fleet_assignment SET dump_geofence_id = 'GF-DZ-B1' WHERE unit_id = ${DT} AND ended_at IS NULL`
+      s.dispatch.onDumped(DT)
+      await s.flush()
+      expect((await openAssignment(sql))?.dumpGeofenceId).toBe('GF-DZ-B1')
     })
   })
 

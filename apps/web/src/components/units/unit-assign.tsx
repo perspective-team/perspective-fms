@@ -31,10 +31,10 @@ const KIND_LABEL: Record<UnitAssignKind, string> = localized({
 })
 
 const KIND_HINT: Record<UnitAssignKind, string> = localized({
-  next_dump: 'Rute berubah setelah loading berikutnya selesai. Titik buang baru menetap.',
+  next_dump: 'Muatan berikutnya dibuang di sini, sesudah itu kembali ke titik buang fleet.',
   next_load: 'Pindah front loading setelah dumping berikutnya.',
   load_now: 'Langsung menuju front loading baru. Hanya untuk unit kosong.',
-  dump_now: 'Langsung menuju area dumping baru. Hanya untuk unit bermuatan.',
+  dump_now: 'Muatan sekarang langsung dibuang di sini. Hanya untuk unit bermuatan.',
 })
 
 const KINDS: UnitAssignKind[] = ['next_dump', 'next_load', 'load_now', 'dump_now']
