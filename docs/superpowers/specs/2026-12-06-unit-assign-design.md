@@ -2,12 +2,12 @@
 
 Tombol "Assign" di detail dump truck (`/units/[id]`) membuka dialog "Penugasan baru" dengan empat pilihan. Unit non-hauler tetap memakai tautan Dispatch.
 
-| Jenis | Isi | Kapan berlaku | Ditolak (409) |
-| --- | --- | --- | --- |
-| `next_dump` (Next to dump) | area dumping aktif bersimpul jalan | kartu langsung di tablet, rute berubah saat loading berikutnya selesai; titik buang baru menetap sampai diganti atau pindah fleet | titik buang yang sedang berlaku |
-| `next_load` (Next to load) | fleet aktif lain (excavator, nama fleet, material) | sesudah dumping berikutnya; pindah fleet mengembalikan titik buang ke titik buang fleet | fleet sekarang |
-| `load_now` (Loading langsung) | fleet aktif lain | langsung, sama dengan `assign_fleet` | truk bermuatan: "Unit masih bermuatan. Dumping dulu atau pakai Next to load." |
-| `dump_now` (Dumping langsung) | area dumping | langsung belok, area jadi titik buang tetap | truk kosong, titik buang yang sedang berlaku |
+| Jenis                         | Isi                                                | Kapan berlaku                                                                                                                     | Ditolak (409)                                                                 |
+| ----------------------------- | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `next_dump` (Next to dump)    | area dumping aktif bersimpul jalan                 | kartu langsung di tablet, rute berubah saat loading berikutnya selesai; titik buang baru menetap sampai diganti atau pindah fleet | titik buang yang sedang berlaku                                               |
+| `next_load` (Next to load)    | fleet aktif lain (excavator, nama fleet, material) | sesudah dumping berikutnya; pindah fleet mengembalikan titik buang ke titik buang fleet                                           | fleet sekarang                                                                |
+| `load_now` (Loading langsung) | fleet aktif lain                                   | langsung, sama dengan `assign_fleet`                                                                                              | truk bermuatan: "Unit masih bermuatan. Dumping dulu atau pakai Next to load." |
+| `dump_now` (Dumping langsung) | area dumping                                       | langsung belok, area jadi titik buang tetap                                                                                       | truk kosong, titik buang yang sedang berlaku                                  |
 
 Semua jenis: catatan opsional (maks 300), unit Breakdown ditolak, area tidak ada 404, area nonaktif/tanpa simpul 409, fleet nonaktif 409.
 
