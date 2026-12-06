@@ -544,6 +544,8 @@ export const EN: Record<string, string> = {
   Hauler: 'Hauler',
   '{0} truk, muatan {1} {2}/rit': '{0} trucks, payload {1} {2}/trip',
   'Di fleet ini': 'In this fleet',
+  '{0} ({1} dari {2})': '{0} ({1} of {2})',
+  'Cari kode, model, fleet, atau status truk': 'Search truck code, model, fleet, or status',
   'Klik truk di kiri untuk menambah.': 'Click a truck on the left to add it.',
   'Tambah {0}': 'Add {0}',
   'Keluarkan {0}': 'Remove {0}',
@@ -555,6 +557,8 @@ export const EN: Record<string, string> = {
   'Tidak ada fleet atau truk yang cocok': 'No matching fleet or truck',
   'Kata cari tidak cocok dengan fleet, alat muat, truk, operator, material, atau lokasi.':
     'The search does not match any fleet, loader, truck, operator, material, or location.',
+  'Kata cari tidak cocok dengan fleet, alat muat, operator, material, atau lokasi. Cari truk di tab Papan.':
+    'The search does not match any fleet, loader, operator, material, or location. Search trucks on the Board tab.',
   'Queue loading': 'Queue loading',
   Loading: 'Loading',
   'Travel load': 'Travel load',

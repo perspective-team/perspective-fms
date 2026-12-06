@@ -5,7 +5,7 @@ import { login } from './helpers'
 type Board = { fleets: { id: string; name: string }[]; trucks: { id: string; fleetId: string | null }[] }
 type Setting = { fleets: { id: string; name: string; truckIds: string[] }[] }
 
-test('cari kode truk di Papan dan Setting fleet', async ({ page }) => {
+test('cari kode truk di Papan, Setting fleet cuma data fleet', async ({ page }) => {
   test.setTimeout(90_000)
   await login(page, 'dispatcher')
   const board = ((await (await page.request.get('/api/dispatch/board')).json()) as { data: Board }).data
@@ -34,12 +34,19 @@ test('cari kode truk di Papan dan Setting fleet', async ({ page }) => {
   await page.getByRole('button', { name: 'Hapus filter' }).click()
   await expect(page.getByRole('button', { name: `Perintah untuk ${truck.id}` })).toBeVisible()
 
-  // Setting fleet: kartu fleet yang berisi truk itu saja
+  // Setting fleet cari data fleet saja: kode truk tidak memunculkan fleet pemiliknya
   const setting = ((await (await page.request.get('/api/fleets/setting')).json()) as { data: Setting }).data
   const owner = setting.fleets.find((f) => f.truckIds.includes(truck.id))
-  const notOwner = setting.fleets.find((f) => !f.truckIds.includes(truck.id) && !f.name.includes(truck.id))
+  const notOwner = setting.fleets.find((f) => f.id !== owner?.id)
   await page.getByRole('tab', { name: 'Setting fleet' }).click()
-  await page.getByLabel('Cari fleet, unit, atau operator').fill(truck.id)
-  if (owner) await expect(page.getByRole('button', { name: `Ubah ${owner.name}` })).toBeVisible()
-  if (notOwner) await expect(page.getByRole('button', { name: `Ubah ${notOwner.name}` })).toHaveCount(0)
+  const settingSearch = page.getByLabel('Cari fleet, unit, atau operator')
+  await settingSearch.fill(truck.id)
+  if (owner) await expect(page.getByRole('button', { name: `Ubah ${owner.name}` })).toHaveCount(0)
+  await expect(page.getByText('Tidak ada fleet yang cocok')).toBeVisible()
+  if (owner) {
+    await settingSearch.fill(owner.name)
+    await expect(page.getByRole('button', { name: `Ubah ${owner.name}` })).toBeVisible()
+    if (notOwner && !notOwner.name.includes(owner.name))
+      await expect(page.getByRole('button', { name: `Ubah ${notOwner.name}` })).toHaveCount(0)
+  }
 })

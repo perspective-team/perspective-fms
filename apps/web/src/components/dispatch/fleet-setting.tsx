@@ -49,6 +49,7 @@ export function FleetSetting() {
   const [importing, setImporting] = useState(false)
   const [search, setSearch] = useSearchQuery()
   const ds = shiftAt(siteNow()).code === 'DS'
+  // data fleet saja, tanpa kode truk: "02" tidak boleh memunculkan fleet karena DT-102 (keputusan PO)
   const fleets = (q.data?.fleets ?? []).filter((f) =>
     matchesText(search, [
       f.id,
@@ -58,7 +59,6 @@ export function FleetSetting() {
       f.materialName,
       f.loadName,
       f.dumpName,
-      ...f.truckIds,
     ]),
   )
 
@@ -102,7 +102,7 @@ export function FleetSetting() {
           icon={Search}
           title={tr('Tidak ada fleet yang cocok')}
           description={tr(
-            'Kata cari tidak cocok dengan fleet, alat muat, truk, operator, material, atau lokasi.',
+            'Kata cari tidak cocok dengan fleet, alat muat, operator, material, atau lokasi. Cari truk di tab Papan.',
           )}
           action={
             <Button variant="secondary" size="sm" onClick={() => setSearch('')}>

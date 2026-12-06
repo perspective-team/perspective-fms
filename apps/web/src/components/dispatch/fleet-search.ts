@@ -1,12 +1,20 @@
 type Text = string | null | undefined
 
 const norm = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim()
+// tanpa spasi dan tanda hubung: "dt103" ketemu DT-103
+const compact = (s: string) => s.toLowerCase().replace(/[\s-]+/g, '')
 
-/** Cocok kalau kata cari ada di salah satu teks (tanpa beda huruf besar, spasi dirapikan). Kosong = semua. */
+/**
+ * Cocok kalau kata cari ada di salah satu teks (tanpa beda huruf besar, spasi dirapikan,
+ * spasi/tanda hubung boleh beda). Kosong = semua.
+ */
 export function matchesText(q: string, fields: readonly Text[]): boolean {
   const needle = norm(q)
   if (!needle) return true
-  return fields.some((f) => f != null && norm(f).includes(needle))
+  const tight = compact(needle)
+  return fields.some(
+    (f) => f != null && (norm(f).includes(needle) || (!!tight && compact(f).includes(tight))),
+  )
 }
 
 /**

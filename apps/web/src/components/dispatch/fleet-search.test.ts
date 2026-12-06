@@ -16,6 +16,12 @@ describe('matchesText', () => {
     expect(matchesText('  ex-01 ', ['EX-01'])).toBe(true)
     expect(matchesText('budi  santoso', ['Budi Santoso'])).toBe(true)
   })
+  it('spasi dan tanda hubung boleh beda', () => {
+    expect(matchesText('dt103', ['DT-103'])).toBe(true)
+    expect(matchesText('dt 103', ['DT-103'])).toBe(true)
+    expect(matchesText('ex-01', ['EX 01'])).toBe(true)
+    expect(matchesText('dt104', ['DT-103'])).toBe(false)
+  })
   it('null dilewati, tidak cocok = false', () => {
     expect(matchesText('ob', [null, undefined, 'Batubara'])).toBe(false)
   })
