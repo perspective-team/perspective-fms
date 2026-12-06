@@ -205,4 +205,49 @@ describe.skipIf(skip)('reports service per material', () => {
     expect(liter('F4')).toBe(30)
     expect(r.loss.map((l) => [l.fleetId, l.hours])).toEqual([['F4', 1]])
   })
+
+  it('P2H & kesiapan kerja: sesi terakhir per operator per shift, terjadwal tanpa sesi ikut', async () => {
+    const ds = shiftByDateIn(INITIAL_SCHEDULE, DAY, 'DS')
+    const at = (min: number) => new Date(ds.start.getTime() + min * 60_000)
+    const r = await open(async (sql) => {
+      await sql`DELETE FROM operator_session WHERE shift_date = ${DAY}`
+      const ins = async (op: string, unit: string, login: number, p2h: object | null, risks?: string[]) => {
+        const [s] = await sql<{ id: number }[]>`
+          INSERT INTO operator_session (unit_id, operator_id, shift_date, shift_code, login_at, p2h, source)
+          VALUES (${unit}, ${op}, ${DAY}, 'DS', ${at(login)}, ${p2h ? sql.json(p2h as never) : null}, 'tablet')
+          RETURNING id`
+        if (s && risks)
+          await sql`
+            INSERT INTO fit_check (session_id, operator_id, unit_id, slept_6h, on_medication, has_problem, ready,
+                                   risks, submitted_at)
+            VALUES (${s.id}, ${op}, ${unit}, ${!risks.includes('slept6h')}, false, false, true, ${risks},
+                    ${at(login + 7)})`
+      }
+      // OPR-1001: sesi pertama gagal lalu pindah unit, sesi terakhir lolos dan fit
+      await ins('OPR-1001', 'DT-105', 0, { failed: ['a01'], warnings: [] }, ['slept6h'])
+      await ins('OPR-1001', 'DT-101', 30, { failed: [], warnings: [], at: at(35).toISOString() }, [])
+      await ins('OPR-1002', 'DT-102', 5, { failed: ['a02'], warnings: ['b01'] }, ['slept6h'])
+      const count = async (crew: string) =>
+        (
+          await sql<{ n: number }[]>`
+            SELECT count(*)::int AS n FROM unit_roster r
+            JOIN unit u ON u.id = r.unit_id JOIN operator o ON o.id = r.operator_id
+            WHERE r.crew = ${crew} AND u.is_active AND u.devices->>'tablet' IS NOT NULL AND o.is_active`
+        )[0]?.n ?? 0
+      return { rows: await service.p2h(periodOf(DAY)), a: await count('A'), b: await count('B') }
+    })
+    const dsRows = r.rows.filter((x) => x.shiftCode === 'DS')
+    const nsRows = r.rows.filter((x) => x.shiftCode === 'NS')
+    expect(dsRows).toHaveLength(r.a)
+    expect(nsRows).toHaveLength(r.b)
+    expect(nsRows.every((x) => x.p2h === null && x.fitRisks === null)).toBe(true)
+    const op = (id: string) => dsRows.find((x) => x.operatorId === id)
+    expect(op('OPR-1001')).toMatchObject({ shiftDate: DAY, unitId: 'DT-101', fitRisks: [] })
+    expect(op('OPR-1001')?.p2h?.failed).toEqual([])
+    expect(op('OPR-1001')?.fitAt?.toISOString()).toBe(at(37).toISOString())
+    expect(op('OPR-1002')).toMatchObject({ unitId: 'DT-102', fitRisks: ['slept6h'] })
+    expect(op('OPR-1002')?.p2h?.failed).toEqual(['a02'])
+    expect(op('OPR-1002')?.loginAt?.toISOString()).toBe(at(5).toISOString())
+    expect(dsRows.filter((x) => x.p2h === null)).toHaveLength(r.a - 2)
+  })
 })

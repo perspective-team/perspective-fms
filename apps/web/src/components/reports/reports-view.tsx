@@ -2,7 +2,7 @@
 
 import { fmtDateTime, fmtNumber, fmtPct } from '@fms/domain'
 import { useQuery } from '@tanstack/react-query'
-import { FileSpreadsheet, Printer } from 'lucide-react'
+import { FileSpreadsheet, FileText, Printer } from 'lucide-react'
 import { useState } from 'react'
 import { PerspectiveMark } from '@/components/brand/logo'
 import { PageBody, PageHeader } from '@/components/shell/page-header'
@@ -40,6 +40,7 @@ const TYPES = localized(
       { key: 'overspeed', label: 'Overspeed' },
       { key: 'availability', label: 'Breakdown & ketersediaan' },
       { key: 'timemodel', label: 'Jam kerja unit' },
+      { key: 'p2h', label: 'P2H & kesiapan kerja' },
     ] as const),
   ),
 )
@@ -83,6 +84,11 @@ export function ReportsView({ siteName }: { siteName: string }) {
               <Button asChild>
                 <a href={`/api/reports/${type}?period=${period}&format=xlsx`} download>
                   <FileSpreadsheet /> Export Excel
+                </a>
+              </Button>
+              <Button asChild variant="secondary">
+                <a href={`/api/reports/${type}?period=${period}&format=csv`} download>
+                  <FileText /> Export CSV
                 </a>
               </Button>
             </>

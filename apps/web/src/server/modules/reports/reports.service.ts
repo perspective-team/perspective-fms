@@ -1,6 +1,7 @@
 import 'server-only'
 import {
   computeTimeModel,
+  crewOfShift,
   currentShiftSchedule,
   fmtNumber,
   fuelRatio,
@@ -29,6 +30,7 @@ import { tr, trData } from '@/lib/i18n'
 import { db } from '../../db'
 import { Errors } from '../../http'
 import { publishUi } from '../../ops'
+import { p2hByShifts } from '../attendance/attendance.repository'
 import { effectiveConfig } from '../settings/settings.service'
 import * as weather from '../weather/weather.repository'
 import { type Period, resolvePeriod } from './period'
@@ -371,6 +373,11 @@ export async function breakdownStats(p: Period) {
       }))
       .sort((a, b) => (a.pa ?? 1) - (b.pa ?? 1)),
   }
+}
+
+/** P2H & kesiapan kerja tiap operator di tiap shift periode (crew terjadwal ikut kode shift). */
+export function p2h(p: Period) {
+  return p2hByShifts(targetShifts(p).map((s) => ({ ...s, crew: crewOfShift(s.shiftCode) })))
 }
 
 /** Tim safety menandai overspeed: event, alert, dan jejak aktivitas tersimpan bareng atau tidak sama sekali (#44). */

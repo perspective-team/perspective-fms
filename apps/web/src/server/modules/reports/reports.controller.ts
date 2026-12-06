@@ -8,7 +8,9 @@ import { localized, tr, trData } from '@/lib/i18n'
 import { requireAccess } from '../../auth/guard'
 import { ok, parseJson } from '../../http'
 import { siteNow } from '../units/units.controller'
+import { buildCsv } from './csv'
 import { buildWorkbook, FMT, type SheetSpec } from './excel'
+import { p2hSheets } from './p2h-report'
 import { periodQuery, resolvePeriod } from './period'
 import * as service from './reports.service'
 
@@ -70,6 +72,7 @@ export const REPORT_TYPES = [
   'overspeed',
   'availability',
   'timemodel',
+  'p2h',
 ] as const
 export type ReportType = (typeof REPORT_TYPES)[number]
 
@@ -82,6 +85,7 @@ const REPORT_TITLE: Record<ReportType, string> = localized(
       overspeed: 'Laporan Overspeed',
       availability: 'Laporan Breakdown & Ketersediaan',
       timemodel: 'Laporan Jam Kerja Unit',
+      p2h: 'Laporan P2H & Kesiapan Kerja',
     }),
   ),
 )
@@ -349,6 +353,8 @@ async function buildReport(
       }
       return { title, periodLabel: p.label, sheets }
     }
+    case 'p2h':
+      return { title, periodLabel: p.label, sheets: p2hSheets(await service.p2h(p)) }
   }
 }
 
@@ -357,17 +363,22 @@ export async function reportController(req: Request, rawType: string) {
   const type = z.enum(REPORT_TYPES).parse(rawType)
   const r = await buildReport(type, req)
   const format = new URL(req.url).searchParams.get('format') ?? 'json'
-  if (format === 'xlsx') {
-    const site = loadSiteConfig().site.name
-    const buf = await buildWorkbook(r.title, r.periodLabel, site, r.sheets)
-    const name = `${r.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.xlsx`
-    return new NextResponse(new Uint8Array(buf), {
+  if (format !== 'xlsx' && format !== 'csv') return ok(r)
+  const site = loadSiteConfig().site.name
+  const slug = r.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')
+  const xlsx = format === 'xlsx'
+  return new NextResponse(
+    xlsx
+      ? new Uint8Array(await buildWorkbook(r.title, r.periodLabel, site, r.sheets))
+      : buildCsv(r.title, r.periodLabel, site, r.sheets),
+    {
       headers: {
-        'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-        'Content-Disposition': `attachment; filename="${name}"`,
+        'Content-Type': xlsx
+          ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+          : 'text/csv; charset=utf-8',
+        'Content-Disposition': `attachment; filename="${slug}.${format}"`,
         'Cache-Control': 'no-store',
       },
-    })
-  }
-  return ok(r)
+    },
+  )
 }
