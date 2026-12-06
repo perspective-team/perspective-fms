@@ -199,8 +199,11 @@ export function OverlayPanel({ editor: e, onView }: { editor: OverlayImport; onV
             className={selectCls}
             value={e.epsg}
             onChange={(ev) => {
-              e.setEpsg(Number(ev.target.value))
-              e.preview.reset()
+              const z = Number(ev.target.value)
+              e.setEpsg(z)
+              // file sudah dipilih: pratinjau langsung dengan zona baru, peta ikut terbang ke desain
+              if (e.file) e.preview.mutate(z)
+              else e.preview.reset()
             }}
           >
             {ZONES.map((z) => (
