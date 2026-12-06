@@ -222,10 +222,17 @@ describe.skipIf(skip)('reports service per material', () => {
                                    risks, submitted_at)
             VALUES (${s.id}, ${op}, ${unit}, ${!risks.includes('slept6h')}, false, false, true, ${risks},
                     ${at(login + 7)})`
+        return s?.id ?? 0
       }
       // OPR-1001: sesi pertama gagal lalu pindah unit, sesi terakhir lolos dan fit
       await ins('OPR-1001', 'DT-105', 0, { failed: ['a01'], warnings: [] }, ['slept6h'])
-      await ins('OPR-1001', 'DT-101', 30, { failed: [], warnings: [], at: at(35).toISOString() }, [])
+      const last1001 = await ins(
+        'OPR-1001',
+        'DT-101',
+        30,
+        { failed: [], warnings: [], at: at(35).toISOString() },
+        [],
+      )
       await ins('OPR-1002', 'DT-102', 5, { failed: ['a02'], warnings: ['b01'] }, ['slept6h'])
       const count = async (crew: string) =>
         (
@@ -234,8 +241,17 @@ describe.skipIf(skip)('reports service per material', () => {
             JOIN unit u ON u.id = r.unit_id JOIN operator o ON o.id = r.operator_id
             WHERE r.crew = ${crew} AND u.is_active AND u.devices->>'tablet' IS NOT NULL AND o.is_active`
         )[0]?.n ?? 0
-      return { rows: await service.p2h(periodOf(DAY)), a: await count('A'), b: await count('B') }
+      return {
+        rows: await service.p2h(periodOf(DAY)),
+        a: await count('A'),
+        b: await count('B'),
+        last1001,
+      }
     })
+    expect(r.rows.find((x) => x.operatorId === 'OPR-1001' && x.shiftCode === 'DS')?.sessionId).toBe(
+      r.last1001,
+    )
+    expect(r.rows.filter((x) => x.shiftCode === 'NS').every((x) => x.sessionId === null)).toBe(true)
     const dsRows = r.rows.filter((x) => x.shiftCode === 'DS')
     const nsRows = r.rows.filter((x) => x.shiftCode === 'NS')
     expect(dsRows).toHaveLength(r.a)
@@ -249,5 +265,42 @@ describe.skipIf(skip)('reports service per material', () => {
     expect(op('OPR-1002')?.p2h?.failed).toEqual(['a02'])
     expect(op('OPR-1002')?.loginAt?.toISOString()).toBe(at(5).toISOString())
     expect(dsRows.filter((x) => x.p2h === null)).toHaveLength(r.a - 2)
+  })
+
+  it('rincian P2H satu sesi: poin template + jawaban, form bugar, sesi tidak ada = 404', async () => {
+    const r = await open(async (sql) => {
+      const [t] = await sql<{ id: string }[]>`
+        SELECT t.id FROM p2h_template t JOIN unit u ON u.class = ANY (t.unit_classes)
+        WHERE u.id = 'DT-101' AND t.is_active ORDER BY t.sort, t.id LIMIT 1`
+      const items = await sql<{ itemKey: string }[]>`
+        SELECT item_key FROM p2h_item WHERE template_id = ${t?.id ?? ''} ORDER BY sort, item_key`
+      const answers = Object.fromEntries(items.map((i, n) => [i.itemKey, n !== 0]))
+      const first = items[0]?.itemKey ?? 'x'
+      const [s] = await sql<{ id: number }[]>`
+        INSERT INTO operator_session (unit_id, operator_id, shift_date, shift_code, login_at, p2h, source)
+        VALUES ('DT-101', 'OPR-1001', ${DAY}, 'DS', ${new Date(`${DAY}T00:00:00Z`)},
+                ${sql.json({ templateId: t?.id, items: answers, reasons: { [first]: 'retak' }, hm: 100, at: `${DAY}T00:05:00Z` } as never)},
+                'tablet')
+        RETURNING id`
+      await sql`
+        INSERT INTO fit_check (session_id, operator_id, unit_id, slept_6h, on_medication, has_problem, ready, risks, submitted_at)
+        VALUES (${s?.id ?? 0}, 'OPR-1001', 'DT-101', true, true, false, true, ${['medication']}, ${new Date(`${DAY}T00:08:00Z`)})`
+      const d = await service.p2hSessionDetail(s?.id ?? 0)
+      const missing = await service.p2hSessionDetail(-1).catch((e: { status?: number }) => e.status)
+      return { d, n: items.length, first, missing }
+    })
+    expect(r.n).toBeGreaterThan(0)
+    expect(r.d).toMatchObject({
+      unitId: 'DT-101',
+      shiftDate: DAY,
+      source: 'tablet',
+      p2h: { hm: 100, at: `${DAY}T00:05:00Z` },
+      fit: { answers: { slept6h: true, medication: true, problem: false, ready: true } },
+    })
+    expect(r.d.p2h.template?.title).toBeTruthy()
+    expect(r.d.p2h.items).toHaveLength(r.n)
+    expect(r.d.p2h.items[0]).toMatchObject({ key: r.first, ok: false, reason: 'retak' })
+    expect(r.d.p2h.items.every((i) => i.code !== null && i.section !== null)).toBe(true)
+    expect(r.missing).toBe(404)
   })
 })
