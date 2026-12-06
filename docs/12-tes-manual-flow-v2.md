@@ -249,6 +249,20 @@ Butuh migration `20261206000000_unit_assign.sql` (`make migrate` atau `make rese
 - [ ] Kirim penugasan baru saat ada yang menunggu: dialog konfirmasi "Ganti penugasan yang menunggu?"; yang lama jadi Dibatalkan di papan Dispatch. "Batalkan" di baris menunggu: toast "Penugasan dibatalkan", baris hilang di semua layar, truk tidak berubah rute. Batalkan dua kali (dua tab): yang kedua 409.
 - [ ] Log aktivitas (login `developer`): "Kirim penugasan unit" dan "Batalkan penugasan unit". Reset demo: semua "(diubah)" hilang.
 
+## Cari cepat (Ctrl/Cmd K)
+
+Otomatis: `pnpm e2e e2e/quick-search.spec.ts`.
+
+- [ ] Login `dispatcher`, halaman mana pun: tekan `Ctrl+K` (Mac `Cmd+K`): dialog Cari cepat terbuka, kursor langsung di kotak cari. Kotak kosong: semua menu yang ada di rail. Tombol "Cari" di bar atas membuka dialog yang sama, petunjuk `⌘K` di Mac dan `Ctrl K` di Windows.
+- [ ] Ketik `dt103` lalu `dt-103`: DT-103 paling atas di grup Unit, dengan kelas dan model. Enter: pindah ke `/units/DT-103`, dialog tertutup. Panah bawah/atas memindah sorotan, klik juga membuka.
+- [ ] Ketik nama atau NIK operator: grup Operator, Enter membuka Operator dengan kotak cari terisi id operator itu (satu kartu).
+- [ ] Ketik nama fleet atau kode alat muat (mis. `EX-01`): grup Fleet, Enter membuka Dispatch > Setting fleet terfilter fleet itu (kotak "Cari fleet, unit, atau operator" terisi nama fleet), juga kalau Dispatch sudah terbuka; hapus isi kotak: semua fleet tampil lagi.
+- [ ] Ketik nama area (mis. nama area front): grup Area, Enter membuka Site Monitoring, geofence itu terpilih di daftar dan peta zoom ke sana.
+- [ ] Ketik `zzzz`: "Tidak ada hasil". Esc menutup dialog. Saat data pertama kali dimuat: skeleton, bukan "Tidak ada hasil".
+- [ ] Login `maintenance`: cari nama operator atau fleet: grup Operator, Fleet, dan Area tidak pernah muncul, grup Menu cuma menu rail role itu.
+- [ ] Mode EN: tombol "Search", placeholder dan label grup berbahasa Inggris, "No results".
+- [ ] `/tablet`: `Ctrl+K` tidak membuka apa pun.
+
 ## Keputusan yang masih menunggu
 
 Lihat `PROGRESS.md > Pertanyaan untuk Abel`.
