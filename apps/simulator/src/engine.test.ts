@@ -10,9 +10,10 @@ import {
 } from '@fms/domain'
 import type { FleetWorldData, OpsEvent, SimFleetDef, SimRoadData, TelemetryV1, UnitStatus } from '@fms/shared'
 import { describe, expect, it } from 'vitest'
-import { repairTestRun, SimEngine } from './engine'
+import { fuelSenderReading, repairTestRun, SimEngine } from './engine'
 import { fleetWorldFromFiles } from './fleet-files'
 import { interpreterFromWorld } from './interpreter-factory'
+import { Rng } from './rng'
 import { geofenceInputsFromFiles, loadWorld, ringDestinations } from './world'
 
 /**
@@ -115,6 +116,35 @@ describe('simulator: dashcam (DMS)', () => {
       expect(m.speedKmh).toBeGreaterThan(0)
     }
   }, 60_000)
+})
+
+describe('simulator: sensor level tangki', () => {
+  it('bacaan bergoyang di sekitar level asli, kuantisasi 0,5% tangki, tetap 0..tangki', () => {
+    const rng = new Rng(42)
+    const reads = Array.from({ length: 500 }, () => fuelSenderReading(380, 760, true, rng))
+    const mean = reads.reduce((a, b) => a + b, 0) / reads.length
+    expect(Math.abs(mean - 380)).toBeLessThan(3)
+    expect(reads.some((r) => r !== reads[0])).toBe(true)
+    for (const r of reads) expect(Math.round(r / 3.8) * 3.8).toBeCloseTo(r, 6)
+    expect(fuelSenderReading(1, 760, true, new Rng(1))).toBeGreaterThanOrEqual(0)
+    expect(fuelSenderReading(760, 760, true, new Rng(1))).toBeLessThanOrEqual(760)
+  })
+
+  it('unit dengan tangki di master mengirim fuelLevelL, deterministik per seed', () => {
+    const world = loadWorld()
+    const start = shiftByDate('2026-11-05', 'DS').start.getTime()
+    const opts = { seed: 7, emitIntervalS: 2, randomEvents: false, randomWeather: false }
+    const run = () => {
+      const buf: TelemetryV1[] = []
+      new SimEngine(world, { telemetry: (m) => buf.push(m), ops: () => {} }, opts, start).advance(60)
+      return buf
+    }
+    const a = run()
+    const dt = a.filter((m) => m.unitId === 'DT-201')
+    expect(dt.length).toBeGreaterThan(0)
+    for (const m of dt) expect(m.fuelLevelL).toBeGreaterThan(0)
+    expect(run().map((m) => m.fuelLevelL)).toEqual(a.map((m) => m.fuelLevelL))
+  })
 })
 
 describe('simulator + interpreter 2 kotak', () => {

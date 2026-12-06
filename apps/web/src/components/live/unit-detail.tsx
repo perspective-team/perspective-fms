@@ -1,6 +1,6 @@
 'use client'
 
-import { fmtDuration, fmtNumber, fmtQty, fmtTimeSec, shiftAt } from '@fms/domain'
+import { FUEL_LOW_PCT, fmtDuration, fmtNumber, fmtPct, fmtQty, fmtTimeSec, shiftAt } from '@fms/domain'
 import { isHauler } from '@fms/shared'
 import { Crosshair, History, MessageSquare, Send, Video, X } from 'lucide-react'
 import Link from 'next/link'
@@ -22,6 +22,23 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
       <dt className="text-dense text-ink-2">{label}</dt>
       <dd className="tabular text-right text-dense text-ink">{children}</dd>
     </div>
+  )
+}
+
+/** Level BBM dari sensor tangki: `62% (471 L)`, nada peringatan di bawah FUEL_LOW_PCT; '-' kalau belum ada bacaan. */
+function FuelLevelRow({ unitId }: { unitId: string }) {
+  const pct = useUnits((s) => s.units[unitId]?.fuel)
+  const liters = useUnits((s) => s.units[unitId]?.fuelL)
+  if (pct == null) return <Row label={tr('Level BBM')}>-</Row>
+  const low = pct < FUEL_LOW_PCT
+  return (
+    <Row label={tr('Level BBM')}>
+      <span className={cn(low && 'font-semibold text-st-delay')}>
+        {low ? `${tr('Rendah')} ` : null}
+        {fmtPct(pct / 100)}
+      </span>
+      {liters != null ? <span className="text-ink-3"> ({fmtQty(liters, 'L')})</span> : null}
+    </Row>
   )
 }
 
@@ -149,6 +166,7 @@ export function UnitDetail({
                   {u.payload ? fmtQty(u.payload, payloadUnit(u.fl), 1) : tr('Kosong')}
                 </Row>
               ) : null}
+              <FuelLevelRow unitId={unitId} />
               <Row label="Fuel rate">{u.fuelLph != null ? fmtQty(u.fuelLph, tr('L/jam'), 1) : '-'}</Row>
               <Row label={tr('Fuel shift ini')}>{stats.data ? fmtQty(stats.data.fuelUsedL, 'L') : '-'}</Row>
               <Row label={tr('Overspeed shift')}>{stats.data ? fmtNumber(stats.data.overspeed) : '-'}</Row>

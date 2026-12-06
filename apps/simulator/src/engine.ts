@@ -170,6 +170,16 @@ export function repairTestRun(t: number, since: number): boolean {
 }
 
 /**
+ * Bacaan sensor level tangki (L) seperti fuel sender asli: solar bergoyang saat jalan (sd 1,5% tangki),
+ * sedikit saat diam (sd 0,3%), lalu dikuantisasi per 0,5% tangki dan dibatasi 0..tangki.
+ */
+export function fuelSenderReading(levelL: number, tankL: number, moving: boolean, rng: Rng): number {
+  const step = tankL * 0.005
+  const noisy = levelL + rng.normal(0, tankL * (moving ? 0.015 : 0.003))
+  return Math.round(Math.min(tankL, Math.max(0, Math.round(noisy / step) * step)) * 10) / 10
+}
+
+/**
  * Alias runtime fleet lama (`F1~prev`): truk yang sedang bermuatan saat jalur fleet berubah
  * menyelesaikan siklusnya di jalur lama, lalu pindah ke fleet aslinya (`pendingFleetId`).
  */
@@ -219,6 +229,8 @@ export class SimEngine {
   private readonly worldRng: Rng
   /** RNG terpisah untuk event dashcam supaya gerak unit dan `sim:check` tidak bergeser */
   private readonly dmsRng: Rng
+  /** RNG terpisah untuk noise sensor level tangki, alasan sama dengan `dmsRng` */
+  private readonly senderRng: Rng
   private readonly dashcamUnits: ReadonlySet<string>
   /** jadwal shift (salinan dari Redis); engine tidak menyentuh penahan global */
   private schedule: ShiftSchedule
@@ -236,6 +248,7 @@ export class SimEngine {
     this.simTime = startTime
     this.worldRng = Rng.fromKey(opts.seed, 'world')
     this.dmsRng = Rng.fromKey(opts.seed, 'dms')
+    this.senderRng = Rng.fromKey(opts.seed, 'fuel-sender')
     this.dashcamUnits = new Set(this.world.units.filter((m) => m.devices.dashcam !== null).map((m) => m.id))
     this.syncFleets()
     this.setupUnits()
@@ -1713,6 +1726,8 @@ export class SimEngine {
       msg.fuelInLph = Math.round(fuelIn * 10) / 10
       msg.fuelOutLph = Math.round(fuelOut * 10) / 10
       msg.fuelTotalL = Math.round(u.totalizer * 10) / 10
+      // sensor level tangki ikut paket flow meter (unit tanpa `tank_l` di master tidak dipasang sensor)
+      if (m.tank_l) msg.fuelLevelL = fuelSenderReading(u.fuelLevel, m.tank_l, moving, this.senderRng)
     }
     if (isHauler(u.cls)) {
       if (m.payload_source === 'plm') msg.payload = u.loaded ? Math.round(u.payload * 10) / 10 : 0
