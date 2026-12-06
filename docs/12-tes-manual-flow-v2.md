@@ -236,6 +236,17 @@ Butuh service `mapconv` jalan (`make up`, atau `make dev` yang menyalakannya lew
 - [ ] Mode EN: semua teks tab Peta berbahasa Inggris.
 - [ ] Server (setelah `make up-prod`, tes dulu di lokal): `make ps` menunjukkan `mapconv` running, volume `site_maps` ada (`docker volume ls`). `SITE_PROFILE=wbn make seed-prod` tidak menghapus peta yang aktif.
 
+## Assign dari detail unit (6 Des, branch `feat/unit-assign`)
+
+Butuh migration `20261206000000_unit_assign.sql` (`make migrate` atau `make reset`). Otomatis: `pnpm e2e e2e/unit-assign.spec.ts`.
+
+- [ ] Login `dispatcher`, Unit > DT-103: tombol footer "Assign" (excavator/support tetap "Dispatch"). Dialog "Penugasan baru DT-103": baris "Sekarang: loading EX-.., dumping ...", empat pilihan. Truk kosong: Dumping langsung mati; truk bermuatan: Loading langsung mati. Daftar area dumping tidak memuat titik buang yang sedang berlaku, daftar fleet tidak memuat fleet sekarang.
+- [ ] Next to dump ke area lain: toast "Penugasan terkirim", baris "Menunggu selesai loading: dumping ke ..." di detail unit, panel unit Peta Live, dan kartu tablet. Truk bermuatan tetap buang di titik lama dulu. Setelah loading berikutnya selesai: baris menunggu hilang, Dumping menampilkan area baru "(diubah)", garis rute tablet dan rute truk ke area baru, ritase tercatat di area baru. Rit sesudahnya tetap ke area baru.
+- [ ] Next to load ke fleet lain saat truk kosong menuju excavator: truk tetap muat di excavator lama, buang, lalu baru pindah fleet. "(diubah)" hilang (titik buang kembali ke titik buang fleet baru).
+- [ ] Loading langsung saat bermuatan dan Dumping langsung saat kosong lewat API: 409 dengan pesan Bahasa Indonesia. Dumping langsung saat angkut: truk belok dari posisi sekarang, tanpa lompat.
+- [ ] Kirim penugasan baru saat ada yang menunggu: dialog konfirmasi "Ganti penugasan yang menunggu?"; yang lama jadi Dibatalkan di papan Dispatch. "Batalkan" di baris menunggu: toast "Penugasan dibatalkan", baris hilang di semua layar, truk tidak berubah rute. Batalkan dua kali (dua tab): yang kedua 409.
+- [ ] Log aktivitas (login `developer`): "Kirim penugasan unit" dan "Batalkan penugasan unit". Reset demo: semua "(diubah)" hilang.
+
 ## Keputusan yang masih menunggu
 
 Lihat `PROGRESS.md > Pertanyaan untuk Abel`.
