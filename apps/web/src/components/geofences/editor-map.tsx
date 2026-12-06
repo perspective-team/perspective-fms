@@ -97,6 +97,8 @@ type Props = {
   dxfPreview?: FeatureCollection | null
   /** pratinjau DXF desain pit sebelum disimpan (garis + titik tinggi) */
   designPreview?: FeatureCollection | null
+  /** kotak desain pratinjau yang jatuh di luar site (zona UTM salah), digambar kotak merah */
+  designMisplaced?: [number, number, number, number] | null
   /** peta dasar upload yang sedang dilihat (belum tentu aktif), menggantikan peta aktif di editor saja */
   basemapPreview?: ActiveBasemap | null
   /** fitur terpilih yang diberi sorotan berdenyut, null = tidak ada */
@@ -241,6 +243,7 @@ export function EditorMap(props: Props) {
     showDesign = true,
     dxfPreview,
     designPreview,
+    designMisplaced,
     basemapPreview,
     highlight,
     className,
@@ -311,6 +314,7 @@ export function EditorMap(props: Props) {
       style.sources['road-draft'] = { type: 'geojson', data: EMPTY }
       style.sources['dxf-preview'] = { type: 'geojson', data: EMPTY }
       style.sources['design-preview'] = { type: 'geojson', data: EMPTY }
+      style.sources['design-misplaced'] = { type: 'geojson', data: EMPTY }
       const typeColor = [
         'match',
         ['get', 'type'],
@@ -612,6 +616,27 @@ export function EditorMap(props: Props) {
             'circle-stroke-color': ['match', ['get', 'role'], 'snap', c.bg, c.accent],
             'circle-stroke-width': 2,
           },
+        },
+        // desain jatuh di luar site (zona salah): kotak merah transparan supaya kelihatan posisinya
+        {
+          id: 'design-misplaced-fill',
+          type: 'fill',
+          source: 'design-misplaced',
+          paint: { 'fill-color': c['st-breakdown'], 'fill-opacity': 0.12 },
+        },
+        {
+          id: 'design-misplaced-line',
+          type: 'line',
+          source: 'design-misplaced',
+          paint: { 'line-color': c['st-breakdown'], 'line-width': 2 },
+        },
+        // pratinjau desain pit: cahaya berdenyut di bawah garis supaya kelihatan mana yang baru
+        {
+          id: 'design-preview-glow',
+          type: 'line',
+          source: 'design-preview',
+          filter: ['==', ['geometry-type'], 'LineString'],
+          paint: { 'line-color': c.accent, 'line-width': 6, 'line-opacity': 0.3, 'line-blur': 2 },
         },
         // pratinjau desain pit: garis putus aksen (beda dari desain tersimpan yang garis penuh)
         {
@@ -941,6 +966,52 @@ export function EditorMap(props: Props) {
     if (ready)
       (map.current?.getSource('design-preview') as GeoJSONSource | undefined)?.setData(designPreview ?? EMPTY)
   }, [ready, designPreview])
+
+  // denyut garis pratinjau: 20 fps, cuma selama ada pratinjau, diam kalau pengguna minta gerak dikurangi
+  useEffect(() => {
+    const m = map.current
+    if (!ready || !m || !designPreview || window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+      return
+    const start = performance.now()
+    const id = window.setInterval(() => {
+      if (!m.getLayer('design-preview-glow')) return // style sedang dibangun ulang (ganti tema)
+      const t = (Math.sin(((performance.now() - start) / 1200) * 2 * Math.PI) + 1) / 2
+      m.setPaintProperty('design-preview-glow', 'line-width', 4 + t * 8)
+      m.setPaintProperty('design-preview-glow', 'line-opacity', 0.15 + t * 0.35)
+    }, 50)
+    return () => {
+      window.clearInterval(id)
+      if (m.getLayer('design-preview-glow')) {
+        m.setPaintProperty('design-preview-glow', 'line-width', 6)
+        m.setPaintProperty('design-preview-glow', 'line-opacity', 0.3)
+      }
+    }
+  }, [ready, designPreview])
+
+  useEffect(() => {
+    if (!ready) return
+    const b = designMisplaced
+    ;(map.current?.getSource('design-misplaced') as GeoJSONSource | undefined)?.setData(
+      b
+        ? {
+            type: 'Feature',
+            properties: {},
+            geometry: {
+              type: 'Polygon',
+              coordinates: [
+                [
+                  [b[0], b[1]],
+                  [b[2], b[1]],
+                  [b[2], b[3]],
+                  [b[0], b[3]],
+                  [b[0], b[1]],
+                ],
+              ],
+            },
+          }
+        : EMPTY,
+    )
+  }, [ready, designMisplaced])
 
   // jejak hauler (di bawah geofence)
   useEffect(() => {
