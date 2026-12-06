@@ -1,7 +1,7 @@
 'use client'
 
 import type { UnitAssignKind } from '@fms/shared'
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Clock, Loader2 } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
@@ -52,9 +52,13 @@ export function PendingAssignLine({
   canCancel: boolean
   className?: string
 }) {
+  const qc = useQueryClient()
   const cancel = useMutation({
     mutationFn: () => api(`/api/dispatch/orders/${pending.id}/cancel`, { method: 'POST' }),
-    onSuccess: () => toast.success(tr('Penugasan dibatalkan')),
+    onSuccess: () => {
+      toast.success(tr('Penugasan dibatalkan'))
+      void qc.invalidateQueries({ queryKey: ['unit-assign'] })
+    },
     onError: (e) => toast.error(errText(e, tr('Penugasan belum dibatalkan. Coba lagi.'))),
   })
   return (
@@ -92,6 +96,7 @@ export function AssignDialog({
   const blocked = (k: UnitAssignKind) =>
     (k === 'load_now' && loaded) || (k === 'dump_now' && !loaded) || (isDump(k) && !fleetTruck)
 
+  const qc = useQueryClient()
   const send = useMutation({
     mutationFn: () =>
       api('/api/dispatch/orders', {
@@ -105,6 +110,7 @@ export function AssignDialog({
       }),
     onSuccess: () => {
       toast.success(tr('Penugasan terkirim ke {0}', unitId))
+      void qc.invalidateQueries({ queryKey: ['unit-assign'] })
       onOpenChange(false)
       setPick('')
       setNote('')
