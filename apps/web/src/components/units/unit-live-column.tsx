@@ -4,7 +4,7 @@ import { fmtDateTime, fmtDuration, fmtNumber, fmtQty, fmtTime, fmtTimeSec, shift
 import { isHauler } from '@fms/shared'
 import { History, MessageSquare, Send } from 'lucide-react'
 import Link from 'next/link'
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { LoadBadge } from '@/components/live/load-badge'
 import { ActivityBadge, StatusBadge } from '@/components/live/status-badge'
 import { OperatorAvatar } from '@/components/operators/operator-avatar'
@@ -18,11 +18,13 @@ import {
   useFleets,
   useOperators,
   useReasonName,
+  useUnitAssign,
   useUnitStats,
   useUnitsMaster,
 } from '@/lib/queries'
 import { CLASS_LABEL } from '@/lib/status'
 import { cn } from '@/lib/utils'
+import { AssignDialog, PendingAssignLine } from './unit-assign'
 import { UnitMiniMap } from './unit-mini-map'
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
@@ -69,6 +71,10 @@ export function UnitLiveColumn({
   const fleet = fleets.data?.find((f) => f.id === fleetId)
   const hm = u?.hm ?? stats.data?.hmLast
   const over = u?.limit != null && u.spd > u.limit
+  const hauler = isHauler(master?.cls)
+  const [assignOpen, setAssignOpen] = useState(false)
+  const assign = useUnitAssign(hauler ? unitId : null)
+  const pending = assign.data?.assignment?.pending
 
   return (
     // lg: menempel setinggi layar dan menggulir sendiri. 126px = bar atas 52 + gutter atas 20 + tautan "Daftar unit" 18 + gap 16 + gutter bawah 20.
@@ -142,6 +148,15 @@ export function UnitLiveColumn({
               </Link>
             </Row>
           ) : null}
+          {hauler && assign.data?.assignment?.dump ? (
+            <Row label={tr('Dumping')}>
+              {assign.data.assignment.dump.name}
+              {assign.data.assignment.dumpOverridden ? (
+                <span className="text-ink-3"> {tr('(diubah)')}</span>
+              ) : null}
+            </Row>
+          ) : null}
+          {pending ? <PendingAssignLine pending={pending} canCancel={canDispatch} className="py-2" /> : null}
           <Row label={tr('Fuel rate')}>{u?.fuelLph != null ? fmtQty(u.fuelLph, tr('L/jam'), 1) : '-'}</Row>
           <Row label="HM">{hm != null ? fmtNumber(hm, 1) : '-'}</Row>
           {/* HMBD = HM yang dicatat saat breakdown terakhir dilaporkan (snapshot), bukan jam perbaikan */}
@@ -181,7 +196,11 @@ export function UnitLiveColumn({
               </Link>
             </Button>
           ) : null}
-          {canDispatch ? (
+          {canDispatch && hauler ? (
+            <Button variant="secondary" size="sm" onClick={() => setAssignOpen(true)}>
+              <Send /> {tr('Assign')}
+            </Button>
+          ) : canDispatch ? (
             <Button variant="secondary" size="sm" asChild>
               <Link href={`/dispatch?unit=${unitId}`}>
                 <Send /> {tr('Dispatch')}
@@ -196,6 +215,9 @@ export function UnitLiveColumn({
             </Button>
           ) : null}
         </footer>
+      ) : null}
+      {canDispatch && hauler ? (
+        <AssignDialog unitId={unitId} open={assignOpen} onOpenChange={setAssignOpen} />
       ) : null}
     </section>
   )

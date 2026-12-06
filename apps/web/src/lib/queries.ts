@@ -5,10 +5,12 @@ import { useQuery } from '@tanstack/react-query'
 import type { FeatureCollection, Point } from 'geojson'
 import { useMemo } from 'react'
 import type { SiteMetaLite } from '@/components/map/style'
+import type { unitAssign } from '@/server/modules/dispatch/dispatch.service'
 import type { BasemapRow } from '@/server/modules/site-map/basemap.service'
 import type { OverlayRow } from '@/server/modules/site-map/overlay.service'
 import type { UnitHistory } from '@/server/modules/units/history.service'
 import { api } from './api'
+import { useEventRefetch } from './live/event-refetch'
 
 export type UnitMaster = {
   id: string
@@ -212,6 +214,25 @@ export function useUnitStats(id: string | null) {
     enabled: !!id,
     refetchInterval: 15_000,
   })
+}
+
+export type UnitAssign = Awaited<ReturnType<typeof unitAssign>>
+
+/**
+ * Penugasan dump truck (front loading, titik buang yang berlaku, Assign yang menunggu) + pilihan dialog Assign.
+ * Diambil ulang saat event perintah datang (SSE `order`/`order_updated`), bukan polling.
+ */
+export function useUnitAssign(id: string | null) {
+  const q = useQuery({
+    queryKey: ['unit-assign', id],
+    queryFn: () => api<UnitAssign>(`/api/dispatch/assign/${id}`),
+    enabled: !!id,
+    staleTime: 30_000,
+  })
+  useEventRefetch('fms:dispatch', () => {
+    if (id) void q.refetch()
+  })
+  return q
 }
 
 export type { UnitHistory }

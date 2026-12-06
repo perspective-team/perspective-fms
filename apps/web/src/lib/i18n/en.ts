@@ -3066,6 +3066,63 @@ export const EN: Record<string, string> = {
   'Tidak lolos, unit breakdown': 'Failed, unit in breakdown',
   'Boleh jalan, harus diperbaiki:': 'May run, must be fixed:',
   'P2H dump truck (checklist Site Bukit Arang)': 'Dump truck P2H (Site Bukit Arang checklist)',
+  // Assign dari detail unit
+  Assign: 'Assign',
+  'Belum bisa dimuat': 'Could not load',
+  '(diubah)': '(changed)',
+  'Penugasan dibatalkan': 'Assignment cancelled',
+  'Penugasan belum dibatalkan. Coba lagi.': 'Assignment not cancelled yet. Try again.',
+  'Batalkan|penugasan': 'Cancel',
+  'Penugasan terkirim ke {0}': 'Assignment sent to {0}',
+  'Penugasan belum terkirim. Coba lagi saat indikator Live hijau.':
+    'Assignment not sent yet. Try again when the Live indicator is green.',
+  'Ganti penugasan yang menunggu?': 'Replace the waiting assignment?',
+  '{0}. Penugasan itu dibatalkan dan diganti yang baru.': '{0}. That assignment is cancelled and replaced.',
+  'Penugasan baru {0}': 'New assignment {0}',
+  'Sekarang: loading {0}, dumping {1}': 'Now: loading at {0}, dumping at {1}',
+  'Memuat penugasan': 'Loading assignment',
+  'Penugasan belum bisa dimuat.': 'Assignment could not be loaded.',
+  'Jenis penugasan': 'Assignment type',
+  'Belum ada area dumping aktif lain yang tersambung jalan.':
+    'No other active dumping area connected to a road.',
+  'Belum ada fleet aktif lain. Aktifkan fleet di papan Dispatch.':
+    'No other active fleet. Activate a fleet on the Dispatch board.',
+  'Area dumping': 'Dumping area',
+  'Pilih area dumping': 'Choose dumping area',
+  'Pilih front loading': 'Choose loading front',
+  'Catatan (opsional)': 'Note (optional)',
+  'Kirim penugasan': 'Send assignment',
+  'Next to dump': 'Next to dump',
+  'Next to load': 'Next to load',
+  'Loading langsung': 'Load now',
+  'Dumping langsung': 'Dump now',
+  'Rute berubah setelah loading berikutnya selesai. Titik buang baru menetap.':
+    'Route changes after the next loading. The new dump point stays.',
+  'Pindah front loading setelah dumping berikutnya.': 'Move to the new loading front after the next dump.',
+  'Langsung menuju front loading baru. Hanya untuk unit kosong.':
+    'Go to the new loading front now. Empty units only.',
+  'Langsung menuju area dumping baru. Hanya untuk unit bermuatan.':
+    'Go to the new dumping area now. Loaded units only.',
+  'Menunggu selesai loading: dumping ke {0}': 'Waiting for loading to finish: dump at {0}',
+  'Menunggu selesai dumping: pindah ke {0}': 'Waiting for dumping to finish: move to {0}',
+  'Selesai loading, dumping ke {0}. Rute baru muncul setelah loading.':
+    'After loading, dump at {0}. The new route appears after loading.',
+  'Dumping sekarang ke {0}. Rute baru sudah di peta.': 'Dump at {0} now. The new route is on the map.',
+  'Setelah dumping, loading ke {0}.': 'After dumping, load at {0}.',
+  'Loading sekarang ke {0}. Rute baru sudah di peta.': 'Load at {0} now. The new route is on the map.',
+  'Penugasan hanya untuk dump truck.': 'Assignments are for dump trucks only.',
+  '{0} sudah loading di fleet itu.': '{0} already loads in that fleet.',
+  'Unit masih bermuatan. Dumping dulu atau pakai Next to load.':
+    'The unit is still loaded. Dump first or use Next to load.',
+  '{0} belum punya fleet. Pindahkan ke fleet dulu.': '{0} has no fleet yet. Move it to a fleet first.',
+  '{0} tidak aktif atau belum tersambung jalan. Pilih area dumping lain.':
+    '{0} is inactive or not connected to a road. Choose another dumping area.',
+  '{0} sudah dumping ke {1}.': '{0} already dumps at {1}.',
+  'Unit kosong. Pakai Next to dump.': 'The unit is empty. Use Next to dump.',
+  'Penugasan ini sudah berlaku atau sudah dibatalkan.':
+    'This assignment already took effect or was cancelled.',
+  'Kirim penugasan unit': 'Send unit assignment',
+  'Batalkan penugasan unit': 'Cancel unit assignment',
 }
 
 /** Teks yang disimpan sebagai data (master, seed, worker). Dipakai `translateData`, cocok penuh saja. */

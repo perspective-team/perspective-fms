@@ -4,6 +4,7 @@ import { fmtNumber, fmtQty } from '@fms/domain'
 import type { TabletAssignment } from '@fms/shared'
 import {
   ClipboardList,
+  Clock,
   Flag,
   Layers,
   type LucideIcon,
@@ -18,6 +19,7 @@ import {
 import { Fragment } from 'react'
 import { Button } from '@/components/ui/button'
 import { tr } from '@/lib/i18n'
+import { pendingAssignText } from '@/lib/orders'
 import { cn } from '@/lib/utils'
 import { assignedByText } from './assignment-view'
 
@@ -79,7 +81,11 @@ function rowsFor(a: TabletAssignment, now: string): Row[] {
   const from = { key: 'from', label: tr('Dari'), value: assignedByText(a, now) }
   const place = [
     { key: 'load', label: tr('Titik muat'), value: a.load?.name ?? null },
-    { key: 'dump', label: tr('Titik buang'), value: a.dump?.name ?? null },
+    {
+      key: 'dump',
+      label: tr('Titik buang'),
+      value: a.dump ? (a.dumpOverridden ? `${a.dump.name} ${tr('(diubah)')}` : a.dump.name) : null,
+    },
     { key: 'material', label: tr('Material'), value: materialText(a) },
   ]
   const rows: { key: string; label: string; value: string | null; sub?: string[] }[] =
@@ -163,6 +169,12 @@ export function AssignmentPanel({
               : a.fleetName
                 ? tr('{0} belum aktif. Tunggu dispatcher mengaktifkan fleet.', a.fleetName)
                 : tr('Unit ini belum punya penugasan. Dispatcher akan mengirim perintah ke tablet ini.')}
+          </p>
+        ) : null}
+        {a.pending ? (
+          <p className="mt-1 flex items-center gap-1.5 text-dense font-medium text-accent-text">
+            <Clock className="size-4 shrink-0" aria-hidden />
+            {pendingAssignText(a.pending)}
           </p>
         ) : null}
       </div>

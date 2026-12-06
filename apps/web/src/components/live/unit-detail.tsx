@@ -6,11 +6,19 @@ import { Crosshair, History, MessageSquare, Send, Video, X } from 'lucide-react'
 import Link from 'next/link'
 import { useMemo } from 'react'
 import { Button } from '@/components/ui/button'
+import { PendingAssignLine } from '@/components/units/unit-assign'
 import { tr } from '@/lib/i18n'
 import { liveOperator } from '@/lib/live/operator'
 import { siteNow, useLive, useUnits } from '@/lib/live/store'
 import { usePayloadUnit } from '@/lib/materials'
-import { type DelayCode, reasonText, type UnitMaster, useOperators, useUnitStats } from '@/lib/queries'
+import {
+  type DelayCode,
+  reasonText,
+  type UnitMaster,
+  useOperators,
+  useUnitAssign,
+  useUnitStats,
+} from '@/lib/queries'
 import { CLASS_LABEL } from '@/lib/status'
 import { cn } from '@/lib/utils'
 import { LoadBadge } from './load-badge'
@@ -39,6 +47,23 @@ function FuelLevelRow({ unitId }: { unitId: string }) {
       </span>
       {liters != null ? <span className="text-ink-3"> ({fmtQty(liters, 'L')})</span> : null}
     </Row>
+  )
+}
+
+/** Front loading + titik buang yang berlaku (Assign) + baris "Menunggu ..." dump truck. */
+function AssignRows({ unitId }: { unitId: string }) {
+  const q = useUnitAssign(unitId)
+  const a = q.data?.assignment
+  if (q.isError) return <Row label={tr('Front loading')}>{tr('Belum bisa dimuat')}</Row>
+  return (
+    <>
+      <Row label={tr('Front loading')}>{q.isPending ? tr('Memuat') : (a?.loader?.unitId ?? '-')}</Row>
+      <Row label={tr('Dumping')}>
+        {q.isPending ? tr('Memuat') : (a?.dump?.name ?? '-')}
+        {a?.dumpOverridden ? <span className="text-ink-3"> {tr('(diubah)')}</span> : null}
+      </Row>
+      {a?.pending ? <PendingAssignLine pending={a.pending} canCancel className="py-2" /> : null}
+    </>
   )
 }
 
@@ -166,6 +191,7 @@ export function UnitDetail({
                   {u.payload ? fmtQty(u.payload, payloadUnit(u.fl), 1) : tr('Kosong')}
                 </Row>
               ) : null}
+              {isHauler(master?.cls) ? <AssignRows unitId={unitId} /> : null}
               <FuelLevelRow unitId={unitId} />
               <Row label="Fuel rate">{u.fuelLph != null ? fmtQty(u.fuelLph, tr('L/jam'), 1) : '-'}</Row>
               <Row label={tr('Fuel shift ini')}>{stats.data ? fmtQty(stats.data.fuelUsedL, 'L') : '-'}</Row>
