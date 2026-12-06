@@ -19,6 +19,7 @@ export function SearchSelect<V extends string>({
   id,
   className,
   disabled,
+  placeholder,
   'aria-label': ariaLabel,
   'aria-required': ariaRequired,
 }: {
@@ -28,6 +29,8 @@ export function SearchSelect<V extends string>({
   id?: string
   className?: string
   disabled?: boolean
+  /** Teks saat belum ada yang dipilih. */
+  placeholder?: string
   'aria-label'?: string
   'aria-required'?: boolean
 }) {
@@ -59,7 +62,8 @@ export function SearchSelect<V extends string>({
   }
 
   return (
-    <Popover open={open} onOpenChange={onOpenChange}>
+    // modal: daftar tetap bisa di-scroll walau dibuka di dalam Dialog (kunci scroll Dialog tidak menahannya)
+    <Popover modal open={open} onOpenChange={onOpenChange}>
       <PopoverTrigger asChild>
         <button
           type="button"
@@ -76,7 +80,9 @@ export function SearchSelect<V extends string>({
           )}
         >
           {current?.icon}
-          <span className="min-w-0 flex-1 truncate">{current?.label}</span>
+          <span className={cn('min-w-0 flex-1 truncate', !current && 'text-ink-3')}>
+            {current?.label ?? placeholder}
+          </span>
           <ChevronDown className="size-4 shrink-0 text-ink-3" aria-hidden />
         </button>
       </PopoverTrigger>

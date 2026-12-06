@@ -15,7 +15,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { SearchSelect } from '@/components/ui/search-select'
 import { ApiError, api } from '@/lib/api'
 import { localized, tr } from '@/lib/i18n'
 import { useUnits } from '@/lib/live/store'
@@ -132,8 +132,8 @@ export function AssignDialog({
   }
 
   const options = isDump(kind)
-    ? dumps.map((d) => ({ id: d.id, label: d.name }))
-    : fleets.map((f) => ({ id: f.id, label: `${f.loaderUnitId}, ${f.name}, ${f.materialName}` }))
+    ? dumps.map((d) => ({ value: d.id, label: d.name }))
+    : fleets.map((f) => ({ value: f.id, label: `${f.loaderUnitId}, ${f.name}, ${f.materialName}` }))
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -196,23 +196,15 @@ export function AssignDialog({
                   : tr('Belum ada fleet aktif lain. Aktifkan fleet di papan Dispatch.')}
               </p>
             ) : (
-              <Select value={pick} onValueChange={setPick}>
-                <SelectTrigger
-                  aria-label={isDump(kind) ? tr('Area dumping') : tr('Front loading')}
-                  className="w-full rounded-control bg-surface-1 text-ui text-ink [&>span]:truncate"
-                >
-                  <SelectValue
-                    placeholder={isDump(kind) ? tr('Pilih area dumping') : tr('Pilih front loading')}
-                  />
-                </SelectTrigger>
-                <SelectContent className="border-line">
-                  {options.map((o) => (
-                    <SelectItem key={o.id} value={o.id} className="text-ui">
-                      {o.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <SearchSelect
+                key={kind}
+                value={pick}
+                onChange={setPick}
+                options={options}
+                aria-label={isDump(kind) ? tr('Area dumping') : tr('Front loading')}
+                placeholder={isDump(kind) ? tr('Pilih area dumping') : tr('Pilih front loading')}
+                className="bg-surface-1"
+              />
             )}
             <label className="grid gap-1 text-dense text-ink-2">
               {tr('Catatan (opsional)')}
