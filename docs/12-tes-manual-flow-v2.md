@@ -208,8 +208,8 @@ Halaman control room lain (jalankan `make seed` dulu supaya truk cadangan DT-108
 
 - [ ] Dispatch > Papan, kotak "Cari fleet, truk, atau operator": ketik kode truk (mis. `dt-204`, huruf kecil): cuma kolom fleet truk itu yang tampil, isinya truk itu saja, label "Hauler (1 dari n)", URL dapat `?q=`. Ketik kode excavator, nama fleet, material, atau Dumping point: kolom fleet tampil utuh. Nama operator (kartu truk atau operator excavator) juga cocok. Kolom Tanpa assignment ikut tersaring. Kata yang tidak cocok apa pun: "Tidak ada fleet atau truk yang cocok" + "Hapus filter". Tombol X "Hapus pencarian" mengembalikan semua. Geser truk dan menu perintah tetap jalan selama mencari.
 - [ ] Dispatch > Setting fleet, kotak "Cari fleet, unit, atau operator": excavator, nama/kode fleet, operator, material, area muat, atau Dumping point menyaring kartu fleet. Kode truk tidak dicocokkan: ketik `02`, Fleet EX-01/02/03 tidak muncul cuma karena DT-102/202/302.
-- [ ] Setting fleet > Ubah, bagian Hauler: kotak "Cari kode, model, fleet, atau status truk", ketik `dt103`: DT-103 ketemu, judul jadi "Di fleet ini (1 dari n)" / "Hauler tersedia (0 dari n)" + "Tidak ada yang cocok". Tambah/keluarkan truk saat mencari tetap jalan; hapus kata cari lalu Simpan: isi fleet sesuai yang dipilih, bukan cuma yang tampil.
-- [ ] Dispatch > Papan di layar laptop (tinggi >= 720 px): scroll daftar truk yang panjang, kartu info kolom (Front loading sampai MF) tetap di atas. Geser truk antar kolom dan menu perintah truk tetap jalan dan tidak tertutup kartu info. Tidak ada yang cocok: "Tidak ada fleet yang cocok" + "Hapus filter". Pindah tab Papan/Setting fleet: kata cari ikut.
+- [ ] Setting fleet > Ubah, bagian Hauler: kotak "Cari kode, model, fleet, atau status truk", klik kotaknya: garis fokus utuh, pinggir kiri tidak terpotong. Ketik `dt103`: DT-103 ketemu, judul jadi "Di fleet ini (1 dari n)" / "Hauler tersedia (0 dari n)" + "Tidak ada yang cocok". Tambah/keluarkan truk saat mencari tetap jalan; hapus kata cari lalu Simpan: isi fleet sesuai yang dipilih, bukan cuma yang tampil.
+- [ ] Dispatch > Papan di layar laptop (tinggi >= 720 px): scroll daftar truk yang panjang (kartu truk tidak gepeng, nama operator tidak tertimpa), kartu info kolom (Front loading sampai MF) tetap di atas. Geser truk antar kolom dan menu perintah truk tetap jalan dan tidak tertutup kartu info. Tidak ada yang cocok: "Tidak ada fleet yang cocok" + "Hapus filter". Pindah tab Papan/Setting fleet: kata cari ikut.
 
 ## Feedback 8 Nov: titik henti dan import fleet
 
@@ -256,7 +256,7 @@ Butuh migration `20261206000000_unit_assign.sql` (`make migrate` atau `make rese
 
 Otomatis: `pnpm e2e e2e/quick-search.spec.ts`.
 
-- [ ] Login `dispatcher`, halaman mana pun: tekan `Ctrl+K` (Mac `Cmd+K`): dialog Cari cepat terbuka, kursor langsung di kotak cari. Kotak kosong: semua menu yang ada di rail. Tombol "Cari" di bar atas membuka dialog yang sama, petunjuk `⌘K` di Mac dan `Ctrl K` di Windows.
+- [ ] Login `dispatcher`, halaman mana pun: tekan `Ctrl+K` (Mac `Cmd+K`): dialog Cari cepat terbuka, kursor langsung di kotak cari. Kotak kosong: semua menu yang ada di rail. Tombol "Cari" di bar atas membuka dialog yang sama (layar >= 1280 px: tombol lebar bertuliskan "Cari menu, unit, operator, fleet, area"), petunjuk `⌘K` di Mac dan `Ctrl K` di Windows.
 - [ ] Ketik `dt103` lalu `dt-103`: DT-103 paling atas di grup Unit, dengan kelas dan model. Enter: pindah ke `/units/DT-103`, dialog tertutup. Panah bawah/atas memindah sorotan, klik juga membuka.
 - [ ] Ketik nama atau NIK operator: grup Operator, Enter membuka Operator dengan kotak cari terisi id operator itu (satu kartu).
 - [ ] Ketik nama fleet atau kode alat muat (mis. `EX-01`): grup Fleet, Enter membuka Dispatch > Setting fleet terfilter fleet itu (kotak "Cari fleet, unit, atau operator" terisi nama fleet), juga kalau Dispatch sudah terbuka; hapus isi kotak: semua fleet tampil lagi.
