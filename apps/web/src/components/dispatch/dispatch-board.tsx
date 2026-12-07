@@ -633,7 +633,8 @@ function TruckCard({
         e.dataTransfer.effectAllowed = 'move'
       }}
       className={cn(
-        'group relative flex cursor-grab items-stretch overflow-hidden rounded-control border bg-surface-2 active:cursor-grabbing',
+        // shrink-0: papan setinggi layar, tanpa ini kartu ikut gepeng (overflow-hidden) dan tidak ada yang di-scroll
+        'group relative flex shrink-0 cursor-grab items-stretch overflow-hidden rounded-control border bg-surface-2 active:cursor-grabbing',
         highlighted ? 'border-accent-line' : out ? 'border-st-breakdown/60' : 'border-line',
       )}
     >

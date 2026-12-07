@@ -265,7 +265,7 @@ export function FleetEditor({
         </DialogHeader>
 
         <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-5 py-4 lg:grid lg:grid-cols-2 lg:gap-8 lg:overflow-hidden">
-          <div className="flex flex-col gap-6 lg:min-h-0 lg:overflow-y-auto lg:pr-1">
+          <div className="flex flex-col gap-6 lg:min-h-0 lg:overflow-y-auto lg:-ml-1 lg:pr-1 lg:pl-1">
             {/* nama + aktif */}
             <div className="flex flex-wrap items-start gap-4">
               <label

@@ -52,11 +52,13 @@ export function QuickSearch({ menuKeys }: { menuKeys: AccessKey[] }) {
         type="button"
         onClick={() => setOpen(true)}
         aria-keyshortcuts="Control+K Meta+K"
-        className="flex h-8 items-center gap-2 rounded-control border border-line bg-surface-2 pr-1.5 pl-2.5 text-dense text-ink-2 hover:bg-surface-3 hover:text-ink"
+        className="flex h-8 items-center gap-2 rounded-control border border-line bg-surface-2 pr-1.5 pl-2.5 text-dense text-ink-2 hover:bg-surface-3 hover:text-ink xl:w-80"
       >
-        <Search className="size-4" aria-hidden />
-        <span>{tr('Cari')}</span>
-        <kbd className="hidden rounded-sign border border-line px-1 font-sans text-label text-ink-3 md:inline">
+        <Search className="size-4 shrink-0" aria-hidden />
+        {/* layar lebar: teks lengkap supaya user tahu apa saja yang bisa dicari */}
+        <span className="xl:hidden">{tr('Cari')}</span>
+        <span className="hidden truncate xl:inline">{tr('Cari menu, unit, operator, fleet, area')}</span>
+        <kbd className="ml-auto hidden rounded-sign border border-line px-1 font-sans text-label text-ink-3 md:inline">
           {hint}
         </kbd>
       </button>
