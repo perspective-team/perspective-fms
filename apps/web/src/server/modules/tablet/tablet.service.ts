@@ -55,7 +55,7 @@ import * as chat from '../chat/chat.service'
 import { quickMessagesByKind } from '../master/master.service'
 import { list as listMaterials } from '../materials/materials.repository'
 import { photo as operatorPhoto } from '../operators/operators.service'
-import { roadGraph } from '../routes/road-graph'
+import { roadGraph, routeBetween } from '../routes/road-graph'
 import { siteNow } from '../units/units.controller'
 import {
   activeOrderRoute,
@@ -741,11 +741,26 @@ export async function state(t: TabletSession) {
   const sessionShiftEnd = sess ? shiftByDate(sess.shiftDate, sess.shiftCode).end : shift.end
   let fleet = null
   if (ctx.fleet) {
-    const { haulEdges, haulFrom, retEdges, retFrom, ...f } = ctx.fleet
+    const { haulEdges, haulFrom, retEdges, retFrom, overrideDumpName, overrideDumpNode, ...f } = ctx.fleet
     fleet = {
       ...f,
       haulSteps: await stepsFor(haulEdges, haulFrom),
       retSteps: await stepsFor(retEdges, retFrom),
+    }
+    // titik buang khusus (Assign): garis angkut/kembali dan pemandu arah lewat jalan terpendek ke area itu
+    if (overrideDumpNode && haulFrom) {
+      const g = await roadGraph().catch(() => null)
+      const haul = g ? routeBetween(g, haulFrom, overrideDumpNode) : null
+      const ret = g ? routeBetween(g, overrideDumpNode, haulFrom) : null
+      if (haul && ret)
+        fleet = {
+          ...fleet,
+          dumpName: overrideDumpName,
+          haul: { type: 'LineString', coordinates: haul.coordinates },
+          ret: { type: 'LineString', coordinates: ret.coordinates },
+          haulSteps: await stepsFor(haul.edges, haulFrom),
+          retSteps: await stepsFor(ret.edges, overrideDumpNode),
+        }
     }
   }
   let order = null

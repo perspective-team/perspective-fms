@@ -17,9 +17,9 @@ import { matchesQuery, SearchInput } from '@/components/shell/search-input'
 import { EmptyState, ErrorState, LoadingRows, Skeleton } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
 import { ApiError, api } from '@/lib/api'
-import { localized, tr } from '@/lib/i18n'
+import { tr } from '@/lib/i18n'
 import { useSiteMeta } from '@/lib/queries'
-import { ALERT_STATUS, ALERT_TONE, FATIGUE_LEVEL } from '@/lib/status'
+import { ALERT_STATUS, ALERT_TONE, FATIGUE_LEVEL, labelOf, OVERSPEED_STATUS } from '@/lib/status'
 import { cn } from '@/lib/utils'
 
 type Ev = {
@@ -71,16 +71,6 @@ type Safety = {
   counts: { minor: number; major: number; critical: number }
 }
 
-const STATUS: Record<string, string> = localized(
-  localized(
-    localized({
-      new: 'Baru',
-      acknowledged: 'Diterima',
-      coached: 'Sudah dibina',
-      closed: 'Ditutup',
-    }),
-  ),
-)
 const SEV_DOT = { minor: 'bg-st-delay', major: 'bg-sev-serious', critical: 'bg-st-breakdown' } as const
 const SEVERITIES = ['minor', 'major', 'critical'] as const
 // tindak lanjut: new & acknowledged sama-sama belum ditindak (tombol bina/tutup masih tampil)
@@ -417,7 +407,7 @@ export function SafetyView() {
                             </div>
                           ) : (
                             <span className="text-ink-2">
-                              {STATUS[e.status]}
+                              {labelOf(OVERSPEED_STATUS, e.status)}
                               {e.notes ? (
                                 <span className="block text-label text-ink-3">{e.notes}</span>
                               ) : null}

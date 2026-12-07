@@ -1,6 +1,6 @@
 // Tes integrasi Dispatch (DB lokal yang sudah dimigrasi dan di-seed). Semua data uji di dalam withRollback.
 import type { Db } from '@fms/db'
-import { dbReady, withRollback } from '@fms/db/test-db'
+import { asRootDb, dbReady, withRollback } from '@fms/db/test-db'
 import { LocalProjection, SITE_ORIGIN } from '@fms/domain'
 import type { Logger } from 'pino'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
@@ -16,7 +16,9 @@ const at = (hhmm: string) => new Date(`2030-03-02T${hhmm}:00.000Z`)
 const DT = 'DT-305'
 const OPR = 'OPR-1001'
 
-function setup(sql: Db) {
+function setup(txSql: Db) {
+  // begin (Assign: terapkan bersyarat) jadi savepoint di dalam transaksi tes
+  const sql = asRootDb(txSql)
   const log = { error: vi.fn() }
   const writer = new DbWriter(sql, log as unknown as Logger)
   const publish = vi.fn()
@@ -150,6 +152,118 @@ describe.skipIf(skip)('Dispatch (DB sungguhan)', () => {
       const b = setup(sql)
       await b.dispatch.init()
       expect(b.dispatch.onPosition(DT, { x: 0, y: 0 }, 0, at('02:30').getTime())).toBe(false)
+    })
+  })
+
+  /** Assignment terbuka DT di F2 tanpa titik buang khusus. */
+  async function openF2(sql: Db) {
+    await sql`UPDATE fleet_assignment SET ended_at = ${at('00:30')} WHERE unit_id = ${DT} AND ended_at IS NULL`
+    await sql`INSERT INTO fleet_assignment (unit_id, fleet_id, started_at) VALUES (${DT}, 'F2', ${at('00:30')})`
+  }
+
+  async function openAssignment(sql: Db) {
+    const [r] = await sql<{ fleetId: string | null; dumpGeofenceId: string | null }[]>`
+      SELECT fleet_id, dump_geofence_id FROM fleet_assignment WHERE unit_id = ${DT} AND ended_at IS NULL`
+    return r
+  }
+
+  it('next_dump: titik buang khusus tersimpan di muat selesai berikutnya, perintah selesai', async () => {
+    await withRollback(async (sql) => {
+      await openF2(sql)
+      const s = setup(sql)
+      const id = await insertOrder(sql, {
+        kind: 'next_dump',
+        fleetId: 'F2',
+        target: { dumpGeofenceId: 'GF-DZ-T1' },
+      })
+      s.dispatch.onLoadState(DT, false, at('01:59').getTime())
+      s.dispatch.onOrderAcked(id, DT, at('02:00').getTime(), OPR)
+      await s.flush()
+      expect((await order(sql, id))?.status).toBe('in_progress')
+      expect((await openAssignment(sql))?.dumpGeofenceId).toBeNull()
+      const t = at('02:10')
+      s.dispatch.onLoadState(DT, true, t.getTime())
+      await s.flush()
+      expect(await order(sql, id)).toEqual({ status: 'completed', completedAt: t })
+      expect(await openAssignment(sql)).toEqual({ fleetId: 'F2', dumpGeofenceId: 'GF-DZ-T1' })
+      expect(s.ctx.units.get(DT)?.dumpGeofenceId).toBe('GF-DZ-T1')
+      // satu muatan saja: selesai buang, kembali ke titik buang fleet
+      s.dispatch.onDumped(DT)
+      await s.flush()
+      expect(await openAssignment(sql)).toEqual({ fleetId: 'F2', dumpGeofenceId: null })
+      expect(s.ctx.units.get(DT)?.dumpGeofenceId).toBeNull()
+    })
+  })
+
+  it('onDumped tidak menghapus titik buang khusus yang lain di DB', async () => {
+    await withRollback(async (sql) => {
+      await openF2(sql)
+      const s = setup(sql)
+      const info = s.ctx.units.get(DT)
+      if (info) info.dumpGeofenceId = 'GF-DZ-T1'
+      await sql`UPDATE fleet_assignment SET dump_geofence_id = 'GF-DZ-B1' WHERE unit_id = ${DT} AND ended_at IS NULL`
+      s.dispatch.onDumped(DT)
+      await s.flush()
+      expect((await openAssignment(sql))?.dumpGeofenceId).toBe('GF-DZ-B1')
+    })
+  })
+
+  it('next_dump yang dibatalkan di DB sebelum muat selesai tidak mengubah assignment', async () => {
+    await withRollback(async (sql) => {
+      await openF2(sql)
+      const s = setup(sql)
+      const id = await insertOrder(sql, {
+        kind: 'next_dump',
+        fleetId: 'F2',
+        target: { dumpGeofenceId: 'GF-DZ-T1' },
+      })
+      s.dispatch.onLoadState(DT, false, at('01:59').getTime())
+      s.dispatch.onOrderAcked(id, DT, at('02:00').getTime(), OPR)
+      await s.flush()
+      await sql`UPDATE dispatch_order SET status = 'cancelled' WHERE id = ${id}`
+      s.dispatch.onLoadState(DT, true, at('02:10').getTime())
+      await s.flush()
+      expect((await order(sql, id))?.status).toBe('cancelled')
+      expect((await openAssignment(sql))?.dumpGeofenceId).toBeNull()
+    })
+  })
+
+  it('next_load: ritase berikutnya menutup assignment lama dan membuka fleet baru', async () => {
+    await withRollback(async (sql) => {
+      await openF2(sql)
+      await sql`UPDATE fleet_assignment SET dump_geofence_id = 'GF-DZ-T1' WHERE unit_id = ${DT} AND ended_at IS NULL`
+      const s = setup(sql)
+      const id = await insertOrder(sql, { kind: 'next_load', fleetId: 'F1' })
+      s.dispatch.onOrderAcked(id, DT, at('02:00').getTime(), OPR)
+      await s.flush()
+      expect((await openAssignment(sql))?.fleetId).toBe('F2')
+      s.dispatch.onCycle(DT, 'F2', at('02:20').getTime())
+      await s.flush()
+      expect((await order(sql, id))?.status).toBe('completed')
+      expect(await openAssignment(sql)).toEqual({ fleetId: 'F1', dumpGeofenceId: null })
+      expect(s.ctx.units.get(DT)?.fleetId).toBe('F1')
+    })
+  })
+
+  it('restart: init memuat next_dump yang sudah diterima dan belum berlaku', async () => {
+    await withRollback(async (sql) => {
+      await openF2(sql)
+      const id = await insertOrder(sql, {
+        kind: 'next_dump',
+        fleetId: 'F2',
+        target: { dumpGeofenceId: 'GF-DZ-T1' },
+        status: 'in_progress',
+        acknowledgedAt: at('02:00'),
+      })
+      const s = setup(sql)
+      await s.dispatch.init()
+      expect(s.dispatch.pendingFor(DT)).toEqual({ orderId: id, kind: 'next_dump' })
+      s.dispatch.onLoadState(DT, true, at('02:05').getTime()) // muatan pertama sesudah restart: cuma dicatat
+      s.dispatch.onLoadState(DT, false, at('02:15').getTime())
+      s.dispatch.onLoadState(DT, true, at('02:25').getTime())
+      await s.flush()
+      expect((await order(sql, id))?.status).toBe('completed')
+      expect((await openAssignment(sql))?.dumpGeofenceId).toBe('GF-DZ-T1')
     })
   })
 })

@@ -18,6 +18,7 @@ import {
   Spline,
 } from 'lucide-react'
 import Link from 'next/link'
+import { useSearchParams } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { EmptyState, ErrorState, LoadingRows, Skeleton } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
@@ -202,6 +203,15 @@ export function EditorView({
     },
     [features, zoomTo],
   )
+
+  // `?zone=<id>` (dari Cari cepat): pilih dan zoom ke geofence itu sekali per nilai, setelah data dimuat
+  const zoneParam = useSearchParams().get('zone')
+  const appliedZone = useRef<string | null>(null)
+  useEffect(() => {
+    if (!zoneParam || appliedZone.current === zoneParam || features.length === 0) return
+    appliedZone.current = zoneParam
+    select(zoneParam, true)
+  }, [zoneParam, features, select])
 
   const startNew = (shape: 'polygon' | 'circle', parent?: GfProps) => {
     setSelectedId(null)

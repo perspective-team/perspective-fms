@@ -10,9 +10,10 @@ import {
 } from '@fms/domain'
 import type { FleetWorldData, OpsEvent, SimFleetDef, SimRoadData, TelemetryV1, UnitStatus } from '@fms/shared'
 import { describe, expect, it } from 'vitest'
-import { repairTestRun, SimEngine } from './engine'
+import { fuelSenderReading, repairTestRun, SimEngine } from './engine'
 import { fleetWorldFromFiles } from './fleet-files'
 import { interpreterFromWorld } from './interpreter-factory'
+import { Rng } from './rng'
 import { geofenceInputsFromFiles, loadWorld, ringDestinations } from './world'
 
 /**
@@ -115,6 +116,35 @@ describe('simulator: dashcam (DMS)', () => {
       expect(m.speedKmh).toBeGreaterThan(0)
     }
   }, 60_000)
+})
+
+describe('simulator: sensor level tangki', () => {
+  it('bacaan bergoyang di sekitar level asli, kuantisasi 0,5% tangki, tetap 0..tangki', () => {
+    const rng = new Rng(42)
+    const reads = Array.from({ length: 500 }, () => fuelSenderReading(380, 760, true, rng))
+    const mean = reads.reduce((a, b) => a + b, 0) / reads.length
+    expect(Math.abs(mean - 380)).toBeLessThan(3)
+    expect(reads.some((r) => r !== reads[0])).toBe(true)
+    for (const r of reads) expect(Math.round(r / 3.8) * 3.8).toBeCloseTo(r, 6)
+    expect(fuelSenderReading(1, 760, true, new Rng(1))).toBeGreaterThanOrEqual(0)
+    expect(fuelSenderReading(760, 760, true, new Rng(1))).toBeLessThanOrEqual(760)
+  })
+
+  it('unit dengan tangki di master mengirim fuelLevelL, deterministik per seed', () => {
+    const world = loadWorld()
+    const start = shiftByDate('2026-11-05', 'DS').start.getTime()
+    const opts = { seed: 7, emitIntervalS: 2, randomEvents: false, randomWeather: false }
+    const run = () => {
+      const buf: TelemetryV1[] = []
+      new SimEngine(world, { telemetry: (m) => buf.push(m), ops: () => {} }, opts, start).advance(60)
+      return buf
+    }
+    const a = run()
+    const dt = a.filter((m) => m.unitId === 'DT-201')
+    expect(dt.length).toBeGreaterThan(0)
+    for (const m of dt) expect(m.fuelLevelL).toBeGreaterThan(0)
+    expect(run().map((m) => m.fuelLevelL)).toEqual(a.map((m) => m.fuelLevelL))
+  })
 })
 
 describe('simulator + interpreter 2 kotak', () => {
@@ -858,6 +888,128 @@ describe('simulator: fleet dari data yang disuntikkan', () => {
     expect(b.fleetId).toBe('F3')
     expect(b.pendingFleetId).toBeUndefined()
   }, 60_000)
+
+  describe('Assign dari detail unit', () => {
+    type U = NonNullable<ReturnType<SimEngine['units']['get']>>
+    const order = (kind: 'next_dump' | 'next_load' | 'dump_now', orderId: number, extra: object) =>
+      ({ cmd: 'order', unitId: 'DT-101', kind, orderId, execute: true, ...extra }) as const
+
+    function truck() {
+      const engine = new SimEngine(loadWorld(), sink, opts, start)
+      const u = engine.units.get('DT-101') as U
+      const until = (ok: () => boolean, max = 3 * 3600) => {
+        for (let i = 0; i < max && !ok(); i++) engine.advance(1)
+        expect(ok()).toBe(true)
+      }
+      return { engine, u, until }
+    }
+
+    it('next_dump saat kosong: muatan berikutnya ke titik baru, sesudah itu kembali ke titik fleet', () => {
+      const { engine, u, until } = truck()
+      until(() => u.phase === 'to_loader' && !u.loaded)
+      engine.command(order('next_dump', 501, { dumpNode: 'DP_T2' }))
+      expect(u.pendingDump).toEqual({ orderId: 501, node: 'DP_T2' })
+      until(() => u.phase === 'haul')
+      expect(u.path?.toNode).toBe('DP_T2')
+      expect(u.pendingDump).toBeNull()
+      expect(u.dumpOverride).toEqual({ fleetId: 'F1', node: 'DP_T2' })
+      until(() => !u.loaded)
+      expect(u.dumpOverride ?? null).toBeNull()
+      until(() => u.phase === 'haul')
+      expect(u.path?.toNode).toBe('DP_T1')
+    }, 60_000)
+
+    it('next_dump saat bermuatan: buang dulu di titik lama, baru muatan berikutnya ke titik baru', () => {
+      const { engine, u, until } = truck()
+      until(() => u.phase === 'haul')
+      engine.command(order('next_dump', 502, { dumpNode: 'DP_T2' }))
+      expect(u.path?.toNode).toBe('DP_T1')
+      until(() => !u.loaded)
+      expect(u.dumpOverride ?? null).toBeNull()
+      until(() => u.phase === 'haul')
+      expect(u.path?.toNode).toBe('DP_T2')
+    }, 60_000)
+
+    it('next_load saat kosong: tetap muat di excavator lama, pindah fleet sesudah buang', () => {
+      const { engine, u, until } = truck()
+      until(() => u.phase === 'to_loader' && !u.loaded)
+      engine.command(order('next_load', 503, { fleetId: 'F2' }))
+      expect(u.fleetId).toBe('F1')
+      until(() => u.phase === 'haul')
+      expect(u.fleetId).toBe('F1')
+      until(() => u.fleetId === 'F2')
+      expect(u.loaded).toBe(false)
+      expect(u.pendingLoadOrder ?? null).toBeNull()
+    }, 60_000)
+
+    it('dump_now: truk bermuatan langsung belok ke titik baru; truk kosong diabaikan', () => {
+      const { engine, u, until } = truck()
+      until(() => u.phase === 'haul')
+      engine.command(order('dump_now', 504, { dumpNode: 'DP_T2' }))
+      expect(u.path?.toNode).toBe('DP_T2')
+      expect(u.dumpOverride).toEqual({ fleetId: 'F1', node: 'DP_T2' })
+      until(() => !u.loaded)
+      expect(u.dumpOverride ?? null).toBeNull()
+
+      const t = engine.units.get('DT-102') as U
+      for (let i = 0; i < 3600 && t.loaded; i++) engine.advance(1)
+      engine.command({
+        cmd: 'order',
+        unitId: 'DT-102',
+        kind: 'dump_now',
+        orderId: 505,
+        execute: true,
+        dumpNode: 'DP_T2',
+      })
+      expect(t.dumpOverride ?? null).toBeNull()
+    }, 60_000)
+
+    it('pindah fleet menghapus titik buang khusus', () => {
+      const { engine, u, until } = truck()
+      until(() => u.phase === 'haul')
+      engine.command(order('dump_now', 506, { dumpNode: 'DP_T2' }))
+      // truk bermuatan: pindah fleet sesudah buang, muatan ini tetap ke titik khusus
+      engine.command({ cmd: 'assign_fleet', unitId: 'DT-101', fleetId: 'F2' })
+      expect(u.path?.toNode).toBe('DP_T2')
+      until(() => !u.loaded)
+      expect(u.fleetId).toBe('F2')
+      expect(u.dumpOverride ?? null).toBeNull()
+    }, 60_000)
+
+    it('Batalkan: next_dump dan next_load yang menunggu dilupakan', () => {
+      const { engine, u, until } = truck()
+      until(() => u.phase === 'to_loader' && !u.loaded)
+      engine.command(order('next_dump', 507, { dumpNode: 'DP_T2' }))
+      engine.command({ cmd: 'cancel_order', unitId: 'DT-101', orderId: 507 })
+      expect(u.pendingDump ?? null).toBeNull()
+      engine.command(order('next_load', 508, { fleetId: 'F2' }))
+      expect(u.pendingFleetId).toBe('F2')
+      engine.command({ cmd: 'cancel_order', unitId: 'DT-101', orderId: 508 })
+      expect(u.pendingFleetId).toBeUndefined()
+      until(() => u.phase === 'haul')
+      expect(u.path?.toNode).toBe('DP_T1')
+      until(() => !u.loaded)
+      until(() => u.phase === 'to_loader')
+      expect(u.fleetId).toBe('F1')
+    }, 60_000)
+
+    it('perintah baru menggantikan next_dump yang menunggu', () => {
+      const { engine, u, until } = truck()
+      until(() => u.phase === 'to_loader' && !u.loaded)
+      engine.command(order('next_dump', 509, { dumpNode: 'DP_T2' }))
+      engine.command(order('next_load', 510, { fleetId: 'F2' }))
+      expect(u.pendingDump ?? null).toBeNull()
+      expect(u.pendingLoadOrder).toBe(510)
+    }, 60_000)
+
+    it('reset() melupakan titik buang khusus', () => {
+      const { engine, u, until } = truck()
+      until(() => u.phase === 'haul')
+      engine.command(order('dump_now', 511, { dumpNode: 'DP_T2' }))
+      engine.command({ cmd: 'reset' })
+      expect(u.dumpOverride ?? null).toBeNull()
+    }, 60_000)
+  })
 
   it('truk breakdown dikeluarkan dari fleet: cuma pembukuan, setelah perbaikan ke PARK', () => {
     const engine = new SimEngine(loadWorld(), sink, opts, start)

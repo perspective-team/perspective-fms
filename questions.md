@@ -4,6 +4,12 @@ Catatan keputusan yang menunggu atau sudah dijawab Abel. Pertanyaan baru ditulis
 
 ## Terbuka
 
+Dari feedback tes manual 7 Des (`feat/meeting-marco`):
+
+- **Teks 'Waste' / 'Product' di Master Data > Material** (`master/material-tab.tsx`): tampil Bahasa Inggris tanpa `tr()`. Asumsi: istilah tambang yang sengaja dibiarkan Inggris; diganti kalau Abel mau.
+- **Papan Dispatch di laptop 768 px**: kartu info fleet cuma menempel di layar setinggi >= 720 px (kartunya sekitar 300 px). Asumsi: laptop kecil tetap tampilan lama.
+- **Hasil cari cepat Fleet**: membuka Setting fleet tersaring ke fleet itu, dialog Ubah belum langsung terbuka. Asumsi: cukup.
+
 Dari profil nikel WBN (1 Des, `feat/nickel-wbn-seed`, rencana `docs/superpowers/plans/2026-12-01-nickel-wbn-seed.md`):
 
 - **Jam shift WBN**: Excel cuma tulis D/S dan N/S, tiap shift 12 jam. Asumsi: 06:00 dan 18:00 WIT.

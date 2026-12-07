@@ -18,7 +18,9 @@ import {
 import {
   type CycleRecord,
   engineSecondsBetween,
+  type FuelLevelState,
   fmtSpeed,
+  fuelLevelView,
   type Interpretation,
   OVERSPEED_LABEL,
   type OverspeedEvent,
@@ -26,6 +28,7 @@ import {
   refuelDeviationPct,
   shiftAt,
   shiftByDate,
+  smoothFuelLevel,
   statusAfterRepair,
 } from '@fms/domain'
 import type {
@@ -40,7 +43,7 @@ import type {
   UnitLive,
   UnitStatus,
 } from '@fms/shared'
-import { CHANNELS } from '@fms/shared'
+import { CHANNELS, isHauler } from '@fms/shared'
 import type { Redis } from '@fms/shared/redis'
 import {
   type Ctx,
@@ -69,6 +72,8 @@ export type LiveUnit = {
   payload: number | null
   fuelLph: number | null
   fuelTotal: number | null
+  /** level tangki dari sensor, sudah dihaluskan; opsional supaya snapshot lama tetap aman */
+  fuelLevel?: FuelLevelState
   hm: number | null
   activity: UnitActivity | null
   loaded: boolean
@@ -150,6 +155,8 @@ export function opsDedupeExtra(e: OpsEvent): string {
     case 'operator_session':
       return `${e.operatorId}:${e.hold ?? false}:${e.sessionId}`
     case 'order_acked':
+    case 'order_created':
+    case 'order_cancelled':
       return String(e.orderId)
     case 'weather_changed':
       return e.condition
@@ -404,8 +411,12 @@ export class Processor {
       cls: info.cls,
       fleetId: info.fleetId,
       opStatus: u.opStatus,
+      // titik buang khusus truk (Assign) menggantikan titik buang fleet
       targets: fleet
-        ? { loadGeofenceId: fleet.loadGeofenceId, dumpGeofenceId: fleet.dumpGeofenceId }
+        ? {
+            loadGeofenceId: fleet.loadGeofenceId,
+            dumpGeofenceId: info.dumpGeofenceId ?? fleet.dumpGeofenceId,
+          }
         : undefined,
     })
     if (!r) return
@@ -434,8 +445,12 @@ export class Processor {
     u.ovs = r.overspeedActive
     // sensor payload (PLM / timbangan) lebih dipercaya dari logika geofence kalau sampel membawanya (F-7)
     u.loaded = t.payload != null ? t.payload >= PAYLOAD_LOADED_MIN : r.loaded
+    // Next to dump berlaku di muat selesai berikutnya (kosong jadi bermuatan)
+    if (isHauler(info.cls)) this.dispatch?.onLoadState(u.id, u.loaded, ts)
     if (t.fuelInLph != null && t.fuelOutLph != null) u.fuelLph = Math.max(0, t.fuelInLph - t.fuelOutLph)
     if (t.fuelTotalL != null) u.fuelTotal = t.fuelTotalL
+    const tankL = info.specs.tank_l
+    if (t.fuelLevelL != null && tankL) u.fuelLevel = smoothFuelLevel(u.fuelLevel, t.fuelLevelL, ts, tankL)
     if (u.opStatus === 'breakdown') this.addBreakdownEngine(u, engineSecondsBetween(u.lastTs, ts, t.ignition))
     u.lastTs = ts
 
@@ -660,8 +675,11 @@ export class Processor {
     const shift = shiftAt(new Date(c.dumpEndAt))
     const opId = this.operatorFor(u.id, c.dumpEndAt)
     const key = `${shift.shiftDate}:${shift.code}`
+    if (c.status === 'valid') this.dispatch?.onCycle(u.id, fleetId, c.dumpEndAt, c.dumpGeofenceId)
+    // truk benar-benar buang ("muat tanpa buang" tidak): titik buang khusus selesai. Sesudah onCycle supaya
+    // Dumping langsung dicek dulu terhadap area buangnya
+    if (isHauler(info.cls) && c.suspectReason !== 'load_without_dump') this.dispatch?.onDumped(u.id)
     if (c.status === 'valid') {
-      this.dispatch?.onCycle(u.id, fleetId, c.dumpEndAt)
       if (u.ritShiftKey !== key) {
         u.ritShiftKey = key
         u.rit = 0
@@ -830,9 +848,20 @@ export class Processor {
       }
       case 'fleet_assigned': {
         const info = this.ctx.units.get(e.unitId)
-        if (info) info.fleetId = e.fleetId
+        if (info) {
+          info.fleetId = e.fleetId
+          // assignment baru: titik buang khusus kembali ke titik buang fleet
+          info.dumpGeofenceId = null
+        }
         return
       }
+      case 'order_created':
+        // perintah baru menggantikan Assign yang belum berlaku (web sudah membatalkannya di DB)
+        this.dispatch?.onOrderGone(e.unitId, null, e.orderId)
+        return
+      case 'order_cancelled':
+        this.dispatch?.onOrderGone(e.unitId, e.orderId)
+        return
       case 'refuel_recorded':
         return this.onRefuel(e, ts)
       case 'order_acked':
@@ -1189,6 +1218,7 @@ export class Processor {
     for (const u of this.units.values()) {
       if (u.lastTs === 0) continue
       const info = this.ctx.units.get(u.id)
+      const fuel = u.fuelLevel ? fuelLevelView(u.fuelLevel.l, info?.specs.tank_l) : null
       out.push({
         id: u.id,
         // 6 desimal = sekitar 0,1 m, cukup untuk peta; payload SSE per unit lebih kecil (#26)
@@ -1205,6 +1235,8 @@ export class Processor {
         lim: u.limit,
         ovs: u.ovs,
         rit: u.ritShiftKey === shiftKey ? u.rit : 0,
+        // tanpa bacaan sensor field tidak ada sama sekali (UI tampil '-'), worker tidak mengarang angka
+        ...(fuel && { fuel: fuel.pct, fuelL: fuel.liters }),
       })
     }
     return out

@@ -73,14 +73,19 @@ export async function loadFleetWorld(sql: Sql): Promise<FleetWorldData> {
     calibration: r.calibration,
   }))
 
-  const asg = await sql<{ unitId: string; fleetId: string | null }[]>`
-    SELECT u.id AS unit_id, fa.fleet_id
+  const asg = await sql<{ unitId: string; fleetId: string | null; dumpNode: string | null }[]>`
+    SELECT u.id AS unit_id, fa.fleet_id, og.node_id AS dump_node
     FROM unit u
     LEFT JOIN fleet_assignment fa ON fa.unit_id = u.id AND fa.ended_at IS NULL
+    LEFT JOIN geofence og ON og.id = fa.dump_geofence_id
     WHERE u.class = ANY(${HAULER_CLASSES}::text[])
     ORDER BY u.id`
   const assignments: Record<string, string | null> = {}
-  for (const a of asg) assignments[a.unitId] = a.fleetId
+  const dumpOverrides: Record<string, string> = {}
+  for (const a of asg) {
+    assignments[a.unitId] = a.fleetId
+    if (a.dumpNode) dumpOverrides[a.unitId] = a.dumpNode
+  }
 
   const payloads: Record<string, Record<string, number>> = {}
   for (const p of await loadModelPayloads(sql)) {
@@ -111,7 +116,7 @@ export async function loadFleetWorld(sql: Sql): Promise<FleetWorldData> {
     nodes: nodes.map((n) => ({ id: n.id, kind: n.kind, name: n.name, coordinates: n.geometry.coordinates })),
     signs,
   }
-  return { fleets, assignments, payloads, roads }
+  return { fleets, assignments, payloads, dumpOverrides, roads }
 }
 
 export type FleetRecord = {
