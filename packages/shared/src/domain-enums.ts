@@ -1,3 +1,19 @@
+/**
+ * Pilihan warna way point di Site Editor: nama token, bukan hex, supaya ikut tema dan aturan
+ * "warna cuma lewat token". Palet grafik dipakai karena sudah lolos tes buta warna dan tidak
+ * bertabrakan arti dengan warna status unit. `gf-waypoint` = bawaan.
+ */
+export const WAYPOINT_COLORS = [
+  'gf-waypoint',
+  'chart-1',
+  'chart-2',
+  'chart-3',
+  'chart-4',
+  'chart-5',
+  'chart-6',
+] as const
+export type WaypointColor = (typeof WAYPOINT_COLORS)[number]
+
 export const UNIT_STATUSES = ['operating', 'delay', 'standby', 'breakdown', 'maintenance', 'offline'] as const
 export type UnitStatus = (typeof UNIT_STATUSES)[number]
 

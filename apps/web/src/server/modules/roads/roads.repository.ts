@@ -80,6 +80,79 @@ export async function insertNode(
             ST_SetSRID(ST_MakePoint(${n.lonlat[0]}, ${n.lonlat[1]}), 4326))`
 }
 
+/** Simpul untuk diubah, dikunci sampai transaksi selesai. */
+export async function nodeForUpdate(
+  tx: Tx,
+  id: string,
+): Promise<{
+  id: string
+  kind: string
+  name: string
+  source: string
+  props: Record<string, unknown>
+} | null> {
+  const [r] = await tx<
+    { id: string; kind: string; name: string; source: string; props: Record<string, unknown> }[]
+  >`SELECT id, kind, name, source, props FROM road_node WHERE id = ${id} FOR UPDATE`
+  return r ?? null
+}
+
+/** ID ruas yang menempel di simpul ini (ujung awal atau akhir). */
+export async function segmentIdsAtNode(tx: Tx, nodeId: string): Promise<string[]> {
+  const rows = await tx<{ id: string }[]>`
+    SELECT id FROM road_segment WHERE from_node = ${nodeId} OR to_node = ${nodeId} ORDER BY id`
+  return rows.map((r) => r.id)
+}
+
+/**
+ * Simpul digeser: ujung tiap ruas yang menempel ikut pindah (`ST_SetPoint`), lalu panjangnya dihitung
+ * ulang. Titik tengah garis dibiarkan, jadi bentuk ruasnya tetap, cuma ujungnya yang nempel simpul baru.
+ * Ruas melingkar (from_node = to_node) kedua ujungnya ikut.
+ */
+export async function moveNodeGeom(
+  tx: Tx,
+  nodeId: string,
+  lon: number,
+  lat: number,
+  props: Record<string, unknown>,
+) {
+  await tx`
+    UPDATE road_node SET geom = ST_SetSRID(ST_MakePoint(${lon}, ${lat}), 4326),
+                         props = ${tx.json(props as never)}, updated_at = now()
+    WHERE id = ${nodeId}`
+  await tx`
+    UPDATE road_segment s SET
+      geom = CASE
+               WHEN s.from_node = ${nodeId} AND s.to_node = ${nodeId}
+                 THEN ST_SetPoint(ST_SetPoint(s.geom, 0, n.geom), -1, n.geom)
+               WHEN s.from_node = ${nodeId} THEN ST_SetPoint(s.geom, 0, n.geom)
+               ELSE ST_SetPoint(s.geom, -1, n.geom)
+             END,
+      updated_at = now()
+    FROM road_node n
+    WHERE n.id = ${nodeId} AND (s.from_node = ${nodeId} OR s.to_node = ${nodeId})`
+  await tx`
+    UPDATE road_segment SET length_m = round(ST_Length(geom::geography)::numeric, 1)
+    WHERE from_node = ${nodeId} OR to_node = ${nodeId}`
+}
+
+/**
+ * STA manual dan rambu di ruas yang ikut berubah: offset dijaga tidak melebihi panjang ruas yang baru,
+ * lalu titiknya ditaruh ulang di garis baru pada offset itu. Tanpa ini rambu menggantung di posisi lama.
+ */
+export async function replacePointsAtNode(tx: Tx, nodeId: string) {
+  await tx`
+    UPDATE road_point p SET
+      offset_m = least(p.offset_m, round(ST_Length(s.geom::geography)::numeric, 1)),
+      geom = ST_LineInterpolatePoint(
+               s.geom,
+               CASE WHEN ST_Length(s.geom::geography) = 0 THEN 0
+                    ELSE least(p.offset_m::float8 / ST_Length(s.geom::geography), 1) END),
+      updated_at = now()
+    FROM road_segment s
+    WHERE s.id = p.segment_id AND (s.from_node = ${nodeId} OR s.to_node = ${nodeId})`
+}
+
 export async function insertSegment(
   tx: Tx,
   s: {
@@ -220,9 +293,10 @@ export async function audit(
   action: string,
   id: string,
   data: Record<string, unknown>,
+  entity: 'road_segment' | 'road_node' = 'road_segment',
 ) {
   await tx`INSERT INTO audit_log (actor, action, entity, entity_id, data)
-           VALUES (${actor}, ${action}, 'road_segment', ${id}, ${tx.json(data as never)})`
+           VALUES (${actor}, ${action}, ${entity}, ${id}, ${tx.json(data as never)})`
 }
 
 // ------------------------------------------------- titik di jalan (STA manual; rambu menyusul di S5)

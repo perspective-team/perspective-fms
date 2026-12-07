@@ -2,6 +2,7 @@
 
 import { fmtNumber } from '@fms/domain'
 import { AlertTriangle, MapPin, PencilLine, RefreshCw, SquareDashed, Trash2 } from 'lucide-react'
+import { useEffect, useRef } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { LabelText } from '@/components/ui/label'
@@ -18,6 +19,8 @@ export type GfForm = {
   materialCode: string
   loaderUnitId: string
   isActive: boolean
+  /** request material: processor darurat di tempat */
+  urgent: boolean
   /** titik henti truk pilihan admin ('' = otomatis, simpul terdekat) */
   stopNode: string
 }
@@ -57,6 +60,7 @@ const selectCls =
 export function formProblem(f: GfForm, draft: Draft | null): string | null {
   if (f.name.trim().length < 3) return tr('Isi nama minimal 3 huruf.')
   if (f.type === 'speed_zone' && !f.speedLimitKmh) return tr('Zona speed wajib punya batas speed.')
+  if (f.urgent && !f.materialCode) return tr('Request material wajib punya material.')
   const lim = Number(f.speedLimitKmh)
   if (f.speedLimitKmh && (!Number.isInteger(lim) || lim < 5 || lim > 80))
     return tr('Batas speed 5 sampai 80 km/jam.')
@@ -70,6 +74,12 @@ export function GeofenceForm(p: Props) {
   const { form: f, onChange } = p
   const set = <K extends keyof GfForm>(k: K, v: GfForm[K]) => onChange({ ...f, [k]: v })
   const problem = formProblem(f, p.draft)
+  // bentuk baru selesai digambar: kursor langsung di kolom Nama, jadi nama diminta tanpa dialog
+  const nameRef = useRef<HTMLInputElement>(null)
+  const justDrawn = p.isNew && p.draft?.closed === true
+  useEffect(() => {
+    if (justDrawn) nameRef.current?.focus()
+  }, [justDrawn])
   const area = p.draft?.closed ? areaM2(p.draft) : 0
   // kotak destination: tipe, area kerja, material, excavator, dan batas speed terkunci
   const isDest = f.type === 'destination'
@@ -96,6 +106,7 @@ export function GeofenceForm(p: Props) {
           <LabelText required>{tr('Nama')}</LabelText>
           <Input
             id="gf-name"
+            ref={nameRef}
             aria-required
             value={f.name}
             onChange={(e) => set('name', e.target.value)}
@@ -236,6 +247,21 @@ export function GeofenceForm(p: Props) {
                 {tr('Gambar kotak destination')}
               </Button>
             )}
+          </div>
+        ) : null}
+        {f.type === 'dumping' ? (
+          <div className="flex items-center justify-between gap-3 text-ui text-ink">
+            <span>
+              {tr('Request material')}
+              <span className="block text-label text-ink-3">
+                {tr('Processor darurat di tempat, tanpa kotak destination')}
+              </span>
+            </span>
+            <Switch
+              checked={f.urgent}
+              onCheckedChange={(v) => set('urgent', v)}
+              aria-label={tr('Request material')}
+            />
           </div>
         ) : null}
         <div className="flex items-center justify-between gap-3 text-ui text-ink">

@@ -39,6 +39,10 @@
   --shift-ds: #d95926;
   --shift-ns: #3987e5;
   --gf-loading: #e5484d;
+  /* infra free draw (workshop, pit stop, fuel station): merah tua, beda dari area front */
+  --gf-infra: #b4353a;
+  /* persimpangan di Site Editor: cyan, beda dari sorotan terpilih --map-select */
+  --gf-intersection: #22b8cf;
   --gf-dumping: var(--chart-6);
   --gf-destination: #f0c419;
   --gf-waypoint: var(--info);
@@ -94,6 +98,8 @@
   --shift-ds: #eb6834;
   --shift-ns: #2a78d6;
   --gf-loading: #cf3a3f;
+  --gf-infra: #9c2a2e;
+  --gf-intersection: #0e7490;
   --gf-dumping: var(--chart-6);
   --gf-destination: #b8920a;
   --gf-waypoint: var(--info);
@@ -142,6 +148,8 @@
   --shift-ds: #c9531f;
   --shift-ns: #1d6fd1;
   --gf-loading: #c8343a;
+  --gf-infra: #8f2226;
+  --gf-intersection: #0b5e73;
   --gf-destination: #a07c00;
   --map-select: #0891b2;
   --map-select-casing: #ffffff;

@@ -4,7 +4,7 @@
  * Ikon alat tampak atas, digambar di canvas per status (warna dari token) dan didaftarkan ke MapLibre.
  * Ikon menghadap utara (atas), diputar sesuai heading oleh layer. Truk bermuatan: bak terisi; kosong: outline.
  */
-import type { UnitClass, UnitStatus } from '@fms/shared'
+import { type UnitClass, type UnitStatus, WAYPOINT_COLORS, type WaypointColor } from '@fms/shared'
 import type { Map as MlMap } from 'maplibre-gl'
 import type { ThemeColors } from '@/lib/theme-colors'
 import { SPRITE_SVGS } from './truck-sprites'
@@ -574,6 +574,40 @@ function makeKmPost(colors: ThemeColors, major: boolean): ImageData {
   return c.getImageData(0, 0, cv.width, cv.height)
 }
 
+/**
+ * Hexagon way point: wajah warna token pilihan, tepi warna latar supaya terbaca di atas jalan dan citra.
+ * Satu gambar per warna (`wp-<token>`), dibuat saat dipakai lewat `styleimagemissing`.
+ */
+function makeWaypoint(colors: ThemeColors, token: WaypointColor): ImageData {
+  const scale = 2
+  const R = 9
+  const S = (R + 2) * 2
+  const cv = document.createElement('canvas')
+  cv.width = S * scale
+  cv.height = S * scale
+  const c = cv.getContext('2d') as CanvasRenderingContext2D
+  c.scale(scale, scale)
+  c.beginPath()
+  // sudut datar di atas: titik pertama di 30 derajat, hexagon berdiri seperti rambu
+  for (let i = 0; i < 6; i++) {
+    const a = (Math.PI / 180) * (30 + i * 60)
+    const x = S / 2 + R * Math.cos(a)
+    const y = S / 2 + R * Math.sin(a)
+    if (i === 0) c.moveTo(x, y)
+    else c.lineTo(x, y)
+  }
+  c.closePath()
+  c.fillStyle = colors[token]
+  c.fill()
+  c.strokeStyle = colors.bg
+  c.lineWidth = 2
+  c.stroke()
+  return c.getImageData(0, 0, cv.width, cv.height)
+}
+
+/** ID gambar hexagon way point untuk `icon-image`. */
+export const waypointIconId = (token: string) => `wp-${token}`
+
 /** Arsir diagonal 45 derajat untuk area terlarang. */
 function makeHatch(colors: ThemeColors): ImageData {
   const S = 12
@@ -648,6 +682,8 @@ for (const t of [...Object.keys(SIGN_GLYPH), 'stop'])
 MAKERS.set('km', (c) => ({ data: makeKmPost(c, false), pixelRatio: 2 }))
 MAKERS.set('km-major', (c) => ({ data: makeKmPost(c, true), pixelRatio: 2 }))
 MAKERS.set('hatch', (c) => ({ data: makeHatch(c), pixelRatio: 1 }))
+for (const t of WAYPOINT_COLORS)
+  MAKERS.set(waypointIconId(t), (c) => ({ data: makeWaypoint(c, t), pixelRatio: 2 }))
 MAKERS.set('camera', (c) => ({ data: makeCamera(c), pixelRatio: 2 }))
 
 /** Gambar yang sudah jadi, per tema, dipakai ulang semua peta selama sesi (menggambar ~80 ikon ~250 ms). */

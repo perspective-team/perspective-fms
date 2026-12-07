@@ -29,6 +29,8 @@ export const TOKEN_NAMES = [
   'gf-loading',
   'gf-dumping',
   'gf-destination',
+  'gf-infra',
+  'gf-intersection',
   'gf-waypoint',
   'road-fill',
   'road-casing',

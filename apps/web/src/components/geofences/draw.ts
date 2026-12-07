@@ -1,5 +1,5 @@
 /** Helper geometri editor geofence. Ring disimpan terbuka (tanpa titik penutup) selama diedit. */
-import { circle, distance, kinks, pointToPolygonDistance, polygon } from '@turf/turf'
+import { circle, distance, kinks, pointToPolygonDistance, polygon, simplify } from '@turf/turf'
 import type { MultiPolygon, Polygon } from 'geojson'
 
 /** Jarak maksimal titik henti dari tepi area (m), sama dengan `NODE_SNAP_MAX_M` server. */
@@ -165,6 +165,40 @@ export function draftFromFeature(
   if (!outer) return null
   const draft: Draft = { shape: 'polygon', ring: outer.slice(0, -1), closed: true }
   return rest.length ? { ...draft, others: rest.map((r) => r.slice(0, -1)) } : draft
+}
+
+/**
+ * Ring persegi dari dua sudut berlawanan (alat Persegi), sejajar sumbu. Dipakai untuk kotak
+ * destination dan area berbentuk kotak, yang dengan alat polygon butuh 4 klik dan sudutnya tidak siku.
+ */
+export function rectRing(a: LngLat, b: LngLat): LngLat[] {
+  return [
+    [a[0], a[1]],
+    [b[0], a[1]],
+    [b[0], b[1]],
+    [a[0], b[1]],
+  ].map((p) => round(p as LngLat))
+}
+
+/** Batas titik ring geofence di API (`ringSchema`: 4 sampai 201 titik termasuk titik penutup). */
+export const RING_MAX_POINTS = 200
+
+/**
+ * Ring dari goresan pensil (infra free draw). Disederhanakan sampai paling banyak `RING_MAX_POINTS`
+ * titik: toleransi mulai ~1 m lalu dinaikkan dua kali tiap putaran sampai jumlah titiknya masuk batas.
+ * Ring tetap terbuka (tanpa titik penutup), sama dengan draft lain. null kalau goresannya kurang dari
+ * 3 titik. Hasil sederhana bisa saling silang: `selfIntersects` yang memperingatkan, server menolak.
+ */
+export function freehandRing(trace: LngLat[]): LngLat[] | null {
+  if (trace.length < 3) return null
+  let ring = trace.map(round)
+  for (let tol = 0.00001; ring.length > RING_MAX_POINTS && tol < 0.01; tol *= 2) {
+    const closed = [...ring, ring[0] as LngLat]
+    const outer = (simplify(polygon([closed]), { tolerance: tol }).geometry.coordinates[0] ?? []) as LngLat[]
+    if (outer.length < 4) break
+    ring = outer.slice(0, -1).map(round)
+  }
+  return ring.length >= 3 ? ring.slice(0, RING_MAX_POINTS) : null
 }
 
 /** Batas titik garis jalan di API (`createRoadSchema`). */

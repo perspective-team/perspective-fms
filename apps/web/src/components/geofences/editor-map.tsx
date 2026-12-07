@@ -21,11 +21,13 @@ import { readThemeColors } from '@/lib/theme-colors'
 import {
   type Draft,
   distanceM,
+  freehandRing,
   handleCorners,
   insertAt,
   type LngLat,
   midpoints,
   openRing,
+  rectRing,
   removeAt,
   ringCenter,
   scaleFactor,
@@ -35,13 +37,24 @@ import {
   translateRing,
 } from './draw'
 
-export type Tool = 'select' | 'polygon' | 'circle' | 'edit' | 'route' | 'road' | 'sta' | 'sign'
+export type Tool =
+  | 'select'
+  | 'polygon'
+  | 'circle'
+  | 'rect'
+  | 'pencil'
+  | 'edit'
+  | 'route'
+  | 'road'
+  | 'sta'
+  | 'sign'
 
 const KEEP = new Set([
   'background',
   'basemap',
   'bench-crest',
   'dump-crest',
+  'gf-loader-icon',
   'road-casing',
   'road-fill',
   'road-name',
@@ -66,6 +79,9 @@ type Props = {
   route?: LineString | null
   routeNodes?: string[]
   onNodeClick?: (nodeId: string) => void
+  /** way point bisa diseret (tab Road, alat pilih): simpul tergambar dan bisa dipindah */
+  nodesDraggable?: boolean
+  onNodeMove?: (nodeId: string, lonlat: LngLat) => void
   /** tab Jalan: titik jalan yang sedang digambar, klik tambah titik, klik dua kali selesai */
   roadDraft?: [number, number][]
   /** garis jalan dihaluskan (Catmull-Rom) di pratinjau, sama dengan yang disimpan */
@@ -235,6 +251,7 @@ export function EditorMap(props: Props) {
     tool,
     route,
     routeNodes,
+    nodesDraggable = false,
     focus,
     trail,
     roads,
@@ -262,6 +279,12 @@ export function EditorMap(props: Props) {
   const live = useRef(props)
   live.current = props
   const cursor = useRef<LngLat | null>(null)
+  // goresan pensil yang sedang jalan (null = tidak sedang menggores)
+  const trace = useRef<LngLat[] | null>(null)
+  // way point yang sedang diseret (null = tidak sedang menyeret)
+  const dragNode = useRef<string | null>(null)
+  // sudut pertama persegi yang sedang ditarik (null = tidak sedang menarik)
+  const rectStart = useRef<LngLat | null>(null)
   const drag = useRef<
     | { role: 'vertex' | 'center' | 'radius'; i: number }
     | { role: 'body'; from: LngLat; ring: LngLat[] }
@@ -305,6 +328,10 @@ export function EditorMap(props: Props) {
       const c = readThemeColors()
       const style = buildStyle(meta, c, theme, false, 12, siteRef.current)
       style.layers = style.layers.filter((l) => KEEP.has(l.id))
+      // jalan biru cuma di editor: penanda objek yang bisa diedit. Peta lain tetap krem.
+      // Patok STA ikut biru yang sama (--gf-waypoint = --info).
+      const roadFill = style.layers.find((l) => l.id === 'road-fill')
+      if (roadFill?.type === 'line') roadFill.paint = { ...roadFill.paint, 'line-color': c.info }
       style.sources.geofences = { type: 'geojson', data: EMPTY, promoteId: 'id' }
       style.sources.draft = { type: 'geojson', data: EMPTY }
       style.sources.nodes = { type: 'geojson', data: '/map/road-nodes.geojson', promoteId: 'id' }
@@ -477,21 +504,30 @@ export function EditorMap(props: Props) {
           layout: { 'line-cap': 'round', 'line-join': 'round' },
           paint: { 'line-color': c.accent, 'line-width': 5 },
         },
+        // persimpangan selalu tergambar: titik cyan kecil, beda dari simpul yang bisa dipilih
         {
-          id: 'ed-nodes',
+          id: 'ed-junction',
           type: 'circle',
           source: 'nodes',
-          layout: { visibility: 'none' },
+          filter: ['==', ['get', 'kind'], 'junction'],
           paint: {
-            'circle-radius': ['case', ['boolean', ['feature-state', 'picked'], false], 8, 5],
-            'circle-color': [
-              'case',
-              ['boolean', ['feature-state', 'picked'], false],
-              c.accent,
-              c['surface-3'],
-            ],
-            'circle-stroke-color': c.ink,
-            'circle-stroke-width': 1.5,
+            'circle-radius': ['interpolate', ['linear'], ['zoom'], 13, 2.5, 17, 5],
+            'circle-color': c['gf-intersection'],
+            'circle-stroke-color': c.bg,
+            'circle-stroke-width': 1,
+          },
+        },
+        // way point: hexagon, warna dari props simpul (bawaan --gf-waypoint), membesar kalau terpilih
+        {
+          id: 'ed-nodes',
+          type: 'symbol',
+          source: 'nodes',
+          layout: {
+            visibility: 'none',
+            'icon-image': ['concat', 'wp-', ['coalesce', ['get', 'color'], 'gf-waypoint']],
+            'icon-size': ['case', ['boolean', ['feature-state', 'picked'], false], 1.3, 1],
+            'icon-allow-overlap': true,
+            'icon-ignore-placement': true,
           },
         },
         {
@@ -880,6 +916,70 @@ export function EditorMap(props: Props) {
         drag.current = null
         m.dragPan.enable()
       })
+      // persegi: tekan di satu sudut, tarik, lepas di sudut seberang. Tarikan di bawah 8 px dibatalkan.
+      m.on('mousedown', (e: MapMouseEvent) => {
+        if (live.current.tool !== 'rect') return
+        m.dragPan.disable()
+        rectStart.current = at(e)
+      })
+      m.on('mousemove', (e: MapMouseEvent) => {
+        const a = rectStart.current
+        if (live.current.tool !== 'rect' || !a) return
+        setDraft({ shape: 'polygon', ring: rectRing(a, at(e)), closed: false })
+      })
+      m.on('mouseup', (e: MapMouseEvent) => {
+        const a = rectStart.current
+        if (!a) return
+        rectStart.current = null
+        m.dragPan.enable()
+        const p0 = m.project(a)
+        const far = Math.hypot(p0.x - e.point.x, p0.y - e.point.y) >= 8
+        setDraft(far ? { shape: 'polygon', ring: rectRing(a, at(e)), closed: true } : null)
+      })
+      // pensil (infra free draw): tekan, gores, lepas. Titik baru tiap 8 px supaya state tidak dibanjiri.
+      m.on('mousedown', (e: MapMouseEvent) => {
+        if (live.current.tool !== 'pencil') return
+        m.dragPan.disable()
+        trace.current = [at(e)]
+        setDraft({ shape: 'polygon', ring: [at(e)], closed: false })
+      })
+      m.on('mousemove', (e: MapMouseEvent) => {
+        const t = trace.current
+        if (live.current.tool !== 'pencil' || !t) return
+        const last = t[t.length - 1]
+        if (last) {
+          const a = m.project(last)
+          if (Math.hypot(a.x - e.point.x, a.y - e.point.y) < 8) return
+        }
+        t.push(at(e))
+        setDraft({ shape: 'polygon', ring: [...t], closed: false })
+      })
+      // seret way point: tekan di hexagon, lepas di tujuan. Tidak ada pratinjau, posisi baru datang
+      // dari refetch sesudah server selesai, supaya tidak ada state posisi ganda di klien.
+      m.on('mousedown', 'ed-nodes', (e: MapLayerMouseEvent) => {
+        const id = e.features?.[0]?.id
+        if (!live.current.nodesDraggable || id === undefined) return
+        e.preventDefault()
+        dragNode.current = String(id)
+        m.dragPan.disable()
+        m.getCanvas().style.cursor = 'grabbing'
+      })
+      m.on('mouseup', (e: MapMouseEvent) => {
+        const id = dragNode.current
+        if (!id) return
+        dragNode.current = null
+        m.dragPan.enable()
+        m.getCanvas().style.cursor = ''
+        live.current.onNodeMove?.(id, [e.lngLat.lng, e.lngLat.lat])
+      })
+      m.on('mouseup', () => {
+        const t = trace.current
+        if (!t) return
+        trace.current = null
+        m.dragPan.enable()
+        const ring = freehandRing(t)
+        setDraft(ring ? { shape: 'polygon', ring, closed: true } : null)
+      })
       m.on('click', 'ed-draft-mid', (e: MapLayerMouseEvent) => {
         const d = live.current.draft
         const f = e.features?.[0]
@@ -1067,15 +1167,24 @@ export function EditorMap(props: Props) {
     const m = map.current
     if (!ready || !m) return
     m.getCanvas().style.cursor =
-      tool === 'polygon' || tool === 'circle' || tool === 'road' || tool === 'sta' || tool === 'sign'
+      tool === 'polygon' ||
+      tool === 'circle' ||
+      tool === 'rect' ||
+      tool === 'pencil' ||
+      tool === 'road' ||
+      tool === 'sta' ||
+      tool === 'sign'
         ? 'crosshair'
         : ''
-    const vis = tool === 'route' ? 'visible' : 'none'
+    const vis = tool === 'route' || nodesDraggable ? 'visible' : 'none'
     m.setLayoutProperty('ed-nodes', 'visibility', vis)
     m.setLayoutProperty('ed-nodes-label', 'visibility', vis)
     m.setLayoutProperty('ed-gf-fill', 'visibility', tool === 'route' ? 'none' : 'visible')
     m.setLayoutProperty('ed-gf-line', 'visibility', tool === 'route' ? 'none' : 'visible')
-  }, [ready, tool])
+    // layer dari buildStyle, bukan punya editor: dijaga seperti di site-map kalau filter KEEP berubah
+    if (m.getLayer('gf-loader-icon'))
+      m.setLayoutProperty('gf-loader-icon', 'visibility', tool === 'route' ? 'none' : 'visible')
+  }, [ready, tool, nodesDraggable])
 
   // rute
   useEffect(() => {

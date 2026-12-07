@@ -56,6 +56,8 @@ export type RoadNodeRow = {
   name: string
   elevRl: number | null
   source: 'site' | 'editor'
+  /** `color` = nama token warna way point dari Site Editor (lihat `WAYPOINT_COLORS`) */
+  props: Record<string, unknown>
   geometry: { type: 'Point'; coordinates: [number, number] }
 }
 
@@ -86,7 +88,8 @@ export async function loadRoadSegments(sql: Db | DbTx): Promise<RoadSegmentRow[]
 
 export async function loadRoadNodes(sql: Db | DbTx): Promise<RoadNodeRow[]> {
   return sql<RoadNodeRow[]>`
-    SELECT id, kind, name, elev_rl, source, ST_AsGeoJSON(geom)::jsonb AS geometry FROM road_node ORDER BY id`
+    SELECT id, kind, name, elev_rl, source, props, ST_AsGeoJSON(geom)::jsonb AS geometry
+    FROM road_node ORDER BY id`
 }
 
 /** Sidik jari jaringan jalan (jumlah baris + updated_at terbaru ruas dan simpul): berubah tiap jalan diedit. */

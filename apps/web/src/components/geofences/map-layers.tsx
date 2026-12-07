@@ -161,8 +161,12 @@ export function MapLayers({
             </li>
           ))}
           <li className="flex items-center gap-2">
-            <LineSwatch fill="bg-road-fill" edge="ring-road-casing" />
+            <LineSwatch fill="bg-info" edge="ring-road-casing" />
             {tr('Road')}
+          </li>
+          <li className="flex items-center gap-2">
+            <span aria-hidden className="size-2 shrink-0 rounded-full bg-gf-intersection ring-1 ring-bg" />
+            {tr('Persimpangan')}
           </li>
           {inactiveRoads ? (
             <li className="flex items-center gap-2">

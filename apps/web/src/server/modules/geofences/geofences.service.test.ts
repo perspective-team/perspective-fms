@@ -78,6 +78,7 @@ describe.skipIf(skip)('geofences service material', () => {
             materialCode: 'GONE',
             loaderUnitId: null,
             isActive: true,
+            urgent: false,
             geometry: SQUARE as never,
             shape: { kind: 'polygon' },
             parentId: null,
@@ -163,6 +164,7 @@ const front = (geometry: unknown) => ({
   materialCode: null,
   loaderUnitId: null,
   isActive: true,
+  urgent: false,
   geometry: geometry as never,
   shape: { kind: 'polygon' as const },
 })

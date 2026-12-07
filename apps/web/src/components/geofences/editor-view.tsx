@@ -10,12 +10,14 @@ import {
   Hexagon,
   Map as MapIcon,
   MousePointer2,
+  Pencil,
   PencilRuler,
   Plus,
   Route as RouteIcon,
   Search,
   Signpost,
   Spline,
+  Square,
 } from 'lucide-react'
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -60,6 +62,7 @@ const EMPTY_FORM: GfForm = {
   materialCode: '',
   loaderUnitId: '',
   isActive: true,
+  urgent: false,
   stopNode: '',
 }
 
@@ -71,6 +74,7 @@ function formFrom(p: GfProps): GfForm {
     materialCode: p.materialCode ?? '',
     loaderUnitId: p.loaderUnitId ?? '',
     isActive: p.isActive,
+    urgent: p.urgent === true,
     stopNode: p.nodeManual ? (p.nodeId ?? '') : '',
   }
 }
@@ -203,11 +207,16 @@ export function EditorView({
     [features, zoomTo],
   )
 
-  const startNew = (shape: 'polygon' | 'circle', parent?: GfProps) => {
+  const startNew = (shape: 'polygon' | 'circle' | 'rect' | 'pencil', parent?: GfProps) => {
     setSelectedId(null)
     setDraft(null)
+    // pensil dipakai untuk infra: tipenya langsung Fasilitas, masih bisa diganti di form
     setForm(
-      parent ? { ...EMPTY_FORM, name: tr('Destination {0}', parent.name), type: 'destination' } : EMPTY_FORM,
+      parent
+        ? { ...EMPTY_FORM, name: tr('Destination {0}', parent.name), type: 'destination' }
+        : shape === 'pencil'
+          ? { ...EMPTY_FORM, type: 'facility' }
+          : EMPTY_FORM,
     )
     setMode(parent ? { kind: 'new', parentId: parent.id } : { kind: 'new' })
     setTool(shape)
@@ -219,7 +228,8 @@ export function EditorView({
 
   // bentuk baru selesai digambar: pindah ke alat edit supaya titik bisa langsung dirapikan
   useEffect(() => {
-    if (draft?.closed && (tool === 'polygon' || tool === 'circle')) setTool('edit')
+    if (draft?.closed && (tool === 'polygon' || tool === 'circle' || tool === 'rect' || tool === 'pencil'))
+      setTool('edit')
   }, [draft, tool])
 
   // keyboard: Esc batal gambar/edit, Enter tutup polygon
@@ -268,6 +278,7 @@ export function EditorView({
                 form.type === 'loading' || form.type === 'dumping' ? form.materialCode || null : null,
               loaderUnitId: form.type === 'loading' ? form.loaderUnitId || null : null,
               isActive: form.isActive,
+              urgent: form.type === 'dumping' ? form.urgent : false,
             }
       if (mode.kind === 'new' && mode.parentId) {
         body.type = 'destination'
@@ -320,6 +331,39 @@ export function EditorView({
         return
       }
       notify.error(errMsg(e, tr('Gagal menyimpan geofence')))
+    },
+  })
+
+  /**
+   * Way point digeser: server memindah simpul, ujung ruas yang menempel, dan menghitung ulang rute.
+   * Posisi baru datang dari refetch, bukan dari state klien, supaya tidak ada dua sumber posisi.
+   */
+  const moveNode = useMutation({
+    mutationFn: (v: { id: string; lonlat: [number, number]; confirmRoute?: boolean }) =>
+      api<{ id: string }>(`/api/site/road-nodes/${v.id}`, {
+        method: 'PATCH',
+        json: {
+          lon: v.lonlat[0],
+          lat: v.lonlat[1],
+          ...(v.confirmRoute ? { confirmRouteChange: true } : {}),
+        },
+      }),
+    onSuccess: async () => {
+      notify.success(tr('Way point dipindah'))
+      await qc.invalidateQueries({ queryKey: ['roads'] })
+    },
+    onError: (e, v) => {
+      // rute fleet aktif ikut dihitung ulang: minta konfirmasi, lalu kirim ulang
+      if (e instanceof ApiError && e.code === 'NODE_ROUTE_CONFIRM') {
+        void confirm({
+          title: tr('Hitung ulang rute fleet?'),
+          message: e.message,
+          confirmLabel: tr('Pindah dan kirim perintah'),
+          onConfirm: () => moveNode.mutateAsync({ ...v, confirmRoute: true }),
+        })
+        return
+      }
+      notify.error(errMsg(e, tr('Gagal memindah way point')))
     },
   })
 
@@ -521,7 +565,7 @@ export function EditorView({
         {tab === 'geofence' ? (
           <>
             <div className="flex flex-col gap-2 border-b border-line-subtle p-3">
-              <div className={cn('flex gap-2', readOnly && 'hidden')}>
+              <div className={cn('flex flex-wrap gap-2', readOnly && 'hidden')}>
                 <Button size="sm" className="flex-1" onClick={() => startNew('polygon')}>
                   <Plus />
                   Polygon
@@ -529,6 +573,26 @@ export function EditorView({
                 <Button size="sm" variant="secondary" className="flex-1" onClick={() => startNew('circle')}>
                   <Plus />
                   {tr('Lingkaran')}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  className="flex-1"
+                  title={tr('Tarik dari sudut ke sudut, sudutnya siku')}
+                  onClick={() => startNew('rect')}
+                >
+                  <Square />
+                  {tr('Persegi')}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  className="flex-1"
+                  title={tr('Gambar bebas, untuk workshop, pit stop, fuel station, dan infra lain')}
+                  onClick={() => startNew('pencil')}
+                >
+                  <Pencil />
+                  {tr('Pensil')}
                 </Button>
               </div>
               <div className="relative">
@@ -755,6 +819,8 @@ export function EditorView({
               route={tab === 'route' ? route.line : null}
               routeNodes={tab === 'route' ? route.nodes : []}
               onNodeClick={route.onNodeClick}
+              nodesDraggable={tab === 'road' && !readOnly && tool === 'select'}
+              onNodeMove={(id, lonlat) => moveNode.mutate({ id, lonlat })}
               focus={focus}
               trail={trailHours > 0 ? (trail.data?.geojson ?? null) : null}
               roads={roads.data ?? null}
@@ -789,6 +855,20 @@ export function EditorView({
                 onClick={() => startNew('circle')}
               >
                 <Circle />
+              </ToolButton>
+              <ToolButton
+                active={tool === 'rect'}
+                label={tr('Gambar persegi')}
+                onClick={() => startNew('rect')}
+              >
+                <Square />
+              </ToolButton>
+              <ToolButton
+                active={tool === 'pencil'}
+                label={tr('Gambar bebas')}
+                onClick={() => startNew('pencil')}
+              >
+                <Pencil />
               </ToolButton>
             </div>
           ) : null}
@@ -848,13 +928,25 @@ export function EditorView({
         ) : mode.kind === 'new' && !draft?.closed ? (
           <div className="p-4">
             <EmptyState
-              title={tool === 'circle' ? tr('Gambar lingkaran') : tr('Gambar polygon')}
+              title={
+                tool === 'circle'
+                  ? tr('Gambar lingkaran')
+                  : tool === 'rect'
+                    ? tr('Gambar persegi')
+                    : tool === 'pencil'
+                      ? tr('Gambar bebas')
+                      : tr('Gambar polygon')
+              }
               description={
                 tool === 'circle'
                   ? tr('Klik titik pusat, lalu klik lagi untuk menentukan jari-jari.')
-                  : tr(
-                      'Klik di peta untuk menambah titik. Klik titik pertama atau tekan Enter untuk menutup. Esc untuk batal.',
-                    )
+                  : tool === 'rect'
+                    ? tr('Tekan di satu sudut, tarik ke sudut seberang, lalu lepas.')
+                    : tool === 'pencil'
+                      ? tr('Tekan lalu gores di peta. Lepas untuk menutup bentuknya.')
+                      : tr(
+                          'Klik di peta untuk menambah titik. Klik titik pertama atau tekan Enter untuk menutup. Esc untuk batal.',
+                        )
               }
             />
           </div>
@@ -985,6 +1077,11 @@ function MapHint({
   else if (tool === 'circle')
     text =
       draft && !draft.closed ? tr('Klik lagi untuk menentukan jari-jari') : tr('Klik titik pusat lingkaran')
+  else if (tool === 'rect')
+    text =
+      draft && !draft.closed ? tr('Lepas untuk menutup bentuk') : tr('Tekan lalu tarik dari sudut ke sudut')
+  else if (tool === 'pencil')
+    text = draft && !draft.closed ? tr('Lepas untuk menutup bentuk') : tr('Tekan lalu gores di peta')
   else if (tool === 'edit')
     text = tr('Geser titik untuk mengubah bentuk, seret sudut kotak untuk mengubah ukuran, lalu Simpan')
   if (!text) return null

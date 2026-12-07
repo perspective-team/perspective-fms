@@ -51,6 +51,8 @@
   --color-gf-loading: var(--gf-loading);
   --color-gf-dumping: var(--gf-dumping);
   --color-gf-destination: var(--gf-destination);
+  --color-gf-infra: var(--gf-infra);
+  --color-gf-intersection: var(--gf-intersection);
   --color-gf-waypoint: var(--gf-waypoint);
   --color-road-fill: var(--road-fill);
   --color-road-casing: var(--road-casing);

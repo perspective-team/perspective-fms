@@ -66,6 +66,8 @@ const fields = {
   materialCode: z.string().max(20).nullable(),
   loaderUnitId: z.string().regex(UNIT_ID_RE, 'Excavator tidak valid').nullable(),
   isActive: z.boolean(),
+  /** request material: processor darurat yang dibuat di tempat, tanpa kotak destination */
+  urgent: z.boolean(),
   geometry: z.union([polygonSchema, multiPolygonSchema]),
   shape: shapeSchema,
 }
@@ -80,6 +82,7 @@ export const createGeofenceSchema = z
     materialCode: fields.materialCode.default(null),
     loaderUnitId: fields.loaderUnitId.default(null),
     isActive: fields.isActive.default(true),
+    urgent: fields.urgent.default(false),
     shape: fields.shape.default({ kind: 'polygon' }),
     /** area kerja pemilik kotak destination (wajib untuk tipe `destination`, kosong untuk tipe lain) */
     parentId: geofenceIdSchema.nullable().default(null),
@@ -88,6 +91,14 @@ export const createGeofenceSchema = z
   .refine((o) => (o.type === 'destination') === (o.parentId !== null), {
     message: 'Kotak destination wajib punya area kerja',
     path: ['parentId'],
+  })
+  .refine((o) => !o.urgent || o.type === 'dumping', {
+    message: 'Request material cuma untuk processor',
+    path: ['urgent'],
+  })
+  .refine((o) => !o.urgent || o.materialCode !== null, {
+    message: 'Request material wajib punya material',
+    path: ['materialCode'],
   })
 export type CreateGeofenceInput = z.infer<typeof createGeofenceSchema>
 
@@ -100,6 +111,7 @@ export const updateGeofenceSchema = z
     materialCode: fields.materialCode.optional(),
     loaderUnitId: fields.loaderUnitId.optional(),
     isActive: fields.isActive.optional(),
+    urgent: fields.urgent.optional(),
     geometry: fields.geometry.optional(),
     shape: fields.shape.optional(),
     /** titik henti truk area muat/buang (simpul road di dalam area atau <= 20 m); null = pilih otomatis lagi */

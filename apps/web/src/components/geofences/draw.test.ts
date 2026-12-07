@@ -5,8 +5,10 @@ import {
   type Draft,
   distanceM,
   draftFromFeature,
+  freehandRing,
   handleCorners,
   type LngLat,
+  rectRing,
   ringCenter,
   scaleFactor,
   scaleRing,
@@ -154,5 +156,59 @@ describe('stopNodeOptions', () => {
     expect(out[0]?.distM).toBe(0)
     expect(out[1]?.distM).toBeGreaterThan(5)
     expect(out[1]?.distM).toBeLessThanOrEqual(20)
+  })
+})
+
+describe('freehandRing', () => {
+  it('goresan di bawah 3 titik: null', () => {
+    expect(freehandRing([[116.84, -0.61]])).toBeNull()
+    expect(
+      freehandRing([
+        [116.84, -0.61],
+        [116.841, -0.61],
+      ]),
+    ).toBeNull()
+  })
+
+  it('goresan pendek dibiarkan apa adanya, ring tetap terbuka', () => {
+    const trace: LngLat[] = [
+      [116.84, -0.61],
+      [116.841, -0.61],
+      [116.841, -0.611],
+      [116.84, -0.611],
+    ]
+    const ring = freehandRing(trace) as LngLat[]
+    expect(ring).toHaveLength(4)
+    expect(ring[0]).not.toEqual(ring[ring.length - 1])
+  })
+
+  it('goresan panjang disederhanakan sampai batas titik API', () => {
+    // lingkaran 600 titik: lebih dari batas 200, bentuknya tetap lingkaran sesudah disederhanakan
+    const trace: LngLat[] = Array.from({ length: 600 }, (_, i) => {
+      const a = (i / 600) * 2 * Math.PI
+      return [116.84 + 0.002 * Math.cos(a), -0.61 + 0.002 * Math.sin(a)] as LngLat
+    })
+    const ring = freehandRing(trace)
+    expect(ring).not.toBeNull()
+    expect((ring as LngLat[]).length).toBeLessThanOrEqual(200)
+    expect((ring as LngLat[]).length).toBeGreaterThanOrEqual(3)
+  })
+})
+
+describe('rectRing', () => {
+  it('empat sudut siku dari dua sudut berlawanan, ring terbuka', () => {
+    const ring = rectRing([116.84, -0.611], [116.841, -0.61])
+    expect(ring).toEqual([
+      [116.84, -0.611],
+      [116.841, -0.611],
+      [116.841, -0.61],
+      [116.84, -0.61],
+    ])
+  })
+
+  it('arah tarikan terbalik tetap menghasilkan persegi yang sama bentuknya', () => {
+    const a = rectRing([116.84, -0.611], [116.841, -0.61])
+    const b = rectRing([116.841, -0.61], [116.84, -0.611])
+    expect(new Set(b.map(String))).toEqual(new Set(a.map(String)))
   })
 })

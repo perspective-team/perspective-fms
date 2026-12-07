@@ -26,6 +26,7 @@ export async function listController() {
         loaderUnitId: g.loaderUnitId,
         nodeId: g.nodeId,
         nodeManual: g.props.nodeManual === true,
+        urgent: g.props.urgent === true,
         isActive: g.isActive,
         source: g.props.source === 'editor' ? 'editor' : 'site',
         shape: g.props.shape ?? { kind: 'polygon' },

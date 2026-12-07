@@ -112,12 +112,19 @@ export async function create(
       return { id }
     }
     const id = await repo.nextId(tx, ID_PREFIX[input.type])
-    await repo.insert(tx, id, input, { source: 'editor', shape: input.shape }, actor)
+    await repo.insert(
+      tx,
+      id,
+      input,
+      { source: 'editor', shape: input.shape, ...(input.urgent ? { urgent: true } : {}) },
+      actor,
+    )
     // area muat/buang: simpul jalan terdekat, supaya worker bisa mencatat muat/buang di area baru
     await fillGeofenceNode(tx as unknown as Db, id)
     await repo.audit(tx, actor, 'geofence_create', id, { name: input.name, type: input.type })
     // area kerja baru langsung dapat kotak destination dari jalan masuk (null = tidak ada jalan memotong)
-    if (!WORK.has(input.type)) return { id }
+    // request material tidak dapat kotak: tidak ada antrean, sampai tujuan dibaca dari lingkarannya
+    if (!WORK.has(input.type) || input.urgent) return { id }
     return { id, destinationId: await upsertDestinationBox(tx as unknown as Db, id) }
   })
   await announce(out.id, actor)
@@ -202,9 +209,31 @@ export async function update(id: string, input: UpdateGeofenceInput, actor: stri
         'GEOFENCE_NODE_TYPE',
         tr('Titik henti cuma untuk area front atau processor. Ganti tipe area dulu.'),
       )
+    // request material: cuma processor, dan materialnya wajib (ritasenya masuk produksi normal)
+    const urgent = patch.urgent ?? cur.props.urgent === true
+    if (urgent && type !== 'dumping')
+      throw new AppError(
+        400,
+        'URGENT_TYPE',
+        tr('Request material cuma untuk processor. Ganti tipe area dulu.'),
+      )
+    if (urgent && (patch.materialCode ?? cur.materialCode) === null)
+      throw new AppError(
+        400,
+        'URGENT_MATERIAL',
+        tr('Request material wajib punya material. Pilih material dulu.'),
+      )
+    const shapeChanged = !!patch.geometry || !!patch.shape
+    const urgentChanged = patch.urgent !== undefined && patch.urgent !== (cur.props.urgent === true)
     const props =
-      patch.geometry || patch.shape ? { ...cur.props, shape: patch.shape ?? { kind: 'polygon' } } : null
-    const { shape: _s, ...fields } = patch
+      shapeChanged || urgentChanged
+        ? {
+            ...cur.props,
+            ...(shapeChanged ? { shape: patch.shape ?? { kind: 'polygon' } } : {}),
+            ...(patch.urgent !== undefined ? { urgent: patch.urgent } : {}),
+          }
+        : null
+    const { shape: _s, urgent: _u, ...fields } = patch
     const row = await repo.update(tx, id, fields, props)
     let node = cur.nodeId
     if (nodeId) {
@@ -263,9 +292,11 @@ export async function update(id: string, input: UpdateGeofenceInput, actor: stri
         )
       refresh = fleets.map((f) => f.id)
     }
-    // area kerja jadi tipe lain: kotak destination-nya nonaktif; bentuk berubah: kotak dipotong ulang
-    if (WORK.has(cur.type) && !WORK.has(type)) await repo.deactivateDestination(tx, id)
-    else if (WORK.has(cur.type) && patch.geometry) await repo.reclipDestination(tx, id)
+    // area kerja jadi tipe lain atau jadi request material: kotak destination-nya nonaktif;
+    // bentuk berubah: kotak dipotong ulang
+    if (WORK.has(cur.type) && (!WORK.has(type) || urgent)) await repo.deactivateDestination(tx, id)
+    else if (WORK.has(cur.type) && patch.geometry)
+      await repo.moveDestination(tx, id, cur.centroidLon, cur.centroidLat)
     await repo.audit(tx, actor, 'geofence_update', id, {
       fields: Object.keys(patch),
       ...(node !== cur.nodeId ? { node: { from: cur.nodeId, to: node } } : {}),

@@ -45,7 +45,7 @@ export const GF_TYPE_DOT: Record<GfType, string> = {
   speed_zone: 'bg-accent',
   restricted: 'bg-st-breakdown',
   checkpoint: 'bg-ink-2',
-  facility: 'bg-ink-3',
+  facility: 'bg-gf-infra',
 }
 
 /** Nama jenis rambu (urutan = `SIGN_TYPES`). */
@@ -76,6 +76,8 @@ export type GfProps = {
   /** true = titik henti dipilih admin di Site Editor, false = dipilih otomatis (simpul terdekat) */
   nodeManual?: boolean
   isActive: boolean
+  /** request material: processor darurat di tempat, tanpa kotak destination */
+  urgent?: boolean
   source: 'editor' | 'site'
   shape: { kind: 'polygon' } | { kind: 'circle'; center: [number, number]; radiusM: number }
   /** versi baris (ISO) dari /api/site/geofences, dikirim balik saat simpan sebagai `expectUpdatedAt` */

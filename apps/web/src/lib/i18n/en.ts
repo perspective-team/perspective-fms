@@ -635,6 +635,7 @@ export const EN: Record<string, string> = {
     'Drag points to reshape, drag a box corner to resize, then Save',
   'Isi nama minimal 3 huruf.': 'Enter a name of at least 3 letters.',
   'Zona speed wajib punya batas speed.': 'A speed zone must have a speed limit.',
+  'Request material wajib punya material.': 'A material request must have a material.',
   'Batas speed 5 sampai 80 km/jam.': 'Speed limit 5 to 80 km/h.',
   'Bentuk belum tertutup. Klik titik pertama untuk menutup.':
     'The shape is not closed. Click the first point to close it.',
@@ -653,6 +654,34 @@ export const EN: Record<string, string> = {
   'Tidak ada': 'None',
   Aktif: 'Active',
   'Nonaktif = tidak dipakai worker': 'Inactive = not used by the worker',
+  'Request material': 'Material request',
+  Persimpangan: 'Intersection',
+  Pensil: 'Pencil',
+  Persegi: 'Rectangle',
+  'Gambar persegi': 'Draw a rectangle',
+  'Tarik dari sudut ke sudut, sudutnya siku': 'Drag corner to corner, square corners',
+  'Tekan lalu tarik dari sudut ke sudut': 'Press and drag corner to corner',
+  'Tekan di satu sudut, tarik ke sudut seberang, lalu lepas.':
+    'Press on one corner, drag to the opposite corner, then release.',
+  'Way point dipindah': 'Way point moved',
+  'Gagal memindah way point': 'Could not move the way point',
+  'Pindah dan kirim perintah': 'Move and send orders',
+  'Simpul road': 'Road node',
+  'Simpul {0} dipakai rute fleet aktif {1}. Rute ikut dihitung ulang. Konfirmasi dulu sebelum menggeser.':
+    'Node {0} is used by active fleet route {1}. The route is recalculated too. Confirm before moving it.',
+  'Gambar bebas': 'Free draw',
+  'Gambar bebas, untuk workshop, pit stop, fuel station, dan infra lain':
+    'Free draw, for workshop, pit stop, fuel station and other infrastructure',
+  'Tekan lalu gores di peta': 'Press and draw on the map',
+  'Lepas untuk menutup bentuk': 'Release to close the shape',
+  'Tekan lalu gores di peta. Lepas untuk menutup bentuknya.':
+    'Press and draw on the map. Release to close the shape.',
+  'Processor darurat di tempat, tanpa kotak destination':
+    'On the spot emergency processor, without a destination box',
+  'Request material cuma untuk processor. Ganti tipe area dulu.':
+    'A material request is only for a processor. Change the area type first.',
+  'Request material wajib punya material. Pilih material dulu.':
+    'A material request must have a material. Pick a material first.',
   'Geser titik di peta': 'Drag points on the map',
   'Ubah bentuk': 'Edit shape',
   'Terhubung ke road di {0}': 'Connected to the road at {0}',

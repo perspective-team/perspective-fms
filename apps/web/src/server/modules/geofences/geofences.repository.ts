@@ -14,13 +14,18 @@ export async function findForUpdate(tx: Tx, id: string) {
       id: string
       type: string
       props: Record<string, unknown>
+      materialCode: string | null
       loaderUnitId: string | null
       isActive: boolean
       parentId: string | null
       nodeId: string | null
+      centroidLon: number
+      centroidLat: number
       updatedAt: Date
     }[]
-  >`SELECT id, type, props, loader_unit_id, is_active, parent_id, node_id, updated_at FROM geofence WHERE id = ${id} FOR UPDATE`
+  >`SELECT id, type, props, material_code, loader_unit_id, is_active, parent_id, node_id, updated_at,
+          ST_X(ST_Centroid(geom))::float8 AS centroid_lon, ST_Y(ST_Centroid(geom))::float8 AS centroid_lat
+   FROM geofence WHERE id = ${id} FOR UPDATE`
   return r ?? null
 }
 
@@ -79,13 +84,19 @@ export async function fitDestination(
   return { geometry: r?.geometry ?? null, gapM: r?.gapM ?? 0, overlaps: r?.overlaps === true }
 }
 
-/** Area kerja berubah bentuk: kotak destination-nya dipotong ulang dengan bentuk baru (kalau masih tersisa). */
-export async function reclipDestination(tx: Tx, parentId: string) {
+/**
+ * Area kerja berubah: kotak destination-nya satu grup, jadi ikut digeser sejauh titik tengah area pindah,
+ * lalu dipotong dengan bentuk baru (kalau masih tersisa). `fromLon`/`fromLat` = titik tengah sebelum update.
+ * Area cuma diubah bentuknya (titik tengah hampir tetap) = pergeseran nol, sama dengan dipotong saja.
+ */
+export async function moveDestination(tx: Tx, parentId: string, fromLon: number, fromLat: number) {
   await tx`
-    UPDATE geofence d SET geom = ST_Multi(ST_CollectionExtract(ST_Difference(d.geom, w.geom), 3)), updated_at = now()
+    UPDATE geofence d SET
+      geom = ST_Multi(ST_CollectionExtract(ST_Difference(ST_Translate(d.geom, ST_X(ST_Centroid(w.geom)) - ${fromLon}, ST_Y(ST_Centroid(w.geom)) - ${fromLat}), w.geom), 3)),
+      updated_at = now()
     FROM geofence w
     WHERE w.id = ${parentId} AND d.parent_id = w.id AND d.type = 'destination'
-      AND NOT ST_IsEmpty(ST_CollectionExtract(ST_Difference(d.geom, w.geom), 3))`
+      AND NOT ST_IsEmpty(ST_CollectionExtract(ST_Difference(ST_Translate(d.geom, ST_X(ST_Centroid(w.geom)) - ${fromLon}, ST_Y(ST_Centroid(w.geom)) - ${fromLat}), w.geom), 3))`
 }
 
 /** Area kerja jadi tipe lain: kotak destination dinonaktifkan (tidak dihapus, riwayat keluar-masuk tetap). */

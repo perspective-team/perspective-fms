@@ -1,3 +1,4 @@
+import { WAYPOINT_COLORS } from '@fms/shared'
 import { z } from 'zod'
 
 export const ROAD_KINDS = ['haul', 'rim', 'ramp', 'dump_ramp', 'access'] as const
@@ -40,3 +41,16 @@ export const updateRoadSchema = z
 export type UpdateRoadInput = z.infer<typeof updateRoadSchema>
 
 export const roadIdSchema = z.string().regex(/^E[\w-]{1,10}$/, 'ID ruas tidak valid')
+export const nodeIdSchema = z.string().regex(/^[A-Z0-9_-]{1,20}$/, 'ID simpul tidak valid')
+
+/**
+ * Way point digeser di Site Editor: titik baru, dan konfirmasi kalau rute fleet aktif ikut dihitung ulang.
+ * `color` = nama token dari `WAYPOINT_COLORS`, null mengembalikan ke warna bawaan.
+ */
+export const moveNodeSchema = z.object({
+  lon,
+  lat,
+  color: z.enum(WAYPOINT_COLORS).nullable().optional(),
+  confirmRouteChange: z.boolean().optional(),
+})
+export type MoveNodeInput = z.infer<typeof moveNodeSchema>

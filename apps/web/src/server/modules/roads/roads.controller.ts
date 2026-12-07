@@ -15,7 +15,13 @@ import {
   updateSignSchema,
 } from './road-signs.schema'
 import * as signs from './road-signs.service'
-import { createRoadSchema, roadIdSchema, updateRoadSchema } from './roads.schema'
+import {
+  createRoadSchema,
+  moveNodeSchema,
+  nodeIdSchema,
+  roadIdSchema,
+  updateRoadSchema,
+} from './roads.schema'
 import * as service from './roads.service'
 
 /** Ruas, simpul, dan STA (peta dasar: semua role yang login). */
@@ -46,6 +52,14 @@ export async function updateController(req: Request, rawId: string) {
 export async function removeController(rawId: string) {
   const user = await requireAccess('site_editor')
   return ok(await service.removeRoad(roadIdSchema.parse(rawId), user.userId))
+}
+
+/** Way point digeser: simpul pindah, ruas yang menempel dan rute ikut dihitung ulang. */
+export async function moveNodeController(req: Request, rawId: string) {
+  const user = await requireAccess('site_editor')
+  return ok(
+    await service.moveNode(nodeIdSchema.parse(rawId), await parseJson(req, moveNodeSchema), user.userId),
+  )
 }
 
 // ------------------------------------------------- STA manual

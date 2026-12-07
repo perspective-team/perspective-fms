@@ -13,6 +13,7 @@ import type {
   StyleSpecification,
 } from 'maplibre-gl'
 import type { ThemeColors } from '@/lib/theme-colors'
+import { iconId } from './icons'
 
 export type SiteMetaLite = {
   center: [number, number]
@@ -45,7 +46,7 @@ const ACTIVE_ROAD = ['!=', ['get', 'is_active'], false] as unknown as FilterSpec
 export const LAYER_GROUPS = {
   contours: ['contour', 'contour-index', 'contour-label'],
   benches: ['bench-crest', 'bench-toe', 'dump-crest', 'dump-toe', 'bench-label'],
-  geofences: ['gf-fill', 'gf-restricted-hatch', 'gf-line', 'gf-line-dashed'],
+  geofences: ['gf-fill', 'gf-restricted-hatch', 'gf-line', 'gf-line-dashed', 'gf-loader-icon'],
   roads: ['road-casing', 'road-fill', 'road-sign', 'road-sign-text', 'zone-sign', 'zone-sign-text'],
   km: ['km-post', 'km-text'],
   cameras: ['camera'],
@@ -390,8 +391,14 @@ export function buildStyle(
           c['gf-destination'],
           c['gf-dumping'],
         ],
-        // kotak destination (antri) sedikit lebih pekat supaya terbaca di jalan
-        'fill-opacity': ['match', ['get', 'type'], 'destination', 0.18, 0.12],
+        // kotak destination (antri) sedikit lebih pekat supaya terbaca di jalan;
+        // request material (processor darurat) paling pekat supaya langsung kelihatan
+        'fill-opacity': [
+          'case',
+          ['==', ['get', 'urgent'], true],
+          0.28,
+          ['match', ['get', 'type'], 'destination', 0.18, 0.12],
+        ],
       },
     },
     {
@@ -400,6 +407,28 @@ export function buildStyle(
       source: 'geofences',
       filter: ['all', ['==', ['get', 'type'], 'restricted'], ['get', 'isActive']],
       paint: { 'fill-pattern': 'hatch' },
+    },
+    // Setiap area front pasti ada excavator, jadi ikonnya digambar di tengah areanya sebagai penanda,
+    // bukan dari telemetri. Cuma untuk area front yang tidak punya unit excavator terkait, supaya
+    // tidak dobel dengan ikon unit yang benar-benar dilacak.
+    {
+      id: 'gf-loader-icon',
+      type: 'symbol',
+      source: 'geofences',
+      minzoom: 14,
+      filter: [
+        'all',
+        ['==', ['get', 'type'], 'loading'],
+        ['get', 'isActive'],
+        ['!', ['to-boolean', ['get', 'loaderUnitId']]],
+      ],
+      layout: {
+        'icon-image': iconId('excavator', 'operating', false),
+        'icon-size': ['interpolate', ['linear'], ['zoom'], 14, 0.5, 18, 1],
+        'icon-allow-overlap': true,
+        'icon-ignore-placement': true,
+      },
+      paint: { 'icon-opacity': 0.9 },
     },
     {
       id: 'gf-line',
@@ -420,9 +449,16 @@ export function buildStyle(
           c['gf-dumping'],
           'destination',
           c['gf-destination'],
+          'facility',
+          c['gf-infra'],
           c['ink-2'],
         ],
-        'line-width': ['match', ['get', 'type'], 'facility', 0.8, 1.5],
+        'line-width': [
+          'case',
+          ['==', ['get', 'urgent'], true],
+          2.5,
+          ['match', ['get', 'type'], 'facility', 0.8, 1.5],
+        ],
       },
     },
     {

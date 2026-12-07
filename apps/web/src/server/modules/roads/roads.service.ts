@@ -19,7 +19,7 @@ import { publishOps, publishUi, sendSim } from '../../ops'
 import { buildRoadGraph, resetRoadGraph } from '../routes/road-graph'
 import { siteNow } from '../units/units.controller'
 import * as repo from './roads.repository'
-import type { CreateRoadInput, UpdateRoadInput } from './roads.schema'
+import type { CreateRoadInput, MoveNodeInput, UpdateRoadInput } from './roads.schema'
 
 /** Panjang minimal jalan baru (m). */
 const MIN_LENGTH_M = 20
@@ -299,6 +299,79 @@ export type SignProps = {
   is_active: boolean
 }
 
+/**
+ * Way point digeser di Site Editor: simpulnya pindah, ujung tiap ruas yang menempel ikut, panjang ruas
+ * dan titik di ruas (STA manual, rambu) dihitung ulang, lalu rute yang lewat ruas itu dibangun ulang.
+ * Daftar edge rute tidak berubah karena ID ruasnya tetap, yang berubah panjang dan garisnya.
+ */
+export async function moveNode(id: string, input: MoveNodeInput, actor: string): Promise<{ id: string }> {
+  const affected = await db().begin(async (tx) => {
+    // urutan kunci sama dengan createRoad: lockIds dulu, baru baris simpul
+    await repo.lockIds(tx)
+    const cur = await repo.nodeForUpdate(tx, id)
+    if (!cur) throw Errors.notFound(tr('Simpul road'))
+    const segmentIds = await repo.segmentIdsAtNode(tx, id)
+    // rute fleet aktif lewat sini: panjang rute dan perintah truk ikut berubah, konfirmasi dulu
+    if (!input.confirmRouteChange) {
+      for (const edgeId of segmentIds) {
+        const fleet = await repo.activeFleetUsing(tx, edgeId)
+        if (fleet)
+          throw new AppError(
+            409,
+            'NODE_ROUTE_CONFIRM',
+            tr(
+              'Simpul {0} dipakai rute fleet aktif {1}. Rute ikut dihitung ulang. Konfirmasi dulu sebelum menggeser.',
+              id,
+              fleet,
+            ),
+          )
+      }
+    }
+    const props = { ...cur.props }
+    if (input.color !== undefined) {
+      if (input.color === null) delete props.color
+      else props.color = input.color
+    }
+    await repo.moveNodeGeom(tx, id, input.lon, input.lat, props)
+    await repo.replacePointsAtNode(tx, id)
+    const routes = new Map<string, repo.RouteEdgesRow>()
+    for (const edgeId of segmentIds) {
+      for (const r of await repo.routesUsing(tx, edgeId)) routes.set(r.id, r)
+    }
+    if (routes.size > 0) {
+      const g = await buildRoadGraph(tx)
+      for (const r of routes.values()) {
+        const lengthM =
+          Math.round(r.edges.reduce((s, e) => s + (g.edges.get(e.edge)?.length_m ?? 0), 0) * 10) / 10
+        await repo.updateRouteEdges(tx, {
+          id: r.id,
+          edges: r.edges,
+          nodeIds: g.nodeSequence(r.edges, r.fromNode),
+          lengthM,
+        })
+      }
+      const broken = await rebuildRouteGeom(tx as never, [...routes.keys()])
+      if (broken > 0) throw new Error(`${broken} rute gagal dibangun ulang setelah simpul ${id} digeser`)
+    }
+    await repo.audit(
+      tx,
+      actor,
+      'road_node_move',
+      id,
+      {
+        lon: input.lon,
+        lat: input.lat,
+        segments: segmentIds,
+        ...(input.color !== undefined ? { color: input.color } : {}),
+      },
+      'road_node',
+    )
+    return segmentIds
+  })
+  await announce(affected, actor)
+  return { id }
+}
+
 /** Ruas, simpul, STA (otomatis tiap 50 m per kode jalan), dan rambu sebagai GeoJSON untuk peta dan editor. */
 export async function roadsGeo(): Promise<{
   segments: FC<Line, Record<string, unknown>>
@@ -371,7 +444,13 @@ export async function roadsGeo(): Promise<{
         type: 'Feature',
         id: n.id,
         geometry: n.geometry,
-        properties: { id: n.id, kind: n.kind, name: n.name, source: n.source },
+        properties: {
+          id: n.id,
+          kind: n.kind,
+          name: n.name,
+          source: n.source,
+          color: typeof n.props.color === 'string' ? n.props.color : null,
+        },
       })),
     },
     sta: {
