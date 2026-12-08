@@ -3,6 +3,7 @@
 @import "../styles/tokens.css";
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+@custom-variant light (&:where([data-theme="light"], [data-theme="light"] *));
 /* Rail lebar: dipilih manual (data-rail=open) atau otomatis di layar >= 1600 px (data-rail=auto). */
 @custom-variant rail-wide {
   &:where([data-rail="open"], [data-rail="open"] *) {

@@ -257,6 +257,10 @@ export function TabletMap({
           for (const u of Object.values(units)) {
             const p = displayPos(u.id, now)
             if (!p) continue
+            // Operator cuma melihat unitnya sendiri (MoM 5 Des poin 4). Satu saringan di sini
+            // mematikan seluruh jalur unit lain: tidak ada fitur lain yang tergambar, jadi pencet
+            // unit lain tidak pernah kena, kartu unit lain tidak muncul, kamera tetap di unit sendiri.
+            if (u.id !== unitId) continue
             const me = u.id === unitId
             const picked = u.id === camId
             const kind = iconKindFor(u.id)

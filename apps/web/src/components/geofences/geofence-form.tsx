@@ -1,6 +1,6 @@
 'use client'
 
-import { fmtNumber } from '@fms/domain'
+import { fmtNumber, urgentProgressPct } from '@fms/domain'
 import { AlertTriangle, MapPin, PencilLine, RefreshCw, SquareDashed, Trash2 } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { Button } from '@/components/ui/button'
@@ -21,6 +21,11 @@ export type GfForm = {
   isActive: boolean
   /** request material: processor darurat di tempat */
   urgent: boolean
+  /** target request material: satuan + angka ('' = tanpa target) */
+  targetUnit: 'rit' | 'volume'
+  targetValue: string
+  /** area kerja digeser: titik muat/buang di ujung road masuknya ikut digeser */
+  moveRoadEnd: boolean
   /** titik henti truk pilihan admin ('' = otomatis, simpul terdekat) */
   stopNode: string
 }
@@ -51,6 +56,20 @@ type Props = {
   onRebuildDestination: () => void
   onDrawDestination: () => void
   rebuilding: boolean
+  /** request material tersimpan: target, capaian sejak dinyalakan, ditutup worker karena target */
+  urgentStatus: {
+    target: { unit: 'rit' | 'volume'; value: number } | null
+    progress: { rit: number; volume: number }
+    closedByTarget: boolean
+  } | null
+}
+
+/** Angka target dari input ('1.200,5' atau '1200.5'), null kalau kosong, NaN kalau bukan angka. */
+export function targetValueOf(v: string): number | null {
+  const t = v.trim()
+  if (!t) return null
+  const n = Number(t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : t)
+  return Number.isFinite(n) ? n : Number.NaN
 }
 
 const fieldCls = 'flex flex-col gap-1.5 text-label text-ink-2'
@@ -61,6 +80,11 @@ export function formProblem(f: GfForm, draft: Draft | null): string | null {
   if (f.name.trim().length < 3) return tr('Isi nama minimal 3 huruf.')
   if (f.type === 'speed_zone' && !f.speedLimitKmh) return tr('Zona speed wajib punya batas speed.')
   if (f.urgent && !f.materialCode) return tr('Request material wajib punya material.')
+  const target = targetValueOf(f.targetValue)
+  if (f.urgent && target !== null && !(target > 0))
+    return tr('Target request material harus angka lebih dari 0, atau kosongkan.')
+  if (f.urgent && f.targetUnit === 'rit' && target !== null && !Number.isInteger(target))
+    return tr('Target ritase harus bilangan bulat.')
   const lim = Number(f.speedLimitKmh)
   if (f.speedLimitKmh && (!Number.isInteger(lim) || lim < 5 || lim > 80))
     return tr('Batas speed 5 sampai 80 km/jam.')
@@ -264,6 +288,9 @@ export function GeofenceForm(p: Props) {
             />
           </div>
         ) : null}
+        {f.type === 'dumping' && f.urgent ? (
+          <UrgentTargetFields form={f} set={set} status={p.urgentStatus} />
+        ) : null}
         <div className="flex items-center justify-between gap-3 text-ui text-ink">
           <span>
             {tr('Aktif')}
@@ -277,10 +304,33 @@ export function GeofenceForm(p: Props) {
             {p.editingShape ? tr('Geser titik di peta') : tr('Ubah bentuk')}
           </Button>
         ) : null}
+        {p.isNew && (f.type === 'loading' || f.type === 'dumping') && !f.urgent ? (
+          <p className="flex items-start gap-2 text-label text-ink-3">
+            <SquareDashed className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+            {tr('Kotak destination dibuat otomatis di road yang masuk ke area ini saat disimpan.')}
+          </p>
+        ) : null}
+        {p.editingShape && !p.isNew && (f.type === 'loading' || f.type === 'dumping') ? (
+          <div className="flex items-center justify-between gap-3 text-ui text-ink">
+            <span>
+              {tr('Ujung road ikut digeser')}
+              <span className="block text-label text-ink-3">
+                {tr(
+                  'Titik muat/buang di dalam area pindah bersama area. Matikan kalau cuma mau memindah area.',
+                )}
+              </span>
+            </span>
+            <Switch
+              checked={f.moveRoadEnd}
+              onCheckedChange={(v) => set('moveRoadEnd', v)}
+              aria-label={tr('Ujung road ikut digeser')}
+            />
+          </div>
+        ) : null}
         {p.editingShape || p.isNew ? (
           <p className="text-label text-ink-3">
             {tr(
-              'Geser titik untuk memindah, seret bagian dalam untuk menggeser seluruh area, seret sudut kotak putus-putus untuk mengubah ukuran, klik titik kecil di tengah sisi untuk menambah, klik kanan titik untuk menghapus.',
+              'Geser titik untuk memindah, seret bagian dalam untuk menggeser seluruh area, seret sudut kotak putus-putus untuk mengubah ukuran, seret bulatan kuning di atas kotak untuk memutar (tahan Shift: per 15 derajat), klik titik kecil di tengah sisi untuk menambah, klik kanan titik untuk menghapus.',
             )}
           </p>
         ) : null}
@@ -314,5 +364,61 @@ export function GeofenceForm(p: Props) {
         </div>
       </div>
     </form>
+  )
+}
+
+/** Target request material + capaian. Tercapai = worker menonaktifkan area ini sendiri. */
+function UrgentTargetFields({
+  form: f,
+  set,
+  status,
+}: {
+  form: GfForm
+  set: <K extends keyof GfForm>(k: K, v: GfForm[K]) => void
+  status: Props['urgentStatus']
+}) {
+  const t = status?.target
+  const got = t ? (t.unit === 'rit' ? status.progress.rit : status.progress.volume) : 0
+  return (
+    <div className="flex flex-col gap-2 rounded-control border border-line-subtle bg-surface-2 p-3">
+      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2">
+        <label className={fieldCls}>
+          {tr('Satuan target')}
+          <select
+            className={selectCls}
+            value={f.targetUnit}
+            onChange={(e) => set('targetUnit', e.target.value as GfForm['targetUnit'])}
+          >
+            <option value="rit">{tr('Ritase')}</option>
+            <option value="volume">{tr('Volume material')}</option>
+          </select>
+        </label>
+        <label className={fieldCls} htmlFor="gf-urgent-target">
+          {tr('Target')}
+          <Input
+            id="gf-urgent-target"
+            inputMode="decimal"
+            value={f.targetValue}
+            placeholder={tr('Tanpa target')}
+            onChange={(e) => set('targetValue', e.target.value)}
+          />
+        </label>
+      </div>
+      <p className="text-label text-ink-3">
+        {tr('Tercapai = area ini nonaktif sendiri. Kosongkan untuk ditutup manual saja.')}
+      </p>
+      {t ? (
+        <p className="text-label text-ink-2 tabular-nums" role="status">
+          {status.closedByTarget
+            ? tr('Ditutup otomatis: target {0} tercapai.', fmtNumber(t.value, t.unit === 'rit' ? 0 : 1))
+            : tr(
+                'Capaian {0} dari {1} ({2}%)',
+                fmtNumber(got, t.unit === 'rit' ? 0 : 1),
+                fmtNumber(t.value, t.unit === 'rit' ? 0 : 1),
+                urgentProgressPct(t, status.progress),
+              )}
+        </p>
+      ) : null}
+    </div>
   )
 }

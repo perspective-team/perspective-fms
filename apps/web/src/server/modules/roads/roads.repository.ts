@@ -97,6 +97,11 @@ export async function nodeForUpdate(
   return r ?? null
 }
 
+/** Ganti props simpul saja (warna way point), posisinya tetap. */
+export async function setNodeProps(tx: Tx, nodeId: string, props: Record<string, unknown>) {
+  await tx`UPDATE road_node SET props = ${tx.json(props as never)}, updated_at = now() WHERE id = ${nodeId}`
+}
+
 /** ID ruas yang menempel di simpul ini (ujung awal atau akhir). */
 export async function segmentIdsAtNode(tx: Tx, nodeId: string): Promise<string[]> {
   const rows = await tx<{ id: string }[]>`
@@ -104,11 +109,7 @@ export async function segmentIdsAtNode(tx: Tx, nodeId: string): Promise<string[]
   return rows.map((r) => r.id)
 }
 
-/**
- * Simpul digeser: ujung tiap ruas yang menempel ikut pindah (`ST_SetPoint`), lalu panjangnya dihitung
- * ulang. Titik tengah garis dibiarkan, jadi bentuk ruasnya tetap, cuma ujungnya yang nempel simpul baru.
- * Ruas melingkar (from_node = to_node) kedua ujungnya ikut.
- */
+/** Posisi + props simpul. Ruas yang menempel ditekuk terpisah (`segmentLinesAtNode`, `setSegmentLine`). */
 export async function moveNodeGeom(
   tx: Tx,
   nodeId: string,
@@ -120,20 +121,51 @@ export async function moveNodeGeom(
     UPDATE road_node SET geom = ST_SetSRID(ST_MakePoint(${lon}, ${lat}), 4326),
                          props = ${tx.json(props as never)}, updated_at = now()
     WHERE id = ${nodeId}`
+}
+
+/** Garis ruas yang menempel di simpul (untuk ditekuk ikut simpul yang digeser). */
+export async function segmentLinesAtNode(
+  tx: Tx,
+  nodeId: string,
+): Promise<{ id: string; fromNode: string; toNode: string; coordinates: [number, number][] }[]> {
+  return tx`
+    SELECT id, from_node, to_node, (ST_AsGeoJSON(geom)::jsonb)->'coordinates' AS coordinates
+    FROM road_segment WHERE from_node = ${nodeId} OR to_node = ${nodeId} ORDER BY id FOR UPDATE`
+}
+
+/** Posisi kedua simpul ujung ruas (untuk mengunci ujung garis yang diubah). */
+export async function segmentEnds(
+  tx: Tx,
+  id: string,
+): Promise<{ from: [number, number]; to: [number, number] } | null> {
+  const [r] = await tx<{ fx: number; fy: number; tx: number; ty: number }[]>`
+    SELECT ST_X(a.geom)::float8 AS fx, ST_Y(a.geom)::float8 AS fy, ST_X(b.geom)::float8 AS tx, ST_Y(b.geom)::float8 AS ty
+    FROM road_segment s JOIN road_node a ON a.id = s.from_node JOIN road_node b ON b.id = s.to_node
+    WHERE s.id = ${id}`
+  return r ? { from: [r.fx, r.fy], to: [r.tx, r.ty] } : null
+}
+
+/** STA manual dan rambu di satu ruas ditaruh ulang di garisnya yang baru (offset dijaga <= panjang). */
+export async function replacePointsOnSegment(tx: Tx, id: string) {
   await tx`
-    UPDATE road_segment s SET
-      geom = CASE
-               WHEN s.from_node = ${nodeId} AND s.to_node = ${nodeId}
-                 THEN ST_SetPoint(ST_SetPoint(s.geom, 0, n.geom), -1, n.geom)
-               WHEN s.from_node = ${nodeId} THEN ST_SetPoint(s.geom, 0, n.geom)
-               ELSE ST_SetPoint(s.geom, -1, n.geom)
-             END,
+    UPDATE road_point p SET
+      offset_m = least(p.offset_m, round(ST_Length(s.geom::geography)::numeric, 1)),
+      geom = ST_LineInterpolatePoint(
+               s.geom,
+               CASE WHEN ST_Length(s.geom::geography) = 0 THEN 0
+                    ELSE least(p.offset_m::float8 / ST_Length(s.geom::geography), 1) END),
       updated_at = now()
-    FROM road_node n
-    WHERE n.id = ${nodeId} AND (s.from_node = ${nodeId} OR s.to_node = ${nodeId})`
+    FROM road_segment s
+    WHERE s.id = p.segment_id AND s.id = ${id}`
+}
+
+/** Ganti garis ruas, panjangnya dihitung ulang. */
+export async function setSegmentLine(tx: Tx, id: string, coords: [number, number][]) {
   await tx`
-    UPDATE road_segment SET length_m = round(ST_Length(geom::geography)::numeric, 1)
-    WHERE from_node = ${nodeId} OR to_node = ${nodeId}`
+    UPDATE road_segment SET geom = g.geom, length_m = round(ST_Length(g.geom::geography)::numeric, 1),
+           updated_at = now()
+    FROM (SELECT ST_SetSRID(ST_GeomFromGeoJSON(${line(coords)}), 4326) AS geom) g
+    WHERE id = ${id}`
 }
 
 /**

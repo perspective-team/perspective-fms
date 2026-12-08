@@ -15,9 +15,9 @@ export const TABLET_IDLE_MIN = 30
 export const SHIFT_REMINDER_MIN = 15
 /** Selisih HM akhir vs HM awal boleh melebihi jam kerja sebanyak ini sebelum ditandai besar. */
 export const HM_GAP_TOLERANCE_H = 1
-/** Lama toast tampil di tablet. */
-export const TOAST_MS = 6000
-/** Jumlah toast maksimal yang tampil bersamaan. */
+/** Lama modal notifikasi tablet tampil sebelum tertutup sendiri (pesan dispatcher tidak pernah tertutup sendiri). */
+export const TOAST_MS = 5000
+/** Jumlah notifikasi maksimal di antrean modal tablet (pesan dispatcher tidak pernah dibuang). */
 export const TOAST_MAX = 3
 
 const MIN_MS = 60_000

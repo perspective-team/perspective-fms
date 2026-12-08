@@ -1,6 +1,7 @@
+import { fmtNumber, urgentProgressPct } from '@fms/domain'
 import { tr } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
-import { GF_TYPE_DOT, GF_TYPE_LABEL, type GfProps } from './labels'
+import { GF_TYPE_DOT, type GfProps, gfTypeLabel } from './labels'
 
 /** Panel info geofence untuk Site Monitoring (baca saja). */
 export function GeofenceInfo({
@@ -14,7 +15,7 @@ export function GeofenceInfo({
   pairName?: string | null
 }) {
   const rows: [string, string][] = [
-    [tr('Tipe'), GF_TYPE_LABEL[p.type]],
+    [tr('Tipe'), gfTypeLabel(p)],
     [tr('Status'), p.isActive ? tr('Aktif') : tr('Nonaktif')],
   ]
   if (p.type === 'destination') rows.push([tr('Area kerja'), pairName ?? p.parentId ?? '-'])
@@ -23,6 +24,23 @@ export function GeofenceInfo({
   if (p.materialCode) rows.push([tr('Material'), materialName ?? p.materialCode])
   if (p.loaderUnitId) rows.push([tr('Excavator'), p.loaderUnitId])
   if (p.speedLimitKmh) rows.push([tr('Batas speed'), tr('{0} km/jam', p.speedLimitKmh)])
+  const t = p.urgent ? p.urgentTarget : null
+  if (t) {
+    const d = t.unit === 'rit' ? 0 : 1
+    const done = p.urgentProgress ?? { rit: 0, volume: 0 }
+    const got = t.unit === 'rit' ? done.rit : done.volume
+    rows.push([
+      tr('Target'),
+      p.urgentClosedByTarget
+        ? tr('Ditutup otomatis: target {0} tercapai.', fmtNumber(t.value, d))
+        : tr(
+            'Capaian {0} dari {1} ({2}%)',
+            fmtNumber(got, d),
+            fmtNumber(t.value, d),
+            urgentProgressPct(t, done),
+          ),
+    ])
+  }
   return (
     <div className="flex h-full flex-col">
       <div className="border-b border-line-subtle px-4 py-3">

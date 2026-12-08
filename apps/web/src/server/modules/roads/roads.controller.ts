@@ -16,6 +16,7 @@ import {
 } from './road-signs.schema'
 import * as signs from './road-signs.service'
 import {
+  createNodeSchema,
   createRoadSchema,
   moveNodeSchema,
   nodeIdSchema,
@@ -60,6 +61,12 @@ export async function moveNodeController(req: Request, rawId: string) {
   return ok(
     await service.moveNode(nodeIdSchema.parse(rawId), await parseJson(req, moveNodeSchema), user.userId),
   )
+}
+
+/** Way point baru di atas ruas: ruas dipecah di titik itu. */
+export async function createNodeController(req: Request) {
+  const user = await requireAccess('site_editor')
+  return ok(await service.createNode(await parseJson(req, createNodeSchema), user.userId), 201)
 }
 
 // ------------------------------------------------- STA manual

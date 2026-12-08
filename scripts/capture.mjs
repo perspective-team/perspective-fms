@@ -241,16 +241,17 @@ try {
         await shot(t, '13', 'tablet-overspeed')
       })
 
-      // toast pesan dispatcher (atas tengah) lewat jalur chat asli
+      // modal pesan dispatcher (tengah) lewat jalur chat asli
       await step('16', async () => {
-        await sleep(6000) // toast overspeed dari langkah 13 hilang dulu
+        await sleep(6000) // modal overspeed/zona dari langkah 13 tertutup sendiri dulu (5 detik)
         await api(cr, `/api/conversations/unit:${TABLET_UNIT}/messages`, {
           body: 'Hujan mulai turun di Pit Utara, kurangi kecepatan di jalan angkut.',
         })
-        await t.getByRole('status').filter({ hasText: 'Hujan mulai turun' }).waitFor({ timeout: 10_000 })
+        const modal = t.getByRole('dialog', { name: /^Pesan dari/ })
+        await modal.getByText('Hujan mulai turun').waitFor({ timeout: 10_000 })
         await sleep(600)
         await shot(t, '16', 'tablet-toast')
-        await t.getByRole('status').getByRole('button', { name: 'Tutup' }).first().click()
+        await modal.getByRole('button', { name: 'OK', exact: true }).click()
       })
 
       // lembar Shift selesai dengan HM akhir terisi (tidak dikirim: tombol Kembali)

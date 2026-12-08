@@ -31,7 +31,7 @@ export const EN: Record<string, string> = {
   'Menyambung ulang': 'Reconnecting',
   Terputus: 'Disconnected',
   'Progres shift': 'Shift progress',
-  'Perspective, ke halaman utama': 'Perspective, go to home page',
+  'Beyond The Pit, ke halaman utama': 'Beyond The Pit, go to home page',
   'Cuaca site': 'Site weather',
   'sejak {0}': 'since {0}',
   'Front {0}': 'Front {0}',
@@ -614,6 +614,7 @@ export const EN: Record<string, string> = {
   'Coba kata lain.': 'Try another word.',
   'Gambar geofence baru dengan tombol di atas.': 'Draw a new geofence with the buttons above.',
   ', nonaktif': ', inactive',
+  ', request material': ', material request',
   Nonaktifkan: 'Deactivate',
   Aktifkan: 'Activate',
   Pilih: 'Select',
@@ -658,6 +659,9 @@ export const EN: Record<string, string> = {
   Persimpangan: 'Intersection',
   Pensil: 'Pencil',
   Persegi: 'Rectangle',
+  'Opsional. Hal yang tidak masuk poin mana pun, misalnya bunyi aneh, kondisi jalan, atau cuaca.':
+    'Optional. Anything that does not fit a checklist point, such as an odd noise, road conditions or the weather.',
+  'Tulis catatan di sini': 'Write a note here',
   'Gambar persegi': 'Draw a rectangle',
   'Tarik dari sudut ke sudut, sudutnya siku': 'Drag corner to corner, square corners',
   'Tekan lalu tarik dari sudut ke sudut': 'Press and drag corner to corner',
@@ -665,6 +669,62 @@ export const EN: Record<string, string> = {
     'Press on one corner, drag to the opposite corner, then release.',
   'Way point dipindah': 'Way point moved',
   'Gagal memindah way point': 'Could not move the way point',
+  'Loading point': 'Loading point',
+  'Loading point {0}': 'Loading point {0}',
+  'Dumping point {0}': 'Dumping point {0}',
+  'Loading point + destination (satu grup)': 'Loading point + destination (one group)',
+  'Dumping point + destination (satu grup)': 'Dumping point + destination (one group)',
+  'Loading point satu grup': 'Loading point group',
+  'Dumping point satu grup': 'Dumping point group',
+  'Klik di road tempat truk berhenti. Lingkaran langsung jadi, kotak destination kuning di road masuknya dibuat otomatis saat disimpan.':
+    'Click on the road where trucks stop. The circle appears at once, and the yellow destination box on its entry road is created on save.',
+  'Klik di road tempat truk berhenti': 'Click on the road where trucks stop',
+  'Persimpangan selalu tampil sebagai titik persimpangan, tanpa pilihan warna.':
+    'Intersections always show as an intersection dot, with no color choice.',
+  'Disposal + destination (satu paket)': 'Disposal + destination (one package)',
+  'Disposal satu paket': 'Disposal package',
+  'Klik di ujung road masuk disposal. Lingkaran processor langsung jadi, kotak destination di road masuknya dibuat otomatis saat disimpan.':
+    'Click at the end of the road into the disposal. The processor circle appears at once, and the destination box on its entry road is created on save.',
+  'Klik di ujung road masuk disposal': 'Click at the end of the road into the disposal',
+  'Area Disposal {0}': 'Disposal Area {0}',
+  'Kotak destination dibuat otomatis di road yang masuk ke area ini saat disimpan.':
+    'The destination box is created on the road into this area when you save.',
+  'Ujung road ikut digeser': 'Move the road end too',
+  'Titik muat/buang di dalam area pindah bersama area. Matikan kalau cuma mau memindah area.':
+    'The load/dump point inside the area moves with it. Turn off to move only the area.',
+  'Road dikembalikan': 'Road restored',
+  'Engsel road diubah': 'Road bend changed',
+  'Gagal mengubah road': 'Could not change the road',
+  'Seret titik putih di garis untuk menggeser engsel road, klik kanan titik untuk menghapusnya.':
+    'Drag a white dot on the line to move a road bend, right-click a dot to delete it.',
+  'Ruas {0} dipakai rute fleet aktif {1}. Rute ikut dihitung ulang. Konfirmasi dulu sebelum menyimpan.':
+    'Segment {0} is used by active fleet route {1}. The route is recalculated. Confirm before saving.',
+  'Way point dikembalikan': 'Way point moved back',
+  Urungkan: 'Undo',
+  'Urungkan (Ctrl+Z)': 'Undo (Ctrl+Z)',
+  'Ulangi (Ctrl+Shift+Z)': 'Redo (Ctrl+Shift+Z)',
+  'Way point baru': 'New way point',
+  'Way point': 'Way point',
+  Posisi: 'Position',
+  Warna: 'Color',
+  'Keluar pit': 'Pit exit',
+  Checkpoint: 'Checkpoint',
+  'Way point {0} dibuat': 'Way point {0} created',
+  'Gagal membuat way point': 'Could not create the way point',
+  'Gagal mengganti warna way point': 'Could not change the way point color',
+  'Klik di garis road untuk menaruh way point.': 'Click on a road line to place the way point.',
+  'Ruas dipecah di titik itu. Esc batal.': 'The segment is split there. Esc to cancel.',
+  'Klik di garis road untuk menaruh way point. Ruas dipecah di titik itu.':
+    'Click on a road line to place the way point. The segment is split there.',
+  'Warna way point': 'Way point color',
+  'Seret hexagon di peta untuk menggeser. Ruas yang menempel dan rute ikut dihitung ulang.':
+    'Drag the hexagon on the map to move it. Connected segments and routes are recalculated.',
+  'Sudah ada simpul {0} di dekat titik ini. Klik lebih jauh dari simpul itu.':
+    'Node {0} is already near this point. Click further from that node.',
+  'Way point harus di atas road. Klik di garis road, maksimal 25 m darinya.':
+    'A way point must be on a road. Click on the road line, at most 25 m from it.',
+  'Titik ini terlalu dekat ujung ruas {0}. Klik lebih ke tengah ruas.':
+    'This point is too close to the end of segment {0}. Click closer to the middle of the segment.',
   'Pindah dan kirim perintah': 'Move and send orders',
   'Simpul road': 'Road node',
   'Simpul {0} dipakai rute fleet aktif {1}. Rute ikut dihitung ulang. Konfirmasi dulu sebelum menggeser.':
@@ -770,8 +830,8 @@ export const EN: Record<string, string> = {
     'Route {0} will be recalculated and {1} trucks get a new order. Confirm before saving.',
   'Rute {0} gagal dihitung ulang. Simpan ulang fleet ini dari Setting fleet.':
     'Route {0} could not be recalculated. Save this fleet again from Fleet setup.',
-  'Geser titik untuk memindah, seret bagian dalam untuk menggeser seluruh area, seret sudut kotak putus-putus untuk mengubah ukuran, klik titik kecil di tengah sisi untuk menambah, klik kanan titik untuk menghapus.':
-    'Drag points to move them, drag inside to move the whole area, drag a corner of the dashed box to resize, click a small midpoint to add one, right-click a point to delete it.',
+  'Geser titik untuk memindah, seret bagian dalam untuk menggeser seluruh area, seret sudut kotak putus-putus untuk mengubah ukuran, seret bulatan kuning di atas kotak untuk memutar (tahan Shift: per 15 derajat), klik titik kecil di tengah sisi untuk menambah, klik kanan titik untuk menghapus.':
+    'Drag points to move them, drag inside to move the whole area, drag a corner of the dashed box to resize, drag the yellow dot above the box to rotate (hold Shift: 15 degree steps), click a small midpoint to add one, right-click a point to delete it.',
   Menyimpan: 'Saving',
   Simpan: 'Save',
   Hapus: 'Delete',
@@ -1520,6 +1580,7 @@ export const EN: Record<string, string> = {
   'Jenis area': 'Area type',
   'Shift selesai pukul': 'Shift ends at',
   'Buka Chat': 'Open Chat',
+  '{0} notifikasi lain menunggu': '{0} more notifications waiting',
   'Buka Status breakdown': 'Open Breakdown status',
   'Shift selesai': 'End of shift',
 
@@ -1634,6 +1695,22 @@ export const EN: Record<string, string> = {
   'Excavator tidak valid': 'Invalid excavator',
   'Zona speed wajib punya batas speed': 'A speed zone must have a speed limit',
   'Tidak ada yang diubah': 'Nothing was changed',
+  'Isi lon dan lat sekaligus': 'Fill in lon and lat together',
+  'Ujung road di titik {0} ikut digeser bersama area, dan dipakai rute fleet aktif {1}. Konfirmasi dulu sebelum menyimpan.':
+    'The road end at point {0} moves with the area and is used by active fleet route {1}. Confirm before saving.',
+  'Target request material harus angka lebih dari 0, atau kosongkan.':
+    'The material request target must be a number above 0, or leave it empty.',
+  'Target ritase harus bilangan bulat.': 'The trip target must be a whole number.',
+  'Satuan target': 'Target unit',
+  'Volume material': 'Material volume',
+  'Tanpa target': 'No target',
+  'Tercapai = area ini nonaktif sendiri. Kosongkan untuk ditutup manual saja.':
+    'When reached, this area turns itself off. Leave empty to close it manually.',
+  'Ditutup otomatis: target {0} tercapai.': 'Closed automatically: target {0} reached.',
+  'Capaian {0} dari {1} ({2}%)': '{0} of {1} done ({2}%)',
+  'Target cuma untuk request material. Nyalakan Request material dulu.':
+    'A target is only for a material request. Turn on Material request first.',
+  'Target cuma untuk request material': 'A target is only for a material request',
   'Bentuk geofence tidak valid (garisnya saling silang). Geser titik sampai tidak ada yang menyilang.':
     'Invalid geofence shape (its lines cross). Drag points until none cross.',
   'Excavator terkait hanya untuk area front. Kosongkan excavator atau ganti tipe.':
@@ -1730,6 +1807,8 @@ export const EN: Record<string, string> = {
     'The destination box is more than 30 m from its work area. Move it until it touches the area.',
   'Kotak destination menimpa area kerja lain. Perkecil atau geser kotak.':
     'The destination box overlaps another work area. Shrink or move it.',
+  'Kotak destination ikut tergeser dan menimpa {0}. Geser area lebih sedikit atau edit kotaknya dulu.':
+    'The destination box moved with the area and now overlaps {0}. Move the area less or edit the box first.',
   'Tipe, area kerja, material, dan excavator kotak destination tidak bisa diubah.':
     'The type, work area, material, and excavator of a destination box cannot be changed.',
   'Kotak destination ikut area kerjanya, tidak bisa dihapus sendiri. Buat ulang dari road masuk atau ubah bentuknya.':

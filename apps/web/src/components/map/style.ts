@@ -46,7 +46,14 @@ const ACTIVE_ROAD = ['!=', ['get', 'is_active'], false] as unknown as FilterSpec
 export const LAYER_GROUPS = {
   contours: ['contour', 'contour-index', 'contour-label'],
   benches: ['bench-crest', 'bench-toe', 'dump-crest', 'dump-toe', 'bench-label'],
-  geofences: ['gf-fill', 'gf-restricted-hatch', 'gf-line', 'gf-line-dashed', 'gf-loader-icon'],
+  geofences: [
+    'gf-fill',
+    'gf-restricted-hatch',
+    'gf-line',
+    'gf-urgent-line',
+    'gf-line-dashed',
+    'gf-loader-icon',
+  ],
   roads: ['road-casing', 'road-fill', 'road-sign', 'road-sign-text', 'zone-sign', 'zone-sign-text'],
   km: ['km-post', 'km-text'],
   cameras: ['camera'],
@@ -438,6 +445,7 @@ export function buildStyle(
         'all',
         ['in', ['get', 'type'], ['literal', ['loading', 'dumping', 'destination', 'facility']]],
         ['get', 'isActive'],
+        ['!=', ['get', 'urgent'], true],
       ],
       paint: {
         'line-color': [
@@ -453,12 +461,25 @@ export function buildStyle(
           c['gf-infra'],
           c['ink-2'],
         ],
-        'line-width': [
-          'case',
-          ['==', ['get', 'urgent'], true],
-          2.5,
-          ['match', ['get', 'type'], 'facility', 0.8, 1.5],
-        ],
+        'line-width': ['match', ['get', 'type'], 'facility', 0.8, 1.5],
+      },
+    },
+    // request material (processor darurat): garis putus-putus tebal, opacity-nya didenyutkan peta
+    // (startPulse) selama ada yang aktif, supaya beda dari processor biasa tanpa warna baru
+    {
+      id: 'gf-urgent-line',
+      type: 'line',
+      source: 'geofences',
+      filter: [
+        'all',
+        ['==', ['get', 'type'], 'dumping'],
+        ['get', 'isActive'],
+        ['==', ['get', 'urgent'], true],
+      ],
+      paint: {
+        'line-color': c['gf-dumping'],
+        'line-width': 2.5,
+        'line-dasharray': [3, 1.5],
       },
     },
     {

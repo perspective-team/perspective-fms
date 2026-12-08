@@ -1,10 +1,15 @@
 import 'server-only'
-import { loadGeofences, NODE_SNAP_MAX_M } from '@fms/db'
+import { loadGeofences, NODE_SNAP_MAX_M, urgentProgress } from '@fms/db'
 import { db, type Tx } from '../../db'
 import type { CreateGeofenceInput, UpdateGeofenceInput } from './geofences.schema'
 
 export async function list() {
   return loadGeofences(db())
+}
+
+/** Capaian request material (ritase + volume sejak dinyalakan) per id. */
+export async function progressOf(ids: string[]) {
+  return urgentProgress(db(), ids)
 }
 
 /** Baris yang akan diubah/dihapus, dikunci sampai transaksi selesai (cek versi tanpa balapan). */
@@ -13,6 +18,7 @@ export async function findForUpdate(tx: Tx, id: string) {
     {
       id: string
       type: string
+      name: string
       props: Record<string, unknown>
       materialCode: string | null
       loaderUnitId: string | null
@@ -23,9 +29,62 @@ export async function findForUpdate(tx: Tx, id: string) {
       centroidLat: number
       updatedAt: Date
     }[]
-  >`SELECT id, type, props, material_code, loader_unit_id, is_active, parent_id, node_id, updated_at,
+  >`SELECT id, type, name, props, material_code, loader_unit_id, is_active, parent_id, node_id, updated_at,
           ST_X(ST_Centroid(geom))::float8 AS centroid_lon, ST_Y(ST_Centroid(geom))::float8 AS centroid_lat
    FROM geofence WHERE id = ${id} FOR UPDATE`
+  return r ?? null
+}
+
+/**
+ * Ruas aktif yang lewat di dalam area kerja tanpa simpul di dekatnya: yang paling dekat titik tengah area,
+ * dan jarak (m dari from_node) titik di ruas itu yang paling dekat titik tengah. Dipakai untuk menaruh
+ * titik muat/buang baru di tengah ruas (area ditaruh di tengah road, bukan di ujungnya).
+ */
+export async function roadThroughArea(
+  tx: Tx,
+  id: string,
+): Promise<{ edgeId: string; atM: number; lengthM: number } | null> {
+  const [r] = await tx<{ edgeId: string; atM: number; lengthM: number }[]>`
+    SELECT s.id AS edge_id,
+           ST_LineLocatePoint(s.geom, ST_Centroid(g.geom)) * ST_Length(s.geom::geography) AS at_m,
+           ST_Length(s.geom::geography) AS length_m
+    FROM geofence g JOIN road_segment s ON s.is_active AND ST_Intersects(s.geom, g.geom)
+    WHERE g.id = ${id}
+    ORDER BY ST_Distance(s.geom::geography, ST_Centroid(g.geom)::geography), s.id
+    LIMIT 1`
+  return r ?? null
+}
+
+/** Titik tengah area sesudah diubah (dalam transaksi yang sama). */
+export async function centroidOf(tx: Tx, id: string): Promise<{ lon: number; lat: number } | null> {
+  const [r] = await tx<{ lon: number; lat: number }[]>`
+    SELECT ST_X(ST_Centroid(geom))::float8 AS lon, ST_Y(ST_Centroid(geom))::float8 AS lat
+    FROM geofence WHERE id = ${id}`
+  return r ?? null
+}
+
+/**
+ * Titik henti area kerja yang boleh ikut digeser bersama area-nya: titik muat/buang (ujung jalan masuk area),
+ * atau simpul buntu (cuma satu ruas), dan masih di dalam atau <= 20 m dari area (dipanggil sebelum area diubah). Persimpangan di jalan utama tidak ikut, supaya menggeser area tidak
+ * membengkokkan jalan angkut. Juga tidak ikut kalau simpul itu titik henti area kerja aktif lain.
+ */
+export async function movableStopNode(
+  tx: Tx,
+  nodeId: string,
+  geofenceId: string,
+): Promise<{ lon: number; lat: number } | null> {
+  const [r] = await tx<{ lon: number; lat: number }[]>`
+    SELECT ST_X(n.geom)::float8 AS lon, ST_Y(n.geom)::float8 AS lat
+    FROM road_node n
+    WHERE n.id = ${nodeId}
+      -- masih di dalam atau dekat area sebelum digeser: titik yang sudah dipindah keluar sendiri tidak ditarik
+      AND EXISTS (SELECT 1 FROM geofence g WHERE g.id = ${geofenceId}
+                    AND ST_DWithin(n.geom::geography, g.geom::geography, ${NODE_SNAP_MAX_M}))
+      AND (n.kind IN ('dump_point', 'loading_point')
+           OR (SELECT count(*) FROM road_segment s WHERE s.from_node = n.id OR s.to_node = n.id) <= 1)
+      AND NOT EXISTS (SELECT 1 FROM geofence o
+                      WHERE o.node_id = n.id AND o.id <> ${geofenceId} AND o.is_active
+                        AND o.type IN ('loading', 'dumping'))`
   return r ?? null
 }
 
@@ -88,15 +147,55 @@ export async function fitDestination(
  * Area kerja berubah: kotak destination-nya satu grup, jadi ikut digeser sejauh titik tengah area pindah,
  * lalu dipotong dengan bentuk baru (kalau masih tersisa). `fromLon`/`fromLat` = titik tengah sebelum update.
  * Area cuma diubah bentuknya (titik tengah hampir tetap) = pergeseran nol, sama dengan dipotong saja.
+ * Hasil: nama area kerja aktif lain yang ditimpa kotak di posisi barunya (> 1 m2), null kalau aman.
+ * Pemanggil wajib membatalkan transaksi kalau tidak null, aturannya sama dengan `fitDestination`.
  */
-export async function moveDestination(tx: Tx, parentId: string, fromLon: number, fromLat: number) {
-  await tx`
-    UPDATE geofence d SET
-      geom = ST_Multi(ST_CollectionExtract(ST_Difference(ST_Translate(d.geom, ST_X(ST_Centroid(w.geom)) - ${fromLon}, ST_Y(ST_Centroid(w.geom)) - ${fromLat}), w.geom), 3)),
-      updated_at = now()
-    FROM geofence w
-    WHERE w.id = ${parentId} AND d.parent_id = w.id AND d.type = 'destination'
-      AND NOT ST_IsEmpty(ST_CollectionExtract(ST_Difference(ST_Translate(d.geom, ST_X(ST_Centroid(w.geom)) - ${fromLon}, ST_Y(ST_Centroid(w.geom)) - ${fromLat}), w.geom), 3))`
+export async function moveDestination(
+  tx: Tx,
+  parentId: string,
+  fromLon: number,
+  fromLat: number,
+): Promise<string | null> {
+  const [r] = await tx<{ hit: string | null }[]>`
+    WITH moved AS (
+      UPDATE geofence d SET
+        geom = ST_Multi(ST_CollectionExtract(ST_Difference(ST_Translate(d.geom, ST_X(ST_Centroid(w.geom)) - ${fromLon}, ST_Y(ST_Centroid(w.geom)) - ${fromLat}), w.geom), 3)),
+        updated_at = now()
+      FROM geofence w
+      WHERE w.id = ${parentId} AND d.parent_id = w.id AND d.type = 'destination'
+        AND NOT ST_IsEmpty(ST_CollectionExtract(ST_Difference(ST_Translate(d.geom, ST_X(ST_Centroid(w.geom)) - ${fromLon}, ST_Y(ST_Centroid(w.geom)) - ${fromLat}), w.geom), 3))
+      RETURNING d.geom, d.is_active
+    )
+    SELECT (SELECT o.name FROM geofence o, moved m
+            WHERE m.is_active AND o.type IN ('loading', 'dumping') AND o.is_active AND o.id <> ${parentId}
+              AND ST_Intersects(o.geom, m.geom) AND ST_Area(ST_Intersection(o.geom, m.geom)::geography) > 1
+            ORDER BY o.name LIMIT 1) AS hit`
+  return r?.hit ?? null
+}
+
+/**
+ * Request material dimatikan: kotak destination lama (yang dinonaktifkan waktu urgent dinyalakan) aktif lagi
+ * dengan bentuknya sendiri. `none` = area ini belum pernah punya kotak; `overlap` = kotak lama menimpa area kerja
+ * aktif lain, jadi dibiarkan nonaktif (admin pakai Buat ulang dari jalan masuk atau edit kotaknya).
+ */
+export async function reactivateDestination(
+  tx: Tx,
+  parentId: string,
+): Promise<'reactivated' | 'overlap' | 'none'> {
+  const [r] = await tx<{ found: boolean; hit: boolean; done: boolean }[]>`
+    WITH d AS (SELECT id, geom FROM geofence WHERE type = 'destination' AND parent_id = ${parentId}),
+    hit AS (
+      SELECT 1 FROM geofence o, d
+      WHERE o.type IN ('loading', 'dumping') AND o.is_active AND o.id <> ${parentId}
+        AND ST_Intersects(o.geom, d.geom) AND ST_Area(ST_Intersection(o.geom, d.geom)::geography) > 1
+    ),
+    up AS (
+      UPDATE geofence g SET is_active = true, updated_at = now() FROM d
+      WHERE g.id = d.id AND NOT EXISTS (SELECT 1 FROM hit) RETURNING g.id
+    )
+    SELECT EXISTS (SELECT 1 FROM d) AS found, EXISTS (SELECT 1 FROM hit) AS hit, EXISTS (SELECT 1 FROM up) AS done`
+  if (!r?.found) return 'none'
+  return r.done ? 'reactivated' : 'overlap'
 }
 
 /** Area kerja jadi tipe lain: kotak destination dinonaktifkan (tidak dihapus, riwayat keluar-masuk tetap). */

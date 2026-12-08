@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { dist, LocalProjection, SITE_ORIGIN } from './geo'
 import { type EdgeInput, type EdgeRef, type NodeInput, RoadGraph } from './graph'
-import { cutOffBy, repairEdgeRefs, snapEndpoint, splitEdgeRefs, splitLineAt } from './road-edit'
+import { cutOffBy, repairEdgeRefs, snapEndpoint, splitEdgeRefs, splitLineAt, warpLineEnd } from './road-edit'
 
 const dir = fileURLToPath(new URL('../../../data/site/', import.meta.url))
 const read = (f: string) => JSON.parse(readFileSync(dir + f, 'utf8'))
@@ -181,5 +181,40 @@ describe('cutOffBy', () => {
         nodes.map((n) => n.id),
       ),
     ).toEqual([])
+  })
+})
+
+describe('warpLineEnd', () => {
+  const proj = new LocalProjection(SITE_ORIGIN)
+  // garis lurus 200 m ke timur, titik tiap 20 m
+  const line: [number, number][] = Array.from({ length: 11 }, (_, i) => proj.toLonLat(i * 20, 0))
+  const xy = (p: [number, number] | undefined) => proj.toXY(p?.[0] ?? 0, p?.[1] ?? 0)
+
+  it('ujung awal ditarik 30 m ke utara: ujung tepat di tujuan, memudar halus, ujung seberang diam', () => {
+    const to = proj.toLonLat(0, 30)
+    const w = warpLineEnd(line, to, 'start', proj)
+    expect(w[0]).toEqual(to)
+    // jangkauan 3 x 30 = 90 m: titik 20 m bergeser hampir penuh, 100 m ke atas tidak
+    expect(xy(w[1]).y).toBeGreaterThan(20)
+    expect(xy(w[1]).y).toBeLessThan(30)
+    expect(xy(w[3]).y).toBeGreaterThan(0)
+    expect(xy(w[3]).y).toBeLessThan(xy(w[1]).y)
+    for (const i of [5, 6, 10]) expect(w[i]).toEqual(line[i])
+  })
+
+  it('ujung akhir: yang bergeser dari belakang; tidak ada titik baru', () => {
+    const to = proj.toLonLat(200, -20)
+    const w = warpLineEnd(line, to, 'end', proj)
+    expect(w).toHaveLength(line.length)
+    expect(w[10]).toEqual(to)
+    expect(xy(w[9]).y).toBeLessThan(0)
+    expect(w[0]).toEqual(line[0])
+  })
+
+  it('ruas melingkar: seluruhnya bergeser sejauh simpul', () => {
+    const to = proj.toLonLat(10, 10)
+    const w = warpLineEnd(line, to, 'both', proj)
+    expect(xy(w[5]).x).toBeCloseTo(110, 3)
+    expect(xy(w[5]).y).toBeCloseTo(10, 3)
   })
 })

@@ -48,8 +48,28 @@ export function openRing(d: Draft): LngLat[] {
   return d.shape === 'circle' ? circleRing(d.center, d.radiusM) : d.ring
 }
 
+/**
+ * Buang titik kembar berurutan (sesudah dibulatkan), termasuk titik akhir yang sama dengan titik awal.
+ * Potongan PostGIS (kotak destination yang dipotong area kerja) dan putar/geser bisa menghasilkan titik
+ * kembar, dan turf `kinks` menganggapnya garis saling silang padahal bentuknya sah.
+ */
+export function dedupeRing(open: LngLat[]): LngLat[] {
+  const out: LngLat[] = []
+  for (const p of open.map(round)) {
+    const last = out[out.length - 1]
+    if (!last || last[0] !== p[0] || last[1] !== p[1]) out.push(p)
+  }
+  while (out.length > 1) {
+    const a = out[0] as LngLat
+    const z = out[out.length - 1] as LngLat
+    if (a[0] !== z[0] || a[1] !== z[1]) break
+    out.pop()
+  }
+  return out
+}
+
 const closeRing = (open: LngLat[]): LngLat[] | null => {
-  const ring = open.map(round)
+  const ring = dedupeRing(open)
   const first = ring[0]
   return ring.length < 3 || !first ? null : [...ring, first]
 }
@@ -146,6 +166,48 @@ export function scaleFactor(center: LngLat, start: LngLat, now: LngLat): number 
   return d0 === 0 ? 1 : distanceM(center, now) / d0
 }
 
+/** Skala bujur ke meter lokal relatif lintang (equirectangular): putar di bidang ini supaya bentuk tidak gepeng. */
+const lonScale = (lat: number) => Math.cos((lat * Math.PI) / 180)
+
+/** Sudut (radian, berlawanan jarum jam dari timur) titik `p` dilihat dari `center`, di bidang meter lokal. */
+export function angleOf(center: LngLat, p: LngLat): number {
+  return Math.atan2(p[1] - center[1], (p[0] - center[0]) * lonScale(center[1]))
+}
+
+/** Putar ring sebesar `rad` (positif = berlawanan jarum jam) di sekitar `center`, tanpa mengubah ukuran. */
+export function rotateRing(ring: LngLat[], center: LngLat, rad: number): LngLat[] {
+  const k = lonScale(center[1])
+  const cos = Math.cos(rad)
+  const sin = Math.sin(rad)
+  return ring.map(([lon, lat]) => {
+    const x = (lon - center[0]) * k
+    const y = lat - center[1]
+    return round([center[0] + (x * cos - y * sin) / k, center[1] + x * sin + y * cos])
+  })
+}
+
+/** Sudut putar yang dikunci ke kelipatan `stepDeg` (tahan Shift saat memutar). */
+export function snapAngle(rad: number, stepDeg = 15): number {
+  const step = (stepDeg * Math.PI) / 180
+  return Math.round(rad / step) * step
+}
+
+/**
+ * Pegangan putar: di atas tengah sisi utara kotak pegangan skala, sejauh 25% tinggi kotak (min 8 m).
+ * Hasil: [pangkal di sisi kotak, pegangan].
+ */
+export function rotateHandle(ring: LngLat[]): [LngLat, LngLat] {
+  const box = handleCorners(ring)
+  const [sw, , ne] = box
+  const w = sw?.[0] ?? 0
+  const e = ne?.[0] ?? 0
+  const s = sw?.[1] ?? 0
+  const n = ne?.[1] ?? 0
+  const lift = Math.max((n - s) * 0.25, 8 / 111_320)
+  const x = (w + e) / 2
+  return [round([x, n]), round([x, n + lift])]
+}
+
 /** Draft dari geofence tersimpan (lingkaran tetap lingkaran kalau dibuat sebagai lingkaran). */
 export function draftFromFeature(
   geometry: { type: string; coordinates: unknown },
@@ -160,11 +222,11 @@ export function draftFromFeature(
         ? [geometry.coordinates as LngLat[][]]
         : []
   // cuma ring luar tiap polygon (lubang tidak dipakai di site ini)
-  const outers = polys.map((p) => p[0]).filter((r): r is LngLat[] => !!r && r.length >= 4)
+  const outers = polys.map((p) => (p[0] ? dedupeRing(p[0]) : [])).filter((r): r is LngLat[] => r.length >= 3)
   const [outer, ...rest] = outers
   if (!outer) return null
-  const draft: Draft = { shape: 'polygon', ring: outer.slice(0, -1), closed: true }
-  return rest.length ? { ...draft, others: rest.map((r) => r.slice(0, -1)) } : draft
+  const draft: Draft = { shape: 'polygon', ring: outer, closed: true }
+  return rest.length ? { ...draft, others: rest } : draft
 }
 
 /**

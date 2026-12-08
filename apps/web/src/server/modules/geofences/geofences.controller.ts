@@ -1,4 +1,5 @@
 import 'server-only'
+import { parseUrgentTarget } from '@fms/domain'
 import { NextResponse } from 'next/server'
 import { requireAccess } from '../../auth/guard'
 import { ok, parseJson } from '../../http'
@@ -10,6 +11,7 @@ import * as service from './geofences.service'
 export async function listController() {
   await requireAccess()
   const rows = await repo.list()
+  const progress = await repo.progressOf(rows.filter((g) => g.props.urgent === true).map((g) => g.id))
   const fc = {
     type: 'FeatureCollection',
     features: rows.map((g) => ({
@@ -27,6 +29,13 @@ export async function listController() {
         nodeId: g.nodeId,
         nodeManual: g.props.nodeManual === true,
         urgent: g.props.urgent === true,
+        ...(g.props.urgent === true
+          ? {
+              urgentTarget: parseUrgentTarget(g.props.target),
+              urgentProgress: progress.get(g.id) ?? { rit: 0, volume: 0 },
+              urgentClosedByTarget: g.props.closedBy === 'target',
+            }
+          : {}),
         isActive: g.isActive,
         source: g.props.source === 'editor' ? 'editor' : 'site',
         shape: g.props.shape ?? { kind: 'polygon' },

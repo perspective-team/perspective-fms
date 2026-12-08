@@ -5,6 +5,7 @@
 import type { Db, OpenSessionRow } from '@fms/db'
 import {
   closeSimSession,
+  closeUrgentIfTargetMet,
   insertAlert,
   insertAlertOnce,
   insertBreakdown,
@@ -685,6 +686,15 @@ export class Processor {
       if (!row) return // replay batch: ritase ini sudah tercatat (#5)
       if (c.status === 'valid' && row) u.lastCycleId = row.id
       else if (c.status !== 'valid') u.lastCycleId = null
+      // request material dengan target: tutup sendiri begitu ritase ini membuat targetnya tercapai
+      const dumpGf = c.dumpGeofenceId
+      if (c.status === 'valid' && dumpGf && this.isUrgent(dumpGf)) {
+        const closed = await closeUrgentIfTargetMet(sql, dumpGf, new Date(ts))
+        if (closed) {
+          await reloadGeofences(sql, this.ctx)
+          this.publish({ type: 'site_changed', data: { kind: 'geofence', id: closed.id } })
+        }
+      }
       this.publish(
         {
           type: 'cycle',
@@ -702,6 +712,12 @@ export class Processor {
         u.id,
       )
     })
+  }
+
+  /** Processor ini request material aktif? (dari geofence di memori, supaya ritase biasa tidak menambah query) */
+  private isUrgent(geofenceId: string): boolean {
+    const g = this.ctx.geofenceRows.find((r) => r.id === geofenceId)
+    return !!g && g.isActive && g.props.urgent === true
   }
 
   private handleOverspeed(u: LiveUnit, ev: OverspeedEvent) {

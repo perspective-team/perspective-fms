@@ -142,3 +142,48 @@ export function cutOffBy(
     n === hub || (gr.shortestEdges(hub, n) !== null && gr.shortestEdges(n, hub) !== null)
   return nodeIds.filter((n) => g.nodes.has(n) && linked(g, n) && !linked(g2, n))
 }
+
+/**
+ * Jangkauan tekukan ruas saat simpulnya digeser (m sepanjang garis, server dan pratinjau editor). Pendek:
+ * cuma bagian dekat simpul yang ikut, bentuk jalan selebihnya tetap; engsel dirapikan sendiri di tab Road.
+ */
+export const NODE_WARP_M = 30
+
+/**
+ * Ujung ruas ditarik ke `to` (simpul di ujung itu digeser) tanpa membuat potongan lurus baru: tiap titik garis
+ * ikut bergeser searah, penuh di ujung yang digeser lalu memudar halus (kosinus) sampai nol sejauh `falloff`
+ * meter sepanjang garis. Titik sesudah itu, termasuk ujung seberang, tidak berubah. `falloff` bawaan 3x jarak
+ * geser, minimal 50 m, maksimal panjang ruas. Ruas melingkar (dua ujung simpul yang sama): seluruhnya bergeser.
+ */
+export function warpLineEnd(
+  coords: LonLat[],
+  to: LonLat,
+  end: 'start' | 'end' | 'both',
+  proj = new LocalProjection(SITE_ORIGIN),
+  falloff?: number,
+): [number, number][] {
+  const out = coords.map(([lon, lat]) => [lon, lat] as [number, number])
+  if (out.length === 0) return out
+  const pts = coords.map(([lon, lat]) => proj.toXY(lon, lat))
+  const anchor = end === 'end' ? (pts[pts.length - 1] as XY) : (pts[0] as XY)
+  const target = proj.toXY(to[0], to[1])
+  const dx = target.x - anchor.x
+  const dy = target.y - anchor.y
+  const shift = (p: XY, w: number) => proj.toLonLat(p.x + dx * w, p.y + dy * w)
+  if (end === 'both') return pts.map((p) => shift(p, 1))
+  // jarak sepanjang garis dari ujung yang digeser
+  const order = end === 'start' ? pts.map((_, i) => i) : pts.map((_, i) => pts.length - 1 - i)
+  const total = pts.reduce((s, p, i) => (i === 0 ? 0 : s + dist(pts[i - 1] as XY, p)), 0)
+  const reach = Math.min(total, falloff ?? Math.max(50, 3 * Math.hypot(dx, dy)))
+  let acc = 0
+  for (let k = 0; k < order.length; k++) {
+    const i = order[k] as number
+    if (k > 0) acc += dist(pts[order[k - 1] as number] as XY, pts[i] as XY)
+    if (acc >= reach) break
+    const w = reach === 0 ? 1 : 0.5 * (1 + Math.cos((Math.PI * acc) / reach))
+    out[i] = shift(pts[i] as XY, w)
+  }
+  // ujung yang digeser tepat di simpulnya
+  out[end === 'start' ? 0 : out.length - 1] = [to[0], to[1]]
+  return out
+}

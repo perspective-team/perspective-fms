@@ -16,9 +16,9 @@ const archivo = Archivo({
 
 export const metadata: Metadata = localized(
   localized({
-    title: { default: 'Perspective FMS', template: '%s | Perspective FMS' },
+    title: { default: 'Beyond The Pit', template: '%s | Beyond The Pit' },
     description: 'Fleet Management System tambang: monitoring, controlling, reporting.',
-    applicationName: 'Perspective FMS',
+    applicationName: 'Beyond The Pit',
   }),
 )
 

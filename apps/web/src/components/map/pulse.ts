@@ -34,3 +34,20 @@ export function startPulse(m: MlMap, props: PulseProp[]): () => void {
   raf = requestAnimationFrame(tick)
   return () => cancelAnimationFrame(raf)
 }
+
+/** Ada request material aktif di koleksi geofence ini? (dipakai untuk menyalakan denyut garisnya) */
+export function hasActiveUrgent(
+  fc: { features: { properties: Record<string, unknown> | null }[] } | null,
+): boolean {
+  return !!fc?.features.some((f) => f.properties?.urgent === true && f.properties?.isActive === true)
+}
+
+/** Denyut garis request material di `layer`, cuma kalau ada yang aktif. Kembalikan fungsi berhenti. */
+export function startUrgentPulse(
+  m: MlMap,
+  layer: string,
+  fc: Parameters<typeof hasActiveUrgent>[0],
+): () => void {
+  if (!m.getLayer(layer) || !hasActiveUrgent(fc)) return () => {}
+  return startPulse(m, [{ layer, prop: 'line-opacity', lo: 0.35, hi: 1 }])
+}

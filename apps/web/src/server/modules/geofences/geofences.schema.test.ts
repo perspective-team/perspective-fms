@@ -44,4 +44,26 @@ describe('createGeofenceSchema: request material', () => {
     expect(r.success).toBe(true)
     expect(r.data?.urgent).toBe(false)
   })
+
+  it('target cuma untuk request material, satuan rit atau volume, nilai positif', () => {
+    const urgent = { type: 'dumping', urgent: true, materialCode: 'OB' }
+    expect(
+      createGeofenceSchema.safeParse(body({ ...urgent, urgentTarget: { unit: 'rit', value: 40 } })).success,
+    ).toBe(true)
+    expect(
+      createGeofenceSchema.safeParse(body({ ...urgent, urgentTarget: { unit: 'volume', value: 1200 } }))
+        .success,
+    ).toBe(true)
+    expect(
+      createGeofenceSchema.safeParse(body({ ...urgent, urgentTarget: { unit: 'ton', value: 10 } })).success,
+    ).toBe(false)
+    expect(
+      createGeofenceSchema.safeParse(body({ ...urgent, urgentTarget: { unit: 'rit', value: 0 } })).success,
+    ).toBe(false)
+    const r = createGeofenceSchema.safeParse(
+      body({ type: 'dumping', urgentTarget: { unit: 'rit', value: 5 } }),
+    )
+    expect(r.success).toBe(false)
+    expect(r.error?.issues.some((i) => i.path[0] === 'urgentTarget')).toBe(true)
+  })
 })
