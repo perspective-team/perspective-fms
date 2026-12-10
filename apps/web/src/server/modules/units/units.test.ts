@@ -24,8 +24,8 @@ const at = (iso: string) => new Date(iso)
 
 async function seed(sql: Db) {
   const cycle = (payload: number, dumpEnd: string, status: string) => sql`
-    INSERT INTO cycle (unit_id, loader_unit_id, material_code, shift_date, shift_code, load_end_at, dump_end_at, payload, status)
-    SELECT 'DT-101', 'EX-01', code, '2020-03-01', 'DS', ${at(dumpEnd)}, ${at(dumpEnd)}, ${payload}, ${status}
+    INSERT INTO cycle (unit_id, material_code, shift_date, shift_code, load_end_at, dump_end_at, payload, status)
+    SELECT 'DT-101', code, '2020-03-01', 'DS', ${at(dumpEnd)}, ${at(dumpEnd)}, ${payload}, ${status}
     FROM material WHERE unit = 'BCM' LIMIT 1`
   await cycle(20, '2020-03-01T01:00:00Z', 'valid')
   await cycle(30, '2020-03-01T02:00:00Z', 'valid')
@@ -38,7 +38,7 @@ describe.skipIf(skip)('ringkasan unit (DB sungguhan)', () => {
     if (!ready) throw new Error('DB belum siap. Jalankan `make infra && make seed`, lalu ulangi tes ini.')
   })
 
-  it('ringkasan shift: truk, excavator, fuel', async () => {
+  it('ringkasan shift: truk dan fuel', async () => {
     await withRollback(async (sql) => {
       current = sql
       await seed(sql)
@@ -46,7 +46,6 @@ describe.skipIf(skip)('ringkasan unit (DB sungguhan)', () => {
       const dt = rows.find((r) => r.unitId === 'DT-101')
       expect(dt).toMatchObject({ volume: 50, materialUnit: 'BCM', fuelUsedL: 90 })
       expect(typeof dt?.hmLast).toBe('number')
-      expect(rows.find((r) => r.unitId === 'EX-01')?.volume).toBe(50)
       const [n] = await sql<{ n: number }[]>`SELECT count(*)::int AS n FROM unit WHERE is_active`
       expect(rows).toHaveLength(n?.n ?? -1)
     })

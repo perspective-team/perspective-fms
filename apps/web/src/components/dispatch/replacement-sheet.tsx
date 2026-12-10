@@ -81,7 +81,9 @@ export function ReplacementSheet({ unitId, onClose }: { unitId: string | null; o
           <SheetTitle className="text-section">{tr('Cari pengganti {0}', unitId ?? '')}</SheetTitle>
           <SheetDescription>
             {v?.kind === 'truck' || v?.kind === 'loader'
-              ? tr('{0}, {1}, alat muat {2}', v.fleet.name, v.fleet.materialName, v.fleet.loaderUnitId)
+              ? v.fleet.loaderUnitId
+                ? tr('{0}, {1}, alat muat {2}', v.fleet.name, v.fleet.materialName, v.fleet.loaderUnitId)
+                : `${v.fleet.name}, ${v.fleet.materialName}`
               : tr('Pengganti mengambil alih tempat unit yang rusak di fleet.')}
           </SheetDescription>
         </SheetHeader>
@@ -262,10 +264,8 @@ function TruckPlan({ v, onPick, busy }: { v: TruckView; onPick: (unitId: string)
 
       {candidates.length === 0 ? (
         <NoCandidate
-          title={tr('Tidak ada truk yang cocok untuk {0}', v.fleet.loaderUnitId)}
-          body={tr(
-            'Periksa truk standby di fleet lain, atau buka Setting fleet untuk melihat model yang bisa dimuat.',
-          )}
+          title={tr('Tidak ada truk yang cocok untuk {0}', v.fleet.name)}
+          body={tr('Periksa truk standby di fleet lain, atau isi payload material truk di Master Data.')}
           hasReasons={unavailable.length > 0}
         />
       ) : (

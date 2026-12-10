@@ -141,7 +141,8 @@ type FleetRt = {
   id: string
   def: SimFleetDef
   active: boolean
-  loaderId: string
+  /** excavator lama; fleet dikunci front = null (truk dimuat tanpa unit alat muat) */
+  loaderId: string | null
   haul: Path
   ret: Path
   loadNode: string
@@ -371,7 +372,8 @@ export class SimEngine {
    */
   private syncFleets() {
     const activeLoaderBefore = new Set<string>()
-    for (const f of this.fleets.values()) if (!isAlias(f.id) && f.active) activeLoaderBefore.add(f.loaderId)
+    for (const f of this.fleets.values())
+      if (!isAlias(f.id) && f.active && f.loaderId) activeLoaderBefore.add(f.loaderId)
 
     const seen = new Set<string>()
     /** excavator yang digantikan alat muat lain di titik muat ini (Cari pengganti excavator) */
@@ -421,7 +423,7 @@ export class SimEngine {
           rt.queue = []
           rt.loading = null
         }
-        const ex = this.units.get(def.loaderId)
+        const ex = def.loaderId ? this.units.get(def.loaderId) : undefined
         const keepAnchor =
           ex?.anchor &&
           rt.loaderId === def.loaderId &&
@@ -441,7 +443,8 @@ export class SimEngine {
           ex.pos = { ...rt.loaderPos }
           ex.heading = (pointAt(ret, ret.lengthM).headingDeg + 90) % 360
         }
-        if (prevLoader !== def.loaderId) movedOut.push({ unitId: prevLoader, from: rt.loaderPos, ret })
+        if (prevLoader && prevLoader !== def.loaderId)
+          movedOut.push({ unitId: prevLoader, from: rt.loaderPos, ret })
       }
       rt.def = def
       rt.active = def.active
@@ -472,7 +475,7 @@ export class SimEngine {
 
     // excavator yang di sinkron ini baru jadi alat muat fleet aktif: mulai kerja (kecuali dipegang operator)
     for (const f of this.fleets.values()) {
-      if (isAlias(f.id) || !f.active || activeLoaderBefore.has(f.loaderId)) continue
+      if (isAlias(f.id) || !f.active || !f.loaderId || activeLoaderBefore.has(f.loaderId)) continue
       const ex = this.units.get(f.loaderId)
       if (ex && ex.phase === 'standby' && !this.operatorHeld(ex)) {
         ex.ignition = true
@@ -1244,8 +1247,11 @@ export class SimEngine {
           this.routeToLoader(u)
           return
         }
-        const ex = this.units.get(f.loaderId) as (SimUnit & { cleanUntil?: number }) | undefined
-        const loaderUp = ex?.phase === 'work' && (ex.cleanUntil ?? 0) <= this.simTime
+        const ex = (f.loaderId ? this.units.get(f.loaderId) : undefined) as
+          | (SimUnit & { cleanUntil?: number })
+          | undefined
+        // fleet dikunci front (tanpa unit excavator): front selalu siap memuat
+        const loaderUp = !f.loaderId || (ex?.phase === 'work' && (ex.cleanUntil ?? 0) <= this.simTime)
         // antrian bisa terhapus (ditahan, breakdown lalu diperbaiki): masuk lagi ke ekor antrian
         if (!f.queue.includes(u.id)) f.queue.push(u.id)
         const waiting = f.queue.filter((x) => x !== f.loading)
@@ -1256,8 +1262,13 @@ export class SimEngine {
           u.stopAt = null
           const exModel = ex ? this.model(ex) : null
           const passes = (exModel?.passes?.[u.modelId] ?? 5) + u.rng.int(-1, 1)
-          const cycleS = (exModel?.cycle_s ?? 28) * u.rng.range(0.9, 1.1)
-          u.phaseUntil = this.simTime + (u.rng.range(30, 40) + passes * cycleS) * 1000
+          const k = u.rng.range(0.9, 1.1)
+          const settleS = u.rng.range(30, 40)
+          // tanpa excavator: waktu muat front (kalibrasi fleet dari Site Editor), +-10%
+          const loadS = exModel
+            ? settleS + passes * (exModel.cycle_s ?? 28) * k
+            : f.def.calibration.load_min * 60 * k
+          u.phaseUntil = this.simTime + loadS * 1000
           this.move(u, dt, null, 8)
           return
         }
@@ -1486,7 +1497,7 @@ export class SimEngine {
   private fieldRefuel(ft: SimUnit) {
     const node = ft.waypoints[(ft.wpIndex - 1) % ft.waypoints.length]
     const f = [...this.fleets.values()].find((x) => x.active && !isAlias(x.id) && x.loadNode === node)
-    const ex = f ? this.units.get(f.loaderId) : undefined
+    const ex = f?.loaderId ? this.units.get(f.loaderId) : undefined
     if (!ex || ex.phase === 'breakdown' || ex.fuelLevel >= ex.tankL * 0.6) return
     this.fillLoader(ex, ft.id, `Fuelman ${ft.id}`)
   }
@@ -1750,7 +1761,7 @@ export class SimEngine {
           const f = this.fleets.get(c.fleetId)
           if (f && !f.active) {
             f.active = true
-            const ex = this.units.get(f.loaderId)
+            const ex = f.loaderId ? this.units.get(f.loaderId) : undefined
             if (ex && ex.phase === 'standby' && !this.operatorHeld(ex)) {
               ex.ignition = true
               this.setOpStatus(ex, 'operating', null)
@@ -1831,7 +1842,7 @@ export class SimEngine {
         const f = this.fleets.get(c.fleetId)
         if (!f) return
         f.active = c.active
-        const ex = this.units.get(f.loaderId)
+        const ex = f.loaderId ? this.units.get(f.loaderId) : undefined
         if (!ex) return
         // alat muat bertablet menunggu Mulai kerja dari operatornya
         if (c.active && ex.phase === 'standby' && !this.operatorHeld(ex)) {

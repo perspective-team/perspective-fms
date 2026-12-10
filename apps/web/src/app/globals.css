@@ -3,6 +3,7 @@
 @import "../styles/tokens.css";
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+@custom-variant light (&:where([data-theme="light"], [data-theme="light"] *));
 /* Rail lebar: dipilih manual (data-rail=open) atau otomatis di layar >= 1600 px (data-rail=auto). */
 @custom-variant rail-wide {
   &:where([data-rail="open"], [data-rail="open"] *) {
@@ -51,6 +52,8 @@
   --color-gf-loading: var(--gf-loading);
   --color-gf-dumping: var(--gf-dumping);
   --color-gf-destination: var(--gf-destination);
+  --color-gf-infra: var(--gf-infra);
+  --color-gf-intersection: var(--gf-intersection);
   --color-gf-waypoint: var(--gf-waypoint);
   --color-road-fill: var(--road-fill);
   --color-road-casing: var(--road-casing);

@@ -43,7 +43,7 @@ for (const vp of VIEWPORTS) {
   test.describe(`arahan penugasan ${vp.name}`, () => {
     test.use({ viewport: { width: vp.width, height: vp.height } })
 
-    // unit yang ditahan tes lebar sebelumnya (EX-01, DT-103) dilepas supaya tiap lebar mulai dari demo reset
+    // unit yang ditahan tes lebar sebelumnya (DT-103) dilepas supaya tiap lebar mulai dari demo reset
     test.beforeAll(async ({ request }) => {
       await request.post('/api/auth/login', { data: { username: 'dispatcher', password: PASSWORD } })
       await request.post('/api/demo/reset')
@@ -159,28 +159,6 @@ for (const vp of VIEWPORTS) {
           'true',
         )
         await shot(page, unit, 'status-sheet', vp.name)
-      } finally {
-        await releaseTablet(page)
-      }
-    })
-
-    test(`EX-01: kartu alat muat, Mulai kerja (${vp.name})`, async ({ page }) => {
-      const unit = 'EX-01'
-      try {
-        await startTabletShift(page, unit)
-        await waitTabletMain(page, 'Shift selesai')
-        const s = await waitLive(page, 'standby', 'S06')
-        expect(s.assignment.kind).toBe('loader')
-        const card = page.getByRole('region', { name: 'Arahan penugasan' })
-        await expect(card).toContainText('Fleet EX-01')
-        await expect(card).toContainText(`${s.assignment.trucks.length} truk`)
-        await noHorizontalOverflow(page)
-        await page.waitForTimeout(1000)
-        await shot(page, unit, 'card', vp.name)
-        await page.getByRole('button', { name: 'Mulai kerja', exact: true }).click()
-        await waitLive(page, 'operating')
-        await page.waitForTimeout(1000)
-        await shot(page, unit, 'started', vp.name)
       } finally {
         await releaseTablet(page)
       }

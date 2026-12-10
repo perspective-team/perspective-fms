@@ -47,7 +47,7 @@ const skip = !ready && Boolean(process.env.CI)
 
 const NEW = {
   name: 'Fleet Uji',
-  loaderUnitId: 'EX-05',
+  loadGeofenceId: 'GF-LZ-05',
   materialCode: 'COAL',
   dumpGeofenceId: 'GF-DZ-ROM',
   truckIds: ['DT-305', 'DT-306'],
@@ -147,7 +147,7 @@ describe.skipIf(skip)('Setting fleet (DB sungguhan)', () => {
     await withRollback(async (sql) => {
       await open(sql)
       const p = await svc.previewFleet({
-        loaderUnitId: 'EX-05',
+        loadGeofenceId: 'GF-LZ-05',
         materialCode: 'COAL',
         dumpGeofenceId: 'GF-DZ-ROM',
         truckIds: ['DT-305', 'DT-306'],
@@ -201,23 +201,29 @@ describe.skipIf(skip)('Setting fleet (DB sungguhan)', () => {
     })
   })
 
-  it('excavator dipakai fleet aktif lain ditolak, juga saat mengaktifkan fleet lama', async () => {
+  it('front dipakai fleet aktif lain ditolak, juga saat mengaktifkan fleet lama', async () => {
     await withRollback(async (sql) => {
       const actor = await open(sql)
       await expect(
         svc.createFleet(
-          { ...NEW, loaderUnitId: 'EX-02', materialCode: 'OB', dumpGeofenceId: 'GF-DZ-B1', truckIds: [] },
+          {
+            ...NEW,
+            loadGeofenceId: 'GF-LZ-02',
+            materialCode: 'OB',
+            dumpGeofenceId: 'GF-DZ-B1',
+            truckIds: [],
+          },
           actor,
         ),
       ).rejects.toMatchObject({
         status: 400,
         code: 'FLEET_INVALID',
-        message: expect.stringContaining('EX-02'),
+        message: expect.stringContaining('Fleet EX-02'),
       })
       await svc.createFleet({ ...NEW, truckIds: [] }, actor)
       await expect(setFleet('F5', true, actor)).rejects.toMatchObject({
         status: 409,
-        code: 'FLEET_LOADER_IN_USE',
+        code: 'FLEET_FRONT_IN_USE',
       })
       const [f5] = await sql<{ isActive: boolean }[]>`SELECT is_active FROM fleet WHERE id = 'F5'`
       expect(f5?.isActive).toBe(false)
@@ -260,10 +266,10 @@ describe.skipIf(skip)('Setting fleet (DB sungguhan)', () => {
     const ExcelJS = (await import('exceljs')).default
     const wb = new ExcelJS.Workbook()
     const ws = wb.addWorksheet('Fleet')
-    ws.addRow(['Nama fleet', 'Excavator', 'Material', 'Titik buang', 'Truk', 'Aktif'])
-    ws.addRow(['Fleet Impor', 'ex-05', 'COAL', 'GF-DZ-ROM', 'DT-305, DT-306', 'Ya'])
-    ws.addRow(['Fleet EX-01', 'EX-01', 'COAL', 'GF-DZ-ROM', '', 'Ya'])
-    ws.addRow(['Fleet Bentrok', 'EX-02', 'OB', 'GF-DZ-B1', '', 'Ya'])
+    ws.addRow(['Nama fleet', 'Front loading', 'Material', 'Titik buang', 'Truk', 'Aktif'])
+    ws.addRow(['Fleet Impor', 'gf-lz-05', 'COAL', 'GF-DZ-ROM', 'DT-305, DT-306', 'Ya'])
+    ws.addRow(['Fleet EX-01', 'GF-LZ-01', 'COAL', 'GF-DZ-ROM', '', 'Ya'])
+    ws.addRow(['Fleet Bentrok', 'Area Front EX-02', 'OB', 'GF-DZ-B1', '', 'Ya'])
     const file = (await wb.xlsx.writeBuffer()) as ArrayBuffer
     await withRollback(async (sql) => {
       const actor = await open(sql)
@@ -274,20 +280,20 @@ describe.skipIf(skip)('Setting fleet (DB sungguhan)', () => {
         [3, 'skip'],
         [4, 'error'],
       ])
-      expect(p.rows[2]?.errors[0]).toContain('EX-02')
+      expect(p.rows[2]?.errors[0]).toContain('Fleet EX-02')
       const before = await counts(sql)
 
       const row = p.rows[0] as (typeof p.rows)[number]
       const item = {
         n: row.n,
         name: row.name,
-        loaderUnitId: row.loaderUnitId as string,
+        loadGeofenceId: row.loadGeofenceId as string,
         materialCode: row.materialCode as string,
         dumpGeofenceId: row.dumpGeofenceId as string,
         truckIds: row.truckIds,
         isActive: row.isActive,
       }
-      const bad = { ...item, n: 4, name: 'Fleet Bentrok', loaderUnitId: 'EX-02', truckIds: [] }
+      const bad = { ...item, n: 4, name: 'Fleet Bentrok', loadGeofenceId: 'GF-LZ-02', truckIds: [] }
       await expect(svc.importFleets([item, bad], actor)).rejects.toMatchObject({
         status: 400,
         code: 'FLEET_IMPORT_INVALID',
@@ -310,6 +316,24 @@ describe.skipIf(skip)('Setting fleet (DB sungguhan)', () => {
     })
   }, 30_000)
 
+  it('waktu muat front diubah: kalibrasi fleet dihitung ulang tanpa perintah ke truk', async () => {
+    await withRollback(async (sql) => {
+      const actor = await open(sql)
+      const [before] = await sql<{ calibration: { load_min: number; cycle_time_min_no_queue: number } }[]>`
+        SELECT calibration FROM fleet WHERE id = 'F1'`
+      await sql`UPDATE geofence SET props = props || '{"load_min": 5}'::jsonb WHERE id = 'GF-LZ-01'`
+      await svc.updateFleet('F1', { confirmRouteChange: false }, actor)
+      const [after] = await sql<{ calibration: { load_min: number; cycle_time_min_no_queue: number } }[]>`
+        SELECT calibration FROM fleet WHERE id = 'F1'`
+      expect(after?.calibration.load_min).toBe(5)
+      expect(after?.calibration.cycle_time_min_no_queue).toBeCloseTo(
+        (before?.calibration.cycle_time_min_no_queue ?? 0) - (before?.calibration.load_min ?? 0) + 5,
+        0,
+      )
+      expect(await orders(sql, ['DT-101'])).toHaveLength(0)
+    })
+  })
+
   it('data editor: kartu fleet dan pilihan', async () => {
     await withRollback(async (sql) => {
       await open(sql)
@@ -318,8 +342,10 @@ describe.skipIf(skip)('Setting fleet (DB sungguhan)', () => {
       const f5 = s.fleets.find((f) => f.id === 'F5')
       expect(f5?.deleteBlock).toBe('seed')
       expect(s.fleets.find((f) => f.id === 'F2')?.truckIds).toHaveLength(9)
-      expect(s.loaders.find((l) => l.unitId === 'EX-02')?.usedBy?.id).toBe('F2')
-      expect(s.loaders.find((l) => l.unitId === 'EX-05')?.loadArea?.nodeId).toBe('LP05')
+      expect(s.fronts.find((g) => g.id === 'GF-LZ-02')?.usedBy?.id).toBe('F2')
+      expect(s.fronts.find((g) => g.id === 'GF-LZ-05')?.nodeId).toBe('LP05')
+      expect(s.fronts.find((g) => g.id === 'GF-LZ-05')?.loadMin).toBe(4)
+      expect(s.fronts.some((g) => g.id.startsWith('GF-DS'))).toBe(false)
       expect(s.trucks.find((t) => t.unitId === 'DT-305')?.payloads).toEqual({ COAL: 30 })
       expect(s.dumps.map((d) => d.id)).toContain('GF-DZ-ROM')
     })

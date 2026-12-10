@@ -1,6 +1,6 @@
 'use client'
 
-import { Layers, PanelLeftClose, RefreshCw } from 'lucide-react'
+import { Hexagon, Layers, PanelLeftClose, RefreshCw } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
@@ -161,8 +161,16 @@ export function MapLayers({
             </li>
           ))}
           <li className="flex items-center gap-2">
-            <LineSwatch fill="bg-road-fill" edge="ring-road-casing" />
+            <LineSwatch fill="bg-info" edge="ring-road-casing" />
             {tr('Road')}
+          </li>
+          <li className="flex items-center gap-2">
+            <span aria-hidden className="size-2 shrink-0 rounded-full bg-gf-intersection ring-1 ring-bg" />
+            {tr('Persimpangan')}
+          </li>
+          <li className="flex items-center gap-2">
+            <Hexagon aria-hidden className="size-3 shrink-0 fill-gf-waypoint text-gf-waypoint" />
+            {tr('Way point')}
           </li>
           {inactiveRoads ? (
             <li className="flex items-center gap-2">

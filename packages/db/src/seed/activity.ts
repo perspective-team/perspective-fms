@@ -51,8 +51,8 @@ export async function seedActivity(
   const restricted = gfs
     .filter((g) => g.properties.type === 'restricted' && g.properties.active !== false)
     .map((g) => g.properties.name)
-  const unitOf = (cls: string, fallback: string) => units.find((u) => u.class === cls)?.id ?? fallback
-  const exc = unitOf('excavator', 'EX-02')
+  // excavator tidak dipantau: arahan antri menyebut area front kedua (bka: Area Front EX-02)
+  const front = gfNames('loading')[1] ?? gfNames('loading')[0] ?? 'front lain'
   // wbn tidak memantau grader/dozer (GPS cuma ADT + EXC): sebut jenisnya saja, tanpa id palsu
   const grader = ['Grader', units.find((u) => u.class === 'grader')?.id].filter(Boolean).join(' ')
   const dozer = units.find((u) => u.class === 'dozer')?.id ?? 'Dozer'
@@ -73,7 +73,7 @@ export async function seedActivity(
     // [pengirim, kode cepat, isi, null] berurutan; 'op' = operator, 'dsp' = dispatcher
     [
       ['op', 'Q02', 'Antri lama di loading', null],
-      ['dsp', null, `Oke, 2 unit berikutnya saya arahkan ke ${exc} dulu.`, null],
+      ['dsp', null, `Oke, 2 unit berikutnya saya arahkan ke ${front} dulu.`, null],
       ['op', 'Q01', 'Siap, laksanakan', null],
     ],
     [

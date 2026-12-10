@@ -322,7 +322,6 @@ export async function seedMaster(sql: Db, opts: { historyDays: number }): Promis
     fleets.map((f) => ({
       id: f.id,
       name: f.name,
-      loaderUnitId: f.loader_id,
       materialCode: f.material,
       loadGeofenceId: f.load_geofence,
       dumpGeofenceId: f.dump_geofence,

@@ -6,7 +6,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Check, Delete, LogOut, Search, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import { Wordmark } from '@/components/brand/logo'
+import { FullLogo } from '@/components/brand/logo'
 import { OperatorAvatar } from '@/components/operators/operator-avatar'
 import { DangerChip, P2H_ACTION } from '@/components/p2h/p2h-findings'
 import { LanguageSwitch } from '@/components/shell/language-switch'
@@ -64,7 +64,7 @@ export function PairScreen({ onPair }: { onPair: (unitId: string) => void }) {
   })
   return (
     <main className="flex min-h-dvh flex-col gap-6 p-8 max-md:gap-4 max-md:p-4">
-      <Wordmark />
+      <FullLogo className="h-8" />
       <div className="flex flex-col gap-1">
         <LanguageSwitch className="self-end" itemClassName="min-h-16 min-w-20 text-section" />
         <h1 className="text-title font-semibold text-ink">{tr('Pasang tablet ke unit')}</h1>
@@ -220,7 +220,7 @@ export function LoginScreen({
     <main className="grid min-h-dvh grid-cols-[1fr_420px] max-md:grid-cols-1">
       <section className="flex flex-col gap-6 p-8 max-md:gap-4 max-md:p-4">
         <div className="flex items-center justify-between">
-          <Wordmark />
+          <FullLogo className="h-8" />
           <button
             type="button"
             onClick={onUnpair}
@@ -404,6 +404,8 @@ export function P2hScreen({
   // HM awal terisi otomatis dengan HM terakhir unit, operator cukup mengganti kalau HM meter berbeda
   const [hmText, setHmText] = useState(() => (lastHm != null ? fmtHmInput(lastHm) : ''))
   const [hmTouched, setHmTouched] = useState(false)
+  // catatan bebas, opsional: hal yang tidak masuk poin mana pun (bunyi aneh, kondisi jalan, cuaca)
+  const [note, setNote] = useState('')
   useEffect(() => {
     if (!hmTouched && lastHm != null) setHmText(fmtHmInput(lastHm))
   }, [lastHm, hmTouched])
@@ -453,7 +455,7 @@ export function P2hScreen({
         '/api/tablet/p2h',
         {
           method: 'POST',
-          json: { items: answers, reasons: sentReasons, hm },
+          json: { items: answers, reasons: sentReasons, hm, note: note.trim() || undefined },
         },
       )
       if (r.ok && r.warnings.length > 0) {
@@ -641,6 +643,27 @@ export function P2hScreen({
                   : tr('Baca angka di HM meter unit.')
             }
             latest={liveHm}
+          />
+        </section>
+
+        <section aria-labelledby="p2h-note-title" className="flex flex-col gap-3">
+          <h2 id="p2h-note-title" className="text-section font-semibold text-ink">
+            {tr('Catatan')}
+          </h2>
+          <p className="text-dense text-ink-2">
+            {tr(
+              'Opsional. Hal yang tidak masuk poin mana pun, misalnya bunyi aneh, kondisi jalan, atau cuaca.',
+            )}
+          </p>
+          <textarea
+            id="p2h-note"
+            aria-label={tr('Catatan')}
+            value={note}
+            maxLength={300}
+            rows={3}
+            onChange={(e) => setNote(e.target.value)}
+            placeholder={tr('Tulis catatan di sini')}
+            className="min-h-24 w-full rounded-control border border-line bg-surface-2 px-4 py-3 text-ui text-ink placeholder:text-ink-3 focus-visible:border-accent-line focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent-line"
           />
         </section>
       </div>

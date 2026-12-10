@@ -4,7 +4,6 @@ import { masterFiles, siteFiles } from '@fms/shared/master'
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { Db, DbTx } from '../client'
 import { asRootDb, dbReady, resetSeedFleetState, withRollback } from '../test-db'
-import { insertBreakdown } from './breakdowns'
 import {
   deleteFleet,
   type FleetRouteWrite,
@@ -34,7 +33,6 @@ const loadAreas = (siteFiles.geofences().features as GeoFeature[])
   .map((f) => ({
     id: String(f.properties.id),
     materialCode: (f.properties.material as string) ?? null,
-    loaderUnitId: (f.properties.loader_unit_id as string) ?? null,
   }))
 
 /** Kode fleet baru di tes ini (F6 di DB seed bersih; lebih besar kalau e2e sudah meninggalkan fleet buatan). */
@@ -82,7 +80,6 @@ async function createF6(sql: Db, over: { name?: string; isActive?: boolean } = {
   await insertFleet(sql, {
     id: NEW,
     name: over.name ?? 'Fleet Uji',
-    loaderUnitId: 'EX-05',
     materialCode: 'COAL',
     loadGeofenceId: 'GF-LZ-05',
     dumpGeofenceId: 'GF-DZ-ROM',
@@ -180,7 +177,7 @@ describe.skipIf(skip)('repo fleet', () => {
     })
   })
 
-  it('index unik menolak excavator, area muat, dan nama ganda', async () => {
+  it('index unik menolak front dan nama ganda', async () => {
     await withRollback(async (sql) => {
       await prepare(sql)
       for (const r of await f6Routes(sql)) await upsertFleetRoute(sql, r, null)
@@ -195,26 +192,7 @@ describe.skipIf(skip)('repo fleet', () => {
       expect(
         await constraintOf(
           savepoint(sql, (s) =>
-            insertFleet(s as unknown as Db, {
-              ...base,
-              id: NEW,
-              name: 'Uji A',
-              loaderUnitId: 'EX-01',
-              loadGeofenceId: null,
-            }),
-          ),
-        ),
-      ).toBe('fleet_active_loader_key')
-      expect(
-        await constraintOf(
-          savepoint(sql, (s) =>
-            insertFleet(s as unknown as Db, {
-              ...base,
-              id: NEW,
-              name: 'Uji B',
-              loaderUnitId: 'EX-05',
-              loadGeofenceId: 'GF-LZ-01',
-            }),
+            insertFleet(s as unknown as Db, { ...base, id: NEW, name: 'Uji B', loadGeofenceId: 'GF-LZ-01' }),
           ),
         ),
       ).toBe('fleet_active_load_area_key')
@@ -226,12 +204,14 @@ describe.skipIf(skip)('repo fleet', () => {
               id: NEW,
               name: 'fleet ex-01',
               isActive: false,
-              loaderUnitId: 'EX-05',
               loadGeofenceId: 'GF-LZ-05',
             }),
           ),
         ),
       ).toBe('fleet_name_key')
+      // fleet nonaktif boleh memakai front yang sedang dipakai fleet aktif
+      await insertFleet(sql, { ...base, id: NEW, name: 'Uji C', isActive: false, loadGeofenceId: 'GF-LZ-01' })
+      expect((await getFleet(sql, NEW))?.loaderUnitId).toBeNull()
     })
   })
 
@@ -297,38 +277,18 @@ describe.skipIf(skip)('repo fleet', () => {
     })
   })
 
-  it('restoreSeedFleets menutup penggantian excavator yang masih terbuka dan mengembalikan alat muat', async () => {
+  it('restoreSeedFleets menutup penggantian excavator lama dan melepas tautan excavator', async () => {
     await withRollback(async (sql) => {
       await prepare(sql)
-      const bd = await insertBreakdown(sql, {
-        unitId: 'EX-02',
-        operatorId: null,
-        categoryCode: 'B01',
-        description: null,
-        source: 'dispatcher',
-        locationLabel: null,
-        lon: null,
-        lat: null,
-        reportedAt: AT,
-      })
-      await sql`UPDATE geofence SET loader_unit_id = NULL WHERE id = 'GF-LZ-05'`
-      await sql`UPDATE geofence SET loader_unit_id = 'EX-05' WHERE id = 'GF-LZ-02'`
-      await sql`UPDATE fleet SET loader_unit_id = 'EX-05' WHERE id = 'F2'`
-      await sql`INSERT INTO loader_replacement (breakdown_id, fleet_id, broken_unit_id, replacement_unit_id,
-                                                freed_area_ids, prev_calibration)
-                VALUES (${bd}, 'F2', 'EX-02', 'EX-05', '{GF-LZ-05}', '{}'::jsonb)`
-
+      // data sebelum fleet dikunci front: fleet dan area muat masih menunjuk unit (di sini truk, FK saja)
+      await sql`UPDATE geofence SET loader_unit_id = 'DT-201' WHERE id = 'GF-LZ-02'`
+      await sql`UPDATE fleet SET loader_unit_id = 'DT-201' WHERE id = 'F2'`
       await restoreSeedFleets(sql, { fleets: seedFleets, routes: seedRoutes, loadAreas, actor: null, at: AT })
-      expect((await getFleet(sql, 'F2'))?.loaderUnitId).toBe('EX-02')
-      const areas = await sql<{ id: string; loaderUnitId: string | null }[]>`
-        SELECT id, loader_unit_id FROM geofence WHERE id IN ('GF-LZ-02', 'GF-LZ-05') ORDER BY id`
-      expect(areas).toEqual([
-        { id: 'GF-LZ-02', loaderUnitId: 'EX-02' },
-        { id: 'GF-LZ-05', loaderUnitId: 'EX-05' },
-      ])
-      const [lr] = await sql<{ returnedAt: Date | null }[]>`
-        SELECT returned_at FROM loader_replacement WHERE breakdown_id = ${bd}`
-      expect(lr?.returnedAt).toEqual(AT)
+      expect((await getFleet(sql, 'F2'))?.loaderUnitId).toBeNull()
+      expect((await getFleet(sql, 'F2'))?.loadGeofenceId).toBe('GF-LZ-02')
+      const [area] = await sql<{ loaderUnitId: string | null }[]>`
+        SELECT loader_unit_id FROM geofence WHERE id = 'GF-LZ-02'`
+      expect(area?.loaderUnitId).toBeNull()
     })
   })
 

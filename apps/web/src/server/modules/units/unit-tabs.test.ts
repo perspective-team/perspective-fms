@@ -37,6 +37,8 @@ async function seed(sql: Db) {
   await log('breakdown', '2020-03-01T08:00:00Z', '2020-03-01T09:00:00Z')
   const [m] = await sql<{ code: string }[]>`SELECT code FROM material WHERE unit = 'BCM' LIMIT 1`
   const mat = m?.code
+  // data demo tanpa excavator (fleet dikunci front): alat muat untuk tes "kinerja excavator" dibuat di sini
+  await sql`INSERT INTO unit (id, model_id, class, role) VALUES ('EX-T1', 'PC850-8', 'excavator', 'loader')`
   const cyc = (
     dumpEnd: string,
     p: [number, number, number, number | null, number, number, number],
@@ -45,7 +47,7 @@ async function seed(sql: Db) {
   ) => sql`
     INSERT INTO cycle (unit_id, loader_unit_id, material_code, shift_date, shift_code, load_end_at, dump_end_at, payload,
                        queue_load_s, load_s, haul_s, queue_dump_s, dump_s, return_s, total_s, status)
-    VALUES ('DT-101', 'EX-01', ${mat ?? ''}, '2020-03-01', 'DS', ${at(dumpEnd)}, ${at(dumpEnd)}, ${payload},
+    VALUES ('DT-101', 'EX-T1', ${mat ?? ''}, '2020-03-01', 'DS', ${at(dumpEnd)}, ${at(dumpEnd)}, ${payload},
             ${p[0]}, ${p[1]}, ${p[2]}, ${p[3]}, ${p[4]}, ${p[5]}, ${p[6]}, ${status})`
   await cyc('2020-03-01T02:00:00Z', [60, 120, 600, 30, 60, 500, 1370], 20)
   await cyc('2020-03-01T03:00:00Z', [120, 180, 700, null, 80, 540, 1620], 30)
@@ -91,7 +93,7 @@ describe.skipIf(skip)('tab Kinerja dan Fuel unit (DB sungguhan)', () => {
     await withRollback(async (sql) => {
       current = sql
       await seed(sql)
-      const p = await unitPerformance('EX-01', R)
+      const p = await unitPerformance('EX-T1', R)
       expect(p).toMatchObject({ asLoader: true, ritase: null, volume: 50, phases: null })
     })
   })

@@ -305,33 +305,31 @@ Halaman Dispatch punya dua tab (pola tablist Master Data, state di URL `?tab=set
 
 Susunan HP (lebar < 768 px, varian `max-md:` Tailwind, layout tablet tidak berubah): peta di atas, panel di bawahnya (blok Arahan pemandu arah selebar penuh kalau ada, lalu speed + tujuan + ritase/status), bar bawah 2 tombol tetap. Kartu Arahan penugasan di HP ada di panel bawah peta setelah Ritase/Status, lebar penuh, semua baris tampil, Lapor kendala dan Mulai kerja berdampingan `h-16`; speed dan Menuju disembunyikan selama kartu tampil. Chat HP: kotak pesan dan Kirim tetap sebaris. Layar pilih unit 2 kolom, login dan keypad PIN bertumpuk atas-bawah (daftar operator satu nama satu baris di semua lebar: `OperatorAvatar` `size-14` + nama + "NIK ..., Operator unit ini"), P2H 1 kolom, sheet (status breakdown, chat, menu) 1 sampai 2 kolom, Laporan Event selalu 1 kolom. Dicek di 390 x 844, 393 x 852, 430 x 932.
 
-#### Toast tablet
+#### Notifikasi tablet (modal)
 
-Semua notifikasi yang masuk ke tablet tampil sebagai toast besar (`components/tablet/tablet-toaster.tsx`, store `toasts.ts`). Ini komponen terpisah dari toast control room (`alert-toaster`) karena ukuran dan perilakunya beda.
+Semua notifikasi yang masuk ke tablet tampil sebagai modal di tengah layar, satu per satu (`components/tablet/tablet-toaster.tsx`, antrean di `toasts.ts`). Sejak 8 Des 2026 tidak ada lagi tumpukan toast atas tengah, dan pesan dispatcher tidak lagi mengambil satu layar penuh (permintaan Bang Kholil). Ini komponen terpisah dari toast control room (`alert-toaster`).
 
-- Posisi atas tengah, di atas semua lembar. Lebar maksimal 640 px dari `md` ke atas, di HP `inset-x-4`. Judul `text-title`, label jenis `text-dense`, baris badan `text-section`. Tanpa `backdrop-blur`, warna hanya token.
-- Hilang sendiri setelah 6 detik (`TOAST_MS`), bisa ditutup dengan X, maksimal 3 bertumpuk (`TOAST_MAX`), yang baru di atas dan yang paling lama dibuang. Tidak menambah bunyi: bunyi tetap dari `play()` yang sudah ada (toast rambu memanggil `play('sign')`; toast Breakdown tiap tahap baru dari control room memanggil `play('order')`, 14 Nov, supaya operator yang menunggu tahu tanpa melihat layar).
-- Ditekan: modal detail di atas layar utama (tidak pindah halaman) dengan isi per jenis dan tombol aksi. Toast yang hilang tidak menutup modal yang sedang terbuka.
-- Setiap jenis punya ikon + label + warna token (garis kiri dan kotak ikon), tidak pernah warna saja:
+- Kartu lebar maksimal 560 px, latar `bg/70`, judul `text-title`, label jenis `text-dense`, badan `text-section`. Tanpa `backdrop-blur`, warna hanya token.
+- Pesan dispatcher tidak pernah tertutup sendiri: cuma OK atau Buka Chat yang menutupnya (tombol OK menggantikan Tutup khusus pesan, 8 Des) (latar dan Esc tidak berlaku, MoM 5 Des poin 12), dan tidak pernah dibuang dari antrean. Jenis lain tertutup sendiri 5 detik sesudah tampil (`TOAST_MS`), bisa ditutup lebih cepat lewat Tutup, latar, atau Esc.
+- Antrean: yang baru langsung tampil di depan, yang tertunda menunggu di belakangnya dan baru mulai hitung mundur saat tampil; "n notifikasi lain menunggu" di atas tombol. Maksimal 3 (`TOAST_MAX`), lewat batas yang dibuang notifikasi lain paling lama, bukan pesan dispatcher. Bunyi tetap dari `play()` yang sudah ada.
+- Setiap jenis punya ikon + label + warna token (garis atas dan kotak ikon), tidak pernah warna saja:
 
-| Jenis                                                                                                  | Ikon             | Token            | Tombol di modal                                       |
-| ------------------------------------------------------------------------------------------------------ | ---------------- | ---------------- | ----------------------------------------------------- |
-| Pesan (chat dispatcher, cuma saat unit jalan atau lembar lain terbuka; unit diam langsung modal pesan) | `MessageSquare`  | `--accent`       | Buka Chat                                             |
-| Breakdown (tahap berubah)                                                                              | `Wrench`         | `--st-breakdown` | Buka Status breakdown (tidak ada kalau sudah selesai) |
-| Perintah diterima                                                                                      | `ClipboardCheck` | `--st-operating` | tidak ada                                             |
-| Status perintah (selesai/dibatalkan)                                                                   | `ClipboardList`  | `--st-standby`   | tidak ada                                             |
-| Ritase tercatat                                                                                        | `Repeat`         | `--chart-1`      | tidak ada                                             |
-| Zona (area front, disposal, speed zone)                                                                | `MapPin`         | `--st-delay`     | tidak ada                                             |
-| Zona terlarang                                                                                         | `TriangleAlert`  | `--st-breakdown` | tidak ada                                             |
-| Pengingat shift selesai                                                                                | `AlarmClock`     | `--sev-serious`  | Shift selesai                                         |
-| Penugasan baru / selesai                                                                               | `ClipboardList`  | `--accent`       | tidak ada (modal: fleet, alat muat, titik, material)  |
-| Rambu ~200 m di depan rute (S5, "Rambu 190 m: Tikungan tajam", nada `play('sign')` 784 lalu 1046 Hz)   | `TriangleAlert`  | `--st-delay`     | tidak ada (modal: rambu, jarak, lokasi jalan)         |
-| Batas speed otomatis turun ~200 m di depan (S7, "Batas speed 20 km/jam dalam 200 m", nada sama)        | `TriangleAlert`  | `--st-delay`     | tidak ada (modal: rambu, jarak)                       |
+| Jenis                                                                                                | Ikon             | Token            | Tombol di modal                                       |
+| ---------------------------------------------------------------------------------------------------- | ---------------- | ---------------- | ----------------------------------------------------- |
+| Pesan (chat dispatcher, kecuali lembar Chat sedang terbuka)                                          | `MessageSquare`  | `--accent`       | Buka Chat                                             |
+| Breakdown (tahap berubah)                                                                            | `Wrench`         | `--st-breakdown` | Buka Status breakdown (tidak ada kalau sudah selesai) |
+| Perintah diterima                                                                                    | `ClipboardCheck` | `--st-operating` | tidak ada                                             |
+| Status perintah (selesai/dibatalkan)                                                                 | `ClipboardList`  | `--st-standby`   | tidak ada                                             |
+| Ritase tercatat                                                                                      | `Repeat`         | `--chart-1`      | tidak ada                                             |
+| Zona (area front, disposal, speed zone)                                                              | `MapPin`         | `--st-delay`     | tidak ada                                             |
+| Zona terlarang                                                                                       | `TriangleAlert`  | `--st-breakdown` | tidak ada                                             |
+| Pengingat shift selesai                                                                              | `AlarmClock`     | `--sev-serious`  | Shift selesai                                         |
+| Penugasan baru / selesai                                                                             | `ClipboardList`  | `--accent`       | tidak ada (modal: fleet, alat muat, titik, material)  |
+| Rambu ~200 m di depan rute (S5, "Rambu 190 m: Tikungan tajam", nada `play('sign')` 784 lalu 1046 Hz) | `TriangleAlert`  | `--st-delay`     | tidak ada (modal: rambu, jarak, lokasi jalan)         |
+| Batas speed otomatis turun ~200 m di depan (S7, "Batas speed 20 km/jam dalam 200 m", nada sama)      | `TriangleAlert`  | `--st-delay`     | tidak ada (modal: rambu, jarak)                       |
 
-- Bukan toast: kartu perintah baru (tetap kartu sampai Terima, atau sampai dibatalkan/diganti), broadcast (tetap banner sampai Mengerti; kuning dengan `TriangleAlert`, kecuali pesan cepat BC06 "Kondisi aman" yang hijau `--st-operating` dengan `CircleCheck` dan tombol Mengerti hijau), pesan chat saat unit diam (speed dibulatkan 0) dan tidak ada lembar terbuka (modal pesan toast langsung dibuka di tengah, Tutup / Buka Chat), overspeed (bingkai merah + bunyi). Pesan chat saat lembar Chat terbuka juga tidak dibuat toast. Laporan breakdown yang baru dikirim operator sendiri tidak dibuat toast (sudah ada konfirmasi kirim).
-- Banner zona lama sudah dihapus, diganti toast Zona supaya tidak dobel.
-- Yang harus diakui selalu menang atas toast. Urutan lapisan ada di `components/tablet/layers.ts` (satu tempat): lembar `z-40`, modal toast `z-50`, kolom atas `z-60`, kartu perintah `z-70`, bingkai overspeed `z-80` (di atas modal toast juga).
-- Banner broadcast dirender di baris pertama kolom toast (kolom atas yang sama), jadi toast otomatis mulai di bawahnya dan tidak pernah menutup tombol Mengerti. Kartu perintah ada di atas toast. Di HP, saat ada banner dan/atau kartu perintah, toast tertua disembunyikan (1 per penghalang, sisa minimal 1) supaya tidak ada toast yang tertutup; toast itu tetap hilang sendiri setelah 6 detik.
+- Bukan modal notifikasi: kartu perintah baru (tetap kartu sampai Terima, atau sampai dibatalkan/diganti), broadcast (tetap banner atas sampai Mengerti; kuning dengan `TriangleAlert`, kecuali pesan cepat BC06 "Kondisi aman" yang hijau `--st-operating` dengan `CircleCheck` dan tombol Mengerti hijau), overspeed (bingkai merah + bunyi). Pesan chat saat lembar Chat terbuka tidak dibuat modal. Laporan breakdown yang baru dikirim operator sendiri tidak dibuat modal (sudah ada konfirmasi kirim).
+- Urutan lapisan di `components/tablet/layers.ts` (satu tempat): lembar `z-40`, modal notifikasi `z-50`, banner broadcast `z-60`, kartu perintah `z-70`, bingkai overspeed `z-80`. Jadi modal muncul di atas lembar yang terbuka, tapi tidak pernah menutup tombol Mengerti broadcast atau kartu perintah.
 
 ## 6. Peta: spesifikasi layer (urutan bawah ke atas)
 
@@ -447,7 +445,7 @@ Basis komponen dari shadcn/ui, tapi gaya disesuaikan token di atas (jangan biark
 
 ## 11. Brand
 
-- Mark: `assets/brand/perspective-mark.svg` (jalan hauling menyempit ke titik hilang di cakrawala, pakai `currentColor`). Ikon app: `perspective-app-icon.svg` / `-512.png`.
+- Nama produk: **Beyond The Pit** (judul halaman, manifest PWA, kop laporan, pembuat file Excel). Logo: `assets/brand/btp-logo.svg` (kuning, tema gelap) dan `btp-logo-dark.svg` (huruf `#23211D`, lubang pit kuning; tema terang dan cetak), disalin ke `apps/web/public/brand/`. `components/brand/logo.tsx` (`PerspectiveMark`, `Wordmark`) memasang dua `<img>` dan memilih lewat varian `light:` (custom variant di `globals.css`) dan `print:`, ukuran lewat tinggi (`h-*`). Halaman login memakai logo lengkap "Beyond The Pit" (`FullLogo`, tinggi 36 px): `btp-logo-full.svg` untuk tema gelap (huruf `#EDE6D8` = `--ink` gelap, lubang pit kuning) dan `btp-logo-full-dark.svg` (versi asli huruf `#020202`) untuk tema terang dan cetak. Favicon `apps/web/src/app/icon.svg` = lubang pit dari `btp-favicon-source.svg` di kotak kuning bersudut (`btp-favicon.svg`). Ikon PWA: `btp-app-icon.svg` / `-512.png` (logo di kotak gelap). Logo lama Perspective (`perspective-mark.svg`, `perspective-app-icon*`) tidak dipakai lagi.
 - Lockup di bar atas: mark 20 px + "Perspective" (Archivo lebar 112, berat 600, 16 px). Nama site dipisah pemisah vertikal tipis, bukan titik tengah.
 - Favicon & ikon PWA tablet dari ikon app.
 - Logo asli bisa menimpa file di `assets/brand/` tanpa ubah kode.

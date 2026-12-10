@@ -238,9 +238,7 @@ export function TabletApp() {
             if (d.senderKind === 'dispatcher') {
               play('message')
               const t = useTablet.getState()
-              // unit diam dan layar utama tidak sedang membuka lembar lain: modal pesan di tengah (Tutup / Buka Chat).
-              // Unit jalan: toast kecil supaya operator tidak terganggu saat mengemudi (feedback B3-1).
-              const parked = t.me != null && Math.round(t.me.spd) === 0
+              // modal pesan di tengah (Tutup / Buka Chat), tidak tertutup sendiri; lembar Chat terbuka = sudah terbaca di sana
               const toast = {
                 id: `chat-${d.id}`,
                 kind: 'chat' as const,
@@ -249,8 +247,7 @@ export function TabletApp() {
                 at: Date.now(),
                 detail: { sender: d.senderName ?? 'Control room', time: fmtTimeSec(d.createdAt) },
               }
-              if (parked && t.overlay === null) useTabletToasts.setState({ open: toast })
-              else if (t.overlay !== 'chat') useTabletToasts.getState().push(toast)
+              if (t.overlay !== 'chat') useTabletToasts.getState().push(toast)
             }
           }
           return

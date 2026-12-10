@@ -163,12 +163,12 @@ for (const vp of VIEWPORTS) {
       }
     })
 
-    test(`pesan dispatcher: unit diam modal pesan (Buka Chat); lembar lain terbuka jadi toast, klik buka modal, X menutup (${vp.name})`, async ({
+    test(`pesan dispatcher: modal di tengah (bukan satu layar), tidak tertutup sendiri, Buka Chat dan Tutup (${vp.name})`, async ({
       page,
       request,
     }) => {
       const shot = (step: string) => page.screenshot({ path: shotPath(vp.name, step) })
-      const body = `Tes e2e toast ${vp.name} ${Date.now()}: cek kondisi jalan di ramp.`
+      const body = `Tes e2e pesan ${vp.name} ${Date.now()}: cek kondisi jalan di ramp.`
       try {
         const login = await request.post('/api/auth/login', {
           data: { username: 'dispatcher', password: PASSWORD },
@@ -179,73 +179,50 @@ for (const vp of VIEWPORTS) {
         await waitTabletMain(page, 'Shift selesai')
         await page.waitForTimeout(1500)
 
-        // unit diam setelah P2H (speed 0) tanpa lembar terbuka: modal pesan di tengah (B3-1), tanpa toast;
-        // Buka Chat membuka layar Chat
-        const parkedBody = `${body} (diam)`
-        const sent0 = await request.post(`/api/conversations/unit:${UNIT}/messages`, {
-          data: { body: parkedBody },
-        })
+        // pesan masuk: modal di tengah selebar kartu (maks 560 px), bukan satu layar penuh
+        const sent0 = await request.post(`/api/conversations/unit:${UNIT}/messages`, { data: { body } })
         expect(sent0.ok()).toBeTruthy()
-        const parkedModal = page.getByRole('dialog', { name: /^Pesan dari/ })
-        await expect(parkedModal).toBeVisible({ timeout: 5000 })
-        await expect(parkedModal.getByText(parkedBody)).toBeVisible()
-        await expect(page.getByRole('status').filter({ hasText: parkedBody })).toHaveCount(0)
-        await layerFits(parkedModal, 'modal pesan unit diam')
-        await shot('08-chat-parked-modal')
-        await parkedModal.getByRole('button', { name: 'Buka Chat' }).click()
-        const chat = page.getByRole('dialog', { name: 'Chat control room' })
-        await expect(chat).toBeVisible()
-        await expect(chat.getByText(parkedBody)).toBeVisible()
-        await chat.getByRole('button', { name: 'Tutup' }).click()
-
-        // operator sedang di lembar lain (Menu): chat tidak merebut layar, tampil toast
-        await page.getByRole('button', { name: 'Menu', exact: true }).click()
-        await expect(page.getByRole('dialog', { name: 'Menu' })).toBeVisible()
-        const sent = await request.post(`/api/conversations/unit:${UNIT}/messages`, { data: { body } })
-        expect(sent.ok()).toBeTruthy()
-
-        // toast muncul dalam 5 detik, posisi atas tengah
-        const toast = page.getByRole('status').filter({ hasText: body })
-        await expect(toast).toBeVisible({ timeout: 5000 })
-        await expect(toast).toContainText('Pesan dari')
-        const box = await toast.boundingBox()
+        const modal = page.getByRole('dialog', { name: /^Pesan dari/ })
+        await expect(modal).toBeVisible({ timeout: 5000 })
+        await expect(modal.getByText(body)).toBeVisible()
+        const box = await modal.boundingBox()
         expect(box).not.toBeNull()
         if (box) {
-          expect(box.y).toBeLessThan(100)
+          expect(box.width).toBeLessThanOrEqual(560)
+          expect(box.height).toBeLessThan(vp.height * 0.9)
           expect(Math.abs(box.x + box.width / 2 - vp.width / 2)).toBeLessThan(20)
         }
+        await layerFits(modal, 'modal pesan')
         await noHorizontalOverflow(page)
-        // tumpukan toast sendiri tidak keluar dari lebar layar
-        const rowBox = box
-        if (rowBox) {
-          expect(rowBox.x).toBeGreaterThanOrEqual(0)
-          expect(rowBox.x + rowBox.width).toBeLessThanOrEqual(vp.width)
-        }
-        await shot('09-toast')
+        await shot('08-chat-modal')
 
-        // klik: modal berisi teks pesan
-        await toast.getByRole('button').first().click()
-        const modal = page.getByRole('dialog', { name: /^Pesan dari/ })
+        // tidak tertutup sendiri (jenis lain 5 detik), Esc tidak menutup
+        await page.waitForTimeout(6000)
+        await page.keyboard.press('Escape')
         await expect(modal).toBeVisible()
-        await expect(modal.getByText(body)).toBeVisible()
-        await layerFits(modal, 'modal toast')
-        await shot('10-toast-modal')
 
-        // tombol Tutup di modal menutup
-        await modal.getByRole('button', { name: 'Tutup' }).click()
-        await expect(modal).toBeHidden()
-        await shot('11-toast-modal-closed')
+        // Buka Chat membuka layar Chat
+        await modal.getByRole('button', { name: 'Buka Chat' }).click()
+        const chat = page.getByRole('dialog', { name: 'Chat control room' })
+        await expect(chat).toBeVisible()
+        await expect(chat.getByText(body)).toBeVisible()
+        await chat.getByRole('button', { name: 'Tutup' }).click()
 
-        // X di toast sendiri menutup toast (pesan kedua supaya tidak bergantung pada toast pertama)
+        // lembar lain terbuka (Menu): pesan tetap jadi modal di atasnya, Tutup menutup
+        await page.getByRole('button', { name: 'Menu', exact: true }).click()
+        await expect(page.getByRole('dialog', { name: 'Menu' })).toBeVisible()
         const body2 = `${body} (kedua)`
         const sent2 = await request.post(`/api/conversations/unit:${UNIT}/messages`, {
           data: { body: body2 },
         })
         expect(sent2.ok()).toBeTruthy()
-        const toast2 = page.getByRole('status').filter({ hasText: body2 })
-        await expect(toast2).toBeVisible({ timeout: 5000 })
-        await toast2.getByRole('button', { name: 'Tutup' }).click()
-        await expect(toast2).toBeHidden()
+        const modal2 = page.getByRole('dialog', { name: /^Pesan dari/ })
+        await expect(modal2).toBeVisible({ timeout: 5000 })
+        await expect(modal2.getByText(body2)).toBeVisible()
+        await shot('09-chat-modal-over-menu')
+        await modal2.getByRole('button', { name: 'OK', exact: true }).click()
+        await expect(modal2).toBeHidden()
+        await expect(page.getByRole('dialog', { name: 'Menu' })).toBeVisible()
       } finally {
         await releaseTablet(page)
       }

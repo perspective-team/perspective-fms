@@ -48,10 +48,10 @@ test('dispatcher: /site mode lihat, tombol ke editor', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Lapisan & legenda' })).toBeVisible()
   // tab ada di atas kolom kiri, daftar geofence per grup bisa dilipat
   await expect(page.locator('aside').first().getByRole('tab', { name: 'Geofence' })).toBeVisible()
-  const front = page.getByRole('region', { name: 'Area front' })
-  await front.getByRole('button', { name: /^Area front/ }).click()
+  const front = page.getByRole('region', { name: 'Loading point' })
+  await front.getByRole('button', { name: /^Loading point/ }).click()
   await expect(page.getByRole('button', { name: /^Area Front EX-01/ })).toBeHidden()
-  await front.getByRole('button', { name: /^Area front/ }).click()
+  await front.getByRole('button', { name: /^Loading point/ }).click()
   await page.getByRole('button', { name: /^Area Front EX-01/ }).click()
   await expect(page.getByRole('heading', { name: 'Area Front EX-01' })).toBeVisible()
   await expect(page.getByLabel('Nama')).toHaveCount(0)
@@ -151,12 +151,12 @@ test('Site Editor: grup Destination dan kotak terkunci', async ({ page }) => {
   await expect(page.getByLabel('Material')).toHaveCount(0)
 })
 
-test('Site Editor: area front punya tombol buat ulang, label Processor', async ({ page }) => {
+test('Site Editor: area front punya tombol buat ulang, label Dumping point', async ({ page }) => {
   await login(page, 'dispatcher')
   await page.goto('/site/editor')
   await page.getByRole('button', { name: /^Area Front EX-01/ }).click()
   await expect(page.getByRole('button', { name: 'Buat ulang dari road masuk' })).toBeVisible()
-  await expect(page.getByRole('region', { name: 'Processor' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Dumping point' })).toBeVisible()
   // opsi destination tidak ada di pilihan tipe geofence lain
   await expect(page.getByLabel('Tipe').locator('option[value="destination"]')).toHaveCount(0)
 })

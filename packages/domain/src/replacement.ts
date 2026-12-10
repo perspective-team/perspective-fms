@@ -10,8 +10,10 @@ export type ReplacementFleet = {
   id: string
   name: string
   isActive: boolean
-  loaderUnitId: string
-  loaderPasses: Record<string, number>
+  /** excavator lama (riwayat); fleet dikunci front = null */
+  loaderUnitId: string | null
+  /** null = tanpa excavator, model truk apa pun boleh asal punya payload material */
+  loaderPasses: Record<string, number> | null
   materialCode: string
   loadMin: number
   cycleMinNoQueue: number

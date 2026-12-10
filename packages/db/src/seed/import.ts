@@ -104,12 +104,18 @@ export async function seedImportedHistory(sql: Db, opts: { seed: number }): Prom
   const models = new Map(masterFiles.equipmentModels().map((m) => [m.id, m]))
   const opIds = new Set(masterFiles.operators().operators.map((o) => o.id))
   const fleets = masterFiles.fleets()
-  const fleetByLoader = new Map<string, FleetMaster>()
-  for (const f of fleets) if (!fleetByLoader.has(f.loader_id) || f.active) fleetByLoader.set(f.loader_id, f)
+  // fleet dikunci front: baris produksi klien (per excavator) dipetakan ke fleet lewat area front excavator itu
+  const fleetByFront = new Map<string, FleetMaster>()
+  for (const f of fleets)
+    if (!fleetByFront.has(f.load_geofence) || f.active) fleetByFront.set(f.load_geofence, f)
   const geofenceIds = new Set(
     (siteFiles.geofences().features as { properties: { id: string } }[]).map((f) => f.properties.id),
   )
   const nameMap = readJsonFile<NameMap>(profilePath('site', 'name-map.json'))
+  const fleetOfLoader = (loader: string) => {
+    const front = nameMap.loading.by_loader[loader]
+    return front ? fleetByFront.get(front) : undefined
+  }
   const profile = masterFiles.commodityProfiles()[cfg.commodity_profile]
   const materialUnit = new Map((profile?.materials ?? []).map((m) => [m.code, m.unit as string]))
 
@@ -342,7 +348,7 @@ export async function seedImportedHistory(sql: Db, opts: { seed: number }): Prom
     const slots = spreadTrips(blocks, n)
     let si = 0
     for (const r of g) {
-      const fleet = fleetByLoader.get(r.loader)
+      const fleet = fleetOfLoader(r.loader)
       const nominal = nominalOf(fleet)
       const haulM = Math.round((fleet?.calibration.haul_km ?? avgCal.haul_km) * 1000)
       const qtys = splitPayload(materialUnit.get(r.material) === 'BCM' ? r.bcm : r.ton, r.trips)

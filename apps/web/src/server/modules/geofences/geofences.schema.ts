@@ -1,3 +1,4 @@
+import { URGENT_TARGET_UNITS } from '@fms/domain'
 import { UNIT_ID_RE } from '@fms/shared'
 import { z } from 'zod'
 
@@ -65,7 +66,19 @@ const fields = {
   speedLimitKmh: z.number().int().min(5).max(80).nullable(),
   materialCode: z.string().max(20).nullable(),
   loaderUnitId: z.string().regex(UNIT_ID_RE, 'Excavator tidak valid').nullable(),
+  /** front loading: waktu muat per truk (menit), dipakai kalibrasi fleet; null = bawaan */
+  loadMin: z
+    .number()
+    .min(0.5, 'Waktu muat minimal 0,5 menit')
+    .max(30, 'Waktu muat maksimal 30 menit')
+    .nullable(),
   isActive: z.boolean(),
+  /** request material: processor darurat yang dibuat di tempat, tanpa kotak destination */
+  urgent: z.boolean(),
+  /** target request material (ritase atau volume satuan material); tercapai = worker menonaktifkan, null = tanpa target */
+  urgentTarget: z
+    .object({ unit: z.enum(URGENT_TARGET_UNITS), value: z.number().positive().max(1_000_000) })
+    .nullable(),
   geometry: z.union([polygonSchema, multiPolygonSchema]),
   shape: shapeSchema,
 }
@@ -79,7 +92,10 @@ export const createGeofenceSchema = z
     speedLimitKmh: fields.speedLimitKmh.default(null),
     materialCode: fields.materialCode.default(null),
     loaderUnitId: fields.loaderUnitId.default(null),
+    loadMin: fields.loadMin.default(null),
     isActive: fields.isActive.default(true),
+    urgent: fields.urgent.default(false),
+    urgentTarget: fields.urgentTarget.default(null),
     shape: fields.shape.default({ kind: 'polygon' }),
     /** area kerja pemilik kotak destination (wajib untuk tipe `destination`, kosong untuk tipe lain) */
     parentId: geofenceIdSchema.nullable().default(null),
@@ -88,6 +104,18 @@ export const createGeofenceSchema = z
   .refine((o) => (o.type === 'destination') === (o.parentId !== null), {
     message: 'Kotak destination wajib punya area kerja',
     path: ['parentId'],
+  })
+  .refine((o) => !o.urgent || o.type === 'dumping', {
+    message: 'Request material cuma untuk processor',
+    path: ['urgent'],
+  })
+  .refine((o) => !o.urgent || o.materialCode !== null, {
+    message: 'Request material wajib punya material',
+    path: ['materialCode'],
+  })
+  .refine((o) => o.urgent || o.urgentTarget === null, {
+    message: 'Target cuma untuk request material',
+    path: ['urgentTarget'],
   })
 export type CreateGeofenceInput = z.infer<typeof createGeofenceSchema>
 
@@ -99,7 +127,10 @@ export const updateGeofenceSchema = z
     speedLimitKmh: fields.speedLimitKmh.optional(),
     materialCode: fields.materialCode.optional(),
     loaderUnitId: fields.loaderUnitId.optional(),
+    loadMin: fields.loadMin.optional(),
     isActive: fields.isActive.optional(),
+    urgent: fields.urgent.optional(),
+    urgentTarget: fields.urgentTarget.optional(),
     geometry: fields.geometry.optional(),
     shape: fields.shape.optional(),
     /** titik henti truk area muat/buang (simpul road di dalam area atau <= 20 m); null = pilih otomatis lagi */
@@ -110,10 +141,15 @@ export const updateGeofenceSchema = z
       .optional(),
     /** titik henti pindah dan fleet aktif bertruk ikut dihitung ulang: wajib true (kalau tidak 409) */
     confirmRouteChange: z.boolean().optional(),
+    /** area kerja digeser: titik muat/buang di ujung road masuknya ikut digeser (bawaan true) */
+    moveRoadEnd: z.boolean().optional(),
     /** `updatedAt` saat form dibuka: beda dengan di DB = 409 (perubahan admin lain tidak tertimpa diam-diam) */
     expectUpdatedAt: z.iso.datetime({ offset: true }).optional(),
   })
-  .refine((o) => Object.keys(o).some((k) => k !== 'expectUpdatedAt' && k !== 'confirmRouteChange'), {
-    message: 'Tidak ada yang diubah',
-  })
+  .refine(
+    (o) => Object.keys(o).some((k) => !['expectUpdatedAt', 'confirmRouteChange', 'moveRoadEnd'].includes(k)),
+    {
+      message: 'Tidak ada yang diubah',
+    },
+  )
 export type UpdateGeofenceInput = z.infer<typeof updateGeofenceSchema>

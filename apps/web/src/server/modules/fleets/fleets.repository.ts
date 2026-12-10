@@ -1,18 +1,16 @@
 import 'server-only'
-import { type FleetCalibration, HAULER_CLASSES, LOADER_CLASSES } from '@fms/shared'
+import { type FleetCalibration, HAULER_CLASSES } from '@fms/shared'
 import { db, type Tx } from '../../db'
 
 export type FleetRow = {
   id: string
   name: string
   isActive: boolean
-  loaderUnitId: string
-  loaderModel: string
   materialCode: string
   materialName: string
   materialUnit: string
-  loadGeofenceId: string | null
-  loadName: string | null
+  loadGeofenceId: string
+  loadName: string
   dumpGeofenceId: string | null
   dumpName: string | null
   haulRouteId: string | null
@@ -27,8 +25,6 @@ export type FleetRow = {
   calibration: FleetCalibration
   truckIds: string[]
   used: boolean
-  loaderCrewAName: string | null
-  loaderCrewBName: string | null
   updatedAt: Date
   updatedByName: string | null
 }
@@ -36,7 +32,7 @@ export type FleetRow = {
 /** Fleet lengkap untuk kartu Setting fleet + konteks validasi. `sql`: transaksi pemanggil (Site Editor). */
 export async function fleetRows(sql: Tx | ReturnType<typeof db> = db()): Promise<FleetRow[]> {
   return sql<FleetRow[]>`
-    SELECT f.id, f.name, f.is_active, f.loader_unit_id, u.model_id AS loader_model, f.material_code,
+    SELECT f.id, f.name, f.is_active, f.material_code,
            m.name AS material_name, m.unit AS material_unit, f.load_geofence_id, lg.name AS load_name,
            f.dump_geofence_id, dg.name AS dump_name, f.haul_route_id, f.return_route_id,
            round((r.length_m / 1000)::numeric, 2)::float8 AS haul_km, r.from_node AS haul_from,
@@ -49,13 +45,10 @@ export async function fleetRows(sql: Tx | ReturnType<typeof db> = db()): Promise
                           OR o.route_id IN (f.haul_route_id, f.return_route_id))
              OR EXISTS (SELECT 1 FROM dispatch_suggestion s WHERE s.from_fleet_id = f.id OR s.to_fleet_id = f.id)
              OR EXISTS (SELECT 1 FROM message ms WHERE ms.conversation_id = 'broadcast:' || f.id)) AS used,
-           (SELECT o.full_name FROM unit_roster ur JOIN operator o ON o.id = ur.operator_id WHERE ur.unit_id = f.loader_unit_id AND ur.crew = 'A') AS loader_crew_a_name,
-           (SELECT o.full_name FROM unit_roster ur JOIN operator o ON o.id = ur.operator_id WHERE ur.unit_id = f.loader_unit_id AND ur.crew = 'B') AS loader_crew_b_name,
            f.updated_at, au.full_name AS updated_by_name
     FROM fleet f
-    JOIN unit u ON u.id = f.loader_unit_id
     JOIN material m ON m.code = f.material_code
-    LEFT JOIN geofence lg ON lg.id = f.load_geofence_id
+    JOIN geofence lg ON lg.id = f.load_geofence_id
     LEFT JOIN geofence dg ON dg.id = f.dump_geofence_id
     LEFT JOIN route r ON r.id = f.haul_route_id
     LEFT JOIN app_user au ON au.id = f.updated_by
@@ -70,32 +63,21 @@ export type ModelSpecs = {
   fuel?: { working_lph?: number }
 }
 
-export type LoaderRow = {
-  unitId: string
-  modelId: string
-  specs: ModelSpecs
-  areaId: string | null
-  areaName: string | null
-  areaNodeId: string | null
-  areaActive: boolean | null
-  areaMaterial: string | null
+export type FrontRow = {
+  id: string
+  name: string
+  nodeId: string | null
+  isActive: boolean
+  materialCode: string | null
+  /** waktu muat per truk (menit) yang diisi di Site Editor, null = bawaan `DEFAULT_LOAD_MIN` */
+  loadMin: number | null
 }
 
-/** Alat muat aktif (excavator/wheel loader) + area muat (geofence loading yang `loader_unit_id`-nya alat ini, aktif dulu). */
-export async function loaderRows(): Promise<LoaderRow[]> {
-  return db()<LoaderRow[]>`
-    SELECT u.id AS unit_id, u.model_id, m.specs,
-           g.id AS area_id, g.name AS area_name, g.node_id AS area_node_id, g.is_active AS area_active,
-           g.material_code AS area_material
-    FROM unit u
-    JOIN equipment_model m ON m.id = u.model_id
-    LEFT JOIN LATERAL (
-      SELECT id, name, node_id, is_active, material_code FROM geofence
-      WHERE type = 'loading' AND loader_unit_id = u.id
-      ORDER BY is_active DESC, id LIMIT 1
-    ) g ON true
-    WHERE u.class = ANY(${LOADER_CLASSES}::text[]) AND u.is_active
-    ORDER BY u.id`
+/** Front loading (geofence muat, bukan kotak destination): kunci Setting fleet. */
+export async function frontRows(): Promise<FrontRow[]> {
+  return db()<FrontRow[]>`
+    SELECT id, name, node_id, is_active, material_code, (props->>'load_min')::float8 AS load_min
+    FROM geofence WHERE type = 'loading' ORDER BY is_active DESC, id`
 }
 
 export type DumpRow = {
@@ -156,9 +138,9 @@ export async function setLoadAreaMaterial(tx: Tx, geofenceId: string, materialCo
 export async function lockFleetLoader(
   tx: Tx,
   fleetId: string,
-): Promise<{ loaderUnitId: string; isActive: boolean } | null> {
+): Promise<{ loaderUnitId: string | null; isActive: boolean } | null> {
   await tx`SELECT 1 FROM (SELECT pg_advisory_xact_lock(hashtext(${`loader-replace:${fleetId}`}))) AS l`
-  const [r] = await tx<{ loaderUnitId: string; isActive: boolean }[]>`
+  const [r] = await tx<{ loaderUnitId: string | null; isActive: boolean }[]>`
     SELECT loader_unit_id, is_active FROM fleet WHERE id = ${fleetId} FOR UPDATE`
   return r ?? null
 }
@@ -216,4 +198,11 @@ export async function audit(
 ) {
   await tx`INSERT INTO audit_log (actor, action, entity, entity_id, data)
            VALUES (${actor}, ${action}, 'fleet', ${id}, ${tx.json(data as never)})`
+}
+
+/** Spesifikasi alat muat satu unit (alur lama Cari pengganti excavator, dorman sejak fleet dikunci front). */
+export async function loaderSpecs(unitId: string): Promise<{ specs: ModelSpecs } | null> {
+  const [r] = await db()<{ specs: ModelSpecs }[]>`
+    SELECT m.specs FROM unit u JOIN equipment_model m ON m.id = u.model_id WHERE u.id = ${unitId}`
+  return r ?? null
 }

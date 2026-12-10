@@ -694,6 +694,14 @@ def main():
     fc = lambda feats: {"type": "FeatureCollection", "features": feats}  # noqa: E731
     dump(OUT / "road-nodes.geojson", fc(list(S.nodes.values())), compact=True)
     dump(OUT / "road-network.geojson", fc(list(S.edges.values())), compact=True)
+    # fleet dikunci front (9 Des 2026): area front tanpa excavator, membawa waktu muat per truk (kalibrasi fleet)
+    load_min = {f["load_geofence"]: f["calibration"]["load_min"] for f in fleets}
+    for g in gfs:
+        p = g["properties"]
+        if p["type"] == "loading":
+            p.pop("loader_unit_id", None)
+            p.pop("follows_loader", None)
+            p["load_min"] = load_min.get(p["id"], 3.5)
     dump(OUT / "geofences.geojson", fc(gfs), compact=True)
     dump(OUT / "site-layout.geojson", fc(lay_out), compact=True)
     dump(OUT / "routes.json", {"routes": routes})
@@ -715,9 +723,11 @@ def main():
         "dump": dump_map,
         "dump_rule": dump_rule,
     })
-    units_doc["units"] = units
+    # excavator tidak dipantau (tanpa sensor, keputusan 7 Des): unitnya tidak masuk units.json, fleet tanpa loader_id.
+    # production.json tetap per excavator; seed memetakannya ke fleet lewat name-map loading.by_loader.
+    units_doc["units"] = [u for u in units if u["class"] != "excavator"]
     dump(PROF / "units.json", units_doc)
-    dump(PROF / "fleets.json", {"fleets": fleets})
+    dump(PROF / "fleets.json", {"fleets": [{k: v for k, v in f.items() if k != "loader_id"} for f in fleets]})
 
     qm = load(BKA_MASTER / "quick-messages.json")
     for lst in qm.values():

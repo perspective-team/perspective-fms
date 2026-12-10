@@ -207,8 +207,9 @@ export class Dispatch {
     for (const f of this.ctx.fleets.values()) {
       const { working } = splitWorkingTrucks((trucksBy.get(f.id) ?? []).sort(), this.statusOf)
       const truckModel = f.calibration.truck_model
-      const loader = this.ctx.units.get(f.loaderUnitId)
-      const passes = (loader?.specs as { passes?: Record<string, number> } | undefined)?.passes ?? {}
+      // fleet dikunci front (tanpa excavator): semua model truk boleh pindah ke sini asal materialnya sama
+      const loader = f.loaderUnitId ? this.ctx.units.get(f.loaderUnitId) : undefined
+      const passes = (loader?.specs as { passes?: Record<string, number> } | undefined)?.passes
       snapshots.push({
         id: f.id,
         trucks: working.length,
@@ -216,9 +217,9 @@ export class Dispatch {
         cycleMinNoQueue: f.calibration.cycle_time_min_no_queue,
         payload: payloadFor(this.ctx, truckModel, f.materialCode),
         truckModel,
-        acceptsTruckModels: Object.keys(passes),
+        acceptsTruckModels: loader ? Object.keys(passes ?? {}) : null,
         material: f.materialCode,
-        active: f.isActive && !isOutOfService(this.statusOf(f.loaderUnitId)),
+        active: f.isActive && !(f.loaderUnitId && isOutOfService(this.statusOf(f.loaderUnitId))),
         // truk terakhir dalam urutan kode dipindah duluan (konvensi papan dispatch)
         movableTruckIds: [...working].reverse(),
       })
@@ -255,8 +256,8 @@ export class Dispatch {
       if (!s || same) return
       const from = this.ctx.fleets.get(s.fromFleetId)
       const to = this.ctx.fleets.get(s.toFleetId)
-      const fromName = from?.loaderUnitId ?? s.fromFleetId
-      const toName = to?.loaderUnitId ?? s.toFleetId
+      const fromName = from?.name ?? s.fromFleetId
+      const toName = to?.name ?? s.toFleetId
       const toMaterial = to ? this.ctx.materials.get(to.materialCode) : undefined
       const unit = toMaterial ? unitLabel(toMaterial.unit) : 'BCM'
       const reason =

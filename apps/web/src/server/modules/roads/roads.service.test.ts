@@ -338,3 +338,60 @@ describe.skipIf(skip)('roads service: jangan putuskan jaringan (review akhir)', 
     })
   })
 })
+
+describe.skipIf(skip)('way point dari Site Editor', () => {
+  beforeAll(() => {
+    if (!ready) throw new Error('DB lokal belum siap: jalankan `make infra && make seed` dulu')
+  })
+
+  it('klik di tengah E05: ruas dipecah, simpul baru kind waypoint dengan warna, rute F tetap sama panjang', async () => {
+    await open(async (sql) => {
+      const before = await routesWith(sql, 'E05')
+      const [lon, lat] = await midOf(sql, 'E05', 3)
+      const r = await service.createNode({ lon, lat, color: 'chart-3' }, 'dispatcher')
+      expect(r.id).toMatch(/^N-\d{3}$/)
+      const [n] = await sql<{ kind: string; props: Record<string, unknown> }[]>`
+        SELECT kind, props FROM road_node WHERE id = ${r.id}`
+      expect(n?.kind).toBe('waypoint')
+      expect(n?.props.color).toBe('chart-3')
+      const segs = await sql<{ id: string }[]>`
+        SELECT id FROM road_segment WHERE from_node = ${r.id} OR to_node = ${r.id}`
+      expect(segs.length).toBe(2)
+      for (const b of before) {
+        const [a] = await sql<
+          { lengthM: number }[]
+        >`SELECT length_m::float8 AS length_m FROM route WHERE id = ${b.id}`
+        expect(Math.abs((a?.lengthM ?? 0) - b.lengthM)).toBeLessThan(1)
+      }
+      expect(ops.publishOps).toHaveBeenCalledWith(expect.objectContaining({ type: 'road_changed' }))
+    })
+  })
+
+  it('klik jauh dari road ditolak NODE_OFF_ROAD, klik di simpul ditolak NODE_EXISTS', async () => {
+    await open(async (sql) => {
+      const [lon, lat] = FREE_S_OF_WS
+      expect(await fail(service.createNode({ lon, lat }, 'dispatcher'))).toMatchObject({
+        status: 400,
+        code: 'NODE_OFF_ROAD',
+      })
+      const [wl, wa] = await nodeLonLat(sql, 'WS')
+      expect(await fail(service.createNode({ lon: wl, lat: wa }, 'dispatcher'))).toMatchObject({
+        status: 409,
+        code: 'NODE_EXISTS',
+      })
+    })
+  })
+
+  it('ganti warna saja: posisi simpul dan ruas tidak berubah, null kembali ke bawaan', async () => {
+    await open(async (sql) => {
+      const at = await nodeLonLat(sql, 'WS')
+      await service.moveNode('WS', { color: 'chart-6' }, 'dispatcher')
+      const [n] = await sql<{ props: Record<string, unknown> }[]>`SELECT props FROM road_node WHERE id = 'WS'`
+      expect(n?.props.color).toBe('chart-6')
+      expect(await nodeLonLat(sql, 'WS')).toEqual(at)
+      await service.moveNode('WS', { color: null }, 'dispatcher')
+      const [m] = await sql<{ props: Record<string, unknown> }[]>`SELECT props FROM road_node WHERE id = 'WS'`
+      expect(m?.props.color).toBeUndefined()
+    })
+  })
+})

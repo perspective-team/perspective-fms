@@ -110,8 +110,8 @@ async function buildReport(
           : undefined,
         columns: [
           { header: 'Fleet', key: 'fleetId', width: 7 },
-          { header: tr('Model alat muat'), key: 'loaderModel', width: 18 },
-          { header: 'Excavator', key: 'loaderUnitId', width: 10 },
+          { header: tr('Nama fleet'), key: 'fleetName', width: 18 },
+          { header: tr('Front loading'), key: 'frontName', width: 22 },
           { header: 'Material', key: 'materialCode', width: 9 },
           { header: tr('Plan per jam'), key: 'plan', numFmt: FMT.int, width: 12 },
           ...fh.slotLabels.map((l, i) => ({
@@ -178,7 +178,7 @@ async function buildReport(
               { header: 'Unit', key: 'unitId', width: 9 },
               { header: 'Operator', key: 'operatorName', width: 22 },
               { header: 'Fleet', key: 'fleetId', width: 7 },
-              { header: 'Excavator', key: 'loaderUnitId', width: 10 },
+              { header: tr('Front loading'), key: 'frontName', width: 22 },
               { header: tr('Ritase'), key: 'ritase', numFmt: FMT.int },
               { header: 'Volume', key: 'volume', numFmt: FMT.int, width: 11 },
               { header: tr('Payload rata-rata'), key: 'avgPayload', numFmt: FMT.dec1, width: 16 },

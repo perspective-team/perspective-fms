@@ -13,6 +13,7 @@ import type {
   StyleSpecification,
 } from 'maplibre-gl'
 import type { ThemeColors } from '@/lib/theme-colors'
+import { iconId } from './icons'
 
 export type SiteMetaLite = {
   center: [number, number]
@@ -45,7 +46,14 @@ const ACTIVE_ROAD = ['!=', ['get', 'is_active'], false] as unknown as FilterSpec
 export const LAYER_GROUPS = {
   contours: ['contour', 'contour-index', 'contour-label'],
   benches: ['bench-crest', 'bench-toe', 'dump-crest', 'dump-toe', 'bench-label'],
-  geofences: ['gf-fill', 'gf-restricted-hatch', 'gf-line', 'gf-line-dashed'],
+  geofences: [
+    'gf-fill',
+    'gf-restricted-hatch',
+    'gf-line',
+    'gf-urgent-line',
+    'gf-line-dashed',
+    'gf-loader-icon',
+  ],
   roads: ['road-casing', 'road-fill', 'road-sign', 'road-sign-text', 'zone-sign', 'zone-sign-text'],
   km: ['km-post', 'km-text'],
   cameras: ['camera'],
@@ -390,8 +398,14 @@ export function buildStyle(
           c['gf-destination'],
           c['gf-dumping'],
         ],
-        // kotak destination (antri) sedikit lebih pekat supaya terbaca di jalan
-        'fill-opacity': ['match', ['get', 'type'], 'destination', 0.18, 0.12],
+        // kotak destination (antri) sedikit lebih pekat supaya terbaca di jalan;
+        // request material (processor darurat) paling pekat supaya langsung kelihatan
+        'fill-opacity': [
+          'case',
+          ['==', ['get', 'urgent'], true],
+          0.28,
+          ['match', ['get', 'type'], 'destination', 0.18, 0.12],
+        ],
       },
     },
     {
@@ -409,6 +423,7 @@ export function buildStyle(
         'all',
         ['in', ['get', 'type'], ['literal', ['loading', 'dumping', 'destination', 'facility']]],
         ['get', 'isActive'],
+        ['!=', ['get', 'urgent'], true],
       ],
       paint: {
         'line-color': [
@@ -420,9 +435,29 @@ export function buildStyle(
           c['gf-dumping'],
           'destination',
           c['gf-destination'],
+          'facility',
+          c['gf-infra'],
           c['ink-2'],
         ],
         'line-width': ['match', ['get', 'type'], 'facility', 0.8, 1.5],
+      },
+    },
+    // request material (processor darurat): garis putus-putus tebal, opacity-nya didenyutkan peta
+    // (startPulse) selama ada yang aktif, supaya beda dari processor biasa tanpa warna baru
+    {
+      id: 'gf-urgent-line',
+      type: 'line',
+      source: 'geofences',
+      filter: [
+        'all',
+        ['==', ['get', 'type'], 'dumping'],
+        ['get', 'isActive'],
+        ['==', ['get', 'urgent'], true],
+      ],
+      paint: {
+        'line-color': c['gf-dumping'],
+        'line-width': 2.5,
+        'line-dasharray': [3, 1.5],
       },
     },
     {
@@ -683,6 +718,30 @@ export function buildStyle(
         'circle-stroke-color': c.ink,
         'circle-stroke-width': 3,
       },
+    },
+    // Digambar sesudah road dan rambu (tidak tertutup road), sebelum unit (truk tetap di atasnya).
+    // Setiap area front pasti ada excavator, jadi ikonnya digambar di tengah areanya sebagai penanda,
+    // bukan dari telemetri (excavator tidak dipantau sejak 9 Des, tidak ada di data unit). Tampil di semua
+    // zoom dengan ukuran sama dengan ikon unit. Area front yang masih punya unit excavator terkait (data lama)
+    // dilewati supaya tidak dobel dengan ikon unit yang benar-benar dilacak.
+    {
+      id: 'gf-loader-icon',
+      type: 'symbol',
+      source: 'geofences',
+      filter: [
+        'all',
+        ['==', ['get', 'type'], 'loading'],
+        ['get', 'isActive'],
+        ['!', ['to-boolean', ['get', 'loaderUnitId']]],
+      ],
+      layout: {
+        // varian non-truk cuma didaftarkan dengan loaded = true (lihat MAKERS di icons.ts)
+        'icon-image': iconId('excavator', 'operating', true),
+        'icon-size': ['interpolate', ['linear'], ['zoom'], 13, 0.52, 15, 0.64, 17, 0.78, 19, 0.9],
+        'icon-allow-overlap': true,
+        'icon-ignore-placement': true,
+      },
+      paint: { 'icon-opacity': 0.9 },
     },
     // unit
     {

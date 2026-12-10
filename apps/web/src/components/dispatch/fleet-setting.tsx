@@ -1,6 +1,6 @@
 'use client'
 
-import { classifyMatchFactor, fmtNumber, nominalPayload, shiftAt } from '@fms/domain'
+import { classifyMatchFactor, fmtNumber, nominalPayload } from '@fms/domain'
 import { useQuery } from '@tanstack/react-query'
 import { FileSpreadsheet, Pencil, Plus, Power, Truck } from 'lucide-react'
 import { useState } from 'react'
@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
 import type { FleetCard, FleetSetting as FleetSettingData } from '@/lib/fleet-setting'
 import { tr } from '@/lib/i18n'
-import { siteNow, useLive } from '@/lib/live/store'
+import { useLive } from '@/lib/live/store'
 import { payloadRowsFrom, useMaterials } from '@/lib/materials'
 import { cn } from '@/lib/utils'
 import { FleetEditor } from './fleet-editor'
@@ -73,7 +73,7 @@ export function FleetSetting() {
         <EmptyState
           icon={Truck}
           title={tr('Belum ada fleet')}
-          description={tr('Buat fleet pertama: pilih alat muat, titik buang, dan truknya.')}
+          description={tr('Buat fleet pertama: pilih front loading, titik buang, dan truknya.')}
           action={
             <Button onClick={() => setEditing('new')}>
               <Plus /> {tr('Fleet baru')}
@@ -95,7 +95,6 @@ export function FleetSetting() {
 function FleetCardView({ f, onEdit }: { f: FleetCard; onEdit: () => void }) {
   // produksi shift berjalan dari KPI live worker (SSE): ritase x payload truk per material
   const measured = useLive((s) => s.kpi?.fleets?.find((k) => k.id === f.id))
-  const operator = shiftAt(siteNow()).code === 'DS' ? f.loaderCrewAName : f.loaderCrewBName
   const materials = useMaterials()
   const payload = materials.data
     ? nominalPayload(payloadRowsFrom(materials.data.materials), f.calibration.truck_model, f.materialCode)
@@ -126,14 +125,9 @@ function FleetCardView({ f, onEdit }: { f: FleetCard; onEdit: () => void }) {
       </header>
       <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-dense">
         <dt className="text-ink-3">{tr('Front loading')}</dt>
-        <dd className="flex flex-col text-ink">
-          <span>
-            {f.loaderUnitId} <span className="text-ink-2">{f.loaderModel}</span>
-          </span>
-          <span className="text-ink-2">{f.loadName ?? '-'}</span>
-        </dd>
-        <dt className="text-ink-3">{tr('Operator')}</dt>
-        <dd className="text-ink">{operator ?? '-'}</dd>
+        <dd className="text-ink">{f.loadName}</dd>
+        <dt className="text-ink-3">{tr('Waktu muat')}</dt>
+        <dd className="text-ink tabular">{tr('{0} mnt per truk', fmtNumber(f.calibration.load_min, 1))}</dd>
         <dt className="text-ink-3">{tr('Dumping point')}</dt>
         <dd className="text-ink">{f.dumpName ?? '-'}</dd>
         <dt className="text-ink-3">Material</dt>
