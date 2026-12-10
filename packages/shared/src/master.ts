@@ -74,7 +74,6 @@ export type OperatorMaster = z.infer<typeof operatorMasterSchema>
 export const fleetMasterSchema = z.looseObject({
   id: z.string(),
   name: z.string(),
-  loader_id: z.string(),
   material: z.string(),
   load_node: z.string(),
   load_geofence: z.string(),

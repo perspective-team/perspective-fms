@@ -340,7 +340,8 @@ export class TelemetryInterpreter {
       const loadPaired = loadZone !== null && this.geofences.destinationOf(loadZone.id) !== undefined
       const loaderId = (loadZone ?? dFront)?.loaderUnitId ?? null
       const lp = loaderId ? this.loaderPos.get(loaderId) : undefined
-      const atLoader = lp ? dist(lp, xy) <= AT_LOADER_M : false
+      // front tanpa excavator terpantau (fleet dikunci front, 9 Des): berhenti di dalam area front = di alat muat
+      const atLoader = lp ? dist(lp, xy) <= AT_LOADER_M : !loaderId && loadZone !== null
       const dp = dumpGf ? this.dumpPoints.get(dumpGf.id) : undefined
       const atDumpPoint = dp ? dist(dp, xy) <= AT_DUMP_M : false
       const out = r.cycle.update({

@@ -56,20 +56,19 @@ export function FleetPanel({
     const byFleet = new Map<string, string[]>()
     const unassigned: string[] = []
     const support: string[] = []
-    const loaderIds = new Set(fleets.map((f) => f.loaderUnitId))
     for (const u of units) {
       const fl = flOf[u.id] ?? u.fleetId
       if (isHauler(u.cls)) {
         if (fl) byFleet.set(fl, [...(byFleet.get(fl) ?? []), u.id])
         else unassigned.push(u.id)
-      } else if (!loaderIds.has(u.id)) support.push(u.id)
+      } else support.push(u.id)
     }
     const out: Group[] = fleets.map((f) => ({
       key: f.id,
       title: f.name,
-      subtitle: `${f.loaderUnitId} ${f.materialName}${f.dumpName ? tr(', ke {0}', f.dumpName) : ''}`,
+      subtitle: `${f.materialName}${f.dumpName ? tr(', ke {0}', f.dumpName) : ''}`,
       fleet: kpiFleets?.find((k) => k.id === f.id),
-      unitIds: [f.loaderUnitId, ...(byFleet.get(f.id) ?? []).sort()],
+      unitIds: (byFleet.get(f.id) ?? []).sort(),
     }))
     out.push({ key: 'support', title: 'Support', unitIds: support.sort() })
     if (unassigned.length)

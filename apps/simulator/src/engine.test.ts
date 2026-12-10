@@ -573,15 +573,11 @@ describe('simulator: unit bertablet tidak bergerak atau ganti status sendiri', (
     expect(moved(dt4.pos, p4)).toBeLessThan(1)
     expect(dt4.reason).toBe('S04')
 
-    const ex = unit(engine, 'EX-05')
-    attach(engine, 'EX-05', 'standby', 'S06')
+    // fleet diaktifkan: truk bertablet yang standby tetap diam
     engine.command({ cmd: 'fleet_active', fleetId: 'F5', active: true })
     engine.advance(60)
-    expect(ex.phase).toBe('standby')
     expect(engine.fleets.get('F5')?.active).toBe(true)
-    engine.command({ cmd: 'set_status', unitId: 'EX-05', status: 'operating', reasonCode: null })
-    engine.advance(5)
-    expect(ex.phase).toBe('work')
+    expect(moved(dt3.pos, p3)).toBeLessThan(1)
   })
 })
 
@@ -603,15 +599,15 @@ describe('simulator: sesi operator simulasi', () => {
   it('pergantian shift: logout lama tepat di batas, login crew B dalam 2 sampai 28 menit', () => {
     const { engine, ops, tabletUnits } = setup()
     engine.advance(60) // login awal saat engine mulai di tengah shift
-    expect(sessions(ops).filter((e) => e.action === 'login')).toHaveLength(38)
+    expect(sessions(ops).filter((e) => e.action === 'login')).toHaveLength(33)
     ops.length = 0
     engine.advance(3600)
     const s = sessions(ops)
     const logouts = s.filter((e) => e.action === 'logout')
     const logins = s.filter((e) => e.action === 'login')
-    expect(tabletUnits).toHaveLength(38)
-    expect(logouts).toHaveLength(38)
-    expect(logins).toHaveLength(38)
+    expect(tabletUnits).toHaveLength(33)
+    expect(logouts).toHaveLength(33)
+    expect(logins).toHaveLength(33)
     for (const u of tabletUnits) {
       const out = logouts.find((e) => e.unitId === u.id)
       expect(out).toMatchObject({ ts: CHANGE, operatorId: u.operators.A, actor: 'sim_operator' })
@@ -674,7 +670,7 @@ describe('simulator: sesi operator simulasi', () => {
         .map((e) => `${e.unitId}@${e.ts}`)
         .sort()
     expect(key(b.ops)).toEqual(key(a.ops))
-    expect(key(a.ops).length).toBeGreaterThan(30)
+    expect(key(a.ops).length).toBeGreaterThan(25)
   })
 
   it('restore snapshot lama tanpa sesi simulasi: operator roster tetap login', () => {
@@ -689,7 +685,7 @@ describe('simulator: sesi operator simulasi', () => {
     b.engine.restore(JSON.stringify(old))
     b.engine.advance(5)
     const logins = sessions(b.ops).filter((e) => e.action === 'login')
-    expect(logins).toHaveLength(37)
+    expect(logins).toHaveLength(32)
     expect(logins.some((e) => e.unitId === 'DT-305')).toBe(false)
   })
 
@@ -711,7 +707,7 @@ describe('simulator: fleet dari data yang disuntikkan', () => {
   const start = shiftByDate('2026-11-05', 'DS').start.getTime()
   const sink = { telemetry: () => {}, ops: () => {} }
 
-  /** F6 = salinan F5 (EX-05, LZ-05, ROM), aktif, dengan DT-305 + DT-306. F5 tetap nonaktif. */
+  /** F6 = salinan F5 (front LZ-05, ROM), aktif, dengan DT-305 + DT-306. F5 tetap nonaktif. */
   function withF6(d: FleetWorldData): FleetWorldData {
     const f5 = d.fleets.find((f) => f.id === 'F5') as SimFleetDef
     const f6: SimFleetDef = {
@@ -765,7 +761,6 @@ describe('simulator: fleet dari data yang disuntikkan', () => {
     expect(valid.get('DT-305') ?? 0).toBeGreaterThanOrEqual(3)
     expect(valid.get('DT-306') ?? 0).toBeGreaterThanOrEqual(3)
     expect(byFleet.get('F5') ?? 0).toBe(0)
-    expect(engine.units.get('EX-05')?.phase).toBe('work')
   }, 60_000)
 
   it('fleet diubah saat truk bermuatan: buang di titik lama, lalu rute baru, tanpa lompat', () => {
@@ -878,55 +873,26 @@ describe('simulator: fleet dari data yang disuntikkan', () => {
     expect(toPark).toBe(true)
   }, 60_000)
 
-  it('excavator pengganti: EX-05 pindah ke titik muat F2 dan memuat, EX-02 rusak digeser, lalu dikembalikan', () => {
+  it('fleet tanpa excavator: truk dimuat sesuai waktu muat front (kalibrasi)', () => {
     const files = fleetWorldFromFiles()
     const engine = new SimEngine(loadWorld(files), sink, opts, start)
-    engine.advance(45 * 60)
-    const ex02 = engine.units.get('EX-02') as NonNullable<ReturnType<typeof engine.units.get>>
-    const ex05 = engine.units.get('EX-05') as NonNullable<ReturnType<typeof engine.units.get>>
-    const home05 = { ...ex05.pos }
-    const spot = { ...ex02.pos }
-    engine.command({ cmd: 'breakdown', unitId: 'EX-02', categoryCode: 'B01' })
-    engine.advance(60)
-    const swap = (loaderId: string): FleetWorldData => ({
-      ...files,
-      fleets: files.fleets.map((f) => (f.id === 'F2' ? { ...f, loaderId } : f)),
-    })
-    engine.applyFleetData(swap('EX-05'))
-    const dist = (a: { x: number; y: number }, b: { x: number; y: number }) =>
-      Math.hypot(a.x - b.x, a.y - b.y)
-    expect(dist(ex05.pos, spot)).toBeLessThan(1)
-    expect(dist(ex02.pos, spot)).toBeGreaterThan(20)
-    expect(ex05.phase).toBe('work')
-    const f2 = engine.fleets.get('F2')
-    let loaded = 0
-    for (let i = 0; i < 30 * 60; i += 10) {
-      engine.advance(10)
-      if (f2?.loading) loaded++
+    const f1 = engine.fleets.get('F1')
+    expect(f1?.loaderId).toBeNull()
+    const want = (f1?.def.calibration.load_min ?? 0) * 60_000
+    const planned = new Map<string, number>()
+    for (let i = 0; i < 90 * 60 && planned.size < 3; i += 5) {
+      engine.advance(5)
+      for (const u of engine.units.values()) {
+        if (u.fleetId !== 'F1' || u.phase !== 'spot' || planned.has(u.id)) continue
+        planned.set(u.id, u.phaseUntil - engine.simTime)
+      }
     }
-    expect(loaded).toBeGreaterThan(0)
-
-    engine.command({ cmd: 'repair', unitId: 'EX-02' })
-    engine.applyFleetData(swap('EX-02'))
-    expect(dist(ex02.pos, spot)).toBeLessThan(1)
-    expect(dist(ex05.pos, home05)).toBeLessThan(1)
-    engine.advance(120)
-    expect(ex05.phase).toBe('standby')
-  }, 60_000)
-
-  it('excavator pengganti saat ganti shift (P2H): mulai kerja begitu ganti shift selesai', () => {
-    const files = fleetWorldFromFiles()
-    const engine = new SimEngine(loadWorld(files), sink, opts, start)
-    engine.advance(60)
-    const ex05 = engine.units.get('EX-05') as NonNullable<ReturnType<typeof engine.units.get>>
-    expect(ex05.phase).toBe('shift_start')
-    engine.command({ cmd: 'breakdown', unitId: 'EX-02', categoryCode: 'B01' })
-    engine.applyFleetData({
-      ...files,
-      fleets: files.fleets.map((f) => (f.id === 'F2' ? { ...f, loaderId: 'EX-05' } : f)),
-    })
-    engine.advance(40 * 60)
-    expect(ex05.phase).toBe('work')
+    expect(planned.size).toBeGreaterThanOrEqual(3)
+    // waktu muat dari front +-10% (diukur saat mulai manuver ke titik muat, maks 5 dtk sesudahnya)
+    for (const ms of planned.values()) {
+      expect(ms).toBeGreaterThanOrEqual(want * 0.9 - 5_000)
+      expect(ms).toBeLessThanOrEqual(want * 1.1)
+    }
   }, 60_000)
 
   it('applyFleetData dengan data sama tidak mengubah apa pun', () => {

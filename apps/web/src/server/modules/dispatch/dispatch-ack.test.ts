@@ -46,7 +46,7 @@ const decideSuggestion = vi.fn(async (..._a: unknown[]): Promise<unknown> => sug
 const insertOrderMock = vi.fn(async (..._a: unknown[]) => ({ order: { id: 1 }, replaced: [] as number[] }))
 const setFleetActive = vi.fn(async (_id: string, _active: boolean, _p: unknown) => {})
 const fleetsMock = vi.fn(async () => [
-  { id: 'F5', name: 'Fleet EX-05', loaderUnitId: 'EX-05', isActive: false },
+  { id: 'F5', name: 'Fleet EX-05', loadName: 'Area Front EX-05', isActive: false },
 ])
 const trucksMock = vi.fn(async () => [
   { id: 'DT-101', modelId: 'HD465', fleetId: 'F1', crewAName: 'Roster A', crewBName: 'Roster B' },
@@ -182,12 +182,12 @@ describe('ackFromTablet: status saat Terima', () => {
 })
 
 describe('setFleet', () => {
-  it('mencatat siapa dan kapan, papan dan tablet alat muat diberi tahu', async () => {
+  it('mencatat siapa dan kapan, papan diberi tahu', async () => {
     await setFleet('F5', true, 'dispatcher')
     expect(setFleetActive).toHaveBeenCalledWith('F5', true, { by: 'dispatcher', at: new Date(SIM_TIME) })
-    expect(uiSent).toContainEqual({
-      ev: { type: 'order_updated', data: { kind: 'fleet', fleetId: 'F5', active: true } },
-      unitId: 'EX-05',
+    expect(uiSent.map((u) => u.ev)).toContainEqual({
+      type: 'order_updated',
+      data: { kind: 'fleet', fleetId: 'F5', active: true },
     })
   })
 })
@@ -221,7 +221,7 @@ describe('approveSuggestion: semua atau tidak sama sekali', () => {
         { id: 'DT-103', st: st103 },
       ]),
     )
-  const fleetF2 = [{ id: 'F2', name: 'Fleet F2', loaderUnitId: 'EX-02', isActive: true }]
+  const fleetF2 = [{ id: 'F2', name: 'Fleet F2', loadName: 'Area Front EX-02', isActive: true }]
 
   it('satu truk ditolak (breakdown): saran tidak diputuskan, tidak ada perintah', async () => {
     suggestion = { id: 3, unitIds: ['DT-102', 'DT-103'], toFleetId: 'F2' }

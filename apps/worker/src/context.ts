@@ -56,7 +56,8 @@ export type UnitInfo = {
 export type FleetInfo = {
   id: string
   name: string
-  loaderUnitId: string
+  /** excavator lama (riwayat); fleet dikunci front = null */
+  loaderUnitId: string | null
   materialCode: string
   isActive: boolean
   loadGeofenceId: string | null

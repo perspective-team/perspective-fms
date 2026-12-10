@@ -287,13 +287,13 @@ function Thread({
   const [text, setText] = useState('')
   const [pickedLoader, setLoader] = useState<string | null>(null)
   const [jam, setJam] = useState('')
-  // pilihan {loader} = alat muat fleet aktif; bawaan = alat muat fleet unit yang diajak chat
-  const ownLoader = fleets.data?.find((f) => f.id === unit?.fl)?.loaderUnitId ?? null
+  // isian {loader} = tujuan fleet aktif (nama fleet, excavator tidak dipantau); bawaan = fleet unit yang diajak chat
+  const ownLoader = fleets.data?.find((f) => f.id === unit?.fl)?.name ?? null
   const loaderOptions = useMemo(
     () =>
       [
         ...new Set([
-          ...(fleets.data ?? []).filter((f) => f.isActive).map((f) => f.loaderUnitId),
+          ...(fleets.data ?? []).filter((f) => f.isActive).map((f) => f.name),
           ...(ownLoader ? [ownLoader] : []),
         ]),
       ].sort(),
@@ -404,7 +404,7 @@ function Thread({
         <div className="flex flex-wrap items-center gap-3 text-label text-ink-2">
           {usesLoader && loader ? (
             <label className="flex items-center gap-1.5">
-              {tr('Alat muat untuk pesan cepat')}
+              {tr('Fleet untuk pesan cepat')}
               <select
                 value={loader}
                 onChange={(e) => setLoader(e.target.value)}

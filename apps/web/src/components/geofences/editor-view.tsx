@@ -1,6 +1,6 @@
 'use client'
 
-import { type ActiveBasemap, isLoader } from '@fms/shared'
+import type { ActiveBasemap } from '@fms/shared'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { bbox } from '@turf/turf'
 import type { Feature, Geometry, MultiPolygon, Point, Polygon } from 'geojson'
@@ -32,13 +32,13 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ApiError, api } from '@/lib/api'
 import { tr } from '@/lib/i18n'
 import { useMaterials } from '@/lib/materials'
-import { type TrailHours, useGeofences, useRoads, useSiteMeta, useTrail, useUnitsMaster } from '@/lib/queries'
+import { type TrailHours, useGeofences, useRoads, useSiteMeta, useTrail } from '@/lib/queries'
 import { cn } from '@/lib/utils'
 import { BasemapPanel } from './basemap-panel'
 import { type Draft, draftFromFeature, stopNodeOptions, toPolygon } from './draw'
 import { DxfImportPanel, useDxfImport } from './dxf-import'
 import { EditorMap, type Tool } from './editor-map'
-import { GeofenceForm, type GfForm, targetValueOf } from './geofence-form'
+import { GeofenceForm, type GfForm, loadMinOf, targetValueOf } from './geofence-form'
 import { GeofenceInfo } from './geofence-info'
 import * as hist from './history'
 import { GF_TYPE_DOT, GF_TYPE_LABEL, GF_TYPES, type GfProps } from './labels'
@@ -64,7 +64,7 @@ const EMPTY_FORM: GfForm = {
   type: 'restricted',
   speedLimitKmh: '',
   materialCode: '',
-  loaderUnitId: '',
+  loadMin: '',
   isActive: true,
   urgent: false,
   targetUnit: 'rit',
@@ -79,7 +79,7 @@ function formFrom(p: GfProps): GfForm {
     type: p.type,
     speedLimitKmh: p.speedLimitKmh == null ? '' : String(p.speedLimitKmh),
     materialCode: p.materialCode ?? '',
-    loaderUnitId: p.loaderUnitId ?? '',
+    loadMin: p.loadMin != null ? String(p.loadMin) : '',
     isActive: p.isActive,
     urgent: p.urgent === true,
     targetUnit: p.urgentTarget?.unit ?? 'rit',
@@ -115,7 +115,6 @@ export function EditorView({
   const meta = useSiteMeta()
   const gfq = useGeofences()
   const roads = useRoads()
-  const units = useUnitsMaster()
   const [tab, setTab] = useState<Tab>('geofence')
   const [tool, setTool] = useState<Tool>('select')
   const [mode, setMode] = useState<Mode>({ kind: 'idle' })
@@ -192,10 +191,6 @@ export function EditorView({
       .filter((m) => m.isActive || m.code === form.materialCode)
       .map((m) => ({ code: m.code, name: m.isActive ? m.name : tr('{0} (nonaktif)', m.name) }))
   }, [materialList, form.materialCode])
-  const loaders = useMemo(
-    () => (units.data ?? []).filter((u) => isLoader(u.cls)).map((u) => u.id),
-    [units.data],
-  )
 
   // garis/polygon: fitBounds, titik: flyTo (EditorMap memilih dari bentuk bbox)
   const zoomTo = useCallback((g: Feature | Geometry) => {
@@ -337,7 +332,7 @@ export function EditorView({
               speedLimitKmh: form.speedLimitKmh ? Number(form.speedLimitKmh) : null,
               materialCode:
                 form.type === 'loading' || form.type === 'dumping' ? form.materialCode || null : null,
-              loaderUnitId: form.type === 'loading' ? form.loaderUnitId || null : null,
+              ...(form.type === 'loading' ? { loadMin: loadMinOf(form.loadMin) } : {}),
               isActive: form.isActive,
               urgent: form.type === 'dumping' ? form.urgent : false,
               ...(form.type === 'dumping'
@@ -1289,7 +1284,6 @@ export function EditorView({
             }}
             saving={save.isPending}
             materials={materials}
-            loaders={loaders}
           />
         )}
       </aside>

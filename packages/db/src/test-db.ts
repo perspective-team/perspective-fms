@@ -46,17 +46,10 @@ export async function resetSeedFleetState(sql: Db): Promise<void> {
   await sql`UPDATE fleet SET is_active = false WHERE is_active AND NOT (id = ANY(${seed.map((f) => f.id)}))`
   for (const f of seed)
     await sql`UPDATE fleet SET is_active = ${f.active} WHERE id = ${f.id} AND is_active <> ${f.active}`
-  // Cari pengganti excavator yang tertinggal: alat muat fleet dan area muat kembali seed
+  // Cari pengganti excavator yang tertinggal (alur lama, data sebelum fleet dikunci front)
   await sql`UPDATE loader_replacement SET returned_at = now() WHERE returned_at IS NULL`
-  for (const f of seed)
-    await sql`UPDATE fleet SET loader_unit_id = ${f.loader_id} WHERE id = ${f.id} AND loader_unit_id <> ${f.loader_id}`
-  const { siteFiles } = await import('@fms/shared/master')
-  for (const g of siteFiles.geofences().features as { properties: Record<string, unknown> }[]) {
-    if (g.properties.type !== 'loading') continue
-    const loader = (g.properties.loader_unit_id as string | undefined) ?? null
-    await sql`UPDATE geofence SET loader_unit_id = ${loader}
-              WHERE id = ${String(g.properties.id)} AND loader_unit_id IS DISTINCT FROM ${loader}`
-  }
+  await sql`UPDATE fleet SET loader_unit_id = NULL WHERE loader_unit_id IS NOT NULL`
+  await sql`UPDATE geofence SET loader_unit_id = NULL WHERE type = 'loading' AND loader_unit_id IS NOT NULL`
   const want = new Map(
     masterFiles
       .units()

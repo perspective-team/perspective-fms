@@ -5,7 +5,8 @@ import type { UnitStatus } from '@fms/shared'
 
 export type FleetDraft = {
   name: string
-  loaderUnitId: string | null
+  /** front loading (geofence muat). Kunci fleet sejak 9 Des 2026, menggantikan excavator. */
+  loadGeofenceId: string | null
   materialCode: string | null
   dumpGeofenceId: string | null
   truckIds: string[]
@@ -18,14 +19,9 @@ export type FleetDraftContext = {
     id: string
     name: string
     isActive: boolean
-    loaderUnitId: string
-    loadGeofenceId: string | null
+    loadGeofenceId: string
   }[]
-  loaders: {
-    unitId: string
-    passes: Record<string, number>
-    loadArea: { id: string; nodeId: string | null; isActive: boolean } | null
-  }[]
+  fronts: { id: string; nodeId: string | null; isActive: boolean }[]
   dumps: { id: string; nodeId: string | null; materialCode: string | null; isActive: boolean }[]
   materials: { code: string; isActive: boolean }[]
   trucks: {
@@ -37,13 +33,13 @@ export type FleetDraftContext = {
   }[]
 }
 
-export type FleetIssueField = 'name' | 'loader' | 'material' | 'dump' | 'trucks'
+export type FleetIssueField = 'name' | 'front' | 'material' | 'dump' | 'trucks'
 export type FleetIssueCode =
   | 'name_required'
   | 'name_taken'
-  | 'loader_required'
-  | 'loader_in_use'
-  | 'loader_no_load_area'
+  | 'front_required'
+  | 'front_in_use'
+  | 'front_inactive'
   | 'load_area_no_node'
   | 'material_required'
   | 'material_inactive'
@@ -62,13 +58,16 @@ export type FleetIssue = { field: FleetIssueField; code: FleetIssueCode; ref?: s
 /** Status yang membuat truk tidak bisa dimasukkan ke fleet. */
 export const UNAVAILABLE_STATUSES: readonly UnitStatus[] = ['breakdown', 'offline', 'maintenance']
 
-/** Truk cocok dengan alat muat (passes) dan punya payload material itu. */
+/**
+ * Truk punya payload material itu. `passes` = cocok dengan alat muat tertentu (alur lama Cari pengganti
+ * excavator); `null` = fleet dikunci front tanpa excavator, model truk tidak dicek.
+ */
 export function truckFit(
   t: { modelId: string; payloads: Record<string, number> },
-  passes: Record<string, number>,
+  passes: Record<string, number> | null,
   material: string,
 ): 'ok' | 'model_incompatible' | 'no_payload' {
-  if (!((passes[t.modelId] ?? 0) > 0)) return 'model_incompatible'
+  if (passes && !((passes[t.modelId] ?? 0) > 0)) return 'model_incompatible'
   if (!((t.payloads[material] ?? 0) > 0)) return 'no_payload'
   return 'ok'
 }
@@ -86,20 +85,16 @@ export function validateFleetDraft(d: FleetDraft, ctx: FleetDraftContext): Fleet
     if (taken) out.push({ field: 'name', code: 'name_taken', ref: taken.name })
   }
 
-  const loader = d.loaderUnitId ? ctx.loaders.find((l) => l.unitId === d.loaderUnitId) : undefined
+  const front = d.loadGeofenceId ? ctx.fronts.find((f) => f.id === d.loadGeofenceId) : undefined
   let loadNode: string | null = null
-  if (!d.loaderUnitId || !loader) out.push({ field: 'loader', code: 'loader_required' })
-  else if (!loader.loadArea?.isActive) out.push({ field: 'loader', code: 'loader_no_load_area' })
-  else if (!loader.loadArea.nodeId)
-    out.push({ field: 'loader', code: 'load_area_no_node', ref: loader.loadArea.id })
+  if (!front) out.push({ field: 'front', code: 'front_required' })
+  else if (!front.isActive) out.push({ field: 'front', code: 'front_inactive', ref: front.id })
+  else if (!front.nodeId) out.push({ field: 'front', code: 'load_area_no_node', ref: front.id })
   else {
-    loadNode = loader.loadArea.nodeId
+    loadNode = front.nodeId
     if (d.isActive) {
-      const areaId = loader.loadArea.id
-      const busy = others.find(
-        (f) => f.isActive && (f.loaderUnitId === loader.unitId || f.loadGeofenceId === areaId),
-      )
-      if (busy) out.push({ field: 'loader', code: 'loader_in_use', ref: busy.name })
+      const busy = others.find((f) => f.isActive && f.loadGeofenceId === front.id)
+      if (busy) out.push({ field: 'front', code: 'front_in_use', ref: busy.name })
     }
   }
 
@@ -116,7 +111,7 @@ export function validateFleetDraft(d: FleetDraft, ctx: FleetDraftContext): Fleet
     out.push({ field: 'dump', code: 'dump_material_mismatch', ref: dump.materialCode })
   else if (loadNode && dump.nodeId === loadNode) out.push({ field: 'dump', code: 'dump_same_as_load' })
 
-  if (loader && material) {
+  if (material) {
     const incompatible: string[] = []
     const noPayload: string[] = []
     const unavailable: string[] = []
@@ -126,7 +121,7 @@ export function validateFleetDraft(d: FleetDraft, ctx: FleetDraftContext): Fleet
         incompatible.push(id)
         continue
       }
-      const fit = truckFit(t, loader.passes, material)
+      const fit = truckFit(t, null, material)
       if (fit === 'model_incompatible') incompatible.push(id)
       else if (fit === 'no_payload') noPayload.push(id)
       else if (

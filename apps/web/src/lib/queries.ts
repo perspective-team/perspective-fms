@@ -33,11 +33,11 @@ export type UnitMaster = {
 export type FleetMaster = {
   id: string
   name: string
-  loaderUnitId: string
   materialCode: string
   materialName: string
   materialUnit: string
   isActive: boolean
+  loadGeofenceId: string
   dumpName: string | null
 }
 

@@ -132,16 +132,6 @@ export function UnitLiveColumn({
             ) : null}
           </Row>
           <Row label={tr('Fleet')}>{fleet?.name ?? '-'}</Row>
-          {fleet && fleet.loaderUnitId !== unitId ? (
-            <Row label={tr('Excavator')}>
-              <Link
-                href={`/units/${fleet.loaderUnitId}`}
-                className="underline decoration-line underline-offset-2 hover:decoration-ink"
-              >
-                {fleet.loaderUnitId}
-              </Link>
-            </Row>
-          ) : null}
           <Row label={tr('Fuel rate')}>{u?.fuelLph != null ? fmtQty(u.fuelLph, tr('L/jam'), 1) : '-'}</Row>
           <Row label="HM">{hm != null ? fmtNumber(hm, 1) : '-'}</Row>
           {/* HMBD = HM yang dicatat saat breakdown terakhir dilaporkan (snapshot), bukan jam perbaikan */}

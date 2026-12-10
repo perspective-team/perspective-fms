@@ -40,14 +40,13 @@ function quick(code: string, vars: Record<string, string> = {}) {
 
 type GeoFeature = { properties: Record<string, unknown> }
 
-/** Area muat bawaan peta (material + excavator) untuk Demo reset. */
+/** Area muat bawaan peta (material) untuk Demo reset. */
 function loadAreas() {
   return (siteFiles.geofences().features as GeoFeature[])
     .filter((f) => f.properties.type === 'loading')
     .map((f) => ({
       id: String(f.properties.id),
       materialCode: (f.properties.material as string | undefined) ?? null,
-      loaderUnitId: (f.properties.loader_unit_id as string | undefined) ?? null,
     }))
 }
 

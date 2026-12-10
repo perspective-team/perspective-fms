@@ -37,8 +37,9 @@ export type FleetRow = {
   id: string
   name: string
   isActive: boolean
-  loaderUnitId: string
-  loaderSpecs: ModelSpecs
+  loaderUnitId: string | null
+  /** null = fleet dikunci front tanpa excavator */
+  loaderSpecs: ModelSpecs | null
   materialCode: string
   materialName: string
   calibration: FleetCalibration
@@ -53,8 +54,8 @@ export async function fleetRows(): Promise<FleetRow[]> {
            coalesce((SELECT array_agg(fa.unit_id ORDER BY fa.unit_id) FROM fleet_assignment fa
                      WHERE fa.fleet_id = f.id AND fa.ended_at IS NULL), '{}') AS truck_ids
     FROM fleet f
-    JOIN unit u ON u.id = f.loader_unit_id
-    JOIN equipment_model m ON m.id = u.model_id
+    LEFT JOIN unit u ON u.id = f.loader_unit_id
+    LEFT JOIN equipment_model m ON m.id = u.model_id
     JOIN material mt ON mt.code = f.material_code
     LEFT JOIN geofence lg ON lg.id = f.load_geofence_id
     LEFT JOIN route r ON r.id = f.haul_route_id

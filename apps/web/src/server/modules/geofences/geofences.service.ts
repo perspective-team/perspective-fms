@@ -123,7 +123,14 @@ export async function create(
           ...(input.urgentTarget ? { target: input.urgentTarget } : {}),
         }
       : {}
-    await repo.insert(tx, id, input, { source: 'editor', shape: input.shape, ...urgentProps }, actor)
+    const loadProps = input.type === 'loading' && input.loadMin !== null ? { load_min: input.loadMin } : {}
+    await repo.insert(
+      tx,
+      id,
+      input,
+      { source: 'editor', shape: input.shape, ...urgentProps, ...loadProps },
+      actor,
+    )
     // area muat/buang: simpul jalan terdekat, supaya worker bisa mencatat muat/buang di area baru.
     // Tidak ada simpul tapi road lewat di dalam area (ditaruh di tengah road): simpul baru dibuat di situ
     const auto = await fillGeofenceNode(tx as unknown as Db, id)
@@ -297,7 +304,7 @@ export async function update(id: string, input: UpdateGeofenceInput, actor: stri
     const urgentChanged = patch.urgent !== undefined && patch.urgent !== (cur.props.urgent === true)
     // hitungan target mulai dari nol tiap request dinyalakan atau diaktifkan lagi (mis. sesudah tertutup target)
     const urgentRestart = urgent && (urgentChanged || (patch.isActive === true && !cur.isActive))
-    const props =
+    const urgentProps =
       shapeChanged || urgentChanged || urgentRestart || patch.urgentTarget !== undefined
         ? urgentPropsOf(
             {
@@ -308,7 +315,17 @@ export async function update(id: string, input: UpdateGeofenceInput, actor: stri
             { urgent, restart: urgentRestart, target: patch.urgentTarget, now: await siteNow() },
           )
         : null
-    const { shape: _s, urgent: _u, urgentTarget: _t, ...fields } = patch
+    // waktu muat front (kalibrasi fleet): null = kembali ke bawaan
+    const loadMinChanged =
+      type === 'loading' &&
+      patch.loadMin !== undefined &&
+      ((cur.props.load_min as number | undefined) ?? null) !== patch.loadMin
+    let props = urgentProps
+    if (loadMinChanged) {
+      const { load_min: _l, ...rest } = urgentProps ?? cur.props
+      props = patch.loadMin === null ? rest : { ...rest, load_min: patch.loadMin }
+    }
+    const { shape: _s, urgent: _u, urgentTarget: _t, loadMin: _m, ...fields } = patch
     // titik henti yang boleh ikut dicek terhadap bentuk LAMA (sebelum repo.update)
     if (WORK.has(cur.type) && patch.geometry && cur.nodeId && moveRoadEnd) await roadsRepo.lockIds(tx)
     const follow =
@@ -447,6 +464,8 @@ export async function update(id: string, input: UpdateGeofenceInput, actor: stri
         )
       refresh = fleets.map((f) => f.id)
     }
+    // waktu muat berubah: kalibrasi fleet aktif di front ini dihitung ulang (rute tetap, truk tidak dapat perintah)
+    if (loadMinChanged) refresh = [...new Set([...refresh, ...(await repo.activeFleetIdsAtFront(tx, id))])]
     await repo.audit(tx, actor, 'geofence_update', id, {
       fields: Object.keys(patch),
       ...(node !== cur.nodeId ? { node: { from: cur.nodeId, to: node } } : {}),

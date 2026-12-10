@@ -79,6 +79,8 @@ export type GfProps = {
   speedLimitKmh: number | null
   materialCode: string | null
   loaderUnitId: string | null
+  /** front loading: waktu muat per truk (menit), null = bawaan */
+  loadMin?: number | null
   /** simpul jalan tempat truk berhenti (area muat/buang), diisi server */
   nodeId: string | null
   /** true = titik henti dipilih admin di Site Editor, false = dipilih otomatis (simpul terdekat) */

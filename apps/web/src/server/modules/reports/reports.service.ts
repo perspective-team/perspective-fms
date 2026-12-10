@@ -225,8 +225,8 @@ export async function fleetHourlyReport(p: Period, schedule: ShiftSchedule = cur
       const top = loss.find((l) => l.fleetId === f.fleetId)
       return {
         fleetId: f.fleetId,
-        loaderModel: f.loaderModel,
-        loaderUnitId: c?.loaderUnitId ?? f.loaderUnitId,
+        fleetName: f.fleetName,
+        frontName: f.frontName,
         materialCode: c?.materialCode ?? f.materialCode,
         planPerHour: f.planPerHour,
         actual: perHourSlots(
@@ -253,11 +253,11 @@ export async function production(p: Period) {
   // 30 hari produksi utuh (sama dengan preset 30d), bukan now - 30x24 jam yang memotong hari pertama.
   // now - 1 ms: `to` custom jatuh tepat di awal hari berikutnya, hari itu belum termasuk
   const from30 = resolvePeriod({ period: '30d' }, new Date(now.getTime() - 1)).from
-  const [units, fleets, daily, excavators, sus] = await Promise.all([
+  const [units, fleets, daily, fronts, sus] = await Promise.all([
     repo.cyclesByUnit(p.from, p.to),
     repo.cycleByFleet(p.from, p.to),
     repo.productionDaily(from30, now),
-    repo.excavatorProductivity(p.from, p.to),
+    repo.frontProduction(p.from, p.to),
     repo.suspects(p.from, p.to),
   ])
   return {
@@ -265,7 +265,7 @@ export async function production(p: Period) {
     units: units.map((u) => ({ ...u, ritPerHour: u.workH > 0 ? u.ritase / u.workH : null })),
     fleets,
     daily,
-    excavators: excavators.map((e) => ({ ...e, perHour: e.workH > 0 ? e.volume / e.workH : null })),
+    fronts,
     suspects: sus.map((s) => ({ ...s, dumpEndAt: s.dumpEndAt.toISOString() })),
   }
 }

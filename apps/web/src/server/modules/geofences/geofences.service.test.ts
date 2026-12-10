@@ -80,6 +80,7 @@ describe.skipIf(skip)('geofences service material', () => {
             isActive: true,
             urgent: false,
             urgentTarget: null,
+            loadMin: null,
             geometry: SQUARE as never,
             shape: { kind: 'polygon' },
             parentId: null,
@@ -120,13 +121,13 @@ describe.skipIf(skip)('geofences service material', () => {
     })
   })
 
-  it('area muat/buang fleet aktif: ganti tipe, excavator, atau nonaktifkan 409, geometri boleh', async () => {
+  it('area muat/buang fleet aktif: ganti tipe atau nonaktifkan 409, geometri boleh', async () => {
     await open(async (sql) => {
       const [f] = await sql<{ load: string; dump: string; name: string }[]>`
         SELECT load_geofence_id AS load, dump_geofence_id AS dump, name FROM fleet
         WHERE is_active AND load_geofence_id IS NOT NULL AND dump_geofence_id IS NOT NULL ORDER BY id LIMIT 1`
       if (!f) throw new Error('seed tanpa fleet aktif ber-area')
-      for (const patch of [{ type: 'dumping' as const }, { loaderUnitId: 'EX-05' }, { isActive: false }]) {
+      for (const patch of [{ type: 'dumping' as const }, { isActive: false }]) {
         const e = await fail(service.update(f.load, patch, 'admin'))
         expect(e).toMatchObject({ status: 409, code: 'GEOFENCE_IN_FLEET' })
         expect(e.message).toContain(f.name)
@@ -167,6 +168,7 @@ const front = (geometry: unknown) => ({
   isActive: true,
   urgent: false,
   urgentTarget: null,
+  loadMin: null,
   geometry: geometry as never,
   shape: { kind: 'polygon' as const },
 })

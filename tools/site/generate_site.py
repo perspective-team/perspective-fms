@@ -345,11 +345,13 @@ def gf(gid, geom, gtype, name, **props):
     geof.append(feature(geom, id=gid, type=gtype, name=name, **props))
 
 
+# fleet dikunci front (9 Des 2026): area front tanpa excavator, waktu muat per truk (menit) dipakai kalibrasi fleet
 LOADERS = {"LP01": "EX-01", "LP02": "EX-02", "LP03": "EX-03", "LP04": "EX-04", "LP05": "EX-05"}
+LOAD_MIN = {"LP01": 3.1, "LP02": 2.8, "LP03": 4.0, "LP04": 2.8, "LP05": 4.0}
 for lp, ex in LOADERS.items():
     x, y = N(lp)
-    gf(f"GF-LZ-{lp[2:]}", circle(x, y, 70), "loading", f"Area Muat {ex}", node=lp, loader_unit_id=ex,
-       material=NODES[lp]["material"], speed_limit_kmh=10, follows_loader=True, radius_m=70)
+    gf(f"GF-LZ-{lp[2:]}", circle(x, y, 70), "loading", f"Area Muat {ex}", node=lp,
+       material=NODES[lp]["material"], speed_limit_kmh=10, radius_m=70, load_min=LOAD_MIN[lp])
 for dp, nm in [("DP_T1", "Area Dumping Timur 1"), ("DP_T2", "Area Dumping Timur 2"), ("DP_B1", "Area Dumping Barat 1")]:
     x, y = N(dp)
     gf(f"GF-DZ-{dp.replace('DP_', '')}", circle(x, y, 85), "dumping", nm, node=dp, material="OB", speed_limit_kmh=10,

@@ -13,18 +13,15 @@ export type FleetCard = {
   id: string
   name: string
   isActive: boolean
-  loaderUnitId: string
-  loaderModel: string
   materialCode: string
   materialName: string
   materialUnit: string
-  loadGeofenceId: string | null
-  loadName: string | null
+  /** front loading, kunci fleet */
+  loadGeofenceId: string
+  loadName: string
   dumpGeofenceId: string | null
   dumpName: string | null
   haulKm: number | null
-  loaderCrewAName: string | null
-  loaderCrewBName: string | null
   truckIds: string[]
   calibration: FleetCalibration
   mfPlan: number
@@ -34,17 +31,15 @@ export type FleetCard = {
   updatedByName: string | null
 }
 
-export type LoaderOption = {
-  unitId: string
-  modelId: string
-  passes: Record<string, number>
-  loadArea: {
-    id: string
-    name: string
-    nodeId: string | null
-    isActive: boolean
-    materialCode: string | null
-  } | null
+/** Front loading yang bisa jadi kunci fleet (geofence muat). */
+export type FrontOption = {
+  id: string
+  name: string
+  nodeId: string | null
+  isActive: boolean
+  materialCode: string | null
+  /** waktu muat per truk (menit), dari Site Editor atau bawaan */
+  loadMin: number
   usedBy: { id: string; name: string } | null
 }
 
@@ -68,7 +63,7 @@ export type TruckOption = {
 
 export type FleetSetting = {
   fleets: FleetCard[]
-  loaders: LoaderOption[]
+  fronts: FrontOption[]
   dumps: DumpOption[]
   trucks: TruckOption[]
   materials: { code: string; name: string; unit: string; isActive: boolean }[]
@@ -101,7 +96,7 @@ export type FleetSaveResult = {
 export type FleetImportRow = {
   n: number
   name: string
-  loaderUnitId: string | null
+  loadGeofenceId: string | null
   materialCode: string | null
   dumpGeofenceId: string | null
   dumpName: string | null
@@ -134,7 +129,7 @@ export type ReplacementView =
       fleet: {
         id: string
         name: string
-        loaderUnitId: string
+        loaderUnitId: string | null
         materialCode: string
         materialName: string
         loadMin: number
@@ -156,31 +151,37 @@ export type ReplacementView =
       unitId: string
       modelId: string
       breakdownId: number
-      fleet: { id: string; name: string; loaderUnitId: string; materialCode: string; materialName: string }
+      fleet: {
+        id: string
+        name: string
+        loaderUnitId: string | null
+        materialCode: string
+        materialName: string
+      }
       plan: ReplacementPlan
     }
 
 /** Pesan isu editor fleet: apa yang salah + saran tindakan. */
-export function fleetIssueText(issue: FleetIssue, names: { loader?: string | null } = {}): string {
+export function fleetIssueText(issue: FleetIssue, names: { front?: string | null } = {}): string {
   const units = (issue.unitIds ?? []).join(', ')
-  const loader = names.loader ?? tr('Alat muat')
+  const front = names.front ?? tr('Front ini')
   switch (issue.code) {
     case 'name_required':
       return tr('Isi nama fleet minimal 3 huruf.')
     case 'name_taken':
       return tr('Nama {0} sudah dipakai fleet lain. Pakai nama lain.', issue.ref ?? '')
-    case 'loader_required':
-      return tr('Pilih alat muat.')
-    case 'loader_in_use':
+    case 'front_required':
+      return tr('Pilih front loading.')
+    case 'front_in_use':
       return tr(
-        '{0} sedang dipakai {1} yang aktif. Nonaktifkan {1} dulu atau pilih excavator lain.',
-        loader,
+        '{0} sedang dipakai {1} yang aktif. Nonaktifkan {1} dulu atau pilih front lain.',
+        front,
         issue.ref ?? '',
       )
-    case 'loader_no_load_area':
-      return tr('{0} belum punya area front aktif. Buat area front untuk {0} di Site Editor dulu.', loader)
+    case 'front_inactive':
+      return tr('{0} nonaktif. Aktifkan di Site Editor atau pilih front lain.', front)
     case 'load_area_no_node':
-      return tr('Area front {0} belum terhubung ke jalan. Perluas area front di Site Editor.', loader)
+      return tr('{0} belum terhubung ke jalan. Perluas area front di Site Editor.', front)
     case 'material_required':
       return tr('Pilih material.')
     case 'material_inactive':
@@ -198,7 +199,7 @@ export function fleetIssueText(issue: FleetIssue, names: { loader?: string | nul
     case 'dump_same_as_load':
       return tr('Titik buang sama dengan titik muat. Pilih titik buang lain.')
     case 'truck_model_incompatible':
-      return tr('{0} tidak bisa dimuat {1}. Pilih truk lain.', units, loader)
+      return tr('{0} tidak dikenal atau bukan hauler. Pilih truk lain.', units)
     case 'truck_no_payload':
       return tr('Payload {0} untuk material ini belum diisi. Isi di Master Data atau pilih truk lain.', units)
     case 'truck_unavailable':

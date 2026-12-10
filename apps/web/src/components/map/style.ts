@@ -415,28 +415,6 @@ export function buildStyle(
       filter: ['all', ['==', ['get', 'type'], 'restricted'], ['get', 'isActive']],
       paint: { 'fill-pattern': 'hatch' },
     },
-    // Setiap area front pasti ada excavator, jadi ikonnya digambar di tengah areanya sebagai penanda,
-    // bukan dari telemetri. Cuma untuk area front yang tidak punya unit excavator terkait, supaya
-    // tidak dobel dengan ikon unit yang benar-benar dilacak.
-    {
-      id: 'gf-loader-icon',
-      type: 'symbol',
-      source: 'geofences',
-      minzoom: 14,
-      filter: [
-        'all',
-        ['==', ['get', 'type'], 'loading'],
-        ['get', 'isActive'],
-        ['!', ['to-boolean', ['get', 'loaderUnitId']]],
-      ],
-      layout: {
-        'icon-image': iconId('excavator', 'operating', false),
-        'icon-size': ['interpolate', ['linear'], ['zoom'], 14, 0.5, 18, 1],
-        'icon-allow-overlap': true,
-        'icon-ignore-placement': true,
-      },
-      paint: { 'icon-opacity': 0.9 },
-    },
     {
       id: 'gf-line',
       type: 'line',
@@ -740,6 +718,30 @@ export function buildStyle(
         'circle-stroke-color': c.ink,
         'circle-stroke-width': 3,
       },
+    },
+    // Digambar sesudah road dan rambu (tidak tertutup road), sebelum unit (truk tetap di atasnya).
+    // Setiap area front pasti ada excavator, jadi ikonnya digambar di tengah areanya sebagai penanda,
+    // bukan dari telemetri (excavator tidak dipantau sejak 9 Des, tidak ada di data unit). Tampil di semua
+    // zoom dengan ukuran sama dengan ikon unit. Area front yang masih punya unit excavator terkait (data lama)
+    // dilewati supaya tidak dobel dengan ikon unit yang benar-benar dilacak.
+    {
+      id: 'gf-loader-icon',
+      type: 'symbol',
+      source: 'geofences',
+      filter: [
+        'all',
+        ['==', ['get', 'type'], 'loading'],
+        ['get', 'isActive'],
+        ['!', ['to-boolean', ['get', 'loaderUnitId']]],
+      ],
+      layout: {
+        // varian non-truk cuma didaftarkan dengan loaded = true (lihat MAKERS di icons.ts)
+        'icon-image': iconId('excavator', 'operating', true),
+        'icon-size': ['interpolate', ['linear'], ['zoom'], 13, 0.52, 15, 0.64, 17, 0.78, 19, 0.9],
+        'icon-allow-overlap': true,
+        'icon-ignore-placement': true,
+      },
+      paint: { 'icon-opacity': 0.9 },
     },
     // unit
     {

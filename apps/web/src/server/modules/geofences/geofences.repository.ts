@@ -300,3 +300,10 @@ export async function audit(
   await tx`INSERT INTO audit_log (actor, action, entity, entity_id, data)
            VALUES (${actor}, ${action}, 'geofence', ${id}, ${tx.json(data as never)})`
 }
+
+/** Fleet aktif yang dikunci ke front ini (Setting fleet). */
+export async function activeFleetIdsAtFront(tx: Tx, geofenceId: string): Promise<string[]> {
+  const rows = await tx<{ id: string }[]>`
+    SELECT id FROM fleet WHERE is_active AND load_geofence_id = ${geofenceId} ORDER BY id`
+  return rows.map((r) => r.id)
+}

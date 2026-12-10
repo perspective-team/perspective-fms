@@ -66,6 +66,12 @@ const fields = {
   speedLimitKmh: z.number().int().min(5).max(80).nullable(),
   materialCode: z.string().max(20).nullable(),
   loaderUnitId: z.string().regex(UNIT_ID_RE, 'Excavator tidak valid').nullable(),
+  /** front loading: waktu muat per truk (menit), dipakai kalibrasi fleet; null = bawaan */
+  loadMin: z
+    .number()
+    .min(0.5, 'Waktu muat minimal 0,5 menit')
+    .max(30, 'Waktu muat maksimal 30 menit')
+    .nullable(),
   isActive: z.boolean(),
   /** request material: processor darurat yang dibuat di tempat, tanpa kotak destination */
   urgent: z.boolean(),
@@ -86,6 +92,7 @@ export const createGeofenceSchema = z
     speedLimitKmh: fields.speedLimitKmh.default(null),
     materialCode: fields.materialCode.default(null),
     loaderUnitId: fields.loaderUnitId.default(null),
+    loadMin: fields.loadMin.default(null),
     isActive: fields.isActive.default(true),
     urgent: fields.urgent.default(false),
     urgentTarget: fields.urgentTarget.default(null),
@@ -120,6 +127,7 @@ export const updateGeofenceSchema = z
     speedLimitKmh: fields.speedLimitKmh.optional(),
     materialCode: fields.materialCode.optional(),
     loaderUnitId: fields.loaderUnitId.optional(),
+    loadMin: fields.loadMin.optional(),
     isActive: fields.isActive.optional(),
     urgent: fields.urgent.optional(),
     urgentTarget: fields.urgentTarget.optional(),

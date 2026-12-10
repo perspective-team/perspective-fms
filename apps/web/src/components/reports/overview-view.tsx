@@ -59,7 +59,7 @@ type Overview = {
   hourly: { hour: string; materialCode: string; volume: number; ritase: number }[]
   fleets: {
     fleetId: string
-    loaderUnitId: string | null
+    fleetName: string
     ritase: number
     queueLoadS: number
     loadS: number
@@ -304,7 +304,7 @@ export function OverviewView() {
   const buildFleetCt = useCallback(
     (c: ThemeColors) => {
       const fleets = d?.fleets ?? []
-      const names = fleets.map((f) => f.loaderUnitId ?? f.fleetId)
+      const names = fleets.map((f) => f.fleetName ?? f.fleetId)
       const m = (k: keyof Overview['fleets'][number]) =>
         fleets.map((f) => Math.round(((f[k] as number) / 60) * 10) / 10)
       // fase produktif satu rampa biru (muat paling pekat, kembali paling terang), antri pakai warna delay
@@ -385,7 +385,7 @@ export function OverviewView() {
     const n = short ? Math.min(24, Math.ceil((to - from) / H)) : 24
     const labels = Array.from({ length: n }, (_, i) => fmtTime(from + i * H))
     const idx = new Map(labels.map((l, i) => [l, i]))
-    const name = (id: string) => d.fleets.find((f) => f.fleetId === id)?.loaderUnitId ?? id
+    const name = (id: string) => d.fleets.find((f) => f.fleetId === id)?.fleetName ?? id
     const ids = [...new Set(d.fleetHourly.map((h) => h.fleetId))].sort()
     return {
       labels,
@@ -728,7 +728,7 @@ export function OverviewView() {
                     tr('Travel empty'),
                   ],
                   rows: d.fleets.map((f) => [
-                    f.loaderUnitId ?? f.fleetId,
+                    f.fleetName ?? f.fleetId,
                     ...[f.queueLoadS, f.loadS, f.haulS, f.queueDumpS, f.dumpS, f.returnS].map((s) =>
                       fmtNumber(s / 60, 1),
                     ),

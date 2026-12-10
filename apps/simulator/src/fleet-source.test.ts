@@ -34,7 +34,6 @@ describe.skipIf(skip)('sumber fleet simulator', () => {
       await insertFleet(sql, {
         id,
         name: 'Fleet Uji',
-        loaderUnitId: 'EX-05',
         materialCode: 'COAL',
         loadGeofenceId: 'GF-LZ-05',
         dumpGeofenceId: 'GF-DZ-ROM',

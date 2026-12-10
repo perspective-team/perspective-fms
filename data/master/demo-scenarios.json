@@ -121,10 +121,10 @@
     },
     {
       "id": "SCN-06",
-      "title": "Aktifkan EX-05",
-      "unit_id": "EX-05",
+      "title": "Aktifkan Fleet EX-05",
+      "unit_id": "DT-305",
       "kind": "dispatch",
-      "summary": "DT-305 dan DT-306 yang standby di parkiran ditugaskan ke EX-05 (coal getting Pit Selatan).",
+      "summary": "DT-305 dan DT-306 yang standby di parkiran ditugaskan ke Fleet EX-05 (coal getting Pit Selatan).",
       "params": {
         "fleet": "F5",
         "trucks": [

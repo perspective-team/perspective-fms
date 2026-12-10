@@ -26,6 +26,9 @@ export async function listController() {
         speedLimitKmh: g.speedLimitKmh,
         materialCode: g.materialCode,
         loaderUnitId: g.loaderUnitId,
+        ...(g.type === 'loading'
+          ? { loadMin: typeof g.props.load_min === 'number' ? g.props.load_min : null }
+          : {}),
         nodeId: g.nodeId,
         nodeManual: g.props.nodeManual === true,
         urgent: g.props.urgent === true,

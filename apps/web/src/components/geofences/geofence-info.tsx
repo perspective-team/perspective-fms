@@ -1,4 +1,4 @@
-import { fmtNumber, urgentProgressPct } from '@fms/domain'
+import { DEFAULT_LOAD_MIN, fmtNumber, urgentProgressPct } from '@fms/domain'
 import { tr } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { GF_TYPE_DOT, type GfProps, gfTypeLabel } from './labels'
@@ -22,7 +22,12 @@ export function GeofenceInfo({
   if (p.type === 'loading' || p.type === 'dumping')
     rows.push([tr('Destination'), pairName ?? tr('Belum punya kotak destination')])
   if (p.materialCode) rows.push([tr('Material'), materialName ?? p.materialCode])
-  if (p.loaderUnitId) rows.push([tr('Excavator'), p.loaderUnitId])
+  if (p.type === 'loading')
+    rows.push([
+      tr('Waktu muat'),
+      tr('{0} mnt per truk', fmtNumber(p.loadMin ?? DEFAULT_LOAD_MIN, 1)) +
+        (p.loadMin == null ? ` (${tr('bawaan')})` : ''),
+    ])
   if (p.speedLimitKmh) rows.push([tr('Batas speed'), tr('{0} km/jam', p.speedLimitKmh)])
   const t = p.urgent ? p.urgentTarget : null
   if (t) {

@@ -7,7 +7,6 @@ import { login, PASSWORD } from './helpers'
 // Setting fleet + Cari pengganti + Demo reset (docs/superpowers/specs/2026-11-07-setting-fleet-design.md).
 type SeedFleet = {
   id: string
-  loader_id: string
   material: string
   load_geofence: string
   dump_geofence: string
@@ -30,7 +29,6 @@ type Setting = {
     id: string
     name: string
     isActive: boolean
-    loaderUnitId: string
     materialCode: string
     loadGeofenceId: string | null
     dumpGeofenceId: string | null
@@ -75,9 +73,9 @@ test.describe
       await page.getByRole('button', { name: 'Fleet baru' }).first().click()
       const fleetName = `${E2E_FLEET_PREFIX}${Date.now()}`
       await page.getByLabel('Nama fleet').fill(fleetName)
-      await page.getByRole('radio', { name: 'EX-05' }).check()
-      await expect(page.getByText('Titik muat ikut posisi EX-05')).toBeVisible()
-      await expect(page.getByRole('radio', { name: 'EX-02' })).toBeDisabled()
+      await page.getByRole('radio', { name: 'Area Front EX-05' }).check()
+      await expect(page.getByText('Titik muat di Area Front EX-05.', { exact: false })).toBeVisible()
+      await expect(page.getByRole('radio', { name: 'Area Front EX-02' })).toBeDisabled()
       await page.getByLabel('Material').selectOption({ label: 'Batubara' })
       await page.getByRole('radio', { name: 'Area Disposal ROM' }).check()
       const dialog = page.getByRole('dialog')
@@ -164,7 +162,7 @@ test.describe
       const created = await page.request.post('/api/fleets', {
         data: {
           name: `${E2E_FLEET_PREFIX}${Date.now()}`,
-          loaderUnitId: 'EX-05',
+          loadGeofenceId: 'GF-LZ-05',
           materialCode: 'COAL',
           dumpGeofenceId: 'GF-DZ-ROM',
           truckIds: ['DT-305', 'DT-306'],
@@ -179,7 +177,6 @@ test.describe
       for (const want of SEED) {
         const f = s.fleets.find((x) => x.id === want.id)
         expect(f, want.id).toBeDefined()
-        expect(f?.loaderUnitId).toBe(want.loader_id)
         expect(f?.materialCode).toBe(want.material)
         expect(f?.loadGeofenceId).toBe(want.load_geofence)
         expect(f?.dumpGeofenceId).toBe(want.dump_geofence)

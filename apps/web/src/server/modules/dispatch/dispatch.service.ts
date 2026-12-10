@@ -287,11 +287,11 @@ export function isUniqueViolation(e: unknown, constraints?: string[]): boolean {
   return err?.code === '23505' && (!constraints || constraints.includes(err.constraint_name ?? ''))
 }
 
-function loaderInUse(loader: string, other: string) {
+function frontInUse(front: string, other: string) {
   return new AppError(
     409,
-    'FLEET_LOADER_IN_USE',
-    tr('{0} sedang dipakai {1} yang aktif. Nonaktifkan {1} dulu.', loader, other),
+    'FLEET_FRONT_IN_USE',
+    tr('{0} sedang dipakai {1} yang aktif. Nonaktifkan {1} dulu.', front, other),
   )
 }
 
@@ -303,14 +303,14 @@ export async function setFleet(id: string, active: boolean, actor: string, unitI
   }
   if (active && !f.isActive) {
     const other = await activeFleetConflict(id)
-    if (other) throw loaderInUse(f.loaderUnitId, other.name)
+    if (other) throw frontInUse(f.loadName, other.name)
   }
   const at = await siteNow()
   try {
     await setFleetActive(id, active, { by: actor, at })
   } catch (e) {
     // dua dispatcher bersamaan: index unik parsial yang menolak
-    if (isUniqueViolation(e)) throw loaderInUse(f.loaderUnitId, tr('fleet lain'))
+    if (isUniqueViolation(e)) throw frontInUse(f.loadName, tr('fleet lain'))
     throw e
   }
   await publishOps({ type: 'fleet_changed', ts: at.toISOString(), actor, fleetId: id, active })
@@ -332,8 +332,8 @@ export async function setFleet(id: string, active: boolean, actor: string, unitI
       })
     }
   }
-  // global (papan) + kanal tablet alat muat fleet ini (kartu Arahan penugasan ambil ulang)
-  await publishUi({ type: 'order_updated', data: { kind: 'fleet', fleetId: id, active } }, f.loaderUnitId)
+  // papan dispatch (global); excavator tidak dipantau, jadi tidak ada kanal tablet alat muat
+  await publishUi({ type: 'order_updated', data: { kind: 'fleet', fleetId: id, active } })
   return { id, active, orders, skipped }
 }
 

@@ -5,7 +5,7 @@ import { db } from '../../db'
 export type FleetRow = {
   id: string
   name: string
-  loaderUnitId: string
+  loaderUnitId: string | null
   materialCode: string
   materialName: string
   materialUnit: string

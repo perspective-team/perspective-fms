@@ -3142,6 +3142,52 @@ export const EN: Record<string, string> = {
   'Tidak lolos, unit breakdown': 'Failed, unit in breakdown',
   'Boleh jalan, harus diperbaiki:': 'May run, must be fixed:',
   'P2H dump truck (checklist Site Bukit Arang)': 'Dump truck P2H (Site Bukit Arang checklist)',
+  // fleet dikunci front (9 Des 2026)
+  'Fleet untuk pesan cepat': 'Fleet for quick messages',
+  'Waktu muat {0} mnt per truk': 'Loading time {0} min per truck',
+  'Belum ada area front. Gambar area front di Site Editor dulu.':
+    'No front area yet. Draw a front area in the Site Editor first.',
+  'Titik muat di {0}. Waktu muat diatur di Site Editor.':
+    'Loading point at {0}. Loading time is set in the Site Editor.',
+  'Pilih material dulu.': 'Pick a material first.',
+  'Tidak ada truk dengan payload material ini.': 'No truck has a payload for this material.',
+  'Buat fleet pertama: pilih front loading, titik buang, dan truknya.':
+    'Create the first fleet: pick the front loading, dumping point, and trucks.',
+  '{0} mnt per truk': '{0} min per truck',
+  'Periksa truk standby di fleet lain, atau isi payload material truk di Master Data.':
+    'Check standby trucks in other fleets, or fill in the truck material payload in Master Data.',
+  'Waktu muat 0,5 sampai 30 menit per truk, atau kosongkan.':
+    'Loading time is 0.5 to 30 minutes per truck, or leave it empty.',
+  'Waktu muat per truk (menit)': 'Loading time per truck (minutes)',
+  'Bawaan {0}': 'Default {0}',
+  'Dipakai Setting fleet untuk cycle time dan match factor front ini.':
+    "Used by Fleet setting for this front's cycle time and match factor.",
+  bawaan: 'default',
+  'Produksi per front': 'Production per front',
+  'Front ini': 'This front',
+  'Pilih front loading.': 'Pick a front loading.',
+  '{0} sedang dipakai {1} yang aktif. Nonaktifkan {1} dulu atau pilih front lain.':
+    '{0} is used by active {1}. Deactivate {1} first or pick another front.',
+  '{0} nonaktif. Aktifkan di Site Editor atau pilih front lain.':
+    '{0} is inactive. Activate it in the Site Editor or pick another front.',
+  '{0} belum terhubung ke jalan. Perluas area front di Site Editor.':
+    '{0} is not connected to a road yet. Widen the front area in the Site Editor.',
+  '{0} tidak dikenal atau bukan hauler. Pilih truk lain.':
+    '{0} is unknown or not a hauler. Pick another truck.',
+  'Judul kolom tidak cocok dengan template (Nama fleet, Front loading, Material, ...). Unduh template lalu isi ulang.':
+    'Column headers do not match the template (Nama fleet, Front loading, Material, ...). Download the template and fill it in again.',
+  'Kolom Front loading kosong. Isi ID atau nama area front.':
+    'The Front loading column is empty. Fill in the front area ID or name.',
+  'Front loading {0} tidak dikenal. Pakai ID atau nama dari sheet Petunjuk.':
+    'Front loading {0} is unknown. Use an ID or name from the Petunjuk sheet.',
+  'Front loading: ID atau nama area front, mis. GF-LZ-05. Titik muat ikut area front itu.':
+    'Front loading: front area ID or name, e.g. GF-LZ-05. The loading point follows that front area.',
+  'Contoh: Fleet EX-05 | GF-LZ-05 | COAL | GF-DZ-ROM | DT-305, DT-306 | Ya':
+    'Example: Fleet EX-05 | GF-LZ-05 | COAL | GF-DZ-ROM | DT-305, DT-306 | Ya',
+  'Belum ada model truk dengan payload material ini. Isi payload di Master Data.':
+    'No truck model has a payload for this material yet. Fill in the payload in Master Data.',
+  '{0} baru saja dipakai fleet aktif lain. Muat ulang lalu pilih front lain.':
+    '{0} was just taken by another active fleet. Reload, then pick another front.',
 }
 
 /** Teks yang disimpan sebagai data (master, seed, worker). Dipakai `translateData`, cocok penuh saja. */
@@ -3241,9 +3287,9 @@ export const EN_DATA: Record<string, string> = {
   'Antri panjang di EX-02': 'Long queue at EX-02',
   'Fleet EX-02 kelebihan truk (antri), Fleet EX-04 kekurangan (excavator nunggu). Sistem kasih saran pindah 2 truk.':
     'Fleet EX-02 has too many trucks (queue), Fleet EX-04 too few (excavator waiting). The system suggests moving 2 trucks.',
-  'Aktifkan EX-05': 'Activate EX-05',
-  'DT-305 dan DT-306 yang standby di parkiran ditugaskan ke EX-05 (coal getting Pit Selatan).':
-    'DT-305 and DT-306, on standby in the parking area, are assigned to EX-05 (coal getting at Pit Selatan).',
+  'Aktifkan Fleet EX-05': 'Activate Fleet EX-05',
+  'DT-305 dan DT-306 yang standby di parkiran ditugaskan ke Fleet EX-05 (coal getting Pit Selatan).':
+    'DT-305 and DT-306, on standby in the parking area, are assigned to Fleet EX-05 (coal getting at Pit Selatan).',
   'Masuk zona rawan longsor': 'Entering a landslide-risk zone',
   'LV-01 masuk area Lereng Rawan Longsor Pit Utara. Alert ke Safety & Dispatcher.':
     'LV-01 enters the Lereng Rawan Longsor Pit Utara area. Alert goes to Safety and Dispatcher.',

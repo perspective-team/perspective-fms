@@ -14,6 +14,7 @@ import {
   upsertFleetRoute,
 } from '@fms/db'
 import {
+  DEFAULT_LOAD_MIN,
   dominantTruckModel,
   type FleetCycleBase,
   type FleetDraft,
@@ -62,7 +63,7 @@ const isSeed = (id: string) => masterFiles.fleets().some((f) => f.id === id)
 
 type EditorData = {
   fleets: repo.FleetRow[]
-  loaders: repo.LoaderRow[]
+  fronts: repo.FrontRow[]
   dumps: repo.DumpRow[]
   trucks: repo.TruckRow[]
   materials: MaterialRow[]
@@ -78,9 +79,9 @@ async function liveStatus(): Promise<Record<string, UnitStatus>> {
 
 async function loadEditorData(): Promise<EditorData> {
   const sql = db()
-  const [fleets, loaders, dumps, trucks, materials, payloadRows, status] = await Promise.all([
+  const [fleets, fronts, dumps, trucks, materials, payloadRows, status] = await Promise.all([
     repo.fleetRows(),
-    repo.loaderRows(),
+    repo.frontRows(),
     repo.dumpRows(),
     repo.truckRows(),
     loadMaterials(sql),
@@ -89,7 +90,7 @@ async function loadEditorData(): Promise<EditorData> {
   ])
   const payloads: Record<string, Record<string, number>> = {}
   for (const p of payloadRows) payloads[p.modelId] = { ...payloads[p.modelId], [p.materialCode]: p.payload }
-  return { fleets, loaders, dumps, trucks, materials, payloads, status }
+  return { fleets, fronts, dumps, trucks, materials, payloads, status }
 }
 
 function draftContext(d: EditorData, editingId: string | null): FleetDraftContext {
@@ -99,14 +100,9 @@ function draftContext(d: EditorData, editingId: string | null): FleetDraftContex
       id: f.id,
       name: f.name,
       isActive: f.isActive,
-      loaderUnitId: f.loaderUnitId,
       loadGeofenceId: f.loadGeofenceId,
     })),
-    loaders: d.loaders.map((l) => ({
-      unitId: l.unitId,
-      passes: l.specs.passes ?? {},
-      loadArea: l.areaId ? { id: l.areaId, nodeId: l.areaNodeId, isActive: l.areaActive === true } : null,
-    })),
+    fronts: d.fronts.map((f) => ({ id: f.id, nodeId: f.nodeId, isActive: f.isActive })),
     dumps: d.dumps,
     materials: d.materials.map((m) => ({ code: m.code, isActive: m.isActive })),
     trucks: d.trucks.map((t) => ({
@@ -121,8 +117,14 @@ function draftContext(d: EditorData, editingId: string | null): FleetDraftContex
 
 function validate(draft: FleetDraft, d: EditorData, editingId: string | null) {
   const [first] = validateFleetDraft(draft, draftContext(d, editingId))
-  if (first) throw new AppError(400, 'FLEET_INVALID', fleetIssueText(first, { loader: draft.loaderUnitId }))
+  if (first) throw new AppError(400, 'FLEET_INVALID', fleetIssueText(first, { front: frontName(d, draft) }))
 }
+
+const frontName = (d: EditorData, draft: { loadGeofenceId: string | null }) =>
+  d.fronts.find((f) => f.id === draft.loadGeofenceId)?.name ?? draft.loadGeofenceId
+
+/** Waktu muat per truk front itu (menit), bawaan kalau belum diisi di Site Editor. */
+const loadMinOf = (f: repo.FrontRow) => (f.loadMin && f.loadMin > 0 ? f.loadMin : DEFAULT_LOAD_MIN)
 
 const noRoute = () =>
   new AppError(
@@ -166,38 +168,37 @@ const baseFromCalibration = (c: FleetCalibration): FleetCycleBase => ({
   haulKm: c.haul_km,
 })
 
-/** Rute + angka perencanaan. Fleet yang ada tanpa perubahan alat muat/titik muat/titik buang: rute & base tersimpan. */
+/**
+ * Rute + angka perencanaan. Fleet yang ada tanpa perubahan front/titik buang: rute tersimpan, base dihitung ulang
+ * cuma kalau waktu muat front diubah di Site Editor.
+ */
 async function computePlan(
   d: EditorData,
-  p: { loaderUnitId: string; materialCode: string; dumpGeofenceId: string; truckIds: string[] },
+  p: { loadGeofenceId: string; materialCode: string; dumpGeofenceId: string; truckIds: string[] },
   existing: repo.FleetRow | null,
 ): Promise<Plan> {
-  const loader = d.loaders.find((l) => l.unitId === p.loaderUnitId)
+  const front = d.fronts.find((f) => f.id === p.loadGeofenceId)
   const dump = d.dumps.find((x) => x.id === p.dumpGeofenceId)
-  if (!loader?.areaNodeId || !dump?.nodeId) throw noRoute()
+  if (!front?.nodeId || !dump?.nodeId) throw noRoute()
+  const loadMin = loadMinOf(front)
   const routeChanged =
     !existing ||
-    existing.loaderUnitId !== p.loaderUnitId ||
-    existing.loadGeofenceId !== loader.areaId ||
+    existing.loadGeofenceId !== front.id ||
     existing.dumpGeofenceId !== p.dumpGeofenceId ||
-    stopMoved(existing, loader.areaNodeId, dump.nodeId) ||
+    stopMoved(existing, front.nodeId, dump.nodeId) ||
     (await usesInactiveRoad([existing.haulRouteId, existing.returnRouteId]))
 
   const models = p.truckIds
     .map((id) => d.trucks.find((t) => t.unitId === id)?.modelId)
     .filter(Boolean) as string[]
-  const passes = loader.specs.passes ?? {}
   const truckModel =
-    dominantTruckModel(models, passes, d.payloads, p.materialCode) ??
+    dominantTruckModel(models, null, d.payloads, p.materialCode) ??
     (existing && !routeChanged ? existing.calibration.truck_model : null)
   if (!truckModel)
     throw new AppError(
       400,
       'FLEET_INVALID',
-      tr(
-        'Belum ada model truk yang bisa dimuat {0} untuk material ini. Isi payload di Master Data.',
-        p.loaderUnitId,
-      ),
+      tr('Belum ada model truk dengan payload material ini. Isi payload di Master Data.'),
     )
   const specs = await repo.modelSpecs()
   const ts = specs.get(truckModel) ?? {}
@@ -226,17 +227,21 @@ async function computePlan(
     }
     haul = geo(existing.haulRouteId)
     ret = geo(existing.returnRouteId)
-    base = baseFromCalibration(existing.calibration)
+    const prev = baseFromCalibration(existing.calibration)
+    // waktu muat front diubah di Site Editor: cycle time ikut, rute tetap
+    base =
+      Math.abs(prev.loadMin - loadMin) < 0.05
+        ? prev
+        : { ...prev, loadMin, cycleMinNoQueue: prev.cycleMinNoQueue - prev.loadMin + loadMin }
   } else {
     const g = await roadGraph()
-    haulWrite = routeBetween(g, loader.areaNodeId, dump.nodeId)
-    retWrite = routeBetween(g, dump.nodeId, loader.areaNodeId)
+    haulWrite = routeBetween(g, front.nodeId, dump.nodeId)
+    retWrite = routeBetween(g, dump.nodeId, front.nodeId)
     if (!haulWrite || !retWrite) throw noRoute()
     haul = toGeo(haulWrite)
     ret = toGeo(retWrite)
     base = fleetCycleBase({
-      passes: passes[truckModel] ?? 6,
-      loaderCycleS: loader.specs.cycle_s ?? 28,
+      loadMin,
       truckDumpS: ts.dump_s ?? 60,
       speeds: ts.speed as unknown as TruckSpeedSpec,
       haul: planSteps(g, haulWrite.edges),
@@ -247,7 +252,8 @@ async function computePlan(
     trucks: p.truckIds.length,
     payload: d.payloads[truckModel]?.[p.materialCode] ?? 0,
     truckWorkingLph: ts.fuel?.working_lph ?? 0,
-    loaderWorkingLph: loader.specs.fuel?.working_lph ?? 0,
+    // excavator tidak dipantau: BBM-nya di luar fuel ratio fleet
+    loaderWorkingLph: 0,
   })
   const material = d.materials.find((m) => m.code === p.materialCode)
   return {
@@ -284,7 +290,7 @@ const routeWrite = (
   coordinates: r.coordinates,
 })
 
-function mapUnique(e: unknown, name: string, loader: string): never {
+function mapUnique(e: unknown, name: string, front: string): never {
   if (isUniqueViolation(e, ['fleet_name_key']))
     throw new AppError(
       409,
@@ -294,11 +300,8 @@ function mapUnique(e: unknown, name: string, loader: string): never {
   if (isUniqueViolation(e, ['fleet_active_loader_key', 'fleet_active_load_area_key']))
     throw new AppError(
       409,
-      'FLEET_LOADER_IN_USE',
-      tr(
-        '{0} atau area front-nya baru saja dipakai fleet aktif lain. Muat ulang lalu pilih excavator lain.',
-        loader,
-      ),
+      'FLEET_FRONT_IN_USE',
+      tr('{0} baru saja dipakai fleet aktif lain. Muat ulang lalu pilih front lain.', front),
     )
   throw e
 }
@@ -354,8 +357,6 @@ export async function fleetSetting(): Promise<FleetSetting> {
     id: f.id,
     name: f.name,
     isActive: f.isActive,
-    loaderUnitId: f.loaderUnitId,
-    loaderModel: f.loaderModel,
     materialCode: f.materialCode,
     materialName: f.materialName,
     materialUnit: f.materialUnit,
@@ -364,8 +365,6 @@ export async function fleetSetting(): Promise<FleetSetting> {
     dumpGeofenceId: f.dumpGeofenceId,
     dumpName: f.dumpName,
     haulKm: f.haulKm,
-    loaderCrewAName: f.loaderCrewAName,
-    loaderCrewBName: f.loaderCrewBName,
     truckIds: f.truckIds,
     calibration: f.calibration,
     mfPlan: f.isActive
@@ -382,21 +381,15 @@ export async function fleetSetting(): Promise<FleetSetting> {
   }))
   return {
     fleets,
-    loaders: d.loaders.map((l) => {
-      const used = d.fleets.find((f) => f.isActive && f.loaderUnitId === l.unitId)
+    fronts: d.fronts.map((g) => {
+      const used = d.fleets.find((f) => f.isActive && f.loadGeofenceId === g.id)
       return {
-        unitId: l.unitId,
-        modelId: l.modelId,
-        passes: l.specs.passes ?? {},
-        loadArea: l.areaId
-          ? {
-              id: l.areaId,
-              name: l.areaName ?? l.areaId,
-              nodeId: l.areaNodeId,
-              isActive: l.areaActive === true,
-              materialCode: l.areaMaterial,
-            }
-          : null,
+        id: g.id,
+        name: g.name,
+        nodeId: g.nodeId,
+        isActive: g.isActive,
+        materialCode: g.materialCode,
+        loadMin: loadMinOf(g),
         usedBy: used ? { id: used.id, name: used.name } : null,
       }
     }),
@@ -446,12 +439,12 @@ type CreatePlan = {
 
 async function planCreate(d: EditorData, input: FleetDraftInput): Promise<CreatePlan> {
   const plan = await computePlan(d, input, null)
-  const loader = d.loaders.find((l) => l.unitId === input.loaderUnitId) as repo.LoaderRow
+  const front = d.fronts.find((f) => f.id === input.loadGeofenceId) as repo.FrontRow
   return {
     input,
     plan,
-    areaId: loader.areaId as string,
-    materialChanged: loader.areaMaterial !== input.materialCode,
+    areaId: front.id,
+    materialChanged: front.materialCode !== input.materialCode,
     calibration: toCalibration(plan.base, plan.plan, {
       truckModel: plan.truckModel,
       unitLabel: plan.unit,
@@ -484,7 +477,6 @@ async function insertCreate(
   await insertFleet(s, {
     id,
     name: input.name,
-    loaderUnitId: input.loaderUnitId,
     materialCode: input.materialCode,
     loadGeofenceId: c.areaId,
     dumpGeofenceId: input.dumpGeofenceId,
@@ -501,7 +493,7 @@ async function insertCreate(
 /** Sesudah commit: kabari worker/simulator/layar, lalu perintah pindah fleet ke truknya. */
 async function afterCreate(id: string, c: CreatePlan, actor: string, at: Date) {
   const { input } = c
-  await announce(id, input.isActive, actor, at, [input.loaderUnitId], c.materialChanged ? c.areaId : null)
+  await announce(id, input.isActive, actor, at, [], c.materialChanged ? c.areaId : null)
   return moveTrucks(
     input.truckIds.map((unitId) => ({ unitId, fleetId: id })),
     actor,
@@ -518,7 +510,7 @@ export async function createFleet(input: FleetDraftInput, actor: string): Promis
   try {
     id = await db().begin((tx) => insertCreate(tx, c, actor, at))
   } catch (e) {
-    mapUnique(e, input.name, input.loaderUnitId)
+    mapUnique(e, input.name, frontName(d, input) ?? '')
   }
   return { id, ...(await afterCreate(id, c, actor, at)) }
 }
@@ -529,7 +521,7 @@ const normName = (s: string) => s.trim().toLowerCase()
 
 function importLookups(d: EditorData): ImportLookups {
   return {
-    loaders: d.loaders.map((l) => l.unitId),
+    fronts: d.fronts.map((f) => ({ id: f.id, name: f.name })),
     materials: d.materials.filter((m) => m.isActive).map((m) => ({ code: m.code, name: m.name })),
     dumps: d.dumps.map((x) => ({ id: x.id, name: x.name, materialCode: x.materialCode })),
     trucks: d.trucks.map((t) => ({ unitId: t.unitId, modelId: t.modelId })),
@@ -558,7 +550,7 @@ async function checkImport(
     const errors = [...r.errors]
     if (errors.length === 0) {
       for (const i of validateFleetDraft(r.draft, ctx))
-        errors.push(fleetIssueText(i, { loader: r.draft.loaderUnitId }))
+        errors.push(fleetIssueText(i, { front: frontName(d, r.draft) }))
       for (const t of r.draft.truckIds) {
         const at = truckRow.get(t)
         if (at) errors.push(tr('{0} sudah dipakai baris {1}. Satu truk cuma boleh di satu fleet.', t, at))
@@ -578,7 +570,6 @@ async function checkImport(
         id: `row-${r.n}`,
         name: r.draft.name,
         isActive: r.draft.isActive,
-        loaderUnitId: r.draft.loaderUnitId as string,
         loadGeofenceId: create.areaId,
       })
       for (const t of r.draft.truckIds) truckRow.set(t, r.n)
@@ -588,7 +579,7 @@ async function checkImport(
   return out
 }
 
-/** Template Excel berisi kode excavator, material, titik buang, dan truk site ini. */
+/** Template Excel berisi front loading, material, titik buang, dan truk site ini. */
 export async function fleetImportTemplate(): Promise<Buffer> {
   return buildTemplate(importLookups(await loadEditorData()))
 }
@@ -642,7 +633,7 @@ export async function importFleets(items: ImportFleetItem[], actor: string): Pro
       return out
     })
   } catch (e) {
-    mapUnique(e, todo.map((c) => c.input.name).join(', '), todo.map((c) => c.input.loaderUnitId).join(', '))
+    mapUnique(e, todo.map((c) => c.input.name).join(', '), todo.map((c) => frontName(d, c.input)).join(', '))
   }
   const orders: FleetSaveResult['orders'] = []
   const skipped: FleetSaveResult['skipped'] = []
@@ -669,7 +660,7 @@ export async function updateFleet(
   if (!cur) throw Errors.notFound('Fleet')
   const draft: FleetDraft = {
     name: patch.name ?? cur.name,
-    loaderUnitId: patch.loaderUnitId ?? cur.loaderUnitId,
+    loadGeofenceId: patch.loadGeofenceId ?? cur.loadGeofenceId,
     materialCode: patch.materialCode ?? cur.materialCode,
     dumpGeofenceId: patch.dumpGeofenceId ?? cur.dumpGeofenceId,
     truckIds: patch.truckIds ?? cur.truckIds,
@@ -680,15 +671,16 @@ export async function updateFleet(
     throw Errors.conflict(
       tr('Masih ada truk di {0}. Pindahkan truknya dulu sebelum menonaktifkan.', cur.name),
     )
-  const loader = d.loaders.find((l) => l.unitId === draft.loaderUnitId) as repo.LoaderRow
-  const areaId = loader.areaId as string
+  const front = d.fronts.find((f) => f.id === draft.loadGeofenceId) as repo.FrontRow
+  const areaId = front.id
   const dumpId = draft.dumpGeofenceId as string
   const routeChanged =
-    draft.loaderUnitId !== cur.loaderUnitId ||
     areaId !== cur.loadGeofenceId ||
     dumpId !== cur.dumpGeofenceId ||
-    stopMoved(cur, loader.areaNodeId, d.dumps.find((x) => x.id === dumpId)?.nodeId ?? null) ||
+    stopMoved(cur, front.nodeId, d.dumps.find((x) => x.id === dumpId)?.nodeId ?? null) ||
     (await usesInactiveRoad([cur.haulRouteId, cur.returnRouteId]))
+  // waktu muat front diubah di Site Editor: kalibrasi dihitung ulang tanpa mengubah rute (truk tidak diberi perintah)
+  const loadChanged = Math.abs(cur.calibration.load_min - loadMinOf(front)) >= 0.05
   if (routeChanged && cur.isActive && cur.truckIds.length > 0 && !patch.confirmRouteChange)
     throw new AppError(
       409,
@@ -699,19 +691,20 @@ export async function updateFleet(
         cur.truckIds.length,
       ),
     )
-  const plan = routeChanged
-    ? await computePlan(
-        d,
-        {
-          loaderUnitId: draft.loaderUnitId as string,
-          materialCode: draft.materialCode as string,
-          dumpGeofenceId: dumpId,
-          truckIds: draft.truckIds,
-        },
-        cur,
-      )
-    : null
-  const materialChanged = loader.areaMaterial !== draft.materialCode
+  const plan =
+    routeChanged || loadChanged
+      ? await computePlan(
+          d,
+          {
+            loadGeofenceId: areaId,
+            materialCode: draft.materialCode as string,
+            dumpGeofenceId: dumpId,
+            truckIds: draft.truckIds,
+          },
+          cur,
+        )
+      : null
+  const materialChanged = front.materialCode !== draft.materialCode
   const at = await siteNow()
 
   try {
@@ -723,6 +716,8 @@ export async function updateFleet(
         const retId = cur.returnRouteId ?? returnRouteId(id)
         await upsertFleetRoute(s, routeWrite(haulId, 'haul', id, draft.name, plan.haulWrite), actor)
         await upsertFleetRoute(s, routeWrite(retId, 'return', id, draft.name, plan.retWrite), actor)
+      }
+      if (plan) {
         calibration = toCalibration(plan.base, plan.plan, {
           truckModel: plan.truckModel,
           unitLabel: plan.unit,
@@ -731,7 +726,6 @@ export async function updateFleet(
       }
       await dbUpdateFleet(s, id, {
         name: draft.name,
-        loaderUnitId: draft.loaderUnitId as string,
         materialCode: draft.materialCode as string,
         loadGeofenceId: areaId,
         dumpGeofenceId: dumpId,
@@ -741,19 +735,12 @@ export async function updateFleet(
         at,
       })
       if (materialChanged) await repo.setLoadAreaMaterial(tx, areaId, draft.materialCode as string, at)
-      await repo.audit(tx, actor, 'fleet_update', id, { ...patch, routeChanged })
+      await repo.audit(tx, actor, 'fleet_update', id, { ...patch, routeChanged, loadChanged })
     })
   } catch (e) {
-    mapUnique(e, draft.name, draft.loaderUnitId as string)
+    mapUnique(e, draft.name, front.name)
   }
-  await announce(
-    id,
-    draft.isActive,
-    actor,
-    at,
-    [cur.loaderUnitId, draft.loaderUnitId as string],
-    materialChanged ? areaId : null,
-  )
+  await announce(id, draft.isActive, actor, at, [], materialChanged ? areaId : null)
   const before = new Set(cur.truckIds)
   const after = new Set(draft.truckIds)
   const moves = [
@@ -841,7 +828,7 @@ export async function replaceFleetLoader(p: {
 }): Promise<FleetSaveResult> {
   const d = await loadEditorData()
   const cur = d.fleets.find((f) => f.id === p.fleetId)
-  const loader = d.loaders.find((l) => l.unitId === p.replacementUnitId)
+  const loader = await repo.loaderSpecs(p.replacementUnitId)
   if (!cur || !loader) throw Errors.notFound('Fleet')
   const donor = p.donorFleetId ? (d.fleets.find((f) => f.id === p.donorFleetId) ?? null) : null
   const cal = cur.calibration
@@ -988,6 +975,6 @@ export async function deleteFleet(id: string, actor: string): Promise<{ id: stri
     await dbDeleteFleet(tx as unknown as Db, id)
     await repo.audit(tx, actor, 'fleet_delete', id, { name: cur.name })
   })
-  await announce(id, false, actor, at, [cur.loaderUnitId], null)
+  await announce(id, false, actor, at, [], null)
   return { id }
 }

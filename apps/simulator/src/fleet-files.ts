@@ -23,7 +23,8 @@ export function fleetWorldFromFiles(): FleetWorldData {
   const fleets = masterFiles.fleets().map((f) => ({
     id: f.id,
     name: f.name,
-    loaderId: f.loader_id,
+    // fleet dikunci front: tanpa unit excavator, waktu muat dari kalibrasi
+    loaderId: null,
     material: f.material,
     active: f.active,
     loadGeofenceId: f.load_geofence,

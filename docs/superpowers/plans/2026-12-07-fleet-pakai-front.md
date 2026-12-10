@@ -1,7 +1,8 @@
 # Rencana: Setting fleet pakai front loading, bukan excavator (MoM 5 Des poin 5)
 
-Status: **belum dikerjakan, menunggu `make check` hijau di `fix/site-editor`.** Keputusan Bang Kholil
-7 Des sudah final, jadi tidak ada pertanyaan terbuka lagi di rencana ini.
+Status: **dikerjakan 9 Des 2026 di `feat/fleet-front`** (catatan lengkap di `PROGRESS.md`, entri 9 Des). Tambahan
+keputusan 9 Des: unit excavator dihapus dari data demo dan simulator, waktu muat per truk diisi per front di
+Site Editor (`geofence.props.load_min`).
 
 ## Keputusan
 

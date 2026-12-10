@@ -1,6 +1,6 @@
 'use client'
 
-import { fmtNumber, urgentProgressPct } from '@fms/domain'
+import { DEFAULT_LOAD_MIN, fmtNumber, urgentProgressPct } from '@fms/domain'
 import { AlertTriangle, MapPin, PencilLine, RefreshCw, SquareDashed, Trash2 } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { Button } from '@/components/ui/button'
@@ -17,7 +17,8 @@ export type GfForm = {
   type: GfType
   speedLimitKmh: string
   materialCode: string
-  loaderUnitId: string
+  /** front loading: waktu muat per truk (menit), '' = bawaan */
+  loadMin: string
   isActive: boolean
   /** request material: processor darurat di tempat */
   urgent: boolean
@@ -48,7 +49,6 @@ type Props = {
   onDelete: () => void
   saving: boolean
   materials: { code: string; name: string }[]
-  loaders: string[]
   /** kotak destination: nama area kerjanya */
   parentName: string | null
   /** area kerja tersimpan: sudah punya kotak destination? (null = bukan area kerja tersimpan) */
@@ -76,6 +76,14 @@ const fieldCls = 'flex flex-col gap-1.5 text-label text-ink-2'
 const selectCls =
   'h-9 rounded-control border border-line bg-surface-2 px-2 text-ui text-ink focus-visible:outline-2 focus-visible:outline-accent-line'
 
+/** Isian waktu muat ('3,5' atau '3.5') jadi angka; kosong = null (bawaan). */
+export function loadMinOf(v: string): number | null {
+  const t = v.trim().replace(',', '.')
+  if (!t) return null
+  const n = Number(t)
+  return Number.isFinite(n) ? n : null
+}
+
 export function formProblem(f: GfForm, draft: Draft | null): string | null {
   if (f.name.trim().length < 3) return tr('Isi nama minimal 3 huruf.')
   if (f.type === 'speed_zone' && !f.speedLimitKmh) return tr('Zona speed wajib punya batas speed.')
@@ -85,6 +93,9 @@ export function formProblem(f: GfForm, draft: Draft | null): string | null {
     return tr('Target request material harus angka lebih dari 0, atau kosongkan.')
   if (f.urgent && f.targetUnit === 'rit' && target !== null && !Number.isInteger(target))
     return tr('Target ritase harus bilangan bulat.')
+  const lm = loadMinOf(f.loadMin)
+  if (f.type === 'loading' && f.loadMin.trim() !== '' && (lm === null || lm < 0.5 || lm > 30))
+    return tr('Waktu muat 0,5 sampai 30 menit per truk, atau kosongkan.')
   const lim = Number(f.speedLimitKmh)
   if (f.speedLimitKmh && (!Number.isInteger(lim) || lim < 5 || lim > 80))
     return tr('Batas speed 5 sampai 80 km/jam.')
@@ -233,18 +244,19 @@ export function GeofenceForm(p: Props) {
           )
         ) : null}
         {f.type === 'loading' ? (
-          <label className={fieldCls}>
-            {tr('Excavator terkait')}
-            <select
-              className={selectCls}
-              value={f.loaderUnitId}
-              onChange={(e) => set('loaderUnitId', e.target.value)}
-            >
-              <option value="">{tr('Tidak ada')}</option>
-              {p.loaders.map((id) => (
-                <option key={id}>{id}</option>
-              ))}
-            </select>
+          <label className={fieldCls} htmlFor="gf-load-min">
+            {tr('Waktu muat per truk (menit)')}
+            <Input
+              id="gf-load-min"
+              inputMode="decimal"
+              value={f.loadMin}
+              onChange={(e) => set('loadMin', e.target.value.replace(/[^\d.,]/g, '').slice(0, 4))}
+              placeholder={tr('Bawaan {0}', fmtNumber(DEFAULT_LOAD_MIN, 1))}
+              className="tabular-nums"
+            />
+            <span className="text-label text-ink-3">
+              {tr('Dipakai Setting fleet untuk cycle time dan match factor front ini.')}
+            </span>
           </label>
         ) : null}
         {p.destination ? (

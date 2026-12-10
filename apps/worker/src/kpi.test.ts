@@ -94,12 +94,12 @@ describe.skipIf(skip)('computeKpi', () => {
       const ctx = await loadContext(sql)
       const proc = { units: new Map() } as unknown as Processor
       const [f] = await sql<
-        { loaderUnitId: string; materialCode: string }[]
-      >`SELECT loader_unit_id, material_code FROM fleet WHERE is_active ORDER BY id LIMIT 1`
+        { loadGeofenceId: string; materialCode: string }[]
+      >`SELECT load_geofence_id, material_code FROM fleet WHERE is_active ORDER BY id LIMIT 1`
       const other = [...ctx.materials.keys()].find((c) => c !== f?.materialCode)
       const before = await computeKpi(sql, ctx, proc, at)
-      await sql`INSERT INTO fleet (id, name, loader_unit_id, material_code, is_active)
-                VALUES ('F-UJI', 'Uji', ${f?.loaderUnitId ?? ''}, ${other ?? ''}, false)`
+      await sql`INSERT INTO fleet (id, name, load_geofence_id, material_code, is_active)
+                VALUES ('F-UJI', 'Uji', ${f?.loadGeofenceId ?? ''}, ${other ?? ''}, false)`
       const after = await computeKpi(sql, ctx, proc, at)
       expect(before.fuelUsedL).toBeGreaterThan(0)
       expect(after.fuelUsedL).toBe(before.fuelUsedL)

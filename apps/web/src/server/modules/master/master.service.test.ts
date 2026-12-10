@@ -120,7 +120,7 @@ describe.skipIf(skip)('master service', () => {
     })
   })
 
-  it('unit: model tidak dikenal 400, unit bawaan tidak bisa dihapus, alat muat fleet aktif tidak bisa nonaktif', async () => {
+  it('unit: model tidak dikenal 400, unit bawaan tidak bisa dihapus', async () => {
     await open(async () => {
       expect(await fail(service.createUnit({ ...UNIT, modelId: 'NOPE' }, ACTOR))).toMatchObject({
         status: 400,
@@ -130,11 +130,6 @@ describe.skipIf(skip)('master service', () => {
         status: 409,
         code: 'MASTER_BUILT_IN',
       })
-      const { id: _id, ...rest } = UNIT
-      const e = await fail(
-        service.updateUnit('EX-01', { ...rest, modelId: 'PC2000-8', isActive: false }, ACTOR),
-      )
-      expect(e).toMatchObject({ status: 409, code: 'UNIT_LOADER_ACTIVE' })
     })
   })
 
