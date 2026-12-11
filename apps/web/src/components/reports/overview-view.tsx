@@ -476,7 +476,7 @@ export function OverviewView() {
         })),
     })
   }
-  const openModel = (k: 'PA' | 'MA' | 'UA' | 'EU') => {
+  const openModel = (k: 'PA' | 'MA' | 'UA') => {
     if (!d) return
     const target = d.availabilityTarget[k] / 100
     setDetail({
@@ -623,7 +623,7 @@ export function OverviewView() {
               good={null}
               onOpen={openFuel}
             />
-            {(['PA', 'MA', 'UA', 'EU'] as const).map((k) => (
+            {(['PA', 'MA', 'UA'] as const).map((k) => (
               <Kpi
                 key={k}
                 label={k}
@@ -654,17 +654,36 @@ export function OverviewView() {
           </div>
           <DetailDialog detail={detail} onClose={() => setDetail(null)} />
           <ActionDialog state={actionDialog} onClose={() => setActionDialog(null)} />
+          {/* kiri: produksi + distribusi waktu ditumpuk supaya tingginya sejajar kolom Pareto */}
           <div className="grid items-start gap-4 xl:grid-cols-[2fr_1fr]">
-            <section className="rounded-control border border-line bg-surface-1 p-4">
-              <Chart
-                title={series.daily ? tr('Produksi per hari') : tr('Produksi per jam')}
-                build={buildProduction}
-                table={{
-                  columns: [series.daily ? tr('Tanggal') : tr('Jam'), ...series.mats.map(seriesName)],
-                  rows: series.labels.map((l, i) => [l, ...series.values.map((v) => fmtNumber(v[i] ?? 0))]),
-                }}
-              />
-            </section>
+            <div className="flex flex-col gap-4">
+              <section className="rounded-control border border-line bg-surface-1 p-4">
+                <Chart
+                  title={series.daily ? tr('Produksi per hari') : tr('Produksi per jam')}
+                  build={buildProduction}
+                  table={{
+                    columns: [series.daily ? tr('Tanggal') : tr('Jam'), ...series.mats.map(seriesName)],
+                    rows: series.labels.map((l, i) => [l, ...series.values.map((v) => fmtNumber(v[i] ?? 0))]),
+                  }}
+                />
+              </section>
+              <section className="rounded-control border border-line bg-surface-1 p-4">
+                <Chart
+                  title={tr('Distribusi waktu unit per kelas alat')}
+                  build={buildTime}
+                  height={300}
+                  table={{
+                    columns: [tr('Kelas'), 'PA', 'MA', 'UA'],
+                    rows: d.timeByClass.map((r) => [
+                      CLASS_LABEL[r.cls] ?? r.cls,
+                      fmtPct(r.model.PA, 1),
+                      fmtPct(r.model.MA, 1),
+                      fmtPct(r.model.UA, 1),
+                    ]),
+                  }}
+                />
+              </section>
+            </div>
             <section className="flex flex-col gap-3 rounded-control border border-line bg-surface-1 p-4">
               {d.constraints.length === 0 ? (
                 <>
@@ -754,23 +773,6 @@ export function OverviewView() {
               />
             </section>
           </div>
-          <section className="rounded-control border border-line bg-surface-1 p-4">
-            <Chart
-              title={tr('Distribusi waktu unit per kelas alat')}
-              build={buildTime}
-              height={300}
-              table={{
-                columns: [tr('Kelas'), 'PA', 'MA', 'UA', 'EU'],
-                rows: d.timeByClass.map((r) => [
-                  CLASS_LABEL[r.cls] ?? r.cls,
-                  fmtPct(r.model.PA, 1),
-                  fmtPct(r.model.MA, 1),
-                  fmtPct(r.model.UA, 1),
-                  fmtPct(r.model.EU, 1),
-                ]),
-              }}
-            />
-          </section>
         </>
       )}
     </PageBody>

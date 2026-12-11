@@ -957,17 +957,20 @@ export const EN: Record<string, string> = {
   'STA jalan (zoom dekat)': 'Road STA (close zoom)',
   'Layer peta': 'Map layers',
   Legenda: 'Legend',
-  'Warna + lencana = status jam kerja': 'Color + badge = working-hour status',
-  'Bentuk = alat & muatan': 'Shape = equipment & load',
-  'Cincin warna di bawah unit: status. Tumpukan di bak: truk bermuatan.':
-    'Colour ring under a unit: status. Pile in the bed: truck loaded.',
-  'Lencana di pojok unit: jam pasir delay, jeda standby, kunci pas breakdown. Operasi tanpa lencana, offline pudar dengan cincin putus.':
-    'Badge at the unit corner: hourglass delay, pause standby, wrench breakdown. Operating has no badge, offline is faded with a dashed ring.',
-  'Cincin tebal dengan halo: unit terpilih.': 'Thick ring with halo: selected unit.',
-  'Cincin merah berdenyut: breakdown. Cincin oranye: overspeed.':
-    'Pulsing red ring: breakdown. Orange ring: overspeed.',
-  'Area biru: muat. Ungu: buang. Garis kuning putus: zona speed. Arsir merah: terlarang.':
-    'Blue area: loading. Purple: dumping. Dashed yellow line: speed zone. Red hatch: restricted.',
+  'Cara baca unit': 'Reading a unit',
+  'Lingkaran di bawah unit: warna status.': 'Circle under a unit: status colour.',
+  'Ikon kecil di pojok unit: jam pasir delay, jeda standby, kunci breakdown.':
+    'Small icon at the unit corner: hourglass delay, pause standby, wrench breakdown.',
+  'Unit pudar dengan lingkaran putus-putus: offline, tidak kirim data.':
+    'Faded unit with a dashed circle: offline, not sending data.',
+  'Ada muatan di bak: truk sedang bawa material.': 'Load in the bed: truck is carrying material.',
+  'Lingkaran tebal bercahaya: unit yang sedang dipilih.': 'Thick glowing circle: the selected unit.',
+  'Lingkaran merah berkedip: breakdown. Lingkaran oranye: overspeed.':
+    'Blinking red circle: breakdown. Orange circle: overspeed.',
+  'Area di peta': 'Areas on the map',
+  'Biru: area muat. Ungu: area buang.': 'Blue: loading area. Purple: dumping area.',
+  'Garis kuning putus-putus: zona batas kecepatan.': 'Dashed yellow line: speed limit zone.',
+  'Garis miring merah: area terlarang.': 'Red diagonal lines: restricted area.',
   'Tampilkan seluruh site': 'Show the whole site',
   'Detail {0}': '{0} details',
   'Memuat data unit': 'Loading unit data',
