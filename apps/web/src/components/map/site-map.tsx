@@ -15,6 +15,7 @@ import { anyTrackMoving, displayPos, type UnitState, useLive, useUnits } from '@
 import { useSiteMap } from '@/lib/queries'
 import { useTheme } from '@/lib/theme'
 import { readThemeColors } from '@/lib/theme-colors'
+import { areaLabelPoints } from './area-labels'
 import { iconId, registerImages } from './icons'
 import { pulseLevel, startUrgentPulse } from './pulse'
 import { cameraBounds, cameraMinZoom, hiDpiBasemap, useSiteMapSync } from './site-map-layers'
@@ -339,11 +340,12 @@ export function SiteMap({
     }
   }, [theme])
 
-  // --- geofence dari API
+  // --- geofence dari API (+ titik nama area, dihitung sekali per perubahan geofence, bukan per frame)
   useEffect(() => {
     const m = mapRef.current
     if (!m || !loaded || !geofences) return
     ;(m.getSource('geofences') as GeoJSONSource | undefined)?.setData(geofences)
+    ;(m.getSource('area-labels') as GeoJSONSource | undefined)?.setData(areaLabelPoints(geofences))
   }, [geofences, loaded])
 
   // --- request material aktif: garisnya berdenyut (20 fps, statis kalau reduced motion)

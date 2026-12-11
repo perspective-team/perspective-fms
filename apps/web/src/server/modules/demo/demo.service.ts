@@ -182,6 +182,8 @@ export async function reset(actor: string) {
       await q`UPDATE fleet_assignment SET ended_at = ${at} WHERE unit_id = ${c.unitId} AND ended_at IS NULL`
       await q`INSERT INTO fleet_assignment (unit_id, fleet_id, started_at, assigned_by, reason) VALUES (${c.unitId}, ${want}, ${at}, ${actor}, 'Reset demo')`
     }
+    // titik buang khusus (Assign) kembali ke titik buang fleet
+    await q`UPDATE fleet_assignment SET dump_geofence_id = NULL WHERE ended_at IS NULL AND dump_geofence_id IS NOT NULL`
     // F1 sampai F5 kembali persis seed (rute, kalibrasi, material area muat); fleet buatan dispatcher dinonaktifkan
     // jalan site yang dinonaktifkan di Site Editor aktif lagi (rute seed lewat sana), lalu daftar edge rute seed
     // disambung lagi lewat potongan ruas yang dipecah

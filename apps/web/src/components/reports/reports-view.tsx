@@ -1,35 +1,44 @@
 'use client'
 
-import { fmtDateTime, fmtNumber, fmtPct } from '@fms/domain'
 import { useQuery } from '@tanstack/react-query'
-import { FileSpreadsheet, Printer } from 'lucide-react'
+import { ArrowDown, ArrowUp, ArrowUpDown, FileSpreadsheet, FileText, Printer } from 'lucide-react'
 import { useState } from 'react'
 import { PerspectiveMark } from '@/components/brand/logo'
 import { PageBody, PageHeader } from '@/components/shell/page-header'
 import { PeriodFilter, type PeriodPreset } from '@/components/shell/period-filter'
+import { SearchInput } from '@/components/shell/search-input'
 import { EmptyState, ErrorState, LoadingRows } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
 import { SCREEN_ROWS } from '@/components/ui/show-all'
 import { api } from '@/lib/api'
 import { localized, tr } from '@/lib/i18n'
+import {
+  nextSort,
+  type ReportColumn,
+  reportCell,
+  rowMatches,
+  type SortState,
+  sortRows,
+} from '@/lib/report-table'
 import { cn } from '@/lib/utils'
+import { P2hSessionSheet } from './p2h-session-sheet'
 
 type Sheet = {
   name: string
   note?: string
-  columns: { header: string; key: string; numFmt?: string; planKey?: string }[]
+  /** ringkasan periode: tidak disaring/diurutkan */
+  summary?: boolean
+  columns: ReportColumn[]
   rows: Record<string, unknown>[]
 }
 
 /** Actual vs plan di baris yang sama (sama dengan warna di Excel): true capai, false di bawah. */
-function meetsPlan(r: Record<string, unknown>, c: Sheet['columns'][number]): boolean | null {
+function meetsPlan(r: Record<string, unknown>, c: ReportColumn): boolean | null {
   const v = r[c.key]
   const plan = c.planKey ? r[c.planKey] : null
   return typeof v === 'number' && typeof plan === 'number' && plan > 0 ? v >= plan : null
 }
 type Report = { title: string; periodLabel: string; sheets: Sheet[] }
-
-/** Baris yang tampil di layar per tabel sebelum "Tampilkan semua". Cetak/PDF dan Excel tetap semua baris. */
 
 const TYPES = localized(
   localized(
@@ -40,28 +49,18 @@ const TYPES = localized(
       { key: 'overspeed', label: 'Overspeed' },
       { key: 'availability', label: 'Breakdown & ketersediaan' },
       { key: 'timemodel', label: 'Jam kerja unit' },
+      { key: 'p2h', label: 'P2H & kesiapan kerja' },
     ] as const),
   ),
 )
 
-function cell(v: unknown, fmt?: string): string {
-  if (v == null || v === '') return '-'
-  if (typeof v === 'number') {
-    if (fmt === '0.0%') return fmtPct(v, 1)
-    if (fmt === '#,##0.00') return fmtNumber(v, 2)
-    if (fmt === '#,##0.0') return fmtNumber(v, 1)
-    if (fmt === '#,##0') return fmtNumber(v)
-    return String(v)
-  }
-  if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(v)) return fmtDateTime(v)
-  return String(v)
-}
+const isNumCol = (c: ReportColumn) => Boolean(c.numFmt && c.numFmt !== 'dd mmm yyyy hh:mm')
 
 export function ReportsView({ siteName }: { siteName: string }) {
   const [type, setType] = useState<(typeof TYPES)[number]['key']>('production')
   const [period, setPeriod] = useState<PeriodPreset>('today')
-  // kunci type:period:sheet, jadi ganti laporan/periode otomatis kembali ke 50 baris
-  const [expanded, setExpanded] = useState<Record<string, boolean>>({})
+  const [query, setQuery] = useState('')
+  const [p2hSession, setP2hSession] = useState<number | null>(null)
   const q = useQuery({
     queryKey: ['report', type, period],
     queryFn: () => api<Report>(`/api/reports/${type}?period=${period}`),
@@ -83,6 +82,11 @@ export function ReportsView({ siteName }: { siteName: string }) {
               <Button asChild>
                 <a href={`/api/reports/${type}?period=${period}&format=xlsx`} download>
                   <FileSpreadsheet /> Export Excel
+                </a>
+              </Button>
+              <Button asChild variant="secondary">
+                <a href={`/api/reports/${type}?period=${period}&format=csv`} download>
+                  <FileText /> Export CSV
                 </a>
               </Button>
             </>
@@ -110,7 +114,13 @@ export function ReportsView({ siteName }: { siteName: string }) {
           ))}
         </fieldset>
         <PeriodFilter value={period} onChange={setPeriod} />
+        <SearchInput value={query} onChange={setQuery} placeholder={tr('Cari di tabel laporan')} />
       </div>
+      {query.trim() ? (
+        <p className="-mt-2 text-label text-ink-2 print:hidden">
+          {tr('Pencarian dan urutan cuma di layar. Export dan cetak tetap berisi semua baris.')}
+        </p>
+      ) : null}
 
       {q.isPending ? (
         <LoadingRows rows={10} />
@@ -132,91 +142,185 @@ export function ReportsView({ siteName }: { siteName: string }) {
               <span className="text-dense text-ink-2">{tr('Periode {0}', q.data.periodLabel)}</span>
             </div>
           </header>
-          {q.data.sheets.map((s) => {
-            const expKey = `${type}:${period}:${s.name}`
-            const all = expanded[expKey] === true
-            return (
-              // tabel panjang boleh terpotong antar halaman (dulu seluruh bagian didorong ke halaman 2, halaman 1 kosong);
-              // judul tetap menempel ke tabel, satu baris tidak terbelah
-              <section key={s.name}>
-                <h3 className="mb-2 text-section font-bold text-ink break-after-avoid">{s.name}</h3>
-                {s.note ? <p className="-mt-1 mb-2 text-label text-ink-2">{s.note}</p> : null}
-                {s.rows.length === 0 ? (
-                  <EmptyState
-                    title={tr('Tidak ada data')}
-                    description={tr('Belum ada data untuk bagian ini di periode terpilih.')}
-                  />
-                ) : (
-                  <div className="overflow-auto rounded-control border border-line print:overflow-visible">
-                    <table className="w-full text-dense">
-                      <thead className="bg-surface-1 text-label text-ink">
-                        <tr className="border-b border-line">
-                          {s.columns.map((c) => (
-                            <th
-                              key={c.key}
-                              className={cn(
-                                'px-3 py-2 font-semibold',
-                                c.numFmt && c.numFmt !== 'dd mmm yyyy hh:mm' ? 'text-right' : 'text-left',
-                              )}
-                            >
-                              {c.header}
-                            </th>
-                          ))}
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-line-subtle">
-                        {s.rows.map((r, i) => (
-                          <tr
-                            // biome-ignore lint/suspicious/noArrayIndexKey: baris laporan statis
-                            key={i}
-                            // baris lebih dari 50 disembunyikan di layar saja, tetap ikut tercetak
-                            className={cn(
-                              'break-inside-avoid',
-                              !all && i >= SCREEN_ROWS && 'hidden print:table-row',
-                            )}
-                          >
-                            {s.columns.map((c) => {
-                              const ok = meetsPlan(r, c)
-                              return (
-                                <td
-                                  key={c.key}
-                                  title={
-                                    ok === null ? undefined : ok ? tr('Capai plan') : tr('Di bawah plan')
-                                  }
-                                  className={cn(
-                                    'tabular px-3 py-1.5',
-                                    c.numFmt && c.numFmt !== 'dd mmm yyyy hh:mm'
-                                      ? 'text-right text-ink'
-                                      : 'text-left text-ink',
-                                    ok === true && 'font-bold text-st-operating',
-                                    ok === false && 'font-bold text-st-breakdown',
-                                  )}
-                                >
-                                  {cell(r[c.key], c.numFmt)}
-                                </td>
-                              )
-                            })}
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-                {s.rows.length > SCREEN_ROWS ? (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="mt-2 print:hidden"
-                    onClick={() => setExpanded((e) => ({ ...e, [expKey]: !all }))}
-                  >
-                    {all ? tr('Tampilkan lebih sedikit') : tr('Tampilkan semua ({0})', s.rows.length)}
-                  </Button>
-                ) : null}
-              </section>
-            )
-          })}
+          {q.data.sheets.map((s) => (
+            <ReportSheet
+              // ganti laporan/periode: urutan dan "Tampilkan semua" kembali ke awal
+              key={`${type}:${period}:${s.name}`}
+              sheet={s}
+              query={query}
+              onOpenRow={
+                type === 'p2h' && s.columns.some((c) => c.key === 'name')
+                  ? (r) =>
+                      typeof r.sessionId === 'number' ? () => setP2hSession(r.sessionId as number) : null
+                  : undefined
+              }
+            />
+          ))}
         </article>
       )}
+      <P2hSessionSheet sessionId={p2hSession} onClose={() => setP2hSession(null)} />
     </PageBody>
+  )
+}
+
+/**
+ * Satu tabel laporan. Cari dan urut cuma mengubah tampilan layar: baris yang tidak cocok disembunyikan di layar
+ * tapi tetap ikut tercetak (cetak = semua baris, urutan sesuai urutan di layar). Excel/CSV dibuat server, utuh.
+ */
+function ReportSheet({
+  sheet: s,
+  query,
+  onOpenRow,
+}: {
+  sheet: Sheet
+  query: string
+  /** baris yang bisa dibuka rinciannya: kembalikan aksi, null = baris ini tidak punya rincian */
+  onOpenRow?: (r: Record<string, unknown>) => (() => void) | null
+}) {
+  const [sort, setSort] = useState<SortState>(null)
+  const [all, setAll] = useState(false)
+  const fixed = s.summary === true
+  const rows = fixed ? s.rows : sortRows(s.rows, sort)
+  const match = rows.map((r) => fixed || rowMatches(r, s.columns, query))
+  const matchCount = match.filter(Boolean).length
+  let shown = 0
+
+  return (
+    // tabel panjang boleh terpotong antar halaman (dulu seluruh bagian didorong ke halaman 2, halaman 1 kosong);
+    // judul tetap menempel ke tabel, satu baris tidak terbelah
+    <section>
+      <h3 className="mb-2 text-section font-bold text-ink break-after-avoid">{s.name}</h3>
+      {s.note ? <p className="-mt-1 mb-2 text-label text-ink-2">{s.note}</p> : null}
+      {s.rows.length === 0 ? (
+        <EmptyState
+          title={tr('Tidak ada data')}
+          description={tr('Belum ada data untuk bagian ini di periode terpilih.')}
+        />
+      ) : (
+        <>
+          {matchCount === 0 ? (
+            <div className="print:hidden">
+              <EmptyState
+                title={tr('Tidak ada baris yang cocok')}
+                description={tr(
+                  'Tidak ada baris yang cocok dengan "{0}". Ubah atau hapus pencarian.',
+                  query.trim(),
+                )}
+              />
+            </div>
+          ) : null}
+          <div
+            className={cn(
+              'overflow-auto rounded-control border border-line print:block print:overflow-visible',
+              matchCount === 0 && 'hidden',
+            )}
+          >
+            <table className="w-full text-dense">
+              <thead className="bg-surface-1 text-label text-ink">
+                <tr className="border-b border-line">
+                  {s.columns.map((c) => {
+                    const dir = sort?.key === c.key ? sort.dir : null
+                    const Icon = dir === 'asc' ? ArrowUp : dir === 'desc' ? ArrowDown : ArrowUpDown
+                    return (
+                      <th
+                        key={c.key}
+                        scope="col"
+                        aria-sort={
+                          fixed
+                            ? undefined
+                            : dir === 'asc'
+                              ? 'ascending'
+                              : dir === 'desc'
+                                ? 'descending'
+                                : 'none'
+                        }
+                        className={cn('px-3 py-2 font-semibold', isNumCol(c) ? 'text-right' : 'text-left')}
+                      >
+                        {fixed ? (
+                          c.header
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setSort((cur) => nextSort(cur, c.key))}
+                            className={cn(
+                              'inline-flex items-center gap-1 rounded-sign hover:text-accent-text focus-visible:outline-2 focus-visible:outline-accent-line',
+                              isNumCol(c) && 'flex-row-reverse',
+                            )}
+                          >
+                            {c.header}
+                            <Icon
+                              aria-hidden
+                              className={cn(
+                                'size-3.5 shrink-0 print:hidden',
+                                dir ? 'text-ink' : 'text-ink-3',
+                              )}
+                            />
+                          </button>
+                        )}
+                      </th>
+                    )
+                  })}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line-subtle">
+                {rows.map((r, i) => {
+                  const idx = match[i] ? shown++ : -1
+                  // tidak cocok pencarian, atau lewat 50 baris: tersembunyi di layar saja, tetap ikut tercetak
+                  const hidden = idx < 0 || (!all && idx >= SCREEN_ROWS)
+                  const open = onOpenRow?.(r) ?? null
+                  // klik di mana saja di baris; keyboard lewat tombol nama operator (Enter naik ke baris ini)
+                  return (
+                    <tr
+                      // biome-ignore lint/suspicious/noArrayIndexKey: baris laporan statis
+                      key={i}
+                      onClick={open ?? undefined}
+                      className={cn(
+                        'break-inside-avoid',
+                        hidden && 'hidden print:table-row',
+                        open && 'cursor-pointer hover:bg-surface-2',
+                      )}
+                    >
+                      {s.columns.map((c) => {
+                        const ok = meetsPlan(r, c)
+                        const text = reportCell(r[c.key], c.numFmt)
+                        return (
+                          <td
+                            key={c.key}
+                            title={ok === null ? undefined : ok ? tr('Capai plan') : tr('Di bawah plan')}
+                            className={cn(
+                              'tabular px-3 py-1.5 text-ink',
+                              isNumCol(c) ? 'text-right' : 'text-left',
+                              ok === true && 'font-bold text-st-operating',
+                              ok === false && 'font-bold text-st-breakdown',
+                            )}
+                          >
+                            {open && c.key === 'name' ? (
+                              <button
+                                type="button"
+                                aria-label={tr('Buka rincian P2H {0}', text)}
+                                className="text-left font-semibold text-accent-text underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-accent-line print:text-ink"
+                              >
+                                {text}
+                              </button>
+                            ) : (
+                              text
+                            )}
+                          </td>
+                        )
+                      })}
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+      {matchCount > SCREEN_ROWS ? (
+        <Button variant="ghost" size="sm" className="mt-2 print:hidden" onClick={() => setAll((a) => !a)}>
+          {all ? tr('Tampilkan lebih sedikit') : tr('Tampilkan semua ({0})', matchCount)}
+        </Button>
+      ) : null}
+    </section>
   )
 }

@@ -1,7 +1,7 @@
 'use client'
 
 import { fmtNumber, fmtTimeSec, shiftAt, shiftProgress, tzLabel } from '@fms/domain'
-import type { AlertLite, Role } from '@fms/shared'
+import type { AccessKey, AlertLite, Role } from '@fms/shared'
 import { useQuery } from '@tanstack/react-query'
 import { Bell, ChevronDown, LogOut, Volume2, VolumeX } from 'lucide-react'
 import Link from 'next/link'
@@ -10,6 +10,7 @@ import { useEffect, useState } from 'react'
 import { SEV } from '@/components/alerts/severity'
 import { Wordmark } from '@/components/brand/logo'
 import { LanguageSwitch } from '@/components/shell/language-switch'
+import { QuickSearch } from '@/components/shell/quick-search'
 import { ThemeSwitch } from '@/components/shell/theme-switch'
 import { WeatherControl } from '@/components/shell/weather-control'
 import { Skeleton } from '@/components/states/states'
@@ -152,10 +153,13 @@ export function TopBar({
   user,
   siteName,
   canSetWeather,
+  menuKeys,
 }: {
   user: { name: string; role: Role }
   siteName: string
   canSetWeather: boolean
+  /** menu yang boleh dibuka role ini, menentukan grup hasil Cari cepat */
+  menuKeys: AccessKey[]
 }) {
   const router = useRouter()
   const connection = useLive((s) => s.connection)
@@ -186,6 +190,7 @@ export function TopBar({
       <ShiftClock />
 
       <div className="ml-auto flex items-center gap-1">
+        <QuickSearch menuKeys={menuKeys} />
         <WeatherControl canEdit={canSetWeather} />
         <span className="flex items-center gap-2 px-2 text-ui text-ink-2" aria-live="polite">
           <span

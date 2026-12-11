@@ -58,6 +58,7 @@ export function statusOnAck(
 ): StatusPair | null {
   switch (kind) {
     case 'assign_fleet':
+    case 'load_now':
       return p.fleetId ? { status: 'operating', reasonCode: null } : null
     case 'follow_route':
     case 'go_to':

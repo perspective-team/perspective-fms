@@ -28,6 +28,9 @@ describe('skema pesan', () => {
     expect(telemetryV1Schema.safeParse(ok).success).toBe(true)
     expect(telemetryV1Schema.safeParse({ ...ok, lat: 200 }).success).toBe(false)
     expect(telemetryV1Schema.safeParse({ ...ok, v: 2 }).success).toBe(false)
+    // sensor level tangki opsional (alat lama tanpa sensor tetap valid), tidak boleh negatif
+    expect(telemetryV1Schema.safeParse({ ...ok, fuelLevelL: 248.5 }).success).toBe(true)
+    expect(telemetryV1Schema.safeParse({ ...ok, fuelLevelL: -1 }).success).toBe(false)
   })
 
   it('event & perintah', () => {

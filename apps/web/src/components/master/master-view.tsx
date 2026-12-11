@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Pencil, Pin, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
+import { KIND_LABEL as ROAD_KIND_LABEL } from '@/components/geofences/road-panel'
 import { PageBody, PageHeader } from '@/components/shell/page-header'
 import { matchesQuery, SearchInput } from '@/components/shell/search-input'
 import { ErrorState, LoadingRows } from '@/components/states/states'
@@ -438,7 +439,9 @@ export function MasterView() {
                       <td className="tabular px-4 py-1.5 text-ink-2">{r.id}</td>
                       <td className="px-4 py-1.5 font-semibold text-ink">{r.roadCode}</td>
                       <td className="px-4 py-1.5 text-ink-2">{r.roadName}</td>
-                      <td className="px-4 py-1.5 text-ink-2">{r.kind}</td>
+                      <td className="px-4 py-1.5 text-ink-2">
+                        {ROAD_KIND_LABEL[r.kind as keyof typeof ROAD_KIND_LABEL] ?? r.kind}
+                      </td>
                       <td className="tabular px-4 py-1.5 text-right text-ink-2">{fmtNumber(r.lengthM)} m</td>
                       <td className="tabular px-4 py-1.5 text-right text-ink-2">{r.widthM ?? '-'} m</td>
                       <td className="tabular px-4 py-1.5 text-right text-ink-2">

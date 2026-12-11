@@ -1,6 +1,7 @@
 import 'server-only'
 import {
   computeTimeModel,
+  crewOfShift,
   currentShiftSchedule,
   fmtNumber,
   fuelRatio,
@@ -29,8 +30,10 @@ import { tr, trData } from '@/lib/i18n'
 import { db } from '../../db'
 import { Errors } from '../../http'
 import { publishUi } from '../../ops'
+import { p2hByShifts } from '../attendance/attendance.repository'
 import { effectiveConfig } from '../settings/settings.service'
 import * as weather from '../weather/weather.repository'
+import { p2hSessionDetail as buildP2hSessionDetail } from './p2h-report'
 import { type Period, resolvePeriod } from './period'
 import * as repo from './reports.repository'
 
@@ -253,18 +256,20 @@ export async function production(p: Period) {
   // 30 hari produksi utuh (sama dengan preset 30d), bukan now - 30x24 jam yang memotong hari pertama.
   // now - 1 ms: `to` custom jatuh tepat di awal hari berikutnya, hari itu belum termasuk
   const from30 = resolvePeriod({ period: '30d' }, new Date(now.getTime() - 1)).from
-  const [units, fleets, daily, fronts, sus] = await Promise.all([
+  const [units, fleets, daily, fronts, sus, mats] = await Promise.all([
     repo.cyclesByUnit(p.from, p.to),
     repo.cycleByFleet(p.from, p.to),
     repo.productionDaily(from30, now),
     repo.frontProduction(p.from, p.to),
     repo.suspects(p.from, p.to),
+    repo.materials(),
   ])
+  const nameOf = new Map(mats.map((m) => [m.code, m.name]))
   return {
     period: { label: p.label, from: p.from.toISOString(), to: p.to.toISOString(), preset: p.preset },
     units: units.map((u) => ({ ...u, ritPerHour: u.workH > 0 ? u.ritase / u.workH : null })),
     fleets,
-    daily,
+    daily: daily.map((d) => ({ ...d, materialName: nameOf.get(d.materialCode) ?? d.materialCode })),
     fronts,
     suspects: sus.map((s) => ({ ...s, dumpEndAt: s.dumpEndAt.toISOString() })),
   }
@@ -371,6 +376,18 @@ export async function breakdownStats(p: Period) {
       }))
       .sort((a, b) => (a.pa ?? 1) - (b.pa ?? 1)),
   }
+}
+
+/** P2H & kesiapan kerja tiap operator di tiap shift periode (crew terjadwal ikut kode shift). */
+export function p2h(p: Period) {
+  return p2hByShifts(targetShifts(p).map((s) => ({ ...s, crew: crewOfShift(s.shiftCode) })))
+}
+
+/** Rincian P2H + form bugar satu sesi (klik baris "P2H per operator"). */
+export async function p2hSessionDetail(sessionId: number) {
+  const raw = await repo.p2hSession(sessionId)
+  if (!raw) throw Errors.notFound(tr('Sesi P2H'))
+  return buildP2hSessionDetail(raw)
 }
 
 /** Tim safety menandai overspeed: event, alert, dan jejak aktivitas tersimpan bareng atau tidak sama sekali (#44). */

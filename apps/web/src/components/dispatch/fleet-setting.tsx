@@ -2,7 +2,7 @@
 
 import { classifyMatchFactor, fmtNumber, nominalPayload } from '@fms/domain'
 import { useQuery } from '@tanstack/react-query'
-import { FileSpreadsheet, Pencil, Plus, Power, Truck } from 'lucide-react'
+import { FileSpreadsheet, Pencil, Plus, Power, Search, Truck } from 'lucide-react'
 import { useState } from 'react'
 import { EmptyState, ErrorState, LoadingRows } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
@@ -14,6 +14,8 @@ import { payloadRowsFrom, useMaterials } from '@/lib/materials'
 import { cn } from '@/lib/utils'
 import { FleetEditor } from './fleet-editor'
 import { FleetImport } from './fleet-import'
+import { matchesText } from './fleet-search'
+import { SearchBox, useSearchQuery } from './search-box'
 
 export const MF_BAND_LABEL = (mf: number) => {
   const band = classifyMatchFactor(mf)
@@ -45,6 +47,11 @@ export function FleetSetting() {
   })
   const [editing, setEditing] = useState<string | null>(null)
   const [importing, setImporting] = useState(false)
+  const [search, setSearch] = useSearchQuery()
+  // data fleet saja, tanpa kode truk: "02" tidak boleh memunculkan fleet karena DT-102 (keputusan PO)
+  const fleets = (q.data?.fleets ?? []).filter((f) =>
+    matchesText(search, [f.id, f.name, f.materialName, f.loadName, f.dumpName]),
+  )
 
   return (
     <div className="flex flex-col gap-4">
@@ -52,7 +59,8 @@ export function FleetSetting() {
         <p className="text-dense text-ink-2">
           {tr('Satu fleet = satu alat muat, satu titik muat, satu titik buang, dan truknya.')}
         </p>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <SearchBox value={search} onChange={setSearch} label={tr('Cari fleet, unit, atau operator')} />
           <Button variant="outline" onClick={() => setImporting(true)} disabled={!q.data}>
             <FileSpreadsheet /> {tr('Import Excel')}
           </Button>
@@ -80,9 +88,22 @@ export function FleetSetting() {
             </Button>
           }
         />
+      ) : fleets.length === 0 ? (
+        <EmptyState
+          icon={Search}
+          title={tr('Tidak ada fleet yang cocok')}
+          description={tr(
+            'Kata cari tidak cocok dengan fleet, alat muat, operator, material, atau lokasi. Cari truk di tab Papan.',
+          )}
+          action={
+            <Button variant="secondary" size="sm" onClick={() => setSearch('')}>
+              {tr('Hapus filter')}
+            </Button>
+          }
+        />
       ) : (
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-          {q.data.fleets.map((f) => (
+          {fleets.map((f) => (
             <FleetCardView key={f.id} f={f} onEdit={() => setEditing(f.id)} />
           ))}
         </div>

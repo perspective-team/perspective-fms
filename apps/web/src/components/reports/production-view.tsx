@@ -12,6 +12,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import { api } from '@/lib/api'
 import { localized, tr } from '@/lib/i18n'
 import { chartColor, materialOf, useMaterials } from '@/lib/materials'
+import { labelOf, SUSPECT_REASON } from '@/lib/status'
 import type { ThemeColors } from '@/lib/theme-colors'
 
 type Unit = {
@@ -60,16 +61,6 @@ type CycleRow = {
   source: string
 }
 
-const REASON: Record<string, string> = localized(
-  localized(
-    localized({
-      load_without_dump: 'Muat tanpa buang',
-      dump_without_load: 'Buang tanpa muat',
-      dwell_too_short: 'Durasi muat/buang terlalu singkat',
-      cycle_too_long: 'Siklus lebih dari 120 menit',
-    }),
-  ),
-)
 const SOURCE: Record<string, string> = localized(
   localized(
     localized({
@@ -295,9 +286,7 @@ export function ProductionView() {
                   {d.suspects.map((s) => (
                     <li key={s.id} className="flex items-center justify-between gap-3 px-4 py-2 text-dense">
                       <span className="font-semibold text-ink">{s.unitId}</span>
-                      <span className="flex-1 text-ink-2">
-                        {REASON[s.suspectReason ?? ''] ?? s.suspectReason}
-                      </span>
+                      <span className="flex-1 text-ink-2">{labelOf(SUSPECT_REASON, s.suspectReason)}</span>
                       <span className="tabular text-ink-3">{fmtDateTime(s.dumpEndAt)}</span>
                     </li>
                   ))}

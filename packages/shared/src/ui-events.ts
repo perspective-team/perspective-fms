@@ -26,6 +26,10 @@ export type UnitLite = {
   ovs?: boolean
   /** ritase valid shift berjalan (ikut tiap detik supaya kartu Dispatch naik live) */
   rit: number
+  /** level tangki (% bulat dari kapasitas model), dari sensor level yang sudah dihaluskan; tidak ada = belum ada bacaan */
+  fuel?: number
+  /** level tangki (L), dibulatkan ikut `fuel` supaya hanya berubah per 1% */
+  fuelL?: number
 }
 
 export type ClockEvent = {

@@ -21,6 +21,16 @@ export async function createOrderController(req: Request) {
   return ok(await service.createOrder(await parseJson(req, createOrderSchema), user.userId), 201)
 }
 
+export async function cancelOrderController(rawId: string) {
+  const user = await requireAccess('dispatch')
+  return ok(await service.cancelAssign(idSchema.parse(rawId), user.userId))
+}
+
+export async function unitAssignController(rawUnitId: string) {
+  await requireAccess()
+  return ok(await service.unitAssign(unitIdSchema.parse(rawUnitId)))
+}
+
 export async function previewController(req: Request) {
   await requireAccess('dispatch')
   const sp = new URL(req.url).searchParams

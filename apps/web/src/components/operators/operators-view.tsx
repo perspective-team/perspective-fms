@@ -3,7 +3,8 @@
 import { fmtDateShort } from '@fms/domain'
 import { useQuery } from '@tanstack/react-query'
 import { IdCard, Pencil, Search } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useSearchParams } from 'next/navigation'
+import { useEffect, useMemo, useState } from 'react'
 import { roleLabel } from '@/components/master/master-fields'
 import { PageBody, PageHeader } from '@/components/shell/page-header'
 import { matchesQuery, SearchInput } from '@/components/shell/search-input'
@@ -28,7 +29,10 @@ const NO_FILTER: OperatorFilter = { crew: 'all', role: 'all', photo: 'all' }
 const toolSelect = 'h-8 rounded-control border border-line bg-surface-2 text-dense text-ink'
 
 export function OperatorsView({ canEdit }: { canEdit: boolean }) {
-  const [q, setQ] = useState('')
+  // `?q=` dari Cari cepat mengisi kotak cari (juga saat halaman ini sudah terbuka)
+  const urlQ = useSearchParams().get('q') ?? ''
+  const [q, setQ] = useState(urlQ)
+  useEffect(() => setQ(urlQ), [urlQ])
   const [filter, setFilter] = useState<OperatorFilter>(NO_FILTER)
   const [sort, setSort] = useState<OperatorSort>('name_asc')
   const [editing, setEditing] = useState<OperatorCardData | null>(null)

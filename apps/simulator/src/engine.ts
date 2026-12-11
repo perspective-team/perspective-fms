@@ -106,6 +106,15 @@ export type SimUnit = {
   moodUntil: number
   fleetId: string | null
   pendingFleetId: string | null | undefined
+  /** perintah Next to load yang mengisi `pendingFleetId` (bisa dibatalkan) */
+  pendingLoadOrder?: number | null
+  /**
+   * Titik buang khusus truk (Assign) selama di fleet `fleetId` (id dasar, tanpa alias). Jalur angkut dan kembali
+   * dihitung dari graf. Pindah fleet = tidak berlaku lagi.
+   */
+  dumpOverride?: { fleetId: string; node: string } | null
+  /** Next to dump: titik buang baru dipakai begitu muat berikutnya selesai */
+  pendingDump?: { orderId: number; node: string } | null
   ishomaGroup: 0 | 1
   ishomaPending: boolean
   lastEmit: number
@@ -171,6 +180,16 @@ export function repairTestRun(t: number, since: number): boolean {
 }
 
 /**
+ * Bacaan sensor level tangki (L) seperti fuel sender asli: solar bergoyang saat jalan (sd 1,5% tangki),
+ * sedikit saat diam (sd 0,3%), lalu dikuantisasi per 0,5% tangki dan dibatasi 0..tangki.
+ */
+export function fuelSenderReading(levelL: number, tankL: number, moving: boolean, rng: Rng): number {
+  const step = tankL * 0.005
+  const noisy = levelL + rng.normal(0, tankL * (moving ? 0.015 : 0.003))
+  return Math.round(Math.min(tankL, Math.max(0, Math.round(noisy / step) * step)) * 10) / 10
+}
+
+/**
  * Alias runtime fleet lama (`F1~prev`): truk yang sedang bermuatan saat jalur fleet berubah
  * menyelesaikan siklusnya di jalur lama, lalu pindah ke fleet aslinya (`pendingFleetId`).
  */
@@ -220,6 +239,8 @@ export class SimEngine {
   private readonly worldRng: Rng
   /** RNG terpisah untuk event dashcam supaya gerak unit dan `sim:check` tidak bergeser */
   private readonly dmsRng: Rng
+  /** RNG terpisah untuk noise sensor level tangki, alasan sama dengan `dmsRng` */
+  private readonly senderRng: Rng
   private readonly dashcamUnits: ReadonlySet<string>
   /** jadwal shift (salinan dari Redis); engine tidak menyentuh penahan global */
   private schedule: ShiftSchedule
@@ -237,6 +258,7 @@ export class SimEngine {
     this.simTime = startTime
     this.worldRng = Rng.fromKey(opts.seed, 'world')
     this.dmsRng = Rng.fromKey(opts.seed, 'dms')
+    this.senderRng = Rng.fromKey(opts.seed, 'fuel-sender')
     this.dashcamUnits = new Set(this.world.units.filter((m) => m.devices.dashcam !== null).map((m) => m.id))
     this.syncFleets()
     this.setupUnits()
@@ -575,6 +597,9 @@ export class SimEngine {
         simLoginAt: null,
       }
       u.fuelLevel = u.tankL * rng.range(0.4, 0.95)
+      // titik buang khusus yang tersimpan di DB (Assign sebelum simulator restart)
+      const ov = hauler && fleetId ? this.world.dumpOverrides[m.id] : undefined
+      if (ov && fleetId) u.dumpOverride = { fleetId, node: ov }
       this.units.set(u.id, u)
       idx++
     }
@@ -589,7 +614,7 @@ export class SimEngine {
       const f = this.fleets.get(u.fleetId)
       if (!f) return
       // mulai shift kosong, tersebar di jalur kembali (hot seat di posisi masing-masing)
-      const p = f.ret
+      const p = this.legs(u, f).ret
       u.path = p
       u.d = rng.range(40, Math.max(60, p.lengthM - 200))
       u.loaded = false
@@ -1176,6 +1201,77 @@ export class SimEngine {
 
   // --------------------------------------------------------------- truck
 
+  /** Path antar simpul, null kalau tidak tersambung di graf. */
+  private tryRoute(from: string, to: string): Path | null {
+    try {
+      return this.world.routePath(from, to)
+    } catch {
+      return null
+    }
+  }
+
+  /**
+   * Titik buang + jalur angkut + jalur kembali truk di fleet `f`: titik buang khusus (Assign) kalau ada dan
+   * berlaku di fleet ini, selain itu jalur fleet. Titik buang khusus dari fleet lain (truk sudah pindah) dibuang.
+   */
+  private legs(u: SimUnit, f: FleetRt): { dumpNode: string; haul: Path; ret: Path } {
+    const o = u.dumpOverride
+    if (o && o.fleetId !== baseFleetId(f.id)) u.dumpOverride = null
+    else if (o && o.node !== f.dumpNode) {
+      const haul = this.tryRoute(f.loadNode, o.node)
+      const ret = this.tryRoute(o.node, f.loadNode)
+      if (haul && ret) {
+        this.ensureDump(o.node)
+        return { dumpNode: o.node, haul, ret }
+      }
+      // jalan putus (Site Editor): kembali ke titik buang fleet
+      u.dumpOverride = null
+    }
+    return { dumpNode: f.dumpNode, haul: f.haul, ret: f.ret }
+  }
+
+  /** Simpan titik buang khusus truk untuk fleet sekarang (Next to dump / Dumping langsung). */
+  private setDumpOverride(u: SimUnit, node: string) {
+    if (!u.fleetId) return
+    u.dumpOverride = { fleetId: baseFleetId(u.fleetId), node }
+  }
+
+  /**
+   * Belok ke titik buang `node` dari posisi sekarang: lewat simpul di depan pada path sekarang yang paling dekat
+   * total jaraknya, tanpa lompat posisi. Path tanpa daftar ruas (hasil sambungan): lanjut ke ujung path dulu.
+   */
+  private rerouteTo(u: SimUnit, node: string) {
+    const cur = u.path
+    const g = this.world.graph
+    if (cur && cur.edges.length > 0 && cur.fromNode) {
+      const nodes = g.nodeSequence(cur.edges, cur.fromNode)
+      let along = 0
+      let best: { cost: number; i: number; rest: Path | null } | null = null
+      for (let i = 0; i < nodes.length; i++) {
+        if (i > 0) along += g.edges.get((cur.edges[i - 1] as EdgeRef).edge)?.lengthM ?? 0
+        if (along < u.d) continue
+        const n = nodes[i] as string
+        const rest = n === node ? null : this.tryRoute(n, node)
+        if (n !== node && !rest) continue
+        const cost = along - u.d + (rest?.lengthM ?? 0)
+        if (!best || cost < best.cost) best = { cost, i, rest }
+      }
+      if (best) {
+        const prefix = g.buildPath(
+          `${cur.id}:cut`,
+          cur.edges.slice(0, best.i),
+          cur.fromNode,
+          nodes[best.i] as string,
+        )
+        u.path = splicePath(`${u.id}:dump:${Math.round(this.simTime / 1000)}`, prefix, u.d, true, best.rest)
+        u.d = 0
+        return
+      }
+    }
+    const next = this.tryRoute(this.anchorNode(u), node)
+    if (next) u.path = this.continuePath(u, next)
+  }
+
   private routeToLoader(u: SimUnit) {
     const f = u.fleetId ? this.fleets.get(u.fleetId) : null
     if (!f) {
@@ -1183,7 +1279,8 @@ export class SimEngine {
       return
     }
     const from = this.anchorNode(u)
-    const next = from === f.dumpNode ? f.ret : this.world.routePath(from, f.loadNode)
+    const legs = this.legs(u, f)
+    const next = from === legs.dumpNode ? legs.ret : this.world.routePath(from, f.loadNode)
     u.path = this.continuePath(u, next)
     u.stopAt = null
     u.phase = 'to_loader'
@@ -1293,7 +1390,12 @@ export class SimEngine {
           f.loading = null
           u.loaded = true
           u.payload = this.nominalPayload(u) * Math.min(1.08, Math.max(0.9, u.rng.normal(1, 0.04)))
-          u.path = f.haul
+          // Next to dump: muatan ini (satu kali) dibuang ke titik buang baru
+          if (u.pendingDump) {
+            this.setDumpOverride(u, u.pendingDump.node)
+            u.pendingDump = null
+          }
+          u.path = this.legs(u, f).haul
           u.d = 0
           u.stopAt = null
           u.phase = 'haul'
@@ -1302,7 +1404,14 @@ export class SimEngine {
       }
       case 'haul': {
         if (!f || !u.path) return
-        const dump = this.dumps.get(f.dumpNode)
+        const legs = this.legs(u, f)
+        // titik buang khusus berlaku tapi path masih ke titik lama (mis. lanjut sesudah standby): belok ke sana
+        if (legs.dumpNode !== f.dumpNode && u.path.toNode !== legs.dumpNode && !this.operatorHeld(u)) {
+          this.leaveQueues(u)
+          this.rerouteTo(u, legs.dumpNode)
+          u.stopAt = null
+        }
+        const dump = this.dumps.get(legs.dumpNode)
         const remain = u.path.lengthM - u.d
         if (dump && remain < DUMP_JOIN_M && !dump.queue.includes(u.id) && !dump.occupants.includes(u.id))
           dump.queue.push(u.id)
@@ -1333,18 +1442,22 @@ export class SimEngine {
       case 'dump': {
         u.v = 0
         if (this.simTime < u.phaseUntil) return
-        const dump = f ? this.dumps.get(f.dumpNode) : null
+        const here = f ? this.legs(u, f).dumpNode : null
+        const dump = here ? this.dumps.get(here) : null
         if (dump) dump.occupants = dump.occupants.filter((x) => x !== u.id)
         u.loaded = false
         u.payload = 0
+        // titik buang khusus (Next to dump / Dumping langsung) cuma untuk satu muatan: berikutnya titik buang fleet
+        u.dumpOverride = null
         if (u.pendingFleetId !== undefined) {
           const from = u.fleetId
           u.fleetId = u.pendingFleetId
           u.pendingFleetId = undefined
+          u.pendingLoadOrder = null
           if (from && isAlias(from)) this.dropAliasIfUnused(from)
         }
         if (u.fuelLevel < u.tankL * 0.25) {
-          const from = f?.dumpNode ?? this.anchorNode(u)
+          const from = here ?? this.anchorNode(u)
           u.path = this.world.routePath(from, 'FS')
           u.d = 0
           u.stopAt = null
@@ -1356,8 +1469,9 @@ export class SimEngine {
           return
         }
         const nf = this.fleets.get(u.fleetId)
-        if (nf && nf.dumpNode === f?.dumpNode) {
-          u.path = nf.ret
+        const nextLegs = nf ? this.legs(u, nf) : null
+        if (nextLegs && nextLegs.dumpNode === here) {
+          u.path = nextLegs.ret
           u.d = 0
           u.stopAt = null
           u.phase = 'to_loader'
@@ -1724,6 +1838,8 @@ export class SimEngine {
       msg.fuelInLph = Math.round(fuelIn * 10) / 10
       msg.fuelOutLph = Math.round(fuelOut * 10) / 10
       msg.fuelTotalL = Math.round(u.totalizer * 10) / 10
+      // sensor level tangki ikut paket flow meter (unit tanpa `tank_l` di master tidak dipasang sensor)
+      if (m.tank_l) msg.fuelLevelL = fuelSenderReading(u.fuelLevel, m.tank_l, moving, this.senderRng)
     }
     if (isHauler(u.cls)) {
       if (m.payload_source === 'plm') msg.payload = u.loaded ? Math.round(u.payload * 10) / 10 : 0
@@ -1772,6 +1888,7 @@ export class SimEngine {
         unit.behavior = 'truck'
         if (unit.loaded) {
           unit.pendingFleetId = c.fleetId
+          unit.pendingLoadOrder = null
           return
         }
         if (unit.phase === 'breakdown') {
@@ -1779,6 +1896,7 @@ export class SimEngine {
           this.leaveQueues(unit)
           unit.fleetId = c.fleetId
           unit.pendingFleetId = undefined
+          unit.dumpOverride = null
           if (unit.resume === 'loading' || unit.resume === 'spot' || unit.resume === 'queue_load')
             unit.resume = 'to_loader'
           return
@@ -1786,6 +1904,8 @@ export class SimEngine {
         this.leaveQueues(unit)
         unit.fleetId = c.fleetId
         unit.pendingFleetId = undefined
+        // assignment baru: titik buang fleet lagi
+        unit.dumpOverride = null
         if (!c.fleetId) {
           this.goTo(unit, 'PARK', 'standby')
           return
@@ -1853,8 +1973,15 @@ export class SimEngine {
         // nonaktif: updateLoader membuat excavator standby S06 di tick berikutnya
         return
       }
+      case 'cancel_order':
+        // dispatcher membatalkan: kartu yang belum diterima dibuang, Next to dump/load yang menunggu dilupakan
+        this.pendingOrders = this.pendingOrders.filter((p) => p.cmd.orderId !== c.orderId)
+        if (unit) this.dropDeferred(unit, c.orderId)
+        return
       case 'order': {
         if (!unit) return
+        // perintah terbaru yang berlaku: Next to dump/load sebelumnya batal (web sudah membatalkannya di DB)
+        this.dropDeferred(unit, null, c.orderId)
         if (c.execute) this.executeOrder(unit, c)
         else if (!unit.tablet && !unit.held) {
           // operator tiruan membaca kartu perintah lalu menekan "Terima"
@@ -2097,14 +2224,54 @@ export class SimEngine {
     }
   }
 
+  /**
+   * Lupakan Next to dump/load yang belum berlaku: `orderId` tertentu (Batalkan), atau semua kecuali `keep`
+   * (perintah baru datang). Truk yang masih di alias jalur lama tetap kembali ke fleet aslinya.
+   */
+  private dropDeferred(u: SimUnit, orderId: number | null, keep: number | null = null) {
+    const match = (id: number | null | undefined) =>
+      id != null && id !== keep && (orderId === null || id === orderId)
+    if (match(u.pendingDump?.orderId)) u.pendingDump = null
+    if (match(u.pendingLoadOrder)) {
+      u.pendingFleetId = u.fleetId && isAlias(u.fleetId) ? baseFleetId(u.fleetId) : undefined
+      u.pendingLoadOrder = null
+    }
+  }
+
   /** Jalankan perintah yang sudah diterima operator. */
   private executeOrder(u: SimUnit, c: Extract<SimCommand, { cmd: 'order' }>) {
     // perintah lama yang diterima saat unit rusak tidak boleh menggerakkan unit (assign_fleet cuma pembukuan)
-    if (u.phase === 'breakdown' && c.kind !== 'assign_fleet') return
+    if (u.phase === 'breakdown' && c.kind !== 'assign_fleet' && c.kind !== 'load_now') return
     switch (c.kind) {
       case 'assign_fleet':
+      case 'load_now':
+        // Loading langsung = pindah fleet sekarang (web menolak truk bermuatan)
         this.command({ cmd: 'assign_fleet', unitId: u.id, fleetId: c.fleetId ?? null })
         return
+      case 'next_dump':
+        // operator membuang muatan berikutnya ke titik baru: berlaku begitu muat berikutnya selesai
+        if (c.dumpNode) u.pendingDump = { orderId: c.orderId, node: c.dumpNode }
+        return
+      case 'next_load':
+        // pindah excavator sesudah buang berikutnya (jalur `pendingFleetId` yang sama dengan pindah fleet bermuatan)
+        if (!c.fleetId) return
+        u.behavior = 'truck'
+        u.pendingFleetId = c.fleetId
+        u.pendingLoadOrder = c.orderId
+        return
+      case 'dump_now': {
+        if (!c.dumpNode || !u.loaded) return
+        this.setDumpOverride(u, c.dumpNode)
+        u.pendingDump = null
+        // sedang angkut: keluar antrian buang lama, belok ke titik buang baru dari posisi sekarang
+        if (u.phase === 'haul' || u.phase === 'queue_dump') {
+          this.leaveQueues(u)
+          this.rerouteTo(u, c.dumpNode)
+          u.stopAt = null
+          u.phase = 'haul'
+        }
+        return
+      }
       case 'go_to':
         // perjalanan ke tujuan dihitung Operasi (worker mencatat Standby S06 saat tiba)
         if (u.status !== 'operating') this.setOpStatus(u, 'operating', null)
@@ -2163,6 +2330,10 @@ export class SimEngine {
       const m = this.world.units.find((x) => x.id === u.id)
       if (!m) continue
       u.offlineUntil = 0
+      // Assign dilupakan: titik buang fleet lagi (DB juga dikembalikan Reset demo)
+      u.dumpOverride = null
+      u.pendingDump = null
+      u.pendingLoadOrder = null
       if (u.held) {
         // operator roster shift ini kembali memegang unit (selama ditahan operatorId tidak diganti)
         u.operatorId = m.operators[this.crew(this.simTime)] ?? null

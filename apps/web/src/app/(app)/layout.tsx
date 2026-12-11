@@ -56,6 +56,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         user={{ name: user.name, role: user.role }}
         siteName={cfg.site.name}
         canSetWeather={canAccess(access, user.role, 'dispatch')}
+        menuKeys={items.map((i) => i.key)}
       />
       <div className="flex min-h-0 flex-1 print:block">
         <Rail items={items} />

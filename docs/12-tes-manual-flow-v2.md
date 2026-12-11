@@ -62,7 +62,14 @@ Checklist buat dicoba tangan sebelum merge. Semua fitur ini sudah lulus tes otom
 - [ ] Peta Live, arahkan kursor ke unit: kartu hover menampilkan operator (nama penuh) dan durasi kerja jam:menit:detik yang berdetak. Operator "terjadwal" tanpa durasi.
 - [ ] Peta Live: status terbaca dari cincin warna di bawah truk + lencana (jam pasir Delay, jeda Standby, kunci pas Breakdown), unit terpilih bercincin tebal + halo walau truk bergerombol. Legenda cocok.
 - [ ] Peta Live, muat ulang halaman: peta ditutup "Menyiapkan peta" (ikon berputar, EN "Preparing map") sampai gaya peta, area kerja, dan jalan siap, lalu hilang dan unit tampil. Tidak ada peta setengah jadi. Kalau peta gagal dimuat: pesan error, bukan ikon berputar terus.
+- [ ] Peta Live, Level BBM: pilih truk, baris "Level BBM" menampilkan mis. `62% (471 L)`; di bawah 25% kuning + "Rendah"; unit tanpa sensor tangki `-`; mode EN "Fuel level".
+- [ ] Peta Live, Nama area: Layer > "Nama area" default nyala; nama area muat/buang/fasilitas tampil dari tampilan seluruh site, kotak antri dan zona speed mulai zoom 16; terbaca di tema gelap dan terang; dimatikan = hilang; ganti nama area di Site Editor, nama di peta ikut berubah tanpa muat ulang.
 - [ ] Kehadiran (`/attendance`): kartu tepat waktu/telat/absen, filter, laci per operator ikut berubah saat operator login atau keluar, Export Excel.
+- [ ] Laporan > P2H & kesiapan kerja: isi P2H dengan satu poin X dan form bugar "tidur kurang dari 6 jam" di tablet, lalu periode Hari ini: baris operator itu Gagal, Jumlah temuan 1, Temuan berisi label + alasan, Kesiapan kerja Belum fit, jam sesuai zona tampilan. Ringkasan menghitung % P2H selesai. Export Excel, Export CSV, dan Cetak berisi baris yang sama.
+- [ ] Laporan > P2H & kesiapan kerja, klik baris operator yang sudah P2H (atau Tab ke namanya lalu Enter): laci Rincian P2H terbuka dengan hasil, waktu P2H, unit, HM awal, formulir, temuan, tabel checklist per bagian (Baik / Rusak + alasan, chip kode bahaya), dan jawaban form bugar Ya/Tidak (berisiko bertanda !). Baris operator simulasi: "Rincian checklist tidak tersedia". Baris Belum P2H tanpa sesi tidak bisa diklik. Esc menutup laci.
+- [ ] Laporan, semua jenis: kotak "Cari di tabel laporan" (mis. kode unit) menyaring baris semua tabel kecuali Ringkasan; kata yang tidak ada = "Tidak ada baris yang cocok". Klik header kolom: panah naik, klik lagi turun, klik ketiga urutan asli (angka dan tanggal urut benar, DT-9 sebelum DT-10, sel kosong di bawah). Export Excel/CSV tetap semua baris urutan asli; Cetak tetap semua baris.
+- [ ] Laporan, tidak ada kode mentah: Breakdown & ketersediaan dan Jam kerja unit kolom Kelas = "Dump truck"/"Excavator" (bukan dump_truck), Overspeed kolom Status = Baru/Diterima/Sudah dibina/Ditutup, Ritase > Perlu dicek kolom Alasan = "Muat tanpa buang" dst, kolom Material = nama material. Cek juga di Excel, CSV, dan mode EN. Master Data > Jalan kolom Jenis = Haul/Ramp/Akses (bukan haul/dump_ramp).
+- [ ] Laporan, semua jenis: Export CSV terunduh (`laporan-...csv`), dibuka di Excel huruf Indonesia rapi (BOM), tiap tabel jadi bagian berjudul dipisah baris kosong. Excel berlokal Indonesia yang memecah kolom salah: buka lewat Data > From Text/CSV, pemisah koma.
 - [ ] Operator (`/operators`, `make migrate` atau `make restart` dulu kalau DB sudah ada): kartu dengan inisial; login admin, klik kartu, unggah foto dari HP/laptop (JPG/PNG/WebP, dipotong persegi), foto tampil di kartu dan di baris Operator detail unit saat operator login; NIK ganda ditolak dengan pesan jelas, NIK 3 karakter ditolak; hapus foto kembali ke inisial; login safety: kartu tidak bisa diklik.
 - [ ] Dispatch: lencana Siap / belum diakui di kartu truk.
 - [ ] Dispatch > Setting fleet (editor = dialog besar di tengah, peta rute di kanan): buat fleet baru (pilih excavator di Front loading, material, Dumping point), peta rute + angka perencanaan muncul, simpan, truk pindah. Kartu memuat Front loading (excavator + area muat), Operator, Dumping point, Material, Jarak angkut, Hauler (jumlah truk + muatan per rit), Produksi shift (tanpa Rute). Ubah fleet lama: Front loading terkunci, truk dipindah lewat dua daftar "Hauler tersedia" dan "Di fleet ini".
@@ -197,6 +204,13 @@ Halaman control room lain (jalankan `make seed` dulu supaya truk cadangan DT-108
 - [ ] Truk breakdown: "Cari pengganti", "Perintah: ..." dan "Belum diterima" tampil utuh, turun ke baris kedua kalau tidak muat (tidak ada lagi "Bel...").
 - [ ] Lebar 1280, 1440, 1920: kolom 256 px, kolom Tanpa assignment 236 px, papan menggulir mendatar kalau kolom tidak muat; halaman tidak ikut menggulir mendatar.
 
+## Meeting 6 Des: pencarian Dispatch
+
+- [ ] Dispatch > Papan, kotak "Cari fleet, truk, atau operator": ketik kode truk (mis. `dt-204`, huruf kecil): cuma kolom fleet truk itu yang tampil, isinya truk itu saja, label "Hauler (1 dari n)", URL dapat `?q=`. Ketik nama fleet, material, nama front loading, Dumping point, atau pit: kolom fleet tampil utuh. Nama operator truk juga cocok. Kolom Tanpa assignment ikut tersaring. Kata yang tidak cocok apa pun: "Tidak ada fleet atau truk yang cocok" + "Hapus filter". Tombol X "Hapus pencarian" mengembalikan semua. Geser truk dan menu perintah tetap jalan selama mencari.
+- [ ] Dispatch > Setting fleet, kotak "Cari fleet, unit, atau operator": nama/kode fleet, material, front loading, atau Dumping point menyaring kartu fleet. Kode truk tidak dicocokkan: ketik `02`, Fleet EX-01/02/03 tidak muncul cuma karena DT-102/202/302.
+- [ ] Setting fleet > Ubah, bagian Hauler: kotak "Cari kode, model, fleet, atau status truk", klik kotaknya: garis fokus utuh, pinggir kiri tidak terpotong. Ketik `dt103`: DT-103 ketemu, judul jadi "Di fleet ini (1 dari n)" / "Hauler tersedia (0 dari n)" + "Tidak ada yang cocok". Tambah/keluarkan truk saat mencari tetap jalan; hapus kata cari lalu Simpan: isi fleet sesuai yang dipilih, bukan cuma yang tampil.
+- [ ] Dispatch > Papan di layar laptop (tinggi >= 720 px): scroll daftar truk yang panjang (kartu truk tidak gepeng, nama operator tidak tertimpa), kartu info kolom (Front loading sampai MF) tetap di atas. Geser truk antar kolom dan menu perintah truk tetap jalan dan tidak tertutup kartu info. Tidak ada yang cocok: "Tidak ada fleet yang cocok" + "Hapus filter". Pindah tab Papan/Setting fleet: kata cari ikut.
+
 ## Feedback 8 Nov: titik henti dan import fleet
 
 - [ ] G-9 Site Editor: klik Area Disposal Timur 1 (grup Processor), form punya "Titik henti truk" berisi "Otomatis (DP_T1)" dan simpul di dalam/dekat area. Ubah bentuk sampai area mencakup simpul lain (mis. DT_IN), Simpan, lalu pilih simpul itu dan Simpan: dialog "Hitung ulang rute fleet?" menyebut Fleet EX-01 dan jumlah truk. Batal = tidak ada yang berubah. Konfirmasi: toast "Rute fleet F1 dihitung ulang", Setting fleet menampilkan jarak angkut baru, truk F1 dapat perintah penyegaran di tablet, truk simulasi berhenti buang di simpul baru. Pilih "Otomatis" lagi: rute kembali ke DP_T1. Simpul yang tidak tersambung road: pesan jelas, tidak tersimpan.
@@ -226,6 +240,31 @@ Butuh service `mapconv` jalan (`make up`, atau `make dev` yang menyalakannya lew
 - [ ] Tablet tanpa login control room: tile peta dasar tetap termuat (cookie tablet). Buka `/api/map/tiles/<id>/15/0/0` di jendela tanpa login: 401.
 - [ ] Mode EN: semua teks tab Peta berbahasa Inggris.
 - [ ] Server (setelah `make up-prod`, tes dulu di lokal): `make ps` menunjukkan `mapconv` running, volume `site_maps` ada (`docker volume ls`). `SITE_PROFILE=wbn make seed-prod` tidak menghapus peta yang aktif.
+
+## Assign dari detail unit (6 Des, branch `feat/unit-assign`)
+
+Butuh migration `20261206000000_unit_assign.sql` (`make migrate` atau `make reset`). Otomatis: `pnpm e2e e2e/unit-assign.spec.ts`.
+
+- [ ] Login `dispatcher`, Unit > DT-103: tombol footer "Assign" (unit support tetap "Dispatch"). Dialog "Penugasan baru DT-103": baris "Sekarang: loading <nama fleet>, dumping ...", empat pilihan. Truk kosong: Dumping langsung mati; truk bermuatan: Loading langsung mati. Daftar area dumping tidak memuat titik buang yang sedang berlaku, daftar fleet tidak memuat fleet sekarang. Buka daftar: kolom cari paling atas menyaring pilihan; kata yang tidak cocok = "Tidak ada yang cocok"; ganti jenis penugasan lalu buka lagi: kolom cari kosong.
+- [ ] Next to dump ke area lain: toast "Penugasan terkirim", baris "Menunggu selesai loading: dumping ke ..." di detail unit, panel unit Peta Live, dan kartu tablet. Truk bermuatan tetap buang di titik lama dulu. Setelah loading berikutnya selesai: baris menunggu hilang, Dumping menampilkan area baru "(diubah)", garis rute tablet dan rute truk ke area baru, ritase tercatat di area baru. Sesudah buang di area baru, Dumping kembali ke titik buang fleet (tanpa "(diubah)") dan rit berikutnya ke titik lama.
+- [ ] Next to load ke fleet lain saat truk kosong menuju front: truk tetap muat di front lama, buang, lalu baru pindah fleet. "(diubah)" hilang (titik buang kembali ke titik buang fleet baru).
+- [ ] Loading langsung saat bermuatan dan Dumping langsung saat kosong lewat API: 409 dengan pesan Bahasa Indonesia. Dumping langsung saat angkut: truk belok dari posisi sekarang, tanpa lompat, lalu muatan berikutnya kembali ke titik buang fleet.
+- [ ] Kirim penugasan baru saat ada yang menunggu: dialog konfirmasi "Ganti penugasan yang menunggu?"; yang lama jadi Dibatalkan di papan Dispatch. "Batalkan" di baris menunggu: toast "Penugasan dibatalkan", baris hilang di semua layar, truk tidak berubah rute. Batalkan dua kali (dua tab): yang kedua 409.
+- [ ] Log aktivitas (login `developer`): "Kirim penugasan unit" dan "Batalkan penugasan unit". Reset demo: semua "(diubah)" hilang.
+
+## Cari cepat (Ctrl/Cmd K)
+
+Otomatis: `pnpm e2e e2e/quick-search.spec.ts`.
+
+- [ ] Login `dispatcher`, halaman mana pun: tekan `Ctrl+K` (Mac `Cmd+K`): dialog Cari cepat terbuka, kursor langsung di kotak cari. Kotak kosong: semua menu yang ada di rail. Tombol "Cari" di bar atas membuka dialog yang sama (layar >= 1280 px: tombol lebar bertuliskan "Cari menu, unit, operator, fleet, area"), petunjuk `⌘K` di Mac dan `Ctrl K` di Windows.
+- [ ] Ketik `dt103` lalu `dt-103`: DT-103 paling atas di grup Unit, dengan kelas dan model. Enter: pindah ke `/units/DT-103`, dialog tertutup. Panah bawah/atas memindah sorotan, klik juga membuka.
+- [ ] Ketik nama atau NIK operator: grup Operator, Enter membuka Operator dengan kotak cari terisi id operator itu (satu kartu).
+- [ ] Ketik nama fleet atau kode fleet atau nama front (mis. `F1`): grup Fleet, Enter membuka Dispatch > Setting fleet terfilter fleet itu (kotak "Cari fleet, unit, atau operator" terisi nama fleet), juga kalau Dispatch sudah terbuka; hapus isi kotak: semua fleet tampil lagi.
+- [ ] Ketik nama area (mis. nama area front): grup Area, Enter membuka Site Monitoring, geofence itu terpilih di daftar dan peta zoom ke sana.
+- [ ] Ketik `zzzz`: "Tidak ada hasil". Esc menutup dialog. Saat data pertama kali dimuat: skeleton, bukan "Tidak ada hasil".
+- [ ] Login `maintenance`: cari nama operator atau fleet: grup Operator, Fleet, dan Area tidak pernah muncul, grup Menu cuma menu rail role itu.
+- [ ] Mode EN: tombol "Search", placeholder dan label grup berbahasa Inggris, "No results".
+- [ ] `/tablet`: `Ctrl+K` tidak membuka apa pun.
 
 ## Keputusan yang masih menunggu
 

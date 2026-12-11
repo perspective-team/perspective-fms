@@ -120,6 +120,17 @@ describe.skipIf(skip)('repo fleet', () => {
       expect(w.assignments['DT-305']).toBeNull()
       expect(w.payloads['HD785-7']?.OB).toBe(40)
       expect(w.fleets.find((f) => f.id === 'F5')?.active).toBe(false)
+      expect(w.dumpOverrides?.['DT-101']).toBeUndefined()
+    })
+  })
+
+  it('loadFleetWorld memuat titik buang khusus truk (simpul geofence)', async () => {
+    await withRollback(async (sql) => {
+      await prepare(sql)
+      await sql`UPDATE fleet_assignment SET dump_geofence_id = 'GF-DZ-B1'
+                WHERE unit_id = 'DT-101' AND ended_at IS NULL`
+      const w = await loadFleetWorld(sql)
+      expect(w.dumpOverrides?.['DT-101']).toBe('DP_B1')
     })
   })
 

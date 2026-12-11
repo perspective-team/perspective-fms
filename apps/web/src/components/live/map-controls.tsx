@@ -13,6 +13,7 @@ const LAYER_LABEL: Record<LayerGroup, string> = localized(
   localized(
     localized({
       geofences: 'Geofence (muat, buang, zona)',
+      areaLabels: 'Nama area',
       roads: 'Jalan & batas speed',
       km: 'Patok KM',
       contours: 'Kontur',
