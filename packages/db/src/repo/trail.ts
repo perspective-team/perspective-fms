@@ -24,6 +24,11 @@ export type TrailRow = {
   /** lintasan per unit di `units` (urutan sama) */
   unitN: number[]
   fleets: string[]
+  /**
+   * Ujung garis untuk peta [lon1, lat1, lon2, lat2]: sel / TRAIL_GRID, digeser ke titik terdekat di road kalau sel itu
+   * dekat road, supaya garis tidak bertangga di zoom dekat. Sel yang sama selalu jatuh ke titik yang sama.
+   */
+  pts: [number, number, number, number]
 }
 
 const H = 3_600_000
@@ -191,10 +196,23 @@ async function trailIn(
     ), u AS (
       SELECT x1, y1, x2, y2, unit_id, min(fleet_id) AS fleet_id, sum(n) AS n
       FROM s GROUP BY x1, y1, x2, y2, unit_id
+    ), f AS (
+      SELECT x1, y1, x2, y2, sum(n)::int AS n, count(*)::int AS nu,
+             (array_agg(unit_id ORDER BY n DESC, unit_id))[1:6] AS units,
+             (array_agg(n::int ORDER BY n DESC, unit_id))[1:6] AS unit_n,
+             coalesce(array_agg(DISTINCT fleet_id) FILTER (WHERE fleet_id IS NOT NULL), '{}') AS fleets
+      FROM u GROUP BY x1, y1, x2, y2
+    ), k AS (
+      SELECT DISTINCT v.x, v.y, ST_SetSRID(ST_MakePoint(v.x::float8 / ${TRAIL_GRID}, v.y::float8 / ${TRAIL_GRID}), 4326) AS g
+      FROM f, LATERAL (VALUES (x1, y1), (x2, y2)) v(x, y)
+    ), p AS (
+      SELECT k.x, k.y, coalesce(r.g, k.g) AS g FROM k LEFT JOIN LATERAL (
+        SELECT ST_ClosestPoint(rs.geom, k.g) AS g FROM road_segment rs
+        WHERE rs.is_active AND ST_DWithin(rs.geom, k.g, ${cell / TRAIL_GRID})
+        ORDER BY rs.geom <-> k.g LIMIT 1
+      ) r ON true
     )
-    SELECT x1, y1, x2, y2, sum(n)::int AS n, count(*)::int AS nu,
-           (array_agg(unit_id ORDER BY n DESC, unit_id))[1:6] AS units,
-           (array_agg(n::int ORDER BY n DESC, unit_id))[1:6] AS unit_n,
-           coalesce(array_agg(DISTINCT fleet_id) FILTER (WHERE fleet_id IS NOT NULL), '{}') AS fleets
-    FROM u GROUP BY x1, y1, x2, y2 ORDER BY x1, y1, x2, y2`
+    SELECT f.*, ARRAY[ST_X(p1.g), ST_Y(p1.g), ST_X(p2.g), ST_Y(p2.g)] AS pts
+    FROM f JOIN p p1 ON p1.x = f.x1 AND p1.y = f.y1 JOIN p p2 ON p2.x = f.x2 AND p2.y = f.y2
+    ORDER BY x1, y1, x2, y2`
 }

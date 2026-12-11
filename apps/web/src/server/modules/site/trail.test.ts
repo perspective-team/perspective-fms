@@ -42,12 +42,13 @@ describe('trailGeoJSON', () => {
         units: ['DT-101', 'DT-102'],
         unitN: [4, 3],
         fleets: ['F1'],
+        pts: [116.85, -0.6012, 116.85012, -0.60108],
       },
     ])
     expect(fc.features).toHaveLength(1)
     expect(fc.features[0]?.geometry.coordinates).toEqual([
       [116.85, -0.6012],
-      [116.8501, -0.6011],
+      [116.85012, -0.60108],
     ])
     expect(fc.features[0]?.properties).toEqual({
       n: 7,
@@ -71,6 +72,11 @@ describe('trailGeoJSON', () => {
 const T0 = new Date('2020-01-01T00:00:00Z')
 const at = (s: number) => new Date(T0.getTime() + s * 1000)
 const cell = (x: number, y: number): [number, number] => [(1168500 + x) / 1e4, (-6200 + y) / 1e4]
+// titik tes ~70 m dari road terdekat: ujung garis = sel / grid, tidak digeser
+const offRoad = <T extends { x1: number; y1: number; x2: number; y2: number }>(r: T) => ({
+  ...r,
+  pts: [r.x1 / 1e4, r.y1 / 1e4, r.x2 / 1e4, r.y2 / 1e4],
+})
 
 async function seed(sql: Db) {
   const pts: [string, number, [number, number]][] = [
@@ -112,30 +118,32 @@ describe.skipIf(!ready)('trailSegments (DB)', () => {
       await seed(sql)
       return trailSegments(at(-60), at(120), null)
     })
-    expect(rows).toEqual([
-      {
-        x1: 1168500,
-        y1: -6200,
-        x2: 1168501,
-        y2: -6200,
-        n: 2,
-        nu: 2,
-        units: ['DT-101', 'DT-102'],
-        unitN: [1, 1],
-        fleets: ['F1'],
-      },
-      {
-        x1: 1168505,
-        y1: -6195,
-        x2: 1168505,
-        y2: -6194,
-        n: 1,
-        nu: 1,
-        units: ['DT-101'],
-        unitN: [1],
-        fleets: [],
-      },
-    ])
+    expect(rows).toEqual(
+      [
+        {
+          x1: 1168500,
+          y1: -6200,
+          x2: 1168501,
+          y2: -6200,
+          n: 2,
+          nu: 2,
+          units: ['DT-101', 'DT-102'],
+          unitN: [1, 1],
+          fleets: ['F1'],
+        },
+        {
+          x1: 1168505,
+          y1: -6195,
+          x2: 1168505,
+          y2: -6194,
+          n: 1,
+          nu: 1,
+          units: ['DT-101'],
+          unitN: [1],
+          fleets: [],
+        },
+      ].map(offRoad),
+    )
   })
 
   it('saring fleet lewat penugasan yang aktif pada ts', async () => {
@@ -143,18 +151,20 @@ describe.skipIf(!ready)('trailSegments (DB)', () => {
       await seed(sql)
       return trailSegments(at(-60), at(120), 'F1')
     })
-    expect(rows).toEqual([
-      {
-        x1: 1168500,
-        y1: -6200,
-        x2: 1168501,
-        y2: -6200,
-        n: 1,
-        nu: 1,
-        units: ['DT-101'],
-        unitN: [1],
-        fleets: ['F1'],
-      },
-    ])
+    expect(rows).toEqual(
+      [
+        {
+          x1: 1168500,
+          y1: -6200,
+          x2: 1168501,
+          y2: -6200,
+          n: 1,
+          nu: 1,
+          units: ['DT-101'],
+          unitN: [1],
+          fleets: ['F1'],
+        },
+      ].map(offRoad),
+    )
   })
 })

@@ -54,28 +54,32 @@ describe.skipIf(skip)('trail_hourly', () => {
       expect(hours.map((r) => r.h.getTime())).toEqual([H1 - 3_600_000, H1])
       expect(await trailSegments(sql, from, to, null)).toEqual(raw)
       expect(await trailSegments(sql, from, to, 'F1')).toEqual(rawF1)
-      expect(raw).toContainEqual({
-        x1: 1168500,
-        y1: -6200,
-        x2: 1168501,
-        y2: -6200,
-        n: 2,
-        nu: 2,
-        units: ['DT-101', 'DT-102'],
-        unitN: [1, 1],
-        fleets: ['F1'],
-      })
-      expect(rawF1).toContainEqual({
-        x1: 1168500,
-        y1: -6200,
-        x2: 1168501,
-        y2: -6200,
-        n: 1,
-        nu: 1,
-        units: ['DT-101'],
-        unitN: [1],
-        fleets: ['F1'],
-      })
+      expect(raw).toContainEqual(
+        expect.objectContaining({
+          x1: 1168500,
+          y1: -6200,
+          x2: 1168501,
+          y2: -6200,
+          n: 2,
+          nu: 2,
+          units: ['DT-101', 'DT-102'],
+          unitN: [1, 1],
+          fleets: ['F1'],
+        }),
+      )
+      expect(rawF1).toContainEqual(
+        expect.objectContaining({
+          x1: 1168500,
+          y1: -6200,
+          x2: 1168501,
+          y2: -6200,
+          n: 1,
+          nu: 1,
+          units: ['DT-101'],
+          unitN: [1],
+          fleets: ['F1'],
+        }),
+      )
       // sel 2x2: ruas di dalam satu sel gabungan hilang, ruas antar sel tetap
       expect(await trailSegments(sql, from, to, null, 2)).toEqual([
         {
@@ -88,6 +92,8 @@ describe.skipIf(skip)('trail_hourly', () => {
           units: ['DT-101'],
           unitN: [1],
           fleets: ['F1'],
+          // jauh dari road: ujung = sel / grid
+          pts: [116.85, -0.62, 116.8502, -0.62],
         },
       ])
       // diulang: tidak menggandakan
@@ -98,26 +104,30 @@ describe.skipIf(skip)('trail_hourly', () => {
   }, 20_000)
 
   it('titik dekat road ditempel dan ikut tikungan road, titik jauh tetap garis lurus', async () => {
-    // road berbentuk L di luar site: sel (0,0) -> (10,0) -> (10,10), basis X0/Y0
+    // road berbentuk L di luar site, 0,3 sel dari tengah sel: (0; 0,3) -> (10,3; 0,3) -> (10,3; 10), basis X0/Y0
     const X0 = 1169000
     const Y0 = -7000
+    const deg = (x: number, y: number) => [(X0 + x) / 1e4, (Y0 + y) / 1e4] as const
     const rows = await withRollback(async (tx) => {
       const pt = (x: number, y: number) =>
-        tx`ST_SetSRID(ST_MakePoint(${(X0 + x) / 1e4}, ${(Y0 + y) / 1e4}), 4326)`
+        tx`ST_SetSRID(ST_MakePoint(${deg(x, y)[0]}, ${deg(x, y)[1]}), 4326)`
       await tx`INSERT INTO road_node (id, kind, name, geom) VALUES
-        ('TST-A', 'junction', 'Tes A', ${pt(0, 0)}), ('TST-B', 'junction', 'Tes B', ${pt(10, 10)})`
+        ('TST-A', 'junction', 'Tes A', ${pt(0, 0.3)}), ('TST-B', 'junction', 'Tes B', ${pt(10.3, 10)})`
       await tx`INSERT INTO road_segment (id, road_code, road_name, from_node, to_node, kind, length_m, speed_limit_kmh, geom)
         VALUES ('TST-1', 'TST', 'Tes', 'TST-A', 'TST-B', 'haul', 220, 40,
-                ST_MakeLine(ARRAY[${pt(0, 0)}, ${pt(10, 0)}, ${pt(10, 10)}]))`
-      // 4,4 m dari road: (2; 0,4) dan (10,4; 5) di road yang sama, lalu (30; 5) jauh dari road
+                ST_MakeLine(ARRAY[${pt(0, 0.3)}, ${pt(10.3, 0.3)}, ${pt(10.3, 10)}]))`
+      // 3,3 m dari road: (2; 0,6) dan (10,6; 5) di road yang sama, lalu (30; 5) jauh dari road
       for (const [s, x, y] of [
-        [0, 2, 0.4],
-        [5, 10.4, 5],
+        [0, 2, 0.6],
+        [5, 10.6, 5],
         [10, 30, 5],
       ] as const)
         await tx`INSERT INTO telemetry (unit_id, ts, geom, speed_kmh) VALUES ('DT-101', ${at(s)}, ${pt(x, y)}, 20)`
       return trailSegments(tx, at(-1), at(60), null)
     })
+    // ujung garis: sel dekat road digeser ke titik terdekat di road, sel jauh tetap tengah sel
+    const onRoad = (x: number, y: number) =>
+      x <= 10 && y === 0 ? deg(x, 0.3) : x === 10 ? deg(10.3, y) : deg(x, y)
     const seg = (x1: number, y1: number, x2: number, y2: number) => ({
       x1: X0 + x1,
       y1: Y0 + y1,
@@ -128,6 +138,7 @@ describe.skipIf(skip)('trail_hourly', () => {
       units: ['DT-101'],
       unitN: [1],
       fleets: [],
+      pts: [...onRoad(x1, y1), ...onRoad(x2, y2)].map((v) => expect.closeTo(v, 9)),
     })
     expect(rows).toEqual([
       ...Array.from({ length: 8 }, (_, i) => seg(2 + i, 0, 3 + i, 0)),
