@@ -21,6 +21,8 @@ export type TrailRow = {
   n: number
   nu: number
   units: string[]
+  /** lintasan per unit di `units` (urutan sama) */
+  unitN: number[]
   fleets: string[]
 }
 
@@ -139,7 +141,8 @@ export async function trailSegments(
       FROM s GROUP BY x1, y1, x2, y2, unit_id
     )
     SELECT x1, y1, x2, y2, sum(n)::int AS n, count(*)::int AS nu,
-           (array_agg(unit_id ORDER BY n DESC, unit_id))[1:3] AS units,
+           (array_agg(unit_id ORDER BY n DESC, unit_id))[1:6] AS units,
+           (array_agg(n::int ORDER BY n DESC, unit_id))[1:6] AS unit_n,
            coalesce(array_agg(DISTINCT fleet_id) FILTER (WHERE fleet_id IS NOT NULL), '{}') AS fleets
     FROM u GROUP BY x1, y1, x2, y2 ORDER BY x1, y1, x2, y2`
 }

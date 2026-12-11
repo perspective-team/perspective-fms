@@ -18,11 +18,11 @@ export async function getTrail(hours: TrailWindow, fleetId: string | null, now: 
   return { from: from.toISOString(), to: now.toISOString(), hours, fleetId, maxN, geojson }
 }
 
-export type TrailProps = { n: number; nu: number; units: string; fleets: string }
+export type TrailProps = { n: number; nu: number; units: string; unitN: string; fleets: string }
 
 /**
  * Ruas sel grid (bilangan bulat) jadi garis 2 titik. Properti datar (MapLibre tidak menyimpan array di fitur):
- * `units` dan `fleets` dipisah koma.
+ * `units` (maks 6, terbanyak dulu), `unitN` (lintasan tiap unit, urutan sama) dan `fleets` dipisah koma.
  */
 export function trailGeoJSON(rows: TrailRow[]): FeatureCollection<LineString, TrailProps> {
   return {
@@ -36,7 +36,13 @@ export function trailGeoJSON(rows: TrailRow[]): FeatureCollection<LineString, Tr
           [r.x2 / TRAIL_GRID, r.y2 / TRAIL_GRID],
         ],
       },
-      properties: { n: r.n, nu: r.nu, units: r.units.join(','), fleets: r.fleets.join(',') },
+      properties: {
+        n: r.n,
+        nu: r.nu,
+        units: r.units.join(','),
+        unitN: r.unitN.join(','),
+        fleets: r.fleets.join(','),
+      },
     })),
   }
 }

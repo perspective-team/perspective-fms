@@ -62,6 +62,7 @@ describe.skipIf(skip)('trail_hourly', () => {
         n: 2,
         nu: 2,
         units: ['DT-101', 'DT-102'],
+        unitN: [1, 1],
         fleets: ['F1'],
       })
       expect(rawF1).toContainEqual({
@@ -72,11 +73,22 @@ describe.skipIf(skip)('trail_hourly', () => {
         n: 1,
         nu: 1,
         units: ['DT-101'],
+        unitN: [1],
         fleets: ['F1'],
       })
       // sel 2x2: ruas di dalam satu sel gabungan hilang, ruas antar sel tetap
       expect(await trailSegments(sql, from, to, null, 2)).toEqual([
-        { x1: 1168500, y1: -6200, x2: 1168502, y2: -6200, n: 1, nu: 1, units: ['DT-101'], fleets: ['F1'] },
+        {
+          x1: 1168500,
+          y1: -6200,
+          x2: 1168502,
+          y2: -6200,
+          n: 1,
+          nu: 1,
+          units: ['DT-101'],
+          unitN: [1],
+          fleets: ['F1'],
+        },
       ])
       // diulang: tidak menggandakan
       await refreshTrailHourly(sql, at(4200))

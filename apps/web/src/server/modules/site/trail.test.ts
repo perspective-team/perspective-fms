@@ -40,6 +40,7 @@ describe('trailGeoJSON', () => {
         n: 7,
         nu: 2,
         units: ['DT-101', 'DT-102'],
+        unitN: [4, 3],
         fleets: ['F1'],
       },
     ])
@@ -48,7 +49,13 @@ describe('trailGeoJSON', () => {
       [116.85, -0.6012],
       [116.8501, -0.6011],
     ])
-    expect(fc.features[0]?.properties).toEqual({ n: 7, nu: 2, units: 'DT-101,DT-102', fleets: 'F1' })
+    expect(fc.features[0]?.properties).toEqual({
+      n: 7,
+      nu: 2,
+      units: 'DT-101,DT-102',
+      unitN: '4,3',
+      fleets: 'F1',
+    })
   })
 
   it('jendela panjang pakai sel gabungan', () => {
@@ -114,9 +121,20 @@ describe.skipIf(!ready)('trailSegments (DB)', () => {
         n: 2,
         nu: 2,
         units: ['DT-101', 'DT-102'],
+        unitN: [1, 1],
         fleets: ['F1'],
       },
-      { x1: 1168505, y1: -6195, x2: 1168505, y2: -6194, n: 1, nu: 1, units: ['DT-101'], fleets: [] },
+      {
+        x1: 1168505,
+        y1: -6195,
+        x2: 1168505,
+        y2: -6194,
+        n: 1,
+        nu: 1,
+        units: ['DT-101'],
+        unitN: [1],
+        fleets: [],
+      },
     ])
   })
 
@@ -126,7 +144,17 @@ describe.skipIf(!ready)('trailSegments (DB)', () => {
       return trailSegments(at(-60), at(120), 'F1')
     })
     expect(rows).toEqual([
-      { x1: 1168500, y1: -6200, x2: 1168501, y2: -6200, n: 1, nu: 1, units: ['DT-101'], fleets: ['F1'] },
+      {
+        x1: 1168500,
+        y1: -6200,
+        x2: 1168501,
+        y2: -6200,
+        n: 1,
+        nu: 1,
+        units: ['DT-101'],
+        unitN: [1],
+        fleets: ['F1'],
+      },
     ])
   })
 })

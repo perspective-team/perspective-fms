@@ -1,12 +1,13 @@
 'use client'
 
+import { fmtDistance, fmtNumber } from '@fms/domain'
 import { Footprints, Hexagon, Layers, PanelLeftClose, RefreshCw } from 'lucide-react'
 import { type ReactNode, useMemo, useState } from 'react'
 import { create } from 'zustand'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Switch } from '@/components/ui/switch'
-import { tr } from '@/lib/i18n'
+import { localized, tr } from '@/lib/i18n'
 import { type TrailHours, useFleets, type useTrail } from '@/lib/queries'
 import { useStored } from '@/lib/use-stored'
 import { cn } from '@/lib/utils'
@@ -363,10 +364,20 @@ function TrailStatus({ query }: { query: ReturnType<typeof useTrail> }) {
 export type TrailHover = {
   n: number
   nu: number
-  /** maks 3 unit tersering, dipisah koma */
+  /** maks 6 unit tersering, dipisah koma */
   units: string
+  /** lintasan tiap unit di `units`, dipisah koma */
+  unitN: string
   /** id fleet, dipisah koma */
   fleets: string
+  level: 'busy' | 'medium' | 'quiet'
+  /** jalan di bawah kursor, kosong kalau di luar road */
+  road: string
+  roadName: string
+  speedKmh: number | null
+  /** jalur yang ikut disorot: panjang (m) dan jumlah ruas */
+  pathM: number
+  pathSegs: number
   x: number
   y: number
   w: number
@@ -377,15 +388,22 @@ export type TrailHover = {
 const useTrailHover = create<{ hover: TrailHover | null }>(() => ({ hover: null }))
 export const setTrailHover = (hover: TrailHover | null) => useTrailHover.setState({ hover })
 
-const HOVER_MAX_W = 288
+const HOVER_W = 320
+const LEVEL: Record<TrailHover['level'], { label: string; cls: string }> = localized({
+  busy: { label: 'Ramai', cls: 'border-accent-line/60 bg-accent/15 text-accent-text' },
+  medium: { label: 'Sedang', cls: 'border-line bg-surface-3 text-ink' },
+  quiet: { label: 'Sepi', cls: 'border-line bg-surface-2 text-ink-2' },
+})
 
-/** Tooltip saat kursor di atas jejak: unit yang lewat ruas itu, fleet-nya, dan jumlah lintasan. */
+/** Tooltip saat kursor di atas jejak: jalan, keramaian, jalur yang disorot, unit terbanyak lewat, fleet. */
 export function TrailHoverCard() {
   const hover = useTrailHover((s) => s.hover)
   const fleets = useFleets()
   const names = useMemo(() => new Map((fleets.data ?? []).map((f) => [f.id, f.name])), [fleets.data])
   if (!hover?.units) return null
   const units = hover.units.split(',')
+  const counts = hover.unitN.split(',').map(Number)
+  const top = Math.max(1, ...counts.filter(Number.isFinite))
   const more = hover.nu - units.length
   const fleetNames = hover.fleets
     ? hover.fleets
@@ -393,24 +411,80 @@ export function TrailHoverCard() {
         .map((id) => names.get(id) ?? id)
         .join(', ')
     : ''
-  // dekat tepi kanan: tooltip pindah ke kiri kursor
-  const side =
-    hover.x + 16 + HOVER_MAX_W > hover.w ? { right: hover.w - hover.x + 16 } : { left: hover.x + 16 }
-  const top = Math.min(Math.max(8, hover.y - 12), hover.h - 96)
+  const level = LEVEL[hover.level]
+  // dekat tepi kanan: tooltip pindah ke kiri kursor; tinggi kira-kira supaya tidak keluar bawah
+  const side = hover.x + 20 + HOVER_W > hover.w ? { right: hover.w - hover.x + 20 } : { left: hover.x + 20 }
+  const estH = 190 + units.length * 22
+  const topPx = Math.min(Math.max(8, hover.y - 24), Math.max(8, hover.h - estH - 8))
   return (
     <div
       role="tooltip"
-      className="pointer-events-none absolute z-20 w-max rounded-float border border-line bg-surface-1 px-3 py-2 shadow-float"
-      style={{ ...side, top, maxWidth: HOVER_MAX_W }}
+      className="pointer-events-none absolute z-20 flex flex-col rounded-float border border-line bg-surface-1 text-ink shadow-float"
+      style={{ ...side, top: topPx, width: HOVER_W }}
     >
-      <p className="text-label text-ink-3">{tr('Jejak hauler')}</p>
-      <p className="text-dense font-semibold text-ink">
-        {units.join(', ')}
-        {more > 0 ? <span className="font-normal text-ink-2"> {tr('+{0} unit lain', more)}</span> : null}
-      </p>
+      <div className="flex items-start justify-between gap-3 px-4 pt-3 pb-2.5">
+        <div className="min-w-0">
+          <p className="text-label font-medium tracking-wide text-ink-3 uppercase">{tr('Jejak hauler')}</p>
+          {hover.road ? (
+            <p className="truncate text-ui font-semibold">
+              {hover.road}
+              {hover.roadName ? <span className="font-normal text-ink-2"> {hover.roadName}</span> : null}
+            </p>
+          ) : (
+            <p className="text-ui font-semibold">{tr('Di luar road')}</p>
+          )}
+          {hover.speedKmh != null ? (
+            <p className="tabular text-label text-ink-2">
+              {tr('Batas {0} km/jam', fmtNumber(hover.speedKmh))}
+            </p>
+          ) : null}
+        </div>
+        <span className={cn('shrink-0 rounded-full border px-2 py-0.5 text-label font-medium', level.cls)}>
+          {level.label}
+        </span>
+      </div>
+
+      <dl className="tabular grid grid-cols-3 border-y border-line">
+        <Stat label={tr('lintasan')} value={fmtNumber(hover.n)} />
+        <Stat label={tr('unit lewat')} value={fmtNumber(hover.nu)} />
+        <Stat label={tr('jalur disorot')} value={fmtDistance(hover.pathM)} />
+      </dl>
+
+      <div className="flex flex-col gap-1.5 px-4 py-3">
+        <p className="text-label text-ink-3">{tr('Unit terbanyak lewat')}</p>
+        <ul className="flex flex-col gap-1">
+          {units.map((u, i) => {
+            const c = counts[i] ?? 0
+            return (
+              <li key={u} className="grid grid-cols-[4.5rem_1fr_2.5rem] items-center gap-2 text-dense">
+                <span className="font-semibold">{u}</span>
+                <span className="h-1.5 overflow-hidden rounded-full bg-surface-3">
+                  <span
+                    className="block h-full rounded-full bg-accent"
+                    style={{ width: `${(c / top) * 100}%` }}
+                  />
+                </span>
+                <span className="tabular text-right text-ink-2">{tr('{0}x', fmtNumber(c))}</span>
+              </li>
+            )
+          })}
+        </ul>
+        {more > 0 ? <p className="text-label text-ink-2">{tr('+{0} unit lain', more)}</p> : null}
+      </div>
+
       {/* nama fleet sudah memuat kata "Fleet" (mis. Fleet EX-01) */}
-      {fleetNames ? <p className="text-label text-ink-2">{fleetNames}</p> : null}
-      <p className="text-label text-ink-2 tabular-nums">{tr('{0} lintasan', hover.n)}</p>
+      {fleetNames ? (
+        <p className="border-t border-line px-4 py-2.5 text-label text-ink-2">{fleetNames}</p>
+      ) : null}
+    </div>
+  )
+}
+
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex flex-col gap-0.5 border-line px-4 py-2.5 not-first:border-l">
+      <dd className="text-section font-semibold text-ink">{value}</dd>
+      <dt className="text-label text-ink-3">{label}</dt>
     </div>
   )
 }
