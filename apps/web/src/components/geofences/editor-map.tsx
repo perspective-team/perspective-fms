@@ -560,17 +560,16 @@ export function EditorMap(props: Props) {
             'line-opacity': byLnN(0.45, 0.7, 0.95),
           },
         },
-        // jalur yang di-hover: pendar lebar berdenyut + garis terang di atasnya
+        // jalur yang di-hover (jejak lain disembunyikan): casing gelap + garis terang di atasnya
         {
-          id: 'trail-pulse',
+          id: 'trail-path-casing',
           type: 'line',
           source: 'trail-path',
           layout: { 'line-cap': 'round', 'line-join': 'round' },
           paint: {
-            'line-color': c.accent,
-            'line-width': ['interpolate', ['linear'], ['zoom'], 15, 7, 19, 16] as unknown as number,
-            'line-blur': 3,
-            'line-opacity': 0.5,
+            'line-color': c.bg,
+            'line-width': ['interpolate', ['linear'], ['zoom'], 15, 5, 19, 10] as unknown as number,
+            'line-opacity': 0.85,
           },
         },
         {
@@ -1531,16 +1530,20 @@ export function EditorMap(props: Props) {
       }
 
       // tooltip jejak: unit yang lewat ruas di bawah kursor, cuma saat alat pilih (tidak mengganggu menggambar)
-      // jalur yang di-hover ikut disorot + berdenyut; dihitung ulang cuma kalau ruas di bawah kursor berganti
+      // jalur yang di-hover saja yang tampil (jejak lain disembunyikan); dihitung ulang cuma kalau ruas di bawah kursor berganti
       let pathOf = -1
       let pathIx: TrailIndex | null = null
       let pathInfo = { m: 0, segs: 0 }
-      let stopPathPulse = () => {}
+      const showAllTrail = (on: boolean) => {
+        for (const id of ['trail', 'trail-casing']) {
+          if (m.getLayer(id)) m.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none')
+        }
+      }
       const clearTrailHover = () => {
         setTrailHover(null)
         if (pathOf < 0) return
         pathOf = -1
-        stopPathPulse()
+        showAllTrail(true)
         ;(m.getSource('trail-path') as GeoJSONSource | undefined)?.setData(EMPTY)
       }
       m.on('mousemove', 'trail-hit', (e) => {
@@ -1565,8 +1568,7 @@ export function EditorMap(props: Props) {
               }),
             },
           })
-          stopPathPulse()
-          stopPathPulse = startPulse(m, [{ layer: 'trail-pulse', prop: 'line-opacity', lo: 0.15, hi: 0.7 }])
+          showAllTrail(false)
         }
         // jalan di bawah kursor (kalau ada): nama, kode, batas kecepatan
         const pad = 8
@@ -1598,7 +1600,6 @@ export function EditorMap(props: Props) {
       })
       m.on('mouseleave', 'trail-hit', clearTrailHover)
       m.on('movestart', clearTrailHover)
-      m.on('remove', () => stopPathPulse())
 
       m.on('load', () => setReady(true))
     })
