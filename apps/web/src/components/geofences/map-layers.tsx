@@ -1,7 +1,8 @@
 'use client'
 
 import { Footprints, Hexagon, Layers, PanelLeftClose, RefreshCw } from 'lucide-react'
-import { type ReactNode, useState } from 'react'
+import { type ReactNode, useMemo, useState } from 'react'
+import { create } from 'zustand'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Switch } from '@/components/ui/switch'
@@ -13,6 +14,19 @@ import { GF_TYPE_DOT, GF_TYPE_LABEL, type GfType } from './labels'
 
 const SELECT =
   'h-7 rounded-control border border-line bg-surface-2 px-1.5 text-label text-ink disabled:opacity-50'
+
+type Period = Exclude<TrailHours, 0>
+const PERIODS: readonly Period[] = [1, 8, 24, 72, 168]
+const periodLabel = (h: TrailHours) =>
+  h === 1
+    ? tr('1 jam')
+    : h === 8
+      ? tr('8 jam')
+      : h === 24
+        ? tr('24 jam')
+        : h === 72
+          ? tr('3 hari')
+          : tr('7 hari')
 
 type TrailControl = {
   hours: TrailHours
@@ -233,7 +247,7 @@ export function TrailButton({
 }: TrailControl & { className?: string }) {
   const fleets = useFleets()
   // periode terakhir diingat supaya sakelar on lagi kembali ke pilihan sebelumnya
-  const [period, setPeriod] = useState<Exclude<TrailHours, 0>>(8)
+  const [period, setPeriod] = useState<Period>(8)
   const on = hours > 0
   return (
     <Popover>
@@ -250,7 +264,7 @@ export function TrailButton({
           {/* layar sempit: ikon saja, supaya tidak menutupi toolbar gambar di kiri atas */}
           <span className="hidden min-[1500px]:inline">{tr('Jejak hauler')}</span>
           {on ? (
-            <span className="hidden text-label text-ink-2 min-[1500px]:inline">{tr('{0} jam', hours)}</span>
+            <span className="hidden text-label text-ink-2 min-[1500px]:inline">{periodLabel(hours)}</span>
           ) : null}
         </Button>
       </PopoverTrigger>
@@ -270,15 +284,17 @@ export function TrailButton({
                 aria-label={tr('Periode jejak')}
                 value={hours}
                 onChange={(e) => {
-                  const h = Number(e.target.value) as Exclude<TrailHours, 0>
+                  const h = Number(e.target.value) as Period
                   setPeriod(h)
                   onHours(h)
                 }}
                 className={SELECT}
               >
-                <option value={1}>{tr('1 jam')}</option>
-                <option value={8}>{tr('8 jam')}</option>
-                <option value={24}>{tr('24 jam')}</option>
+                {PERIODS.map((v) => (
+                  <option key={v} value={v}>
+                    {periodLabel(v)}
+                  </option>
+                ))}
               </select>
               <select
                 aria-label={tr('Fleet jejak')}
@@ -308,6 +324,11 @@ export function TrailButton({
               </Button>
             </div>
             <TrailStatus query={query} />
+            {hours > 24 ? (
+              <p className="mt-1 text-label text-ink-3">
+                {tr('Periode panjang digambar lebih kasar supaya cepat dimuat')}
+              </p>
+            ) : null}
           </div>
         ) : null}
       </PopoverContent>
@@ -336,5 +357,60 @@ function TrailStatus({ query }: { query: ReturnType<typeof useTrail> }) {
       </span>
       {tr('kuning tipis = jarang dilewati, tebal = sering')}
     </p>
+  )
+}
+
+export type TrailHover = {
+  n: number
+  nu: number
+  /** maks 3 unit tersering, dipisah koma */
+  units: string
+  /** id fleet, dipisah koma */
+  fleets: string
+  x: number
+  y: number
+  w: number
+  h: number
+}
+
+/** Store terpisah supaya gerak mouse cuma me-render tooltip ini, bukan seluruh Site Editor. */
+const useTrailHover = create<{ hover: TrailHover | null }>(() => ({ hover: null }))
+export const setTrailHover = (hover: TrailHover | null) => useTrailHover.setState({ hover })
+
+const HOVER_MAX_W = 288
+
+/** Tooltip saat kursor di atas jejak: unit yang lewat ruas itu, fleet-nya, dan jumlah lintasan. */
+export function TrailHoverCard() {
+  const hover = useTrailHover((s) => s.hover)
+  const fleets = useFleets()
+  const names = useMemo(() => new Map((fleets.data ?? []).map((f) => [f.id, f.name])), [fleets.data])
+  if (!hover?.units) return null
+  const units = hover.units.split(',')
+  const more = hover.nu - units.length
+  const fleetNames = hover.fleets
+    ? hover.fleets
+        .split(',')
+        .map((id) => names.get(id) ?? id)
+        .join(', ')
+    : ''
+  // dekat tepi kanan: tooltip pindah ke kiri kursor
+  const side =
+    hover.x + 16 + HOVER_MAX_W > hover.w ? { right: hover.w - hover.x + 16 } : { left: hover.x + 16 }
+  const top = Math.min(Math.max(8, hover.y - 12), hover.h - 96)
+  return (
+    <div
+      role="tooltip"
+      className="pointer-events-none absolute z-20 w-max rounded-float border border-line bg-surface-1 px-3 py-2 shadow-float"
+      style={{ ...side, top, maxWidth: HOVER_MAX_W }}
+    >
+      <p className="text-label text-ink-3">{tr('Jejak hauler')}</p>
+      <p className="text-dense font-semibold text-ink">
+        {units.join(', ')}
+        {more > 0 ? <span className="font-normal text-ink-2"> {tr('+{0} unit lain', more)}</span> : null}
+      </p>
+      {/* nama fleet sudah memuat kata "Fleet" (mis. Fleet EX-01) */}
+      {fleetNames ? <p className="text-label text-ink-2">{fleetNames}</p> : null}
+      <p className="text-label text-ink-2 tabular-nums">{tr('{0} lintasan', hover.n)}</p>
+    </div>
   )
 }

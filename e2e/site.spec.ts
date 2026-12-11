@@ -111,6 +111,11 @@ test('role tanpa site_editor: halaman dialihkan, API ubah ditolak', async ({ pag
 test('Site Monitoring: tab Road dan Rambu & STA tanpa tombol ubah', async ({ page }) => {
   await login(page, 'dispatcher')
   await page.goto('/site')
+  // mode lihat: 4 tab sama lebar (tanpa Peta)
+  const tabs = page.getByRole('tablist', { name: 'Jenis editor' }).getByRole('tab')
+  await expect(tabs).toHaveCount(4)
+  const widths = await tabs.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().width)))
+  expect(Math.max(...widths) - Math.min(...widths)).toBeLessThanOrEqual(1)
   await page.getByRole('tab', { name: 'Road', exact: true }).click()
   await expect(page.getByRole('button', { name: /^HR-01/ }).first()).toBeVisible()
   await expect(page.getByRole('button', { name: 'Road baru' })).toHaveCount(0)
@@ -200,6 +205,13 @@ const trailCount = (page: import('@playwright/test').Page) =>
 test('Site Editor: Jejak 24 jam menampilkan jejak hauler, sakelar off mengosongkan', async ({ page }) => {
   await login(page, 'dispatcher')
   await page.goto('/site/editor')
+  // 5 tab sama lebar, label tidak terpotong; tab aktif kuning (accent)
+  const tabs = page.getByRole('tablist', { name: 'Jenis editor' }).getByRole('tab')
+  await expect(tabs).toHaveCount(5)
+  const widths = await tabs.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().width)))
+  expect(Math.max(...widths) - Math.min(...widths)).toBeLessThanOrEqual(1)
+  expect(await tabs.evaluateAll((els) => els.every((e) => e.scrollWidth <= e.clientWidth))).toBe(true)
+  await expect(page.getByRole('tab', { name: 'Geofence' })).toHaveClass(/data-\[state=active\]:bg-accent/)
   await page.getByRole('button', { name: 'Jejak hauler' }).click()
   const jejak = page.getByRole('switch', { name: 'Tampilkan jejak hauler' })
   await expect(jejak).not.toBeChecked()
@@ -218,6 +230,43 @@ test('Site Editor: Jejak 24 jam menampilkan jejak hauler, sakelar off mengosongk
   })
   expect(order[0]).toBeGreaterThanOrEqual(0)
   expect(order[0]).toBeLessThan(Math.min(...order.slice(1)))
+  // hover garis jejak: tooltip menyebut unit yang lewat ruas itu
+  await page.keyboard.press('Escape')
+  const canvas = page.locator('canvas.maplibregl-canvas')
+  const box = await canvas.boundingBox()
+  const pt = await page.evaluate(() => {
+    type F = { geometry: { coordinates: [number, number][] } }
+    const m = (
+      window as unknown as {
+        __fmsMap: {
+          queryRenderedFeatures: (g: undefined, o: { layers: string[] }) => F[]
+          project: (c: [number, number]) => { x: number; y: number }
+          getCanvas: () => { clientWidth: number; clientHeight: number }
+        }
+      }
+    ).__fmsMap
+    const { clientWidth: w, clientHeight: h } = m.getCanvas()
+    // ruas paling dekat ke tengah peta: jauh dari tombol di tepi
+    const pts = m.queryRenderedFeatures(undefined, { layers: ['trail-hit'] }).map((f) => {
+      const [a, b] = f.geometry.coordinates
+      return m.project([((a?.[0] ?? 0) + (b?.[0] ?? 0)) / 2, ((a?.[1] ?? 0) + (b?.[1] ?? 0)) / 2])
+    })
+    pts.sort((p, q) => Math.hypot(p.x - w / 2, p.y - h / 2) - Math.hypot(q.x - w / 2, q.y - h / 2))
+    return pts[0] ?? null
+  })
+  expect(pt).not.toBeNull()
+  await page.mouse.move((box?.x ?? 0) + (pt?.x ?? 0), (box?.y ?? 0) + (pt?.y ?? 0))
+  const tip = page.getByRole('tooltip').filter({ hasText: 'Jejak hauler' })
+  await expect(tip).toContainText(/DT-\d+/)
+  await expect(tip).toContainText('lintasan')
+  await page.mouse.move(box?.x ?? 0, (box?.y ?? 0) + 400)
+  await expect(tip).toHaveCount(0)
+  // 7 hari: diterima, digambar lebih kasar
+  await page.getByRole('button', { name: 'Jejak hauler' }).click()
+  await page.getByLabel('Periode jejak').selectOption('168')
+  await expect(page.getByText('Periode panjang digambar lebih kasar supaya cepat dimuat')).toBeVisible()
+  await expect.poll(() => trailCount(page)).toBeGreaterThan(0)
+  await page.getByLabel('Periode jejak').selectOption('24')
   await page.getByLabel('Fleet jejak').selectOption('F1')
   await expect(page.getByText('kuning tipis = jarang dilewati, tebal = sering')).toBeVisible()
   await jejak.click()
@@ -229,6 +278,7 @@ test('Site Editor: Jejak 24 jam menampilkan jejak hauler, sakelar off mengosongk
   await jejak.click()
   // jendela lain ditolak; /site (mode lihat) tanpa tombol jejak
   expect((await page.request.get('/api/site/trail?hours=2')).status()).toBe(400)
+  expect((await page.request.get('/api/site/trail?hours=720')).status()).toBe(400)
   await page.goto('/site')
   await expect(page.locator('canvas.maplibregl-canvas')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Jejak hauler' })).toHaveCount(0)

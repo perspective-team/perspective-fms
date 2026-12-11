@@ -140,6 +140,10 @@ Client mengunggah GeoPDF/GeoTIFF (maks 1 GB) dan DXF desain pit dari Site Editor
 
 Batas yang diketahui (Lingkup 1): hanya satu peta dasar aktif untuk seluruh site; upload yang ditinggalkan (status "Upload belum selesai") otomatis jadi Gagal (`UPLOAD_ABANDONED`) setelah 24 jam dan potongannya di `uploads/<id>/` dihapus `mapconv`, sebelum itu bisa dihapus manual dari daftar versi; peta yang sedang dikonversi tidak bisa dihapus (`BASEMAP_PROCESSING`), tunggu sampai Siap/Gagal; tile di-cache browser setahun dengan `?v=<processed_at>` di URL, jadi peta yang diproses ulang dengan id sama (sesudah `make reset`) tetap tampil baru; peta di luar area site bisa dipakai, tapi unit, jalan, dan geofence tetap di lokasi lama sampai lokasi site dipindah (Lingkup 2).
 
+## Jejak hauler per unit (migration 11 Des)
+
+`make up-prod` menjalankan `20261211000000_trail_hourly_unit.sql`: tabel ringkasan `trail_hourly` dikosongkan (TRUNCATE) lalu dapat kolom `unit_id`. Telemetri mentah tidak tersentuh. Worker baru mengisi ulang sendiri tiap 5 menit, tapi cuma jam yang telemetri mentahnya masih ada (retensi default 3 hari, `TELEMETRY_RETENTION_DAYS`). Akibatnya: beberapa menit setelah deploy jejak 1/8/24 jam bisa kosong atau sebagian, dan jejak 7 hari baru lengkap setelah sekitar 7 hari. Worker lama (sebelum update) tidak bisa menulis ke tabel baru, jadi update web dan worker bersamaan.
+
 ## Perintah harian
 
 | Perintah       | Fungsi                                                      |

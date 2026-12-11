@@ -233,13 +233,13 @@ Site      GET  /api/site/geofences | GET /api/site/routes   (file peta statis di
           POST /api/site/geofences/:id/destination   (buat ulang kotak destination dari jalan masuk; 422 `DESTINATION_NO_ROAD`)
           POST /api/site/routes/preview | POST /api/site/routes | DELETE /api/site/routes/:id
           POST /api/site/routes/:id/send   ({unitIds} atau {fleetId}, jadi dispatch_order follow_route per unit)
-          GET  /api/site/trail?hours=1|8|24&fleetId=F1   (jejak hauler S3, mundur dari jam site: telemetri kelas hauler (`dump_truck`, `adt`)
+          GET  /api/site/trail?hours=1|8|24|72|168&fleetId=F1   (jejak hauler S3, mundur dari jam site: telemetri kelas hauler (`dump_truck`, `adt`)
            dibulatkan ke grid 0,0001 derajat, titik berurutan per unit dengan jeda <= 30 s dan sel beda jadi ruas, arah
            dinormalkan, digabung di SQL dengan `n`; fleet lewat `fleet_assignment` yang aktif pada titik kedua. Jam
            penuh dibaca dari rollup `trail_hourly` (worker `refreshTrailHourly` tiap 5 menit, jam yang tutup 5 menit
-           lalu, 26 jam terakhir), pinggir jendela dari telemetri mentah (`packages/db/src/repo/trail.ts`). Balasan
-           `{ from, to, hours, fleetId, maxN, geojson }`, garis 2 titik dengan properti `n`. Jam lain atau kosong 400; fleetId
-           bentuk F1..F999 yang tidak ada = koleksi kosong, bentuk lain 400. 24 jam penuh (~550 ribu titik) sekitar 11 ribu ruas, 0,7 sampai 1,1 s di DB dev)
+           lalu, 7 hari terakhir (`KEEP_HOURS` 170), tapi cuma jam yang telemetri mentahnya masih ada saat worker jalan (retensi mentah 3 hari)), pinggir jendela dari telemetri mentah (`packages/db/src/repo/trail.ts`). Balasan
+           `{ from, to, hours, fleetId, maxN, geojson }`, garis 2 titik dengan properti `n`, `nu`, `units`, `fleets` (kode dipisah koma, untuk tooltip hover). Nilai jam selain 1, 8, 24, 72, 168 atau kosong = 400; fleetId
+           bentuk F1..F999 yang tidak ada = koleksi kosong, bentuk lain 400. 24 jam penuh (~550 ribu titik) sekitar 11 ribu ruas, 0,7 sampai 1,1 s di DB dev; 3 hari dan 7 hari memakai sel grid 2x2 dan 3x3 (`trailCell`) supaya ringan)
           GET  /api/site/roads   (S4: `{ segments, nodes, sta, signs }` GeoJSON dari DB, ruas aktif + nonaktif dengan `source`,
            `is_active`, `used`, `has_speed_sign`; STA otomatis tiap 50 m per kode jalan dihitung server + STA manual `source: manual`;
            S5 `signs`: rambu aktif di ruas aktif dengan `sign_type`, `speed_limit_kmh`, `label`, `direction`, `bearing` (arah lintasan
@@ -325,7 +325,7 @@ Chat      GET  /api/conversations | GET/POST /api/conversations/:id/messages | P
           POST /api/broadcast
           (POST pesan/broadcast, juga /api/tablet/messages, menerima `clientId` opsional: kirim ulang dengan id sama
            mengembalikan pesan yang sama tanpa publish lagi)
-Breakdown GET/POST /api/breakdowns | PATCH /api/breakdowns/:id | GET /api/breakdowns/:id/suggestion | GET /api/breakdowns/stats
+Breakdown GET/POST /api/breakdowns | PATCH /api/breakdowns/:id | GET /api/breakdowns/:id/suggestion | GET /api/breakdowns/stats?period=shift|today|30d|custom&from=YYYY-MM-DD
           (`BreakdownDto` membawa `unitClass`, `replacementUnitId` (truk/excavator pengganti dari Cari pengganti) dan
            `returnFleetId` (fleet truk sebelum dikeluarkan karena breakdown, atau fleet excavator yang masih
            diganti, untuk saran Kembalikan), plus `readyEtaAt` + `readyEtaByName` (estimasi unit ready).

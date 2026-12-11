@@ -54,8 +54,30 @@ describe.skipIf(skip)('trail_hourly', () => {
       expect(hours.map((r) => r.h.getTime())).toEqual([H1 - 3_600_000, H1])
       expect(await trailSegments(sql, from, to, null)).toEqual(raw)
       expect(await trailSegments(sql, from, to, 'F1')).toEqual(rawF1)
-      expect(raw).toContainEqual({ x1: 1168500, y1: -6200, x2: 1168501, y2: -6200, n: 2 })
-      expect(rawF1).toContainEqual({ x1: 1168500, y1: -6200, x2: 1168501, y2: -6200, n: 1 })
+      expect(raw).toContainEqual({
+        x1: 1168500,
+        y1: -6200,
+        x2: 1168501,
+        y2: -6200,
+        n: 2,
+        nu: 2,
+        units: ['DT-101', 'DT-102'],
+        fleets: ['F1'],
+      })
+      expect(rawF1).toContainEqual({
+        x1: 1168500,
+        y1: -6200,
+        x2: 1168501,
+        y2: -6200,
+        n: 1,
+        nu: 1,
+        units: ['DT-101'],
+        fleets: ['F1'],
+      })
+      // sel 2x2: ruas di dalam satu sel gabungan hilang, ruas antar sel tetap
+      expect(await trailSegments(sql, from, to, null, 2)).toEqual([
+        { x1: 1168500, y1: -6200, x2: 1168502, y2: -6200, n: 1, nu: 1, units: ['DT-101'], fleets: ['F1'] },
+      ])
       // diulang: tidak menggandakan
       await refreshTrailHourly(sql, at(4200))
       expect(await trailSegments(sql, from, to, null)).toEqual(raw)

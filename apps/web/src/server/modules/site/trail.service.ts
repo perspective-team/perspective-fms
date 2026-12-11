@@ -1,19 +1,30 @@
 import 'server-only'
 import type { FeatureCollection, LineString } from 'geojson'
 import { TRAIL_GRID, type TrailRow, trailSegments } from './site.repository'
+import type { TrailWindow } from './trail.schema'
 
 export { TRAIL_GRID }
 
+/** Sel gabungan per jendela: 3 hari = sel 2x2 (sekitar 22 m), 7 hari = 3x3 (sekitar 33 m), respon tetap kecil. */
+export function trailCell(hours: TrailWindow): number {
+  return hours >= 168 ? 3 : hours >= 72 ? 2 : 1
+}
+
 /** Jejak hauler `hours` jam ke belakang dari `now`, opsional satu fleet. */
-export async function getTrail(hours: 1 | 8 | 24, fleetId: string | null, now: Date) {
+export async function getTrail(hours: TrailWindow, fleetId: string | null, now: Date) {
   const from = new Date(now.getTime() - hours * 3_600_000)
-  const geojson = trailGeoJSON(await trailSegments(from, now, fleetId))
+  const geojson = trailGeoJSON(await trailSegments(from, now, fleetId, trailCell(hours)))
   const maxN = geojson.features.reduce((m, f) => Math.max(m, f.properties.n), 0)
   return { from: from.toISOString(), to: now.toISOString(), hours, fleetId, maxN, geojson }
 }
 
-/** Ruas sel grid (bilangan bulat) jadi garis 2 titik dengan jumlah lintasan `n`. */
-export function trailGeoJSON(rows: TrailRow[]): FeatureCollection<LineString, { n: number }> {
+export type TrailProps = { n: number; nu: number; units: string; fleets: string }
+
+/**
+ * Ruas sel grid (bilangan bulat) jadi garis 2 titik. Properti datar (MapLibre tidak menyimpan array di fitur):
+ * `units` dan `fleets` dipisah koma.
+ */
+export function trailGeoJSON(rows: TrailRow[]): FeatureCollection<LineString, TrailProps> {
   return {
     type: 'FeatureCollection',
     features: rows.map((r) => ({
@@ -25,7 +36,7 @@ export function trailGeoJSON(rows: TrailRow[]): FeatureCollection<LineString, { 
           [r.x2 / TRAIL_GRID, r.y2 / TRAIL_GRID],
         ],
       },
-      properties: { n: r.n },
+      properties: { n: r.n, nu: r.nu, units: r.units.join(','), fleets: r.fleets.join(',') },
     })),
   }
 }

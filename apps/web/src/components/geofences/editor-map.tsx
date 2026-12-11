@@ -49,6 +49,7 @@ import {
   toPolygon,
   translateRing,
 } from './draw'
+import { setTrailHover, TrailHoverCard } from './map-layers'
 
 export type Tool =
   | 'select'
@@ -523,7 +524,15 @@ export function EditorMap(props: Props) {
           layout: { 'line-cap': 'round', 'line-join': 'round' },
           paint: {
             'line-color': c.bg,
-            'line-width': byLnN(2, 3.4, 6.5),
+            'line-width': [
+              'interpolate',
+              ['linear'],
+              ['zoom'],
+              15,
+              byLnN(2, 3.4, 6.5),
+              19,
+              byLnN(3.6, 5.8, 10.5),
+            ] as unknown as number,
             'line-opacity': byLnN(0.35, 0.6, 0.85),
           },
         },
@@ -534,9 +543,26 @@ export function EditorMap(props: Props) {
           layout: { 'line-cap': 'round', 'line-join': 'round' },
           paint: {
             'line-color': c.accent,
-            'line-width': byLnN(0.6, 1.8, 4.5),
-            'line-opacity': byLnN(0.35, 0.65, 0.95),
+            // zoom dekat: garis ikut melebar supaya ruas jarang tetap terlihat dan bisa disorot
+            'line-width': [
+              'interpolate',
+              ['linear'],
+              ['zoom'],
+              15,
+              byLnN(0.6, 1.8, 4.5),
+              19,
+              byLnN(1.6, 3.6, 8),
+            ] as unknown as number,
+            'line-opacity': byLnN(0.45, 0.7, 0.95),
           },
+        },
+        // area sorot tak terlihat: garis jejak tipis tetap mudah kena kursor untuk tooltip
+        {
+          id: 'trail-hit',
+          type: 'line',
+          source: 'trail',
+          layout: { 'line-cap': 'round' },
+          paint: { 'line-color': c.accent, 'line-width': 12, 'line-opacity': 0 },
         },
       )
       style.layers.push(
@@ -1477,6 +1503,25 @@ export function EditorMap(props: Props) {
         })
       }
 
+      // tooltip jejak: unit yang lewat ruas di bawah kursor, cuma saat alat pilih (tidak mengganggu menggambar)
+      m.on('mousemove', 'trail-hit', (e) => {
+        const p = e.features?.[0]?.properties
+        if (!p || live.current.tool !== 'select') return setTrailHover(null)
+        const box = m.getContainer()
+        setTrailHover({
+          n: Number(p.n),
+          nu: Number(p.nu),
+          units: String(p.units ?? ''),
+          fleets: String(p.fleets ?? ''),
+          x: e.point.x,
+          y: e.point.y,
+          w: box.clientWidth,
+          h: box.clientHeight,
+        })
+      })
+      m.on('mouseleave', 'trail-hit', () => setTrailHover(null))
+      m.on('movestart', () => setTrailHover(null))
+
       m.on('load', () => setReady(true))
     })
     return () => {
@@ -1588,6 +1633,7 @@ export function EditorMap(props: Props) {
   // jejak hauler (di bawah geofence)
   useEffect(() => {
     if (ready) (map.current?.getSource('trail') as GeoJSONSource | undefined)?.setData(trail ?? EMPTY)
+    if (!trail) setTrailHover(null)
   }, [ready, trail])
 
   // sorotan berdenyut fitur terpilih; animasi cuma jalan selama ada yang dipilih
@@ -1769,6 +1815,7 @@ export function EditorMap(props: Props) {
         role="application"
         aria-label={tr('Peta editor geofence dan rute')}
       />
+      <TrailHoverCard />
     </div>
   )
 }

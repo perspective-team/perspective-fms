@@ -6,6 +6,7 @@ import { AlertTriangle, Info, Settings2 } from 'lucide-react'
 import Link from 'next/link'
 import { useState } from 'react'
 import { toast } from 'sonner'
+import { SearchBox } from '@/components/dispatch/search-box'
 import { StatusBadge } from '@/components/live/status-badge'
 import { ErrorState, LoadingRows } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
@@ -231,7 +232,7 @@ function Unavailable({
       <summary className="cursor-pointer">{tr('Tidak bisa dipakai ({0})', list.length)}</summary>
       <ul className="mt-1 flex flex-col gap-0.5 pl-4">
         {list.map((u) => (
-          <li key={u.unitId}>
+          <li key={u.unitId} className="border-l-4 border-l-st-breakdown pl-2">
             <span className="text-ink">{u.unitId}</span> {u.modelId}: {labels[u.reason] ?? u.reason}
           </li>
         ))}
@@ -242,8 +243,17 @@ function Unavailable({
 
 function TruckPlan({ v, onPick, busy }: { v: TruckView; onPick: (unitId: string) => void; busy: boolean }) {
   const { context, candidates, unavailable } = v.plan
-  const standby = candidates.filter((c) => c.group === 'standby')
-  const others = candidates.filter((c) => c.group === 'other_fleet')
+  const [search, setSearch] = useState('')
+  const needle = search.trim().toLowerCase()
+  const shown = needle
+    ? candidates.filter((c) =>
+        [c.unitId, c.modelId, c.operatorName, c.location, c.source?.fleetId].some((s) =>
+          s?.toLowerCase().includes(needle),
+        ),
+      )
+    : candidates
+  const standby = shown.filter((c) => c.group === 'standby')
+  const others = shown.filter((c) => c.group === 'other_fleet')
   return (
     <>
       <ContextBox ok={context.enough}>
@@ -270,20 +280,38 @@ function TruckPlan({ v, onPick, busy }: { v: TruckView; onPick: (unitId: string)
         />
       ) : (
         <>
-          <Group title={tr('Truk standby')}>
-            {standby.length === 0 ? (
-              <li className="px-3 py-2 text-label text-ink-3">{tr('Tidak ada truk standby yang cocok.')}</li>
-            ) : (
-              standby.map((c) => <CandidateRow key={c.unitId} c={c} v={v} onPick={onPick} busy={busy} />)
-            )}
-          </Group>
-          {others.length > 0 ? (
-            <Group title={tr('Dari fleet lain')}>
-              {others.map((c) => (
-                <CandidateRow key={c.unitId} c={c} v={v} onPick={onPick} busy={busy} />
-              ))}
-            </Group>
-          ) : null}
+          <SearchBox
+            value={search}
+            onChange={setSearch}
+            label={tr('Cari truk, model, operator, atau lokasi')}
+          />
+          {shown.length === 0 ? (
+            <div className="flex flex-col items-start gap-2 rounded-control border border-dashed border-line p-4 text-ui text-ink-2">
+              <p>{tr('Tidak ada truk yang cocok dengan "{0}".', search.trim())}</p>
+              <Button size="sm" variant="secondary" onClick={() => setSearch('')}>
+                {tr('Hapus filter')}
+              </Button>
+            </div>
+          ) : (
+            <>
+              <Group title={tr('Truk standby')}>
+                {standby.length === 0 ? (
+                  <li className="px-3 py-2 text-label text-ink-3">
+                    {tr('Tidak ada truk standby yang cocok.')}
+                  </li>
+                ) : (
+                  standby.map((c) => <CandidateRow key={c.unitId} c={c} v={v} onPick={onPick} busy={busy} />)
+                )}
+              </Group>
+              {others.length > 0 ? (
+                <Group title={tr('Dari fleet lain')}>
+                  {others.map((c) => (
+                    <CandidateRow key={c.unitId} c={c} v={v} onPick={onPick} busy={busy} />
+                  ))}
+                </Group>
+              ) : null}
+            </>
+          )}
         </>
       )}
       <Unavailable list={unavailable} labels={REASON_LABEL} open={candidates.length === 0} />
@@ -360,10 +388,10 @@ function UnitHead({
   status: LoaderCandidate['status']
 }) {
   return (
-    <div className="flex flex-wrap items-baseline gap-x-3">
+    <div className="flex flex-wrap items-center gap-x-3">
       <span className="text-ui font-semibold text-ink">{unitId}</span>
       <span className="text-label text-ink-2">{modelId}</span>
-      {status ? <StatusBadge status={status} className="self-center" /> : null}
+      {status ? <StatusBadge status={status} className="h-5 py-0 leading-none" /> : null}
     </div>
   )
 }
@@ -396,7 +424,12 @@ function CandidateRow({
   busy: boolean
 }) {
   return (
-    <li className="flex items-start gap-3 px-3 py-2.5">
+    <li
+      className={cn(
+        'flex items-start gap-3 border-l-4 px-3 py-2.5',
+        c.source?.short ? 'border-l-st-delay' : 'border-l-st-operating',
+      )}
+    >
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <UnitHead unitId={c.unitId} modelId={c.modelId} status={c.status} />
         <span className="tabular text-label text-ink-2">
@@ -409,15 +442,17 @@ function CandidateRow({
             .join(', ')}
         </span>
         {c.source ? (
-          <span className="tabular text-label text-ink-2">
-            {tr(
-              '{0} MF {1} jadi {2}',
-              c.source.fleetId,
-              fmtNumber(c.source.mfBefore, 2),
-              fmtNumber(c.source.mfAfter, 2),
-            )}
+          <span className="tabular inline-flex flex-wrap items-center gap-x-2 text-label text-ink-2">
+            <span>
+              {tr(
+                '{0} MF {1} jadi {2}',
+                c.source.fleetId,
+                fmtNumber(c.source.mfBefore, 2),
+                fmtNumber(c.source.mfAfter, 2),
+              )}
+            </span>
             {c.source.short ? (
-              <span className="ml-2 inline-flex items-center gap-1 text-sev-serious">
+              <span className="inline-flex items-center gap-1 text-sev-serious">
                 <AlertTriangle className="size-3 shrink-0" aria-hidden />
                 {tr('{0} jadi kurang truk', c.source.fleetId)}
               </span>
@@ -445,7 +480,12 @@ function LoaderRow({
   busy: boolean
 }) {
   return (
-    <li className="flex items-start gap-3 px-3 py-2.5">
+    <li
+      className={cn(
+        'flex items-start gap-3 border-l-4 px-3 py-2.5',
+        c.source ? 'border-l-st-delay' : 'border-l-st-operating',
+      )}
+    >
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <UnitHead unitId={c.unitId} modelId={c.modelId} status={c.status} />
         {c.location ? <span className="text-label text-ink-2">{c.location}</span> : null}

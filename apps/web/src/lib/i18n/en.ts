@@ -2284,6 +2284,16 @@ export const EN: Record<string, string> = {
   'Kata cari tidak cocok dengan nama atau NIK operator mana pun.':
     'The search does not match any operator name or employee no.',
   'Hapus filter': 'Clear filter',
+  'Cari truk, model, operator, atau lokasi': 'Search truck, model, operator, or location',
+  'Statistik: {0}': 'Statistics: {0}',
+  '3 hari': '3 days',
+  'Periode panjang digambar lebih kasar supaya cepat dimuat':
+    'Longer periods are drawn coarser so they load fast',
+  '+{0} unit lain': '+{0} more units',
+  '{0} lintasan': '{0} passes',
+  'Statistik breakdown': 'Breakdown statistics',
+  'Tidak ada breakdown di periode ini.': 'No breakdowns in this period.',
+  'Tidak ada truk yang cocok dengan "{0}".': 'No trucks match "{0}".',
   'Operator terjadwal': 'Scheduled operators',
   'Operator cadangan crew ini tampil sebagai Pengganti, operator crew lain sebagai Di luar jadwal.':
     'Spare operators of this crew show as Substitute, operators of another crew as Off schedule.',

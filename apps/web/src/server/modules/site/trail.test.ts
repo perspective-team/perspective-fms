@@ -7,19 +7,22 @@ vi.mock('../../db', () => import('@/server/test-db-mock'))
 
 const { bindTx } = await import('@/server/test-db-mock')
 const { trailQuerySchema } = await import('./trail.schema')
-const { TRAIL_GRID, trailGeoJSON } = await import('./trail.service')
+const { TRAIL_GRID, trailCell, trailGeoJSON } = await import('./trail.service')
 const { trailSegments } = await import('./site.repository')
 
 const ready = await dbReady()
 
 describe('trailQuerySchema', () => {
-  it('menerima 1, 8, 24 jam dan fleet opsional', () => {
+  it('menerima 1, 8, 24 jam, 3 hari, 7 hari dan fleet opsional', () => {
     expect(trailQuerySchema.parse({ hours: '24' })).toEqual({ hours: 24 })
+    expect(trailQuerySchema.parse({ hours: '72' })).toEqual({ hours: 72 })
+    expect(trailQuerySchema.parse({ hours: '168' })).toEqual({ hours: 168 })
     expect(trailQuerySchema.parse({ hours: '1', fleetId: 'F1' })).toEqual({ hours: 1, fleetId: 'F1' })
   })
 
   it('menolak jam lain, jam kosong, dan fleet tidak valid', () => {
     expect(() => trailQuerySchema.parse({ hours: '2' })).toThrow()
+    expect(() => trailQuerySchema.parse({ hours: '720' })).toThrow()
     expect(() => trailQuerySchema.parse({})).toThrow()
     expect(() => trailQuerySchema.parse({ hours: '8', fleetId: "F1'; drop" })).toThrow()
   })
@@ -28,13 +31,28 @@ describe('trailQuerySchema', () => {
 describe('trailGeoJSON', () => {
   it('sel grid jadi garis 2 titik dengan n', () => {
     expect(TRAIL_GRID).toBe(10_000)
-    const fc = trailGeoJSON([{ x1: 1168500, y1: -6012, x2: 1168501, y2: -6011, n: 7 }])
+    const fc = trailGeoJSON([
+      {
+        x1: 1168500,
+        y1: -6012,
+        x2: 1168501,
+        y2: -6011,
+        n: 7,
+        nu: 2,
+        units: ['DT-101', 'DT-102'],
+        fleets: ['F1'],
+      },
+    ])
     expect(fc.features).toHaveLength(1)
     expect(fc.features[0]?.geometry.coordinates).toEqual([
       [116.85, -0.6012],
       [116.8501, -0.6011],
     ])
-    expect(fc.features[0]?.properties.n).toBe(7)
+    expect(fc.features[0]?.properties).toEqual({ n: 7, nu: 2, units: 'DT-101,DT-102', fleets: 'F1' })
+  })
+
+  it('jendela panjang pakai sel gabungan', () => {
+    expect([1, 8, 24, 72, 168].map((h) => trailCell(h as 1))).toEqual([1, 1, 1, 2, 3])
   })
 
   it('tanpa baris = koleksi kosong', () => {
@@ -88,8 +106,17 @@ describe.skipIf(!ready)('trailSegments (DB)', () => {
       return trailSegments(at(-60), at(120), null)
     })
     expect(rows).toEqual([
-      { x1: 1168500, y1: -6200, x2: 1168501, y2: -6200, n: 2 },
-      { x1: 1168505, y1: -6195, x2: 1168505, y2: -6194, n: 1 },
+      {
+        x1: 1168500,
+        y1: -6200,
+        x2: 1168501,
+        y2: -6200,
+        n: 2,
+        nu: 2,
+        units: ['DT-101', 'DT-102'],
+        fleets: ['F1'],
+      },
+      { x1: 1168505, y1: -6195, x2: 1168505, y2: -6194, n: 1, nu: 1, units: ['DT-101'], fleets: [] },
     ])
   })
 
@@ -98,6 +125,8 @@ describe.skipIf(!ready)('trailSegments (DB)', () => {
       await seed(sql)
       return trailSegments(at(-60), at(120), 'F1')
     })
-    expect(rows).toEqual([{ x1: 1168500, y1: -6200, x2: 1168501, y2: -6200, n: 1 }])
+    expect(rows).toEqual([
+      { x1: 1168500, y1: -6200, x2: 1168501, y2: -6200, n: 1, nu: 1, units: ['DT-101'], fleets: ['F1'] },
+    ])
   })
 })

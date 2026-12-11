@@ -736,13 +736,13 @@ export function EditorView({
           value={tab}
           onValueChange={(v) => switchTab(v as Tab)}
           activationMode="manual"
-          className="border-b border-line-subtle p-2"
+          className="border-b border-line-subtle px-1.5 py-2"
         >
           <TabsList
             aria-label={tr('Jenis editor')}
             className={cn(
-              'grid h-auto w-full justify-stretch gap-0.5',
-              readOnly ? 'grid-cols-[repeat(4,auto)]' : 'grid-cols-[repeat(5,auto)]',
+              'grid w-full gap-0 p-0.5 group-data-[orientation=horizontal]/tabs:h-auto',
+              readOnly ? 'grid-cols-4' : 'grid-cols-5',
             )}
           >
             {(
@@ -758,10 +758,11 @@ export function EditorView({
               <TabsTrigger
                 key={k}
                 value={k}
-                className="h-auto min-w-0 flex-col gap-0.5 px-1 py-1.5 text-label data-[state=active]:bg-surface-3"
+                className="h-full min-w-0 flex-col justify-start gap-0.5 px-0 py-1.5 text-label tracking-tight whitespace-normal data-[state=active]:bg-accent data-[state=active]:text-accent-ink"
               >
                 <Icon aria-hidden />
-                <span className="max-w-full truncate">{label}</span>
+                {/* lebar tab sama: label panjang (Rambu & STA) turun ke baris kedua, tidak terpotong */}
+                <span className="max-w-full text-center leading-tight">{label}</span>
               </TabsTrigger>
             ))}
           </TabsList>
