@@ -399,7 +399,7 @@ export async function updateOverspeed(
 ) {
   const alert = await db().begin(async (tx) => {
     const row = await repo.updateOverspeed(tx, id, { status: b.status, notes: b.notes ?? null, userId, at })
-    if (!row) throw Errors.notFound(tr('Event overspeed'))
+    if (!row) throw Errors.notFound(tr('Kejadian overspeed'))
     if (b.status === 'acknowledged') return null
     const note = b.notes ?? (b.status === 'coached' ? 'Sudah dibina' : null)
     return repo.resolveOverspeedAlert(tx, id, { note, userId, at })

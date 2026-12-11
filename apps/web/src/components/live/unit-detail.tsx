@@ -54,7 +54,7 @@ function FuelLevelRow({ unitId }: { unitId: string }) {
 function AssignRows({ unitId }: { unitId: string }) {
   const q = useUnitAssign(unitId)
   const a = q.data?.assignment
-  if (q.isError) return <Row label={tr('Front loading')}>{tr('Belum bisa dimuat')}</Row>
+  if (q.isError) return <Row label={tr('Front loading')}>{tr('Data gagal diambil')}</Row>
   return (
     <>
       <Row label={tr('Front loading')}>{q.isPending ? tr('Memuat') : (a?.loader?.unitId ?? '-')}</Row>
@@ -166,8 +166,8 @@ export function UnitDetail({
                 </p>
                 <p className="text-label text-ink-3">
                   {stats.data?.avgCycleS
-                    ? tr('CT rata-rata {0} mnt', fmtNumber(stats.data.avgCycleS / 60, 1))
-                    : tr('CT belum ada')}
+                    ? tr('Cycle time rata-rata {0} mnt', fmtNumber(stats.data.avgCycleS / 60, 1))
+                    : tr('Cycle time belum ada')}
                 </p>
               </div>
             </div>

@@ -103,8 +103,8 @@ export function SafetyView() {
         v.status === 'coached'
           ? tr('Ditandai sudah dibina')
           : v.status === 'closed'
-            ? tr('Event ditutup')
-            : tr('Event diterima'),
+            ? tr('Kejadian ditutup')
+            : tr('Kejadian diterima'),
       )
       void qc.invalidateQueries({ queryKey: ['safety'] })
     },
@@ -312,11 +312,11 @@ export function SafetyView() {
 
           <section className="rounded-control border border-line bg-surface-1">
             <header className="flex items-baseline justify-between border-b border-line px-4 py-3">
-              <h2 className="text-section font-semibold text-ink">{tr('Event overspeed')}</h2>
+              <h2 className="text-section font-semibold text-ink">{tr('Kejadian overspeed')}</h2>
               <span className="text-label text-ink-2">
                 {filtered
-                  ? tr('{0} dari {1} event, {2}', events.length, d.events.length, d.period.label)
-                  : tr('{0} event, {1}', d.events.length, d.period.label)}
+                  ? tr('{0} dari {1} kejadian, {2}', events.length, d.events.length, d.period.label)
+                  : tr('{0} kejadian, {1}', d.events.length, d.period.label)}
               </span>
             </header>
             {d.events.length === 0 ? (
@@ -324,14 +324,16 @@ export function SafetyView() {
                 icon={Gauge}
                 className="m-4"
                 title={tr('Belum ada overspeed di periode ini')}
-                description={tr('Event overspeed dari GPS dan dashcam akan muncul di sini begitu terjadi.')}
+                description={tr(
+                  'Kejadian overspeed dari GPS dan dashcam akan muncul di sini begitu terjadi.',
+                )}
               />
             ) : events.length === 0 ? (
               <EmptyState
                 icon={SearchX}
                 className="m-4"
-                title={tr('Tidak ada event yang cocok dengan filter')}
-                description={tr('Ubah kata kunci atau hapus filter untuk melihat event lain.')}
+                title={tr('Tidak ada kejadian yang cocok dengan filter')}
+                description={tr('Ubah kata kunci atau hapus filter untuk melihat kejadian lain.')}
                 action={
                   <Button size="sm" variant="secondary" onClick={clearFilters}>
                     {tr('Hapus filter')}
@@ -429,7 +431,7 @@ export function SafetyView() {
                 {tr('Fatigue operator')}
               </h2>
               <span className="text-label text-ink-2">
-                {tr('Deteksi dashcam, {0} event', d.fatigue.length)}
+                {tr('Deteksi dashcam, {0} kejadian', d.fatigue.length)}
               </span>
             </header>
             {d.fatigue.length === 0 ? (

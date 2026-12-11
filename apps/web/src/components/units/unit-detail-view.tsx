@@ -47,7 +47,7 @@ export function UnitDetailView({ unitId, keys }: { unitId: string; keys: AccessK
         />
 
         {tab === null ? (
-          <EmptyState icon={Lock} title={tr('Role ini belum boleh membuka data detail unit')} />
+          <EmptyState icon={Lock} title={tr('Akun kamu tidak punya akses ke detail unit')} />
         ) : (
           <div className="flex min-w-0 flex-col gap-4">
             <fieldset className="flex flex-wrap gap-1">

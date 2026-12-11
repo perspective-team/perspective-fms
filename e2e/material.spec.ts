@@ -163,7 +163,7 @@ test('material ketiga dengan target tidak merusak layar', async ({ page }) => {
     const field = page.getByLabel('Kapur')
     await field.fill('1000')
     await page.getByRole('button', { name: 'Simpan', exact: true }).click()
-    await expect(page.getByText('Pengaturan disimpan, langsung dipakai worker').first()).toBeVisible()
+    await expect(page.getByText('Pengaturan disimpan dan langsung berlaku').first()).toBeVisible()
 
     await page.goto('/live')
     const strip = page.getByTestId('kpi-strip')

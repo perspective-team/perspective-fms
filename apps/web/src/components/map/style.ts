@@ -402,7 +402,7 @@ export function buildStyle(
           c['gf-destination'],
           c['gf-dumping'],
         ],
-        // kotak destination (antri) sedikit lebih pekat supaya terbaca di jalan;
+        // kotak antrian (antri) sedikit lebih pekat supaya terbaca di jalan;
         // request material (processor darurat) paling pekat supaya langsung kelihatan
         'fill-opacity': [
           'case',

@@ -36,7 +36,7 @@ test.describe
       await page.goto('/dispatch')
       const col = page.getByRole('region', { name: 'Fleet EX-02' })
       const card = col.locator('article', { hasText: 'DT-204' })
-      await expect(card.getByText('di luar MF')).toBeVisible({ timeout: 30_000 })
+      await expect(card.getByText('di luar hitungan match factor')).toBeVisible({ timeout: 30_000 })
       await expect(card.getByRole('button', { name: 'Cari pengganti' })).toBeVisible()
       await expect(col.getByText('MF tanpa DT-204 (breakdown)')).toBeVisible()
       // 8 dari 9 truk dihitung: 8 x 2,8 / 18,7

@@ -184,7 +184,7 @@ Tiap area kerja punya dua kotak: **W** = area kerja (front merah `loading`, Proc
 - Buang tanpa muat (truk kosong di W processor) dan muat ulang saat bermuatan tetap butuh titik buang / excavator, sama dengan aturan lama.
 - **Cadangan**: area kerja tanpa D (belum ada jalan memotong, atau D/areanya nonaktif) memakai aturan lama di bawah apa adanya.
 
-### Aturan lama (area tanpa kotak destination, dan ritase sebelum 13 Nov 2026)
+### Aturan lama (area tanpa kotak antrian, dan ritase sebelum 13 Nov 2026)
 
 Angka di `site.json > rules`:
 
@@ -294,7 +294,7 @@ Batas jalan = **rambu batas speed** (S5, `road_point` jenis `speed_limit`) yang 
 
 Aturan (`site.json > rules.overspeed`):
 - Peringatan di tablet langsung saat speed > batas (tanpa toleransi), supaya operator sempat ngerem.
-- **Event overspeed** tercatat kalau speed > batas + 3 km/jam selama minimal 5 detik.
+- **Kejadian overspeed** tercatat kalau speed > batas + 3 km/jam selama minimal 5 detik.
 - Tingkat: ringan (lebih <= 10 km/jam), sedang (10 sampai 20), berat (> 20).
 - Notif ke role Safety dan Dispatcher. Event menyimpan titik speed tertinggi, jalur, durasi, operator, dan snapshot dashcam.
 - Skor safety operator (0 sampai 100) = 100 - (3 x ringan + 8 x sedang + 20 x berat) per 100 jam kerja, minimal 0. Tampilkan sebagai indikator, bukan penilaian resmi.

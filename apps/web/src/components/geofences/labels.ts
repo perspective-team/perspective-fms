@@ -16,10 +16,10 @@ export type GfType = (typeof GF_TYPES)[number]
 export const GF_TYPE_LABEL: Record<GfType, string> = localized(
   localized(
     localized({
-      // istilah Site Editor (spek 8 Des): area kerja + kotak destination satu grup
+      // istilah Site Editor (spek 8 Des): area kerja + kotak antrian satu grup
       loading: 'Loading point',
       dumping: 'Dumping point',
-      destination: 'Destination',
+      destination: 'Kotak antrian',
       speed_zone: 'Zona speed',
       restricted: 'Area terlarang',
       checkpoint: 'Checkpoint',
@@ -74,7 +74,7 @@ export type GfProps = {
   id: string
   name: string
   type: GfType
-  /** area kerja pemilik kotak destination (null untuk tipe lain) */
+  /** area kerja pemilik kotak antrian (null untuk tipe lain) */
   parentId: string | null
   speedLimitKmh: number | null
   materialCode: string | null
@@ -86,7 +86,7 @@ export type GfProps = {
   /** true = titik henti dipilih admin di Site Editor, false = dipilih otomatis (simpul terdekat) */
   nodeManual?: boolean
   isActive: boolean
-  /** request material: processor darurat di tempat, tanpa kotak destination */
+  /** request material: processor darurat di tempat, tanpa kotak antrian */
   urgent?: boolean
   /** request material: target (null = tanpa target), capaian sejak dinyalakan, dan tanda ditutup worker */
   urgentTarget?: { unit: 'rit' | 'volume'; value: number } | null

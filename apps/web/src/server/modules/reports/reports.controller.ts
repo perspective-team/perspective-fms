@@ -243,10 +243,10 @@ async function buildReport(
             columns: [
               { header: 'Unit', key: 'unitId', width: 9 },
               { header: 'Model', key: 'modelId', width: 12 },
-              { header: tr('Masuk (L)'), key: 'inL', numFmt: FMT.int, width: 11 },
-              { header: tr('Balik (L)'), key: 'outL', numFmt: FMT.int, width: 11 },
-              { header: tr('Terbakar (L)'), key: 'usedL', numFmt: FMT.int, width: 12 },
-              { header: tr('Hour Meter (HM)'), key: 'engineH', numFmt: FMT.dec1 },
+              { header: tr('Fuel masuk (L)'), key: 'inL', numFmt: FMT.int, width: 11 },
+              { header: tr('Fuel balik ke tangki (L)'), key: 'outL', numFmt: FMT.int, width: 11 },
+              { header: tr('Terpakai (L)'), key: 'usedL', numFmt: FMT.int, width: 12 },
+              { header: tr('HM'), key: 'engineH', numFmt: FMT.dec1 },
               { header: tr('Fuel rate (L/jam)'), key: 'rateLph', numFmt: FMT.dec1, width: 16 },
               { header: tr('Standar (L/jam)'), key: 'standardLph', numFmt: FMT.dec1, width: 15 },
               { header: tr('Fuel idle (L)'), key: 'idleFuelL', numFmt: FMT.dec1, width: 12 },
@@ -272,7 +272,7 @@ async function buildReport(
               { header: 'Unit', key: 'unitId', width: 9 },
               { header: tr('Isi (L)'), key: 'liters', numFmt: FMT.dec1, width: 10 },
               {
-                header: tr('Terbakar flow meter (L)'),
+                header: tr('Terpakai flow meter (L)'),
                 key: 'consumedSincePrevL',
                 numFmt: FMT.dec1,
                 width: 22,
@@ -292,7 +292,7 @@ async function buildReport(
         periodLabel: p.label,
         sheets: [
           {
-            name: tr('Event overspeed'),
+            name: tr('Kejadian overspeed'),
             columns: [
               { header: tr('Waktu'), key: 'ts', numFmt: FMT.dt, width: 18 },
               { header: 'Unit', key: 'unitId', width: 9 },

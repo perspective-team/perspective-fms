@@ -11,7 +11,7 @@ test('tabel laporan: 50 baris di layar, semua baris saat cetak', async ({ page }
 
   const section = page
     .locator('section')
-    .filter({ has: page.getByRole('heading', { name: 'Event overspeed' }) })
+    .filter({ has: page.getByRole('heading', { name: 'Kejadian overspeed' }) })
   const rows = section.locator('tbody tr')
   await expect(rows.first()).toBeVisible({ timeout: 30_000 })
   const total = await rows.count()

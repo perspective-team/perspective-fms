@@ -73,7 +73,7 @@ export type FrontRow = {
   loadMin: number | null
 }
 
-/** Front loading (geofence muat, bukan kotak destination): kunci Setting fleet. */
+/** Front loading (geofence muat, bukan kotak antrian): kunci Setting fleet. */
 export async function frontRows(): Promise<FrontRow[]> {
   return db()<FrontRow[]>`
     SELECT id, name, node_id, is_active, material_code, (props->>'load_min')::float8 AS load_min

@@ -113,7 +113,7 @@ describe('skala dan geser polygon', () => {
   })
 })
 
-describe('MultiPolygon (kotak destination di dua jalan masuk)', () => {
+describe('MultiPolygon (kotak antrian di dua jalan masuk)', () => {
   const sq2 = translateRing(sq, 0.002, 0)
   const close = (r: LngLat[]) => [...r, r[0] as LngLat]
   const multi = { type: 'MultiPolygon', coordinates: [[close(sq)], [close(sq2)]] }

@@ -63,7 +63,7 @@ export type Tool =
   | 'sta'
   | 'sign'
   | 'waypoint'
-  /** disposal satu paket: sekali klik = lingkaran processor siap pakai (kotak destination dibuat server) */
+  /** disposal satu paket: sekali klik = lingkaran processor siap pakai (kotak antrian dibuat server) */
   | 'dispo'
 
 const KEEP = new Set([
@@ -1660,7 +1660,7 @@ export function EditorMap(props: Props) {
     const m = map.current
     if (!ready || !m) return
     for (const id of prevSel.current) m.setFeatureState({ source: 'geofences', id }, { selected: false })
-    // pilih area kerja = kotak destination-nya ikut tersorot
+    // pilih area kerja = kotak antrian-nya ikut tersorot
     const ids = selectedId
       ? [
           selectedId,

@@ -11,7 +11,7 @@ export function GeofenceInfo({
 }: {
   props: GfProps
   materialName?: string
-  /** kotak destination: nama area kerjanya; area kerja: nama kotak destination-nya (null = belum ada) */
+  /** kotak antrian: nama area kerjanya; area kerja: nama kotak antrian-nya (null = belum ada) */
   pairName?: string | null
 }) {
   const rows: [string, string][] = [
@@ -20,7 +20,7 @@ export function GeofenceInfo({
   ]
   if (p.type === 'destination') rows.push([tr('Area kerja'), pairName ?? p.parentId ?? '-'])
   if (p.type === 'loading' || p.type === 'dumping')
-    rows.push([tr('Destination'), pairName ?? tr('Belum punya kotak destination')])
+    rows.push([tr('Kotak antrian'), pairName ?? tr('Belum punya kotak antrian')])
   if (p.materialCode) rows.push([tr('Material'), materialName ?? p.materialCode])
   if (p.type === 'loading')
     rows.push([

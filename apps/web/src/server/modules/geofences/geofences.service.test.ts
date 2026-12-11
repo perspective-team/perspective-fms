@@ -179,7 +179,7 @@ async function destOf(sql: Db, parentId: string) {
   return r ?? null
 }
 
-describe.skipIf(skip)('kotak destination', () => {
+describe.skipIf(skip)('kotak antrian', () => {
   beforeAll(() => {
     if (!ready) throw new Error('DB lokal belum siap: jalankan `make infra && make seed` dulu')
   })
@@ -247,7 +247,7 @@ describe.skipIf(skip)('kotak destination', () => {
     })
   })
 
-  it('area digeser sampai kotak destination-nya menimpa area kerja lain: ditolak, tidak ada yang tersimpan', async () => {
+  it('area digeser sampai kotak antrian-nya menimpa area kerja lain: ditolak, tidak ada yang tersimpan', async () => {
     await open(async (sql) => {
       // geser W sejauh jarak titik tengah kotaknya ke titik tengah area lain, jadi kotak jatuh di area itu
       const g = await geo(
@@ -268,7 +268,7 @@ describe.skipIf(skip)('kotak destination', () => {
     })
   })
 
-  it('request material dinyalakan lalu dimatikan: kotak destination lama aktif lagi dengan bentuk yang sama', async () => {
+  it('request material dinyalakan lalu dimatikan: kotak antrian lama aktif lagi dengan bentuk yang sama', async () => {
     await open(async (sql) => {
       await sql`UPDATE geofence SET material_code = COALESCE(material_code, 'OB') WHERE id = 'GF-DZ-T1'`
       const box = await destOf(sql, 'GF-DZ-T1')
@@ -437,7 +437,7 @@ describe.skipIf(skip)('kotak destination', () => {
     })
   })
 
-  it('kotak destination wajib punya area kerja, dan sebaliknya', () => {
+  it('kotak antrian wajib punya area kerja, dan sebaliknya', () => {
     expect(createGeofenceSchema.safeParse({ ...front(SQUARE), type: 'destination' }).success).toBe(false)
     expect(createGeofenceSchema.safeParse({ ...front(SQUARE), parentId: 'GF-LZ-01' }).success).toBe(false)
   })

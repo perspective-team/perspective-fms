@@ -71,8 +71,7 @@ export function FleetPanel({
       unitIds: (byFleet.get(f.id) ?? []).sort(),
     }))
     out.push({ key: 'support', title: 'Support', unitIds: support.sort() })
-    if (unassigned.length)
-      out.push({ key: 'none', title: tr('Tanpa assignment'), unitIds: unassigned.sort() })
+    if (unassigned.length) out.push({ key: 'none', title: tr('Tanpa fleet'), unitIds: unassigned.sort() })
     return out
   }, [units, fleets, flOf, kpiFleets])
 

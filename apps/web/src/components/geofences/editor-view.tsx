@@ -57,7 +57,7 @@ import { StaList, StaPanel, useStaEditor } from './sta-panel'
 import { useWaypointEditor, WaypointAddBar, WaypointPanel } from './waypoint-panel'
 
 type Tab = 'geofence' | 'road' | 'sta' | 'route' | 'map'
-/** `parentId`: sedang menggambar kotak destination untuk area kerja itu */
+/** `parentId`: sedang menggambar kotak antrian untuk area kerja itu */
 type Mode =
   | { kind: 'idle' }
   | { kind: 'new'; parentId?: string }
@@ -254,7 +254,7 @@ export function EditorView({
     const pkgNo = features.filter((f) => f.properties.type === pkg).length + 1
     setForm(
       parent
-        ? { ...EMPTY_FORM, name: tr('Destination {0}', parent.name), type: 'destination' }
+        ? { ...EMPTY_FORM, name: tr('Antrian {0}', parent.name), type: 'destination' }
         : shape === 'pencil'
           ? { ...EMPTY_FORM, type: 'facility' }
           : shape === 'dispo'
@@ -341,7 +341,7 @@ export function EditorView({
 
   const save = useMutation({
     mutationFn: async (confirmRoute: boolean) => {
-      // kotak destination: cuma nama, status, dan bentuk (tipe dan area kerja terkunci di server)
+      // kotak antrian: cuma nama, status, dan bentuk (tipe dan area kerja terkunci di server)
       const body: Record<string, unknown> =
         form.type === 'destination'
           ? { name: form.name.trim(), isActive: form.isActive }
@@ -388,10 +388,10 @@ export function EditorView({
       throw new Error('Tidak ada yang disimpan')
     },
     onSuccess: async (r) => {
-      notify.success(tr('{0} disimpan, langsung dipakai worker', r.id))
-      // area kerja baru tanpa jalan yang memotong: kotak destination harus digambar manual
+      notify.success(tr('{0} disimpan dan langsung berlaku', r.id))
+      // area kerja baru tanpa jalan yang memotong: kotak antrian harus digambar manual
       if (r.destinationId === null)
-        notify.warning(tr('Belum ada road yang memotong area ini. Gambar kotak destination manual.'))
+        notify.warning(tr('Belum ada road yang memotong area ini. Gambar kotak antrian manual.'))
       if (r.fleets?.updated.length) {
         notify.success(tr('Rute fleet {0} dihitung ulang', r.fleets.updated.join(', ')))
         void qc.invalidateQueries({ queryKey: ['fleet-setting'] })
@@ -506,7 +506,7 @@ export function EditorView({
       else {
         if (was)
           nodeUndo.current = [...nodeUndo.current, { kind: 'seg' as const, id, coords: was }].slice(-20)
-        notify.successAction(tr('Engsel road diubah'), tr('Urungkan'), () => void undoNodeMove())
+        notify.successAction(tr('Titik road digeser'), tr('Urungkan'), () => void undoNodeMove())
       }
       return true
     }
@@ -564,7 +564,7 @@ export function EditorView({
       notify.success(tr('{0} dibuat ulang dari road masuk', r.id))
       void invalidate()
     },
-    onError: (e) => notify.error(errMsg(e, tr('Gagal membuat ulang kotak destination'))),
+    onError: (e) => notify.error(errMsg(e, tr('Gagal membuat ulang kotak antrian'))),
   })
 
   const remove = useMutation({
@@ -717,7 +717,7 @@ export function EditorView({
           <p className="text-dense text-ink-2">
             {readOnly
               ? tr('Peta site, geofence, dan rute. Mode lihat.')
-              : tr('Perubahan langsung dipakai worker untuk ritase, overspeed, dan zona.')}
+              : tr('Perubahan langsung berlaku untuk hitungan ritase, overspeed, dan zona.')}
           </p>
         </div>
         {readOnly && canEdit ? (
@@ -808,7 +808,7 @@ export function EditorView({
                 <Input
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder={tr('Cari nama atau ID')}
+                  placeholder={tr('Cari nama atau kode')}
                   aria-label={tr('Cari geofence')}
                   className="h-9 pl-8"
                 />
@@ -1127,14 +1127,14 @@ export function EditorView({
               <span aria-hidden className="mx-0.5 h-5 w-px bg-line" />
               <ToolButton
                 active={tool === 'dispo' && form.type === 'loading'}
-                label={tr('Loading point + destination (satu grup)')}
+                label={tr('Loading point dengan kotak antrian')}
                 onClick={() => startNew('dispo', undefined, 'loading')}
               >
                 <PackageIcon tone="text-gf-loading" />
               </ToolButton>
               <ToolButton
                 active={tool === 'dispo' && form.type === 'dumping'}
-                label={tr('Dumping point + destination (satu grup)')}
+                label={tr('Dumping point dengan kotak antrian')}
                 onClick={() => startNew('dispo', undefined, 'dumping')}
               >
                 <PackageIcon tone="text-gf-dumping" />
@@ -1237,7 +1237,7 @@ export function EditorView({
               description={
                 tool === 'dispo'
                   ? tr(
-                      'Klik di road tempat truk berhenti. Lingkaran langsung jadi, kotak destination kuning di road masuknya dibuat otomatis saat disimpan.',
+                      'Klik di road tempat truk berhenti. Lingkaran langsung jadi, kotak antrian kuning di road masuknya dibuat otomatis saat disimpan.',
                     )
                   : tool === 'circle'
                     ? tr('Klik titik pusat, lalu klik lagi untuk menentukan jari-jari.')
@@ -1284,9 +1284,9 @@ export function EditorView({
               const id = mode.id
               if (!destinationOf(id)) return rebuild.mutate(id)
               void confirm({
-                title: tr('Buat ulang kotak destination?'),
+                title: tr('Buat ulang kotak antrian?'),
                 message: tr(
-                  'Bentuk kotak destination {0} sekarang diganti hasil road masuk. Tindakan ini tidak bisa dibatalkan.',
+                  'Bentuk kotak antrian {0} sekarang diganti hasil road masuk. Tindakan ini tidak bisa dibatalkan.',
                   nameOf(id) ?? id,
                 ),
                 confirmLabel: tr('Buat ulang'),
@@ -1316,7 +1316,7 @@ export function EditorView({
               void confirm({
                 title: tr('Hapus geofence {0}?', nameOf(id) ?? id),
                 message: tr(
-                  'Geofence {0} hilang dari peta dan tidak dipakai worker lagi. Tindakan ini tidak bisa dibatalkan.',
+                  'Geofence {0} hilang dari peta dan tidak dihitung lagi. Tindakan ini tidak bisa dibatalkan.',
                   id,
                 ),
                 confirmLabel: tr('Hapus geofence'),
@@ -1333,7 +1333,7 @@ export function EditorView({
   )
 }
 
-/** Ikon satu grup: lingkaran area kerja (warna tipenya) + kotak destination kuning kecil di pojok. */
+/** Ikon satu grup: lingkaran area kerja (warna tipenya) + kotak antrian kuning kecil di pojok. */
 function PackageIcon({ tone }: { tone: string }) {
   return (
     <span aria-hidden className="relative inline-flex size-4">

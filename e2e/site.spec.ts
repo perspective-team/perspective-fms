@@ -165,7 +165,7 @@ test('editor: seret sudut kotak mengubah ukuran polygon (tanpa simpan)', async (
 test('Site Editor: grup Destination dan kotak terkunci', async ({ page }) => {
   await login(page, 'dispatcher')
   await page.goto('/site/editor')
-  const group = page.getByRole('region', { name: 'Destination' })
+  const group = page.getByRole('region', { name: 'Kotak antrian' })
   await expect(group).toBeVisible()
   await pickGeofence(page, 'Destination Area Front EX-01')
   await expect(page.getByLabel('Tipe')).toBeDisabled()
@@ -185,13 +185,13 @@ test('Site Editor: area front punya tombol buat ulang, label Dumping point', asy
   await expect(page.getByLabel('Tipe').locator('option[value="destination"]')).toHaveCount(0)
 })
 
-test('Site Editor: buat ulang kotak destination dari jalan masuk (konfirmasi)', async ({ page }) => {
+test('Site Editor: buat ulang kotak antrian dari jalan masuk (konfirmasi)', async ({ page }) => {
   await login(page, 'dispatcher')
   await page.goto('/site/editor')
   await pickGeofence(page, 'Area Front EX-01')
   const res = page.waitForResponse((r) => r.url().endsWith('/api/site/geofences/GF-LZ-01/destination'))
   await page.getByRole('button', { name: 'Buat ulang dari road masuk' }).click()
-  await confirmDialog(page, 'Buat ulang kotak destination?', 'Buat ulang')
+  await confirmDialog(page, 'Buat ulang kotak antrian?', 'Buat ulang')
   expect((await res).status()).toBe(200)
   await expect(page.getByText('GF-DS-LZ-01 dibuat ulang dari road masuk')).toBeVisible()
 })
@@ -267,7 +267,7 @@ test('Site Editor: Jejak 24 jam menampilkan jejak hauler, sakelar off mengosongk
   await expect(page.getByText('Periode panjang digambar lebih kasar supaya cepat dimuat')).toBeVisible()
   await expect.poll(() => trailCount(page)).toBeGreaterThan(0)
   await page.getByLabel('Periode jejak').selectOption('24')
-  await page.getByLabel('Fleet jejak').selectOption('F1')
+  await page.getByLabel('Fleet').selectOption('F1')
   await expect(page.getByText('kuning tipis = jarang dilewati, tebal = sering')).toBeVisible()
   await jejak.click()
   await expect(jejak).not.toBeChecked()
@@ -289,10 +289,10 @@ test('Jejak: role tanpa site_editor ditolak API', async ({ page }) => {
   expect((await page.request.get('/api/site/trail?hours=1')).status()).toBe(403)
 })
 
-test('Site Monitoring: kotak destination tampil di peta, tanpa tombol', async ({ page }) => {
+test('Site Monitoring: kotak antrian tampil di peta, tanpa tombol', async ({ page }) => {
   await login(page, 'dispatcher')
   await page.goto('/site')
-  await expect(page.getByRole('region', { name: 'Destination' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Kotak antrian' })).toBeVisible()
   await pickGeofence(page, 'Area Front EX-01')
   await expect(page.getByRole('button', { name: 'Buat ulang dari road masuk' })).toHaveCount(0)
   // baca data sumber, bukan tile: querySourceFeatures kosong selama tile belum termuat (flaky)

@@ -605,7 +605,7 @@ export function P2hScreen({
 
         <section aria-labelledby="p2h-hm-title" className="flex flex-col gap-3">
           <h2 id="p2h-hm-title" className="text-section font-semibold text-ink">
-            {tr('Horse meter awal (jam)')}
+            {tr('HM awal (jam)')}
             <Required />
           </h2>
           <HmField

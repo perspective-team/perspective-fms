@@ -177,7 +177,7 @@ function MaterialFormBody({
           {material ? tr('Ubah {0}', material.name) : tr('Tambah material')}
         </DialogTitle>
         <DialogDescription className="text-ui text-ink-2">
-          {tr('Perubahan langsung dipakai worker, laporan, dan layar lain.')}
+          {tr('Perubahan langsung berlaku di laporan dan semua layar.')}
         </DialogDescription>
       </DialogHeader>
 

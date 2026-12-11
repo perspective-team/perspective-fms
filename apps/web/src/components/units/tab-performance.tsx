@@ -107,7 +107,7 @@ export function TabPerformance({ unitId, period }: { unitId: string; period: Uni
     <div className="flex flex-col gap-6">
       <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
         {d.asLoader ? (
-          <Stat label={tr('Produksi dimuat')} value={volume} />
+          <Stat label={tr('Produksi yang dimuat alat ini')} value={volume} />
         ) : (
           <>
             <Stat label={tr('Ritase')} value={fmtNumber(d.ritase)} />

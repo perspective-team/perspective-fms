@@ -297,7 +297,7 @@ export function TrailButton({
                 ))}
               </select>
               <select
-                aria-label={tr('Fleet jejak')}
+                aria-label={tr('Fleet')}
                 value={fleetId}
                 onChange={(e) => onFleet(e.target.value)}
                 className={cn(SELECT, 'min-w-0 flex-1')}
@@ -348,7 +348,7 @@ function TrailStatus({ query }: { query: ReturnType<typeof useTrail> }) {
       </p>
     )
   if (query.data.geojson.features.length === 0)
-    return <p className="mt-1.5 text-label text-ink-3">{tr('Belum ada jejak di jendela ini')}</p>
+    return <p className="mt-1.5 text-label text-ink-3">{tr('Belum ada jejak di periode ini')}</p>
   return (
     <p className="mt-1.5 flex items-center gap-2 text-label text-ink-2">
       <span aria-hidden className="flex items-center gap-1">

@@ -50,7 +50,7 @@ export default async function LoginPage({ searchParams }: PageProps<'/login'>) {
           <FullLogo className="mb-2" />
           <h1 className="text-title font-semibold text-ink">{tr('Masuk ke control room')}</h1>
           <p className="text-ui text-ink-2">
-            {tr('Monitoring, controlling, dan reporting armada tambang dalam satu layar.')}
+            {tr('Pantau, kendalikan, dan laporkan armada tambang dalam satu layar.')}
           </p>
         </div>
 

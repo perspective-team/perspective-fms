@@ -107,7 +107,7 @@ export async function unpinNode(tx: Tx, id: string) {
   await tx`UPDATE geofence SET props = props - 'nodeManual' WHERE id = ${id}`
 }
 
-/** Area kerja calon pemilik kotak destination. */
+/** Area kerja calon pemilik kotak antrian. */
 export async function parentOf(tx: Tx, id: string) {
   const [r] = await tx<{ id: string; type: string; name: string }[]>`
     SELECT id, type, name FROM geofence WHERE id = ${id}`
@@ -120,7 +120,7 @@ export async function hasDestination(tx: Tx, parentId: string): Promise<boolean>
 }
 
 /**
- * Kotak destination digambar user: bagian yang menimpa area kerjanya dipotong. Hasil potongan (null kalau
+ * Kotak antrian digambar user: bagian yang menimpa area kerjanya dipotong. Hasil potongan (null kalau
  * habis), jaraknya ke area kerja (m), dan apakah menimpa area kerja aktif lain (> 1 m2).
  */
 export async function fitDestination(
@@ -144,7 +144,7 @@ export async function fitDestination(
 }
 
 /**
- * Area kerja berubah: kotak destination-nya satu grup, jadi ikut digeser sejauh titik tengah area pindah,
+ * Area kerja berubah: kotak antrian-nya satu grup, jadi ikut digeser sejauh titik tengah area pindah,
  * lalu dipotong dengan bentuk baru (kalau masih tersisa). `fromLon`/`fromLat` = titik tengah sebelum update.
  * Area cuma diubah bentuknya (titik tengah hampir tetap) = pergeseran nol, sama dengan dipotong saja.
  * Hasil: nama area kerja aktif lain yang ditimpa kotak di posisi barunya (> 1 m2), null kalau aman.
@@ -174,7 +174,7 @@ export async function moveDestination(
 }
 
 /**
- * Request material dimatikan: kotak destination lama (yang dinonaktifkan waktu urgent dinyalakan) aktif lagi
+ * Request material dimatikan: kotak antrian lama (yang dinonaktifkan waktu urgent dinyalakan) aktif lagi
  * dengan bentuknya sendiri. `none` = area ini belum pernah punya kotak; `overlap` = kotak lama menimpa area kerja
  * aktif lain, jadi dibiarkan nonaktif (admin pakai Buat ulang dari jalan masuk atau edit kotaknya).
  */
@@ -198,7 +198,7 @@ export async function reactivateDestination(
   return r.done ? 'reactivated' : 'overlap'
 }
 
-/** Area kerja jadi tipe lain: kotak destination dinonaktifkan (tidak dihapus, riwayat keluar-masuk tetap). */
+/** Area kerja jadi tipe lain: kotak antrian dinonaktifkan (tidak dihapus, riwayat keluar-masuk tetap). */
 export async function deactivateDestination(tx: Tx, parentId: string): Promise<string | null> {
   const [r] = await tx<{ id: string }[]>`
     UPDATE geofence SET is_active = false, updated_at = now()
@@ -278,7 +278,7 @@ export async function update(
 ): Promise<boolean> {
   const [r] = await tx<{ used: boolean }[]>`
     SELECT EXISTS (SELECT 1 FROM geofence_event WHERE geofence_id = ${id})
-        -- kotak destination ikut terhapus (CASCADE), tapi riwayatnya tidak: cek juga
+        -- kotak antrian ikut terhapus (CASCADE), tapi riwayatnya tidak: cek juga
         OR EXISTS (SELECT 1 FROM geofence_event e JOIN geofence d ON d.id = e.geofence_id
                    WHERE d.parent_id = ${id} AND d.type = 'destination')
         OR EXISTS (SELECT 1 FROM cycle WHERE load_geofence_id = ${id} OR dump_geofence_id = ${id})
