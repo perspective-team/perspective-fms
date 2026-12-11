@@ -59,7 +59,7 @@ export function Badge({
     <span
       title={title}
       className={cn(
-        'inline-flex max-w-full shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2 py-0.5 text-label font-medium text-ink',
+        'inline-flex max-w-full shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2 py-0.5 text-label leading-[normal] font-medium text-ink',
         fixed && 'min-w-28 justify-center',
         t.box,
         className,

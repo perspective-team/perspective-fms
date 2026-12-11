@@ -439,7 +439,12 @@ export function TrailHoverCard() {
             </p>
           ) : null}
         </div>
-        <span className={cn('shrink-0 rounded-full border px-2 py-0.5 text-label font-medium', level.cls)}>
+        <span
+          className={cn(
+            'shrink-0 rounded-full border px-2 py-0.5 text-label leading-[normal] font-medium',
+            level.cls,
+          )}
+        >
           {level.label}
         </span>
       </div>

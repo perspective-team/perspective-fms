@@ -445,7 +445,7 @@ function CandidateRow({
                 fmtNumber(c.source.mfAfter, 2),
               )}
               {c.source.short ? (
-                <span className="ml-2 inline-flex items-center gap-1 align-middle text-sev-serious">
+                <span className="ml-2 inline-flex items-center gap-1 align-middle leading-[normal] text-sev-serious">
                   <AlertTriangle className="size-3 shrink-0" aria-hidden />
                   {tr('{0} jadi kurang truk', c.source.fleetId)}
                 </span>
@@ -501,7 +501,7 @@ function LoaderRow({
           </Fact>
         </dl>
         {c.source ? (
-          <span className="inline-flex items-center gap-1 text-label text-sev-serious">
+          <span className="inline-flex items-center gap-1 text-label leading-[normal] text-sev-serious">
             <AlertTriangle className="size-3 shrink-0" aria-hidden />
             {tr('{0} berhenti, {1} truk jadi tanpa fleet', c.source.fleetName, c.source.trucks)}
           </span>
