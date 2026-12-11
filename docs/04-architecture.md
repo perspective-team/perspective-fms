@@ -325,7 +325,7 @@ Chat      GET  /api/conversations | GET/POST /api/conversations/:id/messages | P
           POST /api/broadcast
           (POST pesan/broadcast, juga /api/tablet/messages, menerima `clientId` opsional: kirim ulang dengan id sama
            mengembalikan pesan yang sama tanpa publish lagi)
-Breakdown GET/POST /api/breakdowns | PATCH /api/breakdowns/:id | GET /api/breakdowns/:id/suggestion | GET /api/breakdowns/stats?period=shift|today|30d|custom&from=YYYY-MM-DD
+Breakdown GET/POST /api/breakdowns | PATCH /api/breakdowns/:id | GET /api/breakdowns/:id/suggestion | GET /api/breakdowns/stats?period=shift|today|30d|custom&from=YYYY-MM-DD atau custom&fromAt=<ISO>&toAt=<ISO> (tanggal + jam, maks 92 hari)
           (`BreakdownDto` membawa `unitClass`, `replacementUnitId` (truk/excavator pengganti dari Cari pengganti) dan
            `returnFleetId` (fleet truk sebelum dikeluarkan karena breakdown, atau fleet excavator yang masih
            diganti, untuk saran Kembalikan), plus `readyEtaAt` + `readyEtaByName` (estimasi unit ready).
