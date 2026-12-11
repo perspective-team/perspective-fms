@@ -38,7 +38,7 @@ export async function buildWorkbook(
   sheets: SheetSpec[],
 ): Promise<Buffer> {
   const wb = new ExcelJS.Workbook()
-  wb.creator = 'Perspective FMS'
+  wb.creator = 'Beyond The Pit'
   wb.created = new Date()
   for (const s of sheets) {
     const ws = wb.addWorksheet(s.name.slice(0, 31), { views: [{ state: 'frozen', ySplit: 4 }] })

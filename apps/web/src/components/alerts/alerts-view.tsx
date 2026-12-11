@@ -613,7 +613,7 @@ function PayloadRows({ type, payload }: { type: AlertType; payload: Record<strin
           <dd className="tabular text-ink">{fmtNumber(n('liters'))} L</dd>
         </div>
         <div>
-          <dt className="text-label text-ink-2">{tr('Terbakar (flow meter)')}</dt>
+          <dt className="text-label text-ink-2">{tr('Terpakai (flow meter)')}</dt>
           <dd className="tabular text-ink">{fmtNumber(n('consumed'))} L</dd>
         </div>
         <div>

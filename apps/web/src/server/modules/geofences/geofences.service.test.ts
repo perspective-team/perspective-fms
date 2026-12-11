@@ -78,6 +78,9 @@ describe.skipIf(skip)('geofences service material', () => {
             materialCode: 'GONE',
             loaderUnitId: null,
             isActive: true,
+            urgent: false,
+            urgentTarget: null,
+            loadMin: null,
             geometry: SQUARE as never,
             shape: { kind: 'polygon' },
             parentId: null,
@@ -118,13 +121,13 @@ describe.skipIf(skip)('geofences service material', () => {
     })
   })
 
-  it('area muat/buang fleet aktif: ganti tipe, excavator, atau nonaktifkan 409, geometri boleh', async () => {
+  it('area muat/buang fleet aktif: ganti tipe atau nonaktifkan 409, geometri boleh', async () => {
     await open(async (sql) => {
       const [f] = await sql<{ load: string; dump: string; name: string }[]>`
         SELECT load_geofence_id AS load, dump_geofence_id AS dump, name FROM fleet
         WHERE is_active AND load_geofence_id IS NOT NULL AND dump_geofence_id IS NOT NULL ORDER BY id LIMIT 1`
       if (!f) throw new Error('seed tanpa fleet aktif ber-area')
-      for (const patch of [{ type: 'dumping' as const }, { loaderUnitId: 'EX-05' }, { isActive: false }]) {
+      for (const patch of [{ type: 'dumping' as const }, { isActive: false }]) {
         const e = await fail(service.update(f.load, patch, 'admin'))
         expect(e).toMatchObject({ status: 409, code: 'GEOFENCE_IN_FLEET' })
         expect(e.message).toContain(f.name)
@@ -163,6 +166,9 @@ const front = (geometry: unknown) => ({
   materialCode: null,
   loaderUnitId: null,
   isActive: true,
+  urgent: false,
+  urgentTarget: null,
+  loadMin: null,
   geometry: geometry as never,
   shape: { kind: 'polygon' as const },
 })
@@ -173,7 +179,7 @@ async function destOf(sql: Db, parentId: string) {
   return r ?? null
 }
 
-describe.skipIf(skip)('kotak destination', () => {
+describe.skipIf(skip)('kotak antrian', () => {
   beforeAll(() => {
     if (!ready) throw new Error('DB lokal belum siap: jalankan `make infra && make seed` dulu')
   })
@@ -187,6 +193,23 @@ describe.skipIf(skip)('kotak destination', () => {
       const r = await service.create(front(g), 'admin')
       expect(r.destinationId).toBe(destinationIdFor(r.id))
       expect((await destOf(sql, r.id))?.id).toBe(r.destinationId)
+    })
+  })
+
+  it('processor ditaruh di tengah road tanpa simpul: ruas dipecah, titik buang baru jadi titik hentinya', async () => {
+    await open(async (sql) => {
+      const g = await geo(
+        sql,
+        `(SELECT ST_Buffer(ST_LineInterpolatePoint(geom, 0.5)::geography, 30)::geometry FROM road_segment WHERE id = 'E05')`,
+      )
+      const before = await sql<{ n: number }[]>`SELECT count(*)::int AS n FROM road_segment`
+      const r = await service.create({ ...front(g), type: 'dumping', name: 'Disposal tengah road' }, 'admin')
+      const [gf] = await sql<{ nodeId: string | null; kind: string | null }[]>`
+        SELECT g.node_id, n.kind FROM geofence g LEFT JOIN road_node n ON n.id = g.node_id WHERE g.id = ${r.id}`
+      expect(gf?.nodeId).toMatch(/^N-\d{3}$/)
+      expect(gf?.kind).toBe('dump_point')
+      const after = await sql<{ n: number }[]>`SELECT count(*)::int AS n FROM road_segment`
+      expect(after[0]?.n).toBe((before[0]?.n ?? 0) + 1)
     })
   })
 
@@ -221,6 +244,110 @@ describe.skipIf(skip)('kotak destination', () => {
       const g = await geo(sql, boxAtEdge('GF-LZ-02', 30))
       const e = await fail(service.update('GF-DS-LZ-01', { geometry: g as never }, 'admin'))
       expect(e).toMatchObject({ status: 400, code: 'DESTINATION_OVERLAP' })
+    })
+  })
+
+  it('area digeser sampai kotak antrian-nya menimpa area kerja lain: ditolak, tidak ada yang tersimpan', async () => {
+    await open(async (sql) => {
+      // geser W sejauh jarak titik tengah kotaknya ke titik tengah area lain, jadi kotak jatuh di area itu
+      const g = await geo(
+        sql,
+        `(SELECT ST_Translate(w.geom, ST_X(ST_Centroid(o.geom)) - ST_X(ST_Centroid(d.geom)), ST_Y(ST_Centroid(o.geom)) - ST_Y(ST_Centroid(d.geom)))
+          FROM geofence w, geofence d, geofence o
+          WHERE w.id = 'GF-LZ-01' AND d.id = 'GF-DS-LZ-01' AND o.id = 'GF-LZ-02')`,
+      )
+      const before = await sql<
+        { g: string }[]
+      >`SELECT ST_AsText(geom) AS g FROM geofence WHERE id IN ('GF-LZ-01', 'GF-DS-LZ-01') ORDER BY id`
+      const e = await fail(service.update('GF-LZ-01', { geometry: g as never }, 'admin'))
+      expect(e).toMatchObject({ status: 400, code: 'DESTINATION_MOVE_OVERLAP' })
+      const after = await sql<
+        { g: string }[]
+      >`SELECT ST_AsText(geom) AS g FROM geofence WHERE id IN ('GF-LZ-01', 'GF-DS-LZ-01') ORDER BY id`
+      expect(after).toEqual(before)
+    })
+  })
+
+  it('request material dinyalakan lalu dimatikan: kotak antrian lama aktif lagi dengan bentuk yang sama', async () => {
+    await open(async (sql) => {
+      await sql`UPDATE geofence SET material_code = COALESCE(material_code, 'OB') WHERE id = 'GF-DZ-T1'`
+      const box = await destOf(sql, 'GF-DZ-T1')
+      expect(box?.isActive).toBe(true)
+      const shape = async () =>
+        (await sql<{ g: string }[]>`SELECT ST_AsText(geom) AS g FROM geofence WHERE id = ${box?.id ?? ''}`)[0]
+          ?.g
+      const before = await shape()
+      await service.update('GF-DZ-T1', { urgent: true }, 'admin')
+      expect((await destOf(sql, 'GF-DZ-T1'))?.isActive).toBe(false)
+      await service.update('GF-DZ-T1', { urgent: false }, 'admin')
+      expect((await destOf(sql, 'GF-DZ-T1'))?.isActive).toBe(true)
+      expect(await shape()).toBe(before)
+    })
+  })
+
+  it('processor digeser: titik buang di ujung jalan masuknya ikut, ujung ruas menempel di posisi baru', async () => {
+    await open(async (sql) => {
+      const [nd] = await sql<{ nodeId: string; lon: number; lat: number }[]>`
+        SELECT g.node_id, ST_X(n.geom)::float8 AS lon, ST_Y(n.geom)::float8 AS lat
+        FROM geofence g JOIN road_node n ON n.id = g.node_id WHERE g.id = 'GF-DZ-T1'`
+      expect(nd?.nodeId).toBeTruthy()
+      const D = 0.0004 // ~45 m ke timur
+      const g = await geo(sql, `(SELECT ST_Translate(geom, ${D}, 0) FROM geofence WHERE id = 'GF-DZ-T1')`)
+      await service.update('GF-DZ-T1', { geometry: g as never, confirmRouteChange: true }, 'admin')
+      const [after] = await sql<{ lon: number; lat: number }[]>`
+        SELECT ST_X(geom)::float8 AS lon, ST_Y(geom)::float8 AS lat FROM road_node WHERE id = ${nd?.nodeId ?? ''}`
+      expect(after?.lon).toBeCloseTo((nd?.lon ?? 0) + D, 5)
+      expect(after?.lat).toBeCloseTo(nd?.lat ?? 0, 5)
+      const ends = await sql<{ d: number }[]>`
+        SELECT ST_Distance(CASE WHEN s.from_node = n.id THEN ST_StartPoint(s.geom) ELSE ST_EndPoint(s.geom) END::geography,
+                           n.geom::geography) AS d
+        FROM road_segment s JOIN road_node n ON n.id = ${nd?.nodeId ?? ''}
+        WHERE s.from_node = n.id OR s.to_node = n.id`
+      expect(ends.length).toBeGreaterThan(0)
+      for (const e of ends) expect(e.d).toBeLessThan(0.5)
+    })
+  })
+
+  it('area kerja cuma diubah bentuknya (titik tengah tetap): jalan tidak digeser', async () => {
+    await open(async (sql) => {
+      const [nd] = await sql<{ nodeId: string; t: string }[]>`
+        SELECT g.node_id, ST_AsText(n.geom) AS t FROM geofence g JOIN road_node n ON n.id = g.node_id WHERE g.id = 'GF-DZ-T1'`
+      const g = await geo(
+        sql,
+        `(SELECT ST_Scale(geom, 'POINT(1.02 1.02)'::geometry, ST_Centroid(geom)) FROM geofence WHERE id = 'GF-DZ-T1')`,
+      )
+      await service.update('GF-DZ-T1', { geometry: g as never, confirmRouteChange: true }, 'admin')
+      const [after] = await sql<
+        { t: string }[]
+      >`SELECT ST_AsText(geom) AS t FROM road_node WHERE id = ${nd?.nodeId ?? ''}`
+      expect(after?.t).toBe(nd?.t)
+    })
+  })
+
+  it('ujung road tidak ikut kalau dimatikan (moveRoadEnd false) atau titiknya sudah di luar area', async () => {
+    await open(async (sql) => {
+      // fleet yang memakai area ini dinonaktifkan: tes ini cuma soal ujung road, bukan syarat titik henti fleet
+      await sql`UPDATE fleet SET is_active = false WHERE dump_geofence_id = 'GF-DZ-T1' OR load_geofence_id = 'GF-DZ-T1'`
+      const nodePos = async (id: string) =>
+        (await sql<{ t: string }[]>`SELECT ST_AsText(geom) AS t FROM road_node WHERE id = ${id}`)[0]?.t
+      const [gf] = await sql<{ id: string }[]>`SELECT node_id AS id FROM geofence WHERE id = 'GF-DZ-T1'`
+      const nodeId = gf?.id ?? ''
+      const before = await nodePos(nodeId)
+      // geser ~11 m: titik masih dekat area, tapi sakelar mati = titik diam
+      const g1 = await geo(sql, `(SELECT ST_Translate(geom, 0.0001, 0) FROM geofence WHERE id = 'GF-DZ-T1')`)
+      await service.update(
+        'GF-DZ-T1',
+        { geometry: g1 as never, moveRoadEnd: false, confirmRouteChange: true },
+        'admin',
+      )
+      expect(await nodePos(nodeId)).toBe(before)
+      // titik buang sudah jauh di luar area (dipindah sendiri lewat hexagon): area digeser lagi, titik diam
+      await sql`UPDATE road_node SET geom = ST_Translate(geom, 0, -0.002) WHERE id = ${nodeId}`
+      await sql`UPDATE geofence SET node_id = ${nodeId} WHERE id = 'GF-DZ-T1'`
+      const moved = await nodePos(nodeId)
+      const g2 = await geo(sql, `(SELECT ST_Translate(geom, -0.0001, 0) FROM geofence WHERE id = 'GF-DZ-T1')`)
+      await service.update('GF-DZ-T1', { geometry: g2 as never, confirmRouteChange: true }, 'admin')
+      expect(await nodePos(nodeId)).toBe(moved)
     })
   })
 
@@ -310,7 +437,7 @@ describe.skipIf(skip)('kotak destination', () => {
     })
   })
 
-  it('kotak destination wajib punya area kerja, dan sebaliknya', () => {
+  it('kotak antrian wajib punya area kerja, dan sebaliknya', () => {
     expect(createGeofenceSchema.safeParse({ ...front(SQUARE), type: 'destination' }).success).toBe(false)
     expect(createGeofenceSchema.safeParse({ ...front(SQUARE), parentId: 'GF-LZ-01' }).success).toBe(false)
   })

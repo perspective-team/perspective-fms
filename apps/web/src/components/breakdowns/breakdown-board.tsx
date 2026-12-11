@@ -371,7 +371,8 @@ function Column({
   return (
     <section
       aria-label={col.title}
-      className="flex min-h-[420px] min-w-0 flex-col self-stretch rounded-control border border-line bg-surface-1"
+      // tinggi tetap (layar dikurangi header), isi kolom scroll sendiri: Selesai 20+ kartu tidak memanjangkan halaman
+      className="flex h-[max(26rem,calc(100dvh-14rem))] min-w-0 flex-col rounded-control border border-line bg-surface-1"
     >
       <header className="flex flex-col gap-2 border-b border-line px-3 py-2.5">
         {/* judul tidak dipotong: di kolom sempit tombol cari/urut turun ke baris kedua */}
@@ -428,7 +429,7 @@ function Column({
           </div>
         ) : null}
       </header>
-      <div className="flex flex-1 flex-col gap-2 p-2">
+      <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-2">
         {list.length === 0 ? (
           <p className="px-1 py-2 text-label text-ink-3">
             {filtered || q.trim() !== ''
@@ -716,54 +717,35 @@ function Card({
               ) : null}
             </div>
           ) : null}
-          <div className="flex flex-wrap gap-1.5">
+          {/* 2 kolom sama lebar; tombol sendirian ambil 1 baris penuh; teks panjang turun baris, tidak terpotong */}
+          <div className="grid grid-cols-2 gap-1.5 [&>button]:h-auto [&>button]:min-h-8 [&>button]:w-full [&>button]:whitespace-normal [&>button]:px-2 [&>button]:py-1 [&>button:only-child]:col-span-2">
             {b.status === 'reported' ? (
-              <Button
-                size="sm"
-                className="min-w-[8rem] flex-1"
-                disabled={busy}
-                onClick={() => onAction({ action: 'acknowledge' })}
-              >
+              <Button size="sm" disabled={busy} onClick={() => onAction({ action: 'acknowledge' })}>
                 {tr('Terima laporan')}
               </Button>
             ) : null}
             {b.status === 'mechanic_dispatched' ? (
-              <Button
-                size="sm"
-                className="min-w-[8rem] flex-1"
-                disabled={busy}
-                onClick={() => onAction({ action: 'start_repair' })}
-              >
+              <Button size="sm" disabled={busy} onClick={() => onAction({ action: 'start_repair' })}>
                 <Wrench /> {tr('Mulai perbaikan')}
               </Button>
             ) : null}
-            {b.status === 'in_repair' ? (
-              <Button size="sm" className="min-w-[8rem] flex-1" disabled={busy} onClick={onResolve}>
-                <CheckCircle2 /> {tr('Selesaikan')}
-              </Button>
-            ) : null}
             {returnFleet ? (
-              <Button
-                size="sm"
-                className="h-auto min-h-8 max-w-full flex-1 whitespace-normal py-1 text-left"
-                disabled={returning}
-                onClick={() => onReturn(returnFleet.id)}
-              >
+              <Button size="sm" disabled={returning} onClick={() => onReturn(returnFleet.id)}>
                 {tr('Kembalikan {0} ke {1}', b.unitId, returnFleet.name)}
               </Button>
             ) : null}
-            {b.status === 'acknowledged' || b.status === 'mechanic_dispatched' ? (
-              <Button size="sm" variant="outline" className="grow" disabled={busy} onClick={onResolve}>
+            {b.status === 'acknowledged' || b.status === 'mechanic_dispatched' || b.status === 'in_repair' ? (
+              <Button size="sm" variant="success" disabled={busy} onClick={onResolve}>
                 <CheckCircle2 /> {tr('Selesaikan')}
               </Button>
             ) : null}
             {active && b.status !== 'reported' ? (
-              <Button size="sm" variant="outline" className="grow" onClick={onEta}>
+              <Button size="sm" variant="outline" onClick={onEta}>
                 <Timer /> {b.readyEtaAt ? tr('Ubah estimasi') : tr('Isi estimasi ready')}
               </Button>
             ) : null}
             {canReplace ? (
-              <Button size="sm" variant="outline" className="grow" onClick={onReplace}>
+              <Button size="sm" variant="outline" onClick={onReplace}>
                 <Repeat /> {tr('Cari pengganti')}
               </Button>
             ) : null}

@@ -52,7 +52,7 @@ export async function productionDaily(from: Date, to: Date) {
 
 export type FleetCycleRow = {
   fleetId: string
-  loaderUnitId: string | null
+  fleetName: string
   materialCode: string
   ritase: number
   volume: number
@@ -68,14 +68,15 @@ export type FleetCycleRow = {
 
 export async function cycleByFleet(from: Date, to: Date) {
   return db()<FleetCycleRow[]>`
-    SELECT c.fleet_id, max(c.loader_unit_id) AS loader_unit_id, max(c.material_code) AS material_code,
+    SELECT c.fleet_id, max(f.name) AS fleet_name, max(c.material_code) AS material_code,
            count(*)::int AS ritase, sum(c.payload) AS volume,
            avg(c.queue_load_s)::float8 AS queue_load_s, avg(c.load_s)::float8 AS load_s, avg(c.haul_s)::float8 AS haul_s,
            avg(coalesce(c.queue_dump_s, 0))::float8 AS queue_dump_s, avg(c.dump_s)::float8 AS dump_s,
            avg(c.return_s) FILTER (WHERE c.return_s IS NOT NULL AND c.return_s < 7200)::float8 AS return_s,
            avg(c.total_s) FILTER (WHERE c.total_s IS NOT NULL AND c.total_s < 7200)::float8 AS total_s,
            (sum(coalesce(c.queue_load_s, 0)) / 3600.0)::float8 AS queue_hours
-    FROM cycle c WHERE c.dump_end_at >= ${from} AND c.dump_end_at < ${to} AND c.status <> 'suspect' AND c.fleet_id IS NOT NULL
+    FROM cycle c JOIN fleet f ON f.id = c.fleet_id
+    WHERE c.dump_end_at >= ${from} AND c.dump_end_at < ${to} AND c.status <> 'suspect' AND c.fleet_id IS NOT NULL
     GROUP BY c.fleet_id ORDER BY c.fleet_id`
 }
 
@@ -113,7 +114,7 @@ function loaderFleet(from: Date, to: Date) {
       WHERE dump_end_at >= ${from} AND dump_end_at < ${to} AND status <> 'suspect'
         AND loader_unit_id IS NOT NULL AND fleet_id IS NOT NULL
       GROUP BY 1, 2
-      UNION ALL SELECT loader_unit_id, id, 0 FROM fleet WHERE is_active
+      UNION ALL SELECT loader_unit_id, id, 0 FROM fleet WHERE is_active AND loader_unit_id IS NOT NULL
     ) x
     ORDER BY unit_id, n DESC, fleet_id`
 }
@@ -198,20 +199,20 @@ export async function fleetShiftSlots(from: Date, to: Date, shifts: { start: Dat
     GROUP BY 1, 2, 3`
 }
 
-/** Fleet + model alat muat + produktivitas rencana per jam (kalibrasi Setting fleet). */
+/** Fleet + front loading + produktivitas rencana per jam (kalibrasi Setting fleet). */
 export async function fleetPlans() {
   return db()<
     {
       fleetId: string
-      loaderUnitId: string
-      loaderModel: string
+      fleetName: string
+      frontName: string
       materialCode: string
       planPerHour: number | null
     }[]
   >`
-    SELECT f.id AS fleet_id, f.loader_unit_id, m.brand || ' ' || m.model AS loader_model, f.material_code,
+    SELECT f.id AS fleet_id, f.name AS fleet_name, g.name AS front_name, f.material_code,
            (f.calibration->>'productivity_per_hour')::float8 AS plan_per_hour
-    FROM fleet f JOIN unit u ON u.id = f.loader_unit_id JOIN equipment_model m ON m.id = u.model_id ORDER BY f.id`
+    FROM fleet f JOIN geofence g ON g.id = f.load_geofence_id ORDER BY length(f.id), f.id`
 }
 
 export type FuelUnitRow = {
@@ -287,7 +288,8 @@ export type UnitCycleRow = {
   unitId: string
   operatorName: string | null
   fleetId: string | null
-  loaderUnitId: string | null
+  /** front loading ritase terakhir */
+  frontName: string | null
   materialCode: string
   ritase: number
   volume: number
@@ -306,18 +308,19 @@ export async function cyclesByUnit(from: Date, to: Date) {
              avg(total_s) FILTER (WHERE total_s < 7200)::float8 AS avg_cycle_s, avg(queue_load_s)::float8 AS avg_queue_s
       FROM cycle WHERE dump_end_at >= ${from} AND dump_end_at < ${to} AND status <> 'suspect' GROUP BY unit_id
     ), c AS (
-      -- operator/fleet/loader dari ritase terakhir (lewat index unit, bukan array_agg yang mengurutkan semua baris)
-      SELECT a.*, l.operator_id, l.fleet_id, l.loader_unit_id FROM a
+      -- operator/fleet/front dari ritase terakhir (lewat index unit, bukan array_agg yang mengurutkan semua baris)
+      SELECT a.*, l.operator_id, l.fleet_id, l.load_geofence_id FROM a
       CROSS JOIN LATERAL (
-        SELECT operator_id, fleet_id, loader_unit_id FROM cycle
+        SELECT operator_id, fleet_id, load_geofence_id FROM cycle
         WHERE unit_id = a.unit_id AND dump_end_at = a.last_at AND status <> 'suspect' ORDER BY id DESC LIMIT 1
       ) l
     ), w AS (
       SELECT unit_id, (sum(seconds) / 3600)::float8 AS work_h FROM (${src}) s WHERE status IN ('operating', 'delay') GROUP BY unit_id
     )
-    SELECT c.unit_id, o.full_name AS operator_name, c.fleet_id, c.loader_unit_id, c.material_code, c.ritase, c.volume, c.avg_payload,
-           c.avg_cycle_s, c.avg_queue_s, coalesce(w.work_h, 0) AS work_h
-    FROM c LEFT JOIN w USING (unit_id) LEFT JOIN operator o ON o.id = c.operator_id ORDER BY c.unit_id`
+    SELECT c.unit_id, o.full_name AS operator_name, c.fleet_id, g.name AS front_name, c.material_code, c.ritase, c.volume,
+           c.avg_payload, c.avg_cycle_s, c.avg_queue_s, coalesce(w.work_h, 0) AS work_h
+    FROM c LEFT JOIN w USING (unit_id) LEFT JOIN operator o ON o.id = c.operator_id
+    LEFT JOIN geofence g ON g.id = c.load_geofence_id ORDER BY c.unit_id`
 }
 
 export async function cyclesForUnit(unitId: string, from: Date, to: Date) {
@@ -326,7 +329,7 @@ export async function cyclesForUnit(unitId: string, from: Date, to: Date) {
       id: number
       dumpEndAt: Date
       fleetId: string | null
-      loaderUnitId: string | null
+      frontName: string | null
       payload: number
       payloadSource: string
       queueLoadS: number | null
@@ -340,9 +343,9 @@ export async function cyclesForUnit(unitId: string, from: Date, to: Date) {
       source: string
     }[]
   >`
-    SELECT id, dump_end_at, fleet_id, loader_unit_id, payload, payload_source, queue_load_s, load_s, haul_s, dump_s, return_s, total_s,
-           status, suspect_reason, source
-    FROM cycle WHERE unit_id = ${unitId} AND dump_end_at >= ${from} AND dump_end_at < ${to} ORDER BY dump_end_at DESC LIMIT 500`
+    SELECT c.id, c.dump_end_at, c.fleet_id, g.name AS front_name, c.payload, c.payload_source, c.queue_load_s, c.load_s,
+           c.haul_s, c.dump_s, c.return_s, c.total_s, c.status, c.suspect_reason, c.source
+    FROM cycle c LEFT JOIN geofence g ON g.id = c.load_geofence_id WHERE c.unit_id = ${unitId} AND dump_end_at >= ${from} AND dump_end_at < ${to} ORDER BY dump_end_at DESC LIMIT 500`
 }
 
 export async function suspects(from: Date, to: Date) {
@@ -360,17 +363,14 @@ export async function suspects(from: Date, to: Date) {
     WHERE dump_end_at >= ${from} AND dump_end_at < ${to} AND status = 'suspect' ORDER BY dump_end_at DESC LIMIT 200`
 }
 
-export async function excavatorProductivity(from: Date, to: Date) {
-  const src = (await stateSeconds(db(), from, to)).query
-  return db()<{ loaderUnitId: string; volume: number; materialCode: string; workH: number }[]>`
-    WITH p AS (
-      SELECT loader_unit_id, max(material_code) AS material_code, sum(payload) AS volume FROM cycle
-      WHERE dump_end_at >= ${from} AND dump_end_at < ${to} AND status <> 'suspect' AND loader_unit_id IS NOT NULL GROUP BY 1
-    ), w AS (
-      SELECT unit_id, (sum(seconds) / 3600)::float8 AS work_h FROM (${src}) s WHERE status IN ('operating', 'delay') GROUP BY unit_id
-    )
-    SELECT p.loader_unit_id, p.volume, p.material_code, coalesce(w.work_h, 0) AS work_h
-    FROM p LEFT JOIN w ON w.unit_id = p.loader_unit_id ORDER BY p.loader_unit_id`
+/** Produksi per front loading (excavator tidak dipantau sejak fleet dikunci front). */
+export async function frontProduction(from: Date, to: Date) {
+  return db()<{ frontId: string; frontName: string; volume: number; materialCode: string; ritase: number }[]>`
+    SELECT c.load_geofence_id AS front_id, g.name AS front_name, sum(c.payload)::float8 AS volume,
+           max(c.material_code) AS material_code, count(*)::int AS ritase
+    FROM cycle c JOIN geofence g ON g.id = c.load_geofence_id
+    WHERE c.dump_end_at >= ${from} AND c.dump_end_at < ${to} AND c.status <> 'suspect'
+    GROUP BY 1, 2 ORDER BY 1`
 }
 
 export type OverspeedRow = {

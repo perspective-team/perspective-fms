@@ -133,7 +133,7 @@ export function AssignDialog({
 
   const options = isDump(kind)
     ? dumps.map((d) => ({ value: d.id, label: d.name }))
-    : fleets.map((f) => ({ value: f.id, label: `${f.loaderUnitId}, ${f.name}, ${f.materialName}` }))
+    : fleets.map((f) => ({ value: f.id, label: `${f.name}, ${f.loadName}, ${f.materialName}` }))
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

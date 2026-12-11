@@ -84,7 +84,8 @@ export type FleetSnapshot = FleetLoadParams & {
   /** kelas/model truk fleet ini, saran hanya antar fleet dengan kelas cocok */
   truckModel: string
   /** model truk yang bisa dimuat excavator fleet ini */
-  acceptsTruckModels: readonly string[]
+  /** model truk yang bisa dimuat alat muat fleet ini; null = tanpa excavator (fleet dikunci front), semua model */
+  acceptsTruckModels: readonly string[] | null
   material: string
   active: boolean
 }
@@ -128,7 +129,11 @@ export function suggestRebalance(
     for (const to of fleets) {
       if (to.id === from.id || !to.active) continue
       if (matchFactor(to) >= band[0]) continue
-      if (!to.acceptsTruckModels.includes(from.truckModel) || to.material !== from.material) continue
+      if (
+        (to.acceptsTruckModels && !to.acceptsTruckModels.includes(from.truckModel)) ||
+        to.material !== from.material
+      )
+        continue
 
       const toAsFrom: FleetLoadParams = {
         ...to,

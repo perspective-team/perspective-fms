@@ -87,7 +87,7 @@ describe.skipIf(skip)('seed histori: sesi operator simulasi', () => {
   it('ringkasan sama dengan sessionSummary', async () => {
     await withRollback(async (sql) => {
       const rows = await sessionsOf(sql)
-      for (const unitId of ['DT-101', 'EX-01', 'GR-01']) {
+      for (const unitId of ['DT-101', 'GR-01']) {
         const r = rows.find((x) => x.unitId === unitId)
         if (!r?.summary || !r.logoutAt) throw new Error(`sesi ${unitId} tidak ada`)
         const live = await sessionSummary(sql, {

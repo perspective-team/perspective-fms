@@ -1,6 +1,6 @@
 import { masterFiles } from '@fms/shared/master'
 import { redirect } from 'next/navigation'
-import { Wordmark } from '@/components/brand/logo'
+import { FullLogo } from '@/components/brand/logo'
 import { LanguageSwitch } from '@/components/shell/language-switch'
 import { localized, tr } from '@/lib/i18n'
 import { homeFor } from '@/lib/nav'
@@ -47,10 +47,10 @@ export default async function LoginPage({ searchParams }: PageProps<'/login'>) {
 
       <div className="flex flex-col justify-center gap-10 border-l border-line bg-surface-1 px-8 py-12 sm:px-12">
         <div className="flex flex-col gap-3">
-          <Wordmark />
+          <FullLogo className="mb-2" />
           <h1 className="text-title font-semibold text-ink">{tr('Masuk ke control room')}</h1>
           <p className="text-ui text-ink-2">
-            {tr('Monitoring, controlling, dan reporting armada tambang dalam satu layar.')}
+            {tr('Pantau, kendalikan, dan laporkan armada tambang dalam satu layar.')}
           </p>
         </div>
 

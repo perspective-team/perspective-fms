@@ -66,7 +66,8 @@ export type UnitLive = UnitLite & {
 export type FleetLive = {
   id: string
   name: string
-  loaderId: string
+  /** excavator lama; fleet dikunci front = null */
+  loaderId: string | null
   material: string
   active: boolean
   trucks: string[]

@@ -11,7 +11,6 @@ import {
   shiftAt,
   splitWorkingTrucks,
 } from '@fms/domain'
-import type { UnitStatus } from '@fms/shared'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   ArrowRight,
@@ -24,12 +23,11 @@ import {
   Search,
   Wrench,
 } from 'lucide-react'
-import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { LoadBadge } from '@/components/live/load-badge'
-import { Badge, StatusBadge } from '@/components/live/status-badge'
+import { Badge } from '@/components/live/status-badge'
 import { EmptyState, ErrorState, LoadingRows } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
 import {
@@ -68,20 +66,17 @@ import { truckBadges } from './truck-badges'
 type Fleet = {
   id: string
   name: string
-  loaderUnitId: string
-  loaderModel: string
   materialCode: string
   materialName: string
   materialUnit: string
   isActive: boolean
-  loadName: string | null
+  loadGeofenceId: string
+  loadName: string
   dumpName: string | null
   haulKm: number | null
-  /** pit tempat front alat muat sekarang (posisi excavator, cadangan pusat area muat); null = di luar pit */
+  /** pit tempat area front berada; null = di luar pit */
   pitName?: string | null
   calibration: { load_min: number; cycle_time_min_no_queue: number; truck_model: string }
-  loaderCrewAName: string | null
-  loaderCrewBName: string | null
 }
 type Truck = {
   id: string
@@ -224,7 +219,7 @@ export function DispatchBoard() {
     )
   const payloadRows = payloadRowsFrom(materials.data.materials)
 
-  const loaderOf = (id: string) => data.fleets.find((f) => f.id === id)?.loaderUnitId ?? id
+  const fleetName = (id: string) => data.fleets.find((f) => f.id === id)?.name ?? id
   const trucksIn = (fleetId: string | null) => data.trucks.filter((t) => t.fleetId === fleetId)
   const figure = (f: Fleet, n: number) =>
     fleetFigures({
@@ -257,16 +252,7 @@ export function DispatchBoard() {
   const shownColumns = columns.flatMap((f) => {
     const shown = filterFleetTrucks(
       search,
-      [
-        f.id,
-        f.name,
-        f.loaderUnitId,
-        crew === 'A' ? f.loaderCrewAName : f.loaderCrewBName,
-        f.materialName,
-        f.loadName,
-        f.dumpName,
-        f.pitName,
-      ],
+      [f.id, f.name, f.materialName, f.loadName, f.dumpName, f.pitName],
       trucksIn(f.id),
       truckFields,
     )
@@ -290,10 +276,10 @@ export function DispatchBoard() {
             <p className="tabular text-dense text-ink-2">
               {tr(
                 'MF {0} {1} jadi {2}, MF {3} {4} jadi {5}. Sekitar +{6} {7} per shift.',
-                loaderOf(s.fromFleetId),
+                fleetName(s.fromFleetId),
                 fmtNumber(s.expected.before[s.fromFleetId]?.mf, 2),
                 fmtNumber(s.expected.after[s.fromFleetId]?.mf, 2),
-                loaderOf(s.toFleetId),
+                fleetName(s.toFleetId),
                 fmtNumber(s.expected.before[s.toFleetId]?.mf, 2),
                 fmtNumber(s.expected.after[s.toFleetId]?.mf, 2),
                 fmtNumber(s.expected.gain_per_shift),
@@ -341,10 +327,8 @@ export function DispatchBoard() {
               trucks.map((t) => t.id),
               (id) => stOf[id],
             )
-            const loaderSt = stOf[f.loaderUnitId]
-            // alat muat breakdown/maintenance: fleet tidak memuat, MF 0 (sama dengan worker)
-            const loaderOut = isOutOfService(loaderSt)
-            const fig = figure(f, f.isActive && !loaderOut ? trucks.length - out.length : 0)
+            // excavator tidak dipantau (fleet dikunci front): MF dari truk yang bekerja saja
+            const fig = figure(f, f.isActive ? trucks.length - out.length : 0)
             const band = classifyMatchFactor(fig.mf)
             const measured = kpiFleets?.find((k) => k.id === f.id)
             return (
@@ -366,29 +350,18 @@ export function DispatchBoard() {
               >
                 <header className="flex flex-col gap-1 rounded-t-control border-b border-line bg-surface-1 p-3 [@media(min-height:720px)]:sticky [@media(min-height:720px)]:top-0 [@media(min-height:720px)]:z-10">
                   <span className="text-label text-ink-3">{tr('Front loading')}</span>
-                  <div className="flex items-baseline justify-between gap-2">
-                    <h2 className="stretch-condensed text-section font-semibold text-ink">
-                      {f.loaderUnitId}{' '}
-                      <span className="text-dense font-normal text-ink-2">{f.loaderModel}</span>
-                    </h2>
-                    {loaderSt ? <StatusBadge status={loaderSt} fixed className="self-center" /> : null}
-                  </div>
-                  <span
-                    className="truncate text-label text-ink-2"
-                    title={(crew === 'A' ? f.loaderCrewAName : f.loaderCrewBName) ?? undefined}
+                  <h2
+                    className="stretch-condensed truncate text-section font-semibold text-ink"
+                    title={f.loadName}
                   >
-                    {(crew === 'A' ? f.loaderCrewAName : f.loaderCrewBName) ?? '-'}
-                  </span>
+                    {f.loadName}
+                  </h2>
+                  <span className="truncate text-label text-ink-2">{f.name}</span>
                   {f.pitName ? (
-                    <Link
-                      href={`/live?unit=${f.loaderUnitId}`}
-                      aria-label={tr('Buka {0} di Peta Live', f.loaderUnitId)}
-                      title={tr('Buka {0} di Peta Live', f.loaderUnitId)}
-                      className="inline-flex items-center gap-1 self-start rounded-sign text-label font-medium text-ink underline-offset-2 hover:text-accent-text hover:underline focus-visible:outline-2 focus-visible:outline-accent-line"
-                    >
+                    <span className="inline-flex items-center gap-1 self-start text-label font-medium text-ink">
                       <MapPin className="size-3.5 shrink-0 text-ink-2" aria-hidden />
                       {tr('Front {0}', f.pitName)}
-                    </Link>
+                    </span>
                   ) : null}
                   <dl className="mt-1 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-0.5 text-label">
                     <dt className="text-ink-3">{tr('Material')}</dt>
@@ -428,15 +401,13 @@ export function DispatchBoard() {
                           MF {fmtNumber(fig.mf, 2)}
                         </span>
                         <span className="text-label text-ink-2">
-                          {loaderOut
-                            ? tr('Alat muat {0}', STATUS_LABEL[loaderSt as UnitStatus].toLowerCase())
-                            : band === 'over'
-                              ? tr('Kelebihan truk')
-                              : band === 'under'
-                                ? tr('Gantung (kurang truk)')
-                                : band === 'balanced'
-                                  ? tr('Seimbang')
-                                  : tr('Tanpa truk')}
+                          {band === 'over'
+                            ? tr('Kelebihan truk')
+                            : band === 'under'
+                              ? tr('Gantung (kurang truk)')
+                              : band === 'balanced'
+                                ? tr('Seimbang')
+                                : tr('Tanpa truk')}
                         </span>
                         <span className="tabular text-label text-ink-3">
                           {tr(
@@ -448,22 +419,6 @@ export function DispatchBoard() {
                     </div>
                   ) : null}
                   {f.isActive ? <OutTrucksNote ids={out} /> : null}
-                  {f.isActive && loaderSt === 'breakdown' ? (
-                    <div className="mt-1 flex flex-col gap-1.5 rounded-control border border-st-breakdown/60 px-2 py-1.5">
-                      <p className="flex items-start gap-1 text-label text-ink">
-                        <Wrench className="mt-0.5 size-3 shrink-0 text-st-breakdown" aria-hidden />
-                        {tr('{0} breakdown, fleet berhenti muat.', f.loaderUnitId)}
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() => setReplaceFor(f.loaderUnitId)}
-                        className="inline-flex h-5 items-center gap-1 self-start rounded-sign border border-st-breakdown/60 px-1.5 text-label text-ink hover:bg-surface-3"
-                      >
-                        <Search className="size-3 shrink-0" aria-hidden />
-                        {tr('Cari pengganti')}
-                      </button>
-                    </div>
-                  ) : null}
                   {f.isActive ? null : (
                     <Button size="sm" className="mt-1 self-start" onClick={() => setActivate(f)}>
                       <Power /> {tr('Aktifkan fleet')}
@@ -515,7 +470,7 @@ export function DispatchBoard() {
           })}
 
           <section
-            aria-label={tr('Tanpa assignment')}
+            aria-label={tr('Tanpa fleet')}
             onDragOver={(e) => {
               e.preventDefault()
               setDragOver('none')
@@ -528,7 +483,7 @@ export function DispatchBoard() {
             )}
           >
             <header className="rounded-t-control border-b border-line bg-surface-1 p-3 [@media(min-height:720px)]:sticky [@media(min-height:720px)]:top-0 [@media(min-height:720px)]:z-10">
-              <h2 className="text-section font-semibold text-ink">{tr('Tanpa assignment')}</h2>
+              <h2 className="text-section font-semibold text-ink">{tr('Tanpa fleet')}</h2>
               <p className="text-label text-ink-2">{tr('Standby atau parkir')}</p>
             </header>
             <div className="flex flex-col gap-1.5 p-2">
@@ -551,7 +506,7 @@ export function DispatchBoard() {
         </div>
       )}
 
-      <OrdersPanel orders={data.orders} loaderOf={loaderOf} />
+      <OrdersPanel orders={data.orders} fleetName={fleetName} />
 
       <MoveDialog
         move={move}
@@ -620,7 +575,7 @@ function TruckCard({
   const replaceable = st === 'breakdown' && !!t.fleetId && !!onReplace
   const statusText = `${STATUS_LABEL[st]}${
     out
-      ? `, ${tr('di luar MF')}`
+      ? `, ${tr('di luar hitungan match factor')}`
       : act && (st === 'operating' || st === 'delay')
         ? `, ${ACTIVITY_LABEL[act]}`
         : ''
@@ -736,7 +691,7 @@ function TruckCard({
   )
 }
 
-function OrdersPanel({ orders, loaderOf }: { orders: OrderLite[]; loaderOf: (id: string) => string }) {
+function OrdersPanel({ orders, fleetName }: { orders: OrderLite[]; fleetName: (id: string) => string }) {
   const [, tick] = useState(0)
   useEffect(() => {
     const t = setInterval(() => tick((n) => n + 1), 1000)
@@ -774,7 +729,7 @@ function OrdersPanel({ orders, loaderOf }: { orders: OrderLite[]; loaderOf: (id:
                 <tr key={o.id} className={cn(late && 'bg-st-delay/10')}>
                   <td className="tabular px-4 py-2 text-ink-2">{fmtTimeSec(o.createdAt)}</td>
                   <td className="px-4 py-2 font-semibold text-ink">{o.unitId}</td>
-                  <td className="px-4 py-2 text-ink">{orderText(o, loaderOf)}</td>
+                  <td className="px-4 py-2 text-ink">{orderText(o, fleetName)}</td>
                   <td className="px-4 py-2">
                     <Badge
                       tone={late ? 'delay' : (ORDER_TONE[o.status] ?? 'neutral')}
@@ -845,13 +800,13 @@ function MoveDialog({
       <DialogContent className="border-line bg-surface-2">
         <DialogHeader>
           <DialogTitle>
-            {tr('Pindahkan {0} ke {1}', move?.unitId, to ? `${to.loaderUnitId}` : tr('tanpa assignment'))}
+            {tr('Pindahkan {0} ke {1}', move?.unitId, to ? to.name : tr('tanpa assignment'))}
           </DialogTitle>
           <DialogDescription>
             {to
               ? tr(
                   'Rute baru: {0} ke {1}. Berlaku setelah buang berikutnya.',
-                  to.loadName ?? to.loaderUnitId,
+                  to.loadName,
                   to.dumpName ?? '-',
                 )
               : tr('Truk merapat ke parkir dan standby.')}
@@ -861,7 +816,7 @@ function MoveDialog({
           <div className="grid grid-cols-2 gap-4">
             {preview.data.from && from ? (
               <div className="flex flex-col gap-1.5 rounded-control border border-line p-3">
-                <p className="text-ui font-semibold text-ink">{from.loaderUnitId}</p>
+                <p className="text-ui font-semibold text-ink">{from.name}</p>
                 <FigRow
                   label="MF"
                   before={preview.data.from.before.mf}
@@ -885,7 +840,7 @@ function MoveDialog({
             ) : null}
             {preview.data.to && to ? (
               <div className="flex flex-col gap-1.5 rounded-control border border-line p-3">
-                <p className="text-ui font-semibold text-ink">{to.loaderUnitId}</p>
+                <p className="text-ui font-semibold text-ink">{to.name}</p>
                 <FigRow
                   label="MF"
                   before={preview.data.to.before.mf}
@@ -958,7 +913,7 @@ function ActivateDialog({
           <DialogDescription>
             {tr(
               '{0} mulai {1}, buang ke {2}. Pilih truk dari yang tanpa assignment.',
-              fleet?.loaderUnitId,
+              fleet?.loadName,
               fleet?.materialName.toLowerCase(),
               fleet?.dumpName,
             )}

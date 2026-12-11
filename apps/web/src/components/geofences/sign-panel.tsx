@@ -114,7 +114,7 @@ export function useSignEditor() {
         json: { lon: point?.[0], lat: point?.[1], ...body() },
       }),
     onSuccess: async (r) => {
-      notify.success(tr('{0} disimpan, langsung dipakai worker dan tablet', r.id))
+      notify.success(tr('{0} disimpan, langsung tampil di tablet', r.id))
       await invalidate()
       cancel()
       setSelectedId(r.id)
@@ -134,7 +134,7 @@ export function useSignEditor() {
         },
       }),
     onSuccess: async (r) => {
-      notify.success(tr('{0} disimpan, langsung dipakai worker dan tablet', r.id))
+      notify.success(tr('{0} disimpan, langsung tampil di tablet', r.id))
       await invalidate()
     },
     onError: (e) => notify.error(errMsg(e, tr('Gagal menyimpan rambu'))),

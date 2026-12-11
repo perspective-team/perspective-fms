@@ -63,7 +63,7 @@ const toReplacementFleet = (f: repo.FleetRow): ReplacementFleet => ({
   name: f.name,
   isActive: f.isActive,
   loaderUnitId: f.loaderUnitId,
-  loaderPasses: f.loaderSpecs.passes ?? {},
+  loaderPasses: f.loaderSpecs ? (f.loaderSpecs.passes ?? {}) : null,
   materialCode: f.materialCode,
   loadMin: f.calibration.load_min,
   cycleMinNoQueue: f.calibration.cycle_time_min_no_queue,

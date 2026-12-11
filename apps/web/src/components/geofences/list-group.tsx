@@ -5,18 +5,26 @@ import { type ReactNode, useCallback, useEffect, useId } from 'react'
 import { useStored } from '@/lib/use-stored'
 import { cn } from '@/lib/utils'
 
-/** Grup daftar yang ditutup user, diingat per daftar (`scope`). Default semua terbuka. */
-export function useCollapsed(scope: string, reveal?: string | null) {
-  const [closed, setClosed] = useStored<string[]>(`fms:site-groups:${scope}`, [])
+/**
+ * Grup daftar yang dibuka/ditutup user, diingat per daftar (`scope`). Yang disimpan = grup yang berbeda dari
+ * `defaultOpen` (terbuka semua, atau tertutup semua seperti daftar geofence).
+ */
+export function useCollapsed(scope: string, reveal?: string | null, defaultOpen = true) {
+  // key lain untuk default tertutup: isi lama (daftar grup yang ditutup) tidak terbaca terbalik
+  const [flipped, setFlipped] = useStored<string[]>(
+    `fms:site-groups:${scope}${defaultOpen ? '' : ':open'}`,
+    [],
+  )
   const toggle = useCallback(
-    (id: string) => setClosed((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id])),
-    [setClosed],
+    (id: string) => setFlipped((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id])),
+    [setFlipped],
   )
   // item terpilih (mis. dari klik peta) ada di grup tertutup: grup itu dibuka
   useEffect(() => {
-    if (reveal) setClosed((c) => (c.includes(reveal) ? c.filter((x) => x !== reveal) : c))
-  }, [reveal, setClosed])
-  return { isOpen: (id: string) => !closed.includes(id), toggle }
+    if (!reveal) return
+    setFlipped((c) => (defaultOpen ? c.filter((x) => x !== reveal) : c.includes(reveal) ? c : [...c, reveal]))
+  }, [reveal, setFlipped, defaultOpen])
+  return { isOpen: (id: string) => flipped.includes(id) !== defaultOpen, toggle }
 }
 
 /**
@@ -62,7 +70,9 @@ export function ListGroup({
           />
           {marker}
           <span className="min-w-0 truncate">{label}</span>
-          <span className="ml-auto rounded-sign bg-surface-3 px-1.5 text-ink-2 tabular-nums">{count}</span>
+          <span className="ml-auto inline-flex h-4.5 min-w-5 items-center justify-center rounded-sign bg-surface-3 px-1.5 leading-none text-ink-2 tabular-nums">
+            {count}
+          </span>
         </button>
       </h2>
       <ul id={id} hidden={!shown}>

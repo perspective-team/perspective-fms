@@ -78,7 +78,7 @@ export function FleetImport({ open, onClose }: { open: boolean; onClose: () => v
           items: newRows.map((r) => ({
             n: r.n,
             name: r.name,
-            loaderUnitId: r.loaderUnitId,
+            loadGeofenceId: r.loadGeofenceId,
             materialCode: r.materialCode,
             dumpGeofenceId: r.dumpGeofenceId,
             truckIds: r.truckIds,
@@ -171,7 +171,7 @@ export function FleetImport({ open, onClose }: { open: boolean; onClose: () => v
                   <tr className="text-left text-label text-ink-3">
                     <th className="py-1 pr-2 font-normal">{tr('Baris')}</th>
                     <th className="py-1 pr-2 font-normal">{tr('Nama fleet')}</th>
-                    <th className="py-1 pr-2 font-normal">{tr('Excavator')}</th>
+                    <th className="py-1 pr-2 font-normal">{tr('Front loading')}</th>
                     <th className="py-1 pr-2 font-normal">Material</th>
                     <th className="py-1 pr-2 font-normal">{tr('Titik buang')}</th>
                     <th className="py-1 pr-2 font-normal">{tr('Truk')}</th>
@@ -189,7 +189,7 @@ export function FleetImport({ open, onClose }: { open: boolean; onClose: () => v
                     >
                       <td className="py-1.5 pr-2 text-ink-2 tabular-nums">{r.n}</td>
                       <td className="py-1.5 pr-2 text-ink">{r.name || '-'}</td>
-                      <td className="py-1.5 pr-2">{r.loaderUnitId ?? '-'}</td>
+                      <td className="py-1.5 pr-2">{r.loadGeofenceId ?? '-'}</td>
                       <td className="py-1.5 pr-2">{r.materialCode ?? '-'}</td>
                       <td className="py-1.5 pr-2">{r.dumpName ?? '-'}</td>
                       <td className="py-1.5 pr-2 tabular-nums">

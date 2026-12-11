@@ -6,7 +6,7 @@ import type { Db } from '../client'
 type FleetRow = {
   id: string
   name: string
-  loaderUnitId: string
+  loaderUnitId: string | null
   isActive: boolean
   calibration: { ritase_per_truck_per_shift?: number; per_shift_est?: number } | null
   updatedAt: Date
@@ -130,17 +130,20 @@ export async function assignmentFor(sql: Db, unitId: string): Promise<TabletAssi
   if (kind === 'fleet' && open?.fleetId) {
     const f = await fleetRow(sql, open.fleetId)
     if (!f) return { ...EMPTY }
-    const [loaderOp] = await sql<{ fullName: string }[]>`
-      SELECT o.full_name FROM operator_session s JOIN operator o ON o.id = s.operator_id
-      WHERE s.unit_id = ${f.loaderUnitId} AND s.logout_at IS NULL
-      ORDER BY s.login_at DESC LIMIT 1`
+    // fleet dikunci front: excavator tidak dipantau, kartu alat muat cuma untuk fleet lama yang masih punya unit
+    const [loaderOp] = f.loaderUnitId
+      ? await sql<{ fullName: string }[]>`
+          SELECT o.full_name FROM operator_session s JOIN operator o ON o.id = s.operator_id
+          WHERE s.unit_id = ${f.loaderUnitId} AND s.logout_at IS NULL
+          ORDER BY s.login_at DESC LIMIT 1`
+      : []
     const ritase = Math.round(Number(f.calibration?.ritase_per_truck_per_shift ?? 0))
     const place = fleetPlace(f)
     return {
       kind,
       fleetId: f.id,
       fleetName: f.name,
-      loader: { unitId: f.loaderUnitId, operatorName: loaderOp?.fullName ?? null },
+      loader: f.loaderUnitId ? { unitId: f.loaderUnitId, operatorName: loaderOp?.fullName ?? null } : null,
       ...place,
       // titik buang khusus truk ini (Assign) menggantikan titik buang fleet
       dump: open.dumpId ? { id: open.dumpId, name: open.dumpName ?? open.dumpId } : place.dump,

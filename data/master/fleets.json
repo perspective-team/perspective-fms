@@ -3,7 +3,6 @@
     {
       "id": "F1",
       "name": "Fleet EX-01",
-      "loader_id": "EX-01",
       "material": "OB",
       "load_node": "LP01",
       "load_geofence": "GF-LZ-01",
@@ -46,7 +45,6 @@
     {
       "id": "F2",
       "name": "Fleet EX-02",
-      "loader_id": "EX-02",
       "material": "OB",
       "load_node": "LP02",
       "load_geofence": "GF-LZ-02",
@@ -91,7 +89,6 @@
     {
       "id": "F3",
       "name": "Fleet EX-03",
-      "loader_id": "EX-03",
       "material": "COAL",
       "load_node": "LP03",
       "load_geofence": "GF-LZ-03",
@@ -131,7 +128,6 @@
     {
       "id": "F4",
       "name": "Fleet EX-04",
-      "loader_id": "EX-04",
       "material": "OB",
       "load_node": "LP04",
       "load_geofence": "GF-LZ-04",
@@ -171,7 +167,6 @@
     {
       "id": "F5",
       "name": "Fleet EX-05",
-      "loader_id": "EX-05",
       "material": "COAL",
       "load_node": "LP05",
       "load_geofence": "GF-LZ-05",

@@ -63,7 +63,7 @@ export type TabletState = {
   fleet: {
     id: string
     name: string
-    loaderUnitId: string
+    loaderUnitId: string | null
     materialCode: string
     materialUnit: string
     loadName: string | null

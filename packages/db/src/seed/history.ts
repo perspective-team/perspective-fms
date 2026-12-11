@@ -228,7 +228,6 @@ export async function seedHistory(
         ((cal as { queue_min_per_cycle_est?: number }).queue_min_per_cycle_est ?? 0) *
         MIN *
         (afterQueueFix ? 0.7 : 1)
-      const loader = unitById.get(f.loader_id)
       const material = f.material
       f.initial_trucks.forEach((tid, idx) => {
         const u = unitById.get(tid)
@@ -343,7 +342,7 @@ export async function seedHistory(
           cycles.push({
             unit_id: tid,
             operator_id: opId,
-            loader_unit_id: f.loader_id,
+            loader_unit_id: null,
             fleet_id: f.id,
             material_code: material,
             load_geofence_id: f.load_geofence,
@@ -481,74 +480,7 @@ export async function seedHistory(
         }
       })
 
-      // excavator: operasi kecuali jeda, kerja vs nunggu dari match factor
-      if (loader) {
-        const lm = models.get(loader.model_id)
-        const busy = Math.min(1, cal.match_factor)
-        const segsL: [number, number, string, string | null, string | null][] = [
-          [shiftStart, shiftStart + 30 * MIN, 'standby', 'S04', 'parked'],
-        ]
-        if (ishStart) segsL.push([ishStart, ishStart + 60 * MIN, 'standby', 'S03', 'parked'])
-        if (rain) segsL.push([rain[0], rain[1], 'standby', 'S01', 'parked'])
-        segsL.sort((a, b) => a[0] - b[0])
-        let t = shiftStart
-        for (const s of segsL) {
-          if (s[0] > t) {
-            intervals.push({
-              unitId: loader.id,
-              status: 'operating',
-              activity: 'loading',
-              reason: null,
-              start: t,
-              end: Math.min(s[0], sEnd),
-              operatorId: loader.operators[crew],
-            })
-            addFuel(
-              loader.id,
-              t,
-              Math.min(s[0], sEnd),
-              (lm?.fuel?.idle_lph ?? 10) +
-                ((lm?.fuel?.working_lph ?? 60) - (lm?.fuel?.idle_lph ?? 10)) * (0.35 + 0.95 * busy),
-              false,
-              0,
-            )
-          }
-          const st = Math.max(s[0], t)
-          if (st < Math.min(s[1], sEnd)) {
-            intervals.push({
-              unitId: loader.id,
-              status: s[2],
-              activity: s[4],
-              reason: s[3],
-              start: st,
-              end: Math.min(s[1], sEnd),
-              operatorId: loader.operators[crew],
-            })
-            addFuel(loader.id, st, Math.min(s[1], sEnd), (lm?.fuel?.idle_lph ?? 10) * 0.4, true, 0)
-          }
-          t = Math.max(t, Math.min(s[1], sEnd))
-        }
-        if (t < sEnd) {
-          intervals.push({
-            unitId: loader.id,
-            status: 'operating',
-            activity: 'loading',
-            reason: null,
-            start: t,
-            end: sEnd,
-            operatorId: loader.operators[crew],
-          })
-          addFuel(
-            loader.id,
-            t,
-            sEnd,
-            (lm?.fuel?.idle_lph ?? 10) +
-              ((lm?.fuel?.working_lph ?? 60) - (lm?.fuel?.idle_lph ?? 10)) * (0.35 + 0.95 * busy),
-            false,
-            0,
-          )
-        }
-      }
+      // excavator tidak dipantau (tanpa sensor, keputusan 7 Des): fleet dikunci front
     }
 
     // overspeed hari ini (dibagi 2 shift): 3 sampai 8 per hari, operator agresif lebih sering
@@ -641,9 +573,8 @@ export async function seedHistory(
   }
 
   // unit support & LV: operasi sepanjang shift kecuali S04 (cukup untuk model waktu)
-  // hauler & excavator diisi lewat fleet di atas; wheel loader cuma kalau jadi alat muat fleet aktif
-  const fleetUnit = (x: { id: string; class: string }) =>
-    isHauler(x.class) || x.class === 'excavator' || fleets.some((f) => f.loader_id === x.id)
+  // hauler diisi lewat fleet di atas; excavator (kalau masih ada di data) tidak dipantau
+  const fleetUnit = (x: { id: string; class: string }) => isHauler(x.class) || x.class === 'excavator'
   for (const u of units.filter((x) => !fleetUnit(x))) {
     for (let s = from; s < cutoff; ) {
       const sh = shiftAtIn(INITIAL_SCHEDULE, new Date(s))

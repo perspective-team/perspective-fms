@@ -181,7 +181,7 @@ export function TopBar({
 
   return (
     <header className="flex h-[52px] shrink-0 print:hidden items-center gap-4 border-b border-line bg-surface-1 pr-3 pl-4">
-      <Link href="/" className="rounded-control" aria-label={tr('Perspective, ke halaman utama')}>
+      <Link href="/" className="rounded-control" aria-label={tr('Beyond The Pit, ke halaman utama')}>
         <Wordmark />
       </Link>
       <Divider />

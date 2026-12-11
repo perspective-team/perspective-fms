@@ -36,7 +36,7 @@ test('daftar unit: 40 baris, cari, chip, buka detail', async ({ page }) => {
 
   await search.fill('zzz')
   await expect(page.getByText('Tidak ada unit yang cocok')).toBeVisible()
-  await page.getByRole('button', { name: 'Hapus saringan' }).click()
+  await page.getByRole('button', { name: 'Hapus filter' }).click()
   await expect(rows(page)).toHaveCount(40)
 
   await page.getByRole('link', { name: 'DT-103' }).click()

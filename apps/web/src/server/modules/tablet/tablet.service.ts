@@ -821,11 +821,9 @@ export async function state(t: TabletSession) {
     },
     /** P2H sudah tapi form bugar selamat belum: tablet balik ke form itu */
     fitCheck: { done: await fitCheckDone(t.sessionId) },
+    // nama tampilan per fleet untuk teks perintah ("Pindah ke ..."); dulu kode excavator, sekarang nama fleet
     loaders: Object.fromEntries(
-      (await import('../dispatch/dispatch.repository').then((m) => m.fleets())).map((f) => [
-        f.id,
-        f.loaderUnitId,
-      ]),
+      (await import('../dispatch/dispatch.repository').then((m) => m.fleets())).map((f) => [f.id, f.name]),
     ),
   }
 }

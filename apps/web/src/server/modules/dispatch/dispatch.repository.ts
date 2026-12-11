@@ -7,35 +7,29 @@ import { db, type Tx } from '../../db'
 export type FleetBoardRow = {
   id: string
   name: string
-  loaderUnitId: string
-  loaderModel: string
   materialCode: string
   materialName: string
   materialUnit: string
   isActive: boolean
-  loadName: string | null
+  loadGeofenceId: string
+  loadName: string
   dumpName: string | null
   haulKm: number | null
   calibration: Record<string, number | string | null>
-  /** pusat area muat (cadangan posisi front kalau posisi live excavator belum ada) */
+  /** pusat area front (lokasi pit) */
   loadLon: number | null
   loadLat: number | null
-  loaderCrewAName: string | null
-  loaderCrewBName: string | null
 }
 
 export async function fleets(): Promise<FleetBoardRow[]> {
   return db()<FleetBoardRow[]>`
-    SELECT f.id, f.name, f.loader_unit_id, u.model_id AS loader_model, f.material_code, m.name AS material_name,
-           m.unit AS material_unit, f.is_active, lg.name AS load_name, dg.name AS dump_name,
+    SELECT f.id, f.name, f.material_code, m.name AS material_name,
+           m.unit AS material_unit, f.is_active, f.load_geofence_id, lg.name AS load_name, dg.name AS dump_name,
            round((r.length_m / 1000)::numeric, 2) AS haul_km, f.calibration,
-           ST_X(ST_Centroid(lg.geom))::float8 AS load_lon, ST_Y(ST_Centroid(lg.geom))::float8 AS load_lat,
-           (SELECT o.full_name FROM unit_roster ur JOIN operator o ON o.id = ur.operator_id WHERE ur.unit_id = f.loader_unit_id AND ur.crew = 'A') AS loader_crew_a_name,
-           (SELECT o.full_name FROM unit_roster ur JOIN operator o ON o.id = ur.operator_id WHERE ur.unit_id = f.loader_unit_id AND ur.crew = 'B') AS loader_crew_b_name
+           ST_X(ST_Centroid(lg.geom))::float8 AS load_lon, ST_Y(ST_Centroid(lg.geom))::float8 AS load_lat
     FROM fleet f
-    JOIN unit u ON u.id = f.loader_unit_id
     JOIN material m ON m.code = f.material_code
-    LEFT JOIN geofence lg ON lg.id = f.load_geofence_id
+    JOIN geofence lg ON lg.id = f.load_geofence_id
     LEFT JOIN geofence dg ON dg.id = f.dump_geofence_id
     LEFT JOIN route r ON r.id = f.haul_route_id
     ORDER BY f.id`
@@ -226,14 +220,11 @@ export async function setFleetActive(id: string, active: boolean, p: { by: strin
   await db()`UPDATE fleet SET is_active = ${active}, updated_at = ${p.at}, updated_by = ${p.by} WHERE id = ${id}`
 }
 
-/** Fleet aktif lain yang memakai excavator atau area muat yang sama dengan fleet ini. */
-export async function activeFleetConflict(
-  id: string,
-): Promise<{ id: string; name: string; loaderUnitId: string } | null> {
-  const [r] = await db()<{ id: string; name: string; loaderUnitId: string }[]>`
-    SELECT o.id, o.name, o.loader_unit_id
-    FROM fleet f JOIN fleet o ON o.id <> f.id AND o.is_active
-      AND (o.loader_unit_id = f.loader_unit_id OR (f.load_geofence_id IS NOT NULL AND o.load_geofence_id = f.load_geofence_id))
+/** Fleet aktif lain yang memakai front loading yang sama dengan fleet ini. */
+export async function activeFleetConflict(id: string): Promise<{ id: string; name: string } | null> {
+  const [r] = await db()<{ id: string; name: string }[]>`
+    SELECT o.id, o.name
+    FROM fleet f JOIN fleet o ON o.id <> f.id AND o.is_active AND o.load_geofence_id = f.load_geofence_id
     WHERE f.id = ${id} LIMIT 1`
   return r ?? null
 }

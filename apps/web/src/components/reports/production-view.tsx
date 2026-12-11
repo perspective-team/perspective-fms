@@ -19,7 +19,7 @@ type Unit = {
   unitId: string
   operatorName: string | null
   fleetId: string | null
-  loaderUnitId: string | null
+  frontName: string | null
   materialCode: string
   ritase: number
   volume: number
@@ -33,13 +33,7 @@ type Prod = {
   period: { label: string; preset: string }
   units: Unit[]
   daily: { day: string; materialCode: string; volume: number; ritase: number; target: number | null }[]
-  excavators: {
-    loaderUnitId: string
-    volume: number
-    materialCode: string
-    workH: number
-    perHour: number | null
-  }[]
+  fronts: { frontId: string; frontName: string; volume: number; materialCode: string; ritase: number }[]
   suspects: {
     id: number
     unitId: string
@@ -53,7 +47,7 @@ type CycleRow = {
   id: number
   dumpEndAt: string
   fleetId: string | null
-  loaderUnitId: string | null
+  frontName: string | null
   payload: number
   payloadSource: string
   queueLoadS: number | null
@@ -141,16 +135,16 @@ export function ProductionView() {
     [d],
   )
 
-  const buildExcavator = useCallback(
+  const buildFront = useCallback(
     () => ({
-      tooltip: { trigger: 'axis', valueFormatter: (v: number) => tr('{0} /jam', fmtNumber(v)) },
-      xAxis: { type: 'category', data: (d?.excavators ?? []).map((e) => e.loaderUnitId) },
-      yAxis: { type: 'value', name: tr('per jam') },
+      tooltip: { trigger: 'axis', valueFormatter: (v: number) => fmtNumber(v) },
+      xAxis: { type: 'category', data: (d?.fronts ?? []).map((e) => e.frontName) },
+      yAxis: { type: 'value', name: tr('Volume') },
       series: [
         {
-          name: tr('Produktivitas'),
+          name: tr('Produksi'),
           type: 'bar',
-          data: (d?.excavators ?? []).map((e) => Math.round(e.perHour ?? 0)),
+          data: (d?.fronts ?? []).map((e) => Math.round(e.volume)),
           barMaxWidth: 36,
         },
       ],
@@ -222,7 +216,7 @@ export function ProductionView() {
                     <tr className="border-b border-line">
                       <th className="px-4 py-2 text-left font-medium">Unit</th>
                       <th className="px-4 py-2 text-left font-medium">Operator</th>
-                      <th className="px-4 py-2 text-left font-medium">Excavator</th>
+                      <th className="px-4 py-2 text-left font-medium">{tr('Front loading')}</th>
                       <th className="px-4 py-2 text-right font-medium">{tr('Ritase')}</th>
                       <th className="px-4 py-2 text-right font-medium">Volume</th>
                       <th className="px-4 py-2 text-right font-medium">{tr('Payload rata-rata')}</th>
@@ -236,7 +230,7 @@ export function ProductionView() {
                       <tr key={u.unitId} className="hover:bg-surface-2">
                         <td className="px-4 py-2 font-semibold text-ink">{u.unitId}</td>
                         <td className="px-4 py-2 text-ink-2">{u.operatorName ?? '-'}</td>
-                        <td className="px-4 py-2 text-ink-2">{u.loaderUnitId ?? '-'}</td>
+                        <td className="px-4 py-2 text-ink-2">{u.frontName ?? '-'}</td>
                         <td className="tabular px-4 py-2 text-right">
                           <button
                             type="button"
@@ -268,16 +262,11 @@ export function ProductionView() {
           <div className="grid gap-4 xl:grid-cols-2">
             <section className="rounded-control border border-line bg-surface-1 p-4">
               <Chart
-                title={tr('Produktivitas excavator')}
-                build={buildExcavator}
+                title={tr('Produksi per front')}
+                build={buildFront}
                 table={{
-                  columns: ['Excavator', 'Volume', tr('Jam kerja'), tr('Per jam')],
-                  rows: d.excavators.map((e) => [
-                    e.loaderUnitId,
-                    fmtNumber(e.volume),
-                    fmtNumber(e.workH, 1),
-                    fmtNumber(e.perHour),
-                  ]),
+                  columns: [tr('Front loading'), 'Volume', tr('Ritase')],
+                  rows: d.fronts.map((e) => [e.frontName, fmtNumber(e.volume), fmtNumber(e.ritase)]),
                 }}
               />
             </section>
@@ -349,7 +338,7 @@ function UnitCycles({
               <thead className="sticky top-0 bg-surface-1 text-label text-ink-2">
                 <tr className="border-b border-line">
                   <th className="px-3 py-2 text-left font-medium">{tr('Selesai buang')}</th>
-                  <th className="px-3 py-2 text-left font-medium">Excavator</th>
+                  <th className="px-3 py-2 text-left font-medium">{tr('Front loading')}</th>
                   <th className="px-3 py-2 text-right font-medium">Payload</th>
                   <th className="px-3 py-2 text-right font-medium">{tr('Antri')}</th>
                   <th className="px-3 py-2 text-right font-medium">{tr('Loading')}</th>
@@ -363,7 +352,7 @@ function UnitCycles({
                 {q.data.map((c) => (
                   <tr key={c.id} className={c.status === 'suspect' ? 'bg-st-delay/10' : ''}>
                     <td className="tabular px-3 py-1.5 text-ink">{fmtDateTime(c.dumpEndAt)}</td>
-                    <td className="px-3 py-1.5 text-ink-2">{c.loaderUnitId ?? '-'}</td>
+                    <td className="px-3 py-1.5 text-ink-2">{c.frontName ?? '-'}</td>
                     <td className="tabular px-3 py-1.5 text-right text-ink" title={SOURCE[c.payloadSource]}>
                       {fmtNumber(c.payload, 1)}
                     </td>

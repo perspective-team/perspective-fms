@@ -3,7 +3,6 @@
     {
       "id": "F1",
       "name": "Fleet EXC 246",
-      "loader_id": "EXC 246",
       "material": "QUARRY",
       "pit": "BLB12",
       "dump": "TOS_BLB_12",
@@ -63,7 +62,6 @@
     {
       "id": "F2",
       "name": "Fleet EXC 248",
-      "loader_id": "EXC 248",
       "material": "QUARRY",
       "pit": "BLB12",
       "dump": "AKSES_WD_PLATFORM_WORKSHOP",
@@ -123,7 +121,6 @@
     {
       "id": "F3",
       "name": "Fleet EXC 290",
-      "loader_id": "EXC 290",
       "material": "WASTE",
       "pit": "BLB12",
       "dump": "WD_11",
@@ -181,7 +178,6 @@
     {
       "id": "F4",
       "name": "Fleet EXC 206",
-      "loader_id": "EXC 206",
       "material": "LIM",
       "pit": "TF5",
       "dump": "TOS_TF_STM_04",
@@ -242,7 +238,6 @@
     {
       "id": "F5",
       "name": "Fleet EXC 288",
-      "loader_id": "EXC 288",
       "material": "SAP",
       "pit": "BLB12",
       "dump": "TOS_BLB_13",
@@ -302,7 +297,6 @@
     {
       "id": "F6",
       "name": "Fleet EXC 287",
-      "loader_id": "EXC 287",
       "material": "WASTE",
       "pit": "BLB12",
       "dump": "WD_11",
@@ -360,7 +354,6 @@
     {
       "id": "F7",
       "name": "Fleet EXC 282",
-      "loader_id": "EXC 282",
       "material": "WASTE",
       "pit": "BLB12",
       "dump": "WD_11",
@@ -418,7 +411,6 @@
     {
       "id": "F8",
       "name": "Fleet EXC 217",
-      "loader_id": "EXC 217",
       "material": "SAP",
       "pit": "BLB12",
       "dump": "WD_11",
@@ -475,7 +467,6 @@
     {
       "id": "F9",
       "name": "Fleet EXC 179",
-      "loader_id": "EXC 179",
       "material": "LIM",
       "pit": "BLB10",
       "dump": "TOS_BLB_01",
@@ -534,7 +525,6 @@
     {
       "id": "F10",
       "name": "Fleet EXC 187",
-      "loader_id": "EXC 187",
       "material": "LIM",
       "pit": "BLB10",
       "dump": "TOS_BLB_01",
@@ -593,7 +583,6 @@
     {
       "id": "F11",
       "name": "Fleet EXC 245",
-      "loader_id": "EXC 245",
       "material": "SAP",
       "pit": "BLB12",
       "dump": "TOS_BLB_12",
@@ -652,7 +641,6 @@
     {
       "id": "F12",
       "name": "Fleet EXC 3012",
-      "loader_id": "EXC 3012",
       "material": "LIM",
       "pit": "TF5",
       "dump": "TOS_TF_STM_04",
@@ -710,7 +698,6 @@
     {
       "id": "F13",
       "name": "Fleet EXC 289",
-      "loader_id": "EXC 289",
       "material": "SAP",
       "pit": "BLB12",
       "dump": "TOS_BLB_13",
@@ -767,7 +754,6 @@
     {
       "id": "F14",
       "name": "Fleet EXC 175",
-      "loader_id": "EXC 175",
       "material": "LIM",
       "pit": "BLB10",
       "dump": "TOS_BLB_01",
@@ -824,7 +810,6 @@
     {
       "id": "F15",
       "name": "Fleet EXC 243",
-      "loader_id": "EXC 243",
       "material": "WASTE",
       "pit": "TF5",
       "dump": "MEDIAN_TOS_TF_11",
@@ -879,7 +864,6 @@
     {
       "id": "F16",
       "name": "Fleet EXC 181",
-      "loader_id": "EXC 181",
       "material": "QUARRY",
       "pit": "BLB10",
       "dump": "AKSES_TOS_BLB_12",
@@ -932,7 +916,6 @@
     {
       "id": "F17",
       "name": "Fleet EXC 283",
-      "loader_id": "EXC 283",
       "material": "WASTE",
       "pit": "BLB12",
       "dump": "WD_11",

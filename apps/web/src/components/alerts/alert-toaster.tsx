@@ -1,7 +1,7 @@
 'use client'
 
 import type { AlertLite, UiEvent } from '@fms/shared'
-import { useRouter } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useRef } from 'react'
 import { toast } from 'sonner'
 import { tr } from '@/lib/i18n'
@@ -21,17 +21,39 @@ function isFresh(createdAt: string) {
  */
 export function AlertToaster() {
   const router = useRouter()
+  const pathname = usePathname()
   const seen = useRef(new Set<number>())
+  /** toast alert yang masih tampil, supaya bisa ditutup saat alertnya sudah ditangani */
+  const shown = useRef(new Map<number, AlertLite['type']>())
+
+  // buka menu Breakdown atau detail alertnya = sudah dilihat: tutup toast terkait
+  useEffect(() => {
+    const id = Number(new URLSearchParams(window.location.search).get('id'))
+    for (const [aid, type] of shown.current) {
+      if (
+        (pathname.startsWith('/maintenance') && type === 'breakdown') ||
+        (pathname === '/alerts' && aid === id)
+      )
+        dismiss(shown.current, aid)
+    }
+  }, [pathname])
 
   useEffect(() => {
     const unsub = useLive.subscribe((s, prev) => {
       if (s.alerts === prev.alerts) return
       const muted = s.muted
+      // alert sudah tidak open (diterima, selesai, breakdown beres) atau hilang dari daftar: tutup toastnya
+      const open = new Set(s.alerts.filter((a) => a.status === 'open').map((a) => a.id))
+      for (const id of shown.current.keys()) if (!open.has(id)) dismiss(shown.current, id)
       for (const a of s.alerts) {
         if (seen.current.has(a.id)) continue
         seen.current.add(a.id)
         if (a.status !== 'open' || !isFresh(a.createdAt)) continue
-        showAlert(a, muted, (id) => router.push(`/alerts?id=${id}`))
+        shown.current.set(a.id, a.type)
+        showAlert(a, muted, (id) => {
+          dismiss(shown.current, id)
+          router.push(`/alerts?id=${id}`)
+        })
       }
     })
     const onMessage = (e: Event) => {
@@ -52,6 +74,11 @@ export function AlertToaster() {
   return null
 }
 
+function dismiss(shown: Map<number, unknown>, id: number) {
+  shown.delete(id)
+  toast.dismiss(`alert-${id}`)
+}
+
 function showAlert(a: AlertLite, muted: boolean, open: (id: number) => void) {
   const sticky =
     a.type === 'breakdown' ||
@@ -69,6 +96,7 @@ function showAlert(a: AlertLite, muted: boolean, open: (id: number) => void) {
     else if (a.severity !== 'info') play('message')
   }
   const opts = {
+    id: `alert-${a.id}`,
     description: a.locationLabel ?? a.message ?? undefined,
     duration: sticky ? Number.POSITIVE_INFINITY : 8000,
     action: { label: tr('Lihat'), onClick: () => open(a.id) },

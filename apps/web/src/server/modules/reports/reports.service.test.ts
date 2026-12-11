@@ -38,8 +38,8 @@ async function open<T>(fn: (sql: Db) => Promise<T>): Promise<T> {
 async function insertCycle(sql: Db, unit: string, material: string, payload: number, minute: number) {
   const at = new Date(Date.parse(`${DAY}T01:00:00Z`) + minute * 60_000)
   await sql`
-    INSERT INTO cycle (unit_id, loader_unit_id, material_code, shift_date, shift_code, load_end_at, dump_end_at, payload, status)
-    VALUES (${unit}, 'EX-01', ${material}, ${DAY}, 'DS', ${at}, ${at}, ${payload}, 'valid')`
+    INSERT INTO cycle (unit_id, material_code, shift_date, shift_code, load_end_at, dump_end_at, payload, status)
+    VALUES (${unit}, ${material}, ${DAY}, 'DS', ${at}, ${at}, ${payload}, 'valid')`
 }
 
 describe.skipIf(skip)('reports service per material', () => {
@@ -89,8 +89,8 @@ describe.skipIf(skip)('reports service per material', () => {
       const cyc = (unit: string, fleet: string, material: string, payload: number, minute: number) => {
         const at = new Date(ds.start.getTime() + minute * 60_000)
         return sql`
-          INSERT INTO cycle (unit_id, fleet_id, loader_unit_id, material_code, shift_date, shift_code, load_end_at, dump_end_at, payload, status)
-          VALUES (${unit}, ${fleet}, 'EX-01', ${material}, ${DAY}, 'DS', ${at}, ${at}, ${payload}, 'valid')`
+          INSERT INTO cycle (unit_id, fleet_id, material_code, shift_date, shift_code, load_end_at, dump_end_at, payload, status)
+          VALUES (${unit}, ${fleet}, ${material}, ${DAY}, 'DS', ${at}, ${at}, ${payload}, 'valid')`
       }
       await cyc('DT-101', 'F1', 'OB', 300, 10)
       await cyc('DT-102', 'F1', 'OB', 200, 70)
@@ -107,7 +107,7 @@ describe.skipIf(skip)('reports service per material', () => {
     expect(f1?.actual.slice(0, 3)).toEqual([300, 200, 0])
     expect(f1?.volume).toBe(500)
     expect(f1?.planPerHour).toBeGreaterThan(0)
-    expect(f1?.loaderModel).toBeTruthy()
+    expect(f1?.frontName).toBe('Area Front EX-01')
     expect(r.materials.find((m) => m.code === 'COAL')?.fleets.map((f) => f.fleetId)).toContain('F3')
     expect(ob?.fleets.map((f) => f.fleetId)).not.toContain('F3')
   })
@@ -168,42 +168,6 @@ describe.skipIf(skip)('reports service per material', () => {
     expect(r.timeModel.UA).toBeCloseTo(2 / 3)
     expect(r.timeModel.PA).toBe(1)
     expect(r.unitModels.find((u) => u.unitId === 'DT-101')?.UA).toBeCloseTo(2 / 3)
-  })
-
-  it('excavator pengganti: BBM dan jam loader cuma di satu fleet, excavator yang rusak tidak hilang', async () => {
-    const repo = await import('./reports.repository')
-    const ds = shiftByDateIn(INITIAL_SCHEDULE, DAY, 'DS')
-    const r = await open(async (sql) => {
-      // EX-01 rusak di F1, EX-04 dari F4 menggantikan: F4 nonaktif tapi loader_unit_id tetap EX-04
-      await sql`UPDATE fleet SET is_active = false WHERE id = 'F4'`
-      await sql`UPDATE fleet SET loader_unit_id = 'EX-04' WHERE id = 'F1'`
-      const cyc = (unit: string, fleet: string, loader: string, minute: number) => {
-        const at = new Date(ds.start.getTime() + minute * 60_000)
-        return sql`
-          INSERT INTO cycle (unit_id, fleet_id, loader_unit_id, material_code, shift_date, shift_code, load_end_at, dump_end_at, payload, status)
-          VALUES (${unit}, ${fleet}, ${loader}, 'OB', ${DAY}, 'DS', ${at}, ${at}, 100, 'valid')`
-      }
-      await cyc('DT-101', 'F1', 'EX-01', 10)
-      await cyc('DT-102', 'F1', 'EX-01', 20)
-      await cyc('DT-201', 'F4', 'EX-04', 30)
-      await cyc('DT-202', 'F4', 'EX-04', 40)
-      await cyc('DT-203', 'F4', 'EX-04', 50)
-      await cyc('DT-101', 'F1', 'EX-04', 300)
-      await sql`
-        INSERT INTO fuel_hourly (unit_id, hour_start, fuel_used_l)
-        VALUES ('EX-01', ${ds.start}, 70), ('EX-04', ${ds.start}, 30)`
-      await sql`
-        INSERT INTO unit_state_log (unit_id, status, reason_code, started_at, ended_at, shift_date, shift_code)
-        VALUES ('EX-04', 'delay', 'D01', ${ds.start}, ${new Date(ds.start.getTime() + 3_600_000)}, ${DAY}, 'DS')`
-      return {
-        fuel: await repo.fuelByFleet(ds.start, ds.end),
-        loss: await repo.lossByFleet(ds.start, ds.end),
-      }
-    })
-    const liter = (f: string) => Number(r.fuel.find((x) => x.fleetId === f)?.liter ?? 0)
-    expect(liter('F1')).toBe(70)
-    expect(liter('F4')).toBe(30)
-    expect(r.loss.map((l) => [l.fleetId, l.hours])).toEqual([['F4', 1]])
   })
 
   it('P2H & kesiapan kerja: sesi terakhir per operator per shift, terjadwal tanpa sesi ikut', async () => {

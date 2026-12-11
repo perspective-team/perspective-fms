@@ -105,7 +105,7 @@ describe.skipIf(skip)('Assign dari detail unit (DB sungguhan)', () => {
       await sql`UPDATE dispatch_order SET status = 'in_progress' WHERE id = ${a.id}`
       const b = await svc.createOrder({ unitId: DT, kind: 'next_load', fleetId: 'F2' }, ACTOR)
       expect(await status(sql, a.id)).toBe('cancelled')
-      expect(b.target).toMatchObject({ loaderUnitId: expect.any(String), label: expect.any(String) })
+      expect(b.target).toMatchObject({ label: expect.any(String) })
       expect(uiSent).toContainEqual({
         type: 'order_updated',
         data: { id: a.id, unitId: DT, status: 'cancelled' },
@@ -152,7 +152,7 @@ describe.skipIf(skip)('Assign dari detail unit (DB sungguhan)', () => {
       expect(
         (
           await reject(
-            svc.createOrder({ unitId: 'EX-01', kind: 'next_dump', dumpGeofenceId: fleetDump }, ACTOR),
+            svc.createOrder({ unitId: 'GR-01', kind: 'next_dump', dumpGeofenceId: fleetDump }, ACTOR),
           )
         ).status,
       ).toBe(400)

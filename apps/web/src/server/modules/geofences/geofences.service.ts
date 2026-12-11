@@ -6,7 +6,9 @@ import { db, type Tx } from '../../db'
 import { AppError, Errors } from '../../http'
 import { publishOps, publishUi } from '../../ops'
 import { activeFleetsAtArea, refreshFleetRoutes } from '../fleets/fleets.service'
-import { roadGraph } from '../routes/road-graph'
+import * as roadsRepo from '../roads/roads.repository'
+import { announce as announceRoads, moveNodeTx, nodeRouteUse, splitSegment } from '../roads/roads.service'
+import { buildRoadGraph, roadGraph } from '../routes/road-graph'
 import { siteNow } from '../units/units.controller'
 import * as repo from './geofences.repository'
 import { type CreateGeofenceInput, ID_PREFIX, type UpdateGeofenceInput } from './geofences.schema'
@@ -44,38 +46,38 @@ async function checkMaterial(tx: Tx, code: string | null | undefined) {
     )
 }
 
-/** Area kerja yang boleh punya kotak destination: front dan processor. */
+/** Area kerja yang boleh punya kotak antrian: front dan processor. */
 const WORK = new Set(['loading', 'dumping'])
-/** Jarak maksimal kotak destination dari area kerjanya (m). */
+/** Jarak maksimal kotak antrian dari area kerjanya (m). */
 const DESTINATION_MAX_GAP_M = 30
 
 const destinationParentError = () =>
   new AppError(
     400,
     'DESTINATION_PARENT',
-    tr('Kotak destination cuma untuk area front atau processor. Pilih area kerja dulu.'),
+    tr('Kotak antrian cuma untuk area front atau processor. Pilih area kerja dulu.'),
   )
 
-/** Potong bagian kotak destination yang menimpa area kerjanya, tolak kalau habis, jauh, atau menimpa area lain. */
+/** Potong bagian kotak antrian yang menimpa area kerjanya, tolak kalau habis, jauh, atau menimpa area lain. */
 async function fitDestination(tx: Tx, geometry: unknown, parentId: string) {
   const fit = await repo.fitDestination(tx, geometry, parentId)
   if (!fit.geometry)
     throw new AppError(
       400,
       'DESTINATION_EMPTY',
-      tr('Kotak destination habis tertimpa area kerja. Gambar kotak di road masuk, di luar area.'),
+      tr('Kotak antrian habis tertimpa area kerja. Gambar kotak di road masuk, di luar area.'),
     )
   if (fit.overlaps)
     throw new AppError(
       400,
       'DESTINATION_OVERLAP',
-      tr('Kotak destination menimpa area kerja lain. Perkecil atau geser kotak.'),
+      tr('Kotak antrian menimpa area kerja lain. Perkecil atau geser kotak.'),
     )
   if (fit.gapM > DESTINATION_MAX_GAP_M)
     throw new AppError(
       400,
       'DESTINATION_TOO_FAR',
-      tr('Kotak destination lebih dari 30 m dari area kerjanya. Geser kotak sampai menempel area.'),
+      tr('Kotak antrian lebih dari 30 m dari area kerjanya. Geser kotak sampai menempel area.'),
     )
   return fit.geometry
 }
@@ -85,6 +87,8 @@ export async function create(
   actor: string,
 ): Promise<{ id: string; destinationId?: string | null }> {
   checkFields(input)
+  // ruas yang dipecah karena area ditaruh di tengah road (diumumkan sesudah commit)
+  let splitRoads: string[] = []
   const out = await db().begin(async (tx) => {
     await checkMaterial(tx, input.materialCode)
     if (!(await repo.isValidPolygon(tx, input.geometry))) throw Errors.badRequest(INVALID)
@@ -96,7 +100,7 @@ export async function create(
         throw new AppError(
           409,
           'DESTINATION_EXISTS',
-          tr('Area ini sudah punya kotak destination. Ubah bentuknya atau buat ulang dari road masuk.'),
+          tr('Area ini sudah punya kotak antrian. Ubah bentuknya atau buat ulang dari road masuk.'),
         )
       const geometry = await fitDestination(tx, input.geometry, parentId)
       const id = destinationIdFor(parentId)
@@ -112,19 +116,89 @@ export async function create(
       return { id }
     }
     const id = await repo.nextId(tx, ID_PREFIX[input.type])
-    await repo.insert(tx, id, input, { source: 'editor', shape: input.shape }, actor)
-    // area muat/buang: simpul jalan terdekat, supaya worker bisa mencatat muat/buang di area baru
-    await fillGeofenceNode(tx as unknown as Db, id)
+    const urgentProps = input.urgent
+      ? {
+          urgent: true,
+          urgentSince: (await siteNow()).toISOString(),
+          ...(input.urgentTarget ? { target: input.urgentTarget } : {}),
+        }
+      : {}
+    const loadProps = input.type === 'loading' && input.loadMin !== null ? { load_min: input.loadMin } : {}
+    await repo.insert(
+      tx,
+      id,
+      input,
+      { source: 'editor', shape: input.shape, ...urgentProps, ...loadProps },
+      actor,
+    )
+    // area muat/buang: simpul jalan terdekat, supaya worker bisa mencatat muat/buang di area baru.
+    // Tidak ada simpul tapi road lewat di dalam area (ditaruh di tengah road): simpul baru dibuat di situ
+    const auto = await fillGeofenceNode(tx as unknown as Db, id)
+    const made =
+      WORK.has(input.type) && !auto ? await ensureRoadNode(tx, id, input.type, input.name, actor) : null
+    if (made) splitRoads = made.segments
     await repo.audit(tx, actor, 'geofence_create', id, { name: input.name, type: input.type })
-    // area kerja baru langsung dapat kotak destination dari jalan masuk (null = tidak ada jalan memotong)
-    if (!WORK.has(input.type)) return { id }
+    // area kerja baru langsung dapat kotak antrian dari jalan masuk (null = tidak ada jalan memotong)
+    // request material tidak dapat kotak: tidak ada antrean, sampai tujuan dibaca dari lingkarannya
+    if (!WORK.has(input.type) || input.urgent) return { id }
     return { id, destinationId: await upsertDestinationBox(tx as unknown as Db, id) }
   })
+  if (splitRoads.length > 0) await announceRoads(splitRoads, actor)
   await announce(out.id, actor)
   return out
 }
 
-/** Tombol "Buat ulang dari jalan masuk": kotak destination area kerja dihitung ulang dari jalan. */
+/**
+ * Props request material sesudah update: dimatikan = target, waktu mulai, dan tanda tutup dibuang;
+ * dinyalakan/diaktifkan lagi = waktu mulai baru; target diganti atau dihapus (null) kalau dikirim.
+ */
+function urgentPropsOf(
+  props: Record<string, unknown>,
+  o: {
+    urgent: boolean
+    restart: boolean
+    target: { unit: string; value: number } | null | undefined
+    now: Date
+  },
+): Record<string, unknown> {
+  const { target: oldTarget, urgentSince, closedBy: _c, closedAt: _a, ...rest } = props
+  if (!o.urgent) return rest
+  const target = o.target === undefined ? oldTarget : o.target
+  return {
+    ...rest,
+    urgentSince: o.restart || !urgentSince ? o.now.toISOString() : urgentSince,
+    ...(target ? { target } : {}),
+    ...(o.restart ? {} : { closedBy: props.closedBy, closedAt: props.closedAt }),
+  }
+}
+
+/** Jarak minimal titik muat/buang baru dari ujung ruas (m); lebih dekat dari ini simpul ujung yang dipakai. */
+const ROAD_NODE_MIN_GAP_M = 5
+
+/**
+ * Area front/processor ditaruh di tengah road (tidak ada simpul road di dalam atau <= 20 m): ruas yang lewat
+ * area dipecah di titik terdekat titik tengah area, simpul barunya titik muat/buang, lalu dipasang sebagai
+ * titik henti area. Hasil: id simpul + ruas yang berubah, null kalau tidak ada road yang lewat area.
+ */
+async function ensureRoadNode(
+  tx: Tx,
+  id: string,
+  type: string,
+  name: string,
+  actor: string,
+): Promise<{ nodeId: string; segments: string[] } | null> {
+  const r = await repo.roadThroughArea(tx, id)
+  if (!r || r.atM < ROAD_NODE_MIN_GAP_M || r.atM > r.lengthM - ROAD_NODE_MIN_GAP_M) return null
+  await roadsRepo.lockIds(tx)
+  const kind = type === 'loading' ? 'loading_point' : 'dump_point'
+  const s = await splitSegment(tx, r.edgeId, r.atM, name, actor, kind)
+  if (!(await repo.pinNode(tx, id, s.nodeId))) return null
+  // pilihan sistem, bukan admin: boleh diganti otomatis kalau area dipindah lagi
+  await repo.unpinNode(tx, id)
+  return { nodeId: s.nodeId, segments: [r.edgeId, s.newEdgeId] }
+}
+
+/** Tombol "Buat ulang dari jalan masuk": kotak antrian area kerja dihitung ulang dari jalan. */
 export async function rebuildDestination(parentId: string, actor: string) {
   const id = await db().begin(async (tx) => {
     const parent = await repo.parentOf(tx, parentId)
@@ -135,7 +209,7 @@ export async function rebuildDestination(parentId: string, actor: string) {
       throw new AppError(
         422,
         'DESTINATION_NO_ROAD',
-        tr('Belum ada road yang memotong batas area ini. Gambar kotak destination manual.'),
+        tr('Belum ada road yang memotong batas area ini. Gambar kotak antrian manual.'),
       )
     await repo.audit(tx, actor, 'geofence_destination_rebuild', id, { parentId })
     return id
@@ -145,10 +219,14 @@ export async function rebuildDestination(parentId: string, actor: string) {
 }
 
 export async function update(id: string, input: UpdateGeofenceInput, actor: string) {
-  const { expectUpdatedAt, nodeId, confirmRouteChange, ...rest } = input
+  const { expectUpdatedAt, nodeId, confirmRouteChange, moveRoadEnd = true, ...rest } = input
   let patch: Omit<UpdateGeofenceInput, 'expectUpdatedAt' | 'nodeId' | 'confirmRouteChange'> = rest
   // fleet aktif yang rutenya dihitung ulang sesudah commit (titik henti area pindah)
   let refresh: string[] = []
+  // ruas yang ujungnya ikut pindah karena titik henti digeser bersama area (diumumkan sesudah commit)
+  let movedRoads: string[] = []
+  // ruas yang dipecah karena area dipindah ke tengah road (diumumkan sesudah commit)
+  let splitRoads: string[] = []
   // graf jalan sebelum transaksi (cek sambungan titik henti baru di dalamnya)
   const graph = nodeId !== undefined || patch.geometry || patch.type ? await roadGraph() : null
   const updatedAt = await db().begin(async (tx) => {
@@ -167,7 +245,7 @@ export async function update(id: string, input: UpdateGeofenceInput, actor: stri
         throw new AppError(
           400,
           'DESTINATION_LOCKED',
-          tr('Tipe, area kerja, material, dan excavator kotak destination tidak bisa diubah.'),
+          tr('Tipe, area kerja, material, dan excavator kotak antrian tidak bisa diubah.'),
         )
       if (patch.geometry)
         patch = {
@@ -202,10 +280,118 @@ export async function update(id: string, input: UpdateGeofenceInput, actor: stri
         'GEOFENCE_NODE_TYPE',
         tr('Titik henti cuma untuk area front atau processor. Ganti tipe area dulu.'),
       )
-    const props =
-      patch.geometry || patch.shape ? { ...cur.props, shape: patch.shape ?? { kind: 'polygon' } } : null
-    const { shape: _s, ...fields } = patch
+    // request material: cuma processor, dan materialnya wajib (ritasenya masuk produksi normal)
+    const urgent = patch.urgent ?? cur.props.urgent === true
+    if (urgent && type !== 'dumping')
+      throw new AppError(
+        400,
+        'URGENT_TYPE',
+        tr('Request material cuma untuk processor. Ganti tipe area dulu.'),
+      )
+    if (urgent && (patch.materialCode ?? cur.materialCode) === null)
+      throw new AppError(
+        400,
+        'URGENT_MATERIAL',
+        tr('Request material wajib punya material. Pilih material dulu.'),
+      )
+    if (!urgent && patch.urgentTarget)
+      throw new AppError(
+        400,
+        'URGENT_TARGET',
+        tr('Target cuma untuk request material. Nyalakan Request material dulu.'),
+      )
+    const shapeChanged = !!patch.geometry || !!patch.shape
+    const urgentChanged = patch.urgent !== undefined && patch.urgent !== (cur.props.urgent === true)
+    // hitungan target mulai dari nol tiap request dinyalakan atau diaktifkan lagi (mis. sesudah tertutup target)
+    const urgentRestart = urgent && (urgentChanged || (patch.isActive === true && !cur.isActive))
+    const urgentProps =
+      shapeChanged || urgentChanged || urgentRestart || patch.urgentTarget !== undefined
+        ? urgentPropsOf(
+            {
+              ...cur.props,
+              ...(shapeChanged ? { shape: patch.shape ?? { kind: 'polygon' } } : {}),
+              ...(patch.urgent !== undefined ? { urgent: patch.urgent } : {}),
+            },
+            { urgent, restart: urgentRestart, target: patch.urgentTarget, now: await siteNow() },
+          )
+        : null
+    // waktu muat front (kalibrasi fleet): null = kembali ke bawaan
+    const loadMinChanged =
+      type === 'loading' &&
+      patch.loadMin !== undefined &&
+      ((cur.props.load_min as number | undefined) ?? null) !== patch.loadMin
+    let props = urgentProps
+    if (loadMinChanged) {
+      const { load_min: _l, ...rest } = urgentProps ?? cur.props
+      props = patch.loadMin === null ? rest : { ...rest, load_min: patch.loadMin }
+    }
+    const { shape: _s, urgent: _u, urgentTarget: _t, loadMin: _m, ...fields } = patch
+    // titik henti yang boleh ikut dicek terhadap bentuk LAMA (sebelum repo.update)
+    if (WORK.has(cur.type) && patch.geometry && cur.nodeId && moveRoadEnd) await roadsRepo.lockIds(tx)
+    const follow =
+      WORK.has(cur.type) && patch.geometry && cur.nodeId && moveRoadEnd
+        ? await repo.movableStopNode(tx, cur.nodeId, id)
+        : null
     const row = await repo.update(tx, id, fields, props)
+    // area kerja jadi tipe lain atau jadi request material: kotak antrian-nya nonaktif;
+    // bentuk berubah: kotak digeser + dipotong ulang. Dicek sebelum ujung road ikut digeser, titik
+    // henti, dan rute, supaya galat kotak menimpa area lain keluar duluan, sebelum dialog konfirmasi rute
+    // request material dimatikan: kotak lama aktif lagi (ikut digeser dulu kalau bentuk area berubah),
+    // atau dibuat dari jalan masuk kalau area ini lahir sebagai request material
+    const urgentOff = WORK.has(type) && cur.props.urgent === true && !urgent
+    if (WORK.has(cur.type) && (!WORK.has(type) || urgent)) await repo.deactivateDestination(tx, id)
+    else if (urgentOff) {
+      if (patch.geometry) await repo.moveDestination(tx, id, cur.centroidLon, cur.centroidLat)
+      if ((await repo.reactivateDestination(tx, id)) === 'none')
+        await upsertDestinationBox(tx as unknown as Db, id)
+    } else if (WORK.has(cur.type) && patch.geometry) {
+      const hit = await repo.moveDestination(tx, id, cur.centroidLon, cur.centroidLat)
+      if (hit)
+        throw new AppError(
+          400,
+          'DESTINATION_MOVE_OVERLAP',
+          tr(
+            'Kotak antrian ikut tergeser dan menimpa {0}. Geser area lebih sedikit atau edit kotaknya dulu.',
+            hit,
+          ),
+        )
+    }
+    // area kerja digeser: titik muat/buang di ujung jalan masuknya ikut pindah sejauh titik tengah area,
+    // jadi ujung jalan ikut (sama dengan menyeret way point). Persimpangan jalan utama tidak ikut,
+    // titik yang sudah di luar area tidak ikut, dan admin bisa mematikannya (moveRoadEnd false).
+    if (follow && cur.nodeId) {
+      const to = await repo.centroidOf(tx, id)
+      const dLon = (to?.lon ?? cur.centroidLon) - cur.centroidLon
+      const dLat = (to?.lat ?? cur.centroidLat) - cur.centroidLat
+      // pergeseran di bawah ~1 m (ubah bentuk, putar) tidak menggeser jalan
+      if (Math.hypot(dLon, dLat) > 1e-5) {
+        const n = follow
+        const node = await roadsRepo.nodeForUpdate(tx, cur.nodeId)
+        if (n && node) {
+          const use = await nodeRouteUse(tx, cur.nodeId)
+          if (use.fleet && !confirmRouteChange)
+            throw new AppError(
+              409,
+              'GEOFENCE_ROUTE_CONFIRM',
+              tr(
+                'Ujung road di titik {0} ikut digeser bersama area, dan dipakai rute fleet aktif {1}. Konfirmasi dulu sebelum menyimpan.',
+                cur.nodeId,
+                use.fleet,
+              ),
+            )
+          await moveNodeTx(tx, cur.nodeId, n.lon + dLon, n.lat + dLat, node.props, use.segmentIds)
+          await roadsRepo.audit(
+            tx,
+            actor,
+            'road_node_move',
+            cur.nodeId,
+            { lon: n.lon + dLon, lat: n.lat + dLat, segments: use.segmentIds, withGeofence: id },
+            'road_node',
+          )
+          movedRoads = use.segmentIds
+        }
+      }
+    }
     let node = cur.nodeId
     if (nodeId) {
       if (!(await repo.pinNode(tx, id, nodeId)))
@@ -218,7 +404,13 @@ export async function update(id: string, input: UpdateGeofenceInput, actor: stri
           ),
         )
       node = nodeId
-    } else if (nodeId === null || patch.geometry || (patch.type && patch.type !== cur.type)) {
+    } else if (
+      nodeId === null ||
+      patch.geometry ||
+      (patch.type && patch.type !== cur.type) ||
+      // area kerja yang belum terhubung ke road: dicoba lagi tiap disimpan
+      (work && !cur.nodeId)
+    ) {
       // titik pilihan admin tetap dipakai selama masih di dalam atau dekat bentuk baru
       const keep =
         nodeId === undefined &&
@@ -229,11 +421,20 @@ export async function update(id: string, input: UpdateGeofenceInput, actor: stri
       if (!keep) {
         await repo.unpinNode(tx, id)
         const auto = await fillGeofenceNode(tx as unknown as Db, id)
-        if (work) node = auto
+        // dipindah ke tengah road tanpa simpul: simpul baru dibuat di ruas yang lewat area
+        const made = work && !auto ? await ensureRoadNode(tx, id, type, patch.name ?? cur.name, actor) : null
+        if (made) splitRoads = made.segments
+        if (work) node = made?.nodeId ?? auto
       }
     }
     if (work && node !== cur.nodeId && graph) {
-      const fleets = await activeFleetsAtArea(tx, graph, id, node)
+      // ruas baru dipecah: graf lama tidak kenal simpul barunya
+      const fleets = await activeFleetsAtArea(
+        tx,
+        splitRoads.length ? await buildRoadGraph(tx) : graph,
+        id,
+        node,
+      )
       const cut = fleets.find((f) => !f.connected)
       if (cut)
         throw new AppError(
@@ -263,9 +464,8 @@ export async function update(id: string, input: UpdateGeofenceInput, actor: stri
         )
       refresh = fleets.map((f) => f.id)
     }
-    // area kerja jadi tipe lain: kotak destination-nya nonaktif; bentuk berubah: kotak dipotong ulang
-    if (WORK.has(cur.type) && !WORK.has(type)) await repo.deactivateDestination(tx, id)
-    else if (WORK.has(cur.type) && patch.geometry) await repo.reclipDestination(tx, id)
+    // waktu muat berubah: kalibrasi fleet aktif di front ini dihitung ulang (rute tetap, truk tidak dapat perintah)
+    if (loadMinChanged) refresh = [...new Set([...refresh, ...(await repo.activeFleetIdsAtFront(tx, id))])]
     await repo.audit(tx, actor, 'geofence_update', id, {
       fields: Object.keys(patch),
       ...(node !== cur.nodeId ? { node: { from: cur.nodeId, to: node } } : {}),
@@ -273,6 +473,7 @@ export async function update(id: string, input: UpdateGeofenceInput, actor: stri
     return row?.updatedAt ?? cur.updatedAt
   })
   await announce(id, actor)
+  if (movedRoads.length + splitRoads.length > 0) await announceRoads([...movedRoads, ...splitRoads], actor)
   // rute fleet lewat jalur Setting fleet: worker (evt:ops fleet_changed), simulator (fleets_changed), perintah truk
   const fleets = refresh.length > 0 ? await refreshFleetRoutes(refresh, actor) : undefined
   // versi baru: form yang tetap terbuka mengirimnya di simpan berikutnya
@@ -288,7 +489,7 @@ export async function remove(id: string, actor: string) {
         409,
         'DESTINATION_DELETE',
         tr(
-          'Kotak destination ikut area kerjanya, tidak bisa dihapus sendiri. Buat ulang dari road masuk atau ubah bentuknya.',
+          'Kotak antrian ikut area kerjanya, tidak bisa dihapus sendiri. Buat ulang dari road masuk atau ubah bentuknya.',
         ),
       )
     if (cur.props.source !== 'editor')

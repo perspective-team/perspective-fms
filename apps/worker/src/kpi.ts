@@ -70,7 +70,7 @@ export async function computeKpi(sql: Db, ctx: Ctx, proc: Processor, now: number
     sql<{ materialCode: string; liter: number }[]>`
       WITH unit_mat AS (
         SELECT fa.unit_id, f.material_code FROM fleet_assignment fa JOIN fleet f ON f.id = fa.fleet_id WHERE fa.ended_at IS NULL
-        UNION SELECT f.loader_unit_id, f.material_code FROM fleet f WHERE f.is_active
+        UNION SELECT f.loader_unit_id, f.material_code FROM fleet f WHERE f.is_active AND f.loader_unit_id IS NOT NULL
       )
       SELECT um.material_code, coalesce(sum(fh.fuel_used_l), 0) AS liter
       FROM fuel_hourly fh JOIN unit_mat um ON um.unit_id = fh.unit_id
@@ -153,7 +153,7 @@ export async function computeKpi(sql: Db, ctx: Ctx, proc: Processor, now: number
     const info = trucks[0] ? ctx.units.get(trucks[0]) : undefined
     const payload = payloadFor(ctx, info?.modelId ?? f.calibration.truck_model, f.materialCode)
     // alat muat breakdown/maintenance: fleet tidak memuat, MF 0 (sama dengan papan Dispatch dan saran)
-    const loaderUp = !isOutOfService(proc.units.get(f.loaderUnitId)?.status)
+    const loaderUp = !f.loaderUnitId || !isOutOfService(proc.units.get(f.loaderUnitId)?.status)
     const fig = fleetFigures({
       trucks: f.isActive && loaderUp ? working.length : 0,
       loadMin,

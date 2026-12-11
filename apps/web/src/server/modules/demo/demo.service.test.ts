@@ -63,11 +63,11 @@ describe.skipIf(skip)('Demo reset dengan fleet buatan dispatcher', () => {
       current = sql
       await resetSeedFleetState(sql)
       const expected = await nextFleetId(sql)
-      // dispatcher membuat fleet baru aktif ber-EX-05, mengubah F2, dan memindah DT-305 ke fleet itu
+      // dispatcher membuat fleet baru aktif di front EX-05, mengubah F2, dan memindah DT-305 ke fleet itu
       const { id } = await fleetsSvc.createFleet(
         {
           name: 'Fleet EX-02 baru',
-          loaderUnitId: 'EX-05',
+          loadGeofenceId: 'GF-LZ-05',
           materialCode: 'COAL',
           dumpGeofenceId: 'GF-DZ-ROM',
           truckIds: [],

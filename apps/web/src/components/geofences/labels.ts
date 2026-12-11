@@ -16,9 +16,10 @@ export type GfType = (typeof GF_TYPES)[number]
 export const GF_TYPE_LABEL: Record<GfType, string> = localized(
   localized(
     localized({
-      loading: 'Area front',
-      dumping: 'Processor',
-      destination: 'Destination',
+      // istilah Site Editor (spek 8 Des): area kerja + kotak antrian satu grup
+      loading: 'Loading point',
+      dumping: 'Dumping point',
+      destination: 'Kotak antrian',
       speed_zone: 'Zona speed',
       restricted: 'Area terlarang',
       checkpoint: 'Checkpoint',
@@ -26,6 +27,13 @@ export const GF_TYPE_LABEL: Record<GfType, string> = localized(
     }),
   ),
 )
+
+const URGENT_LABEL = localized({ v: 'Request material' })
+
+/** Label tipe satu geofence: processor yang dijadikan request material tampil sebagai Request material. */
+export function gfTypeLabel(p: { type: GfType; urgent?: boolean }): string {
+  return p.type === 'dumping' && p.urgent ? URGENT_LABEL.v : GF_TYPE_LABEL[p.type]
+}
 
 export const GF_TYPE_ICON = {
   loading: Pickaxe,
@@ -45,7 +53,7 @@ export const GF_TYPE_DOT: Record<GfType, string> = {
   speed_zone: 'bg-accent',
   restricted: 'bg-st-breakdown',
   checkpoint: 'bg-ink-2',
-  facility: 'bg-ink-3',
+  facility: 'bg-gf-infra',
 }
 
 /** Nama jenis rambu (urutan = `SIGN_TYPES`). */
@@ -66,16 +74,24 @@ export type GfProps = {
   id: string
   name: string
   type: GfType
-  /** area kerja pemilik kotak destination (null untuk tipe lain) */
+  /** area kerja pemilik kotak antrian (null untuk tipe lain) */
   parentId: string | null
   speedLimitKmh: number | null
   materialCode: string | null
   loaderUnitId: string | null
+  /** front loading: waktu muat per truk (menit), null = bawaan */
+  loadMin?: number | null
   /** simpul jalan tempat truk berhenti (area muat/buang), diisi server */
   nodeId: string | null
   /** true = titik henti dipilih admin di Site Editor, false = dipilih otomatis (simpul terdekat) */
   nodeManual?: boolean
   isActive: boolean
+  /** request material: processor darurat di tempat, tanpa kotak antrian */
+  urgent?: boolean
+  /** request material: target (null = tanpa target), capaian sejak dinyalakan, dan tanda ditutup worker */
+  urgentTarget?: { unit: 'rit' | 'volume'; value: number } | null
+  urgentProgress?: { rit: number; volume: number }
+  urgentClosedByTarget?: boolean
   source: 'editor' | 'site'
   shape: { kind: 'polygon' } | { kind: 'circle'; center: [number, number]; radiusM: number }
   /** versi baris (ISO) dari /api/site/geofences, dikirim balik saat simpan sebagai `expectUpdatedAt` */

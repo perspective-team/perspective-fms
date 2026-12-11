@@ -1,6 +1,6 @@
 /**
  * Import fleet dari Excel (F-4): template, baca sheet, dan ubah sel jadi draft fleet. Tanpa DB; aturan bisnis
- * (excavator dipakai, truk cocok, rute) tetap di `validateFleetDraft` + Setting fleet.
+ * (front dipakai, truk cocok, rute) tetap di `validateFleetDraft` + Setting fleet.
  */
 import type { FleetDraft } from '@fms/domain'
 import ExcelJS from 'exceljs'
@@ -9,7 +9,7 @@ import { tr } from '@/lib/i18n'
 /** Kolom sheet "Fleet" (urutan template). Judul kolom tetap Bahasa Indonesia, sama di semua bahasa tampilan. */
 export const IMPORT_COLUMNS = [
   { key: 'name', header: 'Nama fleet', width: 24 },
-  { key: 'loader', header: 'Excavator', width: 12 },
+  { key: 'front', header: 'Front loading', width: 24 },
   { key: 'material', header: 'Material', width: 12 },
   { key: 'dump', header: 'Titik buang', width: 24 },
   { key: 'trucks', header: 'Truk', width: 40 },
@@ -23,7 +23,7 @@ export const SHEET_NAME = 'Fleet'
 export type RawRow = { n: number } & Record<Key, string>
 
 export type ImportLookups = {
-  loaders: string[]
+  fronts: { id: string; name: string }[]
   materials: { code: string; name: string }[]
   dumps: { id: string; name: string; materialCode: string | null }[]
   trucks: { unitId: string; modelId: string }[]
@@ -62,7 +62,7 @@ export async function readFleetSheet(file: ArrayBuffer): Promise<{ rows: RawRow[
   if (!cols)
     return {
       error: tr(
-        'Judul kolom tidak cocok dengan template (Nama fleet, Excavator, Material, ...). Unduh template lalu isi ulang.',
+        'Judul kolom tidak cocok dengan template (Nama fleet, Front loading, Material, ...). Unduh template lalu isi ulang.',
       ),
     }
   const missing = IMPORT_COLUMNS.filter(
@@ -86,17 +86,17 @@ const NO = new Set(['tidak', 't', 'no', 'n', 'nonaktif', 'inactive', 'false', '0
 
 /**
  * Sel Excel jadi draft fleet + pesan per sel yang salah (kosong, kode tidak dikenal, Aktif bukan Ya/Tidak).
- * Kode boleh huruf kecil; material dan titik buang boleh kode/ID atau nama.
+ * Kode boleh huruf kecil; front, material, dan titik buang boleh kode/ID atau nama.
  */
 export function rowToDraft(
   r: RawRow,
   l: ImportLookups,
 ): { draft: FleetDraft; dumpName: string | null; errors: string[] } {
   const errors: string[] = []
-  const loader = r.loader.toUpperCase()
-  if (!loader) errors.push(tr('Kolom Excavator kosong. Isi kode excavator, mis. EX-01.'))
-  else if (!l.loaders.includes(loader))
-    errors.push(tr('Excavator {0} tidak dikenal. Pakai kode dari sheet Petunjuk.', r.loader))
+  const front = l.fronts.find((f) => norm(f.id) === norm(r.front) || norm(f.name) === norm(r.front))
+  if (!r.front) errors.push(tr('Kolom Front loading kosong. Isi ID atau nama area front.'))
+  else if (!front)
+    errors.push(tr('Front loading {0} tidak dikenal. Pakai ID atau nama dari sheet Petunjuk.', r.front))
 
   const material = l.materials.find(
     (m) => norm(m.code) === norm(r.material) || norm(m.name) === norm(r.material),
@@ -129,7 +129,7 @@ export function rowToDraft(
   return {
     draft: {
       name: r.name.trim(),
-      loaderUnitId: loader || null,
+      loadGeofenceId: front?.id ?? null,
       materialCode: material?.code ?? null,
       dumpGeofenceId: dump?.id ?? null,
       truckIds: truckIds.filter((t) => known.has(t)),
@@ -148,7 +148,7 @@ const bold = (row: ExcelJS.Row) => {
 /** Template: sheet "Fleet" (judul kolom saja) + "Petunjuk" (cara isi dan kode yang boleh dipakai). */
 export async function buildTemplate(l: ImportLookups): Promise<Buffer> {
   const wb = new ExcelJS.Workbook()
-  wb.creator = 'Perspective FMS'
+  wb.creator = 'Beyond The Pit'
   const ws = wb.addWorksheet(SHEET_NAME, { views: [{ state: 'frozen', ySplit: 1 }] })
   ws.columns = IMPORT_COLUMNS.map((c) => ({ header: c.header, key: c.key, width: c.width }))
   bold(ws.getRow(1))
@@ -159,11 +159,11 @@ export async function buildTemplate(l: ImportLookups): Promise<Buffer> {
   help.getColumn(3).width = 16
   const lines = [
     tr('Isi sheet Fleet mulai baris 2, satu baris satu fleet (maksimal {0}).', IMPORT_MAX_ROWS),
-    tr('Excavator: kode alat muat, mis. EX-05. Titik muat ikut area front excavator itu.'),
+    tr('Front loading: ID atau nama area front, mis. GF-LZ-05. Titik muat ikut area front itu.'),
     tr('Material: kode atau nama material. Titik buang: ID atau nama area Processor.'),
     tr('Truk: kode dump truck dipisah koma, boleh kosong. Aktif: Ya atau Tidak (kosong = Ya).'),
     tr('Nama fleet yang sudah ada dilewati, jadi file yang sama aman diimport ulang.'),
-    tr('Contoh: Fleet EX-05 | EX-05 | COAL | GF-DZ-ROM | DT-305, DT-306 | Ya'),
+    tr('Contoh: Fleet EX-05 | GF-LZ-05 | COAL | GF-DZ-ROM | DT-305, DT-306 | Ya'),
   ]
   for (const t of lines) help.addRow([t])
   const table = (title: string, head: string[], rows: string[][]) => {
@@ -173,9 +173,9 @@ export async function buildTemplate(l: ImportLookups): Promise<Buffer> {
     for (const r of rows) help.addRow(r)
   }
   table(
-    tr('Excavator'),
-    [tr('Kode')],
-    l.loaders.map((x) => [x]),
+    tr('Front loading'),
+    ['ID', tr('Nama')],
+    l.fronts.map((f) => [f.id, f.name]),
   )
   table(
     tr('Material'),

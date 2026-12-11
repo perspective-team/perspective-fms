@@ -3,7 +3,7 @@
 import { fmtDistance } from '@fms/domain'
 import { type UseQueryResult, useMutation, useQueryClient } from '@tanstack/react-query'
 import type { Feature, LineString } from 'geojson'
-import { PencilLine, Plus, Trash2 } from 'lucide-react'
+import { Hexagon, PencilLine, Plus, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { EmptyState, ErrorState, LoadingRows } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
@@ -136,6 +136,12 @@ export function useRoadEditor(roads: UseQueryResult<RoadsGeo>) {
     if (!drawing || finished) return
     setPoints((ps) => [...ps, p])
   }
+  /** Ctrl+Z saat menggambar road: titik terakhir dibuang. false = tidak ada yang dibuang. */
+  const undoPoint = (): boolean => {
+    if (!drawing || finished || points.length === 0) return false
+    setPoints((ps) => ps.slice(0, -1))
+    return true
+  }
   const finish = () => {
     if (drawing && points.length >= 2) setFinished(true)
   }
@@ -155,7 +161,7 @@ export function useRoadEditor(roads: UseQueryResult<RoadsGeo>) {
         },
       }),
     onSuccess: async (r, f) => {
-      notify.success(tr('{0} disimpan, langsung dipakai worker dan simulator', r.roadCode))
+      notify.success(tr('{0} disimpan dan langsung berlaku', r.roadCode))
       // potongan pertama = ID ruas lama yang dipecah
       for (let i = 0; i < r.split.length; i += 2)
         notify.warning(tr('Ruas {0} dipecah di titik sambungan', r.split[i] ?? ''))
@@ -173,7 +179,7 @@ export function useRoadEditor(roads: UseQueryResult<RoadsGeo>) {
     mutationFn: (v: { id: string; patch: Record<string, unknown> }) =>
       api(`/api/site/roads/${v.id}`, { method: 'PATCH', json: v.patch }),
     onSuccess: async (_r, v) => {
-      notify.success(tr('{0} disimpan, langsung dipakai worker dan simulator', v.id))
+      notify.success(tr('{0} disimpan dan langsung berlaku', v.id))
       await invalidate()
     },
     onError: (e) => notify.error(errMsg(e, tr('Gagal menyimpan road'))),
@@ -213,6 +219,7 @@ export function useRoadEditor(roads: UseQueryResult<RoadsGeo>) {
     cancel,
     select,
     addPoint,
+    undoPoint,
     finish,
     create,
     update,
@@ -223,7 +230,16 @@ export function useRoadEditor(roads: UseQueryResult<RoadsGeo>) {
 
 export type RoadEditor = ReturnType<typeof useRoadEditor>
 
-export function RoadList({ editor: e, readOnly = false }: { editor: RoadEditor; readOnly?: boolean }) {
+export function RoadList({
+  editor: e,
+  readOnly = false,
+  onNewWaypoint,
+}: {
+  editor: RoadEditor
+  readOnly?: boolean
+  /** tombol Way point baru di samping Road baru */
+  onNewWaypoint?: () => void
+}) {
   const q = e.roads
   const groups = useMemo(() => {
     const by = new Map<string, Feature<LineString, SegProps>[]>()
@@ -234,11 +250,17 @@ export function RoadList({ editor: e, readOnly = false }: { editor: RoadEditor; 
   return (
     <>
       {readOnly ? null : (
-        <div className="border-b border-line-subtle p-3">
-          <Button size="sm" className="w-full" onClick={e.startNew}>
+        <div className="flex gap-2 border-b border-line-subtle p-3">
+          <Button size="sm" className="flex-1" onClick={e.startNew}>
             <Plus />
             {tr('Road baru')}
           </Button>
+          {onNewWaypoint ? (
+            <Button size="sm" variant="secondary" className="flex-1" onClick={onNewWaypoint}>
+              <Hexagon />
+              {tr('Way point baru')}
+            </Button>
+          ) : null}
         </div>
       )}
       <div className="min-h-0 flex-1 overflow-y-auto">
@@ -461,6 +483,13 @@ export function RoadPanel({ editor: e, readOnly = false }: { editor: RoadEditor;
             ? tr('{0} titik, ujung menempel ke road saat disimpan', e.points.length)
             : `${s?.id}, ${fmtDistance(s?.length_m)}, ${s?.source === 'editor' ? tr('Editor') : tr('Site')}`}
         </p>
+        {isNew ? null : (
+          <p className="text-label text-ink-3">
+            {tr(
+              'Seret titik putih di garis untuk menggeser engsel road, klik kanan titik untuk menghapusnya.',
+            )}
+          </p>
+        )}
       </div>
       <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-4 py-4">
         <label className={fieldCls} htmlFor="road-code">
@@ -541,7 +570,7 @@ export function RoadPanel({ editor: e, readOnly = false }: { editor: RoadEditor;
             <span>
               {tr('Aktif')}
               <span className="block text-label text-ink-3">
-                {tr('Nonaktif = tidak dipakai rute dan simulator')}
+                {tr('Kalau nonaktif, road ini tidak dipakai untuk rute')}
               </span>
             </span>
             <Switch

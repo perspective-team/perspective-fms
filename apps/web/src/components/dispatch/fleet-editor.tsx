@@ -49,7 +49,7 @@ import { SearchBox } from './search-box'
 
 const EMPTY_DRAFT: FleetDraft = {
   name: '',
-  loaderUnitId: null,
+  loadGeofenceId: null,
   materialCode: null,
   dumpGeofenceId: null,
   truckIds: [],
@@ -58,7 +58,7 @@ const EMPTY_DRAFT: FleetDraft = {
 
 const draftOf = (f: FleetCard): FleetDraft => ({
   name: f.name,
-  loaderUnitId: f.loaderUnitId,
+  loadGeofenceId: f.loadGeofenceId,
   materialCode: f.materialCode,
   dumpGeofenceId: f.dumpGeofenceId,
   truckIds: [...f.truckIds],
@@ -105,16 +105,9 @@ export function FleetEditor({
         id: f.id,
         name: f.name,
         isActive: f.isActive,
-        loaderUnitId: f.loaderUnitId,
         loadGeofenceId: f.loadGeofenceId,
       })),
-      loaders: data.loaders.map((l) => ({
-        unitId: l.unitId,
-        passes: l.passes,
-        loadArea: l.loadArea
-          ? { id: l.loadArea.id, nodeId: l.loadArea.nodeId, isActive: l.loadArea.isActive }
-          : null,
-      })),
+      fronts: data.fronts.map((f) => ({ id: f.id, nodeId: f.nodeId, isActive: f.isActive })),
       dumps: data.dumps,
       materials: data.materials.map((m) => ({ code: m.code, isActive: m.isActive })),
       trucks: data.trucks.map((t) => ({ ...t, status: stOf[t.unitId] ?? t.status })),
@@ -123,18 +116,17 @@ export function FleetEditor({
   )
   const issues = useMemo(() => validateFleetDraft(draft, ctx), [draft, ctx])
   const issueOf = (field: FleetIssueField): FleetIssue | undefined => issues.find((i) => i.field === field)
-  const text = (i: FleetIssue | undefined) => (i ? fleetIssueText(i, { loader: draft.loaderUnitId }) : null)
+  const front = data.fronts.find((f) => f.id === draft.loadGeofenceId) ?? null
+  const text = (i: FleetIssue | undefined) => (i ? fleetIssueText(i, { front: front?.name }) : null)
 
-  const loader = data.loaders.find((l) => l.unitId === draft.loaderUnitId) ?? null
   const material = data.materials.find((m) => m.code === draft.materialCode) ?? null
   const unit = material ? unitLabel(material.unit as MaterialUnit) : ''
 
-  // pratinjau cuma kalau alat muat, material, dan titik buang lolos; debounce 300 ms
-  const previewReady =
-    !issueOf('loader') && !issueOf('material') && !issueOf('dump') && !!draft.dumpGeofenceId
+  // pratinjau cuma kalau front, material, dan titik buang lolos; debounce 300 ms
+  const previewReady = !issueOf('front') && !issueOf('material') && !issueOf('dump') && !!draft.dumpGeofenceId
   const previewBody = previewReady
     ? {
-        loaderUnitId: draft.loaderUnitId,
+        loadGeofenceId: draft.loadGeofenceId,
         materialCode: draft.materialCode,
         dumpGeofenceId: draft.dumpGeofenceId,
         truckIds: draft.truckIds,
@@ -159,13 +151,9 @@ export function FleetEditor({
     preview.error instanceof ApiError && preview.error.status === 422 ? preview.error.message : null
 
   const routeChanged =
-    !!card &&
-    (draft.loaderUnitId !== card.loaderUnitId ||
-      (loader?.loadArea?.id ?? null) !== card.loadGeofenceId ||
-      draft.dumpGeofenceId !== card.dumpGeofenceId)
+    !!card && (draft.loadGeofenceId !== card.loadGeofenceId || draft.dumpGeofenceId !== card.dumpGeofenceId)
   const needsConfirm = routeChanged && card?.isActive && card.truckIds.length > 0
-  const areaMaterialChanges =
-    !!loader?.loadArea && !!draft.materialCode && loader.loadArea.materialCode !== draft.materialCode
+  const areaMaterialChanges = !!front && !!draft.materialCode && front.materialCode !== draft.materialCode
 
   const save = useMutation({
     mutationFn: (confirm: boolean) => {
@@ -207,21 +195,16 @@ export function FleetEditor({
     blockingCount === 0 && !!preview.data && !preview.isFetching && !preview.isError && !save.isPending
   const lockActive = !!card && card.truckIds.length > 0
 
-  const loaderReason = (l: FleetSetting['loaders'][number]): string | null => {
-    if (!l.loadArea?.isActive)
-      return fleetIssueText({ field: 'loader', code: 'loader_no_load_area' }, { loader: l.unitId })
-    if (!l.loadArea.nodeId)
-      return fleetIssueText({ field: 'loader', code: 'load_area_no_node' }, { loader: l.unitId })
-    const busy = data.fleets.find(
-      (f) =>
-        f.isActive &&
-        f.id !== card?.id &&
-        (f.loaderUnitId === l.unitId || (l.loadArea && f.loadGeofenceId === l.loadArea.id)),
-    )
+  const frontReason = (g: FleetSetting['fronts'][number]): string | null => {
+    if (!g.isActive) return fleetIssueText({ field: 'front', code: 'front_inactive' }, { front: g.name })
+    if (!g.nodeId) return fleetIssueText({ field: 'front', code: 'load_area_no_node' }, { front: g.name })
+    const busy = data.fleets.find((f) => f.isActive && f.id !== card?.id && f.loadGeofenceId === g.id)
     if (busy && draft.isActive)
-      return fleetIssueText({ field: 'loader', code: 'loader_in_use', ref: busy.name }, { loader: l.unitId })
+      return fleetIssueText({ field: 'front', code: 'front_in_use', ref: busy.name }, { front: g.name })
     return null
   }
+  // front nonaktif tidak ditawarkan untuk fleet baru, kecuali yang sedang dipilih
+  const fronts = data.fronts.filter((g) => g.isActive || g.id === draft.loadGeofenceId)
 
   const dumps = data.dumps.filter(
     (d) =>
@@ -231,16 +214,14 @@ export function FleetEditor({
 
   const truckRows = data.trucks.map((t) => {
     const st = stOf[t.unitId] ?? t.status
-    const fit = loader && draft.materialCode ? truckFit(t, loader.passes, draft.materialCode) : 'ok'
+    const fit = draft.materialCode ? truckFit(t, null, draft.materialCode) : 'ok'
     const unavailable = t.fleetId !== card?.id && st !== null && UNAVAILABLE_STATUSES.includes(st)
     const reason =
-      fit === 'model_incompatible'
-        ? tr('Model tidak bisa dimuat {0}', draft.loaderUnitId ?? '')
-        : fit === 'no_payload'
-          ? tr('Payload material ini belum diisi')
-          : unavailable && st
-            ? STATUS_LABEL[st]
-            : null
+      fit === 'no_payload'
+        ? tr('Payload material ini belum diisi')
+        : unavailable && st
+          ? STATUS_LABEL[st]
+          : null
     return { t, st, reason }
   })
   const okTrucks = truckRows.filter((r) => !r.reason || draft.truckIds.includes(r.t.unitId))
@@ -302,21 +283,25 @@ export function FleetEditor({
               </div>
             </div>
 
-            {/* alat muat */}
+            {/* front loading: kunci fleet (excavator tidak dipantau) */}
             <fieldset className={sectionCls}>
               <legend className={legendCls}>
                 <LabelText required={!card}>{tr('Front loading')}</LabelText>
               </legend>
-              {/* fleet lama terkunci ke alat muatnya; ganti alat muat = bikin fleet baru */}
+              {/* fleet lama terkunci ke front-nya; ganti front = bikin fleet baru */}
               {card ? (
                 <div className="flex flex-col rounded-control border border-line bg-surface-2 p-2.5">
-                  <span className="text-ui font-semibold text-ink">
-                    {card.loaderUnitId} <span className="font-normal text-ink-2">{card.loaderModel}</span>
-                  </span>
-                  <span className="truncate text-label text-ink-2">
-                    {loader?.loadArea?.name ?? tr('Tanpa area front')}
-                  </span>
+                  <span className="text-ui font-semibold text-ink">{card.loadName}</span>
+                  {front ? (
+                    <span className="text-label text-ink-2 tabular">
+                      {tr('Waktu muat {0} mnt per truk', fmtNumber(front.loadMin, 1))}
+                    </span>
+                  ) : null}
                 </div>
+              ) : fronts.length === 0 ? (
+                <p className="text-label text-ink-2">
+                  {tr('Belum ada area front. Gambar area front di Site Editor dulu.')}
+                </p>
               ) : (
                 <div
                   role="radiogroup"
@@ -324,12 +309,12 @@ export function FleetEditor({
                   aria-required
                   className="grid gap-2 sm:grid-cols-2"
                 >
-                  {data.loaders.map((l) => {
-                    const reason = loaderReason(l)
-                    const selected = draft.loaderUnitId === l.unitId
+                  {fronts.map((g) => {
+                    const reason = frontReason(g)
+                    const selected = draft.loadGeofenceId === g.id
                     return (
                       <label
-                        key={l.unitId}
+                        key={g.id}
                         className={cn(
                           'flex cursor-pointer items-start gap-2 rounded-control border p-2.5',
                           selected ? 'border-accent-line bg-surface-3' : 'border-line bg-surface-2',
@@ -338,30 +323,26 @@ export function FleetEditor({
                       >
                         <input
                           type="radio"
-                          name="fleet-loader"
-                          value={l.unitId}
+                          name="fleet-front"
+                          value={g.id}
                           checked={selected}
                           disabled={!!reason && !selected}
-                          aria-label={l.unitId}
+                          aria-label={g.name}
                           onChange={() => {
                             setDraft((d) => ({
                               ...d,
-                              loaderUnitId: l.unitId,
+                              loadGeofenceId: g.id,
                               materialCode: materialTouched
                                 ? d.materialCode
-                                : (l.loadArea?.materialCode ??
-                                  data.materials.find((m) => m.isActive)?.code ??
-                                  null),
+                                : (g.materialCode ?? data.materials.find((m) => m.isActive)?.code ?? null),
                             }))
                           }}
                           className="mt-1 accent-accent"
                         />
                         <span className="flex min-w-0 flex-col">
-                          <span className="text-ui font-semibold text-ink">
-                            {l.unitId} <span className="font-normal text-ink-2">{l.modelId}</span>
-                          </span>
-                          <span className="truncate text-label text-ink-2">
-                            {l.loadArea?.name ?? tr('Tanpa area front')}
+                          <span className="truncate text-ui font-semibold text-ink">{g.name}</span>
+                          <span className="text-label text-ink-2 tabular">
+                            {tr('Waktu muat {0} mnt per truk', fmtNumber(g.loadMin, 1))}
                           </span>
                           {reason ? <span className="text-label text-ink-3">{reason}</span> : null}
                         </span>
@@ -370,13 +351,13 @@ export function FleetEditor({
                   })}
                 </div>
               )}
-              {loader?.loadArea ? (
+              {front ? (
                 <p className="flex items-center gap-1.5 text-label text-ink-2">
                   <MapPin className="size-3.5 shrink-0" aria-hidden />
-                  {tr('Titik muat ikut posisi {0}: {1}', loader.unitId, loader.loadArea.name)}
+                  {tr('Titik muat di {0}. Waktu muat diatur di Site Editor.', front.name)}
                 </p>
               ) : null}
-              {issueOf('loader') ? <FieldError>{text(issueOf('loader'))}</FieldError> : null}
+              {issueOf('front') ? <FieldError>{text(issueOf('front'))}</FieldError> : null}
             </fieldset>
 
             {/* material */}
@@ -404,12 +385,12 @@ export function FleetEditor({
                     </option>
                   ))}
               </select>
-              {areaMaterialChanges && loader?.loadArea && material ? (
+              {areaMaterialChanges && front && material ? (
                 <p className="flex items-center gap-1.5 text-label text-ink-2">
                   <Info className="size-3.5 shrink-0" aria-hidden />
                   {tr(
                     'Material area front {0} ikut diganti jadi {1} saat disimpan.',
-                    loader.loadArea.name,
+                    front.name,
                     material.name,
                   )}
                 </p>
@@ -470,8 +451,8 @@ export function FleetEditor({
             {/* truk */}
             <fieldset className={sectionCls}>
               <legend className={legendCls}>{tr('Hauler')}</legend>
-              {!loader || !draft.materialCode ? (
-                <p className="text-label text-ink-3">{tr('Pilih alat muat dan material dulu.')}</p>
+              {!draft.materialCode ? (
+                <p className="text-label text-ink-3">{tr('Pilih material dulu.')}</p>
               ) : (
                 <>
                   <SearchBox
@@ -486,7 +467,7 @@ export function FleetEditor({
                         title: tr('Hauler tersedia'),
                         all: okTrucks.filter((r) => !draft.truckIds.includes(r.t.unitId)),
                         on: true,
-                        empty: tr('Tidak ada truk yang cocok untuk {0}.', loader.unitId),
+                        empty: tr('Tidak ada truk dengan payload material ini.'),
                       },
                       {
                         title: tr('Di fleet ini'),
@@ -708,8 +689,8 @@ export function FleetEditor({
                 '{0} truk menerima perintah penugasan baru di tablet. Truk yang sedang bermuatan buang dulu di titik lama, lalu memakai rute baru.',
                 card?.truckIds.length ?? 0,
               )}
-              {areaMaterialChanges && loader?.loadArea && material
-                ? ` ${tr('Material area front {0} ikut diganti jadi {1} saat disimpan.', loader.loadArea.name, material.name)}`
+              {areaMaterialChanges && front && material
+                ? ` ${tr('Material area front {0} ikut diganti jadi {1} saat disimpan.', front.name, material.name)}`
                 : ''}
             </DialogDescription>
           </DialogHeader>

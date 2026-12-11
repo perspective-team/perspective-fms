@@ -131,9 +131,9 @@ export function ReportsView({ siteName }: { siteName: string }) {
           {/* kop laporan (tampil di cetak) */}
           <header className="flex items-center justify-between border-b border-line pb-3">
             <div className="flex items-center gap-3">
-              <PerspectiveMark className="size-7 text-accent-text print:text-ink" />
+              <PerspectiveMark className="h-7" />
               <div className="flex flex-col">
-                <span className="stretch-wide text-section font-bold text-ink">Perspective</span>
+                <span className="stretch-wide text-section font-bold text-ink">Beyond The Pit</span>
                 <span className="text-label text-ink-2">{siteName}</span>
               </div>
             </div>

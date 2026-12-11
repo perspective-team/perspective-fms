@@ -34,7 +34,7 @@ export async function loadFleetWorld(sql: Sql): Promise<FleetWorldData> {
     {
       id: string
       name: string
-      loaderUnitId: string
+      loaderUnitId: string | null
       materialCode: string
       isActive: boolean
       loadGeofenceId: string | null
@@ -122,7 +122,7 @@ export async function loadFleetWorld(sql: Sql): Promise<FleetWorldData> {
 export type FleetRecord = {
   id: string
   name: string
-  loaderUnitId: string
+  loaderUnitId: string | null
   materialCode: string
   loadGeofenceId: string | null
   dumpGeofenceId: string | null
@@ -183,9 +183,9 @@ export async function upsertFleetRoute(sql: Sql, r: FleetRouteWrite, actor: stri
 export type FleetWrite = {
   id: string
   name: string
-  loaderUnitId: string
   materialCode: string
-  loadGeofenceId: string | null
+  /** front loading, kunci fleet */
+  loadGeofenceId: string
   dumpGeofenceId: string | null
   isActive: boolean
   calibration: FleetCalibration
@@ -196,9 +196,9 @@ export type FleetWrite = {
 /** Fleet baru + percakapan broadcast. Rute `R-{id}-HAUL/RETURN` harus sudah ada (FK langsung). */
 export async function insertFleet(sql: Sql, f: FleetWrite): Promise<void> {
   await sql`
-    INSERT INTO fleet (id, name, loader_unit_id, material_code, load_geofence_id, dump_geofence_id, haul_route_id,
+    INSERT INTO fleet (id, name, material_code, load_geofence_id, dump_geofence_id, haul_route_id,
                        return_route_id, is_active, calibration, created_at, created_by, updated_at, updated_by)
-    VALUES (${f.id}, ${f.name}, ${f.loaderUnitId}, ${f.materialCode}, ${f.loadGeofenceId}, ${f.dumpGeofenceId},
+    VALUES (${f.id}, ${f.name}, ${f.materialCode}, ${f.loadGeofenceId}, ${f.dumpGeofenceId},
             ${haulRouteId(f.id)}, ${returnRouteId(f.id)}, ${f.isActive}, ${sql.json(f.calibration as never)},
             ${f.at}, ${f.actor}, ${f.at}, ${f.actor})`
   await sql`
@@ -206,7 +206,12 @@ export async function insertFleet(sql: Sql, f: FleetWrite): Promise<void> {
     ON CONFLICT (id) DO UPDATE SET title = EXCLUDED.title, fleet_id = EXCLUDED.fleet_id`
 }
 
-export type FleetPatch = Partial<Omit<FleetWrite, 'id' | 'actor' | 'at'>> & { actor: string; at: Date }
+export type FleetPatch = Partial<Omit<FleetWrite, 'id' | 'actor' | 'at'>> & {
+  /** cuma alur lama Cari pengganti excavator (dorman sejak fleet dikunci front) */
+  loaderUnitId?: string | null
+  actor: string
+  at: Date
+}
 
 export async function updateFleet(sql: Sql, id: string, patch: FleetPatch): Promise<void> {
   const row: Record<string, unknown> = { updatedAt: patch.at, updatedBy: patch.actor }
@@ -286,7 +291,7 @@ export async function restoreSeedFleets(
   p: {
     fleets: FleetMaster[]
     routes: RouteMaster[]
-    loadAreas: { id: string; materialCode: string | null; loaderUnitId: string | null }[]
+    loadAreas: { id: string; materialCode: string | null }[]
     /** null = sistem (Demo reset), jadi kartu alat muat tidak menampilkan "Dari" */
     actor: string | null
     at: Date
@@ -331,7 +336,7 @@ export async function restoreSeedFleets(
     await sql`
       INSERT INTO fleet (id, name, loader_unit_id, material_code, load_geofence_id, dump_geofence_id, haul_route_id,
                          return_route_id, is_active, calibration, updated_at, updated_by)
-      VALUES (${f.id}, ${f.name}, ${f.loader_id}, ${f.material}, ${f.load_geofence}, ${f.dump_geofence},
+      VALUES (${f.id}, ${f.name}, NULL, ${f.material}, ${f.load_geofence}, ${f.dump_geofence},
               ${f.haul_route}, ${f.return_route}, ${f.active}, ${sql.json(f.calibration as never)}, ${p.at}, ${p.actor})
       ON CONFLICT (id) DO UPDATE SET
         name = EXCLUDED.name, loader_unit_id = EXCLUDED.loader_unit_id, material_code = EXCLUDED.material_code,
@@ -343,7 +348,7 @@ export async function restoreSeedFleets(
 
   for (const a of p.loadAreas) {
     await sql`
-      UPDATE geofence SET material_code = ${a.materialCode}, loader_unit_id = ${a.loaderUnitId}, updated_at = ${p.at}
+      UPDATE geofence SET material_code = ${a.materialCode}, loader_unit_id = NULL, updated_at = ${p.at}
       WHERE id = ${a.id}`
   }
 

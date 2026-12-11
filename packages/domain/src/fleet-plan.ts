@@ -68,20 +68,25 @@ export type FleetCycleBase = {
   haulKm: number
 }
 
+/** Waktu muat per truk bawaan front yang belum diisi (menit). Front loading tanpa excavator: diisi per front. */
+export const DEFAULT_LOAD_MIN = 3.5
+
 export function fleetCycleBase(p: {
-  passes: number
-  loaderCycleS: number
+  /** waktu muat per truk (menit), dari front loading */
+  loadMin: number
+  /** jumlah bucket, cuma untuk riwayat kalibrasi lama; fleet front = 0 */
+  passes?: number
   truckDumpS: number
   speeds: TruckSpeedSpec
   haul: readonly PlanStep[]
   ret: readonly PlanStep[]
 }): FleetCycleBase {
-  const loadMin = (p.passes * p.loaderCycleS + 35) / 60
+  const loadMin = p.loadMin
   const haulLoadedMin = travelMinutes(p.haul, p.speeds, true)
   const returnEmptyMin = travelMinutes(p.ret, p.speeds, false)
   const dumpMin = (p.truckDumpS + 25) / 60
   return {
-    passes: p.passes,
+    passes: p.passes ?? 0,
     loadMin,
     haulLoadedMin,
     dumpMin,
@@ -163,11 +168,12 @@ export function toCalibration(
 
 /**
  * Model truk untuk angka perencanaan: model terbanyak di antara truk (seri: kode terkecil);
- * tanpa truk, model pertama yang bisa dimuat alat muat dan punya payload material itu.
+ * tanpa truk, model pertama (urut kode) yang punya payload material itu. `loaderPasses` (alur lama excavator)
+ * membatasi ke model yang bisa dimuat alat muat itu; `null` = semua model.
  */
 export function dominantTruckModel(
   truckModels: readonly string[],
-  loaderPasses: Record<string, number>,
+  loaderPasses: Record<string, number> | null,
   payloads: Record<string, Record<string, number>>,
   material: string,
 ): string | null {
@@ -176,7 +182,8 @@ export function dominantTruckModel(
     for (const m of truckModels) count.set(m, (count.get(m) ?? 0) + 1)
     return [...count.entries()].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0]?.[0] ?? null
   }
-  for (const model of Object.keys(loaderPasses)) {
+  const candidates = loaderPasses ? Object.keys(loaderPasses) : Object.keys(payloads).sort()
+  for (const model of candidates) {
     if ((payloads[model]?.[material] ?? 0) > 0) return model
   }
   return null

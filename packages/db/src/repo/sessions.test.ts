@@ -28,7 +28,12 @@ const DAY = '2020-03-02'
 const at = (hhmm: string) => new Date(`${DAY}T${hhmm}:00.000Z`)
 
 const DT = 'DT-101'
-const LOADER = 'EX-01'
+// data demo tidak punya excavator lagi (fleet dikunci front): alat muat dibuat di transaksi tes
+const LOADER = 'EX-T1'
+async function addLoaders(sql: Db) {
+  await sql`INSERT INTO unit (id, model_id, class, role)
+            VALUES ('EX-T1', 'PC850-8', 'excavator', 'loader'), ('EX-T2', 'PC850-8', 'excavator', 'loader')`
+}
 const OPR = 'OPR-1001'
 
 async function insertCycle(
@@ -103,6 +108,7 @@ describe.skipIf(skip)('repo sesi (DB sungguhan)', () => {
   describe('unitKind', () => {
     it('loader, hauler, dan support', async () => {
       await withRollback(async (sql) => {
+        await addLoaders(sql)
         expect(await unitKind(sql, LOADER)).toBe('loader')
         expect(await unitKind(sql, DT)).toBe('hauler')
         expect(await unitKind(sql, 'DZ-01')).toBe('support')
@@ -141,9 +147,10 @@ describe.skipIf(skip)('repo sesi (DB sungguhan)', () => {
 
     it('loader: cycle dihitung dari loader_unit_id', async () => {
       await withRollback(async (sql) => {
+        await addLoaders(sql)
         await insertCycle(sql, { unit: DT, loader: LOADER, at: '06:15', payload: 20 })
         await insertCycle(sql, { unit: 'DT-102', loader: LOADER, at: '06:45', payload: 22 })
-        await insertCycle(sql, { unit: 'DT-103', loader: 'EX-02', at: '07:00', payload: 50 })
+        await insertCycle(sql, { unit: 'DT-103', loader: 'EX-T2', at: '07:00', payload: 50 })
         const s = await sessionSummary(sql, { unitId: LOADER, ...base })
         expect(s.unitKind).toBe('loader')
         expect(s.cycles).toBe(2)

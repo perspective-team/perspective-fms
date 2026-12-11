@@ -68,7 +68,7 @@ export function useStaEditor() {
         json: { lon: point?.[0], lat: point?.[1], ...(label.trim() ? { label: label.trim() } : {}) },
       }),
     onSuccess: async (r) => {
-      notify.success(tr('{0} disimpan, langsung dipakai worker dan simulator', r.label))
+      notify.success(tr('{0} disimpan dan langsung berlaku', r.label))
       await invalidate()
       cancel()
       setSelectedId(r.id)

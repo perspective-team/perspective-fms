@@ -38,7 +38,8 @@ export type FleetRouteDef = {
 export type SimFleetDef = {
   id: string
   name: string
-  loaderId: string
+  /** excavator lama (riwayat). Fleet dikunci front: null, waktu muat dari `calibration.load_min`. */
+  loaderId: string | null
   material: string
   active: boolean
   loadGeofenceId: string | null

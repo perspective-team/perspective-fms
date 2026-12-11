@@ -9,20 +9,34 @@ import type { Db, DbTx } from '../client'
 /** Sel grid per derajat: 0,0001 derajat (sekitar 11 m di lintang site). 24 jam seed < 15.000 ruas. */
 export const TRAIL_GRID = 10_000
 
-/** Ruas antar dua sel grid (bilangan bulat, sel / TRAIL_GRID = derajat), arah dinormalkan, `n` = jumlah lintasan. */
-export type TrailRow = { x1: number; y1: number; x2: number; y2: number; n: number }
+/**
+ * Ruas antar dua sel grid (bilangan bulat, sel / TRAIL_GRID = derajat), arah dinormalkan, `n` = jumlah lintasan.
+ * `nu` = jumlah unit yang lewat, `units` = maks 3 unit tersering, `fleets` = fleet unit itu (tanpa NULL).
+ */
+export type TrailRow = {
+  x1: number
+  y1: number
+  x2: number
+  y2: number
+  n: number
+  nu: number
+  units: string[]
+  /** lintasan per unit di `units` (urutan sama) */
+  unitN: number[]
+  fleets: string[]
+}
 
 const H = 3_600_000
 const GAP_MS = 30_000
 /** Jam baru diringkas 5 menit setelah tutup, supaya telemetri telat sempat masuk. */
 const GRACE_MS = 5 * 60_000
-/** Jam ke belakang yang rollup-nya dijaga (jendela jejak terlama 24 jam). */
-const KEEP_HOURS = 26
+/** Jam ke belakang yang rollup-nya dijaga (jendela jejak terlama 7 hari, lebih lama dari retensi telemetri). */
+const KEEP_HOURS = 7 * 24 + 2
 
 type Sql = Db | DbTx
 
 /**
- * Ruas `(fleet_id, x1, y1, x2, y2)` yang titik keduanya di [from, to); titik pertama boleh sampai 30 s sebelum
+ * Ruas `(unit_id, fleet_id, x1, y1, x2, y2)` yang titik keduanya di [from, to); titik pertama boleh sampai 30 s sebelum
  * `from`, jadi jam yang dipotong tidak kehilangan ruas di batasnya. Fleet = penugasan aktif saat titik kedua.
  */
 function edges(sql: Sql, from: Date, to: Date) {
@@ -35,10 +49,10 @@ function edges(sql: Sql, from: Date, to: Date) {
         AND t.ts >= fa.started_at AND (fa.ended_at IS NULL OR t.ts < fa.ended_at)
       WHERE u.class = ANY(${HAULER_CLASSES}::text[]) AND t.ts >= ${new Date(from.getTime() - GAP_MS)} AND t.ts < ${to}
     ), s AS (
-      SELECT ts, fleet_id, gx, gy, lag(gx) OVER w AS px, lag(gy) OVER w AS py, ts - lag(ts) OVER w AS gap
+      SELECT unit_id, ts, fleet_id, gx, gy, lag(gx) OVER w AS px, lag(gy) OVER w AS py, ts - lag(ts) OVER w AS gap
       FROM p WINDOW w AS (PARTITION BY unit_id ORDER BY ts)
     )
-    SELECT fleet_id,
+    SELECT unit_id, fleet_id,
            CASE WHEN (px, py) < (gx, gy) THEN px ELSE gx END AS x1,
            CASE WHEN (px, py) < (gx, gy) THEN py ELSE gy END AS y1,
            CASE WHEN (px, py) < (gx, gy) THEN gx ELSE px END AS x2,
@@ -62,10 +76,10 @@ export async function refreshTrailHourly(sql: Db, now: Date): Promise<number> {
   for (let h = first; h < last; h += H) {
     if (have.has(h)) continue
     await sql`
-      INSERT INTO trail_hourly (hour_start, fleet_id, x1, y1, x2, y2, n)
-      SELECT ${new Date(h)}, fleet_id, x1, y1, x2, y2, count(*)::int
+      INSERT INTO trail_hourly (hour_start, unit_id, fleet_id, x1, y1, x2, y2, n)
+      SELECT ${new Date(h)}, unit_id, fleet_id, x1, y1, x2, y2, count(*)::int
       FROM (${edges(sql, new Date(h), new Date(h + H))}) e
-      GROUP BY 2, 3, 4, 5, 6
+      GROUP BY 2, 3, 4, 5, 6, 7
       ON CONFLICT DO NOTHING`
     n++
   }
@@ -73,15 +87,20 @@ export async function refreshTrailHourly(sql: Db, now: Date): Promise<number> {
   return n
 }
 
-/** Jejak [from, to), opsional satu fleet: jam penuh yang sudah diringkas dari rollup, sisanya dari telemetri. */
+/**
+ * Jejak [from, to), opsional satu fleet: jam penuh yang sudah diringkas dari rollup, sisanya dari telemetri.
+ * `cell` > 1 = sel digabung `cell` x `cell` (jendela panjang: ruas lebih sedikit, respon tetap kecil); ruas yang
+ * kedua ujungnya jatuh di sel gabungan yang sama dibuang, sambungan antar sel tetap utuh.
+ */
 export async function trailSegments(
   sql: Sql,
   from: Date,
   to: Date,
   fleetId: string | null,
+  cell = 1,
 ): Promise<TrailRow[]> {
   const raw = (lo: Date, hi: Date) =>
-    sql`SELECT fleet_id, x1, y1, x2, y2, 1 AS n FROM (${edges(sql, lo, hi)}) r`
+    sql`SELECT unit_id, fleet_id, x1, y1, x2, y2, 1 AS n FROM (${edges(sql, lo, hi)}) r`
   const h0 = Math.ceil(from.getTime() / H) * H
   const h1 = Math.floor(to.getTime() / H) * H
   const [span] =
@@ -98,14 +117,32 @@ export async function trailSegments(
       0,
       1,
       sql`
-      SELECT fleet_id, x1, y1, x2, y2, n FROM trail_hourly WHERE hour_start >= ${cs} AND hour_start < ${ce}`,
+      SELECT unit_id, fleet_id, x1, y1, x2, y2, n FROM trail_hourly
+      WHERE hour_start >= ${cs} AND hour_start < ${ce}`,
     )
     if (from < cs) parts.push(raw(from, cs))
     if (ce < to) parts.push(raw(ce, to))
   }
   const all = parts.reduce((a, b) => sql`${a} UNION ALL ${b}`)
   return sql<TrailRow[]>`
-    SELECT x1, y1, x2, y2, sum(n)::int AS n FROM (${all}) e
-    WHERE ${fleetId ? sql`fleet_id = ${fleetId}` : sql`true`}
-    GROUP BY x1, y1, x2, y2 ORDER BY x1, y1, x2, y2`
+    WITH c AS (
+      SELECT unit_id, fleet_id, n,
+             floor(x1::float8 / ${cell})::int * ${cell} AS a, floor(y1::float8 / ${cell})::int * ${cell} AS b,
+             floor(x2::float8 / ${cell})::int * ${cell} AS c, floor(y2::float8 / ${cell})::int * ${cell} AS d
+      FROM (${all}) e
+      WHERE ${fleetId ? sql`fleet_id = ${fleetId}` : sql`true`}
+    ), s AS (
+      SELECT unit_id, fleet_id, n,
+             CASE WHEN (a, b) <= (c, d) THEN a ELSE c END AS x1, CASE WHEN (a, b) <= (c, d) THEN b ELSE d END AS y1,
+             CASE WHEN (a, b) <= (c, d) THEN c ELSE a END AS x2, CASE WHEN (a, b) <= (c, d) THEN d ELSE b END AS y2
+      FROM c WHERE (a, b) <> (c, d)
+    ), u AS (
+      SELECT x1, y1, x2, y2, unit_id, min(fleet_id) AS fleet_id, sum(n) AS n
+      FROM s GROUP BY x1, y1, x2, y2, unit_id
+    )
+    SELECT x1, y1, x2, y2, sum(n)::int AS n, count(*)::int AS nu,
+           (array_agg(unit_id ORDER BY n DESC, unit_id))[1:6] AS units,
+           (array_agg(n::int ORDER BY n DESC, unit_id))[1:6] AS unit_n,
+           coalesce(array_agg(DISTINCT fleet_id) FILTER (WHERE fleet_id IS NOT NULL), '{}') AS fleets
+    FROM u GROUP BY x1, y1, x2, y2 ORDER BY x1, y1, x2, y2`
 }

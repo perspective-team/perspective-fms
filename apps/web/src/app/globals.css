@@ -3,6 +3,7 @@
 @import "../styles/tokens.css";
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+@custom-variant light (&:where([data-theme="light"], [data-theme="light"] *));
 /* Rail lebar: dipilih manual (data-rail=open) atau otomatis di layar >= 1600 px (data-rail=auto). */
 @custom-variant rail-wide {
   &:where([data-rail="open"], [data-rail="open"] *) {
@@ -51,6 +52,8 @@
   --color-gf-loading: var(--gf-loading);
   --color-gf-dumping: var(--gf-dumping);
   --color-gf-destination: var(--gf-destination);
+  --color-gf-infra: var(--gf-infra);
+  --color-gf-intersection: var(--gf-intersection);
   --color-gf-waypoint: var(--gf-waypoint);
   --color-road-fill: var(--road-fill);
   --color-road-casing: var(--road-casing);
@@ -141,6 +144,10 @@ select:not([multiple]):not([size]) {
   background-size: 1rem;
   /* kiri 0,5rem; kanan 0,5rem + panah 1rem + jarak 0,5rem */
   padding-inline: 0.5rem 2rem;
+  /* teks pilihan satu baris (tidak turun ke baris kedua di kolom sempit), terpotong "..." */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /*
@@ -151,6 +158,10 @@ select:not([multiple]):not([size]) {
   select:not([multiple]):not([size]),
   select:not([multiple]):not([size])::picker(select) {
     appearance: base-select;
+  }
+  /* base-select = kotak flex: label pilihan di tengah vertikal, berapa pun tinggi select */
+  select:not([multiple]):not([size]) {
+    align-items: center;
   }
   select:not([multiple]):not([size])::picker-icon {
     display: none;

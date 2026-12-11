@@ -3,12 +3,14 @@ import { rebuildRouteGeom } from '@fms/db'
 import {
   chainOffsetAt,
   cutOffBy,
+  NODE_WARP_M,
   type Snap,
   signLimit,
   snapEndpoint,
   splitEdgeRefs,
   splitLineAt,
   staPoints,
+  warpLineEnd,
 } from '@fms/domain'
 import type { SignType } from '@fms/shared'
 import { tr } from '@/lib/i18n'
@@ -19,7 +21,7 @@ import { publishOps, publishUi, sendSim } from '../../ops'
 import { buildRoadGraph, resetRoadGraph } from '../routes/road-graph'
 import { siteNow } from '../units/units.controller'
 import * as repo from './roads.repository'
-import type { CreateRoadInput, UpdateRoadInput } from './roads.schema'
+import type { CreateNodeInput, CreateRoadInput, MoveNodeInput, UpdateRoadInput } from './roads.schema'
 
 /** Panjang minimal jalan baru (m). */
 const MIN_LENGTH_M = 20
@@ -64,6 +66,7 @@ export async function splitSegment(
   atM: number,
   name: string,
   actor: string,
+  kind = 'junction',
 ): Promise<{ nodeId: string; newEdgeId: string }> {
   const seg = await repo.segmentForUpdate(tx, edgeId)
   if (!seg) throw Errors.notFound(tr('Ruas jalan'))
@@ -71,7 +74,7 @@ export async function splitSegment(
   const nodeId = await repo.nextNodeId(tx)
   await repo.insertNode(tx, {
     id: nodeId,
-    kind: 'junction',
+    kind,
     name,
     lonlat: a[a.length - 1] as [number, number],
     actor,
@@ -253,8 +256,37 @@ export async function updateRoad(id: string, patch: UpdateRoadInput, actor: stri
           tr('Ruas {0} satu-satunya road ke {1}. Buat road pengganti dulu.', id, cut.slice(0, 3).join(', ')),
         )
     }
-    await repo.updateSegment(tx, id, patch)
-    await repo.audit(tx, actor, 'road_update', id, { fields: Object.keys(patch) })
+    const { coordinates, confirmRouteChange, ...fields } = patch
+    if (coordinates) {
+      // engsel digeser: rute fleet aktif lewat sini ikut berubah panjangnya, konfirmasi dulu
+      if (!confirmRouteChange) {
+        const fleet = await repo.activeFleetUsing(tx, id)
+        if (fleet)
+          throw new AppError(
+            409,
+            'ROAD_ROUTE_CONFIRM',
+            tr(
+              'Ruas {0} dipakai rute fleet aktif {1}. Rute ikut dihitung ulang. Konfirmasi dulu sebelum menyimpan.',
+              id,
+              fleet,
+            ),
+          )
+      }
+      // ujung garis selalu di simpulnya: engsel yang diubah cuma titik tengah
+      const ends = await repo.segmentEnds(tx, id)
+      const line = coordinates.map(([lon, lat]) => [lon, lat] as [number, number])
+      if (ends) {
+        line[0] = ends.from
+        line[line.length - 1] = ends.to
+      }
+      await repo.setSegmentLine(tx, id, line)
+      await repo.replacePointsOnSegment(tx, id)
+      await rebuildRoutesThrough(tx, [id], `engsel ruas ${id} diubah`)
+    }
+    if (Object.keys(fields).length > 0) await repo.updateSegment(tx, id, fields)
+    await repo.audit(tx, actor, 'road_update', id, {
+      fields: Object.keys(patch).filter((k) => k !== 'confirmRouteChange'),
+    })
   })
   await announce([id], actor)
   return { id }
@@ -299,6 +331,176 @@ export type SignProps = {
   is_active: boolean
 }
 
+/**
+ * Pindah simpul di dalam transaksi yang sudah terbuka (dan sudah `lockIds`): simpul, ujung ruas yang menempel,
+ * titik di ruas, lalu rute yang lewat ruas itu ditulis ulang. Konfirmasi rute fleet urusan pemanggil.
+ * Dipakai way point yang diseret dan titik henti area kerja yang ikut area-nya digeser.
+ */
+export async function moveNodeTx(
+  tx: Tx,
+  id: string,
+  lon: number,
+  lat: number,
+  props: Record<string, unknown>,
+  segmentIds: string[],
+): Promise<void> {
+  await repo.moveNodeGeom(tx, id, lon, lat, props)
+  // ruas yang menempel ditekuk ikut simpul (penuh di ujungnya, memudar sepanjang garis), bukan cuma titik
+  // ujungnya yang dipindah: itu membuat potongan lurus panjang yang kelihatan seperti road baru
+  for (const sg of await repo.segmentLinesAtNode(tx, id)) {
+    const end = sg.fromNode === id && sg.toNode === id ? 'both' : sg.fromNode === id ? 'start' : 'end'
+    await repo.setSegmentLine(tx, sg.id, warpLineEnd(sg.coordinates, [lon, lat], end, undefined, NODE_WARP_M))
+  }
+  await repo.replacePointsAtNode(tx, id)
+  await rebuildRoutesThrough(tx, segmentIds, `simpul ${id} digeser`)
+}
+
+/**
+ * Garis ruas berubah (simpul digeser, engsel digeser): rute yang lewat ruas itu dapat panjang dan garis baru.
+ * Daftar edge rute tetap karena ID ruasnya tetap.
+ */
+async function rebuildRoutesThrough(tx: Tx, segmentIds: string[], why: string) {
+  const routes = new Map<string, repo.RouteEdgesRow>()
+  for (const edgeId of segmentIds) {
+    for (const r of await repo.routesUsing(tx, edgeId)) routes.set(r.id, r)
+  }
+  if (routes.size === 0) return
+  const g = await buildRoadGraph(tx)
+  for (const r of routes.values()) {
+    const lengthM =
+      Math.round(r.edges.reduce((s, e) => s + (g.edges.get(e.edge)?.length_m ?? 0), 0) * 10) / 10
+    await repo.updateRouteEdges(tx, {
+      id: r.id,
+      edges: r.edges,
+      nodeIds: g.nodeSequence(r.edges, r.fromNode),
+      lengthM,
+    })
+  }
+  const broken = await rebuildRouteGeom(tx as never, [...routes.keys()])
+  if (broken > 0) throw new Error(`${broken} rute gagal dibangun ulang setelah ${why}`)
+}
+
+/** Ruas yang menempel di simpul + nama fleet aktif pertama yang rutenya lewat salah satunya (null = tidak ada). */
+export async function nodeRouteUse(
+  tx: Tx,
+  id: string,
+): Promise<{ segmentIds: string[]; fleet: string | null }> {
+  const segmentIds = await repo.segmentIdsAtNode(tx, id)
+  for (const edgeId of segmentIds) {
+    const fleet = await repo.activeFleetUsing(tx, edgeId)
+    if (fleet) return { segmentIds, fleet }
+  }
+  return { segmentIds, fleet: null }
+}
+
+/**
+ * Way point digeser di Site Editor: simpulnya pindah, ujung tiap ruas yang menempel ikut, panjang ruas
+ * dan titik di ruas (STA manual, rambu) dihitung ulang, lalu rute yang lewat ruas itu dibangun ulang.
+ * Daftar edge rute tidak berubah karena ID ruasnya tetap, yang berubah panjang dan garisnya.
+ */
+export async function moveNode(id: string, input: MoveNodeInput, actor: string): Promise<{ id: string }> {
+  const affected = await db().begin(async (tx) => {
+    // urutan kunci sama dengan createRoad: lockIds dulu, baru baris simpul
+    await repo.lockIds(tx)
+    const cur = await repo.nodeForUpdate(tx, id)
+    if (!cur) throw Errors.notFound(tr('Simpul road'))
+    const props = { ...cur.props }
+    if (input.color !== undefined) {
+      if (input.color === null) delete props.color
+      else props.color = input.color
+    }
+    // cuma ganti warna: posisi, ruas, dan rute tidak tersentuh
+    if (input.lon === undefined || input.lat === undefined) {
+      await repo.setNodeProps(tx, id, props)
+      await repo.audit(tx, actor, 'road_node_color', id, { color: input.color ?? null }, 'road_node')
+      return []
+    }
+    const { lon, lat } = input
+    const segmentIds = await repo.segmentIdsAtNode(tx, id)
+    // rute fleet aktif lewat sini: panjang rute dan perintah truk ikut berubah, konfirmasi dulu
+    if (!input.confirmRouteChange) {
+      for (const edgeId of segmentIds) {
+        const fleet = await repo.activeFleetUsing(tx, edgeId)
+        if (fleet)
+          throw new AppError(
+            409,
+            'NODE_ROUTE_CONFIRM',
+            tr(
+              'Simpul {0} dipakai rute fleet aktif {1}. Rute ikut dihitung ulang. Konfirmasi dulu sebelum menggeser.',
+              id,
+              fleet,
+            ),
+          )
+      }
+    }
+    await moveNodeTx(tx, id, lon, lat, props, segmentIds)
+    await repo.audit(
+      tx,
+      actor,
+      'road_node_move',
+      id,
+      {
+        lon,
+        lat,
+        segments: segmentIds,
+        ...(input.color !== undefined ? { color: input.color } : {}),
+      },
+      'road_node',
+    )
+    return segmentIds
+  })
+  await announce(affected, actor)
+  return { id }
+}
+
+/** Jarak minimal way point baru dari ujung ruas (m): lebih dekat dari ini, pakai simpul yang sudah ada. */
+const NODE_MIN_GAP_M = 5
+
+/**
+ * Way point baru dari Site Editor: titik yang diklik ditempel ke ruas aktif terdekat (maks 25 m), ruas dipecah di
+ * situ. Simpulnya `kind: waypoint`, jadi tidak ikut digambar sebagai persimpangan. Rute yang lewat ruas itu ditulis
+ * ulang dengan dua potongan (panjang dan garis tetap), jadi tanpa konfirmasi rute.
+ */
+export async function createNode(input: CreateNodeInput, actor: string): Promise<{ id: string }> {
+  const out = await db().begin(async (tx) => {
+    await repo.lockIds(tx)
+    const g = await buildRoadGraph(tx)
+    const snap = snapEndpoint(g, [input.lon, input.lat])
+    if (snap.kind === 'node')
+      throw new AppError(
+        409,
+        'NODE_EXISTS',
+        tr('Sudah ada simpul {0} di dekat titik ini. Klik lebih jauh dari simpul itu.', snap.nodeId),
+      )
+    if (snap.kind === 'free')
+      throw new AppError(
+        400,
+        'NODE_OFF_ROAD',
+        tr('Way point harus di atas road. Klik di garis road, maksimal 25 m darinya.'),
+      )
+    const len = g.edges.get(snap.edgeId)?.length_m ?? 0
+    if (snap.atM < NODE_MIN_GAP_M || snap.atM > len - NODE_MIN_GAP_M)
+      throw new AppError(
+        409,
+        'NODE_EXISTS',
+        tr('Titik ini terlalu dekat ujung ruas {0}. Klik lebih ke tengah ruas.', snap.edgeId),
+      )
+    const r = await splitSegment(tx, snap.edgeId, snap.atM, tr('Way point'), actor, 'waypoint')
+    if (input.color) await repo.setNodeProps(tx, r.nodeId, { color: input.color })
+    await repo.audit(
+      tx,
+      actor,
+      'road_node_create',
+      r.nodeId,
+      { segment: snap.edgeId, newSegment: r.newEdgeId, color: input.color ?? null },
+      'road_node',
+    )
+    return { id: r.nodeId, segments: [snap.edgeId, r.newEdgeId] }
+  })
+  await announce(out.segments, actor)
+  return { id: out.id }
+}
+
 /** Ruas, simpul, STA (otomatis tiap 50 m per kode jalan), dan rambu sebagai GeoJSON untuk peta dan editor. */
 export async function roadsGeo(): Promise<{
   segments: FC<Line, Record<string, unknown>>
@@ -313,6 +515,10 @@ export async function roadsGeo(): Promise<{
     repo.listSigns(),
   ])
   const speedSigned = new Set(signRows.filter((s) => s.signType === 'speed_limit').map((s) => s.segmentId))
+  const degree = new Map<string, number>()
+  for (const sg of segs)
+    for (const n of sg.fromNode === sg.toNode ? [sg.fromNode] : [sg.fromNode, sg.toNode])
+      degree.set(n, (degree.get(n) ?? 0) + 1)
   const chain = segs.map((s) => ({
     id: s.id,
     road: s.roadCode,
@@ -371,7 +577,15 @@ export async function roadsGeo(): Promise<{
         type: 'Feature',
         id: n.id,
         geometry: n.geometry,
-        properties: { id: n.id, kind: n.kind, name: n.name, source: n.source },
+        properties: {
+          id: n.id,
+          kind: n.kind,
+          name: n.name,
+          source: n.source,
+          color: typeof n.props.color === 'string' ? n.props.color : null,
+          // jumlah ruas yang menempel: >= 3 = persimpangan, 1 = ujung road (editor membedakan gambarnya)
+          degree: degree.get(n.id) ?? 0,
+        },
       })),
     },
     sta: {

@@ -2,6 +2,7 @@
 
 import {
   AlarmClock,
+  Check,
   ClipboardCheck,
   ClipboardList,
   LogOut,
@@ -18,8 +19,7 @@ import { Button } from '@/components/ui/button'
 import { tr } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { LAYER } from './layers'
-import { useTablet } from './store'
-import { type TabletToast, type ToastAction, useTabletToasts } from './toasts'
+import { autoCloseMs, type TabletToast, type ToastAction, useTabletToasts } from './toasts'
 
 type Meta = {
   icon: LucideIcon
@@ -120,51 +120,42 @@ function actionFor(t: TabletToast): { action: ToastAction; label: string; icon: 
 }
 
 /**
- * Toast besar atas-tengah untuk semua notifikasi tablet, plus modal detail di atas layar utama.
- * Ditekan = buka modal (tidak pindah halaman). Maksimal 3 bertumpuk, hilang sendiri.
+ * Semua notifikasi tablet tampil sebagai modal di tengah, satu per satu (antrean di `useTabletToasts`).
+ * Pesan dispatcher menunggu Tutup atau Buka Chat; jenis lain tertutup sendiri setelah 5 detik.
  */
 export function TabletToaster({
   onAction,
   banner,
 }: {
   onAction: (a: ToastAction) => void
-  /** banner yang harus diakui (broadcast): tampil di baris pertama kolom, toast mulai di bawahnya */
+  /** banner yang harus diakui (broadcast): tetap di atas, di luar antrean modal */
   banner?: ReactNode
 }) {
-  const items = useTabletToasts((s) => s.items)
-  const open = useTabletToasts((s) => s.open)
+  const head = useTabletToasts((s) => s.items[0] ?? null)
+  const waiting = useTabletToasts((s) => Math.max(0, s.items.length - 1))
   const dismiss = useTabletToasts((s) => s.dismiss)
-  const openDetail = useTabletToasts((s) => s.openDetail)
-  const closeDetail = useTabletToasts((s) => s.closeDetail)
-  const orderPending = useTablet((s) => s.orders.length > 0)
-  // di HP kartu perintah (bawah peta) dan banner (atas) memakan tempat: toast tertua disembunyikan
-  // (tetap hilang sendiri) supaya tidak ada toast yang tertutup kartu perintah
-  const reserve = (orderPending ? 1 : 0) + (banner ? 1 : 0)
 
   return (
     <>
-      <div
-        className={cn(
-          'pointer-events-none fixed inset-x-4 top-3 mx-auto flex max-w-[640px] flex-col gap-2',
-          LAYER.toastStack,
-        )}
-      >
-        {banner}
+      {banner ? (
         <div
-          data-reserve={reserve}
-          className="flex flex-col gap-2 max-md:data-[reserve='1']:[&>*:nth-child(n+3)]:hidden max-md:data-[reserve='2']:[&>*:nth-child(n+2)]:hidden"
+          className={cn(
+            'pointer-events-none fixed inset-x-4 top-3 mx-auto flex max-w-[640px] flex-col gap-2',
+            LAYER.toastStack,
+          )}
         >
-          {items.map((t) => (
-            <ToastRow key={t.id} t={t} onOpen={() => openDetail(t.id)} onClose={() => dismiss(t.id)} />
-          ))}
+          {banner}
         </div>
-      </div>
-      {open ? (
+      ) : null}
+      {head ? (
         <ToastModal
-          t={open}
-          onClose={closeDetail}
+          // isi baru dengan id sama = komponen baru (Esc dan fokus ikut isi terbaru)
+          key={`${head.id}:${head.at}`}
+          t={head}
+          waiting={waiting}
+          onClose={() => dismiss(head.id)}
           onAction={(a) => {
-            closeDetail()
+            dismiss(head.id)
             onAction(a)
           }}
         />
@@ -173,52 +164,15 @@ export function TabletToaster({
   )
 }
 
-function ToastRow({ t, onOpen, onClose }: { t: TabletToast; onOpen: () => void; onClose: () => void }) {
-  const m = metaFor(t)
-  const Icon = m.icon
-  return (
-    <div
-      role="status"
-      className="pointer-events-auto relative flex items-stretch overflow-hidden rounded-float border border-line bg-surface-1 shadow-float"
-    >
-      <span aria-hidden className={cn('w-2 shrink-0', m.stripe)} />
-      <button
-        type="button"
-        onClick={onOpen}
-        className="flex min-h-20 min-w-0 flex-1 items-center gap-4 px-4 py-3 text-left active:bg-surface-3 max-md:gap-3 max-md:px-3"
-      >
-        <span
-          className={cn(
-            'flex size-14 shrink-0 items-center justify-center rounded-control max-md:size-12',
-            m.chip,
-          )}
-        >
-          <Icon className="size-7 max-md:size-6" aria-hidden />
-        </span>
-        <span className="flex min-w-0 flex-col">
-          <span className="text-dense font-medium text-ink-2">{m.label}</span>
-          <span className="text-title font-semibold text-ink max-md:text-section">{t.title}</span>
-          {t.body ? <span className="line-clamp-2 text-section text-ink-2">{t.body}</span> : null}
-        </span>
-      </button>
-      <button
-        type="button"
-        onClick={onClose}
-        aria-label={tr('Tutup')}
-        className="flex w-14 shrink-0 items-start justify-center pt-3 text-ink-2 active:bg-surface-3 max-md:w-12"
-      >
-        <X className="size-6" aria-hidden />
-      </button>
-    </div>
-  )
-}
-
 function ToastModal({
   t,
+  waiting,
   onClose,
   onAction,
 }: {
   t: TabletToast
+  /** notifikasi lain yang menunggu di belakang modal ini */
+  waiting: number
   onClose: () => void
   onAction: (a: ToastAction) => void
 }) {
@@ -228,35 +182,41 @@ function ToastModal({
   const rows = Object.entries(t.detail ?? {}).filter(([k]) => k in DETAIL_LABEL)
   const rit = t.detail?.rit
   const target = t.detail?.target
+  // Pesan dispatcher cuma tertutup lewat Tutup atau Buka Chat (MoM 5 Des poin 12): latar tidak bisa diklik
+  // dan Esc tidak berlaku, supaya tidak tertutup sentuhan tidak sengaja di kabin yang bergetar.
+  // Jenis lain tertutup sendiri setelah 5 detik (timer di store), latar dan Esc boleh menutup.
+  const sticky = autoCloseMs(t.kind) === null
 
   useEffect(() => {
+    if (sticky) return
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
+  }, [onClose, sticky])
 
   return (
     <div
       className={cn(
-        'fixed inset-0 flex items-center justify-center bg-bg/80 p-6 max-md:p-4',
+        'fixed inset-0 flex items-center justify-center bg-bg/70 p-6 max-md:p-4',
         LAYER.toastModal,
       )}
     >
-      {/* area di luar kartu menutup modal; tombol Tutup tetap ada untuk jari */}
-      <button
-        type="button"
-        tabIndex={-1}
-        aria-label={tr('Tutup')}
-        onClick={onClose}
-        className="absolute inset-0 cursor-default"
-      />
+      {sticky ? null : (
+        <button
+          type="button"
+          tabIndex={-1}
+          aria-label={tr('Tutup')}
+          onClick={onClose}
+          className="absolute inset-0 cursor-default"
+        />
+      )}
       <div
         role="dialog"
         aria-modal="true"
         aria-label={t.title}
-        className="relative flex max-h-full w-full max-w-[640px] flex-col gap-5 overflow-y-auto rounded-float border border-line bg-surface-1 p-6 shadow-float max-md:gap-4 max-md:p-4"
+        className="relative flex max-h-full w-full max-w-[560px] flex-col gap-5 overflow-y-auto rounded-float border border-line bg-surface-1 p-6 shadow-float max-md:gap-4 max-md:p-4"
       >
         <span aria-hidden className={cn('absolute inset-x-0 top-0 h-2', m.stripe)} />
         <div className="mt-2 flex items-center gap-4">
@@ -288,9 +248,21 @@ function ToastModal({
           </dl>
         ) : null}
 
+        {waiting > 0 ? (
+          <p className="text-dense text-ink-2 tabular-nums">{tr('{0} notifikasi lain menunggu', waiting)}</p>
+        ) : null}
         <div className="flex gap-3 max-md:flex-col-reverse max-md:gap-2">
+          {/* pesan dispatcher: OK (sudah dibaca), jenis lain: Tutup */}
           <Button variant="secondary" size="touch" className="max-md:w-full" onClick={onClose}>
-            <X /> {tr('Tutup')}
+            {sticky ? (
+              <>
+                <Check /> OK
+              </>
+            ) : (
+              <>
+                <X /> {tr('Tutup')}
+              </>
+            )}
           </Button>
           {act ? (
             <Button

@@ -134,11 +134,9 @@ function QuickSearchBody({ menuKeys, onDone }: { menuKeys: AccessKey[]; onDone: 
         id: `fleet-${f.id}`,
         group: 'fleet',
         title: f.name,
-        subtitle: [f.loaderUnitId, f.materialName, f.isActive ? null : tr('Nonaktif')]
-          .filter(Boolean)
-          .join(', '),
+        subtitle: [f.materialName, f.isActive ? null : tr('Nonaktif')].filter(Boolean).join(', '),
         href: `/dispatch?tab=setting&q=${encodeURIComponent(f.name)}`,
-        keywords: [f.id, f.loaderUnitId, f.materialName, f.dumpName],
+        keywords: [f.id, f.loadGeofenceId, f.materialName, f.dumpName],
       })
     if (areaHref)
       for (const g of geofences.data?.features ?? []) {

@@ -1,7 +1,8 @@
 'use client'
 
-import { fmtNumber } from '@fms/domain'
+import { DEFAULT_LOAD_MIN, fmtNumber, urgentProgressPct } from '@fms/domain'
 import { AlertTriangle, MapPin, PencilLine, RefreshCw, SquareDashed, Trash2 } from 'lucide-react'
+import { useEffect, useRef } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { LabelText } from '@/components/ui/label'
@@ -16,8 +17,16 @@ export type GfForm = {
   type: GfType
   speedLimitKmh: string
   materialCode: string
-  loaderUnitId: string
+  /** front loading: waktu muat per truk (menit), '' = bawaan */
+  loadMin: string
   isActive: boolean
+  /** request material: processor darurat di tempat */
+  urgent: boolean
+  /** target request material: satuan + angka ('' = tanpa target) */
+  targetUnit: 'rit' | 'volume'
+  targetValue: string
+  /** area kerja digeser: titik muat/buang di ujung road masuknya ikut digeser */
+  moveRoadEnd: boolean
   /** titik henti truk pilihan admin ('' = otomatis, simpul terdekat) */
   stopNode: string
 }
@@ -40,23 +49,53 @@ type Props = {
   onDelete: () => void
   saving: boolean
   materials: { code: string; name: string }[]
-  loaders: string[]
-  /** kotak destination: nama area kerjanya */
+  /** kotak antrian: nama area kerjanya */
   parentName: string | null
-  /** area kerja tersimpan: sudah punya kotak destination? (null = bukan area kerja tersimpan) */
+  /** area kerja tersimpan: sudah punya kotak antrian? (null = bukan area kerja tersimpan) */
   destination: { exists: boolean } | null
   onRebuildDestination: () => void
   onDrawDestination: () => void
   rebuilding: boolean
+  /** request material tersimpan: target, capaian sejak dinyalakan, ditutup worker karena target */
+  urgentStatus: {
+    target: { unit: 'rit' | 'volume'; value: number } | null
+    progress: { rit: number; volume: number }
+    closedByTarget: boolean
+  } | null
+}
+
+/** Angka target dari input ('1.200,5' atau '1200.5'), null kalau kosong, NaN kalau bukan angka. */
+export function targetValueOf(v: string): number | null {
+  const t = v.trim()
+  if (!t) return null
+  const n = Number(t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : t)
+  return Number.isFinite(n) ? n : Number.NaN
 }
 
 const fieldCls = 'flex flex-col gap-1.5 text-label text-ink-2'
 const selectCls =
   'h-9 rounded-control border border-line bg-surface-2 px-2 text-ui text-ink focus-visible:outline-2 focus-visible:outline-accent-line'
 
+/** Isian waktu muat ('3,5' atau '3.5') jadi angka; kosong = null (bawaan). */
+export function loadMinOf(v: string): number | null {
+  const t = v.trim().replace(',', '.')
+  if (!t) return null
+  const n = Number(t)
+  return Number.isFinite(n) ? n : null
+}
+
 export function formProblem(f: GfForm, draft: Draft | null): string | null {
   if (f.name.trim().length < 3) return tr('Isi nama minimal 3 huruf.')
   if (f.type === 'speed_zone' && !f.speedLimitKmh) return tr('Zona speed wajib punya batas speed.')
+  if (f.urgent && !f.materialCode) return tr('Request material wajib punya material.')
+  const target = targetValueOf(f.targetValue)
+  if (f.urgent && target !== null && !(target > 0))
+    return tr('Target request material harus angka lebih dari 0, atau kosongkan.')
+  if (f.urgent && f.targetUnit === 'rit' && target !== null && !Number.isInteger(target))
+    return tr('Target ritase harus bilangan bulat.')
+  const lm = loadMinOf(f.loadMin)
+  if (f.type === 'loading' && f.loadMin.trim() !== '' && (lm === null || lm < 0.5 || lm > 30))
+    return tr('Waktu muat 0,5 sampai 30 menit per truk, atau kosongkan.')
   const lim = Number(f.speedLimitKmh)
   if (f.speedLimitKmh && (!Number.isInteger(lim) || lim < 5 || lim > 80))
     return tr('Batas speed 5 sampai 80 km/jam.')
@@ -70,8 +109,14 @@ export function GeofenceForm(p: Props) {
   const { form: f, onChange } = p
   const set = <K extends keyof GfForm>(k: K, v: GfForm[K]) => onChange({ ...f, [k]: v })
   const problem = formProblem(f, p.draft)
+  // bentuk baru selesai digambar: kursor langsung di kolom Nama, jadi nama diminta tanpa dialog
+  const nameRef = useRef<HTMLInputElement>(null)
+  const justDrawn = p.isNew && p.draft?.closed === true
+  useEffect(() => {
+    if (justDrawn) nameRef.current?.focus()
+  }, [justDrawn])
   const area = p.draft?.closed ? areaM2(p.draft) : 0
-  // kotak destination: tipe, area kerja, material, excavator, dan batas speed terkunci
+  // kotak antrian: tipe, area kerja, material, excavator, dan batas speed terkunci
   const isDest = f.type === 'destination'
 
   return (
@@ -84,10 +129,10 @@ export function GeofenceForm(p: Props) {
     >
       <div className="flex flex-col gap-1 border-b border-line-subtle px-4 py-3">
         <h2 className="text-section font-semibold text-ink">
-          {p.isNew ? (isDest ? tr('Kotak destination baru') : tr('Geofence baru')) : f.name || p.id}
+          {p.isNew ? (isDest ? tr('Kotak antrian baru') : tr('Geofence baru')) : f.name || p.id}
         </h2>
         <p className="text-label text-ink-3">
-          {p.isNew ? tr('ID dibuat otomatis saat disimpan') : p.id}
+          {p.isNew ? tr('Kode dibuat otomatis saat disimpan') : p.id}
           {area > 0 ? tr(', luas {0} ha', fmtNumber(area / 10_000, 2)) : ''}
         </p>
       </div>
@@ -96,6 +141,7 @@ export function GeofenceForm(p: Props) {
           <LabelText required>{tr('Nama')}</LabelText>
           <Input
             id="gf-name"
+            ref={nameRef}
             aria-required
             value={f.name}
             onChange={(e) => set('name', e.target.value)}
@@ -169,7 +215,7 @@ export function GeofenceForm(p: Props) {
                 <option value="">
                   {p.savedNode.nodeId && !p.savedNode.manual
                     ? tr('Otomatis ({0})', p.savedNode.nodeId)
-                    : tr('Otomatis (simpul terdekat)')}
+                    : tr('Otomatis (titik road terdekat)')}
                 </option>
                 {p.stopOptions.map((o) => (
                   <option key={o.id} value={o.id}>
@@ -193,23 +239,24 @@ export function GeofenceForm(p: Props) {
           ) : (
             <p className="flex items-start gap-2 text-label text-sev-serious" role="status">
               <AlertTriangle className="mt-px size-3.5 shrink-0" aria-hidden />
-              {tr('Belum terhubung ke road. Perluas area sampai mencakup simpul road tempat truk berhenti.')}
+              {tr('Belum terhubung ke road. Perluas area sampai menutupi titik road tempat truk berhenti.')}
             </p>
           )
         ) : null}
         {f.type === 'loading' ? (
-          <label className={fieldCls}>
-            {tr('Excavator terkait')}
-            <select
-              className={selectCls}
-              value={f.loaderUnitId}
-              onChange={(e) => set('loaderUnitId', e.target.value)}
-            >
-              <option value="">{tr('Tidak ada')}</option>
-              {p.loaders.map((id) => (
-                <option key={id}>{id}</option>
-              ))}
-            </select>
+          <label className={fieldCls} htmlFor="gf-load-min">
+            {tr('Waktu muat per truk (menit)')}
+            <Input
+              id="gf-load-min"
+              inputMode="decimal"
+              value={f.loadMin}
+              onChange={(e) => set('loadMin', e.target.value.replace(/[^\d.,]/g, '').slice(0, 4))}
+              placeholder={tr('Bawaan {0}', fmtNumber(DEFAULT_LOAD_MIN, 1))}
+              className="tabular-nums"
+            />
+            <span className="text-label text-ink-3">
+              {tr('Dipakai Setting fleet untuk cycle time dan match factor front ini.')}
+            </span>
           </label>
         ) : null}
         {p.destination ? (
@@ -217,8 +264,8 @@ export function GeofenceForm(p: Props) {
             <p className="flex items-center gap-2 text-label text-ink-2">
               <span className="size-2 rounded-full bg-gf-destination" aria-hidden />
               {p.destination.exists
-                ? tr('Punya kotak destination (antri) di road masuk')
-                : tr('Belum punya kotak destination')}
+                ? tr('Punya kotak antrian (antri) di road masuk')
+                : tr('Belum punya kotak antrian')}
             </p>
             <Button
               type="button"
@@ -233,15 +280,35 @@ export function GeofenceForm(p: Props) {
             {p.destination.exists ? null : (
               <Button type="button" variant="ghost" size="sm" onClick={p.onDrawDestination}>
                 <SquareDashed />
-                {tr('Gambar kotak destination')}
+                {tr('Gambar kotak antrian')}
               </Button>
             )}
           </div>
         ) : null}
+        {f.type === 'dumping' ? (
+          <div className="flex items-center justify-between gap-3 text-ui text-ink">
+            <span>
+              {tr('Request material')}
+              <span className="block text-label text-ink-3">
+                {tr('Area muat darurat, tanpa kotak antrian')}
+              </span>
+            </span>
+            <Switch
+              checked={f.urgent}
+              onCheckedChange={(v) => set('urgent', v)}
+              aria-label={tr('Request material')}
+            />
+          </div>
+        ) : null}
+        {f.type === 'dumping' && f.urgent ? (
+          <UrgentTargetFields form={f} set={set} status={p.urgentStatus} />
+        ) : null}
         <div className="flex items-center justify-between gap-3 text-ui text-ink">
           <span>
             {tr('Aktif')}
-            <span className="block text-label text-ink-3">{tr('Nonaktif = tidak dipakai worker')}</span>
+            <span className="block text-label text-ink-3">
+              {tr('Kalau nonaktif, area ini tidak dihitung')}
+            </span>
           </span>
           <Switch checked={f.isActive} onCheckedChange={(v) => set('isActive', v)} aria-label={tr('Aktif')} />
         </div>
@@ -251,10 +318,33 @@ export function GeofenceForm(p: Props) {
             {p.editingShape ? tr('Geser titik di peta') : tr('Ubah bentuk')}
           </Button>
         ) : null}
+        {p.isNew && (f.type === 'loading' || f.type === 'dumping') && !f.urgent ? (
+          <p className="flex items-start gap-2 text-label text-ink-3">
+            <SquareDashed className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+            {tr('Kotak antrian dibuat otomatis di road yang masuk ke area ini saat disimpan.')}
+          </p>
+        ) : null}
+        {p.editingShape && !p.isNew && (f.type === 'loading' || f.type === 'dumping') ? (
+          <div className="flex items-center justify-between gap-3 text-ui text-ink">
+            <span>
+              {tr('Ujung road ikut digeser')}
+              <span className="block text-label text-ink-3">
+                {tr(
+                  'Titik muat/buang di dalam area pindah bersama area. Matikan kalau cuma mau memindah area.',
+                )}
+              </span>
+            </span>
+            <Switch
+              checked={f.moveRoadEnd}
+              onCheckedChange={(v) => set('moveRoadEnd', v)}
+              aria-label={tr('Ujung road ikut digeser')}
+            />
+          </div>
+        ) : null}
         {p.editingShape || p.isNew ? (
           <p className="text-label text-ink-3">
             {tr(
-              'Geser titik untuk memindah, seret bagian dalam untuk menggeser seluruh area, seret sudut kotak putus-putus untuk mengubah ukuran, klik titik kecil di tengah sisi untuk menambah, klik kanan titik untuk menghapus.',
+              'Geser titik untuk memindah, seret bagian dalam untuk menggeser seluruh area, seret sudut kotak putus-putus untuk mengubah ukuran, seret bulatan kuning di atas kotak untuk memutar (tahan Shift: per 15 derajat), klik titik kecil di tengah sisi untuk menambah, klik kanan titik untuk menghapus.',
             )}
           </p>
         ) : null}
@@ -288,5 +378,61 @@ export function GeofenceForm(p: Props) {
         </div>
       </div>
     </form>
+  )
+}
+
+/** Target request material + capaian. Tercapai = worker menonaktifkan area ini sendiri. */
+function UrgentTargetFields({
+  form: f,
+  set,
+  status,
+}: {
+  form: GfForm
+  set: <K extends keyof GfForm>(k: K, v: GfForm[K]) => void
+  status: Props['urgentStatus']
+}) {
+  const t = status?.target
+  const got = t ? (t.unit === 'rit' ? status.progress.rit : status.progress.volume) : 0
+  return (
+    <div className="flex flex-col gap-2 rounded-control border border-line-subtle bg-surface-2 p-3">
+      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2">
+        <label className={fieldCls}>
+          {tr('Satuan target')}
+          <select
+            className={selectCls}
+            value={f.targetUnit}
+            onChange={(e) => set('targetUnit', e.target.value as GfForm['targetUnit'])}
+          >
+            <option value="rit">{tr('Ritase')}</option>
+            <option value="volume">{tr('Volume material')}</option>
+          </select>
+        </label>
+        <label className={fieldCls} htmlFor="gf-urgent-target">
+          {tr('Target')}
+          <Input
+            id="gf-urgent-target"
+            inputMode="decimal"
+            value={f.targetValue}
+            placeholder={tr('Tanpa target')}
+            onChange={(e) => set('targetValue', e.target.value)}
+          />
+        </label>
+      </div>
+      <p className="text-label text-ink-3">
+        {tr('Tercapai = area ini nonaktif sendiri. Kosongkan untuk ditutup manual saja.')}
+      </p>
+      {t ? (
+        <p className="text-label text-ink-2 tabular-nums" role="status">
+          {status.closedByTarget
+            ? tr('Ditutup otomatis: target {0} tercapai.', fmtNumber(t.value, t.unit === 'rit' ? 0 : 1))
+            : tr(
+                'Capaian {0} dari {1} ({2}%)',
+                fmtNumber(got, t.unit === 'rit' ? 0 : 1),
+                fmtNumber(t.value, t.unit === 'rit' ? 0 : 1),
+                urgentProgressPct(t, status.progress),
+              )}
+        </p>
+      ) : null}
+    </div>
   )
 }

@@ -138,16 +138,6 @@ export function UnitLiveColumn({
             ) : null}
           </Row>
           <Row label={tr('Fleet')}>{fleet?.name ?? '-'}</Row>
-          {fleet && fleet.loaderUnitId !== unitId ? (
-            <Row label={tr('Excavator')}>
-              <Link
-                href={`/units/${fleet.loaderUnitId}`}
-                className="underline decoration-line underline-offset-2 hover:decoration-ink"
-              >
-                {fleet.loaderUnitId}
-              </Link>
-            </Row>
-          ) : null}
           {hauler && assign.data?.assignment?.dump ? (
             <Row label={tr('Dumping')}>
               {assign.data.assignment.dump.name}

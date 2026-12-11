@@ -35,11 +35,11 @@ export type UnitMaster = {
 export type FleetMaster = {
   id: string
   name: string
-  loaderUnitId: string
   materialCode: string
   materialName: string
   materialUnit: string
   isActive: boolean
+  loadGeofenceId: string
   dumpName: string | null
 }
 
@@ -165,7 +165,7 @@ export function useTabletSiteMap() {
   })
 }
 
-export type TrailHours = 0 | 1 | 8 | 24
+export type TrailHours = 0 | 1 | 8 | 24 | 72 | 168
 export type Trail = { from: string; to: string; maxN: number; geojson: FeatureCollection }
 
 /** Jejak hauler untuk Site Editor. Tidak live: segar 5 menit, tombol Muat ulang memanggil `refetch`. */

@@ -1,16 +1,24 @@
 import { describe, expect, it } from 'vitest'
 import {
+  angleOf,
   areaM2,
   bboxCorners,
   type Draft,
+  dedupeRing,
   distanceM,
   draftFromFeature,
+  freehandRing,
   handleCorners,
   type LngLat,
+  rectRing,
   ringCenter,
+  rotateHandle,
+  rotateRing,
   scaleFactor,
   scaleRing,
+  selfIntersects,
   smoothLine,
+  snapAngle,
   stopNodeOptions,
   swapRing,
   toPolygon,
@@ -105,7 +113,7 @@ describe('skala dan geser polygon', () => {
   })
 })
 
-describe('MultiPolygon (kotak destination di dua jalan masuk)', () => {
+describe('MultiPolygon (kotak antrian di dua jalan masuk)', () => {
   const sq2 = translateRing(sq, 0.002, 0)
   const close = (r: LngLat[]) => [...r, r[0] as LngLat]
   const multi = { type: 'MultiPolygon', coordinates: [[close(sq)], [close(sq2)]] }
@@ -154,5 +162,124 @@ describe('stopNodeOptions', () => {
     expect(out[0]?.distM).toBe(0)
     expect(out[1]?.distM).toBeGreaterThan(5)
     expect(out[1]?.distM).toBeLessThanOrEqual(20)
+  })
+})
+
+describe('freehandRing', () => {
+  it('goresan di bawah 3 titik: null', () => {
+    expect(freehandRing([[116.84, -0.61]])).toBeNull()
+    expect(
+      freehandRing([
+        [116.84, -0.61],
+        [116.841, -0.61],
+      ]),
+    ).toBeNull()
+  })
+
+  it('goresan pendek dibiarkan apa adanya, ring tetap terbuka', () => {
+    const trace: LngLat[] = [
+      [116.84, -0.61],
+      [116.841, -0.61],
+      [116.841, -0.611],
+      [116.84, -0.611],
+    ]
+    const ring = freehandRing(trace) as LngLat[]
+    expect(ring).toHaveLength(4)
+    expect(ring[0]).not.toEqual(ring[ring.length - 1])
+  })
+
+  it('goresan panjang disederhanakan sampai batas titik API', () => {
+    // lingkaran 600 titik: lebih dari batas 200, bentuknya tetap lingkaran sesudah disederhanakan
+    const trace: LngLat[] = Array.from({ length: 600 }, (_, i) => {
+      const a = (i / 600) * 2 * Math.PI
+      return [116.84 + 0.002 * Math.cos(a), -0.61 + 0.002 * Math.sin(a)] as LngLat
+    })
+    const ring = freehandRing(trace)
+    expect(ring).not.toBeNull()
+    expect((ring as LngLat[]).length).toBeLessThanOrEqual(200)
+    expect((ring as LngLat[]).length).toBeGreaterThanOrEqual(3)
+  })
+})
+
+describe('rectRing', () => {
+  it('empat sudut siku dari dua sudut berlawanan, ring terbuka', () => {
+    const ring = rectRing([116.84, -0.611], [116.841, -0.61])
+    expect(ring).toEqual([
+      [116.84, -0.611],
+      [116.841, -0.611],
+      [116.841, -0.61],
+      [116.84, -0.61],
+    ])
+  })
+
+  it('arah tarikan terbalik tetap menghasilkan persegi yang sama bentuknya', () => {
+    const a = rectRing([116.84, -0.611], [116.841, -0.61])
+    const b = rectRing([116.841, -0.61], [116.84, -0.611])
+    expect(new Set(b.map(String))).toEqual(new Set(a.map(String)))
+  })
+})
+
+describe('putar geofence', () => {
+  const sq: LngLat[] = [
+    [116.84, -0.61],
+    [116.841, -0.61],
+    [116.841, -0.609],
+    [116.84, -0.609],
+  ]
+  const c = ringCenter(sq)
+
+  it('putar 90 derajat: luas dan jarak ke tengah tetap, titik timur pindah ke utara', () => {
+    const r = rotateRing(sq, c, Math.PI / 2)
+    expect(areaM2({ shape: 'polygon', ring: r, closed: true })).toBeCloseTo(
+      areaM2({ shape: 'polygon', ring: sq, closed: true }),
+      -1,
+    )
+    for (let i = 0; i < sq.length; i++)
+      expect(distanceM(c, r[i] as LngLat)).toBeCloseTo(distanceM(c, sq[i] as LngLat), 1)
+    const east: LngLat = [c[0] + 0.0005, c[1]]
+    const [north] = rotateRing([east], c, Math.PI / 2)
+    expect(north?.[0]).toBeCloseTo(c[0], 6)
+    expect(north?.[1]).toBeGreaterThan(c[1])
+  })
+
+  it('angleOf dan rotateRing sejalan: putar sebesar selisih sudut membawa titik ke arah kursor', () => {
+    const start: LngLat = [c[0], c[1] + 0.001]
+    const now: LngLat = [c[0] + 0.001, c[1]]
+    const [p] = rotateRing([start], c, angleOf(c, now) - angleOf(c, start))
+    expect(angleOf(c, p as LngLat)).toBeCloseTo(angleOf(c, now), 6)
+  })
+
+  it('snapAngle mengunci ke kelipatan 15 derajat; pegangan putar di atas kotak', () => {
+    expect((snapAngle((22 * Math.PI) / 180) * 180) / Math.PI).toBeCloseTo(15, 6)
+    expect((snapAngle((23 * Math.PI) / 180) * 180) / Math.PI).toBeCloseTo(30, 6)
+    const [base, handle] = rotateHandle(sq)
+    expect(handle[1]).toBeGreaterThan(base[1])
+    expect(base[0]).toBeCloseTo(c[0], 6)
+  })
+})
+
+describe('titik kembar', () => {
+  it('titik kembar berurutan bukan garis saling silang, dan dibuang dari draft', () => {
+    const ring: LngLat[] = [
+      [116.84, -0.61],
+      [116.841, -0.61],
+      [116.841, -0.61],
+      [116.841, -0.609],
+      [116.84, -0.609],
+    ]
+    expect(selfIntersects({ shape: 'polygon', ring, closed: true })).toBe(false)
+    expect(dedupeRing([...ring, [116.84, -0.61]])).toHaveLength(4)
+    const d = draftFromFeature({ type: 'Polygon', coordinates: [[...ring, [116.84, -0.61]]] }, undefined)
+    expect(d?.shape === 'polygon' ? d.ring.length : 0).toBe(4)
+  })
+
+  it('bentuk yang benar-benar silang tetap ketahuan', () => {
+    const bow: LngLat[] = [
+      [116.84, -0.61],
+      [116.841, -0.609],
+      [116.841, -0.61],
+      [116.84, -0.609],
+    ]
+    expect(selfIntersects({ shape: 'polygon', ring: bow, closed: true })).toBe(true)
   })
 })
