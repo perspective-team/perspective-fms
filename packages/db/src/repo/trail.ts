@@ -36,28 +36,67 @@ const KEEP_HOURS = 7 * 24 + 2
 type Sql = Db | DbTx
 
 /**
+ * Query jejak tanpa JIT: perkiraan biayanya tinggi (tempel ke road per titik), JIT Postgres lalu menghabiskan 2 sampai
+ * 4,5 s untuk kompilasi padahal querynya sendiri < 0,5 s. Di dalam transaksi yang sudah ada, SET LOCAL berlaku sampai akhir.
+ */
+async function noJit<T>(sql: Sql, fn: (tx: DbTx) => Promise<T>): Promise<T> {
+  const run = async (tx: DbTx) => {
+    await tx`SET LOCAL jit = off`
+    return fn(tx)
+  }
+  // objek transaksi juga punya `begin`, cuma transaksi yang punya `savepoint`
+  return 'savepoint' in sql ? run(sql as DbTx) : ((sql as Db).begin(run) as Promise<T>)
+}
+
+/**
+ * Titik sejauh ini dari road aktif ditempel ke road (derajat, ~20 m).
+ * shortcut: derajat = meter cuma dekat khatulistiwa (site sekarang di lintang < 2), pakai geography kalau ada site jauh dari situ.
+ */
+const SNAP_DEG = 0.00018
+/** Jarak titik saat ruas road dipecah (derajat, ~5,5 m = setengah sel), jadi sel berurutan selalu bertetangga. */
+const STEP_DEG = 0.00005
+
+/**
  * Ruas `(unit_id, fleet_id, x1, y1, x2, y2)` yang titik keduanya di [from, to); titik pertama boleh sampai 30 s sebelum
  * `from`, jadi jam yang dipotong tidak kehilangan ruas di batasnya. Fleet = penugasan aktif saat titik kedua.
+ * Titik dekat road ditempel ke road terdekat; dua titik berurutan di road yang sama jadi potongan road itu (ikut
+ * tikungan, dipecah per sel), selain itu garis lurus antar titik.
  */
 function edges(sql: Sql, from: Date, to: Date) {
   return sql`
     WITH p AS (
-      SELECT t.unit_id, t.ts, fa.fleet_id,
-             round(ST_X(t.geom) * ${TRAIL_GRID})::int AS gx, round(ST_Y(t.geom) * ${TRAIL_GRID})::int AS gy
+      SELECT t.unit_id, t.ts, fa.fleet_id, r.id AS rid, r.f, coalesce(r.g, t.geom) AS g
       FROM telemetry t JOIN unit u ON u.id = t.unit_id
       LEFT JOIN fleet_assignment fa ON fa.unit_id = t.unit_id
         AND t.ts >= fa.started_at AND (fa.ended_at IS NULL OR t.ts < fa.ended_at)
+      LEFT JOIN LATERAL (
+        SELECT rs.id, ST_LineLocatePoint(rs.geom, t.geom) AS f, ST_ClosestPoint(rs.geom, t.geom) AS g
+        FROM road_segment rs WHERE rs.is_active AND ST_DWithin(rs.geom, t.geom, ${SNAP_DEG})
+        ORDER BY rs.geom <-> t.geom LIMIT 1
+      ) r ON true
       WHERE u.class = ANY(${HAULER_CLASSES}::text[]) AND t.ts >= ${new Date(from.getTime() - GAP_MS)} AND t.ts < ${to}
     ), s AS (
-      SELECT unit_id, ts, fleet_id, gx, gy, lag(gx) OVER w AS px, lag(gy) OVER w AS py, ts - lag(ts) OVER w AS gap
+      SELECT unit_id, ts, fleet_id, rid, f, g,
+             lag(rid) OVER w AS prid, lag(f) OVER w AS pf, lag(g) OVER w AS pg, ts - lag(ts) OVER w AS gap
       FROM p WINDOW w AS (PARTITION BY unit_id ORDER BY ts)
+    ), e AS (
+      SELECT s.unit_id, s.fleet_id,
+             round(ST_X(ST_StartPoint(v.geom)) * ${TRAIL_GRID})::int AS px,
+             round(ST_Y(ST_StartPoint(v.geom)) * ${TRAIL_GRID})::int AS py,
+             round(ST_X(ST_EndPoint(v.geom)) * ${TRAIL_GRID})::int AS gx,
+             round(ST_Y(ST_EndPoint(v.geom)) * ${TRAIL_GRID})::int AS gy
+      FROM s LEFT JOIN road_segment rs ON rs.id = s.rid AND s.rid = s.prid,
+           ST_DumpSegments(ST_RemoveRepeatedPoints(ST_SnapToGrid(CASE WHEN rs.id IS NOT NULL
+             THEN ST_Segmentize(ST_LineSubstring(rs.geom, least(s.pf, s.f), greatest(s.pf, s.f)), ${STEP_DEG})
+             ELSE ST_MakeLine(s.pg, s.g) END, ${1 / TRAIL_GRID}))) v
+      WHERE s.ts >= ${from} AND s.gap <= interval '30 seconds'
     )
     SELECT unit_id, fleet_id,
            CASE WHEN (px, py) < (gx, gy) THEN px ELSE gx END AS x1,
            CASE WHEN (px, py) < (gx, gy) THEN py ELSE gy END AS y1,
            CASE WHEN (px, py) < (gx, gy) THEN gx ELSE px END AS x2,
            CASE WHEN (px, py) < (gx, gy) THEN gy ELSE py END AS y2
-    FROM s WHERE ts >= ${from} AND gap <= interval '30 seconds' AND (px, py) <> (gx, gy)`
+    FROM e WHERE (px, py) <> (gx, gy)`
 }
 
 /**
@@ -75,12 +114,15 @@ export async function refreshTrailHourly(sql: Db, now: Date): Promise<number> {
   let n = 0
   for (let h = first; h < last; h += H) {
     if (have.has(h)) continue
-    await sql`
+    await noJit(
+      sql,
+      (tx) => tx`
       INSERT INTO trail_hourly (hour_start, unit_id, fleet_id, x1, y1, x2, y2, n)
       SELECT ${new Date(h)}, unit_id, fleet_id, x1, y1, x2, y2, count(*)::int
-      FROM (${edges(sql, new Date(h), new Date(h + H))}) e
+      FROM (${edges(tx, new Date(h), new Date(h + H))}) e
       GROUP BY 2, 3, 4, 5, 6, 7
-      ON CONFLICT DO NOTHING`
+      ON CONFLICT DO NOTHING`,
+    )
     n++
   }
   await sql`DELETE FROM trail_hourly WHERE hour_start < ${new Date(first)}`
@@ -93,11 +135,21 @@ export async function refreshTrailHourly(sql: Db, now: Date): Promise<number> {
  * kedua ujungnya jatuh di sel gabungan yang sama dibuang, sambungan antar sel tetap utuh.
  */
 export async function trailSegments(
-  sql: Sql,
+  db: Sql,
   from: Date,
   to: Date,
   fleetId: string | null,
   cell = 1,
+): Promise<TrailRow[]> {
+  return noJit(db, (sql) => trailIn(sql, from, to, fleetId, cell))
+}
+
+async function trailIn(
+  sql: DbTx,
+  from: Date,
+  to: Date,
+  fleetId: string | null,
+  cell: number,
 ): Promise<TrailRow[]> {
   const raw = (lo: Date, hi: Date) =>
     sql`SELECT unit_id, fleet_id, x1, y1, x2, y2, 1 AS n FROM (${edges(sql, lo, hi)}) r`

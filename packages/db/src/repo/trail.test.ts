@@ -94,5 +94,45 @@ describe.skipIf(skip)('trail_hourly', () => {
       await refreshTrailHourly(sql, at(4200))
       expect(await trailSegments(sql, from, to, null)).toEqual(raw)
     })
+    // 170 jam rollup: ~1 s sendirian, bisa > 5 s saat semua tes DB jalan bareng
+  }, 20_000)
+
+  it('titik dekat road ditempel dan ikut tikungan road, titik jauh tetap garis lurus', async () => {
+    // road berbentuk L di luar site: sel (0,0) -> (10,0) -> (10,10), basis X0/Y0
+    const X0 = 1169000
+    const Y0 = -7000
+    const rows = await withRollback(async (tx) => {
+      const pt = (x: number, y: number) =>
+        tx`ST_SetSRID(ST_MakePoint(${(X0 + x) / 1e4}, ${(Y0 + y) / 1e4}), 4326)`
+      await tx`INSERT INTO road_node (id, kind, name, geom) VALUES
+        ('TST-A', 'junction', 'Tes A', ${pt(0, 0)}), ('TST-B', 'junction', 'Tes B', ${pt(10, 10)})`
+      await tx`INSERT INTO road_segment (id, road_code, road_name, from_node, to_node, kind, length_m, speed_limit_kmh, geom)
+        VALUES ('TST-1', 'TST', 'Tes', 'TST-A', 'TST-B', 'haul', 220, 40,
+                ST_MakeLine(ARRAY[${pt(0, 0)}, ${pt(10, 0)}, ${pt(10, 10)}]))`
+      // 4,4 m dari road: (2; 0,4) dan (10,4; 5) di road yang sama, lalu (30; 5) jauh dari road
+      for (const [s, x, y] of [
+        [0, 2, 0.4],
+        [5, 10.4, 5],
+        [10, 30, 5],
+      ] as const)
+        await tx`INSERT INTO telemetry (unit_id, ts, geom, speed_kmh) VALUES ('DT-101', ${at(s)}, ${pt(x, y)}, 20)`
+      return trailSegments(tx, at(-1), at(60), null)
+    })
+    const seg = (x1: number, y1: number, x2: number, y2: number) => ({
+      x1: X0 + x1,
+      y1: Y0 + y1,
+      x2: X0 + x2,
+      y2: Y0 + y2,
+      n: 1,
+      nu: 1,
+      units: ['DT-101'],
+      unitN: [1],
+      fleets: [],
+    })
+    expect(rows).toEqual([
+      ...Array.from({ length: 8 }, (_, i) => seg(2 + i, 0, 3 + i, 0)),
+      ...Array.from({ length: 5 }, (_, i) => seg(10, i, 10, i + 1)),
+      seg(10, 5, 30, 5),
+    ])
   })
 })
