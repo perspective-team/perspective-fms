@@ -144,6 +144,8 @@ Batas yang diketahui (Lingkup 1): hanya satu peta dasar aktif untuk seluruh site
 
 `make up-prod` menjalankan `20261211000000_trail_hourly_unit.sql`: tabel ringkasan `trail_hourly` dikosongkan (TRUNCATE) lalu dapat kolom `unit_id`. Telemetri mentah tidak tersentuh. Worker baru mengisi ulang sendiri tiap 5 menit, tapi cuma jam yang telemetri mentahnya masih ada (retensi default 3 hari, `TELEMETRY_RETENTION_DAYS`). Akibatnya: beberapa menit setelah deploy jejak 1/8/24 jam bisa kosong atau sebagian, dan jejak 7 hari baru lengkap setelah sekitar 7 hari. Worker lama (sebelum update) tidak bisa menulis ke tabel baru, jadi update web dan worker bersamaan.
 
+`20261211180000_trail_snap_road.sql` (jejak ditempel ke road) juga mengosongkan `trail_hourly` dengan akibat yang sama. Isi ulang pertama lebih berat dari biasa (sekitar 1 sampai 2 detik DB per jam data untuk 40 unit, jadi beberapa menit untuk 3 hari telemetri); worker tetap memproses telemetri selama itu.
+
 ## Perintah harian
 
 | Perintah       | Fungsi                                                      |
