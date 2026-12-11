@@ -4,7 +4,7 @@ import { fmtNumber, type LoaderCandidate, type ReplacementCandidate } from '@fms
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle, Info, Settings2 } from 'lucide-react'
 import Link from 'next/link'
-import { useState } from 'react'
+import { type ReactNode, useState } from 'react'
 import { toast } from 'sonner'
 import { SearchBox } from '@/components/dispatch/search-box'
 import { StatusBadge } from '@/components/live/status-badge'
@@ -183,7 +183,7 @@ export function ReplacementSheet({ unitId, onClose }: { unitId: string | null; o
   )
 }
 
-function ContextBox({ ok, children }: { ok: boolean; children: React.ReactNode }) {
+function ContextBox({ ok, children }: { ok: boolean; children: ReactNode }) {
   return (
     <div
       className={cn(
@@ -367,7 +367,7 @@ function LoaderPlan({ v, onPick, busy }: { v: LoaderView; onPick: (unitId: strin
   )
 }
 
-function Group({ title, children }: { title: string; children: React.ReactNode }) {
+function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-2" aria-label={title}>
       <h3 className="text-label font-semibold uppercase tracking-wide text-ink-3">{title}</h3>
@@ -391,7 +391,7 @@ function UnitHead({
     <div className="flex flex-wrap items-center gap-x-3">
       <span className="text-ui font-semibold text-ink">{unitId}</span>
       <span className="text-label text-ink-2">{modelId}</span>
-      {status ? <StatusBadge status={status} className="h-5 py-0 leading-none" /> : null}
+      {status ? <StatusBadge status={status} /> : null}
     </div>
   )
 }
@@ -426,45 +426,48 @@ function CandidateRow({
   return (
     <li
       className={cn(
-        'flex items-start gap-3 border-l-4 px-3 py-2.5',
+        'flex items-center gap-3 border-l-4 px-3 py-2.5',
         c.source?.short ? 'border-l-st-delay' : 'border-l-st-operating',
       )}
     >
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <UnitHead unitId={c.unitId} modelId={c.modelId} status={c.status} />
-        <span className="tabular text-label text-ink-2">
-          {[
-            c.location,
-            c.etaMin != null ? tr('Tiba sekitar {0} mnt', c.etaMin) : null,
-            c.operatorName ?? tr('Tanpa operator'),
-          ]
-            .filter(Boolean)
-            .join(', ')}
-        </span>
-        {c.source ? (
-          <span className="tabular inline-flex flex-wrap items-center gap-x-2 text-label text-ink-2">
-            <span>
+        <dl className="tabular grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-label">
+          <Fact label={tr('Posisi sekarang')}>{c.location ?? '-'}</Fact>
+          <Fact label={tr('Estimasi tiba')}>{c.etaMin != null ? tr('Sekitar {0} mnt', c.etaMin) : '-'}</Fact>
+          <Fact label={tr('Operator')}>{c.operatorName ?? tr('Tanpa operator')}</Fact>
+          {c.source ? (
+            <Fact label={tr('Fleet asal')}>
               {tr(
                 '{0} MF {1} jadi {2}',
                 c.source.fleetId,
                 fmtNumber(c.source.mfBefore, 2),
                 fmtNumber(c.source.mfAfter, 2),
               )}
-            </span>
-            {c.source.short ? (
-              <span className="inline-flex items-center gap-1 text-sev-serious">
-                <AlertTriangle className="size-3 shrink-0" aria-hidden />
-                {tr('{0} jadi kurang truk', c.source.fleetId)}
-              </span>
-            ) : null}
-          </span>
-        ) : null}
-        <span className="tabular text-label text-ink-3">
-          {tr('MF {0} jadi {1}', v.fleet.id, fmtNumber(c.targetMfAfter, 2))}
-        </span>
+              {c.source.short ? (
+                <span className="ml-2 inline-flex items-center gap-1 align-middle text-sev-serious">
+                  <AlertTriangle className="size-3 shrink-0" aria-hidden />
+                  {tr('{0} jadi kurang truk', c.source.fleetId)}
+                </span>
+              ) : null}
+            </Fact>
+          ) : null}
+          <Fact label={tr('MF fleet ini')}>
+            {tr('{0} jadi {1}', v.fleet.id, fmtNumber(c.targetMfAfter, 2))}
+          </Fact>
+        </dl>
       </div>
       <PickButton unitId={c.unitId} onPick={onPick} busy={busy} />
     </li>
+  )
+}
+
+function Fact({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <>
+      <dt className="text-ink-3">{label}</dt>
+      <dd className="min-w-0 text-ink-2">{children}</dd>
+    </>
   )
 }
 
@@ -482,28 +485,27 @@ function LoaderRow({
   return (
     <li
       className={cn(
-        'flex items-start gap-3 border-l-4 px-3 py-2.5',
+        'flex items-center gap-3 border-l-4 px-3 py-2.5',
         c.source ? 'border-l-st-delay' : 'border-l-st-operating',
       )}
     >
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <UnitHead unitId={c.unitId} modelId={c.modelId} status={c.status} />
-        {c.location ? <span className="text-label text-ink-2">{c.location}</span> : null}
+        <dl className="tabular grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-label">
+          <Fact label={tr('Posisi sekarang')}>{c.location ?? '-'}</Fact>
+          <Fact label={tr('Waktu muat')}>
+            {tr('{0} mnt (sebelumnya {1})', fmtNumber(c.loadMinAfter, 1), fmtNumber(v.fleet.loadMin, 1))}
+          </Fact>
+          <Fact label={tr('MF fleet ini')}>
+            {tr('{0} jadi {1}', v.fleet.id, fmtNumber(c.targetMfAfter, 2))}
+          </Fact>
+        </dl>
         {c.source ? (
-          <span className="inline-flex items-start gap-1 text-label text-sev-serious">
-            <AlertTriangle className="mt-0.5 size-3 shrink-0" aria-hidden />
+          <span className="inline-flex items-center gap-1 text-label text-sev-serious">
+            <AlertTriangle className="size-3 shrink-0" aria-hidden />
             {tr('{0} berhenti, {1} truk jadi tanpa fleet', c.source.fleetName, c.source.trucks)}
           </span>
         ) : null}
-        <span className="tabular text-label text-ink-3">
-          {tr(
-            'Waktu muat {0} mnt (sebelumnya {1}), MF {2} jadi {3}',
-            fmtNumber(c.loadMinAfter, 1),
-            fmtNumber(v.fleet.loadMin, 1),
-            v.fleet.id,
-            fmtNumber(c.targetMfAfter, 2),
-          )}
-        </span>
       </div>
       <PickButton unitId={c.unitId} onPick={onPick} busy={busy} />
     </li>

@@ -1,15 +1,14 @@
 'use client'
 
-import { fmtNumber, fmtPct, siteDate } from '@fms/domain'
+import { fmtNumber, fmtPct } from '@fms/domain'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { type ComponentProps, useCallback, useState } from 'react'
 import { Chart } from '@/components/charts/chart'
+import { DateTimeRange } from '@/components/shell/date-time-range'
 import { PeriodFilter, type PeriodPreset } from '@/components/shell/period-filter'
 import { ErrorState, LoadingRows } from '@/components/states/states'
 import { api } from '@/lib/api'
 import { tr } from '@/lib/i18n'
-import { siteNow } from '@/lib/live/store'
-import { cn } from '@/lib/utils'
 
 type Stats = {
   period: { label: string }
@@ -34,12 +33,14 @@ function Tile({ label, value, unit }: { label: string; value: string; unit: stri
 /** Statistik breakdown per periode (shift ini, hari ini, 30 hari, atau satu tanggal): MTTR, MTBF, respon, kategori terbanyak, PA terendah. */
 export function BreakdownStats() {
   const [period, setPeriod] = useState<PeriodPreset | 'custom'>('30d')
-  const [date, setDate] = useState('')
-  const today = siteDate(siteNow())
+  const [range, setRange] = useState<{ from: Date; to: Date } | null>(null)
   const params = new URLSearchParams({ period })
-  if (period === 'custom') params.set('from', date)
+  if (period === 'custom' && range) {
+    params.set('fromAt', range.from.toISOString())
+    params.set('toAt', range.to.toISOString())
+  }
   const q = useQuery({
-    queryKey: ['breakdown-stats', period, date],
+    queryKey: ['breakdown-stats', params.toString()],
     queryFn: () => api<Stats>(`/api/breakdowns/stats?${params}`),
     staleTime: 60_000,
     placeholderData: keepPreviousData,
@@ -48,28 +49,18 @@ export function BreakdownStats() {
   const filter = (
     <div className="flex flex-wrap items-center gap-2">
       <PeriodFilter
-        // tanggal dipilih: tidak ada tombol preset yang aktif
+        // rentang dipilih: tidak ada tombol preset yang aktif
         value={period === 'custom' ? ('' as PeriodPreset) : period}
         onChange={setPeriod}
         options={['shift', 'today', '30d']}
       />
-      <label className="flex items-center gap-2 text-dense text-ink-2">
-        {tr('Tanggal')}
-        <input
-          type="date"
-          value={period === 'custom' ? date : ''}
-          max={today}
-          onChange={(e) => {
-            if (!e.target.value) return
-            setDate(e.target.value)
-            setPeriod('custom')
-          }}
-          className={cn(
-            'tabular h-8 rounded-control border bg-surface-2 px-2 text-dense text-ink',
-            period === 'custom' ? 'border-accent-line/60' : 'border-line',
-          )}
-        />
-      </label>
+      <DateTimeRange
+        value={period === 'custom' ? range : null}
+        onApply={(r) => {
+          setRange(r)
+          setPeriod('custom')
+        }}
+      />
     </div>
   )
   const build = useCallback(

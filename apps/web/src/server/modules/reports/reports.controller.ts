@@ -1,5 +1,5 @@
 import 'server-only'
-import { unitLabel } from '@fms/domain'
+import { fmtDateTime, unitLabel } from '@fms/domain'
 import { UNIT_ID_RE } from '@fms/shared'
 import { loadSiteConfig } from '@fms/shared/config'
 import { NextResponse } from 'next/server'
@@ -12,7 +12,7 @@ import { siteNow } from '../units/units.controller'
 import { buildCsv } from './csv'
 import { buildWorkbook, FMT, type SheetSpec } from './excel'
 import { p2hSheets } from './p2h-report'
-import { periodQuery, resolvePeriod } from './period'
+import { MAX_CUSTOM_DAYS, periodQuery, resolvePeriod } from './period'
 import * as service from './reports.service'
 
 async function period(req: Request) {
@@ -47,9 +47,30 @@ export async function safetyController(req: Request) {
   await requireAccess('safety', 'reports')
   return ok(await service.safety(await period(req)))
 }
+const atRange = z
+  .object({ fromAt: z.iso.datetime({ offset: true }), toAt: z.iso.datetime({ offset: true }) })
+  .refine((q) => {
+    const days = (Date.parse(q.toAt) - Date.parse(q.fromAt)) / 86_400_000
+    return days > 0 && days <= MAX_CUSTOM_DAYS
+  }, 'Jam akhir harus sesudah jam awal, maksimal 92 hari')
+
+/** Statistik breakdown: preset biasa, atau rentang tanggal + jam bebas (`fromAt`/`toAt`). */
 export async function breakdownStatsController(req: Request) {
   await requireAccess('maintenance', 'reports')
-  return ok(await service.breakdownStats(await period(req)))
+  const sp = new URL(req.url).searchParams
+  if (!sp.has('fromAt')) return ok(await service.breakdownStats(await period(req)))
+  const q = atRange.parse({ fromAt: sp.get('fromAt'), toAt: sp.get('toAt') })
+  const now = await siteNow()
+  const from = new Date(q.fromAt)
+  const to = new Date(Math.min(Date.parse(q.toAt), now.getTime()))
+  return ok(
+    await service.breakdownStats({
+      preset: 'custom',
+      from,
+      to: to > from ? to : from,
+      label: tr('{0} sampai {1}', fmtDateTime(from), fmtDateTime(to)),
+    }),
+  )
 }
 
 const overspeedUpdate = z.object({
