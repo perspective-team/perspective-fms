@@ -2,7 +2,7 @@
 
 Fleet Management System tambang untuk pitching ke Mas Yosa dan portofolio Abel. Timeline: pitching November 2026, PoC Januari 2027, live awal Q2 2027.
 Dua layar yang nyambung real-time: **Control Room** (web, laptop/TV) dan **Tablet Operator** (`/tablet`),
-ditambah **simulator** 40 unit di site fiktif "Site Bukit Arang" (tambang batubara, Kaltim).
+ditambah **simulator** 35 unit di site fiktif "Site Bukit Arang" (tambang batubara, Kaltim).
 Target: terlihat dan bekerja seperti produk asli. Bedanya cuma sumber data (simulator, nanti alat asli).
 
 Repo: `github.com/perspective-team/perspective-fms` (private). Cara jalanin singkat: `README.md`.
