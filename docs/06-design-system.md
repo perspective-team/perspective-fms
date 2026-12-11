@@ -180,7 +180,7 @@ Gelap tetap default. Tombol tema (ikon matahari/bulan) di top bar, sebelah pilih
 
 ## 3. Tipografi
 
-Satu keluarga: **Archivo** (variable, sumbu `wght` 100 sampai 900 dan `wdth` 62 sampai 125, punya tabular figures `tnum`). Muat lewat `next/font/google` dengan `axes: ['wdth']`. Lebar huruf dipakai sebagai alat hierarki, bukan ganti font.
+Satu keluarga: **Archivo** (variable, sumbu `wght` 100 sampai 900 dan `wdth` 62 sampai 125, punya tabular figures `tnum`). Muat lewat `next/font/local` dari paket `@fontsource-variable/archivo` (file `archivo-latin-wdth-normal.woff2`, lisensi OFL ikut paket) di `app/layout.tsx`, dengan metrik disetel: `ascent-override: 84.6%`, `descent-override: 24.2%`, `line-gap-override: 0%`. Metrik asli (878/210) menaruh tengah kotak teks 334 unit di atas baseline, padahal tengah huruf kecil 263 dan kapital 343, jadi teks di pil, tombol, dan baris ikon terlihat turun; override menaruhnya di 302 tanpa mengubah tinggi baris. Cuma subset latin (huruf latin-ext jatuh ke font cadangan). Lebar huruf dipakai sebagai alat hierarki, bukan ganti font.
 
 | Peran                                              | Ukuran / tinggi baris | Lebar | Berat                               |
 | -------------------------------------------------- | --------------------- | ----- | ----------------------------------- |
