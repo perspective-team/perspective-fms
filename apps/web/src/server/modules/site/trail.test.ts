@@ -83,9 +83,9 @@ async function seed(sql: Db) {
     // DT-102 lewat ruas yang sama berlawanan arah
     ['DT-102', 0, cell(1, 0)],
     ['DT-102', 5, cell(0, 0)],
-    // excavator tidak dihitung
-    ['EX-01', 0, cell(0, 0)],
-    ['EX-01', 5, cell(1, 0)],
+    // dozer (bukan hauler) tidak dihitung
+    ['DZ-01', 0, cell(0, 0)],
+    ['DZ-01', 5, cell(1, 0)],
   ]
   for (const [unit, s, [lon, lat]] of pts)
     await sql`INSERT INTO telemetry (unit_id, ts, geom, speed_kmh)
@@ -107,7 +107,7 @@ async function open<T>(fn: (sql: Db) => Promise<T>): Promise<T> {
 }
 
 describe.skipIf(!ready)('trailSegments (DB)', () => {
-  it('ruas per sel, arah dinormalkan, jeda > 30 s dan sel sama dilewati, cuma dump truck', async () => {
+  it('ruas per sel, arah dinormalkan, jeda > 30 s dan sel sama dilewati, cuma hauler', async () => {
     const rows = await open(async (sql) => {
       await seed(sql)
       return trailSegments(at(-60), at(120), null)
