@@ -49,6 +49,8 @@ import {
   toPolygon,
   translateRing,
 } from './draw'
+import { setTrailHover, TrailHoverCard } from './map-layers'
+import { indexTrail, pathLengthM, type TrailIndex, trafficLevel, trailPath } from './trail-path'
 
 export type Tool =
   | 'select'
@@ -62,7 +64,7 @@ export type Tool =
   | 'sta'
   | 'sign'
   | 'waypoint'
-  /** disposal satu paket: sekali klik = lingkaran processor siap pakai (kotak destination dibuat server) */
+  /** disposal satu paket: sekali klik = lingkaran processor siap pakai (kotak antrian dibuat server) */
   | 'dispo'
 
 const KEEP = new Set([
@@ -335,6 +337,7 @@ export function EditorMap(props: Props) {
   const siteRef = useSiteMapSync(map, ready, siteData, theme, meta)
   // ref ke nilai terbaru, dibaca handler peta
   const live = useRef(props)
+  const trailIx = useRef<TrailIndex>(indexTrail(null))
   live.current = props
   const cursor = useRef<LngLat | null>(null)
   // goresan pensil yang sedang jalan (null = tidak sedang menggores)
@@ -473,7 +476,9 @@ export function EditorMap(props: Props) {
       style.sources.draft = { type: 'geojson', data: EMPTY }
       style.sources.nodes = { type: 'geojson', data: '/map/road-nodes.geojson', promoteId: 'id' }
       style.sources.route = { type: 'geojson', data: EMPTY }
-      style.sources.trail = { type: 'geojson', data: EMPTY }
+      // generateId: id fitur = urutan di data, dipakai menelusuri jalur saat hover
+      style.sources.trail = { type: 'geojson', data: EMPTY, generateId: true }
+      style.sources['trail-path'] = { type: 'geojson', data: EMPTY }
       style.sources.sel = { type: 'geojson', data: EMPTY }
       style.sources['node-drag'] = { type: 'geojson', data: EMPTY }
       style.sources['road-edit'] = { type: 'geojson', data: EMPTY }
@@ -523,7 +528,15 @@ export function EditorMap(props: Props) {
           layout: { 'line-cap': 'round', 'line-join': 'round' },
           paint: {
             'line-color': c.bg,
-            'line-width': byLnN(2, 3.4, 6.5),
+            'line-width': [
+              'interpolate',
+              ['linear'],
+              ['zoom'],
+              15,
+              byLnN(2, 3.4, 6.5),
+              19,
+              byLnN(3.6, 5.8, 10.5),
+            ] as unknown as number,
             'line-opacity': byLnN(0.35, 0.6, 0.85),
           },
         },
@@ -534,9 +547,49 @@ export function EditorMap(props: Props) {
           layout: { 'line-cap': 'round', 'line-join': 'round' },
           paint: {
             'line-color': c.accent,
-            'line-width': byLnN(0.6, 1.8, 4.5),
-            'line-opacity': byLnN(0.35, 0.65, 0.95),
+            // zoom dekat: garis ikut melebar supaya ruas jarang tetap terlihat dan bisa disorot
+            'line-width': [
+              'interpolate',
+              ['linear'],
+              ['zoom'],
+              15,
+              byLnN(0.6, 1.8, 4.5),
+              19,
+              byLnN(1.6, 3.6, 8),
+            ] as unknown as number,
+            'line-opacity': byLnN(0.45, 0.7, 0.95),
           },
+        },
+        // jalur yang di-hover: pendar lebar berdenyut + garis terang di atasnya
+        {
+          id: 'trail-pulse',
+          type: 'line',
+          source: 'trail-path',
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: {
+            'line-color': c.accent,
+            'line-width': ['interpolate', ['linear'], ['zoom'], 15, 7, 19, 16] as unknown as number,
+            'line-blur': 3,
+            'line-opacity': 0.5,
+          },
+        },
+        {
+          id: 'trail-path-line',
+          type: 'line',
+          source: 'trail-path',
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: {
+            'line-color': c.accent,
+            'line-width': ['interpolate', ['linear'], ['zoom'], 15, 2.5, 19, 6] as unknown as number,
+          },
+        },
+        // area sorot tak terlihat: garis jejak tipis tetap mudah kena kursor untuk tooltip
+        {
+          id: 'trail-hit',
+          type: 'line',
+          source: 'trail',
+          layout: { 'line-cap': 'round' },
+          paint: { 'line-color': c.accent, 'line-width': 12, 'line-opacity': 0 },
         },
       )
       style.layers.push(
@@ -1477,6 +1530,76 @@ export function EditorMap(props: Props) {
         })
       }
 
+      // tooltip jejak: unit yang lewat ruas di bawah kursor, cuma saat alat pilih (tidak mengganggu menggambar)
+      // jalur yang di-hover ikut disorot + berdenyut; dihitung ulang cuma kalau ruas di bawah kursor berganti
+      let pathOf = -1
+      let pathIx: TrailIndex | null = null
+      let pathInfo = { m: 0, segs: 0 }
+      let stopPathPulse = () => {}
+      const clearTrailHover = () => {
+        setTrailHover(null)
+        if (pathOf < 0) return
+        pathOf = -1
+        stopPathPulse()
+        ;(m.getSource('trail-path') as GeoJSONSource | undefined)?.setData(EMPTY)
+      }
+      m.on('mousemove', 'trail-hit', (e) => {
+        const f = e.features?.[0]
+        const p = f?.properties
+        if (!f || !p || live.current.tool !== 'select') return clearTrailHover()
+        const ix = trailIx.current
+        const id = Number(f.id)
+        if (id !== pathOf || ix !== pathIx) {
+          pathIx = ix
+          pathOf = id
+          const ids = trailPath(ix, id)
+          pathInfo = { m: pathLengthM(ix, ids), segs: ids.length }
+          ;(m.getSource('trail-path') as GeoJSONSource | undefined)?.setData({
+            type: 'Feature',
+            properties: {},
+            geometry: {
+              type: 'MultiLineString',
+              coordinates: ids.flatMap((i) => {
+                const l = ix.lines[i]
+                return l ? [[l.a, l.b]] : []
+              }),
+            },
+          })
+          stopPathPulse()
+          stopPathPulse = startPulse(m, [{ layer: 'trail-pulse', prop: 'line-opacity', lo: 0.15, hi: 0.7 }])
+        }
+        // jalan di bawah kursor (kalau ada): nama, kode, batas kecepatan
+        const pad = 8
+        const road = m.queryRenderedFeatures(
+          [
+            [e.point.x - pad, e.point.y - pad],
+            [e.point.x + pad, e.point.y + pad],
+          ],
+          { layers: ['road-fill'] },
+        )[0]?.properties
+        const box = m.getContainer()
+        setTrailHover({
+          n: Number(p.n),
+          nu: Number(p.nu),
+          units: String(p.units ?? ''),
+          unitN: String(p.unitN ?? ''),
+          fleets: String(p.fleets ?? ''),
+          level: trafficLevel(Number(p.n), ix.maxN),
+          road: road ? String(road.road ?? '') : '',
+          roadName: road ? String(road.road_name ?? '') : '',
+          speedKmh: road?.speed_limit_kmh != null ? Number(road.speed_limit_kmh) : null,
+          pathM: pathInfo.m,
+          pathSegs: pathInfo.segs,
+          x: e.point.x,
+          y: e.point.y,
+          w: box.clientWidth,
+          h: box.clientHeight,
+        })
+      })
+      m.on('mouseleave', 'trail-hit', clearTrailHover)
+      m.on('movestart', clearTrailHover)
+      m.on('remove', () => stopPathPulse())
+
       m.on('load', () => setReady(true))
     })
     return () => {
@@ -1587,7 +1710,12 @@ export function EditorMap(props: Props) {
 
   // jejak hauler (di bawah geofence)
   useEffect(() => {
+    trailIx.current = indexTrail(trail)
     if (ready) (map.current?.getSource('trail') as GeoJSONSource | undefined)?.setData(trail ?? EMPTY)
+    if (!trail) {
+      setTrailHover(null)
+      if (ready) (map.current?.getSource('trail-path') as GeoJSONSource | undefined)?.setData(EMPTY)
+    }
   }, [ready, trail])
 
   // sorotan berdenyut fitur terpilih; animasi cuma jalan selama ada yang dipilih
@@ -1614,7 +1742,7 @@ export function EditorMap(props: Props) {
     const m = map.current
     if (!ready || !m) return
     for (const id of prevSel.current) m.setFeatureState({ source: 'geofences', id }, { selected: false })
-    // pilih area kerja = kotak destination-nya ikut tersorot
+    // pilih area kerja = kotak antrian-nya ikut tersorot
     const ids = selectedId
       ? [
           selectedId,
@@ -1769,6 +1897,7 @@ export function EditorMap(props: Props) {
         role="application"
         aria-label={tr('Peta editor geofence dan rute')}
       />
+      <TrailHoverCard />
     </div>
   )
 }

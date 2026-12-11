@@ -76,7 +76,7 @@ export function MapControls({
           <ListTree className="size-4" aria-hidden /> {tr('Legenda')}
         </PopoverTrigger>
         <PopoverContent side="top" align="start" className="w-72 border-line bg-surface-2 p-3">
-          <p className="mb-2 text-ui font-semibold text-ink">{tr('Warna + lencana = status jam kerja')}</p>
+          <p className="mb-2 text-ui font-semibold text-ink">{tr('Status unit')}</p>
           <ul className="mb-3 grid grid-cols-2 gap-1.5">
             {STATUS_ORDER.filter((s) => s !== 'maintenance').map((s) => {
               const Glyph = STATUS_GLYPH[s]
@@ -96,19 +96,20 @@ export function MapControls({
               )
             })}
           </ul>
-          <p className="mb-1 text-ui font-semibold text-ink">{tr('Bentuk = alat & muatan')}</p>
+          <p className="mb-1 text-ui font-semibold text-ink">{tr('Cara baca unit')}</p>
+          <ul className="mb-3 flex flex-col gap-1 text-dense text-ink-2">
+            <li>{tr('Lingkaran di bawah unit: warna status.')}</li>
+            <li>{tr('Ikon kecil di pojok unit: jam pasir delay, jeda standby, kunci breakdown.')}</li>
+            <li>{tr('Unit pudar dengan lingkaran putus-putus: offline, tidak kirim data.')}</li>
+            <li>{tr('Ada muatan di bak: truk sedang bawa material.')}</li>
+            <li>{tr('Lingkaran tebal bercahaya: unit yang sedang dipilih.')}</li>
+            <li>{tr('Lingkaran merah berkedip: breakdown. Lingkaran oranye: overspeed.')}</li>
+          </ul>
+          <p className="mb-1 text-ui font-semibold text-ink">{tr('Area di peta')}</p>
           <ul className="flex flex-col gap-1 text-dense text-ink-2">
-            <li>{tr('Cincin warna di bawah unit: status. Tumpukan di bak: truk bermuatan.')}</li>
-            <li>
-              {tr(
-                'Lencana di pojok unit: jam pasir delay, jeda standby, kunci pas breakdown. Operasi tanpa lencana, offline pudar dengan cincin putus.',
-              )}
-            </li>
-            <li>{tr('Cincin tebal dengan halo: unit terpilih.')}</li>
-            <li>{tr('Cincin merah berdenyut: breakdown. Cincin oranye: overspeed.')}</li>
-            <li>
-              {tr('Area biru: muat. Ungu: buang. Garis kuning putus: zona speed. Arsir merah: terlarang.')}
-            </li>
+            <li>{tr('Biru: area muat. Ungu: area buang.')}</li>
+            <li>{tr('Garis kuning putus-putus: zona batas kecepatan.')}</li>
+            <li>{tr('Garis miring merah: area terlarang.')}</li>
           </ul>
         </PopoverContent>
       </Popover>

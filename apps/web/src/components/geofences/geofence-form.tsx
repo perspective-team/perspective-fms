@@ -49,9 +49,9 @@ type Props = {
   onDelete: () => void
   saving: boolean
   materials: { code: string; name: string }[]
-  /** kotak destination: nama area kerjanya */
+  /** kotak antrian: nama area kerjanya */
   parentName: string | null
-  /** area kerja tersimpan: sudah punya kotak destination? (null = bukan area kerja tersimpan) */
+  /** area kerja tersimpan: sudah punya kotak antrian? (null = bukan area kerja tersimpan) */
   destination: { exists: boolean } | null
   onRebuildDestination: () => void
   onDrawDestination: () => void
@@ -116,7 +116,7 @@ export function GeofenceForm(p: Props) {
     if (justDrawn) nameRef.current?.focus()
   }, [justDrawn])
   const area = p.draft?.closed ? areaM2(p.draft) : 0
-  // kotak destination: tipe, area kerja, material, excavator, dan batas speed terkunci
+  // kotak antrian: tipe, area kerja, material, excavator, dan batas speed terkunci
   const isDest = f.type === 'destination'
 
   return (
@@ -129,10 +129,10 @@ export function GeofenceForm(p: Props) {
     >
       <div className="flex flex-col gap-1 border-b border-line-subtle px-4 py-3">
         <h2 className="text-section font-semibold text-ink">
-          {p.isNew ? (isDest ? tr('Kotak destination baru') : tr('Geofence baru')) : f.name || p.id}
+          {p.isNew ? (isDest ? tr('Kotak antrian baru') : tr('Geofence baru')) : f.name || p.id}
         </h2>
         <p className="text-label text-ink-3">
-          {p.isNew ? tr('ID dibuat otomatis saat disimpan') : p.id}
+          {p.isNew ? tr('Kode dibuat otomatis saat disimpan') : p.id}
           {area > 0 ? tr(', luas {0} ha', fmtNumber(area / 10_000, 2)) : ''}
         </p>
       </div>
@@ -215,7 +215,7 @@ export function GeofenceForm(p: Props) {
                 <option value="">
                   {p.savedNode.nodeId && !p.savedNode.manual
                     ? tr('Otomatis ({0})', p.savedNode.nodeId)
-                    : tr('Otomatis (simpul terdekat)')}
+                    : tr('Otomatis (titik road terdekat)')}
                 </option>
                 {p.stopOptions.map((o) => (
                   <option key={o.id} value={o.id}>
@@ -239,7 +239,7 @@ export function GeofenceForm(p: Props) {
           ) : (
             <p className="flex items-start gap-2 text-label text-sev-serious" role="status">
               <AlertTriangle className="mt-px size-3.5 shrink-0" aria-hidden />
-              {tr('Belum terhubung ke road. Perluas area sampai mencakup simpul road tempat truk berhenti.')}
+              {tr('Belum terhubung ke road. Perluas area sampai menutupi titik road tempat truk berhenti.')}
             </p>
           )
         ) : null}
@@ -264,8 +264,8 @@ export function GeofenceForm(p: Props) {
             <p className="flex items-center gap-2 text-label text-ink-2">
               <span className="size-2 rounded-full bg-gf-destination" aria-hidden />
               {p.destination.exists
-                ? tr('Punya kotak destination (antri) di road masuk')
-                : tr('Belum punya kotak destination')}
+                ? tr('Punya kotak antrian (antri) di road masuk')
+                : tr('Belum punya kotak antrian')}
             </p>
             <Button
               type="button"
@@ -280,7 +280,7 @@ export function GeofenceForm(p: Props) {
             {p.destination.exists ? null : (
               <Button type="button" variant="ghost" size="sm" onClick={p.onDrawDestination}>
                 <SquareDashed />
-                {tr('Gambar kotak destination')}
+                {tr('Gambar kotak antrian')}
               </Button>
             )}
           </div>
@@ -290,7 +290,7 @@ export function GeofenceForm(p: Props) {
             <span>
               {tr('Request material')}
               <span className="block text-label text-ink-3">
-                {tr('Processor darurat di tempat, tanpa kotak destination')}
+                {tr('Area muat darurat, tanpa kotak antrian')}
               </span>
             </span>
             <Switch
@@ -306,7 +306,9 @@ export function GeofenceForm(p: Props) {
         <div className="flex items-center justify-between gap-3 text-ui text-ink">
           <span>
             {tr('Aktif')}
-            <span className="block text-label text-ink-3">{tr('Nonaktif = tidak dipakai worker')}</span>
+            <span className="block text-label text-ink-3">
+              {tr('Kalau nonaktif, area ini tidak dihitung')}
+            </span>
           </span>
           <Switch checked={f.isActive} onCheckedChange={(v) => set('isActive', v)} aria-label={tr('Aktif')} />
         </div>
@@ -319,7 +321,7 @@ export function GeofenceForm(p: Props) {
         {p.isNew && (f.type === 'loading' || f.type === 'dumping') && !f.urgent ? (
           <p className="flex items-start gap-2 text-label text-ink-3">
             <SquareDashed className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-            {tr('Kotak destination dibuat otomatis di road yang masuk ke area ini saat disimpan.')}
+            {tr('Kotak antrian dibuat otomatis di road yang masuk ke area ini saat disimpan.')}
           </p>
         ) : null}
         {p.editingShape && !p.isNew && (f.type === 'loading' || f.type === 'dumping') ? (

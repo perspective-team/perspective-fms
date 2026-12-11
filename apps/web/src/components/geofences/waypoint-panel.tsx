@@ -219,7 +219,9 @@ export function WaypointPanel({
         )}
         {readOnly ? null : (
           <p className="text-label text-ink-3">
-            {tr('Seret hexagon di peta untuk menggeser. Ruas yang menempel dan rute ikut dihitung ulang.')}
+            {tr(
+              'Seret titik way point di peta untuk menggeser. Ruas yang menempel dan rute ikut dihitung ulang.',
+            )}
           </p>
         )}
       </div>

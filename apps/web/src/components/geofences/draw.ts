@@ -23,7 +23,7 @@ export function stopNodeOptions(
 export type LngLat = [number, number]
 
 export type Draft =
-  /** `others`: polygon lain dari MultiPolygon (mis. kotak destination di tiap jalan masuk), ikut disimpan */
+  /** `others`: polygon lain dari MultiPolygon (mis. kotak antrian di tiap jalan masuk), ikut disimpan */
   | { shape: 'polygon'; ring: LngLat[]; closed: boolean; others?: LngLat[][] }
   | { shape: 'circle'; center: LngLat; radiusM: number; closed: boolean }
 
@@ -50,7 +50,7 @@ export function openRing(d: Draft): LngLat[] {
 
 /**
  * Buang titik kembar berurutan (sesudah dibulatkan), termasuk titik akhir yang sama dengan titik awal.
- * Potongan PostGIS (kotak destination yang dipotong area kerja) dan putar/geser bisa menghasilkan titik
+ * Potongan PostGIS (kotak antrian yang dipotong area kerja) dan putar/geser bisa menghasilkan titik
  * kembar, dan turf `kinks` menganggapnya garis saling silang padahal bentuknya sah.
  */
 export function dedupeRing(open: LngLat[]): LngLat[] {

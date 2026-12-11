@@ -49,7 +49,7 @@ Dari feedback 14 Nov (branch `feat/feedback-14-nov`, tes manual docs/12 bagian "
 4. **Ganti mekanik saat "Mekanik berangkat"**: waktu respon tetap dihitung dari penugasan pertama. Keputusan sementara: tidak di-reset. (bisa diubah)
 5. **Pengganti NIK di layar pilih operator tablet**: NIK + foto seluruh crew ikut dikirim sebelum login (supaya operator yakin memilih namanya). Aman untuk demo; untuk site asli mungkin perlu dibatasi. (bisa diubah)
 6. **Belok di cabang (keep left/right)**: rute R-F3-RETURN sekarang punya 3 arahan "Ambil kanan/kiri" di HR-01. Mohon dengar sekali di perjalanan asli, terasa pas atau terlalu sering? (bisa diubah)
-7. **Panel Lapisan & legenda di Site Editor**: default tersembunyi (strip tegak di tepi kiri peta), karena kalau terbuka peta di layar 1280 jadi sempit. Warna sorotan terpilih cyan. (bisa diubah)
+7. **Panel Tampilan peta di Site Editor**: default tersembunyi (strip tegak di tepi kiri peta), karena kalau terbuka peta di layar 1280 jadi sempit. Warna sorotan terpilih cyan. (bisa diubah)
 8. **Akses Tindakan perbaikan (Ringkasan)**: pakai hak akses Ringkasan untuk lihat dan tulis, tidak ada kunci baru. (bisa diubah)
 9. **Satu fleet lebih dari satu disposal**: belum dibangun, satu fleet tetap satu dumping point. Perlu? (menunggu)
 10. **Cari rute baru otomatis saat salah jalan**: belum ada (tablet cuma memperingatkan dan menunjukkan jarak ke rute). Saran: dikerjakan setelah demo. (menunggu)

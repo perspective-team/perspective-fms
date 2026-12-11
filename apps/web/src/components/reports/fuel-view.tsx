@@ -194,7 +194,7 @@ export function FuelView() {
                 title={tr('Fuel rate per jam {0}', selected ?? '')}
                 build={buildRate}
                 table={{
-                  columns: [tr('Jam'), tr('Terbakar (L)'), tr('L/jam'), tr('Fuel idle (L)')],
+                  columns: [tr('Jam'), tr('Terpakai (L)'), tr('L/jam'), tr('Fuel idle (L)')],
                   rows: (hourly.data ?? []).map((h) => [
                     fmtTime(h.hour),
                     fmtNumber(h.usedL, 1),
@@ -239,7 +239,7 @@ export function FuelView() {
 
           <section className="rounded-control border border-line bg-surface-1">
             <header className="flex items-baseline justify-between border-b border-line px-4 py-3">
-              <h2 className="text-section font-semibold text-ink">{tr('Reconcile Refueling Unit')}</h2>
+              <h2 className="text-section font-semibold text-ink">{tr('Cek isi fuel vs pemakaian')}</h2>
               <span className="text-label text-ink-2">
                 {tr('Merah: selisih isi vs terbakar lebih dari {0}%', d.threshold)}
               </span>
@@ -256,7 +256,7 @@ export function FuelView() {
                       <th className="px-4 py-2 text-left font-medium">{tr('Waktu')}</th>
                       <th className="px-4 py-2 text-left font-medium">Unit</th>
                       <th className="px-4 py-2 text-right font-medium">{tr('Isi (L)')}</th>
-                      <th className="px-4 py-2 text-right font-medium">{tr('Terbakar flow meter (L)')}</th>
+                      <th className="px-4 py-2 text-right font-medium">{tr('Terpakai flow meter (L)')}</th>
                       <th className="px-4 py-2 text-right font-medium">{tr('Selisih')}</th>
                     </tr>
                   </thead>
@@ -294,10 +294,10 @@ export function FuelView() {
                 <thead className="sticky top-0 bg-surface-1 text-label text-ink-2">
                   <tr className="border-b border-line">
                     <th className="px-4 py-2 text-left font-medium">Unit</th>
-                    <th className="px-4 py-2 text-right font-medium">{tr('Masuk (L)')}</th>
-                    <th className="px-4 py-2 text-right font-medium">{tr('Balik (L)')}</th>
-                    <th className="px-4 py-2 text-right font-medium">{tr('Terbakar (L)')}</th>
-                    <th className="px-4 py-2 text-right font-medium">{tr('Hour Meter (HM)')}</th>
+                    <th className="px-4 py-2 text-right font-medium">{tr('Fuel masuk (L)')}</th>
+                    <th className="px-4 py-2 text-right font-medium">{tr('Fuel balik ke tangki (L)')}</th>
+                    <th className="px-4 py-2 text-right font-medium">{tr('Terpakai (L)')}</th>
+                    <th className="px-4 py-2 text-right font-medium">{tr('HM')}</th>
                     <th className="px-4 py-2 text-right font-medium">Fuel rate</th>
                     <th className="px-4 py-2 text-right font-medium">{tr('Standar')}</th>
                     <th className="px-4 py-2 text-right font-medium">{tr('Fuel idle (L)')}</th>

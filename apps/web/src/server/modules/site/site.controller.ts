@@ -11,7 +11,7 @@ export async function fleetsController() {
   return ok(await fleets())
 }
 
-/** GET /api/site/trail?hours=1|8|24&fleetId=F1: jejak hauler, butuh `site_editor`. */
+/** GET /api/site/trail?hours=1|8|24|72|168&fleetId=F1: jejak hauler, butuh `site_editor`. */
 export async function trailController(req: Request) {
   await requireAccess('site_editor')
   const q = new URL(req.url).searchParams

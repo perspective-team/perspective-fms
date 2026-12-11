@@ -166,7 +166,9 @@ export function TourRunner() {
     <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center gap-5 bg-bg animate-in fade-in duration-700">
       <PerspectiveMark className="h-16" />
       <p className="stretch-wide text-kpi font-semibold text-ink">Beyond The Pit</p>
-      <p className="text-section text-ink-2">{tr('Monitoring, controlling, reporting dalam satu layar.')}</p>
+      <p className="text-section text-ink-2">
+        {tr('Pantau, kendalikan, dan laporkan armada tambang dalam satu layar.')}
+      </p>
     </div>
   )
 }

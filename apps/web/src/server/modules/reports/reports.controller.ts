@@ -1,5 +1,5 @@
 import 'server-only'
-import { unitLabel } from '@fms/domain'
+import { fmtDateTime, unitLabel } from '@fms/domain'
 import { UNIT_ID_RE } from '@fms/shared'
 import { loadSiteConfig } from '@fms/shared/config'
 import { NextResponse } from 'next/server'
@@ -12,7 +12,7 @@ import { siteNow } from '../units/units.controller'
 import { buildCsv } from './csv'
 import { buildWorkbook, FMT, type SheetSpec } from './excel'
 import { p2hSheets } from './p2h-report'
-import { periodQuery, resolvePeriod } from './period'
+import { MAX_CUSTOM_DAYS, periodQuery, resolvePeriod } from './period'
 import * as service from './reports.service'
 
 async function period(req: Request) {
@@ -47,9 +47,30 @@ export async function safetyController(req: Request) {
   await requireAccess('safety', 'reports')
   return ok(await service.safety(await period(req)))
 }
+const atRange = z
+  .object({ fromAt: z.iso.datetime({ offset: true }), toAt: z.iso.datetime({ offset: true }) })
+  .refine((q) => {
+    const days = (Date.parse(q.toAt) - Date.parse(q.fromAt)) / 86_400_000
+    return days > 0 && days <= MAX_CUSTOM_DAYS
+  }, 'Jam akhir harus sesudah jam awal, maksimal 92 hari')
+
+/** Statistik breakdown: preset biasa, atau rentang tanggal + jam bebas (`fromAt`/`toAt`). */
 export async function breakdownStatsController(req: Request) {
   await requireAccess('maintenance', 'reports')
-  return ok(await service.breakdownStats(await period(req)))
+  const sp = new URL(req.url).searchParams
+  if (!sp.has('fromAt')) return ok(await service.breakdownStats(await period(req)))
+  const q = atRange.parse({ fromAt: sp.get('fromAt'), toAt: sp.get('toAt') })
+  const now = await siteNow()
+  const from = new Date(q.fromAt)
+  const to = new Date(Math.min(Date.parse(q.toAt), now.getTime()))
+  return ok(
+    await service.breakdownStats({
+      preset: 'custom',
+      from,
+      to: to > from ? to : from,
+      label: tr('{0} sampai {1}', fmtDateTime(from), fmtDateTime(to)),
+    }),
+  )
 }
 
 const overspeedUpdate = z.object({
@@ -222,10 +243,10 @@ async function buildReport(
             columns: [
               { header: 'Unit', key: 'unitId', width: 9 },
               { header: 'Model', key: 'modelId', width: 12 },
-              { header: tr('Masuk (L)'), key: 'inL', numFmt: FMT.int, width: 11 },
-              { header: tr('Balik (L)'), key: 'outL', numFmt: FMT.int, width: 11 },
-              { header: tr('Terbakar (L)'), key: 'usedL', numFmt: FMT.int, width: 12 },
-              { header: tr('Hour Meter (HM)'), key: 'engineH', numFmt: FMT.dec1 },
+              { header: tr('Fuel masuk (L)'), key: 'inL', numFmt: FMT.int, width: 11 },
+              { header: tr('Fuel balik ke tangki (L)'), key: 'outL', numFmt: FMT.int, width: 11 },
+              { header: tr('Terpakai (L)'), key: 'usedL', numFmt: FMT.int, width: 12 },
+              { header: tr('HM'), key: 'engineH', numFmt: FMT.dec1 },
               { header: tr('Fuel rate (L/jam)'), key: 'rateLph', numFmt: FMT.dec1, width: 16 },
               { header: tr('Standar (L/jam)'), key: 'standardLph', numFmt: FMT.dec1, width: 15 },
               { header: tr('Fuel idle (L)'), key: 'idleFuelL', numFmt: FMT.dec1, width: 12 },
@@ -251,7 +272,7 @@ async function buildReport(
               { header: 'Unit', key: 'unitId', width: 9 },
               { header: tr('Isi (L)'), key: 'liters', numFmt: FMT.dec1, width: 10 },
               {
-                header: tr('Terbakar flow meter (L)'),
+                header: tr('Terpakai flow meter (L)'),
                 key: 'consumedSincePrevL',
                 numFmt: FMT.dec1,
                 width: 22,
@@ -271,7 +292,7 @@ async function buildReport(
         periodLabel: p.label,
         sheets: [
           {
-            name: tr('Event overspeed'),
+            name: tr('Kejadian overspeed'),
             columns: [
               { header: tr('Waktu'), key: 'ts', numFmt: FMT.dt, width: 18 },
               { header: 'Unit', key: 'unitId', width: 9 },

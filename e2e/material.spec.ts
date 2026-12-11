@@ -81,7 +81,12 @@ test('tambah, pakai, nonaktifkan, hapus LIMESTONE', async ({ page }) => {
 
   // dipakai di pilihan editor geofence dan baris target Pengaturan
   await page.goto('/site/editor')
-  await page.getByRole('button', { name: /^Area Front EX-01/ }).click()
+  // grup geofence default tertutup: cari dulu (grup terbuka sendiri)
+  await page.getByLabel('Cari geofence').fill('Area Front EX-01')
+  await page
+    .getByRole('button', { name: /^Area Front EX-01/ })
+    .first()
+    .click()
   const select = page.getByLabel('Material')
   await expect(select.locator('option', { hasText: 'Batu gamping' })).toHaveCount(1)
   await page.goto('/settings?tab=targets')
@@ -93,7 +98,12 @@ test('tambah, pakai, nonaktifkan, hapus LIMESTONE', async ({ page }) => {
   await expect(page.getByText('Material disimpan, langsung dipakai').first()).toBeVisible()
   await expect(materialRow(page, 'LIMESTONE').getByText('Nonaktif')).toBeVisible()
   await page.goto('/site/editor')
-  await page.getByRole('button', { name: /^Area Front EX-01/ }).click()
+  // grup geofence default tertutup: cari dulu (grup terbuka sendiri)
+  await page.getByLabel('Cari geofence').fill('Area Front EX-01')
+  await page
+    .getByRole('button', { name: /^Area Front EX-01/ })
+    .first()
+    .click()
   await expect(page.getByLabel('Material').locator('option', { hasText: 'Batu gamping' })).toHaveCount(0)
   await page.goto('/settings?tab=targets')
   await expect(page.getByRole('region', { name: 'Target produksi' })).toBeVisible()
@@ -153,7 +163,7 @@ test('material ketiga dengan target tidak merusak layar', async ({ page }) => {
     const field = page.getByLabel('Kapur')
     await field.fill('1000')
     await page.getByRole('button', { name: 'Simpan', exact: true }).click()
-    await expect(page.getByText('Pengaturan disimpan, langsung dipakai worker').first()).toBeVisible()
+    await expect(page.getByText('Pengaturan disimpan dan langsung berlaku').first()).toBeVisible()
 
     await page.goto('/live')
     const strip = page.getByTestId('kpi-strip')

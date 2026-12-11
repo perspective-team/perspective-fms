@@ -46,7 +46,7 @@ const ringSchema = z
 /** Polygon satu ring, tertutup (titik pertama = terakhir). 4 sampai 200 titik. */
 export const polygonSchema = z.object({ type: z.literal('Polygon'), coordinates: z.tuple([ringSchema]) })
 
-/** Beberapa polygon satu ring (kotak destination di tiap jalan masuk area). */
+/** Beberapa polygon satu ring (kotak antrian di tiap jalan masuk area). */
 const multiPolygonSchema = z.object({
   type: z.literal('MultiPolygon'),
   coordinates: z
@@ -73,7 +73,7 @@ const fields = {
     .max(30, 'Waktu muat maksimal 30 menit')
     .nullable(),
   isActive: z.boolean(),
-  /** request material: processor darurat yang dibuat di tempat, tanpa kotak destination */
+  /** request material: processor darurat yang dibuat di tempat, tanpa kotak antrian */
   urgent: z.boolean(),
   /** target request material (ritase atau volume satuan material); tercapai = worker menonaktifkan, null = tanpa target */
   urgentTarget: z
@@ -97,12 +97,12 @@ export const createGeofenceSchema = z
     urgent: fields.urgent.default(false),
     urgentTarget: fields.urgentTarget.default(null),
     shape: fields.shape.default({ kind: 'polygon' }),
-    /** area kerja pemilik kotak destination (wajib untuk tipe `destination`, kosong untuk tipe lain) */
+    /** area kerja pemilik kotak antrian (wajib untuk tipe `destination`, kosong untuk tipe lain) */
     parentId: geofenceIdSchema.nullable().default(null),
   })
   .refine(needsLimit, { message: 'Zona speed wajib punya batas speed', path: ['speedLimitKmh'] })
   .refine((o) => (o.type === 'destination') === (o.parentId !== null), {
-    message: 'Kotak destination wajib punya area kerja',
+    message: 'Kotak antrian wajib punya area kerja',
     path: ['parentId'],
   })
   .refine((o) => !o.urgent || o.type === 'dumping', {
@@ -122,7 +122,7 @@ export type CreateGeofenceInput = z.infer<typeof createGeofenceSchema>
 export const updateGeofenceSchema = z
   .object({
     name: fields.name.optional(),
-    // tipe destination cuma lewat "Gambar kotak destination" (create dengan parentId)
+    // tipe destination cuma lewat "Gambar kotak antrian" (create dengan parentId)
     type: fields.type.exclude(['destination']).optional(),
     speedLimitKmh: fields.speedLimitKmh.optional(),
     materialCode: fields.materialCode.optional(),

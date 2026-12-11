@@ -46,38 +46,38 @@ async function checkMaterial(tx: Tx, code: string | null | undefined) {
     )
 }
 
-/** Area kerja yang boleh punya kotak destination: front dan processor. */
+/** Area kerja yang boleh punya kotak antrian: front dan processor. */
 const WORK = new Set(['loading', 'dumping'])
-/** Jarak maksimal kotak destination dari area kerjanya (m). */
+/** Jarak maksimal kotak antrian dari area kerjanya (m). */
 const DESTINATION_MAX_GAP_M = 30
 
 const destinationParentError = () =>
   new AppError(
     400,
     'DESTINATION_PARENT',
-    tr('Kotak destination cuma untuk area front atau processor. Pilih area kerja dulu.'),
+    tr('Kotak antrian cuma untuk area front atau processor. Pilih area kerja dulu.'),
   )
 
-/** Potong bagian kotak destination yang menimpa area kerjanya, tolak kalau habis, jauh, atau menimpa area lain. */
+/** Potong bagian kotak antrian yang menimpa area kerjanya, tolak kalau habis, jauh, atau menimpa area lain. */
 async function fitDestination(tx: Tx, geometry: unknown, parentId: string) {
   const fit = await repo.fitDestination(tx, geometry, parentId)
   if (!fit.geometry)
     throw new AppError(
       400,
       'DESTINATION_EMPTY',
-      tr('Kotak destination habis tertimpa area kerja. Gambar kotak di road masuk, di luar area.'),
+      tr('Kotak antrian habis tertimpa area kerja. Gambar kotak di road masuk, di luar area.'),
     )
   if (fit.overlaps)
     throw new AppError(
       400,
       'DESTINATION_OVERLAP',
-      tr('Kotak destination menimpa area kerja lain. Perkecil atau geser kotak.'),
+      tr('Kotak antrian menimpa area kerja lain. Perkecil atau geser kotak.'),
     )
   if (fit.gapM > DESTINATION_MAX_GAP_M)
     throw new AppError(
       400,
       'DESTINATION_TOO_FAR',
-      tr('Kotak destination lebih dari 30 m dari area kerjanya. Geser kotak sampai menempel area.'),
+      tr('Kotak antrian lebih dari 30 m dari area kerjanya. Geser kotak sampai menempel area.'),
     )
   return fit.geometry
 }
@@ -100,7 +100,7 @@ export async function create(
         throw new AppError(
           409,
           'DESTINATION_EXISTS',
-          tr('Area ini sudah punya kotak destination. Ubah bentuknya atau buat ulang dari road masuk.'),
+          tr('Area ini sudah punya kotak antrian. Ubah bentuknya atau buat ulang dari road masuk.'),
         )
       const geometry = await fitDestination(tx, input.geometry, parentId)
       const id = destinationIdFor(parentId)
@@ -138,7 +138,7 @@ export async function create(
       WORK.has(input.type) && !auto ? await ensureRoadNode(tx, id, input.type, input.name, actor) : null
     if (made) splitRoads = made.segments
     await repo.audit(tx, actor, 'geofence_create', id, { name: input.name, type: input.type })
-    // area kerja baru langsung dapat kotak destination dari jalan masuk (null = tidak ada jalan memotong)
+    // area kerja baru langsung dapat kotak antrian dari jalan masuk (null = tidak ada jalan memotong)
     // request material tidak dapat kotak: tidak ada antrean, sampai tujuan dibaca dari lingkarannya
     if (!WORK.has(input.type) || input.urgent) return { id }
     return { id, destinationId: await upsertDestinationBox(tx as unknown as Db, id) }
@@ -198,7 +198,7 @@ async function ensureRoadNode(
   return { nodeId: s.nodeId, segments: [r.edgeId, s.newEdgeId] }
 }
 
-/** Tombol "Buat ulang dari jalan masuk": kotak destination area kerja dihitung ulang dari jalan. */
+/** Tombol "Buat ulang dari jalan masuk": kotak antrian area kerja dihitung ulang dari jalan. */
 export async function rebuildDestination(parentId: string, actor: string) {
   const id = await db().begin(async (tx) => {
     const parent = await repo.parentOf(tx, parentId)
@@ -209,7 +209,7 @@ export async function rebuildDestination(parentId: string, actor: string) {
       throw new AppError(
         422,
         'DESTINATION_NO_ROAD',
-        tr('Belum ada road yang memotong batas area ini. Gambar kotak destination manual.'),
+        tr('Belum ada road yang memotong batas area ini. Gambar kotak antrian manual.'),
       )
     await repo.audit(tx, actor, 'geofence_destination_rebuild', id, { parentId })
     return id
@@ -245,7 +245,7 @@ export async function update(id: string, input: UpdateGeofenceInput, actor: stri
         throw new AppError(
           400,
           'DESTINATION_LOCKED',
-          tr('Tipe, area kerja, material, dan excavator kotak destination tidak bisa diubah.'),
+          tr('Tipe, area kerja, material, dan excavator kotak antrian tidak bisa diubah.'),
         )
       if (patch.geometry)
         patch = {
@@ -333,7 +333,7 @@ export async function update(id: string, input: UpdateGeofenceInput, actor: stri
         ? await repo.movableStopNode(tx, cur.nodeId, id)
         : null
     const row = await repo.update(tx, id, fields, props)
-    // area kerja jadi tipe lain atau jadi request material: kotak destination-nya nonaktif;
+    // area kerja jadi tipe lain atau jadi request material: kotak antrian-nya nonaktif;
     // bentuk berubah: kotak digeser + dipotong ulang. Dicek sebelum ujung road ikut digeser, titik
     // henti, dan rute, supaya galat kotak menimpa area lain keluar duluan, sebelum dialog konfirmasi rute
     // request material dimatikan: kotak lama aktif lagi (ikut digeser dulu kalau bentuk area berubah),
@@ -351,7 +351,7 @@ export async function update(id: string, input: UpdateGeofenceInput, actor: stri
           400,
           'DESTINATION_MOVE_OVERLAP',
           tr(
-            'Kotak destination ikut tergeser dan menimpa {0}. Geser area lebih sedikit atau edit kotaknya dulu.',
+            'Kotak antrian ikut tergeser dan menimpa {0}. Geser area lebih sedikit atau edit kotaknya dulu.',
             hit,
           ),
         )
@@ -489,7 +489,7 @@ export async function remove(id: string, actor: string) {
         409,
         'DESTINATION_DELETE',
         tr(
-          'Kotak destination ikut area kerjanya, tidak bisa dihapus sendiri. Buat ulang dari road masuk atau ubah bentuknya.',
+          'Kotak antrian ikut area kerjanya, tidak bisa dihapus sendiri. Buat ulang dari road masuk atau ubah bentuknya.',
         ),
       )
     if (cur.props.source !== 'editor')

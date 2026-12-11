@@ -470,7 +470,7 @@ export function DispatchBoard() {
           })}
 
           <section
-            aria-label={tr('Tanpa assignment')}
+            aria-label={tr('Tanpa fleet')}
             onDragOver={(e) => {
               e.preventDefault()
               setDragOver('none')
@@ -483,7 +483,7 @@ export function DispatchBoard() {
             )}
           >
             <header className="rounded-t-control border-b border-line bg-surface-1 p-3 [@media(min-height:720px)]:sticky [@media(min-height:720px)]:top-0 [@media(min-height:720px)]:z-10">
-              <h2 className="text-section font-semibold text-ink">{tr('Tanpa assignment')}</h2>
+              <h2 className="text-section font-semibold text-ink">{tr('Tanpa fleet')}</h2>
               <p className="text-label text-ink-2">{tr('Standby atau parkir')}</p>
             </header>
             <div className="flex flex-col gap-1.5 p-2">
@@ -575,7 +575,7 @@ function TruckCard({
   const replaceable = st === 'breakdown' && !!t.fleetId && !!onReplace
   const statusText = `${STATUS_LABEL[st]}${
     out
-      ? `, ${tr('di luar MF')}`
+      ? `, ${tr('di luar hitungan match factor')}`
       : act && (st === 'operating' || st === 'delay')
         ? `, ${ACTIVITY_LABEL[act]}`
         : ''

@@ -203,7 +203,7 @@ export function UnitsView({ canProduction, canFuel }: { canProduction: boolean; 
           type="button"
           aria-pressed={filters.stopped === true}
           onClick={() => set({ stopped: !filters.stopped })}
-          title={tr('Unit Operasi atau Delay yang speed-nya 0, beserta alasannya')}
+          title={tr('Unit yang diam padahal statusnya operasi atau delay')}
           className={cn(
             'flex h-9 items-center gap-2 rounded-control border px-3 text-dense',
             filters.stopped
@@ -260,10 +260,10 @@ export function UnitsView({ canProduction, canFuel }: { canProduction: boolean; 
           className="min-h-96"
           icon={Search}
           title={tr('Tidak ada unit yang cocok')}
-          description={tr('Kata cari dan saringan tidak cocok dengan unit mana pun.')}
+          description={tr('Tidak ada unit yang cocok dengan pencarian dan filter.')}
           action={
             <Button variant="secondary" size="sm" onClick={() => setFilters(NO_FILTER)}>
-              {tr('Hapus saringan')}
+              {tr('Hapus filter')}
             </Button>
           }
         />

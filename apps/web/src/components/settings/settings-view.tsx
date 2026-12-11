@@ -217,7 +217,7 @@ export function SettingsView({
       }),
     onSuccess: (d) => {
       qc.setQueryData(['settings'], d)
-      toast.success(tr('Pengaturan disimpan, langsung dipakai worker'))
+      toast.success(tr('Pengaturan disimpan dan langsung berlaku'))
     },
     onError: (e) => toast.error(e instanceof ApiError ? e.message : tr('Gagal menyimpan pengaturan')),
   })

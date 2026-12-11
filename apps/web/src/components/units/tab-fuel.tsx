@@ -69,7 +69,7 @@ export function TabFuel({ unitId, period }: { unitId: string; period: UnitPeriod
         <Stat
           label={fuelRatioUnit(d.materialUnit ?? 'BCM')}
           value={fmtNumber(d.lPerUnit, 2)}
-          sub={tr('Per produksi')}
+          sub={tr('Fuel ratio (L/BCM)')}
         />
         <Stat
           label={tr('Fuel saat idle')}

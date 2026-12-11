@@ -81,7 +81,7 @@ const GF_TYPE: Record<string, string> = localized(
     localized({
       loading: 'Area front',
       dumping: 'Processor',
-      destination: 'Destination',
+      destination: 'Kotak antrian',
       checkpoint: 'Checkpoint',
       speed_zone: 'Zona speed',
       restricted: 'Terlarang',
@@ -165,7 +165,7 @@ export function MasterView() {
     mutationFn: (v: { id: string; body: Record<string, unknown> }) =>
       api(`/api/site/geofences/${v.id}`, { method: 'PATCH', json: v.body }),
     onSuccess: () => {
-      toast.success(tr('Geofence diperbarui, langsung dipakai worker'))
+      toast.success(tr('Geofence diperbarui dan langsung berlaku'))
       void qc.invalidateQueries({ queryKey: ['master'] })
       void qc.invalidateQueries({ queryKey: ['geofences'] })
     },

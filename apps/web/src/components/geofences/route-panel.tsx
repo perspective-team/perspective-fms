@@ -366,7 +366,7 @@ export function RoutePanel({ editor: e, readOnly = false }: { editor: RouteEdito
               onClick={() => e.setPick('via')}
             >
               <Plus />
-              {tr('Tambah waypoint')}
+              {tr('Tambah titik lewat')}
             </Button>
           ) : null}
           {p.data ? (

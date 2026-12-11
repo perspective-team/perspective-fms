@@ -28,6 +28,11 @@ export async function fleets(): Promise<FleetRow[]> {
 export { TRAIL_GRID, type TrailRow } from '@fms/db'
 
 /** Jejak dump truck (rumus dan rollup per jam di `packages/db/src/repo/trail.ts`). */
-export async function trailSegments(from: Date, to: Date, fleetId: string | null): Promise<TrailRow[]> {
-  return loadTrail(db(), from, to, fleetId)
+export async function trailSegments(
+  from: Date,
+  to: Date,
+  fleetId: string | null,
+  cell = 1,
+): Promise<TrailRow[]> {
+  return loadTrail(db(), from, to, fleetId, cell)
 }

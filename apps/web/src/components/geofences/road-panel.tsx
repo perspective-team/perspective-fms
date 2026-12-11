@@ -161,7 +161,7 @@ export function useRoadEditor(roads: UseQueryResult<RoadsGeo>) {
         },
       }),
     onSuccess: async (r, f) => {
-      notify.success(tr('{0} disimpan, langsung dipakai worker dan simulator', r.roadCode))
+      notify.success(tr('{0} disimpan dan langsung berlaku', r.roadCode))
       // potongan pertama = ID ruas lama yang dipecah
       for (let i = 0; i < r.split.length; i += 2)
         notify.warning(tr('Ruas {0} dipecah di titik sambungan', r.split[i] ?? ''))
@@ -179,7 +179,7 @@ export function useRoadEditor(roads: UseQueryResult<RoadsGeo>) {
     mutationFn: (v: { id: string; patch: Record<string, unknown> }) =>
       api(`/api/site/roads/${v.id}`, { method: 'PATCH', json: v.patch }),
     onSuccess: async (_r, v) => {
-      notify.success(tr('{0} disimpan, langsung dipakai worker dan simulator', v.id))
+      notify.success(tr('{0} disimpan dan langsung berlaku', v.id))
       await invalidate()
     },
     onError: (e) => notify.error(errMsg(e, tr('Gagal menyimpan road'))),
@@ -570,7 +570,7 @@ export function RoadPanel({ editor: e, readOnly = false }: { editor: RoadEditor;
             <span>
               {tr('Aktif')}
               <span className="block text-label text-ink-3">
-                {tr('Nonaktif = tidak dipakai rute dan simulator')}
+                {tr('Kalau nonaktif, road ini tidak dipakai untuk rute')}
               </span>
             </span>
             <Switch

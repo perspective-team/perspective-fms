@@ -1,14 +1,17 @@
 'use client'
 
 import { fmtNumber, fmtPct } from '@fms/domain'
-import { useQuery } from '@tanstack/react-query'
-import { useCallback } from 'react'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { type ComponentProps, useCallback, useState } from 'react'
 import { Chart } from '@/components/charts/chart'
+import { DateTimeRange } from '@/components/shell/date-time-range'
+import { PeriodFilter, type PeriodPreset } from '@/components/shell/period-filter'
 import { ErrorState, LoadingRows } from '@/components/states/states'
 import { api } from '@/lib/api'
 import { tr } from '@/lib/i18n'
 
 type Stats = {
+  period: { label: string }
   categories: { code: string; name: string; count: number; hours: number }[]
   summary: { count: number; mttrMin: number | null; responseMin: number | null }
   mtbfH: number | null
@@ -27,14 +30,39 @@ function Tile({ label, value, unit }: { label: string; value: string; unit: stri
   )
 }
 
-/** Statistik breakdown 30 hari: MTTR, MTBF, respon, kategori terbanyak, unit dengan PA terendah. */
+/** Statistik breakdown per periode (shift ini, hari ini, 30 hari, atau satu tanggal): MTTR, MTBF, respon, kategori terbanyak, PA terendah. */
 export function BreakdownStats() {
+  const [period, setPeriod] = useState<PeriodPreset | 'custom'>('30d')
+  const [range, setRange] = useState<{ from: Date; to: Date } | null>(null)
+  const params = new URLSearchParams({ period })
+  if (period === 'custom' && range) {
+    params.set('fromAt', range.from.toISOString())
+    params.set('toAt', range.to.toISOString())
+  }
   const q = useQuery({
-    queryKey: ['breakdown-stats'],
-    queryFn: () => api<Stats>('/api/breakdowns/stats?period=30d'),
+    queryKey: ['breakdown-stats', params.toString()],
+    queryFn: () => api<Stats>(`/api/breakdowns/stats?${params}`),
     staleTime: 60_000,
+    placeholderData: keepPreviousData,
   })
   const d = q.data
+  const filter = (
+    <div className="flex flex-wrap items-center gap-2">
+      <PeriodFilter
+        // rentang dipilih: tidak ada tombol preset yang aktif
+        value={period === 'custom' ? ('' as PeriodPreset) : period}
+        onChange={setPeriod}
+        options={['shift', 'today', '30d']}
+      />
+      <DateTimeRange
+        value={period === 'custom' ? range : null}
+        onApply={(r) => {
+          setRange(r)
+          setPeriod('custom')
+        }}
+      />
+    </div>
+  )
   const build = useCallback(
     () => ({
       tooltip: { trigger: 'axis' },
@@ -53,11 +81,33 @@ export function BreakdownStats() {
     }),
     [d],
   )
-  if (q.isPending) return <LoadingRows rows={4} />
-  if (q.isError || !d) return <ErrorState message={q.error?.message ?? tr('Statistik gagal dimuat')} />
+  const title = d ? tr('Statistik: {0}', d.period.label) : tr('Statistik breakdown')
   return (
-    <section aria-label={tr('Statistik 30 hari')} className="flex flex-col gap-4">
-      <h2 className="text-section font-semibold text-ink">{tr('Statistik 30 hari')}</h2>
+    <section aria-label={title} className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-section font-semibold text-ink">{title}</h2>
+        {filter}
+      </div>
+      {q.isPending ? (
+        <LoadingRows rows={4} />
+      ) : q.isError || !d ? (
+        <ErrorState
+          message={q.error?.message ?? tr('Statistik gagal dimuat')}
+          onRetry={() => void q.refetch()}
+        />
+      ) : (
+        <StatsBody d={d} build={build} />
+      )}
+    </section>
+  )
+}
+
+function StatsBody({ d, build }: { d: Stats; build: ComponentProps<typeof Chart>['build'] }) {
+  return (
+    <>
+      {d.summary.count === 0 ? (
+        <p className="text-dense text-ink-3">{tr('Tidak ada breakdown di periode ini.')}</p>
+      ) : null}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Tile label="Breakdown" value={fmtNumber(d.summary.count)} unit="kejadian" />
         <Tile label="MTTR" value={fmtNumber((d.summary.mttrMin ?? 0) / 60, 1)} unit={tr('jam')} />
@@ -107,6 +157,6 @@ export function BreakdownStats() {
           </table>
         </div>
       </div>
-    </section>
+    </>
   )
 }
