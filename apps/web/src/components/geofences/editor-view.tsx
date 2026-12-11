@@ -183,7 +183,7 @@ export function EditorView({
 
   const features = useMemo(() => (gfq.data?.features ?? []) as Feature<Geometry, GfProps>[], [gfq.data])
   const selected = features.find((f) => f.properties.id === selectedId) ?? null
-  const gfGroups = useCollapsed('geofence', selected?.properties.type)
+  const gfGroups = useCollapsed('geofence', selected?.properties.type, false)
   // legenda cuma memuat tipe geofence yang benar-benar ada di peta
   const gfTypes = useMemo(
     () => GF_TYPES.filter((t) => features.some((f) => f.properties.type === t)),
@@ -1065,7 +1065,7 @@ export function EditorView({
                 tab === 'route' ? route.nodes : tab === 'road' && wp.selectedId ? [wp.selectedId] : []
               }
               onNodeClick={route.onNodeClick}
-              nodesDraggable={tab === 'road' && !readOnly && tool === 'select'}
+              nodesDraggable={tab === 'road' && !readOnly && mapTool === 'select'}
               onNodeMove={dropNode}
               onNodePick={(id) => {
                 road.select(null)

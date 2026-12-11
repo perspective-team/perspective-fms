@@ -81,7 +81,12 @@ test('tambah, pakai, nonaktifkan, hapus LIMESTONE', async ({ page }) => {
 
   // dipakai di pilihan editor geofence dan baris target Pengaturan
   await page.goto('/site/editor')
-  await page.getByRole('button', { name: /^Area Front EX-01/ }).click()
+  // grup geofence default tertutup: cari dulu (grup terbuka sendiri)
+  await page.getByLabel('Cari geofence').fill('Area Front EX-01')
+  await page
+    .getByRole('button', { name: /^Area Front EX-01/ })
+    .first()
+    .click()
   const select = page.getByLabel('Material')
   await expect(select.locator('option', { hasText: 'Batu gamping' })).toHaveCount(1)
   await page.goto('/settings?tab=targets')
@@ -93,7 +98,12 @@ test('tambah, pakai, nonaktifkan, hapus LIMESTONE', async ({ page }) => {
   await expect(page.getByText('Material disimpan, langsung dipakai').first()).toBeVisible()
   await expect(materialRow(page, 'LIMESTONE').getByText('Nonaktif')).toBeVisible()
   await page.goto('/site/editor')
-  await page.getByRole('button', { name: /^Area Front EX-01/ }).click()
+  // grup geofence default tertutup: cari dulu (grup terbuka sendiri)
+  await page.getByLabel('Cari geofence').fill('Area Front EX-01')
+  await page
+    .getByRole('button', { name: /^Area Front EX-01/ })
+    .first()
+    .click()
   await expect(page.getByLabel('Material').locator('option', { hasText: 'Batu gamping' })).toHaveCount(0)
   await page.goto('/settings?tab=targets')
   await expect(page.getByRole('region', { name: 'Target produksi' })).toBeVisible()

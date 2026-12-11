@@ -15,6 +15,15 @@ type MapLike = {
 }
 
 /** Dialog konfirmasi aplikasi (pengganti window.confirm): cek judul, klik tombol konfirmasi, tunggu tertutup. */
+/** Grup geofence default tertutup: cari lewat kotak cari (grup terbuka sendiri), lalu klik barisnya. */
+async function pickGeofence(page: import('@playwright/test').Page, name: string) {
+  await page.getByLabel('Cari geofence').fill(name)
+  await page
+    .getByRole('button', { name: new RegExp(`^${name}`) })
+    .first()
+    .click()
+}
+
 async function confirmDialog(page: import('@playwright/test').Page, title: string | RegExp, button: string) {
   const dialog = page.getByRole('alertdialog', { name: title })
   await expect(dialog).toBeVisible()
@@ -57,11 +66,11 @@ test('dispatcher: /site mode lihat, tombol ke editor', async ({ page }) => {
   await expect(page.getByRole('tab', { name: 'Geofence' })).toBeVisible()
   // tab ada di atas kolom kiri, daftar geofence per grup bisa dilipat
   await expect(page.locator('aside').first().getByRole('tab', { name: 'Geofence' })).toBeVisible()
+  // grup geofence default tertutup, klik header membuka
   const front = page.getByRole('region', { name: 'Loading point' })
-  await front.getByRole('button', { name: /^Loading point/ }).click()
   await expect(page.getByRole('button', { name: /^Area Front EX-01/ })).toBeHidden()
   await front.getByRole('button', { name: /^Loading point/ }).click()
-  await page.getByRole('button', { name: /^Area Front EX-01/ }).click()
+  await pickGeofence(page, 'Area Front EX-01')
   await expect(page.getByRole('heading', { name: 'Area Front EX-01' })).toBeVisible()
   await expect(page.getByLabel('Nama')).toHaveCount(0)
   // mode lihat: Esc dan klik peta tidak membuka editor
@@ -112,7 +121,7 @@ test('Site Monitoring: tab Road dan Rambu & STA tanpa tombol ubah', async ({ pag
 test('editor: seret sudut kotak mengubah ukuran polygon (tanpa simpan)', async ({ page }) => {
   await login(page, 'dispatcher')
   await page.goto('/site/editor')
-  await page.getByRole('button', { name: /^Area Front EX-01/ }).click()
+  await pickGeofence(page, 'Area Front EX-01')
   await page.getByRole('button', { name: 'Ubah bentuk' }).click()
   const luas = page.getByText(/luas [\d.,]+ ha/)
   await expect(luas).toBeVisible()
@@ -153,7 +162,7 @@ test('Site Editor: grup Destination dan kotak terkunci', async ({ page }) => {
   await page.goto('/site/editor')
   const group = page.getByRole('region', { name: 'Destination' })
   await expect(group).toBeVisible()
-  await group.getByRole('button', { name: /^Destination Area Front EX-01/ }).click()
+  await pickGeofence(page, 'Destination Area Front EX-01')
   await expect(page.getByLabel('Tipe')).toBeDisabled()
   await expect(page.getByText('Area kerja: Area Front EX-01')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Hapus' })).toHaveCount(0)
@@ -163,8 +172,9 @@ test('Site Editor: grup Destination dan kotak terkunci', async ({ page }) => {
 test('Site Editor: area front punya tombol buat ulang, label Dumping point', async ({ page }) => {
   await login(page, 'dispatcher')
   await page.goto('/site/editor')
-  await page.getByRole('button', { name: /^Area Front EX-01/ }).click()
+  await pickGeofence(page, 'Area Front EX-01')
   await expect(page.getByRole('button', { name: 'Buat ulang dari road masuk' })).toBeVisible()
+  await page.getByLabel('Cari geofence').fill('')
   await expect(page.getByRole('region', { name: 'Dumping point' })).toBeVisible()
   // opsi destination tidak ada di pilihan tipe geofence lain
   await expect(page.getByLabel('Tipe').locator('option[value="destination"]')).toHaveCount(0)
@@ -173,7 +183,7 @@ test('Site Editor: area front punya tombol buat ulang, label Dumping point', asy
 test('Site Editor: buat ulang kotak destination dari jalan masuk (konfirmasi)', async ({ page }) => {
   await login(page, 'dispatcher')
   await page.goto('/site/editor')
-  await page.getByRole('button', { name: /^Area Front EX-01/ }).click()
+  await pickGeofence(page, 'Area Front EX-01')
   const res = page.waitForResponse((r) => r.url().endsWith('/api/site/geofences/GF-LZ-01/destination'))
   await page.getByRole('button', { name: 'Buat ulang dari road masuk' }).click()
   await confirmDialog(page, 'Buat ulang kotak destination?', 'Buat ulang')
@@ -233,7 +243,7 @@ test('Site Monitoring: kotak destination tampil di peta, tanpa tombol', async ({
   await login(page, 'dispatcher')
   await page.goto('/site')
   await expect(page.getByRole('region', { name: 'Destination' })).toBeVisible()
-  await page.getByRole('button', { name: /^Area Front EX-01/ }).click()
+  await pickGeofence(page, 'Area Front EX-01')
   await expect(page.getByRole('button', { name: 'Buat ulang dari road masuk' })).toHaveCount(0)
   // baca data sumber, bukan tile: querySourceFeatures kosong selama tile belum termuat (flaky)
   await expect

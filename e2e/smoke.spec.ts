@@ -92,7 +92,12 @@ test('editor geofence: daftar, peta, dan form terbuka', async ({ page }) => {
   await login(page)
   await page.goto('/site/editor')
   await expect(page.locator('canvas.maplibregl-canvas')).toBeVisible()
-  await page.getByRole('button', { name: /^Area Front EX-01/ }).click()
+  // grup geofence default tertutup: cari dulu (grup terbuka sendiri)
+  await page.getByLabel('Cari geofence').fill('Area Front EX-01')
+  await page
+    .getByRole('button', { name: /^Area Front EX-01/ })
+    .first()
+    .click()
   await expect(page.getByLabel('Nama')).toHaveValue('Area Front EX-01')
   await page.getByRole('tab', { name: 'Rute' }).click()
   await expect(page.getByRole('button', { name: 'Rute baru' })).toBeVisible()
