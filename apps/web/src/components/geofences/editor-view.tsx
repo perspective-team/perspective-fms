@@ -9,6 +9,8 @@ import {
   FileUp,
   Hexagon,
   Map as MapIcon,
+  Maximize2,
+  Minimize2,
   MousePointer2,
   Pencil,
   PencilRuler,
@@ -34,6 +36,7 @@ import { ApiError, api } from '@/lib/api'
 import { tr } from '@/lib/i18n'
 import { useMaterials } from '@/lib/materials'
 import { type TrailHours, useGeofences, useRoads, useSiteMeta, useTrail } from '@/lib/queries'
+import { useStored } from '@/lib/use-stored'
 import { cn } from '@/lib/utils'
 import { BasemapPanel } from './basemap-panel'
 import { type Draft, draftFromFeature, stopNodeOptions, toPolygon } from './draw'
@@ -44,7 +47,7 @@ import { GeofenceInfo } from './geofence-info'
 import * as hist from './history'
 import { GF_TYPE_DOT, GF_TYPE_LABEL, GF_TYPES, type GfProps } from './labels'
 import { ListGroup, useCollapsed } from './list-group'
-import { MapLayers } from './map-layers'
+import { MapLayers, TrailButton } from './map-layers'
 import { notify } from './notify'
 import { OverlayPanel, useOverlayImport } from './overlay-panel'
 import { RoadDrawBar, RoadList, RoadPanel, useRoadEditor } from './road-panel'
@@ -119,6 +122,12 @@ export function EditorView({
   const [tab, setTab] = useState<Tab>('geofence')
   const [tool, setTool] = useState<Tool>('select')
   const [mode, setMode] = useState<Mode>({ kind: 'idle' })
+  // peta diperluas: panel kiri + kanan disembunyikan (tetap terpasang supaya isian tidak hilang)
+  const [wide, setWide] = useStored('fms:site-editor-wide', false)
+  // mulai gambar/ubah geofence butuh form di panel kanan: panel muncul lagi sendiri
+  useEffect(() => {
+    if (mode.kind !== 'idle') setWide(false)
+  }, [mode.kind, setWide])
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [draft, setDraft] = useState<Draft | null>(null)
   /** undo/redo bentuk geofence yang sedang digambar atau diubah; dikosongkan tiap ganti geofence/mode */
@@ -693,9 +702,14 @@ export function EditorView({
   }
 
   return (
-    <div className="absolute inset-0 grid grid-cols-[300px_minmax(0,1fr)_340px] grid-rows-[auto_minmax(0,1fr)] bg-bg">
+    <div
+      className={cn(
+        'absolute inset-0 grid grid-rows-[auto_minmax(0,1fr)] bg-bg',
+        wide ? 'grid-cols-[minmax(0,1fr)]' : 'grid-cols-[300px_minmax(0,1fr)_340px]',
+      )}
+    >
       {/* bar atas */}
-      <div className="col-span-3 flex flex-wrap items-end gap-x-4 border-b border-line px-4 pt-3">
+      <div className="col-span-full flex flex-wrap items-end gap-x-4 border-b border-line px-4 pt-3">
         <div className="pb-3">
           <h1 className="text-title font-semibold text-ink">
             {readOnly ? tr('Site Monitoring') : tr('Site Editor')}
@@ -717,7 +731,7 @@ export function EditorView({
       </div>
 
       {/* kiri: tab di atas kolom yang isinya diaturnya (daftar kiri + panel kanan) */}
-      <aside className="flex min-h-0 flex-col border-r border-line bg-surface-1">
+      <aside className={cn('flex min-h-0 flex-col border-r border-line bg-surface-1', wide && 'hidden')}>
         <Tabs
           value={tab}
           onValueChange={(v) => switchTab(v as Tab)}
@@ -968,7 +982,7 @@ export function EditorView({
         )}
       </aside>
 
-      {/* peta: lapisan & legenda menempel di kiri peta (tidak menutupi peta), peta menyesuaikan lebar sendiri */}
+      {/* peta: tampilan peta menempel di kiri peta (tidak menutupi peta), peta menyesuaikan lebar sendiri */}
       <div className="flex min-h-0 min-w-0">
         <MapLayers
           showSta={showSta}
@@ -980,19 +994,36 @@ export function EditorView({
           gfTypes={gfTypes}
           inactiveRoads={inactiveRoads}
           showRoute={tab === 'route' && route.line != null}
-          trail={
-            readOnly
-              ? undefined
-              : {
-                  hours: trailHours,
-                  fleetId: trailFleet,
-                  onHours: setTrailHours,
-                  onFleet: setTrailFleet,
-                  query: trail,
-                }
-          }
         />
         <div className="relative min-h-0 min-w-0 flex-1">
+          {/* kanan atas peta: jejak hauler (Site Editor saja) + perluas peta */}
+          <div className="absolute top-3 right-3 z-10 flex items-center gap-2">
+            {readOnly ? null : (
+              <TrailButton
+                hours={trailHours}
+                fleetId={trailFleet}
+                onHours={setTrailHours}
+                onFleet={setTrailFleet}
+                query={trail}
+              />
+            )}
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              aria-pressed={wide}
+              aria-label={wide ? tr('Tampilkan panel') : tr('Perluas peta')}
+              title={tr('Sembunyikan panel kiri dan kanan supaya peta lebih luas')}
+              onClick={() => setWide(!wide)}
+              className="shadow-sm"
+            >
+              {wide ? <Minimize2 /> : <Maximize2 />}
+              {/* panel tersembunyi = peta sudah lebar, teks selalu muat */}
+              <span className={cn(!wide && 'hidden min-[1500px]:inline')}>
+                {wide ? tr('Tampilkan panel') : tr('Perluas peta')}
+              </span>
+            </Button>
+          </div>
           {meta.data ? (
             <EditorMap
               meta={meta.data}
@@ -1146,7 +1177,7 @@ export function EditorView({
       </div>
 
       {/* kanan */}
-      <aside className="min-h-0 border-l border-line bg-surface-1">
+      <aside className={cn('min-h-0 border-l border-line bg-surface-1', wide && 'hidden')}>
         {tab === 'map' ? (
           <OverlayPanel editor={overlay} onView={viewBounds} />
         ) : tab === 'route' ? (

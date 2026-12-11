@@ -95,7 +95,7 @@ test('upload GeoPDF, pakai, desain pit DXF, kembali ke peta bawaan', async ({ pa
   const saved = page.getByRole('region', { name: 'Desain pit tersimpan' })
   await expect(saved.getByRole('listitem').filter({ hasText: DESIGN })).toBeVisible()
   await expect(saved.getByRole('switch', { name: `Tampilkan ${DESIGN}` })).toBeChecked()
-  const strip = page.getByRole('button', { name: 'Lapisan & legenda' })
+  const strip = page.getByRole('button', { name: 'Tampilan peta' })
   if (await strip.isVisible().catch(() => false)) await strip.click()
   await expect(
     page.getByRole('group', { name: 'Lapisan peta' }).getByRole('switch', { name: 'Desain pit' }),

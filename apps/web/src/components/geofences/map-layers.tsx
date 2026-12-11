@@ -1,8 +1,9 @@
 'use client'
 
-import { Hexagon, Layers, PanelLeftClose, RefreshCw } from 'lucide-react'
+import { Footprints, Hexagon, Layers, PanelLeftClose, RefreshCw } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Switch } from '@/components/ui/switch'
 import { tr } from '@/lib/i18n'
 import { type TrailHours, useFleets, type useTrail } from '@/lib/queries'
@@ -44,9 +45,10 @@ const SWATCH_TRAIL = (
 )
 
 /**
- * Lapisan & legenda peta Site Editor dan `/site`: panel menempel di kiri peta (tidak menutupi peta).
- * Tersembunyi = strip tegak tipis; terbuka = sakelar lapisan (STA, rambu, jejak hauler di Site Editor) dengan
+ * Tampilan peta Site Editor dan `/site`: panel menempel di kiri peta (tidak menutupi peta).
+ * Tersembunyi = strip tegak tipis; terbuka = sakelar lapisan (STA, rambu, desain pit) dengan
  * contoh warnanya, lalu legenda yang cuma memuat yang memang tergambar. Buka/tutup diingat per browser.
+ * Jejak hauler punya tombol sendiri di atas peta (`TrailButton`).
  */
 export function MapLayers({
   showSta,
@@ -55,7 +57,6 @@ export function MapLayers({
   onSigns,
   showDesign,
   onDesign,
-  trail,
   gfTypes,
   inactiveRoads,
   showRoute,
@@ -69,7 +70,6 @@ export function MapLayers({
   onSigns: (v: boolean) => void
   showDesign: boolean
   onDesign: (v: boolean) => void
-  trail?: TrailControl
   /** tipe geofence yang ada di peta */
   gfTypes: readonly GfType[]
   /** tab Rute: garis rute tergambar */
@@ -84,14 +84,14 @@ export function MapLayers({
         <button
           type="button"
           aria-expanded={false}
-          aria-label={tr('Lapisan & legenda')}
-          title={tr('Tampilkan lapisan & legenda')}
+          aria-label={tr('Tampilan peta')}
+          title={tr('Tampilkan pilihan tampilan peta')}
           onClick={() => setOpen(true)}
           className="flex w-full flex-col items-center gap-2 py-3 text-label font-medium text-ink-2 hover:bg-surface-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-accent-line"
         >
           <Layers className="size-4 shrink-0" aria-hidden />
           <span aria-hidden className="[writing-mode:vertical-rl]">
-            {tr('Lapisan & legenda')}
+            {tr('Tampilan peta')}
           </span>
         </button>
       </div>
@@ -99,19 +99,19 @@ export function MapLayers({
   return (
     <aside
       id="site-map-panel"
-      aria-label={tr('Lapisan & legenda')}
+      aria-label={tr('Tampilan peta')}
       className={cn('flex w-60 shrink-0 flex-col border-r border-line bg-surface-1', className)}
     >
       <div className="flex items-center gap-2 border-b border-line-subtle py-1.5 pr-1 pl-3">
         <Layers className="size-4 text-ink-2" aria-hidden />
-        <p className="flex-1 text-label font-semibold text-ink-2">{tr('Lapisan & legenda')}</p>
+        <p className="flex-1 text-label font-semibold text-ink-2">{tr('Tampilan peta')}</p>
         <Button
           type="button"
           size="icon-sm"
           variant="ghost"
           aria-expanded
           aria-controls="site-map-panel"
-          aria-label={tr('Sembunyikan lapisan & legenda')}
+          aria-label={tr('Sembunyikan tampilan peta')}
           title={tr('Sembunyikan')}
           onClick={() => setOpen(false)}
         >
@@ -148,7 +148,6 @@ export function MapLayers({
             checked={showDesign}
             onChange={onDesign}
           />
-          {trail ? <TrailRows {...trail} /> : null}
         </fieldset>
         <p className="mt-2 border-t border-line-subtle px-1 pt-2 pb-1 text-label font-medium text-ink-3">
           {tr('Legenda')}
@@ -220,69 +219,99 @@ function LayerSwitch({
   )
 }
 
-function TrailRows({ hours, fleetId, onHours, onFleet, query }: TrailControl) {
+/**
+ * Tombol "Jejak hauler" di atas peta Site Editor: klik membuka menu kecil (sakelar, periode, fleet).
+ * Menu tertutup sendiri saat klik di luar, jadi tidak menghalangi peta; garis tetap tampil selama sakelar on.
+ */
+export function TrailButton({
+  hours,
+  fleetId,
+  onHours,
+  onFleet,
+  query,
+  className,
+}: TrailControl & { className?: string }) {
   const fleets = useFleets()
   // periode terakhir diingat supaya sakelar on lagi kembali ke pilihan sebelumnya
   const [period, setPeriod] = useState<Exclude<TrailHours, 0>>(8)
   const on = hours > 0
   return (
-    <>
-      <LayerSwitch
-        id="layer-trail"
-        label={tr('Jejak')}
-        hint={tr('Jejak hauler, tebal = sering dilewati')}
-        swatch={SWATCH_TRAIL}
-        checked={on}
-        onChange={(v) => onHours(v ? period : 0)}
-      />
-      {on ? (
-        <div className="mt-1 border-t border-line-subtle px-1 pt-2">
-          <div className="flex items-center gap-1.5">
-            <select
-              aria-label={tr('Periode jejak')}
-              value={hours}
-              onChange={(e) => {
-                const h = Number(e.target.value) as Exclude<TrailHours, 0>
-                setPeriod(h)
-                onHours(h)
-              }}
-              className={SELECT}
-            >
-              <option value={1}>{tr('1 jam')}</option>
-              <option value={8}>{tr('8 jam')}</option>
-              <option value={24}>{tr('24 jam')}</option>
-            </select>
-            <select
-              aria-label={tr('Fleet jejak')}
-              value={fleetId}
-              onChange={(e) => onFleet(e.target.value)}
-              className={cn(SELECT, 'min-w-0 flex-1')}
-            >
-              <option value="">{tr('Semua fleet')}</option>
-              {(fleets.data ?? [])
-                .filter((f) => f.isActive || f.id === fleetId)
-                .map((f) => (
-                  <option key={f.id} value={f.id}>
-                    {f.name}
-                  </option>
-                ))}
-            </select>
-            <Button
-              type="button"
-              size="icon-sm"
-              variant="ghost"
-              aria-label={tr('Muat ulang')}
-              title={tr('Muat ulang')}
-              disabled={query.isFetching}
-              onClick={() => void query.refetch()}
-            >
-              <RefreshCw className={cn(query.isFetching && 'animate-spin')} />
-            </Button>
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button
+          type="button"
+          size="sm"
+          variant="secondary"
+          aria-label={tr('Jejak hauler')}
+          title={tr('Jejak hauler, tebal = sering dilewati')}
+          className={cn('shadow-sm', on && 'border-accent-line text-accent-text', className)}
+        >
+          <Footprints />
+          {/* layar sempit: ikon saja, supaya tidak menutupi toolbar gambar di kiri atas */}
+          <span className="hidden min-[1500px]:inline">{tr('Jejak hauler')}</span>
+          {on ? (
+            <span className="hidden text-label text-ink-2 min-[1500px]:inline">{tr('{0} jam', hours)}</span>
+          ) : null}
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-80 p-2">
+        <LayerSwitch
+          id="layer-trail"
+          label={tr('Tampilkan jejak hauler')}
+          hint={tr('Jejak hauler, tebal = sering dilewati')}
+          swatch={SWATCH_TRAIL}
+          checked={on}
+          onChange={(v) => onHours(v ? period : 0)}
+        />
+        {on ? (
+          <div className="mt-1 border-t border-line-subtle px-1 pt-2">
+            <div className="flex items-center gap-1.5">
+              <select
+                aria-label={tr('Periode jejak')}
+                value={hours}
+                onChange={(e) => {
+                  const h = Number(e.target.value) as Exclude<TrailHours, 0>
+                  setPeriod(h)
+                  onHours(h)
+                }}
+                className={SELECT}
+              >
+                <option value={1}>{tr('1 jam')}</option>
+                <option value={8}>{tr('8 jam')}</option>
+                <option value={24}>{tr('24 jam')}</option>
+              </select>
+              <select
+                aria-label={tr('Fleet jejak')}
+                value={fleetId}
+                onChange={(e) => onFleet(e.target.value)}
+                className={cn(SELECT, 'min-w-0 flex-1')}
+              >
+                <option value="">{tr('Semua fleet')}</option>
+                {(fleets.data ?? [])
+                  .filter((f) => f.isActive || f.id === fleetId)
+                  .map((f) => (
+                    <option key={f.id} value={f.id}>
+                      {f.name}
+                    </option>
+                  ))}
+              </select>
+              <Button
+                type="button"
+                size="icon-sm"
+                variant="ghost"
+                aria-label={tr('Muat ulang')}
+                title={tr('Muat ulang')}
+                disabled={query.isFetching}
+                onClick={() => void query.refetch()}
+              >
+                <RefreshCw className={cn(query.isFetching && 'animate-spin')} />
+              </Button>
+            </div>
+            <TrailStatus query={query} />
           </div>
-          <TrailStatus query={query} />
-        </div>
-      ) : null}
-    </>
+        ) : null}
+      </PopoverContent>
+    </Popover>
   )
 }
 
