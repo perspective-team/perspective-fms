@@ -28,7 +28,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { LoadBadge } from '@/components/live/load-badge'
 import { Badge } from '@/components/live/status-badge'
-import { ErrorState, LoadingRows } from '@/components/states/states'
+import { EmptyState, ErrorState, LoadingRows } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -56,9 +56,11 @@ import { ORDER_STATUS_LABEL, ORDER_TONE, type OrderLite, orderText } from '@/lib
 import { useOperators } from '@/lib/queries'
 import { ACTIVITY_LABEL, STATUS_DOT, STATUS_LABEL, STATUS_TONE } from '@/lib/status'
 import { cn } from '@/lib/utils'
+import { filterFleetTrucks, matchesText } from './fleet-search'
 import { MatchFactorGauge } from './mf-gauge'
 import { OutTrucksNote } from './out-trucks-note'
 import { ReplacementSheet } from './replacement-sheet'
+import { SearchBox, useSearchQuery } from './search-box'
 import { truckBadges } from './truck-badges'
 
 type Fleet = {
@@ -120,6 +122,10 @@ export function DispatchBoard() {
   const names = useMemo(() => new Map((operators.data ?? []).map((o) => [o.id, o.name])), [operators.data])
   // cuma status: posisi/speed baru tiap detik tidak membuat papan render ulang
   const stOf = useUnitsField('st')
+  // operator live per unit cuma untuk pencarian, berubah saat login/logout saja
+  const opIdOf = useUnitsField('operatorId')
+  const loggedInOf = useUnitsField('loggedIn')
+  const [search, setSearch] = useSearchQuery()
   const kpiFleets = useLive((s) => s.kpi?.fleets)
   const [move, setMove] = useState<{ unitId: string; to: string | null } | null>(null)
   const [activate, setActivate] = useState<Fleet | null>(null)
@@ -233,9 +239,31 @@ export function DispatchBoard() {
   }
 
   const columns = [...data.fleets.filter((f) => f.isActive), ...data.fleets.filter((f) => !f.isActive)]
+  // nama operator yang sama dengan yang tampil di kartu truk
+  const truckFields = (t: Truck) => [
+    t.id,
+    liveOperator({
+      loggedIn: loggedInOf[t.id],
+      operatorId: opIdOf[t.id],
+      names,
+      rosterName: crew === 'A' ? t.crewAName : t.crewBName,
+    }).name,
+  ]
+  const shownColumns = columns.flatMap((f) => {
+    const shown = filterFleetTrucks(
+      search,
+      [f.id, f.name, f.materialName, f.loadName, f.dumpName, f.pitName],
+      trucksIn(f.id),
+      truckFields,
+    )
+    return shown ? [{ f, shown }] : []
+  })
+  const unassignedShown = trucksIn(null).filter((t) => matchesText(search, truckFields(t)))
+  const noMatch = search.trim() !== '' && shownColumns.length === 0 && unassignedShown.length === 0
 
   return (
     <div className="flex flex-col gap-4">
+      <SearchBox value={search} onChange={setSearch} label={tr('Cari fleet, truk, atau operator')} />
       {data.suggestions.map((s) => (
         <section
           key={s.id}
@@ -274,186 +302,209 @@ export function DispatchBoard() {
         </section>
       ))}
 
-      <div className="flex gap-3 overflow-x-auto pb-2">
-        {columns.map((f) => {
-          const trucks = trucksIn(f.id)
-          // truk breakdown/maintenance tetap tampil di kolom, tapi tidak dihitung di MF (sama dengan worker)
-          const { out } = splitWorkingTrucks(
-            trucks.map((t) => t.id),
-            (id) => stOf[id],
-          )
-          // excavator tidak dipantau (fleet dikunci front): MF dari truk yang bekerja saja
-          const fig = figure(f, f.isActive ? trucks.length - out.length : 0)
-          const band = classifyMatchFactor(fig.mf)
-          const measured = kpiFleets?.find((k) => k.id === f.id)
-          return (
-            <section
-              key={f.id}
-              aria-label={f.name}
-              onDragOver={(e) => {
-                if (!f.isActive) return
-                e.preventDefault()
-                setDragOver(f.id)
-              }}
-              onDragLeave={() => setDragOver(null)}
-              onDrop={f.isActive ? drop(f.id) : undefined}
-              className={cn(
-                'flex w-[256px] shrink-0 flex-col rounded-control border bg-surface-1',
-                dragOver === f.id ? 'border-accent-line' : 'border-line',
-                !f.isActive && 'opacity-80',
-              )}
-            >
-              <header className="flex flex-col gap-1 border-b border-line p-3">
-                <span className="text-label text-ink-3">{tr('Front loading')}</span>
-                <h2
-                  className="stretch-condensed truncate text-section font-semibold text-ink"
-                  title={f.loadName}
-                >
-                  {f.loadName}
-                </h2>
-                <span className="truncate text-label text-ink-2">{f.name}</span>
-                {f.pitName ? (
-                  <span className="inline-flex items-center gap-1 self-start text-label font-medium text-ink">
-                    <MapPin className="size-3.5 shrink-0 text-ink-2" aria-hidden />
-                    {tr('Front {0}', f.pitName)}
-                  </span>
-                ) : null}
-                <dl className="mt-1 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-0.5 text-label">
-                  <dt className="text-ink-3">{tr('Material')}</dt>
-                  <dd className="text-ink">{f.materialName}</dd>
-                  <dt className="text-ink-3">{tr('Dumping point')}</dt>
-                  <dd className="text-ink">{f.dumpName ?? '-'}</dd>
-                  <dt className="text-ink-3">{tr('Jarak angkut')}</dt>
-                  <dd className="tabular text-ink">{f.haulKm ? `${fmtNumber(f.haulKm, 1)} km` : '-'}</dd>
-                  {f.isActive ? (
-                    <>
-                      <dt className="text-ink-3">{tr('Produksi shift')}</dt>
-                      <dd className="tabular text-ink">
-                        {tr(
-                          '{0} {1}, {2} rit',
-                          fmtNumber(measured?.volume ?? 0),
-                          f.materialUnit,
-                          measured?.ritase ?? 0,
-                        )}
-                      </dd>
-                    </>
-                  ) : null}
-                </dl>
-                {f.isActive ? (
-                  <div className="mt-1 flex items-end gap-3 border-t border-line-subtle pt-2">
-                    <MatchFactorGauge value={fig.mf} />
-                    <div className="flex flex-col pb-1">
-                      <span
-                        className={cn(
-                          'tabular text-section font-semibold',
-                          band === 'balanced'
-                            ? 'text-st-operating'
-                            : band === 'over'
-                              ? 'text-st-delay'
-                              : 'text-sev-serious',
-                        )}
-                      >
-                        MF {fmtNumber(fig.mf, 2)}
-                      </span>
-                      <span className="text-label text-ink-2">
-                        {band === 'over'
-                          ? tr('Kelebihan truk')
-                          : band === 'under'
-                            ? tr('Gantung (kurang truk)')
-                            : band === 'balanced'
-                              ? tr('Seimbang')
-                              : tr('Tanpa truk')}
-                      </span>
-                      <span className="tabular text-label text-ink-3">
-                        {tr(
-                          'Antri {0} mnt/rit',
-                          fmtNumber(measured && measured.ritase >= 3 ? measured.queueMin : fig.queueMin, 1),
-                        )}
-                      </span>
-                    </div>
-                  </div>
-                ) : null}
-                {f.isActive ? <OutTrucksNote ids={out} /> : null}
-                {f.isActive ? null : (
-                  <Button size="sm" className="mt-1 self-start" onClick={() => setActivate(f)}>
-                    <Power /> {tr('Aktifkan fleet')}
-                  </Button>
-                )}
-              </header>
-              <div className="flex min-h-[200px] flex-1 flex-col gap-1.5 p-2">
-                {trucks.length ? (
-                  <span className="px-1 text-label text-ink-3">{tr('Hauler ({0})', trucks.length)}</span>
-                ) : null}
-                {trucks.map((t) => (
-                  <TruckCard
-                    key={t.id}
-                    t={t}
-                    unit={f.materialUnit}
-                    payload={nominalPayload(payloadRows, t.modelId, f.materialCode).payload}
-                    crew={crew}
-                    names={names}
-                    order={pendingBy.get(t.id)}
-                    highlighted={focus === t.id}
-                    onCommand={(body) => order.mutate({ unitId: t.id, ...body })}
-                    busy={
-                      order.isPending && (order.variables as { unitId?: string } | undefined)?.unitId === t.id
-                    }
-                    onReplace={() => setReplaceFor(t.id)}
-                  />
-                ))}
-                {f.isActive && trucks.length === 0 ? (
-                  <p className="p-2 text-label text-ink-3">{tr('Geser truk ke sini untuk mulai.')}</p>
-                ) : null}
-              </div>
-              {f.isActive && trucks.length === 0 ? (
-                <button
-                  type="button"
-                  disabled={fleetAction.isPending}
-                  onClick={() => fleetAction.mutate({ id: f.id, action: 'deactivate' })}
-                  className="m-2 text-left text-label text-ink-3 hover:text-ink"
-                >
-                  {tr('Nonaktifkan fleet')}
-                </button>
-              ) : null}
-            </section>
-          )
-        })}
-
-        <section
-          aria-label={tr('Tanpa assignment')}
-          onDragOver={(e) => {
-            e.preventDefault()
-            setDragOver('none')
-          }}
-          onDragLeave={() => setDragOver(null)}
-          onDrop={drop(null)}
-          className={cn(
-            'flex w-[236px] shrink-0 flex-col rounded-control border border-dashed bg-surface-1',
-            dragOver === 'none' ? 'border-accent-line' : 'border-line',
+      {noMatch ? (
+        <EmptyState
+          icon={Search}
+          title={tr('Tidak ada fleet atau truk yang cocok')}
+          description={tr(
+            'Kata cari tidak cocok dengan fleet, alat muat, truk, operator, material, atau lokasi.',
           )}
-        >
-          <header className="border-b border-line p-3">
-            <h2 className="text-section font-semibold text-ink">{tr('Tanpa assignment')}</h2>
-            <p className="text-label text-ink-2">{tr('Standby atau parkir')}</p>
-          </header>
-          <div className="flex flex-col gap-1.5 p-2">
-            {trucksIn(null).map((t) => (
-              <TruckCard
-                key={t.id}
-                t={t}
-                crew={crew}
-                names={names}
-                order={pendingBy.get(t.id)}
-                highlighted={focus === t.id}
-                onCommand={(body) => order.mutate({ unitId: t.id, ...body })}
-                busy={
-                  order.isPending && (order.variables as { unitId?: string } | undefined)?.unitId === t.id
-                }
-              />
-            ))}
-          </div>
-        </section>
-      </div>
+          action={
+            <Button variant="secondary" size="sm" onClick={() => setSearch('')}>
+              {tr('Hapus filter')}
+            </Button>
+          }
+        />
+      ) : (
+        // Layar cukup tinggi: papan setinggi area konten dan scroll sendiri, supaya kartu info fleet
+        // bisa sticky (overflow-x-auto memutus sticky terhadap scroll halaman). Layar pendek: seperti biasa,
+        // kartu info terlalu tinggi untuk ditahan di atas.
+        <div className="flex gap-3 overflow-x-auto pb-2 [@media(min-height:720px)]:max-h-[calc(100dvh-52px)] [@media(min-height:720px)]:overflow-y-auto">
+          {shownColumns.map(({ f, shown }) => {
+            const trucks = trucksIn(f.id)
+            // truk breakdown/maintenance tetap tampil di kolom, tapi tidak dihitung di MF (sama dengan worker)
+            const { out } = splitWorkingTrucks(
+              trucks.map((t) => t.id),
+              (id) => stOf[id],
+            )
+            // excavator tidak dipantau (fleet dikunci front): MF dari truk yang bekerja saja
+            const fig = figure(f, f.isActive ? trucks.length - out.length : 0)
+            const band = classifyMatchFactor(fig.mf)
+            const measured = kpiFleets?.find((k) => k.id === f.id)
+            return (
+              <section
+                key={f.id}
+                aria-label={f.name}
+                onDragOver={(e) => {
+                  if (!f.isActive) return
+                  e.preventDefault()
+                  setDragOver(f.id)
+                }}
+                onDragLeave={() => setDragOver(null)}
+                onDrop={f.isActive ? drop(f.id) : undefined}
+                className={cn(
+                  'flex w-[256px] shrink-0 flex-col rounded-control border bg-surface-1',
+                  dragOver === f.id ? 'border-accent-line' : 'border-line',
+                  !f.isActive && 'opacity-80',
+                )}
+              >
+                <header className="flex flex-col gap-1 rounded-t-control border-b border-line bg-surface-1 p-3 [@media(min-height:720px)]:sticky [@media(min-height:720px)]:top-0 [@media(min-height:720px)]:z-10">
+                  <span className="text-label text-ink-3">{tr('Front loading')}</span>
+                  <h2
+                    className="stretch-condensed truncate text-section font-semibold text-ink"
+                    title={f.loadName}
+                  >
+                    {f.loadName}
+                  </h2>
+                  <span className="truncate text-label text-ink-2">{f.name}</span>
+                  {f.pitName ? (
+                    <span className="inline-flex items-center gap-1 self-start text-label font-medium text-ink">
+                      <MapPin className="size-3.5 shrink-0 text-ink-2" aria-hidden />
+                      {tr('Front {0}', f.pitName)}
+                    </span>
+                  ) : null}
+                  <dl className="mt-1 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-0.5 text-label">
+                    <dt className="text-ink-3">{tr('Material')}</dt>
+                    <dd className="text-ink">{f.materialName}</dd>
+                    <dt className="text-ink-3">{tr('Dumping point')}</dt>
+                    <dd className="text-ink">{f.dumpName ?? '-'}</dd>
+                    <dt className="text-ink-3">{tr('Jarak angkut')}</dt>
+                    <dd className="tabular text-ink">{f.haulKm ? `${fmtNumber(f.haulKm, 1)} km` : '-'}</dd>
+                    {f.isActive ? (
+                      <>
+                        <dt className="text-ink-3">{tr('Produksi shift')}</dt>
+                        <dd className="tabular text-ink">
+                          {tr(
+                            '{0} {1}, {2} rit',
+                            fmtNumber(measured?.volume ?? 0),
+                            f.materialUnit,
+                            measured?.ritase ?? 0,
+                          )}
+                        </dd>
+                      </>
+                    ) : null}
+                  </dl>
+                  {f.isActive ? (
+                    <div className="mt-1 flex items-end gap-3 border-t border-line-subtle pt-2">
+                      <MatchFactorGauge value={fig.mf} />
+                      <div className="flex flex-col pb-1">
+                        <span
+                          className={cn(
+                            'tabular text-section font-semibold',
+                            band === 'balanced'
+                              ? 'text-st-operating'
+                              : band === 'over'
+                                ? 'text-st-delay'
+                                : 'text-sev-serious',
+                          )}
+                        >
+                          MF {fmtNumber(fig.mf, 2)}
+                        </span>
+                        <span className="text-label text-ink-2">
+                          {band === 'over'
+                            ? tr('Kelebihan truk')
+                            : band === 'under'
+                              ? tr('Gantung (kurang truk)')
+                              : band === 'balanced'
+                                ? tr('Seimbang')
+                                : tr('Tanpa truk')}
+                        </span>
+                        <span className="tabular text-label text-ink-3">
+                          {tr(
+                            'Antri {0} mnt/rit',
+                            fmtNumber(measured && measured.ritase >= 3 ? measured.queueMin : fig.queueMin, 1),
+                          )}
+                        </span>
+                      </div>
+                    </div>
+                  ) : null}
+                  {f.isActive ? <OutTrucksNote ids={out} /> : null}
+                  {f.isActive ? null : (
+                    <Button size="sm" className="mt-1 self-start" onClick={() => setActivate(f)}>
+                      <Power /> {tr('Aktifkan fleet')}
+                    </Button>
+                  )}
+                </header>
+                <div className="flex min-h-[200px] flex-1 flex-col gap-1.5 p-2">
+                  {trucks.length ? (
+                    <span className="px-1 text-label text-ink-3">
+                      {shown.length < trucks.length
+                        ? tr('Hauler ({0} dari {1})', shown.length, trucks.length)
+                        : tr('Hauler ({0})', trucks.length)}
+                    </span>
+                  ) : null}
+                  {shown.map((t) => (
+                    <TruckCard
+                      key={t.id}
+                      t={t}
+                      unit={f.materialUnit}
+                      payload={nominalPayload(payloadRows, t.modelId, f.materialCode).payload}
+                      crew={crew}
+                      names={names}
+                      order={pendingBy.get(t.id)}
+                      highlighted={focus === t.id}
+                      onCommand={(body) => order.mutate({ unitId: t.id, ...body })}
+                      busy={
+                        order.isPending &&
+                        (order.variables as { unitId?: string } | undefined)?.unitId === t.id
+                      }
+                      onReplace={() => setReplaceFor(t.id)}
+                    />
+                  ))}
+                  {f.isActive && trucks.length === 0 ? (
+                    <p className="p-2 text-label text-ink-3">{tr('Geser truk ke sini untuk mulai.')}</p>
+                  ) : null}
+                </div>
+                {f.isActive && trucks.length === 0 ? (
+                  <button
+                    type="button"
+                    disabled={fleetAction.isPending}
+                    onClick={() => fleetAction.mutate({ id: f.id, action: 'deactivate' })}
+                    className="m-2 text-left text-label text-ink-3 hover:text-ink"
+                  >
+                    {tr('Nonaktifkan fleet')}
+                  </button>
+                ) : null}
+              </section>
+            )
+          })}
+
+          <section
+            aria-label={tr('Tanpa assignment')}
+            onDragOver={(e) => {
+              e.preventDefault()
+              setDragOver('none')
+            }}
+            onDragLeave={() => setDragOver(null)}
+            onDrop={drop(null)}
+            className={cn(
+              'flex w-[236px] shrink-0 flex-col rounded-control border border-dashed bg-surface-1',
+              dragOver === 'none' ? 'border-accent-line' : 'border-line',
+            )}
+          >
+            <header className="rounded-t-control border-b border-line bg-surface-1 p-3 [@media(min-height:720px)]:sticky [@media(min-height:720px)]:top-0 [@media(min-height:720px)]:z-10">
+              <h2 className="text-section font-semibold text-ink">{tr('Tanpa assignment')}</h2>
+              <p className="text-label text-ink-2">{tr('Standby atau parkir')}</p>
+            </header>
+            <div className="flex flex-col gap-1.5 p-2">
+              {unassignedShown.map((t) => (
+                <TruckCard
+                  key={t.id}
+                  t={t}
+                  crew={crew}
+                  names={names}
+                  order={pendingBy.get(t.id)}
+                  highlighted={focus === t.id}
+                  onCommand={(body) => order.mutate({ unitId: t.id, ...body })}
+                  busy={
+                    order.isPending && (order.variables as { unitId?: string } | undefined)?.unitId === t.id
+                  }
+                />
+              ))}
+            </div>
+          </section>
+        </div>
+      )}
 
       <OrdersPanel orders={data.orders} fleetName={fleetName} />
 
@@ -537,7 +588,8 @@ function TruckCard({
         e.dataTransfer.effectAllowed = 'move'
       }}
       className={cn(
-        'group relative flex cursor-grab items-stretch overflow-hidden rounded-control border bg-surface-2 active:cursor-grabbing',
+        // shrink-0: papan setinggi layar, tanpa ini kartu ikut gepeng (overflow-hidden) dan tidak ada yang di-scroll
+        'group relative flex shrink-0 cursor-grab items-stretch overflow-hidden rounded-control border bg-surface-2 active:cursor-grabbing',
         highlighted ? 'border-accent-line' : out ? 'border-st-breakdown/60' : 'border-line',
       )}
     >

@@ -59,6 +59,8 @@ export type FleetWorldData = {
   fleets: SimFleetDef[]
   assignments: Record<string, string | null>
   payloads: Record<string, Record<string, number>>
+  /** dump truck -> simpul titik buang khusus (`fleet_assignment.dump_geofence_id`); tidak ada = titik buang fleet */
+  dumpOverrides?: Record<string, string>
   /** Jaringan jalan dari DB (termasuk jalan editor). Tidak ada = simulator pakai graf file. */
   roads?: SimRoadData
 }

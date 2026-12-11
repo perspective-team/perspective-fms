@@ -197,17 +197,22 @@ export async function tabletContext(unitId: string, operatorId: string) {
             retEdges: EdgeRef[] | null
             retFrom: string | null
             calibration: { ritase_per_truck_per_shift?: number }
+            /** titik buang khusus truk ini (Assign): nama + simpul, rute dihitung ulang di service */
+            overrideDumpName: string | null
+            overrideDumpNode: string | null
           }[]
         >`SELECT f.id, f.name, f.loader_unit_id, f.material_code, m.unit AS material_unit,
                  lg.name AS load_name, dg.name AS dump_name,
                  ST_AsGeoJSON(h.geom)::jsonb AS haul, ST_AsGeoJSON(r.geom)::jsonb AS ret,
                  h.edges AS haul_edges, h.from_node AS haul_from, r.edges AS ret_edges, r.from_node AS ret_from,
-                 f.calibration
+                 f.calibration, og.name AS override_dump_name, og.node_id AS override_dump_node
           FROM fleet f JOIN material m ON m.code = f.material_code
           LEFT JOIN geofence lg ON lg.id = f.load_geofence_id
           LEFT JOIN geofence dg ON dg.id = f.dump_geofence_id
           LEFT JOIN route h ON h.id = f.haul_route_id
           LEFT JOIN route r ON r.id = f.return_route_id
+          LEFT JOIN fleet_assignment fa ON fa.unit_id = ${unitId} AND fa.ended_at IS NULL
+          LEFT JOIN geofence og ON og.id = fa.dump_geofence_id
           WHERE f.id = ${unit.fleetId}`
       )[0]
     : null

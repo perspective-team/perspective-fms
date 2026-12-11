@@ -43,7 +43,9 @@ import { useUnitsField } from '@/lib/live/store'
 import { STATUS_LABEL } from '@/lib/status'
 import { cn } from '@/lib/utils'
 import { FleetRouteMap } from './fleet-route-map'
+import { matchesText } from './fleet-search'
 import { MF_BAND_LABEL, MF_BAND_TEXT } from './fleet-setting'
+import { SearchBox } from './search-box'
 
 const EMPTY_DRAFT: FleetDraft = {
   name: '',
@@ -83,6 +85,7 @@ export function FleetEditor({
   const [materialTouched, setMaterialTouched] = useState(false)
   const [confirmRoute, setConfirmRoute] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [truckQ, setTruckQ] = useState('')
   const stOf = useUnitsField('st')
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: isi ulang cuma saat fleet yang dibuka berganti
@@ -90,6 +93,7 @@ export function FleetEditor({
     if (!fleetId) return
     setDraft(card ? draftOf(card) : EMPTY_DRAFT)
     setMaterialTouched(!!card)
+    setTruckQ('')
   }, [fleetId])
 
   const set = <K extends keyof FleetDraft>(k: K, v: FleetDraft[K]) => setDraft((d) => ({ ...d, [k]: v }))
@@ -222,6 +226,9 @@ export function FleetEditor({
   })
   const okTrucks = truckRows.filter((r) => !r.reason || draft.truckIds.includes(r.t.unitId))
   const badTrucks = truckRows.filter((r) => r.reason && !draft.truckIds.includes(r.t.unitId))
+  // cuma menyaring tampilan; draft.truckIds (yang disimpan) tidak ikut berubah
+  const truckMatches = ({ t, st, reason }: (typeof truckRows)[number]) =>
+    matchesText(truckQ, [t.unitId, t.modelId, t.fleetName, st ? STATUS_LABEL[st] : null, reason])
   const toggleTruck = (id: string, on: boolean) =>
     set('truckIds', on ? [...draft.truckIds, id] : draft.truckIds.filter((x) => x !== id))
 
@@ -239,7 +246,7 @@ export function FleetEditor({
         </DialogHeader>
 
         <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-5 py-4 lg:grid lg:grid-cols-2 lg:gap-8 lg:overflow-hidden">
-          <div className="flex flex-col gap-6 lg:min-h-0 lg:overflow-y-auto lg:pr-1">
+          <div className="flex flex-col gap-6 lg:min-h-0 lg:overflow-y-auto lg:-ml-1 lg:pr-1 lg:pl-1">
             {/* nama + aktif */}
             <div className="flex flex-wrap items-start gap-4">
               <label
@@ -448,69 +455,80 @@ export function FleetEditor({
                 <p className="text-label text-ink-3">{tr('Pilih material dulu.')}</p>
               ) : (
                 <>
+                  <SearchBox
+                    value={truckQ}
+                    onChange={setTruckQ}
+                    label={tr('Cari kode, model, fleet, atau status truk')}
+                  />
                   {/* kiri: truk yang bisa ditambah, kanan: truk di fleet ini; klik baris untuk memindah */}
                   <div className="grid gap-3 sm:grid-cols-2">
                     {[
                       {
                         title: tr('Hauler tersedia'),
-                        rows: okTrucks.filter((r) => !draft.truckIds.includes(r.t.unitId)),
+                        all: okTrucks.filter((r) => !draft.truckIds.includes(r.t.unitId)),
                         on: true,
                         empty: tr('Tidak ada truk dengan payload material ini.'),
                       },
                       {
                         title: tr('Di fleet ini'),
-                        rows: okTrucks.filter((r) => draft.truckIds.includes(r.t.unitId)),
+                        all: okTrucks.filter((r) => draft.truckIds.includes(r.t.unitId)),
                         on: false,
                         empty: tr('Klik truk di kiri untuk menambah.'),
                       },
-                    ].map((col) => (
-                      <div key={col.title} className="flex min-w-0 flex-col gap-1.5">
-                        <span className="text-label text-ink-2">
-                          {col.title} ({col.rows.length})
-                        </span>
-                        <ul className="flex max-h-72 flex-col divide-y divide-line-subtle overflow-y-auto rounded-control border border-line">
-                          {col.rows.map(({ t, st, reason }) => {
-                            const moving = !col.on && t.fleetId && t.fleetId !== card?.id
-                            return (
-                              <li key={t.unitId}>
-                                <button
-                                  type="button"
-                                  onClick={() => toggleTruck(t.unitId, col.on)}
-                                  aria-label={
-                                    col.on ? tr('Tambah {0}', t.unitId) : tr('Keluarkan {0}', t.unitId)
-                                  }
-                                  className="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-surface-3 focus-visible:outline-2 focus-visible:outline-accent-line"
-                                >
-                                  <span className="flex min-w-0 flex-1 flex-col">
-                                    <span className="flex items-baseline gap-2">
-                                      <span className="text-ui font-semibold text-ink">{t.unitId}</span>
-                                      <span className="text-label text-ink-2">{t.modelId}</span>
+                    ]
+                      .map((col) => ({ ...col, rows: col.all.filter(truckMatches) }))
+                      .map((col) => (
+                        <div key={col.title} className="flex min-w-0 flex-col gap-1.5">
+                          <span className="text-label text-ink-2">
+                            {truckQ.trim()
+                              ? tr('{0} ({1} dari {2})', col.title, col.rows.length, col.all.length)
+                              : `${col.title} (${col.all.length})`}
+                          </span>
+                          <ul className="flex max-h-72 flex-col divide-y divide-line-subtle overflow-y-auto rounded-control border border-line">
+                            {col.rows.map(({ t, st, reason }) => {
+                              const moving = !col.on && t.fleetId && t.fleetId !== card?.id
+                              return (
+                                <li key={t.unitId}>
+                                  <button
+                                    type="button"
+                                    onClick={() => toggleTruck(t.unitId, col.on)}
+                                    aria-label={
+                                      col.on ? tr('Tambah {0}', t.unitId) : tr('Keluarkan {0}', t.unitId)
+                                    }
+                                    className="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-surface-3 focus-visible:outline-2 focus-visible:outline-accent-line"
+                                  >
+                                    <span className="flex min-w-0 flex-1 flex-col">
+                                      <span className="flex items-baseline gap-2">
+                                        <span className="text-ui font-semibold text-ink">{t.unitId}</span>
+                                        <span className="text-label text-ink-2">{t.modelId}</span>
+                                      </span>
+                                      <span className="truncate text-label text-ink-2">
+                                        {moving
+                                          ? tr('pindah dari {0}', t.fleetName ?? '')
+                                          : (t.fleetName ?? tr('Tanpa fleet'))}
+                                      </span>
+                                      {reason ? (
+                                        <span className="text-label text-sev-serious">{reason}</span>
+                                      ) : null}
                                     </span>
-                                    <span className="truncate text-label text-ink-2">
-                                      {moving
-                                        ? tr('pindah dari {0}', t.fleetName ?? '')
-                                        : (t.fleetName ?? tr('Tanpa fleet'))}
-                                    </span>
-                                    {reason ? (
-                                      <span className="text-label text-sev-serious">{reason}</span>
-                                    ) : null}
-                                  </span>
-                                  {st ? <StatusBadge status={st} /> : null}
-                                  {col.on ? (
-                                    <Plus className="size-4 shrink-0 text-ink-2" aria-hidden />
-                                  ) : (
-                                    <X className="size-4 shrink-0 text-ink-2" aria-hidden />
-                                  )}
-                                </button>
+                                    {st ? <StatusBadge status={st} /> : null}
+                                    {col.on ? (
+                                      <Plus className="size-4 shrink-0 text-ink-2" aria-hidden />
+                                    ) : (
+                                      <X className="size-4 shrink-0 text-ink-2" aria-hidden />
+                                    )}
+                                  </button>
+                                </li>
+                              )
+                            })}
+                            {col.rows.length === 0 ? (
+                              <li className="px-3 py-2 text-label text-ink-3">
+                                {col.all.length ? tr('Tidak ada yang cocok') : col.empty}
                               </li>
-                            )
-                          })}
-                          {col.rows.length === 0 ? (
-                            <li className="px-3 py-2 text-label text-ink-3">{col.empty}</li>
-                          ) : null}
-                        </ul>
-                      </div>
-                    ))}
+                            ) : null}
+                          </ul>
+                        </div>
+                      ))}
                   </div>
                   {badTrucks.length > 0 ? (
                     <details className="text-label text-ink-2">

@@ -144,6 +144,10 @@ select:not([multiple]):not([size]) {
   background-size: 1rem;
   /* kiri 0,5rem; kanan 0,5rem + panah 1rem + jarak 0,5rem */
   padding-inline: 0.5rem 2rem;
+  /* teks pilihan satu baris (tidak turun ke baris kedua di kolom sempit), terpotong "..." */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /*
@@ -154,6 +158,10 @@ select:not([multiple]):not([size]) {
   select:not([multiple]):not([size]),
   select:not([multiple]):not([size])::picker(select) {
     appearance: base-select;
+  }
+  /* base-select = kotak flex: label pilihan di tengah vertikal, berapa pun tinggi select */
+  select:not([multiple]):not([size]) {
+    align-items: center;
   }
   select:not([multiple]):not([size])::picker-icon {
     display: none;

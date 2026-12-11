@@ -43,6 +43,8 @@ export const opsEventSchema = z.discriminatedUnion('type', [
   }),
   z.object({ ...base, type: z.literal('order_created'), unitId: z.string(), orderId: z.number().int() }),
   z.object({ ...base, type: z.literal('order_acked'), unitId: z.string(), orderId: z.number().int() }),
+  /** perintah dibatalkan dispatcher (Batalkan di detail unit): worker membuang pantauan next_dump/next_load */
+  z.object({ ...base, type: z.literal('order_cancelled'), unitId: z.string(), orderId: z.number().int() }),
   z.object({
     ...base,
     type: z.literal('fleet_assigned'),
@@ -149,8 +151,12 @@ export const simCommandSchema = z.discriminatedUnion('cmd', [
     /** follow_route: rute dari editor (asal = `fromNode`, tujuan = `nodeId`) */
     fromNode: z.string().optional(),
     edges: z.array(z.object({ edge: z.string(), dir: z.enum(['forward', 'reverse']) })).optional(),
+    /** next_dump/dump_now: simpul jalan area buang tujuan */
+    dumpNode: z.string().optional(),
     execute: z.boolean().default(false),
   }),
+  /** perintah dibatalkan dispatcher: operator tiruan melupakan next_dump/next_load yang belum jalan */
+  z.object({ cmd: z.literal('cancel_order'), unitId: z.string(), orderId: z.number().int() }),
   z.object({ cmd: z.literal('run_scenario'), scenarioId: z.string() }),
   z.object({ cmd: z.literal('weather'), condition: z.enum(WEATHER_CONDITIONS) }),
   z.object({ cmd: z.literal('reset') }),

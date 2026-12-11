@@ -61,6 +61,34 @@ describe.skipIf(skip)('repo penugasan (DB sungguhan)', () => {
     })
   })
 
+  it('titik buang khusus (Assign) menggantikan titik buang fleet, perintah next_dump menunggu ikut tampil', async () => {
+    await withRollback(async (sql) => {
+      await assign(sql, 'DT-103', 'F1')
+      await sql`UPDATE dispatch_order SET status = 'cancelled' WHERE unit_id = 'DT-103' AND status IN ('sent', 'in_progress')`
+      expect(await assignmentFor(sql, 'DT-103')).toMatchObject({
+        dump: { id: 'GF-DZ-T1' },
+        dumpOverridden: false,
+        pending: null,
+      })
+      await sql`UPDATE fleet_assignment SET dump_geofence_id = 'GF-DZ-B1' WHERE unit_id = 'DT-103' AND ended_at IS NULL`
+      const [o] = await sql<{ id: number }[]>`
+        INSERT INTO dispatch_order (unit_id, kind, fleet_id, target, status)
+        VALUES ('DT-103', 'next_dump', 'F1', ${sql.json({ dumpGeofenceId: 'GF-DZ-T2', dumpName: 'Disposal T2' })}, 'in_progress')
+        RETURNING id`
+      const a = await assignmentFor(sql, 'DT-103')
+      expect(a.dump?.id).toBe('GF-DZ-B1')
+      expect(a.dumpOverridden).toBe(true)
+      expect(a.pending).toEqual({
+        id: o?.id,
+        kind: 'next_dump',
+        status: 'in_progress',
+        dumpName: 'Disposal T2',
+        loaderUnitId: null,
+        fleetName: null,
+      })
+    })
+  })
+
   it('dari siapa: assigned_by + nama user', async () => {
     await withRollback(async (sql) => {
       await assign(sql, 'DT-103', 'F1')

@@ -321,8 +321,14 @@ export function TabletApp() {
           const o = ev.data as Partial<OrderLite>
           if (o.id && o.status !== 'sent')
             useTablet.setState((s) => ({ orders: s.orders.filter((x) => x.id !== o.id) }))
-          // diterima/tiba: ambil ulang rute fleet / rute perintah (follow_route dan go_to selesai saat unit tiba)
-          if (o.status === 'acknowledged' || o.status === 'in_progress' || o.status === 'completed')
+          // diterima/tiba/dibatalkan: ambil ulang rute fleet / rute perintah (follow_route dan go_to selesai saat
+          // unit tiba) dan baris Assign yang menunggu
+          if (
+            o.status === 'acknowledged' ||
+            o.status === 'in_progress' ||
+            o.status === 'completed' ||
+            o.status === 'cancelled'
+          )
             void refetch()
           if (o.id && o.status && (o.unitId ?? unitId) === unitId) {
             const prev = orderCache.current.get(o.id)

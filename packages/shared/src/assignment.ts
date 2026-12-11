@@ -17,4 +17,21 @@ export type TabletAssignment = {
   assignedBy: { id: string; name: string } | null
   assignedAt: string | null
   acknowledgedAt: string | null
+  /** dump truck: titik buang diubah lewat Assign (bukan titik buang fleet) */
+  dumpOverridden?: boolean
+  /** dump truck: perintah Next to dump / Next to load yang menunggu muat/buang berikutnya */
+  pending?: PendingAssign | null
+}
+
+/**
+ * Perintah Assign yang belum berlaku (`sent`, atau `in_progress` menunggu muat/buang berikutnya).
+ * `dumpName` untuk next_dump, `loaderUnitId` + `fleetName` untuk next_load.
+ */
+export type PendingAssign = {
+  id: number
+  kind: 'next_dump' | 'next_load'
+  status: string
+  dumpName: string | null
+  loaderUnitId: string | null
+  fleetName: string | null
 }

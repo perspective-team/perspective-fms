@@ -1,8 +1,8 @@
 import 'server-only'
-import { loadModelPayloads, openTruckSessions } from '@fms/db'
-import { assignmentAcknowledged, fleetFigures, nominalPayload, statusOnAck } from '@fms/domain'
+import { assignmentFor, loadModelPayloads, openTruckSessions } from '@fms/db'
+import { assignBlocked, assignmentAcknowledged, fleetFigures, nominalPayload, statusOnAck } from '@fms/domain'
 import { type PitArea, pitAt } from '@fms/domain/pit'
-import { KEYS, type OrderKind, type UnitLive } from '@fms/shared'
+import { KEYS, type OrderKind, UNIT_ASSIGN_KINDS, type UnitAssignKind, type UnitLive } from '@fms/shared'
 import { siteFiles } from '@fms/shared/master'
 import { tr } from '@/lib/i18n'
 import type { TabletSession } from '../../auth/session'
@@ -19,7 +19,11 @@ import { publishTabletStatus } from '../tablet/tablet-hold'
 import { siteNow } from '../units/units.controller'
 import {
   activeFleetConflict,
+  auditOrder,
+  cancelDeferredOrder,
   decideSuggestion,
+  dumpingArea,
+  dumpingAreas,
   fleets,
   fleetTruckCount,
   getOrder,
@@ -30,6 +34,7 @@ import {
   recentOrders,
   setFleetActive,
   suggestions,
+  truckPlacement,
   trucks,
 } from './dispatch.repository'
 import type { CreateOrderInput } from './dispatch.schema'
@@ -162,6 +167,7 @@ export async function prepareOrder(
   }
   if (unitLive.st === 'breakdown')
     throw Errors.conflict(tr('{0} sedang breakdown. Selesaikan perbaikan dulu.', input.unitId))
+  const assign = isUnitAssign(input.kind) ? await assignTarget(input, t, unitLive.ld) : null
 
   const route = input.routeId ? await findRoute(input.routeId) : null
   if (input.routeId && (!route?.fromNode || !route.toNode || route.edges.length === 0))
@@ -189,7 +195,7 @@ export async function prepareOrder(
   if (input.label) target.label = input.label
   if (input.reasonCode) target.reasonCode = input.reasonCode
   if (opts.refresh) target.refresh = true
-  Object.assign(target, opts.target ?? {})
+  Object.assign(target, assign ?? {}, opts.target ?? {})
 
   return {
     input,
@@ -207,6 +213,50 @@ export async function prepareOrder(
       suggestionId: opts.suggestionId ?? null,
     },
   }
+}
+
+const isUnitAssign = (kind: string): kind is UnitAssignKind =>
+  (UNIT_ASSIGN_KINDS as readonly string[]).includes(kind)
+
+/**
+ * Cek Assign dari detail unit + isian `target`. Load: fleet aktif lain (nama fleet).
+ * Dump: area dumping aktif bersimpul jalan, bukan titik buang yang sedang berlaku (dumpGeofenceId, dumpName, dumpNode).
+ */
+async function assignTarget(
+  input: CreateOrderInput,
+  truckList: Awaited<ReturnType<typeof trucks>>,
+  loaded: boolean,
+): Promise<Record<string, unknown>> {
+  if (!truckList.some((x) => x.id === input.unitId))
+    throw Errors.badRequest(tr('Penugasan hanya untuk dump truck.'))
+  const place = await truckPlacement(input.unitId)
+  if (input.kind === 'next_load' || input.kind === 'load_now') {
+    if (input.fleetId === place.fleetId)
+      throw Errors.conflict(tr('{0} sudah loading di fleet itu.', input.unitId))
+    const fl = (await fleets()).find((x) => x.id === input.fleetId)
+    if (!fl) throw Errors.notFound('Fleet')
+    if (!fl.isActive) throw Errors.conflict(tr('{0} belum aktif. Aktifkan fleet dulu.', fl.name))
+    if (assignBlocked(input.kind, loaded) === 'loaded')
+      throw new AppError(
+        409,
+        'UNIT_LOADED',
+        tr('Unit masih bermuatan. Dumping dulu atau pakai Next to load.'),
+      )
+    return { label: fl.name }
+  }
+  if (!place.fleetId)
+    throw Errors.conflict(tr('{0} belum punya fleet. Pindahkan ke fleet dulu.', input.unitId))
+  const area = await dumpingArea(input.dumpGeofenceId ?? '')
+  if (!area) throw Errors.notFound(tr('Area dumping'))
+  if (!area.isActive || !area.nodeId)
+    throw Errors.conflict(
+      tr('{0} tidak aktif atau belum tersambung jalan. Pilih area dumping lain.', area.name),
+    )
+  if (area.id === place.dumpGeofenceId)
+    throw Errors.conflict(tr('{0} sudah dumping ke {1}.', input.unitId, area.name))
+  if (assignBlocked(input.kind as UnitAssignKind, loaded) === 'empty')
+    throw new AppError(409, 'UNIT_EMPTY', tr('Unit kosong. Pakai Next to dump.'))
+  return { dumpGeofenceId: area.id, dumpName: area.name, dumpNode: area.nodeId }
 }
 
 /** Sesudah perintah tersimpan: worker (ops), papan + tablet (UI), dan simulator (operator tiruan). */
@@ -239,15 +289,59 @@ export async function announceOrder({ order, replaced }: InsertedOrder, p: Prepa
     reasonCode: input.reasonCode ?? null,
     fromNode: route?.fromNode ?? undefined,
     edges: route?.edges,
+    dumpNode: order.target?.dumpNode,
     execute: false,
   })
 }
 
 export async function createOrder(input: CreateOrderInput, actor: string, opts: CreateOrderOpts = {}) {
   const p = await prepareOrder(input, actor, opts)
-  const inserted = await insertOrder(p.row)
+  const inserted = await db().begin(async (tx) => {
+    const r = await insertOrder(p.row, tx)
+    if (isUnitAssign(input.kind))
+      await auditOrder(tx, {
+        actor,
+        action: 'unit_assign',
+        orderId: r.order.id,
+        data: { unitId: input.unitId, kind: input.kind, target: p.row.target, replaced: r.replaced },
+      })
+    return r
+  })
   await announceOrder(inserted, p)
   return inserted.order
+}
+
+/** Batalkan Next to dump/load yang belum berlaku (baris "Menunggu ..." di detail unit). */
+export async function cancelAssign(id: number, actor: string) {
+  const o = await db().begin(async (tx) => {
+    const r = await cancelDeferredOrder(id, tx)
+    if (r)
+      await auditOrder(tx, {
+        actor,
+        action: 'unit_assign_cancel',
+        orderId: id,
+        data: { unitId: r.unitId, kind: r.kind, target: r.target },
+      })
+    return r
+  })
+  if (!o) throw Errors.conflict(tr('Penugasan ini sudah berlaku atau sudah dibatalkan.'))
+  const at = await siteNow()
+  await publishOps({ type: 'order_cancelled', ts: at.toISOString(), actor, unitId: o.unitId, orderId: id })
+  await publishUi({ type: 'order_updated', data: { id, unitId: o.unitId, status: 'cancelled' } }, o.unitId)
+  await sendSim({ cmd: 'cancel_order', unitId: o.unitId, orderId: id })
+  return o
+}
+
+/** Penugasan dump truck (fleet, titik buang yang berlaku, Assign yang menunggu) + pilihan dialog Assign. */
+export async function unitAssign(unitId: string) {
+  const [assignment, dumps, f] = await Promise.all([assignmentFor(db(), unitId), dumpingAreas(), fleets()])
+  return {
+    assignment,
+    dumps,
+    fleets: f
+      .filter((x) => x.isActive)
+      .map((x) => ({ id: x.id, name: x.name, loadName: x.loadName, materialName: x.materialName })),
+  }
 }
 
 /**
@@ -354,6 +448,7 @@ export async function ackFromTablet(orderId: number, t: TabletSession) {
     lat?: number
     reasonCode?: string
     routeId?: string
+    dumpNode?: string
   }
   const route = target.routeId ? await findRoute(target.routeId) : null
   await publishOps({ type: 'order_acked', ts: at.toISOString(), actor: operatorId, unitId, orderId })
@@ -369,6 +464,7 @@ export async function ackFromTablet(orderId: number, t: TabletSession) {
     reasonCode: target.reasonCode ?? null,
     fromNode: route?.fromNode ?? undefined,
     edges: route?.edges,
+    dumpNode: target.dumpNode,
     execute: true,
   })
   const next = statusOnAck(o.kind as OrderKind, { fleetId: o.fleetId, reasonCode: target.reasonCode })

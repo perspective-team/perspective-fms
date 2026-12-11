@@ -1,3 +1,4 @@
+import type { PendingAssign } from '@fms/shared'
 import { localized, tr } from '@/lib/i18n'
 import type { Tone } from '@/lib/status'
 /** Teks perintah dispatch untuk kartu di tablet & papan dispatch. */
@@ -20,6 +21,12 @@ export type OrderLite = {
     /** truk breakdown yang digantikan (Cari pengganti) */
     replaces?: string
     breakdownId?: number
+    /** Assign next_dump/dump_now: area dumping tujuan */
+    dumpGeofenceId?: string
+    dumpName?: string
+    dumpNode?: string
+    /** Assign next_load/load_now: excavator fleet tujuan */
+    loaderUnitId?: string
   } | null
 }
 
@@ -45,6 +52,15 @@ export const ORDER_TONE: Record<string, Tone> = {
   expired: 'serious',
 }
 
+/** Baris "Menunggu ..." untuk Next to dump/load yang belum berlaku (detail unit, Live Map, tablet). */
+export function pendingAssignText(
+  p: Pick<PendingAssign, 'kind' | 'dumpName' | 'loaderUnitId' | 'fleetName'>,
+) {
+  return p.kind === 'next_dump'
+    ? tr('Menunggu selesai loading: dumping ke {0}', p.dumpName ?? '-')
+    : tr('Menunggu selesai dumping: pindah ke {0}', p.loaderUnitId ?? p.fleetName ?? '-')
+}
+
 export function orderText(
   o: Pick<OrderLite, 'kind' | 'fleetId' | 'note' | 'target'>,
   loaderOf: (fleetId: string) => string,
@@ -62,6 +78,17 @@ export function orderText(
       return o.fleetId
         ? tr('Setelah dumping, pindah ke {0}. Rute baru sudah di peta.', loaderOf(o.fleetId))
         : tr('Selesai buang, merapat ke parkir dan standby.')
+    case 'next_dump':
+      return tr(
+        'Selesai loading, dumping ke {0}. Rute baru muncul setelah loading.',
+        o.target?.dumpName ?? '-',
+      )
+    case 'dump_now':
+      return tr('Dumping sekarang ke {0}. Rute baru sudah di peta.', o.target?.dumpName ?? '-')
+    case 'next_load':
+      return tr('Setelah dumping, loading ke {0}.', o.fleetId ? loaderOf(o.fleetId) : '-')
+    case 'load_now':
+      return tr('Loading sekarang ke {0}. Rute baru sudah di peta.', o.fleetId ? loaderOf(o.fleetId) : '-')
     case 'standby':
       return tr('Standby di tempat aman{0}.', o.target?.label ? ` (${o.target.label})` : '')
     case 'resume':

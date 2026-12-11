@@ -61,7 +61,11 @@ export const LAYER_GROUPS = {
   sta: STA_LAYERS,
   signs: ['rp-sign', 'rp-sign-label'],
   design: ['design-line', 'design-point', 'design-label'],
+  areaLabels: ['area-label', 'area-label-minor'],
 } as const
+
+/** Area utama diberi nama sejak tampilan seluruh site; antrian, checkpoint & zona speed baru saat zoom dekat. */
+const MAJOR_AREAS = ['loading', 'dumping', 'facility', 'restricted']
 export type LayerGroup = keyof typeof LAYER_GROUPS
 
 const FONT = ['Noto Sans Regular']
@@ -670,6 +674,38 @@ export function buildStyle(
       },
       paint: { 'text-color': c.ink, 'text-halo-color': c.bg, 'text-halo-width': 1.6, 'text-opacity': 0.9 },
     },
+    // nama area dari Site Editor (titik label di dalam poligon, `area-labels.ts`); di bawah unit, label bertabrakan disembunyikan
+    {
+      id: 'area-label',
+      type: 'symbol',
+      source: 'area-labels',
+      minzoom: 13.8,
+      filter: ['in', ['get', 'type'], ['literal', MAJOR_AREAS]],
+      layout: {
+        'text-field': ['get', 'name'],
+        'text-font': FONT_MEDIUM,
+        'text-size': ['interpolate', ['linear'], ['zoom'], 13.8, 10, 16, 12, 18, 14],
+        'text-max-width': 8,
+        'text-padding': 4,
+        'text-letter-spacing': 0.02,
+      },
+      paint: { 'text-color': c.ink, 'text-halo-color': c.bg, 'text-halo-width': 1.6 },
+    },
+    {
+      id: 'area-label-minor',
+      type: 'symbol',
+      source: 'area-labels',
+      minzoom: 16,
+      filter: ['!', ['in', ['get', 'type'], ['literal', MAJOR_AREAS]]],
+      layout: {
+        'text-field': ['get', 'name'],
+        'text-font': FONT,
+        'text-size': 10.5,
+        'text-max-width': 8,
+        'text-padding': 4,
+      },
+      paint: { 'text-color': c['ink-2'], 'text-halo-color': c.bg, 'text-halo-width': 1.4 },
+    },
     // jejak unit terpilih (10 menit)
     {
       id: 'trail',
@@ -805,6 +841,8 @@ export function buildStyle(
       signs: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
       cameras: { type: 'geojson', data: '/map/cameras.geojson' },
       geofences: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
+      // diisi peta live dari geofence (`areaLabelPoints`); peta lain tetap kosong
+      'area-labels': { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
       trail: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
       // promoteId: peta live kirim cuma unit yang berubah lewat updateData
       units: {

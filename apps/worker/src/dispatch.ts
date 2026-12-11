@@ -21,7 +21,26 @@ import type { DbWriter } from './writer'
 type Publish = (ev: UiEvent, unitId?: string) => void
 
 /** Tujuan perintah di kolom `dispatch_order.target` (JSON, key tidak diubah ke camelCase oleh client). */
-type OrderTarget = { nodeId?: string; lon?: number; lat?: number; routeId?: string; label?: string }
+type OrderTarget = {
+  nodeId?: string
+  lon?: number
+  lat?: number
+  routeId?: string
+  label?: string
+  /** next_dump/dump_now: area buang tujuan */
+  dumpGeofenceId?: string
+}
+
+/** next_dump/next_load yang sudah diterima dan menunggu muat selesai / buang selesai berikutnya. */
+type Deferred = {
+  orderId: number
+  kind: 'next_dump' | 'next_load'
+  /** jam terima (ms): pemicu harus terjadi sesudah ini */
+  ackTs: number
+  fleetId: string | null
+  dumpGeofenceId: string | null
+  createdBy: string | null
+}
 
 export type OrderRow = {
   id: number
@@ -42,6 +61,8 @@ const ORDER_COLS = `id, unit_id, kind, fleet_id, status, target, created_by, cre
 /** Perintah yang selesai begitu diterima; `go_to`/`follow_route` selesai saat tiba, `assign_fleet` saat ritase pertama. */
 const DONE_ON_ACK = ['standby', 'resume']
 const ARRIVAL_KINDS = ['go_to', 'follow_route']
+/** Pindah fleet saat diterima, selesai di ritase pertama di fleet baru (Loading langsung = pindah fleet). */
+const ASSIGN_KINDS = ['assign_fleet', 'load_now']
 
 function orderEvent(o: OrderRow) {
   return {
@@ -63,6 +84,12 @@ export class Dispatch {
   private pendingArrival = new Map<string, { orderId: number; target: XY }>()
   /** perintah terakhir yang diterima per unit (diisi sinkron saat ack), supaya perintah lama tidak dipantau */
   private lastAcked = new Map<string, number>()
+  /** next_dump/next_load yang menunggu momennya (satu per unit, perintah terbaru menang) */
+  private deferred = new Map<string, Deferred>()
+  /** dump_now yang menunggu ritase pertama di area buang tujuan */
+  private dumpNow = new Map<string, { orderId: number; geofenceId: string }>()
+  /** muatan terakhir per unit dari telemetri (undefined = belum tahu, mis. sesudah restart) */
+  private lastLoaded = new Map<string, boolean>()
   private lastEval = 0
 
   constructor(
@@ -77,8 +104,15 @@ export class Dispatch {
   async init() {
     const rows = await this.sql<OrderRow[]>`
       SELECT ${this.sql.unsafe(ORDER_COLS)} FROM dispatch_order
-      WHERE kind = 'assign_fleet' AND status IN ('acknowledged', 'in_progress')`
+      WHERE kind IN ${this.sql(ASSIGN_KINDS)} AND status IN ('acknowledged', 'in_progress')`
     for (const o of rows) this.pendingAssign.set(o.unitId, { orderId: o.id, fleetId: o.fleetId })
+
+    // Assign yang sudah diterima dan belum berlaku (restart worker di tengah siklus): terbaru per unit
+    const waiting = await this.sql<OrderRow[]>`
+      SELECT DISTINCT ON (unit_id) ${this.sql.unsafe(ORDER_COLS)} FROM dispatch_order
+      WHERE kind IN ('next_dump', 'next_load', 'dump_now') AND status = 'in_progress'
+      ORDER BY unit_id, created_at DESC, id DESC`
+    for (const o of waiting) this.track(o, o.acknowledgedAt?.getTime() ?? o.createdAt.getTime())
 
     // pantauan tiba: per unit, perintah terakhir yang diterima, kalau itu go_to/follow_route yang belum selesai
     const last = await this.sql<OrderRow[]>`
@@ -114,14 +148,21 @@ export class Dispatch {
         WHERE id = ${orderId} AND unit_id = ${unitId} AND status = 'sent'
         RETURNING ${sql.unsafe(ORDER_COLS)}`
       if (!o) return
-      if (o.kind === 'assign_fleet') {
+      if (ASSIGN_KINDS.includes(o.kind)) {
         await sql`UPDATE fleet_assignment SET ended_at = ${at} WHERE unit_id = ${unitId} AND ended_at IS NULL`
         await sql`INSERT INTO fleet_assignment (unit_id, fleet_id, started_at, assigned_by, reason, acknowledged_at, acknowledged_by)
                   VALUES (${unitId}, ${o.fleetId}, ${at}, ${o.createdBy}, ${`Perintah dispatch #${o.id}`}, ${at}, ${operatorId})`
-        const info = this.ctx.units.get(unitId)
-        if (info) info.fleetId = o.fleetId
+        this.setFleet(unitId, o.fleetId)
         this.pendingAssign.set(unitId, { orderId: o.id, fleetId: o.fleetId })
       }
+      if (o.kind === 'dump_now' && o.target?.dumpGeofenceId) {
+        // Dumping langsung: titik buang khusus berlaku untuk muatan sekarang (dihapus lagi di onDumped)
+        await sql`UPDATE fleet_assignment SET dump_geofence_id = ${o.target.dumpGeofenceId}
+                  WHERE unit_id = ${unitId} AND ended_at IS NULL`
+        const info = this.ctx.units.get(unitId)
+        if (info) info.dumpGeofenceId = o.target.dumpGeofenceId
+      }
+      this.track(o, ts)
       if (ARRIVAL_KINDS.includes(o.kind) && this.lastAcked.get(unitId) === o.id) {
         const target = this.targetXY(o.target)
         if (target) this.trackArrival(unitId, o.id, target)
@@ -145,11 +186,150 @@ export class Dispatch {
   }
 
   /** Ritase valid tercatat: perintah pindah fleet selesai kalau ritasenya di fleet baru. */
-  onCycle(unitId: string, fleetId: string | null, ts: number) {
+  onCycle(unitId: string, fleetId: string | null, ts: number, dumpGeofenceId: string | null = null) {
     const p = this.pendingAssign.get(unitId)
-    if (!p || p.fleetId !== fleetId) return
-    this.pendingAssign.delete(unitId)
-    this.complete(p.orderId, unitId, ts)
+    if (p && p.fleetId === fleetId) {
+      this.pendingAssign.delete(unitId)
+      this.complete(p.orderId, unitId, ts)
+    }
+    // Dumping langsung selesai begitu truk membuang di area tujuan
+    const now = this.dumpNow.get(unitId)
+    if (now && dumpGeofenceId === now.geofenceId) {
+      this.dumpNow.delete(unitId)
+      this.complete(now.orderId, unitId, ts)
+    }
+    // Next to load: buang selesai sesudah diterima, truk pindah ke excavator baru
+    const d = this.deferred.get(unitId)
+    if (d?.kind === 'next_load' && ts > d.ackTs) {
+      this.deferred.delete(unitId)
+      this.applyNextLoad(unitId, d, ts)
+    }
+  }
+
+  /**
+   * Truk selesai buang (ritase tercatat, valid atau tidak): titik buang khusus (Next to dump / Dumping langsung)
+   * cuma untuk satu muatan, jadi kembali ke titik buang fleet.
+   */
+  onDumped(unitId: string) {
+    const info = this.ctx.units.get(unitId)
+    const gf = info?.dumpGeofenceId
+    if (!info || !gf) return
+    info.dumpGeofenceId = null
+    this.writer.enqueue('dump-override-clear', async (sql) => {
+      // cuma kalau masih titik yang sama (Next to dump lain yang berlaku sesudahnya tidak ikut terhapus)
+      await sql`UPDATE fleet_assignment SET dump_geofence_id = NULL
+                WHERE unit_id = ${unitId} AND ended_at IS NULL AND dump_geofence_id = ${gf}`
+      this.publish({ type: 'order_updated', data: { kind: 'assignment', unitId } }, unitId)
+    })
+  }
+
+  /**
+   * Muatan unit dari telemetri. Next to dump berlaku di muat selesai berikutnya: kosong jadi bermuatan sesudah
+   * diterima. Truk yang bermuatan saat diterima buang dulu di titik buang lama (kosong, lalu muat lagi).
+   * Muatan pertama sesudah restart cuma dicatat (belum tahu sebelumnya kosong atau tidak).
+   */
+  onLoadState(unitId: string, loaded: boolean, ts: number) {
+    const prev = this.lastLoaded.get(unitId)
+    this.lastLoaded.set(unitId, loaded)
+    if (prev !== false || !loaded) return
+    const d = this.deferred.get(unitId)
+    if (d?.kind !== 'next_dump' || ts <= d.ackTs) return
+    this.deferred.delete(unitId)
+    this.applyNextDump(unitId, d, ts)
+  }
+
+  /**
+   * Perintah unit dibatalkan dispatcher (`orderId`) atau diganti perintah baru (`orderId` null, `keep` = perintah
+   * baru itu): pantauan next_dump/next_load yang belum berlaku dibuang. Dumping langsung yang titik buangnya sudah
+   * berlaku tetap dipantau sampai buang di sana, kecuali dibatalkan langsung.
+   */
+  onOrderGone(unitId: string, orderId: number | null, keep: number | null = null) {
+    const d = this.deferred.get(unitId)
+    if (d && d.orderId !== keep && (orderId === null || d.orderId === orderId)) this.deferred.delete(unitId)
+    const n = this.dumpNow.get(unitId)
+    if (n && orderId !== null && n.orderId === orderId) this.dumpNow.delete(unitId)
+  }
+
+  /** Ada perintah Assign yang menunggu momennya (dipakai tes dan saran dispatch). */
+  pendingFor(unitId: string): { orderId: number; kind: string } | null {
+    const d = this.deferred.get(unitId)
+    if (d) return { orderId: d.orderId, kind: d.kind }
+    const n = this.dumpNow.get(unitId)
+    return n ? { orderId: n.orderId, kind: 'dump_now' } : null
+  }
+
+  private track(o: OrderRow, ackTs: number) {
+    // perintah lain sudah diterima sesudah ini: yang lama tidak dipantau
+    const last = this.lastAcked.get(o.unitId)
+    if (last !== undefined && last !== o.id) return
+    if (o.kind === 'next_dump' || o.kind === 'next_load') {
+      this.deferred.set(o.unitId, {
+        orderId: o.id,
+        kind: o.kind,
+        ackTs,
+        fleetId: o.fleetId,
+        dumpGeofenceId: o.target?.dumpGeofenceId ?? null,
+        createdBy: o.createdBy,
+      })
+    } else if (o.kind === 'dump_now' && o.target?.dumpGeofenceId) {
+      this.dumpNow.set(o.unitId, { orderId: o.id, geofenceId: o.target.dumpGeofenceId })
+    }
+  }
+
+  /** Fleet truk berganti di memori: titik buang khusus kembali ke titik buang fleet. */
+  private setFleet(unitId: string, fleetId: string | null) {
+    const info = this.ctx.units.get(unitId)
+    if (info) {
+      info.fleetId = fleetId
+      info.dumpGeofenceId = null
+    }
+    this.dumpNow.delete(unitId)
+  }
+
+  /**
+   * Terapkan dalam satu transaksi, cuma kalau perintah masih `in_progress` (Batalkan yang lebih dulu menang).
+   * Kembali baris perintah yang selesai, null kalau sudah dibatalkan/diganti.
+   */
+  private async applyOnce(sql: Db, orderId: number, ts: number, effect: (tx: Db) => Promise<void>) {
+    return sql.begin(async (tx) => {
+      const t = tx as unknown as Db
+      const [o] = await t<OrderRow[]>`
+        UPDATE dispatch_order SET status = 'completed', completed_at = ${new Date(ts)}
+        WHERE id = ${orderId} AND status = 'in_progress'
+        RETURNING ${t.unsafe(ORDER_COLS)}`
+      if (!o) return null
+      await effect(t)
+      return o
+    })
+  }
+
+  private applyNextDump(unitId: string, d: Deferred, ts: number) {
+    this.writer.enqueue('order-next-dump', async (sql) => {
+      const o = await this.applyOnce(sql, d.orderId, ts, async (tx) => {
+        await tx`UPDATE fleet_assignment SET dump_geofence_id = ${d.dumpGeofenceId}
+                 WHERE unit_id = ${unitId} AND ended_at IS NULL`
+      })
+      if (!o) return
+      const info = this.ctx.units.get(unitId)
+      if (info) info.dumpGeofenceId = d.dumpGeofenceId
+      this.publish({ type: 'order_updated', data: orderEvent(o) }, unitId)
+    })
+  }
+
+  private applyNextLoad(unitId: string, d: Deferred, ts: number) {
+    this.writer.enqueue('order-next-load', async (sql) => {
+      const at = new Date(ts)
+      const o = await this.applyOnce(sql, d.orderId, ts, async (tx) => {
+        // sama dengan assign_fleet: assignment lama ditutup, yang baru (titik buang fleet) dibuka
+        await tx`UPDATE fleet_assignment SET ended_at = ${at} WHERE unit_id = ${unitId} AND ended_at IS NULL`
+        await tx`INSERT INTO fleet_assignment (unit_id, fleet_id, started_at, assigned_by, reason, acknowledged_at)
+                 VALUES (${unitId}, ${d.fleetId}, ${at}, ${d.createdBy}, ${`Perintah dispatch #${d.orderId}`}, ${at})`
+      })
+      if (!o) return
+      this.setFleet(unitId, d.fleetId)
+      this.publish({ type: 'order_updated', data: orderEvent(o) }, unitId)
+      this.publish({ type: 'order_updated', data: { kind: 'assignment', unitId } }, unitId)
+    })
   }
 
   /** Unit tiba di fasilitas tujuan perintah (workshop / isi BBM). */
@@ -309,12 +489,18 @@ export class Dispatch {
     this.pendingAssign.clear()
     this.pendingArrival.clear()
     this.lastAcked.clear()
+    this.deferred.clear()
+    this.dumpNow.clear()
+    this.lastLoaded.clear()
     await this.reloadFleets()
-    const rows = await this.sql<{ unitId: string; fleetId: string | null }[]>`
-      SELECT unit_id, fleet_id FROM fleet_assignment WHERE ended_at IS NULL`
+    const rows = await this.sql<{ unitId: string; fleetId: string | null; dumpGeofenceId: string | null }[]>`
+      SELECT unit_id, fleet_id, dump_geofence_id FROM fleet_assignment WHERE ended_at IS NULL`
     for (const r of rows) {
       const u = this.ctx.units.get(r.unitId)
-      if (u) u.fleetId = r.fleetId
+      if (u) {
+        u.fleetId = r.fleetId
+        u.dumpGeofenceId = r.dumpGeofenceId
+      }
     }
   }
 

@@ -42,6 +42,8 @@ export type World = {
   fleets: SimFleetDef[]
   /** dump truck -> fleet assignment terbuka */
   assignments: Record<string, string | null>
+  /** dump truck -> simpul titik buang khusus (Assign), dibaca saat start */
+  dumpOverrides: Record<string, string>
   routes: Map<string, RouteMaster>
   breakdownCategories: BreakdownCategory[]
   /** payload model untuk material: data fleet, lalu payload model di file, lalu payload pertama, lalu 20 */
@@ -156,6 +158,7 @@ export function loadWorld(fleetData: FleetWorldData = fleetWorldFromFiles()): Wo
     operators: new Map([...ops.operators, ...ops.staff].map((o) => [o.id, o])),
     fleets: [],
     assignments: {},
+    dumpOverrides: {},
     routes,
     breakdownCategories: masterFiles.breakdownCategories(),
     speedSigns: [],
@@ -224,6 +227,7 @@ export function loadWorld(fleetData: FleetWorldData = fleetWorldFromFiles()): Wo
       }
       world.fleets = d.fleets
       world.assignments = d.assignments
+      world.dumpOverrides = d.dumpOverrides ?? {}
       payloads = d.payloads
       // rute fleet yang putus lalu diganti data fleet dari DB tidak dihitung dibuang
       return dropped.filter((id) => !routes.has(id))

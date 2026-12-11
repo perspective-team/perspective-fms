@@ -1,6 +1,6 @@
 /** SQL penugasan unit untuk tablet (kartu Arahan penugasan) dan tanda "diterima" per sesi operator. */
 import { assignmentKind, supportTaskLabel } from '@fms/domain'
-import { HAULER_CLASSES, type TabletAssignment } from '@fms/shared'
+import { HAULER_CLASSES, type PendingAssign, type TabletAssignment } from '@fms/shared'
 import type { Db } from '../client'
 
 type FleetRow = {
@@ -59,6 +59,33 @@ function fleetPlace(f: FleetRow): Pick<TabletAssignment, 'load' | 'dump' | 'mate
 }
 
 /**
+ * Perintah Assign yang belum berlaku untuk unit: next_dump/next_load yang masih `sent` atau `in_progress`
+ * (menunggu muat/buang berikutnya). Perintah terbaru yang menang, jadi paling banyak satu.
+ */
+export async function pendingAssignFor(sql: Db, unitId: string): Promise<PendingAssign | null> {
+  const [r] = await sql<
+    {
+      id: number
+      kind: PendingAssign['kind']
+      status: string
+      target: { dumpName?: string; loaderUnitId?: string; label?: string } | null
+    }[]
+  >`
+    SELECT id, kind, status, target FROM dispatch_order
+    WHERE unit_id = ${unitId} AND kind IN ('next_dump', 'next_load') AND status IN ('sent', 'in_progress')
+    ORDER BY created_at DESC, id DESC LIMIT 1`
+  if (!r) return null
+  return {
+    id: r.id,
+    kind: r.kind,
+    status: r.status,
+    dumpName: r.target?.dumpName ?? null,
+    loaderUnitId: r.target?.loaderUnitId ?? null,
+    fleetName: r.target?.label ?? null,
+  }
+}
+
+/**
  * Penugasan unit untuk kartu Arahan penugasan. Dump truck dari `fleet_assignment` terbuka, alat muat dari fleet
  * dengan `loader_unit_id` = unit (yang aktif diutamakan), unit support dari `unit.role`. Fleet alat muat yang
  * nonaktif tetap disebut (`kind 'none'` dengan `fleetId`/`fleetName`) supaya kartu bisa bilang fleet mana.
@@ -75,11 +102,15 @@ export async function assignmentFor(sql: Db, unitId: string): Promise<TabletAssi
       assignedBy: string | null
       assignedByName: string | null
       acknowledgedAt: Date | null
+      dumpId: string | null
+      dumpName: string | null
     }[]
   >`
-    SELECT fa.fleet_id, fa.started_at, fa.assigned_by, au.full_name AS assigned_by_name, fa.acknowledged_at
+    SELECT fa.fleet_id, fa.started_at, fa.assigned_by, au.full_name AS assigned_by_name, fa.acknowledged_at,
+           og.id AS dump_id, og.name AS dump_name
     FROM fleet_assignment fa
     LEFT JOIN app_user au ON au.id = fa.assigned_by
+    LEFT JOIN geofence og ON og.id = fa.dump_geofence_id
     WHERE fa.unit_id = ${unitId} AND fa.ended_at IS NULL`
   const [loaderFleet] =
     unit.role === 'loader'
@@ -107,12 +138,17 @@ export async function assignmentFor(sql: Db, unitId: string): Promise<TabletAssi
           ORDER BY s.login_at DESC LIMIT 1`
       : []
     const ritase = Math.round(Number(f.calibration?.ritase_per_truck_per_shift ?? 0))
+    const place = fleetPlace(f)
     return {
       kind,
       fleetId: f.id,
       fleetName: f.name,
       loader: f.loaderUnitId ? { unitId: f.loaderUnitId, operatorName: loaderOp?.fullName ?? null } : null,
-      ...fleetPlace(f),
+      ...place,
+      // titik buang khusus truk ini (Assign) menggantikan titik buang fleet
+      dump: open.dumpId ? { id: open.dumpId, name: open.dumpName ?? open.dumpId } : place.dump,
+      dumpOverridden: open.dumpId !== null,
+      pending: await pendingAssignFor(sql, unitId),
       target: ritase > 0 ? { ritase } : null,
       assignedBy: open.assignedBy
         ? { id: open.assignedBy, name: open.assignedByName ?? open.assignedBy }
