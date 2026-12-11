@@ -432,7 +432,7 @@ function CandidateRow({
     >
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <UnitHead unitId={c.unitId} modelId={c.modelId} status={c.status} />
-        <dl className="tabular grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-label">
+        <dl className="tabular grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-1 text-label leading-[normal]">
           <Fact label={tr('Posisi sekarang')}>{c.location ?? '-'}</Fact>
           <Fact label={tr('Estimasi tiba')}>{c.etaMin != null ? tr('Sekitar {0} mnt', c.etaMin) : '-'}</Fact>
           <Fact label={tr('Operator')}>{c.operatorName ?? tr('Tanpa operator')}</Fact>
@@ -445,7 +445,7 @@ function CandidateRow({
                 fmtNumber(c.source.mfAfter, 2),
               )}
               {c.source.short ? (
-                <span className="ml-2 inline-flex items-center gap-1 align-middle leading-[normal] text-sev-serious">
+                <span className="inline-flex items-center gap-1 text-sev-serious">
                   <AlertTriangle className="size-3 shrink-0" aria-hidden />
                   {tr('{0} jadi kurang truk', c.source.fleetId)}
                 </span>
@@ -466,7 +466,7 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
     <>
       <dt className="text-ink-3">{label}</dt>
-      <dd className="min-w-0 text-ink-2">{children}</dd>
+      <dd className="flex min-w-0 flex-wrap items-center gap-x-2 text-ink-2">{children}</dd>
     </>
   )
 }
@@ -491,7 +491,7 @@ function LoaderRow({
     >
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <UnitHead unitId={c.unitId} modelId={c.modelId} status={c.status} />
-        <dl className="tabular grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-label">
+        <dl className="tabular grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-1 text-label leading-[normal]">
           <Fact label={tr('Posisi sekarang')}>{c.location ?? '-'}</Fact>
           <Fact label={tr('Waktu muat')}>
             {tr('{0} mnt (sebelumnya {1})', fmtNumber(c.loadMinAfter, 1), fmtNumber(v.fleet.loadMin, 1))}
