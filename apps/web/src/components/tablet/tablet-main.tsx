@@ -37,7 +37,6 @@ import { OperatorAvatar } from '@/components/operators/operator-avatar'
 import { LanguageSwitch } from '@/components/shell/language-switch'
 import { Button } from '@/components/ui/button'
 import { ApiError, api } from '@/lib/api'
-import { useDraftId } from '@/lib/client-id'
 import { localized, tr } from '@/lib/i18n'
 import { siteNow, useLive } from '@/lib/live/store'
 import { tabletPhotoUrl } from '@/lib/operator-photo'
@@ -46,8 +45,9 @@ import type { SignCollection } from '@/lib/queries'
 import { audioUnlocked, play, unlock } from '@/lib/sound'
 import { ACTIVITY_LABEL, STATUS_DOT, STATUS_LABEL } from '@/lib/status'
 import { cn } from '@/lib/utils'
-import { AssignmentPanel } from './assignment-card'
+import { AssignmentModal, AssignmentPanel } from './assignment-card'
 import { showAssignmentCard } from './assignment-view'
+import { markDispatcherRead, useSendMessage } from './chat-send'
 import {
   DELAY_CODES,
   IDLE_GROUPS,
@@ -141,7 +141,7 @@ function useShiftReminder({ sessionKey, endsAt, now }: { sessionKey: string; end
       id: `shift-reminder-${sessionKey}`,
       kind: 'shift_reminder',
       title: left > 0 ? tr('Shift selesai {0} mnt lagi', left) : tr('Jam shift sudah selesai'),
-      body: tr('Tekan Shift selesai lalu isi HM akhir sebelum turun dari unit.'),
+      body: tr('Tekan Shift selesai sebelum turun dari unit.'),
       at: Date.now(),
       detail: { endsAt: fmtTime(endsAt) },
     })
@@ -224,7 +224,7 @@ export function TabletMain({
   const [courseUp, setCourseUp] = useState(true)
   /** unit lain yang dipencet di peta (kartu info + kamera ikut unit itu) */
   const [picked, setPicked] = useState<string | null>(null)
-  // Shift selesai: modal konfirmasi dulu, baru lembar HM akhir
+  // Shift selesai: modal konfirmasi dulu, baru lembar ringkasan
   const [shiftEnd, setShiftEnd] = useState<'confirm' | 'form' | null>(null)
   const endsAt = state.shift.endsAt
   const late = shiftOverdue(new Date(endsAt), now)
@@ -306,6 +306,14 @@ export function TabletMain({
     prevSt.current = me?.st
   }, [me?.st])
   const workStarted = state.session.workStarted || workedLive || start.startedLocally
+  // Arahan penugasan yang bisa dimulai = popup di tengah; tanpa penugasan tetap di panel kanan (tidak ada yang diputuskan)
+  const assignModal = cardShown && state.assignment.kind !== 'none'
+  const startProps = {
+    busy: start.busy,
+    resume: workStarted,
+    onStart: start.run,
+    onReport: () => setOverlay('status'),
+  }
   const reasonName = me?.rs ? state.delayCodes.find((c) => c.code === me.rs)?.name : undefined
   const statusText = me ? (reasonName ? `${STATUS_LABEL[me.st]}: ${reasonName}` : STATUS_LABEL[me.st]) : '-'
 
@@ -577,20 +585,13 @@ export function TabletMain({
           {/* Arahan penugasan (sebelum Mulai kerja, dengan tombolnya) atau Penugasan aktif + Shift selesai, satu bagian.
               Kartu perintah dan Arahan penugasan tidak pernah tampil bersamaan (perintah harus diakui dulu). */}
           <div className="flex flex-col gap-3 px-5 py-3 max-md:col-span-2 max-md:gap-0 max-md:px-4 max-md:py-2 md:mt-auto">
-            <AssignmentPanel
-              assignment={state.assignment}
-              now={now.toISOString()}
-              start={
-                cardShown
-                  ? {
-                      busy: start.busy,
-                      resume: workStarted,
-                      onStart: start.run,
-                      onReport: () => setOverlay('status'),
-                    }
-                  : undefined
-              }
-            />
+            {assignModal ? null : (
+              <AssignmentPanel
+                assignment={state.assignment}
+                now={now.toISOString()}
+                start={cardShown ? startProps : undefined}
+              />
+            )}
             <ShiftEndButton
               endsAt={endsAt}
               now={now}
@@ -638,7 +639,17 @@ export function TabletMain({
         />
       ) : null}
       {overlay === 'chat' ? <ChatSheet state={state} onClose={() => setOverlay(null)} /> : null}
+      {/* di bawah lembar yang dibuka dari sini (Lapor kendala, Chat) dan di bawah popup chat/perintah */}
+      {assignModal && overlay === null && shiftEnd === null ? (
+        <AssignmentModal
+          assignment={state.assignment}
+          now={now.toISOString()}
+          start={startProps}
+          className={LAYER.sheet}
+        />
+      ) : null}
       <TabletToaster
+        quickReplies={state.quickMessages}
         banner={
           broadcast.pending ? (
             <BroadcastBanner
@@ -1412,33 +1423,12 @@ function ChatSheet({ state, onClose }: { state: TabletState; onClose: () => void
   // biome-ignore lint/correctness/useExhaustiveDependencies: tandai dibaca saat panel dibuka / pesan baru
   useEffect(() => {
     end.current?.scrollIntoView({ block: 'end' })
-    if (messages.some((m) => m.senderKind === 'dispatcher' && !m.readAt)) {
-      void api('/api/tablet/messages/read', { method: 'POST' }).then(() =>
-        useTablet.setState((s) => ({
-          messages: s.messages.map((m) =>
-            m.senderKind === 'dispatcher' ? { ...m, readAt: m.readAt ?? new Date().toISOString() } : m,
-          ),
-        })),
-      )
-    }
+    markDispatcherRead()
   }, [messages.length])
 
-  const [sending, setSending] = useState(false)
-  const draft = useDraftId()
-  // terkunci selama kirim (ketuk dua kali di kabin yang getar); kirim ulang isi yang sama memakai id yang sama
+  const { send: sendMessage, sending } = useSendMessage()
   const send = async (body: string, quickCode: string | null) => {
-    if (sending) return
-    setSending(true)
-    try {
-      const clientId = draft.idFor(`${quickCode ?? ''}|${body}`)
-      await api('/api/tablet/messages', { method: 'POST', json: { body, quickCode, clientId } })
-      draft.sent()
-      setText('')
-    } catch (e) {
-      toast.error(e instanceof ApiError ? e.message : tr('Pesan belum terkirim'))
-    } finally {
-      setSending(false)
-    }
+    if (await sendMessage(body, quickCode)) setText('')
   }
 
   return (

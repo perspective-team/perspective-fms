@@ -1,11 +1,5 @@
 /** Pengaturan site dari halaman Pengaturan (tabel site_setting). */
-import {
-  displaySettingsSchema,
-  EMPTY_SETTINGS,
-  ruleOverridesSchema,
-  type SiteSettings,
-  targetOverridesSchema,
-} from '@fms/shared'
+import { EMPTY_SETTINGS, ruleOverridesSchema, type SiteSettings, targetOverridesSchema } from '@fms/shared'
 import type { Db, DbTx } from '../client'
 
 /** Baca override. Nilai rusak di DB diabaikan (pakai default) supaya worker tidak mati. */
@@ -19,9 +13,6 @@ export async function loadSettings(sql: Db | DbTx): Promise<SiteSettings> {
     } else if (r.key === 'targets') {
       const p = targetOverridesSchema.safeParse(r.value)
       if (p.success) out.targets = p.data
-    } else if (r.key === 'display') {
-      const p = displaySettingsSchema.safeParse(r.value)
-      if (p.success) out.display = p.data
     }
   }
   return out
@@ -29,7 +20,7 @@ export async function loadSettings(sql: Db | DbTx): Promise<SiteSettings> {
 
 export async function saveSetting(
   sql: Db | DbTx,
-  key: 'rules' | 'targets' | 'display',
+  key: 'rules' | 'targets',
   value: unknown,
   actor: string | null,
 ): Promise<void> {

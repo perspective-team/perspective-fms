@@ -1,7 +1,7 @@
 'use client'
 
 import type { P2hItem, P2hTemplate } from '@fms/db'
-import { fmtHmInput, p2hAction, p2hFindings, parseHm } from '@fms/domain'
+import { p2hAction, p2hFindings } from '@fms/domain'
 import { useQuery } from '@tanstack/react-query'
 import { Check, Delete, LogOut, Search, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -20,7 +20,7 @@ import { rosterPhotoUrl } from '@/lib/operator-photo'
 import { searchOperators } from '@/lib/operator-search'
 import { unlock } from '@/lib/sound'
 import { cn } from '@/lib/utils'
-import { HmField } from './hm-field'
+import { HmReadout } from './hm-field'
 
 /** Tanda wajib diisi: bintang merah, dibacakan "wajib" oleh pembaca layar. */
 function Required() {
@@ -385,15 +385,13 @@ export function P2hScreen({
   unitId,
   template: templateProp,
   lastHm,
-  liveHm,
   onDone,
   onLeave,
 }: {
   unitId: string
   template: P2hTemplate | null
+  /** HM awal yang akan disimpan server (baca saja), null = unit belum punya angka HM */
   lastHm: number | null
-  /** HM unit dari telemetri, untuk tombol "Pakai HM terakhir" */
-  liveHm: number | null
   /** `breakdown`: ada poin X, unit sudah dilaporkan breakdown */
   onDone: (r: { breakdown: boolean }) => void | Promise<void>
   /** sudah keluar dari unit (sesi ditutup) */
@@ -401,14 +399,8 @@ export function P2hScreen({
 }) {
   const [answers, setAnswers] = useState<Record<string, boolean>>({})
   const [reasons, setReasons] = useState<Record<string, string>>({})
-  // HM awal terisi otomatis dengan HM terakhir unit, operator cukup mengganti kalau HM meter berbeda
-  const [hmText, setHmText] = useState(() => (lastHm != null ? fmtHmInput(lastHm) : ''))
-  const [hmTouched, setHmTouched] = useState(false)
   // catatan bebas, opsional: hal yang tidak masuk poin mana pun (bunyi aneh, kondisi jalan, cuaca)
   const [note, setNote] = useState('')
-  useEffect(() => {
-    if (!hmTouched && lastHm != null) setHmText(fmtHmInput(lastHm))
-  }, [lastHm, hmTouched])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   // template dipegang dari render pertama: setelah kirim, state server sudah tidak membawa template
@@ -430,11 +422,7 @@ export function P2hScreen({
   const xKeys = items.filter((i) => answers[i.key] === false).map((i) => i.key)
   const findings = p2hFindings(items, answers, codes)
   const noReason = xKeys.filter((k) => !reasons[k]?.trim()).length
-  const hm = parseHm(hmText)
-  const hmInvalid = hmText.trim() !== '' && hm === null
-  // dicek live saat mengetik, server tetap menolak juga
-  const hmTooLow = hm !== null && lastHm != null && hm < lastHm
-  const ready = unanswered === 0 && noReason === 0 && hm !== null && !hmTooLow
+  const ready = unanswered === 0 && noReason === 0
 
   const answer = (key: string, v: boolean) =>
     setAnswers((a) => {
@@ -455,7 +443,7 @@ export function P2hScreen({
         '/api/tablet/p2h',
         {
           method: 'POST',
-          json: { items: answers, reasons: sentReasons, hm, note: note.trim() || undefined },
+          json: { items: answers, reasons: sentReasons, note: note.trim() || undefined },
         },
       )
       if (r.ok && r.warnings.length > 0) {
@@ -477,7 +465,7 @@ export function P2hScreen({
             <h1 className="text-title font-semibold text-ink">P2H {unitId}</h1>
             <p className="text-section text-ink-2">
               {tr(
-                'Cek unit sebelum jalan. Pilih centang kalau aman, X kalau tidak aman dan tulis alasannya. Lalu isi HM awal.',
+                'Cek unit sebelum jalan. Pilih centang kalau aman, X kalau tidak aman dan tulis alasannya.',
               )}
             </p>
           </div>
@@ -507,7 +495,7 @@ export function P2hScreen({
           </section>
         ) : (
           <p className="rounded-control border border-line bg-surface-1 px-4 py-3 text-section text-ink-2">
-            {tr('Unit ini tidak punya formulir P2H (alat diam). Cukup isi HM awal.')}
+            {tr('Unit ini tidak punya formulir P2H (alat diam). Cukup kirim P2H.')}
           </p>
         )}
 
@@ -606,44 +594,8 @@ export function P2hScreen({
         <section aria-labelledby="p2h-hm-title" className="flex flex-col gap-3">
           <h2 id="p2h-hm-title" className="text-section font-semibold text-ink">
             {tr('HM awal (jam)')}
-            <Required />
           </h2>
-          <HmField
-            id="p2h-hm"
-            label={tr('HM sekarang di HM meter unit')}
-            refLabel={tr('HM terakhir tercatat')}
-            refValue={lastHm}
-            refHint={
-              lastHm != null
-                ? tr('HM awal harus sama atau lebih besar dari angka ini.')
-                : tr('Belum ada catatan HM untuk unit ini.')
-            }
-            hint={tr('Terisi dari HM terakhir, ganti sesuai angka di HM meter.')}
-            value={hmText}
-            onChange={(text) => {
-              setHmTouched(true)
-              setHmText(text)
-            }}
-            error={
-              hmInvalid
-                ? tr('Desimal pakai koma, maksimal 1 angka di belakang koma, contoh 12345,6')
-                : hmTooLow && lastHm != null
-                  ? tr(
-                      'HM {0} lebih kecil dari HM terakhir {1}. Cek lagi angka di HM meter.',
-                      fmtHmInput(hm ?? 0),
-                      fmtHmInput(lastHm),
-                    )
-                  : null
-            }
-            message={
-              hm !== null && lastHm != null && hm === lastHm
-                ? tr('Sama dengan HM terakhir. Ganti kalau angka di HM meter berbeda.')
-                : hm !== null && lastHm != null
-                  ? tr('Naik {0} jam dari HM terakhir.', fmtHmInput(Math.round((hm - lastHm) * 10) / 10))
-                  : tr('Baca angka di HM meter unit.')
-            }
-            latest={liveHm}
-          />
+          <HmReadout id="p2h-hm" label={tr('HM unit sekarang')} value={lastHm} />
         </section>
 
         <section aria-labelledby="p2h-note-title" className="flex flex-col gap-3">
@@ -680,21 +632,17 @@ export function P2hScreen({
             ? tr('{0} poin belum dijawab.', String(unanswered))
             : noReason > 0
               ? tr('Tulis alasan {0} poin X.', String(noReason))
-              : hm === null
-                ? tr('Isi HM awal dulu.')
-                : hmTooLow
-                  ? tr('HM awal lebih kecil dari HM terakhir.')
-                  : findings.stop.length > 0
-                    ? tr(
-                        'Ada {0} poin X: unit tidak boleh mulai kerja. P2H tetap dikirim dan unit masuk breakdown supaya dispatcher bisa cari pengganti.',
-                        String(findings.stop.length),
-                      )
-                    : findings.warn.length > 0
-                      ? tr(
-                          'Ada {0} poin X yang boleh jalan dulu. Unit boleh mulai kerja, poinnya dicatat dan harus diperbaiki sesuai tenggat kodenya.',
-                          String(findings.warn.length),
-                        )
-                      : tr('Semua aman, siap mulai kerja.')}
+              : findings.stop.length > 0
+                ? tr(
+                    'Ada {0} poin X: unit tidak boleh mulai kerja. P2H tetap dikirim dan unit masuk breakdown supaya dispatcher bisa cari pengganti.',
+                    String(findings.stop.length),
+                  )
+                : findings.warn.length > 0
+                  ? tr(
+                      'Ada {0} poin X yang boleh jalan dulu. Unit boleh mulai kerja, poinnya dicatat dan harus diperbaiki sesuai tenggat kodenya.',
+                      String(findings.warn.length),
+                    )
+                  : tr('Semua aman, siap mulai kerja.')}
         </p>
         <div className="flex items-center gap-3 max-md:gap-2">
           {/* poin yang sudah dijawab (termasuk X) tidak ditimpa */}

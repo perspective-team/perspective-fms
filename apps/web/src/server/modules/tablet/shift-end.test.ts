@@ -1,4 +1,4 @@
-// Tes Shift selesai: validasi HM akhir, tutup sesi dengan ringkasan, tahan unit, logout teknis.
+// Tes Shift selesai: HM akhir dari sistem, tutup sesi dengan ringkasan, tahan unit, logout teknis.
 // Redis, ops/sim, dan cookie di-mock; sesi dan ringkasan ke DB lokal lewat withRollback
 // (butuh `make infra && make seed`).
 import { type Db, openSessions } from '@fms/db'
@@ -9,9 +9,13 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 vi.mock('server-only', () => ({}))
 
 let simTime: string | null = null
+/** HM telemetri unit di Redis (`live:unit:*`), null = belum terbaca */
+let liveHm: number | null = null
 const redisMock = {
   set: vi.fn(async () => 'OK'),
-  get: vi.fn(async () => null),
+  get: vi.fn(async (key: string) =>
+    key.startsWith('live:unit:') && liveHm !== null ? JSON.stringify({ hm: liveHm }) : null,
+  ),
   hget: vi.fn(async () => simTime),
 }
 vi.mock('@/server/redis', () => ({ redis: () => redisMock }))
@@ -66,6 +70,7 @@ const holds = () => published.filter((e) => e.type === 'operator_session' && e.h
 
 beforeEach(() => {
   simTime = at('10:00').toISOString() // login 06.00, jadi kerja 4 jam
+  liveHm = null
   published.length = 0
   simSent.length = 0
   uiEvents.length = 0
@@ -119,7 +124,7 @@ describe.skipIf(skip)('shift selesai (DB sungguhan)', () => {
         expect(r.hmStart).toBe(100)
         expect(r.loginAt).toBe(at('06:00').toISOString())
         expect(r.endsAt).toBe(new Date(`${DAY}T10:00:00.000Z`).toISOString()) // DS selesai 18.00 WITA = 10.00 UTC
-        expect(r.prevHm).toBeNull()
+        expect(r.hmEnd).toBe(100) // belum ada telemetri: HM awal sesi
         expect((await rowOf(sql, t.sessionId))?.logoutAt).toBeNull()
         expect(r.shiftCode).toBe('DS')
         expect(r.shiftName).toBe('Shift Siang')
@@ -138,53 +143,40 @@ describe.skipIf(skip)('shift selesai (DB sungguhan)', () => {
     })
   })
 
-  describe('shiftEnd: validasi', () => {
-    it('HM di bawah HM awal: 400 HM_BELOW_START, sesi masih terbuka', async () => {
+  describe('shiftEnd: HM akhir dari sistem (meeting 11 Des)', () => {
+    it('HM telemetri lebih besar dari HM awal: itu yang disimpan, sumber system', async () => {
       await withRollback(async (sql) => {
         const { t, sessionId } = await seed(sql)
-        const err = await shiftEnd(t, 99.9, false).catch((e: unknown) => e)
-        expect(err).toMatchObject({
-          status: 400,
-          code: 'HM_BELOW_START',
-          message: 'HM akhir 99,9 lebih kecil dari HM awal (100,0). Cek lagi angka di HM meter.',
-        })
-        expect((await rowOf(sql, sessionId))?.logoutAt).toBeNull()
-        expect(published).toEqual([])
-        expect(destroy).not.toHaveBeenCalled()
+        liveHm = 104.46
+        expect((await shiftSummary(t)).hmEnd).toBe(104.5)
+        const r = await shiftEnd(t)
+        expect(r.summary.hmEnd).toBe(104.5)
+        expect(await rowOf(sql, sessionId)).toMatchObject({ hmLogout: 104.5, hmLogoutSource: 'system' })
       })
     })
 
-    it('HM awal kosong: batas bawah HM terakhir unit dari sesi lain', async () => {
+    it('telemetri tertinggal dari HM terakhir sesi lain: HM tidak pernah mundur', async () => {
       await withRollback(async (sql) => {
         const { t, sessionId } = await seed(sql, null)
         await sql`
           INSERT INTO operator_session (unit_id, operator_id, shift_date, shift_code, login_at, logout_at, hm_login, hm_logout)
           VALUES (${DT}, ${OPR}, '2020-03-01', 'DS', ${new Date('2020-03-01T06:00:00Z')}, ${new Date('2020-03-01T10:00:00Z')}, 200, 210)`
-        await expect(shiftEnd(t, 209.9, false)).rejects.toMatchObject({
-          status: 400,
-          code: 'HM_BELOW_START',
-          message: 'HM akhir 209,9 lebih kecil dari HM terakhir unit (210,0). Cek lagi angka di HM meter.',
-        })
-        expect((await rowOf(sql, sessionId))?.logoutAt).toBeNull()
-        // di atas batas bawah: lolos tanpa cek selisih besar (tidak ada HM awal sesi ini)
-        await shiftEnd(t, 500, false)
-        expect((await rowOf(sql, sessionId))?.hmLogout).toBe(500)
+        liveHm = 150
+        await shiftEnd(t)
+        expect(await rowOf(sql, sessionId)).toMatchObject({ hmLogout: 210, hmLogoutSource: 'system' })
       })
     })
 
-    it('selisih besar tanpa konfirmasi: 400 HM_LARGE_GAP; dengan confirmLargeGap sukses', async () => {
+    it('unit tanpa angka HM sama sekali: tetap bisa ditutup, HM akhir kosong', async () => {
       await withRollback(async (sql) => {
-        const { t, sessionId } = await seed(sql)
-        const err = await shiftEnd(t, 110, false).catch((e: unknown) => e)
-        expect(err).toMatchObject({
-          status: 400,
-          code: 'HM_LARGE_GAP',
-          message: 'Selisih HM 10,0 jam, padahal kerja 4,0 jam. Cek lagi HM meter, lalu konfirmasi.',
+        const { t, sessionId } = await seed(sql, null)
+        const r = await shiftEnd(t)
+        expect(r.summary.hmEnd).toBeNull()
+        expect(await rowOf(sql, sessionId)).toMatchObject({
+          endReason: 'shift_end',
+          hmLogout: null,
+          hmLogoutSource: null,
         })
-        expect((await rowOf(sql, sessionId))?.logoutAt).toBeNull()
-        const r = await shiftEnd(t, 110, true)
-        expect(r.summary.hmEnd).toBe(110)
-        expect((await rowOf(sql, sessionId))?.endReason).toBe('shift_end')
       })
     })
   })
@@ -193,10 +185,11 @@ describe.skipIf(skip)('shift selesai (DB sungguhan)', () => {
     it('sukses: baris ditutup, ringkasan, unit ditahan, cookie dihancurkan', async () => {
       await withRollback(async (sql) => {
         const { t, sessionId } = await seed(sql)
-        const r = await shiftEnd(t, 104.5, false)
+        liveHm = 104.5
+        const r = await shiftEnd(t)
         expect(r.summary).toMatchObject({ hmStart: 100, hmEnd: 104.5, workSeconds: 14400 })
         const row = await rowOf(sql, sessionId)
-        expect(row).toMatchObject({ endReason: 'shift_end', hmLogout: 104.5, hmLogoutSource: 'operator' })
+        expect(row).toMatchObject({ endReason: 'shift_end', hmLogout: 104.5, hmLogoutSource: 'system' })
         expect(row?.logoutAt).toEqual(at('10:00'))
         expect(holds()).toMatchObject([{ unitId: DT, operatorId: null, sessionId: null }])
         expect(statusSets()).toMatchObject([
@@ -220,7 +213,7 @@ describe.skipIf(skip)('shift selesai (DB sungguhan)', () => {
       await withRollback(async (sql) => {
         const { t } = await seed(sql)
         openBreakdown.mockResolvedValue(9)
-        await shiftEnd(t, 104, false)
+        await shiftEnd(t)
         expect(statusSets()).toEqual([])
         expect(holds()).toHaveLength(1)
         expect(simSent).toEqual([{ cmd: 'tablet', unitId: DT, attached: false, hold: true }])
@@ -230,10 +223,10 @@ describe.skipIf(skip)('shift selesai (DB sungguhan)', () => {
     it('panggilan kedua (sesi sudah tertutup): 401 TABLET_LOGIN_REQUIRED, tidak ada hold kedua', async () => {
       await withRollback(async (sql) => {
         const { t } = await seed(sql)
-        await shiftEnd(t, 104, false)
+        await shiftEnd(t)
         published.length = 0
         simSent.length = 0
-        await expect(shiftEnd(t, 104, false)).rejects.toMatchObject({
+        await expect(shiftEnd(t)).rejects.toMatchObject({
           status: 401,
           code: 'TABLET_LOGIN_REQUIRED',
         })

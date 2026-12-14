@@ -1,13 +1,11 @@
 'use client'
 
 import {
-  checkHmEnd,
   fmtDuration,
   fmtHmInput,
   fmtNumber,
   fmtQty,
   fmtTime,
-  parseHm,
   shiftOverdue,
   shiftOverdueMin,
 } from '@fms/domain'
@@ -17,13 +15,12 @@ import { Check, ChevronLeft, LogOut, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { ErrorState, Skeleton } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
-import { RequiredMark } from '@/components/ui/label'
 import { ApiError, api } from '@/lib/api'
 import { tr } from '@/lib/i18n'
 import { siteNow } from '@/lib/live/store'
 import { STATUS_DOT, STATUS_LABEL, STATUS_ORDER } from '@/lib/status'
 import { cn } from '@/lib/utils'
-import { HmField } from './hm-field'
+import { HmReadout } from './hm-field'
 import { LAYER } from './layers'
 
 /** Data tampilan ringkasan yang tidak ada di `SessionSummary` (diambil dari state tablet). */
@@ -48,8 +45,8 @@ type ShiftSummaryResponse = {
   /** shift milik sesi (bisa beda dengan shift sekarang kalau operator lembur) */
   shiftName: string
   hmStart: number | null
-  prevHm: number | null
-  liveHm: number | null
+  /** HM akhir yang akan disimpan server (baca saja), null = unit belum punya angka HM */
+  hmEnd: number | null
   materialNames: Record<string, string>
 }
 
@@ -89,7 +86,7 @@ export function ShiftEndButton({
   )
 }
 
-/** Modal konfirmasi sebelum lembar HM akhir: Shift selesai tidak bisa dibatalkan setelah dikirim. */
+/** Modal konfirmasi sebelum lembar ringkasan Shift selesai: Shift selesai tidak bisa dibatalkan setelah dikirim. */
 export function ShiftEndConfirm({ onCancel, onConfirm }: { onCancel: () => void; onConfirm: () => void }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -127,14 +124,14 @@ export function ShiftEndConfirm({ onCancel, onConfirm }: { onCancel: () => void;
           </h2>
         </div>
         <p className="text-section text-ink-2">
-          {tr('Berikutnya isi HM akhir dari HM meter unit. Setelah dikirim, tablet kembali ke layar masuk.')}
+          {tr('Berikutnya cek ringkasan shift. Setelah dikirim, tablet kembali ke layar masuk.')}
         </p>
         <div className="flex gap-3 max-md:flex-col-reverse max-md:gap-2">
           <Button variant="secondary" size="touch" className="max-md:w-full" onClick={onCancel}>
             <X /> {tr('Batal')}
           </Button>
           <Button size="touch" className="min-w-0 md:flex-1 max-md:w-full" onClick={onConfirm}>
-            <LogOut /> {tr('Ya, isi HM akhir')}
+            <LogOut /> {tr('Ya, lanjut')}
           </Button>
         </div>
       </div>
@@ -272,8 +269,8 @@ function SummarySkeleton() {
 }
 
 /**
- * Lembar Shift selesai: ringkasan sampai sekarang (baca saja) dan HM akhir. Dicek langsung saat mengetik dengan
- * aturan yang sama dengan server; selisih HM besar butuh tekan kedua ("Ya, HM sudah benar").
+ * Lembar Shift selesai: ringkasan sampai sekarang dan HM akhir, dua-duanya baca saja. HM akhir diambil server
+ * (meeting 11 Des), operator cukup menekan Selesai shift.
  */
 export function ShiftEndSheet({
   info,
@@ -292,10 +289,6 @@ export function ShiftEndSheet({
     staleTime: 0,
     retry: false,
   })
-  const [hmText, setHmText] = useState('')
-  const [armed, setArmed] = useState(false)
-  const [serverError, setServerError] = useState<string | null>(null)
-  const [serverWarning, setServerWarning] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   // kunci langsung (sebelum render ulang) supaya ketuk dua kali cepat tidak mengirim dua request
@@ -325,62 +318,17 @@ export function ShiftEndSheet({
         Math.round((siteNow().getTime() - new Date(d.loginAt).getTime()) / 1000),
       )
     : 0
-  // batas bawah sama dengan server: HM awal sesi, kalau belum ada HM terakhir unit
-  const lower = d ? (d.hmStart ?? d.prevHm) : null
-  const hm = parseHm(hmText)
-  const invalid = hmText.trim() !== '' && hm === null
-  const check = hm !== null ? checkHmEnd({ hmEnd: hm, hmStart: lower, workSeconds }) : null
-  const below = check !== null && !check.ok
-  // peringatan selisih besar hanya kalau HM awal sesi ada (aturan server)
-  const largeGap = !!(check?.ok && check.largeGap) && d?.hmStart != null
-  const ready = !!d && hm !== null && !below
-
-  const errorText = invalid
-    ? tr('Desimal pakai koma, maksimal 1 angka di belakang koma, contoh 12345,6')
-    : below && hm !== null && lower != null
-      ? d?.hmStart != null
-        ? tr(
-            'HM akhir {0} lebih kecil dari HM awal ({1}). Cek lagi angka di HM meter.',
-            fmtHmInput(hm),
-            fmtHmInput(lower),
-          )
-        : tr(
-            'HM akhir {0} lebih kecil dari HM terakhir unit ({1}). Cek lagi angka di HM meter.',
-            fmtHmInput(hm),
-            fmtHmInput(lower),
-          )
-      : serverError
-  const warningText =
-    largeGap && check?.ok
-      ? tr(
-          'Selisih HM {0} jam, padahal kerja {1} jam. Cek lagi HM meter, lalu konfirmasi.',
-          fmtNumber(check.gapHours, 1),
-          fmtNumber(workSeconds / 3600, 1),
-        )
-      : serverWarning
-  // pesan merah/kuning baru: geser ke tengah layar supaya tidak tertutup bar tombol (di HP ringkasan panjang)
-  const alertText = errorText ?? warningText
-  useEffect(() => {
-    if (alertText) document.getElementById('shift-end-hm-hint')?.scrollIntoView({ block: 'center' })
-  }, [alertText])
-  const messageText =
-    hm !== null && lower != null && check?.ok
-      ? tr('Naik {0} jam dari HM awal.', fmtNumber(check.gapHours, 1))
-      : tr('Baca angka di HM meter unit.')
+  const ready = !!d
 
   async function submit() {
     if (!ready || sending.current) return
-    if ((largeGap || serverWarning) && !armed) {
-      setArmed(true)
-      return
-    }
     sending.current = true
     setBusy(true)
     setError(null)
     try {
       const r = await api<{ summary: SessionSummary }>('/api/tablet/shift-end', {
         method: 'POST',
-        json: { hm, confirmLargeGap: armed },
+        json: {},
       })
       if (fullInfo) onDone({ summary: r.summary, info: fullInfo })
     } catch (e) {
@@ -388,15 +336,7 @@ export function ShiftEndSheet({
         onDone(null)
         return
       }
-      if (e instanceof ApiError && e.code === 'HM_LARGE_GAP') {
-        // server menghitung jam kerja sedikit beda: minta konfirmasi kedua
-        setServerWarning(e.message)
-        setArmed(true)
-      } else if (e instanceof ApiError && e.code === 'HM_BELOW_START') {
-        setServerError(e.message)
-      } else {
-        setError(e instanceof ApiError ? e.message : tr('Shift belum bisa ditutup, coba lagi'))
-      }
+      setError(e instanceof ApiError ? e.message : tr('Shift belum bisa ditutup, coba lagi'))
     } finally {
       sending.current = false
       setBusy(false)
@@ -405,17 +345,9 @@ export function ShiftEndSheet({
 
   const statusLine = !d
     ? null
-    : hm === null
-      ? tr('Isi HM akhir dulu.')
-      : below
-        ? d?.hmStart != null
-          ? tr('HM akhir lebih kecil dari HM awal.')
-          : tr('HM akhir lebih kecil dari HM terakhir unit.')
-        : armed
-          ? tr('Angka HM sudah dicek? Tekan sekali lagi untuk menutup shift.')
-          : info.inBreakdown
-            ? tr('Setelah shift selesai, unit tetap Breakdown dan tablet kembali ke layar masuk.')
-            : tr('Setelah shift selesai, unit jadi Standby dan tablet kembali ke layar masuk.')
+    : info.inBreakdown
+      ? tr('Setelah shift selesai, unit tetap Breakdown dan tablet kembali ke layar masuk.')
+      : tr('Setelah shift selesai, unit jadi Standby dan tablet kembali ke layar masuk.')
 
   return (
     <div
@@ -429,9 +361,7 @@ export function ShiftEndSheet({
           <h1 id="shift-end-title" className="text-title font-semibold text-ink">
             {tr('Shift selesai')}
           </h1>
-          <p className="text-section text-ink-2">
-            {tr('Cek ringkasan shift, lalu isi HM akhir dari HM meter unit.')}
-          </p>
+          <p className="text-section text-ink-2">{tr('Cek ringkasan shift, lalu tekan Selesai shift.')}</p>
         </div>
 
         {q.isPending ? (
@@ -450,32 +380,8 @@ export function ShiftEndSheet({
             <section aria-labelledby="shift-end-hm-title" className="flex flex-col gap-3">
               <h2 id="shift-end-hm-title" className="text-section font-semibold text-ink">
                 {tr('HM akhir (jam)')}
-                <RequiredMark srLabel={tr('wajib')} />
               </h2>
-              <HmField
-                id="shift-end-hm"
-                label={tr('HM sekarang di HM meter unit')}
-                refLabel={d.hmStart != null ? tr('HM awal shift ini') : tr('HM terakhir tercatat')}
-                refValue={lower}
-                refHint={
-                  lower != null
-                    ? tr('HM akhir harus sama atau lebih besar dari angka ini.')
-                    : tr('Belum ada catatan HM untuk unit ini.')
-                }
-                hint={tr('Ketik angka yang tertulis di HM meter sekarang.')}
-                value={hmText}
-                onChange={(text) => {
-                  setHmText(text)
-                  // angka berubah: konfirmasi dan pesan server lama tidak berlaku lagi
-                  setArmed(false)
-                  setServerError(null)
-                  setServerWarning(null)
-                }}
-                error={errorText}
-                warning={warningText}
-                message={messageText}
-                latest={d.liveHm}
-              />
+              <HmReadout id="shift-end-hm" label={tr('HM unit sekarang')} value={d.hmEnd} />
             </section>
           </>
         ) : null}
@@ -505,8 +411,8 @@ export function ShiftEndSheet({
             disabled={!ready || busy}
             onClick={() => void submit()}
           >
-            {armed ? <Check /> : <LogOut />}
-            {busy ? tr('Menutup shift') : armed ? tr('Ya, HM sudah benar') : tr('Selesai shift')}
+            <LogOut />
+            {busy ? tr('Menutup shift') : tr('Selesai shift')}
           </Button>
         </div>
       </div>

@@ -4,7 +4,6 @@ import { fmtTimeSec } from '@fms/domain'
 import type { TabletAssignment, UiEvent, UnitLive } from '@fms/shared'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { FeatureCollection } from 'geojson'
-import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { ErrorState, Skeleton } from '@/components/states/states'
@@ -67,7 +66,6 @@ export function TabletApp() {
   const [themeOverride, setThemeOverride] = useState<string | null>(null)
   const [done, setDone] = useState<NonNullable<ShiftEndResult> | null>(null)
   const meta = useSiteMeta()
-  const router = useRouter()
   // status terakhir tiap perintah yang pernah dilihat, untuk membedakan "diterima" dari "selesai"
   const orderCache = useRef(new Map<number, OrderLite>())
 
@@ -160,7 +158,10 @@ export function TabletApp() {
       broadcasts: state.data.broadcasts,
       breakdown: state.data.breakdown,
       orders: state.data.orders,
-      rit: state.data.live?.rit ?? useTablet.getState().rit,
+      // ritase operator ini di shift berjalan (meeting 11 Des), bukan ritase unit.
+      // shortcut: angka shift lama bertahan sampai state dimuat ulang atau ritase pertama shift baru, cukup
+      // karena ganti shift = Shift selesai + login ulang; tambah timer di jam ganti shift kalau lembur jadi biasa
+      rit: state.data.ritase,
     })
   }, [state.data])
   useEffect(() => {
@@ -295,8 +296,6 @@ export function TabletApp() {
           // peta dasar diaktifkan atau overlay desain pit diubah: peta tablet ganti source tanpa dibuat ulang
           const k = (ev.data as { kind?: string }).kind
           if (k === 'basemap' || k === 'overlay') void qc.invalidateQueries({ queryKey: ['tablet-site-map'] })
-          // zona waktu diganti di Pengaturan: halaman server memasang zona baru, jam dirender ulang
-          if ((ev.data as { kind?: string }).kind === 'timezone') router.refresh()
           return
         }
         case 'order': {
@@ -364,16 +363,24 @@ export function TabletApp() {
           return
         }
         case 'cycle': {
-          const d = ev.data as { unitId: string; rit: number; status: string }
-          if (d.unitId === unitId && d.status === 'valid') {
-            useTablet.setState({ rit: d.rit })
+          const d = ev.data as {
+            unitId: string
+            status: string
+            operatorId?: string | null
+            operatorRit?: number | null
+          }
+          // hitungan per operator: ritase yang tercatat atas nama operator lain di unit ini tidak dihitung
+          const rit = d.operatorRit
+          const mine = d.operatorId != null && d.operatorId === stateRef.current?.operator?.id
+          if (d.unitId === unitId && d.status === 'valid' && mine && rit != null) {
+            useTablet.setState({ rit })
             const target = stateRef.current?.fleet?.calibration.ritase_per_truck_per_shift
             useTabletToasts.getState().push({
-              id: `cycle-${d.rit}`,
+              id: `cycle-${rit}`,
               kind: 'cycle',
-              title: tr('Ritase ke-{0} tercatat', d.rit),
+              title: tr('Ritase ke-{0} tercatat', rit),
               at: Date.now(),
-              detail: { rit: d.rit, ...(target ? { target: Math.round(target) } : {}) },
+              detail: { rit, ...(target ? { target: Math.round(target) } : {}) },
             })
           }
           return
@@ -463,7 +470,7 @@ export function TabletApp() {
       es?.close()
       useTabletToasts.getState().clear()
     }
-  }, [stage, unitId, refetch, refetchRoads, router, qc])
+  }, [stage, unitId, refetch, refetchRoads, qc])
 
   // Shift selesai: sesi sudah ditutup server (cookie dihapus), tampilkan ringkasan final lalu ke login
   const shiftDone = useCallback((r: ShiftEndResult) => {
@@ -528,7 +535,6 @@ export function TabletApp() {
         unitId={unitId}
         template={state.data.p2h.template}
         lastHm={state.data.p2h.lastHm}
-        liveHm={state.data.live?.hm ?? null}
         onDone={async ({ breakdown }) => {
           // ambil state terbaru dulu: kalau overlay dibuka sebelum breakdown baru masuk store,
           // lembar breakdown menampilkan form Lapor breakdown (dikira belum ada breakdown)

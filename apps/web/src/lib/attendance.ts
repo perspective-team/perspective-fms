@@ -77,7 +77,7 @@ export type AttendanceSessionDetail = {
   note: AttendanceNote
   hmLogin: number | null
   hmLogout: number | null
-  hmLogoutSource: 'operator' | 'next_operator' | null
+  hmLogoutSource: 'operator' | 'next_operator' | 'system' | null
   /** failed = poin X kode stop (P2H tidak lolos); warnings = poin X yang boleh jalan, perbaiki sesuai tenggat */
   p2h: { state: P2hState; failed: P2hFindingView[]; warnings: P2hFindingView[] }
   /** form bugar selamat: kunci jawaban berisiko (kosong = fit), null = belum mengisi */

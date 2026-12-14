@@ -1,4 +1,4 @@
-import { DEFAULT_SITE_TZ as SITE_TZ, setDisplayTimeZone } from '@fms/domain'
+import { DEFAULT_SITE_TZ as SITE_TZ, setSiteTimeZone } from '@fms/domain'
 import { afterEach, describe, expect, it } from 'vitest'
 import { etaFromClock, etaParts } from './breakdown-eta'
 
@@ -32,10 +32,10 @@ describe('etaParts', () => {
 })
 
 describe('zona tampilan WIB', () => {
-  afterEach(() => setDisplayTimeZone(SITE_TZ))
+  afterEach(() => setSiteTimeZone(SITE_TZ))
 
   it('jam input dan tampilan ikut WIB (12.00 WIB sekarang)', () => {
-    setDisplayTimeZone('Asia/Jakarta')
+    setSiteTimeZone('Asia/Jakarta')
     expect(etaFromClock('14:30', now)?.toISOString()).toBe('2026-11-08T07:30:00.000Z')
     expect(etaParts('2026-11-08T07:30:00Z', now)).toEqual({ day: 'today', text: '14.30' })
     // 23.30 WITA = 22.30 WIB, masih hari ini di WIB

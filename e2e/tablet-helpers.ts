@@ -76,22 +76,21 @@ export async function pairAndLogin(page: Page, unit: string, lang: Lang = 'id'):
 }
 
 /**
- * P2H semua aman, HM awal = HM terakhir unit dibulatkan ke atas, kirim, lalu form bugar selamat aman.
- * Mengembalikan HM awal.
+ * P2H semua aman, kirim, lalu form bugar selamat aman. HM awal tidak diketik (meeting 11 Des): server mengambil
+ * HM terakhir unit, tablet cuma menampilkannya. Mengembalikan HM awal yang ditampilkan (0 kalau belum ada).
  */
 export async function submitP2h(page: Page, lang: Lang = 'id'): Promise<number> {
   const t = TEXT[lang]
   await page.getByRole('button', { name: t.allSafe }).click()
-  // HM awal wajib dan tidak boleh di bawah HM terakhir unit: pakai petunjuk dari state tablet
+  await expect(page.locator('#p2h-hm')).toBeVisible()
+  await expect(page.locator('#p2h-hm input')).toHaveCount(0)
   const lastHm = await page.evaluate(async () => {
     const r = await fetch('/api/tablet/state')
     return r.ok ? ((await r.json()).data?.p2h?.lastHm ?? 0) : 0
   })
-  const start = Math.ceil(lastHm)
-  await page.locator('#p2h-hm').fill(String(start))
   await page.getByRole('button', { name: t.sendP2h, exact: true }).click()
   await submitFitCheck(page, lang)
-  return start
+  return lastHm
 }
 
 /** Login + P2H aman (unit jadi Standby S06, kartu Arahan penugasan tampil). Mengembalikan HM awal. */

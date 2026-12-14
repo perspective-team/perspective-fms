@@ -133,11 +133,6 @@ export function LiveConnector() {
             router.refresh()
             return
           }
-          if (ev.data.kind === 'timezone') {
-            // layout server memasang zona baru (DisplayTimeZoneSync), semua jam dirender ulang
-            router.refresh()
-            return
-          }
           if (ev.data.kind === 'profile') {
             // profil site diganti (seed ulang): semua data, peta, dan zona waktu berubah, muat ulang halaman
             window.location.reload()

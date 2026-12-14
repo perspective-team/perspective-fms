@@ -6,16 +6,15 @@ import { AlertToaster } from '@/components/alerts/alert-toaster'
 import { DemoPanel } from '@/components/demo/demo-panel'
 import { TourRunner } from '@/components/demo/tour-runner'
 import { AccessWatcher } from '@/components/shell/access-watcher'
-import { DisplayTimeZoneSync } from '@/components/shell/display-tz-sync'
 import { Rail } from '@/components/shell/rail'
 import { ShiftScheduleSync } from '@/components/shell/shift-schedule-sync'
+import { SiteTimeZoneSync } from '@/components/shell/site-tz-sync'
 import { TopBar } from '@/components/shell/topbar'
 import { ConfirmHost } from '@/components/ui/confirm-dialog'
 import { LiveConnector } from '@/lib/live/connector'
 import { homeFor, menuFor } from '@/lib/nav'
 import { getRoleAccess } from '@/server/auth/access'
 import { currentUser } from '@/server/auth/session'
-import { syncDisplayTimeZone } from '@/server/display-tz'
 import { env } from '@/server/env'
 import { siteNow } from '@/server/modules/units/units.controller'
 import { syncShiftSchedule } from '@/server/shift-schedule'
@@ -28,13 +27,13 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const access = await getRoleAccess()
   const items = menuFor(access, user.role)
   // komponen server di luar handle(): jadwal shift + profil site disinkronkan di sini (SSR TopBar + halaman)
-  const [schedule, tz] = await Promise.all([syncShiftSchedule(), syncDisplayTimeZone()])
+  const schedule = await syncShiftSchedule()
   const cfg = loadSiteConfig()
   const scheduleWire = scheduleToWire(trimSchedule(schedule, await siteNow()))
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden print:block print:h-auto print:overflow-visible">
-      <DisplayTimeZoneSync tz={tz} siteTz={siteTimeZone()} />
+      <SiteTimeZoneSync siteTz={siteTimeZone()} />
       <LiveConnector />
       <Suspense fallback={null}>
         <AccessWatcher

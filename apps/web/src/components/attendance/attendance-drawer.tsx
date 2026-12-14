@@ -135,7 +135,9 @@ function SessionCard({ s }: { s: AttendanceSessionDetail }) {
       ? tr('diketik operator')
       : s.hmLogoutSource === 'next_operator'
         ? tr('dari HM awal operator berikutnya')
-        : null
+        : s.hmLogoutSource === 'system'
+          ? tr('otomatis dari sistem')
+          : null
   const hm = (v: number | null) => (s.source === 'sim' || v === null ? '-' : fmtNumber(v, 1))
   return (
     <article className="flex flex-col gap-3 rounded-control border border-line p-3">

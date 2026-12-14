@@ -15,9 +15,11 @@ import {
   X,
 } from 'lucide-react'
 import { type ReactNode, useEffect } from 'react'
+import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { tr } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
+import { markDispatcherRead, useSendMessage } from './chat-send'
 import { LAYER } from './layers'
 import { autoCloseMs, type TabletToast, type ToastAction, useTabletToasts } from './toasts'
 
@@ -121,13 +123,16 @@ function actionFor(t: TabletToast): { action: ToastAction; label: string; icon: 
 
 /**
  * Semua notifikasi tablet tampil sebagai modal di tengah, satu per satu (antrean di `useTabletToasts`).
- * Pesan dispatcher menunggu Tutup atau Buka Chat; jenis lain tertutup sendiri setelah 5 detik.
+ * Pesan dispatcher: popup besar `ChatModal` (balas cepat, OK, Buka Chat); jenis lain tertutup sendiri setelah 5 detik.
  */
 export function TabletToaster({
   onAction,
   banner,
+  quickReplies = [],
 }: {
   onAction: (a: ToastAction) => void
+  /** pesan cepat operator (template server), jadi tombol balas di popup pesan dispatcher */
+  quickReplies?: QuickReply[]
   /** banner yang harus diakui (broadcast): tetap di atas, di luar antrean modal */
   banner?: ReactNode
 }) {
@@ -147,7 +152,19 @@ export function TabletToaster({
           {banner}
         </div>
       ) : null}
-      {head ? (
+      {head?.kind === 'chat' ? (
+        <ChatModal
+          key={`${head.id}:${head.at}`}
+          t={head}
+          waiting={waiting}
+          replies={quickReplies}
+          onClose={() => dismiss(head.id)}
+          onOpenChat={() => {
+            dismiss(head.id)
+            onAction('chat')
+          }}
+        />
+      ) : head ? (
         <ToastModal
           // isi baru dengan id sama = komponen baru (Esc dan fokus ikut isi terbaru)
           key={`${head.id}:${head.at}`}
@@ -273,6 +290,124 @@ function ToastModal({
               <act.icon /> {act.label}
             </Button>
           ) : null}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+type QuickReply = { code: string; text: string }
+
+/**
+ * Pesan dispatcher (meeting 11 Des): popup besar di tengah yang mengunci layar (latar tidak bisa ditekan, Esc
+ * tidak berlaku) sampai operator membalas, menekan OK, atau membuka Chat. Template balasan dari server dikirim
+ * dengan satu ketukan lewat jalur yang sama dengan lembar Chat; pesan cepat boleh dikirim walau unit jalan.
+ */
+function ChatModal({
+  t,
+  waiting,
+  replies,
+  onClose,
+  onOpenChat,
+}: {
+  t: TabletToast
+  waiting: number
+  replies: QuickReply[]
+  onClose: () => void
+  onOpenChat: () => void
+}) {
+  const { send, sending } = useSendMessage()
+  const m = metaFor(t)
+  const time = t.detail?.time
+
+  async function reply(q: QuickReply) {
+    if (!(await send(q.text, q.code))) return
+    markDispatcherRead()
+    toast.success(tr('Balasan terkirim: {0}', q.text))
+    onClose()
+  }
+
+  return (
+    <div
+      className={cn(
+        'fixed inset-0 flex items-center justify-center bg-bg/85 p-6 max-md:p-3',
+        LAYER.toastModal,
+      )}
+    >
+      <div
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="chat-modal-title"
+        aria-describedby="chat-modal-body"
+        className="relative flex max-h-full w-full max-w-[960px] flex-col gap-6 overflow-y-auto rounded-float border-2 border-accent-line bg-surface-1 p-8 shadow-float max-md:gap-4 max-md:p-4"
+      >
+        <span aria-hidden className={cn('absolute inset-x-0 top-0 h-2', m.stripe)} />
+        <div className="mt-2 flex items-center gap-4">
+          <span className={cn('flex size-16 shrink-0 items-center justify-center rounded-control', m.chip)}>
+            <MessageSquare className="size-8" aria-hidden />
+          </span>
+          <div className="flex min-w-0 flex-1 flex-col">
+            <span className="text-section font-medium text-ink-2">{m.label}</span>
+            <h2 id="chat-modal-title" className="text-title font-semibold text-ink">
+              {t.title}
+            </h2>
+          </div>
+          {time != null ? <span className="tabular shrink-0 text-section text-ink-2">{time}</span> : null}
+        </div>
+
+        <p
+          id="chat-modal-body"
+          className="rounded-control bg-surface-2 px-6 py-5 text-kpi font-semibold whitespace-pre-line text-ink max-md:px-4 max-md:py-4 max-md:text-title"
+        >
+          {t.body}
+        </p>
+
+        {replies.length > 0 ? (
+          <section aria-labelledby="chat-modal-replies" className="flex flex-col gap-3">
+            <h3 id="chat-modal-replies" className="text-section font-semibold text-ink">
+              {tr('Balas cepat')}
+            </h3>
+            <div className="grid grid-cols-3 gap-3 max-lg:grid-cols-2 max-md:grid-cols-1 max-md:gap-2">
+              {replies.map((q) => (
+                <Button
+                  key={q.code}
+                  variant="secondary"
+                  size="touch"
+                  className="h-auto min-h-16 justify-start py-3 text-left text-section whitespace-normal"
+                  disabled={sending}
+                  onClick={() => void reply(q)}
+                >
+                  {q.text}
+                </Button>
+              ))}
+            </div>
+          </section>
+        ) : null}
+
+        {waiting > 0 ? (
+          <p className="text-dense text-ink-2 tabular-nums">{tr('{0} notifikasi lain menunggu', waiting)}</p>
+        ) : null}
+        <div className="flex gap-3 max-md:flex-col-reverse max-md:gap-2">
+          <Button
+            variant="secondary"
+            size="touch"
+            className="max-md:w-full"
+            disabled={sending}
+            onClick={() => {
+              markDispatcherRead()
+              onClose()
+            }}
+          >
+            <Check /> OK
+          </Button>
+          <Button
+            size="touch"
+            className="min-w-0 md:flex-1 max-md:w-full"
+            disabled={sending}
+            onClick={onOpenChat}
+          >
+            <MessageSquare /> {tr('Buka Chat')}
+          </Button>
         </div>
       </div>
     </div>

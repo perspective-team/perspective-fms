@@ -1,7 +1,7 @@
 'use client'
 
 import { TZDate } from '@date-fns/tz'
-import { displayTimeZone, fmtDateTime, tzLabel } from '@fms/domain'
+import { fmtDateTime, siteTimeZone, tzLabel } from '@fms/domain'
 import { CalendarClock } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
@@ -17,7 +17,7 @@ const pad = (n: number) => String(n).padStart(2, '0')
 
 /** Instan -> tanggal + jam di zona tampilan (yang dilihat user). */
 function toParts(at: Date): Parts {
-  const l = new TZDate(at.getTime(), displayTimeZone())
+  const l = new TZDate(at.getTime(), siteTimeZone())
   return {
     date: `${l.getFullYear()}-${pad(l.getMonth() + 1)}-${pad(l.getDate())}`,
     time: `${pad(l.getHours())}:${pad(l.getMinutes())}`,
@@ -28,7 +28,7 @@ function fromParts(p: Parts): Date | null {
   const [y, mo, d] = p.date.split('-').map(Number)
   const [h, mi] = p.time.split(':').map(Number)
   if (!y || !mo || !d || h === undefined || mi === undefined || Number.isNaN(h + mi)) return null
-  return new Date(new TZDate(y, mo - 1, d, h, mi, 0, displayTimeZone()).getTime())
+  return new Date(new TZDate(y, mo - 1, d, h, mi, 0, siteTimeZone()).getTime())
 }
 
 const FIELD =
