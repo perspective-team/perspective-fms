@@ -119,6 +119,49 @@ function headline(a: TabletAssignment): string {
 }
 
 /**
+ * Arahan penugasan yang belum diputuskan (meeting 11 Des): popup besar di tengah yang mengunci area kerja sampai
+ * operator menekan Mulai kerja atau Lapor kendala. Latar dan Esc tidak menutup; bar atas tetap aktif. Sesudah Mulai
+ * kerja kartu kembali ke panel kanan.
+ */
+export function AssignmentModal({
+  assignment,
+  now,
+  start,
+  className,
+}: {
+  assignment: TabletAssignment
+  now: string
+  start: NonNullable<Parameters<typeof AssignmentPanel>[0]['start']>
+  className?: string
+}) {
+  return (
+    <div
+      // di antara bar atas (h-14) dan bar bawah (h-24, HP h-20): Menu (Keluar dari unit) dan Chat ke dispatcher
+      // tetap bisa dipakai sebelum operator memutuskan
+      className={cn(
+        'fixed inset-x-0 top-14 bottom-24 flex max-md:bottom-20 items-center justify-center bg-bg/85 p-6 max-md:p-3',
+        className,
+      )}
+    >
+      <div
+        role="alertdialog"
+        aria-modal="true"
+        aria-label={tr('Arahan penugasan')}
+        className="w-full max-w-[960px]"
+      >
+        <AssignmentPanel
+          assignment={assignment}
+          now={now}
+          start={start}
+          large
+          className="max-h-[calc(100dvh-6.5rem)] gap-4 overflow-y-auto rounded-float p-8 shadow-float max-md:p-4"
+        />
+      </div>
+    </div>
+  )
+}
+
+/**
  * Kartu penugasan di panel kanan (HP: di bawah peta), satu komponen untuk dua tahap:
  * - `start` ada: Arahan penugasan setelah P2H lolos (unit Standby S04/S06), dengan baris "Dari" dan tombol
  *   Lapor kendala (membuka lembar Laporan Event) + Mulai kerja (tidak ada kalau belum ada penugasan). Peta bebas.
@@ -128,10 +171,13 @@ export function AssignmentPanel({
   assignment: a,
   now,
   start,
+  large = false,
   className,
 }: {
   assignment: TabletAssignment
   now: string
+  /** versi popup: teks dan tombol lebih besar di layar tablet (HP tetap ukuran kartu) */
+  large?: boolean
   /** `resume`: kerja sudah pernah dimulai di sesi ini (Standby di tengah shift), tombol jadi Lanjut kerja */
   start?: { busy: boolean; resume?: boolean; onStart: () => void; onReport: () => void }
   className?: string
@@ -159,9 +205,11 @@ export function AssignmentPanel({
           <ClipboardList className="size-4 shrink-0" aria-hidden />
           {label}
         </span>
-        <span className="text-section font-semibold text-ink">{headline(a)}</span>
+        <span className={cn('text-section font-semibold text-ink', large && 'md:text-title')}>
+          {headline(a)}
+        </span>
         {pre ? (
-          <p className="text-dense text-ink-2">
+          <p className={cn('text-dense text-ink-2', large && 'md:text-section')}>
             {a.kind !== 'none'
               ? start?.resume
                 ? tr('Unit tetap diam sampai Lanjut kerja ditekan.')
@@ -190,7 +238,9 @@ export function AssignmentPanel({
               )}
             >
               <RowLabel r={r} />
-              <dd className="text-ui font-semibold break-words text-ink">{r.value}</dd>
+              <dd className={cn('text-ui font-semibold break-words text-ink', large && 'md:text-section')}>
+                {r.value}
+              </dd>
               {r.sub ? <RowSub sub={r.sub} /> : null}
             </div>
           ))}
@@ -201,7 +251,7 @@ export function AssignmentPanel({
           {/* warna keputusan Abel 8 Nov: kendala kuning, mulai kerja hijau (warna Operasi) */}
           <Button
             size="touch"
-            className={cn('h-16 px-3', !canStart && 'col-span-2')}
+            className={cn('h-16 px-3', large && 'md:h-20 md:text-title', !canStart && 'col-span-2')}
             onClick={start.onReport}
           >
             <TriangleAlert /> {tr('Lapor kendala')}
@@ -210,7 +260,7 @@ export function AssignmentPanel({
             <Button
               variant="success"
               size="touch"
-              className="h-16 px-3"
+              className={cn('h-16 px-3', large && 'md:h-20 md:text-title')}
               disabled={start.busy}
               onClick={start.onStart}
             >

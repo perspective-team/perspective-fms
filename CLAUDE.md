@@ -54,7 +54,7 @@ packages/db     client postgres, helper SQL, seed (master, peta, histori)
 - SQL pakai tagged template `postgres`, selalu parameterized. Agregasi berat dikerjakan di SQL, rumus bisnis di `packages/domain`.
 - Perubahan skema = file migration baru (`make migrate-new name=...`). **Jangan edit migration yang sudah ada.**
 - Respon API: `{ data }` atau `{ error: { code, message } }` dengan HTTP status yang benar. Pesan error ditulis Bahasa Indonesia lewat `tr()`, jelas, ada saran tindakan, dan terjemahannya masuk kamus `lib/i18n/en.ts`.
-- Waktu disimpan UTC (`timestamptz`), ditampilkan di zona waktu tampilan site (default WITA, bisa WIB/WIT di Pengaturan > Umum); logika shift tetap WITA. Pakai helper shift/waktu di `packages/domain` (`fmtTime`, `tzLabel()`, jangan tulis "WITA" manual).
+- Waktu disimpan UTC (`timestamptz`), ditampilkan di zona waktu profil site (`siteTimeZone()`, bka WITA, wbn WIT, satu format tanpa pilihan konversi sejak meeting 11 Des); logika shift tetap WITA. Pakai helper shift/waktu di `packages/domain` (`fmtTime`, `tzLabel()`, jangan tulis "WITA" manual).
 
 ## Aturan data & realtime
 

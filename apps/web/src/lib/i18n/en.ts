@@ -1373,13 +1373,13 @@ export const EN: Record<string, string> = {
   'Isi angka 0 sampai 1.000.000': 'Enter a number from 0 to 1,000,000',
   'Pengaturan disimpan dan langsung berlaku': 'Settings saved and applied right away',
   'Gagal menyimpan pengaturan': 'Failed to save settings',
-  'Aturan site untuk overspeed, idle, fuel, offline, target produksi, dan zona waktu. Perubahan langsung dipakai tanpa restart.':
-    'Site rules for overspeed, idle, fuel, offline, production targets, and time zone. Changes apply right away, with no restart.',
+  'Aturan site untuk overspeed, idle, fuel, offline, dan target produksi. Perubahan langsung dipakai tanpa restart.':
+    'Site rules for overspeed, idle, fuel, offline, and production targets. Changes apply right away, with no restart.',
   Umum: 'General',
   'Tampilan jam di control room dan tablet.': 'How times are shown in the control room and on tablets.',
   'Zona waktu': 'Time zone',
-  'Semua jam dan tanggal tampil di zona ini. Jam shift tetap mengikuti waktu site ({0}).':
-    'All times and dates are shown in this zone. Shift hours still follow site time ({0}).',
+  'Semua jam dan tanggal di control room dan tablet memakai waktu site ini, tanpa konversi.':
+    'All times and dates in the control room and on tablets use this site time, with no conversion.',
   'Waktu Indonesia Barat': 'Western Indonesia Time',
   'Waktu Indonesia Tengah': 'Central Indonesia Time',
   'Waktu Indonesia Timur': 'Eastern Indonesia Time',
@@ -1427,7 +1427,6 @@ export const EN: Record<string, string> = {
   'Mulai kerja': 'Start work',
   '{0} poin belum dijawab.': '{0} items not answered.',
   'Tulis alasan {0} poin X.': 'Write the reason for {0} X items.',
-  'Isi HM awal dulu.': 'Enter the start HM first.',
   'Ada {0} poin X: unit tidak boleh mulai kerja. P2H tetap dikirim dan unit masuk breakdown supaya dispatcher bisa cari pengganti.':
     '{0} items marked X: the unit may not start work. The P2H is still sent and the unit goes to breakdown so the dispatcher can find a replacement.',
   'Semua aman, siap mulai kerja.': 'All safe, ready to start work.',
@@ -1440,8 +1439,8 @@ export const EN: Record<string, string> = {
   'Chat dispatcher': 'Chat dispatcher',
   'Progres penanganan': 'Repair progress',
   'Tahap sekarang': 'Current step',
-  'Cek unit sebelum jalan. Pilih centang kalau aman, X kalau tidak aman dan tulis alasannya. Lalu isi HM awal.':
-    'Check the unit before driving. Tick if safe, X if not safe and write the reason. Then enter the start HM.',
+  'Cek unit sebelum jalan. Pilih centang kalau aman, X kalau tidak aman dan tulis alasannya.':
+    'Check the unit before driving. Tick if safe, X if not safe and write the reason.',
   'Sisanya aman': 'Rest is safe',
   Aman: 'Safe',
   'Tidak aman': 'Not safe',
@@ -1451,33 +1450,12 @@ export const EN: Record<string, string> = {
     '{0} items marked X without a reason. Write a reason for every X item first.',
   'HM awal (jam)': 'Start hour meter (hours)',
   'Angka di HM meter, contoh 12345,6': 'Reading on the HM gauge, e.g. 12345,6 (decimal comma)',
-  'Desimal pakai koma, maksimal 1 angka di belakang koma, contoh 12345,6':
-    'Use a decimal comma with at most 1 decimal digit, e.g. 12345,6',
   'HM terakhir tercatat {0} jam': 'Last recorded HM {0} h',
   'HM terakhir tercatat': 'Last recorded HM',
-  'Pakai HM terakhir': 'Use latest HM',
-  'HM unit di sistem {0} jam. Cocokkan dulu dengan HM meter.':
-    'Unit HM in the system is {0} h. Check it against the HM meter first.',
-  'HM unit belum terbaca dari sistem, ketik dari HM meter.':
-    'Unit HM not read by the system yet, type it from the HM meter.',
-  'HM awal harus sama atau lebih besar dari angka ini.': 'Start HM must be equal to or above this number.',
-  'Belum ada catatan HM untuk unit ini.': 'No HM recorded for this unit yet.',
-  'HM sekarang di HM meter unit': 'Current reading on the unit HM gauge',
-  'Contoh 12345,6': 'E.g. 12345,6 (decimal comma)',
-  'HM {0} lebih kecil dari HM terakhir {1}. Cek lagi angka di HM meter.':
-    'HM {0} is below the last HM {1}. Check the HM gauge again.',
-  'Naik {0} jam dari HM terakhir.': 'Up {0} h from the last HM.',
-  'HM awal lebih kecil dari HM terakhir.': 'Start HM is below the last HM.',
+  'HM unit sekarang': 'Current unit HM',
+  'Balas cepat': 'Quick reply',
+  'Balasan terkirim: {0}': 'Reply sent: {0}',
   wajib: 'required',
-  'Baca angka di HM meter unit.': 'Read the number on the unit HM gauge.',
-  'HM awal {0} lebih kecil dari HM terakhir unit ini ({1}). Cek lagi angka di HM meter.':
-    'Start HM {0} is lower than the last HM of this unit ({1}). Check the HM gauge again.',
-  'HM akhir {0} lebih kecil dari HM awal ({1}). Cek lagi angka di HM meter.':
-    'End HM {0} is lower than the start HM ({1}). Check the HM gauge again.',
-  'HM akhir {0} lebih kecil dari HM terakhir unit ({1}). Cek lagi angka di HM meter.':
-    'End HM {0} is lower than the last HM of this unit ({1}). Check the HM gauge again.',
-  'Selisih HM {0} jam, padahal kerja {1} jam. Cek lagi HM meter, lalu konfirmasi.':
-    'HM difference is {0} h, but the shift ran {1} h. Check the HM gauge again, then confirm.',
   'Pemeriksaan di luar kabin': 'Outside cabin check',
   'Keliling unit, mesin mati': 'Walk around, engine off',
   'Pemeriksaan di dalam kabin': 'Inside cabin check',
@@ -1559,10 +1537,10 @@ export const EN: Record<string, string> = {
   'Lokasi terkirim otomatis ke control room.': 'Location is sent to the control room automatically.',
   'Minimal 3 huruf. Tulis bagian yang rusak dan gejalanya.':
     'At least 3 characters. Name the broken part and the symptom.',
-  'Terisi dari HM terakhir, ganti sesuai angka di HM meter.':
-    'Prefilled with the last HM, change it to match the HM gauge.',
-  'Sama dengan HM terakhir. Ganti kalau angka di HM meter berbeda.':
-    'Same as the last HM. Change it if the HM gauge shows a different number.',
+  'Diambil otomatis dari HM terakhir unit, tidak perlu diketik.':
+    'Taken automatically from the latest unit HM, no typing needed.',
+  'HM unit belum ada di sistem. Lanjut saja, HM dicatat begitu tersedia.':
+    'The unit HM is not in the system yet. Carry on, the HM is recorded once available.',
   'Tulis kerusakannya dulu untuk breakdown Lainnya, minimal 3 huruf.':
     'Describe the damage first for an Other breakdown, at least 3 characters.',
   'Idle: {0}': 'Idle: {0}',
@@ -1935,25 +1913,14 @@ export const EN: Record<string, string> = {
   'HM akhir': 'End HM',
   'Selisih HM': 'HM difference',
   'Memuat ringkasan shift': 'Loading shift summary',
-  'Naik {0} jam dari HM awal.': 'Up {0} h from the start HM.',
   'Shift belum bisa ditutup, coba lagi': 'The shift could not be closed, try again',
-  'Isi HM akhir dulu.': 'Fill in the end HM first.',
-  'HM akhir lebih kecil dari HM awal.': 'End HM is lower than the start HM.',
-  'HM akhir lebih kecil dari HM terakhir unit.': 'End HM is lower than the last HM of this unit.',
   'Setelah shift selesai, unit tetap Breakdown dan tablet kembali ke layar masuk.':
     'After the shift ends, the unit stays in Breakdown and the tablet returns to the login screen.',
-  'Angka HM sudah dicek? Tekan sekali lagi untuk menutup shift.':
-    'Checked the HM reading? Press once more to close the shift.',
   'Setelah shift selesai, unit jadi Standby dan tablet kembali ke layar masuk.':
     'After the shift ends, the unit goes to Standby and the tablet returns to the login screen.',
-  'Cek ringkasan shift, lalu isi HM akhir dari HM meter unit.':
-    'Check the shift summary, then enter the end HM from the unit hour meter.',
+  'Cek ringkasan shift, lalu tekan Selesai shift.': 'Check the shift summary, then press End shift.',
   'Ringkasan shift belum bisa dimuat': 'The shift summary could not be loaded',
   'HM akhir (jam)': 'End hour meter (hours)',
-  'HM awal shift ini': 'Start HM of this shift',
-  'HM akhir harus sama atau lebih besar dari angka ini.':
-    'End HM must be equal to or greater than this number.',
-  'Ketik angka yang tertulis di HM meter sekarang.': 'Type the number shown on the hour meter now.',
   'Menutup shift': 'Closing shift',
   'Ya, HM sudah benar': 'Yes, the HM is correct',
   'Selesai shift': 'End shift',
@@ -1967,8 +1934,7 @@ export const EN: Record<string, string> = {
   'Sesi sudah ditutup.': 'The session is already closed.',
   'Shift selesai {0} mnt lagi': 'Shift ends in {0} min',
   'Jam shift sudah selesai': 'The shift has ended',
-  'Tekan Shift selesai lalu isi HM akhir sebelum turun dari unit.':
-    'Press End of shift and enter the end HM before leaving the unit.',
+  'Tekan Shift selesai sebelum turun dari unit.': 'Press End of shift before leaving the unit.',
   // Jam shift (developer): pesan rencana domain + API
   'Format jam HH:MM, contoh 06:00.': 'Use the HH:MM time format, for example 06:00.',
   'Jam harus kelipatan 15 menit.': 'Times must be in 15 minute steps.',
@@ -2062,9 +2028,8 @@ export const EN: Record<string, string> = {
   'Penugasan aktif': 'Current assignment',
   // modal konfirmasi Shift selesai
   'Selesaikan shift sekarang?': 'End the shift now?',
-  'Berikutnya isi HM akhir dari HM meter unit. Setelah dikirim, tablet kembali ke layar masuk.':
-    'Next, enter the final hour meter from the unit. After sending, the tablet returns to the sign-in screen.',
-  'Ya, isi HM akhir': 'Yes, enter final HM',
+  'Berikutnya cek ringkasan shift. Setelah dikirim, tablet kembali ke layar masuk.':
+    'Next, check the shift summary. After sending, the tablet returns to the sign-in screen.',
   Penugasan: 'Assignment',
   'Lapor kendala': 'Report a problem',
   'Kirim P2H': 'Send P2H',
@@ -2263,6 +2228,7 @@ export const EN: Record<string, string> = {
   'Sesi di shift ini': 'Sessions in this shift',
   'Belum login di shift ini.': 'Not logged in during this shift.',
   'diketik operator': 'typed by operator',
+  'otomatis dari sistem': 'automatic from system',
   'dari HM awal operator berikutnya': 'from the next operator start HM',
   sekarang: 'now',
   'Ringkasan sesi': 'Session summary',
@@ -3199,8 +3165,8 @@ export const EN: Record<string, string> = {
     "The P2H answers do not match this unit's form. Reload the tablet and fill it in again.",
   'P2H lolos dengan {0} poin yang harus diperbaiki.': 'P2H passed with {0} items to fix.',
   'Kode bahaya': 'Hazard codes',
-  'Unit ini tidak punya formulir P2H (alat diam). Cukup isi HM awal.':
-    'This unit has no P2H form (stationary equipment). Just enter the start HM.',
+  'Unit ini tidak punya formulir P2H (alat diam). Cukup kirim P2H.':
+    'This unit has no P2H form (stationary equipment). Just send the P2H.',
   'Ada {0} poin X yang boleh jalan dulu. Unit boleh mulai kerja, poinnya dicatat dan harus diperbaiki sesuai tenggat kodenya.':
     '{0} X items can wait. The unit may start work, the items are recorded and must be fixed within their code deadline.',
   'Stop operasi': 'Stop operation',

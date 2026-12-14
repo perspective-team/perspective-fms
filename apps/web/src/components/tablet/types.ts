@@ -76,6 +76,8 @@ export type TabletState = {
     calibration: { ritase_per_truck_per_shift?: number }
   } | null
   live: UnitLive | null
+  /** ritase operator yang login di shift berjalan (bukan ritase unit) */
+  ritase: number
   /** `pinned` selalu paling atas, `uses` = jumlah dipakai unit ini 7 hari terakhir */
   delayCodes: { code: string; category: string; name: string; pinned: boolean; uses: number }[]
   quickMessages: { code: string; text: string }[]
@@ -96,7 +98,7 @@ export type TabletState = {
   } | null
   /** isi kartu Arahan penugasan (fleet truk, fleet alat muat, tugas support, atau belum ada) */
   assignment: TabletAssignment
-  /** P2H sesi ini sudah diisi, dan HM terakhir unit sebagai petunjuk isi HM awal */
+  /** P2H sesi ini sudah diisi, dan HM awal yang akan disimpan sistem (baca saja) */
   p2h: {
     done: boolean
     lastHm: number | null

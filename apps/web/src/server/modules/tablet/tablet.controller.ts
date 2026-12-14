@@ -7,7 +7,6 @@ import {
   fitCheckSchema,
   loginSchema,
   p2hSchema,
-  shiftEndSchema,
   statusSchema,
   tabletBreakdownSchema,
   tabletUnitIdSchema,
@@ -55,7 +54,7 @@ export async function photoController() {
 export async function p2hController(req: Request) {
   const t = await service.requireTablet()
   const b = await parseJson(req, p2hSchema)
-  return ok(await service.p2h(t, b.items, b.reasons, b.hm, b.note))
+  return ok(await service.p2h(t, b.items, b.reasons, b.note))
 }
 
 export async function fitCheckController(req: Request) {
@@ -68,10 +67,9 @@ export async function shiftSummaryController() {
   return ok(await service.shiftSummary(await service.requireTablet()))
 }
 
-export async function shiftEndController(req: Request) {
-  const t = await service.requireTablet()
-  const b = await parseJson(req, shiftEndSchema)
-  return ok(await service.shiftEnd(t, b.hm, b.confirmLargeGap))
+/** Tanpa isi: HM akhir diambil sistem. Field lama (`hm`, `confirmLargeGap`) dari tablet Android diabaikan. */
+export async function shiftEndController() {
+  return ok(await service.shiftEnd(await service.requireTablet()))
 }
 
 export async function statusController(req: Request) {

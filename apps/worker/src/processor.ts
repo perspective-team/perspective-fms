@@ -12,6 +12,7 @@ import {
   latestOpenBreakdownId,
   openSessions,
   openSimSession,
+  operatorShiftRitase,
   resolveAlertsByRef,
   resolveBreakdown,
   resolveOpenAlerts,
@@ -713,6 +714,15 @@ export class Processor {
           this.publish({ type: 'site_changed', data: { kind: 'geofence', id: closed.id } })
         }
       }
+      // ritase operator shift ini dihitung dari DB sesudah baris masuk: tahan restart worker dan replay (tablet)
+      const operatorRit =
+        opId && c.status === 'valid'
+          ? await operatorShiftRitase(sql, {
+              operatorId: opId,
+              shiftDate: shift.shiftDate,
+              shiftCode: shift.code,
+            })
+          : null
       this.publish(
         {
           type: 'cycle',
@@ -725,6 +735,8 @@ export class Processor {
             status: c.status,
             ts: new Date(ts).toISOString(),
             rit: u.rit,
+            operatorId: opId,
+            operatorRit,
           },
         },
         u.id,
