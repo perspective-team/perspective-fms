@@ -1,12 +1,12 @@
 import 'server-only'
 import { TZDate } from '@date-fns/tz'
-import { currentLocale, displayTimeZone } from '@fms/domain'
+import { currentLocale, siteTimeZone } from '@fms/domain'
 import ExcelJS from 'exceljs'
 import { tr, translateData } from '@/lib/i18n'
 
 /** ExcelJS menyimpan Date sebagai jam UTC: geser ke jam dinding zona tampilan (sama dengan layar). */
 export function wallClock(d: Date): Date {
-  const z = new TZDate(d.getTime(), displayTimeZone())
+  const z = new TZDate(d.getTime(), siteTimeZone())
   return new Date(
     Date.UTC(z.getFullYear(), z.getMonth(), z.getDate(), z.getHours(), z.getMinutes(), z.getSeconds()),
   )

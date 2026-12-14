@@ -115,10 +115,13 @@ test('pengaturan tampil dengan nilai default', async ({ page }) => {
   await expect(page.getByLabel('Ambang idle')).toHaveValue('5')
 })
 
-test('pengaturan: zona waktu default WITA, tab Demo membuka Demo Panel', async ({ page }) => {
+test('pengaturan: zona waktu site tampil baca saja, tab Demo membuka Demo Panel', async ({ page }) => {
   await login(page, 'admin')
   await page.goto('/settings?tab=general')
-  await expect(page.getByLabel('Zona waktu')).toContainText('WITA')
+  // satu waktu tanpa konversi (meeting 11 Des): tidak ada pilihan zona, cuma zona site profil aktif
+  const general = page.getByRole('region', { name: 'Umum' })
+  await expect(general).toContainText(/Zona waktu\s*(WIB|WITA|WIT) \(/)
+  await expect(general.getByRole('combobox')).toHaveCount(0)
   const tabs = page.getByRole('navigation', { name: 'Bagian pengaturan' })
   // tab Demo cuma ada kalau DEMO_PANEL_ENABLED (mode pitching)
   test.skip((await tabs.getByRole('link', { name: 'Demo' }).count()) === 0, 'Demo Panel tidak aktif')

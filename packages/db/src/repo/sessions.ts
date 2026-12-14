@@ -67,6 +67,21 @@ export type SessionSummaryParams = {
 }
 
 /**
+ * Ritase valid satu operator di satu shift (meeting 11 Des: tablet menghitung per operator dan reset tiap shift,
+ * dashboard tetap per unit). Shift = shift waktu buang (`cycle.shift_date/shift_code`), sama dengan ritase unit.
+ */
+export async function operatorShiftRitase(
+  sql: Db,
+  p: { operatorId: string; shiftDate: string; shiftCode: string },
+): Promise<number> {
+  const [r] = await sql<{ n: number }[]>`
+    SELECT count(*)::int AS n FROM cycle
+    WHERE shift_date = ${p.shiftDate} AND shift_code = ${p.shiftCode}
+      AND operator_id = ${p.operatorId} AND status = 'valid'`
+  return r?.n ?? 0
+}
+
+/**
  * Ringkasan sesi untuk rentang `[from, to]`: detik per status (dipotong rentang, interval terbuka dihitung
  * sampai `to`), jumlah cycle valid dan produksi per material (cycle dengan `load_end_at` di `[from, to)`).
  * Hauler dihitung dari `cycle.unit_id`, loader dari `cycle.loader_unit_id`, support tidak punya ritase (null).
@@ -253,7 +268,7 @@ export async function closeSessionRow(
     at: Date
     reason: SessionEndReason
     hm: number | null
-    hmSource: 'operator' | null
+    hmSource: 'operator' | 'system' | null
     summary: SessionSummary
   },
 ): Promise<boolean> {
@@ -279,7 +294,7 @@ export async function closeSessionWithSummary(
     at: Date
     reason: SessionEndReason
     hm: number | null
-    hmSource: 'operator' | null
+    hmSource: 'operator' | 'system' | null
     lastSeenAt: Date | null
   },
 ): Promise<{ closed: boolean; summary: SessionSummary }> {
@@ -304,7 +319,7 @@ export async function closeSessionWithSummary(
 
 /**
  * Operator berikutnya mengisi HM awal: kalau sesi terakhir unit itu (selain `currentSessionId`) ditutup oleh
- * `replaced` atau `timeout` dan HM akhirnya masih kosong, HM tersebut dipakai sebagai HM akhirnya.
+ * `replaced`, `timeout`, atau `shift_end` tanpa angka HM (unit belum punya HM sama sekali) dan HM akhirnya masih kosong, HM tersebut dipakai sebagai HM akhirnya.
  * Mengembalikan id sesi yang diisi, atau null kalau tidak ada yang perlu diisi.
  */
 export async function fillMissingHmEnd(
@@ -323,7 +338,7 @@ export async function fillMissingHmEnd(
     SET hm_logout = ${p.hm}, hm_logout_source = 'next_operator',
         summary = jsonb_set(coalesce(s.summary, '{}'::jsonb), '{hmEnd}', to_jsonb(${p.hm}::numeric))
     FROM last
-    WHERE s.id = last.id AND s.hm_logout IS NULL AND s.end_reason IN ('replaced', 'timeout')
+    WHERE s.id = last.id AND s.hm_logout IS NULL AND s.end_reason IN ('replaced', 'timeout', 'shift_end')
     RETURNING s.id`
   return row?.id ?? null
 }

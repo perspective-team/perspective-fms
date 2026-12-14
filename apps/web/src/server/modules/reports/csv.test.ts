@@ -1,11 +1,11 @@
-import { DEFAULT_SITE_TZ as SITE_TZ, setDisplayTimeZone } from '@fms/domain'
+import { DEFAULT_SITE_TZ as SITE_TZ, setSiteTimeZone } from '@fms/domain'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('server-only', () => ({}))
 const { buildCsv, csvCell } = await import('./csv')
 
 describe('csvCell', () => {
-  afterEach(() => setDisplayTimeZone(SITE_TZ))
+  afterEach(() => setSiteTimeZone(SITE_TZ))
 
   it('kutip RFC 4180: koma, kutip ganda, baris baru', () => {
     expect(csvCell('biasa')).toBe('biasa')
@@ -33,7 +33,7 @@ describe('csvCell', () => {
     expect(csvCell(undefined)).toBe('')
     const at = new Date('2026-11-13T23:30:00Z')
     expect(csvCell(at)).toBe('2026-11-14 07:30')
-    setDisplayTimeZone('Asia/Jakarta')
+    setSiteTimeZone('Asia/Jakarta')
     expect(csvCell(at)).toBe('2026-11-14 06:30')
   })
 })

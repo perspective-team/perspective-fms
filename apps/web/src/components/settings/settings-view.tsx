@@ -1,7 +1,6 @@
 'use client'
 
 import { fmtDateTime, fmtNumber, siteTimeZone, tzLabel, unitLabel } from '@fms/domain'
-import { DISPLAY_TIME_ZONES, type DisplayTimeZone } from '@fms/shared'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Presentation, RotateCcw } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -12,7 +11,6 @@ import { ErrorState, LoadingRows } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { LabelText } from '@/components/ui/label'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { ApiError, api } from '@/lib/api'
 import { localized, tr } from '@/lib/i18n'
 import { useMaterials } from '@/lib/materials'
@@ -26,7 +24,7 @@ type Rules = {
   fuel: { standard_deviation_pct: number; refuel_reconciliation_pct: number }
   offline: { timeout_s: number }
 }
-type Values = { rules: Rules; targets: Record<string, number>; timezone: string }
+type Values = { rules: Rules; targets: Record<string, number> }
 type Settings = {
   defaults: Values
   effective: Values
@@ -133,7 +131,6 @@ const SECTIONS: { title: string; description: string; fields: Field[] }[] = loca
 type Form = {
   rules: Record<string, Record<string, string>>
   targets: Record<string, string>
-  timezone: string
 }
 
 function toForm(s: Values): Form {
@@ -144,11 +141,10 @@ function toForm(s: Values): Form {
   return {
     rules,
     targets: Object.fromEntries(Object.entries(s.targets).map(([k, v]) => [k, String(v)])),
-    timezone: s.timezone,
   }
 }
 
-const TZ_NAMES: Record<DisplayTimeZone, string> = localized({
+const TZ_NAMES: Record<string, string> = localized({
   'Asia/Jakarta': 'Waktu Indonesia Barat',
   'Asia/Makassar': 'Waktu Indonesia Tengah',
   'Asia/Jayapura': 'Waktu Indonesia Timur',
@@ -212,7 +208,6 @@ export function SettingsView({
             ]),
           ),
           targets: Object.fromEntries(Object.entries(f.targets).map(([k, v]) => [k, num(v)])),
-          display: { timezone: f.timezone },
         },
       }),
     onSuccess: (d) => {
@@ -231,7 +226,7 @@ export function SettingsView({
       <PageHeader
         title={tr('Pengaturan')}
         description={tr(
-          'Aturan site untuk overspeed, idle, fuel, offline, target produksi, dan zona waktu. Perubahan langsung dipakai tanpa restart.',
+          'Aturan site untuk overspeed, idle, fuel, offline, dan target produksi. Perubahan langsung dipakai tanpa restart.',
         )}
         actions={
           d && form ? (
@@ -394,35 +389,18 @@ export function SettingsView({
                 <h2 className="text-section font-semibold text-ink">{tr('Umum')}</h2>
                 <p className="text-dense text-ink-2">{tr('Tampilan jam di control room dan tablet.')}</p>
               </header>
-              <div className="flex flex-wrap items-center gap-4 px-5 py-3">
-                <div className="min-w-0 flex-1">
-                  <label htmlFor="display.timezone" className="text-ui font-medium text-ink">
-                    <LabelText required>{tr('Zona waktu')}</LabelText>
-                  </label>
-                  <p className="text-dense text-ink-2">
-                    {tr(
-                      'Semua jam dan tanggal tampil di zona ini. Jam shift tetap mengikuti waktu site ({0}).',
-                      tzLabel(siteTimeZone()),
-                    )}
-                  </p>
-                </div>
-                <Select value={form.timezone} onValueChange={(v) => setForm({ ...form, timezone: v })}>
-                  <SelectTrigger
-                    id="display.timezone"
-                    aria-required
-                    className="h-9 min-w-64 rounded-control bg-surface-2 text-dense text-ink"
-                  >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent className="border-line">
-                    {DISPLAY_TIME_ZONES.map((z) => (
-                      <SelectItem key={z} value={z} className="text-dense">
-                        {tzLabel(z)} ({TZ_NAMES[z]})
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+              <dl className="flex flex-wrap items-baseline gap-x-4 gap-y-1 px-5 py-3">
+                <dt className="text-ui font-medium text-ink">{tr('Zona waktu')}</dt>
+                <dd className="text-ui text-ink">
+                  {tzLabel(siteTimeZone())}
+                  {TZ_NAMES[siteTimeZone()] ? ` (${TZ_NAMES[siteTimeZone()]})` : ''}
+                </dd>
+                <dd className="basis-full text-dense text-ink-2">
+                  {tr(
+                    'Semua jam dan tanggal di control room dan tablet memakai waktu site ini, tanpa konversi.',
+                  )}
+                </dd>
+              </dl>
             </section>
           ) : null}
           {tab === 'general' && developer ? <SiteProfileSection /> : null}

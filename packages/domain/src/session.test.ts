@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  checkHmEnd,
   crewOfShift,
   inEarlyLoginWindow,
   sessionShiftFor,
@@ -9,6 +8,7 @@ import {
   shiftOverdue,
   shiftOverdueMin,
   shiftReminderDue,
+  systemHm,
   workWindowEnd,
 } from './session'
 
@@ -113,36 +113,19 @@ describe('sessionShiftFor', () => {
   })
 })
 
-describe('checkHmEnd', () => {
-  it('HM akhir sama dengan HM awal lolos tanpa selisih', () => {
-    expect(checkHmEnd({ hmEnd: 15780.2, hmStart: 15780.2, workSeconds: 3600 })).toEqual({
-      ok: true,
-      gapHours: 0,
-      largeGap: false,
-    })
+describe('systemHm', () => {
+  it('ambil angka terbesar, HM tidak pernah mundur', () => {
+    expect(systemHm(15780.2, 15781.46, null)).toBe(15781.5)
+    expect(systemHm(15790, 15781.4)).toBe(15790)
   })
 
-  it('HM akhir di bawah HM awal ditolak', () => {
-    expect(checkHmEnd({ hmEnd: 15779.9, hmStart: 15780.2, workSeconds: 3600 })).toEqual({
-      ok: false,
-      code: 'below_start',
-      min: 15780.2,
-    })
+  it('abaikan angka kosong, negatif, atau rusak', () => {
+    expect(systemHm(null, undefined, -1, Number.NaN, 12.3)).toBe(12.3)
   })
 
-  it('selisih lebih dari jam kerja plus toleransi ditandai besar', () => {
-    const big = checkHmEnd({ hmEnd: 15793.3, hmStart: 15780.2, workSeconds: 12 * 3600 })
-    expect(big).toMatchObject({ ok: true, largeGap: true })
-    const edge = checkHmEnd({ hmEnd: 15793.2, hmStart: 15780.2, workSeconds: 12 * 3600 })
-    expect(edge).toMatchObject({ ok: true, largeGap: false })
-  })
-
-  it('tanpa HM awal selalu lolos', () => {
-    expect(checkHmEnd({ hmEnd: 100, hmStart: null, workSeconds: 3600 })).toEqual({
-      ok: true,
-      gapHours: 0,
-      largeGap: false,
-    })
+  it('tanpa angka sama sekali = null', () => {
+    expect(systemHm()).toBeNull()
+    expect(systemHm(null, undefined)).toBeNull()
   })
 })
 

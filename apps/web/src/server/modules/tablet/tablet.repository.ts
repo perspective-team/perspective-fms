@@ -101,12 +101,12 @@ export async function sessionActive(id: number): Promise<boolean> {
 }
 
 /**
- * Simpan P2H. HM awal ketikan operator menggantikan HM sensor yang dicatat saat login.
- * false = sesi ini sudah P2H (kirim ulang / ketuk dua kali): cuma satu request yang menang.
+ * Simpan P2H. HM awal dari sistem (`systemHm`) menggantikan HM sensor yang dicatat saat login; null = tetap
+ * HM login. false = sesi ini sudah P2H (kirim ulang / ketuk dua kali): cuma satu request yang menang.
  */
-export async function saveP2h(id: number, p2h: unknown, hm: number): Promise<boolean> {
+export async function saveP2h(id: number, p2h: unknown, hm: number | null): Promise<boolean> {
   const rows = await db()`
-    UPDATE operator_session SET p2h = ${db().json(p2h as never)}, hm_login = ${hm}
+    UPDATE operator_session SET p2h = ${db().json(p2h as never)}, hm_login = coalesce(${hm}::numeric, hm_login)
     WHERE id = ${id} AND p2h IS NULL RETURNING id`
   return rows.length > 0
 }

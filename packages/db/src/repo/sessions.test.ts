@@ -13,6 +13,7 @@ import {
   fillMissingHmEnd,
   openSessions,
   openSimSession,
+  operatorShiftRitase,
   sessionSummary,
   simP2h,
   unitKind,
@@ -615,6 +616,28 @@ describe.skipIf(skip)('repo sesi (DB sungguhan)', () => {
     })
   })
 
+  describe('operatorShiftRitase', () => {
+    it('cuma ritase valid operator itu di shift itu (operator lain, shift lain, tidak valid tidak dihitung)', async () => {
+      await withRollback(async (sql) => {
+        const add = (op: string | null, hhmm: string, shiftCode: 'DS' | 'NS' = 'DS', status = 'valid') => sql`
+          INSERT INTO cycle (unit_id, operator_id, material_code, shift_date, shift_code, load_end_at, dump_end_at, payload, status)
+          VALUES (${DT}, ${op}, 'OB', ${DAY}, ${shiftCode}, ${at(hhmm)}, ${at(hhmm)}, 30, ${status})`
+        await add(OPR, '01:00')
+        await add(OPR, '02:00')
+        await add(OPR, '03:00', 'DS', 'suspect')
+        await add(OPR, '04:00', 'NS')
+        await add('OPR-1002', '05:00')
+        await add(null, '06:00')
+        const n = (operatorId: string, shiftCode = 'DS') =>
+          operatorShiftRitase(sql, { operatorId, shiftDate: DAY, shiftCode })
+        expect(await n(OPR)).toBe(2)
+        expect(await n(OPR, 'NS')).toBe(1)
+        expect(await n('OPR-1002')).toBe(1)
+        expect(await n('OPR-9999')).toBe(0)
+      })
+    })
+  })
+
   describe('fillMissingHmEnd', () => {
     it('mengisi HM akhir sesi replaced yang kosong dan menandai sumbernya', async () => {
       await withRollback(async (sql) => {
@@ -663,7 +686,7 @@ describe.skipIf(skip)('repo sesi (DB sungguhan)', () => {
       })
     })
 
-    it('sesi shift_end tidak tersentuh (null)', async () => {
+    it('sesi shift_end tanpa HM (unit belum punya angka HM saat ditutup) diisi HM awal berikutnya', async () => {
       await withRollback(async (sql) => {
         await sql`DELETE FROM operator_session WHERE unit_id = ${DT}`
         const old = await insertSession(sql, {
@@ -673,11 +696,29 @@ describe.skipIf(skip)('repo sesi (DB sungguhan)', () => {
           reason: 'shift_end',
         })
         const current = await insertSession(sql, { unit: DT, loginAt: at('03:00') })
+        expect(await fillMissingHmEnd(sql, { unitId: DT, currentSessionId: current, hm: 150 })).toBe(old)
+        const [r] = await sql<{ hmLogout: number | null; src: string | null }[]>`
+          SELECT hm_logout, hm_logout_source AS src FROM operator_session WHERE id = ${old}`
+        expect(r).toMatchObject({ hmLogout: 150, src: 'next_operator' })
+      })
+    })
+
+    it('sesi shift_end yang sudah punya HM akhir tidak ditimpa', async () => {
+      await withRollback(async (sql) => {
+        await sql`DELETE FROM operator_session WHERE unit_id = ${DT}`
+        const old = await insertSession(sql, {
+          unit: DT,
+          loginAt: at('01:00'),
+          logoutAt: at('02:00'),
+          reason: 'shift_end',
+          hmLogout: 120,
+        })
+        const current = await insertSession(sql, { unit: DT, loginAt: at('03:00') })
         expect(await fillMissingHmEnd(sql, { unitId: DT, currentSessionId: current, hm: 150 })).toBeNull()
         const [r] = await sql<
           { hmLogout: number | null }[]
         >`SELECT hm_logout FROM operator_session WHERE id = ${old}`
-        expect(r?.hmLogout).toBeNull()
+        expect(r?.hmLogout).toBe(120)
       })
     })
 
@@ -690,14 +731,14 @@ describe.skipIf(skip)('repo sesi (DB sungguhan)', () => {
           logoutAt: at('01:00'),
           reason: 'replaced',
         })
-        await insertSession(sql, {
+        const last = await insertSession(sql, {
           unit: DT,
           loginAt: at('01:30'),
           logoutAt: at('02:00'),
           reason: 'shift_end',
         })
         const current = await insertSession(sql, { unit: DT, loginAt: at('03:00') })
-        expect(await fillMissingHmEnd(sql, { unitId: DT, currentSessionId: current, hm: 150 })).toBeNull()
+        expect(await fillMissingHmEnd(sql, { unitId: DT, currentSessionId: current, hm: 150 })).toBe(last)
         const [r] = await sql<
           { hmLogout: number | null }[]
         >`SELECT hm_logout FROM operator_session WHERE id = ${older}`

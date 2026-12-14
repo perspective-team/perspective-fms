@@ -7,17 +7,15 @@ import {
   insertAlert,
   type OpenSessionRow,
   openSessions,
+  operatorShiftRitase,
   p2hTemplateForUnit,
   sessionSummary,
   unitKind,
 } from '@fms/db'
 import {
   type Crew,
-  checkHmEnd,
   crewOfShift,
   type EdgeRef,
-  fmtHmInput,
-  fmtNumber,
   inEarlyLoginWindow,
   p2hAnswerGaps,
   p2hFindings,
@@ -28,7 +26,7 @@ import {
   sessionShiftFor,
   shiftAt,
   shiftByDate,
-  workWindowEnd,
+  systemHm,
 } from '@fms/domain'
 import {
   KEYS,
@@ -129,7 +127,7 @@ export async function closeWithSummary(
     at: Date
     reason: SessionEndReason
     hm: number | null
-    hmSource: 'operator' | null
+    hmSource: 'operator' | 'system' | null
   },
   sql: Db = db(),
 ): Promise<{ closed: boolean; summary: SessionSummary }> {
@@ -365,61 +363,34 @@ export async function shiftSummary(t: TabletSession) {
     shiftName: shift.name,
     shiftDate: shift.shiftDate,
     hmStart: row.hmLogin,
-    prevHm,
-    /** HM unit terakhir dari telemetri, untuk tombol "Pakai HM terakhir" */
-    liveHm: u?.hm ?? null,
+    /** HM akhir yang akan disimpan sistem saat Shift selesai (sama dengan `unitHm`), null = belum ada angka HM */
+    hmEnd: systemHm(prevHm, u?.hm, row.hmLogin),
     /** kode material ke nama, supaya ringkasan menampilkan nama (summary cuma menyimpan kode) */
     materialNames: Object.fromEntries(materials.map((m) => [m.code, m.name])),
   }
 }
 
+/** HM unit menurut sistem: terbesar dari HM terakhir sesi lain, HM telemetri, dan HM awal sesi ini (meeting 11 Des). */
+async function unitHm(t: TabletSession, hmLogin: number | null): Promise<number | null> {
+  const [{ prevHm }, u] = await Promise.all([p2hInfo(t.sessionId, t.unitId), live(t.unitId)])
+  return systemHm(prevHm, u?.hm, hmLogin)
+}
+
 /**
- * Shift selesai: validasi HM akhir (sesi tetap terbuka kalau ditolak), tutup sesi dengan ringkasan, tahan unit
+ * Shift selesai: HM akhir diambil sistem (operator tidak mengetik), tutup sesi dengan ringkasan, tahan unit
  * (Standby S07 kecuali breakdown), lalu hancurkan cookie. Sesi yang sudah tertutup (ketuk dua kali): 401.
+ * Unit tanpa angka HM sama sekali tetap bisa ditutup: HM akhir kosong, diisi HM awal operator berikutnya.
  */
-export async function shiftEnd(t: TabletSession, hm: number, confirmLargeGap: boolean) {
+export async function shiftEnd(t: TabletSession) {
   const row = await openSessionOf(t)
   const at = await siteNow()
-  // jam kerja sama dengan ringkasan: login sampai jam tutup (shift_end memakai jam tutup apa adanya)
-  const end = workWindowEnd({ reason: 'shift_end', logoutAt: at, lastSeenAt: null })
-  const workSeconds = Math.max(0, Math.round((end.getTime() - row.loginAt.getTime()) / 1000))
-  // batas bawah: HM awal sesi ini, kalau belum ada HM terakhir unit dari sesi lain. Cek selisih besar butuh HM awal
-  const prevHm = row.hmLogin === null ? (await p2hInfo(t.sessionId, t.unitId)).prevHm : null
-  const check = checkHmEnd({ hmEnd: hm, hmStart: row.hmLogin ?? prevHm, workSeconds })
-  if (!check.ok) {
-    throw new AppError(
-      400,
-      'HM_BELOW_START',
-      row.hmLogin !== null
-        ? tr(
-            'HM akhir {0} lebih kecil dari HM awal ({1}). Cek lagi angka di HM meter.',
-            fmtHmInput(hm),
-            fmtHmInput(check.min),
-          )
-        : tr(
-            'HM akhir {0} lebih kecil dari HM terakhir unit ({1}). Cek lagi angka di HM meter.',
-            fmtHmInput(hm),
-            fmtHmInput(check.min),
-          ),
-    )
-  }
-  if (row.hmLogin !== null && check.largeGap && !confirmLargeGap) {
-    throw new AppError(
-      400,
-      'HM_LARGE_GAP',
-      tr(
-        'Selisih HM {0} jam, padahal kerja {1} jam. Cek lagi HM meter, lalu konfirmasi.',
-        fmtNumber(check.gapHours, 1),
-        fmtNumber(workSeconds / 3600, 1),
-      ),
-    )
-  }
+  const hm = await unitHm(t, row.hmLogin)
   const { closed, summary } = await closeWithSummary({
     session: row,
     at,
     reason: 'shift_end',
     hm,
-    hmSource: 'operator',
+    hmSource: hm === null ? null : 'system',
   })
   // ditutup pihak lain di antara cek dan tutup: sama seperti sesi yang sudah tertutup
   if (!closed) throw loginRequired()
@@ -437,7 +408,6 @@ export async function p2h(
   t: TabletSession,
   items: Record<string, boolean>,
   reasons: Partial<Record<string, string>>,
-  hm: number,
   note?: string,
 ) {
   const crossed = Object.entries(items)
@@ -469,15 +439,8 @@ export async function p2h(
   // poin X kode stop = unit tidak boleh jalan; kode lain = boleh jalan, dicatat untuk diperbaiki sesuai tenggat
   const findings = p2hFindings(template?.items ?? [], items, template?.dangerCodes ?? {})
   const failed = findings.stop
-  if (prevHm != null && hm < prevHm) {
-    throw Errors.badRequest(
-      tr(
-        'HM awal {0} lebih kecil dari HM terakhir unit ini ({1}). Cek lagi angka di HM meter.',
-        fmtHmInput(hm),
-        fmtHmInput(prevHm),
-      ),
-    )
-  }
+  // HM awal diambil sistem (meeting 11 Des): HM terakhir unit atau telemetri, mana yang lebih besar
+  const hm = systemHm(prevHm, (await live(t.unitId))?.hm)
   // alasan cuma disimpan untuk poin X. Label dan kode poin X ikut disimpan (snapshot) supaya riwayat tetap
   // terbaca walau template berubah; sesi lama tanpa `templateId` dibaca pakai label lib/p2h.ts.
   const byKey = new Map(template?.items.map((i) => [i.key, i]))
@@ -505,6 +468,7 @@ export async function p2h(
         }),
       ),
       hm,
+      hmSource: hm === null ? null : 'system',
       note: note ?? null,
       at: (await siteNow()).toISOString(),
       failed,
@@ -515,7 +479,8 @@ export async function p2h(
   // request lain di sesi yang sama menang duluan: efek sampingnya sudah jalan di sana
   if (!saved) return replay()
   // HM awal operator ini juga jadi HM akhir sesi sebelumnya di unit ini kalau sesi itu lupa ditutup
-  const filledId = await fillMissingHmEnd(db(), { unitId: t.unitId, currentSessionId: t.sessionId, hm })
+  const filledId =
+    hm === null ? null : await fillMissingHmEnd(db(), { unitId: t.unitId, currentSessionId: t.sessionId, hm })
   if (filledId !== null) {
     await publishOps({
       type: 'session_hm_filled',
@@ -738,6 +703,12 @@ export async function state(t: TabletSession) {
     unitKind(db(), t.unitId),
     assignmentFor(db(), t.unitId),
   ])
+  // shift milik sesi (login lebih awal sebelum jam shift tetap menghitung shift yang dia kerjakan)
+  const ritase = await operatorShiftRitase(db(), {
+    operatorId: t.operatorId,
+    shiftDate: sess?.shiftDate ?? shift.shiftDate,
+    shiftCode: sess?.shiftCode ?? shift.code,
+  })
   const sessionShiftEnd = sess ? shiftByDate(sess.shiftDate, sess.shiftCode).end : shift.end
   let fleet = null
   if (ctx.fleet) {
@@ -797,6 +768,8 @@ export async function state(t: TabletSession) {
     },
     fleet,
     live: u,
+    /** ritase operator ini di shift berjalan (meeting 11 Des); `live.rit` tetap ritase unit untuk dashboard */
+    ritase,
     delayCodes: codes,
     quickMessages: quick.operator_to_dispatcher ?? [],
     breakdownCategories: cats,
@@ -811,12 +784,13 @@ export async function state(t: TabletSession) {
     /** isi kartu Arahan penugasan */
     assignment,
     /**
-     * belum P2H: tablet balik ke layar P2H. `lastHm` cuma petunjuk angka HM buat operator. `template` = formulir
+     * belum P2H: tablet balik ke layar P2H. `lastHm` = HM awal yang akan disimpan sistem (sama dengan p2h()),
+     * tampil baca saja. `template` = formulir
      * kelas unit ini (null = alat diam tanpa formulir), cuma dikirim selama P2H belum diisi.
      */
     p2h: {
       done: p2hState.done,
-      lastHm: p2hState.prevHm ?? u?.hm ?? null,
+      lastHm: systemHm(p2hState.prevHm, u?.hm),
       template: p2hState.done ? null : await p2hTemplateForUnit(db(), t.unitId),
     },
     /** P2H sudah tapi form bugar selamat belum: tablet balik ke form itu */
