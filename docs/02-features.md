@@ -335,7 +335,7 @@ Target layar: tablet 10 inci landscape (1280 x 800), plus HP posisi berdiri (dic
 
 ### B6. Perintah dari control room [W]
 
-- Kartu perintah muncul dengan bunyi (contoh: "Setelah dumping, pindah ke EX-04. Rute baru sudah di peta."). Tombol "Terima". Rute di peta berganti setelah diterima. Selama kartu perintah tampil, kartu Arahan penugasan disembunyikan.
+- Perintah muncul dengan bunyi sebagai **popup** besar di tengah layar (meeting 11 Des, lebar maks 960 px, latar redup di antara bar atas dan bar bawah) yang menghalangi peta sampai operator menekan "Terima"; Esc tidak menutupnya, Menu dan Chat tetap bisa dipakai (contoh: "Setelah dumping, pindah ke EX-04. Rute baru sudah di peta."). Tombol "Terima". Rute di peta berganti setelah diterima. Selama kartu perintah tampil, kartu Arahan penugasan disembunyikan.
 - Status saat Terima: pindah fleet (ke fleet), ikuti rute, ke titik, lanjut kerja = Operasi; standby = Standby dengan kode perintah (default S06); pindah ke tanpa fleet, ke workshop, isi BBM tidak mengubah status. Ke titik dan ikuti rute selesai saat unit tiba (30 m, <= 5 km/jam), lalu unit Standby S06. Terima pindah fleet memunculkan toast "Penugasan baru".
 - Kriteria: status "diterima" langsung terlihat di papan dispatch.
 

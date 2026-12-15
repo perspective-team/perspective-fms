@@ -130,6 +130,31 @@ for (const vp of VIEWPORTS) {
           await expect(truck).not.toContainText('Belum diterima', { timeout: 15_000 })
           await shot(truck.page(), unit, 'board-after', vp.name)
         }
+
+        // meeting 11 Des: perintah dispatch = popup besar di tengah yang mengunci layar sampai Terima
+        board ??= await dispatcherContext(browser)
+        const sent = await board.request.post('/api/dispatch/orders', {
+          data: { unitId: unit, kind: 'go_to_workshop' },
+        })
+        expect(sent.ok(), await sent.text()).toBeTruthy()
+        const order = page.getByRole('alertdialog', { name: 'Perintah dari control room' })
+        await expect(order).toBeVisible({ timeout: 15_000 })
+        const ob = await order.boundingBox()
+        expect(ob?.width ?? 0, 'popup perintah selebar layar (maks 960)').toBeGreaterThanOrEqual(
+          Math.min(960, vw) - 48,
+        )
+        await page.keyboard.press('Escape')
+        await expect(order, 'Esc tidak menutup').toBeVisible()
+        await expect(
+          page
+            .getByRole('button', { name: /^(Ikut arah|Utara di atas)$/ })
+            .click({ timeout: 1500, trial: true }),
+          'peta di belakang terkunci (bar atas dan bawah tetap bisa dipakai)',
+        ).rejects.toThrow()
+        await noHorizontalOverflow(page)
+        await shot(page, unit, 'order', vp.name)
+        await order.getByRole('button', { name: 'Terima', exact: true }).click()
+        await expect(order).toHaveCount(0)
       } finally {
         await board?.close()
         await releaseTablet(page)

@@ -430,7 +430,6 @@ export function TabletMain({
               {courseUp ? tr('Ikut arah') : tr('Utara di atas')}
             </button>
           </div>
-          <OrderCard loaders={state.loaders} onAccepted={refresh} />
           {picked ? (
             <OtherUnitCard
               id={picked}
@@ -648,6 +647,7 @@ export function TabletMain({
           className={LAYER.sheet}
         />
       ) : null}
+      <OrderCard loaders={state.loaders} onAccepted={refresh} />
       <TabletToaster
         quickReplies={state.quickMessages}
         banner={
@@ -1518,7 +1518,10 @@ function ChatSheet({ state, onClose }: { state: TabletState; onClose: () => void
   )
 }
 
-/** Kartu perintah dispatch: muncul dengan bunyi, operator menekan "Terima". */
+/**
+ * Perintah dispatch: popup besar di tengah yang menghalangi (meeting 11 Des) sampai operator menekan "Terima".
+ * Bar atas (Menu) dan bar bawah (Chat) tetap bisa dipakai, sama seperti Arahan penugasan.
+ */
 function OrderCard({ loaders, onAccepted }: { loaders: Record<string, string>; onAccepted: () => void }) {
   const orders = useTablet((s) => s.orders)
   const [busy, setBusy] = useState(false)
@@ -1527,45 +1530,52 @@ function OrderCard({ loaders, onAccepted }: { loaders: Record<string, string>; o
   if (!o) return null
   return (
     <div
-      role="alertdialog"
-      aria-label={tr('Perintah dari control room')}
       className={cn(
-        'absolute inset-x-6 bottom-6 flex items-center gap-5 rounded-float border-2 border-accent-line bg-surface-1 p-5 shadow-float max-md:inset-x-3 max-md:bottom-3 max-md:flex-col max-md:items-stretch max-md:gap-3 max-md:p-4',
+        'fixed inset-x-0 top-14 bottom-24 flex items-center justify-center bg-bg/85 p-6 max-md:bottom-20 max-md:p-3',
         LAYER.orderCard,
       )}
     >
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="text-dense font-medium text-accent-text">{tr('Perintah dari control room')}</span>
-        <p className="text-title font-semibold text-ink max-md:text-section">
-          {orderText(o, (f) => loaders[f] ?? f)}
-        </p>
-        {o.note ? <p className="text-section text-ink-2">{o.note}</p> : null}
-      </div>
-      <Button
-        size="touch"
-        className="h-20 px-10 text-title max-md:h-16"
-        disabled={busy}
-        onClick={async () => {
-          setBusy(true)
-          try {
-            await api(`/api/tablet/orders/${o.id}/ack`, { method: 'POST' })
-            // konfirmasi "Perintah diterima" datang sebagai toast tablet lewat SSE
-            useTablet.setState((s) => ({ orders: s.orders.filter((x) => x.id !== o.id) }))
-            onAccepted()
-          } catch (e) {
-            if (e instanceof ApiError && e.status === 409) {
-              // dibatalkan / diganti / sudah diterima: buang kartu basi, ambil ulang perintah yang berlaku
-              useTablet.setState((s) => ({ orders: s.orders.filter((x) => x.id !== o.id) }))
-              toast.info(e.message)
-              onAccepted()
-            } else toast.error(e instanceof ApiError ? e.message : tr('Belum terkirim, coba lagi'))
-          } finally {
-            setBusy(false)
-          }
-        }}
+      <div
+        role="alertdialog"
+        aria-modal="true"
+        aria-label={tr('Perintah dari control room')}
+        className="flex max-h-full w-full max-w-[960px] flex-col gap-6 overflow-y-auto rounded-float border-2 border-accent-line bg-surface-1 p-8 shadow-float max-md:gap-4 max-md:p-4"
       >
-        {tr('Terima')}
-      </Button>
+        <div className="flex min-w-0 flex-col gap-2">
+          <span className="text-section font-medium text-accent-text max-md:text-dense">
+            {tr('Perintah dari control room')}
+          </span>
+          <p className="text-title font-semibold text-ink max-md:text-section">
+            {orderText(o, (f) => loaders[f] ?? f)}
+          </p>
+          {o.note ? <p className="text-section text-ink-2">{o.note}</p> : null}
+        </div>
+        <Button
+          size="touch"
+          className="h-20 w-full text-title max-md:h-16"
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true)
+            try {
+              await api(`/api/tablet/orders/${o.id}/ack`, { method: 'POST' })
+              // konfirmasi "Perintah diterima" datang sebagai toast tablet lewat SSE
+              useTablet.setState((s) => ({ orders: s.orders.filter((x) => x.id !== o.id) }))
+              onAccepted()
+            } catch (e) {
+              if (e instanceof ApiError && e.status === 409) {
+                // dibatalkan / diganti / sudah diterima: buang kartu basi, ambil ulang perintah yang berlaku
+                useTablet.setState((s) => ({ orders: s.orders.filter((x) => x.id !== o.id) }))
+                toast.info(e.message)
+                onAccepted()
+              } else toast.error(e instanceof ApiError ? e.message : tr('Belum terkirim, coba lagi'))
+            } finally {
+              setBusy(false)
+            }
+          }}
+        >
+          {tr('Terima')}
+        </Button>
+      </div>
     </div>
   )
 }
