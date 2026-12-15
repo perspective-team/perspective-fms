@@ -77,6 +77,7 @@ packages/db     client postgres, helper SQL, seed (master, peta, histori)
 - Setiap tampilan data punya state memuat, kosong, dan error.
 - Peta: render maksimal 20 fps dan cuma kalau ada yang berubah, interpolasi di klien, jangan re-render seluruh halaman tiap tick (Zustand selector/ref).
 - Komponen langganan field yang ditampilkan saja (`useUnitsField`, bukan seluruh `s.units`). Jenis grafik ECharts baru didaftarkan di `lib/charts/echarts-setup.ts`. Jangan pakai `backdrop-blur` di atas peta.
+- Setiap dropdown pakai `SearchSelect` (kolom cari di baris pertama), bukan `<select>` native atau Radix `Select`. E2E memilih opsi lewat `pickOption` di `e2e/helpers.ts`.
 - Jangan biarkan tampilan default shadcn. Sesuaikan dengan token & tipografi Archivo.
 
 ## Kualitas & alur kerja per sesi

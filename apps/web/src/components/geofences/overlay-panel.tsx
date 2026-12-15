@@ -8,6 +8,7 @@ import { EmptyState, ErrorState, LoadingRows } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
 import { confirm } from '@/components/ui/confirm-dialog'
 import { LabelText } from '@/components/ui/label'
+import { SearchSelect } from '@/components/ui/search-select'
 import { Switch } from '@/components/ui/switch'
 import { ApiError, api } from '@/lib/api'
 import { localized, tr } from '@/lib/i18n'
@@ -113,8 +114,6 @@ export function useOverlayImport(siteCenter?: [number, number]) {
 export type OverlayImport = ReturnType<typeof useOverlayImport>
 
 const fieldCls = 'flex flex-col gap-1.5 text-label text-ink-2'
-const selectCls =
-  'h-9 rounded-control border border-line bg-surface-2 px-2 text-ui text-ink focus-visible:outline-2 focus-visible:outline-accent-line'
 
 /** Zona salah: tombol pindah ke zona yang menaruh desain di dalam site, atau saran cek manual kalau tidak ketemu. */
 function ZoneFix({ editor: e }: { editor: OverlayImport }) {
@@ -198,32 +197,32 @@ export function OverlayPanel({ editor: e, onView }: { editor: OverlayImport; onV
             }}
           />
         </label>
-        <label className={fieldCls}>
+        <div className={fieldCls}>
           <LabelText required>{tr('Zona UTM')}</LabelText>
-          <select
+          <SearchSelect
+            aria-label={tr('Zona UTM')}
             aria-required
-            className={selectCls}
-            value={e.epsg}
-            onChange={(ev) => {
-              const z = Number(ev.target.value)
+            value={String(e.epsg)}
+            onChange={(v) => {
+              const z = Number(v)
+              // pilih zona yang sama: tidak ada perubahan, seperti <select> bawaan
+              if (z === e.epsg) return
               e.setEpsg(z)
               // file sudah dipilih: pratinjau langsung dengan zona baru, peta ikut terbang ke desain
               if (e.file) e.preview.mutate(z)
               else e.preview.reset()
             }}
-          >
-            {ZONES.map((z) => (
-              <option key={z.code} value={z.code}>
-                {`${z.name}: ${ZONE_REGION[z.code]} (EPSG:${z.code})`}
-              </option>
-            ))}
-          </select>
+            options={ZONES.map((z) => ({
+              value: String(z.code),
+              label: `${z.name}: ${ZONE_REGION[z.code]} (EPSG:${z.code})`,
+            }))}
+          />
           <span className="text-label text-ink-3">
             {tr(
               'Otomatis ikut lokasi site. Kalau surveyor memakai zona lain, ganti di sini lalu cek pratinjau.',
             )}
           </span>
-        </label>
+        </div>
         <Button
           type="button"
           size="sm"

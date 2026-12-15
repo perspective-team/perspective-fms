@@ -52,6 +52,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { LabelText } from '@/components/ui/label'
+import { SearchSelect } from '@/components/ui/search-select'
 import { ApiError, api } from '@/lib/api'
 import { etaFromClock, etaParts } from '@/lib/breakdown-eta'
 import { localized, tr } from '@/lib/i18n'
@@ -260,21 +261,19 @@ export function BreakdownBoard() {
       ) : (
         <>
           <div className="flex flex-wrap items-center gap-2">
-            <label className="flex items-center gap-2 text-dense text-ink-2">
+            <div className="flex items-center gap-2 text-dense text-ink-2">
               {tr('Kategori')}
-              <select
+              <SearchSelect
+                aria-label={tr('Kategori')}
                 value={cat}
-                onChange={(e) => setCat(e.target.value)}
-                className="h-8 rounded-control border border-line bg-surface-2 px-2 text-dense text-ink"
-              >
-                <option value="all">{tr('Semua kategori')}</option>
-                {board.data.categories.map((c) => (
-                  <option key={c.code} value={c.code}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+                onChange={setCat}
+                className="h-8 w-auto min-w-40 text-dense"
+                options={[
+                  { value: 'all', label: tr('Semua kategori') },
+                  ...board.data.categories.map((c) => ({ value: c.code, label: c.name })),
+                ]}
+              />
+            </div>
             <SearchInput
               value={q}
               onChange={setQ}
@@ -536,22 +535,17 @@ function Card({
         <div className="flex flex-col gap-1">
           <div className="flex flex-wrap items-center gap-1.5">
             <Wrench className="size-4 shrink-0 text-ink-3" aria-hidden />
-            <select
+            <SearchSelect
               aria-label={tr('Kategori')}
               value={b.categoryCode}
               disabled={busy}
-              onChange={(e) => onAction({ action: 'set_category', categoryCode: e.target.value })}
+              onChange={(v) => onAction({ action: 'set_category', categoryCode: v })}
               className={cn(
-                'h-8 min-w-[7rem] flex-1 rounded-control border bg-surface-1 px-1.5 text-dense text-ink',
-                uncategorized ? 'border-accent-line' : 'border-line',
+                'h-8 w-auto min-w-[7rem] flex-1 bg-surface-1 px-1.5 text-dense',
+                uncategorized && 'border-accent-line',
               )}
-            >
-              {categories.map((c) => (
-                <option key={c.code} value={c.code}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
+              options={categories.map((c) => ({ value: c.code, label: c.name }))}
+            />
             {suggested && suggestedName ? (
               <button
                 type="button"
@@ -683,18 +677,13 @@ function Card({
         <footer className="flex flex-col gap-1.5 border-t border-line-subtle p-2">
           {showAssign ? (
             <div className="flex gap-1.5">
-              <select
+              <SearchSelect
                 aria-label={tr('Mekanik')}
                 value={pick}
-                onChange={(e) => setAssignee(e.target.value)}
-                className="h-8 min-w-0 flex-1 rounded-control border border-line bg-surface-1 px-1.5 text-dense text-ink"
-              >
-                {others.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {tr(a.label)}
-                  </option>
-                ))}
-              </select>
+                onChange={setAssignee}
+                className="h-8 w-auto min-w-0 flex-1 bg-surface-1 px-1.5 text-dense"
+                options={others.map((a) => ({ value: a.id, label: tr(a.label) }))}
+              />
               <Button
                 size="sm"
                 disabled={busy || !pick}
@@ -966,35 +955,29 @@ function ReportDialog({
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-3">
-          <label className="grid gap-1 text-dense text-ink-2">
+          <div className="grid gap-1 text-dense text-ink-2">
             <LabelText required>Unit</LabelText>
-            <select
+            <SearchSelect
+              aria-label="Unit"
               aria-required
               value={unitId}
-              onChange={(e) => setUnitId(e.target.value)}
-              className="h-9 rounded-control border border-line bg-surface-1 px-2 text-ui text-ink"
-            >
-              <option value="">{tr('Pilih unit')}</option>
-              {ids.map((id) => (
-                <option key={id}>{id}</option>
-              ))}
-            </select>
-          </label>
-          <label className="grid gap-1 text-dense text-ink-2">
+              onChange={setUnitId}
+              placeholder={tr('Pilih unit')}
+              className="bg-surface-1"
+              options={ids.map((id) => ({ value: id, label: id }))}
+            />
+          </div>
+          <div className="grid gap-1 text-dense text-ink-2">
             <LabelText required>{tr('Kategori')}</LabelText>
-            <select
+            <SearchSelect
+              aria-label={tr('Kategori')}
               aria-required
               value={cat}
-              onChange={(e) => setCat(e.target.value)}
-              className="h-9 rounded-control border border-line bg-surface-1 px-2 text-ui text-ink"
-            >
-              {categories.map((c) => (
-                <option key={c.code} value={c.code}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </label>
+              onChange={setCat}
+              className="bg-surface-1"
+              options={categories.map((c) => ({ value: c.code, label: c.name }))}
+            />
+          </div>
           <label className="grid gap-1 text-dense text-ink-2">
             {tr('Catatan')}
             <input

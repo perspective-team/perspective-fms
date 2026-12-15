@@ -81,10 +81,17 @@ test('detail: kolom kiri, tab, peta mini ke Peta Live', async ({ page }) => {
   const live = page.getByRole('region', { name: 'Keadaan DT-103 sekarang' })
   await expect(live.getByText('HM saat breakdown terakhir', { exact: true })).toBeVisible()
 
-  const yesterday = page.getByRole('button', { name: 'Kemarin', exact: true })
-  await yesterday.click()
-  await expect(page).toHaveURL(/period=yesterday/)
-  await expect(yesterday).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('button', { name: 'Shift ini', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  await page.getByRole('button', { name: 'Rentang tanggal' }).click()
+  await page.getByRole('button', { name: 'Kemarin', exact: true }).click()
+  await expect(page).toHaveURL(/period=custom&fromAt=.+&toAt=/)
+  await expect(page.getByRole('button', { name: /sampai/ })).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('button', { name: 'Hari ini', exact: true }).click()
+  await expect(page).toHaveURL(/period=today/)
+  await expect(page).not.toHaveURL(/fromAt/)
 
   const mini = page.getByRole('link', { name: 'Buka DT-103 di Peta Live' })
   await expect(mini).toHaveAttribute('href', '/live?unit=DT-103')
@@ -167,10 +174,12 @@ test('tab riwayat: Kemarin', async ({ page }) => {
   const panel = page.getByRole('tabpanel')
   await expect(panel.getByText('Status per hari')).toBeVisible({ timeout: 30_000 })
 
-  const kemarin = page.waitForResponse((r) => r.url().includes('/history?days=1&offset=1') && r.ok())
+  const kemarin = page.waitForResponse((r) => r.url().includes('/history?period=custom&fromAt=') && r.ok())
+  await page.getByRole('button', { name: 'Rentang tanggal' }).click()
   await page.getByRole('button', { name: 'Kemarin', exact: true }).click()
   await kemarin
   await expect(panel.getByText(/per jam operasi/)).toBeVisible()
+  expect((await page.request.get('/api/units/DT-103/history?period=yesterday')).status()).toBe(200)
 
   // kartu terakhir di baris pertama menempel ke tepi kanan grid (tidak ada ruang kosong)
   const gap = await panel

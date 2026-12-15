@@ -15,8 +15,8 @@ import { Chart } from '@/components/charts/chart'
 import { StatusBadge } from '@/components/live/status-badge'
 import { EmptyState, ErrorState, LoadingRows } from '@/components/states/states'
 import { tr } from '@/lib/i18n'
+import type { PeriodValue } from '@/lib/period-range'
 import type { ThemeColors } from '@/lib/theme-colors'
-import type { UnitPeriod } from '@/lib/units'
 import { useUnitTab } from '@/lib/units-queries'
 import type { UnitPerformance } from '@/server/modules/units/unit-tabs.service'
 import { Panel, Stat } from './tab-parts'
@@ -43,7 +43,7 @@ const dailyOf = (d: UnitPerformance, r: { ritase: number; volume: number }) =>
   d.asLoader ? Math.round(r.volume) : r.ritase
 
 /** Tab Kinerja: ritase, produksi, ketersediaan (PA/MA/UA/EU), jam per status, waktu per fase siklus. */
-export function TabPerformance({ unitId, period }: { unitId: string; period: UnitPeriod }) {
+export function TabPerformance({ unitId, period }: { unitId: string; period: PeriodValue }) {
   const q = useUnitTab<UnitPerformance>(unitId, 'performance', period)
   const d = q.data
 

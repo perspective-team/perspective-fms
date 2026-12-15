@@ -17,13 +17,14 @@ import {
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { PageBody, PageHeader } from '@/components/shell/page-header'
-import { PeriodFilter, type PeriodPreset } from '@/components/shell/period-filter'
+import { PeriodRange } from '@/components/shell/period-range'
 import { EmptyState, ErrorState, LoadingRows } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { SearchSelect } from '@/components/ui/search-select'
 import { ACTIVITY_FILTERS, type ActivityData, type ActivityFilter, FILTER_LABEL } from '@/lib/activity'
 import { api } from '@/lib/api'
 import { tr } from '@/lib/i18n'
+import { type PeriodValue, periodKey, periodParams } from '@/lib/period-range'
 import { cn } from '@/lib/utils'
 import { ActivityTable } from './activity-table'
 
@@ -40,7 +41,7 @@ type Card = {
 }
 
 export function ActivityView({ nav }: { nav?: React.ReactNode }) {
-  const [period, setPeriod] = useState<PeriodPreset>('today')
+  const [period, setPeriod] = useState<PeriodValue>({ preset: 'today' })
   const [kind, setKind] = useState<ActivityFilter>('all')
   const [user, setUser] = useState('')
   const [text, setText] = useState('')
@@ -56,11 +57,11 @@ export function ActivityView({ nav }: { nav?: React.ReactNode }) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: reset saat filter berubah
   useEffect(() => setLimit(PAGE), [period, kind, user, q])
 
-  const params = new URLSearchParams({ period, kind })
+  const params = new URLSearchParams({ ...periodParams(period), kind })
   if (user) params.set('user', user)
   if (q) params.set('q', q)
   const query = useQuery({
-    queryKey: ['activity', period, kind, user, q, limit],
+    queryKey: ['activity', periodKey(period), kind, user, q, limit],
     queryFn: () => api<ActivityData>(`/api/activity?${params}&limit=${limit}`),
     placeholderData: keepPreviousData,
   })
@@ -142,7 +143,7 @@ export function ActivityView({ nav }: { nav?: React.ReactNode }) {
       {nav}
 
       <div className="flex flex-wrap items-center gap-3">
-        <PeriodFilter value={period} onChange={setPeriod} />
+        <PeriodRange value={period} onChange={setPeriod} />
         <fieldset className="flex flex-wrap gap-1">
           <legend className="sr-only">{tr('Jenis aktivitas')}</legend>
           {ACTIVITY_FILTERS.map((f) => (
@@ -162,25 +163,16 @@ export function ActivityView({ nav }: { nav?: React.ReactNode }) {
             </button>
           ))}
         </fieldset>
-        <Select value={user || ALL_USERS} onValueChange={(v) => setUser(v === ALL_USERS ? '' : v)}>
-          <SelectTrigger
-            size="sm"
-            aria-label={tr('Pengguna')}
-            className="w-56 rounded-control bg-surface-2 text-dense text-ink [&>span]:truncate"
-          >
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent className="border-line">
-            <SelectItem value={ALL_USERS} className="text-dense">
-              {tr('Semua pengguna')}
-            </SelectItem>
-            {d?.users.map((u) => (
-              <SelectItem key={u.id} value={u.id} className="text-dense">
-                {u.name} ({u.id})
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <SearchSelect
+          aria-label={tr('Pengguna')}
+          className="h-8 w-56 text-dense"
+          value={user || ALL_USERS}
+          onChange={(v) => setUser(v === ALL_USERS ? '' : v)}
+          options={[
+            { value: ALL_USERS, label: tr('Semua pengguna') },
+            ...(d?.users ?? []).map((u) => ({ value: u.id, label: `${u.name} (${u.id})` })),
+          ]}
+        />
         <div className="relative ml-auto w-full sm:w-72">
           <Search
             className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-ink-3"

@@ -6,6 +6,7 @@ import { useEffect, useRef } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { LabelText } from '@/components/ui/label'
+import { SearchSelect } from '@/components/ui/search-select'
 import { Switch } from '@/components/ui/switch'
 import { tr } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
@@ -73,9 +74,6 @@ export function targetValueOf(v: string): number | null {
 }
 
 const fieldCls = 'flex flex-col gap-1.5 text-label text-ink-2'
-const selectCls =
-  'h-9 rounded-control border border-line bg-surface-2 px-2 text-ui text-ink focus-visible:outline-2 focus-visible:outline-accent-line'
-
 /** Isian waktu muat ('3,5' atau '3.5') jadi angka; kosong = null (bawaan). */
 export function loadMinOf(v: string): number | null {
   const t = v.trim().replace(',', '.')
@@ -149,22 +147,21 @@ export function GeofenceForm(p: Props) {
             required
           />
         </label>
-        <label className={fieldCls}>
+        <div className={fieldCls}>
           <LabelText required>{tr('Tipe')}</LabelText>
-          <select
+          <SearchSelect<GfType>
+            aria-label={tr('Tipe')}
             aria-required
-            className={cn(selectCls, 'disabled:opacity-60')}
+            className="disabled:opacity-60"
             value={f.type}
             disabled={isDest}
-            onChange={(e) => set('type', e.target.value as GfType)}
-          >
-            {GF_TYPES.filter((t) => t !== 'destination' || isDest).map((t) => (
-              <option key={t} value={t}>
-                {GF_TYPE_LABEL[t]}
-              </option>
-            ))}
-          </select>
-        </label>
+            onChange={(v) => set('type', v)}
+            options={GF_TYPES.filter((t) => t !== 'destination' || isDest).map((t) => ({
+              value: t,
+              label: GF_TYPE_LABEL[t],
+            }))}
+          />
+        </div>
         {isDest ? (
           <p className="flex items-start gap-2 text-label text-ink-2">
             <MapPin className="mt-px size-3.5 shrink-0" aria-hidden />
@@ -187,50 +184,50 @@ export function GeofenceForm(p: Props) {
           </label>
         )}
         {f.type === 'loading' || f.type === 'dumping' ? (
-          <label className={fieldCls}>
+          <div className={fieldCls}>
             Material
-            <select
-              className={selectCls}
+            <SearchSelect
+              aria-label="Material"
               value={f.materialCode}
-              onChange={(e) => set('materialCode', e.target.value)}
-            >
-              <option value="">{tr('Tidak ditentukan')}</option>
-              {p.materials.map((m) => (
-                <option key={m.code} value={m.code}>
-                  {m.name}
-                </option>
-              ))}
-            </select>
-          </label>
+              onChange={(v) => set('materialCode', v)}
+              options={[
+                { value: '', label: tr('Tidak ditentukan') },
+                ...p.materials.map((m) => ({ value: m.code, label: m.name })),
+              ]}
+            />
+          </div>
         ) : null}
         {(f.type === 'loading' || f.type === 'dumping') && p.savedNode ? (
           p.stopOptions && (p.savedNode.nodeId || p.stopOptions.length > 0) ? (
-            <label className={fieldCls}>
+            <div className={fieldCls}>
               {tr('Titik henti truk')}
-              <select
-                className={selectCls}
+              <SearchSelect
+                aria-label={tr('Titik henti truk')}
                 value={f.stopNode}
-                onChange={(e) => set('stopNode', e.target.value)}
-              >
-                <option value="">
-                  {p.savedNode.nodeId && !p.savedNode.manual
-                    ? tr('Otomatis ({0})', p.savedNode.nodeId)
-                    : tr('Otomatis (titik road terdekat)')}
-                </option>
-                {p.stopOptions.map((o) => (
-                  <option key={o.id} value={o.id}>
-                    {o.distM === 0
-                      ? tr('{0} {1}, di dalam area', o.id, o.name)
-                      : tr('{0} {1}, {2} m dari area', o.id, o.name, o.distM)}
-                  </option>
-                ))}
-              </select>
+                onChange={(v) => set('stopNode', v)}
+                options={[
+                  {
+                    value: '',
+                    label:
+                      p.savedNode.nodeId && !p.savedNode.manual
+                        ? tr('Otomatis ({0})', p.savedNode.nodeId)
+                        : tr('Otomatis (titik road terdekat)'),
+                  },
+                  ...p.stopOptions.map((o) => ({
+                    value: o.id,
+                    label:
+                      o.distM === 0
+                        ? tr('{0} {1}, di dalam area', o.id, o.name)
+                        : tr('{0} {1}, {2} m dari area', o.id, o.name, o.distM),
+                  })),
+                ]}
+              />
               <span className="text-ink-3">
                 {tr(
                   'Truk berhenti di sini untuk muat atau buang. Rute fleet aktif ikut dihitung ulang saat disimpan.',
                 )}
               </span>
-            </label>
+            </div>
           ) : p.savedNode.nodeId ? (
             <p className="flex items-start gap-2 text-label text-ink-3">
               <MapPin className="mt-px size-3.5 shrink-0" aria-hidden />
@@ -396,17 +393,18 @@ function UrgentTargetFields({
   return (
     <div className="flex flex-col gap-2 rounded-control border border-line-subtle bg-surface-2 p-3">
       <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2">
-        <label className={fieldCls}>
+        <div className={fieldCls}>
           {tr('Satuan target')}
-          <select
-            className={selectCls}
+          <SearchSelect<GfForm['targetUnit']>
+            aria-label={tr('Satuan target')}
             value={f.targetUnit}
-            onChange={(e) => set('targetUnit', e.target.value as GfForm['targetUnit'])}
-          >
-            <option value="rit">{tr('Ritase')}</option>
-            <option value="volume">{tr('Volume material')}</option>
-          </select>
-        </label>
+            onChange={(v) => set('targetUnit', v)}
+            options={[
+              { value: 'rit', label: tr('Ritase') },
+              { value: 'volume', label: tr('Volume material') },
+            ]}
+          />
+        </div>
         <label className={fieldCls} htmlFor="gf-urgent-target">
           {tr('Target')}
           <Input

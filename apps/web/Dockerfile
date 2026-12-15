@@ -12,6 +12,10 @@ COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
 RUN --mount=type=cache,id=fms-pnpm-store,target=/pnpm/store pnpm fetch
 COPY . .
 RUN --mount=type=cache,id=fms-pnpm-store,target=/pnpm/store pnpm install --prefer-offline --frozen-lockfile --filter @fms/web... --filter perspective-fms
+# versi app di menu profil (commit + waktu build), diisi workflow `docker.yml`; build lokal tampil "dev"
+ARG APP_VERSION=dev
+ARG BUILD_TIME=
+ENV NEXT_PUBLIC_APP_VERSION=$APP_VERSION NEXT_PUBLIC_BUILD_TIME=$BUILD_TIME
 # cache Turbopack (.next/cache) disimpan antar build: build berikutnya cuma mengompilasi ulang yang berubah
 RUN --mount=type=cache,id=fms-web-next-cache,target=/repo/apps/web/.next/cache pnpm --filter @fms/web build
 

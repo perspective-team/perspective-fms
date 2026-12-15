@@ -5,13 +5,14 @@ import { ArrowDown, ArrowUp, ArrowUpDown, FileSpreadsheet, FileText, Printer } f
 import { useState } from 'react'
 import { PerspectiveMark } from '@/components/brand/logo'
 import { PageBody, PageHeader } from '@/components/shell/page-header'
-import { PeriodFilter, type PeriodPreset } from '@/components/shell/period-filter'
+import { PeriodRange } from '@/components/shell/period-range'
 import { SearchInput } from '@/components/shell/search-input'
 import { EmptyState, ErrorState, LoadingRows } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
 import { SCREEN_ROWS } from '@/components/ui/show-all'
 import { api } from '@/lib/api'
 import { localized, tr } from '@/lib/i18n'
+import { type PeriodValue, periodKey } from '@/lib/period-range'
 import {
   nextSort,
   type ReportColumn,
@@ -58,12 +59,14 @@ const isNumCol = (c: ReportColumn) => Boolean(c.numFmt && c.numFmt !== 'dd mmm y
 
 export function ReportsView({ siteName }: { siteName: string }) {
   const [type, setType] = useState<(typeof TYPES)[number]['key']>('production')
-  const [period, setPeriod] = useState<PeriodPreset>('today')
+  const [period, setPeriod] = useState<PeriodValue>({ preset: 'today' })
   const [query, setQuery] = useState('')
   const [p2hSession, setP2hSession] = useState<number | null>(null)
+  // export dan pratinjau pakai parameter yang sama supaya file sama dengan layar
+  const key = periodKey(period)
   const q = useQuery({
-    queryKey: ['report', type, period],
-    queryFn: () => api<Report>(`/api/reports/${type}?period=${period}`),
+    queryKey: ['report', type, key],
+    queryFn: () => api<Report>(`/api/reports/${type}?${key}`),
   })
 
   return (
@@ -80,12 +83,12 @@ export function ReportsView({ siteName }: { siteName: string }) {
                 <Printer /> {tr('Cetak / Simpan PDF')}
               </Button>
               <Button asChild>
-                <a href={`/api/reports/${type}?period=${period}&format=xlsx`} download>
+                <a href={`/api/reports/${type}?${key}&format=xlsx`} download>
                   <FileSpreadsheet /> Export Excel
                 </a>
               </Button>
               <Button asChild variant="secondary">
-                <a href={`/api/reports/${type}?period=${period}&format=csv`} download>
+                <a href={`/api/reports/${type}?${key}&format=csv`} download>
                   <FileText /> Export CSV
                 </a>
               </Button>
@@ -113,7 +116,7 @@ export function ReportsView({ siteName }: { siteName: string }) {
             </button>
           ))}
         </fieldset>
-        <PeriodFilter value={period} onChange={setPeriod} />
+        <PeriodRange value={period} onChange={setPeriod} />
         <SearchInput value={query} onChange={setQuery} placeholder={tr('Cari di tabel laporan')} />
       </div>
       {query.trim() ? (
@@ -145,7 +148,7 @@ export function ReportsView({ siteName }: { siteName: string }) {
           {q.data.sheets.map((s) => (
             <ReportSheet
               // ganti laporan/periode: urutan dan "Tampilkan semua" kembali ke awal
-              key={`${type}:${period}:${s.name}`}
+              key={`${type}:${key}:${s.name}`}
               sheet={s}
               query={query}
               onOpenRow={

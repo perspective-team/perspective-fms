@@ -14,13 +14,35 @@ vi.mock('@/server/db', () => ({
   },
 }))
 
-const { getUnitHistory } = await import('./history.service')
+const { getUnitHistory, historyDayStarts } = await import('./history.service')
 
 const ready = await dbReady()
 const skip = !ready && Boolean(process.env.CI)
 
 const NOW = new Date('2020-03-02T05:00:00.000Z') // 2 Mar 13.00 WITA
 const at = (iso: string) => new Date(iso)
+const D1 = at('2020-02-29T16:00:00.000Z') // 1 Mar 00.00 WITA
+const D2 = at('2020-03-01T16:00:00.000Z') // 2 Mar 00.00 WITA
+
+describe('historyDayStarts', () => {
+  const day = (iso: string) => at(iso).getTime()
+  it('rentang 2 jam = 1 baris, lewat tengah malam = 2 baris, akhir tepat tengah malam tidak menambah baris', () => {
+    expect(historyDayStarts(at('2020-03-01T01:00:00Z'), at('2020-03-01T03:00:00Z'))).toEqual([
+      day('2020-02-29T16:00:00Z'),
+    ])
+    // shift malam 18.00 sampai 02.00 WITA
+    expect(historyDayStarts(at('2020-03-01T10:00:00Z'), at('2020-03-01T18:00:00Z'))).toEqual([
+      day('2020-02-29T16:00:00Z'),
+      day('2020-03-01T16:00:00Z'),
+    ])
+    expect(historyDayStarts(D1, D2)).toEqual([D1.getTime()])
+    // rentang kosong (awal = akhir) tetap 1 baris
+    expect(historyDayStarts(D2, D2)).toEqual([D2.getTime()])
+  })
+  it('92 hari = 93 baris paling banyak', () => {
+    expect(historyDayStarts(at('2020-01-01T01:00:00Z'), at('2020-04-02T01:00:00Z'))).toHaveLength(93)
+  })
+})
 
 describe.skipIf(skip)('riwayat unit (DB sungguhan)', () => {
   beforeAll(() => {
@@ -47,7 +69,7 @@ describe.skipIf(skip)('riwayat unit (DB sungguhan)', () => {
         SELECT 'DT-101', code, '2020-03-01', 'DS', ${at('2020-03-01T01:00:00Z')}, ${at('2020-03-01T01:20:00Z')}, 20
         FROM material LIMIT 1`
 
-      const h = await getUnitHistory('DT-101', 2, NOW)
+      const h = await getUnitHistory('DT-101', D1, NOW)
       expect(h.from).toBe('2020-02-29T16:00:00.000Z')
       expect(h.days.map((d) => d.date)).toEqual(['2020-03-01', '2020-03-02'])
       expect(h.days[0]?.ritase).toBe(1)
@@ -69,7 +91,7 @@ describe.skipIf(skip)('riwayat unit (DB sungguhan)', () => {
     })
   })
 
-  it('Kemarin (days 1, offset 1) berhenti di akhir kemarin dan menghitung kali per status', async () => {
+  it('rentang satu hari penuh berhenti di akhir hari dan menghitung kali per status', async () => {
     await withRollback(async (sql) => {
       current = sql
       const log = (status: string, from: string, to: string) => sql`
@@ -78,7 +100,7 @@ describe.skipIf(skip)('riwayat unit (DB sungguhan)', () => {
       await log('delay', '2020-03-01T01:00:00Z', '2020-03-01T01:10:00Z')
       await log('delay', '2020-03-01T02:00:00Z', '2020-03-01T02:10:00Z')
       await log('delay', '2020-03-01T17:00:00Z', '2020-03-01T17:10:00Z') // 2 Mar WITA, di luar Kemarin
-      const h = await getUnitHistory('DT-101', 1, NOW, 1)
+      const h = await getUnitHistory('DT-101', D1, D2)
       expect([h.from, h.to]).toEqual(['2020-02-29T16:00:00.000Z', '2020-03-01T16:00:00.000Z'])
       expect(h.days.map((d) => d.date)).toEqual(['2020-03-01'])
       expect(h.totals).toEqual([{ status: 'delay', seconds: 1200, times: 2 }])
@@ -88,7 +110,7 @@ describe.skipIf(skip)('riwayat unit (DB sungguhan)', () => {
   it('unit tidak dikenal = 404', async () => {
     await withRollback(async (sql) => {
       current = sql
-      await expect(getUnitHistory('DT-999', 7, NOW)).rejects.toMatchObject({ status: 404 })
+      await expect(getUnitHistory('DT-999', D1, NOW)).rejects.toMatchObject({ status: 404 })
     })
   })
 })

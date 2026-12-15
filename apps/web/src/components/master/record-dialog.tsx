@@ -16,14 +16,13 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { RequiredMark } from '@/components/ui/label'
+import { SearchSelect } from '@/components/ui/search-select'
 import { Switch } from '@/components/ui/switch'
 import { ApiError, api } from '@/lib/api'
 import { tr } from '@/lib/i18n'
 import { type FieldDef, type FormValues, toBody, validate } from './record-form'
 
 const labelCls = 'text-label font-medium text-ink-2'
-const selectCls =
-  'h-9 rounded-control border border-line bg-surface-2 px-3 text-ui text-ink outline-none focus-visible:border-accent-line focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent-line aria-invalid:border-st-breakdown'
 
 export type RecordDialogState = {
   /** null = tambah */
@@ -166,14 +165,13 @@ function Body({
                 {f.required && !locked ? <RequiredMark /> : null}
               </label>
               {f.type === 'select' || f.type === 'boolean' ? (
-                <select {...common} value={value} onChange={(e) => set(e.target.value)} className={selectCls}>
-                  <option value="">{tr('Pilih')}</option>
-                  {f.options?.map((o) => (
-                    <option key={o.value} value={o.value}>
-                      {o.label}
-                    </option>
-                  ))}
-                </select>
+                <SearchSelect
+                  {...common}
+                  value={value}
+                  onChange={set}
+                  options={[{ value: '', label: tr('Pilih') }, ...(f.options ?? [])]}
+                  className="px-3"
+                />
               ) : (
                 <Input
                   {...common}

@@ -18,12 +18,18 @@ export type AlertDetail = AlertLite & {
   activity: { id: number; ts: string; actor: string | null; action: string; note: string | null }[]
 }
 
-export async function listAlerts(q: ListAlertsQuery, role: Role, now: Date): Promise<AlertLite[]> {
+export async function listAlerts(
+  q: ListAlertsQuery,
+  role: Role,
+  win: { from: Date; to: Date },
+): Promise<AlertLite[]> {
   const sql = db()
-  const since = new Date(now.getTime() - q.hours * 3_600_000)
+  // filter Terbuka: alert yang belum selesai selalu tampil, berapa lama pun umurnya (tidak ikut periode)
+  const onlyOpen =
+    q.status.length > 0 && q.status.every((s) => s === 'open' || s === 'acknowledged' || s === 'in_progress')
   const rows = await sql<Row[]>`
     SELECT ${sql.unsafe(ALERT_COLUMNS)} FROM alert
-    WHERE created_at >= ${since} AND created_at <= ${now}
+    WHERE ${onlyOpen ? sql`true` : sql`created_at >= ${win.from} AND created_at <= ${win.to}`}
       ${seesAllAlerts(role) ? sql`` : sql`AND ${role} = ANY(target_roles)`}
       ${q.status.length ? sql`AND status = ANY(${q.status}::text[])` : sql``}
       ${q.type.length ? sql`AND type = ANY(${q.type}::text[])` : sql``}

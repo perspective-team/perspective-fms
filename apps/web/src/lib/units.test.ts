@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
   allowedTabs,
-  HISTORY_RANGE,
   nextStopStart,
   orderUnits,
   pickPeriod,
@@ -154,7 +153,7 @@ describe('nextStopStart', () => {
 })
 
 describe('tab dan periode dari URL', () => {
-  it('allowedTabs, pickTab, pickPeriod, HISTORY_RANGE', () => {
+  it('allowedTabs, pickTab', () => {
     expect(allowedTabs(['live', 'units', 'alerts', 'maintenance', 'fuel', 'reports', 'master'])).toEqual([
       'fuel',
       'perawatan',
@@ -164,10 +163,30 @@ describe('tab dan periode dari URL', () => {
     expect(pickTab(null, UNIT_TABS)).toBe('kinerja')
     expect(pickTab('apa', ['riwayat'])).toBe('riwayat')
     expect(pickTab('fuel', [])).toBeNull()
-    expect(pickPeriod('yesterday')).toBe('yesterday')
-    expect(pickPeriod('foo')).toBe('shift')
-    expect(pickPeriod(null)).toBe('shift')
-    expect(HISTORY_RANGE.yesterday).toEqual({ days: 1, offset: 1 })
-    expect(HISTORY_RANGE['30d']).toEqual({ days: 30, offset: 0 })
+  })
+
+  it('pickPeriod: preset, rentang, tautan lama, rusak', () => {
+    const now = new Date('2026-11-08T02:00:00Z')
+    const pick = (q: string) => pickPeriod(new URLSearchParams(q), now)
+    expect(pick('')).toEqual({ preset: 'shift' })
+    expect(pick('period=foo')).toEqual({ preset: 'shift' })
+    expect(pick('period=today')).toEqual({ preset: 'today' })
+    expect(pick('period=custom&fromAt=2026-11-07T00:00:00.000Z&toAt=2026-11-07T02:00:00.000Z')).toEqual({
+      preset: 'custom',
+      from: new Date('2026-11-07T00:00:00.000Z'),
+      to: new Date('2026-11-07T02:00:00.000Z'),
+    })
+    // terbalik atau tanpa ujung = Shift ini
+    expect(pick('period=custom&fromAt=2026-11-07T02:00:00.000Z&toAt=2026-11-07T00:00:00.000Z')).toEqual({
+      preset: 'shift',
+    })
+    expect(pick('period=custom')).toEqual({ preset: 'shift' })
+    // tautan lama: jalan pintas yang sama dengan popup
+    const y = pick('period=yesterday')
+    expect(y.preset).toBe('custom')
+    if (y.preset === 'custom') expect(y.to.getTime() - y.from.getTime()).toBe(86_400_000)
+    const w = pick('period=7d')
+    if (w.preset !== 'custom') throw new Error('7d harus jadi rentang')
+    expect(w.to).toEqual(now)
   })
 })

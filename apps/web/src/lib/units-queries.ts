@@ -3,7 +3,7 @@
 import { useQuery } from '@tanstack/react-query'
 import type { UnitSummaryRow } from '@/server/modules/units/units.service'
 import { api } from './api'
-import type { UnitPeriod } from './units'
+import { type PeriodValue, periodKey } from './period-range'
 
 export type UnitsSummary = { period: { label: string; from: string; to: string }; rows: UnitSummaryRow[] }
 
@@ -20,11 +20,11 @@ export function useUnitsSummary() {
 export function useUnitTab<T>(
   id: string,
   endpoint: 'performance' | 'fuel' | 'safety' | 'maintenance',
-  period: UnitPeriod,
+  period: PeriodValue,
 ) {
   return useQuery({
-    queryKey: ['unit-tab', id, endpoint, period],
-    queryFn: () => api<T>(`/api/units/${id}/${endpoint}?period=${period}`),
+    queryKey: ['unit-tab', id, endpoint, periodKey(period)],
+    queryFn: () => api<T>(`/api/units/${id}/${endpoint}?${periodKey(period)}`),
     staleTime: 30_000,
   })
 }

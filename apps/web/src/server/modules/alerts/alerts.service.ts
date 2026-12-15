@@ -8,10 +8,13 @@ import { getBreakdown } from '../breakdowns/breakdowns.repository'
 import * as breakdowns from '../breakdowns/breakdowns.service'
 import { siteNow } from '../units/units.controller'
 import { countOpen, getAlert, listAlerts, updateAlertStatus } from './alerts.repository'
-import type { AlertAction, ListAlertsQuery } from './alerts.schema'
+import { type AlertAction, alertWindow, type ListAlertsQuery } from './alerts.schema'
 
 export async function list(q: ListAlertsQuery, role: Role) {
-  const [items, open] = await Promise.all([listAlerts(q, role, await siteNow()), countOpen(role)])
+  const [items, open] = await Promise.all([
+    listAlerts(q, role, alertWindow(q, await siteNow())),
+    countOpen(role),
+  ])
   return { items, open }
 }
 

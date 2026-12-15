@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { purgeE2eRoads, purgeRoadPoints } from './db'
-import { login } from './helpers'
+import { login, pickOption } from './helpers'
 
 // Site Monitoring (baca saja) dan Site Editor (kunci site_editor).
 
@@ -182,7 +182,10 @@ test('Site Editor: area front punya tombol buat ulang, label Dumping point', asy
   await page.getByLabel('Cari geofence').fill('')
   await expect(page.getByRole('region', { name: 'Dumping point' })).toBeVisible()
   // opsi destination tidak ada di pilihan tipe geofence lain
-  await expect(page.getByLabel('Tipe').locator('option[value="destination"]')).toHaveCount(0)
+  await page.getByRole('combobox', { name: 'Tipe' }).click()
+  await expect(page.getByRole('option').first()).toBeVisible()
+  await expect(page.getByRole('option', { name: 'Kotak antrian' })).toHaveCount(0)
+  await page.keyboard.press('Escape')
 })
 
 test('Site Editor: buat ulang kotak antrian dari jalan masuk (konfirmasi)', async ({ page }) => {
@@ -217,8 +220,9 @@ test('Site Editor: Jejak 24 jam menampilkan jejak hauler, sakelar off mengosongk
   await expect(jejak).not.toBeChecked()
   await expect(page.getByLabel('Periode jejak')).toHaveCount(0)
   await jejak.click()
-  await expect(page.getByLabel('Periode jejak')).toHaveValue('8')
-  await page.getByLabel('Periode jejak').selectOption('24')
+  const periode = page.getByRole('combobox', { name: 'Periode jejak' })
+  await expect(periode).toHaveText('8 jam')
+  await pickOption(periode, '24 jam')
   await expect(page.getByText('kuning tipis = jarang dilewati, tebal = sering')).toBeVisible()
   await expect.poll(() => trailCount(page)).toBeGreaterThan(0)
   // jejak di bawah nama jalan, patok KM, dan geofence (label tidak tertutup)
@@ -263,18 +267,18 @@ test('Site Editor: Jejak 24 jam menampilkan jejak hauler, sakelar off mengosongk
   await expect(tip).toHaveCount(0)
   // 7 hari: diterima, digambar lebih kasar
   await page.getByRole('button', { name: 'Jejak hauler' }).click()
-  await page.getByLabel('Periode jejak').selectOption('168')
+  await pickOption(periode, '7 hari')
   await expect(page.getByText('Periode panjang digambar lebih kasar supaya cepat dimuat')).toBeVisible()
   await expect.poll(() => trailCount(page)).toBeGreaterThan(0)
-  await page.getByLabel('Periode jejak').selectOption('24')
-  await page.getByLabel('Fleet').selectOption('F1')
+  await pickOption(periode, '24 jam')
+  await pickOption(page.getByRole('combobox', { name: 'Fleet' }), 'Fleet EX-01')
   await expect(page.getByText('kuning tipis = jarang dilewati, tebal = sering')).toBeVisible()
   await jejak.click()
   await expect(jejak).not.toBeChecked()
   await expect.poll(() => trailCount(page)).toBe(0)
   // on lagi: periode terakhir (24 jam) diingat
   await jejak.click()
-  await expect(page.getByLabel('Periode jejak')).toHaveValue('24')
+  await expect(periode).toHaveText('24 jam')
   await jejak.click()
   // jendela lain ditolak; /site (mode lihat) tanpa tombol jejak
   expect((await page.request.get('/api/site/trail?hours=2')).status()).toBe(400)
@@ -696,8 +700,11 @@ test.describe('Import DXF', () => {
       .toBe(14)
     await page.screenshot({ path: 'output/e2e/site/dxf-preview.png' })
     // batas speed dilewati (stack bersama tidak berubah batasnya), logo dilewati
-    await page.getByLabel('Jenis rambu untuk RAMBU_BATAS_KECEPATAN').selectOption('skip')
-    await page.getByLabel('Jenis rambu untuk LOGO_KONTRAKTOR').selectOption('skip')
+    await pickOption(
+      page.getByRole('combobox', { name: 'Jenis rambu untuk RAMBU_BATAS_KECEPATAN' }),
+      'Lewati',
+    )
+    await pickOption(page.getByRole('combobox', { name: 'Jenis rambu untuk LOGO_KONTRAKTOR' }), 'Lewati')
     const save = page.getByRole('button', { name: 'Simpan 10 baris' })
     await expect(save).toBeVisible()
     const res = page.waitForResponse((r) => r.url().endsWith('/api/site/road-signs/import'))

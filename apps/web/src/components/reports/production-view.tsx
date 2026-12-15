@@ -6,12 +6,13 @@ import { useQuery } from '@tanstack/react-query'
 import { useCallback, useMemo, useState } from 'react'
 import { Chart } from '@/components/charts/chart'
 import { PageBody, PageHeader } from '@/components/shell/page-header'
-import { PeriodFilter, type PeriodPreset } from '@/components/shell/period-filter'
+import { PeriodRange } from '@/components/shell/period-range'
 import { EmptyState, ErrorState, LoadingRows } from '@/components/states/states'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { api } from '@/lib/api'
 import { localized, tr } from '@/lib/i18n'
 import { chartColor, materialOf, useMaterials } from '@/lib/materials'
+import { type PeriodValue, periodKey } from '@/lib/period-range'
 import { labelOf, SUSPECT_REASON } from '@/lib/status'
 import type { ThemeColors } from '@/lib/theme-colors'
 
@@ -73,11 +74,12 @@ const SOURCE: Record<string, string> = localized(
 const mnt = (s: number | null | undefined) => (s == null ? '-' : fmtNumber(s / 60, 1))
 
 export function ProductionView() {
-  const [period, setPeriod] = useState<PeriodPreset>('today')
+  const [period, setPeriod] = useState<PeriodValue>({ preset: 'today' })
   const [unit, setUnit] = useState<string | null>(null)
+  const key = periodKey(period)
   const q = useQuery({
-    queryKey: ['production', period],
-    queryFn: () => api<Prod>(`/api/production?period=${period}`),
+    queryKey: ['production', key],
+    queryFn: () => api<Prod>(`/api/production?${key}`),
   })
   const d = q.data
 
@@ -159,7 +161,7 @@ export function ProductionView() {
         description={tr(
           'Ritase dihitung otomatis dari geofence muat dan buang, tanpa checker. Klik angka ritase untuk melihat ritase individunya.',
         )}
-        actions={<PeriodFilter value={period} onChange={setPeriod} />}
+        actions={<PeriodRange value={period} onChange={setPeriod} />}
       />
       {q.isPending || mq.isPending ? (
         <LoadingRows rows={10} />
@@ -296,23 +298,24 @@ export function ProductionView() {
           </div>
         </>
       )}
-      <UnitCycles unitId={unit} period={period} onClose={() => setUnit(null)} />
+      <UnitCycles unitId={unit} periodKey={key} onClose={() => setUnit(null)} />
     </PageBody>
   )
 }
 
 function UnitCycles({
   unitId,
-  period,
+  periodKey,
   onClose,
 }: {
   unitId: string | null
-  period: PeriodPreset
+  /** hasil `periodKey`, sama dengan halaman supaya ritase individu cocok dengan angka di tabel */
+  periodKey: string
   onClose: () => void
 }) {
   const q = useQuery({
-    queryKey: ['unit-cycles', unitId, period],
-    queryFn: () => api<CycleRow[]>(`/api/production/cycles?unit=${unitId}&period=${period}`),
+    queryKey: ['unit-cycles', unitId, periodKey],
+    queryFn: () => api<CycleRow[]>(`/api/production/cycles?unit=${unitId}&${periodKey}`),
     enabled: !!unitId,
   })
   return (

@@ -9,6 +9,7 @@ import { useMemo, useState } from 'react'
 import { EmptyState, ErrorState } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
 import { LabelText } from '@/components/ui/label'
+import { SearchSelect } from '@/components/ui/search-select'
 import { ApiError, api } from '@/lib/api'
 import { tr } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
@@ -147,8 +148,6 @@ export function useDxfImport() {
 export type DxfImport = ReturnType<typeof useDxfImport>
 
 const fieldCls = 'flex flex-col gap-1.5 text-label text-ink-2'
-const selectCls =
-  'h-9 rounded-control border border-line bg-surface-2 px-2 text-ui text-ink focus-visible:outline-2 focus-visible:outline-accent-line'
 
 export function DxfImportPanel({ editor: e }: { editor: DxfImport }) {
   const p = e.preview.data
@@ -180,21 +179,16 @@ export function DxfImportPanel({ editor: e }: { editor: DxfImport }) {
             onChange={(ev) => e.setFile(ev.target.files?.[0] ?? null)}
           />
         </label>
-        <label className={fieldCls}>
+        <div className={fieldCls}>
           <LabelText required>{tr('Sistem koordinat')}</LabelText>
-          <select
+          <SearchSelect
+            aria-label={tr('Sistem koordinat')}
             aria-required
-            className={selectCls}
-            value={e.epsg}
-            onChange={(ev) => e.setEpsg(Number(ev.target.value))}
-          >
-            {EPSG_OPTIONS.map((o) => (
-              <option key={o.code} value={o.code}>
-                {o.label}
-              </option>
-            ))}
-          </select>
-        </label>
+            value={String(e.epsg)}
+            onChange={(v) => e.setEpsg(Number(v))}
+            options={EPSG_OPTIONS.map((o) => ({ value: String(o.code), label: o.label }))}
+          />
+        </div>
         <Button
           type="button"
           size="sm"
@@ -240,20 +234,17 @@ export function DxfImportPanel({ editor: e }: { editor: DxfImport }) {
                             {tr('{0} buah', b.count)}
                           </span>
                         </span>
-                        <select
+                        <SearchSelect
                           aria-label={tr('Jenis rambu untuk {0}', b.block)}
-                          className={cn(selectCls, 'h-8 w-full', !v && 'border-st-breakdown')}
+                          className={cn('h-8', !v && 'border-st-breakdown')}
                           value={v ?? ''}
-                          onChange={(ev) => e.setBlock(b.block, (ev.target.value || null) as Mapping)}
-                        >
-                          <option value="">{tr('Belum dipetakan')}</option>
-                          <option value="skip">{tr('Lewati')}</option>
-                          {SIGN_TYPES.map((t) => (
-                            <option key={t} value={t}>
-                              {SIGN_LABEL[t]}
-                            </option>
-                          ))}
-                        </select>
+                          onChange={(val) => e.setBlock(b.block, (val || null) as Mapping)}
+                          options={[
+                            { value: '', label: tr('Belum dipetakan') },
+                            { value: 'skip', label: tr('Lewati') },
+                            ...SIGN_TYPES.map((t) => ({ value: t, label: SIGN_LABEL[t] })),
+                          ]}
+                        />
                       </li>
                     )
                   })}

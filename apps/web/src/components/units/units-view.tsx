@@ -9,7 +9,7 @@ import { StatusBadge } from '@/components/live/status-badge'
 import { PageBody, PageHeader } from '@/components/shell/page-header'
 import { EmptyState, ErrorState, LoadingRows } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { SearchSelect } from '@/components/ui/search-select'
 import { localized, tr } from '@/lib/i18n'
 import { useUnits, useUnitsField } from '@/lib/live/store'
 import { useFleets, useOperators, useUnitsMaster } from '@/lib/queries'
@@ -217,27 +217,16 @@ export function UnitsView({ canProduction, canFuel }: { canProduction: boolean; 
             {liveReady ? fmtNumber(stoppedIds.length) : '-'}
           </span>
         </button>
-        <Select
+        <SearchSelect
+          aria-label={tr('Fleet')}
+          className="w-auto min-w-44 text-dense"
           value={filters.fleet ?? ALL_FLEETS}
-          onValueChange={(v) => set({ fleet: v === ALL_FLEETS ? null : v })}
-        >
-          <SelectTrigger
-            aria-label={tr('Fleet')}
-            className="h-9 min-w-44 rounded-control bg-surface-2 text-dense text-ink"
-          >
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent className="border-line">
-            <SelectItem value={ALL_FLEETS} className="text-dense">
-              {tr('Semua fleet')}
-            </SelectItem>
-            {(fleets.data ?? []).map((f) => (
-              <SelectItem key={f.id} value={f.id} className="text-dense">
-                {f.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+          onChange={(v) => set({ fleet: v === ALL_FLEETS ? null : v })}
+          options={[
+            { value: ALL_FLEETS, label: tr('Semua fleet') },
+            ...(fleets.data ?? []).map((f) => ({ value: f.id, label: f.name })),
+          ]}
+        />
       </div>
 
       {master.isPending || (master.data && order === null) ? (

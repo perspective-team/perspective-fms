@@ -4,11 +4,12 @@ import { fmtNumber, fmtPct } from '@fms/domain'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { type ComponentProps, useCallback, useState } from 'react'
 import { Chart } from '@/components/charts/chart'
-import { DateTimeRange } from '@/components/shell/date-time-range'
-import { PeriodFilter, type PeriodPreset } from '@/components/shell/period-filter'
+import { PeriodRange } from '@/components/shell/period-range'
 import { ErrorState, LoadingRows } from '@/components/states/states'
 import { api } from '@/lib/api'
 import { tr } from '@/lib/i18n'
+import { siteNow } from '@/lib/live/store'
+import { defaultShortcuts, type PeriodValue, periodKey } from '@/lib/period-range'
 
 type Stats = {
   period: { label: string }
@@ -32,37 +33,20 @@ function Tile({ label, value, unit }: { label: string; value: string; unit: stri
 
 /** Statistik breakdown per periode (shift ini, hari ini, 30 hari, atau satu tanggal): MTTR, MTBF, respon, kategori terbanyak, PA terendah. */
 export function BreakdownStats() {
-  const [period, setPeriod] = useState<PeriodPreset | 'custom'>('30d')
-  const [range, setRange] = useState<{ from: Date; to: Date } | null>(null)
-  const params = new URLSearchParams({ period })
-  if (period === 'custom' && range) {
-    params.set('fromAt', range.from.toISOString())
-    params.set('toAt', range.to.toISOString())
-  }
+  // bawaan 30 hari: MTTR/MTBF butuh beberapa kejadian supaya bermakna
+  const [period, setPeriod] = useState<PeriodValue>(() => {
+    const s = defaultShortcuts(siteNow()).find((x) => x.key === '30d')
+    return s ? { preset: 'custom', from: s.from, to: s.to } : { preset: 'today' }
+  })
+  const key = periodKey(period)
   const q = useQuery({
-    queryKey: ['breakdown-stats', params.toString()],
-    queryFn: () => api<Stats>(`/api/breakdowns/stats?${params}`),
+    queryKey: ['breakdown-stats', key],
+    queryFn: () => api<Stats>(`/api/breakdowns/stats?${key}`),
     staleTime: 60_000,
     placeholderData: keepPreviousData,
   })
   const d = q.data
-  const filter = (
-    <div className="flex flex-wrap items-center gap-2">
-      <PeriodFilter
-        // rentang dipilih: tidak ada tombol preset yang aktif
-        value={period === 'custom' ? ('' as PeriodPreset) : period}
-        onChange={setPeriod}
-        options={['shift', 'today', '30d']}
-      />
-      <DateTimeRange
-        value={period === 'custom' ? range : null}
-        onApply={(r) => {
-          setRange(r)
-          setPeriod('custom')
-        }}
-      />
-    </div>
-  )
+  const filter = <PeriodRange value={period} onChange={setPeriod} />
   const build = useCallback(
     () => ({
       tooltip: { trigger: 'axis' },

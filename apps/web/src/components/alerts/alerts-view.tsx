@@ -19,14 +19,17 @@ import { toast } from 'sonner'
 import { ReplacementSheet } from '@/components/dispatch/replacement-sheet'
 import { Badge } from '@/components/live/status-badge'
 import { PageBody, PageHeader } from '@/components/shell/page-header'
+import { PeriodRange } from '@/components/shell/period-range'
 import { matchesQuery, SearchInput } from '@/components/shell/search-input'
 import { EmptyState, ErrorState, LoadingRows } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
+import { SearchSelect } from '@/components/ui/search-select'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { ApiError, api } from '@/lib/api'
 import { localized, tr } from '@/lib/i18n'
 import { createDebouncer } from '@/lib/live/event-refetch'
 import { useLive } from '@/lib/live/store'
+import { type PeriodValue, periodParams } from '@/lib/period-range'
 import { ALERT_STATUS, ALERT_TONE } from '@/lib/status'
 import { cn } from '@/lib/utils'
 import { SEV } from './severity'
@@ -115,19 +118,19 @@ export function AlertsView() {
   const qc = useQueryClient()
   const [filter, setFilter] = useState<(typeof FILTERS)[number]['key']>('open')
   const [type, setType] = useState<AlertType | 'all'>('all')
-  const [hours, setHours] = useState(24)
+  const [period, setPeriod] = useState<PeriodValue>({ preset: 'today' })
   const [q, setQ] = useState('')
   const [sort, setSort] = useState<Sort>('newest')
   const openId = params.get('id') ? Number(params.get('id')) : null
   const liveAlerts = useLive((s) => s.alerts)
 
   const qs = useMemo(() => {
-    const p = new URLSearchParams({ hours: String(hours) })
+    const p = new URLSearchParams(periodParams(period))
     const st = FILTERS.find((f) => f.key === filter)?.status
     if (st) p.set('status', st)
     if (type !== 'all') p.set('type', type)
     return p.toString()
-  }, [filter, type, hours])
+  }, [filter, type, period])
 
   const list = useQuery({
     queryKey: ['alerts', qs],
@@ -185,48 +188,34 @@ export function AlertsView() {
             </button>
           ))}
         </fieldset>
-        <label className="flex items-center gap-2 text-dense text-ink-2">
+        <div className="flex items-center gap-2 text-dense text-ink-2">
           {tr('Tipe')}
-          <select
+          <SearchSelect<AlertType | 'all'>
+            aria-label={tr('Tipe')}
             value={type}
-            onChange={(e) => setType(e.target.value as AlertType | 'all')}
-            className="h-8 rounded-control border border-line bg-surface-2 px-2 text-dense text-ink"
-          >
-            <option value="all">{tr('Semua tipe')}</option>
-            {(Object.keys(ALERT_TYPE_LABEL) as AlertType[]).map((t) => (
-              <option key={t} value={t}>
-                {ALERT_TYPE_LABEL[t]}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="flex items-center gap-2 text-dense text-ink-2">
-          {tr('Periode')}
-          <select
-            value={hours}
-            onChange={(e) => setHours(Number(e.target.value))}
-            className="h-8 rounded-control border border-line bg-surface-2 px-2 text-dense text-ink"
-          >
-            <option value={12}>{tr('12 jam')}</option>
-            <option value={24}>{tr('24 jam')}</option>
-            <option value={168}>{tr('7 hari')}</option>
-            <option value={720}>{tr('30 hari')}</option>
-          </select>
-        </label>
-        <label className="flex items-center gap-2 text-dense text-ink-2">
+            onChange={setType}
+            className="h-8 w-auto min-w-40 text-dense"
+            options={[
+              { value: 'all', label: tr('Semua tipe') },
+              ...(Object.keys(ALERT_TYPE_LABEL) as AlertType[]).map((t) => ({
+                value: t,
+                label: ALERT_TYPE_LABEL[t],
+              })),
+            ]}
+          />
+        </div>
+        {/* Terbuka: semua alert yang belum selesai tampil, periode tidak berlaku */}
+        {filter === 'open' ? null : <PeriodRange value={period} onChange={setPeriod} />}
+        <div className="flex items-center gap-2 text-dense text-ink-2">
           {tr('Urutkan')}
-          <select
+          <SearchSelect<Sort>
+            aria-label={tr('Urutkan')}
             value={sort}
-            onChange={(e) => setSort(e.target.value as Sort)}
-            className="h-8 rounded-control border border-line bg-surface-2 px-2 text-dense text-ink"
-          >
-            {SORTS.map((s) => (
-              <option key={s.key} value={s.key}>
-                {s.label}
-              </option>
-            ))}
-          </select>
-        </label>
+            onChange={setSort}
+            className="h-8 w-auto min-w-36 text-dense"
+            options={SORTS.map((s) => ({ value: s.key, label: s.label }))}
+          />
+        </div>
         <SearchInput
           value={q}
           onChange={setQ}
@@ -502,18 +491,13 @@ function AlertDrawer({ id, onClose }: { id: number | null; onClose: () => void }
                   ) : null}
                   {canAssign ? (
                     <div className="flex gap-2">
-                      <select
+                      <SearchSelect<string>
                         aria-label={bd ? tr('Mekanik') : tr('Tugaskan ke')}
                         value={pick}
-                        onChange={(e) => setAssignee(e.target.value)}
-                        className="h-8 min-w-0 flex-1 rounded-control border border-line bg-surface-2 px-2 text-dense text-ink"
-                      >
-                        {options.map((o) => (
-                          <option key={o.value} value={o.value}>
-                            {o.label}
-                          </option>
-                        ))}
-                      </select>
+                        onChange={setAssignee}
+                        className="h-8 w-auto min-w-0 flex-1 text-dense"
+                        options={options}
+                      />
                       <Button
                         size="sm"
                         variant="secondary"

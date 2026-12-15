@@ -7,10 +7,12 @@ import { Droplets } from 'lucide-react'
 import { useCallback, useState } from 'react'
 import { Chart } from '@/components/charts/chart'
 import { PageBody, PageHeader } from '@/components/shell/page-header'
-import { PeriodFilter, type PeriodPreset } from '@/components/shell/period-filter'
+import { PeriodRange } from '@/components/shell/period-range'
 import { EmptyState, ErrorState, LoadingRows } from '@/components/states/states'
+import { SearchSelect } from '@/components/ui/search-select'
 import { api } from '@/lib/api'
 import { tr } from '@/lib/i18n'
+import { type PeriodValue, periodKey } from '@/lib/period-range'
 import type { ThemeColors } from '@/lib/theme-colors'
 import { cn } from '@/lib/utils'
 
@@ -55,19 +57,24 @@ type FuelData = {
 }
 
 export function FuelView() {
-  const [period, setPeriod] = useState<PeriodPreset>('today')
+  const [period, setPeriod] = useState<PeriodValue>({ preset: 'today' })
   const [unit, setUnit] = useState<string | null>(null)
+  const key = periodKey(period)
   const q = useQuery({
-    queryKey: ['fuel', period],
-    queryFn: () => api<FuelData>(`/api/fuel?period=${period}`),
+    queryKey: ['fuel', key],
+    queryFn: () => api<FuelData>(`/api/fuel?${key}`),
   })
   const d = q.data
   const selected = unit ?? d?.units[0]?.unitId ?? null
+  // grafik per jam cuma masuk akal sampai satu hari produksi; rentang lebih panjang tetap menampilkan hari ini
+  const hourlyLong =
+    period.preset === 'custom' && period.to.getTime() - period.from.getTime() > 26 * 3_600_000
+  const hourlyKey = hourlyLong ? periodKey({ preset: 'today' }) : key
   const hourly = useQuery({
-    queryKey: ['fuel-hourly', selected, period],
+    queryKey: ['fuel-hourly', selected, hourlyKey],
     queryFn: () =>
       api<{ hour: string; usedL: number; rateLph: number | null; idleFuelL: number }[]>(
-        `/api/fuel/units/${selected}/hourly?period=${period === 'shift' ? 'shift' : 'today'}`,
+        `/api/fuel/units/${selected}/hourly?${hourlyKey}`,
       ),
     enabled: !!selected,
   })
@@ -110,7 +117,7 @@ export function FuelView() {
         description={tr(
           'Data dari flow meter di jalur masuk & balik mesin, tanpa ngebolongin tangki. Fuel terbakar = aliran masuk dikurangi aliran balik.',
         )}
-        actions={<PeriodFilter value={period} onChange={setPeriod} />}
+        actions={<PeriodRange value={period} onChange={setPeriod} />}
       />
       {q.isPending ? (
         <LoadingRows rows={10} />
@@ -177,21 +184,23 @@ export function FuelView() {
           <div className="grid gap-4 xl:grid-cols-[2fr_1fr]">
             <section className="rounded-control border border-line bg-surface-1 p-4">
               <div className="mb-2 flex items-center gap-2">
-                <label className="flex items-center gap-2 text-dense text-ink-2">
+                <div className="flex items-center gap-2 text-dense text-ink-2">
                   Unit
-                  <select
+                  <SearchSelect
+                    aria-label="Unit"
                     value={selected ?? ''}
-                    onChange={(e) => setUnit(e.target.value)}
-                    className="h-8 rounded-control border border-line bg-surface-2 px-2 text-dense text-ink"
-                  >
-                    {d.units.map((u) => (
-                      <option key={u.unitId}>{u.unitId}</option>
-                    ))}
-                  </select>
-                </label>
+                    onChange={setUnit}
+                    className="h-8 w-auto min-w-28 text-dense"
+                    options={d.units.map((u) => ({ value: u.unitId, label: u.unitId }))}
+                  />
+                </div>
               </div>
               <Chart
-                title={tr('Fuel rate per jam {0}', selected ?? '')}
+                title={
+                  hourlyLong
+                    ? tr('Fuel rate per jam {0}, hari ini', selected ?? '')
+                    : tr('Fuel rate per jam {0}', selected ?? '')
+                }
                 build={buildRate}
                 table={{
                   columns: [tr('Jam'), tr('Terpakai (L)'), tr('L/jam'), tr('Fuel idle (L)')],

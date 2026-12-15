@@ -6,6 +6,7 @@ import { type ReactNode, useMemo, useState } from 'react'
 import { create } from 'zustand'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { SearchSelect } from '@/components/ui/search-select'
 import { Switch } from '@/components/ui/switch'
 import { localized, tr } from '@/lib/i18n'
 import { type TrailHours, useFleets, type useTrail } from '@/lib/queries'
@@ -281,37 +282,29 @@ export function TrailButton({
         {on ? (
           <div className="mt-1 border-t border-line-subtle px-1 pt-2">
             <div className="flex items-center gap-1.5">
-              <select
+              <SearchSelect
                 aria-label={tr('Periode jejak')}
-                value={hours}
-                onChange={(e) => {
-                  const h = Number(e.target.value) as Period
+                value={String(hours)}
+                onChange={(v) => {
+                  const h = Number(v) as Period
                   setPeriod(h)
                   onHours(h)
                 }}
-                className={SELECT}
-              >
-                {PERIODS.map((v) => (
-                  <option key={v} value={v}>
-                    {periodLabel(v)}
-                  </option>
-                ))}
-              </select>
-              <select
+                className={cn(SELECT, 'w-24 shrink-0')}
+                options={PERIODS.map((v) => ({ value: String(v), label: periodLabel(v) }))}
+              />
+              <SearchSelect
                 aria-label={tr('Fleet')}
                 value={fleetId}
-                onChange={(e) => onFleet(e.target.value)}
+                onChange={onFleet}
                 className={cn(SELECT, 'min-w-0 flex-1')}
-              >
-                <option value="">{tr('Semua fleet')}</option>
-                {(fleets.data ?? [])
-                  .filter((f) => f.isActive || f.id === fleetId)
-                  .map((f) => (
-                    <option key={f.id} value={f.id}>
-                      {f.name}
-                    </option>
-                  ))}
-              </select>
+                options={[
+                  { value: '', label: tr('Semua fleet') },
+                  ...(fleets.data ?? [])
+                    .filter((f) => f.isActive || f.id === fleetId)
+                    .map((f) => ({ value: f.id, label: f.name })),
+                ]}
+              />
               <Button
                 type="button"
                 size="icon-sm"

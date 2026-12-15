@@ -11,7 +11,6 @@ import {
 import { isLoader, type MaterialUnit } from '@fms/shared'
 import type { P2hState } from '@/lib/attendance'
 import { type P2hFindingView, p2hFindingViews } from '@/lib/p2h'
-import type { UnitPeriod } from '@/lib/units'
 import { Errors } from '../../http'
 import { p2hState } from '../attendance/attendance.rows'
 import { fatigueEvents, fuelHourlyUnit, overspeeds, refuels } from '../reports/reports.repository'
@@ -21,7 +20,7 @@ import type { UnitRange } from './unit-period'
 import { sessionsForUnit, unitDaily, unitProduction } from './unit-tabs.repository'
 import { unitClass } from './units.repository'
 
-export type PeriodOut = { key: UnitPeriod; label: string; from: string; to: string }
+export type PeriodOut = { key: UnitRange['key']; label: string; from: string; to: string }
 
 const periodOut = (r: UnitRange): PeriodOut => ({
   key: r.key,

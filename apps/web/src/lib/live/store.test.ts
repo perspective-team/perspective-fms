@@ -64,6 +64,20 @@ describe('live unit tracks', () => {
     expect(anyTrackMoving(now)).toBe(true)
   })
 
+  it('ignores GPS drift of a unit standing still, but follows a real move', () => {
+    useUnits.getState().applyLite([{ ...unit(117, -1), spd: 0 }])
+    const t0 = tracks.get('DT-101')?.t0
+    now += 1000
+    // ~1 m geser saat diam: kamera dan ikon tidak ikut
+    useUnits.getState().applyLite([{ ...unit(117.00001, -1), spd: 0 }])
+    expect(tracks.get('DT-101')?.t0).toBe(t0)
+    expect(anyTrackMoving(now)).toBe(false)
+    now += 1000
+    // ~11 m: pindah beneran
+    useUnits.getState().applyLite([{ ...unit(117.0001, -1), spd: 1 }])
+    expect(tracks.get('DT-101')?.toLon).toBe(117.0001)
+  })
+
   it('reports nothing moving once motion has finished', () => {
     useUnits.getState().applyLite([unit(117, -1)])
     now += 2000
