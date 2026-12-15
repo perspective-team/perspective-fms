@@ -12,12 +12,15 @@ import { SEV } from '@/components/alerts/severity'
 import { Badge } from '@/components/live/status-badge'
 import { PointsMap } from '@/components/map/points-map'
 import { PageBody, PageHeader } from '@/components/shell/page-header'
-import { PeriodFilter, type PeriodPreset } from '@/components/shell/period-filter'
+import { PeriodRange } from '@/components/shell/period-range'
 import { matchesQuery, SearchInput } from '@/components/shell/search-input'
 import { EmptyState, ErrorState, LoadingRows, Skeleton } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
+import { SearchSelect } from '@/components/ui/search-select'
 import { ApiError, api } from '@/lib/api'
 import { tr } from '@/lib/i18n'
+import { siteNow } from '@/lib/live/store'
+import { defaultShortcuts, type PeriodValue, periodKey } from '@/lib/period-range'
 import { useSiteMeta } from '@/lib/queries'
 import { ALERT_STATUS, ALERT_TONE, FATIGUE_LEVEL, labelOf, OVERSPEED_STATUS } from '@/lib/status'
 import { cn } from '@/lib/utils'
@@ -79,20 +82,25 @@ const FOLLOW_UP = [
   { key: 'coached', label: () => tr('Sudah dibina'), statuses: ['coached'] },
   { key: 'closed', label: () => tr('Ditutup'), statuses: ['closed'] },
 ]
-const SELECT = 'h-8 rounded-control border border-line bg-surface-2 px-2 text-dense text-ink'
+const SELECT = 'h-8 w-auto min-w-36 text-dense'
 
 export function SafetyView() {
   const qc = useQueryClient()
-  const [period, setPeriod] = useState<PeriodPreset>('7d')
+  // bawaan 7 hari: skor safety operator butuh beberapa shift supaya bermakna
+  const [period, setPeriod] = useState<PeriodValue>(() => {
+    const s = defaultShortcuts(siteNow()).find((x) => x.key === '7d')
+    return s ? { preset: 'custom', from: s.from, to: s.to } : { preset: 'today' }
+  })
   const [note, setNote] = useState<Record<number, string>>({})
   const [search, setSearch] = useState('')
   const [sev, setSev] = useState<Ev['severity'] | 'all'>('all')
   const [follow, setFollow] = useState<string>('all')
   const [unit, setUnit] = useState('all')
   const meta = useSiteMeta()
+  const key = periodKey(period)
   const q = useQuery({
-    queryKey: ['safety', period],
-    queryFn: () => api<Safety>(`/api/safety?period=${period}`),
+    queryKey: ['safety', key],
+    queryFn: () => api<Safety>(`/api/safety?${key}`),
   })
   const d = q.data
   const act = useMutation({
@@ -158,7 +166,7 @@ export function SafetyView() {
         description={tr(
           'Overspeed dari GPS dan dashcam, fatigue operator, pelanggaran area terlarang, dan skor safety operator.',
         )}
-        actions={<PeriodFilter value={period} onChange={setPeriod} />}
+        actions={<PeriodRange value={period} onChange={setPeriod} />}
       />
       {q.isPending ? (
         <LoadingRows rows={10} />
@@ -196,28 +204,32 @@ export function SafetyView() {
                 </button>
               ))}
             </fieldset>
-            <label className="flex items-center gap-2 text-dense text-ink-2">
+            <div className="flex items-center gap-2 text-dense text-ink-2">
               {tr('Tindak lanjut')}
-              <select value={follow} onChange={(e) => setFollow(e.target.value)} className={SELECT}>
-                <option value="all">{tr('Semua')}</option>
-                {FOLLOW_UP.map((f) => (
-                  <option key={f.key} value={f.key}>
-                    {f.label()}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="flex items-center gap-2 text-dense text-ink-2">
+              <SearchSelect
+                aria-label={tr('Tindak lanjut')}
+                value={follow}
+                onChange={setFollow}
+                className={SELECT}
+                options={[
+                  { value: 'all', label: tr('Semua') },
+                  ...FOLLOW_UP.map((f) => ({ value: f.key, label: f.label() })),
+                ]}
+              />
+            </div>
+            <div className="flex items-center gap-2 text-dense text-ink-2">
               Unit
-              <select value={unit} onChange={(e) => setUnit(e.target.value)} className={SELECT}>
-                <option value="all">{tr('Semua unit')}</option>
-                {units.map((u) => (
-                  <option key={u} value={u}>
-                    {u}
-                  </option>
-                ))}
-              </select>
-            </label>
+              <SearchSelect
+                aria-label="Unit"
+                value={unit}
+                onChange={setUnit}
+                className={SELECT}
+                options={[
+                  { value: 'all', label: tr('Semua unit') },
+                  ...units.map((u) => ({ value: u, label: u })),
+                ]}
+              />
+            </div>
             {filtered ? (
               <Button size="sm" variant="ghost" onClick={clearFilters}>
                 {tr('Hapus filter')}

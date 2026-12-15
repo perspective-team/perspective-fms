@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { type APIRequestContext, expect, test } from '@playwright/test'
 import { E2E_FLEET_PREFIX, purgeE2eFleets } from './db'
-import { login, PASSWORD } from './helpers'
+import { login, PASSWORD, pickOption } from './helpers'
 
 // Setting fleet + Cari pengganti + Demo reset (docs/superpowers/specs/2026-11-07-setting-fleet-design.md).
 type SeedFleet = {
@@ -76,7 +76,7 @@ test.describe
       await page.getByRole('radio', { name: 'Area Front EX-05' }).check()
       await expect(page.getByText('Titik muat di Area Front EX-05.', { exact: false })).toBeVisible()
       await expect(page.getByRole('radio', { name: 'Area Front EX-02' })).toBeDisabled()
-      await page.getByLabel('Material').selectOption({ label: 'Batubara' })
+      await pickOption(page.getByRole('combobox', { name: 'Material' }), 'Batubara')
       await page.getByRole('radio', { name: 'Area Disposal ROM' }).check()
       const dialog = page.getByRole('dialog')
       await expect(dialog.locator('canvas.maplibregl-canvas')).toBeVisible({ timeout: 20_000 })

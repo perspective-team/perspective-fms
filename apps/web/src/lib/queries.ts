@@ -11,6 +11,7 @@ import type { OverlayRow } from '@/server/modules/site-map/overlay.service'
 import type { UnitHistory } from '@/server/modules/units/history.service'
 import { api } from './api'
 import { useEventRefetch } from './live/event-refetch'
+import { type PeriodValue, periodKey } from './period-range'
 
 export type UnitMaster = {
   id: string
@@ -244,12 +245,12 @@ export function useUnitAssign(id: string | null) {
 
 export type { UnitHistory }
 
-/** Riwayat unit `days` hari kalender site terakhir (dialog Riwayat di panel detail unit). */
-export function useUnitHistory(id: string, days: number, enabled: boolean, offset = 0) {
+/** Riwayat unit untuk periode halaman detail unit (bar per hari kalender site). */
+export function useUnitHistory(id: string, period: PeriodValue) {
+  const key = periodKey(period)
   return useQuery({
-    queryKey: ['unit-history', id, days, offset],
-    queryFn: () => api<UnitHistory>(`/api/units/${id}/history?days=${days}&offset=${offset}`),
-    enabled,
+    queryKey: ['unit-history', id, key],
+    queryFn: () => api<UnitHistory>(`/api/units/${id}/history?${key}`),
     staleTime: 60_000,
   })
 }

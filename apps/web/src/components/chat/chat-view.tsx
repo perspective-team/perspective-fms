@@ -9,6 +9,7 @@ import { toast } from 'sonner'
 import { SearchInput } from '@/components/shell/search-input'
 import { EmptyState, ErrorState, LoadingRows, Skeleton } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
+import { SearchSelect } from '@/components/ui/search-select'
 import { ApiError, api } from '@/lib/api'
 import { useDraftId } from '@/lib/client-id'
 import { localized, tr } from '@/lib/i18n'
@@ -403,20 +404,19 @@ function Thread({
         </div>
         <div className="flex flex-wrap items-center gap-3 text-label text-ink-2">
           {usesLoader && loader ? (
-            <label className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1.5">
               {tr('Fleet untuk pesan cepat')}
-              <select
+              <SearchSelect
+                aria-label={tr('Fleet untuk pesan cepat')}
                 value={loader}
-                onChange={(e) => setLoader(e.target.value)}
-                className="h-7 rounded-control border border-line bg-surface-2 text-ink"
-              >
-                {loaderOptions.map((l) => (
-                  <option key={l} value={l}>
-                    {l === ownLoader ? tr('{0} (fleet unit ini)', l) : l}
-                  </option>
-                ))}
-              </select>
-            </label>
+                onChange={setLoader}
+                className="h-7 w-auto min-w-32 text-label"
+                options={loaderOptions.map((l) => ({
+                  value: l,
+                  label: l === ownLoader ? tr('{0} (fleet unit ini)', l) : l,
+                }))}
+              />
+            </div>
           ) : null}
           {usesJam ? (
             <label className="flex items-center gap-1.5">

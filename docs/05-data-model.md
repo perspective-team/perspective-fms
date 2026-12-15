@@ -150,7 +150,7 @@ GROUP BY unit_id, status;
 
 Lalu PA/MA/UA/EU dihitung di `packages/domain/src/time-model.ts` (bukan di SQL), supaya rumusnya satu.
 
-Untuk periode panjang (7/30 hari, MTD, custom) laporan tidak scan seluruh `unit_state_log`. Tabel `unit_state_daily`
+Untuk periode panjang (Rentang tanggal `custom`, juga `7d`/`30d`/`mtd` lama) laporan tidak scan seluruh `unit_state_log`. Tabel `unit_state_daily`
 menyimpan detik per unit, status, alasan, dan operator untuk tiap hari produksi yang sudah tutup (mulai DS sampai mulai DS
 berikutnya menurut `shift_schedule`, versi awal 06.00 sampai 06.00 WITA; di hari transisi 23 atau 25 jam). Batas tiap hari
 dihitung di domain (`productionDaysBetween`) lalu dikirim ke SQL sebagai daftar `[start, end)`.

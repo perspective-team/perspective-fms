@@ -235,7 +235,7 @@ units (`modules/units/`, 207 lines), 3 handlers + SSE
 - GET `/api/units` | listUnitsController | any logged-in.
 - GET `/api/units/:id` | unitStatsController | any logged-in | local `idSchema` `^[A-Z]{2}-\d{2,3}$` | shift stats from cycle, fuel_hourly, overspeed_event, breakdown.
 - GET `/api/units/:id/track?hours=` | trackController | playback/live (all) | idSchema + hours 0.25..24 (default 1) | reads telemetry (ST_X/ST_Y) and events.
-- GET `/api/units/:id/history?days=&offset=` | historyController | live | idSchema + days 1..30 (default 7) + offset 0..30 (days back; Kemarin = days 1 offset 1, ends at the end of yesterday) | unit_state_log islands (SQL gaps-and-islands) + per-status totals and `times` per status, breakdown (with HM columns), cycle per WITA day, operator_session; bars compacted with `timelineByDay` (packages/domain).
+- GET `/api/units/:id/history?period=&fromAt=&toAt=` | historyController | live | idSchema + `parseUnitPeriod` (`periodQuery` plus legacy `yesterday`, default shift; 15 Dec, replaced days/offset) | totals exact in [from, to), one bar row per site calendar day touched (max 93); unit_state_log islands (SQL gaps-and-islands) + per-status totals and `times` per status, breakdown (with HM columns), cycle per WITA day, operator_session; bars compacted with `timelineByDay` (packages/domain).
 - GET `/api/stream` | route + `units/live.service.ts` + `realtime/hub.ts` | any logged-in (`requireUser`) | see 1.3.
 
 No module

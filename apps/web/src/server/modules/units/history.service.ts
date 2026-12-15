@@ -17,16 +17,24 @@ const BAR_MIN_MS = 5 * 60_000
 const EVENT_MIN_S = 5 * 60
 const EVENT_LIMIT = 150
 
+/** Batas baris bar harian: rentang 92 hari (`MAX_CUSTOM_DAYS`) bisa menyentuh 93 hari kalender. */
+const MAX_DAY_ROWS = 93
+
+/** Awal hari kalender site yang disentuh [from, to): minimal satu baris, paling banyak MAX_DAY_ROWS (terbaru). */
+export function historyDayStarts(from: Date, to: Date): number[] {
+  const first = startOfSiteDay(from).getTime()
+  const last = startOfSiteDay(new Date(Math.max(from.getTime(), to.getTime() - 1))).getTime()
+  const n = Math.min(Math.round((last - first) / DAY_MS) + 1, MAX_DAY_ROWS)
+  return Array.from({ length: n }, (_, i) => last - (n - 1 - i) * DAY_MS)
+}
+
 /**
- * Riwayat unit `days` hari kalender site. `offset` 0 = sampai jam site `now` (Hari ini, 7 hari, ...);
- * `offset` n = berhenti di akhir hari n hari lalu (Kemarin = days 1, offset 1).
+ * Riwayat unit untuk periode [from, to) (periode halaman detail unit). Total, kejadian, breakdown, dan operator
+ * dihitung persis di rentang itu; bar status per hari kalender site yang disentuh rentang.
  */
-export async function getUnitHistory(id: string, days: number, now: Date, offset = 0) {
+export async function getUnitHistory(id: string, from: Date, to: Date) {
   if (!(await unitExists(id))) throw Errors.notFound(`Unit ${id}`)
-  const today = startOfSiteDay(now).getTime() - offset * DAY_MS
-  const dayStarts = Array.from({ length: days }, (_, i) => today - (days - 1 - i) * DAY_MS)
-  const from = new Date(dayStarts[0] ?? today)
-  const to = offset > 0 ? new Date(today + DAY_MS) : now
+  const dayStarts = historyDayStarts(from, to)
 
   const [islands, totals, breakdowns, ritase, operators] = await Promise.all([
     stateIslands(id, from, to),
@@ -53,6 +61,8 @@ export async function getUnitHistory(id: string, days: number, now: Date, offset
       return {
         date,
         start: iso(start),
+        /** bagian hari yang masuk periode: [begin, end) */
+        begin: iso(Math.max(start, from.getTime())),
         end: iso(Math.min(start + DAY_MS, to.getTime())),
         ritase: ritaseByDay.get(date) ?? 0,
         segments: (bars[i] ?? []).map((s) => ({ status: s.status, from: iso(s.from), to: iso(s.to) })),

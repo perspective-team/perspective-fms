@@ -1,6 +1,6 @@
 import { resolve } from 'node:path'
 import { type APIRequestContext, expect, type Page, test } from '@playwright/test'
-import { login } from './helpers'
+import { login, pickOption } from './helpers'
 
 // Site Editor > Peta: upload GeoPDF jadi peta dasar (butuh mapconv jalan, `make up`), pakai, DXF desain pit,
 // kembali ke peta bawaan, PDF tanpa koordinat gagal dengan pesan jelas.
@@ -80,15 +80,13 @@ test('upload GeoPDF, pakai, desain pit DXF, kembali ke peta bawaan', async ({ pa
   await openMapTab(page)
   await page.getByLabel('Upload DXF').setInputFiles(resolve(FIX, 'design-sample.dxf'))
   // zona awal ikut lokasi site (Bukit Arang = 50S), tiap pilihan menyebut wilayahnya
-  await expect(page.getByLabel('Zona UTM')).toHaveValue('32750')
-  await expect(page.getByLabel('Zona UTM').locator('option:checked')).toHaveText(
-    'UTM 50S: Kaltim selatan, Kalsel, Kalteng timur (EPSG:32750)',
-  )
+  const zona = page.getByRole('combobox', { name: 'Zona UTM' })
+  await expect(zona).toHaveText('UTM 50S: Kaltim selatan, Kalsel, Kalteng timur (EPSG:32750)')
   // ganti zona ke 52S (salah): pratinjau jalan sendiri tanpa klik, peringatan + tombol pindah ke zona yang benar
-  await page.getByLabel('Zona UTM').selectOption('32752')
+  await pickOption(zona, /\(EPSG:32752\)$/)
   await expect(page.getByText('posisinya ditandai kotak merah di peta')).toBeVisible()
   await page.getByRole('button', { name: 'Pakai UTM 50S' }).click()
-  await expect(page.getByLabel('Zona UTM')).toHaveValue('32750')
+  await expect(zona).toContainText('(EPSG:32750)')
   await expect(page.getByText('posisinya ditandai kotak merah di peta')).toHaveCount(0)
   await expect(page.getByText('6 garis, 5 titik', { exact: false }).first()).toBeVisible()
   await page.getByRole('button', { name: 'Simpan', exact: true }).click()

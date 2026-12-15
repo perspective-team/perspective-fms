@@ -11,7 +11,7 @@ import {
 import { CheckIcon, CircleAlert, Lock } from 'lucide-react'
 import { Checkbox as CheckboxPrimitive } from 'radix-ui'
 import { MENU_ICONS } from '@/components/shell/menu-icons'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { SearchSelect } from '@/components/ui/search-select'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { keyLabel, roleLabel } from '@/lib/access-text'
 import { tr } from '@/lib/i18n'
@@ -301,23 +301,16 @@ function HomeCell({
         </span>
       ) : (
         <div className="relative flex flex-col items-start gap-1">
-          <Select value={eff.homeKey} onValueChange={(v) => onHome(role, v as AccessKey)}>
-            <SelectTrigger
-              size="sm"
-              aria-label={name}
-              aria-describedby={changed ? `access-changed-${role}-home` : undefined}
-              className="w-full rounded-control bg-surface-2 text-dense text-ink [&>span]:truncate"
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent className="border-line">
-              {(options.includes(eff.homeKey) ? options : [eff.homeKey, ...options]).map((k) => (
-                <SelectItem key={k} value={k} className="text-dense">
-                  {keyLabel(k)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <SearchSelect
+            aria-label={name}
+            className="h-8 text-dense"
+            value={eff.homeKey}
+            onChange={(v) => onHome(role, v)}
+            options={(options.includes(eff.homeKey) ? options : [eff.homeKey, ...options]).map((k) => ({
+              value: k,
+              label: keyLabel(k),
+            }))}
+          />
           {eff.homeAuto ? (
             <span className="rounded-sign border border-line px-1.5 py-px text-label text-ink-2">
               {tr('otomatis')}

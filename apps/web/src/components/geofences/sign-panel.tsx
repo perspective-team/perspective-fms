@@ -240,8 +240,6 @@ export function SignList({ editor: e, readOnly = false }: { editor: SignEditor; 
 }
 
 const fieldCls = 'flex flex-col gap-1.5 text-label text-ink-2'
-const selectCls =
-  'h-9 rounded-control border border-line bg-surface-2 px-2 text-ui text-ink focus-visible:outline-2 focus-visible:outline-accent-line'
 
 // ikon digambar sekali per sesi, sama dengan ikon rambu di peta (warna rambu tidak ikut tema)
 let signIcons: Record<string, string> | null = null
@@ -354,21 +352,19 @@ export function SignPanel({ editor: e, readOnly = false }: { editor: SignEditor;
             placeholder={f.signType === 'text' ? tr('Wajib untuk teks bebas') : tr('Boleh kosong')}
           />
         </label>
-        <label className={fieldCls}>
+        <div className={fieldCls}>
           <LabelText required>{tr('Arah')}</LabelText>
-          <select
+          <SearchSelect<Direction>
+            aria-label={tr('Arah')}
             aria-required
-            className={selectCls}
             value={f.direction}
-            onChange={(ev) => e.set('direction', ev.target.value as Direction)}
-          >
-            {(['both', 'forward', 'reverse'] as const).map((d) => (
-              <option key={d} value={d}>
-                {directionText(d, e.ends, e.nodeName)}
-              </option>
-            ))}
-          </select>
-        </label>
+            onChange={(v) => e.set('direction', v)}
+            options={(['both', 'forward', 'reverse'] as const).map((d) => ({
+              value: d,
+              label: directionText(d, e.ends, e.nodeName),
+            }))}
+          />
+        </div>
       </div>
       <div className="flex items-center gap-2 border-t border-line-subtle px-4 py-3">
         <Button type="submit" size="sm" disabled={(isNew && !e.point) || busy}>

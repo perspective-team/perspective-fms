@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button'
 import { confirm } from '@/components/ui/confirm-dialog'
 import { Input } from '@/components/ui/input'
 import { LabelText } from '@/components/ui/label'
+import { SearchSelect } from '@/components/ui/search-select'
 import { Switch } from '@/components/ui/switch'
 import { ApiError, api } from '@/lib/api'
 import { localized, tr } from '@/lib/i18n'
@@ -381,8 +382,6 @@ export function RoadDrawBar({ editor: e, className }: { editor: RoadEditor; clas
 }
 
 const fieldCls = 'flex flex-col gap-1.5 text-label text-ink-2'
-const selectCls =
-  'h-9 rounded-control border border-line bg-surface-2 px-2 text-ui text-ink focus-visible:outline-2 focus-visible:outline-accent-line'
 
 function problemOf(f: RoadForm, isNew: boolean): string | null {
   if (isNew && !/^[A-Za-z0-9][A-Za-z0-9-]{1,15}$/.test(f.roadCode.trim()))
@@ -513,20 +512,15 @@ export function RoadPanel({ editor: e, readOnly = false }: { editor: RoadEditor;
             maxLength={60}
           />
         </label>
-        <label className={fieldCls}>
+        <div className={fieldCls}>
           <LabelText required>{tr('Jenis')}</LabelText>
-          <select
-            className={selectCls}
+          <SearchSelect<RoadKind>
+            aria-label={tr('Jenis')}
             value={f.kind}
-            onChange={(ev) => set('kind', ev.target.value as RoadKind)}
-          >
-            {KINDS.map((k) => (
-              <option key={k} value={k}>
-                {KIND_LABEL[k]}
-              </option>
-            ))}
-          </select>
-        </label>
+            onChange={(v) => set('kind', v)}
+            options={KINDS.map((k) => ({ value: k, label: KIND_LABEL[k] }))}
+          />
+        </div>
         <div className="grid grid-cols-2 gap-3">
           <label className={fieldCls} htmlFor="road-limit">
             <LabelText required>{tr('Batas speed (km/jam)')}</LabelText>

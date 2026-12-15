@@ -1,6 +1,7 @@
 import {
   currentShiftSchedule,
   fmtDate,
+  fmtDateTime,
   plusDays,
   productionDayIn,
   type ShiftSchedule,
@@ -21,22 +22,38 @@ export const periodFields = z.object({
   period: z.enum(PERIOD_PRESETS).default('today'),
   from: z.iso.date().optional(),
   to: z.iso.date().optional(),
+  /** rentang tanggal + jam bebas (filter Rentang tanggal), menang atas `from`/`to` */
+  fromAt: z.iso.datetime({ offset: true }).optional(),
+  toAt: z.iso.datetime({ offset: true }).optional(),
 })
 
-/** Custom: `to` butuh `from`, tidak terbalik, maksimal MAX_CUSTOM_DAYS hari produksi. */
+/**
+ * Custom: `to` butuh `from`, tidak terbalik, maksimal MAX_CUSTOM_DAYS hari produksi.
+ * `fromAt`/`toAt`: keduanya wajib bersama, akhir sesudah awal, maksimal MAX_CUSTOM_DAYS hari.
+ */
 export function limitCustomRange<T extends z.ZodType<z.infer<typeof periodFields>>>(schema: T) {
-  return schema.refine(
-    (q) => {
-      if (q.period !== 'custom' || !q.to) return true
-      if (!q.from) return false
-      const days = (Date.parse(q.to) - Date.parse(q.from)) / 86_400_000
-      return days >= 0 && days < MAX_CUSTOM_DAYS
-    },
-    {
-      message: 'Periode custom maksimal 92 hari, tanggal akhir tidak boleh sebelum tanggal awal',
-      path: ['to'],
-    },
-  )
+  return schema
+    .refine(
+      (q) => {
+        if (q.period !== 'custom' || !q.to) return true
+        if (!q.from) return false
+        const days = (Date.parse(q.to) - Date.parse(q.from)) / 86_400_000
+        return days >= 0 && days < MAX_CUSTOM_DAYS
+      },
+      {
+        message: 'Periode custom maksimal 92 hari, tanggal akhir tidak boleh sebelum tanggal awal',
+        path: ['to'],
+      },
+    )
+    .refine(
+      (q) => {
+        if (!q.fromAt && !q.toAt) return true
+        if (!q.fromAt || !q.toAt) return false
+        const days = (Date.parse(q.toAt) - Date.parse(q.fromAt)) / 86_400_000
+        return days > 0 && days <= MAX_CUSTOM_DAYS
+      },
+      { message: 'Waktu akhir harus sesudah waktu awal, maksimal 92 hari', path: ['toAt'] },
+    )
 }
 
 export const periodQuery = limitCustomRange(periodFields)
@@ -91,6 +108,17 @@ export function resolvePeriod(
       }
     }
     case 'custom': {
+      if (q.fromAt && q.toAt) {
+        // awal di masa depan dipotong ke sekarang (rentang kosong), akhir tidak lewat sekarang
+        const to = new Date(Math.min(Date.parse(q.toAt), now.getTime()))
+        const from = new Date(Math.min(Date.parse(q.fromAt), to.getTime()))
+        return {
+          preset: 'custom',
+          from,
+          to,
+          label: tr('{0} sampai {1}', fmtDateTime(from), fmtDateTime(to)),
+        }
+      }
       const f = q.from ?? siteDate(now)
       const t = q.to ?? f
       const from = productionDayIn(schedule, f).start

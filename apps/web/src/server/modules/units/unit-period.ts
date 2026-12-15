@@ -8,23 +8,32 @@ import {
 } from '@fms/domain'
 import { z } from 'zod'
 import { tr } from '@/lib/i18n'
-import { UNIT_PERIODS, type UnitPeriod } from '@/lib/units'
-import { resolvePeriod } from '../reports/period'
+import { type PeriodPreset, periodQuery, resolvePeriod } from '../reports/period'
 
-export const unitPeriodQuery = z.object({ period: z.enum(UNIT_PERIODS).default('shift') })
+/**
+ * Periode detail unit: sama dengan laporan (`periodQuery`: shift, today, custom fromAt/toAt, plus 7d/30d/mtd).
+ * `yesterday` tetap diterima untuk tautan lama; tombol Kemarin sekarang jalan pintas ke rentang custom.
+ */
+export const unitPeriodQuery = z.union([z.object({ period: z.literal('yesterday') }), periodQuery])
+export type UnitPeriodQuery = z.infer<typeof unitPeriodQuery>
 
-export type UnitRange = { key: UnitPeriod; from: Date; to: Date; label: string }
+/** Baca periode dari URL. Tanpa `period` = Shift ini. */
+export function parseUnitPeriod(sp: URLSearchParams): UnitPeriodQuery {
+  return unitPeriodQuery.parse({ ...Object.fromEntries(sp), period: sp.get('period') ?? 'shift' })
+}
+
+export type UnitRange = { key: PeriodPreset | 'yesterday'; from: Date; to: Date; label: string }
 
 /** Periode detail unit dalam hari produksi. Kemarin = hari produksi sebelumnya, penuh. */
 export function resolveUnitPeriod(
-  key: UnitPeriod,
+  q: UnitPeriodQuery,
   now: Date,
   schedule: ShiftSchedule = currentShiftSchedule(),
 ): UnitRange {
-  if (key !== 'yesterday') {
-    const { from, to, label } = resolvePeriod({ period: key }, now, schedule)
-    return { key, from, to, label }
+  if (q.period !== 'yesterday') {
+    const { preset, from, to, label } = resolvePeriod(q, now, schedule)
+    return { key: preset, from, to, label }
   }
   const day = productionDayIn(schedule, plusDays(shiftAtIn(schedule, now).shiftDate, -1))
-  return { key, from: day.start, to: day.end, label: tr('Kemarin, {0}', fmtDate(day.start)) }
+  return { key: 'yesterday', from: day.start, to: day.end, label: tr('Kemarin, {0}', fmtDate(day.start)) }
 }

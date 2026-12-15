@@ -30,6 +30,7 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { RequiredMark } from '@/components/ui/label'
+import { SearchSelect } from '@/components/ui/search-select'
 import { ApiError, api } from '@/lib/api'
 import { localized, tr } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
@@ -289,7 +290,13 @@ const fieldCls =
   'rounded-control border border-line bg-surface-2 px-3 text-ui text-ink outline-none focus-visible:border-accent-line focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent-line'
 
 export type ActionDialogState =
-  | { mode: 'create'; row: ParetoRow & { key: string }; period: string; periodLabel: string }
+  | {
+      mode: 'create'
+      row: ParetoRow & { key: string }
+      /** hasil `periodParams`: rentang tanggal ikut `fromAt`/`toAt` supaya baseline sama dengan layar */
+      period: Record<string, string>
+      periodLabel: string
+    }
   | { mode: 'edit'; action: CorrectiveActionDto }
 
 /** Tambah (dari baris pareto) atau ubah tindakan perbaikan, termasuk status. */
@@ -330,7 +337,7 @@ function ActionForm({ state, onDone }: { state: ActionDialogState; onDone: () =>
           })
         : api('/api/corrective-actions', {
             method: 'POST',
-            json: { problemKey: state.row.key, period: state.period, title, description, pic, dueDate },
+            json: { problemKey: state.row.key, ...state.period, title, description, pic, dueDate },
           }),
     onMutate: () => setError(null),
     onSuccess: () => {
@@ -445,18 +452,15 @@ function ActionForm({ state, onDone }: { state: ActionDialogState; onDone: () =>
           <label htmlFor={id('status')} className={labelCls}>
             Status
           </label>
-          <select
+          <SearchSelect<Status>
             id={id('status')}
             value={status}
-            onChange={(e) => setStatus(e.target.value as Status)}
-            className={cn(fieldCls, 'h-9')}
-          >
-            {(['open', 'in_progress', 'done'] as const).map((s) => (
-              <option key={s} value={s}>
-                {STATUS[s].label}
-              </option>
-            ))}
-          </select>
+            onChange={setStatus}
+            options={(['open', 'in_progress', 'done'] as const).map((s) => ({
+              value: s,
+              label: STATUS[s].label,
+            }))}
+          />
         </div>
       ) : null}
 

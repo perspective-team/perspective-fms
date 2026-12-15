@@ -242,7 +242,6 @@ export const EN: Record<string, string> = {
   Tipe: 'Type',
   'Semua tipe': 'All types',
   Periode: 'Period',
-  '12 jam': '12 hours',
   '24 jam': '24 hours',
   '7 hari': '7 days',
   '30 hari': '30 days',
@@ -1166,12 +1165,12 @@ export const EN: Record<string, string> = {
   // playback
   'Putar ulang pergerakan unit. Warna jejak makin pekat makin cepat. Titik: oranye overspeed, merah breakdown, hijau ritase selesai.':
     'Replay unit movement. A darker trail means faster. Dots: orange overspeed, red breakdown, green completed trip.',
-  'Rentang waktu': 'Time range',
-  '30 mnt': '30 min',
   'Peta playback': 'Playback map',
   'Belum ada jejak di rentang ini': 'No trail in this range',
-  'Jejak GPS disimpan tiap 5 detik untuk shift berjalan. Pilih rentang lain atau unit lain.':
-    'GPS trails are saved every 5 seconds for the current shift. Select another range or unit.',
+  'Jejak GPS disimpan tiap 5 detik. Pilih rentang lain atau unit lain, maksimal 24 jam.':
+    'GPS trails are saved every 5 seconds. Select another range or unit, at most 24 hours.',
+  'Rentang playback harus diisi, akhir sesudah awal, maksimal 24 jam':
+    'Playback range is required, end after start, at most 24 hours',
   Putar: 'Play',
   'Posisi waktu playback': 'Playback time position',
 
@@ -1183,6 +1182,7 @@ export const EN: Record<string, string> = {
   'Data fuel gagal dimuat': 'Fuel data failed to load',
   '{0}, target {1}': '{0}, target {1}',
   'Fuel rate per jam {0}': 'Hourly fuel rate {0}',
+  'Fuel rate per jam {0}, hari ini': 'Hourly fuel rate {0}, today',
   Jam: 'Hour',
   'Terpakai (L)': 'Used (L)',
   'Fuel idle (L)': 'Idle fuel (L)',
@@ -1287,6 +1287,18 @@ export const EN: Record<string, string> = {
   Sampai: 'To',
   'Isi tanggal dan jam': 'Fill in the date and time',
   'Jam akhir harus sesudah jam awal': 'End time must be after start time',
+  'Rentang tanggal': 'Date range',
+  'Versi {0}': 'Version {0}',
+  'Build {0}': 'Built {0}',
+  'Bulan ini': 'This month',
+  'Waktu awal tidak boleh di masa depan': 'Start time cannot be in the future',
+  'Waktu akhir harus sesudah waktu awal': 'End time must be after start time',
+  'Rentang maksimal {0}': 'Range is at most {0}',
+  '{0} hari': '{0} days',
+  'Tanggal {0}': 'Date {0}',
+  'Jam {0}': 'Time {0}',
+  'Waktu akhir harus sesudah waktu awal, maksimal 92 hari':
+    'End time must be after start time, at most 92 days',
   Terapkan: 'Apply',
   'Tidak ada data': 'No data',
   'Belum ada data untuk bagian ini di periode terpilih.': 'No data for this section in the selected period.',
