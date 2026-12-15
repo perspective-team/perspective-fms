@@ -84,7 +84,7 @@ export async function exportUnits(
   now: Date,
   can: Can,
 ): Promise<{ file: Buffer; filename: string }> {
-  const { from, to, label } = resolveUnitPeriod('shift', now)
+  const { from, to, label } = resolveUnitPeriod({ period: 'shift' }, now)
   const shift = shiftAt(now)
   const [master, snap, summary, codes, ops] = await Promise.all([
     listUnits(),

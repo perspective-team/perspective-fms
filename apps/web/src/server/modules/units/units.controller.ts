@@ -2,12 +2,12 @@ import 'server-only'
 import { canAccess } from '@fms/domain'
 import { type AccessKey, KEYS, type Role } from '@fms/shared'
 import { NextResponse } from 'next/server'
-import { z } from 'zod'
 import { getRoleAccess } from '../../auth/access'
 import { requireAccess } from '../../auth/guard'
 import { Errors, ok } from '../../http'
 import { readyRedis } from '../../redis-ready'
-import { resolveUnitPeriod, type UnitRange, unitPeriodQuery } from './unit-period'
+import { trackQuery, trackWindow } from './track.schema'
+import { parseUnitPeriod, resolveUnitPeriod, type UnitRange } from './unit-period'
 import { unitFuel, unitMaintenance, unitPerformance, unitSafety } from './unit-tabs.service'
 import { getUnitShiftStats, getUnits, unitsShiftSummary } from './units.service'
 import { exportIdsSchema, exportUnits, idSchema } from './units-export'
@@ -40,7 +40,7 @@ export async function unitStatsController(rawId: string) {
 /** GET /api/units/summary: ringkasan shift berjalan per unit. Produksi dan fuel dikosongkan di server tanpa haknya. */
 export async function summaryController() {
   const user = await requireAccess('units')
-  const { from, to, label } = resolveUnitPeriod('shift', await siteNow())
+  const { from, to, label } = resolveUnitPeriod({ period: 'shift' }, await siteNow())
   const rows = await unitsShiftSummary({ from, to }, await columnAccess(user.role))
   return ok({ period: { label, from: from.toISOString(), to: to.toISOString() }, rows })
 }
@@ -75,56 +75,35 @@ const TAB_LOADERS: Partial<Record<Tab, (id: string, r: UnitRange) => Promise<unk
   maintenance: unitMaintenance,
 }
 
-/** GET /api/units/:id/<tab>?period=: butuh kunci `units` dan kunci tab. */
+/** GET /api/units/:id/<tab>?period=&fromAt=&toAt=: butuh kunci `units` dan kunci tab. */
 export function tabController(tab: Tab) {
   return async (req: Request, rawId: string) => {
     await requireAccess('units')
     await requireAccess(TAB_KEY[tab])
     const id = idSchema.parse(rawId)
-    const { period } = unitPeriodQuery.parse({
-      period: new URL(req.url).searchParams.get('period') ?? undefined,
-    })
+    const q = parseUnitPeriod(new URL(req.url).searchParams)
     const load = TAB_LOADERS[tab]
     if (!load) throw Errors.notFound(tab)
-    return ok(await load(id, resolveUnitPeriod(period, await siteNow())))
+    return ok(await load(id, resolveUnitPeriod(q, await siteNow())))
   }
 }
 
-/** GET /api/units/:id/history?days=N&offset=M (1..30 hari kalender site, default 7; offset hari mundur, Kemarin = 1). */
+/** GET /api/units/:id/history?period=&fromAt=&toAt=: periode sama dengan tab lain, bar per hari kalender site. */
 export async function historyController(req: Request, rawId: string) {
   await requireAccess('live')
   const id = idSchema.parse(rawId)
-  const days = z.coerce
-    .number()
-    .int()
-    .min(1)
-    .max(30)
-    .default(7)
-    .parse(new URL(req.url).searchParams.get('days') ?? undefined)
-  // offset: hari mundur (Kemarin = 1)
-  const offset = z.coerce
-    .number()
-    .int()
-    .min(0)
-    .max(30)
-    .default(0)
-    .parse(new URL(req.url).searchParams.get('offset') ?? undefined)
+  const q = parseUnitPeriod(new URL(req.url).searchParams)
+  const { from, to } = resolveUnitPeriod(q, await siteNow())
   const { getUnitHistory } = await import('./history.service')
-  return ok(await getUnitHistory(id, days, await siteNow(), offset))
+  return ok(await getUnitHistory(id, from, to))
 }
 
-/** GET /api/units/:id/track?hours=N (maks 24 jam ke belakang dari jam site). */
+/** GET /api/units/:id/track?period=shift|today|custom&fromAt=&toAt= (maks 24 jam), atau ?hours=N lama. */
 export async function trackController(req: Request, rawId: string) {
   await requireAccess('playback', 'live')
   const id = idSchema.parse(rawId)
-  const hours = z.coerce
-    .number()
-    .min(0.25)
-    .max(24)
-    .default(1)
-    .parse(new URL(req.url).searchParams.get('hours') ?? undefined)
-  const to = await siteNow()
-  const from = new Date(to.getTime() - hours * 3_600_000)
+  const q = trackQuery.parse(Object.fromEntries(new URL(req.url).searchParams))
+  const { from, to } = trackWindow(q, await siteNow())
   const { track, trackActivity, trackEvents } = await import('./units.repository')
   const [points, events, activity] = await Promise.all([
     track(id, from, to),

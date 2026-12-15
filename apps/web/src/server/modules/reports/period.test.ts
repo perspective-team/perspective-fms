@@ -100,4 +100,32 @@ describe('resolvePeriod dengan jadwal berversi', () => {
     expect(ok('2026-11-14')).toBe(true)
     expect(periodQuery.safeParse({ period: '7d', from: '1901-01-01', to: '2026-11-14' }).success).toBe(true)
   })
+
+  it('fromAt/toAt: wajib berdua, akhir sesudah awal, maksimal 92 hari, dipotong di now', () => {
+    const ok = (fromAt?: string, toAt?: string) =>
+      periodQuery.safeParse({ period: 'custom', fromAt, toAt }).success
+    expect(ok('2026-11-08T22:00:00Z', '2026-11-09T22:00:00Z')).toBe(true)
+    expect(ok('2026-11-09T22:00:00Z', '2026-11-08T22:00:00Z')).toBe(false)
+    expect(ok('2026-11-09T22:00:00Z', '2026-11-09T22:00:00Z')).toBe(false)
+    expect(ok('2026-08-01T00:00:00Z', '2026-11-09T00:00:00Z')).toBe(false)
+    expect(ok('2026-11-08T22:00:00Z')).toBe(false)
+    expect(ok(undefined, '2026-11-08T22:00:00Z')).toBe(false)
+    expect(ok('bukan tanggal', '2026-11-08T22:00:00Z')).toBe(false)
+
+    const now = new Date('2026-11-09T04:00:00Z')
+    const p = resolvePeriod(
+      periodQuery.parse({ period: 'custom', fromAt: '2026-11-08T22:00:00Z', toAt: '2026-11-09T22:00:00Z' }),
+      now,
+    )
+    expect(p.preset).toBe('custom')
+    expect(iso(p.from)).toBe('2026-11-08T22:00:00.000Z')
+    expect(p.to).toEqual(now)
+    // awal di masa depan: rentang kosong di now, tidak terbalik
+    const future = resolvePeriod(
+      periodQuery.parse({ period: 'custom', fromAt: '2026-11-10T00:00:00Z', toAt: '2026-11-11T00:00:00Z' }),
+      now,
+    )
+    expect(future.from).toEqual(now)
+    expect(future.to).toEqual(now)
+  })
 })

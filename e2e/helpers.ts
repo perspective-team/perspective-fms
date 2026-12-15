@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { expect, type Page } from '@playwright/test'
+import { expect, type Locator, type Page } from '@playwright/test'
 
 // `.env` root dimuat tanpa menimpa variabel yang sudah ada (cara sama dengan `loadRootEnv`).
 const ENV_PATH = resolve(import.meta.dirname, '../.env')
@@ -22,6 +22,17 @@ export const DEVELOPER_PASSWORD = process.env.DEVELOPER_PASSWORD ?? ''
 // Kata Indonesia yang tidak mungkin muncul di mode Inggris, kecuali nama tempat (Pit Utara dkk).
 export const INDONESIAN =
   /\b(yang|dan|dari|untuk|Belum|Tidak|Simpan|Pilih|Kirim|Hapus|Semua|Gagal|Memuat|Tutup|Cari|Selesai|Terima|Laporan|Ringkasan|Pengaturan|Peta|Batubara|Ritase|Lokasi|Waktu|jam|mnt|dtk|hari|Buang|Antri|Bahasa)\b/
+
+/**
+ * Pilih opsi di `SearchSelect` (pengganti `selectOption` untuk `<select>` native): buka, ketik di kolom Cari, klik opsi.
+ * `combobox` = tombol pemicu, misal `page.getByRole('combobox', { name: 'Unit' })`.
+ */
+export async function pickOption(combobox: Locator, label: string | RegExp): Promise<void> {
+  await combobox.click()
+  const page = combobox.page()
+  if (typeof label === 'string') await page.getByRole('textbox', { name: /^(Cari|Search)$/ }).fill(label)
+  await page.getByRole('option', { name: label, exact: typeof label === 'string' }).click()
+}
 
 /** Masuk lewat form login (bahasa Indonesia), tunggu sampai keluar dari `/login`. */
 export async function login(page: Page, username: string, password: string = PASSWORD): Promise<void> {

@@ -10,6 +10,7 @@ import { PageBody, PageHeader } from '@/components/shell/page-header'
 import { matchesQuery, SearchInput } from '@/components/shell/search-input'
 import { EmptyState, ErrorState, LoadingRows } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
+import { SearchSelect } from '@/components/ui/search-select'
 import { useShowAll } from '@/components/ui/show-all'
 import { api } from '@/lib/api'
 import { tr } from '@/lib/i18n'
@@ -26,7 +27,7 @@ import { type OperatorCardData, OperatorDialog } from './operator-dialog'
 
 /** Menu Operator: kartu foto, nama, NIK. Ubah foto dan NIK butuh akses Master Data. */
 const NO_FILTER: OperatorFilter = { crew: 'all', role: 'all', photo: 'all' }
-const toolSelect = 'h-8 rounded-control border border-line bg-surface-2 text-dense text-ink'
+const toolSelect = 'h-8 w-auto min-w-36 text-dense'
 
 export function OperatorsView({ canEdit }: { canEdit: boolean }) {
   // `?q=` dari Cari cepat mengisi kotak cari (juga saat halaman ini sudah terbuka)
@@ -69,52 +70,48 @@ export function OperatorsView({ canEdit }: { canEdit: boolean }) {
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <SearchInput value={q} onChange={setQ} placeholder={tr('Cari nama, NIK, atau unit')} />
-            <select
+            <SearchSelect
               aria-label={tr('Filter crew')}
               value={filter.crew}
-              onChange={(e) => set('crew', e.target.value)}
+              onChange={(v) => set('crew', v)}
               className={toolSelect}
-            >
-              <option value="all">{tr('Semua crew')}</option>
-              {crews.map((c) => (
-                <option key={c} value={c}>
-                  {tr('Crew {0}', c)}
-                </option>
-              ))}
-            </select>
-            <select
+              options={[
+                { value: 'all', label: tr('Semua crew') },
+                ...crews.map((c) => ({ value: c, label: tr('Crew {0}', c) })),
+              ]}
+            />
+            <SearchSelect
               aria-label={tr('Filter peran')}
               value={filter.role}
-              onChange={(e) => set('role', e.target.value)}
+              onChange={(v) => set('role', v)}
               className={toolSelect}
-            >
-              <option value="all">{tr('Semua peran')}</option>
-              {roles.map((r) => (
-                <option key={r} value={r}>
-                  {roleLabel(r)}
-                </option>
-              ))}
-            </select>
-            <select
+              options={[
+                { value: 'all', label: tr('Semua peran') },
+                ...roles.map((r) => ({ value: r, label: roleLabel(r) })),
+              ]}
+            />
+            <SearchSelect<PhotoFilter>
               aria-label={tr('Filter foto')}
               value={filter.photo}
-              onChange={(e) => set('photo', e.target.value as PhotoFilter)}
+              onChange={(v) => set('photo', v)}
               className={toolSelect}
-            >
-              <option value="all">{tr('Semua foto')}</option>
-              <option value="with">{tr('Ada foto')}</option>
-              <option value="without">{tr('Belum ada foto')}</option>
-            </select>
-            <select
+              options={[
+                { value: 'all', label: tr('Semua foto') },
+                { value: 'with', label: tr('Ada foto') },
+                { value: 'without', label: tr('Belum ada foto') },
+              ]}
+            />
+            <SearchSelect<OperatorSort>
               aria-label={tr('Urutkan')}
               value={sort}
-              onChange={(e) => setSort(e.target.value as OperatorSort)}
+              onChange={setSort}
               className={toolSelect}
-            >
-              <option value="name_asc">{tr('Nama A-Z')}</option>
-              <option value="name_desc">{tr('Nama Z-A')}</option>
-              <option value="updated_desc">{tr('Terakhir diubah')}</option>
-            </select>
+              options={[
+                { value: 'name_asc', label: tr('Nama A-Z') },
+                { value: 'name_desc', label: tr('Nama Z-A') },
+                { value: 'updated_desc', label: tr('Terakhir diubah') },
+              ]}
+            />
           </div>
         }
       />

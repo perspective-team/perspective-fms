@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { type APIRequestContext, expect, type Page, test } from '@playwright/test'
-import { login, PASSWORD } from './helpers'
+import { login, PASSWORD, pickOption } from './helpers'
 
 // Master material: tambah, pakai di pilihan, nonaktifkan, hapus; OB terkunci; material ketiga di layar.
 // Idempoten: sisa run sebelumnya dibereskan lewat API di awal tes.
@@ -68,7 +68,7 @@ test('tambah, pakai, nonaktifkan, hapus LIMESTONE', async ({ page }) => {
   await expect(dialog.getByLabel('Kode')).toHaveValue('LIMESTONE')
   await dialog.getByLabel('Nama').fill('Batu gamping')
   await dialog.getByRole('radio', { name: /Product/ }).check()
-  await dialog.getByRole('combobox', { name: 'Satuan' }).selectOption('TON')
+  await pickOption(dialog.getByRole('combobox', { name: 'Satuan' }), 'ton')
   await dialog.getByLabel('Komatsu HD785-7').fill('35,5')
   await dialog.getByRole('button', { name: 'Simpan', exact: true }).click()
   await expect(page.getByText('Material disimpan, langsung dipakai').first()).toBeVisible()
@@ -87,8 +87,8 @@ test('tambah, pakai, nonaktifkan, hapus LIMESTONE', async ({ page }) => {
     .getByRole('button', { name: /^Area Front EX-01/ })
     .first()
     .click()
-  const select = page.getByLabel('Material')
-  await expect(select.locator('option', { hasText: 'Batu gamping' })).toHaveCount(1)
+  await page.getByRole('combobox', { name: 'Material' }).click()
+  await expect(page.getByRole('option', { name: 'Batu gamping' })).toHaveCount(1)
   await page.goto('/settings?tab=targets')
   await expect(page.getByLabel('Batu gamping')).toBeVisible()
 
@@ -104,7 +104,9 @@ test('tambah, pakai, nonaktifkan, hapus LIMESTONE', async ({ page }) => {
     .getByRole('button', { name: /^Area Front EX-01/ })
     .first()
     .click()
-  await expect(page.getByLabel('Material').locator('option', { hasText: 'Batu gamping' })).toHaveCount(0)
+  await page.getByRole('combobox', { name: 'Material' }).click()
+  await expect(page.getByRole('option').first()).toBeVisible()
+  await expect(page.getByRole('option', { name: 'Batu gamping' })).toHaveCount(0)
   await page.goto('/settings?tab=targets')
   await expect(page.getByRole('region', { name: 'Target produksi' })).toBeVisible()
   await expect(page.getByLabel('Batu gamping')).toHaveCount(0)
@@ -158,6 +160,8 @@ test('material ketiga dengan target tidak merusak layar', async ({ page }) => {
     expect(res.ok()).toBe(true)
   }
 
+  // sisa run gagal bisa meninggalkan target 1000: isi yang sama bikin Simpan tetap mati
+  await setTarget(page.request, THIRD, 0)
   try {
     await page.goto('/settings?tab=targets')
     const field = page.getByLabel('Kapur')

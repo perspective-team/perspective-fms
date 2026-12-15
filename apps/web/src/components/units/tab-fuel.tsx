@@ -15,8 +15,8 @@ import { useCallback } from 'react'
 import { Chart } from '@/components/charts/chart'
 import { EmptyState, ErrorState, LoadingRows } from '@/components/states/states'
 import { tr } from '@/lib/i18n'
+import type { PeriodValue } from '@/lib/period-range'
 import type { ThemeColors } from '@/lib/theme-colors'
-import type { UnitPeriod } from '@/lib/units'
 import { useUnitTab } from '@/lib/units-queries'
 import type { UnitFuel } from '@/server/modules/units/unit-tabs.service'
 import { Panel, Stat } from './tab-parts'
@@ -29,7 +29,7 @@ const bucketLabel = (d: UnitFuel, at: string) =>
   d.bucket === 'day' ? fmtDateShort(startOfSiteDate(at)) : fmtTime(at)
 
 /** Tab Fuel: pemakaian, rasio per produksi, fuel saat idle, grafik per jam/hari, dan tabel isi fuel. */
-export function TabFuel({ unitId, period }: { unitId: string; period: UnitPeriod }) {
+export function TabFuel({ unitId, period }: { unitId: string; period: PeriodValue }) {
   const q = useUnitTab<UnitFuel>(unitId, 'fuel', period)
   const d = q.data
 

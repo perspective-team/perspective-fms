@@ -165,6 +165,15 @@ const TRACK_STRETCH = 1.5
 const REVERSE_KMH = 8
 const REVERSE_DEG = 150
 
+/** geser posisi unit diam di bawah ini dianggap noise GPS (simulator 1 m, GPS asli bisa beberapa meter) */
+const STILL_M = 5
+
+/** jarak kira-kira dalam meter, cukup untuk jarak pendek di satu site */
+function distM(lon1: number, lat1: number, lon2: number, lat2: number): number {
+  const kx = 111_320 * Math.cos((lat1 * Math.PI) / 180)
+  return Math.hypot((lon2 - lon1) * kx, (lat2 - lat1) * 110_574)
+}
+
 function trackDuration(gap: number): number {
   if (gap > PAUSE_MS) return PAUSE_TRACK_MS
   return Math.min(MAX_TRACK_MS, Math.max(MIN_TRACK_MS, gap * TRACK_STRETCH))
@@ -183,6 +192,8 @@ function updateTrack(u: UnitLite) {
   const prev = tracks.get(u.id)
   // posisi sama dengan tujuan sekarang: server cuma mengulang data lama, biarkan gerakan berjalan
   if (prev && prev.toLon === u.lon && prev.toLat === u.lat) return
+  // unit diam: geser GPS beberapa meter diabaikan, kalau tidak peta yang ikut unit ikut bergoyang
+  if (prev && u.spd < 2 && distM(prev.toLon, prev.toLat, u.lon, u.lat) < STILL_M) return
   const cur = displayPos(u.id, now)
   const jump = cur ? Math.abs(cur.lon - u.lon) + Math.abs(cur.lat - u.lat) > 0.003 : true
   tracks.set(u.id, {

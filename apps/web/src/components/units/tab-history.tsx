@@ -20,9 +20,9 @@ import { Badge, StatusBadge, StatusDot } from '@/components/live/status-badge'
 import { EmptyState, ErrorState, LoadingRows } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
 import { tr } from '@/lib/i18n'
+import type { PeriodValue } from '@/lib/period-range'
 import { reasonText, type UnitHistory, useUnitHistory } from '@/lib/queries'
 import { BREAKDOWN_STATUS, BREAKDOWN_TONE, STATUS_DOT, STATUS_LABEL, STATUS_ORDER } from '@/lib/status'
-import { HISTORY_RANGE, type UnitPeriod } from '@/lib/units'
 import { cn } from '@/lib/utils'
 
 const DAY_MS = 86_400_000
@@ -37,11 +37,10 @@ export function TabHistory({
   canPlayback,
 }: {
   unitId: string
-  period: UnitPeriod
+  period: PeriodValue
   canPlayback: boolean
 }) {
-  const { days, offset } = HISTORY_RANGE[period]
-  const q = useUnitHistory(unitId, days, true, offset)
+  const q = useUnitHistory(unitId, period)
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -63,7 +62,7 @@ export function TabHistory({
       ) : q.isError ? (
         <ErrorState message={q.error.message} onRetry={() => q.refetch()} />
       ) : (
-        <HistoryBody h={q.data} days={days} />
+        <HistoryBody h={q.data} />
       )}
     </div>
   )
@@ -78,7 +77,8 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   )
 }
 
-function HistoryBody({ h, days }: { h: UnitHistory; days: number }) {
+function HistoryBody({ h }: { h: UnitHistory }) {
+  const days = h.days.length
   const total = h.totals.reduce((a, t) => a + t.seconds, 0)
   const ritase = h.days.reduce((a, d) => a + d.ritase, 0)
   const byStatus = new Map(h.totals.map((t) => [t.status, t]))
@@ -221,8 +221,16 @@ function Timeline({ h, present }: { h: UnitHistory; present: UnitStatus[] }) {
           const start = new Date(d.start).getTime()
           const pct = (iso: string) => ((new Date(iso).getTime() - start) / DAY_MS) * 100
           const future = 100 - pct(d.end)
+          const before = pct(d.begin)
           return (
             <DayRow key={d.date} label={d.start} ritase={d.ritase}>
+              {/* jam di luar periode (sebelum awal shift atau rentang) diarsir seperti jam yang belum lewat */}
+              {before > 0.1 ? (
+                <span
+                  className="absolute inset-y-0 left-0 border-r border-dashed border-line bg-surface-1"
+                  style={{ width: `${before}%` }}
+                />
+              ) : null}
               {d.segments.map((s) => (
                 <span
                   key={s.from}

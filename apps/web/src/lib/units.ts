@@ -1,29 +1,23 @@
 import { type AccessKey, isHauler, isLoader, type UnitActivity, type UnitStatus } from '@fms/shared'
 import { localized, tr } from '@/lib/i18n'
+import { defaultShortcuts, type PeriodValue, rangeError } from '@/lib/period-range'
 import { ACTIVITY_LABEL, STATUS_ORDER } from '@/lib/status'
 
-export const UNIT_PERIODS = ['shift', 'today', 'yesterday', '7d', '30d'] as const
-export type UnitPeriod = (typeof UNIT_PERIODS)[number]
-
-export const PERIOD_LABEL: Record<UnitPeriod, string> = localized({
-  shift: 'Shift ini',
-  today: 'Hari ini',
-  yesterday: 'Kemarin',
-  '7d': '7 hari',
-  '30d': '30 hari',
-})
-
-export function pickPeriod(raw: string | null): UnitPeriod {
-  return UNIT_PERIODS.find((p) => p === raw) ?? 'shift'
-}
-
-/** Parameter endpoint riwayat lama (hari kalender) untuk tiap periode. */
-export const HISTORY_RANGE: Record<UnitPeriod, { days: number; offset: number }> = {
-  shift: { days: 1, offset: 0 },
-  today: { days: 1, offset: 0 },
-  yesterday: { days: 1, offset: 1 },
-  '7d': { days: 7, offset: 0 },
-  '30d': { days: 30, offset: 0 },
+/**
+ * Periode detail unit dari URL (`period`, `fromAt`, `toAt`). Tanpa periode atau rusak = Shift ini.
+ * Tautan lama (`yesterday`, `7d`, `30d`, `mtd`) jadi rentang custom lewat jalan pintas yang sama.
+ * Hasilnya bergantung `now`: pemanggil menyimpannya per isi URL supaya queryKey tidak berubah tiap render.
+ */
+export function pickPeriod(sp: URLSearchParams, now: Date): PeriodValue {
+  const p = sp.get('period')
+  if (p === 'today') return { preset: 'today' }
+  if (p === 'custom') {
+    const from = new Date(sp.get('fromAt') ?? '')
+    const to = new Date(sp.get('toAt') ?? '')
+    return rangeError(from, to, now) ? { preset: 'shift' } : { preset: 'custom', from, to }
+  }
+  const s = defaultShortcuts(now).find((x) => x.key === p)
+  return s ? { preset: 'custom', from: s.from, to: s.to } : { preset: 'shift' }
 }
 
 export const UNIT_TABS = ['kinerja', 'fuel', 'keselamatan', 'perawatan', 'riwayat'] as const

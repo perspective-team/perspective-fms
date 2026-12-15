@@ -16,12 +16,13 @@ import { ChevronRight } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 import { Chart } from '@/components/charts/chart'
 import { PageBody, PageHeader } from '@/components/shell/page-header'
-import { PeriodFilter, type PeriodPreset } from '@/components/shell/period-filter'
+import { PeriodRange } from '@/components/shell/period-range'
 import { EmptyState, ErrorState, LoadingRows } from '@/components/states/states'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { api } from '@/lib/api'
 import { localized, tr } from '@/lib/i18n'
 import { chartColor, MATERIAL_BG } from '@/lib/materials'
+import { type PeriodValue, periodKey, periodParams } from '@/lib/period-range'
 import { CLASS_LABEL } from '@/lib/status'
 import type { ThemeColors } from '@/lib/theme-colors'
 import { cn } from '@/lib/utils'
@@ -74,6 +75,9 @@ type Overview = {
   unitModels: ({ unitId: string; cls: string } & TM)[]
   fuel: { totalL: number; units: { unitId: string; cls: string; usedL: number }[] }
 }
+
+/** Grafik per jam kalau rentangnya paling lama satu hari produksi (bisa 25 jam di hari ganti jadwal), selain itu per hari. */
+const isShortPeriod = (p: Overview['period']) => Date.parse(p.to) - Date.parse(p.from) <= 26 * 3_600_000
 
 type Detail = {
   title: string
@@ -223,12 +227,13 @@ function Kpi({
 }
 
 export function OverviewView() {
-  const [period, setPeriod] = useState<PeriodPreset>('today')
+  const [period, setPeriod] = useState<PeriodValue>({ preset: 'today' })
+  const key = periodKey(period)
   const q = useQuery({
-    queryKey: ['overview', period],
-    queryFn: () => api<Overview>(`/api/reports/overview?period=${period}`),
-    // periode panjang berubah pelan dan mahal (13 query agregat): refresh 5 menit, shift/hari ini tetap 30 detik
-    refetchInterval: period === 'shift' || period === 'today' ? 30_000 : 300_000,
+    queryKey: ['overview', key],
+    queryFn: () => api<Overview>(`/api/reports/overview?${key}`),
+    // rentang tanggal tetap (akhirnya tidak bergerak) dan mahal (13 query agregat): refresh 5 menit, shift/hari ini 30 detik
+    refetchInterval: period.preset === 'custom' ? 300_000 : 30_000,
   })
   const d = q.data
 
@@ -236,7 +241,7 @@ export function OverviewView() {
   const series = useMemo(() => {
     const mats = d?.production ?? []
     if (!d) return { labels: [] as string[], values: [] as number[][], mats, daily: false }
-    const daily = !['shift', 'today'].includes(d.period.preset)
+    const daily = !isShortPeriod(d.period)
     const idx = new Map(mats.map((m, i) => [m.materialCode, i]))
     const map = new Map<string, { v: number[]; t: number }>()
     for (const h of d.hourly) {
@@ -376,7 +381,7 @@ export function OverviewView() {
   // ritase per jam per fleet; periode panjang = rata-rata per jam jam-dinding (06-07 dst) per hari
   const ritase = useMemo(() => {
     if (!d) return { labels: [] as string[], fleets: [] as { name: string; values: number[] }[] }
-    const short = ['shift', 'today'].includes(d.period.preset)
+    const short = isShortPeriod(d.period)
     const H = 3_600_000
     const from = Math.floor(new Date(d.period.from).getTime() / H) * H
     const to = new Date(d.period.to).getTime()
@@ -554,9 +559,7 @@ export function OverviewView() {
             ? tr('Produksi, ketersediaan alat, dan fuel. {0}.', d.period.label)
             : tr('Produksi, ketersediaan alat, dan fuel dibanding target.')
         }
-        actions={
-          <PeriodFilter value={period} onChange={setPeriod} options={['shift', 'today', '7d', 'mtd']} />
-        }
+        actions={<PeriodRange value={period} onChange={setPeriod} />}
       />
       {q.isPending ? (
         <LoadingRows rows={8} />
@@ -709,7 +712,7 @@ export function OverviewView() {
                   setActionDialog({
                     mode: 'create',
                     row: { ...row, key: row.key },
-                    period: d.period.preset,
+                    period: periodParams(period),
                     periodLabel: d.period.label,
                   })
                 }

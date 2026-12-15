@@ -13,10 +13,13 @@ import { iconId, registerImages, unitIconKind } from '@/components/map/icons'
 import { useSiteMapSync } from '@/components/map/site-map-layers'
 import { buildStyle } from '@/components/map/style'
 import { PageBody, PageHeader } from '@/components/shell/page-header'
+import { PeriodRange } from '@/components/shell/period-range'
 import { EmptyState, ErrorState, Skeleton } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
+import { SearchSelect } from '@/components/ui/search-select'
 import { api } from '@/lib/api'
 import { localized, tr } from '@/lib/i18n'
+import { defaultShortcuts, type PeriodValue, periodKey } from '@/lib/period-range'
 import { useSiteMap, useSiteMeta, useUnitsMaster } from '@/lib/queries'
 import { useTheme } from '@/lib/theme'
 import { readThemeColors, type ThemeColors, type TokenName } from '@/lib/theme-colors'
@@ -87,18 +90,24 @@ const KEEP = new Set([
 ])
 const RATES = [1, 10, 30]
 
+/** Sama dengan `MAX_TRACK_MS` server: 24 jam jejak 5 detik masih di bawah batas titik query. */
+const MAX_TRACK_MS = 24 * 3_600_000
+/** Cuma Kemarin (satu hari produksi); 7/30 hari melebihi batas playback. */
+const trackShortcuts = (now: Date) => defaultShortcuts(now).filter((s) => s.key === 'yesterday')
+
 export function PlaybackView() {
   const params = useSearchParams()
   const meta = useSiteMeta()
   const units = useUnitsMaster()
   const [unitId, setUnitId] = useState(params.get('unit') ?? 'DT-204')
-  const [hours, setHours] = useState(1)
+  const [period, setPeriod] = useState<PeriodValue>({ preset: 'shift' })
   const [idx, setIdx] = useState(0)
   const [playing, setPlaying] = useState(false)
   const [rate, setRate] = useState(10)
+  const key = periodKey(period)
   const q = useQuery({
-    queryKey: ['track', unitId, hours],
-    queryFn: () => api<Track>(`/api/units/${unitId}/track?hours=${hours}`),
+    queryKey: ['track', unitId, key],
+    queryFn: () => api<Track>(`/api/units/${unitId}/track?${key}`),
   })
   const pts = useMemo(() => q.data?.points ?? [], [q.data])
   const ref = useRef<HTMLDivElement>(null)
@@ -344,37 +353,17 @@ export function PlaybackView() {
         )}
       />
       <div className="flex flex-wrap items-center gap-3">
-        <label className="flex items-center gap-2 text-dense text-ink-2">
+        <div className="flex items-center gap-2 text-dense text-ink-2">
           Unit
-          <select
+          <SearchSelect
+            aria-label="Unit"
             value={unitId}
-            onChange={(e) => setUnitId(e.target.value)}
-            className="h-8 rounded-control border border-line bg-surface-2 px-2 text-dense text-ink"
-          >
-            {trucks.map((id) => (
-              <option key={id}>{id}</option>
-            ))}
-          </select>
-        </label>
-        <fieldset className="flex gap-1">
-          <legend className="sr-only">{tr('Rentang waktu')}</legend>
-          {[0.5, 1, 3, 6, 12].map((h) => (
-            <button
-              key={h}
-              type="button"
-              aria-pressed={hours === h}
-              onClick={() => setHours(h)}
-              className={cn(
-                'h-8 rounded-control border px-3 text-dense',
-                hours === h
-                  ? 'border-accent-line/60 bg-surface-3 text-ink'
-                  : 'border-line text-ink-2 hover:bg-surface-2',
-              )}
-            >
-              {h < 1 ? tr('30 mnt') : tr('{0} jam', h)}
-            </button>
-          ))}
-        </fieldset>
+            onChange={setUnitId}
+            className="h-8 w-auto min-w-28 text-dense"
+            options={trucks.map((id) => ({ value: id, label: id }))}
+          />
+        </div>
+        <PeriodRange value={period} onChange={setPeriod} maxMs={MAX_TRACK_MS} shortcuts={trackShortcuts} />
       </div>
       <div className="relative h-[460px] overflow-hidden rounded-control border border-line">
         {meta.data ? (
@@ -391,7 +380,7 @@ export function PlaybackView() {
             <EmptyState
               title={tr('Belum ada jejak di rentang ini')}
               description={tr(
-                'Jejak GPS disimpan tiap 5 detik untuk shift berjalan. Pilih rentang lain atau unit lain.',
+                'Jejak GPS disimpan tiap 5 detik. Pilih rentang lain atau unit lain, maksimal 24 jam.',
               )}
             />
           </div>

@@ -7,8 +7,8 @@ import { ErrorState, LoadingRows } from '@/components/states/states'
 import { fitRiskLabel } from '@/lib/fit-check'
 import { tr } from '@/lib/i18n'
 import type { P2hFindingView } from '@/lib/p2h'
+import type { PeriodValue } from '@/lib/period-range'
 import { ALERT_STATUS, ALERT_TONE, FATIGUE_LEVEL } from '@/lib/status'
-import type { UnitPeriod } from '@/lib/units'
 import { useUnitTab } from '@/lib/units-queries'
 import { cn } from '@/lib/utils'
 import type { UnitSafety } from '@/server/modules/units/unit-tabs.service'
@@ -29,7 +29,7 @@ function Level({ dot, label }: { dot: string; label: string }) {
 }
 
 /** Tab Keselamatan: overspeed, alert kelelahan, dan sesi login (P2H + bugar selamat) unit di periode ini. */
-export function TabSafety({ unitId, period }: { unitId: string; period: UnitPeriod }) {
+export function TabSafety({ unitId, period }: { unitId: string; period: PeriodValue }) {
   const q = useUnitTab<UnitSafety>(unitId, 'safety', period)
   const d = q.data
 

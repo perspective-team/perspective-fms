@@ -29,6 +29,7 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { LabelText } from '@/components/ui/label'
+import { SearchSelect } from '@/components/ui/search-select'
 import { Switch } from '@/components/ui/switch'
 import { ApiError, api } from '@/lib/api'
 import {
@@ -365,26 +366,23 @@ export function FleetEditor({
               <legend className={legendCls}>
                 <LabelText required>Material</LabelText>
               </legend>
-              <select
+              <SearchSelect
                 aria-label="Material"
                 aria-required
-                className="h-9 max-w-xs rounded-control border border-line bg-surface-2 px-2 text-ui text-ink focus-visible:outline-2 focus-visible:outline-accent-line"
-                value={draft.materialCode ?? ''}
-                onChange={(e) => {
-                  setMaterialTouched(true)
-                  set('materialCode', e.target.value || null)
-                }}
                 aria-invalid={!!issueOf('material')}
-              >
-                <option value="">{tr('Pilih material')}</option>
-                {data.materials
-                  .filter((m) => m.isActive || m.code === draft.materialCode)
-                  .map((m) => (
-                    <option key={m.code} value={m.code}>
-                      {m.name}
-                    </option>
-                  ))}
-              </select>
+                className="max-w-xs"
+                value={draft.materialCode ?? ''}
+                onChange={(v) => {
+                  setMaterialTouched(true)
+                  set('materialCode', v || null)
+                }}
+                options={[
+                  { value: '', label: tr('Pilih material') },
+                  ...data.materials
+                    .filter((m) => m.isActive || m.code === draft.materialCode)
+                    .map((m) => ({ value: m.code, label: m.name })),
+                ]}
+              />
               {areaMaterialChanges && front && material ? (
                 <p className="flex items-center gap-1.5 text-label text-ink-2">
                   <Info className="size-3.5 shrink-0" aria-hidden />

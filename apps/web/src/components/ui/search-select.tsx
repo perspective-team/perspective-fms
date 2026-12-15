@@ -22,6 +22,8 @@ export function SearchSelect<V extends string>({
   placeholder,
   'aria-label': ariaLabel,
   'aria-required': ariaRequired,
+  'aria-invalid': ariaInvalid,
+  'aria-describedby': ariaDescribedby,
 }: {
   value: V
   options: SearchOption<V>[]
@@ -33,6 +35,10 @@ export function SearchSelect<V extends string>({
   placeholder?: string
   'aria-label'?: string
   'aria-required'?: boolean
+  /** isian salah: tepi merah dan dibacakan pembaca layar */
+  'aria-invalid'?: boolean
+  /** id teks petunjuk/error di bawah isian */
+  'aria-describedby'?: string
 }) {
   const [open, setOpen] = useState(false)
   const [q, setQ] = useState('')
@@ -73,9 +79,11 @@ export function SearchSelect<V extends string>({
           aria-controls={listId}
           aria-label={ariaLabel}
           aria-required={ariaRequired}
+          aria-invalid={ariaInvalid || undefined}
+          aria-describedby={ariaDescribedby}
           disabled={disabled}
           className={cn(
-            'flex h-9 w-full items-center gap-2 rounded-control border border-line bg-surface-2 px-2 text-left text-ui text-ink focus-visible:outline-2 focus-visible:outline-accent-line disabled:opacity-50',
+            'flex h-9 w-full items-center gap-2 rounded-control border border-line bg-surface-2 px-2 text-left text-ui text-ink focus-visible:outline-2 focus-visible:outline-accent-line disabled:opacity-50 aria-invalid:border-st-breakdown',
             className,
           )}
         >

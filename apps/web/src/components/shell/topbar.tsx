@@ -1,6 +1,6 @@
 'use client'
 
-import { fmtNumber, fmtTimeSec, shiftAt, shiftProgress, tzLabel } from '@fms/domain'
+import { fmtDateTime, fmtNumber, fmtTimeSec, shiftAt, shiftProgress, tzLabel } from '@fms/domain'
 import type { AccessKey, AlertLite, Role } from '@fms/shared'
 import { useQuery } from '@tanstack/react-query'
 import { Bell, ChevronDown, LogOut, Volume2, VolumeX } from 'lucide-react'
@@ -244,9 +244,24 @@ export function TopBar({
               <LogOut className="size-4" aria-hidden />
               {tr('Keluar')}
             </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <AppVersion />
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
     </header>
+  )
+}
+
+/** Versi build (commit pendek + waktu build), supaya bisa dicek apakah server sudah memakai versi terbaru. */
+function AppVersion() {
+  const v = process.env.NEXT_PUBLIC_APP_VERSION ?? 'dev'
+  const at = process.env.NEXT_PUBLIC_BUILD_TIME
+  const built = at && !Number.isNaN(Date.parse(at)) ? fmtDateTime(at) : null
+  return (
+    <p className="tabular flex flex-col gap-0.5 px-2 py-1.5 text-label text-ink-3">
+      <span>{tr('Versi {0}', v.slice(0, 7))}</span>
+      {built ? <span>{tr('Build {0}', built)}</span> : null}
+    </p>
   )
 }

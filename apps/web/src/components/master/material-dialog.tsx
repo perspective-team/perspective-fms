@@ -25,6 +25,7 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { LabelText } from '@/components/ui/label'
+import { SearchSelect } from '@/components/ui/search-select'
 import { ApiError, api } from '@/lib/api'
 import { tr } from '@/lib/i18n'
 import { lockReason } from '@/lib/material-text'
@@ -282,22 +283,17 @@ function MaterialFormBody({
           <label htmlFor={ids.unit} className={labelCls}>
             <LabelText required>{tr('Satuan')}</LabelText>
           </label>
-          <select
+          <SearchSelect
             id={ids.unit}
             aria-required
             value={form.unit}
             disabled={locked}
-            onChange={(e) => set('unit', e.target.value as MaterialForm['unit'])}
+            onChange={(v) => set('unit', v)}
+            options={UNITS_BY_KIND[form.kind].map((u) => ({ value: u, label: unitLabel(u) }))}
             aria-invalid={!!show('unit')}
-            aria-describedby={`${locked ? ids.lock : ''} ${ids.unit}-err`.trim()}
-            className="h-9 rounded-control border border-line bg-surface-2 px-3 text-ui text-ink outline-none focus-visible:border-accent-line focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent-line disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-st-breakdown"
-          >
-            {UNITS_BY_KIND[form.kind].map((u) => (
-              <option key={u} value={u}>
-                {unitLabel(u)}
-              </option>
-            ))}
-          </select>
+            aria-describedby={show('unit') ? `${ids.unit}-err` : undefined}
+            className="px-3 disabled:cursor-not-allowed"
+          />
           <FieldError id={`${ids.unit}-err`} text={show('unit')} />
         </div>
 
