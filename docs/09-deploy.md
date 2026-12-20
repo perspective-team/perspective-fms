@@ -3,7 +3,7 @@
 Image dibuat GitHub Actions dan disimpan di GHCR. Server tidak build apa pun, cukup `make up-prod`.
 Alur: push ke `main`, workflow `Build images` jalan (cek kode, lalu build), server `make up-prod`. Push yang cuma mengubah `docs/` atau file `.md` tidak memicu build; build manual bisa lewat tombol "Run workflow" (workflow_dispatch). PR ke `main` cuma menjalankan `pnpm check`, tanpa build image.
 Server diurus Bang Aldyn. Repo ini cuma menyiapkan image di GHCR dan panduan ini.
-Sejak 5 Nov 2026 `make deploy` berganti nama jadi `make up-prod`, dan `make seed-docker` jadi `make seed-prod`. Isinya sama.
+Sejak 5 Nov 2026 `make deploy` berganti nama jadi `make up-prod`, dan `make seed-docker` jadi `make seed-prod`. Isinya sama dong.
 
 ## Pasang pertama kali
 
@@ -96,7 +96,6 @@ Log aktivitas (27 Nov 2026): migration `20261127010000_activity_log_indexes.sql`
 Profil WBN semua ton (3 Des 2026): migration `20261203000000_waste_ton_unit.sql` jalan sendiri di `make up-prod` (waste boleh BCM atau TON), lalu `SITE_PROFILE=wbn make seed-prod` supaya data WBN pakai ton dan payload 35 t per rit (isi DB diganti).
 
 Profil nikel WBN (1 Des 2026): tiga migration jalan sendiri di `make up-prod`: `20261201000000_nickel_profile.sql` (7 kelas unit baru `adt`, `wheel_loader`, `compactor`, `tower_light`, `genset`, `manhaul`, `support`; `operator_session.source` boleh `import`; `cycle.meta`, `refuel_event.location_name`; key `site_setting` `site_profile`), `20261201000100_p2h_template.sql` (tabel `p2h_template`, `p2h_item`) dan `20261201000200_p2h_danger_codes.sql` (kolom `p2h_template.danger_codes`). Template P2H cuma diisi seed, jadi sesudah migration saja tablet belum punya formulir P2H (unit cuma diminta HM awal) sampai `make seed-prod` (isi DB diganti). Env `SITE_TZ` dan `SITE_CONFIG_PATH` dihapus (tidak ada lagi di `.env.example`, boleh dibuang dari `.env` server); zona waktu ikut profil site. `data/source/` (Excel mentah klien) tidak ikut image karena dibuang `.dockerignore`. Simulator profil wbn menjalankan 122 unit (61 ADT + 61 excavator, sejak 2 Des; unit lain dibuang karena GPS klien cuma di dua jenis itu, perlu `make seed-prod` lagi supaya DB server ikut): start stack minimal 10 menit sebelum demo dan cek log worker `live: true` (pemanasan ±2,5 menit di MacBook M2, bisa 2 sampai 3 kali lebih lama di server 2 vCPU).
-
 
 Meeting 11 Des dan update tablet (15 Des 2026): dua migration jalan sendiri di `make up-prod`, `20261214000000_session_hm_system.sql` (HM Shift selesai diambil sistem, sumber `system`) dan `20261214000100_drop_display_setting.sql` (pilihan zona waktu tampilan dihapus, semua jam zona profil site). Tidak perlu seed, tidak ada env baru. Update 15 Des sesudahnya tanpa migration: perintah dispatch di tablet jadi popup di tengah yang menahan layar sampai Terima, peta tablet tidak goyang saat unit diam, semua dropdown jadi `SearchSelect` (kolom cari di atas), filter waktu seragam `PeriodRange` (Shift ini, Hari ini, Rentang tanggal) di semua halaman laporan, Alert, Log aktivitas, detail unit, dan Playback, plus versi aplikasi di menu profil (cek di Update versi). Tautan lama dengan `?period=7d`, `30d`, atau `mtd` tetap jalan. Web, worker, dan simulator naik bareng.
 
