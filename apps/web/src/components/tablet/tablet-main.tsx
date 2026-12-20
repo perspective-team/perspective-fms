@@ -1,6 +1,7 @@
 'use client'
 
 import {
+  BROADCAST_MS,
   fmtDistance,
   fmtNumber,
   fmtTime,
@@ -70,7 +71,7 @@ import { useTablet } from './store'
 import { TabletMap } from './tablet-map'
 import { TabletToaster } from './tablet-toaster'
 import { useTabletToasts } from './toasts'
-import type { TabletState } from './types'
+import type { TabletMessage, TabletState } from './types'
 
 export const BD_STEPS: { key: string; label: string }[] = localized(
   localized(
@@ -141,7 +142,7 @@ function useShiftReminder({ sessionKey, endsAt, now }: { sessionKey: string; end
       id: `shift-reminder-${sessionKey}`,
       kind: 'shift_reminder',
       title: left > 0 ? tr('Shift selesai {0} mnt lagi', left) : tr('Jam shift sudah selesai'),
-      body: tr('Tekan Shift selesai sebelum turun dari unit.'),
+      body: tr('Tekan Shift selesai lalu isi HM akhir sebelum turun dari unit.'),
       at: Date.now(),
       detail: { endsAt: fmtTime(endsAt) },
     })
@@ -650,20 +651,20 @@ export function TabletMain({
       <OrderCard loaders={state.loaders} onAccepted={refresh} />
       <TabletToaster
         quickReplies={state.quickMessages}
-        banner={
-          broadcast.pending ? (
-            <BroadcastBanner
-              body={broadcast.pending.body}
-              allClear={broadcast.pending.quickCode === ALL_CLEAR_CODE}
-              onAck={() => broadcast.acknowledge(broadcast.pending?.id ?? 0)}
-            />
-          ) : null
-        }
         onAction={(a) => {
           if (a === 'shift_end') setShiftEnd('confirm')
           else setOverlay(a)
         }}
       />
+      {broadcast.pending ? (
+        <BroadcastModal
+          // broadcast baru = popup baru, garis waktu mulai dari nol
+          key={broadcast.pending.id}
+          message={broadcast.pending}
+          allClear={broadcast.pending.quickCode === ALL_CLEAR_CODE}
+          onAck={() => broadcast.acknowledge(broadcast.pending?.id ?? 0)}
+        />
+      ) : null}
       {shiftEnd === 'confirm' ? (
         <ShiftEndConfirm onCancel={() => setShiftEnd(null)} onConfirm={() => setShiftEnd('form')} />
       ) : null}
@@ -1607,27 +1608,98 @@ function usePendingBroadcast() {
 const ALL_CLEAR_CODE = 'BC06'
 
 /**
- * Banner broadcast (tetap sampai "Mengerti"). Dirender di baris pertama kolom toast: tidak pernah tertutup toast.
+ * Broadcast control room (Abel 20 Des): popup besar di tengah yang mengunci layar seperti pesan dispatcher.
+ * Garis di atas popup terisi selama `BROADCAST_MS`; begitu penuh popup tertutup sendiri dan dianggap sudah dibaca
+ * (sama dengan Mengerti), supaya operator yang sedang menyetir tidak tertahan. Di atas popup lain (`toastStack`).
  * Kondisi aman = hijau dengan centang, broadcast lain = kuning dengan segitiga peringatan.
  */
-function BroadcastBanner({ body, allClear, onAck }: { body: string; allClear: boolean; onAck: () => void }) {
+function BroadcastModal({
+  message,
+  allClear,
+  onAck,
+}: {
+  message: TabletMessage
+  allClear: boolean
+  onAck: () => void
+}) {
   const Icon = allClear ? CircleCheck : TriangleAlert
+  // garis mulai 0 lalu di frame berikutnya ke 100% dengan transisi linear selama BROADCAST_MS
+  const [full, setFull] = useState(false)
+  const ack = useRef(onAck)
+  ack.current = onAck
+  useEffect(() => {
+    // dua frame: lebar 0 harus sempat tergambar dulu, kalau tidak transisi langsung lompat ke penuh
+    let raf = requestAnimationFrame(() => {
+      raf = requestAnimationFrame(() => setFull(true))
+    })
+    const t = setTimeout(() => ack.current(), BROADCAST_MS)
+    return () => {
+      cancelAnimationFrame(raf)
+      clearTimeout(t)
+    }
+  }, [])
   return (
     <div
-      role="alert"
       className={cn(
-        'pointer-events-auto flex items-center gap-4 rounded-float border-2 bg-surface-1 p-4 shadow-float max-md:flex-wrap max-md:gap-3 max-md:p-3',
-        allClear ? 'border-st-operating' : 'border-accent-line',
+        'fixed inset-0 flex items-center justify-center bg-bg/85 p-6 max-md:p-3',
+        LAYER.toastStack,
       )}
     >
-      <Icon
-        className={cn('size-8 shrink-0', allClear ? 'text-st-operating' : 'text-accent-text')}
-        aria-hidden
-      />
-      <p className="flex-1 text-section font-semibold text-ink">{body}</p>
-      <Button size="touch" variant={allClear ? 'success' : 'default'} onClick={onAck}>
-        {tr('Mengerti')}
-      </Button>
+      <div
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="broadcast-modal-title"
+        aria-describedby="broadcast-modal-body"
+        className={cn(
+          'relative flex max-h-full w-full max-w-[960px] flex-col gap-6 overflow-hidden overflow-y-auto rounded-float border-2 bg-surface-1 p-8 shadow-float max-md:gap-4 max-md:p-4',
+          allClear ? 'border-st-operating' : 'border-accent-line',
+        )}
+      >
+        {/* garis waktu: penuh = popup tertutup sendiri */}
+        <span aria-hidden className="absolute inset-x-0 top-0 h-2 bg-surface-2">
+          <span
+            className={cn(
+              'block h-full ease-linear',
+              allClear ? 'bg-st-operating' : 'bg-accent',
+              full ? 'w-full' : 'w-0',
+            )}
+            style={{ transitionProperty: 'width', transitionDuration: `${BROADCAST_MS}ms` }}
+          />
+        </span>
+        <div className="mt-2 flex items-center gap-4">
+          <span
+            className={cn(
+              'flex size-16 shrink-0 items-center justify-center rounded-control',
+              allClear ? 'bg-st-operating text-bg' : 'bg-accent text-accent-ink',
+            )}
+          >
+            <Icon className="size-8" aria-hidden />
+          </span>
+          <div className="flex min-w-0 flex-1 flex-col">
+            <span className="text-section font-medium text-ink-2">{tr('Broadcast')}</span>
+            <h2 id="broadcast-modal-title" className="text-title font-semibold text-ink">
+              {message.senderName ?? tr('Control room')}
+            </h2>
+          </div>
+          <span className="tabular shrink-0 text-section text-ink-2">
+            {fmtTimeSec(new Date(message.createdAt))}
+          </span>
+        </div>
+        <p
+          id="broadcast-modal-body"
+          className="rounded-control bg-surface-2 px-6 py-5 text-kpi font-semibold whitespace-pre-line text-ink max-md:px-4 max-md:py-4 max-md:text-title"
+        >
+          {message.body}
+        </p>
+        <Button
+          size="touch"
+          variant={allClear ? 'success' : 'default'}
+          className="h-20 w-full text-title max-md:h-16"
+          onClick={onAck}
+        >
+          {tr('Mengerti')}
+        </Button>
+      </div>
     </div>
   )
 }

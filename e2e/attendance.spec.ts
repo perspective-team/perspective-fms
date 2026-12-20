@@ -132,19 +132,19 @@ test.describe('kehadiran', () => {
       await pick.click()
       await expect(tablet.getByText(`Masukkan PIN ${target.name}`)).toBeVisible()
       for (const d of '1234') await tablet.getByRole('button', { name: d, exact: true }).click()
-      await submitP2h(tablet)
+      const start = await submitP2h(tablet)
 
       // control room tanpa reload: Pindah unit + DT-305
       await expect(row).toContainText('Pindah unit', { timeout: 20_000 })
       await expect(row).toContainText(UNIT)
       await shot(page, 'moved-1280')
 
-      // tablet: Shift selesai, HM akhir diambil sistem
+      // tablet: Shift selesai, HM akhir = HM awal
       await waitTabletMain(tablet, 'Shift selesai')
       await tablet.getByRole('button', { name: /^Shift selesai/ }).click()
-      await tablet.getByRole('button', { name: 'Ya, lanjut' }).click()
+      await tablet.getByRole('button', { name: 'Ya, isi HM akhir' }).click()
       const sheet = tablet.getByRole('dialog', { name: 'Shift selesai' })
-      await expect(sheet.locator('#shift-end-hm')).toBeVisible()
+      await sheet.locator('#shift-end-hm').fill(String(start))
       await sheet.getByRole('button', { name: 'Selesai shift' }).click()
       await expect(tablet.getByText(/^Terima kasih, /)).toBeVisible({ timeout: 15_000 })
 

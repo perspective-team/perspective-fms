@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  checkHmEnd,
   crewOfShift,
   inEarlyLoginWindow,
   sessionShiftFor,
@@ -109,6 +110,39 @@ describe('sessionShiftFor', () => {
     expect(sessionShiftFor({ at: at0550, operatorCrew: 'B' })).toMatchObject({
       code: 'NS',
       shiftDate: '2026-11-07',
+    })
+  })
+})
+
+describe('checkHmEnd', () => {
+  it('HM akhir sama dengan HM awal lolos tanpa selisih', () => {
+    expect(checkHmEnd({ hmEnd: 15780.2, hmStart: 15780.2, workSeconds: 3600 })).toEqual({
+      ok: true,
+      gapHours: 0,
+      largeGap: false,
+    })
+  })
+
+  it('HM akhir di bawah HM awal ditolak', () => {
+    expect(checkHmEnd({ hmEnd: 15779.9, hmStart: 15780.2, workSeconds: 3600 })).toEqual({
+      ok: false,
+      code: 'below_start',
+      min: 15780.2,
+    })
+  })
+
+  it('selisih lebih dari jam kerja plus toleransi ditandai besar', () => {
+    const big = checkHmEnd({ hmEnd: 15793.3, hmStart: 15780.2, workSeconds: 12 * 3600 })
+    expect(big).toMatchObject({ ok: true, largeGap: true })
+    const edge = checkHmEnd({ hmEnd: 15793.2, hmStart: 15780.2, workSeconds: 12 * 3600 })
+    expect(edge).toMatchObject({ ok: true, largeGap: false })
+  })
+
+  it('tanpa HM awal selalu lolos', () => {
+    expect(checkHmEnd({ hmEnd: 100, hmStart: null, workSeconds: 3600 })).toEqual({
+      ok: true,
+      gapHours: 0,
+      largeGap: false,
     })
   })
 })

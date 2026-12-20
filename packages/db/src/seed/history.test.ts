@@ -55,7 +55,7 @@ describe.skipIf(skip)('seed histori: sesi operator simulasi', () => {
         WHERE r.crew = ${crew} AND u.devices->>'tablet' IS NOT NULL`
       const rows = await sessionsOf(sql)
       expect(rows).toHaveLength(roster.length)
-      expect(rows).toHaveLength(38)
+      expect(rows).toHaveLength(33) // 35 unit seed bka (excavator dihapus 10 Des): 33 ber-tablet
       expect(new Set(rows.map((r) => r.operatorId)).size).toBe(rows.length)
       expect(new Set(rows.map((r) => r.operatorId))).toEqual(new Set(roster.map((r) => r.operatorId)))
       for (const r of rows) {

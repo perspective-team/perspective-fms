@@ -13,8 +13,15 @@ export const SESSION_TIMEOUT_AFTER_SHIFT_MIN = 120
 export const TABLET_IDLE_MIN = 30
 /** Pengingat "shift hampir selesai" muncul sekian menit sebelum shift berakhir. */
 export const SHIFT_REMINDER_MIN = 15
+/** Selisih HM akhir vs HM awal boleh melebihi jam kerja sebanyak ini sebelum ditandai besar. */
+export const HM_GAP_TOLERANCE_H = 1
 /** Lama modal notifikasi tablet tampil sebelum tertutup sendiri (pesan dispatcher tidak pernah tertutup sendiri). */
 export const TOAST_MS = 5000
+/**
+ * Lama popup broadcast tampil sebelum tertutup sendiri (Abel 20 Des): garis di atas popup terisi penuh selama ini,
+ * lalu popup hilang dan dianggap sudah dibaca. Operator boleh menutup lebih cepat dengan Mengerti.
+ */
+export const BROADCAST_MS = 10_000
 /** Jumlah notifikasi maksimal di antrean modal tablet (pesan dispatcher tidak pernah dibuang). */
 export const TOAST_MAX = 3
 
@@ -55,10 +62,27 @@ export function sessionShiftFor(p: {
   return crewOf(next.code) === p.operatorCrew ? next : current
 }
 
+export type HmEndCheck =
+  | { ok: false; code: 'below_start'; min: number }
+  | { ok: true; gapHours: number; largeGap: boolean }
+
+/**
+ * Validasi HM akhir ketikan operator (kolomnya terisi [systemHm], Abel 16 Des): tidak boleh di bawah HM awal;
+ * tandai selisih yang jauh lebih besar dari jam kerja.
+ */
+export function checkHmEnd(p: { hmEnd: number; hmStart: number | null; workSeconds: number }): HmEndCheck {
+  if (p.hmStart === null) return { ok: true, gapHours: 0, largeGap: false }
+  if (p.hmEnd < p.hmStart) return { ok: false, code: 'below_start', min: p.hmStart }
+  // bulatkan ke 1 desimal (resolusi HM) supaya perbandingan 13,1 vs 13 stabil
+  const gapHours = Math.round((p.hmEnd - p.hmStart) * 10) / 10
+  return { ok: true, gapHours, largeGap: gapHours > p.workSeconds / 3600 + HM_GAP_TOLERANCE_H }
+}
+
 /**
  * HM yang dipakai sistem (meeting 11 Des: operator tidak mengetik HM). HM meter tidak pernah mundur, jadi
  * ambil yang terbesar dari angka yang ada (HM terakhir tercatat, HM telemetri, HM awal sesi), dibulatkan ke
- * resolusi HM 0,1 jam. null = unit belum punya angka HM sama sekali.
+ * resolusi HM 0,1 jam. null = unit belum punya angka HM sama sekali. Sejak 16 Des jadi isian awal kolom HM yang
+ * boleh diganti operator, dan dipakai kalau tablet tidak mengirim HM.
  */
 export function systemHm(...values: (number | null | undefined)[]): number | null {
   const ok = values.filter((v): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0)
