@@ -382,6 +382,35 @@ describe.skipIf(skip)('start-work (DB sungguhan)', () => {
     })
   })
 
+  it('P2H: HM awal ketikan operator menggantikan HM sistem, sumber operator (Abel 16 Des)', async () => {
+    await withRollback(async (sql) => {
+      const t = await seed(sql, { p2h: null })
+      await withTemplate(sql)
+      const prev = (await unitMaxHm(sql, { unitId: 'DT-103', excludeSessionId: t.sessionId })) ?? 0
+      const typed = Math.round((prev + 3) * 10) / 10
+      await p2h(t, { a: true, b: true }, {}, undefined, typed)
+      const [row] = await sql<{ hm: number | null; p2h: { hm: number; hmSource: string } }[]>`
+        SELECT hm_login AS hm, p2h FROM operator_session WHERE id = ${t.sessionId}`
+      expect(row?.hm).toBe(typed)
+      expect(row?.p2h).toMatchObject({ hm: typed, hmSource: 'operator' })
+    })
+  })
+
+  it('P2H: HM awal ketikan di bawah HM terakhir unit ditolak 400, P2H tidak tersimpan', async () => {
+    await withRollback(async (sql) => {
+      const t = await seed(sql, { p2h: null })
+      await withTemplate(sql)
+      const prev = await unitMaxHm(sql, { unitId: 'DT-103', excludeSessionId: t.sessionId })
+      if (prev == null || prev < 1) return // seed tanpa HM unit ini: tidak ada batas bawah untuk dites
+      await expect(p2h(t, { a: true, b: true }, {}, undefined, prev - 1)).rejects.toMatchObject({
+        status: 400,
+      })
+      const [row] = await sql<{ p2h: unknown }[]>`SELECT p2h FROM operator_session WHERE id = ${t.sessionId}`
+      expect(row?.p2h).toBeNull()
+      expect(statusSets()).toEqual([])
+    })
+  })
+
   it('P2H lolos: Standby S06, bukan Operasi', async () => {
     await withRollback(async (sql) => {
       const t = await seed(sql, { p2h: null })

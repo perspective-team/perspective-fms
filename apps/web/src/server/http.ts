@@ -104,3 +104,16 @@ export async function parseJson<S extends z.ZodType>(req: Request, schema: S): P
   }
   return schema.parse(raw)
 }
+
+/** Seperti [parseJson], tapi body kosong dibaca sebagai `{}` (endpoint yang dulu dipanggil tanpa isi). */
+export async function parseJsonOrEmpty<S extends z.ZodType>(req: Request, schema: S): Promise<z.infer<S>> {
+  const text = await req.text()
+  if (text.trim() === '') return schema.parse({})
+  let raw: unknown
+  try {
+    raw = JSON.parse(text)
+  } catch {
+    throw Errors.badRequest(tr('Body permintaan bukan JSON yang valid.'))
+  }
+  return schema.parse(raw)
+}
