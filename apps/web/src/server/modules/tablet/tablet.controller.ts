@@ -1,5 +1,5 @@
 import 'server-only'
-import { ok, parseJson } from '../../http'
+import { ok, parseJson, parseJsonOrEmpty } from '../../http'
 import { sendMessageSchema } from '../chat/chat.schema'
 import { photoResponse } from '../operators/operators.controller'
 import * as operators from '../operators/operators.service'
@@ -7,6 +7,7 @@ import {
   fitCheckSchema,
   loginSchema,
   p2hSchema,
+  shiftEndSchema,
   statusSchema,
   tabletBreakdownSchema,
   tabletUnitIdSchema,
@@ -54,7 +55,7 @@ export async function photoController() {
 export async function p2hController(req: Request) {
   const t = await service.requireTablet()
   const b = await parseJson(req, p2hSchema)
-  return ok(await service.p2h(t, b.items, b.reasons, b.note))
+  return ok(await service.p2h(t, b.items, b.reasons, b.note, b.hm))
 }
 
 export async function fitCheckController(req: Request) {
@@ -67,9 +68,14 @@ export async function shiftSummaryController() {
   return ok(await service.shiftSummary(await service.requireTablet()))
 }
 
-/** Tanpa isi: HM akhir diambil sistem. Field lama (`hm`, `confirmLargeGap`) dari tablet Android diabaikan. */
-export async function shiftEndController() {
-  return ok(await service.shiftEnd(await service.requireTablet()))
+/**
+ * `hm` dari isian operator (kolom sudah terisi HM sistem). Tanpa isi sama sekali (tablet versi 15 Des) atau
+ * `{}`: HM akhir diambil sistem.
+ */
+export async function shiftEndController(req: Request) {
+  const t = await service.requireTablet()
+  const b = await parseJsonOrEmpty(req, shiftEndSchema)
+  return ok(await service.shiftEnd(t, b.hm, b.confirmLargeGap))
 }
 
 export async function statusController(req: Request) {

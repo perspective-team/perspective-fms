@@ -535,6 +535,8 @@ export function TabletApp() {
         unitId={unitId}
         template={state.data.p2h.template}
         lastHm={state.data.p2h.lastHm}
+        prevHm={state.data.p2h.prevHm}
+        liveHm={state.data.live?.hm ?? null}
         onDone={async ({ breakdown }) => {
           // ambil state terbaru dulu: kalau overlay dibuka sebelum breakdown baru masuk store,
           // lembar breakdown menampilkan form Lapor breakdown (dikira belum ada breakdown)

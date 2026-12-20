@@ -1,4 +1,4 @@
-// Tes Shift selesai: HM akhir dari sistem, tutup sesi dengan ringkasan, tahan unit, logout teknis.
+// Tes Shift selesai: HM akhir ketikan operator atau dari sistem, tutup sesi dengan ringkasan, tahan unit, logout teknis.
 // Redis, ops/sim, dan cookie di-mock; sesi dan ringkasan ke DB lokal lewat withRollback
 // (butuh `make infra && make seed`).
 import { type Db, openSessions } from '@fms/db'
@@ -143,7 +143,70 @@ describe.skipIf(skip)('shift selesai (DB sungguhan)', () => {
     })
   })
 
-  describe('shiftEnd: HM akhir dari sistem (meeting 11 Des)', () => {
+  describe('shiftEnd: HM akhir ketikan operator (Abel 16 Des)', () => {
+    it('HM di bawah HM awal: 400 HM_BELOW_START, sesi masih terbuka', async () => {
+      await withRollback(async (sql) => {
+        const { t, sessionId } = await seed(sql)
+        const err = await shiftEnd(t, 99.9, false).catch((e: unknown) => e)
+        expect(err).toMatchObject({
+          status: 400,
+          code: 'HM_BELOW_START',
+          message: 'HM akhir 99,9 lebih kecil dari HM awal (100,0). Cek lagi angka di HM meter.',
+        })
+        expect((await rowOf(sql, sessionId))?.logoutAt).toBeNull()
+        expect(published).toEqual([])
+        expect(destroy).not.toHaveBeenCalled()
+      })
+    })
+
+    it('HM awal kosong: batas bawah HM terakhir unit dari sesi lain', async () => {
+      await withRollback(async (sql) => {
+        const { t, sessionId } = await seed(sql, null)
+        await sql`
+          INSERT INTO operator_session (unit_id, operator_id, shift_date, shift_code, login_at, logout_at, hm_login, hm_logout)
+          VALUES (${DT}, ${OPR}, '2020-03-01', 'DS', ${new Date('2020-03-01T06:00:00Z')}, ${new Date('2020-03-01T10:00:00Z')}, 200, 210)`
+        await expect(shiftEnd(t, 209.9, false)).rejects.toMatchObject({
+          status: 400,
+          code: 'HM_BELOW_START',
+          message: 'HM akhir 209,9 lebih kecil dari HM terakhir unit (210,0). Cek lagi angka di HM meter.',
+        })
+        expect((await rowOf(sql, sessionId))?.logoutAt).toBeNull()
+        // di atas batas bawah: lolos tanpa cek selisih besar (tidak ada HM awal sesi ini)
+        await shiftEnd(t, 500, false)
+        expect(await rowOf(sql, sessionId)).toMatchObject({ hmLogout: 500, hmLogoutSource: 'operator' })
+      })
+    })
+
+    it('selisih besar tanpa konfirmasi: 400 HM_LARGE_GAP; dengan confirmLargeGap sukses', async () => {
+      await withRollback(async (sql) => {
+        const { t, sessionId } = await seed(sql)
+        const err = await shiftEnd(t, 110, false).catch((e: unknown) => e)
+        expect(err).toMatchObject({
+          status: 400,
+          code: 'HM_LARGE_GAP',
+          message: 'Selisih HM 10,0 jam, padahal kerja 4,0 jam. Cek lagi HM meter, lalu konfirmasi.',
+        })
+        expect((await rowOf(sql, sessionId))?.logoutAt).toBeNull()
+        const r = await shiftEnd(t, 110, true)
+        expect(r.summary.hmEnd).toBe(110)
+        expect(await rowOf(sql, sessionId)).toMatchObject({
+          endReason: 'shift_end',
+          hmLogoutSource: 'operator',
+        })
+      })
+    })
+
+    it('isian sama dengan HM sistem (operator tidak mengganti): sumber system', async () => {
+      await withRollback(async (sql) => {
+        const { t, sessionId } = await seed(sql)
+        liveHm = 104.5
+        await shiftEnd(t, 104.5, false)
+        expect(await rowOf(sql, sessionId)).toMatchObject({ hmLogout: 104.5, hmLogoutSource: 'system' })
+      })
+    })
+  })
+
+  describe('shiftEnd: tanpa isian, HM akhir dari sistem (meeting 11 Des)', () => {
     it('HM telemetri lebih besar dari HM awal: itu yang disimpan, sumber system', async () => {
       await withRollback(async (sql) => {
         const { t, sessionId } = await seed(sql)

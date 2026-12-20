@@ -14,8 +14,11 @@ import {
 } from '@fms/db'
 import {
   type Crew,
+  checkHmEnd,
   crewOfShift,
   type EdgeRef,
+  fmtHmInput,
+  fmtNumber,
   inEarlyLoginWindow,
   p2hAnswerGaps,
   p2hFindings,
@@ -26,7 +29,10 @@ import {
   sessionShiftFor,
   shiftAt,
   shiftByDate,
+  siteTimeZone,
   systemHm,
+  tzLabel,
+  workWindowEnd,
 } from '@fms/domain'
 import {
   KEYS,
@@ -150,7 +156,8 @@ export async function rosterFor(unitId: string) {
     roster(unitId, crews),
     crewOperatorsElsewhere(unitId, crews),
   ])
-  return { shiftName: shift.name, crew, operators, others }
+  // zona site ikut di layar masuk (sebelum ada sesi) supaya jam di tablet Android sudah benar sejak awal
+  return { shiftName: shift.name, crew, operators, others, timeZone: siteTimeZone(), tzLabel: tzLabel() }
 }
 
 /**
@@ -363,7 +370,11 @@ export async function shiftSummary(t: TabletSession) {
     shiftName: shift.name,
     shiftDate: shift.shiftDate,
     hmStart: row.hmLogin,
-    /** HM akhir yang akan disimpan sistem saat Shift selesai (sama dengan `unitHm`), null = belum ada angka HM */
+    /** HM terakhir unit dari sesi lain: batas bawah HM akhir kalau sesi ini belum punya HM awal */
+    prevHm,
+    /** HM unit dari telemetri, untuk tombol "Pakai HM terakhir" */
+    liveHm: u?.hm ?? null,
+    /** HM akhir menurut sistem (sama dengan `unitHm`): isian awal kolom HM akhir, null = belum ada angka HM */
     hmEnd: systemHm(prevHm, u?.hm, row.hmLogin),
     /** kode material ke nama, supaya ringkasan menampilkan nama (summary cuma menyimpan kode) */
     materialNames: Object.fromEntries(materials.map((m) => [m.code, m.name])),
@@ -377,20 +388,24 @@ async function unitHm(t: TabletSession, hmLogin: number | null): Promise<number 
 }
 
 /**
- * Shift selesai: HM akhir diambil sistem (operator tidak mengetik), tutup sesi dengan ringkasan, tahan unit
- * (Standby S07 kecuali breakdown), lalu hancurkan cookie. Sesi yang sudah tertutup (ketuk dua kali): 401.
- * Unit tanpa angka HM sama sekali tetap bisa ditutup: HM akhir kosong, diisi HM awal operator berikutnya.
+ * Shift selesai: HM akhir dari isian operator (kolomnya terisi HM sistem, operator mengganti kalau HM meter
+ * berbeda, Abel 16 Des) atau dari sistem kalau tidak dikirim. Isian operator divalidasi (sesi tetap terbuka
+ * kalau ditolak). Lalu tutup sesi dengan ringkasan, tahan unit (Standby S07 kecuali breakdown), dan hancurkan
+ * cookie. Sesi yang sudah tertutup (ketuk dua kali): 401. Unit tanpa angka HM sama sekali dan tanpa isian tetap
+ * bisa ditutup: HM akhir kosong, diisi HM awal operator berikutnya.
  */
-export async function shiftEnd(t: TabletSession) {
+export async function shiftEnd(t: TabletSession, typed?: number, confirmLargeGap = false) {
   const row = await openSessionOf(t)
   const at = await siteNow()
-  const hm = await unitHm(t, row.hmLogin)
+  const system = await unitHm(t, row.hmLogin)
+  if (typed !== undefined) await checkTypedHmEnd(t, row, at, typed, confirmLargeGap)
+  const hm = typed ?? system
   const { closed, summary } = await closeWithSummary({
     session: row,
     at,
     reason: 'shift_end',
     hm,
-    hmSource: hm === null ? null : 'system',
+    hmSource: hmSourceOf(typed, system),
   })
   // ditutup pihak lain di antara cek dan tutup: sama seperti sesi yang sudah tertutup
   if (!closed) throw loginRequired()
@@ -404,11 +419,66 @@ export async function shiftEnd(t: TabletSession) {
   return { summary }
 }
 
+/**
+ * Sumber HM yang disimpan: isian operator yang beda dari angka sistem = 'operator', selain itu 'system'
+ * (operator membiarkan isian awal). Tanpa angka sama sekali = null.
+ */
+function hmSourceOf(typed: number | undefined, system: number | null): 'operator' | 'system' | null {
+  if (typed !== undefined) return system !== null && typed === system ? 'system' : 'operator'
+  return system === null ? null : 'system'
+}
+
+/** Validasi HM akhir ketikan operator, aturan sama dengan sebelum 11 Des (`checkHmEnd`). */
+async function checkTypedHmEnd(
+  t: TabletSession,
+  row: OpenSessionRow,
+  at: Date,
+  hm: number,
+  confirmLargeGap: boolean,
+) {
+  // jam kerja sama dengan ringkasan: login sampai jam tutup (shift_end memakai jam tutup apa adanya)
+  const end = workWindowEnd({ reason: 'shift_end', logoutAt: at, lastSeenAt: null })
+  const workSeconds = Math.max(0, Math.round((end.getTime() - row.loginAt.getTime()) / 1000))
+  // batas bawah: HM awal sesi ini, kalau belum ada HM terakhir unit dari sesi lain. Cek selisih besar butuh HM awal
+  const prevHm = row.hmLogin === null ? (await p2hInfo(t.sessionId, t.unitId)).prevHm : null
+  const check = checkHmEnd({ hmEnd: hm, hmStart: row.hmLogin ?? prevHm, workSeconds })
+  if (!check.ok) {
+    throw new AppError(
+      400,
+      'HM_BELOW_START',
+      row.hmLogin !== null
+        ? tr(
+            'HM akhir {0} lebih kecil dari HM awal ({1}). Cek lagi angka di HM meter.',
+            fmtHmInput(hm),
+            fmtHmInput(check.min),
+          )
+        : tr(
+            'HM akhir {0} lebih kecil dari HM terakhir unit ({1}). Cek lagi angka di HM meter.',
+            fmtHmInput(hm),
+            fmtHmInput(check.min),
+          ),
+    )
+  }
+  if (row.hmLogin !== null && check.largeGap && !confirmLargeGap) {
+    throw new AppError(
+      400,
+      'HM_LARGE_GAP',
+      tr(
+        'Selisih HM {0} jam, padahal kerja {1} jam. Cek lagi HM meter, lalu konfirmasi.',
+        fmtNumber(check.gapHours, 1),
+        fmtNumber(workSeconds / 3600, 1),
+      ),
+    )
+  }
+}
+
 export async function p2h(
   t: TabletSession,
   items: Record<string, boolean>,
   reasons: Partial<Record<string, string>>,
   note?: string,
+  /** HM awal ketikan operator (kolom terisi HM sistem); kosong = HM sistem */
+  typedHm?: number,
 ) {
   const crossed = Object.entries(items)
     .filter(([, ok]) => !ok)
@@ -439,8 +509,19 @@ export async function p2h(
   // poin X kode stop = unit tidak boleh jalan; kode lain = boleh jalan, dicatat untuk diperbaiki sesuai tenggat
   const findings = p2hFindings(template?.items ?? [], items, template?.dangerCodes ?? {})
   const failed = findings.stop
-  // HM awal diambil sistem (meeting 11 Des): HM terakhir unit atau telemetri, mana yang lebih besar
-  const hm = systemHm(prevHm, (await live(t.unitId))?.hm)
+  // HM sistem (meeting 11 Des): HM terakhir unit atau telemetri, mana yang lebih besar. Jadi isian awal kolom HM;
+  // operator boleh mengganti kalau HM meter berbeda (Abel 16 Des), tapi tidak boleh di bawah HM terakhir unit
+  const system = systemHm(prevHm, (await live(t.unitId))?.hm)
+  if (typedHm !== undefined && prevHm != null && typedHm < prevHm) {
+    throw Errors.badRequest(
+      tr(
+        'HM awal {0} lebih kecil dari HM terakhir unit ini ({1}). Cek lagi angka di HM meter.',
+        fmtHmInput(typedHm),
+        fmtHmInput(prevHm),
+      ),
+    )
+  }
+  const hm = typedHm ?? system
   // alasan cuma disimpan untuk poin X. Label dan kode poin X ikut disimpan (snapshot) supaya riwayat tetap
   // terbaca walau template berubah; sesi lama tanpa `templateId` dibaca pakai label lib/p2h.ts.
   const byKey = new Map(template?.items.map((i) => [i.key, i]))
@@ -468,7 +549,7 @@ export async function p2h(
         }),
       ),
       hm,
-      hmSource: hm === null ? null : 'system',
+      hmSource: hmSourceOf(typedHm, system),
       note: note ?? null,
       at: (await siteNow()).toISOString(),
       failed,
@@ -752,6 +833,9 @@ export async function state(t: TabletSession) {
       theme: site.shifts.find((s) => s.code === shift.code)?.tablet_theme ?? 'dark',
       /** jam selesai shift milik sesi ini (bukan shift sekarang): dasar pengingat dan tombol Shift selesai */
       endsAt: sessionShiftEnd.toISOString(),
+      /** zona waktu profil site (IANA) + labelnya: tablet Android memformat semua jam di zona ini */
+      timeZone: siteTimeZone(),
+      tzLabel: tzLabel(),
     },
     session: {
       loginAt: (sess?.loginAt ?? now).toISOString(),
@@ -784,13 +868,14 @@ export async function state(t: TabletSession) {
     /** isi kartu Arahan penugasan */
     assignment,
     /**
-     * belum P2H: tablet balik ke layar P2H. `lastHm` = HM awal yang akan disimpan sistem (sama dengan p2h()),
-     * tampil baca saja. `template` = formulir
+     * belum P2H: tablet balik ke layar P2H. `lastHm` = HM sistem (sama dengan p2h()), isian awal
+     * kolom HM awal; `prevHm` = batas bawah ketikan operator. `template` = formulir
      * kelas unit ini (null = alat diam tanpa formulir), cuma dikirim selama P2H belum diisi.
      */
     p2h: {
       done: p2hState.done,
       lastHm: systemHm(p2hState.prevHm, u?.hm),
+      prevHm: p2hState.prevHm ?? null,
       template: p2hState.done ? null : await p2hTemplateForUnit(db(), t.unitId),
     },
     /** P2H sudah tapi form bugar selamat belum: tablet balik ke form itu */

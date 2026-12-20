@@ -1,7 +1,7 @@
 import { expect, type Locator, type Page, test } from '@playwright/test'
 import { PASSWORD, releaseTablet, startTabletShift, waitTabletMain } from './tablet-helpers'
 
-// Shift selesai (HM akhir dari sistem) dan popup pesan tablet. Unit DT-306 (i18n.spec.ts pakai DT-305); setiap tes menutup sesinya.
+// Shift selesai (HM akhir terisi HM sistem, boleh diganti) dan popup pesan tablet. Unit DT-306 (i18n.spec.ts pakai DT-305); setiap tes menutup sesinya.
 // Screenshot tiap langkah ke output/screenshots/e2e-shift-end-*.png untuk dicek mata.
 const UNIT = 'DT-306'
 const VIEWPORTS = [
@@ -66,10 +66,12 @@ for (const vp of VIEWPORTS) {
   test.describe(`tablet ${vp.name}`, () => {
     test.use({ viewport: { width: vp.width, height: vp.height } })
 
-    test(`Shift selesai: HM akhir otomatis, layar selesai (${vp.name})`, async ({ page }) => {
+    test(`Shift selesai: HM akhir, konfirmasi selisih besar, layar selesai (${vp.name})`, async ({
+      page,
+    }) => {
       const shot = (step: string) => page.screenshot({ path: shotPath(vp.name, step) })
       try {
-        await startTabletShift(page, UNIT)
+        const start = await startTabletShift(page, UNIT)
         await waitTabletMain(page, 'Shift selesai')
         await page.waitForTimeout(1500)
 
@@ -90,7 +92,7 @@ for (const vp of VIEWPORTS) {
         await menu.getByRole('button', { name: 'Tutup' }).click()
         await expect(menu).toBeHidden()
 
-        // modal konfirmasi: Batal kembali ke layar utama, Ya membuka lembar ringkasan
+        // modal konfirmasi: Batal kembali ke layar utama, Ya membuka lembar HM akhir
         await endBtn.click()
         const confirmModal = page.getByRole('alertdialog', { name: 'Selesaikan shift sekarang?' })
         await expect(confirmModal).toBeVisible()
@@ -99,27 +101,55 @@ for (const vp of VIEWPORTS) {
         await confirmModal.getByRole('button', { name: 'Batal' }).click()
         await expect(confirmModal).toBeHidden()
         await endBtn.click()
-        await confirmModal.getByRole('button', { name: 'Ya, lanjut' }).click()
+        await confirmModal.getByRole('button', { name: 'Ya, isi HM akhir' }).click()
 
         // lembar Shift selesai
         const sheet = page.getByRole('dialog', { name: 'Shift selesai' })
         const hm = sheet.locator('#shift-end-hm')
         await expect(hm).toBeVisible({ timeout: 15_000 })
-        // HM akhir baca saja (meeting 11 Des): tidak ada kolom ketik, tombol langsung aktif
-        await expect(hm.locator('input')).toHaveCount(0)
-        await expect(hm).toContainText(/\d/)
+        await expect(sheet.getByText('HM awal shift ini')).toBeVisible()
+        // Abel 16 Des: kolom HM akhir sudah terisi HM sistem, operator cukup mengganti kalau beda
+        await expect(hm).not.toHaveValue('')
         await layerFits(sheet, 'lembar Shift selesai')
         await shot('03-sheet')
+
+        // B3-2: Pakai HM terakhir mengisi angka yang lolos cek (tidak di bawah HM awal)
+        await sheet.getByRole('button', { name: 'Pakai HM terakhir' }).click()
+        await expect(hm).not.toHaveValue('')
+        await expect(hm).toHaveAttribute('aria-invalid', 'false')
+
+        // HM akhir di bawah HM awal: merah, tombol mati
         const submit = sheet.getByRole('button', { name: 'Selesai shift' })
+        await hm.fill(String(start - 3))
+        await expect(hm).toHaveAttribute('aria-invalid', 'true')
+        await expect(submit).toBeDisabled()
+        await expect(sheet.getByText(/lebih kecil dari HM awal/).first()).toBeVisible()
+        await layerFits(sheet, 'lembar (HM di bawah awal)')
+        await shot('04-hm-below')
+
+        // selisih jauh lebih besar dari jam kerja: peringatan, perlu tekan kedua
+        const endHm = start + 40
+        await hm.fill(String(endHm))
+        await expect(hm).toHaveAttribute('aria-invalid', 'false')
+        await expect(sheet.getByText(/Selisih HM .* jam, padahal kerja/)).toBeVisible()
         await expect(submit).toBeEnabled()
+        await layerFits(sheet, 'lembar (peringatan selisih)')
+        await shot('05-gap-warning')
         await submit.click()
+        const confirm = sheet.getByRole('button', { name: 'Ya, HM sudah benar' })
+        await expect(confirm).toBeVisible()
+        await layerFits(sheet, 'lembar (konfirmasi kedua)')
+        await shot('06-gap-confirm')
+        await confirm.click()
 
         // layar selesai: durasi dan HM
         await expect(page.getByText(/^Terima kasih, .*Standby\.$/)).toBeVisible({ timeout: 15_000 })
         const summary = page.getByRole('region', { name: 'Ringkasan shift' })
         await expect(summary.locator('dt', { hasText: 'Durasi kerja' }).locator('+ dd')).toHaveText(/\d/)
-        await expect(summary.locator('dt', { hasText: /^HM awal$/ }).locator('+ dd')).toHaveText(/\d/)
-        await expect(summary.locator('dt', { hasText: /^HM akhir$/ }).locator('+ dd')).toHaveText(/\d/)
+        await expect(summary.locator('dt', { hasText: /^HM awal$/ }).locator('+ dd')).toHaveText(`${start},0`)
+        await expect(summary.locator('dt', { hasText: /^HM akhir$/ }).locator('+ dd')).toHaveText(
+          `${endHm},0`,
+        )
         await noHorizontalOverflow(page)
         await shot('07-done')
 

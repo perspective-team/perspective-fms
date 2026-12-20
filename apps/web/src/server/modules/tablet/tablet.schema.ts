@@ -18,7 +18,11 @@ export const p2hSchema = z.object({
   items: z.record(p2hKey, z.boolean()),
   /** alasan per poin X, wajib untuk setiap poin false (dicek di service) */
   reasons: z.partialRecord(p2hKey, z.string().trim().max(200)).default({}),
-  // `hm` tidak dibaca lagi: HM awal diambil sistem (meeting 11 Des); field lama dari tablet Android dibuang Zod
+  /**
+   * HM awal (jam) dari isian operator. Kolomnya sudah terisi HM sistem (`state.p2h.lastHm`), operator cukup
+   * mengganti kalau HM meter berbeda (Abel 16 Des). Kosong = pakai HM sistem.
+   */
+  hm: z.number().nonnegative().max(999_999.9).optional(),
   note: z.string().trim().max(300).optional(),
 })
 
@@ -31,6 +35,14 @@ export const fitCheckSchema = z.object({
     ready: z.boolean(),
   }) satisfies z.ZodType<FitAnswers>,
   honest: z.literal(true, { error: 'Centang "Saya menjawab dengan jujur" dulu' }),
+})
+
+/** Shift selesai. Isi boleh kosong (`{}`): HM akhir diambil sistem. */
+export const shiftEndSchema = z.object({
+  /** HM akhir (jam) dari isian operator, kolom sudah terisi HM sistem (`summary.hmEnd`) */
+  hm: z.number().nonnegative().max(999_999.9).optional(),
+  /** operator sudah melihat peringatan selisih HM besar dan tetap mau menutup sesi */
+  confirmLargeGap: z.boolean().default(false),
 })
 
 export const statusSchema = z.object({

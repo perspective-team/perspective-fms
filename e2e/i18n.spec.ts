@@ -178,8 +178,13 @@ test('tablet berbahasa Inggris dari pairing sampai layar utama dan End shift', a
     await expect(page.getByRole('button', { name: 'All safe' })).toBeVisible()
     await page.screenshot({ path: 'output/e2e/i18n/tablet-p2h.png' })
     await page.getByRole('button', { name: 'All safe' }).click()
-    // HM awal diambil sistem (baca saja), tidak diketik
-    await expect(page.locator('#p2h-hm')).toContainText('Current unit HM')
+    // HM awal wajib dan tidak boleh di bawah HM terakhir unit: pakai petunjuk dari state tablet
+    const lastHm = await page.evaluate(async () => {
+      const r = await fetch('/api/tablet/state')
+      return r.ok ? ((await r.json()).data?.p2h?.lastHm ?? 0) : 0
+    })
+    const start = Math.ceil(lastHm)
+    await page.locator('#p2h-hm').fill(String(start))
     await page.getByRole('button', { name: 'Send P2H', exact: true }).click()
     await expect(page.getByText('Welcome,', { exact: false })).toBeVisible({ timeout: 30_000 })
     await page.screenshot({ path: 'output/e2e/i18n/tablet-fit-check.png' })
@@ -206,12 +211,13 @@ test('tablet berbahasa Inggris dari pairing sampai layar utama dan End shift', a
     const confirm = page.getByRole('alertdialog', { name: 'End the shift now?' })
     await expect(confirm).toBeVisible()
     await noIndonesian()
-    await confirm.getByRole('button', { name: 'Yes, continue' }).click()
+    await confirm.getByRole('button', { name: 'Yes, enter final HM' }).click()
     const hm = page.locator('#shift-end-hm')
     await expect(hm).toBeVisible({ timeout: 15_000 })
     await page.waitForTimeout(500)
     await page.screenshot({ path: 'output/e2e/i18n/tablet-shift-end.png' })
     await noIndonesian()
+    await hm.fill(String(start + 1))
     await page.getByRole('button', { name: 'End shift', exact: true }).click()
     await expect(page.getByText(/^Thank you, .*Standby\.$/)).toBeVisible({ timeout: 15_000 })
     await page.screenshot({ path: 'output/e2e/i18n/tablet-shift-done.png' })
