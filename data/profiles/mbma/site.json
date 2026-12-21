@@ -1,0 +1,154 @@
+{
+  "brand": {
+    "name": "Perspective",
+    "product": "Fleet Management System",
+    "short": "Perspective FMS",
+    "logo_mark": "assets/brand/perspective-mark.svg"
+  },
+  "site": {
+    "code": "MBMA",
+    "name": "Site MBMA (Hauling Saprolite)",
+    "is_fictional": false,
+    "region": "Morowali, Sulawesi Tengah",
+    "timezone": "Asia/Makassar",
+    "tz_label": "WITA",
+    "locale": "id-ID",
+    "map_meta": "data/profiles/mbma/site/site-meta.json"
+  },
+  "commodity_profile": "nickel_mbma",
+  "shifts": [
+    {
+      "code": "DS",
+      "name": "Shift Siang",
+      "start": "06:00",
+      "end": "18:00",
+      "crew": "A",
+      "tablet_theme": "light"
+    },
+    {
+      "code": "NS",
+      "name": "Shift Malam",
+      "start": "18:00",
+      "end": "06:00",
+      "crew": "B",
+      "tablet_theme": "dark"
+    }
+  ],
+  "schedule": {
+    "shift_handover_min": 20,
+    "p2h_min": 15,
+    "safety_talk_min": 10,
+    "ishoma": [
+      {
+        "shift": "DS",
+        "window": [
+          "11:30",
+          "13:30"
+        ],
+        "duration_min": 60,
+        "staggered_groups": 2
+      },
+      {
+        "shift": "NS",
+        "window": [
+          "23:30",
+          "01:30"
+        ],
+        "duration_min": 60,
+        "staggered_groups": 2
+      }
+    ],
+    "effective_hours_plan": 9.5,
+    "standby_at_park": true
+  },
+  "targets": {
+    "per_shift": {
+      "SAP": 12191.4
+    },
+    "per_day": {
+      "SAP": 24382.9
+    },
+    "per_month": {
+      "SAP": 731486.3
+    },
+    "strip_ratio_plan": 0.96,
+    "availability_pct": {
+      "PA": 90,
+      "MA": 88,
+      "UA": 80,
+      "EU": 72
+    },
+    "fuel_ratio": {
+      "SAP": 0.5
+    },
+    "max_queue_min_per_cycle": 3.0,
+    "match_factor_band": [
+      0.85,
+      1.15
+    ],
+    "units": {
+      "SAP": "TON"
+    },
+    "fuel_ratio_basis": "perkiraan, belum ada data klien"
+  },
+  "rules": {
+    "traffic": {
+      "keep": "left",
+      "lane_offset_m": 6
+    },
+    "overspeed": {
+      "tolerance_kmh": 3,
+      "min_duration_s": 5,
+      "severity": {
+        "minor_max_over_kmh": 10,
+        "major_max_over_kmh": 20
+      },
+      "notify_roles": [
+        "safety",
+        "dispatcher"
+      ],
+      "tablet_warning_at_kmh_over": 0
+    },
+    "idle": {
+      "min_minutes": 5,
+      "max_speed_kmh": 1,
+      "excluded_geofence_types": [
+        "loading",
+        "dumping",
+        "destination",
+        "facility"
+      ]
+    },
+    "queue": {
+      "radius_m": 160,
+      "max_speed_kmh": 3
+    },
+    "ritase": {
+      "min_load_dwell_s": 60,
+      "min_dump_dwell_s": 25,
+      "max_cycle_min": 600,
+      "suspect_if": [
+        "load_without_dump",
+        "dump_without_load",
+        "dwell_too_short"
+      ]
+    },
+    "fuel": {
+      "standard_deviation_pct": 15,
+      "refuel_reconciliation_pct": 5,
+      "tamper_return_ratio": 0.98,
+      "flow_sample_s": 10
+    },
+    "offline": {
+      "timeout_s": 60
+    },
+    "chat": {
+      "block_free_text_over_kmh": 5
+    },
+    "geofence_restricted_alert_roles": [
+      "safety",
+      "dispatcher"
+    ]
+  },
+  "weather_default": "cerah"
+}

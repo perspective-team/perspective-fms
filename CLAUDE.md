@@ -107,10 +107,11 @@ make mapconv     # cuma service konversi peta dasar (GDAL) di Docker, folder dat
 make mapconv-test # tes konverter peta dasar di container (GDAL tidak ada di Mac)
 make down        # matikan semua container (data DB aman)
 make restart     # down lalu up (build lokal)
-make seed        # master data + peta + histori 30 hari, lalu restart app Docker yang jalan
+make site SITE=mbma # pindah site aktif (database per site, data site lain tetap); server: make site-prod
+make seed        # master data + peta + histori 30 hari site aktif, lalu restart app Docker yang jalan
 make reset       # DB dikosongkan, migrate, seed ulang (volume peta upload `site_maps` ikut terhapus)
 make up-prod     # server: pull image GHCR, migrate, jalankan (tanpa build)
-make seed-prod   # server: seed lewat image worker, isi DB diganti
+make seed-prod   # server: seed site aktif lewat image worker, isi DB site itu diganti
 make lan-ip      # alamat tablet di WiFi yang sama
 make sim-check   # 1 shift simulasi di memori vs kalibrasi
 make wbn-data    # bersihkan Excel klien WBN di data/source/wbn jadi JSON di data/profiles/wbn (butuh uv)

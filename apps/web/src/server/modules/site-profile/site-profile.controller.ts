@@ -1,5 +1,6 @@
 import 'server-only'
 import { NextResponse } from 'next/server'
+import { tr } from '@/lib/i18n'
 import { requireUser } from '../../auth/session'
 import { Errors, ok, parseJson } from '../../http'
 import { switchSiteProfileSchema } from './site-profile.schema'
@@ -21,6 +22,19 @@ async function requireDeveloper() {
  */
 export async function layoutController() {
   return NextResponse.json(service.layout(), { headers: { 'cache-control': 'private, max-age=300' } })
+}
+
+/**
+ * `GET /api/map/site/<file>`: file peta profil site aktif (basemap, jalan, KM, kontur, meta). Dulu statis di
+ * `/map/*` (selalu bka); sekarang ikut profil, jadi site MBMA tampil dengan petanya sendiri. Tanpa login seperti
+ * `/api/map/layout`; nama file dibatasi daftar tetap.
+ */
+export async function siteFileController(file: string) {
+  const found = service.siteFile(file)
+  if (!found) throw Errors.notFound(tr('File peta'))
+  return new NextResponse(new Uint8Array(found.body), {
+    headers: { 'content-type': found.type, 'cache-control': 'private, max-age=300' },
+  })
 }
 
 /** `GET /api/settings/site-profile` */

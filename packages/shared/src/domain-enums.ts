@@ -66,8 +66,8 @@ export const isLoader = (cls: string | null | undefined): boolean =>
  * Di URL selalu lewat `encodeURIComponent`.
  */
 export const UNIT_ID_RE = /^[A-Z0-9]{1,10}(?:[ -][A-Z0-9]{1,8}){1,3}$/
-/** Kode operator: batubara `OPR-0001`, nikel `OPR-W0001`, staf `STF-01`. */
-export const OPERATOR_ID_RE = /^(?:OPR-W?\d{4}|STF-\d{2})$/
+/** Kode operator: batubara `OPR-0001`, nikel per site `OPR-W0001` (WBN) / `OPR-M0001` (MBMA), staf `STF-01`. */
+export const OPERATOR_ID_RE = /^(?:OPR-[A-Z]?\d{4}|STF-\d{2})$/
 
 export const ROLES = ['dispatcher', 'safety', 'manager', 'maintenance', 'admin', 'developer'] as const
 export type Role = (typeof ROLES)[number]

@@ -148,6 +148,52 @@ Batas yang diketahui (Lingkup 1): hanya satu peta dasar aktif untuk seluruh site
 
 `20261211180000_trail_snap_road.sql` (jejak ditempel ke road) juga mengosongkan `trail_hourly` dengan akibat yang sama. Isi ulang pertama lebih berat dari biasa (sekitar 1 sampai 2 detik DB per jam data untuk 40 unit, jadi beberapa menit untuk 3 hari telemetri); worker tetap memproses telemetri selama itu.
 
+## Ganti site (satu database per site, 21 Des 2026)
+
+Tiap site punya database sendiri di container `db` yang sama: `fms_bka`, `fms_wbn`, `fms_mbma`. Yang aktif cuma
+satu (`FMS_SITE` dan `APP_DB` di `.env`). Pindah site tidak menghapus data site lain, termasuk sesi operator,
+ritase, perubahan Site Editor, dan peta dasar upload (folder `site_maps/<site>/`).
+
+```bash
+# server
+make site-prod SITE=mbma   # pindah ke MBMA; pertama kali dibuat dulu (migrate + seed data MBMA)
+make site-prod SITE=wbn    # balik ke WBN, data WBN masih utuh
+```
+
+Urutan pertama kali di server: **update dulu** (`git pull`, `make up-prod`, image baru sudah membaca subfolder peta
+per site), baru `make site-prod`. Kalau `make site-prod` dijalankan dengan image lama, peta dasar upload tidak
+ketemu karena filenya sudah dipindah ke subfolder.
+
+Yang dilakukan `scripts/site.sh`:
+
+1. **Sekali, pertama kali**: database lama tanpa nama site (`fms`) diganti nama jadi `fms_<profil di dalamnya>`
+   (server sekarang: `fms_wbn`) dan file peta upload di akar volume `site_maps` dipindah ke subfolder site itu.
+   Datanya tidak berubah.
+2. App (`worker`, `simulator`, `web`, `mapconv`) dimatikan.
+3. `.env` diisi `FMS_SITE`, `APP_DB`, dan `DATABASE_URL` untuk site tujuan.
+4. Redis dikosongkan: posisi live, antrean telemetri, dan snapshot simulator milik site lama. Worker dan simulator
+   membangun ulang dari database site tujuan, jadi posisi unit di peta mulai dari posisi awal simulator.
+5. Database site tujuan: kalau belum ada dibuat + migrate + seed (`SITE_PROFILE=<site>`), kalau sudah ada cuma
+   migrate.
+6. App dinyalakan lagi (`make site-prod`); di laptop (`make site`) jalankan ulang `make dev` sendiri.
+
+Butuh sekitar 1 menit kalau database sudah ada, beberapa menit kalau site baru (seed histori 30 hari). Selama itu
+peta dan tablet berhenti.
+
+Catatan:
+
+- `make seed-prod` / `make seed` sekarang menimpa **site aktif saja**. `SITE_PROFILE` lain ditolak (pindah dulu
+  pakai `make site-prod`).
+- Pengaturan > Umum > Profil site sekarang baca saja (dulu ganti profil = seed ulang yang menghapus semua data).
+- `make psql` masuk ke database site aktif.
+- Peta (basemap, jalan, KM, kontur, meta) disajikan `/api/map/site/<file>` dari profil site aktif, bukan lagi
+  `/map/*` statis. APK tablet lama masih membaca `/map/` (selalu peta bka): pakai APK baru untuk site selain bka.
+- Backup per site: `docker compose exec -T db pg_dump -U fms -Fc fms_wbn > fms_wbn.dump`, plus subfolder
+  `site_maps/<site>` (lihat bagian Peta dasar upload). `make db-reset` / `make reset` menghapus volume, jadi
+  **semua site** hilang.
+- Profil `mbma` sementara data dummy (unit, operator, fleet, peta sama dengan bka), lihat
+  `data/profiles/mbma/README.md`.
+
 ## Perintah harian
 
 | Perintah       | Fungsi                                                      |

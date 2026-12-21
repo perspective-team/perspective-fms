@@ -56,7 +56,7 @@ function useNodeNames() {
   return useQuery({
     queryKey: ['road-nodes'],
     queryFn: async () => {
-      const res = await fetch('/map/road-nodes.geojson')
+      const res = await fetch('/api/map/site/road-nodes.geojson')
       if (!res.ok) throw new Error('Titik road tidak bisa dimuat')
       const fc = (await res.json()) as { features: { properties: { id: string; name: string } }[] }
       return Object.fromEntries(fc.features.map((f) => [f.properties.id, f.properties.name])) as Record<

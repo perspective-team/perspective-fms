@@ -1,0 +1,353 @@
+{
+  "templates": [
+    {
+      "id": "P2H-DT",
+      "doc_no": "FR.STM.MO-002",
+      "revision": "02",
+      "issued": "14 Mei 2026",
+      "company": "PT. SINAR TERANG MANDIRI TBK",
+      "title": "PEMERIKSAAN PERAWATAN HARIAN [ P2H ] - DT/ WT/ FT/ ST/ TS/ LB",
+      "unit_classes": [
+        "dump_truck"
+      ],
+      "unit_types": [
+        "DTS",
+        "DTSA"
+      ],
+      "danger_codes": {
+        "AA": {
+          "action": "stop",
+          "label": "Unit harus diperbaiki sebelum dioperasikan (stop operasi)"
+        },
+        "A": {
+          "action": "fix_24h",
+          "label": "Kerusakan harus diperbaiki dalam 1 x 24 jam"
+        }
+      },
+      "sections": [
+        {
+          "code": "A",
+          "title": "SEBELUM MESIN HIDUP - KELILING UNIT"
+        },
+        {
+          "code": "B",
+          "title": "SETELAH MESIN HIDUP"
+        },
+        {
+          "code": "C",
+          "title": "SAFETY DEVICE"
+        }
+      ],
+      "items": [
+        {
+          "section": "A",
+          "seq": 1,
+          "no": 1,
+          "label": "KONDISI FISIK BAN - BAUT RODA DAN TEKANANNYA",
+          "label_raw": "KONDISI FISIK BAN - BAUT RODA DAN TEKANANNYA",
+          "danger_code": "A",
+          "pic": null
+        },
+        {
+          "section": "A",
+          "seq": 2,
+          "no": 2,
+          "label": "KONDISI KACA SPION",
+          "label_raw": "KONDISI KACA SPION",
+          "danger_code": "A",
+          "pic": null
+        },
+        {
+          "section": "A",
+          "seq": 3,
+          "no": 3,
+          "label": "KONDISI SPRING - U BOLT",
+          "label_raw": "KONDISI SPRING - U BOLT",
+          "danger_code": "A",
+          "pic": null
+        },
+        {
+          "section": "A",
+          "seq": 4,
+          "no": 4,
+          "label": "KONDISI ALARM MUNDUR",
+          "label_raw": "KONDISI ALARM MUNDUR",
+          "danger_code": "A",
+          "pic": null
+        },
+        {
+          "section": "A",
+          "seq": 5,
+          "no": 5,
+          "label": "LEVEL MINYAK KOPLING",
+          "label_raw": "LEVEL MINYAK KOPLING ",
+          "danger_code": "AA",
+          "pic": null
+        },
+        {
+          "section": "A",
+          "seq": 6,
+          "no": 6,
+          "label": "LEVEL AIR PENDINGIN [RADIATOR]",
+          "label_raw": "LEVEL AIR PENDINGIN [RADIATOR ] ",
+          "danger_code": "AA",
+          "pic": null
+        },
+        {
+          "section": "A",
+          "seq": 7,
+          "no": 7,
+          "label": "LEVEL OLI MESIN - ENGINE",
+          "label_raw": "LEVEL OLI MESIN - ENGINE ",
+          "danger_code": "AA",
+          "pic": null
+        },
+        {
+          "section": "A",
+          "seq": 8,
+          "no": 8,
+          "label": "LEVEL OLI HIDROLIK",
+          "label_raw": "LEVEL OLI HIDROLIK ",
+          "danger_code": "AA",
+          "pic": null
+        },
+        {
+          "section": "A",
+          "seq": 9,
+          "no": 9,
+          "label": "LEVEL AIR BATTERY",
+          "label_raw": "LEVEL AIR BATTERY",
+          "danger_code": "AA",
+          "pic": null
+        },
+        {
+          "section": "A",
+          "seq": 10,
+          "no": 10,
+          "label": "LEVEL OLI STEERING",
+          "label_raw": "LEVEL OLI STEERING",
+          "danger_code": "AA",
+          "pic": null
+        },
+        {
+          "section": "A",
+          "seq": 11,
+          "no": 11,
+          "label": "LEVEL AIR PEMBERSIH KACA",
+          "label_raw": "LEVEL AIR PEMBERSIH KACA ",
+          "danger_code": "A",
+          "pic": null
+        },
+        {
+          "section": "B",
+          "seq": 12,
+          "no": 12,
+          "label": "TEKANAN ANGIN - AIR PRESSURE",
+          "label_raw": "TEKANAN ANGIN - AIR PRESSURE",
+          "danger_code": "AA",
+          "pic": null
+        },
+        {
+          "section": "B",
+          "seq": 13,
+          "no": 13,
+          "label": "FUNGSI SEMUA PENGEREMAN / BRAKE (ALL)",
+          "label_raw": "FUNGSI SEMUA PENGEREMAN / BRAKE (ALL)",
+          "danger_code": "AA",
+          "pic": null
+        },
+        {
+          "section": "B",
+          "seq": 14,
+          "no": 14,
+          "label": "FUNGSI KLAKSON - HORN",
+          "label_raw": "FUNGSI KLAKSON - HORN ",
+          "danger_code": "A",
+          "pic": null
+        },
+        {
+          "section": "B",
+          "seq": 15,
+          "no": 15,
+          "label": "FUNGSI LAMPU-LAMPU",
+          "label_raw": "FUNGSI LAMPU-LAMPU ",
+          "danger_code": "AA",
+          "pic": null
+        },
+        {
+          "section": "B",
+          "seq": 16,
+          "no": 16,
+          "label": "FUNGSI DUMP VESSEL",
+          "label_raw": "FUNGSI DUMP VESSEL",
+          "danger_code": "AA",
+          "pic": null
+        },
+        {
+          "section": "B",
+          "seq": 17,
+          "no": 17,
+          "label": "FUNGSI WIPPER",
+          "label_raw": "FUNGSI WIPPER",
+          "danger_code": "A",
+          "pic": null
+        },
+        {
+          "section": "B",
+          "seq": 18,
+          "no": 18,
+          "label": "FUNGSI STEERING / SISTEM KEMUDI",
+          "label_raw": "FUNGSI STEERING / SISTEM KEMUDI",
+          "danger_code": "AA",
+          "pic": null
+        },
+        {
+          "section": "B",
+          "seq": 19,
+          "no": 19,
+          "label": "FUNGSI KOPLING DAN TRANSMISI",
+          "label_raw": "FUNGSI KOPLING DAN TRANSMISI",
+          "danger_code": "AA",
+          "pic": null
+        },
+        {
+          "section": "B",
+          "seq": 20,
+          "no": 20,
+          "label": "KEBOCORAN OLI, RADIATOR & BAHAN BAKAR",
+          "label_raw": "KEBOCORAN OLI, RADIATOR & BAHAN BAKAR",
+          "danger_code": "AA",
+          "pic": null
+        },
+        {
+          "section": "B",
+          "seq": 21,
+          "no": 21,
+          "label": "FUNGSI REVERSE ALARM",
+          "label_raw": "FUNGSI REVERSE ALARM",
+          "danger_code": "A",
+          "pic": null
+        },
+        {
+          "section": "C",
+          "seq": 22,
+          "no": 22,
+          "label": "KONDISI SABUK PENGAMAN - SAFETY BELT",
+          "label_raw": "KONDISI SABUK PENGAMAN - SAFETY BELT",
+          "danger_code": "AA",
+          "pic": null
+        },
+        {
+          "section": "C",
+          "seq": 23,
+          "no": 23,
+          "label": "KONDISI APAR",
+          "label_raw": "KONDISI APAR",
+          "danger_code": "AA",
+          "pic": null
+        },
+        {
+          "section": "C",
+          "seq": 24,
+          "no": 24,
+          "label": "KONDISI KOTAK P3K",
+          "label_raw": "KONDISI KOTAK P3K",
+          "danger_code": "A",
+          "pic": null
+        },
+        {
+          "section": "C",
+          "seq": 25,
+          "no": 25,
+          "label": "KONDISI PEMECAH KACA / HAMMER GLASS",
+          "label_raw": "KONDISI PEMECAH KACA / HAMMER GLASS",
+          "danger_code": "A",
+          "pic": null
+        },
+        {
+          "section": "C",
+          "seq": 26,
+          "no": 26,
+          "label": "KONDISI GANJAL BAN / WHEEL CHOCK",
+          "label_raw": "KONDISI GANJAL BAN / WHEEL CHOCK",
+          "danger_code": "A",
+          "pic": null
+        },
+        {
+          "section": "C",
+          "seq": 27,
+          "no": 27,
+          "label": "KONDISI RADIO RIG",
+          "label_raw": "KONDISI RADIO RIG",
+          "danger_code": "A",
+          "pic": null
+        },
+        {
+          "section": "C",
+          "seq": 28,
+          "no": 28,
+          "label": "KONDISI SAFETY CONE",
+          "label_raw": "KONDISI SAFETY CONE",
+          "danger_code": "A",
+          "pic": null
+        },
+        {
+          "section": "C",
+          "seq": 29,
+          "no": 29,
+          "label": "KONDISI NOMOR LAMBUNG (BAIK/JELAS TERBACA)",
+          "label_raw": "KONDISI NOMOR LAMBUNG (BAIK/JELAS TERBACA)",
+          "danger_code": "A",
+          "pic": null
+        },
+        {
+          "section": "C",
+          "seq": 30,
+          "no": 30,
+          "label": "KONDISI FATIGUE CAMERA BAIK DAN MENGARAH KE DRIVER",
+          "label_raw": "KONDISI FATIGUE CAMERA BAIK DAN MENGARAH KE DRIVER",
+          "danger_code": "AA",
+          "pic": null
+        },
+        {
+          "section": "C",
+          "seq": 31,
+          "no": 31,
+          "label": "EXPIRE DATE COMMISIONING",
+          "label_raw": "EXPIRE DATE COMMISIONING",
+          "danger_code": "AA",
+          "pic": null
+        },
+        {
+          "section": "C",
+          "seq": 32,
+          "no": 32,
+          "label": "KONDISI TEST BRAKE",
+          "label_raw": "KONDISI TEST BRAKE",
+          "danger_code": "AA",
+          "pic": null
+        },
+        {
+          "section": "C",
+          "seq": 33,
+          "no": 33,
+          "label": "CEK PRESSURE TYRE",
+          "label_raw": "CEK PRESSURE TYRE",
+          "danger_code": "AA",
+          "pic": null
+        }
+      ],
+      "notes": [
+        "Kode Bahaya AA = Unit harus di perbaiki sebelum di operasikan ( STOP OPERASI )",
+        "Kode Bahaya A = Kerusakan yang harus di perbaiki dalam waktu 1 x 24 Jam",
+        "P2H harus diserahkan ke PENGAWAS di awal shift dan dilengkapi dengan tanda tangan ( JANGAN DI OPERASIKAN SEBELUM PENGAWAS TANDA TANGAN)",
+        "Salinan / Copy P2H wajib diserahkan ke fungsi masing-masing atau diletakkan di kotak yang telah disediakan",
+        "Mengoperasikan alat dengan kerusakan kode bahaya AA dan tanpa tanda tangan pengawas, akan dikenai sanksi sesuai PKB"
+      ],
+      "source": {
+        "file": "37da40ed-Timesheet_dan_P2H_DTS.xlsx",
+        "sheet": "P2H DT  WT  FT  ST  MH  TS  LB"
+      }
+    }
+  ]
+}

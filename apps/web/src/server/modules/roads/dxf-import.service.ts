@@ -1,7 +1,8 @@
 import 'server-only'
 import { TZDate } from '@date-fns/tz'
-import { chainOffsetAt, dist, formatSta, LocalProjection, SITE_ORIGIN, siteTimeZone } from '@fms/domain'
+import { chainOffsetAt, dist, formatSta, LocalProjection, siteTimeZone } from '@fms/domain'
 import type { SignType } from '@fms/shared'
+import { siteFiles } from '@fms/shared/master'
 import { format } from 'date-fns'
 import { tr } from '@/lib/i18n'
 import { db } from '../../db'
@@ -12,8 +13,14 @@ import { checkSign, SIGN_SNAP_M } from './road-signs.service'
 import * as repo from './roads.repository'
 import { announce } from './roads.service'
 
-/** Baris lebih jauh dari ini dari titik tengah site semua = sistem koordinat salah. */
-const SITE_RADIUS_M = 2000
+/**
+ * Baris lebih jauh dari ini dari titik tengah site semua = sistem koordinat salah. Setengah diagonal peta site
+ * aktif, minimal 2 km (bka 6,4 x 4,7 km = 4 km; MBMA 43 x 24 km = 25 km).
+ */
+function siteRadiusM(): number {
+  const [w, h] = (siteFiles.meta() as { size_m?: [number, number] }).size_m ?? [4000, 4000]
+  return Math.max(2000, Math.hypot(w, h) / 2)
+}
 
 export type PreviewRow = {
   n: number
@@ -46,7 +53,8 @@ const round1 = (v: number) => Math.round(v * 10) / 10
 /** Pratinjau import: tidak menulis apa pun. */
 export async function previewDxf(text: string, epsg: number): Promise<Preview> {
   const { candidates, skipped } = parseDxf(text)
-  const proj = new LocalProjection(SITE_ORIGIN)
+  const proj = new LocalProjection(siteFiles.meta().center)
+  const SITE_RADIUS_M = siteRadiusM()
   return db().begin(async (tx) => {
     const ll = await repo.toWgs84(tx, candidates, epsg)
     const memory = await repo.dxfBlockMappings(tx)

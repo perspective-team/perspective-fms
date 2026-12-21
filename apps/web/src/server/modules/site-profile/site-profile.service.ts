@@ -1,16 +1,19 @@
 import 'server-only'
 import { tzLabel } from '@fms/domain'
 import {
-  CHANNELS,
   KEYS,
   SITE_PROFILES,
   type SiteProfileId,
   type SiteProfileJob,
-  siteProfileJobBusy,
   siteProfileJobSchema,
-  workerCommandSchema,
 } from '@fms/shared'
-import { activeSiteProfile, loadSiteConfig, profilePath, readJsonFile } from '@fms/shared/config'
+import {
+  activeSiteProfile,
+  loadSiteConfig,
+  profilePath,
+  readJsonFile,
+  readRepoFile,
+} from '@fms/shared/config'
 import { siteFiles } from '@fms/shared/master'
 import { tr } from '@/lib/i18n'
 import { AppError } from '../../http'
@@ -67,6 +70,27 @@ export function layout() {
   }
 }
 
+/** File peta yang boleh disajikan `/api/map/site/<file>` beserta tipenya. */
+const SITE_FILES: Record<string, string> = {
+  'site-meta.json': 'application/json',
+  'road-nodes.geojson': 'application/geo+json',
+  'road-network.geojson': 'application/geo+json',
+  'km-markers.geojson': 'application/geo+json',
+  'cameras.geojson': 'application/geo+json',
+  'contours.geojson': 'application/geo+json',
+  'basemap-dark.webp': 'image/webp',
+  'basemap-dark@2x.webp': 'image/webp',
+  'basemap-light.webp': 'image/webp',
+  'basemap-light@2x.webp': 'image/webp',
+}
+
+/** Isi file peta profil aktif (jatuh ke file bka kalau profil tidak punya), atau null kalau nama tidak dikenal. */
+export function siteFile(name: string): { body: Buffer; type: string } | null {
+  const type = SITE_FILES[name]
+  if (!type) return null
+  return { body: readRepoFile(profilePath('site', name)), type }
+}
+
 /** Profil aktif, pilihan profil, dan status ganti profil terakhir (dibaca ulang Pengaturan tiap 2 detik saat proses). */
 export async function status() {
   const [active, job] = await Promise.all([repo.activeProfile(), readJob()])
@@ -76,43 +100,21 @@ export async function status() {
 }
 
 /**
- * Minta worker seed ulang dengan profil lain. Web tidak menjalankan seed: status `queued` ditulis ke Redis,
- * perintah dikirim ke worker. Audit ditulis worker sesudah seed (audit_log ikut dikosongkan seed).
+ * Ganti site dari aplikasi dikunci (Abel 21 Des): dulu worker seed ulang di database yang sama, jadi semua data
+ * site sekarang hilang. Sekarang tiap site punya database sendiri dan pindah site lewat `make site-prod SITE=..`
+ * di server (app harus dinyalakan ulang dengan database lain, yang tidak bisa dilakukan web). Perintah worker
+ * `site_profile_switch` dibiarkan untuk status lama, tapi tidak dikirim lagi.
  */
-export async function requestSwitch(profile: SiteProfileId, actor: string) {
+export async function requestSwitch(profile: SiteProfileId, _actor: string): Promise<never> {
   const active = await repo.activeProfile()
   if (profile === active)
     throw new AppError(409, 'SITE_PROFILE_ACTIVE', tr('Profil ini sudah aktif. Pilih profil lain.'))
-  const prev = await readJob()
-  if (siteProfileJobBusy(prev, Date.now()))
-    throw new AppError(
-      409,
-      'SITE_PROFILE_BUSY',
-      tr('Ganti profil site masih berjalan. Tunggu sampai selesai, lalu coba lagi.'),
-    )
-  const job: SiteProfileJob = {
-    state: 'queued',
-    profile,
-    from: active,
-    actor,
-    step: 'queued',
-    message: null,
-    requestedAt: new Date().toISOString(),
-    finishedAt: null,
-  }
-  const r = redis()
-  await r.set(KEYS.siteProfileJob, JSON.stringify(job))
-  const cmd = workerCommandSchema.parse({ cmd: 'site_profile_switch', profile, actor })
-  const receivers = await r.publish(CHANNELS.workerCommand, JSON.stringify(cmd))
-  if (receivers === 0) {
-    // tidak ada worker yang mendengar: status dikembalikan, data tidak berubah
-    if (prev) await r.set(KEYS.siteProfileJob, JSON.stringify(prev))
-    else await r.del(KEYS.siteProfileJob)
-    throw new AppError(
-      503,
-      'WORKER_OFFLINE',
-      tr('Worker tidak jalan, profil tidak diganti. Nyalakan worker (make up atau make dev) lalu coba lagi.'),
-    )
-  }
-  return status()
+  throw new AppError(
+    409,
+    'SITE_PROFILE_LOCKED',
+    tr(
+      'Ganti site sekarang lewat server supaya data site lain tidak hilang. Jalankan make site-prod SITE={0} di server.',
+      profile,
+    ),
+  )
 }
