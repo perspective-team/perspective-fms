@@ -36,7 +36,7 @@ const layer = (layers: LayerSpecification[], id: string) => layers.find((l) => l
 describe('site map layers', () => {
   it('buildStyle falls back to image basemap', () => {
     const s = buildStyle(meta, colors, 'light', false, 12, null)
-    expect(s.sources.basemap).toMatchObject({ type: 'image', url: '/map/light.webp' })
+    expect(s.sources.basemap).toMatchObject({ type: 'image', url: '/api/map/site/light.webp' })
     expect(s.sources.design).toMatchObject({ type: 'geojson' })
     expect(layer(s.layers, 'design-line')).toBeDefined()
   })

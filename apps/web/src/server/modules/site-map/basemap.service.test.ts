@@ -38,6 +38,8 @@ let dir = ''
 beforeEach(async () => {
   dir = await mkdtemp(join(tmpdir(), 'site-maps-web-'))
   process.env.SITE_MAPS_DIR = dir
+  // .env laptop bisa berisi FMS_SITE (make site): file tes ada di akar folder, bukan subfolder site
+  process.env.FMS_SITE = ''
 })
 afterEach(() => {
   vi.clearAllMocks()

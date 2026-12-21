@@ -207,7 +207,7 @@ export function useSiteMeta() {
   return useQuery({
     queryKey: ['site-meta'],
     queryFn: async () => {
-      const res = await fetch('/map/site-meta.json')
+      const res = await fetch('/api/map/site/site-meta.json')
       if (!res.ok) throw new Error('Data peta tidak bisa dimuat')
       return (await res.json()) as SiteMetaLite
     },

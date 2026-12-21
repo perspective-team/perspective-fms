@@ -1,5 +1,6 @@
 import { SIGN_TYPES } from '@fms/shared'
 import { z } from 'zod'
+import { siteLat, siteLon } from '../../site-bounds'
 
 const label = z.string().trim().min(1).max(40)
 const limit = z.number().int().min(5).max(80)
@@ -7,8 +8,8 @@ const direction = z.enum(['forward', 'reverse', 'both'])
 
 /** Aturan per jenis (batas butuh angka, teks butuh isi) dicek di service supaya kodenya jelas. */
 export const createSignSchema = z.object({
-  lon: z.number().min(116.81).max(116.89),
-  lat: z.number().min(-0.65).max(-0.59),
+  lon: siteLon,
+  lat: siteLat,
   signType: z.enum(SIGN_TYPES),
   speedLimitKmh: limit.optional(),
   label: label.optional(),
@@ -46,8 +47,8 @@ export const importSchema = z.object({
         signType: z.enum(SIGN_TYPES).optional(),
         speedLimitKmh: z.number().int().optional(),
         label: z.string().trim().max(40).optional(),
-        lon: z.number().min(116.81).max(116.89),
-        lat: z.number().min(-0.65).max(-0.59),
+        lon: siteLon,
+        lat: siteLat,
       }),
     )
     .min(1)

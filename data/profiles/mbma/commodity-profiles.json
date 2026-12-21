@@ -1,0 +1,32 @@
+{
+  "nickel_mbma": {
+    "label": "Nikel saprolit (MBMA hauling)",
+    "materials": [
+      {
+        "code": "SAP",
+        "name": "Saprolit",
+        "unit": "TON",
+        "unit_label": "ton",
+        "density_t_per_bcm": 1.86,
+        "kind": "product"
+      }
+    ],
+    "waste_material": "SAP",
+    "waste_materials": [],
+    "product_materials": [
+      "SAP"
+    ],
+    "payload_t_per_trip": 46.0,
+    "strip_ratio": {
+      "label": "Stripping ratio",
+      "unit": "ton/ton"
+    },
+    "fuel_ratio_units": {
+      "SAP": "L/ton"
+    },
+    "dump_point_labels": {
+      "SAP": "Stockpile"
+    },
+    "notes": "Data asli MBMA 1 sampai 20 Des 2026, cuma hauling saprolite (EXC 209, 213, 212, 215)."
+  }
+}

@@ -1,7 +1,8 @@
 /**
  * `pnpm seed`: kosongkan tabel lalu isi ulang master, peta, dan (nanti) histori. Aman diulang.
  *   --only=master   hanya master + peta
- *   SITE_PROFILE=wbn  profil site yang di-seed (bka|wbn); kosong = profil yang tersimpan di DB (default bka)
+ *   SITE_PROFILE=wbn  profil site yang di-seed (bka|wbn|mbma); kosong = profil yang tersimpan di DB (default bka)
+ *                     Dengan `FMS_SITE` (database per site, `make site`) profil harus sama dengan site itu.
  * Tahap dicetak ke stdout (`Master & peta:`, `Histori`); worker membacanya untuk progres ganti profil.
  * `pnpm --filter @fms/db user --username=.. --role=.. --name=..`: buat/perbarui satu akun tanpa
  *   mengosongkan apa pun (password dari env FMS_NEW_PASSWORD). Cara pakai lengkap: ./args.ts.
@@ -46,7 +47,14 @@ async function main() {
   const t0 = performance.now()
 
   // profil site: env SITE_PROFILE, kalau kosong profil yang tersimpan di DB (seed ulang tidak mengganti profil)
-  const profile = await activateSiteProfile(sql, process.env.SITE_PROFILE)
+  // database per site: seed profil lain ke database site ini akan menimpa site itu dengan data site lain
+  const own = process.env.FMS_SITE?.trim()
+  const asked = process.env.SITE_PROFILE?.trim()
+  if (own && asked && asked !== own)
+    throw new Error(
+      `SITE_PROFILE=${asked} tapi database aktif milik site ${own}. Pindah dulu: make site SITE=${asked}.`,
+    )
+  const profile = await activateSiteProfile(sql, asked || own)
   console.info(`Profil site: ${profile} (${loadSiteConfig().site.name}, ${siteTimeZone()})`)
 
   const counts = await sql.begin(async (tx) => {

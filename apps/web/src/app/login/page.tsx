@@ -34,7 +34,7 @@ export default async function LoginPage({ searchParams }: PageProps<'/login'>) {
       {/* Peta site sebagai latar: terasa produk tambang, bukan template login */}
       <div aria-hidden className="relative hidden overflow-hidden lg:block">
         <img
-          src="/map/basemap-dark.webp"
+          src="/api/map/site/basemap-dark.webp"
           alt=""
           className="absolute inset-0 size-full object-cover opacity-70"
         />

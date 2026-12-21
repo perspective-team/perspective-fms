@@ -4,8 +4,10 @@
 #   make up-prod -> sama, tapi image app di-pull dari GHCR (dibuat GitHub Actions), tanpa build
 name: perspective-fms
 
+# database site aktif: `make site` mengisi APP_DB (fms_wbn, fms_mbma, ...) dan FMS_SITE di .env. Kosong = POSTGRES_DB
 x-app-env: &app-env
-  DATABASE_URL: postgres://${POSTGRES_USER:-fms}:${POSTGRES_PASSWORD:-fms_dev_pw}@db:5432/${POSTGRES_DB:-fms}?sslmode=disable
+  DATABASE_URL: postgres://${POSTGRES_USER:-fms}:${POSTGRES_PASSWORD:-fms_dev_pw}@db:5432/${APP_DB:-${POSTGRES_DB:-fms}}?sslmode=disable
+  FMS_SITE: ${FMS_SITE:-}
   REDIS_URL: redis://redis:6379
   TZ: UTC
   # folder peta dasar upload (volume site_maps): dipakai web dan mapconv
@@ -59,7 +61,7 @@ services:
     image: ghcr.io/amacneil/dbmate:2
     profiles: ["tools"]
     environment:
-      DATABASE_URL: postgres://${POSTGRES_USER:-fms}:${POSTGRES_PASSWORD:-fms_dev_pw}@db:5432/${POSTGRES_DB:-fms}?sslmode=disable
+      DATABASE_URL: postgres://${POSTGRES_USER:-fms}:${POSTGRES_PASSWORD:-fms_dev_pw}@db:5432/${APP_DB:-${POSTGRES_DB:-fms}}?sslmode=disable
       DBMATE_MIGRATIONS_DIR: /db/migrations
       DBMATE_NO_DUMP_SCHEMA: "true"
     volumes:

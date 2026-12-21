@@ -117,6 +117,10 @@ export type SimUnit = {
   pendingDump?: { orderId: number; node: string } | null
   ishomaGroup: 0 | 1
   ishomaPending: boolean
+  /** sedang ke / di Parkir Unit untuk Standby (`schedule.standby_at_park`): alasan yang dicatat saat tiba */
+  parkReason?: string | null
+  /** lama Standby setelah tiba di parkir (ms); kosong = sampai dilepas (akhir jendela ISHOMA) */
+  parkHoldMs?: number
   lastEmit: number
   emitOffset: number
   /** sampel tertahan saat sinyal hilang (dikirim belakangan dengan ts asli) */
@@ -765,6 +769,8 @@ export class SimEngine {
   }
 
   private resumeWork(u: SimUnit) {
+    u.parkReason = null
+    u.parkHoldMs = undefined
     u.phase = u.resume ?? (u.behavior === 'truck' ? 'to_loader' : u.behavior === 'patrol' ? 'patrol' : 'work')
     u.resume = null
     u.phaseUntil = 0
@@ -845,8 +851,9 @@ export class SimEngine {
         if (u.phase === 'parked' || u.phase === 'breakdown') continue
         // unit bertablet: serah terima lewat login tablet operator asli, bukan jeda otomatis
         if (u.tablet) continue
-        // serah terima di tempat (hot seat) + P2H: standby S04 30 menit
-        this.interrupt(u, 'shift_start', t + 30 * MIN)
+        // serah terima di parkir (site jalan panjang, truk kosong) atau di tempat (hot seat) + P2H: standby S04 30 menit
+        if (this.standbyAtPark(u)) this.parkForStandby(u, 'S04', 30 * MIN)
+        else this.interrupt(u, 'shift_start', t + 30 * MIN)
       }
     }
     // ISHOMA bergilir per grup, jam mulai dari versi jadwal yang berlaku untuk shift ini
@@ -867,7 +874,8 @@ export class SimEngine {
       const inWindow = open && rel >= groupStart && rel < groupStart + ish.duration_min
       if (inWindow && u.phase !== 'ishoma' && !u.ishomaPending && rel - groupStart < 2) u.ishomaPending = true
       if (!inWindow) u.ishomaPending = false
-      if (!inWindow && u.phase === 'ishoma') {
+      const parkBreak = u.parkReason === 'S03' && (u.phase === 'standby' || u.phase === 'travel')
+      if (!inWindow && (u.phase === 'ishoma' || parkBreak)) {
         u.ishomaPending = false
         this.setOpStatus(u, 'operating', null)
         this.resumeWork(u)
@@ -1066,6 +1074,10 @@ export class SimEngine {
     }
     if (u.ishomaPending && this.safeToBreak(u)) {
       u.ishomaPending = false
+      if (this.standbyAtPark(u)) {
+        this.parkForStandby(u, 'S03', null)
+        return
+      }
       this.interrupt(u, 'ishoma', Number.POSITIVE_INFINITY)
       this.setOpStatus(u, 'standby', 'S03')
       return
@@ -1090,6 +1102,23 @@ export class SimEngine {
           return this.updateTruck(u, dt, leader)
         return
     }
+  }
+
+  /** Truk kosong di site `schedule.standby_at_park`: Standby (ISHOMA, serah terima) di Parkir Unit, bukan di jalan. */
+  private standbyAtPark(u: SimUnit): boolean {
+    return (
+      this.world.cfg.schedule.standby_at_park === true &&
+      u.behavior === 'truck' &&
+      !u.loaded &&
+      this.world.graph.nodes.has('PARK')
+    )
+  }
+
+  /** Jalan ke PARK (status tetap Operasi selama jalan), Standby `reason` saat tiba (lihat `arrive`). */
+  private parkForStandby(u: SimUnit, reason: string, holdMs: number | null) {
+    u.parkReason = reason
+    u.parkHoldMs = holdMs ?? undefined
+    this.goTo(u, 'PARK', 'standby')
   }
 
   private safeToBreak(u: SimUnit) {
@@ -1728,7 +1757,10 @@ export class SimEngine {
     // truk kosong yang tiba: Lanjut kerja / Mulai kerja berangkat ke alat muat, bukan fase lama sebelum perintah
     if (onArrive === 'standby' && u.behavior === 'truck' && !u.loaded) u.resume = null
     if (u.phase === 'parked') u.ignition = u.cls === 'light_vehicle'
-    if (onArrive === 'standby' && isHauler(u.cls)) this.setOpStatus(u, 'standby', 'S06')
+    if (onArrive === 'standby' && isHauler(u.cls)) this.setOpStatus(u, 'standby', u.parkReason ?? 'S06')
+    // Standby di parkir dengan batas waktu (serah terima shift): lanjut kerja sendiri sesudahnya
+    if (u.parkReason && u.parkHoldMs !== undefined && u.phase === 'standby')
+      u.phaseUntil = this.simTime + u.parkHoldMs
   }
 
   // ------------------------------------------------------------------ BBM

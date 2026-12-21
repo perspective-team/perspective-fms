@@ -1,0 +1,92 @@
+{
+  "models": [
+    {
+      "id": "DTS",
+      "cls": "dump_truck",
+      "brand": "Generik",
+      "model": "Dump truck saprolite 46 t (DTS)",
+      "icon": "dump_truck_mid",
+      "type_unit": "DTS",
+      "tank_l": 400,
+      "fuel": {
+        "working_lph": 18.0,
+        "idle_lph": 3.5,
+        "max_lph": 28.0,
+        "return_ratio": 0.5
+      },
+      "fuel_basis": "perkiraan (data BBM klien per shift, tanpa flow meter)",
+      "rated_payload_t": 46.0,
+      "payload": {
+        "SAP": 46.0
+      },
+      "payload_unit": {
+        "SAP": "TON"
+      },
+      "payload_source": "nominal",
+      "speed": {
+        "loaded_flat": 30,
+        "loaded_up8": 12,
+        "empty_flat": 40,
+        "empty_up8": 20,
+        "down_loaded_max": 25,
+        "down_empty_max": 35
+      },
+      "dump_s": 60
+    },
+    {
+      "id": "DTSA",
+      "cls": "dump_truck",
+      "brand": "Generik",
+      "model": "Dump truck saprolite 46.2 t (DTSA)",
+      "icon": "dump_truck_mid",
+      "type_unit": "DTSA",
+      "tank_l": 400,
+      "fuel": {
+        "working_lph": 18.0,
+        "idle_lph": 3.5,
+        "max_lph": 28.0,
+        "return_ratio": 0.5
+      },
+      "fuel_basis": "perkiraan (data BBM klien per shift, tanpa flow meter)",
+      "rated_payload_t": 46.2,
+      "payload": {
+        "SAP": 46.2
+      },
+      "payload_unit": {
+        "SAP": "TON"
+      },
+      "payload_source": "nominal",
+      "speed": {
+        "loaded_flat": 30,
+        "loaded_up8": 12,
+        "empty_flat": 40,
+        "empty_up8": 20,
+        "down_loaded_max": 25,
+        "down_empty_max": 35
+      },
+      "dump_s": 60
+    },
+    {
+      "id": "EXC",
+      "cls": "excavator",
+      "brand": "Generik",
+      "model": "Excavator (ukuran tidak tercatat)",
+      "icon": "excavator",
+      "type_unit": "EXC",
+      "tank_l": 600,
+      "fuel": {
+        "working_lph": 25.0,
+        "idle_lph": 5.0,
+        "max_lph": 38.0,
+        "return_ratio": 0.5
+      },
+      "fuel_basis": "perkiraan",
+      "bucket_m3": 2.0,
+      "cycle_s": 22,
+      "passes": {
+        "DTS": 4,
+        "DTSA": 4
+      }
+    }
+  ]
+}

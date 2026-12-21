@@ -1,0 +1,255 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "J_BR1",
+        "kind": "junction",
+        "name": "Simpang Pit BR1",
+        "elev": 60.0
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          121.870693,
+          -2.97073
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "J_TSP",
+        "kind": "junction",
+        "name": "Simpang TSP 15K",
+        "elev": 45.0
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          121.96851,
+          -2.920294
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "J_IMIP",
+        "kind": "checkpoint",
+        "name": "Gerbang IMIP",
+        "elev": 8.0
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          122.147122,
+          -2.868397
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "LP209",
+        "kind": "loading_point",
+        "name": "Front EXC 209 (Pit BR1)",
+        "elev": 70.0,
+        "material": "SAP"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          121.858945,
+          -2.986811
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "LP213",
+        "kind": "loading_point",
+        "name": "Front EXC 213 (Pit DS)",
+        "elev": 65.0,
+        "material": "SAP"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          121.906175,
+          -3.030667
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "DP_TSP",
+        "kind": "dump_point",
+        "name": "Dumping TSP 15K",
+        "elev": 44.0,
+        "material": "SAP"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          121.964674,
+          -2.929797
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "LP212",
+        "kind": "loading_point",
+        "name": "Front EXC 212 (TSP 15K)",
+        "elev": 44.0,
+        "material": "SAP"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          121.971387,
+          -2.931746
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "LP215",
+        "kind": "loading_point",
+        "name": "Front EXC 215 (TSP 15K)",
+        "elev": 44.0,
+        "material": "SAP"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          121.975702,
+          -2.927848
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "DP_IMIP",
+        "kind": "dump_point",
+        "name": "Dumping IMIP",
+        "elev": 6.0,
+        "material": "SAP"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          122.156711,
+          -2.874001
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "J_FAC",
+        "kind": "junction",
+        "name": "Simpang Mess & Workshop",
+        "elev": 46.0
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          121.961898,
+          -2.91927
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "WS",
+        "kind": "facility",
+        "name": "Workshop",
+        "elev": 46.0,
+        "facility": "workshop"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          121.957721,
+          -2.912254
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "FS",
+        "kind": "facility",
+        "name": "Fuel Station",
+        "elev": 46.0,
+        "facility": "fuel_station"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          121.963235,
+          -2.910792
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "PARK",
+        "kind": "facility",
+        "name": "Parkir Unit",
+        "elev": 46.0,
+        "facility": "parking"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          121.955324,
+          -2.91664
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "OFF",
+        "kind": "facility",
+        "name": "Mess STM & Control Room",
+        "elev": 47.0,
+        "facility": "office"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          121.960119,
+          -2.908843
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "PIT_BR23",
+        "kind": "pit_exit",
+        "name": "Mulut Pit BR 23",
+        "elev": 75.0
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          121.827538,
+          -3.000699
+        ]
+      }
+    }
+  ]
+}

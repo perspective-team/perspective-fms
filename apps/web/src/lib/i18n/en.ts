@@ -3310,6 +3310,12 @@ export const EN: Record<string, string> = {
   Baik: 'Good',
   Rusak: 'Faulty',
   'Control room': 'Control room',
+  'File peta': 'Map file',
+  // satu database per site (Abel 21 Des)
+  'Tiap site punya database sendiri. Pindah site lewat perintah di server, data site lain tidak hilang. Cuma terlihat oleh developer.':
+    'Each site has its own database. Switch sites with a command on the server, other sites keep their data. Visible to developers only.',
+  'Ganti site sekarang lewat server supaya data site lain tidak hilang. Jalankan make site-prod SITE={0} di server.':
+    'Switch sites on the server so other sites keep their data. Run make site-prod SITE={0} on the server.',
   // HM ketik lagi, terisi HM sistem (Abel 16 Des)
   'Isi HM awal dulu.': 'Enter the start HM first.',
   'Cek unit sebelum jalan. Pilih centang kalau aman, X kalau tidak aman dan tulis alasannya. Lalu isi HM awal.':

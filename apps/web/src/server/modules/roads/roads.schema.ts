@@ -1,11 +1,12 @@
 import { WAYPOINT_COLORS } from '@fms/shared'
 import { z } from 'zod'
+import { siteLat, siteLon } from '../../site-bounds'
 
 export const ROAD_KINDS = ['haul', 'rim', 'ramp', 'dump_ramp', 'access'] as const
 
 // batas site (site-meta.json bounds) + sedikit kelonggaran, sama dengan geofence
-const lon = z.number().min(116.81).max(116.89)
-const lat = z.number().min(-0.65).max(-0.59)
+const lon = siteLon
+const lat = siteLat
 
 export const createRoadSchema = z.object({
   roadCode: z
