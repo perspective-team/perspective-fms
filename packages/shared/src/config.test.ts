@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { loadSiteConfig, resolveRepoPath, siteMapsDir } from './config'
 
 describe('loadSiteConfig', () => {
@@ -16,9 +16,16 @@ describe('loadSiteConfig', () => {
 
 describe('siteMapsDir', () => {
   const asli = process.env.SITE_MAPS_DIR
+  const asliSite = process.env.FMS_SITE
+  // .env laptop bisa berisi FMS_SITE (make site): tes default tanpa site aktif
+  beforeEach(() => {
+    process.env.FMS_SITE = ''
+  })
   afterEach(() => {
     if (asli === undefined) delete process.env.SITE_MAPS_DIR
     else process.env.SITE_MAPS_DIR = asli
+    if (asliSite === undefined) delete process.env.FMS_SITE
+    else process.env.FMS_SITE = asliSite
   })
 
   it('default ke data/local/site-maps di root repo', () => {
@@ -29,5 +36,11 @@ describe('siteMapsDir', () => {
   it('env SITE_MAPS_DIR menang', () => {
     process.env.SITE_MAPS_DIR = '/data/site-maps'
     expect(siteMapsDir()).toBe('/data/site-maps')
+  })
+
+  it('FMS_SITE (make site) menambah subfolder site', () => {
+    process.env.SITE_MAPS_DIR = '/data/site-maps'
+    process.env.FMS_SITE = 'mbma'
+    expect(siteMapsDir()).toBe('/data/site-maps/mbma')
   })
 })

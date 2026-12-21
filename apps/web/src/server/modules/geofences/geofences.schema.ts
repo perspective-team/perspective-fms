@@ -1,6 +1,7 @@
 import { URGENT_TARGET_UNITS } from '@fms/domain'
 import { UNIT_ID_RE } from '@fms/shared'
 import { z } from 'zod'
+import { siteLat, siteLon } from '../../site-bounds'
 
 export const GEOFENCE_TYPES = [
   'loading',
@@ -26,8 +27,8 @@ export const ID_PREFIX: Record<(typeof GEOFENCE_TYPES)[number], string> = {
 export const geofenceIdSchema = z.string().regex(/^GF-[A-Z0-9-]+$/, 'ID geofence tidak valid')
 
 // batas site (site-meta.json bounds) + sedikit kelonggaran
-const lon = z.number().min(116.81).max(116.89)
-const lat = z.number().min(-0.65).max(-0.59)
+const lon = siteLon
+const lat = siteLat
 const position = z.tuple([lon, lat])
 
 const ringSchema = z

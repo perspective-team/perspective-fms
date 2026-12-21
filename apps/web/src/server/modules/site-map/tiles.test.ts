@@ -27,6 +27,8 @@ function mbtiles(path: string, tile: Uint8Array) {
 beforeAll(async () => {
   dir = await mkdtemp(join(tmpdir(), 'site-maps-tiles-'))
   process.env.SITE_MAPS_DIR = dir
+  // .env laptop bisa berisi FMS_SITE (make site): file tes ada di akar folder, bukan subfolder site
+  process.env.FMS_SITE = ''
   await mkdir(join(dir, 'tiles'))
   mbtiles(join(dir, 'tiles', 'BM-9001.mbtiles'), TILE)
 })

@@ -18,6 +18,7 @@ export function iconKindFor(id: string): string {
   if (id.startsWith('DT-2')) return 'dump_truck_mid'
   if (id.startsWith('DT-3')) return 'dump_truck_onroad'
   if (id.startsWith('ADT') || id.startsWith('DTH')) return 'dump_truck_mid' // profil nikel (ADT 117, DTH 1113)
+  if (id.startsWith('DTS')) return 'dump_truck_mid' // profil MBMA (DTS 481, DTSA 699)
   if (id.startsWith('EX')) return 'excavator'
   if (id.startsWith('DZ') || id.startsWith('BD ')) return 'dozer'
   if (id.startsWith('GR') || id.startsWith('MG ')) return 'grader'

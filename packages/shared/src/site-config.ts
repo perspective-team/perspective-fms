@@ -42,6 +42,11 @@ export const siteConfigSchema = z.object({
       }),
     ),
     effective_hours_plan: z.number(),
+    /**
+     * Simulator: truk kosong yang ISHOMA atau serah terima shift jalan dulu ke Parkir Unit (node PARK), bukan berhenti
+     * di bahu jalan. Untuk site jalan hauling panjang (MBMA). Kosong = berhenti di tempat seperti bka/wbn.
+     */
+    standby_at_park: z.boolean().optional(),
   }),
   targets: z.object({
     per_shift: z.record(z.string(), z.number()),

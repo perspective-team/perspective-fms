@@ -1,0 +1,29 @@
+{
+  "note": "Nama asli MBMA -> id peta. Dibuat tools/mbma/build_mbma.py.",
+  "pit": {
+    "BR1": "PIT-BR1",
+    "DS": "PIT-DS",
+    "TSP15": "TSP-15"
+  },
+  "loading": {
+    "by_pit": {
+      "BR1": "GF-LZ-EXC209",
+      "DS": "GF-LZ-EXC213",
+      "TSP15": "GF-LZ-EXC212"
+    },
+    "by_loader": {
+      "EXC 209": "GF-LZ-EXC209",
+      "EXC 213": "GF-LZ-EXC213",
+      "EXC 212": "GF-LZ-EXC212",
+      "EXC 215": "GF-LZ-EXC215"
+    }
+  },
+  "dump": {
+    "TSP_15": "GF-DZ-TSP15",
+    "IMIP": "GF-DZ-IMIP"
+  },
+  "dump_rule": {
+    "TSP_15": "internal",
+    "IMIP": "eksternal"
+  }
+}

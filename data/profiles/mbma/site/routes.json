@@ -1,0 +1,256 @@
+{
+  "routes": [
+    {
+      "id": "R-F1-HAUL",
+      "fleet": "F1",
+      "kind": "haul",
+      "name": "Front EXC 209 (Pit BR1) ke Dumping TSP 15K",
+      "from_node": "LP209",
+      "to_node": "DP_TSP",
+      "nodes": [
+        "LP209",
+        "J_BR1",
+        "J_FAC",
+        "J_TSP",
+        "DP_TSP"
+      ],
+      "edges": [
+        {
+          "edge": "E03",
+          "dir": "reverse"
+        },
+        {
+          "edge": "E01",
+          "dir": "forward"
+        },
+        {
+          "edge": "E10",
+          "dir": "forward"
+        },
+        {
+          "edge": "E06",
+          "dir": "forward"
+        }
+      ],
+      "length_m": 18152.4
+    },
+    {
+      "id": "R-F1-RETURN",
+      "fleet": "F1",
+      "kind": "return",
+      "name": "Dumping TSP 15K ke Front EXC 209 (Pit BR1)",
+      "from_node": "DP_TSP",
+      "to_node": "LP209",
+      "nodes": [
+        "DP_TSP",
+        "J_TSP",
+        "J_FAC",
+        "J_BR1",
+        "LP209"
+      ],
+      "edges": [
+        {
+          "edge": "E06",
+          "dir": "reverse"
+        },
+        {
+          "edge": "E10",
+          "dir": "reverse"
+        },
+        {
+          "edge": "E01",
+          "dir": "reverse"
+        },
+        {
+          "edge": "E03",
+          "dir": "forward"
+        }
+      ],
+      "length_m": 18152.4
+    },
+    {
+      "id": "R-F2-HAUL",
+      "fleet": "F2",
+      "kind": "haul",
+      "name": "Front EXC 213 (Pit DS) ke Dumping TSP 15K",
+      "from_node": "LP213",
+      "to_node": "DP_TSP",
+      "nodes": [
+        "LP213",
+        "J_BR1",
+        "J_FAC",
+        "J_TSP",
+        "DP_TSP"
+      ],
+      "edges": [
+        {
+          "edge": "E04",
+          "dir": "reverse"
+        },
+        {
+          "edge": "E01",
+          "dir": "forward"
+        },
+        {
+          "edge": "E10",
+          "dir": "forward"
+        },
+        {
+          "edge": "E06",
+          "dir": "forward"
+        }
+      ],
+      "length_m": 23717.1
+    },
+    {
+      "id": "R-F2-RETURN",
+      "fleet": "F2",
+      "kind": "return",
+      "name": "Dumping TSP 15K ke Front EXC 213 (Pit DS)",
+      "from_node": "DP_TSP",
+      "to_node": "LP213",
+      "nodes": [
+        "DP_TSP",
+        "J_TSP",
+        "J_FAC",
+        "J_BR1",
+        "LP213"
+      ],
+      "edges": [
+        {
+          "edge": "E06",
+          "dir": "reverse"
+        },
+        {
+          "edge": "E10",
+          "dir": "reverse"
+        },
+        {
+          "edge": "E01",
+          "dir": "reverse"
+        },
+        {
+          "edge": "E04",
+          "dir": "forward"
+        }
+      ],
+      "length_m": 23717.1
+    },
+    {
+      "id": "R-F3-HAUL",
+      "fleet": "F3",
+      "kind": "haul",
+      "name": "Front EXC 212 (TSP 15K) ke Dumping IMIP",
+      "from_node": "LP212",
+      "to_node": "DP_IMIP",
+      "nodes": [
+        "LP212",
+        "J_TSP",
+        "J_IMIP",
+        "DP_IMIP"
+      ],
+      "edges": [
+        {
+          "edge": "E07",
+          "dir": "reverse"
+        },
+        {
+          "edge": "E02",
+          "dir": "forward"
+        },
+        {
+          "edge": "E09",
+          "dir": "forward"
+        }
+      ],
+      "length_m": 25012.0
+    },
+    {
+      "id": "R-F3-RETURN",
+      "fleet": "F3",
+      "kind": "return",
+      "name": "Dumping IMIP ke Front EXC 212 (TSP 15K)",
+      "from_node": "DP_IMIP",
+      "to_node": "LP212",
+      "nodes": [
+        "DP_IMIP",
+        "J_IMIP",
+        "J_TSP",
+        "LP212"
+      ],
+      "edges": [
+        {
+          "edge": "E09",
+          "dir": "reverse"
+        },
+        {
+          "edge": "E02",
+          "dir": "reverse"
+        },
+        {
+          "edge": "E07",
+          "dir": "forward"
+        }
+      ],
+      "length_m": 25012.0
+    },
+    {
+      "id": "R-F4-HAUL",
+      "fleet": "F4",
+      "kind": "haul",
+      "name": "Front EXC 215 (TSP 15K) ke Dumping IMIP",
+      "from_node": "LP215",
+      "to_node": "DP_IMIP",
+      "nodes": [
+        "LP215",
+        "J_TSP",
+        "J_IMIP",
+        "DP_IMIP"
+      ],
+      "edges": [
+        {
+          "edge": "E08",
+          "dir": "reverse"
+        },
+        {
+          "edge": "E02",
+          "dir": "forward"
+        },
+        {
+          "edge": "E09",
+          "dir": "forward"
+        }
+      ],
+      "length_m": 24871.1
+    },
+    {
+      "id": "R-F4-RETURN",
+      "fleet": "F4",
+      "kind": "return",
+      "name": "Dumping IMIP ke Front EXC 215 (TSP 15K)",
+      "from_node": "DP_IMIP",
+      "to_node": "LP215",
+      "nodes": [
+        "DP_IMIP",
+        "J_IMIP",
+        "J_TSP",
+        "LP215"
+      ],
+      "edges": [
+        {
+          "edge": "E09",
+          "dir": "reverse"
+        },
+        {
+          "edge": "E02",
+          "dir": "reverse"
+        },
+        {
+          "edge": "E08",
+          "dir": "forward"
+        }
+      ],
+      "length_m": 24871.1
+    }
+  ]
+}

@@ -1,5 +1,6 @@
 import { ORDER_KINDS, UNIT_ID_RE } from '@fms/shared'
 import { z } from 'zod'
+import { siteLat, siteLon } from '../../site-bounds'
 import { geofenceIdSchema } from '../geofences/geofences.schema'
 
 export const unitIdSchema = z.string().regex(UNIT_ID_RE, 'Kode unit tidak valid')
@@ -15,8 +16,8 @@ export const createOrderSchema = z
       .regex(/^S\d{2}$/)
       .optional(),
     nodeId: z.string().max(20).optional(),
-    lon: z.number().min(116.8).max(116.9).optional(),
-    lat: z.number().min(-0.65).max(-0.59).optional(),
+    lon: siteLon.optional(),
+    lat: siteLat.optional(),
     label: z.string().max(80).optional(),
     note: z.string().trim().max(300).optional(),
     routeId: z

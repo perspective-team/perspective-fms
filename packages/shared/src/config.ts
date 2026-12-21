@@ -27,6 +27,12 @@ export function resolveRepoPath(relPath: string): string {
   )
 }
 
+/** Isi mentah file di repo (gambar peta dan sejenisnya). Sengaja di sini, bukan di apps/web: baca file dengan path
+ * dinamis di kode Next membuat Turbopack dev memantau seluruh repo dan me-reload halaman terus. */
+export function readRepoFile(relPath: string): Buffer {
+  return readFileSync(resolveRepoPath(relPath))
+}
+
 export function readJsonFile<T = unknown>(relPath: string): T {
   const full = resolveRepoPath(relPath)
   const hit = cache.get(full)
@@ -85,9 +91,13 @@ export function loadSiteConfig(id?: SiteProfileId): SiteConfig {
 /**
  * Folder peta dasar upload (`uploads/`, `tiles/`, `tmp/`). Docker: `SITE_MAPS_DIR=/data/site-maps` (volume
  * `site_maps`). Kosong (develop di laptop) = `data/local/site-maps` di root repo, yang di-mount ke mapconv.
+ * `FMS_SITE` diisi `make site`: tiap site punya subfolder sendiri (`<dir>/wbn`, `<dir>/mbma`), karena mapconv
+ * menghapus file yang tidak punya baris di database site aktif. Kosong = folder akar (sebelum ada `make site`).
  */
 export function siteMapsDir(): string {
-  return process.env.SITE_MAPS_DIR || resolveRepoPath('data/local/site-maps')
+  const base = process.env.SITE_MAPS_DIR || resolveRepoPath('data/local/site-maps')
+  const site = process.env.FMS_SITE?.trim()
+  return site ? `${base}/${site}` : base
 }
 
 /** Kosongkan cache (dipakai test dan reset demo). */

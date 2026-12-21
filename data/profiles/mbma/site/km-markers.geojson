@@ -1,0 +1,651 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "KM-HR-0000",
+        "road": "HR-01",
+        "km": 0.0,
+        "label": "KM 0",
+        "major": true
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          121.870693,
+          -2.97073
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "KM-HR-0010",
+        "road": "HR-01",
+        "km": 1.0,
+        "label": "KM 1",
+        "major": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          121.87269,
+          -2.961913
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "KM-HR-0020",
+        "road": "HR-01",
+        "km": 2.0,
+        "label": "KM 2",
+        "major": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          121.875471,
+          -2.953316
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "KM-HR-0030",
+        "road": "HR-01",
+        "km": 3.0,
+        "label": "KM 3",
+        "major": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          121.878684,
+          -2.944869
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "KM-HR-0040",
+        "road": "HR-01",
+        "km": 4.0,
+        "label": "KM 4",
+        "major": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          121.881665,
+          -2.936341
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "KM-HR-0050",
+        "road": "HR-01",
+        "km": 5.0,
+        "label": "KM 5",
+        "major": true
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          121.883872,
+          -2.927597
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "KM-HR-0060",
+        "road": "HR-01",
+        "km": 6.0,
+        "label": "KM 6",
+        "major": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          121.890533,
+          -2.921779
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "KM-HR-0070",
+        "road": "HR-01",
+        "km": 7.0,
+        "label": "KM 7",
+        "major": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          121.899033,
+          -2.918864
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "KM-HR-0080",
+        "road": "HR-01",
+        "km": 8.0,
+        "label": "KM 8",
+        "major": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          121.90786,
+          -2.917137
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "KM-HR-0090",
+        "road": "HR-01",
+        "km": 9.0,
+        "label": "KM 9",
+        "major": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          121.916743,
+          -2.915715
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "KM-HR-0100",
+        "road": "HR-01",
+        "km": 10.0,
+        "label": "KM 10",
+        "major": true
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          121.925681,
+          -2.914739
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "KM-HR-0110",
+        "road": "HR-01",
+        "km": 11.0,
+        "label": "KM 11",
+        "major": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          121.934664,
+          -2.914996
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "KM-HR-0120",
+        "road": "HR-01",
+        "km": 12.0,
+        "label": "KM 12",
+        "major": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          121.943581,
+          -2.916176
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "KM-HR-0130",
+        "road": "HR-01",
+        "km": 13.0,
+        "label": "KM 13",
+        "major": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          121.952463,
+          -2.917606
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "KM-HR-0140",
+        "road": "HR-01",
+        "km": 14.0,
+        "label": "KM 14",
+        "major": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          121.961323,
+          -2.919154
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "KM-HR-0150",
+        "road": "HR-02",
+        "km": 15.0,
+        "label": "KM 15",
+        "major": true
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          121.97022,
+          -2.920436
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "KM-HR-0160",
+        "road": "HR-02",
+        "km": 16.0,
+        "label": "KM 16",
+        "major": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          121.979207,
+          -2.92076
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "KM-HR-0170",
+        "road": "HR-02",
+        "km": 17.0,
+        "label": "KM 17",
+        "major": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          121.988202,
+          -2.92077
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "KM-HR-0180",
+        "road": "HR-02",
+        "km": 18.0,
+        "label": "KM 18",
+        "major": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          121.997194,
+          -2.920547
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "KM-HR-0190",
+        "road": "HR-02",
+        "km": 19.0,
+        "label": "KM 19",
+        "major": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          122.006174,
+          -2.920026
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "KM-HR-0200",
+        "road": "HR-02",
+        "km": 20.0,
+        "label": "KM 20",
+        "major": true
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          122.015138,
+          -2.919275
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "KM-HR-0210",
+        "road": "HR-02",
+        "km": 21.0,
+        "label": "KM 21",
+        "major": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          122.024078,
+          -2.918283
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "KM-HR-0220",
+        "road": "HR-02",
+        "km": 22.0,
+        "label": "KM 22",
+        "major": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          122.03303,
+          -2.917404
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "KM-HR-0230",
+        "road": "HR-02",
+        "km": 23.0,
+        "label": "KM 23",
+        "major": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          122.041525,
+          -2.914722
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "KM-HR-0240",
+        "road": "HR-02",
+        "km": 24.0,
+        "label": "KM 24",
+        "major": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          122.046187,
+          -2.90712
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "KM-HR-0250",
+        "road": "HR-02",
+        "km": 25.0,
+        "label": "KM 25",
+        "major": true
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          122.05092,
+          -2.899445
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "KM-HR-0260",
+        "road": "HR-02",
+        "km": 26.0,
+        "label": "KM 26",
+        "major": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          122.056862,
+          -2.892679
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "KM-HR-0270",
+        "road": "HR-02",
+        "km": 27.0,
+        "label": "KM 27",
+        "major": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          122.063579,
+          -2.886668
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "KM-HR-0280",
+        "road": "HR-02",
+        "km": 28.0,
+        "label": "KM 28",
+        "major": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          122.070928,
+          -2.881468
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "KM-HR-0290",
+        "road": "HR-02",
+        "km": 29.0,
+        "label": "KM 29",
+        "major": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          122.078969,
+          -2.877423
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "KM-HR-0300",
+        "road": "HR-02",
+        "km": 30.0,
+        "label": "KM 30",
+        "major": true
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          122.087078,
+          -2.873512
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "KM-HR-0310",
+        "road": "HR-02",
+        "km": 31.0,
+        "label": "KM 31",
+        "major": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          122.094569,
+          -2.868526
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "KM-HR-0320",
+        "road": "HR-02",
+        "km": 32.0,
+        "label": "KM 32",
+        "major": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          122.101982,
+          -2.863424
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "KM-HR-0330",
+        "road": "HR-02",
+        "km": 33.0,
+        "label": "KM 33",
+        "major": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          122.110364,
+          -2.860188
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "KM-HR-0340",
+        "road": "HR-02",
+        "km": 34.0,
+        "label": "KM 34",
+        "major": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          122.119292,
+          -2.859471
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "KM-HR-0350",
+        "road": "HR-02",
+        "km": 35.0,
+        "label": "KM 35",
+        "major": true
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          122.128166,
+          -2.860905
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "KM-HR-0360",
+        "road": "HR-02",
+        "km": 36.0,
+        "label": "KM 36",
+        "major": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          122.136864,
+          -2.863202
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "KM-HR-0370",
+        "road": "HR-02",
+        "km": 37.0,
+        "label": "KM 37",
+        "major": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          122.14491,
+          -2.867188
+        ]
+      }
+    }
+  ]
+}

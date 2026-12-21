@@ -7,7 +7,8 @@ COMPOSE := docker compose
 export
 
 .PHONY: help infra up up-prod dev mapconv mapconv-test down restart logs ps psql redis-cli migrate migrate-status migrate-new \
-        db-reset seed seed-prod user-add user-add-prod reset lan-ip capture check sim-check site-data wbn-data
+        db-reset seed seed-prod user-add user-add-prod reset lan-ip capture check sim-check site-data wbn-data \
+        site site-prod
 
 help: ## Daftar perintah
 	@grep -hE '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[1m%-15s\033[0m %s\n", $$1, $$2}'
@@ -61,8 +62,8 @@ logs: ## Liat log semua container (Ctrl+C buat keluar)
 ps: ## Status container
 	$(COMPOSE) --profile app ps
 
-psql: ## Masuk ke database (psql)
-	$(COMPOSE) exec db psql -U $(POSTGRES_USER) -d $(POSTGRES_DB)
+psql: ## Masuk ke database site aktif (psql)
+	$(COMPOSE) exec db psql -U $(POSTGRES_USER) -d $(or $(APP_DB),$(POSTGRES_DB))
 
 redis-cli: ## Masuk ke Redis
 	$(COMPOSE) exec redis redis-cli
@@ -86,11 +87,20 @@ db-reset: ## HAPUS database (volume) lalu bikin ulang + migrate. Data hilang!
 # (`restart` diam aja kalau container-nya belum ada). Mode `make dev`: restart sendiri (Ctrl+C, make dev).
 # Profil site: `SITE_PROFILE=wbn make seed` (bka batubara / wbn nikel). Kosong = profil yang tersimpan di DB
 # (default bka), jadi seed ulang tidak mengganti profil. Developer juga bisa ganti dari Pengaturan > Umum.
-seed: infra ## Isi master data, peta, histori 30 hari (laptop, butuh Node). Data lama hilang!
+# Tiap site punya database sendiri (fms_wbn, fms_mbma, ...): `make site SITE=mbma` pindah site tanpa menghapus data
+# site lain. Pertama kali: database lama `fms` diberi nama site-nya. `SITE_PROFILE` di seed harus sama dengan
+# site aktif (FMS_SITE di .env). Lihat docs/09-deploy.md bagian Ganti site.
+site: ## Laptop: pindah site aktif, data site lain tetap: make site SITE=mbma
+	@scripts/site.sh "$(SITE)" dev
+
+site-prod: ## Server: pindah site aktif lewat image worker, app nyala lagi: make site-prod SITE=mbma
+	@scripts/site.sh "$(SITE)" prod
+
+seed: infra ## Isi master data, peta, histori 30 hari site aktif (laptop, butuh Node). Data site ini hilang!
 	pnpm seed
 	$(COMPOSE) --profile app restart worker simulator web
 
-seed-prod: infra ## Server: seed lewat image worker (tanpa Node). Data lama hilang!
+seed-prod: infra ## Server: seed site aktif lewat image worker (tanpa Node). Data site ini hilang!
 	$(COMPOSE) --profile app run --rm $(if $(SITE_PROFILE),-e SITE_PROFILE=$(SITE_PROFILE)) worker node dist/seed.js
 	$(COMPOSE) --profile app restart worker simulator web
 

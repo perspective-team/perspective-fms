@@ -1,12 +1,14 @@
 /**
  * Profil site: set data master + peta yang dipakai seed, worker, simulator, dan web.
- * `bka` = Site Bukit Arang (batubara, fiktif, default), `wbn` = nikel WBN (data asli klien).
- * Profil aktif disimpan di `site_setting` key `site_profile` ({ id }); tidak ada baris = `bka`.
+ * `bka` = Site Bukit Arang (batubara, fiktif, default), `wbn` = nikel WBN (data asli klien), `mbma` = site MBMA
+ * (sementara data dummy bka, peta klien menyusul). Profil aktif disimpan di `site_setting` key `site_profile`
+ * ({ id }); tidak ada baris = `bka`. Sejak 21 Des tiap site punya database sendiri (`make site`), jadi pindah site
+ * tidak menghapus data site lain.
  * Isomorfik (tanpa IO). Path file dan profil aktif proses ada di `./config` (server).
  */
 import { z } from 'zod'
 
-export const SITE_PROFILES = ['bka', 'wbn'] as const
+export const SITE_PROFILES = ['bka', 'wbn', 'mbma'] as const
 export type SiteProfileId = (typeof SITE_PROFILES)[number]
 export const DEFAULT_SITE_PROFILE: SiteProfileId = 'bka'
 
@@ -17,6 +19,7 @@ export const DEFAULT_SITE_PROFILE: SiteProfileId = 'bka'
 export const SITE_PROFILE_DIRS: Record<SiteProfileId, { master: string; site: string }> = {
   bka: { master: 'data/master', site: 'data/site' },
   wbn: { master: 'data/profiles/wbn', site: 'data/profiles/wbn/site' },
+  mbma: { master: 'data/profiles/mbma', site: 'data/profiles/mbma/site' },
 }
 
 export const siteProfileIdSchema = z.enum(SITE_PROFILES)

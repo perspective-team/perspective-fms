@@ -1,0 +1,71 @@
+{
+  "site": "Site MBMA (Hauling Saprolite)",
+  "crs": "EPSG:4326",
+  "origin_sw": [
+    121.793494,
+    -3.055519
+  ],
+  "size_m": [
+    47443.9,
+    28557.7
+  ],
+  "bounds": [
+    121.793494,
+    -3.055519,
+    122.220245,
+    -2.797252
+  ],
+  "center": [
+    122.006869,
+    -2.926386
+  ],
+  "view": {
+    "zoom": 10.6,
+    "min_zoom": 9.5,
+    "max_zoom": 19,
+    "bearing": 0
+  },
+  "basemap": {
+    "dark": {
+      "url": "basemap-dark.webp",
+      "url_2x": "basemap-dark@2x.webp"
+    },
+    "light": {
+      "url": "basemap-light.webp",
+      "url_2x": "basemap-light@2x.webp"
+    },
+    "coordinates": [
+      [
+        121.793494,
+        -2.797252
+      ],
+      [
+        122.220245,
+        -2.797252
+      ],
+      [
+        122.220245,
+        -3.055519
+      ],
+      [
+        121.793494,
+        -3.055519
+      ]
+    ],
+    "pixel_size_m": 11.583,
+    "note": "Pakai sebagai MapLibre image source. coordinates = TL, TR, BR, BL. Medan dikarang, gaya sama dengan bka."
+  },
+  "elevation": {
+    "min_rl": -5.0,
+    "max_rl": 400.0,
+    "unit": "m (RL)"
+  },
+  "hr01_length_m": 37280.4,
+  "hr01_node_km": {
+    "J_BR1": 0.0,
+    "J_TSP": 14.81,
+    "J_IMIP": 37.28,
+    "J_FAC": 14.07
+  },
+  "source": "Kerangka dari screenshot Google Earth (Abel 21 Des 2026) + KMZ PIT_BR23_180126; ganti dengan garis survey."
+}

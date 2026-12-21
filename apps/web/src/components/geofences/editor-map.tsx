@@ -474,7 +474,7 @@ export function EditorMap(props: Props) {
       if (roadFill?.type === 'line') roadFill.paint = { ...roadFill.paint, 'line-color': c.info }
       style.sources.geofences = { type: 'geojson', data: EMPTY, promoteId: 'id' }
       style.sources.draft = { type: 'geojson', data: EMPTY }
-      style.sources.nodes = { type: 'geojson', data: '/map/road-nodes.geojson', promoteId: 'id' }
+      style.sources.nodes = { type: 'geojson', data: '/api/map/site/road-nodes.geojson', promoteId: 'id' }
       style.sources.route = { type: 'geojson', data: EMPTY }
       // generateId: id fitur = urutan di data, dipakai menelusuri jalur saat hover
       style.sources.trail = { type: 'geojson', data: EMPTY, generateId: true }
