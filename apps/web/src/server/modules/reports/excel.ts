@@ -1,6 +1,7 @@
 import 'server-only'
 import { TZDate } from '@date-fns/tz'
 import { currentLocale, siteTimeZone } from '@fms/domain'
+import { loadBrand } from '@fms/shared/config'
 import ExcelJS from 'exceljs'
 import { tr, translateData } from '@/lib/i18n'
 
@@ -38,7 +39,7 @@ export async function buildWorkbook(
   sheets: SheetSpec[],
 ): Promise<Buffer> {
   const wb = new ExcelJS.Workbook()
-  wb.creator = 'Beyond The Pit'
+  wb.creator = loadBrand().name
   wb.created = new Date()
   for (const s of sheets) {
     const ws = wb.addWorksheet(s.name.slice(0, 31), { views: [{ state: 'frozen', ySplit: 4 }] })

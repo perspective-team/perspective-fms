@@ -8,6 +8,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { SEV } from '@/components/alerts/severity'
+import { useBrand } from '@/components/brand/brand-context'
 import { Wordmark } from '@/components/brand/logo'
 import { LanguageSwitch } from '@/components/shell/language-switch'
 import { QuickSearch } from '@/components/shell/quick-search'
@@ -162,6 +163,7 @@ export function TopBar({
   menuKeys: AccessKey[]
 }) {
   const router = useRouter()
+  const brand = useBrand()
   const connection = useLive((s) => s.connection)
   const openAlerts = useLive((s) => s.openAlerts)
   const muted = useLive((s) => s.muted)
@@ -181,7 +183,7 @@ export function TopBar({
 
   return (
     <header className="flex h-[52px] shrink-0 print:hidden items-center gap-4 border-b border-line bg-surface-1 pr-3 pl-4">
-      <Link href="/" className="rounded-control" aria-label={tr('Beyond The Pit, ke halaman utama')}>
+      <Link href="/" className="rounded-control" aria-label={tr('{0}, ke halaman utama', brand.name)}>
         <Wordmark />
       </Link>
       <Divider />

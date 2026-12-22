@@ -1,0 +1,23 @@
+{
+  "id": "btp",
+  "name": "Beyond The Pit",
+  "short": "BTP",
+  "mark": {
+    "on_dark": "logo-on-dark.svg",
+    "on_light": "logo-on-light.svg",
+    "ratio": 1.9152
+  },
+  "logo": {
+    "on_dark": "logo-on-dark.svg",
+    "on_light": "logo-on-light.svg",
+    "ratio": 1.9152
+  },
+  "full": {
+    "on_dark": "full-on-dark.svg",
+    "on_light": "full-on-light.svg",
+    "ratio": 8.5733
+  },
+  "favicon": "favicon.svg",
+  "app_icon": "app-icon-512.png",
+  "note": "Merek bawaan. Sumber asli di assets/brand/btp-*."
+}
