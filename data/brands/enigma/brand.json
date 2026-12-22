@@ -1,0 +1,30 @@
+{
+  "id": "enigma",
+  "name": "Enigma",
+  "short": "Enigma",
+  "mark": {
+    "on_dark": "mark-on-dark.svg",
+    "on_light": "mark-on-light.svg",
+    "ratio": 1.1349
+  },
+  "logo": {
+    "on_dark": "full-on-dark.svg",
+    "on_light": "full-on-light.svg",
+    "ratio": 4.5881
+  },
+  "full": {
+    "on_dark": "full-on-dark.svg",
+    "on_light": "full-on-light.svg",
+    "ratio": 4.5881
+  },
+  "favicon": "favicon.svg",
+  "app_icon": "app-icon-512.png",
+  "intro": {
+    "kind": "enigma",
+    "colors": {
+      "blue": "#0533E5",
+      "red": "#E20322"
+    }
+  },
+  "note": "Logo dari klien (enigma-graph-logo.svg, enigma-logo-full.svg). Versi on-dark: hitam diganti #EDE6D8. intro: animasi pembuka login/tablet (video klien 22 Des)."
+}

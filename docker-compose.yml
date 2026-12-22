@@ -8,6 +8,8 @@ name: perspective-fms
 x-app-env: &app-env
   DATABASE_URL: postgres://${POSTGRES_USER:-fms}:${POSTGRES_PASSWORD:-fms_dev_pw}@db:5432/${APP_DB:-${POSTGRES_DB:-fms}}?sslmode=disable
   FMS_SITE: ${FMS_SITE:-}
+  # merek (nama + logo) di data/brands; kosong = brand.profile site.json, lalu btp
+  FMS_BRAND: ${FMS_BRAND:-}
   REDIS_URL: redis://redis:6379
   TZ: UTC
   # folder peta dasar upload (volume site_maps): dipakai web dan mapconv

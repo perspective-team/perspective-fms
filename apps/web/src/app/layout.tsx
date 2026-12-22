@@ -2,9 +2,11 @@ import type { Metadata, Viewport } from 'next'
 import localFont from 'next/font/local'
 import { Providers } from '@/components/providers'
 import './globals.css'
+import { INTRO_BOOT_SCRIPT } from '@/lib/brand'
 import { localized } from '@/lib/i18n'
 import { THEME_BOOT_SCRIPT } from '@/lib/theme'
 import { applyRequestLocale } from '@/server/i18n'
+import { brandIcons, brandLite } from '@/server/modules/brand/brand.service'
 
 // Archivo variable: sumbu berat + lebar (wdth 62 sampai 125) untuk hierarki tipografi.
 // Metrik asli (ascent 878, descent 210) menaruh tengah kotak teks 334 unit di atas baseline, padahal tengah
@@ -25,13 +27,16 @@ const archivo = localFont({
   ],
 })
 
-export const metadata: Metadata = localized(
-  localized({
-    title: { default: 'Beyond The Pit', template: '%s | Beyond The Pit' },
+/** Nama tab, favicon, dan nama aplikasi dari merek aktif (data/brands, bawaan Beyond The Pit). */
+export function generateMetadata(): Metadata {
+  const b = brandIcons()
+  return localized({
+    title: { default: b.name, template: `%s | ${b.name}` },
     description: 'Fleet Management System tambang: monitoring, controlling, reporting.',
-    applicationName: 'Beyond The Pit',
-  }),
-)
+    applicationName: b.name,
+    icons: { icon: [{ url: b.favicon, type: 'image/svg+xml' }], apple: b.appIcon },
+  })
+}
 
 export const viewport: Viewport = {
   themeColor: [{ color: '#1b1a17' }],
@@ -40,14 +45,21 @@ export const viewport: Viewport = {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const locale = await applyRequestLocale()
+  const brand = brandLite()
   return (
     <html lang={locale} data-theme="dark" className={archivo.variable} suppressHydrationWarning>
       <head>
         {/* biome-ignore lint/security/noDangerouslySetInnerHtml: skrip statis kecil, tema terang sebelum render */}
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+        {brand.intro ? (
+          // biome-ignore lint/security/noDangerouslySetInnerHtml: skrip statis kecil, animasi pembuka sebelum render
+          <script dangerouslySetInnerHTML={{ __html: INTRO_BOOT_SCRIPT }} />
+        ) : null}
       </head>
       <body>
-        <Providers locale={locale}>{children}</Providers>
+        <Providers locale={locale} brand={brand}>
+          {children}
+        </Providers>
       </body>
     </html>
   )

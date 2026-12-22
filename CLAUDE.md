@@ -108,6 +108,7 @@ make mapconv-test # tes konverter peta dasar di container (GDAL tidak ada di Mac
 make down        # matikan semua container (data DB aman)
 make restart     # down lalu up (build lokal)
 make site SITE=mbma # pindah site aktif (database per site, data site lain tetap); server: make site-prod
+make brand BRAND=enigma  # ganti nama + logo web (data/brands, bawaan btp), tanpa seed
 make seed        # master data + peta + histori 30 hari site aktif, lalu restart app Docker yang jalan
 make reset       # DB dikosongkan, migrate, seed ulang (volume peta upload `site_maps` ikut terhapus)
 make up-prod     # server: pull image GHCR, migrate, jalankan (tanpa build)

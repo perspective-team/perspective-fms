@@ -3,6 +3,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { ArrowDown, ArrowUp, ArrowUpDown, FileSpreadsheet, FileText, Printer } from 'lucide-react'
 import { useState } from 'react'
+import { useBrand } from '@/components/brand/brand-context'
 import { PerspectiveMark } from '@/components/brand/logo'
 import { PageBody, PageHeader } from '@/components/shell/page-header'
 import { PeriodRange } from '@/components/shell/period-range'
@@ -58,6 +59,7 @@ const TYPES = localized(
 const isNumCol = (c: ReportColumn) => Boolean(c.numFmt && c.numFmt !== 'dd mmm yyyy hh:mm')
 
 export function ReportsView({ siteName }: { siteName: string }) {
+  const brand = useBrand()
   const [type, setType] = useState<(typeof TYPES)[number]['key']>('production')
   const [period, setPeriod] = useState<PeriodValue>({ preset: 'today' })
   const [query, setQuery] = useState('')
@@ -136,7 +138,7 @@ export function ReportsView({ siteName }: { siteName: string }) {
             <div className="flex items-center gap-3">
               <PerspectiveMark className="h-7" />
               <div className="flex flex-col">
-                <span className="stretch-wide text-section font-bold text-ink">Beyond The Pit</span>
+                <span className="stretch-wide text-section font-bold text-ink">{brand.name}</span>
                 <span className="text-label text-ink-2">{siteName}</span>
               </div>
             </div>

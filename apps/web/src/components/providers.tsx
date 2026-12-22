@@ -5,8 +5,11 @@ import { CircleCheck, Info, OctagonAlert, TriangleAlert, X } from 'lucide-react'
 import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { Toaster, toast, useSonner } from 'sonner'
+import { BrandProvider } from '@/components/brand/brand-context'
+import { BrandIntro } from '@/components/brand/intro'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { shouldRetry } from '@/lib/api'
+import type { BrandLite } from '@/lib/brand'
 import { type Locale, setActiveLocale, tr } from '@/lib/i18n'
 
 const CAPTURE_KEY = 'fms.capture'
@@ -48,7 +51,15 @@ function DismissAllToasts() {
   )
 }
 
-export function Providers({ children, locale }: { children: React.ReactNode; locale: Locale }) {
+export function Providers({
+  children,
+  locale,
+  brand,
+}: {
+  children: React.ReactNode
+  locale: Locale
+  brand: BrandLite
+}) {
   // Harus sebelum anak-anak dirender: semua `tr()` dan format angka membaca bahasa aktif ini.
   setActiveLocale(locale)
   useCaptureMode()
@@ -65,47 +76,50 @@ export function Providers({ children, locale }: { children: React.ReactNode; loc
       }),
   )
   return (
-    <QueryClientProvider client={client}>
-      <TooltipProvider delayDuration={300}>
-        {children}
-        <DismissAllToasts />
-        <Toaster
-          position="bottom-right"
-          // toast berdekatan disusun ke atas (tidak saling menimpa), tiap toast bisa ditutup
-          expand
-          closeButton
-          visibleToasts={8}
-          offset={{ top: 108, bottom: 96, right: 16 }}
-          // level toast: kritis = error, peringatan = warning, info, berhasil = success (ikon + garis warna)
-          icons={{
-            error: <OctagonAlert className="size-4 text-st-breakdown" />,
-            warning: <TriangleAlert className="size-4 text-st-delay" />,
-            info: <Info className="size-4 text-info" />,
-            success: <CircleCheck className="size-4 text-st-operating" />,
-          }}
-          // CSS sonner menang atas kelas utilitas: warna dasar lewat variabelnya, garis level pakai `!`
-          style={
-            {
-              '--normal-bg': 'var(--surface-2)',
-              '--normal-border': 'var(--line)',
-              '--normal-text': 'var(--ink)',
-            } as React.CSSProperties
-          }
-          toastOptions={{
-            classNames: {
-              toast: 'shadow-float rounded-float font-sans',
-              description: '!text-ink-2',
-              // hover bawaan sonner pakai abu tema terang: putih di gelap, nyaris tak terlihat di terang
-              closeButton:
-                '!bg-surface-2 !border-line !text-ink-2 hover:!bg-surface-3 hover:!border-ink-3 hover:!text-ink',
-              error: '!border-l-4 !border-l-st-breakdown',
-              warning: '!border-l-4 !border-l-st-delay',
-              info: '!border-l-4 !border-l-info',
-              success: '!border-l-4 !border-l-st-operating',
-            },
-          }}
-        />
-      </TooltipProvider>
-    </QueryClientProvider>
+    <BrandProvider brand={brand}>
+      <QueryClientProvider client={client}>
+        <TooltipProvider delayDuration={300}>
+          {children}
+          <BrandIntro />
+          <DismissAllToasts />
+          <Toaster
+            position="bottom-right"
+            // toast berdekatan disusun ke atas (tidak saling menimpa), tiap toast bisa ditutup
+            expand
+            closeButton
+            visibleToasts={8}
+            offset={{ top: 108, bottom: 96, right: 16 }}
+            // level toast: kritis = error, peringatan = warning, info, berhasil = success (ikon + garis warna)
+            icons={{
+              error: <OctagonAlert className="size-4 text-st-breakdown" />,
+              warning: <TriangleAlert className="size-4 text-st-delay" />,
+              info: <Info className="size-4 text-info" />,
+              success: <CircleCheck className="size-4 text-st-operating" />,
+            }}
+            // CSS sonner menang atas kelas utilitas: warna dasar lewat variabelnya, garis level pakai `!`
+            style={
+              {
+                '--normal-bg': 'var(--surface-2)',
+                '--normal-border': 'var(--line)',
+                '--normal-text': 'var(--ink)',
+              } as React.CSSProperties
+            }
+            toastOptions={{
+              classNames: {
+                toast: 'shadow-float rounded-float font-sans',
+                description: '!text-ink-2',
+                // hover bawaan sonner pakai abu tema terang: putih di gelap, nyaris tak terlihat di terang
+                closeButton:
+                  '!bg-surface-2 !border-line !text-ink-2 hover:!bg-surface-3 hover:!border-ink-3 hover:!text-ink',
+                error: '!border-l-4 !border-l-st-breakdown',
+                warning: '!border-l-4 !border-l-st-delay',
+                info: '!border-l-4 !border-l-info',
+                success: '!border-l-4 !border-l-st-operating',
+              },
+            }}
+          />
+        </TooltipProvider>
+      </QueryClientProvider>
+    </BrandProvider>
   )
 }
