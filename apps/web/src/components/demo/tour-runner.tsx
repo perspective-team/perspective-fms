@@ -4,6 +4,7 @@ import type { Map as MlMap } from 'maplibre-gl'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
+import { useBrand } from '@/components/brand/brand-context'
 import { PerspectiveMark } from '@/components/brand/logo'
 import { api } from '@/lib/api'
 import { tr } from '@/lib/i18n'
@@ -113,6 +114,7 @@ function read(): TourState | null {
 
 export function TourRunner() {
   const router = useRouter()
+  const brand = useBrand()
   const [outro, setOutro] = useState(false)
 
   useEffect(() => {
@@ -165,7 +167,7 @@ export function TourRunner() {
   return (
     <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center gap-5 bg-bg animate-in fade-in duration-700">
       <PerspectiveMark className="h-16" />
-      <p className="stretch-wide text-kpi font-semibold text-ink">Beyond The Pit</p>
+      <p className="stretch-wide text-kpi font-semibold text-ink">{brand.name}</p>
       <p className="text-section text-ink-2">
         {tr('Pantau, kendalikan, dan laporkan armada tambang dalam satu layar.')}
       </p>

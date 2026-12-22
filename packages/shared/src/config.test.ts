@@ -1,5 +1,13 @@
+import { existsSync } from 'node:fs'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { loadSiteConfig, resolveRepoPath, siteMapsDir } from './config'
+import {
+  activeBrandId,
+  brandFilePath,
+  loadBrand,
+  loadSiteConfig,
+  resolveRepoPath,
+  siteMapsDir,
+} from './config'
 
 describe('loadSiteConfig', () => {
   it('membaca dan memvalidasi site.json', () => {
@@ -42,5 +50,45 @@ describe('siteMapsDir', () => {
     process.env.SITE_MAPS_DIR = '/data/site-maps'
     process.env.FMS_SITE = 'mbma'
     expect(siteMapsDir()).toBe('/data/site-maps/mbma')
+  })
+})
+
+describe('merek (data/brands)', () => {
+  const asli = process.env.FMS_BRAND
+  afterEach(() => {
+    if (asli === undefined) delete process.env.FMS_BRAND
+    else process.env.FMS_BRAND = asli
+  })
+
+  it('bawaan btp, FMS_BRAND memilih folder lain', () => {
+    process.env.FMS_BRAND = ''
+    expect(activeBrandId()).toBe('btp')
+    expect(loadBrand().name).toBe('Beyond The Pit')
+    process.env.FMS_BRAND = 'enigma'
+    expect(activeBrandId()).toBe('enigma')
+    expect(loadBrand().name).toBe('Enigma')
+  })
+
+  it('nama tidak sah atau folder tidak ada jatuh ke btp', () => {
+    for (const v of ['../master', 'tidak-ada', 'ENIGMA']) {
+      process.env.FMS_BRAND = v
+      expect(activeBrandId()).toBe('btp')
+    }
+  })
+
+  it('file merek cuma yang disebut brand.json, semua file itu ada', () => {
+    for (const id of ['btp', 'enigma']) {
+      const b = loadBrand(id)
+      const files = [b.mark, b.logo, b.full]
+        .flatMap((l) => [l.on_dark, l.on_light])
+        .concat(b.favicon, b.app_icon)
+      for (const f of files) {
+        const p = brandFilePath(f, b)
+        expect(p).toBe(`data/brands/${id}/${f}`)
+        expect(existsSync(resolveRepoPath(p as string))).toBe(true)
+      }
+      expect(brandFilePath('brand.json', b)).toBeNull()
+      expect(brandFilePath('../../.env', b)).toBeNull()
+    }
   })
 })

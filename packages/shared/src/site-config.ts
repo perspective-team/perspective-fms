@@ -5,7 +5,14 @@ const hhmm = z.string().regex(/^\d{2}:\d{2}$/)
 
 /** Skema `data/master/site.json`. Isomorfik (tanpa IO), dipakai loader di server. */
 export const siteConfigSchema = z.object({
-  brand: z.object({ name: z.string(), product: z.string(), short: z.string(), logo_mark: z.string() }),
+  brand: z.object({
+    name: z.string(),
+    product: z.string(),
+    short: z.string(),
+    logo_mark: z.string(),
+    /** folder merek di `data/brands` untuk site ini (nama + logo); env `FMS_BRAND` menang. Kosong = `btp` */
+    profile: z.string().optional(),
+  }),
   site: z.object({
     code: z.string(),
     name: z.string(),

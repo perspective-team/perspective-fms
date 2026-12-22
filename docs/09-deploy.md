@@ -212,3 +212,20 @@ FMS_IMAGE_TAG=sha-xxxxxxx
 ```
 
 Kosongkan lagi baris itu untuk kembali ke versi terbaru. Kalau versi lama butuh skema DB lama, restore dulu dari backup.
+
+## Ganti merek (nama + logo), 22 Des 2026
+
+Nama dan logo di web (bar atas, login, tablet, kop laporan, judul tab, favicon, ikon PWA) dari folder
+`data/brands/<merek>`. Bawaan `btp` (Beyond The Pit). Tersedia juga `enigma`.
+
+Di server, satu merek untuk semua site:
+
+```
+# server
+make brand BRAND=enigma
+```
+
+Command ini menulis `FMS_BRAND` di `.env` lalu membuat ulang container web (sekitar 10 detik). Balik ke BTP:
+`make brand BRAND=btp`. Tidak perlu seed, data tidak berubah. Di laptop (`make dev`): sesudah `make brand`,
+Ctrl+C lalu `make dev` lagi. Merek per site (tanpa env): isi `"profile": "enigma"` di bagian `brand` site.json profil itu. Format
+folder merek: `data/brands/README.md`. APK Android punya nama dan ikon sendiri (belum ikut).

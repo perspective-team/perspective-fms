@@ -251,3 +251,99 @@ select:not([multiple]):not([size]) {
 [data-capture] nextjs-portal {
   display: none !important;
 }
+
+/* ---- animasi pembuka merek (components/brand/intro.tsx), dipasang skrip boot lewat <html data-intro> ---- */
+.brand-intro {
+  display: none;
+}
+html[data-intro] .brand-intro {
+  display: flex;
+  animation: brand-intro-out 0.3s ease 2.45s forwards;
+}
+.brand-intro-svg {
+  width: min(80vw, 760px);
+  height: auto;
+  overflow: visible;
+}
+.ei-mark {
+  transform-box: view-box;
+  transform: translateX(643px);
+  animation: ei-slide 0.45s cubic-bezier(0.6, 0, 0.2, 1) 1.4s forwards;
+}
+.ei-lines {
+  /* skala di sekitar titik temu garis (370, 181); transform-origin di SVG tidak konsisten antar browser */
+  transform-box: view-box;
+  transform-origin: 0 0;
+  transform: translate(370px, 181px) scale(2.6) translate(-370px, -181px);
+  animation:
+    ei-shrink 0.5s cubic-bezier(0.6, 0, 0.2, 1) 0.7s forwards,
+    ei-fade-out 0.15s linear 1.15s forwards;
+}
+.ei-lines path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: ei-draw 0.65s ease-out 0.05s forwards;
+}
+.ei-stripes {
+  opacity: 0;
+  animation: ei-fade-in 0.15s linear 1.15s forwards;
+}
+.ei-body {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scale(0.92);
+  animation: ei-pop 0.3s ease-out 1.2s forwards;
+}
+.ei-letters {
+  opacity: 0.35;
+  animation: ei-fade-in 0.45s ease-out 1.75s forwards;
+}
+.ei-clip-rect {
+  transform-box: fill-box;
+  transform-origin: left center;
+  transform: scaleX(0);
+  animation: ei-reveal 0.45s ease-out 1.75s forwards;
+}
+@keyframes brand-intro-out {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+@keyframes ei-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes ei-shrink {
+  to {
+    transform: translate(370px, 181px) scale(1) translate(-370px, -181px);
+  }
+}
+@keyframes ei-slide {
+  to {
+    transform: translateX(0);
+  }
+}
+@keyframes ei-pop {
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes ei-reveal {
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes ei-fade-in {
+  to {
+    opacity: 1;
+  }
+}
+@keyframes ei-fade-out {
+  to {
+    opacity: 0;
+  }
+}

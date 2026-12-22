@@ -3,6 +3,7 @@
  * (front dipakai, truk cocok, rute) tetap di `validateFleetDraft` + Setting fleet.
  */
 import type { FleetDraft } from '@fms/domain'
+import { loadBrand } from '@fms/shared/config'
 import ExcelJS from 'exceljs'
 import { tr } from '@/lib/i18n'
 
@@ -148,7 +149,7 @@ const bold = (row: ExcelJS.Row) => {
 /** Template: sheet "Fleet" (judul kolom saja) + "Petunjuk" (cara isi dan kode yang boleh dipakai). */
 export async function buildTemplate(l: ImportLookups): Promise<Buffer> {
   const wb = new ExcelJS.Workbook()
-  wb.creator = 'Beyond The Pit'
+  wb.creator = loadBrand().name
   const ws = wb.addWorksheet(SHEET_NAME, { views: [{ state: 'frozen', ySplit: 1 }] })
   ws.columns = IMPORT_COLUMNS.map((c) => ({ header: c.header, key: c.key, width: c.width }))
   bold(ws.getRow(1))

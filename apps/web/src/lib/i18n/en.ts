@@ -31,7 +31,7 @@ export const EN: Record<string, string> = {
   'Menyambung ulang': 'Reconnecting',
   Terputus: 'Disconnected',
   'Progres shift': 'Shift progress',
-  'Beyond The Pit, ke halaman utama': 'Beyond The Pit, go to home page',
+  '{0}, ke halaman utama': '{0}, go to home page',
   'Cuaca site': 'Site weather',
   'sejak {0}': 'since {0}',
   'Front {0}': 'Front {0}',
@@ -3311,6 +3311,8 @@ export const EN: Record<string, string> = {
   Rusak: 'Faulty',
   'Control room': 'Control room',
   'File peta': 'Map file',
+  'File logo': 'Logo file',
+  'Lewati animasi pembuka': 'Skip intro animation',
   // satu database per site (Abel 21 Des)
   'Tiap site punya database sendiri. Pindah site lewat perintah di server, data site lain tidak hilang. Cuma terlihat oleh developer.':
     'Each site has its own database. Switch sites with a command on the server, other sites keep their data. Visible to developers only.',

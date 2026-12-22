@@ -1,37 +1,31 @@
-import { cn } from '@/lib/utils'
+'use client'
 
-/** Rasio lebar/tinggi logo BTP (viewBox 655 x 342). */
-const RATIO = 655 / 342
+import type { LogoLite } from '@/lib/brand'
+import { cn } from '@/lib/utils'
+import { useBrand } from './brand-context'
 
 /**
- * Logo Beyond The Pit (BTP) dari aset `public/brand/` (sumber `assets/brand/`), warna asli merek.
- * Dua versi: kuning untuk tema gelap, gelap (huruf hitam, lubang pit kuning) untuk tema terang dan cetak.
- * Ukuran lewat tinggi (`h-*`), lebar ikut rasio.
+ * Logo merek aktif (data/brands, bawaan Beyond The Pit) dalam dua versi: `onDark` untuk tema gelap, `onLight`
+ * untuk tema terang dan cetak. Ukuran lewat tinggi (`h-*`), lebar ikut rasio file.
  */
-export function PerspectiveMark({
-  className,
-  title = 'Beyond The Pit',
-}: {
-  className?: string
-  title?: string
-}) {
-  const cls = cn('h-5 w-auto shrink-0', className)
-  const style = { aspectRatio: RATIO }
+function BrandImage({ logo, alt, className }: { logo: LogoLite; alt: string; className: string }) {
+  const style = { aspectRatio: logo.ratio }
+  const hidden = alt === '' ? true : undefined
   return (
     <>
       <img
-        src="/brand/btp-logo.svg"
-        alt={title}
-        aria-hidden={title === '' ? true : undefined}
-        className={cn(cls, 'light:hidden print:hidden')}
+        src={logo.onDark}
+        alt={alt}
+        aria-hidden={hidden}
+        className={cn(className, 'light:hidden print:hidden')}
         style={style}
         draggable={false}
       />
       <img
-        src="/brand/btp-logo-dark.svg"
-        alt={title}
-        aria-hidden={title === '' ? true : undefined}
-        className={cn(cls, 'hidden light:inline-block print:inline-block')}
+        src={logo.onLight}
+        alt={alt}
+        aria-hidden={hidden}
+        className={cn(className, 'hidden light:inline-block print:inline-block')}
         style={style}
         draggable={false}
       />
@@ -39,41 +33,36 @@ export function PerspectiveMark({
   )
 }
 
-/** Lockup bar atas, login, dan tablet: logo BTP setinggi 24 px. */
+/** Logo kecil di samping nama merek (kop laporan, layar penutup demo). `title=""` = dekorasi. */
+export function PerspectiveMark({ className, title }: { className?: string; title?: string }) {
+  const brand = useBrand()
+  return (
+    <BrandImage
+      logo={brand.mark}
+      alt={title ?? brand.name}
+      className={cn('h-5 w-auto shrink-0', className)}
+    />
+  )
+}
+
+/** Lockup bar atas dan halaman 404: logo merek setinggi 24 px. */
 export function Wordmark({ className }: { className?: string }) {
+  const brand = useBrand()
   return (
     <span className={cn('inline-flex items-center', className)}>
-      <PerspectiveMark className="h-6" />
+      <BrandImage logo={brand.logo} alt={brand.name} className="h-6 w-auto shrink-0" />
     </span>
   )
 }
 
-/** Rasio logo lengkap "Beyond The Pit" (viewBox 643 x 75). */
-const FULL_RATIO = 643 / 75
-
-/**
- * Logo lengkap "Beyond The Pit" (lubang pit jadi huruf o) untuk halaman login. Tema gelap: huruf terang,
- * lubang pit kuning (`btp-logo-full.svg`); tema terang dan cetak: versi asli huruf gelap (`btp-logo-full-dark.svg`).
- */
+/** Logo besar untuk halaman login dan tablet. */
 export function FullLogo({ className }: { className?: string }) {
-  const cls = cn('h-9 w-auto max-w-full shrink-0 self-start', className)
-  const style = { aspectRatio: FULL_RATIO }
+  const brand = useBrand()
   return (
-    <>
-      <img
-        src="/brand/btp-logo-full.svg"
-        alt="Beyond The Pit"
-        className={cn(cls, 'light:hidden print:hidden')}
-        style={style}
-        draggable={false}
-      />
-      <img
-        src="/brand/btp-logo-full-dark.svg"
-        alt="Beyond The Pit"
-        className={cn(cls, 'hidden light:inline-block print:inline-block')}
-        style={style}
-        draggable={false}
-      />
-    </>
+    <BrandImage
+      logo={brand.full}
+      alt={brand.name}
+      className={cn('h-9 w-auto max-w-full shrink-0 self-start', className)}
+    />
   )
 }
