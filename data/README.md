@@ -1,6 +1,6 @@
 # data/
 
-Semua data demo **fiktif** tapi dibuat masuk akal untuk tambang batubara open pit di Kaltim. Koordinat WGS84 (lon/lat), area peta 6,4 x 4,7 km, pojok kiri bawah di (-0,64; 116,82).
+Data `data/site` dan `data/master` (profil bka) **fiktif** tapi dibuat masuk akal untuk tambang batubara open pit di Kaltim. Koordinat WGS84 (lon/lat), area peta 6,4 x 4,7 km, pojok kiri bawah di (-0,64; 116,82).
 
 ## data/site (peta)
 
@@ -29,16 +29,24 @@ Ringkasan jaringan jalan:
 
 | File | Isi |
 |---|---|
-| `site.json` | brand, site, zona waktu WITA, shift (kode, nama, crew; jam mulai sekarang di tabel `shift_schedule`, menu Jam shift), jadwal (serah terima, P2H, safety talk, lebar jendela dan jumlah grup ISHOMA), target, aturan (overspeed, idle, antri, ritase, BBM, offline, chat) |
+| `site.json` | brand (opsional `brand.profile`: merek di `data/brands` untuk site ini, env `FMS_BRAND` menang), site, zona waktu WITA, shift (kode, nama, crew; jam mulai sekarang di tabel `shift_schedule`, menu Jam shift), jadwal (serah terima, P2H, safety talk, lebar jendela dan jumlah grup ISHOMA; opsional `standby_at_park`: simulator membawa truk kosong ke Parkir Unit saat ISHOMA dan serah terima, dipakai MBMA), target, aturan (overspeed, idle, antri, ritase, BBM, offline, chat) |
 | `commodity-profiles.json` | profil `coal` (aktif) dan `nickel` (cadangan) |
 | `equipment-models.json` | 12 model alat: payload, kecepatan, BBM (kerja, idle, aliran balik), pass excavator, MTBF |
-| `units.json` | 40 unit: 8 HD785, 14 HD465 (DT-108 dan DT-214 cadangan standby di PARK tanpa fleet), 6 Volvo FMX, 5 excavator, 2 dozer, grader, water truck, fuel truck, 2 LV. Perangkat terpasang & operator crew A/B |
-| `operators.json` | 84 operator (76 roster crew A/B + 8 cadangan `operator_spare`, 4 per crew: HD465, HD785, FMX; cadangan tampil di login tablet semua unit crew-nya) + 4 staff (pengawas & mekanik). `sim_profile` khusus simulator |
+| `units.json` | 35 unit: 8 HD785, 14 HD465 (DT-108 dan DT-214 cadangan standby di PARK tanpa fleet), 6 Volvo FMX, 2 dozer, grader, water truck, fuel truck, 2 LV. Excavator bukan unit sejak 9 Des (fleet dikunci area front). Perangkat terpasang & operator crew A/B |
+| `operators.json` | 84 operator (76 roster crew A/B, 10 di antaranya operator excavator yang sejak 9 Des tanpa unit, + 8 cadangan `operator_spare`, 4 per crew: HD465, HD785, FMX; cadangan tampil di login tablet semua unit crew-nya) + 4 staff (pengawas & mekanik). `sim_profile` khusus simulator |
 | `users.json` | akun control room demo (password `demo1234`; `developer` pakai `password_env: DEVELOPER_PASSWORD` dan `quick_login: false`) + hak akses bawaan per role di `role_access`: `{ "<role>": { "home": "live", "keys": [...] } }`, developer `{ "full_access": true, "home": "live" }`. Harus sama dengan blok `access-defaults` di migration `20261108010000_role_access.sql` plus `20261114120000_admin_access_shifts.sql` (admin dapat `access` dan `shifts`). Setelah seed, hak akses diatur di menu Hak akses (tabel `role`, `role_access`) |
 | `fleets.json` | 5 fleet + `calibration` (cycle time, MF, produksi, fuel ratio perkiraan dari rute asli). Sekarang cuma isi seed, patokan Reset demo untuk F1 sampai F5 (`restoreSeedFleets`), dan cadangan simulator kalau DB tidak bisa dihubungi. Fleet yang dipakai saat jalan ada di DB (diubah lewat Dispatch > Setting fleet) |
 | `delay-codes.json`, `breakdown-categories.json` | kode standby/delay (termasuk S11 Demo, S12 Istirahat, S13 Sholat dan kode Idle F front, R road, P disposal di lembar "Problem productivity" tablet, disimpan sebagai status `delay`) & kategori breakdown (MTTR). Kode baru juga ditambahkan lewat migration supaya server yang sudah jalan ikut dapat. Sesudah seed, kode delay diatur di Master Data (bisa dinonaktifkan) |
 | `quick-messages.json` | isi awal tabel `quick_message` (pesan cepat operator, dispatcher, broadcast; migration `20261108090000_master_crud.sql` + seed). Sesudahnya diatur di Master Data > Pesan cepat; skenario demo masih membaca teks dari file ini |
 | `demo-scenarios.json` | 10 skenario Demo Panel + angka yang diharapkan (SCN-05 +99 BCM/jam, DT-208 + DT-209, cuma berlaku kalau DT-204 tidak sedang breakdown; SCN-10 operator DT-205 mengantuk, dashcam, alert Fatigue) |
+
+## Folder lain
+
+| Folder | Isi |
+|---|---|
+| `data/profiles/wbn/` | profil nikel WBN dari Excel klien (`make wbn-data`), format di README folder itu |
+| `data/profiles/mbma/` | profil hauling saprolite MBMA dari Excel klien (`tools/mbma/build_mbma.py`), lihat README folder itu |
+| `data/brands/` | merek web (nama + logo), satu folder per merek, bawaan `btp`; ganti pakai `make brand BRAND=<id>`, format di `data/brands/README.md` |
 
 ## Generate ulang
 

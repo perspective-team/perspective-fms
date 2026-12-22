@@ -2,6 +2,8 @@
 
 Ringkasan untuk lanjut kerja di akun Claude baru. Baca ini dulu, lalu `PROGRESS.md` di masing-masing repo.
 
+**Status 23 Des 2026:** bagian web di bawah sudah di-commit dan di-merge ke `main` (PR #53 sampai #56, 20 Des), lalu menyusul satu database per site + profil MBMA (PR #57/#58, 21 Des) dan merek (PR #59/#60, 22 Des). Server jalan `main` `0b04318` dengan site MBMA dan merek Enigma. Bagian Android (`feat/meeting-11-des`) belum ada di GitHub (`main` masih `992a27b`). Status terbaru: `PROGRESS.md` dan `questions.md`.
+
 ## Konteks singkat
 
 - Produk: Fleet Management System tambang, nama produk **Beyond The Pit (BTP)**. Perusahaan: PT Persahabatan Pemuda Kreatif (Perspective).

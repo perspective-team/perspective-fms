@@ -16,6 +16,9 @@ membuang unit kelas lain (tower light, dozer, LV, DT, fuel truck, water truck, g
 support, wheel loader) beserta baris HM, Fuel, dan template P2H-nya. Hasil: 122 unit (61 ADT + 61 EXC), operator
 cuma yang tercatat di HM ADT/EXC, P2H cuma `P2H-ADT` dan `P2H-EXC`. Isi BBM ADT/EXC tetap dari sheet Fuel; di
 simulator excavator diisi fuelman FS (sumber `FS`) karena tidak ada fuel truck yang dipantau.
+Sejak 9 Des `build_wbn_site.py` membuang excavator dari `units.json` (tidak dipantau, fleet dikunci area front),
+jadi profil wbn sekarang cuma 61 ADT. `production.json` tetap per excavator; seed memetakannya ke fleet lewat
+`name-map.json` (`loading.by_loader`).
 
 Periode data: 29 Okt sampai 25 Nov 2026. Tanggal `YYYY-MM-DD`, shift `DS` (06:00-18:00 WIT) atau `NS`.
 Id unit ditulis seperti di Excel, dirapikan: huruf besar, satu spasi (`ADT 108`, `EXC 3012`).
@@ -24,7 +27,7 @@ Id unit ditulis seperti di Excel, dirapikan: huruf besar, satu spasi (`ADT 108`,
 
 | File | Bentuk | Bedanya dengan data batubara |
 | --- | --- | --- |
-| `units.json` | `{ units: UnitMaster[] }` | `initial.node` diisi `build_wbn_site.py` menurut kelas (fleet di front-nya, breakdown/scrap/demob di WS, hauler tanpa fleet di PARK; aturan kelas lain masih ada di skrip tapi tidak terpakai sejak cuma ADT + EXC). Roster: satu operator paling banyak satu slot roster di seluruh site, dan `crew` operator di `operators.json` sama dengan slot itu (tablet menyaring roster per crew shift). Tambahan: `type_unit`, `type_guessed`, `department`, `area` (TOFU/LIMBER/SUPPORT/MANAGEMENT), `source` (sheet asal), `status_hint` (`scrap`/`demob`/null), `hm_remarks`, `initial.todo`. Kelas baru: `adt`, `wheel_loader`, `compactor`, `tower_light`, `genset`, `manhaul`, `support` (perlu migration Fase 3; profil wbn sekarang cuma memakai `adt` dan `excavator`, kelas lain tetap ada di skema). |
+| `units.json` | `{ units: UnitMaster[] }` | `initial.node` diisi `build_wbn_site.py` menurut kelas (fleet di front-nya, breakdown/scrap/demob di WS, hauler tanpa fleet di PARK; aturan kelas lain masih ada di skrip tapi tidak terpakai sejak cuma ADT). Roster: satu operator paling banyak satu slot roster di seluruh site, dan `crew` operator di `operators.json` sama dengan slot itu (tablet menyaring roster per crew shift). Tambahan: `type_unit`, `type_guessed`, `department`, `area` (TOFU/LIMBER/SUPPORT/MANAGEMENT), `source` (sheet asal), `status_hint` (`scrap`/`demob`/null), `hm_remarks`, `initial.todo`. Kelas baru: `adt`, `wheel_loader`, `compactor`, `tower_light`, `genset`, `manhaul`, `support` (perlu migration Fase 3; profil wbn sekarang cuma memakai `adt`, kelas lain tetap ada di skema). |
 | `equipment-models.json` | `{ models: EquipmentModel[] }` | Model generik per TYPE UNIT (`brand: "Generik"`). Tambahan: `type_unit`, `fuel_basis`, `payload_unit` (TON untuk semua material). Model `UNKNOWN` untuk unit yang jenisnya tidak diketahui. |
 | `operators.json` | `{ operators: OperatorMaster[], staff: [] }` | Tanpa `simper` dan `sim_profile`. Tambahan: `primary_class`, `shifts_seen`. `role`: `driver` atau `operator`. `pin_demo` 1234. |
 | `fleets.json` | `{ fleets: FleetMaster[] }` | 17 fleet; yang tanpa ADT (F16, F17) nonaktif. Kalibrasi dihitung seperti `tools/master/generate_master.py` (ADT 35 t). Tambahan: `pit`, `dump`, `observed` (trip, ton, ton_wbn per truk dan shift di 25 Nov). |
@@ -34,12 +37,13 @@ Id unit ditulis seperti di Excel, dirapikan: huruf besar, satu spasi (`ADT 108`,
 
 ## Peta `site/`
 
-Geometri peta fiktif batubara dipakai ulang (basemap tetap file bka di `/map/`). Nama diganti: Pit Utara = area
+Geometri peta fiktif batubara dipakai ulang (basemap tetap file bka, disajikan `/api/map/site/`). Nama diganti: Pit Utara = area
 BLB (pit BLB12 barat, BLB10 tengah, ujung timur BLB09 utara dan BLB05 selatan), Pit Selatan = area TOFU (TF5 barat, TF9 timur),
 Disposal Timur = Disposal BLB, Disposal Barat = Disposal TOFU, ROM = stockpile ore (TOS). Simpul dan ruas bka
 tetap ada (id dipakai simulator), ditambah jalan lantai pit (`PF*`, `PS*`), akses front per loader (`LP_<loader>`),
 dan akses dump (`DZ*`). `site-layout.geojson` berisi 6 polygon pit asli (`PIT-<pit>`) untuk deteksi pit di
-dispatch; peta di browser masih memakai layout bka di `apps/web/public/map/`.
+dispatch; peta di browser memakai file profil wbn lewat `/api/map/layout` dan `/api/map/site/<file>` (sejak 21 Des).
+File yang tidak ada di `site/` (basemap, kontur, patok KM) jatuh ke file bka.
 
 `site/name-map.json` dipakai impor histori (Fase 5) untuk memetakan setiap baris produksi ke peta:
 

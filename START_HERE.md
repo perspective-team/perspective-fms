@@ -5,9 +5,9 @@ Panduan masuk repo **Perspective FMS** (demo). Repo: `github.com/perspective-tea
 - **Spesifikasi lengkap** di `docs/` (fitur + kriteria selesai, rumus tambang, arsitektur, data model, design system, simulator, naskah demo).
 - **Aturan buat Claude Code** di `CLAUDE.md` dan **checklist per fase** di `PROGRESS.md`.
 - **Peta site tambang custom** di `data/site/` (terrain, pit berjenjang, disposal, jalan hauling + KM, geofence, rute). Liat `data/site/preview.jpg`.
-- **Master data** di `data/master/` (40 unit, 84 operator, fleet, kode delay, pesan cepat, skenario demo). Angkanya udah dikalibrasi dari jarak rute asli di peta.
+- **Master data** di `data/master/` (35 unit, 84 operator, fleet, kode delay, pesan cepat, skenario demo). Angkanya udah dikalibrasi dari jarak rute asli di peta.
 - **Skema database** di `infra/db/migrations/` (udah dites di PostGIS 3.4, semua data udah dicoba masuk).
-- **Docker + Makefile**, logo mark di `assets/brand/`, dan **prompt siap paste** di `prompts/`.
+- **Docker + Makefile**, merek (nama + logo) di `data/brands/<merek>/` (ganti pakai `make brand`), dan **prompt siap paste** di `prompts/`.
 
 ## Yang perlu ada di MacBook
 
@@ -93,8 +93,8 @@ Buka alamat "Control room" di laptop, alamat "Tablet" di tablet (harus satu WiFi
 
 | Mau ganti                        | Caranya                                                                                                                                                       |
 | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Logo                             | timpa file di `assets/brand/`                                                                                                                                 |
-| Nama site / target produksi      | `data/master/site.json`; target & aturan juga bisa diubah di halaman Pengaturan (`make seed` mengembalikan ke default)                                        |
+| Logo                             | ganti file di `data/brands/<merek>/`, lalu `make brand BRAND=<merek>` (lihat `data/brands/README.md`)                                                         |
+| Nama site / target produksi      | `data/master/site.json` (bka) atau `data/profiles/<site>/site.json`; target & aturan juga bisa diubah di Pengaturan (`make seed` mengembalikan ke default)    |
 | Komoditas (batubara, nikel, dll) | `prompts/04-ganti-komoditas.md`                                                                                                                               |
 | Video kamera di halaman Kamera   | taruh file `.mp4` di `apps/web/public/media/cameras/` (tanpa mp4 dipakai stream dummy HLS, lihat `DEMO_STREAMS` di `apps/web/src/app/(app)/cameras/page.tsx`) |
 | Layout peta                      | ubah `tools/site/generate_site.py`, lalu `make site-data`                                                                                                     |
@@ -113,8 +113,10 @@ perspective-fms/
   prompts/               prompt siap paste
   data/site/             peta: basemap WebP, GeoJSON, rute, glyph label, preview.jpg
   data/master/           master data JSON
+  data/profiles/         profil site wbn dan mbma (data klien)
+  data/brands/           merek: nama + logo per folder (make brand)
   infra/db/migrations/   skema database (SQL)
-  assets/brand/          logo mark & ikon app
+  assets/brand/          sumber asli logo BTP (app memakai data/brands/)
   tools/                 generator peta & master data (Python)
   scripts/               capture screenshot, bundle Docker, render PDF docs, cctv.sh (video kamera demo)
   e2e/                   smoke test Playwright (pnpm e2e, config di playwright.config.ts)

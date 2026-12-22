@@ -4,6 +4,14 @@ Catatan keputusan yang menunggu atau sudah dijawab Abel. Pertanyaan baru ditulis
 
 ## Terbuka
 
+Dari cek status tim dan server 23 Des (`docs/team-status-23-des`, lihat `PROGRESS.md > Catatan sesi`):
+
+- **Repo ini public**: dicek 23 Des, `perspective-team/perspective-fms` bisa dibaca siapa saja, padahal CLAUDE.md menulis private dan catatan 11 Des masih private. Isinya termasuk data turunan Excel klien (profil WBN dan MBMA), logo Enigma, dokumen internal (serah terima, langkah deploy, alamat server), dan akun demo (PIN 1234; server masih menyalakan Masuk cepat sesuai keputusan audit #3). Rahasia asli tidak ada yang ke-commit. GitHub mencatat event "dibuat public" dari akun `dynaldynerd` dan `marcoabelz`. Asumsi: belum tentu disengaja. Mohon putuskan: kembalikan ke private, atau tetap public.
+- **Data WBN di server**: server sekarang site MBMA (dicek 23 Des lewat `/api/map/site/site-meta.json`). Kalau `scripts/site.sh` jalan benar, data WBN tetap utuh di database `fms_wbn`, tapi belum ada yang mengecek di server. Asumsi: aman. Minta Bang Aldyn atau Bang Kholil cek daftar database di server (`\l` di psql) dan backup `fms_wbn`.
+- **"Keputusan Abel" di catatan sesi Bang Kholil**: sesi Claude Bang Kholil membaca CLAUDE.md yang sama, jadi catatannya menulis "keputusan Abel" untuk HM bisa diketik lagi (16 Des, membalik meeting 11 Des poin 3), cakupan MBMA cuma jalan hauling (21 Des), dan animasi pembuka Enigma 2 sampai 3 detik (22 Des). Asumsi: memang keputusan Abel. Mohon konfirmasi, terutama soal HM.
+- **Site untuk PoC Januari**: server demo sekarang site MBMA dengan merek Enigma, sedangkan profil WBN juga dari data asli klien. Asumsi: MBMA untuk demo sekarang, WBN tetap disimpan. Mohon konfirmasi site mana yang dipakai PoC.
+- **APK Android**: `main` di GitHub (`992a27b`, 14 Des) masih membaca peta `/map/` statis (selalu peta bka) dan belum punya HM ketik, popup, dan zona waktu site. Perbaikannya ada di branch `feat/meeting-11-des` Bang Kholil yang belum di-push. Asumsi: tablet di lapangan belum memakai APK. Minta Bang Kholil push dan bikin PR sebelum tablet dipasang.
+
 Dari feedback tes manual 7 Des (`feat/meeting-marco`):
 
 - **Teks 'Waste' / 'Product' di Master Data > Material** (`master/material-tab.tsx`): tampil Bahasa Inggris tanpa `tr()`. Asumsi: istilah tambang yang sengaja dibiarkan Inggris; diganti kalau Abel mau.
@@ -71,14 +79,14 @@ Dari rancangan hak akses CRUD (`docs/superpowers/specs/2026-11-12-hak-akses-crud
 Dari jawaban 8 Nov nomor 2 dan 3 (spec `docs/superpowers/specs/2026-11-08-breakdown-replacement-design.md`):
 
 - Keputusan sementara: truk **Breakdown** dan **Maintenance** tidak dihitung di MF, antri, produksi perkiraan, dan saran dispatch; truk Offline tetap dihitung (sinyal hilang biasanya truk masih kerja, mis. SCN-08). Truknya tetap tampil di kolom fleet dengan penanda Breakdown dan catatan "MF tanpa DT-204 (breakdown)" di bawah MF. (bisa diubah)
-- Keputusan sementara: fleet yang excavatornya Breakdown/Maintenance tidak ikut saran dispatch (tidak dikirimi truk dan tidak jadi asal saran). (bisa diubah)
+- **(Tidak berlaku sejak 9 Des 2026: excavator bukan unit lagi, fleet dikunci ke front)** Keputusan sementara: fleet yang excavatornya Breakdown/Maintenance tidak ikut saran dispatch (tidak dikirimi truk dan tidak jadi asal saran). (bisa diubah)
 - Keputusan sementara: SCN-05 dijalankan saat DT-204 masih rusak (SCN-01 belum selesai) sekarang menyarankan cuma DT-209; kalau DT-204 sudah selesai diperbaiki tetap DT-208 + DT-209. (bisa diubah)
-- Keputusan sementara: excavator pengganti harus bisa memuat **semua** model truk di fleet itu. Urutan: excavator bebas dulu, lalu dari fleet lain (yang truknya paling sedikit dulu). (bisa diubah)
-- Keputusan sementara: mengambil excavator dari fleet lain menonaktifkan fleet itu dan truknya dapat perintah pindah ke tanpa fleet (operator tetap menekan Terima di tablet). Kembalikan tidak mengaktifkan fleet itu lagi; dispatcher mengaktifkan dari papan Dispatch. (bisa diubah)
-- Keputusan sementara: selama diganti, waktu muat dan cycle time fleet dihitung ulang dari excavator pengganti (rute tetap); Kembalikan memulihkan angka lama persis. Area muat milik excavator pengganti dilepas sementara supaya ritase tidak salah area. (bisa diubah)
+- **(Tidak berlaku sejak 9 Des 2026: excavator bukan unit lagi, alur Cari pengganti excavator dorman)** Keputusan sementara: excavator pengganti harus bisa memuat **semua** model truk di fleet itu. Urutan: excavator bebas dulu, lalu dari fleet lain (yang truknya paling sedikit dulu). (bisa diubah)
+- **(Tidak berlaku sejak 9 Des 2026: excavator bukan unit lagi, alur Cari pengganti excavator dorman)** Keputusan sementara: mengambil excavator dari fleet lain menonaktifkan fleet itu dan truknya dapat perintah pindah ke tanpa fleet (operator tetap menekan Terima di tablet). Kembalikan tidak mengaktifkan fleet itu lagi; dispatcher mengaktifkan dari papan Dispatch. (bisa diubah)
+- **(Tidak berlaku sejak 9 Des 2026: excavator bukan unit lagi, alur Cari pengganti excavator dorman)** Keputusan sementara: selama diganti, waktu muat dan cycle time fleet dihitung ulang dari excavator pengganti (rute tetap); Kembalikan memulihkan angka lama persis. Area muat milik excavator pengganti dilepas sementara supaya ritase tidak salah area. (bisa diubah)
 - Feedback poin 1 (kotak cari "Operator lain crew ini"): di stack 3400 pencarian mengembalikan hasil (mis. "ahmad" ketemu Ahmad Fauzi, DT-306), jadi bug tidak tereproduksi. Dugaan: hasil muncul di bawah kotak cari, di tablet tertutup keyboard layar / di bawah lipatan. Sekarang hasil digulir ke tampilan otomatis. Catatan: yang dicari cuma operator **crew shift ini** di unit lain; operator crew lain tidak muncul. Mohon cek lagi di tablet, dan kalau masih kosong tulis nama yang diketik + jam tesnya. (bisa diubah)
 - Feedback poin 24 (Kembalikan EX-02): tidak tereproduksi. Penggantian Breakdown #271 (tes Abel 13.15 WITA) masih terbuka dan tidak ada percobaan Kembalikan yang berhasil di audit; malam ini tombol "Kembalikan EX-02 ke Fleet EX-02" di kartu itu langsung berhasil (200), alur lengkap dari tablet juga. Dugaan: dev server basi saat tes (lihat skill restart-dev). Kalau terulang, tolong catat: tombol tidak tampil, atau tampil tapi muncul toast error (isi pesannya), dan dari layar mana (papan Breakdown atau Dispatch).
-- Keputusan sementara: excavator pengganti "dipindah" simulator langsung ke titik muat (tanpa animasi jalan, sama dengan Setting fleet); excavator rusak digeser sedikit ke samping supaya ikonnya tidak menumpuk. (bisa diubah)
+- **(Tidak berlaku sejak 9 Des 2026: excavator bukan unit lagi, alur Cari pengganti excavator dorman)** Keputusan sementara: excavator pengganti "dipindah" simulator langsung ke titik muat (tanpa animasi jalan, sama dengan Setting fleet); excavator rusak digeser sedikit ke samping supaya ikonnya tidak menumpuk. (bisa diubah)
 
 Dari feedback 8 Nov malam (docs/13) dan PDF review teman Abel (Grup D):
 
@@ -124,5 +132,5 @@ Keputusan sementara (bisa diubah):
 
 1. **Satu fleet beberapa titik muat/buang?** Untuk saat ini satu titik dulu.
 2. **Truk breakdown di MF dan saran dispatch?** Harus dikeluarkan dari hitungan atau diberi penanda, supaya dispatcher tahu truk sedang breakdown dan bisa mencari pengganti atau substitusinya.
-3. **Cari pengganti untuk excavator rusak?** Ya, sekalian ditangani untuk excavator.
+3. **Cari pengganti untuk excavator rusak?** Ya, sekalian ditangani untuk excavator. (Tidak berlaku sejak 9 Des 2026: excavator bukan unit lagi, alur Cari pengganti excavator dorman, cuma truk yang dicarikan pengganti.)
 4. **Demo Panel boleh dipakai dispatcher?** Boleh.

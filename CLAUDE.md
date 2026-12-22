@@ -5,7 +5,7 @@ Dua layar yang nyambung real-time: **Control Room** (web, laptop/TV) dan **Table
 ditambah **simulator** 35 unit di site fiktif "Site Bukit Arang" (tambang batubara, Kaltim).
 Target: terlihat dan bekerja seperti produk asli. Bedanya cuma sumber data (simulator, nanti alat asli).
 
-Repo: `github.com/perspective-team/perspective-fms` (private). Cara jalanin singkat: `README.md`.
+Repo: `github.com/perspective-team/perspective-fms`. Dicek 23 Des 2026: **public** (dulu private, menunggu keputusan Abel di `questions.md`), jadi jangan commit file klien mentah atau rahasia. Cara jalanin singkat: `README.md`.
 Status: Fase 0 sampai 5 selesai, Fase 6 hampir selesai (lihat `PROGRESS.md`). Sejak 4 Nov 2026 proyek dibangun ulang di repo `be-fms` dan `fe-fms` (`docs/migration/00-master-plan.md`); repo ini tetap demo pitching sampai repo baru bisa semuanya.
 
 ## Wajib dibaca sebelum kerja
@@ -23,7 +23,7 @@ Status: Fase 0 sampai 5 selesai, Fase 6 hampir selesai (lihat `PROGRESS.md`). Se
    - `docs/08-demo-script.md` alur demo, screenshot, video
    - `docs/09-deploy.md` deploy ke server lewat image GHCR
    - `docs/10-migration-plan.md` dan `docs/migration/` rencana pindah ke repo baru `be-fms` + `fe-fms` dari project-template
-3. Data siap pakai: `data/site/` (peta, GeoJSON, rute, glyph), `data/master/` (unit, operator, fleet, aturan), `infra/db/migrations/` (skema SQL sudah dites), `data/profiles/wbn/` (profil nikel hasil `tools/wbn/build_wbn.py`, format di `data/profiles/wbn/README.md`; Excel mentah `data/source/` di-gitignore).
+3. Data siap pakai: `data/site/` (peta, GeoJSON, rute, glyph), `data/master/` (unit, operator, fleet, aturan), `infra/db/migrations/` (skema SQL sudah dites), `data/profiles/wbn/` (profil nikel hasil `tools/wbn/build_wbn.py`, format di `data/profiles/wbn/README.md`), `data/profiles/mbma/` (hauling saprolite MBMA hasil `tools/mbma/build_mbma.py`, peta masih kerangka, lihat README-nya); Excel mentah `data/source/` di-gitignore. Satu database per site (`make site SITE=<id>`, `docs/09-deploy.md` bagian Ganti site). Merek (nama + logo) di `data/brands/` (`make brand`).
 
 Kalau dokumen bertentangan atau ada yang ambigu: pilih yang paling masuk akal, catat asumsinya di `PROGRESS.md > Asumsi`, lanjut kerja. Tanya Abel hanya kalau keputusannya mahal dibalik.
 
@@ -54,7 +54,7 @@ packages/db     client postgres, helper SQL, seed (master, peta, histori)
 - SQL pakai tagged template `postgres`, selalu parameterized. Agregasi berat dikerjakan di SQL, rumus bisnis di `packages/domain`.
 - Perubahan skema = file migration baru (`make migrate-new name=...`). **Jangan edit migration yang sudah ada.**
 - Respon API: `{ data }` atau `{ error: { code, message } }` dengan HTTP status yang benar. Pesan error ditulis Bahasa Indonesia lewat `tr()`, jelas, ada saran tindakan, dan terjemahannya masuk kamus `lib/i18n/en.ts`.
-- Waktu disimpan UTC (`timestamptz`), ditampilkan di zona waktu profil site (`siteTimeZone()`, bka WITA, wbn WIT, satu format tanpa pilihan konversi sejak meeting 11 Des); logika shift tetap WITA. Pakai helper shift/waktu di `packages/domain` (`fmtTime`, `tzLabel()`, jangan tulis "WITA" manual).
+- Waktu disimpan UTC (`timestamptz`), ditampilkan di zona waktu profil site (`siteTimeZone()`, bka WITA, wbn WIT, mbma WITA, satu format tanpa pilihan konversi sejak meeting 11 Des); logika shift tetap WITA. Pakai helper shift/waktu di `packages/domain` (`fmtTime`, `tzLabel()`, jangan tulis "WITA" manual).
 
 ## Aturan data & realtime
 
@@ -64,6 +64,8 @@ packages/db     client postgres, helper SQL, seed (master, peta, histori)
 - Browser terima data live lewat SSE (`/api/stream`, `/api/tablet/stream`). Jangan polling DB tiap detik dari browser.
 - Skenario demo berjalan lewat jalur yang sama dengan aksi asli (API/service/evt:ops/cmd:sim).
 - `operator.sim_profile` tidak boleh keluar ke klien.
+- Satu database per site (`fms_<site>`). Pindah site cuma lewat `make site SITE=<id>` (server: `make site-prod`): menulis `FMS_SITE`, `APP_DB`, `DATABASE_URL` di `.env`, mengosongkan Redis, migrate, dan seed kalau database site belum ada. `make seed` dan `make reset` cuma menyentuh site aktif. Profil site di Pengaturan hanya bisa dibaca.
+- Nama dan logo produk di web dari merek aktif (`data/brands/`, `FMS_BRAND`, `make brand`), dibaca lewat `useBrand()`. Jangan tulis nama produk langsung di komponen.
 - Peta dasar upload: file diproses cuma oleh service `mapconv` (container sendiri, tanpa internet, antrean `mapconv:jobs`), jangan menjalankan CLI GDAL dari web atau worker telemetri. Baris `site_basemap` dibuat sebelum file apa pun ditulis ke volume `site_maps`. Tile disajikan `/api/map/tiles/...` (cek cookie sendiri, bukan lewat `proxy.ts`). Seed tidak menyentuh `site_basemap`/`site_overlay`.
 
 ## Aturan UI
