@@ -1,22 +1,12 @@
 import 'server-only'
 import { NextResponse } from 'next/server'
 import { tr } from '@/lib/i18n'
-import { requireUser } from '../../auth/session'
+import { requireDeveloper } from '../../auth/guard'
 import { Errors, ok, parseJson } from '../../http'
 import { currentSite } from '../../site-context'
 import { hasSession } from '../site-map/basemap.controller'
 import { switchSiteProfileSchema } from './site-profile.schema'
 import * as service from './site-profile.service'
-
-/**
- * Profil site cuma untuk role developer (bukan hak akses menu: admin pun tidak boleh), karena ganti profil
- * mengganti seluruh isi database.
- */
-async function requireDeveloper() {
-  const user = await requireUser()
-  if (user.role !== 'developer') throw Errors.forbidden()
-  return user
-}
 
 /** File peta dibuka control room dan tablet, jadi cukup salah satu sesinya untuk site ini. */
 async function requireMapSession(req: Request) {
@@ -46,7 +36,7 @@ export async function siteFileController(req: Request, file: string) {
   })
 }
 
-/** `GET /api/settings/site-profile` */
+/** `GET /api/settings/site-profile`. Cuma developer, karena ganti profil mengganti seluruh isi database. */
 export async function getController() {
   await requireDeveloper()
   return ok(await service.status())

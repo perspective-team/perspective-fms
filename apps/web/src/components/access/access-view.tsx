@@ -1,14 +1,15 @@
 'use client'
 
 import { fmtDateTime, validateAccessSave } from '@fms/domain'
-import type { AccessData, AccessKey, RoleId } from '@fms/shared'
+import type { AccessData, AccessKey, AccessRoleData, RoleId } from '@fms/shared'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CircleAlert, History, RotateCcw } from 'lucide-react'
+import { CircleAlert, History, Plus, RotateCcw } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { PageBody, PageHeader } from '@/components/shell/page-header'
 import { ErrorState, LoadingRows } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
+import { confirm } from '@/components/ui/confirm-dialog'
 import { issueText, manageRolesNotice } from '@/lib/access-text'
 import { ApiError, api } from '@/lib/api'
 import { tr } from '@/lib/i18n'
@@ -27,8 +28,9 @@ import {
   setHome,
   toggleKey,
 } from './draft'
+import { RoleDialog } from './role-dialog'
 
-export function AccessView({ nav, canEdit }: { nav?: React.ReactNode; canEdit: boolean }) {
+export function AccessView({ nav }: { nav?: React.ReactNode }) {
   const qc = useQueryClient()
   const q = useQuery({ queryKey: ['access'], queryFn: () => api<AccessData>('/api/access') })
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT)
@@ -36,7 +38,11 @@ export function AccessView({ nav, canEdit }: { nav?: React.ReactNode; canEdit: b
   const [historyOpen, setHistoryOpen] = useState(false)
   const [conflict, setConflict] = useState<string | null>(null)
 
+  // dialog role: 'new' = tambah, isi = ubah
+  const [roleDialog, setRoleDialog] = useState<AccessRoleData | 'new' | null>(null)
+
   const d = q.data
+  const canEdit = d?.canEdit ?? false
   // Data dimuat ulang (SSE/refetch): draft yang kini sama dengan server dibuang beserta versi dasarnya.
   useEffect(() => {
     if (d) setDraft((cur) => pruneDraft(d, cur))
@@ -80,6 +86,27 @@ export function AccessView({ nav, canEdit }: { nav?: React.ReactNode; canEdit: b
     },
   })
 
+  const applied = (next: AccessData) => {
+    qc.setQueryData(['access'], next)
+    void qc.invalidateQueries({ queryKey: ['access-history'] })
+  }
+  const remove = useMutation({
+    mutationFn: (r: AccessRoleData) => api<AccessData>(`/api/access/roles/${r.id}`, { method: 'DELETE' }),
+    onSuccess: (next, r) => {
+      applied(next)
+      toast.success(tr('Role {0} dihapus', r.name))
+    },
+    onError: (e) => toast.error(e instanceof ApiError ? e.message : tr('Role belum terhapus. Coba lagi.')),
+  })
+  const removeRole = (r: AccessRoleData) =>
+    void confirm({
+      title: tr('Hapus role {0}?', r.name),
+      message: tr('Role ini hilang dari semua site dan tidak bisa dikembalikan.'),
+      confirmLabel: tr('Hapus role'),
+      destructive: true,
+      onConfirm: () => remove.mutateAsync(r),
+    })
+
   const reload = () => {
     discard()
     void q.refetch()
@@ -95,6 +122,26 @@ export function AccessView({ nav, canEdit }: { nav?: React.ReactNode; canEdit: b
                 'Atur menu yang boleh dibuka tiap role. Perubahan langsung berlaku untuk semua pengguna yang sedang masuk.',
               )
             : undefined
+        }
+        actions={
+          canEdit ? (
+            <>
+              {dirty ? (
+                <span id="add-role-hint" className="text-dense text-ink-2">
+                  {tr('Simpan atau batalkan perubahan dulu.')}
+                </span>
+              ) : null}
+              <Button
+                size="sm"
+                disabled={dirty}
+                aria-describedby={dirty ? 'add-role-hint' : undefined}
+                onClick={() => setRoleDialog('new')}
+              >
+                <Plus />
+                {tr('Tambah role')}
+              </Button>
+            </>
+          ) : undefined
         }
       />
       {nav}
@@ -117,7 +164,7 @@ export function AccessView({ nav, canEdit }: { nav?: React.ReactNode; canEdit: b
               </Button>
             </div>
           ) : null}
-          {canEdit ? null : <p className="text-ui text-ink-2">{manageRolesNotice()}</p>}
+          {d.canEdit ? null : <p className="text-ui text-ink-2">{manageRolesNotice()}</p>}
           <div
             data-testid="access-table"
             className="min-h-0 flex-1 overflow-auto rounded-control border border-line bg-surface-1"
@@ -128,6 +175,9 @@ export function AccessView({ nav, canEdit }: { nav?: React.ReactNode; canEdit: b
               changed={changed}
               issues={issueByRole}
               readOnly={!canEdit}
+              rolesLocked={dirty}
+              onEditRole={setRoleDialog}
+              onRemoveRole={removeRole}
               onToggle={(role: RoleId, key: AccessKey) => setDraft((cur) => toggleKey(d, cur, role, key))}
               onHome={(role: RoleId, key: AccessKey) => setDraft((cur) => setHome(d, cur, role, key))}
             />
@@ -176,6 +226,12 @@ export function AccessView({ nav, canEdit }: { nav?: React.ReactNode; canEdit: b
             pending={save.isPending}
             onOpenChange={setConfirmOpen}
             onConfirm={() => save.mutate(draftPayload(d, draft))}
+          />
+          <RoleDialog
+            target={roleDialog}
+            catalog={d.catalog}
+            onClose={() => setRoleDialog(null)}
+            onSaved={applied}
           />
         </>
       ) : null}

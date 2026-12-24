@@ -95,6 +95,26 @@ describe('getRoleAccess', () => {
     expect(loadAccessMap).toHaveBeenCalledTimes(2)
   })
 
+  it('versi naik saat pemuatan versi lama masih jalan: dimuat sendiri, hasil lama tidak menimpa', async () => {
+    let finishOld: (m: AccessMap) => void = () => {}
+    loadAccessMap.mockReturnValueOnce(new Promise<AccessMap>((r) => (finishOld = r)))
+    const old = getRoleAccess()
+    await vi.waitFor(() => expect(loadAccessMap).toHaveBeenCalledTimes(1))
+    version = '2'
+    const NEW: AccessMap = {}
+    loadAccessMap.mockResolvedValue(NEW)
+    expect(await getRoleAccess()).toBe(NEW)
+    finishOld(MAP)
+    expect(await old).toBe(MAP)
+    expect(await getRoleAccess()).toBe(NEW)
+    expect(loadAccessMap).toHaveBeenCalledTimes(2)
+  })
+
+  it('versi sama: pemuatan yang sedang jalan dipakai bersama', async () => {
+    await Promise.all([getRoleAccess(), getRoleAccess()])
+    expect(loadAccessMap).toHaveBeenCalledTimes(1)
+  })
+
   it('Redis tidak ready: cache dipakai, dimuat ulang setelah 30 detik', async () => {
     fakeRedis.status = 'reconnecting'
     await getRoleAccess()

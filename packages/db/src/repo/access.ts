@@ -5,7 +5,8 @@ const KNOWN = new Set<string>(ACCESS_KEYS)
 
 /**
  * Hak akses semua role dari `core.role` + `core.role_access`, urut `sort`. Kunci di luar katalog diabaikan, kunci
- * urut katalog. Nama tabel tanpa `core.`: tes menutupinya dengan tabel temp.
+ * urut katalog. Nama tabel tanpa `core.` (tes menutupinya dengan tabel temp), jadi cuma benar di koneksi yang
+ * `search_path`-nya diawali `core`: di koneksi site yang terbaca adalah view site itu.
  */
 export async function loadAccessMap(core: Db | DbTx): Promise<AccessMap> {
   const roles = await core<{ id: string; fullAccess: boolean; homeKey: string }[]>`

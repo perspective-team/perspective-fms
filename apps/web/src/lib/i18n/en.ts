@@ -142,6 +142,42 @@ export const EN: Record<string, string> = {
   'Data {0} baru diubah pengguna lain. Muat ulang lalu ulangi perubahan.':
     '{0} was just changed by another user. Reload, then redo your change.',
 
+  // role buatan sendiri (modul access, components/access/role-dialog.tsx)
+  Role: 'Role',
+  'Isi nama role': 'Enter a role name',
+  'Nama role {0} sudah dipakai. Pilih nama lain.':
+    'The role name {0} is already in use. Choose another name.',
+  'Role bawaan tidak bisa diubah namanya atau dihapus.': 'Built-in roles cannot be renamed or deleted.',
+  'Role {0} masih dipakai {1} akun, termasuk akses yang nonaktif. Ganti role akun itu dulu di halaman Pengguna.':
+    'Role {0} is still used by accounts ({1}), including inactive access. Change the role of those accounts on the Users page first.',
+  'Role {0} dibuat': 'Role {0} created',
+  'Role {0} disimpan': 'Role {0} saved',
+  'Role {0} dihapus': 'Role {0} deleted',
+  'Role {0} diubah nama atau role dasarnya': 'Name or base role of {0} changed',
+  'Role belum tersimpan. Coba lagi.': 'The role was not saved. Try again.',
+  'Role belum terhapus. Coba lagi.': 'The role was not deleted. Try again.',
+  'Hapus role {0}?': 'Delete role {0}?',
+  'Role ini hilang dari semua site dan tidak bisa dikembalikan.':
+    'This role disappears from every site and cannot be restored.',
+  'Tambah role': 'Add role',
+  'Ubah role': 'Edit role',
+  'Hapus role': 'Delete role',
+  'Ubah role {0}': 'Edit role {0}',
+  'Hapus role {0}': 'Delete role {0}',
+  'Buat role': 'Create role',
+  'Nama role': 'Role name',
+  'Role dasar': 'Base role',
+  'Pilih role dasar': 'Choose a base role',
+  'Dasar: {0}': 'Base: {0}',
+  'Menentukan alert yang diterima.': 'Decides which alerts are received.',
+  'Menentukan alert yang diterima: sama dengan {0}.': 'Decides which alerts are received: same as {0}.',
+  '{0} (terkunci)': '{0} (locked)',
+  'Centang menu dulu': 'Select a menu first',
+  'Berlaku di semua site.': 'Applies to every site.',
+  'Berlaku di semua site. Menu dan halaman awal diubah di tabel.':
+    'Applies to every site. Menus and the home page are changed in the table.',
+  'Simpan atau batalkan perubahan dulu.': 'Save or discard your changes first.',
+
   // layar Hak akses (components/access)
   Akses: 'Access',
   'Atur menu yang boleh dibuka tiap role. Perubahan langsung berlaku untuk semua pengguna yang sedang masuk.':

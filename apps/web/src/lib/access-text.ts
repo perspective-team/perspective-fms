@@ -2,6 +2,7 @@
 import { fmtList } from '@fms/domain'
 import {
   ACCESS_CATALOG,
+  type AccessHistoryItem,
   type AccessIssue,
   type AccessKey,
   accessLockedTo,
@@ -40,6 +41,20 @@ export function changeText(c: RoleChange & { homeAuto?: boolean }): string {
     body = body ? `${body}; ${home}` : home
   }
   return `${roleLabel(c.roleId, c.roleName)}: ${body}`
+}
+
+/** Baris riwayat: satu kalimat untuk aksi role, satu per role untuk perubahan menu. */
+export function historyLines(h: Pick<AccessHistoryItem, 'action' | 'roleName' | 'changes'>): string[] {
+  switch (h.action) {
+    case 'role_create':
+      return [tr('Role {0} dibuat', h.roleName ?? '')]
+    case 'role_update':
+      return [tr('Role {0} diubah nama atau role dasarnya', h.roleName ?? '')]
+    case 'role_delete':
+      return [tr('Role {0} dihapus', h.roleName ?? '')]
+    case 'access_update':
+      return h.changes.map(changeText)
+  }
 }
 
 export function issueText(i: AccessIssue, roleName?: string): string {

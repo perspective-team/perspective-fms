@@ -1,9 +1,17 @@
 'use client'
 
-import { ACCESS_GROUPS, type AccessData, type AccessKey, accessLockedFor, type RoleId } from '@fms/shared'
+import {
+  ACCESS_GROUPS,
+  type AccessData,
+  type AccessKey,
+  type AccessRoleData,
+  accessLockedFor,
+  type RoleId,
+} from '@fms/shared'
 import { CheckIcon, CircleAlert, Lock } from 'lucide-react'
 import { Checkbox as CheckboxPrimitive } from 'radix-ui'
 import { MENU_ICONS } from '@/components/shell/menu-icons'
+import { Button } from '@/components/ui/button'
 import { SearchSelect } from '@/components/ui/search-select'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { keyLabel, lockedRoles, roleLabel } from '@/lib/access-text'
@@ -21,8 +29,11 @@ export function AccessTable({
   changed,
   issues,
   readOnly,
+  rolesLocked,
   onToggle,
   onHome,
+  onEditRole,
+  onRemoveRole,
 }: {
   data: AccessData
   draft: Draft
@@ -30,8 +41,12 @@ export function AccessTable({
   /** pesan masalah per role (validasi klien) */
   issues: Partial<Record<RoleId, string>>
   readOnly: boolean
+  /** ada perubahan menu yang belum disimpan: ubah atau hapus role sekarang membuat simpannya bentrok */
+  rolesLocked: boolean
   onToggle: (role: RoleId, key: AccessKey) => void
   onHome: (role: RoleId, key: AccessKey) => void
+  onEditRole: (role: AccessRoleData) => void
+  onRemoveRole: (role: AccessRoleData) => void
 }) {
   const roles = data.roles
   const groups = ACCESS_GROUPS.map((g) => ({ g, items: data.catalog.filter((c) => c.group === g) })).filter(
@@ -61,10 +76,39 @@ export function AccessTable({
                 className="w-[128px] min-w-[128px] border-b border-line-subtle bg-surface-1 px-3 pt-3 pb-2 text-left align-top font-normal"
               >
                 <div className="flex flex-col gap-0.5">
-                  <span className="text-ui font-semibold text-ink">{roleLabel(r.id, r.name)}</span>
+                  <span className="max-w-[160px] text-ui font-semibold break-words whitespace-normal text-ink">
+                    {roleLabel(r.id, r.name)}
+                  </span>
+                  {r.isBuiltin ? null : (
+                    <span className="text-label text-ink-2">{tr('Dasar: {0}', roleLabel(r.baseRole))}</span>
+                  )}
                   <span className="tabular-nums text-label text-ink-3">
                     {tr('{0} pengguna', r.userCount)}
                   </span>
+                  {r.isBuiltin || readOnly ? null : (
+                    <span className="-ml-2 flex">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-8 px-2"
+                        disabled={rolesLocked}
+                        aria-label={tr('Ubah role {0}', r.name)}
+                        onClick={() => onEditRole(r)}
+                      >
+                        {tr('Ubah')}
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-8 px-2 text-st-breakdown"
+                        disabled={rolesLocked}
+                        aria-label={tr('Hapus role {0}', r.name)}
+                        onClick={() => onRemoveRole(r)}
+                      >
+                        {tr('Hapus')}
+                      </Button>
+                    </span>
+                  )}
                   {r.fullAccess ? (
                     <span className="flex items-start gap-1 text-label text-ink-2">
                       <Lock className="mt-0.5 size-3 shrink-0" aria-hidden />

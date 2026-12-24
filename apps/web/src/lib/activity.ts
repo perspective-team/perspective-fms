@@ -2,7 +2,7 @@
  * Log aktivitas (Pengaturan > Log aktivitas): jenis baris, label aksi, dan ringkasan browser.
  * Dipakai halaman (klien) dan export Excel (server), jadi tanpa IO.
  */
-import { ROLE_NAMES } from '@fms/shared'
+import { ROLE_NAMES, type RoleChange } from '@fms/shared'
 import { localized, tr } from '@/lib/i18n'
 
 /** Jenis baris: dari `audit_log` (login, logout, login gagal, perubahan data) dan `operator_session` (tablet). */
@@ -123,6 +123,9 @@ const ACTION_LABEL: Record<string, string> = localized({
   quick_message_create: 'Tambah pesan cepat',
   quick_message_update: 'Ubah pesan cepat',
   quick_message_delete: 'Hapus pesan cepat',
+  role_create: 'Tambah role',
+  role_update: 'Ubah role',
+  role_delete: 'Hapus role',
   road_create: 'Tambah jalan',
   road_update: 'Ubah jalan',
   road_delete: 'Hapus jalan',
@@ -170,6 +173,13 @@ export function activityDetail(it: Pick<ActivityItem, 'kind' | 'entity' | 'entit
   if (it.kind === 'tablet_in' || it.kind === 'tablet_out') {
     const hm = typeof d.hm === 'number' ? `, HM ${d.hm}` : ''
     return `${it.entityId ?? '-'}${typeof d.shift === 'string' ? `, ${tr('shift {0}', d.shift)}` : ''}${hm}`
+  }
+  // id role buatan sendiri acak (`c_1a2b3c4d`), namanya ada di data
+  if (it.kind === 'change' && it.entity === 'role') {
+    if (typeof d.name === 'string') return d.name
+    if (Array.isArray(d.changes) && d.changes.length > 0) {
+      return (d.changes as RoleChange[]).map((c) => c.roleName ?? c.roleId).join(', ')
+    }
   }
   if (it.kind === 'change') return it.entityId ?? it.entity ?? ''
   return ''

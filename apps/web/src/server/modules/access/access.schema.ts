@@ -1,4 +1,4 @@
-import { ACCESS_KEYS } from '@fms/shared'
+import { ACCESS_KEYS, CUSTOM_BASE_ROLES } from '@fms/shared'
 import { z } from 'zod'
 
 export const saveAccessSchema = z.object({
@@ -15,3 +15,18 @@ export const saveAccessSchema = z.object({
     .max(100),
 })
 export type SaveAccessInput = z.infer<typeof saveAccessSchema>
+
+export const updateRoleSchema = z.object({
+  name: z
+    .string()
+    .transform((s) => s.replace(/\s+/g, ' ').trim())
+    .pipe(z.string().min(1, 'Isi nama role').max(40)),
+  baseRole: z.enum(CUSTOM_BASE_ROLES),
+})
+export type UpdateRoleInput = z.infer<typeof updateRoleSchema>
+
+export const createRoleSchema = updateRoleSchema.extend({
+  keys: z.array(z.enum(ACCESS_KEYS)).max(ACCESS_KEYS.length),
+  homeKey: z.enum(ACCESS_KEYS),
+})
+export type CreateRoleInput = z.infer<typeof createRoleSchema>

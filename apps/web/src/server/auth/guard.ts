@@ -14,3 +14,10 @@ export async function requireAccess(...accessKeys: AccessKey[]): Promise<Control
   }
   return user
 }
+
+/** Wajib role developer. Bukan hak akses menu: admin dan admin pusat pun ditolak. */
+export async function requireDeveloper(): Promise<ControlSession> {
+  const user = await requireUser()
+  if (user.role !== 'developer') throw Errors.forbidden()
+  return user
+}

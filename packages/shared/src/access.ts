@@ -226,6 +226,10 @@ export const ROLE_NAMES: Record<BuiltinRole, string> = {
   developer: 'Developer',
 }
 
+/** Role bawaan yang boleh jadi dasar role buatan sendiri. Sama dengan CHECK `role_base_role_check` di core. */
+export const CUSTOM_BASE_ROLES = ['dispatcher', 'safety', 'manager', 'maintenance'] as const
+export type CustomBaseRole = (typeof CUSTOM_BASE_ROLES)[number]
+
 export type RoleAccessEntry = { fullAccess: boolean; homeKey: AccessKey; keys: readonly AccessKey[] }
 /** Kunci = id role. Role yang tidak ada di sini (dihapus, cache lama) berarti tanpa akses. */
 export type AccessMap = Record<RoleId, RoleAccessEntry>
@@ -280,9 +284,14 @@ export type AccessIssue = { roleId: RoleId; code: AccessIssueCode; key?: AccessK
 export type AccessRoleData = {
   id: RoleId
   name: string
+  baseRole: BuiltinRole
+  isBuiltin: boolean
   fullAccess: boolean
   homeKey: AccessKey
+  /** akun aktif dengan akses aktif di site ini */
   userCount: number
+  /** akun yang memakai role ini di semua site, termasuk akses nonaktif: selama ada, role tidak bisa dihapus */
+  usedBy: number
   keys: AccessKey[]
 }
 export type AccessData = {
@@ -291,5 +300,17 @@ export type AccessData = {
   version: number
   updatedAt: string | null
   updatedBy: string | null
+  canEdit: boolean
 }
-export type AccessHistoryItem = { id: number; at: string; by: string | null; changes: RoleChange[] }
+/** Aksi `core.audit_log` yang menaikkan versi hak akses. */
+export const ACCESS_ACTIONS = ['access_update', 'role_create', 'role_update', 'role_delete'] as const
+export type AccessAction = (typeof ACCESS_ACTIONS)[number]
+export type AccessHistoryItem = {
+  id: number
+  at: string
+  by: string | null
+  action: AccessAction
+  /** diisi untuk aksi `role_*`: nama role saat itu */
+  roleName: string | null
+  changes: RoleChange[]
+}

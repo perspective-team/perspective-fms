@@ -40,6 +40,17 @@ describe('label log aktivitas', () => {
     expect(actionLabel('fleet_create')).toBe('Tambah fleet')
     expect(actionLabel('login_failed')).toBe('Percobaan masuk gagal')
     expect(actionLabel('aksi_baru')).toBe('aksi_baru')
+    expect(actionLabel('role_delete')).toBe('Hapus role')
+  })
+
+  it('perubahan role menampilkan nama role, bukan id acaknya', () => {
+    const row = { kind: 'change' as const, entity: 'role', entityId: 'c_1a2b3c4d' }
+    expect(activityDetail({ ...row, data: { name: 'Pengawas' } })).toBe('Pengawas')
+    const changes = [{ roleId: 'safety' }, { roleId: 'c_1a2b3c4d', roleName: 'Pengawas' }]
+    expect(activityDetail({ ...row, entityId: 'safety,c_1a2b3c4d', data: { changes } })).toBe(
+      'safety, Pengawas',
+    )
+    expect(activityDetail({ ...row, entity: 'fleet', entityId: 'F2', data: { name: 'Fleet 2' } })).toBe('F2')
   })
 
   it('filter Semua mencakup semua jenis, filter lain tidak tumpang tindih', () => {

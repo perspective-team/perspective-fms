@@ -15,7 +15,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
-import { changeText } from '@/lib/access-text'
+import { changeText, historyLines } from '@/lib/access-text'
 import { api } from '@/lib/api'
 import { tr } from '@/lib/i18n'
 
@@ -140,9 +140,9 @@ export function HistorySheet({
                     </span>
                   </div>
                   <ul className="mt-2 flex flex-col gap-1">
-                    {h.changes.map((c) => (
-                      <li key={c.roleId} className="text-dense text-ink-2">
-                        {changeText(c)}
+                    {historyLines(h).map((line) => (
+                      <li key={line} className="text-dense text-ink-2">
+                        {line}
                       </li>
                     ))}
                   </ul>

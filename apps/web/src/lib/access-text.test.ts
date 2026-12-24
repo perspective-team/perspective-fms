@@ -1,6 +1,6 @@
 import { setLocaleResolver } from '@fms/domain'
 import { afterEach, describe, expect, it } from 'vitest'
-import { changeText, issueText, roleLabel } from './access-text'
+import { changeText, historyLines, issueText, roleLabel } from './access-text'
 
 afterEach(() => setLocaleResolver(() => 'id'))
 
@@ -73,6 +73,23 @@ describe('role buatan sendiri', () => {
     expect(issueText({ roleId: 'c_x', code: 'unknown_role' })).toBe(
       'Role c_x sudah tidak ada. Muat ulang lalu coba lagi.',
     )
+  })
+})
+
+describe('historyLines', () => {
+  it('aksi role memakai nama role, perubahan menu satu baris per role', () => {
+    const role = { roleName: 'Pengawas', changes: [] }
+    expect(historyLines({ action: 'role_create', ...role })).toEqual(['Role Pengawas dibuat'])
+    expect(historyLines({ action: 'role_delete', ...role })).toEqual(['Role Pengawas dihapus'])
+    const c = { added: ['fuel' as const], removed: [], homeFrom: 'live' as const, homeTo: 'live' as const }
+    const changes = [
+      { roleId: 'safety', ...c },
+      { roleId: 'c_1', roleName: 'Pengawas', ...c },
+    ]
+    expect(historyLines({ action: 'access_update', roleName: null, changes })).toEqual([
+      'Safety: tambah Fuel',
+      'Pengawas: tambah Fuel',
+    ])
   })
 })
 

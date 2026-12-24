@@ -23,15 +23,19 @@ function data(version: number): AccessData {
     roles: BUILTIN_ROLES.map((id) => ({
       id,
       name: ROLE_NAMES[id],
+      baseRole: id === 'admin_pusat' ? 'admin' : id,
+      isBuiltin: true,
       fullAccess: MAP[id].fullAccess,
       homeKey: MAP[id].homeKey,
       userCount: 1,
+      usedBy: 1,
       keys: accessKeysOf(MAP, id),
     })),
     catalog: [...ACCESS_CATALOG],
     version,
     updatedAt: null,
     updatedBy: null,
+    canEdit: true,
   }
 }
 
@@ -113,7 +117,17 @@ describe('draft hak akses', () => {
       ...D,
       roles: [
         ...D.roles,
-        { id: 'c_1', name: 'Pengawas', fullAccess: false, homeKey: 'live', userCount: 0, keys: ['live'] },
+        {
+          id: 'c_1',
+          name: 'Pengawas',
+          baseRole: 'safety',
+          isBuiltin: false,
+          fullAccess: false,
+          homeKey: 'live',
+          userCount: 0,
+          usedBy: 0,
+          keys: ['live'],
+        },
       ],
     }
     const d1 = toggleKey(withCustom, EMPTY_DRAFT, 'c_1', 'fuel')
