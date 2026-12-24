@@ -1,18 +1,29 @@
 -- Menggabungkan akun dan menu role site yang baru diimpor ke core. Lanjutan transaksi site-import.sql, search_path
--- sudah <site>,public (-v same=<username ...> -v roles=<core|kosong> -v users=<isi users.json>).
-SELECT set_config('fms.same', :'same', true), set_config('fms.roles', :'roles', true);
+-- sudah <site>,public (-v same=<username ...> -v roles=<core|kosong> -v lama=<db lama> -v users=<isi users.json>).
+SELECT set_config('fms.same', :'same', true), set_config('fms.roles', :'roles', true),
+  set_config('fms.from', :'lama', true);
 CREATE TEMP TABLE _demo ON COMMIT DROP AS
   SELECT u->>'username' AS id FROM jsonb_array_elements((:'users')::jsonb->'users') u WHERE u->>'password_env' IS NULL;
 DO $$
-DECLARE s text := current_setting('fms.site'); same text[] := string_to_array(current_setting('fms.same'), ' '); bad text;
+DECLARE s text := current_setting('fms.site'); same text[] := string_to_array(current_setting('fms.same'), ' '); bad text; ids text;
 BEGIN
-  SELECT string_agg(format('%s (core: %s [%s], site: %s [%s])', u.id, a.full_name, coalesce(a.global_role, 'per site'),
-                           u.full_name, u.role), '; ')
-    INTO bad FROM app_user u JOIN core.account a USING (id)
-    WHERE (a.full_name <> u.full_name OR (a.global_role IS NOT DISTINCT FROM 'developer') <> (u.role = 'developer'))
-      AND u.id <> ALL (same);
-  IF bad IS NOT NULL THEN RAISE EXCEPTION 'username sama, nama atau peran developer beda: %. Orang yang sama: SAME="<username>" '
-    '(nama dan password di core yang dipakai, dan kalau salah satunya developer, dia jadi developer di SEMUA site)', bad; END IF;
+  -- username yang sudah ada di core bisa saja orang lain, walau namanya sama: berhenti, orang yang memutuskan lewat SAME.
+  -- Tanpa SAME cuma akun demo di dua sisi, dan developer di dua sisi (sudah membuka semua site)
+  SELECT string_agg(format('%s (core: %s [%s], site: %s [%s])', u.id, a.full_name,
+           coalesce(a.global_role, (SELECT string_agg(x.site_id || ' ' || x.role_id, ', ' ORDER BY x.site_id)
+             FROM core.account_site x WHERE x.account_id = a.id), 'tanpa site'), u.full_name, u.role), '; ' ORDER BY u.id),
+         string_agg(u.id, ' ' ORDER BY u.id)
+    INTO bad, ids FROM app_user u JOIN core.account a USING (id)
+    WHERE u.id <> ALL (same) AND NOT (a.full_name = u.full_name AND (
+      (u.role = 'developer' AND a.global_role IS NOT DISTINCT FROM 'developer')
+      OR (u.role <> 'developer' AND a.is_demo AND u.id IN (SELECT id FROM _demo))));
+  IF bad IS NOT NULL THEN
+    RAISE EXCEPTION 'username sama dengan akun di core: %. Ditulis di SAME berarti orang yang sama: password dari core yang '
+      'dipakai, dan dia bisa login ke kedua site. Kalau salah satunya developer, dia jadi developer di SEMUA site. '
+      'Kalau memang orang yang sama, jalankan: SAME=% scripts/site-db.sh import % %',
+      bad, quote_literal(concat_ws(' ', VARIADIC same || ids))
+        || CASE WHEN current_setting('fms.roles') = 'core' THEN ' ROLES=core' ELSE '' END, s, current_setting('fms.from');
+  END IF;
 
   -- `role` di sini tabel lama site itu, belum punya admin_pusat: menu role itu di core tidak disentuh dan tidak dibandingkan
   IF NOT EXISTS (SELECT 1 FROM core.account_site WHERE site_id <> s) THEN

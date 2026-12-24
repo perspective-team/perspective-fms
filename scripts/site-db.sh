@@ -4,7 +4,7 @@
 #   scripts/site-db.sh status       status migrasi core dan tiap site
 #   scripts/site-db.sh add <site>   buat dan daftarkan site, lalu seed (SEED=0: tanpa seed). Aman diulang
 #   scripts/site-db.sh import <site> <db lama>   salin database lama (satu database per site) ke schema site, tanpa seed.
-#                                   SAME="budi": username itu memang orang yang sama. ROLES=core: pakai menu role di core
+#                                   SAME="budi": orang yang sama dengan budi di core, bisa login ke kedua site. ROLES=core: pakai menu role di core
 # Butuh Docker dan bash saja (seed di laptop: juga Node). Service db harus sudah nyala.
 # FMS_ENV_FILE mengganti .env. Password akun database dibuat di sini dan cuma lewat stdin atau env.
 set -euo pipefail
@@ -216,7 +216,7 @@ Di laptop, hentikan juga make dev."
   # berkas, bukan stdin: stdin yang putus di tengah (Ctrl+C) dibaca psql sebagai selesai, lalu setengahnya di-commit
   cat infra/db/site-import.sql infra/db/site-register.sql infra/db/site-accounts.sql infra/db/site-link.sql |
     dc exec -T db sh -c 'cat >"$1/pindah.sql"' sh "$DUMP"
-  db_psql "$DB" -1 -v import=1 -v site="$id" -v counts="${counts#*|}" -v same="${SAME:-}" -v roles="${ROLES:-}" \
+  db_psql "$DB" -1 -v import=1 -v site="$id" -v lama="$lama" -v counts="${counts#*|}" -v same="${SAME:-}" -v roles="${ROLES:-}" \
     -v users="$users" -v sitejson="$sitejson" -f "$DUMP/lama.sql" -f "$DUMP/pindah.sql" </dev/null >/dev/null
   ULANG='jalankan scripts/site-db.sh migrate (impornya sendiri sudah tersimpan)'
 

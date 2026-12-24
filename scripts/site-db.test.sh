@@ -222,6 +222,9 @@ buat_lama fms_wbn wbn 'Budi Santoso'
 buat_lama fms_mbma mbma 'Budi Hartono'
 buat_lama fms_bka bka 'Budi Santoso'
 sql fms_bka "INSERT INTO role_access VALUES ('safety', 'fuel')"
+for db in fms_wbn fms_bka; do
+  sql "$db" "INSERT INTO app_user (id, full_name, role, password_hash) VALUES ('dev', 'Dev', 'developer', 'hash-$db')"
+done
 JEJAK=$(jejak fms_wbn)
 ISI=$(isi_tabel fms_wbn public)
 mkdir -p "$FMS_MAPS_DIR/uploads"
@@ -261,12 +264,15 @@ eq "impor ulang tidak menyentuh data" 3 "$(sebagai fms_site_wbn "SELECT count(*)
 # site kedua
 fails "username sama" scripts/site-db.sh import mbma fms_mbma
 eq "schema mbma tidak ada" t "$(q "SELECT to_regnamespace('mbma') IS NULL")"
-eq "jumlah akun tetap" 2 "$(akun)"
+eq "jumlah akun tetap" 3 "$(akun)"
 tanpa_sisa "impor mbma gagal" wbn
 sql fms_mbma "UPDATE app_user SET full_name = 'Budi Santoso', role = 'developer' WHERE id = 'budi'"
 fails "username sama" scripts/site-db.sh import mbma fms_mbma
 eq "budi tidak jadi developer" t "$(q "SELECT global_role IS NULL FROM core.account WHERE id = 'budi'")"
-sql fms_mbma "UPDATE app_user SET full_name = 'Budi Hartono', role = 'manager' WHERE id = 'budi'"
+sql fms_mbma "UPDATE app_user SET full_name = 'Budi Hartono', role = 'manager' WHERE id = 'budi';
+  UPDATE app_user SET full_name = 'Orang Lain' WHERE id = 'dispatcher'"
+SAME=budi fails "SAME='budi dispatcher' scripts/site-db.sh import mbma fms_mbma" scripts/site-db.sh import mbma fms_mbma
+sql fms_mbma "UPDATE app_user SET full_name = 'Rizky Pratama' WHERE id = 'dispatcher'"
 
 sql fms_mbma "DELETE FROM schema_migrations WHERE version = '20261101000000'"
 fails "ketinggalan migrasi" scripts/site-db.sh import mbma fms_mbma
@@ -296,13 +302,27 @@ eq "nama dan password budi dari site pertama" "Budi Santoso hash-fms_wbn" \
 eq "data tidak tercampur" "G-mbma G-wbn" \
   "$(sebagai fms_site_mbma "SELECT string_agg(id, ' ') FROM geofence") $(sebagai fms_site_wbn "SELECT string_agg(id, ' ') FROM geofence")"
 
-fails "menu per role beda" scripts/site-db.sh import bka fms_bka
+# username dan nama sama persis, bukan demo: tetap berhenti. dispatcher (demo) dan dev (developer) tidak ikut ditanya
+SEBELUM=$(q "SELECT string_agg(a::text, ' ' ORDER BY id) FROM core.account a")
+fails "budi (core: Budi Santoso [mbma manager, wbn manager], site: Budi Santoso [manager])" scripts/site-db.sh import bka fms_bka
+grep -qF "SAME='budi' scripts/site-db.sh import bka fms_bka" "$LOG.last" || gagal "perintah ulang tidak dicetak persis"
+if grep -qE "dispatcher|Dev" "$LOG.last"; then gagal "akun demo atau developer ikut ditanya"; fi
+ok "cuma budi yang ditanya, dengan perintah ulangnya"
+eq "akun di core tidak berubah" "$SEBELUM" "$(q "SELECT string_agg(a::text, ' ' ORDER BY id) FROM core.account a")"
+tanpa_sisa "nama sama persis" "wbn mbma"
+
+SAME=budi fails "menu per role beda" scripts/site-db.sh import bka fms_bka
 grep -qF "cuma di site: safety fuel" "$LOG.last" || gagal "beda menu tidak disebut"
 if grep -q admin_pusat "$LOG.last"; then gagal "admin_pusat ikut dibandingkan"; fi
 ok "beda menu disebut, tanpa admin_pusat"
 tanpa_sisa "impor bka gagal" "wbn mbma"
 mkdir -p "$FMS_MAPS_DIR/uploads" "$FMS_MAPS_DIR/bka/uploads"
-ROLES=core sdb import bka fms_bka
+ROLES=core fails "SAME='budi' ROLES=core scripts/site-db.sh import bka fms_bka" scripts/site-db.sh import bka fms_bka
+SAME=budi ROLES=core sdb import bka fms_bka
+eq "budi punya semua site, password dari site pertama" "bka mbma wbn hash-fms_wbn" "$(q "SELECT string_agg(site_id, ' ' ORDER BY site_id),
+  min(password_hash) FROM core.account_site JOIN core.account a ON a.id = account_id WHERE account_id = 'budi'")"
+eq "dispatcher demo masuk tanpa SAME" 3 "$(q "SELECT count(*) FROM core.account_site WHERE account_id = 'dispatcher'")"
+eq "dev tetap satu developer" "developer hash-fms_wbn" "$(q "SELECT global_role, password_hash FROM core.account WHERE id = 'dev'")"
 grep -qF "peta upload belum pindah" "$LOG.last" || gagal "folder peta yang bentrok tidak disebut"
 [ -d "$FMS_MAPS_DIR/uploads" ] || gagal "folder peta tertimpa"
 ok "folder peta yang sudah ada tidak ditimpa"
