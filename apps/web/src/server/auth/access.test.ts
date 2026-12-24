@@ -8,7 +8,8 @@ const fakeRedis: { status: string; get: (key: string) => Promise<string | null> 
   status: 'ready',
   get: async () => '1',
 }
-vi.mock('@/server/redis', () => ({ redis: () => fakeRedis }))
+// cuma coreRedis: versi hak akses satu untuk semua site
+vi.mock('@/server/redis', () => ({ coreRedis: () => fakeRedis }))
 const coreSql = {}
 vi.mock('@/server/core-db', () => ({ core: () => coreSql }))
 vi.mock('@/server/logger', () => ({ logger: { warn: vi.fn(), info: vi.fn(), error: vi.fn() } }))

@@ -4,8 +4,9 @@ import { requireUser } from '@/server/auth/session'
 import { handle } from '@/server/http'
 import { logger } from '@/server/logger'
 import { filterForRole, initialSnapshot } from '@/server/modules/units/live.service'
-import { hub } from '@/server/realtime/hub'
+import { hubFor } from '@/server/realtime/hub'
 import { sseResponse } from '@/server/realtime/sse'
+import { currentSite } from '@/server/site-context'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -24,7 +25,7 @@ export const GET = handle(async (req: Request) => {
       send(JSON.stringify({ type: 'snapshot', data: { units: snap.units, kpi: snap.kpi } }))
       if (snap.clock) send(JSON.stringify(snap.clock))
     }
-    return hub.subscribe((ev: UiEvent, raw, unitId) => {
+    return hubFor(currentSite().id).subscribe((ev: UiEvent, raw, unitId) => {
       // control room cukup kanal umum; kanal per unit untuk tablet
       if (unitId !== null) return
       if (ev.type === 'site_changed' && ev.data.kind === 'access')

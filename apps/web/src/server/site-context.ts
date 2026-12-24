@@ -54,7 +54,8 @@ export function perSite<T>(name: string, init: () => T): () => T {
   }
 }
 
-async function sites(): Promise<SiteRow[]> {
+/** Semua site di `core.site`, termasuk yang nonaktif. Gagal dimuat ulang: daftar terakhir. */
+export async function sites(): Promise<SiteRow[]> {
   const hit = holder.__fmsSites
   if (hit && Date.now() - hit.at < SITES_TTL_MS) return hit.rows
   const next: NonNullable<typeof hit> = {
@@ -75,6 +76,11 @@ async function sites(): Promise<SiteRow[]> {
   }
   holder.__fmsSites = next
   return next.rows
+}
+
+/** Id ini ada di daftar `core.site` yang terakhir dimuat (`requestSite` selalu memuatnya lebih dulu). */
+export function isListedSite(id: string): boolean {
+  return holder.__fmsLastSites?.some((s) => s.id === id) ?? false
 }
 
 /** Site untuk request ini. Sekarang selalu `FMS_SITE`. */

@@ -12,10 +12,11 @@ vi.mock('@/server/db', () => import('@/server/test-db-mock'))
 vi.mock('@/server/core-db', () => import('@/server/test-db-mock'))
 
 const redisMock = { status: 'ready', incr: vi.fn(async () => 1), get: vi.fn(async () => null) }
-vi.mock('@/server/redis', () => ({ redis: () => redisMock }))
+// cuma coreRedis: versi hak akses satu untuk semua site
+vi.mock('@/server/redis', () => ({ coreRedis: () => redisMock }))
 
-const publishUi = vi.fn(async () => {})
-vi.mock('@/server/ops', () => ({ publishUi, publishOps: vi.fn(async () => {}) }))
+const publishUiAll = vi.fn(async () => {})
+vi.mock('@/server/ops', () => ({ publishUiAll }))
 
 const invalidateRoleAccess = vi.fn()
 vi.mock('@/server/auth/access', () => ({ invalidateRoleAccess, getRoleAccess: vi.fn() }))
@@ -67,7 +68,7 @@ async function auditCount(sql: Db): Promise<number> {
 
 beforeEach(() => {
   redisMock.incr.mockClear()
-  publishUi.mockClear()
+  publishUiAll.mockClear()
   invalidateRoleAccess.mockClear()
 })
 
@@ -76,7 +77,7 @@ describe.skipIf(skip)('hak akses (DB sungguhan)', () => {
     if (!ready) throw new Error('DB belum siap. Jalankan `make site-add SITE=bka`, lalu ulangi tes ini.')
   })
 
-  it('simpan menambah BBM ke Safety', async () => {
+  it('simpan role: versi naik di coreRedis, event access ke semua site', async () => {
     await open(async (sql) => {
       const before = await service.get()
       const after = await service.save(
@@ -98,7 +99,7 @@ describe.skipIf(skip)('hak akses (DB sungguhan)', () => {
       expect(after.version).toBeGreaterThan(before.version)
       expect(after.roles.find((r) => r.id === 'safety')?.keys).toContain('fuel')
       expect(redisMock.incr).toHaveBeenCalledWith(KEYS.accessVersion)
-      expect(publishUi).toHaveBeenCalledWith({ type: 'site_changed', data: { kind: 'access' } })
+      expect(publishUiAll).toHaveBeenCalledWith({ type: 'site_changed', data: { kind: 'access' } })
       expect(invalidateRoleAccess).toHaveBeenCalled()
     })
   })

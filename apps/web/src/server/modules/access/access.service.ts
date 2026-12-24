@@ -9,8 +9,8 @@ import { invalidateRoleAccess } from '../../auth/access'
 import { core } from '../../core-db'
 import { AppError } from '../../http'
 import { logger } from '../../logger'
-import { publishUi } from '../../ops'
-import { redis } from '../../redis'
+import { publishUiAll } from '../../ops'
+import { coreRedis } from '../../redis'
 import * as repo from './access.repository'
 import type { SaveAccessInput } from './access.schema'
 
@@ -94,8 +94,8 @@ export async function save(input: SaveAccessInput, actor: string): Promise<Acces
 
   if (changes.length > 0) {
     invalidateRoleAccess()
-    await withTimeout(redis().incr(KEYS.accessVersion), 'naikkan versi')
-    await withTimeout(publishUi({ type: 'site_changed', data: { kind: 'access' } }), 'kirim event')
+    await withTimeout(coreRedis().incr(KEYS.accessVersion), 'naikkan versi')
+    await withTimeout(publishUiAll({ type: 'site_changed', data: { kind: 'access' } }), 'kirim event')
   }
   return get()
 }

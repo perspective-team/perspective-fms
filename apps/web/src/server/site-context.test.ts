@@ -29,7 +29,7 @@ vi.mock('@fms/shared/redis', () => ({
 
 const { applyRequestSite, currentSite, perSite, requestSite, runWithSite } = await import('./site-context')
 const { db } = await import('./db')
-const { hub } = await import('./realtime/hub')
+const { hubFor } = await import('./realtime/hub')
 
 const WBN: SiteCtx = { id: 'wbn', name: 'WBN', redisDb: 1 }
 const MBMA: SiteCtx = { id: 'mbma', name: 'MBMA', redisDb: 2 }
@@ -156,12 +156,14 @@ describe('requestSite', () => {
 })
 
 describe('hub', () => {
-  it('listener hub memakai site saat subscribe', () => {
+  it('listener hub memakai site saat subscribe', async () => {
+    await requestSite()
+    const hub = hubFor('wbn')
     setTestSite(null)
     const seen: string[] = []
     const off = runWithSite(WBN, () => hub.subscribe(() => seen.push(currentSite().id)))
     expect(hub.size).toBe(1)
-    const send = () => handlers.get('message')?.('ui:events', '{"type":"clock"}')
+    const send = () => handlers.get('message')?.('wbn:ui:events', '{"type":"clock"}')
     runWithSite(MBMA, send)
     send()
     expect(seen).toEqual(['wbn', 'wbn'])

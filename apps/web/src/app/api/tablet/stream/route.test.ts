@@ -11,14 +11,16 @@ vi.mock('@/server/modules/tablet/tablet.service', () => ({
 }))
 vi.mock('@/server/modules/tablet/tablet.repository', () => ({ sessionActive: (id: number) => active(id) }))
 const unsubscribe = vi.fn()
+let hubSite = ''
 let listener: ((ev: unknown, raw: string, unitId: string | null) => void) | null = null
 vi.mock('@/server/realtime/hub', () => ({
-  hub: {
+  hubFor: (siteId: string) => ({
     subscribe: (fn: typeof listener) => {
+      hubSite = siteId
       listener = fn
       return unsubscribe
     },
-  },
+  }),
 }))
 vi.mock('@/server/redis', () => ({ redis: () => ({ get: async () => null, hgetall: async () => ({}) }) }))
 
@@ -77,6 +79,7 @@ describe('SSE tablet: broadcast site_changed', () => {
     if (!reader) throw new Error('tanpa body')
     await reader.read() // retry
     await vi.waitFor(() => expect(listener).not.toBeNull())
+    expect(hubSite).toBe(TEST_SITE.id)
     const road = { type: 'site_changed', data: { kind: 'road' } }
     const geo = { type: 'site_changed', data: { kind: 'geofence' } }
     listener?.(geo, JSON.stringify(geo), null)

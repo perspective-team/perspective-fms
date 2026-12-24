@@ -1,5 +1,5 @@
 // Login lewat core: password dan log di core, role dan status dari view site aktif. DB lokal lewat withCoreRollback
-// (butuh `make site-add SITE=bka`), akun dibuat di dalam transaksi tes; Redis dimatikan (rate limit dilewati).
+// (butuh `make site-add SITE=bka`), akun dibuat di dalam transaksi tes; Redis di-mock.
 import type { Db } from '@fms/db'
 import { dbReady, withCoreRollback } from '@fms/db/test-db'
 import bcrypt from 'bcryptjs'
@@ -9,7 +9,13 @@ import { bindTx } from '@/server/test-db-mock'
 vi.mock('server-only', () => ({}))
 vi.mock('@/server/db', () => import('@/server/test-db-mock'))
 vi.mock('@/server/core-db', () => import('@/server/test-db-mock'))
-vi.mock('@/server/redis-ready', () => ({ readyRedis: () => null }))
+const coreRedis = {
+  incr: vi.fn(async (_key: string) => 1),
+  expire: vi.fn(async () => 1),
+  del: vi.fn(async (_key: string) => 1),
+}
+// cuma coreRedis: batas percobaan satu untuk semua site
+vi.mock('@/server/redis', () => ({ coreRedis: () => coreRedis }))
 
 const { login, recordLogout } = await import('./auth.service')
 const { findUserById } = await import('./auth.repository')
@@ -82,6 +88,21 @@ describe.skipIf(skip)('login lewat core (DB sungguhan)', () => {
         entityId: 'tes.safety',
         data: { ip: '10.0.0.1', ua: 'UA' },
       })
+    }))
+
+  it('pembatas login memakai coreRedis', () =>
+    open(async (sql) => {
+      coreRedis.incr.mockClear()
+      coreRedis.del.mockClear()
+      await login({ username: 'tes.safety', password: PASSWORD }, '10.0.0.1')
+      const keys = ['rl:login:tes.safety', 'rl:login:tes.safety:10.0.0.1']
+      expect(coreRedis.incr.mock.calls.flat()).toEqual(keys)
+      expect(coreRedis.del.mock.calls.flat().sort()).toEqual(keys)
+      coreRedis.incr.mockResolvedValueOnce(21)
+      await expect(login({ username: 'tes.safety', password: PASSWORD }, '10.0.0.1')).rejects.toMatchObject({
+        status: 429,
+      })
+      expect(await lastAudit(sql)).toMatchObject({ data: { reason: 'rate_limited' } })
     }))
 
   it('admin_pusat tanpa baris site bisa login, role admin_pusat', () =>

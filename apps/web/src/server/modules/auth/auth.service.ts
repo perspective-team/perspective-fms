@@ -5,6 +5,7 @@ import { tr } from '@/lib/i18n'
 import { core } from '../../core-db'
 import { AppError } from '../../http'
 import { logger } from '../../logger'
+import { coreRedis } from '../../redis'
 import { readyRedis } from '../../redis-ready'
 import { findUserById, type UserRow } from './auth.repository'
 import type { LoginInput } from './auth.schema'
@@ -14,9 +15,9 @@ const WINDOW_S = 300
 const MAX_PER_IP = 8
 const MAX_PER_USER = 20
 
-/** Batasi percobaan login. Kalau Redis bermasalah, login tetap jalan (dicatat). */
+/** Batasi percobaan login, dihitung satu untuk semua site (akunnya sama). Kalau Redis bermasalah, login tetap jalan (dicatat). */
 async function checkRateLimit(key: string, max: number): Promise<void> {
-  const r = readyRedis()
+  const r = readyRedis(coreRedis())
   if (!r) {
     logger.warn('rate limit login dilewati: redis tidak siap')
     return
@@ -39,7 +40,7 @@ async function checkRateLimit(key: string, max: number): Promise<void> {
 
 async function clearRateLimit(key: string) {
   try {
-    await readyRedis()?.del(key)
+    await readyRedis(coreRedis())?.del(key)
   } catch {
     // tidak kritis
   }

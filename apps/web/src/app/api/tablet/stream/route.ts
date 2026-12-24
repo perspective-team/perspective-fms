@@ -2,10 +2,11 @@ import { KEYS, type UiEvent, type UnitLite } from '@fms/shared'
 import { handle } from '@/server/http'
 import { sessionActive } from '@/server/modules/tablet/tablet.repository'
 import { requireTablet, touchTablet } from '@/server/modules/tablet/tablet.service'
-import { hub } from '@/server/realtime/hub'
+import { hubFor } from '@/server/realtime/hub'
 import { sseResponse } from '@/server/realtime/sse'
 import { createTabletUnits } from '@/server/realtime/tablet-units'
 import { redis } from '@/server/redis'
+import { currentSite } from '@/server/site-context'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -44,7 +45,7 @@ export const GET = handle(async (req: Request) => {
       t.unitId,
       snapUnits.find((u) => u.id === t.unitId),
     )
-    const unsubscribe = hub.subscribe((ev: UiEvent, raw, unitId) => {
+    const unsubscribe = hubFor(currentSite().id).subscribe((ev: UiEvent, raw, unitId) => {
       if (unitId === t.unitId) send(raw)
       else if (unitId === null && ev.type === 'units') {
         const data = pickUnits(ev.data)
