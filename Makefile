@@ -10,7 +10,7 @@ SITE_DIMINTA := $(SITE) $(FMS_SITE)
 export
 # ditulis skrip di tengah jalannya make: nilai lama jangan sampai menimpa isi .env yang baru.
 # FMS_SITE disebut langsung: `unexport` tanpa nama mematikan `export` di atas
-unexport FMS_SITE $(filter FMS_DB_%,$(.VARIABLES))
+unexport FMS_SITE FMS_REDIS_DB $(filter FMS_DB_%,$(.VARIABLES))
 
 # isi variabel cuma kalau ditulis di baris perintah make, bukan dari shell atau .env
 dari_perintah = $(if $(filter command,$(origin $(1))),$($(1)))
@@ -50,12 +50,13 @@ mapconv: infra ## Nyalakan cuma mapconv (konversi peta dasar) di Docker, folder 
 	$(COMPOSE) -f docker-compose.yml -f infra/compose.dev-mapconv.yml up -d --build mapconv
 
 # Tes konverter peta butuh GDAL (tidak ada di Mac): jalan di stage `mapconv-test` image worker, pakai DB Docker
-# lewat network internal project ini. Di Mac `pnpm test` melewati tes GDAL.
+# lewat network internal project ini. Di Mac `pnpm test` melewati tes GDAL. Tes memakai site bka dan nomor Redis 15:
+# nomor site dibagikan dari yang terkecil, jadi 15 paling akhir terpakai.
 mapconv-test: infra ## Tes konverter peta dasar (GDAL) di container
 	docker build -f apps/worker/Dockerfile --target mapconv-test -t fms-mapconv-test .
 	docker run --rm --network $(or $(COMPOSE_PROJECT_NAME),perspective-fms)_internal \
 	  --env-file .env -e FMS_DB_HOST=db -e FMS_DB_PORT=5432 \
-	  -e REDIS_URL=redis://redis:6379 fms-mapconv-test /repo/node_modules/.bin/vitest run src/mapconv
+	  -e FMS_SITE=bka -e FMS_REDIS_DB=15 -e REDIS_URL=redis://redis:6379 fms-mapconv-test /repo/node_modules/.bin/vitest run src/mapconv
 
 down: ## Matiin semua container (data DB tetap aman)
 	$(COMPOSE) --profile app --profile tools down
@@ -81,8 +82,8 @@ psql: ## Masuk ke database site aktif (psql). Belum ada site aktif: schema core
 	$(if $(FMS_SITE),@scripts/site-db.sh active >/dev/null)
 	$(COMPOSE) exec $(if $(FMS_SITE),,-e PGOPTIONS="-c search_path=core") db psql -U $(if $(FMS_SITE),fms_site_$(FMS_SITE),$(or $(POSTGRES_USER),fms)) -d $(or $(FMS_DB_NAME),fms_app)
 
-redis-cli: ## Masuk ke Redis
-	$(COMPOSE) exec redis redis-cli
+redis-cli: ## Masuk ke Redis nomor site aktif (belum ada: nomor 0)
+	$(COMPOSE) exec redis redis-cli $(if $(FMS_REDIS_DB),-n $(FMS_REDIS_DB))
 
 migrate: infra-base ## Jalanin migration yang belum jalan: core, lalu tiap site
 

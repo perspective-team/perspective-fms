@@ -5,4 +5,4 @@
 services:
   mapconv:
     volumes:
-      - ./data/local/site-maps:/data/site-maps
+      - ./data/local/site-maps/${FMS_SITE}:/data/site-maps/${FMS_SITE}

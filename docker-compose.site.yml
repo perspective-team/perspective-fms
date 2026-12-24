@@ -1,0 +1,75 @@
+# Satu set per site, project `fms-<id>`. Jangan dipanggil langsung: scripts/site-service.sh mengisi variabelnya.
+# Tanpa env_file: container ini tidak boleh menerima SESSION_SECRET, akun core, atau akun site lain.
+x-site: &site
+  restart: unless-stopped
+  # stack = project docker-compose.yml: satu mesin bisa menjalankan beberapa stack dengan id site yang sama
+  labels:
+    - perspective-fms.site=${FMS_SITE:?pakai scripts/site-service.sh}
+    - perspective-fms.stack=${FMS_STACK:?}
+  # daftar, bukan key: value: compose cuma mengganti variabel di nilai, dan nama variabel password beda per site.
+  # Baris tanpa `=` diteruskan dari .env, dan dibuang kalau tidak ada
+  environment:
+    - FMS_SITE=${FMS_SITE:?}
+    - FMS_REDIS_DB=${FMS_REDIS_DB:?}
+    - FMS_DB_HOST=db
+    - FMS_DB_PORT=5432
+    - FMS_DB_NAME=${FMS_DB_NAME:-fms_app}
+    - FMS_DB_PASSWORD_${SITE_KEY:?}=${SITE_DB_PASSWORD:?}
+    - REDIS_URL=redis://redis:6379
+    - SITE_MAPS_DIR=/data/site-maps
+    - TZ=UTC
+    - LOG_LEVEL=${LOG_LEVEL:-info} # kosong = level tidak sah untuk pino
+    - TELEMETRY_RETENTION_DAYS
+    - TELEMETRY_SAVE_INTERVAL_S
+    - SIM_ENABLED
+    - SIM_SPEED
+    - SIM_START_TIME
+    - SIM_SEED
+    - SIM_EMIT_INTERVAL_S
+    - SIM_RANDOM_EVENTS
+    - SIM_RANDOM_WEATHER
+
+services:
+  worker:
+    <<: *site
+    image: &worker-image ${FMS_IMAGE_PREFIX:-ghcr.io/perspective-team/perspective-fms}-worker:${FMS_IMAGE_TAG:-latest}
+    build: &worker-build { context: ., dockerfile: apps/worker/Dockerfile }
+    mem_limit: 1g
+    networks: [shared]
+
+  simulator:
+    <<: *site
+    image: ${FMS_IMAGE_PREFIX:-ghcr.io/perspective-team/perspective-fms}-simulator:${FMS_IMAGE_TAG:-latest}
+    build: { context: ., dockerfile: apps/simulator/Dockerfile }
+    mem_limit: 512m
+    networks: [shared]
+    depends_on: [worker]
+
+  mapconv:
+    <<: *site
+    image: *worker-image
+    build: *worker-build
+    command: ["node", "--enable-source-maps", "dist/mapconv.js"]
+    mem_limit: 2g
+    cpus: 1
+    networks: [internal] # tanpa internet: file upload yang jahat tidak bisa menghubungi luar
+    volumes:
+      # cuma folder site ini: mapconv WBN tidak bisa membaca atau menghapus peta MBMA. subpath butuh Docker Engine 26+
+      - type: volume
+        source: site_maps
+        target: /data/site-maps/${FMS_SITE}
+        volume:
+          subpath: ${FMS_SITE}
+
+networks:
+  shared:
+    external: true
+    name: ${FMS_STACK}_default
+  internal:
+    external: true
+    name: ${FMS_STACK}_internal
+
+volumes:
+  site_maps:
+    external: true
+    name: ${FMS_STACK}_site_maps
