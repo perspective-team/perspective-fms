@@ -54,7 +54,7 @@ packages/db     client postgres, helper SQL, seed (master, peta, histori)
 - SQL pakai tagged template `postgres`, selalu parameterized. Agregasi berat dikerjakan di SQL, rumus bisnis di `packages/domain`.
 - Perubahan skema = file migration baru (`make migrate-new name=...` untuk tabel site, tambah `SCHEMA=core` untuk schema `core`). **Jangan edit migration yang sudah ada.**
 - Migration site tidak boleh menyentuh `app_user`, `role`, `role_access` (di schema site itu cuma view ke `core`). Foreign key baru ke `core.account` ditambah di `infra/db/site-link.sql`. Menu baru = migration core + `data/master/users.json`.
-- Koneksi: `db()` = schema site aktif, `core()` = schema `core` (akun, role, log login). Akun database site tidak bisa membaca tabel `core` langsung, jadi jangan gabungkan keduanya dalam satu query atau transaksi.
+- Koneksi: `db()` = schema site dari request, `core()` = schema `core` (akun, role, log login). Akun database site tidak bisa membaca tabel `core` langsung, jadi jangan gabungkan keduanya dalam satu query atau transaksi.
 - Respon API: `{ data }` atau `{ error: { code, message } }` dengan HTTP status yang benar. Pesan error ditulis Bahasa Indonesia lewat `tr()`, jelas, ada saran tindakan, dan terjemahannya masuk kamus `lib/i18n/en.ts`.
 - Waktu disimpan UTC (`timestamptz`), ditampilkan di zona waktu profil site (`siteTimeZone()`, bka WITA, wbn WIT, mbma WITA, satu format tanpa pilihan konversi sejak meeting 11 Des); logika shift tetap WITA. Pakai helper shift/waktu di `packages/domain` (`fmtTime`, `tzLabel()`, jangan tulis "WITA" manual).
 
@@ -62,12 +62,14 @@ packages/db     client postgres, helper SQL, seed (master, peta, histori)
 
 - **Simulator hanya menghasilkan data mentah** (`tlm:raw`) + data yang di dunia nyata diinput manusia (catatan isi BBM). Semua turunan dihitung worker. Jangan pernah bikin jalan pintas simulator menulis ke tabel turunan.
 - Worker pakai `ts` dari pesan, tahan data telat/duplikat.
-- Nama channel & key Redis hanya dari `packages/shared/src/channels.ts`.
+- Nama channel & key Redis hanya dari `packages/shared/src/channels.ts`. Channel berawalan id site lewat `channelsFor(siteId)`.
+- Redis: satu nomor database per site (`core.site.redis_db`, 1 sampai 15; 15 dicadangkan untuk tes). Nomor 0 cuma untuk yang berlaku di semua site: `access:version` dan pembatas login (`coreRedis()` di web). `REDIS_URL` tanpa nomor database.
+- Web tidak menyimpan state per proses yang bergantung site: pakai `perSite` (`server/site-context.ts`). Route lewat `handle()`, server component yang membaca data site memanggil `applyRequestSite()` di baris pertama.
 - Browser terima data live lewat SSE (`/api/stream`, `/api/tablet/stream`). Jangan polling DB tiap detik dari browser.
 - Skenario demo berjalan lewat jalur yang sama dengan aksi asli (API/service/evt:ops/cmd:sim).
 - `operator.sim_profile` tidak boleh keluar ke klien.
-- Satu database `fms_app`: schema `core` (daftar site, akun, role, log login) dan satu schema per site (`bka`, `wbn`, `mbma`), masing-masing dengan akun database sendiri. `FMS_SITE` dan `FMS_DB_PASSWORD*` di `.env` ditulis skrip, jangan diisi manual. `DATABASE_URL` dan `APP_DB` tidak dipakai lagi.
-- Pindah site cuma lewat `make site SITE=<id>` (server: `make site-prod`): migrate, buat + seed kalau site belum ada, ganti `FMS_SITE`, kosongkan Redis. `make seed` cuma mengisi ulang site aktif. **`make reset` dan `make db-reset` menghapus SEMUA site** (menolak jalan kalau ada database lama yang belum diimpor, kecuali `FORCE=1`). Profil site di Pengaturan hanya bisa dibaca.
+- Satu database `fms_app`: schema `core` (daftar site, akun, role, log login) dan satu schema per site (`bka`, `wbn`, `mbma`), masing-masing dengan akun database sendiri. `FMS_SITE`, `FMS_REDIS_DB`, dan `FMS_DB_PASSWORD*` di `.env` ditulis skrip, jangan diisi manual. `DATABASE_URL` dan `APP_DB` tidak dipakai lagi.
+- Pindah site cuma lewat `make site SITE=<id>` (server: `make site-prod`): migrate, buat + seed kalau site belum ada, ganti `FMS_SITE` dan `FMS_REDIS_DB`. Data live site lama tetap di nomor Redis-nya. `make seed` cuma mengisi ulang site aktif. **`make reset` dan `make db-reset` menghapus SEMUA site** (menolak jalan kalau ada database lama yang belum diimpor, kecuali `FORCE=1`). Profil site di Pengaturan hanya bisa dibaca.
 - Akun dan role berlaku untuk semua site. `make seed` cuma menambah akun yang belum ada, tidak pernah mengganti password; ganti password lewat `make user-add`. Menu per role cuma bisa disimpan Admin pusat dan developer.
 - Nama dan logo produk di web dari merek aktif (`data/brands/`, `FMS_BRAND`, `make brand`), dibaca lewat `useBrand()`. Jangan tulis nama produk langsung di komponen.
 - Peta dasar upload: file diproses cuma oleh service `mapconv` (container sendiri, tanpa internet, antrean `mapconv:jobs`), jangan menjalankan CLI GDAL dari web atau worker telemetri. Baris `site_basemap` dibuat sebelum file apa pun ditulis ke volume `site_maps`. Tile disajikan `/api/map/tiles/...` (cek cookie sendiri, bukan lewat `proxy.ts`). Seed tidak menyentuh `site_basemap`/`site_overlay`.
