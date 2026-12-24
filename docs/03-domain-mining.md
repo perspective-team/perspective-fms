@@ -225,13 +225,13 @@ Produktivitas per jam (dipakai buat saran dispatch, JOB_EFF = 0,83):
 Saran dispatch dibuat kalau ada satu fleet MF > 1,15 dan fleet lain MF < 0,85 dengan kelas truk yang cocok. Sistem coba pindahkan 1 sampai 3 truk, pilih kombinasi dengan kenaikan produksi total paling besar, dan tampilkan angka sebelum/sesudah.
 Angka kalibrasi dari peta (lihat `data/master/fleets.json > calibration`):
 
-| Fleet           | Truk            | Jarak angkut | Muat    | CT tanpa antri | MF   | Produksi/jam | Fuel ratio  |
-| --------------- | --------------- | ------------ | ------- | -------------- | ---- | ------------ | ----------- |
-| F1 Fleet EX-01  | 7 x HD785       | 3,33 km      | 3,1 mnt | 23,2 mnt       | 0,93 | ~601 BCM     | ~0,78 L/BCM |
-| F2 Fleet EX-02  | 9 x HD465       | 2,34 km      | 2,8 mnt | 18,7 mnt       | 1,36 | ~422 BCM     | ~0,92 L/BCM |
-| F3 Fleet EX-03  | 4 x FMX         | 4,96 km      | 4,0 mnt | 28,6 mnt       | 0,57 | ~209 ton     | ~0,59 L/ton |
-| F4 Fleet EX-04  | 4 x HD465       | 3,94 km      | 2,8 mnt | 24,2 mnt       | 0,47 | ~197 BCM     | ~0,98 L/BCM |
-| F5 Fleet EX-05  | 0 (belum aktif) | 3,59 km      | 4,0 mnt | 23,4 mnt       | 0    | 0            |             |
+| Fleet          | Truk            | Jarak angkut | Muat    | CT tanpa antri | MF   | Produksi/jam | Fuel ratio  |
+| -------------- | --------------- | ------------ | ------- | -------------- | ---- | ------------ | ----------- |
+| F1 Fleet EX-01 | 7 x HD785       | 3,33 km      | 3,1 mnt | 23,2 mnt       | 0,93 | ~601 BCM     | ~0,78 L/BCM |
+| F2 Fleet EX-02 | 9 x HD465       | 2,34 km      | 2,8 mnt | 18,7 mnt       | 1,36 | ~422 BCM     | ~0,92 L/BCM |
+| F3 Fleet EX-03 | 4 x FMX         | 4,96 km      | 4,0 mnt | 28,6 mnt       | 0,57 | ~209 ton     | ~0,59 L/ton |
+| F4 Fleet EX-04 | 4 x HD465       | 3,94 km      | 2,8 mnt | 24,2 mnt       | 0,47 | ~197 BCM     | ~0,98 L/BCM |
+| F5 Fleet EX-05 | 0 (belum aktif) | 3,59 km      | 4,0 mnt | 23,4 mnt       | 0    | 0            |             |
 
 Kode EX di nama fleet cuma nama: excavator (dulu PC2000, PC1250, PC850) tidak jadi unit sejak 9 Des. Kolom Muat = `props.load_min` area front. Kolom Fuel ratio = angka lama `fleets.json` yang masih memasukkan BBM excavator (tes `fleet-plan.test.ts` sengaja tidak membandingkannya).
 
