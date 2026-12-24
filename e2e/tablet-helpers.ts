@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { expect, type Page } from '@playwright/test'
-import { BASE_URL } from './helpers'
+import { BASE_URL, E2E_SITE, s } from './helpers'
 
 // Helper bersama spec tablet: pairing unit, masuk dengan PIN, kirim P2H, baca state tablet.
 const { password_demo } = JSON.parse(
@@ -61,10 +61,15 @@ export async function submitFitCheck(page: Page, lang: Lang = 'id'): Promise<voi
 }
 
 /** Buka /tablet, pilih unit, masuk sebagai operator pertama (PIN 1234). Berhenti di layar P2H. */
-export async function pairAndLogin(page: Page, unit: string, lang: Lang = 'id'): Promise<void> {
+export async function pairAndLogin(
+  page: Page,
+  unit: string,
+  lang: Lang = 'id',
+  site = E2E_SITE,
+): Promise<void> {
   const t = TEXT[lang]
   if (lang === 'en') await page.context().addCookies([{ name: 'fms_lang', value: 'en', url: BASE_URL }])
-  await page.goto('/tablet')
+  await page.goto(s('/tablet', site))
   await expect(page.getByText(t.pairTitle)).toBeVisible({ timeout: 60_000 })
   await page.getByRole('button', { name: new RegExp(unit) }).click()
   await page
@@ -79,14 +84,17 @@ export async function pairAndLogin(page: Page, unit: string, lang: Lang = 'id'):
  * P2H semua aman, HM awal = HM terakhir unit dibulatkan ke atas, kirim, lalu form bugar selamat aman.
  * Mengembalikan HM awal.
  */
-export async function submitP2h(page: Page, lang: Lang = 'id'): Promise<number> {
+export async function submitP2h(page: Page, lang: Lang = 'id', site = E2E_SITE): Promise<number> {
   const t = TEXT[lang]
   await page.getByRole('button', { name: t.allSafe }).click()
   // HM awal wajib dan tidak boleh di bawah HM terakhir unit: pakai petunjuk dari state tablet
-  const lastHm = await page.evaluate(async () => {
-    const r = await fetch('/api/tablet/state')
-    return r.ok ? ((await r.json()).data?.p2h?.lastHm ?? 0) : 0
-  })
+  const lastHm = await page.evaluate(
+    async (url) => {
+      const r = await fetch(url)
+      return r.ok ? ((await r.json()).data?.p2h?.lastHm ?? 0) : 0
+    },
+    s('/api/tablet/state', site),
+  )
   const start = Math.ceil(lastHm)
   await page.locator('#p2h-hm').fill(String(start))
   await page.getByRole('button', { name: t.sendP2h, exact: true }).click()
@@ -105,7 +113,7 @@ export type TabletStateJson = any
 
 /** State tablet sesi halaman ini (`/api/tablet/state`). */
 export async function tabletState(page: Page): Promise<TabletStateJson> {
-  const res = await page.context().request.get('/api/tablet/state')
+  const res = await page.context().request.get(s('/api/tablet/state'))
   expect(res.ok(), `state tablet ${res.status()}`).toBeTruthy()
   return (await res.json()).data
 }
@@ -147,6 +155,6 @@ export async function dismissBanners(page: Page) {
 export async function releaseTablet(page: Page) {
   await page
     .context()
-    .request.post('/api/tablet/logout')
+    .request.post(s('/api/tablet/logout'))
     .catch(() => {})
 }

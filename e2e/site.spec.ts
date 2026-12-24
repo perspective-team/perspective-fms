@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { purgeE2eRoads, purgeRoadPoints } from './db'
-import { login, pickOption } from './helpers'
+import { login, pickOption, s } from './helpers'
 
 // Site Monitoring (baca saja) dan Site Editor (kunci site_editor).
 
@@ -95,17 +95,21 @@ test('role tanpa site_editor: halaman dialihkan, API ubah ditolak', async ({ pag
   await login(page, 'safety')
   await page.goto('/site/editor')
   await expect(page).not.toHaveURL(/\/site\/editor/)
-  const r = await page.request.post('/api/site/routes/preview', { data: { from: 'N01', to: 'N02', via: [] } })
+  const r = await page.request.post(s('/api/site/routes/preview'), {
+    data: { from: 'N01', to: 'N02', via: [] },
+  })
   expect(r.status()).toBe(403)
-  const g = await page.request.post('/api/site/geofences', { data: {} })
+  const g = await page.request.post(s('/api/site/geofences'), { data: {} })
   expect(g.status()).toBe(403)
-  const d = await page.request.delete('/api/site/geofences/GF-LZ-01')
+  const d = await page.request.delete(s('/api/site/geofences/GF-LZ-01'))
   expect(d.status()).toBe(403)
   // jalan & STA: baca boleh (peta dasar), ubah ditolak
-  expect((await page.request.get('/api/site/roads')).status()).toBe(200)
-  expect((await page.request.post('/api/site/roads', { data: {} })).status()).toBe(403)
-  expect((await page.request.patch('/api/site/roads/E01', { data: { isActive: false } })).status()).toBe(403)
-  expect((await page.request.post('/api/site/road-points', { data: {} })).status()).toBe(403)
+  expect((await page.request.get(s('/api/site/roads'))).status()).toBe(200)
+  expect((await page.request.post(s('/api/site/roads'), { data: {} })).status()).toBe(403)
+  expect((await page.request.patch(s('/api/site/roads/E01'), { data: { isActive: false } })).status()).toBe(
+    403,
+  )
+  expect((await page.request.post(s('/api/site/road-points'), { data: {} })).status()).toBe(403)
 })
 
 test('Site Monitoring: tab Road dan Rambu & STA tanpa tombol ubah', async ({ page }) => {
@@ -281,8 +285,8 @@ test('Site Editor: Jejak 24 jam menampilkan jejak hauler, sakelar off mengosongk
   await expect(periode).toHaveText('24 jam')
   await jejak.click()
   // jendela lain ditolak; /site (mode lihat) tanpa tombol jejak
-  expect((await page.request.get('/api/site/trail?hours=2')).status()).toBe(400)
-  expect((await page.request.get('/api/site/trail?hours=720')).status()).toBe(400)
+  expect((await page.request.get(s('/api/site/trail?hours=2'))).status()).toBe(400)
+  expect((await page.request.get(s('/api/site/trail?hours=720'))).status()).toBe(400)
   await page.goto('/site')
   await expect(page.locator('canvas.maplibregl-canvas')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Jejak hauler' })).toHaveCount(0)
@@ -290,7 +294,7 @@ test('Site Editor: Jejak 24 jam menampilkan jejak hauler, sakelar off mengosongk
 
 test('Jejak: role tanpa site_editor ditolak API', async ({ page }) => {
   await login(page, 'safety')
-  expect((await page.request.get('/api/site/trail?hours=1')).status()).toBe(403)
+  expect((await page.request.get(s('/api/site/trail?hours=1'))).status()).toBe(403)
 })
 
 test('Site Monitoring: kotak antrian tampil di peta, tanpa tombol', async ({ page }) => {
@@ -563,7 +567,7 @@ async function signLabelsAt(page: import('@playwright/test').Page, lonlat: [numb
 
 /** Titik tengah ruas dari API jalan. */
 async function segmentMid(page: import('@playwright/test').Page, id: string): Promise<[number, number]> {
-  const r = await page.request.get('/api/site/roads')
+  const r = await page.request.get(s('/api/site/roads'))
   const body = (await r.json()) as {
     data: {
       segments: { features: { properties: { id: string }; geometry: { coordinates: [number, number][] } }[] }
@@ -584,7 +588,7 @@ test.describe('Rambu', () => {
 
   test('Rambu tampil di Site Monitoring', async ({ page }) => {
     await login(page, 'dispatcher')
-    const created = await page.request.post('/api/site/road-signs', {
+    const created = await page.request.post(s('/api/site/road-signs'), {
       data: { signType: 'sharp_curve', label: 'E2E tikungan', lon: km1[0], lat: km1[1] },
     })
     expect(created.status()).toBe(201)
@@ -603,7 +607,7 @@ test.describe('Rambu', () => {
   test('Rambu batas speed menyembunyikan rambu otomatis ruas', async ({ page }) => {
     await login(page, 'dispatcher')
     const mid = await segmentMid(page, 'E02')
-    const created = await page.request.post('/api/site/road-signs', {
+    const created = await page.request.post(s('/api/site/road-signs'), {
       data: { signType: 'speed_limit', speedLimitKmh: 80, label: 'E2E batas', lon: mid[0], lat: mid[1] },
     })
     expect(created.status()).toBe(201)
@@ -655,9 +659,9 @@ test.describe('Rambu', () => {
 
   test('Rambu: akses safety ditolak, Site Monitoring tanpa tombol tambah', async ({ page }) => {
     await login(page, 'safety')
-    expect((await page.request.post('/api/site/road-signs', { data: {} })).status()).toBe(403)
+    expect((await page.request.post(s('/api/site/road-signs'), { data: {} })).status()).toBe(403)
     expect(
-      (await page.request.patch('/api/site/road-signs/RS-0001', { data: { isActive: false } })).status(),
+      (await page.request.patch(s('/api/site/road-signs/RS-0001'), { data: { isActive: false } })).status(),
     ).toBe(403)
     await page.context().clearCookies()
     await login(page, 'dispatcher')
@@ -715,7 +719,7 @@ test.describe('Import DXF', () => {
     await expect(page.getByText(/8 rambu dan 2 STA diimport/)).toBeVisible()
     // daftar rambu (dari /api/site/roads) memuat rambu sumber DXF
     await expect(page.getByText(/, dari DXF$/).first()).toBeVisible({ timeout: 15_000 })
-    const geo = (await (await page.request.get('/api/site/roads')).json()) as {
+    const geo = (await (await page.request.get(s('/api/site/roads'))).json()) as {
       data: { signs: { features: { properties: { id: string; source: string } }[] } }
     }
     const dxfSigns = geo.data.signs.features.filter((f) => imported.includes(f.properties.id))

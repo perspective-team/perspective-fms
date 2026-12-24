@@ -1,6 +1,6 @@
 import { resolve } from 'node:path'
 import { type APIRequestContext, expect, type Page, test } from '@playwright/test'
-import { login, pickOption } from './helpers'
+import { login, pickOption, s } from './helpers'
 
 // Site Editor > Peta: upload GeoPDF jadi peta dasar (butuh mapconv jalan, `make up`), pakai, DXF desain pit,
 // kembali ke peta bawaan, PDF tanpa koordinat gagal dengan pesan jelas.
@@ -13,14 +13,14 @@ type Row = { id: string; name: string; isActive?: boolean }
 
 /** Hapus sisa tes sebelumnya lewat API: peta dasar berawalan E2E (dinonaktifkan dulu) dan overlay contoh. */
 async function cleanup(request: APIRequestContext) {
-  const basemaps = ((await (await request.get('/api/site/basemaps')).json()).data ?? []) as Row[]
+  const basemaps = ((await (await request.get(s('/api/site/basemaps'))).json()).data ?? []) as Row[]
   for (const b of basemaps.filter((x) => x.name.startsWith(PREFIX))) {
-    if (b.isActive) await request.post(`/api/site/basemaps/${b.id}/deactivate`)
-    await request.delete(`/api/site/basemaps/${b.id}`)
+    if (b.isActive) await request.post(s(`/api/site/basemaps/${b.id}/deactivate`))
+    await request.delete(s(`/api/site/basemaps/${b.id}`))
   }
-  const overlays = ((await (await request.get('/api/site/overlays')).json()).data ?? []) as Row[]
+  const overlays = ((await (await request.get(s('/api/site/overlays'))).json()).data ?? []) as Row[]
   for (const o of overlays.filter((x) => x.name === DESIGN))
-    await request.delete(`/api/site/overlays/${o.id}`)
+    await request.delete(s(`/api/site/overlays/${o.id}`))
 }
 
 async function openMapTab(page: Page) {
@@ -103,7 +103,7 @@ test('upload GeoPDF, pakai, desain pit DXF, kembali ke peta bawaan', async ({ pa
   await page.getByRole('button', { name: 'Kembali ke peta bawaan' }).click()
   await expect(row).not.toContainText('Aktif')
   await expect(page.getByRole('button', { name: 'Kembali ke peta bawaan' })).toHaveCount(0)
-  const map = (await (await page.request.get('/api/site/map')).json()).data as { basemap: unknown }
+  const map = (await (await page.request.get(s('/api/site/map'))).json()).data as { basemap: unknown }
   expect(map.basemap).toBeNull()
   let tiles = 0
   page.on('request', (r) => {

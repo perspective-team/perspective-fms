@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { PASSWORD } from './helpers'
+import { PASSWORD, s } from './helpers'
 import {
   dismissBanners,
   releaseTablet,
@@ -68,9 +68,9 @@ test.describe('tablet pemandu arah', () => {
       // pengumuman pertama baru jatuh tempo 300 m sebelum manuver; truk bisa masih ratusan meter jauhnya
       // shortcut: tergantung posisi truk live, ganti dengan posisi tetap kalau masih flaky
       // simulator dipercepat supaya truk cepat sampai titik pengumuman
-      await request.post('/api/demo/speed', { data: { speed: 10 } })
+      await request.post(s('/api/demo/speed'), { data: { speed: 10 } })
       await expect(notice).toBeVisible({ timeout: 90_000 })
-      await request.post('/api/demo/speed', { data: { speed: 1 } })
+      await request.post(s('/api/demo/speed'), { data: { speed: 1 } })
 
       // tangkapan layar tema malam dan siang, tablet 1280 dan HP 393
       await page.setViewportSize({ width: 1280, height: 800 })
@@ -90,7 +90,7 @@ test.describe('tablet pemandu arah', () => {
       await page.screenshot({ path: 'output/e2e/tablet-guidance/card-393-a.png' })
       expect(errors).toEqual([])
     } finally {
-      await request.post('/api/demo/speed', { data: { speed: 1 } })
+      await request.post(s('/api/demo/speed'), { data: { speed: 1 } })
       await releaseTablet(page)
     }
   })

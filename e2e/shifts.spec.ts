@@ -1,5 +1,5 @@
 import { type APIRequestContext, expect, request as pwRequest, test } from '@playwright/test'
-import { BASE_URL, DEVELOPER_PASSWORD, login, PASSWORD } from './helpers'
+import { BASE_URL, DEVELOPER_PASSWORD, login, PASSWORD, s } from './helpers'
 
 // Jam shift (docs/superpowers/specs/2026-11-07-jam-shift-design.md): developer mengubah jam shift,
 // pratinjau, simpan, kartu Terjadwal, batal; role lain tanpa menu dan API 403.
@@ -14,7 +14,7 @@ async function apiAs(username: string, password: string): Promise<APIRequestCont
 
 /** Batalkan perubahan terjadwal sisa tes sebelumnya (409 = tidak ada, diabaikan). */
 async function cancelScheduled(ctx: APIRequestContext) {
-  const res = await ctx.delete('/api/shifts/scheduled')
+  const res = await ctx.delete(s('/api/shifts/scheduled'))
   expect([200, 409]).toContain(res.status())
 }
 
@@ -26,7 +26,7 @@ test.describe
     test.beforeAll(async () => {
       // jam simulasi diam supaya shift tidak berganti di tengah tes
       const dispatcher = await apiAs('dispatcher', PASSWORD)
-      await dispatcher.post('/api/demo/speed', { data: { paused: true, speed: 1 } })
+      await dispatcher.post(s('/api/demo/speed'), { data: { paused: true, speed: 1 } })
       await dispatcher.dispose()
       const dev = await apiAs('developer', DEVELOPER_PASSWORD)
       await cancelScheduled(dev)
@@ -38,7 +38,7 @@ test.describe
       await cancelScheduled(dev)
       await dev.dispose()
       const dispatcher = await apiAs('dispatcher', PASSWORD)
-      await dispatcher.post('/api/demo/speed', { data: { paused: false, speed: 1 } })
+      await dispatcher.post(s('/api/demo/speed'), { data: { paused: false, speed: 1 } })
       await dispatcher.dispose()
     })
 
@@ -47,9 +47,14 @@ test.describe
       await login(page, 'developer', DEVELOPER_PASSWORD)
 
       // Jam shift = tab di Pengaturan (rail cuma menampilkan Pengaturan)
-      await page.getByRole('navigation', { name: 'Menu utama' }).locator('a[href="/settings"]').click()
+      await page
+        .getByRole('navigation', { name: 'Menu utama' })
+        .locator(`a[href="${s('/settings')}"]`)
+        .click()
       await expect(page).toHaveURL(/\/settings/)
-      const link = page.getByRole('navigation', { name: 'Bagian pengaturan' }).locator('a[href="/shifts"]')
+      const link = page
+        .getByRole('navigation', { name: 'Bagian pengaturan' })
+        .locator(`a[href="${s('/shifts')}"]`)
       await expect(link).toBeVisible()
       await link.click()
       // halaman /shifts bisa dikompilasi dulu di dev server
@@ -61,8 +66,8 @@ test.describe
       await expect(current).toContainText(/18[.:]00/)
       await page.screenshot({ path: `${SHOTS}/e2e-shifts-1-jadwal-sekarang.png` })
 
-      const ds = page.getByLabel('Mulai Shift Siang', { exact: true })
-      const ns = page.getByLabel('Mulai Shift Malam', { exact: true })
+      const ds = page.getByLabel(/^Mulai Shift Siang/)
+      const ns = page.getByLabel(/^Mulai Shift Malam/)
       const save = page.getByRole('button', { name: 'Simpan', exact: true })
 
       await ds.fill('07:10')
@@ -96,7 +101,7 @@ test.describe
       await scheduled.scrollIntoViewIfNeeded()
       await page.screenshot({ path: `${SHOTS}/e2e-shifts-5-terjadwal.png` })
 
-      const res = await page.request.get('/api/site/shift-schedule')
+      const res = await page.request.get(s('/api/site/shift-schedule'))
       expect(res.status()).toBe(200)
       expect(((await res.json()).data as { versions: unknown[] }).versions).toHaveLength(2)
 
@@ -118,25 +123,25 @@ test.describe
 test('role lain tidak melihat Jam shift dan API 403', async ({ page }) => {
   await login(page, 'dispatcher')
   await expect(page.getByRole('navigation', { name: 'Menu utama' })).toBeVisible()
-  await expect(page.locator('nav a[href="/shifts"]')).toHaveCount(0)
+  await expect(page.locator(`nav a[href="${s('/shifts')}"]`)).toHaveCount(0)
   await page.goto('/shifts')
   await expect(page).toHaveURL(/denied=shifts/)
 
   const body = { dsStart: '07:00', nsStart: '19:00', dsIshomaStart: '12:30', nsIshomaStart: '00:30' }
-  expect((await page.request.get('/api/shifts')).status()).toBe(403)
-  expect((await page.request.post('/api/shifts/preview', { data: body })).status()).toBe(403)
+  expect((await page.request.get(s('/api/shifts'))).status()).toBe(403)
+  expect((await page.request.post(s('/api/shifts/preview'), { data: body })).status()).toBe(403)
   expect(
     (
-      await page.request.post('/api/shifts', {
+      await page.request.post(s('/api/shifts'), {
         data: { ...body, expectTransitionStart: '2026-11-07T10:00:00.000Z' },
       })
     ).status(),
   ).toBe(403)
-  expect((await page.request.delete('/api/shifts/scheduled')).status()).toBe(403)
-  expect((await page.request.get('/api/site/shift-schedule')).status()).toBe(200)
+  expect((await page.request.delete(s('/api/shifts/scheduled'))).status()).toBe(403)
+  expect((await page.request.get(s('/api/site/shift-schedule'))).status()).toBe(200)
 
   // admin boleh Jam shift sejak 14 Nov
   const admin = await apiAs('admin', PASSWORD)
-  expect((await admin.get('/api/shifts')).status()).toBe(200)
+  expect((await admin.get(s('/api/shifts'))).status()).toBe(200)
   await admin.dispose()
 })

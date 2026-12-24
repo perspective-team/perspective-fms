@@ -1,5 +1,5 @@
 import { type Browser, type BrowserContext, expect, type Page, test } from '@playwright/test'
-import { BASE_URL, PASSWORD } from './helpers'
+import { BASE_URL, PASSWORD, s } from './helpers'
 import { releaseTablet, startTabletShift, tabletState, waitLive, waitTabletMain } from './tablet-helpers'
 
 // Ready + Arahan penugasan: setelah P2H unit Standby S06 dengan kartu penugasan, Mulai kerja = Operasi.
@@ -29,14 +29,14 @@ async function dispatcherContext(browser: Browser): Promise<BrowserContext> {
 
 test.beforeAll(async ({ request }) => {
   await request.post('/api/auth/login', { data: { username: 'dispatcher', password: PASSWORD } })
-  await request.post('/api/demo/speed', { data: { paused: false, speed: 1 } })
-  await request.post('/api/demo/reset')
+  await request.post(s('/api/demo/speed'), { data: { paused: false, speed: 1 } })
+  await request.post(s('/api/demo/reset'))
 })
 
 // unit yang ditahan (Standby S07) dilepas lagi oleh Demo reset
 test.afterAll(async ({ request }) => {
   await request.post('/api/auth/login', { data: { username: 'dispatcher', password: PASSWORD } })
-  await request.post('/api/demo/reset')
+  await request.post(s('/api/demo/reset'))
 })
 
 for (const vp of VIEWPORTS) {
@@ -46,7 +46,7 @@ for (const vp of VIEWPORTS) {
     // unit yang ditahan tes lebar sebelumnya (DT-103) dilepas supaya tiap lebar mulai dari demo reset
     test.beforeAll(async ({ request }) => {
       await request.post('/api/auth/login', { data: { username: 'dispatcher', password: PASSWORD } })
-      await request.post('/api/demo/reset')
+      await request.post(s('/api/demo/reset'))
     })
 
     test(`DT-103: kartu fleet, Mulai kerja, lencana papan (${vp.name})`, async ({ page, browser }) => {
@@ -133,7 +133,7 @@ for (const vp of VIEWPORTS) {
 
         // meeting 11 Des: perintah dispatch = popup besar di tengah yang mengunci layar sampai Terima
         board ??= await dispatcherContext(browser)
-        const sent = await board.request.post('/api/dispatch/orders', {
+        const sent = await board.request.post(s('/api/dispatch/orders'), {
           data: { unitId: unit, kind: 'go_to_workshop' },
         })
         expect(sent.ok(), await sent.text()).toBeTruthy()

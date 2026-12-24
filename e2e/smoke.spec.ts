@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { expect, type Page, test } from '@playwright/test'
+import { s } from './helpers'
 
 // Alur utama demo (docs/04-architecture.md bagian 12): login, Peta Live bergerak, SCN-01 breakdown, SCN-05 saran dispatch.
 const { password_demo: PASSWORD } = JSON.parse(
@@ -17,12 +18,12 @@ async function login(page: Page, username = 'dispatcher') {
 
 test.beforeAll(async ({ request }) => {
   await request.post('/api/auth/login', { data: { username: 'dispatcher', password: PASSWORD } })
-  await request.post('/api/demo/speed', { data: { paused: false, speed: 1 } })
-  await request.post('/api/demo/reset')
+  await request.post(s('/api/demo/speed'), { data: { paused: false, speed: 1 } })
+  await request.post(s('/api/demo/reset'))
 })
 
 test.afterAll(async ({ request }) => {
-  await request.post('/api/demo/reset')
+  await request.post(s('/api/demo/reset'))
 })
 
 test('login dengan password salah ditolak', async ({ page }) => {
@@ -73,14 +74,14 @@ test('peta live menampilkan nama area, bisa dimatikan dari Layer', async ({ page
 
 test('SCN-01 memunculkan alert breakdown DT-204', async ({ page }) => {
   await login(page)
-  await page.request.post('/api/demo/scenarios/SCN-01/run')
+  await page.request.post(s('/api/demo/scenarios/SCN-01/run'))
   await expect(page.getByText(/DT-204 breakdown/).first()).toBeVisible({ timeout: 120_000 })
   await expect(page.getByText(/KM 5,0/).first()).toBeVisible()
 })
 
 test('SCN-05 saran dispatch bisa disetujui', async ({ page }) => {
   await login(page)
-  await page.request.post('/api/demo/scenarios/SCN-05/run')
+  await page.request.post(s('/api/demo/scenarios/SCN-05/run'))
   await page.goto('/dispatch')
   const approve = page.getByRole('button', { name: 'Setujui saran' }).first()
   await expect(approve).toBeVisible({ timeout: 120_000 })

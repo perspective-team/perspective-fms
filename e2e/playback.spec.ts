@@ -1,17 +1,17 @@
 import { expect, test } from '@playwright/test'
-import { login } from './helpers'
+import { login, s } from './helpers'
 
 // Playback: grafik speed punya pita aktivitas + legenda, API jejak ikut mengirim rentang aktivitas.
 test('playback: pita aktivitas di bawah grafik speed', async ({ page }) => {
   await login(page, 'dispatcher')
   // filter bawaan Shift ini; hours lama tetap diterima; rentang > 24 jam ditolak server
-  const res = await page.request.get('/api/units/DT-103/track?period=shift')
+  const res = await page.request.get(s('/api/units/DT-103/track?period=shift'))
   expect(res.ok()).toBe(true)
   const { data } = await res.json()
   expect(Array.isArray(data.activity)).toBe(true)
-  expect((await page.request.get('/api/units/DT-103/track?hours=1')).ok()).toBe(true)
+  expect((await page.request.get(s('/api/units/DT-103/track?hours=1'))).ok()).toBe(true)
   const tooLong = await page.request.get(
-    '/api/units/DT-103/track?period=custom&fromAt=2026-11-01T00:00:00Z&toAt=2026-11-03T00:00:00Z',
+    s('/api/units/DT-103/track?period=custom&fromAt=2026-11-01T00:00:00Z&toAt=2026-11-03T00:00:00Z'),
   )
   expect(tooLong.status()).toBe(400)
 

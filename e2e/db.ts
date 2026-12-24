@@ -1,10 +1,9 @@
 import { createDb } from '../packages/db/src/client'
 import { siteDbUrl } from '../packages/db/src/site-db'
-import './helpers'
+import { E2E_SITE } from './helpers'
 
 /** Melempar error kalau password site belum ada: pembersihan tidak boleh dilewati diam-diam. */
-const cleanupDb = () =>
-  createDb(siteDbUrl(process.env.FMS_SITE || 'bka'), { max: 1, applicationName: 'e2e-cleanup' })
+const cleanupDb = () => createDb(siteDbUrl(E2E_SITE), { max: 1, applicationName: 'e2e-cleanup' })
 
 /** Nama fleet buatan tes e2e. Semua fleet dengan awalan ini dihapus oleh `purgeE2eFleets`. */
 export const E2E_FLEET_PREFIX = 'Fleet E2E '

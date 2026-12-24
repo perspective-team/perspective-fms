@@ -12,6 +12,12 @@ if (existsSync(ENV_PATH)) {
 
 export const BASE_URL = process.env.BASE_URL ?? 'http://localhost:3200'
 
+/** Site yang dites: site aktif di `.env`. */
+export const E2E_SITE = process.env.FMS_SITE || 'bka'
+
+/** Alamat di site yang dites: `/api/units` jadi `/bka/api/units`. */
+export const s = (path: string, site = E2E_SITE): string => `/${site}${path}`
+
 export const { password_demo: PASSWORD } = JSON.parse(
   readFileSync(resolve(import.meta.dirname, '../data/master/users.json'), 'utf8'),
 ) as { password_demo: string }
