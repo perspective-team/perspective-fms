@@ -19,12 +19,17 @@ type CoreEvent = {
 
 /** Login, akun, dan role: baris untuk semua site (`site_id` NULL) atau site ini, tidak pernah site lain. */
 export async function listCoreEvents(r: Range, siteId: string): Promise<CoreEvent[]> {
-  // shortcut: maks 20.000 baris terbaru, di atas itu angka ringkasan dan total kurang; hitung di core kalau tercapai
-  const rows = await core()<(Omit<CoreEvent, 'entity_id'> & { entityId: string | null })[]>`
-    SELECT id, ts, actor, action, entity, entity_id, data FROM core.audit_log
-    WHERE ts >= ${r.from} AND ts < ${r.to} AND (site_id IS NULL OR site_id = ${siteId})
-    ORDER BY ts DESC, id DESC
-    LIMIT 20000`
+  const sql = core()
+  // shortcut: maks 20.000 login gagal dan 20.000 baris lain, yang terbaru. Filter dan cari jalan sesudah batas ini, jadi
+  // di atasnya hasil, total, dan ringkasan kurang; saring dan hitung di core kalau tercapai.
+  // Dua batas terpisah: login gagal bisa dibanjiri siapa saja, jangan sampai menggeser baris lain.
+  const newest = (action: ReturnType<typeof sql>) => sql`
+    (SELECT id, ts, actor, action, entity, entity_id, data FROM core.audit_log
+     WHERE ts >= ${r.from} AND ts < ${r.to} AND (site_id IS NULL OR site_id = ${siteId}) AND ${action}
+     ORDER BY ts DESC, id DESC
+     LIMIT 20000)`
+  const rows = await sql<(Omit<CoreEvent, 'entity_id'> & { entityId: string | null })[]>`
+    ${newest(sql`action = 'login_failed'`)} UNION ALL ${newest(sql`action <> 'login_failed'`)}`
   return rows.map(({ entityId, ...x }) => ({ ...x, entity_id: entityId }))
 }
 

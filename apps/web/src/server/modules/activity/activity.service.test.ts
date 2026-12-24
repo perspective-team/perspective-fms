@@ -125,6 +125,15 @@ describe.skipIf(skip)('log aktivitas', () => {
       expect((await service.activity(query(), NOW)).items.map((i) => i.entityId)).toEqual(['semua', 'ini'])
     }))
 
+  it('banjir login gagal tidak menggeser baris lain dari log', () =>
+    open(async (sql) => {
+      await sql`INSERT INTO core.audit_log (ts, action, entity_id) VALUES (${at(2)}, 'access_update', 'semua')`
+      await sql`INSERT INTO core.audit_log (ts, action) SELECT ${at(1)}, 'login_failed' FROM generate_series(1, 20001)`
+      const { items, summary } = await service.activity(query({ kind: 'change' }), NOW)
+      expect(items.map((i) => i.entityId)).toEqual(['semua'])
+      expect(summary).toMatchObject({ failed: 20000, changes: 1 })
+    }))
+
   it('id baris site dan core dengan nomor sama tidak bentrok', () =>
     open(async (sql) => {
       await sql`INSERT INTO audit_log (id, ts, action) OVERRIDING SYSTEM VALUE VALUES (900000001, ${at(1)}, 'uji')`
