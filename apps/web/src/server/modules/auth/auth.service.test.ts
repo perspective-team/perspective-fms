@@ -18,6 +18,7 @@ const coreRedis = {
 vi.mock('@/server/redis', () => ({ coreRedis: () => coreRedis }))
 
 const { login, recordLogout } = await import('./auth.service')
+const { passwordStamp } = await import('@/server/sites')
 
 const ready = await dbReady()
 const skip = !ready && Boolean(process.env.CI)
@@ -77,6 +78,7 @@ describe.skipIf(skip)('login lewat core (DB sungguhan)', () => {
       expect(await login({ username: 'Tes.Safety', password: PASSWORD }, '10.0.0.1', 'UA')).toEqual({
         id: 'tes.safety',
         fullName: 'Tes Safety',
+        pw: passwordStamp(HASH),
       })
       expect(await lastAudit(sql)).toEqual({
         siteId: null,

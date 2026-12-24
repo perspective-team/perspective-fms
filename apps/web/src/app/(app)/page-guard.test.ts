@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url'
 import type { SiteRow } from '@fms/db'
 import { sealData } from 'iron-session'
 import { beforeEach, expect, it, vi } from 'vitest'
+import { passwordStamp } from '@/server/sites'
 
 vi.mock('server-only', () => ({}))
 const SECRET = 'x'.repeat(32)
@@ -42,7 +43,13 @@ const site = (id: string, redisDb: number): SiteRow => ({
 vi.mock('@fms/db', async (orig) => ({
   ...(await orig<object>()),
   listSites: async () => [site('mbma', 2), site('wbn', 3)],
-  findAccount: async (_: unknown, id: string) => ({ id, fullName: 'Uji', isActive: true, passwordHash: 'x' }),
+  findAccount: async (_: unknown, id: string) => ({
+    id,
+    fullName: 'Uji',
+    isActive: true,
+    mustChangePassword: id === 'wajib',
+    passwordHash: 'x',
+  }),
   listGrants: async () => [{ siteId: 'mbma', roleId: 'dispatcher', baseRole: 'dispatcher', isActive: true }],
   loadAccessMap: async () => ({}),
 }))
@@ -71,8 +78,16 @@ it('daftar halaman terbaca', () => {
 })
 
 it.each(pages)('%s: akun MBMA di WBN dapat 404, data site tidak terbaca', async (file) => {
-  userId = await sealData({ userId: 'dispatcher1' }, { password: SECRET })
+  userId = await sealData({ userId: 'dispatcher1', pw: passwordStamp('x') }, { password: SECRET })
   await expect(open(file)).rejects.toMatchObject({ digest: 'NEXT_HTTP_ERROR_FALLBACK;404' })
+  expect(touched).not.toHaveBeenCalled()
+})
+
+it.each(pages)('%s: wajib ganti password ke /password', async (file) => {
+  userId = await sealData({ userId: 'wajib', pw: passwordStamp('x') }, { password: SECRET })
+  await expect(open(file)).rejects.toMatchObject({
+    digest: expect.stringMatching(/^NEXT_REDIRECT;\w+;\/password;/),
+  })
   expect(touched).not.toHaveBeenCalled()
 })
 

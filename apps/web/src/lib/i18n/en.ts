@@ -250,6 +250,17 @@ export const EN: Record<string, string> = {
   'Masuk ke control room': 'Log in to the control room',
   'Pantau, kendalikan, dan laporkan armada tambang dalam satu layar.':
     'Monitoring, controlling, and reporting for the mining fleet on one screen.',
+  'Ganti password': 'Change password',
+  'Akun {0} memakai password sementara. Buat password sendiri sebelum lanjut.':
+    'Account {0} uses a temporary password. Set your own password before you continue.',
+  'Password sementara': 'Temporary password',
+  'Password baru': 'New password',
+  'Ulangi password baru': 'Repeat new password',
+  'Minimal 12 karakter.': 'At least 12 characters.',
+  'Password baru dan ulangannya tidak sama. Ketik ulang.':
+    'The new password and its repeat do not match. Type them again.',
+  'Password belum tersimpan. Coba lagi.': 'The password was not saved. Try again.',
+  'Simpan password': 'Save password',
   'Tablet operator dibuka di alamat': 'The operator tablet opens at',
   'pada perangkat di unit.': 'on the device in the unit.',
   'Halaman tidak ditemukan': 'Page not found',
@@ -1705,6 +1716,19 @@ export const EN: Record<string, string> = {
   'Pilih tim atau unit yang ditugaskan.': 'Select the team or unit to assign.',
   'Username wajib diisi': 'Username is required',
   'Password wajib diisi': 'Password is required',
+  'Password harus diganti dulu. Buka halaman utama.':
+    'The password must be changed first. Open the home page.',
+  'Password akun ini sudah diganti. Buka halaman utama untuk lanjut.':
+    'The password for this account has already been changed. Open the home page to continue.',
+  'Password baru {0}.': 'New password: {0}.',
+  'minimal 12 karakter': 'at least 12 characters',
+  'maksimal 72 byte': 'at most 72 bytes',
+  'Password baru harus beda dari password sementara.':
+    'The new password must differ from the temporary password.',
+  'Password sementara salah. Cek lagi, atau minta admin mereset password.':
+    'Wrong temporary password. Check it, or ask an admin to reset the password.',
+  'Password akun ini baru saja direset. Keluar, lalu masuk dengan password sementara yang baru.':
+    'The password for this account was just reset. Log out, then log in with the new temporary password.',
   'Terlalu banyak percobaan masuk. Tunggu 5 menit lalu coba lagi.':
     'Too many login attempts. Wait 5 minutes, then try again.',
   'Username atau password salah. Cek lagi lalu coba masuk.':

@@ -132,6 +132,25 @@ describe('site di alamat', () => {
     await check()
   })
 
+  it('wajib ganti password: /mbma/live, /live, dan / jadi 307 /password; /mbma/api/units 403 PASSWORD_CHANGE_REQUIRED', async () => {
+    accountSites.mockResolvedValue({ account: { id: 'u1', mustChangePassword: true }, sites: [] })
+    for (const p of ['/mbma/live', '/live', '/', '/xyz/live']) {
+      const res = await go(p)
+      expect([res.status, res.headers.get('location')], p).toEqual([307, 'http://x/password'])
+    }
+    const api = await go('/mbma/api/units')
+    expect([api.status, (await api.json()).error.code]).toEqual([403, 'PASSWORD_CHANGE_REQUIRED'])
+    // halaman dan API ganti password sendiri tidak ditahan
+    for (const p of ['/password', '/api/auth/password'])
+      expect((await go(p)).headers.get('x-middleware-next'), p).toBe('1')
+  })
+
+  it('isi cookie diteruskan utuh ke pintu akun', async () => {
+    cookie = { userId: 'u1', pw: 'tanda' }
+    await go('/mbma/live')
+    expect(accountSites).toHaveBeenCalledWith(expect.objectContaining({ userId: 'u1', pw: 'tanda' }))
+  })
+
   it('/mbma/login dan /mbma/api/auth/me: 404', async () => {
     const page = await go('/mbma/login')
     expect([rewriteOf(page), siteOf(page), page.headers.get('x-middleware-next')]).toEqual([null, null, '1'])

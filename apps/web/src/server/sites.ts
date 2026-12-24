@@ -1,4 +1,5 @@
 import 'server-only'
+import { createHash } from 'node:crypto'
 import { type AccountRow, findAccount, listGrants, type SiteRow } from '@fms/db'
 import { core } from './core-db'
 import { sites } from './site-context'
@@ -7,20 +8,36 @@ export { findSite } from './site-context'
 
 export type AccountSite = SiteRow & { roleId: string; baseRole: string }
 
+/** Isi cookie `fms_session`. `pw` = tanda hash password saat login: password diganti atau direset = semua sesi lama mati. */
+export type SessionCookie = { userId: string; pw: string }
+
+/** Tanda pendek dari hash password. Hash-nya sendiri tidak pernah keluar server, juga tidak di cookie. */
+export function passwordStamp(hash: string): string {
+  return createHash('sha256').update(hash).digest('hex').slice(0, 16)
+}
+
 /**
- * Akun aktif dan site yang boleh dibukanya, urut `sort`. Akses sengaja tidak di-cache: dicabut = berlaku di request
+ * Satu-satunya pengecekan "cookie ini masih akun yang sah". null = akun tidak ada, nonaktif, atau passwordnya sudah
+ * bukan yang dipakai saat login. Yang wajib ganti password tetap dibalas: pemanggil melihat `mustChangePassword`.
+ */
+export async function activeAccount(c: Partial<SessionCookie>): Promise<AccountRow | null> {
+  if (!c.userId || !c.pw) return null
+  const found = await findAccount(core(), c.userId)
+  if (!found?.isActive || passwordStamp(found.passwordHash) !== c.pw) return null
+  const { passwordHash: _, ...account } = found
+  return account
+}
+
+/**
+ * Akun aktif dan site yang boleh dibukanya, urut `sort`; kosong selama akunnya wajib ganti password. Akses sengaja tidak di-cache: dicabut = berlaku di request
  * berikutnya. Daftar site yang di-cache cuma dipakai untuk nama, aktif tidaknya site ikut dari `listGrants`.
  */
 export async function accountSites(
-  accountId: string,
+  c: Partial<SessionCookie>,
 ): Promise<{ account: AccountRow | null; sites: AccountSite[] }> {
-  const [found, grants, all] = await Promise.all([
-    findAccount(core(), accountId),
-    listGrants(core(), accountId),
-    sites(),
-  ])
-  if (!found?.isActive) return { account: null, sites: [] }
-  const { passwordHash: _, ...account } = found
+  if (!c.userId) return { account: null, sites: [] }
+  const [account, grants, all] = await Promise.all([activeAccount(c), listGrants(core(), c.userId), sites()])
+  if (!account || account.mustChangePassword) return { account, sites: [] }
   return {
     account,
     sites: grants.flatMap((g) => {

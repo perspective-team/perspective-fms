@@ -10,7 +10,7 @@ import {
   CUSTOM_BASE_ROLES,
   type CustomBaseRole,
 } from '@fms/shared'
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { CircleAlert } from 'lucide-react'
 import { useId, useState } from 'react'
 import { toast } from 'sonner'
@@ -87,6 +87,7 @@ function RoleForm({
   onSaved: (next: AccessData) => void
 }) {
   const uid = useId()
+  const qc = useQueryClient()
   // versi saat dialog dibuka: isiannya dari data itu, walau tabel dimuat ulang di belakangnya
   const [baseVersion] = useState(version)
   const [name, setName] = useState(role?.name ?? '')
@@ -109,6 +110,11 @@ function RoleForm({
       onSaved(next)
       toast.success(role ? tr('Role {0} disimpan', name.trim()) : tr('Role {0} dibuat', name.trim()))
       onClose()
+    },
+    onError: (e) => {
+      // tanpa ini dialog yang dibuka lagi mengirim versi lama yang sama
+      if (e instanceof ApiError && e.code === 'ACCESS_STALE')
+        void qc.invalidateQueries({ queryKey: ['access'] })
     },
   })
   const error = save.error

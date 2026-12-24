@@ -38,6 +38,7 @@ describe('pintu masuk memasang site', () => {
     'app/api/auth/login/route.ts',
     'app/api/auth/logout/route.ts',
     'app/api/auth/me/route.ts',
+    'app/api/auth/password/route.ts',
     'app/api/brand/[file]/route.ts',
   ]
 
@@ -68,7 +69,7 @@ describe('pintu masuk memasang site', () => {
   })
 
   /** Halaman tanpa site: cuma membaca core. Manifest tanpa site membuka alamat tablet lama. */
-  const WITHOUT_SITE = ['app/login/page.tsx', 'app/manifest.ts', 'app/page.tsx']
+  const WITHOUT_SITE = ['app/login/page.tsx', 'app/manifest.ts', 'app/page.tsx', 'app/password/page.tsx']
 
   it('tiap server component yang membaca data site memanggil applyRequestSite()', () => {
     const comps = [...files('app'), ...files('components')].filter(

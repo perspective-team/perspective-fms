@@ -1,13 +1,16 @@
 import 'server-only'
-import { type AccountRow, findAccount, insertCoreAudit } from '@fms/db'
+import { type AccountRow, type Db, type DbTx, findAccount, insertCoreAudit } from '@fms/db'
+import { passwordProblem } from '@fms/domain'
 import bcrypt from 'bcryptjs'
 import { tr } from '@/lib/i18n'
 import { core } from '../../core-db'
-import { AppError } from '../../http'
+import { AppError, Errors } from '../../http'
 import { logger } from '../../logger'
 import { coreRedis } from '../../redis'
 import { readyRedis } from '../../redis-ready'
-import type { LoginInput } from './auth.schema'
+import { passwordStamp } from '../../sites'
+import * as repo from './auth.repository'
+import type { LoginInput, PasswordInput } from './auth.schema'
 
 const WINDOW_S = 300
 /** Batas per username+IP, dan batas per username saja (tidak bisa diakali dengan ganti IP). */
@@ -45,6 +48,32 @@ async function clearRateLimit(key: string) {
   }
 }
 
+type Client = { ip: string; ua: string }
+type Fail = (actor: string | null, reason: LoginFailReason) => Promise<void>
+
+/** Pembatas dan catatan gagal untuk tiap tempat password akun ini ditebak: login dan ganti password. */
+async function startAttempt(username: string, meta: Client): Promise<{ fail: Fail; clear(): Promise<void> }> {
+  const rlUserKey = `rl:login:${username}`
+  const rlKey = `${rlUserKey}:${meta.ip}`
+  // actor cuma diisi kalau username memang ada; username asing disimpan di data (dipotong, bisa saja salah ketik)
+  const fail: Fail = (actor, reason) =>
+    auditSafe(actor, 'login_failed', { ...meta, username: username.slice(0, 64), reason })
+  try {
+    await checkRateLimit(rlUserKey, MAX_PER_USER)
+    await checkRateLimit(rlKey, MAX_PER_IP)
+  } catch (err) {
+    await fail(null, 'rate_limited')
+    throw err
+  }
+  return {
+    fail,
+    clear: async () => {
+      await clearRateLimit(rlKey)
+      await clearRateLimit(rlUserKey)
+    },
+  }
+}
+
 // Hash dummy supaya waktu respon sama saat user tidak ada (hindari user enumeration).
 let dummyHash: string | null = null
 function getDummyHash(): string {
@@ -56,8 +85,13 @@ function getDummyHash(): string {
 export type LoginFailReason = 'unknown_user' | 'wrong_password' | 'inactive' | 'rate_limited'
 
 /** Akun berlaku untuk semua site, jadi masuk dan keluar dicatat di core tanpa site. */
-function insertAudit(actor: string | null, action: string, data: Record<string, unknown>) {
-  return insertCoreAudit(core(), {
+function insertAudit(
+  actor: string | null,
+  action: string,
+  data: Record<string, unknown>,
+  sql: Db | DbTx = core(),
+) {
+  return insertCoreAudit(sql, {
     siteId: null,
     actor,
     action,
@@ -76,41 +110,68 @@ async function auditSafe(actor: string | null, action: string, data: Record<stri
   }
 }
 
-/** Cocokkan password dan status akun. Site yang boleh dibuka tidak dilihat di sini (`accountSites`). */
+/** Cocokkan password dan status akun, `pw` untuk isi cookie. Site yang boleh dibuka tidak dilihat di sini (`accountSites`). */
 export async function login(
   input: LoginInput,
   ip: string,
   ua = '',
-): Promise<Pick<AccountRow, 'id' | 'fullName'>> {
+): Promise<Pick<AccountRow, 'id' | 'fullName'> & { pw: string }> {
   const username = input.username.toLowerCase()
-  const rlKey = `rl:login:${username}:${ip}`
-  const rlUserKey = `rl:login:${username}`
   const meta = { ip, ua: ua.slice(0, 300) }
-  // actor cuma diisi kalau username memang ada; username asing disimpan di data (dipotong, bisa saja salah ketik)
-  const fail = (actor: string | null, reason: LoginFailReason) =>
-    auditSafe(actor, 'login_failed', { ...meta, username: username.slice(0, 64), reason })
-  try {
-    await checkRateLimit(rlUserKey, MAX_PER_USER)
-    await checkRateLimit(rlKey, MAX_PER_IP)
-  } catch (err) {
-    await fail(null, 'rate_limited')
-    throw err
-  }
+  const attempt = await startAttempt(username, meta)
 
   const account = await findAccount(core(), username)
   const valid = await bcrypt.compare(input.password, account?.passwordHash ?? getDummyHash())
   if (!account?.isActive || !valid) {
-    await fail(account?.id ?? null, !account ? 'unknown_user' : !valid ? 'wrong_password' : 'inactive')
+    await attempt.fail(
+      account?.id ?? null,
+      !account ? 'unknown_user' : !valid ? 'wrong_password' : 'inactive',
+    )
     throw new AppError(
       401,
       'INVALID_CREDENTIALS',
       tr('Username atau password salah. Cek lagi lalu coba masuk.'),
     )
   }
-  await clearRateLimit(rlKey)
-  await clearRateLimit(rlUserKey)
+  await attempt.clear()
   await insertAudit(account.id, 'login', meta)
-  return { id: account.id, fullName: account.fullName }
+  return { id: account.id, fullName: account.fullName, pw: passwordStamp(account.passwordHash) }
+}
+
+/**
+ * Ganti password sementara, cuma selama `must_change_password`. Password sementara tetap diminta supaya sesi curian
+ * tidak bisa memasang password baru. Balasan: `pw` untuk cookie baru, sesi lain dengan password lama langsung mati.
+ */
+export async function changePassword(id: string, input: PasswordInput, ip: string, ua = ''): Promise<string> {
+  const account = await findAccount(core(), id)
+  if (!account?.isActive) throw Errors.unauthorized()
+  if (!account.mustChangePassword)
+    throw Errors.conflict(tr('Password akun ini sudah diganti. Buka halaman utama untuk lanjut.'))
+  const problem = passwordProblem(input.newPassword)
+  if (problem) throw Errors.badRequest(tr('Password baru {0}.', tr(problem)))
+  if (input.newPassword === input.currentPassword)
+    throw Errors.badRequest(tr('Password baru harus beda dari password sementara.'))
+
+  const meta = { ip, ua: ua.slice(0, 300) }
+  const attempt = await startAttempt(id, meta)
+  if (!(await bcrypt.compare(input.currentPassword, account.passwordHash))) {
+    await attempt.fail(id, 'wrong_password')
+    throw new AppError(
+      401,
+      'INVALID_CREDENTIALS',
+      tr('Password sementara salah. Cek lagi, atau minta admin mereset password.'),
+    )
+  }
+  const newHash = await bcrypt.hash(input.newPassword, 10)
+  await core().begin(async (tx) => {
+    if (!(await repo.replacePassword(tx, { id, oldHash: account.passwordHash, newHash })))
+      throw Errors.conflict(
+        tr('Password akun ini baru saja direset. Keluar, lalu masuk dengan password sementara yang baru.'),
+      )
+    await insertAudit(id, 'user_password_change', meta, tx)
+  })
+  await attempt.clear()
+  return passwordStamp(newHash)
 }
 
 export async function recordLogout(userId: string, ip: string, ua = '') {

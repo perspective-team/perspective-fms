@@ -148,6 +148,7 @@ const ACTION_LABEL: Record<string, string> = localized({
   unit_update: 'Ubah unit',
   unit_delete: 'Hapus unit',
   user_add: 'Tambah pengguna',
+  user_password_change: 'Ganti password',
   user_update: 'Ubah pengguna',
 })
 

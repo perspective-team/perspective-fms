@@ -13,7 +13,7 @@ vi.mock('@/server/env', () => ({ env: () => ({ SESSION_SECRET: SECRET, COOKIE_SE
 
 /** Site yang boleh dibuka per akun. */
 const GRANTS: Record<string, string[]> = { admin: [TEST_SITE.id], lain: ['mbma'], kosong: [] }
-const accountSites = vi.fn(async (id: string) => ({
+const accountSites = vi.fn(async ({ userId: id = '' }: { userId?: string }) => ({
   account: GRANTS[id] ? { id } : null,
   sites: (GRANTS[id] ?? []).map((s) => ({ id: s })),
 }))
@@ -86,7 +86,10 @@ describe('tile', () => {
   })
 
   it('tile route accepts control room cookie', async () => {
-    const sealed = await sealData({ userId: 'admin', role: 'admin', name: 'A' }, { password: SECRET })
+    const sealed = await sealData(
+      { userId: 'admin', pw: 'x', role: 'admin', name: 'A' },
+      { password: SECRET },
+    )
     expect((await call(`fms_session=${sealed}`)).status).toBe(200)
   })
 
@@ -97,18 +100,22 @@ describe('tile', () => {
     expect((await call(`fms_tablet=${await seal({ ...tablet, siteId: 'mbma' })}`)).status).toBe(401)
     expect((await call(`fms_tablet=${await seal(tablet)}`)).status).toBe(401)
     for (const userId of ['lain', 'kosong', 'nonaktif'])
-      expect((await call(`fms_session=${await seal({ userId })}`)).status, userId).toBe(401)
+      expect((await call(`fms_session=${await seal({ userId, pw: 'x' })}`)).status, userId).toBe(401)
+  })
+
+  it('cookie dari sebelum ada tanda password: 401', async () => {
+    expect((await call(`fms_session=${await seal({ userId: 'admin' })}`)).status).toBe(401)
   })
 
   it('cookie control room tanpa akses tidak menutupi cookie tablet yang sah', async () => {
     const tablet = await seal({ siteId: TEST_SITE.id, sessionId: 1 })
-    const both = `fms_session=${await seal({ userId: 'lain' })}; fms_tablet=${tablet}`
+    const both = `fms_session=${await seal({ userId: 'lain', pw: 'x' })}; fms_tablet=${tablet}`
     expect((await call(both)).status).toBe(200)
   })
 
   it('akses control room dibaca ulang tiap 30 detik, kegagalan tidak disimpan', async () => {
     GRANTS.cabut = [TEST_SITE.id]
-    const cookie = `fms_session=${await seal({ userId: 'cabut' })}`
+    const cookie = `fms_session=${await seal({ userId: 'cabut', pw: 'x' })}`
     vi.useFakeTimers({ toFake: ['Date'] })
     try {
       accountSites.mockClear()
@@ -125,12 +132,19 @@ describe('tile', () => {
     }
   })
 
+  it('cache akses per password: sesi lama tidak menumpang sesi yang masih sah', async () => {
+    accountSites.mockClear()
+    for (const pw of ['lama', 'baru', 'baru'])
+      await call(`fms_session=${await seal({ userId: 'admin', pw })}`)
+    expect(accountSites.mock.calls.map(([c]) => (c as { pw?: string }).pw)).toEqual(['lama', 'baru'])
+  })
+
   it('tile route rejects anonymous', async () => {
     expect((await call(null)).status).toBe(401)
     expect((await call('fms_tablet=palsu')).status).toBe(401)
     expect((await call('fms_session=%E0')).status).toBe(401)
     const other = await sealData(
-      { userId: 'admin' },
+      { userId: 'admin', pw: 'x' },
       { password: 'kunci-lain-yang-juga-lebih-dari-32-karakter' },
     )
     expect((await call(`fms_session=${other}`)).status).toBe(401)

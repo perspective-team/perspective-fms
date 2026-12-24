@@ -1,4 +1,4 @@
-// Tujuan sesudah login diputuskan server dari akses di core, dan isi cookie cuma userId.
+// Tujuan sesudah login diputuskan server dari akses di core, dan isi cookie cuma userId dan tanda password.
 import { sealData, unsealData } from 'iron-session'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -16,7 +16,7 @@ const SECRET = 'x'.repeat(32)
 vi.mock('../../env', () => ({
   env: () => ({ TRUST_PROXY: false, SESSION_SECRET: SECRET, COOKIE_SECURE: false }),
 }))
-const login = vi.fn(async (_input: unknown) => ({ id: 'u1', fullName: 'Uji' }))
+const login = vi.fn(async (_input: unknown) => ({ id: 'u1', fullName: 'Uji', pw: 'tanda' }))
 vi.mock('./auth.service', () => ({ login, recordLogout: vi.fn() }))
 const accountSites = vi.fn()
 vi.mock('../../sites', async (orig) => ({ ...(await orig<object>()), accountSites }))
@@ -29,7 +29,7 @@ const SITES = [
 ]
 const access = (ids: string[]) =>
   accountSites.mockResolvedValue({
-    account: { id: 'u1', fullName: 'Uji' },
+    account: { id: 'u1', fullName: 'Uji', mustChangePassword: false },
     sites: SITES.filter((s) => ids.includes(s.id)),
   })
 
@@ -71,6 +71,11 @@ describe('redirectTo sesudah login', () => {
     expect(await redirectAfterLogin()).toBe('/mbma')
   })
 
+  it('wajib ganti password: redirectTo /password, next diabaikan', async () => {
+    accountSites.mockResolvedValue({ account: { id: 'u1', mustChangePassword: true }, sites: [] })
+    expect(await redirectAfterLogin('/mbma/alerts')).toBe('/password')
+  })
+
   it('akun tanpa site: redirectTo /', async () => {
     access([])
     expect(await redirectAfterLogin('/mbma/alerts')).toBe('/')
@@ -90,10 +95,14 @@ describe('redirectTo sesudah login', () => {
 
 const seal = async (data: object) => jar.set('fms_session', await sealData(data, { password: SECRET }))
 
-it('cookie cuma berisi userId, sisa cookie lama dibuang', async () => {
+it('cookie cuma berisi userId dan tanda password, sisa cookie lama dibuang', async () => {
   await seal({ userId: 'lama', role: 'developer', name: 'Lama' })
   await redirectAfterLogin()
-  expect(await unsealData(jar.get('fms_session') ?? '', { password: SECRET })).toEqual({ userId: 'u1' })
+  expect(await unsealData(jar.get('fms_session') ?? '', { password: SECRET })).toEqual({
+    userId: 'u1',
+    pw: 'tanda',
+  })
+  expect(accountSites).toHaveBeenCalledWith({ userId: 'u1', pw: 'tanda' })
 })
 
 it('login gagal: sesi tidak disimpan', async () => {
@@ -107,6 +116,7 @@ it('me: akun dan daftar site, tanpa cookie 401', async () => {
   await seal({ userId: 'u1' })
   expect((await (await meController()).json()).data).toEqual({
     user: { id: 'u1', name: 'Uji' },
+    mustChangePassword: false,
     sites: [{ id: 'mbma', name: 'MBMA', roleId: 'safety' }],
   })
   expect(accountSites).toHaveBeenCalledTimes(1)

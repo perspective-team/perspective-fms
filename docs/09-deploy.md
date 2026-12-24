@@ -128,6 +128,8 @@ Assign dari detail unit (6 Des 2026): migration `20261206000000_unit_assign.sql`
 
 Import peta site (4 Des 2026): migration `20261204000000_site_map_import.sql` (tabel `site_basemap` dan `site_overlay`) jalan sendiri di `make up-prod`, tidak perlu seed. Tidak ada image baru di GHCR dan tidak ada env wajib baru, tapi ada empat hal baru di server: (1) image worker naik ~390 MB karena membawa GDAL (`make up-prod` menarik lebih banyak sekali ini), (2) service baru `mapconv` memakai image worker yang sama dan jalan otomatis lewat `make up-prod`, `mem_limit` 2 GB dan 1 CPU, jadi siapkan RAM kosong sekitar 2 GB lagi (total batas semua service sekarang 6,5 GB) dan konversi file besar memakai 1 CPU penuh beberapa menit (server 2 vCPU: web dan worker tetap jalan di CPU satunya), (3) volume Docker baru `site_maps` (dibuat otomatis, isinya file peta upload), (4) network internal baru `internal` (tanpa internet) untuk `mapconv`. Detail, backup, dan batas ada di bagian Peta dasar upload di bawah. Peta dasar baru baru ada setelah client upload dari Site Editor tab Peta, jadi sebelum itu tampilan peta tidak berubah.
 
+Pintu akun dan password sementara: tanpa migration dan tanpa env baru. Isi cookie `fms_session` berubah, jadi sesudah `make up-prod` semua orang control room harus masuk sekali lagi (tablet tidak terpengaruh). Sejak itu mengganti password lewat `make user-add` langsung mengeluarkan semua sesi lama akun itu.
+
 Langkah server untuk update audit (sekali, setelah `dev` masuk `main` dan `Build images` hijau):
 
 1. Backup DB dulu, karena migration membuang baris kembar dan menutup breakdown dobel (perintahnya di bagian Backup dan restore database).

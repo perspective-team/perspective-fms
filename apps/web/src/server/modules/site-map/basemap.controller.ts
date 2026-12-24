@@ -3,11 +3,11 @@ import { unsealData } from 'iron-session'
 import { NextResponse } from 'next/server'
 import { tr } from '@/lib/i18n'
 import { requireAccess } from '../../auth/guard'
-import { CONTROL_COOKIE, type ControlCookie, TABLET_COOKIE, type TabletSession } from '../../auth/session'
+import { CONTROL_COOKIE, TABLET_COOKIE, type TabletSession } from '../../auth/session'
 import { env } from '../../env'
 import { AppError, ok, parseJson } from '../../http'
 import { currentSite } from '../../site-context'
-import { accountSites } from '../../sites'
+import { accountSites, type SessionCookie } from '../../sites'
 import { requireTablet } from '../tablet/tablet.service'
 import { basemapIdSchema, createBasemapSchema, PART_SIZE, partNoSchema } from './basemap.schema'
 import * as service from './basemap.service'
@@ -84,11 +84,11 @@ const MAP_ACCESS_MS = 30_000
 const mapAccess = new Map<string, { at: number; allowed: Promise<boolean> }>()
 
 /** Tile diminta ratusan kali per layar, jadi akses akun ke site ini tidak dibaca dari core tiap kali. */
-function mayOpenMap(userId: string, siteId: string): Promise<boolean> {
-  const key = `${siteId}:${userId}`
+function mayOpenMap(c: SessionCookie, siteId: string): Promise<boolean> {
+  const key = `${siteId}:${c.userId}:${c.pw}`
   const hit = mapAccess.get(key)
   if (hit && Date.now() - hit.at < MAP_ACCESS_MS) return hit.allowed
-  const allowed = accountSites(userId).then(({ sites }) => sites.some((s) => s.id === siteId))
+  const allowed = accountSites(c).then(({ sites }) => sites.some((s) => s.id === siteId))
   mapAccess.set(key, { at: Date.now(), allowed })
   allowed.catch(() => mapAccess.delete(key))
   return allowed
@@ -100,8 +100,10 @@ export async function hasSession(header: string | null, siteId: string): Promise
   const ttl = 13 * 60 * 60
   const control = cookieValue(header, CONTROL_COOKIE)
   if (control) {
-    const s: ControlCookie = await unsealData<ControlCookie>(control, { password, ttl }).catch(() => ({}))
-    if (s.userId && (await mayOpenMap(s.userId, siteId))) return true
+    const s = await unsealData<Partial<SessionCookie>>(control, { password, ttl }).catch(
+      (): Partial<SessionCookie> => ({}),
+    )
+    if (s.userId && s.pw && (await mayOpenMap({ userId: s.userId, pw: s.pw }, siteId))) return true
   }
   const tablet = cookieValue(header, TABLET_COOKIE)
   if (tablet) {

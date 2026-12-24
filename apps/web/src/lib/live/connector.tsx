@@ -6,8 +6,9 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
 import { toast } from 'sonner'
 import { localizeData, tr } from '@/lib/i18n'
-import { sitePath } from '@/lib/site-path'
+import { sitePath, splitSite } from '@/lib/site-path'
 import { useSiteRouter } from '@/lib/site-router'
+import { leaveTo } from './leave'
 import { useLive, useUnits } from './store'
 
 type ServerEvent =
@@ -191,10 +192,15 @@ export function LiveConnector() {
       es.onerror = async () => {
         if (es?.readyState === EventSource.CLOSED) {
           es.close()
-          // cek sesi: kalau sudah keluar, arahkan ke login
+          // bisa ditutup server karena aksesnya dicabut: cek dulu sebelum sambung ulang
           const res = await fetch('/api/auth/me', { credentials: 'same-origin' }).catch(() => null)
-          if (res?.status === 401) {
-            window.location.href = '/login'
+          const to = leaveTo(
+            res?.status,
+            await res?.json().catch(() => null),
+            splitSite(window.location.pathname).site,
+          )
+          if (to) {
+            window.location.href = to
             return
           }
           retry++

@@ -16,8 +16,8 @@ export const dynamic = 'force-dynamic'
 
 export default async function LoginPage({ searchParams }: PageProps<'/login'>) {
   await applyRequestLocale()
-  const site = await currentLanding()
-  if (site) redirect(`/${site}` as Route)
+  const landing = await currentLanding()
+  if (landing) redirect(landing as Route)
 
   // dinilai server saat login; lebih dari 300 huruf ditolak skema, jadi dibuang supaya login tetap bisa
   const { next } = await searchParams

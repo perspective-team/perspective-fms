@@ -9,7 +9,8 @@ const listGrants = vi.fn<() => Promise<SiteGrant[]>>()
 const findAccount = vi.fn<() => Promise<(AccountRow & { passwordHash: string }) | null>>()
 vi.mock('@fms/db', async (orig) => ({ ...(await orig<object>()), listSites, listGrants, findAccount }))
 
-const { accountSites, findSite, landingSite } = await import('./sites')
+const { accountSites, findSite, landingSite, passwordStamp } = await import('./sites')
+const COOKIE = { userId: 'u1', pw: passwordStamp('rahasia') }
 
 const row = (id: string, sort: number, isActive = true): SiteRow => ({
   id,
@@ -49,25 +50,30 @@ it('findSite: cuma site aktif, daftar site dari cache', async () => {
 })
 
 it('accountSites: cuma akses aktif, tanpa hash password, akses dibaca ulang tiap kali', async () => {
-  expect(await accountSites('u1')).toEqual({
+  expect(await accountSites(COOKIE)).toEqual({
     account: ACCOUNT,
     sites: [{ ...row('mbma', 1), roleId: 'admin_pusat', baseRole: 'admin' }],
   })
   listGrants.mockResolvedValue([])
-  expect((await accountSites('u1')).sites).toEqual([])
+  expect((await accountSites(COOKIE)).sites).toEqual([])
 })
 
 it('accountSites: akun nonaktif atau tidak ada = tanpa akun dan tanpa site', async () => {
   findAccount.mockResolvedValue({ ...ACCOUNT, isActive: false, passwordHash: 'rahasia' })
-  expect(await accountSites('u1')).toEqual({ account: null, sites: [] })
+  expect(await accountSites(COOKIE)).toEqual({ account: null, sites: [] })
   findAccount.mockResolvedValue(null)
-  expect(await accountSites('u1')).toEqual({ account: null, sites: [] })
+  expect(await accountSites(COOKIE)).toEqual({ account: null, sites: [] })
 })
 
 it('accountSites: core gagal = error, bukan akses dari cache', async () => {
-  await accountSites('u1')
+  await accountSites(COOKIE)
   listGrants.mockRejectedValue(new Error('db mati'))
-  await expect(accountSites('u1')).rejects.toThrow('db mati')
+  await expect(accountSites(COOKIE)).rejects.toThrow('db mati')
+})
+
+it('passwordStamp: 16 hex, beda hash beda tanda, hash tidak ikut', () => {
+  expect(COOKIE.pw).toMatch(/^[0-9a-f]{16}$/)
+  expect(passwordStamp('lain')).not.toBe(COOKIE.pw)
 })
 
 it('landingSite: site terakhir kalau masih boleh, selain itu yang pertama', () => {

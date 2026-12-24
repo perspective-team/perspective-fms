@@ -6,6 +6,7 @@ import { masterFiles } from '@fms/shared/master'
 import { sealData } from 'iron-session'
 import { NextRequest } from 'next/server'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
+import { passwordStamp } from '@/server/sites'
 import { listApiRoutes } from '@/server/testing/api-routes'
 
 vi.mock('server-only', () => ({}))
@@ -54,7 +55,13 @@ const seed = accessMapFromSeed(masterFiles.users().role_access)
 vi.mock('@fms/db', async (orig) => ({
   ...(await orig<object>()),
   listSites: async () => [site('mbma', 2), site('wbn', 3)],
-  findAccount: async (_: unknown, id: string) => ({ id, fullName: 'Uji', isActive: true, passwordHash: 'x' }),
+  findAccount: async (_: unknown, id: string) => ({
+    id,
+    fullName: 'Uji',
+    isActive: true,
+    mustChangePassword: id === 'wajib',
+    passwordHash: 'x',
+  }),
   listGrants: async () => [{ siteId: 'mbma', roleId: role, baseRole: role, isActive: true }],
   // owner dengan menu bawaan + Pengaturan yang diberikan lewat Hak akses
   loadAccessMap: async () => ({ owner: { ...seed.owner, keys: [...seed.owner.keys, 'settings'] } }),
@@ -66,7 +73,15 @@ vi.mock('@/server/modules/settings/settings.service', () => ({ get: async () => 
 
 const { proxy } = await import('@/proxy')
 
-const GLOBAL = ['/api/auth/login', '/api/auth/logout', '/api/auth/me', '/api/brand/[file]', '/api/health']
+/** Global dan boleh dibuka tanpa akun yang siap pakai: sisanya masuk GLOBAL_PRIVATE. */
+const GLOBAL_OPEN = [
+  '/api/auth/login',
+  '/api/auth/logout',
+  '/api/auth/me',
+  '/api/auth/password',
+  '/api/brand/[file]',
+  '/api/health',
+]
 /** Layar masuk tablet belum punya identitas: isinya bisa dibaca siapa pun yang tahu alamat site-nya. */
 const TABLET_BEFORE_LOGIN = [
   '/api/tablet/login',
@@ -92,6 +107,12 @@ const SAMPLE: Record<string, string> = {
 const routes = listApiRoutes()
 const cases = (skip: string[]) =>
   routes.filter((r) => !skip.includes(r.path)).flatMap((r) => r.methods.map((m) => [m, r.path] as const))
+/** Route global lain, dari isi filenya: route baru ikut dites sendiri. */
+const globalPrivate = routes
+  .filter((r) => !GLOBAL_OPEN.includes(r.path) && readFileSync(r.file, 'utf8').includes('handleGlobal('))
+  .map((r) => r.path)
+const GLOBAL_PRIVATE = cases(routes.map((r) => r.path).filter((p) => !globalPrivate.includes(p)))
+const GLOBAL = [...GLOBAL_OPEN, ...globalPrivate]
 const guarded = cases([...GLOBAL, ...TABLET_BEFORE_LOGIN])
 
 // aksi yang tidak dikenal dijawab 404 sebelum akses dicek, jadi contohnya harus aksi yang benar-benar ada
@@ -108,14 +129,17 @@ const paramsOf = (path: string) =>
 const fill = (path: string) => path.replace(/\[(\w+)\]/g, (_, k: string) => sampleOf(path, k) ?? '')
 
 let cookie = ''
+let mustChange = ''
 beforeAll(async () => {
   const seal = (data: object) => sealData(data, { password: SECRET })
+  const pw = passwordStamp('x')
   const tablet = { siteId: 'mbma', unitId: 'DT-101', operatorId: 'OPR-1001', sessionId: 12 }
-  cookie = `fms_session=${await seal({ userId: 'dispatcher1' })}; fms_tablet=${await seal(tablet)}`
+  cookie = `fms_session=${await seal({ userId: 'dispatcher1', pw })}; fms_tablet=${await seal(tablet)}`
+  mustChange = `fms_session=${await seal({ userId: 'wajib', pw })}`
 })
 
-async function direct(method: string, path: string, siteId: string | null): Promise<Response> {
-  sent = new Headers({ cookie })
+async function direct(method: string, path: string, siteId: string | null, as = cookie): Promise<Response> {
+  sent = new Headers({ cookie: as })
   if (siteId !== null) sent.set('x-fms-site', siteId)
   const file = routes.find((r) => r.path === path)?.file ?? ''
   const handler = (await import(/* @vite-ignore */ file))[method]
@@ -123,10 +147,12 @@ async function direct(method: string, path: string, siteId: string | null): Prom
   return handler(req, { params: Promise.resolve(paramsOf(path)) })
 }
 
-async function viaProxy(method: string, path: string, siteId: string): Promise<Response> {
-  const res = await proxy(new NextRequest(`http://x/${siteId}${fill(path)}`, { method, headers: { cookie } }))
+async function viaProxy(method: string, path: string, siteId: string, as = cookie): Promise<Response> {
+  const res = await proxy(
+    new NextRequest(`http://x/${siteId}${fill(path)}`, { method, headers: { cookie: as } }),
+  )
   if (!res.headers.has('x-middleware-rewrite')) return res
-  return direct(method, path, res.headers.get('x-middleware-request-x-fms-site'))
+  return direct(method, path, res.headers.get('x-middleware-request-x-fms-site'), as)
 }
 
 it('daftar route terbaca', () => {
@@ -151,6 +177,30 @@ describe('sesi MBMA di site WBN', () => {
   })
   it.each(guarded)('%s %s langsung ke handler', async (method, path) => {
     expect((await direct(method, path, 'wbn')).status).toBe(expected(path))
+    expect(touched).not.toHaveBeenCalled()
+  })
+})
+
+describe('route global selain yang terbuka', () => {
+  it.each(GLOBAL_PRIVATE)('%s %s: tanpa sesi 401, wajib ganti password 403', async (method, path) => {
+    expect((await direct(method, path, null, '')).status).toBe(401)
+    const res = await direct(method, path, null, mustChange)
+    expect([res.status, (await res.json()).error.code]).toEqual([403, 'PASSWORD_CHANGE_REQUIRED'])
+  })
+
+  it('me: wajib ganti password tetap 200 dan menyebutkannya', async () => {
+    const res = await direct('GET', '/api/auth/me', null, mustChange)
+    expect((await res.json()).data).toMatchObject({ mustChangePassword: true, sites: [] })
+  })
+})
+
+describe('wajib ganti password: tidak ada data site yang terbuka', () => {
+  const site = guarded.filter(([, p]) => !p.startsWith('/api/tablet/'))
+  it.each(site)('%s %s', async (method, path) => {
+    // file peta punya cek sendiri (dua jenis cookie) dan menjawab 401
+    const expected = path.startsWith('/api/map/') ? 401 : 403
+    expect((await viaProxy(method, path, 'mbma', mustChange)).status).toBe(expected)
+    expect((await direct(method, path, 'mbma', mustChange)).status).toBe(expected)
     expect(touched).not.toHaveBeenCalled()
   })
 })

@@ -20,7 +20,8 @@ vi.mock('../site-context', async (orig) => ({
   requestSite: async () => ({ id: site, name: site, redisDb: 13 }),
 }))
 
-const { currentAccount, currentUser, requireUser } = await import('./session')
+const { currentAccount, currentUser, requireAccount, requireUser, userForSite } = await import('./session')
+const { accountSites, activeAccount, passwordStamp } = await import('../sites')
 const { handleGlobal, ok, toErrorResponse } = await import('../http')
 
 const ready = await dbReady()
@@ -42,6 +43,9 @@ async function open(fn: (sql: Db) => Promise<void>): Promise<void> {
   })
 }
 
+/** Cookie sesudah login: hash password akun uji 'x'. */
+const signedIn = (userId: string) => ({ userId, pw: passwordStamp('x') })
+
 const DISPATCHER = { userId: 'uji.disp', name: 'Rizky', role: 'dispatcher', baseRole: 'dispatcher' }
 
 async function refusal(): Promise<{ status: number; body: unknown }> {
@@ -56,7 +60,7 @@ async function refusal(): Promise<{ status: number; body: unknown }> {
 
 beforeEach(() => {
   site = 'uja'
-  cookie = { userId: 'uji.disp' }
+  cookie = signedIn('uji.disp')
 })
 
 describe.skipIf(skip)('sesi control room (DB sungguhan)', () => {
@@ -74,7 +78,7 @@ describe.skipIf(skip)('sesi control room (DB sungguhan)', () => {
 
   it('cookie lama { userId, role: "developer" } milik dispatcher: role tetap dispatcher', () =>
     open(async () => {
-      cookie = { userId: 'uji.disp', role: 'developer', name: 'Palsu' }
+      cookie = { ...signedIn('uji.disp'), role: 'developer', name: 'Palsu' }
       expect(await currentUser()).toEqual(DISPATCHER)
       site = 'ujb'
       expect(await currentUser()).toBeNull()
@@ -93,7 +97,7 @@ describe.skipIf(skip)('sesi control room (DB sungguhan)', () => {
 
   it('tanpa cookie, atau akun di cookie sudah tidak ada: requireUser 401', () =>
     open(async () => {
-      for (const c of [{}, { userId: 'uji.hilang' }]) {
+      for (const c of [{}, signedIn('uji.hilang')]) {
         cookie = c
         expect(await currentAccount()).toBeNull()
         expect(await currentUser()).toBeNull()
@@ -112,7 +116,7 @@ describe.skipIf(skip)('sesi control room (DB sungguhan)', () => {
     'site dinonaktifkan: %s dapat 404 walau daftar site masih di cache',
     (id) =>
       open(async (sql) => {
-        cookie = { userId: id }
+        cookie = signedIn(id)
         expect(await currentUser()).not.toBeNull()
         await sql`UPDATE core.site SET is_active = false WHERE id = 'uja'`
         expect(await refusal()).toMatchObject({ status: 404 })
@@ -121,7 +125,7 @@ describe.skipIf(skip)('sesi control room (DB sungguhan)', () => {
 
   it.each(['uji.disp', 'uji.dev'])('akun %s dinonaktifkan: 401', (id) =>
     open(async (sql) => {
-      cookie = { userId: id }
+      cookie = signedIn(id)
       expect(await currentUser()).not.toBeNull()
       await sql`UPDATE core.account SET is_active = false WHERE id = ${id}`
       expect(await currentAccount()).toBeNull()
@@ -134,7 +138,7 @@ describe.skipIf(skip)('sesi control room (DB sungguhan)', () => {
     ['admin_pusat', 'uji.pusat', 'admin'],
   ])('%s: bisa di semua site tanpa baris account_site, role = globalRole', (role, id, baseRole) =>
     open(async () => {
-      cookie = { userId: id }
+      cookie = signedIn(id)
       for (const s of ['uja', 'ujb']) {
         site = s
         expect(await currentUser()).toMatchObject({ role, baseRole })
@@ -182,6 +186,53 @@ describe.skipIf(skip)('sesi control room (DB sungguhan)', () => {
         expect((await call('POST')).status).toBe(200)
       }))
   })
+
+  it('hash berubah sesudah login: activeAccount null, walau password sudah diganti pemilik', () =>
+    open(async (sql) => {
+      expect(await activeAccount(cookie)).toMatchObject({ id: 'uji.disp' })
+      await sql`UPDATE core.account SET password_hash = 'reset', must_change_password = true WHERE id = 'uji.disp'`
+      expect(await activeAccount(cookie)).toBeNull()
+      await sql`UPDATE core.account SET password_hash = 'baru', must_change_password = false WHERE id = 'uji.disp'`
+      expect(await activeAccount(cookie)).toBeNull()
+      expect(await refusal()).toMatchObject({ status: 401 })
+    }))
+
+  it('cookie tanpa pw: null', () =>
+    open(async () => {
+      cookie = { userId: 'uji.disp' }
+      expect(await activeAccount(cookie)).toBeNull()
+      expect(await accountSites(cookie)).toEqual({ account: null, sites: [] })
+      expect(await currentAccount()).toBeNull()
+      expect(await refusal()).toMatchObject({ status: 401 })
+    }))
+
+  it('wajib ganti password: currentUser null, requireUser 403 PASSWORD_CHANGE_REQUIRED, accountSites sites []', () =>
+    open(async (sql) => {
+      await sql`UPDATE core.account SET must_change_password = true WHERE id = 'uji.disp'`
+      expect(await currentUser()).toBeNull()
+      expect(await userForSite(cookie, 'uja')).toBeNull()
+      expect(await accountSites(cookie)).toMatchObject({ account: { id: 'uji.disp' }, sites: [] })
+      const required = { status: 403, body: { error: { code: 'PASSWORD_CHANGE_REQUIRED' } } }
+      expect(await refusal()).toMatchObject(required)
+      await expect(requireAccount()).rejects.toMatchObject({ status: 403, code: 'PASSWORD_CHANGE_REQUIRED' })
+      // sama untuk site yang tidak ada: tidak membocorkan daftar site
+      site = 'xyz'
+      expect(await refusal()).toMatchObject(required)
+    }))
+
+  it('requireAccount: tanpa akun 401, selain itu akunnya', () =>
+    open(async () => {
+      expect(await requireAccount()).toMatchObject({ id: 'uji.disp' })
+      cookie = {}
+      await expect(requireAccount()).rejects.toMatchObject({ status: 401 })
+    }))
+
+  it('userForSite: role di site itu, null tanpa akses', () =>
+    open(async () => {
+      expect(await userForSite(cookie, 'uja')).toEqual(DISPATCHER)
+      expect(await userForSite(cookie, 'ujb')).toBeNull()
+      expect(await userForSite({}, 'uja')).toBeNull()
+    }))
 
   it('currentAccount tidak membawa hash password', () =>
     open(async () => {

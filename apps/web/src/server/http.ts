@@ -33,6 +33,8 @@ export const Errors = {
       'FORBIDDEN',
       tr('Akun ini tidak punya akses ke fitur tersebut. Minta admin menambah akses.'),
     ),
+  passwordChangeRequired: () =>
+    new AppError(403, 'PASSWORD_CHANGE_REQUIRED', tr('Password harus diganti dulu. Buka halaman utama.')),
   readOnly: () =>
     new AppError(
       403,

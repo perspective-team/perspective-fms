@@ -28,6 +28,7 @@ Setiap layar punya state: memuat (skeleton, termasuk `app/(app)/loading.tsx` saa
 
 - Form username + password, ditambah daftar "Masuk cepat" untuk akun demo yang aktif (`core.account.is_demo`, cuma tampil kalau `DEMO_PANEL_ENABLED=true`). Akun `developer` bukan akun demo, jadi tidak pernah muncul di Masuk cepat dan memakai password sendiri (`DEVELOPER_PASSWORD` waktu akunnya pertama dibuat seed, sesudah itu diganti lewat `make user-add`).
 - Akun dan password berlaku untuk semua site (schema `core`). Yang bisa masuk: semua akun aktif. Site yang bisa dibuka dicek sesudahnya di tiap request; role developer dan Admin pusat membuka semua site.
+- Akun dengan password sementara dipaksa ke halaman Ganti password sebelum bisa membuka apa pun (minimal 12 karakter, maksimal 72 byte, harus beda dari yang sementara). Password berubah atau akun dinonaktifkan: semua sesi lama akun itu keluar, layar yang sedang terbuka paling lama sekitar 1 menit.
 - Kriteria: login gagal kasih pesan jelas ("Username atau password salah"). Session pakai cookie terenkripsi. Login berhasil, logout, dan login gagal dicatat di `core.audit_log` (`login`, `logout`, `login_failed`, data `{ ip, ua }` plus `username` dan `reason` untuk yang gagal: `unknown_user`, `wrong_password`, `inactive` (akun nonaktif), `rate_limited`). Pesan ke pengguna tetap sama untuk semua alasan; gagal mencatat tidak pernah menggagalkan login.
 
 ### A2. Peta Live [W] (halaman utama dispatcher)

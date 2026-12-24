@@ -5,10 +5,10 @@ import { localeFromCookieHeader, translate } from '@/lib/i18n'
 import { homeFor, menuForPath } from '@/lib/nav'
 import { isGlobalPath, splitSite, withSite } from '@/lib/site-path'
 import { getRoleAccess } from '@/server/auth/access'
-import { type ControlCookie, controlSessionOptions, LAST_SITE_COOKIE } from '@/server/auth/session'
+import { controlSessionOptions, LAST_SITE_COOKIE } from '@/server/auth/session'
 import { env } from '@/server/env'
 import { runWithSite, SITE_HEADER } from '@/server/site-context'
-import { accountSites, findSite, landingSite } from '@/server/sites'
+import { accountSites, findSite, landingSite, type SessionCookie } from '@/server/sites'
 
 const MANIFEST = '/manifest.webmanifest'
 const TABLET_PAGE = /^\/tablet(?:\/|$)/
@@ -72,16 +72,20 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     if (isApi) return notFound()
   }
 
-  const session = await getIronSession<ControlCookie>(
+  const session = await getIronSession<Partial<SessionCookie>>(
     nextProxyCookies(request, next()),
     controlSessionOptions(),
   )
-  const { account, sites } = session.userId
-    ? await accountSites(session.userId)
-    : { account: null, sites: [] }
+  const { account, sites } = session.userId ? await accountSites(session) : { account: null, sites: [] }
   if (!account) {
     if (isApi) return json(401, 'UNAUTHORIZED', say('Sesi berakhir. Silakan masuk lagi.'))
     return redirect(pathname === '/' ? '/login' : `/login?next=${encodeURIComponent(pathname + search)}`)
+  }
+
+  if (account.mustChangePassword) {
+    return isApi
+      ? json(403, 'PASSWORD_CHANGE_REQUIRED', say('Password harus diganti dulu. Buka halaman utama.'))
+      : redirect('/password')
   }
 
   if (!id) {

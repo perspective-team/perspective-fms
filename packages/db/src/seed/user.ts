@@ -1,21 +1,12 @@
 /**
  * Akun dengan password sendiri (bukan password demo): akun developer di seed, dan `make user-add`.
  */
+import { passwordProblem, USERNAME_RE } from '@fms/domain'
 import { BUILTIN_ROLES } from '@fms/shared'
 import type { UsersFile } from '@fms/shared/master'
 import bcrypt from 'bcryptjs'
 import type { Db } from '../client'
 import { insertCoreAudit } from '../repo/core'
-
-const MIN_LENGTH = 12
-/** batas bcrypt: byte setelah ke-72 diabaikan diam-diam */
-const MAX_BYTES = 72
-
-function passwordProblem(pw: string): string | null {
-  if (pw.length < MIN_LENGTH) return `minimal ${MIN_LENGTH} karakter`
-  if (Buffer.byteLength(pw, 'utf8') > MAX_BYTES) return `maksimal ${MAX_BYTES} byte`
-  return null
-}
 
 /** Pesan error untuk password baru dari `FMS_NEW_PASSWORD`, atau null kalau boleh dipakai. */
 export function checkNewPassword(pw: string | undefined): string | null {
@@ -59,8 +50,6 @@ export function selectSeedUsers(
   return { create, skipped }
 }
 
-const USERNAME = /^[a-z0-9._-]{3,32}$/
-
 /** Role yang membuka semua site: disimpan di `account.global_role`, tanpa baris `account_site`. */
 export const isGlobalRole = (role: string): boolean => role === 'developer' || role === 'admin_pusat'
 
@@ -81,7 +70,7 @@ export async function addUser(
   p: { username: string; role: string; name: string; title: string | null; password: string; same: boolean },
 ): Promise<'created' | 'updated'> {
   const id = p.username.trim().toLowerCase()
-  if (!USERNAME.test(id)) {
+  if (!USERNAME_RE.test(id)) {
     throw new Error(
       `Username ${id} tidak valid. Pakai 3 sampai 32 huruf kecil, angka, titik, garis bawah, atau strip.`,
     )
