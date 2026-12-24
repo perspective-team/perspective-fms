@@ -143,7 +143,9 @@ Perilaku worker terkait penugasan tablet: saat `order_acked`, `assign_fleet` mem
 - Satu nomor database Redis per site: `core.site.redis_db`, 1 sampai 15. Key dan stream di bawah namanya sama di semua site, terpisah lewat nomor itu. Nomor 15 dicadangkan untuk tes, jangan dipakai site.
 - Channel pub/sub tidak terpisah per nomor, jadi namanya berawalan id site: `mbma:ui:events`, `wbn:cmd:sim`. Kode memakai `channelsFor(siteId)` (`packages/shared/src/channels.ts`); tabel di bawah menulis nama tanpa awalan.
 - Nomor 0 berisi yang berlaku untuk semua site: `access:version` dan hitungan percobaan login (`rl:login:*`). Di web: `redis()` = nomor site dari request, `coreRedis()` = nomor 0.
-- `REDIS_URL` tidak boleh memuat nomor database (`/0` atau `?db=`), aplikasi menolak menyala. Worker, simulator, `mapconv`, dan seed memakai `FMS_REDIS_DB` (ditulis skrip) dan menolak nomor yang bukan milik `FMS_SITE`. Web memakai nomor dari `core.site`, dan menolak `FMS_REDIS_DB` yang terisi tapi beda.
+- `REDIS_URL` tidak boleh memuat nomor database (`/0` atau `?db=`). Worker dan simulator berhenti saat start; web tetap menyala lalu galat di koneksi Redis pertamanya (`/api/health` menjawab 503).
+- Worker, simulator, `mapconv`, dan seed memakai `FMS_REDIS_DB` (ditulis skrip) dan menolak nomor yang bukan milik `FMS_SITE`. Web tidak membaca `FMS_REDIS_DB`, nomornya dari `core.site`.
+- Database mati saat simulator start (sesudah 10 kali coba tiap 3 detik): simulator cuma memperingatkan bahwa nomor Redis tidak dicek, jalan dengan data fleet dari file seed, lalu mengecek lagi tiap 30 detik. Ternyata nomornya salah = simulator berhenti.
 - Sesudah `core.site.redis_db` diubah, nyalakan ulang web: koneksi Redis per site dibuat sekali per proses.
 
 | Kunci / channel           | Jenis                  | Isi                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
@@ -174,6 +176,16 @@ Lapisan wajib (gaya Abel): **route handler -> controller -> service -> repositor
 - `server/modules/<domain>/<domain>.controller.ts`: validasi (Zod), auth/role, panggil service, bentuk respon.
 - `<domain>.service.ts`: logika bisnis, transaksi, publish event Redis.
 - `<domain>.repository.ts`: SQL saja (tagged template `postgres`), tanpa logika.
+
+**Alamat per site.** Halaman dan API milik site diawali id site: `/mbma/live`, `/mbma/api/units`, `/mbma/tablet`. `src/proxy.ts` meneruskannya ke route tanpa awalan dengan header `x-fms-site` (kiriman klien selalu dibuang). Daftar di bawah dan di bagian lain menulis alamat tanpa awalan.
+
+- Global, tidak pernah berawalan: `/login`, `/sites`, `/users`, `/password`, `/api/auth/*`, `/api/health`, `/api/brand/*`, `/map/*`, `/brand/*`, `/media/*` (`GLOBAL_PATHS` di `lib/site-path.ts`; `/sites`, `/users`, `/password` belum ada halamannya). Dengan awalan site = 404.
+- Tanpa login control room, cukup site-nya ada dan aktif: `/<site>/tablet`, `/<site>/api/tablet/*`, `/<site>/api/map/(tiles|site|layout)` (sesi dicek controller), `/<site>/manifest.webmanifest`.
+- Selain itu wajib akun: tanpa login, API 401 dan halaman ke `/login?next=`. Site yang tidak ada dan site tanpa akses sama-sama 404.
+- Halaman tanpa awalan (mis. `/live`) dialihkan ke site terakhir (cookie `fms_last_site`) atau site pertama akun. API tanpa awalan = 404.
+- `/tablet` (307) dan `/api/tablet/*` (diteruskan) tanpa awalan memakai `LEGACY_TABLET_SITE` untuk aplikasi Android lama; kosong = 404.
+- Matcher proxy cuma mengecualikan file statis (`_next/static`, `_next/image`, `map/`, `brand/`, `media/`, `favicon.ico`, `icon.svg`). `PUBLIC_PREFIXES` yang lama sudah tidak ada.
+- Body lewat proxy ditampung di memori web sampai 22 MB (`proxyClientMaxBodySize`), termasuk dari permintaan tanpa login; batas per path di reverse proxy: `docs/09-deploy.md`.
 
 Daftar endpoint (boleh ditambah, jangan diubah tanpa catatan di PROGRESS.md):
 
@@ -519,7 +531,8 @@ Endpoint demo cuma aktif kalau `DEMO_PANEL_ENABLED=true`.
 
 ## 7. Auth, role, sesi
 
-- Control room: cookie `fms_session` (iron-session) berisi `{ userId }`. `currentUser()` (`server/auth/session.ts`) membaca akun, akses site, dan role dari `core` tiap request (`accountSites` di `server/sites.ts`), jadi akses dicabut atau akun dinonaktifkan berlaku langsung. API tanpa akun = 401; tanpa akses ke site itu = 404, sama dengan site yang tidak ada. Web menolak start kalau `SESSION_SECRET` masih nilai contoh. `src/proxy.ts` (Next 16, pengganti middleware) melindungi semua halaman kecuali `/login` dan `/tablet*`.
+- Control room: cookie `fms_session` (iron-session) berisi `{ userId }`. `currentUser()` (`server/auth/session.ts`) membaca akun, akses site, dan role dari `core` tiap request (`accountSites` di `server/sites.ts`), jadi akses dicabut atau akun dinonaktifkan berlaku langsung. API tanpa akun = 401; tanpa akses ke site itu = 404, sama dengan site yang tidak ada. Web menolak start kalau `SESSION_SECRET` masih nilai contoh. `src/proxy.ts` (Next 16, pengganti middleware) menjaga semua halaman dan API per site (aturan alamat: bagian 6). Satu login berlaku untuk semua site akun itu.
+- Kode klien menulis alamat tanpa awalan lalu memasangnya lewat helper: `api()`, `sitePath()` / `siteKey()` (`lib/site-path.ts`), `useSitePath()`, `useSiteRouter()`, `useSitePathname()` (`lib/site-router.ts`), `SiteLink` (`components/site-link.tsx`). Dijaga `lib/site-links.test.ts`.
 - Akun, role, dan akses site ada di schema `core` dan berlaku untuk semua site. Login (`auth.service.ts`) cuma mencocokkan password dan status akun dari `core.account`. Tujuan sesudah login ditentukan server: `next` kalau sah (`safeNextPath`) dan site-nya boleh dibuka, selain itu `/<site terakhir atau pertama>`, atau `/` kalau akun tidak punya site. Role `developer` dan `admin_pusat` disimpan di `core.account.global_role` dan membuka semua site; role lain per site di `core.account_site`.
 - Akses per role disimpan di database: `core.role` (7 role tetap, `full_access`, `home_key`) + `core.role_access` (kunci per role), dibaca lewat view `role` dan `role_access` di schema site. Katalog kunci, grup, label, dan kunci terkunci di `packages/shared/src/access.ts`; aturan murni (`canAccess`, `nextHomeKey`, `validateAccessSave`, `diffAccess`) di `packages/domain/src/access.ts`. Disaring di 3 tempat: menu (`menuFor`), proxy halaman, controller API (`requireAccess`). Tidak ada lagi `'*'`.
 - Site per request: `handle()` dan `applyRequestSite()` memasang site (`server/site-context.ts`), lalu `currentSite()`, `db()`, dan `redis()` mengikutinya (hub SSE: `hubFor(siteId)`). Tanpa konteks site = galat, tidak ada bawaan. Tidak boleh ada nilai per proses di `server/` yang bergantung site; pakai `perSite(nama, init)`. Dijaga `server/site-entry.test.ts` dan `server/site-isolation.test.ts`.
@@ -536,7 +549,7 @@ Endpoint demo cuma aktif kalau `DEMO_PANEL_ENABLED=true`.
 - Zona waktu: satu zona saja, zona site dari profil aktif (`siteTimeZone()`, bka WITA, wbn WIT, mbma WITA; `DEFAULT_SITE_TZ` cuma cadangan sebelum profil dimuat). Tidak ada pilihan zona tampilan lagi (meeting 11 Des); Pengaturan > Umum cuma menampilkan zona ini. Helper `packages/domain/src/format.ts`: `setSiteTimeZone` / `siteTimeZone()` / `tzLabel()`; `fmtTime`, `fmtTimeSec`, `fmtDate*`, `fmtWeekday`, `shiftAt`, `siteDate`, `startOfSiteDay`, jendela laporan, hari Riwayat unit, jam jadwal shift, dan input jam "Estimasi ready" (`lib/breakdown-eta.ts`) semua memakai zona itu tanpa konversi.
   - Server: di web zona ikut site dari request (`setSiteTimeZoneResolver` di `server/site-context.ts`); worker, simulator, dan seed memasangnya sekali saat profil dimuat (`applySiteProfile` di `@fms/db`).
   - Browser: layout `(app)` dan `/tablet` merender `SiteTimeZoneSync` (`components/shell/site-tz-sync.tsx`) paling awal, jadi SSR dan browser sama. Pindah site (`make site` / `make site-prod`) mematikan app lalu app dinyalakan lagi, jadi halaman perlu dimuat ulang.
-- Tablet: cookie `fms_tablet` berisi `{ unitId, operatorId, sessionId }`. Pairing unit disimpan di `localStorage` (bungkus try/catch).
+- Tablet: cookie `fms_tablet` berisi `{ siteId, unitId, operatorId, sessionId }`; sesi site lain ditolak. Pairing unit disimpan di `localStorage` per site (`siteKey`, bungkus try/catch). Satu browser cuma memegang satu sesi tablet.
 - Ini keamanan level demo. Jangan tampilkan password/PIN di UI selain teks bantuan di halaman login demo.
 
 ## 8. Integrasi alat asli nanti (cerita buat pitching)
