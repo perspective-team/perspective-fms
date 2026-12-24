@@ -130,11 +130,13 @@ it('sesi tesnya sah: di MBMA file peta terbuka', async () => {
 })
 
 describe('sesi MBMA di site WBN', () => {
-  it.each(guarded)('%s %s lewat proxy: 401 atau 404', async (method, path) => {
-    expect([401, 404]).toContain((await viaProxy(method, path, 'wbn')).status)
+  // persis: sesi control room yang rusak menjawab 401, jadi tidak boleh ikut dianggap lulus
+  const expected = (path: string) => (/^\/api\/(?:tablet|map)\//.test(path) ? 401 : 404)
+  it.each(guarded)('%s %s lewat proxy', async (method, path) => {
+    expect((await viaProxy(method, path, 'wbn')).status).toBe(expected(path))
   })
-  it.each(guarded)('%s %s langsung ke handler: 401 atau 404', async (method, path) => {
-    expect([401, 404]).toContain((await direct(method, path, 'wbn')).status)
+  it.each(guarded)('%s %s langsung ke handler', async (method, path) => {
+    expect((await direct(method, path, 'wbn')).status).toBe(expected(path))
     expect(touched).not.toHaveBeenCalled()
   })
 })

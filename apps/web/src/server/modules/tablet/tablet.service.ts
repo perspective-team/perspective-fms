@@ -330,8 +330,8 @@ export async function endSessionsAfterRepair(p: {
 /** Logout teknis (bukan Shift selesai): sesi ditutup 'logout' tanpa HM akhir, unit ditahan seperti Shift selesai. */
 export async function logout() {
   const s = await tabletSession()
-  // cookie site lain: jangan menutup sesi bernomor sama di sini, jangan mengeluarkan tablet site itu
-  if (s.siteId && s.siteId !== currentSite().id) return { loggedOut: true }
+  // cookie site lain atau cookie lama tanpa siteId: jangan menutup sesi bernomor sama di sini, jangan mengeluarkan tablet site itu
+  if (s.siteId !== currentSite().id) return { loggedOut: true }
   if (s.sessionId && s.unitId) {
     const row = (await openSessions(db(), { unitId: s.unitId })).find((r) => r.id === s.sessionId)
     if (row) {

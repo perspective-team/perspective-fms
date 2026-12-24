@@ -1,8 +1,8 @@
 import type { Route } from 'next'
 import { redirect } from 'next/navigation'
-import { applyRequestSite } from '@/server/site-context'
+import { enterSite } from '@/server/auth/session'
 
 // halaman lama "Rute & Geofence": bookmark lama tetap jalan
 export default async function GeofencesPage() {
-  redirect(`/${(await applyRequestSite()).id}/site` as Route)
+  redirect(`/${(await enterSite()).siteId}/site` as Route)
 }

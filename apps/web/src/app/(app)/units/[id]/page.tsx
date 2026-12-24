@@ -6,9 +6,9 @@ import { PageBody } from '@/components/shell/page-header'
 import { LoadingRows } from '@/components/states/states'
 import { UnitDetailView } from '@/components/units/unit-detail-view'
 import { currentKeys } from '@/server/auth/access'
+import { enterSite } from '@/server/auth/session'
 import { pageTitle } from '@/server/i18n'
 import { unitActive } from '@/server/modules/units/units.repository'
-import { applyRequestSite } from '@/server/site-context'
 
 type Props = { params: Promise<{ id: string }> }
 
@@ -29,7 +29,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function UnitDetailPage({ params }: Props) {
-  await applyRequestSite()
+  await enterSite()
   const id = await unitIdOf(params)
   if (!UNIT_ID.test(id) || !(await unitActive(id))) notFound()
   const keys = await currentKeys()

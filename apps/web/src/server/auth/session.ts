@@ -3,11 +3,12 @@ import type { AccountRow } from '@fms/db'
 import type { BuiltinRole, Role } from '@fms/shared'
 import { getIronSession, type SessionOptions } from 'iron-session'
 import { cookies } from 'next/headers'
+import { notFound, redirect } from 'next/navigation'
 import { tr } from '@/lib/i18n'
 import { env } from '../env'
 import { Errors } from '../http'
-import { requestSite } from '../site-context'
-import { accountSites, landingSite } from '../sites'
+import { applyRequestSite, requestSite } from '../site-context'
+import { type AccountSite, accountSites, landingSite } from '../sites'
 
 export type ControlSession = { userId: string; name: string; role: Role; baseRole: BuiltinRole }
 /** Isi cookie `fms_session`. Cookie lama masih memuat role dan nama: tidak pernah dibaca. */
@@ -70,19 +71,37 @@ export async function currentLanding(): Promise<string | null> {
   return landingSite((await currentAccess()).sites, await lastSite())
 }
 
-/** 401 = tanpa akun. 404 = tanpa akses, sama dengan site yang tidak ada, supaya nama site lain tidak ketahuan. */
-async function resolveUser(): Promise<ControlSession | 401 | 404> {
-  const { account, sites } = await currentAccess()
-  if (!account) return 401
-  const { id } = await requestSite()
-  const site = sites.find((s) => s.id === id)
-  if (!site) return 404
+/** Akun ini di satu site. null = tidak punya akses ke sana. */
+function userAt(siteId: string, account: AccountRow, sites: AccountSite[]): ControlSession | null {
+  const site = sites.find((s) => s.id === siteId)
+  if (!site) return null
   return {
     userId: account.id,
     name: account.fullName,
     role: site.roleId as Role,
     baseRole: site.baseRole as BuiltinRole,
   }
+}
+
+/** 401 = tanpa akun. 404 = tanpa akses, sama dengan site yang tidak ada, supaya nama site lain tidak ketahuan. */
+async function resolveUser(): Promise<ControlSession | 401 | 404> {
+  const { account, sites } = await currentAccess()
+  if (!account) return 401
+  const { id } = await requestSite()
+  return userAt(id, account, sites) ?? 404
+}
+
+/**
+ * Baris pertama layout dan halaman di `app/(app)` yang membaca data site: pasang site, lalu cek akses akun.
+ * Halaman mengecek sendiri karena Next bisa melewati layout. Tanpa akun ke /login, tanpa akses 404.
+ */
+export async function enterSite(): Promise<{ siteId: string; user: ControlSession; sites: AccountSite[] }> {
+  const { id } = await applyRequestSite()
+  const { account, sites } = await currentAccess()
+  if (!account) redirect('/login')
+  const user = userAt(id, account, sites)
+  if (!user) notFound()
+  return { siteId: id, user, sites }
 }
 
 /** User control room di site request ini, atau null. Role dan status aktif selalu dari core, bukan dari cookie. */

@@ -36,8 +36,11 @@ it('cookie site ini diterima', async () => {
   expect(await requireTablet()).toEqual({ ...MBMA, siteId: 'wbn' })
 })
 
-it('logout di WBN dengan cookie MBMA: sesi WBN tidak disentuh, cookie tidak dihapus', async () => {
-  expect(await logout()).toEqual({ loggedOut: true })
+it('logout di WBN dengan cookie MBMA atau tanpa siteId: sesi WBN tidak disentuh, cookie tidak dihapus', async () => {
+  for (const siteId of ['mbma', undefined]) {
+    cookie.siteId = siteId
+    expect(await logout()).toEqual({ loggedOut: true })
+  }
   expect(openSessions).not.toHaveBeenCalled()
   expect(destroy).not.toHaveBeenCalled()
 })

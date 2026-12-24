@@ -77,7 +77,11 @@ describe('pintu masuk memasang site', () => {
       (f) => !f.endsWith('/route.ts') && valueImports(read(f)).some(needsSite),
     )
     expect(comps).toContain('app/(app)/layout.tsx')
-    expect(comps.filter((f) => !read(f).includes('applyRequestSite(')).sort()).toEqual(WITHOUT_SITE)
+    expect(comps.filter((f) => !/(?:applyRequest|enter)Site\(/.test(read(f))).sort()).toEqual(WITHOUT_SITE)
+  })
+
+  it('di app/(app) selalu enterSite(): applyRequestSite() tidak mengecek akses akun', () => {
+    expect(files('app/(app)').filter((f) => read(f).includes('applyRequestSite('))).toEqual([])
   })
 })
 
