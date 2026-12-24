@@ -316,12 +316,12 @@ USERS = [
 # Default hak akses per role (sama dengan blok access-defaults di infra/db/core/20261224000000_core.sql), kunci urut katalog
 # packages/shared/src/access.ts. Developer full access, tidak punya daftar kunci.
 ROLE_ACCESS = {
-    "dispatcher": {"home": "live", "keys": ["live", "overview", "alerts", "cameras", "dispatch", "chat", "geofences", "maintenance", "production", "fuel", "safety", "playback", "reports", "master"]},
-    "safety": {"home": "live", "keys": ["live", "alerts", "cameras", "chat", "safety", "playback", "reports"]},
-    "manager": {"home": "overview", "keys": ["live", "overview", "maintenance", "production", "fuel", "safety", "reports", "master"]},
-    "maintenance": {"home": "maintenance", "keys": ["live", "alerts", "maintenance", "fuel", "reports", "master"]},
-    "admin": {"home": "live", "keys": ["live", "overview", "alerts", "cameras", "dispatch", "chat", "geofences", "maintenance", "production", "fuel", "safety", "playback", "reports", "master", "settings"]},
-    "admin_pusat": {"home": "live", "keys": ["live", "overview", "alerts", "cameras", "dispatch", "chat", "geofences", "maintenance", "production", "fuel", "safety", "playback", "reports", "master", "settings"]},
+    "dispatcher": {"home": "live", "keys": ["live", "units", "overview", "alerts", "attendance", "operators", "cameras", "dispatch", "chat", "geofences", "site_editor", "maintenance", "production", "fuel", "safety", "playback", "reports", "master"]},
+    "safety": {"home": "live", "keys": ["live", "units", "alerts", "attendance", "operators", "cameras", "chat", "safety", "playback", "reports"]},
+    "manager": {"home": "overview", "keys": ["live", "units", "overview", "attendance", "operators", "maintenance", "production", "fuel", "safety", "reports", "master"]},
+    "maintenance": {"home": "maintenance", "keys": ["live", "units", "alerts", "maintenance", "fuel", "reports", "master"]},
+    "admin": {"home": "live", "keys": ["live", "units", "overview", "alerts", "attendance", "operators", "cameras", "dispatch", "chat", "geofences", "site_editor", "maintenance", "production", "fuel", "safety", "playback", "reports", "master", "settings", "shifts", "access"]},
+    "admin_pusat": {"home": "live", "keys": ["live", "units", "overview", "alerts", "attendance", "operators", "cameras", "dispatch", "chat", "geofences", "site_editor", "maintenance", "production", "fuel", "safety", "playback", "reports", "master", "settings", "shifts", "access"]},
     "developer": {"full_access": True, "home": "live"},
 }
 

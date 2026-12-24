@@ -99,19 +99,23 @@ export async function addUser(
     await requireSite(tx, siteId)
     const [old] = await tx<{ isActive: boolean; isDemo: boolean; globalRole: string | null }[]>`
       SELECT is_active, is_demo, global_role FROM core.account WHERE id = ${id} FOR UPDATE`
+    // site lain yang ikut berubah (nama, password, atau akses di sana). Role global membuka semua site, tidak didaftar
+    const others = old?.globalRole
+      ? []
+      : (
+          await tx<{ siteId: string }[]>`SELECT site_id FROM core.account_site
+            WHERE account_id = ${id} AND site_id <> ${siteId} AND is_active ORDER BY site_id`
+        ).map((o) => o.siteId)
     if (!old) {
       await tx`INSERT INTO core.account (id, full_name, title, password_hash, global_role)
         VALUES (${id}, ${name}, ${p.title}, ${hash}, ${globalRole})`
     } else {
       if (!old.isActive || old.isDemo) {
         await tx`UPDATE core.account_site SET is_active = false WHERE account_id = ${id} AND site_id <> ${siteId}`
-      } else if (!old.globalRole && !p.same) {
-        const others = await tx<{ siteId: string }[]>`SELECT site_id FROM core.account_site
-          WHERE account_id = ${id} AND site_id <> ${siteId} AND is_active ORDER BY site_id`
-        if (others.length > 0)
-          throw new Error(
-            `Username ${id} sudah dipakai orang di site ${others.map((o) => o.siteId).join(', ')}. Orang lain: pakai username lain. Orang yang sama: ulangi dengan --same (make user-add ... SAME=1), nama dan password berubah untuk semua site.`,
-          )
+      } else if (!p.same && others.length > 0) {
+        throw new Error(
+          `Username ${id} sudah dipakai orang di site ${others.join(', ')}. Orang lain: pakai username lain. Orang yang sama: ulangi dengan --same (make user-add ... SAME=1), nama dan password berubah untuk semua site.`,
+        )
       }
       await tx`UPDATE core.account SET full_name = ${name}, title = ${p.title}, password_hash = ${hash},
         global_role = ${globalRole}, is_active = true, is_demo = false WHERE id = ${id}`
@@ -128,7 +132,7 @@ export async function addUser(
         ON CONFLICT (account_id, site_id) DO UPDATE SET role_id = EXCLUDED.role_id, is_active = true`
     }
     await insertCoreAudit(tx, {
-      siteId: globalRole || old?.globalRole ? null : siteId,
+      siteId: globalRole || old?.globalRole || others.length > 0 ? null : siteId,
       actor: 'cli',
       action: old ? 'user_update' : 'user_add',
       entity: 'app_user',
@@ -138,6 +142,7 @@ export async function addUser(
         name,
         ...(old && old.globalRole !== globalRole ? { previousGlobalRole: old.globalRole } : {}),
         ...(old && !old.isActive ? { reactivated: true } : {}),
+        ...(others.length > 0 ? { site: siteId, otherSites: others } : {}),
       },
     })
     return old ? 'updated' : 'created'

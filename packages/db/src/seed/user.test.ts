@@ -146,9 +146,9 @@ describe.skipIf(skip)('addUser (DB sungguhan)', () => {
         { siteId: 'z2', roleId: 'dispatcher', isActive: false },
       ])
       expect(await lastAudit(sql, 'uji.lama')).toEqual({
-        siteId: 'z1',
+        siteId: null,
         action: 'user_update',
-        data: { role: 'manager', name: 'Akun Uji', ...extra },
+        data: { role: 'manager', name: 'Akun Uji', ...extra, site: 'z1', otherSites: ['z2'] },
       })
     }),
   )
@@ -178,6 +178,11 @@ describe.skipIf(skip)('addUser (DB sungguhan)', () => {
         { siteId: 'z1', roleId: 'manager', isActive: true },
         { siteId: 'z2', roleId: 'dispatcher', isActive: true },
       ])
+      expect(await lastAudit(sql, 'uji.lama')).toEqual({
+        siteId: null,
+        action: 'user_update',
+        data: { role: 'manager', name: 'Akun Uji', site: 'z1', otherSites: ['z2'] },
+      })
     }))
 
   it('ganti password di satu-satunya site: tanpa same, akses yang sudah dicabut di site lain tetap mati', () =>
