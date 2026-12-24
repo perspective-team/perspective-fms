@@ -1,7 +1,8 @@
 import 'server-only'
 import { type ActivityData, FILTER_KINDS } from '@/lib/activity'
+import { env } from '../../env'
 import { resolvePeriod } from '../reports/period'
-import { listActivity, listUsers, summarize } from './activity.repository'
+import { listActivity, listCoreEvents, listUsers, summarize } from './activity.repository'
 import type { ActivityQuery } from './activity.schema'
 
 /**
@@ -11,14 +12,15 @@ import type { ActivityQuery } from './activity.schema'
 export async function activity(q: ActivityQuery, now: Date = new Date()): Promise<ActivityData> {
   const p = resolvePeriod(q, now)
   const range = { from: p.from, to: p.to }
+  const coreEvents = await listCoreEvents(range, env().FMS_SITE)
   const [list, summary, users] = await Promise.all([
-    listActivity(range, {
+    listActivity(range, coreEvents, {
       kinds: FILTER_KINDS[q.kind],
       user: q.user || undefined,
       q: q.q || undefined,
       limit: q.limit,
     }),
-    summarize(range),
+    summarize(range, coreEvents),
     listUsers(),
   ])
   return { periodLabel: p.label, ...list, summary, users }

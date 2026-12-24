@@ -1,23 +1,17 @@
-// Tes log aktivitas: gabungan audit_log + operator_session, filter, cari, batas baris, ringkasan, dan login gagal
-// tercatat. DB lokal lewat withRollback (butuh `make migrate && make seed`); Redis dimatikan (rate limit dilewati).
-import type { Db, DbTx } from '@fms/db'
-import { dbReady, withRollback } from '@fms/db/test-db'
-import { describe, expect, it, vi } from 'vitest'
+// Tes log aktivitas: gabungan audit_log site, core.audit_log, dan operator_session, filter, cari, batas baris, ringkasan,
+// dan login gagal tercatat. DB lokal lewat withCoreRollback (butuh `make site-add SITE=bka`); Redis dimatikan (rate
+// limit dilewati).
+import type { Db } from '@fms/db'
+import { dbReady, withCoreRollback } from '@fms/db/test-db'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
+import { bindTx } from '@/server/test-db-mock'
 
 vi.mock('server-only', () => ({}))
 
-let current: Db | null = null
-vi.mock('@/server/db', () => ({
-  db: () => {
-    if (!current) throw new Error('transaksi tes belum dibuka')
-    return new Proxy(current, {
-      get: (t, k, r) =>
-        k === 'begin'
-          ? (fn: (tx: Db) => Promise<unknown>) => (t as unknown as DbTx).savepoint(fn as never)
-          : Reflect.get(t, k, r),
-    })
-  },
-}))
+vi.mock('@/server/db', () => import('@/server/test-db-mock'))
+vi.mock('@/server/core-db', () => import('@/server/test-db-mock'))
+// site aktif di .env laptop bisa bukan bka
+vi.mock('@/server/env', () => ({ env: () => ({ FMS_SITE: 'bka' }) }))
 vi.mock('@/server/redis-ready', () => ({ readyRedis: () => null }))
 
 const service = await import('./activity.service')
@@ -32,12 +26,17 @@ const NOW = new Date('2030-01-15T06:00:00Z')
 const at = (h: number) => new Date(NOW.getTime() - h * 3_600_000)
 
 async function open<T>(fn: (sql: Db) => Promise<T>): Promise<T> {
-  return withRollback(async (sql) => {
-    current = sql
+  return withCoreRollback(async (sql) => {
+    // akun yang dipakai tes harus ada di core dan punya akses ke bka, di-seed atau belum
+    await sql`INSERT INTO core.account (id, full_name, password_hash) VALUES ('admin', 'Admin Sistem', 'x')
+              ON CONFLICT (id) DO NOTHING`
+    await sql`INSERT INTO core.account_site (account_id, site_id, role_id) VALUES ('admin', 'bka', 'admin')
+              ON CONFLICT DO NOTHING`
+    bindTx(sql)
     try {
       return await fn(sql)
     } finally {
-      current = null
+      bindTx(null)
     }
   })
 }
@@ -45,13 +44,15 @@ async function open<T>(fn: (sql: Db) => Promise<T>): Promise<T> {
 async function seed(sql: Db) {
   const [u] = await sql<{ id: string }[]>`SELECT id FROM unit ORDER BY id LIMIT 1`
   const [o] = await sql<{ id: string }[]>`SELECT id FROM operator ORDER BY id LIMIT 1`
-  if (!u || !o) throw new Error('butuh seed unit dan operator (make seed)')
+  if (!u || !o) throw new Error('butuh seed unit dan operator (make site-add SITE=bka)')
   await sql`
-    INSERT INTO audit_log (ts, actor, action, entity, entity_id, data) VALUES
+    INSERT INTO core.audit_log (ts, actor, action, entity, entity_id, data) VALUES
       (${at(1)}, 'admin', 'login', 'app_user', 'admin', ${sql.json({ ip: '10.1.2.3', ua: 'Mozilla/5.0 Chrome/131.0' })}),
-      (${at(2)}, 'admin', 'fleet_update', 'fleet', 'F2', ${sql.json({ name: 'Fleet 100%' })}),
       (${at(3)}, NULL, 'login_failed', 'app_user', NULL, ${sql.json({ ip: '10.9.9.9', username: 'tamu', reason: 'unknown_user' })}),
       (${at(4)}, 'dispatcher', 'logout', 'app_user', 'dispatcher', ${sql.json({ ip: 'direct' })})`
+  await sql`
+    INSERT INTO audit_log (ts, actor, action, entity, entity_id, data) VALUES
+      (${at(2)}, 'admin', 'fleet_update', 'fleet', 'F2', ${sql.json({ name: 'Fleet 100%' })})`
   await sql`
     INSERT INTO operator_session (unit_id, operator_id, shift_date, shift_code, login_at, logout_at, hm_login, hm_logout)
     VALUES (${u.id}, ${o.id}, '2030-01-15', 'DS', ${at(5)}, ${at(0.5)}, 100.5, 108)`
@@ -61,6 +62,10 @@ async function seed(sql: Db) {
 const query = (q: Record<string, unknown> = {}) => activityQuery.parse({ period: 'today', ...q })
 
 describe.skipIf(skip)('log aktivitas', () => {
+  beforeAll(() => {
+    if (!ready) throw new Error('DB belum siap. Jalankan `make site-add SITE=bka`, lalu ulangi tes ini.')
+  })
+
   it('menggabungkan login, perubahan data, login gagal, dan tablet, terbaru dulu', () =>
     open(async (sql) => {
       const { unitId, operatorId } = await seed(sql)
@@ -106,6 +111,29 @@ describe.skipIf(skip)('log aktivitas', () => {
       expect((await service.activity(query({ kind: 'failed' }), NOW)).summary.logins).toBe(1)
     }))
 
+  it('log core milik site lain tidak tampil, log tanpa site tampil', () =>
+    open(async (sql) => {
+      await sql`INSERT INTO core.audit_log (ts, site_id, action, entity_id) VALUES
+        (${at(1)}, 'zz', 'access_update', 'lain'), (${at(2)}, NULL, 'access_update', 'semua')`
+      const { items, total, summary } = await service.activity(query(), NOW)
+      expect(items).toHaveLength(1)
+      expect(items[0]).toMatchObject({ kind: 'change', entityId: 'semua', actor: null })
+      expect(total).toBe(1)
+      expect(summary.changes).toBe(1)
+      await sql`INSERT INTO core.audit_log (ts, site_id, action, entity_id)
+                VALUES (${at(3)}, 'bka', 'access_update', 'ini')`
+      expect((await service.activity(query(), NOW)).items.map((i) => i.entityId)).toEqual(['semua', 'ini'])
+    }))
+
+  it('id baris site dan core dengan nomor sama tidak bentrok', () =>
+    open(async (sql) => {
+      await sql`INSERT INTO audit_log (id, ts, action) OVERRIDING SYSTEM VALUE VALUES (900000001, ${at(1)}, 'uji')`
+      await sql`INSERT INTO core.audit_log (id, ts, action) OVERRIDING SYSTEM VALUE VALUES (900000001, ${at(1)}, 'uji')`
+      const { items } = await service.activity(query(), NOW)
+      expect(items).toHaveLength(2)
+      expect(new Set(items.map((i) => i.id)).size).toBe(items.length)
+    }))
+
   it('periode kosong: tanpa baris, ringkasan nol', () =>
     open(async () => {
       const d = await service.activity(query(), new Date('2031-06-01T06:00:00Z'))
@@ -123,7 +151,7 @@ describe.skipIf(skip)('log aktivitas', () => {
         status: 401,
       })
       const [row] = await sql<{ actor: string | null; data: Record<string, unknown> }[]>`
-        SELECT actor, data FROM audit_log WHERE action = 'login_failed' AND data->>'username' = ${name}`
+        SELECT actor, data FROM core.audit_log WHERE action = 'login_failed' AND data->>'username' = ${name}`
       expect(row).toMatchObject({
         actor: null,
         data: { reason: 'unknown_user', ip: '10.7.7.7', ua: 'curl/8' },
@@ -133,7 +161,7 @@ describe.skipIf(skip)('log aktivitas', () => {
         status: 401,
       })
       const [wrong] = await sql<{ actor: string | null; data: Record<string, unknown> }[]>`
-        SELECT actor, data FROM audit_log WHERE action = 'login_failed' AND data->>'ip' = '10.7.7.8'`
+        SELECT actor, data FROM core.audit_log WHERE action = 'login_failed' AND data->>'ip' = '10.7.7.8'`
       expect(wrong).toMatchObject({ actor: 'admin', data: { reason: 'wrong_password' } })
 
       const d = await service.activity(query({ kind: 'failed', q: name }))

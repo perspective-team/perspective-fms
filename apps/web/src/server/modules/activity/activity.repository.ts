@@ -1,22 +1,52 @@
 import 'server-only'
 import type { ActivityItem, ActivityKind, ActivitySummary, ActivityUser } from '@/lib/activity'
+import { core } from '../../core-db'
 import { db } from '../../db'
 
 type Range = { from: Date; to: Date }
 export type ActivityFilterSql = { kinds: readonly ActivityKind[]; user?: string; q?: string; limit: number }
 
+/** Baris `core.audit_log`; nama key = kolom `jsonb_to_recordset` di `events()`. */
+type CoreEvent = {
+  id: number
+  ts: Date
+  actor: string | null
+  action: string
+  entity: string | null
+  entity_id: string | null
+  data: Record<string, unknown>
+}
+
+/** Login, akun, dan role: baris untuk semua site (`site_id` NULL) atau site ini, tidak pernah site lain. */
+export async function listCoreEvents(r: Range, siteId: string): Promise<CoreEvent[]> {
+  // shortcut: maks 20.000 baris terbaru, di atas itu angka ringkasan dan total kurang; hitung di core kalau tercapai
+  const rows = await core()<(Omit<CoreEvent, 'entity_id'> & { entityId: string | null })[]>`
+    SELECT id, ts, actor, action, entity, entity_id, data FROM core.audit_log
+    WHERE ts >= ${r.from} AND ts < ${r.to} AND (site_id IS NULL OR site_id = ${siteId})
+    ORDER BY ts DESC, id DESC
+    LIMIT 20000`
+  return rows.map(({ entityId, ...x }) => ({ ...x, entity_id: entityId }))
+}
+
 /**
- * Satu linimasa dari `audit_log` (login, logout, login gagal, perubahan data) dan `operator_session`
+ * Satu linimasa dari `audit_log` site (perubahan data, login lama hasil impor), `core.audit_log` (login, logout,
+ * login gagal, akun, role; dikirim sebagai JSON karena akun site tidak boleh membacanya), dan `operator_session`
  * (operator masuk/keluar unit di tablet). Waktu tablet ditulis jam simulator; di kecepatan 1x sama dengan jam asli.
  */
-function events(sql: ReturnType<typeof db>, r: Range) {
+function events(sql: ReturnType<typeof db>, r: Range, coreEvents: CoreEvent[]) {
   return sql`
-    SELECT 'a' || a.id AS id, a.ts AS at,
+    SELECT a.id, a.ts AS at,
            CASE WHEN a.action IN ('login', 'logout', 'login_failed') THEN a.action ELSE 'change' END AS kind,
            a.actor AS actor_id, u.full_name AS actor_name, u.role AS actor_role,
            a.action, a.entity, a.entity_id, a.data->>'ip' AS ip, a.data->>'ua' AS ua, a.data
-    FROM audit_log a LEFT JOIN app_user u ON u.id = a.actor
-    WHERE a.ts >= ${r.from} AND a.ts < ${r.to}
+    FROM (
+      SELECT 'a' || id AS id, ts, actor, action, entity, entity_id, data FROM audit_log
+      WHERE ts >= ${r.from} AND ts < ${r.to}
+      UNION ALL
+      SELECT 'c' || id, ts, actor, action, entity, entity_id, data
+      FROM jsonb_to_recordset(${sql.json(coreEvents as never)}) AS x(id bigint, ts timestamptz, actor text,
+           action text, entity text, entity_id text, data jsonb)
+    ) a LEFT JOIN app_user u ON u.id = a.actor
     UNION ALL
     SELECT 's' || s.id || 'i', s.login_at, 'tablet_in', s.operator_id, o.full_name, 'operator',
            'tablet_login', 'unit', s.unit_id, NULL, NULL,
@@ -49,13 +79,14 @@ type Row = {
 
 export async function listActivity(
   r: Range,
+  coreEvents: CoreEvent[],
   f: ActivityFilterSql,
 ): Promise<{ items: ActivityItem[]; total: number }> {
   const sql = db()
   // % dan _ dari pengguna dicari apa adanya, bukan wildcard
   const like = f.q ? `%${f.q.replace(/[\\%_]/g, (c) => `\\${c}`)}%` : null
   const rows = await sql<Row[]>`
-    WITH ev AS (${events(sql, r)})
+    WITH ev AS (${events(sql, r, coreEvents)})
     SELECT ev.*, count(*) OVER ()::int AS total
     FROM ev
     WHERE kind = ANY(${[...f.kinds]}::text[])
@@ -86,10 +117,10 @@ export async function listActivity(
 }
 
 /** Angka ringkas periode (tanpa filter jenis/pengguna/cari). */
-export async function summarize(r: Range): Promise<ActivitySummary> {
+export async function summarize(r: Range, coreEvents: CoreEvent[]): Promise<ActivitySummary> {
   const sql = db()
   const [s] = await sql<ActivitySummary[]>`
-    WITH ev AS (${events(sql, r)})
+    WITH ev AS (${events(sql, r, coreEvents)})
     SELECT count(*) FILTER (WHERE kind = 'login')::int AS logins,
            count(*) FILTER (WHERE kind = 'login_failed')::int AS failed,
            count(DISTINCT actor_id) FILTER (WHERE kind = 'login')::int AS users,

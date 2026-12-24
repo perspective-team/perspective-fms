@@ -43,7 +43,7 @@ const log = pino({ name: 'worker', level: cfg.LOG_LEVEL })
 
 const BATCH = 2000
 const FUTURE_TOLERANCE_MS = 15 * 60_000
-/** Umur log login/logout/login gagal di audit_log (Pengaturan > Log aktivitas). */
+/** Umur log login/logout/login gagal di audit_log site (baris hasil impor); yang di core: `core.purge_auth_log()`. */
 const AUTH_LOG_RETENTION_DAYS = 90
 
 async function ensureGroups(redis: ReturnType<typeof createRedis>) {
@@ -219,6 +219,8 @@ async function main() {
       DELETE FROM audit_log
       WHERE action IN ('login', 'logout', 'login_failed') AND ts < now() - make_interval(days => ${AUTH_LOG_RETENTION_DAYS})`
     if (auth.count > 0) log.info({ deleted: auth.count }, 'retensi log login')
+    const [core] = await sql<{ deleted: number }[]>`SELECT core.purge_auth_log() AS deleted`
+    if (core && core.deleted > 0) log.info({ deleted: core.deleted }, 'retensi log login core')
     await sql`ANALYZE`
   }
   void retention().catch((err) => log.error({ err }, 'retensi gagal'))
