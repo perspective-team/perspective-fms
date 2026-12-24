@@ -16,9 +16,9 @@ dc() { docker compose --env-file "$FMS_ENV_FILE" --profile app --profile tools "
 bersih() {
   dc down -v >/dev/null 2>&1 || true
   docker volume rm fms-dbtest_site_maps >/dev/null 2>&1 || true
-  rm -f "$LOG" "$LOG.last" "$FMS_ENV_FILE" "$TMP/bin/node" "$TMP/bin/pnpm" "$TMP/bin/docker" "$TMP/target" "$TMP/target.app" "$TMP/rahasia" "$TMP/p1" "$TMP/p2" "$TMP/site-maps/wbn/uploads/peta.txt"
+  rm -f "$LOG" "$LOG.last" "$FMS_ENV_FILE" "$TMP/bin/node" "$TMP/bin/pnpm" "$TMP/bin/docker" "$TMP/target" "$TMP/target.app" "$TMP/rahasia" "$TMP/p1" "$TMP/p2" "$TMP/site-maps/wbn/uploads/peta.txt" "$TMP/site-maps/uploads/peta.txt" "$TMP/site-maps/mbma/uploads/peta.txt"
   if [ -d "$TMP/server" ]; then rm -f "$TMP/server/.env" "$TMP/server/.env.bak"; find "$TMP/server" -type l -delete; rm -r "$TMP/server"; fi
-  rmdir "$TMP/bin" "$TMP/site-maps/mbma/uploads" "$TMP/site-maps/mbma" "$TMP/site-maps/wbn/uploads" "$TMP/site-maps/wbn" "$TMP/site-maps" "$TMP" 2>/dev/null || true
+  rmdir "$TMP/bin" "$TMP/site-maps/mbma/uploads" "$TMP/site-maps/mbma" "$TMP/site-maps/wbn/uploads" "$TMP/site-maps/wbn" "$TMP/site-maps/uploads" "$TMP/site-maps" "$TMP" 2>/dev/null || true
 }
 trap bersih EXIT
 
@@ -416,6 +416,7 @@ fails "berisi site wbn" scripts/site-db.sh import mbma fms_wbn
 
 sdb import wbn fms_wbn
 grep -qF "Database lama fms_wbn tidak diubah." "$LOG.last" || gagal "ringkasan impor"
+for t in uploads/peta.txt tiles/a 'Dipindah ke folder wbn/'; do grep -qF "$t" "$LOG.last" || gagal "impor tidak menyebut $t"; done
 grep -qF "Akun demo: dispatcher. Cek" "$LOG.last" || gagal "akun demo tidak disebut di ringkasan"
 tanpa_sisa "impor wbn" wbn
 eq "impor tidak menulis site ke .env" "" "$(env_nilai FMS_SITE)"
@@ -675,17 +676,22 @@ KLIEN=$!
 klien() { redis CLIENT LIST | grep -c ' name=fms-worker ' || true; }
 for _ in $(seq 20); do [ "$(klien)" = 0 ] || break; sleep 0.5; done
 eq "make dev pura-pura tersambung" 1 "$(klien)"
-fails "masih tersambung ke Redis" make site-add SITE=wbn
+fails "masih tersambung ke Redis" scripts/site-service.sh flush wbn
 eq "worker masih tersambung: Redis site itu tetap" "1 2 7" "$(live 2)"
 fails "masih tersambung ke Redis" scripts/site-service.sh cek-worker wbn
 scripts/site-service.sh cek-worker bka || gagal "worker site lain ikut dihitung"
 redis CLIENT KILL TYPE normal SKIPME yes >/dev/null
 kill "$KLIEN" 2>/dev/null || true
 wait "$KLIEN" 2>/dev/null || true
+# site sudah terdaftar oleh percobaan yang gagal: tidak dikosongkan otomatis lagi, perintahnya dicetak waktu gagal
+scripts/site-service.sh flush wbn >/dev/null || gagal "flush sesudah worker mati"
 mk site-add SITE=wbn
 eq "seed site baru memakai nomor Redis miliknya" "db:5432/fms_app wbn wbn redis=redis://redis:6379 2" "$(head -1 "$TARGET")"
 eq "site-add: cuma nomor Redis site itu yang dikosongkan" "0 1 2 7 1 2 7" "$(redis -n 2 DBSIZE) $(live 1) $(live 0)"
 eq "site-add: web mati, app tidak dinyalakan" "" "$(app)"
+isi_live 2
+mk site-add SITE=wbn
+eq "site-add kedua: Redis site yang sudah ada tetap" "1 2 7" "$(live 2)"
 
 mk up-prod
 eq "up-prod" "pull pull up run up run up prune" "$(app | sed -E 's/^(.* )?(pull|up|run|prune) .*/\2/' | xargs)"
@@ -747,7 +753,12 @@ mk site-import SITE=wbn FROM=fms_wbn
 eq "site-import mendaftarkan site" wbn "$(terdaftar)"
 mk infra
 mkdir -p "$FMS_MAPS_DIR/uploads"
+echo peta >"$FMS_MAPS_DIR/uploads/peta.txt"
+rmdir "$FMS_MAPS_DIR/mbma/uploads" # sisa bagian sebelumnya
 mk site-import SITE=mbma FROM=fms SAME=budi
+grep -qF "site wbn juga hasil impor" "$LOG.last" || gagal "pemilik peta yang tidak pasti tidak disebut"
+eq "impor kedua: peta di akar tidak dipindah sendiri" peta "$(cat "$FMS_MAPS_DIR/uploads/peta.txt")"
+sdb maps mbma
 [ -d "$FMS_MAPS_DIR/mbma/uploads" ] || gagal "peta database tanpa nama site tidak pindah"
 eq "impor kedua" "wbn mbma" "$(terdaftar)"
 fails "Reset menghapus SEMUA site" make db-reset SITE=wbn

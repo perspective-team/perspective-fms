@@ -251,10 +251,6 @@ cek_isi() {
 
 cek_reset() {
   local lama
-  if [ $# -gt 0 ]; then
-    echo "Reset menghapus SEMUA site, bukan cuma $*, jadi dibatalkan. Mengisi ulang satu site: make seed SITE=$1" >&2
-    exit 1
-  fi
   tunggu_db
   lama=$(database_lama semua)
   [ -n "$lama" ] || return 0
@@ -364,22 +360,44 @@ LEGACY_LAST=20261214000100
 LEGACY_COMMIT=f17cba9
 
 # Peta upload dari sebelum ada folder per site: akar folder/volume ke subfolder site. Aman diulang, folder yang sudah
-# ada tidak ditimpa
+# ada tidak ditimpa.
+# move_maps <site> [impor]. impor: berhenti kalau pemilik berkasnya tidak pasti, karena sudah ada site lain hasil impor
 move_maps() {
-  local dir="${FMS_MAPS_DIR:-data/local/site-maps}" vol vols pindah
-  pindah='set -e; cd "$1"; for x in uploads tiles tmp; do
+  local berkas lain=
+  berkas=$(di_akar_peta 'set -e; cd "$1"; for x in uploads tiles tmp; do [ ! -e "$x" ] || find "$x" -type f; done' "$1") || return 1
+  if [ -n "$berkas" ]; then
+    echo "$(wc -l <<<"$berkas" | tr -d ' ') berkas peta di akar folder peta (paling banyak 20 ditampilkan):"
+    head -20 <<<"$berkas" | sed 's/^/  /'
+    if [ "${2:-}" = impor ]; then
+      lain=$(q "SELECT string_agg(s.id, ' ' ORDER BY s.sort) FROM core.site s JOIN pg_namespace n ON n.nspname = s.id
+        WHERE s.id <> '$1' AND obj_description(n.oid, 'pg_namespace') LIKE 'impor dari %'") || return 1
+    fi
+    if [ -n "$lain" ]; then
+      echo "Tidak dipindah: site $lain juga hasil impor, jadi berkas ini belum pasti milik $1. Pilih pemiliknya sendiri: scripts/site-db.sh maps <site>" >&2
+      return 1
+    fi
+    echo "Dipindah ke folder $1/"
+  fi
+  di_akar_peta 'set -e; cd "$1"; for x in uploads tiles tmp; do
     [ -e "$x" ] || continue
     if [ -e "$2/$x" ]; then echo "$1/$2/$x sudah ada" >&2; exit 1; fi
     mkdir -p "$2"; mv "$x" "$2/"
-  done'
-  if [ -d "$dir" ]; then sh -c "$pindah" sh "$dir" "$1" || return 1; fi
+  done
+  if [ -n "$3" ] && [ -d "$2" ]; then chown -R "$3" "$2"; fi' "$1"
+}
+
+# di_akar_peta <skrip sh> <site>: jalankan di folder peta laptop dan di volume peta, yang ada saja.
+# Skrip menerima $1 = akar, $2 = site, $3 = pemilik berkas (cuma di volume)
+di_akar_peta() {
+  local dir="${FMS_MAPS_DIR:-data/local/site-maps}" vol vols
+  if [ -d "$dir" ]; then sh -c "$1" sh "$dir" "$2" '' || return 1; fi
   vol=$(dc config | sed -n 's/^name: //p') || vol=
   [ -n "$vol" ] || { echo "nama project compose tidak terbaca, volume peta tidak diperiksa" >&2; return 1; }
   vol="${vol}_site_maps"
   vols=$(docker volume ls -q) || return 1
   if grep -qxF "$vol" <<<"$vols"; then
     # image redis sudah pasti ada di mesin ini. uid 1000 = user node di image app
-    docker run --rm -v "$vol:/d" redis:7-alpine sh -c "$pindah; [ ! -d \"\$2\" ] || chown -R 1000:1000 \"\$2\"" sh /d "$1" || return 1
+    docker run --rm -v "$vol:/d" redis:7-alpine sh -c "$1" sh /d "$2" 1000:1000 </dev/null || return 1
   fi
 }
 
@@ -458,8 +476,8 @@ data, impornya sudah tersimpan. Lanjutkan: scripts/site-db.sh migrate, lalu scri
   [ "$rc" = 0 ] || exit "$rc"
   ULANG="Impornya sudah tersimpan. Lanjutkan: scripts/site-db.sh migrate, lalu scripts/site-db.sh maps $id"
 
-  if ! move_maps "$id"; then
-    echo "PERHATIAN: peta upload belum pindah semua. Bereskan sebab di atas, lalu: scripts/site-db.sh maps $id" >&2
+  if ! move_maps "$id" impor; then
+    echo "PERHATIAN: peta upload belum pindah. Datanya sendiri sudah masuk. Bereskan sebab di atas, lalu: scripts/site-db.sh maps $id" >&2
   fi
   migrate_site "$id"
   as_site "$id" "SET client_min_messages = error; ANALYZE"
@@ -504,7 +522,7 @@ case "${1:-}" in
     ;;
   has-site) has_site ;;
   cek-isi) cek_isi ;;
-  cek-reset) cek_reset "${@:2}" ;;
+  cek-reset) cek_reset ;;
   ensure-site) ensure_site ;;
   maps)
     cek_id "${2:-}"
