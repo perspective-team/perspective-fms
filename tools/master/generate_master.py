@@ -313,7 +313,7 @@ USERS = [
     # tidak tampil di Masuk cepat; seed cuma membuatnya kalau DEVELOPER_PASSWORD diisi di .env
     {"username": "developer", "name": "Developer", "role": "developer", "title": "Developer sistem", "quick_login": False, "password_env": "DEVELOPER_PASSWORD"},
 ]
-# Default hak akses per role (sama dengan migration 20261108010000_role_access.sql), kunci urut katalog
+# Default hak akses per role (sama dengan blok access-defaults di infra/db/core/20261224000000_core.sql), kunci urut katalog
 # packages/shared/src/access.ts. Developer full access, tidak punya daftar kunci.
 ROLE_ACCESS = {
     "dispatcher": {"home": "live", "keys": ["live", "overview", "alerts", "cameras", "dispatch", "chat", "geofences", "maintenance", "production", "fuel", "safety", "playback", "reports", "master"]},

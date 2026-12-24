@@ -6,7 +6,7 @@ Panduan masuk repo **Perspective FMS** (demo). Repo: `github.com/perspective-tea
 - **Aturan buat Claude Code** di `CLAUDE.md` dan **checklist per fase** di `PROGRESS.md`.
 - **Peta site tambang custom** di `data/site/` (terrain, pit berjenjang, disposal, jalan hauling + KM, geofence, rute). Liat `data/site/preview.jpg`.
 - **Master data** di `data/master/` (35 unit, 84 operator, fleet, kode delay, pesan cepat, skenario demo). Angkanya udah dikalibrasi dari jarak rute asli di peta.
-- **Skema database** di `infra/db/migrations/` (udah dites di PostGIS 3.4, semua data udah dicoba masuk).
+- **Skema database** di `infra/db/migrations/` (tabel tiap site) dan `infra/db/core/` (akun, role, daftar site) (udah dites di PostGIS 3.4, semua data udah dicoba masuk).
 - **Docker + Makefile**, merek (nama + logo) di `data/brands/<merek>/` (ganti pakai `make brand`), dan **prompt siap paste** di `prompts/`.
 
 ## Yang perlu ada di MacBook
@@ -115,7 +115,8 @@ perspective-fms/
   data/master/           master data JSON
   data/profiles/         profil site wbn dan mbma (data klien)
   data/brands/           merek: nama + logo per folder (make brand)
-  infra/db/migrations/   skema database (SQL)
+  infra/db/migrations/   skema tabel tiap site (SQL)
+  infra/db/core/         skema core: akun, role, daftar site
   assets/brand/          sumber asli logo BTP (app memakai data/brands/)
   tools/                 generator peta & master data (Python)
   scripts/               capture screenshot, bundle Docker, render PDF docs, cctv.sh (video kamera demo)
