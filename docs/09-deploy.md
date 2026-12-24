@@ -28,15 +28,15 @@ make .env
 
 Ubah di `.env` sebelum lanjut:
 
-| Key                                         | Isi                                                                                                                                               |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `SESSION_SECRET`                            | sudah acak dari `make .env`; kalau isi manual, hasil `openssl rand -hex 32`                                                                       |
-| `POSTGRES_PASSWORD`                         | password baru. Kalau DB sudah pernah dibuat di server ini, pakai password lama atau DB tidak bisa dibuka                                          |
-| `DEMO_PANEL_ENABLED`                        | `false` kalau Demo Panel tidak boleh terbuka                                                                                                      |
-| `TRUST_PROXY`                               | `true` hanya kalau web di belakang reverse proxy sendiri (baca `X-Forwarded-For`). `false` = IP di Log aktivitas "Tidak diketahui"                |
-| `FMS_SITE`, `FMS_DB_PASSWORD*`              | jangan diisi manual: ditulis skrip (site aktif, dan password acak tiap akun database), lihat Ganti site                                           |
+| Key                                         | Isi                                                                                                                                                                                                           |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SESSION_SECRET`                            | sudah acak dari `make .env`; kalau isi manual, hasil `openssl rand -hex 32`                                                                                                                                   |
+| `POSTGRES_PASSWORD`                         | password baru. Kalau DB sudah pernah dibuat di server ini, pakai password lama atau DB tidak bisa dibuka                                                                                                      |
+| `DEMO_PANEL_ENABLED`                        | `false` kalau Demo Panel tidak boleh terbuka                                                                                                                                                                  |
+| `TRUST_PROXY`                               | `true` hanya kalau web di belakang reverse proxy sendiri (baca `X-Forwarded-For`). `false` = IP di Log aktivitas "Tidak diketahui"                                                                            |
+| `FMS_SITE`, `FMS_DB_PASSWORD*`              | jangan diisi manual: ditulis skrip (site aktif, dan password acak tiap akun database), lihat Ganti site                                                                                                       |
 | `FMS_DB_HOST`, `FMS_DB_PORT`, `FMS_DB_NAME` | biarkan seperti contoh (`localhost`, kosong, `fms_app`). `FMS_DB_NAME` tidak boleh nama database lama atau bawaan Postgres (`postgres`, `template0`, `template1`). Di dalam Docker diisi `docker-compose.yml` |
-| `FMS_BRAND`                                 | opsional: ditulis `make brand BRAND=<id>` (nama + logo dari `data/brands`; kosong = `brand.profile` di site.json, lalu `btp`)                     |
+| `FMS_BRAND`                                 | opsional: ditulis `make brand BRAND=<id>` (nama + logo dari `data/brands`; kosong = `brand.profile` di site.json, lalu `btp`)                                                                                 |
 
 `DATABASE_URL` dan `APP_DB` dari `.env` versi lama tidak dipakai aplikasi lagi.
 
