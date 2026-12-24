@@ -1,5 +1,11 @@
-import { afterEach, describe, expect, it } from 'vitest'
-import { activeSiteProfile, loadSiteConfig, profilePath, setActiveSiteProfile } from './config'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import {
+  activeSiteProfile,
+  fallbackSiteProfile,
+  loadSiteConfig,
+  profilePath,
+  setActiveSiteProfile,
+} from './config'
 import { masterFiles, siteFiles } from './master'
 import {
   resolveSiteProfileId,
@@ -9,7 +15,10 @@ import {
   workerCommandSchema,
 } from './site-profile'
 
-afterEach(() => setActiveSiteProfile('bka'))
+afterEach(() => {
+  setActiveSiteProfile('bka')
+  vi.unstubAllEnvs()
+})
 
 describe('resolveSiteProfileId', () => {
   it('env menang, lalu DB, lalu bka', () => {
@@ -29,6 +38,17 @@ describe('resolveSiteProfileId', () => {
     expect(
       workerCommandSchema.safeParse({ cmd: 'site_profile_switch', profile: 'wbn', actor: 'dev' }).success,
     ).toBe(true)
+  })
+})
+
+describe('fallbackSiteProfile', () => {
+  it.each([
+    ['mbma', 'mbma'],
+    ['', 'bka'],
+    ['xyz', 'bka'],
+  ])('FMS_SITE "%s" = %s', (site, want) => {
+    vi.stubEnv('FMS_SITE', site)
+    expect(fallbackSiteProfile()).toBe(want)
   })
 })
 

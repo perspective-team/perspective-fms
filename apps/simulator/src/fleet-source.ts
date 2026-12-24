@@ -10,7 +10,7 @@ import { fleetWorldFromFiles } from './fleet-files'
 export type FleetSource = {
   kind: 'db' | 'files'
   load(): Promise<FleetWorldData | null>
-  /** profil site di DB (null = tidak ada/DB gagal, pakai bka); mode file selalu null */
+  /** profil site di DB (null = tidak ada/DB gagal, pakai `fallbackSiteProfile`); mode file selalu null */
   siteProfile(): Promise<SiteProfileId | null>
   close(): Promise<void>
 }
@@ -39,7 +39,7 @@ export function createFleetSource(p: { databaseUrl: string | undefined; log: Log
       try {
         return await loadSiteProfileId(sql)
       } catch (err) {
-        p.log.error({ err }, 'profil site gagal dibaca dari database, pakai bka')
+        p.log.error({ err }, 'profil site gagal dibaca dari database, pakai FMS_SITE')
         return null
       }
     },

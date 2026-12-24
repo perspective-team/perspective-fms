@@ -4,7 +4,9 @@ import {
   SCHEDULE_ORIGIN,
   type ShiftSchedule,
   setShiftSchedule,
+  siteTimeZone,
 } from '@fms/domain'
+import { activeSiteProfile } from '@fms/shared/config'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('server-only', () => ({}))
@@ -50,6 +52,7 @@ const S2: ShiftSchedule = [
 
 let version: string | null
 beforeEach(() => {
+  vi.stubEnv('FMS_SITE', 'bka')
   vi.useFakeTimers()
   invalidateShiftSchedule()
   setShiftSchedule(INITIAL_SCHEDULE)
@@ -62,10 +65,18 @@ beforeEach(() => {
 })
 afterEach(() => {
   vi.useRealTimers()
+  vi.unstubAllEnvs()
   setShiftSchedule(INITIAL_SCHEDULE)
 })
 
 describe('syncShiftSchedule', () => {
+  it('site belum di-seed: profil dari FMS_SITE, bukan bka', async () => {
+    vi.stubEnv('FMS_SITE', 'wbn')
+    await syncShiftSchedule()
+    expect(activeSiteProfile()).toBe('wbn')
+    expect(siteTimeZone()).toBe('Asia/Jayapura')
+  })
+
   it('panggilan pertama memuat dan memasang jadwal proses', async () => {
     expect(SHIFT_FALLBACK_MS).toBe(30_000)
     expect(await syncShiftSchedule()).toBe(S1)

@@ -4,10 +4,10 @@
  */
 import { setSiteTimeZone } from '@fms/domain'
 import { resolveSiteProfileId, type SiteProfileId, siteProfileSettingSchema } from '@fms/shared'
-import { loadSiteConfig, setActiveSiteProfile } from '@fms/shared/config'
+import { fallbackSiteProfile, loadSiteConfig, setActiveSiteProfile } from '@fms/shared/config'
 import type { Db, DbTx } from '../client'
 
-/** Profil di DB, null kalau tidak ada baris atau isinya rusak (pemanggil pakai default `bka`). */
+/** Profil di DB, null kalau tidak ada baris atau isinya rusak (pemanggil pakai `fallbackSiteProfile`). */
 export async function loadSiteProfileId(sql: Db | DbTx): Promise<SiteProfileId | null> {
   const [r] = await sql<{ value: unknown }[]>`SELECT value FROM site_setting WHERE key = 'site_profile'`
   const p = siteProfileSettingSchema.safeParse(r?.value)
@@ -34,11 +34,11 @@ export function applySiteProfile(id: SiteProfileId): void {
 }
 
 /**
- * Baca profil (env `SITE_PROFILE` menang kalau `env` diisi, lalu DB, lalu `bka`), pasang, kembalikan id.
+ * Baca profil (env `SITE_PROFILE` menang kalau `env` diisi, lalu DB, lalu site di `FMS_SITE`), pasang, kembalikan id.
  * Proses runtime (worker, simulator, web) tidak mengoper env: profil selalu dari DB yang ditulis seed.
  */
 export async function activateSiteProfile(sql: Db | DbTx, env?: string): Promise<SiteProfileId> {
-  const id = resolveSiteProfileId(env, await loadSiteProfileId(sql))
+  const id = resolveSiteProfileId(env, (await loadSiteProfileId(sql)) ?? fallbackSiteProfile())
   applySiteProfile(id)
   return id
 }

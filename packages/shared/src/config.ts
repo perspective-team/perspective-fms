@@ -6,7 +6,12 @@ import { existsSync, readFileSync } from 'node:fs'
 import { dirname, isAbsolute, join, resolve } from 'node:path'
 import { z } from 'zod'
 import { type SiteConfig, siteConfigSchema } from './site-config'
-import { DEFAULT_SITE_PROFILE, SITE_PROFILE_DIRS, type SiteProfileId } from './site-profile'
+import {
+  DEFAULT_SITE_PROFILE,
+  SITE_PROFILE_DIRS,
+  type SiteProfileId,
+  siteProfileIdSchema,
+} from './site-profile'
 
 const cache = new Map<string, unknown>()
 
@@ -64,6 +69,12 @@ export function setActiveSiteProfile(id: SiteProfileId): void {
 
 export function activeSiteProfile(): SiteProfileId {
   return (globalThis as ProfileHolder).__fmsSiteProfile ?? DEFAULT_SITE_PROFILE
+}
+
+/** Profil kalau database belum punya baris `site_profile` (site terdaftar yang belum di-seed): site aktif. */
+export function fallbackSiteProfile(): SiteProfileId {
+  const p = siteProfileIdSchema.safeParse(process.env.FMS_SITE?.trim())
+  return p.success ? p.data : DEFAULT_SITE_PROFILE
 }
 
 /**

@@ -5,8 +5,8 @@
  */
 import { applySiteProfile, siteDbUrl } from '@fms/db'
 import { INITIAL_SCHEDULE, shiftAtIn, siteTimeZone } from '@fms/domain'
-import { CHANNELS, DEFAULT_SITE_PROFILE, KEYS, type SimCommand, simCommandSchema } from '@fms/shared'
-import { activeSiteProfile, loadRootEnv } from '@fms/shared/config'
+import { CHANNELS, KEYS, type SimCommand, simCommandSchema } from '@fms/shared'
+import { activeSiteProfile, fallbackSiteProfile, loadRootEnv } from '@fms/shared/config'
 import { createRedis } from '@fms/shared/redis'
 import { installShutdown } from '@fms/shared/runtime'
 import pino from 'pino'
@@ -70,7 +70,7 @@ async function main() {
   await waitForSiteProfileSeed(redis, log)
   const fleetData = await loadInitialFleetData(fleetSource, log)
   // profil site (peta, master, zona waktu site) sesudah DB pasti tersambung (loadInitialFleetData mencoba ulang)
-  applySiteProfile((await fleetSource.siteProfile()) ?? DEFAULT_SITE_PROFILE)
+  applySiteProfile((await fleetSource.siteProfile()) ?? fallbackSiteProfile())
   log.info({ profile: activeSiteProfile(), tz: siteTimeZone() }, 'profil site dimuat')
   const world = loadWorld(fleetData)
   await pub.ensureGroups()
