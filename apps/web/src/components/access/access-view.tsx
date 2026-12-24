@@ -229,6 +229,7 @@ export function AccessView({ nav }: { nav?: React.ReactNode }) {
           />
           <RoleDialog
             target={roleDialog}
+            version={d.version}
             catalog={d.catalog}
             onClose={() => setRoleDialog(null)}
             onSaved={applied}

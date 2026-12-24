@@ -78,7 +78,7 @@ describe('role buatan sendiri', () => {
 
 describe('historyLines', () => {
   it('aksi role memakai nama role, perubahan menu satu baris per role', () => {
-    const role = { roleName: 'Pengawas', changes: [] }
+    const role = { roleName: 'Pengawas', roleEdit: null, changes: [] }
     expect(historyLines({ action: 'role_create', ...role })).toEqual(['Role Pengawas dibuat'])
     expect(historyLines({ action: 'role_delete', ...role })).toEqual(['Role Pengawas dihapus'])
     const c = { added: ['fuel' as const], removed: [], homeFrom: 'live' as const, homeTo: 'live' as const }
@@ -86,10 +86,39 @@ describe('historyLines', () => {
       { roleId: 'safety', ...c },
       { roleId: 'c_1', roleName: 'Pengawas', ...c },
     ]
-    expect(historyLines({ action: 'access_update', roleName: null, changes })).toEqual([
+    expect(historyLines({ action: 'access_update', roleName: null, roleEdit: null, changes })).toEqual([
       'Safety: tambah Fuel',
       'Pengawas: tambah Fuel',
     ])
+  })
+})
+
+describe('historyLines ubah role', () => {
+  const edit = {
+    name: 'Baru',
+    baseRole: 'manager',
+    previousName: 'Lama',
+    previousBaseRole: 'safety',
+  } as const
+  const lines = (roleEdit: Parameters<typeof historyLines>[0]['roleEdit']) =>
+    historyLines({ action: 'role_update', roleName: 'Baru', roleEdit, changes: [] })
+
+  it('nama dan role dasar lama serta baru, cuma yang berubah', () => {
+    expect(lines(edit)).toEqual([
+      'Role Lama ganti nama jadi Baru',
+      'Role dasar Baru: dari Safety jadi Manajemen',
+    ])
+    expect(lines({ ...edit, previousName: 'Baru' })).toEqual(['Role dasar Baru: dari Safety jadi Manajemen'])
+    expect(lines({ ...edit, previousBaseRole: 'manager' })).toEqual(['Role Lama ganti nama jadi Baru'])
+  })
+
+  it('catatan lama tanpa nilai sebelumnya', () => {
+    expect(lines(null)).toEqual(['Role Baru diubah nama atau role dasarnya'])
+  })
+
+  it('bahasa Inggris', () => {
+    setLocaleResolver(() => 'en')
+    expect(lines(edit)).toEqual(['Role Lama renamed to Baru', 'Base role of Baru: from Safety to Management'])
   })
 })
 

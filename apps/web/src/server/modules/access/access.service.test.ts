@@ -21,6 +21,21 @@ vi.mock('@/server/ops', () => ({ publishUiAll }))
 const invalidateRoleAccess = vi.fn()
 vi.mock('@/server/auth/access', () => ({ invalidateRoleAccess, getRoleAccess: vi.fn() }))
 
+// titik sela: menulis di tengah get(), sesudah data dibaca atau sebelum versi dibaca
+let duringGet: (() => Promise<unknown>) | null = null
+vi.mock('./access.repository', async (orig) => {
+  const real = await orig<typeof import('./access.repository')>()
+  return {
+    ...real,
+    userCounts: async () => {
+      const hook = duringGet
+      duringGet = null
+      await hook?.()
+      return real.userCounts()
+    },
+  }
+})
+
 const service = await import('./access.service')
 
 const ready = await dbReady()
@@ -67,6 +82,7 @@ async function auditCount(sql: Db): Promise<number> {
 }
 
 beforeEach(() => {
+  duringGet = null
   redisMock.incr.mockClear()
   publishUiAll.mockClear()
   invalidateRoleAccess.mockClear()
@@ -141,6 +157,15 @@ describe.skipIf(skip)('hak akses (DB sungguhan)', () => {
     })
   })
 
+  it('simpan orang lain di tengah get(): versi yang dibawa versi lama, jadi simpan berikutnya 409', () =>
+    open(async (sql) => {
+      const before = await service.get(true)
+      duringGet = () => sql`INSERT INTO core.audit_log (actor, action, entity, entity_id, data)
+                            VALUES ('admin', 'access_update', 'role', 'safety', '{"changes": []}')`
+      expect((await service.get(true)).version).toBe(before.version)
+      expect((await service.get(true)).version).toBeGreaterThan(before.version)
+    }))
+
   it('tidak valid', async () => {
     await open(async () => {
       const { version } = await service.get(true)
@@ -206,6 +231,7 @@ describe.skipIf(skip)('hak akses (DB sungguhan)', () => {
     if (!id) throw new Error('role uji tidak dibuat')
     return id
   }
+  const versionNow = async () => (await service.get(true)).version
   // cuma entity role: login dari tab lain bisa masuk di sela tes
   const lastAudit = async (sql: Db) =>
     (
@@ -234,7 +260,8 @@ describe.skipIf(skip)('hak akses (DB sungguhan)', () => {
       const after = await service.createRole({ ...INPUT, keys: ['live', 'units', 'live'] }, 'admin')
       const role = after.roles.at(-1)
       expect(role?.id).toMatch(/^c_[0-9a-f]{8}$/)
-      expect(role).toMatchObject({ ...INPUT, isBuiltin: false, fullAccess: false, userCount: 0, usedBy: 0 })
+      expect(role).toMatchObject({ ...INPUT, isBuiltin: false, fullAccess: false, userCount: 0 })
+      expect(role).not.toHaveProperty('usedBy')
       expect(await lastAudit(sql)).toEqual({
         siteId: null,
         actor: 'admin',
@@ -273,20 +300,24 @@ describe.skipIf(skip)('hak akses (DB sungguhan)', () => {
       )
       await service.createRole({ ...INPUT, name: 'Lain uji' }, 'admin')
       await expect(
-        service.updateRole(id, { name: 'lain UJI', baseRole: 'safety' }, 'admin'),
+        service.updateRole(
+          id,
+          { version: await versionNow(), name: 'lain UJI', baseRole: 'safety' },
+          'admin',
+        ),
       ).rejects.toMatchObject(taken)
     }))
 
-  it.each(['MANAGER', 'manajemen', 'Management', 'admin_pusat', 'Central Admin'])(
+  it.each(['MANAGER', 'manajemen', 'Management', 'admin_pusat', 'Central Admin', 'Operator'])(
     'nama role bawaan %s ditolak 409',
     (name) =>
       open(async () => {
         const id = await created()
         const taken = { status: 409, code: 'ROLE_NAME_TAKEN' }
         await expect(service.createRole({ ...INPUT, name }, 'admin')).rejects.toMatchObject(taken)
-        await expect(service.updateRole(id, { name, baseRole: 'safety' }, 'admin')).rejects.toMatchObject(
-          taken,
-        )
+        await expect(
+          service.updateRole(id, { version: 0, name, baseRole: 'safety' }, 'admin'),
+        ).rejects.toMatchObject(taken)
       }),
   )
 
@@ -295,15 +326,20 @@ describe.skipIf(skip)('hak akses (DB sungguhan)', () => {
       const id = await created()
       vi.clearAllMocks()
       const next = { name: 'Pengawas baru', baseRole: 'dispatcher' as const }
-      const after = await service.updateRole(id, next, 'admin')
+      const after = await service.updateRole(id, { version: await versionNow(), ...next }, 'admin')
       expect(after.roles.find((r) => r.id === id)).toMatchObject({ ...INPUT, ...next })
       expect(await lastAudit(sql)).toMatchObject({
         action: 'role_update',
         entityId: id,
-        data: { ...INPUT, ...next },
+        data: { ...INPUT, ...next, previousName: INPUT.name, previousBaseRole: INPUT.baseRole },
+      })
+      expect((await service.history())[0]).toMatchObject({
+        action: 'role_update',
+        roleName: next.name,
+        roleEdit: { ...next, previousName: INPUT.name, previousBaseRole: INPUT.baseRole },
       })
       expectAnnounced()
-      const again = await service.updateRole(id, next, 'admin')
+      const again = await service.updateRole(id, { version: after.version, ...next }, 'admin')
       expect(again.version).toBe(after.version)
       expectAnnounced()
     }))
@@ -313,7 +349,7 @@ describe.skipIf(skip)('hak akses (DB sungguhan)', () => {
       const builtin = { status: 400, code: 'ROLE_BUILTIN' }
       await expect(service.deleteRole('safety', 'admin')).rejects.toMatchObject(builtin)
       await expect(
-        service.updateRole('safety', { name: 'Baru', baseRole: 'safety' }, 'admin'),
+        service.updateRole('safety', { version: 0, name: 'Baru', baseRole: 'safety' }, 'admin'),
       ).rejects.toMatchObject(builtin)
       await expect(service.deleteRole('c_00000000', 'admin')).rejects.toMatchObject({ status: 404 })
     }))
@@ -334,7 +370,7 @@ describe.skipIf(skip)('hak akses (DB sungguhan)', () => {
       expect(await roleRows(sql, id)).toEqual({ role: 1, access: 2 })
       expect((await lastAudit(sql))?.action).toBe('role_create')
       expect(redisMock.incr).not.toHaveBeenCalled()
-      expect(customOf(await service.get(true))).toMatchObject({ userCount: 0, usedBy: 1 })
+      expect(customOf(await service.get(true))).toMatchObject({ userCount: 0 })
     }))
 
   it('hapus role yang tidak dipakai: barisnya hilang, audit dan riwayat tetap memuat nama', () =>
@@ -362,6 +398,20 @@ describe.skipIf(skip)('hak akses (DB sungguhan)', () => {
           'admin',
         ),
       ).rejects.toMatchObject({ status: 409, code: 'ACCESS_STALE' })
+    }))
+
+  it('ubah role dengan versi lama: 409 ACCESS_STALE, baris tidak berubah', () =>
+    open(async (sql) => {
+      const id = await created()
+      const version = await versionNow()
+      await service.updateRole(id, { version, name: 'Editor lain', baseRole: 'manager' }, 'admin')
+      vi.clearAllMocks()
+      await expect(
+        service.updateRole(id, { version, name: 'Menimpa', baseRole: 'safety' }, 'admin'),
+      ).rejects.toMatchObject({ status: 409, code: 'ACCESS_STALE' })
+      const [row] = await sql`SELECT name, base_role FROM core.role WHERE id = ${id}`
+      expect(row).toEqual({ name: 'Editor lain', baseRole: 'manager' })
+      expect(redisMock.incr).not.toHaveBeenCalled()
     }))
 
   it('database menolak role dasar di luar daftar', () =>

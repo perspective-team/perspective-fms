@@ -37,11 +37,14 @@ const labelCls = 'text-label font-medium text-ink-2'
 /** Dialog tambah atau ubah role buatan sendiri. Mengubah cuma nama dan role dasar: menu diubah di tabel. */
 export function RoleDialog({
   target,
+  version,
   catalog,
   onClose,
   onSaved,
 }: {
   target: AccessRoleData | 'new' | null
+  /** versi hak akses yang sedang tampil */
+  version: number
   catalog: AccessCatalogItem[]
   onClose: () => void
   onSaved: (next: AccessData) => void
@@ -56,6 +59,7 @@ export function RoleDialog({
         {target ? (
           <RoleForm
             role={target === 'new' ? null : target}
+            version={version}
             catalog={catalog}
             onPending={setPending}
             onClose={onClose}
@@ -69,18 +73,22 @@ export function RoleDialog({
 
 function RoleForm({
   role,
+  version,
   catalog,
   onPending,
   onClose,
   onSaved,
 }: {
   role: AccessRoleData | null
+  version: number
   catalog: AccessCatalogItem[]
   onPending: (p: boolean) => void
   onClose: () => void
   onSaved: (next: AccessData) => void
 }) {
   const uid = useId()
+  // versi saat dialog dibuka: isiannya dari data itu, walau tabel dimuat ulang di belakangnya
+  const [baseVersion] = useState(version)
   const [name, setName] = useState(role?.name ?? '')
   // role buatan sendiri selalu berdasar salah satu CUSTOM_BASE_ROLES (CHECK di database)
   const [baseRole, setBaseRole] = useState((role?.baseRole ?? '') as CustomBaseRole | '')
@@ -90,7 +98,10 @@ function RoleForm({
   const save = useMutation({
     mutationFn: () =>
       role
-        ? api<AccessData>(`/api/access/roles/${role.id}`, { method: 'PATCH', json: { name, baseRole } })
+        ? api<AccessData>(`/api/access/roles/${role.id}`, {
+            method: 'PATCH',
+            json: { version: baseVersion, name, baseRole },
+          })
         : api<AccessData>('/api/access/roles', { method: 'POST', json: { name, baseRole, keys, homeKey } }),
     onMutate: () => onPending(true),
     onSettled: () => onPending(false),

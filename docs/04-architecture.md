@@ -400,16 +400,18 @@ Settings  GET/PUT /api/settings    (aturan overspeed/idle/BBM/offline + target p
            `site_profile_switch` tidak dikirim lagi. Profil yang dikenal: `bka`, `wbn`, `mbma`)
 Access    GET/PUT /api/access | GET /api/access/history   (akses `access`: admin, admin_pusat, developer)
           POST /api/access/roles | PATCH/DELETE /api/access/roles/:id   (role buatan sendiri)
-          (GET -> `{ roles: [{ id, name, baseRole, isBuiltin, fullAccess, homeKey, userCount, usedBy, keys }], catalog, version,
-           updatedAt, updatedBy, canEdit }`; userCount = akun aktif di site ini, usedBy = akun di semua site termasuk akses nonaktif;
+          (GET -> `{ roles: [{ id, name, baseRole, isBuiltin, fullAccess, homeKey, userCount, keys }], catalog, version,
+           updatedAt, updatedBy, canEdit }`; userCount = akun aktif di site ini;
            PUT, POST, PATCH, DELETE cuma admin_pusat + developer (`canManageRoles`), admin 403 `FORBIDDEN`, karena role berlaku di semua site;
            PUT body `{ version, roles: [{ id, keys, homeKey }] }` -> data terbaru; 409 `ACCESS_STALE` kalau version bukan versi
            terakhir, 400 `ACCESS_INVALID` dengan pesan per role; version = id baris `core.audit_log` terakhir dari
            `access_update`, `role_create`, `role_update`, `role_delete` (0 = bawaan);
-           POST body `{ name, baseRole, keys, homeKey }` -> 201; PATCH body `{ name, baseRole }`; semuanya membalas data terbaru;
+           POST body `{ name, baseRole, keys, homeKey }` -> 201; PATCH body `{ version, name, baseRole }`, version basi = 409
+           `ACCESS_STALE` seperti PUT; semuanya membalas data terbaru;
            baseRole = dispatcher | safety | manager | maintenance; 409 `ROLE_NAME_TAKEN` (tanpa beda huruf besar, juga id dan
-           label ID/EN role bawaan), 400 `ROLE_BUILTIN`, 409 `ROLE_IN_USE` selama ada baris `account_site`, juga yang nonaktif;
-           history = 20 perubahan terakhir `{ id, at, by, action, roleName, changes }`)
+           label ID/EN role bawaan, dan `operator`), 400 `ROLE_BUILTIN`, 409 `ROLE_IN_USE` selama ada baris `account_site`, juga yang nonaktif;
+           history = 20 perubahan terakhir `{ id, at, by, action, roleName, roleEdit, changes }`; roleEdit = `{ name, baseRole, previousName,
+           previousBaseRole }` untuk `role_update`, null untuk catatan lama)
 Activity  GET  /api/activity?period=&kind=all|auth|failed|change|tablet&user=&q=&limit=   (akses `activity`, developer saja)
           (-> `{ periodLabel, items: [{ id, at, kind, actor: { id, name, role } | null, action, entity, entityId, ip, ua, data }],
            total, summary: { logins, failed, users, changes, tablet }, users }`; kind baris = login | logout | login_failed | change

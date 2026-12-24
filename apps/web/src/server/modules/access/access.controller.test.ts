@@ -25,7 +25,7 @@ const put = () =>
   c.saveController(req({ version: 1, roles: [{ id: 'safety', keys: ['live'], homeKey: 'live' }] }))
 const create = (over: object = {}) => c.createRoleController(req({ ...NEW_ROLE, ...over }))
 const update = (over: object = {}) =>
-  c.updateRoleController(req({ name: 'Baru', baseRole: 'manager', ...over }), 'c_1')
+  c.updateRoleController(req({ version: 3, name: 'Baru', baseRole: 'manager', ...over }), 'c_1')
 const remove = () => c.deleteRoleController('c_1')
 
 beforeEach(() => {
@@ -68,7 +68,11 @@ describe('access controller', () => {
     expect((await create()).status).toBe(201)
     expect(service.createRole).toHaveBeenCalledWith({ ...NEW_ROLE, name: 'Pengawas lapangan' }, 'u1')
     expect((await update()).status).toBe(200)
-    expect(service.updateRole).toHaveBeenCalledWith('c_1', { name: 'Baru', baseRole: 'manager' }, 'u1')
+    expect(service.updateRole).toHaveBeenCalledWith(
+      'c_1',
+      { version: 3, name: 'Baru', baseRole: 'manager' },
+      'u1',
+    )
     expect((await remove()).status).toBe(200)
     expect(service.deleteRole).toHaveBeenCalledWith('c_1', 'u1')
   })
@@ -87,6 +91,13 @@ describe('access controller', () => {
       expect(toErrorResponse(err).status).toBe(400)
     }
     expect(service.createRole).not.toHaveBeenCalled()
+    expect(service.updateRole).not.toHaveBeenCalled()
+  })
+
+  it('ubah role tanpa versi ditolak 400', async () => {
+    role = 'developer'
+    const err = await update({ version: undefined }).catch((e: unknown) => e)
+    expect(toErrorResponse(err).status).toBe(400)
     expect(service.updateRole).not.toHaveBeenCalled()
   })
 })

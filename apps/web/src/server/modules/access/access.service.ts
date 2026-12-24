@@ -12,6 +12,7 @@ import {
   KEYS,
   ROLE_NAMES,
   type RoleChange,
+  type RoleEdit,
   type RoleId,
 } from '@fms/shared'
 import { issueText } from '@/lib/access-text'
@@ -31,22 +32,22 @@ const HISTORY_LIMIT = 20
 /** Batas tunggu Redis setelah simpan; DB sudah tersimpan, proses lain jatuh ke muat ulang 30 detik. */
 const NOTIFY_TIMEOUT_MS = 1_000
 
-/** Nama yang sudah berarti role bawaan (id dan label dua bahasa): Log aktivitas mencari label dari nama role. */
-const RESERVED_NAMES = new Set(
-  BUILTIN_ROLES.flatMap((id) => [id, ROLE_NAMES[id], translate('en', ROLE_NAMES[id])]).map((s) =>
+/**
+ * Nama yang sudah berarti role bawaan (id dan label dua bahasa) atau operator tablet: Log aktivitas mencari
+ * label dari nama role.
+ */
+const RESERVED_NAMES = new Set([
+  'operator',
+  ...BUILTIN_ROLES.flatMap((id) => [id, ROLE_NAMES[id], translate('en', ROLE_NAMES[id])]).map((s) =>
     s.toLowerCase(),
   ),
-)
+])
 
 export async function get(canEdit: boolean): Promise<AccessData> {
   const sql = core()
-  const [map, roles, counts, usedBy, last] = await Promise.all([
-    loadAccessMap(sql),
-    loadRoles(sql),
-    repo.userCounts(),
-    repo.usedByCounts(),
-    repo.lastChange(sql),
-  ])
+  // versi dibaca lebih dulu: simpan orang lain di sela ini membuat versinya basi (409), bukan tertimpa
+  const last = await repo.lastChange(sql)
+  const [map, roles, counts] = await Promise.all([loadAccessMap(sql), loadRoles(sql), repo.userCounts()])
   return {
     roles: roles.map((r) => ({
       id: r.id,
@@ -56,7 +57,6 @@ export async function get(canEdit: boolean): Promise<AccessData> {
       fullAccess: map[r.id]?.fullAccess ?? false,
       homeKey: map[r.id]?.homeKey ?? 'live',
       userCount: counts[r.id] ?? 0,
-      usedBy: usedBy[r.id] ?? 0,
       keys: accessKeysOf(map, r.id),
     })),
     catalog: [...ACCESS_CATALOG],
@@ -85,6 +85,20 @@ async function announce(): Promise<void> {
   await withTimeout(publishUiAll({ type: 'site_changed', data: { kind: 'access' } }), 'kirim event')
 }
 
+/** Data yang dilihat pengguna harus masih yang terakhir. Panggil sesudah role dikunci. */
+async function assertFresh(tx: Tx, version: number): Promise<void> {
+  const last = await repo.lastChange(tx)
+  if (last.version === version) return
+  throw new AppError(
+    409,
+    'ACCESS_STALE',
+    tr(
+      'Hak akses baru saja diubah {0}. Muat ulang untuk melihat versi terbaru.',
+      last.byName ?? tr('pengguna lain'),
+    ),
+  )
+}
+
 /**
  * Simpan hak akses dengan cek versi: versi beda = 409 (tidak menimpa perubahan orang lain).
  * Tanpa perubahan: tidak menulis apa pun.
@@ -92,17 +106,7 @@ async function announce(): Promise<void> {
 export async function save(input: SaveAccessInput, actor: string): Promise<AccessData> {
   const changes: RoleChange[] = await core().begin(async (tx) => {
     await repo.lockRoles(tx)
-    const last = await repo.lastChange(tx)
-    if (last.version !== input.version) {
-      throw new AppError(
-        409,
-        'ACCESS_STALE',
-        tr(
-          'Hak akses baru saja diubah {0}. Muat ulang untuk melihat versi terbaru.',
-          last.byName ?? tr('pengguna lain'),
-        ),
-      )
-    }
+    await assertFresh(tx, input.version)
     const current = await loadAccessMap(tx)
     const customName = new Map((await loadRoles(tx)).filter((r) => !r.isBuiltin).map((r) => [r.id, r.name]))
     const result = validateAccessSave(current, input.roles, PAGE_KEYS)
@@ -140,15 +144,20 @@ export async function save(input: SaveAccessInput, actor: string): Promise<Acces
 
 type RoleFields = CreateRoleInput
 
-function auditRole(tx: Tx, action: AccessAction, id: RoleId, role: RoleFields, actor: string): Promise<void> {
-  const { name, baseRole, keys, homeKey } = role
+function auditRole(
+  tx: Tx,
+  action: AccessAction,
+  id: RoleId,
+  role: RoleFields & Partial<Pick<RoleEdit, 'previousName' | 'previousBaseRole'>>,
+  actor: string,
+): Promise<void> {
   return insertCoreAudit(tx, {
     siteId: null,
     actor,
     action,
     entity: 'role',
     entityId: id,
-    data: { name, baseRole, keys, homeKey },
+    data: role,
   })
 }
 
@@ -205,14 +214,23 @@ export async function createRole(input: CreateRoleInput, actor: string): Promise
   return get(true)
 }
 
-/** Ganti nama dan role dasar. Menu dan halaman awal lewat `save()`. Tanpa perubahan: tidak menulis apa pun. */
-export async function updateRole(id: RoleId, input: UpdateRoleInput, actor: string): Promise<AccessData> {
+/**
+ * Ganti nama dan role dasar, dengan cek versi seperti `save()`. Menu dan halaman awal lewat `save()`.
+ * Tanpa perubahan: tidak menulis apa pun.
+ */
+export async function updateRole(
+  id: RoleId,
+  { version, ...input }: UpdateRoleInput,
+  actor: string,
+): Promise<AccessData> {
   const changed = await withUniqueName(input.name, () =>
     core().begin(async (tx) => {
       const role = await lockCustomRole(tx, id)
+      await assertFresh(tx, version)
       if (role.name === input.name && role.baseRole === input.baseRole) return false
       await repo.updateRole(tx, { ...input, id, actor })
-      await auditRole(tx, 'role_update', id, { ...role, ...input }, actor)
+      const previous = { previousName: role.name, previousBaseRole: role.baseRole }
+      await auditRole(tx, 'role_update', id, { ...role, ...input, ...previous }, actor)
       return true
     }),
   )
@@ -247,12 +265,21 @@ export async function deleteRole(id: RoleId, actor: string): Promise<AccessData>
 
 export async function history(): Promise<AccessHistoryItem[]> {
   const rows = await repo.listHistory(HISTORY_LIMIT)
-  return rows.map((r) => ({
-    id: r.id,
-    at: r.ts.toISOString(),
-    by: r.byName,
-    action: r.action,
-    roleName: r.data.name ?? null,
-    changes: r.data.changes ?? [],
+  return rows.map(({ id, ts, byName, action, data }) => ({
+    id,
+    at: ts.toISOString(),
+    by: byName,
+    action,
+    roleName: data.name ?? null,
+    roleEdit:
+      data.name && data.baseRole && data.previousName && data.previousBaseRole
+        ? {
+            name: data.name,
+            baseRole: data.baseRole,
+            previousName: data.previousName,
+            previousBaseRole: data.previousBaseRole,
+          }
+        : null,
+    changes: data.changes ?? [],
   }))
 }

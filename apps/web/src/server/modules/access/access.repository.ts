@@ -6,6 +6,7 @@ import {
   type AccessKey,
   type CustomBaseRole,
   type RoleChange,
+  type RoleEdit,
   type RoleId,
 } from '@fms/shared'
 import { core } from '../../core-db'
@@ -82,7 +83,7 @@ type HistoryRow = {
   ts: Date
   byName: string | null
   action: AccessAction
-  data: { changes?: RoleChange[]; name?: string }
+  data: { changes?: RoleChange[] } & Partial<RoleEdit>
 }
 
 export async function listHistory(limit: number): Promise<HistoryRow[]> {

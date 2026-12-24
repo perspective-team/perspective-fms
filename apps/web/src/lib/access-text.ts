@@ -7,6 +7,7 @@ import {
   type AccessKey,
   accessLockedTo,
   type RoleChange,
+  type RoleEdit,
   type RoleId,
 } from '@fms/shared'
 import { tr } from '@/lib/i18n'
@@ -43,13 +44,27 @@ export function changeText(c: RoleChange & { homeAuto?: boolean }): string {
   return `${roleLabel(c.roleId, c.roleName)}: ${body}`
 }
 
-/** Baris riwayat: satu kalimat untuk aksi role, satu per role untuk perubahan menu. */
-export function historyLines(h: Pick<AccessHistoryItem, 'action' | 'roleName' | 'changes'>): string[] {
+function roleEditLines(e: RoleEdit): string[] {
+  const lines: string[] = []
+  if (e.name !== e.previousName) lines.push(tr('Role {0} ganti nama jadi {1}', e.previousName, e.name))
+  if (e.baseRole !== e.previousBaseRole)
+    lines.push(
+      tr('Role dasar {0}: dari {1} jadi {2}', e.name, roleLabel(e.previousBaseRole), roleLabel(e.baseRole)),
+    )
+  return lines
+}
+
+/** Baris riwayat: satu kalimat untuk aksi role (ubah role: satu per isian), satu per role untuk perubahan menu. */
+export function historyLines(
+  h: Pick<AccessHistoryItem, 'action' | 'roleName' | 'roleEdit' | 'changes'>,
+): string[] {
   switch (h.action) {
     case 'role_create':
       return [tr('Role {0} dibuat', h.roleName ?? '')]
     case 'role_update':
-      return [tr('Role {0} diubah nama atau role dasarnya', h.roleName ?? '')]
+      return h.roleEdit
+        ? roleEditLines(h.roleEdit)
+        : [tr('Role {0} diubah nama atau role dasarnya', h.roleName ?? '')]
     case 'role_delete':
       return [tr('Role {0} dihapus', h.roleName ?? '')]
     case 'access_update':

@@ -154,6 +154,8 @@ export const EN: Record<string, string> = {
   'Role {0} disimpan': 'Role {0} saved',
   'Role {0} dihapus': 'Role {0} deleted',
   'Role {0} diubah nama atau role dasarnya': 'Name or base role of {0} changed',
+  'Role {0} ganti nama jadi {1}': 'Role {0} renamed to {1}',
+  'Role dasar {0}: dari {1} jadi {2}': 'Base role of {0}: from {1} to {2}',
   'Role belum tersimpan. Coba lagi.': 'The role was not saved. Try again.',
   'Role belum terhapus. Coba lagi.': 'The role was not deleted. Try again.',
   'Hapus role {0}?': 'Delete role {0}?',

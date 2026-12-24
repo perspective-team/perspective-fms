@@ -290,8 +290,6 @@ export type AccessRoleData = {
   homeKey: AccessKey
   /** akun aktif dengan akses aktif di site ini */
   userCount: number
-  /** akun yang memakai role ini di semua site, termasuk akses nonaktif: selama ada, role tidak bisa dihapus */
-  usedBy: number
   keys: AccessKey[]
 }
 export type AccessData = {
@@ -305,6 +303,13 @@ export type AccessData = {
 /** Aksi `core.audit_log` yang menaikkan versi hak akses. */
 export const ACCESS_ACTIONS = ['access_update', 'role_create', 'role_update', 'role_delete'] as const
 export type AccessAction = (typeof ACCESS_ACTIONS)[number]
+/** Isi audit `role_update`: nilai baru dan nilai sebelumnya. */
+export type RoleEdit = {
+  name: string
+  baseRole: CustomBaseRole
+  previousName: string
+  previousBaseRole: CustomBaseRole
+}
 export type AccessHistoryItem = {
   id: number
   at: string
@@ -312,5 +317,7 @@ export type AccessHistoryItem = {
   action: AccessAction
   /** diisi untuk aksi `role_*`: nama role saat itu */
   roleName: string | null
+  /** cuma `role_update`; null untuk catatan lama yang tidak menyimpan nilai sebelumnya */
+  roleEdit: RoleEdit | null
   changes: RoleChange[]
 }
