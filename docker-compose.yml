@@ -4,9 +4,15 @@
 #   make up-prod -> sama, tapi image app di-pull dari GHCR (dibuat GitHub Actions), tanpa build
 name: perspective-fms
 
-# database site aktif: `make site` mengisi APP_DB (fms_wbn, fms_mbma, ...) dan FMS_SITE di .env. Kosong = POSTGRES_DB
+# satu database fms_app, satu schema dan akun per site. FMS_SITE dan password di .env ditulis scripts/site-db.sh
 x-app-env: &app-env
-  DATABASE_URL: postgres://${POSTGRES_USER:-fms}:${POSTGRES_PASSWORD:-fms_dev_pw}@db:5432/${APP_DB:-${POSTGRES_DB:-fms}}?sslmode=disable
+  FMS_DB_HOST: db
+  FMS_DB_PORT: 5432
+  FMS_DB_NAME: ${FMS_DB_NAME:-fms_app}
+  # password site aktif: mapconv tidak memuat .env
+  FMS_DB_PASSWORD: ${FMS_DB_PASSWORD:-}
+  # password superuser tidak ikut masuk lewat env_file
+  POSTGRES_PASSWORD: ""
   FMS_SITE: ${FMS_SITE:-}
   # merek (nama + logo) di data/brands; kosong = brand.profile site.json, lalu btp
   FMS_BRAND: ${FMS_BRAND:-}

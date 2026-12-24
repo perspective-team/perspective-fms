@@ -22,9 +22,9 @@ BEGIN
   IF bad IS NOT NULL THEN
     RAISE EXCEPTION 'username sama dengan akun di core: %. Ditulis di SAME berarti orang yang sama: password dari core yang '
       'dipakai, dan dia bisa login ke kedua site. Kalau salah satunya developer yang aktif, dia jadi developer di SEMUA site. '
-      'Kalau memang orang yang sama, jalankan: SAME=% scripts/site-db.sh import % %',
-      bad, quote_literal(concat_ws(' ', VARIADIC same || ids))
-        || CASE WHEN current_setting('fms.roles') = 'core' THEN ' ROLES=core' ELSE '' END, s, current_setting('fms.from');
+      'Kalau memang orang yang sama, jalankan: make site-import SITE=% FROM=% SAME="%"%',
+      bad, s, current_setting('fms.from'), concat_ws(' ', VARIADIC same || ids),
+      CASE WHEN current_setting('fms.roles') = 'core' THEN ' ROLES=core' ELSE '' END;
   END IF;
 
   -- `role` di sini tabel lama site itu, belum punya admin_pusat: menu role itu di core tidak disentuh dan tidak dibandingkan

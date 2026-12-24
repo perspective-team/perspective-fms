@@ -6,6 +6,9 @@
 #                                   histori). Aman diulang
 #   scripts/site-db.sh import <site> <db lama>   salin database lama (satu database per site) ke schema site, tanpa seed.
 #                                   SAME="budi": orang yang sama dengan budi di core, bisa login ke kedua site. ROLES=core: pakai menu role di core
+#   scripts/site-db.sh active       cetak site aktif (FMS_SITE di .env), gagal dengan perintah berikutnya kalau belum terdaftar
+#   scripts/site-db.sh activate <site>   jadikan site aktif di .env. App tidak disentuh: pindah site lewat scripts/site.sh
+#   scripts/site-db.sh ensure-site  laptop: belum ada site sama sekali, buat FMS_SITE (atau bka) kosong. Lalu sama dengan active
 #   scripts/site-db.sh maps <site>  pindahkan peta upload lama ke folder site. Dipanggil import, aman diulang
 # Butuh Docker dan bash saja. Seed: pnpm kalau ada node_modules (laptop), selain itu image worker (server). Service db harus sudah nyala.
 # FMS_ENV_FILE mengganti .env. Password akun database dibuat di sini dan cuma lewat stdin atau env.
@@ -49,6 +52,7 @@ envset() {
 # urutan sama dengan compose: variabel shell menang atas .env
 PGUSER_=${POSTGRES_USER:-$(envget POSTGRES_USER)}; PGUSER_=${PGUSER_:-fms}
 PGPASS_=${POSTGRES_PASSWORD:-$(envget POSTGRES_PASSWORD)}; PGPASS_=${PGPASS_:-fms_dev_pw}
+PGDB_=${POSTGRES_DB:-$(envget POSTGRES_DB)}; PGDB_=${PGDB_:-fms}
 PGPORT_=${POSTGRES_PORT:-$(envget POSTGRES_PORT)}; PGPORT_=${PGPORT_:-5433}
 PROFILES=$(sed -n "s/^export const SITE_PROFILES = \[\(.*\)\] as const/\1/p" packages/shared/src/site-profile.ts | tr -d "'" | tr ',' ' ')
 
@@ -104,6 +108,12 @@ run_dbmate() {
     -e DATABASE_URL -e DBMATE_MIGRATIONS_DIR migrate --wait "${3:-migrate}" </dev/null
 }
 
+# FMS_DB_PASSWORD: salinan untuk mapconv, yang tidak memuat .env
+activate() {
+  envset FMS_SITE "$1"
+  envset FMS_DB_PASSWORD "$(envget "$(pw_key "$1")")"
+}
+
 migrate_core() {
   STEP=core
   echo "== core"
@@ -123,6 +133,8 @@ SELECT format('CREATE SCHEMA IF NOT EXISTS %I AUTHORIZATION %I', :'site', 'fms_s
 SQL
   run_dbmate "$(site_url "$1")" /db/migrations
   db_psql "$DB" -1 -v site="$1" -f - <infra/db/site-link.sql >/dev/null
+  # password site aktif bisa baru dibuat ulang di atas
+  [ "$(envget FMS_SITE)" != "$1" ] || activate "$1"
   STEP=
 }
 
@@ -131,11 +143,75 @@ sites() { q "SELECT id FROM core.site ORDER BY sort, id"; }
 # as_site <site> <sql>: jalan sebagai akun site.
 as_site() { dc exec -T db psql -q -v ON_ERROR_STOP=1 -U "fms_site_$1" -d "$DB" -tAc "$2" </dev/null; }
 
-# sudah di-seed = ada baris profil site dan unit (seed yang gagal di tengah tidak menulisnya).
-# Superuser tidak pernah SELECT dari objek milik site: isinya bisa view dengan fungsi buatan akun itu
-seeded() {
-  [ "$(as_site "$1" \
-    "SELECT EXISTS (SELECT 1 FROM $1.site_setting WHERE key = 'site_profile') AND EXISTS (SELECT 1 FROM $1.unit)")" = t ]
+# Impor dan seed menghapus isi yang ada, jadi cuma boleh kalau pasti kosong: gagal memeriksa dianggap berisi. Data yang
+# diisi orang selalu punya baris di salah satu tabel ini. Superuser tidak pernah SELECT dari objek milik site: isinya
+# bisa view dengan fungsi buatan akun itu
+berisi() {
+  [ "$(q "SELECT to_regnamespace('$1') IS NULL")" != t ] || return 1
+  [ "$(as_site "$1" "SELECT EXISTS (SELECT 1 FROM $1.unit) OR EXISTS (SELECT 1 FROM $1.site_setting)
+    OR EXISTS (SELECT 1 FROM $1.audit_log)")" != f ]
+}
+
+# profil_lama <db lama>: id site di dalamnya
+profil_lama() {
+  db_psql "$1" -tAc "SELECT coalesce((SELECT value->>'id' FROM public.site_setting WHERE key = 'site_profile'), 'bka')" </dev/null
+}
+
+# Baris "<site> <db>" per database lama (satu database per site) yang site-nya belum terdaftar.
+# `|| return`: set -e tidak berlaku di dalam $(...), dan gagal memeriksa tidak boleh terbaca "tidak ada data lama"
+database_lama() {
+  local dbs db ada id terdaftar
+  terdaftar=$(sites) || return 1
+  dbs=$(q "SELECT datname FROM pg_database WHERE (datname = '$PGDB_' OR starts_with(datname, '${PGDB_}_'))
+    AND datname <> '$DB' AND datallowconn ORDER BY datname") || return 1
+  for db in $dbs; do
+    ada=$(db_psql "$db" -tAc "SELECT CASE WHEN to_regclass('public.app_user') IS NULL THEN 'bukan'
+      WHEN to_regclass('public.site_setting') IS NULL THEN 'bka' ELSE 'profil' END" </dev/null) || return 1
+    case "$ada" in
+      bukan) continue ;;
+      bka) id=bka ;; # sebelum ada profil site
+      *) id=$(profil_lama "$db") || return 1 ;;
+    esac
+    grep -qxF "$id" <<<"$terdaftar" || echo "$id $db"
+  done
+}
+perintah_impor() { while read -r id db; do echo "  make site-import SITE=$id FROM=$db"; done; }
+
+# active: site di .env, kalau memang terdaftar. App yang jalan tanpa ini membuka site yang tidak ada
+active() {
+  local aktif ada lama
+  aktif=$(envget FMS_SITE)
+  ada=$(sites) || return 1
+  if [ -n "$aktif" ] && grep -qxF "$aktif" <<<"$ada"; then
+    echo "$aktif"
+    return
+  fi
+  lama=$(database_lama) || return 1
+  {
+    if [ -n "$aktif" ]; then echo "Site $aktif (FMS_SITE di $ENV_FILE) belum ada di database $DB."; else echo "Belum ada site aktif."; fi
+    if [ -n "$lama" ]; then
+      echo "Ada database lama yang belum diimpor. Jalankan:"
+      perintah_impor <<<"$lama"
+    else
+      echo "Buat site baru: make site-add SITE=${aktif:-<id>}   (pilihan:$(printf ' %s' $PROFILES))"
+    fi
+    if [ -n "$ada" ]; then echo "Atau pakai site yang sudah ada ($(echo $ada)): make site SITE=<id>, di server make site-prod SITE=<id>"; fi
+  } >&2
+  return 1
+}
+
+ensure_site() {
+  local ada lama id
+  ada=$(sites)
+  lama=$(database_lama)
+  if [ -z "$ada" ] && [ -z "$lama" ]; then
+    id=$(envget FMS_SITE)
+    id=${id:-bka}
+    cek_id "$id"
+    SEED=0 add_site "$id"
+    echo "Site $id dibuat kosong. Isi dengan make seed."
+  fi
+  active >/dev/null
 }
 
 # Seed mengosongkan tabel, dan nilai yang tidak dikirim diambilnya sendiri dari .env repo: semua alamat disebut di sini.
@@ -167,26 +243,31 @@ seed_site() {
 site_json() { if [ "$1" = bka ]; then cat data/master/site.json; else cat "data/profiles/$1/site.json"; fi; }
 
 add_site() {
-  local sitejson
+  local sitejson lama
   sitejson=$(site_json "$1")
+  if [ "${SEED:-}" != 0 ]; then
+    lama=$(database_lama)
+    lama=$(grep "^$1 " <<<"$lama" || true)
+    if [ -n "$lama" ]; then
+      echo "Data lama site $1 belum diimpor, jadi site ini tidak diisi data baru. Jalankan:" >&2
+      perintah_impor <<<"$lama" >&2
+      exit 1
+    fi
+  fi
   migrate_site "$1"
   STEP="site $1"
   # terakhir: site yang gagal di tengah tidak terdaftar, jadi tidak ikut `migrate` dan `add` tinggal diulang
   db_psql "$DB" -v site="$1" -v sitejson="$sitejson" -f - <infra/db/site-register.sql
-  if [ "${SEED:-}" != 0 ] && ! seeded "$1"; then seed_site "$1"; fi
+  if [ "${SEED:-}" != 0 ]; then
+    if berisi "$1"; then echo "== site $1 sudah berisi data, tidak di-seed"; else seed_site "$1"; fi
+  fi
+  # sesudah seed: seed yang gagal tidak meninggalkan site kosong sebagai site aktif
+  [ -n "$(envget FMS_SITE)" ] || activate "$1"
   STEP=
 }
 
 # versi migrasi terakhir sebelum fms_app: database lama harus sudah sampai sini
 LEGACY_LAST=20261214000100
-
-# Impor menghapus schema yang ada, jadi cuma boleh kalau pasti kosong: gagal memeriksa dianggap berisi.
-# Lebih ketat dari `seeded`: data yang diisi orang selalu punya baris di salah satu tabel ini
-berisi() {
-  [ "$(q "SELECT to_regnamespace('$1') IS NULL")" != t ] || return 1
-  [ "$(as_site "$1" "SELECT EXISTS (SELECT 1 FROM $1.unit) OR EXISTS (SELECT 1 FROM $1.site_setting)
-    OR EXISTS (SELECT 1 FROM $1.audit_log)")" != f ]
-}
 
 # Peta upload dari sebelum ada folder per site: akar folder/volume ke subfolder site. Aman diulang, folder yang sudah
 # ada tidak ditimpa
@@ -208,15 +289,19 @@ move_maps() {
   fi
 }
 
-maps_site() {
+cek_terdaftar() {
   [ "$(q "SELECT count(*) FROM core.site WHERE id = '$1'")" = 1 ] || { echo "site $1 belum terdaftar" >&2; exit 1; }
+}
+
+maps_site() {
+  cek_terdaftar "$1"
   move_maps "$1" || { echo "Peta upload site $1 belum pindah semua." >&2; exit 1; }
   echo "Peta upload site $1 beres."
 }
 
 # import_site <site> <db lama>
 import_site() {
-  local id="$1" lama="$2" profil versi v kurang sitejson users counts n tulisan demo rc=0
+  local id="$1" lama="$2" profil versi v kurang sitejson users counts n tulisan demo peta= rc=0
   lama_q() { db_psql "$lama" -tAc "$1" </dev/null; }
   tolak() { echo "$1" >&2; exit 1; }
   cek_aplikasi() {
@@ -237,7 +322,7 @@ Di laptop, hentikan juga make dev."
   for v in $versi; do [ "$v" -gt "$LEGACY_LAST" ] || kurang="$kurang,('$v')"; done
   kurang=$(lama_q "SELECT string_agg(v, ' ') FROM (VALUES ${kurang#,}) x(v) WHERE v NOT IN (SELECT version FROM public.schema_migrations)")
   [ -z "$kurang" ] || tolak "$lama ketinggalan migrasi: $kurang. Jalankan dulu migrasi versi aplikasi lama"
-  profil=$(lama_q "SELECT coalesce((SELECT value->>'id' FROM public.site_setting WHERE key = 'site_profile'), 'bka')")
+  profil=$(profil_lama "$lama")
   [ "$profil" = "$id" ] || tolak "$lama berisi site $profil, bukan $id"
   if berisi "$id"; then tolak "site $id sudah berisi data (atau isinya tidak bisa diperiksa), impor dibatalkan.
 Kalau impor sebelumnya terputus, datanya sudah tersimpan. Lanjutkan: scripts/site-db.sh migrate, lalu scripts/site-db.sh maps $id"; fi
@@ -276,7 +361,10 @@ data, impornya sudah tersimpan. Lanjutkan: scripts/site-db.sh migrate, lalu scri
   [ "$rc" = 0 ] || exit "$rc"
   ULANG="Impornya sudah tersimpan. Lanjutkan: scripts/site-db.sh migrate, lalu scripts/site-db.sh maps $id"
 
-  if [ -z "$(envget FMS_SITE)" ] && ! move_maps "$id"; then
+  # peta masih di akar folder cuma sebelum ada folder per site: FMS_SITE belum pernah diisi, atau nama database tanpa site
+  if [ -z "$(envget FMS_SITE)" ] || [ "$lama" = "$PGDB_" ]; then peta=1; fi
+  [ -n "$(envget FMS_SITE)" ] || activate "$id"
+  if [ -n "$peta" ] && ! move_maps "$id"; then
     echo "PERHATIAN: peta upload belum pindah semua. Bereskan sebab di atas, lalu: scripts/site-db.sh maps $id" >&2
   fi
   migrate_site "$id"
@@ -320,12 +408,19 @@ case "${1:-}" in
     cek_id "${2:-}"
     import_site "$2" "${3:-}"
     ;;
+  active) active ;;
+  activate)
+    cek_id "${2:-}"
+    cek_terdaftar "$2"
+    activate "$2"
+    ;;
+  ensure-site) ensure_site ;;
   maps)
     cek_id "${2:-}"
     maps_site "$2"
     ;;
   *)
-    echo "perintah tidak dikenal: ${1:-} (pakai: migrate, status, add <site>, import <site> <db lama>, maps <site>)" >&2
+    echo "perintah tidak dikenal: ${1:-} (pakai: migrate, status, add <site>, import <site> <db lama>, active, activate <site>, ensure-site, maps <site>)" >&2
     exit 1
     ;;
 esac
