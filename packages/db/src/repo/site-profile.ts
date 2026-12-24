@@ -1,6 +1,7 @@
 /**
  * Profil site aktif (site_setting key `site_profile`, docs: packages/shared/src/site-profile.ts).
- * `applySiteProfile` memasang profil + zona waktu site di proses ini; dipanggil seed, worker, simulator, web.
+ * `applySiteProfile` memasang profil + zona waktu site di proses ini; dipanggil seed, worker, simulator.
+ * Web tidak memakainya: profil dan zona per request (`apps/web/src/server/site-context.ts`).
  */
 import { setSiteTimeZone } from '@fms/domain'
 import { resolveSiteProfileId, type SiteProfileId, siteProfileSettingSchema } from '@fms/shared'

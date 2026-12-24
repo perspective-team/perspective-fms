@@ -23,7 +23,7 @@ export const viewport: Viewport = {
 
 export default async function TabletPage() {
   await applyRequestSite()
-  // profil site (zona waktu site) ikut jadwal shift
+  // komponen server di luar handle(): jadwal shift disinkronkan di sini
   await syncShiftSchedule()
   return (
     <>

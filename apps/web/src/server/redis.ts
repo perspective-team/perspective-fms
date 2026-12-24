@@ -5,7 +5,11 @@ import { currentSite, perSite } from './site-context'
 const g = globalThis as unknown as { __fmsCoreRedis?: Redis }
 
 /** Koneksi Redis site yang sedang dikerjakan, untuk perintah biasa (bukan subscriber). Satu per site per proses. */
-export const redis: () => Redis = perSite('redis', () => createRedis('web', { db: currentSite().redisDb }))
+export const redis: () => Redis = perSite('redis', () => {
+  // ikut dibuka: di login pertama proses baru, pembatas login melewati koneksi yang belum tersambung
+  coreRedis()
+  return createRedis('web', { db: currentSite().redisDb })
+})
 
 /** Redis nomor 0: data yang berlaku untuk semua site (versi hak akses, pembatas login). Tanpa konteks site. */
 export function coreRedis(): Redis {

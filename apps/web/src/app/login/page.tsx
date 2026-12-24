@@ -25,7 +25,7 @@ export default async function LoginPage({ searchParams }: PageProps<'/login'>) {
   const sp = await searchParams
   const next =
     typeof sp.next === 'string' && sp.next.startsWith('/') && !sp.next.startsWith('//') ? sp.next : null
-  // profil site aktif (nama site, akun demo) bisa jadi halaman pertama sesudah web start
+  // komponen server di luar handle(): jadwal shift disinkronkan di sini, bisa jadi halaman pertama sesudah web start
   await syncShiftSchedule()
   const users = masterFiles.users()
   const demo = env().DEMO_PANEL_ENABLED

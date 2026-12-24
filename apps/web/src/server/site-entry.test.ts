@@ -39,9 +39,12 @@ describe('pintu masuk memasang site', () => {
     expect(routes.filter((f) => !/= handle\(|runWithSite\(/.test(read(f)))).toEqual([])
   })
 
-  it('tidak ada handler route telanjang di luar health dan tile', () => {
+  it('tiap method HTTP yang diekspor persis `= handle(`, kecuali health dan tile', () => {
+    const methods = /^export\b[^\n]*\b(?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\b[^\n]*/gm
     const bare = files('app/api').filter(
-      (f) => f.endsWith('/route.ts') && /^export async function (GET|POST|PUT|PATCH|DELETE)\b/m.test(read(f)),
+      (f) =>
+        f.endsWith('/route.ts') &&
+        (read(f).match(methods) ?? []).some((line) => !/^export const [A-Z]+ = handle\(/.test(line)),
     )
     expect(bare.sort()).toEqual(['app/api/health/route.ts', 'app/api/map/tiles/[id]/[z]/[x]/[y]/route.ts'])
   })

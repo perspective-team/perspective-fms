@@ -17,12 +17,16 @@ const createRedis = vi.fn((_name: string, { db }: { db: number }) => {
     sent.push([db, ch])
     return client
   }
-  const client = { publish, pipeline: () => client, exec: async () => [] }
+  const client = { status: 'connecting', publish, pipeline: () => client, exec: async () => [] }
+  setTimeout(() => {
+    client.status = 'ready'
+  }, 0)
   return client
 })
 vi.mock('@fms/shared/redis', () => ({ createRedis }))
 
 const { coreRedis, redis } = await import('./redis')
+const { readyRedis } = await import('./redis-ready')
 const { publishUi, publishUiAll, sendSim } = await import('./ops')
 const { runWithSite } = await import('./site-context')
 
@@ -47,16 +51,26 @@ afterEach(() => {
   setTestSite(TEST_SITE)
 })
 
-it('redis(): site beda dapat koneksi beda, nomor sesuai redisDb', () => {
+it('redis(): site beda dapat koneksi beda, nomor sesuai redisDb, dan nomor 0 ikut dibuka', () => {
   const a = runWithSite(WBN, redis)
   const b = runWithSite(MBMA, redis)
   expect(a).not.toBe(b)
   expect(runWithSite(WBN, redis)).toBe(a)
-  expect(createRedis.mock.calls.map((c) => c[1])).toEqual([{ db: 1 }, { db: 2 }])
+  expect(createRedis.mock.calls.map((c) => c[1])).toEqual([{ db: 0 }, { db: 1 }, { db: 2 }])
   expect(() => redis()).toThrow(/site/i)
 })
 
+it('login pertama di proses baru: pembatas login tidak bertemu koneksi yang baru dibuka', async () => {
+  const g = globalThis as { __fmsCoreRedis?: unknown; __fmsPerSite?: Map<string, unknown> }
+  g.__fmsCoreRedis = undefined
+  g.__fmsPerSite?.clear()
+  runWithSite(WBN, redis) // handle() membaca versi jadwal shift lebih dulu
+  await new Promise((r) => setTimeout(r, 5))
+  expect(readyRedis(coreRedis())).not.toBeNull()
+})
+
 it('coreRedis(): satu koneksi nomor 0, tanpa konteks site', () => {
+  ;(globalThis as { __fmsCoreRedis?: unknown }).__fmsCoreRedis = undefined
   createRedis.mockClear()
   expect(coreRedis()).toBe(coreRedis())
   expect(createRedis.mock.calls.map((c) => c[1])).toEqual([{ db: 0 }])

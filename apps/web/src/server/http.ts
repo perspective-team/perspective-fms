@@ -74,7 +74,7 @@ export function toErrorResponse(err: unknown): NextResponse {
   return fail(
     500,
     'INTERNAL',
-    'Terjadi kesalahan di server. Coba lagi sebentar lagi, kalau masih gagal hubungi admin.',
+    tr('Terjadi kesalahan di server. Coba lagi sebentar lagi, kalau masih gagal hubungi admin.'),
   )
 }
 

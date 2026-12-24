@@ -28,7 +28,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   if (!user) redirect('/login')
   const access = await getRoleAccess()
   const items = menuFor(access, user.role)
-  // komponen server di luar handle(): jadwal shift + profil site disinkronkan di sini (SSR TopBar + halaman)
+  // komponen server di luar handle(): jadwal shift disinkronkan di sini (SSR TopBar + halaman)
   const schedule = await syncShiftSchedule()
   const cfg = loadSiteConfig()
   const scheduleWire = scheduleToWire(trimSchedule(schedule, await siteNow()))

@@ -63,8 +63,8 @@ type ProfileHolder = typeof globalThis & {
 }
 
 /**
- * Pasang profil site proses ini. Seed, worker, dan simulator memasang site di `FMS_SITE` saat start, web dari DB
- * (semua lewat `applySiteProfile` di @fms/db, yang juga memasang zona waktu site).
+ * Pasang profil site proses ini. Seed, worker, dan simulator memasang site di `FMS_SITE` saat start, lewat
+ * `applySiteProfile` di @fms/db yang juga memasang zona waktu site. Web memakai `setSiteProfileResolver`.
  */
 export function setActiveSiteProfile(id: SiteProfileId): void {
   ;(globalThis as ProfileHolder).__fmsSiteProfile = id
