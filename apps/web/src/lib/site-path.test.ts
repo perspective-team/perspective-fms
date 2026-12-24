@@ -14,6 +14,9 @@ describe('alamat per site', () => {
     expect(splitSite('/')).toEqual({ site: null, path: '/' })
     expect(splitSite('/MBMA/live').site).toBeNull()
     expect(splitSite('//evil.com').site).toBeNull()
+    // `//evil.com` dan `/\\evil.com` dibaca browser sebagai alamat host lain
+    for (const p of ['/mbma//evil.com', '/mbma/\\evil.com', '/mbma/\\/evil.com'])
+      expect(splitSite(p), p).toEqual({ site: 'mbma', path: '/evil.com' })
   })
 
   it('withSite', () => {
@@ -46,6 +49,7 @@ describe('alamat per site', () => {
   it('stripSite', () => {
     expect(stripSite('/mbma/live')).toBe('/live')
     expect(stripSite('/live')).toBe('/live')
+    expect(stripSite('/mbma//evil.com')).toBe('/evil.com')
   })
 
   it('sitePath dan siteKey: site dari alamat tab, tanpa window apa adanya', () => {

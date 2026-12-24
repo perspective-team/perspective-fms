@@ -20,14 +20,14 @@ function stripComments(code: string): string {
 /** Alamat `/api` yang bukan argumen langsung `api()`, `post()` (tur demo), `sitePath()`, atau `path()` (useSitePath). */
 function rawApi(code: string): string[] {
   return [...code.matchAll(/(['"`])(\/api\/[^'"`]*)/g)]
-    .filter((m) => !/(?:\b(?:api|post|sitePath|path)|[^=]>)\(\s*$/.test(code.slice(0, m.index)))
+    .filter((m) => !/(?<![.\w$])(?:api|post|sitePath|path)(?:<[^()]*>)?\(\s*$/.test(code.slice(0, m.index)))
     .map((m) => m[2] as string)
     .filter((url) => !isGlobalPath(url))
 }
 
 /** `sitePath()` di atribut yang dirender: di server tanpa awalan, jadi beda dengan browser. */
 function unsafeAttr(code: string): string[] {
-  return [...code.matchAll(/\b(?:href|src)=\{[^}\n]*\bsitePath\(/g)].map((m) => m[0])
+  return [...code.matchAll(/\b(?:href|src)=\{(?:[^{}]|\{[^{}]*\}|\{)*?\bsitePath\(/g)].map((m) => m[0])
 }
 
 /** Alamat disimpan dulu, awalan dipasang pemakainya: `api()`, atau OperatorAvatar untuk foto. */
@@ -86,6 +86,9 @@ describe('semua alamat klien lewat helper site', () => {
       'tiles: [`/api/map/tiles/1`]',
       "const url = '/api/x'",
       "() => ('/api/x')",
+      "foo.post('/api/x')",
+      "foo.api<{ a: string }>('/api/x')",
+      "other<{ a: string }>('/api/x')",
     ])
       expect(rawApi(code), code).toHaveLength(1)
     for (const code of [
@@ -96,6 +99,11 @@ describe('semua alamat klien lewat helper site', () => {
       "fetch('/api/auth/me')",
     ])
       expect(rawApi(code), code).toEqual([])
-    expect(unsafeAttr("<img src={sitePath('/api/x')} />")).toHaveLength(1)
+    for (const code of [
+      "<img src={sitePath('/api/x')} />",
+      "<img\n  src={\n    photo({ a }) ?? sitePath('/api/x')\n  }\n/>",
+    ])
+      expect(unsafeAttr(code), code).toHaveLength(1)
+    expect(unsafeAttr("<a href={path('/api/x')} onClick={() => fetch(sitePath('/api/x'))}>")).toEqual([])
   })
 })

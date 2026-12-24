@@ -2,7 +2,7 @@
 
 import type { Route } from 'next'
 import { usePathname, useRouter } from 'next/navigation'
-import { useMemo } from 'react'
+import { useCallback, useMemo } from 'react'
 import { splitSite, stripSite, withSite } from './site-path'
 
 /** Site di alamat, sama di server dan browser. null = alamat tanpa awalan. */
@@ -18,7 +18,7 @@ export function useSitePathname(): string {
 /** Untuk `href` dan `src` yang ikut dirender di server, supaya HTML server sama dengan browser. */
 export function useSitePath(): (path: string) => string {
   const site = useSiteId()
-  return (path) => withSite(site, path)
+  return useCallback((path: string) => withSite(site, path), [site])
 }
 
 /** `useRouter()` dengan awalan site: `push('/live')` ke `/mbma/live`. Stabil, dipakai di dependensi effect. */

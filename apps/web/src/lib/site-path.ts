@@ -28,7 +28,8 @@ export function isGlobalPath(path: string): boolean {
 export function splitSite(pathname: string): { site: string | null; path: string } {
   const [, site = '', rest = ''] = /^\/([^/?#]+)(.*)$/.exec(pathname) ?? []
   if (!SITE_ID_RE.test(site) || RESERVED_SITE_IDS.includes(site)) return { site: null, path: pathname }
-  return { site, path: rest.startsWith('/') ? rest : `/${rest}` }
+  // satu `/` di depan: sisa `//host` atau `/\host` dibaca browser sebagai alamat host lain
+  return { site, path: rest.replace(/^[/\\]*/, '/') }
 }
 
 /** Alamat luar, relatif (`?tab=x`), global, atau yang sudah berawalan site tidak diubah. */
