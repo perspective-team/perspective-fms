@@ -27,12 +27,12 @@ const map: AccessMap = {
   manager: role(['overview', 'reports']),
   maintenance: role(['maintenance']),
   admin: { fullAccess: true, homeKey: 'live', keys: [] },
-  admin_pusat: { fullAccess: true, homeKey: 'live', keys: [] },
+  central_admin: { fullAccess: true, homeKey: 'live', keys: [] },
   developer: { fullAccess: true, homeKey: 'live', keys: [] },
   owner: role(['live', 'alerts']),
   c_1: role(['live']),
 }
-const who = (id: BuiltinRole) => ({ role: id, baseRole: id === 'admin_pusat' ? 'admin' : id }) as const
+const who = (id: BuiltinRole) => ({ role: id, baseRole: id === 'central_admin' ? 'admin' : id }) as const
 
 describe('filter SSE per role', () => {
   it('role custom berdasar safety menerima alert safety, tidak menerima alert maintenance', () => {
@@ -56,7 +56,7 @@ describe('filter SSE per role', () => {
   })
   it('developer, admin pusat, dan owner melihat semua alert seperti admin', () => {
     expect(filterForRole(alert(['dispatcher']), who('developer'), map)).toBe(true)
-    expect(filterForRole(alert(['dispatcher']), who('admin_pusat'), map)).toBe(true)
+    expect(filterForRole(alert(['dispatcher']), who('central_admin'), map)).toBe(true)
     expect(filterForRole(alert(['dispatcher']), who('owner'), map)).toBe(true)
   })
   it('posisi unit, jam, dan KPI diteruskan ke semua role', () => {

@@ -30,6 +30,8 @@ function defaultBlocks(): string[] {
 
 async function shadowTables(sql: Db) {
   await sql`CREATE TEMP TABLE role (LIKE core.role INCLUDING ALL)`
+  // blok lama masih memakai id admin_pusat, CHECK di DB cuma menerima id yang sekarang
+  await sql`ALTER TABLE pg_temp.role DROP CONSTRAINT role_base_role_check`
   await sql`CREATE TEMP TABLE role_access (LIKE core.role_access INCLUDING ALL)`
   for (const b of defaultBlocks()) await sql.unsafe(b)
 }
@@ -51,7 +53,7 @@ describe.skipIf(skip)('hak akses di DB', () => {
         id,
         name: ROLE_NAMES[id],
         sort: i + 1,
-        baseRole: id === 'admin_pusat' ? 'admin' : id,
+        baseRole: id === 'central_admin' ? 'admin' : id,
         isBuiltin: true,
       })),
     )
@@ -83,7 +85,7 @@ describe.skipIf(skip)('hak akses di DB', () => {
       'c_1',
       'maintenance',
       'admin',
-      'admin_pusat',
+      'central_admin',
       'developer',
       'owner',
     ])
@@ -98,7 +100,7 @@ describe.skipIf(skip)('hak akses di DB', () => {
       return loadRoles(sql)
     })
     const pick = (id: string) => roles.find((r) => r.id === id)
-    expect(pick('admin_pusat')).toMatchObject({ baseRole: 'admin', isBuiltin: true })
+    expect(pick('central_admin')).toMatchObject({ baseRole: 'admin', isBuiltin: true })
     expect(pick('c_uji_db')).toEqual({
       id: 'c_uji_db',
       name: 'Pengawas',

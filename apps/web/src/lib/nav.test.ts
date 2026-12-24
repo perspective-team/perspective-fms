@@ -12,11 +12,11 @@ function withSafety(entry: AccessMap['safety']): AccessMap {
 describe('admin pusat bawaan users.json', () => {
   it('semua menu kecuali Log aktivitas, tanpa akun bawaan', () => {
     const users = masterFiles.users()
-    expect(users.role_access.admin_pusat).toEqual({
+    expect(users.role_access.central_admin).toEqual({
       home: 'live',
       keys: ACCESS_KEYS.filter((k) => k !== 'activity'),
     })
-    expect(users.users.some((u) => u.role === 'admin_pusat')).toBe(false)
+    expect(users.users.some((u) => u.role === 'central_admin')).toBe(false)
   })
 })
 

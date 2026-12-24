@@ -133,7 +133,7 @@
         "access"
       ]
     },
-    "admin_pusat": {
+    "central_admin": {
       "home": "live",
       "keys": [
         "live",

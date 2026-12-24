@@ -44,7 +44,7 @@ const MAP = accessMapFromSeed({
   },
   maintenance: { home: 'maintenance', keys: ['live', 'alerts', 'maintenance', 'fuel', 'reports', 'master'] },
   admin: { home: 'live', keys: ACCESS_KEYS.filter((k) => k !== 'activity') },
-  admin_pusat: { home: 'live', keys: ACCESS_KEYS.filter((k) => k !== 'activity') },
+  central_admin: { home: 'live', keys: ACCESS_KEYS.filter((k) => k !== 'activity') },
   developer: { full_access: true, home: 'live' },
   owner: { home: 'overview', keys: ['live', 'overview', 'alerts'] },
 })
@@ -212,7 +212,7 @@ describe('validateAccessSave', () => {
 describe('seesAllAlerts', () => {
   it('admin, admin pusat, developer, dan owner', () => {
     expect(seesAllAlerts('admin')).toBe(true)
-    expect(seesAllAlerts('admin_pusat')).toBe(true)
+    expect(seesAllAlerts('central_admin')).toBe(true)
     expect(seesAllAlerts('developer')).toBe(true)
     expect(seesAllAlerts('owner')).toBe(true)
     expect(seesAllAlerts('dispatcher')).toBe(false)
@@ -228,6 +228,6 @@ describe('isReadOnlyRole', () => {
 
 describe('canManageRoles', () => {
   it('cuma admin pusat dan developer', () => {
-    expect(BUILTIN_ROLES.filter(canManageRoles)).toEqual(['admin_pusat', 'developer'])
+    expect(BUILTIN_ROLES.filter(canManageRoles)).toEqual(['central_admin', 'developer'])
   })
 })

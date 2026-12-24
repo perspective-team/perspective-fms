@@ -64,7 +64,7 @@ On first start the simulator fast-forwards from the start of the current shift. 
 | Guided tour (for video) | <http://localhost:3200/live?tour=1>                                                          |                                                     |
 | Health check            | <http://localhost:3200/api/health>                                                           | `status` should be `ok`                             |
 
-The `developer` account has full access, is not in quick login and has no demo password. Locally, set `DEVELOPER_PASSWORD` in `.env` before the first `make seed`, or use `make user-add`. Seeding never changes the password of an existing account; use `make user-add` for that. The central admin role (`make user-add ROLE=admin_pusat ...`) opens every site and every menu except the activity log. Only `developer` and `admin_pusat` can change which menus each role sees ("Hak akses"); a site `admin` can only view that page. On a server, see `docs/09-deploy.md` (Akun developer).
+The `developer` account has full access, is not in quick login and has no demo password. Locally, set `DEVELOPER_PASSWORD` in `.env` before the first `make seed`, or use `make user-add`. Seeding never changes the password of an existing account; use `make user-add` for that. The central admin role (`make user-add ROLE=central_admin ...`) opens every site and every menu except the activity log. Only `developer` and `central_admin` can change which menus each role sees ("Hak akses"); a site `admin` can only view that page. On a server, see `docs/09-deploy.md` (Akun developer).
 
 ## Commands
 

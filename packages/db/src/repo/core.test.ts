@@ -29,13 +29,13 @@ describe.skipIf(skip)('repo core', () => {
 
   it('findAccount: ada dengan passwordHash dan globalRole, tidak ada = null', async () => {
     await withCoreRollback(async (sql) => {
-      await addAccount(sql, 'uji-pusat', 'admin_pusat')
+      await addAccount(sql, 'uji-pusat', 'central_admin')
       expect(await findAccount(sql, 'uji-pusat')).toEqual({
         id: 'uji-pusat',
         fullName: 'Akun Uji',
         title: null,
         isActive: true,
-        globalRole: 'admin_pusat',
+        globalRole: 'central_admin',
         isDemo: false,
         mustChangePassword: false,
         passwordHash: 'hash-uji',
@@ -62,7 +62,7 @@ describe.skipIf(skip)('repo core', () => {
 
   it.each([
     ['developer', 'developer'],
-    ['admin_pusat', 'admin'],
+    ['central_admin', 'admin'],
   ])(
     'listGrants %s: semua site aktif tanpa baris account_site, roleId = globalRole',
     async (role, baseRole) => {

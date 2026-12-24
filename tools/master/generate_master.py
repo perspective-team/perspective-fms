@@ -313,7 +313,7 @@ USERS = [
     # tidak tampil di Masuk cepat; seed cuma membuatnya kalau DEVELOPER_PASSWORD diisi di .env
     {"username": "developer", "name": "Developer", "role": "developer", "title": "Developer sistem", "quick_login": False, "password_env": "DEVELOPER_PASSWORD"},
 ]
-# Default hak akses per role (sama dengan blok access-defaults di infra/db/core/20261224000000_core.sql), kunci urut katalog
+# Default hak akses per role (sama dengan blok access-defaults di infra/db/core/*.sql), kunci urut katalog
 # packages/shared/src/access.ts. Developer full access, tidak punya daftar kunci.
 ROLE_ACCESS = {
     "dispatcher": {"home": "live", "keys": ["live", "units", "overview", "alerts", "attendance", "operators", "cameras", "dispatch", "chat", "geofences", "site_editor", "maintenance", "production", "fuel", "safety", "playback", "reports", "master"]},
@@ -321,8 +321,9 @@ ROLE_ACCESS = {
     "manager": {"home": "overview", "keys": ["live", "units", "overview", "attendance", "operators", "maintenance", "production", "fuel", "safety", "reports", "master"]},
     "maintenance": {"home": "maintenance", "keys": ["live", "units", "alerts", "maintenance", "fuel", "reports", "master"]},
     "admin": {"home": "live", "keys": ["live", "units", "overview", "alerts", "attendance", "operators", "cameras", "dispatch", "chat", "geofences", "site_editor", "maintenance", "production", "fuel", "safety", "playback", "reports", "master", "settings", "shifts", "access"]},
-    "admin_pusat": {"home": "live", "keys": ["live", "units", "overview", "alerts", "attendance", "operators", "cameras", "dispatch", "chat", "geofences", "site_editor", "maintenance", "production", "fuel", "safety", "playback", "reports", "master", "settings", "shifts", "access"]},
+    "central_admin": {"home": "live", "keys": ["live", "units", "overview", "alerts", "attendance", "operators", "cameras", "dispatch", "chat", "geofences", "site_editor", "maintenance", "production", "fuel", "safety", "playback", "reports", "master", "settings", "shifts", "access"]},
     "developer": {"full_access": True, "home": "live"},
+    "owner": {"home": "overview", "keys": ["live", "units", "overview", "alerts", "attendance", "operators", "cameras", "geofences", "maintenance", "production", "fuel", "safety", "playback", "reports"]},
 }
 
 # ---------------------------------------------------------------------------

@@ -7,7 +7,7 @@ export type AccountRow = {
   fullName: string
   title: string | null
   isActive: boolean
-  globalRole: 'developer' | 'admin_pusat' | null
+  globalRole: 'developer' | 'central_admin' | null
   isDemo: boolean
   mustChangePassword: boolean
 }

@@ -50,7 +50,7 @@ describe('access controller', () => {
 
   it.each([
     ['admin', false],
-    ['admin_pusat', true],
+    ['central_admin', true],
     ['developer', true],
   ])('%s: GET 200 dengan canEdit %s, riwayat 200', async (r, canEdit) => {
     role = r
@@ -60,7 +60,7 @@ describe('access controller', () => {
     expect((await c.historyController()).status).toBe(200)
   })
 
-  it.each(['admin_pusat', 'developer'])('%s: simpan, buat (201), ubah, hapus role', async (r) => {
+  it.each(['central_admin', 'developer'])('%s: simpan, buat (201), ubah, hapus role', async (r) => {
     role = r
     expect((await put()).status).toBe(200)
     expect(requireAccess).toHaveBeenLastCalledWith('access')
@@ -79,7 +79,7 @@ describe('access controller', () => {
 
   it.each([
     { baseRole: 'admin' },
-    { baseRole: 'admin_pusat' },
+    { baseRole: 'central_admin' },
     { baseRole: 'developer' },
     { baseRole: 'owner' },
     { baseRole: 'c_1' },

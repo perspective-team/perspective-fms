@@ -107,13 +107,13 @@ export function validateAccessSave(
 
 /** Role berlaku di semua site, jadi admin satu site cuma boleh melihat menu per role, bukan mengubahnya. */
 export function canManageRoles(role: RoleId): boolean {
-  return role === 'admin_pusat' || role === 'developer'
+  return role === 'central_admin' || role === 'developer'
 }
 
 /** Role yang melihat semua alert (bukan cuma alert yang ditujukan ke role-nya). Role buatan sendiri memakai role dasarnya. */
 export function seesAllAlerts(baseRole: BuiltinRole): boolean {
   return (
-    baseRole === 'admin' || baseRole === 'admin_pusat' || baseRole === 'developer' || baseRole === 'owner'
+    baseRole === 'admin' || baseRole === 'central_admin' || baseRole === 'developer' || baseRole === 'owner'
   )
 }
 
