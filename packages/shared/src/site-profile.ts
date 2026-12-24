@@ -2,8 +2,8 @@
  * Profil site: set data master + peta yang dipakai seed, worker, simulator, dan web.
  * `bka` = Site Bukit Arang (batubara, fiktif, default), `wbn` = nikel WBN (data asli klien), `mbma` = site MBMA
  * (sementara data dummy bka, peta klien menyusul). Profil aktif disimpan di `site_setting` key `site_profile`
- * ({ id }); tidak ada baris = `bka`. Sejak 21 Des tiap site punya database sendiri (`make site`), jadi pindah site
- * tidak menghapus data site lain.
+ * ({ id }); tidak ada baris = `bka`. Tiap site punya schema sendiri di database `fms_app` (`make site`), jadi pindah
+ * site tidak menghapus data site lain.
  * Isomorfik (tanpa IO). Path file dan profil aktif proses ada di `./config` (server).
  */
 import { z } from 'zod'

@@ -44,7 +44,9 @@ make seed    # first time only: master data, site map, 30 days of history plus c
 
 `make seed` restarts the running app containers by itself. Data already there? `make up` is enough. Stop with `make down`.
 
-Site profiles: `bka` (coal, Site Bukit Arang, WITA, default), `wbn` (nickel, real client data in `data/profiles/wbn`, WIT) and `mbma` (saprolite hauling, real client data in `data/profiles/mbma`, rough map, WITA). Each site has its own database (`fms_bka`, `fms_wbn`, `fms_mbma`). `make site SITE=mbma` switches the active site (server: `make site-prod SITE=mbma`) and keeps the data of the other sites; on the laptop start `make dev` (or `make up`) again afterwards. Once a site is active (`FMS_SITE` in `.env`, written by `make site`), `make seed` and `make seed-prod` only overwrite that site and reject a different `SITE_PROFILE`. Pengaturan > Umum > Profil site is read only. Brand (name and logos) comes from `data/brands/<id>`: `make brand BRAND=enigma` (back: `make brand BRAND=btp`).
+Site profiles: `bka` (coal, Site Bukit Arang, WITA, default), `wbn` (nickel, real client data in `data/profiles/wbn`, WIT) and `mbma` (saprolite hauling, real client data in `data/profiles/mbma`, rough map, WITA). All sites live in one database, `fms_app`: a `core` schema (sites, accounts, roles) and one schema per site, each with its own database account. The scripts write `FMS_SITE` and the `FMS_DB_PASSWORD*` values in `.env`; do not fill them in by hand. `make site SITE=mbma` switches the active site (server: `make site-prod SITE=mbma`) and keeps the data of the other sites; on the laptop start `make dev` (or `make up`) again afterwards. `make seed` and `make seed-prod` only overwrite the active site and reject a different `SITE_PROFILE`. Pengaturan > Umum > Profil site is read only. Brand (name and logos) comes from `data/brands/<id>`: `make brand BRAND=enigma` (back: `make brand BRAND=btp`).
+
+Data from before 24 Dec 2026 (one database per site) has to be moved once with `make site-import`. `make infra` stops and prints the exact command when it finds such data and no site exists yet. Steps: `docs/09-deploy.md` (Pindahkan data dari versi lama).
 
 To develop instead (web, worker, and simulator on your machine with hot reload), use `make dev`. First time: `make infra && make seed`, then `make dev`. Only one mode can run at a time (both use port 3200).
 
@@ -62,37 +64,40 @@ On first start the simulator fast-forwards from the start of the current shift. 
 | Guided tour (for video) | <http://localhost:3200/live?tour=1>                                                   |                                                     |
 | Health check            | <http://localhost:3200/api/health>                                                    | `status` should be `ok`                             |
 
-The `developer` account (full access; together with `admin` the only roles that can open "Hak akses" to change which menus each role sees) is not in quick login and has no demo password. Locally, set `DEVELOPER_PASSWORD` in `.env` before `make seed`, or use `make user-add`. On a server, see `docs/09-deploy.md` (Akun developer).
+The `developer` account has full access, is not in quick login and has no demo password. Locally, set `DEVELOPER_PASSWORD` in `.env` before the first `make seed`, or use `make user-add`. Seeding never changes the password of an existing account; use `make user-add` for that. The central admin role (`make user-add ROLE=admin_pusat ...`) opens every site and every menu except the activity log. Only `developer` and `admin_pusat` can change which menus each role sees ("Hak akses"); a site `admin` can only view that page. On a server, see `docs/09-deploy.md` (Akun developer).
 
 ## Commands
 
-| Command                                       | What it does                                                                               |
-| --------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `make`                                        | List every command                                                                         |
-| `make up`                                     | Everything in Docker, built from local code (pitch mode)                                   |
-| `make dev`                                    | Database in Docker, apps on the laptop with hot reload                                     |
-| `make seed`                                   | Load sample data into the active site, then restart the Docker apps if running             |
-| `make up-prod`                                | Server: pull GHCR images and run them (no build)                                           |
-| `make seed-prod`                              | Server: load sample data into the active site through the worker image (no Node)           |
-| `make site SITE=<id>`                         | Laptop: switch the active site; other sites keep their data (start `make dev` again)       |
-| `make site-prod SITE=<id>`                    | Server: same as `make site`, through the worker image, then starts the apps again          |
-| `make brand BRAND=<id>`                       | Switch the brand (name and logos from `data/brands`, default `btp`); no seed needed        |
-| `make user-add USERNAME=.. ROLE=.. NAME=".."` | Create or update one account without wiping the database; password from `FMS_NEW_PASSWORD` |
-| `make user-add-prod ...`                      | Server: same as `make user-add`, through the worker image                                  |
-| `make restart`                                | `make down` then `make up`                                                                 |
-| `make check`                                  | Typecheck, lint (Biome), and unit tests (Vitest)                                           |
-| `pnpm e2e`                                    | Playwright smoke tests (the app must be running)                                           |
-| `make sim-check`                              | Run one simulated shift in memory and compare against calibration                          |
-| `make capture`                                | Take the demo screenshots into `output/screenshots/`                                       |
-| `make wbn-data`                               | Clean the WBN client Excel (`data/source/wbn`) into JSON in `data/profiles/wbn` (needs uv) |
-| `make infra`                                  | Only PostgreSQL + PostGIS and Redis in Docker, plus migrations                             |
-| `make mapconv`                                | Only the map converter (`mapconv`, GDAL) in Docker; `make dev` runs it for you             |
-| `make mapconv-test`                           | Map converter tests in a container (GDAL is not on the Mac)                                |
-| `make down`                                   | Stop every container (database data is kept)                                               |
-| `make reset`                                  | Wipe the database, migrate, and seed again                                                 |
-| `make logs` / `make ps`                       | Container logs and status                                                                  |
-| `make psql` / `make redis-cli`                | Open a shell in the active site database or in Redis                                       |
-| `make migrate-new name=...`                   | Create a new SQL migration                                                                 |
+| Command                                       | What it does                                                                                                   |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `make`                                        | List every command                                                                                             |
+| `make up`                                     | Everything in Docker, built from local code (pitch mode)                                                       |
+| `make dev`                                    | Database in Docker, apps on the laptop with hot reload                                                         |
+| `make seed`                                   | Load sample data into the active site, then restart the Docker apps if running                                 |
+| `make up-prod`                                | Server: pull GHCR images and run them (no build)                                                               |
+| `make seed-prod`                              | Server: load sample data into the active site through the worker image (no Node)                               |
+| `make site SITE=<id>`                         | Laptop: switch the active site; other sites keep their data (start `make dev` again)                           |
+| `make site-prod SITE=<id>`                    | Server: same as `make site`, through the worker image, then starts the apps again                              |
+| `make site-add SITE=<id>`                     | Create a site and load its sample data; the active site stays the same                                         |
+| `make site-import SITE=<id> FROM=<old db>`    | Move an old per-site database into `fms_app` (once)                                                            |
+| `make brand BRAND=<id>`                       | Switch the brand (name and logos from `data/brands`, default `btp`); no seed needed                            |
+| `make user-add USERNAME=.. ROLE=.. NAME=".."` | Create or update one account without wiping the database; password from `FMS_NEW_PASSWORD`                     |
+| `make user-add-prod ...`                      | Server: same as `make user-add`, through the worker image                                                      |
+| `make restart`                                | `make down` then `make up`                                                                                     |
+| `make check`                                  | Typecheck, lint (Biome), and unit tests (Vitest)                                                               |
+| `pnpm e2e`                                    | Playwright smoke tests (the app must be running)                                                               |
+| `make sim-check`                              | Run one simulated shift in memory and compare against calibration                                              |
+| `make capture`                                | Take the demo screenshots into `output/screenshots/`                                                           |
+| `make wbn-data`                               | Clean the WBN client Excel (`data/source/wbn`) into JSON in `data/profiles/wbn` (needs uv)                     |
+| `make infra`                                  | Laptop: only PostgreSQL + PostGIS and Redis in Docker, plus migrations; creates an empty site if there is none |
+| `make infra-base`                             | Same, but never creates a site (used by the server commands)                                                   |
+| `make mapconv`                                | Only the map converter (`mapconv`, GDAL) in Docker; `make dev` runs it for you                                 |
+| `make mapconv-test`                           | Map converter tests in a container (GDAL is not on the Mac)                                                    |
+| `make down`                                   | Stop every container (database data is kept)                                                                   |
+| `make reset`                                  | Delete **every** site and account, migrate, then seed the active site only                                     |
+| `make logs` / `make ps`                       | Container logs and status                                                                                      |
+| `make psql` / `make redis-cli`                | Open a database shell as the active site's account, or a Redis shell                                           |
+| `make migrate-new name=...`                   | Create a new SQL migration for the site schemas; add `SCHEMA=core` for `core`                                  |
 
 ## Project layout
 
@@ -104,7 +109,7 @@ packages/domain   Pure mining formulas and helpers, with unit tests
 packages/shared   Message types and schemas, Redis channel names, config loader
 packages/db       Postgres client and seed scripts
 data/             Site map and master data of bka (site/, master/), other sites (profiles/), brands (brands/)
-infra/db/         SQL migrations (dbmate)
+infra/db/         SQL migrations (dbmate): migrations/ for each site schema, core/ for the core schema
 e2e/              Playwright smoke tests
 docs/             Specs 01 to 10, plus docs/internal (team summary)
 ```
@@ -143,7 +148,7 @@ The specs are in Indonesian.
 
 Every push to `main` that changes code runs `pnpm check` on GitHub Actions and then builds three images (web, worker, simulator) to GHCR (`.github/workflows/docker.yml`). Pushes that only touch `docs/` or `.md` files skip the build. Pull requests to `main` run `pnpm check` only, without building images.
 
-The server is run by the ops side, not from this repo. They pull the images and start them with `make up-prod`. Steps, required env vars, and server needs are in [`docs/09-deploy.md`](docs/09-deploy.md).
+The server is run by the ops side, not from this repo. They pull the images and start them with `make up-prod`. Do not upgrade a server to this version yet: its data has to be moved first, and the guide for that does not exist yet. Steps, required env vars, and server needs are in [`docs/09-deploy.md`](docs/09-deploy.md).
 
 ## Troubleshooting
 

@@ -45,7 +45,7 @@ MacBook (Terminal):
 make infra
 ```
 
-Postgres + PostGIS jalan di port **5433**, Redis di **6380** (sengaja beda dari default biar nggak bentrok sama yang udah ada di laptop lu). Ketik `make` buat liat semua perintah.
+Postgres + PostGIS jalan di port **5433**, Redis di **6380** (sengaja beda dari default biar nggak bentrok sama yang udah ada di laptop lu). Semua site ada di satu database `fms_app`; kalau belum ada site, dibuatkan `bka` yang masih kosong. Masih ada data dari versi lama? Perintah ini berhenti dan mencetak perintah `make site-import` yang harus dijalanin (`docs/09-deploy.md`, bagian Pindahkan data dari versi lama). Ketik `make` buat liat semua perintah.
 
 ### 4. Mulai Claude Code
 
@@ -84,7 +84,7 @@ Terakhir pakai `prompts/02-polish-and-capture.md` buat gladi demo dan ambil scre
 MacBook (Terminal):
 ```bash
 make up        # semua di Docker, sekalian menampilkan alamat Control room & Tablet (sama dengan make lan-ip)
-make seed      # sekali saja kalau DB masih kosong, app yang jalan di-restart otomatis
+make seed      # sekali saja kalau site aktif masih kosong, app yang jalan di-restart otomatis
 ```
 
 Buka alamat "Control room" di laptop, alamat "Tablet" di tablet (harus satu WiFi, paling aman hotspot HP sendiri). Demo Panel: `Ctrl+Shift+D` (tekan Reset sebelum mulai). Tur otomatis buat rekam video: `/live?tour=1`. Screenshot otomatis: `make capture`. Matikan: `make down`. Naskah lengkap, daftar screenshot, dan storyboard video ada di `docs/08-demo-script.md`.

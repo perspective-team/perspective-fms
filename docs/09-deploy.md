@@ -1,5 +1,7 @@
 # Deploy ke server
 
+> **Jangan naikkan server ke versi ini dulu.** Sejak 24 Des 2026 (tahap 1 dari 5 pekerjaan multi-site) semua site pindah ke satu database `fms_app`. Data server masih di database lama dan harus dipindah dengan urutan yang benar. Panduannya baru dibuat di tahap 4. Sebelum panduan itu ada: jangan `git pull` lalu `make up-prod` di server. Panduan di bawah menjelaskan versi baru ini.
+
 Image dibuat GitHub Actions dan disimpan di GHCR. Server tidak build apa pun, cukup `make up-prod`.
 Alur: push ke `main`, workflow `Build images` jalan (cek kode, lalu build), server `make up-prod`. Push yang cuma mengubah `docs/` atau file `.md` tidak memicu build; build manual bisa lewat tombol "Run workflow" (workflow_dispatch). PR ke `main` cuma menjalankan `pnpm check`, tanpa build image.
 Server diurus Bang Aldyn. Repo ini cuma menyiapkan image di GHCR dan panduan ini.
@@ -20,14 +22,17 @@ make .env
 
 Ubah di `.env` sebelum lanjut:
 
-| Key                  | Isi                                                                                                                                |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `SESSION_SECRET`     | sudah acak dari `make .env`; kalau isi manual, hasil `openssl rand -hex 32`                                                        |
-| `POSTGRES_PASSWORD`  | password baru. Kalau DB sudah pernah dibuat di server ini, pakai password lama atau DB tidak bisa dibuka                           |
-| `DEMO_PANEL_ENABLED` | `false` kalau Demo Panel tidak boleh terbuka                                                                                       |
-| `TRUST_PROXY`        | `true` hanya kalau web di belakang reverse proxy sendiri (baca `X-Forwarded-For`). `false` = IP di Log aktivitas "Tidak diketahui" |
-| `FMS_SITE`, `APP_DB` | jangan diisi manual: ditulis `make site-prod SITE=<id>` (site aktif dan database-nya `fms_<site>`), lihat Ganti site               |
-| `FMS_BRAND`          | opsional: ditulis `make brand BRAND=<id>` (nama + logo dari `data/brands`; kosong = `brand.profile` di site.json, lalu `btp`)      |
+| Key                                         | Isi                                                                                                                                |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `SESSION_SECRET`                            | sudah acak dari `make .env`; kalau isi manual, hasil `openssl rand -hex 32`                                                        |
+| `POSTGRES_PASSWORD`                         | password baru. Kalau DB sudah pernah dibuat di server ini, pakai password lama atau DB tidak bisa dibuka                           |
+| `DEMO_PANEL_ENABLED`                        | `false` kalau Demo Panel tidak boleh terbuka                                                                                       |
+| `TRUST_PROXY`                               | `true` hanya kalau web di belakang reverse proxy sendiri (baca `X-Forwarded-For`). `false` = IP di Log aktivitas "Tidak diketahui" |
+| `FMS_SITE`, `FMS_DB_PASSWORD*`              | jangan diisi manual: ditulis skrip (site aktif, dan password acak tiap akun database), lihat Ganti site                            |
+| `FMS_DB_HOST`, `FMS_DB_PORT`, `FMS_DB_NAME` | biarkan seperti contoh (`localhost`, kosong, `fms_app`). Di dalam Docker diisi `docker-compose.yml`                                |
+| `FMS_BRAND`                                 | opsional: ditulis `make brand BRAND=<id>` (nama + logo dari `data/brands`; kosong = `brand.profile` di site.json, lalu `btp`)      |
+
+`DATABASE_URL` dan `APP_DB` dari `.env` versi lama tidak dipakai aplikasi lagi.
 
 Opsional: `FMS_IMAGE_TAG` (kosong = `latest`, isi `sha-xxxxxxx` untuk balik ke versi lama) dan `FMS_IMAGE_PREFIX` (default `ghcr.io/perspective-team/perspective-fms`).
 
@@ -37,18 +42,22 @@ Login ke GHCR sekali saja. Token dibuat di GitHub: Settings, Developer settings,
 docker login ghcr.io -u USERNAME-GITHUB
 ```
 
-Jalankan aplikasi, lalu isi data awal:
+Buat site pertama (sekalian diisi data awal dan jadi site aktif), lalu jalankan aplikasi. Pilihan site: `bka`, `wbn`, `mbma`.
 
 ```bash
+make site-add SITE=bka
 make up-prod
-make seed-prod
 ```
 
-`make seed-prod` me-restart worker, simulator, dan web sendiri sesudah seed. Perintah ini mengganti seluruh isi database site aktif, jadi hanya untuk pemasangan pertama atau reset. Profil site: tanpa `SITE_PROFILE` seed memakai site aktif (`FMS_SITE` di `.env`, ditulis `make site-prod`), kalau `FMS_SITE` belum ada, profil yang tersimpan di database (default `bka`). Kalau `FMS_SITE` terisi, `SITE_PROFILE` lain ditolak: `SITE_PROFILE=wbn make seed-prod` (profil nikel WBN, data asli klien dari `data/profiles/wbn`, zona WIT) cuma boleh kalau site aktif memang wbn, site lain pindah dulu dengan `make site-prod SITE=<id>` (lihat Ganti site). Pengaturan > Umum > Profil site cuma menampilkan, tidak bisa mengganti. Kode master baru (mis. kode standby S11 sampai S13 dan kode Idle F/R/P di 6 Nov) tidak butuh `make seed-prod`: kodenya ikut migration, lihat Update versi.
+`make up-prod` tidak pernah membuat site sendiri: kalau belum ada site aktif dia berhenti dan mencetak perintah yang harus dijalankan. Kalau seed site aktif belum selesai atau belum ada unit, di akhir muncul "PERHATIAN" dengan perintah perbaikannya.
+
+`make seed-prod` mengisi ulang data site aktif dari awal, jadi hanya untuk mengulang data demo, bukan update biasa. Worker, simulator, dan web yang sedang jalan di-restart sendiri sesudahnya. Data site lain, akun, dan password tidak berubah. `SITE_PROFILE` boleh kosong; kalau diisi harus sama dengan site aktif, site lain pindah dulu dengan `make site-prod SITE=<id>` (lihat Ganti site). Pengaturan > Umum > Profil site cuma menampilkan, tidak bisa mengganti. Kode master baru (mis. kode standby S11 sampai S13 dan kode Idle F/R/P di 6 Nov) tidak butuh `make seed-prod`: kodenya ikut migration, lihat Update versi.
 
 Web jalan di port 3200 (ganti lewat `WEB_DOCKER_PORT` di `.env` kalau bentrok; `WEB_PORT` cuma dipakai `make dev`). Buka port itu di firewall. Postgres dan Redis hanya terbuka di `127.0.0.1`. Aplikasi belum memakai HTTPS.
 
 ## Update versi
+
+Server yang datanya masih di database lama jangan di-update dulu, lihat peringatan di atas.
 
 Tunggu workflow `Build images` hijau di tab Actions, lalu:
 
@@ -59,7 +68,11 @@ make up-prod
 
 Cek versi yang jalan: login, klik nama di bar atas, menu profil menampilkan "Versi" + 7 huruf commit dan "Build" + jam build (dari build-arg `APP_VERSION`/`BUILD_TIME` workflow `Build images`). Huruf itu harus sama dengan hasil `git rev-parse --short origin/main` di server (atau commit terakhir `main` di GitHub). Masih versi lama = image belum tertarik: cek workflow sudah hijau, lalu ulangi `make up-prod`. Tulisan "Versi dev" berarti image dibangun lokal (`make up`), bukan dari GHCR.
 
-`make up-prod` menjalankan migration, jadi kode master baru yang wajib ada (contoh kode standby dan Idle tablet 6 Nov 2026, migration `20261108000000_delay_codes_idle.sql`) ikut masuk tanpa menghapus data. Jangan pakai `make seed-prod` untuk update biasa karena mengganti seluruh isi database.
+`make up-prod` menjalankan migration schema `core`, lalu tiap site yang terdaftar (berhenti di kegagalan pertama, sebelum image baru ditarik), jadi kode master baru yang wajib ada (contoh kode standby dan Idle tablet 6 Nov 2026, migration `20261108000000_delay_codes_idle.sql`) ikut masuk tanpa menghapus data. Jangan pakai `make seed-prod` untuk update biasa karena mengganti seluruh data site aktif.
+
+Catatan per tanggal di bawah ini riwayat. Yang sebelum 24 Des 2026 menulis "isi database", artinya sekarang: data site aktif.
+
+Satu database `fms_app` (24 Des 2026, multi-site tahap 1): akun, role, dan menu per role pindah ke schema `core` (`infra/db/core/20261224000000_core.sql`) dan berlaku untuk semua site. Role baru Admin pusat. Menu per role cuma bisa disimpan Admin pusat dan developer. Butuh pemindahan data, belum boleh naik ke server.
 
 Hak akses (7 Nov 2026): migration `20261108010000_role_access.sql` membuat tabel `role` + `role_access` dan mengisi hak akses bawaan semua role tanpa seed ulang. Admin tidak lagi `*`: admin dapat semua menu kecuali Hak akses dan Jam shift (sejak 14 Nov, migration `20261114120000_admin_access_shifts.sql`, admin juga dapat keduanya). Akun developer tidak ikut migration, buat sekali lewat bagian Akun developer di bawah.
 
@@ -108,41 +121,52 @@ Import peta site (4 Des 2026): migration `20261204000000_site_map_import.sql` (t
 
 Langkah server untuk update audit (sekali, setelah `dev` masuk `main` dan `Build images` hijau):
 
-1. Backup DB dulu, karena migration membuang baris kembar dan menutup breakdown dobel:
-   `docker compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" fms_wbn' > backup-audit.sql` (ganti `fms_wbn` dengan database site aktif, `APP_DB` di `.env`)
+1. Backup DB dulu, karena migration membuang baris kembar dan menutup breakdown dobel (perintahnya di bagian Backup dan restore database).
 2. Cek `SESSION_SECRET` di `.env`. Kalau masih nilai contoh atau kosong, ganti dengan hasil `openssl rand -hex 32`. Sejak audit, web menolak start dengan nilai contoh. Semua orang perlu login ulang setelah secret diganti.
 3. `git pull` lalu `make up-prod` (migration jalan sendiri, Redis dibuat ulang dengan volume baru, web dan worker naik bersamaan).
 4. Cek: `make ps` semua `running`/`healthy`, buka web port 3200, login, dan Live map bergerak.
 5. Kalau ada yang masih buka halaman Jam shift dari versi lama, minta muat ulang halaman sebelum simpan jadwal (server sekarang minta data tambahan saat simpan).
 
-## Akun developer
+## Akun developer dan Admin pusat
 
-Menu Hak akses cuma bisa dibuka role `admin` dan `developer` (admin sejak 14 Nov; kunci ini tidak bisa diberikan ke role lain). Log aktivitas (`/activity`) cuma bisa dibuka `developer`. Akunnya tidak punya password bawaan di repo dan tidak muncul di Masuk cepat. Buat atau ganti password-nya di server (password diketik tanpa tampil, tidak tersimpan di history shell):
+Dua role ini membuka semua site, tanpa didaftarkan per site:
+
+| Role          | Menu                                 | Bisa mengubah menu per role (Hak akses) |
+| ------------- | ------------------------------------ | --------------------------------------- |
+| `developer`   | semua                                | ya                                      |
+| `admin_pusat` | semua kecuali Log aktivitas (bawaan) | ya                                      |
+| `admin`       | ikut Hak akses, cuma di site-nya     | tidak, cuma melihat                     |
+
+Menu Hak akses cuma bisa dibuka tiga role itu dan tidak bisa diberikan ke role lain. Log aktivitas (`/activity`) cuma bisa dibuka `developer`. Akun `developer` tidak punya password bawaan di repo dan tidak muncul di Masuk cepat. Akun Admin pusat tidak dibuat seed. Sampai halaman Pengguna ada, keduanya dibuat (atau diganti password-nya) lewat perintah ini (password diketik tanpa tampil, tidak tersimpan di history shell):
 
 ```bash
 read -rs FMS_NEW_PASSWORD; export FMS_NEW_PASSWORD
 make user-add-prod USERNAME=developer ROLE=developer NAME="Developer"
+# Admin pusat: make user-add-prod USERNAME=<id> ROLE=admin_pusat NAME="<nama>"
 unset FMS_NEW_PASSWORD
 ```
 
-Argumen salah atau kurang membuat perintah berhenti dengan cara pakai, database tidak tersentuh. Di laptop: `make user-add` dengan argumen sama, atau isi `DEVELOPER_PASSWORD` di `.env` sebelum `make seed`.
+- Password 12 karakter ke atas. Argumen salah atau kurang membuat perintah berhenti dengan cara pakai, database tidak tersentuh. Di laptop: `make user-add` dengan argumen sama.
+- Role lain (`dispatcher`, `admin`, dan seterusnya) dapat akses ke site aktif saja, atau ke site yang disebut `SITE=<id>`.
+- Username yang masih aktif di site lain ditolak. Orang lain: pakai username lain. Orangnya memang sama: ulangi dengan `SAME=1`; akses di site lain tetap, nama dan password berubah untuk semua site.
+- `DEVELOPER_PASSWORD` di `.env` cuma dipakai seed waktu akun `developer` belum ada. Seed tidak pernah mengganti password akun yang sudah ada, jadi mengubah nilai itu tidak berpengaruh: pakai `make user-add`.
 
 ## Peta dasar upload (volume `site_maps`)
 
-Client mengunggah GeoPDF/GeoTIFF (maks 1 GB) dan DXF desain pit dari Site Editor tab Peta. Metadata ada di tabel `site_basemap` / `site_overlay` (database), file di volume Docker `site_maps` (`/data/site-maps` di dalam container). Kalau `FMS_SITE` terisi (sejak `make site`), tiap site punya subfolder sendiri di volume itu (`wbn/`, `mbma/`), dan `uploads/` (file asli dan potongan upload, sementara), `tiles/<id>.mbtiles` (hasil konversi, ini yang dipakai peta), `tmp/` (kerja `mapconv`) ada di dalam subfolder itu. Kalau `FMS_SITE` kosong, di akar volume. `web` dan `mapconv` memasang volume yang sama (`worker` tidak); `SITE_MAPS_DIR` diisi `docker-compose.yml`, jangan diubah di `.env`.
+Client mengunggah GeoPDF/GeoTIFF (maks 1 GB) dan DXF desain pit dari Site Editor tab Peta. Metadata ada di tabel `site_basemap` / `site_overlay` (schema site), file di volume Docker `site_maps` (`/data/site-maps` di dalam container). Kalau `FMS_SITE` terisi (sejak `make site`), tiap site punya subfolder sendiri di volume itu (`wbn/`, `mbma/`), dan `uploads/` (file asli dan potongan upload, sementara), `tiles/<id>.mbtiles` (hasil konversi, ini yang dipakai peta), `tmp/` (kerja `mapconv`) ada di dalam subfolder itu. Kalau `FMS_SITE` kosong, di akar volume. `web` dan `mapconv` memasang volume yang sama (`worker` tidak); `SITE_MAPS_DIR` diisi `docker-compose.yml`, jangan diubah di `.env`.
 
-- **Env `mapconv`**: tidak ada key baru di `.env`. Service `mapconv` sengaja tidak memuat `.env` (tanpa `env_file`, jadi `SESSION_SECRET` dan rahasia lain tidak masuk ke container yang membuka file upload): env-nya cuma `DATABASE_URL`, `FMS_SITE`, `FMS_BRAND`, `REDIS_URL`, `SITE_MAPS_DIR`, `TZ` dari compose (`x-app-env`) plus `LOG_LEVEL` (diambil dari `.env` lewat interpolasi compose, default `info`). Proses GDAL di dalamnya jalan dengan env minimal (tanpa password DB/Redis) dan tanpa jaringan.
-- **Seed tidak menghapus peta upload**: `make seed`, `make seed-prod`, dan `make up-prod` tidak menyentuh tabel `site_basemap` / `site_overlay` maupun volume `site_maps`. Peta yang sedang aktif tetap aktif sesudah seed. Tiap site punya database dan subfolder peta sendiri, jadi peta aktif per site dan pindah site (`make site-prod`) tidak mengubahnya.
-- **Reset**: `make db-reset` dan `make reset` menjalankan `down -v`, yang menghapus semua volume project termasuk `site_maps` (di laptop dengan Docker penuh). Di `make dev` file ada di `data/local/site-maps` (di luar volume), jadi tetap ada setelah reset dan dibersihkan `mapconv` sebagai file yatim. Kalau database dikosongkan tanpa menghapus volume `site_maps`, `mapconv` menghapus file yang tidak punya baris di database saat start dan tiap 24 jam; baris `ready` yang file tile-nya hilang tampil `Gagal` (`MISSING_FILE`) dan peta jatuh ke gambar bawaan. Jadi database dan volume harus selalu di-backup berpasangan.
+- **Env `mapconv`**: service `mapconv` sengaja tidak memuat `.env` (tanpa `env_file`, jadi `SESSION_SECRET` dan rahasia lain tidak masuk ke container yang membuka file upload): env-nya cuma `FMS_DB_HOST`, `FMS_DB_PORT`, `FMS_DB_NAME`, `FMS_DB_PASSWORD` (password site aktif saja, ditulis skrip), `FMS_SITE`, `FMS_BRAND`, `REDIS_URL`, `SITE_MAPS_DIR`, `TZ` dari compose (`x-app-env`) plus `LOG_LEVEL` (diambil dari `.env` lewat interpolasi compose, default `info`). Proses GDAL di dalamnya jalan dengan env minimal (tanpa password DB/Redis) dan tanpa jaringan.
+- **Seed tidak menghapus peta upload**: `make seed`, `make seed-prod`, dan `make up-prod` tidak menyentuh tabel `site_basemap` / `site_overlay` maupun volume `site_maps`. Peta yang sedang aktif tetap aktif sesudah seed. Tiap site punya schema database dan subfolder peta sendiri, jadi peta aktif per site dan pindah site (`make site-prod`) tidak mengubahnya.
+- **Reset**: `make db-reset` dan `make reset` menjalankan `down -v`, yang menghapus semua volume project: database semua site, akun, dan `site_maps` (di laptop dengan Docker penuh). Di `make dev` file ada di `data/local/site-maps` (di luar volume), jadi tetap ada setelah reset dan dibersihkan `mapconv` sebagai file yatim. Kalau database dikosongkan tanpa menghapus volume `site_maps`, `mapconv` menghapus file yang tidak punya baris di database saat start dan tiap 24 jam; baris `ready` yang file tile-nya hilang tampil `Gagal` (`MISSING_FILE`) dan peta jatuh ke gambar bawaan. Jadi database dan volume harus selalu di-backup berpasangan.
 - **Backup**: volume `site_maps` perlu masuk backup server bersama dump database. Yang penting cuma `tiles/` di subfolder tiap site (`wbn/tiles`, `mbma/tiles`; di akar volume kalau `FMS_SITE` kosong), karena file asli dihapus setelah konversi berhasil. Nama volume biasanya `perspective-fms_site_maps` (`docker-compose.yml` mengatur `name: perspective-fms`, kecuali `COMPOSE_PROJECT_NAME` menimpanya; cek `docker volume ls`):
   `docker run --rm -v perspective-fms_site_maps:/data -v "$PWD":/backup alpine tar czf /backup/site-maps-wbn.tgz -C /data wbn/tiles` (ulangi per site)
-  Restore ke volume kosong: `docker run --rm -v perspective-fms_site_maps:/data -v "$PWD":/backup alpine tar xzf /backup/site-maps-wbn.tgz -C /data`, lalu restore dump database site itu di waktu yang sama dan `docker compose --profile app restart mapconv web`. Belum diuji restore penuh di server.
+  Restore ke volume kosong: `docker run --rm -v perspective-fms_site_maps:/data -v "$PWD":/backup alpine tar xzf /backup/site-maps-wbn.tgz -C /data`, lalu restore dump `fms_app` dari waktu yang sama dan `docker compose --profile app restart mapconv web`. Belum diuji restore penuh di server.
 - **Disk**: upload baru ditolak (`DISK_FULL`) kalau sisa ruang volume kurang dari 3 kali ukuran file. File asli yang gagal dikonversi disimpan 7 hari untuk diagnosa lalu dihapus `mapconv`. Ukuran tile hasil: 2,2 MB untuk peta Bukit Arang 5.359 x 3.983 px (zoom 13 sampai 17, spike 3 Des); peta 20.000 px belum diukur ukurannya.
 - **Waktu dan RAM konversi** (benchmark 20.000 x 20.000 px, satu job, `scripts/bench-mapconv.sh`): GeoTIFF 568 detik dan 522 MiB puncak; GeoPDF raster JPEG 285 detik dan 1,16 GiB; GeoPDF raster DEFLATE 776 detik (render 617 detik). Batas 15 menit per langkah GDAL, di atasnya job gagal `TIMEOUT`; PDF dirender maksimal 20.000 px sisi terpanjang. Peta drone resolusi tinggi sebaiknya diminta sebagai GeoTIFF. Satu job sekaligus; upload berikutnya antre.
 - **Reverse proxy**: web menerima upload dalam potongan 8 MB per request. Kalau web ada di belakang reverse proxy sendiri, batas body-nya harus lebih dari 8 MB (nginx bawaan 1 MB akan menolak potongan dengan 413; set `client_max_body_size 10m`). Belum dicek di server.
 - **Balik ke versi lama** (`FMS_IMAGE_TAG` sebelum 4 Des): web lama tidak tahu fitur ini, jadi peta kembali ke gambar bawaan, dan `mapconv` terus restart karena image worker lama tidak punya `dist/mapconv.js` (hentikan dengan `docker compose --profile app stop mapconv`). Tabel dan volume baru tidak mengganggu versi lama; data peta upload tetap ada dan tampil lagi saat naik ke versi baru.
 
-Batas yang diketahui (Lingkup 1): satu peta dasar aktif per site (per database site); upload yang ditinggalkan (status "Upload belum selesai") otomatis jadi Gagal (`UPLOAD_ABANDONED`) setelah 24 jam dan potongannya di `uploads/<id>/` dihapus `mapconv`, sebelum itu bisa dihapus manual dari daftar versi; peta yang sedang dikonversi tidak bisa dihapus (`BASEMAP_PROCESSING`), tunggu sampai Siap/Gagal; tile di-cache browser setahun dengan `?v=<processed_at>` di URL, jadi peta yang diproses ulang dengan id sama (sesudah `make reset`) tetap tampil baru; peta di luar area site bisa dipakai, tapi unit, jalan, dan geofence tetap di lokasi lama sampai lokasi site dipindah (Lingkup 2).
+Batas yang diketahui (Lingkup 1): satu peta dasar aktif per site; upload yang ditinggalkan (status "Upload belum selesai") otomatis jadi Gagal (`UPLOAD_ABANDONED`) setelah 24 jam dan potongannya di `uploads/<id>/` dihapus `mapconv`, sebelum itu bisa dihapus manual dari daftar versi; peta yang sedang dikonversi tidak bisa dihapus (`BASEMAP_PROCESSING`), tunggu sampai Siap/Gagal; tile di-cache browser setahun dengan `?v=<processed_at>` di URL, jadi peta yang diproses ulang dengan id sama (sesudah `make reset`) tetap tampil baru; peta di luar area site bisa dipakai, tapi unit, jalan, dan geofence tetap di lokasi lama sampai lokasi site dipindah (Lingkup 2).
 
 ## Jejak hauler per unit (migration 11 Des)
 
@@ -150,52 +174,107 @@ Batas yang diketahui (Lingkup 1): satu peta dasar aktif per site (per database s
 
 `20261211180000_trail_snap_road.sql` (jejak ditempel ke road) juga mengosongkan `trail_hourly` dengan akibat yang sama. Isi ulang pertama lebih berat dari biasa (sekitar 1 sampai 2 detik DB per jam data untuk 40 unit, jadi beberapa menit untuk 3 hari telemetri); worker tetap memproses telemetri selama itu.
 
-## Ganti site (satu database per site, 21 Des 2026)
+## Ganti site (satu database `fms_app`, satu schema per site)
 
-Tiap site punya database sendiri di container `db` yang sama: `fms_bka`, `fms_wbn`, `fms_mbma`. Yang aktif cuma
-satu (`FMS_SITE` dan `APP_DB` di `.env`). Pindah site tidak menghapus data site lain, termasuk sesi operator,
-ritase, perubahan Site Editor, dan peta dasar upload (folder `site_maps/<site>/`).
+Semua site ada di satu database `fms_app` di container `db`. Schema itu seperti folder di dalam database:
+
+| Schema               | Isi                                                                                   | Akun database   |
+| -------------------- | ------------------------------------------------------------------------------------- | --------------- |
+| `core`               | daftar site, akun, role, menu per role, log login dan perubahan akun untuk semua site | `fms_core`      |
+| `bka`, `wbn`, `mbma` | data satu site: unit, ritase, laporan, pengaturan, peta                               | `fms_site_<id>` |
+
+Tiap akun database cuma bisa membuka schema-nya sendiri; dari `core`, akun site cuma melihat role dan akun yang boleh
+masuk ke site itu (tanpa password). Akun `fms` (superuser) cuma dipakai skrip. Aplikasi masih
+menjalankan satu site dalam satu waktu (`FMS_SITE` di `.env`). Pindah site tidak menghapus data site lain, termasuk
+sesi operator, ritase, perubahan Site Editor, dan peta dasar upload (folder `site_maps/<site>/`).
 
 ```bash
 # server
-make site-prod SITE=mbma   # pindah ke MBMA; pertama kali dibuat dulu (migrate + seed data MBMA)
+make site-prod SITE=mbma   # pindah ke MBMA; belum ada = dibuat dan diisi dulu
 make site-prod SITE=wbn    # balik ke WBN, data WBN masih utuh
+make site-add SITE=bka     # cuma membuat dan mengisi site bka, site aktif tetap
 ```
-
-Urutan pertama kali di server: **update dulu** (`git pull`, `make up-prod`, image baru sudah membaca subfolder peta
-per site), baru `make site-prod`. Kalau `make site-prod` dijalankan dengan image lama, peta dasar upload tidak
-ketemu karena filenya sudah dipindah ke subfolder.
 
 Yang dilakukan `scripts/site.sh`:
 
-1. **Sekali, pertama kali**: database lama tanpa nama site (`fms`) diganti nama jadi `fms_<profil di dalamnya>`
-   (server sekarang: `fms_wbn`) dan file peta upload di akar volume `site_maps` dipindah ke subfolder site itu.
-   Datanya tidak berubah.
+1. Migration `core` dan semua site, lalu site tujuan dibuat + diisi data awal kalau belum ada. Gagal di sini: app dan
+   site aktif tidak berubah. Kalau data lama site itu belum diimpor, perintah berhenti dan menunjuk `make site-import`.
 2. App (`worker`, `simulator`, `web`, `mapconv`) dimatikan.
-3. `.env` diisi `FMS_SITE`, `APP_DB`, dan `DATABASE_URL` untuk site tujuan.
+3. `.env` diisi site tujuan (`FMS_SITE` dan `FMS_DB_PASSWORD`).
 4. Redis dikosongkan: posisi live, antrean telemetri, dan snapshot simulator milik site lama. Worker dan simulator
-   membangun ulang dari database site tujuan, jadi posisi unit di peta mulai dari posisi awal simulator.
-5. Database site tujuan: kalau belum ada dibuat + migrate + seed (`SITE_PROFILE=<site>`), kalau sudah ada cuma
-   migrate.
-6. App dinyalakan lagi (`make site-prod`); di laptop (`make site`) jalankan ulang `make dev` sendiri.
+   membangun ulang dari data site tujuan, jadi posisi unit di peta mulai dari posisi awal simulator.
+5. App dinyalakan lagi (`make site-prod`); di laptop (`make site`) jalankan ulang `make dev` sendiri.
 
-Butuh sekitar 1 menit kalau database sudah ada, beberapa menit kalau site baru (seed histori 30 hari). Selama itu
+Site baru butuh beberapa menit (seed histori 30 hari), tapi app baru dimatikan sesudah itu selesai. Selama app mati,
 peta dan tablet berhenti.
+
+Beda perintah laptop dan server: `make infra` (dipakai `make up`, `make dev`, `make seed`) membuat site kosong kalau
+belum ada site sama sekali (`FMS_SITE`, atau `bka`). `make infra-base` (dipakai semua perintah server) tidak pernah
+membuat site.
 
 Catatan:
 
-- `make seed-prod` / `make seed` sekarang menimpa **site aktif saja**. `SITE_PROFILE` lain ditolak (pindah dulu
-  pakai `make site-prod`).
-- Pengaturan > Umum > Profil site sekarang baca saja (dulu ganti profil = seed ulang yang menghapus semua data).
-- `make psql` masuk ke database site aktif.
+- `make seed-prod` / `make seed` menimpa **data site aktif saja**. `SITE_PROFILE` lain ditolak (pindah dulu pakai
+  `make site-prod`). Akun yang sudah ada tidak diubah.
+- `make reset` dan `make db-reset` menghapus **semua site dan semua akun**, lalu cuma site aktif yang dibuat lagi.
+  Perintahnya menolak jalan kalau masih ada database lama yang belum diimpor (`FORCE=1` melewati pemeriksaan ini, data
+  lama itu ikut hilang).
+- Pengaturan > Umum > Profil site baca saja.
+- `make psql` masuk sebagai akun site aktif, jadi cuma data site itu yang terlihat.
+- `make migrate-status` menampilkan migration yang belum jalan di `core` dan tiap site.
 - Peta (basemap, jalan, KM, kontur, meta) disajikan `/api/map/site/<file>` dari profil site aktif, bukan lagi
   `/map/*` statis. APK tablet lama masih membaca `/map/` (selalu peta bka): pakai APK baru untuk site selain bka.
-- Backup per site: `docker compose exec -T db pg_dump -U fms -Fc fms_wbn > fms_wbn.dump`, plus subfolder
-  `site_maps/<site>` (lihat bagian Peta dasar upload). `make db-reset` / `make reset` menghapus volume, jadi
-  **semua site** hilang.
 - Profil `mbma` dibuat dari data klien (191 dump truck, 4 fleet, histori produksi, HM, dan BBM 1 sampai 20 Des;
   operator karangan dengan PIN 1234). Petanya masih kerangka dari screenshot Google Earth, posisi bisa meleset
   ratusan meter. Lihat `data/profiles/mbma/README.md`.
+
+## Pindahkan data dari versi lama (`make site-import`)
+
+Sebelum 24 Des 2026 tiap site punya database sendiri (`fms`, `fms_wbn`, dan seterusnya). Isinya dipindah ke `fms_app`
+sekali per site. Untuk sekarang cuma di laptop; server menunggu panduan tahap 4.
+
+1. Matikan app: `docker compose --profile app stop web worker simulator mapconv`, dan Ctrl+C di `make dev`. Biarkan
+   mati sampai impor selesai.
+2. `make infra`. Kalau belum ada site, perintah ini mencetak perintah impor yang pas untuk database lama yang ditemukan.
+3. Jalankan, misalnya:
+
+   ```bash
+   # MacBook
+   make site-import SITE=wbn FROM=fms_wbn
+   ```
+
+4. Nyalakan app lagi (`make dev` atau `make up`), lalu coba login dengan akun lama.
+
+`SITE` harus sama dengan profil di dalam database lama. Jumlah baris tiap tabel dicocokkan; ada yang beda, semuanya
+dibatalkan. Database lama tidak diubah dan tidak dihapus. Site aktif cuma berubah kalau sebelumnya kosong. Kalau perintah
+terputus, ikuti pesan terakhirnya.
+
+Impor bisa berhenti dan meminta keputusan:
+
+- **Username sudah ada di `core`** (dari site lain). Orangnya memang sama: ulangi dengan `SAME="budi sari"` (daftar
+  username, pisah spasi). Dia jadi bisa login ke kedua site, dengan password yang sudah ada di `core`. Orangnya beda:
+  jangan pakai `SAME`; impor baru bisa lanjut sesudah username salah satunya diganti. Akun demo dan akun developer yang sama di dua sisi tidak
+  ditanyakan.
+- **Menu per role beda** dengan yang sudah ada di `core`. `ROLES=core` berarti site ini ikut menu di `core`. Site pertama
+  yang diimpor tidak ditanya: menunya jadi isi `core`.
+- **Dua database lama berisi site yang sama**: impor satu saja, yang datanya dipakai.
+
+Di akhir tercetak daftar akun demo. Cek satu per satu kalau site itu pernah memberi mereka password sendiri.
+
+Tes database memakai site `bka`. Kalau yang diimpor bukan `bka`, jalankan juga `make site-add SITE=bka`.
+
+## Backup dan restore database
+
+```bash
+# server
+docker compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -Fc fms_app' > fms_app.dump
+```
+
+Satu file ini berisi semua site dan akun. Simpan bersama `.env` (password akun database ada di sana) di tempat yang cuma
+bisa dibuka pengurus server, dan ambil backup volume `site_maps` di waktu yang sama (bagian Peta dasar upload).
+
+Restore: akun database (`fms_core` dan `fms_site_<id>` tiap site) tidak ikut di dalam dump, jadi harus dibuat dulu dengan
+password dari `.env`, baru `pg_restore`. Langkah lengkapnya belum pernah dicoba dan menyusul di panduan tahap 4.
 
 ## Perintah harian
 
@@ -214,7 +293,7 @@ Tag `sha-xxxxxxx` (7 huruf awal commit) ada di halaman package GHCR. Isi di `.en
 FMS_IMAGE_TAG=sha-xxxxxxx
 ```
 
-Kosongkan lagi baris itu untuk kembali ke versi terbaru. Kalau versi lama butuh skema DB lama, restore dulu dari backup.
+Kosongkan lagi baris itu untuk kembali ke versi terbaru. Kalau versi lama butuh skema DB lama, restore dulu dari backup. Image dari sebelum 24 Des 2026 tidak bisa jalan dengan `docker-compose.yml` versi ini, karena cara masuk ke database-nya beda: kode di server harus ikut balik ke versi lama.
 
 ## Ganti merek (nama + logo), 22 Des 2026
 

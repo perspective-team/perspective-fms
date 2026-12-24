@@ -92,7 +92,7 @@ export function loadSiteConfig(id?: SiteProfileId): SiteConfig {
  * Folder peta dasar upload (`uploads/`, `tiles/`, `tmp/`). Docker: `SITE_MAPS_DIR=/data/site-maps` (volume
  * `site_maps`). Kosong (develop di laptop) = `data/local/site-maps` di root repo, yang di-mount ke mapconv.
  * `FMS_SITE` diisi `make site`: tiap site punya subfolder sendiri (`<dir>/wbn`, `<dir>/mbma`), karena mapconv
- * menghapus file yang tidak punya baris di database site aktif. Kosong = folder akar (sebelum ada `make site`).
+ * menghapus file yang tidak punya baris di schema site aktif. Kosong = folder akar (sebelum ada `make site`).
  */
 export function siteMapsDir(): string {
   const base = process.env.SITE_MAPS_DIR || resolveRepoPath('data/local/site-maps')

@@ -5,7 +5,7 @@ Checklist buat dicoba tangan sebelum merge. Semua fitur ini sudah lulus tes otom
 ## Siapkan
 
 - Di repo ini (MacBook): `make dev` (hot reload) atau `make up` (Docker; sesudah tarik kode baru pakai `make restart` supaya image dibangun ulang), buka `http://localhost:3200`. Cuma satu mode yang boleh jalan (dua-duanya pakai port 3200).
-- Login control room: `dispatcher`, `admin`, `safety`, `manager`, `maintenance` dengan password `demo1234`. `developer` pakai `DEVELOPER_PASSWORD` di `.env`.
+- Login control room: `dispatcher`, `admin`, `safety`, `manager`, `maintenance` dengan password `demo1234`. `developer` pakai `DEVELOPER_PASSWORD` di `.env` (nilai waktu akunnya pertama dibuat; ganti password lewat `make user-add`).
 - Tablet: buka `http://<ip laptop>:3200/tablet` di tablet atau HP (`make lan-ip`), PIN operator `1234`.
 - Kalau halaman aneh atau error "is not a function": ikuti skill `restart-dev` (proses Next lama bisa masih memegang port).
 
@@ -116,7 +116,7 @@ Checklist buat dicoba tangan sebelum merge. Semua fitur ini sudah lulus tes otom
 - [ ] Pengaturan pakai tab: Aturan alert, Target produksi (`/settings?tab=targets`), Umum (`/settings?tab=general`), Jam shift, Hak akses (dua ini admin + developer), Demo (`/settings?tab=demo`, cuma kalau Demo Panel aktif dan role punya Pengaturan + Dispatch); menu kiri cuma Pengaturan.
 - [ ] Material ketiga dengan target di Pengaturan > Target produksi: strip KPI Live tetap rapi di 1280 px, Ringkasan menampilkan kartunya.
 - [ ] Jam shift (`/shifts`, admin + developer): ubah jam, pratinjau, simpan. Pita ISHOMA shift malam benar setelah lewat tengah malam.
-- [ ] Hak akses (admin + developer): beri/cabut menu untuk satu role, berlaku tanpa muat ulang di tab role itu. Role tanpa akses Chat tidak menerima pesan chat.
+- [ ] Hak akses (developer atau Admin pusat): beri/cabut menu untuk satu role, berlaku tanpa muat ulang di tab role itu. Login `admin`: halaman terbuka tapi cuma melihat, centang terkunci, ada keterangan alasannya. Role tanpa akses Chat tidak menerima pesan chat.
 - [ ] Menu Unit (`/units`): 4 kotak hitungan (klik menyaring, klik lagi melepas; Maintenance ikut Breakdown), cari kode atau nama operator, chip Hauler / Excavator / Support, pilihan fleet. Baris lega dengan belang tipis, tidak berdempet, hover terang, kepala tabel tetap saat digulir.
 - [ ] Menu Unit, urutan beku: klik header Rit lalu tunggu status unit berubah, baris tidak loncat, cuma isi sel yang berubah. Ganti saringan atau klik header lagi = urutan dihitung ulang.
 - [ ] Menu Unit > Export Excel: isi file sama dengan tabel (urutan dan saringan). Login `manager` atau role tanpa Produksi / Fuel: kolom itu hilang di tabel dan di Excel.
