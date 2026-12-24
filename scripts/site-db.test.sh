@@ -226,6 +226,8 @@ case "\$*" in *" seed node dist/seed.js"*)
 *" seed grep -q FMS_REDIS_DB dist/seed.js") exit \${IMAGE_RC:-0} ;;
 *"--profile tools run --rm -e FMS_SITE="*" seed") echo "\$*" >"\$TARGET"; exit 0 ;;
 *"--profile app ps "*|"volume inspect "*) exit 0 ;;
+# unduhan image di bawah cuma dicatat, jadi image di mesin ini juga tidak ikut diperiksa
+"image inspect "*|"inspect -f {{index .Config.Labels "*) exit 0 ;;
 # app dan image tidak disentuh sungguhan: cuma dicatat, dengan FMS_SITE dan FMS_REDIS_DB yang diterima compose dari shell
 *" config "*) ;;
 *"--profile app "[prsu]*|*" -f docker-compose.site.yml "*|"run --rm --pull never "*|"image prune"*) echo "\$* [\$FMS_SITE\$FMS_REDIS_DB]" >>"\$TARGET.app"; exit 0 ;;

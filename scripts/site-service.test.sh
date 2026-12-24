@@ -10,7 +10,7 @@ DEV=
 trap '[ -z "$DEV" ] || kill "$DEV" 2>/dev/null || true; rm -r "$TMP"' EXIT
 export DOCKER_ASLI CATATAN="$TMP/docker.log" WEB_REV= SIM_REV=bbb ISI_PROJECT= WORKER_JALAN= TANPA_VOLUME= UP_GAGAL= DB_MATI= KOSONG=
 export ISI_STACK= WORKER_LAMA= LAMA_SITE= KLIEN= WEB_NYALA= TANPA_SITE= APP_MATI=
-export STATUS_SITE= SERVICE_JALAN= TANPA_SERVICE= INFRA_MATI= ADD_GAGAL=
+export STATUS_SITE= SERVICE_JALAN= TANPA_SERVICE= INFRA_MATI= ADD_GAGAL= IMAGE_HILANG=
 DOCKER_ASLI=$(command -v docker)
 mkdir "$TMP/bin"
 cat >"$TMP/bin/docker" <<'STUB'
@@ -30,6 +30,7 @@ case "$*" in
     printf 'mbma 2\nwbn 1\n' ;;
   "compose "*" up "*) cat >/dev/null; [ -z "$UP_GAGAL" ] || [[ " $* " != *" -p $UP_GAGAL "* ]] ;;
   "compose ps -q --status running "*) [ -n "$INFRA_MATI" ] || echo infra1 ;;
+  "image inspect "*) [ -z "$IMAGE_HILANG" ] || [[ $* != *"-$IMAGE_HILANG:"* ]] ;;
   "volume inspect "*) [ -z "$TANPA_VOLUME" ] ;;
   "ps "*--format*compose.service*) [ -z "$SERVICE_JALAN" ] || echo "$SERVICE_JALAN" ;;
   "ps "*service=web*) printf 'web1\nweb2\n' ;;
@@ -321,6 +322,11 @@ for v in 'SIM_REV=aaa' 'WEB_IMAGE_REV=aaa' 'WEB_IMAGE_REV='; do
     tidak_dipanggil 'site-db.sh migrate|(^| )up -d')
 done
 SIM_REV=aaa mk_tolak up-prod; has 'simulator aaa'
+# up-prod memang mengganti web yang jalan dengan versi lain
+out=$(WEB_REV=aaa "$REPO/scripts/site-service.sh" images cek 2>&1) || gagal "images cek membandingkan web yang jalan"
+for i in web worker simulator; do
+  IMAGE_HILANG=$i mk_tolak up-prod; has "perspective-fms-$i:latest tidak ada"; tidak_dipanggil 'site-db.sh migrate|(^| )up -d'
+done
 ok "make up-prod"
 mk down
 urut '^ps -aq .*compose.project=perspective-fms ' '^stop -t 15 ' '^rm ' '^compose --profile app --profile tools down --remove-orphans$'
@@ -342,7 +348,9 @@ urut 'site-db.sh add mbma' 'redis-cli -e -n 2 FLUSHDB'; tidak_dipanggil '-p fms-
 # web membaca password site baru cuma waktu container-nya dibuat
 WEB_NYALA=1 mk site-add SITE=mbma
 urut 'SELECT is_active' 'site-db.sh add mbma' 'redis-cli -e -n 2 FLUSHDB' '^compose --profile app up -d --no-build --no-deps web$' '-p fms-mbma .*up -d'
-WEB_NYALA=1 SIM_REV=aaa mk_tolak site-add SITE=mbma; has 'Build images'; tidak_dipanggil 'up -d --no-build'
+WEB_NYALA=1 SIM_REV=aaa mk_tolak site-add SITE=mbma; has 'Build images'; has 'make up-prod'; tidak_dipanggil 'up -d --no-build'
+# image lokal sudah lebih baru dari web yang jalan: up-prod yang terputus
+WEB_NYALA=1 WEB_REV=aaa mk_tolak site-add SITE=mbma; has 'Web yang jalan'; has 'make up-prod'; tidak_dipanggil 'up -d --no-build'
 WORKER_JALAN=1 WEB_NYALA=1 mk_tolak site-add SITE=mbma; tidak_dipanggil 'FLUSHDB|up -d --no-build'
 has 'scripts/site-service.sh flush mbma'
 ADD_GAGAL=1 mk_tolak site-add SITE=mbma; tidak_dipanggil FLUSHDB; has 'scripts/site-service.sh flush mbma'

@@ -153,7 +153,7 @@ site-add: infra-base ## Buat site baru, isi datanya, nyalakan kalau app Docker j
 	fi
 	@web=$$($(COMPOSE) --profile app ps -q --status running web) && \
 	  if [ -z "$$web" ]; then echo "Site $(SITE) siap. Jalankan make up, make dev, atau di server make up-prod."; exit; fi && \
-	  $(SVC) images cek && $(COMPOSE) --profile app up -d --no-build --no-deps web && $(SVC) up "$(SITE)"
+	  $(SVC) images cek jalan && $(COMPOSE) --profile app up -d --no-build --no-deps web && $(SVC) up "$(SITE)"
 
 site-up: ## Nyalakan worker, simulator, mapconv satu site: make site-up SITE=mbma
 	@$(SVC) up "$(SITE)"

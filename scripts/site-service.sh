@@ -4,7 +4,8 @@
 #   scripts/site-service.sh one [id]          satu baris list. Tanpa id: cuma kalau site aktif tepat satu
 #   scripts/site-service.sh terdaftar <id>    isi core.site.is_active: t, f, atau kosong kalau belum terdaftar
 #   scripts/site-service.sh images build|pull image worker dan simulator, sekali untuk semua site. Tanpa database
-#   scripts/site-service.sh images cek        gagal kalau image web, worker, dan simulator di mesin ini beda versi. Tanpa database
+#   scripts/site-service.sh images cek [jalan] gagal kalau image web, worker, dan simulator di mesin ini beda versi atau tidak ada.
+#                                             jalan: juga kalau web yang sedang jalan beda versi dengan image itu. Tanpa database
 #   scripts/site-service.sh up <id>, up-all   siapkan folder peta, cek versi, nyalakan. Service db dan redis harus sudah nyala
 #   scripts/site-service.sh down <id>, down-all   matikan lewat label. Tanpa database dan .env. down <id> gagal kalau tidak ada yang cocok
 #   scripts/site-service.sh compose <id> <args...>   docker compose untuk project site itu
@@ -117,11 +118,19 @@ cek_stack() {
   [ -z "$isi" ] || gagal "Project Docker $FMS_STACK berisi service site milik stack lain, yang akan ikut terhapus. Ganti COMPOSE_PROJECT_NAME di $ENV_FILE."
 }
 
-# sebelum migrasi dan sebelum web diganti. Image lokal tidak punya label revision: semuanya kosong, jadi lolos
+web_jalan() {
+  docker ps -q --filter "label=com.docker.compose.project=$FMS_STACK" --filter label=com.docker.compose.service=web \
+    --filter label=com.docker.compose.oneoff=False | head -1
+}
+
+# images_cek [jalan]: sebelum migrasi dan sebelum web diganti. Image lokal tidak punya label revision: semuanya kosong, jadi lolos
 images_cek() {
   local web images i r beda= versi
   web=$(docker compose --env-file "$ENV_FILE" -p "$FMS_STACK" --profile app config --images web </dev/null | grep -- '-web:')
   images=$(dc_site x 1 x config --images worker simulator </dev/null)
+  for i in $web $images; do
+    docker image inspect "$i" >/dev/null 2>&1 || gagal "Image $i tidak ada di mesin ini. Jalankan make up-prod, di laptop make up."
+  done
   versi=$(rev "$web")
   for i in $web $images; do
     r=$(rev "$i")
@@ -129,7 +138,11 @@ images_cek() {
     i=${i##*/}; i=${i%:*}
     echo "versi ${i##*-} ${r:-tanpa label}"
   done
-  [ -z "$beda" ] || gagal "Image web, worker, dan simulator beda versi, jadi belum ada yang diganti. Tunggu workflow \"Build images\" di GitHub hijau semua lalu ulangi, atau kunci satu versi lewat FMS_IMAGE_TAG di $ENV_FILE."
+  [ -z "$beda" ] || gagal "Image web, worker, dan simulator beda versi, jadi belum ada yang diganti. Tunggu workflow \"Build images\" di GitHub hijau semua lalu jalankan make up-prod, atau kunci satu versi lewat FMS_IMAGE_TAG di $ENV_FILE."
+  [ -n "${1:-}" ] || return 0
+  # up-prod yang terputus: image sudah baru, web dan worker site lain masih versi lama
+  i=$(web_jalan)
+  [ -z "$i" ] || [ "$(rev "$i")" = "$versi" ] || gagal "Web yang jalan beda versi dengan image di mesin ini. Jalankan make up-prod dulu supaya semua site naik bareng."
 }
 
 up() {
@@ -141,8 +154,7 @@ up() {
   image=$(site_compose "$id" config --images worker </dev/null)
   docker volume inspect "$vol" >/dev/null 2>&1 || gagal "Volume $vol belum ada: jalankan make up atau make up-prod dulu"
   # image lokal tidak punya label revision: dua-duanya kosong, jadi lolos
-  web=$(docker ps -q --filter "label=com.docker.compose.project=$FMS_STACK" --filter label=com.docker.compose.service=web \
-    --filter label=com.docker.compose.oneoff=False | head -1)
+  web=$(web_jalan)
   if [ -n "$web" ]; then
     web=$(rev "$web")
     [ "$web" = "$(rev "$image")" ] || gagal "Versi web dan worker beda. Jalankan make up-prod supaya semua naik bareng."
@@ -228,7 +240,7 @@ case "${1:-}" in
   images)
     case "${2:-}" in build|pull|cek) ;; *) gagal "pakai: images build, images pull, atau images cek" ;; esac
     cek_env
-    if [ "$2" = cek ]; then images_cek; exit; fi
+    if [ "$2" = cek ]; then images_cek "${3:-}"; exit; fi
     # nilai isian, supaya jalan sebelum ada site. mapconv memakai image worker
     dc_site x 1 x "$2" worker simulator </dev/null
     ;;
