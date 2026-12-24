@@ -433,6 +433,7 @@ export const EN: Record<string, string> = {
   'Gagal mencatat breakdown': 'Failed to record breakdown',
   'Dipakai kalau operator melapor lewat radio. Lokasi diambil dari GPS unit.':
     'Use this when the operator reports by radio. The location comes from the unit GPS.',
+  'Pilih site': 'Select site',
   'Pilih unit': 'Select unit',
   Kategori: 'Category',
   Batal: 'Cancel',

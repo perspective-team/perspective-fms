@@ -8,7 +8,7 @@ import { PerspectiveMark } from '@/components/brand/logo'
 import { api } from '@/lib/api'
 import { tr } from '@/lib/i18n'
 import { displayPos, useLive } from '@/lib/live/store'
-import { stripSite } from '@/lib/site-path'
+import { siteKey, stripSite } from '@/lib/site-path'
 import { useSiteRouter } from '@/lib/site-router'
 
 /**
@@ -17,7 +17,7 @@ import { useSiteRouter } from '@/lib/site-router'
  * buka Alert Center, setujui saran dispatch (SCN-05), tampilkan Ringkasan, tutup dengan logo.
  * Skenario dijalankan lewat API demo (jalur asli). Status tur disimpan per tab supaya lanjut saat pindah halaman.
  */
-const KEY = 'fms.tour'
+const key = () => siteKey('fms.tour')
 
 type TourState = { startedAt: number; next: number }
 type Ctx = { router: ReturnType<typeof useSiteRouter>; map: () => MlMap | undefined }
@@ -96,7 +96,7 @@ const STEPS: Step[] = [
   {
     at: 86_000,
     run: () => {
-      sessionStorage.removeItem(KEY)
+      sessionStorage.removeItem(key())
       delete document.documentElement.dataset.tour
       window.dispatchEvent(new Event('fms:tour-end'))
       return true
@@ -106,7 +106,7 @@ const STEPS: Step[] = [
 
 function read(): TourState | null {
   try {
-    const raw = sessionStorage.getItem(KEY)
+    const raw = sessionStorage.getItem(key())
     return raw ? (JSON.parse(raw) as TourState) : null
   } catch {
     return null
@@ -121,8 +121,8 @@ export function TourRunner() {
   useEffect(() => {
     const flag = new URLSearchParams(window.location.search).get('tour')
     if (flag === '1' && stripSite(window.location.pathname) === '/live') {
-      sessionStorage.setItem(KEY, JSON.stringify({ startedAt: Date.now(), next: 0 } satisfies TourState))
-    } else if (flag === '0') sessionStorage.removeItem(KEY)
+      sessionStorage.setItem(key(), JSON.stringify({ startedAt: Date.now(), next: 0 } satisfies TourState))
+    } else if (flag === '0') sessionStorage.removeItem(key())
     if (!read()) return
     document.documentElement.dataset.tour = '1'
 
@@ -143,7 +143,7 @@ export function TourRunner() {
         // prasyarat tidak siap lebih dari 6 detik: lewati langkah supaya tur tidak macet
         if (ok || elapsed > step.at + 6_000) {
           const startedAt = s.next === 0 ? Date.now() : s.startedAt
-          if (read()) sessionStorage.setItem(KEY, JSON.stringify({ startedAt, next: s.next + 1 }))
+          if (read()) sessionStorage.setItem(key(), JSON.stringify({ startedAt, next: s.next + 1 }))
         }
       } finally {
         busy = false
