@@ -4,6 +4,7 @@
  */
 import {
   activateSiteProfile,
+  checkSiteRedis,
   closeAllDb,
   closeEndedSimSessions,
   getDb,
@@ -12,8 +13,8 @@ import {
 } from '@fms/db'
 import { shiftAt, siteTimeZone } from '@fms/domain'
 import {
-  CHANNELS,
   CONSUMER_GROUPS,
+  channelsFor,
   KEYS,
   STREAM_MAXLEN,
   STREAMS,
@@ -21,7 +22,7 @@ import {
   type UnitLite,
   workerCommandSchema,
 } from '@fms/shared'
-import { loadRootEnv } from '@fms/shared/config'
+import { loadRootEnv, processSite } from '@fms/shared/config'
 import { createRedis } from '@fms/shared/redis'
 import { installShutdown } from '@fms/shared/runtime'
 import pino from 'pino'
@@ -57,23 +58,30 @@ async function ensureGroups(redis: ReturnType<typeof createRedis>) {
 }
 
 async function main() {
+  const site = processSite()
+  const channels = channelsFor(site.id)
   const sql = getDb({ max: 6, applicationName: 'fms-worker' })
-  const redis = createRedis('worker')
-  const blocker = createRedis('worker-reader')
+  await checkSiteRedis(sql, site)
+  const redis = createRedis('worker', { db: site.redisDb })
+  const blocker = createRedis('worker-reader', { db: site.redisDb })
   const writer = new DbWriter(sql, log)
   let running = true
   const timers: NodeJS.Timeout[] = []
 
   await ensureGroups(redis)
-  // profil site (data master/peta + zona waktu site) dari DB sebelum apa pun yang memakai shift atau data site
-  const profile = await activateSiteProfile(sql)
+  // profil site (data master/peta + zona waktu site) sebelum apa pun yang memakai shift atau data site
+  const profile = await activateSiteProfile(sql, site.id)
   log.info({ profile, tz: siteTimeZone() }, 'profil site dimuat')
   // jadwal shift sebelum `shiftAt` pertama; simulator yang sudah jalan ikut memuat ulang
-  const schedule = await loadScheduleIntoProcess(sql, redis, { notifySim: true })
+  const schedule = await loadScheduleIntoProcess(sql, redis, { channels, notifySim: true })
   log.info({ versions: schedule.length }, 'jadwal shift dimuat')
   const ctx = await loadContext(sql)
   ctx.log = log
-  const proc = new Processor(ctx, sql, redis, writer, { saveIntervalS: cfg.TELEMETRY_SAVE_INTERVAL_S, log })
+  const proc = new Processor(ctx, sql, redis, writer, {
+    channels,
+    saveIntervalS: cfg.TELEMETRY_SAVE_INTERVAL_S,
+    log,
+  })
   const savedRaw = await redis.get(KEYS.workerState)
   let saved: ProcessorState | null = null
   try {
@@ -141,7 +149,7 @@ async function main() {
       const p = redis.pipeline()
       if (changed.length > 0) {
         const ev: UiEvent = { type: 'units', data: changed }
-        p.publish(CHANNELS.uiEvents, JSON.stringify(ev))
+        p.publish(channels.uiEvents, JSON.stringify(ev))
       }
       p.set(KEYS.liveSnapshot, JSON.stringify(live))
       const full = Date.now() - fullAt >= 60_000
@@ -200,7 +208,7 @@ async function main() {
       await redis
         .multi()
         .set(KEYS.liveKpiShift, JSON.stringify(kpi))
-        .publish(CHANNELS.uiEvents, JSON.stringify(ev))
+        .publish(channels.uiEvents, JSON.stringify(ev))
         .exec()
     } catch (err) {
       log.error({ err }, 'gagal hitung KPI')
@@ -279,8 +287,8 @@ async function main() {
     loopStopped = r
   })
   let switching = false
-  const cmdSub = createRedis('worker-cmd')
-  await cmdSub.subscribe(CHANNELS.workerCommand)
+  const cmdSub = createRedis('worker-cmd', { db: site.redisDb })
+  await cmdSub.subscribe(channels.workerCommand)
   cmdSub.on('message', (_ch, raw) => {
     let parsed: ReturnType<typeof workerCommandSchema.safeParse>
     try {
@@ -296,6 +304,7 @@ async function main() {
       ...parsed.data,
       sql,
       redis,
+      channels,
       log,
       stop: async () => {
         running = false

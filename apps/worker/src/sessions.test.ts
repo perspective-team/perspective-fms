@@ -2,7 +2,7 @@
 // uji masuk di dalam withRollback, jadi DB tidak berubah. Di CI tanpa skema, tes dilewati kalau `CI` di-set.
 import { closeEndedSimSessions, type Db, insertAlert } from '@fms/db'
 import { dbReady, withRollback } from '@fms/db/test-db'
-import { CHANNELS, KEYS, type OpsEvent } from '@fms/shared'
+import { channelsFor, KEYS, type OpsEvent } from '@fms/shared'
 import type { Redis } from '@fms/shared/redis'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import type { Ctx } from './context'
@@ -24,6 +24,7 @@ const skip = !ready && Boolean(process.env.CI)
 // Tanggal jauh di masa lalu supaya tidak ketemu data seed. Shift siang selesai 18:00 WITA = 10:00Z.
 const DAY = '2020-03-02'
 const at = (hhmm: string) => new Date(`${DAY}T${hhmm}:00.000Z`)
+const channels = channelsFor('bka')
 const DT = 'DT-101'
 const OPR = 'OPR-1001'
 const MIN = 60_000
@@ -78,7 +79,7 @@ function makeProcessor(sql: Db) {
     interpreter: { restore: () => {}, snapshot: () => ({}) },
     locator: { describe: () => ({ label: 'HR-01 KM 1,0' }) },
   } as unknown as Ctx
-  const proc = new Processor(ctx, sql, redis, writer, { saveIntervalS: 5 })
+  const proc = new Processor(ctx, sql, redis, writer, { channels, saveIntervalS: 5 })
   const runJobs = async () => {
     for (const j of jobs.splice(0)) await j(sql)
   }
@@ -247,7 +248,7 @@ describe.skipIf(skip)('worker: sesi (DB sungguhan)', () => {
           SELECT operator_id FROM unit_state_log
           WHERE unit_id = ${DT} AND status = 'standby' AND reason_code = ${NO_OPERATOR_REASON} AND ended_at IS NULL`
         expect(logs).toEqual([{ operatorId: null }])
-        const sim = published.filter((p) => p.channel === CHANNELS.simCommand).map((p) => JSON.parse(p.msg))
+        const sim = published.filter((p) => p.channel === channels.simCommand).map((p) => JSON.parse(p.msg))
         expect(sim).toEqual([{ cmd: 'tablet', unitId: DT, attached: false, hold: true }])
 
         const [alert] = await sql<
@@ -270,7 +271,7 @@ describe.skipIf(skip)('worker: sesi (DB sungguhan)', () => {
           unitId: DT,
         })
         expect(
-          published.some((p) => p.channel === CHANNELS.uiEvents && p.msg.includes('"type":"alert"')),
+          published.some((p) => p.channel === channels.uiEvents && p.msg.includes('"type":"alert"')),
         ).toBe(true)
       })
     })
@@ -325,7 +326,7 @@ describe.skipIf(skip)('worker: sesi (DB sungguhan)', () => {
 
         expect(u.opStatus).toBe('breakdown')
         expect(u.noOperator).toBe(true)
-        expect(published.filter((p) => p.channel === CHANNELS.simCommand)).toHaveLength(1)
+        expect(published.filter((p) => p.channel === channels.simCommand)).toHaveLength(1)
       })
     })
 
@@ -389,7 +390,7 @@ describe.skipIf(skip)('worker: sesi (DB sungguhan)', () => {
           SELECT status FROM alert WHERE ref_table = 'operator_session' AND ref_id = ${session.id}`
         expect(alert?.status).toBe('resolved')
         expect(
-          published.some((p) => p.channel === CHANNELS.uiEvents && p.msg.includes('alert_updated')),
+          published.some((p) => p.channel === channels.uiEvents && p.msg.includes('alert_updated')),
         ).toBe(true)
       })
     })
@@ -425,7 +426,7 @@ describe.skipIf(skip)('worker: sesi (DB sungguhan)', () => {
     })
     const changed = (published: Array<{ channel: string; msg: string }>) =>
       published
-        .filter((p) => p.channel === CHANNELS.uiEvents)
+        .filter((p) => p.channel === channels.uiEvents)
         .map((p) => JSON.parse(p.msg))
         .filter((e) => e.type === 'operator_changed')
         .map((e) => e.data)

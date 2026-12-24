@@ -45,7 +45,7 @@ import type {
   UnitLive,
   UnitStatus,
 } from '@fms/shared'
-import { CHANNELS, isHauler } from '@fms/shared'
+import { isHauler, type SiteChannels } from '@fms/shared'
 import type { Redis } from '@fms/shared/redis'
 import {
   type Ctx,
@@ -200,7 +200,11 @@ export class Processor {
     private readonly sql: Db,
     private readonly redis: Redis,
     private readonly writer: DbWriter,
-    private readonly opts: { saveIntervalS: number; log?: { error: (obj: object, msg: string) => void } },
+    private readonly opts: {
+      channels: SiteChannels
+      saveIntervalS: number
+      log?: { error: (obj: object, msg: string) => void }
+    },
   ) {}
 
   // ---------------------------------------------------------------- state
@@ -314,8 +318,8 @@ export class Processor {
   publish(ev: UiEvent, unitId?: string) {
     if (!this.live) return
     const payload = JSON.stringify(ev)
-    void this.redis.publish(CHANNELS.uiEvents, payload)
-    if (unitId) void this.redis.publish(CHANNELS.uiUnit(unitId), payload)
+    void this.redis.publish(this.opts.channels.uiEvents, payload)
+    if (unitId) void this.redis.publish(this.opts.channels.uiUnit(unitId), payload)
   }
 
   /** `once`: alert tanpa tabel event sendiri, replay batch tidak menggandakan (`insertAlertOnce`). */
@@ -960,7 +964,10 @@ export class Processor {
         return
       case 'shift_schedule_changed':
         // web sudah mengirim `cmd:sim shift_schedule`
-        await loadScheduleIntoProcess(this.sql, this.redis, { notifySim: false })
+        await loadScheduleIntoProcess(this.sql, this.redis, {
+          channels: this.opts.channels,
+          notifySim: false,
+        })
         return
       default:
         return
@@ -1087,7 +1094,7 @@ export class Processor {
         at.getTime(),
       )
       await this.redis.publish(
-        CHANNELS.simCommand,
+        this.opts.channels.simCommand,
         JSON.stringify({ cmd: 'tablet', unitId: u.id, attached: false, hold: true } satisfies SimCommand),
       )
     }

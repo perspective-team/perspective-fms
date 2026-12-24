@@ -3,18 +3,18 @@
  *   --only=master   hanya master + peta
  * Site yang di-seed = `FMS_SITE`. `SITE_PROFILE` boleh kosong, kalau diisi harus sama dengan site itu.
  * Akun dan role ada di schema core: seed cuma menambah akun demo yang belum ada, tidak menimpa.
- * `REDIS_URL` kosong = data live di Redis tidak disentuh (seed site yang tidak sedang aktif).
+ * `REDIS_URL` kosong = data live di Redis tidak disentuh (seed site yang tidak sedang aktif), `FMS_REDIS_DB` tidak dibaca.
  * Tahap dicetak ke stdout (`Master & peta:`, `Histori`); worker membacanya untuk progres ganti profil.
  * `pnpm --filter @fms/db user --username=.. --role=.. --name=..`: buat/perbarui satu akun tanpa
  *   mengosongkan apa pun (password dari env FMS_NEW_PASSWORD). Cara pakai lengkap: ./args.ts.
  */
 
 import { siteTimeZone } from '@fms/domain'
-import { KEYS, STREAMS } from '@fms/shared'
-import { loadRootEnv, loadSiteConfig } from '@fms/shared/config'
+import { loadRootEnv, loadSiteConfig, processSite } from '@fms/shared/config'
 import { masterFiles } from '@fms/shared/master'
 import { createRedis } from '@fms/shared/redis'
 import { activateSiteProfile, saveSiteProfile } from '../repo/site-profile'
+import { checkSiteRedis } from '../repo/site-self'
 import { refreshStateDaily } from '../repo/state-daily'
 import { closeAllDb, coreDb, siteDb } from '../site-db'
 import { seedAccounts } from './accounts'
@@ -22,6 +22,7 @@ import { seedActivity } from './activity'
 import { parseSeedCommand } from './args'
 import { seedHistory } from './history'
 import { hasImportedHistory, seedImportedHistory } from './import'
+import { clearLiveState } from './live-state'
 import { seedMaster, truncateAll } from './master'
 import { addUser, checkNewPassword, isGlobalRole } from './user'
 
@@ -48,10 +49,24 @@ async function main() {
     console.info(`Akun ${id} (${command.role}, ${scope}) ${result === 'created' ? 'dibuat' : 'diperbarui'}`)
     return
   }
+  // sebelum database disentuh: nomor Redis salah tidak boleh ketahuan sesudah tabel dikosongkan
+  const redisDb = process.env.REDIS_URL ? processSite().redisDb : null
+  const redis =
+    redisDb === null
+      ? null
+      : createRedis('seed', {
+          db: redisDb,
+          lazyConnect: true,
+          maxRetriesPerRequest: 1,
+          retryStrategy: () => null,
+        })
   const only = command.only
   const historyDays = Number(process.env.HISTORY_DAYS ?? 30)
   const sql = siteDb(site, { max: 4, applicationName: 'fms-seed' })
   const t0 = performance.now()
+
+  // FMS_SITE dari terminal dengan FMS_REDIS_DB dari .env: yang dikosongkan data live site aktif, bukan site ini
+  if (redisDb !== null) await checkSiteRedis(sql, { id: site, redisDb })
 
   // seed profil lain ke schema site ini akan menimpa site itu dengan data site lain
   const asked = process.env.SITE_PROFILE?.trim()
@@ -90,7 +105,10 @@ async function main() {
       .join(' '),
   )
 
-  await clearLiveState()
+  if (redis) {
+    await clearLiveState(redis)
+    redis.disconnect()
+  }
 
   if (only !== 'master') {
     const t1 = performance.now()
@@ -125,29 +143,3 @@ main()
     process.exitCode = 1
   })
   .finally(() => closeAllDb())
-
-/** Data live di Redis ikut dibersihkan supaya simulator & worker mulai dari kondisi seed. */
-async function clearLiveState() {
-  if (!process.env.REDIS_URL) return
-  const redis = createRedis('seed', { maxRetriesPerRequest: 1, retryStrategy: () => null })
-  try {
-    const liveKeys = await redis.keys('live:*')
-    await redis.del(
-      STREAMS.telemetryRaw,
-      STREAMS.ops,
-      KEYS.simState,
-      KEYS.simClock,
-      KEYS.workerState,
-      KEYS.shiftSchedule,
-      ...liveKeys,
-    )
-    // hak akses dan jadwal shift baru dari seed: cache di web dimuat ulang
-    await redis.incr(KEYS.accessVersion)
-    await redis.incr(KEYS.shiftScheduleVersion)
-    console.info('State live di Redis dibersihkan. Restart `make dev` kalau sedang jalan.')
-  } catch (err) {
-    console.warn('Redis tidak bisa dibersihkan (lewati):', err instanceof Error ? err.message : err)
-  } finally {
-    redis.disconnect()
-  }
-}

@@ -5,8 +5,8 @@
  */
 import { mkdir, rm } from 'node:fs/promises'
 import { join } from 'node:path'
-import { closeAllDb, getDb } from '@fms/db'
-import type { MapconvJob } from '@fms/shared'
+import { checkSiteRedis, closeAllDb, getDb } from '@fms/db'
+import { channelsFor, type MapconvJob } from '@fms/shared'
 import { loadRootEnv, processSite, siteMapsDir } from '@fms/shared/config'
 import { createRedis } from '@fms/shared/redis'
 import { installShutdown } from '@fms/shared/runtime'
@@ -19,14 +19,16 @@ const log = pino({ name: 'mapconv', level: process.env.LOG_LEVEL ?? 'info' })
 const CLEAN_INTERVAL_MS = 24 * 3600_000
 
 async function main() {
-  const dir = siteMapsDir(processSite().id)
+  const site = processSite()
+  const sql = getDb({ max: 2, applicationName: 'fms-mapconv' })
+  await checkSiteRedis(sql, site)
+  const dir = siteMapsDir(site.id)
   // tmp/ cuma dipakai job yang sedang jalan: sisa proses yang mati dibuang
   await rm(join(dir, 'tmp'), { recursive: true, force: true })
   for (const sub of ['uploads', 'tiles', 'tmp']) await mkdir(join(dir, sub), { recursive: true })
 
-  const sql = getDb({ max: 2, applicationName: 'fms-mapconv' })
-  const redis = createRedis('mapconv')
-  const blocker = createRedis('mapconv-reader')
+  const redis = createRedis('mapconv', { db: site.redisDb })
+  const blocker = createRedis('mapconv-reader', { db: site.redisDb })
   let running = true
   await ensureGroup(redis)
   const interrupted = await recoverInterrupted(sql)
@@ -49,7 +51,7 @@ async function main() {
   ])
   log.info({ dir, interrupted, cleaned }, 'mapconv siap')
 
-  const ctx = { dir, redis, log }
+  const ctx = { dir, redis, channels: channelsFor(site.id), log }
   // entri tertunda dulu (proses lama mati sebelum XACK; barisnya sudah INTERRUPTED, jadi cuma di-ACK), lalu entri baru
   const handle = async (job: MapconvJob | null, entryId: string) => {
     if (!job) log.warn({ entryId }, 'job mapconv rusak, dilewati')

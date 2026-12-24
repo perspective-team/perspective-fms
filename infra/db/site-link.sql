@@ -1,6 +1,6 @@
 -- Menghubungkan satu schema site ke core. Dijalankan superuser sesudah migrasi site, dalam satu transaksi
 -- (psql -1 -v site=<id>), aman diulang. FK ke akun dialihkan ke core.account, dan app_user, role, role_access
--- jadi view. Bukan migrasi biasa karena view ke core harus dimiliki superuser, bukan akun site.
+-- jadi view, ditambah view site_self (baris site ini di core.site). Bukan migrasi biasa karena view ke core harus dimiliki superuser, bukan akun site.
 SET LOCAL lock_timeout = '10s';
 \if :{?import}
 \else
@@ -49,7 +49,10 @@ BEGIN
     WHERE a.global_role IS NOT NULL OR x.account_id IS NOT NULL$q$, s, s);
   EXECUTE format('CREATE OR REPLACE VIEW %I.role AS SELECT id, name, description, sort, full_access, home_key, updated_at, updated_by FROM core.role', s);
   EXECUTE format('CREATE OR REPLACE VIEW %I.role_access AS SELECT role_id, access_key FROM core.role_access', s);
-  EXECUTE format('GRANT SELECT ON %1$I.app_user, %1$I.role, %1$I.role_access TO %2$I', s, acc);
+  -- dibaca worker, simulator, mapconv, dan seed saat start: nomor Redis di .env harus milik site ini
+  EXECUTE format($q$CREATE OR REPLACE VIEW %I.site_self WITH (security_barrier) AS
+    SELECT id, redis_db FROM core.site WHERE id = %L$q$, s, s);
+  EXECUTE format('GRANT SELECT ON %1$I.app_user, %1$I.role, %1$I.role_access, %1$I.site_self TO %2$I', s, acc);
   EXECUTE format('GRANT USAGE ON SCHEMA core TO %I', acc);
   -- akun site tidak boleh membuat FK sendiri ke core: pemeriksaannya jalan sebagai superuser, termasuk cast buatan
   -- akun itu. REVOKE membersihkan izin dari versi lama. FK yang sudah ada tetap jalan tanpa izin ini

@@ -1,6 +1,6 @@
 /** Kirim keluaran simulator ke Redis: telemetri & event ops (stream), jam simulasi (hash + pub/sub). */
-import type { OpsEvent, TelemetryV1, UiEvent, WeatherCondition } from '@fms/shared'
-import { CHANNELS, CONSUMER_GROUPS, KEYS, STREAM_DATA_FIELD, STREAM_MAXLEN, STREAMS } from '@fms/shared'
+import type { OpsEvent, SiteChannels, TelemetryV1, UiEvent, WeatherCondition } from '@fms/shared'
+import { CONSUMER_GROUPS, KEYS, STREAM_DATA_FIELD, STREAM_MAXLEN, STREAMS } from '@fms/shared'
 import type { Redis } from '@fms/shared/redis'
 
 const BATCH = 1000
@@ -9,7 +9,10 @@ export class Publisher {
   private tlm: string[] = []
   private ops: string[] = []
 
-  constructor(private readonly redis: Redis) {}
+  constructor(
+    private readonly redis: Redis,
+    private readonly channels: SiteChannels,
+  ) {}
 
   telemetry(m: TelemetryV1) {
     this.tlm.push(JSON.stringify(m))
@@ -76,7 +79,7 @@ export class Publisher {
         paused: paused ? '1' : '0',
         weather,
       })
-      .publish(CHANNELS.uiEvents, JSON.stringify(ev))
+      .publish(this.channels.uiEvents, JSON.stringify(ev))
       .exec()
   }
 }

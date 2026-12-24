@@ -17,7 +17,7 @@ class Hub {
 
   private ensure() {
     if (this.sub) return
-    const sub = createRedis('web-sub')
+    const sub = createRedis('web-sub', { db: 0 })
     sub.subscribe(CHANNELS.uiEvents).catch((err) => logger.error({ err }, 'gagal subscribe ui:events'))
     sub.psubscribe(CHANNELS.uiUnit('*')).catch((err) => logger.error({ err }, 'gagal subscribe ui:unit:*'))
     const dispatch = (raw: string, unitId: string | null) => {

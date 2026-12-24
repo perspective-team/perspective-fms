@@ -1,6 +1,7 @@
 // Tes Processor tanpa DB: ctx, sql, redis, dan writer di-stub.
 import { type Db, insertAlertOnce } from '@fms/db'
 import { shiftAt } from '@fms/domain'
+import { channelsFor } from '@fms/shared'
 import type { Redis } from '@fms/shared/redis'
 import { describe, expect, it, vi } from 'vitest'
 import type { Ctx } from './context'
@@ -54,7 +55,7 @@ function liveUnit(id: string, over: Partial<LiveUnit>): LiveUnit {
   }
 }
 
-function makeProcessor(units: LiveUnit[], interpretation?: Record<string, unknown>) {
+function makeProcessor(units: LiveUnit[], interpretation?: Record<string, unknown>, redis = {} as Redis) {
   const ctx = {
     units: new Map(
       units.map((u) => [
@@ -74,7 +75,7 @@ function makeProcessor(units: LiveUnit[], interpretation?: Record<string, unknow
     interpreter: { process: vi.fn(() => interpretation ?? null) },
   } as unknown as Ctx
   const writer = { enqueue: vi.fn(), addTelemetry: vi.fn(), addFuel: vi.fn() } as unknown as DbWriter
-  const p = new Processor(ctx, {} as Db, {} as Redis, writer, { saveIntervalS: 5 })
+  const p = new Processor(ctx, {} as Db, redis, writer, { channels: channelsFor('bka'), saveIntervalS: 5 })
   p.dispatch = new Dispatch(ctx, {} as Db, writer, vi.fn())
   for (const u of units) p.units.set(u.id, u)
   return p
@@ -112,6 +113,20 @@ const resolved = (unitId: string, n: number) =>
     breakdownId: n,
     status: 'resolved',
   }) as const
+
+describe('Processor: publikasi', () => {
+  it('event UI dikirim ke channel site worker', () => {
+    const publish = vi.fn(async () => 1)
+    const p = makeProcessor([], undefined, { publish } as unknown as Redis)
+    p.live = true
+    const ev = { type: 'site_changed', data: { kind: 'fleets', id: 'F1' } } as const
+    p.publish(ev, 'DT-101')
+    expect(publish.mock.calls).toEqual([
+      ['bka:ui:events', JSON.stringify(ev)],
+      ['bka:ui:unit:DT-101', JSON.stringify(ev)],
+    ])
+  })
+})
 
 describe('Processor: breakdown selesai', () => {
   it('unit bertablet jadi Standby S06, unit tanpa sesi Operasi, unit ditahan (sesi ditutup saat perbaikan selesai) Standby S14', async () => {
