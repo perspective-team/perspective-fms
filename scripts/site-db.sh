@@ -113,9 +113,11 @@ SQL
 
 sites() { q "SELECT id FROM core.site ORDER BY sort, id"; }
 
-# sudah di-seed = ada baris profil site dan unit (seed yang gagal di tengah tidak menulisnya)
+# sudah di-seed = ada baris profil site dan unit (seed yang gagal di tengah tidak menulisnya).
+# Superuser tidak pernah SELECT dari objek milik site: isinya bisa view dengan fungsi buatan akun itu
 seeded() {
-  [ "$(q "SELECT EXISTS (SELECT 1 FROM $1.site_setting WHERE key = 'site_profile') AND EXISTS (SELECT 1 FROM $1.unit)")" = t ]
+  [ "$(dc exec -T db psql -q -v ON_ERROR_STOP=1 -U "fms_site_$1" -d "$DB" -tAc \
+    "SELECT EXISTS (SELECT 1 FROM $1.site_setting WHERE key = 'site_profile') AND EXISTS (SELECT 1 FROM $1.unit)" </dev/null)" = t ]
 }
 
 seed_site() {

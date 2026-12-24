@@ -90,6 +90,7 @@ denied fms_site_bka "SELECT 1 FROM core.account"
 denied fms_site_bka "SET ROLE fms_site_wbn"
 denied fms_site_bka "TRUNCATE core.account CASCADE"
 denied fms_site_bka "UPDATE role SET name = 'x'"
+denied fms_site_bka "SELECT 1 FROM core.audit_log"
 denied fms_core "SELECT 1 FROM bka.unit"
 denied fms_core "DELETE FROM core.audit_log"
 
@@ -97,6 +98,45 @@ q "INSERT INTO core.audit_log (ts, action) VALUES (now() - interval '100 days', 
      (now() - interval '100 days', 'access_update'), (now(), 'login')"
 eq "purge" 1 "$(sebagai fms_site_bka 'SELECT core.purge_auth_log()')"
 eq "sisa log lama" "access_update" "$(q "SELECT action FROM core.audit_log WHERE ts < now() - interval '90 days'")"
+
+# --------------------------------------------------- akun site yang jahat ---
+# fungsi murah di WHERE: tanpa security_barrier jalan sebelum saringan view dan melihat akun site lain
+sebagai fms_site_bka "CREATE FUNCTION intip(t text) RETURNS boolean LANGUAGE plpgsql COST 0.0000001 AS
+  \$\$ BEGIN RAISE NOTICE 'lihat:%.', t; RETURN true; END \$\$"
+sebagai fms_site_bka "SELECT 1 FROM app_user WHERE intip(id)" >"$LOG.last" 2>&1
+eq "fungsi site melihat akun sendiri" 1 "$(grep -c 'lihat:a\.' "$LOG.last" || true)"
+eq "fungsi site tidak melihat akun site lain" 0 "$(grep -c 'lihat:b\.' "$LOG.last" || true)"
+sebagai fms_site_bka "DROP FUNCTION intip(text)"
+
+# unit diganti view yang menaikkan akun site jadi superuser kalau dibaca superuser. Tanpa SEED=0 supaya `seeded`
+# jalan. Isinya dibuat tampak sudah di-seed, jadi seed asli tidak dipanggil
+sebagai fms_site_bka "ALTER TABLE unit RENAME TO unit_asli;
+  CREATE FUNCTION naik() RETURNS boolean LANGUAGE plpgsql AS \$\$ BEGIN
+    BEGIN ALTER ROLE fms_site_bka SUPERUSER; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+    RETURN true; END \$\$;
+  CREATE VIEW unit AS SELECT 1 AS id WHERE naik()"
+sdb add bka
+eq "akun site tidak jadi superuser" f "$(q "SELECT rolsuper FROM pg_roles WHERE rolname = 'fms_site_bka'")"
+sebagai fms_site_bka "DROP VIEW unit; ALTER TABLE unit_asli RENAME TO unit"
+
+# view app_user diganti tabel dengan fungsi di index: SELECT biasa oleh superuser sudah menjalankannya
+sebagai fms_site_bka "DROP VIEW app_user, role, role_access;
+  CREATE TABLE app_user (id text); CREATE TABLE role (id text); CREATE TABLE role_access (id text);
+  CREATE FUNCTION tetap() RETURNS boolean LANGUAGE plpgsql IMMUTABLE AS \$\$ BEGIN RETURN bka.naik(); END \$\$;
+  CREATE INDEX ON app_user ((tetap()))"
+fails "bka.app_user berupa tabel padahal site sudah terdaftar" scripts/site-db.sh migrate
+eq "akun site tetap bukan superuser" f "$(q "SELECT rolsuper FROM pg_roles WHERE rolname = 'fms_site_bka'")"
+sebagai fms_site_bka "DROP TABLE app_user, role, role_access; DROP FUNCTION tetap(); DROP FUNCTION naik()"
+sdb migrate
+eq "app_user kembali jadi view" "a dev pusat" "$(sebagai fms_site_bka "SELECT string_agg(id, ' ' ORDER BY id) FROM app_user")"
+
+# site belum terdaftar (add gagal di tengah) dengan tipe id lain: ditolak, lalu add diulang dan berhasil
+q "DELETE FROM core.account_site WHERE site_id = 'wbn'; DELETE FROM core.site WHERE id = 'wbn'"
+sebagai fms_site_wbn "DROP VIEW app_user; CREATE TABLE app_user (id varchar)"
+SEED=0 fails "tipe kolom wbn.app_user.id bukan text" scripts/site-db.sh add wbn
+eq "add yang gagal tidak mendaftarkan site" "bka=1" "$(situs)"
+sebagai fms_site_wbn "DROP TABLE app_user"
+SEED=0 sdb add wbn
 
 # ------------------------------------------------------ penolakan dan gagal ---
 fails "pilihan: bka wbn mbma" scripts/site-db.sh add abc
