@@ -71,7 +71,7 @@ export function siteProfileJobBusy(job: SiteProfileJob | null, nowMs: number): b
   return nowMs - Date.parse(job.requestedAt) < SITE_PROFILE_JOB_STALE_MS
 }
 
-/** Perintah ke worker (pub/sub `CHANNELS.workerCommand`). */
+/** Perintah ke worker (pub/sub, channel `workerCommand` di `channelsFor`). */
 export const workerCommandSchema = z.discriminatedUnion('cmd', [
   z.object({ cmd: z.literal('site_profile_switch'), profile: siteProfileIdSchema, actor: z.string() }),
 ])

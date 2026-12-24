@@ -1,6 +1,6 @@
 /**
  * Ganti profil site dari Pengaturan > Umum (role developer). Web menulis status `queued` di
- * `KEYS.siteProfileJob` lalu mengirim perintah ke `CHANNELS.workerCommand`; worker:
+ * `KEYS.siteProfileJob` lalu mengirim perintah ke channel `workerCommand`; worker:
  *   1. status `running`, simulator disuruh berhenti (`site_profile_reload`),
  *   2. loop konsumsi berhenti, tulisan tertunda di-flush,
  *   3. seed jalan sebagai proses anak dengan `SITE_PROFILE=<profil>`, kode yang sama dengan `make seed`
@@ -15,8 +15,8 @@ import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
 import type { Db } from '@fms/db'
 import {
-  CHANNELS,
   KEYS,
+  type SiteChannels,
   type SiteProfileId,
   type SiteProfileJob,
   type SiteProfileStep,
@@ -98,6 +98,7 @@ export async function switchSiteProfile(p: {
   actor: string
   sql: Db
   redis: Redis
+  channels: SiteChannels
   log: Log
   stop: () => Promise<void>
   run?: typeof runSeed
@@ -119,7 +120,7 @@ export async function switchSiteProfile(p: {
     await p.redis.set(KEYS.siteProfileJob, JSON.stringify(job))
   }
   await save({})
-  await p.redis.publish(CHANNELS.simCommand, JSON.stringify({ cmd: 'site_profile_reload' }))
+  await p.redis.publish(p.channels.simCommand, JSON.stringify({ cmd: 'site_profile_reload' }))
   await p.stop()
   await save({ step: 'master' })
   p.log.info({ profile: p.profile }, 'ganti profil site: seed ulang dimulai')
@@ -137,7 +138,7 @@ export async function switchSiteProfile(p: {
   }
   await save({ state: 'done', finishedAt: new Date().toISOString() })
   const ev: UiEvent = { type: 'site_changed', data: { kind: 'profile', id: p.profile } }
-  await p.redis.publish(CHANNELS.uiEvents, JSON.stringify(ev))
+  await p.redis.publish(p.channels.uiEvents, JSON.stringify(ev))
   p.log.info({ profile: p.profile }, 'ganti profil site selesai')
   return job
 }

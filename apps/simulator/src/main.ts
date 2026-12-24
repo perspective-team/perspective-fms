@@ -5,8 +5,8 @@
  */
 import { applySiteProfile, siteDbUrl } from '@fms/db'
 import { INITIAL_SCHEDULE, shiftAtIn, siteTimeZone } from '@fms/domain'
-import { CHANNELS, KEYS, type SimCommand, simCommandSchema } from '@fms/shared'
-import { activeSiteProfile, fallbackSiteProfile, loadRootEnv } from '@fms/shared/config'
+import { channelsFor, KEYS, type SimCommand, simCommandSchema } from '@fms/shared'
+import { loadRootEnv, processSite } from '@fms/shared/config'
 import { createRedis } from '@fms/shared/redis'
 import { installShutdown } from '@fms/shared/runtime'
 import pino from 'pino'
@@ -28,17 +28,19 @@ const MAX_LAG = 60_000
 const WARMUP_DENSE_MS = 15 * 60_000
 
 async function main() {
-  const redis = createRedis('simulator')
-  const sub = createRedis('simulator-sub')
+  const site = processSite()
+  const channels = channelsFor(site.id)
+  // sebelum data apa pun dibaca: kalau database mati, file cadangan yang dipakai milik site ini
+  applySiteProfile(site.id)
+  log.info({ profile: site.id, tz: siteTimeZone() }, 'profil site dimuat')
+  const redis = createRedis('simulator', { db: site.redisDb })
+  const sub = createRedis('simulator-sub', { db: site.redisDb })
   const commands: SimCommand[] = []
   let running = true
   let loopTimer: NodeJS.Timeout | null = null
   let engine: SimEngine | null = null
-  const pub = new Publisher(redis)
-  const fleetSource = createFleetSource({
-    databaseUrl: cfg.FMS_SITE ? siteDbUrl(cfg.FMS_SITE) : undefined,
-    log,
-  })
+  const pub = new Publisher(redis, channels)
+  const fleetSource = createFleetSource({ databaseUrl: siteDbUrl(site.id), log })
 
   const saveSnapshot = async () => {
     if (engine) await redis.set(KEYS.simState, engine.snapshot())
@@ -69,9 +71,6 @@ async function main() {
   // ganti profil site sedang seed ulang (worker): tunggu, jangan memuat peta/fleet yang sedang dikosongkan
   await waitForSiteProfileSeed(redis, log)
   const fleetData = await loadInitialFleetData(fleetSource, log)
-  // profil site (peta, master, zona waktu site) sesudah DB pasti tersambung (loadInitialFleetData mencoba ulang)
-  applySiteProfile((await fleetSource.siteProfile()) ?? fallbackSiteProfile())
-  log.info({ profile: activeSiteProfile(), tz: siteTimeZone() }, 'profil site dimuat')
   const world = loadWorld(fleetData)
   await pub.ensureGroups()
 
@@ -104,7 +103,7 @@ async function main() {
 
   // --- perintah dari control room (diterapkan di awal tick live berikutnya). Subscribe sebelum membaca
   // jadwal shift supaya `shift_schedule` yang datang selama start tidak hilang (cuma membaca ulang key).
-  await sub.subscribe(CHANNELS.simCommand)
+  await sub.subscribe(channels.simCommand)
   sub.on('message', (_ch, raw) => {
     try {
       const parsed = simCommandSchema.safeParse(JSON.parse(raw))

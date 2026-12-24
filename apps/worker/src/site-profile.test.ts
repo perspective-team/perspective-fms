@@ -1,5 +1,5 @@
 import type { Db } from '@fms/db'
-import { CHANNELS, KEYS, type SiteProfileJob } from '@fms/shared'
+import { channelsFor, KEYS, type SiteProfileJob } from '@fms/shared'
 import type { Redis } from '@fms/shared/redis'
 import { describe, expect, it, vi } from 'vitest'
 import { runSeed, seedCommand, seedError, stepFromSeedLine, switchSiteProfile } from './site-profile'
@@ -98,6 +98,7 @@ describe('switchSiteProfile', () => {
       actor: 'developer',
       sql: f.sql,
       redis: f.redis,
+      channels: channelsFor('bka'),
       log,
       stop,
       run: async (_p, onStep) => {
@@ -107,8 +108,8 @@ describe('switchSiteProfile', () => {
       },
     })
     expect(order).toEqual(['stop', 'seed'])
-    expect(f.published[0]).toEqual([CHANNELS.simCommand, JSON.stringify({ cmd: 'site_profile_reload' })])
-    expect(f.published.at(-1)?.[0]).toBe(CHANNELS.uiEvents)
+    expect(f.published[0]).toEqual(['bka:cmd:sim', JSON.stringify({ cmd: 'site_profile_reload' })])
+    expect(f.published.at(-1)?.[0]).toBe('bka:ui:events')
     expect(job).toMatchObject({ state: 'done', from: 'bka', requestedAt: queued.requestedAt })
     expect(f.job().state).toBe('done')
     expect(f.audit[0]).toEqual(['developer', 'wbn', { from: 'bka', to: 'wbn' }])
@@ -121,6 +122,7 @@ describe('switchSiteProfile', () => {
       actor: 'developer',
       sql: f.sql,
       redis: f.redis,
+      channels: channelsFor('bka'),
       log,
       stop: async () => {},
       run: async () => ({ ok: false, message: 'Seed gagal: x' }),
@@ -128,6 +130,6 @@ describe('switchSiteProfile', () => {
     expect(job).toMatchObject({ state: 'error', message: 'Seed gagal: x' })
     expect(f.job().state).toBe('error')
     expect(f.audit[0]?.[2]).toEqual({ from: 'bka', to: 'wbn', error: 'Seed gagal: x' })
-    expect(f.published.some(([ch]) => ch === CHANNELS.uiEvents)).toBe(false)
+    expect(f.published.some(([ch]) => ch === 'bka:ui:events')).toBe(false)
   })
 })
