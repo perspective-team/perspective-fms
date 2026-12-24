@@ -74,6 +74,7 @@ export const EN: Record<string, string> = {
   'Coba lagi': 'Try again',
   'Memuat data': 'Loading data',
   Admin: 'Admin',
+  'Admin pusat': 'Central admin',
   Developer: 'Developer',
   Dispatcher: 'Dispatcher',
   Maintenance: 'Maintenance',
@@ -150,8 +151,8 @@ export const EN: Record<string, string> = {
   'Halaman awal {0}': 'Home page {0}',
   '{0} untuk {1}': '{0} for {1}',
   'Developer selalu punya semua akses': 'Developers always have full access',
-  'Khusus admin dan developer, tidak bisa diberikan ke role lain':
-    'Admin and developer only, cannot be given to other roles',
+  'Khusus Admin, Admin pusat, dan Developer, tidak bisa diberikan ke role lain':
+    'Admin, central admin, and developer only, cannot be given to other roles',
   diizinkan: 'allowed',
   'tidak diizinkan': 'not allowed',
   diubah: 'changed',

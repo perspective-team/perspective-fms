@@ -191,7 +191,7 @@ export const ACCESS_CATALOG: readonly AccessCatalogItem[] = [
     group: 'system',
     label: 'Hak akses',
     description: 'Menu yang boleh dibuka tiap role',
-    lockedTo: ['admin', 'developer'],
+    lockedTo: ['admin', 'admin_pusat', 'developer'],
   },
   {
     key: 'activity',
@@ -222,6 +222,7 @@ export const ROLE_NAMES: Record<Role, string> = {
   manager: 'Manajemen',
   maintenance: 'Maintenance',
   admin: 'Admin',
+  admin_pusat: 'Admin pusat',
   developer: 'Developer',
 }
 

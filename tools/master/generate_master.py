@@ -321,6 +321,7 @@ ROLE_ACCESS = {
     "manager": {"home": "overview", "keys": ["live", "overview", "maintenance", "production", "fuel", "safety", "reports", "master"]},
     "maintenance": {"home": "maintenance", "keys": ["live", "alerts", "maintenance", "fuel", "reports", "master"]},
     "admin": {"home": "live", "keys": ["live", "overview", "alerts", "cameras", "dispatch", "chat", "geofences", "maintenance", "production", "fuel", "safety", "playback", "reports", "master", "settings"]},
+    "admin_pusat": {"home": "live", "keys": ["live", "overview", "alerts", "cameras", "dispatch", "chat", "geofences", "maintenance", "production", "fuel", "safety", "playback", "reports", "master", "settings"]},
     "developer": {"full_access": True, "home": "live"},
 }
 

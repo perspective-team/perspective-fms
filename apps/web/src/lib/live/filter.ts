@@ -1,7 +1,7 @@
 import { canAccess, seesAllAlerts } from '@fms/domain'
 import type { AccessKey, AccessMap, AlertLite, Role, UiEvent } from '@fms/shared'
 
-/** Alert hanya dikirim ke role yang dituju (admin dan developer melihat semua). */
+/** Alert hanya dikirim ke role yang dituju (admin, admin pusat, dan developer melihat semua). */
 export function alertVisibleTo(a: Pick<AlertLite, 'targetRoles'>, role: Role): boolean {
   return seesAllAlerts(role) || a.targetRoles.includes(role)
 }

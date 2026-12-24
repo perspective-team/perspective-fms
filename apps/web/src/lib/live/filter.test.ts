@@ -27,6 +27,7 @@ const map: AccessMap = {
   manager: role(['overview', 'reports']),
   maintenance: role(['maintenance']),
   admin: { fullAccess: true, homeKey: 'live', keys: [] },
+  admin_pusat: { fullAccess: true, homeKey: 'live', keys: [] },
   developer: { fullAccess: true, homeKey: 'live', keys: [] },
 }
 

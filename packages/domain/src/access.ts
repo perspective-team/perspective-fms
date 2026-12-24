@@ -104,5 +104,5 @@ export function validateAccessSave(
 
 /** Role yang melihat semua alert (bukan cuma alert yang ditujukan ke role-nya). */
 export function seesAllAlerts(role: Role): boolean {
-  return role === 'admin' || role === 'developer'
+  return role === 'admin' || role === 'admin_pusat' || role === 'developer'
 }

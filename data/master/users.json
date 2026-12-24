@@ -133,6 +133,32 @@
         "access"
       ]
     },
+    "admin_pusat": {
+      "home": "live",
+      "keys": [
+        "live",
+        "units",
+        "overview",
+        "alerts",
+        "attendance",
+        "operators",
+        "cameras",
+        "dispatch",
+        "chat",
+        "geofences",
+        "site_editor",
+        "maintenance",
+        "production",
+        "fuel",
+        "safety",
+        "playback",
+        "reports",
+        "master",
+        "settings",
+        "shifts",
+        "access"
+      ]
+    },
     "developer": {
       "full_access": true,
       "home": "live"

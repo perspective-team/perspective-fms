@@ -1,4 +1,4 @@
-import { ACCESS_CATALOG, type AccessMap, accessMapFromSeed } from '@fms/shared'
+import { ACCESS_CATALOG, ACCESS_KEYS, type AccessMap, accessMapFromSeed } from '@fms/shared'
 import { masterFiles } from '@fms/shared/master'
 import { describe, expect, it } from 'vitest'
 import { homeFor, MENU, menuFor, menuForPath, PAGE_KEYS, safeNextPath } from './nav'
@@ -8,6 +8,17 @@ const MAP: AccessMap = accessMapFromSeed(masterFiles.users().role_access)
 function withSafety(entry: AccessMap['safety']): AccessMap {
   return { ...MAP, safety: entry }
 }
+
+describe('admin pusat bawaan users.json', () => {
+  it('semua menu kecuali Log aktivitas, tanpa akun bawaan', () => {
+    const users = masterFiles.users()
+    expect(users.role_access.admin_pusat).toEqual({
+      home: 'live',
+      keys: ACCESS_KEYS.filter((k) => k !== 'activity'),
+    })
+    expect(users.users.some((u) => u.role === 'admin_pusat')).toBe(false)
+  })
+})
 
 describe('safeNextPath', () => {
   it('terima path menu internal', () => {

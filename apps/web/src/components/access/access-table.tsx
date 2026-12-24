@@ -208,7 +208,7 @@ function AccessCell({
     ? tr('Developer selalu punya semua akses')
     : accessLockedFor(accessKey, role)
       ? accessLockedTo(accessKey)?.includes('admin')
-        ? tr('Khusus admin dan developer, tidak bisa diberikan ke role lain')
+        ? tr('Khusus Admin, Admin pusat, dan Developer, tidak bisa diberikan ke role lain')
         : tr('Khusus developer, tidak bisa diberikan ke role lain')
       : null
   const checked = eff.fullAccess || eff.keys.includes(accessKey)

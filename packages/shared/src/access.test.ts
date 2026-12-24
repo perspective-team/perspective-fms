@@ -21,6 +21,7 @@ const SEED: Record<Role, RoleAccessSeedEntry> = {
   manager: { home: 'overview', keys: ['live', 'overview'] },
   maintenance: { home: 'maintenance', keys: ['maintenance'] },
   admin: { home: 'live', keys: ['live'] },
+  admin_pusat: { home: 'live', keys: ['live'] },
   developer: { full_access: true, home: 'live' },
 }
 
@@ -31,12 +32,13 @@ describe('katalog hak akses', () => {
     expect(new Set(keys).size).toBe(keys.length)
   })
 
-  it('access terkunci ke admin + developer, kunci lain bebas', () => {
-    expect(accessLockedTo('access')).toEqual(['admin', 'developer'])
+  it('access terkunci ke admin, admin_pusat, developer; kunci lain bebas', () => {
+    expect(accessLockedTo('access')).toEqual(['admin', 'admin_pusat', 'developer'])
     expect(accessLockedFor('access', 'admin')).toBe(false)
     expect(accessLockedFor('access', 'dispatcher')).toBe(true)
     expect(accessLockedTo('activity')).toEqual(['developer'])
     expect(accessLockedFor('activity', 'admin')).toBe(true)
+    expect(accessLockedFor('activity', 'admin_pusat')).toBe(true)
     for (const k of ACCESS_KEYS) if (k !== 'access' && k !== 'activity') expect(accessLockedTo(k)).toBeNull()
     expect(ACCESS_CATALOG.find((c) => c.key === 'shifts')?.group).toBe('system')
   })
@@ -129,6 +131,11 @@ describe('katalog hak akses', () => {
         keys: ['live', 'units', 'alerts', 'maintenance', 'fuel', 'reports', 'master'],
       },
       admin: {
+        fullAccess: false,
+        homeKey: 'live',
+        keys: ACCESS_KEYS.filter((k) => k !== 'activity'),
+      },
+      admin_pusat: {
         fullAccess: false,
         homeKey: 'live',
         keys: ACCESS_KEYS.filter((k) => k !== 'activity'),

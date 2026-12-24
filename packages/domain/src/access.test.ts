@@ -36,6 +36,7 @@ const MAP: AccessMap = accessMapFromSeed({
   },
   maintenance: { home: 'maintenance', keys: ['live', 'alerts', 'maintenance', 'fuel', 'reports', 'master'] },
   admin: { home: 'live', keys: ACCESS_KEYS.filter((k) => k !== 'activity') },
+  admin_pusat: { home: 'live', keys: ACCESS_KEYS.filter((k) => k !== 'activity') },
   developer: { full_access: true, home: 'live' },
 })
 
@@ -157,8 +158,9 @@ describe('validateAccessSave', () => {
 })
 
 describe('seesAllAlerts', () => {
-  it('admin dan developer', () => {
+  it('admin, admin pusat, dan developer', () => {
     expect(seesAllAlerts('admin')).toBe(true)
+    expect(seesAllAlerts('admin_pusat')).toBe(true)
     expect(seesAllAlerts('developer')).toBe(true)
     expect(seesAllAlerts('dispatcher')).toBe(false)
   })
