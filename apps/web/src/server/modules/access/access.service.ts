@@ -1,5 +1,5 @@
 import 'server-only'
-import { loadAccessMap } from '@fms/db'
+import { insertCoreAudit, loadAccessMap } from '@fms/db'
 import { accessKeysOf, validateAccessSave } from '@fms/domain'
 import { ACCESS_CATALOG, type AccessData, type AccessHistoryItem, KEYS, type RoleChange } from '@fms/shared'
 import { issueText } from '@/lib/access-text'
@@ -79,7 +79,16 @@ export async function save(input: SaveAccessInput, actor: string): Promise<Acces
       if (!r) continue
       await repo.writeRoleAccess(tx, { roleId: c.roleId, keys: r.keys, homeKey: r.homeKey, actor })
     }
-    if (result.changes.length > 0) await repo.insertAccessAudit(tx, { actor, changes: result.changes })
+    if (result.changes.length > 0) {
+      await insertCoreAudit(tx, {
+        siteId: null,
+        actor,
+        action: 'access_update',
+        entity: 'role',
+        entityId: result.changes.map((c) => c.roleId).join(','),
+        data: { changes: result.changes },
+      })
+    }
     return result.changes
   })
 

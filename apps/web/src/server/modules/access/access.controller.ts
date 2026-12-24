@@ -1,7 +1,8 @@
 import 'server-only'
 import { canManageRoles } from '@fms/domain'
+import { manageRolesNotice } from '@/lib/access-text'
 import { requireAccess } from '../../auth/guard'
-import { Errors, ok, parseJson } from '../../http'
+import { AppError, ok, parseJson } from '../../http'
 import { saveAccessSchema } from './access.schema'
 import * as service from './access.service'
 
@@ -12,7 +13,7 @@ export async function getController() {
 
 export async function saveController(req: Request) {
   const user = await requireAccess('access')
-  if (!canManageRoles(user.role)) throw Errors.forbidden()
+  if (!canManageRoles(user.role)) throw new AppError(403, 'FORBIDDEN', manageRolesNotice())
   return ok(await service.save(await parseJson(req, saveAccessSchema), user.userId))
 }
 

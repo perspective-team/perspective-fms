@@ -44,3 +44,8 @@ export function issueText(i: AccessIssue): string {
       return tr('{0} dikirim dua kali. Muat ulang lalu coba lagi.', role)
   }
 }
+
+/** Alasan admin site cuma bisa melihat Hak akses. Dipakai di halaman dan di penolakan API. */
+export function manageRolesNotice(): string {
+  return tr('Cuma Admin pusat dan Developer yang bisa mengubah menu per role, karena berlaku di semua site.')
+}

@@ -46,19 +46,6 @@ export async function writeRoleAccess(
            WHERE id = ${p.roleId}`
 }
 
-export async function insertAccessAudit(
-  tx: Tx,
-  p: { actor: string; changes: RoleChange[] },
-): Promise<number> {
-  const [r] = await tx<{ id: number }[]>`
-    INSERT INTO core.audit_log (actor, action, entity, entity_id, data)
-    VALUES (${p.actor}, 'access_update', 'role', ${p.changes.map((c) => c.roleId).join(',')},
-            ${tx.json({ changes: p.changes } as never)})
-    RETURNING id`
-  if (!r) throw new Error('audit hak akses gagal ditulis')
-  return r.id
-}
-
 export async function listHistory(
   limit: number,
 ): Promise<{ id: number; ts: Date; byName: string | null; data: { changes?: RoleChange[] } }[]> {

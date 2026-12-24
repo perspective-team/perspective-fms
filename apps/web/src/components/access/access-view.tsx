@@ -9,7 +9,7 @@ import { toast } from 'sonner'
 import { PageBody, PageHeader } from '@/components/shell/page-header'
 import { ErrorState, LoadingRows } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
-import { issueText } from '@/lib/access-text'
+import { issueText, manageRolesNotice } from '@/lib/access-text'
 import { ApiError, api } from '@/lib/api'
 import { tr } from '@/lib/i18n'
 import { PAGE_KEYS } from '@/lib/nav'
@@ -89,9 +89,13 @@ export function AccessView({ nav, canEdit }: { nav?: React.ReactNode; canEdit: b
     <PageBody className="h-full min-h-0 gap-4">
       <PageHeader
         title={tr('Hak akses')}
-        description={tr(
-          'Atur menu yang boleh dibuka tiap role. Perubahan langsung berlaku untuk semua pengguna yang sedang masuk.',
-        )}
+        description={
+          canEdit
+            ? tr(
+                'Atur menu yang boleh dibuka tiap role. Perubahan langsung berlaku untuk semua pengguna yang sedang masuk.',
+              )
+            : undefined
+        }
       />
       {nav}
       {q.isPending ? (
@@ -113,13 +117,7 @@ export function AccessView({ nav, canEdit }: { nav?: React.ReactNode; canEdit: b
               </Button>
             </div>
           ) : null}
-          {canEdit ? null : (
-            <p className="text-ui text-ink-2">
-              {tr(
-                'Cuma Admin pusat dan Developer yang bisa mengubah menu per role, karena berlaku di semua site.',
-              )}
-            </p>
-          )}
+          {canEdit ? null : <p className="text-ui text-ink-2">{manageRolesNotice()}</p>}
           <div
             data-testid="access-table"
             className="min-h-0 flex-1 overflow-auto rounded-control border border-line bg-surface-1"

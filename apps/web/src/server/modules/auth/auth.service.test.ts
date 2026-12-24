@@ -30,13 +30,14 @@ async function open<T>(fn: (sql: Db) => Promise<T>): Promise<T> {
         ('tes.nonaktif', 'Tes Nonaktif', ${HASH}, false, NULL),
         ('tes.dicabut', 'Tes Dicabut', ${HASH}, true, NULL),
         ('tes.sitelain', 'Tes Site Lain', ${HASH}, true, NULL)`
+    // admin dulu baru safety: kunci FK ke role urut id seperti lockRoles, supaya tes paralel tidak deadlock
     await sql`
       INSERT INTO core.account_site (account_id, site_id, role_id, is_active) VALUES
-        ('tes.safety', 'bka', 'safety', true),
         ('tes.safety', 'teslain', 'admin', true),
+        ('tes.sitelain', 'teslain', 'admin', true),
+        ('tes.safety', 'bka', 'safety', true),
         ('tes.nonaktif', 'bka', 'safety', true),
-        ('tes.dicabut', 'bka', 'safety', false),
-        ('tes.sitelain', 'teslain', 'admin', true)`
+        ('tes.dicabut', 'bka', 'safety', false)`
     bindTx(sql)
     try {
       return await fn(sql)
@@ -100,7 +101,12 @@ describe.skipIf(skip)('login lewat core (DB sungguhan)', () => {
     ['akun tanpa akses ke site ini', 'tes.sitelain', PASSWORD, 'inactive', 'tes.sitelain'],
   ])('%s: 401 dan pesan yang sama', (_name, username, password, reason, actor) =>
     open(async (sql) => {
+      const compare = vi.spyOn(bcrypt, 'compare')
       const err = await login({ username, password }, '10.0.0.1').catch((e: unknown) => e)
+      const compared = compare.mock.calls.length
+      compare.mockRestore()
+      // sekali di setiap kasus, juga untuk akun yang tidak ada: waktu respon tidak membocorkan username
+      expect(compared).toBe(1)
       expect(err).toMatchObject({
         status: 401,
         code: 'INVALID_CREDENTIALS',

@@ -98,9 +98,9 @@ export async function login(
 
   const account = await findAccount(core(), username)
   const valid = await bcrypt.compare(input.password, account?.passwordHash ?? getDummyHash())
-  // akun yang benar tapi tidak punya akses ke site ini: null, ditolak sama seperti akun nonaktif
-  const user = account && valid ? await findUserById(account.id) : null
-  if (!user?.isActive) {
+  // null = tidak punya akses ke site ini. Selalu dicari, supaya waktu respon tidak membedakan password benar
+  const user = await findUserById(username)
+  if (!account || !valid || !user?.isActive) {
     await fail(account?.id ?? null, !account ? 'unknown_user' : !valid ? 'wrong_password' : 'inactive')
     throw new AppError(
       401,

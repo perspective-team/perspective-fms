@@ -30,7 +30,12 @@ beforeEach(() => {
 describe('access controller', () => {
   it('PUT oleh admin 403 dan service.save tidak dipanggil, GET tetap 200', async () => {
     role = 'admin'
-    await expect(put()).rejects.toMatchObject({ status: 403, code: 'FORBIDDEN' })
+    await expect(put()).rejects.toMatchObject({
+      status: 403,
+      code: 'FORBIDDEN',
+      message:
+        'Cuma Admin pusat dan Developer yang bisa mengubah menu per role, karena berlaku di semua site.',
+    })
     expect(save).not.toHaveBeenCalled()
     expect((await c.getController()).status).toBe(200)
     expect((await c.historyController()).status).toBe(200)

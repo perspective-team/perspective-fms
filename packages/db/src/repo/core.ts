@@ -1,5 +1,5 @@
 /** Akun, hak akses site, dan daftar site di schema `core`. Semua fungsi menerima koneksi core, bukan site. */
-import type { Db } from '../client'
+import type { Db, DbTx } from '../client'
 
 export type SiteRow = { id: string; name: string; redisDb: number; sort: number; isActive: boolean }
 export type AccountRow = {
@@ -45,7 +45,7 @@ export async function listGrants(core: Db, accountId: string): Promise<SiteGrant
 }
 
 export async function insertCoreAudit(
-  core: Db,
+  core: Db | DbTx,
   e: {
     siteId: string | null
     actor: string | null
