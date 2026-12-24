@@ -1,4 +1,5 @@
 import { toErrorResponse } from '@/server/http'
+import { requestLocale, runWithLocale } from '@/server/i18n'
 import { tileController } from '@/server/modules/site-map/basemap.controller'
 import { requestSite, runWithSite } from '@/server/site-context'
 
@@ -9,6 +10,6 @@ export async function GET(req: Request, ctx: RouteContext<'/api/map/tiles/[id]/[
     const params = await ctx.params
     return await runWithSite(await requestSite(), () => tileController(req, params))
   } catch (err) {
-    return toErrorResponse(err)
+    return runWithLocale(await requestLocale(), () => toErrorResponse(err))
   }
 }

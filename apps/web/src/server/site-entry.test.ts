@@ -39,6 +39,13 @@ describe('pintu masuk memasang site', () => {
     expect(routes.filter((f) => !/= handle\(|runWithSite\(/.test(read(f)))).toEqual([])
   })
 
+  it('tidak ada handler route telanjang di luar health dan tile', () => {
+    const bare = files('app/api').filter(
+      (f) => f.endsWith('/route.ts') && /^export async function (GET|POST|PUT|PATCH|DELETE)\b/m.test(read(f)),
+    )
+    expect(bare.sort()).toEqual(['app/api/health/route.ts', 'app/api/map/tiles/[id]/[z]/[x]/[y]/route.ts'])
+  })
+
   it('tiap server component yang membaca data site memanggil applyRequestSite()', () => {
     const comps = [...files('app'), ...files('components')].filter(
       (f) => !f.endsWith('/route.ts') && valueImports(read(f)).some(needsSite),

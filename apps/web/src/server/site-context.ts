@@ -8,6 +8,7 @@ import { headers } from 'next/headers'
 import { cache } from 'react'
 import { core } from './core-db'
 import { env } from './env'
+import { logger } from './logger'
 
 export type SiteCtx = { id: string; name: string; redisDb: number }
 
@@ -20,6 +21,7 @@ const holder = globalThis as typeof globalThis & {
   __fmsPageSite?: () => { site: SiteCtx | null }
   __fmsPerSite?: Map<string, unknown>
   __fmsSites?: { at: number; rows: Promise<SiteRow[]> } | null
+  __fmsLastSites?: SiteRow[]
 }
 holder.__fmsSiteStore ??= new AsyncLocalStorage<SiteCtx>()
 const siteStore = holder.__fmsSiteStore
@@ -55,15 +57,24 @@ export function perSite<T>(name: string, init: () => T): () => T {
 async function sites(): Promise<SiteRow[]> {
   const hit = holder.__fmsSites
   if (hit && Date.now() - hit.at < SITES_TTL_MS) return hit.rows
-  const next = { at: Date.now(), rows: listSites(core()) }
-  holder.__fmsSites = next
-  try {
-    return await next.rows
-  } catch (err) {
-    // kegagalan tidak disimpan: request berikutnya mencoba lagi
-    if (holder.__fmsSites === next) holder.__fmsSites = null
-    throw err
+  const next: NonNullable<typeof hit> = {
+    at: Date.now(),
+    rows: listSites(core()).then(
+      (rows) => {
+        holder.__fmsLastSites = rows
+        return rows
+      },
+      (err) => {
+        // kegagalan tidak disimpan: request berikutnya mencoba lagi
+        if (holder.__fmsSites === next) holder.__fmsSites = null
+        if (!holder.__fmsLastSites) throw err
+        logger.warn({ err }, 'daftar site gagal dimuat ulang, pakai daftar terakhir')
+        return holder.__fmsLastSites
+      },
+    ),
   }
+  holder.__fmsSites = next
+  return next.rows
 }
 
 /** Site untuk request ini. Sekarang selalu `FMS_SITE`. */

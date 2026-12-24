@@ -12,7 +12,8 @@ vi.mock('next/headers', () => ({ headers, cookies: vi.fn() }))
 const envMock: { FMS_SITE: string; FMS_REDIS_DB: string } = { FMS_SITE: 'mbma', FMS_REDIS_DB: '' }
 vi.mock('./env', () => ({ env: () => envMock }))
 vi.mock('./core-db', () => ({ core: () => ({}) }))
-vi.mock('./logger', () => ({ logger: { warn: vi.fn(), info: vi.fn(), error: vi.fn() } }))
+const warn = vi.fn()
+vi.mock('./logger', () => ({ logger: { warn, info: vi.fn(), error: vi.fn() } }))
 const listSites = vi.fn<() => Promise<SiteRow[]>>()
 const siteDb = vi.fn((id: string) => ({ id }))
 vi.mock('@fms/db', async (orig) => ({ ...(await orig<object>()), listSites, siteDb }))
@@ -130,9 +131,21 @@ describe('requestSite', () => {
   })
 
   it('kegagalan tidak disimpan', async () => {
+    delete (globalThis as { __fmsLastSites?: unknown }).__fmsLastSites
     listSites.mockRejectedValueOnce(new Error('db mati'))
     await expect(requestSite()).rejects.toThrow('db mati')
     expect(await requestSite()).toEqual(MBMA)
+  })
+
+  it('gagal menyegarkan daftar: daftar terakhir dipakai semua request, dicatat, lalu dicoba lagi', async () => {
+    await requestSite()
+    vi.setSystemTime(Date.now() + 10_000)
+    listSites.mockRejectedValueOnce(new Error('db mati'))
+    expect(await Promise.all([requestSite(), requestSite()])).toEqual([MBMA, MBMA])
+    expect(listSites).toHaveBeenCalledTimes(2)
+    expect(warn).toHaveBeenCalledTimes(1)
+    await requestSite()
+    expect(listSites).toHaveBeenCalledTimes(3)
   })
 
   it('applyRequestSite mengisi slot halaman', async () => {
