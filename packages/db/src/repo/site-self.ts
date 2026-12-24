@@ -20,6 +20,6 @@ export async function checkSiteRedis(sql: Db, site: { id: string; redisDb: numbe
     )
   if (own !== site.redisDb)
     throw new SiteRedisError(
-      `FMS_REDIS_DB=${site.redisDb} salah: nomor Redis site ${site.id} di database ${own}. Jalankan make site SITE=${site.id}.`,
+      `FMS_REDIS_DB=${site.redisDb} salah: nomor Redis site ${site.id} di database ${own}. Jalankan lewat make site-up SITE=${site.id} atau make dev.`,
     )
 }

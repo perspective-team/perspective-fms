@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 # Service per site (worker, simulator, mapconv), satu project compose per site dari docker-compose.site.yml.
-#   scripts/site-service.sh list              satu baris per site aktif: <id> <nomor redis>
+#   scripts/site-service.sh list [id]         satu baris per site aktif: <id> <nomor redis>
 #   scripts/site-service.sh one [id]          satu baris list. Tanpa id: cuma kalau site aktif tepat satu
 #   scripts/site-service.sh images build|pull image worker dan simulator, sekali untuk semua site. Tanpa database
 #   scripts/site-service.sh up <id>, up-all   siapkan folder peta, cek versi, nyalakan. Service db harus sudah nyala
 #   scripts/site-service.sh down <id>, down-all   matikan lewat label. Tanpa database dan .env
 #   scripts/site-service.sh compose <id> <args...>   docker compose untuk project site itu
-#   scripts/site-service.sh flush <id>        kosongkan nomor Redis site itu. Ditolak kalau worker Docker-nya jalan
+#   scripts/site-service.sh flush <id>        kosongkan nomor Redis site itu. Ditolak kalau ada worker site itu yang jalan
+#   scripts/site-service.sh cek-worker [id]   gagal kalau worker site itu jalan, di Docker atau lewat make dev. Tanpa id: worker Docker mana pun
+#   scripts/site-service.sh cek-stack         gagal kalau --remove-orphans di stack ini akan menghapus service site stack lain. Tanpa .env
 # FMS_ENV_FILE mengganti .env. FMS_SITE_LIST mengganti daftar dari database (untuk tes).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -30,6 +32,7 @@ DB=$(envget FMS_DB_NAME); DB=${DB:-fms_app}
 
 # aturan yang sama dengan TypeScript, dibaca dari satu berkas
 cek_id() {
+  [ -n "$1" ] || gagal "Sebut site-nya: SITE=<id>"
   local f=packages/shared/src/site-id.ts re
   re=$(sed -n 's|^export const SITE_ID_RE = /\(.*\)/$|\1|p' "$f")
   if [ -z "$re" ] || ! [[ $1 =~ $re ]] || grep -qE "^  '$1',\$" "$f"; then gagal "id site tidak sah: '$1'"; fi
@@ -84,14 +87,26 @@ site_compose() {
 
 rev() { docker inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$1" 2>/dev/null || true; }
 
-up() {
-  local id="$1" project="$AWALAN-$1" image web isi images i vol="${FMS_STACK}_site_maps"
-  # worktree lain bisa punya stack bernama sama dengan project site ini: --remove-orphans akan menghapus db dan web-nya
+# worktree lain bisa punya stack bernama sama dengan project site ini: --remove-orphans akan menghapus db dan web-nya
+cek_project() {
+  local id="$1" project="$AWALAN-$1" isi
   isi=$(docker ps -a --filter "label=com.docker.compose.project=$project" \
     --format '{{.Label "perspective-fms.stack"}}/{{.Label "perspective-fms.site"}}')
   if [ -n "$isi" ] && grep -qvxF "$FMS_STACK/$id" <<<"$isi"; then
     gagal "Project Docker $project sudah dipakai stack lain, jadi site $id tidak dinyalakan. Ganti COMPOSE_PROJECT_NAME salah satunya."
   fi
+}
+
+# arah sebaliknya: nama stack ini sama dengan project site milik stack lain. Project site sendiri tidak pernah bernama begitu
+cek_stack() {
+  local isi
+  isi=$(docker ps -aq --filter "label=com.docker.compose.project=$FMS_STACK" --filter label=perspective-fms.site)
+  [ -z "$isi" ] || gagal "Project Docker $FMS_STACK berisi service site milik stack lain, yang akan ikut terhapus. Ganti COMPOSE_PROJECT_NAME di $ENV_FILE."
+}
+
+up() {
+  local id="$1" image web images i vol="${FMS_STACK}_site_maps"
+  cek_project "$id"
   image=$(site_compose "$id" config --images worker </dev/null)
   docker volume inspect "$vol" >/dev/null 2>&1 || gagal "Volume $vol belum ada: jalankan make up atau make up-prod dulu"
   # image lokal tidak punya label revision: dua-duanya kosong, jadi lolos
@@ -133,16 +148,40 @@ matikan() {
   docker rm $ids >/dev/null
 }
 
+# cek_worker [id]
+cek_worker() {
+  local id="${1:-}" b jalan lama site klien
+  jalan=$(docker ps -q --filter "$L_STACK" --filter "label=perspective-fms.site${id:+=$id}" --filter label=com.docker.compose.service=worker)
+  # service worker bersama dari sebelum ada service per site
+  lama=$(docker ps -q --filter "label=com.docker.compose.project=$FMS_STACK" --filter label=com.docker.compose.service=worker \
+    --filter label=com.docker.compose.oneoff=False)
+  if [ -z "$id" ]; then
+    [ -z "$jalan$lama" ] || gagal "Worker Docker masih jalan, dua worker untuk satu site berarti data diproses dua kali. Jalankan make down dulu."
+    return
+  fi
+  [ -z "$jalan" ] || gagal "Worker site $id masih jalan. Matikan dulu: make site-down SITE=$id"
+  if [ -n "$lama" ]; then
+    site=$(docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' $lama | sed -n 's/^FMS_SITE=//p')
+    # site tidak diketahui: dianggap site ini
+    if [ -z "$site" ] || grep -qxF "$id" <<<"$site"; then gagal "Worker versi lama masih jalan untuk site $id. Jalankan make down dulu."; fi
+  fi
+  # make dev tidak punya container, yang terlihat cuma koneksinya. Nama dari createRedis (packages/shared/src/redis.ts)
+  b=$(baris "$id")
+  klien=$(docker compose --env-file "$ENV_FILE" -p "$FMS_STACK" exec -T redis redis-cli -e CLIENT LIST </dev/null)
+  if grep -qE " name=fms-(worker|simulator)[a-z-]* .* db=${b#* } " <<<"$klien"; then
+    gagal "Worker atau simulator site $id masih tersambung ke Redis (make dev?). Matikan dulu."
+  fi
+}
+
 flush() {
-  local b jalan
+  local b
   b=$(baris "$1")
-  jalan=$(docker ps -q --filter "$L_STACK" --filter "label=perspective-fms.site=$1" --filter label=com.docker.compose.service=worker)
-  [ -z "$jalan" ] || gagal "Worker site $1 masih jalan. Matikan dulu: make site-down SITE=$1"
+  cek_worker "$1"
   docker compose --env-file "$ENV_FILE" -p "$FMS_STACK" exec -T redis redis-cli -e -n "${b#* }" FLUSHDB </dev/null
 }
 
 case "${1:-}" in
-  list) cek_env; list ;;
+  list) cek_env; if [ -n "${2:-}" ]; then one "$2"; else list; fi ;;
   one) cek_env; one "${2:-}" ;;
   images)
     case "${2:-}" in build|pull) ;; *) gagal "pakai: images build atau images pull" ;; esac
@@ -154,7 +193,9 @@ case "${1:-}" in
   up-all) cek_env; up_all ;;
   down) cek_id "${2:-}"; matikan "perspective-fms.site=$2" ;;
   down-all) matikan perspective-fms.site ;;
-  compose) cek_id "${2:-}"; cek_env; site_compose "${@:2}" ;;
+  compose) cek_id "${2:-}"; cek_env; cek_project "$2"; site_compose "${@:2}" ;;
   flush) cek_id "${2:-}"; cek_env; flush "$2" ;;
-  *) gagal "perintah tidak dikenal: ${1:-} (pakai: list, one [id], images build|pull, up <id>, up-all, down <id>, down-all, compose <id> <args>, flush <id>)" ;;
+  cek-worker) [ -z "${2:-}" ] || { cek_id "$2"; cek_env; }; cek_worker "${2:-}" ;;
+  cek-stack) cek_stack ;;
+  *) gagal "perintah tidak dikenal: ${1:-} (pakai: list [id], one [id], images build|pull, up <id>, up-all, down <id>, down-all, compose <id> <args>, flush <id>, cek-worker [id], cek-stack)" ;;
 esac

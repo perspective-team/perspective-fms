@@ -32,7 +32,7 @@ async function main() {
   // paling awal, sebelum konek DB: argumen salah tidak boleh jatuh ke seed penuh
   const command = parseSeedCommand(process.argv.slice(2))
   const site = (command.cmd === 'user' && command.site) || process.env.FMS_SITE?.trim()
-  if (!site) throw new Error('FMS_SITE belum diisi di .env. Jalankan `make infra`.')
+  if (!site) throw new Error('FMS_SITE belum diisi. Jalankan `make seed SITE=<id>`.')
   if (command.cmd === 'user') {
     const problem = checkNewPassword(process.env.FMS_NEW_PASSWORD)
     if (problem) throw new Error(problem)
@@ -65,7 +65,7 @@ async function main() {
   const sql = siteDb(site, { max: 4, applicationName: 'fms-seed' })
   const t0 = performance.now()
 
-  // FMS_SITE dari terminal dengan FMS_REDIS_DB dari .env: yang dikosongkan data live site aktif, bukan site ini
+  // pasangan FMS_SITE dan FMS_REDIS_DB salah: yang dikosongkan data live site lain, bukan site ini
   if (redisDb !== null) await checkSiteRedis(sql, { id: site, redisDb })
 
   // seed profil lain ke schema site ini akan menimpa site itu dengan data site lain

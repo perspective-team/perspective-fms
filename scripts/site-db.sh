@@ -6,12 +6,10 @@
 #                                   histori). Aman diulang
 #   scripts/site-db.sh import <site> <db lama>   salin database lama (satu database per site) ke schema site, tanpa seed.
 #                                   SAME="budi": orang yang sama dengan budi di core, bisa login ke kedua site. ROLES=core: pakai menu role di core
-#   scripts/site-db.sh active [site]     cetak site aktif (FMS_SITE di .env), gagal dengan perintah berikutnya kalau belum
-#                                   terdaftar, atau kalau bukan site yang disebut
-#   scripts/site-db.sh cek-isi      peringatan kalau site aktif belum punya unit atau seed terakhirnya tidak selesai
+#   scripts/site-db.sh has-site     gagal dengan perintah berikutnya kalau belum ada site sama sekali
+#   scripts/site-db.sh cek-isi      peringatan tiap site aktif yang belum punya unit atau seed terakhirnya tidak selesai
 #   scripts/site-db.sh cek-reset    gagal kalau ada database lama berisi yang belum diimpor: volumenya akan dihapus
-#   scripts/site-db.sh activate <site>   jadikan site aktif di .env (FMS_SITE, FMS_REDIS_DB, password). App tidak disentuh: pindah site lewat scripts/site.sh
-#   scripts/site-db.sh ensure-site  laptop: belum ada site sama sekali, buat FMS_SITE (atau bka) kosong. Lalu sama dengan active
+#   scripts/site-db.sh ensure-site  laptop: belum ada site sama sekali, buat bka kosong. Lalu sama dengan has-site
 #   scripts/site-db.sh maps <site>  pindahkan peta upload lama ke folder site. Dipanggil import, aman diulang
 # Butuh Docker dan bash saja. Seed: pnpm kalau ada node_modules (laptop), selain itu image worker (server). Service db harus sudah nyala.
 # FMS_ENV_FILE mengganti .env. Password akun database dibuat di sini dan cuma lewat stdin atau env.
@@ -123,16 +121,6 @@ run_dbmate() {
 
 nomor_redis() { q "SELECT redis_db FROM core.site WHERE id = '$1'"; }
 
-# FMS_DB_PASSWORD: salinan untuk mapconv, yang tidak memuat .env
-activate() {
-  local nomor
-  nomor=$(nomor_redis "$1")
-  [ -n "$nomor" ] || { echo "site $1 belum terdaftar, jadi belum punya nomor Redis" >&2; exit 1; }
-  envset FMS_SITE "$1"
-  envset FMS_REDIS_DB "$nomor"
-  envset FMS_DB_PASSWORD "$(envget "$(pw_key "$1")")"
-}
-
 migrate_core() {
   STEP=core
   echo "== core"
@@ -152,8 +140,6 @@ SELECT format('CREATE SCHEMA IF NOT EXISTS %I AUTHORIZATION %I', :'site', 'fms_s
 SQL
   run_dbmate "$(site_url "$1")" /db/migrations
   db_psql "$DB" -1 -v site="$1" -f - <infra/db/site-link.sql >/dev/null
-  # password site aktif bisa baru dibuat ulang di atas, dan .env lama belum punya FMS_REDIS_DB
-  if [ "$(envget FMS_SITE)" = "$1" ] && [ -n "$(nomor_redis "$1")" ]; then activate "$1"; fi
   STEP=
 }
 
@@ -230,52 +216,43 @@ perintah_impor() {
   done
 }
 
-# active [site yang diminta ...]: site di .env, kalau memang terdaftar. App yang jalan tanpa ini membuka site yang tidak ada
-active() {
-  local aktif ada lama diminta
-  aktif=$(envget FMS_SITE)
+has_site() {
+  local ada lama
   ada=$(sites) || { echo "Daftar site di database $DB tidak terbaca. Jalankan dulu: make infra, di server make infra-base" >&2; return 1; }
-  if [ -n "$aktif" ] && grep -qxF "$aktif" <<<"$ada"; then
-    for diminta in "$@"; do
-      [ "$diminta" != "$aktif" ] || continue
-      echo "Yang diminta site $diminta, tapi site aktif $aktif. Perintah ini mengganti isi site aktif, jadi dibatalkan." >&2
-      echo "Pindah dulu: make site SITE=$diminta, di server make site-prod SITE=$diminta" >&2
-      return 1
-    done
-    echo "$aktif"
-    return
-  fi
+  [ -z "$ada" ] || return 0
   lama=$(database_lama) || return 1
   {
-    if [ -n "$aktif" ]; then echo "Site $aktif (FMS_SITE di $ENV_FILE) belum ada di database $DB."; else echo "Belum ada site aktif."; fi
+    echo "Belum ada site di database $DB."
     if [ -n "$lama" ]; then
       echo "Ada database lama yang belum diimpor. Jalankan:"
       perintah_impor "$lama"
     else
-      echo "Buat site baru: make site-add SITE=${aktif:-<id>}   (pilihan:$(printf ' %s' $PROFILES))"
+      echo "Buat site baru: make site-add SITE=<id>   (pilihan:$(printf ' %s' $PROFILES))"
     fi
-    if [ -n "$ada" ]; then echo "Atau pakai site yang sudah ada ($(echo $ada)): make site SITE=<id>, di server make site-prod SITE=<id>"; fi
   } >&2
   return 1
 }
 
 cek_isi() {
-  local id isi
-  id=$(active)
-  isi=$(isi_site "$id")
-  if [ "$isi" = setengah ]; then
-    echo "PERHATIAN: seed site $id tidak selesai, datanya tidak lengkap. Ulangi: make seed, di server make seed-prod. Semua isi site ini dihapus dulu, termasuk yang sudah diisi orang." >&2
-  elif [ "$isi" = kosong ]; then
-    echo "PERHATIAN: site $id masih kosong. Isi data awal: make seed, di server make seed-prod. Punya database lama: make site-import SITE=$id FROM=<db lama>" >&2
-  elif [ "$(as_site "$id" "SELECT EXISTS (SELECT 1 FROM $id.unit)")" != t ]; then
-    echo "PERHATIAN: site $id belum punya unit, jadi layarnya kosong. Isi data awal: make seed, di server make seed-prod. Semua isi site ini diganti." >&2
-  fi
+  local ids id isi seed
+  ids=$(q "SELECT id FROM core.site WHERE is_active ORDER BY sort, id")
+  for id in $ids; do
+    seed="make seed SITE=$id, di server make seed-prod SITE=$id"
+    isi=$(isi_site "$id")
+    if [ "$isi" = setengah ]; then
+      echo "PERHATIAN: seed site $id tidak selesai, datanya tidak lengkap. Ulangi: $seed. Semua isi site ini dihapus dulu, termasuk yang sudah diisi orang." >&2
+    elif [ "$isi" = kosong ]; then
+      echo "PERHATIAN: site $id masih kosong. Isi data awal: $seed. Punya database lama: make site-import SITE=$id FROM=<db lama>" >&2
+    elif [ "$(as_site "$id" "SELECT EXISTS (SELECT 1 FROM $id.unit)")" != t ]; then
+      echo "PERHATIAN: site $id belum punya unit, jadi layarnya kosong. Isi data awal: $seed. Semua isi site ini diganti." >&2
+    fi
+  done
 }
 
 cek_reset() {
   local lama
   if [ $# -gt 0 ]; then
-    echo "Reset menghapus SEMUA site, bukan cuma $*, jadi dibatalkan. Mengisi ulang satu site: make site SITE=$1, lalu make seed" >&2
+    echo "Reset menghapus SEMUA site, bukan cuma $*, jadi dibatalkan. Mengisi ulang satu site: make seed SITE=$1" >&2
     exit 1
   fi
   tunggu_db
@@ -290,17 +267,14 @@ cek_reset() {
 }
 
 ensure_site() {
-  local ada lama id
+  local ada lama
   ada=$(sites)
   lama=$(database_lama)
-  if [ -z "$ada" ] && [ -z "$lama" ]; then
-    id=$(envget FMS_SITE)
-    id=${id:-bka}
-    cek_id "$id"
-    SEED=0 add_site "$id"
-    echo "Site $id dibuat kosong. Isi dengan make seed."
+  if [ -z "$ada$lama" ]; then
+    SEED=0 add_site bka
+    echo "Site bka dibuat kosong. Isi dengan make seed."
   fi
-  active >/dev/null
+  has_site
 }
 
 # Seed mengosongkan tabel, dan nilai yang tidak dikirim diambilnya sendiri dari .env repo: semua alamat disebut di sini.
@@ -309,10 +283,9 @@ seed_site() {
   local key nomor
   echo "== seed site $1 (master, peta, histori)"
   key=$(pw_key "$1")
-  # nomor site ini, bukan FMS_REDIS_DB di .env: itu data live site yang sedang aktif
   nomor=$(nomor_redis "$1")
   [ -n "$nomor" ] || { echo "nomor Redis site $1 tidak terbaca" >&2; exit 1; }
-  [ -d node_modules ] || ULANG="Kalau image worker masih versi lama: docker compose --profile app pull worker. $ULANG"
+  [ -d node_modules ] || ULANG="Kalau image worker masih versi lama: scripts/site-service.sh images pull. $ULANG"
   (
     export FMS_SITE="$1" SITE_PROFILE="$1" FMS_DB_NAME="$DB" FMS_REDIS_DB="$nomor" REDIS_URL
     export FMS_DB_PASSWORD_CORE="$(envget FMS_DB_PASSWORD_CORE)" "$key=$(envget "$key")"
@@ -324,8 +297,8 @@ seed_site() {
       echo "Tidak ada node_modules: seed memakai image worker (FMS_IMAGE_TAG, kosong = latest), yang bisa lebih lama dari kode di folder ini."
       export FMS_DB_HOST=db FMS_DB_PORT=5432
       REDIS_URL=redis://redis:6379
-      dc --profile app run --rm -T -e FMS_SITE -e SITE_PROFILE -e FMS_DB_HOST -e FMS_DB_PORT -e FMS_DB_NAME \
-        -e FMS_DB_PASSWORD_CORE -e "$key" -e REDIS_URL -e FMS_REDIS_DB worker node dist/seed.js ${SEED_ARGS:-} </dev/null
+      dc --profile tools run --rm -T -e FMS_SITE -e SITE_PROFILE -e FMS_DB_HOST -e FMS_DB_PORT -e FMS_DB_NAME \
+        -e FMS_DB_PASSWORD_CORE -e "$key" -e REDIS_URL -e FMS_REDIS_DB seed node dist/seed.js ${SEED_ARGS:-} </dev/null
     fi
   )
 }
@@ -333,9 +306,9 @@ seed_site() {
 # Image dari sebelum ada nomor Redis per site membuang data live di nomor 0, milik app yang sedang jalan. Namanya ada di
 # pesan error processSite, jadi tetap ada di bundle
 cek_image() {
-  dc --profile app run --rm -T --no-deps worker grep -q FMS_REDIS_DB dist/seed.js </dev/null || {
+  dc --profile tools run --rm -T --no-deps seed grep -q FMS_REDIS_DB dist/seed.js </dev/null || {
     echo "Image worker di mesin ini belum mengenal FMS_REDIS_DB (atau tidak bisa dijalankan), jadi site $1 tidak dibuat dan tidak di-seed." >&2
-    echo "Ambil yang baru: docker compose --profile app pull worker. Lalu ulangi perintah yang sama." >&2
+    echo "Ambil yang baru: scripts/site-service.sh images pull, atau buat dari kode di folder ini: scripts/site-service.sh images build. Lalu ulangi perintah yang sama." >&2
     exit 1
   }
 }
@@ -361,8 +334,6 @@ add_site() {
   STEP="site $1"
   # terakhir: site yang gagal di tengah tidak terdaftar, jadi tidak ikut `migrate` dan `add` tinggal diulang
   db_psql "$DB" -v site="$1" -v sitejson="$sitejson" -f - <infra/db/site-register.sql
-  # FMS_SITE sudah menunjuk ke sini sebelum site-nya ada (volume baru): nomor Redis baru diketahui sekarang
-  [ "$(envget FMS_SITE)" != "$1" ] || activate "$1"
   if [ "${SEED:-}" != 0 ]; then
     isi=$(isi_site "$1")
     case "$isi" in
@@ -374,8 +345,8 @@ add_site() {
       setengah)
         # tidak diulang sendiri: tablet bisa sudah mengisi sesi, P2H, dan HM, dan itu tidak terbedakan dari isi seed
         ULANG="Seed site $1 sebelumnya tidak selesai, datanya tidak lengkap. Skrip ini tidak mengulangnya: seed menghapus semua isi site,
-termasuk yang sudah diisi operator dan kantor. Kalau boleh dihapus: SEED=0 make site SITE=$1, lalu make seed
-(di server: SEED=0 make site-prod SITE=$1, lalu make seed-prod)."
+termasuk yang sudah diisi operator dan kantor. Kalau boleh dihapus: make seed SITE=$1
+(di server: make seed-prod SITE=$1)."
         exit 1
         ;;
       *)
@@ -384,8 +355,6 @@ termasuk yang sudah diisi operator dan kantor. Kalau boleh dihapus: SEED=0 make 
         ;;
     esac
   fi
-  # sesudah seed: seed yang gagal tidak meninggalkan site kosong sebagai site aktif
-  [ -n "$(envget FMS_SITE)" ] || activate "$1"
   STEP=
 }
 
@@ -426,13 +395,12 @@ maps_site() {
 
 # import_site <site> <db lama>
 import_site() {
-  local id="$1" lama="$2" profil versi v kurang sitejson users counts n tulisan demo peta= rc=0
+  local id="$1" lama="$2" profil versi v kurang sitejson users counts n tulisan demo rc=0
   lama_q() { db_psql "$lama" -tAc "$1" </dev/null; }
   tolak() { echo "$1" >&2; exit 1; }
   cek_aplikasi() {
     [ "$(lama_q "SELECT count(*) FROM pg_stat_activity WHERE datname = '$lama' AND application_name LIKE 'fms%'")" = 0 ] ||
-      tolak "masih ada aplikasi yang tersambung ke $lama. Matikan dulu: docker compose --profile app stop web worker simulator mapconv
-Di laptop, hentikan juga make dev."
+      tolak "masih ada aplikasi yang tersambung ke $lama. Matikan dulu: make down. Di laptop, hentikan juga make dev."
   }
   # jumlah baris yang pernah ditulis: ikut naik oleh UPDATE, yang tidak terlihat dari jumlah baris
   jumlah_tulisan() { lama_q "SELECT coalesce(sum(n_tup_ins + n_tup_upd + n_tup_del), 0) FROM pg_stat_user_tables"; }
@@ -490,10 +458,7 @@ data, impornya sudah tersimpan. Lanjutkan: scripts/site-db.sh migrate, lalu scri
   [ "$rc" = 0 ] || exit "$rc"
   ULANG="Impornya sudah tersimpan. Lanjutkan: scripts/site-db.sh migrate, lalu scripts/site-db.sh maps $id"
 
-  # peta masih di akar folder cuma sebelum ada folder per site: FMS_SITE belum pernah diisi, atau nama database tanpa site
-  if [ -z "$(envget FMS_SITE)" ] || [ "$lama" = "$PGDB_" ]; then peta=1; fi
-  [ -n "$(envget FMS_SITE)" ] || activate "$id"
-  if [ -n "$peta" ] && ! move_maps "$id"; then
+  if ! move_maps "$id"; then
     echo "PERHATIAN: peta upload belum pindah semua. Bereskan sebab di atas, lalu: scripts/site-db.sh maps $id" >&2
   fi
   migrate_site "$id"
@@ -537,21 +502,16 @@ case "${1:-}" in
     cek_id "${2:-}"
     import_site "$2" "${3:-}"
     ;;
-  active) active "${@:2}" ;;
+  has-site) has_site ;;
   cek-isi) cek_isi ;;
   cek-reset) cek_reset "${@:2}" ;;
-  activate)
-    cek_id "${2:-}"
-    cek_terdaftar "$2"
-    activate "$2"
-    ;;
   ensure-site) ensure_site ;;
   maps)
     cek_id "${2:-}"
     maps_site "$2"
     ;;
   *)
-    echo "perintah tidak dikenal: ${1:-} (pakai: migrate, status, add <site>, import <site> <db lama>, active [site], activate <site>, ensure-site, cek-isi, cek-reset, maps <site>)" >&2
+    echo "perintah tidak dikenal: ${1:-} (pakai: migrate, status, add <site>, import <site> <db lama>, has-site, ensure-site, cek-isi, cek-reset, maps <site>)" >&2
     exit 1
     ;;
 esac

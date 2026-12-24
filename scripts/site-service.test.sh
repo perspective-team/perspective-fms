@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
-# Tes scripts/site-service.sh tanpa menyalakan container: docker diganti pencatat, cuma `compose config` yang asli.
+# Tes scripts/site-service.sh, scripts/dev.sh, dan perintah make yang memakainya, tanpa menyalakan container: docker dan
+# pnpm diganti pencatat, cuma `compose config` yang asli.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 unset COMPOSE_PROJECT_NAME COMPOSE_FILE COMPOSE_PROFILES FMS_STACK FMS_IMAGE_PREFIX FMS_IMAGE_TAG FMS_DB_NAME
 TMP=$(mktemp -d)
-trap 'rm -r "$TMP"' EXIT
+DEV=
+trap '[ -z "$DEV" ] || kill "$DEV" 2>/dev/null || true; rm -r "$TMP"' EXIT
 export DOCKER_ASLI CATATAN="$TMP/docker.log" WEB_REV= SIM_REV=bbb ISI_PROJECT= WORKER_JALAN= TANPA_VOLUME= UP_GAGAL= DB_MATI= KOSONG=
+export ISI_STACK= WORKER_LAMA= LAMA_SITE= KLIEN= WEB_NYALA= TANPA_SITE= APP_MATI=
 DOCKER_ASLI=$(command -v docker)
 mkdir "$TMP/bin"
 cat >"$TMP/bin/docker" <<'STUB'
@@ -23,6 +26,12 @@ case "$*" in
   "volume inspect "*) [ -z "$TANPA_VOLUME" ] ;;
   "ps "*service=web*) printf 'web1\nweb2\n' ;;
   "ps -a "*compose.project=*) [ -z "$ISI_PROJECT" ] || echo "$ISI_PROJECT" ;;
+  "ps -aq "*compose.project=*) [ -z "$ISI_STACK" ] || echo asing1 ;;
+  "ps "*compose.project=*service=worker*) [ -z "$WORKER_LAMA" ] || echo lama1 ;;
+  "inspect "*Config.Env*) printf 'POSTGRES_PASSWORD=rahasia-super\nFMS_SITE=%s\n' "$LAMA_SITE" ;;
+  "compose "*"CLIENT LIST") echo "$KLIEN" ;;
+  "compose "*" ps --services "*) [ -n "$APP_MATI" ] || printf 'worker\nsimulator\n' ;;
+  "compose "*" ps -q --status running web") [ -z "$WEB_NYALA" ] || echo web1 ;;
   "ps "*service=worker*) [ -z "$WORKER_JALAN" ] || echo worker1 ;;
   "ps "*) printf 'c1\nc2\n' ;;
   "inspect "*" web1") echo "$WEB_REV" ;;
@@ -116,6 +125,8 @@ sed '/^FMS_DB_PASSWORD_MBMA=/d' "$FMS_ENV_FILE" >"$TMP/env3"
 FMS_ENV_FILE="$TMP/env3" tolak compose mbma config; has 'make site-add SITE=mbma'
 ok "site tidak dikenal atau tanpa password"
 tolak one; has mbma; has wbn
+jalan list wbn; [ "$out" = "wbn 1" ] || gagal "list dengan id"
+tolak list bka; has 'make site-add SITE=bka'
 jalan one wbn; [ "$out" = "wbn 1" ] || gagal "one wbn"
 FMS_SITE_LIST='wbn 1' jalan one; [ "$out" = "wbn 1" ] || gagal "one dengan satu site"
 ok "one"
@@ -145,7 +156,13 @@ for isi in / fms-uji/mbma perspective-fms/wbn $'perspective-fms/mbma\n/'; do
   tidak_dipanggil '^compose .* up |^run '
 done
 WEB_REV=bbb ISI_PROJECT=perspective-fms/mbma jalan up mbma; dipanggil '^compose .* up '
+# perintah compose langsung (make mapconv) lewat pemeriksaan yang sama
+ISI_PROJECT=fms-uji/mbma tolak compose mbma up -d mapconv; has 'fms-mbma'; tidak_dipanggil '^compose .* up '
 ok "project milik stack lain tidak diambil alih"
+ISI_STACK=1 COMPOSE_PROJECT_NAME=fms-mbma tolak cek-stack; has 'COMPOSE_PROJECT_NAME'
+dipanggil '^ps -aq .*compose.project=fms-mbma .*label=perspective-fms.site$'
+FMS_ENV_FILE="$TMP/tidak-ada" jalan cek-stack
+ok "stack yang bernama sama dengan project site stack lain"
 TANPA_VOLUME=1 tolak up mbma; has 'jalankan make up atau make up-prod dulu'
 tidak_dipanggil '^compose .* up |^run '
 ok "volume peta belum ada"
@@ -187,5 +204,173 @@ dipanggil '^ps .*label=perspective-fms.stack=perspective-fms .*label=perspective
 jalan flush mbma; dipanggil 'redis-cli -e -n 2 FLUSHDB$'
 FMS_SITE_LIST='mbma 0' tolak flush mbma; tidak_dipanggil FLUSHDB
 ok "flush"
+
+# worker lama bersama: ditolak kalau site-nya sama atau tidak diketahui
+for site in mbma ''; do
+  WORKER_LAMA=1 LAMA_SITE=$site tolak flush mbma; has 'make down'; hasnt rahasia; tidak_dipanggil FLUSHDB
+done
+WORKER_LAMA=1 LAMA_SITE=wbn jalan flush mbma; dipanggil FLUSHDB
+dipanggil '^ps .*compose.project=perspective-fms .*service=worker .*oneoff=False$'
+# make dev di laptop: cuma terlihat dari koneksi Redis-nya. Web memang tersambung ke nomor yang sama
+klien() { echo "id=7 addr=172.18.0.1:5 laddr=172.18.0.2:6379 fd=9 name=$1 age=5 idle=0 flags=N db=$2 sub=0"; }
+for n in fms-worker fms-worker-reader fms-simulator; do
+  KLIEN=$(klien $n 2) tolak flush mbma; has 'make dev'; tidak_dipanggil FLUSHDB
+done
+KLIEN="$(klien fms-worker 1)
+$(klien fms-worker 12)
+$(klien fms-web 2)
+$(klien fms-mapconv 2)" jalan flush mbma; dipanggil FLUSHDB
+ok "flush ditolak selagi ada worker site itu, di Docker atau di laptop"
+
+jalan cek-worker
+WORKER_JALAN=1 tolak cek-worker; has 'make down'
+dipanggil '^ps -q --filter label=perspective-fms.stack=perspective-fms --filter label=perspective-fms.site --filter'
+WORKER_LAMA=1 LAMA_SITE=wbn tolak cek-worker; has 'make down'
+ok "cek-worker tanpa id: worker Docker site mana pun"
+
+# -------------------------------------------------------- perintah make ---
+# folder tiruan: .env sendiri, site-db.sh dan pnpm cuma mencatat
+REPO="$TMP/repo"
+mkdir -p "$REPO/scripts" "$REPO/data"
+for f in "$PWD"/*; do case "${f##*/}" in scripts | data | node_modules) ;; *) ln -s "$f" "$REPO/" ;; esac; done
+for f in "$PWD"/scripts/*; do ln -s "$f" "$REPO/scripts/"; done
+rm "$REPO/scripts/site-db.sh"
+cat >"$REPO/scripts/site-db.sh" <<'STUB'
+#!/usr/bin/env bash
+echo "site-db.sh $*" >>"$CATATAN"
+[ "$1" != has-site ] || [ -z "$TANPA_SITE" ]
+STUB
+cat >"$TMP/bin/pnpm" <<'STUB'
+#!/usr/bin/env bash
+echo "pnpm $* site=${FMS_SITE-tidak-diisi} redis=${FMS_REDIS_DB-tidak-diisi} pid=$$" >>"$CATATAN"
+case "$*" in *" dev") echo "baris log"; exec sleep 300 ;; esac
+STUB
+chmod +x "$REPO/scripts/site-db.sh" "$TMP/bin/pnpm"
+# FMS_SITE lama yang masih tertinggal di .env tidak boleh dipakai siapa pun
+{ cat "$FMS_ENV_FILE"; printf 'LEGACY_TABLET_SITE=mbma\nFMS_SITE=bka\nFMS_REDIS_DB=9\nFMS_DB_PASSWORD=rahasia-lama\n'; } >"$REPO/.env"
+export FMS_ENV_FILE="$REPO/.env" WEB_REV=bbb
+mk() { : >"$CATATAN"; out=$(make --no-print-directory -C "$REPO" "$@" 2>&1 </dev/null) || gagal "make $*"; hasnt rahasia; hasnt pw-mbma; }
+mk_tolak() { : >"$CATATAN"; if out=$(make --no-print-directory -C "$REPO" "$@" 2>&1 </dev/null); then gagal "seharusnya ditolak: make $*"; fi; }
+# urut <pola...>: semuanya dipanggil, dalam urutan ini
+urut() {
+  local p n=0 m
+  for p in "$@"; do
+    m=$(grep -nE -- "$p" "$CATATAN" | cut -d: -f1 | awk -v n="$n" '$1 > n { print; exit }')
+    [ -n "$m" ] || { cat "$CATATAN"; gagal "tidak dipanggil, atau urutannya salah: $p"; }
+    n=$m
+  done
+}
+
+out=$(cd "$REPO" && docker compose --profile app --profile tools config --format json)
+node -e '
+  const a = require("node:assert/strict")
+  const c = JSON.parse(require("node:fs").readFileSync(0, "utf8"))
+  a.deepEqual(Object.keys(c.services).sort(), ["db", "migrate", "redis", "seed", "web"])
+  const { web, seed, redis } = c.services
+  for (const k of ["POSTGRES_PASSWORD", "DATABASE_URL", "DEVELOPER_PASSWORD", "FMS_SITE", "FMS_REDIS_DB"]) a.equal(web.environment[k], "", k)
+  a.equal(web.environment.LEGACY_TABLET_SITE, "mbma")
+  a.equal(web.environment.FMS_DB_PASSWORD_WBN, "rahasia-wbn")
+  a.equal(seed.environment.POSTGRES_PASSWORD, "")
+  a.equal(seed.environment.DEVELOPER_PASSWORD, "rahasia-dev")
+  a.match(seed.image, /-worker:/)
+  a.equal(Number(redis.mem_limit), 1024 ** 3)
+' <<<"$out" || { out=; gagal "docker-compose.yml"; }
+ok "compose bersama: tanpa service site, web tanpa site bawaan dan rahasia skrip"
+
+mk up
+urut '^ps -aq .*compose.project=perspective-fms ' 'up -d --wait db redis' 'site-db.sh migrate' 'site-db.sh ensure-site' \
+  ' build worker simulator$' '^compose --profile app up -d --build --remove-orphans web$' '-p fms-mbma .*up -d' '-p fms-wbn .*up -d'
+has '/mbma/tablet'; has '/wbn/tablet'
+ISI_STACK=1 mk_tolak up; tidak_dipanggil '^compose '
+ok "make up"
+mk up-prod
+urut 'site-db.sh has-site' '^compose --profile app pull web$' ' pull worker simulator$' 'site-db.sh migrate' \
+  '^compose --profile app up -d --no-build --remove-orphans web$' '-p fms-mbma .*up -d' '-p fms-wbn .*up -d' '^image prune' 'site-db.sh cek-isi'
+tidak_dipanggil ensure-site
+TANPA_SITE=1 mk_tolak up-prod; tidak_dipanggil 'pull|--profile app|migrate'
+ok "make up-prod"
+mk down
+urut '^ps -aq .*compose.project=perspective-fms ' '^stop -t 15 ' '^rm ' '^compose --profile app --profile tools down --remove-orphans$'
+DB_MATI=1 mk down
+ISI_STACK=1 mk_tolak down; tidak_dipanggil '^(stop|rm|compose) '
+mk db-reset
+urut 'site-db.sh cek-reset' '^stop ' '^compose --profile app --profile tools down -v --remove-orphans$' 'site-db.sh ensure-site'
+ok "make down dan db-reset: service site dulu"
+
+mk site-up SITE=mbma; dipanggil '-p fms-mbma .*up -d'; tidak_dipanggil '-p fms-wbn .*up -d'
+mk site-down SITE=mbma; dipanggil '^ps -aq .*label=perspective-fms.site=mbma$'
+for t in site-up site-down seed-prod; do mk_tolak $t; has 'SITE='; tidak_dipanggil '^(stop|rm) |^compose .*(up -d --no-build| run )'; done
+mk site-add SITE=mbma
+urut 'site-db.sh add mbma' 'redis-cli -e -n 2 FLUSHDB'; tidak_dipanggil '-p fms-mbma .*up -d'; has 'make up'
+WEB_NYALA=1 mk site-add SITE=mbma
+urut 'site-db.sh add mbma' 'redis-cli -e -n 2 FLUSHDB' '-p fms-mbma .*up -d'
+WORKER_JALAN=1 WEB_NYALA=1 mk_tolak site-add SITE=mbma; tidak_dipanggil 'FLUSHDB|up -d --no-build'
+ok "make site-up, site-down, site-add"
+
+mk_tolak seed; has 'SITE=<id>'; tidak_dipanggil pnpm
+mk seed SITE=mbma
+urut '^pnpm seed site=mbma redis=2 ' '-p fms-mbma .*restart worker simulator$'; tidak_dipanggil 'FLUSHDB|restart.*web'
+APP_MATI=1 mk seed SITE=wbn; dipanggil '^pnpm seed site=wbn redis=1 '; tidak_dipanggil ' restart '
+mk seed FMS_SITE=wbn; dipanggil '^pnpm seed site=wbn redis=1 '
+FMS_SITE_LIST='wbn 1' mk seed; dipanggil '^pnpm seed site=wbn redis=1 '
+mk_tolak seed SITE=bka; tidak_dipanggil pnpm
+mk seed-prod SITE=mbma
+urut '^compose --profile tools run --rm -e FMS_SITE=mbma -e FMS_REDIS_DB=2 seed$' '-p fms-mbma .*restart worker simulator$'
+tidak_dipanggil ensure-site
+ok "make seed dan seed-prod: satu site, yang mati tidak dinyalakan"
+
+export FMS_NEW_PASSWORD=rahasia-baru
+mk user-add SITE=mbma USERNAME=u ROLE=manager NAME=N; dipanggil '^pnpm --filter @fms/db user .* site=mbma '
+mk_tolak user-add USERNAME=u ROLE=manager NAME=N; has 'SITE=<id>'; tidak_dipanggil pnpm
+SAME=1 mk user-add-prod SITE=mbma USERNAME=u ROLE=manager NAME=N
+dipanggil '^compose --profile tools run --rm -e FMS_NEW_PASSWORD -e FMS_SITE=mbma seed node dist/seed.js user '; tidak_dipanggil '--same'
+mk user-add-prod SITE=mbma SAME=1 USERNAME=u ROLE=manager NAME=N; dipanggil '--same'
+unset FMS_NEW_PASSWORD
+ok "make user-add"
+
+mk mapconv
+urut '-p fms-mbma .*-f infra/compose.dev-mapconv.yml up -d --build mapconv$' '-p fms-wbn .*-f infra/compose.dev-mapconv.yml up -d --build mapconv$'
+[ -d "$REPO/data/local/site-maps/mbma" ] && [ -d "$REPO/data/local/site-maps/wbn" ] || gagal "folder peta make mapconv"
+mk mapconv SITE=wbn; tidak_dipanggil '-p fms-mbma .*up -d'
+mk ps; urut '^compose --profile app ps$' '-p fms-mbma .* ps$' '-p fms-wbn .* ps$'
+mk logs SITE=mbma; dipanggil '-p fms-mbma .*logs -f'; tidak_dipanggil '-p fms-wbn|--profile app'
+mk logs; dipanggil '--profile app logs -f'; dipanggil '-p fms-mbma .*logs -f'; dipanggil '-p fms-wbn .*logs -f'
+FMS_SITE_LIST= DB_MATI=1 mk logs; dipanggil '--profile app logs -f'
+mk redis-cli SITE=mbma; dipanggil 'redis redis-cli -n 2$'
+mk redis-cli; dipanggil 'redis redis-cli -n 0$'
+mk_tolak redis-cli SITE=bka; tidak_dipanggil 'redis-cli'
+mk lan-ip SITE=wbn; has '/wbn/tablet'; hasnt '/mbma/tablet'
+FMS_SITE_LIST= DB_MATI=1 mk lan-ip; has '/<site>/tablet'
+ok "make mapconv, ps, logs, redis-cli, lan-ip"
+
+# --------------------------------------------------------------- make dev ---
+WORKER_JALAN=1 mk_tolak dev; has 'make down'; tidak_dipanggil 'mapconv|pnpm'
+mk dev SITE=wbn; urut 'up -d --build mapconv$' '^pnpm dev '; tidak_dipanggil '-p fms-mbma .*up -d'
+grep -q '"dev": "bash scripts/dev.sh"' package.json || gagal "pnpm dev tidak memanggil scripts/dev.sh"
+: >"$CATATAN"
+if out=$(KLIEN=$(klien fms-worker 1) bash "$REPO/scripts/dev.sh" 2>&1); then gagal "make dev kedua seharusnya ditolak"; fi
+has 'site wbn masih tersambung'; tidak_dipanggil '^pnpm '
+# dev <jumlah proses pnpm> [SITE]: nyalakan, tunggu semua proses, matikan, pastikan tidak ada yang tersisa
+dev() {
+  local pid pids
+  : >"$CATATAN"
+  (cd "$REPO" && SITE="${2:-}" exec bash scripts/dev.sh) >"$TMP/dev.log" 2>&1 &
+  DEV=$!
+  for _ in $(seq 100); do [ "$(grep -c '^pnpm ' "$CATATAN")" -lt "$1" ] || break; sleep 0.1; done
+  sleep 0.5
+  out=$(cat "$TMP/dev.log")
+  pids=$(sed -n 's/^pnpm .* pid=//p' "$CATATAN")
+  [ "$(wc -w <<<"$pids" | tr -d ' ')" = "$1" ] || gagal "jumlah proses make dev"
+  kill "$DEV"; wait "$DEV" || true
+  DEV=
+  for pid in $pids; do if kill -0 "$pid" 2>/dev/null; then gagal "proses make dev tertinggal"; fi; done
+}
+dev 3
+dipanggil '^pnpm --filter @fms/web dev site= redis= '
+dipanggil '^pnpm --parallel --filter @fms/worker --filter @fms/simulator dev site=mbma redis=2 '
+dipanggil '^pnpm --parallel --filter @fms/worker --filter @fms/simulator dev site=wbn redis=1 '
+has '[mbma] baris log'; has '[wbn] baris log'
+dev 2 wbn; dipanggil 'dev site=wbn '; tidak_dipanggil 'dev site=mbma '
+ok "make dev: satu worker per site, berhenti tanpa sisa"
 
 echo "$N kasus lulus"

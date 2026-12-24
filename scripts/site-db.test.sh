@@ -204,14 +204,6 @@ env_isi() {
   cat "$LOG.last" >"$FMS_ENV_FILE"
 }
 env_nilai() { sed -n "s/^$1=//p" "$FMS_ENV_FILE"; }
-aktif() { # site di .env, dengan password dan nomor Redis yang cocok
-  local id
-  id=$(env_nilai FMS_SITE)
-  [ -n "$(env_nilai FMS_DB_PASSWORD)" ] || return 1
-  [ "$(env_nilai FMS_DB_PASSWORD)" = "$(env_nilai "FMS_DB_PASSWORD_$(tr a-z A-Z <<<"$id")")" ] || return 1
-  [ "$(env_nilai FMS_REDIS_DB)" = "$(q "SELECT redis_db FROM core.site WHERE id = '$id'")" ] || return 1
-  echo "$id"
-}
 mkdir "$TMP/bin"
 # pnpm asli yang mencatat tujuannya. docker dibungkus untuk mencatat seed lewat image worker (tidak dijalankan), dan
 # untuk gangguan di tengah impor. SELA: SQL ke database lama sesudah dump. PUTUS: docker mati sesudah transaksi
@@ -227,17 +219,19 @@ exec "\$PNPM_ASLI" "\$@"
 SH
 cat >"$TMP/bin/docker" <<SH
 #!/bin/sh
-case "\$*" in *" worker node dist/seed.js"*)
+case "\$*" in *" seed node dist/seed.js"*)
   $CATAT
   echo "\$* key=\${#FMS_DB_PASSWORD_CORE},\${#FMS_DB_PASSWORD_MBMA}" >>"\$TARGET"
   exit \${SEED_RC:-0} ;;
-*" worker grep -q FMS_REDIS_DB dist/seed.js") exit \${IMAGE_RC:-0} ;;
+*" seed grep -q FMS_REDIS_DB dist/seed.js") exit \${IMAGE_RC:-0} ;;
+*"--profile tools run --rm -e FMS_SITE="*" seed") echo "\$*" >"\$TARGET"; exit 0 ;;
+*"--profile app ps "*|"volume inspect "*) exit 0 ;;
 # app dan image tidak disentuh sungguhan: cuma dicatat, dengan FMS_SITE dan FMS_REDIS_DB yang diterima compose dari shell
-*"--profile app "[prsu]*|"image prune"*) echo "\$* [\$FMS_SITE\$FMS_REDIS_DB]" >>"\$TARGET.app"; exit 0 ;;
+*" config "*) ;;
+*"--profile app "[prsu]*|*" -f docker-compose.site.yml "*|"run --rm --pull never "*|"image prune"*) echo "\$* [\$FMS_SITE\$FMS_REDIS_DB]" >>"\$TARGET.app"; exit 0 ;;
 esac
 SH
 cat >>"$TMP/bin/docker" <<'SH'
-case "$*" in *" FLUSHDB") echo "$*" >>"$TARGET.app" ;; esac
 case "$*" in *" config") [ -z "$CONFIG_GAGAL" ] || exit 1 ;; esac
 "$DOCKER_ASLI" "$@"
 rc=$?
@@ -257,10 +251,9 @@ seed_nyasar() {
     FMS_DB_PASSWORD_CORE=salah FMS_DB_PASSWORD_WBN=salah FMS_DB_PASSWORD_MBMA=salah FMS_SITE=bka FMS_REDIS_DB=9 SITE_PROFILE=bka \
     REDIS_URL=redis://localhost:1 SEED_ARGS=--only=master sdb add "$1"
 }
-env_isi FMS_SITE wbn
 seed_nyasar wbn
 eq "seed site aktif: tujuan" "localhost:55433/fms_app wbn wbn redis=redis://localhost:56380 1" "$(cat "$TARGET")"
-eq "add mengisi nomor Redis site aktif" wbn "$(aktif)"
+eq "add tidak menulis site atau nomor Redis ke .env" "" "$(grep -E '^FMS_(SITE|REDIS_DB|DB_PASSWORD)=' "$FMS_ENV_FILE" || true)"
 eq "seed masuk ke fms-dbtest" t "$(sebagai fms_site_wbn "SELECT count(*) > 0 FROM unit")"
 eq "histori tidak ikut (SEED_ARGS)" 0 "$(sebagai fms_site_wbn "SELECT count(*) FROM cycle")"
 eq "seed selesai: tanda belum selesai hilang" '{"id": "wbn"}' "$(sebagai fms_site_wbn "SELECT value FROM site_setting WHERE key = 'site_profile'")"
@@ -288,7 +281,6 @@ INTI=$(inti wbn)
 ISI=$(isi_tabel fms_app wbn fms_site_wbn)
 seed_nyasar mbma
 eq "seed site lain: nomor Redis miliknya" "localhost:55433/fms_app mbma mbma redis=redis://localhost:56380 2" "$(cat "$TARGET")"
-eq "seed site lain: site aktif tetap" wbn "$(aktif)"
 eq "seed site lain: akun demo dapat akses di sana" t "$(q "SELECT is_active FROM core.account_site WHERE account_id = 'manager' AND site_id = 'mbma'")"
 eq "seed site lain: site, akun, role, menu, akses site pertama tetap" "$INTI" "$(inti wbn)"
 eq "seed site lain: isi site pertama tetap" "$ISI" "$(isi_tabel fms_app wbn fms_site_wbn)"
@@ -308,7 +300,7 @@ ISI2=$(isi_tabel fms_app mbma fms_site_mbma)
 INTI="$(inti wbn) $(inti mbma)"
 (
   export FMS_SITE=wbn SITE_PROFILE=wbn FMS_DB_HOST=localhost FMS_DB_PORT=55433 FMS_DB_NAME=fms_app REDIS_URL=redis://localhost:56380
-  export FMS_REDIS_DB="$(env_nilai FMS_REDIS_DB)"
+  export FMS_REDIS_DB=1
   export FMS_DB_PASSWORD_CORE="$(env_nilai FMS_DB_PASSWORD_CORE)" FMS_DB_PASSWORD_WBN="$(env_nilai FMS_DB_PASSWORD_WBN)"
   pnpm seed --only=master >"$LOG.last" 2>&1 </dev/null
 ) || { cat "$LOG.last"; gagal "seed kedua"; }
@@ -323,28 +315,21 @@ eq "seed site aktif: data live site lain tetap" "1 2 7" "$(live 2)"
 # seed yang gagal sesudah master ter-commit: `add` tidak boleh menganggapnya berhasil, dan tidak boleh mengulangnya
 # sendiri karena isian tablet (di sini operator_session) tidak meninggalkan audit_log
 kosongkan
-env_isi FMS_SITE ''
 SEED=0 sdb add mbma
-env_isi FMS_SITE ''
 sebagai fms_site_mbma "CREATE FUNCTION gagal() RETURNS trigger LANGUAGE plpgsql AS \$\$ BEGIN RAISE EXCEPTION 'histori gagal'; END \$\$;
   CREATE TRIGGER gagal BEFORE INSERT ON cycle FOR EACH ROW EXECUTE FUNCTION gagal()"
 fails "histori gagal" scripts/site-db.sh add mbma
 eq "master sudah masuk" t "$(sebagai fms_site_mbma "SELECT count(*) > 0 FROM unit")"
-eq "seed gagal: site tidak jadi aktif" "" "$(env_nilai FMS_SITE)"
 sebagai fms_site_mbma "DROP TRIGGER gagal ON cycle; DROP FUNCTION gagal()"
-fails "SEED=0 make site SITE=mbma" scripts/site-db.sh add mbma
+fails "make seed SITE=mbma" scripts/site-db.sh add mbma
 sebagai fms_site_mbma "INSERT INTO operator_session (unit_id, operator_id, shift_date, shift_code, login_at)
   SELECT (SELECT min(id) FROM unit), (SELECT min(id) FROM operator), current_date, 'DS', now()"
 SESI="SELECT count(*) FROM operator_session"
 eq "ada sesi operator, tanpa audit_log" "1 0" "$(sebagai fms_site_mbma "SELECT ($SESI), (SELECT count(*) FROM audit_log)")"
-fails "SEED=0 make site SITE=mbma" scripts/site-db.sh add mbma
+fails "make seed SITE=mbma" scripts/site-db.sh add mbma
 eq "sesi operator tidak dihapus" 1 "$(sebagai fms_site_mbma "$SESI")"
-# jalan manualnya: aktifkan tanpa seed, lalu seed
-SEED=0 sdb add mbma
-eq "SEED=0 mengaktifkan site setengah" mbma "$(aktif)"
 sdb cek-isi
 grep -qF "seed site mbma tidak selesai" "$LOG.last" || gagal "seed setengah tidak diperingatkan"
-env_isi FMS_SITE wbn
 
 # server: folder yang sama tanpa node_modules
 mkdir "$TMP/server"
@@ -357,7 +342,7 @@ kosongkan
 cd "$TMP/server"
 rm -f "$TARGET"
 AWAL=$(cat "$FMS_ENV_FILE")
-IMAGE_RC=1 fails "docker compose --profile app pull worker" scripts/site-db.sh add mbma
+IMAGE_RC=1 fails "scripts/site-service.sh images build" scripts/site-db.sh add mbma
 eq "image lama: tidak ada yang ditulis" "t 0" "$(q "SELECT to_regnamespace('mbma') IS NULL, (SELECT count(*) FROM core.site)")"
 [ "$AWAL" = "$(cat "$FMS_ENV_FILE")" ] || gagal "image lama: .env berubah"
 [ ! -e "$TARGET" ] || gagal "image lama tetap di-seed"
@@ -372,7 +357,6 @@ tail -1 "$TARGET" >>"$LOG" # argumennya ikut dicek tidak memuat password
 
 # ----------------------------------------------------------------- impor ---
 # mulai dari fms_app kosong. node dan pnpm palsu: impor harus jalan di server tanpa Node
-env_isi FMS_SITE ''
 kosongkan
 printf '#!/bin/sh\nexit 99\n' | tee "$TMP/bin/node" >"$TMP/bin/pnpm"
 chmod +x "$TMP/bin/node"
@@ -434,7 +418,7 @@ sdb import wbn fms_wbn
 grep -qF "Database lama fms_wbn tidak diubah." "$LOG.last" || gagal "ringkasan impor"
 grep -qF "Akun demo: dispatcher. Cek" "$LOG.last" || gagal "akun demo tidak disebut di ringkasan"
 tanpa_sisa "impor wbn" wbn
-eq "site pertama yang diimpor jadi aktif" wbn "$(aktif)"
+eq "impor tidak menulis site ke .env" "" "$(env_nilai FMS_SITE)"
 eq "budi di wbn" "manager t" "$(sebagai fms_site_wbn "SELECT role, is_active FROM app_user WHERE id = 'budi'")"
 eq "dispatcher is_demo" t "$(q "SELECT is_demo FROM core.account WHERE id = 'dispatcher'")"
 eq "budi is_demo" f "$(q "SELECT is_demo FROM core.account WHERE id = 'budi'")"
@@ -595,7 +579,6 @@ if grep -q admin_pusat "$LOG.last"; then gagal "admin_pusat ikut dibandingkan"; 
 ok "beda menu disebut, tanpa admin_pusat"
 tanpa_sisa "impor bka gagal" "wbn mbma"
 mkdir -p "$FMS_MAPS_DIR/uploads" "$FMS_MAPS_DIR/bka/uploads"
-env_isi FMS_SITE ''
 q "UPDATE core.account SET is_active = false WHERE id = 'dev'"
 ROLES=core fails "make site-import SITE=bka FROM=fms_bka SAME=\"budi dev\" ROLES=core" scripts/site-db.sh import bka fms_bka
 # dua impor site yang sama bersamaan: tepat satu yang jadi
@@ -663,112 +646,80 @@ app >/dev/null
 
 mk migrate
 eq "migrate tidak membuat site" 0 "$(q 'SELECT count(*) FROM core.site')"
-fails "make site-add SITE=<id>" scripts/site-db.sh active
+fails "make site-add SITE=<id>" scripts/site-db.sh has-site
 fails "make site-add SITE=<id>" make up-prod
 eq "up-prod tanpa site: app tidak disentuh" "" "$(app)"
 mk infra
 grep -qF "Site bka dibuat kosong. Isi dengan make seed." "$LOG.last" || gagal "infra: pesan site kosong"
-eq "infra membuat bka dan mengaktifkannya" "bka bka" "$(terdaftar) $(aktif)"
-eq "active" bka "$(scripts/site-db.sh active)"
+eq "infra membuat bka" bka "$(terdaftar)"
+eq "infra tidak menulis site ke .env" "" "$(grep -E '^FMS_(SITE|REDIS_DB|DB_PASSWORD)=' .env || true)"
+sdb has-site
 mk infra
 if grep -qF "dibuat kosong" "$LOG.last"; then gagal "infra kedua membuat site lagi"; fi
-service() { docker compose --profile app config | awk -v s="  $1:" '/^[^ ]/{p=0} /^  [^ ]/{p=($0==s)} p'; } # bagian satu service
-eq "mapconv dapat password site aktif" 1 "$(service mapconv | grep -cF "FMS_DB_PASSWORD: $(env_nilai FMS_DB_PASSWORD)")"
-for s in web worker simulator mapconv; do
-  eq "$s dapat nomor Redis site aktif" 1 "$(service "$s" | grep -cF 'FMS_REDIS_DB: "1"')"
-done
-eq "redis-cli membuka nomor site aktif" 1 "$(make -n redis-cli | grep -c -- 'redis-cli -n 1$')"
-eq "password superuser tidak masuk ke app" 'POSTGRES_PASSWORD: ""' "$(service worker | grep POSTGRES_PASSWORD | xargs -0 | sed 's/^ *//;/^$/d')"
+service() { docker compose --profile app --profile tools config | awk -v s="  $1:" '/^[^ ]/{p=0} /^  [^ ]/{p=($0==s)} p'; } # bagian satu service
+eq "password superuser tidak masuk ke web" 'POSTGRES_PASSWORD: ""' "$(service web | grep POSTGRES_PASSWORD | xargs -0 | sed 's/^ *//;/^$/d')"
 
 ENV_AWAL=$(cat .env)
 volume_baru
 FMS_SITE=mbma FMS_REDIS_DB=9 FMS_DB_PASSWORD_BKA=salah mk infra
 [ "$ENV_AWAL" = "$(cat .env)" ] || gagal "volume baru mengubah .env"
-eq "volume baru: site dari .env, password tetap jalan" "bka bka" "$(terdaftar) $(login bka)"
+eq "volume baru: password di .env tetap jalan" "bka bka" "$(terdaftar) $(login bka)"
 
-env_isi FMS_SITE mbma
-volume_baru
-mk infra
-eq "volume baru dengan FMS_SITE=mbma" "mbma mbma" "$(terdaftar) $(aktif)"
-
-# pindah site: mbma aktif, wbn belum ada
-for n in 0 1; do isi_live "$n"; done
-if SEED_RC=1 make site-prod SITE=wbn >>"$LOG" 2>&1; then gagal "seed gagal tapi site-prod lolos"; fi
-eq "seed gagal: site aktif, app, Redis tetap" "mbma  1 2 7" "$(aktif) $(app) $(live 1)"
-mk site-prod SITE=wbn
-eq "seed site baru memakai nomor Redis miliknya" "db:5432/fms_app wbn wbn redis=redis://redis:6379 2" "$(head -1 "$TARGET")"
-eq "site-prod: matikan, lalu nyalakan" "compose --profile app stop worker simulator web mapconv []
-compose --profile app up -d --no-build []" "$(app)"
-eq "site-prod: wbn aktif, Redis site lama dan nomor 0 tetap" "wbn 1 2 7 1 2 7" "$(aktif) $(live 1) $(live 0)"
-isi_live 2
-mk site-prod SITE=wbn
-grep -qF "Site wbn sudah aktif." "$LOG.last" || gagal "pesan sudah aktif"
-eq "sudah aktif: tidak dimatikan, Redis tetap" "compose --profile app up -d --no-build [] 1 2 7" "$(app) $(live 2)"
-# .env dari sebelum ada FMS_REDIS_DB: diisi, dan nomor 0 dikosongkan sekali saja, sesudah app mati
-tanpa_nomor() { sed -i.bak '/^FMS_REDIS_DB=/d' .env; rm .env.bak; }
-tanpa_nomor
-mk migrate
-eq "migrate mengisi nomor Redis di .env lama" "wbn 1 2 7" "$(aktif) $(live 0)"
-tanpa_nomor
-mk site-prod SITE=wbn
-eq ".env lama: nomor 0 dikosongkan sesudah app mati, sebelum nyala" "stop FLUSHDB up" \
-  "$(app | sed -E 's/.* (stop|up|FLUSHDB)( .*)?$/\1/' | xargs)"
-eq ".env lama: cuma nomor 0 yang dikosongkan" "wbn 0 1 2 7 1 2 7" "$(aktif) $(redis -n 0 DBSIZE) $(live 1) $(live 2)"
-# make dev lama masih tersambung: nomor 0 tidak dikosongkan
-isi_live 0
-tanpa_nomor
-dc exec -T redis sh -c '(echo CLIENT SETNAME fms-uji; sleep 120) | redis-cli' >/dev/null 2>&1 </dev/null &
+# site baru: nomor Redis-nya dikosongkan, milik yang lain tidak
+for n in 0 1 2; do isi_live "$n"; done
+if SEED_RC=1 make site-add SITE=wbn >>"$LOG" 2>&1; then gagal "seed gagal tapi site-add lolos"; fi
+eq "seed gagal: app dan Redis tetap" " 1 2 7" "$(app) $(live 2)"
+# worker make dev cuma terlihat dari koneksi Redis-nya
+dc exec -T redis sh -c '(echo SELECT 2; echo CLIENT SETNAME fms-worker; sleep 120) | redis-cli' >/dev/null 2>&1 </dev/null &
 KLIEN=$!
-klien() { redis CLIENT LIST | grep -c ' name=fms-uji ' || true; }
+klien() { redis CLIENT LIST | grep -c ' name=fms-worker ' || true; }
 for _ in $(seq 20); do [ "$(klien)" = 0 ] || break; sleep 0.5; done
 eq "make dev pura-pura tersambung" 1 "$(klien)"
-mk site-prod SITE=wbn
-grep -qF "redis-cli -n 0 FLUSHDB" "$LOG.last" || gagal "app yang masih tersambung tidak disebut"
-eq "app masih tersambung: nomor 0 tetap" "wbn 1 2 7" "$(aktif) $(live 0)"
+fails "masih tersambung ke Redis" make site-add SITE=wbn
+eq "worker masih tersambung: Redis site itu tetap" "1 2 7" "$(live 2)"
+fails "masih tersambung ke Redis" scripts/site-service.sh cek-worker wbn
+scripts/site-service.sh cek-worker bka || gagal "worker site lain ikut dihitung"
 redis CLIENT KILL TYPE normal SKIPME yes >/dev/null
 kill "$KLIEN" 2>/dev/null || true
 wait "$KLIEN" 2>/dev/null || true
-app >/dev/null
-mk site SITE=mbma
-eq "site (laptop) tidak menyalakan app" "mbma compose --profile app stop worker simulator web mapconv []" "$(aktif) $(app)"
-fails "pakai: make site" make site SITE=abc
+mk site-add SITE=wbn
+eq "seed site baru memakai nomor Redis miliknya" "db:5432/fms_app wbn wbn redis=redis://redis:6379 2" "$(head -1 "$TARGET")"
+eq "site-add: cuma nomor Redis site itu yang dikosongkan" "0 1 2 7 1 2 7" "$(redis -n 2 DBSIZE) $(live 1) $(live 0)"
+eq "site-add: web mati, app tidak dinyalakan" "" "$(app)"
+
 mk up-prod
-eq "up-prod" "pull up prune" "$(app | sed -E 's/.*(pull|up|prune) .*/\1/' | xargs)"
-grep -qF "site mbma masih kosong" "$LOG.last" || gagal "up-prod: site kosong tidak diperingatkan"
-# nomor lama di .env dibetulkan migrate di tengah make: compose tidak boleh menerima nilai lama itu dari shell
-env_isi FMS_REDIS_DB 9
-mk up-prod
-eq "up-prod: compose membaca nomor Redis dari .env" "mbma compose --profile app up -d --no-build --remove-orphans []" "$(aktif) $(app | grep ' up ')"
-sebagai fms_site_mbma "INSERT INTO site_setting (key, value) VALUES ('site_profile', '{\"id\": \"mbma\", \"seeding\": true}')"
+eq "up-prod" "pull pull up run up run up prune" "$(app | sed -E 's/^(.* )?(pull|up|run|prune) .*/\2/' | xargs)"
+for s in bka wbn; do grep -qF "site $s masih kosong" "$LOG.last" || gagal "up-prod: site $s kosong tidak diperingatkan"; done
+sebagai fms_site_wbn "INSERT INTO site_setting (key, value) VALUES ('site_profile', '{\"id\": \"wbn\", \"seeding\": true}')"
 sdb cek-isi
-grep -qF "seed site mbma tidak selesai" "$LOG.last" || gagal "seed setengah tidak diperingatkan"
-sebagai fms_site_mbma "DELETE FROM site_setting"
-app >/dev/null
+grep -qF "seed site wbn tidak selesai" "$LOG.last" || gagal "seed setengah tidak diperingatkan"
+sebagai fms_site_wbn "DELETE FROM site_setting"
 rm "$TARGET"
-for v in SITE FMS_SITE; do
-  fails "Yang diminta site wbn, tapi site aktif mbma" make seed "$v=wbn"
-  fails "Yang diminta site wbn, tapi site aktif mbma" env "$v=wbn" make seed-prod
-done
+fails "pakai: make seed-prod SITE=<id>" make seed-prod
+fails "make site-add SITE=mbma" make seed-prod SITE=mbma
+fails "Sebut site-nya: SITE=<id>" make seed
 [ ! -e "$TARGET" ] || gagal "seed tetap jalan"
-ok "seed untuk site yang bukan aktif ditolak"
-mk seed-prod SITE=mbma
+app >/dev/null
+mk seed-prod SITE=wbn
+eq "seed-prod: site dan nomor Redis-nya" 1 "$(grep -c -- '-e FMS_SITE=wbn -e FMS_REDIS_DB=2 ' "$TARGET")"
 eq "seed-prod tidak menyalakan app yang mati" 0 "$(app | grep -c ' restart ' || true)"
-eq "psql memakai akun site" 1 "$(make -n psql | grep -c -- '-U fms_site_mbma -d fms_app')"
-env_isi FMS_SITE bka
-fails "Site bka (FMS_SITE di" make psql
-env_isi FMS_SITE mbma
+eq "psql memakai akun site" 1 "$(make -n psql SITE=wbn | grep -c -- '-U fms_site_wbn -d fms_app')"
+fails "make site-add SITE=mbma" make psql SITE=mbma
+mk migrate
 mk migrate-status
 eq "migrate-status: core dan dua site" 3 "$(grep -c '^Pending: 0' "$LOG.last")"
 catat_rahasia
+mk down
+eq "down: container hilang, volume database tetap" "0 1" "$(docker ps -aq --filter label=com.docker.compose.project=fms-dbtest | wc -l | tr -d ' ') $(docker volume ls -q | grep -cx fms-dbtest_db_data)"
 
 # laptop dan server dengan database lama, dan .env dari sebelum fms_app
 env_baru
 env_isi DATABASE_URL 'postgres://fms:dbtest@localhost:55433/fms_wbn?sslmode=disable'
 env_isi APP_DB fms_wbn
-for s in web worker simulator mapconv; do
+for s in web seed; do
   eq "$s: password superuser tidak ada" 0 "$(service "$s" | grep -c dbtest || true)"
 done
-eq "psql tanpa site aktif: schema core saja" 1 "$(make -n psql | grep -c -- '-c search_path=core" db psql -U fms ')"
+eq "psql tanpa SITE: schema core saja" 1 "$(make -n psql | grep -c -- '-c search_path=core" db psql -U fms ')"
 volume_baru
 migrasi_lama fms
 buat_lama fms_wbn wbn 'Budi Santoso'
@@ -780,8 +731,7 @@ sql postgres "DROP DATABASE fms_salinan"
 isi_lama fms mbma 'Budi Santoso'
 fails "make site-import SITE=wbn FROM=fms_wbn" make infra
 fails "make site-import SITE=mbma FROM=fms" make up-prod
-fails "make site-import SITE=wbn FROM=fms_wbn" make seed-prod
-fails "make site-import SITE=wbn FROM=fms_wbn" make site-prod SITE=wbn
+fails "make site-add SITE=wbn" make seed-prod SITE=wbn
 fails "make site-import SITE=mbma FROM=fms" make site-add SITE=mbma
 SEED=0 fails "make site-import SITE=mbma FROM=fms" make site-add SITE=mbma
 eq "data lama belum diimpor: tidak ada site baru, app tidak disentuh" " " "$(terdaftar) $(app)"
@@ -794,21 +744,19 @@ fails "menunjuk ke database lama (fms_wbn)" make migrate
 fails "make site-import SITE=wbn FROM=fms_wbn" make db-reset
 env_isi FMS_DB_NAME fms_app
 mk site-import SITE=wbn FROM=fms_wbn
-eq "site-import mengaktifkan site pertama" wbn "$(aktif)"
+eq "site-import mendaftarkan site" wbn "$(terdaftar)"
 mk infra
 mkdir -p "$FMS_MAPS_DIR/uploads"
 mk site-import SITE=mbma FROM=fms SAME=budi
 [ -d "$FMS_MAPS_DIR/mbma/uploads" ] || gagal "peta database tanpa nama site tidak pindah"
-eq "impor kedua tidak memindah site aktif" "wbn mbma wbn" "$(terdaftar) $(aktif)"
-env_isi FMS_SITE ''
-fails "make site SITE=<id>" make infra
+eq "impor kedua" "wbn mbma" "$(terdaftar)"
 fails "Reset menghapus SEMUA site" make db-reset SITE=wbn
 # site terdaftar tapi databasenya sendiri belum pernah diimpor: tetap ditahan
 buat_lama fms_bekas wbn 'Budi Santoso'
 fails "SITE=wbn FROM=fms_bekas" make db-reset
 eq "yang sudah diimpor tidak disebut" "FROM=fms_bekas" "$(grep -o 'FROM=.*' "$LOG.last" | xargs)"
 mk db-reset FORCE=1
-eq "reset: tinggal bka kosong" "bka bka" "$(terdaftar) $(aktif)"
+eq "reset: tinggal bka kosong" bka "$(terdaftar)"
 mk db-reset
 env_isi FMS_DB_NAME fms_lain
 mk migrate
@@ -826,10 +774,10 @@ akun_n() { make -n user-add USERNAME=u ROLE=manager NAME=N "$@" | grep -c -- '--
 eq "SAME=1" 1 "$(akun_n SAME=1)"
 eq "SAME=0" 0 "$(akun_n SAME=0)"
 eq "SAME dari shell" 0 "$(SAME=1 akun_n)"
-eq "SITE dari perintah" 1 "$(make -n user-add USERNAME=u ROLE=manager NAME=N SITE=wbn | grep -c -- '--site="wbn"' || true)"
-eq "SITE dari shell" 0 "$(SITE=wbn make -n user-add USERNAME=u ROLE=manager NAME=N | grep -c -- '--site' || true)"
+eq "SITE dari perintah" 1 "$(make -n user-add USERNAME=u ROLE=manager NAME=N SITE=wbn | grep -c -- 'one "wbn"' || true)"
+eq "SITE dari shell" 0 "$(SITE=wbn make -n user-add USERNAME=u ROLE=manager NAME=N | grep -c -- 'one "wbn"' || true)"
 make -n up-prod >"$LOG.last" 2>&1
-grep -qF "site-db.sh active" "$LOG.last" || gagal "up-prod tidak memeriksa site aktif"
+grep -qF "site-db.sh has-site" "$LOG.last" || gagal "up-prod tidak memeriksa ada site"
 if grep -qF "ensure-site" "$LOG.last"; then gagal "up-prod bisa membuat site"; fi
 ok "up-prod tidak pernah membuat site"
 catat_rahasia
