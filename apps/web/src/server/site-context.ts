@@ -1,0 +1,95 @@
+import 'server-only'
+import { AsyncLocalStorage } from 'node:async_hooks'
+import { listSites, type SiteRow } from '@fms/db'
+import { setSiteTimeZoneResolver } from '@fms/domain'
+import type { SiteProfileId } from '@fms/shared'
+import { loadSiteConfig, setSiteProfileResolver } from '@fms/shared/config'
+import { headers } from 'next/headers'
+import { cache } from 'react'
+import { core } from './core-db'
+import { env } from './env'
+
+export type SiteCtx = { id: string; name: string; redisDb: number }
+
+/** Daftar site dibaca ulang dari `core.site` paling lama tiap 10 detik. */
+const SITES_TTL_MS = 10_000
+
+// globalThis: Next bisa memuat modul ini lebih dari sekali dalam satu proses (sama dengan server/i18n.ts)
+const holder = globalThis as typeof globalThis & {
+  __fmsSiteStore?: AsyncLocalStorage<SiteCtx>
+  __fmsPageSite?: () => { site: SiteCtx | null }
+  __fmsPerSite?: Map<string, unknown>
+  __fmsSites?: { at: number; rows: Promise<SiteRow[]> } | null
+}
+holder.__fmsSiteStore ??= new AsyncLocalStorage<SiteCtx>()
+const siteStore = holder.__fmsSiteStore
+holder.__fmsPageSite ??= cache((): { site: SiteCtx | null } => ({ site: null }))
+const pageSite = holder.__fmsPageSite
+holder.__fmsPerSite ??= new Map()
+const values = holder.__fmsPerSite
+
+/** Jalankan `fn` (dan semua yang ditunggunya) untuk satu site: route handler. */
+export function runWithSite<T>(site: SiteCtx, fn: () => T): T {
+  return siteStore.run(site, fn)
+}
+
+/** Site yang sedang dikerjakan. Tanpa bawaan: site yang salah berarti membuka data pelanggan lain. */
+export function currentSite(): SiteCtx {
+  const site = siteStore.getStore() ?? pageSite().site
+  if (!site)
+    throw new Error(
+      'Konteks site kosong. Route harus lewat handle() atau runWithSite(), server component lewat applyRequestSite().',
+    )
+  return site
+}
+
+/** Satu nilai per site per proses, dibuat saat pertama dipakai. */
+export function perSite<T>(name: string, init: () => T): () => T {
+  return () => {
+    const key = `${currentSite().id}:${name}`
+    if (!values.has(key)) values.set(key, init())
+    return values.get(key) as T
+  }
+}
+
+async function sites(): Promise<SiteRow[]> {
+  const hit = holder.__fmsSites
+  if (hit && Date.now() - hit.at < SITES_TTL_MS) return hit.rows
+  const next = { at: Date.now(), rows: listSites(core()) }
+  holder.__fmsSites = next
+  try {
+    return await next.rows
+  } catch (err) {
+    // kegagalan tidak disimpan: request berikutnya mencoba lagi
+    if (holder.__fmsSites === next) holder.__fmsSites = null
+    throw err
+  }
+}
+
+/** Site untuk request ini. Sekarang selalu `FMS_SITE`. */
+export async function requestSite(): Promise<SiteCtx> {
+  // dibaca paling dulu supaya halaman selalu dinamis: `next build` berhenti di sini, tidak menyentuh database
+  await headers()
+  const { FMS_SITE: id, FMS_REDIS_DB: redisDb } = env()
+  const row = (await sites()).find((s) => s.id === id)
+  if (!row?.isActive)
+    throw new Error(
+      `Site "${id}" (FMS_SITE) ${row ? 'nonaktif' : 'tidak terdaftar'} di core.site. Cek FMS_SITE di .env.`,
+    )
+  if (redisDb && redisDb !== String(row.redisDb))
+    throw new Error(
+      `FMS_REDIS_DB "${redisDb}" di .env beda dengan nomor Redis site "${id}" di core.site: ${row.redisDb}. Samakan dulu, lalu nyalakan ulang.`,
+    )
+  return { id: row.id, name: row.name, redisDb: row.redisDb }
+}
+
+/** Panggil di baris pertama server component yang membaca data site. Layout dan page dirender paralel, jadi masing-masing. */
+export async function applyRequestSite(): Promise<SiteCtx> {
+  const site = await requestSite()
+  pageSite().site = site
+  return site
+}
+
+// id site = id profil (docs: packages/shared/src/site-id.ts)
+setSiteProfileResolver(() => currentSite().id as SiteProfileId)
+setSiteTimeZoneResolver(perSite('tz', () => loadSiteConfig().site.timezone))

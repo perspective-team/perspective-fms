@@ -3,7 +3,7 @@ import { loadAccessMap } from '@fms/db'
 import { canAccess } from '@fms/domain'
 import { ACCESS_KEYS, type AccessKey, type AccessMap, KEYS, type Role } from '@fms/shared'
 import { currentUser } from '@/server/auth/session'
-import { db } from '@/server/db'
+import { core } from '@/server/core-db'
 import { logger } from '@/server/logger'
 import { redis } from '@/server/redis'
 
@@ -59,7 +59,7 @@ export async function getRoleAccess(): Promise<AccessMap> {
 
   const loading = (async () => {
     try {
-      const map = await loadAccessMap(db())
+      const map = await loadAccessMap(core())
       g.__fmsAccess = { map, version: v === UNAVAILABLE ? undefined : v, loadedAt: Date.now() }
       return map
     } catch (err) {

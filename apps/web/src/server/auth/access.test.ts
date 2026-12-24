@@ -1,5 +1,6 @@
 import type { AccessMap } from '@fms/shared'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { setTestSite, TEST_SITE } from '@/server/test-site'
 
 vi.mock('server-only', () => ({}))
 
@@ -8,7 +9,8 @@ const fakeRedis: { status: string; get: (key: string) => Promise<string | null> 
   get: async () => '1',
 }
 vi.mock('@/server/redis', () => ({ redis: () => fakeRedis }))
-vi.mock('@/server/db', () => ({ db: () => ({}) }))
+const coreSql = {}
+vi.mock('@/server/core-db', () => ({ core: () => coreSql }))
 vi.mock('@/server/logger', () => ({ logger: { warn: vi.fn(), info: vi.fn(), error: vi.fn() } }))
 
 const loadAccessMap = vi.fn()
@@ -38,6 +40,16 @@ describe('getRoleAccess', () => {
   it('konstanta', () => {
     expect(ACCESS_FALLBACK_MS).toBe(30_000)
     expect(ACCESS_VERSION_TIMEOUT_MS).toBe(300)
+  })
+
+  it('hak akses dimuat dari core() tanpa konteks site', async () => {
+    setTestSite(null)
+    try {
+      expect(await getRoleAccess()).toBe(MAP)
+      expect(loadAccessMap.mock.calls[0]?.[0]).toBe(coreSql)
+    } finally {
+      setTestSite(TEST_SITE)
+    }
   })
 
   it('versi sama: DB dibaca sekali', async () => {

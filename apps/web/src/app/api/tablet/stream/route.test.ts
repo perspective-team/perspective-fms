@@ -1,5 +1,6 @@
 // SSE tablet berhenti kalau sesinya sudah ditutup (Shift selesai di tablet lain, login operator lain, timeout).
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { TEST_SITE } from '@/server/test-site'
 
 vi.mock('server-only', () => ({}))
 const active = vi.fn(async (_id: number) => true)
@@ -20,6 +21,13 @@ vi.mock('@/server/realtime/hub', () => ({
   },
 }))
 vi.mock('@/server/redis', () => ({ redis: () => ({ get: async () => null, hgetall: async () => ({}) }) }))
+
+vi.mock('next/headers', () => ({ cookies: async () => ({ get: () => undefined }) }))
+vi.mock('@/server/shift-schedule', () => ({ syncShiftSchedule: async () => {} }))
+vi.mock('@/server/site-context', async (orig) => ({
+  ...(await orig<object>()),
+  requestSite: async () => TEST_SITE,
+}))
 
 const { GET } = await import('./route')
 

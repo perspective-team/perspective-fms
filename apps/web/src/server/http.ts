@@ -6,6 +6,7 @@ import { tr } from '@/lib/i18n'
 import { requestLocale, runWithLocale } from './i18n'
 import { logger } from './logger'
 import { syncShiftSchedule } from './shift-schedule'
+import { requestSite, runWithSite } from './site-context'
 
 // pesan validasi bawaan Zod dalam Bahasa Indonesia
 z.config(z.locales.id())
@@ -78,15 +79,18 @@ export function toErrorResponse(err: unknown): NextResponse {
 }
 
 /**
- * Bungkus handler route: semua error jadi respon JSON yang rapi. Jadwal shift dan zona waktu site proses
- * disinkronkan dulu (`shiftAt`/`shiftByDate` dan `fmtTime` di handler memakai nilai terbaru).
+ * Bungkus handler route: jalan di dalam konteks bahasa dan site, semua error (termasuk site yang gagal dimuat)
+ * jadi respon JSON yang rapi. Jadwal shift disinkronkan dulu (`shiftAt`/`shiftByDate` di handler memakai nilai
+ * terbaru).
  */
-export function handle<A extends unknown[]>(fn: (...args: A) => Promise<NextResponse>) {
-  return async (...args: A): Promise<NextResponse> => {
+export function handle<A extends unknown[]>(fn: (...args: A) => Promise<Response>) {
+  return async (...args: A): Promise<Response> => {
     return runWithLocale(await requestLocale(), async () => {
       try {
-        await syncShiftSchedule()
-        return await fn(...args)
+        return await runWithSite(await requestSite(), async () => {
+          await syncShiftSchedule()
+          return fn(...args)
+        })
       } catch (err) {
         return toErrorResponse(err)
       }

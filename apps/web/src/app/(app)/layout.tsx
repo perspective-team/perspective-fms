@@ -18,10 +18,12 @@ import { currentUser } from '@/server/auth/session'
 import { env } from '@/server/env'
 import { siteNow } from '@/server/modules/units/units.controller'
 import { syncShiftSchedule } from '@/server/shift-schedule'
+import { applyRequestSite } from '@/server/site-context'
 
 export const dynamic = 'force-dynamic'
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
+  await applyRequestSite()
   const user = await currentUser()
   if (!user) redirect('/login')
   const access = await getRoleAccess()

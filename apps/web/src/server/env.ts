@@ -6,7 +6,9 @@ export const EXAMPLE_SESSION_SECRET = 'ganti-dengan-string-acak-minimal-32-karak
 
 const schema = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
-  FMS_SITE: z.string().min(1, 'FMS_SITE wajib diisi'),
+  FMS_SITE: z.string().trim().min(1, 'FMS_SITE wajib diisi'),
+  /** Boleh kosong: web memakai nomor dari `core.site`. Kalau diisi harus sama (dicek `requestSite`). */
+  FMS_REDIS_DB: z.string().trim().default(''),
   FMS_DB_PASSWORD_CORE: z.string().min(1, 'FMS_DB_PASSWORD_CORE wajib diisi'),
   REDIS_URL: z.string().min(1, 'REDIS_URL wajib diisi'),
   SESSION_SECRET: z

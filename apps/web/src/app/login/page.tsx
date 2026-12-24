@@ -9,12 +9,14 @@ import { currentUser } from '@/server/auth/session'
 import { env } from '@/server/env'
 import { applyRequestLocale, pageTitle } from '@/server/i18n'
 import { syncShiftSchedule } from '@/server/shift-schedule'
+import { applyRequestSite } from '@/server/site-context'
 import { LoginForm } from './login-form'
 
 export const generateMetadata = localized(localized(pageTitle('Masuk')))
 export const dynamic = 'force-dynamic'
 
 export default async function LoginPage({ searchParams }: PageProps<'/login'>) {
+  await applyRequestSite()
   await applyRequestLocale()
   const user = await currentUser()
   const home = user ? homeFor(await getRoleAccess(), user.role) : null

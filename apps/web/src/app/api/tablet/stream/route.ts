@@ -1,5 +1,5 @@
 import { KEYS, type UiEvent, type UnitLite } from '@fms/shared'
-import { toErrorResponse } from '@/server/http'
+import { handle } from '@/server/http'
 import { sessionActive } from '@/server/modules/tablet/tablet.repository'
 import { requireTablet, touchTablet } from '@/server/modules/tablet/tablet.service'
 import { hub } from '@/server/realtime/hub'
@@ -17,13 +17,8 @@ const TABLET_SEEN_EVERY_MS = 60_000
  * (unit sendiri dan sekitar 500 m tiap detik, semua unit tiap 5 detik; unit lain abu-abu di peta) + jam.
  * Broadcast diteruskan worker/web ke kanal unit sasaran.
  */
-export async function GET(req: Request) {
-  let t: Awaited<ReturnType<typeof requireTablet>>
-  try {
-    t = await requireTablet()
-  } catch (err) {
-    return toErrorResponse(err)
-  }
+export const GET = handle(async (req: Request) => {
+  const t = await requireTablet()
   return sseResponse(req, async (send, _comment, close) => {
     const [snap, clock] = await Promise.all([redis().get(KEYS.liveSnapshot), redis().hgetall(KEYS.simClock)])
     const snapUnits: UnitLite[] = snap ? JSON.parse(snap) : []
@@ -69,4 +64,4 @@ export async function GET(req: Request) {
       unsubscribe()
     }
   })
-}
+})

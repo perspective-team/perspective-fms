@@ -5,6 +5,7 @@ import { CameraGrid, type CameraTile } from '@/components/cameras/camera-grid'
 import { PageBody, PageHeader } from '@/components/shell/page-header'
 import { localized, tr } from '@/lib/i18n'
 import { applyRequestLocale, pageTitle } from '@/server/i18n'
+import { applyRequestSite } from '@/server/site-context'
 
 export const generateMetadata = localized(localized(pageTitle('Kamera')))
 export const dynamic = 'force-dynamic'
@@ -31,6 +32,7 @@ function videoFor(id: string): string | null {
 }
 
 export default async function CamerasPage() {
+  await applyRequestSite()
   await applyRequestLocale()
   type F = {
     properties: { id: string; name: string; kind: string }

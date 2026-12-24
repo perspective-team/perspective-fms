@@ -1,6 +1,5 @@
 import { NextResponse } from 'next/server'
 import { core } from '@/server/core-db'
-import { db } from '@/server/db'
 import { redis } from '@/server/redis'
 
 export const dynamic = 'force-dynamic'
@@ -14,12 +13,9 @@ async function probe(fn: () => Promise<unknown>): Promise<'ok' | 'down'> {
   }
 }
 
-/** Health check untuk Docker & monitoring: cek DB (site dan core) dan Redis. */
+/** Health check untuk Docker & monitoring: cek DB (lewat core, tanpa konteks site) dan Redis. */
 export async function GET() {
-  const [database, cache] = await Promise.all([
-    probe(() => Promise.all([db()`SELECT 1`, core()`SELECT 1`])),
-    probe(() => redis().ping()),
-  ])
+  const [database, cache] = await Promise.all([probe(() => core()`SELECT 1`), probe(() => redis().ping())])
   const healthy = database === 'ok' && cache === 'ok'
   return NextResponse.json(
     {

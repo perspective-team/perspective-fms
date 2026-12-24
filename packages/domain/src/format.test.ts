@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   fmtClock,
   fmtDate,
@@ -172,5 +172,15 @@ describe('resolver zona waktu', () => {
     expect(fmtTime('2026-12-23T00:00:00Z')).toBe('09.00')
     setSiteTimeZoneResolver(null)
     expect(fmtTime('2026-12-23T00:00:00Z')).toBe('08.00')
+  })
+
+  it('salinan modul lain (komponen klien saat SSR) tidak kena resolver, tetap memakai setSiteTimeZone', async () => {
+    setSiteTimeZone('Asia/Makassar')
+    setSiteTimeZoneResolver(() => {
+      throw new Error('konteks site kosong')
+    })
+    vi.resetModules()
+    const ssr = await import('./format')
+    expect(ssr.siteTimeZone()).toBe('Asia/Makassar')
   })
 })

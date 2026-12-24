@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DEFAULT_SITE_TZ, setSiteTimeZone } from './format'
 import {
   currentShiftSchedule,
@@ -100,5 +100,16 @@ describe('resolver jadwal shift', () => {
     expect(currentShiftSchedule()).toBe(b)
     setShiftScheduleResolver(null)
     expect(currentShiftSchedule()).toBe(a)
+  })
+
+  it('salinan modul lain (komponen klien saat SSR) tidak kena resolver, tetap memakai setShiftSchedule', async () => {
+    const a = [...INITIAL_SCHEDULE]
+    setShiftSchedule(a)
+    setShiftScheduleResolver(() => {
+      throw new Error('konteks site kosong')
+    })
+    vi.resetModules()
+    const ssr = await import('./shift')
+    expect(ssr.currentShiftSchedule()).toBe(a)
   })
 })

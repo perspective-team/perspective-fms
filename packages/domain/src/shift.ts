@@ -54,10 +54,10 @@ export const SHIFT_NAMES: Record<ShiftCode, string> = { DS: 'Shift Siang', NS: '
 
 // ---------------------------------------------------------------- penahan jadwal per proses
 
-type ScheduleHolder = typeof globalThis & {
-  __fmsShiftSchedule?: ShiftSchedule
-  __fmsShiftScheduleResolver?: (() => ShiftSchedule) | null
-}
+type ScheduleHolder = typeof globalThis & { __fmsShiftSchedule?: ShiftSchedule }
+
+// Bukan globalThis, alasannya sama dengan `resolveSiteTz` di format.ts
+let resolveSchedule: (() => ShiftSchedule) | null = null
 
 /**
  * Pasang jadwal aktif proses ini (web per request, worker/simulator saat berubah, browser dari API).
@@ -68,13 +68,12 @@ export function setShiftSchedule(s: ShiftSchedule): void {
 }
 
 export function currentShiftSchedule(): ShiftSchedule {
-  const g = globalThis as ScheduleHolder
-  return g.__fmsShiftScheduleResolver?.() ?? g.__fmsShiftSchedule ?? INITIAL_SCHEDULE
+  return resolveSchedule?.() ?? (globalThis as ScheduleHolder).__fmsShiftSchedule ?? INITIAL_SCHEDULE
 }
 
 /** Jadwal per request (web multi site). null = balik ke `setShiftSchedule`. */
 export function setShiftScheduleResolver(r: (() => ShiftSchedule) | null): void {
-  ;(globalThis as ScheduleHolder).__fmsShiftScheduleResolver = r
+  resolveSchedule = r
 }
 
 // ---------------------------------------------------------------- helper waktu

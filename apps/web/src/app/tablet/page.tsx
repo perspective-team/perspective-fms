@@ -6,6 +6,7 @@ import { ConfirmHost } from '@/components/ui/confirm-dialog'
 import { translate } from '@/lib/i18n'
 import { requestLocale } from '@/server/i18n'
 import { syncShiftSchedule } from '@/server/shift-schedule'
+import { applyRequestSite } from '@/server/site-context'
 
 export const dynamic = 'force-dynamic'
 
@@ -21,6 +22,7 @@ export const viewport: Viewport = {
 }
 
 export default async function TabletPage() {
+  await applyRequestSite()
   // profil site (zona waktu site) ikut jadwal shift
   await syncShiftSchedule()
   return (

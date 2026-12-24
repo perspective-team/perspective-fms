@@ -1,4 +1,5 @@
 import 'server-only'
+import { AsyncLocalStorage } from 'node:async_hooks'
 import { CHANNELS, type UiEvent } from '@fms/shared'
 import { createRedis, type Redis } from '@fms/shared/redis'
 import { logger } from '../logger'
@@ -42,9 +43,11 @@ class Hub {
 
   subscribe(l: Listener): () => void {
     this.ensure()
-    this.listeners.add(l)
+    // event datang dari koneksi Redis, di luar request: listener tetap memakai site dan bahasa saat subscribe
+    const bound = AsyncLocalStorage.bind(l)
+    this.listeners.add(bound)
     return () => {
-      this.listeners.delete(l)
+      this.listeners.delete(bound)
     }
   }
 

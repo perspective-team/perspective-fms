@@ -1,0 +1,78 @@
+// Penjaga: tiap pintu masuk server memasang site, dan tidak ada nilai per proses baru yang bisa tertukar antar site.
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+
+const SRC = new URL('..', import.meta.url).pathname
+
+function files(dir: string): string[] {
+  return readdirSync(join(SRC, dir), { recursive: true, encoding: 'utf8' })
+    .map((f) => `${dir}/${f}`)
+    .filter((f) => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f))
+}
+const read = (f: string) => readFileSync(join(SRC, f), 'utf8')
+
+/** Modul server yang tidak membaca site. */
+const NO_SITE = new Set([
+  '@/server/i18n',
+  '@/server/env',
+  '@/server/logger',
+  '@/server/modules/brand/brand.service',
+])
+
+/** Modul yang diimpor nilainya, bukan cuma tipenya. */
+function valueImports(src: string): string[] {
+  const statics = [...src.matchAll(/^import\s+(?!type\s)[^'"]*?from\s+'([^']+)'/gm)]
+  const dynamics = [...src.matchAll(/await import\('([^']+)'\)/g)]
+  return [...statics, ...dynamics].map((m) => m[1] ?? '')
+}
+
+const needsSite = (mod: string) =>
+  (mod.startsWith('@/server/') && !NO_SITE.has(mod)) ||
+  mod === '@fms/shared/config' ||
+  mod === '@fms/shared/master'
+
+describe('pintu masuk memasang site', () => {
+  it('tiap route API lewat handle() atau runWithSite()', () => {
+    const routes = files('app/api').filter((f) => f.endsWith('/route.ts') && f !== 'app/api/health/route.ts')
+    expect(routes.length).toBeGreaterThan(50)
+    expect(routes.filter((f) => !/= handle\(|runWithSite\(/.test(read(f)))).toEqual([])
+  })
+
+  it('tiap server component yang membaca data site memanggil applyRequestSite()', () => {
+    const comps = [...files('app'), ...files('components')].filter(
+      (f) => !f.endsWith('/route.ts') && valueImports(read(f)).some(needsSite),
+    )
+    expect(comps).toContain('app/(app)/layout.tsx')
+    expect(comps.filter((f) => !read(f).includes('applyRequestSite('))).toEqual([])
+  })
+})
+
+describe('nilai per proses di server', () => {
+  const ALLOWED = [
+    'server/auth/access.ts',
+    'server/core-db.ts',
+    'server/env.ts',
+    'server/i18n.ts',
+    'server/modules/auth/auth.service.ts',
+    'server/modules/site-map/tiles.ts',
+    'server/realtime/hub.ts',
+    'server/redis.ts',
+    'server/site-context.ts',
+  ]
+  /** Dibereskan di Task 3 (cache per site), lalu daftar ini dihapus. */
+  const TEMPORARY = [
+    'server/modules/routes/road-graph.ts',
+    'server/modules/settings/settings.service.ts',
+    'server/shift-schedule.ts',
+  ]
+
+  it('cuma ada di daftar izin', () => {
+    const found = files('server').filter(
+      (f) =>
+        !/\/test-[^/]+\.ts$/.test(f) &&
+        /^(?:export )?(?:let |(?:const|var) [^\n]*(?:new (?:Weak)?Map\b|globalThis))/m.test(read(f)),
+    )
+    expect(found.filter((f) => ![...ALLOWED, ...TEMPORARY].includes(f))).toEqual([])
+  })
+})
