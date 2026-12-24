@@ -3,10 +3,11 @@
 import { fmtNumber } from '@fms/domain'
 import type { UiEvent, UnitLive } from '@fms/shared'
 import { useQueryClient } from '@tanstack/react-query'
-import { useRouter } from 'next/navigation'
 import { useEffect } from 'react'
 import { toast } from 'sonner'
 import { localizeData, tr } from '@/lib/i18n'
+import { sitePath } from '@/lib/site-path'
+import { useSiteRouter } from '@/lib/site-router'
 import { useLive, useUnits } from './store'
 
 type ServerEvent =
@@ -16,7 +17,7 @@ type ServerEvent =
 /** Tersambung ke `/api/stream` (SSE) dan menyalurkan event ke store. Reconnect dengan backoff. */
 export function LiveConnector() {
   const qc = useQueryClient()
-  const router = useRouter()
+  const router = useSiteRouter()
   useEffect(() => {
     let es: EventSource | null = null
     let retry = 0
@@ -170,7 +171,7 @@ export function LiveConnector() {
 
     const connect = () => {
       if (stopped) return
-      es = new EventSource('/api/stream')
+      es = new EventSource(sitePath('/api/stream'))
       useLive.getState().setConnection(retry === 0 ? 'connecting' : 'reconnecting')
       es.onopen = () => {
         retry = 0

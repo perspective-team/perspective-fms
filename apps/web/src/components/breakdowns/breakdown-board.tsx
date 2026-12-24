@@ -33,13 +33,13 @@ import {
   Wrench,
   X,
 } from 'lucide-react'
-import Link from 'next/link'
 import { type ReactNode, useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { ReplacementSheet } from '@/components/dispatch/replacement-sheet'
 import { Badge } from '@/components/live/status-badge'
 import { PageBody, PageHeader } from '@/components/shell/page-header'
 import { matchesQuery, SearchInput } from '@/components/shell/search-input'
+import { SiteLink as Link } from '@/components/site-link'
 import { ErrorState, LoadingRows } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
 import { confirm } from '@/components/ui/confirm-dialog'

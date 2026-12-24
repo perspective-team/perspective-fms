@@ -1,8 +1,8 @@
 'use client'
 
 import type { Route } from 'next'
-import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useState } from 'react'
+import { useSiteRouter } from '@/lib/site-router'
 
 /**
  * Jaga perubahan yang belum disimpan. Saat `active`: tutup tab/muat ulang memunculkan konfirmasi browser,
@@ -13,7 +13,7 @@ export function useUnsavedGuard(
   active: boolean,
   onLeave: () => void,
 ): { pendingHref: string | null; stay(): void; leave(): void } {
-  const router = useRouter()
+  const router = useSiteRouter()
   const [pendingHref, setPendingHref] = useState<string | null>(null)
 
   useEffect(() => {

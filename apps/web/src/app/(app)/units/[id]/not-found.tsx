@@ -1,6 +1,6 @@
 import { Truck } from 'lucide-react'
-import Link from 'next/link'
 import { PageBody } from '@/components/shell/page-header'
+import { SiteLink as Link } from '@/components/site-link'
 import { EmptyState } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
 import { tr } from '@/lib/i18n'

@@ -13,6 +13,7 @@ import { useLive, useUnits } from '@/lib/live/store'
 import { ORDER_STATUS_LABEL, type OrderLite, orderText } from '@/lib/orders'
 import type { SignCollection } from '@/lib/queries'
 import { useSiteMeta } from '@/lib/queries'
+import { sitePath } from '@/lib/site-path'
 import { play } from '@/lib/sound'
 import { storedTheme } from '@/lib/theme'
 import { assignmentKey, assignmentToast } from './assignment-view'
@@ -424,7 +425,7 @@ export function TabletApp() {
     let opened = false
     const connect = () => {
       if (stopped) return
-      es = new EventSource('/api/tablet/stream')
+      es = new EventSource(sitePath('/api/tablet/stream'))
       es.onopen = () => {
         retry = 0
         useTablet.setState({ connected: true })

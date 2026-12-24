@@ -2,7 +2,7 @@
 
 import { ACCESS_KEYS, type AccessKey } from '@fms/shared'
 import type { Route } from 'next'
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
 import { useEffect } from 'react'
 import { toast } from 'sonner'
 import {
@@ -15,6 +15,7 @@ import {
 import { keyLabel } from '@/lib/access-text'
 import { tr } from '@/lib/i18n'
 import { menuForPath } from '@/lib/nav'
+import { useSitePathname, useSiteRouter } from '@/lib/site-router'
 
 function readList(key: string): string[] | null {
   try {
@@ -50,8 +51,8 @@ export function AccessWatcher({
   menuKeys: AccessKey[]
   homeHref: string
 }) {
-  const router = useRouter()
-  const pathname = usePathname()
+  const router = useSiteRouter()
+  const pathname = useSitePathname()
   const params = useSearchParams()
   const denied = params.get('denied')
   const keysSig = menuKeys.join(',')

@@ -23,6 +23,7 @@ import { useSiteMapSync } from '@/components/map/site-map-layers'
 import { buildStyle, LAYER_GROUPS, type SiteMetaLite, STA_LAYERS } from '@/components/map/style'
 import { tr } from '@/lib/i18n'
 import { type RoadsGeo, useSiteMap } from '@/lib/queries'
+import { sitePath } from '@/lib/site-path'
 import { useTheme } from '@/lib/theme'
 import { readThemeColors } from '@/lib/theme-colors'
 import {
@@ -474,7 +475,11 @@ export function EditorMap(props: Props) {
       if (roadFill?.type === 'line') roadFill.paint = { ...roadFill.paint, 'line-color': c.info }
       style.sources.geofences = { type: 'geojson', data: EMPTY, promoteId: 'id' }
       style.sources.draft = { type: 'geojson', data: EMPTY }
-      style.sources.nodes = { type: 'geojson', data: '/api/map/site/road-nodes.geojson', promoteId: 'id' }
+      style.sources.nodes = {
+        type: 'geojson',
+        data: sitePath('/api/map/site/road-nodes.geojson'),
+        promoteId: 'id',
+      }
       style.sources.route = { type: 'geojson', data: EMPTY }
       // generateId: id fitur = urutan di data, dipakai menelusuri jalur saat hover
       style.sources.trail = { type: 'geojson', data: EMPTY, generateId: true }

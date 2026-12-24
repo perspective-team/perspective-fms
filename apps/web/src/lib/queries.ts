@@ -12,6 +12,7 @@ import type { UnitHistory } from '@/server/modules/units/history.service'
 import { api } from './api'
 import { useEventRefetch } from './live/event-refetch'
 import { type PeriodValue, periodKey } from './period-range'
+import { sitePath } from './site-path'
 
 export type UnitMaster = {
   id: string
@@ -207,7 +208,7 @@ export function useSiteMeta() {
   return useQuery({
     queryKey: ['site-meta'],
     queryFn: async () => {
-      const res = await fetch('/api/map/site/site-meta.json')
+      const res = await fetch(sitePath('/api/map/site/site-meta.json'))
       if (!res.ok) throw new Error('Data peta tidak bisa dimuat')
       return (await res.json()) as SiteMetaLite
     },

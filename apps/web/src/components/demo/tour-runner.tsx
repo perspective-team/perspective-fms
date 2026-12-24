@@ -1,7 +1,6 @@
 'use client'
 
 import type { Map as MlMap } from 'maplibre-gl'
-import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { useBrand } from '@/components/brand/brand-context'
@@ -9,6 +8,8 @@ import { PerspectiveMark } from '@/components/brand/logo'
 import { api } from '@/lib/api'
 import { tr } from '@/lib/i18n'
 import { displayPos, useLive } from '@/lib/live/store'
+import { stripSite } from '@/lib/site-path'
+import { useSiteRouter } from '@/lib/site-router'
 
 /**
  * Tur otomatis (`/live?tour=1`, fitur C2) untuk rekam video sekitar 85 detik.
@@ -19,7 +20,7 @@ import { displayPos, useLive } from '@/lib/live/store'
 const KEY = 'fms.tour'
 
 type TourState = { startedAt: number; next: number }
-type Ctx = { router: ReturnType<typeof useRouter>; map: () => MlMap | undefined }
+type Ctx = { router: ReturnType<typeof useSiteRouter>; map: () => MlMap | undefined }
 /**
  * `run` mengembalikan false kalau prasyarat belum siap (misal peta belum ada): dicoba lagi tick berikutnya.
  * `needs` = skenario demo yang dipakai langkah ini; langkah dilewati kalau profil site aktif tidak punya skenario itu.
@@ -113,13 +114,13 @@ function read(): TourState | null {
 }
 
 export function TourRunner() {
-  const router = useRouter()
+  const router = useSiteRouter()
   const brand = useBrand()
   const [outro, setOutro] = useState(false)
 
   useEffect(() => {
     const flag = new URLSearchParams(window.location.search).get('tour')
-    if (flag === '1' && window.location.pathname === '/live') {
+    if (flag === '1' && stripSite(window.location.pathname) === '/live') {
       sessionStorage.setItem(KEY, JSON.stringify({ startedAt: Date.now(), next: 0 } satisfies TourState))
     } else if (flag === '0') sessionStorage.removeItem(KEY)
     if (!read()) return

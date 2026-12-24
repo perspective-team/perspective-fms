@@ -12,8 +12,7 @@ import {
 import type { AlertLite, AlertType } from '@fms/shared'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Bell, CheckCheck, MapPin, MessageSquare, MessageSquarePlus, UserPlus } from 'lucide-react'
-import Link from 'next/link'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { ReplacementSheet } from '@/components/dispatch/replacement-sheet'
@@ -21,6 +20,7 @@ import { Badge } from '@/components/live/status-badge'
 import { PageBody, PageHeader } from '@/components/shell/page-header'
 import { PeriodRange } from '@/components/shell/period-range'
 import { matchesQuery, SearchInput } from '@/components/shell/search-input'
+import { SiteLink as Link } from '@/components/site-link'
 import { EmptyState, ErrorState, LoadingRows } from '@/components/states/states'
 import { Button } from '@/components/ui/button'
 import { SearchSelect } from '@/components/ui/search-select'
@@ -30,6 +30,7 @@ import { localized, tr } from '@/lib/i18n'
 import { createDebouncer } from '@/lib/live/event-refetch'
 import { useLive } from '@/lib/live/store'
 import { type PeriodValue, periodParams } from '@/lib/period-range'
+import { useSiteRouter } from '@/lib/site-router'
 import { ALERT_STATUS, ALERT_TONE } from '@/lib/status'
 import { cn } from '@/lib/utils'
 import { SEV } from './severity'
@@ -113,7 +114,7 @@ const SORT_FN: Record<Sort, (a: AlertLite, b: AlertLite) => number> = {
 }
 
 export function AlertsView() {
-  const router = useRouter()
+  const router = useSiteRouter()
   const params = useSearchParams()
   const qc = useQueryClient()
   const [filter, setFilter] = useState<(typeof FILTERS)[number]['key']>('open')

@@ -2,10 +2,10 @@
 
 import type { UnitStatus } from '@fms/shared'
 import type { FeatureCollection } from 'geojson'
-import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
 import { iconId, unitIconKind } from '@/components/map/icons'
 import { PointsMap } from '@/components/map/points-map'
+import { SiteLink as Link } from '@/components/site-link'
 import { Skeleton } from '@/components/states/states'
 import { tr } from '@/lib/i18n'
 import { type UnitState, useUnits } from '@/lib/live/store'

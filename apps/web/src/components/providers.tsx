@@ -2,7 +2,6 @@
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { CircleCheck, Info, OctagonAlert, TriangleAlert, X } from 'lucide-react'
-import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { Toaster, toast, useSonner } from 'sonner'
 import { BrandProvider } from '@/components/brand/brand-context'
@@ -11,6 +10,7 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import { shouldRetry } from '@/lib/api'
 import type { BrandLite } from '@/lib/brand'
 import { type Locale, setActiveLocale, tr } from '@/lib/i18n'
+import { useSitePathname } from '@/lib/site-router'
 
 const CAPTURE_KEY = 'fms.capture'
 
@@ -36,7 +36,7 @@ function useCaptureMode() {
 function DismissAllToasts() {
   const { toasts } = useSonner()
   // tablet punya tata letak & toast sendiri: tombol ini cuma untuk control room
-  const tablet = usePathname()?.startsWith('/tablet')
+  const tablet = useSitePathname().startsWith('/tablet')
   const open = toasts.filter((t) => !t.delete).length
   if (tablet || open < 2) return null
   return (

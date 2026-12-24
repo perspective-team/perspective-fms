@@ -1,6 +1,8 @@
 'use client'
 
-import { usePathname } from 'next/navigation'
+import type { Route } from 'next'
+import { usePathname, useRouter } from 'next/navigation'
+import { useMemo } from 'react'
 import { splitSite, stripSite, withSite } from './site-path'
 
 /** Site di alamat, sama di server dan browser. null = alamat tanpa awalan. */
@@ -17,4 +19,18 @@ export function useSitePathname(): string {
 export function useSitePath(): (path: string) => string {
   const site = useSiteId()
   return (path) => withSite(site, path)
+}
+
+/** `useRouter()` dengan awalan site: `push('/live')` ke `/mbma/live`. Stabil, dipakai di dependensi effect. */
+export function useSiteRouter(): Pick<ReturnType<typeof useRouter>, 'push' | 'replace' | 'refresh'> {
+  const router = useRouter()
+  const site = useSiteId()
+  return useMemo(
+    () => ({
+      push: (href, options) => router.push(withSite(site, href as string) as Route, options),
+      replace: (href, options) => router.replace(withSite(site, href as string) as Route, options),
+      refresh: () => router.refresh(),
+    }),
+    [router, site],
+  )
 }

@@ -4,8 +4,6 @@ import { fmtDateTime, fmtNumber, fmtTimeSec, shiftAt, shiftProgress, tzLabel } f
 import type { AccessKey, AlertLite, Role } from '@fms/shared'
 import { useQuery } from '@tanstack/react-query'
 import { Bell, ChevronDown, LogOut, Volume2, VolumeX } from 'lucide-react'
-import Link from 'next/link'
-import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { SEV } from '@/components/alerts/severity'
 import { useBrand } from '@/components/brand/brand-context'
@@ -14,6 +12,7 @@ import { LanguageSwitch } from '@/components/shell/language-switch'
 import { QuickSearch } from '@/components/shell/quick-search'
 import { ThemeSwitch } from '@/components/shell/theme-switch'
 import { WeatherControl } from '@/components/shell/weather-control'
+import { SiteLink as Link } from '@/components/site-link'
 import { Skeleton } from '@/components/states/states'
 import {
   DropdownMenu,
@@ -27,6 +26,7 @@ import { api } from '@/lib/api'
 import { localized, tr, trData } from '@/lib/i18n'
 import { type ConnectionState, siteNow, useLive } from '@/lib/live/store'
 import { ROLE_LABEL } from '@/lib/nav'
+import { useSiteRouter } from '@/lib/site-router'
 import { audioUnlocked, onUnlockChange, play, unlock } from '@/lib/sound'
 import { cn } from '@/lib/utils'
 
@@ -162,7 +162,7 @@ export function TopBar({
   /** menu yang boleh dibuka role ini, menentukan grup hasil Cari cepat */
   menuKeys: AccessKey[]
 }) {
-  const router = useRouter()
+  const router = useSiteRouter()
   const brand = useBrand()
   const connection = useLive((s) => s.connection)
   const openAlerts = useLive((s) => s.openAlerts)

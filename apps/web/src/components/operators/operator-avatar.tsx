@@ -2,9 +2,10 @@
 
 import { useState } from 'react'
 import { initials } from '@/lib/operator-photo'
+import { useSitePath } from '@/lib/site-router'
 import { cn } from '@/lib/utils'
 
-/** Foto operator bulat, inisial kalau belum ada foto atau gambar gagal dimuat. `src` boleh blob URL pratinjau. */
+/** Foto operator bulat, inisial kalau belum ada foto atau gambar gagal dimuat. `src` boleh blob URL pratinjau, awalan site dipasang di sini. */
 export function OperatorAvatar({
   name,
   src,
@@ -15,6 +16,7 @@ export function OperatorAvatar({
   /** ukuran lewat kelas, contoh `size-12 text-ui` */
   className?: string
 }) {
+  const path = useSitePath()
   const [broken, setBroken] = useState<string | null>(null)
   const show = src && broken !== src
   return (
@@ -25,7 +27,7 @@ export function OperatorAvatar({
       )}
     >
       {show ? (
-        <img src={src} alt="" className="size-full object-cover" onError={() => setBroken(src)} />
+        <img src={path(src)} alt="" className="size-full object-cover" onError={() => setBroken(src)} />
       ) : (
         <span aria-hidden>{initials(name)}</span>
       )}

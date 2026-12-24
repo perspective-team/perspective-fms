@@ -1,11 +1,11 @@
 'use client'
 
 import type { AlertLite, UiEvent } from '@fms/shared'
-import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useRef } from 'react'
 import { toast } from 'sonner'
 import { tr } from '@/lib/i18n'
 import { siteNow, useLive } from '@/lib/live/store'
+import { useSitePathname, useSiteRouter } from '@/lib/site-router'
 import { play } from '@/lib/sound'
 
 /** Umur maksimal alert yang masih ditampilkan sebagai toast (alert lama dari warm-up tidak muncul). */
@@ -20,8 +20,8 @@ function isFresh(createdAt: string) {
  * Breakdown & overspeed berat: toast tidak hilang sendiri + bunyi.
  */
 export function AlertToaster() {
-  const router = useRouter()
-  const pathname = usePathname()
+  const router = useSiteRouter()
+  const pathname = useSitePathname()
   const seen = useRef(new Set<number>())
   /** toast alert yang masih tampil, supaya bisa ditutup saat alertnya sudah ditangani */
   const shown = useRef(new Map<number, AlertLite['type']>())

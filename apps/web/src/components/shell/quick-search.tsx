@@ -4,7 +4,6 @@ import type { AccessKey } from '@fms/shared'
 import { useQuery } from '@tanstack/react-query'
 import { Search } from 'lucide-react'
 import type { Route } from 'next'
-import { useRouter } from 'next/navigation'
 import { useEffect, useId, useMemo, useState } from 'react'
 import { GF_TYPE_LABEL, type GfProps } from '@/components/geofences/labels'
 import type { OperatorCardData } from '@/components/operators/operator-dialog'
@@ -15,6 +14,7 @@ import { localized, tr } from '@/lib/i18n'
 import { MENU } from '@/lib/nav'
 import { useFleets, useGeofences, useUnitsMaster } from '@/lib/queries'
 import { type QuickGroup, type QuickItem, search } from '@/lib/quick-search'
+import { useSiteRouter } from '@/lib/site-router'
 import { CLASS_LABEL } from '@/lib/status'
 import { cn } from '@/lib/utils'
 
@@ -80,7 +80,7 @@ export function QuickSearch({ menuKeys }: { menuKeys: AccessKey[] }) {
 
 /** Isi dialog: dipasang tiap dialog dibuka (kotak cari mulai kosong, data dimuat saat dibutuhkan). */
 function QuickSearchBody({ menuKeys, onDone }: { menuKeys: AccessKey[]; onDone: () => void }) {
-  const router = useRouter()
+  const router = useSiteRouter()
   const listId = useId()
   const [q, setQ] = useState('')
   const [active, setActive] = useState(0)
