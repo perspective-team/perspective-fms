@@ -7,7 +7,7 @@ export const fleetDraftSchema = z.object({
   loadGeofenceId: geofenceIdSchema,
   materialCode: z.string().regex(/^[A-Z][A-Z0-9_]{1,9}$/, 'Material tidak valid'),
   dumpGeofenceId: geofenceIdSchema,
-  truckIds: z.array(unitIdSchema).max(20).default([]),
+  truckIds: z.array(unitIdSchema).max(60, 'Satu fleet maksimal 60 hauler.').default([]),
   isActive: z.boolean().default(true),
 })
 export type FleetDraftInput = z.infer<typeof fleetDraftSchema>
