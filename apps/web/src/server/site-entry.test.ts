@@ -49,12 +49,15 @@ describe('pintu masuk memasang site', () => {
     expect(bare.sort()).toEqual(['app/api/health/route.ts', 'app/api/map/tiles/[id]/[z]/[x]/[y]/route.ts'])
   })
 
+  /** Halaman tanpa site: cuma membaca core. */
+  const WITHOUT_SITE = ['app/login/page.tsx', 'app/page.tsx']
+
   it('tiap server component yang membaca data site memanggil applyRequestSite()', () => {
     const comps = [...files('app'), ...files('components')].filter(
       (f) => !f.endsWith('/route.ts') && valueImports(read(f)).some(needsSite),
     )
     expect(comps).toContain('app/(app)/layout.tsx')
-    expect(comps.filter((f) => !read(f).includes('applyRequestSite('))).toEqual([])
+    expect(comps.filter((f) => !read(f).includes('applyRequestSite(')).sort()).toEqual(WITHOUT_SITE)
   })
 })
 

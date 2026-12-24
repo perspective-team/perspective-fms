@@ -44,6 +44,14 @@ export async function listGrants(core: Db, accountId: string): Promise<SiteGrant
     ORDER BY s.sort, s.id`
 }
 
+/** Akun untuk Masuk cepat di halaman login: demo dan aktif. */
+export async function listQuickLogins(
+  core: Db,
+): Promise<{ id: string; fullName: string; title: string | null }[]> {
+  return core<{ id: string; fullName: string; title: string | null }[]>`
+    SELECT id, full_name, title FROM core.account WHERE is_demo AND is_active ORDER BY created_at, id`
+}
+
 export async function insertCoreAudit(
   core: Db | DbTx,
   e: {

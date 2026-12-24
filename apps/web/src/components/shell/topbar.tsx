@@ -26,7 +26,6 @@ import { api } from '@/lib/api'
 import { localized, tr, trData } from '@/lib/i18n'
 import { type ConnectionState, siteNow, useLive } from '@/lib/live/store'
 import { ROLE_LABEL } from '@/lib/nav'
-import { useSiteRouter } from '@/lib/site-router'
 import { audioUnlocked, onUnlockChange, play, unlock } from '@/lib/sound'
 import { cn } from '@/lib/utils'
 
@@ -162,7 +161,6 @@ export function TopBar({
   /** menu yang boleh dibuka role ini, menentukan grup hasil Cari cepat */
   menuKeys: AccessKey[]
 }) {
-  const router = useSiteRouter()
   const brand = useBrand()
   const connection = useLive((s) => s.connection)
   const openAlerts = useLive((s) => s.openAlerts)
@@ -177,8 +175,8 @@ export function TopBar({
 
   async function logout() {
     await api('/api/auth/logout', { method: 'POST' }).catch(() => null)
-    router.replace('/login')
-    router.refresh()
+    // muat ulang penuh: data user ini tidak tertinggal di memori
+    window.location.assign('/login')
   }
 
   return (

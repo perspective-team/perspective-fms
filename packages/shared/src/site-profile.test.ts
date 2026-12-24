@@ -6,7 +6,7 @@ import {
   profilePath,
   setActiveSiteProfile,
 } from './config'
-import { masterFiles, siteFiles } from './master'
+import { demoPassword, masterFiles, siteFiles } from './master'
 import {
   resolveSiteProfileId,
   type SiteProfileJob,
@@ -75,6 +75,7 @@ describe('profilePath dan loader profil', () => {
     expect(cfg.commodity_profile).toBe('nickel_wbn')
     expect(masterFiles.commodityProfiles()[cfg.commodity_profile]?.waste_material).toBe('WASTE')
     expect(masterFiles.users().users.length).toBeGreaterThan(0)
+    expect(demoPassword()).toBe(masterFiles.users().password_demo)
     expect(siteFiles.routes().length).toBeGreaterThan(0)
   })
 })

@@ -9,6 +9,7 @@ import {
 } from '@fms/shared'
 import type { Route } from 'next'
 import { localized } from '@/lib/i18n'
+import { splitSite } from '@/lib/site-path'
 
 /** Menu rail = kunci katalog hak akses (`packages/shared/src/access.ts`) yang punya halaman. */
 export type MenuItem = {
@@ -110,13 +111,17 @@ export function menuForPath(pathname: string): MenuItem | undefined {
   return best
 }
 
+/** Di path: `//`, segmen `.` dan `..`, serta bentuk encoded dari titik, garis miring, dan karakter kontrol. */
+const UNSAFE_PATH = /\/\/|\/\.{1,2}(?:\/|$)|%(?:[01]|2[ef]|5c|7f)/i
+
 /**
- * Validasi parameter `next` setelah login: hanya path internal yang dikenal menu (cegah open redirect,
- * termasuk trik `//host` dan `/\\host`).
+ * Validasi parameter `next` setelah login: cuma halaman menu, dengan atau tanpa awalan site, atau `/<site>` saja.
+ * Mencegah open redirect (`//host`, `/\host`) dan pindah ke site lain lewat `..`. Akses ke site-nya dicek pemanggil.
  */
-export function safeNextPath(raw: unknown): string | null {
-  if (typeof raw !== 'string' || raw.length > 200) return null
-  if (!/^\/(?![/\\])[A-Za-z0-9/_\-?=&.%]*$/.test(raw)) return null
-  const pathname = raw.split('?')[0] ?? ''
-  return menuForPath(pathname) ? raw : null
+export function safeNextPath(raw: unknown): { site: string | null; path: string } | null {
+  if (typeof raw !== 'string' || raw.length > 300) return null
+  if (!/^\/[A-Za-z0-9/_\-?=&.%]*$/.test(raw) || UNSAFE_PATH.test(raw.split('?')[0] ?? '')) return null
+  const next = splitSite(raw)
+  const pathname = next.path.split('?')[0] ?? ''
+  return menuForPath(pathname) || (next.site && pathname === '/') ? next : null
 }

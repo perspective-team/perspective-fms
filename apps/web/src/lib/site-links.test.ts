@@ -54,11 +54,11 @@ describe('semua alamat klien lewat helper site', () => {
     ).toEqual([])
   })
 
-  it('useRouter dan usePathname cuma di site-router.ts dan app/login', () => {
+  it('useRouter dan usePathname cuma di site-router.ts', () => {
     expect(
       offenders(
         (c) => /\b(?:useRouter|usePathname)\b/.test(c),
-        (f) => f === 'lib/site-router.ts' || f.startsWith('app/login/'),
+        (f) => f === 'lib/site-router.ts',
       ),
     ).toEqual([])
   })
@@ -66,7 +66,6 @@ describe('semua alamat klien lewat helper site', () => {
   it('alamat /api memakai api(), sitePath(), atau useSitePath()', () => {
     expect(
       files
-        .filter((f) => !f.file.startsWith('app/login/'))
         .flatMap((f) => rawApi(f.code).map((url) => `${f.file}: ${url}`))
         .filter((s) => !PREFIXED_LATER.some((p) => s.startsWith(p))),
     ).toEqual([])

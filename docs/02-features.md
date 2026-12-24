@@ -26,9 +26,9 @@ Setiap layar punya state: memuat (skeleton, termasuk `app/(app)/loading.tsx` saa
 
 ### A1. Login [W]
 
-- Form username + password, ditambah daftar "Masuk cepat" untuk user demo di `data/master/users.json` (cuma tampil kalau `DEMO_PANEL_ENABLED=true`). Akun `developer` punya `quick_login: false`, jadi tidak pernah muncul di Masuk cepat dan memakai password sendiri (`DEVELOPER_PASSWORD` waktu akunnya pertama dibuat seed, sesudah itu diganti lewat `make user-add`).
-- Akun dan password berlaku untuk semua site (schema `core`). Yang bisa masuk: akun dengan akses ke site aktif, ditambah role yang membuka semua site (developer, Admin pusat).
-- Kriteria: login gagal kasih pesan jelas ("Username atau password salah"). Session pakai cookie terenkripsi. Login berhasil, logout, dan login gagal dicatat di `core.audit_log` (`login`, `logout`, `login_failed`, data `{ ip, ua }` plus `username` dan `reason` untuk yang gagal: `unknown_user`, `wrong_password`, `inactive` (akun nonaktif atau tidak punya akses ke site ini), `rate_limited`). Pesan ke pengguna tetap sama untuk semua alasan; gagal mencatat tidak pernah menggagalkan login.
+- Form username + password, ditambah daftar "Masuk cepat" untuk akun demo yang aktif (`core.account.is_demo`, cuma tampil kalau `DEMO_PANEL_ENABLED=true`). Akun `developer` bukan akun demo, jadi tidak pernah muncul di Masuk cepat dan memakai password sendiri (`DEVELOPER_PASSWORD` waktu akunnya pertama dibuat seed, sesudah itu diganti lewat `make user-add`).
+- Akun dan password berlaku untuk semua site (schema `core`). Yang bisa masuk: semua akun aktif. Site yang bisa dibuka dicek sesudahnya di tiap request; role developer dan Admin pusat membuka semua site.
+- Kriteria: login gagal kasih pesan jelas ("Username atau password salah"). Session pakai cookie terenkripsi. Login berhasil, logout, dan login gagal dicatat di `core.audit_log` (`login`, `logout`, `login_failed`, data `{ ip, ua }` plus `username` dan `reason` untuk yang gagal: `unknown_user`, `wrong_password`, `inactive` (akun nonaktif), `rate_limited`). Pesan ke pengguna tetap sama untuk semua alasan; gagal mencatat tidak pernah menggagalkan login.
 
 ### A2. Peta Live [W] (halaman utama dispatcher)
 

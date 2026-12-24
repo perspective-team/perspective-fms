@@ -255,6 +255,11 @@ export const masterFiles = {
     ).scenarios,
 } as const
 
+/** Password akun demo, sama untuk semua site: dibaca tanpa profil site (halaman login tidak punya site). */
+export function demoPassword(): string {
+  return readValidated('data/master/users.json', usersFileSchema).password_demo
+}
+
 export const siteFiles = {
   meta: () => readValidated(s('site-meta.json'), siteMetaSchema),
   routes: () => readValidated(s('routes.json'), z.object({ routes: z.array(routeMasterSchema) })).routes,

@@ -5,7 +5,9 @@ import { type NextRequest, NextResponse } from 'next/server'
 import { localeFromCookieHeader, translate } from '@/lib/i18n'
 import { homeFor, menuForPath } from '@/lib/nav'
 import { getRoleAccess } from '@/server/auth/access'
-import { type ControlSession, controlSessionOptions } from '@/server/auth/session'
+import { type ControlCookie, controlSessionOptions } from '@/server/auth/session'
+import { env } from '@/server/env'
+import { accountSites } from '@/server/sites'
 
 /** Path tanpa login control room. Tablet punya sesi sendiri (fms_tablet). */
 const PUBLIC_PREFIXES = [
@@ -32,14 +34,16 @@ export async function proxy(request: NextRequest) {
   if (isPublic(pathname)) return NextResponse.next()
 
   const response = NextResponse.next()
-  const session = await getIronSession<Partial<ControlSession>>(
+  const session = await getIronSession<ControlCookie>(
     nextProxyCookies(request, response),
     controlSessionOptions(),
   )
-  const role = session.role as Role | undefined
+  const isApi = pathname.startsWith('/api/')
+  // API: akun dan akses dicek controller. Halaman: role dari core, bukan dari cookie
+  const access = session.userId && !isApi ? await accountSites(session.userId) : null
 
-  if (!session.userId || !role) {
-    if (pathname.startsWith('/api/')) {
+  if (!session.userId || (access && !access.account)) {
+    if (isApi) {
       return NextResponse.json(
         {
           error: {
@@ -58,12 +62,13 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(url)
   }
 
-  if (pathname.startsWith('/api/')) return response
+  if (!access) return response
 
-  const access = await getRoleAccess()
-  const home = homeFor(access, role)
-  if (!home) {
-    // role tanpa satu pun halaman: jangan redirect (cegah redirect berulang)
+  const role = access.sites.find((s) => s.id === env().FMS_SITE)?.roleId as Role | undefined
+  const map = await getRoleAccess()
+  const home = role ? homeFor(map, role) : null
+  if (!role || !home) {
+    // tanpa akses ke site ini, atau role tanpa satu pun halaman: jangan redirect (cegah redirect berulang)
     return new NextResponse(
       translate(
         localeFromCookieHeader(request.headers.get('cookie')),
@@ -75,7 +80,7 @@ export async function proxy(request: NextRequest) {
   if (pathname === '/') return NextResponse.redirect(new URL(home, request.url))
 
   const item = menuForPath(pathname)
-  if (item && !canAccess(access, role, item.key)) {
+  if (item && !canAccess(map, role, item.key)) {
     const url = new URL(home, request.url)
     url.searchParams.set('denied', item.key)
     return NextResponse.redirect(url)
