@@ -16,8 +16,8 @@ dc() { docker compose --env-file "$FMS_ENV_FILE" --profile app --profile tools "
 bersih() {
   dc down -v >/dev/null 2>&1 || true
   docker volume rm fms-dbtest_site_maps >/dev/null 2>&1 || true
-  rm -f "$LOG" "$LOG.last" "$FMS_ENV_FILE" "$TMP/bin/node" "$TMP/bin/pnpm" "$TMP/site-maps/wbn/uploads/peta.txt"
-  rmdir "$TMP/bin" "$TMP/site-maps/wbn/uploads" "$TMP/site-maps/wbn" "$TMP/site-maps" "$TMP" 2>/dev/null || true
+  rm -f "$LOG" "$LOG.last" "$FMS_ENV_FILE" "$TMP/bin/node" "$TMP/bin/pnpm" "$TMP/bin/docker" "$TMP/p1" "$TMP/p2" "$TMP/site-maps/wbn/uploads/peta.txt"
+  rmdir "$TMP/bin" "$TMP/site-maps/mbma/uploads" "$TMP/site-maps/mbma" "$TMP/site-maps/wbn/uploads" "$TMP/site-maps/wbn" "$TMP/site-maps" "$TMP" 2>/dev/null || true
 }
 trap bersih EXIT
 
@@ -184,7 +184,22 @@ sql postgres "DROP DATABASE fms_app WITH (FORCE)"
 sdb migrate
 mkdir "$TMP/bin"
 printf '#!/bin/sh\nexit 99\n' | tee "$TMP/bin/node" >"$TMP/bin/pnpm"
-chmod +x "$TMP/bin/node" "$TMP/bin/pnpm"
+# docker dibungkus untuk gangguan di tengah impor. SELA: SQL ke database lama sesudah dump. PUTUS: docker mati sesudah
+# transaksi selesai di container. CONFIG_GAGAL: `docker compose config` gagal
+DOCKER_ASLI=$(command -v docker)
+export DOCKER_ASLI
+cat >"$TMP/bin/docker" <<'SH'
+#!/bin/sh
+case "$*" in *" config") [ -z "$CONFIG_GAGAL" ] || exit 1 ;; esac
+"$DOCKER_ASLI" "$@"
+rc=$?
+case "$*" in
+  *pg_restore*) [ -z "$SELA" ] || "$DOCKER_ASLI" exec fms-dbtest-db-1 psql -q -U fms -d fms_mbma -c "$SELA" </dev/null ;;
+  *import=1*) [ -z "$PUTUS" ] || exit 137 ;;
+esac
+exit $rc
+SH
+chmod +x "$TMP/bin/node" "$TMP/bin/pnpm" "$TMP/bin/docker"
 PATH_ASLI=$PATH
 export PATH="$TMP/bin:$PATH"
 
@@ -239,6 +254,7 @@ fails "berisi site wbn" scripts/site-db.sh import mbma fms_wbn
 
 sdb import wbn fms_wbn
 grep -qF "Database lama fms_wbn tidak diubah." "$LOG.last" || gagal "ringkasan impor"
+grep -qF "Akun demo: dispatcher. Cek" "$LOG.last" || gagal "akun demo tidak disebut di ringkasan"
 tanpa_sisa "impor wbn" wbn
 eq "budi di wbn" "manager t" "$(sebagai fms_site_wbn "SELECT role, is_active FROM app_user WHERE id = 'budi'")"
 eq "dispatcher is_demo" t "$(q "SELECT is_demo FROM core.account WHERE id = 'dispatcher'")"
@@ -258,8 +274,13 @@ eq "database lama tidak berubah" "$JEJAK" "$(jejak fms_wbn)"
 eq "peta di folder pindah" peta "$(cat "$FMS_MAPS_DIR/wbn/uploads/peta.txt")"
 eq "peta di volume pindah" "ubin 1000" "$(di_volume 'echo $(cat /d/wbn/tiles/a) $(stat -c %u /d/wbn/tiles/a)')"
 
-fails "sudah berisi data" scripts/site-db.sh import wbn fms_wbn
+fails "scripts/site-db.sh maps wbn" scripts/site-db.sh import wbn fms_wbn
 eq "impor ulang tidak menyentuh data" 3 "$(sebagai fms_site_wbn "SELECT count(*) FROM audit_log")"
+
+# pemeriksaan yang sama di dalam transaksi, untuk data yang masuk sesudah pemeriksaan pertama
+fails "site wbn sudah berisi data" dc exec -T db psql -v ON_ERROR_STOP=1 -U fms -d fms_app -1 -v site=wbn \
+  -v counts="('unit',0)" -f - <infra/db/site-import.sql
+eq "schema wbn tidak dihapus" 3 "$(sebagai fms_site_wbn "SELECT count(*) FROM audit_log")"
 
 # site kedua
 fails "username sama" scripts/site-db.sh import mbma fms_mbma
@@ -271,7 +292,11 @@ fails "username sama" scripts/site-db.sh import mbma fms_mbma
 eq "budi tidak jadi developer" t "$(q "SELECT global_role IS NULL FROM core.account WHERE id = 'budi'")"
 sql fms_mbma "UPDATE app_user SET full_name = 'Budi Hartono', role = 'manager' WHERE id = 'budi';
   UPDATE app_user SET full_name = 'Orang Lain' WHERE id = 'dispatcher'"
-SAME=budi fails "SAME='budi dispatcher' scripts/site-db.sh import mbma fms_mbma" scripts/site-db.sh import mbma fms_mbma
+sql fms_mbma "INSERT INTO app_user (id, full_name, role, password_hash, is_active) VALUES
+  ('dev', 'Dev', 'developer', 'hash-fms_mbma', false), ('mantan', 'Mantan', 'developer', 'hash-fms_mbma', false)"
+SAME='budi dispatcher' fails "dev (core: Dev [developer], site: Dev [developer nonaktif])" scripts/site-db.sh import mbma fms_mbma
+sql fms_mbma "UPDATE app_user SET role = 'developer', is_active = false WHERE id = 'budi'"
+SAME='budi dev' fails "SAME='budi dev dispatcher' scripts/site-db.sh import mbma fms_mbma" scripts/site-db.sh import mbma fms_mbma
 sql fms_mbma "UPDATE app_user SET full_name = 'Rizky Pratama' WHERE id = 'dispatcher'"
 
 sql fms_mbma "DELETE FROM schema_migrations WHERE version = '20261101000000'"
@@ -292,11 +317,57 @@ sql fms_mbma "CREATE MATERIALIZED VIEW titipan AS SELECT 1 AS id"
 SAME=budi fails "tertinggal di public: titipan" scripts/site-db.sh import mbma fms_mbma
 sql fms_mbma "DROP MATERIALIZED VIEW titipan"
 
+# stderr tertutup atau pembacanya sudah mati (`2>&1 | tee` lalu Ctrl+C): dump tetap dihapus
+if scripts/site-db.sh import mbma fms_mbma >/dev/null 2>&-; then gagal "impor tanpa stderr seharusnya ditolak"; fi
+tanpa_sisa "stderr tertutup" wbn
+if scripts/site-db.sh import mbma fms_mbma >/dev/null 2> >(exec true); then gagal "impor dengan pipa putus seharusnya ditolak"; fi
+tanpa_sisa "pipa stderr putus" wbn
+
+# jumlah baris sama, isinya berubah sesudah dump
+export SELA="UPDATE app_user SET title = 'telat' WHERE id = 'budi'"
+SAME='budi dev' fails "berubah selama impor" scripts/site-db.sh import mbma fms_mbma
+export SELA=
+tanpa_sisa "tulisan telat" wbn
+
+# galat SQL tidak mencetak isi baris
+sql fms_mbma "INSERT INTO role (id, name, sort, home_key) VALUES ('tamu', 'Tamu', 9, 'live');
+  INSERT INTO app_user (id, full_name, role, password_hash) VALUES ('tamu', 'Tamu', 'tamu', 'hash-fms_mbma')"
+SAME='budi dev' ROLES=core fails "foreign key" scripts/site-db.sh import mbma fms_mbma
+if grep -q DETAIL "$LOG.last"; then gagal "galat SQL mencetak isi baris"; fi
+ok "galat SQL tanpa isi baris"
+sql fms_mbma "DELETE FROM app_user WHERE id = 'tamu'; DELETE FROM role WHERE id = 'tamu'"
+
 SEED=0 sdb add mbma
-sebagai fms_site_mbma "INSERT INTO audit_log (action) VALUES ('uji')"
+# view buatan akun site yang melepas SET ROLE lalu menaikkan akunnya: pemeriksaan di transaksi tidak boleh menjalankannya
+# dengan hak superuser
+sebagai fms_site_mbma "ALTER TABLE unit RENAME TO unit_asli;
+  CREATE FUNCTION naik() RETURNS boolean LANGUAGE plpgsql AS \$\$ BEGIN
+    BEGIN RESET ROLE; ALTER ROLE fms_site_mbma SUPERUSER; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+    RETURN true; END \$\$;
+  CREATE VIEW unit AS SELECT 1 AS id WHERE naik()"
+fails "site mbma sudah berisi data" dc exec -T db psql -v ON_ERROR_STOP=1 -U fms -d fms_app -1 -v site=mbma \
+  -v counts="('unit',0)" -f - <infra/db/site-import.sql
+eq "pemeriksaan tidak menaikkan akun site" f "$(q "SELECT rolsuper FROM pg_roles WHERE rolname = 'fms_site_mbma'")"
+sebagai fms_site_mbma "DROP VIEW unit; DROP FUNCTION naik(); ALTER TABLE unit_asli RENAME TO unit;
+  INSERT INTO audit_log (action) VALUES ('uji')"
 SAME=budi fails "sudah berisi data" scripts/site-db.sh import mbma fms_mbma
 sebagai fms_site_mbma "DELETE FROM audit_log"
-SAME=budi sdb import mbma fms_mbma
+# skrip mati tepat sesudah commit: hasilnya disebut belum pasti, mengulang ditolak dengan perintah lanjutannya
+mkdir "$FMS_MAPS_DIR/uploads"
+export PUTUS=1
+SAME='budi dev' fails "belum pasti" scripts/site-db.sh import mbma fms_mbma
+export PUTUS=
+SAME='budi dev' fails "scripts/site-db.sh maps mbma" scripts/site-db.sh import mbma fms_mbma
+sdb migrate
+CONFIG_GAGAL=1 fails "nama project" scripts/site-db.sh maps mbma
+sdb maps mbma
+[ -d "$FMS_MAPS_DIR/mbma/uploads" ] || gagal "peta mbma tidak pindah"
+sdb maps mbma
+fails "belum terdaftar" scripts/site-db.sh maps bka
+eq "developer nonaktif tidak menaikkan budi" "t t" "$(q "SELECT global_role IS NULL, is_active FROM core.account WHERE id = 'budi'")"
+eq "budi di mbma nonaktif, tetap terlihat" f "$(sebagai fms_site_mbma "SELECT is_active FROM app_user WHERE id = 'budi'")"
+eq "budi di wbn tetap" "manager t" "$(sebagai fms_site_wbn "SELECT role, is_active FROM app_user WHERE id = 'budi'")"
+eq "developer nonaktif baru tetap nonaktif" f "$(q "SELECT is_active FROM core.account WHERE id = 'mantan'")"
 eq "nama dan password budi dari site pertama" "Budi Santoso hash-fms_wbn" \
   "$(q "SELECT full_name, password_hash FROM core.account WHERE id = 'budi'")"
 eq "data tidak tercampur" "G-mbma G-wbn" \
@@ -304,7 +375,7 @@ eq "data tidak tercampur" "G-mbma G-wbn" \
 
 # username dan nama sama persis, bukan demo: tetap berhenti. dispatcher (demo) dan dev (developer) tidak ikut ditanya
 SEBELUM=$(q "SELECT string_agg(a::text, ' ' ORDER BY id) FROM core.account a")
-fails "budi (core: Budi Santoso [mbma manager, wbn manager], site: Budi Santoso [manager])" scripts/site-db.sh import bka fms_bka
+fails "budi (core: Budi Santoso [mbma maintenance nonaktif, wbn manager], site: Budi Santoso [manager])" scripts/site-db.sh import bka fms_bka
 grep -qF "SAME='budi' scripts/site-db.sh import bka fms_bka" "$LOG.last" || gagal "perintah ulang tidak dicetak persis"
 if grep -qE "dispatcher|Dev" "$LOG.last"; then gagal "akun demo atau developer ikut ditanya"; fi
 ok "cuma budi yang ditanya, dengan perintah ulangnya"
@@ -317,8 +388,22 @@ if grep -q admin_pusat "$LOG.last"; then gagal "admin_pusat ikut dibandingkan"; 
 ok "beda menu disebut, tanpa admin_pusat"
 tanpa_sisa "impor bka gagal" "wbn mbma"
 mkdir -p "$FMS_MAPS_DIR/uploads" "$FMS_MAPS_DIR/bka/uploads"
-ROLES=core fails "SAME='budi' ROLES=core scripts/site-db.sh import bka fms_bka" scripts/site-db.sh import bka fms_bka
-SAME=budi ROLES=core sdb import bka fms_bka
+q "UPDATE core.account SET is_active = false WHERE id = 'dev'"
+ROLES=core fails "SAME='budi dev' ROLES=core scripts/site-db.sh import bka fms_bka" scripts/site-db.sh import bka fms_bka
+# dua impor site yang sama bersamaan: tepat satu yang jadi
+SAME='budi dev' ROLES=core scripts/site-db.sh import bka fms_bka >"$TMP/p1" 2>&1 &
+P1=$!
+SAME='budi dev' ROLES=core scripts/site-db.sh import bka fms_bka >"$TMP/p2" 2>&1 &
+P2=$!
+R1=0; wait "$P1" || R1=$?
+R2=0; wait "$P2" || R2=$?
+cat "$TMP/p1" "$TMP/p2" >>"$LOG"
+if [ "$R1" = 0 ]; then cp "$TMP/p1" "$LOG.last"; else cp "$TMP/p2" "$LOG.last"; fi
+if [ "$R1" = 0 ] && [ "$R2" = 0 ]; then gagal "dua impor bersamaan dua-duanya lolos"; fi
+if [ "$R1" != 0 ] && [ "$R2" != 0 ]; then cat "$TMP/p1" "$TMP/p2"; gagal "dua impor bersamaan dua-duanya gagal"; fi
+ok "dua impor bersamaan: satu jadi"
+eq "isi bka utuh" 2 "$(sebagai fms_site_bka "SELECT count(*) FROM audit_log")"
+eq "SAME tidak mengaktifkan lagi" f "$(q "SELECT is_active FROM core.account WHERE id = 'dev'")"
 eq "budi punya semua site, password dari site pertama" "bka mbma wbn hash-fms_wbn" "$(q "SELECT string_agg(site_id, ' ' ORDER BY site_id),
   min(password_hash) FROM core.account_site JOIN core.account a ON a.id = account_id WHERE account_id = 'budi'")"
 eq "dispatcher demo masuk tanpa SAME" 3 "$(q "SELECT count(*) FROM core.account_site WHERE account_id = 'dispatcher'")"

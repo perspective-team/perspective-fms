@@ -8,18 +8,20 @@ DO $$
 DECLARE s text := current_setting('fms.site'); same text[] := string_to_array(current_setting('fms.same'), ' '); bad text; ids text;
 BEGIN
   -- username yang sudah ada di core bisa saja orang lain, walau namanya sama: berhenti, orang yang memutuskan lewat SAME.
-  -- Tanpa SAME cuma akun demo di dua sisi, dan developer di dua sisi (sudah membuka semua site)
+  -- Tanpa SAME cuma akun demo di dua sisi, dan developer di dua sisi yang status aktifnya sama (sudah membuka semua site)
   SELECT string_agg(format('%s (core: %s [%s], site: %s [%s])', u.id, a.full_name,
-           coalesce(a.global_role, (SELECT string_agg(x.site_id || ' ' || x.role_id, ', ' ORDER BY x.site_id)
-             FROM core.account_site x WHERE x.account_id = a.id), 'tanpa site'), u.full_name, u.role), '; ' ORDER BY u.id),
+           coalesce(a.global_role, (SELECT string_agg(x.site_id || ' ' || x.role_id || CASE WHEN x.is_active THEN '' ELSE ' nonaktif' END,
+             ', ' ORDER BY x.site_id) FROM core.account_site x WHERE x.account_id = a.id), 'tanpa site')
+             || CASE WHEN a.is_active THEN '' ELSE ', akun nonaktif' END,
+           u.full_name, u.role || CASE WHEN u.is_active THEN '' ELSE ' nonaktif' END), '; ' ORDER BY u.id),
          string_agg(u.id, ' ' ORDER BY u.id)
     INTO bad, ids FROM app_user u JOIN core.account a USING (id)
     WHERE u.id <> ALL (same) AND NOT (a.full_name = u.full_name AND (
-      (u.role = 'developer' AND a.global_role IS NOT DISTINCT FROM 'developer')
+      (u.role = 'developer' AND a.global_role IS NOT DISTINCT FROM 'developer' AND a.is_active = u.is_active)
       OR (u.role <> 'developer' AND a.is_demo AND u.id IN (SELECT id FROM _demo))));
   IF bad IS NOT NULL THEN
     RAISE EXCEPTION 'username sama dengan akun di core: %. Ditulis di SAME berarti orang yang sama: password dari core yang '
-      'dipakai, dan dia bisa login ke kedua site. Kalau salah satunya developer, dia jadi developer di SEMUA site. '
+      'dipakai, dan dia bisa login ke kedua site. Kalau salah satunya developer yang aktif, dia jadi developer di SEMUA site. '
       'Kalau memang orang yang sama, jalankan: SAME=% scripts/site-db.sh import % %',
       bad, quote_literal(concat_ws(' ', VARIADIC same || ids))
         || CASE WHEN current_setting('fms.roles') = 'core' THEN ' ROLES=core' ELSE '' END, s, current_setting('fms.from');
@@ -42,13 +44,18 @@ BEGIN
     IF bad IS NOT NULL THEN RAISE EXCEPTION 'menu per role beda: %. ROLES=core: site ini ikut menu yang sudah ada di core', bad; END IF;
   END IF;
 
-  -- password, nama, dan status akun yang sudah ada di core tidak ditimpa
+  -- password, nama, dan status akun yang sudah ada di core tidak ditimpa. Developer yang nonaktif di site ini tidak
+  -- menjadikan akun yang sudah ada developer (EXCLUDED.is_active cuma bisa false untuk developer)
   INSERT INTO core.account (id, full_name, title, password_hash, is_active, global_role, is_demo, created_at)
     SELECT id, full_name, title, password_hash, role <> 'developer' OR is_active, CASE WHEN role = 'developer' THEN role END,
            role <> 'developer' AND id IN (SELECT id FROM _demo), created_at FROM app_user
-    ON CONFLICT (id) DO UPDATE SET global_role = coalesce(EXCLUDED.global_role, core.account.global_role),
-      is_demo = core.account.is_demo AND EXCLUDED.global_role IS NULL;
+    ON CONFLICT (id) DO UPDATE SET
+      global_role = CASE WHEN EXCLUDED.is_active THEN coalesce(EXCLUDED.global_role, core.account.global_role) ELSE core.account.global_role END,
+      is_demo = core.account.is_demo AND (EXCLUDED.global_role IS NULL OR NOT EXCLUDED.is_active);
+  -- akun yang tidak jadi developer tadi tetap butuh baris di site ini, supaya namanya muncul di riwayat. Barisnya
+  -- nonaktif, role-nya yang menunya paling sedikit karena `developer` tidak boleh di account_site
   INSERT INTO core.account_site (account_id, site_id, role_id, is_active)
-    SELECT id, s, role, is_active FROM app_user WHERE role <> 'developer'
+    SELECT u.id, s, CASE WHEN u.role = 'developer' THEN 'maintenance' ELSE u.role END, u.is_active
+    FROM app_user u JOIN core.account a USING (id) WHERE u.role <> 'developer' OR a.global_role IS NULL
     ON CONFLICT (account_id, site_id) DO UPDATE SET role_id = EXCLUDED.role_id, is_active = EXCLUDED.is_active;
 END $$;

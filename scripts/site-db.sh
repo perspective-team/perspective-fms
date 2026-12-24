@@ -5,6 +5,7 @@
 #   scripts/site-db.sh add <site>   buat dan daftarkan site, lalu seed (SEED=0: tanpa seed). Aman diulang
 #   scripts/site-db.sh import <site> <db lama>   salin database lama (satu database per site) ke schema site, tanpa seed.
 #                                   SAME="budi": orang yang sama dengan budi di core, bisa login ke kedua site. ROLES=core: pakai menu role di core
+#   scripts/site-db.sh maps <site>  pindahkan peta upload lama ke folder site. Dipanggil import, aman diulang
 # Butuh Docker dan bash saja (seed di laptop: juga Node). Service db harus sudah nyala.
 # FMS_ENV_FILE mengganti .env. Password akun database dibuat di sini dan cuma lewat stdin atau env.
 set -euo pipefail
@@ -16,12 +17,19 @@ ENV_FILE="${FMS_ENV_FILE:-.env}"
 
 # set -e tetap berlaku di dalam fungsi (tidak seperti `migrate_site x || ...`), nama yang gagal disebut di sini
 STEP=
-ULANG='ulangi perintah yang sama'
+ULANG='Perbaiki lalu ulangi perintah yang sama.'
 DUMP=
 selesai() {
-  [ $? = 0 ] || [ -z "$STEP" ] || echo "Gagal di $STEP. Perbaiki lalu $ULANG." >&2
-  # isinya memuat hash password
-  [ -z "$DUMP" ] || dc exec -T db rm -r "$DUMP" </dev/null || echo "Hapus manual di container db: $DUMP" >&2
+  local rc=$?
+  # beres-beres dulu, baru mencetak: stderr bisa sudah putus (`2>&1 | tee` lalu Ctrl+C), dan pesan yang gagal tidak
+  # boleh menghentikan penghapusan. Isi dump memuat hash password
+  set +e
+  trap '' INT TERM HUP PIPE
+  if [ -n "$DUMP" ] && ! dc exec -T db rm -r "$DUMP" </dev/null >/dev/null 2>&1; then
+    echo "Hapus manual di container db: $DUMP" >&2
+  fi
+  if [ "$rc" != 0 ] && [ -n "$STEP" ]; then echo "Gagal di $STEP. $ULANG" >&2; fi
+  exit "$rc"
 }
 trap selesai EXIT
 
@@ -159,27 +167,44 @@ berisi() {
     OR EXISTS (SELECT 1 FROM $1.audit_log)")" != f ]
 }
 
-# Peta upload dari sebelum ada folder per site: akar folder/volume ke subfolder site. Folder yang sudah ada tidak ditimpa
+# Peta upload dari sebelum ada folder per site: akar folder/volume ke subfolder site. Aman diulang, folder yang sudah
+# ada tidak ditimpa
 move_maps() {
-  local dir="${FMS_MAPS_DIR:-data/local/site-maps}" vol pindah
+  local dir="${FMS_MAPS_DIR:-data/local/site-maps}" vol vols pindah
   pindah='set -e; cd "$1"; for x in uploads tiles tmp; do
     [ -e "$x" ] || continue
     if [ -e "$2/$x" ]; then echo "$1/$2/$x sudah ada" >&2; exit 1; fi
     mkdir -p "$2"; mv "$x" "$2/"
   done'
   if [ -d "$dir" ]; then sh -c "$pindah" sh "$dir" "$1" || return 1; fi
-  vol="$(dc config | sed -n 's/^name: //p')_site_maps"
-  if docker volume inspect "$vol" >/dev/null 2>&1; then
+  vol=$(dc config | sed -n 's/^name: //p') || vol=
+  [ -n "$vol" ] || { echo "nama project compose tidak terbaca, volume peta tidak diperiksa" >&2; return 1; }
+  vol="${vol}_site_maps"
+  vols=$(docker volume ls -q) || return 1
+  if grep -qxF "$vol" <<<"$vols"; then
     # image redis sudah pasti ada di mesin ini. uid 1000 = user node di image app
     docker run --rm -v "$vol:/d" redis:7-alpine sh -c "$pindah; [ ! -d \"\$2\" ] || chown -R 1000:1000 \"\$2\"" sh /d "$1" || return 1
   fi
 }
 
+maps_site() {
+  [ "$(q "SELECT count(*) FROM core.site WHERE id = '$1'")" = 1 ] || { echo "site $1 belum terdaftar" >&2; exit 1; }
+  move_maps "$1" || { echo "Peta upload site $1 belum pindah semua." >&2; exit 1; }
+  echo "Peta upload site $1 beres."
+}
+
 # import_site <site> <db lama>
 import_site() {
-  local id="$1" lama="$2" profil versi v kurang sitejson users counts n
+  local id="$1" lama="$2" profil versi v kurang sitejson users counts n tulisan demo rc=0
   lama_q() { db_psql "$lama" -tAc "$1" </dev/null; }
   tolak() { echo "$1" >&2; exit 1; }
+  cek_aplikasi() {
+    [ "$(lama_q "SELECT count(*) FROM pg_stat_activity WHERE datname = '$lama' AND application_name LIKE 'fms%'")" = 0 ] ||
+      tolak "masih ada aplikasi yang tersambung ke $lama. Matikan dulu: docker compose --profile app stop web worker simulator mapconv
+Di laptop, hentikan juga make dev."
+  }
+  # jumlah baris yang pernah ditulis: ikut naik oleh UPDATE, yang tidak terlihat dari jumlah baris
+  jumlah_tulisan() { lama_q "SELECT coalesce(sum(n_tup_ins + n_tup_upd + n_tup_del), 0) FROM pg_stat_user_tables"; }
 
   if ! [[ $lama =~ ^[A-Za-z0-9_-]+$ ]] || [ "$(db_psql postgres -tAc "SELECT 1 FROM pg_database WHERE datname = '$lama'" </dev/null)" != 1 ]; then
     tolak "database lama '$lama' tidak ada"
@@ -193,17 +218,16 @@ import_site() {
   [ -z "$kurang" ] || tolak "$lama ketinggalan migrasi: $kurang. Jalankan dulu migrasi versi aplikasi lama"
   profil=$(lama_q "SELECT coalesce((SELECT value->>'id' FROM public.site_setting WHERE key = 'site_profile'), 'bka')")
   [ "$profil" = "$id" ] || tolak "$lama berisi site $profil, bukan $id"
-  if berisi "$id"; then tolak "site $id sudah berisi data (atau isinya tidak bisa diperiksa), impor dibatalkan"; fi
-  if [ "$(lama_q "SELECT count(*) FROM pg_stat_activity WHERE datname = '$lama' AND application_name LIKE 'fms%'")" != 0 ]; then
-    tolak "masih ada aplikasi yang tersambung ke $lama. Matikan dulu: docker compose --profile app stop web worker simulator mapconv
-Di laptop, hentikan juga make dev."
-  fi
+  if berisi "$id"; then tolak "site $id sudah berisi data (atau isinya tidak bisa diperiksa), impor dibatalkan.
+Kalau impor sebelumnya terputus, datanya sudah tersimpan. Lanjutkan: scripts/site-db.sh migrate, lalu scripts/site-db.sh maps $id"; fi
+  cek_aplikasi
 
   STEP="impor $lama ke site $id"
   echo "== $STEP"
   sitejson=$(site_json "$id")
   users=$(cat data/master/users.json)
   ensure_role "fms_site_$id" "$(pw_key "$id")" "$id, public"
+  tulisan=$(jumlah_tulisan)
   DUMP=$(dc exec -T db mktemp -d /tmp/fms-import.XXXXXX </dev/null)
   dc exec -T db sh -c 'umask 077; pg_dump -U "$1" -Fc -f "$3/lama.dump" "$2" &&
     pg_restore -n public --no-owner --no-privileges -f "$3/lama.sql" "$3/lama.dump"' sh "$PGUSER_" "$lama" "$DUMP" </dev/null
@@ -216,16 +240,30 @@ Di laptop, hentikan juga make dev."
   # berkas, bukan stdin: stdin yang putus di tengah (Ctrl+C) dibaca psql sebagai selesai, lalu setengahnya di-commit
   cat infra/db/site-import.sql infra/db/site-register.sql infra/db/site-accounts.sql infra/db/site-link.sql |
     dc exec -T db sh -c 'cat >"$1/pindah.sql"' sh "$DUMP"
-  db_psql "$DB" -1 -v import=1 -v site="$id" -v lama="$lama" -v counts="${counts#*|}" -v same="${SAME:-}" -v roles="${ROLES:-}" \
-    -v users="$users" -v sitejson="$sitejson" -f "$DUMP/lama.sql" -f "$DUMP/pindah.sql" </dev/null >/dev/null
-  ULANG='jalankan scripts/site-db.sh migrate (impornya sendiri sudah tersimpan)'
+  cek_aplikasi
+  [ "$(jumlah_tulisan)" = "$tulisan" ] || tolak "isi $lama berubah selama impor. Pastikan tidak ada yang menulis ke sana"
+
+  # psql di container bisa tetap menyelesaikan transaksinya walau skrip ini mati
+  ULANG="Hasil impor belum pasti. Tunggu 1 menit, lalu ulangi perintah yang sama: kalau ditolak karena site $id sudah berisi
+data, impornya sudah tersimpan. Lanjutkan: scripts/site-db.sh migrate, lalu scripts/site-db.sh maps $id"
+  # kunci: impor lain menunggu, karena semuanya lewat schema public. terse: DETAIL bisa memuat isi baris (hash password)
+  db_psql "$DB" -1 -c "SELECT pg_advisory_xact_lock(hashtext('fms_import'))" -v VERBOSITY=terse \
+    -v import=1 -v site="$id" -v lama="$lama" -v counts="${counts#*|}" -v same="${SAME:-}" -v roles="${ROLES:-}" \
+    -v users="$users" -v sitejson="$sitejson" -f "$DUMP/lama.sql" -f "$DUMP/pindah.sql" </dev/null >/dev/null || rc=$?
+  # 3 = SQL gagal, psql sudah membatalkan semuanya
+  [ "$rc" != 3 ] || ULANG='Perbaiki lalu ulangi perintah yang sama.'
+  [ "$rc" = 0 ] || exit "$rc"
+  ULANG="Impornya sudah tersimpan. Lanjutkan: scripts/site-db.sh migrate, lalu scripts/site-db.sh maps $id"
 
   if [ -z "$(envget FMS_SITE)" ] && ! move_maps "$id"; then
-    echo "PERHATIAN: peta upload belum pindah semua. Pindahkan manual uploads, tiles, dan tmp ke subfolder $id." >&2
+    echo "PERHATIAN: peta upload belum pindah semua. Bereskan sebab di atas, lalu: scripts/site-db.sh maps $id" >&2
   fi
   migrate_site "$id"
   as_site "$id" "SET client_min_messages = error; ANALYZE"
   echo "Site $id: $n tabel cocok jumlah barisnya, $(q "SELECT count(*) FROM core.account_site WHERE site_id = '$id'") akun."
+  demo=$(q "SELECT string_agg(a.id, ' ' ORDER BY a.id) FROM core.account a JOIN core.account_site x ON x.account_id = a.id
+    WHERE x.site_id = '$id' AND a.is_demo")
+  [ -z "$demo" ] || echo "Akun demo: $demo. Cek satu per satu kalau site ini pernah memberi mereka password sendiri."
   echo "Database lama $lama tidak diubah."
 }
 
@@ -261,8 +299,12 @@ case "${1:-}" in
     cek_id "${2:-}"
     import_site "$2" "${3:-}"
     ;;
+  maps)
+    cek_id "${2:-}"
+    maps_site "$2"
+    ;;
   *)
-    echo "perintah tidak dikenal: ${1:-} (pakai: migrate, status, add <site>, import <site> <db lama>)" >&2
+    echo "perintah tidak dikenal: ${1:-} (pakai: migrate, status, add <site>, import <site> <db lama>, maps <site>)" >&2
     exit 1
     ;;
 esac

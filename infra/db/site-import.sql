@@ -2,12 +2,26 @@
 -- transaksi yang sama (scripts/site-db.sh import, -v site=<id> -v counts=<('tabel',jumlah),...>).
 SET LOCAL lock_timeout = '10s';
 SELECT set_config('search_path', 'public', true), set_config('fms.site', :'site', true);
+
+-- Schema yang ada akan dihapus, jadi diperiksa lagi di sini sambil dikunci: isinya bisa berubah sejak pemeriksaan skrip.
+-- Dibaca lewat koneksi terpisah yang login sebagai akun site. SET ROLE tidak cukup: fungsi buatan akun site (mis. di
+-- view) bisa RESET ROLE lalu jalan sebagai superuser. Koneksi yang gagal dianggap berisi
+SELECT to_regnamespace(:'site') IS NOT NULL AS ada \gset
+\if :ada
+  SELECT format('LOCK TABLE %1$I.unit, %1$I.site_setting, %1$I.audit_log IN SHARE ROW EXCLUSIVE MODE', :'site') \gexec
+  \set isi `psql -X -q -tA -U fms_site_:'site' -d :'DBNAME' -c "SELECT EXISTS (SELECT 1 FROM unit) OR EXISTS (SELECT 1 FROM site_setting) OR EXISTS (SELECT 1 FROM audit_log)" </dev/null`
+  SELECT :'isi' <> 'f' AS berisi \gset
+  \if :berisi
+    DO $$ BEGIN RAISE EXCEPTION 'site % sudah berisi data (atau isinya tidak bisa diperiksa)', current_setting('fms.site'); END $$;
+  \endif
+\endif
+
 CREATE TEMP TABLE _expected (tbl text, n bigint) ON COMMIT DROP;
 INSERT INTO _expected VALUES :counts;
 DO $$
 DECLARE s text := current_setting('fms.site'); o text := 'fms_site_' || s; r record; got bigint; bad text;
 BEGIN
-  EXECUTE format('DROP SCHEMA IF EXISTS %I CASCADE', s);   -- skrip sudah memastikan isinya kosong
+  EXECUTE format('DROP SCHEMA IF EXISTS %I CASCADE', s);   -- sudah dipastikan kosong di atas
   EXECUTE format('CREATE SCHEMA %I AUTHORIZATION %I', s, o);
   FOR r IN SELECT c.relname, CASE c.relkind WHEN 'r' THEN 'TABLE' WHEN 'S' THEN 'SEQUENCE' ELSE 'VIEW' END AS kind
            FROM pg_class c WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r', 'S', 'v')
