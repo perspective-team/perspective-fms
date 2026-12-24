@@ -16,6 +16,7 @@ import {
   type RangeShortcut,
   rangeError,
 } from '@/lib/period-range'
+import { useMounted } from '@/lib/use-mounted'
 import { cn } from '@/lib/utils'
 
 type Parts = { date: string; time: string }
@@ -62,6 +63,7 @@ export function PeriodRange({
   /** jalan pintas di popup; bawaan Kemarin, 7 hari, 30 hari, Bulan ini (yang melebihi `maxMs` disembunyikan) */
   shortcuts?: (now: Date) => RangeShortcut[]
 }) {
+  const mounted = useMounted()
   const [open, setOpen] = useState(false)
   const [from, setFrom] = useState<Parts>({ date: '', time: '00:00' })
   const [to, setTo] = useState<Parts>({ date: '', time: '00:00' })
@@ -114,9 +116,15 @@ export function PeriodRange({
         <PopoverTrigger asChild>
           <button type="button" aria-pressed={custom != null} className={cn(BTN, custom ? ON : OFF)}>
             <CalendarClock className="size-4 shrink-0" aria-hidden />
-            {custom
-              ? tr('{0} sampai {1}', fmtDateTime(custom.from), fmtDateTime(custom.to))
-              : tr('Rentang tanggal')}
+            {custom ? (
+              mounted ? (
+                tr('{0} sampai {1}', fmtDateTime(custom.from), fmtDateTime(custom.to))
+              ) : (
+                <span className="inline-block w-64">&nbsp;</span>
+              )
+            ) : (
+              tr('Rentang tanggal')
+            )}
           </button>
         </PopoverTrigger>
         <PopoverContent align="end" className="flex w-80 flex-col gap-4 p-4">

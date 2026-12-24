@@ -28,6 +28,7 @@ import { localized, tr, trData } from '@/lib/i18n'
 import { type ConnectionState, siteNow, useLive } from '@/lib/live/store'
 import { ROLE_LABEL } from '@/lib/nav'
 import { audioUnlocked, onUnlockChange, play, unlock } from '@/lib/sound'
+import { useMounted } from '@/lib/use-mounted'
 import { cn } from '@/lib/utils'
 
 const CONNECTION: Record<ConnectionState, { label: string; dot: string }> = localized(
@@ -52,9 +53,7 @@ function useTicker(ms: number) {
 function ShiftClock() {
   useTicker(1000)
   useLive((s) => s.clock)
-  const [mounted, setMounted] = useState(false)
-  useEffect(() => setMounted(true), [])
-  if (!mounted) return <div className="h-8 w-64 shrink-0" aria-hidden />
+  if (!useMounted()) return <div className="h-8 w-64 shrink-0" aria-hidden />
 
   const now = siteNow()
   const shift = shiftAt(now)
