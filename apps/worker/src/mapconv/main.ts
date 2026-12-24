@@ -5,7 +5,7 @@
  */
 import { mkdir, rm } from 'node:fs/promises'
 import { join } from 'node:path'
-import { closeDb, getDb } from '@fms/db'
+import { closeAllDb, getDb } from '@fms/db'
 import type { MapconvJob } from '@fms/shared'
 import { loadRootEnv, siteMapsDir } from '@fms/shared/config'
 import { createRedis } from '@fms/shared/redis'
@@ -36,7 +36,7 @@ async function main() {
   }, CLEAN_INTERVAL_MS)
 
   installShutdown(log, [
-    { name: 'db', close: () => closeDb() },
+    { name: 'db', close: () => closeAllDb() },
     { name: 'redis', close: () => redis.quit() },
     { name: 'reader', close: () => blocker.disconnect() },
     {

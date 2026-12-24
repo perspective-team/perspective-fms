@@ -1,9 +1,22 @@
 /** Helper tes yang butuh DB sungguhan. Diekspor lewat `@fms/db/test-db`, bukan dari index. */
+import { loadRootEnv } from '@fms/shared/config'
 import { createDb, type Db, type DbTx } from './client'
+import { dbUrl, siteDbUrl } from './site-db'
 
-const DEFAULT_URL = 'postgres://fms:fms_dev_pw@localhost:5433/fms'
+// password akun database cuma ada di .env, dan vitest tidak memuatnya
+loadRootEnv()
 
-const url = () => process.env.DATABASE_URL ?? DEFAULT_URL
+/** Tes selalu memakai site bka, site aktif apa pun: isinya mengandalkan unit seperti DT-101. */
+export const testDbUrl = (): string => siteDbUrl('bka')
+
+/** Alamat sebagai superuser. */
+export const adminDbUrl = (database: string): string =>
+  dbUrl(
+    process.env.POSTGRES_USER || 'fms',
+    process.env.POSTGRES_PASSWORD || 'fms_dev_pw',
+    process.env,
+    database,
+  )
 
 /** Dilempar untuk membatalkan transaksi tes. Bukan error sungguhan. */
 class RollbackSentinel extends Error {
@@ -16,8 +29,23 @@ class RollbackSentinel extends Error {
  * Jalankan `fn` di dalam transaksi lalu SELALU dibatalkan, jadi tes tidak meninggalkan data.
  * Nilai balik `fn` diteruskan ke pemanggil, error asli dari `fn` dilempar ulang.
  */
-export async function withRollback<T>(fn: (sql: Db) => Promise<T>): Promise<T> {
-  const sql = createDb(url(), { max: 1 })
+export function withRollback<T>(fn: (sql: Db) => Promise<T>): Promise<T> {
+  return rollback(testDbUrl(), fn)
+}
+
+/**
+ * Seperti `withRollback`, untuk kode yang memakai `core()` dan `db()` sekaligus: dua koneksi tidak bisa berada
+ * di satu transaksi, jadi dipakai superuser. Izin akun database tidak teruji di sini (`scripts/site-db.test.sh`).
+ */
+export function withCoreRollback<T>(fn: (sql: Db) => Promise<T>): Promise<T> {
+  return rollback(adminDbUrl(process.env.FMS_DB_NAME || 'fms_app'), async (sql) => {
+    await sql`SET LOCAL search_path = bka, public`
+    return fn(sql)
+  })
+}
+
+async function rollback<T>(url: string, fn: (sql: Db) => Promise<T>): Promise<T> {
+  const sql = createDb(url, { max: 1 })
   try {
     let result: T | undefined
     try {
@@ -83,13 +111,15 @@ export function asRootDb(tx: Db): Db {
 }
 
 /**
- * True kalau DB lokal sudah dimigrasi dan di-seed (kolom `operator_session.source` dan `material.kind` ada,
- * dan ada unit seed).
- * False kalau tidak bisa konek, atau skema/seed belum ada (mis. CI yang cuma pakai postgres polos).
+ * True kalau site bka sudah dimigrasi (kolom `operator_session.source` dan `material.kind` ada), terhubung ke core
+ * (`app_user` berupa view), dan di-seed. Selain itu false, dan perintah perbaikannya dicetak.
  */
 export async function dbReady(): Promise<boolean> {
-  const sql = createDb(url(), { max: 1 })
+  let sql: Db | undefined
+  let ready = false
   try {
+    // di dalam try: CI tidak punya password site
+    sql = createDb(testDbUrl(), { max: 1 })
     const [row] = await sql<{ ok: boolean }[]>`
       SELECT EXISTS (
         SELECT 1 FROM information_schema.columns
@@ -97,11 +127,14 @@ export async function dbReady(): Promise<boolean> {
       ) AND EXISTS (
         SELECT 1 FROM information_schema.columns
         WHERE table_name = 'material' AND column_name = 'kind'
-      ) AND EXISTS (SELECT 1 FROM unit WHERE id = 'DT-101') AS ok`
-    return row?.ok === true
+      ) AND EXISTS (SELECT 1 FROM pg_class WHERE oid = to_regclass('app_user') AND relkind = 'v')
+        AND EXISTS (SELECT 1 FROM unit WHERE id = 'DT-101') AS ok`
+    ready = row?.ok === true
   } catch {
-    return false
+    // tidak bisa konek, atau site/skemanya belum ada
   } finally {
-    await sql.end({ timeout: 5 }).catch(() => {})
+    await sql?.end({ timeout: 5 }).catch(() => {})
   }
+  if (!ready) console.warn('Tes database dilewati: make site-add SITE=bka')
+  return ready
 }

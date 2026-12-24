@@ -3,7 +3,7 @@
  * dan event yang di dunia nyata diinput manusia ke `evt:ops`. Mematuhi perintah `cmd:sim`.
  * Saat start: lanjut dari snapshot (kalau ada) atau warm-up dari awal shift sampai jam sekarang.
  */
-import { applySiteProfile } from '@fms/db'
+import { applySiteProfile, siteDbUrl } from '@fms/db'
 import { INITIAL_SCHEDULE, shiftAtIn, siteTimeZone } from '@fms/domain'
 import { CHANNELS, DEFAULT_SITE_PROFILE, KEYS, type SimCommand, simCommandSchema } from '@fms/shared'
 import { activeSiteProfile, loadRootEnv } from '@fms/shared/config'
@@ -35,7 +35,10 @@ async function main() {
   let loopTimer: NodeJS.Timeout | null = null
   let engine: SimEngine | null = null
   const pub = new Publisher(redis)
-  const fleetSource = createFleetSource({ databaseUrl: cfg.DATABASE_URL, log })
+  const fleetSource = createFleetSource({
+    databaseUrl: cfg.FMS_SITE ? siteDbUrl(cfg.FMS_SITE) : undefined,
+    log,
+  })
 
   const saveSnapshot = async () => {
     if (engine) await redis.set(KEYS.simState, engine.snapshot())

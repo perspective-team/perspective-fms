@@ -1,5 +1,10 @@
 import { createDb } from '../packages/db/src/client'
+import { siteDbUrl } from '../packages/db/src/site-db'
 import './helpers'
+
+/** Melempar error kalau password site belum ada: pembersihan tidak boleh dilewati diam-diam. */
+const cleanupDb = () =>
+  createDb(siteDbUrl(process.env.FMS_SITE ?? 'bka'), { max: 1, applicationName: 'e2e-cleanup' })
 
 /** Nama fleet buatan tes e2e. Semua fleet dengan awalan ini dihapus oleh `purgeE2eFleets`. */
 export const E2E_FLEET_PREFIX = 'Fleet E2E '
@@ -9,9 +14,7 @@ export const E2E_FLEET_PREFIX = 'Fleet E2E '
  * menonaktifkan fleet, dan API hapus menolak fleet yang punya riwayat, jadi tes membersihkan langsung di DB.
  */
 export async function purgeE2eFleets(): Promise<void> {
-  const url = process.env.DATABASE_URL
-  if (!url) return
-  const sql = createDb(url, { max: 1, applicationName: 'e2e-cleanup' })
+  const sql = cleanupDb()
   try {
     await sql.begin(async (tx) => {
       const ids = (
@@ -40,9 +43,8 @@ export const E2E_ROAD_PREFIX = 'E2E'
 
 /** Hapus titik di jalan (rambu/STA) per ID, mis. hasil import DXF tes. */
 export async function purgeRoadPoints(ids: string[]): Promise<void> {
-  const url = process.env.DATABASE_URL
-  if (!url || ids.length === 0) return
-  const sql = createDb(url, { max: 1, applicationName: 'e2e-cleanup' })
+  if (ids.length === 0) return
+  const sql = cleanupDb()
   try {
     await sql`DELETE FROM road_point WHERE id = ANY(${ids})`
   } finally {
@@ -52,9 +54,7 @@ export async function purgeRoadPoints(ids: string[]): Promise<void> {
 
 /** Hapus jalan editor buatan e2e (ruas, titik di jalan, simpul editor yatim) dan STA manual uji. */
 export async function purgeE2eRoads(): Promise<void> {
-  const url = process.env.DATABASE_URL
-  if (!url) return
-  const sql = createDb(url, { max: 1, applicationName: 'e2e-cleanup' })
+  const sql = cleanupDb()
   try {
     await sql.begin(async (tx) => {
       await tx`DELETE FROM road_point WHERE label LIKE 'STA Uji%' OR label LIKE 'E2E%'

@@ -12,9 +12,9 @@ import { siteTimeZone } from '@fms/domain'
 import { KEYS, STREAMS } from '@fms/shared'
 import { loadRootEnv, loadSiteConfig } from '@fms/shared/config'
 import { createRedis } from '@fms/shared/redis'
-import { closeDb, getDb } from '../client'
 import { activateSiteProfile, saveSiteProfile } from '../repo/site-profile'
 import { refreshStateDaily } from '../repo/state-daily'
+import { closeAllDb, getDb } from '../site-db'
 import { seedActivity } from './activity'
 import { parseSeedCommand } from './args'
 import { seedHistory } from './history'
@@ -103,7 +103,7 @@ main()
     console.error('Seed gagal:', err instanceof Error ? err.message : err)
     process.exitCode = 1
   })
-  .finally(() => closeDb())
+  .finally(() => closeAllDb())
 
 /** Data live di Redis ikut dibersihkan supaya simulator & worker mulai dari kondisi seed. */
 async function clearLiveState() {

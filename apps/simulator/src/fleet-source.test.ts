@@ -1,6 +1,6 @@
 // Tes integrasi: butuh DB lokal yang sudah dimigrasi dan di-seed. Semua data uji di dalam withRollback.
 import { insertFleet, loadFleetWorld, nextFleetId } from '@fms/db'
-import { dbReady, resetSeedFleetState, withRollback } from '@fms/db/test-db'
+import { dbReady, resetSeedFleetState, testDbUrl, withRollback } from '@fms/db/test-db'
 import type { FleetCalibration } from '@fms/shared'
 import pino from 'pino'
 import { beforeAll, describe, expect, it } from 'vitest'
@@ -65,7 +65,7 @@ describe.skipIf(skip)('sumber fleet simulator', () => {
 
   it('sumber database ikut membawa jalan (graf simulator dari DB)', async () => {
     const src = createFleetSource({
-      databaseUrl: process.env.DATABASE_URL ?? 'postgres://fms:fms_dev_pw@localhost:5433/fms',
+      databaseUrl: testDbUrl(),
       log,
     })
     try {
@@ -79,7 +79,7 @@ describe.skipIf(skip)('sumber fleet simulator', () => {
     }
   })
 
-  it('tanpa DATABASE_URL: sumber file', async () => {
+  it('tanpa databaseUrl: sumber file', async () => {
     const src = createFleetSource({ databaseUrl: undefined, log })
     expect(src.kind).toBe('files')
     const d = await src.load()

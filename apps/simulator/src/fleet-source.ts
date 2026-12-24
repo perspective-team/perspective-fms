@@ -1,6 +1,6 @@
 /**
  * Sumber data fleet simulator: database (baca saja, koneksi read-only) atau file seed.
- * Simulator tidak pernah menulis database; tanpa `DATABASE_URL` atau DB mati saat start, jalan dari file.
+ * Simulator tidak pernah menulis database; tanpa `databaseUrl` atau DB mati saat start, jalan dari file.
  */
 import { createDb, type Db, loadFleetWorld, loadSiteProfileId } from '@fms/db'
 import type { FleetWorldData, SiteProfileId } from '@fms/shared'

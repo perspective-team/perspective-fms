@@ -57,23 +57,3 @@ export function createDb(url: string, opts: CreateDbOptions = {}): Db {
     },
   }) as unknown as Db
 }
-
-let singleton: Db | null = null
-
-/** Satu pool per proses, dari `DATABASE_URL`. */
-export function getDb(opts: CreateDbOptions = {}): Db {
-  if (singleton) return singleton
-  const url = process.env.DATABASE_URL
-  if (!url)
-    throw new Error('DATABASE_URL belum di-set. Salin .env.example ke .env lalu jalankan `make infra`.')
-  singleton = createDb(url, opts)
-  return singleton
-}
-
-export async function closeDb(): Promise<void> {
-  if (singleton) {
-    const s = singleton
-    singleton = null
-    await s.end({ timeout: 5 })
-  }
-}

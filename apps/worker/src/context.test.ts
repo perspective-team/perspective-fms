@@ -1,7 +1,7 @@
 // reloadMaterials (DB, di dalam withRollback) + payloadFor / defaultMaterialCode (tanpa DB),
 // rebuildDumpPoints (tanpa DB) + Dispatch.reloadFleets (DB, baca saja).
 import { createDb, type GeofenceRow } from '@fms/db'
-import { dbReady, withRollback } from '@fms/db/test-db'
+import { dbReady, testDbUrl, withRollback } from '@fms/db/test-db'
 import { headingDeg, type XY } from '@fms/domain'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import {
@@ -135,9 +135,7 @@ describe('rebuildDumpPoints', () => {
 
 describe.skipIf(skip)('Dispatch.reloadFleets', () => {
   it('sinkron penuh: fleet yang tidak ada di DB keluar dari memori', async () => {
-    const sql = createDb(process.env.DATABASE_URL ?? 'postgres://fms:fms_dev_pw@localhost:5433/fms', {
-      max: 1,
-    })
+    const sql = createDb(testDbUrl(), { max: 1 })
     try {
       const fleets = new Map<string, unknown>([['F99', { id: 'F99' }]]) as Ctx['fleets']
       const ctx = { fleets } as unknown as Ctx

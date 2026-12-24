@@ -4,7 +4,7 @@
  */
 import {
   activateSiteProfile,
-  closeDb,
+  closeAllDb,
   closeEndedSimSessions,
   getDb,
   refreshStateDaily,
@@ -96,7 +96,7 @@ async function main() {
   log.info({ units: proc.units.size, restored: !!saved }, 'worker siap')
 
   installShutdown(log, [
-    { name: 'db', close: () => closeDb() },
+    { name: 'db', close: () => closeAllDb() },
     { name: 'redis', close: () => redis.quit() },
     // state tidak disimpan saat berhenti: checkpoint cuma di batas batch bersama XACK (#5)
     { name: 'writer', close: () => writer.flush(true) },

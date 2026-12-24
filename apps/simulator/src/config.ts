@@ -9,7 +9,7 @@ const bool = (def: 'true' | 'false') =>
 const schema = z.object({
   REDIS_URL: z.string().min(1),
   /** kosong = fleet dari file seed (simulator cuma membaca database, lewat koneksi read-only) */
-  DATABASE_URL: z
+  FMS_SITE: z
     .string()
     .optional()
     .transform((v) => (v ? v : undefined)),
