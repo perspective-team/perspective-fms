@@ -326,7 +326,7 @@ Dispatch  GET  /api/fleets | POST /api/fleets/:id/(activate|deactivate)
                `pending` Next to dump/load, pilihan dialog Assign; semua pengguna control room)
           POST /api/dispatch/orders/:id/cancel (Batalkan Next to dump/load `sent`/`in_progress`, kunci `dispatch`, audit
                `unit_assign_cancel`, ops `order_cancelled`, `cmd:sim cancel_order`; sudah berlaku/dibatalkan 409)
-          GET  /api/dispatch/replacements?unitId= | POST /api/dispatch/replace { brokenUnitId, replacementUnitId }
+          GET  /api/dispatch/replacements?unit= | POST /api/dispatch/replace { brokenUnitId, replacementUnitId }
           (Cari pengganti, akses `dispatch`. GET -> `ReplacementView` kind truck|loader|replaced|not_needed;
            kind loader = rencana excavator pengganti. POST truk -> `{ kind: 'truck', order, breakdownId }`,
            excavator -> `{ kind: 'loader', breakdownId, replacementUnitId, orders, skipped }` (tx di service fleet:

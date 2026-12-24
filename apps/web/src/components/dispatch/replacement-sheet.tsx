@@ -48,7 +48,7 @@ export function ReplacementSheet({ unitId, onClose }: { unitId: string | null; o
   const q = useQuery({
     queryKey: ['replacements', unitId],
     queryFn: () =>
-      api<ReplacementView>(`/api/dispatch/replacements?unitId=${encodeURIComponent(unitId ?? '')}`),
+      api<ReplacementView>(`/api/dispatch/replacements?unit=${encodeURIComponent(unitId ?? '')}`),
     enabled: !!unitId,
     refetchInterval: 15_000,
   })
