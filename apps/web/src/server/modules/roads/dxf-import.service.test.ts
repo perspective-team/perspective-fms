@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs'
 import type { Db } from '@fms/db'
 import { loadSpeedSigns } from '@fms/db'
-import { dbReady, withRollback } from '@fms/db/test-db'
+import { dbReady, withFleetRollback } from '@fms/db/test-db'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 vi.mock('server-only', () => ({}))
@@ -38,7 +38,7 @@ afterEach(() => {
 })
 
 async function open<T>(fn: (sql: Db) => Promise<T>): Promise<T> {
-  return withRollback(async (sql) => {
+  return withFleetRollback(async (sql) => {
     tx.current = sql
     try {
       await sql`DELETE FROM road_point WHERE kind = 'sign' OR source = 'dxf'`

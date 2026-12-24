@@ -1,6 +1,6 @@
-// Tes integrasi Dispatch (DB lokal yang sudah dimigrasi dan di-seed). Semua data uji di dalam withRollback.
+// Tes integrasi Dispatch (DB lokal yang sudah dimigrasi dan di-seed). Semua data uji di dalam withFleetRollback.
 import type { Db } from '@fms/db'
-import { asRootDb, dbReady, withRollback } from '@fms/db/test-db'
+import { asRootDb, dbReady, withFleetRollback } from '@fms/db/test-db'
 import { LocalProjection, SITE_ORIGIN } from '@fms/domain'
 import type { Logger } from 'pino'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
@@ -67,7 +67,7 @@ describe.skipIf(skip)('Dispatch (DB sungguhan)', () => {
   })
 
   it('assign_fleet diterima: penugasan baru dengan jam dan operator yang menerima', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       const s = setup(sql)
       const id = await insertOrder(sql, { kind: 'assign_fleet', fleetId: 'F2' })
       const ts = at('02:00')
@@ -90,7 +90,7 @@ describe.skipIf(skip)('Dispatch (DB sungguhan)', () => {
   })
 
   it('follow_route diterima tetap berjalan sampai tiba; standby langsung selesai', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       const s = setup(sql)
       const fr = await insertOrder(sql, { kind: 'follow_route', target: { nodeId: 'PARK' } })
       s.dispatch.onOrderAcked(fr, DT, at('02:00').getTime(), OPR)
@@ -104,7 +104,7 @@ describe.skipIf(skip)('Dispatch (DB sungguhan)', () => {
   })
 
   it('go_to selesai saat unit tiba (dekat dan pelan)', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       const s = setup(sql)
       const id = await insertOrder(sql, { kind: 'go_to', target: { nodeId: 'PARK' } })
       s.dispatch.onOrderAcked(id, DT, at('02:00').getTime(), OPR)
@@ -123,7 +123,7 @@ describe.skipIf(skip)('Dispatch (DB sungguhan)', () => {
   })
 
   it('go_to yang tergantikan resume tidak dipantau lagi', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       const s = setup(sql)
       const go = await insertOrder(sql, { kind: 'go_to', target: { nodeId: 'PARK' } })
       const rs = await insertOrder(sql, { kind: 'resume' })
@@ -137,7 +137,7 @@ describe.skipIf(skip)('Dispatch (DB sungguhan)', () => {
   })
 
   it('init memuat pantauan follow_route yang masih berjalan, kecuali sudah tergantikan', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       await insertOrder(sql, {
         kind: 'follow_route',
         target: { nodeId: 'PARK' },
@@ -168,7 +168,7 @@ describe.skipIf(skip)('Dispatch (DB sungguhan)', () => {
   }
 
   it('next_dump: titik buang khusus tersimpan di muat selesai berikutnya, perintah selesai', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       await openF2(sql)
       const s = setup(sql)
       const id = await insertOrder(sql, {
@@ -196,7 +196,7 @@ describe.skipIf(skip)('Dispatch (DB sungguhan)', () => {
   })
 
   it('onDumped tidak menghapus titik buang khusus yang lain di DB', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       await openF2(sql)
       const s = setup(sql)
       const info = s.ctx.units.get(DT)
@@ -209,7 +209,7 @@ describe.skipIf(skip)('Dispatch (DB sungguhan)', () => {
   })
 
   it('next_dump yang dibatalkan di DB sebelum muat selesai tidak mengubah assignment', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       await openF2(sql)
       const s = setup(sql)
       const id = await insertOrder(sql, {
@@ -229,7 +229,7 @@ describe.skipIf(skip)('Dispatch (DB sungguhan)', () => {
   })
 
   it('next_load: ritase berikutnya menutup assignment lama dan membuka fleet baru', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       await openF2(sql)
       await sql`UPDATE fleet_assignment SET dump_geofence_id = 'GF-DZ-T1' WHERE unit_id = ${DT} AND ended_at IS NULL`
       const s = setup(sql)
@@ -246,7 +246,7 @@ describe.skipIf(skip)('Dispatch (DB sungguhan)', () => {
   })
 
   it('restart: init memuat next_dump yang sudah diterima dan belum berlaku', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       await openF2(sql)
       const id = await insertOrder(sql, {
         kind: 'next_dump',

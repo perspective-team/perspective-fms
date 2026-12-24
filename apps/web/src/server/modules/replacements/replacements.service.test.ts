@@ -1,7 +1,7 @@
 // Tes Cari pengganti: kandidat, tugaskan sekali jalan, dan data kartu breakdown.
-// Redis dan ops/sim di-mock; semua query ke DB lokal di dalam withRollback (butuh `make infra && make seed`).
+// Redis dan ops/sim di-mock; semua query ke DB lokal di dalam withFleetRollback (butuh `make infra && make seed`).
 import { type Db, insertBreakdown } from '@fms/db'
-import { asRootDb, dbReady, resetSeedFleetState, withRollback } from '@fms/db/test-db'
+import { asRootDb, dbReady, resetSeedFleetState, withFleetRollback } from '@fms/db/test-db'
 import { KEYS, type SimCommand } from '@fms/shared'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { liveSnapshotJson } from '@/server/test-live'
@@ -79,7 +79,7 @@ describe.skipIf(skip)('Cari pengganti (DB sungguhan)', () => {
   })
 
   it('kandidat untuk DT-204: konteks F2, kandidat dari F1, FMX tanpa payload OB tidak bisa dipakai', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       await setup(sql)
       const v = await replacements('DT-204')
       if (v.kind !== 'truck') throw new Error(`kind ${v.kind}`)
@@ -100,7 +100,7 @@ describe.skipIf(skip)('Cari pengganti (DB sungguhan)', () => {
   })
 
   it('tugaskan: truk rusak keluar dari fleet, pengganti dapat perintah, kedua kali ditolak', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       const bd = await setup(sql)
       const res = await replace({ brokenUnitId: 'DT-204', replacementUnitId: 'DT-107' }, 'dispatcher')
       expect(res.breakdownId).toBe(bd)
@@ -135,7 +135,7 @@ describe.skipIf(skip)('Cari pengganti (DB sungguhan)', () => {
   })
 
   it('pengganti yang tidak memenuhi syarat ditolak tanpa mengubah apa pun', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       await setup(sql)
       await expect(
         replace({ brokenUnitId: 'DT-204', replacementUnitId: 'DT-305' }, 'dispatcher'),
@@ -149,7 +149,7 @@ describe.skipIf(skip)('Cari pengganti (DB sungguhan)', () => {
   })
 
   it('truk yang masih punya perintah pindah fleet belum diterima bukan kandidat', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       await setup(sql)
       await sql`INSERT INTO dispatch_order (unit_id, kind, fleet_id, target, status, created_by, created_at)
                 VALUES ('DT-107', 'assign_fleet', 'F2', '{}'::jsonb, 'sent', 'dispatcher', ${NOW})`
@@ -166,7 +166,7 @@ describe.skipIf(skip)('Cari pengganti (DB sungguhan)', () => {
   })
 
   it('jenis unit lain', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       current = sql
       await resetSeedFleetState(sql)
       expect(await replacements('DZ-01')).toMatchObject({ kind: 'not_needed', reason: 'unsupported' })

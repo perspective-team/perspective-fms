@@ -1,9 +1,9 @@
-// Tes integrasi: butuh DB lokal yang sudah dimigrasi dan di-seed. Semua data uji di dalam withRollback.
+// Tes integrasi: butuh DB lokal yang sudah dimigrasi dan di-seed. Semua data uji di dalam withFleetRollback.
 import type { FleetCalibration } from '@fms/shared'
 import { masterFiles, siteFiles } from '@fms/shared/master'
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { Db, DbTx } from '../client'
-import { asRootDb, dbReady, resetSeedFleetState, withRollback } from '../test-db'
+import { asRootDb, dbReady, resetSeedFleetState, withFleetRollback } from '../test-db'
 import {
   deleteFleet,
   type FleetRouteWrite,
@@ -108,7 +108,7 @@ describe.skipIf(skip)('repo fleet', () => {
   })
 
   it('loadFleetWorld membaca fleet, rute, assignment, payload', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       await prepare(sql)
       const w = await loadFleetWorld(sql)
       expect(w.fleets.map((f) => f.id)).toEqual(expect.arrayContaining(['F1', 'F2', 'F3', 'F4', 'F5']))
@@ -125,7 +125,7 @@ describe.skipIf(skip)('repo fleet', () => {
   })
 
   it('loadFleetWorld memuat titik buang khusus truk (simpul geofence)', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       await prepare(sql)
       await sql`UPDATE fleet_assignment SET dump_geofence_id = 'GF-DZ-B1'
                 WHERE unit_id = 'DT-101' AND ended_at IS NULL`
@@ -135,7 +135,7 @@ describe.skipIf(skip)('repo fleet', () => {
   })
 
   it('loadFleetWorld ikut memuat jalan untuk graf simulator', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       await prepare(sql)
       const w = await loadFleetWorld(sql)
       expect(w.roads?.edges.length).toBe(21)
@@ -148,7 +148,7 @@ describe.skipIf(skip)('repo fleet', () => {
   })
 
   it('loadFleetWorld ikut memuat rambu batas speed', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       await prepare(sql)
       await sql`DELETE FROM road_point WHERE kind = 'sign'`
       expect((await loadFleetWorld(sql)).roads?.signs).toEqual([])
@@ -163,7 +163,7 @@ describe.skipIf(skip)('repo fleet', () => {
   })
 
   it('fleet baru F6: kode, rute, percakapan, dimuat simulator', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       await prepare(sql)
       const [max] = await sql<{ n: number }[]>`
         SELECT coalesce(max(substring(id FROM 2)::int), 0)::int AS n FROM fleet WHERE id ~ '^F[0-9]+$'`
@@ -189,7 +189,7 @@ describe.skipIf(skip)('repo fleet', () => {
   })
 
   it('index unik menolak front dan nama ganda', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       await prepare(sql)
       for (const r of await f6Routes(sql)) await upsertFleetRoute(sql, r, null)
       const base = {
@@ -227,7 +227,7 @@ describe.skipIf(skip)('repo fleet', () => {
   })
 
   it('fleetUsage dan deleteFleet', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       await prepare(sql)
       const u1 = await fleetUsage(sql, 'F1')
       expect(u1.cycles).toBeGreaterThan(0)
@@ -251,7 +251,7 @@ describe.skipIf(skip)('repo fleet', () => {
   })
 
   it('restoreSeedFleets mengembalikan F1 sampai F5 dan menonaktifkan fleet buatan', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       await prepare(sql)
       await sql`UPDATE fleet SET name = 'Fleet Barat', dump_geofence_id = 'GF-DZ-T2', calibration = '{}' WHERE id = 'F2'`
       await sql`UPDATE route SET edges = '[]' WHERE id = 'R-F2-HAUL'`
@@ -289,7 +289,7 @@ describe.skipIf(skip)('repo fleet', () => {
   })
 
   it('restoreSeedFleets menutup penggantian excavator lama dan melepas tautan excavator', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       await prepare(sql)
       // data sebelum fleet dikunci front: fleet dan area muat masih menunjuk unit (di sini truk, FK saja)
       await sql`UPDATE geofence SET loader_unit_id = 'DT-201' WHERE id = 'GF-LZ-02'`
@@ -304,13 +304,13 @@ describe.skipIf(skip)('repo fleet', () => {
   })
 
   it('rebuildRouteGeom: semua rute jadi LineString', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       expect(await rebuildRouteGeom(sql)).toBe(0)
     })
   })
 
   it('asRootDb: begin berjalan di savepoint transaksi tes', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       const root = asRootDb(sql)
       const n = await root.begin(async (s) => {
         await s`UPDATE fleet SET name = 'Savepoint Uji' WHERE id = 'F5'`

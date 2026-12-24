@@ -1,6 +1,6 @@
-// Tes integrasi: butuh DB lokal yang sudah dimigrasi dan di-seed. Semua data uji di dalam withRollback.
+// Tes integrasi: butuh DB lokal yang sudah dimigrasi dan di-seed. Semua data uji di dalam withFleetRollback.
 import { insertFleet, loadFleetWorld, nextFleetId } from '@fms/db'
-import { dbReady, resetSeedFleetState, testDbUrl, withRollback } from '@fms/db/test-db'
+import { dbReady, resetSeedFleetState, testDbUrl, withFleetRollback } from '@fms/db/test-db'
 import type { FleetCalibration } from '@fms/shared'
 import pino from 'pino'
 import { beforeAll, describe, expect, it } from 'vitest'
@@ -19,7 +19,7 @@ describe.skipIf(skip)('sumber fleet simulator', () => {
   })
 
   it('fleet baru dari database dijalankan simulator', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       // fleet buatan e2e (nonaktif) boleh ada: kode fleet baru dihitung, bukan ditulis mati
       await resetSeedFleetState(sql)
       const id = await nextFleetId(sql)

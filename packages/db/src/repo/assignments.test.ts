@@ -1,8 +1,8 @@
-// Tes integrasi: butuh DB lokal yang sudah dimigrasi dan di-seed. Semua data uji di dalam withRollback.
+// Tes integrasi: butuh DB lokal yang sudah dimigrasi dan di-seed. Semua data uji di dalam withFleetRollback.
 // DB dev ikut dipakai demo (truk dipindah, F5 diaktifkan), jadi tiap tes menyiapkan sendiri state-nya.
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { Db } from '../client'
-import { dbReady, withRollback } from '../test-db'
+import { dbReady, withFleetRollback } from '../test-db'
 import { acknowledgeAssignment, assignmentFor, openTruckSessions } from './assignments'
 
 const ready = await dbReady()
@@ -41,7 +41,7 @@ describe.skipIf(skip)('repo penugasan (DB sungguhan)', () => {
   })
 
   it('truk dengan fleet: muat (front), buang, material, target ritase; tanpa kartu alat muat', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       await assign(sql, 'DT-103', 'F1')
       await sql`UPDATE fleet SET is_active = true WHERE id = 'F1'`
       const a = await assignmentFor(sql, 'DT-103')
@@ -62,7 +62,7 @@ describe.skipIf(skip)('repo penugasan (DB sungguhan)', () => {
   })
 
   it('titik buang khusus (Assign) menggantikan titik buang fleet, perintah next_dump menunggu ikut tampil', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       await assign(sql, 'DT-103', 'F1')
       await sql`UPDATE dispatch_order SET status = 'cancelled' WHERE unit_id = 'DT-103' AND status IN ('sent', 'in_progress')`
       expect(await assignmentFor(sql, 'DT-103')).toMatchObject({
@@ -90,7 +90,7 @@ describe.skipIf(skip)('repo penugasan (DB sungguhan)', () => {
   })
 
   it('dari siapa: assigned_by + nama user', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       await assign(sql, 'DT-103', 'F1')
       await sql`UPDATE fleet_assignment SET assigned_by = 'dispatcher' WHERE unit_id = 'DT-103' AND ended_at IS NULL`
       const [u] = await sql<{ fullName: string }[]>`SELECT full_name FROM app_user WHERE id = 'dispatcher'`
@@ -101,7 +101,7 @@ describe.skipIf(skip)('repo penugasan (DB sungguhan)', () => {
   })
 
   it('unit support dan truk tanpa fleet', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       expect(await assignmentFor(sql, 'GR-01')).toMatchObject({
         kind: 'support',
         task: 'Perawatan jalan',
@@ -114,7 +114,7 @@ describe.skipIf(skip)('repo penugasan (DB sungguhan)', () => {
   })
 
   it('acknowledgeAssignment idempoten per sesi', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       await assign(sql, 'DT-103', 'F1')
       await assign(sql, 'DT-305', null)
       const L = at('06:00')
@@ -137,7 +137,7 @@ describe.skipIf(skip)('repo penugasan (DB sungguhan)', () => {
   })
 
   it('openTruckSessions: cuma sesi terbuka dump truck', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       await assign(sql, 'DT-103', 'F1')
       await closeSessions(sql, 'DT-103')
       await closeSessions(sql, 'DT-104')
@@ -160,7 +160,7 @@ describe.skipIf(skip)('repo penugasan (DB sungguhan)', () => {
   })
 
   it('openTruckSessions: sesi sim terbuka tidak dihitung (unit dijalankan simulator, tanpa lencana)', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       await assign(sql, 'DT-103', 'F1')
       await closeSessions(sql, 'DT-103')
       await openSession(sql, 'DT-103', at('06:00'))

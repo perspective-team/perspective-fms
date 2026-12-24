@@ -34,6 +34,18 @@ export function withRollback<T>(fn: (sql: Db) => Promise<T>): Promise<T> {
 }
 
 /**
+ * Seperti `withRollback`, untuk tes yang menulis fleet, fleet_assignment, geofence, jalan, atau route, atau menghapus
+ * material atau unit (cek foreign key-nya mengunci baris fleet). File tes jalan paralel dan mengunci baris yang sama
+ * dengan urutan berbeda, jadi transaksinya antre di satu kunci supaya tidak deadlock.
+ */
+export function withFleetRollback<T>(fn: (sql: Db) => Promise<T>): Promise<T> {
+  return withRollback(async (sql) => {
+    await sql`SELECT pg_advisory_xact_lock(hashtext('test-fleet'))`
+    return fn(sql)
+  })
+}
+
+/**
  * Seperti `withRollback`, untuk kode yang memakai `core()` dan `db()` sekaligus: dua koneksi tidak bisa berada
  * di satu transaksi, jadi dipakai superuser. Izin akun database tidak teruji di sini (`scripts/site-db.test.sh`).
  */

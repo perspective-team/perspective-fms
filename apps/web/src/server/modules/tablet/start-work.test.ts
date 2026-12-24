@@ -1,8 +1,8 @@
 // Tes Mulai kerja: syarat (P2H, breakdown, status, penugasan), jam terima penugasan per sesi, status Operasi,
 // P2H lolos = Standby S06, dan rute perintah yang masih berlaku. Redis, ops/sim, dan cookie di-mock; sesi dan
-// penugasan ke DB lokal lewat withRollback (butuh `make infra && make seed`).
+// penugasan ke DB lokal lewat withFleetRollback (butuh `make infra && make seed`).
 import { type Db, unitMaxHm } from '@fms/db'
-import { dbReady, withRollback } from '@fms/db/test-db'
+import { dbReady, withFleetRollback } from '@fms/db/test-db'
 import { KEYS, type SimCommand } from '@fms/shared'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -130,7 +130,7 @@ describe.skipIf(skip)('start-work (DB sungguhan)', () => {
   }
 
   it('sukses dari Standby S06: jam terima tercatat, status Operasi, papan diberi tahu', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       const t = await seed(sql)
       setLive('DT-103', 'standby', 'S06')
       const r = await startWork(t)
@@ -151,7 +151,7 @@ describe.skipIf(skip)('start-work (DB sungguhan)', () => {
   })
 
   it('diketuk dua kali: jam terima tetap yang pertama', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       const t = await seed(sql)
       setLive('DT-103', 'standby', 'S06')
       await startWork(t)
@@ -162,7 +162,7 @@ describe.skipIf(skip)('start-work (DB sungguhan)', () => {
   })
 
   it('P2H belum dikirim: 409 P2H_REQUIRED tanpa publish', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       const t = await seed(sql, { p2h: null })
       setLive('DT-103', 'standby', 'S04')
       await expect(startWork(t)).rejects.toMatchObject({
@@ -176,7 +176,7 @@ describe.skipIf(skip)('start-work (DB sungguhan)', () => {
   })
 
   it('breakdown terbuka: 409 UNIT_BREAKDOWN', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       const t = await seed(sql)
       setLive('DT-103', 'breakdown', 'B01')
       openBreakdown.mockResolvedValue(4)
@@ -186,7 +186,7 @@ describe.skipIf(skip)('start-work (DB sungguhan)', () => {
   })
 
   it('sudah Operasi: 409 ALREADY_OPERATING', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       const t = await seed(sql)
       setLive('DT-103', 'operating', null)
       await expect(startWork(t)).rejects.toMatchObject({ status: 409, code: 'ALREADY_OPERATING' })
@@ -194,7 +194,7 @@ describe.skipIf(skip)('start-work (DB sungguhan)', () => {
   })
 
   it('tanpa penugasan (DT-305): 409 NO_ASSIGNMENT', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       const t = await seed(sql, { unitId: 'DT-305', fleetId: null })
       setLive('DT-305', 'standby', 'S06')
       await expect(startWork(t)).rejects.toMatchObject({
@@ -207,7 +207,7 @@ describe.skipIf(skip)('start-work (DB sungguhan)', () => {
   })
 
   it('P2H pernah ada X lalu breakdown selesai: boleh mulai tanpa P2H ulang', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       const t = await seed(sql, { p2h: { failed: ['oil'] } })
       setLive('DT-103', 'standby', 'S06')
       const r = await startWork(t)
@@ -216,7 +216,7 @@ describe.skipIf(skip)('start-work (DB sungguhan)', () => {
   })
 
   it('setStatus Operasi dari S06 = Mulai kerja (jam terima tercatat)', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       const t = await seed(sql)
       setLive('DT-103', 'standby', 'S06')
       await setStatus(t, 'operating', null)
@@ -226,7 +226,7 @@ describe.skipIf(skip)('start-work (DB sungguhan)', () => {
   })
 
   it('setStatus Operasi dari Standby S12: status Operasi dan penugasan juga diterima', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       const t = await seed(sql)
       setLive('DT-103', 'standby', 'S12')
       await setStatus(t, 'operating', null)
@@ -236,7 +236,7 @@ describe.skipIf(skip)('start-work (DB sungguhan)', () => {
   })
 
   it('setStatus Operasi dari Delay tanpa P2H: 409 P2H_REQUIRED tanpa publish', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       const t = await seed(sql, { p2h: null })
       setLive('DT-103', 'delay', 'D01')
       await expect(setStatus(t, 'operating', null)).rejects.toMatchObject({
@@ -248,7 +248,7 @@ describe.skipIf(skip)('start-work (DB sungguhan)', () => {
   })
 
   it('setStatus Operasi dari Delay tanpa penugasan: 409 NO_ASSIGNMENT', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       const t = await seed(sql, { unitId: 'DT-305', fleetId: null })
       setLive('DT-305', 'delay', 'D01')
       await expect(setStatus(t, 'operating', null)).rejects.toMatchObject({ code: 'NO_ASSIGNMENT' })
@@ -256,7 +256,7 @@ describe.skipIf(skip)('start-work (DB sungguhan)', () => {
   })
 
   it('setStatus Operasi dari Delay setelah P2H: Operasi', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       const t = await seed(sql)
       setLive('DT-103', 'delay', 'D01')
       await setStatus(t, 'operating', null)
@@ -265,7 +265,7 @@ describe.skipIf(skip)('start-work (DB sungguhan)', () => {
   })
 
   it('setStatus Operasi saat sudah Operasi: tidak ada yang berubah', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       const t = await seed(sql)
       setLive('DT-103', 'operating', null)
       expect(await setStatus(t, 'operating', null)).toMatchObject({ status: 'operating', reasonCode: null })
@@ -274,7 +274,7 @@ describe.skipIf(skip)('start-work (DB sungguhan)', () => {
   })
 
   it('P2H dikirim ulang setelah sudah ada: jawaban sama, HM dan status tidak berubah', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       const t = await seed(sql)
       // telemetri sudah naik: kirim ulang tetap tidak menimpa HM awal yang tersimpan
       liveByKey.set(
@@ -296,7 +296,7 @@ describe.skipIf(skip)('start-work (DB sungguhan)', () => {
   })
 
   it('P2H tidak lolos dikirim ulang: breakdown yang sama, tidak dibuat lagi', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       const t = await seed(sql, { p2h: { failed: ['oil'] } })
       openBreakdown.mockResolvedValue(4)
       expect(await p2h(t, { oil: false }, { oil: 'bocor' })).toEqual({
@@ -310,7 +310,7 @@ describe.skipIf(skip)('start-work (DB sungguhan)', () => {
   })
 
   it('P2H dua kali bersamaan: cuma satu yang menyimpan dan mengubah status', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       const t = await seed(sql, { p2h: null })
       await withTemplate(sql)
       const ans = { a: true, b: true }
@@ -322,7 +322,7 @@ describe.skipIf(skip)('start-work (DB sungguhan)', () => {
   })
 
   it('P2H: jawaban harus pas dengan template kelas unit (kurang atau kunci asing ditolak)', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       const t = await seed(sql, { p2h: null })
       await withTemplate(sql)
       await expect(p2h(t, { a: true }, {})).rejects.toMatchObject({ status: 400 })
@@ -332,7 +332,7 @@ describe.skipIf(skip)('start-work (DB sungguhan)', () => {
   })
 
   it('P2H poin X kode A (non-stop): lolos dengan peringatan, snapshot label dan kode tersimpan', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       const t = await seed(sql, { p2h: null })
       await withTemplate(sql)
       const r = await p2h(t, { a: true, b: false }, { b: 'lampu mati' })
@@ -352,7 +352,7 @@ describe.skipIf(skip)('start-work (DB sungguhan)', () => {
   })
 
   it('P2H poin X kode AA (stop): tidak lolos, unit breakdown', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       const t = await seed(sql, { p2h: null })
       await withTemplate(sql)
       openBreakdown.mockResolvedValue(4)
@@ -363,7 +363,7 @@ describe.skipIf(skip)('start-work (DB sungguhan)', () => {
   })
 
   it('P2H: HM awal diambil sistem (telemetri vs HM terakhir, yang lebih besar), bukan ketikan', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       const t = await seed(sql, { p2h: null })
       await withTemplate(sql)
       // HM terakhir unit dari sesi lain (data seed) ikut dibandingkan: HM tidak pernah mundur
@@ -383,7 +383,7 @@ describe.skipIf(skip)('start-work (DB sungguhan)', () => {
   })
 
   it('P2H: HM awal ketikan operator menggantikan HM sistem, sumber operator (Abel 16 Des)', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       const t = await seed(sql, { p2h: null })
       await withTemplate(sql)
       const prev = (await unitMaxHm(sql, { unitId: 'DT-103', excludeSessionId: t.sessionId })) ?? 0
@@ -397,7 +397,7 @@ describe.skipIf(skip)('start-work (DB sungguhan)', () => {
   })
 
   it('P2H: HM awal ketikan di bawah HM terakhir unit ditolak 400, P2H tidak tersimpan', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       const t = await seed(sql, { p2h: null })
       await withTemplate(sql)
       const prev = await unitMaxHm(sql, { unitId: 'DT-103', excludeSessionId: t.sessionId })
@@ -412,7 +412,7 @@ describe.skipIf(skip)('start-work (DB sungguhan)', () => {
   })
 
   it('P2H lolos: Standby S06, bukan Operasi', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       const t = await seed(sql, { p2h: null })
       await withTemplate(sql)
       const r = await p2h(t, { a: true, b: true }, {})
@@ -428,7 +428,7 @@ describe.skipIf(skip)('start-work (DB sungguhan)', () => {
   })
 
   it('P2H lolos saat breakdown terbuka: status tidak diubah', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       const t = await seed(sql, { p2h: null })
       await withTemplate(sql)
       openBreakdown.mockResolvedValue(4)
@@ -438,7 +438,7 @@ describe.skipIf(skip)('start-work (DB sungguhan)', () => {
   })
 
   it('activeOrderRoute: follow_route in_progress berlaku, completed tidak', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       current = sql
       const [o] = await sql<{ id: number }[]>`
         INSERT INTO dispatch_order (unit_id, kind, route_id, status, acknowledged_at)

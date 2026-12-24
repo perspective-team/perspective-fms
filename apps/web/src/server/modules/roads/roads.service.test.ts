@@ -1,7 +1,7 @@
-// Jalan custom dari Site Editor: gambar, pecah ruas, ubah, hapus. DB lokal di dalam withRollback
+// Jalan custom dari Site Editor: gambar, pecah ruas, ubah, hapus. DB lokal di dalam withFleetRollback
 // (butuh `make infra && make seed`); Redis dan ops/sim di-mock.
 import type { Db } from '@fms/db'
-import { dbReady, resetSeedFleetState, withRollback } from '@fms/db/test-db'
+import { dbReady, resetSeedFleetState, withFleetRollback } from '@fms/db/test-db'
 import { dist, type EdgeRef, splitEdgeRefs } from '@fms/domain'
 import { KEYS } from '@fms/shared'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
@@ -51,7 +51,7 @@ afterEach(() => {
 })
 
 async function open<T>(fn: (sql: Db) => Promise<T>): Promise<T> {
-  return withRollback(async (sql) => {
+  return withFleetRollback(async (sql) => {
     tx.current = sql
     resetRoadGraph()
     try {

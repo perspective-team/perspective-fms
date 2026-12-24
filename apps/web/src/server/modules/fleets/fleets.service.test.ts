@@ -1,7 +1,7 @@
 // Tes Setting fleet: simpan fleet + rute + perintah, pratinjau, ubah, hapus, dan penjaga excavator.
-// Redis dan ops/sim di-mock; semua query ke DB lokal di dalam withRollback (butuh `make infra && make seed`).
+// Redis dan ops/sim di-mock; semua query ke DB lokal di dalam withFleetRollback (butuh `make infra && make seed`).
 import { type Db, nextFleetId } from '@fms/db'
-import { asRootDb, dbReady, resetSeedFleetState, withRollback } from '@fms/db/test-db'
+import { asRootDb, dbReady, resetSeedFleetState, withFleetRollback } from '@fms/db/test-db'
 import { KEYS, type SimCommand } from '@fms/shared'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { liveSnapshotJson } from '@/server/test-live'
@@ -96,7 +96,7 @@ describe.skipIf(skip)('Setting fleet (DB sungguhan)', () => {
   })
 
   it('fleet baru: fleet, dua rute, percakapan, audit, pengumuman, perintah truk', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       const actor = await open(sql)
       const res = await svc.createFleet(NEW, actor)
       expect(res.id).toBe(ID)
@@ -132,7 +132,7 @@ describe.skipIf(skip)('Setting fleet (DB sungguhan)', () => {
       await push(c)
     })
     try {
-      await withRollback(async (sql) => {
+      await withFleetRollback(async (sql) => {
         const actor = await open(sql)
         const res = await svc.createFleet(NEW, actor)
         expect(res.skipped).toEqual([{ unitId: 'DT-305', reason: expect.any(String) }])
@@ -144,7 +144,7 @@ describe.skipIf(skip)('Setting fleet (DB sungguhan)', () => {
   })
 
   it('pratinjau: rute otomatis dan model truk', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       await open(sql)
       const p = await svc.previewFleet({
         loadGeofenceId: 'GF-LZ-05',
@@ -161,7 +161,7 @@ describe.skipIf(skip)('Setting fleet (DB sungguhan)', () => {
   })
 
   it('ubah truk saja: rute dan kalibrasi tetap, truk dilepas', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       const actor = await open(sql)
       await svc.createFleet(NEW, actor)
       await assign(sql, 'DT-305', ID)
@@ -182,7 +182,7 @@ describe.skipIf(skip)('Setting fleet (DB sungguhan)', () => {
   })
 
   it('ubah titik buang fleet aktif bertruk: konfirmasi dulu, lalu rute baru + perintah penyegaran', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       const actor = await open(sql)
       await expect(
         svc.updateFleet('F2', { dumpGeofenceId: 'GF-DZ-T2', confirmRouteChange: false }, actor),
@@ -202,7 +202,7 @@ describe.skipIf(skip)('Setting fleet (DB sungguhan)', () => {
   })
 
   it('front dipakai fleet aktif lain ditolak, juga saat mengaktifkan fleet lama', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       const actor = await open(sql)
       await expect(
         svc.createFleet(
@@ -231,7 +231,7 @@ describe.skipIf(skip)('Setting fleet (DB sungguhan)', () => {
   })
 
   it('titik buang tidak terhubung ke jalan: 422 tanpa menulis apa pun', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       const actor = await open(sql)
       await sql`INSERT INTO road_node (id, kind, name, geom) VALUES ('ZZ01', 'dump_point', 'Pulau', ST_SetSRID(ST_MakePoint(116.81, -0.649), 4326))`
       await sql`
@@ -248,7 +248,7 @@ describe.skipIf(skip)('Setting fleet (DB sungguhan)', () => {
   })
 
   it('hapus: fleet terpakai dan fleet bawaan ditolak, fleet baru kosong terhapus', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       const actor = await open(sql)
       await expect(svc.deleteFleet('F1', actor)).rejects.toMatchObject({ status: 409, code: 'FLEET_IN_USE' })
       await expect(svc.deleteFleet('F5', actor)).rejects.toMatchObject({ status: 409, code: 'FLEET_IN_USE' })
@@ -271,7 +271,7 @@ describe.skipIf(skip)('Setting fleet (DB sungguhan)', () => {
     ws.addRow(['Fleet EX-01', 'GF-LZ-01', 'COAL', 'GF-DZ-ROM', '', 'Ya'])
     ws.addRow(['Fleet Bentrok', 'Area Front EX-02', 'OB', 'GF-DZ-B1', '', 'Ya'])
     const file = (await wb.xlsx.writeBuffer()) as ArrayBuffer
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       const actor = await open(sql)
       const p = await svc.previewFleetImport(file)
       expect(p.summary).toEqual({ new: 1, skip: 1, error: 1 })
@@ -317,7 +317,7 @@ describe.skipIf(skip)('Setting fleet (DB sungguhan)', () => {
   }, 30_000)
 
   it('waktu muat front diubah: kalibrasi fleet dihitung ulang tanpa perintah ke truk', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       const actor = await open(sql)
       const [before] = await sql<{ calibration: { load_min: number; cycle_time_min_no_queue: number } }[]>`
         SELECT calibration FROM fleet WHERE id = 'F1'`
@@ -335,7 +335,7 @@ describe.skipIf(skip)('Setting fleet (DB sungguhan)', () => {
   })
 
   it('data editor: kartu fleet dan pilihan', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       await open(sql)
       const s = await svc.fleetSetting()
       expect(s.fleets[0]?.isActive).toBe(true)

@@ -1,7 +1,7 @@
-// Tes integrasi rollup jejak (#27): butuh DB lokal yang sudah dimigrasi dan di-seed. Semua di dalam withRollback.
+// Tes integrasi rollup jejak (#27): butuh DB lokal yang sudah dimigrasi dan di-seed. Semua di dalam withFleetRollback.
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { Db } from '../client'
-import { dbReady, withRollback } from '../test-db'
+import { dbReady, withFleetRollback } from '../test-db'
 import { refreshTrailHourly, trailSegments } from './trail'
 
 const ready = await dbReady()
@@ -39,7 +39,7 @@ describe.skipIf(skip)('trail_hourly', () => {
   })
 
   it('jejak dari rollup + pinggir mentah sama persis dengan hitung mentah', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       await seed(sql)
       const from = at(-3500)
       const to = at(7300)
@@ -108,7 +108,7 @@ describe.skipIf(skip)('trail_hourly', () => {
     const X0 = 1169000
     const Y0 = -7000
     const deg = (x: number, y: number) => [(X0 + x) / 1e4, (Y0 + y) / 1e4] as const
-    const rows = await withRollback(async (tx) => {
+    const rows = await withFleetRollback(async (tx) => {
       const pt = (x: number, y: number) =>
         tx`ST_SetSRID(ST_MakePoint(${deg(x, y)[0]}, ${deg(x, y)[1]}), 4326)`
       await tx`INSERT INTO road_node (id, kind, name, geom) VALUES

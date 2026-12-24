@@ -1,7 +1,7 @@
-// Tes CRUD Master Data (unit, operator, kode delay, pesan cepat). DB lokal lewat withRollback
+// Tes CRUD Master Data (unit, operator, kode delay, pesan cepat). DB lokal lewat withFleetRollback
 // (butuh `make migrate` + seed); tidak ada yang tersisa sesudah tes.
 import type { Db } from '@fms/db'
-import { dbReady, withRollback } from '@fms/db/test-db'
+import { dbReady, withFleetRollback } from '@fms/db/test-db'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 
 vi.mock('server-only', () => ({}))
@@ -22,7 +22,7 @@ const skip = !ready && Boolean(process.env.CI)
 const ACTOR = 'admin'
 
 async function open<T>(fn: (sql: Db) => Promise<T>): Promise<T> {
-  return withRollback(async (sql) => {
+  return withFleetRollback(async (sql) => {
     bindTx(sql)
     try {
       return await fn(sql)

@@ -1,7 +1,7 @@
 // Tes Demo reset setelah dispatcher mengubah fleet: F1 sampai F5 kembali seperti seed, fleet buatan nonaktif.
-// Redis dan ops/sim di-mock; semua query ke DB lokal di dalam withRollback (butuh `make infra && make seed`).
+// Redis dan ops/sim di-mock; semua query ke DB lokal di dalam withFleetRollback (butuh `make infra && make seed`).
 import { type Db, nextFleetId } from '@fms/db'
-import { asRootDb, dbReady, resetSeedFleetState, withRollback } from '@fms/db/test-db'
+import { asRootDb, dbReady, resetSeedFleetState, withFleetRollback } from '@fms/db/test-db'
 import { KEYS, type SimCommand } from '@fms/shared'
 import { masterFiles } from '@fms/shared/master'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -59,7 +59,7 @@ describe.skipIf(skip)('Demo reset dengan fleet buatan dispatcher', () => {
   })
 
   it('reset mengembalikan F1 sampai F5, fleet buatan nonaktif, skenario SCN-06 jalan lagi', async () => {
-    await withRollback(async (sql) => {
+    await withFleetRollback(async (sql) => {
       current = sql
       await resetSeedFleetState(sql)
       const expected = await nextFleetId(sql)
