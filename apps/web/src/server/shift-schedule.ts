@@ -1,11 +1,11 @@
 import 'server-only'
-import { applySiteProfile, loadShiftSchedule, loadSiteProfileId } from '@fms/db'
-import { currentShiftSchedule, type ShiftSchedule, setShiftSchedule } from '@fms/domain'
+import { loadShiftSchedule } from '@fms/db'
+import { INITIAL_SCHEDULE, type ShiftSchedule, setShiftScheduleResolver } from '@fms/domain'
 import { KEYS } from '@fms/shared'
-import { fallbackSiteProfile } from '@fms/shared/config'
 import { db } from '@/server/db'
 import { logger } from '@/server/logger'
 import { redis } from '@/server/redis'
+import { perSite } from '@/server/site-context'
 
 /** Redis tidak tersedia: jadwal shift dimuat ulang dari DB paling lama tiap 30 detik. */
 export const SHIFT_FALLBACK_MS = 30_000
@@ -15,10 +15,10 @@ const VERSION_TIMEOUT_MS = 300
 /** `version: undefined` = dimuat saat Redis tidak tersedia. */
 type Cache = { schedule: ShiftSchedule; version: string | null | undefined; loadedAt: number }
 
-const g = globalThis as unknown as {
-  __fmsShiftCache?: Cache | null
-  __fmsShiftLoading?: Promise<ShiftSchedule> | null
-}
+type Slot = { active: ShiftSchedule; cache: Cache | null; loading: Promise<ShiftSchedule> | null }
+
+const slotOf = perSite<Slot>('shift', () => ({ active: INITIAL_SCHEDULE, cache: null, loading: null }))
+setShiftScheduleResolver(() => slotOf().active)
 
 const UNAVAILABLE = Symbol('unavailable')
 
@@ -41,50 +41,51 @@ async function readVersion(): Promise<string | null | typeof UNAVAILABLE> {
   }
 }
 
-function needsReload(cache: Cache | null | undefined, v: string | null | typeof UNAVAILABLE): boolean {
+function needsReload(cache: Cache | null, v: string | null | typeof UNAVAILABLE): boolean {
   if (!cache) return true
   if (v === UNAVAILABLE) return Date.now() - cache.loadedAt >= SHIFT_FALLBACK_MS
   return cache.version === undefined || cache.version !== v
 }
 
 /**
- * Pasang jadwal shift + profil site terbaru di proses web (`setShiftSchedule`, `applySiteProfile`) lewat cache
- * per proses. Tiap panggilan
- * mengecek versi di Redis (`KEYS.shiftScheduleVersion`, dinaikkan tiap simpan/batal/seed); DB cuma dibaca
- * kalau versinya berubah. Tidak pernah throw: DB gagal = jadwal yang sudah ada tetap dipakai.
+ * Pasang jadwal shift terbaru untuk site request ini lewat cache per site. Tiap panggilan mengecek versi di Redis
+ * (`KEYS.shiftScheduleVersion`, dinaikkan tiap simpan/batal/seed); DB cuma dibaca kalau versinya berubah.
+ * Tidak pernah throw karena DB: DB gagal = jadwal yang sudah ada tetap dipakai.
  */
 export async function syncShiftSchedule(): Promise<ShiftSchedule> {
+  const slot = slotOf()
   const v = await readVersion()
-  const cache = g.__fmsShiftCache
+  const cache = slot.cache
   if (cache && !needsReload(cache, v)) {
-    setShiftSchedule(cache.schedule)
+    slot.active = cache.schedule
     return cache.schedule
   }
-  if (g.__fmsShiftLoading) return g.__fmsShiftLoading
+  if (slot.loading) return slot.loading
 
   const loading = (async () => {
     try {
-      // profil site (zona waktu site, data master/peta) dimuat bersama jadwal: jam shift ditafsirkan di zona
-      // itu, dan seed (termasuk ganti profil) selalu menaikkan versi jadwal
-      const [schedule, profile] = await Promise.all([loadShiftSchedule(db()), loadSiteProfileId(db())])
-      applySiteProfile(profile ?? fallbackSiteProfile())
-      g.__fmsShiftCache = { schedule, version: v === UNAVAILABLE ? undefined : v, loadedAt: Date.now() }
-      setShiftSchedule(schedule)
+      const schedule = await loadShiftSchedule(db())
+      slot.cache = { schedule, version: v === UNAVAILABLE ? undefined : v, loadedAt: Date.now() }
+      slot.active = schedule
       return schedule
     } catch (err) {
       logger.warn({ err }, 'jadwal shift gagal dimuat ulang, pakai jadwal lama')
-      const fallback = cache?.schedule ?? currentShiftSchedule()
-      setShiftSchedule(fallback)
-      return fallback
+      if (cache) slot.active = cache.schedule
+      return slot.active
     } finally {
-      g.__fmsShiftLoading = null
+      slot.loading = null
     }
   })()
-  g.__fmsShiftLoading = loading
+  slot.loading = loading
   return loading
 }
 
-/** Buang cache jadwal proses ini (dipanggil setelah simpan/batal). */
+/** Pasang jadwal yang baru disimpan untuk site ini, tanpa menunggu `syncShiftSchedule` berikutnya. */
+export function setSiteSchedule(s: ShiftSchedule): void {
+  slotOf().active = s
+}
+
+/** Buang cache jadwal site ini (dipanggil setelah simpan/batal). */
 export function invalidateShiftSchedule(): void {
-  g.__fmsShiftCache = null
+  slotOf().cache = null
 }

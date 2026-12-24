@@ -7,17 +7,19 @@ import { afterCommit } from '../../after-commit'
 import { db } from '../../db'
 import { AppError } from '../../http'
 import { publishOps, publishUi } from '../../ops'
+import { perSite } from '../../site-context'
 import { siteNow } from '../units/units.controller'
 import * as repo from './settings.repository'
 import type { SaveSettingsInput } from './settings.schema'
 
-let cache: { at: number; cfg: SiteConfig } | null = null
+const slotOf = perSite('settings', () => ({ cache: null as { at: number; cfg: SiteConfig } | null }))
 
-/** site.json + override Pengaturan. Di-cache 10 detik (dipakai laporan & API lain). */
+/** site.json + override Pengaturan. Di-cache 10 detik per site (dipakai laporan & API lain). */
 export async function effectiveConfig(): Promise<SiteConfig> {
-  if (cache && Date.now() - cache.at < 10_000) return cache.cfg
+  const slot = slotOf()
+  if (slot.cache && Date.now() - slot.cache.at < 10_000) return slot.cache.cfg
   const cfg = applySettings(loadSiteConfig(), await repo.load())
-  cache = { at: Date.now(), cfg }
+  slot.cache = { at: Date.now(), cfg }
   return cfg
 }
 
@@ -60,6 +62,7 @@ export async function get() {
 
 /** Simpan override (yang sama dengan default dibuang), lalu worker memuat ulang tanpa restart. */
 export async function save(input: SaveSettingsInput, actor: string) {
+  const slot = slotOf()
   const base = loadSiteConfig()
   const strip = <T extends Record<string, unknown>>(o: T | undefined, d: Record<string, unknown>) => {
     const out: Record<string, unknown> = {}
@@ -91,7 +94,7 @@ export async function save(input: SaveSettingsInput, actor: string) {
     await repo.updateTargetsFrom(tx, shift.shiftDate, shift.code, perShift)
     await repo.audit(tx, actor, { rules, targets })
   })
-  cache = null
+  slot.cache = null
   await afterCommit('kabar pengaturan', async () => {
     await publishOps({ type: 'rules_changed', ts: now.toISOString(), actor })
     await publishUi({ type: 'site_changed', data: { kind: 'rules' } })

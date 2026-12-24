@@ -17,9 +17,14 @@ const SA = [...INITIAL_SCHEDULE, plan.version]
 afterEach(() => setShiftSchedule(INITIAL_SCHEDULE))
 
 describe('applyClientSchedule', () => {
-  it('di server (SSR) penahan proses tidak diubah', () => {
-    applyClientSchedule(scheduleToWire(SA), false)
-    expect(currentShiftSchedule()).toBe(INITIAL_SCHEDULE)
+  it('SSR memasang jadwal tiap render, juga kalau wire-nya sama', () => {
+    const wire = scheduleToWire(SA)
+    applyClientSchedule(wire, false)
+    expect(currentShiftSchedule()).toHaveLength(2)
+    // render lain (site lain) memasang jadwalnya sendiri di antaranya
+    setShiftSchedule(INITIAL_SCHEDULE)
+    applyClientSchedule(wire, false)
+    expect(currentShiftSchedule()).toHaveLength(2)
   })
 
   it('di browser jadwal dipasang', () => {

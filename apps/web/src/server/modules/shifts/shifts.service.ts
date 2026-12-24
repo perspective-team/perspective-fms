@@ -7,7 +7,6 @@ import {
   type ShiftScheduleVersion,
   scheduleStatus,
   scheduleToWire,
-  setShiftSchedule,
   shiftAtIn,
   trimSchedule,
   versionToWire,
@@ -27,7 +26,7 @@ import { AppError } from '../../http'
 import { logger } from '../../logger'
 import { publishOps, publishUi, sendSim } from '../../ops'
 import { redis } from '../../redis'
-import { invalidateShiftSchedule, syncShiftSchedule } from '../../shift-schedule'
+import { invalidateShiftSchedule, setSiteSchedule, syncShiftSchedule } from '../../shift-schedule'
 import { siteNow } from '../units/units.controller'
 import * as repo from './shifts.repository'
 import type { SaveShiftChangeInput } from './shifts.schema'
@@ -209,7 +208,7 @@ async function afterChange(sql: Db, now: Date, actor: string): Promise<void> {
   )
   await notify(() => sendSim({ cmd: 'shift_schedule' }), 'kirim ke simulator')
   await notify(() => publishUi({ type: 'site_changed', data: { kind: 'shifts' } }), 'kirim event')
-  setShiftSchedule(s)
+  setSiteSchedule(s)
 }
 
 /** Jadwal untuk browser: versi yang berlaku sekarang + sesudahnya. */

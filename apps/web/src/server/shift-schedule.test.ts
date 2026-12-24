@@ -1,12 +1,4 @@
-import {
-  currentShiftSchedule,
-  INITIAL_SCHEDULE,
-  SCHEDULE_ORIGIN,
-  type ShiftSchedule,
-  setShiftSchedule,
-  siteTimeZone,
-} from '@fms/domain'
-import { activeSiteProfile } from '@fms/shared/config'
+import { currentShiftSchedule, INITIAL_SCHEDULE, SCHEDULE_ORIGIN, type ShiftSchedule } from '@fms/domain'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('server-only', () => ({}))
@@ -24,10 +16,11 @@ const loadShiftSchedule = vi.fn()
 vi.mock('@fms/db', async (orig) => ({
   ...(await orig<object>()),
   loadShiftSchedule,
-  loadSiteProfileId: async () => null,
 }))
 
-const { syncShiftSchedule, invalidateShiftSchedule, SHIFT_FALLBACK_MS } = await import('./shift-schedule')
+const { syncShiftSchedule, invalidateShiftSchedule, setSiteSchedule, SHIFT_FALLBACK_MS } = await import(
+  './shift-schedule'
+)
 
 const S1: ShiftSchedule = [
   {
@@ -52,10 +45,9 @@ const S2: ShiftSchedule = [
 
 let version: string | null
 beforeEach(() => {
-  vi.stubEnv('FMS_SITE', 'bka')
   vi.useFakeTimers()
   invalidateShiftSchedule()
-  setShiftSchedule(INITIAL_SCHEDULE)
+  setSiteSchedule(INITIAL_SCHEDULE)
   loadShiftSchedule.mockReset()
   loadShiftSchedule.mockResolvedValue(S1)
   warn.mockReset()
@@ -65,18 +57,10 @@ beforeEach(() => {
 })
 afterEach(() => {
   vi.useRealTimers()
-  vi.unstubAllEnvs()
-  setShiftSchedule(INITIAL_SCHEDULE)
+  setSiteSchedule(INITIAL_SCHEDULE)
 })
 
 describe('syncShiftSchedule', () => {
-  it('site belum di-seed: profil dari FMS_SITE, bukan bka', async () => {
-    vi.stubEnv('FMS_SITE', 'wbn')
-    await syncShiftSchedule()
-    expect(activeSiteProfile()).toBe('wbn')
-    expect(siteTimeZone()).toBe('Asia/Jayapura')
-  })
-
   it('panggilan pertama memuat dan memasang jadwal proses', async () => {
     expect(SHIFT_FALLBACK_MS).toBe(30_000)
     expect(await syncShiftSchedule()).toBe(S1)
@@ -86,7 +70,7 @@ describe('syncShiftSchedule', () => {
 
   it('versi sama: tidak memuat lagi, jadwal tetap dipasang', async () => {
     await syncShiftSchedule()
-    setShiftSchedule(INITIAL_SCHEDULE)
+    setSiteSchedule(INITIAL_SCHEDULE)
     await syncShiftSchedule()
     expect(loadShiftSchedule).toHaveBeenCalledTimes(1)
     expect(currentShiftSchedule()).toBe(S1)

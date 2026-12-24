@@ -7,18 +7,11 @@ import {
   type SiteProfileJob,
   siteProfileJobSchema,
 } from '@fms/shared'
-import {
-  activeSiteProfile,
-  loadSiteConfig,
-  profilePath,
-  readJsonFile,
-  readRepoFile,
-} from '@fms/shared/config'
+import { loadSiteConfig, profilePath, readJsonFile, readRepoFile } from '@fms/shared/config'
 import { siteFiles } from '@fms/shared/master'
 import { tr } from '@/lib/i18n'
 import { AppError } from '../../http'
 import { redis } from '../../redis'
-import { invalidateShiftSchedule } from '../../shift-schedule'
 import * as repo from './site-profile.repository'
 
 export type SiteProfileOption = {
@@ -94,8 +87,6 @@ export function siteFile(name: string): { body: Buffer; type: string } | null {
 /** Profil aktif, pilihan profil, dan status ganti profil terakhir (dibaca ulang Pengaturan tiap 2 detik saat proses). */
 export async function status() {
   const [active, job] = await Promise.all([repo.activeProfile(), readJob()])
-  // seed baru selesai tapi proses web masih memegang profil lama: muat ulang di request berikutnya
-  if (active !== activeSiteProfile()) invalidateShiftSchedule()
   return { active, profiles: SITE_PROFILES.map(describe), job }
 }
 

@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { sealData } from 'iron-session'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
+import { TEST_SITE } from '@/server/test-site'
 
 vi.mock('server-only', () => ({}))
 const SECRET = 'tes-secret-yang-panjangnya-lebih-dari-32-karakter'
@@ -25,11 +26,10 @@ function mbtiles(path: string, tile: Uint8Array) {
 }
 
 beforeAll(async () => {
-  dir = await mkdtemp(join(tmpdir(), 'site-maps-tiles-'))
-  process.env.SITE_MAPS_DIR = dir
-  // .env laptop bisa berisi FMS_SITE (make site): file tes ada di akar folder, bukan subfolder site
-  process.env.FMS_SITE = ''
-  await mkdir(join(dir, 'tiles'))
+  const base = await mkdtemp(join(tmpdir(), 'site-maps-tiles-'))
+  process.env.SITE_MAPS_DIR = base
+  dir = join(base, TEST_SITE.id)
+  await mkdir(join(dir, 'tiles'), { recursive: true })
   mbtiles(join(dir, 'tiles', 'BM-9001.mbtiles'), TILE)
 })
 

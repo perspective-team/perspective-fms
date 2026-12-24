@@ -4,18 +4,21 @@ import { mkdir, readdir, rm, stat, statfs, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { pipeline } from 'node:stream/promises'
 import { siteMapsDir } from '@fms/shared/config'
+import { currentSite } from '../../site-context'
+
+const mapsDir = () => siteMapsDir(currentSite().id)
 
 /** Path selalu buatan server dari id (`BM-0001`), tidak pernah dari nama file user. Sama dengan `sourcePath` mapconv. */
 export const sourceFile = (id: string, kind: 'pdf' | 'tiff') =>
-  join(siteMapsDir(), 'uploads', `${id}.${kind === 'pdf' ? 'pdf' : 'tif'}`)
-export const partsDir = (id: string) => join(siteMapsDir(), 'uploads', id)
-export const tilesFile = (id: string) => join(siteMapsDir(), 'tiles', `${id}.mbtiles`)
+  join(mapsDir(), 'uploads', `${id}.${kind === 'pdf' ? 'pdf' : 'tif'}`)
+export const partsDir = (id: string) => join(mapsDir(), 'uploads', id)
+export const tilesFile = (id: string) => join(mapsDir(), 'tiles', `${id}.mbtiles`)
 
 export const hasTiles = (id: string) => existsSync(tilesFile(id))
 
 /** Sisa ruang volume peta (byte). */
 export async function freeBytes(): Promise<number> {
-  const dir = siteMapsDir()
+  const dir = mapsDir()
   await mkdir(dir, { recursive: true })
   const s = await statfs(dir)
   return s.bavail * s.bsize

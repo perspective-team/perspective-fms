@@ -2,7 +2,7 @@
 // dan perintah sim di-mock; DB lokal lewat withRollback (butuh `make migrate && pnpm seed`).
 import type { Db, DbTx } from '@fms/db'
 import { dbReady, withRollback } from '@fms/db/test-db'
-import { currentShiftSchedule, INITIAL_SCHEDULE, setShiftSchedule } from '@fms/domain'
+import { currentShiftSchedule, INITIAL_SCHEDULE } from '@fms/domain'
 import { KEYS, type SimCommand, shiftScheduleWireSchema } from '@fms/shared'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -47,6 +47,7 @@ vi.mock('@/server/ops', () => ({
 }))
 
 const service = await import('./shifts.service')
+const { setSiteSchedule } = await import('@/server/shift-schedule')
 
 const ready = await dbReady()
 const skip = !ready && Boolean(process.env.CI)
@@ -93,7 +94,7 @@ beforeEach(() => {
   redisMock.incr.mockClear()
 })
 
-afterEach(() => setShiftSchedule(INITIAL_SCHEDULE))
+afterEach(() => setSiteSchedule(INITIAL_SCHEDULE))
 
 describe.skipIf(skip)('jam shift (DB sungguhan)', () => {
   beforeAll(() => {

@@ -67,12 +67,6 @@ describe('nilai per proses di server', () => {
     'server/redis.ts',
     'server/site-context.ts',
   ]
-  /** Dibereskan di Task 3 (cache per site), lalu daftar ini dihapus. */
-  const TEMPORARY = [
-    'server/modules/routes/road-graph.ts',
-    'server/modules/settings/settings.service.ts',
-    'server/shift-schedule.ts',
-  ]
 
   it('cuma ada di daftar izin', () => {
     const found = files('server').filter(
@@ -80,6 +74,6 @@ describe('nilai per proses di server', () => {
         !/\/test-[^/]+\.ts$/.test(f) &&
         /^(?:export )?(?:let |(?:const|var) [^\n]*(?:new (?:Weak)?Map\b|globalThis))/m.test(read(f)),
     )
-    expect(found.filter((f) => ![...ALLOWED, ...TEMPORARY].includes(f))).toEqual([])
+    expect(found.filter((f) => !ALLOWED.includes(f))).toEqual([])
   })
 })
