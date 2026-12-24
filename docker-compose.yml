@@ -11,8 +11,9 @@ x-app-env: &app-env
   FMS_DB_NAME: ${FMS_DB_NAME:-fms_app}
   # password site aktif: mapconv tidak memuat .env
   FMS_DB_PASSWORD: ${FMS_DB_PASSWORD:-}
-  # password superuser tidak ikut masuk lewat env_file
+  # password superuser tidak ikut masuk lewat env_file. DATABASE_URL masih ada di .env lama
   POSTGRES_PASSWORD: ""
+  DATABASE_URL: ""
   FMS_SITE: ${FMS_SITE:-}
   # merek (nama + logo) di data/brands; kosong = brand.profile site.json, lalu btp
   FMS_BRAND: ${FMS_BRAND:-}
