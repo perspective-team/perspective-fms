@@ -1,12 +1,12 @@
 // Tes integrasi: butuh DB lokal yang sudah dimigrasi dan di-seed. Semua data uji di dalam withFleetRollback.
-import { applySiteProfile, insertFleet, loadFleetWorld, nextFleetId } from '@fms/db'
+import { applySiteProfile, insertFleet, loadFleetWorld, nextFleetId, SiteRedisError } from '@fms/db'
 import { dbReady, resetSeedFleetState, testDbUrl, withFleetRollback, withRollback } from '@fms/db/test-db'
 import type { FleetCalibration } from '@fms/shared'
 import { readJsonFile } from '@fms/shared/config'
 import pino from 'pino'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { SimEngine } from './engine'
-import { createFleetSource, loadInitialFleetData } from './fleet-source'
+import { createFleetSource, loadInitialFleetData, watchSite } from './fleet-source'
 import { loadWorld } from './world'
 
 const ready = await dbReady()
@@ -99,6 +99,21 @@ describe.skipIf(skip)('sumber fleet simulator', () => {
 
 describe('database mati', () => {
   afterEach(() => applySiteProfile('bka'))
+
+  it('database hidup lagi dan nomornya terbukti salah: dilaporkan sekali, lalu berhenti mengecek', async () => {
+    const wrong = new SiteRedisError('salah')
+    const verify = vi.fn().mockResolvedValueOnce(false).mockRejectedValue(wrong)
+    const onMismatch = vi.fn()
+    const stop = watchSite({ verified: false, verify }, onMismatch, 1)
+    try {
+      await vi.waitFor(() => expect(onMismatch).toHaveBeenCalledWith(wrong))
+      await new Promise((r) => setTimeout(r, 30))
+      expect(onMismatch).toHaveBeenCalledTimes(1)
+      expect(verify.mock.calls).toEqual([[{ tries: 1 }], [{ tries: 1 }]])
+    } finally {
+      stop()
+    }
+  })
 
   it('simulator lanjut dengan file milik site-nya, bukan bka', async () => {
     applySiteProfile('mbma')

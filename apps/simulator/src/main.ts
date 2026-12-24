@@ -12,7 +12,7 @@ import { installShutdown } from '@fms/shared/runtime'
 import pino from 'pino'
 import { loadConfig } from './config'
 import { SimEngine } from './engine'
-import { createFleetSource, loadInitialFleetData } from './fleet-source'
+import { createFleetSource, loadInitialFleetData, watchSite } from './fleet-source'
 import { Publisher } from './publisher'
 import { readSimSchedule, waitForSiteProfileSeed } from './schedule'
 import { loadWorld } from './world'
@@ -26,6 +26,12 @@ const WARMUP_CHUNK_S = 60
 const MAX_LAG = 60_000
 /** Akhir warm-up yang dikirim dengan jeda sampel normal (sebelumnya `WARMUP_EMIT_INTERVAL_S`). */
 const WARMUP_DENSE_MS = 15 * 60_000
+
+/** Langsung keluar: shutdown biasa masih menulis snapshot ke nomor Redis yang salah. */
+function refuse(err: unknown): never {
+  log.fatal({ err }, 'nomor Redis bukan milik site ini, simulator berhenti')
+  process.exit(1)
+}
 
 async function main() {
   const site = processSite()
@@ -41,6 +47,7 @@ async function main() {
   const commands: SimCommand[] = []
   let running = true
   let loopTimer: NodeJS.Timeout | null = null
+  let stopWatch = () => {}
   let engine: SimEngine | null = null
   const pub = new Publisher(redis, channels)
 
@@ -58,6 +65,7 @@ async function main() {
       close: async () => {
         running = false
         if (loopTimer) clearTimeout(loopTimer)
+        stopWatch()
         await pub.flush().catch(() => {})
       },
     },
@@ -70,6 +78,7 @@ async function main() {
     return
   }
 
+  if (!dbUp) stopWatch = watchSite(fleetSource, refuse)
   // ganti profil site sedang seed ulang (worker): tunggu, jangan memuat peta/fleet yang sedang dikosongkan
   await waitForSiteProfileSeed(redis, log)
   const fleetData = await loadInitialFleetData(fleetSource, log, dbUp ? {} : { tries: 1 })
@@ -228,11 +237,7 @@ async function main() {
         await saveSnapshot()
       }
     } catch (err) {
-      if (err instanceof SiteRedisError) {
-        // langsung keluar: shutdown biasa masih menulis snapshot ke nomor Redis yang salah
-        log.fatal({ err }, 'nomor Redis bukan milik site ini, simulator berhenti')
-        process.exit(1)
-      }
+      if (err instanceof SiteRedisError) refuse(err)
       log.error({ err }, 'tick gagal')
     }
     next += 1000

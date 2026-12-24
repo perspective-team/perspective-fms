@@ -10,6 +10,8 @@ import { fleetWorldFromFiles } from './fleet-files'
 type Retry = { tries?: number; delayMs?: number }
 
 export type FleetSource = {
+  /** nomor Redis sudah pernah cocok, lewat `verify` atau `load` */
+  readonly verified: boolean
   /** Cek nomor Redis site, 10 x 3 detik. false = database tidak bisa dihubungi. Terbukti salah = `SiteRedisError`. */
   verify(opts?: Retry): Promise<boolean>
   /** null = gagal dibaca. Ikut mengecek nomor Redis: DB bisa baru nyala sesudah `verify` menyerah. */
@@ -25,11 +27,19 @@ export function createFleetSource(p: {
   log: Logger
 }): FleetSource {
   const sql: Db = createDb(p.databaseUrl, { max: 2, applicationName: 'fms-simulator', readOnly: true })
+  let verified = false
+  const check = async () => {
+    await checkSiteRedis(sql, p.site)
+    verified = true
+  }
   return {
+    get verified() {
+      return verified
+    },
     async verify({ tries = 10, delayMs = 3000 } = {}) {
       for (let i = 1; ; i++) {
         try {
-          await checkSiteRedis(sql, p.site)
+          await check()
           return true
         } catch (err) {
           if (err instanceof SiteRedisError) throw err
@@ -46,7 +56,7 @@ export function createFleetSource(p: {
     },
     async load() {
       try {
-        await checkSiteRedis(sql, p.site)
+        await check()
         return await loadFleetWorld(sql)
       } catch (err) {
         if (err instanceof SiteRedisError) throw err
@@ -55,6 +65,37 @@ export function createFleetSource(p: {
       }
     },
     close: () => sql.end({ timeout: 5 }),
+  }
+}
+
+/**
+ * Start tanpa database: cek ulang di belakang layar sampai nomor Redis terbukti cocok (berhenti sendiri) atau salah
+ * (`onMismatch`). Tidak menunggu perintah yang memuat ulang fleet, karena itu bisa tidak pernah datang.
+ */
+export function watchSite(
+  src: Pick<FleetSource, 'verified' | 'verify'>,
+  onMismatch: (err: unknown) => void,
+  everyMs = 30_000,
+): () => void {
+  let stopped = false
+  let timer: NodeJS.Timeout
+  // setTimeout berantai, bukan setInterval: percobaan yang lama tidak bertumpuk
+  const next = () => {
+    timer = setTimeout(async () => {
+      if (src.verified) return
+      try {
+        if (await src.verify({ tries: 1 })) return
+      } catch (err) {
+        onMismatch(err)
+        return
+      }
+      if (!stopped) next()
+    }, everyMs)
+  }
+  next()
+  return () => {
+    stopped = true
+    clearTimeout(timer)
   }
 }
 
