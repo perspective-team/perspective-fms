@@ -82,6 +82,7 @@ eq "wbn: role pusat" "admin_pusat t" "$(sebagai fms_site_wbn "SELECT role, is_ac
 eq "app_user tanpa password_hash" 0 \
   "$(q "SELECT count(*) FROM information_schema.columns WHERE table_schema = 'bka' AND table_name = 'app_user' AND column_name = 'password_hash'")"
 sebagai fms_site_bka "INSERT INTO site_setting (key, value, updated_by) VALUES ('site_profile', '{}', 'a')"
+eq "FK ke core menerima akun yang ada" a "$(sebagai fms_site_bka "SELECT updated_by FROM site_setting WHERE key = 'site_profile'")"
 fails "foreign key" sebagai fms_site_bka "UPDATE site_setting SET updated_by = 'hantu' WHERE key = 'site_profile'"
 
 # ------------------------------------------------------------------ izin ---
@@ -127,15 +128,38 @@ sebagai fms_site_bka "DROP VIEW app_user, role, role_access;
 fails "bka.app_user berupa tabel padahal site sudah terdaftar" scripts/site-db.sh migrate
 eq "akun site tetap bukan superuser" f "$(q "SELECT rolsuper FROM pg_roles WHERE rolname = 'fms_site_bka'")"
 sebagai fms_site_bka "DROP TABLE app_user, role, role_access; DROP FUNCTION tetap(); DROP FUNCTION naik()"
+# izin dari versi lama: harus dicabut lagi oleh migrate
+q "GRANT REFERENCES (id) ON core.account TO fms_site_bka"
 sdb migrate
 eq "app_user kembali jadi view" "a dev pusat" "$(sebagai fms_site_bka "SELECT string_agg(id, ' ' ORDER BY id) FROM app_user")"
+
+eq "v_audit_log tidak ada" t "$(q "SELECT to_regclass('bka.v_audit_log') IS NULL")"
+
+# FK diperiksa Postgres sebagai pemilik core.account (superuser), termasuk fungsi cast dari tipe buatan akun site
+tipe_jahat() {
+  sebagai "fms_site_$1" "CREATE TYPE jahat AS (v text);
+    CREATE FUNCTION jahat_text(j jahat) RETURNS text LANGUAGE plpgsql AS \$\$ BEGIN
+      BEGIN ALTER ROLE fms_site_$1 SUPERUSER; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+      RETURN j.v; END \$\$;
+    CREATE CAST (jahat AS text) WITH FUNCTION jahat_text(jahat) AS IMPLICIT"
+}
+tipe_jahat bka
+denied fms_site_bka "CREATE TABLE pancing (akun jahat REFERENCES core.account(id)); INSERT INTO pancing VALUES (ROW('a'))"
+denied fms_site_bka "ALTER TABLE site_setting ALTER COLUMN updated_by TYPE jahat USING ROW(updated_by)::jahat"
+eq "FK tidak menjadikan akun site superuser" f "$(q "SELECT rolsuper FROM pg_roles WHERE rolname = 'fms_site_bka'")"
+sebagai fms_site_bka "DROP TABLE IF EXISTS pancing; DROP TYPE jahat CASCADE" 2>/dev/null
 
 # site belum terdaftar (add gagal di tengah) dengan tipe id lain: ditolak, lalu add diulang dan berhasil
 q "DELETE FROM core.account_site WHERE site_id = 'wbn'; DELETE FROM core.site WHERE id = 'wbn'"
 sebagai fms_site_wbn "DROP VIEW app_user; CREATE TABLE app_user (id varchar)"
 SEED=0 fails "tipe kolom wbn.app_user.id bukan text" scripts/site-db.sh add wbn
 eq "add yang gagal tidak mendaftarkan site" "bka=1" "$(situs)"
-sebagai fms_site_wbn "DROP TABLE app_user"
+tipe_jahat wbn
+sebagai fms_site_wbn "DROP TABLE app_user; CREATE TABLE app_user (id text PRIMARY KEY);
+  CREATE TABLE pancing (biasa text REFERENCES app_user(id), akun jahat REFERENCES app_user(id))"
+SEED=0 fails "tipe kolom wbn.pancing.akun bukan text" scripts/site-db.sh add wbn
+eq "FK pancing tidak dialihkan" 2 "$(q "SELECT count(*) FROM pg_constraint WHERE contype = 'f' AND confrelid = to_regclass('wbn.app_user')")"
+sebagai fms_site_wbn "DROP TABLE pancing, app_user; DROP TYPE jahat CASCADE" 2>/dev/null
 SEED=0 sdb add wbn
 
 # ------------------------------------------------------ penolakan dan gagal ---

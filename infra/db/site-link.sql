@@ -21,11 +21,14 @@ BEGIN
       SELECT 1 FROM core.account a LEFT JOIN core.account_site x ON x.account_id = a.id AND x.site_id = %L
       WHERE a.id = u.id AND (a.global_role IS NOT NULL OR x.account_id IS NOT NULL))$q$, s, s) INTO missing;
     IF missing IS NOT NULL THEN RAISE EXCEPTION 'akun belum ada di core untuk site %: %', s, missing; END IF;
-    FOR r IN SELECT c.conname, c.conrelid::regclass AS tbl, a.attname
+    FOR r IN SELECT c.conname, c.conrelid::regclass AS tbl, a.attname, a.atttypid
              FROM pg_constraint c JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = c.conkey[1]
              WHERE c.contype = 'f' AND c.confrelid = to_regclass(format('%I.app_user', s))
                AND c.conrelid <> to_regclass(format('%I.role', s))
     LOOP
+      IF r.atttypid <> 'pg_catalog.text'::regtype THEN
+        RAISE EXCEPTION 'tipe kolom %.% bukan text, FK tidak dialihkan ke core', r.tbl, r.attname;
+      END IF;
       EXECUTE format('ALTER TABLE %s DROP CONSTRAINT %I, ADD CONSTRAINT %I FOREIGN KEY (%I) REFERENCES core.account(id)',
                      r.tbl, r.conname, r.conname, r.attname);
     END LOOP;
@@ -43,6 +46,8 @@ BEGIN
   EXECUTE format('CREATE OR REPLACE VIEW %I.role_access AS SELECT role_id, access_key FROM core.role_access', s);
   EXECUTE format('GRANT SELECT ON %1$I.app_user, %1$I.role, %1$I.role_access TO %2$I', s, acc);
   EXECUTE format('GRANT USAGE ON SCHEMA core TO %I', acc);
-  EXECUTE format('GRANT REFERENCES (id) ON core.account TO %I', acc);
+  -- akun site tidak boleh membuat FK sendiri ke core: pemeriksaannya jalan sebagai superuser, termasuk cast buatan
+  -- akun itu. REVOKE membersihkan izin dari versi lama. FK yang sudah ada tetap jalan tanpa izin ini
+  EXECUTE format('REVOKE REFERENCES (id) ON core.account FROM %I', acc);
   EXECUTE format('GRANT EXECUTE ON FUNCTION core.purge_auth_log() TO %I', acc);
 END $$;
