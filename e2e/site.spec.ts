@@ -663,6 +663,8 @@ test.describe('Rambu', () => {
     expect(
       (await page.request.patch(s('/api/site/road-signs/RS-0001'), { data: { isActive: false } })).status(),
     ).toBe(403)
+    // tinggalkan halaman dulu: tanpa sesi ia pindah sendiri ke /login dan membatalkan goto berikutnya
+    await page.goto('about:blank')
     await page.context().clearCookies()
     await login(page, 'dispatcher')
     await page.goto('/site')

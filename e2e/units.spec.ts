@@ -201,6 +201,8 @@ test('kolom ikut hak akses', async ({ page }) => {
   await openUnits(page, 'maintenance')
   await expect(page.getByRole('columnheader', { name: 'Fuel shift' })).toBeVisible()
   await expect(page.getByRole('columnheader', { name: 'Produksi' })).toHaveCount(0)
+  // tinggalkan halaman dulu: tanpa sesi ia pindah sendiri ke /login dan membatalkan goto berikutnya
+  await page.goto('about:blank')
   await page.context().clearCookies()
   await openUnits(page, 'safety')
   await expect(page.getByRole('columnheader', { name: 'Fuel shift' })).toHaveCount(0)

@@ -7,6 +7,8 @@ const box = (page: Page) => page.getByRole('combobox', { name: 'Cari cepat' })
 
 test('keyboard: dt-103 lalu Enter membuka detail unit', async ({ page }) => {
   await login(page, 'dispatcher')
+  // jam baru muncul sesudah hydration, sebelum itu pintasan keyboard belum terpasang
+  await expect(page.locator('header').getByRole('progressbar', { name: 'Progres shift' })).toBeVisible()
   await page.keyboard.press('ControlOrMeta+k')
   await expect(dialog(page)).toBeVisible()
   await box(page).fill('dt-103')

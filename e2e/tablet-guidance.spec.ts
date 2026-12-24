@@ -24,11 +24,11 @@ test.describe('tablet pemandu arah', () => {
     try {
       await startTabletShift(page, 'DT-103')
       await waitTabletMain(page, 'Shift selesai')
-      const s = await tabletState(page)
-      expect(s.fleet?.haulSteps?.length ?? 0, 'langkah rute haul').toBeGreaterThan(0)
-      expect(s.fleet?.haulSteps.at(-1).kind).toBe('arrive')
-      expect(s.fleet?.retSteps.at(-1).kind).toBe('arrive')
-      expect(s.fleet?.haulEdges, 'ruas mentah tidak dikirim').toBeUndefined()
+      const state = await tabletState(page)
+      expect(state.fleet?.haulSteps?.length ?? 0, 'langkah rute haul').toBeGreaterThan(0)
+      expect(state.fleet?.haulSteps.at(-1).kind).toBe('arrive')
+      expect(state.fleet?.retSteps.at(-1).kind).toBe('arrive')
+      expect(state.fleet?.haulEdges, 'ruas mentah tidak dikirim').toBeUndefined()
 
       // sebelum Mulai kerja unit ditahan diam dan panel kanan berisi kartu Arahan penugasan: arahan baru tampil sesudahnya
       await page.setViewportSize({ width: 1280, height: 800 })
