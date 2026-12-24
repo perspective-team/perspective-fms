@@ -61,7 +61,10 @@ describe('selectSeedUsers', () => {
   })
 })
 
-/** Dua site uji. `uji.lama`: akun sungguhan yang aktif, dengan akses di z2 (dan z1 kalau `at` menyebutnya). */
+/**
+ * Dua site uji. `uji.lama`: akun sungguhan yang aktif, dengan akses di z2 (dan z1 kalau `at` menyebutnya).
+ * Role dipakai urut id (dispatcher lalu manager): tes hak akses mengunci core.role urut id, urutan lain = deadlock.
+ */
 async function setup(
   sql: Db,
   { active = true, demo = false, at = ['z2'] }: { active?: boolean; demo?: boolean; at?: string[] } = {},
@@ -71,7 +74,7 @@ async function setup(
   await sql`INSERT INTO core.account (id, full_name, password_hash, is_active, is_demo)
     VALUES ('uji.lama', 'Nama Lama', 'hash-lama', ${active}, ${demo})`
   for (const site of at)
-    await sql`INSERT INTO core.account_site (account_id, site_id, role_id) VALUES ('uji.lama', ${site}, 'safety')`
+    await sql`INSERT INTO core.account_site (account_id, site_id, role_id) VALUES ('uji.lama', ${site}, 'dispatcher')`
 }
 
 const lastAudit = async (sql: Db, id: string) => {
@@ -140,7 +143,7 @@ describe.skipIf(skip)('addUser (DB sungguhan)', () => {
       })
       expect(await grants(sql, 'uji.lama')).toEqual([
         { siteId: 'z1', roleId: 'manager', isActive: true },
-        { siteId: 'z2', roleId: 'safety', isActive: false },
+        { siteId: 'z2', roleId: 'dispatcher', isActive: false },
       ])
       expect(await lastAudit(sql, 'uji.lama')).toEqual({
         siteId: 'z1',
@@ -173,7 +176,7 @@ describe.skipIf(skip)('addUser (DB sungguhan)', () => {
       expect(await bcrypt.compare(p.password, a?.passwordHash ?? '')).toBe(true)
       expect(await grants(sql, 'uji.lama')).toEqual([
         { siteId: 'z1', roleId: 'manager', isActive: true },
-        { siteId: 'z2', roleId: 'safety', isActive: true },
+        { siteId: 'z2', roleId: 'dispatcher', isActive: true },
       ])
     }))
 
@@ -181,7 +184,7 @@ describe.skipIf(skip)('addUser (DB sungguhan)', () => {
     withCoreRollback(async (sql) => {
       await setup(sql, { at: ['z1', 'z2'] })
       await sql`UPDATE core.account_site SET is_active = false WHERE account_id = 'uji.lama' AND site_id = 'z2'`
-      const p = person('uji.lama', 'safety')
+      const p = person('uji.lama', 'dispatcher')
       await addUser(asRootDb(sql), 'z1', p)
       const a = await findAccount(sql, 'uji.lama')
       expect(await bcrypt.compare(p.password, a?.passwordHash ?? '')).toBe(true)
@@ -189,7 +192,7 @@ describe.skipIf(skip)('addUser (DB sungguhan)', () => {
       expect(await lastAudit(sql, 'uji.lama')).toEqual({
         siteId: 'z1',
         action: 'user_update',
-        data: { role: 'safety', name: 'Akun Uji' },
+        data: { role: 'dispatcher', name: 'Akun Uji' },
       })
     }))
 

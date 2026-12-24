@@ -62,8 +62,11 @@ describe('issueText', () => {
     expect(issueText({ roleId: 'safety', code: 'home_not_checked' })).toBe(
       'Safety: halaman awal harus menu yang dicentang.',
     )
-    expect(issueText({ roleId: 'admin', code: 'locked_key', key: 'access' })).toBe(
-      'Admin: menu Hak akses khusus developer.',
+    expect(issueText({ roleId: 'safety', code: 'locked_key', key: 'access' })).toBe(
+      'Safety: menu Hak akses khusus Admin, Admin pusat, dan Developer.',
+    )
+    expect(issueText({ roleId: 'admin', code: 'locked_key', key: 'activity' })).toBe(
+      'Admin: menu Log aktivitas khusus Developer.',
     )
     expect(issueText({ roleId: 'developer', code: 'full_access_role' })).toBe(
       'Developer selalu punya semua akses dan tidak bisa diubah.',

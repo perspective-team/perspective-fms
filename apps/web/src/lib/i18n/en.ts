@@ -130,7 +130,7 @@ export const EN: Record<string, string> = {
   'halaman awal pindah otomatis ke {0}': 'home page moves automatically to {0}',
   '{0}: pilih minimal satu menu.': '{0}: select at least one menu.',
   '{0}: halaman awal harus menu yang dicentang.': '{0}: the home page must be a checked menu.',
-  '{0}: menu {1} khusus developer.': '{0}: the {1} menu is for developers only.',
+  '{0}: menu {1} khusus {2}.': '{0}: the {1} menu is only for {2}.',
   '{0} selalu punya semua akses dan tidak bisa diubah.': '{0} always has full access and cannot be changed.',
   '{0} dikirim dua kali. Muat ulang lalu coba lagi.': '{0} was sent twice. Reload and try again.',
   'Hak akses baru saja diubah {0}. Muat ulang untuk melihat versi terbaru.':
@@ -153,8 +153,7 @@ export const EN: Record<string, string> = {
   'Halaman awal {0}': 'Home page {0}',
   '{0} untuk {1}': '{0} for {1}',
   'Developer selalu punya semua akses': 'Developers always have full access',
-  'Khusus Admin, Admin pusat, dan Developer, tidak bisa diberikan ke role lain':
-    'Admin, central admin, and developer only, cannot be given to other roles',
+  'Khusus {0}, tidak bisa diberikan ke role lain': 'Only for {0}, cannot be given to other roles',
   diizinkan: 'allowed',
   'tidak diizinkan': 'not allowed',
   diubah: 'changed',
@@ -3132,7 +3131,6 @@ export const EN: Record<string, string> = {
   'Username tidak terdaftar': 'Username not registered',
   'Password salah': 'Wrong password',
   'Akun nonaktif': 'Account inactive',
-  'Khusus developer, tidak bisa diberikan ke role lain': 'Developer only, cannot be given to other roles',
   'Diblokir sementara (terlalu banyak percobaan)': 'Temporarily blocked (too many attempts)',
   // Pengaturan > Umum > Profil site (developer)
   'Ganti profil site': 'Switch site profile',
@@ -3316,9 +3314,9 @@ export const EN: Record<string, string> = {
   'File peta': 'Map file',
   'File logo': 'Logo file',
   'Lewati animasi pembuka': 'Skip intro animation',
-  // satu database per site (Abel 21 Des)
-  'Tiap site punya database sendiri. Pindah site lewat perintah di server, data site lain tidak hilang. Cuma terlihat oleh developer.':
-    'Each site has its own database. Switch sites with a command on the server, other sites keep their data. Visible to developers only.',
+  // pindah site lewat server (Abel 21 Des)
+  'Data tiap site terpisah. Pindah site lewat perintah di server, data site lain tidak hilang. Cuma terlihat oleh developer.':
+    'Data is kept separate for each site. Switch sites with a command on the server, other sites keep their data. Visible to developers only.',
   'Ganti site sekarang lewat server supaya data site lain tidak hilang. Jalankan make site-prod SITE={0} di server.':
     'Switch sites on the server so other sites keep their data. Run make site-prod SITE={0} on the server.',
   // HM ketik lagi, terisi HM sistem (Abel 16 Des)

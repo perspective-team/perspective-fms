@@ -24,9 +24,10 @@ export async function seedAccounts(
       isDemo: password === null,
     })} ON CONFLICT DO NOTHING RETURNING id`
     created += rows.length
-    // username demo bisa sudah dipakai orang sungguhan: akun itu tidak boleh dapat akses ke site ini
+    // username demo bisa sudah dipakai orang sungguhan: akun itu tidak boleh dapat akses ke site ini.
+    // FOR SHARE: menunggu user-add yang sedang berjalan, lalu is_demo dicek ulang
     await core`INSERT INTO core.account_site (account_id, site_id, role_id)
-      SELECT id, ${siteId}, ${user.role} FROM core.account WHERE id = ${user.username} AND is_demo
+      SELECT id, ${siteId}, ${user.role} FROM core.account WHERE id = ${user.username} AND is_demo FOR SHARE
       ON CONFLICT DO NOTHING`
   }
   // akun yang sudah ada tidak butuh password dari env lagi

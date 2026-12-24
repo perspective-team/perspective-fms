@@ -1,19 +1,12 @@
 'use client'
 
-import {
-  ACCESS_GROUPS,
-  type AccessData,
-  type AccessKey,
-  accessLockedFor,
-  accessLockedTo,
-  type Role,
-} from '@fms/shared'
+import { ACCESS_GROUPS, type AccessData, type AccessKey, accessLockedFor, type Role } from '@fms/shared'
 import { CheckIcon, CircleAlert, Lock } from 'lucide-react'
 import { Checkbox as CheckboxPrimitive } from 'radix-ui'
 import { MENU_ICONS } from '@/components/shell/menu-icons'
 import { SearchSelect } from '@/components/ui/search-select'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { keyLabel, roleLabel } from '@/lib/access-text'
+import { keyLabel, lockedRoles, roleLabel } from '@/lib/access-text'
 import { tr } from '@/lib/i18n'
 import { GROUP_LABEL, PAGE_KEYS } from '@/lib/nav'
 import { cn } from '@/lib/utils'
@@ -213,9 +206,7 @@ function AccessCell({
   const lockedReason = eff.fullAccess
     ? tr('Developer selalu punya semua akses')
     : accessLockedFor(accessKey, role)
-      ? accessLockedTo(accessKey)?.includes('admin')
-        ? tr('Khusus Admin, Admin pusat, dan Developer, tidak bisa diberikan ke role lain')
-        : tr('Khusus developer, tidak bisa diberikan ke role lain')
+      ? tr('Khusus {0}, tidak bisa diberikan ke role lain', lockedRoles(accessKey))
       : null
   const checked = eff.fullAccess || eff.keys.includes(accessKey)
   const changedId = `access-changed-${role}-${accessKey}`

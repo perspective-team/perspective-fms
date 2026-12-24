@@ -1,6 +1,13 @@
 /** Teks perubahan dan masalah hak akses. Dipakai pesan server (API) dan layar Hak akses. */
 import { fmtList } from '@fms/domain'
-import { ACCESS_CATALOG, type AccessIssue, type AccessKey, type Role, type RoleChange } from '@fms/shared'
+import {
+  ACCESS_CATALOG,
+  type AccessIssue,
+  type AccessKey,
+  accessLockedTo,
+  type Role,
+  type RoleChange,
+} from '@fms/shared'
 import { tr } from '@/lib/i18n'
 import { ROLE_LABEL } from '@/lib/nav'
 
@@ -12,6 +19,11 @@ export function keyLabel(key: AccessKey): string {
 
 export function roleLabel(role: Role): string {
   return ROLE_LABEL[role] ?? role
+}
+
+/** Role yang boleh memegang menu terkunci: `Admin, Admin pusat, dan Developer`. */
+export function lockedRoles(key: AccessKey): string {
+  return fmtList((accessLockedTo(key) ?? []).map(roleLabel))
 }
 
 /** `Safety: tambah Fuel, hapus Kamera; halaman awal jadi Safety` */
@@ -37,7 +49,7 @@ export function issueText(i: AccessIssue): string {
     case 'home_not_checked':
       return tr('{0}: halaman awal harus menu yang dicentang.', role)
     case 'locked_key':
-      return tr('{0}: menu {1} khusus developer.', role, i.key ? keyLabel(i.key) : '')
+      return i.key ? tr('{0}: menu {1} khusus {2}.', role, keyLabel(i.key), lockedRoles(i.key)) : role
     case 'full_access_role':
       return tr('{0} selalu punya semua akses dan tidak bisa diubah.', role)
     case 'duplicate_role':

@@ -49,12 +49,13 @@ describe.skipIf(skip)('repo core', () => {
       await addSites(sql)
       await addAccount(sql, 'uji-biasa')
       expect(await listGrants(sql, 'uji-biasa')).toEqual([])
+      // role urut id, sama dengan urutan kunci tes hak akses: urutan lain = deadlock
       await sql`INSERT INTO core.account_site (account_id, site_id, role_id, is_active) VALUES
-        ('uji-biasa', 'z1', 'safety', true), ('uji-biasa', 'z2', 'admin', false), ('uji-biasa', 'z3', 'manager', true)`
+        ('uji-biasa', 'z1', 'admin', true), ('uji-biasa', 'z2', 'manager', false), ('uji-biasa', 'z3', 'safety', true)`
       expect(await listGrants(sql, 'uji-biasa')).toEqual([
-        { siteId: 'z1', roleId: 'safety', baseRole: 'safety', isActive: true },
-        { siteId: 'z2', roleId: 'admin', baseRole: 'admin', isActive: false },
-        { siteId: 'z3', roleId: 'manager', baseRole: 'manager', isActive: false },
+        { siteId: 'z1', roleId: 'admin', baseRole: 'admin', isActive: true },
+        { siteId: 'z2', roleId: 'manager', baseRole: 'manager', isActive: false },
+        { siteId: 'z3', roleId: 'safety', baseRole: 'safety', isActive: false },
       ])
     })
   })

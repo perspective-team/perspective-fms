@@ -17,8 +17,8 @@ type ProfileOption = {
 type Status = { active: SiteProfileId; profiles: ProfileOption[]; job: SiteProfileJob | null }
 
 /**
- * Pengaturan > Umum > Profil site (cuma role developer, API juga menolak role lain). Baca saja sejak 21 Des: tiap
- * site punya database sendiri dan pindah site lewat `make site-prod SITE=..` di server (data site lain tetap),
+ * Pengaturan > Umum > Profil site (cuma role developer, API juga menolak role lain). Baca saja sejak 21 Des: data
+ * tiap site terpisah (satu schema per site) dan pindah site lewat `make site-prod SITE=..` di server (data site lain tetap),
  * bukan seed ulang dari sini yang dulu menghapus semua data.
  */
 export function SiteProfileSection() {
@@ -34,7 +34,7 @@ export function SiteProfileSection() {
         <h2 className="text-section font-semibold text-ink">{tr('Profil site')}</h2>
         <p className="text-dense text-ink-2">
           {tr(
-            'Tiap site punya database sendiri. Pindah site lewat perintah di server, data site lain tidak hilang. Cuma terlihat oleh developer.',
+            'Data tiap site terpisah. Pindah site lewat perintah di server, data site lain tidak hilang. Cuma terlihat oleh developer.',
           )}
         </p>
       </header>

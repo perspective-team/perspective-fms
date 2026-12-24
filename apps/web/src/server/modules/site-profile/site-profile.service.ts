@@ -101,8 +101,8 @@ export async function status() {
 
 /**
  * Ganti site dari aplikasi dikunci (Abel 21 Des): dulu worker seed ulang di database yang sama, jadi semua data
- * site sekarang hilang. Sekarang tiap site punya database sendiri dan pindah site lewat `make site-prod SITE=..`
- * di server (app harus dinyalakan ulang dengan database lain, yang tidak bisa dilakukan web). Perintah worker
+ * site sekarang hilang. Sekarang tiap site punya schema sendiri dan pindah site lewat `make site-prod SITE=..`
+ * di server (app harus dinyalakan ulang dengan akun database site lain, yang tidak bisa dilakukan web). Perintah worker
  * `site_profile_switch` dibiarkan untuk status lama, tapi tidak dikirim lagi.
  */
 export async function requestSwitch(profile: SiteProfileId, _actor: string): Promise<never> {
