@@ -313,8 +313,8 @@ USERS = [
     # tidak tampil di Masuk cepat; seed cuma membuatnya kalau DEVELOPER_PASSWORD diisi di .env
     {"username": "developer", "name": "Developer", "role": "developer", "title": "Developer sistem", "quick_login": False, "password_env": "DEVELOPER_PASSWORD"},
 ]
-# Default hak akses per role (sama dengan blok access-defaults di infra/db/core/20261224000000_core.sql), kunci urut katalog
-# packages/shared/src/access.ts. Developer full access, tidak punya daftar kunci.
+# Default hak akses per role (sama dengan blok access-defaults di infra/db/core/20261224000000_core.sql dan
+# 20261226010000_owner_role.sql), kunci urut katalog packages/shared/src/access.ts. Developer full access, tidak punya daftar kunci.
 ROLE_ACCESS = {
     "dispatcher": {"home": "live", "keys": ["live", "units", "overview", "alerts", "attendance", "operators", "cameras", "dispatch", "chat", "geofences", "site_editor", "maintenance", "production", "fuel", "safety", "playback", "reports", "master"]},
     "safety": {"home": "live", "keys": ["live", "units", "alerts", "attendance", "operators", "cameras", "chat", "safety", "playback", "reports"]},
@@ -323,6 +323,7 @@ ROLE_ACCESS = {
     "admin": {"home": "live", "keys": ["live", "units", "overview", "alerts", "attendance", "operators", "cameras", "dispatch", "chat", "geofences", "site_editor", "maintenance", "production", "fuel", "safety", "playback", "reports", "master", "settings", "shifts", "access"]},
     "admin_pusat": {"home": "live", "keys": ["live", "units", "overview", "alerts", "attendance", "operators", "cameras", "dispatch", "chat", "geofences", "site_editor", "maintenance", "production", "fuel", "safety", "playback", "reports", "master", "settings", "shifts", "access"]},
     "developer": {"full_access": True, "home": "live"},
+    "owner": {"home": "overview", "keys": ["live", "units", "overview", "alerts", "attendance", "operators", "cameras", "geofences", "maintenance", "production", "fuel", "safety", "playback", "reports"]},
 }
 
 # ---------------------------------------------------------------------------

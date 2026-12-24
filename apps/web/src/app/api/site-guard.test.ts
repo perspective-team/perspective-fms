@@ -185,11 +185,13 @@ describe('owner cuma melihat', () => {
 
 it('route tanpa handle() atau handleGlobal() cuma GET', () => {
   // method request dicatat di sana: di luar itu penjaga owner tidak tahu request-nya menulis
-  const bare = routes.filter((r) => !/= handle(?:Global)?\(/.test(readFileSync(r.file, 'utf8')))
-  expect(bare.map((r) => [r.path, r.methods])).toEqual([
-    ['/api/health', ['GET']],
-    ['/api/map/tiles/[id]/[z]/[x]/[y]', ['GET']],
-  ])
+  const bare = routes.flatMap((r) => {
+    const code = readFileSync(r.file, 'utf8')
+    return r.methods
+      .filter((m) => !new RegExp(`^export const ${m} = handle(?:Global)?\\(`, 'm').test(code))
+      .map((m) => `${m} ${r.path}`)
+  })
+  expect(bare).toEqual(['GET /api/health', 'GET /api/map/tiles/[id]/[z]/[x]/[y]'])
 })
 
 describe('tanpa site yang sah langsung ke handler: 404 yang sama', () => {

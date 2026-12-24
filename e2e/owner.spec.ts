@@ -54,12 +54,15 @@ test('owner melihat Alert Center dan Breakdown tanpa tombol ubah, dan bisa logou
   await expect(page.getByRole('heading', { name: 'Tindakan perbaikan' })).toBeVisible({ timeout: 60_000 })
   await expect(page.getByRole('button', { name: /^Tambah tindakan untuk/ })).toHaveCount(0)
 
-  // alert yang masih terbuka, dibuka lewat tautannya
+  // alert yang sudah selesai memang tanpa tombol, jadi harus yang belum selesai
   const alerts = await page.request.get(`/${SITE}/api/alerts`)
   expect(alerts.status()).toBe(200)
   const { items } = (await alerts.json()).data as { items: { id: number; status: string }[] }
-  const alert = items.find((a) => a.status === 'open') ?? items[0]
-  if (!alert) throw new Error('Belum ada alert di site ini. Jalankan simulator dulu.')
+  const alert = items.find((a) => !['resolved', 'dismissed'].includes(a.status))
+  if (!alert)
+    throw new Error(
+      'Tidak ada alert yang belum selesai di site ini. Jalankan simulator sampai ada alert baru.',
+    )
   await page.goto(`/${SITE}/alerts?id=${alert.id}`)
   const drawer = page.getByRole('dialog')
   await expect(drawer.getByRole('heading', { name: 'Timeline' })).toBeVisible({ timeout: 60_000 })
