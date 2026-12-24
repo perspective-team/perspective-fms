@@ -90,6 +90,7 @@ vi.mock('@fms/shared/redis', () => ({
 
 const { closeAllDb, coreDb, listSites } = await import('@fms/db')
 const { currentSite, runWithSite } = await import('./site-context')
+const { logger } = await import('./logger')
 const { db } = await import('./db')
 const { handle } = await import('./http')
 const { publishUi } = await import('./ops')
@@ -284,6 +285,11 @@ describe.skipIf(skip)('dua site bersilang di satu proses (DB sungguhan)', () => 
           incoming.run(MBMA, () => read(MBMA, i)),
         ])
         expect(failed.status).toBe(500)
+        // 22012 = pembagian nol di query yang sengaja digagalkan, bukan 500 karena sebab lain
+        expect(logger.error).toHaveBeenLastCalledWith(
+          { err: expect.objectContaining({ code: '22012' }) },
+          'unhandled error',
+        )
         expect(await fine.json()).toEqual(expected('mbma'))
       }
       expect(await (await incoming.run(WBN, () => read(WBN, 1))).json()).toEqual(expected('wbn'))

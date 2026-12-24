@@ -60,7 +60,7 @@ type ScheduleHolder = typeof globalThis & { __fmsShiftSchedule?: ShiftSchedule }
 let resolveSchedule: (() => ShiftSchedule) | null = null
 
 /**
- * Pasang jadwal aktif proses ini (web per request, worker/simulator saat berubah, browser dari API).
+ * Pasang jadwal aktif proses ini (worker dan simulator saat berubah, browser dari API). Server web memakai resolver.
  * Disimpan di `globalThis` karena Next bisa memuat modul lebih dari sekali.
  */
 export function setShiftSchedule(s: ShiftSchedule): void {

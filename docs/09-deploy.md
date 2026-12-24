@@ -35,6 +35,7 @@ Ubah di `.env` sebelum lanjut:
 | `DEMO_PANEL_ENABLED`                        | `false` kalau Demo Panel tidak boleh terbuka                                                                                                                                                                  |
 | `TRUST_PROXY`                               | `true` hanya kalau web di belakang reverse proxy sendiri (baca `X-Forwarded-For`). `false` = IP di Log aktivitas "Tidak diketahui"                                                                            |
 | `FMS_SITE`, `FMS_DB_PASSWORD*`              | jangan diisi manual: ditulis skrip (site aktif, dan password acak tiap akun database), lihat Ganti site                                                                                                       |
+| `FMS_REDIS_DB`                              | jangan diisi manual: nomor Redis site aktif, ditulis skrip bersama `FMS_SITE`                                                                                                                                 |
 | `FMS_DB_HOST`, `FMS_DB_PORT`, `FMS_DB_NAME` | biarkan seperti contoh (`localhost`, kosong, `fms_app`). `FMS_DB_NAME` tidak boleh nama database lama atau bawaan Postgres (`postgres`, `template0`, `template1`). Di dalam Docker diisi `docker-compose.yml` |
 | `FMS_BRAND`                                 | opsional: ditulis `make brand BRAND=<id>` (nama + logo dari `data/brands`; kosong = `btp`)                                                                                                                    |
 
@@ -72,6 +73,8 @@ git pull
 make up-prod
 ```
 
+Sesudah update, jalankan `make up-prod` (laptop: `make up`) dulu sebelum seed apa pun. `make seed-prod` dan `make seed` cuma me-restart container yang sedang jalan, dan restart tetap memakai isi `.env` yang lama.
+
 Cek versi yang jalan: login, klik nama di bar atas, menu profil menampilkan "Versi" + 7 huruf commit dan "Build" + jam build (dari build-arg `APP_VERSION`/`BUILD_TIME` workflow `Build images`). Huruf itu harus sama dengan hasil `git rev-parse --short origin/main` di server (atau commit terakhir `main` di GitHub). Masih versi lama = image belum tertarik: cek workflow sudah hijau, lalu ulangi `make up-prod`. Tulisan "Versi dev" berarti image dibangun lokal (`make up`), bukan dari GHCR.
 
 `make up-prod` menjalankan migration schema `core`, lalu tiap site yang terdaftar (berhenti di kegagalan pertama, sebelum image baru ditarik), jadi kode master baru yang wajib ada (contoh kode standby dan Idle tablet 6 Nov 2026, migration `20261108000000_delay_codes_idle.sql`) ikut masuk tanpa menghapus data. Jangan pakai `make seed-prod` untuk update biasa karena mengganti seluruh data site aktif.
@@ -94,9 +97,9 @@ Setting fleet (8 Nov 2026): migration `20261108070000_fleet_setting.sql` menamba
 
 Cari pengganti excavator (8 Nov 2026): migration `20261108080000_loader_replacement.sql` membuat tabel baru `loader_replacement` (masih kosong) + 2 index unik parsial (satu penggantian terbuka per breakdown dan per fleet). Tidak ada seed dan tidak menyentuh data lama, jadi cukup `make up-prod`. Demo reset menutup penggantian yang masih terbuka.
 
-Menu Unit (12 Nov 2026): migration `20261112000000_units_access.sql` memberi kunci `units` ke dispatcher, safety, manager, maintenance, admin. Tidak perlu seed. Cache hak akses web dikunci versi Redis, jadi kalau menu belum muncul setelah `make up-prod`, naikkan versinya: `docker compose exec redis redis-cli INCR access:version`.
+Menu Unit (12 Nov 2026): migration `20261112000000_units_access.sql` memberi kunci `units` ke dispatcher, safety, manager, maintenance, admin. Tidak perlu seed. Cache hak akses web dikunci versi Redis, jadi kalau menu belum muncul setelah `make up-prod`, naikkan versinya: `docker compose exec redis redis-cli -n 0 INCR access:version`.
 
-Site Editor (12 Nov 2026): migration `20261112010000_site_editor_access.sql` memberi kunci `site_editor` ke dispatcher dan admin, serta ke role lain (termasuk role custom dari menu Hak akses) yang sudah punya `geofences`. Cabut lewat menu Hak akses kalau tidak diinginkan. Tidak perlu seed. Kalau menu Editor belum muncul setelah `make up-prod`, jalankan `docker compose exec redis redis-cli INCR access:version`.
+Site Editor (12 Nov 2026): migration `20261112010000_site_editor_access.sql` memberi kunci `site_editor` ke dispatcher dan admin, serta ke role lain (termasuk role custom dari menu Hak akses) yang sudah punya `geofences`. Cabut lewat menu Hak akses kalau tidak diinginkan. Tidak perlu seed. Kalau menu Editor belum muncul setelah `make up-prod`, jalankan `docker compose exec redis redis-cli -n 0 INCR access:version`.
 
 Geofence berpasangan (13 Nov 2026, Site Editor S2): migration `20261113100000_paired_geofence.sql` menambah tipe `destination`, kolom `geofence.parent_id`, fungsi `fms_destination_box`, dan langsung membuat kotak kuning untuk tiap area front/Processor yang dipotong jalan (data seed: 9 kotak). Cukup `make up-prod`, tidak perlu `make seed-prod`. Worker dan simulator ikut image baru dari `up-prod` (aturan 2 kotak, antri di jalan masuk). Ritase sebelum 13 Nov tidak dihitung ulang.
 
@@ -161,7 +164,7 @@ unset FMS_NEW_PASSWORD
 
 Client mengunggah GeoPDF/GeoTIFF (maks 1 GB) dan DXF desain pit dari Site Editor tab Peta. Metadata ada di tabel `site_basemap` / `site_overlay` (schema site), file di volume Docker `site_maps` (`/data/site-maps` di dalam container). Tiap site punya subfolder sendiri di volume itu (`wbn/`, `mbma/`), dan `uploads/` (file asli dan potongan upload, sementara), `tiles/<id>.mbtiles` (hasil konversi, ini yang dipakai peta), `tmp/` (kerja `mapconv`) ada di dalam subfolder itu. `web` dan `mapconv` memasang volume yang sama (`worker` tidak); `SITE_MAPS_DIR` diisi `docker-compose.yml`, jangan diubah di `.env`.
 
-- **Env `mapconv`**: service `mapconv` sengaja tidak memuat `.env` (tanpa `env_file`, jadi `SESSION_SECRET` dan rahasia lain tidak masuk ke container yang membuka file upload): env-nya cuma `FMS_DB_HOST`, `FMS_DB_PORT`, `FMS_DB_NAME`, `FMS_DB_PASSWORD` (password site aktif saja, ditulis skrip), `FMS_SITE`, `FMS_BRAND`, `REDIS_URL`, `SITE_MAPS_DIR`, `TZ` dari compose (`x-app-env`) plus `LOG_LEVEL` (diambil dari `.env` lewat interpolasi compose, default `info`). Proses GDAL di dalamnya jalan dengan env minimal (tanpa password DB/Redis) dan tanpa jaringan.
+- **Env `mapconv`**: service `mapconv` sengaja tidak memuat `.env` (tanpa `env_file`, jadi `SESSION_SECRET` dan rahasia lain tidak masuk ke container yang membuka file upload): env-nya cuma `FMS_DB_HOST`, `FMS_DB_PORT`, `FMS_DB_NAME`, `FMS_DB_PASSWORD` (password site aktif saja, ditulis skrip), `FMS_SITE`, `FMS_REDIS_DB`, `FMS_BRAND`, `REDIS_URL`, `SITE_MAPS_DIR`, `TZ` dari compose (`x-app-env`) plus `LOG_LEVEL` (diambil dari `.env` lewat interpolasi compose, default `info`). Proses GDAL di dalamnya jalan dengan env minimal (tanpa password DB/Redis) dan tanpa jaringan.
 - **Seed tidak menghapus peta upload**: `make seed`, `make seed-prod`, dan `make up-prod` tidak menyentuh tabel `site_basemap` / `site_overlay` maupun volume `site_maps`. Peta yang sedang aktif tetap aktif sesudah seed. Tiap site punya schema database dan subfolder peta sendiri, jadi peta aktif per site dan pindah site (`make site-prod`) tidak mengubahnya.
 - **Reset**: `make db-reset` dan `make reset` menjalankan `down -v`, yang menghapus semua volume project: database semua site, akun, dan `site_maps` (di laptop dengan Docker penuh). Di `make dev` file ada di `data/local/site-maps` (di luar volume), jadi tetap ada setelah reset dan dibersihkan `mapconv` sebagai file yatim. Kalau database dikosongkan tanpa menghapus volume `site_maps`, `mapconv` menghapus file yang tidak punya baris di database saat start dan tiap 24 jam; baris `ready` yang file tile-nya hilang tampil `Gagal` (`MISSING_FILE`) dan peta jatuh ke gambar bawaan. Jadi database dan volume harus selalu di-backup berpasangan.
 - **Backup**: volume `site_maps` perlu masuk backup server bersama dump database. Yang penting cuma `tiles/` di subfolder tiap site (`wbn/tiles`, `mbma/tiles`), karena file asli dihapus setelah konversi berhasil. Nama volume biasanya `perspective-fms_site_maps` (`docker-compose.yml` mengatur `name: perspective-fms`, kecuali `COMPOSE_PROJECT_NAME` menimpanya; cek `docker volume ls`):
@@ -206,9 +209,14 @@ Yang dilakukan `scripts/site.sh`:
 1. Migration `core` dan semua site, lalu site tujuan dibuat + diisi data awal kalau belum ada. Gagal di sini: app dan
    site aktif tidak berubah. Kalau data lama site itu belum diimpor, perintah berhenti dan menunjuk `make site-import`.
 2. App (`worker`, `simulator`, `web`, `mapconv`) dimatikan.
-3. `.env` diisi site tujuan (`FMS_SITE` dan `FMS_DB_PASSWORD`).
-4. Redis dikosongkan: posisi live, antrean telemetri, dan snapshot simulator milik site lama. Worker dan simulator
-   membangun ulang dari data site tujuan, jadi posisi unit di peta mulai dari posisi awal simulator.
+3. `.env` diisi site tujuan (`FMS_SITE`, `FMS_REDIS_DB`, dan `FMS_DB_PASSWORD`).
+4. Data live tiap site (posisi, antrean telemetri, snapshot simulator) ada di nomor Redis miliknya
+   (`core.site.redis_db`, 1 sampai 15) dan tidak dihapus. Balik ke site lama: simulator melanjutkan snapshot-nya kalau
+   umurnya di bawah 6 jam, selain itu mulai dari awal shift. Nomor 0 berisi sisa data live dari versi lama. Itu
+   dikosongkan sekali, cuma kalau `make site` atau `make site-prod` jadi perintah pertama sesudah update: perintah lain
+   (`make up-prod`, `make dev`) sudah mengisi `FMS_REDIS_DB` lebih dulu. Sisa itu tidak mengganggu, cuma memakan memori.
+   Membuangnya manual, selagi app mati: `docker compose exec redis redis-cli -n 0 FLUSHDB`. Akibatnya cuma hitungan
+   percobaan login mulai dari nol lagi.
 5. App dinyalakan lagi (`make site-prod`); di laptop (`make site`) jalankan ulang `make dev` sendiri.
 
 Site baru butuh beberapa menit (seed histori 30 hari), tapi app baru dimatikan sesudah itu selesai. Selama app mati,
@@ -226,6 +234,10 @@ Catatan:
   Perintahnya menolak jalan kalau masih ada database lama yang belum diimpor (`FORCE=1` melewati pemeriksaan ini, data
   lama itu ikut hilang).
 - Pengaturan > Umum > Profil site baca saja.
+- Worker, simulator, dan `mapconv` menolak menyala kalau `FMS_REDIS_DB` kosong atau bukan nomor milik `FMS_SITE`.
+  Isinya dibetulkan `make infra` (laptop) atau `make up-prod` (server).
+- `make redis-cli` membuka nomor Redis site aktif. Hak akses dan hitungan percobaan login ada di nomor 0.
+- Sesudah mengubah `core.site.redis_db` langsung di database, nyalakan ulang web. Nomor 15 dicadangkan untuk tes.
 - `make psql` masuk sebagai akun site aktif, jadi cuma data site itu yang terlihat.
 - `make migrate-status` menampilkan migration yang belum jalan di `core` dan tiap site.
 - Peta (basemap, jalan, KM, kontur, meta) disajikan `/api/map/site/<file>` dari profil site aktif, bukan lagi

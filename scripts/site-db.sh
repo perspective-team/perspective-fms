@@ -10,7 +10,7 @@
 #                                   terdaftar, atau kalau bukan site yang disebut
 #   scripts/site-db.sh cek-isi      peringatan kalau site aktif belum punya unit atau seed terakhirnya tidak selesai
 #   scripts/site-db.sh cek-reset    gagal kalau ada database lama berisi yang belum diimpor: volumenya akan dihapus
-#   scripts/site-db.sh activate <site>   jadikan site aktif di .env. App tidak disentuh: pindah site lewat scripts/site.sh
+#   scripts/site-db.sh activate <site>   jadikan site aktif di .env (FMS_SITE, FMS_REDIS_DB, password). App tidak disentuh: pindah site lewat scripts/site.sh
 #   scripts/site-db.sh ensure-site  laptop: belum ada site sama sekali, buat FMS_SITE (atau bka) kosong. Lalu sama dengan active
 #   scripts/site-db.sh maps <site>  pindahkan peta upload lama ke folder site. Dipanggil import, aman diulang
 # Butuh Docker dan bash saja. Seed: pnpm kalau ada node_modules (laptop), selain itu image worker (server). Service db harus sudah nyala.
@@ -121,9 +121,15 @@ run_dbmate() {
     -e DATABASE_URL -e DBMATE_MIGRATIONS_DIR migrate --wait "${3:-migrate}" </dev/null
 }
 
+nomor_redis() { q "SELECT redis_db FROM core.site WHERE id = '$1'"; }
+
 # FMS_DB_PASSWORD: salinan untuk mapconv, yang tidak memuat .env
 activate() {
+  local nomor
+  nomor=$(nomor_redis "$1")
+  [ -n "$nomor" ] || { echo "site $1 belum terdaftar, jadi belum punya nomor Redis" >&2; exit 1; }
   envset FMS_SITE "$1"
+  envset FMS_REDIS_DB "$nomor"
   envset FMS_DB_PASSWORD "$(envget "$(pw_key "$1")")"
 }
 
@@ -146,8 +152,8 @@ SELECT format('CREATE SCHEMA IF NOT EXISTS %I AUTHORIZATION %I', :'site', 'fms_s
 SQL
   run_dbmate "$(site_url "$1")" /db/migrations
   db_psql "$DB" -1 -v site="$1" -f - <infra/db/site-link.sql >/dev/null
-  # password site aktif bisa baru dibuat ulang di atas
-  [ "$(envget FMS_SITE)" != "$1" ] || activate "$1"
+  # password site aktif bisa baru dibuat ulang di atas, dan .env lama belum punya FMS_REDIS_DB
+  if [ "$(envget FMS_SITE)" = "$1" ] && [ -n "$(nomor_redis "$1")" ]; then activate "$1"; fi
   STEP=
 }
 
@@ -300,28 +306,38 @@ ensure_site() {
 # Seed mengosongkan tabel, dan nilai yang tidak dikirim diambilnya sendiri dari .env repo: semua alamat disebut di sini.
 # Password lewat env, tidak pernah di argumen perintah
 seed_site() {
-  local key redis= aktif
+  local key nomor
   echo "== seed site $1 (master, peta, histori)"
   key=$(pw_key "$1")
-  aktif=$(envget FMS_SITE)
-  # site lain yang sedang aktif: data live di Redis miliknya, REDIS_URL kosong membuat seed tidak menyentuhnya
-  if [ -z "$aktif" ] || [ "$aktif" = "$1" ]; then redis=1; fi
+  # nomor site ini, bukan FMS_REDIS_DB di .env: itu data live site yang sedang aktif
+  nomor=$(nomor_redis "$1")
+  [ -n "$nomor" ] || { echo "nomor Redis site $1 tidak terbaca" >&2; exit 1; }
   [ -d node_modules ] || ULANG="Kalau image worker masih versi lama: docker compose --profile app pull worker. $ULANG"
   (
-    export FMS_SITE="$1" SITE_PROFILE="$1" FMS_DB_NAME="$DB" REDIS_URL=
+    export FMS_SITE="$1" SITE_PROFILE="$1" FMS_DB_NAME="$DB" FMS_REDIS_DB="$nomor" REDIS_URL
     export FMS_DB_PASSWORD_CORE="$(envget FMS_DB_PASSWORD_CORE)" "$key=$(envget "$key")"
     if [ -d node_modules ]; then
       export FMS_DB_HOST=localhost FMS_DB_PORT="$PGPORT_"
-      if [ -n "$redis" ]; then REDIS_URL=$(envget REDIS_URL); fi
+      REDIS_URL=$(envget REDIS_URL)
       pnpm seed ${SEED_ARGS:-} </dev/null
     else
       echo "Tidak ada node_modules: seed memakai image worker (FMS_IMAGE_TAG, kosong = latest), yang bisa lebih lama dari kode di folder ini."
       export FMS_DB_HOST=db FMS_DB_PORT=5432
-      if [ -n "$redis" ]; then REDIS_URL=redis://redis:6379; fi
+      REDIS_URL=redis://redis:6379
       dc --profile app run --rm -T -e FMS_SITE -e SITE_PROFILE -e FMS_DB_HOST -e FMS_DB_PORT -e FMS_DB_NAME \
-        -e FMS_DB_PASSWORD_CORE -e "$key" -e REDIS_URL worker node dist/seed.js ${SEED_ARGS:-} </dev/null
+        -e FMS_DB_PASSWORD_CORE -e "$key" -e REDIS_URL -e FMS_REDIS_DB worker node dist/seed.js ${SEED_ARGS:-} </dev/null
     fi
   )
+}
+
+# Image dari sebelum ada nomor Redis per site membuang data live di nomor 0, milik app yang sedang jalan. Namanya ada di
+# pesan error processSite, jadi tetap ada di bundle
+cek_image() {
+  dc --profile app run --rm -T --no-deps worker grep -q FMS_REDIS_DB dist/seed.js </dev/null || {
+    echo "Image worker di mesin ini belum mengenal FMS_REDIS_DB (atau tidak bisa dijalankan), jadi site $1 tidak dibuat dan tidak di-seed." >&2
+    echo "Ambil yang baru: docker compose --profile app pull worker. Lalu ulangi perintah yang sama." >&2
+    exit 1
+  }
 }
 
 site_json() { if [ "$1" = bka ]; then cat data/master/site.json; else cat "data/profiles/$1/site.json"; fi; }
@@ -337,10 +353,16 @@ add_site() {
     perintah_impor "$lama" >&2
     exit 1
   fi
+  # sebelum ada yang ditulis. Site yang sudah berisi tidak di-seed, jadi tidak butuh image
+  if [ "${SEED:-}" != 0 ] && [ ! -d node_modules ]; then
+    case "$(isi_site "$1" 2>/dev/null || true)" in berisi|setengah) ;; *) cek_image "$1" ;; esac
+  fi
   migrate_site "$1"
   STEP="site $1"
   # terakhir: site yang gagal di tengah tidak terdaftar, jadi tidak ikut `migrate` dan `add` tinggal diulang
   db_psql "$DB" -v site="$1" -v sitejson="$sitejson" -f - <infra/db/site-register.sql
+  # FMS_SITE sudah menunjuk ke sini sebelum site-nya ada (volume baru): nomor Redis baru diketahui sekarang
+  [ "$(envget FMS_SITE)" != "$1" ] || activate "$1"
   if [ "${SEED:-}" != 0 ]; then
     isi=$(isi_site "$1")
     case "$isi" in

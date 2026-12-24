@@ -57,14 +57,12 @@ describe('pintu masuk memasang site', () => {
     expect(routes.filter((f) => !/= handle\(|runWithSite\(/.test(read(f)))).toEqual([])
   })
 
-  it('tiap method HTTP yang diekspor persis `= handle(`, kecuali health dan tile', () => {
-    const methods = /^export\b[^\n]*\b(?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\b[^\n]*/gm
+  // semua baris `export` diperiksa, bukan cuma yang menyebut method: `export * from` dan `export {` tidak menyebutnya
+  it('route cuma mengekspor setelan Next dan method `= handle(` atau `= handleGlobal(`, kecuali health dan tile', () => {
+    const allowed = /^export const (?:(?:dynamic|runtime) = '|[A-Z]+ = handle(?:Global)?\()/
     const bare = files('app/api').filter(
       (f) =>
-        f.endsWith('/route.ts') &&
-        (read(f).match(methods) ?? []).some(
-          (line) => !/^export const [A-Z]+ = handle(?:Global)?\(/.test(line),
-        ),
+        f.endsWith('/route.ts') && (read(f).match(/^export\b.*/gm) ?? []).some((line) => !allowed.test(line)),
     )
     expect(bare.sort()).toEqual(['app/api/health/route.ts', 'app/api/map/tiles/[id]/[z]/[x]/[y]/route.ts'])
   })
