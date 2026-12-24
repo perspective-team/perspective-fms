@@ -4,14 +4,23 @@
  */
 export type SeedCommand =
   | { cmd: 'seed'; only: 'master' | null }
-  | { cmd: 'user'; username: string; role: string; name: string; title: string | null; site: string | null }
+  | {
+      cmd: 'user'
+      username: string
+      role: string
+      name: string
+      title: string | null
+      site: string | null
+      same: boolean
+    }
 
 export const SEED_USAGE = [
   'Cara pakai:',
   '  seed                 seed penuh (master, peta, histori)',
   '  seed --only=master   master + peta saja',
-  '  seed user --username=<id> --role=<role> --name="<nama>" [--title="<jabatan>"] [--site=<id>]',
+  '  seed user --username=<id> --role=<role> --name="<nama>" [--title="<jabatan>"] [--site=<id>] [--same]',
   '                       buat atau perbarui satu akun, password dari env FMS_NEW_PASSWORD. --site kosong = FMS_SITE',
+  '                       --same: username sudah dipakai di site lain dan orangnya memang sama',
 ].join('\n')
 
 function fail(msg: string): never {
@@ -33,7 +42,10 @@ function parseOptions(args: readonly string[], allowed: readonly string[]): Map<
 export function parseSeedCommand(argv: readonly string[]): SeedCommand {
   const [first, ...rest] = argv
   if (first === 'user') {
-    const o = parseOptions(rest, ['username', 'role', 'name', 'title', 'site'])
+    const o = parseOptions(
+      rest.filter((a) => a !== '--same'),
+      ['username', 'role', 'name', 'title', 'site'],
+    )
     for (const k of ['username', 'role', 'name']) {
       if (!o.get(k)?.trim()) fail(`Opsi --${k} wajib diisi.`)
     }
@@ -44,6 +56,7 @@ export function parseSeedCommand(argv: readonly string[]): SeedCommand {
       name: o.get('name') as string,
       title: o.get('title')?.trim() || null,
       site: o.get('site')?.trim() || null,
+      same: rest.includes('--same'),
     }
   }
   if (first !== undefined && !first.startsWith('--')) fail(`Perintah tidak dikenal: ${first}`)

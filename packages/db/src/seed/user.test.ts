@@ -61,13 +61,23 @@ describe('selectSeedUsers', () => {
   })
 })
 
-/** Dua site uji. `uji.lama` punya akses di z2. */
-async function setup(sql: Db) {
+/** Dua site uji. `uji.lama`: akun sungguhan yang aktif, dengan akses di z2 (dan z1 kalau `at` menyebutnya). */
+async function setup(
+  sql: Db,
+  { active = true, demo = false, at = ['z2'] }: { active?: boolean; demo?: boolean; at?: string[] } = {},
+) {
   await sql`INSERT INTO core.site (id, name, redis_db, sort) VALUES
     ('z1', 'Uji 1', 13, 101), ('z2', 'Uji 2', 14, 102)`
   await sql`INSERT INTO core.account (id, full_name, password_hash, is_active, is_demo)
-    VALUES ('uji.lama', 'Nama Lama', 'hash-lama', false, true)`
-  await sql`INSERT INTO core.account_site (account_id, site_id, role_id) VALUES ('uji.lama', 'z2', 'safety')`
+    VALUES ('uji.lama', 'Nama Lama', 'hash-lama', ${active}, ${demo})`
+  for (const site of at)
+    await sql`INSERT INTO core.account_site (account_id, site_id, role_id) VALUES ('uji.lama', ${site}, 'safety')`
+}
+
+const lastAudit = async (sql: Db, id: string) => {
+  const [row] = await sql`SELECT site_id, action, data FROM core.audit_log WHERE entity_id = ${id}
+    ORDER BY id DESC LIMIT 1`
+  return row
 }
 
 const person = (username: string, role: string) => ({
@@ -76,6 +86,7 @@ const person = (username: string, role: string) => ({
   name: 'Akun Uji',
   title: null,
   password: 'rahasia-panjang-1',
+  same: false,
 })
 
 const grants = async (sql: Db, id: string) => [
@@ -115,28 +126,92 @@ describe.skipIf(skip)('addUser (DB sungguhan)', () => {
       ])
     }))
 
-  it('user-add akun yang sudah ada di site lain: akses site lain tetap', () =>
+  it.each([
+    ['nonaktif', { active: false }, { reactivated: true }],
+    ['demo', { demo: true }, {}],
+  ])('akun %s: akses site lain dimatikan, cuma site ini yang aktif', (_label, state, extra) =>
+    withCoreRollback(async (sql) => {
+      await setup(sql, state)
+      expect(await addUser(asRootDb(sql), 'z1', person('uji.lama', 'manager'))).toBe('updated')
+      expect(await findAccount(sql, 'uji.lama')).toMatchObject({
+        fullName: 'Akun Uji',
+        isActive: true,
+        isDemo: false,
+      })
+      expect(await grants(sql, 'uji.lama')).toEqual([
+        { siteId: 'z1', roleId: 'manager', isActive: true },
+        { siteId: 'z2', roleId: 'safety', isActive: false },
+      ])
+      expect(await lastAudit(sql, 'uji.lama')).toEqual({
+        siteId: 'z1',
+        action: 'user_update',
+        data: { role: 'manager', name: 'Akun Uji', ...extra },
+      })
+    }),
+  )
+
+  it.each(['manager', 'developer'])(
+    'akun sungguhan yang aktif di site lain jadi %s: ditolak tanpa mengubah apa pun',
+    (role) =>
+      withCoreRollback(async (sql) => {
+        await setup(sql, { at: ['z1', 'z2'] })
+        const before = [await findAccount(sql, 'uji.lama'), await grants(sql, 'uji.lama')]
+        const err = await addUser(asRootDb(sql), 'z1', person('uji.lama', role)).catch((e: Error) => e)
+        expect(String(err)).toMatch(/uji\.lama.*di site z2\. .*--same.*make user-add \.\.\. SAME=1/)
+        expect([await findAccount(sql, 'uji.lama'), await grants(sql, 'uji.lama')]).toEqual(before)
+        expect(await lastAudit(sql, 'uji.lama')).toBeUndefined()
+      }),
+  )
+
+  it('orang yang sama (same): nama dan password berubah, akses site lain tetap', () =>
     withCoreRollback(async (sql) => {
       await setup(sql)
-      expect(await addUser(asRootDb(sql), 'z1', person('uji.lama', 'manager'))).toBe('updated')
+      const p = { ...person('uji.lama', 'manager'), same: true }
+      expect(await addUser(asRootDb(sql), 'z1', p)).toBe('updated')
       const a = await findAccount(sql, 'uji.lama')
-      expect(a).toMatchObject({ fullName: 'Akun Uji', isActive: true, isDemo: false })
-      expect(await bcrypt.compare('rahasia-panjang-1', a?.passwordHash ?? '')).toBe(true)
+      expect(a?.fullName).toBe('Akun Uji')
+      expect(await bcrypt.compare(p.password, a?.passwordHash ?? '')).toBe(true)
       expect(await grants(sql, 'uji.lama')).toEqual([
         { siteId: 'z1', roleId: 'manager', isActive: true },
         { siteId: 'z2', roleId: 'safety', isActive: true },
       ])
-      const [audit] = await sql`SELECT action FROM core.audit_log WHERE entity_id = 'uji.lama'`
-      expect(audit).toEqual({ action: 'user_update' })
     }))
 
-  it.each(['developer', 'admin_pusat'])('user-add %s: global_role terisi, tanpa baris account_site', (role) =>
+  it('ganti password di satu-satunya site: tanpa same, akses yang sudah dicabut di site lain tetap mati', () =>
     withCoreRollback(async (sql) => {
-      await setup(sql)
-      await addUser(asRootDb(sql), 'z1', person('uji.global', role))
-      expect(await findAccount(sql, 'uji.global')).toMatchObject({ globalRole: role, isDemo: false })
-      expect(await grants(sql, 'uji.global')).toEqual([])
-    }),
+      await setup(sql, { at: ['z1', 'z2'] })
+      await sql`UPDATE core.account_site SET is_active = false WHERE account_id = 'uji.lama' AND site_id = 'z2'`
+      const p = person('uji.lama', 'safety')
+      await addUser(asRootDb(sql), 'z1', p)
+      const a = await findAccount(sql, 'uji.lama')
+      expect(await bcrypt.compare(p.password, a?.passwordHash ?? '')).toBe(true)
+      expect((await grants(sql, 'uji.lama')).map((g) => g.isActive)).toEqual([true, false])
+      expect(await lastAudit(sql, 'uji.lama')).toEqual({
+        siteId: 'z1',
+        action: 'user_update',
+        data: { role: 'safety', name: 'Akun Uji' },
+      })
+    }))
+
+  it.each(['developer', 'admin_pusat'])(
+    'user-add %s: global_role terisi, tanpa baris account_site, ganti password tanpa same',
+    (role) =>
+      withCoreRollback(async (sql) => {
+        await setup(sql)
+        await addUser(asRootDb(sql), 'z1', person('uji.global', role))
+        expect(await findAccount(sql, 'uji.global')).toMatchObject({ globalRole: role, isDemo: false })
+        const p = { ...person('uji.global', role), password: 'rahasia-panjang-2' }
+        expect(await addUser(asRootDb(sql), 'z1', p)).toBe('updated')
+        const a = await findAccount(sql, 'uji.global')
+        expect(a?.globalRole).toBe(role)
+        expect(await bcrypt.compare(p.password, a?.passwordHash ?? '')).toBe(true)
+        expect(await grants(sql, 'uji.global')).toEqual([])
+        expect(await lastAudit(sql, 'uji.global')).toEqual({
+          siteId: null,
+          action: 'user_update',
+          data: { role, name: 'Akun Uji' },
+        })
+      }),
   )
 
   it.each(['developer', 'admin_pusat'])(
@@ -145,12 +220,21 @@ describe.skipIf(skip)('addUser (DB sungguhan)', () => {
       withCoreRollback(async (sql) => {
         await setup(sql)
         // punya akses z2 sebelum jadi global: akses lama itu tidak boleh hidup lagi
-        await addUser(asRootDb(sql), 'z1', person('uji.lama', role))
+        await addUser(asRootDb(sql), 'z1', { ...person('uji.lama', role), same: true })
+        expect(await lastAudit(sql, 'uji.lama')).toMatchObject({
+          siteId: null,
+          data: { role, name: 'Akun Uji', previousGlobalRole: null },
+        })
         await addUser(asRootDb(sql), 'z1', person('uji.lama', 'manager'))
         expect((await findAccount(sql, 'uji.lama'))?.globalRole).toBeNull()
         const rows = await grants(sql, 'uji.lama')
         const sites = (await listSites(sql)).map((s) => s.id).sort()
         expect(rows).toEqual(sites.map((id) => ({ siteId: id, roleId: 'manager', isActive: id === 'z1' })))
+        expect(await lastAudit(sql, 'uji.lama')).toEqual({
+          siteId: null,
+          action: 'user_update',
+          data: { role: 'manager', name: 'Akun Uji', previousGlobalRole: role },
+        })
       }),
   )
 

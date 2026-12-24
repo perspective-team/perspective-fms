@@ -41,6 +41,7 @@ async function main() {
       name: command.name,
       title: command.title,
       password: process.env.FMS_NEW_PASSWORD as string,
+      same: command.same,
     })
     const id = command.username.trim().toLowerCase()
     const scope = isGlobalRole(command.role) ? 'semua site' : `site ${site}`

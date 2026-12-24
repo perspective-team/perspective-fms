@@ -71,12 +71,14 @@ export async function requireSite(core: Db, siteId: string): Promise<void> {
 
 /**
  * Buat atau perbarui satu akun control room (hash bcrypt, aktif) dengan akses ke satu site, dicatat di
- * `core.audit_log` sebagai `cli`. Akses akun itu ke site lain tidak berubah, kecuali dia turun dari role global.
+ * `core.audit_log` sebagai `cli`. Tidak pernah diam-diam memberi atau menghidupkan akses di site lain: username
+ * orang yang aktif di site lain ditolak kecuali `same` (orangnya sama, akses di sana tetap), sedangkan akun demo,
+ * akun nonaktif, dan akun yang turun dari role global kehilangan akses di site lain.
  */
 export async function addUser(
   core: Db,
   siteId: string,
-  p: { username: string; role: string; name: string; title: string | null; password: string },
+  p: { username: string; role: string; name: string; title: string | null; password: string; same: boolean },
 ): Promise<'created' | 'updated'> {
   const id = p.username.trim().toLowerCase()
   if (!USERNAME.test(id)) {
@@ -95,14 +97,25 @@ export async function addUser(
   return core.begin(async (t) => {
     const tx = t as unknown as Db
     await requireSite(tx, siteId)
-    const [old] = await tx<{ globalRole: string | null }[]>`
-      SELECT global_role FROM core.account WHERE id = ${id} FOR UPDATE`
-    await tx`
-      INSERT INTO core.account (id, full_name, title, password_hash, global_role)
-      VALUES (${id}, ${name}, ${p.title}, ${hash}, ${globalRole})
-      ON CONFLICT (id) DO UPDATE SET
-        full_name = EXCLUDED.full_name, title = EXCLUDED.title, password_hash = EXCLUDED.password_hash,
-        global_role = EXCLUDED.global_role, is_active = true, is_demo = false`
+    const [old] = await tx<{ isActive: boolean; isDemo: boolean; globalRole: string | null }[]>`
+      SELECT is_active, is_demo, global_role FROM core.account WHERE id = ${id} FOR UPDATE`
+    if (!old) {
+      await tx`INSERT INTO core.account (id, full_name, title, password_hash, global_role)
+        VALUES (${id}, ${name}, ${p.title}, ${hash}, ${globalRole})`
+    } else {
+      if (!old.isActive || old.isDemo) {
+        await tx`UPDATE core.account_site SET is_active = false WHERE account_id = ${id} AND site_id <> ${siteId}`
+      } else if (!old.globalRole && !p.same) {
+        const others = await tx<{ siteId: string }[]>`SELECT site_id FROM core.account_site
+          WHERE account_id = ${id} AND site_id <> ${siteId} AND is_active ORDER BY site_id`
+        if (others.length > 0)
+          throw new Error(
+            `Username ${id} sudah dipakai orang di site ${others.map((o) => o.siteId).join(', ')}. Orang lain: pakai username lain. Orang yang sama: ulangi dengan --same (make user-add ... SAME=1), nama dan password berubah untuk semua site.`,
+          )
+      }
+      await tx`UPDATE core.account SET full_name = ${name}, title = ${p.title}, password_hash = ${hash},
+        global_role = ${globalRole}, is_active = true, is_demo = false WHERE id = ${id}`
+    }
     if (!globalRole) {
       // turun dari role global: baris nonaktif di semua site supaya namanya tetap tampil di riwayat site itu.
       // Akses dari sebelum jadi global ikut dimatikan, tidak hidup lagi diam-diam
@@ -120,7 +133,12 @@ export async function addUser(
       action: old ? 'user_update' : 'user_add',
       entity: 'app_user',
       entityId: id,
-      data: { role: p.role, name },
+      data: {
+        role: p.role,
+        name,
+        ...(old && old.globalRole !== globalRole ? { previousGlobalRole: old.globalRole } : {}),
+        ...(old && !old.isActive ? { reactivated: true } : {}),
+      },
     })
     return old ? 'updated' : 'created'
   })

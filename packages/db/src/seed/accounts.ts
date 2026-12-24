@@ -29,5 +29,8 @@ export async function seedAccounts(
       SELECT id, ${siteId}, ${user.role} FROM core.account WHERE id = ${user.username} AND is_demo
       ON CONFLICT DO NOTHING`
   }
-  return { created, skipped }
+  // akun yang sudah ada tidak butuh password dari env lagi
+  const existing = await core<{ id: string }[]>`
+    SELECT id FROM core.account WHERE id = ANY(${skipped.map((s) => s.username)})`
+  return { created, skipped: skipped.filter((s) => !existing.some((e) => e.id === s.username)) }
 }

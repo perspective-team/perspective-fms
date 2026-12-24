@@ -65,6 +65,9 @@ describe.skipIf(skip)('seedAccounts (DB sungguhan)', () => {
         created: 1,
         skipped: [{ username: 'uji.dev', reason: 'UJI_PASSWORD kosong di .env' }],
       })
+      // akunnya sudah ada: tidak ada yang perlu diisi
+      await seedAccounts(sql, 'z1', USERS, ENV)
+      expect((await seedAccounts(sql, 'z1', USERS, {})).skipped).toEqual([])
     }))
 
   it('dijalankan dua kali: password_hash, full_name, dan akses yang dicabut tidak berubah', () =>

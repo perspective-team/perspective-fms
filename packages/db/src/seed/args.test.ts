@@ -24,7 +24,14 @@ describe('parseSeedCommand', () => {
       name: 'Developer',
       title: null,
       site: null,
+      same: false,
     })
+  })
+
+  it('--same cuma tanpa nilai, dan cuma untuk user', () => {
+    expect(parseSeedCommand([...USER, '--same'])).toMatchObject({ same: true })
+    expect(() => parseSeedCommand([...USER, '--same=0'])).toThrow(/--same/)
+    expect(() => parseSeedCommand(['--same'])).toThrow(/--same/)
   })
 
   it('user dengan --site; kosong sama dengan tidak diisi', () => {
