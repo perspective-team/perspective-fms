@@ -3,7 +3,7 @@
  *   --only=master   hanya master + peta
  * Site yang di-seed = `FMS_SITE`. `SITE_PROFILE` boleh kosong, kalau diisi harus sama dengan site itu.
  * Akun dan role ada di schema core: seed cuma menambah akun demo yang belum ada, tidak menimpa.
- * `REDIS_URL` kosong = data live di Redis tidak disentuh (seed site yang tidak sedang aktif), `FMS_REDIS_DB` tidak dibaca.
+ * `REDIS_URL` kosong = data live di Redis tidak disentuh, `FMS_REDIS_DB` tidak dibaca.
  * Tahap dicetak ke stdout (`Master & peta:`, `Histori`); worker membacanya untuk progres ganti profil.
  * `pnpm --filter @fms/db user --username=.. --role=.. --name=..`: buat/perbarui satu akun tanpa
  *   mengosongkan apa pun (password dari env FMS_NEW_PASSWORD). Cara pakai lengkap: ./args.ts.
