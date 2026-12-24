@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Tes beban semua site aktif: satu sampel tiap 10 detik, cuma membaca. Jalankan sesudah `make up`.
+# Tes beban semua site aktif, minimal dua: satu sampel tiap 10 detik, cuma membaca. Jalankan sesudah `make up`.
 #   scripts/bench-sites.sh <menit>      hasil di output/bench-sites-<waktu>.csv, baris terakhir LULUS atau GAGAL: <batas>
 # Memori bocor cuma dinilai mulai 10 menit (5 menit terakhir lawan 5 menit pertama).
-# BENCH_SKIP=age mengabaikan umur data (SIM_SPEED di atas 1). BENCH_MAX_LAG mengganti batas antrean (bawaan 500).
+# BENCH_SKIP=age mengabaikan batas umur data (SIM_SPEED di atas 1), yang tidak terbaca tetap gagal. BENCH_MAX_LAG mengganti batas antrean (bawaan 500).
 # FMS_ENV_FILE dan FMS_SITE_LIST sama dengan scripts/site-service.sh.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -22,8 +22,8 @@ BATAS_SAMPEL=8 # detik, supaya sampel berikutnya tidak terlambat
 
 # sekalian memeriksa .env dan nama stack
 DAFTAR=$(scripts/site-service.sh list)
-[ -n "$DAFTAR" ] || gagal "Belum ada site aktif"
 SITES=$(cut -d' ' -f1 <<<"$DAFTAR")
+[ "$(wc -w <<<"$SITES")" -ge 2 ] || gagal "Tes ini butuh minimal 2 site aktif, sekarang: ${SITES:-tidak ada}"
 FMS_STACK=${COMPOSE_PROJECT_NAME:-$(envget COMPOSE_PROJECT_NAME)}; FMS_STACK=${FMS_STACK:-perspective-fms}
 DB=$(envget FMS_DB_NAME); DB=${DB:-fms_app}
 DB_USER=${POSTGRES_USER:-$(envget POSTGRES_USER)}; DB_USER=${DB_USER:-fms}
@@ -49,15 +49,18 @@ IDS=$(cut -d' ' -f1 "$T/container")
 cek_container() { docker inspect -f '{{slice .Id 0 12}} {{.State.Running}} {{.State.OOMKilled}} {{.RestartCount}} {{.State.StartedAt}}' $IDS; }
 cek_container >"$T/awal"
 
-# satu query untuk semua site. Baris yang tidak ada berarti tidak terbaca, jadi nol pun ditulis
-{
-  for s in $SITES; do
-    echo "SELECT 'umur data', '$s', round(extract(epoch FROM now() - max(ts)), 1) FROM \"$s\".telemetry WHERE ts > now() - interval '5 min';"
-  done
-  for u in fms_core $(sed 's/^/fms_site_/' <<<"$SITES"); do
-    echo "SELECT 'koneksi database', '$u', count(*) FROM pg_stat_activity WHERE datname = current_database() AND usename = '$u';"
-  done
-} >"$T/query"
+# koneksi per akun, tanpa koneksi skrip ini sendiri. Baris yang tidak ada berarti tidak terbaca, jadi nol pun ditulis
+for u in fms_core $(sed 's/^/fms_site_/' <<<"$SITES"); do
+  echo "SELECT '$u', count(*) FROM pg_stat_activity WHERE datname = current_database() AND usename = '$u' AND application_name <> 'bench-sites';"
+done >"$T/query"
+
+# baca_db <akun> <args psql...>: cuma membaca, lewat socket di container db, jadi tanpa password
+baca_db() {
+  local akun="$1"
+  shift
+  exec docker exec -i -e PGAPPNAME=bench-sites -e PGOPTIONS='-c default_transaction_read_only=on -c statement_timeout=5000' "$C_DB" \
+    psql -q -v ON_ERROR_STOP=1 -U "$akun" -d "$DB" -tA "$@"
+}
 
 mkdir -p output
 CSV="output/bench-sites-$(date +%Y%m%d-%H%M%S).csv"
@@ -95,11 +98,15 @@ pemanasan() {
 
 # sampel <nomor>
 sampel() {
-  local mulai=$SECONDS lama
+  local mulai=$SECONDS lama s
   cek_container >"$T/inspect" 2>/dev/null &
   docker stats --no-stream --format '{{.ID}} {{.CPUPerc}} {{.MemPerc}} {{.MemUsage}}' $IDS >"$T/stats" 2>/dev/null &
-  docker exec -i -e PGOPTIONS='-c default_transaction_read_only=on -c statement_timeout=5000' "$C_DB" \
-    psql -q -v ON_ERROR_STOP=1 -U "$DB_USER" -d "$DB" -tA -F '|' <"$T/query" >"$T/sql" 2>/dev/null &
+  baca_db "$DB_USER" <"$T/query" >"$T/sql" 2>/dev/null &
+  # akun site, bukan superuser: isi schema site bisa view dengan fungsi buatan akun itu
+  for s in $SITES; do
+    baca_db "fms_site_$s" -c "SELECT round(extract(epoch FROM now() - max(ts)), 1) FROM \"$s\".telemetry WHERE ts > now() - interval '5 min'" \
+      </dev/null >"$T/umur-$s" 2>/dev/null &
+  done
   # argumen: <id> <nomor> berpasangan
   docker exec "$C_REDIS" sh -c 'while [ $# -gt 1 ]; do echo "$1 $(redis-cli -e -n "$2" XLEN tlm:raw)"; shift 2; done' sh $DAFTAR \
     >"$T/redis" 2>/dev/null &
@@ -119,6 +126,7 @@ sampel() {
     sed 's/^/S /' "$T/stats"
     sed 's/^/R /' "$T/redis"
     sed 's/^/Q /' "$T/sql"
+    for s in $SITES; do sed "s/^/U $s /" "$T/umur-$s"; done
     echo "W $(cat "$T/web")"
   } | awk -v awalan="$(date +%H:%M:%S),$1," -v sites="$(xargs <<<"$SITES")" -v lama="$lama" '
     function tulis(ukuran, nama, nilai) { print awalan ukuran "," nama "," (nilai == "" ? "tidak terbaca" : nilai) }
@@ -135,7 +143,9 @@ sampel() {
     }
     $1 == "S" { cpu[$2] = persen($3); mp[$2] = persen($4); mm[$2] = mib($5) }
     $1 == "R" { antre[$2] = $3 }
-    $1 == "Q" { sub(/^Q /, ""); split($0, q, "|"); sql[q[1], q[2]] = q[3] }
+    $1 == "Q" { split($2, q, "|"); koneksi[q[1]] = q[2] }
+    # tepat satu angka, selain itu tidak terbaca
+    $1 == "U" { umur[$2] = (++baris[$2] == 1 && $3 ~ /^-?[0-9.]+$/) ? $3 : "" }
     $1 == "W" { web = $2 }
     END {
       for (i = 1; i <= n; i++) {
@@ -146,11 +156,11 @@ sampel() {
         tulis("memori total", nama[c], mm[c])
       }
       n = split(sites, s, " ")
-      tulis("koneksi database", "fms_core", sql["koneksi database", "fms_core"])
+      tulis("koneksi database", "fms_core", koneksi["fms_core"])
       for (i = 1; i <= n; i++) {
         tulis("antrean telemetri", s[i], antre[s[i]])
-        tulis("umur data", s[i], sql["umur data", s[i]])
-        tulis("koneksi database", "fms_site_" s[i], sql["koneksi database", "fms_site_" s[i]])
+        tulis("umur data", s[i], umur[s[i]])
+        tulis("koneksi database", "fms_site_" s[i], koneksi["fms_site_" s[i]])
       }
       tulis("web", "web", web)
       tulis("sampel", "lama", lama)
@@ -159,7 +169,7 @@ sampel() {
 
 # baca CSV, cetak ringkasan, lalu LULUS atau GAGAL di baris terakhir
 nilai() {
-  awk -F, -v n="$N" -v maxlag="$MAX_LAG" -v maxhangat="$MAX_HANGAT" -v skip="$SKIP" '
+  awk -F, -v n="$N" -v maxlag="$MAX_LAG" -v maxhangat="$MAX_HANGAT" -v skip="$SKIP" -v sites="$(xargs <<<"$SITES")" '
     # rincian dicetak sekali per ukuran dan nama, sisanya di CSV
     function langgar(ukuran, nama, isi) {
       rusak[ukuran] = 1
@@ -171,7 +181,6 @@ nilai() {
     NR == 1 { next }
     {
       u = $3; k = u FS $4
-      if (u == "umur data" && skip == "age") next
       if ($5 !~ /^-?[0-9]+(\.[0-9]+)?$/) { langgar(u, $4, $5 " (" $1 ")"); next }
       v = $5 + 0
       if (!(k in puncak)) { urut[++m] = k; puncak[k] = v }
@@ -181,13 +190,13 @@ nilai() {
     u == "pemanasan" { batas(maxhangat) }
     u == "antrean telemetri" { batas(maxlag) }
     # jauh di masa depan = sisa simulasi yang dipercepat, umur aslinya tidak kelihatan
-    u == "umur data" { batas(15); if (v < -15) langgar(u, $4, v ", waktu data di masa depan (" $1 ")") }
+    u == "umur data" && skip != "age" { batas(15); if (v < -15) langgar(u, $4, v ", waktu data di masa depan (" $1 ")") }
     u == "memori per container" { batas(80) }
     u == "memori total" {
       total[$2] += v
       if ($4 ~ /\/worker$/) { if ($2 <= 30) awal[$4] += v; if ($2 > n - 30) akhir[$4] += v }
     }
-    u == "koneksi database" { batas($4 == "fms_core" ? 5 : 20) }
+    u == "koneksi database" { batas($4 == "fms_core" ? 5 : 20); if (v == 0 && $4 != "fms_core") langgar(u, $4, "0, minimal 1 (" $1 ")") }
     u == "web" && v != 200 { langgar(u, $4, v " (" $1 ")") }
     END {
       for (i in total) if (total[i] > tmaks) tmaks = total[i]
@@ -202,6 +211,7 @@ nilai() {
       }
       if (semua > 200.0001) langgar("CPU", "semua", sprintf("rata-rata %.2f%%, maksimal 200%%", semua))
 
+      print "Site: " sites
       print "Puncak (CPU: rata-rata):"
       for (i = 1; i <= m; i++) {
         split(urut[i], a, FS)
@@ -209,7 +219,8 @@ nilai() {
         printf "  %-21s %-16s %.1f\n", (a[1] == "memori total" ? "memori MiB" : a[1]), a[2], (a[1] == "CPU" ? jumlah[urut[i]] / banyak[urut[i]] : puncak[urut[i]])
       }
       printf "  %-21s %-16s %.1f\n  %-21s %-16s %.1f\n", "CPU", "semua", semua, "memori MiB", "semua", tmaks
-      if (skip == "age") print "umur data diabaikan (BENCH_SKIP=age)"
+      if (skip == "age") print "batas umur data diabaikan (BENCH_SKIP=age)"
+      if (maxlag != 500) print "batas antrean telemetri diganti jadi " maxlag " (BENCH_MAX_LAG)"
       if (!bocor) print "memori bocor tidak dinilai: butuh minimal 10 menit"
 
       j = split("pemanasan,container,antrean telemetri,umur data,memori per container,memori total,memori bocor,CPU,koneksi database,web,sampel", nama, ",")
